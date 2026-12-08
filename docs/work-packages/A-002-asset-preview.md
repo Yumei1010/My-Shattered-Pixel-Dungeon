@@ -1,6 +1,6 @@
 # A-002：Godot 素材验收台
 
-**状态：Ready。主执行者：Gemini neon。验收：Codex。** A-001 已于 2026-12-08 对提交 `5f08974` [验收通过](../acceptance/reports/A-001-5f08974.md)。无 M1 玩法依赖，可提前获得可检查的表现产物。
+**状态：Accepted。主执行者：Gemini neon。验收：Codex。** 2026-12-08 对提交 `d0f8cfd` [独立验收通过](../acceptance/reports/A-002-d0f8cfd.md)。前置 A-001 已验收；本包无 M1 玩法依赖。
 
 ## 目的与范围
 

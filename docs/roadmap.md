@@ -4,7 +4,7 @@
 
 ## 研究与执行分工
 
-Gemini neon 为实现主力，DeepSeek 可选准备原版参考数据和独立验证；Codex 研究、维护详细规格并独立验收，仍由用户手动转交任务。具体批次见 [主力推进计划](execution/gemini-neon-plan.md)。A-001 已验收，下一包推荐 [A-002](work-packages/A-002-asset-preview.md)；R-001 可并行，M1-01 不再等待与身份契约无关的数值样本。
+Gemini neon 为实现主力，DeepSeek 可选准备原版参考数据和独立验证；Codex 研究、维护详细规格并独立验收，仍由用户手动转交任务。具体批次见 [主力推进计划](execution/gemini-neon-plan.md)。A-001 / A-002 已验收，下一包推荐 [M1-01](work-packages/M1-01-session-contracts.md)；R-001 可并行，身份契约不等待与其无关的数值样本。
 
 素材已迁入后，先将首批原图/音频变成可追溯定义与独立验收台；这条准备线可早于 M1，不改变游戏规则或 M2 的真实接线门槛。素材与预览完成不代表 M1/M2 玩法完成。
 

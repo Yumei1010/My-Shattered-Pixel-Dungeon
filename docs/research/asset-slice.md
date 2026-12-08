@@ -63,4 +63,4 @@
 
 `Terrain` 的规则编号不是 `tiles_sewers.png` 的图集索引。地板、墙、门、水和邻接变体涉及 DungeonTileSheet / TerrainTilemap 等原版代码；A-001 / A-002 只展示整图和已核对的角色帧，不自行指定完整地形映射。A-003 完成专题与验收后才能将映射用于真实 Level 快照。
 
-本页为静态源码/素材依据。A-001 资源定义在 `5f08974` [验收通过](../acceptance/reports/A-001-5f08974.md)；A-002 已解锁但尚未实现，预览与业务接入状态不能由本页替代。
+本页为静态源码/素材依据。A-001 资源定义在 `5f08974` [验收通过](../acceptance/reports/A-001-5f08974.md)，A-002 开发预览在 `d0f8cfd` [验收通过](../acceptance/reports/A-002-d0f8cfd.md)；真实业务接入仍未实现，不能由本页或预览代替。

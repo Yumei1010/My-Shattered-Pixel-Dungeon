@@ -1,6 +1,6 @@
 # 执行任务队列 v2
 
-**Gemini neon 为主力；DeepSeek 可选支援；Codex 研究、规划与独立验收。** 先读 [主力推进计划](../execution/gemini-neon-plan.md)和[协作协议](../execution/README.md)。A-001 已于 2026-12-08 验收通过；其余包尚无实现验收结论，玩法阶段仍为 M0。
+**Gemini neon 为主力；DeepSeek 可选支援；Codex 研究、规划与独立验收。** 先读 [主力推进计划](../execution/gemini-neon-plan.md)和[协作协议](../execution/README.md)。A-001 / A-002 已于 2026-12-08 验收通过；其余包尚无实现验收结论，玩法阶段仍为 M0。
 
 ## 当前队列与所有者
 
@@ -8,8 +8,8 @@
 | --- | --- | --- | --- | --- |
 | A-001 | [首批素材目录与角色动画](A-001-asset-definitions.md) | Gemini neon | 已迁入素材和已发布帧依据 | **[Accepted · 5f08974](../acceptance/reports/A-001-5f08974.md)** |
 | R-001 | [原版参考数据与复现工具](R-001-reference-fixtures.md) | DeepSeek 支援；未分派则 Gemini neon 接续 | 固定源码快照 | **Ready** |
-| M1-01 | [单局身份与共享契约](M1-01-session-contracts.md) | Gemini neon | 已发布 v1 共享接口；不等待数值样本 | **Ready** |
-| A-002 | [Godot 素材验收台](A-002-asset-preview.md) | **Gemini neon，下一包** | A-001 已验收；不依赖 M1 | **Ready** |
+| M1-01 | [单局身份与共享契约](M1-01-session-contracts.md) | **Gemini neon，下一包** | 已发布 v1 共享接口；不等待数值样本 | **Ready** |
+| A-002 | [Godot 素材验收台](A-002-asset-preview.md) | Gemini neon | A-001 已验收；不依赖 M1 | **[Accepted · d0f8cfd](../acceptance/reports/A-002-d0f8cfd.md)** |
 | A-003 | [下水道地形语义与 TileSet](A-003-sewer-tile-mapping.md) | Gemini neon | A-001；Codex 补齐原版地形视觉映射 | Planned / 研究阻塞 |
 | M1-02 | [兼容随机源与状态](M1-02-random.md) | Gemini neon | M1-01；R-001 RNG 对应组验收 | Planned |
 | M1-03 | [网格、地形与距离图](M1-03-grid-pathfinding.md) | Gemini neon | M1-01；R-001 PATH 对应组验收 | Planned |
@@ -18,7 +18,7 @@
 | M1-06 | [最小房间与生成](M1-06-level-generation.md) | Gemini neon | M1-02/03/05；Codex 补齐具体生成专题 | Planned / 研究阻塞 |
 | M2-* | [首个可玩闭环分解](M2-playable-slice.md) | Gemini neon | 各包 M1 与素材/消息契约依赖 | 尚未发包 |
 
-A-002 / R-001 / M1-01 当前可转交，但 Gemini neon 一次只领取一包，推荐下一包 A-002。A-001 的素材定义已通过独立验收；真实地图/角色/HUD 进入游戏仍要满足 M2 的状态与消息边界。
+R-001 / M1-01 当前可转交，但 Gemini neon 一次只领取一包，推荐下一包 M1-01。首批素材定义与独立预览均已验收；真实地图/角色/HUD 进入游戏仍要满足 M2 的状态与消息边界。A-003 仍等待地形视觉映射专题。
 
 数值参考按组交付、按组验收：R-001 可仍处于 Submitted，而某组已有 Codex 明确的 Accepted 结论。下游只引用相应组的冻结 fixture 提交；其他组不得因此提前宣称通过。
 
