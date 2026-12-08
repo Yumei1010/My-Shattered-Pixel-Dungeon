@@ -182,46 +182,67 @@ public sealed class IdentityAndLifecycleTests
     [Fact]
     public void Rework_F4_CounterMaxAndAdjacentBoundaries_RejectOverflowBeforeAnyFieldMutation()
     {
-        // 1. RunModel.StateRevision: long.MaxValue 恢复直接拒绝，不写任何字段。
-        var exhaustedRevModel = new RunModel();
-        var runMax = RunId.NewId();
-        Assert.Throws<ArgumentOutOfRangeException>(() => exhaustedRevModel.BeginResumeRun(runMax, long.MaxValue));
-        Assert.Equal(RunLifecycle.NoRun, exhaustedRevModel.Lifecycle);
-        Assert.Null(exhaustedRevModel.CurrentRunId);
-        Assert.Equal(0, exhaustedRevModel.StateRevision);
+        // 1. RunModel.StateRevision: long.MaxValue 与 long.MaxValue - 1 恢复均直接拒绝，不写任何字段
+        //    （恢复进入 Starting 须同时保留激活与终态 Ended/Faulted 的版本余量）。
+        foreach (var unresumableRevision in new[] { long.MaxValue, long.MaxValue - 1 })
+        {
+            var exhaustedRevModel = new RunModel();
+            var runBad = RunId.NewId();
+            Assert.Throws<ArgumentOutOfRangeException>(() => exhaustedRevModel.BeginResumeRun(runBad, unresumableRevision));
+            Assert.Equal(RunLifecycle.NoRun, exhaustedRevModel.Lifecycle);
+            Assert.Null(exhaustedRevModel.CurrentRunId);
+            Assert.Equal(0, exhaustedRevModel.StateRevision);
+        }
 
-        // 2. RunModel.StateRevision: long.MaxValue - 1 允许恢复并推进一次到 long.MaxValue，下一次修改前拒绝溢出。
-        var adjacentRevModel = new RunModel();
-        var runAdj = RunId.NewId();
+        // 2. RunModel.StateRevision: long.MaxValue - 2 允许恢复并激活到进行中上限 long.MaxValue - 1；
+        //    到达进行中上限后任何普通写入均在写前抛 OverflowException，而终态 Ended / Faulted 仍可安全推进到 long.MaxValue。
+        var adjacentEndModel = new RunModel();
+        var runAdjEnd = RunId.NewId();
         var floor1 = FloorId.Create(1, 0);
-        adjacentRevModel.BeginResumeRun(runAdj, long.MaxValue - 1, floor1);
-        adjacentRevModel.MarkActive(runAdj);
-        Assert.Equal(RunLifecycle.Active, adjacentRevModel.Lifecycle);
-        Assert.Equal(long.MaxValue, adjacentRevModel.StateRevision);
+        adjacentEndModel.BeginResumeRun(runAdjEnd, long.MaxValue - 2, floor1);
+        adjacentEndModel.MarkActive(runAdjEnd);
+        Assert.Equal(RunLifecycle.Active, adjacentEndModel.Lifecycle);
+        Assert.Equal(long.MaxValue - 1, adjacentEndModel.StateRevision);
 
-        Assert.Throws<OverflowException>(() => adjacentRevModel.RecordVisitedFloor(runAdj, FloorId.Create(2, 0)));
-        Assert.Equal(RunLifecycle.Active, adjacentRevModel.Lifecycle);
-        Assert.Equal(floor1, adjacentRevModel.CurrentFloorId);
-        Assert.Equal<FloorId>([floor1], adjacentRevModel.CaptureVisitedFloors());
-        Assert.Equal(long.MaxValue, adjacentRevModel.StateRevision);
+        Assert.Throws<OverflowException>(() => adjacentEndModel.RecordVisitedFloor(runAdjEnd, FloorId.Create(2, 0)));
+        Assert.Equal(RunLifecycle.Active, adjacentEndModel.Lifecycle);
+        Assert.Equal(floor1, adjacentEndModel.CurrentFloorId);
+        Assert.Equal<FloorId>([floor1], adjacentEndModel.CaptureVisitedFloors());
+        Assert.Equal(long.MaxValue - 1, adjacentEndModel.StateRevision);
 
-        Assert.Throws<OverflowException>(() => adjacentRevModel.BeginFloorTransition(runAdj, FloorId.Create(2, 0)));
-        Assert.Equal(RunLifecycle.Active, adjacentRevModel.Lifecycle);
-        Assert.Null(adjacentRevModel.PendingTargetFloorId);
+        Assert.Throws<OverflowException>(() => adjacentEndModel.BeginFloorTransition(runAdjEnd, FloorId.Create(2, 0)));
+        Assert.Equal(RunLifecycle.Active, adjacentEndModel.Lifecycle);
+        Assert.Null(adjacentEndModel.PendingTargetFloorId);
+        Assert.Equal(long.MaxValue - 1, adjacentEndModel.StateRevision);
 
-        Assert.Throws<OverflowException>(() => adjacentRevModel.MarkEnded(runAdj, "quit"));
-        Assert.Equal(RunLifecycle.Active, adjacentRevModel.Lifecycle);
-        Assert.Equal(long.MaxValue, adjacentRevModel.StateRevision);
+        Assert.Throws<OverflowException>(() => adjacentEndModel.AdvanceRevision(runAdjEnd));
+        Assert.Equal(long.MaxValue - 1, adjacentEndModel.StateRevision);
 
-        // 3. RunModel.StateRevision: long.MaxValue - 2 可正常完成两次推进到达 long.MaxValue。
-        var twoStepModel = new RunModel();
-        var runTwo = RunId.NewId();
-        twoStepModel.BeginResumeRun(runTwo, long.MaxValue - 2);
-        twoStepModel.MarkActive(runTwo);
-        Assert.Equal(long.MaxValue - 1, twoStepModel.StateRevision);
-        twoStepModel.MarkEnded(runTwo, "victory");
-        Assert.Equal(RunLifecycle.Ended, twoStepModel.Lifecycle);
-        Assert.Equal(long.MaxValue, twoStepModel.StateRevision);
+        adjacentEndModel.MarkEnded(runAdjEnd, "victory");
+        Assert.Equal(RunLifecycle.Ended, adjacentEndModel.Lifecycle);
+        Assert.Equal(long.MaxValue, adjacentEndModel.StateRevision);
+
+        var adjacentFaultModel = new RunModel();
+        var runAdjFault = RunId.NewId();
+        adjacentFaultModel.BeginResumeRun(runAdjFault, long.MaxValue - 2, floor1);
+        adjacentFaultModel.MarkActive(runAdjFault);
+        adjacentFaultModel.MarkFaulted(runAdjFault, RunReasonCodes.PartialFailure, "commit_step", "Simulated fault at headroom");
+        Assert.Equal(RunLifecycle.Faulted, adjacentFaultModel.Lifecycle);
+        Assert.Equal(long.MaxValue, adjacentFaultModel.StateRevision);
+
+        // 3. RunModel.StateRevision: long.MaxValue - 3 可激活（-2）、执行一次普通写入（-1）并仍保留终态转换（MaxValue）。
+        var threeStepModel = new RunModel();
+        var runThree = RunId.NewId();
+        threeStepModel.BeginResumeRun(runThree, long.MaxValue - 3, floor1);
+        threeStepModel.MarkActive(runThree);
+        Assert.Equal(long.MaxValue - 2, threeStepModel.StateRevision);
+        threeStepModel.RecordVisitedFloor(runThree, FloorId.Create(2, 0));
+        Assert.Equal(long.MaxValue - 1, threeStepModel.StateRevision);
+        Assert.Throws<OverflowException>(() => threeStepModel.RecordVisitedFloor(runThree, FloorId.Create(3, 0)));
+        Assert.Equal(FloorId.Create(2, 0), threeStepModel.CurrentFloorId);
+        threeStepModel.MarkFaulted(runThree, RunReasonCodes.PartialFailure, "overflow_after_write", "Exhausted after write");
+        Assert.Equal(RunLifecycle.Faulted, threeStepModel.Lifecycle);
+        Assert.Equal(long.MaxValue, threeStepModel.StateRevision);
 
         // 4. SimulationModel.NextActionSequence: long.MaxValue - 2 / -1 / Max 边界校验。
         var simModel = new SimulationModel();
