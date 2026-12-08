@@ -114,12 +114,12 @@ public sealed partial class RunSessionSystem : AbstractSystem
                         $"Cannot resume a run while current lifecycle is '{model.Lifecycle}'."));
                 }
 
-                // 恢复进入 Starting 后仍需推进版本，因此拒绝小于 1 或已达 long.MaxValue 的耗尽值。
-                if (!restoredRunId.IsValid || restoredRevision < 1 || restoredRevision >= long.MaxValue || nextActionSequence < 1)
+                // 恢复进入 Starting 后须同时保留激活与终态（Ended/Faulted）版本余量，拒绝超过 MaxRestorableRevision 的值。
+                if (!restoredRunId.IsValid || restoredRevision < 1 || restoredRevision > RunModel.MaxRestorableRevision || nextActionSequence < 1)
                 {
                     return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidRequest,
-                        "Resume request requires a valid RunId, StateRevision in [1, long.MaxValue - 1], and NextActionSequence >= 1."));
+                        $"Resume request requires a valid RunId, StateRevision in [1, {RunModel.MaxRestorableRevision}], and NextActionSequence >= 1."));
                 }
 
                 if (model.IsClosedRun(restoredRunId))
@@ -166,7 +166,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
 
     public Task EndRunAsync(RunRequestContext context, string endReasonCode, CancellationToken cancellationToken = default)
     {
-        return ExecuteSerializedOperationAsync(
+        return ExecuteSerializedOperationCoreAsync(
             context,
             "EndRun",
             async scope =>
@@ -186,11 +186,11 @@ public sealed partial class RunSessionSystem : AbstractSystem
                         $"Cannot end run from lifecycle '{model.Lifecycle}'.");
                 }
 
-                if (model.StateRevision >= long.MaxValue)
+                if (model.StateRevision >= RunModel.MaxTerminalRevision)
                 {
                     return RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidRequest,
-                        "StateRevision has reached long.MaxValue and cannot advance further.");
+                        $"StateRevision has reached {RunModel.MaxTerminalRevision} and cannot advance further.");
                 }
 
                 scope.EnterStage("commit_run_end");
@@ -203,6 +203,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
                 return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
             },
             actionId: null,
+            allowAtMaxInProgressRevision: true,
             cancellationToken: cancellationToken);
     }
 
@@ -252,11 +253,11 @@ public sealed partial class RunSessionSystem : AbstractSystem
                         $"Action '{context.ActionId}' does not match the currently pending action.");
                 }
 
-                if (runModel.StateRevision >= long.MaxValue)
+                if (runModel.StateRevision >= RunModel.MaxInProgressRevision)
                 {
                     return RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidRequest,
-                        "StateRevision has reached long.MaxValue and cannot advance further.");
+                        $"StateRevision has reached the in-progress limit ({RunModel.MaxInProgressRevision}) and cannot accept further non-terminal writes.");
                 }
 
                 scope.EnterStage("read_pre_action_snapshot");
@@ -276,14 +277,29 @@ public sealed partial class RunSessionSystem : AbstractSystem
     }
 
     /// <summary>
-    /// 在单局串行边界内执行既有局业务操作：前置校验身份与故障状态、允许内部原子 Command/Query 组合、部分写入异常时转入可诊断 Faulted 状态。
+    /// 在单局串行边界内执行既有局业务操作：前置校验身份、故障状态与终态版本余量、允许内部原子 Command/Query 组合、部分写入异常时转入可诊断 Faulted 状态。
     /// </summary>
     public Task ExecuteSerializedOperationAsync(
         RunRequestContext context,
         string operationName,
         Func<RunOperationScope, Task<RunOperationOutcome>> operation,
         ActionId? actionId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        ExecuteSerializedOperationCoreAsync(
+            context,
+            operationName,
+            operation,
+            actionId,
+            allowAtMaxInProgressRevision: false,
+            cancellationToken);
+
+    private Task ExecuteSerializedOperationCoreAsync(
+        RunRequestContext context,
+        string operationName,
+        Func<RunOperationScope, Task<RunOperationOutcome>> operation,
+        ActionId? actionId,
+        bool allowAtMaxInProgressRevision,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(operation);
@@ -326,6 +342,21 @@ public sealed partial class RunSessionSystem : AbstractSystem
                     return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.RunFaulted,
                         $"Current run '{model.CurrentRunId}' is in Faulted state (stage='{model.FaultStage}', reason='{model.FaultReasonCode}') and cannot accept normal requests."));
+                }
+
+                if (model.Lifecycle == RunLifecycle.Ended)
+                {
+                    return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
+                        RunReasonCodes.InvalidLifecyclePhase,
+                        $"Current run '{model.CurrentRunId}' has already ended and cannot accept further operations."));
+                }
+
+                // R2-02：正常请求不得在无终态余量时进入执行体，避免部分写入后无法推进版本转入 Faulted。
+                if (!allowAtMaxInProgressRevision && model.StateRevision >= RunModel.MaxInProgressRevision)
+                {
+                    return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
+                        RunReasonCodes.InvalidRequest,
+                        $"StateRevision has reached the in-progress limit ({RunModel.MaxInProgressRevision}); only read-only queries or terminal EndRun are permitted to preserve terminal transition headroom."));
                 }
 
                 var outcome = await operation(scope).ConfigureAwait(false);
@@ -477,30 +508,28 @@ public sealed partial class RunSessionSystem : AbstractSystem
                         runModel.Lifecycle is RunLifecycle.Starting or RunLifecycle.Active or RunLifecycle.Transitioning)
                     {
                         reasonCode = RunReasonCodes.PartialFailure;
-                        if (runModel.StateRevision < long.MaxValue)
-                        {
-                            lease.EnterExecutingBody();
-                            await this.SendCommandAsync(new CommitRunFaultCommand(
-                                faultRunId,
-                                RunReasonCodes.PartialFailure,
-                                stage,
-                                diagnostic)).ConfigureAwait(false);
-                            await this.SendCommandAsync(new ClearSimulationForRunTerminationCommand(
-                                faultRunId,
-                                SimulationPhase.Faulted)).ConfigureAwait(false);
+                        // 进行中状态保证 StateRevision <= MaxInProgressRevision，绝不跳过故障转换与挂起动作清理。
+                        lease.EnterExecutingBody();
+                        await this.SendCommandAsync(new CommitRunFaultCommand(
+                            faultRunId,
+                            RunReasonCodes.PartialFailure,
+                            stage,
+                            diagnostic)).ConfigureAwait(false);
+                        await this.SendCommandAsync(new ClearSimulationForRunTerminationCommand(
+                            faultRunId,
+                            SimulationPhase.Faulted)).ConfigureAwait(false);
 
-                            var faultSnapshot = await this.SendQueryAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
-                            if (faultSnapshot.Header is { } faultHeader)
+                        var faultSnapshot = await this.SendQueryAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
+                        if (faultSnapshot.Header is { } faultHeader)
+                        {
+                            faultStateEvent = new RunStateChangedEvent
                             {
-                                faultStateEvent = new RunStateChangedEvent
-                                {
-                                    RunId = faultHeader.RunId,
-                                    RequestId = requestId,
-                                    PreviousRevision = baseline.StateRevision,
-                                    StateRevision = faultHeader.StateRevision,
-                                    Snapshot = faultHeader
-                                };
-                            }
+                                RunId = faultHeader.RunId,
+                                RequestId = requestId,
+                                PreviousRevision = baseline.StateRevision,
+                                StateRevision = faultHeader.StateRevision,
+                                Snapshot = faultHeader
+                            };
                         }
                     }
                     else if (stage.StartsWith("publish_", StringComparison.Ordinal))
@@ -647,29 +676,17 @@ public sealed partial class RunSessionSystem : AbstractSystem
         runModel.HasRun ? runModel.CurrentRunId : null,
         runModel.StateRevision,
         runModel.Lifecycle,
-        runModel.CurrentFloorId,
-        simModel.BoundRunId,
-        simModel.Phase,
-        simModel.PendingActionId,
-        simModel.NextActionSequence);
+        runModel.MutationVersion,
+        simModel.MutationVersion);
 
     private static bool HasObservedMutation(
         RunOperationScope scope,
         OperationBaseline baseline,
         RunModel runModel,
-        SimulationModel simModel)
-    {
-        var currentRunId = runModel.HasRun ? runModel.CurrentRunId : null;
-        return scope.HasMutatedState
-               || currentRunId != baseline.RunId
-               || runModel.StateRevision != baseline.StateRevision
-               || runModel.Lifecycle != baseline.Lifecycle
-               || runModel.CurrentFloorId != baseline.CurrentFloorId
-               || simModel.BoundRunId != baseline.SimulationRunId
-               || simModel.Phase != baseline.SimulationPhase
-               || simModel.PendingActionId != baseline.PendingActionId
-               || simModel.NextActionSequence != baseline.NextActionSequence;
-    }
+        SimulationModel simModel) =>
+        scope.HasMutatedState
+        || runModel.MutationVersion != baseline.RunMutationVersion
+        || simModel.MutationVersion != baseline.SimulationMutationVersion;
 
     private static string FormatExceptionDiagnostic(string stage, Exception exception)
     {
@@ -683,11 +700,8 @@ public sealed partial class RunSessionSystem : AbstractSystem
         RunId? RunId,
         long StateRevision,
         RunLifecycle Lifecycle,
-        FloorId? CurrentFloorId,
-        RunId? SimulationRunId,
-        SimulationPhase SimulationPhase,
-        ActionId? PendingActionId,
-        long NextActionSequence);
+        ulong RunMutationVersion,
+        ulong SimulationMutationVersion);
 
     private readonly record struct RootExecutionResult(
         RunOperationOutcome Outcome,

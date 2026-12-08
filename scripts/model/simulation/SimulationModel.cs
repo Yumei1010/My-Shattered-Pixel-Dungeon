@@ -11,6 +11,8 @@ public sealed class SimulationModel : AbstractModel
 {
     private readonly HashSet<ActionId> _completedActionIds = [];
 
+    // 统一权威写入计数：任何受控写入落盘后即单调推进，避免故障边界依赖手工字段清单漏检部分写入。
+    internal ulong MutationVersion { get; private set; }
     public RunId? BoundRunId { get; private set; }
     public float Now { get; private set; }
     public SimulationPhase Phase { get; private set; } = SimulationPhase.Stopped;
@@ -38,6 +40,7 @@ public sealed class SimulationModel : AbstractModel
         NextActionSequence = 1;
         NextRegistrationOrder = 1;
         _completedActionIds.Clear();
+        RecordMutation();
     }
 
     public void RestoreForRun(
@@ -64,6 +67,7 @@ public sealed class SimulationModel : AbstractModel
         NextActionSequence = nextActionSequence;
         NextRegistrationOrder = nextRegistrationOrder;
         _completedActionIds.Clear();
+        RecordMutation();
     }
 
     public ActionId AllocateAction(RunId runId)
@@ -85,6 +89,7 @@ public sealed class SimulationModel : AbstractModel
         NextActionSequence = nextSequence;
         PendingActionId = allocated;
         Phase = SimulationPhase.AwaitingPresentation;
+        RecordMutation();
         return allocated;
     }
 
@@ -104,6 +109,7 @@ public sealed class SimulationModel : AbstractModel
         PendingActionId = null;
         _completedActionIds.Add(actionId);
         Phase = SimulationPhase.AwaitingInput;
+        RecordMutation();
     }
 
     public long AllocateRegistrationOrder(RunId runId)
@@ -119,6 +125,7 @@ public sealed class SimulationModel : AbstractModel
         var nextOrder = checked(NextRegistrationOrder + 1);
         var allocated = NextRegistrationOrder;
         NextRegistrationOrder = nextOrder;
+        RecordMutation();
         return allocated;
     }
 
@@ -133,10 +140,16 @@ public sealed class SimulationModel : AbstractModel
         if (BoundRunId != runId)
             return;
 
+        if (PendingActionId is null && CurrentActorId is null && Phase == terminalPhase)
+            return;
+
         PendingActionId = null;
         CurrentActorId = null;
         Phase = terminalPhase;
+        RecordMutation();
     }
+
+    private void RecordMutation() => MutationVersion = unchecked(MutationVersion + 1);
 
     private void RequireBoundRun(RunId runId)
     {
