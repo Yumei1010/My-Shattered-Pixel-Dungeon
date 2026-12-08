@@ -1,6 +1,6 @@
 # A-001：首批素材目录与角色动画资源
 
-**状态：Ready。主执行者：Gemini neon。验收：Codex。** 不依赖 R-001 或 M1，不实现玩法规则。
+**状态：Accepted。主执行者：Gemini neon。验收：Codex。** 2026-12-08 验收提交 `5f08974`，见[独立验收记录](../acceptance/reports/A-001-5f08974.md)。不依赖 R-001 或 M1，不实现玩法规则。
 
 ## 输入
 

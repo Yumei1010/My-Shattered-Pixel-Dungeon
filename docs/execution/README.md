@@ -22,7 +22,7 @@ Codex 可以编写验收用例、运行验证、做诊断和维护文档；不�
 → 集成 → 重新验证集成边界
 ```
 
-每次只派发当前 Ready 的包。接口未冻结的任务标为 Planned/Blocked，不得因为在目录里出现就开始编码。Gemini neon 首包为 [A-001](../work-packages/A-001-asset-definitions.md)，[R-001](../work-packages/R-001-reference-fixtures.md) 可由 DeepSeek 并行准备；[M1-01](../work-packages/M1-01-session-contracts.md) 也已 Ready，但与素材任务分包提交。数值包仍需对应原版样本通过。
+每次只派发当前 Ready 的包。接口未冻结的任务标为 Planned/Blocked，不得因为在目录里出现就开始编码。Gemini neon 的 A-001 已验收，下一包推荐 Ready 的 [A-002](../work-packages/A-002-asset-preview.md)；[R-001](../work-packages/R-001-reference-fixtures.md) 可由 DeepSeek 并行准备，[M1-01](../work-packages/M1-01-session-contracts.md) 也已 Ready，但与素材任务分包提交。数值包仍需对应原版样本通过。
 
 ## 领取时记录
 
@@ -33,7 +33,7 @@ Codex 可以编写验收用例、运行验证、做诊断和维护文档；不�
 
 两个模型同时执行时使用各自分支/工作树。不要让它们同时修改同一个目录中的未提交文件。身份类型、Module 注册、`.csproj`、CI、共享测试宿主等默认是串行集成区域，包中明确授权才修改。
 
-默认由 Gemini neon 在已授权的实现包中处理共享文件集成；DeepSeek 的 R-001 只写参考工具/数据/报告。预览准备可先于模拟核心，真实玩法接线仍遵守模型与事件约定。首轮直接转交 [Gemini neon 开工提示词](gemini-neon-start.md)。
+默认由 Gemini neon 在已授权的实现包中处理共享文件集成；DeepSeek 的 R-001 只写参考工具/数据/报告。预览准备可先于模拟核心，真实玩法接线仍遵守模型与事件约定。下一包直接转交 [Gemini neon 开工提示词](gemini-neon-start.md)。
 
 ## 修改边界
 
