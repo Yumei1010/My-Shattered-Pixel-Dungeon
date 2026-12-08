@@ -1,0 +1,445 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/dev/asset_preview/AssetPreviewPage.cs" id="1_page"]
+[ext_resource type="Script" path="res://scripts/ui/dev/asset_preview/AssetPreviewStage.cs" id="2_stage"]
+[ext_resource type="FontFile" path="res://assets/fonts/ark-pixel-12px-proportional-zh_hans.ttf" id="3_font"]
+
+[sub_resource type="StyleBoxFlat" id="Style_panel"]
+bg_color = Color(0.065, 0.08, 0.11, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.29, 0.37, 1)
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="Style_meta"]
+bg_color = Color(0.045, 0.055, 0.078, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.22, 0.27, 0.34, 1)
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="Style_button_normal"]
+bg_color = Color(0.15, 0.19, 0.26, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.28, 0.34, 0.44, 1)
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxFlat" id="Style_button_hover"]
+bg_color = Color(0.21, 0.27, 0.36, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.54, 0.68, 1)
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxFlat" id="Style_button_pressed"]
+bg_color = Color(0.32, 0.25, 0.14, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.85, 0.65, 0.35, 1)
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxFlat" id="Style_viewport_frame"]
+bg_color = Color(0.04, 0.05, 0.07, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.38, 0.48, 1)
+
+[sub_resource type="Theme" id="Theme_workbench"]
+default_font = ExtResource("3_font")
+default_font_size = 12
+Button/colors/font_color = Color(0.91, 0.93, 0.96, 1)
+Button/colors/font_pressed_color = Color(0.98, 0.91, 0.72, 1)
+Button/styles/hover = SubResource("Style_button_hover")
+Button/styles/normal = SubResource("Style_button_normal")
+Button/styles/pressed = SubResource("Style_button_pressed")
+Label/colors/font_color = Color(0.86, 0.89, 0.93, 1)
+
+[node name="AssetPreviewPage" type="Control"]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme_workbench")
+script = ExtResource("1_page")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="RootLayout" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeaderPanel" type="PanelContainer" parent="Margin/RootLayout"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Style_panel")
+
+[node name="HeaderRow" type="HBoxContainer" parent="Margin/RootLayout/HeaderPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleGroup" type="VBoxContainer" parent="Margin/RootLayout/HeaderPanel/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="TitleLabel" type="Label" parent="Margin/RootLayout/HeaderPanel/HeaderRow/TitleGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.93, 0.85, 1)
+theme_override_font_sizes/font_size = 24
+text = "素材验收台"
+
+[node name="ScopeNoticeLabel" type="Label" parent="Margin/RootLayout/HeaderPanel/HeaderRow/TitleGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.65, 0.35, 1)
+text = "A-002 开发预览 · 消费 A-001 目录 · 非地牢 Demo / 非可玩游戏"
+
+[node name="HeaderActions" type="HBoxContainer" parent="Margin/RootLayout/HeaderPanel/HeaderRow"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="ModeAnimationButton" type="Button" parent="Margin/RootLayout/HeaderPanel/HeaderRow/HeaderActions"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "已映射角色动画 (3)"
+
+[node name="ModeAtlasButton" type="Button" parent="Margin/RootLayout/HeaderPanel/HeaderRow/HeaderActions"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "仅登记完整图集 (10)"
+
+[node name="QuitButton" type="Button" parent="Margin/RootLayout/HeaderPanel/HeaderRow/HeaderActions"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "退出"
+
+[node name="BodyRow" type="HBoxContainer" parent="Margin/RootLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="LeftPanel" type="PanelContainer" parent="Margin/RootLayout/BodyRow"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Style_panel")
+
+[node name="LeftStack" type="VBoxContainer" parent="Margin/RootLayout/BodyRow/LeftPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AnimationControlsPanel" type="VBoxContainer" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="ActorHeading" type="Label" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AnimationControlsPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.65, 0.35, 1)
+text = "角色 / Tier（status = mapped）"
+
+[node name="ActorButtonsContainer" type="VBoxContainer" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AnimationControlsPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="AnimHeading" type="Label" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AnimationControlsPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.65, 0.35, 1)
+text = "已定义动画序列（保留重复帧槽位）"
+
+[node name="AnimationButtonsContainer" type="GridContainer" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AnimationControlsPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 2
+
+[node name="PlaybackHeading" type="Label" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AnimationControlsPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.65, 0.35, 1)
+text = "播放与单帧步进"
+
+[node name="PlaybackRow" type="HBoxContainer" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AnimationControlsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PlayPauseButton" type="Button" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AnimationControlsPanel/PlaybackRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "暂停"
+
+[node name="PrevFrameButton" type="Button" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AnimationControlsPanel/PlaybackRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "上一帧"
+
+[node name="NextFrameButton" type="Button" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AnimationControlsPanel/PlaybackRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "下一帧"
+
+[node name="ScaleHeading" type="Label" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AnimationControlsPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.65, 0.35, 1)
+text = "整数缩放与参考线（Nearest）"
+
+[node name="ScaleRow" type="HBoxContainer" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AnimationControlsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Scale1xButton" type="Button" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AnimationControlsPanel/ScaleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "1x"
+
+[node name="Scale2xButton" type="Button" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AnimationControlsPanel/ScaleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "2x"
+
+[node name="Scale4xButton" type="Button" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AnimationControlsPanel/ScaleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "4x"
+
+[node name="GuidesToggleButton" type="CheckButton" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AnimationControlsPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "显示 16px 格子基准、6px 抬升线与锚点"
+
+[node name="AtlasControlsPanel" type="VBoxContainer" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="AtlasHeading" type="Label" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AtlasControlsPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.65, 0.35, 1)
+text = "原始完整图集（status = registered）"
+
+[node name="AtlasWarning" type="Label" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AtlasControlsPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.56, 0.42, 1)
+text = "注：此处仅展示未裁切原图，不代表已完成地形/物品/HUD 语义映射。"
+autowrap_mode = 2
+
+[node name="AtlasScaleRow" type="HBoxContainer" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AtlasControlsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AtlasScale1xButton" type="Button" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AtlasControlsPanel/AtlasScaleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "1x"
+
+[node name="AtlasScale2xButton" type="Button" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AtlasControlsPanel/AtlasScaleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "2x"
+
+[node name="AtlasScale4xButton" type="Button" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AtlasControlsPanel/AtlasScaleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "4x"
+
+[node name="AtlasScroll" type="ScrollContainer" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AtlasControlsPanel"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="AtlasButtonsContainer" type="VBoxContainer" parent="Margin/RootLayout/BodyRow/LeftPanel/LeftStack/AtlasControlsPanel/AtlasScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="RightColumn" type="VBoxContainer" parent="Margin/RootLayout/BodyRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="StageFrame" type="PanelContainer" parent="Margin/RootLayout/BodyRow/RightColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("Style_viewport_frame")
+
+[node name="AnimationViewportPanel" type="VBoxContainer" parent="Margin/RootLayout/BodyRow/RightColumn/StageFrame"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="StageLegend" type="Label" parent="Margin/RootLayout/BodyRow/RightColumn/StageFrame/AnimationViewportPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.72, 0.82, 1)
+text = "  图例：琥珀框 = 16x16 逻辑地图格 | 青线 = 6px perspectiveRaise 抬升线 | 红十字 = 格底中心默认锚点"
+
+[node name="PreviewStage" type="Control" parent="Margin/RootLayout/BodyRow/RightColumn/StageFrame/AnimationViewportPanel"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(560, 230)
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("2_stage")
+
+[node name="AnchorPivot" type="Node2D" parent="Margin/RootLayout/BodyRow/RightColumn/StageFrame/AnimationViewportPanel/PreviewStage"]
+unique_name_in_owner = true
+texture_filter = 1
+
+[node name="ActorSprite" type="AnimatedSprite2D" parent="Margin/RootLayout/BodyRow/RightColumn/StageFrame/AnimationViewportPanel/PreviewStage/AnchorPivot"]
+unique_name_in_owner = true
+texture_filter = 1
+centered = false
+
+[node name="AtlasViewportPanel" type="VBoxContainer" parent="Margin/RootLayout/BodyRow/RightColumn/StageFrame"]
+unique_name_in_owner = true
+visible = false
+clip_contents = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="AtlasHeaderLabel" type="Label" parent="Margin/RootLayout/BodyRow/RightColumn/StageFrame/AtlasViewportPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.85, 0.65, 0.35, 1)
+text = "  完整图集预览（status = registered）"
+autowrap_mode = 2
+
+[node name="AtlasImageScroll" type="ScrollContainer" parent="Margin/RootLayout/BodyRow/RightColumn/StageFrame/AtlasViewportPanel"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="AtlasCanvas" type="MarginContainer" parent="Margin/RootLayout/BodyRow/RightColumn/StageFrame/AtlasViewportPanel/AtlasImageScroll"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="AtlasTextureRect" type="TextureRect" parent="Margin/RootLayout/BodyRow/RightColumn/StageFrame/AtlasViewportPanel/AtlasImageScroll/AtlasCanvas"]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+expand_mode = 1
+
+[node name="MetaPanel" type="PanelContainer" parent="Margin/RootLayout/BodyRow/RightColumn"]
+custom_minimum_size = Vector2(0, 118)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Style_meta")
+
+[node name="MetadataLabel" type="Label" parent="Margin/RootLayout/BodyRow/RightColumn/MetaPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 1
+text = "正在加载 A-001 目录…"
+autowrap_mode = 2
+
+[node name="AudioPanel" type="PanelContainer" parent="Margin/RootLayout"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Style_panel")
+
+[node name="AudioLayout" type="VBoxContainer" parent="Margin/RootLayout/AudioPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AudioControlsRow" type="HBoxContainer" parent="Margin/RootLayout/AudioPanel/AudioLayout"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AudioHeading" type="Label" parent="Margin/RootLayout/AudioPanel/AudioLayout/AudioControlsRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.65, 0.35, 1)
+text = "音频预听 (8):"
+
+[node name="AudioSelector" type="OptionButton" parent="Margin/RootLayout/AudioPanel/AudioLayout/AudioControlsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="AudioPlayButton" type="Button" parent="Margin/RootLayout/AudioPanel/AudioLayout/AudioControlsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+text = "播放"
+
+[node name="AudioStopButton" type="Button" parent="Margin/RootLayout/AudioPanel/AudioLayout/AudioControlsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+text = "停止"
+
+[node name="AudioStatusLabel" type="Label" parent="Margin/RootLayout/AudioPanel/AudioLayout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.81, 0.89, 1)
+text = "默认停止"
+
+[node name="AudioPlayer" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
