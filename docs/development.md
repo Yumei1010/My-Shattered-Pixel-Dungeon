@@ -31,6 +31,26 @@ Godot 冒烟测试加载生产场景和自动加载入口：
 
 验证首次快照、实际按钮回调、事件投递后主线程更新、页面退出并重新打开、实际退出按钮。成功输出 `SMOKE PASS`，失败以非零退出；CI 同时检查成功标记和引擎错误日志。导入、构建或仅运行几帧不能替代该验证。
 
+### 开发素材验收台（A-002）
+
+独立运行开发预览场景（消费 A-001 目录与三份 `SpriteFrames`，不改动主场景与 M0 玩法边界）：
+
+```powershell
+& $godot --path . res://scenes/ui/dev/asset_preview/asset_preview_page.tscn
+```
+
+无头驱动真实按钮验证角色/动画切换、整数缩放、暂停单帧、完整图集边界、音频播停与播放中退出重入：
+
+```powershell
+& $godot --headless --path . --script res://tests/godot/asset_preview_smoke.gd
+```
+
+成功输出 `ASSET PREVIEW SMOKE PASS`，失败以非零退出。如需在桌面渲染模式下重拍三个角色/tier 与完整图集截图到 `artifacts/a-002/`（需图形渲染器，不可使用 `--headless`）：
+
+```powershell
+& $godot --path . --resolution 960x600 --script res://tests/godot/asset_preview_capture.gd -- --output-dir artifacts/a-002
+```
+
 ## 运行日志与生成文件
 
 每次启动写入 `user://logs/<UTC时间>_<随机标识>.jsonl`，启动控制台打印实际路径。日志保留命令调度、完成或异常；当前不自动清理会话文件，也不是存档或回放数据。
