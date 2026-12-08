@@ -1,0 +1,17 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>MyShatteredPixelDungeon</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <DefaultItemExcludes>$(DefaultItemExcludes);build\**;artifacts\**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="tests\**;script_templates\**;editor_tools\**" />
+    <EmbeddedResource Remove="tests\**;script_templates\**;editor_tools\**" />
+    <PackageReference Include="GeWuYou.GFramework.Core" Version="0.7.1" />
+    <PackageReference Include="GeWuYou.GFramework.Godot" Version="0.7.1" />
+    <PackageReference Include="GeWuYou.GFramework.Core.SourceGenerators" Version="0.7.1" />
+  </ItemGroup>
+</Project>

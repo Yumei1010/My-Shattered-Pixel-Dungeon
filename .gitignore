@@ -1,0 +1,13 @@
+.godot/
+**/bin/
+**/obj/
+.idea/
+.vscode/
+.vs/
+.pi/
+.claude/settings.local.json
+build/
+artifacts/
+*.user
+*.csproj.old
+export_credentials.cfg
