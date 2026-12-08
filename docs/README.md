@@ -4,7 +4,7 @@
 
 ## 阅读顺序
 
-1. [Gemini neon 主力推进计划](execution/gemini-neon-plan.md)与[执行提示词](execution/gemini-neon-start.md)：A-001 / A-002 已验收，M1-01 复检剩余两项，当前执行返工 R2。
+1. [Gemini neon 主力推进计划](execution/gemini-neon-plan.md)与[执行提示词](execution/gemini-neon-start.md)：A-001 / A-002 / M1-01 已验收，下一包 R-001 原版参考数据。
 2. [协作与交付协议](execution/README.md)：如何领取任务、划定改动、提交证据和返工。
 3. [原版研究索引](research/README.md)：固定源码基线、已研究主链路和未研究范围；新增[首批素材依据](research/asset-slice.md)。
 4. [迁移约定](contracts/README.md)：状态归属、消息、时间、随机、地图、存档与视图契约。

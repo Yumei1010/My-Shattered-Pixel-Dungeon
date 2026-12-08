@@ -1,13 +1,13 @@
 # R-001：原版参考数据与可重现工具
 
-**状态：Ready。默认由 DeepSeek 支援执行；未分派 DeepSeek 时由 Gemini neon 接续。验收者：Codex。** 本任务只建立独立参考依据，可与 Gemini neon 的 A-001 并行，不实现 C# 游戏算法。
+**状态：Ready。下一包推荐 Gemini neon 接续；DeepSeek 可由用户独立分派支援。验收者：Codex。** M1-01 已验收，本包建立独立参考依据，不实现 C# 游戏算法。
 
 ## 输入与固定基线
 
 - 仓库：`E:/project/GitHub/My-Shattered-Pixel-Dungeon`，先读 AGENTS、docs/README 和 execution/README。
 - 只读源码：`E:/project/GitHub/shattered-pixel-dungeon`，提交必须为 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`；核对 source-inventory.json 的 Git blob。
 - 必读：[世界与随机研究](../research/world-and-random.md)、[验收规则](../acceptance/README.md)、矩阵 REF、RNG、PATH、FOV 项。
-- 生产代码基线为现有 M0；任何依赖环境缺口先如实报告，不假造 JVM 输出。
+- 从包含 M1-01 `81083e3` 及验收更新的当前分支开工，记录实际基线；产品入口仍为 M0，任何环境缺口如实报告，不假造 JVM 输出。
 
 ## 目标产物
 

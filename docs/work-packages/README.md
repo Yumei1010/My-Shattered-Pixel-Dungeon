@@ -1,24 +1,24 @@
 # 执行任务队列 v2
 
-**Gemini neon 为主力；DeepSeek 可选支援；Codex 研究、规划与独立验收。** 先读 [主力推进计划](../execution/gemini-neon-plan.md)和[协作协议](../execution/README.md)。A-001 / A-002 已验收；M1-01 的 R1 复检仍 Rework，剩余 R2-01 / R2-02，依赖包未解锁，玩法阶段仍为 M0。
+**Gemini neon 为主力；DeepSeek 可选支援；Codex 研究、规划与独立验收。** 先读 [主力推进计划](../execution/gemini-neon-plan.md)和[协作协议](../execution/README.md)。A-001 / A-002 / M1-01 已验收；M1-01 通过满足共享身份 / 动作部分前置，其他包仍按各自条件激活。产品入口仍为 M0。
 
 ## 当前队列与所有者
 
 | ID | 包 | 主执行者 | 硬前置 / 解锁条件 | 状态 |
 | --- | --- | --- | --- | --- |
 | A-001 | [首批素材目录与角色动画](A-001-asset-definitions.md) | Gemini neon | 已迁入素材和已发布帧依据 | **[Accepted · 5f08974](../acceptance/reports/A-001-5f08974.md)** |
-| R-001 | [原版参考数据与复现工具](R-001-reference-fixtures.md) | DeepSeek 支援；未分派则 Gemini neon 接续 | 固定源码快照 | **Ready** |
-| M1-01 | [单局身份与共享契约](M1-01-session-contracts.md) | **Gemini neon，当前返工** | 已发布 v1 共享接口；不等待数值样本 | **[Rework · f5de233](../acceptance/reports/M1-01-f5de233.md)** |
+| R-001 | [原版参考数据与复现工具](R-001-reference-fixtures.md) | **Gemini neon，下一包；DeepSeek 可选支援** | 固定源码快照 | **Ready** |
+| M1-01 | [单局身份与共享契约](M1-01-session-contracts.md) | Gemini neon | v1 共享基础；不等待数值样本 | **[Accepted · 81083e3](../acceptance/reports/M1-01-81083e3.md)** |
 | A-002 | [Godot 素材验收台](A-002-asset-preview.md) | Gemini neon | A-001 已验收；不依赖 M1 | **[Accepted · d0f8cfd](../acceptance/reports/A-002-d0f8cfd.md)** |
 | A-003 | [下水道地形语义与 TileSet](A-003-sewer-tile-mapping.md) | Gemini neon | A-001；Codex 补齐原版地形视觉映射 | Planned / 研究阻塞 |
-| M1-02 | [兼容随机源与状态](M1-02-random.md) | Gemini neon | M1-01；R-001 RNG 对应组验收 | Planned |
-| M1-03 | [网格、地形与距离图](M1-03-grid-pathfinding.md) | Gemini neon | M1-01；R-001 PATH 对应组验收 | Planned |
-| M1-04 | [Actor 时间线](M1-04-timeline.md) | Gemini neon | M1-01；随机/动作接口冻结 | Planned |
+| M1-02 | [兼容随机源与状态](M1-02-random.md) | Gemini neon | M1-01 已满足；仍等 R-001 RNG 组验收与本包 API 激活 | Planned |
+| M1-03 | [网格、地形与距离图](M1-03-grid-pathfinding.md) | Gemini neon | M1-01 已满足；仍等 R-001 PATH 组验收 | Planned |
+| M1-04 | [Actor 时间线](M1-04-timeline.md) | Gemini neon | 会话 / 动作基础已验收；随机接口仍待激活冻结 | Planned |
 | M1-05 | [基础 FOV](M1-05-fov.md) | Gemini neon | M1-03；R-001 FOV 对应组验收 | Planned |
 | M1-06 | [最小房间与生成](M1-06-level-generation.md) | Gemini neon | M1-02/03/05；Codex 补齐具体生成专题 | Planned / 研究阻塞 |
 | M2-* | [首个可玩闭环分解](M2-playable-slice.md) | Gemini neon | 各包 M1 与素材/消息契约依赖 | 尚未发包 |
 
-Gemini neon 当前先按验收记录修订 M1-01；R-001 仍 Ready，可独立转交。一次只领取一包，不把 Rework 当作依赖已满足。真实地图/角色/HUD 仍需满足 M2 边界；A-003 仍等待地形视觉映射专题。
+下一包推荐 Gemini neon 接续 R-001，可由用户另行分派 DeepSeek 支援，一次只领取一包。M1-02 / 03 不跳过原版样本；M1-04 不跳过随机接口冻结。真实地图 / 角色 / HUD 仍需满足 M2 边界，A-003 仍等待地形视觉映射专题。
 
 数值参考按组交付、按组验收：R-001 可仍处于 Submitted，而某组已有 Codex 明确的 Accepted 结论。下游只引用相应组的冻结 fixture 提交；其他组不得因此提前宣称通过。
 

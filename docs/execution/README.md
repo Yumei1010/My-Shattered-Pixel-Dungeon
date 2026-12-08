@@ -22,7 +22,7 @@ Codex 可以编写验收用例、运行验证、做诊断和维护文档；不�
 → 集成 → 重新验证集成边界
 ```
 
-新包只派发 Ready；Rework 按独立验收报告在原分支修订。接口未冻结的任务标为 Planned/Blocked，不得因为在目录里出现就开始编码。Gemini neon 当前修订 [M1-01](../work-packages/M1-01-session-contracts.md) R1 复检留下的 R2-01 / R2-02；[R-001](../work-packages/R-001-reference-fixtures.md) 仍可由 DeepSeek 独立准备。数值包仍需对应原版样本通过。
+新包只派发 Ready；Rework 按独立验收报告在原分支修订。接口未冻结的任务标为 Planned/Blocked，不得因为在目录里出现就开始编码。M1-01 已验收，下一包推荐 Gemini neon 接续 [R-001](../work-packages/R-001-reference-fixtures.md)，DeepSeek 可由用户独立分派支援；数值包仍需对应原版样本通过。
 
 ## 领取时记录
 
