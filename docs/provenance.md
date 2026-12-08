@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | [Bladesmith-2048](https://github.com/Yumei1010/Bladesmith-2048) | `5edb5889410c8dfbe64b5d2997e8cb39cfea86c7`，本地 `feat/ui-infrastructure` | 已确认架构方向、启动接线和命令分发的参考；复用两份日志提供者源码及 Ark Pixel 字体 |
 | 旧 My-Shattered-Pixel-Dungeon | `ed8ac492004ef830c32e27d0d408a43c45a8db34` | 仅作归档；未将旧游戏算法、未完成功能或旧知识库复制为新实现 |
-| [Shattered Pixel Dungeon](https://github.com/00-Evan/shattered-pixel-dungeon) | 本地研究副本 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，提交说明 v4.0.3 | 后续研究入口；M1 决定正式复刻版本，本轮未移植其 Java 源码或游戏素材 |
+| [Shattered Pixel Dungeon](https://github.com/00-Evan/shattered-pixel-dungeon) | 本地研究副本 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，版本 4.0.3 / code 932 | 已静态研究核心链路并记录源码身份；未移植其 Java 源码或游戏素材，尚未运行 JVM oracle；正式复刻目标版本仍待产品决策 |
 
 Bladesmith 工作区存在尚未提交的 UI / 样式修改。本轮读取其文档与基础设施，复用文件取自上述提交已跟踪且无本地修改的文件，没有改动来源仓库，也没有复制其棋盘业务或未提交样式。
 

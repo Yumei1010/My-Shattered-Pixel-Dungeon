@@ -1,6 +1,16 @@
 # 项目工作约定
 
-先阅读 `docs/architecture/README.md`、`docs/roadmap.md` 和 `docs/development.md`。当前交付为 M0，未实现的功能不能写为已完成。
+先阅读 `docs/README.md`、`docs/execution/README.md`、对应研究/契约/任务包和 `docs/development.md`。当前实现为 M0，规划与测试清单不能写为已实现。
+
+## 协作分工
+
+- Codex 负责只读研究原版、维护详细规格和任务包、制定并独立执行验收；玩法生产实现交给用户手动调度的 DeepSeek / Gemini。
+- Codex 可维护验收工具/用例和文档，不在验收时直接替执行者重写玩法实现。执行者的完成声明不等于验收通过。
+- 不自动启动 DeepSeek / Gemini、不推断 provider / 账号 / 版本；当前由用户转交任务文件。
+- 只执行 Ready 任务；Planned / Blocked 不构成编码授权。原版与 Bladesmith 只读，修改范围以任务包为准。
+- 依赖通过后才能解锁下游；并行任务使用独立分支/工作树并避开共享文件，未经验收不合入 main。
+
+## 实现约定
 
 - 玩家输入由 Godot 回调桥接为异步业务命令；系统组合命令与查询；系统发送事件驱动视图。视图不发布自定义请求事件，不读写 Model 或直接调用业务 System。
 - 允许字段级 Command / Query；不以类型或文件数量限制合理拆分。按实际需求增加，不批量生成占位类型。
