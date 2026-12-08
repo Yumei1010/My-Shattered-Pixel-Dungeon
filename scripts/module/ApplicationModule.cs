@@ -10,5 +10,6 @@ public sealed class ApplicationModule : IArchitectureModule
     {
         architecture.RegisterModel(new ProjectModel());
         architecture.RegisterSystem(new ProjectStatusSystem());
+        new RunModule().Install(architecture);
     }
 }

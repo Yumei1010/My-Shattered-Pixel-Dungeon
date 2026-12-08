@@ -1,0 +1,21 @@
+using GFramework.Core.Command;
+using GFramework.Core.Extensions;
+using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using MyShatteredPixelDungeon.scripts.system.run;
+
+namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
+
+[Log]
+public sealed partial class RequestRunSnapshotCommand(
+    RequestId requestId,
+    CancellationToken cancellationToken = default) : AbstractAsyncCommand
+{
+    protected override async Task OnExecuteAsync()
+    {
+        var system = this.GetSystem<RunSessionSystem>()
+            ?? throw new InvalidOperationException("RunSessionSystem is not registered.");
+
+        _log.Debug($"Dispatching RequestRunSnapshotCommand. RequestId={requestId}.");
+        await system.RequestSnapshotAsync(requestId, cancellationToken).ConfigureAwait(false);
+    }
+}
