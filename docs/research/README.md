@@ -17,6 +17,7 @@
 | [随机、网格、生成与视野](world-and-random.md) | 随机栈、楼层种子、寻路、地形标志、生成管线、FOV |
 | [战斗、物品与状态效果](combat-items-ai.md) | 命中伤害顺序、鼠、AI、背包、识别、Buff |
 | [存档、内容与表现](persistence-and-content.md) | 存档边界、区域/职业/挑战、帧尺寸、完整范围的研究缺口 |
+| [首批素材依据](asset-slice.md) | 已迁入图像尺寸、Warrior/Rat 帧序列、fps、tier、锚点与首批音频 |
 | [源码文件清单](source-inventory.json) | `core` / `SPD-classes` 中 1,302 个 Java 文件的路径、Git blob 和大小 |
 
 清单中 `core` 为 1,223 个 Java 文件，`SPD-classes` 为 79 个。这里只是文件覆盖，不是功能数量，也不表示逐个完成语义研究。后续内容任务必须继续钻取具体派生类。

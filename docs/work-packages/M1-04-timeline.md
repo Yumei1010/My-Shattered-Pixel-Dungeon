@@ -2,6 +2,8 @@
 
 **状态：Planned，M1-01 验收且随机/动作接口冻结后执行。**
 
+主执行者：Gemini neon；Codex 独立验收调度与生命周期，DeepSeek 可按分派补充边界证据。
+
 ## 输入与范围
 
 完整读 S04，结合 S05 / S09 / S25 和 [时间线契约](../contracts/simulation-and-world.md)。允许 `scripts/simulation/`、`model/actor`、`model/simulation`、对应 CQRS 与测试；共享文件按协调表修改。

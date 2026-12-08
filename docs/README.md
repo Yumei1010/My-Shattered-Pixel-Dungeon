@@ -1,14 +1,15 @@
 # 项目研究、约定与实施入口
 
-本项目采用以下分工：**Codex 研究原版、维护规格并独立验收；用户把任务包交给 DeepSeek / Gemini 实现。** 当前不由 Codex 继续编写玩法实现，也不自动调用执行模型。
+本项目采用以下分工：**Gemini neon 为产品实现主力，DeepSeek 为可选参考/验证支援，Codex 研究原版、维护规格并独立验收。** 用户人工转交任务，当前不自动调用执行模型。
 
 ## 阅读顺序
 
-1. [协作与交付协议](execution/README.md)：如何领取任务、划定改动、提交证据和返工。
-2. [原版研究索引](research/README.md)：固定源码基线、已研究主链路和未研究范围。
-3. [迁移约定](contracts/README.md)：状态归属、消息、时间、随机、地图、存档与视图契约。
-4. [验收规则与用例矩阵](acceptance/README.md)：Codex 如何判断可合入。
-5. [任务包队列](work-packages/README.md)：按依赖领取任务；首个任务为 R-001。
+1. [Gemini neon 主力推进计划](execution/gemini-neon-plan.md)与[开工提示词](execution/gemini-neon-start.md)：先做 A-001，再按依赖推进。
+2. [协作与交付协议](execution/README.md)：如何领取任务、划定改动、提交证据和返工。
+3. [原版研究索引](research/README.md)：固定源码基线、已研究主链路和未研究范围；新增[首批素材依据](research/asset-slice.md)。
+4. [迁移约定](contracts/README.md)：状态归属、消息、时间、随机、地图、存档与视图契约。
+5. [验收规则与用例矩阵](acceptance/README.md)：Codex 如何判断可合入。
+6. [任务包队列](work-packages/README.md)：区分素材准备、共享契约与数值依赖，按状态领取。
 
 | 文档 | 用途 |
 | --- | --- |
