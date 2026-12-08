@@ -1,0 +1,40 @@
+# 开发说明
+
+## 环境
+
+Godot **4.7.2 .NET**、.NET 10 SDK、GFramework 0.7.1。标准版 Godot 不运行 C#。`global.json` 允许已安装的 .NET 10 功能带；引擎与包版本固定在项目文件中。
+
+当前验证目标为桌面；移动端输入、平台工作负载及导出配置留待对应阶段。没有复制 Bladesmith 的本机裁剪导出模板或私有路径。
+
+## 构建与运行
+
+```powershell
+dotnet build My-Shattered-Pixel-Dungeon.sln
+dotnet test My-Shattered-Pixel-Dungeon.sln --no-build --verbosity minimal
+
+$godot = 'C:/Program Files/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe'
+& $godot --headless --editor --path . --import --quit
+& $godot --path .
+```
+
+也可从 Godot 项目管理器导入根目录 `project.godot`，构建 C# 后运行。主场景与自动加载使用 `res://` 路径，首次克隆不依赖旧 `.godot` UID 缓存。
+
+## 验证范围
+
+托管测试在 Core 架构中装配生产 `ApplicationModule`，通过真实 dispatcher 验证：请求与回复关联、独立快照、只读查询不广播、无效请求不伪报成功。它们不验证 Godot 原生线程和节点。
+
+Godot 冒烟测试加载生产场景和自动加载入口：
+
+```powershell
+& $godot --headless --path . --script res://tests/godot/smoke_test.gd
+```
+
+验证首次快照、实际按钮回调、事件投递后主线程更新、页面退出并重新打开、实际退出按钮。成功输出 `SMOKE PASS`，失败以非零退出；CI 同时检查成功标记和引擎错误日志。导入、构建或仅运行几帧不能替代该验证。
+
+## 运行日志与生成文件
+
+每次启动写入 `user://logs/<UTC时间>_<随机标识>.jsonl`，启动控制台打印实际路径。日志保留命令调度、完成或异常；当前不自动清理会话文件，也不是存档或回放数据。
+
+`.godot/`、`bin/`、`obj/`、`artifacts/` 和本地代理配置不入库。脚本 `.uid`、字体 `.import` 与许可证跟随源文件提交。
+
+CI 构建、运行托管测试，并用官方 4.7.2 .NET 引擎执行导入和场景冒烟。当前无发布包、自动版本标签或自动发布流程；达到可玩里程碑后再建立发布规则。
