@@ -14,7 +14,7 @@ dotnet test My-Shattered-Pixel-Dungeon.sln --no-build
 
 - [开发说明](docs/development.md)：环境、运行与验证命令。
 - [Gemini neon 主力推进计划](docs/execution/gemini-neon-plan.md)：素材准备、模拟核心与可玩切片的分批分工。
-- [Gemini neon 执行提示词](docs/execution/gemini-neon-start.md)：当前修订 M1-01 验收发现的 F1–F5；DeepSeek 可独立准备 R-001。
+- [Gemini neon 执行提示词](docs/execution/gemini-neon-start.md)：M1-01 复检剩余 R2-01 / R2-02，当前聚焦故障封锁；DeepSeek 可独立准备 R-001。
 - [研究、约定与任务总览](docs/README.md)：Codex 研究/规划/验收，Gemini neon 实现，DeepSeek 可选支援。
 - [架构约定](docs/architecture/README.md)：分层、消息链路、线程与生命周期。
 - [开发路线](docs/roadmap.md)：从原版基线到全量复刻的范围及验收条件。

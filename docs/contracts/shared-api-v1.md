@@ -1,6 +1,6 @@
 # M1 共享接口表 v1
 
-这是供后续任务共同实现的**目标接口**。M1-01 已交付类型，但对 `88a88cd` 的[首轮验收为 Rework](../acceptance/reports/M1-01-88a88cd.md)，生产增量尚未冻结，后续包不能据此提前编码。M1-01 不依赖随机/路径参考样本，其他包不得再定义平行类型；数值算法仍需 R-001 对应组验收。实现内部可分解；改变公开语义/签名要先由 Codex 更新本表和依赖任务。
+这是供后续任务共同实现的**目标接口**。M1-01 已交付类型，但对 `f5de233` 的 [R1 复检仍为 Rework](../acceptance/reports/M1-01-f5de233.md)，生产增量尚未冻结，后续包不能据此提前编码。M1-01 不依赖随机/路径参考样本，其他包不得再定义平行类型；数值算法仍需 R-001 对应组验收。实现内部可分解；改变公开语义/签名要先由 Codex 更新本表和依赖任务。
 
 ## 身份类型
 
@@ -15,6 +15,8 @@
 | `readonly record struct FloorId(int Depth, int Branch)` | `scripts/model/world/FloorId.cs` | Depth≥1、Branch≥0；单局和此二元组确定身份 |
 
 revision 使用非负 long，不另包装无行为类型。身份类型不持有 Node、场景路径或文件路径。
+
+进行中的局必须保留进入 Ended / Faulted 的版本处理能力；正常写入不能耗尽最后的终态余量。恢复、激活和后续写入应在无法保证安全终止前无写入拒绝。不能因 revision 已达上限而跳过故障转换、只发布 Faulted 结果却继续接受正常请求。此边界在 R1 复检中进一步明确，不改变原有“部分写入异常须故障封锁”的期望。
 
 `RunLifecycle`：NoRun / Starting / Active / Transitioning / Ended / Faulted。
 `SimulationPhase`：Running / AwaitingInput / AwaitingPresentation / Stopped / Faulted。

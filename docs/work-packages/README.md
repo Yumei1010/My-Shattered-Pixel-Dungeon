@@ -1,6 +1,6 @@
 # 执行任务队列 v2
 
-**Gemini neon 为主力；DeepSeek 可选支援；Codex 研究、规划与独立验收。** 先读 [主力推进计划](../execution/gemini-neon-plan.md)和[协作协议](../execution/README.md)。A-001 / A-002 已验收；M1-01 首轮为 Rework，依赖包未解锁，玩法阶段仍为 M0。
+**Gemini neon 为主力；DeepSeek 可选支援；Codex 研究、规划与独立验收。** 先读 [主力推进计划](../execution/gemini-neon-plan.md)和[协作协议](../execution/README.md)。A-001 / A-002 已验收；M1-01 的 R1 复检仍 Rework，剩余 R2-01 / R2-02，依赖包未解锁，玩法阶段仍为 M0。
 
 ## 当前队列与所有者
 
@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- |
 | A-001 | [首批素材目录与角色动画](A-001-asset-definitions.md) | Gemini neon | 已迁入素材和已发布帧依据 | **[Accepted · 5f08974](../acceptance/reports/A-001-5f08974.md)** |
 | R-001 | [原版参考数据与复现工具](R-001-reference-fixtures.md) | DeepSeek 支援；未分派则 Gemini neon 接续 | 固定源码快照 | **Ready** |
-| M1-01 | [单局身份与共享契约](M1-01-session-contracts.md) | **Gemini neon，当前返工** | 已发布 v1 共享接口；不等待数值样本 | **[Rework · 88a88cd](../acceptance/reports/M1-01-88a88cd.md)** |
+| M1-01 | [单局身份与共享契约](M1-01-session-contracts.md) | **Gemini neon，当前返工** | 已发布 v1 共享接口；不等待数值样本 | **[Rework · f5de233](../acceptance/reports/M1-01-f5de233.md)** |
 | A-002 | [Godot 素材验收台](A-002-asset-preview.md) | Gemini neon | A-001 已验收；不依赖 M1 | **[Accepted · d0f8cfd](../acceptance/reports/A-002-d0f8cfd.md)** |
 | A-003 | [下水道地形语义与 TileSet](A-003-sewer-tile-mapping.md) | Gemini neon | A-001；Codex 补齐原版地形视觉映射 | Planned / 研究阻塞 |
 | M1-02 | [兼容随机源与状态](M1-02-random.md) | Gemini neon | M1-01；R-001 RNG 对应组验收 | Planned |

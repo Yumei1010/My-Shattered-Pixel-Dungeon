@@ -1,6 +1,6 @@
 # M1-01：单局身份、状态与共享契约
 
-**状态：Rework。主执行者：Gemini neon。验收：Codex。** 2026-12-08 对交付 `88a88cd` 发现 F1–F5，见[独立验收与返工要求](../acceptance/reports/M1-01-88a88cd.md)。共享语义与接口仍以 [v1 表](../contracts/shared-api-v1.md) 为准，尚未冻结生产增量。本包不依赖 R-001 数值样本。
+**状态：Rework（R1 复检）。主执行者：Gemini neon。验收：Codex。** 2026-12-08 对 `f5de233` 复检，F1 / F3 / F5 已关闭，故障封锁仍有 R2-01 / R2-02，见[最新复检报告](../acceptance/reports/M1-01-f5de233.md)及[首轮记录](../acceptance/reports/M1-01-88a88cd.md)。共享接口以 [v1 表](../contracts/shared-api-v1.md) 为准，未冻结生产增量。本包不依赖 R-001 数值样本。
 
 ## 目的与边界
 

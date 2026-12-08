@@ -18,7 +18,7 @@ DeepSeek 是否参与不影响主执行者身份。其任务未分派时由 Gemi
 - 工程/启动及现有 M0 验证已建立；尚无 M1 玩法验收。
 - 基线 `000e3e1` 已迁入 589 个原始素材/平台文件；469 个运行素材中 251 个可导入资源已加载核对。
 - 原库无需重新搬运或重做清单。首批定义之外的图集语义、动画资源、视图接线和规则实现仍待后续任务。
-- A-001 首批目录及三份角色动画已对 `5f08974` [验收通过](../acceptance/reports/A-001-5f08974.md)，A-002 独立素材验收台已对 `d0f8cfd` [验收通过](../acceptance/reports/A-002-d0f8cfd.md)；M1-01 对 `88a88cd` 的[首轮验收为 Rework](../acceptance/reports/M1-01-88a88cd.md)，先修订 F1–F5。
+- A-001 首批目录及三份角色动画已对 `5f08974` [验收通过](../acceptance/reports/A-001-5f08974.md)，A-002 独立素材验收台已对 `d0f8cfd` [验收通过](../acceptance/reports/A-002-d0f8cfd.md)；M1-01 对 `f5de233` 的 [R1 复检仍为 Rework](../acceptance/reports/M1-01-f5de233.md)，聚焦 R2-01 / R2-02，保持已关闭项通过。
 
 ## 批次与交付物
 
@@ -37,7 +37,7 @@ DeepSeek 是否参与不影响主执行者身份。其任务未分派时由 Gemi
 
 | 优先级 | 执行者 | 当前任务 |
 | --- | --- | --- |
-| 1 | Gemini neon | [M1-01 返工](../acceptance/reports/M1-01-88a88cd.md)，在原分支修订，不解锁依赖包 |
+| 1 | Gemini neon | [M1-01 返工 R2](../acceptance/reports/M1-01-f5de233.md)，在原分支修订，不解锁依赖包 |
 | 2 | DeepSeek；未使用时 Gemini neon 接续 | [R-001 原版参考数据](../work-packages/R-001-reference-fixtures.md) |
 
 现在无需将所有工作卡在 R-001 前。数值兼容仍要等对应原版样本；共享身份和纯素材准备各自按独立证据推进。
