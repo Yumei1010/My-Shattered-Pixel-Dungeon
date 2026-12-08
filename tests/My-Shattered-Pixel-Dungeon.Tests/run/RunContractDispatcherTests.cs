@@ -55,16 +55,19 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
         Assert.False(dupResult.StateChanged);
         Assert.Equal(changeCountBeforeReject, changes.Count);
 
-        // 3. 通过纯模型受控方法推进到 Active 并分配动作，随后结束旧局。
-        var model = _architecture.Context.GetModel<RunModel>()!;
-        model.MarkActive(firstRunId, FloorId.Create(1, 0));
-        var firstAction = model.AllocateAction(firstRunId);
+        // 3. 通过纯模型受控方法推进到 Active 并在 SimulationModel 分配动作，随后结束旧局。
+        var runModel = _architecture.Context.GetModel<RunModel>()!;
+        var simModel = _architecture.Context.GetModel<SimulationModel>()!;
+        runModel.MarkActive(firstRunId, FloorId.Create(1, 0));
+        var firstAction = simModel.AllocateAction(firstRunId);
 
         var endReq = RequestId.NewId();
         await _architecture.Context.SendCommandAsync(new EndRunCommand(RunRequestContext.Create(firstRunId, endReq), "hero_died"));
         var endResult = Assert.Single(results, r => r.RequestId == endReq);
         Assert.Equal(RunRequestStatus.Accepted, endResult.Status);
-        Assert.Equal(RunLifecycle.Ended, model.Lifecycle);
+        Assert.Equal(RunLifecycle.Ended, runModel.Lifecycle);
+        Assert.Equal(SimulationPhase.Stopped, simModel.Phase);
+        Assert.Null(simModel.PendingActionId);
 
         // 4. 尝试用旧 RunId 恢复已结束的局必须被拒绝。
         var resurrectReq = RequestId.NewId();
@@ -74,17 +77,18 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
         Assert.Equal(RunReasonCodes.StaleRun, resurrectResult.ReasonCode);
         Assert.False(resurrectResult.StateChanged);
 
-        // 5. 重开必须分配全新 RunId。
+        // 5. 重开必须分配全新 RunId，并重新绑定 SimulationModel。
         var restartReq = RequestId.NewId();
         await _architecture.Context.SendCommandAsync(new BeginRunInitializationCommand(restartReq));
         var restartResult = Assert.Single(results, r => r.RequestId == restartReq);
         Assert.Equal(RunRequestStatus.Accepted, restartResult.Status);
         var secondRunId = restartResult.RunId!.Value;
         Assert.NotEqual(firstRunId, secondRunId);
+        Assert.Equal(secondRunId, simModel.BoundRunId);
 
-        model.MarkActive(secondRunId, FloorId.Create(1, 0));
-        var secondAction = model.AllocateAction(secondRunId);
-        var revisionBeforeStale = model.StateRevision;
+        runModel.MarkActive(secondRunId, FloorId.Create(1, 0));
+        var secondAction = simModel.AllocateAction(secondRunId);
+        var revisionBeforeStale = runModel.StateRevision;
         var changesBeforeStale = changes.Count;
 
         // 6. 旧局的动作完成与结束请求不得影响新局。
@@ -102,15 +106,15 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
         Assert.Equal(RunRequestStatus.Rejected, staleEndResult.Status);
         Assert.Equal(RunReasonCodes.StaleRun, staleEndResult.ReasonCode);
 
-        Assert.Equal(secondRunId, model.CurrentRunId);
-        Assert.Equal(RunLifecycle.Active, model.Lifecycle);
-        Assert.Equal(revisionBeforeStale, model.StateRevision);
-        Assert.Equal(secondAction, model.PendingActionId);
+        Assert.Equal(secondRunId, runModel.CurrentRunId);
+        Assert.Equal(RunLifecycle.Active, runModel.Lifecycle);
+        Assert.Equal(revisionBeforeStale, runModel.StateRevision);
+        Assert.Equal(secondAction, simModel.PendingActionId);
         Assert.Equal(changesBeforeStale, changes.Count);
     }
 
     [Fact]
-    public async Task CT01_ResumeFromNoRun_RestoresSavedRunIdentityAndFloors()
+    public async Task CT01_ResumeFromNoRun_RestoresSavedRunIdentityFloorsAndSimulationSequence()
     {
         var results = new List<RunRequestResultEvent>();
         _architecture.Context.RegisterEvent<RunRequestResultEvent>(e => results.Add(e));
@@ -139,6 +143,10 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
         Assert.Equal(savedRunId, snapshot.Header!.RunId);
         Assert.Equal(f2, snapshot.Header.CurrentFloorId);
         Assert.Equal<FloorId>([f1, f2], snapshot.Header.VisitedFloors);
+
+        var simModel = _architecture.Context.GetModel<SimulationModel>()!;
+        Assert.Equal(savedRunId, simModel.BoundRunId);
+        Assert.Equal(9, simModel.NextActionSequence);
     }
 
     [Fact]
@@ -178,20 +186,21 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
         Assert.Null(badRunResult.RunId);
         Assert.False(badRunResult.StateChanged);
 
-        // 建立活动局并分配动作，验证 RequestId、StateRevision 与 ActionId 各自语义。
+        // 建立活动局并在 SimulationModel 分配动作，验证 RequestId、StateRevision 与 ActionId 各自语义。
         var startReq = RequestId.NewId();
         await _architecture.Context.SendCommandAsync(new BeginRunInitializationCommand(startReq));
         var runId = results.Single(r => r.RequestId == startReq).RunId!.Value;
-        var model = _architecture.Context.GetModel<RunModel>()!;
-        model.MarkActive(runId, FloorId.Create(1, 0));
-        var action1 = model.AllocateAction(runId);
+        var runModel = _architecture.Context.GetModel<RunModel>()!;
+        var simModel = _architecture.Context.GetModel<SimulationModel>()!;
+        runModel.MarkActive(runId, FloorId.Create(1, 0));
+        var action1 = simModel.AllocateAction(runId);
 
         // 快照请求仅关联 RequestId，不增加 StateRevision，不发 RunStateChangedEvent。
-        var revBeforeQuery = model.StateRevision;
+        var revBeforeQuery = runModel.StateRevision;
         var changesBeforeQuery = changes.Count;
         var snapReq = RequestId.NewId();
         await _architecture.Context.SendCommandAsync(new RequestRunSnapshotCommand(snapReq));
-        Assert.Equal(revBeforeQuery, model.StateRevision);
+        Assert.Equal(revBeforeQuery, runModel.StateRevision);
         Assert.Equal(changesBeforeQuery, changes.Count);
         var snapResult = results.Single(r => r.RequestId == snapReq);
         Assert.Equal(RunRequestStatus.Accepted, snapResult.Status);
@@ -205,7 +214,7 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
         var unknownRes = results.Single(r => r.RequestId == unknownReq);
         Assert.Equal(RunRequestStatus.Rejected, unknownRes.Status);
         Assert.Equal(RunReasonCodes.UnknownAction, unknownRes.ReasonCode);
-        Assert.Equal(revBeforeQuery, model.StateRevision);
+        Assert.Equal(revBeforeQuery, runModel.StateRevision);
 
         // 合法 ActionId 完成仅结算一次并推进 StateRevision。
         var completeReq1 = RequestId.NewId();
@@ -216,9 +225,10 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
         Assert.Equal(action1, completeRes1.ActionId);
         Assert.True(completeRes1.StateChanged);
         Assert.Equal(revBeforeQuery + 1, completeRes1.StateRevision);
+        Assert.Null(simModel.PendingActionId);
 
         // 同一 ActionId 重复完成被拒绝（duplicate_completion），不再次推进版本或广播变更。
-        var revAfterComplete = model.StateRevision;
+        var revAfterComplete = runModel.StateRevision;
         var changesAfterComplete = changes.Count;
         var dupCompleteReq = RequestId.NewId();
         await _architecture.Context.SendCommandAsync(new CompleteRunActionCommand(
@@ -227,7 +237,7 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
         Assert.Equal(RunRequestStatus.Rejected, dupCompleteRes.Status);
         Assert.Equal(RunReasonCodes.DuplicateCompletion, dupCompleteRes.ReasonCode);
         Assert.False(dupCompleteRes.StateChanged);
-        Assert.Equal(revAfterComplete, model.StateRevision);
+        Assert.Equal(revAfterComplete, runModel.StateRevision);
         Assert.Equal(changesAfterComplete, changes.Count);
     }
 
@@ -277,8 +287,13 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CT04_ConcurrentTopLevelRequestsSerialize_AndNestedCommandsDoNotDeadlock()
+    public async Task CT04_ConcurrentTopLevelRequestsSerialize_InternalComposeNoDeadlock_AndNestedExternalSnapshotRejected()
     {
+        var results = new List<RunRequestResultEvent>();
+        var readySnapshots = new List<RunSnapshotReadyEvent>();
+        _architecture.Context.RegisterEvent<RunRequestResultEvent>(results.Add);
+        _architecture.Context.RegisterEvent<RunSnapshotReadyEvent>(readySnapshots.Add);
+
         var startReq = RequestId.NewId();
         await _architecture.Context.SendCommandAsync(new BeginRunInitializationCommand(startReq));
         var model = _architecture.Context.GetModel<RunModel>()!;
@@ -297,14 +312,14 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
 
         var reqA = RequestId.NewId();
         var reqB = RequestId.NewId();
-        var nestedSnapReqA = RequestId.NewId();
-        var nestedSnapReqB = RequestId.NewId();
+        var nestedExternalSnapReqA = RequestId.NewId();
+        var nestedExternalSnapReqB = RequestId.NewId();
 
         var cmdA = new TestNestedSerializedCommand(
             RunRequestContext.Create(runId, reqA),
             "A",
             FloorId.Create(2, 0),
-            nestedSnapReqA,
+            nestedExternalSnapReqA,
             Record,
             onEntered: () => firstEntered.TrySetResult(),
             gateToAwait: releaseFirst.Task);
@@ -313,7 +328,7 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
             RunRequestContext.Create(runId, reqB),
             "B",
             FloorId.Create(3, 0),
-            nestedSnapReqB,
+            nestedExternalSnapReqB,
             Record,
             onEntered: null,
             gateToAwait: null);
@@ -337,17 +352,29 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
             "A:Enter",
             "A:NestedQuery",
             "A:NestedAtomicWrite",
-            "A:NestedReentrantSnapshot",
+            "A:NestedExternalSnapshotCallReturned",
             "A:Exit",
             "B:Enter",
             "B:NestedQuery",
             "B:NestedAtomicWrite",
-            "B:NestedReentrantSnapshot",
+            "B:NestedExternalSnapshotCallReturned",
             "B:Exit"
         };
         Assert.Equal(expectedOrder, trace);
         Assert.Equal(FloorId.Create(3, 0), model.CurrentFloorId);
         Assert.Equal<FloorId>([FloorId.Create(1, 0), FloorId.Create(2, 0), FloorId.Create(3, 0)], model.CaptureVisitedFloors());
+
+        // 内部嵌套的外部快照入口不得泄漏 RunSnapshotReadyEvent，并在根操作完成后各自返回单次 Rejected(nested_external_request)。
+        Assert.Empty(readySnapshots);
+        var nestedResA = Assert.Single(results, r => r.RequestId == nestedExternalSnapReqA);
+        var nestedResB = Assert.Single(results, r => r.RequestId == nestedExternalSnapReqB);
+        Assert.Equal(RunRequestStatus.Rejected, nestedResA.Status);
+        Assert.Equal(RunReasonCodes.NestedExternalRequest, nestedResA.ReasonCode);
+        Assert.Equal(RunRequestStatus.Rejected, nestedResB.Status);
+        Assert.Equal(RunReasonCodes.NestedExternalRequest, nestedResB.ReasonCode);
+        Assert.True(results.FindIndex(r => r.RequestId == reqA) < results.FindIndex(r => r.RequestId == nestedExternalSnapReqA));
+        Assert.True(results.FindIndex(r => r.RequestId == nestedExternalSnapReqA) < results.FindIndex(r => r.RequestId == reqB));
+        Assert.True(results.FindIndex(r => r.RequestId == reqB) < results.FindIndex(r => r.RequestId == nestedExternalSnapReqB));
     }
 
     [Fact]
@@ -360,10 +387,11 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
 
         var startReq = RequestId.NewId();
         await _architecture.Context.SendCommandAsync(new BeginRunInitializationCommand(startReq));
-        var model = _architecture.Context.GetModel<RunModel>()!;
-        var runId = model.CurrentRunId!.Value;
-        model.MarkActive(runId, FloorId.Create(1, 0));
-        var pendingAction = model.AllocateAction(runId);
+        var runModel = _architecture.Context.GetModel<RunModel>()!;
+        var simModel = _architecture.Context.GetModel<SimulationModel>()!;
+        var runId = runModel.CurrentRunId!.Value;
+        runModel.MarkActive(runId, FloorId.Create(1, 0));
+        var pendingAction = simModel.AllocateAction(runId);
 
         var faultReq = RequestId.NewId();
         var faultCommand = new TestPartialFailureCommand(
@@ -377,21 +405,22 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
         Assert.IsType<IOException>(thrown.InnerException);
 
         // 故障请求只发布一次 Faulted 结果，绝不发布 Accepted。
-        var faultResults = results.Where(r => r.RequestId == faultReq).ToList();
-        var faultResult = Assert.Single(faultResults);
+        var faultResult = Assert.Single(results, r => r.RequestId == faultReq);
         Assert.Equal(RunRequestStatus.Faulted, faultResult.Status);
         Assert.Equal(RunReasonCodes.PartialFailure, faultResult.ReasonCode);
         Assert.True(faultResult.StateChanged);
         Assert.Contains("apply_secondary_rule_step", faultResult.DiagnosticMessage, StringComparison.Ordinal);
         Assert.Contains("Simulated inner I/O error", faultResult.DiagnosticMessage, StringComparison.Ordinal);
 
-        Assert.Equal(RunLifecycle.Faulted, model.Lifecycle);
-        Assert.Equal(RunReasonCodes.PartialFailure, model.FaultReasonCode);
-        Assert.Equal("apply_secondary_rule_step", model.FaultStage);
+        Assert.Equal(RunLifecycle.Faulted, runModel.Lifecycle);
+        Assert.Equal(SimulationPhase.Faulted, simModel.Phase);
+        Assert.Null(simModel.PendingActionId);
+        Assert.Equal(RunReasonCodes.PartialFailure, runModel.FaultReasonCode);
+        Assert.Equal("apply_secondary_rule_step", runModel.FaultStage);
         Assert.Equal(RunLifecycle.Faulted, changes[^1].Snapshot.Lifecycle);
 
         // 故障局后续正常输入必须被拒绝（run_faulted）且不改变状态。
-        var revWhileFaulted = model.StateRevision;
+        var revWhileFaulted = runModel.StateRevision;
         var postFaultActionReq = RequestId.NewId();
         await _architecture.Context.SendCommandAsync(new CompleteRunActionCommand(
             RunActionRequestContext.Create(runId, postFaultActionReq, pendingAction)));
@@ -399,7 +428,7 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
         Assert.Equal(RunRequestStatus.Rejected, postFaultActionRes.Status);
         Assert.Equal(RunReasonCodes.RunFaulted, postFaultActionRes.ReasonCode);
         Assert.False(postFaultActionRes.StateChanged);
-        Assert.Equal(revWhileFaulted, model.StateRevision);
+        Assert.Equal(revWhileFaulted, runModel.StateRevision);
 
         var postFaultEndReq = RequestId.NewId();
         await _architecture.Context.SendCommandAsync(new EndRunCommand(RunRequestContext.Create(runId, postFaultEndReq), "quit"));
@@ -417,7 +446,168 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
         var freshRes = results.Single(r => r.RequestId == freshStartReq);
         Assert.Equal(RunRequestStatus.Accepted, freshRes.Status);
         Assert.NotEqual(runId, freshRes.RunId!.Value);
-        Assert.Equal(RunLifecycle.Starting, model.Lifecycle);
+        Assert.Equal(RunLifecycle.Starting, runModel.Lifecycle);
+    }
+
+    [Fact]
+    public async Task Rework_F2_ResumeExceptionAfterWrite_MarksFaultedAndPublishesSingleFaultedResult()
+    {
+        var results = new List<RunRequestResultEvent>();
+        _architecture.Context.RegisterEvent<RunRequestResultEvent>(results.Add);
+        var thrownOnce = false;
+        _architecture.Context.RegisterEvent<RunStateChangedEvent>(e =>
+        {
+            if (!thrownOnce && e.Snapshot.Lifecycle == RunLifecycle.Starting)
+            {
+                thrownOnce = true;
+                throw new InvalidOperationException("Subscriber failed during resume", new IOException("Resume inner error"));
+            }
+        });
+
+        var savedRun = RunId.NewId();
+        var resumeReq = RequestId.NewId();
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _architecture.Context.SendCommandAsync(new ResumeRunInitializationCommand(
+                resumeReq,
+                savedRun,
+                restoredRevision: 5,
+                restoredFloorId: FloorId.Create(2, 0),
+                nextActionSequence: 4)));
+        Assert.IsType<IOException>(ex.InnerException);
+
+        var runModel = _architecture.Context.GetModel<RunModel>()!;
+        var simModel = _architecture.Context.GetModel<SimulationModel>()!;
+        Assert.Equal(RunLifecycle.Faulted, runModel.Lifecycle);
+        Assert.Equal(SimulationPhase.Faulted, simModel.Phase);
+        Assert.Equal("publish_state_changed", runModel.FaultStage);
+        Assert.Equal(6, runModel.StateRevision);
+
+        var faultResult = Assert.Single(results, r => r.RequestId == resumeReq);
+        Assert.Equal(RunRequestStatus.Faulted, faultResult.Status);
+        Assert.Equal(RunReasonCodes.PartialFailure, faultResult.ReasonCode);
+        Assert.Equal(savedRun, faultResult.RunId);
+        Assert.True(faultResult.StateChanged);
+    }
+
+    [Fact]
+    public async Task Rework_F2_PostMutationCancellation_MarksFaultedInsteadOfPreMutationCancelled()
+    {
+        var results = new List<RunRequestResultEvent>();
+        _architecture.Context.RegisterEvent<RunRequestResultEvent>(results.Add);
+
+        await _architecture.Context.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId()));
+        var runModel = _architecture.Context.GetModel<RunModel>()!;
+        var simModel = _architecture.Context.GetModel<SimulationModel>()!;
+        var runId = runModel.CurrentRunId!.Value;
+        runModel.MarkActive(runId, FloorId.Create(1, 0));
+
+        var system = _architecture.Context.GetSystem<RunSessionSystem>()!;
+        var cancelReq = RequestId.NewId();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => system.ExecuteSerializedOperationAsync(
+            RunRequestContext.Create(runId, cancelReq),
+            "PostMutationCancel",
+            async scope =>
+            {
+                scope.EnterStage("write_primary_floor");
+                await _architecture.Context.SendCommandAsync(new TestRecordVisitedFloorCommand(runId, FloorId.Create(2, 0)));
+                scope.MarkMutated();
+                scope.EnterStage("post_write_cancel");
+                throw new OperationCanceledException("Cancelled after primary mutation");
+            }));
+
+        Assert.Equal(RunLifecycle.Faulted, runModel.Lifecycle);
+        Assert.Equal(SimulationPhase.Faulted, simModel.Phase);
+        Assert.Equal("post_write_cancel", runModel.FaultStage);
+        var result = Assert.Single(results, r => r.RequestId == cancelReq);
+        Assert.Equal(RunRequestStatus.Faulted, result.Status);
+        Assert.Equal(RunReasonCodes.PartialFailure, result.ReasonCode);
+        Assert.True(result.StateChanged);
+    }
+
+    [Fact]
+    public async Task Rework_F2_ResultSubscriberException_DoesNotPublishSecondTerminalResultOrSwallowError()
+    {
+        var results = new List<RunRequestResultEvent>();
+        var startReq = RequestId.NewId();
+        _architecture.Context.RegisterEvent<RunRequestResultEvent>(e =>
+        {
+            results.Add(e);
+            if (e.RequestId == startReq)
+                throw new InvalidOperationException("Result subscriber failed", new InvalidDataException("Bad view payload"));
+        });
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _architecture.Context.SendCommandAsync(new BeginRunInitializationCommand(startReq)));
+        Assert.IsType<InvalidDataException>(ex.InnerException);
+
+        // Accepted 已派发后绝不补发第二个 Faulted 结果。
+        var result = Assert.Single(results, r => r.RequestId == startReq);
+        Assert.Equal(RunRequestStatus.Accepted, result.Status);
+    }
+
+    [Fact]
+    public async Task Rework_F2_AlwaysThrowingStateSubscriber_StillDeliversSingleFaultedResultAndPrimaryException()
+    {
+        var results = new List<RunRequestResultEvent>();
+        _architecture.Context.RegisterEvent<RunRequestResultEvent>(results.Add);
+        _architecture.Context.RegisterEvent<RunStateChangedEvent>(_ =>
+            throw new InvalidOperationException("Always-failing state subscriber", new IOException("Root cause")));
+
+        var startReq = RequestId.NewId();
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _architecture.Context.SendCommandAsync(new BeginRunInitializationCommand(startReq)));
+        Assert.IsType<IOException>(ex.InnerException);
+
+        var runModel = _architecture.Context.GetModel<RunModel>()!;
+        Assert.Equal(RunLifecycle.Faulted, runModel.Lifecycle);
+        var faultResult = Assert.Single(results, r => r.RequestId == startReq);
+        Assert.Equal(RunRequestStatus.Faulted, faultResult.Status);
+        Assert.Equal(RunReasonCodes.PartialFailure, faultResult.ReasonCode);
+    }
+
+    [Fact]
+    public async Task Rework_F4_ResumeCommandAtRevisionUpperBound_RejectsMaxAndGuardsAdjacentIncrement()
+    {
+        var results = new List<RunRequestResultEvent>();
+        _architecture.Context.RegisterEvent<RunRequestResultEvent>(results.Add);
+        var runModel = _architecture.Context.GetModel<RunModel>()!;
+        var simModel = _architecture.Context.GetModel<SimulationModel>()!;
+
+        // long.MaxValue 恢复请求被拒绝，不修改模型。
+        var maxReq = RequestId.NewId();
+        await _architecture.Context.SendCommandAsync(new ResumeRunInitializationCommand(maxReq, RunId.NewId(), long.MaxValue));
+        var maxRes = Assert.Single(results, r => r.RequestId == maxReq);
+        Assert.Equal(RunRequestStatus.Rejected, maxRes.Status);
+        Assert.Equal(RunReasonCodes.InvalidRequest, maxRes.ReasonCode);
+        Assert.Equal(RunLifecycle.NoRun, runModel.Lifecycle);
+        Assert.Equal(0, runModel.StateRevision);
+
+        // long.MaxValue - 1 允许恢复并激活到 long.MaxValue；达到上界后动作完成与结束均写前拒绝且不污染 SimulationModel。
+        var adjRun = RunId.NewId();
+        var adjReq = RequestId.NewId();
+        await _architecture.Context.SendCommandAsync(new ResumeRunInitializationCommand(
+            adjReq,
+            adjRun,
+            restoredRevision: long.MaxValue - 1,
+            restoredFloorId: FloorId.Create(1, 0),
+            nextActionSequence: long.MaxValue - 1));
+        Assert.Equal(RunRequestStatus.Accepted, results.Single(r => r.RequestId == adjReq).Status);
+
+        runModel.MarkActive(adjRun);
+        Assert.Equal(long.MaxValue, runModel.StateRevision);
+        var action = simModel.AllocateAction(adjRun);
+        Assert.Equal(ActionId.Create(long.MaxValue - 1), action);
+        Assert.Equal(long.MaxValue, simModel.NextActionSequence);
+
+        var completeReq = RequestId.NewId();
+        await _architecture.Context.SendCommandAsync(new CompleteRunActionCommand(
+            RunActionRequestContext.Create(adjRun, completeReq, action)));
+        var completeRes = results.Single(r => r.RequestId == completeReq);
+        Assert.Equal(RunRequestStatus.Rejected, completeRes.Status);
+        Assert.Equal(RunReasonCodes.InvalidRequest, completeRes.ReasonCode);
+        Assert.Equal(action, simModel.PendingActionId);
+        Assert.Equal(long.MaxValue, runModel.StateRevision);
     }
 
     [Fact]
@@ -465,7 +655,7 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
         RunRequestContext context,
         string label,
         FloorId floorToRecord,
-        RequestId nestedSnapshotRequestId,
+        RequestId nestedExternalSnapshotRequestId,
         Action<string> recordStep,
         Action? onEntered,
         Task? gateToAwait) : AbstractAsyncCommand
@@ -493,10 +683,10 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
                     scope.MarkMutated();
                     recordStep($"{label}:NestedAtomicWrite");
 
-                    // 嵌套重入另一个同样经过 RunSessionSystem 串行门的命令，验证不会自锁。
-                    scope.EnterStage("nested_reentrant_snapshot");
-                    await this.SendCommandAsync(new RequestRunSnapshotCommand(nestedSnapshotRequestId)).ConfigureAwait(false);
-                    recordStep($"{label}:NestedReentrantSnapshot");
+                    // 嵌套调用外部快照发布入口不得自锁，也不得在根操作提交前发布半成品，而是延后返回拒绝。
+                    scope.EnterStage("nested_external_snapshot");
+                    await this.SendCommandAsync(new RequestRunSnapshotCommand(nestedExternalSnapshotRequestId)).ConfigureAwait(false);
+                    recordStep($"{label}:NestedExternalSnapshotCallReturned");
 
                     recordStep($"{label}:Exit");
                     return RunOperationOutcome.Accepted(stateChanged: true);

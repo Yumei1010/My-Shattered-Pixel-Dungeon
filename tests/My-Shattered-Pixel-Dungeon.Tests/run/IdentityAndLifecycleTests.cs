@@ -127,52 +127,128 @@ public sealed class IdentityAndLifecycleTests
     }
 
     [Fact]
-    public void RunModel_ResumePreservesIdentityAndRejectsInvalidInputsAtomically()
+    public void RunModelAndSimulationModel_ResumePreservesIdentityAndEnforcesActionOwnership()
     {
-        var model = new RunModel();
+        var runModel = new RunModel();
+        var simModel = new SimulationModel();
         var savedRunId = RunId.NewId();
         var floor1 = FloorId.Create(1, 0);
         var floor2 = FloorId.Create(2, 1);
 
         // visitedFloors 包含无效 FloorId 时不得产生半写入状态。
-        Assert.Throws<ArgumentException>(() => model.BeginResumeRun(
+        Assert.Throws<ArgumentException>(() => runModel.BeginResumeRun(
             savedRunId,
             restoredRevision: 7,
             restoredFloorId: floor2,
-            visitedFloors: [floor1, default(FloorId)],
-            nextActionSequence: 5));
-        Assert.Equal(RunLifecycle.NoRun, model.Lifecycle);
-        Assert.Null(model.CurrentRunId);
-        Assert.Equal(0, model.StateRevision);
+            visitedFloors: [floor1, default(FloorId)]));
+        Assert.Equal(RunLifecycle.NoRun, runModel.Lifecycle);
+        Assert.Null(runModel.CurrentRunId);
+        Assert.Equal(0, runModel.StateRevision);
 
-        model.BeginResumeRun(
+        runModel.BeginResumeRun(
             savedRunId,
             restoredRevision: 7,
             restoredFloorId: floor2,
-            visitedFloors: [floor1, floor2],
-            nextActionSequence: 5);
+            visitedFloors: [floor1, floor2]);
+        simModel.RestoreForRun(savedRunId, nextActionSequence: 5, nextRegistrationOrder: 3);
 
-        Assert.Equal(savedRunId, model.CurrentRunId);
-        Assert.Equal(RunLifecycle.Starting, model.Lifecycle);
-        Assert.Equal(7, model.StateRevision);
-        Assert.Equal(floor2, model.CurrentFloorId);
-        Assert.Equal<FloorId>([floor1, floor2], model.CaptureVisitedFloors());
-        Assert.Equal(5, model.NextActionSequence);
+        Assert.Equal(savedRunId, runModel.CurrentRunId);
+        Assert.Equal(RunLifecycle.Starting, runModel.Lifecycle);
+        Assert.Equal(7, runModel.StateRevision);
+        Assert.Equal(floor2, runModel.CurrentFloorId);
+        Assert.Equal<FloorId>([floor1, floor2], runModel.CaptureVisitedFloors());
 
-        model.MarkActive(savedRunId);
-        var action = model.AllocateAction(savedRunId);
+        Assert.Equal(savedRunId, simModel.BoundRunId);
+        Assert.Equal(5, simModel.NextActionSequence);
+        Assert.Equal(3, simModel.NextRegistrationOrder);
+
+        runModel.MarkActive(savedRunId);
+        var action = simModel.AllocateAction(savedRunId);
         Assert.Equal(ActionId.Create(5), action);
-        Assert.Equal(action, model.PendingActionId);
-        Assert.Throws<InvalidOperationException>(() => model.AllocateAction(savedRunId));
-        Assert.Throws<InvalidOperationException>(() => model.BeginFloorTransition(savedRunId, FloorId.Create(3, 0)));
+        Assert.Equal(action, simModel.PendingActionId);
+        Assert.Equal(SimulationPhase.AwaitingPresentation, simModel.Phase);
+        Assert.Throws<InvalidOperationException>(() => simModel.AllocateAction(savedRunId));
+        Assert.Throws<InvalidOperationException>(() => simModel.AllocateAction(RunId.NewId()));
 
-        model.CompleteAction(savedRunId, action);
-        Assert.Null(model.PendingActionId);
-        Assert.True(model.IsActionCompleted(action));
-        Assert.Throws<InvalidOperationException>(() => model.CompleteAction(savedRunId, action));
+        simModel.CompleteAction(savedRunId, action);
+        Assert.Null(simModel.PendingActionId);
+        Assert.True(simModel.IsActionCompleted(action));
+        Assert.Throws<InvalidOperationException>(() => simModel.CompleteAction(savedRunId, action));
 
-        var secondAction = model.AllocateAction(savedRunId);
+        var secondAction = simModel.AllocateAction(savedRunId);
         Assert.Equal(ActionId.Create(6), secondAction);
+    }
+
+    [Fact]
+    public void Rework_F4_CounterMaxAndAdjacentBoundaries_RejectOverflowBeforeAnyFieldMutation()
+    {
+        // 1. RunModel.StateRevision: long.MaxValue 恢复直接拒绝，不写任何字段。
+        var exhaustedRevModel = new RunModel();
+        var runMax = RunId.NewId();
+        Assert.Throws<ArgumentOutOfRangeException>(() => exhaustedRevModel.BeginResumeRun(runMax, long.MaxValue));
+        Assert.Equal(RunLifecycle.NoRun, exhaustedRevModel.Lifecycle);
+        Assert.Null(exhaustedRevModel.CurrentRunId);
+        Assert.Equal(0, exhaustedRevModel.StateRevision);
+
+        // 2. RunModel.StateRevision: long.MaxValue - 1 允许恢复并推进一次到 long.MaxValue，下一次修改前拒绝溢出。
+        var adjacentRevModel = new RunModel();
+        var runAdj = RunId.NewId();
+        var floor1 = FloorId.Create(1, 0);
+        adjacentRevModel.BeginResumeRun(runAdj, long.MaxValue - 1, floor1);
+        adjacentRevModel.MarkActive(runAdj);
+        Assert.Equal(RunLifecycle.Active, adjacentRevModel.Lifecycle);
+        Assert.Equal(long.MaxValue, adjacentRevModel.StateRevision);
+
+        Assert.Throws<OverflowException>(() => adjacentRevModel.RecordVisitedFloor(runAdj, FloorId.Create(2, 0)));
+        Assert.Equal(RunLifecycle.Active, adjacentRevModel.Lifecycle);
+        Assert.Equal(floor1, adjacentRevModel.CurrentFloorId);
+        Assert.Equal<FloorId>([floor1], adjacentRevModel.CaptureVisitedFloors());
+        Assert.Equal(long.MaxValue, adjacentRevModel.StateRevision);
+
+        Assert.Throws<OverflowException>(() => adjacentRevModel.BeginFloorTransition(runAdj, FloorId.Create(2, 0)));
+        Assert.Equal(RunLifecycle.Active, adjacentRevModel.Lifecycle);
+        Assert.Null(adjacentRevModel.PendingTargetFloorId);
+
+        Assert.Throws<OverflowException>(() => adjacentRevModel.MarkEnded(runAdj, "quit"));
+        Assert.Equal(RunLifecycle.Active, adjacentRevModel.Lifecycle);
+        Assert.Equal(long.MaxValue, adjacentRevModel.StateRevision);
+
+        // 3. RunModel.StateRevision: long.MaxValue - 2 可正常完成两次推进到达 long.MaxValue。
+        var twoStepModel = new RunModel();
+        var runTwo = RunId.NewId();
+        twoStepModel.BeginResumeRun(runTwo, long.MaxValue - 2);
+        twoStepModel.MarkActive(runTwo);
+        Assert.Equal(long.MaxValue - 1, twoStepModel.StateRevision);
+        twoStepModel.MarkEnded(runTwo, "victory");
+        Assert.Equal(RunLifecycle.Ended, twoStepModel.Lifecycle);
+        Assert.Equal(long.MaxValue, twoStepModel.StateRevision);
+
+        // 4. SimulationModel.NextActionSequence: long.MaxValue - 2 / -1 / Max 边界校验。
+        var simModel = new SimulationModel();
+        var simRun = RunId.NewId();
+        simModel.RestoreForRun(simRun, nextActionSequence: long.MaxValue - 2, nextRegistrationOrder: long.MaxValue - 1);
+
+        var a1 = simModel.AllocateAction(simRun);
+        Assert.Equal(ActionId.Create(long.MaxValue - 2), a1);
+        Assert.Equal(long.MaxValue - 1, simModel.NextActionSequence);
+        simModel.CompleteAction(simRun, a1);
+
+        var a2 = simModel.AllocateAction(simRun);
+        Assert.Equal(ActionId.Create(long.MaxValue - 1), a2);
+        Assert.Equal(long.MaxValue, simModel.NextActionSequence);
+        simModel.CompleteAction(simRun, a2);
+
+        // 耗尽后再次分配必须写前抛 OverflowException，不挂起 PendingActionId、不回绕负数。
+        Assert.Throws<OverflowException>(() => simModel.AllocateAction(simRun));
+        Assert.Null(simModel.PendingActionId);
+        Assert.Equal(long.MaxValue, simModel.NextActionSequence);
+
+        // 5. SimulationModel.NextRegistrationOrder: long.MaxValue - 1 -> long.MaxValue 后再分配抛溢出。
+        var reg1 = simModel.AllocateRegistrationOrder(simRun);
+        Assert.Equal(long.MaxValue - 1, reg1);
+        Assert.Equal(long.MaxValue, simModel.NextRegistrationOrder);
+        Assert.Throws<OverflowException>(() => simModel.AllocateRegistrationOrder(simRun));
+        Assert.Equal(long.MaxValue, simModel.NextRegistrationOrder);
     }
 
     [Fact]
@@ -190,7 +266,6 @@ public sealed class IdentityAndLifecycleTests
         model.BeginNewRun(runId);
         Assert.Throws<InvalidOperationException>(() => model.BeginNewRun(RunId.NewId()));
         Assert.Throws<InvalidOperationException>(() => model.BeginFloorTransition(runId, FloorId.Create(1, 0)));
-        Assert.Throws<InvalidOperationException>(() => model.AllocateAction(runId));
 
         // Starting 状态允许受控结束或进入故障。
         model.MarkEnded(runId, "cancelled_during_start");
@@ -207,6 +282,7 @@ public sealed class IdentityAndLifecycleTests
             var result = await standalone.Context.SendQueryAsync(new MyShatteredPixelDungeon.scripts.cqrs.run.query.GetRunSnapshotQuery());
             Assert.False(result.HasRun);
             Assert.Equal(RunLifecycle.NoRun, result.Lifecycle);
+            Assert.NotNull(standalone.Context.GetModel<SimulationModel>());
         }
         finally
         {
@@ -225,6 +301,7 @@ public sealed class IdentityAndLifecycleTests
             typeof(ActorId),
             typeof(ActionId),
             typeof(SimulationPhase),
+            typeof(SimulationModel),
             typeof(FloorId),
             typeof(RequestId),
             typeof(RunRequestContext),

@@ -5,6 +5,7 @@ using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.cqrs.run.command;
 using MyShatteredPixelDungeon.scripts.cqrs.run.events;
 using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.model.world;
 using MyShatteredPixelDungeon.scripts.system.run;
 using Xunit.Abstractions;
@@ -126,12 +127,11 @@ public sealed class M101AcceptanceRegressionTests(ITestOutputHelper output) : IA
         var activationError = restoreRevisionError is null ? Record.Exception(() => revisionModel.MarkActive(revisionRun)) : null;
 
         var actionRun = RunId.NewId();
-        var actionModel = new RunModel();
-        var restoreActionError = Record.Exception(() => actionModel.BeginResumeRun(actionRun, 1, nextActionSequence: long.MaxValue));
+        var actionModel = new SimulationModel();
+        var restoreActionError = Record.Exception(() => actionModel.RestoreForRun(actionRun, nextActionSequence: long.MaxValue));
         Exception? allocationError = null;
         if (restoreActionError is null)
         {
-            actionModel.MarkActive(actionRun);
             allocationError = Record.Exception(() => actionModel.AllocateAction(actionRun));
         }
         Evidence("counter-overflow", new
@@ -144,7 +144,7 @@ public sealed class M101AcceptanceRegressionTests(ITestOutputHelper output) : IA
         Assert.True(actionModel.NextActionSequence > 0, "NextActionSequence must never wrap negative.");
         if (restoreRevisionError is not null) Assert.Equal(RunLifecycle.NoRun, revisionModel.Lifecycle);
         if (activationError is not null) Assert.Equal(RunLifecycle.Starting, revisionModel.Lifecycle);
-        if (restoreActionError is not null) Assert.Equal(RunLifecycle.NoRun, actionModel.Lifecycle);
+        if (restoreActionError is not null) Assert.Null(actionModel.BoundRunId);
         if (allocationError is not null) Assert.Null(actionModel.PendingActionId);
     }
 }
