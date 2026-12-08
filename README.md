@@ -19,6 +19,7 @@ dotnet test My-Shattered-Pixel-Dungeon.sln --no-build
 - [开发路线](docs/roadmap.md)：从原版基线到全量复刻的范围及验收条件。
 - [重建记录](docs/rebuild.md)：旧版归档、历史切换与恢复方式。
 - [来源记录](docs/provenance.md)：参考项目、原版版本和资源许可。
+- [原版素材库](assets/upstream/shattered_pixel_dungeon/README.md)：已迁入 589 个原始素材/平台配套文件，含校验清单与许可。
 
 代码位于 `scripts/`，场景位于 `scenes/`，生产模块在 `scripts/module/` 装配。托管测试使用与运行时相同的 `ApplicationModule`，Godot 冒烟测试验证真实场景与输入回调。
 

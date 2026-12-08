@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | [Bladesmith-2048](https://github.com/Yumei1010/Bladesmith-2048) | `5edb5889410c8dfbe64b5d2997e8cb39cfea86c7`，本地 `feat/ui-infrastructure` | 已确认架构方向、启动接线和命令分发的参考；复用两份日志提供者源码及 Ark Pixel 字体 |
 | 旧 My-Shattered-Pixel-Dungeon | `ed8ac492004ef830c32e27d0d408a43c45a8db34` | 仅作归档；未将旧游戏算法、未完成功能或旧知识库复制为新实现 |
-| [Shattered Pixel Dungeon](https://github.com/00-Evan/shattered-pixel-dungeon) | 本地研究副本 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，版本 4.0.3 / code 932 | 已静态研究核心链路并记录源码身份；未移植其 Java 源码或游戏素材，尚未运行 JVM oracle；正式复刻目标版本仍待产品决策 |
+| [Shattered Pixel Dungeon](https://github.com/00-Evan/shattered-pixel-dungeon) | 本地研究副本 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，版本 4.0.3 / code 932 | 已静态研究核心链路；按用户要求迁入原始素材与平台配套文件；尚未移植 Java 逻辑或运行 JVM oracle，正式复刻目标版本仍待产品决策 |
 
 Bladesmith 工作区存在尚未提交的 UI / 样式修改。本轮读取其文档与基础设施，复用文件取自上述提交已跟踪且无本地修改的文件，没有改动来源仓库，也没有复制其棋盘业务或未提交样式。
 
@@ -28,4 +28,16 @@ Ark Pixel Font，由 TakWolf 制作，12px 比例宽度简体中文子集，版�
 
 原版 Java 源文件保留 Pixel Dungeon / Shattered Pixel Dungeon 的版权与 GPL-3.0-or-later 声明。后续移植时记录原文件路径、固定提交和修改说明；引入美术、声音、文本时保留相应来源与许可，不把第三方字体或原版资源称为自有资源。
 
-旧版资源当前保留在归档分支与外部工作区备份中；需要某项资源时按固定版本重新导入并记录，避免一次复制全部资源掩盖实际使用范围。
+## 原版素材预迁移（2026-12-08）
+
+按用户本轮要求，将固定提交的素材完整预迁入 [assets/upstream/shattered_pixel_dungeon](../assets/upstream/shattered_pixel_dungeon/README.md)：
+
+- `core/src/main/assets/` 的 469 个运行素材，保留子目录、名称和格式。
+- 桌面、Android、iOS、商店的 120 个配套文件放入 `platform/<原路径>`，以 `.gdignore` 保留为参考。
+- 589 个素材/配套文件共 80,135,724 字节；另复制上游 LICENSE.txt。
+- 直接从 Git blob 读取原始字节，保留源路径、Git blob、大小和 SHA256；没有使用可能改变换行的工作区文件作为基准。
+- 原版 pixel_font.ttf 与桌面 Droid Sans Fallback 的内嵌署名及 Apache-2.0 许可信息另列在 [NOTICE](../assets/upstream/shattered_pixel_dungeon/NOTICE.md) 中。
+
+[校验工具](../tools/assets/verify_upstream_assets.ps1) 支持离线文件校验和与固定来源提交比对。原版 properties / libGDX atlas 与平台描述保持原格式，后续任务负责转换、图集定义、资源 ID 和实际接线；本轮导入不等于相关玩法已经完成。
+
+八月旧版资源仍保留于归档和外部备份；新素材库使用本轮固定提交，不与旧资源混合。

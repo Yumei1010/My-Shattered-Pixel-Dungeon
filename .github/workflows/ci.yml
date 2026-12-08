@@ -16,6 +16,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
+      - name: Verify upstream asset checksums
+        shell: pwsh
+        run: ./tools/assets/verify_upstream_assets.ps1
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
