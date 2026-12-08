@@ -5,6 +5,7 @@ using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.cqrs.run.command;
 using MyShatteredPixelDungeon.scripts.cqrs.run.events;
 using MyShatteredPixelDungeon.scripts.cqrs.run.query;
+using MyShatteredPixelDungeon.scripts.cqrs.run.query.result;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.model.world;
@@ -12,14 +13,18 @@ using MyShatteredPixelDungeon.scripts.model.world;
 namespace MyShatteredPixelDungeon.scripts.system.run;
 
 /// <summary>
-/// 单局会话协调与串行入口系统：统一处理身份守卫、外部串行队列、嵌套重入与部分失败故障转换。
+/// 单局会话协调与串行入口系统：
+/// - 统一治理初始化、恢复、快照发布、结束、动作完成及通用串行操作的串行门、故障边界与通知边界；
+/// - 内部读取使用 GetRunSnapshotQuery，原子写入使用对应 Command（不经串行门，无自锁）；
+/// - 外部入口在根操作执行体期间被误嵌套时拒绝并延迟拒绝回包至根操作终结后，不泄漏半提交快照；
+/// - 通知阶段发起的新顶层请求必须等待当前根操作完整发布结果并释放串行门后才执行。
 /// </summary>
 [Log]
 public sealed partial class RunSessionSystem : AbstractSystem
 {
     private readonly RunOperationGate _gate = new();
 
-    public bool IsInsideSerializedOperation => _gate.IsInsideCurrentOperation;
+    public bool IsInsideSerializedOperation => _gate.IsExecutingBody;
 
     protected override void OnInit()
     {
@@ -30,105 +35,57 @@ public sealed partial class RunSessionSystem : AbstractSystem
         _gate.Dispose();
     }
 
-    public async Task RequestSnapshotAsync(RequestId requestId, CancellationToken cancellationToken = default)
+    public Task RequestSnapshotAsync(RequestId requestId, CancellationToken cancellationToken = default)
     {
         RequireValidRequestId(requestId);
 
-        try
-        {
-            await _gate.ExecuteAsync(async () =>
+        return ExecuteRootOperationAsync(
+            requestId,
+            "RequestRunSnapshot",
+            actionId: null,
+            async scope =>
             {
-                _log.Debug($"Starting RequestRunSnapshot. RequestId={requestId}.");
+                scope.EnterStage("read_run_snapshot");
                 var result = await this.SendQueryAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
-                var revision = result.Header?.StateRevision ?? 0;
-
-                this.SendEvent(new RunSnapshotReadyEvent
-                {
-                    RequestId = requestId,
-                    Result = result
-                });
-
-                this.SendEvent(new RunRequestResultEvent
-                {
-                    RunId = result.Header?.RunId,
-                    RequestId = requestId,
-                    Status = RunRequestStatus.Accepted,
-                    ReasonCode = RunReasonCodes.None,
-                    StateRevision = revision,
-                    StateChanged = false,
-                    TimeConsumed = false
-                });
-
-                _log.Debug($"Completed RequestRunSnapshot. RequestId={requestId}; HasRun={result.HasRun}; Revision={revision}.");
-            }, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            PublishCancellationBeforeMutation(null, requestId, null, "RequestRunSnapshot cancelled before execution.");
-            throw;
-        }
+                return RootExecutionResult.AcceptedSnapshot(result);
+            },
+            cancellationToken);
     }
 
     public async Task<RunId?> BeginRunInitializationAsync(RequestId requestId, CancellationToken cancellationToken = default)
     {
         RequireValidRequestId(requestId);
 
-        try
-        {
-            return await _gate.ExecuteAsync<RunId?>(async () =>
+        RunId? createdRunId = null;
+        await ExecuteRootOperationAsync(
+            requestId,
+            "BeginRunInitialization",
+            actionId: null,
+            async scope =>
             {
                 var model = GetRunModel();
-                var beforeRevision = model.StateRevision;
-                _log.Debug($"Starting BeginRunInitialization. RequestId={requestId}; Lifecycle={model.Lifecycle}; BeforeRevision={beforeRevision}.");
-
                 if (model.Lifecycle is RunLifecycle.Starting or RunLifecycle.Active or RunLifecycle.Transitioning)
                 {
-                    PublishRejection(
-                        model.CurrentRunId,
-                        requestId,
+                    return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidLifecyclePhase,
-                        model.StateRevision,
-                        null,
-                        $"Cannot begin a new run while current lifecycle is '{model.Lifecycle}'.");
-                    return null;
+                        $"Cannot begin a new run while current lifecycle is '{model.Lifecycle}'."));
                 }
 
                 // 仅进入 Starting，不向 UI 暴露“空模型即 Active 开局成功”的入口；由后续 M2 开局协调器推进到 Active。
                 var newRunId = RunId.NewId();
+                scope.EnterStage("commit_run_initialization");
                 await this.SendCommandAsync(new BeginRunModelInitializationCommand(newRunId)).ConfigureAwait(false);
-                var snapshot = await this.SendQueryAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
-                var header = snapshot.Header
-                    ?? throw new InvalidOperationException("Run snapshot header was missing after run initialization.");
+                scope.MarkMutated();
 
-                this.SendEvent(new RunStateChangedEvent
-                {
-                    RunId = header.RunId,
-                    RequestId = requestId,
-                    PreviousRevision = beforeRevision,
-                    StateRevision = header.StateRevision,
-                    Snapshot = header
-                });
+                scope.EnterStage("reset_simulation_for_new_run");
+                await this.SendCommandAsync(new ResetSimulationForRunCommand(newRunId)).ConfigureAwait(false);
 
-                this.SendEvent(new RunRequestResultEvent
-                {
-                    RunId = header.RunId,
-                    RequestId = requestId,
-                    Status = RunRequestStatus.Accepted,
-                    ReasonCode = RunReasonCodes.None,
-                    StateRevision = header.StateRevision,
-                    StateChanged = true,
-                    TimeConsumed = false
-                });
+                createdRunId = newRunId;
+                return RootExecutionResult.FromOutcome(RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false));
+            },
+            cancellationToken).ConfigureAwait(false);
 
-                _log.Debug($"Completed BeginRunInitialization. RunId={header.RunId}; RequestId={requestId}; AfterRevision={header.StateRevision}; Lifecycle={header.Lifecycle}.");
-                return header.RunId;
-            }, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            PublishCancellationBeforeMutation(null, requestId, null, "BeginRunInitialization cancelled before execution.");
-            throw;
-        }
+        return createdRunId;
     }
 
     public async Task<RunId?> ResumeRunInitializationAsync(
@@ -142,115 +99,69 @@ public sealed partial class RunSessionSystem : AbstractSystem
     {
         RequireValidRequestId(requestId);
 
-        try
-        {
-            return await _gate.ExecuteAsync<RunId?>(async () =>
+        RunId? resumedRunId = null;
+        await ExecuteRootOperationAsync(
+            requestId,
+            "ResumeRunInitialization",
+            actionId: null,
+            async scope =>
             {
                 var model = GetRunModel();
-                var beforeRevision = model.StateRevision;
-                var currentRunId = model.HasRun ? model.CurrentRunId : null;
-                _log.Debug($"Starting ResumeRunInitialization. RequestId={requestId}; RestoredRunId={restoredRunId}; Lifecycle={model.Lifecycle}.");
-
                 if (model.Lifecycle is RunLifecycle.Starting or RunLifecycle.Active or RunLifecycle.Transitioning)
                 {
-                    PublishRejection(
-                        currentRunId,
-                        requestId,
+                    return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidLifecyclePhase,
-                        model.StateRevision,
-                        null,
-                        $"Cannot resume a run while current lifecycle is '{model.Lifecycle}'.");
-                    return null;
+                        $"Cannot resume a run while current lifecycle is '{model.Lifecycle}'."));
                 }
 
-                if (!restoredRunId.IsValid || restoredRevision < 1 || nextActionSequence < 1)
+                // 恢复进入 Starting 后仍需推进版本，因此拒绝小于 1 或已达 long.MaxValue 的耗尽值。
+                if (!restoredRunId.IsValid || restoredRevision < 1 || restoredRevision >= long.MaxValue || nextActionSequence < 1)
                 {
-                    PublishRejection(
-                        currentRunId,
-                        requestId,
+                    return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidRequest,
-                        model.StateRevision,
-                        null,
-                        "Resume request requires a valid RunId, StateRevision >= 1, and NextActionSequence >= 1.");
-                    return null;
+                        "Resume request requires a valid RunId, StateRevision in [1, long.MaxValue - 1], and NextActionSequence >= 1."));
                 }
 
                 if (model.IsClosedRun(restoredRunId))
                 {
-                    PublishRejection(
-                        currentRunId,
-                        requestId,
+                    return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.StaleRun,
-                        model.StateRevision,
-                        null,
-                        $"Ended or faulted RunId '{restoredRunId}' cannot be resumed; start a new run with a new RunId.");
-                    return null;
+                        $"Ended or faulted RunId '{restoredRunId}' cannot be resumed; start a new run with a new RunId."));
                 }
 
                 if (restoredFloorId is { } floor && !floor.IsValid)
                 {
-                    PublishRejection(
-                        currentRunId,
-                        requestId,
+                    return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidTarget,
-                        model.StateRevision,
-                        null,
-                        $"Restored floor '{floor}' is invalid.");
-                    return null;
+                        $"Restored floor '{floor}' is invalid."));
                 }
 
                 if (visitedFloors is not null && visitedFloors.Any(v => !v.IsValid))
                 {
-                    PublishRejection(
-                        currentRunId,
-                        requestId,
+                    return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidTarget,
-                        model.StateRevision,
-                        null,
-                        "Visited floors collection contains an invalid FloorId.");
-                    return null;
+                        "Visited floors collection contains an invalid FloorId."));
                 }
 
+                scope.EnterStage("commit_run_resume");
                 await this.SendCommandAsync(new ResumeRunModelInitializationCommand(
                     restoredRunId,
                     restoredRevision,
                     restoredFloorId,
-                    visitedFloors,
+                    visitedFloors)).ConfigureAwait(false);
+                scope.MarkMutated();
+
+                scope.EnterStage("restore_simulation_for_run");
+                await this.SendCommandAsync(new RestoreSimulationForRunCommand(
+                    restoredRunId,
                     nextActionSequence)).ConfigureAwait(false);
 
-                var snapshot = await this.SendQueryAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
-                var header = snapshot.Header
-                    ?? throw new InvalidOperationException("Run snapshot header was missing after run resume initialization.");
+                resumedRunId = restoredRunId;
+                return RootExecutionResult.FromOutcome(RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false));
+            },
+            cancellationToken).ConfigureAwait(false);
 
-                this.SendEvent(new RunStateChangedEvent
-                {
-                    RunId = header.RunId,
-                    RequestId = requestId,
-                    PreviousRevision = beforeRevision,
-                    StateRevision = header.StateRevision,
-                    Snapshot = header
-                });
-
-                this.SendEvent(new RunRequestResultEvent
-                {
-                    RunId = header.RunId,
-                    RequestId = requestId,
-                    Status = RunRequestStatus.Accepted,
-                    ReasonCode = RunReasonCodes.None,
-                    StateRevision = header.StateRevision,
-                    StateChanged = true,
-                    TimeConsumed = false
-                });
-
-                _log.Debug($"Completed ResumeRunInitialization. RunId={header.RunId}; RequestId={requestId}; AfterRevision={header.StateRevision}; Lifecycle={header.Lifecycle}.");
-                return header.RunId;
-            }, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            PublishCancellationBeforeMutation(null, requestId, null, "ResumeRunInitialization cancelled before execution.");
-            throw;
-        }
+        return resumedRunId;
     }
 
     public Task EndRunAsync(RunRequestContext context, string endReasonCode, CancellationToken cancellationToken = default)
@@ -275,9 +186,20 @@ public sealed partial class RunSessionSystem : AbstractSystem
                         $"Cannot end run from lifecycle '{model.Lifecycle}'.");
                 }
 
+                if (model.StateRevision >= long.MaxValue)
+                {
+                    return RunOperationOutcome.Rejected(
+                        RunReasonCodes.InvalidRequest,
+                        "StateRevision has reached long.MaxValue and cannot advance further.");
+                }
+
                 scope.EnterStage("commit_run_end");
                 await this.SendCommandAsync(new CommitRunEndCommand(context.RunId, endReasonCode)).ConfigureAwait(false);
                 scope.MarkMutated();
+
+                scope.EnterStage("clear_simulation_for_end");
+                await this.SendCommandAsync(new ClearSimulationForRunTerminationCommand(context.RunId, SimulationPhase.Stopped)).ConfigureAwait(false);
+
                 return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
             },
             actionId: null,
@@ -300,26 +222,41 @@ public sealed partial class RunSessionSystem : AbstractSystem
                         "A valid positive ActionId is required.");
                 }
 
-                var model = GetRunModel();
-                if (model.Lifecycle != RunLifecycle.Active)
+                var runModel = GetRunModel();
+                if (runModel.Lifecycle != RunLifecycle.Active)
                 {
                     return RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidLifecyclePhase,
-                        $"Cannot complete action while lifecycle is '{model.Lifecycle}'.");
+                        $"Cannot complete action while lifecycle is '{runModel.Lifecycle}'.");
                 }
 
-                if (model.IsActionCompleted(context.ActionId))
+                var simulation = GetSimulationModel();
+                if (simulation.BoundRunId != context.RunId)
+                {
+                    return RunOperationOutcome.Rejected(
+                        RunReasonCodes.StaleRun,
+                        $"SimulationModel is not bound to RunId '{context.RunId}'.");
+                }
+
+                if (simulation.IsActionCompleted(context.ActionId))
                 {
                     return RunOperationOutcome.Rejected(
                         RunReasonCodes.DuplicateCompletion,
                         $"Action '{context.ActionId}' has already been completed.");
                 }
 
-                if (model.PendingActionId != context.ActionId)
+                if (simulation.PendingActionId != context.ActionId)
                 {
                     return RunOperationOutcome.Rejected(
                         RunReasonCodes.UnknownAction,
                         $"Action '{context.ActionId}' does not match the currently pending action.");
+                }
+
+                if (runModel.StateRevision >= long.MaxValue)
+                {
+                    return RunOperationOutcome.Rejected(
+                        RunReasonCodes.InvalidRequest,
+                        "StateRevision has reached long.MaxValue and cannot advance further.");
                 }
 
                 scope.EnterStage("read_pre_action_snapshot");
@@ -328,6 +265,10 @@ public sealed partial class RunSessionSystem : AbstractSystem
                 scope.EnterStage("commit_action_completion");
                 await this.SendCommandAsync(new CommitRunActionCompletionCommand(context.RunId, context.ActionId)).ConfigureAwait(false);
                 scope.MarkMutated();
+
+                scope.EnterStage("advance_run_revision_after_action");
+                await this.SendCommandAsync(new AdvanceRunRevisionCommand(context.RunId)).ConfigureAwait(false);
+
                 return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
             },
             actionId: context.ActionId,
@@ -335,9 +276,9 @@ public sealed partial class RunSessionSystem : AbstractSystem
     }
 
     /// <summary>
-    /// 在单局串行边界内执行既有局业务操作：前置校验身份与故障状态、允许嵌套 CQRS 重入、部分写入异常时转入可诊断 Faulted 状态。
+    /// 在单局串行边界内执行既有局业务操作：前置校验身份与故障状态、允许内部原子 Command/Query 组合、部分写入异常时转入可诊断 Faulted 状态。
     /// </summary>
-    public async Task ExecuteSerializedOperationAsync(
+    public Task ExecuteSerializedOperationAsync(
         RunRequestContext context,
         string operationName,
         Func<RunOperationScope, Task<RunOperationOutcome>> operation,
@@ -351,186 +292,350 @@ public sealed partial class RunSessionSystem : AbstractSystem
 
         RequireValidRequestId(context.RequestId);
 
-        var terminalEventPublished = false;
-        try
-        {
-            await _gate.ExecuteAsync(async () =>
+        return ExecuteRootOperationAsync(
+            context.RequestId,
+            operationName,
+            actionId,
+            async scope =>
             {
                 var model = GetRunModel();
-                var beforeRevision = model.StateRevision;
-                var beforeLifecycle = model.Lifecycle;
-                var beforeFloorId = model.CurrentFloorId;
-
-                _log.Debug($"Starting {operationName}. RunId={context.RunId}; RequestId={context.RequestId}; ActionId={actionId}; BeforeRevision={beforeRevision}; Lifecycle={beforeLifecycle}.");
 
                 if (!context.RunId.IsValid)
                 {
-                    PublishRejection(
-                        model.HasRun ? model.CurrentRunId : null,
-                        context.RequestId,
+                    return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidRequest,
-                        beforeRevision,
-                        actionId,
-                        "A valid RunId is required for existing-run operations.");
-                    terminalEventPublished = true;
-                    return;
+                        "A valid RunId is required for existing-run operations."));
                 }
 
                 if (!model.HasRun || model.Lifecycle == RunLifecycle.NoRun)
                 {
-                    PublishRejection(
-                        null,
-                        context.RequestId,
+                    return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.NoActiveRun,
-                        beforeRevision,
-                        actionId,
-                        "No run is currently active.");
-                    terminalEventPublished = true;
-                    return;
+                        "No run is currently active."));
                 }
 
                 if (model.CurrentRunId != context.RunId)
                 {
-                    PublishRejection(
-                        model.CurrentRunId,
-                        context.RequestId,
+                    return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.StaleRun,
-                        beforeRevision,
-                        actionId,
-                        $"Request RunId '{context.RunId}' does not match current run '{model.CurrentRunId}'.");
-                    terminalEventPublished = true;
-                    return;
+                        $"Request RunId '{context.RunId}' does not match current run '{model.CurrentRunId}'."));
                 }
 
                 if (model.Lifecycle == RunLifecycle.Faulted)
                 {
-                    PublishRejection(
-                        model.CurrentRunId,
-                        context.RequestId,
+                    return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.RunFaulted,
-                        beforeRevision,
-                        actionId,
-                        $"Current run '{model.CurrentRunId}' is in Faulted state (stage='{model.FaultStage}', reason='{model.FaultReasonCode}') and cannot accept normal requests.");
-                    terminalEventPublished = true;
-                    return;
+                        $"Current run '{model.CurrentRunId}' is in Faulted state (stage='{model.FaultStage}', reason='{model.FaultReasonCode}') and cannot accept normal requests."));
                 }
 
+                var outcome = await operation(scope).ConfigureAwait(false);
+                return RootExecutionResult.FromOutcome(outcome);
+            },
+            cancellationToken);
+    }
+
+    private async Task ExecuteRootOperationAsync(
+        RequestId requestId,
+        string operationName,
+        ActionId? actionId,
+        Func<RunOperationScope, Task<RootExecutionResult>> executeBody,
+        CancellationToken cancellationToken)
+    {
+        // F3：禁止在未提交的根操作执行体内部嵌套外部入口（如 RequestRunSnapshotCommand），防止泄漏半提交快照且不自锁；
+        // 内部组合应直接使用只读 Query 与原子 Command。此处记录拒绝并延后至根操作终结后再发布单次 Rejected 回包。
+        if (_gate.TryEnqueueIfExecutingBody(() => PublishDeferredNestedRejection(requestId, operationName, actionId)))
+        {
+            _log.Debug($"Rejected nested external entry '{operationName}' during active root execution; rejection notice deferred until root completion. RequestId={requestId}.");
+            return;
+        }
+
+        var resultEventDispatched = false;
+        try
+        {
+            await _gate.ExecuteExclusiveRootAsync(async lease =>
+            {
+                var runModel = GetRunModel();
+                var simModel = GetSimulationModel();
+                var baseline = CaptureBaseline(runModel, simModel);
                 var scope = new RunOperationScope();
+
+                _log.Debug($"Starting {operationName}. RequestId={requestId}; ActionId={actionId}; RunId={baseline.RunId}; Lifecycle={baseline.Lifecycle}; BeforeRevision={baseline.StateRevision}.");
+
                 try
                 {
-                    var outcome = await operation(scope).ConfigureAwait(false);
-                    var afterRevision = model.StateRevision;
-                    var stateChanged = afterRevision != beforeRevision || outcome.StateChanged;
+                    cancellationToken.ThrowIfCancellationRequested();
 
-                    if (stateChanged && outcome.Status == RunRequestStatus.Accepted)
+                    var execution = await executeBody(scope).ConfigureAwait(false);
+
+                    // 在切入通知阶段前固定本次提交的身份、版本与不可变事件载荷，防止通知回调期间后续请求污染回包。
+                    var committedRunId = runModel.HasRun ? runModel.CurrentRunId : null;
+                    var committedRevision = runModel.StateRevision;
+                    var observedMutation = HasObservedMutation(scope, baseline, runModel, simModel);
+                    var stateChanged = observedMutation || execution.Outcome.StateChanged;
+
+                    RunStateChangedEvent? stateChangedEvent = null;
+                    if (stateChanged && execution.Outcome.Status == RunRequestStatus.Accepted)
                     {
-                        var snapshot = await this.SendQueryAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
-                        if (snapshot.Header is { } header)
+                        var postSnapshot = await this.SendQueryAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
+                        if (postSnapshot.Header is { } header)
                         {
-                            this.SendEvent(new RunStateChangedEvent
+                            committedRunId = header.RunId;
+                            committedRevision = header.StateRevision;
+                            stateChangedEvent = new RunStateChangedEvent
                             {
                                 RunId = header.RunId,
-                                RequestId = context.RequestId,
-                                PreviousRevision = beforeRevision,
+                                RequestId = requestId,
+                                PreviousRevision = baseline.StateRevision,
                                 StateRevision = header.StateRevision,
                                 Snapshot = header
-                            });
+                            };
                         }
                     }
 
-                    this.SendEvent(new RunRequestResultEvent
-                    {
-                        RunId = model.CurrentRunId,
-                        RequestId = context.RequestId,
-                        Status = outcome.Status,
-                        ReasonCode = outcome.ReasonCode,
-                        StateRevision = afterRevision,
-                        StateChanged = stateChanged,
-                        TimeConsumed = outcome.TimeConsumed,
-                        ActionId = actionId,
-                        DiagnosticMessage = outcome.DiagnosticMessage
-                    });
-                    terminalEventPublished = true;
+                    RunSnapshotReadyEvent? snapshotReadyEvent = execution.SnapshotResult is { } snapshotResult
+                        ? new RunSnapshotReadyEvent
+                        {
+                            RequestId = requestId,
+                            Result = snapshotResult
+                        }
+                        : null;
 
-                    _log.Debug($"Completed {operationName}. RunId={context.RunId}; RequestId={context.RequestId}; Status={outcome.Status}; ReasonCode={outcome.ReasonCode}; BeforeRevision={beforeRevision}; AfterRevision={afterRevision}.");
+                    var resultEvent = new RunRequestResultEvent
+                    {
+                        RunId = committedRunId,
+                        RequestId = requestId,
+                        Status = execution.Outcome.Status,
+                        ReasonCode = execution.Outcome.ReasonCode,
+                        StateRevision = committedRevision,
+                        StateChanged = stateChanged,
+                        TimeConsumed = execution.Outcome.TimeConsumed,
+                        ActionId = actionId,
+                        DiagnosticMessage = execution.Outcome.DiagnosticMessage
+                    };
+
+                    // F1：进入通知阶段后仍持有串行门，任何事件订阅者发起的新顶层请求都会排队等待本操作完整发布结果并释放锁。
+                    lease.EnterPublishingNotifications();
+
+                    if (snapshotReadyEvent is not null)
+                    {
+                        scope.EnterStage("publish_snapshot_ready");
+                        this.SendEvent(snapshotReadyEvent);
+                    }
+
+                    if (stateChangedEvent is not null)
+                    {
+                        scope.EnterStage("publish_state_changed");
+                        this.SendEvent(stateChangedEvent);
+                    }
+
+                    scope.EnterStage("publish_request_result");
+                    resultEventDispatched = true;
+                    this.SendEvent(resultEvent);
+
+                    FlushDeferredPostRootActions(lease);
+
+                    _log.Debug($"Completed {operationName}. RunId={committedRunId}; RequestId={requestId}; Status={resultEvent.Status}; ReasonCode={resultEvent.ReasonCode}; BeforeRevision={baseline.StateRevision}; AfterRevision={committedRevision}.");
                 }
-                catch (OperationCanceledException) when (!HasObservedMutation(scope, model, beforeRevision, beforeLifecycle, beforeFloorId))
+                catch (OperationCanceledException) when (!resultEventDispatched && !HasObservedMutation(scope, baseline, runModel, simModel))
                 {
-                    PublishCancellationBeforeMutation(
-                        model.CurrentRunId,
-                        context.RequestId,
+                    lease.EnterPublishingNotifications();
+                    resultEventDispatched = true;
+                    var currentRunId = runModel.HasRun ? runModel.CurrentRunId : null;
+                    PublishCancellationSafely(
+                        currentRunId,
+                        requestId,
+                        runModel.StateRevision,
                         actionId,
                         $"{operationName} cancelled before state mutation at stage '{scope.CurrentStage}'.");
-                    terminalEventPublished = true;
+                    FlushDeferredPostRootActions(lease);
+                    throw;
+                }
+                catch (Exception exception) when (resultEventDispatched)
+                {
+                    // RunRequestResultEvent 已派发后订阅者抛错：记录通知故障并向上抛出，绝不重复发送第二个终态结果事件。
+                    var diagnostic = FormatExceptionDiagnostic(scope.CurrentStage, exception);
+                    _log.Error(
+                        $"Notification subscriber failed while dispatching RunRequestResultEvent for {operationName}. RequestId={requestId}; ActionId={actionId}; Detail={diagnostic}",
+                        exception);
+                    FlushDeferredPostRootActions(lease);
                     throw;
                 }
                 catch (Exception exception)
                 {
-                    var mutated = HasObservedMutation(scope, model, beforeRevision, beforeLifecycle, beforeFloorId);
-                    var diagnostic = FormatExceptionDiagnostic(scope.CurrentStage, exception);
-                    var reasonCode = mutated ? RunReasonCodes.PartialFailure : RunReasonCodes.UnexpectedFault;
+                    var mutated = HasObservedMutation(scope, baseline, runModel, simModel);
+                    var stage = scope.CurrentStage;
+                    var diagnostic = FormatExceptionDiagnostic(stage, exception);
 
                     _log.Error(
-                        $"Faulted {operationName}. RunId={context.RunId}; RequestId={context.RequestId}; ActionId={actionId}; Stage={scope.CurrentStage}; Mutated={mutated}; BeforeRevision={beforeRevision}; CurrentRevision={model.StateRevision}; Detail={diagnostic}",
+                        $"Faulted {operationName}. RunId={runModel.CurrentRunId}; RequestId={requestId}; ActionId={actionId}; Stage={stage}; Mutated={mutated}; BeforeRevision={baseline.StateRevision}; CurrentRevision={runModel.StateRevision}; Detail={diagnostic}",
                         exception);
 
-                    if (mutated && model.CurrentRunId is { } faultRunId &&
-                        model.Lifecycle is RunLifecycle.Starting or RunLifecycle.Active or RunLifecycle.Transitioning)
-                    {
-                        await this.SendCommandAsync(new CommitRunFaultCommand(
-                            faultRunId,
-                            RunReasonCodes.PartialFailure,
-                            scope.CurrentStage,
-                            diagnostic)).ConfigureAwait(false);
+                    string reasonCode;
+                    RunStateChangedEvent? faultStateEvent = null;
 
-                        var faultSnapshot = await this.SendQueryAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
-                        if (faultSnapshot.Header is { } faultHeader)
+                    if (mutated && runModel.CurrentRunId is { } faultRunId &&
+                        runModel.Lifecycle is RunLifecycle.Starting or RunLifecycle.Active or RunLifecycle.Transitioning)
+                    {
+                        reasonCode = RunReasonCodes.PartialFailure;
+                        if (runModel.StateRevision < long.MaxValue)
                         {
-                            this.SendEvent(new RunStateChangedEvent
+                            lease.EnterExecutingBody();
+                            await this.SendCommandAsync(new CommitRunFaultCommand(
+                                faultRunId,
+                                RunReasonCodes.PartialFailure,
+                                stage,
+                                diagnostic)).ConfigureAwait(false);
+                            await this.SendCommandAsync(new ClearSimulationForRunTerminationCommand(
+                                faultRunId,
+                                SimulationPhase.Faulted)).ConfigureAwait(false);
+
+                            var faultSnapshot = await this.SendQueryAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
+                            if (faultSnapshot.Header is { } faultHeader)
                             {
-                                RunId = faultHeader.RunId,
-                                RequestId = context.RequestId,
-                                PreviousRevision = beforeRevision,
-                                StateRevision = faultHeader.StateRevision,
-                                Snapshot = faultHeader
-                            });
+                                faultStateEvent = new RunStateChangedEvent
+                                {
+                                    RunId = faultHeader.RunId,
+                                    RequestId = requestId,
+                                    PreviousRevision = baseline.StateRevision,
+                                    StateRevision = faultHeader.StateRevision,
+                                    Snapshot = faultHeader
+                                };
+                            }
                         }
                     }
-
-                    this.SendEvent(new RunRequestResultEvent
+                    else if (stage.StartsWith("publish_", StringComparison.Ordinal))
                     {
-                        RunId = model.CurrentRunId,
-                        RequestId = context.RequestId,
+                        reasonCode = RunReasonCodes.NotificationFault;
+                    }
+                    else
+                    {
+                        reasonCode = mutated ? RunReasonCodes.PartialFailure : RunReasonCodes.UnexpectedFault;
+                    }
+
+                    lease.EnterPublishingNotifications();
+
+                    if (faultStateEvent is not null)
+                    {
+                        TrySendSecondaryEvent(faultStateEvent, "publish_fault_state_changed", requestId);
+                    }
+
+                    var finalRunId = runModel.HasRun ? runModel.CurrentRunId : null;
+                    var finalRevision = runModel.StateRevision;
+                    var faultResultEvent = new RunRequestResultEvent
+                    {
+                        RunId = finalRunId,
+                        RequestId = requestId,
                         Status = RunRequestStatus.Faulted,
                         ReasonCode = reasonCode,
-                        StateRevision = model.StateRevision,
+                        StateRevision = finalRevision,
                         StateChanged = mutated,
                         TimeConsumed = false,
                         ActionId = actionId,
                         DiagnosticMessage = diagnostic
-                    });
-                    terminalEventPublished = true;
+                    };
 
-                    // 故障落盘并通知后继续抛出原始异常，不以默认成功隐藏异常。
+                    resultEventDispatched = true;
+                    TrySendSecondaryEvent(faultResultEvent, "publish_fault_request_result", requestId);
+                    FlushDeferredPostRootActions(lease);
+
+                    // 故障落盘并交付单次 Faulted 结果后继续抛出原始异常，保留异常链与 InnerException。
                     throw;
                 }
             }, cancellationToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (!terminalEventPublished)
+        catch (OperationCanceledException) when (!resultEventDispatched)
         {
-            var model = GetRunModel();
-            PublishCancellationBeforeMutation(
-                model.HasRun ? model.CurrentRunId : null,
-                context.RequestId,
+            var runModel = GetRunModel();
+            var currentRunId = runModel.HasRun ? runModel.CurrentRunId : null;
+            PublishCancellationSafely(
+                currentRunId,
+                requestId,
+                runModel.StateRevision,
                 actionId,
                 $"{operationName} cancelled while waiting for serial run gate.");
             throw;
         }
     }
 
+    private void PublishDeferredNestedRejection(RequestId requestId, string operationName, ActionId? actionId)
+    {
+        var runModel = GetRunModel();
+        var currentRunId = runModel.HasRun ? runModel.CurrentRunId : null;
+        var resultEvent = new RunRequestResultEvent
+        {
+            RunId = currentRunId,
+            RequestId = requestId,
+            Status = RunRequestStatus.Rejected,
+            ReasonCode = RunReasonCodes.NestedExternalRequest,
+            StateRevision = runModel.StateRevision,
+            StateChanged = false,
+            TimeConsumed = false,
+            ActionId = actionId,
+            DiagnosticMessage = $"External entry '{operationName}' cannot be nested inside an uncommitted root run operation; use GetRunSnapshotQuery or atomic commands for internal composition."
+        };
+        TrySendSecondaryEvent(resultEvent, "publish_deferred_nested_rejection", requestId);
+    }
+
+    private void FlushDeferredPostRootActions(RunOperationGate.GateLease lease)
+    {
+        foreach (var action in lease.DrainDeferredPostRootActions())
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception secondary)
+            {
+                _log.Error($"Deferred post-root notification failed: {secondary.Message}", secondary);
+            }
+        }
+    }
+
+    private void TrySendSecondaryEvent<TEvent>(TEvent message, string stage, RequestId requestId)
+        where TEvent : class
+    {
+        try
+        {
+            this.SendEvent(message);
+        }
+        catch (Exception secondary)
+        {
+            _log.Error(
+                $"Secondary subscriber failure at stage '{stage}' for RequestId={requestId}: {FormatExceptionDiagnostic(stage, secondary)}",
+                secondary);
+        }
+    }
+
+    private void PublishCancellationSafely(
+        RunId? runId,
+        RequestId requestId,
+        long stateRevision,
+        ActionId? actionId,
+        string diagnosticMessage)
+    {
+        _log.Debug($"Cancelled run request before mutation. RunId={runId}; RequestId={requestId}; ActionId={actionId}; Revision={stateRevision}; Message={diagnosticMessage}");
+        var cancelledEvent = new RunRequestResultEvent
+        {
+            RunId = runId,
+            RequestId = requestId,
+            Status = RunRequestStatus.Cancelled,
+            ReasonCode = RunReasonCodes.RequestCancelled,
+            StateRevision = stateRevision,
+            StateChanged = false,
+            TimeConsumed = false,
+            ActionId = actionId,
+            DiagnosticMessage = diagnosticMessage
+        };
+        TrySendSecondaryEvent(cancelledEvent, "publish_cancelled_request_result", requestId);
+    }
+
     private RunModel GetRunModel() =>
         this.GetModel<RunModel>()
         ?? throw new InvalidOperationException("RunModel is not registered.");
+
+    private SimulationModel GetSimulationModel() =>
+        this.GetModel<SimulationModel>()
+        ?? throw new InvalidOperationException("SimulationModel is not registered.");
 
     private static void RequireValidRequestId(RequestId requestId)
     {
@@ -538,62 +643,32 @@ public sealed partial class RunSessionSystem : AbstractSystem
             throw new ArgumentException("A non-empty RequestId is required.", nameof(requestId));
     }
 
+    private static OperationBaseline CaptureBaseline(RunModel runModel, SimulationModel simModel) => new(
+        runModel.HasRun ? runModel.CurrentRunId : null,
+        runModel.StateRevision,
+        runModel.Lifecycle,
+        runModel.CurrentFloorId,
+        simModel.BoundRunId,
+        simModel.Phase,
+        simModel.PendingActionId,
+        simModel.NextActionSequence);
+
     private static bool HasObservedMutation(
         RunOperationScope scope,
-        RunModel model,
-        long beforeRevision,
-        RunLifecycle beforeLifecycle,
-        FloorId? beforeFloorId)
+        OperationBaseline baseline,
+        RunModel runModel,
+        SimulationModel simModel)
     {
+        var currentRunId = runModel.HasRun ? runModel.CurrentRunId : null;
         return scope.HasMutatedState
-               || model.StateRevision != beforeRevision
-               || model.Lifecycle != beforeLifecycle
-               || model.CurrentFloorId != beforeFloorId;
-    }
-
-    private void PublishRejection(
-        RunId? runId,
-        RequestId requestId,
-        string reasonCode,
-        long stateRevision,
-        ActionId? actionId,
-        string diagnosticMessage)
-    {
-        _log.Debug($"Rejected run request. RunId={runId}; RequestId={requestId}; ActionId={actionId}; ReasonCode={reasonCode}; Revision={stateRevision}; Message={diagnosticMessage}");
-        this.SendEvent(new RunRequestResultEvent
-        {
-            RunId = runId,
-            RequestId = requestId,
-            Status = RunRequestStatus.Rejected,
-            ReasonCode = reasonCode,
-            StateRevision = stateRevision,
-            StateChanged = false,
-            TimeConsumed = false,
-            ActionId = actionId,
-            DiagnosticMessage = diagnosticMessage
-        });
-    }
-
-    private void PublishCancellationBeforeMutation(
-        RunId? runId,
-        RequestId requestId,
-        ActionId? actionId,
-        string diagnosticMessage)
-    {
-        var model = GetRunModel();
-        _log.Debug($"Cancelled run request before mutation. RunId={runId}; RequestId={requestId}; ActionId={actionId}; Revision={model.StateRevision}; Message={diagnosticMessage}");
-        this.SendEvent(new RunRequestResultEvent
-        {
-            RunId = runId,
-            RequestId = requestId,
-            Status = RunRequestStatus.Cancelled,
-            ReasonCode = RunReasonCodes.RequestCancelled,
-            StateRevision = model.StateRevision,
-            StateChanged = false,
-            TimeConsumed = false,
-            ActionId = actionId,
-            DiagnosticMessage = diagnosticMessage
-        });
+               || currentRunId != baseline.RunId
+               || runModel.StateRevision != baseline.StateRevision
+               || runModel.Lifecycle != baseline.Lifecycle
+               || runModel.CurrentFloorId != baseline.CurrentFloorId
+               || simModel.BoundRunId != baseline.SimulationRunId
+               || simModel.Phase != baseline.SimulationPhase
+               || simModel.PendingActionId != baseline.PendingActionId
+               || simModel.NextActionSequence != baseline.NextActionSequence;
     }
 
     private static string FormatExceptionDiagnostic(string stage, Exception exception)
@@ -602,5 +677,25 @@ public sealed partial class RunSessionSystem : AbstractSystem
             ? $" Inner={innerEx.GetType().Name}: {innerEx.Message}"
             : string.Empty;
         return $"Stage={stage}; Exception={exception.GetType().Name}: {exception.Message}.{inner}";
+    }
+
+    private readonly record struct OperationBaseline(
+        RunId? RunId,
+        long StateRevision,
+        RunLifecycle Lifecycle,
+        FloorId? CurrentFloorId,
+        RunId? SimulationRunId,
+        SimulationPhase SimulationPhase,
+        ActionId? PendingActionId,
+        long NextActionSequence);
+
+    private readonly record struct RootExecutionResult(
+        RunOperationOutcome Outcome,
+        RunSnapshotQueryResult? SnapshotResult)
+    {
+        public static RootExecutionResult FromOutcome(RunOperationOutcome outcome) => new(outcome, null);
+
+        public static RootExecutionResult AcceptedSnapshot(RunSnapshotQueryResult snapshot) =>
+            new(RunOperationOutcome.Accepted(stateChanged: false, timeConsumed: false), snapshot);
     }
 }

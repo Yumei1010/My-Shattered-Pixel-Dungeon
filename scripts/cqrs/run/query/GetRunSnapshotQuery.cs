@@ -27,7 +27,6 @@ public sealed partial class GetRunSnapshotQuery : AbstractAsyncQuery<RunSnapshot
             Lifecycle = model.Lifecycle,
             CurrentFloorId = model.CurrentFloorId,
             VisitedFloors = model.CaptureVisitedFloors(),
-            PendingActionId = model.PendingActionId,
             EndReasonCode = model.EndReasonCode,
             FaultReasonCode = model.FaultReasonCode,
             FaultStage = model.FaultStage

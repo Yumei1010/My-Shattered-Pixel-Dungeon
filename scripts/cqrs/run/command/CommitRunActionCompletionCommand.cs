@@ -11,13 +11,12 @@ public sealed partial class CommitRunActionCompletionCommand(RunId runId, Action
 {
     protected override Task OnExecuteAsync()
     {
-        var model = this.GetModel<RunModel>()
-            ?? throw new InvalidOperationException("RunModel is not registered.");
+        var simulation = this.GetModel<SimulationModel>()
+            ?? throw new InvalidOperationException("SimulationModel is not registered.");
 
-        var beforeRevision = model.StateRevision;
-        _log.Debug($"Executing CommitRunActionCompletionCommand. RunId={runId}; ActionId={actionId}; BeforeRevision={beforeRevision}.");
-        model.CompleteAction(runId, actionId);
-        _log.Debug($"Completed CommitRunActionCompletionCommand. RunId={runId}; ActionId={actionId}; AfterRevision={model.StateRevision}.");
+        _log.Debug($"Executing CommitRunActionCompletionCommand. RunId={runId}; ActionId={actionId}; Phase={simulation.Phase}.");
+        simulation.CompleteAction(runId, actionId);
+        _log.Debug($"Completed CommitRunActionCompletionCommand. RunId={runId}; ActionId={actionId}; Phase={simulation.Phase}.");
         return Task.CompletedTask;
     }
 }

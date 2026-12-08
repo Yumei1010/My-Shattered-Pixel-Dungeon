@@ -12,6 +12,8 @@ public static class RunReasonCodes
     public const string UnknownAction = "unknown_action";
     public const string InvalidTarget = "invalid_target";
     public const string RequestCancelled = "request_cancelled";
+    public const string NestedExternalRequest = "nested_external_request";
+    public const string NotificationFault = "notification_fault";
     public const string PersistenceFailed = "persistence_failed";
     public const string PartialFailure = "partial_failure";
     public const string UnexpectedFault = "unexpected_fault";

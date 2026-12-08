@@ -1,17 +1,15 @@
 using System.Collections.Immutable;
 using GFramework.Core.Model;
-using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.model.world;
 
 namespace MyShatteredPixelDungeon.scripts.model.run;
 
 /// <summary>
-/// 单局权威生命周期与身份状态拥有者；所有状态迁移必须经受控方法校验。
+/// 单局权威身份、生命周期与状态版本拥有者；动作挂起状态与序号由 SimulationModel 独占。
 /// </summary>
 public sealed class RunModel : AbstractModel
 {
     private readonly List<FloorId> _visitedFloors = [];
-    private readonly HashSet<ActionId> _completedActionIds = [];
     private readonly HashSet<RunId> _closedRunIds = [];
 
     public bool HasRun => CurrentRunId.HasValue && Lifecycle != RunLifecycle.NoRun;
@@ -20,8 +18,6 @@ public sealed class RunModel : AbstractModel
     public long StateRevision { get; private set; }
     public FloorId? CurrentFloorId { get; private set; }
     public FloorId? PendingTargetFloorId { get; private set; }
-    public ActionId? PendingActionId { get; private set; }
-    public long NextActionSequence { get; private set; } = 1;
     public string? EndReasonCode { get; private set; }
     public string? FaultReasonCode { get; private set; }
     public string? FaultStage { get; private set; }
@@ -32,8 +28,6 @@ public sealed class RunModel : AbstractModel
     }
 
     public bool IsClosedRun(RunId runId) => runId.IsValid && _closedRunIds.Contains(runId);
-
-    public bool IsActionCompleted(ActionId actionId) => actionId.IsValid && _completedActionIds.Contains(actionId);
 
     public ImmutableArray<FloorId> CaptureVisitedFloors() => [.. _visitedFloors];
 
@@ -53,29 +47,29 @@ public sealed class RunModel : AbstractModel
         StateRevision = 1;
         CurrentFloorId = null;
         PendingTargetFloorId = null;
-        PendingActionId = null;
-        NextActionSequence = 1;
         EndReasonCode = null;
         FaultReasonCode = null;
         FaultStage = null;
         FaultDiagnosticMessage = null;
         _visitedFloors.Clear();
-        _completedActionIds.Clear();
     }
 
     public void BeginResumeRun(
         RunId restoredRunId,
         long restoredRevision,
         FloorId? restoredFloorId = null,
-        IEnumerable<FloorId>? visitedFloors = null,
-        long nextActionSequence = 1)
+        IEnumerable<FloorId>? visitedFloors = null)
     {
         if (!restoredRunId.IsValid)
             throw new ArgumentException("A valid RunId is required to resume a run.", nameof(restoredRunId));
-        if (restoredRevision < 1)
-            throw new ArgumentOutOfRangeException(nameof(restoredRevision), restoredRevision, "Restored StateRevision must be at least 1.");
-        if (nextActionSequence < 1)
-            throw new ArgumentOutOfRangeException(nameof(nextActionSequence), nextActionSequence, "NextActionSequence must be at least 1.");
+
+        // 恢复进入 Starting 后仍需至少一次版本推进（激活/结束/故障），因此拒绝已耗尽的 long.MaxValue。
+        if (restoredRevision < 1 || restoredRevision >= long.MaxValue)
+            throw new ArgumentOutOfRangeException(
+                nameof(restoredRevision),
+                restoredRevision,
+                "Restored StateRevision must be in [1, long.MaxValue - 1] so subsequent lifecycle transitions cannot overflow.");
+
         if (restoredFloorId is { } floor && !floor.IsValid)
             throw new ArgumentException("Restored CurrentFloorId must be valid when provided.", nameof(restoredFloorId));
 
@@ -109,15 +103,12 @@ public sealed class RunModel : AbstractModel
         StateRevision = restoredRevision;
         CurrentFloorId = restoredFloorId;
         PendingTargetFloorId = null;
-        PendingActionId = null;
-        NextActionSequence = nextActionSequence;
         EndReasonCode = null;
         FaultReasonCode = null;
         FaultStage = null;
         FaultDiagnosticMessage = null;
         _visitedFloors.Clear();
         _visitedFloors.AddRange(validatedFloors);
-        _completedActionIds.Clear();
     }
 
     public void MarkActive(RunId runId, FloorId? initialFloorId = null)
@@ -127,18 +118,20 @@ public sealed class RunModel : AbstractModel
         if (Lifecycle != RunLifecycle.Starting)
             throw new InvalidOperationException($"Cannot transition to Active from lifecycle '{Lifecycle}'.");
 
-        if (initialFloorId is { } floor)
-        {
-            if (!floor.IsValid)
-                throw new ArgumentException("Initial FloorId must be valid when provided.", nameof(initialFloorId));
+        if (initialFloorId is { } checkFloor && !checkFloor.IsValid)
+            throw new ArgumentException("Initial FloorId must be valid when provided.", nameof(initialFloorId));
 
-            CurrentFloorId = floor;
-            if (!_visitedFloors.Contains(floor))
-                _visitedFloors.Add(floor);
+        var nextRevision = ComputeNextRevision();
+
+        if (initialFloorId is { } validFloor)
+        {
+            CurrentFloorId = validFloor;
+            if (!_visitedFloors.Contains(validFloor))
+                _visitedFloors.Add(validFloor);
         }
 
         Lifecycle = RunLifecycle.Active;
-        StateRevision++;
+        StateRevision = nextRevision;
     }
 
     public void BeginFloorTransition(RunId runId, FloorId targetFloorId)
@@ -149,12 +142,12 @@ public sealed class RunModel : AbstractModel
             throw new InvalidOperationException($"Cannot begin floor transition from lifecycle '{Lifecycle}'.");
         if (!targetFloorId.IsValid)
             throw new ArgumentException("A valid target FloorId is required.", nameof(targetFloorId));
-        if (PendingActionId.HasValue)
-            throw new InvalidOperationException("Cannot begin floor transition while an action is still pending.");
+
+        var nextRevision = ComputeNextRevision();
 
         PendingTargetFloorId = targetFloorId;
         Lifecycle = RunLifecycle.Transitioning;
-        StateRevision++;
+        StateRevision = nextRevision;
     }
 
     public void CompleteFloorTransition(RunId runId, FloorId arrivedFloorId)
@@ -168,47 +161,15 @@ public sealed class RunModel : AbstractModel
         if (PendingTargetFloorId is { } expected && expected != arrivedFloorId)
             throw new InvalidOperationException($"Arrived floor '{arrivedFloorId}' does not match pending transition target '{expected}'.");
 
+        var nextRevision = ComputeNextRevision();
+
         CurrentFloorId = arrivedFloorId;
         if (!_visitedFloors.Contains(arrivedFloorId))
             _visitedFloors.Add(arrivedFloorId);
 
         PendingTargetFloorId = null;
         Lifecycle = RunLifecycle.Active;
-        StateRevision++;
-    }
-
-    public ActionId AllocateAction(RunId runId)
-    {
-        RequireMatchingRun(runId);
-
-        if (Lifecycle != RunLifecycle.Active)
-            throw new InvalidOperationException($"Cannot allocate an action while lifecycle is '{Lifecycle}'.");
-        if (PendingActionId.HasValue)
-            throw new InvalidOperationException($"Action '{PendingActionId.Value}' is already pending.");
-
-        var actionId = ActionId.Create(NextActionSequence);
-        NextActionSequence++;
-        PendingActionId = actionId;
-        StateRevision++;
-        return actionId;
-    }
-
-    public void CompleteAction(RunId runId, ActionId actionId)
-    {
-        RequireMatchingRun(runId);
-
-        if (Lifecycle != RunLifecycle.Active)
-            throw new InvalidOperationException($"Cannot complete an action while lifecycle is '{Lifecycle}'.");
-        if (!actionId.IsValid)
-            throw new ArgumentException("A valid ActionId is required.", nameof(actionId));
-        if (_completedActionIds.Contains(actionId))
-            throw new InvalidOperationException($"Action '{actionId}' has already been completed.");
-        if (PendingActionId != actionId)
-            throw new InvalidOperationException($"Action '{actionId}' does not match the currently pending action.");
-
-        PendingActionId = null;
-        _completedActionIds.Add(actionId);
-        StateRevision++;
+        StateRevision = nextRevision;
     }
 
     public void RecordVisitedFloor(RunId runId, FloorId floorId)
@@ -220,11 +181,23 @@ public sealed class RunModel : AbstractModel
         if (!floorId.IsValid)
             throw new ArgumentException("A valid FloorId is required.", nameof(floorId));
 
+        var nextRevision = ComputeNextRevision();
+
         CurrentFloorId = floorId;
         if (!_visitedFloors.Contains(floorId))
             _visitedFloors.Add(floorId);
 
-        StateRevision++;
+        StateRevision = nextRevision;
+    }
+
+    public void AdvanceRevision(RunId runId)
+    {
+        RequireMatchingRun(runId);
+
+        if (!IsRunInProgress(Lifecycle))
+            throw new InvalidOperationException($"Cannot advance revision while lifecycle is '{Lifecycle}'.");
+
+        StateRevision = ComputeNextRevision();
     }
 
     public void MarkEnded(RunId runId, string endReasonCode)
@@ -236,12 +209,13 @@ public sealed class RunModel : AbstractModel
         if (string.IsNullOrWhiteSpace(endReasonCode))
             throw new ArgumentException("An English end reason code is required.", nameof(endReasonCode));
 
+        var nextRevision = ComputeNextRevision();
+
         Lifecycle = RunLifecycle.Ended;
         EndReasonCode = endReasonCode;
-        PendingActionId = null;
         PendingTargetFloorId = null;
         _closedRunIds.Add(runId);
-        StateRevision++;
+        StateRevision = nextRevision;
     }
 
     public void MarkFaulted(RunId runId, string faultReasonCode, string faultStage, string diagnosticMessage)
@@ -255,14 +229,23 @@ public sealed class RunModel : AbstractModel
         if (string.IsNullOrWhiteSpace(faultStage))
             throw new ArgumentException("A fault stage name is required.", nameof(faultStage));
 
+        var nextRevision = ComputeNextRevision();
+
         Lifecycle = RunLifecycle.Faulted;
         FaultReasonCode = faultReasonCode;
         FaultStage = faultStage;
         FaultDiagnosticMessage = diagnosticMessage ?? string.Empty;
-        PendingActionId = null;
         PendingTargetFloorId = null;
         _closedRunIds.Add(runId);
-        StateRevision++;
+        StateRevision = nextRevision;
+    }
+
+    private long ComputeNextRevision()
+    {
+        if (StateRevision >= long.MaxValue)
+            throw new OverflowException("StateRevision has reached long.MaxValue and cannot be incremented.");
+
+        return checked(StateRevision + 1);
     }
 
     private void RequireMatchingRun(RunId runId)
