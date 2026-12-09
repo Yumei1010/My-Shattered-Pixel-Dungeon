@@ -4,6 +4,7 @@ using GFramework.Core.SourceGenerators.Abstractions.Logging;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.world;
 using MyShatteredPixelDungeon.scripts.system.run;
+using MyShatteredPixelDungeon.scripts.world.random;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 
@@ -15,7 +16,8 @@ public sealed partial class ResumeRunInitializationCommand(
     FloorId? restoredFloorId = null,
     IReadOnlyList<FloorId>? visitedFloors = null,
     long nextActionSequence = 1,
-    CancellationToken cancellationToken = default) : AbstractAsyncCommand
+    CancellationToken cancellationToken = default,
+    RandomStackState? restoredRandomState = null) : AbstractAsyncCommand
 {
     protected override async Task OnExecuteAsync()
     {
@@ -30,6 +32,7 @@ public sealed partial class ResumeRunInitializationCommand(
             restoredFloorId,
             visitedFloors,
             nextActionSequence,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            restoredRandomState).ConfigureAwait(false);
     }
 }

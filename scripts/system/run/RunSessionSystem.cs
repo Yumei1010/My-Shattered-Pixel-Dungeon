@@ -6,9 +6,12 @@ using MyShatteredPixelDungeon.scripts.cqrs.run.command;
 using MyShatteredPixelDungeon.scripts.cqrs.run.events;
 using MyShatteredPixelDungeon.scripts.cqrs.run.query;
 using MyShatteredPixelDungeon.scripts.cqrs.run.query.result;
+using MyShatteredPixelDungeon.scripts.model.actor;
+using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.model.world;
+using MyShatteredPixelDungeon.scripts.world.random;
 
 namespace MyShatteredPixelDungeon.scripts.system.run;
 
@@ -52,7 +55,10 @@ public sealed partial class RunSessionSystem : AbstractSystem
             cancellationToken);
     }
 
-    public async Task<RunId?> BeginRunInitializationAsync(RequestId requestId, CancellationToken cancellationToken = default)
+    public async Task<RunId?> BeginRunInitializationAsync(
+        RequestId requestId,
+        CancellationToken cancellationToken = default,
+        long? rawRunSeed = null)
     {
         RequireValidRequestId(requestId);
 
@@ -73,12 +79,18 @@ public sealed partial class RunSessionSystem : AbstractSystem
 
                 // 仅进入 Starting，不向 UI 暴露“空模型即 Active 开局成功”的入口；由后续 M2 开局协调器推进到 Active。
                 var newRunId = RunId.NewId();
+                var effectiveSeed = rawRunSeed ?? DeriveDefaultSeed(newRunId);
+
                 scope.EnterStage("commit_run_initialization");
                 await this.SendCommandAsync(new BeginRunModelInitializationCommand(newRunId)).ConfigureAwait(false);
                 scope.MarkMutated();
 
                 scope.EnterStage("reset_simulation_for_new_run");
                 await this.SendCommandAsync(new ResetSimulationForRunCommand(newRunId)).ConfigureAwait(false);
+
+                scope.EnterStage("reset_actor_and_random_for_new_run");
+                await this.SendCommandAsync(new ResetActorModelForRunCommand(newRunId)).ConfigureAwait(false);
+                await this.SendCommandAsync(new ResetRandomModelForRunCommand(newRunId, effectiveSeed)).ConfigureAwait(false);
 
                 createdRunId = newRunId;
                 return RootExecutionResult.FromOutcome(RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false));
@@ -95,7 +107,8 @@ public sealed partial class RunSessionSystem : AbstractSystem
         FloorId? restoredFloorId = null,
         IReadOnlyList<FloorId>? visitedFloors = null,
         long nextActionSequence = 1,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        RandomStackState? restoredRandomState = null)
     {
         RequireValidRequestId(requestId);
 
@@ -143,6 +156,20 @@ public sealed partial class RunSessionSystem : AbstractSystem
                         "Visited floors collection contains an invalid FloorId."));
                 }
 
+                if (restoredRandomState is not null)
+                {
+                    try
+                    {
+                        _ = RandomStateCodec.Serialize(restoredRandomState);
+                    }
+                    catch (ArgumentException ex)
+                    {
+                        return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
+                            RunReasonCodes.InvalidRequest,
+                            $"Restored random stack state is invalid: {ex.Message}"));
+                    }
+                }
+
                 scope.EnterStage("commit_run_resume");
                 await this.SendCommandAsync(new ResumeRunModelInitializationCommand(
                     restoredRunId,
@@ -155,6 +182,17 @@ public sealed partial class RunSessionSystem : AbstractSystem
                 await this.SendCommandAsync(new RestoreSimulationForRunCommand(
                     restoredRunId,
                     nextActionSequence)).ConfigureAwait(false);
+
+                scope.EnterStage("restore_actor_and_random_for_run");
+                await this.SendCommandAsync(new ResetActorModelForRunCommand(restoredRunId)).ConfigureAwait(false);
+                if (restoredRandomState is not null)
+                {
+                    await this.SendCommandAsync(new RestoreRandomModelForRunCommand(restoredRunId, restoredRandomState)).ConfigureAwait(false);
+                }
+                else
+                {
+                    await this.SendCommandAsync(new ResetRandomModelForRunCommand(restoredRunId, DeriveDefaultSeed(restoredRunId))).ConfigureAwait(false);
+                }
 
                 resumedRunId = restoredRunId;
                 return RootExecutionResult.FromOutcome(RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false));
@@ -199,6 +237,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
 
                 scope.EnterStage("clear_simulation_for_end");
                 await this.SendCommandAsync(new ClearSimulationForRunTerminationCommand(context.RunId, SimulationPhase.Stopped)).ConfigureAwait(false);
+                await this.SendCommandAsync(new ClearRunAuxModelsForTerminationCommand(context.RunId)).ConfigureAwait(false);
 
                 return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
             },
@@ -387,7 +426,9 @@ public sealed partial class RunSessionSystem : AbstractSystem
             {
                 var runModel = GetRunModel();
                 var simModel = GetSimulationModel();
-                var baseline = CaptureBaseline(runModel, simModel);
+                var actorModel = this.GetModel<ActorModel>();
+                var randomModel = this.GetModel<RandomModel>();
+                var baseline = CaptureBaseline(runModel, simModel, actorModel, randomModel);
                 var scope = new RunOperationScope();
 
                 _log.Debug($"Starting {operationName}. RequestId={requestId}; ActionId={actionId}; RunId={baseline.RunId}; Lifecycle={baseline.Lifecycle}; BeforeRevision={baseline.StateRevision}.");
@@ -401,7 +442,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
                     // 在切入通知阶段前固定本次提交的身份、版本与不可变事件载荷，防止通知回调期间后续请求污染回包。
                     var committedRunId = runModel.HasRun ? runModel.CurrentRunId : null;
                     var committedRevision = runModel.StateRevision;
-                    var observedMutation = HasObservedMutation(scope, baseline, runModel, simModel);
+                    var observedMutation = HasObservedMutation(scope, baseline, runModel, simModel, actorModel, randomModel);
                     var stateChanged = observedMutation || execution.Outcome.StateChanged;
 
                     RunStateChangedEvent? stateChangedEvent = null;
@@ -467,7 +508,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
 
                     _log.Debug($"Completed {operationName}. RunId={committedRunId}; RequestId={requestId}; Status={resultEvent.Status}; ReasonCode={resultEvent.ReasonCode}; BeforeRevision={baseline.StateRevision}; AfterRevision={committedRevision}.");
                 }
-                catch (OperationCanceledException) when (!resultEventDispatched && !HasObservedMutation(scope, baseline, runModel, simModel))
+                catch (OperationCanceledException) when (!resultEventDispatched && !HasObservedMutation(scope, baseline, runModel, simModel, actorModel, randomModel))
                 {
                     lease.EnterPublishingNotifications();
                     resultEventDispatched = true;
@@ -493,7 +534,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
                 }
                 catch (Exception exception)
                 {
-                    var mutated = HasObservedMutation(scope, baseline, runModel, simModel);
+                    var mutated = HasObservedMutation(scope, baseline, runModel, simModel, actorModel, randomModel);
                     var stage = scope.CurrentStage;
                     var diagnostic = FormatExceptionDiagnostic(stage, exception);
 
@@ -518,6 +559,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
                         await this.SendCommandAsync(new ClearSimulationForRunTerminationCommand(
                             faultRunId,
                             SimulationPhase.Faulted)).ConfigureAwait(false);
+                        await this.SendCommandAsync(new ClearRunAuxModelsForTerminationCommand(faultRunId)).ConfigureAwait(false);
 
                         var faultSnapshot = await this.SendQueryAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
                         if (faultSnapshot.Header is { } faultHeader)
@@ -672,21 +714,40 @@ public sealed partial class RunSessionSystem : AbstractSystem
             throw new ArgumentException("A non-empty RequestId is required.", nameof(requestId));
     }
 
-    private static OperationBaseline CaptureBaseline(RunModel runModel, SimulationModel simModel) => new(
+    private static long DeriveDefaultSeed(RunId runId)
+    {
+        Span<byte> bytes = stackalloc byte[16];
+        runId.Value.TryWriteBytes(bytes);
+        var lo = BitConverter.ToInt64(bytes[..8]);
+        var hi = BitConverter.ToInt64(bytes[8..]);
+        return lo ^ hi;
+    }
+
+    private static OperationBaseline CaptureBaseline(
+        RunModel runModel,
+        SimulationModel simModel,
+        ActorModel? actorModel,
+        RandomModel? randomModel) => new(
         runModel.HasRun ? runModel.CurrentRunId : null,
         runModel.StateRevision,
         runModel.Lifecycle,
         runModel.MutationVersion,
-        simModel.MutationVersion);
+        simModel.MutationVersion,
+        actorModel?.MutationVersion ?? 0UL,
+        randomModel?.MutationVersion ?? 0UL);
 
     private static bool HasObservedMutation(
         RunOperationScope scope,
         OperationBaseline baseline,
         RunModel runModel,
-        SimulationModel simModel) =>
+        SimulationModel simModel,
+        ActorModel? actorModel,
+        RandomModel? randomModel) =>
         scope.HasMutatedState
         || runModel.MutationVersion != baseline.RunMutationVersion
-        || simModel.MutationVersion != baseline.SimulationMutationVersion;
+        || simModel.MutationVersion != baseline.SimulationMutationVersion
+        || (actorModel?.MutationVersion ?? 0UL) != baseline.ActorMutationVersion
+        || (randomModel?.MutationVersion ?? 0UL) != baseline.RandomMutationVersion;
 
     private static string FormatExceptionDiagnostic(string stage, Exception exception)
     {
@@ -701,7 +762,9 @@ public sealed partial class RunSessionSystem : AbstractSystem
         long StateRevision,
         RunLifecycle Lifecycle,
         ulong RunMutationVersion,
-        ulong SimulationMutationVersion);
+        ulong SimulationMutationVersion,
+        ulong ActorMutationVersion,
+        ulong RandomMutationVersion);
 
     private readonly record struct RootExecutionResult(
         RunOperationOutcome Outcome,

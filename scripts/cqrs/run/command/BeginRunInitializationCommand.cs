@@ -8,7 +8,8 @@ namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 [Log]
 public sealed partial class BeginRunInitializationCommand(
     RequestId requestId,
-    CancellationToken cancellationToken = default) : AbstractAsyncCommand
+    CancellationToken cancellationToken = default,
+    long? rawRunSeed = null) : AbstractAsyncCommand
 {
     protected override async Task OnExecuteAsync()
     {
@@ -16,6 +17,6 @@ public sealed partial class BeginRunInitializationCommand(
             ?? throw new InvalidOperationException("RunSessionSystem is not registered.");
 
         _log.Debug($"Dispatching BeginRunInitializationCommand. RequestId={requestId}.");
-        await system.BeginRunInitializationAsync(requestId, cancellationToken).ConfigureAwait(false);
+        await system.BeginRunInitializationAsync(requestId, cancellationToken, rawRunSeed).ConfigureAwait(false);
     }
 }

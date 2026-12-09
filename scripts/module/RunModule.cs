@@ -1,4 +1,6 @@
 using GFramework.Core.Abstractions.Architectures;
+using MyShatteredPixelDungeon.scripts.model.actor;
+using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.system.run;
@@ -11,6 +13,8 @@ public sealed class RunModule : IArchitectureModule
     {
         architecture.RegisterModel(new RunModel());
         architecture.RegisterModel(new SimulationModel());
+        architecture.RegisterModel(new ActorModel());
+        architecture.RegisterModel(new RandomModel());
         architecture.RegisterSystem(new RunSessionSystem());
     }
 }
