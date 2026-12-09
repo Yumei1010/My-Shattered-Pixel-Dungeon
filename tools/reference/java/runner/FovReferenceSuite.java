@@ -89,6 +89,11 @@ final class FovReferenceSuite {
 		doc.put("rawOutputFile", "raw.txt");
 		doc.put("mapLegend", "'#' = blocking[cell] true; '.' = blocking[cell] false; bitmap 'o' = visible, '.' = not visible");
 		doc.put("mapStorage", "All maps are " + SIZE + "x" + SIZE + " and stored once in the group-level maps table; cases reference them by mapId.");
+		doc.put("programFormat", ReferenceJsonWriter.strArray(List.of(
+				"Each case is exactly one ShadowCaster.castShadow call: input.api gives the signature, input.argumentOrder the parameter order.",
+				"input.mapId points at the group-level map table; input.blockingArray documents how the blocking array is derived from it.",
+				"input.visibleArrayBeforeCall states the initial content of the visible field (fresh all-false, or all true for the stale-output case).",
+				"expected.results records that the call returns void; expected.visibleBitmap is the complete visible field afterwards.")));
 		doc.put("sourceCell", cellJson());
 		doc.put("maps", maps);
 		doc.put("shadowCasterRounding", roundingTable());
@@ -159,6 +164,8 @@ final class FovReferenceSuite {
 		}
 
 		Map<String, Object> expected = ReferenceJsonWriter.obj();
+		expected.put("results", ReferenceJsonWriter.arr(
+				ReferenceJsonWriter.ordered("callId", "c1", "returns", "void")));
 		expected.put("visibleCount", visibleCount);
 		expected.put("visibleWallCells", visibleWallCount);
 		expected.put("sourceCellVisible", fov[SOURCE_CELL]);
@@ -167,12 +174,16 @@ final class FovReferenceSuite {
 		expected.put("derivedObservations", derived);
 
 		Map<String, Object> input = ReferenceJsonWriter.obj();
+		input.put("callId", "c1");
+		input.put("api", "com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)");
+		input.put("argumentOrder", "x, y, w, fieldOfView, blocking, distance");
 		input.put("mapId", mapId);
 		input.put("width", grid.width);
 		input.put("height", grid.height);
 		input.put("source", cellJson());
 		input.put("distance", distance);
 		input.put("visibleArrayBeforeCall", prefill == null ? "fresh all-false array" : "all cells true (stale output)");
+		input.put("blockingArray", "blocking[cell] = mapRows[y].charAt(x) == '#' for the referenced map, length width*height");
 
 		addCase(caseId, input, expected, distance);
 		return fov;

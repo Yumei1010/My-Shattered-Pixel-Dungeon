@@ -35,6 +35,18 @@ final class RawLog {
 			return value.toString();
 		}
 		if (value instanceof java.util.Map<?, ?> map) {
+			if (Boolean.TRUE.equals(map.get("nondeterministic"))) {
+				Object within = map.get("withinBounds");
+				Object interval = map.get("inUnitInterval");
+				StringBuilder sb = new StringBuilder("not-recorded");
+				if (within != null) {
+					sb.append(" withinBounds=").append(within);
+				}
+				if (interval != null) {
+					sb.append(" inUnitInterval=").append(interval);
+				}
+				return sb.toString();
+			}
 			Object dec = map.get("dec");
 			Object hex = map.get("hex64");
 			if (dec != null && hex != null) {

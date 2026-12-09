@@ -1,249 +1,357 @@
 generator | com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng
 baseline | commit 0fbf411d7e785c4cd99e2459d5361e2c534d65f6 version 4.0.3
 # sourceKind jvm-executed: values come from verbatim upstream Random on a fixed JVM.
-# Unseeded base-generator values (Float(false)/Int(false)/Long(false)) are not recorded as values; only structural isolation booleans are recorded.
-rng.seed.0.mixed | Int(1) = 0
-rng.seed.0.mixed | Int(2) = 1
-rng.seed.0.mixed | Int(3) = 1
-rng.seed.0.mixed | Int(17) = 2
-rng.seed.0.mixed | Int(1000) = 515
-rng.seed.0.mixed | Int(5,17) = 10
-rng.seed.0.mixed | IntRange(3,9) = 5
-rng.seed.0.mixed | NormalIntRange(0,10) = 3
-rng.seed.0.mixed | Int() = -938301587
-rng.seed.0.mixed | Long() = 6146794652083548235 0x554DCD2B40B5F04B
-rng.seed.0.mixed | Float() = 0.38518918 0x3EC53784
-rng.seed.0.mixed | Float((float)4) = 2.452143 0x401CEFE9
-rng.seed.0.mixed | Float((float)-2,(float)2) = 1.9393661 0x3FF83D26
-rng.seed.0.mixed | NormalFloat((float)0,(float)3) = 2.793003 0x4032C090
-rng.seed.0.mixed | Long() = 425784808157066482 0x05E8B106F0F5B4F2
-rng.seed.1.mixed | Int(1) = 0
-rng.seed.1.mixed | Int(2) = 1
-rng.seed.1.mixed | Int(3) = 0
-rng.seed.1.mixed | Int(17) = 5
-rng.seed.1.mixed | Int(1000) = 401
-rng.seed.1.mixed | Int(5,17) = 8
-rng.seed.1.mixed | IntRange(3,9) = 9
-rng.seed.1.mixed | NormalIntRange(0,10) = 3
-rng.seed.1.mixed | Int() = -140272461
-rng.seed.1.mixed | Long() = -8947671207897652788 0x83D37C71764521CC
-rng.seed.1.mixed | Float() = 0.28291464 0x3E90DA30
-rng.seed.1.mixed | Float((float)4) = 2.55407 0x402375E2
-rng.seed.1.mixed | Float((float)-2,(float)2) = 1.9377406 0x3FF807E2
-rng.seed.1.mixed | NormalFloat((float)0,(float)3) = 1.9153514 0x3FF52A3C
-rng.seed.1.mixed | Long() = -3179706002174730270 0xD3DF6A3CE2329FE2
-rng.seed.neg-1.mixed | Int(1) = 0
-rng.seed.neg-1.mixed | Int(2) = 1
-rng.seed.neg-1.mixed | Int(3) = 2
-rng.seed.neg-1.mixed | Int(17) = 12
-rng.seed.neg-1.mixed | Int(1000) = 60
-rng.seed.neg-1.mixed | Int(5,17) = 12
-rng.seed.neg-1.mixed | IntRange(3,9) = 5
-rng.seed.neg-1.mixed | NormalIntRange(0,10) = 1
-rng.seed.neg-1.mixed | Int() = 252934881
-rng.seed.neg-1.mixed | Long() = 7612788349138068832 0x69A60EAB549B6560
-rng.seed.neg-1.mixed | Float() = 0.9955284 0x3F7EDAF3
-rng.seed.neg-1.mixed | Float((float)4) = 3.4043736 0x4059E142
-rng.seed.neg-1.mixed | Float((float)-2,(float)2) = -1.194241 0xBF98DCE4
-rng.seed.neg-1.mixed | NormalFloat((float)0,(float)3) = 2.0276341 0x4001C4C2
-rng.seed.neg-1.mixed | Long() = 5413165555505225376 0x4B1F6D647E44DEA0
-rng.seed.neg-9223372036854775808.mixed | Int(1) = 0
-rng.seed.neg-9223372036854775808.mixed | Int(2) = 0
-rng.seed.neg-9223372036854775808.mixed | Int(3) = 1
-rng.seed.neg-9223372036854775808.mixed | Int(17) = 13
-rng.seed.neg-9223372036854775808.mixed | Int(1000) = 652
-rng.seed.neg-9223372036854775808.mixed | Int(5,17) = 5
-rng.seed.neg-9223372036854775808.mixed | IntRange(3,9) = 6
-rng.seed.neg-9223372036854775808.mixed | NormalIntRange(0,10) = 8
-rng.seed.neg-9223372036854775808.mixed | Int() = -1657150401
-rng.seed.neg-9223372036854775808.mixed | Long() = 4582903186543755025 0x3F99BE2AB9F23F11
-rng.seed.neg-9223372036854775808.mixed | Float() = 0.45367247 0x3EE847C2
-rng.seed.neg-9223372036854775808.mixed | Float((float)4) = 1.2939508 0x3FA5A02E
-rng.seed.neg-9223372036854775808.mixed | Float((float)-2,(float)2) = -1.7090793 0xBFDAC31C
-rng.seed.neg-9223372036854775808.mixed | NormalFloat((float)0,(float)3) = 1.418575 0x3FB593DE
-rng.seed.neg-9223372036854775808.mixed | Long() = -5147626707768765682 0xB88FF4C85721130E
-rng.seed.9223372036854775807.mixed | Int(1) = 0
-rng.seed.9223372036854775807.mixed | Int(2) = 1
-rng.seed.9223372036854775807.mixed | Int(3) = 2
-rng.seed.9223372036854775807.mixed | Int(17) = 15
-rng.seed.9223372036854775807.mixed | Int(1000) = 183
-rng.seed.9223372036854775807.mixed | Int(5,17) = 7
-rng.seed.9223372036854775807.mixed | IntRange(3,9) = 6
-rng.seed.9223372036854775807.mixed | NormalIntRange(0,10) = 4
-rng.seed.9223372036854775807.mixed | Int() = -871884117
-rng.seed.9223372036854775807.mixed | Long() = 5961255836642924631 0x52BAA2996E535857
-rng.seed.9223372036854775807.mixed | Float() = 0.2944485 0x3E96C1F4
-rng.seed.9223372036854775807.mixed | Float((float)4) = 0.7709899 0x3F455F98
-rng.seed.9223372036854775807.mixed | Float((float)-2,(float)2) = -0.61980057 0xBF1EAB40
-rng.seed.9223372036854775807.mixed | NormalFloat((float)0,(float)3) = 1.387028 0x3FB18A22
-rng.seed.9223372036854775807.mixed | Long() = -4742173185455815496 0xBE306A9CE98604B8
-rng.seed.20250101.mixed | Int(1) = 0
-rng.seed.20250101.mixed | Int(2) = 1
-rng.seed.20250101.mixed | Int(3) = 2
-rng.seed.20250101.mixed | Int(17) = 11
-rng.seed.20250101.mixed | Int(1000) = 599
-rng.seed.20250101.mixed | Int(5,17) = 7
-rng.seed.20250101.mixed | IntRange(3,9) = 8
-rng.seed.20250101.mixed | NormalIntRange(0,10) = 4
-rng.seed.20250101.mixed | Int() = -1115476931
-rng.seed.20250101.mixed | Long() = -5641752044117641178 0xB1B478683B88B826
-rng.seed.20250101.mixed | Float() = 0.43621814 0x3EDF57FC
-rng.seed.20250101.mixed | Float((float)4) = 2.936757 0x403BF3D4
-rng.seed.20250101.mixed | Float((float)-2,(float)2) = 1.1547356 0x3F93CE60
-rng.seed.20250101.mixed | NormalFloat((float)0,(float)3) = 2.8190305 0x40346AFF
-rng.seed.20250101.mixed | Long() = -7947429888838830705 0x91B50E9F9670758F
-rng.upper-bound.exclusive-vs-inclusive | Int(1,5) = 3
-rng.upper-bound.exclusive-vs-inclusive | Int(1,5) = 4
-rng.upper-bound.exclusive-vs-inclusive | Int(1,5) = 1
-rng.upper-bound.exclusive-vs-inclusive | Int(1,5) = 3
-rng.upper-bound.exclusive-vs-inclusive | Int(1,5) = 3
-rng.upper-bound.exclusive-vs-inclusive | Int(1,5) = 2
-rng.upper-bound.exclusive-vs-inclusive | IntRange(1,5) = 2
-rng.upper-bound.exclusive-vs-inclusive | IntRange(1,5) = 2
-rng.upper-bound.exclusive-vs-inclusive | IntRange(1,5) = 5
-rng.upper-bound.exclusive-vs-inclusive | IntRange(1,5) = 5
-rng.upper-bound.exclusive-vs-inclusive | IntRange(1,5) = 3
-rng.upper-bound.exclusive-vs-inclusive | IntRange(1,5) = 3
-rng.upper-bound.exclusive-vs-inclusive | Int(5) = 3
-rng.upper-bound.exclusive-vs-inclusive | Int(5) = 2
-rng.upper-bound.exclusive-vs-inclusive | Int(5) = 0
-rng.upper-bound.exclusive-vs-inclusive | Int(5) = 4
-rng.normal-int-range | NormalIntRange(0,10) = 6
-rng.normal-int-range | NormalIntRange(0,10) = 8
-rng.normal-int-range | NormalIntRange(0,10) = 3
-rng.normal-int-range | NormalIntRange(0,10) = 1
-rng.normal-int-range | NormalIntRange(0,10) = 0
-rng.normal-int-range | NormalIntRange(0,10) = 4
-rng.normal-int-range | NormalIntRange(0,10) = 10
-rng.normal-int-range | NormalIntRange(0,10) = 6
-rng.normal-int-range | NormalIntRange(5,5) = 5
-rng.normal-int-range | NormalFloat((float)0,(float)1) = 0.57037294 0x3F1203F6
-rng.normal-int-range | Float() = 0.80459 0x3F4DF99C
-rng.normal-int-range | NormalFloat((float)0,(float)1) = 0.5030227 0x3F00C618
-rng.normal-int-range | Float() = 0.4519087 0x3EE76094
-rng.normal-int-range | NormalFloat((float)0,(float)1) = 0.66220945 0x3F29868F
-rng.normal-int-range | Float() = 0.8674841 0x3F5E1370
-rng.normal-int-range | NormalFloat((float)0,(float)1) = 0.93258667 0x3F6EBE00
-rng.normal-int-range | Float() = 0.45778322 0x3EEA6290
-rng.int-max.1 | Int(1) = 0
-rng.int-max.1 | Int(1) = 0
-rng.int-max.1 | Int(1) = 0
-rng.int-max.1 | Int(1) = 0
-rng.int-max.1 | Long() = 8140457484857623222 0x70F8B6F3D61BC2B6
-rng.int-max.1 | Int(97) = 43
-rng.int-max.2 | Int(2) = 0
-rng.int-max.2 | Int(2) = 1
-rng.int-max.2 | Int(2) = 0
-rng.int-max.2 | Int(2) = 1
-rng.int-max.2 | Long() = 8140457484857623222 0x70F8B6F3D61BC2B6
-rng.int-max.2 | Int(97) = 43
-rng.int-max.3 | Int(3) = 1
-rng.int-max.3 | Int(3) = 1
-rng.int-max.3 | Int(3) = 0
-rng.int-max.3 | Int(3) = 0
-rng.int-max.3 | Long() = 8140457484857623222 0x70F8B6F3D61BC2B6
-rng.int-max.3 | Int(97) = 43
-rng.int-max.17 | Int(17) = 13
-rng.int-max.17 | Int(17) = 16
-rng.int-max.17 | Int(17) = 1
-rng.int-max.17 | Int(17) = 14
-rng.int-max.17 | Long() = 8140457484857623222 0x70F8B6F3D61BC2B6
-rng.int-max.17 | Int(97) = 43
-rng.int-max.1000 | Int(1000) = 809
-rng.int-max.1000 | Int(1000) = 415
-rng.int-max.1000 | Int(1000) = 796
-rng.int-max.1000 | Int(1000) = 950
-rng.int-max.1000 | Long() = 8140457484857623222 0x70F8B6F3D61BC2B6
-rng.int-max.1000 | Int(97) = 43
-rng.int-max.non-positive.0.baseline | Int(3) = 0
-rng.int-max.non-positive.0.baseline | Long() = -3109364765729502342 0xD4D951383D93CB7A
-rng.int-max.non-positive.0.baseline | Float() = 0.6063452 0x3F1B3970
-rng.int-max.non-positive.0.baseline | Int() = -1557280266
-rng.int-max.non-positive.0 | Int(0) = 0
-rng.int-max.non-positive.0 | Int(3) = 0
-rng.int-max.non-positive.0 | Long() = -3109364765729502342 0xD4D951383D93CB7A
-rng.int-max.non-positive.0 | Float() = 0.6063452 0x3F1B3970
-rng.int-max.non-positive.0 | Int() = -1557280266
-rng.int-max.non-positive.-1.baseline | Int(3) = 0
-rng.int-max.non-positive.-1.baseline | Long() = -3109364765729502342 0xD4D951383D93CB7A
-rng.int-max.non-positive.-1.baseline | Float() = 0.6063452 0x3F1B3970
-rng.int-max.non-positive.-1.baseline | Int() = -1557280266
-rng.int-max.non-positive.-1 | Int(-1) = 0
-rng.int-max.non-positive.-1 | Int(3) = 0
-rng.int-max.non-positive.-1 | Long() = -3109364765729502342 0xD4D951383D93CB7A
-rng.int-max.non-positive.-1 | Float() = 0.6063452 0x3F1B3970
-rng.int-max.non-positive.-1 | Int() = -1557280266
-rng.int-max.non-positive.-2147483648.baseline | Int(3) = 0
-rng.int-max.non-positive.-2147483648.baseline | Long() = -3109364765729502342 0xD4D951383D93CB7A
-rng.int-max.non-positive.-2147483648.baseline | Float() = 0.6063452 0x3F1B3970
-rng.int-max.non-positive.-2147483648.baseline | Int() = -1557280266
-rng.int-max.non-positive.-2147483648 | Int(-2147483648) = 0
-rng.int-max.non-positive.-2147483648 | Int(3) = 0
-rng.int-max.non-positive.-2147483648 | Long() = -3109364765729502342 0xD4D951383D93CB7A
-rng.int-max.non-positive.-2147483648 | Float() = 0.6063452 0x3F1B3970
-rng.int-max.non-positive.-2147483648 | Int() = -1557280266
-rng.scoped.parent-child.parent1 | IntMax(100) = 88
-rng.scoped.parent-child.parent1 | IntMax(100) = 11
-rng.scoped.parent-child.parent1 | IntMax(100) = 87
-rng.scoped.parent-child.parent1 | IntMax(100) = 56
-rng.scoped.parent-child.child | IntMax(100) = 12
-rng.scoped.parent-child.child | IntMax(100) = 84
-rng.scoped.parent-child.child | IntMax(100) = 82
-rng.scoped.parent-child.child | IntMax(100) = 24
-rng.scoped.parent-child.parent2 | IntMax(100) = 92
-rng.scoped.parent-child.parent2 | IntMax(100) = 73
-rng.scoped.parent-child.parent2 | IntMax(100) = 30
-rng.scoped.parent-child.parent2 | IntMax(100) = 35
-rng.scoped.parent-child.baseline-parent | Int(100) = 88
-rng.scoped.parent-child.baseline-parent | Int(100) = 11
-rng.scoped.parent-child.baseline-parent | Int(100) = 87
-rng.scoped.parent-child.baseline-parent | Int(100) = 56
-rng.scoped.parent-child.baseline-parent | Int(100) = 92
-rng.scoped.parent-child.baseline-parent | Int(100) = 73
-rng.scoped.parent-child.baseline-parent | Int(100) = 30
-rng.scoped.parent-child.baseline-parent | Int(100) = 35
-rng.scoped.nested-two-levels.root1 | IntMax(100) = 96
-rng.scoped.nested-two-levels.root1 | IntMax(100) = 14
-rng.scoped.nested-two-levels.root1 | IntMax(100) = 8
-rng.scoped.nested-two-levels.mid1 | IntMax(100) = 17
-rng.scoped.nested-two-levels.mid1 | IntMax(100) = 74
-rng.scoped.nested-two-levels.mid1 | IntMax(100) = 38
-rng.scoped.nested-two-levels.leaf | IntMax(100) = 53
-rng.scoped.nested-two-levels.leaf | IntMax(100) = 28
-rng.scoped.nested-two-levels.leaf | IntMax(100) = 52
-rng.scoped.nested-two-levels.mid2 | IntMax(100) = 11
-rng.scoped.nested-two-levels.mid2 | IntMax(100) = 58
-rng.scoped.nested-two-levels.mid2 | IntMax(100) = 39
-rng.scoped.nested-two-levels.root2 | IntMax(100) = 49
-rng.scoped.nested-two-levels.root2 | IntMax(100) = 20
-rng.scoped.nested-two-levels.root2 | IntMax(100) = 16
-rng.scoped.nested-two-levels.baseline-root | Int(100) = 96
-rng.scoped.nested-two-levels.baseline-root | Int(100) = 14
-rng.scoped.nested-two-levels.baseline-root | Int(100) = 8
-rng.scoped.nested-two-levels.baseline-root | Int(100) = 49
-rng.scoped.nested-two-levels.baseline-root | Int(100) = 20
-rng.scoped.nested-two-levels.baseline-root | Int(100) = 16
-rng.scoped.nested-two-levels.baseline-mid | Int(100) = 17
-rng.scoped.nested-two-levels.baseline-mid | Int(100) = 74
-rng.scoped.nested-two-levels.baseline-mid | Int(100) = 38
-rng.scoped.nested-two-levels.baseline-mid | Int(100) = 11
-rng.scoped.nested-two-levels.baseline-mid | Int(100) = 58
-rng.scoped.nested-two-levels.baseline-mid | Int(100) = 39
-rng.scoped.pop-last-guard | popGenerator() on the last generator reported 1 exception(s); stack still usable
-rng.scoped.pop-last-guard | reported message: tried to pop the last random number generator!
-rng.scoped.pop-last-guard | Float() after the refused pop returned a value in [0,1): true
-rng.scoped.pop-last-guard.after-guard | Int(50) = 12
-rng.scoped.pop-last-guard.after-guard | Long() = -6791025596759945966 0xA1C16E333C89CD12
-rng.scoped.pop-last-guard.after-guard | Float() = 0.2085498 0x3E558E14
-rng.base-generator-isolation.before | IntMax(100) = 85
-rng.base-generator-isolation.before | IntMax(100) = 65
-rng.base-generator-isolation.before | IntMax(100) = 39
-rng.base-generator-isolation.after | IntMax(100) = 24
-rng.base-generator-isolation.after | IntMax(100) = 30
-rng.base-generator-isolation.after | IntMax(100) = 89
-rng.base-generator-isolation.baseline | Int(100) = 85
-rng.base-generator-isolation.baseline | Int(100) = 65
-rng.base-generator-isolation.baseline | Int(100) = 39
-rng.base-generator-isolation.baseline | Int(100) = 24
-rng.base-generator-isolation.baseline | Int(100) = 30
-rng.base-generator-isolation.baseline | Int(100) = 89
+# Every case lists its full call program in input.programs (callId/api/args/label, in order).
+# expected.results is keyed by callId; 'returns: void' means the API returns nothing.
+# Unseeded base-generator values (Float(false)/Int(false)/Long(false)/Int(max,false)) and pushGenerator() children are non-deterministic in upstream: their values are not recorded (nondeterministic=true) and only structural properties are frozen.
+rng.seed.0.mixed | c1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[0 0x0000000000000000] -> void
+rng.seed.0.mixed | c2 api=com.watabou.utils.Random.Int(int) args=[1] -> 0
+rng.seed.0.mixed | c3 api=com.watabou.utils.Random.Int(int) args=[2] -> 1
+rng.seed.0.mixed | c4 api=com.watabou.utils.Random.Int(int) args=[3] -> 1
+rng.seed.0.mixed | c5 api=com.watabou.utils.Random.Int(int) args=[17] -> 2
+rng.seed.0.mixed | c6 api=com.watabou.utils.Random.Int(int) args=[1000] -> 515
+rng.seed.0.mixed | c7 api=com.watabou.utils.Random.Int(int,int) args=[5, 17] -> 10
+rng.seed.0.mixed | c8 api=com.watabou.utils.Random.IntRange(int,int) args=[3, 9] -> 5
+rng.seed.0.mixed | c9 api=com.watabou.utils.Random.NormalIntRange(int,int) args=[0, 10] -> 3
+rng.seed.0.mixed | c10 api=com.watabou.utils.Random.Int() args=[] -> -938301587
+rng.seed.0.mixed | c11 api=com.watabou.utils.Random.Long() args=[] -> 6146794652083548235 0x554DCD2B40B5F04B
+rng.seed.0.mixed | c12 api=com.watabou.utils.Random.Float() args=[] -> 0.38518918 0x3EC53784
+rng.seed.0.mixed | c13 api=com.watabou.utils.Random.Float(float) args=[4.0 0x40800000] -> 2.452143 0x401CEFE9
+rng.seed.0.mixed | c14 api=com.watabou.utils.Random.Float(float,float) args=[-2.0 0xC0000000, 2.0 0x40000000] -> 1.9393661 0x3FF83D26
+rng.seed.0.mixed | c15 api=com.watabou.utils.Random.NormalFloat(float,float) args=[0.0 0x00000000, 3.0 0x40400000] -> 2.793003 0x4032C090
+rng.seed.0.mixed | c16 api=com.watabou.utils.Random.Long() args=[] -> 425784808157066482 0x05E8B106F0F5B4F2
+rng.seed.0.mixed | c17 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.seed.1.mixed | c1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[1 0x0000000000000001] -> void
+rng.seed.1.mixed | c2 api=com.watabou.utils.Random.Int(int) args=[1] -> 0
+rng.seed.1.mixed | c3 api=com.watabou.utils.Random.Int(int) args=[2] -> 1
+rng.seed.1.mixed | c4 api=com.watabou.utils.Random.Int(int) args=[3] -> 0
+rng.seed.1.mixed | c5 api=com.watabou.utils.Random.Int(int) args=[17] -> 5
+rng.seed.1.mixed | c6 api=com.watabou.utils.Random.Int(int) args=[1000] -> 401
+rng.seed.1.mixed | c7 api=com.watabou.utils.Random.Int(int,int) args=[5, 17] -> 8
+rng.seed.1.mixed | c8 api=com.watabou.utils.Random.IntRange(int,int) args=[3, 9] -> 9
+rng.seed.1.mixed | c9 api=com.watabou.utils.Random.NormalIntRange(int,int) args=[0, 10] -> 3
+rng.seed.1.mixed | c10 api=com.watabou.utils.Random.Int() args=[] -> -140272461
+rng.seed.1.mixed | c11 api=com.watabou.utils.Random.Long() args=[] -> -8947671207897652788 0x83D37C71764521CC
+rng.seed.1.mixed | c12 api=com.watabou.utils.Random.Float() args=[] -> 0.28291464 0x3E90DA30
+rng.seed.1.mixed | c13 api=com.watabou.utils.Random.Float(float) args=[4.0 0x40800000] -> 2.55407 0x402375E2
+rng.seed.1.mixed | c14 api=com.watabou.utils.Random.Float(float,float) args=[-2.0 0xC0000000, 2.0 0x40000000] -> 1.9377406 0x3FF807E2
+rng.seed.1.mixed | c15 api=com.watabou.utils.Random.NormalFloat(float,float) args=[0.0 0x00000000, 3.0 0x40400000] -> 1.9153514 0x3FF52A3C
+rng.seed.1.mixed | c16 api=com.watabou.utils.Random.Long() args=[] -> -3179706002174730270 0xD3DF6A3CE2329FE2
+rng.seed.1.mixed | c17 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.seed.neg-1.mixed | c1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[-1 0xFFFFFFFFFFFFFFFF] -> void
+rng.seed.neg-1.mixed | c2 api=com.watabou.utils.Random.Int(int) args=[1] -> 0
+rng.seed.neg-1.mixed | c3 api=com.watabou.utils.Random.Int(int) args=[2] -> 1
+rng.seed.neg-1.mixed | c4 api=com.watabou.utils.Random.Int(int) args=[3] -> 2
+rng.seed.neg-1.mixed | c5 api=com.watabou.utils.Random.Int(int) args=[17] -> 12
+rng.seed.neg-1.mixed | c6 api=com.watabou.utils.Random.Int(int) args=[1000] -> 60
+rng.seed.neg-1.mixed | c7 api=com.watabou.utils.Random.Int(int,int) args=[5, 17] -> 12
+rng.seed.neg-1.mixed | c8 api=com.watabou.utils.Random.IntRange(int,int) args=[3, 9] -> 5
+rng.seed.neg-1.mixed | c9 api=com.watabou.utils.Random.NormalIntRange(int,int) args=[0, 10] -> 1
+rng.seed.neg-1.mixed | c10 api=com.watabou.utils.Random.Int() args=[] -> 252934881
+rng.seed.neg-1.mixed | c11 api=com.watabou.utils.Random.Long() args=[] -> 7612788349138068832 0x69A60EAB549B6560
+rng.seed.neg-1.mixed | c12 api=com.watabou.utils.Random.Float() args=[] -> 0.9955284 0x3F7EDAF3
+rng.seed.neg-1.mixed | c13 api=com.watabou.utils.Random.Float(float) args=[4.0 0x40800000] -> 3.4043736 0x4059E142
+rng.seed.neg-1.mixed | c14 api=com.watabou.utils.Random.Float(float,float) args=[-2.0 0xC0000000, 2.0 0x40000000] -> -1.194241 0xBF98DCE4
+rng.seed.neg-1.mixed | c15 api=com.watabou.utils.Random.NormalFloat(float,float) args=[0.0 0x00000000, 3.0 0x40400000] -> 2.0276341 0x4001C4C2
+rng.seed.neg-1.mixed | c16 api=com.watabou.utils.Random.Long() args=[] -> 5413165555505225376 0x4B1F6D647E44DEA0
+rng.seed.neg-1.mixed | c17 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.seed.neg-9223372036854775808.mixed | c1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[-9223372036854775808 0x8000000000000000] -> void
+rng.seed.neg-9223372036854775808.mixed | c2 api=com.watabou.utils.Random.Int(int) args=[1] -> 0
+rng.seed.neg-9223372036854775808.mixed | c3 api=com.watabou.utils.Random.Int(int) args=[2] -> 0
+rng.seed.neg-9223372036854775808.mixed | c4 api=com.watabou.utils.Random.Int(int) args=[3] -> 1
+rng.seed.neg-9223372036854775808.mixed | c5 api=com.watabou.utils.Random.Int(int) args=[17] -> 13
+rng.seed.neg-9223372036854775808.mixed | c6 api=com.watabou.utils.Random.Int(int) args=[1000] -> 652
+rng.seed.neg-9223372036854775808.mixed | c7 api=com.watabou.utils.Random.Int(int,int) args=[5, 17] -> 5
+rng.seed.neg-9223372036854775808.mixed | c8 api=com.watabou.utils.Random.IntRange(int,int) args=[3, 9] -> 6
+rng.seed.neg-9223372036854775808.mixed | c9 api=com.watabou.utils.Random.NormalIntRange(int,int) args=[0, 10] -> 8
+rng.seed.neg-9223372036854775808.mixed | c10 api=com.watabou.utils.Random.Int() args=[] -> -1657150401
+rng.seed.neg-9223372036854775808.mixed | c11 api=com.watabou.utils.Random.Long() args=[] -> 4582903186543755025 0x3F99BE2AB9F23F11
+rng.seed.neg-9223372036854775808.mixed | c12 api=com.watabou.utils.Random.Float() args=[] -> 0.45367247 0x3EE847C2
+rng.seed.neg-9223372036854775808.mixed | c13 api=com.watabou.utils.Random.Float(float) args=[4.0 0x40800000] -> 1.2939508 0x3FA5A02E
+rng.seed.neg-9223372036854775808.mixed | c14 api=com.watabou.utils.Random.Float(float,float) args=[-2.0 0xC0000000, 2.0 0x40000000] -> -1.7090793 0xBFDAC31C
+rng.seed.neg-9223372036854775808.mixed | c15 api=com.watabou.utils.Random.NormalFloat(float,float) args=[0.0 0x00000000, 3.0 0x40400000] -> 1.418575 0x3FB593DE
+rng.seed.neg-9223372036854775808.mixed | c16 api=com.watabou.utils.Random.Long() args=[] -> -5147626707768765682 0xB88FF4C85721130E
+rng.seed.neg-9223372036854775808.mixed | c17 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.seed.9223372036854775807.mixed | c1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[9223372036854775807 0x7FFFFFFFFFFFFFFF] -> void
+rng.seed.9223372036854775807.mixed | c2 api=com.watabou.utils.Random.Int(int) args=[1] -> 0
+rng.seed.9223372036854775807.mixed | c3 api=com.watabou.utils.Random.Int(int) args=[2] -> 1
+rng.seed.9223372036854775807.mixed | c4 api=com.watabou.utils.Random.Int(int) args=[3] -> 2
+rng.seed.9223372036854775807.mixed | c5 api=com.watabou.utils.Random.Int(int) args=[17] -> 15
+rng.seed.9223372036854775807.mixed | c6 api=com.watabou.utils.Random.Int(int) args=[1000] -> 183
+rng.seed.9223372036854775807.mixed | c7 api=com.watabou.utils.Random.Int(int,int) args=[5, 17] -> 7
+rng.seed.9223372036854775807.mixed | c8 api=com.watabou.utils.Random.IntRange(int,int) args=[3, 9] -> 6
+rng.seed.9223372036854775807.mixed | c9 api=com.watabou.utils.Random.NormalIntRange(int,int) args=[0, 10] -> 4
+rng.seed.9223372036854775807.mixed | c10 api=com.watabou.utils.Random.Int() args=[] -> -871884117
+rng.seed.9223372036854775807.mixed | c11 api=com.watabou.utils.Random.Long() args=[] -> 5961255836642924631 0x52BAA2996E535857
+rng.seed.9223372036854775807.mixed | c12 api=com.watabou.utils.Random.Float() args=[] -> 0.2944485 0x3E96C1F4
+rng.seed.9223372036854775807.mixed | c13 api=com.watabou.utils.Random.Float(float) args=[4.0 0x40800000] -> 0.7709899 0x3F455F98
+rng.seed.9223372036854775807.mixed | c14 api=com.watabou.utils.Random.Float(float,float) args=[-2.0 0xC0000000, 2.0 0x40000000] -> -0.61980057 0xBF1EAB40
+rng.seed.9223372036854775807.mixed | c15 api=com.watabou.utils.Random.NormalFloat(float,float) args=[0.0 0x00000000, 3.0 0x40400000] -> 1.387028 0x3FB18A22
+rng.seed.9223372036854775807.mixed | c16 api=com.watabou.utils.Random.Long() args=[] -> -4742173185455815496 0xBE306A9CE98604B8
+rng.seed.9223372036854775807.mixed | c17 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.seed.20250101.mixed | c1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[20250101 0x000000000134FDF5] -> void
+rng.seed.20250101.mixed | c2 api=com.watabou.utils.Random.Int(int) args=[1] -> 0
+rng.seed.20250101.mixed | c3 api=com.watabou.utils.Random.Int(int) args=[2] -> 1
+rng.seed.20250101.mixed | c4 api=com.watabou.utils.Random.Int(int) args=[3] -> 2
+rng.seed.20250101.mixed | c5 api=com.watabou.utils.Random.Int(int) args=[17] -> 11
+rng.seed.20250101.mixed | c6 api=com.watabou.utils.Random.Int(int) args=[1000] -> 599
+rng.seed.20250101.mixed | c7 api=com.watabou.utils.Random.Int(int,int) args=[5, 17] -> 7
+rng.seed.20250101.mixed | c8 api=com.watabou.utils.Random.IntRange(int,int) args=[3, 9] -> 8
+rng.seed.20250101.mixed | c9 api=com.watabou.utils.Random.NormalIntRange(int,int) args=[0, 10] -> 4
+rng.seed.20250101.mixed | c10 api=com.watabou.utils.Random.Int() args=[] -> -1115476931
+rng.seed.20250101.mixed | c11 api=com.watabou.utils.Random.Long() args=[] -> -5641752044117641178 0xB1B478683B88B826
+rng.seed.20250101.mixed | c12 api=com.watabou.utils.Random.Float() args=[] -> 0.43621814 0x3EDF57FC
+rng.seed.20250101.mixed | c13 api=com.watabou.utils.Random.Float(float) args=[4.0 0x40800000] -> 2.936757 0x403BF3D4
+rng.seed.20250101.mixed | c14 api=com.watabou.utils.Random.Float(float,float) args=[-2.0 0xC0000000, 2.0 0x40000000] -> 1.1547356 0x3F93CE60
+rng.seed.20250101.mixed | c15 api=com.watabou.utils.Random.NormalFloat(float,float) args=[0.0 0x00000000, 3.0 0x40400000] -> 2.8190305 0x40346AFF
+rng.seed.20250101.mixed | c16 api=com.watabou.utils.Random.Long() args=[] -> -7947429888838830705 0x91B50E9F9670758F
+rng.seed.20250101.mixed | c17 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.upper-bound.exclusive-vs-inclusive | c1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[0 0x0000000000000000] -> void
+rng.upper-bound.exclusive-vs-inclusive | c2 api=com.watabou.utils.Random.Int(int,int) args=[1, 5] -> 3
+rng.upper-bound.exclusive-vs-inclusive | c3 api=com.watabou.utils.Random.Int(int,int) args=[1, 5] -> 4
+rng.upper-bound.exclusive-vs-inclusive | c4 api=com.watabou.utils.Random.Int(int,int) args=[1, 5] -> 1
+rng.upper-bound.exclusive-vs-inclusive | c5 api=com.watabou.utils.Random.Int(int,int) args=[1, 5] -> 3
+rng.upper-bound.exclusive-vs-inclusive | c6 api=com.watabou.utils.Random.Int(int,int) args=[1, 5] -> 3
+rng.upper-bound.exclusive-vs-inclusive | c7 api=com.watabou.utils.Random.Int(int,int) args=[1, 5] -> 2
+rng.upper-bound.exclusive-vs-inclusive | c8 api=com.watabou.utils.Random.IntRange(int,int) args=[1, 5] -> 2
+rng.upper-bound.exclusive-vs-inclusive | c9 api=com.watabou.utils.Random.IntRange(int,int) args=[1, 5] -> 2
+rng.upper-bound.exclusive-vs-inclusive | c10 api=com.watabou.utils.Random.IntRange(int,int) args=[1, 5] -> 5
+rng.upper-bound.exclusive-vs-inclusive | c11 api=com.watabou.utils.Random.IntRange(int,int) args=[1, 5] -> 5
+rng.upper-bound.exclusive-vs-inclusive | c12 api=com.watabou.utils.Random.IntRange(int,int) args=[1, 5] -> 3
+rng.upper-bound.exclusive-vs-inclusive | c13 api=com.watabou.utils.Random.IntRange(int,int) args=[1, 5] -> 3
+rng.upper-bound.exclusive-vs-inclusive | c14 api=com.watabou.utils.Random.Int(int) args=[5] -> 3
+rng.upper-bound.exclusive-vs-inclusive | c15 api=com.watabou.utils.Random.Int(int) args=[5] -> 2
+rng.upper-bound.exclusive-vs-inclusive | c16 api=com.watabou.utils.Random.Int(int) args=[5] -> 0
+rng.upper-bound.exclusive-vs-inclusive | c17 api=com.watabou.utils.Random.Int(int) args=[5] -> 4
+rng.upper-bound.exclusive-vs-inclusive | c18 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.normal-int-range | c1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[-1 0xFFFFFFFFFFFFFFFF] -> void
+rng.normal-int-range | c2 api=com.watabou.utils.Random.NormalIntRange(int,int) args=[0, 10] -> 6
+rng.normal-int-range | c3 api=com.watabou.utils.Random.NormalIntRange(int,int) args=[0, 10] -> 8
+rng.normal-int-range | c4 api=com.watabou.utils.Random.NormalIntRange(int,int) args=[0, 10] -> 3
+rng.normal-int-range | c5 api=com.watabou.utils.Random.NormalIntRange(int,int) args=[0, 10] -> 1
+rng.normal-int-range | c6 api=com.watabou.utils.Random.NormalIntRange(int,int) args=[0, 10] -> 0
+rng.normal-int-range | c7 api=com.watabou.utils.Random.NormalIntRange(int,int) args=[0, 10] -> 4
+rng.normal-int-range | c8 api=com.watabou.utils.Random.NormalIntRange(int,int) args=[0, 10] -> 10
+rng.normal-int-range | c9 api=com.watabou.utils.Random.NormalIntRange(int,int) args=[0, 10] -> 6
+rng.normal-int-range | c10 api=com.watabou.utils.Random.NormalIntRange(int,int) args=[5, 5] -> 5
+rng.normal-int-range | c11 api=com.watabou.utils.Random.NormalFloat(float,float) args=[0.0 0x00000000, 1.0 0x3F800000] -> 0.57037294 0x3F1203F6
+rng.normal-int-range | c12 api=com.watabou.utils.Random.Float() args=[] -> 0.80459 0x3F4DF99C
+rng.normal-int-range | c13 api=com.watabou.utils.Random.NormalFloat(float,float) args=[0.0 0x00000000, 1.0 0x3F800000] -> 0.5030227 0x3F00C618
+rng.normal-int-range | c14 api=com.watabou.utils.Random.Float() args=[] -> 0.4519087 0x3EE76094
+rng.normal-int-range | c15 api=com.watabou.utils.Random.NormalFloat(float,float) args=[0.0 0x00000000, 1.0 0x3F800000] -> 0.66220945 0x3F29868F
+rng.normal-int-range | c16 api=com.watabou.utils.Random.Float() args=[] -> 0.8674841 0x3F5E1370
+rng.normal-int-range | c17 api=com.watabou.utils.Random.NormalFloat(float,float) args=[0.0 0x00000000, 1.0 0x3F800000] -> 0.93258667 0x3F6EBE00
+rng.normal-int-range | c18 api=com.watabou.utils.Random.Float() args=[] -> 0.45778322 0x3EEA6290
+rng.normal-int-range | c19 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.int-max.1 | c1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[1234567 0x000000000012D687] -> void
+rng.int-max.1 | c2 api=com.watabou.utils.Random.Int(int) args=[1] -> 0
+rng.int-max.1 | c3 api=com.watabou.utils.Random.Int(int) args=[1] -> 0
+rng.int-max.1 | c4 api=com.watabou.utils.Random.Int(int) args=[1] -> 0
+rng.int-max.1 | c5 api=com.watabou.utils.Random.Int(int) args=[1] -> 0
+rng.int-max.1 | c6 api=com.watabou.utils.Random.Long() args=[] -> 8140457484857623222 0x70F8B6F3D61BC2B6
+rng.int-max.1 | c7 api=com.watabou.utils.Random.Int(int) args=[97] -> 43
+rng.int-max.1 | c8 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.int-max.2 | c1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[1234567 0x000000000012D687] -> void
+rng.int-max.2 | c2 api=com.watabou.utils.Random.Int(int) args=[2] -> 0
+rng.int-max.2 | c3 api=com.watabou.utils.Random.Int(int) args=[2] -> 1
+rng.int-max.2 | c4 api=com.watabou.utils.Random.Int(int) args=[2] -> 0
+rng.int-max.2 | c5 api=com.watabou.utils.Random.Int(int) args=[2] -> 1
+rng.int-max.2 | c6 api=com.watabou.utils.Random.Long() args=[] -> 8140457484857623222 0x70F8B6F3D61BC2B6
+rng.int-max.2 | c7 api=com.watabou.utils.Random.Int(int) args=[97] -> 43
+rng.int-max.2 | c8 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.int-max.3 | c1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[1234567 0x000000000012D687] -> void
+rng.int-max.3 | c2 api=com.watabou.utils.Random.Int(int) args=[3] -> 1
+rng.int-max.3 | c3 api=com.watabou.utils.Random.Int(int) args=[3] -> 1
+rng.int-max.3 | c4 api=com.watabou.utils.Random.Int(int) args=[3] -> 0
+rng.int-max.3 | c5 api=com.watabou.utils.Random.Int(int) args=[3] -> 0
+rng.int-max.3 | c6 api=com.watabou.utils.Random.Long() args=[] -> 8140457484857623222 0x70F8B6F3D61BC2B6
+rng.int-max.3 | c7 api=com.watabou.utils.Random.Int(int) args=[97] -> 43
+rng.int-max.3 | c8 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.int-max.17 | c1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[1234567 0x000000000012D687] -> void
+rng.int-max.17 | c2 api=com.watabou.utils.Random.Int(int) args=[17] -> 13
+rng.int-max.17 | c3 api=com.watabou.utils.Random.Int(int) args=[17] -> 16
+rng.int-max.17 | c4 api=com.watabou.utils.Random.Int(int) args=[17] -> 1
+rng.int-max.17 | c5 api=com.watabou.utils.Random.Int(int) args=[17] -> 14
+rng.int-max.17 | c6 api=com.watabou.utils.Random.Long() args=[] -> 8140457484857623222 0x70F8B6F3D61BC2B6
+rng.int-max.17 | c7 api=com.watabou.utils.Random.Int(int) args=[97] -> 43
+rng.int-max.17 | c8 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.int-max.1000 | c1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[1234567 0x000000000012D687] -> void
+rng.int-max.1000 | c2 api=com.watabou.utils.Random.Int(int) args=[1000] -> 809
+rng.int-max.1000 | c3 api=com.watabou.utils.Random.Int(int) args=[1000] -> 415
+rng.int-max.1000 | c4 api=com.watabou.utils.Random.Int(int) args=[1000] -> 796
+rng.int-max.1000 | c5 api=com.watabou.utils.Random.Int(int) args=[1000] -> 950
+rng.int-max.1000 | c6 api=com.watabou.utils.Random.Long() args=[] -> 8140457484857623222 0x70F8B6F3D61BC2B6
+rng.int-max.1000 | c7 api=com.watabou.utils.Random.Int(int) args=[97] -> 43
+rng.int-max.1000 | c8 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.int-max.rejection-1073741825 | s1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[2 0x0000000000000002] -> void
+rng.int-max.rejection-1073741825 | s2 [bound draw 1] api=com.watabou.utils.Random.Int(int) args=[1073741825] -> 261183522
+rng.int-max.rejection-1073741825 | s3 [bound draw 2] api=com.watabou.utils.Random.Int(int) args=[1073741825] -> 817658223
+rng.int-max.rejection-1073741825 | s4 [bound draw 3] api=com.watabou.utils.Random.Int(int) args=[1073741825] -> 525950130
+rng.int-max.rejection-1073741825 | s5 [continuation Int() 1] api=com.watabou.utils.Random.Int() args=[] -> -773511014
+rng.int-max.rejection-1073741825 | s6 [continuation Int() 2] api=com.watabou.utils.Random.Int() args=[] -> -1346111669
+rng.int-max.rejection-1073741825 | s7 [continuation Int() 3] api=com.watabou.utils.Random.Int() args=[] -> 341618910
+rng.int-max.rejection-1073741825 | s8 [mixed continuation bound 97] api=com.watabou.utils.Random.Int(int) args=[97] -> 19
+rng.int-max.rejection-1073741825 | s9 [mixed continuation long] api=com.watabou.utils.Random.Long() args=[] -> -2381644736576220129 0xDEF2B2BB0732141F
+rng.int-max.rejection-1073741825 | s10 [mixed continuation float] api=com.watabou.utils.Random.Float() args=[] -> 0.046818137 0x3D3FC460
+rng.int-max.rejection-1073741825 | s11 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.int-max.rejection-1073741825 | p1 [probe start] api=com.watabou.utils.Random.pushGenerator(long) args=[2 0x0000000000000002] -> void
+rng.int-max.rejection-1073741825 | p2 [probe next(32) #1] api=com.watabou.utils.Random.Int() args=[] -> -902048564
+rng.int-max.rejection-1073741825 | p3 [probe next(32) #2] api=com.watabou.utils.Random.Int() args=[] -> 522367045
+rng.int-max.rejection-1073741825 | p4 [probe next(32) #3] api=com.watabou.utils.Random.Int() args=[] -> 1635316446
+rng.int-max.rejection-1073741825 | p5 [probe next(32) #4] api=com.watabou.utils.Random.Int() args=[] -> -1172151460
+rng.int-max.rejection-1073741825 | p6 [probe next(32) #5] api=com.watabou.utils.Random.Int() args=[] -> -257928288
+rng.int-max.rejection-1073741825 | p7 [probe next(32) #6] api=com.watabou.utils.Random.Int() args=[] -> 1051900261
+rng.int-max.rejection-1073741825 | p8 [probe next(32) #7] api=com.watabou.utils.Random.Int() args=[] -> -773511014
+rng.int-max.rejection-1073741825 | p9 [probe next(32) #8] api=com.watabou.utils.Random.Int() args=[] -> -1346111669
+rng.int-max.rejection-1073741825 | p10 [probe next(32) #9] api=com.watabou.utils.Random.Int() args=[] -> 341618910
+rng.int-max.rejection-1073741825 | p11 [probe next(32) #10] api=com.watabou.utils.Random.Int() args=[] -> -2027130732
+rng.int-max.rejection-1073741825 | p12 [probe next(32) #11] api=com.watabou.utils.Random.Int() args=[] -> -554519877
+rng.int-max.rejection-1073741825 | p13 [probe next(32) #12] api=com.watabou.utils.Random.Int() args=[] -> 120722463
+rng.int-max.rejection-1073741825 | p14 [probe end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.int-max.non-positive.0 | b1 [baseline start] api=com.watabou.utils.Random.pushGenerator(long) args=[0 0x0000000000000000] -> void
+rng.int-max.non-positive.0 | b2 api=com.watabou.utils.Random.Int(int) args=[3] -> 0
+rng.int-max.non-positive.0 | b3 api=com.watabou.utils.Random.Long() args=[] -> -3109364765729502342 0xD4D951383D93CB7A
+rng.int-max.non-positive.0 | b4 api=com.watabou.utils.Random.Float() args=[] -> 0.6063452 0x3F1B3970
+rng.int-max.non-positive.0 | b5 api=com.watabou.utils.Random.Int() args=[] -> -1557280266
+rng.int-max.non-positive.0 | b6 [baseline end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.int-max.non-positive.0 | s1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[0 0x0000000000000000] -> void
+rng.int-max.non-positive.0 | s2 [non-positive bound call] api=com.watabou.utils.Random.Int(int) args=[0] -> 0
+rng.int-max.non-positive.0 | s3 api=com.watabou.utils.Random.Int(int) args=[3] -> 0
+rng.int-max.non-positive.0 | s4 api=com.watabou.utils.Random.Long() args=[] -> -3109364765729502342 0xD4D951383D93CB7A
+rng.int-max.non-positive.0 | s5 api=com.watabou.utils.Random.Float() args=[] -> 0.6063452 0x3F1B3970
+rng.int-max.non-positive.0 | s6 api=com.watabou.utils.Random.Int() args=[] -> -1557280266
+rng.int-max.non-positive.0 | s7 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.int-max.non-positive.-1 | b1 [baseline start] api=com.watabou.utils.Random.pushGenerator(long) args=[0 0x0000000000000000] -> void
+rng.int-max.non-positive.-1 | b2 api=com.watabou.utils.Random.Int(int) args=[3] -> 0
+rng.int-max.non-positive.-1 | b3 api=com.watabou.utils.Random.Long() args=[] -> -3109364765729502342 0xD4D951383D93CB7A
+rng.int-max.non-positive.-1 | b4 api=com.watabou.utils.Random.Float() args=[] -> 0.6063452 0x3F1B3970
+rng.int-max.non-positive.-1 | b5 api=com.watabou.utils.Random.Int() args=[] -> -1557280266
+rng.int-max.non-positive.-1 | b6 [baseline end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.int-max.non-positive.-1 | s1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[0 0x0000000000000000] -> void
+rng.int-max.non-positive.-1 | s2 [non-positive bound call] api=com.watabou.utils.Random.Int(int) args=[-1] -> 0
+rng.int-max.non-positive.-1 | s3 api=com.watabou.utils.Random.Int(int) args=[3] -> 0
+rng.int-max.non-positive.-1 | s4 api=com.watabou.utils.Random.Long() args=[] -> -3109364765729502342 0xD4D951383D93CB7A
+rng.int-max.non-positive.-1 | s5 api=com.watabou.utils.Random.Float() args=[] -> 0.6063452 0x3F1B3970
+rng.int-max.non-positive.-1 | s6 api=com.watabou.utils.Random.Int() args=[] -> -1557280266
+rng.int-max.non-positive.-1 | s7 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.int-max.non-positive.-2147483648 | b1 [baseline start] api=com.watabou.utils.Random.pushGenerator(long) args=[0 0x0000000000000000] -> void
+rng.int-max.non-positive.-2147483648 | b2 api=com.watabou.utils.Random.Int(int) args=[3] -> 0
+rng.int-max.non-positive.-2147483648 | b3 api=com.watabou.utils.Random.Long() args=[] -> -3109364765729502342 0xD4D951383D93CB7A
+rng.int-max.non-positive.-2147483648 | b4 api=com.watabou.utils.Random.Float() args=[] -> 0.6063452 0x3F1B3970
+rng.int-max.non-positive.-2147483648 | b5 api=com.watabou.utils.Random.Int() args=[] -> -1557280266
+rng.int-max.non-positive.-2147483648 | b6 [baseline end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.int-max.non-positive.-2147483648 | s1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[0 0x0000000000000000] -> void
+rng.int-max.non-positive.-2147483648 | s2 [non-positive bound call] api=com.watabou.utils.Random.Int(int) args=[-2147483648] -> 0
+rng.int-max.non-positive.-2147483648 | s3 api=com.watabou.utils.Random.Int(int) args=[3] -> 0
+rng.int-max.non-positive.-2147483648 | s4 api=com.watabou.utils.Random.Long() args=[] -> -3109364765729502342 0xD4D951383D93CB7A
+rng.int-max.non-positive.-2147483648 | s5 api=com.watabou.utils.Random.Float() args=[] -> 0.6063452 0x3F1B3970
+rng.int-max.non-positive.-2147483648 | s6 api=com.watabou.utils.Random.Int() args=[] -> -1557280266
+rng.int-max.non-positive.-2147483648 | s7 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.scoped.parent-child | s1 [parent push] api=com.watabou.utils.Random.pushGenerator(long) args=[1000 0x00000000000003E8] -> void
+rng.scoped.parent-child | s2 [parentBeforePush[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 88
+rng.scoped.parent-child | s3 [parentBeforePush[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 11
+rng.scoped.parent-child | s4 [parentBeforePush[2]] api=com.watabou.utils.Random.Int(int) args=[100] -> 87
+rng.scoped.parent-child | s5 [parentBeforePush[3]] api=com.watabou.utils.Random.Int(int) args=[100] -> 56
+rng.scoped.parent-child | s6 [child push] api=com.watabou.utils.Random.pushGenerator(long) args=[2000 0x00000000000007D0] -> void
+rng.scoped.parent-child | s7 [child[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 12
+rng.scoped.parent-child | s8 [child[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 84
+rng.scoped.parent-child | s9 [child[2]] api=com.watabou.utils.Random.Int(int) args=[100] -> 82
+rng.scoped.parent-child | s10 [child[3]] api=com.watabou.utils.Random.Int(int) args=[100] -> 24
+rng.scoped.parent-child | s11 [child pop] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.scoped.parent-child | s12 [parentAfterPop[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 92
+rng.scoped.parent-child | s13 [parentAfterPop[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 73
+rng.scoped.parent-child | s14 [parentAfterPop[2]] api=com.watabou.utils.Random.Int(int) args=[100] -> 30
+rng.scoped.parent-child | s15 [parentAfterPop[3]] api=com.watabou.utils.Random.Int(int) args=[100] -> 35
+rng.scoped.parent-child | s16 [parent pop] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.scoped.parent-child | b1 [baseline parent push] api=com.watabou.utils.Random.pushGenerator(long) args=[1000 0x00000000000003E8] -> void
+rng.scoped.parent-child | b2 [parentOnly[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 88
+rng.scoped.parent-child | b3 [parentOnly[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 11
+rng.scoped.parent-child | b4 [parentOnly[2]] api=com.watabou.utils.Random.Int(int) args=[100] -> 87
+rng.scoped.parent-child | b5 [parentOnly[3]] api=com.watabou.utils.Random.Int(int) args=[100] -> 56
+rng.scoped.parent-child | b6 [parentOnly[4]] api=com.watabou.utils.Random.Int(int) args=[100] -> 92
+rng.scoped.parent-child | b7 [parentOnly[5]] api=com.watabou.utils.Random.Int(int) args=[100] -> 73
+rng.scoped.parent-child | b8 [parentOnly[6]] api=com.watabou.utils.Random.Int(int) args=[100] -> 30
+rng.scoped.parent-child | b9 [parentOnly[7]] api=com.watabou.utils.Random.Int(int) args=[100] -> 35
+rng.scoped.parent-child | b10 [baseline parent pop] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.scoped.nested-two-levels | s1 [root push] api=com.watabou.utils.Random.pushGenerator(long) args=[7 0x0000000000000007] -> void
+rng.scoped.nested-two-levels | s2 [root1[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 96
+rng.scoped.nested-two-levels | s3 [root1[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 14
+rng.scoped.nested-two-levels | s4 [root1[2]] api=com.watabou.utils.Random.Int(int) args=[100] -> 8
+rng.scoped.nested-two-levels | s5 [mid push] api=com.watabou.utils.Random.pushGenerator(long) args=[11 0x000000000000000B] -> void
+rng.scoped.nested-two-levels | s6 [mid1[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 17
+rng.scoped.nested-two-levels | s7 [mid1[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 74
+rng.scoped.nested-two-levels | s8 [mid1[2]] api=com.watabou.utils.Random.Int(int) args=[100] -> 38
+rng.scoped.nested-two-levels | s9 [leaf push] api=com.watabou.utils.Random.pushGenerator(long) args=[13 0x000000000000000D] -> void
+rng.scoped.nested-two-levels | s10 [leaf[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 53
+rng.scoped.nested-two-levels | s11 [leaf[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 28
+rng.scoped.nested-two-levels | s12 [leaf[2]] api=com.watabou.utils.Random.Int(int) args=[100] -> 52
+rng.scoped.nested-two-levels | s13 [leaf pop] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.scoped.nested-two-levels | s14 [mid2[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 11
+rng.scoped.nested-two-levels | s15 [mid2[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 58
+rng.scoped.nested-two-levels | s16 [mid2[2]] api=com.watabou.utils.Random.Int(int) args=[100] -> 39
+rng.scoped.nested-two-levels | s17 [mid pop] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.scoped.nested-two-levels | s18 [root2[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 49
+rng.scoped.nested-two-levels | s19 [root2[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 20
+rng.scoped.nested-two-levels | s20 [root2[2]] api=com.watabou.utils.Random.Int(int) args=[100] -> 16
+rng.scoped.nested-two-levels | s21 [root pop] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.scoped.nested-two-levels | r1 [root baseline push] api=com.watabou.utils.Random.pushGenerator(long) args=[7 0x0000000000000007] -> void
+rng.scoped.nested-two-levels | r2 [rootOnly[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 96
+rng.scoped.nested-two-levels | r3 [rootOnly[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 14
+rng.scoped.nested-two-levels | r4 [rootOnly[2]] api=com.watabou.utils.Random.Int(int) args=[100] -> 8
+rng.scoped.nested-two-levels | r5 [rootOnly[3]] api=com.watabou.utils.Random.Int(int) args=[100] -> 49
+rng.scoped.nested-two-levels | r6 [rootOnly[4]] api=com.watabou.utils.Random.Int(int) args=[100] -> 20
+rng.scoped.nested-two-levels | r7 [rootOnly[5]] api=com.watabou.utils.Random.Int(int) args=[100] -> 16
+rng.scoped.nested-two-levels | r8 [root baseline pop] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.scoped.nested-two-levels | m1 [mid baseline push] api=com.watabou.utils.Random.pushGenerator(long) args=[11 0x000000000000000B] -> void
+rng.scoped.nested-two-levels | m2 [midOnly[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 17
+rng.scoped.nested-two-levels | m3 [midOnly[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 74
+rng.scoped.nested-two-levels | m4 [midOnly[2]] api=com.watabou.utils.Random.Int(int) args=[100] -> 38
+rng.scoped.nested-two-levels | m5 [midOnly[3]] api=com.watabou.utils.Random.Int(int) args=[100] -> 11
+rng.scoped.nested-two-levels | m6 [midOnly[4]] api=com.watabou.utils.Random.Int(int) args=[100] -> 58
+rng.scoped.nested-two-levels | m7 [midOnly[5]] api=com.watabou.utils.Random.Int(int) args=[100] -> 39
+rng.scoped.nested-two-levels | m8 [mid baseline pop] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.scoped.unseeded-child | s1 [parent push] api=com.watabou.utils.Random.pushGenerator(long) args=[1000 0x00000000000003E8] -> void
+rng.scoped.unseeded-child | s2 [parentBeforeUnseededPush[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 88
+rng.scoped.unseeded-child | s3 [parentBeforeUnseededPush[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 11
+rng.scoped.unseeded-child | s4 [unseeded child push] api=com.watabou.utils.Random.pushGenerator() args=[] -> void
+rng.scoped.unseeded-child | s5 [unseeded child Int(100)] api=com.watabou.utils.Random.Int(int) args=[100] -> not-recorded withinBounds=true
+rng.scoped.unseeded-child | s6 [unseeded child Float()] api=com.watabou.utils.Random.Float() args=[] -> not-recorded withinBounds=true
+rng.scoped.unseeded-child | s7 [unseeded child Long()] api=com.watabou.utils.Random.Long() args=[] -> not-recorded
+rng.scoped.unseeded-child | s8 [unseeded child pop] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.scoped.unseeded-child | s9 [parentAfterUnseededPop[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 87
+rng.scoped.unseeded-child | s10 [parentAfterUnseededPop[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 56
+rng.scoped.unseeded-child | s11 [parent pop] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.scoped.unseeded-child | b1 [baseline parent push] api=com.watabou.utils.Random.pushGenerator(long) args=[1000 0x00000000000003E8] -> void
+rng.scoped.unseeded-child | b2 [parentOnly[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 88
+rng.scoped.unseeded-child | b3 [parentOnly[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 11
+rng.scoped.unseeded-child | b4 [parentOnly[2]] api=com.watabou.utils.Random.Int(int) args=[100] -> 87
+rng.scoped.unseeded-child | b5 [parentOnly[3]] api=com.watabou.utils.Random.Int(int) args=[100] -> 56
+rng.scoped.unseeded-child | b6 [baseline parent pop] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.scoped.pop-last-guard | c1 [clear to a single unseeded base generator] api=com.watabou.utils.Random.resetGenerators() args=[] -> void
+rng.scoped.pop-last-guard | c2 [refused pop on the last generator] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.scoped.pop-last-guard | c3 [base generator still usable] api=com.watabou.utils.Random.Float() args=[] -> not-recorded inUnitInterval=true
+rng.scoped.pop-last-guard | c4 [seeded scenario after the refused pop] api=com.watabou.utils.Random.pushGenerator(long) args=[99 0x0000000000000063] -> void
+rng.scoped.pop-last-guard | c5 api=com.watabou.utils.Random.Int(int) args=[50] -> 12
+rng.scoped.pop-last-guard | c6 api=com.watabou.utils.Random.Long() args=[] -> -6791025596759945966 0xA1C16E333C89CD12
+rng.scoped.pop-last-guard | c7 api=com.watabou.utils.Random.Float() args=[] -> 0.2085498 0x3E558E14
+rng.scoped.pop-last-guard | c8 [seeded scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.base-generator-isolation | s1 [scenario start] api=com.watabou.utils.Random.pushGenerator(long) args=[424242 0x0000000000067932] -> void
+rng.base-generator-isolation | s2 [beforeUnseededCalls[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 85
+rng.base-generator-isolation | s3 [beforeUnseededCalls[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 65
+rng.base-generator-isolation | s4 [beforeUnseededCalls[2]] api=com.watabou.utils.Random.Int(int) args=[100] -> 39
+rng.base-generator-isolation | s5 [unseeded Float(false)] api=com.watabou.utils.Random.Float(boolean) args=[false] -> not-recorded
+rng.base-generator-isolation | s6 [unseeded Int(false)] api=com.watabou.utils.Random.Int(boolean) args=[false] -> not-recorded
+rng.base-generator-isolation | s7 [unseeded Long(false)] api=com.watabou.utils.Random.Long(boolean) args=[false] -> not-recorded
+rng.base-generator-isolation | s8 [unseeded Int(17,false)] api=com.watabou.utils.Random.Int(int,boolean) args=[17, false] -> not-recorded withinBounds=true
+rng.base-generator-isolation | s9 [afterUnseededCalls[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 24
+rng.base-generator-isolation | s10 [afterUnseededCalls[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 30
+rng.base-generator-isolation | s11 [afterUnseededCalls[2]] api=com.watabou.utils.Random.Int(int) args=[100] -> 89
+rng.base-generator-isolation | s12 [scenario end] api=com.watabou.utils.Random.popGenerator() args=[] -> void
+rng.base-generator-isolation | b1 [baseline start] api=com.watabou.utils.Random.pushGenerator(long) args=[424242 0x0000000000067932] -> void
+rng.base-generator-isolation | b2 [baselineTop[0]] api=com.watabou.utils.Random.Int(int) args=[100] -> 85
+rng.base-generator-isolation | b3 [baselineTop[1]] api=com.watabou.utils.Random.Int(int) args=[100] -> 65
+rng.base-generator-isolation | b4 [baselineTop[2]] api=com.watabou.utils.Random.Int(int) args=[100] -> 39
+rng.base-generator-isolation | b5 [baselineTop[3]] api=com.watabou.utils.Random.Int(int) args=[100] -> 24
+rng.base-generator-isolation | b6 [baselineTop[4]] api=com.watabou.utils.Random.Int(int) args=[100] -> 30
+rng.base-generator-isolation | b7 [baselineTop[5]] api=com.watabou.utils.Random.Int(int) args=[100] -> 89
+rng.base-generator-isolation | b8 [baseline end] api=com.watabou.utils.Random.popGenerator() args=[] -> void

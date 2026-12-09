@@ -27,7 +27,8 @@
     all, rng, path or fov. Each group runs in its own JVM so upstream static state cannot leak.
 
 .PARAMETER ExpectedCommit
-    Pinned upstream commit. Defaults to the R-001 baseline.
+    Optional explicit statement of the fixed R-001 baseline commit. The value is not a re-pin
+    switch: anything other than the hard-coded baseline is rejected before any source is read.
 
 .EXAMPLE
     pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action verify
@@ -44,7 +45,7 @@ param(
     [ValidateSet('all', 'rng', 'path', 'fov')]
     [string]$Group = 'all',
 
-    [string]$ExpectedCommit = '0fbf411d7e785c4cd99e2459d5361e2c534d65f6',
+    [string]$ExpectedCommit = '',
 
     [string]$FixtureRoot = '',
 
@@ -57,16 +58,23 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-if (-not $FixtureRoot) { $FixtureRoot = Join-Path $repoRoot 'tests/fixtures/upstream/4.0.3' }
-if (-not $BuildRoot) { $BuildRoot = Join-Path $repoRoot 'artifacts/reference-build' }
-if (-not $LogRoot) { $LogRoot = Join-Path $repoRoot 'artifacts/reference-logs' }
+
+# REF-01 / R1-01: the reference source commit is a property of this task, not a run parameter.
+# Every action validates HEAD and the imported blobs against this constant. A caller-supplied
+# -ExpectedCommit is accepted only when it states exactly this value, so the reference data can
+# never be regenerated from a different upstream commit.
+$baselineCommit = '0fbf411d7e785c4cd99e2459d5361e2c534d65f6'
 
 $manifestName = 'manifest.sha256'
 $runnerMainClass = 'com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner'
 $referenceJavaRoot = Join-Path $PSScriptRoot 'java'
+if (-not $FixtureRoot) { $FixtureRoot = Join-Path $repoRoot 'tests/fixtures/upstream/4.0.3' }
+if (-not $BuildRoot) { $BuildRoot = Join-Path $repoRoot 'artifacts/reference-build' }
+if (-not $LogRoot) { $LogRoot = Join-Path $repoRoot 'artifacts/reference-logs' }
 
-# Verbatim upstream sources used by the reference runner. Blobs are pinned to -ExpectedCommit and
-# cross-checked against docs/research/source-inventory.json before anything is compiled.
+# Verbatim upstream sources used by the reference runner. Blobs are pinned to the fixed
+# baseline commit and cross-checked against docs/research/source-inventory.json before anything
+# is compiled.
 $upstreamSources = @(
     [pscustomobject]@{
         Path  = 'SPD-classes/src/main/java/com/watabou/utils/Random.java'
@@ -146,17 +154,16 @@ function Invoke-Git([string[]]$GitArguments) {
 function Assert-Preflight {
     if (-not (Test-Path -LiteralPath $SourceRoot)) {
         Stop-Tool "source root not found: $SourceRoot"
-    }
-    $jdkJava = Join-Path $JdkPath 'bin/java.exe'
+    }    $jdkJava = Join-Path $JdkPath 'bin/java.exe'
     $jdkJavac = Join-Path $JdkPath 'bin/javac.exe'
     if (-not (Test-Path -LiteralPath $jdkJava)) { Stop-Tool "java not found under JdkPath: $jdkJava" }
     if (-not (Test-Path -LiteralPath $jdkJavac)) { Stop-Tool "javac not found under JdkPath: $jdkJavac" }
 
     $head = Invoke-Git @('rev-parse', 'HEAD')
     if ($head -ne $ExpectedCommit) {
-        Stop-Tool "source root HEAD is '$head' but the pinned reference commit is '$ExpectedCommit' (REF-01: refusing to generate reference data from a moving checkout)"
+        Stop-Tool "source root HEAD is '$head' but the fixed R-001 reference baseline is '$ExpectedCommit' (REF-01: refusing to generate reference data from a moving checkout)"
     }
-    Write-Step "source root commit verified: $head"
+    Write-Step "source root commit verified: $head (fixed R-001 baseline)"
 
     $inventoryPath = Join-Path $repoRoot 'docs/research/source-inventory.json'
     if (-not (Test-Path -LiteralPath $inventoryPath)) { Stop-Tool 'missing docs/research/source-inventory.json' }
@@ -427,6 +434,7 @@ function Write-EnvironmentLog($Workspace, [string]$ActionName) {
     $lines.Add("group=$Group")
     $lines.Add("timestampUtc=$((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))")
     $lines.Add("repoRoot=$repoRoot")
+    $lines.Add("baselineCommit=$baselineCommit")
     $lines.Add("sourceRoot=$SourceRoot")
     $lines.Add("expectedCommit=$ExpectedCommit")
     $lines.Add("jdkPath=$JdkPath")
@@ -442,6 +450,11 @@ function Write-EnvironmentLog($Workspace, [string]$ActionName) {
 }
 
 # ---------------------------------------------------------------------------- dispatch
+
+if ($ExpectedCommit -and $ExpectedCommit -ne $baselineCommit) {
+    Stop-Tool "R1-01: the R-001 reference baseline is fixed at $baselineCommit and cannot be re-pinned; rejected -ExpectedCommit '$ExpectedCommit' before reading any source"
+}
+$ExpectedCommit = $baselineCommit
 
 if ($Action -eq 'hash') {
     $files = Get-FixtureFiles
@@ -471,7 +484,7 @@ Invoke-BuildAndRun $workspace
 if ($Action -eq 'generate') {
     Copy-GeneratedToFixtures $workspace
     $manifestPath = Write-FixtureManifest
-    Write-Output "GENERATE OK action=generate group=$Group manifest=$((Get-Sha256Hex $manifestPath))"
+    Write-Output "GENERATE OK action=generate group=$Group commit=$baselineCommit manifest=$((Get-Sha256Hex $manifestPath))"
     Write-Output "manifest path: $manifestPath"
     Write-Output "environment log: $environmentLog"
     exit 0
@@ -489,5 +502,5 @@ if ($problems.Count -gt 0) {
 }
 
 $manifest = Join-Path $FixtureRoot $manifestName
-Write-Output "VERIFY OK action=verify group=$Group manifest=$((Get-Sha256Hex $manifest))"
+Write-Output "VERIFY OK action=verify group=$Group commit=$baselineCommit manifest=$((Get-Sha256Hex $manifest))"
 exit 0

@@ -12,6 +12,12 @@
   "rawOutputFile": "raw.txt",
   "mapLegend": "'#' = blocking[cell] true; '.' = blocking[cell] false; bitmap 'o' = visible, '.' = not visible",
   "mapStorage": "All maps are 41x41 and stored once in the group-level maps table; cases reference them by mapId.",
+  "programFormat": [
+    "Each case is exactly one ShadowCaster.castShadow call: input.api gives the signature, input.argumentOrder the parameter order.",
+    "input.mapId points at the group-level map table; input.blockingArray documents how the blocking array is derived from it.",
+    "input.visibleArrayBeforeCall states the initial content of the visible field (fresh all-false, or all true for the stale-output case).",
+    "expected.results records that the call returns void; expected.visibleBitmap is the complete visible field afterwards."
+  ],
   "sourceCell": {
     "cell": 840,
     "x": 20,
@@ -540,6 +546,9 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group fov",
       "input": {
+        "callId": "c1",
+        "api": "com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)",
+        "argumentOrder": "x, y, w, fieldOfView, blocking, distance",
         "mapId": "map-1",
         "width": 41,
         "height": 41,
@@ -549,9 +558,16 @@
           "y": 20
         },
         "distance": 20,
-        "visibleArrayBeforeCall": "fresh all-false array"
+        "visibleArrayBeforeCall": "fresh all-false array",
+        "blockingArray": "blocking[cell] = mapRows[y].charAt(x) == '#' for the referenced map, length width*height"
       },
       "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          }
+        ],
         "visibleCount": 1337,
         "visibleWallCells": 28,
         "sourceCellVisible": true,
@@ -623,6 +639,9 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group fov",
       "input": {
+        "callId": "c1",
+        "api": "com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)",
+        "argumentOrder": "x, y, w, fieldOfView, blocking, distance",
         "mapId": "map-1",
         "width": 41,
         "height": 41,
@@ -632,9 +651,16 @@
           "y": 20
         },
         "distance": 0,
-        "visibleArrayBeforeCall": "fresh all-false array"
+        "visibleArrayBeforeCall": "fresh all-false array",
+        "blockingArray": "blocking[cell] = mapRows[y].charAt(x) == '#' for the referenced map, length width*height"
       },
       "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          }
+        ],
         "visibleCount": 1,
         "visibleWallCells": 0,
         "sourceCellVisible": true,
@@ -706,6 +732,9 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group fov",
       "input": {
+        "callId": "c1",
+        "api": "com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)",
+        "argumentOrder": "x, y, w, fieldOfView, blocking, distance",
         "mapId": "map-1",
         "width": 41,
         "height": 41,
@@ -715,9 +744,16 @@
           "y": 20
         },
         "distance": 1,
-        "visibleArrayBeforeCall": "fresh all-false array"
+        "visibleArrayBeforeCall": "fresh all-false array",
+        "blockingArray": "blocking[cell] = mapRows[y].charAt(x) == '#' for the referenced map, length width*height"
       },
       "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          }
+        ],
         "visibleCount": 9,
         "visibleWallCells": 0,
         "sourceCellVisible": true,
@@ -789,6 +825,9 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group fov",
       "input": {
+        "callId": "c1",
+        "api": "com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)",
+        "argumentOrder": "x, y, w, fieldOfView, blocking, distance",
         "mapId": "map-1",
         "width": 41,
         "height": 41,
@@ -798,9 +837,16 @@
           "y": 20
         },
         "distance": 2,
-        "visibleArrayBeforeCall": "fresh all-false array"
+        "visibleArrayBeforeCall": "fresh all-false array",
+        "blockingArray": "blocking[cell] = mapRows[y].charAt(x) == '#' for the referenced map, length width*height"
       },
       "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          }
+        ],
         "visibleCount": 25,
         "visibleWallCells": 0,
         "sourceCellVisible": true,
@@ -872,6 +918,9 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group fov",
       "input": {
+        "callId": "c1",
+        "api": "com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)",
+        "argumentOrder": "x, y, w, fieldOfView, blocking, distance",
         "mapId": "map-1",
         "width": 41,
         "height": 41,
@@ -881,9 +930,16 @@
           "y": 20
         },
         "distance": 21,
-        "visibleArrayBeforeCall": "fresh all-false array"
+        "visibleArrayBeforeCall": "fresh all-false array",
+        "blockingArray": "blocking[cell] = mapRows[y].charAt(x) == '#' for the referenced map, length width*height"
       },
       "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          }
+        ],
         "visibleCount": 1337,
         "visibleWallCells": 28,
         "sourceCellVisible": true,
@@ -956,6 +1012,9 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group fov",
       "input": {
+        "callId": "c1",
+        "api": "com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)",
+        "argumentOrder": "x, y, w, fieldOfView, blocking, distance",
         "mapId": "map-2",
         "width": 41,
         "height": 41,
@@ -965,9 +1024,16 @@
           "y": 20
         },
         "distance": 2,
-        "visibleArrayBeforeCall": "fresh all-false array"
+        "visibleArrayBeforeCall": "fresh all-false array",
+        "blockingArray": "blocking[cell] = mapRows[y].charAt(x) == '#' for the referenced map, length width*height"
       },
       "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          }
+        ],
         "visibleCount": 24,
         "visibleWallCells": 1,
         "sourceCellVisible": true,
@@ -1039,6 +1105,9 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group fov",
       "input": {
+        "callId": "c1",
+        "api": "com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)",
+        "argumentOrder": "x, y, w, fieldOfView, blocking, distance",
         "mapId": "map-2",
         "width": 41,
         "height": 41,
@@ -1048,9 +1117,16 @@
           "y": 20
         },
         "distance": 20,
-        "visibleArrayBeforeCall": "fresh all-false array"
+        "visibleArrayBeforeCall": "fresh all-false array",
+        "blockingArray": "blocking[cell] = mapRows[y].charAt(x) == '#' for the referenced map, length width*height"
       },
       "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          }
+        ],
         "visibleCount": 1046,
         "visibleWallCells": 22,
         "sourceCellVisible": true,
@@ -1122,6 +1198,9 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group fov",
       "input": {
+        "callId": "c1",
+        "api": "com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)",
+        "argumentOrder": "x, y, w, fieldOfView, blocking, distance",
         "mapId": "map-3",
         "width": 41,
         "height": 41,
@@ -1131,9 +1210,16 @@
           "y": 20
         },
         "distance": 20,
-        "visibleArrayBeforeCall": "fresh all-false array"
+        "visibleArrayBeforeCall": "fresh all-false array",
+        "blockingArray": "blocking[cell] = mapRows[y].charAt(x) == '#' for the referenced map, length width*height"
       },
       "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          }
+        ],
         "visibleCount": 1036,
         "visibleWallCells": 24,
         "sourceCellVisible": true,
@@ -1205,6 +1291,9 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group fov",
       "input": {
+        "callId": "c1",
+        "api": "com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)",
+        "argumentOrder": "x, y, w, fieldOfView, blocking, distance",
         "mapId": "map-4",
         "width": 41,
         "height": 41,
@@ -1214,9 +1303,16 @@
           "y": 20
         },
         "distance": 20,
-        "visibleArrayBeforeCall": "fresh all-false array"
+        "visibleArrayBeforeCall": "fresh all-false array",
+        "blockingArray": "blocking[cell] = mapRows[y].charAt(x) == '#' for the referenced map, length width*height"
       },
       "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          }
+        ],
         "visibleCount": 131,
         "visibleWallCells": 36,
         "sourceCellVisible": true,
@@ -1288,6 +1384,9 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group fov",
       "input": {
+        "callId": "c1",
+        "api": "com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)",
+        "argumentOrder": "x, y, w, fieldOfView, blocking, distance",
         "mapId": "map-5",
         "width": 41,
         "height": 41,
@@ -1297,9 +1396,16 @@
           "y": 20
         },
         "distance": 20,
-        "visibleArrayBeforeCall": "fresh all-false array"
+        "visibleArrayBeforeCall": "fresh all-false array",
+        "blockingArray": "blocking[cell] = mapRows[y].charAt(x) == '#' for the referenced map, length width*height"
       },
       "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          }
+        ],
         "visibleCount": 779,
         "visibleWallCells": 42,
         "sourceCellVisible": true,
@@ -1371,6 +1477,9 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group fov",
       "input": {
+        "callId": "c1",
+        "api": "com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)",
+        "argumentOrder": "x, y, w, fieldOfView, blocking, distance",
         "mapId": "map-6",
         "width": 41,
         "height": 41,
@@ -1380,9 +1489,16 @@
           "y": 20
         },
         "distance": 20,
-        "visibleArrayBeforeCall": "fresh all-false array"
+        "visibleArrayBeforeCall": "fresh all-false array",
+        "blockingArray": "blocking[cell] = mapRows[y].charAt(x) == '#' for the referenced map, length width*height"
       },
       "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          }
+        ],
         "visibleCount": 1096,
         "visibleWallCells": 26,
         "sourceCellVisible": true,
@@ -1454,6 +1570,9 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group fov",
       "input": {
+        "callId": "c1",
+        "api": "com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)",
+        "argumentOrder": "x, y, w, fieldOfView, blocking, distance",
         "mapId": "map-7",
         "width": 41,
         "height": 41,
@@ -1463,9 +1582,16 @@
           "y": 20
         },
         "distance": 20,
-        "visibleArrayBeforeCall": "fresh all-false array"
+        "visibleArrayBeforeCall": "fresh all-false array",
+        "blockingArray": "blocking[cell] = mapRows[y].charAt(x) == '#' for the referenced map, length width*height"
       },
       "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          }
+        ],
         "visibleCount": 1096,
         "visibleWallCells": 26,
         "sourceCellVisible": true,
@@ -1537,6 +1663,9 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group fov",
       "input": {
+        "callId": "c1",
+        "api": "com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)",
+        "argumentOrder": "x, y, w, fieldOfView, blocking, distance",
         "mapId": "map-8",
         "width": 41,
         "height": 41,
@@ -1546,9 +1675,16 @@
           "y": 20
         },
         "distance": 20,
-        "visibleArrayBeforeCall": "fresh all-false array"
+        "visibleArrayBeforeCall": "fresh all-false array",
+        "blockingArray": "blocking[cell] = mapRows[y].charAt(x) == '#' for the referenced map, length width*height"
       },
       "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          }
+        ],
         "visibleCount": 1096,
         "visibleWallCells": 26,
         "sourceCellVisible": true,
@@ -1620,6 +1756,9 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group fov",
       "input": {
+        "callId": "c1",
+        "api": "com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)",
+        "argumentOrder": "x, y, w, fieldOfView, blocking, distance",
         "mapId": "map-1",
         "width": 41,
         "height": 41,
@@ -1629,9 +1768,16 @@
           "y": 20
         },
         "distance": 20,
-        "visibleArrayBeforeCall": "all cells true (stale output)"
+        "visibleArrayBeforeCall": "all cells true (stale output)",
+        "blockingArray": "blocking[cell] = mapRows[y].charAt(x) == '#' for the referenced map, length width*height"
       },
       "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          }
+        ],
         "visibleCount": 1337,
         "visibleWallCells": 28,
         "sourceCellVisible": true,

@@ -10,11 +10,21 @@
   "entryClass": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner",
   "entryArgs": "--group path",
   "rawOutputFile": "raw.txt",
-  "mapLegend": "'#' = passable[cell] false (path) / blocking[cell] true (FOV); '.' = open",
+  "mapLegend": "'#' = passable[cell] false; '.' = passable[cell] true",
+  "passableDerivation": "passable[cell] = mapRows[y].charAt(x) != '#' with cell = x + y*width; the same boolean[] instance is passed to find and getStep.",
+  "programFormat": [
+    "input.maps is a table of named ASCII maps (id -> {width, height, rows}); every map a case uses is listed there.",
+    "input.calls is the ordered program: {callId, api, args?, mapId?, from?, to?, label?}.",
+    "setMapSize(int,int) records its two arguments and resets the static workspace; find/getStep record the map id plus from/to cells (cell, x, y).",
+    "Replay by calling the listed APIs in order with args, using the passable array derived from the referenced map.",
+    "expected.results is ordered and keyed by callId: setMapSize returns {returns:void}, find returns {value:{found,path}}, getStep returns {value:{getStep}}.",
+    "expected.distanceAfterCall is ordered and keyed by callId; it is the PathFinder.distance field read immediately after that call (rows of width ints)."
+  ],
   "frozenObservations": [
     "distance[from] is not the shortest step count: buildDistanceMap assigns distance[n] unconditionally for n == from, so a later-processed neighbour overwrites the value. In path.straight-7x7 distance[from] = 5 while the returned path takes 4 steps and the best neighbour distance is 3. Do not use distance[from] as a path-length check.",
     "path == null is upstream's only 'no path' representation; from == to and a genuinely unreachable target both produce null, so the caller must keep AlreadyAtTarget separate from unreachable.",
-    "setMapSize() reallocates distance without filling it, while buildDistanceMap fills it from maxVal; a failed build after a previous search leaves that previous search's values in place."
+    "setMapSize() reallocates distance without filling it, while buildDistanceMap fills it from maxVal; a failed build after a previous search leaves that previous search's values in place.",
+    "The row-start/row-end trim branches (step % width == 0 / (step+1) % width == 0) only run when the search expands a cell in the outer columns. Wall-ring maps never do that; path.open-border-* uses all-passable maps for real coverage, and their distance fields are wrap-sensitive."
   ],
   "sources": [
     {
@@ -38,12 +48,12 @@
     "PATH-05 (two different maps alternating) is a project-contract item and is not provable with a single static PathFinder workspace.",
     "Player-level legality (visited/mapped, occupancy, size) belongs to the project layer, not to this low-level fixture."
   ],
-  "caseCount": 18,
+  "caseCount": 22,
   "cases": [
     {
       "caseId": "path.straight-7x7",
       "sourceKind": "jvm-executed",
-      "description": "Straight corridor line across an open 7x7 room (S18).",
+      "description": "Straight line across an open 7x7 room walled by the outer ring (S18).",
       "upstream": {
         "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
         "path": "SPD-classes/src/main/java/com/watabou/utils/PathFinder.java",
@@ -53,56 +63,128 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 7,
-        "height": 7,
-        "mapRows": [
-          "#######",
-          "#.....#",
-          "#.....#",
-          "#.....#",
-          "#.....#",
-          "#.....#",
-          "#######"
-        ],
-        "from": {
-          "cell": 22,
-          "x": 1,
-          "y": 3
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 7,
+            "height": 7,
+            "rows": [
+              "#######",
+              "#.....#",
+              "#.....#",
+              "#.....#",
+              "#.....#",
+              "#.....#",
+              "#######"
+            ]
+          }
         },
-        "to": {
-          "cell": 26,
-          "x": 5,
-          "y": 3
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [7, 7],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [22, 26],
+            "mapId": "m1",
+            "from": {
+              "cell": 22,
+              "x": 1,
+              "y": 3
+            },
+            "to": {
+              "cell": 26,
+              "x": 5,
+              "y": 3
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [22, 26],
+            "mapId": "m1",
+            "from": {
+              "cell": 22,
+              "x": 1,
+              "y": 3
+            },
+            "to": {
+              "cell": 26,
+              "x": 5,
+              "y": 3
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": true,
-        "passableAtTo": true,
-        "found": true,
-        "path": {
-          "length": 4,
-          "cells": [23, 24, 25, 26],
-          "coords": ["2,3", "3,3", "4,3", "5,3"]
-        },
-        "getStep": {
-          "cell": 23,
-          "x": 2,
-          "y": 3
-        },
-        "distanceAfterFind": [
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
-          [2147483647, 4, 3, 2, 2, 2, 2147483647],
-          [2147483647, 4, 3, 2, 1, 1, 2147483647],
-          [2147483647, 5, 3, 2, 1, 0, 2147483647],
-          [2147483647, 4, 3, 2, 1, 1, 2147483647],
-          [2147483647, 4, 3, 2, 2, 2, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 4,
+                "cells": [23, 24, 25, 26],
+                "coords": ["2,3", "3,3", "4,3", "5,3"]
+              }
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": 23,
+                "x": 2,
+                "y": 3
+              }
+            }
+          }
         ],
-        "distanceAfterFindSource": "com.watabou.utils.PathFinder.distance field read immediately after find()"
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 5, 3, 2, 1, 0, 2147483647],
+              [2147483647, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 5, 3, 2, 1, 0, 2147483647],
+              [2147483647, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": true
+        }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
-        "Full path, getStep and the complete distance field are compared exactly.",
+        "The walled ring keeps column 0 and column 6 impassable, so this case does not expand border cells; see path.open-border-* for that branch.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
         "distance[from] can exceed the real step count because the n == from branch overwrites it without an improvement check; compare the cell sequence, not distance[from]."
       ]
@@ -110,7 +192,7 @@
     {
       "caseId": "path.left-edge-7x7",
       "sourceKind": "jvm-executed",
-      "description": "Path along the left wall column; exercises the upstream row-start boundary trim (step % width == 0).",
+      "description": "Vertical path along column 1, adjacent to the walled left column 0.",
       "upstream": {
         "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
         "path": "SPD-classes/src/main/java/com/watabou/utils/PathFinder.java",
@@ -120,56 +202,128 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 7,
-        "height": 7,
-        "mapRows": [
-          "#######",
-          "#.....#",
-          "#.....#",
-          "#.....#",
-          "#.....#",
-          "#.....#",
-          "#######"
-        ],
-        "from": {
-          "cell": 36,
-          "x": 1,
-          "y": 5
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 7,
+            "height": 7,
+            "rows": [
+              "#######",
+              "#.....#",
+              "#.....#",
+              "#.....#",
+              "#.....#",
+              "#.....#",
+              "#######"
+            ]
+          }
         },
-        "to": {
-          "cell": 8,
-          "x": 1,
-          "y": 1
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [7, 7],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [36, 8],
+            "mapId": "m1",
+            "from": {
+              "cell": 36,
+              "x": 1,
+              "y": 5
+            },
+            "to": {
+              "cell": 8,
+              "x": 1,
+              "y": 1
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [36, 8],
+            "mapId": "m1",
+            "from": {
+              "cell": 36,
+              "x": 1,
+              "y": 5
+            },
+            "to": {
+              "cell": 8,
+              "x": 1,
+              "y": 1
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": true,
-        "passableAtTo": true,
-        "found": true,
-        "path": {
-          "length": 4,
-          "cells": [29, 22, 15, 8],
-          "coords": ["1,4", "1,3", "1,2", "1,1"]
-        },
-        "getStep": {
-          "cell": 29,
-          "x": 1,
-          "y": 4
-        },
-        "distanceAfterFind": [
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
-          [2147483647, 0, 1, 2, 3, 4, 2147483647],
-          [2147483647, 1, 1, 2, 3, 4, 2147483647],
-          [2147483647, 2, 2, 2, 3, 4, 2147483647],
-          [2147483647, 3, 3, 3, 3, 4, 2147483647],
-          [2147483647, 4, 4, 4, 4, 4, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 4,
+                "cells": [29, 22, 15, 8],
+                "coords": ["1,4", "1,3", "1,2", "1,1"]
+              }
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": 29,
+                "x": 1,
+                "y": 4
+              }
+            }
+          }
         ],
-        "distanceAfterFindSource": "com.watabou.utils.PathFinder.distance field read immediately after find()"
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 0, 1, 2, 3, 4, 2147483647],
+              [2147483647, 1, 1, 2, 3, 4, 2147483647],
+              [2147483647, 2, 2, 2, 3, 4, 2147483647],
+              [2147483647, 3, 3, 3, 3, 4, 2147483647],
+              [2147483647, 4, 4, 4, 4, 4, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 0, 1, 2, 3, 4, 2147483647],
+              [2147483647, 1, 1, 2, 3, 4, 2147483647],
+              [2147483647, 2, 2, 2, 3, 4, 2147483647],
+              [2147483647, 3, 3, 3, 3, 4, 2147483647],
+              [2147483647, 4, 4, 4, 4, 4, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": true
+        }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
-        "Left column 1 keeps the search off the wall ring while still hitting the x==0 boundary branch.",
+        "The endpoints are inner cells (x=1, not x=0) next to the wall ring; this exercises the wall-side column but NOT the row-start trim branch, because no cell at x==0 is ever expanded. The trim branch is covered by path.open-border-left-trim-7x7.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
         "distance[from] can exceed the real step count because the n == from branch overwrites it without an improvement check; compare the cell sequence, not distance[from]."
       ]
@@ -177,7 +331,7 @@
     {
       "caseId": "path.right-edge-7x7",
       "sourceKind": "jvm-executed",
-      "description": "Path along the right wall column; exercises the upstream row-end boundary trim ((step+1) % width == 0).",
+      "description": "Vertical path along column width-2=5, adjacent to the walled right column 6.",
       "upstream": {
         "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
         "path": "SPD-classes/src/main/java/com/watabou/utils/PathFinder.java",
@@ -187,56 +341,128 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 7,
-        "height": 7,
-        "mapRows": [
-          "#######",
-          "#.....#",
-          "#.....#",
-          "#.....#",
-          "#.....#",
-          "#.....#",
-          "#######"
-        ],
-        "from": {
-          "cell": 12,
-          "x": 5,
-          "y": 1
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 7,
+            "height": 7,
+            "rows": [
+              "#######",
+              "#.....#",
+              "#.....#",
+              "#.....#",
+              "#.....#",
+              "#.....#",
+              "#######"
+            ]
+          }
         },
-        "to": {
-          "cell": 40,
-          "x": 5,
-          "y": 5
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [7, 7],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [12, 40],
+            "mapId": "m1",
+            "from": {
+              "cell": 12,
+              "x": 5,
+              "y": 1
+            },
+            "to": {
+              "cell": 40,
+              "x": 5,
+              "y": 5
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [12, 40],
+            "mapId": "m1",
+            "from": {
+              "cell": 12,
+              "x": 5,
+              "y": 1
+            },
+            "to": {
+              "cell": 40,
+              "x": 5,
+              "y": 5
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": true,
-        "passableAtTo": true,
-        "found": true,
-        "path": {
-          "length": 4,
-          "cells": [19, 26, 33, 40],
-          "coords": ["5,2", "5,3", "5,4", "5,5"]
-        },
-        "getStep": {
-          "cell": 19,
-          "x": 5,
-          "y": 2
-        },
-        "distanceAfterFind": [
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
-          [2147483647, 4, 4, 4, 4, 5, 2147483647],
-          [2147483647, 4, 3, 3, 3, 3, 2147483647],
-          [2147483647, 4, 3, 2, 2, 2, 2147483647],
-          [2147483647, 4, 3, 2, 1, 1, 2147483647],
-          [2147483647, 4, 3, 2, 1, 0, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 4,
+                "cells": [19, 26, 33, 40],
+                "coords": ["5,2", "5,3", "5,4", "5,5"]
+              }
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": 19,
+                "x": 5,
+                "y": 2
+              }
+            }
+          }
         ],
-        "distanceAfterFindSource": "com.watabou.utils.PathFinder.distance field read immediately after find()"
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 4, 4, 4, 4, 5, 2147483647],
+              [2147483647, 4, 3, 3, 3, 3, 2147483647],
+              [2147483647, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 4, 3, 2, 1, 0, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 4, 4, 4, 4, 5, 2147483647],
+              [2147483647, 4, 3, 3, 3, 3, 2147483647],
+              [2147483647, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 4, 3, 2, 1, 0, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": true
+        }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
-        "Right column width-2 keeps the search off the wall ring while still hitting the row-end branch.",
+        "The endpoints are inner cells (x=5, not x=6) next to the wall ring; this exercises the wall-side column but NOT the row-end trim branch, because no cell at x==width-1 is ever expanded. The trim branch is covered by path.open-border-right-trim-9x9.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
         "distance[from] can exceed the real step count because the n == from branch overwrites it without an improvement check; compare the cell sequence, not distance[from]."
       ]
@@ -254,52 +480,124 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 7,
-        "height": 7,
-        "mapRows": [
-          "#######",
-          "#.....#",
-          "#.....#",
-          "#.....#",
-          "#.....#",
-          "#.....#",
-          "#######"
-        ],
-        "from": {
-          "cell": 24,
-          "x": 3,
-          "y": 3
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 7,
+            "height": 7,
+            "rows": [
+              "#######",
+              "#.....#",
+              "#.....#",
+              "#.....#",
+              "#.....#",
+              "#.....#",
+              "#######"
+            ]
+          }
         },
-        "to": {
-          "cell": 24,
-          "x": 3,
-          "y": 3
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [7, 7],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [24, 24],
+            "mapId": "m1",
+            "from": {
+              "cell": 24,
+              "x": 3,
+              "y": 3
+            },
+            "to": {
+              "cell": 24,
+              "x": 3,
+              "y": 3
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [24, 24],
+            "mapId": "m1",
+            "from": {
+              "cell": 24,
+              "x": 3,
+              "y": 3
+            },
+            "to": {
+              "cell": 24,
+              "x": 3,
+              "y": 3
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": true,
-        "passableAtTo": true,
-        "found": false,
-        "path": null,
-        "getStep": {
-          "cell": -1,
-          "x": -1,
-          "y": 0
-        },
-        "distanceAfterFind": [
-          [0, 0, 0, 0, 0, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0]
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": false,
+              "path": null
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": -1,
+                "x": -1,
+                "y": 0
+              }
+            }
+          }
         ],
-        "distanceAfterFindSource": "com.watabou.utils.PathFinder.distance field read immediately after find()"
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": true
+        }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
-        "Because the map is never built, PathFinder.distance is left untouched by this call. Here it is the zero-filled array just allocated by setMapSize; in a reused workspace the previous search values would remain, which path.search-reset-7x7 records.",
+        "Because the map is never built, PathFinder.distance keeps whatever it held before. Here setMapSize just allocated a zero-filled array, so the recorded field is all zeros; in a reused workspace the previous search values would remain (see path.search-reset-7x7).",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
         "distance[from] can exceed the real step count because the n == from branch overwrites it without an improvement check; compare the cell sequence, not distance[from]."
       ]
@@ -317,50 +615,122 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 7,
-        "height": 7,
-        "mapRows": [
-          "#######",
-          "#..#..#",
-          "#..#..#",
-          "#..#..#",
-          "#..#..#",
-          "#..#..#",
-          "#######"
-        ],
-        "from": {
-          "cell": 22,
-          "x": 1,
-          "y": 3
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 7,
+            "height": 7,
+            "rows": [
+              "#######",
+              "#..#..#",
+              "#..#..#",
+              "#..#..#",
+              "#..#..#",
+              "#..#..#",
+              "#######"
+            ]
+          }
         },
-        "to": {
-          "cell": 26,
-          "x": 5,
-          "y": 3
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [7, 7],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [22, 26],
+            "mapId": "m1",
+            "from": {
+              "cell": 22,
+              "x": 1,
+              "y": 3
+            },
+            "to": {
+              "cell": 26,
+              "x": 5,
+              "y": 3
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [22, 26],
+            "mapId": "m1",
+            "from": {
+              "cell": 22,
+              "x": 1,
+              "y": 3
+            },
+            "to": {
+              "cell": 26,
+              "x": 5,
+              "y": 3
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": true,
-        "passableAtTo": true,
-        "found": false,
-        "path": null,
-        "getStep": {
-          "cell": -1,
-          "x": -1,
-          "y": 0
-        },
-        "distanceAfterFind": [
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 1, 1, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 1, 0, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 1, 1, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": false,
+              "path": null
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": -1,
+                "x": -1,
+                "y": 0
+              }
+            }
+          }
         ],
-        "distanceAfterFindSource": "com.watabou.utils.PathFinder.distance field read immediately after find()"
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 1, 1, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 1, 0, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 1, 1, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 1, 1, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 1, 0, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 1, 1, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": true
+        }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
         "The distance field keeps the partial values of the failed search, which is recorded verbatim.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -380,54 +750,126 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 7,
-        "height": 7,
-        "mapRows": [
-          "#######",
-          "#.....#",
-          "#..#..#",
-          "#.#...#",
-          "#.....#",
-          "#.....#",
-          "#######"
-        ],
-        "from": {
-          "cell": 16,
-          "x": 2,
-          "y": 2
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 7,
+            "height": 7,
+            "rows": [
+              "#######",
+              "#.....#",
+              "#..#..#",
+              "#.#...#",
+              "#.....#",
+              "#.....#",
+              "#######"
+            ]
+          }
         },
-        "to": {
-          "cell": 24,
-          "x": 3,
-          "y": 3
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [7, 7],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [16, 24],
+            "mapId": "m1",
+            "from": {
+              "cell": 16,
+              "x": 2,
+              "y": 2
+            },
+            "to": {
+              "cell": 24,
+              "x": 3,
+              "y": 3
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [16, 24],
+            "mapId": "m1",
+            "from": {
+              "cell": 16,
+              "x": 2,
+              "y": 2
+            },
+            "to": {
+              "cell": 24,
+              "x": 3,
+              "y": 3
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": true,
-        "passableAtTo": true,
-        "found": true,
-        "path": {
-          "length": 1,
-          "cells": [24],
-          "coords": ["3,3"]
-        },
-        "getStep": {
-          "cell": 24,
-          "x": 3,
-          "y": 3
-        },
-        "distanceAfterFind": [
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
-          [2147483647, 2147483647, 1, 2147483647, 1, 2147483647, 2147483647],
-          [2147483647, 2147483647, 2147483647, 0, 1, 2147483647, 2147483647],
-          [2147483647, 2147483647, 1, 1, 1, 2147483647, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 1,
+                "cells": [24],
+                "coords": ["3,3"]
+              }
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": 24,
+                "x": 3,
+                "y": 3
+              }
+            }
+          }
         ],
-        "distanceAfterFindSource": "com.watabou.utils.PathFinder.distance field read immediately after find()"
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 1, 2147483647, 1, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 0, 1, 2147483647, 2147483647],
+              [2147483647, 2147483647, 1, 1, 1, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 1, 2147483647, 1, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 0, 1, 2147483647, 2147483647],
+              [2147483647, 2147483647, 1, 1, 1, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": true
+        }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
         "Expected 1-step diagonal path; a project rule that forbids corner cutting would be a registered behaviour difference, not a PathFinder result.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -447,44 +889,126 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 7,
-        "height": 7,
-        "mapRows": [
-          "#######",
-          "#.....#",
-          "#.....#",
-          "#.#...#",
-          "#.....#",
-          "#.....#",
-          "#######"
-        ],
-        "from": {
-          "cell": 23,
-          "x": 2,
-          "y": 3
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 7,
+            "height": 7,
+            "rows": [
+              "#######",
+              "#.....#",
+              "#.....#",
+              "#.#...#",
+              "#.....#",
+              "#.....#",
+              "#######"
+            ]
+          }
         },
-        "to": {
-          "cell": 26,
-          "x": 5,
-          "y": 3
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [7, 7],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [23, 26],
+            "mapId": "m1",
+            "from": {
+              "cell": 23,
+              "x": 2,
+              "y": 3
+            },
+            "to": {
+              "cell": 26,
+              "x": 5,
+              "y": 3
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [23, 26],
+            "mapId": "m1",
+            "from": {
+              "cell": 23,
+              "x": 2,
+              "y": 3
+            },
+            "to": {
+              "cell": 26,
+              "x": 5,
+              "y": 3
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": false,
-        "passableAtTo": true,
-        "found": true,
-        "path": {
-          "length": 3,
-          "cells": [24, 25, 26],
-          "coords": ["3,3", "4,3", "5,3"]
-        },
-        "getStep": {
-          "cell": 24,
-          "x": 3,
-          "y": 3
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 3,
+                "cells": [24, 25, 26],
+                "coords": ["3,3", "4,3", "5,3"]
+              }
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": 24,
+                "x": 3,
+                "y": 3
+              }
+            }
+          }
+        ],
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 4, 4, 2, 1, 0, 2147483647],
+              [2147483647, 2147483647, 3, 2, 1, 1, 2147483647],
+              [2147483647, 2147483647, 3, 2, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 4, 4, 2, 1, 0, 2147483647],
+              [2147483647, 2147483647, 3, 2, 1, 1, 2147483647],
+              [2147483647, 2147483647, 3, 2, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": false,
+          "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
         "Low-level behaviour only; whether an impassable start is a legal player intent belongs to a project-contract test.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -504,44 +1028,126 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 7,
-        "height": 7,
-        "mapRows": [
-          "#######",
-          "#.....#",
-          "#.....#",
-          "#.#...#",
-          "#.....#",
-          "#.....#",
-          "#######"
-        ],
-        "from": {
-          "cell": 22,
-          "x": 1,
-          "y": 3
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 7,
+            "height": 7,
+            "rows": [
+              "#######",
+              "#.....#",
+              "#.....#",
+              "#.#...#",
+              "#.....#",
+              "#.....#",
+              "#######"
+            ]
+          }
         },
-        "to": {
-          "cell": 23,
-          "x": 2,
-          "y": 3
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [7, 7],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [22, 23],
+            "mapId": "m1",
+            "from": {
+              "cell": 22,
+              "x": 1,
+              "y": 3
+            },
+            "to": {
+              "cell": 23,
+              "x": 2,
+              "y": 3
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [22, 23],
+            "mapId": "m1",
+            "from": {
+              "cell": 22,
+              "x": 1,
+              "y": 3
+            },
+            "to": {
+              "cell": 23,
+              "x": 2,
+              "y": 3
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": true,
-        "passableAtTo": false,
-        "found": true,
-        "path": {
-          "length": 1,
-          "cells": [23],
-          "coords": ["2,3"]
-        },
-        "getStep": {
-          "cell": 23,
-          "x": 2,
-          "y": 3
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 1,
+                "cells": [23],
+                "coords": ["2,3"]
+              }
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": 23,
+                "x": 2,
+                "y": 3
+              }
+            }
+          }
+        ],
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2, 2, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 1, 1, 1, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2, 0, 1, 2147483647, 2147483647, 2147483647],
+              [2147483647, 1, 1, 1, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2, 2, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 1, 1, 1, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2, 0, 1, 2147483647, 2147483647, 2147483647],
+              [2147483647, 1, 1, 1, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": false
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
         "Low-level behaviour only; the project must define its own target-validity contract.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -551,7 +1157,7 @@
     {
       "caseId": "path.straight-9x9",
       "sourceKind": "jvm-executed",
-      "description": "Straight corridor line across an open 9x9 room (S18).",
+      "description": "Straight line across an open 9x9 room walled by the outer ring (S18).",
       "upstream": {
         "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
         "path": "SPD-classes/src/main/java/com/watabou/utils/PathFinder.java",
@@ -561,60 +1167,134 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 9,
-        "height": 9,
-        "mapRows": [
-          "#########",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#########"
-        ],
-        "from": {
-          "cell": 37,
-          "x": 1,
-          "y": 4
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 9,
+            "height": 9,
+            "rows": [
+              "#########",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#########"
+            ]
+          }
         },
-        "to": {
-          "cell": 43,
-          "x": 7,
-          "y": 4
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [9, 9],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [37, 43],
+            "mapId": "m1",
+            "from": {
+              "cell": 37,
+              "x": 1,
+              "y": 4
+            },
+            "to": {
+              "cell": 43,
+              "x": 7,
+              "y": 4
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [37, 43],
+            "mapId": "m1",
+            "from": {
+              "cell": 37,
+              "x": 1,
+              "y": 4
+            },
+            "to": {
+              "cell": 43,
+              "x": 7,
+              "y": 4
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": true,
-        "passableAtTo": true,
-        "found": true,
-        "path": {
-          "length": 6,
-          "cells": [38, 39, 40, 41, 42, 43],
-          "coords": ["2,4", "3,4", "4,4", "5,4", "6,4", "7,4"]
-        },
-        "getStep": {
-          "cell": 38,
-          "x": 2,
-          "y": 4
-        },
-        "distanceAfterFind": [
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
-          [2147483647, 6, 5, 4, 3, 3, 3, 3, 2147483647],
-          [2147483647, 6, 5, 4, 3, 2, 2, 2, 2147483647],
-          [2147483647, 6, 5, 4, 3, 2, 1, 1, 2147483647],
-          [2147483647, 7, 5, 4, 3, 2, 1, 0, 2147483647],
-          [2147483647, 6, 5, 4, 3, 2, 1, 1, 2147483647],
-          [2147483647, 6, 5, 4, 3, 2, 2, 2, 2147483647],
-          [2147483647, 6, 5, 4, 3, 3, 3, 3, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 6,
+                "cells": [38, 39, 40, 41, 42, 43],
+                "coords": ["2,4", "3,4", "4,4", "5,4", "6,4", "7,4"]
+              }
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": 38,
+                "x": 2,
+                "y": 4
+              }
+            }
+          }
         ],
-        "distanceAfterFindSource": "com.watabou.utils.PathFinder.distance field read immediately after find()"
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 6, 5, 4, 3, 3, 3, 3, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 7, 5, 4, 3, 2, 1, 0, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 6, 5, 4, 3, 3, 3, 3, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 6, 5, 4, 3, 3, 3, 3, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 7, 5, 4, 3, 2, 1, 0, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 6, 5, 4, 3, 3, 3, 3, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": true
+        }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
-        "Full path, getStep and the complete distance field are compared exactly.",
+        "The walled ring keeps the outer columns impassable; see path.open-border-* for border expansion.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
         "distance[from] can exceed the real step count because the n == from branch overwrites it without an improvement check; compare the cell sequence, not distance[from]."
       ]
@@ -632,58 +1312,132 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 9,
-        "height": 9,
-        "mapRows": [
-          "#########",
-          "#.......#",
-          "#.......#",
-          "#...#...#",
-          "#...#...#",
-          "#...#...#",
-          "#.......#",
-          "#.......#",
-          "#########"
-        ],
-        "from": {
-          "cell": 37,
-          "x": 1,
-          "y": 4
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 9,
+            "height": 9,
+            "rows": [
+              "#########",
+              "#.......#",
+              "#.......#",
+              "#...#...#",
+              "#...#...#",
+              "#...#...#",
+              "#.......#",
+              "#.......#",
+              "#########"
+            ]
+          }
         },
-        "to": {
-          "cell": 43,
-          "x": 7,
-          "y": 4
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [9, 9],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [37, 43],
+            "mapId": "m1",
+            "from": {
+              "cell": 37,
+              "x": 1,
+              "y": 4
+            },
+            "to": {
+              "cell": 43,
+              "x": 7,
+              "y": 4
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [37, 43],
+            "mapId": "m1",
+            "from": {
+              "cell": 37,
+              "x": 1,
+              "y": 4
+            },
+            "to": {
+              "cell": 43,
+              "x": 7,
+              "y": 4
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": true,
-        "passableAtTo": true,
-        "found": true,
-        "path": {
-          "length": 6,
-          "cells": [38, 30, 22, 23, 33, 43],
-          "coords": ["2,4", "3,3", "4,2", "5,2", "6,3", "7,4"]
-        },
-        "getStep": {
-          "cell": 38,
-          "x": 2,
-          "y": 4
-        },
-        "distanceAfterFind": [
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
-          [2147483647, 6, 5, 4, 3, 3, 3, 3, 2147483647],
-          [2147483647, 6, 5, 4, 3, 2, 2, 2, 2147483647],
-          [2147483647, 6, 5, 4, 2147483647, 2, 1, 1, 2147483647],
-          [2147483647, 7, 5, 5, 2147483647, 2, 1, 0, 2147483647],
-          [2147483647, 6, 5, 4, 2147483647, 2, 1, 1, 2147483647],
-          [2147483647, 6, 5, 4, 3, 2, 2, 2, 2147483647],
-          [2147483647, 6, 5, 4, 3, 3, 3, 3, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 6,
+                "cells": [38, 30, 22, 23, 33, 43],
+                "coords": ["2,4", "3,3", "4,2", "5,2", "6,3", "7,4"]
+              }
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": 38,
+                "x": 2,
+                "y": 4
+              }
+            }
+          }
         ],
-        "distanceAfterFindSource": "com.watabou.utils.PathFinder.distance field read immediately after find()"
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 6, 5, 4, 3, 3, 3, 3, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 6, 5, 4, 2147483647, 2, 1, 1, 2147483647],
+              [2147483647, 7, 5, 5, 2147483647, 2, 1, 0, 2147483647],
+              [2147483647, 6, 5, 4, 2147483647, 2, 1, 1, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 6, 5, 4, 3, 3, 3, 3, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 6, 5, 4, 3, 3, 3, 3, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 6, 5, 4, 2147483647, 2, 1, 1, 2147483647],
+              [2147483647, 7, 5, 5, 2147483647, 2, 1, 0, 2147483647],
+              [2147483647, 6, 5, 4, 2147483647, 2, 1, 1, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 6, 5, 4, 3, 3, 3, 3, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": true
+        }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
         "Both routes have the same length, so only the exact cell sequence (and full distance field) disproves a tie-break difference.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -693,7 +1447,7 @@
     {
       "caseId": "path.left-edge-9x9",
       "sourceKind": "jvm-executed",
-      "description": "9x9 variant of the left boundary path.",
+      "description": "9x9 variant of the vertical path along column 1.",
       "upstream": {
         "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
         "path": "SPD-classes/src/main/java/com/watabou/utils/PathFinder.java",
@@ -703,48 +1457,134 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 9,
-        "height": 9,
-        "mapRows": [
-          "#########",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#########"
-        ],
-        "from": {
-          "cell": 64,
-          "x": 1,
-          "y": 7
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 9,
+            "height": 9,
+            "rows": [
+              "#########",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#########"
+            ]
+          }
         },
-        "to": {
-          "cell": 10,
-          "x": 1,
-          "y": 1
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [9, 9],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [64, 10],
+            "mapId": "m1",
+            "from": {
+              "cell": 64,
+              "x": 1,
+              "y": 7
+            },
+            "to": {
+              "cell": 10,
+              "x": 1,
+              "y": 1
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [64, 10],
+            "mapId": "m1",
+            "from": {
+              "cell": 64,
+              "x": 1,
+              "y": 7
+            },
+            "to": {
+              "cell": 10,
+              "x": 1,
+              "y": 1
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": true,
-        "passableAtTo": true,
-        "found": true,
-        "path": {
-          "length": 6,
-          "cells": [55, 46, 37, 28, 19, 10],
-          "coords": ["1,6", "1,5", "1,4", "1,3", "1,2", "1,1"]
-        },
-        "getStep": {
-          "cell": 55,
-          "x": 1,
-          "y": 6
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 6,
+                "cells": [55, 46, 37, 28, 19, 10],
+                "coords": ["1,6", "1,5", "1,4", "1,3", "1,2", "1,1"]
+              }
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": 55,
+                "x": 1,
+                "y": 6
+              }
+            }
+          }
+        ],
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 0, 1, 2, 3, 4, 5, 6, 2147483647],
+              [2147483647, 1, 1, 2, 3, 4, 5, 6, 2147483647],
+              [2147483647, 2, 2, 2, 3, 4, 5, 6, 2147483647],
+              [2147483647, 3, 3, 3, 3, 4, 5, 6, 2147483647],
+              [2147483647, 4, 4, 4, 4, 4, 5, 6, 2147483647],
+              [2147483647, 5, 5, 5, 5, 5, 5, 6, 2147483647],
+              [2147483647, 6, 6, 6, 6, 6, 6, 6, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 0, 1, 2, 3, 4, 5, 6, 2147483647],
+              [2147483647, 1, 1, 2, 3, 4, 5, 6, 2147483647],
+              [2147483647, 2, 2, 2, 3, 4, 5, 6, 2147483647],
+              [2147483647, 3, 3, 3, 3, 4, 5, 6, 2147483647],
+              [2147483647, 4, 4, 4, 4, 4, 5, 6, 2147483647],
+              [2147483647, 5, 5, 5, 5, 5, 5, 6, 2147483647],
+              [2147483647, 6, 6, 6, 6, 6, 6, 6, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
-        "Left column boundary handling at width 9.",
+        "Endpoints are inner cells; no cell at x==0 is expanded, so the row-start trim branch is not covered here.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
         "distance[from] can exceed the real step count because the n == from branch overwrites it without an improvement check; compare the cell sequence, not distance[from]."
       ]
@@ -752,7 +1592,7 @@
     {
       "caseId": "path.right-edge-9x9",
       "sourceKind": "jvm-executed",
-      "description": "9x9 variant of the right boundary path.",
+      "description": "9x9 variant of the vertical path along column width-2=7.",
       "upstream": {
         "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
         "path": "SPD-classes/src/main/java/com/watabou/utils/PathFinder.java",
@@ -762,48 +1602,134 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 9,
-        "height": 9,
-        "mapRows": [
-          "#########",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#########"
-        ],
-        "from": {
-          "cell": 16,
-          "x": 7,
-          "y": 1
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 9,
+            "height": 9,
+            "rows": [
+              "#########",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#########"
+            ]
+          }
         },
-        "to": {
-          "cell": 70,
-          "x": 7,
-          "y": 7
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [9, 9],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [16, 70],
+            "mapId": "m1",
+            "from": {
+              "cell": 16,
+              "x": 7,
+              "y": 1
+            },
+            "to": {
+              "cell": 70,
+              "x": 7,
+              "y": 7
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [16, 70],
+            "mapId": "m1",
+            "from": {
+              "cell": 16,
+              "x": 7,
+              "y": 1
+            },
+            "to": {
+              "cell": 70,
+              "x": 7,
+              "y": 7
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": true,
-        "passableAtTo": true,
-        "found": true,
-        "path": {
-          "length": 6,
-          "cells": [25, 34, 43, 52, 61, 70],
-          "coords": ["7,2", "7,3", "7,4", "7,5", "7,6", "7,7"]
-        },
-        "getStep": {
-          "cell": 25,
-          "x": 7,
-          "y": 2
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 6,
+                "cells": [25, 34, 43, 52, 61, 70],
+                "coords": ["7,2", "7,3", "7,4", "7,5", "7,6", "7,7"]
+              }
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": 25,
+                "x": 7,
+                "y": 2
+              }
+            }
+          }
+        ],
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 6, 6, 6, 6, 6, 6, 7, 2147483647],
+              [2147483647, 6, 5, 5, 5, 5, 5, 5, 2147483647],
+              [2147483647, 6, 5, 4, 4, 4, 4, 4, 2147483647],
+              [2147483647, 6, 5, 4, 3, 3, 3, 3, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 1, 0, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 6, 6, 6, 6, 6, 6, 7, 2147483647],
+              [2147483647, 6, 5, 5, 5, 5, 5, 5, 2147483647],
+              [2147483647, 6, 5, 4, 4, 4, 4, 4, 2147483647],
+              [2147483647, 6, 5, 4, 3, 3, 3, 3, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 6, 5, 4, 3, 2, 1, 0, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
-        "Right column boundary handling at width 9.",
+        "Endpoints are inner cells; no cell at x==width-1 is expanded, so the row-end trim branch is not covered here.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
         "distance[from] can exceed the real step count because the n == from branch overwrites it without an improvement check; compare the cell sequence, not distance[from]."
       ]
@@ -821,54 +1747,128 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 9,
-        "height": 9,
-        "mapRows": [
-          "#########",
-          "#...#...#",
-          "#...#...#",
-          "#...#...#",
-          "#...#...#",
-          "#...#...#",
-          "#...#...#",
-          "#...#...#",
-          "#########"
-        ],
-        "from": {
-          "cell": 37,
-          "x": 1,
-          "y": 4
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 9,
+            "height": 9,
+            "rows": [
+              "#########",
+              "#...#...#",
+              "#...#...#",
+              "#...#...#",
+              "#...#...#",
+              "#...#...#",
+              "#...#...#",
+              "#...#...#",
+              "#########"
+            ]
+          }
         },
-        "to": {
-          "cell": 43,
-          "x": 7,
-          "y": 4
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [9, 9],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [37, 43],
+            "mapId": "m1",
+            "from": {
+              "cell": 37,
+              "x": 1,
+              "y": 4
+            },
+            "to": {
+              "cell": 43,
+              "x": 7,
+              "y": 4
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [37, 43],
+            "mapId": "m1",
+            "from": {
+              "cell": 37,
+              "x": 1,
+              "y": 4
+            },
+            "to": {
+              "cell": 43,
+              "x": 7,
+              "y": 4
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": true,
-        "passableAtTo": true,
-        "found": false,
-        "path": null,
-        "getStep": {
-          "cell": -1,
-          "x": -1,
-          "y": 0
-        },
-        "distanceAfterFind": [
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 3, 3, 3, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2, 1, 1, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2, 1, 0, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2, 1, 1, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 3, 3, 3, 2147483647],
-          [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": false,
+              "path": null
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": -1,
+                "x": -1,
+                "y": 0
+              }
+            }
+          }
         ],
-        "distanceAfterFindSource": "com.watabou.utils.PathFinder.distance field read immediately after find()"
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 3, 3, 3, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2, 1, 1, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2, 1, 0, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2, 1, 1, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 3, 3, 3, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 3, 3, 3, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2, 1, 1, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2, 1, 0, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2, 1, 1, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 3, 3, 3, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": true
+        }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
         "Full failed-search distance field is recorded.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -888,46 +1888,132 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 9,
-        "height": 9,
-        "mapRows": [
-          "#########",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#....#..#",
-          "#...#...#",
-          "#.......#",
-          "#.......#",
-          "#########"
-        ],
-        "from": {
-          "cell": 40,
-          "x": 4,
-          "y": 4
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 9,
+            "height": 9,
+            "rows": [
+              "#########",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#....#..#",
+              "#...#...#",
+              "#.......#",
+              "#.......#",
+              "#########"
+            ]
+          }
         },
-        "to": {
-          "cell": 50,
-          "x": 5,
-          "y": 5
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [9, 9],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [40, 50],
+            "mapId": "m1",
+            "from": {
+              "cell": 40,
+              "x": 4,
+              "y": 4
+            },
+            "to": {
+              "cell": 50,
+              "x": 5,
+              "y": 5
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [40, 50],
+            "mapId": "m1",
+            "from": {
+              "cell": 40,
+              "x": 4,
+              "y": 4
+            },
+            "to": {
+              "cell": 50,
+              "x": 5,
+              "y": 5
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": true,
-        "passableAtTo": true,
-        "found": true,
-        "path": {
-          "length": 1,
-          "cells": [50],
-          "coords": ["5,5"]
-        },
-        "getStep": {
-          "cell": 50,
-          "x": 5,
-          "y": 5
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 1,
+                "cells": [50],
+                "coords": ["5,5"]
+              }
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": 50,
+                "x": 5,
+                "y": 5
+              }
+            }
+          }
+        ],
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 1, 2147483647, 1, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 0, 1, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 1, 1, 1, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 1, 2147483647, 1, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 0, 1, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 1, 1, 1, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
         "A path produced through the pinch is upstream behaviour; changing it is a project decision.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -947,54 +2033,128 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 9,
-        "height": 9,
-        "mapRows": [
-          "#########",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#########"
-        ],
-        "from": {
-          "cell": 40,
-          "x": 4,
-          "y": 4
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 9,
+            "height": 9,
+            "rows": [
+              "#########",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#########"
+            ]
+          }
         },
-        "to": {
-          "cell": 40,
-          "x": 4,
-          "y": 4
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [9, 9],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [40, 40],
+            "mapId": "m1",
+            "from": {
+              "cell": 40,
+              "x": 4,
+              "y": 4
+            },
+            "to": {
+              "cell": 40,
+              "x": 4,
+              "y": 4
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [40, 40],
+            "mapId": "m1",
+            "from": {
+              "cell": 40,
+              "x": 4,
+              "y": 4
+            },
+            "to": {
+              "cell": 40,
+              "x": 4,
+              "y": 4
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": true,
-        "passableAtTo": true,
-        "found": false,
-        "path": null,
-        "getStep": {
-          "cell": -1,
-          "x": -1,
-          "y": 0
-        },
-        "distanceAfterFind": [
-          [0, 0, 0, 0, 0, 0, 0, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0, 0, 0],
-          [0, 0, 0, 0, 0, 0, 0, 0, 0]
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": false,
+              "path": null
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": -1,
+                "x": -1,
+                "y": 0
+              }
+            }
+          }
         ],
-        "distanceAfterFindSource": "com.watabou.utils.PathFinder.distance field read immediately after find()"
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": true
+        }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
         "Distance field must still be the untouched zero-filled array allocated by setMapSize.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -1014,46 +2174,132 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 9,
-        "height": 9,
-        "mapRows": [
-          "#########",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#...#...#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#########"
-        ],
-        "from": {
-          "cell": 40,
-          "x": 4,
-          "y": 4
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 9,
+            "height": 9,
+            "rows": [
+              "#########",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#...#...#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#########"
+            ]
+          }
         },
-        "to": {
-          "cell": 43,
-          "x": 7,
-          "y": 4
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [9, 9],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [40, 43],
+            "mapId": "m1",
+            "from": {
+              "cell": 40,
+              "x": 4,
+              "y": 4
+            },
+            "to": {
+              "cell": 43,
+              "x": 7,
+              "y": 4
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [40, 43],
+            "mapId": "m1",
+            "from": {
+              "cell": 40,
+              "x": 4,
+              "y": 4
+            },
+            "to": {
+              "cell": 43,
+              "x": 7,
+              "y": 4
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": false,
-        "passableAtTo": true,
-        "found": true,
-        "path": {
-          "length": 3,
-          "cells": [41, 42, 43],
-          "coords": ["5,4", "6,4", "7,4"]
-        },
-        "getStep": {
-          "cell": 41,
-          "x": 5,
-          "y": 4
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 3,
+                "cells": [41, 42, 43],
+                "coords": ["5,4", "6,4", "7,4"]
+              }
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": 41,
+                "x": 5,
+                "y": 4
+              }
+            }
+          }
+        ],
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 4, 3, 3, 3, 3, 2147483647],
+              [2147483647, 2147483647, 2147483647, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 2147483647, 2147483647, 4, 4, 2, 1, 0, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 3, 2, 1, 1, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 3, 2, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 3, 3, 3, 3, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 4, 3, 3, 3, 3, 2147483647],
+              [2147483647, 2147483647, 2147483647, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 2147483647, 2147483647, 4, 4, 2, 1, 0, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 3, 2, 1, 1, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 3, 2, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 3, 3, 3, 3, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": false,
+          "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
         "Low-level behaviour only.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -1073,50 +2319,645 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 9,
-        "height": 9,
-        "mapRows": [
-          "#########",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#...#...#",
-          "#.......#",
-          "#.......#",
-          "#.......#",
-          "#########"
-        ],
-        "from": {
-          "cell": 37,
-          "x": 1,
-          "y": 4
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 9,
+            "height": 9,
+            "rows": [
+              "#########",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#...#...#",
+              "#.......#",
+              "#.......#",
+              "#.......#",
+              "#########"
+            ]
+          }
         },
-        "to": {
-          "cell": 40,
-          "x": 4,
-          "y": 4
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [9, 9],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [37, 40],
+            "mapId": "m1",
+            "from": {
+              "cell": 37,
+              "x": 1,
+              "y": 4
+            },
+            "to": {
+              "cell": 40,
+              "x": 4,
+              "y": 4
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [37, 40],
+            "mapId": "m1",
+            "from": {
+              "cell": 37,
+              "x": 1,
+              "y": 4
+            },
+            "to": {
+              "cell": 40,
+              "x": 4,
+              "y": 4
+            },
+            "label": "getStep"
+          }
+        ]
       },
       "expected": {
-        "passableAtFrom": true,
-        "passableAtTo": false,
-        "found": true,
-        "path": {
-          "length": 3,
-          "cells": [38, 39, 40],
-          "coords": ["2,4", "3,4", "4,4"]
-        },
-        "getStep": {
-          "cell": 38,
-          "x": 2,
-          "y": 4
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 3,
+                "cells": [38, 39, 40],
+                "coords": ["2,4", "3,4", "4,4"]
+              }
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": 38,
+                "x": 2,
+                "y": 4
+              }
+            }
+          }
+        ],
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 3, 3, 3, 3, 3, 3, 3, 2147483647],
+              [2147483647, 3, 2, 2, 2, 2, 2, 3, 2147483647],
+              [2147483647, 3, 2, 1, 1, 1, 2, 3, 2147483647],
+              [2147483647, 4, 2, 1, 0, 1, 2, 3, 2147483647],
+              [2147483647, 3, 2, 1, 1, 1, 2, 3, 2147483647],
+              [2147483647, 3, 2, 2, 2, 2, 2, 3, 2147483647],
+              [2147483647, 3, 3, 3, 3, 3, 3, 3, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 3, 3, 3, 3, 3, 3, 3, 2147483647],
+              [2147483647, 3, 2, 2, 2, 2, 2, 3, 2147483647],
+              [2147483647, 3, 2, 1, 1, 1, 2, 3, 2147483647],
+              [2147483647, 4, 2, 1, 0, 1, 2, 3, 2147483647],
+              [2147483647, 3, 2, 1, 1, 1, 2, 3, 2147483647],
+              [2147483647, 3, 2, 2, 2, 2, 2, 3, 2147483647],
+              [2147483647, 3, 3, 3, 3, 3, 3, 3, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": false
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
         "Low-level behaviour only.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
         "distance[from] can exceed the real step count because the n == from branch overwrites it without an improvement check; compare the cell sequence, not distance[from]."
+      ]
+    },
+    {
+      "caseId": "path.open-border-left-trim-7x7",
+      "sourceKind": "jvm-executed",
+      "description": "Border-column 7x7 map (top/bottom rows blocked, middle rows fully passable) with the target on column 0: the BFS expands cells at x==0, so buildDistanceMap runs the row-start trim branch (step % width == 0 -> skip dirLR[0..2]).",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/PathFinder.java",
+        "gitBlob": "20a2045ad2f93206da709e2e72f08e902783440c",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.PathFinder.setMapSize(int,int); com.watabou.utils.PathFinder.find(int,int,boolean[]); com.watabou.utils.PathFinder.getStep(int,int,boolean[]); com.watabou.utils.PathFinder.distance (public static field, read only)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
+      "input": {
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 7,
+            "height": 7,
+            "rows": [
+              "#######",
+              ".......",
+              ".......",
+              ".......",
+              ".......",
+              ".......",
+              "#######"
+            ]
+          }
+        },
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [7, 7],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [25, 21],
+            "mapId": "m1",
+            "from": {
+              "cell": 25,
+              "x": 4,
+              "y": 3
+            },
+            "to": {
+              "cell": 21,
+              "x": 0,
+              "y": 3
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [25, 21],
+            "mapId": "m1",
+            "from": {
+              "cell": 25,
+              "x": 4,
+              "y": 3
+            },
+            "to": {
+              "cell": 21,
+              "x": 0,
+              "y": 3
+            },
+            "label": "getStep"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 4,
+                "cells": [24, 23, 22, 21],
+                "coords": ["3,3", "2,3", "1,3", "0,3"]
+              }
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": 24,
+                "x": 3,
+                "y": 3
+              }
+            }
+          }
+        ],
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2, 2, 2, 3, 4, 5, 2147483647],
+              [1, 1, 2, 3, 4, 5, 2147483647],
+              [0, 1, 2, 3, 5, 5, 2147483647],
+              [1, 1, 2, 3, 4, 2147483647, 2147483647],
+              [2, 2, 2, 3, 4, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2, 2, 2, 3, 4, 5, 2147483647],
+              [1, 1, 2, 3, 4, 5, 2147483647],
+              [0, 1, 2, 3, 5, 5, 2147483647],
+              [1, 1, 2, 3, 4, 2147483647, 2147483647],
+              [2, 2, 2, 3, 4, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": true,
+          "distanceEqualsChebyshevExceptFrom": true,
+          "borderColumnCellsWithFiniteDistance": [7, 14, 21, 28, 35],
+          "pathLengthEqualsChebyshev": true
+        }
+      },
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "limitations": [
+        "from must stay strictly inside the grid because find()'s greedy walk reads distance[s + dir[i]] without bounds checks; only the target sits on the border column. Without the trim, neighbour indices would wrap between rows and the recorded distance field would change.",
+        "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
+        "distance[from] can exceed the real step count because the n == from branch overwrites it without an improvement check; compare the cell sequence, not distance[from]."
+      ]
+    },
+    {
+      "caseId": "path.open-border-right-trim-9x9",
+      "sourceKind": "jvm-executed",
+      "description": "Border-column 9x9 map with the target on column width-1=8: the BFS expands cells at x==width-1, so the row-end trim branch ((step+1) % width == 0 -> drop the last three dirLR entries) runs.",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/PathFinder.java",
+        "gitBlob": "20a2045ad2f93206da709e2e72f08e902783440c",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.PathFinder.setMapSize(int,int); com.watabou.utils.PathFinder.find(int,int,boolean[]); com.watabou.utils.PathFinder.getStep(int,int,boolean[]); com.watabou.utils.PathFinder.distance (public static field, read only)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
+      "input": {
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 9,
+            "height": 9,
+            "rows": [
+              "#########",
+              ".........",
+              ".........",
+              ".........",
+              ".........",
+              ".........",
+              ".........",
+              ".........",
+              "#########"
+            ]
+          }
+        },
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [9, 9],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [40, 44],
+            "mapId": "m1",
+            "from": {
+              "cell": 40,
+              "x": 4,
+              "y": 4
+            },
+            "to": {
+              "cell": 44,
+              "x": 8,
+              "y": 4
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [40, 44],
+            "mapId": "m1",
+            "from": {
+              "cell": 40,
+              "x": 4,
+              "y": 4
+            },
+            "to": {
+              "cell": 44,
+              "x": 8,
+              "y": 4
+            },
+            "label": "getStep"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 4,
+                "cells": [41, 42, 43, 44],
+                "coords": ["5,4", "6,4", "7,4", "8,4"]
+              }
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": 41,
+                "x": 5,
+                "y": 4
+              }
+            }
+          }
+        ],
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 5, 4, 3, 3, 3, 3],
+              [2147483647, 2147483647, 2147483647, 5, 4, 3, 2, 2, 2],
+              [2147483647, 2147483647, 2147483647, 5, 4, 3, 2, 1, 1],
+              [2147483647, 2147483647, 2147483647, 5, 5, 3, 2, 1, 0],
+              [2147483647, 2147483647, 2147483647, 2147483647, 4, 3, 2, 1, 1],
+              [2147483647, 2147483647, 2147483647, 2147483647, 4, 3, 2, 2, 2],
+              [2147483647, 2147483647, 2147483647, 2147483647, 4, 3, 3, 3, 3],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 5, 4, 3, 3, 3, 3],
+              [2147483647, 2147483647, 2147483647, 5, 4, 3, 2, 2, 2],
+              [2147483647, 2147483647, 2147483647, 5, 4, 3, 2, 1, 1],
+              [2147483647, 2147483647, 2147483647, 5, 5, 3, 2, 1, 0],
+              [2147483647, 2147483647, 2147483647, 2147483647, 4, 3, 2, 1, 1],
+              [2147483647, 2147483647, 2147483647, 2147483647, 4, 3, 2, 2, 2],
+              [2147483647, 2147483647, 2147483647, 2147483647, 4, 3, 3, 3, 3],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": true,
+          "distanceEqualsChebyshevExceptFrom": true,
+          "borderColumnCellsWithFiniteDistance": [17, 26, 35, 44, 53, 62, 71],
+          "pathLengthEqualsChebyshev": true
+        }
+      },
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "limitations": [
+        "Same wrap-around sensitivity as the 7x7 variant; from stays interior so the greedy walk cannot index outside the array.",
+        "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
+        "distance[from] can exceed the real step count because the n == from branch overwrites it without an improvement check; compare the cell sequence, not distance[from]."
+      ]
+    },
+    {
+      "caseId": "path.open-border-wrap-guard-7x7",
+      "sourceKind": "jvm-executed",
+      "description": "Border-column 7x7 map with the target at (0,1): the BFS must skip negative wrap indices (n >= 0 guard) and still expand column 0.",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/PathFinder.java",
+        "gitBlob": "20a2045ad2f93206da709e2e72f08e902783440c",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.PathFinder.setMapSize(int,int); com.watabou.utils.PathFinder.find(int,int,boolean[]); com.watabou.utils.PathFinder.getStep(int,int,boolean[]); com.watabou.utils.PathFinder.distance (public static field, read only)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
+      "input": {
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 7,
+            "height": 7,
+            "rows": [
+              "#######",
+              ".......",
+              ".......",
+              ".......",
+              ".......",
+              ".......",
+              "#######"
+            ]
+          }
+        },
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [7, 7],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [33, 7],
+            "mapId": "m1",
+            "from": {
+              "cell": 33,
+              "x": 5,
+              "y": 4
+            },
+            "to": {
+              "cell": 7,
+              "x": 0,
+              "y": 1
+            },
+            "label": "find"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.getStep(int,int,boolean[])",
+            "args": [33, 7],
+            "mapId": "m1",
+            "from": {
+              "cell": 33,
+              "x": 5,
+              "y": 4
+            },
+            "to": {
+              "cell": 7,
+              "x": 0,
+              "y": 1
+            },
+            "label": "getStep"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 5,
+                "cells": [32, 31, 23, 15, 7],
+                "coords": ["4,4", "3,4", "2,3", "1,2", "0,1"]
+              }
+            }
+          },
+          {
+            "callId": "c3",
+            "value": {
+              "getStep": {
+                "cell": 32,
+                "x": 4,
+                "y": 4
+              }
+            }
+          }
+        ],
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [0, 1, 2, 3, 4, 5, 6],
+              [1, 1, 2, 3, 4, 5, 6],
+              [2, 2, 2, 3, 4, 5, 6],
+              [3, 3, 3, 3, 4, 6, 6],
+              [4, 4, 4, 4, 4, 5, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          },
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [0, 1, 2, 3, 4, 5, 6],
+              [1, 1, 2, 3, 4, 5, 6],
+              [2, 2, 2, 3, 4, 5, 6],
+              [3, 3, 3, 3, 4, 6, 6],
+              [4, 4, 4, 4, 4, 5, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "passableAtFrom": true,
+          "passableAtTo": true,
+          "distanceEqualsChebyshevExceptFrom": true,
+          "borderColumnCellsWithFiniteDistance": [7, 13, 14, 20, 21, 27, 28, 34, 35],
+          "pathLengthEqualsChebyshev": true
+        }
+      },
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "limitations": [
+        "A missing wrap guard would either throw or create bogus row-crossing adjacencies; the Chebyshev property is the sensitivity check.",
+        "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
+        "distance[from] can exceed the real step count because the n == from branch overwrites it without an improvement check; compare the cell sequence, not distance[from]."
+      ]
+    },
+    {
+      "caseId": "path.all-passable-queue-overflow-7x7",
+      "sourceKind": "jvm-executed",
+      "description": "Fully passable 7x7 map (no wall ring) overflows the fixed-size PathFinder queue: the thrown exception is recorded verbatim.",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/PathFinder.java",
+        "gitBlob": "20a2045ad2f93206da709e2e72f08e902783440c",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.PathFinder.setMapSize(int,int); com.watabou.utils.PathFinder.find(int,int,boolean[]); com.watabou.utils.PathFinder.getStep(int,int,boolean[]); com.watabou.utils.PathFinder.distance (public static field, read only)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
+      "input": {
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 7,
+            "height": 7,
+            "rows": [".......", ".......", ".......", ".......", ".......", ".......", "......."]
+          }
+        },
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [7, 7],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [21, 27],
+            "mapId": "m1",
+            "from": {
+              "cell": 21,
+              "x": 0,
+              "y": 3
+            },
+            "to": {
+              "cell": 27,
+              "x": 6,
+              "y": 3
+            },
+            "label": "find on a fully passable map"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
+          },
+          {
+            "callId": "c2",
+            "value": {
+              "throws": {
+                "type": "java.lang.ArrayIndexOutOfBoundsException",
+                "message": "Index 49 out of bounds for length 49"
+              }
+            }
+          }
+        ],
+        "distanceAfterCall": [],
+        "assertions": {
+          "note": "PathFinder keeps queue/queued/distance as fixed width*height arrays. With every cell passable, the BFS can enqueue more entries than the queue holds and the call throws; upstream levels always keep the outer ring impassable, so the trim branches are exercised with the border-column maps instead.",
+          "workspaceIsStaticAndReused": true
+        }
+      },
+      "comparisonRule": "exact match of the thrown exception type and message; no path or distance field is recorded because the static workspace was left mid-build",
+      "limitations": [
+        "The harness catches the throwable so generation can continue; it does not change PathFinder or its visibility.",
+        "distance after this call is an intermediate state of a failed build and is deliberately not frozen as reference data.",
+        "This documents an upstream capacity limit, not a project requirement: a port must not silently treat a fully passable map as supported."
       ]
     },
     {
@@ -1132,134 +2973,214 @@
       },
       "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group path",
       "input": {
-        "width": 7,
-        "height": 7,
-        "mapRows": [
-          "#######",
-          "#.....#",
-          "#.....#",
-          "#.....#",
-          "#.....#",
-          "#.....#",
-          "#######"
-        ],
-        "from": {
-          "cell": 22,
-          "x": 1,
-          "y": 3
+        "programFormat": "see group.programFormat",
+        "maps": {
+          "m1": {
+            "width": 7,
+            "height": 7,
+            "rows": [
+              "#######",
+              "#.....#",
+              "#.....#",
+              "#.....#",
+              "#.....#",
+              "#.....#",
+              "#######"
+            ]
+          },
+          "m2": {
+            "width": 7,
+            "height": 7,
+            "rows": [
+              "#######",
+              "#..#..#",
+              "#..#..#",
+              "#..#..#",
+              "#..#..#",
+              "#..#..#",
+              "#######"
+            ]
+          }
         },
-        "to": {
-          "cell": 26,
-          "x": 5,
-          "y": 3
-        }
+        "calls": [
+          {
+            "callId": "c1",
+            "api": "com.watabou.utils.PathFinder.setMapSize(int,int)",
+            "args": [7, 7],
+            "mapId": "m1",
+            "label": "workspace size for m1"
+          },
+          {
+            "callId": "c2",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [22, 26],
+            "mapId": "m1",
+            "from": {
+              "cell": 22,
+              "x": 1,
+              "y": 3
+            },
+            "to": {
+              "cell": 26,
+              "x": 5,
+              "y": 3
+            },
+            "label": "search1 on the open map"
+          },
+          {
+            "callId": "c3",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [22, 26],
+            "mapId": "m2",
+            "from": {
+              "cell": 22,
+              "x": 1,
+              "y": 3
+            },
+            "to": {
+              "cell": 26,
+              "x": 5,
+              "y": 3
+            },
+            "label": "search2 on the split map (same 7x7 size, no setMapSize)"
+          },
+          {
+            "callId": "c4",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [24, 24],
+            "mapId": "m1",
+            "from": {
+              "cell": 24,
+              "x": 3,
+              "y": 3
+            },
+            "to": {
+              "cell": 24,
+              "x": 3,
+              "y": 3
+            },
+            "label": "search3 with from==to on the open map"
+          },
+          {
+            "callId": "c5",
+            "api": "com.watabou.utils.PathFinder.find(int,int,boolean[])",
+            "args": [22, 26],
+            "mapId": "m1",
+            "from": {
+              "cell": 22,
+              "x": 1,
+              "y": 3
+            },
+            "to": {
+              "cell": 26,
+              "x": 5,
+              "y": 3
+            },
+            "label": "search4 repeating search1 on the open map"
+          }
+        ]
       },
       "expected": {
-        "search1": {
-          "from": {
-            "cell": 22,
-            "x": 1,
-            "y": 3
+        "results": [
+          {
+            "callId": "c1",
+            "returns": "void"
           },
-          "to": {
-            "cell": 26,
-            "x": 5,
-            "y": 3
+          {
+            "callId": "c2",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 4,
+                "cells": [23, 24, 25, 26],
+                "coords": ["2,3", "3,3", "4,3", "5,3"]
+              }
+            }
           },
-          "found": true,
-          "path": {
-            "length": 4,
-            "cells": [23, 24, 25, 26],
-            "coords": ["2,3", "3,3", "4,3", "5,3"]
+          {
+            "callId": "c3",
+            "value": {
+              "found": false,
+              "path": null
+            }
           },
-          "distance": [
-            [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
-            [2147483647, 4, 3, 2, 2, 2, 2147483647],
-            [2147483647, 4, 3, 2, 1, 1, 2147483647],
-            [2147483647, 5, 3, 2, 1, 0, 2147483647],
-            [2147483647, 4, 3, 2, 1, 1, 2147483647],
-            [2147483647, 4, 3, 2, 2, 2, 2147483647],
-            [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
-          ]
-        },
-        "search2": {
-          "from": {
-            "cell": 22,
-            "x": 1,
-            "y": 3
+          {
+            "callId": "c4",
+            "value": {
+              "found": false,
+              "path": null
+            }
           },
-          "to": {
-            "cell": 26,
-            "x": 5,
-            "y": 3
+          {
+            "callId": "c5",
+            "value": {
+              "found": true,
+              "path": {
+                "length": 4,
+                "cells": [23, 24, 25, 26],
+                "coords": ["2,3", "3,3", "4,3", "5,3"]
+              }
+            }
+          }
+        ],
+        "distanceAfterCall": [
+          {
+            "callId": "c2",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 5, 3, 2, 1, 0, 2147483647],
+              [2147483647, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
           },
-          "found": false,
-          "path": null,
-          "distance": [
-            [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
-            [2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2147483647],
-            [2147483647, 2147483647, 2147483647, 2147483647, 1, 1, 2147483647],
-            [2147483647, 2147483647, 2147483647, 2147483647, 1, 0, 2147483647],
-            [2147483647, 2147483647, 2147483647, 2147483647, 1, 1, 2147483647],
-            [2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2147483647],
-            [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
-          ]
-        },
-        "search3": {
-          "from": {
-            "cell": 24,
-            "x": 3,
-            "y": 3
+          {
+            "callId": "c3",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 1, 1, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 1, 0, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 1, 1, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
           },
-          "to": {
-            "cell": 24,
-            "x": 3,
-            "y": 3
+          {
+            "callId": "c4",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 1, 1, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 1, 0, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 1, 1, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
           },
-          "found": false,
-          "path": null,
-          "distance": [
-            [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
-            [2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2147483647],
-            [2147483647, 2147483647, 2147483647, 2147483647, 1, 1, 2147483647],
-            [2147483647, 2147483647, 2147483647, 2147483647, 1, 0, 2147483647],
-            [2147483647, 2147483647, 2147483647, 2147483647, 1, 1, 2147483647],
-            [2147483647, 2147483647, 2147483647, 2147483647, 2, 2, 2147483647],
-            [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
-          ]
-        },
-        "search4": {
-          "from": {
-            "cell": 22,
-            "x": 1,
-            "y": 3
-          },
-          "to": {
-            "cell": 26,
-            "x": 5,
-            "y": 3
-          },
-          "found": true,
-          "path": {
-            "length": 4,
-            "cells": [23, 24, 25, 26],
-            "coords": ["2,3", "3,3", "4,3", "5,3"]
-          },
-          "distance": [
-            [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
-            [2147483647, 4, 3, 2, 2, 2, 2147483647],
-            [2147483647, 4, 3, 2, 1, 1, 2147483647],
-            [2147483647, 5, 3, 2, 1, 0, 2147483647],
-            [2147483647, 4, 3, 2, 1, 1, 2147483647],
-            [2147483647, 4, 3, 2, 2, 2, 2147483647],
-            [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
-          ]
-        },
-        "repeatPathEqualsFirst": true,
-        "repeatDistanceEqualsFirst": true,
-        "failedSearchKeepsWorkspaceAfterFromEqualsTo": true
+          {
+            "callId": "c5",
+            "rows": [
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647],
+              [2147483647, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 5, 3, 2, 1, 0, 2147483647],
+              [2147483647, 4, 3, 2, 1, 1, 2147483647],
+              [2147483647, 4, 3, 2, 2, 2, 2147483647],
+              [2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647, 2147483647]
+            ]
+          }
+        ],
+        "assertions": {
+          "repeatPathEqualsFirst": true,
+          "repeatDistanceEqualsFirst": true,
+          "failedSearchKeepsWorkspaceAfterFromEqualsTo": true,
+          "fromEqualsToReturnedNull": true
+        }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
       "limitations": [
         "The second search uses a different 7x7 map of the same size without setMapSize, which is exactly the shared-workspace condition under test.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
