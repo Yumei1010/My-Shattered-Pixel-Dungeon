@@ -14,4 +14,8 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" PrivateAssets="all" />
     <Using Include="Xunit" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\fixtures\upstream\4.0.3\rng\cases.json" Link="fixtures\upstream\4.0.3\rng\cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\fixtures\reference\random_activation_v1\cases.json" Link="fixtures\reference\random_activation_v1\cases.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
