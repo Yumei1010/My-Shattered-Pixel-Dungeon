@@ -46,6 +46,15 @@ M1-02A 在 `scripts/world/random/` 新增无 Godot/GFramework 依赖的纯 C# �
 - `scripts/world/random/FloorSeedRules.cs`：按固定提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6` 的 `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/Dungeon.java`（blob `1c025059ec848fbd0ea2e6da344c870b7045afca`，`seedForDepth`）与上述 `Random.java` 语义，使用内部 48 位仿射跳转（`O(log k)`）在独立临时流上推导楼层种子；项目明确限定有效域为 `depth` 1..30、`branch >= 0` 且 `depth + 30 * branch <= int.MaxValue`。
 - `scripts/world/random/{IRandomStream,RandomStreamState,RandomStackState,RuleRandomContext,RandomStateCodec}.cs`：本项目自有契约接口、显式 LIFO 作用域、不可变快照与深度 1 安全点 JSON 编解码实现；不引入静态全局规则源，不含 M1-02B 的 Model/CQRS 接线或音画随机接入。当前仅代表 M1-02A 交付提交，尚未经 Codex 验收，不视为 M1-02 父包完成。
 
+## M1 加速分支移植登记（2026-12-09，`gemini-neon/m1-core-accelerated`，用户直接授权加速 / 待总验收）
+
+以下模块按用户授权在独立分支 `gemini-neon/m1-core-accelerated` 上继续移植自固定提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，保留 Pixel Dungeon / Shattered Pixel Dungeon 版权与 GPL-3.0-or-later 许可声明：
+
+- **M1-03 网格/地形/寻路**：`scripts/world/grid/{TerrainType,TerrainFlags,TerrainRules}.cs` 移植自 `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.java`；`scripts/world/pathfinding/GridPathfinder.cs` 移植自 `SPD-classes/src/main/java/com/watabou/utils/PathFinder.java`（去除全局静态工作区并修复全可通队列重复入队溢出）；已对照 R-001 PATH 组全部 22 例验证。
+- **M1-05 阴影投射 FOV**：`scripts/world/visibility/ShadowCaster.cs` 移植自 `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.java`（保留 Java `Math.round` 半数向正无穷表、距离 2 补角与最大半径 20 裁剪，去除全局静态尺寸与吞异常清空）；已对照 R-001 FOV 组全部 14 张 41x41 完整位图与 `rounding[1..20]` 表逐格验证。
+- **M1-04 Actor 时间线**：`scripts/simulation/{ActorPriorities,ActorTimeRules}.cs` 移植自 `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.java`（优先级常量、`spendConstant`/`postpone` 的 `abs(time % 1f) < 0.001f` 整点修正、`fixTime` 整数平移）；`TimelineRules`、`ActorModel`、`SimulationScheduler` 为本项目无 Godot 依赖的确定性调度实现。
+- **M1-02B 单局随机接入**：`scripts/model/random/{RandomModel,CosmeticRandomProvider}.cs` 与 `RunModule` / `RunSessionSystem` 集成，保留单局唯一归属、安全点恢复与统一写入故障检测。
+
 ## 原版素材预迁移（2026-12-08）
 
 按用户本轮要求，将固定提交的素材完整预迁入 [assets/upstream/shattered_pixel_dungeon](../assets/upstream/shattered_pixel_dungeon/README.md)：
