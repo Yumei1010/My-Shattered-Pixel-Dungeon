@@ -1,0 +1,125 @@
+extends SceneTree
+
+const TITLE_SCENE_PATH = "res://scenes/ui/spd/title_page.tscn"
+const DEFAULT_OUTPUT_DIR = "artifacts/desktop-ui"
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	if DisplayServer.get_name() == "headless":
+		_fail("Screenshot capture requires a real rendering driver, not --headless.")
+		return
+
+	var output_dir := _parse_output_dir()
+	var abs_dir := ProjectSettings.globalize_path("res://" + output_dir)
+	var mk_err := DirAccess.make_dir_recursive_absolute(abs_dir)
+	if mk_err != OK:
+		_fail("Failed to create screenshot output directory: %s (err=%d)" % [abs_dir, mk_err])
+		return
+
+	# 1. 截取 TitlePage
+	var err := change_scene_to_file(TITLE_SCENE_PATH)
+	if err != OK:
+		_fail("Failed to load TitlePage: err=%d" % err)
+		return
+	var title_page := await _wait_for_scene_name("TitlePage")
+	if title_page == null:
+		return
+	await _wait_rendered_frames(12)
+	if not _capture(abs_dir, output_dir, "title.png"):
+		return
+
+	# 2. 截取 Settings 模态弹窗
+	var settings_btn := title_page.find_child("SettingsButton", true, false) as Button
+	settings_btn.emit_signal("pressed")
+	await _wait_rendered_frames(4)
+	if not _capture(abs_dir, output_dir, "settings.png"):
+		return
+	var close_btn := title_page.find_child("ModalCloseButton", true, false) as Button
+	close_btn.emit_signal("pressed")
+	await _wait_rendered_frames(2)
+
+	# 3. 切换到 HeroSelectPage 并截取（默认战士）
+	var play_btn := title_page.find_child("PlayButton", true, false) as Button
+	play_btn.emit_signal("pressed")
+	var hero_page := await _wait_for_scene_name("HeroSelectPage")
+	if hero_page == null:
+		return
+	await _wait_rendered_frames(15)
+	if not _capture(abs_dir, output_dir, "hero_select.png"):
+		return
+
+	# 4. 点击开始，走真实 BeginRunInitializationCommand 进入 DungeonPage 并等待快照就绪后截取
+	var start_btn := hero_page.find_child("StartButton", true, false) as Button
+	start_btn.emit_signal("pressed")
+	var dungeon_page := await _wait_for_scene_name("DungeonPage", 300)
+	if dungeon_page == null:
+		return
+	var session_label := dungeon_page.find_child("SessionInfoLabel", true, false) as Label
+	for _i in range(300):
+		await process_frame
+		if session_label != null and session_label.text.contains("Run #"):
+			break
+	await _wait_rendered_frames(6)
+	if not _capture(abs_dir, output_dir, "dungeon_hud.png"):
+		return
+
+	# 5. 干净结束单局并返回标题页后退出
+	var pause_btn := dungeon_page.find_child("PauseMenuButton", true, false) as Button
+	pause_btn.emit_signal("pressed")
+	await _wait_rendered_frames(3)
+	var end_btn := dungeon_page.find_child("EndRunReturnButton", true, false) as Button
+	end_btn.emit_signal("pressed")
+	var returned := await _wait_for_scene_name("TitlePage", 300)
+	if returned == null:
+		return
+	await _wait_rendered_frames(2)
+
+	print("DESKTOP UI CAPTURE PASS: saved title.png, settings.png, hero_select.png, dungeon_hud.png.")
+	var exit_btn := returned.find_child("ExitButton", true, false) as Button
+	exit_btn.emit_signal("pressed")
+
+
+func _capture(abs_dir: String, rel_dir: String, file_name: String) -> bool:
+	var image := root.get_texture().get_image()
+	if image == null or image.is_empty():
+		_fail("Captured viewport image was empty for %s." % file_name)
+		return false
+	var out_path := abs_dir.path_join(file_name)
+	var save_err := image.save_png(out_path)
+	if save_err != OK:
+		_fail("Failed to save screenshot '%s' (err=%d)." % [out_path, save_err])
+		return false
+	print("CAPTURED: %s (%dx%d)" % [rel_dir.path_join(file_name), image.get_width(), image.get_height()])
+	return true
+
+
+func _wait_for_scene_name(expected_name: String, max_frames: int = 120) -> Node:
+	for _i in range(max_frames):
+		await process_frame
+		if current_scene != null and current_scene.name == expected_name:
+			return current_scene
+	_fail("Timed out waiting for scene '%s' (current=%s)." % [expected_name, str(current_scene)])
+	return null
+
+
+func _parse_output_dir() -> String:
+	var args := OS.get_cmdline_user_args()
+	for i in range(args.size()):
+		if args[i] == "--output-dir" and i + 1 < args.size():
+			return args[i + 1]
+	return DEFAULT_OUTPUT_DIR
+
+
+func _wait_rendered_frames(count: int) -> void:
+	for _i in range(count):
+		await process_frame
+		await RenderingServer.frame_post_draw
+
+
+func _fail(message: String) -> void:
+	push_error(message)
+	quit(1)
