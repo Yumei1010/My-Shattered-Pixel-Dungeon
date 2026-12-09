@@ -8,9 +8,9 @@
 
 | 组 | 状态 | 用例数 | fixture | 主要覆盖的验收项 |
 | --- | --- | ---: | --- | --- |
-| RNG | 已生成（本页 2 号检查点，未变更） | 20 | `tests/fixtures/upstream/4.0.3/rng/` | RNG-01–07（见“未覆盖”） |
-| PATH | 已生成（本页 2 号检查点） | 18 | `tests/fixtures/upstream/4.0.3/path/` | PATH-01–04 |
-| FOV | 本检查点未生成 | 0 | — | FOV-01–02、FOV-03 的“旧输出”部分 |
+| RNG | 已生成（2/3 号检查点，未变更） | 20 | `tests/fixtures/upstream/4.0.3/rng/` | RNG-01–07（见“未覆盖”） |
+| PATH | 已生成（2 号检查点，未变更） | 18 | `tests/fixtures/upstream/4.0.3/path/` | PATH-01–04 |
+| FOV | 已生成（3 号检查点） | 14 | `tests/fixtures/upstream/4.0.3/fov/` | FOV-01–02、FOV-03 的“旧输出”部分 |
 
 `manifest.sha256` 是本目录所有 fixture 文件的 SHA-256 清单，`-Action hash` 可只读核对。
 
@@ -100,6 +100,42 @@ PATH 组未覆盖：`getStepBack`、`buildEscapeDistanceMap`、多目标 `buildD
 有限范围 `buildDistanceMap(to, passable, limit)` 已编译但未被用例调用；PATH-05（两张不同尺寸地图交替查询）属于
 项目契约，单个静态工作区无法证明，留待实现任务。
 
+## FOV 组
+
+fixture：`tests/fixtures/upstream/4.0.3/fov/cases.json` 与 `fov/raw.txt`。地图统一为 41×41（带墙外圈，源点 20,20），
+只在地图表中存一次，用例通过 `mapId` 引用；可见位图按行以 `o`（可见）/`.`（不可见）保存，不只保存计数。
+
+覆盖符号：`ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)`、`ShadowCaster.MAX_DISTANCE`、
+`ShadowCaster.rounding`（静态表内容一并冻结）。
+
+| caseId | 覆盖点 |
+| --- | --- |
+| `fov.open-d0` / `-d1` / `-d2` / `-d20` | 开阔图上距离 0、1、2、20 的完整位图（1 / 9 / 25 / 1337 个可见格） |
+| `fov.open-d21-clamped` | 距离 21 被裁剪到 `MAX_DISTANCE`，位图与距离 20 逐格相同（`equalsDistance20OpenBitmap`） |
+| `fov.single-wall-d2` | 距离 2 时单墙自身与墙后格 |
+| `fov.single-wall-d20` | 距离 20 单墙遮挡（1046 对比全开阔 1337） |
+| `fov.l-corner-d20` | L 角墙形的遮挡与拐角漏光 |
+| `fov.corridor-d20` | 一格宽廊道：沿廊可见、穿过隔墙不可见 |
+| `fov.continuous-wall-d20` | y=10..30 连续长墙，墙自身可见、墙后形成阴影 |
+| `fov.mirror-x-left-d20` / `-right-d20` / `-up-d20` | 障碍集与 X/Y 镜像；三张位图 + 镜像等价观测 |
+| `fov.reuse-clears-d20` | 输出数组先全置 true 再调用，结果与全新数组完全一致（旧值全被清掉） |
+
+关键冻结事实（均来自执行结果）：
+
+- 距离 2 有补角：开阔图上可见格为 25（完整 5×5），距离 1 为 9，距离 0 只有源点。
+- 距离 21 与 20 位图完全相同，即 `distance >= MAX_DISTANCE` 被截到 20。
+- 墙自身可见（`visibleWallCells` 均非 0），墙后形成阴影；开阔图上 28 个外圈墙格在 20 视距内可见。
+- 镜像障碍集得到的位图互为镜像（`mirrorObservations` 两项均为 true）——这是执行观测，不是假设；
+  若为 false 会如实记录，不会替原版“修正”。
+- `reuse-clears-d20`：预填 true 的 1337 个格子恰好等于最后一次可见集，证明 `BArray.setFalse` 先清空。
+
+圆整表敏感性：`ShadowCaster.rounding` 依赖 `Math.cos/asin/round`，JVM 规范不要求跨平台位级一致。
+本组把整张表与最小圆整边界距（0.00342，i=20、j=16）一并冻结，平台 libm 漂移会被 `verify` 直接报出，
+而不是静默改变位图。
+
+FOV 组未覆盖：`Level.updateFieldOfView` 的失明/阴影、角色可见、草丛/烟幕/天赋、视距修正；FOV-04
+（失明与恢复、mapped/visited）属于项目层；非法数组/源点的错误协议属于项目契约，不由原版 golden 证明。
+
 ## 实际运行命令
 
 ```powershell
@@ -107,9 +143,10 @@ PATH 组未覆盖：`getStepBack`、`buildEscapeDistanceMap`、多目标 `buildD
 pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action generate -Group rng
 # 生成 PATH 组（2 号检查点）
 pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action generate -Group path
-# 复验（两次生成稳定 + 与提交内容一致）
-pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action verify -Group rng
-pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action verify -Group path
+# 生成 FOV 组（3 号检查点）
+pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action generate -Group fov
+# 复验（两次生成稳定 + 与提交内容一致）；可在任一组或全量上重复
+pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action verify -Group all
 # 只读哈希
 pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action hash
 ```
@@ -123,7 +160,9 @@ pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action hash
 | `rng/raw.txt` | `2dc01b39929a30e4d7c4325e1b1aec86c81c64232a41f69094d633a224fda7bb` |
 | `path/cases.json` | `4d313b339812c0d22cd6304a2413b9a2ac45d7e9af6109fee0cb00a3e3419f16` |
 | `path/raw.txt` | `950acab92611624222ac9c9dd398fea0f1540ccd64359fa4e9194b4467df394e` |
-| `manifest.sha256` | `f10198ca87ca5e80cbcf79eca1731b1911fb17c840ce5b706028799c72dce5df` |
+| `fov/cases.json` | `1e17a778063b41d215c518642897cf6e4f6c29819819b23541fea2d09cbed631` |
+| `fov/raw.txt` | `a241df01734072b4180b084331e7931f2e04ffabd7b6e6912b174d2c14b86357` |
+| `manifest.sha256` | `42123ae8061f47513a8eece13447b4e4a4d03a37d5bc3bd65e4f3465914e2294` |
 
 ## 篡改与漂移检测（REF-04 实测）
 
@@ -139,3 +178,5 @@ pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action hash
 - 核对 `raw.txt` 中的 `bitsHex32` 与 `cases.json` 的 `expected` 一致。
 - 任取一张 `path` 地图，用原版 `setMapSize` + `find` 重算，确认 `path.cells` 与 `distanceAfterFind` 整张表一致；
   特别检查 `path.equal-branches-9x9` 是否仍选中经过上方的那条。
+- 任取一张 `fov` 地图与距离，用原版 `castShadow` 重算，逐行对照 `visibleBitmap` 与 `visibleBitsSha256`
+  （对 `boolean[]` 按行优先 1 字节/格取 SHA-256）。
