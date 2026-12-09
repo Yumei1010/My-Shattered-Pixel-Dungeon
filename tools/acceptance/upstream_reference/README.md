@@ -18,7 +18,7 @@ python tools/acceptance/upstream_reference/verify.py `
 
 ## 三层保证
 
-1. **来源与格式**：固定 HEAD、四个源码 blob、六份文件的 manifest、唯一 case/call ID、调用与结果归属、long/Float 无损编码、原始输出和位图一致性。
+1. **来源与格式**：固定 HEAD、四个源码 blob、六份文件的 manifest、唯一 case/call ID、调用与结果归属、long/Float 无损编码、原始输出和位图一致性。按输入 push/pop 追踪 seeded 归属，禁止把确定性结果标为非确定来跳过比较；未知 FOV 初值也直接拒绝。
 2. **独立复放**：只根据 `input.programs` / `input.calls` / FOV 参数调用原版 API，比较每条结果、路径、距离快照、完整位图及已登记的非确定值区间性质。诊断 stub 仅收集原版报告的异常；无意外诊断可被忽略。
 3. **工具回归**：向两个独立目录生成，要求字节与冻结数据一致；复验原始数据；分别篡改 expected/input/源码摘要/来源分类/raw，并更新 manifest 后仍要求失败且文件不变；错误 HEAD、错误来源参数以及两者配合覆盖也必须拒绝。
 

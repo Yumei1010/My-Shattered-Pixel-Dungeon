@@ -185,13 +185,13 @@ pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action hash
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `rng/cases.json` | `0f96c043ecad375762a25f6c72b1e3eecb8c9e3e1947c948877040634083317a` |
+| `rng/cases.json` | `96296ddfaa7f2a335a8e103786011efbcfbc3018e84446d3aeabca7d21b8e951` |
 | `rng/raw.txt` | `82fedc6adf0ca075367177ae3fb4424acf4aab9ea05f9e1a14e3a38b7f466b81` |
 | `path/cases.json` | `00212a09c02718bc45c2eb7c0874493042eac17294d18b7f90068c26bf8ad7b9` |
 | `path/raw.txt` | `99b5956dde1e6a30100a475b501ab4debe1748a821b618faef93f4fd93a32433` |
 | `fov/cases.json` | `6da35b9cded03bcf0ff6b6587c87136430e3375c1d5dbd93f5eb1de8fd280d66` |
 | `fov/raw.txt` | `a241df01734072b4180b084331e7931f2e04ffabd7b6e6912b174d2c14b86357` |
-| `manifest.sha256` | `73be691ef0fb698e3e6daaa38ba228aa1264eb49154d21fea19357ad9819c7ad` |
+| `manifest.sha256` | `9b2f515bce413d8de417a415a2aab3056e01ba012fc2b82d3c6e953e1d4d1774` |
 
 ## 来源固定与篡改检测（REF-01 / REF-04 实测）
 

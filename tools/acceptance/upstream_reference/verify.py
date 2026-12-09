@@ -122,11 +122,46 @@ def audit(fixtures: Path) -> dict:
                     if group == "path":
                         require(call["mapId"] in inputs["maps"], f"Unknown map: {cid}")
                     counts["rawCalls"] += 1
+                if group == "rng":
+                    by_id = {row["callId"]: row for row in expected["results"]}
+                    for program in programs.values():
+                        seeded_stack = [False]
+                        for call in program:
+                            signature = call["api"][len(RNG_API):]
+                            method, parameters = signature.split("(", 1)
+                            types = parameters[:-1].split(",") if parameters[:-1] else []
+                            args = call["args"]
+                            require(len(types) == len(args), f"Incorrect argument count: {cid}/{call['callId']}")
+                            for kind, arg in zip(types, args):
+                                valid = {
+                                    "int": type(arg) is int and -(1 << 31) <= arg < (1 << 31),
+                                    "boolean": type(arg) is bool,
+                                    "long": isinstance(arg, dict) and {"dec", "hex64"} <= arg.keys(),
+                                    "float": isinstance(arg, dict) and {"bitsHex32", "text"} <= arg.keys(),
+                                }
+                                require(valid[kind], f"Incorrect {kind} argument: {cid}/{call['callId']}")
+                            row = by_id[call["callId"]]
+                            if method in {"pushGenerator", "popGenerator", "resetGenerators"}:
+                                require(row.get("returns") == "void" and "value" not in row, f"Incorrect void result: {cid}")
+                                if method == "resetGenerators": seeded_stack = [False]
+                                elif method == "pushGenerator": seeded_stack.append(types == ["long"])
+                                elif len(seeded_stack) > 1: seeded_stack.pop()
+                                continue
+                            use_base = "boolean" in types and args[-1] is False
+                            seeded = seeded_stack[0] if use_base else seeded_stack[-1]
+                            value = row["value"]
+                            marked = isinstance(value, dict) and value.get("nondeterministic") is True
+                            require(marked == (not seeded), f"Nondeterministic label disagrees with the input RNG scope: {cid}/{call['callId']}")
+                            if marked:
+                                require(value.get("recorded") is False and not ({"dec", "hex64", "bitsHex32", "text"} & value.keys()), f"Non-deterministic output must not freeze a value: {cid}")
                 if group == "path":
                     for data in inputs["maps"].values():
                         require(len(data["rows"]) == data["height"] and all(len(row) == data["width"] and set(row) <= {"#", "."} for row in data["rows"]), f"Invalid map dimensions/glyphs: {cid}")
             else:
                 require(inputs["api"] == "com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster.castShadow(int,int,int,boolean[],boolean[],int)", f"Unsupported FOV API: {cid}")
+                require(inputs["visibleArrayBeforeCall"] in {"fresh all-false array", "all cells true (stale output)"}, f"Unsupported FOV initial state: {cid}")
+                field = doc["maps"][inputs["mapId"]]
+                require(field["width"] == inputs["width"] and field["height"] == inputs["height"] and len(field["rows"]) == inputs["height"] and all(len(row) == inputs["width"] and set(row) <= {"#", "."} for row in field["rows"]), f"Invalid FOV map dimensions/glyphs: {cid}")
                 bitmap = expected["visibleBitmap"]
                 require(len(bitmap) == inputs["height"] and all(len(row) == inputs["width"] and set(row) <= {"o", "."} for row in bitmap), f"Invalid FOV bitmap: {cid}")
                 require("".join(bitmap).count("o") == expected["visibleCount"], f"FOV count/bitmap mismatch: {cid}")

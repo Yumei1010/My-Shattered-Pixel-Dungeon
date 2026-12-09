@@ -804,7 +804,7 @@ final class RngReferenceSuite {
 				observed.put("withinBounds", step.withinBounds(raw));
 			}
 			Map<String, Object> value = CallLog.nondeterministic(
-					"unseeded base generator; the value is not reproducible and is not frozen", observed);
+					"unseeded generator selected by the recorded API and scope; the value is not frozen", observed);
 			log.record(step.api(), step.args(), value, label);
 		}
 	}

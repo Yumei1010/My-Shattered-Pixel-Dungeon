@@ -4432,7 +4432,7 @@
             "value": {
               "nondeterministic": true,
               "recorded": false,
-              "note": "unseeded base generator; the value is not reproducible and is not frozen",
+              "note": "unseeded generator selected by the recorded API and scope; the value is not frozen",
               "withinBounds": true
             }
           },
@@ -4441,7 +4441,7 @@
             "value": {
               "nondeterministic": true,
               "recorded": false,
-              "note": "unseeded base generator; the value is not reproducible and is not frozen",
+              "note": "unseeded generator selected by the recorded API and scope; the value is not frozen",
               "withinBounds": true
             }
           },
@@ -4450,7 +4450,7 @@
             "value": {
               "nondeterministic": true,
               "recorded": false,
-              "note": "unseeded base generator; the value is not reproducible and is not frozen"
+              "note": "unseeded generator selected by the recorded API and scope; the value is not frozen"
             }
           },
           {
@@ -4820,7 +4820,7 @@
             "value": {
               "nondeterministic": true,
               "recorded": false,
-              "note": "unseeded base generator; the value is not reproducible and is not frozen"
+              "note": "unseeded generator selected by the recorded API and scope; the value is not frozen"
             }
           },
           {
@@ -4828,7 +4828,7 @@
             "value": {
               "nondeterministic": true,
               "recorded": false,
-              "note": "unseeded base generator; the value is not reproducible and is not frozen"
+              "note": "unseeded generator selected by the recorded API and scope; the value is not frozen"
             }
           },
           {
@@ -4836,7 +4836,7 @@
             "value": {
               "nondeterministic": true,
               "recorded": false,
-              "note": "unseeded base generator; the value is not reproducible and is not frozen"
+              "note": "unseeded generator selected by the recorded API and scope; the value is not frozen"
             }
           },
           {
@@ -4844,7 +4844,7 @@
             "value": {
               "nondeterministic": true,
               "recorded": false,
-              "note": "unseeded base generator; the value is not reproducible and is not frozen",
+              "note": "unseeded generator selected by the recorded API and scope; the value is not frozen",
               "withinBounds": true
             }
           },
