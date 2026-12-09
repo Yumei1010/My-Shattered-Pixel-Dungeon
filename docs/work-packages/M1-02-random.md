@@ -1,14 +1,14 @@
 # M1-02：兼容随机源、scope 与恢复
 
-**状态：Planned。M1-01 与 R-001 RNG 组已验收；仍待公共 API、状态恢复及楼层 seed 验收边界激活，不构成编码授权。**
+**父包状态：分包准备，整体尚未实现/验收。** M1-01 / R-001 已满足；[M1-02A 纯内核](M1-02A-random-kernel.md) 已 Ready，[M1-02B 业务接入](M1-02B-random-business.md) 仍 Planned。只执行已领取子包的允许范围，下面总目标不授权跨包改动。
 
 主执行者：Gemini neon；DeepSeek 默认只提供 R-001 参考数据或独立验证，不并改本包生产实现。
 
 ## 输入
 
-研究 S01 / S17，读 [随机契约](../contracts/simulation-and-world.md)；使用已冻结的共享身份/状态接口和 R-001 原始 expected。
+研究 S01 / S17，读 [随机契约 v1](../contracts/random-v1.md)与[激活依据](../research/random-activation.md)；使用已冻结的共享身份/状态接口和 R-001 原始 expected。A 完成序列、scope、安全点持久化及楼层 seed；B 再接 Model/CQRS、生命周期和真实 cosmetic provider。
 
-## 允许范围
+## 父包总目标范围（非当前编码授权）
 
 `scripts/world/random/` 的纯算法、`scripts/model/random/` 的状态适配、`scripts/cqrs/random/`、对应测试；仅在协调后修改模块接线。最终公共 API 由任务激活时的接口表列明。
 
@@ -19,7 +19,7 @@
 1. 保留 Java Random 序列语义与原版 64 位 seed scramble；覆盖有符号结果、无符号移位、溢出和 nextFloat 位模式。
 2. 实现所需 Int/Long/Float/IntRange/NormalIntRange，保留 bound<=0 的“不消费且返回 0”。未授权辅助方法不标完成。
 3. scoped 栈可嵌套、异常安全，父/子状态隔离；基础栈错误使用明确项目协议。
-4. 导出/恢复全部已支持规则随机状态，标注算法版本；不依赖框架私有反射序列化。
+4. 在业务安全点导出/恢复全部持久规则状态，标注算法版本；活动 scope 可诊断但不承诺半操作恢复，不依赖私有反射序列化。
 5. 楼层 seed 按 depth + 30*branch 的消费方式核对，不推进父源。
 6. 纯音画随机与规则状态隔离；保留可追踪上下文/消费计数，不能用日志计数冒充可恢复状态。
 

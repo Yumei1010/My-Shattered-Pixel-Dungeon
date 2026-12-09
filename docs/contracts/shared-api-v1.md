@@ -1,6 +1,6 @@
 # M1 共享接口表 v1
 
-本表区分已验收的共享基础与尚未实现的目标接口。M1-01 对 `81083e3` [验收通过](../acceptance/reports/M1-01-81083e3.md)，下述身份、信封、会话根操作及最小模拟状态归属作为已验收基础冻结。随机 / 网格 / 调度 / FOV 的算法 API 仍是后续任务目标，按各自依赖激活，不代表对应生产类型已存在。其他包不得定义平行身份或状态拥有者；改变已冻结公开语义 / 签名需先由 Codex 更新本表和依赖任务。
+本表区分已验收基础、已激活待实现接口与后续目标。M1-01 对 `81083e3` [验收通过](../acceptance/reports/M1-01-81083e3.md)，身份、信封、会话根操作及最小模拟状态归属已冻结。随机纯内核规格已为 M1-02A 激活，但无生产实现；网格/调度/FOV 仍按依赖激活。其他包不得定义平行身份或状态拥有者；改变已冻结公开语义需先更新规格和依赖任务。
 
 ## 身份类型
 
@@ -59,20 +59,11 @@ RunModel 拥有生命周期、当前 / 目标楼层、已访楼层及 StateRevis
 
 ## 随机接口
 
-纯算法在 `scripts/world/random/`；Game Model 保存它的可序列化状态，业务通过 Command/Query 使用。允许 scripted stream 作为测试替身，因此定义 `IRandomStream` 有明确消费者。
+**M1-02A 规格已激活，尚未生产实现。** 完整签名、有效域、错误与状态格式以 [随机内核契约 v1](random-v1.md) 为准，替代本节原先未激活的目标草案；M1-01 已验收类型不变。
 
-| API | 契约 |
-| --- | --- |
-| `int NextInt()`、`int NextInt(int exclusiveMax)` | 有符号 int；bound<=0 返回 0 且不推进 |
-| `long NextLong()`、`float NextFloat()` | 对照 R-001 序列/位模式 |
-| `int IntRange(int min,int inclusiveMax)` | 上界包含；调用方合法域与溢出检查明确 |
-| `int NormalIntRange(int min,int inclusiveMax)` | 两次 Float 的源码表达式 |
-| `RandomStreamState Capture()` | 算法 ID、状态的无损表示、内部推进计数；无可变引用 |
-| `void Restore(RandomStreamState state)` | 算法/状态合法性校验；恢复不再次 scramble |
-| `IDisposable PushSeed(long rawSeed)` | scoped 栈接口；raw seed 经原版 scramble，退出恢复父源 |
-| `RandomStackState CaptureStack()` / `RestoreStack(...)` | 按明确顺序恢复栈及当前源，拒绝空栈/版本不符 |
+纯算法在 `scripts/world/random/`。IRandomStream 只承载 10 个采样重载；JavaRandomStream 拥有单流内部状态；RuleRandomContext 组合显式 seeded 栈和 LIFO lease。Snapshot 为不可变值，48-bit state/UInt64 推进计数用 hex 字符串。
 
-`RandomStreamState` 的持久化数字使用无损格式；算法内部状态可采用 ulong，JSON DTO 使用定宽十六进制。推进计数是底层随机状态推进次数，不只是高级 API 调用次数；拒绝采样的额外推进必须计入。
+CaptureStack 支持嵌套诊断；持久化/RestoreStack 限定深度 1 的业务安全点。并不承诺仅恢复随机栈就能恢复活动业务调用。Model 私有拥有 Context、业务通过 Command/Query 使用的接线在 M1-02B 再激活；A 不创建空 Model/消息类型。
 
 ## 网格 / 路径接口
 

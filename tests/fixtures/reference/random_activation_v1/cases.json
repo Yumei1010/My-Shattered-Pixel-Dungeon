@@ -1,0 +1,1506 @@
+{
+  "schemaVersion": 1,
+  "sourceKind": "source-derived",
+  "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+  "sources": [
+    {
+      "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+      "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a"
+    },
+    {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/Dungeon.java",
+      "gitBlob": "1c025059ec848fbd0ea2e6da344c870b7045afca"
+    }
+  ],
+  "recipe": "pushGenerator(runSeed); repeat lookAhead times Long(); result=Long(); popGenerator(); lookAhead=depth+30*branch",
+  "derivation": {
+    "multiplierHex": "5DEECE66D",
+    "addendHex": "B",
+    "stateBits": 48,
+    "jumpSteps": "2*lookAhead",
+    "longAssembly": "(signed64(signed32(high)) << 32) + signed32(low), wrap modulo 2^64"
+  },
+  "floorCases": [
+    {
+      "caseId": "floor.00",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "depth": 1,
+        "branch": 0,
+        "lookAhead": 1,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "4437113781045784766",
+          "hex64": "3D93CB799B3970BE"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.01",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "depth": 2,
+        "branch": 0,
+        "lookAhead": 2,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-6688467811848818630",
+          "hex64": "A32DC9F64F1DF03A"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.02",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "depth": 6,
+        "branch": 0,
+        "lookAhead": 6,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "7105486291024734541",
+          "hex64": "629BC2229CEFE94D"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.03",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "depth": 25,
+        "branch": 0,
+        "lookAhead": 25,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-2971948390163211717",
+          "hex64": "D6C184AF69871A3B"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.04",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "depth": 30,
+        "branch": 0,
+        "lookAhead": 30,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-395233716872471639",
+          "hex64": "FA83D9074E8F1BA9"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.05",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "depth": 1,
+        "branch": 1,
+        "lookAhead": 31,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-5121607137339136235",
+          "hex64": "B8EC6571ABCBA715"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.06",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "depth": 25,
+        "branch": 2,
+        "lookAhead": 85,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "1600030782373250481",
+          "hex64": "16347384ED0C45B1"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.07",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "depth": 30,
+        "branch": 10,
+        "lookAhead": 330,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "289305151154239544",
+          "hex64": "0403D1808E3D3838"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.08",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "1",
+          "hex64": "0000000000000001"
+        },
+        "depth": 1,
+        "branch": 0,
+        "lookAhead": 1,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "5214745486231521494",
+          "hex64": "485E7F640CE6C8D6"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.09",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "1",
+          "hex64": "0000000000000001"
+        },
+        "depth": 2,
+        "branch": 0,
+        "lookAhead": 2,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-9015404759320165010",
+          "hex64": "82E2D923165B056E"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.10",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "1",
+          "hex64": "0000000000000001"
+        },
+        "depth": 6,
+        "branch": 0,
+        "lookAhead": 6,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "5218854793207210689",
+          "hex64": "486D18C8A375E2C1"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.11",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "1",
+          "hex64": "0000000000000001"
+        },
+        "depth": 25,
+        "branch": 0,
+        "lookAhead": 25,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-707056198636690087",
+          "hex64": "F63008222C05A559"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.12",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "1",
+          "hex64": "0000000000000001"
+        },
+        "depth": 30,
+        "branch": 0,
+        "lookAhead": 30,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-3424833465670186331",
+          "hex64": "D0788C1BC7DBCAA5"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.13",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "1",
+          "hex64": "0000000000000001"
+        },
+        "depth": 1,
+        "branch": 1,
+        "lookAhead": 31,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-4130634971943404754",
+          "hex64": "C6AD0960C881FB2E"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.14",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "1",
+          "hex64": "0000000000000001"
+        },
+        "depth": 25,
+        "branch": 2,
+        "lookAhead": 85,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-2111036777390280102",
+          "hex64": "E2B4173C57DDF25A"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.15",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "1",
+          "hex64": "0000000000000001"
+        },
+        "depth": 30,
+        "branch": 10,
+        "lookAhead": 330,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "2997691668175622125",
+          "hex64": "2999F0B093C18FED"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.16",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "-1",
+          "hex64": "FFFFFFFFFFFFFFFF"
+        },
+        "depth": 1,
+        "branch": 0,
+        "lookAhead": 1,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-1354973574167885972",
+          "hex64": "ED322AB697AE876C"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.17",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "-1",
+          "hex64": "FFFFFFFFFFFFFFFF"
+        },
+        "depth": 2,
+        "branch": 0,
+        "lookAhead": 2,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "3328591581530433719",
+          "hex64": "2E318868637A28B7"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.18",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "-1",
+          "hex64": "FFFFFFFFFFFFFFFF"
+        },
+        "depth": 6,
+        "branch": 0,
+        "lookAhead": 6,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-82486243423600042",
+          "hex64": "FEDAF332D9E14256"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.19",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "-1",
+          "hex64": "FFFFFFFFFFFFFFFF"
+        },
+        "depth": 25,
+        "branch": 0,
+        "lookAhead": 25,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-4184479051080287595",
+          "hex64": "C5EDBE792E4BBA95"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.20",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "-1",
+          "hex64": "FFFFFFFFFFFFFFFF"
+        },
+        "depth": 30,
+        "branch": 0,
+        "lookAhead": 30,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "7641601081630865955",
+          "hex64": "6A0C6BB261D93A23"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.21",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "-1",
+          "hex64": "FFFFFFFFFFFFFFFF"
+        },
+        "depth": 1,
+        "branch": 1,
+        "lookAhead": 31,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "1129038728226669443",
+          "hex64": "0FAB26BDCD9C0383"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.22",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "-1",
+          "hex64": "FFFFFFFFFFFFFFFF"
+        },
+        "depth": 25,
+        "branch": 2,
+        "lookAhead": 85,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-307468987045030448",
+          "hex64": "FBBBA695D7BB55D0"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.23",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "-1",
+          "hex64": "FFFFFFFFFFFFFFFF"
+        },
+        "depth": 30,
+        "branch": 10,
+        "lookAhead": 330,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-8462570280878917709",
+          "hex64": "8A8EE92A896F37B3"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.24",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "-9223372036854775808",
+          "hex64": "8000000000000000"
+        },
+        "depth": 1,
+        "branch": 0,
+        "lookAhead": 1,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-3935106584009801351",
+          "hex64": "C963B16932CB8179"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.25",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "-9223372036854775808",
+          "hex64": "8000000000000000"
+        },
+        "depth": 2,
+        "branch": 0,
+        "lookAhead": 2,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-6769057403286251984",
+          "hex64": "A20F7A27DCE51630"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.26",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "-9223372036854775808",
+          "hex64": "8000000000000000"
+        },
+        "depth": 6,
+        "branch": 0,
+        "lookAhead": 6,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "8368780873277904860",
+          "hex64": "7423E1DD52D017DC"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.27",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "-9223372036854775808",
+          "hex64": "8000000000000000"
+        },
+        "depth": 25,
+        "branch": 0,
+        "lookAhead": 25,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-3444754146943197913",
+          "hex64": "D031C65ABCE59D27"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.28",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "-9223372036854775808",
+          "hex64": "8000000000000000"
+        },
+        "depth": 30,
+        "branch": 0,
+        "lookAhead": 30,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "6338885851675488718",
+          "hex64": "57F83F18E4DDF1CE"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.29",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "-9223372036854775808",
+          "hex64": "8000000000000000"
+        },
+        "depth": 1,
+        "branch": 1,
+        "lookAhead": 31,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "4307417215144403835",
+          "hex64": "3BC70522B015A37B"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.30",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "-9223372036854775808",
+          "hex64": "8000000000000000"
+        },
+        "depth": 25,
+        "branch": 2,
+        "lookAhead": 85,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-952969760009602637",
+          "hex64": "F2C65F0D64F039B3"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.31",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "-9223372036854775808",
+          "hex64": "8000000000000000"
+        },
+        "depth": 30,
+        "branch": 10,
+        "lookAhead": 330,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-3848079799307236231",
+          "hex64": "CA98DFCF7EEF8C79"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.32",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "9223372036854775807",
+          "hex64": "7FFFFFFFFFFFFFFF"
+        },
+        "depth": 1,
+        "branch": 0,
+        "lookAhead": 1,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "5698486959312939517",
+          "hex64": "4F1517B2970B29FD"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.33",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "9223372036854775807",
+          "hex64": "7FFFFFFFFFFFFFFF"
+        },
+        "depth": 2,
+        "branch": 0,
+        "lookAhead": 2,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "7586477184691413108",
+          "hex64": "694894CDFA232074"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.34",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "9223372036854775807",
+          "hex64": "7FFFFFFFFFFFFFFF"
+        },
+        "depth": 6,
+        "branch": 0,
+        "lookAhead": 6,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "5431616050818442777",
+          "hex64": "4B60FA053157E619"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.35",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "9223372036854775807",
+          "hex64": "7FFFFFFFFFFFFFFF"
+        },
+        "depth": 25,
+        "branch": 0,
+        "lookAhead": 25,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "4038311838060961602",
+          "hex64": "380AF73887E0DF42"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.36",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "9223372036854775807",
+          "hex64": "7FFFFFFFFFFFFFFF"
+        },
+        "depth": 30,
+        "branch": 0,
+        "lookAhead": 30,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-9020055034042867459",
+          "hex64": "82D253BCA166A0FD"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.37",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "9223372036854775807",
+          "hex64": "7FFFFFFFFFFFFFFF"
+        },
+        "depth": 1,
+        "branch": 1,
+        "lookAhead": 31,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "6663841584396431828",
+          "hex64": "5C7AB89D4D6CF1D4"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.38",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "9223372036854775807",
+          "hex64": "7FFFFFFFFFFFFFFF"
+        },
+        "depth": 25,
+        "branch": 2,
+        "lookAhead": 85,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-2165191541599109689",
+          "hex64": "E1F3B1C3BC4DFDC7"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.39",
+      "sourceKind": "source-derived",
+      "evidence": "JVM public Random composition following Dungeon source; full Dungeon not compiled",
+      "input": {
+        "runSeed": {
+          "dec": "9223372036854775807",
+          "hex64": "7FFFFFFFFFFFFFFF"
+        },
+        "depth": 30,
+        "branch": 10,
+        "lookAhead": 330,
+        "parentSeed": {
+          "dec": "777",
+          "hex64": "0000000000000309"
+        }
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-987039278834144463",
+          "hex64": "F24D550165BBAB31"
+        },
+        "parentBefore": {
+          "dec": "-3403689424094500545",
+          "hex64": "D0C3AA809717E93F"
+        },
+        "parentAfter": {
+          "dec": "-2717972143978694799",
+          "hex64": "DA47D2BC48BE3771"
+        },
+        "parentUnaffected": true
+      }
+    },
+    {
+      "caseId": "floor.large.0",
+      "sourceKind": "source-derived",
+      "evidence": "48-bit affine jump derivation; cross-checked against all 40 JVM composition vectors, not a multi-billion-iteration JVM run",
+      "input": {
+        "runSeed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "depth": 7,
+        "branch": 71582788,
+        "lookAhead": 2147483647
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "5547606009693003500",
+          "hex64": "4CFD0E45F992DEEC"
+        }
+      }
+    },
+    {
+      "caseId": "floor.large.1",
+      "sourceKind": "source-derived",
+      "evidence": "48-bit affine jump derivation; cross-checked against all 40 JVM composition vectors, not a multi-billion-iteration JVM run",
+      "input": {
+        "runSeed": {
+          "dec": "-9223372036854775808",
+          "hex64": "8000000000000000"
+        },
+        "depth": 7,
+        "branch": 71582788,
+        "lookAhead": 2147483647
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-5653982843045870248",
+          "hex64": "B189048F72190558"
+        }
+      }
+    },
+    {
+      "caseId": "floor.large.2",
+      "sourceKind": "source-derived",
+      "evidence": "48-bit affine jump derivation; cross-checked against all 40 JVM composition vectors, not a multi-billion-iteration JVM run",
+      "input": {
+        "runSeed": {
+          "dec": "9223372036854775807",
+          "hex64": "7FFFFFFFFFFFFFFF"
+        },
+        "depth": 7,
+        "branch": 71582788,
+        "lookAhead": 2147483647
+      },
+      "expected": {
+        "floorSeed": {
+          "dec": "-8842562912537104973",
+          "hex64": "8548E7E1862EADB3"
+        }
+      }
+    }
+  ],
+  "floatEdges": [
+    {
+      "caseId": "float.edge.0",
+      "sourceKind": "source-derived",
+      "evidence": "Actual public upstream Random call; extra host scenario, outside frozen R-001",
+      "input": {
+        "seed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "api": "Float(float,float)",
+        "argumentBitsHex32": [
+          "3F800000",
+          "3F800001"
+        ],
+        "continuation": "Long()"
+      },
+      "expected": {
+        "floatBitsHex32": "3F800001",
+        "floatText": "1.0000001",
+        "continuation": {
+          "dec": "-3109364765729502342",
+          "hex64": "D4D951383D93CB7A"
+        }
+      }
+    },
+    {
+      "caseId": "float.edge.1",
+      "sourceKind": "source-derived",
+      "evidence": "Actual public upstream Random call; extra host scenario, outside frozen R-001",
+      "input": {
+        "seed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "api": "NormalFloat(float,float)",
+        "argumentBitsHex32": [
+          "00000000",
+          "7F7FFFFF"
+        ],
+        "continuation": "Long()"
+      },
+      "expected": {
+        "floatBitsHex32": "7F800000",
+        "floatText": "Infinity",
+        "continuation": {
+          "dec": "4437113781045784766",
+          "hex64": "3D93CB799B3970BE"
+        }
+      }
+    },
+    {
+      "caseId": "float.edge.2",
+      "sourceKind": "source-derived",
+      "evidence": "Actual public upstream Random call; extra host scenario, outside frozen R-001",
+      "input": {
+        "seed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "api": "Float(float)",
+        "argumentBitsHex32": [
+          "00000000"
+        ],
+        "continuation": "Long()"
+      },
+      "expected": {
+        "floatBitsHex32": "00000000",
+        "floatText": "0.0",
+        "continuation": {
+          "dec": "-3109364765729502342",
+          "hex64": "D4D951383D93CB7A"
+        }
+      }
+    },
+    {
+      "caseId": "float.edge.3",
+      "sourceKind": "source-derived",
+      "evidence": "Actual public upstream Random call; extra host scenario, outside frozen R-001",
+      "input": {
+        "seed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "api": "NormalFloat(float,float)",
+        "argumentBitsHex32": [
+          "40A00000",
+          "40A00000"
+        ],
+        "continuation": "Long()"
+      },
+      "expected": {
+        "floatBitsHex32": "40A00000",
+        "floatText": "5.0",
+        "continuation": {
+          "dec": "4437113781045784766",
+          "hex64": "3D93CB799B3970BE"
+        }
+      }
+    }
+  ]
+}

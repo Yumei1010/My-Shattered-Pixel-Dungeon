@@ -6,7 +6,7 @@
 - 固定提交：`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`。
 - `build.gradle`：`appVersionName = 4.0.3`，`appVersionCode = 932`。
 - 该快照作为本轮研究和 R-001 参考数据的基线；是否作为最终全量复刻版本仍列为产品决策，不跟随上游 HEAD 自动更新。
-- 本轮完成源码静态研究，尚未构建运行原版，也未生成 JVM 参考结果；不能把后文的验收设计写成已经通过的测试。
+- 静态专题与实际参考执行分开记录：完整游戏尚未构建运行；R-001 已实际运行原版 Random / PathFinder / ShadowCaster 的最小 JVM 宿主并验收。源码阅读和后文的验收设计不能代替生产实现验证。
 
 ## 研究材料
 
@@ -15,6 +15,7 @@
 | [源码地图与证据索引](source-map.md) | 模块分布、源码编号、阅读深度与固定链接 |
 | [生命周期、行动与调度](lifecycle-and-turns.md) | 新局、换层、Hero 输入、Actor 时间和动画等待 |
 | [随机、网格、生成与视野](world-and-random.md) | 随机栈、楼层种子、寻路、地形标志、生成管线、FOV |
+| [M1-02A 激活依据](random-activation.md) | Java 数值语义、安全点保存决策及额外楼层 seed / Float 参考，生产内核待实现 |
 | [战斗、物品与状态效果](combat-items-ai.md) | 命中伤害顺序、鼠、AI、背包、识别、Buff |
 | [存档、内容与表现](persistence-and-content.md) | 存档边界、区域/职业/挑战、帧尺寸、完整范围的研究缺口 |
 | [首批素材依据](asset-slice.md) | 已迁入图像尺寸、Warrior/Rat 帧序列、fps、tier、锚点与首批音频 |

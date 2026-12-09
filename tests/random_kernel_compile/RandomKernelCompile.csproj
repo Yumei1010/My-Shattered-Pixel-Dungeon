@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../scripts/world/random/**/*.cs" />
+    <Compile Include="../../scripts/model/world/FloorId.cs" />
+  </ItemGroup>
+  <Target Name="RequireProductionKernel" BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('$(MSBuildThisFileDirectory)../../scripts/world/random/JavaRandomStream.cs')" Text="The production random kernel is not implemented; an empty compile host cannot pass acceptance." />
+  </Target>
+</Project>

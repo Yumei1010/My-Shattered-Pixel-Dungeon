@@ -34,6 +34,10 @@ Random、PathFinder、BArray、ShadowCaster 从上述固定提交的 Git blob �
 
 58 个 JVM 案例的源码路径、blob、完整输入程序、raw 和比较限制见 [fixture 清单](research/fixture-manifest.md)。[生成工具](../tools/reference/README.md)与 [独立验收器](../tools/acceptance/upstream_reference/README.md)采用分别维护的执行入口，均实际调用原版；不含兼容随机、路径或视野算法的 C# 生产实现。编译产物、时间和机器路径仅在 artifacts，不进入稳定 fixture。
 
+## M1-02A 激活参考（2026-12-09）
+
+M1-02A 激活时新增的 [补充数值参考](research/random-activation.md) 放在 `tests/fixtures/reference/random_activation_v1/`，不修改 R-001 冻结数据。40 组公开 Random JVM 调用组合、3 组经交叉验证的仿射数学推导、4 个额外 Float 场景均明确标为 source-derived；未声称编译完整 Dungeon。源码版本/blob、JDK 规范依据和未运行边界在研究页列明。当前仍没有兼容随机 C# 生产实现。
+
 ## 原版素材预迁移（2026-12-08）
 
 按用户本轮要求，将固定提交的素材完整预迁入 [assets/upstream/shattered_pixel_dungeon](../assets/upstream/shattered_pixel_dungeon/README.md)：
