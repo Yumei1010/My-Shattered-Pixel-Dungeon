@@ -129,7 +129,7 @@ final class PathReferenceSuite {
 
 	private void run(Path outputDir) throws Exception {
 		raw.note("sourceKind jvm-executed: paths, getStep and the distance field come from verbatim upstream PathFinder.");
-		raw.note("Every case calls setMapSize(width,height) first, so the static workspace starts from a fresh all-MAX distance field.");
+		raw.note("Every case calls setMapSize(width,height) first; that call reallocates PathFinder.distance to all zeros (maxVal is only the fill source used inside buildDistanceMap), so a distance field left untouched by a failed build is all zeros.");
 		raw.note("'path': null means the upstream find() returned no Path (from==to or unreachable); it is never converted to an empty list.");
 
 		ReferenceGrid m7Open = ReferenceGrid.of(M7_OPEN);
@@ -157,7 +157,7 @@ final class PathReferenceSuite {
 		addCase("path.from-equals-to-7x7",
 				"from == to: upstream buildDistanceMap returns false immediately, find returns null and getStep returns -1 (PATH-01).",
 				m7Open, 24, 24, true,
-				"Because the map is never built, the distance field stays at the setMapSize fill value (Integer.MAX_VALUE everywhere); the recorded field proves no search ran.");
+				"Because the map is never built, PathFinder.distance is left untouched by this call. Here it is the zero-filled array just allocated by setMapSize; in a reused workspace the previous search values would remain, which path.search-reset-7x7 records.");
 		addCase("path.unreachable-7x7",
 				"Target is sealed behind a full-height wall column: find returns null, getStep returns -1 (PATH-01).",
 				m7Split, 22, 26, true,
@@ -202,7 +202,7 @@ final class PathReferenceSuite {
 		addCase("path.from-equals-to-9x9",
 				"9x9 variant of from == to (PATH-01).",
 				m9Open, 40, 40, true,
-				"Distance field must still be the untouched Integer.MAX_VALUE fill.");
+				"Distance field must still be the untouched zero-filled array allocated by setMapSize.");
 		addCase("path.start-mask-false-9x9",
 				"9x9 variant of passable[start] == false (PATH-04).",
 				m9Mask, 40, 43, false,

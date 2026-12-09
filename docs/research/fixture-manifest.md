@@ -8,8 +8,8 @@
 
 | 组 | 状态 | 用例数 | fixture | 主要覆盖的验收项 |
 | --- | --- | ---: | --- | --- |
-| RNG | 已生成（本页 1 号检查点） | 20 | `tests/fixtures/upstream/4.0.3/rng/` | RNG-01–07（见“未覆盖”） |
-| PATH | 本检查点未生成 | 0 | — | PATH-01–04 |
+| RNG | 已生成（本页 2 号检查点，未变更） | 20 | `tests/fixtures/upstream/4.0.3/rng/` | RNG-01–07（见“未覆盖”） |
+| PATH | 已生成（本页 2 号检查点） | 18 | `tests/fixtures/upstream/4.0.3/path/` | PATH-01–04 |
 | FOV | 本检查点未生成 | 0 | — | FOV-01–02、FOV-03 的“旧输出”部分 |
 
 `manifest.sha256` 是本目录所有 fixture 文件的 SHA-256 清单，`-Action hash` 可只读核对。
@@ -66,13 +66,50 @@ RNG 组未覆盖：`chances` / `shuffle` / `element` 封装；`Dungeon.seedForDe
 `nextInt(bound)` 的内部拒绝采样次数不可从公开 API 直接观测，只能由接续值间接约束；RNG-08（状态导出/恢复）
 与 RNG-10（纯表现不消费）属于项目契约，不由原版 golden 证明。
 
+## PATH 组
+
+fixture：`tests/fixtures/upstream/4.0.3/path/cases.json` 与 `path/raw.txt`。地图以 ASCII 行记录（`#` = `passable[]`
+为 false，`.` = 可走），行优先下标 `cell = x + y * width` 与原版一致。每组用例先调用
+`PathFinder.setMapSize(width,height)`，再执行 `find` / `getStep` 并读取 `PathFinder.distance` 字段。
+
+覆盖符号：`PathFinder.setMapSize(int,int)`、`PathFinder.find(int,int,boolean[])`、
+`PathFinder.getStep(int,int,boolean[])`、`PathFinder.distance`（只读）。
+
+| caseId | 覆盖点 |
+| --- | --- |
+| `path.straight-7x7` / `path.straight-9x9` | 直线走廊；完整路径 + getStep + 完整 distance |
+| `path.left-edge-7x7` / `path.left-edge-9x9` | 左墙列行走，触发 `step % width == 0` 行首边界分支 |
+| `path.right-edge-7x7` / `path.right-edge-9x9` | 右墙列行走，触发 `(step+1) % width == 0` 行尾边界分支 |
+| `path.equal-branches-9x9` | 三格墙桩造成上下两条等长路线；冻结原版按 `dirLR` 次序实际选中的完整序列 |
+| `path.diagonal-corner-pinch-7x7` / `-9x9` | 两侧正交格都是墙时的斜向一步；证明原版**没有**反斜穿规则 |
+| `path.unreachable-7x7` / `path.unreachable-9x9` | 不可达：`find` 返回 null、`getStep` 返回 -1，并保存失败搜索留下的 distance |
+| `path.from-equals-to-7x7` / `-9x9` | `from == to`：`buildDistanceMap` 立即返回 false，distance 完全未被触碰（此处为 setMapSize 刚分配的全零数组） |
+| `path.start-mask-false-7x7` / `-9x9` | `passable[from] == false` 仍产出路径（原版 `n == from` 特例） |
+| `path.target-mask-false-7x7` / `-9x9` | `passable[to] == false` 仍产出路径（原版入队即置距离 0） |
+| `path.search-reset-7x7` | 同一静态工作区依次做可达搜索、失败搜索、`from==to`、重复搜索；重复结果与首次逐格相同，`from==to` 不改写 distance |
+
+关键冻结事实（均来自执行结果）：
+
+- `from == to` 与不可达都返回 `path: null`（不是空数组）且 `getStep = -1`；二者靠输入区分为不同用例。
+- `PathFinder.setMapSize` 只分配 `distance`（全零），只有 `buildDistanceMap` 才会用 `maxVal` 填充；因此“未构建”与“尝试构建后失败”的 distance 内容不同（全零 vs 部分 `2147483647`）。
+- 起/终点 `passable` 为 false 时低层仍给路径；业务合法性属于项目层，需另立案。
+- 斜角夹墙时路径就是一步斜走，未附加任何“两侧正交墙禁止斜走”的修正。
+- 等长岔路选定 `38,30,22,23,33,43`（经上方），换成“任意邻居集合”会改变该序列。
+
+PATH 组未覆盖：`getStepBack`、`buildEscapeDistanceMap`、多目标 `buildDistanceMap(from, boolean[] to, boolean[])`、
+有限范围 `buildDistanceMap(to, passable, limit)` 已编译但未被用例调用；PATH-05（两张不同尺寸地图交替查询）属于
+项目契约，单个静态工作区无法证明，留待实现任务。
+
 ## 实际运行命令
 
 ```powershell
-# 生成 RNG 组（本检查点）
+# 生成 RNG 组（1 号检查点）
 pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action generate -Group rng
+# 生成 PATH 组（2 号检查点）
+pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action generate -Group path
 # 复验（两次生成稳定 + 与提交内容一致）
 pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action verify -Group rng
+pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action verify -Group path
 # 只读哈希
 pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action hash
 ```
@@ -84,16 +121,21 @@ pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action hash
 | --- | --- |
 | `rng/cases.json` | `c9b2bca3198c23020d43e7338258fb6a47f8dd2bde069d2cea3386378e02a5b5` |
 | `rng/raw.txt` | `2dc01b39929a30e4d7c4325e1b1aec86c81c64232a41f69094d633a224fda7bb` |
-| `manifest.sha256` | `88c20d66f1f34468d15f54d5e16b26117bd52ec9f71ad89d9871970e1563756b` |
+| `path/cases.json` | `4d313b339812c0d22cd6304a2413b9a2ac45d7e9af6109fee0cb00a3e3419f16` |
+| `path/raw.txt` | `950acab92611624222ac9c9dd398fea0f1540ccd64359fa4e9194b4467df394e` |
+| `manifest.sha256` | `f10198ca87ca5e80cbcf79eca1731b1911fb17c840ce5b706028799c72dce5df` |
 
 ## 篡改与漂移检测（REF-04 实测）
 
 1. 把 `rng/cases.json` 中 `"returnsZero": true` 改为 `false` 后复验：退出码 1，输出
    `content mismatch ... first difference at line 2680` 与 `fixture file does not match manifest`，fixture 未被改写。
 2. 用不匹配的 `-ExpectedCommit` 复验：退出码 2，输出 `REF-01: refusing to generate reference data from a moving checkout`。
+3. 生成 PATH 组后重新复验 RNG 组仍为 `VERIFY OK`：说明共享工具改动没有移动已冻结的 RNG 数据。
 
 ## Codex 抽取复验建议
 
 - 任取一个 seed 的 `rng.seed.*.mixed`，用原版 `pushGenerator(seed)` 按 `input.steps` 顺序调用，逐值对照。
 - 取一个 `rng.int-max.non-positive.*`，确认返回值 0 且接续值与基线相同。
 - 核对 `raw.txt` 中的 `bitsHex32` 与 `cases.json` 的 `expected` 一致。
+- 任取一张 `path` 地图，用原版 `setMapSize` + `find` 重算，确认 `path.cells` 与 `distanceAfterFind` 整张表一致；
+  特别检查 `path.equal-branches-9x9` 是否仍选中经过上方的那条。
