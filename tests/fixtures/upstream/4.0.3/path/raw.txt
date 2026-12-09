@@ -3,7 +3,7 @@ baseline | commit 0fbf411d7e785c4cd99e2459d5361e2c534d65f6 version 4.0.3
 # sourceKind jvm-executed: paths, getStep and the distance field come from verbatim upstream PathFinder.
 # Every case lists setMapSize/find/getStep in order in input.calls, with the map id, endpoints and map bytes in input.maps.
 # 'path': null means the upstream find() returned no Path (from==to or unreachable); it is never converted to an empty list.
-# The distance field is read after every call and stored in expected.distanceAfterCall; capacity is width*height.
+# The distance field is recorded after each successful find/getStep call. setMapSize and expected exceptions have no distance snapshot; capacity is width*height.
 path.straight-7x7 | c1 [workspace size for m1] api=com.watabou.utils.PathFinder.setMapSize(int,int) args=[7, 7] -> void
 path.straight-7x7 | c2 [find] api=com.watabou.utils.PathFinder.find(int,int,boolean[]) args=[22, 26] -> found=true path=4 cells [23 24 25 26]
 path.straight-7x7 | distance after call 2 -> [2147483647 2147483647 2147483647 2147483647 2147483647 2147483647 2147483647 2147483647 4 3 2 2 2 2147483647 2147483647 4 3 2 1 1 2147483647 2147483647 5 3 2 1 0 2147483647 2147483647 4 3 2 1 1 2147483647 2147483647 4 3 2 2 2 2147483647 2147483647 2147483647 2147483647 2147483647 2147483647 2147483647 2147483647]

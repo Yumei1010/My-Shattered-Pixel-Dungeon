@@ -186,7 +186,7 @@ final class PathReferenceSuite {
 		raw.note("sourceKind jvm-executed: paths, getStep and the distance field come from verbatim upstream PathFinder.");
 		raw.note("Every case lists setMapSize/find/getStep in order in input.calls, with the map id, endpoints and map bytes in input.maps.");
 		raw.note("'path': null means the upstream find() returned no Path (from==to or unreachable); it is never converted to an empty list.");
-		raw.note("The distance field is read after every call and stored in expected.distanceAfterCall; capacity is width*height.");
+		raw.note("The distance field is recorded after each successful find/getStep call. setMapSize and expected exceptions have no distance snapshot; capacity is width*height.");
 
 		ReferenceGrid m7Open = ReferenceGrid.of(M7_OPEN);
 		ReferenceGrid m7Split = ReferenceGrid.of(M7_SPLIT);
@@ -307,8 +307,8 @@ final class PathReferenceSuite {
 		doc.put("frozenObservations", ReferenceJsonWriter.strArray(List.of(
 				"distance[from] is not the shortest step count: buildDistanceMap assigns distance[n] unconditionally for n == from, so a later-processed neighbour overwrites the value. In path.straight-7x7 distance[from] = 5 while the returned path takes 4 steps and the best neighbour distance is 3. Do not use distance[from] as a path-length check.",
 				"path == null is upstream's only 'no path' representation; from == to and a genuinely unreachable target both produce null, so the caller must keep AlreadyAtTarget separate from unreachable.",
-				"setMapSize() reallocates distance without filling it, while buildDistanceMap fills it from maxVal; a failed build after a previous search leaves that previous search's values in place.",
-				"The row-start/row-end trim branches (step % width == 0 / (step+1) % width == 0) only run when the search expands a cell in the outer columns. Wall-ring maps never do that; path.open-border-* uses all-passable maps for real coverage, and their distance fields are wrap-sensitive.")));
+				"setMapSize() reallocates distance without filling it. from == to returns before the maxVal copy and preserves the previous workspace; an unreachable search still rebuilds a partial distance field.",
+				"The row-start/row-end trim branches only run when the search expands outer-column cells. path.open-border-* opens the side columns while keeping the top/bottom rows blocked; these are low-level probes outside the project's wall-ring input contract.")));
 		doc.put("sources", ReferenceJsonWriter.arr(
 				ReferenceJsonWriter.sourceRef(ReferenceJsonWriter.PATHFINDER_PATH, ReferenceJsonWriter.PATHFINDER_BLOB,
 						"verbatim upstream source compiled unmodified", SYMBOLS),
@@ -414,7 +414,7 @@ final class PathReferenceSuite {
 		c0.put("entryPoint", "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner " + ENTRY_ARGS);
 		c0.put("input", c.inputJson());
 		c0.put("expected", c.expectedJson(assertions));
-		c0.put("comparisonRule", "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path");
+		c0.put("comparisonRule", "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path");
 		c0.put("limitations", ReferenceJsonWriter.strArray(List.of(
 				limitation,
 				"Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",

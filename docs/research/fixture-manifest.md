@@ -187,11 +187,11 @@ pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action hash
 | --- | --- |
 | `rng/cases.json` | `0f96c043ecad375762a25f6c72b1e3eecb8c9e3e1947c948877040634083317a` |
 | `rng/raw.txt` | `82fedc6adf0ca075367177ae3fb4424acf4aab9ea05f9e1a14e3a38b7f466b81` |
-| `path/cases.json` | `f3a0b15ba94d079812c367858cc3e97ad1b7ef2af252673291c6cc4c71b5ff32` |
-| `path/raw.txt` | `6697b4819c74705b6881f9a0a58c07526d43e8c29fd6920bf737018ecbfb76ed` |
+| `path/cases.json` | `00212a09c02718bc45c2eb7c0874493042eac17294d18b7f90068c26bf8ad7b9` |
+| `path/raw.txt` | `99b5956dde1e6a30100a475b501ab4debe1748a821b618faef93f4fd93a32433` |
 | `fov/cases.json` | `6da35b9cded03bcf0ff6b6587c87136430e3375c1d5dbd93f5eb1de8fd280d66` |
 | `fov/raw.txt` | `a241df01734072b4180b084331e7931f2e04ffabd7b6e6912b174d2c14b86357` |
-| `manifest.sha256` | `e4379d42797e44f95fa61dee60aeb9d69b4633cdfd4134b7dcc54151b8e0597c` |
+| `manifest.sha256` | `73be691ef0fb698e3e6daaa38ba228aa1264eb49154d21fea19357ad9819c7ad` |
 
 ## 来源固定与篡改检测（REF-01 / REF-04 实测）
 
@@ -223,3 +223,9 @@ pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action hash
 - 核对 `path.open-border-*` 的 `borderColumnCellsWithFiniteDistance` 是否覆盖列 0 / 列 width-1。
 - 任取一张 `fov` 地图与距离，用原版 `castShadow` 重算，逐行对照 `visibleBitmap` 与 `visibleBitsSha256`
   （对 `boolean[]` 按行优先 1 字节/格取 SHA-256）。
+
+## Codex 元数据澄清与独立验收入口
+
+DeepSeek R1 的双生成记录对应实现提交 `43b888a` 与 manifest `e4379d4…`。随后 Codex 仅澄清快照范围、from==to 与不可达的区别、边界探针地图条件，并重新生成元数据；所有实际 API 返回值与位图保持一致。上方 SHA 表为当前文件。
+
+参考格式已沉淀为 [协议 v1](../contracts/reference-fixtures.md)；[仓库独立验收 CLI](../../tools/acceptance/upstream_reference/README.md) 直接按保存的输入调用原版，不复用生成 Suite。编译、复放、双生成、篡改与来源拒绝的实际记录由 Codex 验收报告归档。

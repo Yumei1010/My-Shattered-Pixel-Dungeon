@@ -23,8 +23,8 @@
   "frozenObservations": [
     "distance[from] is not the shortest step count: buildDistanceMap assigns distance[n] unconditionally for n == from, so a later-processed neighbour overwrites the value. In path.straight-7x7 distance[from] = 5 while the returned path takes 4 steps and the best neighbour distance is 3. Do not use distance[from] as a path-length check.",
     "path == null is upstream's only 'no path' representation; from == to and a genuinely unreachable target both produce null, so the caller must keep AlreadyAtTarget separate from unreachable.",
-    "setMapSize() reallocates distance without filling it, while buildDistanceMap fills it from maxVal; a failed build after a previous search leaves that previous search's values in place.",
-    "The row-start/row-end trim branches (step % width == 0 / (step+1) % width == 0) only run when the search expands a cell in the outer columns. Wall-ring maps never do that; path.open-border-* uses all-passable maps for real coverage, and their distance fields are wrap-sensitive."
+    "setMapSize() reallocates distance without filling it. from == to returns before the maxVal copy and preserves the previous workspace; an unreachable search still rebuilds a partial distance field.",
+    "The row-start/row-end trim branches only run when the search expands outer-column cells. path.open-border-* opens the side columns while keeping the top/bottom rows blocked; these are low-level probes outside the project's wall-ring input contract."
   ],
   "sources": [
     {
@@ -182,7 +182,7 @@
           "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "The walled ring keeps column 0 and column 6 impassable, so this case does not expand border cells; see path.open-border-* for that branch.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -321,7 +321,7 @@
           "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "The endpoints are inner cells (x=1, not x=0) next to the wall ring; this exercises the wall-side column but NOT the row-start trim branch, because no cell at x==0 is ever expanded. The trim branch is covered by path.open-border-left-trim-7x7.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -460,7 +460,7 @@
           "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "The endpoints are inner cells (x=5, not x=6) next to the wall ring; this exercises the wall-side column but NOT the row-end trim branch, because no cell at x==width-1 is ever expanded. The trim branch is covered by path.open-border-right-trim-9x9.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -595,7 +595,7 @@
           "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "Because the map is never built, PathFinder.distance keeps whatever it held before. Here setMapSize just allocated a zero-filled array, so the recorded field is all zeros; in a reused workspace the previous search values would remain (see path.search-reset-7x7).",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -730,7 +730,7 @@
           "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "The distance field keeps the partial values of the failed search, which is recorded verbatim.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -869,7 +869,7 @@
           "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "Expected 1-step diagonal path; a project rule that forbids corner cutting would be a registered behaviour difference, not a PathFinder result.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -1008,7 +1008,7 @@
           "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "Low-level behaviour only; whether an impassable start is a legal player intent belongs to a project-contract test.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -1147,7 +1147,7 @@
           "passableAtTo": false
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "Low-level behaviour only; the project must define its own target-validity contract.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -1292,7 +1292,7 @@
           "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "The walled ring keeps the outer columns impassable; see path.open-border-* for border expansion.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -1437,7 +1437,7 @@
           "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "Both routes have the same length, so only the exact cell sequence (and full distance field) disproves a tie-break difference.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -1582,7 +1582,7 @@
           "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "Endpoints are inner cells; no cell at x==0 is expanded, so the row-start trim branch is not covered here.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -1727,7 +1727,7 @@
           "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "Endpoints are inner cells; no cell at x==width-1 is expanded, so the row-end trim branch is not covered here.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -1868,7 +1868,7 @@
           "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "Full failed-search distance field is recorded.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -2013,7 +2013,7 @@
           "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "A path produced through the pinch is upstream behaviour; changing it is a project decision.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -2154,7 +2154,7 @@
           "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "Distance field must still be the untouched zero-filled array allocated by setMapSize.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -2299,7 +2299,7 @@
           "passableAtTo": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "Low-level behaviour only.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -2444,7 +2444,7 @@
           "passableAtTo": false
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "Low-level behaviour only.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -2586,7 +2586,7 @@
           "pathLengthEqualsChebyshev": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "from must stay strictly inside the grid because find()'s greedy walk reads distance[s + dir[i]] without bounds checks; only the target sits on the border column. Without the trim, neighbour indices would wrap between rows and the recorded distance field would change.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -2734,7 +2734,7 @@
           "pathLengthEqualsChebyshev": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "Same wrap-around sensitivity as the 7x7 variant; from stays interior so the greedy walk cannot index outside the array.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -2876,7 +2876,7 @@
           "pathLengthEqualsChebyshev": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "A missing wrap guard would either throw or create bogus row-crossing adjacencies; the Chebyshev property is the sensitivity check.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
@@ -3180,7 +3180,7 @@
           "fromEqualsToReturnedNull": true
         }
       },
-      "comparisonRule": "exact match of found/path cell sequence/getStep cell and of the full distance field after every call; path null must not be treated as an empty path",
+      "comparisonRule": "exact match of each recorded result and successful find/getStep distance snapshot; setMapSize and expected exceptions have no snapshot; path null must not be treated as an empty path",
       "limitations": [
         "The second search uses a different 7x7 map of the same size without setMapSize, which is exactly the shared-workspace condition under test.",
         "Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
