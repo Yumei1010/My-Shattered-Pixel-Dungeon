@@ -10,9 +10,9 @@
 
 | 组 | 状态 | 用例数 | fixture | 主要覆盖的验收项 |
 | --- | --- | ---: | --- | --- |
-| RNG | 已生成（R1 返工后重新生成） | 22 | `tests/fixtures/upstream/4.0.3/rng/` | RNG-01–07（见“未覆盖”） |
-| PATH | 已生成（R1 返工后重新生成） | 22 | `tests/fixtures/upstream/4.0.3/path/` | PATH-01–04 |
-| FOV | 已生成（R1 返工后仅补充调用元数据） | 14 | `tests/fixtures/upstream/4.0.3/fov/` | FOV-01–02、FOV-03 的“旧输出”部分 |
+| RNG | [Accepted · 7e00113](../acceptance/reports/R-001-7e00113.md) | 22 | `tests/fixtures/upstream/4.0.3/rng/` | RNG-01–07（见“未覆盖”） |
+| PATH | [Accepted · 7e00113](../acceptance/reports/R-001-7e00113.md) | 22 | `tests/fixtures/upstream/4.0.3/path/` | PATH-01–04 |
+| FOV | [Accepted · 7e00113](../acceptance/reports/R-001-7e00113.md) | 14 | `tests/fixtures/upstream/4.0.3/fov/` | FOV-01–02、FOV-03 的“旧输出”部分 |
 
 `manifest.sha256` 是本目录所有 fixture 文件的 SHA-256 清单，`-Action hash` 可只读核对。
 

@@ -1,6 +1,6 @@
 # R-001：原版参考数据与可重现工具
 
-**状态：Ready。下一包推荐 Gemini neon 接续；DeepSeek 可由用户独立分派支援。验收者：Codex。** M1-01 已验收，本包建立独立参考依据，不实现 C# 游戏算法。
+**状态：[Accepted · 7e00113](../acceptance/reports/R-001-7e00113.md)。** 本轮由用户明确授权的 CommandCode / DeepSeek 4.1 Flash 执行，Codex 独立验收；58 个案例及可复用只读验收入口已冻结。本包不实现 C# 游戏算法，后续更改仍须重新验收。
 
 ## 输入与固定基线
 

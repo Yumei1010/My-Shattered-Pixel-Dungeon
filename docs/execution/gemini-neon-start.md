@@ -1,6 +1,16 @@
-# 给 Gemini neon 的下一包：R-001
+# Gemini neon 交接入口
 
-用户手动转交以下提示词。M1-01 已对 `81083e3` [独立验收通过](../acceptance/reports/M1-01-81083e3.md)，首批素材定义和开发预览也已验收；下一步准备原版参考数据，数值生产包尚未解锁。
+R-001 已由本轮用户授权的 CommandCode / DeepSeek 4.1 Flash 完成，Codex 对 `7e00113` [复检通过](../acceptance/reports/R-001-7e00113.md)。无需再次执行下方历史提示词。
+
+- 分支：`codex/r001-reference-deepseek`；工作树：`C:/Users/0/.codex/worktrees/spd-r001-deepseek/My-Shattered-Pixel-Dungeon`。
+- 冻结提交：`7e001139d9b7461d01492faa856c835f1c9603e9`；后续验收/队列提交不改变参考数据。
+- 成果：[协议 v1](../contracts/reference-fixtures.md)、[只读验收器](../../tools/acceptance/upstream_reference/README.md)、三组 58 个案例。
+
+主工作区仍在 `gemini-neon/r-001-reference-fixtures`，`project.godot` 的未提交修改和 `tools/reference/` 四个旧草稿已保留。尚未合并或推送 main；主线协调集成时必须先保留和核对这些内容。
+
+下一步先由 Codex 激活 M1-02 公共 API、状态恢复与楼层 seed 验收边界，并明确已集成的基线；转为 Ready 后才发布给 Gemini neon 的具体开工提示词。当前不授权产品编码或自动模型调用。
+
+## 历史 R-001 提示词（已完成，不再派发）
 
 ```text
 你是本项目主力执行者 Gemini neon。项目目录：
