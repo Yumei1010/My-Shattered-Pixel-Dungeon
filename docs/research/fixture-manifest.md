@@ -1,0 +1,99 @@
+# 原版参考数据清单（R-001）
+
+固定基线：`00-Evan/shattered-pixel-dungeon`，提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，版本 4.0.3（versionCode 932）。
+生成与复验工具：[`tools/reference/`](../../tools/reference/README.md)。本页只登记**实际执行过**的原版参考数据，
+不把计划或 C# 实现结果写成本页内容。
+
+## 当前状态（按组独立验收）
+
+| 组 | 状态 | 用例数 | fixture | 主要覆盖的验收项 |
+| --- | --- | ---: | --- | --- |
+| RNG | 已生成（本页 1 号检查点） | 20 | `tests/fixtures/upstream/4.0.3/rng/` | RNG-01–07（见“未覆盖”） |
+| PATH | 本检查点未生成 | 0 | — | PATH-01–04 |
+| FOV | 本检查点未生成 | 0 | — | FOV-01–02、FOV-03 的“旧输出”部分 |
+
+`manifest.sha256` 是本目录所有 fixture 文件的 SHA-256 清单，`-Action hash` 可只读核对。
+
+## 数据来源与分类
+
+三组数据的目标分类均为 `jvm-executed`：由固定提交的原版 Java 源码在 JDK 21.0.13.1 上真实执行得到。
+本页不包含 `source-derived` 或 `project-contract` 条目；项目新增校验（如显式 `AlreadyAtTarget`、跨图工作区隔离、
+RNG 状态序列化）不由原版 golden 证明，需由对应实现任务的测试承担。
+
+逐字节来源：
+
+| 文件 | Git blob | 用途 |
+| --- | --- | --- |
+| `SPD-classes/src/main/java/com/watabou/utils/Random.java` | `38c1fe541f00b77376cf5492a84972a80b11338a` | RNG 序列、Float 位模式、scoped generator 栈 |
+| `SPD-classes/src/main/java/com/watabou/utils/PathFinder.java` | `20a2045ad2f93206da709e2e72f08e902783440c` | 路径、getStep、distance 场 |
+| `SPD-classes/src/main/java/com/watabou/utils/BArray.java` | `3ca2d4b70d7da354176884e305218836f871c268` | `setFalse`（FOV 输出清空）与路径辅助 |
+| `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.java` | `ad82a88169f8e3da337cf505ab737e51baa6bad5` | 可见位图 |
+
+源码经 `git cat-file blob <commit>:<path>` 以原始字节导出并用 `git hash-object --no-filters` 复核，
+与 `docs/research/source-inventory.json` 的 `gitBlob` 一致；诊断占位只有
+`com.watabou.noosa.Game.reportException` 与 `com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon.reportException`
+两个记录器，理由与限制见工具 README。
+
+## RNG 组
+
+fixture：`tests/fixtures/upstream/4.0.3/rng/cases.json`（结构化输入/expected/比较规则/限制）与
+`rng/raw.txt`（JVM 逐行原始输出，含每个 Float 的位模式）。
+
+覆盖符号：`pushGenerator(long)`、`pushGenerator()`、`popGenerator()`、`resetGenerators()`、`Float()`、
+`Float(boolean)`、`Float(float)`、`Float(float,float)`、`NormalFloat(float,float)`、`Int()`、`Int(boolean)`、
+`Int(int)`、`Int(int,boolean)`、`Int(int,int)`、`IntRange(int,int)`、`NormalIntRange(int,int)`、`Long()`、`Long(boolean)`。
+
+| caseId | 覆盖点 |
+| --- | --- |
+| `rng.seed.{0,1,neg-1,neg-9223372036854775808,9223372036854775807,20250101}.mixed` | 六个 seed（含 `long.Min/Max`）上的 15 步 Int/Long/Float 混合序列；同 seed 的 `Int(max)` 区间观测 |
+| `rng.upper-bound.exclusive-vs-inclusive` | `Int(1,5)` 上界不含 vs `IntRange(1,5)` 上界包含 vs `Int(5)` |
+| `rng.normal-int-range` | `NormalIntRange(0,10)` 两次 Float 消费、`NormalIntRange(5,5)` 退化区间、`NormalFloat` |
+| `rng.int-max.{1,2,3,17,1000}` | 正 bound（含非 2 次幂），保存后续 `Long`/`Int(97)` 接续值以间接约束拒绝采样消费次数 |
+| `rng.int-max.non-positive.{0,-1,-2147483648}` | `max<=0` 返回 0 且**不消费**：与同 seed 去掉该调用的基线序列逐值相等（`consumedNothing`） |
+| `rng.scoped.parent-child` | 父取样 → 压子源 → 子消费 → 弹栈 → 父继续；父序列等于无子源基线 |
+| `rng.scoped.nested-two-levels` | 两层嵌套（root/mid/leaf），每层弹栈后都等于各自无嵌套基线 |
+| `rng.scoped.pop-last-guard` | 单 generator 栈上 `popGenerator()` 报告 `RuntimeException` 且不弹出，底层 generator 仍可用 |
+| `rng.base-generator-isolation` | `Float(false)`/`Int(false)`/`Long(false)`/`Int(max,false)` 不推进已播种栈顶 |
+
+关键冻结事实（均来自执行结果）：
+
+- `Int(max<=0)` 返回 0 且消费 0 次；接续序列与基线完全相同。
+- scoped 子源不推进父源：父序列在弹栈后与无子源基线逐值一致（单层与两层嵌套均成立）。
+- 未播种底层 generator 的数值不确定，因此不进 golden；只冻结“不推进顶层”的隔离性质。
+- 每个 Float 以 `bitsHex32` 记录（例如 seed 0 第一个 `Float()` = `0x3EC53784`），比较以位为准。
+
+RNG 组未覆盖：`chances` / `shuffle` / `element` 封装；`Dungeon.seedForDepth`（RNG-09，需要 Dungeon 依赖图）；
+`nextInt(bound)` 的内部拒绝采样次数不可从公开 API 直接观测，只能由接续值间接约束；RNG-08（状态导出/恢复）
+与 RNG-10（纯表现不消费）属于项目契约，不由原版 golden 证明。
+
+## 实际运行命令
+
+```powershell
+# 生成 RNG 组（本检查点）
+pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action generate -Group rng
+# 复验（两次生成稳定 + 与提交内容一致）
+pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action verify -Group rng
+# 只读哈希
+pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action hash
+```
+
+环境：Windows，PowerShell 7.6.9，`javac 21.0.13.1`（Temurin 21.0.13.1+2-LTS）。JVM/机器信息另存
+`artifacts/reference-logs/<UTC>-<id>/environment.txt`，不进入 fixture。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| `rng/cases.json` | `c9b2bca3198c23020d43e7338258fb6a47f8dd2bde069d2cea3386378e02a5b5` |
+| `rng/raw.txt` | `2dc01b39929a30e4d7c4325e1b1aec86c81c64232a41f69094d633a224fda7bb` |
+| `manifest.sha256` | `88c20d66f1f34468d15f54d5e16b26117bd52ec9f71ad89d9871970e1563756b` |
+
+## 篡改与漂移检测（REF-04 实测）
+
+1. 把 `rng/cases.json` 中 `"returnsZero": true` 改为 `false` 后复验：退出码 1，输出
+   `content mismatch ... first difference at line 2680` 与 `fixture file does not match manifest`，fixture 未被改写。
+2. 用不匹配的 `-ExpectedCommit` 复验：退出码 2，输出 `REF-01: refusing to generate reference data from a moving checkout`。
+
+## Codex 抽取复验建议
+
+- 任取一个 seed 的 `rng.seed.*.mixed`，用原版 `pushGenerator(seed)` 按 `input.steps` 顺序调用，逐值对照。
+- 取一个 `rng.int-max.non-positive.*`，确认返回值 0 且接续值与基线相同。
+- 核对 `raw.txt` 中的 `bitsHex32` 与 `cases.json` 的 `expected` 一致。

@@ -1,0 +1,3390 @@
+{
+  "schemaVersion": 1,
+  "group": "rng",
+  "upstreamBaseline": {
+    "repository": "https://github.com/00-Evan/shattered-pixel-dungeon",
+    "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+    "version": "4.0.3",
+    "versionCode": 932
+  },
+  "entryClass": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner",
+  "entryArgs": "--group rng",
+  "rawOutputFile": "raw.txt",
+  "sources": [
+    {
+      "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+      "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+      "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+      "usage": "verbatim upstream source compiled unmodified",
+      "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+    }
+  ],
+  "diagnosticAdaptations": [
+    {
+      "path": "tools/reference/java/stubs/com/watabou/noosa/Game.java",
+      "reason": "Random.popGenerator() calls com.watabou.noosa.Game.reportException(Throwable); the real class pulls in the libGDX/Android runtime.",
+      "limitation": "Recorder only: stores reported throwables in memory for the harness. No RNG, stack, path, FOV, or gameplay logic."
+    }
+  ],
+  "uncovered": [
+    "Random.chances/shuffle/element wrappers are not covered by this group.",
+    "Dungeon.seedForDepth (S01) needs the Android/Dungeon graph and is not covered here; RNG-09 stays open.",
+    "The number of internal java.util.Random next() draws consumed by rejection sampling is not directly observable through the public API; it is implicitly covered because later values in the same scenario depend on the actual consume count."
+  ],
+  "caseCount": 20,
+  "cases": [
+    {
+      "caseId": "rng.seed.0.mixed",
+      "sourceKind": "jvm-executed",
+      "description": "Mixed Int/Long/Float sequence for one long seed; covers RNG-01, RNG-02, RNG-03, RNG-05, RNG-06.",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 2
+          },
+          {
+            "op": "IntMax",
+            "argA": 3
+          },
+          {
+            "op": "IntMax",
+            "argA": 17
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 5,
+            "argB": 17
+          },
+          {
+            "op": "IntRange",
+            "argA": 3,
+            "argB": 9
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10
+          },
+          {
+            "op": "Int"
+          },
+          {
+            "op": "Long"
+          },
+          {
+            "op": "Float"
+          },
+          {
+            "op": "FloatMax",
+            "argA": 4
+          },
+          {
+            "op": "FloatRange",
+            "argA": -2,
+            "argB": 2
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 3
+          },
+          {
+            "op": "Long"
+          }
+        ]
+      },
+      "expected": {
+        "seed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 1,
+            "value": 0
+          },
+          {
+            "op": "IntMax",
+            "argA": 2,
+            "value": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 3,
+            "value": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 17,
+            "value": 2
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000,
+            "value": 515
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 5,
+            "argB": 17,
+            "value": 10
+          },
+          {
+            "op": "IntRange",
+            "argA": 3,
+            "argB": 9,
+            "value": 5
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10,
+            "value": 3
+          },
+          {
+            "op": "Int",
+            "value": -938301587
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "6146794652083548235",
+              "hex64": "554DCD2B40B5F04B"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3EC53784",
+              "text": "0.38518918"
+            }
+          },
+          {
+            "op": "FloatMax",
+            "argA": 4,
+            "value": {
+              "bitsHex32": "401CEFE9",
+              "text": "2.452143"
+            }
+          },
+          {
+            "op": "FloatRange",
+            "argA": -2,
+            "argB": 2,
+            "value": {
+              "bitsHex32": "3FF83D26",
+              "text": "1.9393661"
+            }
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 3,
+            "value": {
+              "bitsHex32": "4032C090",
+              "text": "2.793003"
+            }
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "425784808157066482",
+              "hex64": "05E8B106F0F5B4F2"
+            }
+          }
+        ],
+        "returnedRangeObservations": [
+          {
+            "draw": 0,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 1,
+            "intMax17": 2,
+            "intMax1000": 515,
+            "intMinMax5_17": 10,
+            "intRange3_9": 5,
+            "float": {
+              "bitsHex32": "3DEFA128",
+              "text": "0.1170066"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 1,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 2,
+            "intMax17": 16,
+            "intMax1000": 473,
+            "intMinMax5_17": 15,
+            "intRange3_9": 7,
+            "float": {
+              "bitsHex32": "3F7B9A0F",
+              "text": "0.9828195"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 2,
+            "intMax1": 0,
+            "intMax2": 0,
+            "intMax3": 2,
+            "intMax17": 6,
+            "intMax1000": 143,
+            "intMinMax5_17": 5,
+            "intRange3_9": 6,
+            "float": {
+              "bitsHex32": "3EBC6750",
+              "text": "0.3679757"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 3,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 0,
+            "intMax17": 9,
+            "intMax1000": 692,
+            "intMinMax5_17": 16,
+            "intRange3_9": 3,
+            "float": {
+              "bitsHex32": "3F101D78",
+              "text": "0.56294966"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          }
+        ]
+      },
+      "comparisonRule": "exact match of every recorded value: ints in decimal, longs by dec+hex64, floats by raw IEEE-754 bitsHex32",
+      "limitations": [
+        "java.util.Random scratch consumption inside nextInt(bound) is only observable through the continuation values.",
+        "Float text field uses Float.toString(); bit comparison is authoritative."
+      ]
+    },
+    {
+      "caseId": "rng.seed.1.mixed",
+      "sourceKind": "jvm-executed",
+      "description": "Mixed Int/Long/Float sequence for one long seed; covers RNG-01, RNG-02, RNG-03, RNG-05, RNG-06.",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "1",
+          "hex64": "0000000000000001"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 2
+          },
+          {
+            "op": "IntMax",
+            "argA": 3
+          },
+          {
+            "op": "IntMax",
+            "argA": 17
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 5,
+            "argB": 17
+          },
+          {
+            "op": "IntRange",
+            "argA": 3,
+            "argB": 9
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10
+          },
+          {
+            "op": "Int"
+          },
+          {
+            "op": "Long"
+          },
+          {
+            "op": "Float"
+          },
+          {
+            "op": "FloatMax",
+            "argA": 4
+          },
+          {
+            "op": "FloatRange",
+            "argA": -2,
+            "argB": 2
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 3
+          },
+          {
+            "op": "Long"
+          }
+        ]
+      },
+      "expected": {
+        "seed": {
+          "dec": "1",
+          "hex64": "0000000000000001"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 1,
+            "value": 0
+          },
+          {
+            "op": "IntMax",
+            "argA": 2,
+            "value": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 3,
+            "value": 0
+          },
+          {
+            "op": "IntMax",
+            "argA": 17,
+            "value": 5
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000,
+            "value": 401
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 5,
+            "argB": 17,
+            "value": 8
+          },
+          {
+            "op": "IntRange",
+            "argA": 3,
+            "argB": 9,
+            "value": 9
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10,
+            "value": 3
+          },
+          {
+            "op": "Int",
+            "value": -140272461
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "-8947671207897652788",
+              "hex64": "83D37C71764521CC"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3E90DA30",
+              "text": "0.28291464"
+            }
+          },
+          {
+            "op": "FloatMax",
+            "argA": 4,
+            "value": {
+              "bitsHex32": "402375E2",
+              "text": "2.55407"
+            }
+          },
+          {
+            "op": "FloatRange",
+            "argA": -2,
+            "argB": 2,
+            "value": {
+              "bitsHex32": "3FF807E2",
+              "text": "1.9377406"
+            }
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 3,
+            "value": {
+              "bitsHex32": "3FF52A3C",
+              "text": "1.9153514"
+            }
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "-3179706002174730270",
+              "hex64": "D3DF6A3CE2329FE2"
+            }
+          }
+        ],
+        "returnedRangeObservations": [
+          {
+            "draw": 0,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 0,
+            "intMax17": 5,
+            "intMax1000": 401,
+            "intMinMax5_17": 8,
+            "intRange3_9": 9,
+            "float": {
+              "bitsHex32": "3E75A4DC",
+              "text": "0.2398867"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 1,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 1,
+            "intMax17": 8,
+            "intMax1000": 660,
+            "intMinMax5_17": 9,
+            "intRange3_9": 4,
+            "float": {
+              "bitsHex32": "3F2C9F34",
+              "text": "0.67430425"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 2,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 2,
+            "intMax17": 4,
+            "intMax1000": 312,
+            "intMinMax5_17": 9,
+            "intRange3_9": 4,
+            "float": {
+              "bitsHex32": "3F6E57A1",
+              "text": "0.9310246"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 3,
+            "intMax1": 0,
+            "intMax2": 0,
+            "intMax3": 0,
+            "intMax17": 15,
+            "intMax1000": 361,
+            "intMinMax5_17": 14,
+            "intRange3_9": 6,
+            "float": {
+              "bitsHex32": "3EB7D6EC",
+              "text": "0.3590616"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          }
+        ]
+      },
+      "comparisonRule": "exact match of every recorded value: ints in decimal, longs by dec+hex64, floats by raw IEEE-754 bitsHex32",
+      "limitations": [
+        "java.util.Random scratch consumption inside nextInt(bound) is only observable through the continuation values.",
+        "Float text field uses Float.toString(); bit comparison is authoritative."
+      ]
+    },
+    {
+      "caseId": "rng.seed.neg-1.mixed",
+      "sourceKind": "jvm-executed",
+      "description": "Mixed Int/Long/Float sequence for one long seed; covers RNG-01, RNG-02, RNG-03, RNG-05, RNG-06.",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "-1",
+          "hex64": "FFFFFFFFFFFFFFFF"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 2
+          },
+          {
+            "op": "IntMax",
+            "argA": 3
+          },
+          {
+            "op": "IntMax",
+            "argA": 17
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 5,
+            "argB": 17
+          },
+          {
+            "op": "IntRange",
+            "argA": 3,
+            "argB": 9
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10
+          },
+          {
+            "op": "Int"
+          },
+          {
+            "op": "Long"
+          },
+          {
+            "op": "Float"
+          },
+          {
+            "op": "FloatMax",
+            "argA": 4
+          },
+          {
+            "op": "FloatRange",
+            "argA": -2,
+            "argB": 2
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 3
+          },
+          {
+            "op": "Long"
+          }
+        ]
+      },
+      "expected": {
+        "seed": {
+          "dec": "-1",
+          "hex64": "FFFFFFFFFFFFFFFF"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 1,
+            "value": 0
+          },
+          {
+            "op": "IntMax",
+            "argA": 2,
+            "value": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 3,
+            "value": 2
+          },
+          {
+            "op": "IntMax",
+            "argA": 17,
+            "value": 12
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000,
+            "value": 60
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 5,
+            "argB": 17,
+            "value": 12
+          },
+          {
+            "op": "IntRange",
+            "argA": 3,
+            "argB": 9,
+            "value": 5
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10,
+            "value": 1
+          },
+          {
+            "op": "Int",
+            "value": 252934881
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "7612788349138068832",
+              "hex64": "69A60EAB549B6560"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3F7EDAF3",
+              "text": "0.9955284"
+            }
+          },
+          {
+            "op": "FloatMax",
+            "argA": 4,
+            "value": {
+              "bitsHex32": "4059E142",
+              "text": "3.4043736"
+            }
+          },
+          {
+            "op": "FloatRange",
+            "argA": -2,
+            "argB": 2,
+            "value": {
+              "bitsHex32": "BF98DCE4",
+              "text": "-1.194241"
+            }
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 3,
+            "value": {
+              "bitsHex32": "4001C4C2",
+              "text": "2.0276341"
+            }
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "5413165555505225376",
+              "hex64": "4B1F6D647E44DEA0"
+            }
+          }
+        ],
+        "returnedRangeObservations": [
+          {
+            "draw": 0,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 2,
+            "intMax17": 12,
+            "intMax1000": 60,
+            "intMinMax5_17": 12,
+            "intRange3_9": 5,
+            "float": {
+              "bitsHex32": "3E555ED8",
+              "text": "0.20836961"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 1,
+            "intMax1": 0,
+            "intMax2": 0,
+            "intMax3": 1,
+            "intMax17": 14,
+            "intMax1000": 985,
+            "intMinMax5_17": 8,
+            "intRange3_9": 4,
+            "float": {
+              "bitsHex32": "3F6F260F",
+              "text": "0.9341745"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 2,
+            "intMax1": 0,
+            "intMax2": 0,
+            "intMax3": 0,
+            "intMax17": 0,
+            "intMax1000": 955,
+            "intMinMax5_17": 5,
+            "intRange3_9": 6,
+            "float": {
+              "bitsHex32": "3EE76094",
+              "text": "0.4519087"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 3,
+            "intMax1": 0,
+            "intMax2": 0,
+            "intMax3": 0,
+            "intMax17": 6,
+            "intMax1000": 175,
+            "intMinMax5_17": 7,
+            "intRange3_9": 6,
+            "float": {
+              "bitsHex32": "3E581180",
+              "text": "0.21100426"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          }
+        ]
+      },
+      "comparisonRule": "exact match of every recorded value: ints in decimal, longs by dec+hex64, floats by raw IEEE-754 bitsHex32",
+      "limitations": [
+        "java.util.Random scratch consumption inside nextInt(bound) is only observable through the continuation values.",
+        "Float text field uses Float.toString(); bit comparison is authoritative."
+      ]
+    },
+    {
+      "caseId": "rng.seed.neg-9223372036854775808.mixed",
+      "sourceKind": "jvm-executed",
+      "description": "Mixed Int/Long/Float sequence for one long seed; covers RNG-01, RNG-02, RNG-03, RNG-05, RNG-06.",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "-9223372036854775808",
+          "hex64": "8000000000000000"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 2
+          },
+          {
+            "op": "IntMax",
+            "argA": 3
+          },
+          {
+            "op": "IntMax",
+            "argA": 17
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 5,
+            "argB": 17
+          },
+          {
+            "op": "IntRange",
+            "argA": 3,
+            "argB": 9
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10
+          },
+          {
+            "op": "Int"
+          },
+          {
+            "op": "Long"
+          },
+          {
+            "op": "Float"
+          },
+          {
+            "op": "FloatMax",
+            "argA": 4
+          },
+          {
+            "op": "FloatRange",
+            "argA": -2,
+            "argB": 2
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 3
+          },
+          {
+            "op": "Long"
+          }
+        ]
+      },
+      "expected": {
+        "seed": {
+          "dec": "-9223372036854775808",
+          "hex64": "8000000000000000"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 1,
+            "value": 0
+          },
+          {
+            "op": "IntMax",
+            "argA": 2,
+            "value": 0
+          },
+          {
+            "op": "IntMax",
+            "argA": 3,
+            "value": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 17,
+            "value": 13
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000,
+            "value": 652
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 5,
+            "argB": 17,
+            "value": 5
+          },
+          {
+            "op": "IntRange",
+            "argA": 3,
+            "argB": 9,
+            "value": 6
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10,
+            "value": 8
+          },
+          {
+            "op": "Int",
+            "value": -1657150401
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "4582903186543755025",
+              "hex64": "3F99BE2AB9F23F11"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3EE847C2",
+              "text": "0.45367247"
+            }
+          },
+          {
+            "op": "FloatMax",
+            "argA": 4,
+            "value": {
+              "bitsHex32": "3FA5A02E",
+              "text": "1.2939508"
+            }
+          },
+          {
+            "op": "FloatRange",
+            "argA": -2,
+            "argB": 2,
+            "value": {
+              "bitsHex32": "BFDAC31C",
+              "text": "-1.7090793"
+            }
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 3,
+            "value": {
+              "bitsHex32": "3FB593DE",
+              "text": "1.418575"
+            }
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "-5147626707768765682",
+              "hex64": "B88FF4C85721130E"
+            }
+          }
+        ],
+        "returnedRangeObservations": [
+          {
+            "draw": 0,
+            "intMax1": 0,
+            "intMax2": 0,
+            "intMax3": 1,
+            "intMax17": 13,
+            "intMax1000": 652,
+            "intMinMax5_17": 5,
+            "intRange3_9": 6,
+            "float": {
+              "bitsHex32": "3F72702C",
+              "text": "0.9470241"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 1,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 2,
+            "intMax17": 15,
+            "intMax1000": 318,
+            "intMinMax5_17": 15,
+            "intRange3_9": 9,
+            "float": {
+              "bitsHex32": "3F532850",
+              "text": "0.82483387"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 2,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 0,
+            "intMax17": 14,
+            "intMax1000": 664,
+            "intMinMax5_17": 7,
+            "intRange3_9": 4,
+            "float": {
+              "bitsHex32": "3EA96802",
+              "text": "0.33087164"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 3,
+            "intMax1": 0,
+            "intMax2": 0,
+            "intMax3": 1,
+            "intMax17": 7,
+            "intMax1000": 301,
+            "intMinMax5_17": 7,
+            "intRange3_9": 9,
+            "float": {
+              "bitsHex32": "3E67AC80",
+              "text": "0.22624397"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          }
+        ]
+      },
+      "comparisonRule": "exact match of every recorded value: ints in decimal, longs by dec+hex64, floats by raw IEEE-754 bitsHex32",
+      "limitations": [
+        "java.util.Random scratch consumption inside nextInt(bound) is only observable through the continuation values.",
+        "Float text field uses Float.toString(); bit comparison is authoritative."
+      ]
+    },
+    {
+      "caseId": "rng.seed.9223372036854775807.mixed",
+      "sourceKind": "jvm-executed",
+      "description": "Mixed Int/Long/Float sequence for one long seed; covers RNG-01, RNG-02, RNG-03, RNG-05, RNG-06.",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "9223372036854775807",
+          "hex64": "7FFFFFFFFFFFFFFF"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 2
+          },
+          {
+            "op": "IntMax",
+            "argA": 3
+          },
+          {
+            "op": "IntMax",
+            "argA": 17
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 5,
+            "argB": 17
+          },
+          {
+            "op": "IntRange",
+            "argA": 3,
+            "argB": 9
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10
+          },
+          {
+            "op": "Int"
+          },
+          {
+            "op": "Long"
+          },
+          {
+            "op": "Float"
+          },
+          {
+            "op": "FloatMax",
+            "argA": 4
+          },
+          {
+            "op": "FloatRange",
+            "argA": -2,
+            "argB": 2
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 3
+          },
+          {
+            "op": "Long"
+          }
+        ]
+      },
+      "expected": {
+        "seed": {
+          "dec": "9223372036854775807",
+          "hex64": "7FFFFFFFFFFFFFFF"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 1,
+            "value": 0
+          },
+          {
+            "op": "IntMax",
+            "argA": 2,
+            "value": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 3,
+            "value": 2
+          },
+          {
+            "op": "IntMax",
+            "argA": 17,
+            "value": 15
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000,
+            "value": 183
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 5,
+            "argB": 17,
+            "value": 7
+          },
+          {
+            "op": "IntRange",
+            "argA": 3,
+            "argB": 9,
+            "value": 6
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10,
+            "value": 4
+          },
+          {
+            "op": "Int",
+            "value": -871884117
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "5961255836642924631",
+              "hex64": "52BAA2996E535857"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3E96C1F4",
+              "text": "0.2944485"
+            }
+          },
+          {
+            "op": "FloatMax",
+            "argA": 4,
+            "value": {
+              "bitsHex32": "3F455F98",
+              "text": "0.7709899"
+            }
+          },
+          {
+            "op": "FloatRange",
+            "argA": -2,
+            "argB": 2,
+            "value": {
+              "bitsHex32": "BF1EAB40",
+              "text": "-0.61980057"
+            }
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 3,
+            "value": {
+              "bitsHex32": "3FB18A22",
+              "text": "1.387028"
+            }
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "-4742173185455815496",
+              "hex64": "BE306A9CE98604B8"
+            }
+          }
+        ],
+        "returnedRangeObservations": [
+          {
+            "draw": 0,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 2,
+            "intMax17": 15,
+            "intMax1000": 183,
+            "intMinMax5_17": 7,
+            "intRange3_9": 6,
+            "float": {
+              "bitsHex32": "3F10BF9F",
+              "text": "0.5654239"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 1,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 0,
+            "intMax17": 5,
+            "intMax1000": 330,
+            "intMinMax5_17": 5,
+            "intRange3_9": 9,
+            "float": {
+              "bitsHex32": "3EED6140",
+              "text": "0.46363258"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 2,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 0,
+            "intMax17": 15,
+            "intMax1000": 954,
+            "intMinMax5_17": 13,
+            "intRange3_9": 6,
+            "float": {
+              "bitsHex32": "3F5EAD13",
+              "text": "0.8698284"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 3,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 1,
+            "intMax17": 14,
+            "intMax1000": 764,
+            "intMinMax5_17": 6,
+            "intRange3_9": 5,
+            "float": {
+              "bitsHex32": "3EF59B66",
+              "text": "0.47970122"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          }
+        ]
+      },
+      "comparisonRule": "exact match of every recorded value: ints in decimal, longs by dec+hex64, floats by raw IEEE-754 bitsHex32",
+      "limitations": [
+        "java.util.Random scratch consumption inside nextInt(bound) is only observable through the continuation values.",
+        "Float text field uses Float.toString(); bit comparison is authoritative."
+      ]
+    },
+    {
+      "caseId": "rng.seed.20250101.mixed",
+      "sourceKind": "jvm-executed",
+      "description": "Mixed Int/Long/Float sequence for one long seed; covers RNG-01, RNG-02, RNG-03, RNG-05, RNG-06.",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "20250101",
+          "hex64": "000000000134FDF5"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 2
+          },
+          {
+            "op": "IntMax",
+            "argA": 3
+          },
+          {
+            "op": "IntMax",
+            "argA": 17
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 5,
+            "argB": 17
+          },
+          {
+            "op": "IntRange",
+            "argA": 3,
+            "argB": 9
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10
+          },
+          {
+            "op": "Int"
+          },
+          {
+            "op": "Long"
+          },
+          {
+            "op": "Float"
+          },
+          {
+            "op": "FloatMax",
+            "argA": 4
+          },
+          {
+            "op": "FloatRange",
+            "argA": -2,
+            "argB": 2
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 3
+          },
+          {
+            "op": "Long"
+          }
+        ]
+      },
+      "expected": {
+        "seed": {
+          "dec": "20250101",
+          "hex64": "000000000134FDF5"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 1,
+            "value": 0
+          },
+          {
+            "op": "IntMax",
+            "argA": 2,
+            "value": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 3,
+            "value": 2
+          },
+          {
+            "op": "IntMax",
+            "argA": 17,
+            "value": 11
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000,
+            "value": 599
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 5,
+            "argB": 17,
+            "value": 7
+          },
+          {
+            "op": "IntRange",
+            "argA": 3,
+            "argB": 9,
+            "value": 8
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10,
+            "value": 4
+          },
+          {
+            "op": "Int",
+            "value": -1115476931
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "-5641752044117641178",
+              "hex64": "B1B478683B88B826"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3EDF57FC",
+              "text": "0.43621814"
+            }
+          },
+          {
+            "op": "FloatMax",
+            "argA": 4,
+            "value": {
+              "bitsHex32": "403BF3D4",
+              "text": "2.936757"
+            }
+          },
+          {
+            "op": "FloatRange",
+            "argA": -2,
+            "argB": 2,
+            "value": {
+              "bitsHex32": "3F93CE60",
+              "text": "1.1547356"
+            }
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 3,
+            "value": {
+              "bitsHex32": "40346AFF",
+              "text": "2.8190305"
+            }
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "-7947429888838830705",
+              "hex64": "91B50E9F9670758F"
+            }
+          }
+        ],
+        "returnedRangeObservations": [
+          {
+            "draw": 0,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 2,
+            "intMax17": 11,
+            "intMax1000": 599,
+            "intMinMax5_17": 7,
+            "intRange3_9": 8,
+            "float": {
+              "bitsHex32": "3EDD5CF0",
+              "text": "0.43234968"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 1,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 1,
+            "intMax17": 13,
+            "intMax1000": 450,
+            "intMinMax5_17": 8,
+            "intRange3_9": 9,
+            "float": {
+              "bitsHex32": "3F6672DD",
+              "text": "0.9001902"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 2,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 1,
+            "intMax17": 15,
+            "intMax1000": 232,
+            "intMinMax5_17": 7,
+            "intRange3_9": 9,
+            "float": {
+              "bitsHex32": "3F13D503",
+              "text": "0.57746905"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          },
+          {
+            "draw": 3,
+            "intMax1": 0,
+            "intMax2": 1,
+            "intMax3": 0,
+            "intMax17": 4,
+            "intMax1000": 464,
+            "intMinMax5_17": 5,
+            "intRange3_9": 6,
+            "float": {
+              "bitsHex32": "3EC8F120",
+              "text": "0.39246464"
+            },
+            "inRange.intMax1": true,
+            "inRange.intMax2": true,
+            "inRange.intMax3": true,
+            "inRange.intMax17": true,
+            "inRange.intMax1000": true,
+            "inRange.intMinMax5_17": true,
+            "inRange.intRange3_9": true,
+            "inRange.float": true
+          }
+        ]
+      },
+      "comparisonRule": "exact match of every recorded value: ints in decimal, longs by dec+hex64, floats by raw IEEE-754 bitsHex32",
+      "limitations": [
+        "java.util.Random scratch consumption inside nextInt(bound) is only observable through the continuation values.",
+        "Float text field uses Float.toString(); bit comparison is authoritative."
+      ]
+    },
+    {
+      "caseId": "rng.upper-bound.exclusive-vs-inclusive",
+      "sourceKind": "jvm-executed",
+      "description": "Int(min,max) vs IntRange(min,max) vs Int(max) upper-bound semantics (RNG-05).",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "steps": [
+          {
+            "op": "IntMinMax",
+            "argA": 1,
+            "argB": 5
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 1,
+            "argB": 5
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 1,
+            "argB": 5
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 1,
+            "argB": 5
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 1,
+            "argB": 5
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 1,
+            "argB": 5
+          },
+          {
+            "op": "IntRange",
+            "argA": 1,
+            "argB": 5
+          },
+          {
+            "op": "IntRange",
+            "argA": 1,
+            "argB": 5
+          },
+          {
+            "op": "IntRange",
+            "argA": 1,
+            "argB": 5
+          },
+          {
+            "op": "IntRange",
+            "argA": 1,
+            "argB": 5
+          },
+          {
+            "op": "IntRange",
+            "argA": 1,
+            "argB": 5
+          },
+          {
+            "op": "IntRange",
+            "argA": 1,
+            "argB": 5
+          },
+          {
+            "op": "IntMax",
+            "argA": 5
+          },
+          {
+            "op": "IntMax",
+            "argA": 5
+          },
+          {
+            "op": "IntMax",
+            "argA": 5
+          },
+          {
+            "op": "IntMax",
+            "argA": 5
+          }
+        ]
+      },
+      "expected": {
+        "seed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "steps": [
+          {
+            "op": "IntMinMax",
+            "argA": 1,
+            "argB": 5,
+            "value": 3
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 1,
+            "argB": 5,
+            "value": 4
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 1,
+            "argB": 5,
+            "value": 1
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 1,
+            "argB": 5,
+            "value": 3
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 1,
+            "argB": 5,
+            "value": 3
+          },
+          {
+            "op": "IntMinMax",
+            "argA": 1,
+            "argB": 5,
+            "value": 2
+          },
+          {
+            "op": "IntRange",
+            "argA": 1,
+            "argB": 5,
+            "value": 2
+          },
+          {
+            "op": "IntRange",
+            "argA": 1,
+            "argB": 5,
+            "value": 2
+          },
+          {
+            "op": "IntRange",
+            "argA": 1,
+            "argB": 5,
+            "value": 5
+          },
+          {
+            "op": "IntRange",
+            "argA": 1,
+            "argB": 5,
+            "value": 5
+          },
+          {
+            "op": "IntRange",
+            "argA": 1,
+            "argB": 5,
+            "value": 3
+          },
+          {
+            "op": "IntRange",
+            "argA": 1,
+            "argB": 5,
+            "value": 3
+          },
+          {
+            "op": "IntMax",
+            "argA": 5,
+            "value": 3
+          },
+          {
+            "op": "IntMax",
+            "argA": 5,
+            "value": 2
+          },
+          {
+            "op": "IntMax",
+            "argA": 5,
+            "value": 0
+          },
+          {
+            "op": "IntMax",
+            "argA": 5,
+            "value": 4
+          }
+        ],
+        "note": "Random.Int(1,5) upper bound is exclusive (1..4); Random.IntRange(1,5) upper bound is inclusive (1..5); Random.Int(5) is 0..4."
+      },
+      "comparisonRule": "exact match of every recorded value",
+      "limitations": [
+        "With six draws per form this is sample evidence, not a distribution proof; range membership is asserted per draw in expected.steps values."
+      ]
+    },
+    {
+      "caseId": "rng.normal-int-range",
+      "sourceKind": "jvm-executed",
+      "description": "NormalIntRange and NormalFloat consumption (RNG-06); NormalIntRange(5,5) is a degenerate band still consuming two floats.",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "-1",
+          "hex64": "FFFFFFFFFFFFFFFF"
+        },
+        "steps": [
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 5,
+            "argB": 5
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 1
+          },
+          {
+            "op": "Float"
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 1
+          },
+          {
+            "op": "Float"
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 1
+          },
+          {
+            "op": "Float"
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 1
+          },
+          {
+            "op": "Float"
+          }
+        ]
+      },
+      "expected": {
+        "seed": {
+          "dec": "-1",
+          "hex64": "FFFFFFFFFFFFFFFF"
+        },
+        "steps": [
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10,
+            "value": 6
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10,
+            "value": 8
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10,
+            "value": 3
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10,
+            "value": 1
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10,
+            "value": 0
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10,
+            "value": 4
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10,
+            "value": 10
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 0,
+            "argB": 10,
+            "value": 6
+          },
+          {
+            "op": "NormalIntRange",
+            "argA": 5,
+            "argB": 5,
+            "value": 5
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 1,
+            "value": {
+              "bitsHex32": "3F1203F6",
+              "text": "0.57037294"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3F4DF99C",
+              "text": "0.80459"
+            }
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 1,
+            "value": {
+              "bitsHex32": "3F00C618",
+              "text": "0.5030227"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3EE76094",
+              "text": "0.4519087"
+            }
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 1,
+            "value": {
+              "bitsHex32": "3F29868F",
+              "text": "0.66220945"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3F5E1370",
+              "text": "0.8674841"
+            }
+          },
+          {
+            "op": "NormalFloat",
+            "argA": 0,
+            "argB": 1,
+            "value": {
+              "bitsHex32": "3F6EBE00",
+              "text": "0.93258667"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3EEA6290",
+              "text": "0.45778322"
+            }
+          }
+        ],
+        "note": "NormalIntRange consumes two Float() draws then applies the source expression (int)((f1+f2)*(max-min+1)/2f); it is not an average of two int draws."
+      },
+      "comparisonRule": "exact match of every recorded value",
+      "limitations": [
+        "Two-float consumption is evidenced by the following Float() values in the same scenario, not by an internal call counter."
+      ]
+    },
+    {
+      "caseId": "rng.int-max.1",
+      "sourceKind": "jvm-executed",
+      "description": "Random.Int(bound) for bound 1 including non-power-of-two bounds (RNG-03).",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "1234567",
+          "hex64": "000000000012D687"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 1
+          },
+          {
+            "op": "Long"
+          },
+          {
+            "op": "IntMax",
+            "argA": 97
+          }
+        ]
+      },
+      "expected": {
+        "seed": {
+          "dec": "1234567",
+          "hex64": "000000000012D687"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 1,
+            "value": 0
+          },
+          {
+            "op": "IntMax",
+            "argA": 1,
+            "value": 0
+          },
+          {
+            "op": "IntMax",
+            "argA": 1,
+            "value": 0
+          },
+          {
+            "op": "IntMax",
+            "argA": 1,
+            "value": 0
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "8140457484857623222",
+              "hex64": "70F8B6F3D61BC2B6"
+            }
+          },
+          {
+            "op": "IntMax",
+            "argA": 97,
+            "value": 43
+          }
+        ],
+        "note": "Positive bound: values stay in [0,bound); continuation values depend on the rejection-sampling consume count."
+      },
+      "comparisonRule": "exact match of every recorded value",
+      "limitations": [
+        "Rejection-sampling draw counts are not exposed by the public API; they are covered implicitly by the continuation values."
+      ]
+    },
+    {
+      "caseId": "rng.int-max.2",
+      "sourceKind": "jvm-executed",
+      "description": "Random.Int(bound) for bound 2 including non-power-of-two bounds (RNG-03).",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "1234567",
+          "hex64": "000000000012D687"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 2
+          },
+          {
+            "op": "IntMax",
+            "argA": 2
+          },
+          {
+            "op": "IntMax",
+            "argA": 2
+          },
+          {
+            "op": "IntMax",
+            "argA": 2
+          },
+          {
+            "op": "Long"
+          },
+          {
+            "op": "IntMax",
+            "argA": 97
+          }
+        ]
+      },
+      "expected": {
+        "seed": {
+          "dec": "1234567",
+          "hex64": "000000000012D687"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 2,
+            "value": 0
+          },
+          {
+            "op": "IntMax",
+            "argA": 2,
+            "value": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 2,
+            "value": 0
+          },
+          {
+            "op": "IntMax",
+            "argA": 2,
+            "value": 1
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "8140457484857623222",
+              "hex64": "70F8B6F3D61BC2B6"
+            }
+          },
+          {
+            "op": "IntMax",
+            "argA": 97,
+            "value": 43
+          }
+        ],
+        "note": "Positive bound: values stay in [0,bound); continuation values depend on the rejection-sampling consume count."
+      },
+      "comparisonRule": "exact match of every recorded value",
+      "limitations": [
+        "Rejection-sampling draw counts are not exposed by the public API; they are covered implicitly by the continuation values."
+      ]
+    },
+    {
+      "caseId": "rng.int-max.3",
+      "sourceKind": "jvm-executed",
+      "description": "Random.Int(bound) for bound 3 including non-power-of-two bounds (RNG-03).",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "1234567",
+          "hex64": "000000000012D687"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 3
+          },
+          {
+            "op": "IntMax",
+            "argA": 3
+          },
+          {
+            "op": "IntMax",
+            "argA": 3
+          },
+          {
+            "op": "IntMax",
+            "argA": 3
+          },
+          {
+            "op": "Long"
+          },
+          {
+            "op": "IntMax",
+            "argA": 97
+          }
+        ]
+      },
+      "expected": {
+        "seed": {
+          "dec": "1234567",
+          "hex64": "000000000012D687"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 3,
+            "value": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 3,
+            "value": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 3,
+            "value": 0
+          },
+          {
+            "op": "IntMax",
+            "argA": 3,
+            "value": 0
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "8140457484857623222",
+              "hex64": "70F8B6F3D61BC2B6"
+            }
+          },
+          {
+            "op": "IntMax",
+            "argA": 97,
+            "value": 43
+          }
+        ],
+        "note": "Positive bound: values stay in [0,bound); continuation values depend on the rejection-sampling consume count."
+      },
+      "comparisonRule": "exact match of every recorded value",
+      "limitations": [
+        "Rejection-sampling draw counts are not exposed by the public API; they are covered implicitly by the continuation values."
+      ]
+    },
+    {
+      "caseId": "rng.int-max.17",
+      "sourceKind": "jvm-executed",
+      "description": "Random.Int(bound) for bound 17 including non-power-of-two bounds (RNG-03).",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "1234567",
+          "hex64": "000000000012D687"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 17
+          },
+          {
+            "op": "IntMax",
+            "argA": 17
+          },
+          {
+            "op": "IntMax",
+            "argA": 17
+          },
+          {
+            "op": "IntMax",
+            "argA": 17
+          },
+          {
+            "op": "Long"
+          },
+          {
+            "op": "IntMax",
+            "argA": 97
+          }
+        ]
+      },
+      "expected": {
+        "seed": {
+          "dec": "1234567",
+          "hex64": "000000000012D687"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 17,
+            "value": 13
+          },
+          {
+            "op": "IntMax",
+            "argA": 17,
+            "value": 16
+          },
+          {
+            "op": "IntMax",
+            "argA": 17,
+            "value": 1
+          },
+          {
+            "op": "IntMax",
+            "argA": 17,
+            "value": 14
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "8140457484857623222",
+              "hex64": "70F8B6F3D61BC2B6"
+            }
+          },
+          {
+            "op": "IntMax",
+            "argA": 97,
+            "value": 43
+          }
+        ],
+        "note": "Positive bound: values stay in [0,bound); continuation values depend on the rejection-sampling consume count."
+      },
+      "comparisonRule": "exact match of every recorded value",
+      "limitations": [
+        "Rejection-sampling draw counts are not exposed by the public API; they are covered implicitly by the continuation values."
+      ]
+    },
+    {
+      "caseId": "rng.int-max.1000",
+      "sourceKind": "jvm-executed",
+      "description": "Random.Int(bound) for bound 1000 including non-power-of-two bounds (RNG-03).",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "1234567",
+          "hex64": "000000000012D687"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 1000
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000
+          },
+          {
+            "op": "Long"
+          },
+          {
+            "op": "IntMax",
+            "argA": 97
+          }
+        ]
+      },
+      "expected": {
+        "seed": {
+          "dec": "1234567",
+          "hex64": "000000000012D687"
+        },
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 1000,
+            "value": 809
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000,
+            "value": 415
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000,
+            "value": 796
+          },
+          {
+            "op": "IntMax",
+            "argA": 1000,
+            "value": 950
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "8140457484857623222",
+              "hex64": "70F8B6F3D61BC2B6"
+            }
+          },
+          {
+            "op": "IntMax",
+            "argA": 97,
+            "value": 43
+          }
+        ],
+        "note": "Positive bound: values stay in [0,bound); continuation values depend on the rejection-sampling consume count."
+      },
+      "comparisonRule": "exact match of every recorded value",
+      "limitations": [
+        "Rejection-sampling draw counts are not exposed by the public API; they are covered implicitly by the continuation values."
+      ]
+    },
+    {
+      "caseId": "rng.int-max.non-positive.0",
+      "sourceKind": "jvm-executed",
+      "description": "Random.Int(max) with max<=0 returns 0 and consumes no random value (RNG-04).",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "bound": 0,
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": 0
+          },
+          {
+            "op": "IntMax",
+            "argA": 3
+          },
+          {
+            "op": "Long"
+          },
+          {
+            "op": "Float"
+          },
+          {
+            "op": "Int"
+          }
+        ]
+      },
+      "expected": {
+        "seed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "returned": 0,
+        "continuation": [
+          {
+            "op": "IntMax",
+            "argA": 3,
+            "value": 0
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "-3109364765729502342",
+              "hex64": "D4D951383D93CB7A"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3F1B3970",
+              "text": "0.6063452"
+            }
+          },
+          {
+            "op": "Int",
+            "value": -1557280266
+          }
+        ],
+        "baselineContinuation": [
+          {
+            "op": "IntMax",
+            "argA": 3,
+            "value": 0
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "-3109364765729502342",
+              "hex64": "D4D951383D93CB7A"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3F1B3970",
+              "text": "0.6063452"
+            }
+          },
+          {
+            "op": "Int",
+            "value": -1557280266
+          }
+        ],
+        "returnsZero": true,
+        "consumedNothing": true
+      },
+      "comparisonRule": "returned value must be 0 and the continuation must equal the same-seed baseline without the call",
+      "limitations": [
+        "Equality with the baseline is the only observable proof that no value was consumed.",
+        "bound Integer.MIN_VALUE is included because Int(max<=0) short-circuits before the subtraction in Int(min,max)."
+      ]
+    },
+    {
+      "caseId": "rng.int-max.non-positive.-1",
+      "sourceKind": "jvm-executed",
+      "description": "Random.Int(max) with max<=0 returns 0 and consumes no random value (RNG-04).",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "bound": -1,
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": -1
+          },
+          {
+            "op": "IntMax",
+            "argA": 3
+          },
+          {
+            "op": "Long"
+          },
+          {
+            "op": "Float"
+          },
+          {
+            "op": "Int"
+          }
+        ]
+      },
+      "expected": {
+        "seed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "returned": 0,
+        "continuation": [
+          {
+            "op": "IntMax",
+            "argA": 3,
+            "value": 0
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "-3109364765729502342",
+              "hex64": "D4D951383D93CB7A"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3F1B3970",
+              "text": "0.6063452"
+            }
+          },
+          {
+            "op": "Int",
+            "value": -1557280266
+          }
+        ],
+        "baselineContinuation": [
+          {
+            "op": "IntMax",
+            "argA": 3,
+            "value": 0
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "-3109364765729502342",
+              "hex64": "D4D951383D93CB7A"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3F1B3970",
+              "text": "0.6063452"
+            }
+          },
+          {
+            "op": "Int",
+            "value": -1557280266
+          }
+        ],
+        "returnsZero": true,
+        "consumedNothing": true
+      },
+      "comparisonRule": "returned value must be 0 and the continuation must equal the same-seed baseline without the call",
+      "limitations": [
+        "Equality with the baseline is the only observable proof that no value was consumed.",
+        "bound Integer.MIN_VALUE is included because Int(max<=0) short-circuits before the subtraction in Int(min,max)."
+      ]
+    },
+    {
+      "caseId": "rng.int-max.non-positive.-2147483648",
+      "sourceKind": "jvm-executed",
+      "description": "Random.Int(max) with max<=0 returns 0 and consumes no random value (RNG-04).",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "bound": -2147483648,
+        "steps": [
+          {
+            "op": "IntMax",
+            "argA": -2147483648
+          },
+          {
+            "op": "IntMax",
+            "argA": 3
+          },
+          {
+            "op": "Long"
+          },
+          {
+            "op": "Float"
+          },
+          {
+            "op": "Int"
+          }
+        ]
+      },
+      "expected": {
+        "seed": {
+          "dec": "0",
+          "hex64": "0000000000000000"
+        },
+        "returned": 0,
+        "continuation": [
+          {
+            "op": "IntMax",
+            "argA": 3,
+            "value": 0
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "-3109364765729502342",
+              "hex64": "D4D951383D93CB7A"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3F1B3970",
+              "text": "0.6063452"
+            }
+          },
+          {
+            "op": "Int",
+            "value": -1557280266
+          }
+        ],
+        "baselineContinuation": [
+          {
+            "op": "IntMax",
+            "argA": 3,
+            "value": 0
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "-3109364765729502342",
+              "hex64": "D4D951383D93CB7A"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3F1B3970",
+              "text": "0.6063452"
+            }
+          },
+          {
+            "op": "Int",
+            "value": -1557280266
+          }
+        ],
+        "returnsZero": true,
+        "consumedNothing": true
+      },
+      "comparisonRule": "returned value must be 0 and the continuation must equal the same-seed baseline without the call",
+      "limitations": [
+        "Equality with the baseline is the only observable proof that no value was consumed.",
+        "bound Integer.MIN_VALUE is included because Int(max<=0) short-circuits before the subtraction in Int(min,max)."
+      ]
+    },
+    {
+      "caseId": "rng.scoped.parent-child",
+      "sourceKind": "jvm-executed",
+      "description": "Parent sample -> push child seed -> child draws -> pop -> parent continues (RNG-07).",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "parentSeed": {
+          "dec": "1000",
+          "hex64": "00000000000003E8"
+        },
+        "childSeed": {
+          "dec": "2000",
+          "hex64": "00000000000007D0"
+        },
+        "parentDrawsBefore": 4,
+        "childDraws": 4,
+        "parentDrawsAfter": 4
+      },
+      "expected": {
+        "parentSeed": {
+          "dec": "1000",
+          "hex64": "00000000000003E8"
+        },
+        "childSeed": {
+          "dec": "2000",
+          "hex64": "00000000000007D0"
+        },
+        "parentBeforePush": [
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 88
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 11
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 87
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 56
+          }
+        ],
+        "child": [
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 12
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 84
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 82
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 24
+          }
+        ],
+        "parentAfterPop": [
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 92
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 73
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 30
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 35
+          }
+        ],
+        "parentBaselineNoChild": [
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 88
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 11
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 87
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 56
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 92
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 73
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 30
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 35
+          }
+        ],
+        "parentResumesAsBaseline": true,
+        "childDiffersFromParentBaseline": true
+      },
+      "comparisonRule": "parent sequence with a nested child scope must equal the same-seed parent-only baseline; the child scope must use its own seed",
+      "limitations": [
+        "Stack size is not exposed by the public API; resume equality is the observable proof that no leakage occurred."
+      ]
+    },
+    {
+      "caseId": "rng.scoped.nested-two-levels",
+      "sourceKind": "jvm-executed",
+      "description": "Two nested scoped generators: root -> mid -> leaf, pop leaf, continue mid, pop mid, continue root (RNG-07).",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "rootSeed": {
+          "dec": "7",
+          "hex64": "0000000000000007"
+        },
+        "midSeed": {
+          "dec": "11",
+          "hex64": "000000000000000B"
+        },
+        "leafSeed": {
+          "dec": "13",
+          "hex64": "000000000000000D"
+        },
+        "drawsPerLevel": 3
+      },
+      "expected": {
+        "rootSeed": {
+          "dec": "7",
+          "hex64": "0000000000000007"
+        },
+        "midSeed": {
+          "dec": "11",
+          "hex64": "000000000000000B"
+        },
+        "leafSeed": {
+          "dec": "13",
+          "hex64": "000000000000000D"
+        },
+        "rootBeforePush": [
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 96
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 14
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 8
+          }
+        ],
+        "midBeforeLeaf": [
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 17
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 74
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 38
+          }
+        ],
+        "leaf": [
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 53
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 28
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 52
+          }
+        ],
+        "midAfterLeafPop": [
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 11
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 58
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 39
+          }
+        ],
+        "rootAfterPop": [
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 49
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 20
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 16
+          }
+        ],
+        "rootBaselineNoNesting": [
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 96
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 14
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 8
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 49
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 20
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 16
+          }
+        ],
+        "midBaselineNoLeaf": [
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 17
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 74
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 38
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 11
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 58
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 39
+          }
+        ],
+        "rootResumesAsBaseline": true,
+        "midResumesAsBaseline": true
+      },
+      "comparisonRule": "each level must resume exactly as its own no-nesting baseline; no level may advance another level's stream",
+      "limitations": [
+        "Pop on an already single-generator stack is covered separately by rng.scoped.pop-last-guard."
+      ]
+    },
+    {
+      "caseId": "rng.scoped.pop-last-guard",
+      "sourceKind": "jvm-executed",
+      "description": "popGenerator() must not remove the unseeded base generator; upstream reports a RuntimeException instead (RNG-07 error path).",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "action": "resetGenerators(); popGenerator(); Float(); pushGenerator(99)+draws"
+      },
+      "expected": {
+        "exceptionReported": true,
+        "reportedMessage": "tried to pop the last random number generator!",
+        "reportedExceptionType": "java.lang.RuntimeException",
+        "baseGeneratorStillUsable": true,
+        "seededScenarioAfterGuard": [
+          {
+            "op": "IntMax",
+            "argA": 50,
+            "value": 12
+          },
+          {
+            "op": "Long",
+            "value": {
+              "dec": "-6791025596759945966",
+              "hex64": "A1C16E333C89CD12"
+            }
+          },
+          {
+            "op": "Float",
+            "value": {
+              "bitsHex32": "3E558E14",
+              "text": "0.2085498"
+            }
+          }
+        ]
+      },
+      "comparisonRule": "one reported exception with the upstream message, the base generator remains usable, and a later seeded scenario is reproducible",
+      "limitations": [
+        "The reported value comes from the diagnostic Game stub recorder, not from an Android dialog.",
+        "The unseeded base generator value itself is non-deterministic and is recorded only as an in-range boolean."
+      ]
+    },
+    {
+      "caseId": "rng.base-generator-isolation",
+      "sourceKind": "jvm-executed",
+      "description": "Float(false)/Int(false)/Long(false)/Int(max,false) consume the unseeded base generator only and must not advance the seeded top generator (S17 stack isolation).",
+      "upstream": {
+        "commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+        "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+        "gitBlob": "38c1fe541f00b77376cf5492a84972a80b11338a",
+        "usage": "verbatim upstream source",
+        "symbols": "com.watabou.utils.Random.pushGenerator(long); com.watabou.utils.Random.pushGenerator(); com.watabou.utils.Random.popGenerator(); com.watabou.utils.Random.resetGenerators(); com.watabou.utils.Random.Float(); com.watabou.utils.Random.Float(boolean); com.watabou.utils.Random.Float(float); com.watabou.utils.Random.Float(float,float); com.watabou.utils.Random.NormalFloat(float,float); com.watabou.utils.Random.Int(); com.watabou.utils.Random.Int(boolean); com.watabou.utils.Random.Int(int); com.watabou.utils.Random.Int(int,boolean); com.watabou.utils.Random.Int(int,int); com.watabou.utils.Random.IntRange(int,int); com.watabou.utils.Random.NormalIntRange(int,int); com.watabou.utils.Random.Long(); com.watabou.utils.Random.Long(boolean)"
+      },
+      "entryPoint": "com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner --group rng",
+      "input": {
+        "seed": {
+          "dec": "424242",
+          "hex64": "0000000000067932"
+        },
+        "unseededCalls": 4,
+        "seededDraws": 6
+      },
+      "expected": {
+        "seed": {
+          "dec": "424242",
+          "hex64": "0000000000067932"
+        },
+        "beforeUnseededCalls": [
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 85
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 65
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 39
+          }
+        ],
+        "afterUnseededCalls": [
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 24
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 30
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 89
+          }
+        ],
+        "baseline": [
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 85
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 65
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 39
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 24
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 30
+          },
+          {
+            "op": "IntMax",
+            "argA": 100,
+            "value": 89
+          }
+        ],
+        "topSequenceUnchanged": true
+      },
+      "comparisonRule": "the seeded top-generator sequence must equal the same-seed baseline; unseeded values are deliberately not recorded",
+      "limitations": [
+        "Base-generator values are non-deterministic in upstream, so this group never freezes them as golden data.",
+        "Only the isolation property is frozen, which the upstream source guarantees via generators.peekLast()."
+      ]
+    }
+  ]
+}
