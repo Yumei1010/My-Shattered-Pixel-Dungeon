@@ -4,7 +4,7 @@
 
 ## 阅读顺序
 
-1. [Gemini neon 主力推进计划](execution/gemini-neon-plan.md)与[交接入口](execution/gemini-neon-start.md)：A-001 / A-002 / M1-01 / R-001 已验收；下一步准备 M1-02 API 激活，产品任务仍按 Ready 领取。
+1. [Gemini neon 主力推进计划](execution/gemini-neon-plan.md)与[开工入口](execution/gemini-m1-02a.md)：A-001 / A-002 / M1-01 / R-001 已验收；当前 M1-02A 已 Ready，生产内核仍待实现，B 尚未激活。
 2. [协作与交付协议](execution/README.md)：如何领取任务、划定改动、提交证据和返工。
 3. [原版研究索引](research/README.md)：固定源码基线、已研究主链路和未研究范围；新增[首批素材依据](research/asset-slice.md)。
 4. [迁移约定](contracts/README.md)：状态归属、消息、时间、随机、地图、存档与视图契约。

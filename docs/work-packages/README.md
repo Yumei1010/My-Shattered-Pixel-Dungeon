@@ -11,14 +11,16 @@
 | M1-01 | [单局身份与共享契约](M1-01-session-contracts.md) | Gemini neon | v1 共享基础；不等待数值样本 | **[Accepted · 81083e3](../acceptance/reports/M1-01-81083e3.md)** |
 | A-002 | [Godot 素材验收台](A-002-asset-preview.md) | Gemini neon | A-001 已验收；不依赖 M1 | **[Accepted · d0f8cfd](../acceptance/reports/A-002-d0f8cfd.md)** |
 | A-003 | [下水道地形语义与 TileSet](A-003-sewer-tile-mapping.md) | Gemini neon | A-001；Codex 补齐原版地形视觉映射 | Planned / 研究阻塞 |
-| M1-02 | [兼容随机源与状态](M1-02-random.md) | Gemini neon | M1-01 / R-001 RNG 已满足；仍待公共 API、状态恢复与楼层 seed 验收边界激活 | Planned |
+| M1-02 | [兼容随机源与状态（父包）](M1-02-random.md) | Gemini neon | 按 A/B 分包验收；父包尚未完成 | A Ready / B Planned |
+| M1-02A | [纯随机内核与安全点恢复](M1-02A-random-kernel.md) | **Gemini neon，当前唯一 Ready 实现包** | M1-01 / R-001；random-v1 与补充依据已发布 | **Ready，未实现** |
+| M1-02B | [单局 Model/CQRS 接入](M1-02B-random-business.md) | Gemini neon | A Accepted + 本包业务 API 激活 | Planned |
 | M1-03 | [网格、地形与距离图](M1-03-grid-pathfinding.md) | Gemini neon | M1-01 / R-001 PATH 已满足；仍待网格/地形/路径接口和支持子集激活 | Planned |
-| M1-04 | [Actor 时间线](M1-04-timeline.md) | Gemini neon | 会话 / 动作基础已验收；随机接口仍待激活冻结 | Planned |
+| M1-04 | [Actor 时间线](M1-04-timeline.md) | Gemini neon | 会话 / 动作基础已验收；仍需 M1-02B 业务随机边界及本包 API 激活 | Planned |
 | M1-05 | [基础 FOV](M1-05-fov.md) | Gemini neon | R-001 FOV 已满足；仍待 M1-03 | Planned |
 | M1-06 | [最小房间与生成](M1-06-level-generation.md) | Gemini neon | M1-02/03/05；Codex 补齐具体生成专题 | Planned / 研究阻塞 |
 | M2-* | [首个可玩闭环分解](M2-playable-slice.md) | Gemini neon | 各包 M1 与素材/消息契约依赖 | 尚未发包 |
 
-R-001 已验收，成果尚在独立分支等待主线协调集成。下一步由 Codex 激活 M1-02 的 API 与验收边界，再交 Gemini neon 执行 Ready 包；当前没有新增产品编码授权。M1-04 不跳过随机接口冻结。真实地图 / 角色 / HUD 仍需满足 M2 边界，A-003 仍等待地形视觉映射专题。
+R-001 已成为 M1-02A 新工作树的祖先，主工作区旧修改仍保留。Gemini neon 当前只领取 M1-02A；[具体提示词](../execution/gemini-m1-02a.md)包含路径和提交要求。A 尚未实现，B 及其他 Planned 包不构成编码授权；M1-04 仍需业务随机边界。真实地图 / 角色 / HUD 仍满足 M2 门槛，A-003 等待视觉映射专题。
 
 数值参考按组交付、按组验收：R-001 可仍处于 Submitted，而某组已有 Codex 明确的 Accepted 结论。下游只引用相应组的冻结 fixture 提交；其他组不得因此提前宣称通过。
 

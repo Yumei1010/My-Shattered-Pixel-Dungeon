@@ -1,4 +1,10 @@
-# Gemini neon 交接入口
+# Gemini neon 当前开工入口：M1-02A
+
+**可直接转交：[M1-02A 开工提示词](gemini-m1-02a.md)。** 公共 API、安全点保存、floor seed 参考与纯 .NET 编译门槛已发布；任务状态 Ready，生产实现尚未开始。
+
+执行工作树：`C:/Users/0/.codex/worktrees/spd-m102a/My-Shattered-Pixel-Dungeon`，分支 `codex/m1-02a-random-kernel`。该基线已包含 R-001 验收成果；不需要覆盖旧主工作区才能开工。Gemini 只执行 A，Model/CQRS 接入 B 仍 Planned。
+
+## R-001 交接记录
 
 R-001 已由本轮用户授权的 CommandCode / DeepSeek 4.1 Flash 完成，Codex 对 `7e00113` [复检通过](../acceptance/reports/R-001-7e00113.md)。无需再次执行下方历史提示词。
 
@@ -8,7 +14,7 @@ R-001 已由本轮用户授权的 CommandCode / DeepSeek 4.1 Flash 完成，Code
 
 主工作区仍在 `gemini-neon/r-001-reference-fixtures`，`project.godot` 的未提交修改和 `tools/reference/` 四个旧草稿已保留。尚未合并或推送 main；主线协调集成时必须先保留和核对这些内容。
 
-下一步先由 Codex 激活 M1-02 公共 API、状态恢复与楼层 seed 验收边界，并明确已集成的基线；转为 Ready 后才发布给 Gemini neon 的具体开工提示词。当前不授权产品编码或自动模型调用。
+R-001 的数据与代码已经成为上述 A 工作树的祖先。当前新增编码授权只来自 Ready 的 M1-02A 任务包，不自动启动任何模型。
 
 ## 历史 R-001 提示词（已完成，不再派发）
 

@@ -12,18 +12,18 @@
 | A-001 / A-002 素材准备 | 已验收 | 首批素材定义、角色动画与独立预览台；真实地形/角色业务接入仍未完成 |
 | M1-01 共享基础 | [Accepted · 81083e3](acceptance/reports/M1-01-81083e3.md) | 单局身份、状态/版本、消息与串行根操作边界 |
 | R-001 原版参考 | [Accepted · 7e00113](acceptance/reports/R-001-7e00113.md)，待主线集成 | RNG/PATH/FOV 共 58 个 JVM 案例、数据协议与独立验收工具 |
-| M1-02 随机 | Planned，下一项规格工作 | 公共 API、状态恢复格式、楼层 seed 验收边界尚待激活；还未发布 Ready 实现包 |
+| M1-02 随机 | A Ready，B Planned；生产未实现 | [纯内核 A](work-packages/M1-02A-random-kernel.md) 的 API、安全点恢复与补充参考已发布；Gemini 先执行 A，B 再接单局/CQRS |
 | M1-03 / 05 / 04 | Planned | 网格/寻路 → FOV → 时间线，按接口与实现依赖依次解锁 |
 | A-003 / M1-06 | Planned / 研究阻塞 | 仍需地形视觉映射与具体生成专题，并满足核心实现依赖 |
 | M2–M6 | 未开始 | 尚无首个可玩闭环；后续战斗、内容、区域和发布工作仍按下方路线推进 |
 
-当前最新验收/规划记录位于 `codex/r001-reference-deepseek`，工作树为 `C:/Users/0/.codex/worktrees/spd-r001-deepseek/My-Shattered-Pixel-Dungeon`。主工作区仍在 `gemini-neon/r-001-reference-fixtures` / `4efb538`，未提交的 `project.godot` 与旧参考草稿已保留；R-001 尚未合入或推送 main。集成状态不改变其独立验收结论，也不能据此声称生产玩法已经实现。
+当前规划及 A 执行工作树位于 `codex/m1-02a-random-kernel` / `C:/Users/0/.codex/worktrees/spd-m102a/My-Shattered-Pixel-Dungeon`，已包含 R-001 验收分支成果。主工作区仍保留旧分支和未提交修改，尚未合入或推送 main。新工作树可直接按 Ready A 编码，不能据此声称生产玩法已实现。
 
-下一步由 Codex 激活 M1-02，Ready 后交 Gemini neon 实现，再由 Codex 独立验收。交接细节见 [执行入口](execution/gemini-neon-start.md)，分工和批次见 [主力推进计划](execution/gemini-neon-plan.md)。
+下一步 Gemini neon 执行 M1-02A，提交后由 Codex 独立验收；B 保持 Planned。交接细节见 [执行入口](execution/gemini-m1-02a.md)，分工和批次见 [主力推进计划](execution/gemini-neon-plan.md)。
 
 ## 研究与执行分工
 
-Gemini neon 为产品实现主力，DeepSeek 可选准备参考数据和独立验证；Codex 研究、维护规格并独立验收。默认由用户手动转交或明确授权；本轮 R-001 已按单次授权由 DeepSeek 执行。A-001 / A-002 / M1-01 / R-001 已验收；后续产品包仍须冻结接口、实现并验收，完整 M1 未完成。
+Gemini neon 为产品实现主力，DeepSeek 可选准备参考数据和独立验证；Codex 研究、维护规格并独立验收。默认由用户手动转交或明确授权；R-001 单次授权已结束。A-001 / A-002 / M1-01 / R-001 已验收，M1-02A Ready 待实现，完整 M1 未完成。
 
 素材已迁入后，先将首批原图/音频变成可追溯定义与独立验收台；这条准备线可早于 M1，不改变游戏规则或 M2 的真实接线门槛。素材与预览完成不代表 M1/M2 玩法完成。
 
