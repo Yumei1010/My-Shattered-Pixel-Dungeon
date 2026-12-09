@@ -54,6 +54,7 @@ M1-02A 在 `scripts/world/random/` 新增无 Godot/GFramework 依赖的纯 C# �
 - **M1-05 阴影投射 FOV**：`scripts/world/visibility/ShadowCaster.cs` 移植自 `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.java`（保留 Java `Math.round` 半数向正无穷表、距离 2 补角与最大半径 20 裁剪，去除全局静态尺寸与吞异常清空）；已对照 R-001 FOV 组全部 14 张 41x41 完整位图与 `rounding[1..20]` 表逐格验证。
 - **M1-04 Actor 时间线**：`scripts/simulation/{ActorPriorities,ActorTimeRules}.cs` 移植自 `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.java`（优先级常量、`spendConstant`/`postpone` 的 `abs(time % 1f) < 0.001f` 整点修正、`fixTime` 整数平移）；`TimelineRules`、`ActorModel`、`SimulationScheduler` 为本项目无 Godot 依赖的确定性调度实现。
 - **M1-02B 单局随机接入**：`scripts/model/random/{RandomModel,CosmeticRandomProvider}.cs` 与 `RunModule` / `RunSessionSystem` 集成，保留单局唯一归属、安全点恢复与统一写入故障检测。
+- **桌面端 UI 对齐壳**：`scripts/ui/spd/*` 与 `scenes/ui/spd/*` 对照固定提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6` 的 `TitleScene.java`、`TitleBackground.java`、`HeroSelectScene.java`、`GameScene.java`、`StatusPane.java`、`MenuPane.java`、`Toolbar.java`、`Chrome.java`、`Icons.java`、`BannerSprites.java` 与 `messages/actors/actors_zh.properties` 实现桌面端标题页、英雄选择页、设置模态窗与局内 HUD 壳；直接引用已预迁入 `assets/upstream/shattered_pixel_dungeon/` 的只读原版界面贴图/立绘/精灵/音效与 Ark Pixel 字体，保留原版版权及 GPL-3.0-or-later / SIL OFL 1.1 声明；`DungeonPage` 中央舞台仅连接真实单局会话生命周期（`BeginRunInitializationCommand` / `RequestRunSnapshotCommand` / `EndRunCommand`），尚未接入 M2 地牢探索与战斗。
 
 ## 原版素材预迁移（2026-12-08）
 

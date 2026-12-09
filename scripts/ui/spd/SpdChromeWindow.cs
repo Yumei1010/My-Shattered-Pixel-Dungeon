@@ -1,0 +1,132 @@
+using Godot;
+
+namespace MyShatteredPixelDungeon.scripts.ui.spd;
+
+/// <summary>
+/// 复刻原版 Chrome.WINDOW 的桌面端居中模态窗口，支持点击暗幕或按 Esc 关闭。
+/// </summary>
+public sealed partial class SpdChromeWindow : Control
+{
+    private readonly VBoxContainer _bodyContainer = new();
+    private readonly PanelContainer _panel = new();
+
+    public VBoxContainer Body => _bodyContainer;
+    public event Action? Closed;
+
+    public static SpdChromeWindow Create(
+        string title,
+        SpdIconType? titleIcon = null,
+        float width = 560f,
+        float maxHeight = 460f)
+    {
+        var modal = new SpdChromeWindow();
+        modal.Build(title, titleIcon, width, maxHeight);
+        return modal;
+    }
+
+    private void Build(string title, SpdIconType? titleIcon, float width, float maxHeight)
+    {
+        Name = "SpdChromeWindow";
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        MouseFilter = MouseFilterEnum.Stop;
+
+        var dimmer = new ColorRect
+        {
+            Color = new Color(0f, 0f, 0f, 0.58f),
+            MouseFilter = MouseFilterEnum.Stop
+        };
+        dimmer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        dimmer.GuiInput += ev =>
+        {
+            if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            {
+                SpdUiAudio.PlayClick(this);
+                Close();
+            }
+        };
+        AddChild(dimmer);
+
+        var center = new CenterContainer
+        {
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(center);
+
+        _panel.CustomMinimumSize = new Vector2(width, 0f);
+        _panel.TextureFilter = TextureFilterEnum.Nearest;
+        _panel.MouseFilter = MouseFilterEnum.Stop;
+        _panel.AddThemeStyleboxOverride("panel", SpdUiAtlas.CreateChromeStyle(SpdChromeType.Window, pixelScale: 3, contentMarginX: 24f, contentMarginY: 20f));
+        center.AddChild(_panel);
+
+        var rootVBox = new VBoxContainer();
+        rootVBox.AddThemeConstantOverride("separation", 12);
+        _panel.AddChild(rootVBox);
+
+        // 标题栏（左图标 + 金色标题 + 右关闭按钮）
+        var header = new HBoxContainer();
+        header.AddThemeConstantOverride("separation", 10);
+        rootVBox.AddChild(header);
+
+        if (titleIcon is { } icon)
+        {
+            var atlas = SpdUiAtlas.GetIcon(icon);
+            header.AddChild(new TextureRect
+            {
+                Texture = atlas,
+                TextureFilter = TextureFilterEnum.Nearest,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                CustomMinimumSize = new Vector2(atlas.Region.Size.X * 2, atlas.Region.Size.Y * 2),
+                SizeFlagsVertical = SizeFlags.ShrinkCenter
+            });
+        }
+
+        var titleLabel = SpdUiAtlas.CreatePixelLabel(title, 22, SpdUiAtlas.TitleGold);
+        titleLabel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        titleLabel.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        header.AddChild(titleLabel);
+
+        var closeBtn = SpdUiAtlas.CreateIconOnlyButton(SpdIconType.Close, "关闭 (Esc)", iconScale: 2, chrome: SpdChromeType.GreyButtonTr);
+        closeBtn.Name = "ModalCloseButton";
+        closeBtn.Pressed += () =>
+        {
+            SpdUiAudio.PlayClick(this);
+            Close();
+        };
+        header.AddChild(closeBtn);
+
+        var divider = new ColorRect
+        {
+            Color = new Color(0.14f, 0.14f, 0.16f, 0.9f),
+            CustomMinimumSize = new Vector2(0f, 3f)
+        };
+        rootVBox.AddChild(divider);
+
+        var scroll = new ScrollContainer
+        {
+            CustomMinimumSize = new Vector2(width - 48f, MathF.Min(maxHeight - 96f, 340f)),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        rootVBox.AddChild(scroll);
+
+        _bodyContainer.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _bodyContainer.AddThemeConstantOverride("separation", 10);
+        scroll.AddChild(_bodyContainer);
+    }
+
+    public override void _UnhandledKeyInput(InputEvent @event)
+    {
+        if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape })
+        {
+            GetViewport().SetInputAsHandled();
+            Close();
+        }
+    }
+
+    public void Close()
+    {
+        Closed?.Invoke();
+        QueueFree();
+    }
+}

@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="My Shattered Pixel Dungeon"
-run/main_scene="res://scenes/ui/page/project_page/project_page.tscn"
+run/main_scene="res://scenes/ui/spd/title_page.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 
 [autoload]
