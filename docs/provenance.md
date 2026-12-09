@@ -38,6 +38,14 @@ Random、PathFinder、BArray、ShadowCaster 从上述固定提交的 Git blob �
 
 M1-02A 激活时新增的 [补充数值参考](research/random-activation.md) 放在 `tests/fixtures/reference/random_activation_v1/`，不修改 R-001 冻结数据。40 组公开 Random JVM 调用组合、3 组经交叉验证的仿射数学推导、4 个额外 Float 场景均明确标为 source-derived；未声称编译完整 Dungeon。源码版本/blob、JDK 规范依据和未运行边界在研究页列明。当前仍没有兼容随机 C# 生产实现。
 
+## M1-02A 纯随机内核移植登记（2026-12-09，Submitted / 待验收）
+
+M1-02A 在 `scripts/world/random/` 新增无 Godot/GFramework 依赖的纯 C# 兼容随机内核（算法 ID：`spd-java48-mx3-v1`），保留 Pixel Dungeon / Shattered Pixel Dungeon 版权与 GPL-3.0-or-later 许可头，以及原版引用的 MX3（Jon Maiga，CC0）署名：
+
+- `scripts/world/random/Java48RandomCore.cs`、`scripts/world/random/JavaRandomStream.cs`：按固定提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6` 的 `SPD-classes/src/main/java/com/watabou/utils/Random.java`（blob `38c1fe541f00b77376cf5492a84972a80b11338a`）与公开 `java.util.Random` 48 位 LCG / 拒绝采样规范实现显式 seeded 兼容流、MX3 种子混合及 10 个采样重载；未复制 JDK 源码类、未调用私有反射、未使用 `System.Random` 替代兼容流。
+- `scripts/world/random/FloorSeedRules.cs`：按固定提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6` 的 `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/Dungeon.java`（blob `1c025059ec848fbd0ea2e6da344c870b7045afca`，`seedForDepth`）与上述 `Random.java` 语义，使用内部 48 位仿射跳转（`O(log k)`）在独立临时流上推导楼层种子；项目明确限定有效域为 `depth` 1..30、`branch >= 0` 且 `depth + 30 * branch <= int.MaxValue`。
+- `scripts/world/random/{IRandomStream,RandomStreamState,RandomStackState,RuleRandomContext,RandomStateCodec}.cs`：本项目自有契约接口、显式 LIFO 作用域、不可变快照与深度 1 安全点 JSON 编解码实现；不引入静态全局规则源，不含 M1-02B 的 Model/CQRS 接线或音画随机接入。当前仅代表 M1-02A 交付提交，尚未经 Codex 验收，不视为 M1-02 父包完成。
+
 ## 原版素材预迁移（2026-12-08）
 
 按用户本轮要求，将固定提交的素材完整预迁入 [assets/upstream/shattered_pixel_dungeon](../assets/upstream/shattered_pixel_dungeon/README.md)：
