@@ -129,6 +129,56 @@ public sealed class SimulationModel : AbstractModel
         return allocated;
     }
 
+    public void SetClockAndActor(RunId runId, float now, ActorId? currentActorId, SimulationPhase phase)
+    {
+        RequireBoundRun(runId);
+        if (Phase == SimulationPhase.Faulted)
+            throw new InvalidOperationException("Cannot update clock or actor while SimulationModel is Faulted.");
+        if (!float.IsFinite(now))
+            throw new ArgumentOutOfRangeException(nameof(now), now, "Simulation time must be finite.");
+        if (currentActorId is { } actor && !actor.IsValid)
+            throw new ArgumentException("CurrentActorId must be valid when provided.", nameof(currentActorId));
+
+        if (BitConverter.SingleToInt32Bits(Now) == BitConverter.SingleToInt32Bits(now)
+            && CurrentActorId == currentActorId
+            && Phase == phase)
+        {
+            return;
+        }
+
+        Now = now;
+        CurrentActorId = currentActorId;
+        Phase = phase;
+        RecordMutation();
+    }
+
+    public void SetPhase(RunId runId, SimulationPhase phase)
+    {
+        RequireBoundRun(runId);
+        if (Phase == SimulationPhase.Faulted && phase != SimulationPhase.Faulted)
+            throw new InvalidOperationException("Cannot leave Faulted simulation phase without starting a new run.");
+
+        if (Phase == phase)
+            return;
+
+        Phase = phase;
+        RecordMutation();
+    }
+
+    public void ApplyFixTime(RunId runId, float wholeDecrement)
+    {
+        RequireBoundRun(runId);
+        if (Phase == SimulationPhase.Faulted)
+            throw new InvalidOperationException("Cannot apply fixTime while SimulationModel is Faulted.");
+        if (!float.IsFinite(wholeDecrement))
+            throw new ArgumentOutOfRangeException(nameof(wholeDecrement), wholeDecrement, "FixTime decrement must be finite.");
+        if (wholeDecrement == 0f)
+            return;
+
+        Now -= wholeDecrement;
+        RecordMutation();
+    }
+
     public void MarkTerminated(RunId runId, SimulationPhase terminalPhase)
     {
         if (terminalPhase is not (SimulationPhase.Stopped or SimulationPhase.Faulted))
