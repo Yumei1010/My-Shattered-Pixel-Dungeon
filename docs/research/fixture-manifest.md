@@ -95,6 +95,9 @@ fixture：`tests/fixtures/upstream/4.0.3/path/cases.json` 与 `path/raw.txt`。�
 - 起/终点 `passable` 为 false 时低层仍给路径；业务合法性属于项目层，需另立案。
 - 斜角夹墙时路径就是一步斜走，未附加任何“两侧正交墙禁止斜走”的修正。
 - 等长岔路选定 `38,30,22,23,33,43`（经上方），换成“任意邻居集合”会改变该序列。
+- **`distance[from]` 不等于最短步数**：`buildDistanceMap` 对 `n == from` 无条件赋值而不做改进比较，后处理的邻居会覆盖它。
+  `path.straight-7x7` 中 `distance[from] = 5`，而返回路径只要 4 步、最优邻居距离为 3（已用独立探针复核），
+  因此不能用 `distance[from]` 校验路径长度；路径正确性以完整 cell 序列为准。
 
 PATH 组未覆盖：`getStepBack`、`buildEscapeDistanceMap`、多目标 `buildDistanceMap(from, boolean[] to, boolean[])`、
 有限范围 `buildDistanceMap(to, passable, limit)` 已编译但未被用例调用；PATH-05（两张不同尺寸地图交替查询）属于
@@ -158,11 +161,11 @@ pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action hash
 | --- | --- |
 | `rng/cases.json` | `c9b2bca3198c23020d43e7338258fb6a47f8dd2bde069d2cea3386378e02a5b5` |
 | `rng/raw.txt` | `2dc01b39929a30e4d7c4325e1b1aec86c81c64232a41f69094d633a224fda7bb` |
-| `path/cases.json` | `4d313b339812c0d22cd6304a2413b9a2ac45d7e9af6109fee0cb00a3e3419f16` |
+| `path/cases.json` | `d2d08f4a60724c0620969797954db4fd131e37d92369554bccce9b92c91ee4c1` |
 | `path/raw.txt` | `950acab92611624222ac9c9dd398fea0f1540ccd64359fa4e9194b4467df394e` |
 | `fov/cases.json` | `1e17a778063b41d215c518642897cf6e4f6c29819819b23541fea2d09cbed631` |
 | `fov/raw.txt` | `a241df01734072b4180b084331e7931f2e04ffabd7b6e6912b174d2c14b86357` |
-| `manifest.sha256` | `42123ae8061f47513a8eece13447b4e4a4d03a37d5bc3bd65e4f3465914e2294` |
+| `manifest.sha256` | `73889abfcc70fc2c91d8f0b20d8c053c886c51942bc1755ab186ccf35e2e84d0` |
 
 ## 篡改与漂移检测（REF-04 实测）
 

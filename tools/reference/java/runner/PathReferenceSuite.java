@@ -219,6 +219,10 @@ final class PathReferenceSuite {
 		doc.put("entryArgs", ENTRY_ARGS);
 		doc.put("rawOutputFile", "raw.txt");
 		doc.put("mapLegend", "'#' = passable[cell] false (path) / blocking[cell] true (FOV); '.' = open");
+		doc.put("frozenObservations", ReferenceJsonWriter.strArray(List.of(
+				"distance[from] is not the shortest step count: buildDistanceMap assigns distance[n] unconditionally for n == from, so a later-processed neighbour overwrites the value. In path.straight-7x7 distance[from] = 5 while the returned path takes 4 steps and the best neighbour distance is 3. Do not use distance[from] as a path-length check.",
+				"path == null is upstream's only 'no path' representation; from == to and a genuinely unreachable target both produce null, so the caller must keep AlreadyAtTarget separate from unreachable.",
+				"setMapSize() reallocates distance without filling it, while buildDistanceMap fills it from maxVal; a failed build after a previous search leaves that previous search's values in place.")));
 		doc.put("sources", ReferenceJsonWriter.arr(
 				ReferenceJsonWriter.sourceRef(ReferenceJsonWriter.PATHFINDER_PATH, ReferenceJsonWriter.PATHFINDER_BLOB,
 						"verbatim upstream source compiled unmodified", SYMBOLS),
@@ -338,7 +342,8 @@ final class PathReferenceSuite {
 		c.put("comparisonRule", "exact match of found/path cell sequence/getStep cell/full distance field; path null must not be treated as an empty path");
 		c.put("limitations", ReferenceJsonWriter.strArray(List.of(
 				limitation,
-				"Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.")));
+				"Path extends LinkedList<Integer>; the recorded order is the upstream insertion order from the start cell to the target.",
+				"distance[from] can exceed the real step count because the n == from branch overwrites it without an improvement check; compare the cell sequence, not distance[from].")));
 		cases.add(c);
 	}
 
