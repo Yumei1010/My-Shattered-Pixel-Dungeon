@@ -11,6 +11,7 @@ public sealed class ItemInstance
     public int Level { get; set; }
     public bool Identified { get; set; } = true;
     public bool Cursed { get; set; }
+    public float Durability { get; set; } = EquipmentRules.MaxMissileDurability;
 
     public ItemDefinition Definition => ItemCatalog.Get(DefinitionId);
 
@@ -34,7 +35,8 @@ public sealed class ItemInstance
         {
             var prefix = !Identified ? "未鉴定" : (Cursed ? "诅咒" : string.Empty);
             var levelTag = Identified && Level > 0 ? $" +{Level}" : string.Empty;
-            return $"{prefix}{baseName}{levelTag}";
+            var qtyTag = def.Stackable && Quantity > 1 ? $" ×{Quantity}" : string.Empty;
+            return $"{prefix}{baseName}{levelTag}{qtyTag}";
         }
 
         return Quantity > 1 ? $"{baseName} ×{Quantity}" : baseName;
@@ -47,6 +49,7 @@ public sealed class ItemInstance
         Quantity = quantity,
         Level = Level,
         Identified = Identified,
-        Cursed = Cursed
+        Cursed = Cursed,
+        Durability = Durability
     };
 }

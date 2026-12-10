@@ -125,4 +125,71 @@ public static class EquipmentRules
 
     public static int ComputeArmorDrPenalty(ItemDefinition? armorDef, int level, int heroStrength) =>
         2 * ComputeArmorEncumbrance(armorDef, level, heroStrength);
+
+    // --- 投掷 / 远程武器公式（原版 MissileWeapon.java）---
+
+    public const float ThrowTime = 1.0f;
+    public const float MaxMissileDurability = 100f;
+
+    /// <summary>
+    /// 投掷武器力量需求比同阶近战武器低 1（T1=9, T2=11），同样按 +1/+3/+6/+10 降阶。
+    /// </summary>
+    public static int ComputeMissileStrReq(ItemDefinition def, int level) =>
+        ComputeStrReq(def.Tier, level) - 1;
+
+    public static int ComputeMissileMin(ItemDefinition def, int level)
+    {
+        if (string.Equals(def.Id, ItemDefinitionId.Dart, StringComparison.Ordinal))
+            return 1;
+        var lvl = Math.Max(0, level);
+        return 2 * def.Tier + lvl;
+    }
+
+    public static int ComputeMissileMax(ItemDefinition def, int level)
+    {
+        var lvl = Math.Max(0, level);
+        if (def.CustomMaxBase is { } customBase && def.CustomMaxPerLevel is { } customStep)
+            return customBase + lvl * customStep;
+        return 5 * def.Tier + def.Tier * lvl;
+    }
+
+    public static int ComputeMissileEncumbrance(ItemDefinition def, int level, int heroStrength) =>
+        Math.Max(0, ComputeMissileStrReq(def, level) - heroStrength);
+
+    public static int ComputeMissileExcessStrBonusMax(ItemDefinition def, int level, int heroStrength) =>
+        Math.Max(0, heroStrength - ComputeMissileStrReq(def, level));
+
+    /// <summary>
+    /// 投掷命中倍率：贴脸（距离 1）为 0.5x，中远程（距离 >= 2）为 1.5x；若超重再按 1.5^enc 惩罚。
+    /// </summary>
+    public static float ComputeMissileAccuracyFactor(ItemDefinition def, int level, int heroStrength, bool isAdjacent)
+    {
+        var distMult = isAdjacent ? 0.5f : 1.5f;
+        var enc = ComputeMissileEncumbrance(def, level, heroStrength);
+        var baseAcc = enc > 0 ? (float)(def.AccuracyFactor / Math.Pow(1.5, enc)) : def.AccuracyFactor;
+        return baseAcc * distMult;
+    }
+
+    public static float ComputeMissileDelayFactor(ItemDefinition def, int level, int heroStrength)
+    {
+        var enc = ComputeMissileEncumbrance(def, level, heroStrength);
+        return enc > 0 ? (float)(def.DelayFactor * Math.Pow(1.2, enc)) : def.DelayFactor;
+    }
+
+    public static bool CanMissileSurpriseAttack(ItemDefinition def, int level, int heroStrength) =>
+        ComputeMissileEncumbrance(def, level, heroStrength) == 0;
+
+    /// <summary>
+    /// 原版 MissileWeapon.durabilityPerUse：baseUses * 1.5^lvl，>= 100 时为无限耐久（0），否则 100/round(usages) + 0.001f。
+    /// </summary>
+    public static float ComputeMissileDurabilityPerUse(ItemDefinition def, int level)
+    {
+        if (def.BaseUses <= 0)
+            return 0f;
+        var usages = def.BaseUses * MathF.Pow(1.5f, Math.Max(0, level));
+        if (usages >= MaxMissileDurability)
+            return 0f;
+        var rounded = MathF.Max(1f, MathF.Round(usages));
+        return (MaxMissileDurability / rounded) + 0.001f;
+    }
 }

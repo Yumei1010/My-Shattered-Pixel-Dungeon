@@ -1,0 +1,345 @@
+/*
+ * Ported from Shattered Pixel Dungeon (fixed commit 0fbf411d7e785c4cd99e2459d5361e2c534d65f6):
+ *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hunger.java
+ *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Regeneration.java
+ *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bleeding.java
+ *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.java
+ *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Poison.java
+ *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Healing.java
+ *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Ooze.java
+ *
+ * Pixel Dungeon Copyright (C) 2012-2015 Oleg Dolya
+ * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
+ * Licensed under GNU General Public License v3.0 or later (GPL-3.0-or-later).
+ */
+
+using MyShatteredPixelDungeon.scripts.world.random;
+
+namespace MyShatteredPixelDungeon.scripts.simulation.buffs;
+
+public readonly record struct HungerTickResult(
+    int StarvationDamage,
+    bool BecameHungry,
+    bool BecameStarving);
+
+public readonly record struct BuffTickResult(
+    BuffKind Kind,
+    int Damage,
+    int Healed,
+    bool WashedOffByWater,
+    bool Expired);
+
+/// <summary>
+/// 原版 v4.0.3 饥饿、自然回复与核心持续 Buff 的纯确定性规则函数（无 Godot 依赖）。
+/// </summary>
+public static class BuffRules
+{
+    public const float BurningDuration = 8f;
+    public const float OozeDuration = 20f;
+    public const float PotionHealingPercentPerTick = 0.25f;
+
+    public static int ComputePotionHealingTotal(int maxHp) =>
+        (int)(0.8f * maxHp + 14);
+
+    /// <summary>
+    /// 推进 1 回合（TICK=1f）饥饿度：遵循 HUNGRY=300 / STARVING=450 与 partialDamage += maxHp/1000f (>1 扣血)。
+    /// </summary>
+    public static HungerTickResult TickHungerOneTurn(HeroHungerState hunger, int maxHp)
+    {
+        ArgumentNullException.ThrowIfNull(hunger);
+        var wasHungry = hunger.Level >= HeroHungerState.HungryThreshold;
+        var wasStarving = hunger.IsStarving;
+
+        if (!wasStarving)
+        {
+            hunger.Level += 1f;
+            if (hunger.Level >= HeroHungerState.StarvingThreshold)
+            {
+                hunger.Level = HeroHungerState.StarvingThreshold;
+                return new HungerTickResult(StarvationDamage: 1, BecameHungry: false, BecameStarving: true);
+            }
+
+            var becameHungry = !wasHungry && hunger.Level >= HeroHungerState.HungryThreshold;
+            return new HungerTickResult(StarvationDamage: 0, BecameHungry: becameHungry, BecameStarving: false);
+        }
+
+        hunger.PartialDamage += maxHp / 1000f;
+        var dmg = 0;
+        if (hunger.PartialDamage > 1f)
+        {
+            dmg = (int)hunger.PartialDamage;
+            hunger.PartialDamage -= dmg;
+        }
+        return new HungerTickResult(StarvationDamage: dmg, BecameHungry: false, BecameStarving: false);
+    }
+
+    /// <summary>
+    /// 直接增减饱食度（正值为进食回复，负值为搜索等额外消耗，对应原版 Hunger.affectHunger）。
+    /// </summary>
+    public static HungerTickResult AffectHunger(HeroHungerState hunger, float energyDelta, int maxHp)
+    {
+        ArgumentNullException.ThrowIfNull(hunger);
+        var wasHungry = hunger.Level >= HeroHungerState.HungryThreshold;
+        var wasStarving = hunger.IsStarving;
+
+        hunger.Level -= energyDelta;
+        if (hunger.Level < 0f)
+        {
+            hunger.Level = 0f;
+            hunger.PartialDamage = 0f;
+            return new HungerTickResult(0, false, false);
+        }
+
+        if (hunger.Level < HeroHungerState.StarvingThreshold)
+        {
+            hunger.PartialDamage = 0f;
+            var becameHungry = !wasHungry && hunger.Level >= HeroHungerState.HungryThreshold;
+            return new HungerTickResult(0, becameHungry, false);
+        }
+
+        var excess = hunger.Level - HeroHungerState.StarvingThreshold;
+        hunger.Level = HeroHungerState.StarvingThreshold;
+
+        var dmg = 0;
+        if (!wasStarving)
+            dmg += 1;
+
+        if (excess > 0f)
+        {
+            hunger.PartialDamage += excess * (maxHp / 1000f);
+            if (hunger.PartialDamage > 1f)
+            {
+                var extraDmg = (int)hunger.PartialDamage;
+                hunger.PartialDamage -= extraDmg;
+                dmg += extraDmg;
+            }
+        }
+
+        return new HungerTickResult(dmg, false, !wasStarving);
+    }
+
+    /// <summary>
+    /// 推进 1 回合自然回血：饥饿致饿晕（IsStarving）时停止回复，非饿晕时每 10 回合回复 1 HP。
+    /// </summary>
+    public static int TickNaturalRegenOneTurn(HeroHungerState hunger, int currentHp, int maxHp)
+    {
+        ArgumentNullException.ThrowIfNull(hunger);
+        if (currentHp <= 0 || currentHp >= maxHp || hunger.IsStarving)
+            return 0;
+
+        hunger.PartialRegen += 1f / HeroHungerState.RegenerationDelay;
+        if (hunger.PartialRegen >= 1f)
+        {
+            var heal = (int)hunger.PartialRegen;
+            hunger.PartialRegen -= heal;
+            return Math.Min(maxHp - currentHp, heal);
+        }
+
+        return 0;
+    }
+
+    public static void ApplyBleeding(List<ActorBuffState> buffs, float intensity, IRandomStream rng)
+    {
+        var rolled = rng.NormalFloat(intensity * 0.5f, intensity);
+        if (rolled <= 0f)
+            return;
+        var existing = buffs.FirstOrDefault(b => b.Kind == BuffKind.Bleeding);
+        if (existing is null)
+            buffs.Add(new ActorBuffState { Kind = BuffKind.Bleeding, Remaining = rolled });
+        else
+            existing.Remaining = MathF.Max(existing.Remaining, rolled);
+    }
+
+    public static void ApplyBurning(List<ActorBuffState> buffs, float duration = BurningDuration)
+    {
+        var existing = buffs.FirstOrDefault(b => b.Kind == BuffKind.Burning);
+        if (existing is null)
+            buffs.Add(new ActorBuffState { Kind = BuffKind.Burning, Remaining = duration, Acted = false });
+        else
+        {
+            existing.Remaining = MathF.Max(existing.Remaining, duration);
+            existing.Acted = false;
+        }
+    }
+
+    public static void ApplyPoison(List<ActorBuffState> buffs, float duration)
+    {
+        if (duration <= 0f)
+            return;
+        var existing = buffs.FirstOrDefault(b => b.Kind == BuffKind.Poison);
+        if (existing is null)
+            buffs.Add(new ActorBuffState { Kind = BuffKind.Poison, Remaining = duration });
+        else
+            existing.Remaining = MathF.Max(existing.Remaining, duration);
+    }
+
+    public static void ApplyHealing(
+        List<ActorBuffState> buffs,
+        int amount,
+        float percentPerTick = PotionHealingPercentPerTick,
+        int flatPerTick = 0)
+    {
+        if (amount <= 0)
+            return;
+        var existing = buffs.FirstOrDefault(b => b.Kind == BuffKind.Healing);
+        if (existing is null)
+        {
+            buffs.Add(new ActorBuffState
+            {
+                Kind = BuffKind.Healing,
+                Remaining = amount,
+                PercentPerTick = percentPerTick,
+                FlatPerTick = flatPerTick
+            });
+        }
+        else
+        {
+            existing.Remaining = MathF.Max(existing.Remaining, amount);
+            existing.PercentPerTick = MathF.Max(existing.PercentPerTick, percentPerTick);
+            existing.FlatPerTick = Math.Max(existing.FlatPerTick, flatPerTick);
+        }
+    }
+
+    public static void ApplyOoze(List<ActorBuffState> buffs, float duration = OozeDuration)
+    {
+        var existing = buffs.FirstOrDefault(b => b.Kind == BuffKind.Ooze);
+        if (existing is null)
+            buffs.Add(new ActorBuffState { Kind = BuffKind.Ooze, Remaining = duration, Acted = false });
+        else
+        {
+            existing.Remaining = MathF.Max(existing.Remaining, duration);
+            existing.Acted = false;
+        }
+    }
+
+    /// <summary>
+    /// 治疗药水净化：按原版 PotionOfHealing.cure 清除中毒与流血（不清除苛性淤泥 Ooze，淤泥需踩水洗去）。
+    /// </summary>
+    public static int CureByHealingPotion(List<ActorBuffState> buffs) =>
+        buffs.RemoveAll(b => b.Kind is BuffKind.Poison or BuffKind.Bleeding);
+
+    /// <summary>
+    /// 执行单个 Buff 的 1 回合结算（TICK=1f），严格复现原版公式与水格熄灭/清洗顺序。
+    /// </summary>
+    public static BuffTickResult TickBuffOneTurn(
+        ActorBuffState buff,
+        int depth,
+        bool onWater,
+        IRandomStream rng)
+    {
+        ArgumentNullException.ThrowIfNull(buff);
+        switch (buff.Kind)
+        {
+            case BuffKind.Healing:
+            {
+                var left = (int)MathF.Round(buff.Remaining);
+                if (left <= 0)
+                {
+                    buff.Remaining = 0f;
+                    return new BuffTickResult(BuffKind.Healing, 0, 0, false, true);
+                }
+
+                var raw = (int)MathF.Round(left * buff.PercentPerTick) + buff.FlatPerTick;
+                var heal = Math.Clamp(raw, 1, left);
+                buff.Remaining = left - heal;
+                return new BuffTickResult(BuffKind.Healing, 0, heal, false, buff.Remaining <= 0f);
+            }
+
+            case BuffKind.Bleeding:
+            {
+                var dmg = (int)MathF.Round(buff.Remaining);
+                if (dmg <= 0)
+                {
+                    buff.Remaining = 0f;
+                    return new BuffTickResult(BuffKind.Bleeding, 0, 0, false, true);
+                }
+
+                buff.Remaining = rng.NormalFloat(buff.Remaining * 0.5f, buff.Remaining);
+                var expired = (int)MathF.Round(buff.Remaining) <= 0;
+                if (expired)
+                    buff.Remaining = 0f;
+                return new BuffTickResult(BuffKind.Bleeding, dmg, 0, false, expired);
+            }
+
+            case BuffKind.Burning:
+            {
+                if (buff.Acted && onWater)
+                {
+                    buff.Remaining = 0f;
+                    return new BuffTickResult(BuffKind.Burning, 0, 0, WashedOffByWater: true, Expired: true);
+                }
+
+                var dmg = rng.NormalIntRange(1, 3 + depth / 4);
+                buff.Acted = true;
+                buff.Remaining -= 1f;
+                if (onWater)
+                {
+                    buff.Remaining = 0f;
+                    return new BuffTickResult(BuffKind.Burning, dmg, 0, WashedOffByWater: true, Expired: true);
+                }
+
+                return new BuffTickResult(BuffKind.Burning, dmg, 0, false, buff.Remaining <= 0f);
+            }
+
+            case BuffKind.Poison:
+            {
+                var dmg = (int)((buff.Remaining - 1f) / 3f) + 1;
+                buff.Remaining -= 1f;
+                return new BuffTickResult(BuffKind.Poison, Math.Max(1, dmg), 0, false, buff.Remaining <= 0f);
+            }
+
+            case BuffKind.Ooze:
+            {
+                if (buff.Acted && onWater)
+                {
+                    buff.Remaining = 0f;
+                    return new BuffTickResult(BuffKind.Ooze, 0, 0, WashedOffByWater: true, Expired: true);
+                }
+
+                int dmg;
+                if (depth > 5)
+                    dmg = 1 + depth / 5;
+                else if (depth == 5)
+                    dmg = 1;
+                else
+                    dmg = ((int)buff.Remaining % 2 == 0) ? 1 : 0;
+
+                buff.Acted = true;
+                buff.Remaining -= 1f;
+                if (onWater)
+                {
+                    buff.Remaining = 0f;
+                    return new BuffTickResult(BuffKind.Ooze, dmg, 0, WashedOffByWater: true, Expired: true);
+                }
+
+                return new BuffTickResult(BuffKind.Ooze, dmg, 0, false, buff.Remaining <= 0f);
+            }
+
+            default:
+                return new BuffTickResult(buff.Kind, 0, 0, false, true);
+        }
+    }
+
+    public static string ToBuffKindId(BuffKind kind) => kind switch
+    {
+        BuffKind.Bleeding => "bleeding",
+        BuffKind.Burning => "burning",
+        BuffKind.Poison => "poison",
+        BuffKind.Healing => "healing",
+        BuffKind.Ooze => "ooze",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported BuffKind.")
+    };
+
+    public static bool TryParseBuffKind(string? id, out BuffKind kind)
+    {
+        switch (id)
+        {
+            case "bleeding": kind = BuffKind.Bleeding; return true;
+            case "burning": kind = BuffKind.Burning; return true;
+            case "poison": kind = BuffKind.Poison; return true;
+            case "healing": kind = BuffKind.Healing; return true;
+            case "ooze": kind = BuffKind.Ooze; return true;
+            default: kind = default; return false;
+        }
+    }
+}

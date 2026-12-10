@@ -70,6 +70,18 @@ public sealed class HeroBelongingsState
             Quantity = 1,
             Identified = true
         });
+
+        if (ItemCatalog.GetStarterMissile(heroClassId) is { } starterMissile)
+        {
+            _backpack.Add(new ItemInstance
+            {
+                ItemId = allocateItemId(),
+                DefinitionId = starterMissile.DefinitionId,
+                Quantity = starterMissile.Quantity,
+                Identified = true,
+                Durability = EquipmentRules.MaxMissileDurability
+            });
+        }
     }
 
     public void Restore(
@@ -158,6 +170,20 @@ public sealed class HeroBelongingsState
 
     public ItemInstance? FindFirstInBackpackByDefinition(string definitionId) =>
         _backpack.FirstOrDefault(i => string.Equals(i.DefinitionId, definitionId, StringComparison.Ordinal));
+
+    public ItemInstance? FindFirstInBackpackByCategory(ItemCategory category) =>
+        _backpack.FirstOrDefault(i => i.Definition.Category == category);
+
+    public int CountByCategory(ItemCategory category)
+    {
+        var total = 0;
+        foreach (var item in _backpack)
+        {
+            if (item.Definition.Category == category)
+                total += item.Quantity;
+        }
+        return total;
+    }
 
     public int CountByDefinition(string definitionId)
     {

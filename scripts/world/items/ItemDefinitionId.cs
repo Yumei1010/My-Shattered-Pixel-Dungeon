@@ -9,7 +9,8 @@ public enum ItemCategory
     Food = 4,
     Waterskin = 5,
     Currency = 6,
-    Dewdrop = 7
+    Dewdrop = 7,
+    MissileWeapon = 8
 }
 
 /// <summary>
@@ -42,6 +43,14 @@ public static class ItemDefinitionId
     public const string ArmorMail = "armor_mail";
     public const string ArmorScale = "armor_scale";
     public const string ArmorPlate = "armor_plate";
+
+    // 投掷 / 远程武器
+    public const string ThrowingStone = "throwing_stone";
+    public const string ThrowingKnife = "throwing_knife";
+    public const string ThrowingSpike = "throwing_spike";
+    public const string FishingSpear = "fishing_spear";
+    public const string ThrowingClub = "throwing_club";
+    public const string Dart = "dart";
 
     // 消耗品、容器与拾取物
     public const string Waterskin = "waterskin";

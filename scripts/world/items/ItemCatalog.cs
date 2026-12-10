@@ -31,7 +31,9 @@ public sealed record ItemDefinition(
     float SurpriseDamageFloorRatio = 0.5f,
     int? CustomMaxBase = null,
     int? CustomMaxPerLevel = null,
-    int AppearanceTier = 0);
+    int AppearanceTier = 0,
+    int BaseUses = 0,
+    bool Sticky = false);
 
 /// <summary>
 /// 无 Godot 依赖的原版 M3-01 武器、护甲与核心消耗品静态定义目录（含经核对的 items.png 裁切坐标）。
@@ -90,6 +92,20 @@ public static class ItemCatalog
             new(ItemDefinitionId.ArmorPlate, "板甲", "板甲", "顶级 5 阶全身板甲，基础护甲减伤 0–10，力量需求 18。",
                 ItemCategory.Armor, false, true, false, 5, new(64, 176, 12, 12), AppearanceTier: 5),
 
+            // --- 投掷 / 远程武器（原版 items.png 第 10–11 行坐标）---
+            new(ItemDefinitionId.ThrowingStone, "投掷石", "投掷石", "随手捡起的尖石块，虽简陋但能有效远程消耗敌人（不黏附目标）。",
+                ItemCategory.MissileWeapon, true, true, true, 1, new(48, 144, 12, 10), BaseUses: 5, Sticky: false),
+            new(ItemDefinitionId.ThrowingKnife, "飞刀", "飞刀", "精准平衡的盗贼飞刀，远程突袭时造成极高下限伤害。",
+                ItemCategory.MissileWeapon, true, true, true, 1, new(32, 144, 12, 13), SurpriseDamageFloorRatio: 0.75f, CustomMaxBase: 6, CustomMaxPerLevel: 2, BaseUses: 5, Sticky: true),
+            new(ItemDefinitionId.ThrowingSpike, "投掷铁刺", "投掷铁刺", "轻巧耐用的投掷铁刺，基础耐久高达 12 次。",
+                ItemCategory.MissileWeapon, true, true, true, 1, new(16, 144, 11, 10), BaseUses: 12, Sticky: true),
+            new(ItemDefinitionId.FishingSpear, "鱼叉", "鱼叉", "2 阶重型投掷鱼叉，命中后可黏附于敌人身上。",
+                ItemCategory.MissileWeapon, true, true, true, 2, new(64, 144, 11, 11), BaseUses: 8, Sticky: true),
+            new(ItemDefinitionId.ThrowingClub, "投掷棒", "投掷棒", "2 阶回旋木棒，结实耐用且命中后落地弹开。",
+                ItemCategory.MissileWeapon, true, true, true, 2, new(96, 144, 12, 12), CustomMaxBase: 8, CustomMaxPerLevel: 2, BaseUses: 12, Sticky: false),
+            new(ItemDefinitionId.Dart, "飞镖", "飞镖", "轻便且永不损毁的经典铁飞镖，可反复回收使用。",
+                ItemCategory.MissileWeapon, true, false, true, 1, new(0, 160, 15, 15), CustomMaxBase: 2, CustomMaxPerLevel: 0, BaseUses: 100, Sticky: true),
+
             // --- 核心消耗品与拾取物 ---
             new(ItemDefinitionId.Waterskin, "水袋", "水袋", "可储存最多 20 滴露珠，每滴恢复 5% 最大生命。",
                 ItemCategory.Waterskin, false, false, true, 0, new(0, 480, 16, 14)),
@@ -135,5 +151,16 @@ public static class ItemCatalog
         "duelist" => ItemDefinitionId.Rapier,
         "cleric" => ItemDefinitionId.Cudgel,
         _ => ItemDefinitionId.WornShortsword
+    };
+
+    /// <summary>
+    /// 按原版 HeroClass.java 返回各职业初始投掷武器及数量（战士 3 投掷石、盗贼 3 飞刀、决斗家 2 铁刺）。
+    /// </summary>
+    public static (string DefinitionId, int Quantity)? GetStarterMissile(string? heroClassId) => (heroClassId ?? "warrior").ToLowerInvariant() switch
+    {
+        "warrior" => (ItemDefinitionId.ThrowingStone, 3),
+        "rogue" => (ItemDefinitionId.ThrowingKnife, 3),
+        "duelist" => (ItemDefinitionId.ThrowingSpike, 2),
+        _ => null
     };
 }

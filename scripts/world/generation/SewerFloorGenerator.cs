@@ -537,6 +537,11 @@ public static class SewerFloorGenerator
         var armorCursed = rng.NextInt(10) == 0;
         TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Equipment, 1, armorId, armorLevel, identified: false, armorCursed, rng, items);
 
+        // 每层额外投放 1 组投掷武器（下水道以 T1 飞刀/飞镖/铁刺及 T2 鱼叉/投掷棒为主）。
+        var missileId = RollSewerMissileId(depth, rng);
+        var missileQty = missileId == ItemDefinitionId.Dart ? 2 : rng.NextInt(2, 4);
+        TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Equipment, missileQty, missileId, 0, identified: true, false, rng, items);
+
         var goldPiles = rng.NextInt(2, 4);
         for (var i = 0; i < goldPiles; i++)
             TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Gold, rng.NextInt(8, 22) + depth * 4, ItemDefinitionId.Gold, 0, true, false, rng, items);
@@ -559,6 +564,20 @@ public static class SewerFloorGenerator
             2 => ItemDefinitionId.Spear,
             3 => ItemDefinitionId.Quarterstaff,
             _ => ItemDefinitionId.Dirk
+        };
+    }
+
+    private static string RollSewerMissileId(int depth, IRandomStream rng)
+    {
+        if (depth >= 2 && rng.NextInt(2) == 0)
+            return rng.NextInt(2) == 0 ? ItemDefinitionId.FishingSpear : ItemDefinitionId.ThrowingClub;
+
+        return rng.NextInt(4) switch
+        {
+            0 => ItemDefinitionId.ThrowingKnife,
+            1 => ItemDefinitionId.ThrowingSpike,
+            2 => ItemDefinitionId.Dart,
+            _ => ItemDefinitionId.ThrowingStone
         };
     }
 
