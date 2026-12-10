@@ -1,0 +1,489 @@
+using System.Text.Json;
+using GFramework.Core.Extensions;
+using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Core.Systems;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.events;
+using MyShatteredPixelDungeon.scripts.cqrs.run;
+using MyShatteredPixelDungeon.scripts.model.actor;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.model.random;
+using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.model.simulation;
+using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.system.run;
+using MyShatteredPixelDungeon.scripts.world.random;
+
+namespace MyShatteredPixelDungeon.scripts.system.persistence;
+
+/// <summary>
+/// 无 Godot 依赖的稳定边界存档与读档系统（M2-05，覆盖 SAVE-01..04）：
+/// - 写盘严格运行于 RunSessionSystem 串行门内且仅允许 AwaitingInput + RandomStack 深度 1 稳定边界；
+/// - 读盘先完整反序列化并校验全部引用/版本/随机/唯一性候选，通过后才原子接入全部权威 Model；
+/// - 损坏、版本不支持、校验失败与 IO 故障均产出确定错误码与诊断文本，绝不伪装为“无存档”。
+/// </summary>
+[Log]
+public sealed partial class RunPersistenceSystem(IRunSaveStore store) : AbstractSystem
+{
+    private readonly IRunSaveStore _store = store ?? throw new ArgumentNullException(nameof(store));
+
+    public IRunSaveStore Store => _store;
+
+    protected override void OnInit()
+    {
+    }
+
+    public async Task QuerySaveSlotSummaryAsync(RequestId requestId, string slotId = SaveFormatConstants.DefaultSlotId, CancellationToken cancellationToken = default)
+    {
+        if (!requestId.IsValid)
+            throw new ArgumentException("A valid RequestId is required.", nameof(requestId));
+
+        var result = await _store.ReadSummaryAsync(slotId, cancellationToken).ConfigureAwait(false);
+        this.SendEvent(new SaveSlotSummaryReadyEvent(
+            requestId,
+            slotId,
+            HasSave: result.Success && result.Value is not null,
+            result.ErrorCode,
+            result.Value,
+            result.DiagnosticMessage));
+    }
+
+    public async Task DeleteSaveSlotAsync(RequestId requestId, string slotId = SaveFormatConstants.DefaultSlotId, CancellationToken cancellationToken = default)
+    {
+        if (!requestId.IsValid)
+            throw new ArgumentException("A valid RequestId is required.", nameof(requestId));
+
+        await _store.DeleteSlotAsync(slotId, cancellationToken).ConfigureAwait(false);
+        this.SendEvent(new SaveSlotSummaryReadyEvent(
+            requestId,
+            slotId,
+            HasSave: false,
+            SaveErrorCode.NotFound,
+            Summary: null,
+            DiagnosticMessage: $"Save slot '{slotId}' cleared."));
+    }
+
+    public async Task SaveActiveRunAsync(
+        RunRequestContext context,
+        string slotId = SaveFormatConstants.DefaultSlotId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var session = RequireSession();
+        SaveWriteResult? writeResult = null;
+        var saveError = SaveErrorCode.None;
+        var saveDiag = string.Empty;
+
+        await session.ExecuteSerializedOperationAsync(
+            context,
+            "SaveActiveRun",
+            async scope =>
+            {
+                var runModel = RequireModel<RunModel>();
+                var simModel = RequireModel<SimulationModel>();
+                var actorModel = RequireModel<ActorModel>();
+                var randomModel = RequireModel<RandomModel>();
+                var dungeonModel = RequireModel<DungeonModel>();
+
+                if (runModel.Lifecycle != RunLifecycle.Active
+                    || simModel.BoundRunId != context.RunId
+                    || simModel.Phase != SimulationPhase.AwaitingInput
+                    || simModel.PendingActionId.HasValue
+                    || !dungeonModel.HasActiveDungeon
+                    || dungeonModel.BoundRunId != context.RunId
+                    || dungeonModel.IsGameOver
+                    || dungeonModel.Hero is not { IsAlive: true })
+                {
+                    saveError = SaveErrorCode.UnstableSimulationBoundary;
+                    saveDiag = $"Cannot save outside stable AwaitingInput alive boundary (Lifecycle={runModel.Lifecycle}, SimPhase={simModel.Phase}, PendingAction={simModel.PendingActionId}, GameOver={dungeonModel.IsGameOver}).";
+                    return RunOperationOutcome.Rejected(RunReasonCodes.InvalidLifecyclePhase, saveDiag);
+                }
+
+                if (runModel.StateRevision > RunModel.MaxRestorableRevision)
+                {
+                    saveError = SaveErrorCode.ValidationFailed;
+                    saveDiag = $"Current StateRevision {runModel.StateRevision} exceeds MaxRestorableRevision {RunModel.MaxRestorableRevision}.";
+                    return RunOperationOutcome.Rejected(RunReasonCodes.InvalidRequest, saveDiag);
+                }
+
+                if (randomModel.BoundRunId != context.RunId || !randomModel.HasContext)
+                {
+                    saveError = SaveErrorCode.UnstableSimulationBoundary;
+                    saveDiag = "RandomModel rule context is unavailable for saving.";
+                    return RunOperationOutcome.Rejected(RunReasonCodes.StaleRun, saveDiag);
+                }
+
+                if (randomModel.Depth != 1)
+                {
+                    saveError = SaveErrorCode.UnstableSimulationBoundary;
+                    saveDiag = $"Cannot save while scoped random stack depth is {randomModel.Depth}; expected safe-point depth 1.";
+                    return RunOperationOutcome.Rejected(RunReasonCodes.InvalidLifecyclePhase, saveDiag);
+                }
+
+                var randomState = randomModel.CaptureForSave(context.RunId);
+
+                scope.EnterStage("capture_save_document");
+                var (doc, summary) = BuildSaveDocument(slotId, runModel, simModel, actorModel, randomState, dungeonModel);
+
+                scope.EnterStage("atomic_write_save_slot");
+                writeResult = await _store.WriteSlotAsync(slotId, doc, summary, cancellationToken).ConfigureAwait(false);
+                if (!writeResult.Success)
+                {
+                    saveError = writeResult.ErrorCode;
+                    saveDiag = writeResult.DiagnosticMessage;
+                    return RunOperationOutcome.Rejected(RunReasonCodes.InvalidRequest, writeResult.DiagnosticMessage);
+                }
+
+                return RunOperationOutcome.Accepted(stateChanged: false, timeConsumed: false);
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        if (writeResult is { Success: true })
+        {
+            this.SendEvent(new RunSaveCompletedEvent(
+                context.RequestId,
+                context.RunId,
+                slotId,
+                Success: true,
+                SaveErrorCode.None,
+                writeResult.Summary,
+                string.Empty));
+        }
+        else
+        {
+            var err = writeResult?.ErrorCode ?? (saveError == SaveErrorCode.None ? SaveErrorCode.UnstableSimulationBoundary : saveError);
+            var diag = writeResult?.DiagnosticMessage ?? (string.IsNullOrEmpty(saveDiag) ? "Save operation was rejected by run session." : saveDiag);
+            this.SendEvent(new RunSaveCompletedEvent(
+                context.RequestId,
+                context.RunId,
+                slotId,
+                Success: false,
+                err,
+                Summary: null,
+                diag));
+        }
+    }
+
+    public async Task LoadSavedRunAsync(
+        RequestId requestId,
+        string slotId = SaveFormatConstants.DefaultSlotId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!requestId.IsValid)
+            throw new ArgumentException("A valid RequestId is required.", nameof(requestId));
+
+        var runModel = RequireModel<RunModel>();
+        if (runModel.Lifecycle is RunLifecycle.Starting or RunLifecycle.Active or RunLifecycle.Transitioning)
+        {
+            this.SendEvent(new RunLoadCompletedEvent(
+                requestId,
+                runModel.CurrentRunId,
+                slotId,
+                Success: false,
+                SaveErrorCode.RunAlreadyActive,
+                Snapshot: null,
+                DiagnosticMessage: $"Cannot load save while run '{runModel.CurrentRunId}' is in lifecycle '{runModel.Lifecycle}'."));
+            return;
+        }
+
+        // 先完整读取并校验候选，任何损坏/版本不兼容/引用不一致均在触碰权威 Model 前拒绝（SAVE-03 / SAVE-04）。
+        var read = await _store.ReadSlotAsync(slotId, cancellationToken).ConfigureAwait(false);
+        if (!read.Success || read.Value is null)
+        {
+            this.SendEvent(new RunLoadCompletedEvent(
+                requestId,
+                RunId: null,
+                slotId,
+                Success: false,
+                read.ErrorCode,
+                Snapshot: null,
+                DiagnosticMessage: read.DiagnosticMessage));
+            return;
+        }
+
+        var candidate = read.Value;
+        if (runModel.IsClosedRun(candidate.RunId))
+        {
+            this.SendEvent(new RunLoadCompletedEvent(
+                requestId,
+                candidate.RunId,
+                slotId,
+                Success: false,
+                SaveErrorCode.ValidationFailed,
+                Snapshot: null,
+                DiagnosticMessage: $"Saved RunId '{candidate.RunId}' was already closed or faulted in this process."));
+            return;
+        }
+
+        var session = RequireSession();
+        var resumeReqId = RequestId.NewId();
+        var resumedRunId = await session.ResumeRunInitializationAsync(
+            resumeReqId,
+            candidate.RunId,
+            candidate.StateRevision,
+            candidate.CurrentFloorId,
+            candidate.VisitedFloors,
+            candidate.NextActionSequence,
+            cancellationToken,
+            candidate.RandomStackState).ConfigureAwait(false);
+
+        if (resumedRunId is null)
+        {
+            this.SendEvent(new RunLoadCompletedEvent(
+                requestId,
+                candidate.RunId,
+                slotId,
+                Success: false,
+                SaveErrorCode.RunAlreadyActive,
+                Snapshot: null,
+                DiagnosticMessage: "RunSessionSystem rejected ResumeRunInitialization."));
+            return;
+        }
+
+        DungeonViewSnapshot? restoredSnapshot = null;
+        long restoredRevision = 0;
+
+        await session.ExecuteSerializedOperationAsync(
+            RunRequestContext.Create(candidate.RunId, requestId),
+            "RestoreSavedDungeon",
+            async scope =>
+            {
+                var liveRun = RequireModel<RunModel>();
+                var simModel = RequireModel<SimulationModel>();
+                var actorModel = RequireModel<ActorModel>();
+                var dungeonModel = RequireModel<DungeonModel>();
+
+                scope.EnterStage("restore_actor_schedule");
+                actorModel.RestoreForRun(candidate.RunId, candidate.NextActorIdValue);
+                foreach (var entry in candidate.ActorEntries)
+                    actorModel.RestoreEntry(candidate.RunId, entry);
+
+                scope.EnterStage("restore_simulation_clock");
+                simModel.SetClockAndActor(
+                    candidate.RunId,
+                    candidate.SimulationNow,
+                    candidate.CurrentActorId ?? candidate.Hero.ActorId,
+                    SimulationPhase.AwaitingInput);
+
+                scope.EnterStage("restore_dungeon_model");
+                dungeonModel.RestoreFromSave(
+                    candidate.RunId,
+                    candidate.Hero,
+                    candidate.Floors,
+                    candidate.CurrentFloorId,
+                    candidate.TurnCount,
+                    candidate.IsGameOver,
+                    candidate.DeathCauseZh,
+                    candidate.NextItemId,
+                    candidate.NextRegistrationOrder,
+                    candidate.Logs);
+                scope.MarkMutated();
+
+                scope.EnterStage("activate_restored_run");
+                await this.SendCommandAsync(new ActivateRunModelCommand(candidate.RunId, candidate.CurrentFloorId)).ConfigureAwait(false);
+
+                restoredSnapshot = dungeonModel.BuildViewSnapshot();
+                restoredRevision = liveRun.StateRevision;
+                return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        if (restoredSnapshot is not null)
+        {
+            this.SendEvent(new DungeonSnapshotReadyEvent(requestId, candidate.RunId, restoredRevision, restoredSnapshot));
+            this.SendEvent(new RunLoadCompletedEvent(
+                requestId,
+                candidate.RunId,
+                slotId,
+                Success: true,
+                SaveErrorCode.None,
+                restoredSnapshot,
+                string.Empty));
+        }
+        else
+        {
+            this.SendEvent(new RunLoadCompletedEvent(
+                requestId,
+                candidate.RunId,
+                slotId,
+                Success: false,
+                SaveErrorCode.ValidationFailed,
+                Snapshot: null,
+                DiagnosticMessage: "Failed to restore saved dungeon state."));
+        }
+    }
+
+    private static (RunSaveDocument Document, SaveSlotSummary Summary) BuildSaveDocument(
+        string slotId,
+        RunModel runModel,
+        SimulationModel simModel,
+        ActorModel actorModel,
+        RandomStackState randomState,
+        DungeonModel dungeonModel)
+    {
+        var hero = dungeonModel.Hero!;
+        var currentFloorId = dungeonModel.CurrentFloorId!.Value;
+        var savedAt = DateTimeOffset.UtcNow.ToString("O");
+
+        var randomJson = RandomStateCodec.Serialize(randomState);
+        using var randomDoc = JsonDocument.Parse(randomJson);
+        var randomElement = randomDoc.RootElement.Clone();
+
+        var visitedDtos = runModel.CaptureVisitedFloors()
+            .Select(f => new FloorIdSaveDto(f.Depth, f.Branch))
+            .ToList();
+
+        var actorEntries = actorModel.CaptureEntries()
+            .OrderBy(e => e.RegistrationOrder)
+            .Select(e => new ActorScheduleEntrySaveDto
+            {
+                ActorId = e.ActorId.Value,
+                Time = e.Time,
+                Priority = e.Priority,
+                RegistrationOrder = e.RegistrationOrder,
+                Active = e.Active
+            })
+            .ToList();
+
+        var floorDtos = dungeonModel.CaptureFloors()
+            .OrderBy(f => f.FloorId.Depth)
+            .ThenBy(f => f.FloorId.Branch)
+            .Select(f => new FloorSaveDto
+            {
+                Depth = f.FloorId.Depth,
+                Branch = f.FloorId.Branch,
+                FloorSeed = f.FloorSeed,
+                Width = f.Size.Width,
+                Height = f.Size.Height,
+                EntranceCell = f.EntranceCell,
+                ExitCell = f.ExitCell,
+                Terrain = f.Terrain.Select(t => (int)t).ToList(),
+                TileVariance = [.. f.TileVariance],
+                Visible = [.. f.Visibility.CaptureVisible()],
+                Visited = [.. f.Visibility.CaptureVisited()],
+                Mapped = [.. f.Visibility.CaptureMapped()],
+                Mobs = f.Mobs.Values
+                    .OrderBy(m => m.ActorId.Value)
+                    .Select(m => new MobSaveDto
+                    {
+                        ActorId = m.ActorId.Value,
+                        KindId = RunSaveCodec.ToMobKindId(m.Kind),
+                        NameZh = m.NameZh,
+                        Cell = m.Cell,
+                        FacingLeft = m.FacingLeft,
+                        Hp = m.Hp,
+                        MaxHp = m.MaxHp,
+                        AttackSkill = m.AttackSkill,
+                        DefenseSkill = m.DefenseSkill,
+                        DamageMin = m.DamageMin,
+                        DamageMax = m.DamageMax,
+                        DrMax = m.DrMax,
+                        ExpReward = m.ExpReward,
+                        MaxExpLevel = m.MaxExpLevel,
+                        AiStateId = RunSaveCodec.ToMobAiStateId(m.AiState),
+                        TargetCell = m.TargetCell,
+                        SawHeroLastTurn = m.SawHeroLastTurn
+                    })
+                    .ToList(),
+                Items = f.Items
+                    .OrderBy(it => it.ItemId)
+                    .Select(it => new GroundItemSaveDto
+                    {
+                        ItemId = it.ItemId,
+                        KindId = RunSaveCodec.ToGroundItemKindId(it.Kind),
+                        Quantity = it.Quantity,
+                        Cell = it.Cell
+                    })
+                    .ToList()
+            })
+            .ToList();
+
+        var doc = new RunSaveDocument
+        {
+            SchemaVersion = SaveFormatConstants.CurrentSchemaVersion,
+            RuleVersion = SaveFormatConstants.RuleVersion,
+            SavedAtUtc = savedAt,
+            Run = new RunHeaderSaveDto
+            {
+                RunId = runModel.CurrentRunId!.Value.Value.ToString("D"),
+                StateRevision = runModel.StateRevision,
+                CurrentFloor = new FloorIdSaveDto(currentFloorId.Depth, currentFloorId.Branch),
+                VisitedFloors = visitedDtos,
+                NextActionSequence = simModel.NextActionSequence,
+                SimulationNow = simModel.Now,
+                CurrentActorId = simModel.CurrentActorId?.Value
+            },
+            Random = randomElement,
+            Actors = new ActorScheduleSaveDto
+            {
+                NextActorIdValue = actorModel.NextActorIdValue,
+                Entries = actorEntries
+            },
+            Dungeon = new DungeonSaveDto
+            {
+                CurrentFloor = new FloorIdSaveDto(currentFloorId.Depth, currentFloorId.Branch),
+                TurnCount = dungeonModel.TurnCount,
+                IsGameOver = dungeonModel.IsGameOver,
+                DeathCauseZh = dungeonModel.DeathCauseZh,
+                NextItemId = dungeonModel.NextItemId,
+                NextRegistrationOrder = dungeonModel.NextRegistrationOrder,
+                Hero = new HeroSaveDto
+                {
+                    ActorId = hero.ActorId.Value,
+                    HeroClassId = hero.HeroClassId,
+                    NameZh = hero.NameZh,
+                    Cell = hero.Cell,
+                    FacingLeft = hero.FacingLeft,
+                    JustMovedThroughDoor = hero.JustMovedThroughDoor,
+                    Hp = hero.Hp,
+                    MaxHp = hero.MaxHp,
+                    Level = hero.Level,
+                    Exp = hero.Exp,
+                    Strength = hero.Strength,
+                    AttackSkill = hero.AttackSkill,
+                    DefenseSkill = hero.DefenseSkill,
+                    Gold = hero.Gold,
+                    ArmorTier = hero.ArmorTier,
+                    WeaponNameZh = hero.WeaponNameZh,
+                    WeaponMin = hero.WeaponMin,
+                    WeaponMax = hero.WeaponMax,
+                    ArmorDrMax = hero.ArmorDrMax,
+                    DewCharges = hero.DewCharges,
+                    MaxDewCharges = hero.MaxDewCharges,
+                    HealingPotions = hero.HealingPotions,
+                    Rations = hero.Rations,
+                    RegenCounter = hero.RegenCounter
+                },
+                Floors = floorDtos,
+                Logs = [.. dungeonModel.CaptureLogs()]
+            }
+        };
+
+        var summary = new SaveSlotSummary(
+            slotId,
+            runModel.CurrentRunId.Value.Value,
+            hero.HeroClassId,
+            hero.NameZh,
+            hero.Level,
+            currentFloorId.Depth,
+            currentFloorId.Branch,
+            dungeonModel.TurnCount,
+            hero.Gold,
+            hero.Hp,
+            hero.MaxHp,
+            runModel.StateRevision,
+            savedAt);
+
+        return (doc, summary);
+    }
+
+    private RunSessionSystem RequireSession() =>
+        this.GetSystem<RunSessionSystem>()
+        ?? throw new InvalidOperationException("RunSessionSystem is not registered in the active architecture.");
+
+    private T RequireModel<T>() where T : class, GFramework.Core.Abstractions.Model.IModel =>
+        this.GetModel<T>()
+        ?? throw new InvalidOperationException($"{typeof(T).Name} is not registered in the active architecture.");
+}

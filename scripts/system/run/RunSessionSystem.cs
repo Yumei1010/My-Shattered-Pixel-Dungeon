@@ -203,6 +203,36 @@ public sealed partial class RunSessionSystem : AbstractSystem
         return resumedRunId;
     }
 
+    public Task SuspendRunToMenuAsync(RunRequestContext context, CancellationToken cancellationToken = default)
+    {
+        return ExecuteSerializedOperationCoreAsync(
+            context,
+            "SuspendRunToMenu",
+            async scope =>
+            {
+                var model = GetRunModel();
+                if (model.Lifecycle != RunLifecycle.Active)
+                {
+                    return RunOperationOutcome.Rejected(
+                        RunReasonCodes.InvalidLifecyclePhase,
+                        $"Cannot suspend run to menu from lifecycle '{model.Lifecycle}'.");
+                }
+
+                scope.EnterStage("suspend_run_model");
+                await this.SendCommandAsync(new CommitRunSuspendCommand(context.RunId)).ConfigureAwait(false);
+                scope.MarkMutated();
+
+                scope.EnterStage("clear_simulation_and_aux_for_suspend");
+                await this.SendCommandAsync(new ClearSimulationForRunTerminationCommand(context.RunId, SimulationPhase.Stopped)).ConfigureAwait(false);
+                await this.SendCommandAsync(new ClearRunAuxModelsForTerminationCommand(context.RunId)).ConfigureAwait(false);
+
+                return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
+            },
+            actionId: null,
+            allowAtMaxInProgressRevision: true,
+            cancellationToken: cancellationToken);
+    }
+
     public Task EndRunAsync(RunRequestContext context, string endReasonCode, CancellationToken cancellationToken = default)
     {
         return ExecuteSerializedOperationCoreAsync(

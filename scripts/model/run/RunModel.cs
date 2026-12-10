@@ -214,6 +214,29 @@ public sealed class RunModel : AbstractModel
         RecordMutation();
     }
 
+    /// <summary>
+    /// 存档后将当前活跃单局挂起回标题页（不将 RunId 加入 _closedRunIds，以便后续凭同一 RunId 读档续局）。
+    /// </summary>
+    public void SuspendToMenu(RunId runId)
+    {
+        RequireMatchingRun(runId);
+
+        if (Lifecycle != RunLifecycle.Active)
+            throw new InvalidOperationException($"Cannot suspend run from lifecycle '{Lifecycle}'.");
+
+        CurrentRunId = null;
+        Lifecycle = RunLifecycle.NoRun;
+        StateRevision = 0;
+        CurrentFloorId = null;
+        PendingTargetFloorId = null;
+        EndReasonCode = null;
+        FaultReasonCode = null;
+        FaultStage = null;
+        FaultDiagnosticMessage = null;
+        _visitedFloors.Clear();
+        RecordMutation();
+    }
+
     public void MarkEnded(RunId runId, string endReasonCode)
     {
         RequireMatchingRun(runId);

@@ -2,36 +2,39 @@ using System.Collections.Immutable;
 using GFramework.Core.Model;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.model.world;
 using MyShatteredPixelDungeon.scripts.simulation.combat;
 
 namespace MyShatteredPixelDungeon.scripts.model.dungeon;
 
 /// <summary>
-/// 单局实时地牢探索、楼层缓存、英雄属性、怪物与地面物品的唯一权威 Model（无 Godot 依赖）。
+/// 单局实时地牢探索、按 (Depth, Branch) 分离的楼层缓存、英雄属性、怪物与地面物品的唯一权威 Model（无 Godot 依赖）。
 /// </summary>
 public sealed class DungeonModel : AbstractModel
 {
     private const int MaxLogHistory = 40;
 
-    private readonly Dictionary<int, FloorRuntimeState> _floors = [];
+    private readonly Dictionary<FloorId, FloorRuntimeState> _floors = [];
     private readonly List<string> _logs = [];
 
     internal ulong MutationVersion { get; private set; }
     public RunId? BoundRunId { get; private set; }
     public HeroState? Hero { get; private set; }
-    public int CurrentDepth { get; private set; }
+    public FloorId? CurrentFloorId { get; private set; }
+    public int CurrentDepth => CurrentFloorId?.Depth ?? 0;
+    public int CurrentBranch => CurrentFloorId?.Branch ?? 0;
     public int TurnCount { get; private set; }
     public bool IsGameOver { get; private set; }
     public string? DeathCauseZh { get; private set; }
     public int NextItemId { get; private set; } = 1;
     public long NextRegistrationOrder { get; private set; } = 1;
 
-    public bool HasActiveDungeon => BoundRunId.HasValue && Hero is not null && _floors.ContainsKey(CurrentDepth);
+    public bool HasActiveDungeon => BoundRunId.HasValue && Hero is not null && CurrentFloorId is { } fid && _floors.ContainsKey(fid);
 
     public FloorRuntimeState CurrentFloor =>
-        _floors.TryGetValue(CurrentDepth, out var floor)
+        CurrentFloorId is { } fid && _floors.TryGetValue(fid, out var floor)
             ? floor
-            : throw new InvalidOperationException($"Current depth {CurrentDepth} is not loaded in DungeonModel.");
+            : throw new InvalidOperationException($"Current floor '{CurrentFloorId}' is not loaded in DungeonModel.");
 
     protected override void OnInit()
     {
@@ -47,8 +50,8 @@ public sealed class DungeonModel : AbstractModel
         BoundRunId = runId;
         Hero = hero;
         _floors.Clear();
-        _floors[firstFloor.Depth] = firstFloor;
-        CurrentDepth = firstFloor.Depth;
+        _floors[firstFloor.FloorId] = firstFloor;
+        CurrentFloorId = firstFloor.FloorId;
         TurnCount = 0;
         IsGameOver = false;
         DeathCauseZh = null;
@@ -58,23 +61,78 @@ public sealed class DungeonModel : AbstractModel
         RecordMutation();
     }
 
-    public bool TryGetFloor(int depth, out FloorRuntimeState floor) => _floors.TryGetValue(depth, out floor!);
+    public void RestoreFromSave(
+        RunId runId,
+        HeroState hero,
+        IReadOnlyList<FloorRuntimeState> floors,
+        FloorId currentFloorId,
+        int turnCount,
+        bool isGameOver,
+        string? deathCauseZh,
+        int nextItemId,
+        long nextRegistrationOrder,
+        IReadOnlyList<string> logs)
+    {
+        if (!runId.IsValid)
+            throw new ArgumentException("A valid RunId is required.", nameof(runId));
+        ArgumentNullException.ThrowIfNull(hero);
+        ArgumentNullException.ThrowIfNull(floors);
+        if (!currentFloorId.IsValid)
+            throw new ArgumentException("A valid current FloorId is required.", nameof(currentFloorId));
+
+        var floorMap = new Dictionary<FloorId, FloorRuntimeState>(floors.Count);
+        foreach (var floor in floors)
+            floorMap.Add(floor.FloorId, floor);
+        if (!floorMap.ContainsKey(currentFloorId))
+            throw new InvalidOperationException($"CurrentFloor '{currentFloorId}' is missing from restored floors.");
+
+        BoundRunId = runId;
+        Hero = hero;
+        _floors.Clear();
+        foreach (var (fid, floor) in floorMap)
+            _floors[fid] = floor;
+
+        CurrentFloorId = currentFloorId;
+        TurnCount = turnCount;
+        IsGameOver = isGameOver;
+        DeathCauseZh = deathCauseZh;
+        NextItemId = nextItemId;
+        NextRegistrationOrder = nextRegistrationOrder;
+        _logs.Clear();
+        var start = Math.Max(0, logs.Count - MaxLogHistory);
+        for (var i = start; i < logs.Count; i++)
+            _logs.Add(logs[i]);
+
+        RecordMutation();
+    }
+
+    public bool TryGetFloor(int depth, out FloorRuntimeState floor) =>
+        TryGetFloor(FloorId.Create(depth, branch: 0), out floor);
+
+    public bool TryGetFloor(FloorId floorId, out FloorRuntimeState floor) =>
+        _floors.TryGetValue(floorId, out floor!);
+
+    public ImmutableArray<FloorRuntimeState> CaptureFloors() => [.. _floors.Values];
+    public ImmutableArray<string> CaptureLogs() => [.. _logs];
 
     public void StoreFloor(RunId runId, FloorRuntimeState floor)
     {
         RequireBoundRun(runId);
         ArgumentNullException.ThrowIfNull(floor);
-        _floors[floor.Depth] = floor;
+        _floors[floor.FloorId] = floor;
         RecordMutation();
     }
 
-    public void SetCurrentDepth(RunId runId, int depth)
+    public void SetCurrentDepth(RunId runId, int depth, int branch = 0) =>
+        SetCurrentFloor(runId, FloorId.Create(depth, branch));
+
+    public void SetCurrentFloor(RunId runId, FloorId floorId)
     {
         RequireBoundRun(runId);
-        if (!_floors.ContainsKey(depth))
-            throw new InvalidOperationException($"Floor depth {depth} has not been generated yet.");
+        if (!_floors.ContainsKey(floorId))
+            throw new InvalidOperationException($"Floor '{floorId}' has not been generated yet.");
 
-        CurrentDepth = depth;
+        CurrentFloorId = floorId;
         RecordMutation();
     }
 
@@ -135,7 +193,7 @@ public sealed class DungeonModel : AbstractModel
         BoundRunId = null;
         Hero = null;
         _floors.Clear();
-        CurrentDepth = 0;
+        CurrentFloorId = null;
         TurnCount = 0;
         IsGameOver = false;
         DeathCauseZh = null;

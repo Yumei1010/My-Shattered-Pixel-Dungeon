@@ -56,6 +56,16 @@ public sealed class FloorVisibilityState
 
     public void RevealAllMapped() => Array.Fill(_mapped, true);
 
+    public void RestoreState(ReadOnlySpan<bool> visible, ReadOnlySpan<bool> visited, ReadOnlySpan<bool> mapped)
+    {
+        if (visible.Length != Size.Length || visited.Length != Size.Length || mapped.Length != Size.Length)
+            throw new ArgumentException($"Visibility arrays must all have length {Size.Length}.");
+
+        visible.CopyTo(_visible);
+        visited.CopyTo(_visited);
+        mapped.CopyTo(_mapped);
+    }
+
     public ImmutableArray<bool> CaptureVisible() => [.. _visible];
     public ImmutableArray<bool> CaptureVisited() => [.. _visited];
     public ImmutableArray<bool> CaptureMapped() => [.. _mapped];

@@ -1,0 +1,508 @@
+using System.Collections.Immutable;
+using System.Text.Json;
+using MyShatteredPixelDungeon.scripts.model.actor;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.model.world;
+using MyShatteredPixelDungeon.scripts.simulation;
+using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.random;
+using MyShatteredPixelDungeon.scripts.world.visibility;
+
+namespace MyShatteredPixelDungeon.scripts.persistence;
+
+/// <summary>
+/// 经过完整结构、引用、版本、随机状态与身份唯一性校验的可接入存档候选（SAVE-03 / SAVE-04）。
+/// 在接入任何权威 Model 之前完整构建，校验失败不修改任何运行中状态。
+/// </summary>
+public sealed record ValidatedRunSaveCandidate(
+    RunId RunId,
+    long StateRevision,
+    FloorId CurrentFloorId,
+    ImmutableArray<FloorId> VisitedFloors,
+    long NextActionSequence,
+    float SimulationNow,
+    ActorId? CurrentActorId,
+    RandomStackState RandomStackState,
+    int NextActorIdValue,
+    ImmutableArray<ActorScheduleEntry> ActorEntries,
+    HeroState Hero,
+    ImmutableArray<FloorRuntimeState> Floors,
+    int TurnCount,
+    bool IsGameOver,
+    string? DeathCauseZh,
+    int NextItemId,
+    long NextRegistrationOrder,
+    ImmutableArray<string> Logs,
+    string SavedAtUtc)
+{
+    public SaveSlotSummary ToSummary(string slotId) => new(
+        slotId,
+        RunId.Value,
+        Hero.HeroClassId,
+        Hero.NameZh,
+        Hero.Level,
+        CurrentFloorId.Depth,
+        CurrentFloorId.Branch,
+        TurnCount,
+        Hero.Gold,
+        Hero.Hp,
+        Hero.MaxHp,
+        StateRevision,
+        SavedAtUtc);
+}
+
+/// <summary>
+/// 无 Godot 依赖的存档序列化与严格反序列化校验器（SAVE-01..04）。
+/// </summary>
+public static class RunSaveCodec
+{
+    private static readonly JsonSerializerOptions SerializerOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true
+    };
+
+    private static readonly HashSet<string> ValidHeroClassIds =
+        ["warrior", "mage", "rogue", "huntress", "duelist", "cleric"];
+
+    public static string Serialize(RunSaveDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        return JsonSerializer.Serialize(document, SerializerOptions);
+    }
+
+    public static SaveReadResult<ValidatedRunSaveCandidate> DeserializeAndValidate(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return SaveReadResult<ValidatedRunSaveCandidate>.Fail(SaveErrorCode.CorruptedFormat, "Save file content is empty.");
+
+        RunSaveDocument? doc;
+        try
+        {
+            doc = JsonSerializer.Deserialize<RunSaveDocument>(json, SerializerOptions);
+        }
+        catch (JsonException ex)
+        {
+            return SaveReadResult<ValidatedRunSaveCandidate>.Fail(SaveErrorCode.CorruptedFormat, $"Malformed save JSON: {ex.Message}");
+        }
+
+        if (doc is null)
+            return SaveReadResult<ValidatedRunSaveCandidate>.Fail(SaveErrorCode.CorruptedFormat, "Save JSON deserialized to null.");
+
+        if (doc.SchemaVersion != SaveFormatConstants.CurrentSchemaVersion)
+        {
+            return SaveReadResult<ValidatedRunSaveCandidate>.Fail(
+                SaveErrorCode.UnsupportedSchemaVersion,
+                $"Unsupported save schemaVersion={doc.SchemaVersion}; expected {SaveFormatConstants.CurrentSchemaVersion}.");
+        }
+
+        if (!string.Equals(doc.RuleVersion, SaveFormatConstants.RuleVersion, StringComparison.Ordinal))
+        {
+            return SaveReadResult<ValidatedRunSaveCandidate>.Fail(
+                SaveErrorCode.UnsupportedRuleVersion,
+                $"Unsupported save ruleVersion='{doc.RuleVersion}'; expected '{SaveFormatConstants.RuleVersion}'.");
+        }
+
+        if (doc.Run is null || doc.Actors is null || doc.Dungeon is null || doc.Dungeon.Hero is null)
+        {
+            return SaveReadResult<ValidatedRunSaveCandidate>.Fail(
+                SaveErrorCode.ValidationFailed,
+                "Save document is missing required run, actors, dungeon, or hero sections.");
+        }
+
+        // 1. 校验 Run 头部身份、版本余量与模拟时钟
+        if (!Guid.TryParse(doc.Run.RunId, out var parsedGuid) || parsedGuid == Guid.Empty)
+            return FailValidation("RunId in save document is missing or empty.");
+        var runId = new RunId(parsedGuid);
+
+        if (doc.Run.StateRevision < 1 || doc.Run.StateRevision > RunModel.MaxRestorableRevision)
+            return FailValidation($"StateRevision {doc.Run.StateRevision} is outside restorable range [1, {RunModel.MaxRestorableRevision}].");
+        if (doc.Run.NextActionSequence < 1)
+            return FailValidation($"NextActionSequence {doc.Run.NextActionSequence} must be >= 1.");
+        if (!float.IsFinite(doc.Run.SimulationNow) || doc.Run.SimulationNow < 0f)
+            return FailValidation($"SimulationNow '{doc.Run.SimulationNow}' must be finite and non-negative.");
+
+        if (doc.Run.CurrentFloor is null || doc.Dungeon.CurrentFloor is null)
+            return FailValidation("CurrentFloor is missing in save document.");
+
+        FloorId currentFloorId;
+        try
+        {
+            currentFloorId = FloorId.Create(doc.Run.CurrentFloor.Depth, doc.Run.CurrentFloor.Branch);
+            var dungeonFloorId = FloorId.Create(doc.Dungeon.CurrentFloor.Depth, doc.Dungeon.CurrentFloor.Branch);
+            if (currentFloorId != dungeonFloorId)
+                return FailValidation($"Run.CurrentFloor ({currentFloorId}) does not match Dungeon.CurrentFloor ({dungeonFloorId}).");
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            return FailValidation($"Invalid CurrentFloor: {ex.Message}");
+        }
+
+        var visitedFloorsBuilder = ImmutableArray.CreateBuilder<FloorId>();
+        var visitedFloorSet = new HashSet<FloorId>();
+        foreach (var vf in doc.Run.VisitedFloors)
+        {
+            FloorId floorId;
+            try
+            {
+                floorId = FloorId.Create(vf.Depth, vf.Branch);
+            }
+            catch (ArgumentOutOfRangeException ex)
+            {
+                return FailValidation($"Invalid VisitedFloor entry: {ex.Message}");
+            }
+
+            if (visitedFloorSet.Add(floorId))
+                visitedFloorsBuilder.Add(floorId);
+        }
+
+        if (visitedFloorSet.Add(currentFloorId))
+            visitedFloorsBuilder.Add(currentFloorId);
+
+        ActorId? currentActorId = null;
+        if (doc.Run.CurrentActorId is { } rawCurrentActor)
+        {
+            if (rawCurrentActor <= 0)
+                return FailValidation($"CurrentActorId {rawCurrentActor} must be positive.");
+            currentActorId = ActorId.Create(rawCurrentActor);
+        }
+
+        // 2. 校验规则随机状态（必须为安全点深度 1，委托给 M1-02A RandomStateCodec）
+        if (doc.Random.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
+            return FailValidation("Random state section is missing in save document.");
+
+        RandomStackState randomState;
+        try
+        {
+            randomState = RandomStateCodec.Deserialize(doc.Random.GetRawText());
+        }
+        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
+        {
+            return FailValidation($"Invalid random state payload: {ex.Message}");
+        }
+
+        // 3. 校验英雄实体
+        var heroDto = doc.Dungeon.Hero;
+        if (heroDto.ActorId <= 0)
+            return FailValidation($"Hero ActorId {heroDto.ActorId} must be positive.");
+        var heroActorId = ActorId.Create(heroDto.ActorId);
+
+        if (string.IsNullOrWhiteSpace(heroDto.HeroClassId) || !ValidHeroClassIds.Contains(heroDto.HeroClassId.ToLowerInvariant()))
+            return FailValidation($"Unknown HeroClassId definition '{heroDto.HeroClassId}'.");
+        if (heroDto.MaxHp < 1 || heroDto.Hp < 0 || heroDto.Hp > heroDto.MaxHp)
+            return FailValidation($"Hero HP ({heroDto.Hp}/{heroDto.MaxHp}) is invalid.");
+        if (!doc.Dungeon.IsGameOver && heroDto.Hp <= 0)
+            return FailValidation("Alive save cannot have Hero HP <= 0.");
+        if (heroDto.Level < 1 || heroDto.Level > 30 || heroDto.Exp < 0)
+            return FailValidation($"Hero level/exp ({heroDto.Level}/{heroDto.Exp}) is invalid.");
+        if (heroDto.Gold < 0 || heroDto.DewCharges < 0 || heroDto.MaxDewCharges < 1 || heroDto.DewCharges > heroDto.MaxDewCharges)
+            return FailValidation("Hero gold or waterskin charges are out of range.");
+        if (heroDto.HealingPotions < 0 || heroDto.Rations < 0 || heroDto.WeaponMin < 0 || heroDto.WeaponMax < heroDto.WeaponMin)
+            return FailValidation("Hero consumables or weapon damage range are invalid.");
+        if (doc.Dungeon.TurnCount < 0)
+            return FailValidation($"TurnCount {doc.Dungeon.TurnCount} cannot be negative.");
+
+        var heroState = new HeroState
+        {
+            ActorId = heroActorId,
+            HeroClassId = heroDto.HeroClassId.ToLowerInvariant(),
+            NameZh = string.IsNullOrWhiteSpace(heroDto.NameZh) ? HeroClassProfiles.GetOrDefault(heroDto.HeroClassId).NameZh : heroDto.NameZh,
+            Cell = heroDto.Cell,
+            FacingLeft = heroDto.FacingLeft,
+            JustMovedThroughDoor = heroDto.JustMovedThroughDoor,
+            Hp = heroDto.Hp,
+            MaxHp = heroDto.MaxHp,
+            Level = heroDto.Level,
+            Exp = heroDto.Exp,
+            Strength = heroDto.Strength > 0 ? heroDto.Strength : 10,
+            AttackSkill = heroDto.AttackSkill > 0 ? heroDto.AttackSkill : 10,
+            DefenseSkill = heroDto.DefenseSkill >= 0 ? heroDto.DefenseSkill : 5,
+            Gold = heroDto.Gold,
+            ArmorTier = Math.Clamp(heroDto.ArmorTier, 0, 6),
+            WeaponNameZh = string.IsNullOrWhiteSpace(heroDto.WeaponNameZh) ? HeroClassProfiles.GetOrDefault(heroDto.HeroClassId).WeaponNameZh : heroDto.WeaponNameZh,
+            WeaponMin = heroDto.WeaponMin,
+            WeaponMax = heroDto.WeaponMax,
+            ArmorDrMax = Math.Max(0, heroDto.ArmorDrMax),
+            DewCharges = heroDto.DewCharges,
+            MaxDewCharges = heroDto.MaxDewCharges,
+            HealingPotions = heroDto.HealingPotions,
+            Rations = heroDto.Rations,
+            RegenCounter = Math.Max(0, heroDto.RegenCounter)
+        };
+
+        // 4. 校验楼层列表（按 (Depth, Branch) 唯一分离，SAVE-02 / SAVE-04）
+        if (doc.Dungeon.Floors.Count == 0)
+            return FailValidation("Save document contains no floors.");
+
+        var seenFloors = new HashSet<FloorId>();
+        var seenActorIds = new HashSet<ActorId> { heroActorId };
+        var seenItemIds = new HashSet<int>();
+        var maxActorId = heroActorId.Value;
+        var maxItemId = 0;
+        var floorsBuilder = ImmutableArray.CreateBuilder<FloorRuntimeState>(doc.Dungeon.Floors.Count);
+        FloorRuntimeState? currentFloorRuntime = null;
+
+        foreach (var floorDto in doc.Dungeon.Floors)
+        {
+            FloorId floorId;
+            try
+            {
+                floorId = FloorId.Create(floorDto.Depth, floorDto.Branch);
+            }
+            catch (ArgumentOutOfRangeException ex)
+            {
+                return FailValidation($"Floor has invalid (depth={floorDto.Depth}, branch={floorDto.Branch}): {ex.Message}");
+            }
+
+            if (!seenFloors.Add(floorId))
+                return FailValidation($"Duplicate floor entry detected for {floorId}.");
+
+            var size = new GridSize(floorDto.Width, floorDto.Height);
+            if (!size.IsValid || size.Width > 256 || size.Height > 256)
+                return FailValidation($"Floor {floorId} has invalid GridSize ({floorDto.Width}x{floorDto.Height}).");
+
+            var expectedLen = size.Length;
+            if (floorDto.Terrain.Count != expectedLen
+                || floorDto.TileVariance.Count != expectedLen
+                || floorDto.Visible.Count != expectedLen
+                || floorDto.Visited.Count != expectedLen
+                || floorDto.Mapped.Count != expectedLen)
+            {
+                return FailValidation($"Floor {floorId} array lengths do not match grid length {expectedLen}.");
+            }
+
+            if (!size.ContainsCell(floorDto.EntranceCell) || !size.ContainsCell(floorDto.ExitCell))
+                return FailValidation($"Floor {floorId} entrance/exit cells are outside grid bounds.");
+
+            var terrain = new TerrainType[expectedLen];
+            for (var i = 0; i < expectedLen; i++)
+            {
+                var rawT = floorDto.Terrain[i];
+                if (!Enum.IsDefined(typeof(TerrainType), rawT))
+                    return FailValidation($"Floor {floorId} contains unknown TerrainType value {rawT} at cell {i}.");
+                terrain[i] = (TerrainType)rawT;
+            }
+
+            var visibility = new FloorVisibilityState(size);
+            visibility.RestoreState(
+                floorDto.Visible.ToArray(),
+                floorDto.Visited.ToArray(),
+                floorDto.Mapped.ToArray());
+
+            var floorState = new FloorRuntimeState
+            {
+                FloorId = floorId,
+                Depth = floorId.Depth,
+                FloorSeed = floorDto.FloorSeed,
+                Size = size,
+                Terrain = terrain,
+                TileVariance = [.. floorDto.TileVariance],
+                EntranceCell = floorDto.EntranceCell,
+                ExitCell = floorDto.ExitCell,
+                Visibility = visibility
+            };
+
+            foreach (var mobDto in floorDto.Mobs)
+            {
+                if (mobDto.ActorId <= 0)
+                    return FailValidation($"Mob on {floorId} has invalid ActorId {mobDto.ActorId}.");
+                var mobId = ActorId.Create(mobDto.ActorId);
+                if (!seenActorIds.Add(mobId))
+                    return FailValidation($"Duplicate ActorId {mobId} detected across Hero/Mobs.");
+                if (!TryParseMobKind(mobDto.KindId, out var mobKind))
+                    return FailValidation($"Unknown Mob definition id '{mobDto.KindId}' on {floorId}.");
+                if (!TryParseMobAiState(mobDto.AiStateId, out var aiState))
+                    return FailValidation($"Unknown Mob AI state '{mobDto.AiStateId}' on {floorId}.");
+                if (!size.ContainsCell(mobDto.Cell))
+                    return FailValidation($"Mob {mobId} cell {mobDto.Cell} is outside {floorId} bounds.");
+                if (mobDto.MaxHp < 1 || mobDto.Hp < 0 || mobDto.Hp > mobDto.MaxHp)
+                    return FailValidation($"Mob {mobId} HP ({mobDto.Hp}/{mobDto.MaxHp}) is invalid.");
+                if (mobDto.TargetCell != -1 && !size.ContainsCell(mobDto.TargetCell))
+                    return FailValidation($"Mob {mobId} TargetCell {mobDto.TargetCell} is outside {floorId} bounds.");
+
+                maxActorId = Math.Max(maxActorId, mobId.Value);
+                floorState.Mobs[mobId] = new MobState
+                {
+                    ActorId = mobId,
+                    Kind = mobKind,
+                    NameZh = string.IsNullOrWhiteSpace(mobDto.NameZh) ? MobState.Create(mobId, mobKind, mobDto.Cell).NameZh : mobDto.NameZh,
+                    Cell = mobDto.Cell,
+                    FacingLeft = mobDto.FacingLeft,
+                    Hp = mobDto.Hp,
+                    MaxHp = mobDto.MaxHp,
+                    AttackSkill = mobDto.AttackSkill,
+                    DefenseSkill = mobDto.DefenseSkill,
+                    DamageMin = mobDto.DamageMin,
+                    DamageMax = mobDto.DamageMax,
+                    DrMax = mobDto.DrMax,
+                    ExpReward = mobDto.ExpReward,
+                    MaxExpLevel = mobDto.MaxExpLevel,
+                    AiState = aiState,
+                    TargetCell = mobDto.TargetCell,
+                    SawHeroLastTurn = mobDto.SawHeroLastTurn
+                };
+            }
+
+            foreach (var itemDto in floorDto.Items)
+            {
+                if (itemDto.ItemId <= 0)
+                    return FailValidation($"Ground item on {floorId} has invalid ItemId {itemDto.ItemId}.");
+                if (!seenItemIds.Add(itemDto.ItemId))
+                    return FailValidation($"Duplicate ground ItemId {itemDto.ItemId} detected.");
+                if (!TryParseGroundItemKind(itemDto.KindId, out var itemKind))
+                    return FailValidation($"Unknown ground item definition id '{itemDto.KindId}' on {floorId}.");
+                if (itemDto.Quantity <= 0 || !size.ContainsCell(itemDto.Cell))
+                    return FailValidation($"Ground item {itemDto.ItemId} has invalid quantity or cell on {floorId}.");
+
+                maxItemId = Math.Max(maxItemId, itemDto.ItemId);
+                floorState.Items.Add(new GroundItemState
+                {
+                    ItemId = itemDto.ItemId,
+                    Kind = itemKind,
+                    Quantity = itemDto.Quantity,
+                    Cell = itemDto.Cell
+                });
+            }
+
+            if (floorId == currentFloorId)
+                currentFloorRuntime = floorState;
+
+            floorsBuilder.Add(floorState);
+        }
+
+        if (currentFloorRuntime is null)
+            return FailValidation($"CurrentFloor {currentFloorId} was not found in Floors list.");
+        if (!currentFloorRuntime.Size.ContainsCell(heroState.Cell))
+            return FailValidation($"Hero cell {heroState.Cell} is outside CurrentFloor {currentFloorId} bounds.");
+        if (doc.Dungeon.NextItemId <= maxItemId)
+            return FailValidation($"NextItemId ({doc.Dungeon.NextItemId}) must exceed maximum existing ItemId ({maxItemId}).");
+
+        // 5. 校验 ActorModel 调度队列与身份一致性（SAVE-04）
+        if (doc.Actors.NextActorIdValue <= maxActorId)
+            return FailValidation($"NextActorIdValue ({doc.Actors.NextActorIdValue}) must exceed maximum existing ActorId ({maxActorId}).");
+
+        var scheduledIds = new HashSet<ActorId>();
+        var scheduleBuilder = ImmutableArray.CreateBuilder<ActorScheduleEntry>(doc.Actors.Entries.Count);
+        var heroScheduled = false;
+        long maxRegOrder = 0;
+
+        foreach (var entryDto in doc.Actors.Entries)
+        {
+            if (entryDto.ActorId <= 0)
+                return FailValidation($"Scheduled ActorId {entryDto.ActorId} must be positive.");
+            var id = ActorId.Create(entryDto.ActorId);
+            if (!scheduledIds.Add(id))
+                return FailValidation($"Duplicate scheduled ActorId {id} in actor schedule.");
+            if (!float.IsFinite(entryDto.Time))
+                return FailValidation($"Scheduled actor {id} has non-finite Time.");
+            if (entryDto.RegistrationOrder <= 0)
+                return FailValidation($"Scheduled actor {id} has non-positive RegistrationOrder {entryDto.RegistrationOrder}.");
+
+            if (id == heroActorId)
+            {
+                if (!entryDto.Active)
+                    return FailValidation("Hero actor schedule entry must be active.");
+                heroScheduled = true;
+            }
+            else if (!currentFloorRuntime.Mobs.TryGetValue(id, out var mob) || !mob.IsAlive)
+            {
+                return FailValidation($"Scheduled ActorId {id} does not reference an alive mob on CurrentFloor {currentFloorId}.");
+            }
+
+            maxRegOrder = Math.Max(maxRegOrder, entryDto.RegistrationOrder);
+            scheduleBuilder.Add(new ActorScheduleEntry(id, entryDto.Time, entryDto.Priority, entryDto.RegistrationOrder, entryDto.Active));
+        }
+
+        if (!heroScheduled)
+            return FailValidation($"Hero ActorId {heroActorId} is missing from the actor schedule.");
+        if (doc.Dungeon.NextRegistrationOrder <= maxRegOrder)
+            return FailValidation($"NextRegistrationOrder ({doc.Dungeon.NextRegistrationOrder}) must exceed maximum RegistrationOrder ({maxRegOrder}).");
+        if (currentActorId is { } curActor && !scheduledIds.Contains(curActor))
+            return FailValidation($"Simulation CurrentActorId {curActor} is missing from the actor schedule.");
+
+        return SaveReadResult<ValidatedRunSaveCandidate>.Ok(new ValidatedRunSaveCandidate(
+            runId,
+            doc.Run.StateRevision,
+            currentFloorId,
+            visitedFloorsBuilder.ToImmutable(),
+            doc.Run.NextActionSequence,
+            doc.Run.SimulationNow,
+            currentActorId,
+            randomState,
+            doc.Actors.NextActorIdValue,
+            scheduleBuilder.ToImmutable(),
+            heroState,
+            floorsBuilder.ToImmutable(),
+            doc.Dungeon.TurnCount,
+            doc.Dungeon.IsGameOver,
+            doc.Dungeon.DeathCauseZh,
+            doc.Dungeon.NextItemId,
+            doc.Dungeon.NextRegistrationOrder,
+            [.. doc.Dungeon.Logs],
+            doc.SavedAtUtc));
+    }
+
+    public static string ToMobKindId(MobKind kind) => kind switch
+    {
+        MobKind.Rat => "rat",
+        MobKind.Snake => "snake",
+        MobKind.Gnoll => "gnoll",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported MobKind.")
+    };
+
+    public static bool TryParseMobKind(string? id, out MobKind kind)
+    {
+        switch (id)
+        {
+            case "rat": kind = MobKind.Rat; return true;
+            case "snake": kind = MobKind.Snake; return true;
+            case "gnoll": kind = MobKind.Gnoll; return true;
+            default: kind = default; return false;
+        }
+    }
+
+    public static string ToMobAiStateId(MobAiState state) => state switch
+    {
+        MobAiState.Sleeping => "sleeping",
+        MobAiState.Wandering => "wandering",
+        MobAiState.Hunting => "hunting",
+        _ => throw new ArgumentOutOfRangeException(nameof(state), state, "Unsupported MobAiState.")
+    };
+
+    public static bool TryParseMobAiState(string? id, out MobAiState state)
+    {
+        switch (id)
+        {
+            case "sleeping": state = MobAiState.Sleeping; return true;
+            case "wandering": state = MobAiState.Wandering; return true;
+            case "hunting": state = MobAiState.Hunting; return true;
+            default: state = default; return false;
+        }
+    }
+
+    public static string ToGroundItemKindId(GroundItemKind kind) => kind switch
+    {
+        GroundItemKind.Gold => "gold",
+        GroundItemKind.Dewdrop => "dewdrop",
+        GroundItemKind.HealingPotion => "healing_potion",
+        GroundItemKind.Ration => "ration",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported GroundItemKind.")
+    };
+
+    public static bool TryParseGroundItemKind(string? id, out GroundItemKind kind)
+    {
+        switch (id)
+        {
+            case "gold": kind = GroundItemKind.Gold; return true;
+            case "dewdrop": kind = GroundItemKind.Dewdrop; return true;
+            case "healing_potion": kind = GroundItemKind.HealingPotion; return true;
+            case "ration": kind = GroundItemKind.Ration; return true;
+            default: kind = default; return false;
+        }
+    }
+
+    private static SaveReadResult<ValidatedRunSaveCandidate> FailValidation(string message) =>
+        SaveReadResult<ValidatedRunSaveCandidate>.Fail(SaveErrorCode.ValidationFailed, message);
+}

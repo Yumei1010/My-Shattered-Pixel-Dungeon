@@ -1,0 +1,134 @@
+using System.Text.Json;
+
+namespace MyShatteredPixelDungeon.scripts.persistence;
+
+/// <summary>
+/// 显式版本化的稳定边界单局存档文档 DTO：
+/// 仅使用稳定定义 ID、基础数值与显式版本字段，不依赖 C# 类全名或 Godot 资源 UID。
+/// </summary>
+public sealed record RunSaveDocument
+{
+    public int SchemaVersion { get; init; } = SaveFormatConstants.CurrentSchemaVersion;
+    public string RuleVersion { get; init; } = SaveFormatConstants.RuleVersion;
+    public string SavedAtUtc { get; init; } = string.Empty;
+    public RunHeaderSaveDto? Run { get; init; }
+    public JsonElement Random { get; init; }
+    public ActorScheduleSaveDto? Actors { get; init; }
+    public DungeonSaveDto? Dungeon { get; init; }
+}
+
+public sealed record FloorIdSaveDto(int Depth, int Branch);
+
+public sealed record RunHeaderSaveDto
+{
+    public string RunId { get; init; } = string.Empty;
+    public long StateRevision { get; init; }
+    public FloorIdSaveDto? CurrentFloor { get; init; }
+    public List<FloorIdSaveDto> VisitedFloors { get; init; } = [];
+    public long NextActionSequence { get; init; }
+    public float SimulationNow { get; init; }
+    public int? CurrentActorId { get; init; }
+}
+
+public sealed record ActorScheduleEntrySaveDto
+{
+    public int ActorId { get; init; }
+    public float Time { get; init; }
+    public int Priority { get; init; }
+    public long RegistrationOrder { get; init; }
+    public bool Active { get; init; }
+}
+
+public sealed record ActorScheduleSaveDto
+{
+    public int NextActorIdValue { get; init; }
+    public List<ActorScheduleEntrySaveDto> Entries { get; init; } = [];
+}
+
+public sealed record HeroSaveDto
+{
+    public int ActorId { get; init; }
+    public string HeroClassId { get; init; } = string.Empty;
+    public string NameZh { get; init; } = string.Empty;
+    public int Cell { get; init; }
+    public bool FacingLeft { get; init; }
+    public bool JustMovedThroughDoor { get; init; }
+    public int Hp { get; init; }
+    public int MaxHp { get; init; }
+    public int Level { get; init; }
+    public int Exp { get; init; }
+    public int Strength { get; init; }
+    public int AttackSkill { get; init; }
+    public int DefenseSkill { get; init; }
+    public int Gold { get; init; }
+    public int ArmorTier { get; init; }
+    public string WeaponNameZh { get; init; } = string.Empty;
+    public int WeaponMin { get; init; }
+    public int WeaponMax { get; init; }
+    public int ArmorDrMax { get; init; }
+    public int DewCharges { get; init; }
+    public int MaxDewCharges { get; init; }
+    public int HealingPotions { get; init; }
+    public int Rations { get; init; }
+    public int RegenCounter { get; init; }
+}
+
+public sealed record MobSaveDto
+{
+    public int ActorId { get; init; }
+    public string KindId { get; init; } = string.Empty;
+    public string NameZh { get; init; } = string.Empty;
+    public int Cell { get; init; }
+    public bool FacingLeft { get; init; }
+    public int Hp { get; init; }
+    public int MaxHp { get; init; }
+    public int AttackSkill { get; init; }
+    public int DefenseSkill { get; init; }
+    public int DamageMin { get; init; }
+    public int DamageMax { get; init; }
+    public int DrMax { get; init; }
+    public int ExpReward { get; init; }
+    public int MaxExpLevel { get; init; }
+    public string AiStateId { get; init; } = string.Empty;
+    public int TargetCell { get; init; }
+    public bool SawHeroLastTurn { get; init; }
+}
+
+public sealed record GroundItemSaveDto
+{
+    public int ItemId { get; init; }
+    public string KindId { get; init; } = string.Empty;
+    public int Quantity { get; init; }
+    public int Cell { get; init; }
+}
+
+public sealed record FloorSaveDto
+{
+    public int Depth { get; init; }
+    public int Branch { get; init; }
+    public long FloorSeed { get; init; }
+    public int Width { get; init; }
+    public int Height { get; init; }
+    public int EntranceCell { get; init; }
+    public int ExitCell { get; init; }
+    public List<int> Terrain { get; init; } = [];
+    public List<byte> TileVariance { get; init; } = [];
+    public List<bool> Visible { get; init; } = [];
+    public List<bool> Visited { get; init; } = [];
+    public List<bool> Mapped { get; init; } = [];
+    public List<MobSaveDto> Mobs { get; init; } = [];
+    public List<GroundItemSaveDto> Items { get; init; } = [];
+}
+
+public sealed record DungeonSaveDto
+{
+    public FloorIdSaveDto? CurrentFloor { get; init; }
+    public int TurnCount { get; init; }
+    public bool IsGameOver { get; init; }
+    public string? DeathCauseZh { get; init; }
+    public int NextItemId { get; init; }
+    public long NextRegistrationOrder { get; init; }
+    public HeroSaveDto? Hero { get; init; }
+    public List<FloorSaveDto> Floors { get; init; } = [];
+    public List<string> Logs { get; init; } = [];
+}

@@ -1,0 +1,522 @@
+using System.Text.Json.Nodes;
+using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.events;
+using MyShatteredPixelDungeon.scripts.cqrs.run;
+using MyShatteredPixelDungeon.scripts.cqrs.run.command;
+using MyShatteredPixelDungeon.scripts.model.actor;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.model.random;
+using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.model.simulation;
+using MyShatteredPixelDungeon.scripts.model.world;
+using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.pathfinding;
+using MyShatteredPixelDungeon.scripts.world.visibility;
+using MyShatteredPixelDungeon.Tests.run;
+using Xunit;
+
+namespace MyShatteredPixelDungeon.Tests.persistence;
+
+public sealed class RunPersistenceTests : IDisposable
+{
+    private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "mspd_save_tests_" + Guid.NewGuid().ToString("N"));
+
+    public RunPersistenceTests()
+    {
+        Directory.CreateDirectory(_tempDir);
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            if (Directory.Exists(_tempDir))
+                Directory.Delete(_tempDir, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    [Fact]
+    public async Task Save01_SaveAndLoadIntoFreshArchitecture_ContinuesSameInputSequenceBitIdentically()
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        RunId runId;
+        DungeonViewSnapshot snapshotAtSave;
+        float simNowAtSave;
+        int nextActorIdAtSave;
+        MyShatteredPixelDungeon.scripts.world.random.RandomStackState rngAtSave;
+        var recordedTrace = new List<(HeroIntent Intent, DungeonViewSnapshot Snapshot, float SimNow, MyShatteredPixelDungeon.scripts.world.random.RandomStackState Rng)>();
+
+        // 1. 原始架构 Run A：开局、移动几步后于稳定边界存档，再继续执行 25 步录制完整基线轨迹，最后销毁架构。
+        var archA = RunTestArchitecture.CreateWithProductionModule(store);
+        await archA.InitializeAsync();
+        try
+        {
+            var ctxA = archA.Context;
+            DungeonViewSnapshot? snapA = null;
+            RunSaveCompletedEvent? saveEvent = null;
+            ctxA.RegisterEvent<DungeonSnapshotReadyEvent>(e => snapA = e.Snapshot);
+            ctxA.RegisterEvent<DungeonStateUpdatedEvent>(e => snapA = e.Snapshot);
+            ctxA.RegisterEvent<RunSaveCompletedEvent>(e => saveEvent = e);
+
+            await ctxA.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 20260505L));
+            runId = ctxA.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctxA.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "warrior"));
+            await ctxA.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Wait()));
+            await ctxA.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Search()));
+
+            var openNeighbor = FindFirstPassableNeighbor(snapA!);
+            await ctxA.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.MoveTo(openNeighbor)));
+
+            var revBeforeSave = ctxA.GetModel<RunModel>()!.StateRevision;
+            rngAtSave = ctxA.GetModel<RandomModel>()!.CaptureStack(runId);
+
+            await ctxA.SendCommandAsync(new SaveActiveRunCommand(RunRequestContext.Create(runId, RequestId.NewId()), "slot_1"));
+            Assert.NotNull(saveEvent);
+            Assert.True(saveEvent!.Success, saveEvent.DiagnosticMessage);
+            Assert.Equal(SaveErrorCode.None, saveEvent.ErrorCode);
+            // 写盘不得改动业务状态版本或消耗规则随机数。
+            Assert.Equal(revBeforeSave, ctxA.GetModel<RunModel>()!.StateRevision);
+            Assert.Equal(rngAtSave, ctxA.GetModel<RandomModel>()!.CaptureStack(runId));
+
+            snapshotAtSave = snapA!;
+            simNowAtSave = ctxA.GetModel<SimulationModel>()!.Now;
+            nextActorIdAtSave = ctxA.GetModel<ActorModel>()!.NextActorIdValue;
+
+            var pathfinder = new GridPathfinder();
+            for (var step = 0; step < 25 && !snapA!.IsGameOver; step++)
+            {
+                var intent = ChooseDeterministicNextIntent(snapA, pathfinder, step);
+                await ctxA.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), intent));
+                recordedTrace.Add((
+                    intent,
+                    snapA!,
+                    ctxA.GetModel<SimulationModel>()!.Now,
+                    ctxA.GetModel<RandomModel>()!.CaptureStack(runId)));
+            }
+        }
+        finally
+        {
+            await archA.DestroyAsync();
+        }
+
+        Assert.NotEmpty(recordedTrace);
+
+        // 2. 全新架构 Run B（模拟进程重启）：从磁盘读档并重放完全相同的 25 步序列，验证每一步都逐位一致！
+        var archB = RunTestArchitecture.CreateWithProductionModule(store);
+        await archB.InitializeAsync();
+        try
+        {
+            var ctxB = archB.Context;
+            DungeonViewSnapshot? snapB = null;
+            RunLoadCompletedEvent? loadEvent = null;
+            ctxB.RegisterEvent<DungeonSnapshotReadyEvent>(e => snapB = e.Snapshot);
+            ctxB.RegisterEvent<DungeonStateUpdatedEvent>(e => snapB = e.Snapshot);
+            ctxB.RegisterEvent<RunLoadCompletedEvent>(e => loadEvent = e);
+
+            await ctxB.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId(), "slot_1"));
+            Assert.NotNull(loadEvent);
+            Assert.True(loadEvent!.Success, loadEvent.DiagnosticMessage);
+            Assert.Equal(runId, loadEvent.RunId);
+            Assert.NotNull(snapB);
+
+            Assert.Equal(simNowAtSave, ctxB.GetModel<SimulationModel>()!.Now);
+            Assert.Equal(nextActorIdAtSave, ctxB.GetModel<ActorModel>()!.NextActorIdValue);
+            Assert.Equal(rngAtSave, ctxB.GetModel<RandomModel>()!.CaptureStack(runId));
+            AssertSnapshotsEquivalent(snapshotAtSave, snapB!);
+
+            foreach (var (intent, expectedSnap, expectedNow, expectedRng) in recordedTrace)
+            {
+                await ctxB.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), intent));
+
+                AssertSnapshotsEquivalent(expectedSnap, snapB!);
+                Assert.Equal(expectedNow, ctxB.GetModel<SimulationModel>()!.Now);
+                Assert.Equal(expectedRng, ctxB.GetModel<RandomModel>()!.CaptureStack(runId));
+            }
+        }
+        finally
+        {
+            await archB.DestroyAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Save02_SameDepthDifferentBranch_RemainsSeparatedAcrossSaveAndReload()
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        var archA = RunTestArchitecture.CreateWithProductionModule(store);
+        await archA.InitializeAsync();
+        RunId runId;
+        long mainFloorSeed;
+        long branchFloorSeed;
+
+        try
+        {
+            var ctx = archA.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 424242L));
+            runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "mage"));
+
+            var dungeonModel = ctx.GetModel<DungeonModel>()!;
+            mainFloorSeed = dungeonModel.CurrentFloor.FloorSeed;
+
+            // 构造同 depth=1 但 branch=1 的独立支线层，写入独特 FloorSeed 与 Visited 标记。
+            var branchData = SewerFloorGenerator.Generate(rootSeed: 999999L, depth: 1);
+            branchFloorSeed = branchData.FloorSeed;
+            var branchVis = new FloorVisibilityState(branchData.Size);
+            branchVis.MarkMapped(branchData.EntranceCell);
+            var branchFloor = new FloorRuntimeState
+            {
+                FloorId = FloorId.Create(depth: 1, branch: 1),
+                Depth = 1,
+                FloorSeed = branchFloorSeed,
+                Size = branchData.Size,
+                Terrain = [.. branchData.Terrain],
+                TileVariance = [.. branchData.TileVariance],
+                EntranceCell = branchData.EntranceCell,
+                ExitCell = branchData.ExitCell,
+                Visibility = branchVis
+            };
+            dungeonModel.StoreFloor(runId, branchFloor);
+
+            RunSaveCompletedEvent? saved = null;
+            ctx.RegisterEvent<RunSaveCompletedEvent>(e => saved = e);
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(RunRequestContext.Create(runId, RequestId.NewId()), "branch_slot"));
+            Assert.True(saved!.Success, saved.DiagnosticMessage);
+        }
+        finally
+        {
+            await archA.DestroyAsync();
+        }
+
+        // 在全新架构读档后，验证 (1,0) 与 (1,1) 完整分离且各自保留原始种子与探索状态。
+        var archB = RunTestArchitecture.CreateWithProductionModule(store);
+        await archB.InitializeAsync();
+        try
+        {
+            var ctx = archB.Context;
+            RunLoadCompletedEvent? loaded = null;
+            ctx.RegisterEvent<RunLoadCompletedEvent>(e => loaded = e);
+            await ctx.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId(), "branch_slot"));
+
+            Assert.True(loaded!.Success, loaded.DiagnosticMessage);
+            var restoredDungeon = ctx.GetModel<DungeonModel>()!;
+            Assert.True(restoredDungeon.TryGetFloor(FloorId.Create(1, 0), out var mainRestored));
+            Assert.True(restoredDungeon.TryGetFloor(FloorId.Create(1, 1), out var branchRestored));
+            Assert.Equal(mainFloorSeed, mainRestored.FloorSeed);
+            Assert.Equal(branchFloorSeed, branchRestored.FloorSeed);
+            Assert.NotEqual(mainRestored.FloorSeed, branchRestored.FloorSeed);
+            Assert.True(branchRestored.Visibility.IsMapped(branchRestored.EntranceCell));
+        }
+        finally
+        {
+            await archB.DestroyAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Save03_CorruptedJson_UnsupportedVersion_AndInterruptedWrite_PreserveLastValidSaveAndDistinguishErrors()
+    {
+        var goodStore = new AtomicFileRunSaveStore(_tempDir);
+        var arch = RunTestArchitecture.CreateWithProductionModule(goodStore);
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 314159L));
+            var runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "rogue"));
+
+            RunSaveCompletedEvent? firstSave = null;
+            ctx.RegisterEvent<RunSaveCompletedEvent>(e => firstSave = e);
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(RunRequestContext.Create(runId, RequestId.NewId()), "slot_1"));
+            Assert.True(firstSave!.Success);
+
+            // 模拟写入临时文件时中途 IO 中断：已有 slot_1.json 必须保持完好可读！
+            var failingStore = new AtomicFileRunSaveStore(_tempDir, async (tmpPath, payload, _) =>
+            {
+                await File.WriteAllTextAsync(tmpPath, payload[..Math.Min(32, payload.Length)]);
+                throw new IOException("Simulated power loss during temp file write.");
+            });
+
+            var rawValid = await File.ReadAllTextAsync(goodStore.GetPrimaryPath("slot_1"));
+            var parsedDoc = System.Text.Json.JsonSerializer.Deserialize<RunSaveDocument>(
+                rawValid,
+                new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase })!;
+            var failedWrite = await failingStore.WriteSlotAsync("slot_1", parsedDoc, firstSave.Summary!);
+            Assert.False(failedWrite.Success);
+            Assert.Equal(SaveErrorCode.IoFailure, failedWrite.ErrorCode);
+            Assert.False(File.Exists(goodStore.GetTempPath("slot_1")));
+
+            // 原有效存档未被破坏。
+            var stillValid = await goodStore.ReadSlotAsync("slot_1");
+            Assert.True(stillValid.Success);
+            Assert.Equal(runId, stillValid.Value!.RunId);
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+        }
+
+        // 区分 NotFound / CorruptedFormat / UnsupportedSchemaVersion / UnsupportedRuleVersion
+        var missing = await goodStore.ReadSlotAsync("missing_slot");
+        Assert.Equal(SaveErrorCode.NotFound, missing.ErrorCode);
+
+        await File.WriteAllTextAsync(goodStore.GetPrimaryPath("corrupt_slot"), "{ truncated json ...");
+        var corrupt = await goodStore.ReadSlotAsync("corrupt_slot");
+        Assert.Equal(SaveErrorCode.CorruptedFormat, corrupt.ErrorCode);
+
+        var validJson = await File.ReadAllTextAsync(goodStore.GetPrimaryPath("slot_1"));
+        var badSchemaNode = JsonNode.Parse(validJson)!.AsObject();
+        badSchemaNode["schemaVersion"] = 999;
+        await File.WriteAllTextAsync(goodStore.GetPrimaryPath("bad_schema"), badSchemaNode.ToJsonString());
+        var badSchema = await goodStore.ReadSlotAsync("bad_schema");
+        Assert.Equal(SaveErrorCode.UnsupportedSchemaVersion, badSchema.ErrorCode);
+
+        var badRuleNode = JsonNode.Parse(validJson)!.AsObject();
+        badRuleNode["ruleVersion"] = "legacy-incompatible";
+        await File.WriteAllTextAsync(goodStore.GetPrimaryPath("bad_rule"), badRuleNode.ToJsonString());
+        var badRule = await goodStore.ReadSlotAsync("bad_rule");
+        Assert.Equal(SaveErrorCode.UnsupportedRuleVersion, badRule.ErrorCode);
+    }
+
+    [Fact]
+    public async Task Save04_InvalidReferencesOrDuplicateIds_RejectedBeforeTouchingLiveModels()
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        string baseJson;
+
+        var archA = RunTestArchitecture.CreateWithProductionModule(store);
+        await archA.InitializeAsync();
+        try
+        {
+            var ctx = archA.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 112233L));
+            var runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "warrior"));
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(RunRequestContext.Create(runId, RequestId.NewId()), "valid_base"));
+            baseJson = await File.ReadAllTextAsync(store.GetPrimaryPath("valid_base"));
+        }
+        finally
+        {
+            await archA.DestroyAsync();
+        }
+
+        // 1. 重复 (Depth, Branch) 楼层
+        var dupFloor = JsonNode.Parse(baseJson)!.AsObject();
+        var floorsArr = dupFloor["dungeon"]!["floors"]!.AsArray();
+        floorsArr.Add(floorsArr[0]!.DeepClone());
+        AssertValidationRejected(dupFloor.ToJsonString());
+
+        // 2. Hero 与 Mob 重复 ActorId
+        var dupActor = JsonNode.Parse(baseJson)!.AsObject();
+        var heroActorId = dupActor["dungeon"]!["hero"]!["actorId"]!.GetValue<int>();
+        dupActor["dungeon"]!["floors"]![0]!["mobs"]![0]!["actorId"] = heroActorId;
+        AssertValidationRejected(dupActor.ToJsonString());
+
+        // 3. 调度表缺失 Hero ActorId
+        var missingHeroSched = JsonNode.Parse(baseJson)!.AsObject();
+        var entries = missingHeroSched["actors"]!["entries"]!.AsArray();
+        for (var i = entries.Count - 1; i >= 0; i--)
+        {
+            if (entries[i]!["actorId"]!.GetValue<int>() == heroActorId)
+                entries.RemoveAt(i);
+        }
+        AssertValidationRejected(missingHeroSched.ToJsonString());
+
+        // 4. 未知定义 ID
+        var badDef = JsonNode.Parse(baseJson)!.AsObject();
+        badDef["dungeon"]!["floors"]![0]!["mobs"]![0]!["kindId"] = "unknown_boss_dragon";
+        AssertValidationRejected(badDef.ToJsonString());
+
+        // 5. NextActorIdValue 未严格大于已分配最大 ActorId
+        var badNextActor = JsonNode.Parse(baseJson)!.AsObject();
+        badNextActor["actors"]!["nextActorIdValue"] = 1;
+        AssertValidationRejected(badNextActor.ToJsonString());
+
+        // 通过真实 RunPersistenceSystem 加载损坏候选，确认绝不发生半恢复。
+        await File.WriteAllTextAsync(store.GetPrimaryPath("invalid_candidate"), badDef.ToJsonString());
+        var archB = RunTestArchitecture.CreateWithProductionModule(store);
+        await archB.InitializeAsync();
+        try
+        {
+            RunLoadCompletedEvent? loadEvt = null;
+            archB.Context.RegisterEvent<RunLoadCompletedEvent>(e => loadEvt = e);
+            await archB.Context.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId(), "invalid_candidate"));
+
+            Assert.NotNull(loadEvt);
+            Assert.False(loadEvt!.Success);
+            Assert.Equal(SaveErrorCode.ValidationFailed, loadEvt.ErrorCode);
+            Assert.Equal(RunLifecycle.NoRun, archB.Context.GetModel<RunModel>()!.Lifecycle);
+            Assert.False(archB.Context.GetModel<DungeonModel>()!.HasActiveDungeon);
+        }
+        finally
+        {
+            await archB.DestroyAsync();
+        }
+    }
+
+    [Fact]
+    public async Task SuspendAndContinueInSameProcess_ResumesExactRunId_WhileEndedRunCannotBeResumed()
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        var arch = RunTestArchitecture.CreateWithProductionModule(store);
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            DungeonViewSnapshot? latest = null;
+            RunSaveCompletedEvent? saveEvt = null;
+            RunLoadCompletedEvent? loadEvt = null;
+            ctx.RegisterEvent<DungeonSnapshotReadyEvent>(e => latest = e.Snapshot);
+            ctx.RegisterEvent<DungeonStateUpdatedEvent>(e => latest = e.Snapshot);
+            ctx.RegisterEvent<RunSaveCompletedEvent>(e => saveEvt = e);
+            ctx.RegisterEvent<RunLoadCompletedEvent>(e => loadEvt = e);
+
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 888888L));
+            var runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "huntress"));
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Wait()));
+
+            var savedTurn = latest!.TurnCount;
+            var savedCell = latest.Hero.Cell;
+
+            // 保存并挂起回标题页（不关闭 RunId）
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(RunRequestContext.Create(runId, RequestId.NewId()), "slot_1"));
+            Assert.True(saveEvt!.Success);
+            await ctx.SendCommandAsync(new SuspendRunCommand(RunRequestContext.Create(runId, RequestId.NewId())));
+            Assert.Equal(RunLifecycle.NoRun, ctx.GetModel<RunModel>()!.Lifecycle);
+            Assert.False(ctx.GetModel<DungeonModel>()!.HasActiveDungeon);
+
+            // 同进程内点击“继续冒险”恢复同一 RunId
+            await ctx.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId(), "slot_1"));
+            Assert.True(loadEvt!.Success, loadEvt.DiagnosticMessage);
+            Assert.Equal(runId, loadEvt.RunId);
+            Assert.Equal(RunLifecycle.Active, ctx.GetModel<RunModel>()!.Lifecycle);
+            Assert.Equal(savedTurn, latest!.TurnCount);
+            Assert.Equal(savedCell, latest.Hero.Cell);
+
+            // 显式 EndRun 永久关闭后，不能再以同一 RunId 恢复。
+            await ctx.SendCommandAsync(new EndRunCommand(RunRequestContext.Create(runId, RequestId.NewId()), "abandoned"));
+            loadEvt = null;
+            await ctx.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId(), "slot_1"));
+            Assert.False(loadEvt!.Success);
+            Assert.Equal(SaveErrorCode.ValidationFailed, loadEvt.ErrorCode);
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+        }
+    }
+
+    [Fact]
+    public async Task SaveOutsideStableBoundary_WhenGameOverOrNotActive_RejectedWithoutWritingFile()
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        var arch = RunTestArchitecture.CreateWithProductionModule(store);
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            RunSaveCompletedEvent? saveEvt = null;
+            ctx.RegisterEvent<RunSaveCompletedEvent>(e => saveEvt = e);
+
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 555555L));
+            var runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+
+            // Starting 阶段尚未进入地牢，拒绝写盘。
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(RunRequestContext.Create(runId, RequestId.NewId()), "starting_slot"));
+            Assert.False(saveEvt!.Success);
+            Assert.Equal(SaveErrorCode.UnstableSimulationBoundary, saveEvt.ErrorCode);
+            Assert.False(File.Exists(store.GetPrimaryPath("starting_slot")));
+
+            // 进入地牢后标记 GameOver，同样拒绝写盘。
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "warrior"));
+            ctx.GetModel<DungeonModel>()!.MarkGameOver(runId, "test_death");
+            saveEvt = null;
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(RunRequestContext.Create(runId, RequestId.NewId()), "dead_slot"));
+            Assert.False(saveEvt!.Success);
+            Assert.Equal(SaveErrorCode.UnstableSimulationBoundary, saveEvt.ErrorCode);
+            Assert.False(File.Exists(store.GetPrimaryPath("dead_slot")));
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+        }
+    }
+
+    private static void AssertValidationRejected(string mutatedJson)
+    {
+        var result = RunSaveCodec.DeserializeAndValidate(mutatedJson);
+        Assert.False(result.Success);
+        Assert.Equal(SaveErrorCode.ValidationFailed, result.ErrorCode);
+    }
+
+    private static int FindFirstPassableNeighbor(DungeonViewSnapshot snap)
+    {
+        var pt = snap.Size.CellToPoint(snap.Hero.Cell);
+        ReadOnlySpan<(int Dx, int Dy)> dirs = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)];
+        foreach (var (dx, dy) in dirs)
+        {
+            var nx = pt.X + dx;
+            var ny = pt.Y + dy;
+            if (!snap.Size.ContainsPoint(nx, ny))
+                continue;
+            var cell = snap.Size.PointToCell(nx, ny);
+            if ((TerrainRules.GetBaseFlags(snap.Terrain[cell]) & TerrainFlags.Passable) != 0)
+                return cell;
+        }
+        throw new InvalidOperationException("No passable neighbor found.");
+    }
+
+    private static HeroIntent ChooseDeterministicNextIntent(DungeonViewSnapshot snap, GridPathfinder pathfinder, int stepIndex)
+    {
+        if (stepIndex % 7 == 0)
+            return HeroIntent.Search();
+
+        var adjMob = snap.VisibleMobs.FirstOrDefault(m =>
+        {
+            var hp = snap.Size.CellToPoint(snap.Hero.Cell);
+            var mp = snap.Size.CellToPoint(m.Cell);
+            return Math.Abs(hp.X - mp.X) <= 1 && Math.Abs(hp.Y - mp.Y) <= 1;
+        });
+        if (adjMob is not null)
+            return HeroIntent.MoveTo(adjMob.Cell);
+
+        if (snap.Hero.Cell == snap.ExitCell)
+            return HeroIntent.Descend();
+
+        var flags = TerrainRules.BuildFlagMap(snap.Terrain.AsSpan());
+        var passable = TerrainRules.BuildPassableMask(flags);
+        var next = pathfinder.GetStep(snap.Size, snap.Hero.Cell, snap.ExitCell, passable);
+        return next is { } cell ? HeroIntent.MoveTo(cell) : HeroIntent.Wait();
+    }
+
+    private static void AssertSnapshotsEquivalent(DungeonViewSnapshot expected, DungeonViewSnapshot actual)
+    {
+        Assert.Equal(expected.RunId, actual.RunId);
+        Assert.Equal(expected.FloorId, actual.FloorId);
+        Assert.Equal(expected.Depth, actual.Depth);
+        Assert.Equal(expected.FloorSeed, actual.FloorSeed);
+        Assert.Equal(expected.TurnCount, actual.TurnCount);
+        Assert.Equal(expected.IsGameOver, actual.IsGameOver);
+        Assert.Equal(expected.Hero, actual.Hero);
+        Assert.Equal(expected.Terrain.ToArray(), actual.Terrain.ToArray());
+        Assert.Equal(expected.Visible.ToArray(), actual.Visible.ToArray());
+        Assert.Equal(expected.Visited.ToArray(), actual.Visited.ToArray());
+        Assert.Equal(
+            expected.VisibleMobs.OrderBy(m => m.ActorId.Value).ToArray(),
+            actual.VisibleMobs.OrderBy(m => m.ActorId.Value).ToArray());
+        Assert.Equal(
+            expected.KnownItems.OrderBy(i => i.ItemId).ToArray(),
+            actual.KnownItems.OrderBy(i => i.ItemId).ToArray());
+    }
+}
