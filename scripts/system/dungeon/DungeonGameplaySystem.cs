@@ -1,0 +1,1015 @@
+using GFramework.Core.Extensions;
+using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Core.Systems;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
+using MyShatteredPixelDungeon.scripts.cqrs.run;
+using MyShatteredPixelDungeon.scripts.cqrs.run.command;
+using MyShatteredPixelDungeon.scripts.model.actor;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.model.random;
+using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.model.simulation;
+using MyShatteredPixelDungeon.scripts.model.world;
+using MyShatteredPixelDungeon.scripts.simulation;
+using MyShatteredPixelDungeon.scripts.simulation.combat;
+using MyShatteredPixelDungeon.scripts.system.run;
+using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.pathfinding;
+using MyShatteredPixelDungeon.scripts.world.random;
+using MyShatteredPixelDungeon.scripts.world.visibility;
+
+namespace MyShatteredPixelDungeon.scripts.system.dungeon;
+
+/// <summary>
+/// 无 Godot 依赖的核心地牢探索与回合战斗系统（M2）：
+/// - 全部写入经 RunSessionSystem 串行门与故障边界保护；
+/// - 整合 SewerFloorGenerator、GridPathfinder、ShadowCaster、SimulationScheduler、CombatRules 与 RandomModel；
+/// - 执行结束后在串行门外发布不可变 DungeonViewSnapshot 供桌面端视图渲染。
+/// </summary>
+[Log]
+public sealed partial class DungeonGameplaySystem : AbstractSystem
+{
+    private readonly GridPathfinder _pathfinder = new();
+    private readonly SimulationScheduler _scheduler = new();
+
+    protected override void OnInit()
+    {
+    }
+
+    public async Task EnterDungeonAsync(RunRequestContext context, string heroClassId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var session = RequireSession();
+        DungeonViewSnapshot? snapshotToPublish = null;
+        long revisionToPublish = 0;
+
+        await session.ExecuteSerializedOperationAsync(
+            context,
+            "EnterDungeon",
+            async scope =>
+            {
+                var runModel = RequireModel<RunModel>();
+                var simModel = RequireModel<SimulationModel>();
+                var actorModel = RequireModel<ActorModel>();
+                var randomModel = RequireModel<RandomModel>();
+                var dungeonModel = RequireModel<DungeonModel>();
+
+                // 幂等重入：若该局已处于 Active 且地牢已生成，直接返回当前快照。
+                if (runModel.Lifecycle == RunLifecycle.Active && dungeonModel.BoundRunId == context.RunId && dungeonModel.HasActiveDungeon)
+                {
+                    snapshotToPublish = dungeonModel.BuildViewSnapshot();
+                    revisionToPublish = runModel.StateRevision;
+                    return RunOperationOutcome.Accepted(stateChanged: false, timeConsumed: false);
+                }
+
+                if (runModel.Lifecycle != RunLifecycle.Starting)
+                {
+                    return RunOperationOutcome.Rejected(
+                        RunReasonCodes.InvalidLifecyclePhase,
+                        $"EnterDungeon requires Starting lifecycle, got '{runModel.Lifecycle}'.");
+                }
+
+                if (randomModel.BoundRunId != context.RunId || !randomModel.HasContext)
+                {
+                    return RunOperationOutcome.Rejected(
+                        RunReasonCodes.StaleRun,
+                        "RandomModel is not initialized for this RunId.");
+                }
+
+                scope.EnterStage("generate_sewer_depth_1");
+                var floor = BuildFloorRuntimeState(context.RunId, depth: 1, randomModel, dungeonModel, actorModel);
+                var profile = HeroClassProfiles.GetOrDefault(heroClassId);
+                var heroActorId = actorModel.AllocateActorId(context.RunId);
+                var hero = new HeroState
+                {
+                    ActorId = heroActorId,
+                    HeroClassId = profile.Id,
+                    NameZh = profile.NameZh,
+                    WeaponNameZh = profile.WeaponNameZh,
+                    WeaponMin = profile.WeaponMin,
+                    WeaponMax = profile.WeaponMax,
+                    ArmorDrMax = profile.ArmorDrMax,
+                    Cell = floor.EntranceCell
+                };
+
+                scope.EnterStage("initialize_dungeon_model");
+                dungeonModel.InitializeForRun(context.RunId, hero, floor);
+                scope.MarkMutated();
+
+                dungeonModel.AppendLog(context.RunId, "_欢迎来到破碎的像素地牢！_");
+                dungeonModel.AppendLog(context.RunId, $"_{hero.NameZh}_ 踏入了下水道第 _1_ 层（武器：{hero.WeaponNameZh}）。");
+                dungeonModel.AppendLog(context.RunId, "点击地板移动，或按 _WASD / 方向键_ 探索，按 _F_ 搜索暗门。");
+
+                scope.EnterStage("schedule_floor_actors_and_fov");
+                RecomputeHeroFov(floor, hero.Cell);
+                RebuildActorScheduleForCurrentFloor(context.RunId, simModel, actorModel, dungeonModel);
+
+                scope.EnterStage("activate_run_model");
+                await this.SendCommandAsync(new ActivateRunModelCommand(context.RunId, floor.FloorId)).ConfigureAwait(false);
+
+                snapshotToPublish = dungeonModel.BuildViewSnapshot();
+                revisionToPublish = runModel.StateRevision;
+                return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        if (snapshotToPublish is not null)
+        {
+            this.SendEvent(new DungeonSnapshotReadyEvent(context.RequestId, context.RunId, revisionToPublish, snapshotToPublish));
+        }
+    }
+
+    public Task RequestDungeonSnapshotAsync(RequestId requestId)
+    {
+        var runModel = RequireModel<RunModel>();
+        var dungeonModel = RequireModel<DungeonModel>();
+        if (!runModel.HasRun || runModel.CurrentRunId is not { } runId || !dungeonModel.HasActiveDungeon || dungeonModel.BoundRunId != runId)
+        {
+            this.SendEvent(new DungeonSnapshotReadyEvent(requestId, runModel.CurrentRunId, runModel.StateRevision, null));
+            return Task.CompletedTask;
+        }
+
+        var snapshot = dungeonModel.BuildViewSnapshot();
+        this.SendEvent(new DungeonSnapshotReadyEvent(requestId, runId, runModel.StateRevision, snapshot));
+        return Task.CompletedTask;
+    }
+
+    public async Task SubmitHeroIntentAsync(RunRequestContext context, HeroIntent intent, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(intent);
+
+        var session = RequireSession();
+        DungeonViewSnapshot? updatedSnapshot = null;
+        long updatedRevision = 0;
+
+        await session.ExecuteSerializedOperationAsync(
+            context,
+            $"SubmitHeroIntent:{intent.Kind}",
+            async scope =>
+            {
+                var runModel = RequireModel<RunModel>();
+                var simModel = RequireModel<SimulationModel>();
+                var actorModel = RequireModel<ActorModel>();
+                var randomModel = RequireModel<RandomModel>();
+                var dungeonModel = RequireModel<DungeonModel>();
+
+                if (runModel.Lifecycle != RunLifecycle.Active)
+                {
+                    return RunOperationOutcome.Rejected(
+                        RunReasonCodes.InvalidLifecyclePhase,
+                        $"Cannot submit hero intent while lifecycle is '{runModel.Lifecycle}'.");
+                }
+
+                if (!dungeonModel.HasActiveDungeon || dungeonModel.BoundRunId != context.RunId || dungeonModel.Hero is not { } hero)
+                {
+                    return RunOperationOutcome.Rejected(
+                        RunReasonCodes.StaleRun,
+                        "No active dungeon matches this RunId.");
+                }
+
+                if (dungeonModel.IsGameOver || !hero.IsAlive)
+                {
+                    return RunOperationOutcome.Rejected(
+                        RunReasonCodes.InvalidLifecyclePhase,
+                        "Hero is already dead; restart or end run.");
+                }
+
+                if (!randomModel.HasContext || randomModel.BoundRunId != context.RunId)
+                    throw new InvalidOperationException("RandomModel rule context is unavailable.");
+
+                IRandomStream rng = new RunBoundRandomStream(randomModel, context.RunId);
+
+                var feedback = new List<DungeonFeedbackEvent>();
+                scope.EnterStage("execute_hero_intent");
+
+                var (accepted, timeCost, floorChanged, rejectReason, rejectMessage) = ExecuteHeroAction(
+                    context.RunId,
+                    intent,
+                    dungeonModel,
+                    actorModel,
+                    simModel,
+                    randomModel,
+                    rng,
+                    feedback);
+
+                if (!accepted)
+                {
+                    return RunOperationOutcome.Rejected(
+                        rejectReason ?? RunReasonCodes.InvalidTarget,
+                        rejectMessage ?? $"Hero intent '{intent.Kind}' could not be executed.");
+                }
+
+                scope.MarkMutated();
+
+                if (floorChanged)
+                {
+                    scope.EnterStage("record_floor_transition");
+                    await this.SendCommandAsync(new SetRunCurrentFloorCommand(context.RunId, dungeonModel.CurrentFloor.FloorId)).ConfigureAwait(false);
+                }
+                else
+                {
+                    if (timeCost > 0f)
+                    {
+                        scope.EnterStage("advance_hero_time_and_pump_mobs");
+                        AdvanceHeroAndPumpMobs(context.RunId, timeCost, dungeonModel, simModel, actorModel, rng, feedback);
+                    }
+
+                    RecomputeHeroFov(dungeonModel.CurrentFloor, hero.Cell);
+
+                    scope.EnterStage("advance_run_revision");
+                    await this.SendCommandAsync(new AdvanceRunRevisionCommand(context.RunId)).ConfigureAwait(false);
+                }
+
+                updatedSnapshot = dungeonModel.BuildViewSnapshot(feedback);
+                updatedRevision = runModel.StateRevision;
+                return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: timeCost > 0f);
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        if (updatedSnapshot is not null)
+        {
+            this.SendEvent(new DungeonStateUpdatedEvent(context.RequestId, context.RunId, updatedRevision, updatedSnapshot));
+        }
+    }
+
+    private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteHeroAction(
+        RunId runId,
+        HeroIntent intent,
+        DungeonModel dungeon,
+        ActorModel actors,
+        SimulationModel simulation,
+        RandomModel randomModel,
+        IRandomStream rng,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        var hero = dungeon.Hero!;
+        var floor = dungeon.CurrentFloor;
+
+        switch (intent.Kind)
+        {
+            case HeroIntentKind.WaitTurn:
+                hero.JustMovedThroughDoor = false;
+                TryPickupAtCell(runId, dungeon, floor, hero, hero.Cell, feedback);
+                return (true, 1.0f, false, null, null);
+
+            case HeroIntentKind.SearchAround:
+                hero.JustMovedThroughDoor = false;
+                PerformSearch(runId, dungeon, floor, hero, feedback);
+                return (true, 2.0f, false, null, null);
+
+            case HeroIntentKind.UseQuickItem:
+                return ExecuteUseQuickItem(runId, dungeon, hero, intent.QuickItem, feedback);
+
+            case HeroIntentKind.DescendStairs:
+                if (hero.Cell != floor.ExitCell)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "需要站在向下楼梯上才能前往下一层。");
+                return TransitionToDepth(runId, floor.Depth + 1, arrivingFromAbove: true, dungeon, actors, simulation, randomModel, feedback);
+
+            case HeroIntentKind.AscendStairs:
+                if (hero.Cell != floor.EntranceCell)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "需要站在向上楼梯上才能返回上一层。");
+                if (floor.Depth <= 1)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "没有拿到 _Yendor 护符_ 之前无法离开地牢。");
+                return TransitionToDepth(runId, floor.Depth - 1, arrivingFromAbove: false, dungeon, actors, simulation, randomModel, feedback);
+
+            case HeroIntentKind.StepOrAttack:
+            {
+                var dx = Math.Clamp(intent.DeltaX, -1, 1);
+                var dy = Math.Clamp(intent.DeltaY, -1, 1);
+                if (dx == 0 && dy == 0)
+                    return (true, 1.0f, false, null, null);
+
+                var pt = floor.Size.CellToPoint(hero.Cell);
+                var nx = pt.X + dx;
+                var ny = pt.Y + dy;
+                if (!floor.Size.ContainsPoint(nx, ny))
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
+
+                var targetCell = floor.Size.PointToCell(nx, ny);
+                return ExecuteHeroStepIntoCell(runId, dungeon, floor, hero, actors, rng, targetCell, feedback);
+            }
+
+            case HeroIntentKind.MoveToCell:
+            {
+                if (!floor.Size.ContainsCell(intent.TargetCell))
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
+
+                // 点击脚下楼梯直接上下楼；点击脚下其他格视为等待/拾取。
+                if (intent.TargetCell == hero.Cell)
+                {
+                    if (hero.Cell == floor.ExitCell)
+                        return TransitionToDepth(runId, floor.Depth + 1, arrivingFromAbove: true, dungeon, actors, simulation, randomModel, feedback);
+                    if (hero.Cell == floor.EntranceCell && floor.Depth > 1)
+                        return TransitionToDepth(runId, floor.Depth - 1, arrivingFromAbove: false, dungeon, actors, simulation, randomModel, feedback);
+
+                    hero.JustMovedThroughDoor = false;
+                    TryPickupAtCell(runId, dungeon, floor, hero, hero.Cell, feedback);
+                    return (true, 1.0f, false, null, null);
+                }
+
+                // 若点击相邻格，直接走一步或攻击。
+                if (IsAdjacent(floor.Size, hero.Cell, intent.TargetCell))
+                    return ExecuteHeroStepIntoCell(runId, dungeon, floor, hero, actors, rng, intent.TargetCell, feedback);
+
+                // 远程点击：用 GridPathfinder 沿已探索或当前可达格子走出 1 步。
+                var passable = BuildHeroPassableMask(floor, intent.TargetCell);
+                var nextCell = _pathfinder.GetStep(floor.Size, hero.Cell, intent.TargetCell, passable);
+                if (nextCell is not { } stepCell)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
+
+                return ExecuteHeroStepIntoCell(runId, dungeon, floor, hero, actors, rng, stepCell, feedback);
+            }
+
+            default:
+                return (false, 0f, false, RunReasonCodes.InvalidRequest, null);
+        }
+    }
+
+    private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteHeroStepIntoCell(
+        RunId runId,
+        DungeonModel dungeon,
+        FloorRuntimeState floor,
+        HeroState hero,
+        ActorModel actors,
+        IRandomStream rng,
+        int targetCell,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        var fromPt = floor.Size.CellToPoint(hero.Cell);
+        var toPt = floor.Size.CellToPoint(targetCell);
+
+        // 1. 目标格有存活怪物 -> 近战攻击！
+        var targetMob = FindAliveMobAt(floor, targetCell);
+        if (targetMob is not null)
+        {
+            if (toPt.X < fromPt.X) hero.FacingLeft = true;
+            else if (toPt.X > fromPt.X) hero.FacingLeft = false;
+
+            var isSurprise = targetMob.AiState == MobAiState.Sleeping
+                             || !targetMob.SawHeroLastTurn
+                             || hero.JustMovedThroughDoor;
+            hero.JustMovedThroughDoor = false;
+            ResolveHeroAttack(runId, dungeon, floor, hero, targetMob, actors, rng, isSurprise, feedback);
+            return (true, 1.0f, false, null, null);
+        }
+
+        // 2. 地形通行性校验（拒绝前绝不修改英雄朝向等状态）
+        var terrain = floor.Terrain[targetCell];
+        if ((TerrainRules.GetBaseFlags(terrain) & TerrainFlags.Passable) == 0)
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
+
+        if (toPt.X < fromPt.X) hero.FacingLeft = true;
+        else if (toPt.X > fromPt.X) hero.FacingLeft = false;
+
+        // 3. 移动成功：处理开门、踩高草、自动拾取
+        var prevCell = hero.Cell;
+        hero.Cell = targetCell;
+        hero.JustMovedThroughDoor = false;
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroMoved, prevCell, targetCell));
+
+        if (terrain == TerrainType.Door)
+        {
+            floor.Terrain[targetCell] = TerrainType.OpenDoor;
+            hero.JustMovedThroughDoor = true;
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, targetCell, targetCell));
+        }
+        else if (terrain == TerrainType.OpenDoor)
+        {
+            hero.JustMovedThroughDoor = true;
+        }
+        else if (terrain == TerrainType.HighGrass)
+        {
+            floor.Terrain[targetCell] = TerrainType.FurrowedGrass;
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.GrassTrampled, targetCell, targetCell));
+            if (rng.NextInt(5) == 0)
+            {
+                if (hero.DewCharges < hero.MaxDewCharges)
+                {
+                    hero.DewCharges++;
+                    dungeon.AppendLog(runId, "你踩过高草，收集到一滴 _露珠_（水袋 +1）。");
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, targetCell, targetCell, 1, "露珠"));
+                }
+            }
+        }
+
+        TryPickupAtCell(runId, dungeon, floor, hero, targetCell, feedback);
+
+        if (targetCell == floor.ExitCell)
+            dungeon.AppendLog(runId, "你来到了通往下一层的楼梯，点击脚下或按 _E_ 下楼。");
+        else if (targetCell == floor.EntranceCell && floor.Depth > 1)
+            dungeon.AppendLog(runId, "你来到了返回上一层的楼梯，点击脚下或按 _E_ 上楼。");
+
+        dungeon.TouchMutation(runId);
+        return (true, 1.0f, false, null, null);
+    }
+
+    private void ResolveHeroAttack(
+        RunId runId,
+        DungeonModel dungeon,
+        FloorRuntimeState floor,
+        HeroState hero,
+        MobState mob,
+        ActorModel actors,
+        IRandomStream rng,
+        bool isSurprise,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        var outcome = CombatRules.RollAttack(
+            rng,
+            hero.AttackSkill,
+            mob.DefenseSkill,
+            hero.WeaponMin,
+            hero.WeaponMax,
+            mob.DrMax,
+            surpriseAttack: isSurprise);
+
+        // 任何攻击都会惊醒沉睡怪物
+        if (mob.AiState == MobAiState.Sleeping)
+        {
+            mob.AiState = MobAiState.Hunting;
+            mob.TargetCell = hero.Cell;
+        }
+
+        if (!outcome.Hit)
+        {
+            dungeon.AppendLog(runId, $"{mob.NameZh} 闪避了你的攻击。");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, mob.Cell, 0, "闪避"));
+            dungeon.TouchMutation(runId);
+            return;
+        }
+
+        mob.Hp = Math.Max(0, mob.Hp - outcome.Damage);
+        if (outcome.Surprise)
+        {
+            dungeon.AppendLog(runId, $"_突袭！_ 你对 {mob.NameZh} 造成了 _{outcome.Damage}_ 点伤害。");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroSurpriseHit, hero.Cell, mob.Cell, outcome.Damage, $"突袭 -{outcome.Damage}!"));
+        }
+        else
+        {
+            dungeon.AppendLog(runId, $"你击中了 {mob.NameZh}，造成 {outcome.Damage} 点伤害。");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, mob.Cell, outcome.Damage, $"-{outcome.Damage}"));
+        }
+
+        if (!mob.IsAlive)
+        {
+            actors.RemoveActor(runId, mob.ActorId);
+            dungeon.AppendLog(runId, $"你击败了 _{mob.NameZh}_！");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobDied, hero.Cell, mob.Cell, 0, mob.NameZh));
+
+            if (hero.Level <= mob.MaxExpLevel)
+            {
+                hero.Exp += mob.ExpReward;
+                CheckHeroLevelUp(runId, dungeon, hero, feedback);
+            }
+
+            // 概率掉落金币
+            if (mob.Kind == MobKind.Gnoll || rng.NextInt(3) == 0)
+            {
+                var goldAmt = rng.NextInt(5, 16) + floor.Depth * 3;
+                floor.Items.Add(new GroundItemState
+                {
+                    ItemId = dungeon.AllocateItemId(runId),
+                    Kind = GroundItemKind.Gold,
+                    Quantity = goldAmt,
+                    Cell = mob.Cell
+                });
+            }
+        }
+
+        dungeon.TouchMutation(runId);
+    }
+
+    private static void CheckHeroLevelUp(RunId runId, DungeonModel dungeon, HeroState hero, List<DungeonFeedbackEvent> feedback)
+    {
+        while (hero.Level < 30 && hero.Exp >= CombatRules.MaxExpForLevel(hero.Level))
+        {
+            hero.Exp -= CombatRules.MaxExpForLevel(hero.Level);
+            hero.Level++;
+            hero.MaxHp += 5;
+            hero.Hp = Math.Min(hero.MaxHp, hero.Hp + 5);
+            hero.AttackSkill++;
+            hero.DefenseSkill++;
+            dungeon.AppendLog(runId, $"_升级！_ 你升到了第 _{hero.Level}_ 级，最大生命提升至 _{hero.MaxHp}_。");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.LevelUp, hero.Cell, hero.Cell, hero.Level, $"LV.{hero.Level}!"));
+        }
+    }
+
+    private void PerformSearch(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, List<DungeonFeedbackEvent> feedback)
+    {
+        var pt = floor.Size.CellToPoint(hero.Cell);
+        var foundCount = 0;
+
+        for (var dy = -2; dy <= 2; dy++)
+        {
+            for (var dx = -2; dx <= 2; dx++)
+            {
+                var nx = pt.X + dx;
+                var ny = pt.Y + dy;
+                if (!floor.Size.ContainsPoint(nx, ny))
+                    continue;
+
+                var idx = floor.Size.PointToCell(nx, ny);
+                if (floor.Terrain[idx] == TerrainType.SecretDoor)
+                {
+                    floor.Terrain[idx] = TerrainType.Door;
+                    foundCount++;
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.SecretFound, hero.Cell, idx, 0, "发现暗门!"));
+                }
+            }
+        }
+
+        dungeon.AppendLog(runId, foundCount > 0
+            ? $"你在周围仔细搜索，发现了 _{foundCount}_ 扇隐藏暗门！"
+            : "你在周围仔细搜索，没有发现隐藏机关。");
+    }
+
+    private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteUseQuickItem(
+        RunId runId,
+        DungeonModel dungeon,
+        HeroState hero,
+        QuickItemKind kind,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        switch (kind)
+        {
+            case QuickItemKind.Waterskin:
+                if (hero.DewCharges <= 0)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "水袋目前是空的。");
+                if (hero.Hp >= hero.MaxHp)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "你的生命值已满，无需饮用水袋。");
+
+                hero.JustMovedThroughDoor = false;
+                var dewHeal = Math.Min(hero.MaxHp - hero.Hp, Math.Max(3, hero.DewCharges * 2));
+                var usedDrops = Math.Min(hero.DewCharges, Math.Max(1, (dewHeal + 1) / 2));
+                hero.DewCharges -= usedDrops;
+                hero.Hp += dewHeal;
+                dungeon.AppendLog(runId, $"你饮下水袋中的露珠，恢复了 _{dewHeal}_ 点生命。");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, hero.Cell, hero.Cell, dewHeal, $"+{dewHeal} HP"));
+                return (true, 1.0f, false, null, null);
+
+            case QuickItemKind.HealingPotion:
+                if (hero.HealingPotions <= 0)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包里没有治疗药水了。");
+
+                hero.JustMovedThroughDoor = false;
+                hero.HealingPotions--;
+                var potHeal = hero.MaxHp - hero.Hp;
+                hero.Hp = hero.MaxHp;
+                dungeon.AppendLog(runId, $"你喝下一瓶 _治疗药水_，生命值完全恢复（+{potHeal}）！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, hero.Cell, hero.Cell, potHeal, $"+{potHeal} HP"));
+                return (true, 1.0f, false, null, null);
+
+            case QuickItemKind.Ration:
+                if (hero.Rations <= 0)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包里没有口粮了。");
+
+                hero.JustMovedThroughDoor = false;
+                hero.Rations--;
+                var foodHeal = Math.Min(hero.MaxHp - hero.Hp, 6);
+                hero.Hp += foodHeal;
+                dungeon.AppendLog(runId, foodHeal > 0
+                    ? $"你吃下一份 _口粮_，体力恢复并回复了 _{foodHeal}_ 点生命。"
+                    : "你吃下一份 _口粮_，感觉精力充沛。");
+                if (foodHeal > 0)
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, hero.Cell, hero.Cell, foodHeal, $"+{foodHeal} HP"));
+                return (true, 1.0f, false, null, null);
+
+            default:
+                return (false, 0f, false, RunReasonCodes.InvalidRequest, null);
+        }
+    }
+
+    private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) TransitionToDepth(
+        RunId runId,
+        int targetDepth,
+        bool arrivingFromAbove,
+        DungeonModel dungeon,
+        ActorModel actors,
+        SimulationModel simulation,
+        RandomModel randomModel,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        if (targetDepth < 1 || targetDepth > 5)
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "下水道 5 层更深处的区域将在后续章节解锁！");
+
+        if (!dungeon.TryGetFloor(targetDepth, out var targetFloor))
+        {
+            targetFloor = BuildFloorRuntimeState(runId, targetDepth, randomModel, dungeon, actors);
+            dungeon.StoreFloor(runId, targetFloor);
+        }
+
+        var hero = dungeon.Hero!;
+        dungeon.SetCurrentDepth(runId, targetDepth);
+        hero.Cell = arrivingFromAbove ? targetFloor.EntranceCell : targetFloor.ExitCell;
+        hero.JustMovedThroughDoor = false;
+
+        RecomputeHeroFov(targetFloor, hero.Cell);
+        RebuildActorScheduleForCurrentFloor(runId, simulation, actors, dungeon);
+
+        dungeon.AppendLog(runId, arrivingFromAbove
+            ? $"你顺着楼梯深入了 _下水道第 {targetDepth} 层_。"
+            : $"你沿楼梯返回了 _下水道第 {targetDepth} 层_。");
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.FloorChanged, hero.Cell, hero.Cell, targetDepth, $"第 {targetDepth} 层"));
+        return (true, 0f, true, null, null);
+    }
+
+    private void AdvanceHeroAndPumpMobs(
+        RunId runId,
+        float heroTimeCost,
+        DungeonModel dungeon,
+        SimulationModel simulation,
+        ActorModel actors,
+        IRandomStream rng,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        var hero = dungeon.Hero!;
+        var floor = dungeon.CurrentFloor;
+
+        // 先刷新 Hero 行动后的 FOV，供本轮怪物感知判定使用。
+        RecomputeHeroFov(floor, hero.Cell);
+
+        if (actors.TryGetEntry(hero.ActorId, out var heroEntry))
+        {
+            actors.UpdateTime(runId, hero.ActorId, ActorTimeRules.SpendConstant(heroEntry.Time, heroTimeCost));
+        }
+
+        // 自然生命回复（每约 10 回合回复 1 HP，贴近原版 Regeneration）
+        dungeon.IncrementTurn(runId);
+        hero.RegenCounter++;
+        if (hero.IsAlive && hero.Hp < hero.MaxHp && hero.RegenCounter >= 10)
+        {
+            hero.RegenCounter = 0;
+            hero.Hp++;
+        }
+
+        _scheduler.Pump(
+            runId,
+            simulation,
+            actors,
+            entry =>
+            {
+                if (entry.ActorId == hero.ActorId)
+                    return SimulationStepDirective.AwaitInput();
+
+                if (!floor.Mobs.TryGetValue(entry.ActorId, out var mob) || !mob.IsAlive)
+                {
+                    actors.RemoveActor(runId, entry.ActorId);
+                    return SimulationStepDirective.Continue();
+                }
+
+                RunMobTurn(runId, dungeon, floor, hero, mob, rng, feedback);
+                actors.UpdateTime(runId, mob.ActorId, ActorTimeRules.SpendConstant(entry.Time, 1.0f));
+
+                if (!hero.IsAlive)
+                    return SimulationStepDirective.StopRun("hero_died");
+
+                return SimulationStepDirective.Continue();
+            },
+            stepBudget: 128);
+    }
+
+    private void RunMobTurn(
+        RunId runId,
+        DungeonModel dungeon,
+        FloorRuntimeState floor,
+        HeroState hero,
+        MobState mob,
+        IRandomStream rng,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        var canSeeHero = floor.Visibility.IsVisible(mob.Cell) && ChebyshevDistance(floor.Size, mob.Cell, hero.Cell) <= 8;
+
+        if (mob.AiState == MobAiState.Sleeping)
+        {
+            if (canSeeHero && (ChebyshevDistance(floor.Size, mob.Cell, hero.Cell) <= 4 || rng.NextInt(3) == 0))
+            {
+                mob.AiState = MobAiState.Hunting;
+                mob.TargetCell = hero.Cell;
+                mob.SawHeroLastTurn = true;
+            }
+            return;
+        }
+
+        if (canSeeHero)
+        {
+            mob.AiState = MobAiState.Hunting;
+            mob.TargetCell = hero.Cell;
+            mob.SawHeroLastTurn = true;
+        }
+        else
+        {
+            mob.SawHeroLastTurn = false;
+        }
+
+        if (mob.AiState == MobAiState.Hunting)
+        {
+            if (IsAdjacent(floor.Size, mob.Cell, hero.Cell))
+            {
+                FaceTowards(floor.Size, mob, hero.Cell);
+                ResolveMobAttack(runId, dungeon, hero, mob, rng, feedback);
+                return;
+            }
+
+            if (mob.TargetCell >= 0 && mob.TargetCell != mob.Cell)
+            {
+                var passable = BuildMobPassableMask(floor, hero.Cell, mob.Cell, mob.TargetCell);
+                var nextCell = _pathfinder.GetStep(floor.Size, mob.Cell, mob.TargetCell, passable);
+                if (nextCell is { } step && step != hero.Cell && FindAliveMobAt(floor, step) is null)
+                {
+                    FaceTowards(floor.Size, mob, step);
+                    mob.Cell = step;
+                    if (floor.Terrain[step] == TerrainType.Door)
+                    {
+                        floor.Terrain[step] = TerrainType.OpenDoor;
+                        if (floor.Visibility.IsVisible(step))
+                            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, step, step));
+                    }
+                    dungeon.TouchMutation(runId);
+                    return;
+                }
+            }
+
+            if (!canSeeHero)
+            {
+                mob.AiState = MobAiState.Wandering;
+                mob.TargetCell = -1;
+            }
+        }
+
+        // Wandering：小概率随机走 1 格
+        if (mob.AiState == MobAiState.Wandering && rng.NextInt(2) == 0)
+        {
+            var pt = floor.Size.CellToPoint(mob.Cell);
+            var dx = rng.NextInt(-1, 2);
+            var dy = rng.NextInt(-1, 2);
+            if ((dx != 0 || dy != 0) && floor.Size.ContainsPoint(pt.X + dx, pt.Y + dy))
+            {
+                var next = floor.Size.PointToCell(pt.X + dx, pt.Y + dy);
+                if (next != hero.Cell
+                    && FindAliveMobAt(floor, next) is null
+                    && (TerrainRules.GetBaseFlags(floor.Terrain[next]) & TerrainFlags.Passable) != 0)
+                {
+                    FaceTowards(floor.Size, mob, next);
+                    mob.Cell = next;
+                    if (floor.Terrain[next] == TerrainType.Door)
+                        floor.Terrain[next] = TerrainType.OpenDoor;
+                    dungeon.TouchMutation(runId);
+                }
+            }
+        }
+    }
+
+    private void ResolveMobAttack(
+        RunId runId,
+        DungeonModel dungeon,
+        HeroState hero,
+        MobState mob,
+        IRandomStream rng,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        var outcome = CombatRules.RollAttack(
+            rng,
+            mob.AttackSkill,
+            hero.DefenseSkill,
+            mob.DamageMin,
+            mob.DamageMax,
+            hero.ArmorDrMax,
+            surpriseAttack: false);
+
+        if (!outcome.Hit)
+        {
+            dungeon.AppendLog(runId, $"你闪避了 {mob.NameZh} 的攻击。");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackMiss, mob.Cell, hero.Cell, 0, "闪避"));
+            return;
+        }
+
+        hero.Hp = Math.Max(0, hero.Hp - outcome.Damage);
+        dungeon.AppendLog(runId, $"{mob.NameZh} 攻击了你，造成 _{outcome.Damage}_ 点伤害。");
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, mob.Cell, hero.Cell, outcome.Damage, $"-{outcome.Damage}"));
+
+        if (!hero.IsAlive)
+        {
+            var cause = $"你在下水道第 {dungeon.CurrentDepth} 层被 {mob.NameZh} 击败了。";
+            dungeon.MarkGameOver(runId, cause);
+            dungeon.AppendLog(runId, $"_{cause}_");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroDied, mob.Cell, hero.Cell, 0, "阵亡"));
+        }
+
+        dungeon.TouchMutation(runId);
+    }
+
+    private void TryPickupAtCell(
+        RunId runId,
+        DungeonModel dungeon,
+        FloorRuntimeState floor,
+        HeroState hero,
+        int cell,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        for (var i = floor.Items.Count - 1; i >= 0; i--)
+        {
+            var item = floor.Items[i];
+            if (item.Cell != cell)
+                continue;
+
+            switch (item.Kind)
+            {
+                case GroundItemKind.Gold:
+                    hero.Gold += item.Quantity;
+                    dungeon.AppendLog(runId, $"拾取了 _{item.Quantity}_ 枚金币。");
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, $"+{item.Quantity}G"));
+                    floor.Items.RemoveAt(i);
+                    break;
+                case GroundItemKind.Dewdrop:
+                    if (hero.DewCharges < hero.MaxDewCharges)
+                    {
+                        hero.DewCharges = Math.Min(hero.MaxDewCharges, hero.DewCharges + item.Quantity);
+                        dungeon.AppendLog(runId, "拾取了 _露珠_（水袋充能 +1）。");
+                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, "露珠"));
+                        floor.Items.RemoveAt(i);
+                    }
+                    break;
+                case GroundItemKind.HealingPotion:
+                    hero.HealingPotions += item.Quantity;
+                    dungeon.AppendLog(runId, "拾取了 _治疗药水_（按快捷键 2 饮用）。");
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, "治疗药水"));
+                    floor.Items.RemoveAt(i);
+                    break;
+                case GroundItemKind.Ration:
+                    hero.Rations += item.Quantity;
+                    dungeon.AppendLog(runId, "拾取了 _口粮_（按快捷键 3 食用）。");
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, "口粮"));
+                    floor.Items.RemoveAt(i);
+                    break;
+            }
+        }
+    }
+
+    private FloorRuntimeState BuildFloorRuntimeState(
+        RunId runId,
+        int depth,
+        RandomModel randomModel,
+        DungeonModel dungeon,
+        ActorModel actors)
+    {
+        var rootSeed = randomModel.RootSeed
+                       ?? throw new InvalidOperationException("RandomModel does not have an active RootSeed.");
+        var data = SewerFloorGenerator.Generate(rootSeed, depth);
+        var state = new FloorRuntimeState
+        {
+            FloorId = FloorId.Create(depth, branch: 0),
+            Depth = depth,
+            FloorSeed = data.FloorSeed,
+            Size = data.Size,
+            Terrain = [.. data.Terrain],
+            TileVariance = [.. data.TileVariance],
+            EntranceCell = data.EntranceCell,
+            ExitCell = data.ExitCell,
+            Visibility = new FloorVisibilityState(data.Size)
+        };
+
+        foreach (var mobSpec in data.MobSpawns)
+        {
+            var actorId = actors.AllocateActorId(runId);
+            state.Mobs[actorId] = MobState.Create(actorId, mobSpec.Kind, mobSpec.Cell);
+        }
+
+        foreach (var itemSpec in data.GroundItems)
+        {
+            state.Items.Add(new GroundItemState
+            {
+                ItemId = dungeon.HasActiveDungeon ? dungeon.AllocateItemId(runId) : state.Items.Count + 1,
+                Kind = itemSpec.Kind,
+                Quantity = itemSpec.Quantity,
+                Cell = itemSpec.Cell
+            });
+        }
+
+        return state;
+    }
+
+    private void RebuildActorScheduleForCurrentFloor(
+        RunId runId,
+        SimulationModel simulation,
+        ActorModel actors,
+        DungeonModel dungeon)
+    {
+        var hero = dungeon.Hero!;
+        var floor = dungeon.CurrentFloor;
+
+        actors.ClearForFloor(runId);
+        var now = simulation.Now;
+        actors.RegisterActor(runId, hero.ActorId, now, delay: 0f, ActorPriorities.Hero, dungeon.AllocateRegistrationOrder(runId));
+
+        foreach (var mob in floor.Mobs.Values)
+        {
+            if (!mob.IsAlive)
+                continue;
+            actors.RegisterActor(runId, mob.ActorId, now, delay: 1.0f, ActorPriorities.Mob, dungeon.AllocateRegistrationOrder(runId));
+        }
+
+        simulation.SetClockAndActor(runId, now, hero.ActorId, SimulationPhase.AwaitingInput);
+    }
+
+    private static void RecomputeHeroFov(FloorRuntimeState floor, int heroCell)
+    {
+        var flags = TerrainRules.BuildFlagMap(floor.Terrain);
+        var losBlocking = TerrainRules.BuildLosBlockingMask(flags);
+        var visible = ShadowCaster.CastShadow(floor.Size, heroCell, losBlocking, CombatRules.DefaultHeroViewDistance);
+        floor.Visibility.ApplyCurrentFov(visible.AsSpan());
+    }
+
+    private static bool[] BuildHeroPassableMask(FloorRuntimeState floor, int targetCell)
+    {
+        var flags = TerrainRules.BuildFlagMap(floor.Terrain);
+        var mask = TerrainRules.BuildPassableMask(flags);
+        // 仅允许沿已探索或当前可见格自动寻路，防止点击未探索黑雾泄露未知房间路径。
+        for (var i = 0; i < mask.Length; i++)
+        {
+            if (i != targetCell && !floor.Visibility.IsVisible(i) && !floor.Visibility.IsVisited(i))
+                mask[i] = false;
+        }
+        foreach (var mob in floor.Mobs.Values)
+        {
+            if (mob.IsAlive && mob.Cell != targetCell && floor.Visibility.IsVisible(mob.Cell))
+                mask[mob.Cell] = false;
+        }
+        return mask;
+    }
+
+    private static bool[] BuildMobPassableMask(FloorRuntimeState floor, int heroCell, int selfCell, int targetCell)
+    {
+        var flags = TerrainRules.BuildFlagMap(floor.Terrain);
+        var mask = TerrainRules.BuildPassableMask(flags);
+        foreach (var mob in floor.Mobs.Values)
+        {
+            if (mob.IsAlive && mob.Cell != selfCell && mob.Cell != targetCell)
+                mask[mob.Cell] = false;
+        }
+        mask[heroCell] = true;
+        return mask;
+    }
+
+    private static MobState? FindAliveMobAt(FloorRuntimeState floor, int cell)
+    {
+        foreach (var mob in floor.Mobs.Values)
+        {
+            if (mob.IsAlive && mob.Cell == cell)
+                return mob;
+        }
+        return null;
+    }
+
+    private static bool IsAdjacent(GridSize size, int a, int b)
+    {
+        if (a == b)
+            return false;
+        var pa = size.CellToPoint(a);
+        var pb = size.CellToPoint(b);
+        return Math.Abs(pa.X - pb.X) <= 1 && Math.Abs(pa.Y - pb.Y) <= 1;
+    }
+
+    private static int ChebyshevDistance(GridSize size, int a, int b)
+    {
+        var pa = size.CellToPoint(a);
+        var pb = size.CellToPoint(b);
+        return Math.Max(Math.Abs(pa.X - pb.X), Math.Abs(pa.Y - pb.Y));
+    }
+
+    private static void FaceTowards(GridSize size, MobState mob, int targetCell)
+    {
+        var from = size.CellToPoint(mob.Cell);
+        var to = size.CellToPoint(targetCell);
+        if (to.X < from.X) mob.FacingLeft = true;
+        else if (to.X > from.X) mob.FacingLeft = false;
+    }
+
+    private RunSessionSystem RequireSession() =>
+        this.GetSystem<RunSessionSystem>()
+        ?? throw new InvalidOperationException("RunSessionSystem is not registered in the active architecture.");
+
+    private T RequireModel<T>() where T : class, GFramework.Core.Abstractions.Model.IModel =>
+        this.GetModel<T>()
+        ?? throw new InvalidOperationException($"{typeof(T).Name} is not registered in the active architecture.");
+
+    /// <summary>
+    /// 绑定当前 RunId 的 RandomModel 适配流，确保每次规则随机采样都通过权威 RandomModel 并登记写入版本。
+    /// </summary>
+    private sealed class RunBoundRandomStream(RandomModel model, RunId runId) : IRandomStream
+    {
+        public int NextInt() => model.NextInt(runId);
+        public int NextInt(int exclusiveMax) => model.NextInt(runId, exclusiveMax);
+        public int NextInt(int min, int exclusiveMax) => model.NextInt(runId, min, exclusiveMax);
+        public int IntRange(int min, int inclusiveMax) => model.IntRange(runId, min, inclusiveMax);
+        public int NormalIntRange(int min, int inclusiveMax) => model.NormalIntRange(runId, min, inclusiveMax);
+        public long NextLong() => model.NextLong(runId);
+        public float NextFloat() => model.NextFloat(runId);
+        public float NextFloat(float max) => model.NextFloat(runId, max);
+        public float NextFloat(float min, float max) => model.NextFloat(runId, min, max);
+        public float NormalFloat(float min, float max) => model.NormalFloat(runId, min, max);
+    }
+}

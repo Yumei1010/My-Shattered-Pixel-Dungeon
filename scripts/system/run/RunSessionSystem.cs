@@ -7,6 +7,7 @@ using MyShatteredPixelDungeon.scripts.cqrs.run.events;
 using MyShatteredPixelDungeon.scripts.cqrs.run.query;
 using MyShatteredPixelDungeon.scripts.cqrs.run.query.result;
 using MyShatteredPixelDungeon.scripts.model.actor;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.simulation;
@@ -428,7 +429,8 @@ public sealed partial class RunSessionSystem : AbstractSystem
                 var simModel = GetSimulationModel();
                 var actorModel = this.GetModel<ActorModel>();
                 var randomModel = this.GetModel<RandomModel>();
-                var baseline = CaptureBaseline(runModel, simModel, actorModel, randomModel);
+                var dungeonModel = this.GetModel<DungeonModel>();
+                var baseline = CaptureBaseline(runModel, simModel, actorModel, randomModel, dungeonModel);
                 var scope = new RunOperationScope();
 
                 _log.Debug($"Starting {operationName}. RequestId={requestId}; ActionId={actionId}; RunId={baseline.RunId}; Lifecycle={baseline.Lifecycle}; BeforeRevision={baseline.StateRevision}.");
@@ -442,7 +444,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
                     // 在切入通知阶段前固定本次提交的身份、版本与不可变事件载荷，防止通知回调期间后续请求污染回包。
                     var committedRunId = runModel.HasRun ? runModel.CurrentRunId : null;
                     var committedRevision = runModel.StateRevision;
-                    var observedMutation = HasObservedMutation(scope, baseline, runModel, simModel, actorModel, randomModel);
+                    var observedMutation = HasObservedMutation(scope, baseline, runModel, simModel, actorModel, randomModel, dungeonModel);
                     var stateChanged = observedMutation || execution.Outcome.StateChanged;
 
                     RunStateChangedEvent? stateChangedEvent = null;
@@ -508,7 +510,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
 
                     _log.Debug($"Completed {operationName}. RunId={committedRunId}; RequestId={requestId}; Status={resultEvent.Status}; ReasonCode={resultEvent.ReasonCode}; BeforeRevision={baseline.StateRevision}; AfterRevision={committedRevision}.");
                 }
-                catch (OperationCanceledException) when (!resultEventDispatched && !HasObservedMutation(scope, baseline, runModel, simModel, actorModel, randomModel))
+                catch (OperationCanceledException) when (!resultEventDispatched && !HasObservedMutation(scope, baseline, runModel, simModel, actorModel, randomModel, dungeonModel))
                 {
                     lease.EnterPublishingNotifications();
                     resultEventDispatched = true;
@@ -534,7 +536,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
                 }
                 catch (Exception exception)
                 {
-                    var mutated = HasObservedMutation(scope, baseline, runModel, simModel, actorModel, randomModel);
+                    var mutated = HasObservedMutation(scope, baseline, runModel, simModel, actorModel, randomModel, dungeonModel);
                     var stage = scope.CurrentStage;
                     var diagnostic = FormatExceptionDiagnostic(stage, exception);
 
@@ -727,14 +729,16 @@ public sealed partial class RunSessionSystem : AbstractSystem
         RunModel runModel,
         SimulationModel simModel,
         ActorModel? actorModel,
-        RandomModel? randomModel) => new(
+        RandomModel? randomModel,
+        DungeonModel? dungeonModel) => new(
         runModel.HasRun ? runModel.CurrentRunId : null,
         runModel.StateRevision,
         runModel.Lifecycle,
         runModel.MutationVersion,
         simModel.MutationVersion,
         actorModel?.MutationVersion ?? 0UL,
-        randomModel?.MutationVersion ?? 0UL);
+        randomModel?.MutationVersion ?? 0UL,
+        dungeonModel?.MutationVersion ?? 0UL);
 
     private static bool HasObservedMutation(
         RunOperationScope scope,
@@ -742,12 +746,14 @@ public sealed partial class RunSessionSystem : AbstractSystem
         RunModel runModel,
         SimulationModel simModel,
         ActorModel? actorModel,
-        RandomModel? randomModel) =>
+        RandomModel? randomModel,
+        DungeonModel? dungeonModel) =>
         scope.HasMutatedState
         || runModel.MutationVersion != baseline.RunMutationVersion
         || simModel.MutationVersion != baseline.SimulationMutationVersion
         || (actorModel?.MutationVersion ?? 0UL) != baseline.ActorMutationVersion
-        || (randomModel?.MutationVersion ?? 0UL) != baseline.RandomMutationVersion;
+        || (randomModel?.MutationVersion ?? 0UL) != baseline.RandomMutationVersion
+        || (dungeonModel?.MutationVersion ?? 0UL) != baseline.DungeonMutationVersion;
 
     private static string FormatExceptionDiagnostic(string stage, Exception exception)
     {
@@ -764,7 +770,8 @@ public sealed partial class RunSessionSystem : AbstractSystem
         ulong RunMutationVersion,
         ulong SimulationMutationVersion,
         ulong ActorMutationVersion,
-        ulong RandomMutationVersion);
+        ulong RandomMutationVersion,
+        ulong DungeonMutationVersion);
 
     private readonly record struct RootExecutionResult(
         RunOperationOutcome Outcome,

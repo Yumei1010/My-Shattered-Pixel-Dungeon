@@ -2,6 +2,7 @@ using GFramework.Core.Command;
 using GFramework.Core.Extensions;
 using GFramework.Core.SourceGenerators.Abstractions.Logging;
 using MyShatteredPixelDungeon.scripts.model.actor;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.model.run;
 
@@ -18,6 +19,9 @@ public sealed partial class ClearRunAuxModelsForTerminationCommand(RunId runId) 
 
         var randomModel = this.GetModel<RandomModel>();
         randomModel?.ClearForRunTermination(runId);
+
+        var dungeonModel = this.GetModel<DungeonModel>();
+        dungeonModel?.ClearForRunTermination(runId);
 
         _log.Debug($"Completed ClearRunAuxModelsForTerminationCommand. RunId={runId}.");
         return Task.CompletedTask;
