@@ -103,11 +103,24 @@ public static class SpdUiAtlas
 
     public static AtlasTexture GetBuffIcon(BuffKind kind) => kind switch
     {
-        BuffKind.Burning => GetLargeBuffIconByIndex(2),   // FIRE (32, 0)
-        BuffKind.Poison => GetLargeBuffIconByIndex(3),    // POISON (48, 0)
-        BuffKind.Ooze => GetLargeBuffIconByIndex(8),      // OOZE (128, 0)
-        BuffKind.Bleeding => GetLargeBuffIconByIndex(26), // BLEEDING (160, 16)
-        BuffKind.Healing => GetLargeBuffIconByIndex(44),  // HEALING (192, 32)
+        BuffKind.MindVision => GetLargeBuffIconByIndex(0),    // MIND_VISION
+        BuffKind.Levitation => GetLargeBuffIconByIndex(1),    // LEVITATION
+        BuffKind.Burning => GetLargeBuffIconByIndex(2),       // FIRE
+        BuffKind.Poison => GetLargeBuffIconByIndex(3),        // POISON
+        BuffKind.Paralysis => GetLargeBuffIconByIndex(4),     // PARALYSIS
+        BuffKind.Ooze => GetLargeBuffIconByIndex(8),          // OOZE
+        BuffKind.Terror => GetLargeBuffIconByIndex(10),       // TERROR
+        BuffKind.Invisibility => GetLargeBuffIconByIndex(12), // INVISIBLE
+        BuffKind.Chill => GetLargeBuffIconByIndex(15),        // FROST
+        BuffKind.Frost => GetLargeBuffIconByIndex(15),        // FROST
+        BuffKind.Blindness => GetLargeBuffIconByIndex(16),    // BLINDNESS
+        BuffKind.BlobImmunity => GetLargeBuffIconByIndex(25), // IMMUNITY
+        BuffKind.Bleeding => GetLargeBuffIconByIndex(26),     // BLEEDING
+        BuffKind.Recharging => GetLargeBuffIconByIndex(34),   // RECHARGING
+        BuffKind.Bless => GetLargeBuffIconByIndex(37),        // BLESS
+        BuffKind.Haste => GetLargeBuffIconByIndex(41),        // HASTE
+        BuffKind.Healing => GetLargeBuffIconByIndex(44),      // HEALING
+        BuffKind.MagicCharge => GetLargeBuffIconByIndex(50),  // UPGRADE
         _ => GetLargeBuffIconByIndex(44)
     };
 
@@ -120,15 +133,25 @@ public static class SpdUiAtlas
     public static Color GetBuffTint(BuffKind kind) => kind switch
     {
         BuffKind.Poison => new Color(0.68f, 0.30f, 0.72f, 1f),
+        BuffKind.Chill => new Color(0.55f, 0.85f, 1.0f, 1f),
+        BuffKind.Frost => new Color(0.32f, 0.72f, 1.0f, 1f),
+        BuffKind.MagicCharge => new Color(0.75f, 0.60f, 1.0f, 1f),
         _ => Colors.White
     };
+
+    public static AtlasTexture GetItemSprite(ItemSpriteRect rect)
+    {
+        if (rect.Width <= 0 || rect.Height <= 0)
+            return CreateAtlas(ItemsTexture, 32, 16, 15, 13);
+        return CreateAtlas(ItemsTexture, rect.X, rect.Y, rect.Width, rect.Height);
+    }
 
     public static AtlasTexture GetItemSprite(string definitionId)
     {
         var rect = ItemCatalog.TryGet(definitionId, out var def)
             ? def.SpriteRect
             : new ItemSpriteRect(32, 16, 15, 13);
-        return CreateAtlas(ItemsTexture, rect.X, rect.Y, rect.Width, rect.Height);
+        return GetItemSprite(rect);
     }
 
     public static AtlasTexture GetItemWaterskin() => GetItemSprite(ItemDefinitionId.Waterskin);

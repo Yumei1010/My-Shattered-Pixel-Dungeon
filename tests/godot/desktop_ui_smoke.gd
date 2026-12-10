@@ -358,6 +358,43 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	_find_button(bag_modal, "ModalCloseButton").emit_signal("pressed")
 	await _wait_frames(2)
 
+	# M3-04: 验证动态 7 格快捷槽绑定、36 项单局识别图鉴与日志弹窗
+	if int(page.get("LiveQuickSlotCount")) != 7:
+		_fail("Expected LiveQuickSlotCount == 7, got %s." % str(page.get("LiveQuickSlotCount")))
+		return {}
+	if int(page.get("LiveIdentificationCatalogTotal")) != 36:
+		_fail("Expected LiveIdentificationCatalogTotal == 36, got %s." % str(page.get("LiveIdentificationCatalogTotal")))
+		return {}
+	if int(page.get("LiveIdentifiedCatalogCount")) < 3:
+		_fail("Expected at least 3 starter identified catalog entries, got %s." % str(page.get("LiveIdentifiedCatalogCount")))
+		return {}
+	if str(page.call("LiveQuickSlotDefinitionAt", 0)) != "waterskin":
+		_fail("Expected QuickSlot 1 bound to waterskin by default.")
+		return {}
+	if str(page.call("LiveQuickSlotDefinitionAt", 6)) != "throwing_stone":
+		_fail("Expected Warrior QuickSlot 7 bound to throwing_stone by default.")
+		return {}
+
+	# 点击空快捷槽 4 打开快捷槽绑定器弹窗并关闭
+	_find_button(page, "QuickSlotButton_4").emit_signal("pressed")
+	await _wait_frames(2)
+	var binder_modal := page.find_child("QuickSlotBinderModal", true, false)
+	if binder_modal == null:
+		_fail("Clicking empty QuickSlotButton_4 did not open QuickSlotBinderModal.")
+		return {}
+	_find_button(binder_modal, "ModalCloseButton").emit_signal("pressed")
+	await _wait_frames(2)
+
+	# 打开冒险日志与识别图鉴弹窗并关闭
+	_find_button(page, "HudJournalButton").emit_signal("pressed")
+	await _wait_frames(2)
+	var journal_modal := page.find_child("SpdChromeWindow", true, false)
+	if journal_modal == null:
+		_fail("HudJournalButton did not open journal & identification catalog modal.")
+		return {}
+	_find_button(journal_modal, "ModalCloseButton").emit_signal("pressed")
+	await _wait_frames(2)
+
 	var snapshot_before_save := {
 		"turn": int(page.get("LiveTurnCount")),
 		"cell": int(page.get("LiveHeroCell")),

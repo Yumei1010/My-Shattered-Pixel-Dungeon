@@ -18,6 +18,7 @@ using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.mechanics;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
@@ -52,20 +53,9 @@ public partial class DungeonPage : Control
     private Label _depthLabel = null!;
     private Label _goldLabel = null!;
     private RichTextLabel _gameLogLabel = null!;
-    private Label _waterskinCountLabel = null!;
-    private Label _potionCountLabel = null!;
-    private Label _rationCountLabel = null!;
-    private Label _strengthPotionCountLabel = null!;
-    private Label _upgradeScrollCountLabel = null!;
-    private Label _identifyScrollCountLabel = null!;
-    private Label _missileCountLabel = null!;
-    private TextureRect _waterskinIcon = null!;
-    private TextureRect _potionIcon = null!;
-    private TextureRect _rationIcon = null!;
-    private TextureRect _strengthPotionIcon = null!;
-    private TextureRect _upgradeScrollIcon = null!;
-    private TextureRect _identifyScrollIcon = null!;
-    private TextureRect _missileIcon = null!;
+    private readonly Button[] _quickSlotButtons = new Button[HeroQuickSlotsState.SlotCount];
+    private readonly TextureRect[] _quickSlotIcons = new TextureRect[HeroQuickSlotsState.SlotCount];
+    private readonly Label[] _quickSlotBadges = new Label[HeroQuickSlotsState.SlotCount];
     private HBoxContainer _buffBar = null!;
     private PanelContainer _bossBarPanel = null!;
     private Label _bossTitleLabel = null!;
@@ -97,6 +87,8 @@ public partial class DungeonPage : Control
     private float _autoWalkCooldown;
     private int _lastHeroHp = -1;
     private int? _aimingItemId;
+    private bool _aimingIsWand;
+    private BallisticaFlags _aimingCollisionFlags = BallisticaFlags.Projectile;
 
     // 仅供自动化冒烟测试读取当前视图快照呈现状态的只读查询（不访问任何业务 Model）。
     public bool HasLiveDungeonSnapshot => _latestSnapshot is not null;
@@ -112,6 +104,17 @@ public partial class DungeonPage : Control
     public bool LiveHasActiveBoss => _latestSnapshot?.ActiveBoss is not null;
     public bool LiveBossBarVisible => _bossBarPanel is { Visible: true };
     public bool IsAimingMode => _aimingItemId.HasValue;
+    public int LiveQuickSlotCount => _latestSnapshot is { Hero.QuickSlots: { IsDefaultOrEmpty: false } qs } ? qs.Length : 0;
+    public int LiveBoundQuickSlotCount => _latestSnapshot is { Hero.QuickSlots: { IsDefaultOrEmpty: false } qs } ? qs.Count(q => q.Kind != QuickSlotBindingKind.Empty) : 0;
+    public int LiveIdentificationCatalogTotal => _latestSnapshot is { IdentificationCatalog: { IsDefaultOrEmpty: false } cat } ? cat.Length : 0;
+    public int LiveIdentifiedCatalogCount => _latestSnapshot is { IdentificationCatalog: { IsDefaultOrEmpty: false } cat } ? cat.Count(e => e.IsKnown) : 0;
+
+    public string LiveQuickSlotDefinitionAt(int slotIndex)
+    {
+        if (_latestSnapshot?.Hero.QuickSlots is not { IsDefaultOrEmpty: false } qs || slotIndex < 0 || slotIndex >= qs.Length)
+            return string.Empty;
+        return qs[slotIndex].DefinitionId;
+    }
 
     public override async void _Ready()
     {
@@ -268,34 +271,38 @@ public partial class DungeonPage : Control
                 TriggerStairsOrWait();
                 break;
 
-            // 快捷消耗品槽（1 水袋 / 2 治疗药水 / 3 口粮 / 4 力量药水 / 5 升级卷轴 / 6 鉴定卷轴）
+            // 自定义快捷槽 1–7（由权威 QuickSlots 快照驱动，左键施放/使用，右键绑定/清空）
             case Key.Key1 when !keyEvent.Echo:
                 GetViewport().SetInputAsHandled();
-                DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Waterskin));
+                ActivateQuickSlot(0);
                 break;
             case Key.Key2 when !keyEvent.Echo:
                 GetViewport().SetInputAsHandled();
-                DispatchHeroIntent(HeroIntent.Use(QuickItemKind.HealingPotion));
+                ActivateQuickSlot(1);
                 break;
             case Key.Key3 when !keyEvent.Echo:
                 GetViewport().SetInputAsHandled();
-                DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Ration));
+                ActivateQuickSlot(2);
                 break;
             case Key.Key4 when !keyEvent.Echo:
                 GetViewport().SetInputAsHandled();
-                DispatchHeroIntent(HeroIntent.Use(QuickItemKind.StrengthPotion));
+                ActivateQuickSlot(3);
                 break;
             case Key.Key5 when !keyEvent.Echo:
                 GetViewport().SetInputAsHandled();
-                OpenScrollTargetPickerFromQuickSlot(ItemDefinitionId.ScrollUpgrade);
+                ActivateQuickSlot(4);
                 break;
             case Key.Key6 when !keyEvent.Echo:
                 GetViewport().SetInputAsHandled();
-                OpenScrollTargetPickerFromQuickSlot(ItemDefinitionId.ScrollIdentify);
+                ActivateQuickSlot(5);
                 break;
-            case Key.Key7 or Key.T when !keyEvent.Echo:
+            case Key.Key7 when !keyEvent.Echo:
                 GetViewport().SetInputAsHandled();
-                TogglePrimaryMissileAim();
+                ActivateQuickSlot(6);
+                break;
+            case Key.T when !keyEvent.Echo:
+                GetViewport().SetInputAsHandled();
+                TogglePrimaryRangedAim();
                 break;
 
             // 背包 / 镜头复位 / 缩放
@@ -721,75 +728,35 @@ public partial class DungeonPage : Control
         };
         bar.AddChild(btnSearch);
 
-        // 快捷槽 1：水袋
-        var slot1 = CreateQuickItemSlot(1, "水袋（快捷键 1，消耗露珠回血）", SpdUiAtlas.GetItemWaterskin(), out _waterskinIcon, out _waterskinCountLabel);
-        slot1.Pressed += () =>
+        // 7 个动态可绑定快捷槽（1–7：左键激活，空槽或右键打开快捷槽绑定器）
+        for (var i = 0; i < HeroQuickSlotsState.SlotCount; i++)
         {
-            CancelAutoWalk();
-            SpdUiAudio.PlayClick(this);
-            DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Waterskin));
-        };
-        bar.AddChild(slot1);
-
-        // 快捷槽 2：治疗药水
-        var slot2 = CreateQuickItemSlot(2, "治疗药水（快捷键 2，回满生命）", SpdUiAtlas.GetItemHealingPotion(), out _potionIcon, out _potionCountLabel);
-        slot2.Pressed += () =>
-        {
-            CancelAutoWalk();
-            SpdUiAudio.PlayClick(this);
-            DispatchHeroIntent(HeroIntent.Use(QuickItemKind.HealingPotion));
-        };
-        bar.AddChild(slot2);
-
-        // 快捷槽 3：口粮
-        var slot3 = CreateQuickItemSlot(3, "口粮（快捷键 3，恢复体力与生命）", SpdUiAtlas.GetItemRation(), out _rationIcon, out _rationCountLabel);
-        slot3.Pressed += () =>
-        {
-            CancelAutoWalk();
-            SpdUiAudio.PlayClick(this);
-            DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Ration));
-        };
-        bar.AddChild(slot3);
-
-        // 快捷槽 4：力量药水
-        var slot4 = CreateQuickItemSlot(4, "力量药水（快捷键 4，永久提升 +1 力量）", SpdUiAtlas.GetItemStrengthPotion(), out _strengthPotionIcon, out _strengthPotionCountLabel);
-        slot4.Pressed += () =>
-        {
-            CancelAutoWalk();
-            SpdUiAudio.PlayClick(this);
-            DispatchHeroIntent(HeroIntent.Use(QuickItemKind.StrengthPotion));
-        };
-        bar.AddChild(slot4);
-
-        // 快捷槽 5：升级卷轴
-        var slot5 = CreateQuickItemSlot(5, "升级卷轴（快捷键 5，选择武器或护甲强化 +1）", SpdUiAtlas.GetItemUpgradeScroll(), out _upgradeScrollIcon, out _upgradeScrollCountLabel);
-        slot5.Pressed += () =>
-        {
-            CancelAutoWalk();
-            SpdUiAudio.PlayClick(this);
-            OpenScrollTargetPickerFromQuickSlot(ItemDefinitionId.ScrollUpgrade);
-        };
-        bar.AddChild(slot5);
-
-        // 快捷槽 6：鉴定卷轴
-        var slot6 = CreateQuickItemSlot(6, "鉴定卷轴（快捷键 6，选择未鉴定装备揭示属性）", SpdUiAtlas.GetItemIdentifyScroll(), out _identifyScrollIcon, out _identifyScrollCountLabel);
-        slot6.Pressed += () =>
-        {
-            CancelAutoWalk();
-            SpdUiAudio.PlayClick(this);
-            OpenScrollTargetPickerFromQuickSlot(ItemDefinitionId.ScrollIdentify);
-        };
-        bar.AddChild(slot6);
-
-        // 快捷槽 7：投掷武器（点击或按 T / 7 进入 Ballistica 远程瞄准模式）
-        var slot7 = CreateQuickItemSlot(7, "投掷武器（快捷键 T / 7，进入远程瞄准模式）", SpdUiAtlas.GetItemSprite(ItemDefinitionId.ThrowingStone), out _missileIcon, out _missileCountLabel);
-        slot7.Pressed += () =>
-        {
-            CancelAutoWalk();
-            SpdUiAudio.PlayClick(this);
-            TogglePrimaryMissileAim();
-        };
-        bar.AddChild(slot7);
+            var slotIdx = i;
+            var slotBtn = CreateQuickItemSlot(
+                slotIdx + 1,
+                $"快捷槽 {slotIdx + 1}（左键使用/施放，右键绑定或清空）",
+                null,
+                out var iconRect,
+                out var badgeLabel);
+            slotBtn.Pressed += () =>
+            {
+                CancelAutoWalk();
+                SpdUiAudio.PlayClick(this);
+                ActivateQuickSlot(slotIdx);
+            };
+            slotBtn.GuiInput += ev =>
+            {
+                if (ev is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
+                {
+                    slotBtn.AcceptEvent();
+                    OpenQuickSlotBinderModal(slotIdx);
+                }
+            };
+            _quickSlotButtons[slotIdx] = slotBtn;
+            _quickSlotIcons[slotIdx] = iconRect;
+            _quickSlotBadges[slotIdx] = badgeLabel;
+            bar.AddChild(slotBtn);
+        }
 
         var btnSwap = CreateToolbarTileButton("SwapToolButton", 128, 0, 21, 23, scale, "镜头居中至英雄 (C)");
         btnSwap.Pressed += () =>
@@ -807,7 +774,7 @@ public partial class DungeonPage : Control
     private Button CreateQuickItemSlot(
         int slotNumber,
         string tooltip,
-        AtlasTexture itemTexture,
+        AtlasTexture? itemTexture,
         out TextureRect iconRect,
         out Label countLabel)
     {
@@ -831,9 +798,9 @@ public partial class DungeonPage : Control
         };
         btn.AddChild(iconRect);
 
-        countLabel = SpdUiAtlas.CreatePixelLabel("0", 12, SpdUiAtlas.TitleGold, HorizontalAlignment.Right);
-        countLabel.Position = new Vector2(4f, 30f);
-        countLabel.Size = new Vector2(36f, 16f);
+        countLabel = SpdUiAtlas.CreatePixelLabel(string.Empty, 11, SpdUiAtlas.TitleGold, HorizontalAlignment.Right);
+        countLabel.Position = new Vector2(2f, 30f);
+        countLabel.Size = new Vector2(39f, 16f);
         countLabel.MouseFilter = MouseFilterEnum.Ignore;
         btn.AddChild(countLabel);
 
@@ -955,6 +922,7 @@ public partial class DungeonPage : Control
 
         if (_aimingItemId is { } aimingItemId)
         {
+            var isWand = _aimingIsWand;
             if (targetCell == snap.Hero.Cell)
             {
                 CancelAimingMode();
@@ -962,7 +930,9 @@ public partial class DungeonPage : Control
             }
 
             CancelAimingMode();
-            DispatchHeroIntent(HeroIntent.Throw(aimingItemId, targetCell));
+            DispatchHeroIntent(isWand
+                ? HeroIntent.Zap(aimingItemId, targetCell)
+                : HeroIntent.Throw(aimingItemId, targetCell));
             return;
         }
 
@@ -1034,24 +1004,39 @@ public partial class DungeonPage : Control
         _autoWalkCooldown = 0f;
     }
 
-    private void EnterAimingMode(ItemSnapshot missile)
+    private void EnterThrowAimingMode(ItemSnapshot item)
     {
         CancelAutoWalk();
-        _aimingItemId = missile.ItemId;
-        _aimBannerLabel.Text = $"瞄准中：{missile.DisplayNameZh} — 点击目标格投掷（右键 / Esc 取消）";
+        _aimingItemId = item.ItemId;
+        _aimingIsWand = false;
+        _aimingCollisionFlags = BallisticaFlags.Projectile;
+        _aimBannerLabel.Text = $"投掷瞄准：{item.DisplayNameZh} — 点击目标格投掷（右键 / Esc 取消）";
         _aimBannerPanel.Visible = true;
-        _dungeonCanvas.SetAimingMode(true);
+        _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: false);
+    }
+
+    private void EnterWandAimingMode(ItemSnapshot wand)
+    {
+        CancelAutoWalk();
+        _aimingItemId = wand.ItemId;
+        _aimingIsWand = true;
+        _aimingCollisionFlags = wand.AimCollisionFlags;
+        _aimBannerLabel.Text = $"法杖施放：{wand.DisplayNameZh} — 点击目标格施放魔弹（右键 / Esc 取消）";
+        _aimBannerPanel.Visible = true;
+        _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: true);
     }
 
     private void CancelAimingMode()
     {
         _aimingItemId = null;
+        _aimingIsWand = false;
+        _aimingCollisionFlags = BallisticaFlags.Projectile;
         if (_aimBannerPanel is not null)
             _aimBannerPanel.Visible = false;
         _dungeonCanvas?.SetAimingMode(false);
     }
 
-    private void TogglePrimaryMissileAim()
+    private void TogglePrimaryRangedAim()
     {
         if (_aimingItemId.HasValue)
         {
@@ -1062,14 +1047,63 @@ public partial class DungeonPage : Control
         if (_latestSnapshot?.Hero is not { } hero)
             return;
 
-        var missile = hero.Backpack.FirstOrDefault(i => i.Throwable);
-        if (missile is null)
+        if (hero.Backpack.FirstOrDefault(i => i.IsWand) is { } wand)
         {
-            AppendLocalHint("背包里没有可用的投掷武器。");
+            EnterWandAimingMode(wand);
             return;
         }
 
-        EnterAimingMode(missile);
+        var missile = hero.Backpack.FirstOrDefault(i => i.DefaultThrowAction);
+        if (missile is null)
+        {
+            AppendLocalHint("背包里没有可用的法杖或投掷武器。");
+            return;
+        }
+
+        EnterThrowAimingMode(missile);
+    }
+
+    private void ActivateQuickSlot(int slotIndex)
+    {
+        if (_latestSnapshot?.Hero is not { } hero)
+            return;
+        if (hero.QuickSlots.IsDefaultOrEmpty || slotIndex < 0 || slotIndex >= hero.QuickSlots.Length)
+            return;
+
+        var slot = hero.QuickSlots[slotIndex];
+        switch (slot.Kind)
+        {
+            case QuickSlotBindingKind.Empty:
+                OpenQuickSlotBinderModal(slotIndex);
+                return;
+            case QuickSlotBindingKind.Placeholder:
+                AppendLocalHint($"{slot.DisplayNameZh} 已耗尽（拾取同类物品将自动回填，右键可改绑）。");
+                return;
+            case QuickSlotBindingKind.Waterskin:
+                DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Waterskin));
+                return;
+            case QuickSlotBindingKind.Item:
+                if (_aimingItemId is { } activeAim && activeAim == slot.ItemId)
+                {
+                    CancelAimingMode();
+                    return;
+                }
+                var item = hero.Backpack.FirstOrDefault(i => i.ItemId == slot.ItemId);
+                if (item is null)
+                {
+                    AppendLocalHint("该快捷槽物品已不在背包中。");
+                    return;
+                }
+                if (slot.IsWand)
+                    EnterWandAimingMode(item);
+                else if (slot.RequiresAim)
+                    EnterThrowAimingMode(item);
+                else if (slot.RequiresItemTarget)
+                    OpenScrollTargetPicker(item);
+                else
+                    DispatchHeroIntent(HeroIntent.UseItem(item.ItemId));
+                return;
+        }
     }
 
     private bool HasModalOpen() => GetChildren().Any(c => c is SpdChromeWindow);
@@ -1106,22 +1140,8 @@ public partial class DungeonPage : Control
         // 实时刷新顶部 Boss 血条与 Boss 音乐切换
         RefreshBossHudAndMusic(snap);
 
-        // 实时刷新快捷物品槽 1–6 数量与置灰
-        _waterskinCountLabel.Text = hero.DewCharges.ToString();
-        _waterskinIcon.Modulate = hero.DewCharges > 0 ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.7f);
-        _potionCountLabel.Text = hero.HealingPotions.ToString();
-        _potionIcon.Modulate = hero.HealingPotions > 0 ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.7f);
-        _rationCountLabel.Text = hero.Rations.ToString();
-        _rationIcon.Modulate = hero.Rations > 0 ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.7f);
-        _strengthPotionCountLabel.Text = hero.StrengthPotions.ToString();
-        _strengthPotionIcon.Modulate = hero.StrengthPotions > 0 ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.7f);
-        _upgradeScrollCountLabel.Text = hero.UpgradeScrolls.ToString();
-        _upgradeScrollIcon.Modulate = hero.UpgradeScrolls > 0 ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.7f);
-        _identifyScrollCountLabel.Text = hero.IdentifyScrolls.ToString();
-        _identifyScrollIcon.Modulate = hero.IdentifyScrolls > 0 ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.7f);
-        _missileCountLabel.Text = hero.MissileCount.ToString();
-        _missileIcon.Texture = SpdUiAtlas.GetItemSprite(hero.PrimaryMissileDefinitionId ?? ItemDefinitionId.ThrowingStone);
-        _missileIcon.Modulate = hero.MissileCount > 0 ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.7f);
+        // 实时刷新动态 7 格快捷栏（水袋 / 法杖 / 药水 / 卷轴 / 投掷武器 / 耗尽占位符 / 空槽）
+        RefreshQuickSlotsUi(hero);
 
         // 实时刷新桌面状态栏 Buff 与饥饿图标
         RefreshHeroBuffBar(hero);
@@ -1241,6 +1261,30 @@ public partial class DungeonPage : Control
                 case DungeonFeedbackKind.ProjectileThrown:
                     SpdUiAudio.PlaySfx(this, "hit_arrow.mp3", 0.85f);
                     break;
+                case DungeonFeedbackKind.WandZapped:
+                    var wandSfx = fb.Label switch
+                    {
+                        ItemDefinitionId.WandLightning => "lightning.mp3",
+                        ItemDefinitionId.WandDisintegration => "ray.mp3",
+                        ItemDefinitionId.WandBlastWave => "blast.mp3",
+                        ItemDefinitionId.WandFireblast => "burning.mp3",
+                        "cursed_wand" => "cursed.mp3",
+                        _ => "zap.mp3"
+                    };
+                    SpdUiAudio.PlaySfx(this, wandSfx, 0.9f);
+                    break;
+                case DungeonFeedbackKind.PotionShattered:
+                    SpdUiAudio.PlaySfx(this, "shatter.mp3", 0.9f);
+                    break;
+                case DungeonFeedbackKind.HeroTeleported:
+                    SpdUiAudio.PlaySfx(this, "teleport.mp3", 0.9f);
+                    break;
+                case DungeonFeedbackKind.RingIdentified:
+                    SpdUiAudio.PlaySfx(this, "badge.mp3", 0.9f);
+                    break;
+                case DungeonFeedbackKind.QuickSlotChanged:
+                    SpdUiAudio.PlaySfx(this, "click.mp3", 0.7f);
+                    break;
                 case DungeonFeedbackKind.BuffDamage:
                     SpdUiAudio.PlaySfx(this, fb.Label.Contains("燃烧") ? "burning.mp3" : "debuff.mp3", 0.75f);
                     break;
@@ -1348,201 +1392,49 @@ public partial class DungeonPage : Control
         RefreshLogDisplay();
     }
 
-    private void OpenHeroStatusModal()
+    private void RefreshQuickSlotsUi(HeroSnapshot hero)
     {
-        SpdUiAudio.PlayClick(this);
-        var hero = _latestSnapshot?.Hero;
-        var title = hero is not null ? $"{hero.NameZh} · 等级 {hero.Level}" : $"{_hero.TitleZh} · 角色信息";
-        var modal = SpdChromeWindow.Create(title, SpdIconType.Info, width: 520f, maxHeight: 400f);
-
-        if (hero is not null && _latestSnapshot is { } snap)
+        var slots = hero.QuickSlots;
+        for (var i = 0; i < HeroQuickSlotsState.SlotCount; i++)
         {
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel(
-                $"生命：{hero.Hp}/{hero.MaxHp}   经验：{hero.Exp}/{hero.MaxExp}   力量：{hero.Strength}   金币：{hero.Gold}",
-                16,
-                SpdUiAtlas.TitleGold));
-            var wepWarn = hero.Strength < hero.WeaponStrReq ? " [超重!]" : string.Empty;
-            var armWarn = hero.Strength < hero.ArmorStrReq ? " [超重!]" : string.Empty;
-            var hungerDesc = hero.HungerStatus switch
+            var btn = _quickSlotButtons[i];
+            var icon = _quickSlotIcons[i];
+            var badge = _quickSlotBadges[i];
+
+            if (slots.IsDefaultOrEmpty || i >= slots.Length || slots[i].Kind == QuickSlotBindingKind.Empty)
             {
-                HungerStatus.Starving => "饿晕（停止自然回血并持续扣血！）",
-                HungerStatus.Hungry => "饥饿（请尽快进食口粮）",
-                _ => "饱足"
-            };
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-                $"_当前武器_：{hero.WeaponNameZh}（伤害 {hero.WeaponMin}–{hero.WeaponMax} · 力量需求 {hero.WeaponStrReq}{wepWarn} · 射程 {hero.WeaponReach}）\n" +
-                $"_当前护甲_：{hero.ArmorNameZh}（减伤 {hero.ArmorDrMin}–{hero.ArmorDrMax} · 力量需求 {hero.ArmorStrReq}{armWarn} · 外观阶 {hero.ArmorTier}）\n" +
-                $"_生理状态_：{hungerDesc}（饥饿值 {hero.HungerLevel}/{hero.HungerStarvingThreshold}） · 投掷武器 ×{hero.MissileCount}\n" +
-                $"_背包补给_：已用 {hero.Backpack.Length}/{hero.BackpackCapacity} · 水袋 {hero.DewCharges}/{hero.MaxDewCharges} · 力量药水 ×{hero.StrengthPotions} · 升级卷轴 ×{hero.UpgradeScrolls}\n" +
-                $"_探索进度_：下水道第 _{snap.Depth}_ 层 · 回合 _{snap.TurnCount}_ · 楼层种子 {snap.FloorSeed}",
-                15));
-        }
+                icon.Texture = null;
+                icon.Visible = false;
+                badge.Text = "+";
+                badge.AddThemeColorOverride("font_color", SpdUiAtlas.DimGrey);
+                btn.TooltipText = $"快捷槽 {i + 1}（空槽位：点击或右键绑定物品）";
+                continue;
+            }
 
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(_hero.FullDescMarkup, 14, SpdUiAtlas.MutedGrey));
-        AddChild(modal);
-    }
+            var slot = slots[i];
+            icon.Visible = true;
+            icon.Texture = SpdUiAtlas.GetItemSprite(slot.SpriteRect);
+            badge.Text = slot.BadgeText;
 
-    private void OpenJournalModal()
-    {
-        SpdUiAudio.PlayClick(this);
-        var modal = SpdChromeWindow.Create("冒险日志", SpdIconType.Journal, width: 520f, maxHeight: 360f);
-
-        if (_latestSnapshot is { } snap)
-        {
-            var visitedCount = snap.Visited.Count(v => v);
-            var visitedPct = (int)MathF.Round(visitedCount * 100f / Math.Max(1, snap.Visited.Length));
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-                $"_下水道第 {snap.Depth} 层_\n" +
-                $"- 当前回合：_{snap.TurnCount}_   ·   视野内敌人：_{snap.VisibleMobs.Length}_ 只\n" +
-                $"- 已探索区域：_{visitedPct}%_（{visitedCount}/{snap.Visited.Length} 格） · 已发现陷阱：_{snap.KnownTraps.Length}_ 处\n" +
-                $"- 楼层确定种子：_{snap.FloorSeed}_\n\n" +
-                "_战术提示_：站在门格后伏击追来的敌人必定 _突袭必中_；按 _F_ 搜索暗门与隐藏陷阱；面对第 5 层 Boss _粘咕_ 时，绕石柱打断蓄力视线，切勿将其拉入积水回血！",
-                15));
-        }
-        else
-        {
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("正在同步楼层数据...", 16, SpdUiAtlas.MutedGrey));
-        }
-
-        AddChild(modal);
-    }
-
-    private void OpenBackpackModal()
-    {
-        SpdUiAudio.PlayClick(this);
-        var hero = _latestSnapshot?.Hero;
-        var title = hero is not null
-            ? $"背包与装备（{hero.Backpack.Length}/{hero.BackpackCapacity}）"
-            : "背包与装备";
-        var modal = SpdChromeWindow.Create(title, SpdIconType.BackpackLarge, width: 620f, maxHeight: 470f);
-
-        if (hero is null)
-        {
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("背包尚未同步。", 16, SpdUiAtlas.MutedGrey));
-            AddChild(modal);
-            return;
-        }
-
-        var hungerTag = hero.HungerStatus switch
-        {
-            HungerStatus.Starving => "饿晕!",
-            HungerStatus.Hungry => "饥饿",
-            _ => "饱足"
-        };
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel(
-            $"力量：{hero.Strength}   金币：{hero.Gold}   水袋：{hero.DewCharges}/{hero.MaxDewCharges}   状态：{hungerTag} ({hero.HungerLevel}/{hero.HungerStarvingThreshold})",
-            15,
-            hero.HungerStatus == HungerStatus.Starving ? new Color(1.0f, 0.42f, 0.42f, 1f) : SpdUiAtlas.TitleGold));
-
-        // 1. 当前已装备槽位（武器 / 护甲）
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("已装备", 15, SpdUiAtlas.MutedGrey));
-        if (hero.EquippedWeapon is { } wep)
-        {
-            var underStr = hero.Strength < wep.StrReq;
-            AddItemActionRow(
-                modal.Body,
-                wep.DefinitionId,
-                $"[武器] {wep.DisplayNameZh}",
-                underStr ? $"{wep.StatSummaryZh}（力量不足！）" : wep.StatSummaryZh,
-                underStr ? new Color(1.0f, 0.45f, 0.42f, 1f) : SpdUiAtlas.TitleGold,
-                "卸下",
-                !wep.Cursed && hero.Backpack.Length < hero.BackpackCapacity,
-                () =>
-                {
-                    modal.Close();
-                    DispatchHeroIntent(HeroIntent.UnequipWeapon());
-                });
-        }
-        else
-        {
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("  [武器] 空（徒手）", 14, SpdUiAtlas.DimGrey));
-        }
-
-        if (hero.EquippedArmor is { } arm)
-        {
-            var underStr = hero.Strength < arm.StrReq;
-            AddItemActionRow(
-                modal.Body,
-                arm.DefinitionId,
-                $"[护甲] {arm.DisplayNameZh}",
-                underStr ? $"{arm.StatSummaryZh}（力量不足！）" : arm.StatSummaryZh,
-                underStr ? new Color(1.0f, 0.45f, 0.42f, 1f) : SpdUiAtlas.TitleGold,
-                "卸下",
-                !arm.Cursed && hero.Backpack.Length < hero.BackpackCapacity,
-                () =>
-                {
-                    modal.Close();
-                    DispatchHeroIntent(HeroIntent.UnequipArmor());
-                });
-        }
-        else
-        {
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("  [护甲] 空（无护甲）", 14, SpdUiAtlas.DimGrey));
-        }
-
-        // 2. 水袋独立槽
-        AddItemActionRow(
-            modal.Body,
-            ItemDefinitionId.Waterskin,
-            $"水袋（{hero.DewCharges}/{hero.MaxDewCharges}）",
-            "消耗露珠按 5% 最大生命比例回复生命",
-            SpdUiAtlas.BodyWhite,
-            "饮用",
-            hero.DewCharges > 0 && hero.Hp < hero.MaxHp,
-            () =>
+            if (slot.Kind == QuickSlotBindingKind.Placeholder)
             {
-                modal.Close();
-                DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Waterskin));
-            });
-
-        // 3. 20 格真实背包物品列表
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel($"背包物品（{hero.Backpack.Length}/{hero.BackpackCapacity}）", 15, SpdUiAtlas.MutedGrey));
-        if (hero.Backpack.Length == 0)
-        {
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("  背包目前为空。", 14, SpdUiAtlas.DimGrey));
-        }
-        else
-        {
-            foreach (var item in hero.Backpack)
+                icon.Modulate = new Color(0.42f, 0.42f, 0.46f, 0.58f);
+                badge.AddThemeColorOverride("font_color", SpdUiAtlas.DimGrey);
+                btn.TooltipText = $"快捷槽 {i + 1}：{slot.DisplayNameZh}（已耗尽，拾取同类自动回填 · 右键改绑）";
+            }
+            else
             {
-                var captured = item;
-                var primaryText = captured.Equippable
-                    ? "装备"
-                    : (captured.Throwable ? "投掷" : (captured.Category == ItemCategory.Food ? "食用" : (captured.Category == ItemCategory.Scroll ? "阅读" : "饮用")));
-                var nameColor = captured.Cursed
-                    ? new Color(1.0f, 0.42f, 0.42f, 1f)
-                    : (captured.Level > 0 ? new Color(0.56f, 0.96f, 0.62f, 1f) : SpdUiAtlas.BodyWhite);
-
-                AddItemActionRow(
-                    modal.Body,
-                    captured.DefinitionId,
-                    captured.DisplayNameZh,
-                    captured.StatSummaryZh,
-                    nameColor,
-                    primaryText,
-                    enabled: true,
-                    onPrimary: () =>
-                    {
-                        modal.Close();
-                        if (captured.Equippable)
-                            DispatchHeroIntent(HeroIntent.Equip(captured.ItemId));
-                        else if (captured.Throwable)
-                            EnterAimingMode(captured);
-                        else if (captured.RequiresTargetToUse)
-                            OpenScrollTargetPicker(captured);
-                        else
-                            DispatchHeroIntent(HeroIntent.UseItem(captured.ItemId));
-                    },
-                    secondaryText: "丢弃",
-                    onSecondary: () =>
-                    {
-                        modal.Close();
-                        DispatchHeroIntent(HeroIntent.Drop(captured.ItemId, 1));
-                    });
+                icon.Modulate = slot.Available ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.72f);
+                var badgeColor = slot.IsWand
+                    ? new Color(0.60f, 0.90f, 1.0f, 1f)
+                    : (slot.Available ? SpdUiAtlas.TitleGold : SpdUiAtlas.DimGrey);
+                badge.AddThemeColorOverride("font_color", badgeColor);
+                var actionHint = slot.IsWand
+                    ? "施放"
+                    : (slot.RequiresAim ? "投掷瞄准" : (slot.RequiresItemTarget ? "选择目标" : "使用"));
+                btn.TooltipText = $"快捷槽 {i + 1}：{slot.DisplayNameZh}（快捷键 {i + 1} {actionHint} · 右键改绑）";
             }
         }
-
-        AddChild(modal);
     }
 
     private void RefreshHeroBuffBar(HeroSnapshot hero)
@@ -1578,135 +1470,6 @@ public partial class DungeonPage : Control
         TooltipText = tooltip,
         MouseFilter = MouseFilterEnum.Stop
     };
-
-    private void OpenScrollTargetPickerFromQuickSlot(string scrollDefinitionId)
-    {
-        if (_latestSnapshot?.Hero is not { } hero)
-            return;
-
-        var scroll = hero.Backpack.FirstOrDefault(i => string.Equals(i.DefinitionId, scrollDefinitionId, StringComparison.Ordinal));
-        if (scroll is null)
-        {
-            var label = scrollDefinitionId == ItemDefinitionId.ScrollUpgrade ? "升级卷轴" : "鉴定卷轴";
-            AppendLocalHint($"背包里没有{label}。");
-            return;
-        }
-
-        OpenScrollTargetPicker(scroll);
-    }
-
-    private void OpenScrollTargetPicker(ItemSnapshot scroll)
-    {
-        if (_latestSnapshot?.Hero is not { } hero)
-            return;
-
-        var isUpgrade = scroll.DefinitionId == ItemDefinitionId.ScrollUpgrade;
-        var candidates = new List<(string Prefix, ItemSnapshot Item)>();
-        if (hero.EquippedWeapon is { } ew && (isUpgrade ? ew.Upgradable : !ew.Identified))
-            candidates.Add(("[已装武器] ", ew));
-        if (hero.EquippedArmor is { } ea && (isUpgrade ? ea.Upgradable : !ea.Identified))
-            candidates.Add(("[已装护甲] ", ea));
-        foreach (var bp in hero.Backpack)
-        {
-            if (bp.ItemId == scroll.ItemId)
-                continue;
-            if (isUpgrade ? bp.Upgradable : !bp.Identified)
-                candidates.Add(("[背包] ", bp));
-        }
-
-        if (candidates.Count == 0)
-        {
-            AppendLocalHint(isUpgrade ? "没有可强化的武器或护甲。" : "当前没有未鉴定的装备。");
-            return;
-        }
-
-        var modal = SpdChromeWindow.Create(
-            isUpgrade ? "升级卷轴 · 选择目标装备" : "鉴定卷轴 · 选择待鉴定物品",
-            SpdIconType.Info,
-            width: 560f,
-            maxHeight: 400f);
-
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel(
-            isUpgrade ? "选择一件武器或护甲强化 +1（解除诅咒并按阶降低力量需求）：" : "选择一件未鉴定装备以揭示其真实等级与诅咒：",
-            14,
-            SpdUiAtlas.MutedGrey));
-
-        foreach (var (prefix, target) in candidates)
-        {
-            var capturedTarget = target;
-            AddItemActionRow(
-                modal.Body,
-                capturedTarget.DefinitionId,
-                $"{prefix}{capturedTarget.DisplayNameZh}",
-                capturedTarget.StatSummaryZh,
-                SpdUiAtlas.TitleGold,
-                isUpgrade ? "升级 +1" : "鉴定",
-                enabled: true,
-                onPrimary: () =>
-                {
-                    modal.Close();
-                    DispatchHeroIntent(HeroIntent.UseItem(scroll.ItemId, capturedTarget.ItemId));
-                });
-        }
-
-        AddChild(modal);
-    }
-
-    private void AddItemActionRow(
-        VBoxContainer parent,
-        string definitionId,
-        string titleText,
-        string descText,
-        Color titleColor,
-        string primaryText,
-        bool enabled,
-        Action onPrimary,
-        string? secondaryText = null,
-        Action? onSecondary = null)
-    {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 8);
-        parent.AddChild(row);
-
-        row.AddChild(new TextureRect
-        {
-            Texture = SpdUiAtlas.GetItemSprite(definitionId),
-            TextureFilter = TextureFilterEnum.Nearest,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            CustomMinimumSize = new Vector2(30f, 30f),
-            SizeFlagsVertical = SizeFlags.ShrinkCenter
-        });
-
-        var info = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        info.AddChild(SpdUiAtlas.CreatePixelLabel(titleText, 15, titleColor));
-        info.AddChild(SpdUiAtlas.CreatePixelLabel(descText, 12, SpdUiAtlas.MutedGrey));
-        row.AddChild(info);
-
-        var primaryBtn = SpdUiAtlas.CreateStyledButton(primaryText, null, SpdChromeType.GreyButtonTr, fontSize: 14, chromeScale: 2);
-        primaryBtn.CustomMinimumSize = new Vector2(78f, 34f);
-        primaryBtn.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        primaryBtn.Disabled = !enabled;
-        primaryBtn.Pressed += () =>
-        {
-            SpdUiAudio.PlayClick(this);
-            onPrimary();
-        };
-        row.AddChild(primaryBtn);
-
-        if (!string.IsNullOrEmpty(secondaryText) && onSecondary is not null)
-        {
-            var secBtn = SpdUiAtlas.CreateStyledButton(secondaryText, null, SpdChromeType.GreyButtonTr, SpdUiAtlas.MutedGrey, fontSize: 14, chromeScale: 2);
-            secBtn.CustomMinimumSize = new Vector2(62f, 34f);
-            secBtn.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            secBtn.Pressed += () =>
-            {
-                SpdUiAudio.PlayClick(this);
-                onSecondary();
-            };
-            row.AddChild(secBtn);
-        }
-    }
 
     private void OpenPauseMenu()
     {

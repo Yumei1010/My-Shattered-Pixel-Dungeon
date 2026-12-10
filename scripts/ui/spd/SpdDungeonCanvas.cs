@@ -22,6 +22,7 @@ public sealed partial class SpdDungeonCanvas : Control
     private const float HeroStepDuration = 0.10f;
     private const float PopupLifetime = 0.95f;
     private const float ProjectileDuration = 0.16f;
+    private const float WandBeamDuration = 0.24f;
 
     private static readonly Color FogMemoryModulate = new(0.36f, 0.39f, 0.48f, 1.0f);
     // 与原版 tiles_sewers.png 外墙实心底色一致使用纯黑，消除已探索墙角与虚空边界色差。
@@ -57,6 +58,16 @@ public sealed partial class SpdDungeonCanvas : Control
     private float _animClock;
     private int? _hoveredCell;
     private bool _isAiming;
+    private bool _aimIsWand;
+    private BallisticaFlags _aimCollisionFlags = BallisticaFlags.Projectile;
+
+    private sealed class WandBeamEffect
+    {
+        public required Vector2 FromWorld { get; init; }
+        public required Vector2 ToWorld { get; init; }
+        public required string WandTag { get; init; }
+        public float Elapsed { get; set; }
+    }
 
     private sealed class ProjectileFlight
     {
@@ -74,6 +85,7 @@ public sealed partial class SpdDungeonCanvas : Control
         public float Elapsed { get; set; }
     }
 
+    private readonly List<WandBeamEffect> _wandBeams = [];
     private readonly List<ProjectileFlight> _projectiles = [];
     private readonly List<FloatingPopup> _popups = [];
 
@@ -85,9 +97,11 @@ public sealed partial class SpdDungeonCanvas : Control
     public int TileZoom => _tileZoom;
     public bool IsAiming => _isAiming;
 
-    public void SetAimingMode(bool aiming)
+    public void SetAimingMode(bool aiming, BallisticaFlags collisionFlags = BallisticaFlags.Projectile, bool isWand = false)
     {
         _isAiming = aiming;
+        _aimCollisionFlags = aiming ? collisionFlags : BallisticaFlags.Projectile;
+        _aimIsWand = aiming && isWand;
         MouseDefaultCursorShape = aiming ? CursorShape.Cross : CursorShape.Arrow;
         QueueRedraw();
     }
@@ -129,6 +143,7 @@ public sealed partial class SpdDungeonCanvas : Control
             _cameraWorld = newHeroTile;
             _cameraInitialized = true;
             _panOffset = Vector2.Zero;
+            _wandBeams.Clear();
             _projectiles.Clear();
             _popups.Clear();
         }
@@ -223,6 +238,30 @@ public sealed partial class SpdDungeonCanvas : Control
                     if (!string.IsNullOrEmpty(fb.Label))
                         SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.50f, 0.95f, 1.0f, 1f));
                     break;
+                case DungeonFeedbackKind.WandZapped:
+                    if (snapshot.Size.ContainsCell(fb.SourceCell) && snapshot.Size.ContainsCell(fb.TargetCell))
+                    {
+                        _wandBeams.Add(new WandBeamEffect
+                        {
+                            FromWorld = CellToCenter(snapshot.Size, fb.SourceCell),
+                            ToWorld = CellToCenter(snapshot.Size, fb.TargetCell),
+                            WandTag = fb.Label ?? string.Empty
+                        });
+                    }
+                    break;
+                case DungeonFeedbackKind.RingIdentified:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "戒指鉴定!" : fb.Label, new Color(0.60f, 0.94f, 1.0f, 1f));
+                    break;
+                case DungeonFeedbackKind.PotionShattered:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "碎裂!" : fb.Label, new Color(0.85f, 0.78f, 1.0f, 1f));
+                    break;
+                case DungeonFeedbackKind.HeroTeleported:
+                    _heroVisualPos = newHeroTile;
+                    _heroFromPos = newHeroTile;
+                    _heroToPos = newHeroTile;
+                    _heroMoveT = 1f;
+                    SpawnPopup(snapshot.Size, fb.TargetCell, "传送!", new Color(0.68f, 0.88f, 1.0f, 1f));
+                    break;
                 case DungeonFeedbackKind.HeroDied:
                     SpawnPopup(snapshot.Size, fb.TargetCell, "阵亡", new Color(1.0f, 0.22f, 0.22f, 1f));
                     break;
@@ -277,6 +316,13 @@ public sealed partial class SpdDungeonCanvas : Control
                 var target = _heroVisualPos + _panOffset;
                 _cameraWorld = _cameraWorld.Lerp(target, MathF.Min(1f, dt * 11f));
             }
+        }
+
+        for (var i = _wandBeams.Count - 1; i >= 0; i--)
+        {
+            _wandBeams[i].Elapsed += dt;
+            if (_wandBeams[i].Elapsed >= WandBeamDuration)
+                _wandBeams.RemoveAt(i);
         }
 
         for (var i = _projectiles.Count - 1; i >= 0; i--)
@@ -450,9 +496,11 @@ public sealed partial class SpdDungeonCanvas : Control
                 if (snap.Size.ContainsCell(m.Cell))
                     occupied[m.Cell] = true;
 
-            var trace = Ballistica.Cast(snap.Size, terrainSpan, occupied, snap.Hero.Cell, aimCell, BallisticaFlags.Projectile);
+            var trace = Ballistica.Cast(snap.Size, terrainSpan, occupied, snap.Hero.Cell, aimCell, _aimCollisionFlags);
             var hitMob = snap.VisibleMobs.Any(m => m.Cell == trace.CollisionPos);
-            var lineCol = hitMob ? new Color(1.0f, 0.35f, 0.25f, 0.85f) : new Color(0.42f, 0.90f, 1.0f, 0.80f);
+            var lineCol = _aimIsWand
+                ? (hitMob ? new Color(1.0f, 0.48f, 0.92f, 0.90f) : new Color(0.56f, 0.78f, 1.0f, 0.85f))
+                : (hitMob ? new Color(1.0f, 0.35f, 0.25f, 0.85f) : new Color(0.42f, 0.90f, 1.0f, 0.80f));
 
             var sub = trace.SubPathToCollision();
             for (var i = 1; i < sub.Length; i++)
@@ -578,6 +626,42 @@ public sealed partial class SpdDungeonCanvas : Control
             }
         }
 
+        // 6a. 法杖魔弹/射线/闪电弧/冲击波特效
+        foreach (var beam in _wandBeams)
+        {
+            var alpha = 1f - Math.Clamp(beam.Elapsed / WandBeamDuration, 0f, 1f);
+            var p0 = origin + beam.FromWorld * _tileZoom;
+            var p1 = origin + beam.ToWorld * _tileZoom;
+            var (outerCol, coreCol) = ResolveWandBeamColors(beam.WandTag);
+            var outer = new Color(outerCol.R, outerCol.G, outerCol.B, alpha * 0.75f);
+            var core = new Color(coreCol.R, coreCol.G, coreCol.B, alpha);
+
+            if (beam.WandTag == ItemDefinitionId.WandLightning)
+            {
+                var mid = (p0 + p1) * 0.5f + new Vector2(MathF.Sin(_animClock * 42f) * 8f, MathF.Cos(_animClock * 38f) * 8f);
+                DrawLine(p0, mid, outer, 6f, true);
+                DrawLine(mid, p1, outer, 6f, true);
+                DrawLine(p0, mid, core, 2.5f, true);
+                DrawLine(mid, p1, core, 2.5f, true);
+            }
+            else
+            {
+                DrawLine(p0, p1, outer, beam.WandTag == ItemDefinitionId.WandDisintegration ? 8f : 5.5f, true);
+                DrawLine(p0, p1, core, 2.5f, true);
+            }
+
+            if (beam.WandTag == ItemDefinitionId.WandBlastWave)
+            {
+                var radius = (0.35f + (1f - alpha) * 1.15f) * tilePx;
+                DrawArc(p1, radius, 0f, MathF.Tau, 24, outer, 3f, true);
+            }
+            else
+            {
+                DrawCircle(p1, 5f + (1f - alpha) * 8f, outer);
+                DrawCircle(p1, 3f, core);
+            }
+        }
+
         // 6b. 远程投掷飞行物动画
         foreach (var proj in _projectiles)
         {
@@ -626,6 +710,8 @@ public sealed partial class SpdDungeonCanvas : Control
         var drawW = fw * _tileZoom;
         var drawH = fh * _tileZoom;
         var tint = hero.IsAlive ? Colors.White : new Color(0.6f, 0.45f, 0.45f, 0.85f);
+        if (hero.IsAlive && hero.Buffs.Any(b => b.Kind == BuffKind.Invisibility))
+            tint = new Color(0.85f, 0.92f, 1.0f, 0.50f);
 
         if (hero.FacingLeft)
         {
@@ -767,6 +853,12 @@ public sealed partial class SpdDungeonCanvas : Control
 
     private static (Rect2 Src, int W, int H) GetGroundItemRect(GroundItemSnapshot item)
     {
+        if (item.SpriteRect.Width > 0 && item.SpriteRect.Height > 0)
+        {
+            var r = item.SpriteRect;
+            return (new Rect2(r.X, r.Y, r.Width, r.Height), r.Width, r.Height);
+        }
+
         if (ItemCatalog.TryGet(item.DefinitionId, out var def))
         {
             var r = def.SpriteRect;
@@ -775,6 +867,18 @@ public sealed partial class SpdDungeonCanvas : Control
 
         return (new Rect2(32, 16, 15, 13), 15, 13);
     }
+
+    private static (Color Outer, Color Core) ResolveWandBeamColors(string wandTag) => wandTag switch
+    {
+        ItemDefinitionId.WandFireblast => (new Color(1.0f, 0.36f, 0.10f), new Color(1.0f, 0.90f, 0.45f)),
+        ItemDefinitionId.WandFrost => (new Color(0.28f, 0.72f, 1.0f), new Color(0.85f, 0.97f, 1.0f)),
+        ItemDefinitionId.WandLightning => (new Color(0.45f, 0.82f, 1.0f), new Color(1.0f, 1.0f, 0.75f)),
+        ItemDefinitionId.WandDisintegration => (new Color(0.74f, 0.24f, 0.95f), new Color(1.0f, 0.82f, 1.0f)),
+        ItemDefinitionId.WandBlastWave => (new Color(0.95f, 0.76f, 0.34f), new Color(1.0f, 0.96f, 0.82f)),
+        ItemDefinitionId.WandPrismaticLight => (new Color(0.95f, 0.95f, 0.55f), Colors.White),
+        "cursed_wand" => (new Color(0.48f, 0.14f, 0.62f), new Color(0.95f, 0.35f, 0.75f)),
+        _ => (new Color(0.38f, 0.80f, 1.0f), Colors.White)
+    };
 
     private int? ScreenToCell(Vector2 screenPos)
     {
