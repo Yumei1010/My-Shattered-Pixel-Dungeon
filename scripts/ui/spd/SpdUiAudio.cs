@@ -7,7 +7,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 /// </summary>
 public static class SpdUiAudio
 {
-    private static AudioStream? _clickStream;
+    private static readonly Dictionary<string, AudioStream?> StreamCache = [];
 
     public static bool MusicMuted { get; set; }
     public static bool SfxMuted { get; set; }
@@ -17,19 +17,25 @@ public static class SpdUiAudio
     public static bool IsHeadless =>
         string.Equals(DisplayServer.GetName(), "headless", StringComparison.OrdinalIgnoreCase);
 
-    public static void PlayClick(Node host)
+    public static void PlayClick(Node host) => PlaySfx(host, "click.mp3");
+
+    public static void PlaySfx(Node host, string fileName, float volumeScale = 1.0f)
     {
         if (IsHeadless || SfxMuted || SfxVolumeLinear <= 0.001f || !GodotObject.IsInstanceValid(host))
             return;
 
-        _clickStream ??= GD.Load<AudioStream>(SpdUiAtlas.SoundsRoot + "click.mp3");
-        if (_clickStream is null)
+        if (!StreamCache.TryGetValue(fileName, out var stream))
+        {
+            stream = GD.Load<AudioStream>(SpdUiAtlas.SoundsRoot + fileName);
+            StreamCache[fileName] = stream;
+        }
+        if (stream is null)
             return;
 
         var player = new AudioStreamPlayer
         {
-            Stream = _clickStream,
-            VolumeDb = Mathf.LinearToDb(Mathf.Clamp(SfxVolumeLinear, 0.001f, 1f))
+            Stream = stream,
+            VolumeDb = Mathf.LinearToDb(Mathf.Clamp(SfxVolumeLinear * volumeScale, 0.001f, 1f))
         };
         player.Finished += () =>
         {

@@ -40,7 +40,7 @@ func _run() -> void:
 	if dungeon_page == null:
 		return
 
-	if not await _verify_dungeon_hud_and_end_run(dungeon_page):
+	if not await _verify_live_dungeon_and_end_run(dungeon_page):
 		return
 
 	# 等待 EndRunCommand 完成后回到 TitlePage
@@ -49,7 +49,7 @@ func _run() -> void:
 		return
 	await _wait_frames(2)
 
-	print("DESKTOP UI SMOKE PASS: TitlePage -> Settings -> HeroSelectPage -> BeginRun -> DungeonPage HUD -> EndRun -> TitlePage.")
+	print("DESKTOP UI SMOKE PASS: TitlePage -> Settings -> HeroSelectPage -> BeginRun -> Live Sewer Floor (Move/Wait/Search/Backpack) -> EndRun -> TitlePage.")
 	var exit_btn := _find_button(returned_title, "ExitButton")
 	if exit_btn == null:
 		return
@@ -127,7 +127,6 @@ func _verify_hero_select_and_start(page: Node) -> bool:
 		_fail("HeroSelectPage missing HeroNameLabel.")
 		return false
 
-	# 切换到法师再切回战士
 	_find_button(page, "HeroBtn_mage").emit_signal("pressed")
 	await _wait_frames(1)
 	if name_label.text != "法师":
@@ -140,7 +139,6 @@ func _verify_hero_select_and_start(page: Node) -> bool:
 		_fail("Expected HeroNameLabel '战士' after selecting warrior, got '%s'." % name_label.text)
 		return false
 
-	# 打开并关闭职业详情弹窗
 	_find_button(page, "HeroInfoButton").emit_signal("pressed")
 	await _wait_frames(2)
 	var info_modal := page.find_child("SpdChromeWindow", true, false)
@@ -150,7 +148,6 @@ func _verify_hero_select_and_start(page: Node) -> bool:
 	_find_button(info_modal, "ModalCloseButton").emit_signal("pressed")
 	await _wait_frames(2)
 
-	# 打开游戏选项设置自定义种子
 	_find_button(page, "OptionsButton").emit_signal("pressed")
 	await _wait_frames(2)
 	var opt_modal := page.find_child("SpdChromeWindow", true, false)
@@ -170,7 +167,6 @@ func _verify_hero_select_and_start(page: Node) -> bool:
 		_fail("SeedHintLabel did not update after applying custom seed.")
 		return false
 
-	# 等待 HeroSelectPage 完成异步框架初始化后点击“开始”
 	var start_btn := _find_button(page, "StartButton")
 	if start_btn == null:
 		return false
@@ -179,23 +175,27 @@ func _verify_hero_select_and_start(page: Node) -> bool:
 	return true
 
 
-func _verify_dungeon_hud_and_end_run(page: Node) -> bool:
-	var session_label := page.find_child("SessionInfoLabel", true, false) as Label
-	if session_label == null:
-		_fail("DungeonPage missing SessionInfoLabel.")
-		return false
-
-	var synced := false
+func _verify_live_dungeon_and_end_run(page: Node) -> bool:
+	# 等待 EnterDungeonCommand 完成并投递真实 DungeonViewSnapshot
+	var live_ready := false
 	for _i in range(300):
 		await process_frame
-		if session_label.text.contains("Run #"):
-			synced = true
+		if page.get("HasLiveDungeonSnapshot") == true:
+			live_ready = true
 			break
-	if not synced:
-		_fail("DungeonPage did not receive real RunSnapshotReadyEvent, label='%s'." % session_label.text)
+	if not live_ready:
+		_fail("DungeonPage did not receive live DungeonSnapshotReadyEvent.")
+		return false
+
+	if int(page.get("LiveDepth")) != 1:
+		_fail("Expected initial LiveDepth == 1, got %s." % str(page.get("LiveDepth")))
+		return false
+	if int(page.get("LiveVisibleTileCount")) <= 0:
+		_fail("Expected initial ShadowCaster FOV visible tiles > 0.")
 		return false
 
 	var required_hud := [
+		"DungeonCanvas",
 		"StatusPane",
 		"MenuPane",
 		"GameLogPanel",
@@ -203,6 +203,8 @@ func _verify_dungeon_hud_and_end_run(page: Node) -> bool:
 		"WaitToolButton",
 		"SearchToolButton",
 		"QuickSlotButton_1",
+		"QuickSlotButton_2",
+		"QuickSlotButton_3",
 		"QuickSlotButton_6",
 		"SwapToolButton",
 		"BackpackToolButton",
@@ -216,18 +218,57 @@ func _verify_dungeon_hud_and_end_run(page: Node) -> bool:
 		if not _check_in_bounds(ctrl, node_name):
 			return false
 
-	# 点击工具栏按钮验证日志更新
+	# 1. 点击“等待”并验证真实回合推进
+	var turn0 := int(page.get("LiveTurnCount"))
 	_find_button(page, "WaitToolButton").emit_signal("pressed")
-	_find_button(page, "SearchToolButton").emit_signal("pressed")
-	_find_button(page, "QuickSlotButton_1").emit_signal("pressed")
-	await _wait_frames(2)
-
-	var log_label := page.find_child("GameLogLabel", true, false) as RichTextLabel
-	if log_label == null or not log_label.text.contains("[等待]") or not log_label.text.contains("[搜索]"):
-		_fail("DungeonPage GameLogLabel did not record toolbar actions.")
+	if not await _wait_for_turn_at_least(page, turn0 + 1):
+		_fail("WaitToolButton did not advance real LiveTurnCount.")
 		return false
 
-	# 打开暂停菜单并通过真实 EndRunCommand 结束本局返回标题页
+	# 2. 点击“搜索”并验证回合推进与真实日志更新
+	var turn1 := int(page.get("LiveTurnCount"))
+	_find_button(page, "SearchToolButton").emit_signal("pressed")
+	if not await _wait_for_turn_at_least(page, turn1 + 1):
+		_fail("SearchToolButton did not advance real LiveTurnCount.")
+		return false
+	var log_label := page.find_child("GameLogLabel", true, false) as RichTextLabel
+	if log_label == null or not log_label.text.contains("搜索"):
+		_fail("GameLogLabel did not record real Search intent log.")
+		return false
+
+	# 3. 执行真实 1 格移动，验证英雄格点与回合推进
+	var cell_before := int(page.get("LiveHeroCell"))
+	var turn2 := int(page.get("LiveTurnCount"))
+	var stepped := bool(page.call("TryStepTowardFirstOpenNeighbor"))
+	if not stepped:
+		_fail("Failed to find an open neighbor tile around hero entrance.")
+		return false
+	if not await _wait_for_turn_at_least(page, turn2 + 1):
+		_fail("Hero step intent did not advance LiveTurnCount.")
+		return false
+	if int(page.get("LiveHeroCell")) == cell_before:
+		_fail("Hero cell did not change after stepping onto open neighbor.")
+		return false
+
+	# 4. 满血点击水袋（应被业务系统干净拒绝并输出中文提示，不推进回合）
+	var turn3 := int(page.get("LiveTurnCount"))
+	_find_button(page, "QuickSlotButton_1").emit_signal("pressed")
+	await _wait_frames(10)
+	if int(page.get("LiveTurnCount")) != turn3:
+		_fail("Rejected Waterskin use at full HP must not advance LiveTurnCount.")
+		return false
+
+	# 5. 打开并关闭真实背包模态窗
+	_find_button(page, "BackpackToolButton").emit_signal("pressed")
+	await _wait_frames(2)
+	var bag_modal := page.find_child("SpdChromeWindow", true, false)
+	if bag_modal == null:
+		_fail("BackpackToolButton did not open backpack modal.")
+		return false
+	_find_button(bag_modal, "ModalCloseButton").emit_signal("pressed")
+	await _wait_frames(2)
+
+	# 6. 打开暂停菜单并通过真实 EndRunCommand 结束本局返回标题页
 	_find_button(page, "PauseMenuButton").emit_signal("pressed")
 	await _wait_frames(2)
 	var end_btn := _find_button(page, "EndRunReturnButton")
@@ -235,6 +276,14 @@ func _verify_dungeon_hud_and_end_run(page: Node) -> bool:
 		return false
 	end_btn.emit_signal("pressed")
 	return true
+
+
+func _wait_for_turn_at_least(page: Node, target_turn: int, max_frames: int = 120) -> bool:
+	for _i in range(max_frames):
+		await process_frame
+		if int(page.get("LiveTurnCount")) >= target_turn:
+			return true
+	return false
 
 
 func _wait_for_scene_name(expected_name: String, max_frames: int = 120) -> Node:

@@ -310,9 +310,10 @@ public sealed partial class TitlePage : Control
         SpdUiAudio.PlayClick(this);
         var modal = SpdChromeWindow.Create("开发动态与内置工具", SpdIconType.News, width: 580f, maxHeight: 430f);
         modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-            "_M1 纯规则内核已就绪_：Java48+MX3 兼容随机（19 例 RNG + 43 例楼层种子）、反向 BFS 寻路（22 例 PATH）、八象限 FOV（14 张 41×41 位图）、Actor 时间线调度与单局会话控制全部通过验证。\n\n" +
-            "桌面端 UI 骨架已对齐原版 _TitleScene / HeroSelectScene / StatusPane / Toolbar_；下一步接入下水道地图生成与回合战斗。",
-            16));
+            "_M1 核心内核 + M2 首个可玩下水道闭环已上线_\n" +
+            "- 纯规则内核：Java48+MX3 兼容随机、反向 BFS 寻路、八象限阴影投射 FOV、Actor 时间线调度、单局串行会话与确定性下水道 1–5 层生成。\n" +
+            "- 桌面端实景玩法：双层 `tiles_sewers.png` 地形/墙顶遮挡与动态积水、战争迷雾、鼠/蛇/豺狼 AI 与突袭战斗、露珠水袋/治疗药水/口粮拾取与使用、上下楼往返与阵亡重开。",
+            15));
 
         var toolsRow = new HBoxContainer();
         toolsRow.AddThemeConstantOverride("separation", 10);
@@ -346,14 +347,12 @@ public sealed partial class TitlePage : Control
         SpdUiAudio.PlayClick(this);
         var modal = SpdChromeWindow.Create("更新记录", SpdIconType.Changes, width: 580f, maxHeight: 420f);
         modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-            "_桌面端 UI 对齐（当前）_\n" +
-            "- 对齐原版桌面端 TitlePage、HeroSelectPage 与 DungeonPage HUD 布局与 Chrome 九宫格。\n\n" +
-            "_M1 核心底座（已验证 55/55 托管测试）_\n" +
-            "- M1-01 单局身份、版本余量与串行故障边界\n" +
-            "- M1-02 兼容随机内核、安全点编解码与 RandomModel\n" +
-            "- M1-03 网格、地形标志与反向 BFS 寻路\n" +
-            "- M1-04 Actor 时间线与确定性模拟调度器\n" +
-            "- M1-05 八象限阴影投射 FOV 与探索记忆分离\n\n" +
+            "_M2 下水道可玩闭环 + A-003 / M1-06（当前）_\n" +
+            "- 接入 A-003 下水道双层图集规则、M1-06 确定性下水道生成（1–5 层、房间环路、暗门、积水、高草、楼梯与怪物/道具投放）。\n" +
+            "- 接入 `DungeonGameplaySystem` 与 `SpdDungeonCanvas` 实景探索、自动寻路、突袭近战、鼠/蛇/豺狼 AI、消耗品快捷栏与原版音效。\n\n" +
+            "_桌面端 UI 与 M1 核心底座（已验证 66/66 托管测试）_\n" +
+            "- 原版桌面端 TitlePage / HeroSelectPage / DungeonPage HUD 与九宫格\n" +
+            "- M1-01..05 会话契约、兼容随机、网格寻路、Actor 时间线与八象限 FOV\n\n" +
             "_参考基线_：Shattered Pixel Dungeon v4.0.3 (commit 0fbf411d)。",
             15));
         AddChild(modal);

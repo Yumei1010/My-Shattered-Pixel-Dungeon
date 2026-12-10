@@ -160,13 +160,15 @@ public static class SpdSettingsDialogBuilder
     {
         parent.AddChild(SpdUiAtlas.CreatePixelLabel("桌面端快捷键一览（对齐 SPD Desktop）", 18, SpdUiAtlas.TitleGold));
         parent.AddChild(SpdUiAtlas.CreatePixelRichText(
-            "_WASD / 方向键 / 小键盘_：八方向移动与攻击（M2 接入地牢后生效）\n" +
-            "_Space / E_：等待 1 回合 / 拾取脚下物品\n" +
-            "_S_：搜索周围隐藏门与陷阱\n" +
-            "_I / Tab_：打开背包\n" +
-            "_1 – 6_：快捷物品槽\n" +
-            "_Esc_：打开暂停菜单 / 关闭当前窗口",
-            16,
+            "_左键点击地板 / 怪物_：寻路移动、自动开门、踩草或近战攻击\n" +
+            "_WASD / 方向键 / 小键盘 1–9_：八方向移动与攻击\n" +
+            "_Space_：等待 1 回合 / 拾取脚下物品\n" +
+            "_F_：搜索周围 5×5 隐藏暗门\n" +
+            "_E / Enter_：上下楼梯（站立于楼梯格时）\n" +
+            "_1 / 2 / 3_：快捷使用水袋 / 治疗药水 / 口粮\n" +
+            "_滚轮 / 右键拖动_：缩放视野（2x–4x）与拖动观察\n" +
+            "_I / Tab_：打开背包   ·   _Esc_：游戏菜单 / 关闭窗口",
+            15,
             SpdUiAtlas.BodyWhite));
     }
 

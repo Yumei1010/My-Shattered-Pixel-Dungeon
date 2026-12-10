@@ -4,41 +4,81 @@ using GFramework.Core.SourceGenerators.Abstractions.Rule;
 using GFramework.Godot.Extensions;
 using Godot;
 using MyShatteredPixelDungeon.global;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.cqrs.run.command;
 using MyShatteredPixelDungeon.scripts.cqrs.run.events;
 using MyShatteredPixelDungeon.scripts.framework.command;
 using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.world.grid;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 /// <summary>
-/// 复刻原版桌面端 GameScene 局内 HUD 布局：
-/// 左上角 StatusPane（large 9-patch + 头像/血条/经验条）、右上角 MenuPane（层数/金币/日志/菜单）、
-/// 左下角战斗日志与底部居中宽栏 Toolbar（等待/搜索/6 快捷槽/切槽/背包）。
-/// 严格通过 CQRS 命令与事件和 RunSessionSystem 交互，不直接读写权威 Model。
+/// 复刻原版桌面端 GameScene 实景地牢主页面：
+/// - 底层挂载 SpdDungeonCanvas（双层 tiles_sewers.png 地形/墙顶遮挡、动态积水、迷雾、英雄/怪物/地面物品与战斗飘字）；
+/// - 顶层叠加桌面端大尺寸 StatusPane（左下）、GameLog（左下浮窗）、MenuPane（右上）与 Toolbar（右下，含水袋/药水/口粮快捷槽）；
+/// - 严格通过 CQRS 命令与事件和 RunSessionSystem / DungeonGameplaySystem 交互，绝不直接读写权威 Model。
 /// </summary>
 [Log]
 [ContextAware]
 public partial class DungeonPage : Control
 {
+    private const int StatusScale = 2;
+    private const float StatusBarFullWidth = 128f * StatusScale;
+    private const float AutoWalkStepInterval = 0.085f;
+
     private readonly SpdHeroDefinition _hero = SpdSessionNavigation.SelectedHero;
-    private readonly List<string> _logEntries = [];
+    private readonly List<string> _localHints = [];
 
+    private SpdDungeonCanvas _dungeonCanvas = null!;
+    private AudioStreamPlayer _musicPlayer = null!;
+
+    // 实时 HUD 控件引用
     private Label _sessionInfoLabel = null!;
+    private TextureRect _hpBar = null!;
+    private Label _hpLabel = null!;
+    private TextureRect _expBar = null!;
+    private Label _expLabel = null!;
+    private TextureRect _avatarRect = null!;
+    private Label _levelBadge = null!;
+    private Label _depthLabel = null!;
+    private Label _goldLabel = null!;
     private RichTextLabel _gameLogLabel = null!;
-    private TextureRect _heroPreviewSprite = null!;
-    private AtlasTexture _heroIdleFrame0 = null!;
-    private AtlasTexture _heroIdleFrame1 = null!;
+    private Label _waterskinCountLabel = null!;
+    private Label _potionCountLabel = null!;
+    private Label _rationCountLabel = null!;
+    private TextureRect _waterskinIcon = null!;
+    private TextureRect _potionIcon = null!;
+    private TextureRect _rationIcon = null!;
+    private Button _stairActionButton = null!;
 
-    private float _idleAnimTimer;
-    private bool _idleFrameToggle;
-
+    private DungeonViewSnapshot? _latestSnapshot;
     private RunId? _activeRunId;
     private long _lastRevision;
-    private RequestId? _snapshotRequestId;
+    private RequestId? _runSnapshotRequestId;
+    private RequestId? _enterDungeonRequestId;
+    private RequestId? _dungeonSnapshotRequestId;
+    private RequestId? _inFlightIntentRequestId;
     private RequestId? _endRunRequestId;
+    private string _postEndTargetScene = SpdSessionNavigation.TitlePagePath;
     private bool _initialized;
+    private bool _gameOverDialogShown;
+
+    // 鼠标远点点击连续平滑自动寻路状态
+    private int? _autoWalkTargetCell;
+    private float _autoWalkCooldown;
+    private int _lastHeroHp = -1;
+
+    // 仅供自动化冒烟测试读取当前视图快照呈现状态的只读查询（不访问任何业务 Model）。
+    public bool HasLiveDungeonSnapshot => _latestSnapshot is not null;
+    public int LiveDepth => _latestSnapshot?.Depth ?? 0;
+    public int LiveTurnCount => _latestSnapshot?.TurnCount ?? 0;
+    public int LiveHeroCell => _latestSnapshot?.Hero.Cell ?? -1;
+    public int LiveVisibleTileCount => _latestSnapshot is { } s ? s.Visible.Count(v => v) : 0;
+    public int LiveVisibleMobCount => _latestSnapshot?.VisibleMobs.Length ?? 0;
 
     public override async void _Ready()
     {
@@ -47,26 +87,42 @@ public partial class DungeonPage : Control
             SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             TextureFilter = TextureFilterEnum.Nearest;
 
-            BuildBackdropAndCenterStage();
+            // 1. 底层实时地牢画布
+            _dungeonCanvas = new SpdDungeonCanvas { Name = "DungeonCanvas" };
+            _dungeonCanvas.CellClicked += OnCanvasCellClicked;
+            AddChild(_dungeonCanvas);
+
+            // 2. 下水道背景音乐（无头模式自动静默）
+            _musicPlayer = new AudioStreamPlayer
+            {
+                Name = "DungeonMusicPlayer",
+                Stream = GD.Load<AudioStream>(SpdUiAtlas.MusicRoot + "sewers_1.ogg")
+            };
+            AddChild(_musicPlayer);
+            SpdUiAudio.ApplyMusicState(_musicPlayer);
+
+            // 3. 桌面端 HUD 浮层
+            BuildTopLeftStatusStrip();
             BuildDesktopStatusPane();
             BuildDesktopMenuPane();
             BuildGameLogPanel();
             BuildDesktopToolbar();
-
-            AppendLog("_欢迎来到破碎的像素地牢！_");
-            AppendLog($"当前英雄：_{_hero.TitleZh}_（初始武器：{_hero.StartingWeaponZh}）");
+            BuildContextualStairButton();
 
             await GameEntryPoint.InitializationTask;
             if (!IsInstanceValid(this) || !IsInsideTree())
                 return;
 
+            // 订阅先于请求，退出自动退订。
             this.RegisterEvent<RunSnapshotReadyEvent>(OnRunSnapshotReady).UnRegisterWhenNodeExitTree(this);
             this.RegisterEvent<RunStateChangedEvent>(OnRunStateChanged).UnRegisterWhenNodeExitTree(this);
             this.RegisterEvent<RunRequestResultEvent>(OnRunRequestResult).UnRegisterWhenNodeExitTree(this);
+            this.RegisterEvent<DungeonSnapshotReadyEvent>(OnDungeonSnapshotReady).UnRegisterWhenNodeExitTree(this);
+            this.RegisterEvent<DungeonStateUpdatedEvent>(OnDungeonStateUpdated).UnRegisterWhenNodeExitTree(this);
 
             _initialized = true;
-            _snapshotRequestId = RequestId.NewId();
-            this.SendCommandDetached(new RequestRunSnapshotCommand(_snapshotRequestId.Value), _log);
+            _runSnapshotRequestId = RequestId.NewId();
+            this.SendCommandDetached(new RequestRunSnapshotCommand(_runSnapshotRequestId.Value), _log);
         }
         catch (Exception exception)
         {
@@ -76,139 +132,192 @@ public partial class DungeonPage : Control
 
     public override void _Process(double delta)
     {
-        _idleAnimTimer += (float)delta;
-        if (_idleAnimTimer >= 0.55f)
+        if (_autoWalkTargetCell is not { } target)
+            return;
+
+        if (!_initialized || _inFlightIntentRequestId.HasValue || _latestSnapshot is not { } snap || snap.IsGameOver)
+            return;
+
+        if (HasModalOpen())
         {
-            _idleAnimTimer = 0f;
-            _idleFrameToggle = !_idleFrameToggle;
-            _heroPreviewSprite.Texture = _idleFrameToggle ? _heroIdleFrame1 : _heroIdleFrame0;
+            CancelAutoWalk();
+            return;
         }
+
+        _autoWalkCooldown -= (float)delta;
+        if (_autoWalkCooldown > 0f)
+            return;
+
+        if (snap.Hero.Cell == target)
+        {
+            CancelAutoWalk();
+            return;
+        }
+
+        DispatchHeroIntent(HeroIntent.MoveTo(target), keepAutoWalk: true);
     }
 
     public override void _UnhandledKeyInput(InputEvent @event)
     {
-        if (@event is not InputEventKey { Pressed: true, Echo: false } keyEvent)
+        if (@event is not InputEventKey { Pressed: true } keyEvent)
             return;
 
-        if (GetChildren().Any(c => c is SpdChromeWindow))
+        if (HasModalOpen())
             return;
+
+        // 任何键盘操作立刻中断鼠标自动寻路。
+        CancelAutoWalk();
 
         switch (keyEvent.Keycode)
         {
-            case Key.Escape:
+            case Key.Escape when !keyEvent.Echo:
                 GetViewport().SetInputAsHandled();
                 OpenPauseMenu();
                 break;
-            case Key.Space:
-            case Key.E:
+
+            // 八方向移动/攻击（WASD / 方向键 / 小键盘 1-9）
+            case Key.W or Key.Up or Key.Kp8:
                 GetViewport().SetInputAsHandled();
-                OnToolbarAction("等待", "等待 1 回合指令已登记（M2 接入真实地牢回合循环后推进时间）。");
+                DispatchHeroIntent(HeroIntent.Step(0, -1));
                 break;
-            case Key.S:
+            case Key.S or Key.Down or Key.Kp2:
                 GetViewport().SetInputAsHandled();
-                OnToolbarAction("搜索", "搜索周围隐藏门与陷阱指令已登记（M2 接入真实楼层后触发）。");
+                DispatchHeroIntent(HeroIntent.Step(0, 1));
                 break;
-            case Key.I:
-            case Key.Tab:
+            case Key.A or Key.Left or Key.Kp4:
+                GetViewport().SetInputAsHandled();
+                DispatchHeroIntent(HeroIntent.Step(-1, 0));
+                break;
+            case Key.D or Key.Right or Key.Kp6:
+                GetViewport().SetInputAsHandled();
+                DispatchHeroIntent(HeroIntent.Step(1, 0));
+                break;
+            case Key.Kp7:
+                GetViewport().SetInputAsHandled();
+                DispatchHeroIntent(HeroIntent.Step(-1, -1));
+                break;
+            case Key.Kp9:
+                GetViewport().SetInputAsHandled();
+                DispatchHeroIntent(HeroIntent.Step(1, -1));
+                break;
+            case Key.Kp1:
+                GetViewport().SetInputAsHandled();
+                DispatchHeroIntent(HeroIntent.Step(-1, 1));
+                break;
+            case Key.Kp3:
+                GetViewport().SetInputAsHandled();
+                DispatchHeroIntent(HeroIntent.Step(1, 1));
+                break;
+
+            // 等待 / 拾取
+            case Key.Space or Key.Kp5:
+                GetViewport().SetInputAsHandled();
+                DispatchHeroIntent(HeroIntent.Wait());
+                break;
+
+            // 搜索暗门
+            case Key.F when !keyEvent.Echo:
+                GetViewport().SetInputAsHandled();
+                DispatchHeroIntent(HeroIntent.Search());
+                break;
+
+            // 上下楼梯（站立于楼梯格时）或原地等待拾取
+            case Key.E or Key.Enter or Key.KpEnter when !keyEvent.Echo:
+                GetViewport().SetInputAsHandled();
+                TriggerStairsOrWait();
+                break;
+
+            // 快捷消耗品槽（1 水袋 / 2 治疗药水 / 3 口粮）
+            case Key.Key1 when !keyEvent.Echo:
+                GetViewport().SetInputAsHandled();
+                DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Waterskin));
+                break;
+            case Key.Key2 when !keyEvent.Echo:
+                GetViewport().SetInputAsHandled();
+                DispatchHeroIntent(HeroIntent.Use(QuickItemKind.HealingPotion));
+                break;
+            case Key.Key3 when !keyEvent.Echo:
+                GetViewport().SetInputAsHandled();
+                DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Ration));
+                break;
+
+            // 背包 / 镜头复位 / 缩放
+            case Key.I or Key.Tab when !keyEvent.Echo:
                 GetViewport().SetInputAsHandled();
                 OpenBackpackModal();
                 break;
-            case >= Key.Key1 and <= Key.Key6:
+            case Key.C when !keyEvent.Echo:
                 GetViewport().SetInputAsHandled();
-                var slot = (int)(keyEvent.Keycode - Key.Key1) + 1;
-                OnToolbarAction($"快捷槽 {slot}", $"快捷槽 [{slot}] 尚未绑定物品。");
+                _dungeonCanvas.RecenterOnHero();
+                break;
+            case Key.Equal or Key.KpAdd when !keyEvent.Echo:
+                GetViewport().SetInputAsHandled();
+                _dungeonCanvas.AdjustZoom(+1);
+                break;
+            case Key.Minus or Key.KpSubtract when !keyEvent.Echo:
+                GetViewport().SetInputAsHandled();
+                _dungeonCanvas.AdjustZoom(-1);
                 break;
         }
     }
 
-    private void BuildBackdropAndCenterStage()
+    /// <summary>
+    /// 供自动化测试模拟玩家点击一个可见相邻通行格（严格经同一套 HeroIntent CQRS 链路执行）。
+    /// </summary>
+    public bool TryStepTowardFirstOpenNeighbor()
     {
-        var darkFill = new ColorRect
+        if (_latestSnapshot is not { } snap || snap.IsGameOver)
+            return false;
+
+        var pt = snap.Size.CellToPoint(snap.Hero.Cell);
+        ReadOnlySpan<(int Dx, int Dy)> dirs = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)];
+        foreach (var (dx, dy) in dirs)
         {
-            Color = new Color(0.04f, 0.045f, 0.055f, 1f),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        darkFill.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(darkFill);
+            var nx = pt.X + dx;
+            var ny = pt.Y + dy;
+            if (!snap.Size.ContainsPoint(nx, ny))
+                continue;
+            var cell = snap.Size.PointToCell(nx, ny);
+            if ((TerrainRules.GetBaseFlags(snap.Terrain[cell]) & TerrainFlags.Passable) != 0)
+            {
+                DispatchHeroIntent(HeroIntent.Step(dx, dy));
+                return true;
+            }
+        }
+        return false;
+    }
 
-        var sewerSplash = new TextureRect
+    private void BuildTopLeftStatusStrip()
+    {
+        var strip = new PanelContainer
         {
-            Name = "SewerBackdrop",
-            Texture = GD.Load<Texture2D>(SpdUiAtlas.SplashesRoot + "sewers.jpg"),
-            TextureFilter = TextureFilterEnum.Linear,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-            Modulate = new Color(0.28f, 0.30f, 0.34f, 0.85f),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        sewerSplash.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(sewerSplash);
-
-        // 中央舞台卡片：清晰展示当前英雄动画与真实单局会话状态，诚实标注地牢地图将于 M2 接入。
-        var stageCard = new PanelContainer
-        {
-            Name = "CenterStageCard",
-            Position = new Vector2(220f, 98f),
-            Size = new Vector2(520f, 256f),
-            TextureFilter = TextureFilterEnum.Nearest
-        };
-        stageCard.AddThemeStyleboxOverride("panel", SpdUiAtlas.CreateChromeStyle(SpdChromeType.ToastTrHeavy, pixelScale: 3, contentMarginX: 22f, contentMarginY: 16f));
-        AddChild(stageCard);
-
-        var stageVBox = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        stageVBox.AddThemeConstantOverride("separation", 10);
-        stageCard.AddChild(stageVBox);
-
-        stageVBox.AddChild(SpdUiAtlas.CreatePixelLabel("下水道 · 第 1 层（桌面端 HUD 壳）", 20, SpdUiAtlas.TitleGold, HorizontalAlignment.Center));
-
-        // 初始英雄身着第 1 阶布甲（y = 15）
-        var spriteSheet = GD.Load<Texture2D>(_hero.SpritesheetPath);
-        _heroIdleFrame0 = SpdUiAtlas.CreateAtlas(spriteSheet, 0, 15, 12, 15);
-        _heroIdleFrame1 = SpdUiAtlas.CreateAtlas(spriteSheet, 12, 15, 12, 15);
-
-        var spriteCenter = new CenterContainer();
-        stageVBox.AddChild(spriteCenter);
-
-        var tileFrame = new PanelContainer
-        {
-            CustomMinimumSize = new Vector2(88f, 88f),
-            TextureFilter = TextureFilterEnum.Nearest
-        };
-        tileFrame.AddThemeStyleboxOverride("panel", SpdUiAtlas.CreateChromeStyle(SpdChromeType.WindowSilver, pixelScale: 2, contentMarginX: 8f, contentMarginY: 8f));
-        spriteCenter.AddChild(tileFrame);
-
-        _heroPreviewSprite = new TextureRect
-        {
-            Name = "HeroIdlePreview",
-            Texture = _heroIdleFrame0,
+            Name = "HudStatusStrip",
+            Position = new Vector2(8f, 6f),
             TextureFilter = TextureFilterEnum.Nearest,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            CustomMinimumSize = new Vector2(48f, 60f)
+            MouseFilter = MouseFilterEnum.Ignore
         };
-        tileFrame.AddChild(_heroPreviewSprite);
+        strip.AddThemeStyleboxOverride("panel", SpdUiAtlas.CreateChromeStyle(
+            SpdChromeType.ToastTr,
+            pixelScale: 2,
+            modulate: new Color(0.82f, 0.84f, 0.88f, 0.72f),
+            contentMarginX: 10f,
+            contentMarginY: 4f));
+        AddChild(strip);
 
-        _sessionInfoLabel = SpdUiAtlas.CreatePixelLabel("正在同步单局会话快照...", 15, SpdUiAtlas.BodyWhite, HorizontalAlignment.Center);
+        _sessionInfoLabel = SpdUiAtlas.CreatePixelLabel("正在生成下水道第 1 层...", 13, SpdUiAtlas.MutedGrey);
         _sessionInfoLabel.Name = "SessionInfoLabel";
-        stageVBox.AddChild(_sessionInfoLabel);
-
-        var nextStepNote = SpdUiAtlas.CreatePixelLabel(
-            "下一步接入 M1-06 下水道地图生成 + A-003 地形图块 + M2 实景探索战斗",
-            14,
-            SpdUiAtlas.MutedGrey,
-            HorizontalAlignment.Center);
-        stageVBox.AddChild(nextStepNote);
+        _sessionInfoLabel.MouseFilter = MouseFilterEnum.Ignore;
+        strip.AddChild(_sessionInfoLabel);
     }
 
     private void BuildDesktopStatusPane()
     {
         // 原版桌面端 StatusPane (large = true) 位于左下角，2x 像素缩放：160x39 * 2 = 320x78
-        const int scale = 2;
         var pane = new Control
         {
             Name = "StatusPane",
-            Position = new Vector2(0f, 600f - 39f * scale),
-            Size = new Vector2(160f * scale, 39f * scale),
+            Position = new Vector2(0f, 600f - 39f * StatusScale),
+            Size = new Vector2(160f * StatusScale, 39f * StatusScale),
             TextureFilter = TextureFilterEnum.Nearest
         };
         AddChild(pane);
@@ -223,76 +332,77 @@ public partial class DungeonPage : Control
             PatchMarginBottom = 0,
             TextureFilter = TextureFilterEnum.Nearest,
             Size = new Vector2(160f, 39f),
-            Scale = new Vector2(scale, scale),
+            Scale = new Vector2(StatusScale, StatusScale),
             MouseFilter = MouseFilterEnum.Ignore
         };
         pane.AddChild(bg);
 
-        // 严格对齐 StatusPane.java (large = true)：hp 位于 (30, 19)，size 128x9
-        var hpBar = new TextureRect
+        _hpBar = new TextureRect
         {
+            Name = "HpBar",
             Texture = SpdUiAtlas.CreateAtlas(SpdUiAtlas.StatusPaneTexture, 0, 103, 128, 9),
             TextureFilter = TextureFilterEnum.Nearest,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.Scale,
-            Position = new Vector2(30f * scale, 19f * scale),
-            Size = new Vector2(128f * scale, 9f * scale),
+            Position = new Vector2(30f * StatusScale, 19f * StatusScale),
+            Size = new Vector2(StatusBarFullWidth, 9f * StatusScale),
             MouseFilter = MouseFilterEnum.Ignore
         };
-        pane.AddChild(hpBar);
+        pane.AddChild(_hpBar);
 
-        var hpLabel = SpdUiAtlas.CreatePixelLabel($"{_hero.MaxHp}/{_hero.MaxHp}", 13, new Color(1f, 1f, 1f, 0.82f), HorizontalAlignment.Center);
-        hpLabel.Position = new Vector2(30f * scale, 19f * scale + 1f);
-        hpLabel.Size = new Vector2(128f * scale, 9f * scale);
-        hpLabel.MouseFilter = MouseFilterEnum.Ignore;
-        pane.AddChild(hpLabel);
+        _hpLabel = SpdUiAtlas.CreatePixelLabel($"{_hero.MaxHp}/{_hero.MaxHp}", 13, new Color(1f, 1f, 1f, 0.88f), HorizontalAlignment.Center);
+        _hpLabel.Name = "HpLabel";
+        _hpLabel.Position = new Vector2(30f * StatusScale, 19f * StatusScale + 1f);
+        _hpLabel.Size = new Vector2(StatusBarFullWidth, 9f * StatusScale);
+        _hpLabel.MouseFilter = MouseFilterEnum.Ignore;
+        pane.AddChild(_hpLabel);
 
-        // 严格对齐 StatusPane.java (large = true)：exp 位于 (30, 30)，size 128x7
-        var expBar = new TextureRect
+        _expBar = new TextureRect
         {
+            Name = "ExpBar",
             Texture = SpdUiAtlas.CreateAtlas(SpdUiAtlas.StatusPaneTexture, 0, 121, 128, 7),
             TextureFilter = TextureFilterEnum.Nearest,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.Scale,
-            Position = new Vector2(30f * scale, 30f * scale),
-            Size = new Vector2(0f, 7f * scale),
+            Position = new Vector2(30f * StatusScale, 30f * StatusScale),
+            Size = new Vector2(0f, 7f * StatusScale),
             MouseFilter = MouseFilterEnum.Ignore
         };
-        pane.AddChild(expBar);
+        pane.AddChild(_expBar);
 
-        var expLabel = SpdUiAtlas.CreatePixelLabel("0/10", 12, new Color(1f, 1f, 0.67f, 0.85f), HorizontalAlignment.Center);
-        expLabel.Position = new Vector2(30f * scale, 29f * scale);
-        expLabel.Size = new Vector2(128f * scale, 8f * scale);
-        expLabel.MouseFilter = MouseFilterEnum.Ignore;
-        pane.AddChild(expLabel);
+        _expLabel = SpdUiAtlas.CreatePixelLabel("0/10", 12, new Color(1f, 1f, 0.67f, 0.88f), HorizontalAlignment.Center);
+        _expLabel.Name = "ExpLabel";
+        _expLabel.Position = new Vector2(30f * StatusScale, 29f * StatusScale);
+        _expLabel.Size = new Vector2(StatusBarFullWidth, 8f * StatusScale);
+        _expLabel.MouseFilter = MouseFilterEnum.Ignore;
+        pane.AddChild(_expLabel);
 
-        // 英雄头像（初始布甲 tier 1，对齐 avatar.x = 15 - 6 = 9, avatar.y = 16 - 7.5 = 8.5）
-        var avatar = new TextureRect
+        _avatarRect = new TextureRect
         {
+            Name = "HeroAvatar",
             Texture = SpdHeroCatalog.GetHudAvatar(_hero, armorTier: 1),
             TextureFilter = TextureFilterEnum.Nearest,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            Position = new Vector2(9f * scale, 8f * scale + 1f),
-            Size = new Vector2(12f * scale, 15f * scale),
+            Position = new Vector2(9f * StatusScale, 8f * StatusScale + 1f),
+            Size = new Vector2(12f * StatusScale, 15f * StatusScale),
             MouseFilter = MouseFilterEnum.Ignore
         };
-        pane.AddChild(avatar);
+        pane.AddChild(_avatarRect);
 
-        // 严格对齐 StatusPane.java (large = true)：底部左侧框内居中显示 "lv. 1"
-        var levelBadge = SpdUiAtlas.CreatePixelLabel("lv. 1", 12, new Color(1f, 1f, 0.67f, 1f), HorizontalAlignment.Center);
-        levelBadge.Position = new Vector2(1f * scale, 30f * scale);
-        levelBadge.Size = new Vector2(28f * scale, 8f * scale);
-        levelBadge.MouseFilter = MouseFilterEnum.Ignore;
-        pane.AddChild(levelBadge);
+        _levelBadge = SpdUiAtlas.CreatePixelLabel("lv. 1", 12, new Color(1f, 1f, 0.67f, 1f), HorizontalAlignment.Center);
+        _levelBadge.Name = "LevelLabel";
+        _levelBadge.Position = new Vector2(1f * StatusScale, 30f * StatusScale);
+        _levelBadge.Size = new Vector2(28f * StatusScale, 8f * StatusScale);
+        _levelBadge.MouseFilter = MouseFilterEnum.Ignore;
+        pane.AddChild(_levelBadge);
 
-        // 点击头像或血条打开英雄信息窗口（对齐 StatusPane.heroInfo / heroInfoOnBar）
         var hitArea = new Button
         {
             Name = "HeroStatusButton",
             FocusMode = FocusModeEnum.None,
             MouseDefaultCursorShape = CursorShape.PointingHand,
-            TooltipText = "查看英雄属性",
+            TooltipText = "查看英雄属性与装备",
             Position = Vector2.Zero,
             Size = pane.Size
         };
@@ -305,12 +415,12 @@ public partial class DungeonPage : Control
 
     private void BuildDesktopMenuPane()
     {
-        // 原版右上角 MenuPane（menu_pane.png 31x21 + menu_button.png 日志/菜单红按钮），3x 整数缩放 = 93x63
+        // 原版右上角 MenuPane（menu_pane.png 31x21 + menu_button.png 红按钮，3x 缩放 = 93x63），左侧附楼层与金币指示
         const int scale = 3;
         const float paneW = 31f * scale;   // 93
         const float paneH = 21f * scale;   // 63
-        const float depthStripW = 42f;
-        const float totalW = depthStripW + paneW;
+        const float infoStripW = 86f;
+        const float totalW = infoStripW + paneW;
 
         var menuRoot = new Control
         {
@@ -321,24 +431,45 @@ public partial class DungeonPage : Control
         };
         AddChild(menuRoot);
 
-        // 左侧楼层深度标记（对齐 MenuPane depthIcon + depthText）
+        // 金币小标签
+        var coinIcon = new TextureRect
+        {
+            Texture = SpdUiAtlas.GetIcon(SpdIconType.CoinSmall),
+            TextureFilter = TextureFilterEnum.Nearest,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            Position = new Vector2(2f, 12f),
+            Size = new Vector2(14f, 14f),
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        menuRoot.AddChild(coinIcon);
+
+        _goldLabel = SpdUiAtlas.CreatePixelLabel("0", 14, SpdUiAtlas.TitleGold);
+        _goldLabel.Name = "GoldLabel";
+        _goldLabel.Position = new Vector2(19f, 10f);
+        _goldLabel.Size = new Vector2(36f, 20f);
+        _goldLabel.MouseFilter = MouseFilterEnum.Ignore;
+        menuRoot.AddChild(_goldLabel);
+
+        // 楼层深度图标与层数
         var depthIcon = new TextureRect
         {
             Texture = SpdUiAtlas.GetIcon(SpdIconType.Stairs),
             TextureFilter = TextureFilterEnum.Nearest,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            Position = new Vector2(10f, 14f),
+            Position = new Vector2(54f, 12f),
             Size = new Vector2(24f, 24f),
             MouseFilter = MouseFilterEnum.Ignore
         };
         menuRoot.AddChild(depthIcon);
 
-        var depthLbl = SpdUiAtlas.CreatePixelLabel("1", 15, SpdUiAtlas.MutedGrey, HorizontalAlignment.Center);
-        depthLbl.Position = new Vector2(6f, 40f);
-        depthLbl.Size = new Vector2(32f, 20f);
-        depthLbl.MouseFilter = MouseFilterEnum.Ignore;
-        menuRoot.AddChild(depthLbl);
+        _depthLabel = SpdUiAtlas.CreatePixelLabel("1", 15, SpdUiAtlas.MutedGrey, HorizontalAlignment.Center);
+        _depthLabel.Name = "DepthLabel";
+        _depthLabel.Position = new Vector2(50f, 38f);
+        _depthLabel.Size = new Vector2(32f, 20f);
+        _depthLabel.MouseFilter = MouseFilterEnum.Ignore;
+        menuRoot.AddChild(_depthLabel);
 
         // 右侧原版 menu_pane.png 面板底框 (1, 0, 31, 21)
         var bg = new TextureRect
@@ -347,47 +478,213 @@ public partial class DungeonPage : Control
             TextureFilter = TextureFilterEnum.Nearest,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.Scale,
-            Position = new Vector2(depthStripW, 0f),
+            Position = new Vector2(infoStripW, 0f),
             Size = new Vector2(paneW, paneH),
             MouseFilter = MouseFilterEnum.Ignore
         };
         menuRoot.AddChild(bg);
 
-        // 顶部状态栏小版本号（对齐 MenuPane.version）
         var verLabel = SpdUiAtlas.CreatePixelLabel("v4.0.3", 12, SpdUiAtlas.MutedGrey, HorizontalAlignment.Center);
-        verLabel.Position = new Vector2(depthStripW + 4f, 3f);
+        verLabel.Position = new Vector2(infoStripW + 4f, 3f);
         verLabel.Size = new Vector2(paneW - 8f, 16f);
         verLabel.MouseFilter = MouseFilterEnum.Ignore;
         menuRoot.AddChild(verLabel);
 
-        // 日志红按钮：menu_button.png (2, 2, 13, 11) + 书本图标 (31, 0, 11, 6)
         var journalBtn = CreateMenuSpriteButton(
             "HudJournalButton",
             2, 2, 13, 11,
-            new Vector2(depthStripW + 2f * scale, 8f * scale),
+            new Vector2(infoStripW + 2f * scale, 8f * scale),
             scale,
-            "冒险日志 (J)",
+            "冒险日志与楼层统计",
             iconRect: new Rect2I(31, 0, 11, 6));
-        journalBtn.Pressed += () =>
-        {
-            SpdUiAudio.PlayClick(this);
-            var modal = SpdChromeWindow.Create("冒险日志", SpdIconType.Journal, width: 520f, maxHeight: 340f);
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-                "_下水道第 1 层_\n当前处于桌面端 HUD 对齐阶段，怪物与楼层探索记录将在 M2 接入后自动更新。",
-                16));
-            AddChild(modal);
-        };
+        journalBtn.Pressed += OpenJournalModal;
         menuRoot.AddChild(journalBtn);
 
-        // 暂停菜单红按钮：menu_button.png (17, 2, 12, 11)
         var pauseBtn = CreateMenuSpriteButton(
             "PauseMenuButton",
             17, 2, 12, 11,
-            new Vector2(depthStripW + 17f * scale, 8f * scale),
+            new Vector2(infoStripW + 17f * scale, 8f * scale),
             scale,
             "游戏菜单 (Esc)");
         pauseBtn.Pressed += OpenPauseMenu;
         menuRoot.AddChild(pauseBtn);
+    }
+
+    private void BuildGameLogPanel()
+    {
+        var logPanel = new PanelContainer
+        {
+            Name = "GameLogPanel",
+            Position = new Vector2(8f, 398f),
+            Size = new Vector2(420f, 114f),
+            TextureFilter = TextureFilterEnum.Nearest,
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        logPanel.AddThemeStyleboxOverride("panel", SpdUiAtlas.CreateChromeStyle(
+            SpdChromeType.ToastTr,
+            pixelScale: 2,
+            modulate: new Color(0.84f, 0.85f, 0.90f, 0.78f),
+            contentMarginX: 12f,
+            contentMarginY: 8f));
+        AddChild(logPanel);
+
+        _gameLogLabel = SpdUiAtlas.CreatePixelRichText(string.Empty, 14, SpdUiAtlas.BodyWhite);
+        _gameLogLabel.Name = "GameLogLabel";
+        _gameLogLabel.ScrollActive = true;
+        _gameLogLabel.ScrollFollowing = true;
+        _gameLogLabel.MouseFilter = MouseFilterEnum.Ignore;
+        logPanel.AddChild(_gameLogLabel);
+    }
+
+    private void BuildDesktopToolbar()
+    {
+        const int scale = 2;
+        var bar = new HBoxContainer
+        {
+            Name = "DesktopToolbar",
+            Alignment = BoxContainer.AlignmentMode.End,
+            Position = new Vector2(490f, 600f - 26f * scale),
+            Size = new Vector2(466f, 26f * scale),
+            TextureFilter = TextureFilterEnum.Nearest
+        };
+        bar.AddThemeConstantOverride("separation", 2);
+        AddChild(bar);
+
+        var btnWait = CreateToolbarTileButton("WaitToolButton", 24, 0, 20, 26, scale, "等待 / 拾取 (Space)", iconRect: new Rect2I(176, 0, 16, 16));
+        btnWait.Pressed += () =>
+        {
+            CancelAutoWalk();
+            SpdUiAudio.PlayClick(this);
+            DispatchHeroIntent(HeroIntent.Wait());
+        };
+        bar.AddChild(btnWait);
+
+        var btnSearch = CreateToolbarTileButton("SearchToolButton", 44, 0, 20, 26, scale, "搜索周围 5×5 隐藏暗门 (F)", iconRect: new Rect2I(192, 0, 16, 16));
+        btnSearch.Pressed += () =>
+        {
+            CancelAutoWalk();
+            SpdUiAudio.PlayClick(this);
+            DispatchHeroIntent(HeroIntent.Search());
+        };
+        bar.AddChild(btnSearch);
+
+        // 快捷槽 1：水袋
+        var slot1 = CreateQuickItemSlot(1, "水袋（快捷键 1，消耗露珠回血）", SpdUiAtlas.GetItemWaterskin(), out _waterskinIcon, out _waterskinCountLabel);
+        slot1.Pressed += () =>
+        {
+            CancelAutoWalk();
+            SpdUiAudio.PlayClick(this);
+            DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Waterskin));
+        };
+        bar.AddChild(slot1);
+
+        // 快捷槽 2：治疗药水
+        var slot2 = CreateQuickItemSlot(2, "治疗药水（快捷键 2，回满生命）", SpdUiAtlas.GetItemHealingPotion(), out _potionIcon, out _potionCountLabel);
+        slot2.Pressed += () =>
+        {
+            CancelAutoWalk();
+            SpdUiAudio.PlayClick(this);
+            DispatchHeroIntent(HeroIntent.Use(QuickItemKind.HealingPotion));
+        };
+        bar.AddChild(slot2);
+
+        // 快捷槽 3：口粮
+        var slot3 = CreateQuickItemSlot(3, "口粮（快捷键 3，恢复体力与生命）", SpdUiAtlas.GetItemRation(), out _rationIcon, out _rationCountLabel);
+        slot3.Pressed += () =>
+        {
+            CancelAutoWalk();
+            SpdUiAudio.PlayClick(this);
+            DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Ration));
+        };
+        bar.AddChild(slot3);
+
+        // 快捷槽 4–6（预留）
+        for (var slotNum = 4; slotNum <= 6; slotNum++)
+        {
+            var captured = slotNum;
+            var emptySlot = CreateToolbarTileButton($"QuickSlotButton_{captured}", 64, 0, 22, 24, scale, $"快捷槽 {captured}（空）");
+            var keyTag = SpdUiAtlas.CreatePixelLabel(captured.ToString(), 11, SpdUiAtlas.DimGrey);
+            keyTag.Position = new Vector2(5f, 3f);
+            keyTag.MouseFilter = MouseFilterEnum.Ignore;
+            emptySlot.AddChild(keyTag);
+            emptySlot.Pressed += () =>
+            {
+                SpdUiAudio.PlayClick(this);
+                AppendLocalHint($"快捷槽 [{captured}] 尚未绑定物品。");
+            };
+            bar.AddChild(emptySlot);
+        }
+
+        var btnSwap = CreateToolbarTileButton("SwapToolButton", 128, 0, 21, 23, scale, "镜头居中至英雄 (C)");
+        btnSwap.Pressed += () =>
+        {
+            SpdUiAudio.PlayClick(this);
+            _dungeonCanvas.RecenterOnHero();
+        };
+        bar.AddChild(btnSwap);
+
+        var btnBag = CreateToolbarTileButton("BackpackToolButton", 0, 0, 24, 26, scale, "背包 (I / Tab)", iconRect: new Rect2I(160, 0, 16, 16));
+        btnBag.Pressed += OpenBackpackModal;
+        bar.AddChild(btnBag);
+    }
+
+    private Button CreateQuickItemSlot(
+        int slotNumber,
+        string tooltip,
+        AtlasTexture itemTexture,
+        out TextureRect iconRect,
+        out Label countLabel)
+    {
+        const int scale = 2;
+        var btn = CreateToolbarTileButton($"QuickSlotButton_{slotNumber}", 64, 0, 22, 24, scale, tooltip);
+
+        var keyTag = SpdUiAtlas.CreatePixelLabel(slotNumber.ToString(), 11, SpdUiAtlas.MutedGrey);
+        keyTag.Position = new Vector2(4f, 2f);
+        keyTag.MouseFilter = MouseFilterEnum.Ignore;
+        btn.AddChild(keyTag);
+
+        iconRect = new TextureRect
+        {
+            Texture = itemTexture,
+            TextureFilter = TextureFilterEnum.Nearest,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            Position = new Vector2(9f, 9f),
+            Size = new Vector2(26f, 26f),
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        btn.AddChild(iconRect);
+
+        countLabel = SpdUiAtlas.CreatePixelLabel("0", 12, SpdUiAtlas.TitleGold, HorizontalAlignment.Right);
+        countLabel.Position = new Vector2(4f, 30f);
+        countLabel.Size = new Vector2(36f, 16f);
+        countLabel.MouseFilter = MouseFilterEnum.Ignore;
+        btn.AddChild(countLabel);
+
+        return btn;
+    }
+
+    private void BuildContextualStairButton()
+    {
+        _stairActionButton = SpdUiAtlas.CreateStyledButton(
+            "下楼至第 2 层 (E)",
+            SpdIconType.Stairs,
+            SpdChromeType.GreyButtonTr,
+            SpdUiAtlas.TitleGold,
+            fontSize: 16,
+            iconScale: 2,
+            chromeScale: 2);
+        _stairActionButton.Name = "StairActionButton";
+        _stairActionButton.Position = new Vector2(736f, 496f);
+        _stairActionButton.Size = new Vector2(216f, 44f);
+        _stairActionButton.Visible = false;
+        _stairActionButton.Pressed += () =>
+        {
+            CancelAutoWalk();
+            SpdUiAudio.PlayClick(this);
+            TriggerStairsOrWait();
+        };
+        AddChild(_stairActionButton);
     }
 
     private Button CreateMenuSpriteButton(
@@ -412,24 +709,9 @@ public partial class DungeonPage : Control
             Size = new Vector2(w * scale, h * scale)
         };
 
-        var normal = new StyleBoxTexture
-        {
-            Texture = SpdUiAtlas.MenuButtonTexture,
-            RegionRect = new Rect2(x, y, w, h),
-            ModulateColor = Colors.White
-        };
-        var hover = new StyleBoxTexture
-        {
-            Texture = SpdUiAtlas.MenuButtonTexture,
-            RegionRect = new Rect2(x, y, w, h),
-            ModulateColor = new Color(1.22f, 1.22f, 1.22f, 1f)
-        };
-        var pressed = new StyleBoxTexture
-        {
-            Texture = SpdUiAtlas.MenuButtonTexture,
-            RegionRect = new Rect2(x, y, w, h),
-            ModulateColor = new Color(0.85f, 0.85f, 0.85f, 1f)
-        };
+        var normal = new StyleBoxTexture { Texture = SpdUiAtlas.MenuButtonTexture, RegionRect = new Rect2(x, y, w, h), ModulateColor = Colors.White };
+        var hover = new StyleBoxTexture { Texture = SpdUiAtlas.MenuButtonTexture, RegionRect = new Rect2(x, y, w, h), ModulateColor = new Color(1.22f, 1.22f, 1.22f, 1f) };
+        var pressed = new StyleBoxTexture { Texture = SpdUiAtlas.MenuButtonTexture, RegionRect = new Rect2(x, y, w, h), ModulateColor = new Color(0.85f, 0.85f, 0.85f, 1f) };
         btn.AddThemeStyleboxOverride("normal", normal);
         btn.AddThemeStyleboxOverride("hover", hover);
         btn.AddThemeStyleboxOverride("pressed", pressed);
@@ -437,7 +719,7 @@ public partial class DungeonPage : Control
 
         if (iconRect is { } r)
         {
-            var icon = new TextureRect
+            btn.AddChild(new TextureRect
             {
                 Texture = SpdUiAtlas.CreateAtlas(SpdUiAtlas.MenuButtonTexture, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y),
                 TextureFilter = TextureFilterEnum.Nearest,
@@ -446,75 +728,10 @@ public partial class DungeonPage : Control
                 Position = new Vector2((w - r.Size.X) * 0.5f * scale, (h - r.Size.Y) * 0.5f * scale),
                 Size = new Vector2(r.Size.X * scale, r.Size.Y * scale),
                 MouseFilter = MouseFilterEnum.Ignore
-            };
-            btn.AddChild(icon);
+            });
         }
 
         return btn;
-    }
-
-    private void BuildGameLogPanel()
-    {
-        // 对齐桌面端 GameLog：浮于左下角 StatusPane 正上方
-        var logPanel = new PanelContainer
-        {
-            Name = "GameLogPanel",
-            Position = new Vector2(8f, 398f),
-            Size = new Vector2(420f, 114f),
-            TextureFilter = TextureFilterEnum.Nearest
-        };
-        logPanel.AddThemeStyleboxOverride("panel", SpdUiAtlas.CreateChromeStyle(SpdChromeType.ToastTr, pixelScale: 2, modulate: new Color(0.88f, 0.88f, 0.92f, 0.86f), contentMarginX: 12f, contentMarginY: 8f));
-        AddChild(logPanel);
-
-        _gameLogLabel = SpdUiAtlas.CreatePixelRichText(string.Empty, 14, SpdUiAtlas.BodyWhite);
-        _gameLogLabel.Name = "GameLogLabel";
-        _gameLogLabel.ScrollActive = true;
-        _gameLogLabel.ScrollFollowing = true;
-        logPanel.AddChild(_gameLogLabel);
-    }
-
-    private void BuildDesktopToolbar()
-    {
-        // 原版桌面端右下角 Toolbar（2x 缩放，严格挂载 toolbar.png 内置时钟/放大镜/背包图标）
-        const int scale = 2;
-        var bar = new HBoxContainer
-        {
-            Name = "DesktopToolbar",
-            Alignment = BoxContainer.AlignmentMode.End,
-            Position = new Vector2(490f, 600f - 26f * scale),
-            Size = new Vector2(466f, 26f * scale),
-            TextureFilter = TextureFilterEnum.Nearest
-        };
-        bar.AddThemeConstantOverride("separation", 2);
-        AddChild(bar);
-
-        var btnWait = CreateToolbarTileButton("WaitToolButton", 24, 0, 20, 26, scale, "等待 (Space)", iconRect: new Rect2I(176, 0, 16, 16));
-        btnWait.Pressed += () => OnToolbarAction("等待", "等待 1 回合指令已登记（M2 接入后消耗 1 回合）。");
-        bar.AddChild(btnWait);
-
-        var btnSearch = CreateToolbarTileButton("SearchToolButton", 44, 0, 20, 26, scale, "搜索 (S)", iconRect: new Rect2I(192, 0, 16, 16));
-        btnSearch.Pressed += () => OnToolbarAction("搜索", "搜索周围隐藏门与陷阱指令已登记（M2 接入后生效）。");
-        bar.AddChild(btnSearch);
-
-        for (var i = 0; i < 6; i++)
-        {
-            var slotNumber = i + 1;
-            var slotBtn = CreateToolbarTileButton($"QuickSlotButton_{slotNumber}", 64, 0, 22, 24, scale, $"快捷槽 {slotNumber} (快捷键 {slotNumber})");
-            var keyTag = SpdUiAtlas.CreatePixelLabel(slotNumber.ToString(), 12, SpdUiAtlas.MutedGrey);
-            keyTag.Position = new Vector2(6f, 4f);
-            keyTag.MouseFilter = MouseFilterEnum.Ignore;
-            slotBtn.AddChild(keyTag);
-            slotBtn.Pressed += () => OnToolbarAction($"快捷槽 {slotNumber}", $"快捷槽 [{slotNumber}] 尚未分配物品。");
-            bar.AddChild(slotBtn);
-        }
-
-        var btnSwap = CreateToolbarTileButton("SwapToolButton", 128, 0, 21, 23, scale, "切换快捷栏");
-        btnSwap.Pressed += () => OnToolbarAction("切换快捷栏", "快捷栏页切换（M2 背包系统接入后支持双页快捷栏）。");
-        bar.AddChild(btnSwap);
-
-        var btnBag = CreateToolbarTileButton("BackpackToolButton", 0, 0, 24, 26, scale, "背包 (I)", iconRect: new Rect2I(160, 0, 16, 16));
-        btnBag.Pressed += OpenBackpackModal;
-        bar.AddChild(btnBag);
     }
 
     private Button CreateToolbarTileButton(string name, int x, int y, int w, int h, int scale, string tooltip, Rect2I? iconRect = null)
@@ -530,25 +747,9 @@ public partial class DungeonPage : Control
             SizeFlagsVertical = SizeFlags.ShrinkEnd
         };
 
-        var normal = new StyleBoxTexture
-        {
-            Texture = SpdUiAtlas.ToolbarTexture,
-            RegionRect = new Rect2(x, y, w, h),
-            ModulateColor = Colors.White
-        };
-        var hover = new StyleBoxTexture
-        {
-            Texture = SpdUiAtlas.ToolbarTexture,
-            RegionRect = new Rect2(x, y, w, h),
-            ModulateColor = new Color(1.18f, 1.18f, 1.18f, 1f)
-        };
-        var pressed = new StyleBoxTexture
-        {
-            Texture = SpdUiAtlas.ToolbarTexture,
-            RegionRect = new Rect2(x, y, w, h),
-            ModulateColor = new Color(0.84f, 0.84f, 0.84f, 1f)
-        };
-
+        var normal = new StyleBoxTexture { Texture = SpdUiAtlas.ToolbarTexture, RegionRect = new Rect2(x, y, w, h), ModulateColor = Colors.White };
+        var hover = new StyleBoxTexture { Texture = SpdUiAtlas.ToolbarTexture, RegionRect = new Rect2(x, y, w, h), ModulateColor = new Color(1.18f, 1.18f, 1.18f, 1f) };
+        var pressed = new StyleBoxTexture { Texture = SpdUiAtlas.ToolbarTexture, RegionRect = new Rect2(x, y, w, h), ModulateColor = new Color(0.84f, 0.84f, 0.84f, 1f) };
         btn.AddThemeStyleboxOverride("normal", normal);
         btn.AddThemeStyleboxOverride("hover", hover);
         btn.AddThemeStyleboxOverride("pressed", pressed);
@@ -556,7 +757,7 @@ public partial class DungeonPage : Control
 
         if (iconRect is { } r)
         {
-            var icon = new TextureRect
+            btn.AddChild(new TextureRect
             {
                 Texture = SpdUiAtlas.CreateAtlas(SpdUiAtlas.ToolbarTexture, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y),
                 TextureFilter = TextureFilterEnum.Nearest,
@@ -565,48 +766,366 @@ public partial class DungeonPage : Control
                 Position = new Vector2((w - r.Size.X) * 0.5f * scale, (h - r.Size.Y) * 0.5f * scale),
                 Size = new Vector2(r.Size.X * scale, r.Size.Y * scale),
                 MouseFilter = MouseFilterEnum.Ignore
-            };
-            btn.AddChild(icon);
+            });
         }
 
         return btn;
     }
 
-    private void OnToolbarAction(string label, string message)
+    private void OnCanvasCellClicked(int targetCell)
     {
-        SpdUiAudio.PlayClick(this);
-        AppendLog($"[{label}] {message}");
+        if (!_initialized || _latestSnapshot is not { } snap || snap.IsGameOver || HasModalOpen())
+            return;
+
+        if (targetCell == snap.Hero.Cell)
+        {
+            CancelAutoWalk();
+            TriggerStairsOrWait();
+            return;
+        }
+
+        var hp = snap.Size.CellToPoint(snap.Hero.Cell);
+        var tp = snap.Size.CellToPoint(targetCell);
+        var isAdjacent = Math.Abs(hp.X - tp.X) <= 1 && Math.Abs(hp.Y - tp.Y) <= 1;
+
+        if (isAdjacent)
+        {
+            CancelAutoWalk();
+            DispatchHeroIntent(HeroIntent.MoveTo(targetCell));
+        }
+        else
+        {
+            _autoWalkTargetCell = targetCell;
+            _autoWalkCooldown = 0f;
+            DispatchHeroIntent(HeroIntent.MoveTo(targetCell), keepAutoWalk: true);
+        }
+    }
+
+    private void TriggerStairsOrWait()
+    {
+        if (_latestSnapshot is not { } snap)
+            return;
+
+        if (snap.Hero.Cell == snap.ExitCell)
+        {
+            DispatchHeroIntent(HeroIntent.Descend());
+            return;
+        }
+
+        if (snap.Hero.Cell == snap.EntranceCell && snap.Depth > 1)
+        {
+            DispatchHeroIntent(HeroIntent.Ascend());
+            return;
+        }
+
+        DispatchHeroIntent(HeroIntent.Wait());
+    }
+
+    private void DispatchHeroIntent(HeroIntent intent, bool keepAutoWalk = false)
+    {
+        if (!_initialized || _activeRunId is not { } runId || _inFlightIntentRequestId.HasValue || _endRunRequestId.HasValue)
+            return;
+        if (_latestSnapshot is { IsGameOver: true })
+            return;
+
+        if (!keepAutoWalk)
+            CancelAutoWalk();
+
+        var requestId = RequestId.NewId();
+        _inFlightIntentRequestId = requestId;
+        this.SendCommandDetached(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, requestId), intent), _log);
+    }
+
+    private void CancelAutoWalk()
+    {
+        _autoWalkTargetCell = null;
+        _autoWalkCooldown = 0f;
+    }
+
+    private bool HasModalOpen() => GetChildren().Any(c => c is SpdChromeWindow);
+
+    private void ApplyLiveSnapshot(DungeonViewSnapshot snap, bool isInitial)
+    {
+        var previous = _latestSnapshot;
+        var floorChanged = previous is null || previous.Depth != snap.Depth || previous.RunId != snap.RunId;
+        var tookDamage = _lastHeroHp >= 0 && snap.Hero.Hp < _lastHeroHp;
+        _lastHeroHp = snap.Hero.Hp;
+        _latestSnapshot = snap;
+
+        _dungeonCanvas.ApplySnapshot(snap, snapCamera: isInitial || floorChanged);
+
+        // 实时刷新底部 StatusPane
+        var hero = snap.Hero;
+        var hpRatio = Math.Clamp(hero.Hp / (float)Math.Max(1, hero.MaxHp), 0f, 1f);
+        var expRatio = Math.Clamp(hero.Exp / (float)Math.Max(1, hero.MaxExp), 0f, 1f);
+        _hpBar.Size = new Vector2(StatusBarFullWidth * hpRatio, 9f * StatusScale);
+        _hpLabel.Text = $"{hero.Hp}/{hero.MaxHp}";
+        _expBar.Size = new Vector2(StatusBarFullWidth * expRatio, 7f * StatusScale);
+        _expLabel.Text = $"{hero.Exp}/{hero.MaxExp}";
+        _levelBadge.Text = $"lv. {hero.Level}";
+
+        var heroDef = SpdHeroCatalog.All.FirstOrDefault(h => h.Id == hero.HeroClassId) ?? _hero;
+        _avatarRect.Texture = SpdHeroCatalog.GetHudAvatar(heroDef, hero.ArmorTier);
+
+        // 实时刷新右上 MenuPane 与左上轻量状态条
+        _depthLabel.Text = snap.Depth.ToString();
+        _goldLabel.Text = hero.Gold.ToString();
+        var shortRun = snap.RunId.Value.ToString("N")[..8].ToUpperInvariant();
+        _sessionInfoLabel.Text = $"下水道 第 {snap.Depth} 层 · 回合 {snap.TurnCount} · Run #{shortRun}";
+
+        // 实时刷新快捷物品槽数量与置灰
+        _waterskinCountLabel.Text = hero.DewCharges.ToString();
+        _waterskinIcon.Modulate = hero.DewCharges > 0 ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.7f);
+        _potionCountLabel.Text = hero.HealingPotions.ToString();
+        _potionIcon.Modulate = hero.HealingPotions > 0 ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.7f);
+        _rationCountLabel.Text = hero.Rations.ToString();
+        _rationIcon.Modulate = hero.Rations > 0 ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.7f);
+
+        // 上下楼梯情境操作按钮
+        if (!snap.IsGameOver && hero.Cell == snap.ExitCell)
+        {
+            _stairActionButton.Visible = true;
+            UpdateStyledButtonLabel(_stairActionButton, $"下楼至第 {snap.Depth + 1} 层 (E)");
+        }
+        else if (!snap.IsGameOver && hero.Cell == snap.EntranceCell && snap.Depth > 1)
+        {
+            _stairActionButton.Visible = true;
+            UpdateStyledButtonLabel(_stairActionButton, $"返回第 {snap.Depth - 1} 层 (E)");
+        }
+        else
+        {
+            _stairActionButton.Visible = false;
+        }
+
+        // 刷新战斗与探索日志（清掉过期本地提示）
+        if (snap.RecentLogs.Length > 0)
+            _localHints.Clear();
+        RefreshLogDisplay();
+
+        // 播放对应的原版音效
+        if (!isInitial)
+            PlayFeedbackSounds(snap);
+
+        // 自动寻路中断检查（遇敌、受伤、换层、到站或站上楼梯立即停步）
+        if (_autoWalkTargetCell is { } walkTarget)
+        {
+            if (floorChanged
+                || tookDamage
+                || snap.IsGameOver
+                || snap.VisibleMobs.Length > 0
+                || hero.Cell == walkTarget
+                || hero.Cell == snap.ExitCell)
+            {
+                CancelAutoWalk();
+            }
+            else
+            {
+                _autoWalkCooldown = AutoWalkStepInterval;
+            }
+        }
+
+        // 英雄阵亡时弹出原版 GAME OVER 结算弹窗
+        if (snap.IsGameOver && !_gameOverDialogShown)
+        {
+            _gameOverDialogShown = true;
+            CancelAutoWalk();
+            OpenGameOverModal(snap);
+        }
+    }
+
+    private void PlayFeedbackSounds(DungeonViewSnapshot snap)
+    {
+        if (snap.Feedback.Length == 0)
+            return;
+
+        var playedMove = false;
+        foreach (var fb in snap.Feedback)
+        {
+            switch (fb.Kind)
+            {
+                case DungeonFeedbackKind.HeroDied:
+                    SpdUiAudio.PlaySfx(this, "death.mp3");
+                    return;
+                case DungeonFeedbackKind.LevelUp:
+                    SpdUiAudio.PlaySfx(this, "levelup.mp3");
+                    break;
+                case DungeonFeedbackKind.FloorChanged:
+                    SpdUiAudio.PlaySfx(this, "descend.mp3");
+                    return;
+                case DungeonFeedbackKind.HeroSurpriseHit:
+                    SpdUiAudio.PlaySfx(this, "hit_strong.mp3");
+                    break;
+                case DungeonFeedbackKind.HeroAttackHit:
+                case DungeonFeedbackKind.MobAttackHit:
+                    SpdUiAudio.PlaySfx(this, "hit.mp3");
+                    break;
+                case DungeonFeedbackKind.HeroAttackMiss:
+                case DungeonFeedbackKind.MobAttackMiss:
+                    SpdUiAudio.PlaySfx(this, "miss.mp3", 0.85f);
+                    break;
+                case DungeonFeedbackKind.DoorOpened:
+                    SpdUiAudio.PlaySfx(this, "door_open.mp3", 0.9f);
+                    break;
+                case DungeonFeedbackKind.GrassTrampled:
+                    SpdUiAudio.PlaySfx(this, "trample.mp3", 0.8f);
+                    break;
+                case DungeonFeedbackKind.SecretFound:
+                    SpdUiAudio.PlaySfx(this, "secret.mp3");
+                    break;
+                case DungeonFeedbackKind.HeroHealed:
+                    SpdUiAudio.PlaySfx(this, "drink.mp3", 0.9f);
+                    break;
+                case DungeonFeedbackKind.ItemPickedUp:
+                    SpdUiAudio.PlaySfx(this, fb.Label.EndsWith('G') ? "gold.mp3" : (fb.Label == "露珠" ? "dewdrop.mp3" : "item.mp3"), 0.85f);
+                    break;
+                case DungeonFeedbackKind.HeroMoved when !playedMove:
+                    playedMove = true;
+                    var onWater = snap.Size.ContainsCell(fb.TargetCell) && snap.Terrain[fb.TargetCell] == TerrainType.Water;
+                    SpdUiAudio.PlaySfx(this, onWater ? "water.mp3" : "step.mp3", 0.55f);
+                    break;
+            }
+        }
+    }
+
+    private void RefreshLogDisplay()
+    {
+        var lines = new List<string>(24);
+        if (_latestSnapshot is { } snap)
+        {
+            foreach (var entry in snap.RecentLogs)
+                lines.Add(SpdUiAtlas.FormatSpdMarkupToBbcode(entry));
+        }
+
+        foreach (var hint in _localHints)
+            lines.Add(SpdUiAtlas.FormatSpdMarkupToBbcode(hint));
+
+        _gameLogLabel.Text = string.Join("\n", lines);
+    }
+
+    private void AppendLocalHint(string spdMarkupLine)
+    {
+        if (string.IsNullOrWhiteSpace(spdMarkupLine))
+            return;
+
+        _localHints.Add(spdMarkupLine);
+        if (_localHints.Count > 6)
+            _localHints.RemoveAt(0);
+        RefreshLogDisplay();
     }
 
     private void OpenHeroStatusModal()
     {
         SpdUiAudio.PlayClick(this);
-        var modal = SpdChromeWindow.Create($"{_hero.TitleZh} · 角色信息", SpdIconType.Info, width: 520f, maxHeight: 380f);
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel(
-            $"生命：{_hero.MaxHp}/{_hero.MaxHp}   力量：{_hero.Strength}   等级：1   经验：0/10",
-            17,
-            SpdUiAtlas.TitleGold));
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(_hero.FullDescMarkup, 15));
+        var hero = _latestSnapshot?.Hero;
+        var title = hero is not null ? $"{hero.NameZh} · 等级 {hero.Level}" : $"{_hero.TitleZh} · 角色信息";
+        var modal = SpdChromeWindow.Create(title, SpdIconType.Info, width: 520f, maxHeight: 400f);
+
+        if (hero is not null && _latestSnapshot is { } snap)
+        {
+            modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel(
+                $"生命：{hero.Hp}/{hero.MaxHp}   经验：{hero.Exp}/{hero.MaxExp}   力量：{hero.Strength}   金币：{hero.Gold}",
+                16,
+                SpdUiAtlas.TitleGold));
+            modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
+                $"_当前装备_：{hero.WeaponNameZh}（伤害 {hero.WeaponMin}–{hero.WeaponMax}）、布甲（护甲阶 {hero.ArmorTier}）\n" +
+                $"_消耗补给_：水袋 {hero.DewCharges}/{hero.MaxDewCharges} · 治疗药水 ×{hero.HealingPotions} · 口粮 ×{hero.Rations}\n" +
+                $"_探索进度_：下水道第 _{snap.Depth}_ 层 · 回合 _{snap.TurnCount}_ · 楼层种子 `{snap.FloorSeed}`",
+                15));
+        }
+
+        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(_hero.FullDescMarkup, 14, SpdUiAtlas.MutedGrey));
+        AddChild(modal);
+    }
+
+    private void OpenJournalModal()
+    {
+        SpdUiAudio.PlayClick(this);
+        var modal = SpdChromeWindow.Create("冒险日志", SpdIconType.Journal, width: 520f, maxHeight: 360f);
+
+        if (_latestSnapshot is { } snap)
+        {
+            var visitedCount = snap.Visited.Count(v => v);
+            var visitedPct = (int)MathF.Round(visitedCount * 100f / Math.Max(1, snap.Visited.Length));
+            modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
+                $"_下水道第 {snap.Depth} 层_\n" +
+                $"- 当前回合：_{snap.TurnCount}_   ·   视野内敌人：_{snap.VisibleMobs.Length}_ 只\n" +
+                $"- 已探索区域：_{visitedPct}%_（{visitedCount}/{snap.Visited.Length} 格）\n" +
+                $"- 楼层确定种子：_{snap.FloorSeed}_\n\n" +
+                "_战术提示_：站在门格后伏击追来的敌人（尤其是高闪避的 _下水道蛇_）必定触发 _突袭必中_！",
+                15));
+        }
+        else
+        {
+            modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("正在同步楼层数据...", 16, SpdUiAtlas.MutedGrey));
+        }
+
         AddChild(modal);
     }
 
     private void OpenBackpackModal()
     {
         SpdUiAudio.PlayClick(this);
-        var modal = SpdChromeWindow.Create("背包", SpdIconType.BackpackLarge, width: 520f, maxHeight: 360f);
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-            $"_初始装备（展示）_：{_hero.StartingWeaponZh}、布甲、水袋、绒布包。\n\n" +
-            "完整背包容器、堆叠、穿戴与快捷槽绑定将在 _M2-04 背包与 HUD 包_ 接入。",
-            16));
+        var modal = SpdChromeWindow.Create("背包与装备", SpdIconType.BackpackLarge, width: 540f, maxHeight: 400f);
+
+        if (_latestSnapshot?.Hero is { } hero)
+        {
+            modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
+                $"_已装备_：{hero.WeaponNameZh}（伤害 {hero.WeaponMin}–{hero.WeaponMax}） · 布甲 · 金币 _{hero.Gold}_",
+                16));
+
+            AddBackpackItemRow(modal.Body, "水袋", $"当前露珠 {hero.DewCharges}/{hero.MaxDewCharges}（消耗露珠恢复生命）", "饮用", hero.DewCharges > 0 && hero.Hp < hero.MaxHp, () =>
+            {
+                modal.Close();
+                DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Waterskin));
+            });
+            AddBackpackItemRow(modal.Body, "治疗药水", $"剩余 ×{hero.HealingPotions}（瞬间回满全部生命）", "喝下", hero.HealingPotions > 0, () =>
+            {
+                modal.Close();
+                DispatchHeroIntent(HeroIntent.Use(QuickItemKind.HealingPotion));
+            });
+            AddBackpackItemRow(modal.Body, "口粮", $"剩余 ×{hero.Rations}（恢复体力并回复至多 6 点生命）", "食用", hero.Rations > 0, () =>
+            {
+                modal.Close();
+                DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Ration));
+            });
+        }
+        else
+        {
+            modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("背包尚未同步。", 16, SpdUiAtlas.MutedGrey));
+        }
+
         AddChild(modal);
+    }
+
+    private void AddBackpackItemRow(VBoxContainer parent, string name, string desc, string actionText, bool enabled, Action onUse)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 10);
+        parent.AddChild(row);
+
+        var info = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        info.AddChild(SpdUiAtlas.CreatePixelLabel(name, 16, SpdUiAtlas.TitleGold));
+        info.AddChild(SpdUiAtlas.CreatePixelLabel(desc, 13, SpdUiAtlas.MutedGrey));
+        row.AddChild(info);
+
+        var useBtn = SpdUiAtlas.CreateStyledButton(actionText, null, SpdChromeType.GreyButtonTr, fontSize: 15, chromeScale: 2);
+        useBtn.CustomMinimumSize = new Vector2(86f, 38f);
+        useBtn.Disabled = !enabled;
+        useBtn.Pressed += () =>
+        {
+            SpdUiAudio.PlayClick(this);
+            onUse();
+        };
+        row.AddChild(useBtn);
     }
 
     private void OpenPauseMenu()
     {
         SpdUiAudio.PlayClick(this);
-        var modal = SpdChromeWindow.Create("游戏菜单", SpdIconType.Prefs, width: 420f, maxHeight: 360f);
+        CancelAutoWalk();
+        var modal = SpdChromeWindow.Create("游戏菜单", SpdIconType.Prefs, width: 420f, maxHeight: 370f);
 
-        var resumeBtn = SpdUiAtlas.CreateStyledButton("继续游戏", SpdIconType.Enter, SpdChromeType.GreyButtonTr, fontSize: 18);
+        var resumeBtn = SpdUiAtlas.CreateStyledButton("继续冒险", SpdIconType.Enter, SpdChromeType.GreyButtonTr, fontSize: 18);
         resumeBtn.Name = "ResumeGameButton";
         resumeBtn.CustomMinimumSize = new Vector2(0f, 46f);
         resumeBtn.Pressed += () =>
@@ -622,7 +1141,7 @@ public partial class DungeonPage : Control
         {
             SpdUiAudio.PlayClick(this);
             modal.Close();
-            SpdSettingsDialogBuilder.Open(this);
+            SpdSettingsDialogBuilder.Open(this, _musicPlayer);
         };
         modal.Body.AddChild(settingsBtn);
 
@@ -633,7 +1152,7 @@ public partial class DungeonPage : Control
         {
             SpdUiAudio.PlayClick(this);
             modal.Close();
-            EndCurrentRunAndReturnToTitle();
+            EndCurrentRunAndNavigate(SpdSessionNavigation.TitlePagePath, "abandoned_from_menu");
         };
         modal.Body.AddChild(endRunBtn);
 
@@ -649,11 +1168,59 @@ public partial class DungeonPage : Control
         AddChild(modal);
     }
 
-    private void EndCurrentRunAndReturnToTitle()
+    private void OpenGameOverModal(DungeonViewSnapshot snap)
     {
+        var modal = SpdChromeWindow.Create("冒险终结", SpdIconType.Badges, width: 480f, maxHeight: 400f);
+
+        var bannerCenter = new CenterContainer();
+        bannerCenter.AddChild(new TextureRect
+        {
+            Texture = SpdUiAtlas.GetBannerGameOver(),
+            TextureFilter = TextureFilterEnum.Nearest,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            CustomMinimumSize = new Vector2(256f, 70f)
+        });
+        modal.Body.AddChild(bannerCenter);
+
+        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
+            $"_{snap.DeathCauseZh ?? "你倒在了地牢深处。" }_\n\n" +
+            $"英雄：{snap.Hero.NameZh}（Lv.{snap.Hero.Level}） · 深度：第 {snap.Depth} 层 · 回合：{snap.TurnCount} · 金币：{snap.Hero.Gold}",
+            15));
+
+        var restartBtn = SpdUiAtlas.CreateStyledButton("重新选择英雄", SpdIconType.Enter, SpdChromeType.GreyButtonTr, SpdUiAtlas.TitleGold, fontSize: 18);
+        restartBtn.Name = "RestartRunButton";
+        restartBtn.CustomMinimumSize = new Vector2(0f, 46f);
+        restartBtn.Pressed += () =>
+        {
+            SpdUiAudio.PlayClick(this);
+            modal.Close();
+            EndCurrentRunAndNavigate(SpdSessionNavigation.HeroSelectPagePath, "hero_died");
+        };
+        modal.Body.AddChild(restartBtn);
+
+        var titleBtn = SpdUiAtlas.CreateStyledButton("返回标题页", SpdIconType.Exit, SpdChromeType.RedButton, SpdUiAtlas.BodyWhite, fontSize: 18);
+        titleBtn.Name = "GameOverTitleButton";
+        titleBtn.CustomMinimumSize = new Vector2(0f, 46f);
+        titleBtn.Pressed += () =>
+        {
+            SpdUiAudio.PlayClick(this);
+            modal.Close();
+            EndCurrentRunAndNavigate(SpdSessionNavigation.TitlePagePath, "hero_died");
+        };
+        modal.Body.AddChild(titleBtn);
+
+        AddChild(modal);
+    }
+
+    private void EndCurrentRunAndNavigate(string targetScenePath, string endReason)
+    {
+        CancelAutoWalk();
+        _postEndTargetScene = targetScenePath;
+
         if (!_initialized || _activeRunId is not { } runId)
         {
-            GetTree().ChangeSceneToFile(SpdSessionNavigation.TitlePagePath);
+            GetTree().ChangeSceneToFile(targetScenePath);
             return;
         }
 
@@ -662,8 +1229,8 @@ public partial class DungeonPage : Control
 
         var requestId = RequestId.NewId();
         _endRunRequestId = requestId;
-        AppendLog("正在通过 RunSessionSystem 安全结束当前单局...");
-        this.SendCommandDetached(new EndRunCommand(RunRequestContext.Create(runId, requestId), "abandoned_from_menu"), _log);
+        AppendLocalHint("正在安全结束当前单局...");
+        this.SendCommandDetached(new EndRunCommand(RunRequestContext.Create(runId, requestId), endReason), _log);
     }
 
     private void OnRunSnapshotReady(RunSnapshotReadyEvent message)
@@ -672,25 +1239,77 @@ public partial class DungeonPage : Control
         {
             if (!IsInstanceValid(this) || !IsInsideTree())
                 return;
-            if (_snapshotRequestId is { } expected && message.RequestId != expected)
+            if (_runSnapshotRequestId is { } expected && message.RequestId != expected)
                 return;
 
-            if (message.Result.HasRun && message.Result.Header is { } header)
+            _runSnapshotRequestId = null;
+
+            if (!message.Result.HasRun || message.Result.Header is not { } header)
             {
-                _activeRunId = header.RunId;
-                _lastRevision = header.StateRevision;
-                var shortRun = header.RunId.Value.ToString("N")[..8].ToUpperInvariant();
-                var seedText = SpdSessionNavigation.LastStartedSeed is { } seed
-                    ? seed.ToString()
-                    : (string.IsNullOrEmpty(SpdSessionNavigation.CustomSeedInput) ? "Auto" : SpdSessionNavigation.CustomSeedInput);
-                _sessionInfoLabel.Text = $"Run #{shortRun} · 阶段 {header.Lifecycle} · Rev {header.StateRevision} · 种子 {seedText}";
-                AppendLog($"单局会话已同步：_Run #{shortRun}_（{header.Lifecycle} / Rev {header.StateRevision}）");
+                _activeRunId = null;
+                _sessionInfoLabel.Text = "当前无活动单局（按 Esc 返回标题页）";
+                AppendLocalHint("未检测到活动单局，请从标题页开始新冒险。");
+                return;
+            }
+
+            _activeRunId = header.RunId;
+            _lastRevision = header.StateRevision;
+
+            if (header.Lifecycle == RunLifecycle.Starting)
+            {
+                var reqId = RequestId.NewId();
+                _enterDungeonRequestId = reqId;
+                this.SendCommandDetached(new EnterDungeonCommand(RunRequestContext.Create(header.RunId, reqId), _hero.Id), _log);
+            }
+            else if (header.Lifecycle == RunLifecycle.Active)
+            {
+                var reqId = RequestId.NewId();
+                _dungeonSnapshotRequestId = reqId;
+                this.SendCommandDetached(new RequestDungeonSnapshotCommand(reqId), _log);
             }
             else
             {
-                _activeRunId = null;
-                _sessionInfoLabel.Text = "当前无活动单局（可从标题页重新开局）";
+                _sessionInfoLabel.Text = $"单局状态：{header.Lifecycle}";
             }
+        }).CallDeferred();
+    }
+
+    private void OnDungeonSnapshotReady(DungeonSnapshotReadyEvent message)
+    {
+        Callable.From(() =>
+        {
+            if (!IsInstanceValid(this) || !IsInsideTree())
+                return;
+            if (_activeRunId is { } runId && message.RunId is { } eventRunId && eventRunId != runId)
+                return;
+
+            if (_enterDungeonRequestId == message.RequestId)
+                _enterDungeonRequestId = null;
+            if (_dungeonSnapshotRequestId == message.RequestId)
+                _dungeonSnapshotRequestId = null;
+
+            if (message.Snapshot is not { } snap)
+                return;
+
+            _lastRevision = Math.Max(_lastRevision, message.StateRevision);
+            ApplyLiveSnapshot(snap, isInitial: true);
+        }).CallDeferred();
+    }
+
+    private void OnDungeonStateUpdated(DungeonStateUpdatedEvent message)
+    {
+        Callable.From(() =>
+        {
+            if (!IsInstanceValid(this) || !IsInsideTree())
+                return;
+            if (_activeRunId is { } runId && message.RunId != runId)
+                return;
+
+            if (_inFlightIntentRequestId == message.RequestId)
+                _inFlightIntentRequestId = null;
+
+            _lastRevision = Math.Max(_lastRevision, message.StateRevision);
+            ApplyLiveSnapshot(message.Snapshot, isInitial: false);
         }).CallDeferred();
     }
 
@@ -706,8 +1325,6 @@ public partial class DungeonPage : Control
                 return;
 
             _lastRevision = message.StateRevision;
-            var shortRun = message.RunId.Value.ToString("N")[..8].ToUpperInvariant();
-            _sessionInfoLabel.Text = $"Run #{shortRun} · 阶段 {message.Snapshot.Lifecycle} · Rev {message.StateRevision}";
         }).CallDeferred();
     }
 
@@ -717,25 +1334,55 @@ public partial class DungeonPage : Control
         {
             if (!IsInstanceValid(this) || !IsInsideTree())
                 return;
-            if (_endRunRequestId is not { } expected || message.RequestId != expected)
-                return;
 
-            _endRunRequestId = null;
-            if (message.Status == RunRequestStatus.Accepted)
+            if (_endRunRequestId is { } endReq && message.RequestId == endReq)
             {
-                GetTree().ChangeSceneToFile(SpdSessionNavigation.TitlePagePath);
+                _endRunRequestId = null;
+                if (message.Status == RunRequestStatus.Accepted)
+                {
+                    GetTree().ChangeSceneToFile(_postEndTargetScene);
+                    return;
+                }
+
+                AppendLocalHint($"结束单局未通过：{message.ReasonCode}");
                 return;
             }
 
-            AppendLog($"结束单局未通过：{message.ReasonCode}");
+            if (_inFlightIntentRequestId is { } intentReq && message.RequestId == intentReq)
+            {
+                if (message.Status != RunRequestStatus.Accepted)
+                {
+                    _inFlightIntentRequestId = null;
+                    CancelAutoWalk();
+                    if (!string.IsNullOrWhiteSpace(message.DiagnosticMessage) && !message.DiagnosticMessage.StartsWith("Hero intent", StringComparison.Ordinal))
+                        AppendLocalHint(message.DiagnosticMessage);
+                }
+                return;
+            }
+
+            if (_enterDungeonRequestId is { } enterReq && message.RequestId == enterReq && message.Status != RunRequestStatus.Accepted)
+            {
+                _enterDungeonRequestId = null;
+                AppendLocalHint($"进入地牢失败：{message.ReasonCode}");
+            }
         }).CallDeferred();
     }
 
-    private void AppendLog(string spdMarkupLine)
+    private static void UpdateStyledButtonLabel(Button button, string text)
     {
-        _logEntries.Add(SpdUiAtlas.FormatSpdMarkupToBbcode(spdMarkupLine));
-        if (_logEntries.Count > 24)
-            _logEntries.RemoveAt(0);
-        _gameLogLabel.Text = string.Join("\n", _logEntries);
+        foreach (var child in button.GetChildren())
+        {
+            if (child is HBoxContainer hbox)
+            {
+                foreach (var inner in hbox.GetChildren())
+                {
+                    if (inner is Label label)
+                    {
+                        label.Text = text;
+                        return;
+                    }
+                }
+            }
+        }
     }
 }

@@ -52,6 +52,7 @@ public enum SpdIconType
 /// </summary>
 public static class SpdUiAtlas
 {
+    public const string EnvironmentRoot = "res://assets/upstream/shattered_pixel_dungeon/environment/";
     public const string InterfacesRoot = "res://assets/upstream/shattered_pixel_dungeon/interfaces/";
     public const string SplashesRoot = "res://assets/upstream/shattered_pixel_dungeon/splashes/";
     public const string SpritesRoot = "res://assets/upstream/shattered_pixel_dungeon/sprites/";
@@ -72,6 +73,7 @@ public static class SpdUiAtlas
     private static Texture2D? _toolbarTexture;
     private static Texture2D? _menuPaneTexture;
     private static Texture2D? _menuButtonTexture;
+    private static Texture2D? _itemsTexture;
     private static Font? _pixelFont;
     private static readonly Dictionary<(SpdChromeType Type, int Scale), ImageTexture> ScaledChromeCache = [];
 
@@ -83,6 +85,13 @@ public static class SpdUiAtlas
     public static Texture2D ToolbarTexture => _toolbarTexture ??= GD.Load<Texture2D>(InterfacesRoot + "toolbar.png");
     public static Texture2D MenuPaneTexture => _menuPaneTexture ??= GD.Load<Texture2D>(InterfacesRoot + "menu_pane.png");
     public static Texture2D MenuButtonTexture => _menuButtonTexture ??= GD.Load<Texture2D>(InterfacesRoot + "menu_button.png");
+    public static Texture2D ItemsTexture => _itemsTexture ??= GD.Load<Texture2D>(SpritesRoot + "items.png");
+
+    public static AtlasTexture GetItemWaterskin() => CreateAtlas(ItemsTexture, 0, 480, 16, 14);
+    public static AtlasTexture GetItemHealingPotion() => CreateAtlas(ItemsTexture, 0, 352, 12, 14);
+    public static AtlasTexture GetItemRation() => CreateAtlas(ItemsTexture, 80, 432, 16, 12);
+    public static AtlasTexture GetItemGold() => CreateAtlas(ItemsTexture, 32, 16, 15, 13);
+    public static AtlasTexture GetItemDewdrop() => CreateAtlas(ItemsTexture, 80, 16, 10, 9);
 
     public static AtlasTexture CreateAtlas(Texture2D atlas, int x, int y, int width, int height) =>
         new()

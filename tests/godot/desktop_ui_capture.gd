@@ -42,7 +42,7 @@ func _run() -> void:
 	close_btn.emit_signal("pressed")
 	await _wait_rendered_frames(2)
 
-	# 3. 切换到 HeroSelectPage 并截取（默认战士）
+	# 3. 切换到 HeroSelectPage 并设置固定确定种子后截取
 	var play_btn := title_page.find_child("PlayButton", true, false) as Button
 	play_btn.emit_signal("pressed")
 	var hero_page := await _wait_for_scene_name("HeroSelectPage")
@@ -52,22 +52,37 @@ func _run() -> void:
 	if not _capture(abs_dir, output_dir, "hero_select.png"):
 		return
 
-	# 4. 点击开始，走真实 BeginRunInitializationCommand 进入 DungeonPage 并等待快照就绪后截取
+	# 设置固定种子以便复现实景地图
+	(hero_page.find_child("OptionsButton", true, false) as Button).emit_signal("pressed")
+	await _wait_rendered_frames(2)
+	var seed_edit := hero_page.find_child("CustomSeedEdit", true, false) as LineEdit
+	seed_edit.text = "20260401"
+	(hero_page.find_child("ApplySeedButton", true, false) as Button).emit_signal("pressed")
+	await _wait_rendered_frames(2)
+
+	# 4. 点击开始，走真实 BeginRun + EnterDungeon 进入实景下水道第 1 层并截取
 	var start_btn := hero_page.find_child("StartButton", true, false) as Button
 	start_btn.emit_signal("pressed")
 	var dungeon_page := await _wait_for_scene_name("DungeonPage", 300)
 	if dungeon_page == null:
 		return
-	var session_label := dungeon_page.find_child("SessionInfoLabel", true, false) as Label
 	for _i in range(300):
 		await process_frame
-		if session_label != null and session_label.text.contains("Run #"):
+		if dungeon_page.get("HasLiveDungeonSnapshot") == true:
 			break
-	await _wait_rendered_frames(6)
+	await _wait_rendered_frames(12)
 	if not _capture(abs_dir, output_dir, "dungeon_hud.png"):
 		return
 
-	# 5. 干净结束单局并返回标题页后退出
+	# 5. 移动两步 + 搜索后截取探索后的实景与迷雾/日志变化
+	dungeon_page.call("TryStepTowardFirstOpenNeighbor")
+	await _wait_rendered_frames(10)
+	(dungeon_page.find_child("SearchToolButton", true, false) as Button).emit_signal("pressed")
+	await _wait_rendered_frames(10)
+	if not _capture(abs_dir, output_dir, "dungeon_explored.png"):
+		return
+
+	# 6. 干净结束单局并返回标题页后退出
 	var pause_btn := dungeon_page.find_child("PauseMenuButton", true, false) as Button
 	pause_btn.emit_signal("pressed")
 	await _wait_rendered_frames(3)
@@ -78,7 +93,7 @@ func _run() -> void:
 		return
 	await _wait_rendered_frames(2)
 
-	print("DESKTOP UI CAPTURE PASS: saved title.png, settings.png, hero_select.png, dungeon_hud.png.")
+	print("DESKTOP UI CAPTURE PASS: saved title.png, settings.png, hero_select.png, dungeon_hud.png, dungeon_explored.png.")
 	var exit_btn := returned.find_child("ExitButton", true, false) as Button
 	exit_btn.emit_signal("pressed")
 

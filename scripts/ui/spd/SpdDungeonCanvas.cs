@@ -1,0 +1,553 @@
+using Godot;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.tiles;
+
+namespace MyShatteredPixelDungeon.scripts.ui.spd;
+
+/// <summary>
+/// 桌面端实时地牢主画布：
+/// 按原版双层地形渲染管线绘制 water0.png 流动积水、tiles_sewers.png 下层地形、地面物品、
+/// 英雄/怪物平滑移动与待机动画、上层墙顶与垂檐遮挡、战争迷雾（未探索全黑/已探索暗蓝记忆）及浮动战斗飘字。
+/// 纯视图组件，不持有或修改任何业务 Model，仅渲染不可变 DungeonViewSnapshot 并向上发出格点点击信号。
+/// </summary>
+public sealed partial class SpdDungeonCanvas : Control
+{
+    private const int TileBaseSize = DungeonTileSheetRules.TilePixelSize; // 16
+    private const float HeroStepDuration = 0.10f;
+    private const float PopupLifetime = 0.95f;
+
+    private static readonly Color FogMemoryModulate = new(0.36f, 0.39f, 0.48f, 1.0f);
+    // 与原版 tiles_sewers.png 外墙实心底色一致使用纯黑，消除已探索墙角与虚空边界色差。
+    private static readonly Color VoidBackdrop = Colors.Black;
+
+    private Texture2D _sewerTiles = null!;
+    private Texture2D _waterTexture = null!;
+    private Texture2D _ratSheet = null!;
+    private Texture2D _snakeSheet = null!;
+    private Texture2D _gnollSheet = null!;
+    private readonly Dictionary<string, Texture2D> _heroSheets = [];
+
+    private DungeonViewSnapshot? _snapshot;
+    private int _tileZoom = 3; // 3x -> 48x48 logical pixels per tile
+
+    private Vector2 _cameraWorld;
+    private bool _cameraInitialized;
+    private Vector2 _panOffset;
+    private bool _isPanning;
+
+    // 英雄视觉平滑插值与攻击突刺
+    private Vector2 _heroVisualPos;
+    private Vector2 _heroFromPos;
+    private Vector2 _heroToPos;
+    private float _heroMoveT = 1f;
+    private Vector2 _heroLungeOffset;
+    private float _heroLungeT = 1f;
+
+    private float _animClock;
+    private int? _hoveredCell;
+
+    private sealed class FloatingPopup
+    {
+        public required Vector2 WorldPos { get; init; }
+        public required string Text { get; init; }
+        public required Color Color { get; init; }
+        public float Elapsed { get; set; }
+    }
+
+    private readonly List<FloatingPopup> _popups = [];
+
+    public event Action<int>? CellClicked;
+
+    public DungeonViewSnapshot? CurrentSnapshot => _snapshot;
+    public int? HoveredCell => _hoveredCell;
+    public int TileZoom => _tileZoom;
+
+    public override void _Ready()
+    {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        TextureFilter = TextureFilterEnum.Nearest;
+        ClipContents = true;
+        MouseFilter = MouseFilterEnum.Stop;
+
+        _sewerTiles = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "tiles_sewers.png");
+        _waterTexture = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "water0.png");
+        _ratSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "rat.png");
+        _snakeSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "snake.png");
+        _gnollSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "gnoll.png");
+    }
+
+    public void ApplySnapshot(DungeonViewSnapshot snapshot, bool snapCamera = false)
+    {
+        var previous = _snapshot;
+        _snapshot = snapshot;
+
+        var newHeroTile = CellToCenter(snapshot.Size, snapshot.Hero.Cell);
+        var floorChanged = previous is null || previous.Depth != snapshot.Depth || previous.RunId != snapshot.RunId;
+
+        if (floorChanged || snapCamera)
+        {
+            _heroVisualPos = newHeroTile;
+            _heroFromPos = newHeroTile;
+            _heroToPos = newHeroTile;
+            _heroMoveT = 1f;
+            _heroLungeOffset = Vector2.Zero;
+            _heroLungeT = 1f;
+            _cameraWorld = newHeroTile;
+            _cameraInitialized = true;
+            _panOffset = Vector2.Zero;
+            _popups.Clear();
+        }
+        else if (previous!.Hero.Cell != snapshot.Hero.Cell)
+        {
+            _heroFromPos = _heroVisualPos;
+            _heroToPos = newHeroTile;
+            _heroMoveT = 0f;
+            // 英雄移动时自然将手动拖偏镜头拉回居中
+            _panOffset *= 0.25f;
+        }
+
+        // 解析本轮反馈事件，生成飘字与攻击突刺动画
+        foreach (var fb in snapshot.Feedback)
+        {
+            switch (fb.Kind)
+            {
+                case DungeonFeedbackKind.HeroAttackHit:
+                    TriggerHeroLunge(snapshot.Size, fb.SourceCell, fb.TargetCell);
+                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? $"-{fb.Amount}" : fb.Label, new Color(1.0f, 0.82f, 0.45f, 1f));
+                    break;
+                case DungeonFeedbackKind.HeroSurpriseHit:
+                    TriggerHeroLunge(snapshot.Size, fb.SourceCell, fb.TargetCell);
+                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? $"突袭 -{fb.Amount}!" : fb.Label, SpdUiAtlas.TitleGold);
+                    break;
+                case DungeonFeedbackKind.HeroAttackMiss:
+                    TriggerHeroLunge(snapshot.Size, fb.SourceCell, fb.TargetCell);
+                    SpawnPopup(snapshot.Size, fb.TargetCell, "闪避", SpdUiAtlas.MutedGrey);
+                    break;
+                case DungeonFeedbackKind.MobAttackHit:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, $"-{fb.Amount}", new Color(1.0f, 0.30f, 0.30f, 1f));
+                    break;
+                case DungeonFeedbackKind.MobAttackMiss:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, "闪避", new Color(0.75f, 0.85f, 0.95f, 1f));
+                    break;
+                case DungeonFeedbackKind.HeroHealed:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, $"+{fb.Amount}", new Color(0.36f, 0.95f, 0.46f, 1f));
+                    break;
+                case DungeonFeedbackKind.LevelUp:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, $"LV.{fb.Amount}!", SpdUiAtlas.TitleGold);
+                    break;
+                case DungeonFeedbackKind.SecretFound:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, "发现暗门!", new Color(0.45f, 0.94f, 1.0f, 1f));
+                    break;
+                case DungeonFeedbackKind.ItemPickedUp:
+                    if (!string.IsNullOrEmpty(fb.Label))
+                        SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.95f, 0.92f, 0.48f, 1f));
+                    break;
+                case DungeonFeedbackKind.HeroDied:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, "阵亡", new Color(1.0f, 0.22f, 0.22f, 1f));
+                    break;
+            }
+        }
+
+        QueueRedraw();
+    }
+
+    public void AdjustZoom(int delta)
+    {
+        var next = Math.Clamp(_tileZoom + delta, 2, 4);
+        if (next == _tileZoom)
+            return;
+        _tileZoom = next;
+        QueueRedraw();
+    }
+
+    public void RecenterOnHero()
+    {
+        _panOffset = Vector2.Zero;
+        if (_snapshot is { } snap)
+            _cameraWorld = CellToCenter(snap.Size, snap.Hero.Cell);
+        QueueRedraw();
+    }
+
+    public override void _Process(double delta)
+    {
+        var dt = (float)delta;
+        _animClock += dt;
+
+        if (_snapshot is not null)
+        {
+            if (_heroMoveT < 1f)
+            {
+                _heroMoveT = MathF.Min(1f, _heroMoveT + dt / HeroStepDuration);
+                var ease = 1f - MathF.Pow(1f - _heroMoveT, 2f);
+                _heroVisualPos = _heroFromPos.Lerp(_heroToPos, ease);
+            }
+            else
+            {
+                _heroVisualPos = _heroToPos;
+            }
+
+            if (_heroLungeT < 1f)
+            {
+                _heroLungeT = MathF.Min(1f, _heroLungeT + dt / 0.14f);
+            }
+
+            if (_cameraInitialized)
+            {
+                var target = _heroVisualPos + _panOffset;
+                _cameraWorld = _cameraWorld.Lerp(target, MathF.Min(1f, dt * 11f));
+            }
+        }
+
+        for (var i = _popups.Count - 1; i >= 0; i--)
+        {
+            _popups[i].Elapsed += dt;
+            if (_popups[i].Elapsed >= PopupLifetime)
+                _popups.RemoveAt(i);
+        }
+
+        QueueRedraw();
+    }
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (_snapshot is null)
+            return;
+
+        switch (@event)
+        {
+            case InputEventMouseMotion motion:
+                if (_isPanning)
+                {
+                    _panOffset -= motion.Relative / _tileZoom;
+                    _panOffset = new Vector2(
+                        Math.Clamp(_panOffset.X, -220f, 220f),
+                        Math.Clamp(_panOffset.Y, -180f, 180f));
+                    AcceptEvent();
+                }
+                else
+                {
+                    _hoveredCell = ScreenToCell(motion.Position);
+                }
+                break;
+
+            case InputEventMouseButton mb:
+                if (mb.ButtonIndex == MouseButton.WheelUp && mb.Pressed)
+                {
+                    AdjustZoom(+1);
+                    AcceptEvent();
+                }
+                else if (mb.ButtonIndex == MouseButton.WheelDown && mb.Pressed)
+                {
+                    AdjustZoom(-1);
+                    AcceptEvent();
+                }
+                else if (mb.ButtonIndex is MouseButton.Right or MouseButton.Middle)
+                {
+                    _isPanning = mb.Pressed;
+                    AcceptEvent();
+                }
+                else if (mb.ButtonIndex == MouseButton.Left && mb.Pressed)
+                {
+                    var clicked = ScreenToCell(mb.Position);
+                    if (clicked is { } cell && (_snapshot.Visible[cell] || _snapshot.Visited[cell]))
+                    {
+                        AcceptEvent();
+                        CellClicked?.Invoke(cell);
+                    }
+                }
+                break;
+        }
+    }
+
+    public override void _Draw()
+    {
+        var viewSize = Size;
+        DrawRect(new Rect2(Vector2.Zero, viewSize), VoidBackdrop);
+
+        if (_snapshot is not { } snap)
+            return;
+
+        var tilePx = TileBaseSize * _tileZoom;
+        var origin = new Vector2(
+            MathF.Round(viewSize.X * 0.5f - _cameraWorld.X * _tileZoom),
+            MathF.Round(viewSize.Y * 0.5f - _cameraWorld.Y * _tileZoom));
+
+        var mapW = snap.Size.Width;
+        var mapH = snap.Size.Height;
+        var minX = Math.Clamp((int)MathF.Floor(-origin.X / tilePx) - 1, 0, mapW - 1);
+        var maxX = Math.Clamp((int)MathF.Ceiling((viewSize.X - origin.X) / tilePx) + 1, 0, mapW - 1);
+        var minY = Math.Clamp((int)MathF.Floor(-origin.Y / tilePx) - 1, 0, mapH - 1);
+        var maxY = Math.Clamp((int)MathF.Ceiling((viewSize.Y - origin.Y) / tilePx) + 1, 0, mapH - 1);
+
+        var terrainSpan = snap.Terrain.AsSpan();
+        var varianceSpan = snap.TileVariance.AsSpan();
+        var waterScroll = (_animClock * 5.0f) % 16f;
+
+        // 1. 下层地形与动态积水
+        for (var y = minY; y <= maxY; y++)
+        {
+            for (var x = minX; x <= maxX; x++)
+            {
+                var pos = y * mapW + x;
+                var isVisible = snap.Visible[pos];
+                var isVisited = snap.Visited[pos];
+                if (!isVisible && !isVisited)
+                    continue;
+
+                var tint = isVisible ? Colors.White : FogMemoryModulate;
+                var dst = new Rect2(origin.X + x * tilePx, origin.Y + y * tilePx, tilePx, tilePx);
+
+                if (terrainSpan[pos] == TerrainType.Water)
+                {
+                    var u = ((x * 8 + waterScroll) % 16f);
+                    var v = ((y * 8 + waterScroll * 0.7f) % 16f);
+                    DrawTextureRectRegion(_waterTexture, dst, new Rect2(u, v, 16f, 16f), tint);
+                }
+
+                var tileIdx = DungeonTileSheetRules.ResolveTerrainTile(snap.Size, terrainSpan, varianceSpan, pos);
+                if (tileIdx != DungeonTileSheetRules.NullTile && tileIdx != DungeonTileSheetRules.Water)
+                {
+                    var (col, row) = DungeonTileSheetRules.IndexToAtlasCoords(tileIdx);
+                    var src = new Rect2(col * TileBaseSize, row * TileBaseSize, TileBaseSize, TileBaseSize);
+                    DrawTextureRectRegion(_sewerTiles, dst, src, tint);
+                }
+
+                // 轻微暗格线（仅可见区域，贴近原版桌面轻网格质感）
+                if (isVisible && (TerrainRules.GetBaseFlags(terrainSpan[pos]) & TerrainFlags.Passable) != 0)
+                {
+                    DrawRect(dst, new Color(0f, 0f, 0f, 0.09f), filled: false, width: 1f);
+                }
+            }
+        }
+
+        // 2. 鼠标悬停指示框
+        if (_hoveredCell is { } hov && snap.Size.ContainsCell(hov) && (snap.Visible[hov] || snap.Visited[hov]))
+        {
+            var hx = hov % mapW;
+            var hy = hov / mapW;
+            var hRect = new Rect2(origin.X + hx * tilePx + 1f, origin.Y + hy * tilePx + 1f, tilePx - 2f, tilePx - 2f);
+            var hasMob = snap.VisibleMobs.Any(m => m.Cell == hov);
+            var hColor = hasMob ? new Color(1.0f, 0.32f, 0.25f, 0.85f) : new Color(1.0f, 0.96f, 0.55f, 0.65f);
+            DrawRect(hRect, hColor, filled: false, width: 2f);
+        }
+
+        // 3. 地面物品（金币、露珠、治疗药水、口粮）
+        var itemBob = MathF.Sin(_animClock * 3.2f) * 1.5f;
+        foreach (var item in snap.KnownItems)
+        {
+            var ix = item.Cell % mapW;
+            var iy = item.Cell / mapW;
+            if (ix < minX || ix > maxX || iy < minY || iy > maxY)
+                continue;
+
+            var vis = snap.Visible[item.Cell];
+            var tint = vis ? Colors.White : FogMemoryModulate;
+            var (src, w, h) = GetGroundItemRect(item.Kind);
+            var drawW = w * (_tileZoom * 0.78f);
+            var drawH = h * (_tileZoom * 0.78f);
+            var cx = origin.X + (ix + 0.5f) * tilePx;
+            var cy = origin.Y + (iy + 0.55f) * tilePx + (vis ? itemBob : 0f);
+            DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, new Rect2(cx - drawW * 0.5f, cy - drawH * 0.5f, drawW, drawH), src, tint);
+        }
+
+        // 4. 可见怪物
+        var idleTick = ((int)(_animClock * 2.2f)) % 2;
+        foreach (var mob in snap.VisibleMobs)
+        {
+            var mx = mob.Cell % mapW;
+            var my = mob.Cell / mapW;
+            if (mx < minX || mx > maxX || my < minY || my > maxY)
+                continue;
+
+            var center = new Vector2(origin.X + (mx + 0.5f) * tilePx, origin.Y + (my + 0.5f) * tilePx);
+            DrawActorShadow(center, tilePx);
+            DrawMobSprite(mob, center, idleTick);
+
+            if (mob.IsSleeping)
+            {
+                var zOff = MathF.Sin(_animClock * 2.4f + mob.ActorId.Value) * 3f;
+                DrawString(SpdUiAtlas.PixelFont, center + new Vector2(6f, -tilePx * 0.55f + zOff), "z", HorizontalAlignment.Left, -1, 13, new Color(0.75f, 0.88f, 1.0f, 0.85f));
+            }
+
+            if (mob.Hp < mob.MaxHp)
+            {
+                var barW = tilePx * 0.78f;
+                var barH = 5f;
+                var bx = center.X - barW * 0.5f;
+                var by = center.Y - tilePx * 0.62f;
+                DrawRect(new Rect2(bx - 1f, by - 1f, barW + 2f, barH + 2f), new Color(0.08f, 0.08f, 0.10f, 0.9f));
+                DrawRect(new Rect2(bx, by, barW * Math.Clamp(mob.Hp / (float)Math.Max(1, mob.MaxHp), 0f, 1f), barH), new Color(0.86f, 0.18f, 0.16f, 1f));
+            }
+        }
+
+        // 5. 英雄（支持平滑滑步 + 近战攻击突刺 + 左右朝向翻转）
+        var lungeScale = _heroLungeT < 1f ? MathF.Sin(_heroLungeT * MathF.PI) : 0f;
+        var heroScreen = origin + (_heroVisualPos + _heroLungeOffset * lungeScale) * _tileZoom;
+        DrawActorShadow(heroScreen, tilePx);
+        DrawHeroSprite(snap.Hero, heroScreen, idleTick);
+
+        // 6. 上层墙顶、门檐与高草遮挡层（画在角色上方，还原原版 2.5D 遮挡立体感）
+        for (var y = minY; y <= maxY; y++)
+        {
+            for (var x = minX; x <= maxX; x++)
+            {
+                var pos = y * mapW + x;
+                var isVisible = snap.Visible[pos];
+                var isVisited = snap.Visited[pos];
+                if (!isVisible && !isVisited)
+                    continue;
+
+                var overhangIdx = DungeonTileSheetRules.ResolveWallOverhangTile(snap.Size, terrainSpan, varianceSpan, pos);
+                if (overhangIdx == DungeonTileSheetRules.NullTile)
+                    continue;
+
+                var tint = isVisible ? Colors.White : FogMemoryModulate;
+                var dst = new Rect2(origin.X + x * tilePx, origin.Y + y * tilePx, tilePx, tilePx);
+                var (col, row) = DungeonTileSheetRules.IndexToAtlasCoords(overhangIdx);
+                var src = new Rect2(col * TileBaseSize, row * TileBaseSize, TileBaseSize, TileBaseSize);
+                DrawTextureRectRegion(_sewerTiles, dst, src, tint);
+            }
+        }
+
+        // 7. 浮动战斗/拾取/升级飘字
+        foreach (var popup in _popups)
+        {
+            var progress = Math.Clamp(popup.Elapsed / PopupLifetime, 0f, 1f);
+            var alpha = progress < 0.7f ? 1f : 1f - (progress - 0.7f) / 0.3f;
+            var screenPos = origin + popup.WorldPos * _tileZoom + new Vector2(0f, -tilePx * 0.45f - progress * 28f);
+            var shadowCol = new Color(0f, 0f, 0f, alpha * 0.9f);
+            var fgCol = new Color(popup.Color.R, popup.Color.G, popup.Color.B, alpha);
+            DrawString(SpdUiAtlas.PixelFont, screenPos + new Vector2(-22f, 2f), popup.Text, HorizontalAlignment.Center, 64f, 15, shadowCol);
+            DrawString(SpdUiAtlas.PixelFont, screenPos + new Vector2(-24f, 0f), popup.Text, HorizontalAlignment.Center, 64f, 15, fgCol);
+        }
+    }
+
+    private void DrawActorShadow(Vector2 center, float tilePx)
+    {
+        var shadowRect = new Rect2(center.X - tilePx * 0.30f, center.Y + tilePx * 0.24f, tilePx * 0.60f, tilePx * 0.18f);
+        DrawRect(shadowRect, new Color(0f, 0f, 0f, 0.36f));
+    }
+
+    private void DrawHeroSprite(HeroSnapshot hero, Vector2 center, int idleTick)
+    {
+        var sheet = GetHeroSheet(hero.HeroClassId);
+        const int fw = 12;
+        const int fh = 15;
+        var frameCol = hero.IsAlive ? idleTick : 12;
+        var rowY = Math.Clamp(hero.ArmorTier, 0, 6) * fh;
+        var src = new Rect2(frameCol * fw, rowY, fw, fh);
+
+        var drawW = fw * _tileZoom;
+        var drawH = fh * _tileZoom;
+        var tint = hero.IsAlive ? Colors.White : new Color(0.6f, 0.45f, 0.45f, 0.85f);
+
+        if (hero.FacingLeft)
+        {
+            DrawSetTransform(center, 0f, new Vector2(-1f, 1f));
+            DrawTextureRectRegion(sheet, new Rect2(-drawW * 0.5f, -drawH * 0.5f - _tileZoom * 1.5f, drawW, drawH), src, tint);
+            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+        }
+        else
+        {
+            var dst = new Rect2(center.X - drawW * 0.5f, center.Y - drawH * 0.5f - _tileZoom * 1.5f, drawW, drawH);
+            DrawTextureRectRegion(sheet, dst, src, tint);
+        }
+    }
+
+    private void DrawMobSprite(MobSnapshot mob, Vector2 center, int idleTick)
+    {
+        var (sheet, fw, fh) = mob.Kind switch
+        {
+            MobKind.Snake => (_snakeSheet, 12, 11),
+            MobKind.Gnoll => (_gnollSheet, 12, 15),
+            _ => (_ratSheet, 16, 15)
+        };
+        var frameIdx = mob.IsSleeping ? 0 : idleTick;
+        var src = new Rect2(frameIdx * fw, 0, fw, fh);
+        var drawW = fw * _tileZoom;
+        var drawH = fh * _tileZoom;
+
+        if (mob.FacingLeft)
+        {
+            DrawSetTransform(center, 0f, new Vector2(-1f, 1f));
+            DrawTextureRectRegion(sheet, new Rect2(-drawW * 0.5f, -drawH * 0.5f - _tileZoom * 1.0f, drawW, drawH), src, Colors.White);
+            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+        }
+        else
+        {
+            var dst = new Rect2(center.X - drawW * 0.5f, center.Y - drawH * 0.5f - _tileZoom * 1.0f, drawW, drawH);
+            DrawTextureRectRegion(sheet, dst, src, Colors.White);
+        }
+    }
+
+    private Texture2D GetHeroSheet(string heroClassId)
+    {
+        var key = string.IsNullOrWhiteSpace(heroClassId) ? "warrior" : heroClassId.ToLowerInvariant();
+        if (_heroSheets.TryGetValue(key, out var cached))
+            return cached;
+
+        var tex = GD.Load<Texture2D>($"{SpdUiAtlas.SpritesRoot}{key}.png")
+                  ?? GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "warrior.png");
+        _heroSheets[key] = tex;
+        return tex;
+    }
+
+    private static (Rect2 Src, int W, int H) GetGroundItemRect(GroundItemKind kind) => kind switch
+    {
+        GroundItemKind.Gold => (new Rect2(32, 16, 15, 13), 15, 13),
+        GroundItemKind.Dewdrop => (new Rect2(80, 16, 10, 9), 10, 9),
+        GroundItemKind.HealingPotion => (new Rect2(0, 352, 12, 14), 12, 14),
+        GroundItemKind.Ration => (new Rect2(80, 432, 16, 12), 16, 12),
+        _ => (new Rect2(32, 16, 15, 13), 15, 13)
+    };
+
+    private int? ScreenToCell(Vector2 screenPos)
+    {
+        if (_snapshot is not { } snap)
+            return null;
+
+        var tilePx = TileBaseSize * _tileZoom;
+        var origin = new Vector2(
+            MathF.Round(Size.X * 0.5f - _cameraWorld.X * _tileZoom),
+            MathF.Round(Size.Y * 0.5f - _cameraWorld.Y * _tileZoom));
+
+        var gx = (int)MathF.Floor((screenPos.X - origin.X) / tilePx);
+        var gy = (int)MathF.Floor((screenPos.Y - origin.Y) / tilePx);
+        if (!snap.Size.ContainsPoint(gx, gy))
+            return null;
+
+        return snap.Size.PointToCell(gx, gy);
+    }
+
+    private void TriggerHeroLunge(GridSize size, int fromCell, int toCell)
+    {
+        if (!size.ContainsCell(fromCell) || !size.ContainsCell(toCell))
+            return;
+        var from = CellToCenter(size, fromCell);
+        var to = CellToCenter(size, toCell);
+        var dir = (to - from).Normalized();
+        _heroLungeOffset = dir * 6f;
+        _heroLungeT = 0f;
+    }
+
+    private void SpawnPopup(GridSize size, int cell, string text, Color color)
+    {
+        if (!size.ContainsCell(cell))
+            return;
+
+        _popups.Add(new FloatingPopup
+        {
+            WorldPos = CellToCenter(size, cell),
+            Text = text,
+            Color = color
+        });
+    }
+
+    private static Vector2 CellToCenter(GridSize size, int cell)
+    {
+        var pt = size.CellToPoint(cell);
+        return new Vector2((pt.X + 0.5f) * TileBaseSize, (pt.Y + 0.5f) * TileBaseSize);
+    }
+}
