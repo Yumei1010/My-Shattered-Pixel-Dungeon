@@ -111,6 +111,11 @@ public sealed record MobSaveDto
     public int DrMax { get; init; }
     public int ExpReward { get; init; }
     public int MaxExpLevel { get; init; }
+    public float MoveSpeed { get; init; } = 1.0f;
+    public bool Flying { get; init; }
+    public bool IsBoss { get; init; }
+    public int PumpedUp { get; init; }
+    public int SplitGeneration { get; init; }
     public string AiStateId { get; init; } = string.Empty;
     public int TargetCell { get; init; }
     public bool SawHeroLastTurn { get; init; }
@@ -131,6 +136,14 @@ public sealed record GroundItemSaveDto
     public int Cell { get; init; }
 }
 
+public sealed record TrapSaveDto
+{
+    public int Cell { get; init; }
+    public string KindId { get; init; } = string.Empty;
+    public bool Visible { get; init; }
+    public bool Active { get; init; } = true;
+}
+
 public sealed record FloorSaveDto
 {
     public int Depth { get; init; }
@@ -140,11 +153,15 @@ public sealed record FloorSaveDto
     public int Height { get; init; }
     public int EntranceCell { get; init; }
     public int ExitCell { get; init; }
+    public bool IsBossFloor { get; init; }
+    public bool IsLocked { get; init; }
+    public bool BossDefeated { get; init; }
     public List<int> Terrain { get; init; } = [];
     public List<byte> TileVariance { get; init; } = [];
     public List<bool> Visible { get; init; } = [];
     public List<bool> Visited { get; init; } = [];
     public List<bool> Mapped { get; init; } = [];
+    public List<TrapSaveDto> Traps { get; init; } = [];
     public List<MobSaveDto> Mobs { get; init; } = [];
     public List<GroundItemSaveDto> Items { get; init; } = [];
 }

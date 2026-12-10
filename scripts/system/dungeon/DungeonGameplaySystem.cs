@@ -22,6 +22,7 @@ using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
 using MyShatteredPixelDungeon.scripts.world.pathfinding;
 using MyShatteredPixelDungeon.scripts.world.random;
+using MyShatteredPixelDungeon.scripts.world.traps;
 using MyShatteredPixelDungeon.scripts.world.visibility;
 
 namespace MyShatteredPixelDungeon.scripts.system.dungeon;
@@ -281,16 +282,20 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 return ExecuteDropItem(runId, dungeon, floor, hero, intent.ItemId, intent.Quantity, feedback);
 
             case HeroIntentKind.ThrowItem:
-                return ExecuteThrowItem(runId, dungeon, floor, hero, actors, rng, intent.ItemId, intent.TargetCell, feedback);
+                return ExecuteThrowItem(runId, dungeon, floor, hero, actors, simulation, rng, intent.ItemId, intent.TargetCell, feedback);
 
             case HeroIntentKind.DescendStairs:
                 if (hero.Cell != floor.ExitCell)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "需要站在向下楼梯上才能前往下一层。");
+                if (floor.IsLocked)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "Boss 战进行中，出口楼梯已被封锁！击败粘咕后方可解除。");
                 return TransitionToDepth(runId, floor.Depth + 1, arrivingFromAbove: true, dungeon, actors, simulation, randomModel, feedback);
 
             case HeroIntentKind.AscendStairs:
                 if (hero.Cell != floor.EntranceCell)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "需要站在向上楼梯上才能返回上一层。");
+                if (floor.IsLocked)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "Boss 战进行中，入口楼梯已被封锁！击败粘咕后方可解除。");
                 if (floor.Depth <= 1)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "没有拿到 _Yendor 护符_ 之前无法离开地牢。");
                 return TransitionToDepth(runId, floor.Depth - 1, arrivingFromAbove: false, dungeon, actors, simulation, randomModel, feedback);
@@ -309,7 +314,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
 
                 var targetCell = floor.Size.PointToCell(nx, ny);
-                return ExecuteHeroStepIntoCell(runId, dungeon, floor, hero, actors, rng, targetCell, feedback);
+                return ExecuteHeroStepIntoCell(runId, dungeon, floor, hero, actors, simulation, rng, targetCell, feedback);
             }
 
             case HeroIntentKind.MoveToCell:
@@ -321,9 +326,17 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (intent.TargetCell == hero.Cell)
                 {
                     if (hero.Cell == floor.ExitCell)
+                    {
+                        if (floor.IsLocked)
+                            return (false, 0f, false, RunReasonCodes.InvalidTarget, "Boss 战进行中，出口楼梯已被封锁！击败粘咕后方可解除。");
                         return TransitionToDepth(runId, floor.Depth + 1, arrivingFromAbove: true, dungeon, actors, simulation, randomModel, feedback);
+                    }
                     if (hero.Cell == floor.EntranceCell && floor.Depth > 1)
+                    {
+                        if (floor.IsLocked)
+                            return (false, 0f, false, RunReasonCodes.InvalidTarget, "Boss 战进行中，入口楼梯已被封锁！击败粘咕后方可解除。");
                         return TransitionToDepth(runId, floor.Depth - 1, arrivingFromAbove: false, dungeon, actors, simulation, randomModel, feedback);
+                    }
 
                     hero.JustMovedThroughDoor = false;
                     TryPickupAtCell(runId, dungeon, floor, hero, hero.Cell, feedback);
@@ -339,12 +352,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     var occupied = BuildOccupiedMobMask(floor);
                     var reachTrace = Ballistica.Cast(floor.Size, floor.Terrain, occupied, hero.Cell, intent.TargetCell, BallisticaFlags.Projectile);
                     if (reachTrace.CollisionPos == intent.TargetCell)
-                        return ExecuteHeroStepIntoCell(runId, dungeon, floor, hero, actors, rng, intent.TargetCell, feedback);
+                        return ExecuteHeroStepIntoCell(runId, dungeon, floor, hero, actors, simulation, rng, intent.TargetCell, feedback);
                 }
 
                 // 若点击相邻格，直接走一步或攻击。
                 if (IsAdjacent(floor.Size, hero.Cell, intent.TargetCell))
-                    return ExecuteHeroStepIntoCell(runId, dungeon, floor, hero, actors, rng, intent.TargetCell, feedback);
+                    return ExecuteHeroStepIntoCell(runId, dungeon, floor, hero, actors, simulation, rng, intent.TargetCell, feedback);
 
                 // 远程点击：用 GridPathfinder 沿已探索或当前可达格子走出 1 步。
                 var passable = BuildHeroPassableMask(floor, intent.TargetCell);
@@ -352,7 +365,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (nextCell is not { } stepCell)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
 
-                return ExecuteHeroStepIntoCell(runId, dungeon, floor, hero, actors, rng, stepCell, feedback);
+                return ExecuteHeroStepIntoCell(runId, dungeon, floor, hero, actors, simulation, rng, stepCell, feedback);
             }
 
             default:
@@ -366,6 +379,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         FloorRuntimeState floor,
         HeroState hero,
         ActorModel actors,
+        SimulationModel simulation,
         IRandomStream rng,
         int targetCell,
         List<DungeonFeedbackEvent> feedback)
@@ -387,20 +401,23 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                                  || !targetMob.SawHeroLastTurn
                                  || hero.JustMovedThroughDoor);
             hero.JustMovedThroughDoor = false;
-            ResolveHeroAttack(runId, dungeon, floor, hero, targetMob, actors, rng, isSurprise, feedback);
+            ResolveHeroAttack(runId, dungeon, floor, hero, targetMob, actors, simulation, rng, isSurprise, feedback);
             var attackDelay = EquipmentRules.ComputeWeaponDelayFactor(equippedWeapon?.Definition, equippedWeapon?.Level ?? 0, hero.Strength);
             return (true, MathF.Max(0.25f, attackDelay), false, null, null);
         }
 
-        // 2. 地形通行性校验（拒绝前绝不修改英雄朝向等状态）
+        // 2. 地形通行性校验（允许主动踩上可见陷阱，但不可踩深渊/墙）
         var terrain = floor.Terrain[targetCell];
-        if ((TerrainRules.GetBaseFlags(terrain) & TerrainFlags.Passable) == 0)
+        var tFlags = TerrainRules.GetBaseFlags(terrain);
+        var canStepOn = (tFlags & TerrainFlags.Passable) != 0
+                        || ((tFlags & TerrainFlags.Avoid) != 0 && (tFlags & TerrainFlags.Pit) == 0);
+        if (!canStepOn)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
 
         if (toPt.X < fromPt.X) hero.FacingLeft = true;
         else if (toPt.X > fromPt.X) hero.FacingLeft = false;
 
-        // 3. 移动成功：处理开门、踩高草、自动拾取
+        // 3. 移动成功：处理开门、踩高草、自动拾取与陷阱触发
         var prevCell = hero.Cell;
         hero.Cell = targetCell;
         hero.JustMovedThroughDoor = false;
@@ -432,11 +449,19 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         TryPickupAtCell(runId, dungeon, floor, hero, targetCell, feedback);
+        TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, targetCell, rng, feedback);
 
-        if (targetCell == floor.ExitCell)
-            dungeon.AppendLog(runId, "你来到了通往下一层的楼梯，点击脚下或按 _E_ 下楼。");
-        else if (targetCell == floor.EntranceCell && floor.Depth > 1)
-            dungeon.AppendLog(runId, "你来到了返回上一层的楼梯，点击脚下或按 _E_ 上楼。");
+        if (hero.IsAlive)
+        {
+            if (targetCell == floor.ExitCell)
+                dungeon.AppendLog(runId, floor.IsLocked
+                    ? "Boss 战进行中，出口楼梯目前被封印，击败 _粘咕_ 即可解除。"
+                    : "你来到了通往下一层的楼梯，点击脚下或按 _E_ 下楼。");
+            else if (targetCell == floor.EntranceCell && floor.Depth > 1)
+                dungeon.AppendLog(runId, floor.IsLocked
+                    ? "Boss 战进行中，入口楼梯目前被封印！"
+                    : "你来到了返回上一层的楼梯，点击脚下或按 _E_ 上楼。");
+        }
 
         dungeon.TouchMutation(runId);
         var armor = hero.EquippedArmor;
@@ -451,6 +476,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         HeroState hero,
         MobState mob,
         ActorModel actors,
+        SimulationModel simulation,
         IRandomStream rng,
         bool isSurprise,
         List<DungeonFeedbackEvent> feedback)
@@ -461,11 +487,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var effectiveAtk = hero.AttackSkill * EquipmentRules.ComputeWeaponAccuracyFactor(weaponDef, weaponLvl, hero.Strength);
         var excessStrMax = EquipmentRules.ComputeWeaponExcessStrBonusMax(weaponDef, weaponLvl, hero.Strength);
         var surpriseFloor = weaponDef?.SurpriseDamageFloorRatio ?? 0.5f;
+        var effectiveMobDef = mob.IsEnraged ? (int)(mob.DefenseSkill * 1.5f) : mob.DefenseSkill;
 
         var outcome = CombatRules.RollAttack(
             rng,
             effectiveAtk,
-            mob.DefenseSkill,
+            effectiveMobDef,
             hero.WeaponMin,
             hero.WeaponMax,
             mob.DrMax,
@@ -473,12 +500,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             excessStrBonusMax: excessStrMax,
             surpriseFloorRatio: surpriseFloor);
 
-        // 任何攻击都会惊醒沉睡怪物
+        // 任何攻击都会惊醒沉睡怪物（若为 Boss 则立即锁定楼层）
         if (mob.AiState == MobAiState.Sleeping)
         {
             mob.AiState = MobAiState.Hunting;
             mob.TargetCell = hero.Cell;
         }
+        if (mob.IsBoss)
+            EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
 
         if (!outcome.Hit)
         {
@@ -504,8 +533,76 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
         }
+        else if (mob.Kind == MobKind.Swarm && mob.Hp >= 2)
+        {
+            TrySplitSwarm(runId, dungeon, floor, mob, actors, simulation.Now, rng, feedback);
+        }
 
         dungeon.TouchMutation(runId);
+    }
+
+    private static void TrySplitSwarm(
+        RunId runId,
+        DungeonModel dungeon,
+        FloorRuntimeState floor,
+        MobState parent,
+        ActorModel actors,
+        float simNow,
+        IRandomStream rng,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        var pt = floor.Size.CellToPoint(parent.Cell);
+        var candidates = new List<int>(4);
+        ReadOnlySpan<(int Dx, int Dy)> orth = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        var heroCell = dungeon.Hero!.Cell;
+        foreach (var (dx, dy) in orth)
+        {
+            var nx = pt.X + dx;
+            var ny = pt.Y + dy;
+            if (!floor.Size.ContainsPoint(nx, ny))
+                continue;
+            var cell = floor.Size.PointToCell(nx, ny);
+            if (cell == heroCell || FindAliveMobAt(floor, cell) is not null)
+                continue;
+            var flags = TerrainRules.GetBaseFlags(floor.Terrain[cell]);
+            if ((flags & TerrainFlags.Solid) != 0)
+                continue;
+            if ((flags & (TerrainFlags.Passable | TerrainFlags.Avoid)) != 0)
+                candidates.Add(cell);
+        }
+
+        if (candidates.Count == 0)
+            return;
+
+        var cloneCell = candidates[rng.NextInt(candidates.Count)];
+        var cloneHp = parent.Hp / 2;
+        if (cloneHp <= 0)
+            return;
+
+        parent.Hp -= cloneHp;
+        var cloneId = actors.AllocateActorId(runId);
+        var clone = MobState.Create(cloneId, MobKind.Swarm, cloneCell);
+        clone.Hp = cloneHp;
+        clone.ExpReward = 0;
+        clone.SplitGeneration = parent.SplitGeneration + 1;
+        clone.AiState = MobAiState.Hunting;
+        clone.TargetCell = heroCell;
+        clone.SawHeroLastTurn = true;
+        clone.NextBuffTickTime = MathF.Floor(simNow) + 1.0f;
+
+        // 按原版 Swarm.split 复制燃烧与部分中毒状态
+        foreach (var b in parent.Buffs)
+        {
+            if (b.Kind == BuffKind.Burning)
+                BuffRules.ApplyBurning(clone.Buffs, b.Remaining);
+            else if (b.Kind == BuffKind.Poison)
+                BuffRules.ApplyPoison(clone.Buffs, MathF.Min(3f, b.Remaining));
+        }
+
+        floor.Mobs[cloneId] = clone;
+        actors.RegisterActor(runId, cloneId, simNow, delay: 1.0f, ActorPriorities.Mob, dungeon.AllocateRegistrationOrder(runId));
+        dungeon.AppendLog(runId, "受到攻击的 _苍蝇群_ 分裂成了两群！");
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobSplit, parent.Cell, cloneCell, cloneHp, "分裂!"));
     }
 
     private static void HandleMobDeath(
@@ -520,6 +617,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     {
         actors.RemoveActor(runId, mob.ActorId);
         mob.Buffs.Clear();
+        mob.PumpedUp = 0;
         dungeon.AppendLog(runId, $"你击败了 _{mob.NameZh}_！");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobDied, hero.Cell, mob.Cell, 0, mob.NameZh));
 
@@ -531,10 +629,76 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             mob.StuckMissiles.Clear();
         }
 
-        if (hero.Level <= mob.MaxExpLevel)
+        if (hero.Level <= mob.MaxExpLevel && mob.ExpReward > 0)
         {
             hero.Exp += mob.ExpReward;
             CheckHeroLevelUp(runId, dungeon, hero, feedback);
+        }
+
+        // Boss 粘咕阵亡：解除第 5 层封印、奖励丰厚战利品并触发 BossSlain！
+        if (mob.IsBoss)
+        {
+            floor.IsLocked = false;
+            floor.BossDefeated = true;
+            dungeon.AppendLog(runId, "_你击败了下水道之王 粘咕！_ 楼梯封印已彻底解除，下水道章节征服达成！");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossSlain, hero.Cell, mob.Cell, 0, "BOSS 击败!"));
+
+            floor.Items.Add(new GroundItemState
+            {
+                ItemId = dungeon.AllocateItemId(runId),
+                Kind = GroundItemKind.UpgradeScroll,
+                DefinitionId = ItemDefinitionId.ScrollUpgrade,
+                Quantity = 1,
+                Identified = true,
+                Cell = mob.Cell
+            });
+            floor.Items.Add(new GroundItemState
+            {
+                ItemId = dungeon.AllocateItemId(runId),
+                Kind = GroundItemKind.HealingPotion,
+                DefinitionId = ItemDefinitionId.PotionHealing,
+                Quantity = 1,
+                Identified = true,
+                Cell = mob.Cell
+            });
+            floor.Items.Add(new GroundItemState
+            {
+                ItemId = dungeon.AllocateItemId(runId),
+                Kind = GroundItemKind.Gold,
+                DefinitionId = ItemDefinitionId.Gold,
+                Quantity = 100,
+                Identified = true,
+                Cell = mob.Cell
+            });
+            return;
+        }
+
+        // 苍蝇群按代数衰减概率掉落治疗药水（1 / (6 * (generation + 1))）
+        if (mob.Kind == MobKind.Swarm && rng.NextFloat() < 1f / (6f * (mob.SplitGeneration + 1)))
+        {
+            floor.Items.Add(new GroundItemState
+            {
+                ItemId = dungeon.AllocateItemId(runId),
+                Kind = GroundItemKind.HealingPotion,
+                DefinitionId = ItemDefinitionId.PotionHealing,
+                Quantity = 1,
+                Identified = true,
+                Cell = mob.Cell
+            });
+        }
+
+        // 巨蟹按原版 1/6 概率掉落食物补给
+        if (mob.Kind == MobKind.Crab && hero.Level <= mob.MaxExpLevel + 2 && rng.NextInt(6) == 0)
+        {
+            floor.Items.Add(new GroundItemState
+            {
+                ItemId = dungeon.AllocateItemId(runId),
+                Kind = GroundItemKind.Ration,
+                DefinitionId = ItemDefinitionId.Ration,
+                Quantity = 1,
+                Identified = true,
+                Cell = mob.Cell
+            });
         }
 
         // 概率掉落金币
@@ -571,7 +735,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     private void PerformSearch(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, List<DungeonFeedbackEvent> feedback)
     {
         var pt = floor.Size.CellToPoint(hero.Cell);
-        var foundCount = 0;
+        var foundDoors = 0;
+        var foundTraps = 0;
 
         for (var dy = -2; dy <= 2; dy++)
         {
@@ -586,15 +751,30 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (floor.Terrain[idx] == TerrainType.SecretDoor)
                 {
                     floor.Terrain[idx] = TerrainType.Door;
-                    foundCount++;
+                    foundDoors++;
                     feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.SecretFound, hero.Cell, idx, 0, "发现暗门!"));
+                }
+                else if (floor.Terrain[idx] == TerrainType.SecretTrap && floor.Traps.TryGetValue(idx, out var hiddenTrap))
+                {
+                    floor.Terrain[idx] = hiddenTrap.Active ? TerrainType.Trap : TerrainType.InactiveTrap;
+                    hiddenTrap.Visible = true;
+                    foundTraps++;
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.SecretFound, hero.Cell, idx, 0, "发现陷阱!"));
                 }
             }
         }
 
-        dungeon.AppendLog(runId, foundCount > 0
-            ? $"你在周围仔细搜索，发现了 _{foundCount}_ 扇隐藏暗门！"
-            : "你在周围仔细搜索，没有发现隐藏机关。");
+        if (foundDoors > 0 || foundTraps > 0)
+        {
+            var parts = new List<string>(2);
+            if (foundDoors > 0) parts.Add($"_{foundDoors}_ 扇隐藏暗门");
+            if (foundTraps > 0) parts.Add($"_{foundTraps}_ 处隐藏陷阱");
+            dungeon.AppendLog(runId, $"你在周围仔细搜索，发现了 {string.Join("和 ", parts)}！");
+        }
+        else
+        {
+            dungeon.AppendLog(runId, "你在周围仔细搜索，没有发现隐藏机关。");
+        }
 
         // 原版搜索在 2 回合耗时之外额外增加 4 点饥饿度（总计 6 点）。
         var hungerRes = BuffRules.AffectHunger(hero.Hunger, -HeroHungerState.SearchExtraHunger, hero.MaxHp);
@@ -848,6 +1028,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         FloorRuntimeState floor,
         HeroState hero,
         ActorModel actors,
+        SimulationModel simulation,
         IRandomStream rng,
         int itemId,
         int targetCell,
@@ -857,12 +1038,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择英雄周围或视线内的有效投掷目标。");
 
         var sourceStack = hero.Belongings.FindInBackpack(itemId);
-        if (sourceStack is null || sourceStack.Definition.Category != ItemCategory.MissileWeapon)
-            return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中未找到可用的投掷武器。");
+        if (sourceStack is null)
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中未找到指定的投掷物品。");
 
+        var isMissile = sourceStack.Definition.Category == ItemCategory.MissileWeapon;
         var isStackedThrow = sourceStack.Quantity > 1;
         if (!hero.Belongings.TrySplitOrRemoveFromBackpack(itemId, 1, () => dungeon.AllocateItemId(runId), out var thrown) || thrown is null)
-            return (false, 0f, false, RunReasonCodes.InvalidTarget, "无法取出投掷武器。");
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "无法取出投掷物品。");
 
         var parentStack = isStackedThrow ? sourceStack : null;
         var def = thrown.Definition;
@@ -879,10 +1061,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, hero.Cell, hitCell, 0, def.Id));
 
         var targetMob = FindAliveMobAt(floor, hitCell);
-        if (targetMob is null)
+        if (!isMissile || targetMob is null)
         {
             floor.Items.Add(GroundItemState.FromItemInstance(thrown, hitCell));
             dungeon.AppendLog(runId, $"你将 _{def.NameZh}_ 掷向了远处。");
+            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
             dungeon.TouchMutation(runId);
             return (true, EquipmentRules.ThrowTime, false, null, null);
         }
@@ -893,11 +1076,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var excessStrMax = EquipmentRules.ComputeMissileExcessStrBonusMax(def, thrown.Level, hero.Strength);
         var canSurprise = EquipmentRules.CanMissileSurpriseAttack(def, thrown.Level, hero.Strength);
         var isSurprise = canSurprise && (targetMob.AiState == MobAiState.Sleeping || !targetMob.SawHeroLastTurn);
+        var effectiveMobDef = targetMob.IsEnraged ? (int)(targetMob.DefenseSkill * 1.5f) : targetMob.DefenseSkill;
 
         var outcome = CombatRules.RollAttack(
             rng,
             effectiveAtk,
-            targetMob.DefenseSkill,
+            effectiveMobDef,
             EquipmentRules.ComputeMissileMin(def, thrown.Level),
             EquipmentRules.ComputeMissileMax(def, thrown.Level),
             targetMob.DrMax,
@@ -910,12 +1094,15 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             targetMob.AiState = MobAiState.Hunting;
             targetMob.TargetCell = hero.Cell;
         }
+        if (targetMob.IsBoss)
+            EnsureBossFloorLocked(runId, dungeon, floor, targetMob, feedback);
 
         if (!outcome.Hit)
         {
             floor.Items.Add(GroundItemState.FromItemInstance(thrown, hitCell));
             dungeon.AppendLog(runId, $"{targetMob.NameZh} 闪开了你投出的 _{def.NameZh}_。");
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, targetMob.Cell, 0, "闪避"));
+            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
             dungeon.TouchMutation(runId);
             return (true, MathF.Max(0.25f, EquipmentRules.ComputeMissileDelayFactor(def, thrown.Level, hero.Strength)), false, null, null);
         }
@@ -973,10 +1160,17 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         else
         {
             floor.Items.Add(GroundItemState.FromItemInstance(thrown, hitCell));
+            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
         }
 
         if (!targetMob.IsAlive)
+        {
             HandleMobDeath(runId, dungeon, floor, hero, targetMob, actors, rng, feedback);
+        }
+        else if (targetMob.Kind == MobKind.Swarm && targetMob.Hp >= 2)
+        {
+            TrySplitSwarm(runId, dungeon, floor, targetMob, actors, simulation.Now, rng, feedback);
+        }
 
         dungeon.TouchMutation(runId);
         var delay = EquipmentRules.ComputeMissileDelayFactor(def, thrown.Level, hero.Strength);
@@ -994,7 +1188,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         List<DungeonFeedbackEvent> feedback)
     {
         if (targetDepth < 1 || targetDepth > 5)
-            return (false, 0f, false, RunReasonCodes.InvalidTarget, "下水道 5 层更深处的区域将在后续章节解锁！");
+        {
+            var msg = dungeon.CurrentFloor.BossDefeated
+                ? "下水道章节已征服！监狱区域（第 6 层起）将在 M4 章节开放。"
+                : "下水道 5 层更深处的区域将在后续章节解锁！";
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, msg);
+        }
 
         if (!dungeon.TryGetFloor(targetDepth, out var targetFloor))
         {
@@ -1013,6 +1212,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         dungeon.AppendLog(runId, arrivingFromAbove
             ? $"你顺着楼梯深入了 _下水道第 {targetDepth} 层_。"
             : $"你沿楼梯返回了 _下水道第 {targetDepth} 层_。");
+        if (targetDepth == 5 && arrivingFromAbove && !targetFloor.BossDefeated)
+            dungeon.AppendLog(runId, "空气中弥漫着刺鼻的淤泥恶臭……下水道之王 _粘咕_ 就潜伏在深处！");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.FloorChanged, hero.Cell, hero.Cell, targetDepth, $"第 {targetDepth} 层"));
         return (true, 0f, true, null, null);
     }
@@ -1031,6 +1232,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         // 先刷新 Hero 行动后的 FOV，供本轮怪物感知判定使用。
         RecomputeHeroFov(floor, hero.Cell);
+
+        if (!hero.IsAlive)
+        {
+            simulation.MarkTerminated(runId, SimulationPhase.Stopped);
+            return;
+        }
 
         if (actors.TryGetEntry(hero.ActorId, out var heroEntry))
         {
@@ -1054,15 +1261,16 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     return SimulationStepDirective.Continue();
                 }
 
-                RunMobTurn(runId, dungeon, floor, hero, mob, rng, feedback);
-                actors.UpdateTime(runId, mob.ActorId, ActorTimeRules.SpendConstant(entry.Time, 1.0f));
+                var mobCost = RunMobTurn(runId, dungeon, floor, hero, actors, mob, rng, feedback);
+                if (mob.IsAlive)
+                    actors.UpdateTime(runId, mob.ActorId, ActorTimeRules.SpendConstant(entry.Time, mobCost));
 
                 if (!hero.IsAlive)
                     return SimulationStepDirective.StopRun("hero_died");
 
                 return SimulationStepDirective.Continue();
             },
-            stepBudget: 128);
+            stepBudget: 256);
 
         // 按权威模拟时钟整点（TICK=1f）依次推进英雄与怪物的持续治疗、自然回血、饥饿度与异常状态 Buff。
         PumpBuffsAndHungerUpTo(runId, dungeon, floor, hero, actors, simulation.Now, rng, feedback);
@@ -1103,11 +1311,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (regen > 0)
                 hero.Hp += regen;
 
-            // 饥饿度与饿晕扣血
-            var hungerRes = BuffRules.TickHungerOneTurn(hero.Hunger, hero.MaxHp);
-            ApplyHungerTickOutcome(runId, dungeon, hero, hungerRes, feedback);
-            if (!hero.IsAlive)
-                break;
+            // 饥饿度与饿晕扣血（Boss 封锁楼层期间按原版 LockedFloor 暂停饥饿消耗）
+            if (!floor.IsLocked)
+            {
+                var hungerRes = BuffRules.TickHungerOneTurn(hero.Hunger, hero.MaxHp);
+                ApplyHungerTickOutcome(runId, dungeon, hero, hungerRes, feedback);
+                if (!hero.IsAlive)
+                    break;
+            }
 
             // 流血 / 燃烧 / 中毒 / 苛性淤泥结算（按原版检查踩水熄灭与清洗）
             var onWater = floor.Terrain[hero.Cell] == TerrainType.Water;
@@ -1145,7 +1356,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         // 2. 当前楼层存活怪物的持续状态 Buff 结算
-        foreach (var mob in floor.Mobs.Values.OrderBy(m => m.ActorId.Value))
+        foreach (var mob in floor.Mobs.Values.OrderBy(m => m.ActorId.Value).ToList())
         {
             if (!mob.IsAlive)
                 continue;
@@ -1159,7 +1370,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             while (mob.IsAlive && mob.Buffs.Count > 0 && mob.NextBuffTickTime <= simNow + 0.0005f)
             {
                 mob.NextBuffTickTime += 1.0f;
-                var mobOnWater = floor.Terrain[mob.Cell] == TerrainType.Water;
+                var mobOnWater = !mob.Flying && floor.Terrain[mob.Cell] == TerrainType.Water;
                 for (var i = mob.Buffs.Count - 1; i >= 0; i--)
                 {
                     var buff = mob.Buffs[i];
@@ -1219,27 +1430,42 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
     }
 
-    private void RunMobTurn(
+    private float RunMobTurn(
         RunId runId,
         DungeonModel dungeon,
         FloorRuntimeState floor,
         HeroState hero,
+        ActorModel actors,
         MobState mob,
         IRandomStream rng,
         List<DungeonFeedbackEvent> feedback)
     {
+        // 原版 Goo.act：非飞行状态下站在积水格上每回合回复 1 点生命。
+        if (mob.Kind == MobKind.Goo && !mob.Flying && floor.Terrain[mob.Cell] == TerrainType.Water && mob.Hp < mob.MaxHp)
+        {
+            mob.Hp = Math.Min(mob.MaxHp, mob.Hp + 1);
+            if (floor.Visibility.IsVisible(mob.Cell))
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobHealed, mob.Cell, mob.Cell, 1, "+1"));
+            dungeon.TouchMutation(runId);
+        }
+
         var canSeeHero = floor.Visibility.IsVisible(mob.Cell) && ChebyshevDistance(floor.Size, mob.Cell, hero.Cell) <= 8;
 
         if (mob.AiState == MobAiState.Sleeping)
         {
-            if (canSeeHero && (ChebyshevDistance(floor.Size, mob.Cell, hero.Cell) <= 4 || rng.NextInt(3) == 0))
+            if (canSeeHero && (ChebyshevDistance(floor.Size, mob.Cell, hero.Cell) <= 4 || mob.IsBoss || rng.NextInt(3) == 0))
             {
                 mob.AiState = MobAiState.Hunting;
                 mob.TargetCell = hero.Cell;
                 mob.SawHeroLastTurn = true;
+                if (mob.IsBoss)
+                    EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
             }
-            return;
+            return 1.0f;
         }
+
+        if (mob.IsBoss)
+            EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
 
         if (canSeeHero)
         {
@@ -1252,18 +1478,67 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             mob.SawHeroLastTurn = false;
         }
 
+        if (mob.AiState != MobAiState.Hunting && mob.PumpedUp > 0)
+            mob.PumpedUp = 0;
+
+        var moveTime = 1.0f / MathF.Max(0.25f, mob.MoveSpeed);
+
         if (mob.AiState == MobAiState.Hunting)
         {
-            if (IsAdjacent(floor.Size, mob.Cell, hero.Cell))
+            if (mob.Kind == MobKind.Goo)
+            {
+                var canAttack = mob.PumpedUp > 0
+                    ? CanGooPumpedAttack(floor, mob.Cell, hero.Cell)
+                    : IsAdjacent(floor.Size, mob.Cell, hero.Cell);
+
+                if (canAttack)
+                {
+                    FaceTowards(floor.Size, mob, hero.Cell);
+                    if (mob.PumpedUp == 0)
+                    {
+                        if (rng.NextInt(mob.IsEnraged ? 2 : 5) == 0)
+                        {
+                            mob.PumpedUp = 1;
+                            dungeon.AppendLog(runId, "_粘咕开始剧烈膨胀蓄力！_ 快离开它的 2 格范围或躲到石柱后打断视线！");
+                            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossPumpUp, mob.Cell, mob.Cell, 1, "蓄力!!!"));
+                            dungeon.TouchMutation(runId);
+                            return 1.0f;
+                        }
+
+                        ResolveMobAttack(runId, dungeon, hero, mob, rng, feedback, isPumpedSlam: false);
+                        return 1.0f;
+                    }
+
+                    if (mob.PumpedUp == 1)
+                    {
+                        mob.PumpedUp = 2;
+                        dungeon.AppendLog(runId, "_粘咕蓄力已达顶点（2/2）！_ 立刻撤出 2 格或绕柱阻挡视线！");
+                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossPumpUp, mob.Cell, mob.Cell, 2, "即将爆发!!!"));
+                        dungeon.TouchMutation(runId);
+                        return 1.0f;
+                    }
+
+                    ResolveMobAttack(runId, dungeon, hero, mob, rng, feedback, isPumpedSlam: true);
+                    return 1.0f;
+                }
+
+                if (mob.PumpedUp > 0)
+                {
+                    mob.PumpedUp = 0;
+                    dungeon.AppendLog(runId, "你脱离了 _粘咕_ 的蓄力猛击范围，蓄力被打断了！");
+                    dungeon.TouchMutation(runId);
+                }
+            }
+            else if (IsAdjacent(floor.Size, mob.Cell, hero.Cell))
             {
                 FaceTowards(floor.Size, mob, hero.Cell);
-                ResolveMobAttack(runId, dungeon, hero, mob, rng, feedback);
-                return;
+                ResolveMobAttack(runId, dungeon, hero, mob, rng, feedback, isPumpedSlam: false);
+                return 1.0f;
             }
 
             if (mob.TargetCell >= 0 && mob.TargetCell != mob.Cell)
             {
-                var passable = BuildMobPassableMask(floor, hero.Cell, mob.Cell, mob.TargetCell);
+                var passable = BuildMobPassableMask(floor, hero.Cell, mob.Cell, mob.TargetCell, mob.Flying);
                 var nextCell = _pathfinder.GetStep(floor.Size, mob.Cell, mob.TargetCell, passable);
                 if (nextCell is { } step && step != hero.Cell && FindAliveMobAt(floor, step) is null)
                 {
@@ -1275,8 +1550,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         if (floor.Visibility.IsVisible(step))
                             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, step, step));
                     }
+                    if (!mob.Flying)
+                        TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, step, rng, feedback);
                     dungeon.TouchMutation(runId);
-                    return;
+                    return moveTime;
                 }
             }
 
@@ -1287,27 +1564,55 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
         }
 
-        // Wandering：小概率随机走 1 格
-        if (mob.AiState == MobAiState.Wandering && rng.NextInt(2) == 0)
+        // Wandering：若被警报陷阱吸引至目标点，沿最短路靠近；否则小概率随机走 1 格
+        if (mob.AiState == MobAiState.Wandering)
         {
-            var pt = floor.Size.CellToPoint(mob.Cell);
-            var dx = rng.NextInt(-1, 2);
-            var dy = rng.NextInt(-1, 2);
-            if ((dx != 0 || dy != 0) && floor.Size.ContainsPoint(pt.X + dx, pt.Y + dy))
+            if (mob.TargetCell >= 0 && mob.TargetCell != mob.Cell)
             {
-                var next = floor.Size.PointToCell(pt.X + dx, pt.Y + dy);
-                if (next != hero.Cell
-                    && FindAliveMobAt(floor, next) is null
-                    && (TerrainRules.GetBaseFlags(floor.Terrain[next]) & TerrainFlags.Passable) != 0)
+                var passable = BuildMobPassableMask(floor, hero.Cell, mob.Cell, mob.TargetCell, mob.Flying);
+                var nextCell = _pathfinder.GetStep(floor.Size, mob.Cell, mob.TargetCell, passable);
+                if (nextCell is { } step && step != hero.Cell && FindAliveMobAt(floor, step) is null)
                 {
-                    FaceTowards(floor.Size, mob, next);
-                    mob.Cell = next;
-                    if (floor.Terrain[next] == TerrainType.Door)
-                        floor.Terrain[next] = TerrainType.OpenDoor;
+                    FaceTowards(floor.Size, mob, step);
+                    mob.Cell = step;
+                    if (floor.Terrain[step] == TerrainType.Door)
+                        floor.Terrain[step] = TerrainType.OpenDoor;
+                    if (mob.Cell == mob.TargetCell)
+                        mob.TargetCell = -1;
+                    if (!mob.Flying)
+                        TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, step, rng, feedback);
                     dungeon.TouchMutation(runId);
+                    return moveTime;
+                }
+                mob.TargetCell = -1;
+            }
+            else if (rng.NextInt(2) == 0)
+            {
+                var pt = floor.Size.CellToPoint(mob.Cell);
+                var dx = rng.NextInt(-1, 2);
+                var dy = rng.NextInt(-1, 2);
+                if ((dx != 0 || dy != 0) && floor.Size.ContainsPoint(pt.X + dx, pt.Y + dy))
+                {
+                    var next = floor.Size.PointToCell(pt.X + dx, pt.Y + dy);
+                    var nextFlags = TerrainRules.GetBaseFlags(floor.Terrain[next]);
+                    var stepAllowed = (nextFlags & TerrainFlags.Passable) != 0
+                                      || (mob.Flying && (nextFlags & TerrainFlags.Avoid) != 0);
+                    if (next != hero.Cell && FindAliveMobAt(floor, next) is null && stepAllowed)
+                    {
+                        FaceTowards(floor.Size, mob, next);
+                        mob.Cell = next;
+                        if (floor.Terrain[next] == TerrainType.Door)
+                            floor.Terrain[next] = TerrainType.OpenDoor;
+                        if (!mob.Flying)
+                            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, next, rng, feedback);
+                        dungeon.TouchMutation(runId);
+                        return moveTime;
+                    }
                 }
             }
         }
+
+        return 1.0f;
     }
 
     private void ResolveMobAttack(
@@ -1316,7 +1621,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         HeroState hero,
         MobState mob,
         IRandomStream rng,
-        List<DungeonFeedbackEvent> feedback)
+        List<DungeonFeedbackEvent> feedback,
+        bool isPumpedSlam = false)
     {
         var armor = hero.EquippedArmor;
         var armorDef = armor?.Definition;
@@ -1331,12 +1637,24 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var effectiveHeroDef = hero.DefenseSkill * EquipmentRules.ComputeArmorEvasionMultiplier(armorDef, armorLvl, hero.Strength);
         var armorDrPenalty = EquipmentRules.ComputeArmorDrPenalty(armorDef, armorLvl, hero.Strength);
 
+        var mobAtkSkill = mob.Kind == MobKind.Goo
+            ? (mob.IsEnraged ? 15 : 10) * (isPumpedSlam ? 2 : 1)
+            : mob.AttackSkill;
+        var dmgMin = mob.Kind == MobKind.Goo ? 1 : mob.DamageMin;
+        var dmgMax = mob.Kind == MobKind.Goo ? (mob.IsEnraged ? 12 : 8) : mob.DamageMax;
+        if (isPumpedSlam)
+        {
+            dmgMin *= 3;
+            dmgMax *= 3;
+            mob.PumpedUp = 0;
+        }
+
         var outcome = CombatRules.RollAttack(
             rng,
-            mob.AttackSkill,
+            mobAtkSkill,
             effectiveHeroDef,
-            mob.DamageMin,
-            mob.DamageMax,
+            dmgMin,
+            dmgMax,
             hero.ArmorDrMax,
             surpriseAttack: false,
             defenseDrMin: hero.ArmorDrMin,
@@ -1345,14 +1663,31 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         if (!outcome.Hit)
         {
-            dungeon.AppendLog(runId, $"你闪避了 {mob.NameZh} 的攻击。");
+            dungeon.AppendLog(runId, isPumpedSlam
+                ? $"你惊险闪避了 _{mob.NameZh}_ 的蓄力猛击！"
+                : $"你闪避了 {mob.NameZh} 的攻击。");
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackMiss, mob.Cell, hero.Cell, 0, "闪避"));
             return;
         }
 
         hero.Hp = Math.Max(0, hero.Hp - outcome.Damage);
-        dungeon.AppendLog(runId, $"{mob.NameZh} 攻击了你，造成 _{outcome.Damage}_ 点伤害。");
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, mob.Cell, hero.Cell, outcome.Damage, $"-{outcome.Damage}"));
+        dungeon.AppendLog(runId, isPumpedSlam
+            ? $"_{mob.NameZh}释放蓄力猛击！_ 对你造成了 _{outcome.Damage}_ 点巨额伤害！"
+            : $"{mob.NameZh} 攻击了你，造成 _{outcome.Damage}_ 点伤害。");
+        feedback.Add(new DungeonFeedbackEvent(
+            DungeonFeedbackKind.MobAttackHit,
+            mob.Cell,
+            hero.Cell,
+            outcome.Damage,
+            isPumpedSlam ? $"猛击 -{outcome.Damage}!" : $"-{outcome.Damage}"));
+
+        // 原版 Goo.attackProc：命中时 1/3 概率附加 20 回合苛性淤泥（踩水洗净）。
+        if (mob.Kind == MobKind.Goo && hero.IsAlive && rng.NextInt(3) == 0)
+        {
+            BuffRules.ApplyOoze(hero.Buffs);
+            dungeon.AppendLog(runId, "_粘咕将苛性淤泥溅到了你身上！_ 快踩入积水中洗净！");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, mob.Cell, hero.Cell, 0, "淤泥!"));
+        }
 
         if (!hero.IsAlive)
         {
@@ -1446,8 +1781,23 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             TileVariance = [.. data.TileVariance],
             EntranceCell = data.EntranceCell,
             ExitCell = data.ExitCell,
-            Visibility = new FloorVisibilityState(data.Size)
+            Visibility = new FloorVisibilityState(data.Size),
+            IsBossFloor = data.IsBossFloor
         };
+
+        if (!data.Traps.IsDefaultOrEmpty)
+        {
+            foreach (var trapSpec in data.Traps)
+            {
+                state.Traps[trapSpec.Cell] = new TrapRuntimeState
+                {
+                    Cell = trapSpec.Cell,
+                    Kind = trapSpec.Kind,
+                    Visible = trapSpec.Visible,
+                    Active = true
+                };
+            }
+        }
 
         var initialBuffTick = MathF.Floor(simNow) + 1.0f;
         foreach (var mobSpec in data.MobSpawns)
@@ -1525,10 +1875,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         return mask;
     }
 
-    private static bool[] BuildMobPassableMask(FloorRuntimeState floor, int heroCell, int selfCell, int targetCell)
+    private static bool[] BuildMobPassableMask(FloorRuntimeState floor, int heroCell, int selfCell, int targetCell, bool flying = false)
     {
         var flags = TerrainRules.BuildFlagMap(floor.Terrain);
-        var mask = TerrainRules.BuildPassableMask(flags);
+        var mask = TerrainRules.BuildPassableMask(flags, allowAvoid: flying);
         foreach (var mob in floor.Mobs.Values)
         {
             if (mob.IsAlive && mob.Cell != selfCell && mob.Cell != targetCell)

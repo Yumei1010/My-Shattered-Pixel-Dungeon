@@ -16,6 +16,7 @@ using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.system.run;
 using MyShatteredPixelDungeon.scripts.world.random;
+using MyShatteredPixelDungeon.scripts.world.traps;
 
 namespace MyShatteredPixelDungeon.scripts.system.persistence;
 
@@ -360,11 +361,24 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 Height = f.Size.Height,
                 EntranceCell = f.EntranceCell,
                 ExitCell = f.ExitCell,
+                IsBossFloor = f.IsBossFloor,
+                IsLocked = f.IsLocked,
+                BossDefeated = f.BossDefeated,
                 Terrain = f.Terrain.Select(t => (int)t).ToList(),
                 TileVariance = [.. f.TileVariance],
                 Visible = [.. f.Visibility.CaptureVisible()],
                 Visited = [.. f.Visibility.CaptureVisited()],
                 Mapped = [.. f.Visibility.CaptureMapped()],
+                Traps = f.Traps.Values
+                    .OrderBy(tr => tr.Cell)
+                    .Select(tr => new TrapSaveDto
+                    {
+                        Cell = tr.Cell,
+                        KindId = TrapCatalog.ToKindId(tr.Kind),
+                        Visible = tr.Visible,
+                        Active = tr.Active
+                    })
+                    .ToList(),
                 Mobs = f.Mobs.Values
                     .OrderBy(m => m.ActorId.Value)
                     .Select(m => new MobSaveDto
@@ -383,6 +397,11 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         DrMax = m.DrMax,
                         ExpReward = m.ExpReward,
                         MaxExpLevel = m.MaxExpLevel,
+                        MoveSpeed = m.MoveSpeed,
+                        Flying = m.Flying,
+                        IsBoss = m.IsBoss,
+                        PumpedUp = m.PumpedUp,
+                        SplitGeneration = m.SplitGeneration,
                         AiStateId = RunSaveCodec.ToMobAiStateId(m.AiState),
                         TargetCell = m.TargetCell,
                         SawHeroLastTurn = m.SawHeroLastTurn,

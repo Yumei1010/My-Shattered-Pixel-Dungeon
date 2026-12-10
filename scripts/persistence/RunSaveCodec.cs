@@ -10,6 +10,7 @@ using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.random;
+using MyShatteredPixelDungeon.scripts.world.traps;
 using MyShatteredPixelDungeon.scripts.world.visibility;
 
 namespace MyShatteredPixelDungeon.scripts.persistence;
@@ -352,8 +353,30 @@ public static class RunSaveCodec
                 TileVariance = [.. floorDto.TileVariance],
                 EntranceCell = floorDto.EntranceCell,
                 ExitCell = floorDto.ExitCell,
-                Visibility = visibility
+                Visibility = visibility,
+                IsBossFloor = floorDto.IsBossFloor,
+                IsLocked = floorDto.IsLocked,
+                BossDefeated = floorDto.BossDefeated
             };
+
+            var seenTrapCells = new HashSet<int>();
+            foreach (var trapDto in floorDto.Traps)
+            {
+                if (!size.ContainsCell(trapDto.Cell))
+                    return FailValidation($"Trap cell {trapDto.Cell} is outside {floorId} bounds.");
+                if (!seenTrapCells.Add(trapDto.Cell))
+                    return FailValidation($"Duplicate trap cell {trapDto.Cell} on {floorId}.");
+                if (!TrapCatalog.TryParseKindId(trapDto.KindId, out var trapKind))
+                    return FailValidation($"Unknown trap kind '{trapDto.KindId}' on {floorId}.");
+
+                floorState.Traps[trapDto.Cell] = new TrapRuntimeState
+                {
+                    Cell = trapDto.Cell,
+                    Kind = trapKind,
+                    Visible = trapDto.Visible,
+                    Active = trapDto.Active
+                };
+            }
 
             foreach (var mobDto in floorDto.Mobs)
             {
@@ -375,6 +398,12 @@ public static class RunSaveCodec
 
                 if (!float.IsFinite(mobDto.NextBuffTickTime) || mobDto.NextBuffTickTime < 0f)
                     return FailValidation($"Mob {mobId} NextBuffTickTime '{mobDto.NextBuffTickTime}' is invalid.");
+                if (!float.IsFinite(mobDto.MoveSpeed) || mobDto.MoveSpeed <= 0f)
+                    return FailValidation($"Mob {mobId} MoveSpeed '{mobDto.MoveSpeed}' is invalid.");
+                if (mobDto.PumpedUp < 0 || mobDto.PumpedUp > 2)
+                    return FailValidation($"Mob {mobId} PumpedUp '{mobDto.PumpedUp}' is invalid.");
+                if (mobDto.SplitGeneration < 0)
+                    return FailValidation($"Mob {mobId} SplitGeneration '{mobDto.SplitGeneration}' is invalid.");
 
                 var mobBuffs = new List<ActorBuffState>(mobDto.Buffs.Count);
                 foreach (var bDto in mobDto.Buffs)
@@ -409,6 +438,11 @@ public static class RunSaveCodec
                     DrMax = mobDto.DrMax,
                     ExpReward = mobDto.ExpReward,
                     MaxExpLevel = mobDto.MaxExpLevel,
+                    MoveSpeed = mobDto.MoveSpeed,
+                    Flying = mobDto.Flying,
+                    IsBoss = mobDto.IsBoss,
+                    PumpedUp = mobDto.PumpedUp,
+                    SplitGeneration = mobDto.SplitGeneration,
                     AiState = aiState,
                     TargetCell = mobDto.TargetCell,
                     SawHeroLastTurn = mobDto.SawHeroLastTurn,
@@ -530,6 +564,9 @@ public static class RunSaveCodec
         MobKind.Rat => "rat",
         MobKind.Snake => "snake",
         MobKind.Gnoll => "gnoll",
+        MobKind.Crab => "crab",
+        MobKind.Swarm => "swarm",
+        MobKind.Goo => "goo",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported MobKind.")
     };
 
@@ -540,6 +577,9 @@ public static class RunSaveCodec
             case "rat": kind = MobKind.Rat; return true;
             case "snake": kind = MobKind.Snake; return true;
             case "gnoll": kind = MobKind.Gnoll; return true;
+            case "crab": kind = MobKind.Crab; return true;
+            case "swarm": kind = MobKind.Swarm; return true;
+            case "goo": kind = MobKind.Goo; return true;
             default: kind = default; return false;
         }
     }
