@@ -45,6 +45,15 @@ public sealed record ActorScheduleSaveDto
     public List<ActorScheduleEntrySaveDto> Entries { get; init; } = [];
 }
 
+public sealed record ActorBuffSaveDto
+{
+    public string KindId { get; init; } = string.Empty;
+    public float Remaining { get; init; }
+    public float PercentPerTick { get; init; }
+    public int FlatPerTick { get; init; }
+    public bool Acted { get; init; }
+}
+
 public sealed record ItemInstanceSaveDto
 {
     public int ItemId { get; init; }
@@ -53,6 +62,7 @@ public sealed record ItemInstanceSaveDto
     public int Level { get; init; }
     public bool Identified { get; init; } = true;
     public bool Cursed { get; init; }
+    public float Durability { get; init; } = 100f;
 }
 
 public sealed record HeroSaveDto
@@ -74,6 +84,11 @@ public sealed record HeroSaveDto
     public int DewCharges { get; init; }
     public int MaxDewCharges { get; init; }
     public int RegenCounter { get; init; }
+    public float HungerLevel { get; init; }
+    public float HungerPartialDamage { get; init; }
+    public float HungerPartialRegen { get; init; }
+    public float NextBuffTickTime { get; init; } = 1.0f;
+    public List<ActorBuffSaveDto> Buffs { get; init; } = [];
     public ItemInstanceSaveDto? EquippedWeapon { get; init; }
     public ItemInstanceSaveDto? EquippedArmor { get; init; }
     public List<ItemInstanceSaveDto> Backpack { get; init; } = [];
@@ -99,6 +114,9 @@ public sealed record MobSaveDto
     public string AiStateId { get; init; } = string.Empty;
     public int TargetCell { get; init; }
     public bool SawHeroLastTurn { get; init; }
+    public float NextBuffTickTime { get; init; } = 1.0f;
+    public List<ActorBuffSaveDto> Buffs { get; init; } = [];
+    public List<ItemInstanceSaveDto> StuckMissiles { get; init; } = [];
 }
 
 public sealed record GroundItemSaveDto
@@ -109,6 +127,7 @@ public sealed record GroundItemSaveDto
     public int Level { get; init; }
     public bool Identified { get; init; } = true;
     public bool Cursed { get; init; }
+    public float Durability { get; init; } = 100f;
     public int Cell { get; init; }
 }
 

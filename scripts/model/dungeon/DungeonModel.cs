@@ -3,6 +3,7 @@ using GFramework.Core.Model;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.world;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.simulation.combat;
 using MyShatteredPixelDungeon.scripts.world.items;
 
@@ -60,6 +61,9 @@ public sealed class DungeonModel : AbstractModel
         var maxItemId = 0;
         foreach (var item in firstFloor.Items)
             maxItemId = Math.Max(maxItemId, item.ItemId);
+        foreach (var mob in firstFloor.Mobs.Values)
+            foreach (var stuck in mob.StuckMissiles)
+                maxItemId = Math.Max(maxItemId, stuck.ItemId);
         foreach (var item in hero.Belongings.EnumerateAllOwned())
             maxItemId = Math.Max(maxItemId, item.ItemId);
         NextItemId = maxItemId + 1;
@@ -234,7 +238,8 @@ public sealed class DungeonModel : AbstractModel
                 mob.FacingLeft,
                 mob.Hp,
                 mob.MaxHp,
-                mob.AiState == MobAiState.Sleeping));
+                mob.AiState == MobAiState.Sleeping,
+                BuildBuffSnapshots(mob.Buffs)));
         }
 
         var knownItems = ImmutableArray.CreateBuilder<GroundItemSnapshot>();
@@ -296,7 +301,13 @@ public sealed class DungeonModel : AbstractModel
             equippedWeaponSnap,
             equippedArmorSnap,
             backpackBuilder.MoveToImmutable(),
-            HeroBelongingsState.BackpackCapacity);
+            HeroBelongingsState.BackpackCapacity,
+            Hero.Hunger.Status,
+            Hero.Hunger.DisplayLevel,
+            (int)HeroHungerState.StarvingThreshold,
+            BuildBuffSnapshots(Hero.Buffs),
+            Hero.MissileCount,
+            Hero.PrimaryMissileDefinitionId);
 
         return new DungeonViewSnapshot(
             runId,
@@ -326,9 +337,12 @@ public sealed class DungeonModel : AbstractModel
         var typeKnown = belongings.IsTypeIdentified(item.DefinitionId);
         var effectiveLevel = item.Identified ? item.Level : 0;
         var knownCursed = (item.Identified || isEquipped) && item.Cursed;
-        var strReq = def.Category is ItemCategory.Weapon or ItemCategory.Armor
-            ? EquipmentRules.ComputeStrReq(def, effectiveLevel)
-            : 0;
+        var strReq = def.Category switch
+        {
+            ItemCategory.Weapon or ItemCategory.Armor => EquipmentRules.ComputeStrReq(def, effectiveLevel),
+            ItemCategory.MissileWeapon => EquipmentRules.ComputeMissileStrReq(def, effectiveLevel),
+            _ => 0
+        };
 
         string statSummary;
         if (def.Category == ItemCategory.Weapon)
@@ -347,6 +361,14 @@ public sealed class DungeonModel : AbstractModel
             statSummary = item.Identified
                 ? $"护甲减伤 {drMin}–{drMax} · 力量需求 {strReq}"
                 : $"未鉴定（基础减伤 {drMin}–{drMax} · 力量需求 {strReq}）";
+        }
+        else if (def.Category == ItemCategory.MissileWeapon)
+        {
+            var min = EquipmentRules.ComputeMissileMin(def, effectiveLevel);
+            var max = EquipmentRules.ComputeMissileMax(def, effectiveLevel);
+            var durPct = (int)MathF.Round(Math.Clamp(item.Durability, 0f, 100f));
+            var durText = EquipmentRules.ComputeMissileDurabilityPerUse(def, effectiveLevel) <= 0f ? "无限耐久" : $"耐久 {durPct}%";
+            statSummary = $"远程伤害 {min}–{max} · 力量需求 {strReq} · {durText}";
         }
         else
         {
@@ -368,7 +390,30 @@ public sealed class DungeonModel : AbstractModel
             statSummary,
             def.Upgradable,
             def.Category is ItemCategory.Weapon or ItemCategory.Armor,
-            requiresTarget);
+            requiresTarget,
+            def.Category == ItemCategory.MissileWeapon);
+    }
+
+    private static ImmutableArray<BuffSnapshot> BuildBuffSnapshots(IReadOnlyList<ActorBuffState> buffs)
+    {
+        if (buffs.Count == 0)
+            return [];
+
+        var builder = ImmutableArray.CreateBuilder<BuffSnapshot>(buffs.Count);
+        foreach (var b in buffs)
+        {
+            var desc = b.Kind switch
+            {
+                BuffKind.Healing => $"持续治疗中，剩余约 {(int)MathF.Ceiling(b.Remaining)} 点生命回复。",
+                BuffKind.Bleeding => $"流血不止（当前强度 {(int)MathF.Round(b.Remaining)}），每回合持续掉血。",
+                BuffKind.Burning => $"正在燃烧（剩余 {(int)MathF.Ceiling(b.Remaining)} 回合），踩入积水可立即熄灭。",
+                BuffKind.Poison => $"身中剧毒（剩余 {(int)MathF.Ceiling(b.Remaining)} 回合），可用治疗药水净化。",
+                BuffKind.Ooze => $"被苛性淤泥腐蚀（剩余 {(int)MathF.Ceiling(b.Remaining)} 回合），踩入积水可洗去。",
+                _ => b.NameZh
+            };
+            builder.Add(new BuffSnapshot(b.Kind, b.NameZh, b.Remaining, desc));
+        }
+        return builder.MoveToImmutable();
     }
 
     private void RequireBoundRun(RunId runId)

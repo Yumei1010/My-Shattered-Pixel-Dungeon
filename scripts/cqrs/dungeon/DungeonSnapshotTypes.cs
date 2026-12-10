@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.world;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
@@ -28,7 +29,11 @@ public enum DungeonFeedbackKind
     ItemUpgraded = 15,
     ItemIdentified = 16,
     StrengthIncreased = 17,
-    EquipmentChanged = 18
+    EquipmentChanged = 18,
+    ProjectileThrown = 19,
+    BuffDamage = 20,
+    BuffApplied = 21,
+    BuffCleared = 22
 }
 
 public readonly record struct DungeonFeedbackEvent(
@@ -37,6 +42,12 @@ public readonly record struct DungeonFeedbackEvent(
     int TargetCell,
     int Amount = 0,
     string Label = "");
+
+public sealed record BuffSnapshot(
+    BuffKind Kind,
+    string NameZh,
+    float Remaining,
+    string DescriptionZh);
 
 public sealed record ItemSnapshot(
     int ItemId,
@@ -52,7 +63,8 @@ public sealed record ItemSnapshot(
     string StatSummaryZh,
     bool Upgradable,
     bool Equippable,
-    bool RequiresTargetToUse);
+    bool RequiresTargetToUse,
+    bool Throwable = false);
 
 public sealed record HeroSnapshot(
     ActorId ActorId,
@@ -88,7 +100,13 @@ public sealed record HeroSnapshot(
     ItemSnapshot? EquippedWeapon,
     ItemSnapshot? EquippedArmor,
     ImmutableArray<ItemSnapshot> Backpack,
-    int BackpackCapacity)
+    int BackpackCapacity,
+    HungerStatus HungerStatus,
+    int HungerLevel,
+    int HungerStarvingThreshold,
+    ImmutableArray<BuffSnapshot> Buffs,
+    int MissileCount,
+    string? PrimaryMissileDefinitionId)
 {
     public bool Equals(HeroSnapshot? other)
     {
@@ -127,7 +145,13 @@ public sealed record HeroSnapshot(
                && Equals(EquippedWeapon, other.EquippedWeapon)
                && Equals(EquippedArmor, other.EquippedArmor)
                && BackpackCapacity == other.BackpackCapacity
-               && Backpack.AsSpan().SequenceEqual(other.Backpack.AsSpan());
+               && Backpack.AsSpan().SequenceEqual(other.Backpack.AsSpan())
+               && HungerStatus == other.HungerStatus
+               && HungerLevel == other.HungerLevel
+               && HungerStarvingThreshold == other.HungerStarvingThreshold
+               && Buffs.AsSpan().SequenceEqual(other.Buffs.AsSpan())
+               && MissileCount == other.MissileCount
+               && string.Equals(PrimaryMissileDefinitionId, other.PrimaryMissileDefinitionId, StringComparison.Ordinal);
     }
 
     public override int GetHashCode() => HashCode.Combine(ActorId, Cell, Hp, MaxHp, Level, Exp, Gold, Backpack.Length);
@@ -141,7 +165,27 @@ public sealed record MobSnapshot(
     bool FacingLeft,
     int Hp,
     int MaxHp,
-    bool IsSleeping);
+    bool IsSleeping,
+    ImmutableArray<BuffSnapshot> Buffs = default)
+{
+    public bool Equals(MobSnapshot? other)
+    {
+        if (ReferenceEquals(this, other)) return true;
+        if (other is null) return false;
+        return ActorId == other.ActorId
+               && Kind == other.Kind
+               && string.Equals(NameZh, other.NameZh, StringComparison.Ordinal)
+               && Cell == other.Cell
+               && FacingLeft == other.FacingLeft
+               && Hp == other.Hp
+               && MaxHp == other.MaxHp
+               && IsSleeping == other.IsSleeping
+               && (Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : Buffs.AsSpan())
+                  .SequenceEqual(other.Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : other.Buffs.AsSpan());
+    }
+
+    public override int GetHashCode() => HashCode.Combine(ActorId, Kind, Cell, Hp, MaxHp, IsSleeping);
+}
 
 public sealed record GroundItemSnapshot(
     int ItemId,

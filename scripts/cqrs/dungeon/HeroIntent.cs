@@ -15,7 +15,8 @@ public enum HeroIntentKind
     UnequipWeapon = 8,
     UnequipArmor = 9,
     UseItem = 10,
-    DropItem = 11
+    DropItem = 11,
+    ThrowItem = 12
 }
 
 public enum QuickItemKind
@@ -50,4 +51,5 @@ public sealed record HeroIntent(
     public static HeroIntent UnequipArmor() => new(HeroIntentKind.UnequipArmor);
     public static HeroIntent UseItem(int itemId, int targetItemId = 0) => new(HeroIntentKind.UseItem, ItemId: itemId, TargetItemId: targetItemId);
     public static HeroIntent Drop(int itemId, int quantity = 1) => new(HeroIntentKind.DropItem, ItemId: itemId, Quantity: quantity);
+    public static HeroIntent Throw(int itemId, int targetCell) => new(HeroIntentKind.ThrowItem, TargetCell: targetCell, ItemId: itemId);
 }

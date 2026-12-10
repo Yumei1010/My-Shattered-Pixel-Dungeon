@@ -1,5 +1,6 @@
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.world;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
@@ -51,6 +52,9 @@ public sealed class HeroState
     public int DewCharges { get; set; } = 3;
     public int MaxDewCharges { get; set; } = 20;
     public int RegenCounter { get; set; }
+    public HeroHungerState Hunger { get; } = new();
+    public List<ActorBuffState> Buffs { get; } = [];
+    public float NextBuffTickTime { get; set; } = 1.0f;
     public HeroBelongingsState Belongings { get; } = new();
 
     public bool IsAlive => Hp > 0;
@@ -75,6 +79,8 @@ public sealed class HeroState
     public int StrengthPotions => Belongings.CountByDefinition(ItemDefinitionId.PotionStrength);
     public int UpgradeScrolls => Belongings.CountByDefinition(ItemDefinitionId.ScrollUpgrade);
     public int IdentifyScrolls => Belongings.CountByDefinition(ItemDefinitionId.ScrollIdentify);
+    public int MissileCount => Belongings.CountByCategory(ItemCategory.MissileWeapon);
+    public string? PrimaryMissileDefinitionId => Belongings.FindFirstInBackpackByCategory(ItemCategory.MissileWeapon)?.DefinitionId;
 }
 
 public sealed class MobState
@@ -96,6 +102,9 @@ public sealed class MobState
     public MobAiState AiState { get; set; } = MobAiState.Sleeping;
     public int TargetCell { get; set; } = -1;
     public bool SawHeroLastTurn { get; set; }
+    public float NextBuffTickTime { get; set; } = 1.0f;
+    public List<ActorBuffState> Buffs { get; } = [];
+    public List<ItemInstance> StuckMissiles { get; } = [];
     public bool IsAlive => Hp > 0;
 
     public static MobState Create(ActorId actorId, MobKind kind, int cell) => kind switch
@@ -160,6 +169,7 @@ public sealed class GroundItemState
     public int Level { get; set; }
     public bool Identified { get; set; } = true;
     public bool Cursed { get; set; }
+    public float Durability { get; set; } = EquipmentRules.MaxMissileDurability;
     public required int Cell { get; set; }
 
     public ItemInstance ToItemInstance() => new()
@@ -169,7 +179,8 @@ public sealed class GroundItemState
         Quantity = Quantity,
         Level = Level,
         Identified = Identified,
-        Cursed = Cursed
+        Cursed = Cursed,
+        Durability = Durability
     };
 
     public static GroundItemState FromItemInstance(ItemInstance item, int cell) => new()
@@ -181,6 +192,7 @@ public sealed class GroundItemState
         Level = item.Level,
         Identified = item.Identified,
         Cursed = item.Cursed,
+        Durability = item.Durability,
         Cell = cell
     };
 

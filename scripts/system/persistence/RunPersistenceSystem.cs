@@ -13,6 +13,7 @@ using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.system.run;
 using MyShatteredPixelDungeon.scripts.world.random;
 
@@ -384,7 +385,10 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         MaxExpLevel = m.MaxExpLevel,
                         AiStateId = RunSaveCodec.ToMobAiStateId(m.AiState),
                         TargetCell = m.TargetCell,
-                        SawHeroLastTurn = m.SawHeroLastTurn
+                        SawHeroLastTurn = m.SawHeroLastTurn,
+                        NextBuffTickTime = m.NextBuffTickTime,
+                        Buffs = m.Buffs.Select(ToBuffDto).ToList(),
+                        StuckMissiles = m.StuckMissiles.Select(ToItemDto).ToList()
                     })
                     .ToList(),
                 Items = f.Items
@@ -397,6 +401,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         Level = it.Level,
                         Identified = it.Identified,
                         Cursed = it.Cursed,
+                        Durability = it.Durability,
                         Cell = it.Cell
                     })
                     .ToList()
@@ -451,6 +456,11 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     DewCharges = hero.DewCharges,
                     MaxDewCharges = hero.MaxDewCharges,
                     RegenCounter = hero.RegenCounter,
+                    HungerLevel = hero.Hunger.Level,
+                    HungerPartialDamage = hero.Hunger.PartialDamage,
+                    HungerPartialRegen = hero.Hunger.PartialRegen,
+                    NextBuffTickTime = hero.NextBuffTickTime,
+                    Buffs = hero.Buffs.Select(ToBuffDto).ToList(),
                     EquippedWeapon = hero.EquippedWeapon is { } ew ? ToItemDto(ew) : null,
                     EquippedArmor = hero.EquippedArmor is { } ea ? ToItemDto(ea) : null,
                     Backpack = hero.Belongings.Backpack.Select(ToItemDto).ToList(),
@@ -486,7 +496,17 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         Quantity = item.Quantity,
         Level = item.Level,
         Identified = item.Identified,
-        Cursed = item.Cursed
+        Cursed = item.Cursed,
+        Durability = item.Durability
+    };
+
+    private static ActorBuffSaveDto ToBuffDto(ActorBuffState buff) => new()
+    {
+        KindId = BuffRules.ToBuffKindId(buff.Kind),
+        Remaining = buff.Remaining,
+        PercentPerTick = buff.PercentPerTick,
+        FlatPerTick = buff.FlatPerTick,
+        Acted = buff.Acted
     };
 
     private RunSessionSystem RequireSession() =>

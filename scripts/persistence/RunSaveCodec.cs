@@ -5,6 +5,7 @@ using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.world;
 using MyShatteredPixelDungeon.scripts.simulation;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
@@ -242,6 +243,21 @@ public static class RunSaveCodec
             identifiedTypes.Add(typeId);
         }
 
+        if (!float.IsFinite(heroDto.HungerLevel) || heroDto.HungerLevel < 0f || heroDto.HungerLevel > HeroHungerState.StarvingThreshold + 0.01f)
+            return FailValidation($"Hero HungerLevel '{heroDto.HungerLevel}' is out of valid range.");
+        if (!float.IsFinite(heroDto.HungerPartialDamage) || heroDto.HungerPartialDamage < 0f
+            || !float.IsFinite(heroDto.HungerPartialRegen) || heroDto.HungerPartialRegen < 0f
+            || !float.IsFinite(heroDto.NextBuffTickTime) || heroDto.NextBuffTickTime < 0f)
+            return FailValidation("Hero hunger partial counters or NextBuffTickTime are invalid.");
+
+        var heroBuffs = new List<ActorBuffState>(heroDto.Buffs.Count);
+        foreach (var bDto in heroDto.Buffs)
+        {
+            if (!TryValidateBuff(bDto, out var buff, out var bErr))
+                return FailValidation($"Invalid Hero buff: {bErr}");
+            heroBuffs.Add(buff!);
+        }
+
         var heroState = new HeroState
         {
             ActorId = heroActorId,
@@ -260,8 +276,13 @@ public static class RunSaveCodec
             Gold = heroDto.Gold,
             DewCharges = heroDto.DewCharges,
             MaxDewCharges = heroDto.MaxDewCharges,
-            RegenCounter = Math.Max(0, heroDto.RegenCounter)
+            RegenCounter = Math.Max(0, heroDto.RegenCounter),
+            NextBuffTickTime = heroDto.NextBuffTickTime
         };
+        heroState.Hunger.Level = Math.Clamp(heroDto.HungerLevel, 0f, HeroHungerState.StarvingThreshold);
+        heroState.Hunger.PartialDamage = heroDto.HungerPartialDamage;
+        heroState.Hunger.PartialRegen = heroDto.HungerPartialRegen;
+        heroState.Buffs.AddRange(heroBuffs);
         heroState.Belongings.Restore(equippedWeapon, equippedArmor, backpackItems, identifiedTypes);
 
         // 4. 校验楼层列表（按 (Depth, Branch) 唯一分离，SAVE-02 / SAVE-04）
@@ -352,8 +373,27 @@ public static class RunSaveCodec
                 if (mobDto.TargetCell != -1 && !size.ContainsCell(mobDto.TargetCell))
                     return FailValidation($"Mob {mobId} TargetCell {mobDto.TargetCell} is outside {floorId} bounds.");
 
+                if (!float.IsFinite(mobDto.NextBuffTickTime) || mobDto.NextBuffTickTime < 0f)
+                    return FailValidation($"Mob {mobId} NextBuffTickTime '{mobDto.NextBuffTickTime}' is invalid.");
+
+                var mobBuffs = new List<ActorBuffState>(mobDto.Buffs.Count);
+                foreach (var bDto in mobDto.Buffs)
+                {
+                    if (!TryValidateBuff(bDto, out var buff, out var bErr))
+                        return FailValidation($"Mob {mobId} invalid buff: {bErr}");
+                    mobBuffs.Add(buff!);
+                }
+
+                var stuckMissiles = new List<ItemInstance>(mobDto.StuckMissiles.Count);
+                foreach (var smDto in mobDto.StuckMissiles)
+                {
+                    if (!TryValidateItemInstance(smDto, seenItemIds, ref maxItemId, out var smItem, out var smErr))
+                        return FailValidation($"Mob {mobId} invalid stuck missile: {smErr}");
+                    stuckMissiles.Add(smItem!);
+                }
+
                 maxActorId = Math.Max(maxActorId, mobId.Value);
-                floorState.Mobs[mobId] = new MobState
+                var mobRuntime = new MobState
                 {
                     ActorId = mobId,
                     Kind = mobKind,
@@ -371,8 +411,12 @@ public static class RunSaveCodec
                     MaxExpLevel = mobDto.MaxExpLevel,
                     AiState = aiState,
                     TargetCell = mobDto.TargetCell,
-                    SawHeroLastTurn = mobDto.SawHeroLastTurn
+                    SawHeroLastTurn = mobDto.SawHeroLastTurn,
+                    NextBuffTickTime = mobDto.NextBuffTickTime
                 };
+                mobRuntime.Buffs.AddRange(mobBuffs);
+                mobRuntime.StuckMissiles.AddRange(stuckMissiles);
+                floorState.Mobs[mobId] = mobRuntime;
             }
 
             foreach (var itemDto in floorDto.Items)
@@ -385,6 +429,8 @@ public static class RunSaveCodec
                     return FailValidation($"Unknown ground item definition id '{itemDto.DefinitionId}' on {floorId}.");
                 if (itemDto.Quantity <= 0 || (!def.Stackable && itemDto.Quantity != 1) || itemDto.Level < 0 || !size.ContainsCell(itemDto.Cell))
                     return FailValidation($"Ground item {itemDto.ItemId} has invalid quantity, level, or cell on {floorId}.");
+                if (!float.IsFinite(itemDto.Durability) || itemDto.Durability <= 0f || itemDto.Durability > EquipmentRules.MaxMissileDurability + 0.01f)
+                    return FailValidation($"Ground item {itemDto.ItemId} has invalid durability '{itemDto.Durability}' on {floorId}.");
 
                 maxItemId = Math.Max(maxItemId, itemDto.ItemId);
                 floorState.Items.Add(new GroundItemState
@@ -396,6 +442,7 @@ public static class RunSaveCodec
                     Level = itemDto.Level,
                     Identified = itemDto.Identified,
                     Cursed = itemDto.Cursed,
+                    Durability = itemDto.Durability,
                     Cell = itemDto.Cell
                 });
             }
@@ -572,6 +619,11 @@ public static class RunSaveCodec
             error = $"Invalid level {dto.Level} for '{dto.DefinitionId}'.";
             return false;
         }
+        if (!float.IsFinite(dto.Durability) || dto.Durability <= 0f || dto.Durability > EquipmentRules.MaxMissileDurability + 0.01f)
+        {
+            error = $"Invalid durability {dto.Durability} for '{dto.DefinitionId}'.";
+            return false;
+        }
 
         maxItemId = Math.Max(maxItemId, dto.ItemId);
         instance = new ItemInstance
@@ -581,7 +633,43 @@ public static class RunSaveCodec
             Quantity = dto.Quantity,
             Level = dto.Level,
             Identified = dto.Identified,
-            Cursed = dto.Cursed
+            Cursed = dto.Cursed,
+            Durability = dto.Durability
+        };
+        return true;
+    }
+
+    private static bool TryValidateBuff(
+        ActorBuffSaveDto dto,
+        out ActorBuffState? buff,
+        out string error)
+    {
+        buff = null;
+        error = string.Empty;
+
+        if (!BuffRules.TryParseBuffKind(dto.KindId, out var kind))
+        {
+            error = $"Unknown buff kind '{dto.KindId}'.";
+            return false;
+        }
+        if (!float.IsFinite(dto.Remaining) || dto.Remaining <= 0f)
+        {
+            error = $"Buff '{dto.KindId}' remaining '{dto.Remaining}' must be positive and finite.";
+            return false;
+        }
+        if (!float.IsFinite(dto.PercentPerTick) || dto.PercentPerTick < 0f || dto.PercentPerTick > 1f || dto.FlatPerTick < 0)
+        {
+            error = $"Buff '{dto.KindId}' tick parameters are invalid.";
+            return false;
+        }
+
+        buff = new ActorBuffState
+        {
+            Kind = kind,
+            Remaining = dto.Remaining,
+            PercentPerTick = dto.PercentPerTick,
+            FlatPerTick = dto.FlatPerTick,
+            Acted = dto.Acted
         };
         return true;
     }
