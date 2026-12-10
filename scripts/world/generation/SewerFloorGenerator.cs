@@ -15,6 +15,7 @@ using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.pathfinding;
 using MyShatteredPixelDungeon.scripts.world.random;
+using MyShatteredPixelDungeon.scripts.world.traps;
 
 namespace MyShatteredPixelDungeon.scripts.world.generation;
 
@@ -40,6 +41,9 @@ public static class SewerFloorGenerator
         using (context.PushSeed(floorSeed))
         {
             IRandomStream rng = context;
+            if (depth == 5)
+                return GenerateGooBossFloor(floorSeed, rng);
+
             var terrain = new TerrainType[size.Length];
             Array.Fill(terrain, TerrainType.Wall);
 
@@ -64,6 +68,7 @@ public static class SewerFloorGenerator
             for (var i = 0; i < variance.Length; i++)
                 variance[i] = (byte)rng.NextInt(100);
 
+            var traps = PlaceTraps(size, terrain, rooms, entranceCell, exitCell, depth, rng);
             var mobSpawns = GenerateMobSpawns(size, terrain, rooms, entranceCell, exitCell, depth, rng);
             var groundItems = GenerateGroundItems(size, terrain, rooms, entranceCell, exitCell, mobSpawns, depth, rng);
 
@@ -77,8 +82,110 @@ public static class SewerFloorGenerator
                 exitCell,
                 [.. rooms],
                 [.. mobSpawns],
-                [.. groundItems]);
+                [.. groundItems],
+                [.. traps],
+                IsBossFloor: false);
         }
+    }
+
+    /// <summary>
+    /// 下水道第 5 层 Boss 粘咕（Goo）专属竞技场：
+    /// 北侧入口准备室 -> 木门 -> 含 4 根视野掩体柱与积水带的宽阔 Boss 厅 -> 南侧锁定出口楼梯室。
+    /// </summary>
+    private static SewerFloorData GenerateGooBossFloor(long floorSeed, IRandomStream rng)
+    {
+        var size = new GridSize(23, 25);
+        var terrain = new TerrainType[size.Length];
+        Array.Fill(terrain, TerrainType.Wall);
+
+        var entranceRoom = new DungeonRoom(0, DungeonRoomKind.Entrance, 8, 1, 14, 5);
+        var arenaRoom = new DungeonRoom(1, DungeonRoomKind.BossArena, 4, 6, 18, 17);
+        var exitRoom = new DungeonRoom(2, DungeonRoomKind.Exit, 8, 18, 14, 23);
+        var westAlcove = new DungeonRoom(3, DungeonRoomKind.WaterPool, 1, 9, 4, 14);
+        var eastAlcove = new DungeonRoom(4, DungeonRoomKind.WaterPool, 18, 9, 21, 14);
+        var rooms = new List<DungeonRoom> { entranceRoom, exitRoom, arenaRoom, westAlcove, eastAlcove };
+
+        CarveRooms(size, terrain, rooms);
+
+        // 入口室与 Boss 厅相连木门 + 东西水湾门 + 南侧出口室木门
+        terrain[size.PointToCell(11, 5)] = TerrainType.Door;
+        terrain[size.PointToCell(11, 6)] = TerrainType.Empty;
+        terrain[size.PointToCell(11, 17)] = TerrainType.Empty;
+        terrain[size.PointToCell(11, 18)] = TerrainType.Door;
+        terrain[size.PointToCell(4, 11)] = TerrainType.OpenDoor;
+        terrain[size.PointToCell(18, 11)] = TerrainType.OpenDoor;
+
+        // 4 根 1x1 掩体石柱（供玩家打断 Goo 蓄力视线，还原原版绕柱走位核心策略！）
+        ReadOnlySpan<(int X, int Y)> pillars = [(8, 9), (14, 9), (8, 14), (14, 14)];
+        foreach (var (px, py) in pillars)
+            terrain[size.PointToCell(px, py)] = TerrainType.Wall;
+
+        // 竞技场外圈点缀水洼（玩家踩水洗去苛性淤泥，同时需避免把 Goo 拉进水里回血！）
+        for (var y = 10; y <= 13; y++)
+        {
+            terrain[size.PointToCell(2, y)] = TerrainType.Water;
+            terrain[size.PointToCell(3, y)] = TerrainType.Water;
+            terrain[size.PointToCell(19, y)] = TerrainType.Water;
+            terrain[size.PointToCell(20, y)] = TerrainType.Water;
+        }
+        ReadOnlySpan<(int X, int Y)> arenaPuddles = [(6, 8), (6, 9), (16, 8), (16, 9), (6, 15), (16, 15)];
+        foreach (var (wx, wy) in arenaPuddles)
+        {
+            if (rng.NextInt(4) > 0)
+                terrain[size.PointToCell(wx, wy)] = TerrainType.Water;
+        }
+
+        // 高草掩体点缀（供突袭偷袭）
+        terrain[size.PointToCell(10, 8)] = TerrainType.HighGrass;
+        terrain[size.PointToCell(12, 8)] = TerrainType.HighGrass;
+        terrain[size.PointToCell(10, 15)] = TerrainType.HighGrass;
+        terrain[size.PointToCell(12, 15)] = TerrainType.HighGrass;
+
+        var entranceCell = size.PointToCell(11, 3);
+        var exitCell = size.PointToCell(11, 21);
+        terrain[entranceCell] = TerrainType.Entrance;
+        terrain[exitCell] = TerrainType.Exit;
+
+        var variance = new byte[size.Length];
+        for (var i = 0; i < variance.Length; i++)
+            variance[i] = (byte)rng.NextInt(100);
+
+        // 2 个边缘可见陷阱（不影响任何安全通行路径）
+        var traps = new List<TrapSpawnSpec>();
+        var trapCells = new[] { size.PointToCell(6, 12), size.PointToCell(16, 12) };
+        for (var i = 0; i < trapCells.Length; i++)
+        {
+            var tc = trapCells[i];
+            var tk = i == 0 ? TrapKind.WornDart : TrapKind.Ooze;
+            terrain[tc] = TerrainType.Trap;
+            traps.Add(new TrapSpawnSpec(tk, tc, Visible: true));
+        }
+
+        // 唯一 Boss：粘咕（Goo）沉睡于竞技场中央干地格
+        var gooCell = size.PointToCell(11, 12);
+        var mobSpawns = new List<MobSpawnSpec> { new(MobKind.Goo, gooCell) };
+
+        // 战前补给（入口室提供治疗药水与投掷石）
+        var groundItems = new List<GroundItemSpec>
+        {
+            new(GroundItemKind.HealingPotion, 1, size.PointToCell(9, 3), ItemDefinitionId.PotionHealing),
+            new(GroundItemKind.Ration, 1, size.PointToCell(13, 3), ItemDefinitionId.Ration),
+            new(GroundItemKind.Equipment, 2, size.PointToCell(9, 4), ItemDefinitionId.ThrowingKnife, 0, true, false)
+        };
+
+        return new SewerFloorData(
+            5,
+            floorSeed,
+            size,
+            [.. terrain],
+            [.. variance],
+            entranceCell,
+            exitCell,
+            [.. rooms],
+            [.. mobSpawns],
+            [.. groundItems],
+            [.. traps],
+            IsBossFloor: true);
     }
 
     private static List<DungeonRoom> PlaceRooms(GridSize size, IRandomStream rng)
@@ -477,12 +584,102 @@ public static class SewerFloorGenerator
                 < 7 => MobKind.Snake,
                 _ => MobKind.Gnoll
             };
+        if (depth == 3)
+            return rng.NextInt(10) switch
+            {
+                < 3 => MobKind.Gnoll,
+                < 6 => MobKind.Crab,
+                < 8 => MobKind.Swarm,
+                _ => MobKind.Snake
+            };
 
         return rng.NextInt(10) switch
         {
-            < 2 => MobKind.Rat,
-            < 5 => MobKind.Snake,
+            < 4 => MobKind.Crab,
+            < 7 => MobKind.Swarm,
             _ => MobKind.Gnoll
+        };
+    }
+
+    private static List<TrapSpawnSpec> PlaceTraps(
+        GridSize size,
+        TerrainType[] terrain,
+        List<DungeonRoom> rooms,
+        int entranceCell,
+        int exitCell,
+        int depth,
+        IRandomStream rng)
+    {
+        var traps = new List<TrapSpawnSpec>();
+        var targetCount = rng.NormalIntRange(2, 3 + depth / 2);
+        var candidateRooms = rooms.Where(r => r.Kind != DungeonRoomKind.Entrance && r.Kind != DungeonRoomKind.SecretCache).ToList();
+        if (candidateRooms.Count == 0)
+            return traps;
+
+        var used = new HashSet<int> { entranceCell, exitCell };
+        var pathfinder = new GridPathfinder();
+
+        for (var attempt = 0; attempt < 90 && traps.Count < targetCount; attempt++)
+        {
+            var room = candidateRooms[rng.NextInt(candidateRooms.Count)];
+            if (room.InnerRight - room.InnerLeft < 2 || room.InnerBottom - room.InnerTop < 2)
+                continue;
+
+            var x = rng.NextInt(room.InnerLeft + 1, room.InnerRight);
+            var y = rng.NextInt(room.InnerTop + 1, room.InnerBottom);
+            var cell = size.PointToCell(x, y);
+            if (used.Contains(cell) || terrain[cell] != TerrainType.Empty)
+                continue;
+
+            // 确认四邻均为开阔平地（avoidsClosedSpaces），避免堵死单格走廊或门口。
+            var openOrth = 0;
+            ReadOnlySpan<(int Dx, int Dy)> orth = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+            foreach (var (dx, dy) in orth)
+            {
+                var n = size.PointToCell(x + dx, y + dy);
+                if (terrain[n] == TerrainType.Empty)
+                    openOrth++;
+            }
+            if (openOrth < 3)
+                continue;
+
+            var kind = RollTrapKind(depth, rng);
+            var def = TrapCatalog.Get(kind);
+            var visible = !def.CanBeHidden || rng.NextInt(3) == 0;
+            var prevTerrain = terrain[cell];
+            terrain[cell] = visible ? TerrainType.Trap : TerrainType.SecretTrap;
+
+            // 可见陷阱不可阻断入口到出口的安全通路（允许绕开）。
+            if (visible)
+            {
+                var flags = TerrainRules.BuildFlagMap(terrain);
+                var passable = TerrainRules.BuildPassableMask(flags, allowAvoid: false);
+                if (pathfinder.FindPath(size, entranceCell, exitCell, passable).Status != PathStatus.Found)
+                {
+                    terrain[cell] = prevTerrain;
+                    continue;
+                }
+            }
+
+            used.Add(cell);
+            traps.Add(new TrapSpawnSpec(kind, cell, visible));
+        }
+
+        return traps;
+    }
+
+    private static TrapKind RollTrapKind(int depth, IRandomStream rng)
+    {
+        if (depth <= 1)
+            return TrapKind.WornDart;
+
+        return rng.NextInt(12) switch
+        {
+            < 4 => TrapKind.WornDart,
+            < 7 => TrapKind.Ooze,
+            < 9 => TrapKind.Alarm,
+            < 11 => TrapKind.PoisonDart,
+            _ => TrapKind.Burning
         };
     }
 

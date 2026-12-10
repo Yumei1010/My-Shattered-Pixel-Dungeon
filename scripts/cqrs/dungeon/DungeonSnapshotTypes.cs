@@ -6,6 +6,7 @@ using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.traps;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 
@@ -33,7 +34,12 @@ public enum DungeonFeedbackKind
     ProjectileThrown = 19,
     BuffDamage = 20,
     BuffApplied = 21,
-    BuffCleared = 22
+    BuffCleared = 22,
+    TrapTriggered = 23,
+    BossPumpUp = 24,
+    BossSlain = 25,
+    MobSplit = 26,
+    MobHealed = 27
 }
 
 public readonly record struct DungeonFeedbackEvent(
@@ -157,6 +163,20 @@ public sealed record HeroSnapshot(
     public override int GetHashCode() => HashCode.Combine(ActorId, Cell, Hp, MaxHp, Level, Exp, Gold, Backpack.Length);
 }
 
+public sealed record TrapSnapshot(
+    int Cell,
+    TrapKind Kind,
+    string NameZh,
+    bool Active);
+
+public sealed record BossSnapshot(
+    ActorId ActorId,
+    string NameZh,
+    int Hp,
+    int MaxHp,
+    bool IsEnraged,
+    int PumpedUp);
+
 public sealed record MobSnapshot(
     ActorId ActorId,
     MobKind Kind,
@@ -166,7 +186,10 @@ public sealed record MobSnapshot(
     int Hp,
     int MaxHp,
     bool IsSleeping,
-    ImmutableArray<BuffSnapshot> Buffs = default)
+    ImmutableArray<BuffSnapshot> Buffs = default,
+    bool IsBoss = false,
+    bool IsEnraged = false,
+    int PumpedUp = 0)
 {
     public bool Equals(MobSnapshot? other)
     {
@@ -180,11 +203,14 @@ public sealed record MobSnapshot(
                && Hp == other.Hp
                && MaxHp == other.MaxHp
                && IsSleeping == other.IsSleeping
+               && IsBoss == other.IsBoss
+               && IsEnraged == other.IsEnraged
+               && PumpedUp == other.PumpedUp
                && (Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : Buffs.AsSpan())
                   .SequenceEqual(other.Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : other.Buffs.AsSpan());
     }
 
-    public override int GetHashCode() => HashCode.Combine(ActorId, Kind, Cell, Hp, MaxHp, IsSleeping);
+    public override int GetHashCode() => HashCode.Combine(ActorId, Kind, Cell, Hp, MaxHp, IsSleeping, PumpedUp);
 }
 
 public sealed record GroundItemSnapshot(
@@ -216,4 +242,8 @@ public sealed record DungeonViewSnapshot(
     ImmutableArray<MobSnapshot> VisibleMobs,
     ImmutableArray<GroundItemSnapshot> KnownItems,
     ImmutableArray<string> RecentLogs,
-    ImmutableArray<DungeonFeedbackEvent> Feedback);
+    ImmutableArray<DungeonFeedbackEvent> Feedback,
+    ImmutableArray<TrapSnapshot> KnownTraps = default,
+    bool IsFloorLocked = false,
+    bool BossDefeated = false,
+    BossSnapshot? ActiveBoss = null);

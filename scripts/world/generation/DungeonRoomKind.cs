@@ -7,14 +7,18 @@ public enum DungeonRoomKind
     Standard = 2,
     WaterPool = 3,
     Overgrown = 4,
-    SecretCache = 5
+    SecretCache = 5,
+    BossArena = 6
 }
 
 public enum MobKind
 {
     Rat = 0,
     Snake = 1,
-    Gnoll = 2
+    Gnoll = 2,
+    Crab = 3,
+    Swarm = 4,
+    Goo = 5
 }
 
 public enum GroundItemKind

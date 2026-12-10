@@ -6,6 +6,7 @@ using MyShatteredPixelDungeon.scripts.model.world;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.simulation.combat;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.traps;
 
 namespace MyShatteredPixelDungeon.scripts.model.dungeon;
 
@@ -223,10 +224,23 @@ public sealed class DungeonModel : AbstractModel
         var visited = floor.Visibility.CaptureVisited();
 
         var visibleMobs = ImmutableArray.CreateBuilder<MobSnapshot>();
+        BossSnapshot? activeBoss = null;
         foreach (var mob in floor.Mobs.Values)
         {
             if (!mob.IsAlive)
                 continue;
+
+            if (mob.IsBoss && (floor.IsLocked || visible[mob.Cell]))
+            {
+                activeBoss = new BossSnapshot(
+                    mob.ActorId,
+                    mob.NameZh,
+                    mob.Hp,
+                    mob.MaxHp,
+                    mob.IsEnraged,
+                    mob.PumpedUp);
+            }
+
             if (!visible[mob.Cell])
                 continue;
 
@@ -239,7 +253,22 @@ public sealed class DungeonModel : AbstractModel
                 mob.Hp,
                 mob.MaxHp,
                 mob.AiState == MobAiState.Sleeping,
-                BuildBuffSnapshots(mob.Buffs)));
+                BuildBuffSnapshots(mob.Buffs),
+                mob.IsBoss,
+                mob.IsEnraged,
+                mob.PumpedUp));
+        }
+
+        var knownTraps = ImmutableArray.CreateBuilder<TrapSnapshot>();
+        foreach (var trap in floor.Traps.Values)
+        {
+            if (!trap.Visible)
+                continue;
+            if (!visited[trap.Cell] && !visible[trap.Cell])
+                continue;
+
+            var def = TrapCatalog.Get(trap.Kind);
+            knownTraps.Add(new TrapSnapshot(trap.Cell, trap.Kind, def.NameZh, trap.Active));
         }
 
         var knownItems = ImmutableArray.CreateBuilder<GroundItemSnapshot>();
@@ -328,7 +357,11 @@ public sealed class DungeonModel : AbstractModel
             visibleMobs.ToImmutable(),
             knownItems.ToImmutable(),
             [.. _logs],
-            feedback is null ? [] : [.. feedback]);
+            feedback is null ? [] : [.. feedback],
+            knownTraps.ToImmutable(),
+            floor.IsLocked,
+            floor.BossDefeated,
+            activeBoss);
     }
 
     private static ItemSnapshot BuildItemSnapshot(ItemInstance item, HeroBelongingsState belongings, bool isEquipped)

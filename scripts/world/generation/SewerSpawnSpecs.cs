@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.traps;
 
 namespace MyShatteredPixelDungeon.scripts.world.generation;
 
@@ -44,4 +45,6 @@ public sealed record SewerFloorData(
     int ExitCell,
     ImmutableArray<DungeonRoom> Rooms,
     ImmutableArray<MobSpawnSpec> MobSpawns,
-    ImmutableArray<GroundItemSpec> GroundItems);
+    ImmutableArray<GroundItemSpec> GroundItems,
+    ImmutableArray<TrapSpawnSpec> Traps = default,
+    bool IsBossFloor = false);

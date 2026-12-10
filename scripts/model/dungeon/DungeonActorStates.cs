@@ -4,6 +4,7 @@ using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.traps;
 using MyShatteredPixelDungeon.scripts.world.visibility;
 
 namespace MyShatteredPixelDungeon.scripts.model.dungeon;
@@ -99,6 +100,11 @@ public sealed class MobState
     public int DrMax { get; set; }
     public int ExpReward { get; set; }
     public int MaxExpLevel { get; set; }
+    public float MoveSpeed { get; set; } = 1.0f;
+    public bool Flying { get; set; }
+    public bool IsBoss { get; set; }
+    public int PumpedUp { get; set; }
+    public int SplitGeneration { get; set; }
     public MobAiState AiState { get; set; } = MobAiState.Sleeping;
     public int TargetCell { get; set; } = -1;
     public bool SawHeroLastTurn { get; set; }
@@ -106,6 +112,7 @@ public sealed class MobState
     public List<ActorBuffState> Buffs { get; } = [];
     public List<ItemInstance> StuckMissiles { get; } = [];
     public bool IsAlive => Hp > 0;
+    public bool IsEnraged => Kind == MobKind.Goo && Hp * 2 <= MaxHp;
 
     public static MobState Create(ActorId actorId, MobKind kind, int cell) => kind switch
     {
@@ -140,6 +147,57 @@ public sealed class MobState
             DrMax = 2,
             ExpReward = 2,
             MaxExpLevel = 8
+        },
+        MobKind.Crab => new()
+        {
+            ActorId = actorId,
+            Kind = kind,
+            NameZh = "下水道巨蟹",
+            Cell = cell,
+            Hp = 15,
+            MaxHp = 15,
+            AttackSkill = 12,
+            DefenseSkill = 5,
+            DamageMin = 1,
+            DamageMax = 7,
+            DrMax = 4,
+            MoveSpeed = 2.0f,
+            ExpReward = 4,
+            MaxExpLevel = 9
+        },
+        MobKind.Swarm => new()
+        {
+            ActorId = actorId,
+            Kind = kind,
+            NameZh = "苍蝇群",
+            Cell = cell,
+            Hp = 50,
+            MaxHp = 50,
+            AttackSkill = 10,
+            DefenseSkill = 5,
+            DamageMin = 1,
+            DamageMax = 4,
+            DrMax = 0,
+            Flying = true,
+            ExpReward = 3,
+            MaxExpLevel = 9
+        },
+        MobKind.Goo => new()
+        {
+            ActorId = actorId,
+            Kind = kind,
+            NameZh = "粘咕",
+            Cell = cell,
+            Hp = 100,
+            MaxHp = 100,
+            AttackSkill = 10,
+            DefenseSkill = 8,
+            DamageMin = 1,
+            DamageMax = 8,
+            DrMax = 2,
+            IsBoss = true,
+            ExpReward = 10,
+            MaxExpLevel = 29
         },
         _ => new()
         {
@@ -220,6 +278,10 @@ public sealed class FloorRuntimeState
     public required int EntranceCell { get; init; }
     public required int ExitCell { get; init; }
     public required FloorVisibilityState Visibility { get; init; }
+    public bool IsBossFloor { get; set; }
+    public bool IsLocked { get; set; }
+    public bool BossDefeated { get; set; }
+    public Dictionary<int, TrapRuntimeState> Traps { get; } = [];
     public Dictionary<ActorId, MobState> Mobs { get; } = [];
     public List<GroundItemState> Items { get; } = [];
 }
