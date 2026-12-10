@@ -1,0 +1,26 @@
+namespace MyShatteredPixelDungeon.scripts.world.generation;
+
+public enum DungeonRoomKind
+{
+    Entrance = 0,
+    Exit = 1,
+    Standard = 2,
+    WaterPool = 3,
+    Overgrown = 4,
+    SecretCache = 5
+}
+
+public enum MobKind
+{
+    Rat = 0,
+    Snake = 1,
+    Gnoll = 2
+}
+
+public enum GroundItemKind
+{
+    Gold = 0,
+    Dewdrop = 1,
+    HealingPotion = 2,
+    Ration = 3
+}
