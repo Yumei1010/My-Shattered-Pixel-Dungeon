@@ -67,9 +67,14 @@ public partial class DungeonPage : Control
     private TextureRect _identifyScrollIcon = null!;
     private TextureRect _missileIcon = null!;
     private HBoxContainer _buffBar = null!;
+    private PanelContainer _bossBarPanel = null!;
+    private Label _bossTitleLabel = null!;
+    private ColorRect _bossHpFill = null!;
+    private Label _bossHpLabel = null!;
     private PanelContainer _aimBannerPanel = null!;
     private Label _aimBannerLabel = null!;
     private Button _stairActionButton = null!;
+    private string _currentMusicTrack = "sewers_1.ogg";
 
     private DungeonViewSnapshot? _latestSnapshot;
     private RunId? _activeRunId;
@@ -102,6 +107,10 @@ public partial class DungeonPage : Control
     public int LiveVisibleMobCount => _latestSnapshot?.VisibleMobs.Length ?? 0;
     public int LiveHeroHungerLevel => _latestSnapshot?.Hero.HungerLevel ?? 0;
     public int LiveHeroMissileCount => _latestSnapshot?.Hero.MissileCount ?? 0;
+    public int LiveKnownTrapCount => _latestSnapshot?.KnownTraps.Length ?? 0;
+    public bool LiveIsFloorLocked => _latestSnapshot?.IsFloorLocked ?? false;
+    public bool LiveHasActiveBoss => _latestSnapshot?.ActiveBoss is not null;
+    public bool LiveBossBarVisible => _bossBarPanel is { Visible: true };
     public bool IsAimingMode => _aimingItemId.HasValue;
 
     public override async void _Ready()
@@ -128,6 +137,7 @@ public partial class DungeonPage : Control
 
             // 3. 桌面端 HUD 浮层
             BuildTopLeftStatusStrip();
+            BuildBossHealthBar();
             BuildAimBanner();
             BuildDesktopStatusPane();
             BuildDesktopBuffBar();
@@ -355,6 +365,63 @@ public partial class DungeonPage : Control
         _sessionInfoLabel.Name = "SessionInfoLabel";
         _sessionInfoLabel.MouseFilter = MouseFilterEnum.Ignore;
         strip.AddChild(_sessionInfoLabel);
+    }
+
+    private void BuildBossHealthBar()
+    {
+        // 位于左上状态条（x<=330）与右上 MenuPane（x>=781）之间的顶部中区，与 AimBanner（y>=52）不重叠。
+        _bossBarPanel = new PanelContainer
+        {
+            Name = "BossHealthBarPanel",
+            Position = new Vector2(364f, 6f),
+            Size = new Vector2(396f, 44f),
+            Visible = false,
+            TextureFilter = TextureFilterEnum.Nearest,
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        _bossBarPanel.AddThemeStyleboxOverride("panel", SpdUiAtlas.CreateChromeStyle(
+            SpdChromeType.ToastTrHeavy,
+            pixelScale: 2,
+            modulate: new Color(0.92f, 0.36f, 0.42f, 0.94f),
+            contentMarginX: 10f,
+            contentMarginY: 4f));
+        AddChild(_bossBarPanel);
+
+        var vbox = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        vbox.AddThemeConstantOverride("separation", 3);
+        _bossBarPanel.AddChild(vbox);
+
+        var header = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        vbox.AddChild(header);
+
+        _bossTitleLabel = SpdUiAtlas.CreatePixelLabel("粘咕 · 下水道之王", 13, SpdUiAtlas.TitleGold);
+        _bossTitleLabel.Name = "BossTitleLabel";
+        _bossTitleLabel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _bossTitleLabel.MouseFilter = MouseFilterEnum.Ignore;
+        header.AddChild(_bossTitleLabel);
+
+        _bossHpLabel = SpdUiAtlas.CreatePixelLabel("100/100", 12, Colors.White, HorizontalAlignment.Right);
+        _bossHpLabel.Name = "BossHpLabel";
+        _bossHpLabel.MouseFilter = MouseFilterEnum.Ignore;
+        header.AddChild(_bossHpLabel);
+
+        var barTrack = new ColorRect
+        {
+            CustomMinimumSize = new Vector2(372f, 10f),
+            Color = new Color(0.12f, 0.05f, 0.07f, 0.95f),
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        vbox.AddChild(barTrack);
+
+        _bossHpFill = new ColorRect
+        {
+            Name = "BossHpFill",
+            Position = new Vector2(1f, 1f),
+            Size = new Vector2(370f, 8f),
+            Color = new Color(0.86f, 0.14f, 0.22f, 1f),
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        barTrack.AddChild(_bossHpFill);
     }
 
     private void BuildAimBanner()
@@ -645,7 +712,7 @@ public partial class DungeonPage : Control
         };
         bar.AddChild(btnWait);
 
-        var btnSearch = CreateToolbarTileButton("SearchToolButton", 44, 0, 20, 26, scale, "搜索周围 5×5 隐藏暗门 (F)", iconRect: new Rect2I(192, 0, 16, 16));
+        var btnSearch = CreateToolbarTileButton("SearchToolButton", 44, 0, 20, 26, scale, "搜索周围 5×5 隐藏暗门与陷阱 (F)", iconRect: new Rect2I(192, 0, 16, 16));
         btnSearch.Pressed += () =>
         {
             CancelAutoWalk();
@@ -1034,7 +1101,10 @@ public partial class DungeonPage : Control
         _depthLabel.Text = snap.Depth.ToString();
         _goldLabel.Text = hero.Gold.ToString();
         var shortRun = snap.RunId.Value.ToString("N")[..8].ToUpperInvariant();
-        _sessionInfoLabel.Text = $"下水道 第 {snap.Depth} 层 · 回合 {snap.TurnCount} · Run #{shortRun}";
+        _sessionInfoLabel.Text = $"下水道 第 {snap.Depth} 层 · 回合 {snap.TurnCount} · #{shortRun}";
+
+        // 实时刷新顶部 Boss 血条与 Boss 音乐切换
+        RefreshBossHudAndMusic(snap);
 
         // 实时刷新快捷物品槽 1–6 数量与置灰
         _waterskinCountLabel.Text = hero.DewCharges.ToString();
@@ -1063,12 +1133,16 @@ public partial class DungeonPage : Control
         if (!snap.IsGameOver && hero.Cell == snap.ExitCell)
         {
             _stairActionButton.Visible = true;
-            UpdateStyledButtonLabel(_stairActionButton, $"下楼至第 {snap.Depth + 1} 层 (E)");
+            var exitText = snap.IsFloorLocked
+                ? "出口已封锁 (击败粘咕)"
+                : (snap.Depth == 5 && snap.BossDefeated ? "下水道已征服 (E)" : $"下楼至第 {snap.Depth + 1} 层 (E)");
+            UpdateStyledButtonLabel(_stairActionButton, exitText);
         }
         else if (!snap.IsGameOver && hero.Cell == snap.EntranceCell && snap.Depth > 1)
         {
             _stairActionButton.Visible = true;
-            UpdateStyledButtonLabel(_stairActionButton, $"返回第 {snap.Depth - 1} 层 (E)");
+            var entText = snap.IsFloorLocked ? "入口已封锁 (击败粘咕)" : $"返回第 {snap.Depth - 1} 层 (E)";
+            UpdateStyledButtonLabel(_stairActionButton, entText);
         }
         else
         {
@@ -1173,6 +1247,24 @@ public partial class DungeonPage : Control
                 case DungeonFeedbackKind.BuffCleared:
                     SpdUiAudio.PlaySfx(this, fb.Label.Contains("饱食") ? "eat.mp3" : "water.mp3", 0.85f);
                     break;
+                case DungeonFeedbackKind.TrapTriggered:
+                    var trapSfx = fb.Label.Contains("警报")
+                        ? "alert.mp3"
+                        : (fb.Label.Contains("火焰") ? "burning.mp3" : "trap.mp3");
+                    SpdUiAudio.PlaySfx(this, trapSfx, 0.9f);
+                    break;
+                case DungeonFeedbackKind.BossPumpUp:
+                    SpdUiAudio.PlaySfx(this, fb.Amount == 0 ? "boss.mp3" : "chargeup.mp3", 0.95f);
+                    break;
+                case DungeonFeedbackKind.BossSlain:
+                    SpdUiAudio.PlaySfx(this, "badge.mp3", 1.0f);
+                    break;
+                case DungeonFeedbackKind.MobSplit:
+                    SpdUiAudio.PlaySfx(this, "bee.mp3", 0.85f);
+                    break;
+                case DungeonFeedbackKind.MobHealed:
+                    SpdUiAudio.PlaySfx(this, "water.mp3", 0.65f);
+                    break;
                 case DungeonFeedbackKind.StrengthIncreased:
                     SpdUiAudio.PlaySfx(this, "badge.mp3");
                     break;
@@ -1191,6 +1283,42 @@ public partial class DungeonPage : Control
                     SpdUiAudio.PlaySfx(this, onWater ? "water.mp3" : "step.mp3", 0.55f);
                     break;
             }
+        }
+    }
+
+    private void RefreshBossHudAndMusic(DungeonViewSnapshot snap)
+    {
+        if (snap.ActiveBoss is { } boss)
+        {
+            _bossBarPanel.Visible = true;
+            var statusSuffix = boss.PumpedUp > 0
+                ? $" · 蓄力 {boss.PumpedUp}/2!"
+                : (boss.IsEnraged ? " · 狂暴!" : (snap.IsFloorLocked ? " · 楼层封锁" : string.Empty));
+            _bossTitleLabel.Text = $"{boss.NameZh}{statusSuffix}";
+            _bossTitleLabel.AddThemeColorOverride("font_color",
+                boss.PumpedUp > 0 ? new Color(1.0f, 0.34f, 0.38f, 1f) : SpdUiAtlas.TitleGold);
+            _bossHpLabel.Text = $"{boss.Hp}/{boss.MaxHp}";
+            var ratio = Math.Clamp(boss.Hp / (float)Math.Max(1, boss.MaxHp), 0f, 1f);
+            _bossHpFill.Size = new Vector2(370f * ratio, 8f);
+            _bossHpFill.Color = boss.PumpedUp > 0
+                ? new Color(1.0f, 0.22f, 0.28f, 1f)
+                : (boss.IsEnraged ? new Color(0.95f, 0.16f, 0.34f, 1f) : new Color(0.82f, 0.14f, 0.20f, 1f));
+            _aimBannerPanel.Position = new Vector2(240f, 54f);
+        }
+        else
+        {
+            _bossBarPanel.Visible = false;
+            _aimBannerPanel.Position = new Vector2(240f, 46f);
+        }
+
+        var desiredTrack = (snap.IsFloorLocked || (snap.Depth == 5 && snap.ActiveBoss is not null))
+            ? "sewers_boss.ogg"
+            : "sewers_1.ogg";
+        if (!string.Equals(_currentMusicTrack, desiredTrack, StringComparison.Ordinal))
+        {
+            _currentMusicTrack = desiredTrack;
+            _musicPlayer.Stream = GD.Load<AudioStream>(SpdUiAtlas.MusicRoot + desiredTrack);
+            SpdUiAudio.ApplyMusicState(_musicPlayer);
         }
     }
 
@@ -1266,9 +1394,9 @@ public partial class DungeonPage : Control
             modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
                 $"_下水道第 {snap.Depth} 层_\n" +
                 $"- 当前回合：_{snap.TurnCount}_   ·   视野内敌人：_{snap.VisibleMobs.Length}_ 只\n" +
-                $"- 已探索区域：_{visitedPct}%_（{visitedCount}/{snap.Visited.Length} 格）\n" +
+                $"- 已探索区域：_{visitedPct}%_（{visitedCount}/{snap.Visited.Length} 格） · 已发现陷阱：_{snap.KnownTraps.Length}_ 处\n" +
                 $"- 楼层确定种子：_{snap.FloorSeed}_\n\n" +
-                "_战术提示_：站在门格后伏击追来的敌人（尤其是高闪避的 _下水道蛇_）必定触发 _突袭必中_！",
+                "_战术提示_：站在门格后伏击追来的敌人必定 _突袭必中_；按 _F_ 搜索暗门与隐藏陷阱；面对第 5 层 Boss _粘咕_ 时，绕石柱打断蓄力视线，切勿将其拉入积水回血！",
                 15));
         }
         else

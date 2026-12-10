@@ -6,6 +6,7 @@ using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
 using MyShatteredPixelDungeon.scripts.world.tiles;
+using MyShatteredPixelDungeon.scripts.world.traps;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
@@ -27,10 +28,14 @@ public sealed partial class SpdDungeonCanvas : Control
     private static readonly Color VoidBackdrop = Colors.Black;
 
     private Texture2D _sewerTiles = null!;
+    private Texture2D _terrainFeatures = null!;
     private Texture2D _waterTexture = null!;
     private Texture2D _ratSheet = null!;
     private Texture2D _snakeSheet = null!;
     private Texture2D _gnollSheet = null!;
+    private Texture2D _crabSheet = null!;
+    private Texture2D _swarmSheet = null!;
+    private Texture2D _gooSheet = null!;
     private readonly Dictionary<string, Texture2D> _heroSheets = [];
 
     private DungeonViewSnapshot? _snapshot;
@@ -95,10 +100,14 @@ public sealed partial class SpdDungeonCanvas : Control
         MouseFilter = MouseFilterEnum.Stop;
 
         _sewerTiles = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "tiles_sewers.png");
+        _terrainFeatures = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "terrain_features.png");
         _waterTexture = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "water0.png");
         _ratSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "rat.png");
         _snakeSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "snake.png");
         _gnollSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "gnoll.png");
+        _crabSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "crab.png");
+        _swarmSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "swarm.png");
+        _gooSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "goo.png");
     }
 
     public void ApplySnapshot(DungeonViewSnapshot snapshot, bool snapCamera = false)
@@ -150,7 +159,7 @@ public sealed partial class SpdDungeonCanvas : Control
                     SpawnPopup(snapshot.Size, fb.TargetCell, "闪避", SpdUiAtlas.MutedGrey);
                     break;
                 case DungeonFeedbackKind.MobAttackHit:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, $"-{fb.Amount}", new Color(1.0f, 0.30f, 0.30f, 1f));
+                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? $"-{fb.Amount}" : fb.Label, new Color(1.0f, 0.30f, 0.30f, 1f));
                     break;
                 case DungeonFeedbackKind.MobAttackMiss:
                     SpawnPopup(snapshot.Size, fb.TargetCell, "闪避", new Color(0.75f, 0.85f, 0.95f, 1f));
@@ -158,11 +167,26 @@ public sealed partial class SpdDungeonCanvas : Control
                 case DungeonFeedbackKind.HeroHealed:
                     SpawnPopup(snapshot.Size, fb.TargetCell, $"+{fb.Amount}", new Color(0.36f, 0.95f, 0.46f, 1f));
                     break;
+                case DungeonFeedbackKind.MobHealed:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, $"+{fb.Amount}", new Color(0.32f, 0.92f, 0.58f, 1f));
+                    break;
                 case DungeonFeedbackKind.LevelUp:
                     SpawnPopup(snapshot.Size, fb.TargetCell, $"LV.{fb.Amount}!", SpdUiAtlas.TitleGold);
                     break;
                 case DungeonFeedbackKind.SecretFound:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, "发现暗门!", new Color(0.45f, 0.94f, 1.0f, 1f));
+                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "发现暗门!" : fb.Label, new Color(0.45f, 0.94f, 1.0f, 1f));
+                    break;
+                case DungeonFeedbackKind.TrapTriggered:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "触发陷阱!" : fb.Label, new Color(1.0f, 0.56f, 0.22f, 1f));
+                    break;
+                case DungeonFeedbackKind.BossPumpUp:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "蓄力!!!" : fb.Label, new Color(1.0f, 0.25f, 0.38f, 1f));
+                    break;
+                case DungeonFeedbackKind.BossSlain:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, "BOSS 击败!", SpdUiAtlas.TitleGold);
+                    break;
+                case DungeonFeedbackKind.MobSplit:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, "分裂!", new Color(0.86f, 0.94f, 0.42f, 1f));
                     break;
                 case DungeonFeedbackKind.ItemPickedUp:
                     if (!string.IsNullOrEmpty(fb.Label))
@@ -392,6 +416,32 @@ public sealed partial class SpdDungeonCanvas : Control
             }
         }
 
+        // 1b. 可见/已探索陷阱图块（原版 terrain_features.png 16x16：col=active?color:BLACK(8), row=shape）
+        if (!snap.KnownTraps.IsDefaultOrEmpty)
+        {
+            foreach (var trap in snap.KnownTraps)
+            {
+                var tx = trap.Cell % mapW;
+                var ty = trap.Cell / mapW;
+                if (tx < minX || tx > maxX || ty < minY || ty > maxY)
+                    continue;
+
+                var (tCol, tRow) = TrapCatalog.GetAtlasTileCoords(trap.Kind, trap.Active);
+                var dst = new Rect2(origin.X + tx * tilePx, origin.Y + ty * tilePx, tilePx, tilePx);
+                var src = new Rect2(tCol * TileBaseSize, tRow * TileBaseSize, TileBaseSize, TileBaseSize);
+                var tint = snap.Visible[trap.Cell] ? Colors.White : FogMemoryModulate;
+                DrawTextureRectRegion(_terrainFeatures, dst, src, tint);
+            }
+        }
+
+        // 1c. Boss 粘咕蓄力范围警示格（仅高亮不被石柱阻挡的双向 Ballistica 危险格）
+        foreach (var mob in snap.VisibleMobs)
+        {
+            if (mob.Kind != MobKind.Goo || mob.PumpedUp <= 0)
+                continue;
+            DrawGooPumpTelegraph(snap, terrainSpan, mob, origin, tilePx);
+        }
+
         // 2. 鼠标悬停指示框 / 远程投掷 Ballistica 弹道实时预览
         if (_isAiming && _hoveredCell is { } aimCell && snap.Size.ContainsCell(aimCell) && aimCell != snap.Hero.Cell && (snap.Visible[aimCell] || snap.Visited[aimCell]))
         {
@@ -463,7 +513,13 @@ public sealed partial class SpdDungeonCanvas : Control
             DrawActorShadow(center, tilePx);
             DrawMobSprite(mob, center, idleTick);
 
-            if (mob.IsSleeping)
+            if (mob.PumpedUp > 0)
+            {
+                var warnText = mob.PumpedUp >= 2 ? "!!!" : "!!";
+                var pulseY = MathF.Sin(_animClock * 16f) * 2.5f;
+                DrawString(SpdUiAtlas.PixelFont, center + new Vector2(-10f, -tilePx * 0.78f + pulseY), warnText, HorizontalAlignment.Center, 24f, 16, new Color(1.0f, 0.24f, 0.34f, 1f));
+            }
+            else if (mob.IsSleeping)
             {
                 var zOff = MathF.Sin(_animClock * 2.4f + mob.ActorId.Value) * 3f;
                 DrawString(SpdUiAtlas.PixelFont, center + new Vector2(6f, -tilePx * 0.55f + zOff), "z", HorizontalAlignment.Left, -1, 13, new Color(0.75f, 0.88f, 1.0f, 0.85f));
@@ -528,12 +584,14 @@ public sealed partial class SpdDungeonCanvas : Control
             var t = Math.Clamp(proj.Elapsed / ProjectileDuration, 0f, 1f);
             var worldPos = proj.FromWorld.Lerp(proj.ToWorld, t);
             var screenPos = origin + worldPos * _tileZoom;
-            var rect = ItemCatalog.TryGet(proj.DefinitionId, out var pDef) ? pDef.SpriteRect : new ItemSpriteRect(48, 144, 12, 10);
+            var lookupId = proj.DefinitionId is "dart" or "poison_dart" ? ItemDefinitionId.Dart : proj.DefinitionId;
+            var rect = ItemCatalog.TryGet(lookupId, out var pDef) ? pDef.SpriteRect : new ItemSpriteRect(48, 144, 12, 10);
             var drawW = rect.Width * (_tileZoom * 0.85f);
             var drawH = rect.Height * (_tileZoom * 0.85f);
             var angle = (proj.ToWorld - proj.FromWorld).Angle() + MathF.PI * 0.25f + t * MathF.PI * 2f;
+            var projTint = proj.DefinitionId == "poison_dart" ? new Color(0.55f, 1.0f, 0.55f, 1f) : Colors.White;
             DrawSetTransform(screenPos, angle, Vector2.One);
-            DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, new Rect2(-drawW * 0.5f, -drawH * 0.5f, drawW, drawH), new Rect2(rect.X, rect.Y, rect.Width, rect.Height));
+            DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, new Rect2(-drawW * 0.5f, -drawH * 0.5f, drawW, drawH), new Rect2(rect.X, rect.Y, rect.Width, rect.Height), projTint);
             DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
         }
 
@@ -582,29 +640,116 @@ public sealed partial class SpdDungeonCanvas : Control
         }
     }
 
+    private void DrawGooPumpTelegraph(
+        DungeonViewSnapshot snap,
+        ReadOnlySpan<TerrainType> terrainSpan,
+        MobSnapshot goo,
+        Vector2 origin,
+        float tilePx)
+    {
+        var radius = Math.Clamp(goo.PumpedUp, 1, 2);
+        var center = snap.Size.CellToPoint(goo.Cell);
+        var emptyOccupied = new bool[snap.Size.Length];
+        const BallisticaFlags flags = BallisticaFlags.StopTarget | BallisticaFlags.StopSolid | BallisticaFlags.IgnoreSoftSolid;
+        var pulse = 0.24f + 0.14f * MathF.Sin(_animClock * 12f);
+        var fill = new Color(0.82f, 0.10f, 0.24f, pulse);
+        var border = new Color(1.0f, 0.28f, 0.36f, MathF.Min(1f, pulse + 0.45f));
+
+        for (var dy = -radius; dy <= radius; dy++)
+        {
+            for (var dx = -radius; dx <= radius; dx++)
+            {
+                if (dx == 0 && dy == 0)
+                    continue;
+                var nx = center.X + dx;
+                var ny = center.Y + dy;
+                if (!snap.Size.ContainsPoint(nx, ny))
+                    continue;
+                var cell = snap.Size.PointToCell(nx, ny);
+                if (!snap.Visible[cell] || (TerrainRules.GetBaseFlags(terrainSpan[cell]) & TerrainFlags.Solid) != 0)
+                    continue;
+
+                var fwd = Ballistica.Cast(snap.Size, terrainSpan, emptyOccupied, goo.Cell, cell, flags);
+                if (fwd.CollisionPos != cell)
+                    continue;
+                var bwd = Ballistica.Cast(snap.Size, terrainSpan, emptyOccupied, cell, goo.Cell, flags);
+                if (bwd.CollisionPos != goo.Cell)
+                    continue;
+
+                var rect = new Rect2(origin.X + nx * tilePx + 2f, origin.Y + ny * tilePx + 2f, tilePx - 4f, tilePx - 4f);
+                DrawRect(rect, fill, filled: true);
+                DrawRect(rect, border, filled: false, width: 2f);
+            }
+        }
+    }
+
     private void DrawMobSprite(MobSnapshot mob, Vector2 center, int idleTick)
     {
         var (sheet, fw, fh) = mob.Kind switch
         {
             MobKind.Snake => (_snakeSheet, 12, 11),
             MobKind.Gnoll => (_gnollSheet, 12, 15),
+            MobKind.Crab => (_crabSheet, 16, 16),
+            MobKind.Swarm => (_swarmSheet, 16, 16),
+            MobKind.Goo => (_gooSheet, 20, 14),
             _ => (_ratSheet, 16, 15)
         };
-        var frameIdx = mob.IsSleeping ? 0 : idleTick;
+
+        int frameIdx;
+        if (mob.IsSleeping)
+        {
+            frameIdx = 0;
+        }
+        else if (mob.Kind == MobKind.Crab)
+        {
+            ReadOnlySpan<int> crabIdle = [0, 1, 0, 2];
+            frameIdx = crabIdle[((int)(_animClock * 5f)) % crabIdle.Length];
+        }
+        else if (mob.Kind == MobKind.Swarm)
+        {
+            frameIdx = ((int)(_animClock * 12f)) % 6;
+        }
+        else if (mob.Kind == MobKind.Goo)
+        {
+            if (mob.PumpedUp > 0)
+            {
+                ReadOnlySpan<int> pumpFrames = [4, 3, 2, 1, 0];
+                frameIdx = pumpFrames[((int)(_animClock * 14f)) % pumpFrames.Length];
+            }
+            else
+            {
+                ReadOnlySpan<int> gooIdle = [2, 1, 0, 0, 1];
+                frameIdx = gooIdle[((int)(_animClock * 6f)) % gooIdle.Length];
+            }
+        }
+        else
+        {
+            frameIdx = idleTick;
+        }
+
         var src = new Rect2(frameIdx * fw, 0, fw, fh);
-        var drawW = fw * _tileZoom;
-        var drawH = fh * _tileZoom;
+        var scaleBoost = mob.Kind == MobKind.Goo && mob.PumpedUp > 0
+            ? 1.0f + 0.08f * mob.PumpedUp + 0.05f * MathF.Sin(_animClock * 16f)
+            : 1.0f;
+        var drawW = fw * _tileZoom * scaleBoost;
+        var drawH = fh * _tileZoom * scaleBoost;
+        var hoverY = mob.Kind == MobKind.Swarm
+            ? -_tileZoom * 2.2f + MathF.Sin(_animClock * 7f + mob.ActorId.Value) * 2.5f
+            : -_tileZoom * 1.0f;
+        var tint = mob.Kind == MobKind.Goo && mob.IsEnraged
+            ? new Color(1.0f, 0.74f, 0.78f, 1f)
+            : Colors.White;
 
         if (mob.FacingLeft)
         {
             DrawSetTransform(center, 0f, new Vector2(-1f, 1f));
-            DrawTextureRectRegion(sheet, new Rect2(-drawW * 0.5f, -drawH * 0.5f - _tileZoom * 1.0f, drawW, drawH), src, Colors.White);
+            DrawTextureRectRegion(sheet, new Rect2(-drawW * 0.5f, -drawH * 0.5f + hoverY, drawW, drawH), src, tint);
             DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
         }
         else
         {
-            var dst = new Rect2(center.X - drawW * 0.5f, center.Y - drawH * 0.5f - _tileZoom * 1.0f, drawW, drawH);
-            DrawTextureRectRegion(sheet, dst, src, Colors.White);
+            var dst = new Rect2(center.X - drawW * 0.5f, center.Y - drawH * 0.5f + hoverY, drawW, drawH);
+            DrawTextureRectRegion(sheet, dst, src, tint);
         }
     }
 

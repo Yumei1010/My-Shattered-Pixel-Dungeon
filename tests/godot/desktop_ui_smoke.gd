@@ -280,6 +280,24 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		if not _check_in_bounds(ctrl, node_name):
 			return {}
 
+	var boss_bar := page.find_child("BossHealthBarPanel", true, false) as Control
+	if boss_bar == null:
+		_fail("DungeonPage missing BossHealthBarPanel.")
+		return {}
+	if not _check_in_bounds(boss_bar, "BossHealthBarPanel"):
+		return {}
+	if boss_bar.visible:
+		_fail("BossHealthBarPanel should be hidden on depth 1.")
+		return {}
+	var status_strip := page.find_child("HudStatusStrip", true, false) as Control
+	var menu_pane := page.find_child("MenuPane", true, false) as Control
+	if status_strip != null and boss_bar.get_global_rect().intersects(status_strip.get_global_rect()):
+		_fail("BossHealthBarPanel overlaps HudStatusStrip.")
+		return {}
+	if menu_pane != null and boss_bar.get_global_rect().intersects(menu_pane.get_global_rect()):
+		_fail("BossHealthBarPanel overlaps MenuPane.")
+		return {}
+
 	var turn0 := int(page.get("LiveTurnCount"))
 	_find_button(page, "WaitToolButton").emit_signal("pressed")
 	if not await _wait_for_turn_at_least(page, turn0 + 1):
