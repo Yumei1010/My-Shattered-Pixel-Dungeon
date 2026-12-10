@@ -10,7 +10,9 @@ public enum ItemCategory
     Waterskin = 5,
     Currency = 6,
     Dewdrop = 7,
-    MissileWeapon = 8
+    MissileWeapon = 8,
+    Wand = 9,
+    Ring = 10
 }
 
 /// <summary>
@@ -54,11 +56,58 @@ public static class ItemDefinitionId
 
     // 消耗品、容器与拾取物
     public const string Waterskin = "waterskin";
-    public const string PotionHealing = "potion_healing";
-    public const string PotionStrength = "potion_strength";
-    public const string ScrollUpgrade = "scroll_upgrade";
-    public const string ScrollIdentify = "scroll_identify";
     public const string Ration = "ration";
     public const string Gold = "gold";
     public const string Dewdrop = "dewdrop";
+
+    // 12 种完整药剂（对应原版 Generator.Category.POTION.classes 顺序）
+    public const string PotionStrength = "potion_strength";
+    public const string PotionHealing = "potion_healing";
+    public const string PotionMindVision = "potion_mind_vision";
+    public const string PotionFrost = "potion_frost";
+    public const string PotionLiquidFlame = "potion_liquid_flame";
+    public const string PotionToxicGas = "potion_toxic_gas";
+    public const string PotionHaste = "potion_haste";
+    public const string PotionInvisibility = "potion_invisibility";
+    public const string PotionLevitation = "potion_levitation";
+    public const string PotionParalyticGas = "potion_paralytic_gas";
+    public const string PotionPurity = "potion_purity";
+    public const string PotionExperience = "potion_experience";
+
+    // 12 种完整卷轴（对应原版 Generator.Category.SCROLL.classes 顺序）
+    public const string ScrollUpgrade = "scroll_upgrade";
+    public const string ScrollIdentify = "scroll_identify";
+    public const string ScrollRemoveCurse = "scroll_remove_curse";
+    public const string ScrollMirrorImage = "scroll_mirror_image";
+    public const string ScrollRecharging = "scroll_recharging";
+    public const string ScrollTeleportation = "scroll_teleportation";
+    public const string ScrollLullaby = "scroll_lullaby";
+    public const string ScrollMagicMapping = "scroll_magic_mapping";
+    public const string ScrollRage = "scroll_rage";
+    public const string ScrollRetribution = "scroll_retribution";
+    public const string ScrollTerror = "scroll_terror";
+    public const string ScrollTransmutation = "scroll_transmutation";
+
+    // 核心法杖（对应原版 ItemSpriteSheet.WANDS）
+    public const string WandMagicMissile = "wand_magic_missile";
+    public const string WandFireblast = "wand_fireblast";
+    public const string WandFrost = "wand_frost";
+    public const string WandLightning = "wand_lightning";
+    public const string WandDisintegration = "wand_disintegration";
+    public const string WandBlastWave = "wand_blast_wave";
+    public const string WandPrismaticLight = "wand_prismatic_light";
+
+    // 12 种完整戒指（对应原版 Generator.Category.RING.classes 顺序）
+    public const string RingAccuracy = "ring_accuracy";
+    public const string RingArcana = "ring_arcana";
+    public const string RingElements = "ring_elements";
+    public const string RingEnergy = "ring_energy";
+    public const string RingEvasion = "ring_evasion";
+    public const string RingForce = "ring_force";
+    public const string RingFuror = "ring_furor";
+    public const string RingHaste = "ring_haste";
+    public const string RingMight = "ring_might";
+    public const string RingSharpshooting = "ring_sharpshooting";
+    public const string RingTenacity = "ring_tenacity";
+    public const string RingWealth = "ring_wealth";
 }

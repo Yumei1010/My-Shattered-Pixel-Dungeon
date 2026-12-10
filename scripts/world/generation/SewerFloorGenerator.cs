@@ -739,6 +739,29 @@ public static class SewerFloorGenerator
         var missileQty = missileId == ItemDefinitionId.Dart ? 2 : rng.NextInt(2, 4);
         TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Equipment, missileQty, missileId, 0, identified: true, false, rng, items);
 
+        // M3-04：每层从完整 12 药剂 / 12 卷轴池额外投放 1 瓶随机未知药剂与 1 张随机未知卷轴（走单局识别表外观）
+        var randomPotionId = RollSewerRandomPotionId(rng);
+        TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Equipment, 1, randomPotionId, 0, identified: false, false, rng, items);
+
+        var randomScrollId = RollSewerRandomScrollId(rng);
+        TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Equipment, 1, randomScrollId, 0, identified: false, false, rng, items);
+
+        // M3-04：奇数层投放 1 根随机法杖，偶数层投放 1 枚随机戒指（沿用原版 +0/+1/+2 等级分布与 30% 诅咒率）
+        if (depth % 2 == 1)
+        {
+            var wandId = ItemCatalog.AllWandIds[rng.NextInt(ItemCatalog.AllWandIds.Count)];
+            var wandLvl = RollMagicUpgradeLevel(rng);
+            var wandCursed = rng.NextFloat() < 0.3f;
+            TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Equipment, 1, wandId, wandLvl, identified: false, wandCursed, rng, items);
+        }
+        else
+        {
+            var ringId = ItemCatalog.AllRingIds[rng.NextInt(ItemCatalog.AllRingIds.Count)];
+            var ringLvl = RollMagicUpgradeLevel(rng);
+            var ringCursed = rng.NextFloat() < 0.3f;
+            TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Equipment, 1, ringId, ringLvl, identified: false, ringCursed, rng, items);
+        }
+
         var goldPiles = rng.NextInt(2, 4);
         for (var i = 0; i < goldPiles; i++)
             TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Gold, rng.NextInt(8, 22) + depth * 4, ItemDefinitionId.Gold, 0, true, false, rng, items);
@@ -776,6 +799,35 @@ public static class SewerFloorGenerator
             2 => ItemDefinitionId.Dart,
             _ => ItemDefinitionId.ThrowingStone
         };
+    }
+
+    private static string RollSewerRandomPotionId(IRandomStream rng)
+    {
+        // 排除力量药剂（每章固定配额），从其余 11 种药剂中确定性抽取
+        var idx = rng.NextInt(1, ItemCatalog.AllPotionIds.Count);
+        return ItemCatalog.AllPotionIds[idx];
+    }
+
+    private static string RollSewerRandomScrollId(IRandomStream rng)
+    {
+        // 排除升级卷轴（每章固定配额），从其余 11 种卷轴中确定性抽取
+        var idx = rng.NextInt(1, ItemCatalog.AllScrollIds.Count);
+        return ItemCatalog.AllScrollIds[idx];
+    }
+
+    /// <summary>
+    /// 对应原版 Wand.random / Ring.random 等级分布：+0 (2/3), +1 (4/15), +2 (1/15)。
+    /// </summary>
+    private static int RollMagicUpgradeLevel(IRandomStream rng)
+    {
+        var n = 0;
+        if (rng.NextInt(3) == 0)
+        {
+            n++;
+            if (rng.NextInt(5) == 0)
+                n++;
+        }
+        return n;
     }
 
     private static void TryPlaceItem(

@@ -20,7 +20,20 @@ public enum BuffKind
     Burning = 2,
     Poison = 3,
     Healing = 4,
-    Ooze = 5
+    Ooze = 5,
+    Haste = 6,
+    Invisibility = 7,
+    Levitation = 8,
+    MindVision = 9,
+    BlobImmunity = 10,
+    Recharging = 11,
+    Chill = 12,
+    Frost = 13,
+    Paralysis = 14,
+    Blindness = 15,
+    Terror = 16,
+    MagicCharge = 17,
+    Bless = 18
 }
 
 public enum HungerStatus
@@ -80,6 +93,19 @@ public sealed class ActorBuffState
         BuffKind.Poison => "中毒",
         BuffKind.Healing => "持续治疗",
         BuffKind.Ooze => "苛性淤泥",
+        BuffKind.Haste => "极速",
+        BuffKind.Invisibility => "隐形",
+        BuffKind.Levitation => "浮空",
+        BuffKind.MindVision => "灵视",
+        BuffKind.BlobImmunity => "净化免疫",
+        BuffKind.Recharging => "充能加速",
+        BuffKind.Chill => "寒冷",
+        BuffKind.Frost => "冰冻",
+        BuffKind.Paralysis => "麻痹",
+        BuffKind.Blindness => "致盲",
+        BuffKind.Terror => "恐惧",
+        BuffKind.MagicCharge => "魔力强化",
+        BuffKind.Bless => "祝福",
         _ => Kind.ToString()
     };
 }

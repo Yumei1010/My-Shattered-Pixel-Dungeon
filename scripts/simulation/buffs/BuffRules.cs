@@ -37,6 +37,18 @@ public static class BuffRules
     public const float BurningDuration = 8f;
     public const float OozeDuration = 20f;
     public const float PotionHealingPercentPerTick = 0.25f;
+    public const float HasteDuration = 20f;
+    public const float InvisibilityDuration = 20f;
+    public const float LevitationDuration = 20f;
+    public const float MindVisionDuration = 20f;
+    public const float BlobImmunityDuration = 20f;
+    public const float RechargingDuration = 30f;
+    public const float FrostDuration = 10f;
+    public const float ParalysisDuration = 10f;
+    public const float BlindnessDuration = 10f;
+    public const float TerrorDuration = 20f;
+    public const float MagicChargeDuration = 4f;
+    public const float BlessDuration = 20f;
 
     public static int ComputePotionHealingTotal(int maxHp) =>
         (int)(0.8f * maxHp + 14);
@@ -152,6 +164,8 @@ public static class BuffRules
 
     public static void ApplyBurning(List<ActorBuffState> buffs, float duration = BurningDuration)
     {
+        if (IsImmuneToElementalHazard(buffs, BuffKind.Burning))
+            return;
         var existing = buffs.FirstOrDefault(b => b.Kind == BuffKind.Burning);
         if (existing is null)
             buffs.Add(new ActorBuffState { Kind = BuffKind.Burning, Remaining = duration, Acted = false });
@@ -164,7 +178,7 @@ public static class BuffRules
 
     public static void ApplyPoison(List<ActorBuffState> buffs, float duration)
     {
-        if (duration <= 0f)
+        if (duration <= 0f || IsImmuneToElementalHazard(buffs, BuffKind.Poison))
             return;
         var existing = buffs.FirstOrDefault(b => b.Kind == BuffKind.Poison);
         if (existing is null)
@@ -202,6 +216,8 @@ public static class BuffRules
 
     public static void ApplyOoze(List<ActorBuffState> buffs, float duration = OozeDuration)
     {
+        if (IsImmuneToElementalHazard(buffs, BuffKind.Ooze))
+            return;
         var existing = buffs.FirstOrDefault(b => b.Kind == BuffKind.Ooze);
         if (existing is null)
             buffs.Add(new ActorBuffState { Kind = BuffKind.Ooze, Remaining = duration, Acted = false });
@@ -217,6 +233,69 @@ public static class BuffRules
     /// </summary>
     public static int CureByHealingPotion(List<ActorBuffState> buffs) =>
         buffs.RemoveAll(b => b.Kind is BuffKind.Poison or BuffKind.Bleeding);
+
+    /// <summary>
+    /// 净化药剂：清除所有有害异常状态，并赋予 20 回合气体/元素异常免疫。
+    /// </summary>
+    public static int CureByPurityPotion(List<ActorBuffState> buffs)
+    {
+        var removed = buffs.RemoveAll(b => b.Kind is BuffKind.Poison or BuffKind.Bleeding or BuffKind.Burning
+            or BuffKind.Ooze or BuffKind.Chill or BuffKind.Frost or BuffKind.Paralysis or BuffKind.Blindness);
+        ApplyDurationBuff(buffs, BuffKind.BlobImmunity, BlobImmunityDuration);
+        return removed;
+    }
+
+    public static bool HasBuff(IReadOnlyList<ActorBuffState> buffs, BuffKind kind) =>
+        buffs.Any(b => b.Kind == kind && !b.IsExpired);
+
+    public static ActorBuffState? GetBuff(IReadOnlyList<ActorBuffState> buffs, BuffKind kind) =>
+        buffs.FirstOrDefault(b => b.Kind == kind && !b.IsExpired);
+
+    public static bool RemoveBuff(List<ActorBuffState> buffs, BuffKind kind) =>
+        buffs.RemoveAll(b => b.Kind == kind) > 0;
+
+    public static bool IsImmuneToElementalHazard(IReadOnlyList<ActorBuffState> buffs, BuffKind kind) =>
+        HasBuff(buffs, BuffKind.BlobImmunity)
+        && kind is BuffKind.Poison or BuffKind.Burning or BuffKind.Ooze or BuffKind.Paralysis or BuffKind.Chill or BuffKind.Frost;
+
+    public static void ApplyDurationBuff(
+        List<ActorBuffState> buffs,
+        BuffKind kind,
+        float duration,
+        int flatPayload = 0)
+    {
+        if (duration <= 0f || IsImmuneToElementalHazard(buffs, kind))
+            return;
+
+        var existing = buffs.FirstOrDefault(b => b.Kind == kind);
+        if (existing is null)
+        {
+            buffs.Add(new ActorBuffState
+            {
+                Kind = kind,
+                Remaining = duration,
+                FlatPerTick = flatPayload
+            });
+        }
+        else
+        {
+            existing.Remaining = MathF.Max(existing.Remaining, duration);
+            if (flatPayload > 0)
+                existing.FlatPerTick = Math.Max(existing.FlatPerTick, flatPayload);
+        }
+    }
+
+    /// <summary>
+    /// 原版 Chill 移速/攻速惩罚：每剩余 1 回合降低 5%（最多 10 回合 = 0.5x 速度）。
+    /// </summary>
+    public static float ComputeChillSpeedMultiplier(IReadOnlyList<ActorBuffState> buffs)
+    {
+        var chill = GetBuff(buffs, BuffKind.Chill);
+        if (chill is null)
+            return 1f;
+        var turns = Math.Clamp(chill.Remaining, 0f, 10f);
+        return MathF.Max(0.5f, 1f - 0.05f * turns);
+    }
 
     /// <summary>
     /// 执行单个 Buff 的 1 回合结算（TICK=1f），严格复现原版公式与水格熄灭/清洗顺序。
@@ -315,6 +394,24 @@ public static class BuffRules
                 return new BuffTickResult(BuffKind.Ooze, dmg, 0, false, buff.Remaining <= 0f);
             }
 
+            case BuffKind.Haste:
+            case BuffKind.Invisibility:
+            case BuffKind.Levitation:
+            case BuffKind.MindVision:
+            case BuffKind.BlobImmunity:
+            case BuffKind.Recharging:
+            case BuffKind.Chill:
+            case BuffKind.Frost:
+            case BuffKind.Paralysis:
+            case BuffKind.Blindness:
+            case BuffKind.Terror:
+            case BuffKind.MagicCharge:
+            case BuffKind.Bless:
+            {
+                buff.Remaining -= 1f;
+                return new BuffTickResult(buff.Kind, 0, 0, false, buff.Remaining <= 0f);
+            }
+
             default:
                 return new BuffTickResult(buff.Kind, 0, 0, false, true);
         }
@@ -327,6 +424,19 @@ public static class BuffRules
         BuffKind.Poison => "poison",
         BuffKind.Healing => "healing",
         BuffKind.Ooze => "ooze",
+        BuffKind.Haste => "haste",
+        BuffKind.Invisibility => "invisibility",
+        BuffKind.Levitation => "levitation",
+        BuffKind.MindVision => "mind_vision",
+        BuffKind.BlobImmunity => "blob_immunity",
+        BuffKind.Recharging => "recharging",
+        BuffKind.Chill => "chill",
+        BuffKind.Frost => "frost",
+        BuffKind.Paralysis => "paralysis",
+        BuffKind.Blindness => "blindness",
+        BuffKind.Terror => "terror",
+        BuffKind.MagicCharge => "magic_charge",
+        BuffKind.Bless => "bless",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported BuffKind.")
     };
 
@@ -339,6 +449,19 @@ public static class BuffRules
             case "poison": kind = BuffKind.Poison; return true;
             case "healing": kind = BuffKind.Healing; return true;
             case "ooze": kind = BuffKind.Ooze; return true;
+            case "haste": kind = BuffKind.Haste; return true;
+            case "invisibility": kind = BuffKind.Invisibility; return true;
+            case "levitation": kind = BuffKind.Levitation; return true;
+            case "mind_vision": kind = BuffKind.MindVision; return true;
+            case "blob_immunity": kind = BuffKind.BlobImmunity; return true;
+            case "recharging": kind = BuffKind.Recharging; return true;
+            case "chill": kind = BuffKind.Chill; return true;
+            case "frost": kind = BuffKind.Frost; return true;
+            case "paralysis": kind = BuffKind.Paralysis; return true;
+            case "blindness": kind = BuffKind.Blindness; return true;
+            case "terror": kind = BuffKind.Terror; return true;
+            case "magic_charge": kind = BuffKind.MagicCharge; return true;
+            case "bless": kind = BuffKind.Bless; return true;
             default: kind = default; return false;
         }
     }

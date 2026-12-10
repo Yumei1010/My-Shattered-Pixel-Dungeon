@@ -33,7 +33,12 @@ public sealed record ItemDefinition(
     int? CustomMaxPerLevel = null,
     int AppearanceTier = 0,
     int BaseUses = 0,
-    bool Sticky = false);
+    bool Sticky = false,
+    int InitialCharges = 0,
+    bool UsesAppearanceTable = false,
+    bool HarmfulPotion = false,
+    bool ScrollRequiresItemTarget = false,
+    bool QuickSlottable = false);
 
 /// <summary>
 /// 无 Godot 依赖的原版 M3-01 武器、护甲与核心消耗品静态定义目录（含经核对的 items.png 裁切坐标）。
@@ -94,31 +99,117 @@ public static class ItemCatalog
 
             // --- 投掷 / 远程武器（原版 items.png 第 10–11 行坐标）---
             new(ItemDefinitionId.ThrowingStone, "投掷石", "投掷石", "随手捡起的尖石块，虽简陋但能有效远程消耗敌人（不黏附目标）。",
-                ItemCategory.MissileWeapon, true, true, true, 1, new(48, 144, 12, 10), BaseUses: 5, Sticky: false),
+                ItemCategory.MissileWeapon, true, true, true, 1, new(48, 144, 12, 10), BaseUses: 5, Sticky: false, QuickSlottable: true),
             new(ItemDefinitionId.ThrowingKnife, "飞刀", "飞刀", "精准平衡的盗贼飞刀，远程突袭时造成极高下限伤害。",
-                ItemCategory.MissileWeapon, true, true, true, 1, new(32, 144, 12, 13), SurpriseDamageFloorRatio: 0.75f, CustomMaxBase: 6, CustomMaxPerLevel: 2, BaseUses: 5, Sticky: true),
+                ItemCategory.MissileWeapon, true, true, true, 1, new(32, 144, 12, 13), SurpriseDamageFloorRatio: 0.75f, CustomMaxBase: 6, CustomMaxPerLevel: 2, BaseUses: 5, Sticky: true, QuickSlottable: true),
             new(ItemDefinitionId.ThrowingSpike, "投掷铁刺", "投掷铁刺", "轻巧耐用的投掷铁刺，基础耐久高达 12 次。",
-                ItemCategory.MissileWeapon, true, true, true, 1, new(16, 144, 11, 10), BaseUses: 12, Sticky: true),
+                ItemCategory.MissileWeapon, true, true, true, 1, new(16, 144, 11, 10), BaseUses: 12, Sticky: true, QuickSlottable: true),
             new(ItemDefinitionId.FishingSpear, "鱼叉", "鱼叉", "2 阶重型投掷鱼叉，命中后可黏附于敌人身上。",
-                ItemCategory.MissileWeapon, true, true, true, 2, new(64, 144, 11, 11), BaseUses: 8, Sticky: true),
+                ItemCategory.MissileWeapon, true, true, true, 2, new(64, 144, 11, 11), BaseUses: 8, Sticky: true, QuickSlottable: true),
             new(ItemDefinitionId.ThrowingClub, "投掷棒", "投掷棒", "2 阶回旋木棒，结实耐用且命中后落地弹开。",
-                ItemCategory.MissileWeapon, true, true, true, 2, new(96, 144, 12, 12), CustomMaxBase: 8, CustomMaxPerLevel: 2, BaseUses: 12, Sticky: false),
+                ItemCategory.MissileWeapon, true, true, true, 2, new(96, 144, 12, 12), CustomMaxBase: 8, CustomMaxPerLevel: 2, BaseUses: 12, Sticky: false, QuickSlottable: true),
             new(ItemDefinitionId.Dart, "飞镖", "飞镖", "轻便且永不损毁的经典铁飞镖，可反复回收使用。",
-                ItemCategory.MissileWeapon, true, false, true, 1, new(0, 160, 15, 15), CustomMaxBase: 2, CustomMaxPerLevel: 0, BaseUses: 100, Sticky: true),
+                ItemCategory.MissileWeapon, true, false, true, 1, new(0, 160, 15, 15), CustomMaxBase: 2, CustomMaxPerLevel: 0, BaseUses: 100, Sticky: true, QuickSlottable: true),
 
-            // --- 核心消耗品与拾取物 ---
+            // --- 核心法杖（原版 items.png 第 14 行坐标 y=208, 14x14）---
+            new(ItemDefinitionId.WandMagicMissile, "魔弹法杖", "魔弹法杖", "发射纯净奥术魔弹，命中后使其他低级法杖短时间内共享本杖强化等级。",
+                ItemCategory.Wand, false, true, false, 0, new(0, 208, 14, 14), InitialCharges: 3, QuickSlottable: true),
+            new(ItemDefinitionId.WandFireblast, "焰浪法杖", "焰浪法杖", "依据剩余充能一次性倾泻 1–3 格魔力喷射扇形烈焰，点燃路径并造成致残或麻痹。",
+                ItemCategory.Wand, false, true, false, 0, new(16, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
+            new(ItemDefinitionId.WandFrost, "冰霜法杖", "冰霜法杖", "发射寒霜魔弹施加寒冷减速，涉水目标受双倍寒意且极易被深度冰冻。",
+                ItemCategory.Wand, false, true, false, 0, new(32, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
+            new(ItemDefinitionId.WandLightning, "雷霆法杖", "雷霆法杖", "释放连锁闪电在临近敌人与积水间跳跃传导（涉水目标受全额伤害，贴身慎用）。",
+                ItemCategory.Wand, false, true, false, 0, new(48, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
+            new(ItemDefinitionId.WandDisintegration, "解离法杖", "解离法杖", "射出穿透墙壁与多重敌人的毁灭射线，穿透目标和墙体越多伤害越高。",
+                ItemCategory.Wand, false, true, false, 0, new(64, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
+            new(ItemDefinitionId.WandBlastWave, "冲击波法杖", "冲击波法杖", "在落点引爆强力冲击波，击退 3×3 范围内的目标并将撞墙者击晕麻痹。",
+                ItemCategory.Wand, false, true, false, 0, new(128, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
+            new(ItemDefinitionId.WandPrismaticLight, "棱光法杖", "棱光法杖", "照亮沿途区域、揭示隐藏暗门与陷阱，并对命中目标概率施加致盲。",
+                ItemCategory.Wand, false, true, false, 0, new(80, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
+
+            // --- 12 种完整戒指（默认图块为宝石占位，单局由 RunIdentificationTable 绑定真实宝石外观）---
+            new(ItemDefinitionId.RingAccuracy, "精准之戒", "神秘戒指", "每级提升 30% 近战与远程攻击命中率。",
+                ItemCategory.Ring, false, true, false, 0, new(0, 224, 8, 10), UsesAppearanceTable: true),
+            new(ItemDefinitionId.RingArcana, "奥术之戒", "神秘戒指", "每级提升 17.5% 法杖与奥术威能。",
+                ItemCategory.Ring, false, true, false, 0, new(16, 224, 8, 10), UsesAppearanceTable: true),
+            new(ItemDefinitionId.RingElements, "元素之戒", "神秘戒指", "每级提供 17.5% 燃烧/中毒/淤泥/寒霜等元素伤害与持续时间抗性。",
+                ItemCategory.Ring, false, true, false, 0, new(32, 224, 8, 10), UsesAppearanceTable: true),
+            new(ItemDefinitionId.RingEnergy, "能量之戒", "神秘戒指", "每级提升 17.5% 法杖自动充能速度。",
+                ItemCategory.Ring, false, true, false, 0, new(48, 224, 8, 10), UsesAppearanceTable: true),
+            new(ItemDefinitionId.RingEvasion, "闪避之戒", "神秘戒指", "每级提升 12.5% 闪避防御属性。",
+                ItemCategory.Ring, false, true, false, 0, new(64, 224, 8, 10), UsesAppearanceTable: true),
+            new(ItemDefinitionId.RingForce, "武力之戒", "神秘戒指", "大幅增强徒手搏击伤害，并在持握武器时按阶附加额外伤害。",
+                ItemCategory.Ring, false, true, false, 0, new(80, 224, 8, 10), UsesAppearanceTable: true),
+            new(ItemDefinitionId.RingFuror, "狂怒之戒", "神秘戒指", "每级提升 9.05% 攻击速度（+7 级接近双倍攻速）。",
+                ItemCategory.Ring, false, true, false, 0, new(96, 224, 8, 10), UsesAppearanceTable: true),
+            new(ItemDefinitionId.RingHaste, "疾速之戒", "神秘戒指", "每级提升 15% 移动速度。",
+                ItemCategory.Ring, false, true, false, 0, new(112, 224, 8, 10), UsesAppearanceTable: true),
+            new(ItemDefinitionId.RingMight, "根骨之戒", "神秘戒指", "每级永久提供 +1 有效力量与 5% 最大生命上限加成。",
+                ItemCategory.Ring, false, true, false, 0, new(128, 224, 8, 10), UsesAppearanceTable: true),
+            new(ItemDefinitionId.RingSharpshooting, "神射之戒", "神秘戒指", "每级为投掷武器提供 +1 等效强化与 25% 耐久加成。",
+                ItemCategory.Ring, false, true, false, 0, new(144, 224, 8, 10), UsesAppearanceTable: true),
+            new(ItemDefinitionId.RingTenacity, "韧性之戒", "神秘戒指", "生命值越低减伤越强，每级最高减免 15% 受到的伤害。",
+                ItemCategory.Ring, false, true, false, 0, new(160, 224, 8, 10), UsesAppearanceTable: true),
+            new(ItemDefinitionId.RingWealth, "财富之戒", "神秘戒指", "每级提升 20% 击败敌人时的额外金币与战利品掉落率。",
+                ItemCategory.Ring, false, true, false, 0, new(176, 224, 8, 10), UsesAppearanceTable: true),
+
+            // --- 12 种完整药剂（单局由 RunIdentificationTable 随机绑定 12 种药瓶色）---
+            new(ItemDefinitionId.PotionStrength, "力量药剂", "神秘药剂", "饮用后永久提升 1 点力量，使你能够驾驭更高阶装备。",
+                ItemCategory.Potion, true, false, false, 0, new(16, 352, 12, 14), UsesAppearanceTable: true, QuickSlottable: true),
+            new(ItemDefinitionId.PotionHealing, "治疗药剂", "神秘药剂", "饮用后迅速恢复大量生命值，并清除流血与中毒状态。",
+                ItemCategory.Potion, true, false, false, 0, new(0, 352, 12, 14), UsesAppearanceTable: true, QuickSlottable: true),
+            new(ItemDefinitionId.PotionMindVision, "灵视药剂", "神秘药剂", "20 回合内看穿墙壁迷雾，感应本层所有存活敌人的位置。",
+                ItemCategory.Potion, true, false, false, 0, new(32, 352, 12, 14), UsesAppearanceTable: true, QuickSlottable: true),
+            new(ItemDefinitionId.PotionFrost, "冰霜药剂", "神秘药剂", "投掷碎裂后释放极寒气雾，冻结并减速 3×3 范围内的目标。",
+                ItemCategory.Potion, true, false, false, 0, new(48, 352, 12, 14), UsesAppearanceTable: true, HarmfulPotion: true, QuickSlottable: true),
+            new(ItemDefinitionId.PotionLiquidFlame, "液火药剂", "神秘药剂", "投掷碎裂后化为猛烈火海，点燃 3×3 范围内的草丛与目标。",
+                ItemCategory.Potion, true, false, false, 0, new(64, 352, 12, 14), UsesAppearanceTable: true, HarmfulPotion: true, QuickSlottable: true),
+            new(ItemDefinitionId.PotionToxicGas, "毒气药剂", "神秘药剂", "投掷碎裂后弥漫致命毒雾，令 3×3 范围内生物陷入剧毒状态。",
+                ItemCategory.Potion, true, false, false, 0, new(80, 352, 12, 14), UsesAppearanceTable: true, HarmfulPotion: true, QuickSlottable: true),
+            new(ItemDefinitionId.PotionHaste, "极速药剂", "神秘药剂", "20 回合内移动速度提升至 3 倍，轻松拉扯或脱离险境。",
+                ItemCategory.Potion, true, false, false, 0, new(96, 352, 12, 14), UsesAppearanceTable: true, QuickSlottable: true),
+            new(ItemDefinitionId.PotionInvisibility, "隐形药剂", "神秘药剂", "20 回合内隐匿身形不被敌人察觉，主动进攻将打破隐身并触发必中突袭。",
+                ItemCategory.Potion, true, false, false, 0, new(112, 352, 12, 14), UsesAppearanceTable: true, QuickSlottable: true),
+            new(ItemDefinitionId.PotionLevitation, "浮空药剂", "神秘药剂", "20 回合内悬浮空中，安全越过地面陷阱而不触发机关。",
+                ItemCategory.Potion, true, false, false, 0, new(128, 352, 12, 14), UsesAppearanceTable: true, QuickSlottable: true),
+            new(ItemDefinitionId.PotionParalyticGas, "麻痹药剂", "神秘药剂", "投掷碎裂后散发黄雾，令 3×3 范围内目标陷入麻痹动弹不得。",
+                ItemCategory.Potion, true, false, false, 0, new(144, 352, 12, 14), UsesAppearanceTable: true, HarmfulPotion: true, QuickSlottable: true),
+            new(ItemDefinitionId.PotionPurity, "净化药剂", "神秘药剂", "立即清除全部有害异常状态，并在 20 回合内免疫毒气、燃烧、淤泥与麻痹。",
+                ItemCategory.Potion, true, false, false, 0, new(160, 352, 12, 14), UsesAppearanceTable: true, QuickSlottable: true),
+            new(ItemDefinitionId.PotionExperience, "经验药剂", "神秘药剂", "浓缩的战斗经验，饮用后立即获得升至下一级所需的全部经验值。",
+                ItemCategory.Potion, true, false, false, 0, new(176, 352, 12, 14), UsesAppearanceTable: true, QuickSlottable: true),
+
+            // --- 12 种完整卷轴（单局由 RunIdentificationTable 随机绑定 12 种卢恩符文）---
+            new(ItemDefinitionId.ScrollUpgrade, "升级卷轴", "符文卷轴", "强化一件武器、护甲、法杖、戒指或投掷武器 +1，解除诅咒并按阶降低力量需求。",
+                ItemCategory.Scroll, true, false, false, 0, new(0, 304, 15, 14), UsesAppearanceTable: true, ScrollRequiresItemTarget: true, QuickSlottable: true),
+            new(ItemDefinitionId.ScrollIdentify, "鉴定卷轴", "符文卷轴", "立即揭示一件未鉴定装备、法杖、戒指或未知药剂/卷轴类型的真实属性。",
+                ItemCategory.Scroll, true, false, false, 0, new(16, 304, 15, 14), UsesAppearanceTable: true, ScrollRequiresItemTarget: true, QuickSlottable: true),
+            new(ItemDefinitionId.ScrollRemoveCurse, "祛邪卷轴", "符文卷轴", "清除一件武器、护甲、法杖或戒指上的诅咒，并揭示其是否受诅咒。",
+                ItemCategory.Scroll, true, false, false, 0, new(32, 304, 15, 14), UsesAppearanceTable: true, ScrollRequiresItemTarget: true, QuickSlottable: true),
+            new(ItemDefinitionId.ScrollMirrorImage, "镜像卷轴", "符文卷轴", "唤出奥术幻影干扰视野内敌人，同时为你施加 20 回合祝福（命中与闪避 +25%）。",
+                ItemCategory.Scroll, true, false, false, 0, new(48, 304, 15, 14), UsesAppearanceTable: true, QuickSlottable: true),
+            new(ItemDefinitionId.ScrollRecharging, "充能卷轴", "符文卷轴", "30 回合内为随身携带的所有法杖大幅加速充能（每回合额外 +0.25 充能）。",
+                ItemCategory.Scroll, true, false, false, 0, new(64, 304, 15, 14), UsesAppearanceTable: true, QuickSlottable: true),
+            new(ItemDefinitionId.ScrollTeleportation, "传送卷轴", "符文卷轴", "立即将英雄随机传送至本层另一处安全可达区域（优先未探索房间）。",
+                ItemCategory.Scroll, true, false, false, 0, new(80, 304, 15, 14), UsesAppearanceTable: true, QuickSlottable: true),
+            new(ItemDefinitionId.ScrollLullaby, "催眠卷轴", "符文卷轴", "奏响轻柔催眠曲令视野内敌人昏昏欲睡，并舒缓恢复英雄体力。",
+                ItemCategory.Scroll, true, false, false, 0, new(96, 304, 15, 14), UsesAppearanceTable: true, QuickSlottable: true),
+            new(ItemDefinitionId.ScrollMagicMapping, "探地卷轴", "符文卷轴", "瞬间测绘整层地形并揭示全部隐藏暗门与隐藏陷阱。",
+                ItemCategory.Scroll, true, false, false, 0, new(112, 304, 15, 14), UsesAppearanceTable: true, QuickSlottable: true),
+            new(ItemDefinitionId.ScrollRage, "盛怒卷轴", "符文卷轴", "发出震耳怒吼惊动整层怪物，令视野内敌人陷入狂躁并暴露行踪。",
+                ItemCategory.Scroll, true, false, false, 0, new(128, 304, 15, 14), UsesAppearanceTable: true, QuickSlottable: true),
+            new(ItemDefinitionId.ScrollRetribution, "复仇卷轴", "符文卷轴", "根据已损生命比例向视野内所有敌人倾泻毁灭圣光（同时致盲自身与敌人）。",
+                ItemCategory.Scroll, true, false, false, 0, new(144, 304, 15, 14), UsesAppearanceTable: true, QuickSlottable: true),
+            new(ItemDefinitionId.ScrollTerror, "恐惧卷轴", "符文卷轴", "释放摄魂黑光令视野内所有非 Boss 敌人陷入 20 回合恐惧四散逃窜。",
+                ItemCategory.Scroll, true, false, false, 0, new(160, 304, 15, 14), UsesAppearanceTable: true, QuickSlottable: true),
+            new(ItemDefinitionId.ScrollTransmutation, "嬗变卷轴", "符文卷轴", "将选定装备、法杖、戒指、药剂或卷轴转化为同阶同类的另一种随机物品。",
+                ItemCategory.Scroll, true, false, false, 0, new(176, 304, 15, 14), UsesAppearanceTable: true, ScrollRequiresItemTarget: true, QuickSlottable: true),
+
+            // --- 基础容器、食物与货币 ---
             new(ItemDefinitionId.Waterskin, "水袋", "水袋", "可储存最多 20 滴露珠，每滴恢复 5% 最大生命。",
-                ItemCategory.Waterskin, false, false, true, 0, new(0, 480, 16, 14)),
-            new(ItemDefinitionId.PotionHealing, "治疗药水", "赤红药水", "饮用后迅速恢复大量生命值。",
-                ItemCategory.Potion, true, false, true, 0, new(0, 352, 12, 14)),
-            new(ItemDefinitionId.PotionStrength, "力量药水", "琥珀药水", "饮用后永久提升 1 点力量，使你能够驾驭更高阶装备。",
-                ItemCategory.Potion, true, false, true, 0, new(16, 352, 12, 14)),
-            new(ItemDefinitionId.ScrollUpgrade, "升级卷轴", "符文卷轴", "为一件武器或护甲提升 +1 等级、解除诅咒并在 +1/+3/+6/+10 降低力量需求。",
-                ItemCategory.Scroll, true, false, true, 0, new(0, 304, 15, 14)),
-            new(ItemDefinitionId.ScrollIdentify, "鉴定卷轴", "鉴定卷轴", "立即揭示一件未鉴定装备的真实强化等级与诅咒状态。",
-                ItemCategory.Scroll, true, false, true, 0, new(16, 304, 15, 14)),
-            new(ItemDefinitionId.Ration, "口粮", "口粮", "干粮一份，食用耗时 3 回合并恢复体力与生命。",
-                ItemCategory.Food, true, false, true, 0, new(80, 432, 16, 12)),
+                ItemCategory.Waterskin, false, false, true, 0, new(0, 480, 16, 14), QuickSlottable: true),
+            new(ItemDefinitionId.Ration, "口粮", "口粮", "干粮一份，食用耗时 3 回合并恢复饱食度。",
+                ItemCategory.Food, true, false, true, 0, new(80, 432, 16, 12), QuickSlottable: true),
             new(ItemDefinitionId.Gold, "金币", "金币", "地牢通用货币。",
                 ItemCategory.Currency, true, false, true, 0, new(32, 16, 15, 13)),
             new(ItemDefinitionId.Dewdrop, "露珠", "露珠", "清澈的露珠，自动注入水袋或直接回血。",
@@ -163,4 +254,71 @@ public static class ItemCatalog
         "duelist" => (ItemDefinitionId.ThrowingSpike, 2),
         _ => null
     };
+
+    /// <summary>
+    /// 按原版 HeroClass.initMage 为法师配发初始魔弹法杖（3/3 充能，已鉴定）。
+    /// </summary>
+    public static string? GetStarterWandId(string? heroClassId) =>
+        string.Equals(heroClassId, "mage", StringComparison.OrdinalIgnoreCase)
+            ? ItemDefinitionId.WandMagicMissile
+            : null;
+
+    public static IReadOnlyList<string> AllPotionIds { get; } =
+    [
+        ItemDefinitionId.PotionStrength,
+        ItemDefinitionId.PotionHealing,
+        ItemDefinitionId.PotionMindVision,
+        ItemDefinitionId.PotionFrost,
+        ItemDefinitionId.PotionLiquidFlame,
+        ItemDefinitionId.PotionToxicGas,
+        ItemDefinitionId.PotionHaste,
+        ItemDefinitionId.PotionInvisibility,
+        ItemDefinitionId.PotionLevitation,
+        ItemDefinitionId.PotionParalyticGas,
+        ItemDefinitionId.PotionPurity,
+        ItemDefinitionId.PotionExperience
+    ];
+
+    public static IReadOnlyList<string> AllScrollIds { get; } =
+    [
+        ItemDefinitionId.ScrollUpgrade,
+        ItemDefinitionId.ScrollIdentify,
+        ItemDefinitionId.ScrollRemoveCurse,
+        ItemDefinitionId.ScrollMirrorImage,
+        ItemDefinitionId.ScrollRecharging,
+        ItemDefinitionId.ScrollTeleportation,
+        ItemDefinitionId.ScrollLullaby,
+        ItemDefinitionId.ScrollMagicMapping,
+        ItemDefinitionId.ScrollRage,
+        ItemDefinitionId.ScrollRetribution,
+        ItemDefinitionId.ScrollTerror,
+        ItemDefinitionId.ScrollTransmutation
+    ];
+
+    public static IReadOnlyList<string> AllRingIds { get; } =
+    [
+        ItemDefinitionId.RingAccuracy,
+        ItemDefinitionId.RingArcana,
+        ItemDefinitionId.RingElements,
+        ItemDefinitionId.RingEnergy,
+        ItemDefinitionId.RingEvasion,
+        ItemDefinitionId.RingForce,
+        ItemDefinitionId.RingFuror,
+        ItemDefinitionId.RingHaste,
+        ItemDefinitionId.RingMight,
+        ItemDefinitionId.RingSharpshooting,
+        ItemDefinitionId.RingTenacity,
+        ItemDefinitionId.RingWealth
+    ];
+
+    public static IReadOnlyList<string> AllWandIds { get; } =
+    [
+        ItemDefinitionId.WandMagicMissile,
+        ItemDefinitionId.WandFireblast,
+        ItemDefinitionId.WandFrost,
+        ItemDefinitionId.WandLightning,
+        ItemDefinitionId.WandDisintegration,
+        ItemDefinitionId.WandBlastWave,
+        ItemDefinitionId.WandPrismaticLight
+    ];
 }
