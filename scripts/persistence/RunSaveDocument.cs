@@ -45,6 +45,16 @@ public sealed record ActorScheduleSaveDto
     public List<ActorScheduleEntrySaveDto> Entries { get; init; } = [];
 }
 
+public sealed record ItemInstanceSaveDto
+{
+    public int ItemId { get; init; }
+    public string DefinitionId { get; init; } = string.Empty;
+    public int Quantity { get; init; } = 1;
+    public int Level { get; init; }
+    public bool Identified { get; init; } = true;
+    public bool Cursed { get; init; }
+}
+
 public sealed record HeroSaveDto
 {
     public int ActorId { get; init; }
@@ -61,16 +71,13 @@ public sealed record HeroSaveDto
     public int AttackSkill { get; init; }
     public int DefenseSkill { get; init; }
     public int Gold { get; init; }
-    public int ArmorTier { get; init; }
-    public string WeaponNameZh { get; init; } = string.Empty;
-    public int WeaponMin { get; init; }
-    public int WeaponMax { get; init; }
-    public int ArmorDrMax { get; init; }
     public int DewCharges { get; init; }
     public int MaxDewCharges { get; init; }
-    public int HealingPotions { get; init; }
-    public int Rations { get; init; }
     public int RegenCounter { get; init; }
+    public ItemInstanceSaveDto? EquippedWeapon { get; init; }
+    public ItemInstanceSaveDto? EquippedArmor { get; init; }
+    public List<ItemInstanceSaveDto> Backpack { get; init; } = [];
+    public List<string> IdentifiedTypes { get; init; } = [];
 }
 
 public sealed record MobSaveDto
@@ -97,8 +104,11 @@ public sealed record MobSaveDto
 public sealed record GroundItemSaveDto
 {
     public int ItemId { get; init; }
-    public string KindId { get; init; } = string.Empty;
+    public string DefinitionId { get; init; } = string.Empty;
     public int Quantity { get; init; }
+    public int Level { get; init; }
+    public bool Identified { get; init; } = true;
+    public bool Cursed { get; init; }
     public int Cell { get; init; }
 }
 

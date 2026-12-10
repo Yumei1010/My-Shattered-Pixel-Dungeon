@@ -4,6 +4,7 @@ using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.world;
 using MyShatteredPixelDungeon.scripts.simulation.combat;
+using MyShatteredPixelDungeon.scripts.world.items;
 
 namespace MyShatteredPixelDungeon.scripts.model.dungeon;
 
@@ -56,7 +57,12 @@ public sealed class DungeonModel : AbstractModel
         IsGameOver = false;
         DeathCauseZh = null;
         _logs.Clear();
-        NextItemId = firstFloor.Items.Count + 1;
+        var maxItemId = 0;
+        foreach (var item in firstFloor.Items)
+            maxItemId = Math.Max(maxItemId, item.ItemId);
+        foreach (var item in hero.Belongings.EnumerateAllOwned())
+            maxItemId = Math.Max(maxItemId, item.ItemId);
+        NextItemId = maxItemId + 1;
         NextRegistrationOrder = 1;
         RecordMutation();
     }
@@ -237,8 +243,24 @@ public sealed class DungeonModel : AbstractModel
             if (!visited[item.Cell] && !visible[item.Cell])
                 continue;
 
-            knownItems.Add(new GroundItemSnapshot(item.ItemId, item.Kind, item.Quantity, item.Cell));
+            var tempInstance = item.ToItemInstance();
+            var displayName = tempInstance.FormatDisplayNameZh(Hero.Belongings.IsTypeIdentified(item.DefinitionId));
+            knownItems.Add(new GroundItemSnapshot(
+                item.ItemId,
+                item.Kind,
+                item.Quantity,
+                item.Cell,
+                item.DefinitionId,
+                displayName,
+                item.Identified ? item.Level : 0,
+                item.Identified));
         }
+
+        var equippedWeaponSnap = Hero.EquippedWeapon is { } ew ? BuildItemSnapshot(ew, Hero.Belongings, isEquipped: true) : null;
+        var equippedArmorSnap = Hero.EquippedArmor is { } ea ? BuildItemSnapshot(ea, Hero.Belongings, isEquipped: true) : null;
+        var backpackBuilder = ImmutableArray.CreateBuilder<ItemSnapshot>(Hero.Belongings.Backpack.Count);
+        foreach (var item in Hero.Belongings.Backpack)
+            backpackBuilder.Add(BuildItemSnapshot(item, Hero.Belongings, isEquipped: false));
 
         var heroSnap = new HeroSnapshot(
             Hero.ActorId,
@@ -261,7 +283,20 @@ public sealed class DungeonModel : AbstractModel
             Hero.MaxDewCharges,
             Hero.HealingPotions,
             Hero.Rations,
-            Hero.IsAlive);
+            Hero.IsAlive,
+            Hero.StrengthPotions,
+            Hero.UpgradeScrolls,
+            Hero.IdentifyScrolls,
+            Hero.WeaponStrReq,
+            Hero.WeaponReach,
+            Hero.ArmorNameZh,
+            Hero.ArmorDrMin,
+            Hero.ArmorDrMax,
+            Hero.ArmorStrReq,
+            equippedWeaponSnap,
+            equippedArmorSnap,
+            backpackBuilder.MoveToImmutable(),
+            HeroBelongingsState.BackpackCapacity);
 
         return new DungeonViewSnapshot(
             runId,
@@ -283,6 +318,57 @@ public sealed class DungeonModel : AbstractModel
             knownItems.ToImmutable(),
             [.. _logs],
             feedback is null ? [] : [.. feedback]);
+    }
+
+    private static ItemSnapshot BuildItemSnapshot(ItemInstance item, HeroBelongingsState belongings, bool isEquipped)
+    {
+        var def = item.Definition;
+        var typeKnown = belongings.IsTypeIdentified(item.DefinitionId);
+        var effectiveLevel = item.Identified ? item.Level : 0;
+        var knownCursed = (item.Identified || isEquipped) && item.Cursed;
+        var strReq = def.Category is ItemCategory.Weapon or ItemCategory.Armor
+            ? EquipmentRules.ComputeStrReq(def, effectiveLevel)
+            : 0;
+
+        string statSummary;
+        if (def.Category == ItemCategory.Weapon)
+        {
+            var min = EquipmentRules.ComputeWeaponMin(def, effectiveLevel);
+            var max = EquipmentRules.ComputeWeaponMax(def, effectiveLevel);
+            var extra = def.Reach > 1 ? $" · 射程 {def.Reach}" : (def.DelayFactor < 1f ? " · 极速" : (def.DefenseBonus > 0 ? $" · 防御 +{def.DefenseBonus}" : string.Empty));
+            statSummary = item.Identified
+                ? $"伤害 {min}–{max} · 力量需求 {strReq}{extra}"
+                : $"未鉴定（基础伤害 {min}–{max} · 力量需求 {strReq}）";
+        }
+        else if (def.Category == ItemCategory.Armor)
+        {
+            var drMin = EquipmentRules.ComputeArmorDrMin(def, effectiveLevel);
+            var drMax = EquipmentRules.ComputeArmorDrMax(def, effectiveLevel);
+            statSummary = item.Identified
+                ? $"护甲减伤 {drMin}–{drMax} · 力量需求 {strReq}"
+                : $"未鉴定（基础减伤 {drMin}–{drMax} · 力量需求 {strReq}）";
+        }
+        else
+        {
+            statSummary = def.DescriptionZh;
+        }
+
+        var requiresTarget = item.DefinitionId is ItemDefinitionId.ScrollUpgrade or ItemDefinitionId.ScrollIdentify;
+        return new ItemSnapshot(
+            item.ItemId,
+            item.DefinitionId,
+            item.FormatDisplayNameZh(typeKnown),
+            def.DescriptionZh,
+            def.Category,
+            item.Quantity,
+            effectiveLevel,
+            item.Identified,
+            knownCursed,
+            strReq,
+            statSummary,
+            def.Upgradable,
+            def.Category is ItemCategory.Weapon or ItemCategory.Armor,
+            requiresTarget);
     }
 
     private void RequireBoundRun(RunId runId)

@@ -2,6 +2,7 @@ using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.world;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.visibility;
 
 namespace MyShatteredPixelDungeon.scripts.model.dungeon;
@@ -16,21 +17,18 @@ public enum MobAiState
 public sealed record HeroClassProfile(
     string Id,
     string NameZh,
-    string WeaponNameZh,
-    int WeaponMin,
-    int WeaponMax,
-    int ArmorDrMax);
+    string StarterWeaponDefinitionId);
 
 public static class HeroClassProfiles
 {
     public static HeroClassProfile GetOrDefault(string? heroClassId) => (heroClassId ?? "warrior").ToLowerInvariant() switch
     {
-        "mage" => new("mage", "法师", "法师魔杖", 1, 7, 2),
-        "rogue" => new("rogue", "盗贼", "匕首", 1, 8, 2),
-        "huntress" => new("huntress", "女猎手", "灵能手套", 1, 6, 2),
-        "duelist" => new("duelist", "决斗家", "细剑", 1, 8, 2),
-        "cleric" => new("cleric", "牧师", "木杖", 1, 7, 2),
-        _ => new("warrior", "战士", "破旧的短剑", 1, 8, 2)
+        "mage" => new("mage", "法师", ItemDefinitionId.MagesStaff),
+        "rogue" => new("rogue", "盗贼", ItemDefinitionId.Dagger),
+        "huntress" => new("huntress", "女猎手", ItemDefinitionId.Gloves),
+        "duelist" => new("duelist", "决斗家", ItemDefinitionId.Rapier),
+        "cleric" => new("cleric", "牧师", ItemDefinitionId.Cudgel),
+        _ => new("warrior", "战士", ItemDefinitionId.WornShortsword)
     };
 }
 
@@ -50,17 +48,33 @@ public sealed class HeroState
     public int AttackSkill { get; set; } = 10;
     public int DefenseSkill { get; set; } = 5;
     public int Gold { get; set; }
-    public int ArmorTier { get; set; } = 1;
-    public required string WeaponNameZh { get; set; }
-    public int WeaponMin { get; set; } = 1;
-    public int WeaponMax { get; set; } = 8;
-    public int ArmorDrMax { get; set; } = 2;
     public int DewCharges { get; set; } = 3;
     public int MaxDewCharges { get; set; } = 20;
-    public int HealingPotions { get; set; } = 1;
-    public int Rations { get; set; } = 1;
     public int RegenCounter { get; set; }
+    public HeroBelongingsState Belongings { get; } = new();
+
     public bool IsAlive => Hp > 0;
+
+    public ItemInstance? EquippedWeapon => Belongings.EquippedWeapon;
+    public ItemInstance? EquippedArmor => Belongings.EquippedArmor;
+
+    public string WeaponNameZh => EquippedWeapon?.FormatDisplayNameZh() ?? "徒手";
+    public int WeaponMin => EquippedWeapon is { } w ? EquipmentRules.ComputeWeaponMin(w.Definition, w.Level) : 1;
+    public int WeaponMax => EquippedWeapon is { } w ? EquipmentRules.ComputeWeaponMax(w.Definition, w.Level) : Math.Max(4, Strength - 6);
+    public int WeaponStrReq => EquippedWeapon is { } w ? EquipmentRules.ComputeStrReq(w.Definition, w.Level) : 10;
+    public int WeaponReach => EquippedWeapon?.Definition.Reach ?? 1;
+
+    public string ArmorNameZh => EquippedArmor?.FormatDisplayNameZh() ?? "无护甲";
+    public int ArmorTier => EquippedArmor?.Definition.AppearanceTier ?? 0;
+    public int ArmorDrMin => EquippedArmor is { } a ? EquipmentRules.ComputeArmorDrMin(a.Definition, a.Level) : 0;
+    public int ArmorDrMax => EquippedArmor is { } a ? EquipmentRules.ComputeArmorDrMax(a.Definition, a.Level) : 0;
+    public int ArmorStrReq => EquippedArmor is { } a ? EquipmentRules.ComputeStrReq(a.Definition, a.Level) : 10;
+
+    public int HealingPotions => Belongings.CountByDefinition(ItemDefinitionId.PotionHealing);
+    public int Rations => Belongings.CountByDefinition(ItemDefinitionId.Ration);
+    public int StrengthPotions => Belongings.CountByDefinition(ItemDefinitionId.PotionStrength);
+    public int UpgradeScrolls => Belongings.CountByDefinition(ItemDefinitionId.ScrollUpgrade);
+    public int IdentifyScrolls => Belongings.CountByDefinition(ItemDefinitionId.ScrollIdentify);
 }
 
 public sealed class MobState
@@ -86,7 +100,6 @@ public sealed class MobState
 
     public static MobState Create(ActorId actorId, MobKind kind, int cell) => kind switch
     {
-        // 原版 Snake.java：HP=4, defenseSkill=25, attackSkill=10, dmg=1..4, EXP=2, maxLvl=7
         MobKind.Snake => new()
         {
             ActorId = actorId,
@@ -103,7 +116,6 @@ public sealed class MobState
             ExpReward = 2,
             MaxExpLevel = 7
         },
-        // 原版 Gnoll.java：HP=12, defenseSkill=4, attackSkill=10, dmg=1..6, dr=0..2, EXP=2, maxLvl=8
         MobKind.Gnoll => new()
         {
             ActorId = actorId,
@@ -120,7 +132,6 @@ public sealed class MobState
             ExpReward = 2,
             MaxExpLevel = 8
         },
-        // 原版 Rat.java：HP=8, defenseSkill=2, attackSkill=8, dmg=1..4, dr=0..1, EXP=1, maxLvl=5
         _ => new()
         {
             ActorId = actorId,
@@ -144,8 +155,46 @@ public sealed class GroundItemState
 {
     public required int ItemId { get; init; }
     public required GroundItemKind Kind { get; init; }
+    public required string DefinitionId { get; init; }
     public required int Quantity { get; set; }
+    public int Level { get; set; }
+    public bool Identified { get; set; } = true;
+    public bool Cursed { get; set; }
     public required int Cell { get; set; }
+
+    public ItemInstance ToItemInstance() => new()
+    {
+        ItemId = ItemId,
+        DefinitionId = DefinitionId,
+        Quantity = Quantity,
+        Level = Level,
+        Identified = Identified,
+        Cursed = Cursed
+    };
+
+    public static GroundItemState FromItemInstance(ItemInstance item, int cell) => new()
+    {
+        ItemId = item.ItemId,
+        Kind = InferGroundKind(item.DefinitionId),
+        DefinitionId = item.DefinitionId,
+        Quantity = item.Quantity,
+        Level = item.Level,
+        Identified = item.Identified,
+        Cursed = item.Cursed,
+        Cell = cell
+    };
+
+    public static GroundItemKind InferGroundKind(string definitionId) => definitionId switch
+    {
+        ItemDefinitionId.Gold => GroundItemKind.Gold,
+        ItemDefinitionId.Dewdrop => GroundItemKind.Dewdrop,
+        ItemDefinitionId.PotionHealing => GroundItemKind.HealingPotion,
+        ItemDefinitionId.Ration => GroundItemKind.Ration,
+        ItemDefinitionId.PotionStrength => GroundItemKind.StrengthPotion,
+        ItemDefinitionId.ScrollUpgrade => GroundItemKind.UpgradeScroll,
+        ItemDefinitionId.ScrollIdentify => GroundItemKind.IdentifyScroll,
+        _ => GroundItemKind.Equipment
+    };
 }
 
 public sealed class FloorRuntimeState

@@ -7,6 +7,7 @@ using MyShatteredPixelDungeon.scripts.model.world;
 using MyShatteredPixelDungeon.scripts.simulation;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.random;
 using MyShatteredPixelDungeon.scripts.world.visibility;
 
@@ -199,10 +200,47 @@ public static class RunSaveCodec
             return FailValidation($"Hero level/exp ({heroDto.Level}/{heroDto.Exp}) is invalid.");
         if (heroDto.Gold < 0 || heroDto.DewCharges < 0 || heroDto.MaxDewCharges < 1 || heroDto.DewCharges > heroDto.MaxDewCharges)
             return FailValidation("Hero gold or waterskin charges are out of range.");
-        if (heroDto.HealingPotions < 0 || heroDto.Rations < 0 || heroDto.WeaponMin < 0 || heroDto.WeaponMax < heroDto.WeaponMin)
-            return FailValidation("Hero consumables or weapon damage range are invalid.");
+        if (heroDto.Backpack.Count > HeroBelongingsState.BackpackCapacity)
+            return FailValidation($"Hero backpack count {heroDto.Backpack.Count} exceeds capacity {HeroBelongingsState.BackpackCapacity}.");
         if (doc.Dungeon.TurnCount < 0)
             return FailValidation($"TurnCount {doc.Dungeon.TurnCount} cannot be negative.");
+
+        var seenItemIds = new HashSet<int>();
+        var maxItemId = 0;
+
+        ItemInstance? equippedWeapon = null;
+        if (heroDto.EquippedWeapon is { } ewDto)
+        {
+            if (!TryValidateItemInstance(ewDto, seenItemIds, ref maxItemId, out equippedWeapon, out var err))
+                return FailValidation($"Invalid EquippedWeapon: {err}");
+            if (equippedWeapon!.Definition.Category != ItemCategory.Weapon || equippedWeapon.Quantity != 1)
+                return FailValidation($"EquippedWeapon '{equippedWeapon.DefinitionId}' must be a single Weapon item.");
+        }
+
+        ItemInstance? equippedArmor = null;
+        if (heroDto.EquippedArmor is { } eaDto)
+        {
+            if (!TryValidateItemInstance(eaDto, seenItemIds, ref maxItemId, out equippedArmor, out var err))
+                return FailValidation($"Invalid EquippedArmor: {err}");
+            if (equippedArmor!.Definition.Category != ItemCategory.Armor || equippedArmor.Quantity != 1)
+                return FailValidation($"EquippedArmor '{equippedArmor.DefinitionId}' must be a single Armor item.");
+        }
+
+        var backpackItems = new List<ItemInstance>(heroDto.Backpack.Count);
+        foreach (var bpDto in heroDto.Backpack)
+        {
+            if (!TryValidateItemInstance(bpDto, seenItemIds, ref maxItemId, out var bpItem, out var err))
+                return FailValidation($"Invalid Backpack item: {err}");
+            backpackItems.Add(bpItem!);
+        }
+
+        var identifiedTypes = new List<string>(heroDto.IdentifiedTypes.Count);
+        foreach (var typeId in heroDto.IdentifiedTypes)
+        {
+            if (!ItemCatalog.TryGet(typeId, out _))
+                return FailValidation($"Unknown IdentifiedTypes definition id '{typeId}'.");
+            identifiedTypes.Add(typeId);
+        }
 
         var heroState = new HeroState
         {
@@ -220,17 +258,11 @@ public static class RunSaveCodec
             AttackSkill = heroDto.AttackSkill > 0 ? heroDto.AttackSkill : 10,
             DefenseSkill = heroDto.DefenseSkill >= 0 ? heroDto.DefenseSkill : 5,
             Gold = heroDto.Gold,
-            ArmorTier = Math.Clamp(heroDto.ArmorTier, 0, 6),
-            WeaponNameZh = string.IsNullOrWhiteSpace(heroDto.WeaponNameZh) ? HeroClassProfiles.GetOrDefault(heroDto.HeroClassId).WeaponNameZh : heroDto.WeaponNameZh,
-            WeaponMin = heroDto.WeaponMin,
-            WeaponMax = heroDto.WeaponMax,
-            ArmorDrMax = Math.Max(0, heroDto.ArmorDrMax),
             DewCharges = heroDto.DewCharges,
             MaxDewCharges = heroDto.MaxDewCharges,
-            HealingPotions = heroDto.HealingPotions,
-            Rations = heroDto.Rations,
             RegenCounter = Math.Max(0, heroDto.RegenCounter)
         };
+        heroState.Belongings.Restore(equippedWeapon, equippedArmor, backpackItems, identifiedTypes);
 
         // 4. 校验楼层列表（按 (Depth, Branch) 唯一分离，SAVE-02 / SAVE-04）
         if (doc.Dungeon.Floors.Count == 0)
@@ -238,9 +270,7 @@ public static class RunSaveCodec
 
         var seenFloors = new HashSet<FloorId>();
         var seenActorIds = new HashSet<ActorId> { heroActorId };
-        var seenItemIds = new HashSet<int>();
         var maxActorId = heroActorId.Value;
-        var maxItemId = 0;
         var floorsBuilder = ImmutableArray.CreateBuilder<FloorRuntimeState>(doc.Dungeon.Floors.Count);
         FloorRuntimeState? currentFloorRuntime = null;
 
@@ -350,18 +380,22 @@ public static class RunSaveCodec
                 if (itemDto.ItemId <= 0)
                     return FailValidation($"Ground item on {floorId} has invalid ItemId {itemDto.ItemId}.");
                 if (!seenItemIds.Add(itemDto.ItemId))
-                    return FailValidation($"Duplicate ground ItemId {itemDto.ItemId} detected.");
-                if (!TryParseGroundItemKind(itemDto.KindId, out var itemKind))
-                    return FailValidation($"Unknown ground item definition id '{itemDto.KindId}' on {floorId}.");
-                if (itemDto.Quantity <= 0 || !size.ContainsCell(itemDto.Cell))
-                    return FailValidation($"Ground item {itemDto.ItemId} has invalid quantity or cell on {floorId}.");
+                    return FailValidation($"Duplicate ItemId {itemDto.ItemId} detected across Hero belongings and floor ground items.");
+                if (!ItemCatalog.TryGet(itemDto.DefinitionId, out var def))
+                    return FailValidation($"Unknown ground item definition id '{itemDto.DefinitionId}' on {floorId}.");
+                if (itemDto.Quantity <= 0 || (!def.Stackable && itemDto.Quantity != 1) || itemDto.Level < 0 || !size.ContainsCell(itemDto.Cell))
+                    return FailValidation($"Ground item {itemDto.ItemId} has invalid quantity, level, or cell on {floorId}.");
 
                 maxItemId = Math.Max(maxItemId, itemDto.ItemId);
                 floorState.Items.Add(new GroundItemState
                 {
                     ItemId = itemDto.ItemId,
-                    Kind = itemKind,
+                    Kind = GroundItemState.InferGroundKind(itemDto.DefinitionId),
+                    DefinitionId = itemDto.DefinitionId,
                     Quantity = itemDto.Quantity,
+                    Level = itemDto.Level,
+                    Identified = itemDto.Identified,
+                    Cursed = itemDto.Cursed,
                     Cell = itemDto.Cell
                 });
             }
@@ -501,6 +535,55 @@ public static class RunSaveCodec
             case "ration": kind = GroundItemKind.Ration; return true;
             default: kind = default; return false;
         }
+    }
+
+    private static bool TryValidateItemInstance(
+        ItemInstanceSaveDto dto,
+        HashSet<int> seenItemIds,
+        ref int maxItemId,
+        out ItemInstance? instance,
+        out string error)
+    {
+        instance = null;
+        error = string.Empty;
+
+        if (dto.ItemId <= 0)
+        {
+            error = $"ItemId {dto.ItemId} must be positive.";
+            return false;
+        }
+        if (!seenItemIds.Add(dto.ItemId))
+        {
+            error = $"Duplicate ItemId {dto.ItemId} detected across containers.";
+            return false;
+        }
+        if (!ItemCatalog.TryGet(dto.DefinitionId, out var def))
+        {
+            error = $"Unknown item definition id '{dto.DefinitionId}'.";
+            return false;
+        }
+        if (dto.Quantity <= 0 || (!def.Stackable && dto.Quantity != 1))
+        {
+            error = $"Invalid quantity {dto.Quantity} for '{dto.DefinitionId}'.";
+            return false;
+        }
+        if (dto.Level < 0 || (!def.Upgradable && dto.Level != 0))
+        {
+            error = $"Invalid level {dto.Level} for '{dto.DefinitionId}'.";
+            return false;
+        }
+
+        maxItemId = Math.Max(maxItemId, dto.ItemId);
+        instance = new ItemInstance
+        {
+            ItemId = dto.ItemId,
+            DefinitionId = dto.DefinitionId,
+            Quantity = dto.Quantity,
+            Level = dto.Level,
+            Identified = dto.Identified,
+            Cursed = dto.Cursed
+        };
+        return true;
     }
 
     private static SaveReadResult<ValidatedRunSaveCandidate> FailValidation(string message) =>

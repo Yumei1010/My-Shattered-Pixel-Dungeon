@@ -392,8 +392,11 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     .Select(it => new GroundItemSaveDto
                     {
                         ItemId = it.ItemId,
-                        KindId = RunSaveCodec.ToGroundItemKindId(it.Kind),
+                        DefinitionId = it.DefinitionId,
                         Quantity = it.Quantity,
+                        Level = it.Level,
+                        Identified = it.Identified,
+                        Cursed = it.Cursed,
                         Cell = it.Cell
                     })
                     .ToList()
@@ -445,16 +448,13 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     AttackSkill = hero.AttackSkill,
                     DefenseSkill = hero.DefenseSkill,
                     Gold = hero.Gold,
-                    ArmorTier = hero.ArmorTier,
-                    WeaponNameZh = hero.WeaponNameZh,
-                    WeaponMin = hero.WeaponMin,
-                    WeaponMax = hero.WeaponMax,
-                    ArmorDrMax = hero.ArmorDrMax,
                     DewCharges = hero.DewCharges,
                     MaxDewCharges = hero.MaxDewCharges,
-                    HealingPotions = hero.HealingPotions,
-                    Rations = hero.Rations,
-                    RegenCounter = hero.RegenCounter
+                    RegenCounter = hero.RegenCounter,
+                    EquippedWeapon = hero.EquippedWeapon is { } ew ? ToItemDto(ew) : null,
+                    EquippedArmor = hero.EquippedArmor is { } ea ? ToItemDto(ea) : null,
+                    Backpack = hero.Belongings.Backpack.Select(ToItemDto).ToList(),
+                    IdentifiedTypes = [.. hero.Belongings.CaptureIdentifiedTypes()]
                 },
                 Floors = floorDtos,
                 Logs = [.. dungeonModel.CaptureLogs()]
@@ -478,6 +478,16 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
 
         return (doc, summary);
     }
+
+    private static ItemInstanceSaveDto ToItemDto(MyShatteredPixelDungeon.scripts.world.items.ItemInstance item) => new()
+    {
+        ItemId = item.ItemId,
+        DefinitionId = item.DefinitionId,
+        Quantity = item.Quantity,
+        Level = item.Level,
+        Identified = item.Identified,
+        Cursed = item.Cursed
+    };
 
     private RunSessionSystem RequireSession() =>
         this.GetSystem<RunSessionSystem>()
