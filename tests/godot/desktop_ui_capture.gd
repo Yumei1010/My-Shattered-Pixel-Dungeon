@@ -20,6 +20,10 @@ func _run() -> void:
 		_fail("Failed to create screenshot output directory: %s (err=%d)" % [abs_dir, mk_err])
 		return
 
+	var capture_save_dir := ProjectSettings.globalize_path("res://artifacts/capture-saves")
+	_clear_directory(capture_save_dir)
+	OS.set_environment("SPD_SAVE_DIR", capture_save_dir)
+
 	# 1. 截取 TitlePage
 	var err := change_scene_to_file(TITLE_SCENE_PATH)
 	if err != OK:
@@ -82,18 +86,29 @@ func _run() -> void:
 	if not _capture(abs_dir, output_dir, "dungeon_explored.png"):
 		return
 
-	# 6. 干净结束单局并返回标题页后退出
+	# 6. 保存并返回标题页，打开“继续冒险”槽位弹窗并截图，再清理测试存档后退出
 	var pause_btn := dungeon_page.find_child("PauseMenuButton", true, false) as Button
 	pause_btn.emit_signal("pressed")
 	await _wait_rendered_frames(3)
-	var end_btn := dungeon_page.find_child("EndRunReturnButton", true, false) as Button
-	end_btn.emit_signal("pressed")
+	var save_ret_btn := dungeon_page.find_child("SaveAndReturnButton", true, false) as Button
+	save_ret_btn.emit_signal("pressed")
 	var returned := await _wait_for_scene_name("TitlePage", 300)
 	if returned == null:
 		return
+	for _i in range(180):
+		await process_frame
+		if returned.get("HasCachedSave") == true:
+			break
+	await _wait_rendered_frames(4)
+	(returned.find_child("PlayButton", true, false) as Button).emit_signal("pressed")
+	await _wait_rendered_frames(4)
+	if not _capture(abs_dir, output_dir, "continue_slot.png"):
+		return
+	(returned.find_child("ModalCloseButton", true, false) as Button).emit_signal("pressed")
 	await _wait_rendered_frames(2)
 
-	print("DESKTOP UI CAPTURE PASS: saved title.png, settings.png, hero_select.png, dungeon_hud.png, dungeon_explored.png.")
+	_clear_directory(capture_save_dir)
+	print("DESKTOP UI CAPTURE PASS: saved title.png, settings.png, hero_select.png, dungeon_hud.png, dungeon_explored.png, continue_slot.png.")
 	var exit_btn := returned.find_child("ExitButton", true, false) as Button
 	exit_btn.emit_signal("pressed")
 
@@ -133,6 +148,21 @@ func _wait_rendered_frames(count: int) -> void:
 	for _i in range(count):
 		await process_frame
 		await RenderingServer.frame_post_draw
+
+
+func _clear_directory(abs_dir: String) -> void:
+	if not DirAccess.dir_exists_absolute(abs_dir):
+		return
+	var dir := DirAccess.open(abs_dir)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var name := dir.get_next()
+	while name != "":
+		if not dir.current_is_dir():
+			dir.remove(name)
+		name = dir.get_next()
+	dir.list_dir_end()
 
 
 func _fail(message: String) -> void:

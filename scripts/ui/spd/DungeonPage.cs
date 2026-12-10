@@ -7,11 +7,14 @@ using MyShatteredPixelDungeon.global;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.events;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.cqrs.run.command;
 using MyShatteredPixelDungeon.scripts.cqrs.run.events;
 using MyShatteredPixelDungeon.scripts.framework.command;
 using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.world.grid;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
@@ -62,10 +65,14 @@ public partial class DungeonPage : Control
     private RequestId? _enterDungeonRequestId;
     private RequestId? _dungeonSnapshotRequestId;
     private RequestId? _inFlightIntentRequestId;
+    private RequestId? _saveRequestId;
+    private RequestId? _suspendAfterSaveRequestId;
+    private RequestId? _suspendRunRequestId;
     private RequestId? _endRunRequestId;
     private string _postEndTargetScene = SpdSessionNavigation.TitlePagePath;
     private bool _initialized;
     private bool _gameOverDialogShown;
+    private bool _enteredFromFreshRun;
 
     // 鼠标远点点击连续平滑自动寻路状态
     private int? _autoWalkTargetCell;
@@ -119,6 +126,7 @@ public partial class DungeonPage : Control
             this.RegisterEvent<RunRequestResultEvent>(OnRunRequestResult).UnRegisterWhenNodeExitTree(this);
             this.RegisterEvent<DungeonSnapshotReadyEvent>(OnDungeonSnapshotReady).UnRegisterWhenNodeExitTree(this);
             this.RegisterEvent<DungeonStateUpdatedEvent>(OnDungeonStateUpdated).UnRegisterWhenNodeExitTree(this);
+            this.RegisterEvent<RunSaveCompletedEvent>(OnRunSaveCompleted).UnRegisterWhenNodeExitTree(this);
 
             _initialized = true;
             _runSnapshotRequestId = RequestId.NewId();
@@ -924,12 +932,22 @@ public partial class DungeonPage : Control
             }
         }
 
-        // 英雄阵亡时弹出原版 GAME OVER 结算弹窗
+        // 英雄阵亡时清除进行中存档（Roguelike 永久死亡）并弹出原版 GAME OVER 结算弹窗
         if (snap.IsGameOver && !_gameOverDialogShown)
         {
             _gameOverDialogShown = true;
             CancelAutoWalk();
+            if (_initialized)
+                this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId()), _log);
             OpenGameOverModal(snap);
+            return;
+        }
+
+        // 在稳定边界自动写盘（首次入层或换层后），避免意外退出丢失当前楼层进度。
+        if (!snap.IsGameOver && ((isInitial && _enteredFromFreshRun) || (!isInitial && floorChanged)))
+        {
+            _enteredFromFreshRun = false;
+            TriggerSaveProgress(suspendToTitleAfterSave: false, silent: true);
         }
     }
 
@@ -1123,11 +1141,11 @@ public partial class DungeonPage : Control
     {
         SpdUiAudio.PlayClick(this);
         CancelAutoWalk();
-        var modal = SpdChromeWindow.Create("游戏菜单", SpdIconType.Prefs, width: 420f, maxHeight: 370f);
+        var modal = SpdChromeWindow.Create("游戏菜单", SpdIconType.Prefs, width: 440f, maxHeight: 430f);
 
         var resumeBtn = SpdUiAtlas.CreateStyledButton("继续冒险", SpdIconType.Enter, SpdChromeType.GreyButtonTr, fontSize: 18);
         resumeBtn.Name = "ResumeGameButton";
-        resumeBtn.CustomMinimumSize = new Vector2(0f, 46f);
+        resumeBtn.CustomMinimumSize = new Vector2(0f, 44f);
         resumeBtn.Pressed += () =>
         {
             SpdUiAudio.PlayClick(this);
@@ -1135,8 +1153,32 @@ public partial class DungeonPage : Control
         };
         modal.Body.AddChild(resumeBtn);
 
+        var saveBtn = SpdUiAtlas.CreateStyledButton("保存进度", SpdIconType.Data, SpdChromeType.GreyButtonTr, SpdUiAtlas.TitleGold, fontSize: 18);
+        saveBtn.Name = "SaveProgressButton";
+        saveBtn.CustomMinimumSize = new Vector2(0f, 44f);
+        saveBtn.Disabled = _latestSnapshot is null or { IsGameOver: true };
+        saveBtn.Pressed += () =>
+        {
+            SpdUiAudio.PlayClick(this);
+            modal.Close();
+            TriggerSaveProgress(suspendToTitleAfterSave: false, silent: false);
+        };
+        modal.Body.AddChild(saveBtn);
+
+        var saveReturnBtn = SpdUiAtlas.CreateStyledButton("保存并返回标题", SpdIconType.Exit, SpdChromeType.GreyButtonTr, fontSize: 18);
+        saveReturnBtn.Name = "SaveAndReturnButton";
+        saveReturnBtn.CustomMinimumSize = new Vector2(0f, 44f);
+        saveReturnBtn.Disabled = _latestSnapshot is null or { IsGameOver: true };
+        saveReturnBtn.Pressed += () =>
+        {
+            SpdUiAudio.PlayClick(this);
+            modal.Close();
+            TriggerSaveProgress(suspendToTitleAfterSave: true, silent: false);
+        };
+        modal.Body.AddChild(saveReturnBtn);
+
         var settingsBtn = SpdUiAtlas.CreateStyledButton("设置", SpdIconType.Prefs, SpdChromeType.GreyButtonTr, fontSize: 18);
-        settingsBtn.CustomMinimumSize = new Vector2(0f, 46f);
+        settingsBtn.CustomMinimumSize = new Vector2(0f, 44f);
         settingsBtn.Pressed += () =>
         {
             SpdUiAudio.PlayClick(this);
@@ -1145,9 +1187,9 @@ public partial class DungeonPage : Control
         };
         modal.Body.AddChild(settingsBtn);
 
-        var endRunBtn = SpdUiAtlas.CreateStyledButton("结束本局并返回标题", SpdIconType.Exit, SpdChromeType.RedButton, SpdUiAtlas.BodyWhite, fontSize: 18);
+        var endRunBtn = SpdUiAtlas.CreateStyledButton("放弃本局并返回标题", SpdIconType.Close, SpdChromeType.RedButton, SpdUiAtlas.BodyWhite, fontSize: 18);
         endRunBtn.Name = "EndRunReturnButton";
-        endRunBtn.CustomMinimumSize = new Vector2(0f, 46f);
+        endRunBtn.CustomMinimumSize = new Vector2(0f, 44f);
         endRunBtn.Pressed += () =>
         {
             SpdUiAudio.PlayClick(this);
@@ -1157,7 +1199,7 @@ public partial class DungeonPage : Control
         modal.Body.AddChild(endRunBtn);
 
         var quitBtn = SpdUiAtlas.CreateStyledButton("退出游戏", SpdIconType.Close, SpdChromeType.GreyButtonTr, fontSize: 18);
-        quitBtn.CustomMinimumSize = new Vector2(0f, 46f);
+        quitBtn.CustomMinimumSize = new Vector2(0f, 44f);
         quitBtn.Pressed += () =>
         {
             SpdUiAudio.PlayClick(this);
@@ -1166,6 +1208,23 @@ public partial class DungeonPage : Control
         modal.Body.AddChild(quitBtn);
 
         AddChild(modal);
+    }
+
+    private void TriggerSaveProgress(bool suspendToTitleAfterSave, bool silent)
+    {
+        if (!_initialized || _activeRunId is not { } runId || _latestSnapshot is null or { IsGameOver: true })
+            return;
+
+        if (suspendToTitleAfterSave)
+            CancelAutoWalk();
+
+        var reqId = RequestId.NewId();
+        if (suspendToTitleAfterSave)
+            _suspendAfterSaveRequestId = reqId;
+        else if (!silent)
+            _saveRequestId = reqId;
+
+        this.SendCommandDetached(new SaveActiveRunCommand(RunRequestContext.Create(runId, reqId)), _log);
     }
 
     private void OpenGameOverModal(DungeonViewSnapshot snap)
@@ -1230,6 +1289,7 @@ public partial class DungeonPage : Control
         var requestId = RequestId.NewId();
         _endRunRequestId = requestId;
         AppendLocalHint("正在安全结束当前单局...");
+        this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId()), _log);
         this.SendCommandDetached(new EndRunCommand(RunRequestContext.Create(runId, requestId), endReason), _log);
     }
 
@@ -1257,6 +1317,7 @@ public partial class DungeonPage : Control
 
             if (header.Lifecycle == RunLifecycle.Starting)
             {
+                _enteredFromFreshRun = true;
                 var reqId = RequestId.NewId();
                 _enterDungeonRequestId = reqId;
                 this.SendCommandDetached(new EnterDungeonCommand(RunRequestContext.Create(header.RunId, reqId), _hero.Id), _log);
@@ -1328,12 +1389,57 @@ public partial class DungeonPage : Control
         }).CallDeferred();
     }
 
+    private void OnRunSaveCompleted(RunSaveCompletedEvent message)
+    {
+        Callable.From(() =>
+        {
+            if (!IsInstanceValid(this) || !IsInsideTree())
+                return;
+
+            if (_suspendAfterSaveRequestId is { } suspendSaveReq && message.RequestId == suspendSaveReq)
+            {
+                _suspendAfterSaveRequestId = null;
+                if (message.Success && _activeRunId is { } runId)
+                {
+                    var suspendReq = RequestId.NewId();
+                    _suspendRunRequestId = suspendReq;
+                    this.SendCommandDetached(new SuspendRunCommand(RunRequestContext.Create(runId, suspendReq)), _log);
+                    return;
+                }
+
+                AppendLocalHint($"保存失败（{message.ErrorCode}）：{message.DiagnosticMessage}");
+                return;
+            }
+
+            if (_saveRequestId is { } manualSaveReq && message.RequestId == manualSaveReq)
+            {
+                _saveRequestId = null;
+                AppendLocalHint(message.Success
+                    ? "_进度已安全保存至本地存档。_"
+                    : $"保存失败（{message.ErrorCode}）：{message.DiagnosticMessage}");
+            }
+        }).CallDeferred();
+    }
+
     private void OnRunRequestResult(RunRequestResultEvent message)
     {
         Callable.From(() =>
         {
             if (!IsInstanceValid(this) || !IsInsideTree())
                 return;
+
+            if (_suspendRunRequestId is { } suspendReq && message.RequestId == suspendReq)
+            {
+                _suspendRunRequestId = null;
+                if (message.Status == RunRequestStatus.Accepted)
+                {
+                    GetTree().ChangeSceneToFile(SpdSessionNavigation.TitlePagePath);
+                    return;
+                }
+
+                AppendLocalHint($"挂起单局未通过：{message.ReasonCode}");
+                return;
+            }
 
             if (_endRunRequestId is { } endReq && message.RequestId == endReq)
             {

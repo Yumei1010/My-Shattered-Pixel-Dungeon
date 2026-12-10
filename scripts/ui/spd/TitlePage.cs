@@ -1,13 +1,26 @@
+using GFramework.Core.Extensions;
+using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Core.SourceGenerators.Abstractions.Rule;
+using GFramework.Godot.Extensions;
 using Godot;
+using MyShatteredPixelDungeon.global;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.events;
+using MyShatteredPixelDungeon.scripts.cqrs.run;
+using MyShatteredPixelDungeon.scripts.framework.command;
 using MyShatteredPixelDungeon.scripts.model.random;
+using MyShatteredPixelDungeon.scripts.persistence;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 /// <summary>
 /// 复刻原版桌面端 TitleScene.java（960x600 3x 像素比例）：
-/// 视差滚动画布、脉冲发光主横幅、双侧火把、2+3+3 Chrome 按钮网格、右下版本号、右上退出与左下界面淡隐按钮。
+/// 视差滚动画布、脉冲发光主横幅、双侧火把、2+3+3 Chrome 按钮网格、右下版本号、右上退出与左下界面淡隐按钮，
+/// 并支持通过 RunPersistenceSystem 查询本地存档摘要、继续冒险或诊断损坏存档。
 /// </summary>
-public sealed partial class TitlePage : Control
+[Log]
+[ContextAware]
+public partial class TitlePage : Control
 {
     private readonly CosmeticRandomProvider _torchNoise = new(9001);
 
@@ -23,32 +36,60 @@ public sealed partial class TitlePage : Control
     private float _torchTimer;
     private bool _uiHidden;
 
-    public override void _Ready()
+    private bool _initialized;
+    private RequestId? _summaryRequestId;
+    private RequestId? _loadRequestId;
+    private SaveSlotSummary? _cachedSummary;
+    private SaveErrorCode _cachedSaveError = SaveErrorCode.NotFound;
+    private string _cachedSaveDiagnostic = string.Empty;
+
+    public bool HasCachedSave => _cachedSummary is not null;
+    public int CachedSaveDepth => _cachedSummary?.Depth ?? 0;
+
+    public override async void _Ready()
     {
-        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        TextureFilter = TextureFilterEnum.Nearest;
-
-        // 1. 原版四层视差背景
-        var bg = new SpdTitleBackground { Name = "TitleBackground" };
-        AddChild(bg);
-
-        // 2. 背景音乐播放器（无头模式下自动不播放）
-        _musicPlayer = new AudioStreamPlayer
+        try
         {
-            Name = "TitleMusicPlayer",
-            Stream = GD.Load<AudioStream>(SpdUiAtlas.MusicRoot + "theme_1.ogg")
-        };
-        AddChild(_musicPlayer);
-        SpdUiAudio.ApplyMusicState(_musicPlayer);
+            SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            TextureFilter = TextureFilterEnum.Nearest;
 
-        // 3. 可淡隐的前景 UI 层
-        _uiLayer = new Control { Name = "UiLayer" };
-        _uiLayer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(_uiLayer);
+            // 1. 原版四层视差背景
+            var bg = new SpdTitleBackground { Name = "TitleBackground" };
+            AddChild(bg);
 
-        BuildBannerAndTorches(_uiLayer);
-        BuildDesktopButtons(_uiLayer);
-        BuildCornerControls(_uiLayer);
+            // 2. 背景音乐播放器（无头模式下自动不播放）
+            _musicPlayer = new AudioStreamPlayer
+            {
+                Name = "TitleMusicPlayer",
+                Stream = GD.Load<AudioStream>(SpdUiAtlas.MusicRoot + "theme_1.ogg")
+            };
+            AddChild(_musicPlayer);
+            SpdUiAudio.ApplyMusicState(_musicPlayer);
+
+            // 3. 可淡隐的前景 UI 层
+            _uiLayer = new Control { Name = "UiLayer" };
+            _uiLayer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            AddChild(_uiLayer);
+
+            BuildBannerAndTorches(_uiLayer);
+            BuildDesktopButtons(_uiLayer);
+            BuildCornerControls(_uiLayer);
+
+            await GameEntryPoint.InitializationTask;
+            if (!IsInstanceValid(this) || !IsInsideTree())
+                return;
+
+            this.RegisterEvent<SaveSlotSummaryReadyEvent>(OnSaveSlotSummaryReady).UnRegisterWhenNodeExitTree(this);
+            this.RegisterEvent<RunLoadCompletedEvent>(OnRunLoadCompleted).UnRegisterWhenNodeExitTree(this);
+
+            _initialized = true;
+            _summaryRequestId = RequestId.NewId();
+            this.SendCommandDetached(new QuerySaveSlotSummaryCommand(_summaryRequestId.Value), _log);
+        }
+        catch (Exception exception)
+        {
+            GD.PushError($"Failed to initialize TitlePage: {exception}");
+        }
     }
 
     public override void _Process(double delta)
@@ -262,7 +303,136 @@ public sealed partial class TitlePage : Control
     private void OnPlayPressed()
     {
         SpdUiAudio.PlayClick(this);
+
+        if (_cachedSummary is { } summary)
+        {
+            OpenSaveSlotChooserModal(summary);
+            return;
+        }
+
+        if (_cachedSaveError is not (SaveErrorCode.None or SaveErrorCode.NotFound))
+        {
+            OpenCorruptSaveModal(_cachedSaveError, _cachedSaveDiagnostic);
+            return;
+        }
+
         GetTree().ChangeSceneToFile(SpdSessionNavigation.HeroSelectPagePath);
+    }
+
+    private void OpenSaveSlotChooserModal(SaveSlotSummary summary)
+    {
+        var modal = SpdChromeWindow.Create("开始冒险 · 存档槽位", SpdIconType.Enter, width: 540f, maxHeight: 360f);
+
+        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
+            $"检测到进行中的冒险存档：_{summary.HeroNameZh}_（Lv.{summary.HeroLevel}） · 下水道第 _{summary.Depth}_ 层 · 回合 _{summary.TurnCount}_\n" +
+            $"生命 {summary.Hp}/{summary.MaxHp} · 金币 {summary.Gold} · 状态版本 Rev {summary.StateRevision}",
+            15));
+
+        var continueBtn = SpdUiAtlas.CreateStyledButton(
+            $"继续冒险（{summary.HeroNameZh} · 第 {summary.Depth} 层）",
+            SpdIconType.Enter,
+            SpdChromeType.GreyButtonTr,
+            SpdUiAtlas.TitleGold,
+            fontSize: 18);
+        continueBtn.Name = "ContinueSavedRunButton";
+        continueBtn.CustomMinimumSize = new Vector2(0f, 52f);
+        continueBtn.Pressed += () =>
+        {
+            if (!_initialized || _loadRequestId.HasValue)
+                return;
+
+            SpdUiAudio.PlayClick(this);
+            continueBtn.Disabled = true;
+            var reqId = RequestId.NewId();
+            _loadRequestId = reqId;
+            this.SendCommandDetached(new LoadSavedRunCommand(reqId), _log);
+        };
+        modal.Body.AddChild(continueBtn);
+
+        var newRunBtn = SpdUiAtlas.CreateStyledButton("开启新冒险（将覆盖当前槽位）", SpdIconType.Prefs, SpdChromeType.GreyButtonTr, fontSize: 17);
+        newRunBtn.Name = "NewAdventureButton";
+        newRunBtn.CustomMinimumSize = new Vector2(0f, 46f);
+        newRunBtn.Pressed += () =>
+        {
+            SpdUiAudio.PlayClick(this);
+            modal.Close();
+            GetTree().ChangeSceneToFile(SpdSessionNavigation.HeroSelectPagePath);
+        };
+        modal.Body.AddChild(newRunBtn);
+
+        AddChild(modal);
+    }
+
+    private void OpenCorruptSaveModal(SaveErrorCode errorCode, string diagnostic)
+    {
+        var modal = SpdChromeWindow.Create("存档读取异常", SpdIconType.Info, width: 560f, maxHeight: 360f);
+        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
+            $"本地存档无法安全加载（错误码：_{errorCode}_），未静默覆盖现有文件。\n\n" +
+            $"诊断信息：{diagnostic}",
+            15));
+
+        var clearBtn = SpdUiAtlas.CreateStyledButton("清除异常存档并开启新冒险", SpdIconType.Exit, SpdChromeType.RedButton, SpdUiAtlas.BodyWhite, fontSize: 17);
+        clearBtn.Name = "DeleteCorruptSaveButton";
+        clearBtn.CustomMinimumSize = new Vector2(0f, 46f);
+        clearBtn.Pressed += () =>
+        {
+            SpdUiAudio.PlayClick(this);
+            if (_initialized)
+                this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId()), _log);
+            _cachedSummary = null;
+            _cachedSaveError = SaveErrorCode.NotFound;
+            _cachedSaveDiagnostic = string.Empty;
+            modal.Close();
+            GetTree().ChangeSceneToFile(SpdSessionNavigation.HeroSelectPagePath);
+        };
+        modal.Body.AddChild(clearBtn);
+
+        AddChild(modal);
+    }
+
+    private void OnSaveSlotSummaryReady(SaveSlotSummaryReadyEvent message)
+    {
+        Callable.From(() =>
+        {
+            if (!IsInstanceValid(this) || !IsInsideTree())
+                return;
+            if (_summaryRequestId is { } expected && message.RequestId != expected)
+                return;
+
+            _summaryRequestId = null;
+            _cachedSummary = message.HasSave ? message.Summary : null;
+            _cachedSaveError = message.ErrorCode;
+            _cachedSaveDiagnostic = message.DiagnosticMessage;
+        }).CallDeferred();
+    }
+
+    private void OnRunLoadCompleted(RunLoadCompletedEvent message)
+    {
+        Callable.From(() =>
+        {
+            if (!IsInstanceValid(this) || !IsInsideTree())
+                return;
+            if (_loadRequestId is not { } expected || message.RequestId != expected)
+                return;
+
+            _loadRequestId = null;
+            if (message.Success && message.Snapshot is { } snap)
+            {
+                var matchedHero = SpdHeroCatalog.All.FirstOrDefault(h => h.Id == snap.Hero.HeroClassId);
+                if (matchedHero is not null)
+                    SpdSessionNavigation.SelectedHero = matchedHero;
+                GetTree().ChangeSceneToFile(SpdSessionNavigation.DungeonPagePath);
+                return;
+            }
+
+            foreach (var child in GetChildren())
+            {
+                if (child is SpdChromeWindow win)
+                    win.Close();
+            }
+
+            OpenCorruptSaveModal(message.ErrorCode, message.DiagnosticMessage);
+        }).CallDeferred();
     }
 
     private void OnSettingsPressed()

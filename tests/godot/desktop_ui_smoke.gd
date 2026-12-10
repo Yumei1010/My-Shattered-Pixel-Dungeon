@@ -8,6 +8,11 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# 隔离测试存档目录，绝不污染玩家本机正式存档。
+	var smoke_save_dir := ProjectSettings.globalize_path("res://artifacts/smoke-saves")
+	_clear_directory(smoke_save_dir)
+	OS.set_environment("SPD_SAVE_DIR", smoke_save_dir)
+
 	var err := change_scene_to_file(TITLE_SCENE_PATH)
 	if err != OK:
 		_fail("Failed to load TitlePage: err=%d" % err)
@@ -16,12 +21,12 @@ func _run() -> void:
 	var title_page := await _wait_for_scene_name("TitlePage")
 	if title_page == null:
 		return
-	await _wait_frames(3)
+	await _wait_frames(5)
 
 	if not await _verify_title_page(title_page):
 		return
 
-	# 点击“进入地牢”切换到 HeroSelectPage
+	# 点击“进入地牢”切换到 HeroSelectPage（无存档时直达选英雄页）
 	var play_btn := _find_button(title_page, "PlayButton")
 	if play_btn == null:
 		return
@@ -35,21 +40,77 @@ func _run() -> void:
 	if not await _verify_hero_select_and_start(hero_page):
 		return
 
-	# 等待 BeginRunInitializationCommand 被接收并切换到 DungeonPage
+	# 进入实景地牢：执行 Wait / Search / Move / Backpack -> 保存并返回标题
 	var dungeon_page := await _wait_for_scene_name("DungeonPage", 300)
 	if dungeon_page == null:
 		return
 
-	if not await _verify_live_dungeon_and_end_run(dungeon_page):
+	var saved_state := await _verify_live_dungeon_and_save_return(dungeon_page)
+	if saved_state.is_empty():
 		return
 
-	# 等待 EndRunCommand 完成后回到 TitlePage
+	# 返回 TitlePage 后必须检测到已保存进度，点击“进入地牢”弹出继续槽位并成功读档续局！
+	var title_with_save := await _wait_for_scene_name("TitlePage", 300)
+	if title_with_save == null:
+		return
+	var save_detected := false
+	for _i in range(180):
+		await process_frame
+		if title_with_save.get("HasCachedSave") == true:
+			save_detected = true
+			break
+	if not save_detected:
+		_fail("TitlePage did not detect saved run after SaveAndReturnButton.")
+		return
+
+	_find_button(title_with_save, "PlayButton").emit_signal("pressed")
+	await _wait_frames(3)
+	var continue_btn := _find_button(title_with_save, "ContinueSavedRunButton")
+	if continue_btn == null:
+		return
+	continue_btn.emit_signal("pressed")
+
+	# 验证读档恢复的 DungeonPage 与保存前的回合数和英雄格点严格一致！
+	var resumed_dungeon := await _wait_for_scene_name("DungeonPage", 300)
+	if resumed_dungeon == null:
+		return
+	var resumed_ready := false
+	for _i in range(300):
+		await process_frame
+		if resumed_dungeon.get("HasLiveDungeonSnapshot") == true:
+			resumed_ready = true
+			break
+	if not resumed_ready:
+		_fail("Resumed DungeonPage did not receive restored DungeonViewSnapshot.")
+		return
+	if int(resumed_dungeon.get("LiveTurnCount")) != int(saved_state["turn"]):
+		_fail("Resumed LiveTurnCount mismatch: expected %d, got %d." % [saved_state["turn"], int(resumed_dungeon.get("LiveTurnCount"))])
+		return
+	if int(resumed_dungeon.get("LiveHeroCell")) != int(saved_state["cell"]):
+		_fail("Resumed LiveHeroCell mismatch: expected %d, got %d." % [saved_state["cell"], int(resumed_dungeon.get("LiveHeroCell"))])
+		return
+
+	# 读档后继续走 1 回合等待，再放弃本局回到标题页并清理存档。
+	var turn_after_resume := int(resumed_dungeon.get("LiveTurnCount"))
+	_find_button(resumed_dungeon, "WaitToolButton").emit_signal("pressed")
+	if not await _wait_for_turn_at_least(resumed_dungeon, turn_after_resume + 1):
+		_fail("Resumed run failed to advance turn after loading from save.")
+		return
+
+	_find_button(resumed_dungeon, "PauseMenuButton").emit_signal("pressed")
+	await _wait_frames(2)
+	_find_button(resumed_dungeon, "EndRunReturnButton").emit_signal("pressed")
+
 	var returned_title := await _wait_for_scene_name("TitlePage", 300)
 	if returned_title == null:
 		return
-	await _wait_frames(2)
+	await _wait_frames(10)
+	if returned_title.get("HasCachedSave") == true:
+		_fail("Abandoned run should have cleared save slot on TitlePage.")
+		return
 
-	print("DESKTOP UI SMOKE PASS: TitlePage -> Settings -> HeroSelectPage -> BeginRun -> Live Sewer Floor (Move/Wait/Search/Backpack) -> EndRun -> TitlePage.")
+	_clear_directory(smoke_save_dir)
+	print("DESKTOP UI SMOKE PASS: TitlePage -> HeroSelectPage -> Live Sewer Floor -> Save & Suspend -> Continue Saved Run -> Resume & Advance -> EndRun -> TitlePage.")
 	var exit_btn := _find_button(returned_title, "ExitButton")
 	if exit_btn == null:
 		return
@@ -86,7 +147,6 @@ func _verify_title_page(page: Node) -> bool:
 		_fail("TitlePage missing VersionLabel.")
 		return false
 
-	# 打开并关闭设置模态窗
 	var settings_btn := _find_button(page, "SettingsButton")
 	settings_btn.emit_signal("pressed")
 	await _wait_frames(2)
@@ -175,8 +235,7 @@ func _verify_hero_select_and_start(page: Node) -> bool:
 	return true
 
 
-func _verify_live_dungeon_and_end_run(page: Node) -> bool:
-	# 等待 EnterDungeonCommand 完成并投递真实 DungeonViewSnapshot
+func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	var live_ready := false
 	for _i in range(300):
 		await process_frame
@@ -185,14 +244,14 @@ func _verify_live_dungeon_and_end_run(page: Node) -> bool:
 			break
 	if not live_ready:
 		_fail("DungeonPage did not receive live DungeonSnapshotReadyEvent.")
-		return false
+		return {}
 
 	if int(page.get("LiveDepth")) != 1:
 		_fail("Expected initial LiveDepth == 1, got %s." % str(page.get("LiveDepth")))
-		return false
+		return {}
 	if int(page.get("LiveVisibleTileCount")) <= 0:
 		_fail("Expected initial ShadowCaster FOV visible tiles > 0.")
-		return false
+		return {}
 
 	var required_hud := [
 		"DungeonCanvas",
@@ -214,68 +273,83 @@ func _verify_live_dungeon_and_end_run(page: Node) -> bool:
 		var ctrl := page.find_child(node_name, true, false) as Control
 		if ctrl == null:
 			_fail("DungeonPage missing HUD control '%s'." % node_name)
-			return false
+			return {}
 		if not _check_in_bounds(ctrl, node_name):
-			return false
+			return {}
 
-	# 1. 点击“等待”并验证真实回合推进
 	var turn0 := int(page.get("LiveTurnCount"))
 	_find_button(page, "WaitToolButton").emit_signal("pressed")
 	if not await _wait_for_turn_at_least(page, turn0 + 1):
 		_fail("WaitToolButton did not advance real LiveTurnCount.")
-		return false
+		return {}
 
-	# 2. 点击“搜索”并验证回合推进与真实日志更新
 	var turn1 := int(page.get("LiveTurnCount"))
 	_find_button(page, "SearchToolButton").emit_signal("pressed")
 	if not await _wait_for_turn_at_least(page, turn1 + 1):
 		_fail("SearchToolButton did not advance real LiveTurnCount.")
-		return false
+		return {}
 	var log_label := page.find_child("GameLogLabel", true, false) as RichTextLabel
 	if log_label == null or not log_label.text.contains("搜索"):
 		_fail("GameLogLabel did not record real Search intent log.")
-		return false
+		return {}
 
-	# 3. 执行真实 1 格移动，验证英雄格点与回合推进
 	var cell_before := int(page.get("LiveHeroCell"))
 	var turn2 := int(page.get("LiveTurnCount"))
 	var stepped := bool(page.call("TryStepTowardFirstOpenNeighbor"))
 	if not stepped:
 		_fail("Failed to find an open neighbor tile around hero entrance.")
-		return false
+		return {}
 	if not await _wait_for_turn_at_least(page, turn2 + 1):
 		_fail("Hero step intent did not advance LiveTurnCount.")
-		return false
+		return {}
 	if int(page.get("LiveHeroCell")) == cell_before:
 		_fail("Hero cell did not change after stepping onto open neighbor.")
-		return false
+		return {}
 
-	# 4. 满血点击水袋（应被业务系统干净拒绝并输出中文提示，不推进回合）
 	var turn3 := int(page.get("LiveTurnCount"))
 	_find_button(page, "QuickSlotButton_1").emit_signal("pressed")
 	await _wait_frames(10)
 	if int(page.get("LiveTurnCount")) != turn3:
 		_fail("Rejected Waterskin use at full HP must not advance LiveTurnCount.")
-		return false
+		return {}
 
-	# 5. 打开并关闭真实背包模态窗
 	_find_button(page, "BackpackToolButton").emit_signal("pressed")
 	await _wait_frames(2)
 	var bag_modal := page.find_child("SpdChromeWindow", true, false)
 	if bag_modal == null:
 		_fail("BackpackToolButton did not open backpack modal.")
-		return false
+		return {}
 	_find_button(bag_modal, "ModalCloseButton").emit_signal("pressed")
 	await _wait_frames(2)
 
-	# 6. 打开暂停菜单并通过真实 EndRunCommand 结束本局返回标题页
+	var snapshot_before_save := {
+		"turn": int(page.get("LiveTurnCount")),
+		"cell": int(page.get("LiveHeroCell")),
+	}
+
+	# 通过暂停菜单“保存并返回标题”挂起单局并写盘
 	_find_button(page, "PauseMenuButton").emit_signal("pressed")
 	await _wait_frames(2)
-	var end_btn := _find_button(page, "EndRunReturnButton")
-	if end_btn == null:
-		return false
-	end_btn.emit_signal("pressed")
-	return true
+	var save_return_btn := _find_button(page, "SaveAndReturnButton")
+	if save_return_btn == null:
+		return {}
+	save_return_btn.emit_signal("pressed")
+	return snapshot_before_save
+
+
+func _clear_directory(abs_dir: String) -> void:
+	if not DirAccess.dir_exists_absolute(abs_dir):
+		return
+	var dir := DirAccess.open(abs_dir)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var name := dir.get_next()
+	while name != "":
+		if not dir.current_is_dir():
+			dir.remove(name)
+		name = dir.get_next()
+	dir.list_dir_end()
 
 
 func _wait_for_turn_at_least(page: Node, target_turn: int, max_frames: int = 120) -> bool:
