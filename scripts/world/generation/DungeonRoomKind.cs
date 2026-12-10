@@ -22,5 +22,9 @@ public enum GroundItemKind
     Gold = 0,
     Dewdrop = 1,
     HealingPotion = 2,
-    Ration = 3
+    Ration = 3,
+    StrengthPotion = 4,
+    UpgradeScroll = 5,
+    IdentifyScroll = 6,
+    Equipment = 7
 }

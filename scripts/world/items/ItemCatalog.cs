@@ -1,0 +1,139 @@
+/*
+ * Ported from Shattered Pixel Dungeon (fixed commit 0fbf411d7e785c4cd99e2459d5361e2c534d65f6):
+ *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.java
+ *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/*.java
+ *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/armor/*.java
+ *
+ * Pixel Dungeon Copyright (C) 2012-2015 Oleg Dolya
+ * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
+ * Licensed under GNU General Public License v3.0 or later (GPL-3.0-or-later).
+ */
+
+namespace MyShatteredPixelDungeon.scripts.world.items;
+
+public readonly record struct ItemSpriteRect(int X, int Y, int Width, int Height);
+
+public sealed record ItemDefinition(
+    string Id,
+    string NameZh,
+    string UnidentifiedNameZh,
+    string DescriptionZh,
+    ItemCategory Category,
+    bool Stackable,
+    bool Upgradable,
+    bool DefaultIdentified,
+    int Tier,
+    ItemSpriteRect SpriteRect,
+    float AccuracyFactor = 1f,
+    float DelayFactor = 1f,
+    int Reach = 1,
+    int DefenseBonus = 0,
+    float SurpriseDamageFloorRatio = 0.5f,
+    int? CustomMaxBase = null,
+    int? CustomMaxPerLevel = null,
+    int AppearanceTier = 0);
+
+/// <summary>
+/// 无 Godot 依赖的原版 M3-01 武器、护甲与核心消耗品静态定义目录（含经核对的 items.png 裁切坐标）。
+/// </summary>
+public static class ItemCatalog
+{
+    private static readonly Dictionary<string, ItemDefinition> Definitions;
+
+    public static IReadOnlyCollection<ItemDefinition> All => Definitions.Values;
+
+    static ItemCatalog()
+    {
+        var list = new ItemDefinition[]
+        {
+            // --- Tier 1 初始武器 ---
+            new(ItemDefinitionId.WornShortsword, "破旧的短剑", "破旧的短剑", "久经风霜的短剑，胜在可靠。",
+                ItemCategory.Weapon, false, true, true, 1, new(0, 96, 13, 13)),
+            new(ItemDefinitionId.MagesStaff, "法师魔杖", "法师魔杖", "凝聚奥术魔力的木杖，近战伤害略低。",
+                ItemCategory.Weapon, false, true, true, 1, new(80, 96, 15, 16), CustomMaxBase: 6, CustomMaxPerLevel: 2),
+            new(ItemDefinitionId.Dagger, "匕首", "匕首", "轻巧锋利的短刃，伏击突袭伤害极高。",
+                ItemCategory.Weapon, false, true, true, 1, new(64, 96, 12, 13), SurpriseDamageFloorRatio: 0.75f, CustomMaxBase: 8, CustomMaxPerLevel: 2),
+            new(ItemDefinitionId.Gloves, "嵌钉手套", "嵌钉手套", "极速双连击武器，攻速为普通武器两倍。",
+                ItemCategory.Weapon, false, true, true, 1, new(32, 96, 12, 16), DelayFactor: 0.5f, CustomMaxBase: 5, CustomMaxPerLevel: 1),
+            new(ItemDefinitionId.Rapier, "细剑", "细剑", "优雅的刺剑，附带 +1 招架防御。",
+                ItemCategory.Weapon, false, true, true, 1, new(48, 96, 13, 14), DefenseBonus: 1, CustomMaxBase: 8, CustomMaxPerLevel: 2),
+            new(ItemDefinitionId.Cudgel, "短棒", "短棒", "沉实的木棒，命中率提升 40%。",
+                ItemCategory.Weapon, false, true, true, 1, new(16, 96, 15, 15), AccuracyFactor: 1.40f, CustomMaxBase: 8, CustomMaxPerLevel: 2),
+
+            // --- Tier 2 下水道武器 ---
+            new(ItemDefinitionId.Shortsword, "短剑", "短剑", "精钢锻造的标准 2 阶短剑，攻守均衡。",
+                ItemCategory.Weapon, false, true, false, 2, new(128, 96, 13, 13)),
+            new(ItemDefinitionId.HandAxe, "手斧", "手斧", "顺手的单手斧，命中率提升 32%。",
+                ItemCategory.Weapon, false, true, false, 2, new(144, 96, 12, 14), AccuracyFactor: 1.32f, CustomMaxBase: 12, CustomMaxPerLevel: 3),
+            new(ItemDefinitionId.Spear, "长矛", "长矛", "射程 2 格的长柄武器，但挥舞较慢（1.5x 耗时）。",
+                ItemCategory.Weapon, false, true, false, 2, new(160, 96, 16, 16), DelayFactor: 1.5f, Reach: 2, CustomMaxBase: 20, CustomMaxPerLevel: 4),
+            new(ItemDefinitionId.Quarterstaff, "长棍", "长棍", "硬木长棍，装备时额外提供 0–2 格挡减伤。",
+                ItemCategory.Weapon, false, true, false, 2, new(176, 96, 16, 16), DefenseBonus: 2, CustomMaxBase: 12, CustomMaxPerLevel: 3),
+            new(ItemDefinitionId.Dirk, "短刃", "短刃", "刺客喜爱的 2 阶短刃，突袭伤害显著提高。",
+                ItemCategory.Weapon, false, true, false, 2, new(192, 96, 13, 14), SurpriseDamageFloorRatio: 0.67f, CustomMaxBase: 12, CustomMaxPerLevel: 3),
+
+            // --- Tier 3 进阶武器 ---
+            new(ItemDefinitionId.Sword, "长剑", "长剑", "锋利的 3 阶骑士长剑，基础伤害优异。",
+                ItemCategory.Weapon, false, true, false, 3, new(0, 112, 14, 14)),
+            new(ItemDefinitionId.Mace, "钉头锤", "钉头锤", "沉重的 3 阶破甲锤，命中率提升 28%。",
+                ItemCategory.Weapon, false, true, false, 3, new(16, 112, 15, 15), AccuracyFactor: 1.28f, CustomMaxBase: 16, CustomMaxPerLevel: 4),
+
+            // --- Tier 1–5 护甲 ---
+            new(ItemDefinitionId.ArmorCloth, "布甲", "布甲", "轻便的 1 阶布甲，基础护甲减伤 0–2。",
+                ItemCategory.Armor, false, true, true, 1, new(0, 176, 15, 12), AppearanceTier: 1),
+            new(ItemDefinitionId.ArmorLeather, "皮甲", "皮甲", "坚韧的 2 阶皮甲，基础护甲减伤 0–4，力量需求 12。",
+                ItemCategory.Armor, false, true, false, 2, new(16, 176, 14, 13), AppearanceTier: 2),
+            new(ItemDefinitionId.ArmorMail, "锁子甲", "锁子甲", "金属环编织的 3 阶锁子甲，基础护甲减伤 0–6，力量需求 14。",
+                ItemCategory.Armor, false, true, false, 3, new(32, 176, 14, 12), AppearanceTier: 3),
+            new(ItemDefinitionId.ArmorScale, "鳞甲", "鳞甲", "重型 4 阶鳞甲，基础护甲减伤 0–8，力量需求 16。",
+                ItemCategory.Armor, false, true, false, 4, new(48, 176, 14, 11), AppearanceTier: 4),
+            new(ItemDefinitionId.ArmorPlate, "板甲", "板甲", "顶级 5 阶全身板甲，基础护甲减伤 0–10，力量需求 18。",
+                ItemCategory.Armor, false, true, false, 5, new(64, 176, 12, 12), AppearanceTier: 5),
+
+            // --- 核心消耗品与拾取物 ---
+            new(ItemDefinitionId.Waterskin, "水袋", "水袋", "可储存最多 20 滴露珠，每滴恢复 5% 最大生命。",
+                ItemCategory.Waterskin, false, false, true, 0, new(0, 480, 16, 14)),
+            new(ItemDefinitionId.PotionHealing, "治疗药水", "赤红药水", "饮用后迅速恢复大量生命值。",
+                ItemCategory.Potion, true, false, true, 0, new(0, 352, 12, 14)),
+            new(ItemDefinitionId.PotionStrength, "力量药水", "琥珀药水", "饮用后永久提升 1 点力量，使你能够驾驭更高阶装备。",
+                ItemCategory.Potion, true, false, true, 0, new(16, 352, 12, 14)),
+            new(ItemDefinitionId.ScrollUpgrade, "升级卷轴", "符文卷轴", "为一件武器或护甲提升 +1 等级、解除诅咒并在 +1/+3/+6/+10 降低力量需求。",
+                ItemCategory.Scroll, true, false, true, 0, new(0, 304, 15, 14)),
+            new(ItemDefinitionId.ScrollIdentify, "鉴定卷轴", "鉴定卷轴", "立即揭示一件未鉴定装备的真实强化等级与诅咒状态。",
+                ItemCategory.Scroll, true, false, true, 0, new(16, 304, 15, 14)),
+            new(ItemDefinitionId.Ration, "口粮", "口粮", "干粮一份，食用耗时 3 回合并恢复体力与生命。",
+                ItemCategory.Food, true, false, true, 0, new(80, 432, 16, 12)),
+            new(ItemDefinitionId.Gold, "金币", "金币", "地牢通用货币。",
+                ItemCategory.Currency, true, false, true, 0, new(32, 16, 15, 13)),
+            new(ItemDefinitionId.Dewdrop, "露珠", "露珠", "清澈的露珠，自动注入水袋或直接回血。",
+                ItemCategory.Dewdrop, true, false, true, 0, new(80, 16, 10, 9))
+        };
+
+        Definitions = list.ToDictionary(d => d.Id, StringComparer.Ordinal);
+    }
+
+    public static bool TryGet(string? definitionId, out ItemDefinition definition)
+    {
+        if (string.IsNullOrWhiteSpace(definitionId))
+        {
+            definition = null!;
+            return false;
+        }
+        return Definitions.TryGetValue(definitionId, out definition!);
+    }
+
+    public static ItemDefinition Get(string definitionId) =>
+        TryGet(definitionId, out var def)
+            ? def
+            : throw new KeyNotFoundException($"Unknown item definition id '{definitionId}'.");
+
+    public static string GetStarterWeaponId(string? heroClassId) => (heroClassId ?? "warrior").ToLowerInvariant() switch
+    {
+        "mage" => ItemDefinitionId.MagesStaff,
+        "rogue" => ItemDefinitionId.Dagger,
+        "huntress" => ItemDefinitionId.Gloves,
+        "duelist" => ItemDefinitionId.Rapier,
+        "cleric" => ItemDefinitionId.Cudgel,
+        _ => ItemDefinitionId.WornShortsword
+    };
+}

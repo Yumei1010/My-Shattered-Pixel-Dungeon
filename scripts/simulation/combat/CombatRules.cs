@@ -2,6 +2,7 @@
  * Ported from Shattered Pixel Dungeon (fixed commit 0fbf411d7e785c4cd99e2459d5361e2c534d65f6):
  *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/Char.java
  *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.java
+ *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.java
  *
  * Pixel Dungeon Copyright (C) 2012-2015 Oleg Dolya
  * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
@@ -15,7 +16,7 @@ namespace MyShatteredPixelDungeon.scripts.simulation.combat;
 public readonly record struct CombatAttackOutcome(bool Hit, bool Surprise, int Damage);
 
 /// <summary>
-/// 原版命中/闪避/突袭必中/护甲减伤/升级经验曲线纯规则函数（无 Godot 依赖）。
+/// 原版命中/闪避/突袭必中/额外力量加成/护甲减伤与超重惩罚/升级经验曲线纯规则函数（无 Godot 依赖）。
 /// </summary>
 public static class CombatRules
 {
@@ -28,7 +29,12 @@ public static class CombatRules
         int minDamage,
         int maxDamage,
         int defenseDrMax,
-        bool surpriseAttack = false)
+        bool surpriseAttack = false,
+        int excessStrBonusMax = 0,
+        float surpriseFloorRatio = 0.5f,
+        int defenseDrMin = 0,
+        int defenseDrPenalty = 0,
+        int weaponDefenseBonus = 0)
     {
         ArgumentNullException.ThrowIfNull(rng);
 
@@ -36,11 +42,34 @@ public static class CombatRules
         if (!hit)
             return new CombatAttackOutcome(Hit: false, Surprise: false, Damage: 0);
 
-        // 原版近战伤害采用 NormalIntRange（三角分布均值集中），护甲减伤同样为 NormalIntRange(0, drMax)。
-        var raw = surpriseAttack && maxDamage > minDamage
-            ? rng.NextInt((minDamage + maxDamage) / 2, maxDamage + 1)
-            : rng.NormalIntRange(minDamage, maxDamage);
-        var dr = defenseDrMax > 0 ? rng.NormalIntRange(0, defenseDrMax) : 0;
+        int raw;
+        if (surpriseAttack && maxDamage > minDamage)
+        {
+            var ratio = Math.Clamp(surpriseFloorRatio, 0f, 1f);
+            var surpriseMin = minDamage + (int)MathF.Round(ratio * (maxDamage - minDamage));
+            raw = rng.IntRange(Math.Clamp(surpriseMin, minDamage, maxDamage), maxDamage);
+        }
+        else
+        {
+            raw = rng.NormalIntRange(minDamage, Math.Max(minDamage, maxDamage));
+        }
+
+        // 原版 MeleeWeapon.damageRoll：额外力量加成在基础掷骰后叠加 Hero.heroDamageIntRange(0, exStr)（NormalIntRange）。
+        if (excessStrBonusMax > 0)
+            raw += rng.NormalIntRange(0, excessStrBonusMax);
+
+        var dr = 0;
+        if (defenseDrMax > 0)
+        {
+            var clampedMin = Math.Clamp(defenseDrMin, 0, defenseDrMax);
+            dr = rng.NormalIntRange(clampedMin, defenseDrMax);
+            if (defenseDrPenalty > 0)
+                dr = Math.Max(0, dr - defenseDrPenalty);
+        }
+
+        if (weaponDefenseBonus > 0)
+            dr += rng.NormalIntRange(0, weaponDefenseBonus);
+
         var effective = Math.Max(0, raw - dr);
         return new CombatAttackOutcome(Hit: true, Surprise: surpriseAttack, Damage: effective);
     }

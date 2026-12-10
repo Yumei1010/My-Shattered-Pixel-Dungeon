@@ -1,11 +1,35 @@
 using System.Collections.Immutable;
 using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
 
 namespace MyShatteredPixelDungeon.scripts.world.generation;
 
 public readonly record struct MobSpawnSpec(MobKind Kind, int Cell);
 
-public readonly record struct GroundItemSpec(GroundItemKind Kind, int Quantity, int Cell);
+public readonly record struct GroundItemSpec(
+    GroundItemKind Kind,
+    int Quantity,
+    int Cell,
+    string DefinitionId = "",
+    int Level = 0,
+    bool Identified = true,
+    bool Cursed = false)
+{
+    public string ResolvedDefinitionId =>
+        !string.IsNullOrWhiteSpace(DefinitionId)
+            ? DefinitionId
+            : Kind switch
+            {
+                GroundItemKind.Gold => ItemDefinitionId.Gold,
+                GroundItemKind.Dewdrop => ItemDefinitionId.Dewdrop,
+                GroundItemKind.HealingPotion => ItemDefinitionId.PotionHealing,
+                GroundItemKind.Ration => ItemDefinitionId.Ration,
+                GroundItemKind.StrengthPotion => ItemDefinitionId.PotionStrength,
+                GroundItemKind.UpgradeScroll => ItemDefinitionId.ScrollUpgrade,
+                GroundItemKind.IdentifyScroll => ItemDefinitionId.ScrollIdentify,
+                _ => ItemDefinitionId.Gold
+            };
+}
 
 /// <summary>
 /// 确定性生成的单层下水道静态拓扑与初始刷怪/掉落清单（纯值结构，无 Godot 依赖）。

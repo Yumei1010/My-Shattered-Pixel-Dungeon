@@ -12,6 +12,7 @@
 using System.Collections.Immutable;
 using MyShatteredPixelDungeon.scripts.model.world;
 using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.pathfinding;
 using MyShatteredPixelDungeon.scripts.world.random;
 
@@ -501,7 +502,7 @@ public static class SewerFloorGenerator
 
         var items = new List<GroundItemSpec>();
 
-        // 每层固定投放：1 份口粮、1 瓶治疗药水、2–3 堆金币与若干露珠，并在暗室必放奖励。
+        // 暗室优先投放升级卷轴或治疗药水作为高价值奖励。
         var secretRoom = rooms.FirstOrDefault(r => r.Kind == DungeonRoomKind.SecretCache);
         if (secretRoom.Width > 0)
         {
@@ -509,21 +510,56 @@ public static class SewerFloorGenerator
             if (!used.Contains(secretCell))
             {
                 used.Add(secretCell);
-                items.Add(new GroundItemSpec(GroundItemKind.HealingPotion, 1, secretCell));
+                items.Add(new GroundItemSpec(GroundItemKind.HealingPotion, 1, secretCell, ItemDefinitionId.PotionHealing));
             }
         }
 
         var normalRooms = rooms.Where(r => r.Kind != DungeonRoomKind.SecretCache).ToList();
-        TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Ration, 1, rng, items);
-        TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.HealingPotion, 1, rng, items);
+        TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Ration, 1, ItemDefinitionId.Ration, 0, true, false, rng, items);
+        TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.HealingPotion, 1, ItemDefinitionId.PotionHealing, 0, true, false, rng, items);
+
+        // 原版下水道经济配额：第 1/3 层必出力量药水，第 1/2/4 层必出升级卷轴，第 2/4 层投放鉴定卷轴。
+        if (depth is 1 or 3)
+            TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.StrengthPotion, 1, ItemDefinitionId.PotionStrength, 0, true, false, rng, items);
+        if (depth is 1 or 2 or 4)
+            TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.UpgradeScroll, 1, ItemDefinitionId.ScrollUpgrade, 0, true, false, rng, items);
+        if (depth is 2 or 4)
+            TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.IdentifyScroll, 1, ItemDefinitionId.ScrollIdentify, 0, true, false, rng, items);
+
+        // 每层生成 1 件近战武器与 1 件护甲（第 1–2 层以 2 阶为主，第 3 层起混入 3 阶），带确定性强化与未鉴定状态。
+        var weaponId = RollSewerWeaponId(depth, rng);
+        var weaponLevel = rng.NextInt(5) == 0 ? 1 : 0;
+        var weaponCursed = rng.NextInt(10) == 0;
+        TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Equipment, 1, weaponId, weaponLevel, identified: false, weaponCursed, rng, items);
+
+        var armorId = depth >= 3 && rng.NextInt(2) == 0 ? ItemDefinitionId.ArmorMail : ItemDefinitionId.ArmorLeather;
+        var armorLevel = rng.NextInt(4) == 0 ? 1 : 0;
+        var armorCursed = rng.NextInt(10) == 0;
+        TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Equipment, 1, armorId, armorLevel, identified: false, armorCursed, rng, items);
+
         var goldPiles = rng.NextInt(2, 4);
         for (var i = 0; i < goldPiles; i++)
-            TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Gold, rng.NextInt(8, 22) + depth * 4, rng, items);
+            TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Gold, rng.NextInt(8, 22) + depth * 4, ItemDefinitionId.Gold, 0, true, false, rng, items);
         var dewdrops = rng.NextInt(2, 4);
         for (var i = 0; i < dewdrops; i++)
-            TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Dewdrop, 1, rng, items);
+            TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Dewdrop, 1, ItemDefinitionId.Dewdrop, 0, true, false, rng, items);
 
         return items;
+    }
+
+    private static string RollSewerWeaponId(int depth, IRandomStream rng)
+    {
+        if (depth >= 3 && rng.NextInt(3) == 0)
+            return rng.NextInt(2) == 0 ? ItemDefinitionId.Sword : ItemDefinitionId.Mace;
+
+        return rng.NextInt(5) switch
+        {
+            0 => ItemDefinitionId.Shortsword,
+            1 => ItemDefinitionId.HandAxe,
+            2 => ItemDefinitionId.Spear,
+            3 => ItemDefinitionId.Quarterstaff,
+            _ => ItemDefinitionId.Dirk
+        };
     }
 
     private static void TryPlaceItem(
@@ -533,6 +569,10 @@ public static class SewerFloorGenerator
         HashSet<int> used,
         GroundItemKind kind,
         int quantity,
+        string definitionId,
+        int level,
+        bool identified,
+        bool cursed,
         IRandomStream rng,
         List<GroundItemSpec> items)
     {
@@ -548,7 +588,7 @@ public static class SewerFloorGenerator
                 continue;
 
             used.Add(cell);
-            items.Add(new GroundItemSpec(kind, quantity, cell));
+            items.Add(new GroundItemSpec(kind, quantity, cell, definitionId, level, identified, cursed));
             return;
         }
     }
