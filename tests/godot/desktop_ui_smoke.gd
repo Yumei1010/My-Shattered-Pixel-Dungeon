@@ -267,6 +267,7 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		"QuickSlotButton_4",
 		"QuickSlotButton_5",
 		"QuickSlotButton_6",
+		"QuickSlotButton_7",
 		"SwapToolButton",
 		"BackpackToolButton",
 		"PauseMenuButton",
@@ -313,6 +314,21 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	await _wait_frames(10)
 	if int(page.get("LiveTurnCount")) != turn3:
 		_fail("Rejected Waterskin use at full HP must not advance LiveTurnCount.")
+		return {}
+
+	if int(page.get("LiveHeroMissileCount")) <= 0:
+		_fail("Expected Warrior starter ThrowingStone missile count > 0.")
+		return {}
+
+	_find_button(page, "QuickSlotButton_7").emit_signal("pressed")
+	await _wait_frames(2)
+	if page.get("IsAimingMode") != true:
+		_fail("QuickSlotButton_7 did not enter ranged aiming mode.")
+		return {}
+	_find_button(page, "QuickSlotButton_7").emit_signal("pressed")
+	await _wait_frames(2)
+	if page.get("IsAimingMode") != false:
+		_fail("Pressing QuickSlotButton_7 again did not cancel aiming mode.")
 		return {}
 
 	_find_button(page, "BackpackToolButton").emit_signal("pressed")

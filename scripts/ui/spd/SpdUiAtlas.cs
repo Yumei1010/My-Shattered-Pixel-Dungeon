@@ -1,5 +1,6 @@
 using System.Text;
 using Godot;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.items;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
@@ -75,6 +76,7 @@ public static class SpdUiAtlas
     private static Texture2D? _menuPaneTexture;
     private static Texture2D? _menuButtonTexture;
     private static Texture2D? _itemsTexture;
+    private static Texture2D? _largeBuffsTexture;
     private static Font? _pixelFont;
     private static readonly Dictionary<(SpdChromeType Type, int Scale), ImageTexture> ScaledChromeCache = [];
 
@@ -87,6 +89,39 @@ public static class SpdUiAtlas
     public static Texture2D MenuPaneTexture => _menuPaneTexture ??= GD.Load<Texture2D>(InterfacesRoot + "menu_pane.png");
     public static Texture2D MenuButtonTexture => _menuButtonTexture ??= GD.Load<Texture2D>(InterfacesRoot + "menu_button.png");
     public static Texture2D ItemsTexture => _itemsTexture ??= GD.Load<Texture2D>(SpritesRoot + "items.png");
+    public static Texture2D LargeBuffsTexture => _largeBuffsTexture ??= GD.Load<Texture2D>(InterfacesRoot + "large_buffs.png");
+
+    /// <summary>
+    /// 按原版 BuffIndicator.java + large_buffs.png (256x128, 16x16 栅格, 16 列) 裁切状态图标。
+    /// </summary>
+    public static AtlasTexture GetLargeBuffIconByIndex(int iconIndex)
+    {
+        var col = iconIndex % 16;
+        var row = iconIndex / 16;
+        return CreateAtlas(LargeBuffsTexture, col * 16, row * 16, 16, 16);
+    }
+
+    public static AtlasTexture GetBuffIcon(BuffKind kind) => kind switch
+    {
+        BuffKind.Burning => GetLargeBuffIconByIndex(2),   // FIRE (32, 0)
+        BuffKind.Poison => GetLargeBuffIconByIndex(3),    // POISON (48, 0)
+        BuffKind.Ooze => GetLargeBuffIconByIndex(8),      // OOZE (128, 0)
+        BuffKind.Bleeding => GetLargeBuffIconByIndex(26), // BLEEDING (160, 16)
+        BuffKind.Healing => GetLargeBuffIconByIndex(44),  // HEALING (192, 32)
+        _ => GetLargeBuffIconByIndex(44)
+    };
+
+    public static AtlasTexture GetHungerBuffIcon(HungerStatus status) => status switch
+    {
+        HungerStatus.Starving => GetLargeBuffIconByIndex(6), // STARVATION (96, 0)
+        _ => GetLargeBuffIconByIndex(5)                      // HUNGER (80, 0)
+    };
+
+    public static Color GetBuffTint(BuffKind kind) => kind switch
+    {
+        BuffKind.Poison => new Color(0.68f, 0.30f, 0.72f, 1f),
+        _ => Colors.White
+    };
 
     public static AtlasTexture GetItemSprite(string definitionId)
     {

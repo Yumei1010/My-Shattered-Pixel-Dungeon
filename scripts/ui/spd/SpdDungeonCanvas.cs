@@ -1,8 +1,10 @@
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.mechanics;
 using MyShatteredPixelDungeon.scripts.world.tiles;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
@@ -18,6 +20,7 @@ public sealed partial class SpdDungeonCanvas : Control
     private const int TileBaseSize = DungeonTileSheetRules.TilePixelSize; // 16
     private const float HeroStepDuration = 0.10f;
     private const float PopupLifetime = 0.95f;
+    private const float ProjectileDuration = 0.16f;
 
     private static readonly Color FogMemoryModulate = new(0.36f, 0.39f, 0.48f, 1.0f);
     // 与原版 tiles_sewers.png 外墙实心底色一致使用纯黑，消除已探索墙角与虚空边界色差。
@@ -48,6 +51,15 @@ public sealed partial class SpdDungeonCanvas : Control
 
     private float _animClock;
     private int? _hoveredCell;
+    private bool _isAiming;
+
+    private sealed class ProjectileFlight
+    {
+        public required Vector2 FromWorld { get; init; }
+        public required Vector2 ToWorld { get; init; }
+        public required string DefinitionId { get; init; }
+        public float Elapsed { get; set; }
+    }
 
     private sealed class FloatingPopup
     {
@@ -57,13 +69,23 @@ public sealed partial class SpdDungeonCanvas : Control
         public float Elapsed { get; set; }
     }
 
+    private readonly List<ProjectileFlight> _projectiles = [];
     private readonly List<FloatingPopup> _popups = [];
 
     public event Action<int>? CellClicked;
+    public event Action? AimCancelled;
 
     public DungeonViewSnapshot? CurrentSnapshot => _snapshot;
     public int? HoveredCell => _hoveredCell;
     public int TileZoom => _tileZoom;
+    public bool IsAiming => _isAiming;
+
+    public void SetAimingMode(bool aiming)
+    {
+        _isAiming = aiming;
+        MouseDefaultCursorShape = aiming ? CursorShape.Cross : CursorShape.Arrow;
+        QueueRedraw();
+    }
 
     public override void _Ready()
     {
@@ -98,6 +120,7 @@ public sealed partial class SpdDungeonCanvas : Control
             _cameraWorld = newHeroTile;
             _cameraInitialized = true;
             _panOffset = Vector2.Zero;
+            _projectiles.Clear();
             _popups.Clear();
         }
         else if (previous!.Hero.Cell != snapshot.Hero.Cell)
@@ -153,6 +176,28 @@ public sealed partial class SpdDungeonCanvas : Control
                     break;
                 case DungeonFeedbackKind.StrengthIncreased:
                     SpawnPopup(snapshot.Size, fb.TargetCell, "力量 +1!", new Color(0.42f, 1.0f, 0.56f, 1f));
+                    break;
+                case DungeonFeedbackKind.ProjectileThrown:
+                    if (snapshot.Size.ContainsCell(fb.SourceCell) && snapshot.Size.ContainsCell(fb.TargetCell))
+                    {
+                        _projectiles.Add(new ProjectileFlight
+                        {
+                            FromWorld = CellToCenter(snapshot.Size, fb.SourceCell),
+                            ToWorld = CellToCenter(snapshot.Size, fb.TargetCell),
+                            DefinitionId = string.IsNullOrEmpty(fb.Label) ? ItemDefinitionId.ThrowingStone : fb.Label
+                        });
+                    }
+                    break;
+                case DungeonFeedbackKind.BuffDamage:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? $"-{fb.Amount}" : fb.Label, new Color(1.0f, 0.44f, 0.24f, 1f));
+                    break;
+                case DungeonFeedbackKind.BuffApplied:
+                    if (!string.IsNullOrEmpty(fb.Label))
+                        SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.95f, 0.80f, 0.36f, 1f));
+                    break;
+                case DungeonFeedbackKind.BuffCleared:
+                    if (!string.IsNullOrEmpty(fb.Label))
+                        SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.50f, 0.95f, 1.0f, 1f));
                     break;
                 case DungeonFeedbackKind.HeroDied:
                     SpawnPopup(snapshot.Size, fb.TargetCell, "阵亡", new Color(1.0f, 0.22f, 0.22f, 1f));
@@ -210,6 +255,13 @@ public sealed partial class SpdDungeonCanvas : Control
             }
         }
 
+        for (var i = _projectiles.Count - 1; i >= 0; i--)
+        {
+            _projectiles[i].Elapsed += dt;
+            if (_projectiles[i].Elapsed >= ProjectileDuration)
+                _projectiles.RemoveAt(i);
+        }
+
         for (var i = _popups.Count - 1; i >= 0; i--)
         {
             _popups[i].Elapsed += dt;
@@ -255,8 +307,16 @@ public sealed partial class SpdDungeonCanvas : Control
                 }
                 else if (mb.ButtonIndex is MouseButton.Right or MouseButton.Middle)
                 {
-                    _isPanning = mb.Pressed;
-                    AcceptEvent();
+                    if (_isAiming && mb.ButtonIndex == MouseButton.Right && mb.Pressed)
+                    {
+                        AcceptEvent();
+                        AimCancelled?.Invoke();
+                    }
+                    else
+                    {
+                        _isPanning = mb.Pressed;
+                        AcceptEvent();
+                    }
                 }
                 else if (mb.ButtonIndex == MouseButton.Left && mb.Pressed)
                 {
@@ -332,8 +392,36 @@ public sealed partial class SpdDungeonCanvas : Control
             }
         }
 
-        // 2. 鼠标悬停指示框
-        if (_hoveredCell is { } hov && snap.Size.ContainsCell(hov) && (snap.Visible[hov] || snap.Visited[hov]))
+        // 2. 鼠标悬停指示框 / 远程投掷 Ballistica 弹道实时预览
+        if (_isAiming && _hoveredCell is { } aimCell && snap.Size.ContainsCell(aimCell) && aimCell != snap.Hero.Cell && (snap.Visible[aimCell] || snap.Visited[aimCell]))
+        {
+            var occupied = new bool[snap.Size.Length];
+            foreach (var m in snap.VisibleMobs)
+                if (snap.Size.ContainsCell(m.Cell))
+                    occupied[m.Cell] = true;
+
+            var trace = Ballistica.Cast(snap.Size, terrainSpan, occupied, snap.Hero.Cell, aimCell, BallisticaFlags.Projectile);
+            var hitMob = snap.VisibleMobs.Any(m => m.Cell == trace.CollisionPos);
+            var lineCol = hitMob ? new Color(1.0f, 0.35f, 0.25f, 0.85f) : new Color(0.42f, 0.90f, 1.0f, 0.80f);
+
+            var sub = trace.SubPathToCollision();
+            for (var i = 1; i < sub.Length; i++)
+            {
+                var c = sub[i];
+                var cx = origin.X + (c % mapW + 0.5f) * tilePx;
+                var cy = origin.Y + (c / mapW + 0.5f) * tilePx;
+                if (i == sub.Length - 1)
+                {
+                    var hitRect = new Rect2(origin.X + (c % mapW) * tilePx + 2f, origin.Y + (c / mapW) * tilePx + 2f, tilePx - 4f, tilePx - 4f);
+                    DrawRect(hitRect, lineCol, filled: false, width: 2.5f);
+                }
+                else
+                {
+                    DrawCircle(new Vector2(cx, cy), 4f, lineCol);
+                }
+            }
+        }
+        else if (_hoveredCell is { } hov && snap.Size.ContainsCell(hov) && (snap.Visible[hov] || snap.Visited[hov]))
         {
             var hx = hov % mapW;
             var hy = hov / mapW;
@@ -390,6 +478,19 @@ public sealed partial class SpdDungeonCanvas : Control
                 DrawRect(new Rect2(bx - 1f, by - 1f, barW + 2f, barH + 2f), new Color(0.08f, 0.08f, 0.10f, 0.9f));
                 DrawRect(new Rect2(bx, by, barW * Math.Clamp(mob.Hp / (float)Math.Max(1, mob.MaxHp), 0f, 1f), barH), new Color(0.86f, 0.18f, 0.16f, 1f));
             }
+
+            if (!mob.Buffs.IsDefaultOrEmpty)
+            {
+                var iconSize = 14f;
+                var startX = center.X - (mob.Buffs.Length * (iconSize + 2f) - 2f) * 0.5f;
+                var iconY = center.Y - tilePx * 0.92f;
+                for (var bi = 0; bi < mob.Buffs.Length; bi++)
+                {
+                    var b = mob.Buffs[bi];
+                    var atlas = SpdUiAtlas.GetBuffIcon(b.Kind);
+                    DrawTextureRectRegion(SpdUiAtlas.LargeBuffsTexture, new Rect2(startX + bi * (iconSize + 2f), iconY, iconSize, iconSize), atlas.Region, SpdUiAtlas.GetBuffTint(b.Kind));
+                }
+            }
         }
 
         // 5. 英雄（支持平滑滑步 + 近战攻击突刺 + 左右朝向翻转）
@@ -419,6 +520,21 @@ public sealed partial class SpdDungeonCanvas : Control
                 var src = new Rect2(col * TileBaseSize, row * TileBaseSize, TileBaseSize, TileBaseSize);
                 DrawTextureRectRegion(_sewerTiles, dst, src, tint);
             }
+        }
+
+        // 6b. 远程投掷飞行物动画
+        foreach (var proj in _projectiles)
+        {
+            var t = Math.Clamp(proj.Elapsed / ProjectileDuration, 0f, 1f);
+            var worldPos = proj.FromWorld.Lerp(proj.ToWorld, t);
+            var screenPos = origin + worldPos * _tileZoom;
+            var rect = ItemCatalog.TryGet(proj.DefinitionId, out var pDef) ? pDef.SpriteRect : new ItemSpriteRect(48, 144, 12, 10);
+            var drawW = rect.Width * (_tileZoom * 0.85f);
+            var drawH = rect.Height * (_tileZoom * 0.85f);
+            var angle = (proj.ToWorld - proj.FromWorld).Angle() + MathF.PI * 0.25f + t * MathF.PI * 2f;
+            DrawSetTransform(screenPos, angle, Vector2.One);
+            DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, new Rect2(-drawW * 0.5f, -drawH * 0.5f, drawW, drawH), new Rect2(rect.X, rect.Y, rect.Width, rect.Height));
+            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
         }
 
         // 7. 浮动战斗/拾取/升级飘字
