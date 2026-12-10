@@ -2,6 +2,7 @@ using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.tiles;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
@@ -143,6 +144,15 @@ public sealed partial class SpdDungeonCanvas : Control
                 case DungeonFeedbackKind.ItemPickedUp:
                     if (!string.IsNullOrEmpty(fb.Label))
                         SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.95f, 0.92f, 0.48f, 1f));
+                    break;
+                case DungeonFeedbackKind.ItemUpgraded:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "+1!" : fb.Label, SpdUiAtlas.TitleGold);
+                    break;
+                case DungeonFeedbackKind.ItemIdentified:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, "已鉴定", new Color(0.55f, 0.92f, 1.0f, 1f));
+                    break;
+                case DungeonFeedbackKind.StrengthIncreased:
+                    SpawnPopup(snapshot.Size, fb.TargetCell, "力量 +1!", new Color(0.42f, 1.0f, 0.56f, 1f));
                     break;
                 case DungeonFeedbackKind.HeroDied:
                     SpawnPopup(snapshot.Size, fb.TargetCell, "阵亡", new Color(1.0f, 0.22f, 0.22f, 1f));
@@ -344,7 +354,7 @@ public sealed partial class SpdDungeonCanvas : Control
 
             var vis = snap.Visible[item.Cell];
             var tint = vis ? Colors.White : FogMemoryModulate;
-            var (src, w, h) = GetGroundItemRect(item.Kind);
+            var (src, w, h) = GetGroundItemRect(item);
             var drawW = w * (_tileZoom * 0.78f);
             var drawH = h * (_tileZoom * 0.78f);
             var cx = origin.X + (ix + 0.5f) * tilePx;
@@ -494,14 +504,16 @@ public sealed partial class SpdDungeonCanvas : Control
         return tex;
     }
 
-    private static (Rect2 Src, int W, int H) GetGroundItemRect(GroundItemKind kind) => kind switch
+    private static (Rect2 Src, int W, int H) GetGroundItemRect(GroundItemSnapshot item)
     {
-        GroundItemKind.Gold => (new Rect2(32, 16, 15, 13), 15, 13),
-        GroundItemKind.Dewdrop => (new Rect2(80, 16, 10, 9), 10, 9),
-        GroundItemKind.HealingPotion => (new Rect2(0, 352, 12, 14), 12, 14),
-        GroundItemKind.Ration => (new Rect2(80, 432, 16, 12), 16, 12),
-        _ => (new Rect2(32, 16, 15, 13), 15, 13)
-    };
+        if (ItemCatalog.TryGet(item.DefinitionId, out var def))
+        {
+            var r = def.SpriteRect;
+            return (new Rect2(r.X, r.Y, r.Width, r.Height), r.Width, r.Height);
+        }
+
+        return (new Rect2(32, 16, 15, 13), 15, 13);
+    }
 
     private int? ScreenToCell(Vector2 screenPos)
     {

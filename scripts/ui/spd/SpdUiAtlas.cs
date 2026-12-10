@@ -1,5 +1,6 @@
 using System.Text;
 using Godot;
+using MyShatteredPixelDungeon.scripts.world.items;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
@@ -87,11 +88,22 @@ public static class SpdUiAtlas
     public static Texture2D MenuButtonTexture => _menuButtonTexture ??= GD.Load<Texture2D>(InterfacesRoot + "menu_button.png");
     public static Texture2D ItemsTexture => _itemsTexture ??= GD.Load<Texture2D>(SpritesRoot + "items.png");
 
-    public static AtlasTexture GetItemWaterskin() => CreateAtlas(ItemsTexture, 0, 480, 16, 14);
-    public static AtlasTexture GetItemHealingPotion() => CreateAtlas(ItemsTexture, 0, 352, 12, 14);
-    public static AtlasTexture GetItemRation() => CreateAtlas(ItemsTexture, 80, 432, 16, 12);
-    public static AtlasTexture GetItemGold() => CreateAtlas(ItemsTexture, 32, 16, 15, 13);
-    public static AtlasTexture GetItemDewdrop() => CreateAtlas(ItemsTexture, 80, 16, 10, 9);
+    public static AtlasTexture GetItemSprite(string definitionId)
+    {
+        var rect = ItemCatalog.TryGet(definitionId, out var def)
+            ? def.SpriteRect
+            : new ItemSpriteRect(32, 16, 15, 13);
+        return CreateAtlas(ItemsTexture, rect.X, rect.Y, rect.Width, rect.Height);
+    }
+
+    public static AtlasTexture GetItemWaterskin() => GetItemSprite(ItemDefinitionId.Waterskin);
+    public static AtlasTexture GetItemHealingPotion() => GetItemSprite(ItemDefinitionId.PotionHealing);
+    public static AtlasTexture GetItemStrengthPotion() => GetItemSprite(ItemDefinitionId.PotionStrength);
+    public static AtlasTexture GetItemUpgradeScroll() => GetItemSprite(ItemDefinitionId.ScrollUpgrade);
+    public static AtlasTexture GetItemIdentifyScroll() => GetItemSprite(ItemDefinitionId.ScrollIdentify);
+    public static AtlasTexture GetItemRation() => GetItemSprite(ItemDefinitionId.Ration);
+    public static AtlasTexture GetItemGold() => GetItemSprite(ItemDefinitionId.Gold);
+    public static AtlasTexture GetItemDewdrop() => GetItemSprite(ItemDefinitionId.Dewdrop);
 
     public static AtlasTexture CreateAtlas(Texture2D atlas, int x, int y, int width, int height) =>
         new()

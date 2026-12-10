@@ -86,6 +86,14 @@ func _run() -> void:
 	if not _capture(abs_dir, output_dir, "dungeon_explored.png"):
 		return
 
+	# 5b. 打开桌面端 20 格真实背包与装备栏弹窗并截图
+	(dungeon_page.find_child("BackpackToolButton", true, false) as Button).emit_signal("pressed")
+	await _wait_rendered_frames(4)
+	if not _capture(abs_dir, output_dir, "backpack.png"):
+		return
+	(dungeon_page.find_child("ModalCloseButton", true, false) as Button).emit_signal("pressed")
+	await _wait_rendered_frames(2)
+
 	# 6. 保存并返回标题页，打开“继续冒险”槽位弹窗并截图，再清理测试存档后退出
 	var pause_btn := dungeon_page.find_child("PauseMenuButton", true, false) as Button
 	pause_btn.emit_signal("pressed")
@@ -108,7 +116,7 @@ func _run() -> void:
 	await _wait_rendered_frames(2)
 
 	_clear_directory(capture_save_dir)
-	print("DESKTOP UI CAPTURE PASS: saved title.png, settings.png, hero_select.png, dungeon_hud.png, dungeon_explored.png, continue_slot.png.")
+	print("DESKTOP UI CAPTURE PASS: saved title.png, settings.png, hero_select.png, dungeon_hud.png, dungeon_explored.png, backpack.png, continue_slot.png.")
 	var exit_btn := returned.find_child("ExitButton", true, false) as Button
 	exit_btn.emit_signal("pressed")
 

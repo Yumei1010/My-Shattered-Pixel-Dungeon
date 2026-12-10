@@ -264,6 +264,8 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		"QuickSlotButton_1",
 		"QuickSlotButton_2",
 		"QuickSlotButton_3",
+		"QuickSlotButton_4",
+		"QuickSlotButton_5",
 		"QuickSlotButton_6",
 		"SwapToolButton",
 		"BackpackToolButton",

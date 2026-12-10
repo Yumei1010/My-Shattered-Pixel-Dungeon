@@ -1,0 +1,514 @@
+using System.Text.Json.Nodes;
+using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.events;
+using MyShatteredPixelDungeon.scripts.cqrs.run;
+using MyShatteredPixelDungeon.scripts.cqrs.run.command;
+using MyShatteredPixelDungeon.scripts.cqrs.run.events;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.model.simulation;
+using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.Tests.run;
+using Xunit;
+
+namespace MyShatteredPixelDungeon.Tests.items;
+
+public sealed class EquipmentAndInventoryTests : IDisposable
+{
+    private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "mspd_item_tests_" + Guid.NewGuid().ToString("N"));
+
+    public EquipmentAndInventoryTests()
+    {
+        Directory.CreateDirectory(_tempDir);
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            if (Directory.Exists(_tempDir))
+                Directory.Delete(_tempDir, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    [Fact]
+    public void EquipmentRules_StrReqCurveWeaponStatsArmorDrAndEncumbrance_MatchUpstreamV403()
+    {
+        // STRReq 降阶节点：+1 / +3 / +6 / +10 / +15（Tier 2 皮甲基础力量需求 12）
+        var leather = ItemCatalog.Get(ItemDefinitionId.ArmorLeather);
+        Assert.Equal(12, EquipmentRules.ComputeStrReq(leather, 0));
+        Assert.Equal(11, EquipmentRules.ComputeStrReq(leather, 1));
+        Assert.Equal(11, EquipmentRules.ComputeStrReq(leather, 2));
+        Assert.Equal(10, EquipmentRules.ComputeStrReq(leather, 3));
+        Assert.Equal(10, EquipmentRules.ComputeStrReq(leather, 5));
+        Assert.Equal(9, EquipmentRules.ComputeStrReq(leather, 6));
+        Assert.Equal(9, EquipmentRules.ComputeStrReq(leather, 9));
+        Assert.Equal(8, EquipmentRules.ComputeStrReq(leather, 10));
+        Assert.Equal(7, EquipmentRules.ComputeStrReq(leather, 15));
+
+        // 武器数值校验
+        var shortsword = ItemCatalog.Get(ItemDefinitionId.WornShortsword);
+        Assert.Equal(1, EquipmentRules.ComputeWeaponMin(shortsword, 0));
+        Assert.Equal(10, EquipmentRules.ComputeWeaponMax(shortsword, 0));
+        Assert.Equal(3, EquipmentRules.ComputeWeaponMin(shortsword, 2));
+        Assert.Equal(14, EquipmentRules.ComputeWeaponMax(shortsword, 2));
+
+        var gloves = ItemCatalog.Get(ItemDefinitionId.Gloves);
+        Assert.Equal(0.5f, gloves.DelayFactor);
+        Assert.Equal(5, EquipmentRules.ComputeWeaponMax(gloves, 0));
+
+        var spear = ItemCatalog.Get(ItemDefinitionId.Spear);
+        Assert.Equal(2, spear.Reach);
+        Assert.Equal(1.5f, spear.DelayFactor);
+        Assert.Equal(2, EquipmentRules.ComputeWeaponMin(spear, 0));
+        Assert.Equal(20, EquipmentRules.ComputeWeaponMax(spear, 0));
+        Assert.Equal(24, EquipmentRules.ComputeWeaponMax(spear, 1));
+
+        var sword = ItemCatalog.Get(ItemDefinitionId.Sword);
+        Assert.Equal(3, EquipmentRules.ComputeWeaponMin(sword, 0));
+        Assert.Equal(20, EquipmentRules.ComputeWeaponMax(sword, 0));
+
+        // 护甲 DRMin / DRMax 校验
+        var plate = ItemCatalog.Get(ItemDefinitionId.ArmorPlate);
+        Assert.Equal(0, EquipmentRules.ComputeArmorDrMin(plate, 0));
+        Assert.Equal(10, EquipmentRules.ComputeArmorDrMax(plate, 0));
+        Assert.Equal(3, EquipmentRules.ComputeArmorDrMin(plate, 3));
+        Assert.Equal(25, EquipmentRules.ComputeArmorDrMax(plate, 3));
+
+        // 超重惩罚（STR=10 拿 Tier 2 STRReq=12 的长矛 => enc=2）
+        Assert.Equal(2, EquipmentRules.ComputeWeaponEncumbrance(spear, 0, heroStrength: 10));
+        Assert.False(EquipmentRules.CanWeaponSurpriseAttack(spear, 0, heroStrength: 10));
+        Assert.Equal((float)(1.0 / Math.Pow(1.5, 2)), EquipmentRules.ComputeWeaponAccuracyFactor(spear, 0, heroStrength: 10), 4);
+        Assert.Equal((float)(1.5 * Math.Pow(1.2, 2)), EquipmentRules.ComputeWeaponDelayFactor(spear, 0, heroStrength: 10), 4);
+
+        // 力量溢出加成（STR=13 拿 Tier 1 STRReq=10 的短剑 => 额外上限 +3）
+        Assert.Equal(3, EquipmentRules.ComputeWeaponExcessStrBonusMax(shortsword, 0, heroStrength: 13));
+        Assert.True(EquipmentRules.CanWeaponSurpriseAttack(shortsword, 0, heroStrength: 13));
+
+        // 护甲超重惩罚（STR=10 穿皮甲 STRReq=12 => enc=2）
+        Assert.Equal(4, EquipmentRules.ComputeArmorDrPenalty(leather, 0, heroStrength: 10));
+        Assert.Equal((float)(1.0 / Math.Pow(1.5, 2)), EquipmentRules.ComputeArmorEvasionMultiplier(leather, 0, heroStrength: 10), 4);
+        Assert.Equal((float)Math.Pow(1.2, 2), EquipmentRules.ComputeArmorMoveDelayMultiplier(leather, 0, heroStrength: 10), 4);
+    }
+
+    [Fact]
+    public async Task Item01_FullBackpack_RejectsNonStackablePickupLeavingGroundIntact_WhileMergingStackableItem()
+    {
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            DungeonViewSnapshot? latest = null;
+            ctx.RegisterEvent<DungeonSnapshotReadyEvent>(e => latest = e.Snapshot);
+            ctx.RegisterEvent<DungeonStateUpdatedEvent>(e => latest = e.Snapshot);
+
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 301001L));
+            var runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "warrior"));
+
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var hero = dungeon.Hero!;
+            var floor = dungeon.CurrentFloor;
+
+            // 填满背包至 20/20（开局已有治疗药水 + 口粮 = 2 格，再填入 18 把不可堆叠武器）
+            while (hero.Belongings.UsedSlots < HeroBelongingsState.BackpackCapacity)
+            {
+                var added = hero.Belongings.TryCollect(new ItemInstance
+                {
+                    ItemId = dungeon.AllocateItemId(runId),
+                    DefinitionId = ItemDefinitionId.Shortsword,
+                    Quantity = 1,
+                    Identified = false
+                });
+                Assert.True(added);
+            }
+            Assert.Equal(HeroBelongingsState.BackpackCapacity, hero.Belongings.UsedSlots);
+            Assert.True(hero.Belongings.IsBackpackFull);
+
+            var potionsBefore = hero.HealingPotions;
+
+            // 在英雄脚下同时放置 1 件不可堆叠长剑和 1 瓶可堆叠治疗药水
+            var groundSwordId = dungeon.AllocateItemId(runId);
+            var groundPotionId = dungeon.AllocateItemId(runId);
+            floor.Items.Add(new GroundItemState
+            {
+                ItemId = groundSwordId,
+                Kind = GroundItemKind.Equipment,
+                DefinitionId = ItemDefinitionId.Sword,
+                Quantity = 1,
+                Level = 1,
+                Identified = false,
+                Cell = hero.Cell
+            });
+            floor.Items.Add(new GroundItemState
+            {
+                ItemId = groundPotionId,
+                Kind = GroundItemKind.HealingPotion,
+                DefinitionId = ItemDefinitionId.PotionHealing,
+                Quantity = 2,
+                Identified = true,
+                Cell = hero.Cell
+            });
+
+            // 原地等待触发拾取
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Wait()));
+
+            // 可堆叠治疗药水即便满包也合法合并，槽位数保持 20/20；不可堆叠长剑必须留在地面完好无损！
+            Assert.Equal(HeroBelongingsState.BackpackCapacity, hero.Belongings.UsedSlots);
+            Assert.Equal(potionsBefore + 2, hero.HealingPotions);
+            Assert.DoesNotContain(floor.Items, i => i.ItemId == groundPotionId);
+            var remainingSword = Assert.Single(floor.Items, i => i.ItemId == groundSwordId);
+            Assert.Equal(ItemDefinitionId.Sword, remainingSword.DefinitionId);
+            Assert.Equal(1, remainingSword.Level);
+            Assert.Equal(HeroBelongingsState.BackpackCapacity, latest!.Hero.Backpack.Length);
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Item02_DropSplitQuantityConservation_UniqueOwnership_AndCurseLockUntilUpgrade()
+    {
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            DungeonViewSnapshot? latest = null;
+            var results = new List<RunRequestResultEvent>();
+            ctx.RegisterEvent<DungeonSnapshotReadyEvent>(e => latest = e.Snapshot);
+            ctx.RegisterEvent<DungeonStateUpdatedEvent>(e => latest = e.Snapshot);
+            ctx.RegisterEvent<RunRequestResultEvent>(e => results.Add(e));
+
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 301002L));
+            var runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "warrior"));
+
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var hero = dungeon.Hero!;
+            var floor = dungeon.CurrentFloor;
+
+            // 将背包中的口粮堆叠到 5 份，测试拆 1 / 拆部分(2) / 移出全部(2) 的数量守恒与唯一归属。
+            var ration = hero.Belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.Ration)!;
+            ration.Quantity = 5;
+            var originalRationId = ration.ItemId;
+
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Drop(originalRationId, 1)));
+            Assert.Equal(4, hero.Rations);
+            var dropped1 = Assert.Single(floor.Items, i => i.Cell == hero.Cell && i.DefinitionId == ItemDefinitionId.Ration);
+            Assert.NotEqual(originalRationId, dropped1.ItemId);
+            Assert.Equal(1, dropped1.Quantity);
+
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Drop(originalRationId, 2)));
+            Assert.Equal(2, hero.Rations);
+            Assert.Equal(3, floor.Items.Where(i => i.Cell == hero.Cell && i.DefinitionId == ItemDefinitionId.Ration).Sum(i => i.Quantity));
+
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Drop(originalRationId, 2)));
+            Assert.Equal(0, hero.Rations);
+            Assert.Null(hero.Belongings.FindInBackpack(originalRationId));
+            Assert.Equal(5, floor.Items.Where(i => i.Cell == hero.Cell && i.DefinitionId == ItemDefinitionId.Ration).Sum(i => i.Quantity));
+            AssertUniqueItemIdsEverywhere(dungeon);
+
+            // 放入一件未鉴定且带诅咒的皮甲（隐藏等级 +0，STRReq=12）以及一张升级卷轴
+            var cursedArmorId = dungeon.AllocateItemId(runId);
+            var upgradeScrollId = dungeon.AllocateItemId(runId);
+            Assert.True(hero.Belongings.TryCollect(new ItemInstance
+            {
+                ItemId = cursedArmorId,
+                DefinitionId = ItemDefinitionId.ArmorLeather,
+                Quantity = 1,
+                Level = 0,
+                Identified = false,
+                Cursed = true
+            }));
+            Assert.True(hero.Belongings.TryCollect(new ItemInstance
+            {
+                ItemId = upgradeScrollId,
+                DefinitionId = ItemDefinitionId.ScrollUpgrade,
+                Quantity = 1,
+                Identified = true
+            }));
+
+            // 未鉴定且在背包中时，UI 快照绝不泄露诅咒标记！
+            var preEquipSnap = dungeon.BuildViewSnapshot();
+            var bpArmorSnap = Assert.Single(preEquipSnap.Hero.Backpack, i => i.ItemId == cursedArmorId);
+            Assert.False(bpArmorSnap.Identified);
+            Assert.False(bpArmorSnap.Cursed);
+
+            // 装备皮甲：护甲外观阶数从 1 切到 2，且装备后玩家立即知晓诅咒并无法卸下！
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Equip(cursedArmorId)));
+            Assert.Equal(2, latest!.Hero.ArmorTier);
+            Assert.Equal(cursedArmorId, latest.Hero.EquippedArmor!.ItemId);
+            Assert.True(latest.Hero.EquippedArmor.Cursed);
+            AssertUniqueItemIdsEverywhere(dungeon);
+
+            var unequipReq = RequestId.NewId();
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, unequipReq), HeroIntent.UnequipArmor()));
+            var unequipRes = Assert.Single(results, r => r.RequestId == unequipReq);
+            Assert.Equal(RunRequestStatus.Rejected, unequipRes.Status);
+            Assert.Equal(cursedArmorId, hero.EquippedArmor!.ItemId);
+
+            // 阅读升级卷轴强化已穿戴诅咒皮甲：+0 -> +1，解除诅咒，鉴定为真，力量需求从 12 降至 11！
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.UseItem(upgradeScrollId, cursedArmorId)));
+            Assert.Equal(1, latest.Hero.EquippedArmor!.Level);
+            Assert.True(latest.Hero.EquippedArmor.Identified);
+            Assert.False(latest.Hero.EquippedArmor.Cursed);
+            Assert.Equal(11, latest.Hero.ArmorStrReq);
+            Assert.Contains(latest.Feedback, f => f.Kind == DungeonFeedbackKind.ItemUpgraded);
+
+            // 解咒后可正常卸下皮甲回背包！
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.UnequipArmor()));
+            Assert.Null(latest.Hero.EquippedArmor);
+            Assert.Equal(0, latest.Hero.ArmorTier);
+            Assert.Contains(latest.Hero.Backpack, i => i.ItemId == cursedArmorId && i.Level == 1 && !i.Cursed);
+            AssertUniqueItemIdsEverywhere(dungeon);
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Item03_TypeIdentificationIsolation_AndSchemaV2PersistenceRoundtripAndValidation()
+    {
+        // 1. 纯容器单局鉴定表共享与跨局隔离
+        var run1Belongings = new HeroBelongingsState();
+        var nextId = 1;
+        run1Belongings.InitializeStarterLoadout("mage", () => nextId++);
+        var run2Belongings = new HeroBelongingsState();
+        run2Belongings.InitializeStarterLoadout("mage", () => nextId++);
+
+        run1Belongings.MarkTypeIdentified(ItemDefinitionId.Gold);
+        Assert.True(run1Belongings.IsTypeIdentified(ItemDefinitionId.Gold));
+        Assert.False(run2Belongings.IsTypeIdentified(ItemDefinitionId.Gold));
+
+        // 2. 完整单局操作（力量药水 + 鉴定卷轴 + 换装长矛/皮甲 + 丢弃物品）后 Schema v2 存盘并跨架构恢复
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        RunId savedRunId;
+        int expectedWeaponId;
+        int expectedArmorId;
+        int expectedStrength;
+        int expectedBackpackCount;
+        string savedJson;
+
+        var archA = RunTestArchitecture.CreateWithProductionModule(store);
+        await archA.InitializeAsync();
+        try
+        {
+            var ctx = archA.Context;
+            RunSaveCompletedEvent? saveEvt = null;
+            ctx.RegisterEvent<RunSaveCompletedEvent>(e => saveEvt = e);
+
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 301003L));
+            savedRunId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(savedRunId, RequestId.NewId()), "rogue"));
+
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var hero = dungeon.Hero!;
+
+            var strPotId = dungeon.AllocateItemId(savedRunId);
+            var idScrollId = dungeon.AllocateItemId(savedRunId);
+            expectedWeaponId = dungeon.AllocateItemId(savedRunId);
+            expectedArmorId = dungeon.AllocateItemId(savedRunId);
+
+            Assert.True(hero.Belongings.TryCollect(new ItemInstance { ItemId = strPotId, DefinitionId = ItemDefinitionId.PotionStrength, Quantity = 1, Identified = true }));
+            Assert.True(hero.Belongings.TryCollect(new ItemInstance { ItemId = idScrollId, DefinitionId = ItemDefinitionId.ScrollIdentify, Quantity = 1, Identified = true }));
+            Assert.True(hero.Belongings.TryCollect(new ItemInstance { ItemId = expectedWeaponId, DefinitionId = ItemDefinitionId.Spear, Quantity = 1, Level = 1, Identified = false }));
+            Assert.True(hero.Belongings.TryCollect(new ItemInstance { ItemId = expectedArmorId, DefinitionId = ItemDefinitionId.ArmorLeather, Quantity = 1, Level = 0, Identified = true }));
+
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(savedRunId, RequestId.NewId()), HeroIntent.UseItem(strPotId)));
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(savedRunId, RequestId.NewId()), HeroIntent.UseItem(idScrollId, expectedWeaponId)));
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(savedRunId, RequestId.NewId()), HeroIntent.Equip(expectedWeaponId)));
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(savedRunId, RequestId.NewId()), HeroIntent.Equip(expectedArmorId)));
+
+            expectedStrength = hero.Strength;
+            expectedBackpackCount = hero.Belongings.UsedSlots;
+            Assert.Equal(11, expectedStrength);
+
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(RunRequestContext.Create(savedRunId, RequestId.NewId()), "m3_slot"));
+            Assert.NotNull(saveEvt);
+            Assert.True(saveEvt!.Success, saveEvt.DiagnosticMessage);
+            savedJson = await File.ReadAllTextAsync(store.GetPrimaryPath("m3_slot"));
+        }
+        finally
+        {
+            await archA.DestroyAsync();
+        }
+
+        // 3. 在全新架构中恢复并验证全部 M3-01 装备与背包字段一致
+        var archB = RunTestArchitecture.CreateWithProductionModule(store);
+        await archB.InitializeAsync();
+        try
+        {
+            var ctx = archB.Context;
+            DungeonViewSnapshot? restoredSnap = null;
+            RunLoadCompletedEvent? loadEvt = null;
+            ctx.RegisterEvent<DungeonSnapshotReadyEvent>(e => restoredSnap = e.Snapshot);
+            ctx.RegisterEvent<RunLoadCompletedEvent>(e => loadEvt = e);
+
+            await ctx.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId(), "m3_slot"));
+            Assert.True(loadEvt!.Success, loadEvt.DiagnosticMessage);
+            Assert.NotNull(restoredSnap);
+
+            var heroSnap = restoredSnap!.Hero;
+            Assert.Equal(expectedStrength, heroSnap.Strength);
+            Assert.Equal(expectedWeaponId, heroSnap.EquippedWeapon!.ItemId);
+            Assert.Equal(ItemDefinitionId.Spear, heroSnap.EquippedWeapon.DefinitionId);
+            Assert.Equal(1, heroSnap.EquippedWeapon.Level);
+            Assert.True(heroSnap.EquippedWeapon.Identified);
+            Assert.Equal(2, heroSnap.WeaponReach);
+            Assert.Equal(expectedArmorId, heroSnap.EquippedArmor!.ItemId);
+            Assert.Equal(2, heroSnap.ArmorTier);
+            Assert.Equal(expectedBackpackCount, heroSnap.Backpack.Length);
+        }
+        finally
+        {
+            await archB.DestroyAsync();
+        }
+
+        // 4. Schema v2 坏档校验（SAVE-04）：重复 ItemId、未知定义 ID、背包越界 > 20 均必须在入模前拒绝！
+        var dupIdNode = JsonNode.Parse(savedJson)!.AsObject();
+        var eqWeaponId = dupIdNode["dungeon"]!["hero"]!["equippedWeapon"]!["itemId"]!.GetValue<int>();
+        dupIdNode["dungeon"]!["hero"]!["backpack"]![0]!["itemId"] = eqWeaponId;
+        var dupRes = RunSaveCodec.DeserializeAndValidate(dupIdNode.ToJsonString());
+        Assert.False(dupRes.Success);
+        Assert.Equal(SaveErrorCode.ValidationFailed, dupRes.ErrorCode);
+
+        var badDefNode = JsonNode.Parse(savedJson)!.AsObject();
+        badDefNode["dungeon"]!["hero"]!["backpack"]![0]!["definitionId"] = "nonexistent_artifact";
+        var badDefRes = RunSaveCodec.DeserializeAndValidate(badDefNode.ToJsonString());
+        Assert.False(badDefRes.Success);
+        Assert.Equal(SaveErrorCode.ValidationFailed, badDefRes.ErrorCode);
+
+        var overflowBagNode = JsonNode.Parse(savedJson)!.AsObject();
+        var bpArr = overflowBagNode["dungeon"]!["hero"]!["backpack"]!.AsArray();
+        var syntheticId = 9000;
+        while (bpArr.Count <= HeroBelongingsState.BackpackCapacity)
+        {
+            bpArr.Add(new JsonObject
+            {
+                ["itemId"] = syntheticId++,
+                ["definitionId"] = ItemDefinitionId.Shortsword,
+                ["quantity"] = 1,
+                ["level"] = 0,
+                ["identified"] = true,
+                ["cursed"] = false
+            });
+        }
+        overflowBagNode["dungeon"]!["nextItemId"] = syntheticId + 1;
+        var overflowRes = RunSaveCodec.DeserializeAndValidate(overflowBagNode.ToJsonString());
+        Assert.False(overflowRes.Success);
+        Assert.Equal(SaveErrorCode.ValidationFailed, overflowRes.ErrorCode);
+    }
+
+    [Fact]
+    public async Task Gameplay_SpearReach2Attack_AndIdentifyRejectsAlreadyIdentifiedItem()
+    {
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            DungeonViewSnapshot? latest = null;
+            var results = new List<RunRequestResultEvent>();
+            ctx.RegisterEvent<DungeonSnapshotReadyEvent>(e => latest = e.Snapshot);
+            ctx.RegisterEvent<DungeonStateUpdatedEvent>(e => latest = e.Snapshot);
+            ctx.RegisterEvent<RunRequestResultEvent>(e => results.Add(e));
+
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 301004L));
+            var runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "warrior"));
+
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var hero = dungeon.Hero!;
+            var floor = dungeon.CurrentFloor;
+
+            // 给英雄 2 力量药水使其达到 STR=12，能够无超重惩罚挥舞长矛，并放入已鉴定长矛 + 鉴定卷轴
+            hero.Strength = 12;
+            var spearId = dungeon.AllocateItemId(runId);
+            var idScrollId = dungeon.AllocateItemId(runId);
+            Assert.True(hero.Belongings.TryCollect(new ItemInstance
+            {
+                ItemId = spearId,
+                DefinitionId = ItemDefinitionId.Spear,
+                Quantity = 1,
+                Level = 0,
+                Identified = true
+            }));
+            Assert.True(hero.Belongings.TryCollect(new ItemInstance
+            {
+                ItemId = idScrollId,
+                DefinitionId = ItemDefinitionId.ScrollIdentify,
+                Quantity = 1,
+                Identified = true
+            }));
+
+            // 尝试用鉴定卷轴鉴定已经鉴定的初始布甲：应被拒绝且不消耗卷轴！
+            var alreadyIdArmor = hero.EquippedArmor!.ItemId;
+            var wasteReq = RequestId.NewId();
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, wasteReq), HeroIntent.UseItem(idScrollId, alreadyIdArmor)));
+            var wasteRes = Assert.Single(results, r => r.RequestId == wasteReq);
+            Assert.Equal(RunRequestStatus.Rejected, wasteRes.Status);
+            Assert.Equal(1, hero.IdentifyScrolls);
+
+            // 装备长矛（Reach=2, DelayFactor=1.5f）
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Equip(spearId)));
+            Assert.Equal(2, latest!.Hero.WeaponReach);
+
+            // 先清理英雄右侧 2 格并原地等待 1 回合刷新 FOV，再将沉睡怪物置于距离 2 格处（确保测试前未在等待回合惊醒）
+            var hp = floor.Size.CellToPoint(hero.Cell);
+            var midCell = floor.Size.PointToCell(hp.X + 1, hp.Y);
+            var dist2Cell = floor.Size.PointToCell(hp.X + 2, hp.Y);
+            floor.Terrain[midCell] = TerrainType.Empty;
+            floor.Terrain[dist2Cell] = TerrainType.Empty;
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Wait()));
+            Assert.True(floor.Visibility.IsVisible(dist2Cell));
+
+            var mob = floor.Mobs.Values.First(m => m.IsAlive);
+            mob.Cell = dist2Cell;
+            mob.AiState = MobAiState.Sleeping;
+            mob.SawHeroLastTurn = false;
+            mob.DefenseSkill = 9999;
+
+            var heroCellBefore = hero.Cell;
+            var nowBefore = ctx.GetModel<SimulationModel>()!.Now;
+
+            // 直接点击距离 2 格的怪物：英雄不动，原地长矛偷袭命中，耗时 1.5f！
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.MoveTo(dist2Cell)));
+            Assert.Equal(heroCellBefore, hero.Cell);
+            Assert.Contains(latest.Feedback, f => f.Kind == DungeonFeedbackKind.HeroSurpriseHit && f.TargetCell == dist2Cell);
+            Assert.Equal(nowBefore + 1.5f, ctx.GetModel<SimulationModel>()!.Now, 3);
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+        }
+    }
+
+    private static void AssertUniqueItemIdsEverywhere(DungeonModel dungeon)
+    {
+        var seen = new HashSet<int>();
+        foreach (var item in dungeon.Hero!.Belongings.EnumerateAllOwned())
+            Assert.True(seen.Add(item.ItemId), $"Duplicate owned ItemId {item.ItemId}");
+
+        foreach (var floor in dungeon.CaptureFloors())
+        {
+            foreach (var ground in floor.Items)
+                Assert.True(seen.Add(ground.ItemId), $"Duplicate ground ItemId {ground.ItemId} on {floor.FloorId}");
+        }
+    }
+}
