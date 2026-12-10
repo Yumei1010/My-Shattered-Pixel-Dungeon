@@ -173,6 +173,12 @@ public sealed partial class DungeonGameplaySystem
         {
             var dr = RollHeroArmorDr(hero, rng);
             var dmg = Math.Max(0, rawDamage - dr);
+            if (dmg > 0)
+            {
+                var tenacityMult = WandAndRingRules.ComputeTenacityDamageMultiplier(hero.Belongings, hero.Hp, hero.MaxHp);
+                if (MathF.Abs(tenacityMult - 1f) > 0.0001f)
+                    dmg = Math.Max(0, (int)MathF.Ceiling(dmg * tenacityMult));
+            }
             hero.Hp = Math.Max(0, hero.Hp - dmg);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, trapCell, hero.Cell, 0, projTag));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, trapCell, hero.Cell, dmg, $"-{dmg}"));
@@ -180,7 +186,8 @@ public sealed partial class DungeonGameplaySystem
 
             if (kind == TrapKind.PoisonDart && hero.IsAlive)
             {
-                var poisonDur = TrapCatalog.ComputePoisonDartDuration(floor.Depth);
+                var rawPoison = TrapCatalog.ComputePoisonDartDuration(floor.Depth);
+                var poisonDur = Math.Max(1, (int)MathF.Round(rawPoison * WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings)));
                 BuffRules.ApplyPoison(hero.Buffs, poisonDur);
                 dungeon.AppendLog(runId, $"_毒镖的剧毒渗入了伤口！_（中毒 {poisonDur} 回合）");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, poisonDur, "中毒!"));
@@ -369,7 +376,7 @@ public sealed partial class DungeonGameplaySystem
         var armor = hero.EquippedArmor;
         var armorDef = armor?.Definition;
         var armorLvl = armor?.Level ?? 0;
-        var drPenalty = EquipmentRules.ComputeArmorDrPenalty(armorDef, armorLvl, hero.Strength);
+        var drPenalty = EquipmentRules.ComputeArmorDrPenalty(armorDef, armorLvl, hero.EffectiveStrength);
         var dr = 0;
         if (hero.ArmorDrMax > 0)
         {
@@ -383,7 +390,7 @@ public sealed partial class DungeonGameplaySystem
         var weaponLvl = hero.EquippedWeapon?.Level ?? 0;
         if (weaponDef is not null && weaponDef.DefenseBonus > 0)
         {
-            var enc = EquipmentRules.ComputeWeaponEncumbrance(weaponDef, weaponLvl, hero.Strength);
+            var enc = EquipmentRules.ComputeWeaponEncumbrance(weaponDef, weaponLvl, hero.EffectiveStrength);
             var bonus = Math.Max(0, weaponDef.DefenseBonus - 2 * enc);
             if (bonus > 0)
                 dr += rng.NormalIntRange(0, bonus);

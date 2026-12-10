@@ -420,7 +420,13 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         Level = it.Level,
                         Identified = it.Identified,
                         Cursed = it.Cursed,
+                        CursedKnown = it.CursedKnown,
                         Durability = it.Durability,
+                        CurCharges = it.CurCharges,
+                        MaxCharges = it.MaxCharges,
+                        PartialCharge = it.PartialCharge,
+                        CurChargeKnown = it.CurChargeKnown,
+                        UsesLeftToId = it.UsesLeftToId,
                         Cell = it.Cell
                     })
                     .ToList()
@@ -482,8 +488,36 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     Buffs = hero.Buffs.Select(ToBuffDto).ToList(),
                     EquippedWeapon = hero.EquippedWeapon is { } ew ? ToItemDto(ew) : null,
                     EquippedArmor = hero.EquippedArmor is { } ea ? ToItemDto(ea) : null,
+                    EquippedRing1 = hero.EquippedRing1 is { } er1 ? ToItemDto(er1) : null,
+                    EquippedRing2 = hero.EquippedRing2 is { } er2 ? ToItemDto(er2) : null,
                     Backpack = hero.Belongings.Backpack.Select(ToItemDto).ToList(),
-                    IdentifiedTypes = [.. hero.Belongings.CaptureIdentifiedTypes()]
+                    IdentifiedTypes = [.. hero.Belongings.CaptureIdentifiedTypes()],
+                    Identification = new IdentificationTableSaveDto
+                    {
+                        PotionLabels = hero.Belongings.Identification.PotionLabels
+                            .OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                            .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal),
+                        ScrollLabels = hero.Belongings.Identification.ScrollLabels
+                            .OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                            .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal),
+                        RingLabels = hero.Belongings.Identification.RingLabels
+                            .OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                            .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal),
+                        KnownTypes = [.. hero.Belongings.CaptureIdentifiedTypes()]
+                    },
+                    QuickSlots = Enumerable.Range(0, MyShatteredPixelDungeon.scripts.world.items.HeroQuickSlotsState.SlotCount)
+                        .Select(i =>
+                        {
+                            var b = hero.Belongings.QuickSlots.GetSlot(i);
+                            return new QuickSlotSaveDto
+                            {
+                                SlotIndex = i,
+                                KindId = RunSaveCodec.ToQuickSlotKindId(b.Kind),
+                                ItemId = b.ItemId,
+                                DefinitionId = b.DefinitionId
+                            };
+                        })
+                        .ToList()
                 },
                 Floors = floorDtos,
                 Logs = [.. dungeonModel.CaptureLogs()]
@@ -516,7 +550,13 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         Level = item.Level,
         Identified = item.Identified,
         Cursed = item.Cursed,
-        Durability = item.Durability
+        CursedKnown = item.CursedKnown,
+        Durability = item.Durability,
+        CurCharges = item.CurCharges,
+        MaxCharges = item.MaxCharges,
+        PartialCharge = item.PartialCharge,
+        CurChargeKnown = item.CurChargeKnown,
+        UsesLeftToId = item.UsesLeftToId
     };
 
     private static ActorBuffSaveDto ToBuffDto(ActorBuffState buff) => new()

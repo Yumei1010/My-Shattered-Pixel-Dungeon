@@ -2,12 +2,12 @@ namespace MyShatteredPixelDungeon.scripts.persistence;
 
 /// <summary>
 /// 本项目稳定边界存档的版本与默认槽位常量（无 Godot 依赖）。
-/// SchemaVersion=4 包含完整下水道陷阱状态、巨蟹/苍蝇群/粘咕 Boss 状态、楼层封锁与征服标记。
+/// SchemaVersion=5 包含法杖充能与鉴定进度、双戒指装备槽、单局药水/卷轴/戒指识别表与 7 格快捷槽绑定。
 /// </summary>
 public static class SaveFormatConstants
 {
-    public const int CurrentSchemaVersion = 4;
-    public const string RuleVersion = "spd-v4.0.3-m3-v3";
+    public const int CurrentSchemaVersion = 5;
+    public const string RuleVersion = "spd-v4.0.3-m3-v4";
     public const string DefaultSlotId = "slot_1";
     public const string SaveDirectoryEnvVar = "SPD_SAVE_DIR";
 }

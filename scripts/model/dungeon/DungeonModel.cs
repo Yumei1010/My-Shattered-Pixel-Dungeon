@@ -6,6 +6,7 @@ using MyShatteredPixelDungeon.scripts.model.world;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.simulation.combat;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.mechanics;
 using MyShatteredPixelDungeon.scripts.world.traps;
 
 namespace MyShatteredPixelDungeon.scripts.model.dungeon;
@@ -221,7 +222,13 @@ public sealed class DungeonModel : AbstractModel
 
         var floor = CurrentFloor;
         var visible = floor.Visibility.CaptureVisible();
-        var visited = floor.Visibility.CaptureVisited();
+        var rawVisited = floor.Visibility.CaptureVisited();
+        var mapped = floor.Visibility.CaptureMapped();
+        var visitedBuilder = ImmutableArray.CreateBuilder<bool>(rawVisited.Length);
+        for (var i = 0; i < rawVisited.Length; i++)
+            visitedBuilder.Add(rawVisited[i] || mapped[i]);
+        var visited = visitedBuilder.MoveToImmutable();
+        var hasMindVision = BuffRules.HasBuff(Hero.Buffs, BuffKind.MindVision);
 
         var visibleMobs = ImmutableArray.CreateBuilder<MobSnapshot>();
         BossSnapshot? activeBoss = null;
@@ -230,7 +237,7 @@ public sealed class DungeonModel : AbstractModel
             if (!mob.IsAlive)
                 continue;
 
-            if (mob.IsBoss && (floor.IsLocked || visible[mob.Cell]))
+            if (mob.IsBoss && (floor.IsLocked || visible[mob.Cell] || hasMindVision))
             {
                 activeBoss = new BossSnapshot(
                     mob.ActorId,
@@ -241,7 +248,7 @@ public sealed class DungeonModel : AbstractModel
                     mob.PumpedUp);
             }
 
-            if (!visible[mob.Cell])
+            if (!visible[mob.Cell] && !hasMindVision)
                 continue;
 
             visibleMobs.Add(new MobSnapshot(
@@ -264,21 +271,23 @@ public sealed class DungeonModel : AbstractModel
         {
             if (!trap.Visible)
                 continue;
-            if (!visited[trap.Cell] && !visible[trap.Cell])
+            if (!visited[trap.Cell] && !visible[trap.Cell] && !mapped[trap.Cell])
                 continue;
 
             var def = TrapCatalog.Get(trap.Kind);
             knownTraps.Add(new TrapSnapshot(trap.Cell, trap.Kind, def.NameZh, trap.Active));
         }
 
+        var idTable = Hero.Belongings.Identification;
         var knownItems = ImmutableArray.CreateBuilder<GroundItemSnapshot>();
         foreach (var item in floor.Items)
         {
-            if (!visited[item.Cell] && !visible[item.Cell])
+            if (!visited[item.Cell] && !visible[item.Cell] && !mapped[item.Cell])
                 continue;
 
             var tempInstance = item.ToItemInstance();
-            var displayName = tempInstance.FormatDisplayNameZh(Hero.Belongings.IsTypeIdentified(item.DefinitionId));
+            var displayName = tempInstance.FormatDisplayNameZh(idTable);
+            var spriteRect = idTable.ResolveSpriteRect(item.DefinitionId);
             knownItems.Add(new GroundItemSnapshot(
                 item.ItemId,
                 item.Kind,
@@ -287,14 +296,20 @@ public sealed class DungeonModel : AbstractModel
                 item.DefinitionId,
                 displayName,
                 item.Identified ? item.Level : 0,
-                item.Identified));
+                item.Identified,
+                spriteRect));
         }
 
-        var equippedWeaponSnap = Hero.EquippedWeapon is { } ew ? BuildItemSnapshot(ew, Hero.Belongings, isEquipped: true) : null;
-        var equippedArmorSnap = Hero.EquippedArmor is { } ea ? BuildItemSnapshot(ea, Hero.Belongings, isEquipped: true) : null;
+        var equippedWeaponSnap = Hero.EquippedWeapon is { } ew ? BuildItemSnapshot(ew, Hero, isEquipped: true) : null;
+        var equippedArmorSnap = Hero.EquippedArmor is { } ea ? BuildItemSnapshot(ea, Hero, isEquipped: true) : null;
+        var equippedRing1Snap = Hero.EquippedRing1 is { } er1 ? BuildItemSnapshot(er1, Hero, isEquipped: true) : null;
+        var equippedRing2Snap = Hero.EquippedRing2 is { } er2 ? BuildItemSnapshot(er2, Hero, isEquipped: true) : null;
         var backpackBuilder = ImmutableArray.CreateBuilder<ItemSnapshot>(Hero.Belongings.Backpack.Count);
         foreach (var item in Hero.Belongings.Backpack)
-            backpackBuilder.Add(BuildItemSnapshot(item, Hero.Belongings, isEquipped: false));
+            backpackBuilder.Add(BuildItemSnapshot(item, Hero, isEquipped: false));
+
+        var quickSlotsSnap = BuildQuickSlotSnapshots(Hero);
+        var idCatalogSnap = BuildIdentificationCatalog(idTable);
 
         var heroSnap = new HeroSnapshot(
             Hero.ActorId,
@@ -336,7 +351,11 @@ public sealed class DungeonModel : AbstractModel
             (int)HeroHungerState.StarvingThreshold,
             BuildBuffSnapshots(Hero.Buffs),
             Hero.MissileCount,
-            Hero.PrimaryMissileDefinitionId);
+            Hero.PrimaryMissileDefinitionId,
+            Hero.EffectiveStrength,
+            equippedRing1Snap,
+            equippedRing2Snap,
+            quickSlotsSnap);
 
         return new DungeonViewSnapshot(
             runId,
@@ -361,15 +380,20 @@ public sealed class DungeonModel : AbstractModel
             knownTraps.ToImmutable(),
             floor.IsLocked,
             floor.BossDefeated,
-            activeBoss);
+            activeBoss,
+            idCatalogSnap);
     }
 
-    private static ItemSnapshot BuildItemSnapshot(ItemInstance item, HeroBelongingsState belongings, bool isEquipped)
+    private static ItemSnapshot BuildItemSnapshot(ItemInstance item, HeroState hero, bool isEquipped)
     {
+        var belongings = hero.Belongings;
+        var idTable = belongings.Identification;
         var def = item.Definition;
-        var typeKnown = belongings.IsTypeIdentified(item.DefinitionId);
+        var typeKnown = !def.UsesAppearanceTable || idTable.IsTypeIdentified(item.DefinitionId);
         var effectiveLevel = item.Identified ? item.Level : 0;
-        var knownCursed = (item.Identified || isEquipped) && item.Cursed;
+        var knownCursed = (item.Identified || item.CursedKnown || isEquipped) && item.Cursed;
+        var spriteRect = idTable.ResolveSpriteRect(item.DefinitionId);
+        var descriptionZh = idTable.ResolveDescriptionZh(item.DefinitionId);
         var strReq = def.Category switch
         {
             ItemCategory.Weapon or ItemCategory.Armor => EquipmentRules.ComputeStrReq(def, effectiveLevel),
@@ -397,23 +421,48 @@ public sealed class DungeonModel : AbstractModel
         }
         else if (def.Category == ItemCategory.MissileWeapon)
         {
-            var min = EquipmentRules.ComputeMissileMin(def, effectiveLevel);
-            var max = EquipmentRules.ComputeMissileMax(def, effectiveLevel);
+            var sharpBonus = WandAndRingRules.ComputeSharpshootingLevelBonus(belongings);
+            var min = EquipmentRules.ComputeMissileMin(def, Math.Max(0, effectiveLevel + sharpBonus));
+            var max = EquipmentRules.ComputeMissileMax(def, Math.Max(0, effectiveLevel + sharpBonus));
             var durPct = (int)MathF.Round(Math.Clamp(item.Durability, 0f, 100f));
             var durText = EquipmentRules.ComputeMissileDurabilityPerUse(def, effectiveLevel) <= 0f ? "无限耐久" : $"耐久 {durPct}%";
             statSummary = $"远程伤害 {min}–{max} · 力量需求 {strReq} · {durText}";
         }
+        else if (def.Category == ItemCategory.Wand)
+        {
+            var maxCh = item.MaxCharges > 0 ? item.MaxCharges : WandAndRingRules.ComputeWandMaxCharges(def, effectiveLevel);
+            var curCh = Math.Clamp(item.CurCharges, 0, maxCh);
+            var perCast = WandAndRingRules.ComputeWandChargesPerCast(def.Id, curCh);
+            var (minDmg, maxDmg) = WandAndRingRules.ComputeWandDamageRange(def.Id, effectiveLevel, perCast);
+            var chargeText = item.CurChargeKnown ? $"充能 {curCh}/{maxCh}" : "充能 ?/?";
+            var curseText = knownCursed ? " · 诅咒!" : string.Empty;
+            statSummary = $"{chargeText} · 魔弹伤害 {minDmg}–{maxDmg}{curseText}";
+        }
+        else if (def.Category == ItemCategory.Ring)
+        {
+            statSummary = WandAndRingRules.FormatRingStatSummaryZh(item, typeKnown, hero.EffectiveStrength);
+            if (knownCursed)
+                statSummary += "（诅咒减益！）";
+        }
         else
         {
-            statSummary = def.DescriptionZh;
+            statSummary = descriptionZh;
         }
 
-        var requiresTarget = item.DefinitionId is ItemDefinitionId.ScrollUpgrade or ItemDefinitionId.ScrollIdentify;
+        var requiresTarget = def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget;
+        var defaultThrow = def.Category == ItemCategory.MissileWeapon
+                           || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
+        var throwable = def.Category is ItemCategory.MissileWeapon or ItemCategory.Potion;
+        var aimFlags = def.Category == ItemCategory.Wand
+            ? WandAndRingRules.GetWandCollisionFlags(def.Id, knownCursed)
+            : BallisticaFlags.Projectile;
+        var boundSlot = isEquipped ? -1 : belongings.QuickSlots.FindSlotForItem(item.ItemId);
+
         return new ItemSnapshot(
             item.ItemId,
             item.DefinitionId,
-            item.FormatDisplayNameZh(typeKnown),
-            def.DescriptionZh,
+            item.FormatDisplayNameZh(idTable),
+            descriptionZh,
             def.Category,
             item.Quantity,
             effectiveLevel,
@@ -422,9 +471,143 @@ public sealed class DungeonModel : AbstractModel
             strReq,
             statSummary,
             def.Upgradable,
-            def.Category is ItemCategory.Weapon or ItemCategory.Armor,
+            def.Category is ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Ring,
             requiresTarget,
-            def.Category == ItemCategory.MissileWeapon);
+            throwable,
+            spriteRect,
+            typeKnown,
+            item.CurChargeKnown ? item.CurCharges : 0,
+            item.CurChargeKnown ? item.MaxCharges : 0,
+            item.CurChargeKnown,
+            !isEquipped && def.QuickSlottable,
+            boundSlot,
+            def.Category == ItemCategory.Wand,
+            defaultThrow,
+            aimFlags);
+    }
+
+    private static ImmutableArray<QuickSlotSnapshot> BuildQuickSlotSnapshots(HeroState hero)
+    {
+        var belongings = hero.Belongings;
+        var idTable = belongings.Identification;
+        var builder = ImmutableArray.CreateBuilder<QuickSlotSnapshot>(HeroQuickSlotsState.SlotCount);
+
+        for (var i = 0; i < HeroQuickSlotsState.SlotCount; i++)
+        {
+            var binding = belongings.QuickSlots.GetSlot(i);
+            switch (binding.Kind)
+            {
+                case QuickSlotBindingKind.Waterskin:
+                    builder.Add(new QuickSlotSnapshot(
+                        i,
+                        QuickSlotBindingKind.Waterskin,
+                        HeroIntent.WaterskinQuickSlotItemId,
+                        ItemDefinitionId.Waterskin,
+                        $"水袋（{hero.DewCharges}/{hero.MaxDewCharges}）",
+                        hero.DewCharges.ToString(),
+                        Available: hero.DewCharges > 0,
+                        ItemCatalog.Get(ItemDefinitionId.Waterskin).SpriteRect,
+                        RequiresAim: false,
+                        RequiresItemTarget: false,
+                        IsWand: false,
+                        AimCollisionFlags: BallisticaFlags.Projectile));
+                    break;
+
+                case QuickSlotBindingKind.Item:
+                {
+                    var item = belongings.FindInBackpack(binding.ItemId);
+                    if (item is null)
+                    {
+                        builder.Add(new QuickSlotSnapshot(i, QuickSlotBindingKind.Empty, 0, string.Empty, "空快捷槽", string.Empty, false, default, false, false, false, BallisticaFlags.Projectile));
+                        break;
+                    }
+
+                    var def = item.Definition;
+                    var typeKnown = idTable.IsTypeIdentified(def.Id);
+                    var knownCursed = (item.Identified || item.CursedKnown) && item.Cursed;
+                    var badge = def.Category == ItemCategory.Wand
+                        ? (item.CurChargeKnown ? $"{item.CurCharges}/{item.MaxCharges}" : "?/?")
+                        : (def.Stackable ? item.Quantity.ToString() : string.Empty);
+                    var available = def.Category == ItemCategory.Wand ? (!item.CurChargeKnown || item.CurCharges > 0) : item.Quantity > 0;
+                    var isWand = def.Category == ItemCategory.Wand;
+                    var requiresAim = isWand
+                                      || def.Category == ItemCategory.MissileWeapon
+                                      || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
+                    var requiresItemTarget = def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget;
+                    var aimFlags = isWand
+                        ? WandAndRingRules.GetWandCollisionFlags(def.Id, knownCursed)
+                        : BallisticaFlags.Projectile;
+
+                    builder.Add(new QuickSlotSnapshot(
+                        i,
+                        QuickSlotBindingKind.Item,
+                        item.ItemId,
+                        item.DefinitionId,
+                        item.FormatDisplayNameZh(idTable),
+                        badge,
+                        available,
+                        idTable.ResolveSpriteRect(item.DefinitionId),
+                        requiresAim,
+                        requiresItemTarget,
+                        isWand,
+                        aimFlags));
+                    break;
+                }
+
+                case QuickSlotBindingKind.Placeholder:
+                {
+                    var defId = binding.DefinitionId;
+                    var displayName = idTable.ResolveBaseNameZh(defId);
+                    builder.Add(new QuickSlotSnapshot(
+                        i,
+                        QuickSlotBindingKind.Placeholder,
+                        0,
+                        defId,
+                        $"{displayName}（已用完）",
+                        "0",
+                        Available: false,
+                        idTable.ResolveSpriteRect(defId),
+                        RequiresAim: false,
+                        RequiresItemTarget: false,
+                        IsWand: false,
+                        AimCollisionFlags: BallisticaFlags.Projectile));
+                    break;
+                }
+
+                default:
+                    builder.Add(new QuickSlotSnapshot(i, QuickSlotBindingKind.Empty, 0, string.Empty, "空快捷槽（点击绑定）", string.Empty, false, default, false, false, false, BallisticaFlags.Projectile));
+                    break;
+            }
+        }
+
+        return builder.MoveToImmutable();
+    }
+
+    private static ImmutableArray<IdentificationEntrySnapshot> BuildIdentificationCatalog(RunIdentificationTable idTable)
+    {
+        var builder = ImmutableArray.CreateBuilder<IdentificationEntrySnapshot>(36);
+
+        void AppendGroup(IReadOnlyList<string> ids)
+        {
+            foreach (var id in ids)
+            {
+                var def = ItemCatalog.Get(id);
+                idTable.TryGetAppearance(id, out var appearance);
+                builder.Add(new IdentificationEntrySnapshot(
+                    def.Category,
+                    id,
+                    appearance.LabelId ?? string.Empty,
+                    appearance.UnidentifiedNameZh ?? def.UnidentifiedNameZh,
+                    def.NameZh,
+                    idTable.IsTypeIdentified(id),
+                    idTable.ResolveSpriteRect(id)));
+            }
+        }
+
+        AppendGroup(ItemCatalog.AllPotionIds);
+        AppendGroup(ItemCatalog.AllScrollIds);
+        AppendGroup(ItemCatalog.AllRingIds);
+        return builder.MoveToImmutable();
     }
 
     private static ImmutableArray<BuffSnapshot> BuildBuffSnapshots(IReadOnlyList<ActorBuffState> buffs)
@@ -435,13 +618,27 @@ public sealed class DungeonModel : AbstractModel
         var builder = ImmutableArray.CreateBuilder<BuffSnapshot>(buffs.Count);
         foreach (var b in buffs)
         {
+            var turns = (int)MathF.Ceiling(b.Remaining);
             var desc = b.Kind switch
             {
-                BuffKind.Healing => $"持续治疗中，剩余约 {(int)MathF.Ceiling(b.Remaining)} 点生命回复。",
+                BuffKind.Healing => $"持续治疗中，剩余约 {turns} 点生命回复。",
                 BuffKind.Bleeding => $"流血不止（当前强度 {(int)MathF.Round(b.Remaining)}），每回合持续掉血。",
-                BuffKind.Burning => $"正在燃烧（剩余 {(int)MathF.Ceiling(b.Remaining)} 回合），踩入积水可立即熄灭。",
-                BuffKind.Poison => $"身中剧毒（剩余 {(int)MathF.Ceiling(b.Remaining)} 回合），可用治疗药水净化。",
-                BuffKind.Ooze => $"被苛性淤泥腐蚀（剩余 {(int)MathF.Ceiling(b.Remaining)} 回合），踩入积水可洗去。",
+                BuffKind.Burning => $"正在燃烧（剩余 {turns} 回合），踩入积水可立即熄灭。",
+                BuffKind.Poison => $"身中剧毒（剩余 {turns} 回合），可用治疗/净化药剂解除。",
+                BuffKind.Ooze => $"被苛性淤泥腐蚀（剩余 {turns} 回合），踩入积水可洗去。",
+                BuffKind.Haste => $"极速移动（剩余 {turns} 回合），移动速度提升至 3 倍。",
+                BuffKind.Invisibility => $"隐形潜行（剩余 {turns} 回合），攻击将打破隐身并触发必中突袭。",
+                BuffKind.Levitation => $"浮空飞行（剩余 {turns} 回合），不会触发地面陷阱。",
+                BuffKind.MindVision => $"灵视感应（剩余 {turns} 回合），穿透迷雾透视本层所有敌人。",
+                BuffKind.BlobImmunity => $"净化免疫（剩余 {turns} 回合），免疫毒气、火焰、淤泥、寒霜与麻痹。",
+                BuffKind.Recharging => $"魔力涌流（剩余 {turns} 回合），每回合为所有法杖额外充能 +0.25。",
+                BuffKind.Chill => $"寒气侵体（剩余 {turns} 回合），行动速度显著减慢。",
+                BuffKind.Frost => $"深度冰冻（剩余 {turns} 回合），无法行动直至受击或解冻。",
+                BuffKind.Paralysis => $"全身麻痹（剩余 {turns} 回合），暂时失去行动能力。",
+                BuffKind.Blindness => $"双目失明（剩余 {turns} 回合），视野缩减至周身 1 格。",
+                BuffKind.Terror => $"极度恐惧（剩余 {turns} 回合），被迫远离威胁源。",
+                BuffKind.MagicCharge => $"魔力强化（剩余 {turns} 回合），低级法杖可共享 +{b.FlatPerTick} 施法等级。",
+                BuffKind.Bless => $"神圣祝福（剩余 {turns} 回合），命中率与闪避率提升 25%。",
                 _ => b.NameZh
             };
             builder.Add(new BuffSnapshot(b.Kind, b.NameZh, b.Remaining, desc));

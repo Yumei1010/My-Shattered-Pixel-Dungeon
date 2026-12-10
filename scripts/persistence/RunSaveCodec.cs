@@ -228,21 +228,77 @@ public static class RunSaveCodec
                 return FailValidation($"EquippedArmor '{equippedArmor.DefinitionId}' must be a single Armor item.");
         }
 
+        ItemInstance? equippedRing1 = null;
+        if (heroDto.EquippedRing1 is { } er1Dto)
+        {
+            if (!TryValidateItemInstance(er1Dto, seenItemIds, ref maxItemId, out equippedRing1, out var err))
+                return FailValidation($"Invalid EquippedRing1: {err}");
+            if (equippedRing1!.Definition.Category != ItemCategory.Ring || equippedRing1.Quantity != 1)
+                return FailValidation($"EquippedRing1 '{equippedRing1.DefinitionId}' must be a single Ring item.");
+        }
+
+        ItemInstance? equippedRing2 = null;
+        if (heroDto.EquippedRing2 is { } er2Dto)
+        {
+            if (!TryValidateItemInstance(er2Dto, seenItemIds, ref maxItemId, out equippedRing2, out var err))
+                return FailValidation($"Invalid EquippedRing2: {err}");
+            if (equippedRing2!.Definition.Category != ItemCategory.Ring || equippedRing2.Quantity != 1)
+                return FailValidation($"EquippedRing2 '{equippedRing2.DefinitionId}' must be a single Ring item.");
+        }
+
         var backpackItems = new List<ItemInstance>(heroDto.Backpack.Count);
+        var backpackById = new Dictionary<int, ItemInstance>(heroDto.Backpack.Count);
         foreach (var bpDto in heroDto.Backpack)
         {
             if (!TryValidateItemInstance(bpDto, seenItemIds, ref maxItemId, out var bpItem, out var err))
                 return FailValidation($"Invalid Backpack item: {err}");
             backpackItems.Add(bpItem!);
+            backpackById[bpItem!.ItemId] = bpItem;
         }
 
-        var identifiedTypes = new List<string>(heroDto.IdentifiedTypes.Count);
-        foreach (var typeId in heroDto.IdentifiedTypes)
+        if (heroDto.Identification is null)
+            return FailValidation("Hero Identification table is required in save schema v5.");
+
+        if (!TryValidateLabelBijection(
+                heroDto.Identification.PotionLabels,
+                ItemCatalog.AllPotionIds,
+                RunIdentificationTable.IsValidPotionLabel,
+                "Potion",
+                out var potionLabels,
+                out var idErr))
+            return FailValidation(idErr);
+
+        if (!TryValidateLabelBijection(
+                heroDto.Identification.ScrollLabels,
+                ItemCatalog.AllScrollIds,
+                RunIdentificationTable.IsValidScrollLabel,
+                "Scroll",
+                out var scrollLabels,
+                out idErr))
+            return FailValidation(idErr);
+
+        if (!TryValidateLabelBijection(
+                heroDto.Identification.RingLabels,
+                ItemCatalog.AllRingIds,
+                RunIdentificationTable.IsValidRingLabel,
+                "Ring",
+                out var ringLabels,
+                out idErr))
+            return FailValidation(idErr);
+
+        var knownTypesSource = heroDto.Identification.KnownTypes.Count > 0
+            ? heroDto.Identification.KnownTypes
+            : heroDto.IdentifiedTypes;
+        var identifiedTypes = new List<string>(knownTypesSource.Count);
+        foreach (var typeId in knownTypesSource)
         {
             if (!ItemCatalog.TryGet(typeId, out _))
                 return FailValidation($"Unknown IdentifiedTypes definition id '{typeId}'.");
             identifiedTypes.Add(typeId);
         }
+
+        if (!TryValidateQuickSlots(heroDto.QuickSlots, backpackById, out var restoredQuickSlots, out var qsErr))
+            return FailValidation(qsErr);
 
         if (!float.IsFinite(heroDto.HungerLevel) || heroDto.HungerLevel < 0f || heroDto.HungerLevel > HeroHungerState.StarvingThreshold + 0.01f)
             return FailValidation($"Hero HungerLevel '{heroDto.HungerLevel}' is out of valid range.");
@@ -284,7 +340,17 @@ public static class RunSaveCodec
         heroState.Hunger.PartialDamage = heroDto.HungerPartialDamage;
         heroState.Hunger.PartialRegen = heroDto.HungerPartialRegen;
         heroState.Buffs.AddRange(heroBuffs);
-        heroState.Belongings.Restore(equippedWeapon, equippedArmor, backpackItems, identifiedTypes);
+        heroState.Belongings.Restore(
+            equippedWeapon,
+            equippedArmor,
+            backpackItems,
+            identifiedTypes,
+            equippedRing1,
+            equippedRing2,
+            potionLabels,
+            scrollLabels,
+            ringLabels,
+            restoredQuickSlots);
 
         // 4. 校验楼层列表（按 (Depth, Branch) 唯一分离，SAVE-02 / SAVE-04）
         if (doc.Dungeon.Floors.Count == 0)
@@ -465,6 +531,8 @@ public static class RunSaveCodec
                     return FailValidation($"Ground item {itemDto.ItemId} has invalid quantity, level, or cell on {floorId}.");
                 if (!float.IsFinite(itemDto.Durability) || itemDto.Durability <= 0f || itemDto.Durability > EquipmentRules.MaxMissileDurability + 0.01f)
                     return FailValidation($"Ground item {itemDto.ItemId} has invalid durability '{itemDto.Durability}' on {floorId}.");
+                if (!TryValidateMagicFields(def, itemDto.CurCharges, itemDto.MaxCharges, itemDto.PartialCharge, itemDto.UsesLeftToId, out var magicErr))
+                    return FailValidation($"Ground item {itemDto.ItemId} on {floorId} invalid magic state: {magicErr}");
 
                 maxItemId = Math.Max(maxItemId, itemDto.ItemId);
                 floorState.Items.Add(new GroundItemState
@@ -476,7 +544,13 @@ public static class RunSaveCodec
                     Level = itemDto.Level,
                     Identified = itemDto.Identified,
                     Cursed = itemDto.Cursed,
+                    CursedKnown = itemDto.CursedKnown,
                     Durability = itemDto.Durability,
+                    CurCharges = itemDto.CurCharges,
+                    MaxCharges = itemDto.MaxCharges,
+                    PartialCharge = itemDto.PartialCharge,
+                    CurChargeKnown = itemDto.CurChargeKnown,
+                    UsesLeftToId = itemDto.UsesLeftToId,
                     Cell = itemDto.Cell
                 });
             }
@@ -624,6 +698,181 @@ public static class RunSaveCodec
         }
     }
 
+    public static string ToQuickSlotKindId(QuickSlotBindingKind kind) => kind switch
+    {
+        QuickSlotBindingKind.Empty => "empty",
+        QuickSlotBindingKind.Waterskin => "waterskin",
+        QuickSlotBindingKind.Item => "item",
+        QuickSlotBindingKind.Placeholder => "placeholder",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported QuickSlotBindingKind.")
+    };
+
+    public static bool TryParseQuickSlotKind(string? id, out QuickSlotBindingKind kind)
+    {
+        switch (id)
+        {
+            case "empty": kind = QuickSlotBindingKind.Empty; return true;
+            case "waterskin": kind = QuickSlotBindingKind.Waterskin; return true;
+            case "item": kind = QuickSlotBindingKind.Item; return true;
+            case "placeholder": kind = QuickSlotBindingKind.Placeholder; return true;
+            default: kind = default; return false;
+        }
+    }
+
+    private static bool TryValidateLabelBijection(
+        Dictionary<string, string>? rawMap,
+        IReadOnlyList<string> expectedIds,
+        Func<string?, bool> isValidLabel,
+        string categoryName,
+        out Dictionary<string, string> validated,
+        out string error)
+    {
+        validated = new Dictionary<string, string>(StringComparer.Ordinal);
+        error = string.Empty;
+        if (rawMap is null || rawMap.Count != expectedIds.Count)
+        {
+            error = $"{categoryName} identification table must contain exactly {expectedIds.Count} entries.";
+            return false;
+        }
+
+        var usedLabels = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var expectedId in expectedIds)
+        {
+            if (!rawMap.TryGetValue(expectedId, out var label) || !isValidLabel(label))
+            {
+                error = $"{categoryName} identification table has missing or invalid label for '{expectedId}'.";
+                return false;
+            }
+            if (!usedLabels.Add(label))
+            {
+                error = $"{categoryName} identification table assigns duplicate label '{label}'.";
+                return false;
+            }
+            validated[expectedId] = label;
+        }
+
+        return true;
+    }
+
+    private static bool TryValidateQuickSlots(
+        List<QuickSlotSaveDto> rawSlots,
+        Dictionary<int, ItemInstance> backpackById,
+        out QuickSlotBinding[] bindings,
+        out string error)
+    {
+        bindings = new QuickSlotBinding[HeroQuickSlotsState.SlotCount];
+        error = string.Empty;
+
+        if (rawSlots.Count != HeroQuickSlotsState.SlotCount)
+        {
+            error = $"QuickSlots must contain exactly {HeroQuickSlotsState.SlotCount} slots; found {rawSlots.Count}.";
+            return false;
+        }
+
+        var seenSlotIndices = new HashSet<int>();
+        var seenItemIds = new HashSet<int>();
+        var seenWaterskin = false;
+
+        foreach (var dto in rawSlots)
+        {
+            if (dto.SlotIndex < 0 || dto.SlotIndex >= HeroQuickSlotsState.SlotCount)
+            {
+                error = $"QuickSlot SlotIndex {dto.SlotIndex} is out of range.";
+                return false;
+            }
+            if (!seenSlotIndices.Add(dto.SlotIndex))
+            {
+                error = $"Duplicate QuickSlot SlotIndex {dto.SlotIndex}.";
+                return false;
+            }
+            if (!TryParseQuickSlotKind(dto.KindId, out var kind))
+            {
+                error = $"Unknown QuickSlot KindId '{dto.KindId}' at slot {dto.SlotIndex}.";
+                return false;
+            }
+
+            switch (kind)
+            {
+                case QuickSlotBindingKind.Empty:
+                    bindings[dto.SlotIndex] = QuickSlotBinding.Empty;
+                    break;
+                case QuickSlotBindingKind.Waterskin:
+                    if (seenWaterskin)
+                    {
+                        error = "Waterskin cannot be bound to multiple quickslots.";
+                        return false;
+                    }
+                    seenWaterskin = true;
+                    bindings[dto.SlotIndex] = QuickSlotBinding.Waterskin;
+                    break;
+                case QuickSlotBindingKind.Item:
+                    if (dto.ItemId <= 0 || !backpackById.TryGetValue(dto.ItemId, out var bpItem))
+                    {
+                        error = $"QuickSlot {dto.SlotIndex} references missing backpack ItemId {dto.ItemId}.";
+                        return false;
+                    }
+                    if (!seenItemIds.Add(dto.ItemId))
+                    {
+                        error = $"QuickSlot ItemId {dto.ItemId} is bound to multiple slots.";
+                        return false;
+                    }
+                    if (!string.Equals(dto.DefinitionId, bpItem.DefinitionId, StringComparison.Ordinal))
+                    {
+                        error = $"QuickSlot {dto.SlotIndex} DefinitionId '{dto.DefinitionId}' does not match backpack item '{bpItem.DefinitionId}'.";
+                        return false;
+                    }
+                    bindings[dto.SlotIndex] = QuickSlotBinding.LiveItem(dto.ItemId, bpItem.DefinitionId);
+                    break;
+                case QuickSlotBindingKind.Placeholder:
+                    if (!ItemCatalog.TryGet(dto.DefinitionId, out var pDef) || !pDef.Stackable || !pDef.QuickSlottable)
+                    {
+                        error = $"QuickSlot {dto.SlotIndex} placeholder definition '{dto.DefinitionId}' must be a stackable quickslottable item.";
+                        return false;
+                    }
+                    bindings[dto.SlotIndex] = QuickSlotBinding.Placeholder(dto.DefinitionId);
+                    break;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool TryValidateMagicFields(
+        ItemDefinition def,
+        int curCharges,
+        int maxCharges,
+        float partialCharge,
+        float usesLeftToId,
+        out string error)
+    {
+        error = string.Empty;
+        if (!float.IsFinite(partialCharge) || partialCharge < 0f || partialCharge > 2f)
+        {
+            error = $"Invalid PartialCharge '{partialCharge}' for '{def.Id}'.";
+            return false;
+        }
+        if (!float.IsFinite(usesLeftToId) || usesLeftToId < 0f || usesLeftToId > 100f)
+        {
+            error = $"Invalid UsesLeftToId '{usesLeftToId}' for '{def.Id}'.";
+            return false;
+        }
+        if (def.Category == ItemCategory.Wand)
+        {
+            if (maxCharges < 1 || maxCharges > WandAndRingRules.MaxWandChargesCap
+                || curCharges < 0 || curCharges > maxCharges)
+            {
+                error = $"Invalid wand charges ({curCharges}/{maxCharges}) for '{def.Id}'.";
+                return false;
+            }
+        }
+        else if (curCharges < 0 || maxCharges < 0)
+        {
+            error = $"Negative charges ({curCharges}/{maxCharges}) for non-wand '{def.Id}'.";
+            return false;
+        }
+        return true;
+    }
+
     private static bool TryValidateItemInstance(
         ItemInstanceSaveDto dto,
         HashSet<int> seenItemIds,
@@ -664,6 +913,10 @@ public static class RunSaveCodec
             error = $"Invalid durability {dto.Durability} for '{dto.DefinitionId}'.";
             return false;
         }
+        if (!TryValidateMagicFields(def, dto.CurCharges, dto.MaxCharges, dto.PartialCharge, dto.UsesLeftToId, out error))
+        {
+            return false;
+        }
 
         maxItemId = Math.Max(maxItemId, dto.ItemId);
         instance = new ItemInstance
@@ -674,7 +927,13 @@ public static class RunSaveCodec
             Level = dto.Level,
             Identified = dto.Identified,
             Cursed = dto.Cursed,
-            Durability = dto.Durability
+            CursedKnown = dto.CursedKnown,
+            Durability = dto.Durability,
+            CurCharges = dto.CurCharges,
+            MaxCharges = dto.MaxCharges,
+            PartialCharge = dto.PartialCharge,
+            CurChargeKnown = dto.CurChargeKnown,
+            UsesLeftToId = dto.UsesLeftToId
         };
         return true;
     }

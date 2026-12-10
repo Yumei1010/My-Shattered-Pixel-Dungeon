@@ -62,7 +62,29 @@ public sealed record ItemInstanceSaveDto
     public int Level { get; init; }
     public bool Identified { get; init; } = true;
     public bool Cursed { get; init; }
+    public bool CursedKnown { get; init; }
     public float Durability { get; init; } = 100f;
+    public int CurCharges { get; init; }
+    public int MaxCharges { get; init; }
+    public float PartialCharge { get; init; }
+    public bool CurChargeKnown { get; init; }
+    public float UsesLeftToId { get; init; }
+}
+
+public sealed record QuickSlotSaveDto
+{
+    public int SlotIndex { get; init; }
+    public string KindId { get; init; } = "empty";
+    public int ItemId { get; init; }
+    public string DefinitionId { get; init; } = string.Empty;
+}
+
+public sealed record IdentificationTableSaveDto
+{
+    public Dictionary<string, string> PotionLabels { get; init; } = [];
+    public Dictionary<string, string> ScrollLabels { get; init; } = [];
+    public Dictionary<string, string> RingLabels { get; init; } = [];
+    public List<string> KnownTypes { get; init; } = [];
 }
 
 public sealed record HeroSaveDto
@@ -91,8 +113,12 @@ public sealed record HeroSaveDto
     public List<ActorBuffSaveDto> Buffs { get; init; } = [];
     public ItemInstanceSaveDto? EquippedWeapon { get; init; }
     public ItemInstanceSaveDto? EquippedArmor { get; init; }
+    public ItemInstanceSaveDto? EquippedRing1 { get; init; }
+    public ItemInstanceSaveDto? EquippedRing2 { get; init; }
     public List<ItemInstanceSaveDto> Backpack { get; init; } = [];
     public List<string> IdentifiedTypes { get; init; } = [];
+    public IdentificationTableSaveDto? Identification { get; init; }
+    public List<QuickSlotSaveDto> QuickSlots { get; init; } = [];
 }
 
 public sealed record MobSaveDto
@@ -132,7 +158,13 @@ public sealed record GroundItemSaveDto
     public int Level { get; init; }
     public bool Identified { get; init; } = true;
     public bool Cursed { get; init; }
+    public bool CursedKnown { get; init; }
     public float Durability { get; init; } = 100f;
+    public int CurCharges { get; init; }
+    public int MaxCharges { get; init; }
+    public float PartialCharge { get; init; }
+    public bool CurChargeKnown { get; init; }
+    public float UsesLeftToId { get; init; }
     public int Cell { get; init; }
 }
 

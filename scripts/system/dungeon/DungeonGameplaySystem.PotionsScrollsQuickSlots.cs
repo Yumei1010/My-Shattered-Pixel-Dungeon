@@ -1,0 +1,725 @@
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.run;
+using MyShatteredPixelDungeon.scripts.model.actor;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.model.simulation;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
+using MyShatteredPixelDungeon.scripts.simulation.combat;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.random;
+
+namespace MyShatteredPixelDungeon.scripts.system.dungeon;
+
+/// <summary>
+/// M3-04 完整 12 药剂（饮用/投掷碎裂）、12 卷轴、双戒指被动鉴定与 7 格快捷槽绑定（无 Godot 依赖）。
+/// </summary>
+public sealed partial class DungeonGameplaySystem
+{
+    private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteBindQuickSlot(
+        RunId runId,
+        DungeonModel dungeon,
+        HeroState hero,
+        int slotIndex,
+        int itemId,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        if (slotIndex < 0 || slotIndex >= HeroQuickSlotsState.SlotCount)
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, $"快捷槽编号 {slotIndex + 1} 超出有效范围（1–{HeroQuickSlotsState.SlotCount}）。");
+
+        if (itemId == HeroIntent.WaterskinQuickSlotItemId)
+        {
+            hero.Belongings.QuickSlots.BindWaterskin(slotIndex);
+            dungeon.AppendLog(runId, $"已将 _水袋_ 绑定至快捷槽 _{slotIndex + 1}_。");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.QuickSlotChanged, hero.Cell, hero.Cell, slotIndex, "水袋"));
+            dungeon.TouchMutation(runId);
+            return (true, 0f, false, null, null);
+        }
+
+        var item = hero.Belongings.FindInBackpack(itemId);
+        if (item is null)
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中未找到可绑定的物品。");
+        if (!HeroQuickSlotsState.IsBindable(item.Definition))
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, $"{item.FormatDisplayNameZh(hero.Belongings.Identification)} 无法绑定到快捷槽。");
+
+        hero.Belongings.QuickSlots.BindItem(slotIndex, item);
+        var label = item.FormatDisplayNameZh(hero.Belongings.Identification);
+        dungeon.AppendLog(runId, $"已将 _{label}_ 绑定至快捷槽 _{slotIndex + 1}_。");
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.QuickSlotChanged, hero.Cell, hero.Cell, slotIndex, label));
+        dungeon.TouchMutation(runId);
+        return (true, 0f, false, null, null);
+    }
+
+    private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteClearQuickSlot(
+        RunId runId,
+        DungeonModel dungeon,
+        HeroState hero,
+        int slotIndex,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        if (slotIndex < 0 || slotIndex >= HeroQuickSlotsState.SlotCount)
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, $"快捷槽编号 {slotIndex + 1} 超出有效范围。");
+
+        hero.Belongings.QuickSlots.ClearSlot(slotIndex);
+        dungeon.AppendLog(runId, $"已清空快捷槽 _{slotIndex + 1}_。");
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.QuickSlotChanged, hero.Cell, hero.Cell, slotIndex, string.Empty));
+        dungeon.TouchMutation(runId);
+        return (true, 0f, false, null, null);
+    }
+
+    private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteUnequipRing(
+        RunId runId,
+        DungeonModel dungeon,
+        HeroState hero,
+        int ringSlotIndex,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        if (!hero.Belongings.TryUnequipRing(ringSlotIndex, out var unequipped, out var errorZh) || unequipped is null)
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, errorZh);
+
+        hero.JustMovedThroughDoor = false;
+        if (string.Equals(unequipped.DefinitionId, ItemDefinitionId.RingMight, StringComparison.Ordinal))
+            hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
+
+        var name = unequipped.FormatDisplayNameZh(hero.Belongings.Identification);
+        dungeon.AppendLog(runId, $"你摘下了 _{name}_。");
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.EquipmentChanged, hero.Cell, hero.Cell, 0, name));
+        dungeon.TouchMutation(runId);
+        return (true, EquipmentRules.EquipTime, false, null, null);
+    }
+
+    private static void AdvanceRingPassiveIdentification(
+        RunId runId,
+        DungeonModel dungeon,
+        HeroState hero,
+        int expGained,
+        int maxExpBefore,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        if (expGained <= 0)
+            return;
+        var levelPercent = expGained / (float)Math.Max(1, maxExpBefore);
+
+        void ProgressRing(ItemInstance? ring)
+        {
+            if (ring is null || ring.Identified)
+                return;
+            ring.UsesLeftToId -= levelPercent;
+            if (ring.UsesLeftToId <= 0f)
+            {
+                ring.UsesLeftToId = 0f;
+                ring.Identified = true;
+                ring.CursedKnown = true;
+                hero.Belongings.MarkTypeIdentified(ring.DefinitionId);
+                var name = ring.FormatDisplayNameZh(hero.Belongings.Identification);
+                dungeon.AppendLog(runId, $"通过实战历练，你完全鉴定了佩戴中的 _{name}_！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.RingIdentified, hero.Cell, hero.Cell, ring.Level, "戒指已鉴定"));
+            }
+        }
+
+        ProgressRing(hero.EquippedRing1);
+        ProgressRing(hero.EquippedRing2);
+    }
+
+    // --- 完整 12 种药剂：饮用与投掷碎裂 ---
+
+    private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteDrinkPotion(
+        RunId runId,
+        DungeonModel dungeon,
+        FloorRuntimeState floor,
+        HeroState hero,
+        ActorModel actors,
+        IRandomStream rng,
+        ItemInstance potion,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        var defId = potion.DefinitionId;
+        var wasKnown = hero.Belongings.IsTypeIdentified(defId);
+        hero.Belongings.TryConsumeOneFromBackpack(potion.ItemId, out _);
+        hero.Belongings.MarkTypeIdentified(defId);
+        hero.JustMovedThroughDoor = false;
+
+        if (!wasKnown)
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, 0, potion.Definition.NameZh));
+
+        switch (defId)
+        {
+            case ItemDefinitionId.PotionHealing:
+            {
+                var cured = BuffRules.CureByHealingPotion(hero.Buffs);
+                var healTotal = BuffRules.ComputePotionHealingTotal(hero.MaxHp);
+                BuffRules.ApplyHealing(hero.Buffs, healTotal, BuffRules.PotionHealingPercentPerTick, 0);
+                var cureNote = cured > 0 ? "并清除了流血/中毒状态，" : string.Empty;
+                dungeon.AppendLog(runId, $"你喝下一瓶 _治疗药剂_，{cureNote}生命开始迅速恢复（总计约 _{healTotal}_ 点）！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, healTotal, "持续治疗"));
+                break;
+            }
+            case ItemDefinitionId.PotionStrength:
+                hero.Strength++;
+                dungeon.AppendLog(runId, $"你饮下 _力量药剂_，基础力量永久提升至 _{hero.Strength}_！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.StrengthIncreased, hero.Cell, hero.Cell, hero.Strength, "力量 +1!"));
+                break;
+
+            case ItemDefinitionId.PotionMindVision:
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.MindVision, BuffRules.MindVisionDuration);
+                dungeon.AppendLog(runId, "你饮下 _灵视药剂_，你的意识穿透迷雾感应到了本层所有敌人！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.MindVisionDuration, "灵视!"));
+                break;
+
+            case ItemDefinitionId.PotionHaste:
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Haste, BuffRules.HasteDuration);
+                dungeon.AppendLog(runId, "你饮下 _极速药剂_，脚步轻快如风（移动速度 3 倍）！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.HasteDuration, "极速!"));
+                break;
+
+            case ItemDefinitionId.PotionInvisibility:
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Invisibility, BuffRules.InvisibilityDuration);
+                dungeon.AppendLog(runId, "你饮下 _隐形药剂_，身形彻底融入阴影之中！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.InvisibilityDuration, "隐形!"));
+                break;
+
+            case ItemDefinitionId.PotionLevitation:
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Levitation, BuffRules.LevitationDuration);
+                dungeon.AppendLog(runId, "你饮下 _浮空药剂_，双脚缓缓离地，可安然飞越地面陷阱！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.LevitationDuration, "浮空!"));
+                break;
+
+            case ItemDefinitionId.PotionPurity:
+            {
+                var cleared = BuffRules.CureByPurityPotion(hero.Buffs);
+                var note = cleared > 0 ? $"清除了 _{cleared}_ 项异常状态，" : string.Empty;
+                dungeon.AppendLog(runId, $"你饮下 _净化药剂_，{note}20 回合内免疫毒气、火焰、淤泥与麻痹！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffCleared, hero.Cell, hero.Cell, cleared, "净化免疫"));
+                break;
+            }
+            case ItemDefinitionId.PotionExperience:
+            {
+                var needed = CombatRules.MaxExpForLevel(hero.Level);
+                var maxExpBefore = needed;
+                hero.Exp += needed;
+                AdvanceRingPassiveIdentification(runId, dungeon, hero, needed, maxExpBefore, feedback);
+                dungeon.AppendLog(runId, $"你饮下 _经验药剂_，澎湃的战斗记忆瞬间涌入脑海（+{needed} EXP）！");
+                CheckHeroLevelUp(runId, dungeon, hero, feedback);
+                break;
+            }
+            case ItemDefinitionId.PotionLiquidFlame:
+            case ItemDefinitionId.PotionFrost:
+            case ItemDefinitionId.PotionToxicGas:
+            case ItemDefinitionId.PotionParalyticGas:
+                dungeon.AppendLog(runId, $"糟糕！那竟然是一瓶 _{potion.Definition.NameZh}_！");
+                ShatterPotionAtCell(runId, dungeon, floor, hero, actors, defId, hero.Cell, rng, feedback, alreadyLoggedIntro: true);
+                break;
+        }
+
+        dungeon.TouchMutation(runId);
+        return (true, EquipmentRules.PotionDrinkTime, false, null, null);
+    }
+
+    private void ShatterPotionAtCell(
+        RunId runId,
+        DungeonModel dungeon,
+        FloorRuntimeState floor,
+        HeroState hero,
+        ActorModel actors,
+        string potionDefId,
+        int hitCell,
+        IRandomStream rng,
+        List<DungeonFeedbackEvent> feedback,
+        bool alreadyLoggedIntro = false)
+    {
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.PotionShattered, hero.Cell, hitCell, 0, potionDefId));
+        TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
+
+        var center = floor.Size.CellToPoint(hitCell);
+        var elemMult = WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings);
+
+        switch (potionDefId)
+        {
+            case ItemDefinitionId.PotionLiquidFlame:
+                hero.Belongings.MarkTypeIdentified(potionDefId);
+                for (var dy = -1; dy <= 1; dy++)
+                for (var dx = -1; dx <= 1; dx++)
+                {
+                    if (!floor.Size.ContainsPoint(center.X + dx, center.Y + dy)) continue;
+                    var n = floor.Size.PointToCell(center.X + dx, center.Y + dy);
+                    if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) != 0) continue;
+                    if (floor.Terrain[n] is TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass)
+                        floor.Terrain[n] = TerrainType.Embers;
+                    if (floor.Terrain[n] == TerrainType.Water) continue;
+
+                    if (hero.IsAlive && hero.Cell == n)
+                        BuffRules.ApplyBurning(hero.Buffs, MathF.Max(2f, BuffRules.BurningDuration * elemMult));
+                    if (FindAliveMobAt(floor, n) is { } mob)
+                    {
+                        WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
+                        BuffRules.ApplyBurning(mob.Buffs);
+                    }
+                }
+                if (!alreadyLoggedIntro)
+                    dungeon.AppendLog(runId, "_液火药剂_ 碎裂并燃起熊熊烈火！");
+                break;
+
+            case ItemDefinitionId.PotionFrost:
+                hero.Belongings.MarkTypeIdentified(potionDefId);
+                for (var dy = -1; dy <= 1; dy++)
+                for (var dx = -1; dx <= 1; dx++)
+                {
+                    if (!floor.Size.ContainsPoint(center.X + dx, center.Y + dy)) continue;
+                    var n = floor.Size.PointToCell(center.X + dx, center.Y + dy);
+                    if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) != 0) continue;
+
+                    if (hero.IsAlive && hero.Cell == n)
+                    {
+                        BuffRules.RemoveBuff(hero.Buffs, BuffKind.Burning);
+                        var dur = MathF.Max(2f, (floor.Terrain[n] == TerrainType.Water ? 8f : 5f) * elemMult);
+                        BuffRules.ApplyDurationBuff(hero.Buffs, floor.Terrain[n] == TerrainType.Water ? BuffKind.Frost : BuffKind.Chill, dur);
+                    }
+                    if (FindAliveMobAt(floor, n) is { } mob)
+                    {
+                        WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
+                        BuffRules.RemoveBuff(mob.Buffs, BuffKind.Burning);
+                        BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Frost, BuffRules.FrostDuration);
+                    }
+                }
+                if (!alreadyLoggedIntro)
+                    dungeon.AppendLog(runId, "_冰霜药剂_ 炸开刺骨寒雾，将周围目标冻结！");
+                break;
+
+            case ItemDefinitionId.PotionToxicGas:
+                hero.Belongings.MarkTypeIdentified(potionDefId);
+                var poisonDur = 4 + floor.Depth / 2;
+                for (var dy = -1; dy <= 1; dy++)
+                for (var dx = -1; dx <= 1; dx++)
+                {
+                    if (!floor.Size.ContainsPoint(center.X + dx, center.Y + dy)) continue;
+                    var n = floor.Size.PointToCell(center.X + dx, center.Y + dy);
+                    if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) != 0) continue;
+
+                    if (hero.IsAlive && hero.Cell == n)
+                        BuffRules.ApplyPoison(hero.Buffs, MathF.Max(2f, poisonDur * elemMult));
+                    if (FindAliveMobAt(floor, n) is { } mob)
+                    {
+                        WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
+                        BuffRules.ApplyPoison(mob.Buffs, poisonDur);
+                    }
+                }
+                if (!alreadyLoggedIntro)
+                    dungeon.AppendLog(runId, "_毒气药剂_ 碎裂并释放出一片刺鼻毒雾！");
+                break;
+
+            case ItemDefinitionId.PotionParalyticGas:
+                hero.Belongings.MarkTypeIdentified(potionDefId);
+                for (var dy = -1; dy <= 1; dy++)
+                for (var dx = -1; dx <= 1; dx++)
+                {
+                    if (!floor.Size.ContainsPoint(center.X + dx, center.Y + dy)) continue;
+                    var n = floor.Size.PointToCell(center.X + dx, center.Y + dy);
+                    if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) != 0) continue;
+
+                    if (hero.IsAlive && hero.Cell == n)
+                        BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Paralysis, MathF.Max(2f, 5f * elemMult));
+                    if (FindAliveMobAt(floor, n) is { } mob)
+                    {
+                        WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
+                        BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Paralysis, BuffRules.ParalysisDuration);
+                    }
+                }
+                if (!alreadyLoggedIntro)
+                    dungeon.AppendLog(runId, "_麻痹药剂_ 碎裂并弥漫出黄色麻痹气体！");
+                break;
+
+            case ItemDefinitionId.PotionPurity:
+                hero.Belongings.MarkTypeIdentified(potionDefId);
+                if (ChebyshevDistance(floor.Size, hitCell, hero.Cell) <= 1)
+                    BuffRules.CureByPurityPotion(hero.Buffs);
+                dungeon.AppendLog(runId, "_净化药剂_ 碎裂，清澈的雾气净化了周围空气。");
+                break;
+
+            default:
+                dungeon.AppendLog(runId, "药瓶碎裂开，溅出了无害的液体。");
+                break;
+        }
+    }
+
+    // --- 完整 12 种卷轴 ---
+
+    private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteReadScroll(
+        RunId runId,
+        DungeonModel dungeon,
+        FloorRuntimeState floor,
+        HeroState hero,
+        ActorModel actors,
+        SimulationModel simulation,
+        IRandomStream rng,
+        ItemInstance scroll,
+        int targetItemId,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Blindness))
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "你在致盲状态下无法辨认卷轴上的符文！");
+
+        var defId = scroll.DefinitionId;
+        var idTable = hero.Belongings.Identification;
+        var wasKnown = hero.Belongings.IsTypeIdentified(defId);
+
+        switch (defId)
+        {
+            case ItemDefinitionId.ScrollUpgrade:
+            {
+                var target = targetItemId > 0
+                    ? hero.Belongings.FindOwnedAnywhere(targetItemId)
+                    : (!wasKnown
+                        ? (hero.EquippedWeapon ?? hero.EquippedArmor ?? hero.Belongings.EnumerateAllOwned().FirstOrDefault(i => i.Definition.Upgradable))
+                        : null);
+                if (target is null || !target.Definition.Upgradable)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件可强化的武器、护甲、法杖、戒指或投掷武器。");
+
+                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                var oldStr = target.Definition.Category is ItemCategory.Weapon or ItemCategory.Armor
+                    ? EquipmentRules.ComputeStrReq(target.Definition, target.Level)
+                    : 0;
+                var wasCursed = target.Cursed;
+                target.Level++;
+                target.Cursed = false;
+                target.CursedKnown = true;
+                target.Identified = true;
+                if (target.Definition.Category == ItemCategory.Ring)
+                {
+                    hero.Belongings.MarkTypeIdentified(target.DefinitionId);
+                    if (string.Equals(target.DefinitionId, ItemDefinitionId.RingMight, StringComparison.Ordinal)
+                        && (target == hero.EquippedRing1 || target == hero.EquippedRing2))
+                        hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
+                }
+                else if (target.Definition.Category == ItemCategory.Wand)
+                {
+                    target.MaxCharges = WandAndRingRules.ComputeWandMaxCharges(target.Definition, target.Level);
+                    target.CurCharges = Math.Min(target.MaxCharges, target.CurCharges + 1);
+                    target.CurChargeKnown = true;
+                }
+
+                var newStr = oldStr > 0 ? EquipmentRules.ComputeStrReq(target.Definition, target.Level) : 0;
+                var strNote = oldStr > 0 && newStr < oldStr ? $"，力量需求降至 _{newStr}_" : string.Empty;
+                var curseNote = wasCursed ? "并清除了诅咒" : string.Empty;
+                dungeon.AppendLog(runId, $"_升级卷轴_ 强化了 _{target.FormatDisplayNameZh(idTable)}_{curseNote}{strNote}！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemUpgraded, hero.Cell, hero.Cell, target.Level, $"+{target.Level}!"));
+                break;
+            }
+
+            case ItemDefinitionId.ScrollIdentify:
+            {
+                var target = targetItemId > 0
+                    ? hero.Belongings.FindOwnedAnywhere(targetItemId)
+                    : (!wasKnown
+                        ? hero.Belongings.EnumerateAllOwned().FirstOrDefault(i => i.ItemId != scroll.ItemId && IsIdentifyCandidate(i, idTable))
+                        : null);
+                if (target is null)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件需要鉴定的物品。");
+                if (!IsIdentifyCandidate(target, idTable))
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, $"{target.FormatDisplayNameZh(idTable)} 已经鉴定过了。");
+
+                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                target.Identified = true;
+                target.CursedKnown = true;
+                target.UsesLeftToId = 0f;
+                if (target.Definition.Category == ItemCategory.Wand)
+                    target.CurChargeKnown = true;
+                if (target.Definition.UsesAppearanceTable)
+                    hero.Belongings.MarkTypeIdentified(target.DefinitionId);
+
+                dungeon.AppendLog(runId, $"_鉴定卷轴_ 揭示了 _{target.FormatDisplayNameZh(idTable)}_ 的真实属性。");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, target.Level, "已鉴定"));
+                break;
+            }
+
+            case ItemDefinitionId.ScrollRemoveCurse:
+            {
+                var target = targetItemId > 0
+                    ? hero.Belongings.FindOwnedAnywhere(targetItemId)
+                    : (!wasKnown
+                        ? hero.Belongings.EnumerateAllOwned().FirstOrDefault(i => i.ItemId != scroll.ItemId && IsRemoveCurseCandidate(i))
+                        : null);
+                if (target is null || target.Definition.Category is not (ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring))
+                {
+                    if (wasKnown)
+                        return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件可祛邪的武器、护甲、法杖或戒指。");
+                    ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                    dungeon.AppendLog(runId, "你诵读了 _祛邪卷轴_，但身边没有被诅咒的装备。");
+                    break;
+                }
+
+                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                var hadCurse = target.Cursed;
+                target.Cursed = false;
+                target.CursedKnown = true;
+                if (hadCurse && string.Equals(target.DefinitionId, ItemDefinitionId.RingMight, StringComparison.Ordinal)
+                    && (target == hero.EquippedRing1 || target == hero.EquippedRing2))
+                    hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
+
+                dungeon.AppendLog(runId, hadCurse
+                    ? $"_祛邪卷轴_ 净化了 _{target.FormatDisplayNameZh(idTable)}_ 上的邪恶诅咒！"
+                    : $"_祛邪卷轴_ 查验了 _{target.FormatDisplayNameZh(idTable)}_，确认其并未受诅咒。");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffCleared, hero.Cell, hero.Cell, 0, hadCurse ? "诅咒解除!" : "未受诅咒"));
+                break;
+            }
+
+            case ItemDefinitionId.ScrollTransmutation:
+            {
+                var target = targetItemId > 0
+                    ? hero.Belongings.FindOwnedAnywhere(targetItemId)
+                    : (!wasKnown
+                        ? hero.Belongings.EnumerateAllOwned().FirstOrDefault(i => i.ItemId != scroll.ItemId && CanTransmute(i))
+                        : null);
+                if (target is null || !CanTransmute(target))
+                {
+                    if (wasKnown)
+                        return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件可嬗变的武器、法杖、戒指、药剂或卷轴。");
+                    ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                    dungeon.AppendLog(runId, "你诵读了 _嬗变卷轴_，但没有找到可转化的目标物品。");
+                    break;
+                }
+
+                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                var oldName = target.FormatDisplayNameZh(idTable);
+                var wasRingMightEquipped = string.Equals(target.DefinitionId, ItemDefinitionId.RingMight, StringComparison.Ordinal)
+                                           && (target == hero.EquippedRing1 || target == hero.EquippedRing2);
+                var newDefId = RollTransmutedDefinitionId(target.Definition, rng);
+                target.DefinitionId = newDefId;
+                if (target.Definition.Category == ItemCategory.Wand)
+                {
+                    target.MaxCharges = WandAndRingRules.ComputeWandMaxCharges(target.Definition, target.Level);
+                    target.CurCharges = Math.Min(target.MaxCharges, Math.Max(1, target.CurCharges));
+                }
+                hero.Belongings.QuickSlots.OnItemDefinitionChanged(target.ItemId, newDefId);
+                if (wasRingMightEquipped || string.Equals(newDefId, ItemDefinitionId.RingMight, StringComparison.Ordinal))
+                    hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
+
+                dungeon.AppendLog(runId, $"_嬗变卷轴_ 将 _{oldName}_ 转化成了 _{target.FormatDisplayNameZh(idTable)}_！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemUpgraded, hero.Cell, hero.Cell, 0, "嬗变!"));
+                break;
+            }
+
+            case ItemDefinitionId.ScrollRecharging:
+                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Recharging, BuffRules.RechargingDuration);
+                dungeon.AppendLog(runId, "你诵读了 _充能卷轴_，澎湃魔力在 30 回合内为所有法杖加速充能！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.RechargingDuration, "充能涌流!"));
+                break;
+
+            case ItemDefinitionId.ScrollMagicMapping:
+            {
+                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                var secrets = 0;
+                for (var i = 0; i < floor.Terrain.Length; i++)
+                {
+                    floor.Visibility.MarkMapped(i);
+                    if (floor.Terrain[i] == TerrainType.SecretDoor)
+                    {
+                        floor.Terrain[i] = TerrainType.Door;
+                        secrets++;
+                    }
+                    else if (floor.Terrain[i] == TerrainType.SecretTrap && floor.Traps.TryGetValue(i, out var tr))
+                    {
+                        floor.Terrain[i] = tr.Active ? TerrainType.Trap : TerrainType.InactiveTrap;
+                        tr.Visible = true;
+                        secrets++;
+                    }
+                }
+                dungeon.AppendLog(runId, secrets > 0
+                    ? $"你诵读了 _探地卷轴_，整层地形尽收眼底，并揭示了 _{secrets}_ 处隐藏暗门/陷阱！"
+                    : "你诵读了 _探地卷轴_，整层地牢的构造清晰地映入脑海！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.SecretFound, hero.Cell, hero.Cell, secrets, "全图测绘!"));
+                break;
+            }
+
+            case ItemDefinitionId.ScrollTeleportation:
+                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                TryTeleportHeroOnCurrentFloor(runId, dungeon, floor, hero, rng, feedback);
+                break;
+
+            case ItemDefinitionId.ScrollLullaby:
+            {
+                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                var slept = 0;
+                foreach (var mob in floor.Mobs.Values)
+                {
+                    if (!mob.IsAlive || !floor.Visibility.IsVisible(mob.Cell) || mob.IsBoss)
+                        continue;
+                    mob.AiState = MobAiState.Sleeping;
+                    mob.TargetCell = -1;
+                    slept++;
+                }
+                var heal = Math.Max(4, hero.MaxHp / 5);
+                BuffRules.ApplyHealing(hero.Buffs, heal, 0.25f, 1);
+                dungeon.AppendLog(runId, slept > 0
+                    ? $"_催眠卷轴_ 奏响轻柔乐声，令 _{slept}_ 只敌人陷入沉睡，你也感到身心舒缓。"
+                    : "_催眠卷轴_ 的轻柔旋律让你感到身心舒缓，生命缓慢回复。");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, slept, "催眠曲"));
+                break;
+            }
+
+            case ItemDefinitionId.ScrollRage:
+            {
+                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                var alerted = 0;
+                foreach (var mob in floor.Mobs.Values)
+                {
+                    if (!mob.IsAlive) continue;
+                    mob.AiState = MobAiState.Hunting;
+                    mob.TargetCell = hero.Cell;
+                    if (mob.IsBoss) EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
+                    alerted++;
+                }
+                dungeon.AppendLog(runId, $"_盛怒卷轴_ 发出震耳欲聋的咆哮，惊动了本层 _{alerted}_ 只怪物！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.TrapTriggered, hero.Cell, hero.Cell, alerted, "盛怒咆哮!"));
+                break;
+            }
+
+            case ItemDefinitionId.ScrollRetribution:
+            {
+                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                var hpRatio = (hero.MaxHp - hero.Hp) / (float)Math.Max(1, hero.MaxHp);
+                var power = MathF.Min(4f, 4.45f * hpRatio);
+                var targets = floor.Mobs.Values.Where(m => m.IsAlive && floor.Visibility.IsVisible(m.Cell)).OrderBy(m => m.ActorId.Value).ToList();
+                foreach (var mob in targets)
+                {
+                    var dmg = Math.Max(1, (int)MathF.Round(mob.MaxHp / 10f + mob.Hp * power * 0.225f));
+                    ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "复仇卷轴", rng, feedback);
+                    if (mob.IsAlive)
+                        BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Blindness, BuffRules.BlindnessDuration);
+                }
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Blindness, BuffRules.BlindnessDuration);
+                dungeon.AppendLog(runId, $"_复仇卷轴_ 迸发刺目圣光，重创视野内 _{targets.Count}_ 名敌人并令四周致盲！");
+                break;
+            }
+
+            case ItemDefinitionId.ScrollTerror:
+            {
+                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                var feared = 0;
+                foreach (var mob in floor.Mobs.Values)
+                {
+                    if (!mob.IsAlive || !floor.Visibility.IsVisible(mob.Cell) || mob.IsBoss)
+                        continue;
+                    BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Terror, BuffRules.TerrorDuration);
+                    feared++;
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, mob.Cell, (int)BuffRules.TerrorDuration, "恐惧!"));
+                }
+                dungeon.AppendLog(runId, feared > 0
+                    ? $"_恐惧卷轴_ 散发慑人黑光，_{feared}_ 只敌人惊慌失措地四散逃窜！"
+                    : "你诵读了 _恐惧卷轴_，但视野内没有可恐吓的普通敌人。");
+                break;
+            }
+
+            case ItemDefinitionId.ScrollMirrorImage:
+            {
+                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Bless, BuffRules.BlessDuration);
+                var struck = 0;
+                foreach (var mob in floor.Mobs.Values.Where(m => m.IsAlive && floor.Visibility.IsVisible(m.Cell)).OrderBy(m => ChebyshevDistance(floor.Size, hero.Cell, m.Cell)).Take(2).ToList())
+                {
+                    var dmg = rng.NormalIntRange(2, 4 + floor.Depth);
+                    ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "镜像幻影", rng, feedback);
+                    struck++;
+                }
+                dungeon.AppendLog(runId, struck > 0
+                    ? $"_镜像卷轴_ 唤出奥术幻影突袭了 _{struck}_ 名敌人，并赋予你 20 回合祝福！"
+                    : "_镜像卷轴_ 唤出奥术幻影护身，赋予你 20 回合祝福（命中与闪避 +25%）！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.BlessDuration, "祝福!"));
+                break;
+            }
+
+            default:
+                return (false, 0f, false, RunReasonCodes.InvalidTarget, $"{scroll.FormatDisplayNameZh(idTable)} 暂时无法阅读。");
+        }
+
+        dungeon.TouchMutation(runId);
+        return (true, EquipmentRules.ScrollReadTime, false, null, null);
+    }
+
+    private static void ConsumeScrollAndIdentify(HeroState hero, ItemInstance scroll, bool wasKnown, List<DungeonFeedbackEvent> feedback)
+    {
+        hero.Belongings.TryConsumeOneFromBackpack(scroll.ItemId, out _);
+        hero.Belongings.MarkTypeIdentified(scroll.DefinitionId);
+        hero.JustMovedThroughDoor = false;
+        BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+        if (!wasKnown)
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, 0, scroll.Definition.NameZh));
+    }
+
+    private void TryTeleportHeroOnCurrentFloor(
+        RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
+        var flags = TerrainRules.BuildFlagMap(floor.Terrain);
+        var passable = TerrainRules.BuildPassableMask(flags);
+        var unseen = new List<int>();
+        var seen = new List<int>();
+
+        for (var i = 0; i < floor.Size.Length; i++)
+        {
+            if (i == hero.Cell || !passable[i] || FindAliveMobAt(floor, i) is not null)
+                continue;
+            if (floor.Terrain[i] is TerrainType.SecretDoor or TerrainType.SecretTrap)
+                continue;
+            if (!floor.Visibility.IsVisited(i))
+                unseen.Add(i);
+            else
+                seen.Add(i);
+        }
+
+        var pool = unseen.Count > 0 ? unseen : seen;
+        if (pool.Count == 0)
+        {
+            dungeon.AppendLog(runId, "空间被封锁，传送卷轴未能找到落脚点。");
+            return;
+        }
+
+        var prev = hero.Cell;
+        var dest = pool[rng.NextInt(pool.Count)];
+        hero.Cell = dest;
+        hero.JustMovedThroughDoor = false;
+        dungeon.AppendLog(runId, "空间骤然扭曲，你被瞬间 _传送_ 到了本层另一处区域！");
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroTeleported, prev, dest, 0, "传送!"));
+    }
+
+    private static void WakeAndLockIfBoss(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, MobState mob, List<DungeonFeedbackEvent> feedback)
+    {
+        if (mob.AiState == MobAiState.Sleeping)
+        {
+            mob.AiState = MobAiState.Hunting;
+            mob.TargetCell = hero.Cell;
+        }
+        if (mob.IsBoss)
+            EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
+    }
+
+    private static bool IsIdentifyCandidate(ItemInstance item, RunIdentificationTable idTable) =>
+        item.Definition.UsesAppearanceTable
+            ? (!idTable.IsTypeIdentified(item.DefinitionId) || (item.Definition.Category == ItemCategory.Ring && !item.Identified))
+            : !item.Identified;
+
+    private static bool IsRemoveCurseCandidate(ItemInstance item) =>
+        item.Definition.Category is ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring
+        && (item.Cursed || (!item.Identified && !item.CursedKnown));
+
+    private static bool CanTransmute(ItemInstance item) =>
+        item.Definition.Category is ItemCategory.Weapon or ItemCategory.Wand or ItemCategory.Ring or ItemCategory.Potion or ItemCategory.Scroll or ItemCategory.MissileWeapon
+        && item.DefinitionId != ItemDefinitionId.MagesStaff;
+
+    private static string RollTransmutedDefinitionId(ItemDefinition def, IRandomStream rng)
+    {
+        IReadOnlyList<string> pool = def.Category switch
+        {
+            ItemCategory.Wand => ItemCatalog.AllWandIds,
+            ItemCategory.Ring => ItemCatalog.AllRingIds,
+            ItemCategory.Potion => ItemCatalog.AllPotionIds,
+            ItemCategory.Scroll => ItemCatalog.AllScrollIds,
+            ItemCategory.MissileWeapon => ItemCatalog.All.Where(d => d.Category == ItemCategory.MissileWeapon && d.Tier == def.Tier).Select(d => d.Id).ToList(),
+            ItemCategory.Weapon => ItemCatalog.All.Where(d => d.Category == ItemCategory.Weapon && d.Tier == def.Tier && d.Id != ItemDefinitionId.MagesStaff).Select(d => d.Id).ToList(),
+            _ => [def.Id]
+        };
+
+        var candidates = pool.Where(id => !string.Equals(id, def.Id, StringComparison.Ordinal)).ToList();
+        return candidates.Count == 0 ? def.Id : candidates[rng.NextInt(candidates.Count)];
+    }
+}

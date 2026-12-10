@@ -16,7 +16,11 @@ public enum HeroIntentKind
     UnequipArmor = 9,
     UseItem = 10,
     DropItem = 11,
-    ThrowItem = 12
+    ThrowItem = 12,
+    ZapWand = 13,
+    UnequipRing = 14,
+    BindQuickSlot = 15,
+    ClearQuickSlot = 16
 }
 
 public enum QuickItemKind
@@ -37,8 +41,11 @@ public sealed record HeroIntent(
     QuickItemKind QuickItem = QuickItemKind.Waterskin,
     int ItemId = 0,
     int TargetItemId = 0,
-    int Quantity = 1)
+    int Quantity = 1,
+    int SlotIndex = 0)
 {
+    public const int WaterskinQuickSlotItemId = -1;
+
     public static HeroIntent Step(int dx, int dy) => new(HeroIntentKind.StepOrAttack, DeltaX: dx, DeltaY: dy);
     public static HeroIntent MoveTo(int cell) => new(HeroIntentKind.MoveToCell, TargetCell: cell);
     public static HeroIntent Wait() => new(HeroIntentKind.WaitTurn);
@@ -49,7 +56,12 @@ public sealed record HeroIntent(
     public static HeroIntent Equip(int itemId) => new(HeroIntentKind.EquipItem, ItemId: itemId);
     public static HeroIntent UnequipWeapon() => new(HeroIntentKind.UnequipWeapon);
     public static HeroIntent UnequipArmor() => new(HeroIntentKind.UnequipArmor);
+    public static HeroIntent UnequipRing(int ringSlotIndex) => new(HeroIntentKind.UnequipRing, SlotIndex: ringSlotIndex);
     public static HeroIntent UseItem(int itemId, int targetItemId = 0) => new(HeroIntentKind.UseItem, ItemId: itemId, TargetItemId: targetItemId);
     public static HeroIntent Drop(int itemId, int quantity = 1) => new(HeroIntentKind.DropItem, ItemId: itemId, Quantity: quantity);
     public static HeroIntent Throw(int itemId, int targetCell) => new(HeroIntentKind.ThrowItem, TargetCell: targetCell, ItemId: itemId);
+    public static HeroIntent Zap(int wandItemId, int targetCell) => new(HeroIntentKind.ZapWand, TargetCell: targetCell, ItemId: wandItemId);
+    public static HeroIntent BindQuickSlot(int slotIndex, int itemId) => new(HeroIntentKind.BindQuickSlot, ItemId: itemId, SlotIndex: slotIndex);
+    public static HeroIntent BindQuickSlotWaterskin(int slotIndex) => new(HeroIntentKind.BindQuickSlot, ItemId: WaterskinQuickSlotItemId, SlotIndex: slotIndex);
+    public static HeroIntent ClearQuickSlot(int slotIndex) => new(HeroIntentKind.ClearQuickSlot, SlotIndex: slotIndex);
 }

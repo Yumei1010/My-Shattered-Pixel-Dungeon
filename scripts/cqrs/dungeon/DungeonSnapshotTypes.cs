@@ -6,6 +6,7 @@ using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.mechanics;
 using MyShatteredPixelDungeon.scripts.world.traps;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.dungeon;
@@ -39,7 +40,12 @@ public enum DungeonFeedbackKind
     BossPumpUp = 24,
     BossSlain = 25,
     MobSplit = 26,
-    MobHealed = 27
+    MobHealed = 27,
+    WandZapped = 28,
+    RingIdentified = 29,
+    PotionShattered = 30,
+    HeroTeleported = 31,
+    QuickSlotChanged = 32
 }
 
 public readonly record struct DungeonFeedbackEvent(
@@ -54,6 +60,29 @@ public sealed record BuffSnapshot(
     string NameZh,
     float Remaining,
     string DescriptionZh);
+
+public sealed record QuickSlotSnapshot(
+    int SlotIndex,
+    QuickSlotBindingKind Kind,
+    int ItemId,
+    string DefinitionId,
+    string DisplayNameZh,
+    string BadgeText,
+    bool Available,
+    ItemSpriteRect SpriteRect,
+    bool RequiresAim,
+    bool RequiresItemTarget,
+    bool IsWand,
+    BallisticaFlags AimCollisionFlags);
+
+public sealed record IdentificationEntrySnapshot(
+    ItemCategory Category,
+    string DefinitionId,
+    string LabelId,
+    string UnidentifiedNameZh,
+    string KnownNameZh,
+    bool IsKnown,
+    ItemSpriteRect SpriteRect);
 
 public sealed record ItemSnapshot(
     int ItemId,
@@ -70,7 +99,17 @@ public sealed record ItemSnapshot(
     bool Upgradable,
     bool Equippable,
     bool RequiresTargetToUse,
-    bool Throwable = false);
+    bool Throwable = false,
+    ItemSpriteRect SpriteRect = default,
+    bool TypeIdentified = true,
+    int CurCharges = 0,
+    int MaxCharges = 0,
+    bool CurChargeKnown = false,
+    bool QuickSlottable = false,
+    int BoundQuickSlot = -1,
+    bool IsWand = false,
+    bool DefaultThrowAction = false,
+    BallisticaFlags AimCollisionFlags = BallisticaFlags.Projectile);
 
 public sealed record HeroSnapshot(
     ActorId ActorId,
@@ -112,7 +151,11 @@ public sealed record HeroSnapshot(
     int HungerStarvingThreshold,
     ImmutableArray<BuffSnapshot> Buffs,
     int MissileCount,
-    string? PrimaryMissileDefinitionId)
+    string? PrimaryMissileDefinitionId,
+    int EffectiveStrength = 10,
+    ItemSnapshot? EquippedRing1 = null,
+    ItemSnapshot? EquippedRing2 = null,
+    ImmutableArray<QuickSlotSnapshot> QuickSlots = default)
 {
     public bool Equals(HeroSnapshot? other)
     {
@@ -129,6 +172,7 @@ public sealed record HeroSnapshot(
                && Exp == other.Exp
                && MaxExp == other.MaxExp
                && Strength == other.Strength
+               && EffectiveStrength == other.EffectiveStrength
                && Gold == other.Gold
                && ArmorTier == other.ArmorTier
                && string.Equals(WeaponNameZh, other.WeaponNameZh, StringComparison.Ordinal)
@@ -150,6 +194,8 @@ public sealed record HeroSnapshot(
                && ArmorStrReq == other.ArmorStrReq
                && Equals(EquippedWeapon, other.EquippedWeapon)
                && Equals(EquippedArmor, other.EquippedArmor)
+               && Equals(EquippedRing1, other.EquippedRing1)
+               && Equals(EquippedRing2, other.EquippedRing2)
                && BackpackCapacity == other.BackpackCapacity
                && Backpack.AsSpan().SequenceEqual(other.Backpack.AsSpan())
                && HungerStatus == other.HungerStatus
@@ -157,7 +203,9 @@ public sealed record HeroSnapshot(
                && HungerStarvingThreshold == other.HungerStarvingThreshold
                && Buffs.AsSpan().SequenceEqual(other.Buffs.AsSpan())
                && MissileCount == other.MissileCount
-               && string.Equals(PrimaryMissileDefinitionId, other.PrimaryMissileDefinitionId, StringComparison.Ordinal);
+               && string.Equals(PrimaryMissileDefinitionId, other.PrimaryMissileDefinitionId, StringComparison.Ordinal)
+               && (QuickSlots.IsDefault ? ReadOnlySpan<QuickSlotSnapshot>.Empty : QuickSlots.AsSpan())
+                  .SequenceEqual(other.QuickSlots.IsDefault ? ReadOnlySpan<QuickSlotSnapshot>.Empty : other.QuickSlots.AsSpan());
     }
 
     public override int GetHashCode() => HashCode.Combine(ActorId, Cell, Hp, MaxHp, Level, Exp, Gold, Backpack.Length);
@@ -221,7 +269,8 @@ public sealed record GroundItemSnapshot(
     string DefinitionId,
     string DisplayNameZh,
     int Level,
-    bool Identified);
+    bool Identified,
+    ItemSpriteRect SpriteRect = default);
 
 public sealed record DungeonViewSnapshot(
     RunId RunId,
@@ -246,4 +295,5 @@ public sealed record DungeonViewSnapshot(
     ImmutableArray<TrapSnapshot> KnownTraps = default,
     bool IsFloorLocked = false,
     bool BossDefeated = false,
-    BossSnapshot? ActiveBoss = null);
+    BossSnapshot? ActiveBoss = null,
+    ImmutableArray<IdentificationEntrySnapshot> IdentificationCatalog = default);

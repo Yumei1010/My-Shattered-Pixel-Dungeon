@@ -95,7 +95,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     NameZh = profile.NameZh,
                     Cell = floor.EntranceCell
                 };
-                hero.Belongings.InitializeStarterLoadout(profile.Id, () => nextStarterItemId++);
+                IRandomStream initRng = new RunBoundRandomStream(randomModel, context.RunId);
+                hero.Belongings.InitializeStarterLoadout(profile.Id, () => nextStarterItemId++, initRng);
 
                 scope.EnterStage("initialize_dungeon_model");
                 dungeonModel.InitializeForRun(context.RunId, hero, floor);
@@ -103,10 +104,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
                 dungeonModel.AppendLog(context.RunId, "_欢迎来到破碎的像素地牢！_");
                 dungeonModel.AppendLog(context.RunId, $"_{hero.NameZh}_ 踏入了下水道第 _1_ 层（武器：{hero.WeaponNameZh}，护甲：{hero.ArmorNameZh}）。");
-                dungeonModel.AppendLog(context.RunId, "点击地板移动，或按 _WASD / 方向键_ 探索，按 _I_ 打开背包换装/升级。");
+                dungeonModel.AppendLog(context.RunId, "点击地板移动，按 _I_ 打开背包换装/绑快捷槽，右键或点击空快捷槽可自定义 1–7 键。");
 
                 scope.EnterStage("schedule_floor_actors_and_fov");
-                RecomputeHeroFov(floor, hero.Cell);
+                RecomputeHeroFov(floor, hero);
                 RebuildActorScheduleForCurrentFloor(context.RunId, simModel, actorModel, dungeonModel);
 
                 scope.EnterStage("activate_run_model");
@@ -220,7 +221,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         AdvanceHeroAndPumpMobs(context.RunId, timeCost, dungeonModel, simModel, actorModel, rng, feedback);
                     }
 
-                    RecomputeHeroFov(dungeonModel.CurrentFloor, hero.Cell);
+                    RecomputeHeroFov(dungeonModel.CurrentFloor, hero);
 
                     scope.EnterStage("advance_run_revision");
                     await this.SendCommandAsync(new AdvanceRunRevisionCommand(context.RunId)).ConfigureAwait(false);
@@ -264,7 +265,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 return (true, 2.0f, false, null, null);
 
             case HeroIntentKind.UseQuickItem:
-                return ExecuteUseQuickItem(runId, dungeon, hero, intent.QuickItem, feedback);
+                return ExecuteUseQuickItem(runId, dungeon, floor, hero, actors, simulation, rng, intent.QuickItem, feedback);
 
             case HeroIntentKind.EquipItem:
                 return ExecuteEquipItem(runId, dungeon, hero, intent.ItemId, feedback);
@@ -275,14 +276,26 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             case HeroIntentKind.UnequipArmor:
                 return ExecuteUnequip(runId, dungeon, hero, isArmor: true, feedback);
 
+            case HeroIntentKind.UnequipRing:
+                return ExecuteUnequipRing(runId, dungeon, hero, intent.SlotIndex, feedback);
+
             case HeroIntentKind.UseItem:
-                return ExecuteUseInventoryItem(runId, dungeon, hero, intent.ItemId, intent.TargetItemId, feedback);
+                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, intent.ItemId, intent.TargetItemId, feedback);
 
             case HeroIntentKind.DropItem:
                 return ExecuteDropItem(runId, dungeon, floor, hero, intent.ItemId, intent.Quantity, feedback);
 
             case HeroIntentKind.ThrowItem:
                 return ExecuteThrowItem(runId, dungeon, floor, hero, actors, simulation, rng, intent.ItemId, intent.TargetCell, feedback);
+
+            case HeroIntentKind.ZapWand:
+                return ExecuteZapWand(runId, dungeon, floor, hero, actors, simulation, rng, intent.ItemId, intent.TargetCell, feedback);
+
+            case HeroIntentKind.BindQuickSlot:
+                return ExecuteBindQuickSlot(runId, dungeon, hero, intent.SlotIndex, intent.ItemId, feedback);
+
+            case HeroIntentKind.ClearQuickSlot:
+                return ExecuteClearQuickSlot(runId, dungeon, hero, intent.SlotIndex, feedback);
 
             case HeroIntentKind.DescendStairs:
                 if (hero.Cell != floor.ExitCell)
@@ -395,15 +408,20 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             else if (toPt.X > fromPt.X) hero.FacingLeft = false;
 
             var equippedWeapon = hero.EquippedWeapon;
-            var canSurprise = EquipmentRules.CanWeaponSurpriseAttack(equippedWeapon?.Definition, equippedWeapon?.Level ?? 0, hero.Strength);
+            var wasInvisible = BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+            var canSurprise = EquipmentRules.CanWeaponSurpriseAttack(equippedWeapon?.Definition, equippedWeapon?.Level ?? 0, hero.EffectiveStrength);
             var isSurprise = canSurprise
-                             && (targetMob.AiState == MobAiState.Sleeping
+                             && (wasInvisible
+                                 || targetMob.AiState == MobAiState.Sleeping
                                  || !targetMob.SawHeroLastTurn
                                  || hero.JustMovedThroughDoor);
             hero.JustMovedThroughDoor = false;
             ResolveHeroAttack(runId, dungeon, floor, hero, targetMob, actors, simulation, rng, isSurprise, feedback);
-            var attackDelay = EquipmentRules.ComputeWeaponDelayFactor(equippedWeapon?.Definition, equippedWeapon?.Level ?? 0, hero.Strength);
-            return (true, MathF.Max(0.25f, attackDelay), false, null, null);
+            var baseAttackDelay = EquipmentRules.ComputeWeaponDelayFactor(equippedWeapon?.Definition, equippedWeapon?.Level ?? 0, hero.EffectiveStrength);
+            var furorMult = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
+            var chillMult = BuffRules.ComputeChillSpeedMultiplier(hero.Buffs);
+            var attackDelay = baseAttackDelay / MathF.Max(0.25f, furorMult * chillMult);
+            return (true, MathF.Max(0.20f, attackDelay), false, null, null);
         }
 
         // 2. 地形通行性校验（允许主动踩上可见陷阱，但不可踩深渊/墙）
@@ -449,7 +467,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         TryPickupAtCell(runId, dungeon, floor, hero, targetCell, feedback);
-        TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, targetCell, rng, feedback);
+        if (!BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))
+            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, targetCell, rng, feedback);
 
         if (hero.IsAlive)
         {
@@ -465,8 +484,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         dungeon.TouchMutation(runId);
         var armor = hero.EquippedArmor;
-        var moveTime = EquipmentRules.ComputeArmorMoveDelayMultiplier(armor?.Definition, armor?.Level ?? 0, hero.Strength);
-        return (true, moveTime, false, null, null);
+        var baseMoveTime = EquipmentRules.ComputeArmorMoveDelayMultiplier(armor?.Definition, armor?.Level ?? 0, hero.EffectiveStrength);
+        var hasteRingMult = WandAndRingRules.ComputeHasteSpeedMultiplier(hero.Belongings);
+        var hasteBuffMult = BuffRules.HasBuff(hero.Buffs, BuffKind.Haste) ? 3.0f : 1.0f;
+        var moveChillMult = BuffRules.ComputeChillSpeedMultiplier(hero.Buffs);
+        var moveTime = baseMoveTime / MathF.Max(0.25f, hasteRingMult * hasteBuffMult * moveChillMult);
+        return (true, MathF.Max(0.15f, moveTime), false, null, null);
     }
 
     private void ResolveHeroAttack(
@@ -484,8 +507,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var weapon = hero.EquippedWeapon;
         var weaponDef = weapon?.Definition;
         var weaponLvl = weapon?.Level ?? 0;
-        var effectiveAtk = hero.AttackSkill * EquipmentRules.ComputeWeaponAccuracyFactor(weaponDef, weaponLvl, hero.Strength);
-        var excessStrMax = EquipmentRules.ComputeWeaponExcessStrBonusMax(weaponDef, weaponLvl, hero.Strength);
+        var accMult = EquipmentRules.ComputeWeaponAccuracyFactor(weaponDef, weaponLvl, hero.EffectiveStrength)
+                      * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings)
+                      * (BuffRules.HasBuff(hero.Buffs, BuffKind.Bless) ? 1.25f : 1f);
+        var effectiveAtk = hero.AttackSkill * accMult;
+        var excessStrMax = EquipmentRules.ComputeWeaponExcessStrBonusMax(weaponDef, weaponLvl, hero.EffectiveStrength);
         var surpriseFloor = weaponDef?.SurpriseDamageFloorRatio ?? 0.5f;
         var effectiveMobDef = mob.IsEnraged ? (int)(mob.DefenseSkill * 1.5f) : mob.DefenseSkill;
 
@@ -517,16 +543,28 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return;
         }
 
-        mob.Hp = Math.Max(0, mob.Hp - outcome.Damage);
+        var finalDamage = outcome.Damage;
+        if (weaponDef is not null && WandAndRingRules.HasEquippedRing(hero.Belongings, ItemDefinitionId.RingForce))
+        {
+            var (fMin, fMax) = WandAndRingRules.ComputeForceArmedBonusRange(hero.Belongings, weaponDef.Tier);
+            finalDamage = Math.Max(0, finalDamage + rng.NormalIntRange(fMin, fMax));
+        }
+
+        BuffRules.RemoveBuff(mob.Buffs, BuffKind.Frost);
+        BuffRules.RemoveBuff(mob.Buffs, BuffKind.Terror);
+        if (BuffRules.HasBuff(mob.Buffs, BuffKind.Paralysis) && rng.NextInt(3) == 0)
+            BuffRules.RemoveBuff(mob.Buffs, BuffKind.Paralysis);
+
+        mob.Hp = Math.Max(0, mob.Hp - finalDamage);
         if (outcome.Surprise)
         {
-            dungeon.AppendLog(runId, $"_突袭！_ 你对 {mob.NameZh} 造成了 _{outcome.Damage}_ 点伤害。");
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroSurpriseHit, hero.Cell, mob.Cell, outcome.Damage, $"突袭 -{outcome.Damage}!"));
+            dungeon.AppendLog(runId, $"_突袭！_ 你对 {mob.NameZh} 造成了 _{finalDamage}_ 点伤害。");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroSurpriseHit, hero.Cell, mob.Cell, finalDamage, $"突袭 -{finalDamage}!"));
         }
         else
         {
-            dungeon.AppendLog(runId, $"你击中了 {mob.NameZh}，造成 {outcome.Damage} 点伤害。");
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, mob.Cell, outcome.Damage, $"-{outcome.Damage}"));
+            dungeon.AppendLog(runId, $"你击中了 {mob.NameZh}，造成 {finalDamage} 点伤害。");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, mob.Cell, finalDamage, $"-{finalDamage}"));
         }
 
         if (!mob.IsAlive)
@@ -631,7 +669,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         if (hero.Level <= mob.MaxExpLevel && mob.ExpReward > 0)
         {
+            var maxExpBefore = CombatRules.MaxExpForLevel(hero.Level);
             hero.Exp += mob.ExpReward;
+            AdvanceRingPassiveIdentification(runId, dungeon, hero, mob.ExpReward, maxExpBefore, feedback);
             CheckHeroLevelUp(runId, dungeon, hero, feedback);
         }
 
@@ -649,7 +689,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 Kind = GroundItemKind.UpgradeScroll,
                 DefinitionId = ItemDefinitionId.ScrollUpgrade,
                 Quantity = 1,
-                Identified = true,
+                Identified = hero.Belongings.IsTypeIdentified(ItemDefinitionId.ScrollUpgrade),
                 Cell = mob.Cell
             });
             floor.Items.Add(new GroundItemState
@@ -658,7 +698,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 Kind = GroundItemKind.HealingPotion,
                 DefinitionId = ItemDefinitionId.PotionHealing,
                 Quantity = 1,
-                Identified = true,
+                Identified = hero.Belongings.IsTypeIdentified(ItemDefinitionId.PotionHealing),
                 Cell = mob.Cell
             });
             floor.Items.Add(new GroundItemState
@@ -670,11 +710,29 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 Identified = true,
                 Cell = mob.Cell
             });
+            // Boss 额外奖励一枚未鉴定法杖或戒指
+            var rewardWand = rng.NextInt(2) == 0;
+            var rewardId = rewardWand
+                ? ItemCatalog.AllWandIds[rng.NextInt(ItemCatalog.AllWandIds.Count)]
+                : ItemCatalog.AllRingIds[rng.NextInt(ItemCatalog.AllRingIds.Count)];
+            var rewardInst = new ItemInstance
+            {
+                ItemId = dungeon.AllocateItemId(runId),
+                DefinitionId = rewardId,
+                Quantity = 1,
+                Level = 1,
+                Identified = false,
+                Cursed = false
+            };
+            rewardInst.InitializeMagicState();
+            floor.Items.Add(GroundItemState.FromItemInstance(rewardInst, mob.Cell));
             return;
         }
 
+        var wealthMult = WandAndRingRules.ComputeWealthDropMultiplier(hero.Belongings);
+
         // 苍蝇群按代数衰减概率掉落治疗药水（1 / (6 * (generation + 1))）
-        if (mob.Kind == MobKind.Swarm && rng.NextFloat() < 1f / (6f * (mob.SplitGeneration + 1)))
+        if (mob.Kind == MobKind.Swarm && rng.NextFloat() < wealthMult / (6f * (mob.SplitGeneration + 1)))
         {
             floor.Items.Add(new GroundItemState
             {
@@ -682,13 +740,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 Kind = GroundItemKind.HealingPotion,
                 DefinitionId = ItemDefinitionId.PotionHealing,
                 Quantity = 1,
-                Identified = true,
+                Identified = hero.Belongings.IsTypeIdentified(ItemDefinitionId.PotionHealing),
                 Cell = mob.Cell
             });
         }
 
         // 巨蟹按原版 1/6 概率掉落食物补给
-        if (mob.Kind == MobKind.Crab && hero.Level <= mob.MaxExpLevel + 2 && rng.NextInt(6) == 0)
+        if (mob.Kind == MobKind.Crab && hero.Level <= mob.MaxExpLevel + 2 && rng.NextFloat() < wealthMult / 6f)
         {
             floor.Items.Add(new GroundItemState
             {
@@ -701,10 +759,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             });
         }
 
-        // 概率掉落金币
-        if (mob.Kind == MobKind.Gnoll || rng.NextInt(3) == 0)
+        // 概率掉落金币（受财富之戒倍率影响）
+        if (mob.Kind == MobKind.Gnoll || rng.NextFloat() < MathF.Min(0.95f, wealthMult / 3f))
         {
-            var goldAmt = rng.NextInt(5, 16) + floor.Depth * 3;
+            var goldAmt = (int)MathF.Round((rng.NextInt(5, 16) + floor.Depth * 3) * MathF.Max(1f, MathF.Sqrt(wealthMult)));
             floor.Items.Add(new GroundItemState
             {
                 ItemId = dungeon.AllocateItemId(runId),
@@ -723,8 +781,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             hero.Exp -= CombatRules.MaxExpForLevel(hero.Level);
             hero.Level++;
-            hero.MaxHp += 5;
-            hero.Hp = Math.Min(hero.MaxHp, hero.Hp + 5);
+            hero.UpdateMaxHpForRingsAndLevel(boostHp: true);
             hero.AttackSkill++;
             hero.DefenseSkill++;
             dungeon.AppendLog(runId, $"_升级！_ 你升到了第 _{hero.Level}_ 级，最大生命提升至 _{hero.MaxHp}_。");
@@ -784,7 +841,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteUseQuickItem(
         RunId runId,
         DungeonModel dungeon,
+        FloorRuntimeState floor,
         HeroState hero,
+        ActorModel actors,
+        SimulationModel simulation,
+        IRandomStream rng,
         QuickItemKind kind,
         List<DungeonFeedbackEvent> feedback)
     {
@@ -809,8 +870,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             {
                 var pot = hero.Belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.PotionHealing);
                 if (pot is null)
-                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包里没有治疗药水了。");
-                return ExecuteUseInventoryItem(runId, dungeon, hero, pot.ItemId, targetItemId: 0, feedback);
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包里没有治疗药剂了。");
+                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, pot.ItemId, targetItemId: 0, feedback);
             }
 
             case QuickItemKind.Ration:
@@ -818,15 +879,15 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 var food = hero.Belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.Ration);
                 if (food is null)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包里没有口粮了。");
-                return ExecuteUseInventoryItem(runId, dungeon, hero, food.ItemId, targetItemId: 0, feedback);
+                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, food.ItemId, targetItemId: 0, feedback);
             }
 
             case QuickItemKind.StrengthPotion:
             {
                 var strPot = hero.Belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.PotionStrength);
                 if (strPot is null)
-                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包里没有力量药水了。");
-                return ExecuteUseInventoryItem(runId, dungeon, hero, strPot.ItemId, targetItemId: 0, feedback);
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包里没有力量药剂了。");
+                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, strPot.ItemId, targetItemId: 0, feedback);
             }
 
             case QuickItemKind.UpgradeScroll:
@@ -837,7 +898,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 var defaultTarget = hero.EquippedWeapon?.ItemId ?? hero.EquippedArmor?.ItemId ?? 0;
                 if (defaultTarget == 0)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "没有可升级的武器或护甲。");
-                return ExecuteUseInventoryItem(runId, dungeon, hero, scroll.ItemId, defaultTarget, feedback);
+                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, scroll.ItemId, defaultTarget, feedback);
             }
 
             case QuickItemKind.IdentifyScroll:
@@ -845,10 +906,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 var scroll = hero.Belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.ScrollIdentify);
                 if (scroll is null)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包里没有鉴定卷轴了。");
-                var defaultTarget = hero.Belongings.EnumerateAllOwned().FirstOrDefault(i => !i.Identified)?.ItemId ?? 0;
+                var defaultTarget = hero.Belongings.EnumerateAllOwned().FirstOrDefault(i => IsIdentifyCandidate(i, hero.Belongings.Identification))?.ItemId ?? 0;
                 if (defaultTarget == 0)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "当前所有随身物品均已鉴定。");
-                return ExecuteUseInventoryItem(runId, dungeon, hero, scroll.ItemId, defaultTarget, feedback);
+                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, scroll.ItemId, defaultTarget, feedback);
             }
 
             default:
@@ -863,16 +924,27 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         int itemId,
         List<DungeonFeedbackEvent> feedback)
     {
+        var hadMightRing = WandAndRingRules.HasEquippedRing(hero.Belongings, ItemDefinitionId.RingMight);
         if (!hero.Belongings.TryEquipFromBackpack(itemId, out var equipped, out var errorZh) || equipped is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, errorZh);
 
         hero.JustMovedThroughDoor = false;
         var def = equipped.Definition;
-        var strReq = EquipmentRules.ComputeStrReq(def, equipped.Level);
-        var warning = hero.Strength < strReq ? $"（力量不足 {hero.Strength}/{strReq}，将受到超重惩罚！）" : string.Empty;
+        var hasMightRingNow = WandAndRingRules.HasEquippedRing(hero.Belongings, ItemDefinitionId.RingMight);
+        if (hadMightRing || hasMightRingNow)
+            hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
+
+        var idTable = hero.Belongings.Identification;
+        var displayName = equipped.FormatDisplayNameZh(idTable);
+        var warning = def.Category is ItemCategory.Weapon or ItemCategory.Armor
+            ? (hero.EffectiveStrength < EquipmentRules.ComputeStrReq(def, equipped.Level)
+                ? $"（力量不足 {hero.EffectiveStrength}/{EquipmentRules.ComputeStrReq(def, equipped.Level)}，将受到超重惩罚！）"
+                : string.Empty)
+            : string.Empty;
         var curseWarning = equipped.Cursed ? " 不好！它带有 _诅咒_，无法直接卸下！" : string.Empty;
-        dungeon.AppendLog(runId, $"你装备了 _{equipped.FormatDisplayNameZh()}_。{warning}{curseWarning}");
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.EquipmentChanged, hero.Cell, hero.Cell, 0, equipped.FormatDisplayNameZh()));
+        var verb = def.Category == ItemCategory.Ring ? "佩戴了" : "装备了";
+        dungeon.AppendLog(runId, $"你{verb} _{displayName}_。{warning}{curseWarning}");
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.EquipmentChanged, hero.Cell, hero.Cell, 0, displayName));
         dungeon.TouchMutation(runId);
         return (true, EquipmentRules.EquipTime, false, null, null);
     }
@@ -892,8 +964,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return (false, 0f, false, RunReasonCodes.InvalidTarget, errorZh);
 
         hero.JustMovedThroughDoor = false;
-        dungeon.AppendLog(runId, $"你卸下了 _{unequipped.FormatDisplayNameZh()}_。");
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.EquipmentChanged, hero.Cell, hero.Cell, 0, unequipped.FormatDisplayNameZh()));
+        var name = unequipped.FormatDisplayNameZh(hero.Belongings.Identification);
+        dungeon.AppendLog(runId, $"你卸下了 _{name}_。");
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.EquipmentChanged, hero.Cell, hero.Cell, 0, name));
         dungeon.TouchMutation(runId);
         return (true, EquipmentRules.EquipTime, false, null, null);
     }
@@ -901,7 +974,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteUseInventoryItem(
         RunId runId,
         DungeonModel dungeon,
+        FloorRuntimeState floor,
         HeroState hero,
+        ActorModel actors,
+        SimulationModel simulation,
+        IRandomStream rng,
         int itemId,
         int targetItemId,
         List<DungeonFeedbackEvent> feedback)
@@ -910,96 +987,24 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (item is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中找不到指定物品。");
 
-        switch (item.DefinitionId)
+        if (item.Definition.Category == ItemCategory.Potion)
+            return ExecuteDrinkPotion(runId, dungeon, floor, hero, actors, rng, item, feedback);
+
+        if (item.Definition.Category == ItemCategory.Scroll)
+            return ExecuteReadScroll(runId, dungeon, floor, hero, actors, simulation, rng, item, targetItemId, feedback);
+
+        if (item.DefinitionId == ItemDefinitionId.Ration)
         {
-            case ItemDefinitionId.PotionHealing:
-            {
-                hero.Belongings.TryConsumeOneFromBackpack(itemId, out _);
-                hero.Belongings.MarkTypeIdentified(ItemDefinitionId.PotionHealing);
-                hero.JustMovedThroughDoor = false;
-                var curedCount = BuffRules.CureByHealingPotion(hero.Buffs);
-                var healTotal = BuffRules.ComputePotionHealingTotal(hero.MaxHp);
-                BuffRules.ApplyHealing(hero.Buffs, healTotal, BuffRules.PotionHealingPercentPerTick, 0);
-                var cureNote = curedCount > 0 ? "并清除了流血/中毒状态，" : string.Empty;
-                dungeon.AppendLog(runId, $"你喝下一瓶 _治疗药水_，{cureNote}生命开始迅速恢复（总计约 _{healTotal}_ 点）！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, healTotal, "持续治疗"));
-                dungeon.TouchMutation(runId);
-                return (true, EquipmentRules.PotionDrinkTime, false, null, null);
-            }
-
-            case ItemDefinitionId.PotionStrength:
-            {
-                hero.Belongings.TryConsumeOneFromBackpack(itemId, out _);
-                hero.Belongings.MarkTypeIdentified(ItemDefinitionId.PotionStrength);
-                hero.JustMovedThroughDoor = false;
-                hero.Strength++;
-                dungeon.AppendLog(runId, $"你饮下 _力量药水_，力量永久提升至 _{hero.Strength}_！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.StrengthIncreased, hero.Cell, hero.Cell, hero.Strength, "力量 +1!"));
-                dungeon.TouchMutation(runId);
-                return (true, EquipmentRules.PotionDrinkTime, false, null, null);
-            }
-
-            case ItemDefinitionId.Ration:
-            {
-                hero.Belongings.TryConsumeOneFromBackpack(itemId, out _);
-                hero.JustMovedThroughDoor = false;
-                BuffRules.AffectHunger(hero.Hunger, HeroHungerState.RationEnergy, hero.MaxHp);
-                dungeon.AppendLog(runId, "你吃下一份 _口粮_（耗时 3 回合），饥饿感大大缓解。");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffCleared, hero.Cell, hero.Cell, 0, "饱食恢复"));
-                dungeon.TouchMutation(runId);
-                return (true, EquipmentRules.FoodEatTime, false, null, null);
-            }
-
-            case ItemDefinitionId.ScrollUpgrade:
-            {
-                var target = hero.Belongings.FindOwnedAnywhere(targetItemId);
-                if (target is null || !target.Definition.Upgradable)
-                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件可升级的武器或护甲。");
-
-                hero.Belongings.TryConsumeOneFromBackpack(itemId, out _);
-                hero.Belongings.MarkTypeIdentified(ItemDefinitionId.ScrollUpgrade);
-                hero.JustMovedThroughDoor = false;
-
-                var oldStr = EquipmentRules.ComputeStrReq(target.Definition, target.Level);
-                var wasCursed = target.Cursed;
-                target.Level++;
-                target.Cursed = false;
-                target.Identified = true;
-                var newStr = EquipmentRules.ComputeStrReq(target.Definition, target.Level);
-                var strNote = newStr < oldStr ? $"，力量需求降至 _{newStr}_" : string.Empty;
-                var curseNote = wasCursed ? "并清除了诅咒" : string.Empty;
-
-                dungeon.AppendLog(runId, $"_升级卷轴_ 强化了 _{target.FormatDisplayNameZh()}_{curseNote}{strNote}！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemUpgraded, hero.Cell, hero.Cell, target.Level, $"+{target.Level}!"));
-                dungeon.TouchMutation(runId);
-                return (true, EquipmentRules.ScrollReadTime, false, null, null);
-            }
-
-            case ItemDefinitionId.ScrollIdentify:
-            {
-                var target = hero.Belongings.FindOwnedAnywhere(targetItemId);
-                if (target is null)
-                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件需要鉴定的物品。");
-                if (target.Identified)
-                    return (false, 0f, false, RunReasonCodes.InvalidTarget, $"{target.FormatDisplayNameZh()} 已经鉴定过了。");
-
-                hero.Belongings.TryConsumeOneFromBackpack(itemId, out _);
-                hero.Belongings.MarkTypeIdentified(ItemDefinitionId.ScrollIdentify);
-                hero.JustMovedThroughDoor = false;
-
-                target.Identified = true;
-                if (!target.Definition.Upgradable)
-                    hero.Belongings.MarkTypeIdentified(target.DefinitionId);
-
-                dungeon.AppendLog(runId, $"_鉴定卷轴_ 揭示了 _{target.FormatDisplayNameZh()}_ 的真实属性。");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, target.Level, "已鉴定"));
-                dungeon.TouchMutation(runId);
-                return (true, EquipmentRules.ScrollReadTime, false, null, null);
-            }
-
-            default:
-                return (false, 0f, false, RunReasonCodes.InvalidTarget, $"{item.FormatDisplayNameZh()} 不能直接使用。");
+            hero.Belongings.TryConsumeOneFromBackpack(itemId, out _);
+            hero.JustMovedThroughDoor = false;
+            BuffRules.AffectHunger(hero.Hunger, HeroHungerState.RationEnergy, hero.MaxHp);
+            dungeon.AppendLog(runId, "你吃下一份 _口粮_（耗时 3 回合），饥饿感大大缓解。");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffCleared, hero.Cell, hero.Cell, 0, "饱食恢复"));
+            dungeon.TouchMutation(runId);
+            return (true, EquipmentRules.FoodEatTime, false, null, null);
         }
+
+        return (false, 0f, false, RunReasonCodes.InvalidTarget, $"{item.FormatDisplayNameZh(hero.Belongings.Identification)} 不能直接使用。");
     }
 
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteDropItem(
@@ -1011,13 +1016,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         int quantity,
         List<DungeonFeedbackEvent> feedback)
     {
-        if (!hero.Belongings.TrySplitOrRemoveFromBackpack(itemId, quantity, () => dungeon.AllocateItemId(runId), out var dropped) || dropped is null)
+        if (!hero.Belongings.TrySplitOrRemoveFromBackpack(itemId, quantity, () => dungeon.AllocateItemId(runId), out var dropped, convertToPlaceholderOnEmpty: false) || dropped is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "无法丢弃指定数量的物品。");
 
         hero.JustMovedThroughDoor = false;
         floor.Items.Add(GroundItemState.FromItemInstance(dropped, hero.Cell));
-        dungeon.AppendLog(runId, $"你将 _{dropped.FormatDisplayNameZh()}_ 放到了脚下地面。");
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.EquipmentChanged, hero.Cell, hero.Cell, dropped.Quantity, $"丢弃 {dropped.FormatDisplayNameZh()}"));
+        var name = dropped.FormatDisplayNameZh(hero.Belongings.Identification);
+        dungeon.AppendLog(runId, $"你将 _{name}_ 放到了脚下地面。");
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.EquipmentChanged, hero.Cell, hero.Cell, dropped.Quantity, $"丢弃 {name}"));
         dungeon.TouchMutation(runId);
         return (true, EquipmentRules.DropTime, false, null, null);
     }
@@ -1042,8 +1048,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中未找到指定的投掷物品。");
 
         var isMissile = sourceStack.Definition.Category == ItemCategory.MissileWeapon;
+        var isPotion = sourceStack.Definition.Category == ItemCategory.Potion;
         var isStackedThrow = sourceStack.Quantity > 1;
-        if (!hero.Belongings.TrySplitOrRemoveFromBackpack(itemId, 1, () => dungeon.AllocateItemId(runId), out var thrown) || thrown is null)
+        if (!hero.Belongings.TrySplitOrRemoveFromBackpack(itemId, 1, () => dungeon.AllocateItemId(runId), out var thrown, convertToPlaceholderOnEmpty: true) || thrown is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "无法取出投掷物品。");
 
         var parentStack = isStackedThrow ? sourceStack : null;
@@ -1060,30 +1067,46 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         hero.JustMovedThroughDoor = false;
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, hero.Cell, hitCell, 0, def.Id));
 
+        // 投掷药剂：落点玻璃瓶碎裂，触发有害/净化药剂 3x3 区域效果并鉴定有害药剂。
+        if (isPotion)
+        {
+            if (def.HarmfulPotion)
+                BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+            ShatterPotionAtCell(runId, dungeon, floor, hero, actors, def.Id, hitCell, rng, feedback);
+            dungeon.TouchMutation(runId);
+            return (true, EquipmentRules.ThrowTime, false, null, null);
+        }
+
         var targetMob = FindAliveMobAt(floor, hitCell);
         if (!isMissile || targetMob is null)
         {
             floor.Items.Add(GroundItemState.FromItemInstance(thrown, hitCell));
-            dungeon.AppendLog(runId, $"你将 _{def.NameZh}_ 掷向了远处。");
+            dungeon.AppendLog(runId, $"你将 _{thrown.FormatDisplayNameZh(hero.Belongings.Identification)}_ 掷向了远处。");
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
             dungeon.TouchMutation(runId);
             return (true, EquipmentRules.ThrowTime, false, null, null);
         }
 
-        // 命中判定（距离 1 为 0.5x，距离 >= 2 为 1.5x；飞刀远程突袭享受 75% 伤害下限）
+        // 命中判定（距离 1 为 0.5x，距离 >= 2 为 1.5x；融合精准/神射/狂怒之戒与隐形突袭）
+        var wasInvisible = BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+        var sharpLvlBonus = WandAndRingRules.ComputeSharpshootingLevelBonus(hero.Belongings);
+        var effectiveMissileLvl = Math.Max(0, thrown.Level + sharpLvlBonus);
         var isAdjacent = IsAdjacent(floor.Size, hero.Cell, targetMob.Cell);
-        var effectiveAtk = hero.AttackSkill * EquipmentRules.ComputeMissileAccuracyFactor(def, thrown.Level, hero.Strength, isAdjacent);
-        var excessStrMax = EquipmentRules.ComputeMissileExcessStrBonusMax(def, thrown.Level, hero.Strength);
-        var canSurprise = EquipmentRules.CanMissileSurpriseAttack(def, thrown.Level, hero.Strength);
-        var isSurprise = canSurprise && (targetMob.AiState == MobAiState.Sleeping || !targetMob.SawHeroLastTurn);
+        var accMult = EquipmentRules.ComputeMissileAccuracyFactor(def, effectiveMissileLvl, hero.EffectiveStrength, isAdjacent)
+                      * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings)
+                      * (BuffRules.HasBuff(hero.Buffs, BuffKind.Bless) ? 1.25f : 1f);
+        var effectiveAtk = hero.AttackSkill * accMult;
+        var excessStrMax = EquipmentRules.ComputeMissileExcessStrBonusMax(def, effectiveMissileLvl, hero.EffectiveStrength);
+        var canSurprise = EquipmentRules.CanMissileSurpriseAttack(def, effectiveMissileLvl, hero.EffectiveStrength);
+        var isSurprise = canSurprise && (wasInvisible || targetMob.AiState == MobAiState.Sleeping || !targetMob.SawHeroLastTurn);
         var effectiveMobDef = targetMob.IsEnraged ? (int)(targetMob.DefenseSkill * 1.5f) : targetMob.DefenseSkill;
 
         var outcome = CombatRules.RollAttack(
             rng,
             effectiveAtk,
             effectiveMobDef,
-            EquipmentRules.ComputeMissileMin(def, thrown.Level),
-            EquipmentRules.ComputeMissileMax(def, thrown.Level),
+            EquipmentRules.ComputeMissileMin(def, effectiveMissileLvl),
+            EquipmentRules.ComputeMissileMax(def, effectiveMissileLvl),
             targetMob.DrMax,
             surpriseAttack: isSurprise,
             excessStrBonusMax: excessStrMax,
@@ -1097,6 +1120,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (targetMob.IsBoss)
             EnsureBossFloorLocked(runId, dungeon, floor, targetMob, feedback);
 
+        var furorMult = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
+        var throwDelay = EquipmentRules.ComputeMissileDelayFactor(def, effectiveMissileLvl, hero.EffectiveStrength) / MathF.Max(0.25f, furorMult);
+
         if (!outcome.Hit)
         {
             floor.Items.Add(GroundItemState.FromItemInstance(thrown, hitCell));
@@ -1104,9 +1130,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, targetMob.Cell, 0, "闪避"));
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
             dungeon.TouchMutation(runId);
-            return (true, MathF.Max(0.25f, EquipmentRules.ComputeMissileDelayFactor(def, thrown.Level, hero.Strength)), false, null, null);
+            return (true, MathF.Max(0.20f, throwDelay), false, null, null);
         }
 
+        BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Frost);
+        BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Terror);
         targetMob.Hp = Math.Max(0, targetMob.Hp - outcome.Damage);
         if (outcome.Surprise)
         {
@@ -1119,8 +1147,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, targetMob.Cell, outcome.Damage, $"-{outcome.Damage}"));
         }
 
-        // 原版 MissileWeapon.decrementDurability：从堆叠投出时扣母堆耐久，损毁时重置母堆耐久为 100 且当前掷出物破碎。
-        var durPerUse = EquipmentRules.ComputeMissileDurabilityPerUse(def, thrown.Level);
+        // 原版 MissileWeapon.decrementDurability（受神射之戒 1.25^bonus 耐久加成减免消耗）
+        var sharpDurMult = MathF.Max(0.25f, WandAndRingRules.ComputeSharpshootingDurabilityMultiplier(hero.Belongings));
+        var durPerUse = EquipmentRules.ComputeMissileDurabilityPerUse(def, thrown.Level) / sharpDurMult;
         var survived = true;
         if (durPerUse > 0f)
         {
@@ -1173,8 +1202,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         dungeon.TouchMutation(runId);
-        var delay = EquipmentRules.ComputeMissileDelayFactor(def, thrown.Level, hero.Strength);
-        return (true, MathF.Max(0.25f, delay), false, null, null);
+        return (true, MathF.Max(0.20f, throwDelay), false, null, null);
     }
 
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) TransitionToDepth(
@@ -1206,7 +1234,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         hero.Cell = arrivingFromAbove ? targetFloor.EntranceCell : targetFloor.ExitCell;
         hero.JustMovedThroughDoor = false;
 
-        RecomputeHeroFov(targetFloor, hero.Cell);
+        RecomputeHeroFov(targetFloor, hero);
         RebuildActorScheduleForCurrentFloor(runId, simulation, actors, dungeon);
 
         dungeon.AppendLog(runId, arrivingFromAbove
@@ -1231,7 +1259,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var floor = dungeon.CurrentFloor;
 
         // 先刷新 Hero 行动后的 FOV，供本轮怪物感知判定使用。
-        RecomputeHeroFov(floor, hero.Cell);
+        RecomputeHeroFov(floor, hero);
 
         if (!hero.IsAlive)
         {
@@ -1311,6 +1339,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (regen > 0)
                 hero.Hp += regen;
 
+            // 法杖随回合自然充能（结合能量之戒与充能卷轴 Buff，饿晕时暂停自然充能）
+            TickWandRechargesOneTurn(hero);
+
             // 饥饿度与饿晕扣血（Boss 封锁楼层期间按原版 LockedFloor 暂停饥饿消耗）
             if (!floor.IsLocked)
             {
@@ -1320,8 +1351,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     break;
             }
 
-            // 流血 / 燃烧 / 中毒 / 苛性淤泥结算（按原版检查踩水熄灭与清洗）
+            // 流血 / 燃烧 / 中毒 / 苛性淤泥及持续状态结算（结合元素之戒抗性与踩水熄灭/清洗）
             var onWater = floor.Terrain[hero.Cell] == TerrainType.Water;
+            var elemResMult = WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings);
             for (var i = hero.Buffs.Count - 1; i >= 0; i--)
             {
                 var buff = hero.Buffs[i];
@@ -1329,10 +1361,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     continue;
 
                 var bRes = BuffRules.TickBuffOneTurn(buff, floor.Depth, onWater, rng);
-                if (bRes.Damage > 0)
+                var effectiveBuffDmg = bRes.Damage;
+                if (effectiveBuffDmg > 0 && buff.Kind is BuffKind.Burning or BuffKind.Poison or BuffKind.Ooze)
+                    effectiveBuffDmg = Math.Max(0, (int)MathF.Round(effectiveBuffDmg * elemResMult));
+
+                if (effectiveBuffDmg > 0)
                 {
-                    hero.Hp = Math.Max(0, hero.Hp - bRes.Damage);
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, bRes.Damage, $"{buff.NameZh} -{bRes.Damage}"));
+                    hero.Hp = Math.Max(0, hero.Hp - effectiveBuffDmg);
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, effectiveBuffDmg, $"{buff.NameZh} -{effectiveBuffDmg}"));
                     if (!hero.IsAlive)
                     {
                         var cause = $"你在下水道第 {dungeon.CurrentDepth} 层因{buff.NameZh}而倒下。";
@@ -1440,6 +1476,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         IRandomStream rng,
         List<DungeonFeedbackEvent> feedback)
     {
+        // 冰冻或麻痹状态下的怪物本回合无法行动（等待状态自然衰减或受击破冰）
+        if (BuffRules.HasBuff(mob.Buffs, BuffKind.Frost) || BuffRules.HasBuff(mob.Buffs, BuffKind.Paralysis))
+            return 1.0f;
+
         // 原版 Goo.act：非飞行状态下站在积水格上每回合回复 1 点生命。
         if (mob.Kind == MobKind.Goo && !mob.Flying && floor.Terrain[mob.Cell] == TerrainType.Water && mob.Hp < mob.MaxHp)
         {
@@ -1449,11 +1489,58 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             dungeon.TouchMutation(runId);
         }
 
-        var canSeeHero = floor.Visibility.IsVisible(mob.Cell) && ChebyshevDistance(floor.Size, mob.Cell, hero.Cell) <= 8;
+        var heroInvisible = BuffRules.HasBuff(hero.Buffs, BuffKind.Invisibility);
+        var mobBlinded = BuffRules.HasBuff(mob.Buffs, BuffKind.Blindness);
+        var distToHero = ChebyshevDistance(floor.Size, mob.Cell, hero.Cell);
+        var canSeeHero = !heroInvisible
+                         && floor.Visibility.IsVisible(mob.Cell)
+                         && distToHero <= (mobBlinded ? 1 : 8);
+
+        var moveTime = 1.0f / MathF.Max(0.20f, mob.MoveSpeed * BuffRules.ComputeChillSpeedMultiplier(mob.Buffs));
+
+        // 恐惧状态：非 Boss 怪物沿远离英雄方向逃窜
+        if (BuffRules.HasBuff(mob.Buffs, BuffKind.Terror) && !mob.IsBoss)
+        {
+            mob.PumpedUp = 0;
+            mob.SawHeroLastTurn = false;
+            var pt = floor.Size.CellToPoint(mob.Cell);
+            var bestCell = -1;
+            var bestDist = distToHero;
+            for (var dy = -1; dy <= 1; dy++)
+            for (var dx = -1; dx <= 1; dx++)
+            {
+                if (dx == 0 && dy == 0) continue;
+                var nx = pt.X + dx;
+                var ny = pt.Y + dy;
+                if (!floor.Size.ContainsPoint(nx, ny)) continue;
+                var cand = floor.Size.PointToCell(nx, ny);
+                var cFlags = TerrainRules.GetBaseFlags(floor.Terrain[cand]);
+                var allowed = (cFlags & TerrainFlags.Passable) != 0 || (mob.Flying && (cFlags & TerrainFlags.Avoid) != 0);
+                if (!allowed || cand == hero.Cell || FindAliveMobAt(floor, cand) is not null) continue;
+                var d = ChebyshevDistance(floor.Size, cand, hero.Cell);
+                if (d > bestDist)
+                {
+                    bestDist = d;
+                    bestCell = cand;
+                }
+            }
+            if (bestCell >= 0)
+            {
+                FaceTowards(floor.Size, mob, bestCell);
+                mob.Cell = bestCell;
+                if (floor.Terrain[bestCell] == TerrainType.Door)
+                    floor.Terrain[bestCell] = TerrainType.OpenDoor;
+                if (!mob.Flying)
+                    TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, bestCell, rng, feedback);
+                dungeon.TouchMutation(runId);
+                return moveTime;
+            }
+            return 1.0f;
+        }
 
         if (mob.AiState == MobAiState.Sleeping)
         {
-            if (canSeeHero && (ChebyshevDistance(floor.Size, mob.Cell, hero.Cell) <= 4 || mob.IsBoss || rng.NextInt(3) == 0))
+            if (canSeeHero && (distToHero <= 4 || mob.IsBoss || rng.NextInt(3) == 0))
             {
                 mob.AiState = MobAiState.Hunting;
                 mob.TargetCell = hero.Cell;
@@ -1480,8 +1567,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         if (mob.AiState != MobAiState.Hunting && mob.PumpedUp > 0)
             mob.PumpedUp = 0;
-
-        var moveTime = 1.0f / MathF.Max(0.25f, mob.MoveSpeed);
 
         if (mob.AiState == MobAiState.Hunting)
         {
@@ -1629,13 +1714,16 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var armorLvl = armor?.Level ?? 0;
         var weaponDef = hero.EquippedWeapon?.Definition;
         var weaponLvl = hero.EquippedWeapon?.Level ?? 0;
-        var weaponEnc = EquipmentRules.ComputeWeaponEncumbrance(weaponDef, weaponLvl, hero.Strength);
+        var weaponEnc = EquipmentRules.ComputeWeaponEncumbrance(weaponDef, weaponLvl, hero.EffectiveStrength);
         var weaponDefBonus = weaponDef is not null && weaponDef.DefenseBonus > 0
             ? Math.Max(0, weaponDef.DefenseBonus - 2 * weaponEnc)
             : 0;
 
-        var effectiveHeroDef = hero.DefenseSkill * EquipmentRules.ComputeArmorEvasionMultiplier(armorDef, armorLvl, hero.Strength);
-        var armorDrPenalty = EquipmentRules.ComputeArmorDrPenalty(armorDef, armorLvl, hero.Strength);
+        var evasionMult = EquipmentRules.ComputeArmorEvasionMultiplier(armorDef, armorLvl, hero.EffectiveStrength)
+                          * WandAndRingRules.ComputeEvasionMultiplier(hero.Belongings)
+                          * (BuffRules.HasBuff(hero.Buffs, BuffKind.Bless) ? 1.25f : 1f);
+        var effectiveHeroDef = hero.DefenseSkill * evasionMult;
+        var armorDrPenalty = EquipmentRules.ComputeArmorDrPenalty(armorDef, armorLvl, hero.EffectiveStrength);
 
         var mobAtkSkill = mob.Kind == MobKind.Goo
             ? (mob.IsEnraged ? 15 : 10) * (isPumpedSlam ? 2 : 1)
@@ -1670,16 +1758,20 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return;
         }
 
-        hero.Hp = Math.Max(0, hero.Hp - outcome.Damage);
+        var tenacityMult = WandAndRingRules.ComputeTenacityDamageMultiplier(hero.Belongings, hero.Hp, hero.MaxHp);
+        var finalDamage = Math.Max(0, (int)MathF.Round(outcome.Damage * tenacityMult));
+        BuffRules.RemoveBuff(hero.Buffs, BuffKind.Frost);
+
+        hero.Hp = Math.Max(0, hero.Hp - finalDamage);
         dungeon.AppendLog(runId, isPumpedSlam
-            ? $"_{mob.NameZh}释放蓄力猛击！_ 对你造成了 _{outcome.Damage}_ 点巨额伤害！"
-            : $"{mob.NameZh} 攻击了你，造成 _{outcome.Damage}_ 点伤害。");
+            ? $"_{mob.NameZh}释放蓄力猛击！_ 对你造成了 _{finalDamage}_ 点巨额伤害！"
+            : $"{mob.NameZh} 攻击了你，造成 _{finalDamage}_ 点伤害。");
         feedback.Add(new DungeonFeedbackEvent(
             DungeonFeedbackKind.MobAttackHit,
             mob.Cell,
             hero.Cell,
-            outcome.Damage,
-            isPumpedSlam ? $"猛击 -{outcome.Damage}!" : $"-{outcome.Damage}"));
+            finalDamage,
+            isPumpedSlam ? $"猛击 -{finalDamage}!" : $"-{finalDamage}"));
 
         // 原版 Goo.attackProc：命中时 1/3 概率附加 20 回合苛性淤泥（踩水洗净）。
         if (mob.Kind == MobKind.Goo && hero.IsAlive && rng.NextInt(3) == 0)
@@ -1744,14 +1836,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     var instance = item.ToItemInstance();
                     if (hero.Belongings.TryCollect(instance))
                     {
-                        var label = instance.FormatDisplayNameZh(hero.Belongings.IsTypeIdentified(instance.DefinitionId));
+                        var label = instance.FormatDisplayNameZh(hero.Belongings.Identification);
                         dungeon.AppendLog(runId, $"拾取了 _{label}_。");
                         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, instance.Quantity, label));
                         floor.Items.RemoveAt(i);
                     }
                     else
                     {
-                        var label = instance.FormatDisplayNameZh(hero.Belongings.IsTypeIdentified(instance.DefinitionId));
+                        var label = instance.FormatDisplayNameZh(hero.Belongings.Identification);
                         dungeon.AppendLog(runId, $"背包已满（{HeroBelongingsState.BackpackCapacity}/{HeroBelongingsState.BackpackCapacity}），无法拾取 _{label}_。");
                     }
                     break;
@@ -1810,17 +1902,17 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         foreach (var itemSpec in data.GroundItems)
         {
-            state.Items.Add(new GroundItemState
+            var inst = new ItemInstance
             {
                 ItemId = dungeon.HasActiveDungeon ? dungeon.AllocateItemId(runId) : state.Items.Count + 1,
-                Kind = itemSpec.Kind,
                 DefinitionId = itemSpec.ResolvedDefinitionId,
                 Quantity = itemSpec.Quantity,
                 Level = itemSpec.Level,
                 Identified = itemSpec.Identified,
-                Cursed = itemSpec.Cursed,
-                Cell = itemSpec.Cell
-            });
+                Cursed = itemSpec.Cursed
+            };
+            inst.InitializeMagicState();
+            state.Items.Add(GroundItemState.FromItemInstance(inst, itemSpec.Cell));
         }
 
         return state;
@@ -1849,11 +1941,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         simulation.SetClockAndActor(runId, now, hero.ActorId, SimulationPhase.AwaitingInput);
     }
 
-    private static void RecomputeHeroFov(FloorRuntimeState floor, int heroCell)
+    private static void RecomputeHeroFov(FloorRuntimeState floor, HeroState hero)
     {
         var flags = TerrainRules.BuildFlagMap(floor.Terrain);
         var losBlocking = TerrainRules.BuildLosBlockingMask(flags);
-        var visible = ShadowCaster.CastShadow(floor.Size, heroCell, losBlocking, CombatRules.DefaultHeroViewDistance);
+        var viewDist = BuffRules.HasBuff(hero.Buffs, BuffKind.Blindness) ? 1 : CombatRules.DefaultHeroViewDistance;
+        var visible = ShadowCaster.CastShadow(floor.Size, hero.Cell, losBlocking, viewDist);
         floor.Visibility.ApplyCurrentFov(visible.AsSpan());
     }
 
