@@ -1,6 +1,6 @@
 # Gemini neon 主力执行与 Codex 验收协议
 
-当前分支职责、临时工作树退出条件与恢复方式见[分支管理记录](branches.md)。当前实现与验收状态见[实现台账](implementation-status.md)。
+当前实现与验收状态见[实现台账](implementation-status.md)。
 
 ## 分工
 

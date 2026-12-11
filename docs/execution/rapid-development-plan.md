@@ -60,7 +60,7 @@ FAST-002–005 是排序，不是编码授权；激活时才发布完整接口�
 3. 提交拆成可审查职责；报告必须有命令、退出码、原版依据、支持子集和缺口。
 4. Codex 独立复验当前包与受影响集成边界，通过后更新单一台账并解锁下包。不得把未验收整包合入 main。
 
-2026-12-11 分支整理后，本计划已收拢至 `gemini-neon/m1-core-accelerated`，当前执行目录为 `E:/project/GitHub/My-Shattered-Pixel-Dungeon`；保留目录内 `project.godot` 的未提交修改。原计划与标题页临时工作树已结束，恢复引用与历史验证证据见[分支管理记录](branches.md)。旧 `spd-m102a` 路径也不再作为执行入口。
+当前开发分支为 `dev`，执行目录为 `E:/project/GitHub/My-Shattered-Pixel-Dungeon`。
 
 ## 如何判断真的在加速
 

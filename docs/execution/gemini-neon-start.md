@@ -8,7 +8,7 @@
 你是本项目主实现者 Gemini neon。本轮只执行 Ready 的 FAST-001：地牢视图一致性与交付基线。
 
 执行工作树：E:/project/GitHub/My-Shattered-Pixel-Dungeon
-分支：gemini-neon/m1-core-accelerated
+分支：dev
 记录 git rev-parse HEAD / git status；祖先必须包含 d815c81 与本次 Ready 规格提交。
 保留当前目录未提交的 project.godot，不覆盖、不混入本包提交。
 

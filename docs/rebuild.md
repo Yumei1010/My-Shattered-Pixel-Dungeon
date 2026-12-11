@@ -8,7 +8,7 @@
 
 ## 归档与本地恢复
 
-- Git 归档分支：`codex/archive-legacy-202608`，保留旧 `main` 全部提交。
+- Git 归档标签：`archive/legacy-202608`，保留旧 `main` 全部提交。
 - 旧远端 `develop`：`84983df9b96648bab4f672a5cd1ffb43aaca6e41`，本次保留，不删除、不重写。
 - 外部备份目录：`C:/Users/0/.codex/backups/My-Shattered-Pixel-Dungeon/2026-12-08-rebuild/`。
 
@@ -23,8 +23,8 @@
 查看旧代码可执行：
 
 ```powershell
-git log codex/archive-legacy-202608
-git show codex/archive-legacy-202608:scripts/dungeon/LevelGenerator.cs
+git log archive/legacy-202608
+git show archive/legacy-202608:scripts/dungeon/LevelGenerator.cs
 ```
 
 独立恢复历史，不覆盖当前工作目录：
