@@ -1,3 +1,11 @@
+/*
+ * Title UI fade behavior follows Shattered Pixel Dungeon TitleScene.java,
+ * fixed commit 0fbf411d7e785c4cd99e2459d5361e2c534d65f6.
+ * Pixel Dungeon Copyright (C) 2012-2015 Oleg Dolya
+ * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
+ * Licensed under GNU General Public License v3.0 or later (GPL-3.0-or-later).
+ */
+
 using GFramework.Core.Extensions;
 using GFramework.Core.SourceGenerators.Abstractions.Logging;
 using GFramework.Core.SourceGenerators.Abstractions.Rule;
@@ -15,13 +23,17 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 /// <summary>
 /// 复刻原版桌面端 TitleScene.java（960x600 3x 像素比例）：
-/// 视差滚动画布、脉冲发光主横幅、双侧火把、2+3+3 Chrome 按钮网格、右下版本号、右上退出与左下界面淡隐按钮，
+/// 视差滚动画布、脉冲发光主横幅、双侧火把、2+3+3 Chrome 按钮网格、右下版本号、右上退出与底部居中的界面淡隐按钮，
 /// 并支持通过 RunPersistenceSystem 查询本地存档摘要、继续冒险或诊断损坏存档。
 /// </summary>
 [Log]
 [ContextAware]
 public partial class TitlePage : Control
 {
+    private const double UiFadeDuration = 0.5;
+
+    private enum TitleUiState { Visible, FadingOut, Hidden, FadingIn }
+
     private readonly CosmeticRandomProvider _torchNoise = new(9001);
 
     private Control _uiLayer = null!;
@@ -34,7 +46,8 @@ public partial class TitlePage : Control
 
     private float _glowPhase;
     private float _torchTimer;
-    private bool _uiHidden;
+    private TitleUiState _uiState;
+    private Tween? _uiFadeTween;
 
     private bool _initialized;
     private RequestId? _summaryRequestId;
@@ -113,16 +126,25 @@ public partial class TitlePage : Control
         }
     }
 
-    public override void _UnhandledInput(InputEvent @event)
+    public override void _Input(InputEvent @event)
     {
-        if (!_uiHidden)
+        if (_uiState == TitleUiState.Visible)
             return;
 
-        if (@event is InputEventMouseButton { Pressed: true } or InputEventKey { Pressed: true })
-        {
+        // 在 GUI 分发前消费整个恢复手势；透明按钮不能接收这次点击。
+        GetViewport().SetInputAsHandled();
+        var restore = @event is InputEventMouseButton
+            { Pressed: false, ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle }
+            or InputEventScreenTouch { Pressed: false }
+            or InputEventKey { Pressed: true, Echo: false };
+        if (restore && _uiState is TitleUiState.Hidden or TitleUiState.FadingOut)
             SetUiHidden(false);
-            GetViewport().SetInputAsHandled();
-        }
+    }
+
+    public override void _ExitTree()
+    {
+        _uiFadeTween?.Kill();
+        _uiFadeTween = null;
     }
 
     private void BuildBannerAndTorches(Control parent)
@@ -274,13 +296,25 @@ public partial class TitlePage : Control
         };
         parent.AddChild(btnExit);
 
-        // 左下角隐藏界面按钮（复刻 TitleScene.btnFade）
-        var btnFade = SpdUiAtlas.CreateIconOnlyButton(SpdIconType.Chevron, "隐藏界面欣赏背景（任意点击恢复）", iconScale: 2, chrome: SpdChromeType.GreyButtonTr);
+        // TitleScene.btnFade：16×16 命中区域，底部居中，无边框向下三角。
+        var btnFade = SpdUiAtlas.CreateIconOnlyButton(SpdIconType.Chevron, "隐藏界面欣赏背景（点击任意位置恢复）", iconScale: 1);
         btnFade.Name = "FadeButton";
-        btnFade.Position = new Vector2(12f, 600f - btnFade.CustomMinimumSize.Y - 10f);
-        btnFade.Size = btnFade.CustomMinimumSize;
+        btnFade.CustomMinimumSize = new Vector2(16f, 16f);
+        btnFade.AnchorLeft = btnFade.AnchorRight = 0.5f;
+        btnFade.AnchorTop = btnFade.AnchorBottom = 1f;
+        btnFade.OffsetLeft = -8f;
+        btnFade.OffsetRight = 8f;
+        btnFade.OffsetTop = -16f;
+        btnFade.OffsetBottom = 0f;
+        foreach (var icon in btnFade.GetChildren().OfType<TextureRect>())
+        {
+            icon.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
+            icon.FlipV = true;
+        }
         btnFade.Pressed += () =>
         {
+            if (_uiState != TitleUiState.Visible)
+                return;
             SpdUiAudio.PlayClick(this);
             SetUiHidden(true);
         };
@@ -296,8 +330,21 @@ public partial class TitlePage : Control
 
     private void SetUiHidden(bool hidden)
     {
-        _uiHidden = hidden;
-        _uiLayer.Visible = !hidden;
+        _uiFadeTween?.Kill();
+        _uiState = hidden ? TitleUiState.FadingOut : TitleUiState.FadingIn;
+        _uiLayer.Visible = true;
+        GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
+
+        // 只淡出前景层；视差背景与音乐继续运行。反向过渡从当前 alpha 接续。
+        _uiFadeTween = CreateTween();
+        _uiFadeTween.SetTrans(Tween.TransitionType.Linear);
+        _uiFadeTween.TweenProperty(_uiLayer, "modulate:a", hidden ? 0f : 1f, UiFadeDuration);
+        _uiFadeTween.Finished += () =>
+        {
+            _uiLayer.Visible = !hidden;
+            _uiState = hidden ? TitleUiState.Hidden : TitleUiState.Visible;
+            _uiFadeTween = null;
+        };
     }
 
     private void OnPlayPressed()
