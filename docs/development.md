@@ -67,6 +67,8 @@ Godot 冒烟测试加载生产场景和自动加载入口：
 
 截图位于 `artifacts/title-background-preview/visible.png`、`background-only.png`、`restored.png`。该脚本隔离测试存档；不替代完整标题布局或地牢内容的验收。
 
+标题页视觉依据见 [专题](research/title-page-visuals.md)。对照用户原版截图的客户端尺寸捕获时，可将上方 `--resolution` 改为 `1920x1017`；脚本也实际切换多个窗口尺寸，验证居中、铺满和离开标题页后恢复原视口缩放。图形测试会暂时移动鼠标进行输入验证并在结束时恢复。
+
 ## 运行日志与生成文件
 
 每次启动写入 `user://logs/<UTC时间>_<随机标识>.jsonl`，启动控制台打印实际路径。日志保留命令调度、完成或异常；当前不自动清理会话文件，也不是存档或回放数据。

@@ -68,6 +68,12 @@ M1-02A 在 `scripts/world/random/` 新增无 Godot/GFramework 依赖的纯 C# �
 
 按用户提供的原版标题截图和交互描述，核对固定提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6` 的 `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.java`（blob `7c4cb12535633fc383e0aef1b0a04e245c85d27e`）：`btnFade`、`fadeResetter`、`updateFade`。本项目 `TitlePage` 采用底部居中的无框向下三角、0.5 秒前景淡入淡出和松开指针恢复；过渡 / 隐藏时在 Godot GUI 分发前消费输入，恢复手势不会触发菜单。状态与 Tween 仅归页面本地，背景和音乐继续运行，不读写业务 Model。源码保留原版版权及 GPL-3.0-or-later 声明，未新增或修改原始素材。
 
+## 标题页视觉对齐（2026-12-11）
+
+用户进一步授权 Codex 按原版截图调整标题页。`TitlePage.Layout.cs`、`SpdTitleBackground.cs` 对照固定提交的 TitleScene / TitleBackground / Fireball / StyledButton / BannerSprites，保留原版版权与 GPL-3.0-or-later 声明。具体 blob、逻辑尺寸、用户截图与源码的差异见 [标题专题](research/title-page-visuals.md)。原图未修改，火焰直接引用 `effects/fireball-tall.png`。
+
+原版桌面归档字体 `platform/desktop/src/main/assets/fonts/droid_sans.ttf` 以原始字节复制到 `assets/fonts/droid_sans_fallback.ttf` 供 Godot 运行时导入，SHA-256 `3e64935d660275de6e20d607d3b73f1b104c4f00145791d09791973bd0c444ab`。内嵌 Google / Ascender / Steve Matteson 署名与 Apache-2.0 许可保留，另附 [运行字体说明](../assets/fonts/DROID_SANS_NOTICE.md)；该文件未冒充自有字体。
+
 ## 原版素材预迁移（2026-12-08）
 
 按用户本轮要求，将固定提交的素材完整预迁入 [assets/upstream/shattered_pixel_dungeon](../assets/upstream/shattered_pixel_dungeon/README.md)：

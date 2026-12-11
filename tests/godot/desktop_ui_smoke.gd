@@ -120,7 +120,6 @@ func _run() -> void:
 func _verify_title_page(page: Node) -> bool:
 	var required_buttons := [
 		"PlayButton",
-		"SupportButton",
 		"RankingsButton",
 		"JournalButton",
 		"NewsButton",
@@ -451,8 +450,9 @@ func _find_button(root_node: Node, btn_name: String) -> Button:
 
 func _check_in_bounds(ctrl: Control, label: String) -> bool:
 	var rect := ctrl.get_global_rect()
-	if rect.position.x < -1.0 or rect.position.y < -1.0 or rect.end.x > 961.0 or rect.end.y > 601.0:
-		_fail("Control '%s' overflowed 960x600 desktop viewport: rect=%s" % [label, str(rect)])
+	var viewport_size := root.get_visible_rect().size
+	if rect.position.x < -1.0 or rect.position.y < -1.0 or rect.end.x > viewport_size.x + 1.0 or rect.end.y > viewport_size.y + 1.0:
+		_fail("Control '%s' overflowed desktop viewport %s: rect=%s" % [label, str(viewport_size), str(rect)])
 		return false
 	return true
 

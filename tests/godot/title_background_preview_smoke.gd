@@ -4,6 +4,8 @@ const TITLE_SCENE = "res://scenes/ui/spd/title_page.tscn"
 const CAPTURE_DIR = "res://artifacts/title-background-preview"
 
 var _settings_clicks := 0
+var _last_mouse_position := Vector2.ZERO
+var _original_mouse_position := Vector2i.ZERO
 
 
 func _initialize() -> void:
@@ -11,6 +13,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var original_content_size := root.content_scale_size
+	if DisplayServer.get_name() != "headless":
+		_original_mouse_position = DisplayServer.mouse_get_position()
 	OS.set_environment("SPD_SAVE_DIR", ProjectSettings.globalize_path(CAPTURE_DIR + "/saves"))
 	if change_scene_to_file(TITLE_SCENE) != OK:
 		_fail("Failed to load TitlePage.")
@@ -29,9 +34,16 @@ func _run() -> void:
 	if not _check(fade != null and settings != null and moving_sprite != null, "Title preview controls or background are missing."):
 		return
 	settings.pressed.connect(func(): _settings_clicks += 1)
-	if not _check(absf(fade.get_global_rect().get_center().x - ui.get_global_rect().get_center().x) < 1.0, "Fade button is not centered at the bottom."):
+	var play := page.find_child("PlayButton", true, false) as Button
+	var zoom := 2.0 if root.get_visible_rect().size.x >= 480 and root.get_visible_rect().size.y >= 320 else 1.0
+	if not _check(page.find_child("SupportButton", true, false) == null, "Reference title has one full-width Play button."):
 		return
-	if not _check(absf(fade.get_global_rect().end.y - ui.get_global_rect().end.y) < 1.0, "Fade button is not anchored to the bottom."):
+	if not _check(absf(play.get_global_rect().size.x - 234.0 * zoom) < 1.0 and absf(play.get_global_rect().size.y - 20.0 * zoom) < 1.0, "Play button does not use reference logical dimensions."):
+		return
+	var ui_bounds: Rect2 = ui.get_global_transform() * Rect2(Vector2.ZERO, ui.size)
+	if not _check(absf(fade.get_global_rect().get_center().x - ui_bounds.get_center().x) < 1.0, "Fade button is not centered at the bottom: button=%s ui=%s." % [str(fade.get_global_rect()), str(ui_bounds)]):
+		return
+	if not _check(absf(fade.get_global_rect().end.y - ui_bounds.end.y) < 1.0, "Fade button is not anchored to the bottom."):
 		return
 	await _capture("visible")
 
@@ -40,7 +52,7 @@ func _run() -> void:
 	Engine.time_scale = 0.05
 	await _click(fade.get_global_rect().get_center())
 	await _frames(4)
-	if not _check(ui.visible and ui.modulate.a > 0.0 and ui.modulate.a < 1.0, "Hide must fade over time instead of disappearing instantly."):
+	if not _check(ui.visible and ui.modulate.a > 0.0 and ui.modulate.a < 1.0, "Hide must fade over time: visible=%s alpha=%f hovered=%s." % [str(ui.visible), ui.modulate.a, str(root.gui_get_hovered_control())]):
 		return
 	Engine.time_scale = 1.0
 	await create_timer(0.6).timeout
@@ -67,7 +79,7 @@ func _run() -> void:
 	await _click(settings_position)
 	await _frames(3)
 	var close := page.find_child("ModalCloseButton", true, false) as Button
-	if not _check(_settings_clicks == 1 and close != null, "The next ordinary click must still open Settings."):
+	if not _check(_settings_clicks == 1 and close != null, "The next ordinary click must still open Settings: clicks=%d hovered=%s position=%s." % [_settings_clicks, str(root.gui_get_hovered_control()), str(settings_position)]):
 		return
 	await _click(close.get_global_rect().get_center())
 	await _frames(3)
@@ -81,14 +93,17 @@ func _run() -> void:
 	for position in positions:
 		await _click(fade.get_global_rect().get_center())
 		await create_timer(0.6).timeout
+		if not _check(not ui.visible, "Fade click did not hide UI before restore at %s (hovered=%s)." % [str(position), str(root.gui_get_hovered_control())]):
+			return
 		await _click(position)
 		await create_timer(0.6).timeout
-		if not _check(current_scene == page and ui.visible and is_equal_approx(ui.modulate.a, 1.0), "Restore gesture navigated away or left title UI hidden."):
+		if not _check(current_scene == page and ui.visible and is_equal_approx(ui.modulate.a, 1.0), "Restore gesture failed at %s: visible=%s alpha=%f scene=%s." % [str(position), str(ui.visible), ui.modulate.a, str(current_scene)]):
 			return
 
 	# 淡出期间反向恢复，应从当前 alpha 继续，而不是被旧 Tween 再次隐藏。
 	await _click(fade.get_global_rect().get_center())
 	await create_timer(0.1).timeout
+	_restore_mouse()
 	await _click(Vector2(4, 300))
 	await create_timer(0.65).timeout
 	if not _check(ui.visible and is_equal_approx(ui.modulate.a, 1.0), "Interrupted fade-out did not restore cleanly."):
@@ -106,6 +121,20 @@ func _run() -> void:
 	if not _check(ui.visible and is_equal_approx(ui.modulate.a, 1.0), "Right-click did not restore title UI."):
 		return
 
+	if DisplayServer.get_name() != "headless":
+		var original_window_size := root.size
+		for window_size in [Vector2i(960, 600), Vector2i(1152, 720), original_window_size]:
+			root.size = window_size
+			await RenderingServer.frame_post_draw
+			await _frames(4)
+			var canvas_size := root.get_visible_rect().size
+			if not _check(absf(play.get_global_rect().get_center().x - canvas_size.x / 2.0) < 1.0, "Play button lost centering after resize."):
+				return
+			if not _check(absf(fade.get_global_rect().get_center().x - canvas_size.x / 2.0) < 1.0 and absf(fade.get_global_rect().end.y - canvas_size.y) < 1.0, "Fade button lost its bottom-center position after resize."):
+				return
+			if not _check(background.size.is_equal_approx(canvas_size), "Title background did not fill the resized viewport."):
+				return
+
 	# 在过渡中离开，下一次进入从完整可见状态开始。
 	await _click(fade.get_global_rect().get_center())
 	if change_scene_to_file(TITLE_SCENE) != OK:
@@ -119,15 +148,24 @@ func _run() -> void:
 	current_scene.queue_free()
 	current_scene = null
 	await _frames(3)
+	if not _check(root.content_scale_size == original_content_size, "TitlePage did not restore the next page's viewport scaling."):
+		return
 	await create_timer(0.1).timeout
 	print("TITLE BACKGROUND PREVIEW SMOKE PASS")
 	quit(0)
 
 
 func _click(position: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
+	if DisplayServer.get_name() != "headless":
+		root.grab_focus()
+		Input.warp_mouse(position)
+		await process_frame
 	var motion := InputEventMouseMotion.new()
 	motion.position = position
-	root.push_input(motion, true)
+	motion.global_position = position
+	motion.relative = position - _last_mouse_position
+	_last_mouse_position = position
+	_dispatch_input(motion)
 	_mouse_button(position, true, button)
 	await process_frame
 	_mouse_button(position, false, button)
@@ -137,9 +175,27 @@ func _click(position: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 func _mouse_button(position: Vector2, pressed: bool, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 	var event := InputEventMouseButton.new()
 	event.position = position
+	event.global_position = position
 	event.button_index = button
 	event.pressed = pressed
-	root.push_input(event, true)
+	if pressed:
+		if button == MOUSE_BUTTON_LEFT:
+			event.button_mask = MOUSE_BUTTON_MASK_LEFT
+		elif button == MOUSE_BUTTON_RIGHT:
+			event.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	_dispatch_input(event)
+
+
+func _dispatch_input(event: InputEvent) -> void:
+	if DisplayServer.get_name() == "headless":
+		root.push_input(event, true)
+	else:
+		Input.parse_input_event(event)
+
+
+func _restore_mouse() -> void:
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.warp_mouse(_original_mouse_position)
 
 
 func _frames(count: int) -> void:
@@ -171,5 +227,6 @@ func _check(condition: bool, message: String) -> bool:
 
 func _fail(message: String) -> void:
 	Engine.time_scale = 1.0
+	_restore_mouse()
 	push_error(message)
 	quit(1)
