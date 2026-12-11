@@ -1,0 +1,79 @@
+[gd_resource type="TileSet" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/shattered/environment/custom_tiles/sewer_boss.png" id="1_texture"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_sheet"]
+texture = ExtResource("1_texture")
+texture_region_size = Vector2i(16, 16)
+0:0/0 = 0
+0:0/0/custom_data_0 = 0
+1:0/0 = 0
+1:0/0/custom_data_0 = 1
+2:0/0 = 0
+2:0/0/custom_data_0 = 2
+3:0/0 = 0
+3:0/0/custom_data_0 = 3
+4:0/0 = 0
+4:0/0/custom_data_0 = 4
+5:0/0 = 0
+5:0/0/custom_data_0 = 5
+6:0/0 = 0
+6:0/0/custom_data_0 = 6
+7:0/0 = 0
+7:0/0/custom_data_0 = 7
+8:0/0 = 0
+8:0/0/custom_data_0 = 8
+9:0/0 = 0
+9:0/0/custom_data_0 = 9
+10:0/0 = 0
+10:0/0/custom_data_0 = 10
+11:0/0 = 0
+11:0/0/custom_data_0 = 11
+12:0/0 = 0
+12:0/0/custom_data_0 = 12
+13:0/0 = 0
+13:0/0/custom_data_0 = 13
+14:0/0 = 0
+14:0/0/custom_data_0 = 14
+15:0/0 = 0
+15:0/0/custom_data_0 = 15
+0:1/0 = 0
+0:1/0/custom_data_0 = 16
+1:1/0 = 0
+1:1/0/custom_data_0 = 17
+2:1/0 = 0
+2:1/0/custom_data_0 = 18
+3:1/0 = 0
+3:1/0/custom_data_0 = 19
+4:1/0 = 0
+4:1/0/custom_data_0 = 20
+5:1/0 = 0
+5:1/0/custom_data_0 = 21
+6:1/0 = 0
+6:1/0/custom_data_0 = 22
+7:1/0 = 0
+7:1/0/custom_data_0 = 23
+8:1/0 = 0
+8:1/0/custom_data_0 = 24
+9:1/0 = 0
+9:1/0/custom_data_0 = 25
+10:1/0 = 0
+10:1/0/custom_data_0 = 26
+11:1/0 = 0
+11:1/0/custom_data_0 = 27
+12:1/0 = 0
+12:1/0/custom_data_0 = 28
+13:1/0 = 0
+13:1/0/custom_data_0 = 29
+14:1/0 = 0
+14:1/0/custom_data_0 = 30
+15:1/0 = 0
+15:1/0/custom_data_0 = 31
+
+[resource]
+tile_size = Vector2i(16, 16)
+custom_data_layer_0/name = "source_index"
+custom_data_layer_0/type = 2
+custom_data_layer_1/name = "source_symbols"
+custom_data_layer_1/type = 4
+sources/0 = SubResource("TileSetAtlasSource_sheet")

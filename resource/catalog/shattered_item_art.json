@@ -1,0 +1,4637 @@
+{
+  "schema_version": 1,
+  "source_commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+  "sources": {
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/Assets.java": {
+      "git_blob": "a09b6c9959027cfea4953610635f4844949f8a20",
+      "sha256": "02358dbdf46511e16f129bb93fa2adee3fd250657fe13cc8fa26aa4a55948628"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.java": {
+      "git_blob": "53939722f93d52412a1326fc0c01064ee391594d",
+      "sha256": "0a84adb6561b6ede7ec8e74787d4c4f9cfac029448111a1e8a206734cb2cf755"
+    }
+  },
+  "capture_host": "TextureFilm grid/add only; item_icons grid is 128x64, 8x8 cells",
+  "entries": [
+    {
+      "symbol": "ItemSpriteSheet.ADRENALINE_DART",
+      "texture": "sprites/items.png",
+      "index": 163,
+      "region": [
+        48,
+        160,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ALCHEMIZE",
+      "texture": "sprites/items.png",
+      "index": 422,
+      "region": [
+        96,
+        416,
+        12,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ALCH_PAGE",
+      "texture": "sprites/items.png",
+      "index": 497,
+      "region": [
+        16,
+        496,
+        10,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.AMULET",
+      "texture": "sprites/items.png",
+      "index": 61,
+      "region": [
+        208,
+        48,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ANKH",
+      "texture": "sprites/items.png",
+      "index": 48,
+      "region": [
+        0,
+        48,
+        10,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARCANE_BOMB",
+      "texture": "sprites/items.png",
+      "index": 90,
+      "region": [
+        160,
+        80,
+        10,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARCANE_RESIN",
+      "texture": "sprites/items.png",
+      "index": 317,
+      "region": [
+        208,
+        304,
+        12,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARMOR_CLERIC",
+      "texture": "sprites/items.png",
+      "index": 186,
+      "region": [
+        160,
+        176,
+        13,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARMOR_CLOTH",
+      "texture": "sprites/items.png",
+      "index": 176,
+      "region": [
+        0,
+        176,
+        15,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARMOR_DUELIST",
+      "texture": "sprites/items.png",
+      "index": 185,
+      "region": [
+        144,
+        176,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARMOR_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 2,
+      "region": [
+        32,
+        0,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARMOR_HUNTRESS",
+      "texture": "sprites/items.png",
+      "index": 184,
+      "region": [
+        128,
+        176,
+        13,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARMOR_LEATHER",
+      "texture": "sprites/items.png",
+      "index": 177,
+      "region": [
+        16,
+        176,
+        14,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARMOR_MAGE",
+      "texture": "sprites/items.png",
+      "index": 182,
+      "region": [
+        96,
+        176,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARMOR_MAIL",
+      "texture": "sprites/items.png",
+      "index": 178,
+      "region": [
+        32,
+        176,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARMOR_PLATE",
+      "texture": "sprites/items.png",
+      "index": 180,
+      "region": [
+        64,
+        176,
+        12,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARMOR_ROGUE",
+      "texture": "sprites/items.png",
+      "index": 183,
+      "region": [
+        112,
+        176,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARMOR_SCALE",
+      "texture": "sprites/items.png",
+      "index": 179,
+      "region": [
+        48,
+        176,
+        14,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARMOR_WARRIOR",
+      "texture": "sprites/items.png",
+      "index": 181,
+      "region": [
+        80,
+        176,
+        12,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_ARMBAND",
+      "texture": "sprites/items.png",
+      "index": 241,
+      "region": [
+        16,
+        240,
+        16,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_BEACON",
+      "texture": "sprites/items.png",
+      "index": 247,
+      "region": [
+        112,
+        240,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_BOOTS",
+      "texture": "sprites/items.png",
+      "index": 258,
+      "region": [
+        32,
+        256,
+        16,
+        9
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_CAPE",
+      "texture": "sprites/items.png",
+      "index": 242,
+      "region": [
+        32,
+        240,
+        16,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_CHAINS",
+      "texture": "sprites/items.png",
+      "index": 248,
+      "region": [
+        128,
+        240,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_CHALICE1",
+      "texture": "sprites/items.png",
+      "index": 253,
+      "region": [
+        208,
+        240,
+        12,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_CHALICE2",
+      "texture": "sprites/items.png",
+      "index": 254,
+      "region": [
+        224,
+        240,
+        12,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_CHALICE3",
+      "texture": "sprites/items.png",
+      "index": 255,
+      "region": [
+        240,
+        240,
+        12,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_CLOAK",
+      "texture": "sprites/items.png",
+      "index": 240,
+      "region": [
+        0,
+        240,
+        9,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_GREAVES",
+      "texture": "sprites/items.png",
+      "index": 259,
+      "region": [
+        48,
+        256,
+        16,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 6,
+      "region": [
+        96,
+        0,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_HORN1",
+      "texture": "sprites/items.png",
+      "index": 249,
+      "region": [
+        144,
+        240,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_HORN2",
+      "texture": "sprites/items.png",
+      "index": 250,
+      "region": [
+        160,
+        240,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_HORN3",
+      "texture": "sprites/items.png",
+      "index": 251,
+      "region": [
+        176,
+        240,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_HORN4",
+      "texture": "sprites/items.png",
+      "index": 252,
+      "region": [
+        192,
+        240,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_HOURGLASS",
+      "texture": "sprites/items.png",
+      "index": 244,
+      "region": [
+        64,
+        240,
+        13,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_KEY",
+      "texture": "sprites/items.png",
+      "index": 264,
+      "region": [
+        128,
+        256,
+        8,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_ROSE1",
+      "texture": "sprites/items.png",
+      "index": 260,
+      "region": [
+        64,
+        256,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_ROSE2",
+      "texture": "sprites/items.png",
+      "index": 261,
+      "region": [
+        80,
+        256,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_ROSE3",
+      "texture": "sprites/items.png",
+      "index": 262,
+      "region": [
+        96,
+        256,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_SANDALS",
+      "texture": "sprites/items.png",
+      "index": 256,
+      "region": [
+        0,
+        256,
+        16,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_SHOES",
+      "texture": "sprites/items.png",
+      "index": 257,
+      "region": [
+        16,
+        256,
+        16,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_SPELLBOOK",
+      "texture": "sprites/items.png",
+      "index": 246,
+      "region": [
+        96,
+        240,
+        13,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_TALISMAN",
+      "texture": "sprites/items.png",
+      "index": 243,
+      "region": [
+        48,
+        240,
+        15,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_TOME",
+      "texture": "sprites/items.png",
+      "index": 263,
+      "region": [
+        112,
+        256,
+        14,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ARTIFACT_TOOLKIT",
+      "texture": "sprites/items.png",
+      "index": 245,
+      "region": [
+        80,
+        240,
+        15,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ASSASSINS_BLADE",
+      "texture": "sprites/items.png",
+      "index": 124,
+      "region": [
+        192,
+        112,
+        14,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BACKPACK",
+      "texture": "sprites/items.png",
+      "index": 481,
+      "region": [
+        16,
+        480,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BANDOLIER",
+      "texture": "sprites/items.png",
+      "index": 484,
+      "region": [
+        64,
+        480,
+        15,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BATTLE_AXE",
+      "texture": "sprites/items.png",
+      "index": 121,
+      "region": [
+        144,
+        112,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BEACON",
+      "texture": "sprites/items.png",
+      "index": 52,
+      "region": [
+        64,
+        48,
+        16,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BERRY",
+      "texture": "sprites/items.png",
+      "index": 442,
+      "region": [
+        160,
+        432,
+        9,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BLANDFRUIT",
+      "texture": "sprites/items.png",
+      "index": 440,
+      "region": [
+        128,
+        432,
+        9,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BLAND_CHUNKS",
+      "texture": "sprites/items.png",
+      "index": 441,
+      "region": [
+        144,
+        432,
+        14,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BLINDING_DART",
+      "texture": "sprites/items.png",
+      "index": 172,
+      "region": [
+        192,
+        160,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BLOB",
+      "texture": "sprites/items.png",
+      "index": 471,
+      "region": [
+        112,
+        464,
+        10,
+        9
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BLOOD_VIAL",
+      "texture": "sprites/items.png",
+      "index": 284,
+      "region": [
+        192,
+        272,
+        6,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BOLAS",
+      "texture": "sprites/items.png",
+      "index": 152,
+      "region": [
+        128,
+        144,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BOMB",
+      "texture": "sprites/items.png",
+      "index": 80,
+      "region": [
+        0,
+        80,
+        10,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BOMB_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 9,
+      "region": [
+        144,
+        0,
+        10,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BONES",
+      "texture": "sprites/items.png",
+      "index": 32,
+      "region": [
+        0,
+        32,
+        14,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BOOMERANG",
+      "texture": "sprites/items.png",
+      "index": 156,
+      "region": [
+        192,
+        144,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BOW_FRAGMENT",
+      "texture": "sprites/items.png",
+      "index": 67,
+      "region": [
+        48,
+        64,
+        12,
+        9
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BREW_AQUA",
+      "texture": "sprites/items.png",
+      "index": 404,
+      "region": [
+        64,
+        400,
+        9,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BREW_BLIZZARD",
+      "texture": "sprites/items.png",
+      "index": 401,
+      "region": [
+        16,
+        400,
+        11,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BREW_CAUSTIC",
+      "texture": "sprites/items.png",
+      "index": 403,
+      "region": [
+        48,
+        400,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BREW_INFERNAL",
+      "texture": "sprites/items.png",
+      "index": 400,
+      "region": [
+        0,
+        400,
+        11,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BREW_SHOCKING",
+      "texture": "sprites/items.png",
+      "index": 402,
+      "region": [
+        32,
+        400,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BREW_UNSTABLE",
+      "texture": "sprites/items.png",
+      "index": 405,
+      "region": [
+        80,
+        400,
+        11,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BROKEN_HILT",
+      "texture": "sprites/items.png",
+      "index": 68,
+      "region": [
+        64,
+        64,
+        9,
+        9
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.BROKEN_STAFF",
+      "texture": "sprites/items.png",
+      "index": 65,
+      "region": [
+        16,
+        64,
+        14,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CANDLE",
+      "texture": "sprites/items.png",
+      "index": 466,
+      "region": [
+        32,
+        464,
+        12,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CANDY_CANE",
+      "texture": "sprites/items.png",
+      "index": 456,
+      "region": [
+        128,
+        448,
+        13,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CARPACCIO",
+      "texture": "sprites/items.png",
+      "index": 436,
+      "region": [
+        64,
+        432,
+        15,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CAVES_PAGE",
+      "texture": "sprites/items.png",
+      "index": 500,
+      "region": [
+        64,
+        496,
+        10,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CHAOTIC_CENSER",
+      "texture": "sprites/items.png",
+      "index": 286,
+      "region": [
+        224,
+        272,
+        13,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CHEST",
+      "texture": "sprites/items.png",
+      "index": 36,
+      "region": [
+        64,
+        32,
+        16,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CHILLING_DART",
+      "texture": "sprites/items.png",
+      "index": 165,
+      "region": [
+        80,
+        160,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CHOC_AMULET",
+      "texture": "sprites/items.png",
+      "index": 450,
+      "region": [
+        32,
+        448,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CITY_PAGE",
+      "texture": "sprites/items.png",
+      "index": 501,
+      "region": [
+        80,
+        496,
+        10,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CLEANSING_DART",
+      "texture": "sprites/items.png",
+      "index": 168,
+      "region": [
+        128,
+        160,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CLOAK_SCRAP",
+      "texture": "sprites/items.png",
+      "index": 66,
+      "region": [
+        32,
+        64,
+        9,
+        9
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CLOVER",
+      "texture": "sprites/items.png",
+      "index": 278,
+      "region": [
+        96,
+        272,
+        11,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CROSSBOW",
+      "texture": "sprites/items.png",
+      "index": 125,
+      "region": [
+        208,
+        112,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CROWN",
+      "texture": "sprites/items.png",
+      "index": 60,
+      "region": [
+        192,
+        48,
+        13,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CRYSTAL_CHEST",
+      "texture": "sprites/items.png",
+      "index": 38,
+      "region": [
+        96,
+        32,
+        16,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CRYSTAL_KEY",
+      "texture": "sprites/items.png",
+      "index": 57,
+      "region": [
+        144,
+        48,
+        8,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CUDGEL",
+      "texture": "sprites/items.png",
+      "index": 97,
+      "region": [
+        16,
+        96,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.CURSE_INFUSE",
+      "texture": "sprites/items.png",
+      "index": 420,
+      "region": [
+        64,
+        416,
+        10,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.DAGGER",
+      "texture": "sprites/items.png",
+      "index": 100,
+      "region": [
+        64,
+        96,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.DART",
+      "texture": "sprites/items.png",
+      "index": 160,
+      "region": [
+        0,
+        160,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.DARTS",
+      "texture": "sprites/items.png",
+      "index": 160,
+      "region": [
+        0,
+        160,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.DBL_BOMB",
+      "texture": "sprites/items.png",
+      "index": 81,
+      "region": [
+        16,
+        80,
+        14,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.DEWDROP",
+      "texture": "sprites/items.png",
+      "index": 21,
+      "region": [
+        80,
+        16,
+        10,
+        9
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.DIRK",
+      "texture": "sprites/items.png",
+      "index": 108,
+      "region": [
+        192,
+        96,
+        13,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.DISPLACING_DART",
+      "texture": "sprites/items.png",
+      "index": 171,
+      "region": [
+        176,
+        160,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.DOCUMENT_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 17,
+      "region": [
+        16,
+        16,
+        10,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.DUST",
+      "texture": "sprites/items.png",
+      "index": 465,
+      "region": [
+        16,
+        464,
+        12,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EASTER_EGG",
+      "texture": "sprites/items.png",
+      "index": 451,
+      "region": [
+        48,
+        448,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EBONY_CHEST",
+      "texture": "sprites/items.png",
+      "index": 39,
+      "region": [
+        112,
+        32,
+        16,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ELIXIR_AQUA",
+      "texture": "sprites/items.png",
+      "index": 409,
+      "region": [
+        144,
+        400,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ELIXIR_ARCANE",
+      "texture": "sprites/items.png",
+      "index": 414,
+      "region": [
+        224,
+        400,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ELIXIR_DRAGON",
+      "texture": "sprites/items.png",
+      "index": 411,
+      "region": [
+        176,
+        400,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ELIXIR_FEATHER",
+      "texture": "sprites/items.png",
+      "index": 415,
+      "region": [
+        240,
+        400,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ELIXIR_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 14,
+      "region": [
+        224,
+        0,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ELIXIR_HONEY",
+      "texture": "sprites/items.png",
+      "index": 408,
+      "region": [
+        128,
+        400,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ELIXIR_ICY",
+      "texture": "sprites/items.png",
+      "index": 413,
+      "region": [
+        208,
+        400,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ELIXIR_MIGHT",
+      "texture": "sprites/items.png",
+      "index": 410,
+      "region": [
+        160,
+        400,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ELIXIR_TOXIC",
+      "texture": "sprites/items.png",
+      "index": 412,
+      "region": [
+        192,
+        400,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EMBER",
+      "texture": "sprites/items.png",
+      "index": 467,
+      "region": [
+        48,
+        464,
+        12,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ENERGY",
+      "texture": "sprites/items.png",
+      "index": 19,
+      "region": [
+        48,
+        16,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ESCAPE",
+      "texture": "sprites/items.png",
+      "index": 473,
+      "region": [
+        144,
+        464,
+        8,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_AMBER",
+      "texture": "sprites/items.png",
+      "index": 369,
+      "region": [
+        16,
+        368,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_AZURE",
+      "texture": "sprites/items.png",
+      "index": 373,
+      "region": [
+        80,
+        368,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_BERKANAN",
+      "texture": "sprites/items.png",
+      "index": 329,
+      "region": [
+        144,
+        320,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_BISTRE",
+      "texture": "sprites/items.png",
+      "index": 376,
+      "region": [
+        128,
+        368,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_CHARCOAL",
+      "texture": "sprites/items.png",
+      "index": 377,
+      "region": [
+        144,
+        368,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_CRIMSON",
+      "texture": "sprites/items.png",
+      "index": 368,
+      "region": [
+        0,
+        368,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_CRYSTALS",
+      "texture": "sprites/items.png",
+      "index": 275,
+      "region": [
+        48,
+        272,
+        15,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_GOLDEN",
+      "texture": "sprites/items.png",
+      "index": 370,
+      "region": [
+        32,
+        368,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_GYFU",
+      "texture": "sprites/items.png",
+      "index": 324,
+      "region": [
+        64,
+        320,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_INDIGO",
+      "texture": "sprites/items.png",
+      "index": 374,
+      "region": [
+        96,
+        368,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_ISAZ",
+      "texture": "sprites/items.png",
+      "index": 326,
+      "region": [
+        96,
+        320,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_IVORY",
+      "texture": "sprites/items.png",
+      "index": 379,
+      "region": [
+        176,
+        368,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_JADE",
+      "texture": "sprites/items.png",
+      "index": 371,
+      "region": [
+        48,
+        368,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_KAUNAN",
+      "texture": "sprites/items.png",
+      "index": 320,
+      "region": [
+        0,
+        320,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_LAGUZ",
+      "texture": "sprites/items.png",
+      "index": 322,
+      "region": [
+        32,
+        320,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_MAGENTA",
+      "texture": "sprites/items.png",
+      "index": 375,
+      "region": [
+        112,
+        368,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_MANNAZ",
+      "texture": "sprites/items.png",
+      "index": 327,
+      "region": [
+        112,
+        320,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_NAUDIZ",
+      "texture": "sprites/items.png",
+      "index": 328,
+      "region": [
+        128,
+        320,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_ODAL",
+      "texture": "sprites/items.png",
+      "index": 330,
+      "region": [
+        160,
+        320,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_RAIDO",
+      "texture": "sprites/items.png",
+      "index": 325,
+      "region": [
+        80,
+        320,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_SILVER",
+      "texture": "sprites/items.png",
+      "index": 378,
+      "region": [
+        160,
+        368,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_SOWILO",
+      "texture": "sprites/items.png",
+      "index": 321,
+      "region": [
+        16,
+        320,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_TIWAZ",
+      "texture": "sprites/items.png",
+      "index": 331,
+      "region": [
+        176,
+        320,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_TURQUOISE",
+      "texture": "sprites/items.png",
+      "index": 372,
+      "region": [
+        64,
+        368,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EXOTIC_YNGVI",
+      "texture": "sprites/items.png",
+      "index": 323,
+      "region": [
+        48,
+        320,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.EYE_OF_NEWT",
+      "texture": "sprites/items.png",
+      "index": 282,
+      "region": [
+        160,
+        272,
+        12,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.FERRET_TUFT",
+      "texture": "sprites/items.png",
+      "index": 287,
+      "region": [
+        240,
+        272,
+        16,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.FIRE_BOMB",
+      "texture": "sprites/items.png",
+      "index": 82,
+      "region": [
+        32,
+        80,
+        13,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.FISHING_SPEAR",
+      "texture": "sprites/items.png",
+      "index": 148,
+      "region": [
+        64,
+        144,
+        11,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.FISH_LEFTOVER",
+      "texture": "sprites/items.png",
+      "index": 449,
+      "region": [
+        16,
+        448,
+        16,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.FLAIL",
+      "texture": "sprites/items.png",
+      "index": 122,
+      "region": [
+        160,
+        112,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.FLASHBANG",
+      "texture": "sprites/items.png",
+      "index": 86,
+      "region": [
+        96,
+        80,
+        10,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.FOOD_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 8,
+      "region": [
+        128,
+        0,
+        15,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.FORCE_CUBE",
+      "texture": "sprites/items.png",
+      "index": 159,
+      "region": [
+        240,
+        144,
+        11,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.FROST_BOMB",
+      "texture": "sprites/items.png",
+      "index": 83,
+      "region": [
+        48,
+        80,
+        13,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.GAUNTLETS",
+      "texture": "sprites/items.png",
+      "index": 133,
+      "region": [
+        80,
+        128,
+        13,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.GEO_BOULDER",
+      "texture": "sprites/items.png",
+      "index": 28,
+      "region": [
+        192,
+        16,
+        16,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.GLAIVE",
+      "texture": "sprites/items.png",
+      "index": 130,
+      "region": [
+        32,
+        128,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.GLOVES",
+      "texture": "sprites/items.png",
+      "index": 98,
+      "region": [
+        32,
+        96,
+        12,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.GOLD",
+      "texture": "sprites/items.png",
+      "index": 18,
+      "region": [
+        32,
+        16,
+        15,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.GOLDEN_KEY",
+      "texture": "sprites/items.png",
+      "index": 56,
+      "region": [
+        128,
+        48,
+        8,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.GRAVE",
+      "texture": "sprites/items.png",
+      "index": 35,
+      "region": [
+        48,
+        32,
+        14,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.GREATAXE",
+      "texture": "sprites/items.png",
+      "index": 131,
+      "region": [
+        48,
+        128,
+        12,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.GREATSHIELD",
+      "texture": "sprites/items.png",
+      "index": 132,
+      "region": [
+        64,
+        128,
+        12,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.GREATSWORD",
+      "texture": "sprites/items.png",
+      "index": 128,
+      "region": [
+        0,
+        128,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.GUIDE_PAGE",
+      "texture": "sprites/items.png",
+      "index": 496,
+      "region": [
+        0,
+        496,
+        10,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.HALLS_PAGE",
+      "texture": "sprites/items.png",
+      "index": 502,
+      "region": [
+        96,
+        496,
+        10,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.HAND_AXE",
+      "texture": "sprites/items.png",
+      "index": 105,
+      "region": [
+        144,
+        96,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.HEALING_DART",
+      "texture": "sprites/items.png",
+      "index": 164,
+      "region": [
+        64,
+        160,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.HOLDER",
+      "texture": "sprites/items.png",
+      "index": 483,
+      "region": [
+        48,
+        480,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.HOLSTER",
+      "texture": "sprites/items.png",
+      "index": 485,
+      "region": [
+        80,
+        480,
+        15,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.HOLY_BOMB",
+      "texture": "sprites/items.png",
+      "index": 87,
+      "region": [
+        112,
+        80,
+        10,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.HOLY_DART",
+      "texture": "sprites/items.png",
+      "index": 170,
+      "region": [
+        160,
+        160,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.HONEYPOT",
+      "texture": "sprites/items.png",
+      "index": 53,
+      "region": [
+        80,
+        48,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.INCENDIARY_DART",
+      "texture": "sprites/items.png",
+      "index": 162,
+      "region": [
+        32,
+        160,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.IRON_KEY",
+      "texture": "sprites/items.png",
+      "index": 55,
+      "region": [
+        112,
+        48,
+        8,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.JAVELIN",
+      "texture": "sprites/items.png",
+      "index": 154,
+      "region": [
+        160,
+        144,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.KATANA",
+      "texture": "sprites/items.png",
+      "index": 126,
+      "region": [
+        224,
+        112,
+        15,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.KIT",
+      "texture": "sprites/items.png",
+      "index": 63,
+      "region": [
+        240,
+        48,
+        16,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.KUNAI",
+      "texture": "sprites/items.png",
+      "index": 153,
+      "region": [
+        144,
+        144,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.LIQUID_METAL",
+      "texture": "sprites/items.png",
+      "index": 365,
+      "region": [
+        208,
+        352,
+        8,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.LOCKED_CHEST",
+      "texture": "sprites/items.png",
+      "index": 37,
+      "region": [
+        80,
+        32,
+        16,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.LONGSWORD",
+      "texture": "sprites/items.png",
+      "index": 120,
+      "region": [
+        128,
+        112,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.MACE",
+      "texture": "sprites/items.png",
+      "index": 113,
+      "region": [
+        16,
+        112,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.MAGES_STAFF",
+      "texture": "sprites/items.png",
+      "index": 101,
+      "region": [
+        80,
+        96,
+        15,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.MAGIC_INFUSE",
+      "texture": "sprites/items.png",
+      "index": 421,
+      "region": [
+        80,
+        416,
+        10,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.MASK",
+      "texture": "sprites/items.png",
+      "index": 59,
+      "region": [
+        176,
+        48,
+        11,
+        9
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.MASTERY",
+      "texture": "sprites/items.png",
+      "index": 62,
+      "region": [
+        224,
+        48,
+        13,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.MEAT",
+      "texture": "sprites/items.png",
+      "index": 432,
+      "region": [
+        0,
+        432,
+        15,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.MEAT_PIE",
+      "texture": "sprites/items.png",
+      "index": 439,
+      "region": [
+        112,
+        432,
+        16,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.MIMIC_TOOTH",
+      "texture": "sprites/items.png",
+      "index": 280,
+      "region": [
+        128,
+        272,
+        8,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.MISSILE_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 3,
+      "region": [
+        48,
+        0,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.MOB_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 16,
+      "region": [
+        0,
+        16,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.MOSSY_CLUMP",
+      "texture": "sprites/items.png",
+      "index": 276,
+      "region": [
+        64,
+        272,
+        12,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.NOISEMAKER",
+      "texture": "sprites/items.png",
+      "index": 89,
+      "region": [
+        144,
+        80,
+        10,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.OBLIVION_SHARD",
+      "texture": "sprites/items.png",
+      "index": 285,
+      "region": [
+        208,
+        272,
+        7,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ORE",
+      "texture": "sprites/items.png",
+      "index": 469,
+      "region": [
+        80,
+        464,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.OVERPRICED",
+      "texture": "sprites/items.png",
+      "index": 435,
+      "region": [
+        48,
+        432,
+        14,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.PARALYTIC_DART",
+      "texture": "sprites/items.png",
+      "index": 169,
+      "region": [
+        144,
+        160,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.PARCHMENT_SCRAP",
+      "texture": "sprites/items.png",
+      "index": 273,
+      "region": [
+        16,
+        272,
+        10,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.PASTY",
+      "texture": "sprites/items.png",
+      "index": 438,
+      "region": [
+        96,
+        432,
+        16,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.PETAL",
+      "texture": "sprites/items.png",
+      "index": 22,
+      "region": [
+        96,
+        16,
+        8,
+        8
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.PETRIFIED_SEED",
+      "texture": "sprites/items.png",
+      "index": 274,
+      "region": [
+        32,
+        272,
+        9,
+        9
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.PHANTOM_MEAT",
+      "texture": "sprites/items.png",
+      "index": 443,
+      "region": [
+        176,
+        432,
+        15,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.PHASE_SHIFT",
+      "texture": "sprites/items.png",
+      "index": 417,
+      "region": [
+        16,
+        416,
+        12,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.PICKAXE",
+      "texture": "sprites/items.png",
+      "index": 468,
+      "region": [
+        64,
+        464,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.POISON_DART",
+      "texture": "sprites/items.png",
+      "index": 167,
+      "region": [
+        112,
+        160,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.POTION_AMBER",
+      "texture": "sprites/items.png",
+      "index": 353,
+      "region": [
+        16,
+        352,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.POTION_AZURE",
+      "texture": "sprites/items.png",
+      "index": 357,
+      "region": [
+        80,
+        352,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.POTION_BISTRE",
+      "texture": "sprites/items.png",
+      "index": 360,
+      "region": [
+        128,
+        352,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.POTION_CHARCOAL",
+      "texture": "sprites/items.png",
+      "index": 361,
+      "region": [
+        144,
+        352,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.POTION_CRIMSON",
+      "texture": "sprites/items.png",
+      "index": 352,
+      "region": [
+        0,
+        352,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.POTION_GOLDEN",
+      "texture": "sprites/items.png",
+      "index": 354,
+      "region": [
+        32,
+        352,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.POTION_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 10,
+      "region": [
+        160,
+        0,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.POTION_INDIGO",
+      "texture": "sprites/items.png",
+      "index": 358,
+      "region": [
+        96,
+        352,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.POTION_IVORY",
+      "texture": "sprites/items.png",
+      "index": 363,
+      "region": [
+        176,
+        352,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.POTION_JADE",
+      "texture": "sprites/items.png",
+      "index": 355,
+      "region": [
+        48,
+        352,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.POTION_MAGENTA",
+      "texture": "sprites/items.png",
+      "index": 359,
+      "region": [
+        112,
+        352,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.POTION_SILVER",
+      "texture": "sprites/items.png",
+      "index": 362,
+      "region": [
+        160,
+        352,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.POTION_TURQUOISE",
+      "texture": "sprites/items.png",
+      "index": 356,
+      "region": [
+        64,
+        352,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.POUCH",
+      "texture": "sprites/items.png",
+      "index": 482,
+      "region": [
+        32,
+        480,
+        14,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.PRISON_PAGE",
+      "texture": "sprites/items.png",
+      "index": 499,
+      "region": [
+        48,
+        496,
+        10,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.PUMPKIN_PIE",
+      "texture": "sprites/items.png",
+      "index": 454,
+      "region": [
+        96,
+        448,
+        16,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.QUARTERSTAFF",
+      "texture": "sprites/items.png",
+      "index": 107,
+      "region": [
+        176,
+        96,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RAINBOW_POTION",
+      "texture": "sprites/items.png",
+      "index": 452,
+      "region": [
+        64,
+        448,
+        12,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RAPIER",
+      "texture": "sprites/items.png",
+      "index": 99,
+      "region": [
+        48,
+        96,
+        13,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RATION",
+      "texture": "sprites/items.png",
+      "index": 437,
+      "region": [
+        80,
+        432,
+        16,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RAT_SKULL",
+      "texture": "sprites/items.png",
+      "index": 272,
+      "region": [
+        0,
+        272,
+        16,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RECLAIM_TRAP",
+      "texture": "sprites/items.png",
+      "index": 424,
+      "region": [
+        128,
+        416,
+        14,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RECYCLE",
+      "texture": "sprites/items.png",
+      "index": 423,
+      "region": [
+        112,
+        416,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.REGROWTH_BOMB",
+      "texture": "sprites/items.png",
+      "index": 84,
+      "region": [
+        64,
+        80,
+        13,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.REMAINS",
+      "texture": "sprites/items.png",
+      "index": 33,
+      "region": [
+        16,
+        32,
+        14,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RETURN_BEACON",
+      "texture": "sprites/items.png",
+      "index": 425,
+      "region": [
+        144,
+        416,
+        8,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RING_AGATE",
+      "texture": "sprites/items.png",
+      "index": 234,
+      "region": [
+        160,
+        224,
+        8,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RING_AMETHYST",
+      "texture": "sprites/items.png",
+      "index": 232,
+      "region": [
+        128,
+        224,
+        8,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RING_DIAMOND",
+      "texture": "sprites/items.png",
+      "index": 235,
+      "region": [
+        176,
+        224,
+        8,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RING_EMERALD",
+      "texture": "sprites/items.png",
+      "index": 227,
+      "region": [
+        48,
+        224,
+        8,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RING_GARNET",
+      "texture": "sprites/items.png",
+      "index": 224,
+      "region": [
+        0,
+        224,
+        8,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RING_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 5,
+      "region": [
+        80,
+        0,
+        8,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RING_ONYX",
+      "texture": "sprites/items.png",
+      "index": 228,
+      "region": [
+        64,
+        224,
+        8,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RING_OPAL",
+      "texture": "sprites/items.png",
+      "index": 229,
+      "region": [
+        80,
+        224,
+        8,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RING_QUARTZ",
+      "texture": "sprites/items.png",
+      "index": 233,
+      "region": [
+        144,
+        224,
+        8,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RING_RUBY",
+      "texture": "sprites/items.png",
+      "index": 225,
+      "region": [
+        16,
+        224,
+        8,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RING_SAPPHIRE",
+      "texture": "sprites/items.png",
+      "index": 231,
+      "region": [
+        112,
+        224,
+        8,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RING_TOPAZ",
+      "texture": "sprites/items.png",
+      "index": 226,
+      "region": [
+        32,
+        224,
+        8,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RING_TOURMALINE",
+      "texture": "sprites/items.png",
+      "index": 230,
+      "region": [
+        96,
+        224,
+        8,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ROT_DART",
+      "texture": "sprites/items.png",
+      "index": 161,
+      "region": [
+        16,
+        160,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.ROUND_SHIELD",
+      "texture": "sprites/items.png",
+      "index": 115,
+      "region": [
+        48,
+        112,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.RUNIC_BLADE",
+      "texture": "sprites/items.png",
+      "index": 123,
+      "region": [
+        176,
+        112,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SAI",
+      "texture": "sprites/items.png",
+      "index": 116,
+      "region": [
+        64,
+        112,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SALT_CUBE",
+      "texture": "sprites/items.png",
+      "index": 283,
+      "region": [
+        176,
+        272,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SANDBAG",
+      "texture": "sprites/items.png",
+      "index": 23,
+      "region": [
+        112,
+        16,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SCIMITAR",
+      "texture": "sprites/items.png",
+      "index": 114,
+      "region": [
+        32,
+        112,
+        13,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SCROLL_BERKANAN",
+      "texture": "sprites/items.png",
+      "index": 313,
+      "region": [
+        144,
+        304,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SCROLL_GYFU",
+      "texture": "sprites/items.png",
+      "index": 308,
+      "region": [
+        64,
+        304,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SCROLL_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 12,
+      "region": [
+        192,
+        0,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SCROLL_ISAZ",
+      "texture": "sprites/items.png",
+      "index": 310,
+      "region": [
+        96,
+        304,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SCROLL_KAUNAN",
+      "texture": "sprites/items.png",
+      "index": 304,
+      "region": [
+        0,
+        304,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SCROLL_LAGUZ",
+      "texture": "sprites/items.png",
+      "index": 306,
+      "region": [
+        32,
+        304,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SCROLL_MANNAZ",
+      "texture": "sprites/items.png",
+      "index": 311,
+      "region": [
+        112,
+        304,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SCROLL_NAUDIZ",
+      "texture": "sprites/items.png",
+      "index": 312,
+      "region": [
+        128,
+        304,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SCROLL_ODAL",
+      "texture": "sprites/items.png",
+      "index": 314,
+      "region": [
+        160,
+        304,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SCROLL_RAIDO",
+      "texture": "sprites/items.png",
+      "index": 309,
+      "region": [
+        80,
+        304,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SCROLL_SOWILO",
+      "texture": "sprites/items.png",
+      "index": 305,
+      "region": [
+        16,
+        304,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SCROLL_TIWAZ",
+      "texture": "sprites/items.png",
+      "index": 315,
+      "region": [
+        176,
+        304,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SCROLL_YNGVI",
+      "texture": "sprites/items.png",
+      "index": 307,
+      "region": [
+        48,
+        304,
+        15,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SEAL",
+      "texture": "sprites/items.png",
+      "index": 50,
+      "region": [
+        32,
+        48,
+        13,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SEAL_SHARD",
+      "texture": "sprites/items.png",
+      "index": 64,
+      "region": [
+        0,
+        64,
+        12,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SEED_BLINDWEED",
+      "texture": "sprites/items.png",
+      "index": 395,
+      "region": [
+        176,
+        384,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SEED_EARTHROOT",
+      "texture": "sprites/items.png",
+      "index": 392,
+      "region": [
+        128,
+        384,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SEED_FADELEAF",
+      "texture": "sprites/items.png",
+      "index": 394,
+      "region": [
+        160,
+        384,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SEED_FIREBLOOM",
+      "texture": "sprites/items.png",
+      "index": 385,
+      "region": [
+        16,
+        384,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SEED_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 11,
+      "region": [
+        176,
+        0,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SEED_ICECAP",
+      "texture": "sprites/items.png",
+      "index": 388,
+      "region": [
+        64,
+        384,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SEED_MAGEROYAL",
+      "texture": "sprites/items.png",
+      "index": 391,
+      "region": [
+        112,
+        384,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SEED_ROTBERRY",
+      "texture": "sprites/items.png",
+      "index": 384,
+      "region": [
+        0,
+        384,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SEED_SORROWMOSS",
+      "texture": "sprites/items.png",
+      "index": 390,
+      "region": [
+        96,
+        384,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SEED_STARFLOWER",
+      "texture": "sprites/items.png",
+      "index": 393,
+      "region": [
+        144,
+        384,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SEED_STORMVINE",
+      "texture": "sprites/items.png",
+      "index": 389,
+      "region": [
+        80,
+        384,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SEED_SUNGRASS",
+      "texture": "sprites/items.png",
+      "index": 387,
+      "region": [
+        48,
+        384,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SEED_SWIFTTHISTLE",
+      "texture": "sprites/items.png",
+      "index": 386,
+      "region": [
+        32,
+        384,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SEWER_PAGE",
+      "texture": "sprites/items.png",
+      "index": 498,
+      "region": [
+        32,
+        496,
+        10,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SHARD",
+      "texture": "sprites/items.png",
+      "index": 472,
+      "region": [
+        128,
+        464,
+        8,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SHATTERED_CAKE",
+      "texture": "sprites/items.png",
+      "index": 453,
+      "region": [
+        80,
+        448,
+        14,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SHATTPOT",
+      "texture": "sprites/items.png",
+      "index": 54,
+      "region": [
+        96,
+        48,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SHOCKING_DART",
+      "texture": "sprites/items.png",
+      "index": 166,
+      "region": [
+        96,
+        160,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SHORTSWORD",
+      "texture": "sprites/items.png",
+      "index": 104,
+      "region": [
+        128,
+        96,
+        13,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SHRAPNEL_BOMB",
+      "texture": "sprites/items.png",
+      "index": 91,
+      "region": [
+        176,
+        80,
+        10,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SHURIKEN",
+      "texture": "sprites/items.png",
+      "index": 149,
+      "region": [
+        80,
+        144,
+        12,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SICKLE",
+      "texture": "sprites/items.png",
+      "index": 109,
+      "region": [
+        208,
+        96,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SMOKE_BOMB",
+      "texture": "sprites/items.png",
+      "index": 85,
+      "region": [
+        80,
+        80,
+        13,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SOMETHING",
+      "texture": "sprites/items.png",
+      "index": 0,
+      "region": [
+        0,
+        0,
+        8,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SPARKLING_POTION",
+      "texture": "sprites/items.png",
+      "index": 457,
+      "region": [
+        144,
+        448,
+        7,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SPEAR",
+      "texture": "sprites/items.png",
+      "index": 106,
+      "region": [
+        160,
+        96,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SPELL_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 15,
+      "region": [
+        240,
+        0,
+        8,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SPIRIT_ARROW",
+      "texture": "sprites/items.png",
+      "index": 24,
+      "region": [
+        128,
+        16,
+        11,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SPIRIT_BOW",
+      "texture": "sprites/items.png",
+      "index": 144,
+      "region": [
+        0,
+        144,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SPYGLASS",
+      "texture": "sprites/items.png",
+      "index": 288,
+      "region": [
+        0,
+        288,
+        15,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STATUE",
+      "texture": "sprites/items.png",
+      "index": 474,
+      "region": [
+        160,
+        464,
+        10,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STEAK",
+      "texture": "sprites/items.png",
+      "index": 433,
+      "region": [
+        16,
+        432,
+        15,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STEAMED_FISH",
+      "texture": "sprites/items.png",
+      "index": 448,
+      "region": [
+        0,
+        448,
+        16,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STEWED",
+      "texture": "sprites/items.png",
+      "index": 434,
+      "region": [
+        32,
+        432,
+        15,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STONE_AGGRESSION",
+      "texture": "sprites/items.png",
+      "index": 336,
+      "region": [
+        0,
+        336,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STONE_AUGMENTATION",
+      "texture": "sprites/items.png",
+      "index": 337,
+      "region": [
+        16,
+        336,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STONE_BLAST",
+      "texture": "sprites/items.png",
+      "index": 339,
+      "region": [
+        48,
+        336,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STONE_BLINK",
+      "texture": "sprites/items.png",
+      "index": 340,
+      "region": [
+        64,
+        336,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STONE_CLAIRVOYANCE",
+      "texture": "sprites/items.png",
+      "index": 341,
+      "region": [
+        80,
+        336,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STONE_DETECT",
+      "texture": "sprites/items.png",
+      "index": 343,
+      "region": [
+        112,
+        336,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STONE_ENCHANT",
+      "texture": "sprites/items.png",
+      "index": 344,
+      "region": [
+        128,
+        336,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STONE_FEAR",
+      "texture": "sprites/items.png",
+      "index": 338,
+      "region": [
+        32,
+        336,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STONE_FLOCK",
+      "texture": "sprites/items.png",
+      "index": 345,
+      "region": [
+        144,
+        336,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STONE_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 13,
+      "region": [
+        208,
+        0,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STONE_INTUITION",
+      "texture": "sprites/items.png",
+      "index": 346,
+      "region": [
+        160,
+        336,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STONE_SHOCK",
+      "texture": "sprites/items.png",
+      "index": 347,
+      "region": [
+        176,
+        336,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STONE_SLEEP",
+      "texture": "sprites/items.png",
+      "index": 342,
+      "region": [
+        96,
+        336,
+        14,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.STYLUS",
+      "texture": "sprites/items.png",
+      "index": 49,
+      "region": [
+        16,
+        48,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SUMMON_ELE",
+      "texture": "sprites/items.png",
+      "index": 426,
+      "region": [
+        160,
+        416,
+        8,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SUMMON_ELE_CHAOS",
+      "texture": "sprites/items.png",
+      "index": 430,
+      "region": [
+        224,
+        416,
+        8,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SUMMON_ELE_FIRE",
+      "texture": "sprites/items.png",
+      "index": 427,
+      "region": [
+        176,
+        416,
+        8,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SUMMON_ELE_FROST",
+      "texture": "sprites/items.png",
+      "index": 428,
+      "region": [
+        192,
+        416,
+        8,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SUMMON_ELE_SHOCK",
+      "texture": "sprites/items.png",
+      "index": 429,
+      "region": [
+        208,
+        416,
+        8,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SUNDIAL",
+      "texture": "sprites/items.png",
+      "index": 277,
+      "region": [
+        80,
+        272,
+        16,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SUPPLY_RATION",
+      "texture": "sprites/items.png",
+      "index": 444,
+      "region": [
+        192,
+        432,
+        16,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.SWORD",
+      "texture": "sprites/items.png",
+      "index": 112,
+      "region": [
+        0,
+        112,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.TELE_GRAB",
+      "texture": "sprites/items.png",
+      "index": 418,
+      "region": [
+        32,
+        416,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.TENGU_BOMB",
+      "texture": "sprites/items.png",
+      "index": 26,
+      "region": [
+        160,
+        16,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.TENGU_SHOCKER",
+      "texture": "sprites/items.png",
+      "index": 27,
+      "region": [
+        176,
+        16,
+        10,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.THROWING_CLUB",
+      "texture": "sprites/items.png",
+      "index": 150,
+      "region": [
+        96,
+        144,
+        12,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.THROWING_HAMMER",
+      "texture": "sprites/items.png",
+      "index": 158,
+      "region": [
+        224,
+        144,
+        12,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.THROWING_KNIFE",
+      "texture": "sprites/items.png",
+      "index": 146,
+      "region": [
+        32,
+        144,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.THROWING_SPEAR",
+      "texture": "sprites/items.png",
+      "index": 151,
+      "region": [
+        112,
+        144,
+        13,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.THROWING_SPIKE",
+      "texture": "sprites/items.png",
+      "index": 145,
+      "region": [
+        16,
+        144,
+        11,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.THROWING_STONE",
+      "texture": "sprites/items.png",
+      "index": 147,
+      "region": [
+        48,
+        144,
+        12,
+        10
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.TOKEN",
+      "texture": "sprites/items.png",
+      "index": 470,
+      "region": [
+        96,
+        464,
+        12,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.TOMAHAWK",
+      "texture": "sprites/items.png",
+      "index": 155,
+      "region": [
+        176,
+        144,
+        13,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.TOMB",
+      "texture": "sprites/items.png",
+      "index": 34,
+      "region": [
+        32,
+        32,
+        14,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.TORCH",
+      "texture": "sprites/items.png",
+      "index": 51,
+      "region": [
+        48,
+        48,
+        12,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.TORN_PAGE",
+      "texture": "sprites/items.png",
+      "index": 69,
+      "region": [
+        80,
+        64,
+        11,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.TRAP_MECHANISM",
+      "texture": "sprites/items.png",
+      "index": 279,
+      "region": [
+        112,
+        272,
+        13,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.TRIDENT",
+      "texture": "sprites/items.png",
+      "index": 157,
+      "region": [
+        208,
+        144,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.TRINKET_CATA",
+      "texture": "sprites/items.png",
+      "index": 70,
+      "region": [
+        96,
+        64,
+        12,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.TRINKET_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 7,
+      "region": [
+        112,
+        0,
+        16,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.UNSTABLE_SPELL",
+      "texture": "sprites/items.png",
+      "index": 419,
+      "region": [
+        48,
+        416,
+        12,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.VANILLA_CAKE",
+      "texture": "sprites/items.png",
+      "index": 455,
+      "region": [
+        112,
+        448,
+        14,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.VIAL",
+      "texture": "sprites/items.png",
+      "index": 486,
+      "region": [
+        96,
+        480,
+        12,
+        12
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WAND_BLAST_WAVE",
+      "texture": "sprites/items.png",
+      "index": 216,
+      "region": [
+        128,
+        208,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WAND_CORROSION",
+      "texture": "sprites/items.png",
+      "index": 214,
+      "region": [
+        96,
+        208,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WAND_CORRUPTION",
+      "texture": "sprites/items.png",
+      "index": 217,
+      "region": [
+        144,
+        208,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WAND_DISINTEGRATION",
+      "texture": "sprites/items.png",
+      "index": 212,
+      "region": [
+        64,
+        208,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WAND_FIREBOLT",
+      "texture": "sprites/items.png",
+      "index": 209,
+      "region": [
+        16,
+        208,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WAND_FROST",
+      "texture": "sprites/items.png",
+      "index": 210,
+      "region": [
+        32,
+        208,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WAND_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 4,
+      "region": [
+        64,
+        0,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WAND_LIGHTNING",
+      "texture": "sprites/items.png",
+      "index": 211,
+      "region": [
+        48,
+        208,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WAND_LIVING_EARTH",
+      "texture": "sprites/items.png",
+      "index": 215,
+      "region": [
+        112,
+        208,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WAND_MAGIC_MISSILE",
+      "texture": "sprites/items.png",
+      "index": 208,
+      "region": [
+        0,
+        208,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WAND_PRISMATIC_LIGHT",
+      "texture": "sprites/items.png",
+      "index": 213,
+      "region": [
+        80,
+        208,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WAND_REGROWTH",
+      "texture": "sprites/items.png",
+      "index": 219,
+      "region": [
+        176,
+        208,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WAND_TRANSFUSION",
+      "texture": "sprites/items.png",
+      "index": 220,
+      "region": [
+        192,
+        208,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WAND_WARDING",
+      "texture": "sprites/items.png",
+      "index": 218,
+      "region": [
+        160,
+        208,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WAR_HAMMER",
+      "texture": "sprites/items.png",
+      "index": 129,
+      "region": [
+        16,
+        128,
+        16,
+        16
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WAR_SCYTHE",
+      "texture": "sprites/items.png",
+      "index": 134,
+      "region": [
+        96,
+        128,
+        14,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WATERSKIN",
+      "texture": "sprites/items.png",
+      "index": 480,
+      "region": [
+        0,
+        480,
+        16,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WEAPON_HOLDER",
+      "texture": "sprites/items.png",
+      "index": 1,
+      "region": [
+        16,
+        0,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WHIP",
+      "texture": "sprites/items.png",
+      "index": 117,
+      "region": [
+        80,
+        112,
+        14,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WILD_ENERGY",
+      "texture": "sprites/items.png",
+      "index": 416,
+      "region": [
+        0,
+        416,
+        6,
+        15
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WONDROUS_RESIN",
+      "texture": "sprites/items.png",
+      "index": 281,
+      "region": [
+        144,
+        272,
+        12,
+        11
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WOOLY_BOMB",
+      "texture": "sprites/items.png",
+      "index": 88,
+      "region": [
+        128,
+        80,
+        10,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WORN_KEY",
+      "texture": "sprites/items.png",
+      "index": 58,
+      "region": [
+        160,
+        48,
+        8,
+        14
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.WORN_SHORTSWORD",
+      "texture": "sprites/items.png",
+      "index": 96,
+      "region": [
+        0,
+        96,
+        13,
+        13
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_CLEANSE",
+      "texture": "sprites/item_icons.png",
+      "index": 106,
+      "region": [
+        80,
+        48,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_CORROGAS",
+      "texture": "sprites/item_icons.png",
+      "index": 101,
+      "region": [
+        40,
+        48,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_DIVINE",
+      "texture": "sprites/item_icons.png",
+      "index": 107,
+      "region": [
+        88,
+        48,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_DRGBREATH",
+      "texture": "sprites/item_icons.png",
+      "index": 100,
+      "region": [
+        32,
+        48,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_EARTHARMR",
+      "texture": "sprites/item_icons.png",
+      "index": 105,
+      "region": [
+        72,
+        48,
+        6,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_EXP",
+      "texture": "sprites/item_icons.png",
+      "index": 91,
+      "region": [
+        88,
+        40,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_FROST",
+      "texture": "sprites/item_icons.png",
+      "index": 83,
+      "region": [
+        24,
+        40,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_HASTE",
+      "texture": "sprites/item_icons.png",
+      "index": 86,
+      "region": [
+        48,
+        40,
+        6,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_HEALING",
+      "texture": "sprites/item_icons.png",
+      "index": 81,
+      "region": [
+        8,
+        40,
+        6,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_INVIS",
+      "texture": "sprites/item_icons.png",
+      "index": 87,
+      "region": [
+        56,
+        40,
+        5,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_LEVITATE",
+      "texture": "sprites/item_icons.png",
+      "index": 88,
+      "region": [
+        64,
+        40,
+        6,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_LIQFLAME",
+      "texture": "sprites/item_icons.png",
+      "index": 84,
+      "region": [
+        32,
+        40,
+        5,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_MAGISIGHT",
+      "texture": "sprites/item_icons.png",
+      "index": 98,
+      "region": [
+        16,
+        48,
+        7,
+        5
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_MASTERY",
+      "texture": "sprites/item_icons.png",
+      "index": 96,
+      "region": [
+        0,
+        48,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_MINDVIS",
+      "texture": "sprites/item_icons.png",
+      "index": 82,
+      "region": [
+        16,
+        40,
+        7,
+        5
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_PARAGAS",
+      "texture": "sprites/item_icons.png",
+      "index": 89,
+      "region": [
+        72,
+        40,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_PURITY",
+      "texture": "sprites/item_icons.png",
+      "index": 90,
+      "region": [
+        80,
+        40,
+        5,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_SHIELDING",
+      "texture": "sprites/item_icons.png",
+      "index": 97,
+      "region": [
+        8,
+        48,
+        6,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_SHROUDFOG",
+      "texture": "sprites/item_icons.png",
+      "index": 103,
+      "region": [
+        56,
+        48,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_SNAPFREEZ",
+      "texture": "sprites/item_icons.png",
+      "index": 99,
+      "region": [
+        24,
+        48,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_STAMINA",
+      "texture": "sprites/item_icons.png",
+      "index": 102,
+      "region": [
+        48,
+        48,
+        6,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_STRENGTH",
+      "texture": "sprites/item_icons.png",
+      "index": 80,
+      "region": [
+        0,
+        40,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_STRMCLOUD",
+      "texture": "sprites/item_icons.png",
+      "index": 104,
+      "region": [
+        64,
+        48,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.POTION_TOXICGAS",
+      "texture": "sprites/item_icons.png",
+      "index": 85,
+      "region": [
+        40,
+        40,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.RING_ACCURACY",
+      "texture": "sprites/item_icons.png",
+      "index": 0,
+      "region": [
+        0,
+        0,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.RING_ARCANA",
+      "texture": "sprites/item_icons.png",
+      "index": 1,
+      "region": [
+        8,
+        0,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.RING_ELEMENTS",
+      "texture": "sprites/item_icons.png",
+      "index": 2,
+      "region": [
+        16,
+        0,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.RING_ENERGY",
+      "texture": "sprites/item_icons.png",
+      "index": 3,
+      "region": [
+        24,
+        0,
+        7,
+        5
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.RING_EVASION",
+      "texture": "sprites/item_icons.png",
+      "index": 4,
+      "region": [
+        32,
+        0,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.RING_FORCE",
+      "texture": "sprites/item_icons.png",
+      "index": 5,
+      "region": [
+        40,
+        0,
+        5,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.RING_FUROR",
+      "texture": "sprites/item_icons.png",
+      "index": 6,
+      "region": [
+        48,
+        0,
+        7,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.RING_HASTE",
+      "texture": "sprites/item_icons.png",
+      "index": 7,
+      "region": [
+        56,
+        0,
+        6,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.RING_MIGHT",
+      "texture": "sprites/item_icons.png",
+      "index": 8,
+      "region": [
+        64,
+        0,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.RING_SHARPSHOOT",
+      "texture": "sprites/item_icons.png",
+      "index": 9,
+      "region": [
+        72,
+        0,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.RING_TENACITY",
+      "texture": "sprites/item_icons.png",
+      "index": 10,
+      "region": [
+        80,
+        0,
+        6,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.RING_WEALTH",
+      "texture": "sprites/item_icons.png",
+      "index": 11,
+      "region": [
+        88,
+        0,
+        7,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_ANTIMAGIC",
+      "texture": "sprites/item_icons.png",
+      "index": 50,
+      "region": [
+        16,
+        24,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_CHALLENGE",
+      "texture": "sprites/item_icons.png",
+      "index": 56,
+      "region": [
+        64,
+        24,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_DIVINATE",
+      "texture": "sprites/item_icons.png",
+      "index": 49,
+      "region": [
+        8,
+        24,
+        7,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_DREAD",
+      "texture": "sprites/item_icons.png",
+      "index": 58,
+      "region": [
+        80,
+        24,
+        5,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_ENCHANT",
+      "texture": "sprites/item_icons.png",
+      "index": 48,
+      "region": [
+        0,
+        24,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_FORESIGHT",
+      "texture": "sprites/item_icons.png",
+      "index": 55,
+      "region": [
+        56,
+        24,
+        7,
+        5
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_IDENTIFY",
+      "texture": "sprites/item_icons.png",
+      "index": 33,
+      "region": [
+        8,
+        16,
+        4,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_LULLABY",
+      "texture": "sprites/item_icons.png",
+      "index": 38,
+      "region": [
+        48,
+        16,
+        7,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_MAGICMAP",
+      "texture": "sprites/item_icons.png",
+      "index": 39,
+      "region": [
+        56,
+        16,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_METAMORPH",
+      "texture": "sprites/item_icons.png",
+      "index": 59,
+      "region": [
+        88,
+        24,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_MIRRORIMG",
+      "texture": "sprites/item_icons.png",
+      "index": 35,
+      "region": [
+        24,
+        16,
+        7,
+        5
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_MYSTENRG",
+      "texture": "sprites/item_icons.png",
+      "index": 52,
+      "region": [
+        32,
+        24,
+        7,
+        5
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_PASSAGE",
+      "texture": "sprites/item_icons.png",
+      "index": 53,
+      "region": [
+        40,
+        24,
+        5,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_PRISIMG",
+      "texture": "sprites/item_icons.png",
+      "index": 51,
+      "region": [
+        24,
+        24,
+        5,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_PSIBLAST",
+      "texture": "sprites/item_icons.png",
+      "index": 57,
+      "region": [
+        72,
+        24,
+        5,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_RAGE",
+      "texture": "sprites/item_icons.png",
+      "index": 40,
+      "region": [
+        64,
+        16,
+        6,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_RECHARGE",
+      "texture": "sprites/item_icons.png",
+      "index": 36,
+      "region": [
+        32,
+        16,
+        7,
+        5
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_REMCURSE",
+      "texture": "sprites/item_icons.png",
+      "index": 34,
+      "region": [
+        16,
+        16,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_RETRIB",
+      "texture": "sprites/item_icons.png",
+      "index": 41,
+      "region": [
+        72,
+        16,
+        5,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_SIREN",
+      "texture": "sprites/item_icons.png",
+      "index": 54,
+      "region": [
+        48,
+        24,
+        7,
+        6
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_TELEPORT",
+      "texture": "sprites/item_icons.png",
+      "index": 37,
+      "region": [
+        40,
+        16,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_TERROR",
+      "texture": "sprites/item_icons.png",
+      "index": 42,
+      "region": [
+        80,
+        16,
+        5,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_TRANSMUTE",
+      "texture": "sprites/item_icons.png",
+      "index": 43,
+      "region": [
+        88,
+        16,
+        7,
+        7
+      ]
+    },
+    {
+      "symbol": "ItemSpriteSheet.Icons.SCROLL_UPGRADE",
+      "texture": "sprites/item_icons.png",
+      "index": 32,
+      "region": [
+        0,
+        16,
+        7,
+        7
+      ]
+    }
+  ]
+}

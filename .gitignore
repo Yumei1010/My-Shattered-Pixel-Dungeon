@@ -11,3 +11,4 @@ artifacts/
 *.user
 *.csproj.old
 export_credentials.cfg
+__pycache__/
