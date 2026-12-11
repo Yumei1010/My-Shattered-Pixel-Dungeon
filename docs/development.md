@@ -51,6 +51,22 @@ Godot 冒烟测试加载生产场景和自动加载入口：
 & $godot --path . --resolution 960x600 --script res://tests/godot/asset_preview_capture.gd -- --output-dir artifacts/a-002
 ```
 
+### 标题页背景欣赏交互
+
+以下脚本通过真实鼠标输入验证淡隐 / 恢复、背景继续滚动、恢复点击隔离、快速反向过渡和过渡中退出重入：
+
+```powershell
+& $godot --headless --path . --script res://tests/godot/title_background_preview_smoke.gd
+```
+
+成功标记 `TITLE BACKGROUND PREVIEW SMOKE PASS`。需要实际渲染截图时使用：
+
+```powershell
+& $godot --path . --resolution 960x600 --script res://tests/godot/title_background_preview_smoke.gd -- --capture
+```
+
+截图位于 `artifacts/title-background-preview/visible.png`、`background-only.png`、`restored.png`。该脚本隔离测试存档；不替代完整标题布局或地牢内容的验收。
+
 ## 运行日志与生成文件
 
 每次启动写入 `user://logs/<UTC时间>_<随机标识>.jsonl`，启动控制台打印实际路径。日志保留命令调度、完成或异常；当前不自动清理会话文件，也不是存档或回放数据。
