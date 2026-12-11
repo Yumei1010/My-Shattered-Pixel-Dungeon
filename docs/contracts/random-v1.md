@@ -1,6 +1,6 @@
 # 随机内核契约 v1（M1-02A）
 
-**规格已激活，生产实现尚不存在。** Gemini neon 按 [M1-02A](../work-packages/M1-02A-random-kernel.md) 实现；本文冻结 A 的纯算法接口。Model/CQRS 注册、业务请求和真实音画消费者属于尚未激活的 M1-02B。
+**规格保持冻结；2026-12-11 已有生产实现与交付，待独立验收。** 本文仍是 [M1-02A](../work-packages/M1-02A-random-kernel.md) 的接口依据；Model/CQRS 接入也已有代码，其回溯规格与集成验收见[实现台账](../execution/implementation-status.md)。
 
 ## 设计决策
 
@@ -76,4 +76,4 @@ ForFloor 只消费独立临时兼容流，等价于 S01 的 push(runSeed) → �
 
 19 个确定性 RNG 案例完整执行 input.programs；fixture adapter 通过 scope lease 表模拟其 push/pop，reset 表示重建 Context，Float/Long 数字按位/精确值比较。排除 `rng.scoped.unseeded-child`、`rng.scoped.pop-last-guard`、`rng.base-generator-isolation` 三例的逐调用直译；它们记录原版 unseeded/global API，本项目以明确的 LIFO 错误协议与测试过程中的随机噪声隔离验证，不虚报全 22 例生产接口等价。
 
-规则状态归属 Model、RunId 校验、mutation/revision、CQRS 结果事件与真实 cosmetic provider 仍是 M1-02B 的待激活内容。A 完成不解锁完整调度或可玩闭环。
+规则状态归属 Model、RunId 校验、mutation/revision、CQRS 结果事件与 cosmetic provider 属于 B 接入范围，现有代码及未闭合的验收单独记入实现台账。A 的纯内核验收不自动证明完整调度或可玩闭环。

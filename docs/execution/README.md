@@ -1,5 +1,7 @@
 # Gemini neon 主力执行与 Codex 验收协议
 
+当前分支职责、临时工作树退出条件与恢复方式见[分支管理记录](branches.md)。当前实现与验收状态见[实现台账](implementation-status.md)。
+
 ## 分工
 
 | 角色 | 责任 |
@@ -22,7 +24,7 @@ Codex 可以编写验收用例、运行验证、做诊断和维护文档；不�
 → 集成 → 重新验证集成边界
 ```
 
-新包只派发 Ready；Rework 按独立验收报告在原分支修订。接口未冻结的任务标为 Planned/Blocked，不得因为在目录里出现就开始编码。M1-01 / R-001 已验收；M1-02A 的 [纯内核 API](../contracts/random-v1.md) 已激活，当前可交 Gemini 实现；业务接入 B 仍 Planned。
+新包只派发 Ready；Rework 按独立验收报告在原分支修订。接口未冻结的任务标为 Planned/Blocked，不得因为在目录里出现就开始编码。历史 M1-01 / R-001 已验收；当前已存在 M1 / M2 与部分 M3 实现，待独立复核。按[快速计划](rapid-development-plan.md)执行，当前唯一 Ready 产品维护包为 [FAST-001](../work-packages/FAST-001-view-consistency.md)，不重做已交付的 M1-02A。
 
 ## 领取时记录
 
@@ -33,7 +35,7 @@ Codex 可以编写验收用例、运行验证、做诊断和维护文档；不�
 
 两个模型同时执行时使用各自分支/工作树。不要让它们同时修改同一个目录中的未提交文件。身份类型、Module 注册、`.csproj`、CI、共享测试宿主等默认是串行集成区域，包中明确授权才修改。
 
-默认由 Gemini neon 在已授权的实现包中处理共享文件集成；Codex 另维护独立验收工具和规格。[M1-02A 提示词](gemini-m1-02a.md) 指向包含 R-001 的独立执行工作树，允许范围已发布；不要求覆盖主工作区的旧修改，也不授权 B 的 Model/CQRS 接线。
+默认由 Gemini neon 在已授权的实现包中处理共享文件集成；Codex 另维护独立验收工具和规格。[当前开工提示词](gemini-neon-start.md)指向包含 d815c81 的独立工作树，仅授权 FAST-001 范围；主目录未提交修改保留，FAST-002 及新区域尚未激活。
 
 ## 修改边界
 

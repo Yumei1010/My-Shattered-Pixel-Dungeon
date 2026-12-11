@@ -2,7 +2,7 @@
 
 本项目按 2026-12-08 的重建范围实施基础工程。依据是 Bladesmith 架构主题 01、02、07、09 中已确认的方向；该项目的建议稿与当前代码偏差均不作为自动迁移要求。
 
-原版研究和实施规格见 [文档总览](../README.md)、[迁移契约](../contracts/README.md) 与 [共享接口表](../contracts/shared-api-v1.md)。M0 启动链及 M1-01 共享基础已有实现和验收，其余算法按任务状态区分规划与实现。Gemini neon 主力实现，DeepSeek 可选支援，Codex 维护规格与独立验收。
+原版研究和实施规格见 [文档总览](../README.md)、[迁移契约](../contracts/README.md) 与 [共享接口表](../contracts/shared-api-v1.md)。M0 / M1-01 有历史验收；2026-12-11 已有世界算法、DungeonGameplaySystem、持久化和桌面玩法实现，当前集成与原版等价性待独立复核，见[实现台账](../execution/implementation-status.md)。下文旧 M0 / M1-01 实例是历史基线，不表示它们仍是唯一产品入口。Gemini neon 主力实现，DeepSeek 可选支援，Codex 维护规格与独立验收。
 
 ## 核心链路
 
