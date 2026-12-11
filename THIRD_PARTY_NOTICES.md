@@ -14,6 +14,10 @@ Original Shattered Pixel Dungeon assets from version 4.0.3, commit
 [attribution and separate font notices](assets/shattered/NOTICE.md),
 and a per-file provenance and checksum manifest.
 
+English, Simplified Chinese and Traditional Chinese message tables derived from
+that same pinned source are under `resource/localization/`, with their
+[copyright, license and translator notice](resource/localization/NOTICE.md).
+
 NuGet dependencies retain their respective upstream licenses.
 Further source and asset provenance is maintained in [docs/provenance.md](docs/provenance.md).
 

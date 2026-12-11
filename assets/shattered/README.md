@@ -35,7 +35,7 @@ res://assets/shattered/environment/tiles_sewers.png
 
 这里保存的是完整图集；帧矩形、锚点、动画、声音触发和业务资源 ID 仍由后续表现任务定义。Hero 12×15、Rat 16×15、地形格 16×16 的已核对事实不能推广为全部图片尺寸。
 
-`messages/*.properties` 保留原格式，尚未转换为本项目语言资源；`gdx` 的 atlas / JSON 也仍是原版格式。平台区的字体、替代音频及图标如需用于本项目，另做明确的资源接入和许可记录，不能把平台描述直接当作本项目的发布配置。
+`messages/` 的 properties 保留原格式，英语与简繁中文在 [resource/localization](../../resource/localization/README.md) 派生为 JSON。`gdx` 的 atlas / JSON 保留原版格式。平台区的字体、替代音频、图标和描述作为参考资源保存，实际接入时记录采用范围与许可。
 
 ## 许可与校验
 

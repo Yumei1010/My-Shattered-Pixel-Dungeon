@@ -19,6 +19,8 @@ jobs:
       - name: Verify upstream asset checksums
         shell: pwsh
         run: ./tools/assets/verify_shattered_assets.ps1
+      - name: Verify derived localization tables
+        run: python3 tools/localization/convert_messages.py --check
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x

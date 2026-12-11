@@ -58,6 +58,7 @@ CI 在 main / dev 的推送与拉取请求中运行素材哈希、托管测试�
 
 - 原版素材：`assets/shattered/`，来源与许可见[来源记录](provenance.md)。
 - 素材校验：`tools/assets/verify_shattered_assets.ps1`；帧定义校验：`tools/assets/verify_shattered_slice.ps1`。
+- 文案资源：`resource/localization/{eng,zhs,zht}/`；按 [本地化说明](../resource/localization/README.md)生成，`python tools/localization/convert_messages.py --check` 校验。
 - 参考数据生成：[tools/reference](../tools/reference/README.md)；独立复验：[tools/verify/shattered](../tools/verify/shattered/README.md)。
 - 每次运行写入 `user://logs/<UTC时间>_<随机标识>.jsonl`，控制台打印实际路径，记录命令开始、结果和异常。
 - `.godot/`、`bin/`、`obj/`、`artifacts/` 和本地代理配置由 Git 忽略。Godot 脚本 UID、资源 `.import`、许可证跟随源文件提交。

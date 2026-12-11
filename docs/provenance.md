@@ -74,6 +74,14 @@ M1-02A 在 `scripts/world/random/` 新增无 Godot/GFramework 依赖的纯 C# �
 
 原版桌面归档字体 `platform/desktop/src/main/assets/fonts/droid_sans.ttf` 以原始字节复制到 `assets/fonts/droid_sans_fallback.ttf` 供 Godot 运行时导入，SHA-256 `3e64935d660275de6e20d607d3b73f1b104c4f00145791d09791973bd0c444ab`。内嵌 Google / Ascender / Steve Matteson 署名与 Apache-2.0 许可保留，另附 [运行字体说明](../assets/fonts/DROID_SANS_NOTICE.md)；该文件未冒充自有字体。
 
+## 英语与简繁中文文案派生（2026-12-11）
+
+`lang` 分支从 `dev` / `ddca678` 建立。来源为固定原版提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6` / 4.0.3；将 `assets/shattered/messages/` 中 9 个模块的英文原文、`_zh` 简体和 `_zh-hant` 繁体，共 27 个 properties 文件，派生到 `resource/localization/{eng,zhs,zht}/<module>.json`。
+
+转换保留原版完整 key、解码后的字符串、Java 格式参数和文本标记。项目自有工具 `tools/localization/convert_messages.py` 核对输入文件的 SHA256 / Git blob，并生成[逐文件来源与派生清单](../resource/catalog/shattered_localization.json)。原始素材字节保持不变；版权、GPL-3.0-or-later 许可及译者来源见 [NOTICE](../resource/localization/NOTICE.md)。
+
+存储结构参考 Bladesmith-2048 `b15b454054d3851e3cb525d77ed94af839dd2d99` 的 `resource/localization/{eng,zhs}/common.json`，沿用分语言目录、分模块扁平 JSON 结构，并补充 `zht` 目录。路径与语言码设计依据为该提交的 `scripts/framework/localization/{LocalizationPathResolver,BladesmithLocalizationMap}.cs` 和 `SystemModule.cs`。
+
 ## 原版素材预迁移（2026-12-08）
 
 按用户本轮要求，将固定提交的素材完整预迁入 [assets/shattered](../assets/shattered/README.md)：
