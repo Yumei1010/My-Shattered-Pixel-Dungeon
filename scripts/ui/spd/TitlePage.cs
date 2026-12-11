@@ -16,14 +16,12 @@ using MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
 using MyShatteredPixelDungeon.scripts.cqrs.persistence.events;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.framework.command;
-using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.persistence;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 /// <summary>
-/// 复刻原版桌面端 TitleScene.java（960x600 3x 像素比例）：
-/// 视差滚动画布、脉冲发光主横幅、双侧火把、2+3+3 Chrome 按钮网格、右下版本号、右上退出与底部居中的界面淡隐按钮，
+/// 按原版桌面截图与 TitleScene 逻辑尺寸布局，前景和背景独立缩放。
 /// 并支持通过 RunPersistenceSystem 查询本地存档摘要、继续冒险或诊断损坏存档。
 /// </summary>
 [Log]
@@ -34,18 +32,11 @@ public partial class TitlePage : Control
 
     private enum TitleUiState { Visible, FadingOut, Hidden, FadingIn }
 
-    private readonly CosmeticRandomProvider _torchNoise = new(9001);
-
     private Control _uiLayer = null!;
     private TextureRect _glowBanner = null!;
-    private ColorRect _leftTorchOuter = null!;
-    private ColorRect _leftTorchInner = null!;
-    private ColorRect _rightTorchOuter = null!;
-    private ColorRect _rightTorchInner = null!;
     private AudioStreamPlayer _musicPlayer = null!;
 
     private float _glowPhase;
-    private float _torchTimer;
     private TitleUiState _uiState;
     private Tween? _uiFadeTween;
 
@@ -66,7 +57,7 @@ public partial class TitlePage : Control
             SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             TextureFilter = TextureFilterEnum.Nearest;
 
-            // 1. 原版四层视差背景
+            // 1. 原版七层视差背景
             var bg = new SpdTitleBackground { Name = "TitleBackground" };
             AddChild(bg);
 
@@ -80,13 +71,12 @@ public partial class TitlePage : Control
             SpdUiAudio.ApplyMusicState(_musicPlayer);
 
             // 3. 可淡隐的前景 UI 层
-            _uiLayer = new Control { Name = "UiLayer" };
-            _uiLayer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            _uiLayer = new Control { Name = "UiLayer", MouseFilter = MouseFilterEnum.Ignore };
             AddChild(_uiLayer);
 
-            BuildBannerAndTorches(_uiLayer);
-            BuildDesktopButtons(_uiLayer);
-            BuildCornerControls(_uiLayer);
+            BuildTitleUi();
+            Resized += LayoutTitleUi;
+            LayoutTitleUi();
 
             await GameEntryPoint.InitializationTask;
             if (!IsInstanceValid(this) || !IsInsideTree())
@@ -110,20 +100,11 @@ public partial class TitlePage : Control
         var dt = (float)delta;
 
         // 复刻 TitleScene.java signs 脉冲动画（0..1.5*PI 正弦脉冲，加法混合）
-        _glowPhase += dt * 1.4f;
+        _glowPhase += dt;
         if (_glowPhase >= 1.5f * MathF.PI)
             _glowPhase = 0f;
         var glowAlpha = MathF.Max(0f, MathF.Sin(_glowPhase));
-        _glowBanner.Modulate = new Color(1f, 1f, 1f, glowAlpha * 0.92f);
-
-        // 双火把轻微像素闪烁
-        _torchTimer += dt;
-        if (_torchTimer >= 0.08f)
-        {
-            _torchTimer = 0f;
-            FlickerTorch(_leftTorchOuter, _leftTorchInner);
-            FlickerTorch(_rightTorchOuter, _rightTorchInner);
-        }
+        _glowBanner.Modulate = new Color(1f, 1f, 1f, glowAlpha);
     }
 
     public override void _Input(InputEvent @event)
@@ -145,187 +126,7 @@ public partial class TitlePage : Control
     {
         _uiFadeTween?.Kill();
         _uiFadeTween = null;
-    }
-
-    private void BuildBannerAndTorches(Control parent)
-    {
-        // TITLE_LAND: 240x57 * 3 = 720x171，居中于顶部区域（960 宽下 left = 120）
-        const float bannerW = 240f * 3f;
-        const float bannerH = 57f * 3f;
-        const float bannerX = (960f - bannerW) * 0.5f;
-        const float bannerY = 44f;
-
-        var banner = new TextureRect
-        {
-            Name = "TitleBanner",
-            Texture = SpdUiAtlas.GetBannerTitleLand(),
-            TextureFilter = TextureFilterEnum.Nearest,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.Scale,
-            Position = new Vector2(bannerX, bannerY),
-            Size = new Vector2(bannerW, bannerH),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        parent.AddChild(banner);
-
-        var additiveMaterial = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
-        _glowBanner = new TextureRect
-        {
-            Name = "TitleGlowBanner",
-            Texture = SpdUiAtlas.GetBannerTitleGlowLand(),
-            TextureFilter = TextureFilterEnum.Nearest,
-            Material = additiveMaterial,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.Scale,
-            Position = new Vector2(bannerX, bannerY),
-            Size = new Vector2(bannerW, bannerH),
-            Modulate = new Color(1f, 1f, 1f, 0.7f),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        parent.AddChild(_glowBanner);
-
-        // 原版横屏火把偏移：title.x + 30, title.y + 35 与 title.x + width - 30, title.y + 35（3x 缩放）
-        (_leftTorchOuter, _leftTorchInner) = CreateTorch(parent, bannerX + 30f * 3f, bannerY + 35f * 3f);
-        (_rightTorchOuter, _rightTorchInner) = CreateTorch(parent, bannerX + bannerW - 30f * 3f, bannerY + 35f * 3f);
-    }
-
-    private static (ColorRect Outer, ColorRect Inner) CreateTorch(Control parent, float cx, float cy)
-    {
-        var additive = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
-        var outer = new ColorRect
-        {
-            Material = additive,
-            Color = new Color(1.0f, 0.45f, 0.08f, 0.72f),
-            Size = new Vector2(18f, 24f),
-            Position = new Vector2(cx - 9f, cy - 18f),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        var inner = new ColorRect
-        {
-            Material = additive,
-            Color = new Color(1.0f, 0.92f, 0.45f, 0.95f),
-            Size = new Vector2(10f, 14f),
-            Position = new Vector2(cx - 5f, cy - 11f),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        parent.AddChild(outer);
-        parent.AddChild(inner);
-        return (outer, inner);
-    }
-
-    private void FlickerTorch(ColorRect outer, ColorRect inner)
-    {
-        var jitter = _torchNoise.NextRange(0.75f, 1.0f);
-        outer.Modulate = new Color(1f, 0.85f + jitter * 0.15f, 0.6f, jitter * 0.85f);
-        inner.Modulate = new Color(1f, 1f, 0.85f, 0.85f + jitter * 0.15f);
-    }
-
-    private void BuildDesktopButtons(Control parent)
-    {
-        // 原版桌面横屏布局：2 + 3 + 3，总宽 708px（left = 126），高 60px，行距 14px
-        const float areaLeft = 126f;
-        const float areaWidth = 708f;
-        const float topY = 278f;
-        const float btnH = 60f;
-        const float gapX = 12f;
-        const float gapY = 14f;
-
-        const float wideW = (areaWidth - gapX) / 2f;         // 348
-        const float thirdW = (areaWidth - gapX * 2f) / 3f;   // 228
-
-        // 第一行：进入地牢 | 支持游戏开发
-        var btnPlay = AddDesktopButton(parent, "PlayButton", "进入地牢", SpdIconType.Enter, areaLeft, topY, wideW, btnH);
-        btnPlay.Pressed += OnPlayPressed;
-
-        var btnSupport = AddDesktopButton(parent, "SupportButton", "支持游戏开发", SpdIconType.Gold, areaLeft + wideW + gapX, topY, wideW, btnH, SpdUiAtlas.TitleGold);
-        btnSupport.Pressed += OnSupportPressed;
-
-        // 第二行：排行榜 | 日志 | 游戏新闻
-        var row2Y = topY + btnH + gapY;
-        var btnRankings = AddDesktopButton(parent, "RankingsButton", "排行榜", SpdIconType.Rankings, areaLeft, row2Y, thirdW, btnH);
-        btnRankings.Pressed += OnRankingsPressed;
-
-        var btnJournal = AddDesktopButton(parent, "JournalButton", "日志", SpdIconType.Journal, areaLeft + thirdW + gapX, row2Y, thirdW, btnH);
-        btnJournal.Pressed += OnJournalPressed;
-
-        var btnNews = AddDesktopButton(parent, "NewsButton", "游戏新闻", SpdIconType.News, areaLeft + (thirdW + gapX) * 2f, row2Y, thirdW, btnH);
-        btnNews.Pressed += OnNewsPressed;
-
-        // 第三行：设置 | 改动 | 关于
-        var row3Y = row2Y + btnH + gapY;
-        var btnSettings = AddDesktopButton(parent, "SettingsButton", "设置", SpdIconType.Prefs, areaLeft, row3Y, thirdW, btnH);
-        btnSettings.Pressed += OnSettingsPressed;
-
-        var btnChanges = AddDesktopButton(parent, "ChangesButton", "改动", SpdIconType.Changes, areaLeft + thirdW + gapX, row3Y, thirdW, btnH);
-        btnChanges.Pressed += OnChangesPressed;
-
-        var btnAbout = AddDesktopButton(parent, "AboutButton", "关于", SpdIconType.Shpx, areaLeft + (thirdW + gapX) * 2f, row3Y, thirdW, btnH);
-        btnAbout.Pressed += OnAboutPressed;
-    }
-
-    private Button AddDesktopButton(
-        Control parent,
-        string name,
-        string text,
-        SpdIconType icon,
-        float x,
-        float y,
-        float width,
-        float height,
-        Color? textColor = null)
-    {
-        var btn = SpdUiAtlas.CreateStyledButton(text, icon, SpdChromeType.GreyButtonTr, textColor, fontSize: 20, iconScale: 2, chromeScale: 3);
-        btn.Name = name;
-        btn.Position = new Vector2(x, y);
-        btn.Size = new Vector2(width, height);
-        parent.AddChild(btn);
-        return btn;
-    }
-
-    private void BuildCornerControls(Control parent)
-    {
-        // 右上角原版退出图标按钮
-        var btnExit = SpdUiAtlas.CreateIconOnlyButton(SpdIconType.Exit, "退出游戏", iconScale: 3);
-        btnExit.Name = "ExitButton";
-        btnExit.Position = new Vector2(960f - btnExit.CustomMinimumSize.X - 8f, 8f);
-        btnExit.Size = btnExit.CustomMinimumSize;
-        btnExit.Pressed += () =>
-        {
-            SpdUiAudio.PlayClick(this);
-            GetTree().Quit();
-        };
-        parent.AddChild(btnExit);
-
-        // TitleScene.btnFade：16×16 命中区域，底部居中，无边框向下三角。
-        var btnFade = SpdUiAtlas.CreateIconOnlyButton(SpdIconType.Chevron, "隐藏界面欣赏背景（点击任意位置恢复）", iconScale: 1);
-        btnFade.Name = "FadeButton";
-        btnFade.CustomMinimumSize = new Vector2(16f, 16f);
-        btnFade.AnchorLeft = btnFade.AnchorRight = 0.5f;
-        btnFade.AnchorTop = btnFade.AnchorBottom = 1f;
-        btnFade.OffsetLeft = -8f;
-        btnFade.OffsetRight = 8f;
-        btnFade.OffsetTop = -16f;
-        btnFade.OffsetBottom = 0f;
-        foreach (var icon in btnFade.GetChildren().OfType<TextureRect>())
-        {
-            icon.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
-            icon.FlipV = true;
-        }
-        btnFade.Pressed += () =>
-        {
-            if (_uiState != TitleUiState.Visible)
-                return;
-            SpdUiAudio.PlayClick(this);
-            SetUiHidden(true);
-        };
-        parent.AddChild(btnFade);
-
-        // 右下角版本号
-        var versionLabel = SpdUiAtlas.CreatePixelLabel("v4.0.3-remake · M1 Core", 16, SpdUiAtlas.DimGrey, HorizontalAlignment.Right);
-        versionLabel.Name = "VersionLabel";
-        versionLabel.Position = new Vector2(680f, 570f);
-        versionLabel.Size = new Vector2(268f, 24f);
-        parent.AddChild(versionLabel);
+        RestoreTitleViewport();
     }
 
     private void SetUiHidden(bool hidden)
@@ -486,17 +287,6 @@ public partial class TitlePage : Control
     {
         SpdUiAudio.PlayClick(this);
         SpdSettingsDialogBuilder.Open(this, _musicPlayer);
-    }
-
-    private void OnSupportPressed()
-    {
-        SpdUiAudio.PlayClick(this);
-        var modal = SpdChromeWindow.Create("支持游戏开发", SpdIconType.Gold, width: 560f, maxHeight: 400f);
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-            "《破碎像素地牢》原版由 _Evan Debenham_ 开源维护，采用 GPL-3.0-or-later 许可。\n\n" +
-            "本项目为使用 Godot 4.7.2 .NET 与 GFramework 实现的桌面端复刻工程，完整保留原作者版权与资源出处。欢迎向原版作者致敬与支持！",
-            16));
-        AddChild(modal);
     }
 
     private void OnRankingsPressed()

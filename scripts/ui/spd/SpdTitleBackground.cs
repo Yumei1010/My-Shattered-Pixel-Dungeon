@@ -1,165 +1,275 @@
+/*
+ * Adapted from Shattered Pixel Dungeon TitleBackground.java at
+ * 0fbf411d7e785c4cd99e2459d5361e2c534d65f6.
+ * Pixel Dungeon Copyright (C) 2012-2015 Oleg Dolya
+ * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
+ * GNU General Public License v3.0 or later (GPL-3.0-or-later).
+ */
 using Godot;
 using MyShatteredPixelDungeon.scripts.model.random;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
-/// <summary>
-/// 复刻原版 TitleBackground.java 的多层地牢拱廊与漂浮遗物视差滚动背景；
-/// 仅使用独立 CosmeticRandomProvider，绝不触碰规则随机状态。
-/// </summary>
+/// <summary>原版七层视差：连续拱廊、其上的暗化梯度和六层漂浮物；随机仅用于表现。</summary>
 public sealed partial class SpdTitleBackground : Control
 {
-    private const float BaseScrollSpeed = 16f;
-
     private readonly CosmeticRandomProvider _cosmetic = new(40301);
-    private readonly List<ParallaxSprite> _sprites = [];
+    private readonly List<TextureRect> _arches = [];
+    private readonly List<FloatingLayer> _layers = [];
+    private readonly List<AtlasTexture> _ownedFrames = [];
+    private readonly List<TextureRect> _offscreen = [];
+    private FrameDeck _archDeck = null!;
+    private float _baseScale;
+    private float _density;
+    private bool _ready;
 
-    private sealed class ParallaxSprite
+    private sealed class FrameDeck(Texture2D[] frames, int[] weights, int recentLimit = 0)
     {
-        public required TextureRect Node { get; init; }
-        public required float Speed { get; init; }
-        public required float WrapHeight { get; init; }
+        private int[] _remaining = [.. weights];
+        private readonly Queue<int> _recent = new();
+
+        public Texture2D Draw(CosmeticRandomProvider random)
+        {
+            var eligible = Enumerable.Range(0, frames.Length).Where(i => !_recent.Contains(i)).ToArray();
+            var total = eligible.Sum(i => _remaining[i]);
+            if (total == 0)
+            {
+                _remaining = [.. weights];
+                total = eligible.Sum(i => _remaining[i]);
+            }
+            var value = random.NextInt(total);
+            var selected = eligible[0];
+            foreach (var i in eligible)
+            {
+                value -= _remaining[i];
+                if (value < 0) { selected = i; break; }
+            }
+            _remaining[selected]--;
+            if (recentLimit > 0)
+            {
+                _recent.Enqueue(selected);
+                if (_recent.Count > recentLimit) _recent.Dequeue();
+            }
+            return frames[selected];
+        }
+    }
+
+    private sealed class FloatingLayer(
+        FrameDeck deck, Vector2 cell, float minScale, float maxScale, float brightness,
+        float speed, float spacing, bool inset = false, bool halfHeight = false, bool mid1 = false)
+    {
+        public FrameDeck Deck { get; } = deck;
+        public Vector2 Cell { get; } = cell;
+        public float MinScale { get; } = minScale;
+        public float MaxScale { get; } = maxScale;
+        public float Brightness { get; } = brightness;
+        public float Speed { get; } = speed;
+        public float Spacing { get; } = spacing;
+        public bool Inset { get; } = inset;
+        public bool HalfHeight { get; } = halfHeight;
+        public bool Mid1 { get; } = mid1;
+        public List<TextureRect> Sprites { get; } = [];
     }
 
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        ClipContents = true;
         MouseFilter = MouseFilterEnum.Ignore;
+        ClipContents = true;
+        ZIndex = -10;
+        _ready = true;
+        Resized += Rebuild;
+        Rebuild();
+    }
 
-        // 底层深蓝黑地牢氛围底色。
-        var backdrop = new ColorRect
+    public override void _ExitTree()
+    {
+        Resized -= Rebuild;
+        _ready = false;
+        foreach (var frame in _ownedFrames) frame.Dispose();
+        _ownedFrames.Clear();
+        _arches.Clear();
+        _layers.Clear();
+    }
+
+    private FrameDeck CreateDeck(string textureName, int cellW, int cellH, int count, int[]? weights = null, int recentLimit = 0)
+    {
+        var texture = GD.Load<Texture2D>(SpdUiAtlas.SplashesRoot + "title/" + textureName);
+        var columns = texture.GetWidth() / cellW;
+        var frames = new Texture2D[count];
+        for (var i = 0; i < count; i++)
         {
-            Color = new Color(0.055f, 0.062f, 0.085f, 1.0f),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            var frame = SpdUiAtlas.CreateAtlas(texture, (i % columns) * cellW, (i / columns) * cellH, cellW, cellH);
+            _ownedFrames.Add(frame);
+            frames[i] = frame;
+        }
+        return new FrameDeck(frames, weights ?? Enumerable.Repeat(1, count).ToArray(), recentLimit);
+    }
+
+    private void Rebuild()
+    {
+        if (!_ready || Size.X <= 0 || Size.Y <= 0) return;
+        foreach (var child in GetChildren()) { RemoveChild(child); child.QueueFree(); }
+        _arches.Clear();
+        _layers.Clear();
+        foreach (var frame in _ownedFrames) frame.Dispose();
+        _ownedFrames.Clear();
+        _baseScale = Size.Y / 450f;
+        _density = (Size.X / (800 * _baseScale) + 0.5f) / 1.5f;
+        var backdrop = new ColorRect { Color = Colors.Black, MouseFilter = MouseFilterEnum.Ignore };
         AddChild(backdrop);
+        backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
-        var archTex = GD.Load<Texture2D>(SpdUiAtlas.SplashesRoot + "title/archs.png");
-        var clusterTex = GD.Load<Texture2D>(SpdUiAtlas.SplashesRoot + "title/back_clusters.png");
-        var midTex = GD.Load<Texture2D>(SpdUiAtlas.SplashesRoot + "title/mid_mixed.png");
-        var frontTex = GD.Load<Texture2D>(SpdUiAtlas.SplashesRoot + "title/front_small.png");
+        _archDeck = CreateDeck("archs.png", 333, 100, 6, [5, 5, 2, 2, 2, 2]);
+        UpdateArches(0);
 
-        // 1. 远景石拱（333x100，3 列 x 2 行）
-        SpawnLayer(archTex, 333, 100, 3, 2, count: 7, scaleMin: 1.65f, scaleMax: 1.85f, speed: BaseScrollSpeed * 0.45f,
-            modulate: new Color(0.56f, 0.60f, 0.72f, 0.90f), angleRange: 0f, centerBiased: true);
-
-        // 2. 远景碎石与遗物群（按原版 CLUSTER_FILM 450x250 裁切）
-        SpawnLayer(clusterTex, 450, 250, 1, 2, count: 5, scaleMin: 0.78f, scaleMax: 1.05f, speed: BaseScrollSpeed * 0.75f,
-            modulate: new Color(0.62f, 0.66f, 0.76f, 0.88f), angleRange: 14f, centerBiased: false);
-
-        // 3. 中景大型遗物（273x242，按原版 MID_FILM 网格裁切）
-        SpawnLayer(midTex, 273, 242, 7, 4, count: 8, scaleMin: 0.56f, scaleMax: 0.78f, speed: BaseScrollSpeed * 1.15f,
-            modulate: new Color(0.84f, 0.86f, 0.92f, 0.95f), angleRange: 18f, centerBiased: false);
-
-        // 4. 近景漂浮小物件（112x116，按原版 SMALL_FILM 网格裁切）
-        SpawnLayer(frontTex, 112, 116, 9, 4, count: 11, scaleMin: 0.64f, scaleMax: 0.94f, speed: BaseScrollSpeed * 1.65f,
-            modulate: new Color(0.96f, 0.96f, 1.0f, 0.96f), angleRange: 20f, centerBiased: false);
-
-        // 复刻原版 TitleBackground 自上而下轻微加深梯度（顶部通透，底部微暗衬托按钮）。
-        var grad = new Gradient();
-        grad.SetOffset(0, 0.0f);
-        grad.SetColor(0, new Color(0.01f, 0.015f, 0.025f, 0.06f));
-        grad.SetOffset(1, 1.0f);
-        grad.SetColor(1, new Color(0.01f, 0.015f, 0.025f, 0.44f));
-        var gradTex = new GradientTexture2D
+        // 原版梯度只暗化拱廊，漂浮物位于梯度上方。
+        var gradient = new Gradient();
+        gradient.SetColor(0, new Color(0, 0, 0, 0));
+        gradient.SetColor(1, new Color(0, 0, 0, 136f / 255));
+        for (var i = 1; i <= 4; i++) gradient.AddPoint(i / 5f, new Color(0, 0, 0, i * 17f / 255));
+        var darkness = new TextureRect
         {
-            Gradient = grad,
-            Width = 4,
-            Height = 256,
-            FillFrom = new Vector2(0.5f, 0f),
-            FillTo = new Vector2(0.5f, 1f)
-        };
-        var vignette = new TextureRect
-        {
-            Texture = gradTex,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.Scale,
+            Name = "ArchDarkness", ZIndex = 1, Texture = new GradientTexture2D
+            {
+                Gradient = gradient, Width = 1, Height = 256,
+                FillFrom = new Vector2(0, 0), FillTo = new Vector2(0, 1)
+            },
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale,
             MouseFilter = MouseFilterEnum.Ignore
         };
-        vignette.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(vignette);
+        AddChild(darkness);
+        darkness.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+
+        var clusters = CreateDeck("back_clusters.png", 450, 250, 2, [2, 2]);
+        var mids = CreateDeck("mid_mixed.png", 273, 242, 24, recentLimit: 19);
+        var smalls = CreateDeck("front_small.png", 112, 116, 20, recentLimit: 14);
+        var speed = 1.33f;
+        _layers.Add(new FloatingLayer(clusters, new Vector2(450, 250), 0.5f, 0.5f, 0.5f, speed, 0.5f));
+        speed *= 1.5f;
+        _layers.Add(new FloatingLayer(clusters, new Vector2(450, 250), 1, 1, 0.75f, speed, 0.5f));
+        speed *= 1.33f;
+        _layers.Add(new FloatingLayer(smalls, new Vector2(112, 116), 0.75f, 1.25f, 0.8f, speed, 1, inset: true, halfHeight: true));
+        speed *= 1.33f;
+        _layers.Add(new FloatingLayer(mids, new Vector2(273, 242), 0.75f, 1.25f, 0.9f, speed, 0.75f, mid1: true));
+        speed *= 1.33f;
+        _layers.Add(new FloatingLayer(mids, new Vector2(273, 242), 1.25f, 1.75f, 1, speed, 0.75f));
+        speed *= 1.33f;
+        _layers.Add(new FloatingLayer(smalls, new Vector2(112, 116), 2, 2.5f, 1, speed, 1));
+        foreach (var layer in _layers) UpdateFloating(layer, 0);
     }
 
     public override void _Process(double delta)
     {
-        var dt = (float)delta;
-        var viewportHeight = MathF.Max(Size.Y, 600f);
-        var viewportWidth = MathF.Max(Size.X, 960f);
+        if (!_ready || _arches.Count == 0) return;
+        var shift = (float)delta * 15 * _baseScale;
+        UpdateArches(shift);
+        foreach (var layer in _layers) UpdateFloating(layer, shift * layer.Speed);
+    }
 
-        foreach (var item in _sprites)
+    private TextureRect CreateSprite(Texture2D texture, float brightness = 1)
+    {
+        var sprite = new TextureRect
         {
-            var pos = item.Node.Position;
-            pos.Y -= item.Speed * dt;
-            if (pos.Y + item.WrapHeight < -40f)
+            Texture = texture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.Scale,
+            TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore,
+            Modulate = new Color(brightness, brightness, brightness)
+        };
+        AddChild(sprite);
+        return sprite;
+    }
+
+    private void UpdateArches(float shift)
+    {
+        var offscreen = _offscreen;
+        offscreen.Clear();
+        float bottom = 0;
+        foreach (var arch in _arches)
+        {
+            arch.Position -= new Vector2(0, shift);
+            if (arch.Position.Y + arch.Size.Y < 0) offscreen.Add(arch);
+            else bottom = MathF.Max(bottom, arch.Position.Y + arch.Size.Y);
+        }
+        if (offscreen.Count > 0)
+        {
+            foreach (var arch in offscreen)
             {
-                pos.Y = viewportHeight + _cosmetic.NextRange(10f, 110f);
-                pos.X = _cosmetic.NextRange(-item.Node.Size.X * 0.25f, viewportWidth - item.Node.Size.X * 0.65f);
+                arch.Texture = _archDeck.Draw(_cosmetic);
+                arch.Position = new Vector2(arch.Position.X, bottom - 5 * _baseScale);
             }
-            item.Node.Position = pos;
+            bottom += 100 * _baseScale;
+        }
+        while (bottom < Size.Y)
+        {
+            var left = -5 - 33.334f * (1 + _cosmetic.NextInt(8)) * _baseScale;
+            while (left < Size.X)
+            {
+                var arch = CreateSprite(_archDeck.Draw(_cosmetic));
+                arch.ZIndex = 0;
+                arch.Size = new Vector2(333, 100) * _baseScale;
+                arch.Position = new Vector2(left, bottom - 5 * _baseScale);
+                _arches.Add(arch);
+                left += (333 - 9) * _baseScale;
+            }
+            bottom += 100 * _baseScale;
         }
     }
 
-    private void SpawnLayer(
-        Texture2D? texture,
-        int cellW,
-        int cellH,
-        int cols,
-        int rows,
-        int count,
-        float scaleMin,
-        float scaleMax,
-        float speed,
-        Color modulate,
-        float angleRange,
-        bool centerBiased)
+    private void UpdateFloating(FloatingLayer layer, float shift)
     {
-        if (texture is null)
-            return;
-
-        var totalFrames = Math.Max(1, cols * rows);
-        const float viewW = 960f;
-        const float viewH = 600f;
-
-        for (var i = 0; i < count; i++)
+        var offscreen = _offscreen;
+        offscreen.Clear();
+        float bottom = 0, lastX = 0;
+        foreach (var sprite in layer.Sprites)
         {
-            var frameIndex = _cosmetic.NextInt(totalFrames);
-            var col = frameIndex % cols;
-            var row = frameIndex / cols;
-            var rx = col * cellW;
-            var ry = row * cellH;
-            if (rx + cellW > texture.GetWidth() || ry + cellH > texture.GetHeight())
+            sprite.Position -= new Vector2(0, shift);
+            if (sprite.Position.Y + sprite.Size.Y < -20) offscreen.Add(sprite);
+            else if (sprite.Position.Y + sprite.Size.Y > bottom)
             {
-                rx = 0;
-                ry = 0;
+                bottom = sprite.Position.Y + sprite.Size.Y;
+                lastX = sprite.Position.X;
             }
-
-            var atlas = SpdUiAtlas.CreateAtlas(texture, rx, ry, cellW, cellH);
-            var scale = _cosmetic.NextRange(scaleMin, scaleMax);
-            var drawW = cellW * scale;
-            var drawH = cellH * scale;
-
-            var x = centerBiased
-                ? (viewW - drawW) * 0.5f + _cosmetic.NextRange(-120f, 120f)
-                : _cosmetic.NextRange(-drawW * 0.25f, viewW - drawW * 0.65f);
-            var y = (i / (float)count) * (viewH + drawH) - drawH * 0.35f + _cosmetic.NextRange(-25f, 25f);
-
-            var rect = new TextureRect
-            {
-                Texture = atlas,
-                TextureFilter = TextureFilterEnum.Linear,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.Scale,
-                Size = new Vector2(drawW, drawH),
-                Position = new Vector2(x, y),
-                PivotOffset = new Vector2(drawW * 0.5f, drawH * 0.5f),
-                RotationDegrees = angleRange > 0f ? _cosmetic.NextRange(-angleRange, angleRange) : 0f,
-                Modulate = modulate,
-                MouseFilter = MouseFilterEnum.Ignore
-            };
-            AddChild(rect);
-            _sprites.Add(new ParallaxSprite { Node = rect, Speed = speed, WrapHeight = drawH });
         }
+        foreach (var sprite in offscreen)
+        {
+            PositionFloating(layer, sprite, bottom, lastX, true);
+            bottom = sprite.Position.Y + sprite.Size.Y;
+            lastX = sprite.Position.X;
+        }
+        var nominal = layer.Cell.Y < 150 ? 150 : 300;
+        var padding = nominal - nominal / 2f / _density;
+        while (bottom < Size.Y + padding)
+        {
+            var sprite = CreateSprite(layer.Deck.Draw(_cosmetic), layer.Brightness);
+            // 新拱廊可能在后续帧添加，用层号保持漂浮物始终在其上方。
+            sprite.ZIndex = 2 + _layers.IndexOf(layer);
+            PositionFloating(layer, sprite, bottom, lastX, false);
+            layer.Sprites.Add(sprite);
+            bottom = sprite.Position.Y + sprite.Size.Y;
+            lastX = sprite.Position.X;
+        }
+    }
+
+    private void PositionFloating(FloatingLayer layer, TextureRect sprite, float bottom, float lastX, bool recycling)
+    {
+        if (recycling) sprite.Texture = layer.Deck.Draw(_cosmetic);
+        sprite.Size = layer.Cell * (_baseScale * _cosmetic.NextRange(layer.MinScale, layer.MaxScale));
+        var width = sprite.Size.X;
+        var height = sprite.Size.Y;
+        float x;
+        var flex = 0f;
+        do
+        {
+            var left = layer.Inset ? width / 3 : -width / 3;
+            var right = layer.Inset ? Size.X - 4 * width / 3 : Size.X - 2 * width / 3;
+            // 极窄窗口保持合法随机域。
+            x = _cosmetic.NextRange(MathF.Min(left, right), MathF.Max(left, right));
+            flex++;
+        } while (MathF.Abs(x - lastX) < _density * (width * layer.Spacing - flex));
+        var minFraction = recycling && layer.Mid1 ? 0.75f : 0.5f;
+        var y = bottom - height / (layer.HalfHeight ? 2 : 1) + _cosmetic.NextRange(height * minFraction, height) / _density;
+        sprite.Position = new Vector2(x, y);
+        sprite.RotationDegrees = _cosmetic.NextRange(-20, 20);
     }
 }
