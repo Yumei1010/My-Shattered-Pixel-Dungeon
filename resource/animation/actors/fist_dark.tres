@@ -1,0 +1,98 @@
+[gd_resource type="SpriteFrames" load_steps=9 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/shattered/sprites/yog_fists.png" id="1_atlas"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f50"]
+atlas = ExtResource("1_atlas")
+region = Rect2(0, 85, 24, 17)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f51"]
+atlas = ExtResource("1_atlas")
+region = Rect2(24, 85, 24, 17)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f52"]
+atlas = ExtResource("1_atlas")
+region = Rect2(48, 85, 24, 17)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f53"]
+atlas = ExtResource("1_atlas")
+region = Rect2(72, 85, 24, 17)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f54"]
+atlas = ExtResource("1_atlas")
+region = Rect2(96, 85, 24, 17)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f55"]
+atlas = ExtResource("1_atlas")
+region = Rect2(120, 85, 24, 17)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f56"]
+atlas = ExtResource("1_atlas")
+region = Rect2(144, 85, 24, 17)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f50")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f50")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f51")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 2.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f50")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f51")
+}],
+"loop": true,
+"name": &"run",
+"speed": 3.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f50")
+}],
+"loop": false,
+"name": &"attack",
+"speed": 3.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f50")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f55")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f56")
+}],
+"loop": false,
+"name": &"zap",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f50")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f52")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f53")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f54")
+}],
+"loop": false,
+"name": &"die",
+"speed": 10.0
+}]
