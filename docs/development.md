@@ -40,6 +40,9 @@ dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj
 | `tests/godot/asset_preview_smoke.gd` | 角色动画、图集、整数缩放、音频与页面重入 | `ASSET PREVIEW SMOKE PASS` |
 | `tests/godot/title_background_preview_smoke.gd` | 标题淡隐、恢复点击隔离、缩放与退出重入 | `TITLE BACKGROUND PREVIEW SMOKE PASS` |
 | `tools/assets/verify_shattered_slice.gd` | 原图、音频和 SpriteFrames 帧序列 | `SLICE PASS` |
+| `tools/assets/verify_actor_frames.gd` | 完整生物 SpriteFrames、每槽位裁片与基础时序 | `ACTOR FRAMES LOAD PASS` |
+| `tools/assets/verify_art_resources.gd` | 全量美术原图、裁片、九宫格、TileSet 与火焰序列 | `ART RESOURCES LOAD PASS` |
+| `tests/godot/effect_resources_smoke.gd` | 粒子 JVM 样本、独立效果生命周期、实例材质；图形模式另验实际 shader 像素 | `EFFECT RESOURCES SMOKE PASS` |
 
 CI 在 main / dev 的推送与拉取请求中运行素材哈希、托管测试、随机内核编译、Godot 导入和四套场景冒烟。每项检查进程退出码、成功标记及引擎错误。FAST-001 的地牢投影负向脚本仍待实现。
 
@@ -47,6 +50,7 @@ CI 在 main / dev 的推送与拉取请求中运行素材哈希、托管测试�
 
 ```powershell
 & $godot --path . res://scenes/ui/dev/asset_preview/asset_preview_page.tscn
+& $godot --path . res://scenes/ui/dev/effect_preview/effect_preview_page.tscn
 & $godot --path . --resolution 960x600 --script res://tools/capture/asset_preview_capture.gd -- --output-dir artifacts/a-002
 & $godot --path . --resolution 960x600 --script res://tools/capture/desktop_ui_capture.gd
 & $godot --path . --resolution 960x600 --script res://tests/godot/title_background_preview_smoke.gd -- --capture
@@ -58,6 +62,8 @@ CI 在 main / dev 的推送与拉取请求中运行素材哈希、托管测试�
 
 - 原版素材：`assets/shattered/`，来源与许可见[来源记录](provenance.md)。
 - 素材校验：`tools/assets/verify_shattered_assets.ps1`；帧定义校验：`tools/assets/verify_shattered_slice.ps1`。
+- 扩展美术：按 [素材说明](../resource/art/README.md)运行 `python tools/assets/generate_art_resources.py --check`；物品裁片可通过固定原版 JVM 重放独立核对。
+- 独立特效：[表现资源说明](../resource/effects/README.md)记录公式、编排选择和限制；`generate_effect_resources.py --check` 检查预设，`export_effect_reference.py --check --source-root ...` 重放原版粒子。材质像素检查必须另以非 headless 模式运行 `effect_resources_smoke.gd`。
 - 文案资源：`resource/localization/{eng,zhs,zht}/`；按 [本地化说明](../resource/localization/README.md)生成，`python tools/localization/convert_messages.py --check` 校验。
 - 参考数据生成：[tools/reference](../tools/reference/README.md)；独立复验：[tools/verify/shattered](../tools/verify/shattered/README.md)。
 - 每次运行写入 `user://logs/<UTC时间>_<随机标识>.jsonl`，控制台打印实际路径，记录命令开始、结果和异常。

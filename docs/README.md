@@ -14,6 +14,9 @@
 | [协作流程](execution/README.md) | 分派、交付与独立验收 |
 | [验收规则](acceptance/README.md) | 通过门槛、用例矩阵和历史报告 |
 | [素材映射](assets/shattered-slice-usage.md) | 资源 ID、原图和动画的对应关系 |
+| [生物序列帧](../resource/animation/README.md) | 扩展生物素材、特殊状态、生成与加载校验 |
+| [其余美术素材](../resource/art/README.md) | 物品、界面、地形、背景、特效和全量美术覆盖 |
+| [独立特效与材质](../resource/effects/README.md) | 原版粒子/图像效果、动态材质、独立预览及 JVM/渲染验证 |
 | [本地化文案](../resource/localization/README.md) | 英语、简繁中文 JSON 存储、转换和校验 |
 | [来源记录](provenance.md) | GPL、第三方许可及移植来源 |
 | [重建记录](rebuild.md) | 旧版归档和恢复方式 |

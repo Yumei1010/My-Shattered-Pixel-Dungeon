@@ -95,3 +95,27 @@ M1-02A 在 `scripts/world/random/` 新增无 Godot/GFramework 依赖的纯 C# �
 [校验工具](../tools/assets/verify_shattered_assets.ps1) 支持离线文件校验和与固定来源提交比对。原版 properties / libGDX atlas 与平台描述保持原格式，后续任务负责转换、图集定义、资源 ID 和实际接线；本轮导入不等于相关玩法已经完成。
 
 八月旧版资源仍保留于归档和外部备份；新素材库使用本轮固定提交，不与旧资源混合。
+
+## 生物序列帧扩充（2026-12-11）
+
+`sprite` 分支从 `dev` / `5e9e22a45183a3dac2e9015de6a65dc6b0706980` 建立。生物帧依据固定原版 4.0.3 / `0fbf411d7e785c4cd99e2459d5361e2c534d65f6` 的 `sprites/*Sprite.java`、`Assets.java`、`actors/hero/{HeroClass,Hero}.java` 和 `TextureFilm.java` 派生。灵鹰与忍者替身的定义分别来自 `SpiritHawk.java` 的 HawkSprite 和 `SmokeBomb.java` 的 NinjaLogSprite。
+
+[生物帧清单](../resource/catalog/shattered_actors.json)记录 219 套资源、73 张原图及源码 blob/hash；[动画说明](../resource/animation/README.md)记录帧索引、尺寸、时序和特殊状态。AtlasTexture 直接引用已迁入的原图。派生定义遵循 GPL-3.0-or-later，保留 Oleg Dolya / Evan Debenham 版权；原图、LICENSE 和 NOTICE 字节保持不变。
+
+## 其余美术素材整理（2026-12-11）
+
+[美术清单](../resource/catalog/shattered_art.json)覆盖固定原版全部 152 张运行时原图（141 PNG、11 JPEG），记录 hash、尺寸、来源符号、消费者和处理状态，并保存 175 个 Java 文件及 textfield.atlas 的来源信息。
+
+[物品参考清单](../resource/catalog/shattered_item_art.json)由原始 ItemSpriteSheet.java / Assets.java 在最小 JVM 宿主执行静态初始化得到，包含 360 个物品符号、60 个附属图标。捕获宿主按 TextureFilm 的网格与 add 行为记录最终矩形。
+
+派生资源包含 1648 个 AtlasTexture、22 个 StyleBoxTexture、23 个 TileSet 和两套 Fireball SpriteFrames。来源包括物品/图标表、Chrome/HUD、SurfaceScene/TitleBackground、地形图集、Effects/Speck、BitmapText.Font 和 textfield.atlas；逐项路径、blob/hash 见清单，[使用规范](../resource/art/README.md)说明其坐标与语义。水纹、光标、整图背景和 JPG 保留源路径；locked_badge/pet 在固定 core/SPD Java 中未找到消费者，按整图保存。派生定义保留原版版权并遵循 GPL-3.0-or-later。
+
+## 独立特效与动态材质（2026-12-11）
+
+`scripts/presentation/effects/`、`resource/shaders/`、`resource/effects/` 和 `resource/materials/` 对照固定原版的粒子 reset/update、PixelParticle、Visual、NoosaScript、Blending、SkinnedBlock、GameScene、CharSprite、图像效果与 AlphaTweener 派生。[效果清单](../resource/catalog/shattered_effects.json)记录全部源路径、blob/hash，代码和资源保留 Oleg Dolya / Evan Debenham 版权及 GPL-3.0-or-later 声明。
+
+38 套效果和 12 套材质复用原图、裁片和像素粒子几何。运动采用原版积分顺序与 60Hz 固定步，实例随机源保留原版取值范围。有限发射时长、种子、部分面积/数量和端点由预览编排设置，具体参数见[表现资源说明](../resource/effects/README.md)。
+
+JVM 工具从固定 Git blob 编译 9 个原版粒子类、PixelParticle 和 ColorMath，保留版权头并写入忽略的 artifacts。最小宿主提供 Visual 运动、无纹理节点、Emitter.Factory 类型及固定中点 Random，执行 14 种 reset 组合，得到 [42 个数值样本](../tests/fixtures/presentation/effect_reference.json)。宿主验证粒子数值，Godot 图形测试验证实际材质像素。
+
+独立预览、数值/生命周期冒烟和 GL Compatibility 材质像素检查通过，覆盖颜色乘加、半透明加色、闪白、隐身和水纹位移。当前交付范围为素材与独立表现资源；游戏接入随业务场景验证。
