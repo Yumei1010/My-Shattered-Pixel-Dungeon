@@ -1,0 +1,726 @@
+{
+  "schema_version": 1,
+  "source_commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+  "sources": {
+    "SPD-classes/src/main/java/com/watabou/noosa/particles/PixelParticle.java": {
+      "git_blob": "ba4c39c6b9af120a27cd356b5fff4721a4b394d8",
+      "sha256": "babfe0d772e2eaf9851f09876873a29f2c0b161a96953c91f266308af5570848"
+    },
+    "SPD-classes/src/main/java/com/watabou/utils/ColorMath.java": {
+      "git_blob": "84da8747bb74811bbe93e7938af28650cddfd8a9",
+      "sha256": "c58219a96ae8cfb5e80ccd91465b61a7f73599dce69f95bf35eefe0b86f5ccd7"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/FlameParticle.java": {
+      "git_blob": "286ba24f37463127cb9f2bffd6f478f5f8991bae",
+      "sha256": "7e2b6560173969e7d09cd7ac2817bd6dfd080ed4a94275ed7ac35881b17b8a90"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.java": {
+      "git_blob": "5ac30e8b2f2cb474782d4ec74cd0b5aedebd581a",
+      "sha256": "4c689beaec90729f99d3ff5880d0c661fca6d73659545076b7153e52ac874e1e"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SmokeParticle.java": {
+      "git_blob": "7d9fbb09d3e9ac292f36f3daaca89fbb9f30fd61",
+      "sha256": "393caed2dff8d928123066afd0b644ff42750a43b2d7325f226a3a9705d50938"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/PoisonParticle.java": {
+      "git_blob": "2718dfbb6b55f9aa6e9d44f1faca5a5f60d30ebc",
+      "sha256": "7f16c2299ac649306c365a164765d19f61e7434a54dbb345c8bb31032d46b3ae"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/CorrosionParticle.java": {
+      "git_blob": "40ea6686fd1fa1dd732520dd26ad9ebe91a5b63e",
+      "sha256": "966e2c8ef7838b17fcaa2d93c4691e0488f8c7c16e81d5bd3d6d82ef7809527c"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.java": {
+      "git_blob": "573411f496e291fc33b26715d057b1ce1c58f777",
+      "sha256": "902fcd1e4bdd3d2b356ca921effb43f9d4a82b76fbc1ca5da3e4d9cea80105c6"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/BlastParticle.java": {
+      "git_blob": "159d74bc90873380623af7660d061b4ae9f04dca",
+      "sha256": "4c4555bc87a3b065bcff6ff77172793adab2dc14ea1b41f3701442776d45a742"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/BloodParticle.java": {
+      "git_blob": "6f4401ae6ecc5e186077f32951290d16bca585aa",
+      "sha256": "5a3fa55aaa9e8a1fd5f145ddf179f4847c39244ee6fc6e020400eac3b2d8d235"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/LeafParticle.java": {
+      "git_blob": "b86f3b81c991bb91a402847454ffbd4a1d2e6cc8",
+      "sha256": "8f49f108f8447717efc3268b36e4e0015e8859c2c1bda71d57de4acd0e7ac808"
+    }
+  },
+  "dt": 0.016666666666666666,
+  "limits": "Original particle classes and PixelParticle execute unchanged. Visual motion and textureless host are stubs; Random.Float returns midpoint; no original renderer or Emitter is executed. Leaf color fixed to midpoint before reset.",
+  "cases": [
+    {
+      "profile": "flame",
+      "steps": 1,
+      "position": [
+        0.0,
+        -0.0222222246
+      ],
+      "velocity": [
+        0.0,
+        -1.33333337
+      ],
+      "left": 0.583333373,
+      "size": 3.88888907,
+      "alpha": 0.138888657,
+      "rgb": 15628066
+    },
+    {
+      "profile": "flame",
+      "steps": 6,
+      "position": [
+        0.0,
+        -0.466666698
+      ],
+      "velocity": [
+        0.0,
+        -8.0
+      ],
+      "left": 0.500000119,
+      "size": 3.33333397,
+      "alpha": 0.833332539,
+      "rgb": 15628066
+    },
+    {
+      "profile": "flame",
+      "steps": 18,
+      "position": [
+        0.0,
+        -3.80000019
+      ],
+      "velocity": [
+        0.0,
+        -24.0000019
+      ],
+      "left": 0.299999952,
+      "size": 1.99999964,
+      "alpha": 1.0,
+      "rgb": 15628066
+    },
+    {
+      "profile": "elmo",
+      "steps": 1,
+      "position": [
+        0.0,
+        -0.0222222246
+      ],
+      "velocity": [
+        0.0,
+        -1.33333337
+      ],
+      "left": 0.583333373,
+      "size": 3.88888907,
+      "alpha": 0.138888657,
+      "rgb": 2289254
+    },
+    {
+      "profile": "elmo",
+      "steps": 6,
+      "position": [
+        0.0,
+        -0.466666698
+      ],
+      "velocity": [
+        0.0,
+        -8.0
+      ],
+      "left": 0.500000119,
+      "size": 3.33333397,
+      "alpha": 0.833332539,
+      "rgb": 2289254
+    },
+    {
+      "profile": "elmo",
+      "steps": 18,
+      "position": [
+        0.0,
+        -3.80000019
+      ],
+      "velocity": [
+        0.0,
+        -24.0000019
+      ],
+      "left": 0.299999952,
+      "size": 1.99999964,
+      "alpha": 1.0,
+      "rgb": 2289254
+    },
+    {
+      "profile": "smoke",
+      "steps": 1,
+      "position": [
+        0.0,
+        -0.0111111123
+      ],
+      "velocity": [
+        0.0,
+        -0.666666687
+      ],
+      "left": 0.783333361,
+      "size": 8.16666603,
+      "alpha": 0.0416666269,
+      "rgb": 2236962
+    },
+    {
+      "profile": "smoke",
+      "steps": 6,
+      "position": [
+        0.0,
+        -0.233333349
+      ],
+      "velocity": [
+        0.0,
+        -4.0
+      ],
+      "left": 0.700000107,
+      "size": 8.99999905,
+      "alpha": 0.249999762,
+      "rgb": 2236962
+    },
+    {
+      "profile": "smoke",
+      "steps": 18,
+      "position": [
+        0.0,
+        -1.9000001
+      ],
+      "velocity": [
+        0.0,
+        -12.000001
+      ],
+      "left": 0.500000298,
+      "size": 10.9999971,
+      "alpha": 0.312500179,
+      "rgb": 2236962
+    },
+    {
+      "profile": "smoke_spew",
+      "steps": 1,
+      "position": [
+        0.51921916,
+        -0.519218802
+      ],
+      "velocity": [
+        31.1531487,
+        -31.1531277
+      ],
+      "left": 0.783333361,
+      "size": 8.16666603,
+      "alpha": 0.0416666269,
+      "rgb": 2236962
+    },
+    {
+      "profile": "smoke_spew",
+      "steps": 6,
+      "position": [
+        2.94864845,
+        -2.94864655
+      ],
+      "velocity": [
+        27.8198185,
+        -27.8197975
+      ],
+      "left": 0.700000107,
+      "size": 8.99999905,
+      "alpha": 0.249999762,
+      "rgb": 2236962
+    },
+    {
+      "profile": "smoke_spew",
+      "steps": 18,
+      "position": [
+        7.6459465,
+        -7.64593983
+      ],
+      "velocity": [
+        19.8198261,
+        -19.8198051
+      ],
+      "left": 0.500000298,
+      "size": 10.9999971,
+      "alpha": 0.312500179,
+      "rgb": 2236962
+    },
+    {
+      "profile": "poison",
+      "steps": 1,
+      "position": [
+        3.77489551e-09,
+        -0.0416666679
+      ],
+      "velocity": [
+        2.26493711e-07,
+        -2.5
+      ],
+      "left": 0.583333373,
+      "size": 1.08333325,
+      "alpha": 0.972222269,
+      "rgb": 8669687
+    },
+    {
+      "profile": "poison",
+      "steps": 6,
+      "position": [
+        2.26493722e-08,
+        -0.125000015
+      ],
+      "velocity": [
+        2.26493711e-07,
+        0.0
+      ],
+      "left": 0.500000119,
+      "size": 1.49999952,
+      "alpha": 0.833333492,
+      "rgb": 7431124
+    },
+    {
+      "profile": "poison",
+      "steps": 18,
+      "position": [
+        6.79481218e-08,
+        0.525000036
+      ],
+      "velocity": [
+        2.26493711e-07,
+        6.0
+      ],
+      "left": 0.299999952,
+      "size": 2.50000024,
+      "alpha": 0.499999911,
+      "rgb": 4432255
+    },
+    {
+      "profile": "poison_splash",
+      "steps": 1,
+      "position": [
+        1.88744753e-08,
+        0.258333355
+      ],
+      "velocity": [
+        1.13246847e-06,
+        15.5
+      ],
+      "left": 0.583333373,
+      "size": 1.08333325,
+      "alpha": 0.972222269,
+      "rgb": 8669687
+    },
+    {
+      "profile": "poison_splash",
+      "steps": 6,
+      "position": [
+        1.13246848e-07,
+        1.67500019
+      ],
+      "velocity": [
+        1.13246847e-06,
+        18.0
+      ],
+      "left": 0.500000119,
+      "size": 1.49999952,
+      "alpha": 0.833333492,
+      "rgb": 7431124
+    },
+    {
+      "profile": "poison_splash",
+      "steps": 18,
+      "position": [
+        3.39740609e-07,
+        5.92500019
+      ],
+      "velocity": [
+        1.13246847e-06,
+        24.0
+      ],
+      "left": 0.299999952,
+      "size": 2.50000024,
+      "alpha": 0.499999911,
+      "rgb": 4432255
+    },
+    {
+      "profile": "corrosion",
+      "steps": 1,
+      "position": [
+        3.77489551e-09,
+        -0.0416666679
+      ],
+      "velocity": [
+        2.26493711e-07,
+        -2.5
+      ],
+      "left": 0.583333373,
+      "size": 1.08333325,
+      "alpha": 0.972222269,
+      "rgb": 11315621
+    },
+    {
+      "profile": "corrosion",
+      "steps": 6,
+      "position": [
+        2.26493722e-08,
+        -0.125000015
+      ],
+      "velocity": [
+        2.26493711e-07,
+        0.0
+      ],
+      "left": 0.500000119,
+      "size": 1.49999952,
+      "alpha": 0.833333492,
+      "rgb": 12100749
+    },
+    {
+      "profile": "corrosion",
+      "steps": 18,
+      "position": [
+        6.79481218e-08,
+        0.525000036
+      ],
+      "velocity": [
+        2.26493711e-07,
+        6.0
+      ],
+      "left": 0.299999952,
+      "size": 2.50000024,
+      "alpha": 0.499999911,
+      "rgb": 13932884
+    },
+    {
+      "profile": "corrosion_splash",
+      "steps": 1,
+      "position": [
+        1.88744753e-08,
+        0.258333355
+      ],
+      "velocity": [
+        1.13246847e-06,
+        15.5
+      ],
+      "left": 0.583333373,
+      "size": 1.08333325,
+      "alpha": 0.972222269,
+      "rgb": 11315621
+    },
+    {
+      "profile": "corrosion_splash",
+      "steps": 6,
+      "position": [
+        1.13246848e-07,
+        1.67500019
+      ],
+      "velocity": [
+        1.13246847e-06,
+        18.0
+      ],
+      "left": 0.500000119,
+      "size": 1.49999952,
+      "alpha": 0.833333492,
+      "rgb": 12100749
+    },
+    {
+      "profile": "corrosion_splash",
+      "steps": 18,
+      "position": [
+        3.39740609e-07,
+        5.92500019
+      ],
+      "velocity": [
+        1.13246847e-06,
+        24.0
+      ],
+      "left": 0.299999952,
+      "size": 2.50000024,
+      "alpha": 0.499999911,
+      "rgb": 13932884
+    },
+    {
+      "profile": "spark",
+      "steps": 1,
+      "position": [
+        3.77489506e-08,
+        -0.486111134
+      ],
+      "velocity": [
+        2.26493694e-06,
+        -29.166666
+      ],
+      "left": 0.733333349,
+      "size": 2.44444442,
+      "alpha": 1.0,
+      "rgb": 16777215
+    },
+    {
+      "profile": "spark",
+      "steps": 6,
+      "position": [
+        2.26493697e-07,
+        -2.70833349
+      ],
+      "velocity": [
+        2.26493694e-06,
+        -24.9999962
+      ],
+      "left": 0.650000095,
+      "size": 2.16666698,
+      "alpha": 1.0,
+      "rgb": 16777215
+    },
+    {
+      "profile": "spark",
+      "steps": 18,
+      "position": [
+        6.79481218e-07,
+        -6.62499905
+      ],
+      "velocity": [
+        2.26493694e-06,
+        -14.9999905
+      ],
+      "left": 0.450000197,
+      "size": 1.5000006,
+      "alpha": 1.0,
+      "rgb": 16777215
+    },
+    {
+      "profile": "spark_static",
+      "steps": 1,
+      "position": [
+        0.0,
+        0.0
+      ],
+      "velocity": [
+        0.0,
+        0.0
+      ],
+      "left": 0.358333319,
+      "size": 2.38888884,
+      "alpha": 1.0,
+      "rgb": 16777215
+    },
+    {
+      "profile": "spark_static",
+      "steps": 6,
+      "position": [
+        0.0,
+        0.0
+      ],
+      "velocity": [
+        0.0,
+        0.0
+      ],
+      "left": 0.274999917,
+      "size": 1.83333266,
+      "alpha": 1.0,
+      "rgb": 16777215
+    },
+    {
+      "profile": "spark_static",
+      "steps": 18,
+      "position": [
+        0.0,
+        0.0
+      ],
+      "velocity": [
+        0.0,
+        0.0
+      ],
+      "left": 0.0749999136,
+      "size": 0.499999434,
+      "alpha": 1.0,
+      "rgb": 16777215
+    },
+    {
+      "profile": "blast",
+      "steps": 1,
+      "position": [
+        6.03983281e-08,
+        -0.786111176
+      ],
+      "velocity": [
+        3.62389937e-06,
+        -47.1666679
+      ],
+      "left": 0.483333319,
+      "size": 7.73333311,
+      "alpha": 1.0,
+      "rgb": 15628066
+    },
+    {
+      "profile": "blast",
+      "steps": 6,
+      "position": [
+        3.62389954e-07,
+        -4.50833416
+      ],
+      "velocity": [
+        3.62389937e-06,
+        -43.0000076
+      ],
+      "left": 0.399999917,
+      "size": 6.39999866,
+      "alpha": 1.0,
+      "rgb": 15628066
+    },
+    {
+      "profile": "blast",
+      "steps": 18,
+      "position": [
+        1.08716995e-06,
+        -12.0250034
+      ],
+      "velocity": [
+        3.62389937e-06,
+        -33.0000229
+      ],
+      "left": 0.199999809,
+      "size": 3.19999695,
+      "alpha": 1.0,
+      "rgb": 15628066
+    },
+    {
+      "profile": "blood",
+      "steps": 1,
+      "position": [
+        0.0,
+        0.0111111123
+      ],
+      "velocity": [
+        0.0,
+        0.666666687
+      ],
+      "left": 0.783333361,
+      "size": 3.91666675,
+      "alpha": 0.0520832837,
+      "rgb": 13369344
+    },
+    {
+      "profile": "blood",
+      "steps": 6,
+      "position": [
+        0.0,
+        0.233333349
+      ],
+      "velocity": [
+        0.0,
+        4.0
+      ],
+      "left": 0.700000107,
+      "size": 3.50000048,
+      "alpha": 0.312499702,
+      "rgb": 13369344
+    },
+    {
+      "profile": "blood",
+      "steps": 18,
+      "position": [
+        0.0,
+        1.9000001
+      ],
+      "velocity": [
+        0.0,
+        12.000001
+      ],
+      "left": 0.500000298,
+      "size": 2.50000143,
+      "alpha": 0.937499106,
+      "rgb": 13369344
+    },
+    {
+      "profile": "blood_burst",
+      "steps": 1,
+      "position": [
+        -0.400000036,
+        0.0111110769
+      ],
+      "velocity": [
+        -24.0,
+        0.6666646
+      ],
+      "left": 0.483333319,
+      "size": 3.02083302,
+      "alpha": 0.989583433,
+      "rgb": 13369344
+    },
+    {
+      "profile": "blood_burst",
+      "steps": 6,
+      "position": [
+        -2.40000033,
+        0.233333141
+      ],
+      "velocity": [
+        -24.0,
+        3.99999833
+      ],
+      "left": 0.399999917,
+      "size": 2.49999928,
+      "alpha": 1.0,
+      "rgb": 13369344
+    },
+    {
+      "profile": "blood_burst",
+      "steps": 18,
+      "position": [
+        -7.20000124,
+        1.89999962
+      ],
+      "velocity": [
+        -24.0,
+        11.999999
+      ],
+      "left": 0.199999809,
+      "size": 1.24999881,
+      "alpha": 1.0,
+      "rgb": 13369344
+    },
+    {
+      "profile": "leaf",
+      "steps": 1,
+      "position": [
+        0.0,
+        -0.326388925
+      ],
+      "velocity": [
+        0.0,
+        -19.583334
+      ],
+      "left": 1.1833334,
+      "size": 2.46527791,
+      "alpha": 1.0,
+      "rgb": 4491298
+    },
+    {
+      "profile": "leaf",
+      "steps": 6,
+      "position": [
+        0.0,
+        -1.85416698
+      ],
+      "velocity": [
+        0.0,
+        -17.5000038
+      ],
+      "left": 1.10000014,
+      "size": 2.29166698,
+      "alpha": 1.0,
+      "rgb": 4491298
+    },
+    {
+      "profile": "leaf",
+      "steps": 18,
+      "position": [
+        0.0,
+        -4.81250143
+      ],
+      "velocity": [
+        0.0,
+        -12.5000029
+      ],
+      "left": 0.900000334,
+      "size": 1.87500072,
+      "alpha": 1.0,
+      "rgb": 4491298
+    }
+  ]
+}

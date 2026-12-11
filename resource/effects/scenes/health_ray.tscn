@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/effects/effect_player.gd" id="1_player"]
+[ext_resource type="Resource" path="res://resource/effects/presets/health_ray.tres" id="2_preset"]
+
+[node name="HealthRay" type="Node2D"]
+script = ExtResource("1_player")
+preset = ExtResource("2_preset")

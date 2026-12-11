@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SpdEffectPreset" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/effects/effect_preset.gd" id="1_definition"]
+
+[resource]
+script = ExtResource("1_definition")
+effect_id = &"corrosion_splash"
+kind = "particles"
+profile = "corrosion_splash"
+additive = false
+burst_count = 24

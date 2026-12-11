@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpdEffectPreset" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/effects/effect_preset.gd" id="1_definition"]
+[ext_resource type="Texture2D" path="res://resource/art/effects/health_ray.tres" id="2_texture"]
+
+[resource]
+script = ExtResource("1_definition")
+effect_id = &"health_ray"
+kind = "beam"
+texture = ExtResource("2_texture")
+duration = 0.75
+additive = true
+tint = Color(1, 1, 1, 1)
+replace_color = false

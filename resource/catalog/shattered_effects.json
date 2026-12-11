@@ -1,0 +1,933 @@
+{
+  "schema_version": 1,
+  "source_commit": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+  "license": "GPL-3.0-or-later",
+  "sources": {
+    "SPD-classes/src/main/java/com/watabou/gltextures/TextureCache.java": {
+      "git_blob": "fcaedad328a26cbb2685300a38ed16fa98fef4fd",
+      "sha256": "edce54eba3c0867d2fda7778524d5b0649ab5a3012293fe7639132f55b0288d3"
+    },
+    "SPD-classes/src/main/java/com/watabou/glwrap/Blending.java": {
+      "git_blob": "7b5a9c21eb47302d9f9eae38c8b32d7e4d2beeba",
+      "sha256": "58516562b57a7066db983ac32ba8aadf97edde7849dd3825a1e95b542d95b6e6"
+    },
+    "SPD-classes/src/main/java/com/watabou/noosa/NoosaScript.java": {
+      "git_blob": "9c3ceac29c497b991524b11daa4a626adc77b440",
+      "sha256": "b6abf224042ba5f44604b89c4fe515afbd2e4504917fcae31e2cc00613ed645a"
+    },
+    "SPD-classes/src/main/java/com/watabou/noosa/PseudoPixel.java": {
+      "git_blob": "7ee3683e143df2afc3a068dd412eb531e70ffced",
+      "sha256": "b31fb7713f51eff962ba04838af5ecdbb1e3d752da28d2b21c360bd045c346a0"
+    },
+    "SPD-classes/src/main/java/com/watabou/noosa/SkinnedBlock.java": {
+      "git_blob": "2ad856850615ca284550a066cee8d33f319392dc",
+      "sha256": "35a81c0c005800bc225f38cb08347f8a93d4d0bd2bd54c7f87a7306aa23e3208"
+    },
+    "SPD-classes/src/main/java/com/watabou/noosa/Visual.java": {
+      "git_blob": "91fef0fcaeb22e07fa7ed3543ab12c04cff75b0c",
+      "sha256": "367ac4fcd23ab329a385daeeb916aaff7455d154162283ef135425b3acc13bac"
+    },
+    "SPD-classes/src/main/java/com/watabou/noosa/particles/Emitter.java": {
+      "git_blob": "4fd4e90b6a11cbcf6d8d6acc43a4dfcf07ff80bf",
+      "sha256": "d1955085597e999e32e2edd1e455ff5b66970ad1151bcf4281bfa3190324c9a1"
+    },
+    "SPD-classes/src/main/java/com/watabou/noosa/particles/PixelParticle.java": {
+      "git_blob": "ba4c39c6b9af120a27cd356b5fff4721a4b394d8",
+      "sha256": "babfe0d772e2eaf9851f09876873a29f2c0b161a96953c91f266308af5570848"
+    },
+    "SPD-classes/src/main/java/com/watabou/noosa/tweeners/AlphaTweener.java": {
+      "git_blob": "d75f08a86e360a5be47573a3ffc9726e7fc74247",
+      "sha256": "b672366f771ea7e115a92c858a37ce367b0cf9dfb3b451b0f502fd3915307135"
+    },
+    "SPD-classes/src/main/java/com/watabou/utils/ColorMath.java": {
+      "git_blob": "84da8747bb74811bbe93e7938af28650cddfd8a9",
+      "sha256": "c58219a96ae8cfb5e80ccd91465b61a7f73599dce69f95bf35eefe0b86f5ccd7"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ToxicGas.java": {
+      "git_blob": "05ca4ff9c48e6d9b63d04821cc346a2ad0a3b257",
+      "sha256": "60a85bfc009031e3bde83ec181f50f005c0040e7785b748d7c569bd87caf80d1"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Beam.java": {
+      "git_blob": "3b8cf5cb9f5bbc840058a3dc7cf0ca64dcfb07ce",
+      "sha256": "359790434c3258bccd5192013d5896da25a3f5fc5d14df9977afe54afc7a7ab7"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Flare.java": {
+      "git_blob": "c4833198bb3dad2b003bfaa56b295972ea6b4bc8",
+      "sha256": "9100b68a8cd08ced874350f2e3d9fcb0f535098d701a4f4ff7cb5fcaff4b7be2"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Lightning.java": {
+      "git_blob": "5c17708cc010a1ae02c20ad0c47ae3dc93f5dd76",
+      "sha256": "bfddd150c4605c1a8efc51147b6567098376fa85bf87266358b76bdac4f1af56"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.java": {
+      "git_blob": "5f47f59d1f71a9e3e6a398a9f81f0a950c593b33",
+      "sha256": "46fecec6b2b3d74c966be5133ea03bf9048a048829b4c872f4cca410fd991015"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Ripple.java": {
+      "git_blob": "41d4e8d368db516ba2b06699c230968dd0bdfddc",
+      "sha256": "b4dbdffe3e0839bdde6632ac241033b3ea648adf31e2923225c6eacc4481e91a"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.java": {
+      "git_blob": "3449f7b05ccc0d8b2612ce77e23e353ebf732859",
+      "sha256": "22b043cee2f37b6f30bdd30c6b569fc60d958b669c96e866ac9333e4584e1b0a"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Surprise.java": {
+      "git_blob": "a12b31eda5723b55fe3ad32f21f8a5e3d093cfe9",
+      "sha256": "b925622c095c986718bb33475b259cfe658a519a8a27713fc8a430cbb58d490e"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Wound.java": {
+      "git_blob": "1a568896cd2c189d2266d02a7dc902f8b62c43d8",
+      "sha256": "be28c77acacbb8cfc3071b5486b0a518147c8ffb892664455a21bcd41f51cc5c"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/BlastParticle.java": {
+      "git_blob": "159d74bc90873380623af7660d061b4ae9f04dca",
+      "sha256": "4c4555bc87a3b065bcff6ff77172793adab2dc14ea1b41f3701442776d45a742"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/BloodParticle.java": {
+      "git_blob": "6f4401ae6ecc5e186077f32951290d16bca585aa",
+      "sha256": "5a3fa55aaa9e8a1fd5f145ddf179f4847c39244ee6fc6e020400eac3b2d8d235"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/CorrosionParticle.java": {
+      "git_blob": "40ea6686fd1fa1dd732520dd26ad9ebe91a5b63e",
+      "sha256": "966e2c8ef7838b17fcaa2d93c4691e0488f8c7c16e81d5bd3d6d82ef7809527c"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.java": {
+      "git_blob": "5ac30e8b2f2cb474782d4ec74cd0b5aedebd581a",
+      "sha256": "4c689beaec90729f99d3ff5880d0c661fca6d73659545076b7153e52ac874e1e"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/FlameParticle.java": {
+      "git_blob": "286ba24f37463127cb9f2bffd6f478f5f8991bae",
+      "sha256": "7e2b6560173969e7d09cd7ac2817bd6dfd080ed4a94275ed7ac35881b17b8a90"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/LeafParticle.java": {
+      "git_blob": "b86f3b81c991bb91a402847454ffbd4a1d2e6cc8",
+      "sha256": "8f49f108f8447717efc3268b36e4e0015e8859c2c1bda71d57de4acd0e7ac808"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/PoisonParticle.java": {
+      "git_blob": "2718dfbb6b55f9aa6e9d44f1faca5a5f60d30ebc",
+      "sha256": "7f16c2299ac649306c365a164765d19f61e7434a54dbb345c8bb31032d46b3ae"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SmokeParticle.java": {
+      "git_blob": "7d9fbb09d3e9ac292f36f3daaca89fbb9f30fd61",
+      "sha256": "393caed2dff8d928123066afd0b644ff42750a43b2d7325f226a3a9705d50938"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.java": {
+      "git_blob": "573411f496e291fc33b26715d057b1ce1c58f777",
+      "sha256": "902fcd1e4bdd3d2b356ca921effb43f9d4a82b76fbc1ca5da3e4d9cea80105c6"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.java": {
+      "git_blob": "418d54bcd2e19ef4debce138aaad9620713dd4a0",
+      "sha256": "fa563bfbf313df0841afddd333e3bc804d395258d1c5daf1a2401060af0ecd34"
+    },
+    "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.java": {
+      "git_blob": "791dde6f3f6267e82153d0e0c46079204ec66e39",
+      "sha256": "2cec454009186a337b9ba3a50c2d7823014ca9e453200f7f75209186890beff8"
+    }
+  },
+  "simulation_step": 0.016666666666666666,
+  "random_policy": "Independent seeded cosmetic RNG; preserves ranges, not Java random stream identity.",
+  "effects": [
+    {
+      "id": "flame",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/flame.tres",
+      "scene": "res://resource/effects/scenes/flame.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/FlameParticle.java"
+      ],
+      "properties": {
+        "profile": "flame",
+        "additive": true,
+        "emission_interval": 0.06
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "elmo",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/elmo.tres",
+      "scene": "res://resource/effects/scenes/elmo.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.java"
+      ],
+      "properties": {
+        "profile": "elmo",
+        "additive": true
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "smoke",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/smoke.tres",
+      "scene": "res://resource/effects/scenes/smoke.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SmokeParticle.java"
+      ],
+      "properties": {
+        "profile": "smoke",
+        "additive": false
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "smoke_spew",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/smoke_spew.tres",
+      "scene": "res://resource/effects/scenes/smoke_spew.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SmokeParticle.java"
+      ],
+      "properties": {
+        "profile": "smoke_spew",
+        "additive": false
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "poison",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/poison.tres",
+      "scene": "res://resource/effects/scenes/poison.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/PoisonParticle.java"
+      ],
+      "properties": {
+        "profile": "poison",
+        "additive": true
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "poison_splash",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/poison_splash.tres",
+      "scene": "res://resource/effects/scenes/poison_splash.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/PoisonParticle.java"
+      ],
+      "properties": {
+        "profile": "poison_splash",
+        "additive": true,
+        "burst_count": 24
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "corrosion",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/corrosion.tres",
+      "scene": "res://resource/effects/scenes/corrosion.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/CorrosionParticle.java"
+      ],
+      "properties": {
+        "profile": "corrosion",
+        "additive": false
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "corrosion_splash",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/corrosion_splash.tres",
+      "scene": "res://resource/effects/scenes/corrosion_splash.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/CorrosionParticle.java"
+      ],
+      "properties": {
+        "profile": "corrosion_splash",
+        "additive": false,
+        "burst_count": 24
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "spark",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/spark.tres",
+      "scene": "res://resource/effects/scenes/spark.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.java"
+      ],
+      "properties": {
+        "profile": "spark",
+        "additive": true
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "spark_static",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/spark_static.tres",
+      "scene": "res://resource/effects/scenes/spark_static.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.java"
+      ],
+      "properties": {
+        "profile": "spark_static",
+        "additive": true
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "blast",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/blast.tres",
+      "scene": "res://resource/effects/scenes/blast.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/BlastParticle.java"
+      ],
+      "properties": {
+        "profile": "blast",
+        "additive": true,
+        "burst_count": 24
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "blood",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/blood.tres",
+      "scene": "res://resource/effects/scenes/blood.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/BloodParticle.java"
+      ],
+      "properties": {
+        "profile": "blood",
+        "additive": false
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "blood_burst",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/blood_burst.tres",
+      "scene": "res://resource/effects/scenes/blood_burst.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/BloodParticle.java"
+      ],
+      "properties": {
+        "profile": "blood_burst",
+        "additive": true,
+        "burst_count": 24
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "leaf",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/leaf.tres",
+      "scene": "res://resource/effects/scenes/leaf.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/particles/LeafParticle.java"
+      ],
+      "properties": {
+        "profile": "leaf",
+        "additive": false
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "magic",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/magic.tres",
+      "scene": "res://resource/effects/scenes/magic.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.java"
+      ],
+      "properties": {
+        "profile": "magic",
+        "additive": true
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "white",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/white.tres",
+      "scene": "res://resource/effects/scenes/white.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.java"
+      ],
+      "properties": {
+        "profile": "white",
+        "additive": true
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "ward",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/ward.tres",
+      "scene": "res://resource/effects/scenes/ward.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.java"
+      ],
+      "properties": {
+        "profile": "ward",
+        "additive": true
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "ward_up",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/ward_up.tres",
+      "scene": "res://resource/effects/scenes/ward_up.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.java"
+      ],
+      "properties": {
+        "profile": "ward_up",
+        "additive": true
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "healing",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/healing.tres",
+      "scene": "res://resource/effects/scenes/healing.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.java"
+      ],
+      "properties": {
+        "profile": "healing",
+        "additive": false
+      },
+      "texture": "res://resource/art/specks/healing.tres",
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "toxic",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/toxic.tres",
+      "scene": "res://resource/effects/scenes/toxic.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.java"
+      ],
+      "properties": {
+        "profile": "toxic",
+        "additive": false,
+        "emission_interval": 0.4
+      },
+      "texture": "res://resource/art/specks/steam.tres",
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "corrosion_gas",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/corrosion_gas.tres",
+      "scene": "res://resource/effects/scenes/corrosion_gas.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.java"
+      ],
+      "properties": {
+        "profile": "corrosion_gas",
+        "additive": false
+      },
+      "texture": "res://resource/art/specks/steam.tres",
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "paralysis_gas",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/paralysis_gas.tres",
+      "scene": "res://resource/effects/scenes/paralysis_gas.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.java"
+      ],
+      "properties": {
+        "profile": "paralysis_gas",
+        "additive": false
+      },
+      "texture": "res://resource/art/specks/steam.tres",
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "steam",
+      "kind": "particles",
+      "preset": "res://resource/effects/presets/steam.tres",
+      "scene": "res://resource/effects/scenes/steam.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.java"
+      ],
+      "properties": {
+        "profile": "steam",
+        "additive": false
+      },
+      "texture": "res://resource/art/specks/steam.tres",
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "death_ray",
+      "kind": "beam",
+      "preset": "res://resource/effects/presets/death_ray.tres",
+      "scene": "res://resource/effects/scenes/death_ray.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Beam.java"
+      ],
+      "properties": {
+        "duration": 0.5,
+        "additive": true,
+        "tint": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "replace_color": false
+      },
+      "texture": "res://resource/art/effects/death_ray.tres",
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "light_ray",
+      "kind": "beam",
+      "preset": "res://resource/effects/presets/light_ray.tres",
+      "scene": "res://resource/effects/scenes/light_ray.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Beam.java"
+      ],
+      "properties": {
+        "duration": 1.0,
+        "additive": true,
+        "tint": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "replace_color": false
+      },
+      "texture": "res://resource/art/effects/light_ray.tres",
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "health_ray",
+      "kind": "beam",
+      "preset": "res://resource/effects/presets/health_ray.tres",
+      "scene": "res://resource/effects/scenes/health_ray.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Beam.java"
+      ],
+      "properties": {
+        "duration": 0.75,
+        "additive": true,
+        "tint": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "replace_color": false
+      },
+      "texture": "res://resource/art/effects/health_ray.tres",
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "sun_ray",
+      "kind": "beam",
+      "preset": "res://resource/effects/presets/sun_ray.tres",
+      "scene": "res://resource/effects/scenes/sun_ray.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Beam.java"
+      ],
+      "properties": {
+        "duration": 1.0,
+        "additive": true,
+        "tint": [
+          1,
+          1,
+          0.25,
+          1
+        ],
+        "replace_color": true
+      },
+      "texture": "res://resource/art/effects/light_ray.tres",
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "ripple",
+      "kind": "ripple",
+      "preset": "res://resource/effects/presets/ripple.tres",
+      "scene": "res://resource/effects/scenes/ripple.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Ripple.java"
+      ],
+      "properties": {
+        "duration": 0.5,
+        "additive": false,
+        "tint": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "texture": "res://resource/art/effects/ripple.tres",
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "wound",
+      "kind": "wound",
+      "preset": "res://resource/effects/presets/wound.tres",
+      "scene": "res://resource/effects/scenes/wound.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Wound.java"
+      ],
+      "properties": {
+        "duration": 1.0,
+        "additive": false,
+        "tint": [
+          1,
+          0,
+          0,
+          1
+        ]
+      },
+      "texture": "res://resource/art/effects/wound.tres",
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "surprise",
+      "kind": "surprise",
+      "preset": "res://resource/effects/presets/surprise.tres",
+      "scene": "res://resource/effects/scenes/surprise.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Surprise.java"
+      ],
+      "properties": {
+        "duration": 1.0,
+        "additive": false,
+        "tint": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "texture": "res://resource/art/effects/exclamation.tres",
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "lightning",
+      "kind": "lightning",
+      "preset": "res://resource/effects/presets/lightning.tres",
+      "scene": "res://resource/effects/scenes/lightning.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Lightning.java"
+      ],
+      "properties": {
+        "duration": 0.3,
+        "additive": true,
+        "tint": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "texture": "res://resource/art/effects/lightning.tres",
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "flare",
+      "kind": "flare",
+      "preset": "res://resource/effects/presets/flare.tres",
+      "scene": "res://resource/effects/scenes/flare.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/Flare.java"
+      ],
+      "properties": {
+        "additive": true
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "missile_flame",
+      "kind": "missile",
+      "preset": "res://resource/effects/presets/missile_flame.tres",
+      "scene": "res://resource/effects/scenes/missile_flame.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.java"
+      ],
+      "properties": {
+        "profile": "flame",
+        "additive": true,
+        "emission_interval": 0.01
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "missile_magic",
+      "kind": "missile",
+      "preset": "res://resource/effects/presets/missile_magic.tres",
+      "scene": "res://resource/effects/scenes/missile_magic.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.java"
+      ],
+      "properties": {
+        "profile": "magic",
+        "additive": true,
+        "emission_interval": 0.01
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "missile_poison",
+      "kind": "missile",
+      "preset": "res://resource/effects/presets/missile_poison.tres",
+      "scene": "res://resource/effects/scenes/missile_poison.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.java"
+      ],
+      "properties": {
+        "profile": "poison",
+        "additive": true,
+        "emission_interval": 0.01
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "missile_corrosion",
+      "kind": "missile",
+      "preset": "res://resource/effects/presets/missile_corrosion.tres",
+      "scene": "res://resource/effects/scenes/missile_corrosion.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.java"
+      ],
+      "properties": {
+        "profile": "corrosion",
+        "additive": false,
+        "emission_interval": 0.01
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "missile_white",
+      "kind": "missile",
+      "preset": "res://resource/effects/presets/missile_white.tres",
+      "scene": "res://resource/effects/scenes/missile_white.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.java"
+      ],
+      "properties": {
+        "profile": "white",
+        "additive": true,
+        "emission_interval": 0.01
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    },
+    {
+      "id": "missile_ward",
+      "kind": "missile",
+      "preset": "res://resource/effects/presets/missile_ward.tres",
+      "scene": "res://resource/effects/scenes/missile_ward.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.java"
+      ],
+      "properties": {
+        "profile": "ward",
+        "additive": true,
+        "emission_interval": 0.01
+      },
+      "texture": null,
+      "emitter_policy": "Finite 1-second preview pour / 8x8 area unless source-specific; burst counts and preview seed are presentation authoring choices."
+    }
+  ],
+  "materials": [
+    {
+      "id": "normal",
+      "resource_path": "res://resource/materials/normal.tres",
+      "scene": "res://resource/effects/material_samples/normal.tscn",
+      "source_files": [
+        "SPD-classes/src/main/java/com/watabou/noosa/Visual.java",
+        "SPD-classes/src/main/java/com/watabou/noosa/NoosaScript.java"
+      ],
+      "shader": "noosa_color",
+      "parameters": {}
+    },
+    {
+      "id": "additive",
+      "resource_path": "res://resource/materials/additive.tres",
+      "scene": "res://resource/effects/material_samples/additive.tscn",
+      "source_files": [
+        "SPD-classes/src/main/java/com/watabou/noosa/Visual.java",
+        "SPD-classes/src/main/java/com/watabou/noosa/NoosaScript.java",
+        "SPD-classes/src/main/java/com/watabou/glwrap/Blending.java"
+      ],
+      "shader": "noosa_additive",
+      "parameters": {}
+    },
+    {
+      "id": "invert",
+      "resource_path": "res://resource/materials/invert.tres",
+      "scene": "res://resource/effects/material_samples/invert.tscn",
+      "source_files": [
+        "SPD-classes/src/main/java/com/watabou/noosa/Visual.java",
+        "SPD-classes/src/main/java/com/watabou/noosa/NoosaScript.java"
+      ],
+      "shader": "noosa_color",
+      "parameters": {
+        "color_mul": [
+          -1,
+          -1,
+          -1,
+          1
+        ],
+        "color_add": [
+          1,
+          1,
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "id": "half_lightness",
+      "resource_path": "res://resource/materials/half_lightness.tres",
+      "scene": "res://resource/effects/material_samples/half_lightness.tscn",
+      "source_files": [
+        "SPD-classes/src/main/java/com/watabou/noosa/Visual.java",
+        "SPD-classes/src/main/java/com/watabou/noosa/NoosaScript.java"
+      ],
+      "shader": "noosa_color",
+      "parameters": {
+        "color_mul": [
+          0.5,
+          0.5,
+          0.5,
+          1
+        ]
+      }
+    },
+    {
+      "id": "white_flash",
+      "resource_path": "res://resource/materials/white_flash.tres",
+      "scene": "res://resource/effects/material_samples/white_flash.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.java",
+        "SPD-classes/src/main/java/com/watabou/noosa/Visual.java",
+        "SPD-classes/src/main/java/com/watabou/noosa/NoosaScript.java"
+      ],
+      "shader": "noosa_color",
+      "parameters": {
+        "flash_duration": 0.05
+      }
+    },
+    {
+      "id": "invisibility",
+      "resource_path": "res://resource/materials/invisibility.tres",
+      "scene": "res://resource/effects/material_samples/invisibility.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.java",
+        "SPD-classes/src/main/java/com/watabou/noosa/tweeners/AlphaTweener.java",
+        "SPD-classes/src/main/java/com/watabou/noosa/Visual.java",
+        "SPD-classes/src/main/java/com/watabou/noosa/NoosaScript.java"
+      ],
+      "shader": "noosa_color",
+      "parameters": {
+        "fade_duration": 0.4,
+        "fade_from": 1.0,
+        "fade_to": 0.4
+      }
+    },
+    {
+      "id": "fade_out",
+      "resource_path": "res://resource/materials/fade_out.tres",
+      "scene": "res://resource/effects/material_samples/fade_out.tscn",
+      "source_files": [
+        "SPD-classes/src/main/java/com/watabou/noosa/tweeners/AlphaTweener.java",
+        "SPD-classes/src/main/java/com/watabou/noosa/Visual.java",
+        "SPD-classes/src/main/java/com/watabou/noosa/NoosaScript.java"
+      ],
+      "shader": "noosa_color",
+      "parameters": {
+        "fade_duration": 1.0,
+        "fade_from": 1.0,
+        "fade_to": 0.0
+      }
+    },
+    {
+      "id": "water_0",
+      "resource_path": "res://resource/materials/water_0.tres",
+      "scene": "res://resource/effects/material_samples/water_0.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.java",
+        "SPD-classes/src/main/java/com/watabou/noosa/SkinnedBlock.java"
+      ],
+      "shader": "scrolling_water",
+      "parameters": {}
+    },
+    {
+      "id": "water_1",
+      "resource_path": "res://resource/materials/water_1.tres",
+      "scene": "res://resource/effects/material_samples/water_1.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.java",
+        "SPD-classes/src/main/java/com/watabou/noosa/SkinnedBlock.java"
+      ],
+      "shader": "scrolling_water",
+      "parameters": {}
+    },
+    {
+      "id": "water_2",
+      "resource_path": "res://resource/materials/water_2.tres",
+      "scene": "res://resource/effects/material_samples/water_2.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.java",
+        "SPD-classes/src/main/java/com/watabou/noosa/SkinnedBlock.java"
+      ],
+      "shader": "scrolling_water",
+      "parameters": {}
+    },
+    {
+      "id": "water_3",
+      "resource_path": "res://resource/materials/water_3.tres",
+      "scene": "res://resource/effects/material_samples/water_3.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.java",
+        "SPD-classes/src/main/java/com/watabou/noosa/SkinnedBlock.java"
+      ],
+      "shader": "scrolling_water",
+      "parameters": {}
+    },
+    {
+      "id": "water_4",
+      "resource_path": "res://resource/materials/water_4.tres",
+      "scene": "res://resource/effects/material_samples/water_4.tscn",
+      "source_files": [
+        "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.java",
+        "SPD-classes/src/main/java/com/watabou/noosa/SkinnedBlock.java"
+      ],
+      "shader": "scrolling_water",
+      "parameters": {}
+    }
+  ]
+}

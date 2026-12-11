@@ -1,0 +1,162 @@
+class_name SpdEffectMotion
+extends RefCounted
+## Derived from SPD 4.0.3, commit 0fbf411d. GPL-3.0-or-later.
+## Copyright (C) 2012-2015 Oleg Dolya; 2014-2026 Evan Debenham.
+
+const PROFILES = ["flame", "elmo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "blast", "blood", "blood_burst", "leaf", "magic", "white", "ward", "ward_up", "healing", "toxic", "corrosion_gas", "paralysis_gas", "steam"]
+
+
+static func create_particle(profile: StringName, random: Callable) -> Dictionary:
+	assert(String(profile) in PROFILES, "Unknown particle profile.")
+	var s := {"profile": profile, "position": Vector2.ZERO, "velocity": Vector2.ZERO, "acceleration": Vector2.ZERO, "life": 0.6, "left": 0.6, "base_size": 4.0, "size": 1.0, "alpha": 1.0, "color": Color.WHITE, "angle": 0.0, "spin": 0.0, "textured": false}
+	match profile:
+		&"flame", &"elmo":
+			s.color = Color.html("ee7722" if profile == &"flame" else "22ee66")
+			s.acceleration = Vector2(0, -80)
+		&"smoke", &"smoke_spew":
+			s.color = Color.html("222222")
+			s.acceleration = Vector2(0, -40)
+			s.life = random.call(0.6, 1.0)
+			if profile == &"smoke_spew":
+				s.acceleration = Vector2(-40, 40)
+				s.velocity = _polar(random.call(PI * 1.7, PI * 1.8), random.call(30.0, 60.0))
+			else:
+				s.velocity = Vector2(random.call(-4.0, 4.0), random.call(-8.0, 8.0))
+		&"poison", &"poison_splash", &"corrosion", &"corrosion_splash":
+			s.acceleration = Vector2(0, 30)
+			var splash := String(profile).ends_with("splash")
+			s.velocity = _polar(random.call(0.0, PI) * (1.0 if splash else -1.0), random.call(10.0, 20.0) if splash else random.call(0.0, 6.0))
+		&"spark", &"spark_static":
+			s.base_size = 5.0
+			s.life = random.call(0.5, 1.0)
+			s.velocity = _polar(-random.call(0.0, PI), random.call(20.0, 40.0))
+			s.acceleration = Vector2(0, 50)
+			if profile == &"spark_static":
+				s.life = random.call(0.25, 0.5)
+				s.velocity = Vector2.ZERO
+				s.acceleration = Vector2.ZERO
+		&"blast":
+			s.color = Color.html("ee7722")
+			s.acceleration = Vector2(0, 50)
+			s.life = random.call(0.0, 1.0)
+			s.base_size = 8.0
+			s.velocity = _polar(-random.call(0.0, PI), random.call(32.0, 64.0))
+		&"blood", &"blood_burst":
+			s.life = 0.8
+			s.color = Color.html("cc0000")
+			s.acceleration = Vector2(0, 40)
+			if profile == &"blood_burst":
+				s.velocity = _polar(random.call(0.0, TAU), random.call(16.0, 32.0))
+				s.base_size = 5.0
+		&"leaf":
+			s.color = _rgb_lerp(Color.html("004400"), Color.html("88cc44"), random.call(0.0, 1.0))
+			s.life = 1.2
+			s.acceleration = Vector2(0, 25)
+			s.velocity = Vector2(random.call(-8.0, 8.0), -20)
+			s.base_size = random.call(2.0, 3.0)
+		&"magic":
+			s.life = 0.5
+			s.color = Color.html("88ccff")
+			s.velocity = Vector2(random.call(-10.0, 10.0), random.call(-10.0, 10.0))
+		&"white":
+			s.life = 0.4
+			s.alpha = 0.5
+		&"ward", &"ward_up":
+			s.color = Color.html("8822ff")
+			s.base_size = 8.0
+			if profile == &"ward_up":
+				s.velocity = Vector2(random.call(-8.0, 8.0), random.call(-32.0, -48.0))
+		&"healing", &"toxic", &"corrosion_gas", &"paralysis_gas", &"steam":
+			s.textured = true
+			s.size = 7.0
+			s.life = 1.0
+			if profile == &"healing":
+				s.velocity = Vector2(0, -20)
+			elif profile == &"steam":
+				s.velocity.y = -random.call(10.0, 15.0)
+				s.spin = random.call(0.0, 180.0)
+				s.angle = random.call(0.0, 360.0)
+			else:
+				s.color = Color.html({&"toxic": "50ff60", &"corrosion_gas": "aaaaaa", &"paralysis_gas": "ffff66"}[profile])
+				s.spin = -30.0 if profile == &"paralysis_gas" else 30.0
+				s.angle = random.call(0.0, 360.0)
+				s.life = random.call(1.0, 3.0)
+	s.left = 0.5 if profile == &"blood_burst" else s.life
+	return s
+
+
+static func step(s: Dictionary, dt: float, random: Callable) -> void:
+	# Visual.updateMotion is semi-implicit Euler, before particle age/curves.
+	s.velocity += s.acceleration * dt
+	s.position += s.velocity * dt
+	s.angle += s.spin * dt
+	s.left -= dt
+	if s.left <= 0.0 or s.life <= 0.0:
+		return
+	var p: float = s.left / s.life
+	var t := 1.0 - p
+	match s.profile:
+		&"flame", &"elmo":
+			s.size = s.base_size * p
+			s.alpha = (1.0 - p) * 5.0 if p > 0.8 else 1.0
+		&"smoke", &"smoke_spew":
+			s.alpha = 2.0 - 2.0 * p if p > 0.8 else p * 0.5
+			s.size = 16.0 - p * 8.0
+		&"poison", &"poison_splash", &"corrosion", &"corrosion_splash":
+			s.alpha = p
+			s.size = 4.0 - p * 3.0
+			s.color = _rgb_lerp(Color.html("ff8800"), Color.html("aaaaaa"), p) if String(s.profile).begins_with("corrosion") else _rgb_lerp(Color.GREEN, Color.html("8844ff"), p)
+		&"spark", &"spark_static":
+			s.size = random.call(0.0, s.base_size * p)
+		&"blast":
+			s.size = s.base_size * p
+			# Original checks absolute left, not normalized remaining lifetime.
+			s.alpha = (1.0 - s.left) * 5.0 if s.left > 0.8 else 1.0
+		&"blood", &"blood_burst":
+			s.size = s.base_size * p
+			s.alpha = (1.0 - p) * 2.5 if p > 0.6 else 1.0
+		&"leaf": s.size = s.base_size * p
+		&"magic":
+			s.alpha = p
+			s.size = 4.0 - p * 3.0
+		&"white": s.size = p * 3.0
+		&"ward", &"ward_up":
+			s.size = s.base_size * p
+			s.alpha = t
+		&"healing": s.alpha = 1.0 if t < 0.5 else 2.0 - 2.0 * t
+		&"steam", &"toxic", &"paralysis_gas":
+			s.alpha = sqrt(minf(t, 1.0 - t) * 0.5)
+			s.size = 7.0 * (1.0 + t)
+		&"corrosion_gas":
+			s.alpha = sqrt(minf(t, 1.0 - t))
+			s.size = 7.0 * (1.0 + t)
+			s.color = _rgb_lerp(Color.html("aaaaaa"), Color.html("ff8800"), t)
+
+
+static func sprite_state(kind: String, age: float, duration: float) -> Dictionary:
+	var t := clampf(age / duration, 0.0, 1.0)
+	var p := 1.0 - t
+	var result := {"alpha": p, "scale": Vector2.ONE}
+	match kind:
+		"ripple": result.scale = Vector2.ONE * t
+		"wound":
+			result.alpha = sqrt(p)
+			result.scale.x = 1.0 + p
+		"surprise":
+			result.alpha = sqrt(p)
+			result.scale = Vector2(1.0 + p / 4.0, 1.0 + p)
+		"beam": result.scale.y = p
+		"flare":
+			var value := t * 4.0 if t < 0.25 else (1.0 - t) * 1.333
+			result.alpha = value
+			result.scale = Vector2.ONE * value
+	return result
+
+
+static func _polar(angle: float, length: float) -> Vector2:
+	return Vector2(cos(angle), sin(angle)) * length
+
+
+static func _rgb_lerp(a: Color, b: Color, value: float) -> Color:
+	# ColorMath.interpolate truncates each 8-bit channel.
+	return Color(floorf(lerpf(a.r * 255.0, b.r * 255.0, value) + 0.00001) / 255.0, floorf(lerpf(a.g * 255.0, b.g * 255.0, value) + 0.00001) / 255.0, floorf(lerpf(a.b * 255.0, b.b * 255.0, value) + 0.00001) / 255.0, 1.0)

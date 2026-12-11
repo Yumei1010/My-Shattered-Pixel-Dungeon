@@ -1,0 +1,14 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Material" path="res://resource/materials/invert.tres" id="1_material"]
+[ext_resource type="Script" path="res://scripts/presentation/effects/material_clock.gd" id="2_clock"]
+[ext_resource type="SpriteFrames" path="res://resource/animation/actors/warrior_tier_1.tres" id="3_texture"]
+
+[node name="invert" type="AnimatedSprite2D"]
+texture_filter = 1
+material = ExtResource("1_material")
+sprite_frames = ExtResource("3_texture")
+animation = &"idle"
+
+[node name="Clock" type="Node" parent="."]
+script = ExtResource("2_clock")
