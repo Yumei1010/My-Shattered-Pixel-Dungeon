@@ -24,7 +24,7 @@ Stream 的 raw seed 先 MX3，再走 Java 构造 seed 转换；恢复保存的 4
 
 - 40 个普通 floor 向量：实际编译固定原版 Random.java，在最小宿主中按 S01 的公开调用顺序组合，额外对照独立父源前后接续。没有编译整个 Dungeon，统一准确标为 `source-derived`，明确 primitive execution 依据。
 - 3 个最大有效 offset 向量：depth=7、branch=71582788，k=int.MaxValue；以公开 48-bit 递推作仿射幂推导。该推导先与全部 40 个 JVM 组合结果交叉验证，未声称实际运行数十亿次 JVM Long。
-- 组合/推导输出由 [可复验工具](../../tools/acceptance/random_activation/reference.py) 生成；64 位数为 dec/hex64 字符串，不经 double。
+- 组合/推导输出由 [可复验工具](../../tools/verify/random_activation/reference.py) 生成；64 位数为 dec/hex64 字符串，不经 double。
 
 大输入采用有界推导是为满足 FloorId/有效域的实际输入契约，不让一次合法查询占用数十亿步；不扩大为公共 Skip API。非法 depth/branch/整数溢出以项目异常协议拒绝，其 expected 由任务规范给出，不混入原版运行结果。
 
@@ -51,6 +51,6 @@ JSON 的 algorithm/schema、hex 无损表示与重复/未知字段统一由 Code
 
 2026-12-09 在新工作树执行 generate 与 verify，均退出 0：43 个 floor 向量、4 个 Float 场景，cases.json SHA-256 `77f9b165f0b68e5f52ffb2f608d6e63913136bf22c4f5379745e7a3a508379ad`，raw.txt SHA-256 `4cb2390f11ec968c6f58dd2d7e42024c67a3508e53a3504559b1d0a0b5e7b854`。实际日志/源码副本在 `artifacts/random_activation/`。
 
-另以篡改的独立 fixture 副本核对 verify 会非零拒绝且不修写 expected。R-001 独立验收器也在本工作树重跑通过：58 个案例、513 项比较、11 项检查；结果位于 `artifacts/acceptance/upstream_reference/29765906af4143b89f4c3bd43cd6cb56/result.json`。已冻结的 R-001 fixture 未修改。
+另以篡改的独立 fixture 副本核对 verify 会非零拒绝且不修写 expected。R-001 独立验收器也在本工作树重跑通过：58 个案例、513 项比较、11 项检查；结果位于 `artifacts/verify/shattered/29765906af4143b89f4c3bd43cd6cb56/result.json`。已冻结的 R-001 fixture 未修改。
 
 纯 .NET 编译宿主已经准备；在 JavaRandomStream.cs 缺失时实际退出 1，输出 `The production random kernel is not implemented; an empty compile host cannot pass acceptance.`，0 个警告。该拒绝只证明不会“空宿主绿灯”，不证明任何随机 C# 实现已通过。A 的托管实现测试尚未执行，由 Gemini 提交实现后验收。

@@ -47,7 +47,7 @@ public partial class TitlePage
         _glowBanner = CreateTitleImage("TitleGlowBanner", SpdUiAtlas.GetBannerTitleGlowLand());
         _glowBanner.Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
 
-        var fireTexture = GD.Load<Texture2D>("res://assets/upstream/shattered_pixel_dungeon/effects/fireball-tall.png");
+        var fireTexture = GD.Load<Texture2D>("res://assets/shattered/effects/fireball-tall.png");
         var frames = new SpriteFrames();
         frames.AddAnimation("burn");
         frames.SetAnimationSpeed("burn", 24);
@@ -83,7 +83,7 @@ public partial class TitlePage
             Name = "VersionLabel", Text = "v4.0.3", MouseFilter = MouseFilterEnum.Ignore,
             TextureFilter = TextureFilterEnum.Nearest
         };
-        var pixelFont = GD.Load<FontFile>("res://assets/upstream/shattered_pixel_dungeon/fonts/pixel_font.ttf");
+        var pixelFont = GD.Load<FontFile>("res://assets/shattered/fonts/pixel_font.ttf");
         pixelFont.Oversampling = 2;
         _versionLabel.AddThemeFontOverride("font", pixelFont);
         _versionLabel.AddThemeFontSizeOverride("font_size", 6);

@@ -15,8 +15,8 @@
 仅允许：
 
 - `scripts/world/random/`：契约中公开类型及必要内部实现；自动生成的本目录 .uid 如有则一并提交。
-- `tests/My-Shattered-Pixel-Dungeon.Tests/random/`：真实生产内核与 fixture 适配测试。
-- `tests/My-Shattered-Pixel-Dungeon.Tests/My-Shattered-Pixel-Dungeon.Tests.csproj`：仅加入参考 JSON 的复制/嵌入，不改版本或现有测试。
+- `tests/managed/random/`：真实生产内核与 fixture 适配测试。
+- `tests/managed/My-Shattered-Pixel-Dungeon.Tests.csproj`：仅加入参考 JSON 的复制/嵌入，不改版本或现有测试。
 - `docs/execution/submissions/M1-02A.md`；移植来源登记 `docs/provenance.md` 的本包增量。
 
 不得修改已冻结 fixture、Codex 验收工具、旧测试或本规格，不改 scripts/model、cqrs、system、module、global、场景、UI、依赖、CI、主 csproj 或 solution。无需接线，也不把空 Model/Command/Query 加入工程。原版和 Bladesmith 只读。
@@ -54,8 +54,8 @@
 dotnet build My-Shattered-Pixel-Dungeon.sln
 dotnet test My-Shattered-Pixel-Dungeon.sln --no-build --verbosity minimal
 dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj
-python tools/acceptance/random_activation/reference.py --action verify --source-root E:/project/GitHub/shattered-pixel-dungeon --jdk-path 'C:/Program Files/Eclipse Adoptium/jdk-21.0.13.10002-hotspot'
-python tools/acceptance/upstream_reference/verify.py --source-root E:/project/GitHub/shattered-pixel-dungeon --jdk-path 'C:/Program Files/Eclipse Adoptium/jdk-21.0.13.10002-hotspot'
+python tools/verify/random_activation/reference.py --action verify --source-root E:/project/GitHub/shattered-pixel-dungeon --jdk-path 'C:/Program Files/Eclipse Adoptium/jdk-21.0.13.10002-hotspot'
+python tools/verify/shattered/verify.py --source-root E:/project/GitHub/shattered-pixel-dungeon --jdk-path 'C:/Program Files/Eclipse Adoptium/jdk-21.0.13.10002-hotspot'
 ```
 
 独立编译宿主在生产内核缺失时故意失败，不能把当前的规格/工具验证写成内核已通过。A 不改变启动、节点、线程或场景，无新增 Godot 冒烟要求；如果发现必须越界，先提交证据，不能自行扩大任务。

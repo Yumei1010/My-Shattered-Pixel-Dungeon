@@ -12,7 +12,7 @@
 ## 目标产物
 
 1. `tools/reference/`：可指定 SourceRoot / JDK 路径的生成与复验工具及 README。
-2. `tests/fixtures/upstream/4.0.3/`：稳定输入、原始输出、结构化 expected 和 provenance manifest。
+2. `tests/fixtures/shattered/4.0.3/`：稳定输入、原始输出、结构化 expected 和 provenance manifest。
 3. `docs/research/fixture-manifest.md`：覆盖的源码/符号/边界、未覆盖内容、实际运行命令。
 4. 按 submission-template 交付分支、提交、环境、退出码和哈希。
 

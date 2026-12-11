@@ -1,6 +1,6 @@
 # 首个可玩切片的素材依据
 
-固定源码与素材提交：`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，v4.0.3。素材在 `assets/upstream/shattered_pixel_dungeon/`，来源/hash 已由 manifest 和校验工具记录；本页补充语义，不修改原图。
+固定源码与素材提交：`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，v4.0.3。素材在 `assets/shattered/`，来源/hash 已由 manifest 和校验工具记录；本页补充语义，不修改原图。
 
 ## 首批资源范围
 

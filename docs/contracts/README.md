@@ -1,6 +1,6 @@
 # C# / GFramework 迁移约定
 
-本目录是交给执行者的规格，依据 [原版研究](../research/README.md) 制定；尚无对应实现时仍是规划。用户已明确的 Model / CQRS / 事件视图方向继续适用；本轮补充的具体工程选择在下文标明，不伪称为原版原有机制。
+本目录定义 C# / GFramework 接口和行为规则，依据[原版研究](../research/README.md)制定。实现与验收状态统一记录在[实现台账](../execution/implementation-status.md)。
 
 共享类型与纯算法入口的 v1 定义见 [共享接口表](shared-api-v1.md)。后续包以其为共同入口，不能独立发明不兼容类型。
 

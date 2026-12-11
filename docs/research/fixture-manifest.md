@@ -10,9 +10,9 @@
 
 | 组 | 状态 | 用例数 | fixture | 主要覆盖的验收项 |
 | --- | --- | ---: | --- | --- |
-| RNG | [Accepted · 7e00113](../acceptance/reports/R-001-7e00113.md) | 22 | `tests/fixtures/upstream/4.0.3/rng/` | RNG-01–07（见“未覆盖”） |
-| PATH | [Accepted · 7e00113](../acceptance/reports/R-001-7e00113.md) | 22 | `tests/fixtures/upstream/4.0.3/path/` | PATH-01–04 |
-| FOV | [Accepted · 7e00113](../acceptance/reports/R-001-7e00113.md) | 14 | `tests/fixtures/upstream/4.0.3/fov/` | FOV-01–02、FOV-03 的“旧输出”部分 |
+| RNG | [Accepted · 7e00113](../acceptance/reports/R-001-7e00113.md) | 22 | `tests/fixtures/shattered/4.0.3/rng/` | RNG-01–07（见“未覆盖”） |
+| PATH | [Accepted · 7e00113](../acceptance/reports/R-001-7e00113.md) | 22 | `tests/fixtures/shattered/4.0.3/path/` | PATH-01–04 |
+| FOV | [Accepted · 7e00113](../acceptance/reports/R-001-7e00113.md) | 14 | `tests/fixtures/shattered/4.0.3/fov/` | FOV-01–02、FOV-03 的“旧输出”部分 |
 
 `manifest.sha256` 是本目录所有 fixture 文件的 SHA-256 清单，`-Action hash` 可只读核对。
 
@@ -48,7 +48,7 @@ RNG 状态序列化等）不由原版 golden 证明，需由对应实现任务�
 
 ## RNG 组
 
-fixture：`tests/fixtures/upstream/4.0.3/rng/cases.json` 与 `rng/raw.txt`。
+fixture：`tests/fixtures/shattered/4.0.3/rng/cases.json` 与 `rng/raw.txt`。
 
 覆盖符号：`pushGenerator(long)`、`pushGenerator()`、`popGenerator()`、`resetGenerators()`、`Float()`、
 `Float(boolean)`、`Float(float)`、`Float(float,float)`、`NormalFloat(float,float)`、`Int()`、`Int(boolean)`、
@@ -86,7 +86,7 @@ RNG 组未覆盖：`chances` / `shuffle` / `element` / `index` / `oneOf` 封装�
 
 ## PATH 组
 
-fixture：`tests/fixtures/upstream/4.0.3/path/cases.json` 与 `path/raw.txt`。每例在 `input.maps` 中登记所用地图
+fixture：`tests/fixtures/shattered/4.0.3/path/cases.json` 与 `path/raw.txt`。每例在 `input.maps` 中登记所用地图
 （ASCII 行，`#` = `passable[]` false，`.` = true），在 `input.calls` 中按顺序登记 `setMapSize`/`find`/`getStep`
 及其 `mapId` 与端点；`expected.distanceAfterCall` 保存每次调用后立刻读取的完整 `PathFinder.distance`。
 
@@ -132,7 +132,7 @@ PATH 组未覆盖：`getStepBack`、`buildEscapeDistanceMap`、多目标 `buildD
 
 ## FOV 组
 
-fixture：`tests/fixtures/upstream/4.0.3/fov/cases.json` 与 `fov/raw.txt`。地图统一为 41×41（带墙外圈，源点 20,20），
+fixture：`tests/fixtures/shattered/4.0.3/fov/cases.json` 与 `fov/raw.txt`。地图统一为 41×41（带墙外圈，源点 20,20），
 只在地图表中存一次，用例通过 `mapId` 引用；每例登记 `input.api`、`argumentOrder`、`visibleArrayBeforeCall`
 与 `blockingArray` 的推导方式；可见位图按行以 `o`（可见）/`.`（不可见）保存，不只保存计数。
 
@@ -228,4 +228,4 @@ pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action hash
 
 DeepSeek R1 的双生成记录对应实现提交 `43b888a` 与 manifest `e4379d4…`。随后 Codex 仅澄清快照范围、from==to 与不可达的区别、边界探针地图条件，并重新生成元数据；所有实际 API 返回值与位图保持一致。上方 SHA 表为当前文件。
 
-参考格式已沉淀为 [协议 v1](../contracts/reference-fixtures.md)；[仓库独立验收 CLI](../../tools/acceptance/upstream_reference/README.md) 直接按保存的输入调用原版，不复用生成 Suite。编译、复放、双生成、篡改与来源拒绝的实际记录由 Codex 验收报告归档。
+参考格式已沉淀为 [协议 v1](../contracts/reference-fixtures.md)；[仓库独立验收 CLI](../../tools/verify/shattered/README.md) 直接按保存的输入调用原版，不复用生成 Suite。编译、复放、双生成、篡改与来源拒绝的实际记录由 Codex 验收报告归档。

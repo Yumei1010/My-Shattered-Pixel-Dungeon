@@ -10,11 +10,11 @@
 
 | 路径 | 交付 |
 | --- | --- |
-| `resource/catalog/upstream_slice.json` | schema v1，18 个原始条目 + 3 个 SpriteFrames 条目 |
+| `resource/catalog/shattered_slice.json` | schema v1，18 个原始条目 + 3 个 SpriteFrames 条目 |
 | `resource/animation/actors/warrior_tier_0.tres` | Hero tier 0 的八组 SpriteFrames 动画 |
 | `resource/animation/actors/warrior_tier_1.tres` | Hero tier 1 的同组动画 |
 | `resource/animation/actors/rat.tres` | Rat 的四组动画 |
-| `docs/assets/upstream-slice-usage.md` | ID、路径、来源、已接入/仅登记/待映射的清单 |
+| `docs/assets/shattered-slice-usage.md` | ID、路径、来源、已接入/仅登记/待映射的清单 |
 | `tools/assets/` | 必要的数据生成/校验工具，可选；不改已有素材校验标准 |
 
 另可提交任务自己的交付报告。禁止修改原始素材库、游戏 Model/System/CQRS、启动场景、自动加载、Module、依赖与 CI；生成缓存不提交。

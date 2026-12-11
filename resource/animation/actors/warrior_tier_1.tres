@@ -1,6 +1,6 @@
 [gd_resource type="SpriteFrames" load_steps=23 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/upstream/shattered_pixel_dungeon/sprites/warrior.png" id="1_atlas"]
+[ext_resource type="Texture2D" path="res://assets/shattered/sprites/warrior.png" id="1_atlas"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_f00"]
 atlas = ExtResource("1_atlas")

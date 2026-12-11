@@ -8,8 +8,8 @@
 *.icns binary
 
 # Keep upstream asset bytes identical to the recorded Git objects.
-assets/upstream/shattered_pixel_dungeon/** -text whitespace=-trailing-space
-assets/upstream/shattered_pixel_dungeon/README.md text eol=lf whitespace=trailing-space
-assets/upstream/shattered_pixel_dungeon/NOTICE.md text eol=lf whitespace=trailing-space
-assets/upstream/shattered_pixel_dungeon/manifest.json text eol=lf whitespace=trailing-space
-assets/upstream/shattered_pixel_dungeon/**/*.import text eol=lf whitespace=trailing-space
+assets/shattered/** -text whitespace=-trailing-space
+assets/shattered/README.md text eol=lf whitespace=trailing-space
+assets/shattered/NOTICE.md text eol=lf whitespace=trailing-space
+assets/shattered/manifest.json text eol=lf whitespace=trailing-space
+assets/shattered/**/*.import text eol=lf whitespace=trailing-space

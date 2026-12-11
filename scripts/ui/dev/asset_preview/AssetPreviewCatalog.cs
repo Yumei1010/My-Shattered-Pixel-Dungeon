@@ -20,7 +20,7 @@ public sealed record AssetPreviewEntry(
 
 public sealed class AssetPreviewCatalog
 {
-    public const string DefaultCatalogPath = "res://resource/catalog/upstream_slice.json";
+    public const string DefaultCatalogPath = "res://resource/catalog/shattered_slice.json";
 
     public required int SchemaVersion { get; init; }
     public required string SourceCommit { get; init; }

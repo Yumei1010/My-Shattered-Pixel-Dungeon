@@ -4,7 +4,7 @@
 
 ## 决策与责任
 
-生成、数据和验收分为三个独立入口：`tools/reference/` 实际执行原版并生成文件；`tests/fixtures/upstream/4.0.3/` 保存稳定输入和输出；[独立验收 CLI](../../tools/acceptance/upstream_reference/README.md) 根据保存的输入另行编译调用原版。验收器不复用生成 Suite，也不重写算法。
+生成、数据和验收分为三个独立入口：`tools/reference/` 实际执行原版并生成文件；`tests/fixtures/shattered/4.0.3/` 保存稳定输入和输出；[独立验收 CLI](../../tools/verify/shattered/README.md) 根据保存的输入另行编译调用原版。验收器不复用生成 Suite，也不重写算法。
 
 这样可以分别发现来源漂移、输入登记遗漏、返回值标签错误和执行差异。共享格式可供未来 C# 测试适配器复用；新增适配只处理公开方法和数值编码。当前未实现 C# 适配器，不以这份协议激活 Planned 产品任务。
 

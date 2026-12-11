@@ -6,13 +6,13 @@
 | --- | --- | --- |
 | [Bladesmith-2048](https://github.com/Yumei1010/Bladesmith-2048) | `5edb5889410c8dfbe64b5d2997e8cb39cfea86c7`，本地 `feat/ui-infrastructure` | 已确认架构方向、启动接线和命令分发的参考；复用两份日志提供者源码及 Ark Pixel 字体 |
 | 旧 My-Shattered-Pixel-Dungeon | `ed8ac492004ef830c32e27d0d408a43c45a8db34` | 仅作归档；未将旧游戏算法、未完成功能或旧知识库复制为新实现 |
-| [Shattered Pixel Dungeon](https://github.com/00-Evan/shattered-pixel-dungeon) | 本地研究副本 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，版本 4.0.3 / code 932 | 已静态研究核心链路、迁入素材；R-001 已实际运行固定 Java 源码生成参考数据，尚未移植 C# 玩法算法；正式复刻目标版本仍待产品决策 |
+| [Shattered Pixel Dungeon](https://github.com/00-Evan/shattered-pixel-dungeon) | 本地研究副本 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，版本 4.0.3 / code 932 | 原版研究、素材和 JVM 参考数据来源；已移植模块的路径与符号见下文 |
 
 Bladesmith 工作区存在尚未提交的 UI / 样式修改。本轮读取其文档与基础设施，复用文件取自上述提交已跟踪且无本地修改的文件，没有改动来源仓库，也没有复制其棋盘业务或未提交样式。
 
 ## 基础设施
 
-`scripts/framework/logging/CompositeLoggerFactory.cs` 和 `SessionFileLoggerFactoryProvider.cs` 改编自 Bladesmith 同路径文件，仅更换命名空间；保留其 [Apache License 2.0](../LICENSES/Apache-2.0.txt)。其余启动、命令、页面和测试代码为本轮按当前范围重新编写；命令最终异常观察的设计参考 Bladesmith `scripts/framework/command/CommandDispatchExtensions.cs`。
+`scripts/framework/logging/CompositeLoggerFactory.cs` 和 `SessionFileLoggerFactoryProvider.cs` 改编自 Bladesmith 同路径文件，仅更换命名空间；保留其 [Apache License 2.0](../THIRD_PARTY_NOTICES.md#apache-license-20)。其余启动、命令、页面和测试代码为本轮按当前范围重新编写；命令最终异常观察的设计参考 Bladesmith `scripts/framework/command/CommandDispatchExtensions.cs`。
 
 NuGet 的 Godot.NET.Sdk、GFramework 及测试依赖版本见 `.csproj`；它们各自的上游许可仍适用，不因本仓库许可证改变。
 
@@ -32,11 +32,11 @@ Ark Pixel Font，由 TakWolf 制作，12px 比例宽度简体中文子集，版�
 
 Random、PathFinder、BArray、ShadowCaster 从上述固定提交的 Git blob 原字节导出到忽略的构建目录，保留版权与 GPL 声明；未修改源仓库、算法或私有访问级别。两个项目自有 stub 仅记录 `Game.reportException` / `ShatteredPixelDungeon.reportException`，以脱离 Android/libGDX 宿主编译。
 
-58 个 JVM 案例的源码路径、blob、完整输入程序、raw 和比较限制见 [fixture 清单](research/fixture-manifest.md)。[生成工具](../tools/reference/README.md)与 [独立验收器](../tools/acceptance/upstream_reference/README.md)采用分别维护的执行入口，均实际调用原版；不含兼容随机、路径或视野算法的 C# 生产实现。编译产物、时间和机器路径仅在 artifacts，不进入稳定 fixture。
+58 个 JVM 案例的源码路径、blob、完整输入程序、raw 和比较限制见 [fixture 清单](research/fixture-manifest.md)。[生成工具](../tools/reference/README.md)与 [独立验收器](../tools/verify/shattered/README.md)采用分别维护的执行入口，均实际调用原版；不含兼容随机、路径或视野算法的 C# 生产实现。编译产物、时间和机器路径仅在 artifacts，不进入稳定 fixture。
 
 ## M1-02A 激活参考（2026-12-09）
 
-M1-02A 激活时新增的 [补充数值参考](research/random-activation.md) 放在 `tests/fixtures/reference/random_activation_v1/`，不修改 R-001 冻结数据。40 组公开 Random JVM 调用组合、3 组经交叉验证的仿射数学推导、4 个额外 Float 场景均明确标为 source-derived；未声称编译完整 Dungeon。源码版本/blob、JDK 规范依据和未运行边界在研究页列明。当前仍没有兼容随机 C# 生产实现。
+M1-02A 的[补充数值参考](research/random-activation.md)位于 `tests/fixtures/reference/random_activation_v1/`。40 组公开 Random JVM 调用组合、3 组仿射数学推导和 4 个 Float 场景标为 source-derived；它们验证的是公开调用与推导组合，未编译完整 Dungeon。源码版本、blob 和推导方法见研究页。
 
 ## M1-02A 纯随机内核移植登记（2026-12-09，Submitted / 待验收）
 
@@ -54,14 +54,14 @@ M1-02A 在 `scripts/world/random/` 新增无 Godot/GFramework 依赖的纯 C# �
 - **M1-05 阴影投射 FOV**：`scripts/world/visibility/ShadowCaster.cs` 移植自 `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.java`（保留 Java `Math.round` 半数向正无穷表、距离 2 补角与最大半径 20 裁剪，去除全局静态尺寸与吞异常清空）；已对照 R-001 FOV 组全部 14 张 41x41 完整位图与 `rounding[1..20]` 表逐格验证。
 - **M1-04 Actor 时间线**：`scripts/simulation/{ActorPriorities,ActorTimeRules}.cs` 移植自 `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.java`（优先级常量、`spendConstant`/`postpone` 的 `abs(time % 1f) < 0.001f` 整点修正、`fixTime` 整数平移）；`TimelineRules`、`ActorModel`、`SimulationScheduler` 为本项目无 Godot 依赖的确定性调度实现。
 - **M1-02B 单局随机接入**：`scripts/model/random/{RandomModel,CosmeticRandomProvider}.cs` 与 `RunModule` / `RunSessionSystem` 集成，保留单局唯一归属、安全点恢复与统一写入故障检测。
-- **桌面端 UI 对齐**：`scripts/ui/spd/*` 与 `scenes/ui/spd/*` 对照固定提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6` 的 `TitleScene.java`、`TitleBackground.java`、`HeroSelectScene.java`、`GameScene.java`、`StatusPane.java`、`MenuPane.java`、`Toolbar.java`、`Chrome.java`、`Icons.java`、`BannerSprites.java`、`ItemSpriteSheet.java` 与 `messages/actors/actors_zh.properties` 实现桌面端标题页、英雄选择页、设置模态窗与局内实时 HUD，直接引用 `assets/upstream/shattered_pixel_dungeon/` 只读原版素材与 Ark Pixel 字体。
+- **桌面端 UI 对齐**：`scripts/ui/spd/*` 与 `scenes/ui/spd/*` 对照固定提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6` 的 `TitleScene.java`、`TitleBackground.java`、`HeroSelectScene.java`、`GameScene.java`、`StatusPane.java`、`MenuPane.java`、`Toolbar.java`、`Chrome.java`、`Icons.java`、`BannerSprites.java`、`ItemSpriteSheet.java` 与 `messages/actors/actors_zh.properties` 实现桌面端标题页、英雄选择页、设置模态窗与局内实时 HUD，直接引用 `assets/shattered/` 只读原版素材与 Ark Pixel 字体。
 - **A-003 下水道双层地形映射**：`scripts/world/tiles/DungeonTileSheetRules.cs` 移植自 `0fbf411d` 的 `DungeonTileSheet.java`、`DungeonTerrainTilemap.java` 与 `DungeonWallsTilemap.java`（无 Godot 依赖），将 `TerrainType` 与确定性 `variance` 映射为 `tiles_sewers.png` 下层地形与上层墙顶/垂檐坐标。
 - **M1-06 下水道确定性楼层生成**：`scripts/world/generation/{DungeonRoom,DungeonRoomKind,SewerFloorGenerator,SewerSpawnSpecs}.cs` 参考 `0fbf411d` 的 `SewerLevel.java`、`RegularLevel.java` 与 `SewerPainter.java` 语义，使用 `FloorSeedRules` + `RuleRandomContext` 作用域生成 1–5 层下水道房间环路、门/暗门、积水、高草、楼梯、怪物与地面道具，并用 `GridPathfinder` 保证连通（当前为本项目加速分支确定性最小子集，未声称与原版逐格同图）。
 - **M2 首个可玩闭环**：`scripts/simulation/combat/CombatRules.cs` 移植自 `0fbf411d` 的 `Char.java` / `Hero.java` 命中/突袭/护甲减伤/升级经验曲线；`scripts/model/dungeon/*`、`scripts/cqrs/dungeon/*`、`scripts/system/dungeon/DungeonGameplaySystem.cs` 与 `scripts/ui/spd/{SpdDungeonCanvas,DungeonPage}.cs` 组合 `RunSessionSystem`、`SimulationScheduler`、`ShadowCaster`、`GridPathfinder` 与 `RandomModel`，提供鼠/蛇/豺狼 AI、近战/突袭、拾取/消耗品、上下楼往返与阵亡结算；保留原版版权及 GPL-3.0-or-later 许可声明。
 - **M2-05 稳定边界存档持久化**：`scripts/persistence/*`、`scripts/cqrs/persistence/*` 与 `scripts/system/persistence/RunPersistenceSystem.cs` 为本项目无 Godot 依赖的原子写盘（`.tmp` + `.bak`）、跨局与支线 `(Depth, Branch)` 分离校验与版本边界实现；不修改原版源码。
 - **M3-01 物品、20 格背包、装备力量曲线与核心消耗品**：`scripts/world/items/{ItemDefinitionId,ItemCatalog,EquipmentRules,ItemInstance,HeroBelongingsState}.cs` 移植自 `0fbf411d` 的 `ItemSpriteSheet.java`、`Weapon.java`、`MeleeWeapon.java`（13 把 T1–T3 武器）、`Armor.java`（T1–T5 护甲）、`Belongings.java`、`PotionOfStrength.java`、`ScrollOfUpgrade.java`、`ScrollOfIdentify.java` 及 `Hero.java` 的 `STRReq` 降阶公式（`+1/+3/+6/+10`）与超重惩罚规则，保留 Pixel Dungeon / Shattered Pixel Dungeon 版权与 GPL-3.0-or-later 许可声明；存档升级至 Schema v2（`spd-v4.0.3-m3-v1`）并新增桌面端 20 格背包、装备栏与卷轴目标选择窗口。
 - **M3-02 饥饿度、时间线 Buff、Ballistica 弹道与投掷武器**：`scripts/world/mechanics/Ballistica.cs` 移植自 `0fbf411d` 的 `mechanics/Ballistica.java`；`scripts/simulation/buffs/{BuffTypes,BuffRules}.cs` 移植自 `Hunger.java`、`Regeneration.java`、`Bleeding.java`、`Burning.java`、`Poison.java`、`Healing.java`、`Ooze.java` 与 `PotionOfHealing.java`；投掷武器（投掷石/飞刀/投掷铁刺/鱼叉/投掷棒/飞镖）数值、耐久、`PinCushion` 黏附与 `items.png`/`large_buffs.png` 坐标移植自 `MissileWeapon.java`、`HeroClass.java`、`ItemSpriteSheet.java` 与 `BuffIndicator.java`；保留原版版权与 GPL-3.0-or-later 许可声明，存档升级至 Schema v3（`spd-v4.0.3-m3-v2`）。
-- **M3-03 下水道陷阱、完整下水道生态与第 5 层 Boss 粘咕（Goo）闭环**：`scripts/world/traps/TrapTypes.cs` 与 `scripts/system/dungeon/DungeonGameplaySystem.TrapsAndBoss.cs` 移植自 `0fbf411d` 的 `levels/traps/{Trap,WornDartTrap,PoisonDartTrap,OozeTrap,BurningTrap,AlarmTrap}.java` 与 `tiles/TerrainFeaturesTilemap.java`；巨蟹/苍蝇群/粘咕数值、分裂、踩水回血、2 阶段蓄力双向弹道与封层解锁机制移植自 `actors/mobs/{Crab,Swarm,Goo}.java`、`sprites/{CrabSprite,SwarmSprite,GooSprite}.java` 与 `levels/SewerBossLevel.java`；保留原版版权与 GPL-3.0-or-later 许可声明，存档升级至 Schema v4（`spd-v4.0.3-m3-v3`），直接引用 `assets/upstream/shattered_pixel_dungeon/` 的 `terrain_features.png`、`crab.png`、`swarm.png`、`goo.png`、`sewers_boss.ogg` 及对应音效。
+- **M3-03 下水道陷阱、完整下水道生态与第 5 层 Boss 粘咕（Goo）闭环**：`scripts/world/traps/TrapTypes.cs` 与 `scripts/system/dungeon/DungeonGameplaySystem.TrapsAndBoss.cs` 移植自 `0fbf411d` 的 `levels/traps/{Trap,WornDartTrap,PoisonDartTrap,OozeTrap,BurningTrap,AlarmTrap}.java` 与 `tiles/TerrainFeaturesTilemap.java`；巨蟹/苍蝇群/粘咕数值、分裂、踩水回血、2 阶段蓄力双向弹道与封层解锁机制移植自 `actors/mobs/{Crab,Swarm,Goo}.java`、`sprites/{CrabSprite,SwarmSprite,GooSprite}.java` 与 `levels/SewerBossLevel.java`；保留原版版权与 GPL-3.0-or-later 许可声明，存档升级至 Schema v4（`spd-v4.0.3-m3-v3`），直接引用 `assets/shattered/` 的 `terrain_features.png`、`crab.png`、`swarm.png`、`goo.png`、`sewers_boss.ogg` 及对应音效。
 - **M3-04 法杖、12 种戒指、药水/卷轴完整识别表与 7 格动态快捷槽绑定**：`scripts/world/items/{RunIdentificationTable,WandAndRingRules,HeroQuickSlotsState}.cs` 与 `scripts/system/dungeon/{DungeonGameplaySystem.Wands,DungeonGameplaySystem.PotionsScrollsQuickSlots}.cs` 移植自 `0fbf411d` 的 `items/ItemStatusHandler.java`、`items/wands/{Wand,DamageWand,WandOfMagicMissile,WandOfFireblast,WandOfFrost,WandOfLightning,WandOfDisintegration,WandOfBlastWave,WandOfPrismaticLight,CursedWand}.java`、`items/rings/{Ring,RingOfAccuracy,RingOfArcana,RingOfElements,RingOfEnergy,RingOfEvasion,RingOfForce,RingOfFuror,RingOfHaste,RingOfMight,RingOfSharpshooting,RingOfTenacity,RingOfWealth}.java`、`items/potions/*.java`、`items/scrolls/*.java`、`QuickSlot.java`、`HeroClass.java` 与 `BuffIndicator.java`；所有 12 药水/12 卷轴/12 戒指单局独立随机洗牌、7 法杖弹道与充能、双戒指槽与 7 格自定义快捷槽及占位回填均保持 Godot-free 规则实现，保留原版版权与 GPL-3.0-or-later 许可声明，存档升级至 Schema v5（`spd-v4.0.3-m3-v4`），桌面端 UI（`SpdUiAtlas`、`SpdDungeonCanvas`、`DungeonPage`、`DungeonPage.Modals`）直接引用原版 `items.png`、`large_buffs.png` 及法杖/药水/传送音效。
 
 ## 标题页背景欣赏交互（2026-12-11）
@@ -76,14 +76,14 @@ M1-02A 在 `scripts/world/random/` 新增无 Godot/GFramework 依赖的纯 C# �
 
 ## 原版素材预迁移（2026-12-08）
 
-按用户本轮要求，将固定提交的素材完整预迁入 [assets/upstream/shattered_pixel_dungeon](../assets/upstream/shattered_pixel_dungeon/README.md)：
+按用户本轮要求，将固定提交的素材完整预迁入 [assets/shattered](../assets/shattered/README.md)：
 
 - `core/src/main/assets/` 的 469 个运行素材，保留子目录、名称和格式。
 - 桌面、Android、iOS、商店的 120 个配套文件放入 `platform/<原路径>`，以 `.gdignore` 保留为参考。
 - 589 个素材/配套文件共 80,135,724 字节；另复制上游 LICENSE.txt。
 - 直接从 Git blob 读取原始字节，保留源路径、Git blob、大小和 SHA256；没有使用可能改变换行的工作区文件作为基准。
-- 原版 pixel_font.ttf 与桌面 Droid Sans Fallback 的内嵌署名及 Apache-2.0 许可信息另列在 [NOTICE](../assets/upstream/shattered_pixel_dungeon/NOTICE.md) 中。
+- 原版 pixel_font.ttf 与桌面 Droid Sans Fallback 的内嵌署名及 Apache-2.0 许可信息另列在 [NOTICE](../assets/shattered/NOTICE.md) 中。
 
-[校验工具](../tools/assets/verify_upstream_assets.ps1) 支持离线文件校验和与固定来源提交比对。原版 properties / libGDX atlas 与平台描述保持原格式，后续任务负责转换、图集定义、资源 ID 和实际接线；本轮导入不等于相关玩法已经完成。
+[校验工具](../tools/assets/verify_shattered_assets.ps1) 支持离线文件校验和与固定来源提交比对。原版 properties / libGDX atlas 与平台描述保持原格式，后续任务负责转换、图集定义、资源 ID 和实际接线；本轮导入不等于相关玩法已经完成。
 
 八月旧版资源仍保留于归档和外部备份；新素材库使用本轮固定提交，不与旧资源混合。

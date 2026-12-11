@@ -273,7 +273,7 @@ func _verify_whole_sheet_atlas(page: Node) -> bool:
 		return false
 	sewers_btn.emit_signal("pressed")
 	await _wait_frames(1)
-	if atlas_rect.texture == null or atlas_rect.texture.resource_path != "res://assets/upstream/shattered_pixel_dungeon/environment/tiles_sewers.png":
+	if atlas_rect.texture == null or atlas_rect.texture.resource_path != "res://assets/shattered/environment/tiles_sewers.png":
 		_fail("Selecting sewers atlas did not load tiles_sewers.png.")
 		return false
 	if atlas_rect.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST:
@@ -306,7 +306,7 @@ func _verify_whole_sheet_atlas(page: Node) -> bool:
 	items_btn.emit_signal("pressed")
 	page.get_node("%AtlasScale1xButton").emit_signal("pressed")
 	await _wait_frames(1)
-	if atlas_rect.texture.resource_path != "res://assets/upstream/shattered_pixel_dungeon/sprites/items.png":
+	if atlas_rect.texture.resource_path != "res://assets/shattered/sprites/items.png":
 		_fail("Selecting items atlas did not load items.png.")
 		return false
 	if atlas_rect.custom_minimum_size != Vector2(256, 512):
@@ -338,7 +338,7 @@ func _verify_audio_controls(page: Node) -> bool:
 	await _wait_frames(1)
 	play_btn.emit_signal("pressed")
 	await _wait_frames(2)
-	if not player.playing or player.stream == null or player.stream.resource_path != "res://assets/upstream/shattered_pixel_dungeon/music/theme_1.ogg":
+	if not player.playing or player.stream == null or player.stream.resource_path != "res://assets/shattered/music/theme_1.ogg":
 		_fail("Playing theme_1.ogg did not start AudioStreamPlayer.")
 		return false
 
@@ -349,7 +349,7 @@ func _verify_audio_controls(page: Node) -> bool:
 	if player.playing:
 		_fail("Switching selected audio entry must stop previous audio immediately.")
 		return false
-	if player.stream == null or player.stream.resource_path != "res://assets/upstream/shattered_pixel_dungeon/sounds/click.mp3":
+	if player.stream == null or player.stream.resource_path != "res://assets/shattered/sounds/click.mp3":
 		_fail("Switching selected audio entry did not load click.mp3.")
 		return false
 
@@ -359,7 +359,7 @@ func _verify_audio_controls(page: Node) -> bool:
 	await _wait_frames(1)
 	play_btn.emit_signal("pressed")
 	await _wait_frames(2)
-	if not player.playing or player.stream.resource_path != "res://assets/upstream/shattered_pixel_dungeon/music/sewers_1.ogg":
+	if not player.playing or player.stream.resource_path != "res://assets/shattered/music/sewers_1.ogg":
 		_fail("Playing sewers_1.ogg failed.")
 		return false
 

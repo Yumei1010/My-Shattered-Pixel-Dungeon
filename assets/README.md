@@ -3,7 +3,7 @@
 | 位置 | 来源与用途 |
 | --- | --- |
 | `fonts/` | 当前 M0 启动页的 Ark Pixel 字体，保留独立 OFL 许可 |
-| [upstream/shattered_pixel_dungeon/](upstream/shattered_pixel_dungeon/README.md) | 按用户要求迁入的原版 v4.0.3 素材库：469 个运行素材、120 个平台配套文件及原版许可证 |
+| [shattered/](shattered/README.md) | 原版 v4.0.3 素材库：469 个运行素材、120 个平台配套文件及原版许可证 |
 
 原版素材保留固定提交的原始字节、目录和文件名，具体来源路径、Git blob、字节数与 SHA256 见其 manifest。后续任务按清单引用和接线，使用清单记录实际采用的图集/音频/文本；素材入库不代表对应玩法或本地化已经完成。
 

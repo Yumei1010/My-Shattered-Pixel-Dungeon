@@ -54,12 +54,12 @@ public enum SpdIconType
 /// </summary>
 public static class SpdUiAtlas
 {
-    public const string EnvironmentRoot = "res://assets/upstream/shattered_pixel_dungeon/environment/";
-    public const string InterfacesRoot = "res://assets/upstream/shattered_pixel_dungeon/interfaces/";
-    public const string SplashesRoot = "res://assets/upstream/shattered_pixel_dungeon/splashes/";
-    public const string SpritesRoot = "res://assets/upstream/shattered_pixel_dungeon/sprites/";
-    public const string SoundsRoot = "res://assets/upstream/shattered_pixel_dungeon/sounds/";
-    public const string MusicRoot = "res://assets/upstream/shattered_pixel_dungeon/music/";
+    public const string EnvironmentRoot = "res://assets/shattered/environment/";
+    public const string InterfacesRoot = "res://assets/shattered/interfaces/";
+    public const string SplashesRoot = "res://assets/shattered/splashes/";
+    public const string SpritesRoot = "res://assets/shattered/sprites/";
+    public const string SoundsRoot = "res://assets/shattered/sounds/";
+    public const string MusicRoot = "res://assets/shattered/music/";
     public const string PixelFontPath = "res://assets/fonts/ark-pixel-12px-proportional-zh_hans.ttf";
 
     public static readonly Color TitleGold = new(1.0f, 1.0f, 0.267f, 1.0f);       // 0xFFFF44

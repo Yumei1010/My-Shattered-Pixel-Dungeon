@@ -6,7 +6,8 @@
 
 - Codex 负责只读研究原版、维护规格和任务包、独立验收；Gemini neon 为产品实现主力，负责各阶段实现与集成。DeepSeek 为可选的参考数据/独立验证支援；不参与时由 Gemini neon 接续同一规格。
 - Codex 可维护验收工具/用例和文档，不在验收时直接替执行者重写玩法实现。执行者的完成声明不等于验收通过。
-- 默认不自动启动 Gemini neon / DeepSeek，不推断 provider / 账号 / API 型号；仍由用户转交或明确授权。R-001 单次授权已结束。A-001 / A-002 / M1-01 / R-001 已验收；当前 FAST-001 视图一致性维护包 Ready，后续 FAST-002–005 仍 Planned；按 `docs/execution/rapid-development-plan.md`、实现台账与任务包范围执行。
+- 用户主导的手动重构由 Codex 按当次指定范围协助实现，对照固定原版源码核对行为。
+- 默认不自动启动 Gemini neon / DeepSeek，不推断 provider / 账号 / API 型号；仍由用户转交或明确授权。R-001 单次授权已结束。A-001 / A-002 / M1-01 / R-001 已验收；当前 FAST-001 视图一致性维护包 Ready，后续 FAST-002–005 仍 Planned；按 `docs/roadmap.md`、实现台账与任务包范围执行。
 - 每次回复说明关键设计判断与依据；交付沉淀可复用模块/规范、验证结果和未实现边界，不以跑通、通过数量或文件数量代替质量。
 - 只执行 Ready 新任务或独立验收报告指定的 Rework 修订；Planned / Blocked 不构成编码授权。原版与 Bladesmith 只读，修改范围以任务包为准。
 - 依赖通过后才能解锁下游；并行任务使用独立分支/工作树并避开共享文件，未经验收不合入 main。

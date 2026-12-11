@@ -4,16 +4,16 @@
 
 ## 基线与输入
 
-- 从包含 `d815c81` 和本 Ready 规格的计划分支开工；记录实际 HEAD / status。
-- 当前工作树 `C:/Users/0/.codex/worktrees/spd-rapid-plan-20261211/My-Shattered-Pixel-Dungeon`，分支 `codex/rapid-plan-20261211`。不覆盖原主目录未提交的 `project.godot`，不复用已移除的旧 worktree 路径。
-- 先读 AGENTS、docs/README、execution/README、development、[快速计划](../execution/rapid-development-plan.md)、[投影契约](../contracts/dungeon-view-session-v1.md)、既有表现 / 共享接口契约。
+- 从包含 `d815c81` 和本包规格的开发提交开工，记录实际 HEAD / status。
+- 工作目录与分支以本次分派为准，保留已有未提交修改。
+- 先读 AGENTS、docs/README、execution/README、development、[开发路线](../roadmap.md)、[投影契约](../contracts/dungeon-view-session-v1.md)、既有表现 / 共享接口契约。
 
 ## 允许修改
 
 - `scripts/ui/spd/DungeonPage*.cs`，必要的本目录内部接收 / 去重辅助类型及对应 `.uid`；不得读取 / 修改 Model 或直接调用业务 System。
-- `tests/My-Shattered-Pixel-Dungeon.Tests/presentation/`：纯接收决策测试，不伪造生产逻辑副本。
-- `tests/godot/dungeon_view_session_smoke.gd`；必要的 `tools/acceptance/dungeon_view/` C# / Godot 事件注入宿主，仅由验收脚本加载、不接入 autoload / 产品流程，不修改权威业务状态。
-- `.github/workflows/ci.yml`：新增桌面和本包负向脚本，保留现有检查和版本；`docs/development.md` 的相应命令。
+- `tests/managed/presentation/`：纯接收决策测试，不伪造生产逻辑副本。
+- `tests/godot/dungeon_view_session_smoke.gd`；必要的 `tools/verify/dungeon_view/` C# / Godot 事件注入宿主，仅由验收脚本加载、不接入 autoload / 产品流程，不修改权威业务状态。
+- `.github/workflows/ci.yml`：接入本包负向脚本，保留已有桌面等检查和版本；更新 `docs/development.md` 的相应命令。
 - `docs/execution/submissions/FAST-001.md`；可新增 `docs/execution/submissions/current-implementation.md` 汇总 d815c81 的旧提交 / 入口 / 自验 / 原版差异。该报告不能自填 Accepted。
 
 禁止修改 Model、System、CQRS 消息 / 注册、玩法规则、保存格式、生成器、素材和依赖版本。发现必须越界时给具体证据和最小建议，先修正规格；不为本包把整个 1800 行页面机械拆成固定文件数。
@@ -39,7 +39,7 @@ $godot = 'C:/Program Files/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mo
 & $godot --headless --editor --path . --import --quit
 & $godot --headless --path . --script res://tests/godot/dungeon_view_session_smoke.gd
 & $godot --headless --path . --script res://tests/godot/desktop_ui_smoke.gd
-& $godot --headless --path . --script res://tests/godot/smoke_test.gd
+& $godot --headless --path . --script res://tests/godot/application_cqrs_smoke.gd
 ```
 
 新脚本成功标记 `DUNGEON VIEW SESSION SMOKE PASS`，失败非零退出，不能用等待超时后继续算成功。CI 同时检查引擎错误。触及节点生命周期，本包必须有实际 Godot 运行证据。

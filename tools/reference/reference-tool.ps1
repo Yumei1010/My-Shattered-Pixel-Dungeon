@@ -6,7 +6,7 @@
 .DESCRIPTION
     Copies the verbatim, blob-verified upstream Shattered Pixel Dungeon sources into a fresh
     workspace-local build directory, compiles them with the configured JDK, runs the reference
-    runner, and either (generate) writes fixtures under tests/fixtures/upstream/<version>/ or
+    runner, and either (generate) writes fixtures under tests/fixtures/shattered/<version>/ or
     (verify) byte-compares freshly generated output against the committed fixtures.
 
     The upstream repository is never modified; only the reference runner/diagnostic adapters and
@@ -68,7 +68,7 @@ $baselineCommit = '0fbf411d7e785c4cd99e2459d5361e2c534d65f6'
 $manifestName = 'manifest.sha256'
 $runnerMainClass = 'com.myshatteredpixeldungeon.reference.UpstreamReferenceRunner'
 $referenceJavaRoot = Join-Path $PSScriptRoot 'java'
-if (-not $FixtureRoot) { $FixtureRoot = Join-Path $repoRoot 'tests/fixtures/upstream/4.0.3' }
+if (-not $FixtureRoot) { $FixtureRoot = Join-Path $repoRoot 'tests/fixtures/shattered/4.0.3' }
 if (-not $BuildRoot) { $BuildRoot = Join-Path $repoRoot 'artifacts/reference-build' }
 if (-not $LogRoot) { $LogRoot = Join-Path $repoRoot 'artifacts/reference-logs' }
 

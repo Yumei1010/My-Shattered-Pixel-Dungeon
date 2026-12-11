@@ -1,7 +1,7 @@
 # R-001 原版参考数据工具
 
 本目录把固定的 Shattered Pixel Dungeon 4.0.3 原版 Java 源码原样编译运行，生成
-`tests/fixtures/upstream/4.0.3/` 的参考数据。它不是 C# 算法的再实现：随机序列、路径、视野位图都来自
+`tests/fixtures/shattered/4.0.3/` 的参考数据。它不是 C# 算法的再实现：随机序列、路径、视野位图都来自
 真实执行的原版 `Random` / `PathFinder` / `ShadowCaster`。
 
 ## 目录
@@ -27,7 +27,7 @@ pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action verify
 # 只复验一组
 pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action verify -Group rng
 
-# 生成 / 更新 fixture（会写 tests/fixtures/upstream/4.0.3 与 manifest.sha256）
+# 生成 / 更新 fixture（会写 tests/fixtures/shattered/4.0.3 与 manifest.sha256）
 pwsh -NoProfile -File tools/reference/reference-tool.ps1 -Action generate -Group all
 
 # 打印已提交 fixture 的哈希并核对 manifest（不编译、不运行）

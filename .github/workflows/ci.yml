@@ -2,9 +2,9 @@ name: Build and verify
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -18,12 +18,14 @@ jobs:
       - uses: actions/checkout@v6
       - name: Verify upstream asset checksums
         shell: pwsh
-        run: ./tools/assets/verify_upstream_assets.ps1
+        run: ./tools/assets/verify_shattered_assets.ps1
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
       - name: Build and run managed tests
         run: dotnet test My-Shattered-Pixel-Dungeon.sln --configuration Debug --verbosity minimal
+      - name: Verify standalone random kernel build
+        run: dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj --verbosity minimal
       - name: Install pinned Godot .NET engine
         env:
           GH_TOKEN: ${{ github.token }}
@@ -36,11 +38,28 @@ jobs:
           test -n "$engine"
           chmod +x "$engine"
           echo "GODOT=$engine" >> "$GITHUB_ENV"
-      - name: Import resources and verify production scene
+      - name: Import Godot resources
         run: |
           mkdir -p artifacts
           "$GODOT" --headless --editor --path . --import --quit 2>&1 | tee artifacts/godot-import.log
           ! grep -E 'SCRIPT ERROR:|^ERROR:' artifacts/godot-import.log
-          "$GODOT" --headless --path . --script res://tests/godot/smoke_test.gd 2>&1 | tee artifacts/godot-smoke.log
-          grep -q 'SMOKE PASS' artifacts/godot-smoke.log
-          ! grep -E 'SCRIPT ERROR:|^ERROR:' artifacts/godot-smoke.log
+      - name: Verify desktop flow and scene boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          checks=(
+            'application_cqrs_smoke|SMOKE PASS'
+            'desktop_ui_smoke|DESKTOP UI SMOKE PASS'
+            'asset_preview_smoke|ASSET PREVIEW SMOKE PASS'
+            'title_background_preview_smoke|TITLE BACKGROUND PREVIEW SMOKE PASS'
+          )
+          for check in "${checks[@]}"; do
+            script="${check%%|*}"
+            marker="${check#*|}"
+            log="artifacts/${script}.log"
+            timeout 120s "$GODOT" --headless --path . --script "res://tests/godot/${script}.gd" 2>&1 | tee "$log"
+            grep -Fq "$marker" "$log"
+            if grep -E 'SCRIPT ERROR:|^ERROR:' "$log"; then
+              exit 1
+            fi
+          done

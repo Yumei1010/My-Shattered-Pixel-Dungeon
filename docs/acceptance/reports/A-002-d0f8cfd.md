@@ -37,14 +37,14 @@
 | 命令 | 退出码 | 结果 / 本机证据 |
 | --- | ---: | --- |
 | `git diff --check 7d71202..d0f8cfd` | 0 | 无空白错误；另核对文件范围及冻结资源无差异 |
-| `pwsh -NoProfile -File tools/assets/verify_upstream_assets.ps1 -SourceRoot E:/project/GitHub/shattered-pixel-dungeon` | 0 | 589 文件 / 80,135,724 字节；含来源覆盖 PASS |
-| `pwsh -NoProfile -File tools/assets/verify_upstream_slice.ps1` | 0 | 21 项，18 registered + 3 mapped，PASS |
+| `pwsh -NoProfile -File tools/assets/verify_shattered_assets.ps1 -SourceRoot E:/project/GitHub/shattered-pixel-dungeon` | 0 | 589 文件 / 80,135,724 字节；含来源覆盖 PASS |
+| `pwsh -NoProfile -File tools/assets/verify_shattered_slice.ps1` | 0 | 21 项，18 registered + 3 mapped，PASS |
 | `& $dotnet test My-Shattered-Pixel-Dungeon.sln --configuration Debug --verbosity minimal` | 0 | 构建成功，4/4 测试通过；`$review/managed-tests.log` |
 | `& $godot --headless --path . --script res://tests/godot/asset_preview_smoke.gd` | 0 | ASSET PREVIEW SMOKE PASS；`$review/delivered-smoke.log` |
 | `& $godot --headless --path . --quit-after 3000 --script res://artifacts/codex-a002-d0f8cfd-c7cde0e8/independent_interactions.gd` | 0 | 20 动画 / 60 次切换 / 10 图集 / 8 音频 / 5 轮重开，failures=[]；`$review/independent-interactions.log`、`independent-interactions.json` |
 | `& $godot --path . --resolution 960x600 --script res://tests/godot/asset_preview_capture.gd -- --output-dir artifacts/codex-a002-d0f8cfd-c7cde0e8/captures` | 0 | CAPTURE PASS；`$review/capture.log`，`captures/warrior_tier_0.png`、`warrior_tier_1.png`、`rat.png`、`atlas_sewers_registered.png`，均为实际渲染的 960×600 PNG |
 | `& $godot --path . --quit-after 600 --script res://artifacts/codex-a002-d0f8cfd-c7cde0e8/inspect_render.gd` | 0 | 默认 1152×720 窗口 / 960×600 逻辑视口下，1×/2×/4× 画布变换正确；`$review/render-inspection.log`、`render-inspection.json`、`default-window-scale-*.png` |
-| `& $godot --headless --path . --script res://tools/assets/verify_upstream_slice.gd` | 0 | SLICE PASS；`$review/a001-regression.log` |
+| `& $godot --headless --path . --script res://tools/assets/verify_shattered_slice.gd` | 0 | SLICE PASS；`$review/a001-regression.log` |
 | `& $godot --headless --path . --script res://tests/godot/smoke_test.gd` | 0 | SMOKE PASS；`$review/m0-regression.log` |
 
 以上完成的原生检查日志无 `ERROR:` / `SCRIPT ERROR:`。M0 容器退出时已有的 `Cannot clear frozen container` 警告与本任务无关。
