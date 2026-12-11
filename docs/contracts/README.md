@@ -6,7 +6,7 @@
 
 原版样本的输入程序、数值编码、来源固定与消费者边界见 [参考数据协议 v1](reference-fixtures.md)。它不激活尚未发布 API 的产品任务。
 
-[随机内核契约 v1](random-v1.md) 已为 M1-02A 激活；这是待实现的规格，Model/CQRS 接入仍待 M1-02B 激活。
+[随机内核契约 v1](random-v1.md) 已有对应实现和交付，业务接入也已有代码，符合性待独立复核。当前 FAST-001 使用[地牢投影契约](dungeon-view-session-v1.md)，真实进度见[实现台账](../execution/implementation-status.md)。
 
 ## 职责与调用
 

@@ -57,4 +57,15 @@ Godot 冒烟测试加载生产场景和自动加载入口：
 
 `.godot/`、`bin/`、`obj/`、`artifacts/` 和本地代理配置不入库。脚本 `.uid`、字体 `.import` 与许可证跟随源文件提交。
 
-CI 构建、运行托管测试，并用官方 4.7.2 .NET 引擎执行导入和场景冒烟。当前无发布包、自动版本标签或自动发布流程；达到可玩里程碑后再建立发布规则。
+当前 CI 构建、运行托管测试，并用官方 4.7.2 .NET 引擎执行导入和旧 M0 场景冒烟；新桌面主链路和视图负向检查纳入 CI 是 FAST-001 的待实施项。当前无发布包、自动版本标签或自动发布流程；达到可玩里程碑后再建立发布规则。
+
+## 当前桌面链路与基线复核
+
+产品入口是 `scenes/ui/spd/title_page.tscn`。2026-12-11 在 d815c81 干净检出实测 95 项托管测试与三套 Godot 冒烟通过，范围及局限见[基线报告](acceptance/reports/BASELINE-d815c81-20261211.md)。下列桌面脚本覆盖真实保存挂起 / 续局，不代表五层或全部内容验收：
+
+```powershell
+& $godot --headless --path . --script res://tests/godot/desktop_ui_smoke.gd
+dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj
+```
+
+桌面成功标记 `DESKTOP UI SMOKE PASS`。FAST-001 的 `dungeon_view_session_smoke.gd` 尚未实现，此时不能声称已运行其负向场景。

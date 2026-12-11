@@ -1,6 +1,6 @@
 # M1-06：最小房间与地牢生成管线
 
-**状态：Planned / 研究阻塞。依赖 M1-02、03、05，并先由 Codex 补齐具体房间、Builder、Painter 的源码规格。**
+**状态校正（2026-12-11）：已有自定义下水道开发切片；原版生成对齐仍研究阻塞，未验收。** 不重做已有可玩接线，也不将其等同原版 Builder / Painter；后续见 FAST-004 的[计划槽位](../execution/rapid-development-plan.md)。
 
 主执行者：Gemini neon；与 A-003 地形视觉映射是两个包，分别通过研究与验收后才在 M2 会合。
 

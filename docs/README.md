@@ -4,7 +4,7 @@
 
 ## 阅读顺序
 
-1. [Gemini neon 主力推进计划](execution/gemini-neon-plan.md)与[开工入口](execution/gemini-m1-02a.md)：A-001 / A-002 / M1-01 / R-001 已验收；当前 M1-02A 已 Ready，生产内核仍待实现，B 尚未激活。
+1. [快速开发计划](execution/rapid-development-plan.md)、[实现与验收台账](execution/implementation-status.md)和[当前开工入口](execution/gemini-neon-start.md)：已有下水道与部分 M3 实现；Gemini 当前执行 FAST-001，后续依独立验收解锁。
 2. [协作与交付协议](execution/README.md)：如何领取任务、划定改动、提交证据和返工。
 3. [原版研究索引](research/README.md)：固定源码基线、已研究主链路和未研究范围；新增[首批素材依据](research/asset-slice.md)。
 4. [迁移约定](contracts/README.md)：状态归属、消息、时间、随机、地图、存档与视图契约。
@@ -14,7 +14,7 @@
 | 文档 | 用途 |
 | --- | --- |
 | [开发路线](roadmap.md) | M0–M6 的最终范围与阶段门槛 |
-| [当前架构](architecture/README.md) | M0 已有实现和当前架构边界 |
+| [当前架构](architecture/README.md) | 架构约定、历史基线与当前实现边界 |
 | [开发说明](development.md) | 已验证的构建、托管测试和 Godot 冒烟命令 |
 | [来源记录](provenance.md) | 代码、资源及研究版本来源 |
 | [重建记录](rebuild.md) | 旧历史和未提交文件的恢复方式 |
@@ -26,4 +26,4 @@
 - **待决策**：尚不足以承诺的产品或技术行为，相关任务保持阻塞。
 - **待执行 / 待验收 / 返工 / 已验收**：分别记录实现和独立验收状态。
 
-本轮研究产出了规格，**没有把游戏实现进度从 M0 提升为 M1**。源码文件清单、任务包和用例表也不能代替实现或验收证据。
+2026-12-11 的代码入口已是桌面标题页，存在 M1 / M2 和部分 M3 实现；95 项托管测试与基本 Godot 流程已复跑。后续整包仍缺独立验收，具体边界见[基线复核](acceptance/reports/BASELINE-d815c81-20261211.md)。源码清单、实现提交和测试总数不能代替全量复刻完成证据。

@@ -1,6 +1,6 @@
 # A-003：下水道地形语义与 Godot TileSet
 
-**状态：Planned / 研究阻塞。主执行者：Gemini neon。验收与原版规则研究：Codex。** 不因素材已导入而自动 Ready。
+**状态校正（2026-12-11）：已有地形视觉映射，待原版对照与独立验收。主执行者 Gemini neon，Codex 研究 / 验收。** 后续按[快速计划](../execution/rapid-development-plan.md)收敛。 不因素材已导入而自动 Ready。
 
 ## 激活前的规格
 
