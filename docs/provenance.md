@@ -129,3 +129,5 @@ JVM 工具从固定 Git blob 编译 9 个原版粒子类、PixelParticle 和 Col
 - MenuLibrary 对照 scenes/JournalScene.java、windows/WndJournal.java、items/scrolls/Scroll.java 及 scenes/RankingsScene.java。收集进度与排行尚未接入，见[局外对照](research/desktop-menu-screens.md)。
 - TitlePage.Saves.cs 和存档场景对照 scenes/StartScene.java、windows/WndGameInProgress.java 及用户提供的三张入口截图，六槽上限和排序对照 GamesInProgress.java、SPDSettings.java。存档列表使用 Icons.STAIRS，种子保留十进制值。
 - HeroPreview 的护甲技能基础消耗和天赋顺序来自 actors/hero/abilities/ArmorAbility.java 与六职业的 18 个技能类。升级槽复用 resource/art/talent_button 的 2、3、4 点底图。
+- 局内第一批界面对照固定版本 4.0.3（`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`）的 scenes/InterlevelScene.java、ui/InventoryPane.java、ui/Toolbar.java 和 windows/WndHero.java。复用仓库内 splashes/sewers.jpg、interfaces 图集、resource/art 和 journal.document.intros.sewers.body。原作版权归 Oleg Dolya 和 Evan Debenham，沿用 GPL-3.0-or-later。
+- 背包物品交互对照上述 4.0.3 版本的 ui/InventoryPane.java、ui/RightClickMenu.java、windows/WndUseItem.java 和用户提供的七张物品截图。名称、说明与数值模板复用 resource/localization/zhs/items.json，图标和窗口使用项目已有资源。

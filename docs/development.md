@@ -84,6 +84,10 @@ CI 在 main / dev 的推送与拉取请求中运行素材哈希、托管测试�
 
 [选人页](../scenes/ui/spd/hero_select_page.tscn) 的 HeroShade 覆盖最右列头像后开始渐隐，立绘单独按窗口裁切。详情页签按各状态九宫格边距计算图标可用区域。调整皮肤后运行 `menu_layers_smoke.gd` 检查边界。给 `desktop_ui_smoke.gd` 加 `-- --delete-test` 可验证确认删除路径，默认路径验证取消删除和续玩。加 `-- --multi-test` 验证第二局分配、六槽排序、指定槽删除和重存。三种模式共用隔离目录，需依次运行。
 
+局内固定布局从 [DungeonHud](../scenes/ui/panel/dungeon/dungeon_hud.tscn)、[开局介绍](../scenes/ui/panel/dungeon/interlevel.tscn) 和 [HeroMenu](../scenes/ui/menu/hero_menu/hero_menu.tscn) 调整。工具栏和背包共用右下角 VBoxContainer。重复物品格和状态行的模板在 `scenes/ui/component/dungeon/`。业务快照由 `DungeonPage.ApplyLiveSnapshot` 接收，`DungeonPage.Hud.cs` 和 `DungeonPage.Hero.cs` 负责绑定。背包切换与人物页签只改显示，物品操作沿用 HeroIntent。
+
+图形模式运行 `desktop_ui_smoke.gd -- --multi-test --capture` 可在 `artifacts/save-*.png` 检查八个界面。测试把持续治疗写入隔离目录的第三槽，复用真实读档和鼠标点击路径。
+
 职业预览使用[天赋按钮](../scenes/ui/component/talent/talent_button.tscn)。各层共用 20 × 26 的按钮外框和 16 × 16 的图标区，按最大点数选用对应底图。护甲技能详情展示基础充能消耗、三个专属天赋和职业对应的英勇能量，均为只读预览。
 
 ## 设置窗口
