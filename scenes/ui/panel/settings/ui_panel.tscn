@@ -1,0 +1,140 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/component/settings/settings.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/component/settings/option_slider.tscn" id="option_slider"]
+[ext_resource type="PackedScene" path="res://scenes/ui/component/settings/setting_toggle.tscn" id="setting_toggle"]
+
+[node name="InterfacePanel" type="Control"]
+layout_mode = 0
+offset_left = 0
+offset_top = 0
+offset_right = 223
+offset_bottom = 86
+theme = ExtResource("theme")
+texture_filter = 1
+
+[node name="Heading" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0
+offset_top = -2
+offset_right = 223
+offset_bottom = 10
+mouse_filter = 2
+theme_override_font_sizes/font_size = 9
+text = "界面设置"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+theme_override_colors/font_color = Color(1,1,0.267,1)
+
+[node name="Line10" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 0
+offset_top = 10
+offset_right = 223
+offset_bottom = 11
+color = Color(0,0,0,1)
+mouse_filter = 2
+
+[node name="ui_mode" parent="." instance=ExtResource("option_slider")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0
+offset_top = 12
+offset_right = 110
+offset_bottom = 33
+modulate = Color(0.72,0.72,0.72,1)
+
+[node name="Caption" parent="ui_mode" index="0"]
+text = "界面模式"
+
+[node name="Low" parent="ui_mode" index="1"]
+text = "移动端"
+
+[node name="High" parent="ui_mode" index="2"]
+text = "全尺寸"
+
+[node name="Track" parent="ui_mode" index="3"]
+min_value = 0
+max_value = 2
+value = 2
+tick_count = 3
+editable = false
+
+[node name="scale" parent="." instance=ExtResource("option_slider")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 113
+offset_top = 12
+offset_right = 223
+offset_bottom = 33
+
+[node name="Caption" parent="scale" index="0"]
+text = "界面尺寸"
+
+[node name="Low" parent="scale" index="1"]
+text = "2X"
+
+[node name="High" parent="scale" index="2"]
+text = "5X"
+
+[node name="Track" parent="scale" index="3"]
+min_value = 2
+max_value = 5
+value = 3
+tick_count = 4
+
+[node name="flip_indicators" parent="." instance=ExtResource("setting_toggle")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0
+offset_top = 34
+offset_right = 223
+offset_bottom = 50
+
+[node name="Toggle" parent="flip_indicators" index="0"]
+text = "翻转指示器"
+disabled = true
+
+[node name="Line51" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 0
+offset_top = 51
+offset_right = 223
+offset_bottom = 52
+color = Color(0,0,0,1)
+mouse_filter = 2
+
+[node name="system_font" parent="." instance=ExtResource("setting_toggle")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0
+offset_top = 53
+offset_right = 110
+offset_bottom = 69
+
+[node name="Toggle" parent="system_font" index="0"]
+text = "系统字体"
+button_pressed = true
+
+[node name="vibration" parent="." instance=ExtResource("setting_toggle")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 113
+offset_top = 53
+offset_right = 223
+offset_bottom = 69
+
+[node name="Toggle" parent="vibration" index="0"]
+text = "振动"
+disabled = true
+
+[editable path="ui_mode"]
+[editable path="scale"]
+
+[editable path="flip_indicators"]
+
+[editable path="system_font"]
+
+[editable path="vibration"]

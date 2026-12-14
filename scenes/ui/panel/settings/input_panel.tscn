@@ -1,0 +1,111 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/component/settings/settings.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/component/settings/setting_button.tscn" id="setting_button"]
+[ext_resource type="PackedScene" path="res://scenes/ui/component/settings/option_slider.tscn" id="option_slider"]
+
+[node name="InputPanel" type="Control"]
+layout_mode = 0
+offset_left = 0
+offset_top = 0
+offset_right = 223
+offset_bottom = 86
+theme = ExtResource("theme")
+texture_filter = 1
+
+[node name="Heading" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0
+offset_top = -2
+offset_right = 223
+offset_bottom = 10
+mouse_filter = 2
+theme_override_font_sizes/font_size = 9
+text = "输入设置"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+theme_override_colors/font_color = Color(1,1,0.267,1)
+
+[node name="Line10" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 0
+offset_top = 10
+offset_right = 223
+offset_bottom = 11
+color = Color(0,0,0,1)
+mouse_filter = 2
+
+[node name="KeyBindings" parent="." instance=ExtResource("setting_button")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0
+offset_top = 12
+offset_right = 223
+offset_bottom = 28
+text = "键鼠键位"
+
+[node name="Line29" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 0
+offset_top = 29
+offset_right = 223
+offset_bottom = 30
+color = Color(0,0,0,1)
+mouse_filter = 2
+
+[node name="controller_sensitivity" parent="." instance=ExtResource("option_slider")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0
+offset_top = 31
+offset_right = 110
+offset_bottom = 52
+modulate = Color(0.72,0.72,0.72,1)
+
+[node name="Caption" parent="controller_sensitivity" index="0"]
+text = "控制器光标灵敏度"
+theme_override_font_sizes/font_size = 6
+
+[node name="Low" parent="controller_sensitivity" index="1"]
+text = "1"
+
+[node name="High" parent="controller_sensitivity" index="2"]
+text = "10"
+
+[node name="Track" parent="controller_sensitivity" index="3"]
+min_value = 1
+max_value = 10
+value = 6
+tick_count = 10
+editable = false
+
+[node name="movement_sensitivity" parent="." instance=ExtResource("option_slider")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 113
+offset_top = 31
+offset_right = 223
+offset_bottom = 52
+modulate = Color(0.72,0.72,0.72,1)
+
+[node name="Caption" parent="movement_sensitivity" index="0"]
+text = "控制器移动灵敏度"
+theme_override_font_sizes/font_size = 6
+
+[node name="Low" parent="movement_sensitivity" index="1"]
+text = "关闭"
+
+[node name="High" parent="movement_sensitivity" index="2"]
+text = "最高"
+
+[node name="Track" parent="movement_sensitivity" index="3"]
+min_value = 0
+max_value = 4
+value = 3
+tick_count = 5
+editable = false
+
+[editable path="controller_sensitivity"]
+[editable path="movement_sensitivity"]

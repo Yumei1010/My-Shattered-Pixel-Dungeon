@@ -9,6 +9,7 @@ public static class SpdUiAudio
 {
     private static readonly Dictionary<string, AudioStream?> StreamCache = [];
 
+    public static bool BackgroundMusic { get; set; } = true;
     public static bool MusicMuted { get; set; }
     public static bool SfxMuted { get; set; }
     public static float MusicVolumeLinear { get; set; } = 0.65f;
@@ -58,6 +59,21 @@ public static class SpdUiAudio
             return;
         }
 
+        if (!musicPlayer.HasMeta("focus_hook"))
+        {
+            musicPlayer.SetMeta("focus_hook",true);
+            var window = musicPlayer.GetWindow();
+            void Pause() => musicPlayer.StreamPaused = !BackgroundMusic;
+            void Resume() => musicPlayer.StreamPaused = false;
+            window.FocusExited += Pause;
+            window.FocusEntered += Resume;
+            musicPlayer.TreeExiting += () =>
+            {
+                window.FocusExited -= Pause;
+                window.FocusEntered -= Resume;
+                musicPlayer.RemoveMeta("focus_hook");
+            };
+        }
         musicPlayer.VolumeDb = Mathf.LinearToDb(Mathf.Clamp(MusicVolumeLinear, 0.001f, 1f));
         if (!musicPlayer.Playing)
             musicPlayer.Play();

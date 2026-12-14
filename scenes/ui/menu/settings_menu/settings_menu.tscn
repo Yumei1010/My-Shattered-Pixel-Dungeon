@@ -1,0 +1,118 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/menu/settings_menu/SettingsMenu.cs" id="script"]
+[ext_resource type="StyleBoxTexture" path="res://resource/art/chrome/tab_set.tres" id="frame"]
+[ext_resource type="PackedScene" path="res://scenes/ui/component/settings/icon_tab.tscn" id="tab"]
+[ext_resource type="PackedScene" path="res://scenes/ui/panel/settings/display_panel.tscn" id="display"]
+[ext_resource type="PackedScene" path="res://scenes/ui/panel/settings/ui_panel.tscn" id="ui"]
+[ext_resource type="PackedScene" path="res://scenes/ui/panel/settings/input_panel.tscn" id="input"]
+[ext_resource type="PackedScene" path="res://scenes/ui/panel/settings/data_panel.tscn" id="data"]
+[ext_resource type="PackedScene" path="res://scenes/ui/panel/settings/audio_panel.tscn" id="audio"]
+[ext_resource type="PackedScene" path="res://scenes/ui/panel/settings/langs_panel.tscn" id="langs"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/display_land.tres" id="icon0"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/prefs.tres" id="icon1"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/keyboard.tres" id="icon2"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/data.tres" id="icon3"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/audio.tres" id="icon4"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/langs.tres" id="icon5"]
+
+
+[node name="SettingsMenu" type="Control"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -117.5
+offset_top = -59.0
+offset_right = 117.5
+offset_bottom = 59.0
+grow_horizontal = 2
+grow_vertical = 2
+texture_filter = 1
+script = ExtResource("script")
+
+[node name="Frame" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 0
+offset_top = 0
+offset_right = 235
+offset_bottom = 98
+theme_override_styles/panel = ExtResource("frame")
+
+[node name="Panels" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 6
+offset_top = 6
+offset_right = 229
+offset_bottom = 92
+
+[node name="DisplayPanel" parent="Panels" instance=ExtResource("display")]
+unique_name_in_owner = true
+layout_mode = 0
+
+[node name="InterfacePanel" parent="Panels" instance=ExtResource("ui")]
+unique_name_in_owner = true
+layout_mode = 0
+visible = false
+
+[node name="InputPanel" parent="Panels" instance=ExtResource("input")]
+unique_name_in_owner = true
+layout_mode = 0
+visible = false
+
+[node name="NetworkPanel" parent="Panels" instance=ExtResource("data")]
+unique_name_in_owner = true
+layout_mode = 0
+visible = false
+
+[node name="AudioPanel" parent="Panels" instance=ExtResource("audio")]
+unique_name_in_owner = true
+layout_mode = 0
+visible = false
+
+[node name="LanguagePanel" parent="Panels" instance=ExtResource("langs")]
+unique_name_in_owner = true
+layout_mode = 0
+visible = false
+
+[node name="Tabs" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0
+offset_top = 92
+offset_right = 235
+offset_bottom = 115
+theme_override_constants/separation = 0
+
+[node name="Tab0" parent="Tabs" instance=ExtResource("tab")]
+unique_name_in_owner = true
+layout_mode = 2
+icon = ExtResource("icon0")
+button_pressed = true
+
+[node name="Tab1" parent="Tabs" instance=ExtResource("tab")]
+unique_name_in_owner = true
+layout_mode = 2
+icon = ExtResource("icon1")
+
+[node name="Tab2" parent="Tabs" instance=ExtResource("tab")]
+unique_name_in_owner = true
+layout_mode = 2
+icon = ExtResource("icon2")
+
+[node name="Tab3" parent="Tabs" instance=ExtResource("tab")]
+unique_name_in_owner = true
+layout_mode = 2
+icon = ExtResource("icon3")
+
+[node name="Tab4" parent="Tabs" instance=ExtResource("tab")]
+unique_name_in_owner = true
+layout_mode = 2
+icon = ExtResource("icon4")
+
+[node name="Tab5" parent="Tabs" instance=ExtResource("tab")]
+unique_name_in_owner = true
+layout_mode = 2
+icon = ExtResource("icon5")

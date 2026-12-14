@@ -1,0 +1,40 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/droid_sans_fallback.ttf" id="font"]
+[ext_resource type="Texture2D" path="res://assets/shattered/interfaces/chrome.png" id="chrome"]
+
+[sub_resource type="StyleBoxTexture" id="normal"]
+texture = ExtResource("chrome")
+region_rect = Rect2(20, 9, 9, 9)
+texture_margin_left = 4.0
+content_margin_left = 0.0
+texture_margin_top = 4.0
+content_margin_top = 0.0
+texture_margin_right = 4.0
+content_margin_right = 0.0
+texture_margin_bottom = 4.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxTexture" id="hover"]
+texture = ExtResource("chrome")
+region_rect = Rect2(20, 9, 9, 9)
+texture_margin_left = 4.0
+content_margin_left = 0.0
+texture_margin_top = 4.0
+content_margin_top = 0.0
+texture_margin_right = 4.0
+content_margin_right = 0.0
+texture_margin_bottom = 4.0
+content_margin_bottom = 0.0
+modulate_color = Color(1.2, 1.2, 1.2, 1)
+
+[resource]
+default_font = ExtResource("font")
+default_font_size = 9
+Button/styles/normal = SubResource("normal")
+Button/styles/pressed = SubResource("normal")
+Button/styles/hover = SubResource("hover")
+Label/colors/font_color = Color(1, 1, 1, 1)
+Label/colors/font_shadow_color = Color(0, 0, 0, 1)
+Label/constants/shadow_offset_x = 1
+Label/constants/shadow_offset_y = 1

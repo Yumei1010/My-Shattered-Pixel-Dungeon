@@ -1,0 +1,194 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/component/settings/settings.tres" id="theme"]
+[ext_resource type="StyleBoxTexture" path="res://resource/art/chrome/window.tres" id="frame"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/enter.tres" id="enter"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/close.tres" id="close"]
+
+[node name="SavedRunPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(132,0)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+texture_filter = 1
+theme_override_styles/panel = ExtResource("frame")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 7
+mouse_filter = 2
+
+[node name="Hero" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 3
+mouse_filter = 2
+
+[node name="Portrait" type="TextureRect" parent="Content/Hero"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(16,16)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Name" type="VBoxContainer" parent="Content/Hero"]
+layout_mode = 2
+theme_override_constants/separation = -2
+mouse_filter = 2
+size_flags_horizontal = 3
+
+[node name="Name" type="Label" parent="Content/Hero/Name"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "战士"
+theme_override_font_sizes/font_size = 9
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1,1,0.267,1)
+clip_text = true
+
+[node name="ClassLevel" type="Label" parent="Content/Hero/Name"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "1级战士"
+theme_override_font_sizes/font_size = 9
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1,1,0.267,1)
+
+[node name="Stats" type="GridContainer" parent="Content"]
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 1
+
+[node name="StrengthTitle" type="Label" parent="Content/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "力量"
+theme_override_font_sizes/font_size = 8
+vertical_alignment = 1
+size_flags_horizontal = 3
+
+[node name="Strength" type="Label" parent="Content/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "10"
+theme_override_font_sizes/font_size = 8
+vertical_alignment = 1
+size_flags_horizontal = 3
+
+[node name="HealthTitle" type="Label" parent="Content/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "生命"
+theme_override_font_sizes/font_size = 8
+vertical_alignment = 1
+size_flags_horizontal = 3
+
+[node name="Health" type="Label" parent="Content/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "20/20"
+theme_override_font_sizes/font_size = 8
+vertical_alignment = 1
+size_flags_horizontal = 3
+
+[node name="ExperienceTitle" type="Label" parent="Content/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "经验"
+theme_override_font_sizes/font_size = 8
+vertical_alignment = 1
+size_flags_horizontal = 3
+
+[node name="Experience" type="Label" parent="Content/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0/10"
+theme_override_font_sizes/font_size = 8
+vertical_alignment = 1
+size_flags_horizontal = 3
+
+[node name="Progress" type="GridContainer" parent="Content"]
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 1
+
+[node name="GoldTitle" type="Label" parent="Content/Progress"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "金币"
+theme_override_font_sizes/font_size = 8
+vertical_alignment = 1
+size_flags_horizontal = 3
+
+[node name="Gold" type="Label" parent="Content/Progress"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0"
+theme_override_font_sizes/font_size = 8
+vertical_alignment = 1
+size_flags_horizontal = 3
+
+[node name="DeepestTitle" type="Label" parent="Content/Progress"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "最高层数"
+theme_override_font_sizes/font_size = 8
+vertical_alignment = 1
+size_flags_horizontal = 3
+
+[node name="Deepest" type="Label" parent="Content/Progress"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "1"
+theme_override_font_sizes/font_size = 8
+vertical_alignment = 1
+size_flags_horizontal = 3
+
+[node name="SeedTitle" type="Label" parent="Content/Progress"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "地牢种子"
+theme_override_font_sizes/font_size = 8
+vertical_alignment = 1
+size_flags_horizontal = 3
+
+[node name="Seed" type="Label" parent="Content/Progress"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "123456789"
+theme_override_font_sizes/font_size = 8
+vertical_alignment = 1
+size_flags_horizontal = 3
+autowrap_mode = 1
+
+[node name="Actions" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 2
+mouse_filter = 2
+
+[node name="ContinueSavedRunButton" type="Button" parent="Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,20)
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "继续"
+icon = ExtResource("enter")
+
+[node name="DeleteSavedRunButton" type="Button" parent="Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,20)
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "删除"
+icon = ExtResource("close")

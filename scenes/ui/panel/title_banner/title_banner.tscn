@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://resource/art/banners/title_land.tres" id="logo"]
+[ext_resource type="Texture2D" path="res://resource/art/banners/title_glow_land.tres" id="glow"]
+[ext_resource type="SpriteFrames" path="res://resource/animation/effects/fireball_tall.tres" id="fire"]
+[ext_resource type="Script" path="res://scripts/ui/panel/title_banner/TitleBannerPanel.cs" id="panel"]
+
+[sub_resource type="CanvasItemMaterial" id="add"]
+blend_mode = 1
+
+[node name="TitleBannerPanel" type="Control"]
+offset_right = 240.0
+offset_bottom = 57.0
+texture_filter = 1
+mouse_filter = 2
+script = ExtResource("panel")
+
+[node name="TitleBanner" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("logo")
+expand_mode = 1
+
+[node name="TitleGlowBanner" type="TextureRect" parent="."]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+material = SubResource("add")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("glow")
+expand_mode = 1
+
+[node name="LeftTorch" type="AnimatedSprite2D" parent="."]
+position = Vector2(30, 4.5)
+sprite_frames = ExtResource("fire")
+animation = &"burn"
+autoplay = "burn"
+
+[node name="RightTorch" type="AnimatedSprite2D" parent="."]
+position = Vector2(210, 4.5)
+sprite_frames = ExtResource("fire")
+animation = &"burn"
+flip_h = true
+frame = 12

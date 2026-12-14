@@ -314,7 +314,7 @@ public sealed partial class SpdDungeonCanvas : Control
             if (_cameraInitialized)
             {
                 var target = _heroVisualPos + _panOffset;
-                _cameraWorld = _cameraWorld.Lerp(target, MathF.Min(1f, dt * 11f));
+                _cameraWorld = _cameraWorld.Lerp(target, MathF.Min(1f, dt * (3f + 2f * MenuDisplay.FollowLevel)));
             }
         }
 
@@ -455,9 +455,9 @@ public sealed partial class SpdDungeonCanvas : Control
                 }
 
                 // 轻微暗格线（仅可见区域，贴近原版桌面轻网格质感）
-                if (isVisible && (TerrainRules.GetBaseFlags(terrainSpan[pos]) & TerrainFlags.Passable) != 0)
+                if (MenuDisplay.GridLevel > 0 && isVisible && (TerrainRules.GetBaseFlags(terrainSpan[pos]) & TerrainFlags.Passable) != 0)
                 {
-                    DrawRect(dst, new Color(0f, 0f, 0f, 0.09f), filled: false, width: 1f);
+                    DrawRect(dst, new Color(0f, 0f, 0f, 0.03f * MenuDisplay.GridLevel), filled: false, width: 1f);
                 }
             }
         }

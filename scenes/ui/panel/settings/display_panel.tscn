@@ -1,0 +1,159 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/component/settings/settings.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/component/settings/setting_toggle.tscn" id="setting_toggle"]
+[ext_resource type="PackedScene" path="res://scenes/ui/component/settings/option_slider.tscn" id="option_slider"]
+
+[node name="DisplayPanel" type="Control"]
+layout_mode = 0
+offset_left = 0
+offset_top = 0
+offset_right = 223
+offset_bottom = 86
+theme = ExtResource("theme")
+texture_filter = 1
+
+[node name="Heading" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0
+offset_top = -2
+offset_right = 223
+offset_bottom = 10
+mouse_filter = 2
+theme_override_font_sizes/font_size = 9
+text = "显示设置"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+theme_override_colors/font_color = Color(1,1,0.267,1)
+
+[node name="Line10" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 0
+offset_top = 10
+offset_right = 223
+offset_bottom = 11
+color = Color(0,0,0,1)
+mouse_filter = 2
+
+[node name="fullscreen" parent="." instance=ExtResource("setting_toggle")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0
+offset_top = 12
+offset_right = 223
+offset_bottom = 28
+
+[node name="Toggle" parent="fullscreen" index="0"]
+text = "全屏模式"
+
+[node name="Line29" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 0
+offset_top = 29
+offset_right = 223
+offset_bottom = 30
+color = Color(0,0,0,1)
+mouse_filter = 2
+
+[node name="brightness" parent="." instance=ExtResource("option_slider")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0
+offset_top = 31
+offset_right = 110
+offset_bottom = 52
+
+[node name="Caption" parent="brightness" index="0"]
+text = "亮度"
+
+[node name="Low" parent="brightness" index="1"]
+text = "暗"
+
+[node name="High" parent="brightness" index="2"]
+text = "亮"
+
+[node name="Track" parent="brightness" index="3"]
+min_value = -2
+max_value = 2
+value = 0
+tick_count = 5
+
+[node name="visual_grid" parent="." instance=ExtResource("option_slider")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 113
+offset_top = 31
+offset_right = 223
+offset_bottom = 52
+
+[node name="Caption" parent="visual_grid" index="0"]
+text = "网格可视度"
+
+[node name="Low" parent="visual_grid" index="1"]
+text = "关闭"
+
+[node name="High" parent="visual_grid" index="2"]
+text = "最高"
+
+[node name="Track" parent="visual_grid" index="3"]
+min_value = 0
+max_value = 3
+value = 3
+tick_count = 4
+
+[node name="camera_follow" parent="." instance=ExtResource("option_slider")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0
+offset_top = 53
+offset_right = 110
+offset_bottom = 74
+
+[node name="Caption" parent="camera_follow" index="0"]
+text = "镜头追踪强度"
+
+[node name="Low" parent="camera_follow" index="1"]
+text = "低"
+
+[node name="High" parent="camera_follow" index="2"]
+text = "最高"
+
+[node name="Track" parent="camera_follow" index="3"]
+min_value = 1
+max_value = 4
+value = 4
+tick_count = 4
+
+[node name="screenshake" parent="." instance=ExtResource("option_slider")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 113
+offset_top = 53
+offset_right = 223
+offset_bottom = 74
+modulate = Color(0.72,0.72,0.72,1)
+
+[node name="Caption" parent="screenshake" index="0"]
+text = "震屏"
+
+[node name="Low" parent="screenshake" index="1"]
+text = "关闭"
+
+[node name="High" parent="screenshake" index="2"]
+text = "最高"
+
+[node name="Track" parent="screenshake" index="3"]
+min_value = 0
+max_value = 4
+value = 2
+tick_count = 5
+editable = false
+
+[editable path="brightness"]
+[editable path="visual_grid"]
+[editable path="camera_follow"]
+[editable path="screenshake"]
+
+[editable path="fullscreen"]

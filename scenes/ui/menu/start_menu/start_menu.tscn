@@ -1,0 +1,204 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/component/settings/settings.tres" id="theme"]
+[ext_resource type="StyleBoxTexture" path="res://resource/art/chrome/window.tres" id="frame"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/enter.tres" id="enter"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/exit.tres" id="exit"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/depth_normal.tres" id="depth_normal"]
+[ext_resource type="StyleBoxTexture" path="res://resource/art/chrome/grey_button_tr.tres" id="grey"]
+[ext_resource type="Texture2D" path="res://resource/art/items/seal.tres" id="level"]
+
+[node name="StartMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("theme")
+texture_filter = 1
+
+[node name="Heading" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 20.0
+alignment = 1
+theme_override_constants/separation = 3
+
+[node name="Door" type="TextureRect" parent="Heading"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(16,16)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+texture = ExtResource("enter")
+
+[node name="StartTitle" type="Label" parent="Heading"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "进行中的游戏"
+theme_override_font_sizes/font_size = 9
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1,1,0.267,1)
+
+[node name="BackButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -20.0
+offset_bottom = 20.0
+icon = ExtResource("exit")
+icon_alignment = 1
+focus_mode = 0
+flat = true
+
+[node name="Entries" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+custom_minimum_size = Vector2(120,0)
+theme_override_constants/separation = 8
+
+[node name="SavedRunButton" type="Button" parent="Entries"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,23)
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = ""
+theme_override_styles/normal = ExtResource("grey")
+theme_override_styles/pressed = ExtResource("grey")
+theme_override_styles/hover = ExtResource("grey")
+theme_override_styles/disabled = ExtResource("grey")
+
+[node name="Summary" type="HBoxContainer" parent="Entries/SavedRunButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+offset_left = 6.0
+offset_top = 2.0
+offset_right = -6.0
+offset_bottom = -2.0
+theme_override_constants/separation = 2
+
+[node name="Avatar" type="TextureRect" parent="Entries/SavedRunButton/Summary"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(16,16)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Names" type="VBoxContainer" parent="Entries/SavedRunButton/Summary"]
+layout_mode = 2
+theme_override_constants/separation = -2
+mouse_filter = 2
+size_flags_horizontal = 3
+
+[node name="HeroName" type="Label" parent="Entries/SavedRunButton/Summary/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "战士"
+theme_override_font_sizes/font_size = 9
+vertical_alignment = 1
+clip_text = true
+
+[node name="SavedAt" type="Label" parent="Entries/SavedRunButton/Summary/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "存档于1分钟前"
+theme_override_font_sizes/font_size = 6
+vertical_alignment = 1
+clip_text = true
+
+[node name="DepthBadge" type="Control" parent="Entries/SavedRunButton/Summary"]
+layout_mode = 2
+custom_minimum_size = Vector2(16,16)
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="DepthIcon" type="TextureRect" parent="Entries/SavedRunButton/Summary/DepthBadge"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("depth_normal")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Depth" type="Label" parent="Entries/SavedRunButton/Summary/DepthBadge"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 7
+
+[node name="LevelBadge" type="Control" parent="Entries/SavedRunButton/Summary"]
+layout_mode = 2
+custom_minimum_size = Vector2(16,16)
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="LevelIcon" type="TextureRect" parent="Entries/SavedRunButton/Summary/LevelBadge"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("level")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Level" type="Label" parent="Entries/SavedRunButton/Summary/LevelBadge"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 7
+
+[node name="NewAdventureButton" type="Button" parent="Entries"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0,22)
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "新游戏"
+theme_override_styles/normal = ExtResource("grey")
+theme_override_styles/pressed = ExtResource("grey")
+theme_override_styles/hover = ExtResource("grey")
+theme_override_styles/disabled = ExtResource("grey")

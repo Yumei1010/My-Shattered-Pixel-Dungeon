@@ -1,0 +1,230 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/menu/title_menu/title_button.tscn" id="button"]
+[ext_resource type="PackedScene" path="res://scenes/ui/panel/title_banner/title_banner.tscn" id="banner"]
+[ext_resource type="FontFile" path="res://assets/shattered/fonts/pixel_font.ttf" id="pixel"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/enter.tres" id="enter"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/rankings.tres" id="rankings"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/journal.tres" id="journal"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/news.tres" id="news"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/prefs.tres" id="prefs"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/changes.tres" id="changes"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/shpx.tres" id="shpx"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/exit.tres" id="exit"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/chevron.tres" id="chevron"]
+
+[node name="TitleMenu" type="Control"]
+offset_right = 640.0
+offset_bottom = 339.0
+mouse_filter = 2
+texture_filter = 1
+
+[node name="Banner" parent="." instance=ExtResource("banner")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.225
+anchor_right = 0.5
+anchor_bottom = 0.225
+offset_left = -120.0
+offset_top = -26.5
+offset_right = 120.0
+offset_bottom = 30.5
+
+[node name="Actions" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -117.0
+offset_right = 117.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Start" type="HBoxContainer" parent="Actions"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.511111
+anchor_right = 1.0
+anchor_bottom = 0.511111
+offset_top = -6.66667
+offset_bottom = 13.33333
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="PlayButton" parent="Actions/Start" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Glyph" parent="Actions/Start/PlayButton/Content" index="0"]
+texture = ExtResource("enter")
+
+[node name="Caption" parent="Actions/Start/PlayButton/Content" index="1"]
+text = "进入地牢"
+
+[node name="Library" type="HBoxContainer" parent="Actions"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.572222
+anchor_right = 1.0
+anchor_bottom = 0.572222
+offset_top = 6.66667
+offset_bottom = 26.66667
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="RankingsButton" parent="Actions/Library" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Glyph" parent="Actions/Library/RankingsButton/Content" index="0"]
+texture = ExtResource("rankings")
+
+[node name="Caption" parent="Actions/Library/RankingsButton/Content" index="1"]
+text = "排行榜"
+
+[node name="JournalButton" parent="Actions/Library" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Glyph" parent="Actions/Library/JournalButton/Content" index="0"]
+texture = ExtResource("journal")
+
+[node name="Caption" parent="Actions/Library/JournalButton/Content" index="1"]
+text = "日志"
+
+[node name="NewsButton" parent="Actions/Library" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Glyph" parent="Actions/Library/NewsButton/Content" index="0"]
+texture = ExtResource("news")
+
+[node name="Caption" parent="Actions/Library/NewsButton/Content" index="1"]
+text = "游戏新闻"
+
+[node name="Options" type="HBoxContainer" parent="Actions"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.633333
+anchor_right = 1.0
+anchor_bottom = 0.633333
+offset_top = 20
+offset_bottom = 40
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="SettingsButton" parent="Actions/Options" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Glyph" parent="Actions/Options/SettingsButton/Content" index="0"]
+texture = ExtResource("prefs")
+
+[node name="Caption" parent="Actions/Options/SettingsButton/Content" index="1"]
+text = "设置"
+
+[node name="ChangesButton" parent="Actions/Options" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Glyph" parent="Actions/Options/ChangesButton/Content" index="0"]
+texture = ExtResource("changes")
+
+[node name="Caption" parent="Actions/Options/ChangesButton/Content" index="1"]
+text = "改动"
+
+[node name="AboutButton" parent="Actions/Options" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Glyph" parent="Actions/Options/AboutButton/Content" index="0"]
+texture = ExtResource("shpx")
+
+[node name="Caption" parent="Actions/Options/AboutButton/Content" index="1"]
+text = "关于"
+
+[node name="ExitButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -20.0
+offset_bottom = 20.0
+grow_horizontal = 0
+focus_mode = 0
+flat = true
+mouse_default_cursor_shape = 2
+tooltip_text = "退出游戏"
+
+[node name="Icon" type="TextureRect" parent="ExitButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("exit")
+stretch_mode = 3
+
+[node name="FadeButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -8.0
+offset_top = -16.0
+offset_right = 8.0
+grow_horizontal = 2
+grow_vertical = 0
+focus_mode = 0
+flat = true
+mouse_default_cursor_shape = 2
+tooltip_text = "隐藏界面欣赏背景（点击任意位置恢复）"
+
+[node name="Icon" type="TextureRect" parent="FadeButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("chevron")
+stretch_mode = 3
+flip_v = true
+
+[node name="VersionLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -4.0
+offset_top = -2.0
+offset_right = -4.0
+offset_bottom = -2.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.533, 0.533, 0.533, 1)
+theme_override_fonts/font = ExtResource("pixel")
+theme_override_font_sizes/font_size = 6
+text = "v4.0.3"
+
+[editable path="Actions/Start/PlayButton"]
+[editable path="Actions/Library/RankingsButton"]
+[editable path="Actions/Library/JournalButton"]
+[editable path="Actions/Library/NewsButton"]
+[editable path="Actions/Options/SettingsButton"]
+[editable path="Actions/Options/ChangesButton"]
+[editable path="Actions/Options/AboutButton"]

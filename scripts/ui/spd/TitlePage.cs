@@ -18,6 +18,8 @@ using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.framework.command;
 using MyShatteredPixelDungeon.scripts.persistence;
 
+using MyShatteredPixelDungeon.scripts.ui.menu.settings_menu;
+
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 /// <summary>
@@ -33,10 +35,8 @@ public partial class TitlePage : Control
     private enum TitleUiState { Visible, FadingOut, Hidden, FadingIn }
 
     private Control _uiLayer = null!;
-    private TextureRect _glowBanner = null!;
     private AudioStreamPlayer _musicPlayer = null!;
 
-    private float _glowPhase;
     private TitleUiState _uiState;
     private Tween? _uiFadeTween;
 
@@ -54,29 +54,13 @@ public partial class TitlePage : Control
     {
         try
         {
-            SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-            TextureFilter = TextureFilterEnum.Nearest;
-
-            // 1. 原版七层视差背景
-            var bg = new SpdTitleBackground { Name = "TitleBackground" };
-            AddChild(bg);
-
-            // 2. 背景音乐播放器（无头模式下自动不播放）
-            _musicPlayer = new AudioStreamPlayer
-            {
-                Name = "TitleMusicPlayer",
-                Stream = GD.Load<AudioStream>(SpdUiAtlas.MusicRoot + "theme_1.ogg")
-            };
-            AddChild(_musicPlayer);
+            MenuDisplay.ApplyBrightness(this);
+            _musicPlayer = GetNode<AudioStreamPlayer>("TitleMusicPlayer");
+            _uiLayer = GetNode<Control>("UiLayer");
             SpdUiAudio.ApplyMusicState(_musicPlayer);
-
-            // 3. 可淡隐的前景 UI 层
-            _uiLayer = new Control { Name = "UiLayer", MouseFilter = MouseFilterEnum.Ignore };
-            AddChild(_uiLayer);
-
-            BuildTitleUi();
+            BindMenu();
             Resized += LayoutTitleUi;
-            LayoutTitleUi();
+            RefreshMenu();
 
             await GameEntryPoint.InitializationTask;
             if (!IsInstanceValid(this) || !IsInsideTree())
@@ -95,18 +79,6 @@ public partial class TitlePage : Control
         }
     }
 
-    public override void _Process(double delta)
-    {
-        var dt = (float)delta;
-
-        // 复刻 TitleScene.java signs 脉冲动画（0..1.5*PI 正弦脉冲，加法混合）
-        _glowPhase += dt;
-        if (_glowPhase >= 1.5f * MathF.PI)
-            _glowPhase = 0f;
-        var glowAlpha = MathF.Max(0f, MathF.Sin(_glowPhase));
-        _glowBanner.Modulate = new Color(1f, 1f, 1f, glowAlpha);
-    }
-
     public override void _Input(InputEvent @event)
     {
         if (_uiState == TitleUiState.Visible)
@@ -115,7 +87,7 @@ public partial class TitlePage : Control
         // 在 GUI 分发前消费整个恢复手势；透明按钮不能接收这次点击。
         GetViewport().SetInputAsHandled();
         var restore = @event is InputEventMouseButton
-            { Pressed: false, ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle }
+        { Pressed: false, ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle }
             or InputEventScreenTouch { Pressed: false }
             or InputEventKey { Pressed: true, Echo: false };
         if (restore && _uiState is TitleUiState.Hidden or TitleUiState.FadingOut)
@@ -126,6 +98,7 @@ public partial class TitlePage : Control
     {
         _uiFadeTween?.Kill();
         _uiFadeTween = null;
+        UnbindMenu();
         RestoreTitleViewport();
     }
 
@@ -152,9 +125,14 @@ public partial class TitlePage : Control
     {
         SpdUiAudio.PlayClick(this);
 
+        if (!_initialized || _summaryRequestId.HasValue)
+        {
+            _playPending = true;
+            return;
+        }
         if (_cachedSummary is { } summary)
         {
-            OpenSaveSlotChooserModal(summary);
+            OpenStartMenu(summary);
             return;
         }
 
@@ -165,50 +143,6 @@ public partial class TitlePage : Control
         }
 
         GetTree().ChangeSceneToFile(SpdSessionNavigation.HeroSelectPagePath);
-    }
-
-    private void OpenSaveSlotChooserModal(SaveSlotSummary summary)
-    {
-        var modal = SpdChromeWindow.Create("开始冒险 · 存档槽位", SpdIconType.Enter, width: 540f, maxHeight: 360f);
-
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-            $"检测到进行中的冒险存档：_{summary.HeroNameZh}_（Lv.{summary.HeroLevel}） · 下水道第 _{summary.Depth}_ 层 · 回合 _{summary.TurnCount}_\n" +
-            $"生命 {summary.Hp}/{summary.MaxHp} · 金币 {summary.Gold} · 状态版本 Rev {summary.StateRevision}",
-            15));
-
-        var continueBtn = SpdUiAtlas.CreateStyledButton(
-            $"继续冒险（{summary.HeroNameZh} · 第 {summary.Depth} 层）",
-            SpdIconType.Enter,
-            SpdChromeType.GreyButtonTr,
-            SpdUiAtlas.TitleGold,
-            fontSize: 18);
-        continueBtn.Name = "ContinueSavedRunButton";
-        continueBtn.CustomMinimumSize = new Vector2(0f, 52f);
-        continueBtn.Pressed += () =>
-        {
-            if (!_initialized || _loadRequestId.HasValue)
-                return;
-
-            SpdUiAudio.PlayClick(this);
-            continueBtn.Disabled = true;
-            var reqId = RequestId.NewId();
-            _loadRequestId = reqId;
-            this.SendCommandDetached(new LoadSavedRunCommand(reqId), _log);
-        };
-        modal.Body.AddChild(continueBtn);
-
-        var newRunBtn = SpdUiAtlas.CreateStyledButton("开启新冒险（将覆盖当前槽位）", SpdIconType.Prefs, SpdChromeType.GreyButtonTr, fontSize: 17);
-        newRunBtn.Name = "NewAdventureButton";
-        newRunBtn.CustomMinimumSize = new Vector2(0f, 46f);
-        newRunBtn.Pressed += () =>
-        {
-            SpdUiAudio.PlayClick(this);
-            modal.Close();
-            GetTree().ChangeSceneToFile(SpdSessionNavigation.HeroSelectPagePath);
-        };
-        modal.Body.AddChild(newRunBtn);
-
-        AddChild(modal);
     }
 
     private void OpenCorruptSaveModal(SaveErrorCode errorCode, string diagnostic)
@@ -225,13 +159,8 @@ public partial class TitlePage : Control
         clearBtn.Pressed += () =>
         {
             SpdUiAudio.PlayClick(this);
-            if (_initialized)
-                this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId()), _log);
-            _cachedSummary = null;
-            _cachedSaveError = SaveErrorCode.NotFound;
-            _cachedSaveDiagnostic = string.Empty;
             modal.Close();
-            GetTree().ChangeSceneToFile(SpdSessionNavigation.HeroSelectPagePath);
+            ConfirmSaveAction(true, corrupt: true);
         };
         modal.Body.AddChild(clearBtn);
 
@@ -244,13 +173,23 @@ public partial class TitlePage : Control
         {
             if (!IsInstanceValid(this) || !IsInsideTree())
                 return;
-            if (_summaryRequestId is { } expected && message.RequestId != expected)
+            if (_deleteRequestId == message.RequestId)
+            {
+                CompleteDeletion(message);
+                return;
+            }
+            if (_summaryRequestId is not { } expected || message.RequestId != expected)
                 return;
 
             _summaryRequestId = null;
             _cachedSummary = message.HasSave ? message.Summary : null;
             _cachedSaveError = message.ErrorCode;
             _cachedSaveDiagnostic = message.DiagnosticMessage;
+            if (_playPending)
+            {
+                _playPending = false;
+                OnPlayPressed();
+            }
         }).CallDeferred();
     }
 
@@ -273,11 +212,9 @@ public partial class TitlePage : Control
                 return;
             }
 
-            foreach (var child in GetChildren())
-            {
-                if (child is SpdChromeWindow win)
-                    win.Close();
-            }
+            _details!.Busy = false;
+            _details.Close();
+            _startMenu!.Close();
 
             OpenCorruptSaveModal(message.ErrorCode, message.DiagnosticMessage);
         }).CallDeferred();
@@ -286,31 +223,12 @@ public partial class TitlePage : Control
     private void OnSettingsPressed()
     {
         SpdUiAudio.PlayClick(this);
-        SpdSettingsDialogBuilder.Open(this, _musicPlayer);
+        _libraryRow.Hide();
+        SettingsMenu.Open(this, _musicPlayer, _libraryRow.Show);
     }
 
-    private void OnRankingsPressed()
-    {
-        SpdUiAudio.PlayClick(this);
-        var modal = SpdChromeWindow.Create("排行榜", SpdIconType.Rankings, width: 520f, maxHeight: 340f);
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("目前为止还没有已经结束的游戏。", 18, SpdUiAtlas.MutedGrey, HorizontalAlignment.Center));
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-            "排行榜数据将在 _M2 完整可玩闭环与持久化存档_ 接入后自动记录每局英雄、深度与胜负。",
-            15,
-            SpdUiAtlas.DimGrey));
-        AddChild(modal);
-    }
-
-    private void OnJournalPressed()
-    {
-        SpdUiAudio.PlayClick(this);
-        var modal = SpdChromeWindow.Create("日志", SpdIconType.Journal, width: 560f, maxHeight: 380f);
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-            "_冒险指南_：探索下水道、寻找楼梯、合理利用门后伏击与视野遮挡。\n\n" +
-            "_图鉴与徽章_：将在 M3 物品识别与 M4–M5 内容族落地后逐步解锁。",
-            16));
-        AddChild(modal);
-    }
+    private void OnRankingsPressed() => MenuLibrary.Open(this, _uiLayer, false);
+    private void OnJournalPressed() => MenuLibrary.Open(this, _uiLayer, true);
 
     private void OnNewsPressed()
     {

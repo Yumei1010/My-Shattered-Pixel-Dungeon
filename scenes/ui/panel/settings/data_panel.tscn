@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/component/settings/settings.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/component/settings/setting_toggle.tscn" id="setting_toggle"]
+
+[node name="NetworkPanel" type="Control"]
+layout_mode = 0
+offset_left = 0
+offset_top = 0
+offset_right = 223
+offset_bottom = 86
+theme = ExtResource("theme")
+texture_filter = 1
+
+[node name="Heading" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0
+offset_top = -2
+offset_right = 223
+offset_bottom = 10
+mouse_filter = 2
+theme_override_font_sizes/font_size = 9
+text = "网络设置"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+theme_override_colors/font_color = Color(1,1,0.267,1)
+
+[node name="Line10" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 0
+offset_top = 10
+offset_right = 223
+offset_bottom = 11
+color = Color(0,0,0,1)
+mouse_filter = 2
+
+[node name="news" parent="." instance=ExtResource("setting_toggle")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 0
+offset_top = 12
+offset_right = 223
+offset_bottom = 28
+
+[node name="Toggle" parent="news" index="0"]
+text = "自动检查新闻"
+disabled = true
+
+[editable path="news"]

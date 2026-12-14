@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/component/settings/settings.tres" id="theme"]
+
+[node name="Button" type="Button"]
+layout_mode = 0
+offset_left = 0
+offset_top = 0
+offset_right = 110
+offset_bottom = 16
+theme = ExtResource("theme")
+focus_mode = 0
+mouse_default_cursor_shape = 2
+clip_text = true
+texture_filter = 1

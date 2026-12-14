@@ -20,6 +20,8 @@ using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
 
+using MyShatteredPixelDungeon.scripts.ui.menu.settings_menu;
+
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 /// <summary>
@@ -120,6 +122,7 @@ public partial class DungeonPage : Control
     {
         try
         {
+            MenuDisplay.ApplyBrightness(this);
             SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             TextureFilter = TextureFilterEnum.Nearest;
 
@@ -1106,7 +1109,7 @@ public partial class DungeonPage : Control
         }
     }
 
-    private bool HasModalOpen() => GetChildren().Any(c => c is SpdChromeWindow);
+    private bool HasModalOpen() => GetChildren().Any(c => c is SpdChromeWindow or MenuLayer);
 
     private void ApplyLiveSnapshot(DungeonViewSnapshot snap, bool isInitial)
     {
@@ -1512,12 +1515,13 @@ public partial class DungeonPage : Control
         modal.Body.AddChild(saveReturnBtn);
 
         var settingsBtn = SpdUiAtlas.CreateStyledButton("设置", SpdIconType.Prefs, SpdChromeType.GreyButtonTr, fontSize: 18);
+        settingsBtn.Name = "DungeonSettingsButton";
         settingsBtn.CustomMinimumSize = new Vector2(0f, 44f);
         settingsBtn.Pressed += () =>
         {
             SpdUiAudio.PlayClick(this);
             modal.Close();
-            SpdSettingsDialogBuilder.Open(this, _musicPlayer);
+            SettingsMenu.Open(this, _musicPlayer);
         };
         modal.Body.AddChild(settingsBtn);
 
