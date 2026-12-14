@@ -8,10 +8,10 @@ func _frames(count := 3) -> void:
 		await process_frame
 
 func _click(control_name: String) -> void:
-	var button := current_scene.find_child(control_name, true, false) as Button
+	var button := current_scene.find_child(control_name, true, false) as BaseButton
 	await _press(button, control_name)
 
-func _press(button: Button, control_name: String) -> void:
+func _press(button: BaseButton, control_name: String) -> void:
 	if button == null or not button.is_visible_in_tree() or button.disabled:
 		push_error("Unavailable menu button: " + control_name)
 		quit(1)
@@ -131,6 +131,8 @@ func _run() -> void:
 		await _click("HeroInfoButton")
 		for tab in [1,2,3]:
 			await _click("Tab%d" % tab)
+		if not await _verify_skills():
+			return
 		await _back()
 	await _click("HeroBtn_warrior")
 	await _frames(25)
@@ -170,8 +172,8 @@ func _run() -> void:
 	await _back()
 	await _click("Tab3")
 	await _capture("skills")
-	await _click("Info_endure")
-	await _back()
+	if not await _verify_skills():
+		return
 	await _back()
 	await _back()
 	await _frames(10)
@@ -181,3 +183,34 @@ func _run() -> void:
 		return
 	print("MENU LAYERS SMOKE PASS")
 	quit()
+
+func _verify_skills() -> bool:
+	var entries := current_scene.find_children("Info_*", "Button", true, false)
+	if entries.size() != 3:
+		push_error("Missing armor ability previews")
+		quit(1)
+		return false
+	for entry in entries:
+		entry.emit_signal("pressed")
+		await _frames(5)
+		var detail := current_scene.find_child("AbilityDetail", true, false)
+		var buttons := detail.find_children("Talent_*", "TextureButton", true, false)
+		if buttons.size() != 4 or not detail.find_child("Talent_heroic_energy", true, false):
+			push_error("Missing ability talents: " + entry.name)
+			quit(1)
+			return false
+		for button in buttons:
+			if button.size != Vector2(20,26) or button.texture_normal == null or button.get_node("%Glyph").texture == null:
+				push_error("Invalid ability talent slot: " + button.name)
+				quit(1)
+				return false
+		if entry.name == "Info_heroic_leap":
+			await _capture("leap")
+			await _click("Talent_body_slam")
+			if not current_scene.find_child("TalentDetail", true, false):
+				push_error("Armor talent detail did not open")
+				quit(1)
+				return false
+			await _back()
+		await _back()
+	return true

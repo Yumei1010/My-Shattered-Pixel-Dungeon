@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://resource/art/talent_button/max_points_2.tres" id="base"]
+[ext_resource type="Texture2D" path="res://resource/art/talents/hearty_meal.tres" id="talent"]
+
+[node name="TalentButton" type="TextureButton"]
+custom_minimum_size = Vector2(20, 26)
+offset_right = 20.0
+offset_bottom = 26.0
+texture_normal = ExtResource("base")
+texture_filter = 1
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Glyph" type="TextureRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 18.0
+offset_bottom = 18.0
+mouse_filter = 2
+texture = ExtResource("talent")
+expand_mode = 1
+stretch_mode = 5

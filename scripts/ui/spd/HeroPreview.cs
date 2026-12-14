@@ -30,6 +30,28 @@ internal static class HeroPreview
             "priest holy_lance hallowed_ground mnemonic_prayer", "paladin lay_on_hands aura_of_protection wall_of_light", "ascended_form trinity power_of_many")
     };
 
+    private static readonly Dictionary<string, (int Cost, string Talents)> ArmorSkills = new()
+    {
+        ["ascended_form"] = (50, "divine_intervention judgement flash heroic_energy"),
+        ["power_of_many"] = (35, "beaming_ray life_link stasis heroic_energy"),
+        ["trinity"] = (25, "body_form mind_form spirit_form heroic_energy"),
+        ["challenge"] = (50, "close_the_gap invigorating_victory elimination_match heroic_energy"),
+        ["elemental_strike"] = (25, "elemental_reach striking_force directed_power heroic_energy"),
+        ["feint"] = (35, "feigned_retreat expose_weakness counter_ability heroic_energy"),
+        ["natures_power"] = (35, "growing_power natures_wrath wild_momentum heroic_energy"),
+        ["spectral_blades"] = (25, "fan_of_blades projecting_blades spirit_blades heroic_energy"),
+        ["spirit_hawk"] = (35, "eagle_eye go_for_the_eyes swift_spirit heroic_energy"),
+        ["elemental_blast"] = (35, "blast_radius elemental_power reactive_barrier heroic_energy"),
+        ["warp_beacon"] = (35, "telefrag remote_beacon longrange_warp heroic_energy"),
+        ["wild_magic"] = (25, "wild_power fire_everything conserved_magic heroic_energy"),
+        ["death_mark"] = (25, "fear_the_reaper deathly_durability double_mark heroic_energy"),
+        ["shadow_clone"] = (35, "shadow_blade cloned_armor perfect_copy heroic_energy"),
+        ["smoke_bomb"] = (50, "hasty_retreat body_replacement shadow_step heroic_energy"),
+        ["endure"] = (50, "sustained_retribution shrug_it_off even_the_odds heroic_energy"),
+        ["heroic_leap"] = (35, "body_slam impact_wave double_jump heroic_energy"),
+        ["shockwave"] = (35, "expanding_wave striking_wave shock_force heroic_energy"),
+    };
+
     internal static string ClassIcon(string id) => Profiles[id].Gear.Split(' ')[0];
 
     public static void Open(Control host, string id)
@@ -73,7 +95,13 @@ internal static class HeroPreview
                     var detail = MenuLayer.Open(host, "AbilityDetail");
                     if (index == 2)
                         detail.Detail(T(path), "hero_icons/" + token, T(path + "_desc"), footer: r => Talents(host, r, p.Shared + entry[token.Length..], 3));
-                    else detail.Detail(T(path + ".name"), "hero_icons/" + token, T(path + ".desc"));
+                    else
+                    {
+                        var skill = ArmorSkills[token];
+                        var cost = T("actors.hero.abilities.armorability.cost").Replace("%d", skill.Cost.ToString());
+                        detail.Detail(T(path + ".name"), "hero_icons/" + token, T(path + ".desc") + "\n\n" + cost,
+                            footer: r => Talents(host, r, skill.Talents, 4, id));
+                    }
                 }, "");
                 button.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
                 Art(button, "info", 0, 0, 14);
@@ -89,20 +117,31 @@ internal static class HeroPreview
         return line;
     }
 
-    private static void Talents(Control host, Control rows, string list, int tier)
+    private static void Talents(Control host, Control rows, string list, int tier, string? hero = null)
     {
         string[] ids = list.Split(' ');
-        Text(Row(rows, 12), tier == 3 ? T("windows.wndheroinfo.talents") : Language == "eng" ? $"Tier {tier}" : $"{tier}层", 0, 0, 118, 12, 9, SpdUiAtlas.TitleGold);
+        Text(Row(rows, 12), tier >= 3 ? T("windows.wndheroinfo.talents") : Language == "eng" ? $"Tier {tier}" : $"{tier}层", 0, 0, 118, 12, 9, SpdUiAtlas.TitleGold);
         var line = Row(rows, 28);
+        var template = GD.Load<PackedScene>("res://scenes/ui/component/talent/talent_button.tscn");
+        var frame = GD.Load<Texture2D>($"res://resource/art/talent_button/max_points_{Math.Max(2, tier)}.tres");
         for (int i = 0; i < ids.Length; i++)
         {
-            var id = ids[i];
-            var key = "actors.hero.talent." + id;
-            var b = Btn(line, "Talent_" + id, "", (i + .5f) * 116 / ids.Length - 10, 0, 20, 26,
-                () => MenuLayer.Open(host, "TalentDetail").Detail(T(key + ".title"), "talents/" + id, T(key + ".desc")));
-            Art(b, "talents/" + id, 2, 2, 16);
-            int count = tier == 3 ? 3 : 2;
-            for (int j = 0; j < count; j++) Box(b, "grey_button_tr", 2 + j * 16f / count, 19, 16f / count, 5).MouseFilter = Control.MouseFilterEnum.Ignore;
+            string id = ids[i];
+            string key = "actors.hero.talent." + id;
+            string icon = "talents/" + (id == "heroic_energy" ? $"{id}_{hero}" : id);
+            var button = template.Instantiate<TextureButton>();
+            button.Name = "Talent_" + id;
+            button.TextureNormal = frame;
+            button.GetNode<TextureRect>("%Glyph").Texture = GD.Load<Texture2D>($"res://resource/art/{icon}.tres");
+            line.AddChild(button);
+            button.AnchorLeft = button.AnchorRight = (i + .5f) / ids.Length;
+            button.OffsetLeft = -10;
+            button.OffsetRight = 10;
+            button.Pressed += () =>
+            {
+                SpdUiAudio.PlayClick(button);
+                MenuLayer.Open(host, "TalentDetail").Detail(T(key + ".title"), icon, T(key + ".desc"));
+            };
         }
         Put(rows, new ColorRect { Color = Colors.Black, CustomMinimumSize = new(0, 1) }, 0, 0, 118, 1);
     }
