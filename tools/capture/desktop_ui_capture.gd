@@ -80,6 +80,10 @@ func _run() -> void:
 		if dungeon_page.get("HasLiveDungeonSnapshot") == true:
 			break
 	await _wait_rendered_frames(12)
+	if not _capture(abs_dir, output_dir, "interlevel.png"):
+		return
+	(dungeon_page.find_child("Continue", true, false) as Button).emit_signal("pressed")
+	await create_timer(.35).timeout
 	if not _capture(abs_dir, output_dir, "dungeon_hud.png"):
 		return
 
@@ -91,12 +95,12 @@ func _run() -> void:
 	if not _capture(abs_dir, output_dir, "dungeon_explored.png"):
 		return
 
-	# 5b. 打开桌面端 20 格真实背包与装备栏弹窗并截图
-	(dungeon_page.find_child("BackpackToolButton", true, false) as Button).emit_signal("pressed")
+	# 5b. 切换种子袋与折叠背包
+	(dungeon_page.find_child("SeedPouch", true, false) as Button).emit_signal("pressed")
 	await _wait_rendered_frames(4)
 	if not _capture(abs_dir, output_dir, "backpack.png"):
 		return
-	(dungeon_page.find_child("ModalCloseButton", true, false) as Button).emit_signal("pressed")
+	(dungeon_page.find_child("BackpackToolButton", true, false) as Button).emit_signal("pressed")
 	await _wait_rendered_frames(2)
 
 	# 5c. 进入远程投掷武器瞄准模式并截图
@@ -125,13 +129,12 @@ func _run() -> void:
 	await _wait_rendered_frames(4)
 	if not _capture(abs_dir, output_dir, "continue_slot.png"):
 		return
-	(returned.find_child("ModalCloseButton", true, false) as Button).emit_signal("pressed")
+	(returned.find_child("BackButton", true, false) as Button).emit_signal("pressed")
 	await _wait_rendered_frames(2)
 
 	_clear_directory(capture_save_dir)
-	print("DESKTOP UI CAPTURE PASS: saved title.png, settings.png, hero_select.png, dungeon_hud.png, dungeon_explored.png, backpack.png, aim_mode.png, continue_slot.png.")
-	var exit_btn := returned.find_child("ExitButton", true, false) as Button
-	exit_btn.emit_signal("pressed")
+	print("DESKTOP UI CAPTURE PASS: saved title.png, settings.png, hero_select.png, interlevel.png, dungeon_hud.png, dungeon_explored.png, backpack.png, aim_mode.png, continue_slot.png.")
+	quit(0)
 
 
 func _capture(abs_dir: String, rel_dir: String, file_name: String) -> bool:

@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/panel/dungeon/hud_theme.tres" id="theme"]
+
+[ext_resource type="StyleBox" path="res://resource/art/chrome/toast_tr_heavy.tres" id="frame"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/journal.tres" id="book"]
+
+[node name="ItemContext" type="PanelContainer"]
+theme = ExtResource("theme")
+theme_override_styles/panel = ExtResource("frame")
+custom_minimum_size = Vector2(52, 0)
+texture_filter = 1
+
+[node name="Body" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 1
+
+[node name="Header" type="HBoxContainer" parent="Body"]
+theme_override_constants/separation = 2
+
+[node name="Icon" type="TextureRect" parent="Body/Header"]
+custom_minimum_size = Vector2(13, 16)
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Body/Header"]
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1,1,0,1)
+theme_override_font_sizes/font_size = 6
+text = "物品"
+
+[node name="Journal" type="TextureButton" parent="Body/Header"]
+custom_minimum_size = Vector2(16,16)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("book")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Separator" type="ColorRect" parent="Body"]
+color = Color(0,0,0,1)
+custom_minimum_size = Vector2(0,1)
+
+[node name="Actions" type="VBoxContainer" parent="Body"]
+theme_override_constants/separation = 1

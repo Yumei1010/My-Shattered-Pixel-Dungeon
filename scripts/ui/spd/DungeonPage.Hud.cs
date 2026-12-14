@@ -1,0 +1,234 @@
+using Godot;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.world.items;
+
+namespace MyShatteredPixelDungeon.scripts.ui.spd;
+
+public partial class DungeonPage
+{
+    private Vector2I _previousSize;
+    private Control _hud = null!, _entry = null!, _inventory = null!;
+    private bool _pouch;
+    private long? _seed;
+    private int _deepest;
+    private readonly List<Button> _gear = [], _items = [];
+    private readonly Dictionary<Button, int> _itemIds = [];
+
+    public override void _ExitTree()
+    {
+        Resized -= LayoutHud;
+        GetWindow().ContentScaleSize = _previousSize;
+    }
+
+    private void LayoutHud()
+    {
+        // 两侧都按原始图素缩放，窄窗口确保状态和背包之间留出间距。
+        int zoom = Math.Min(MenuWidgets.Zoom(Size), Math.Max(1, (int)(Size.X / 460)));
+        foreach (var layer in new[] { _hud, _entry.GetNode<Control>("Overlay") })
+        {
+            layer.SetAnchorsPreset(LayoutPreset.TopLeft);
+            layer.Scale = Vector2.One * zoom;
+            layer.Size = Size / zoom;
+        }
+        _bossBarPanel.Position = new((Size.X - 396) / 2, 6);
+        _aimBannerPanel.Position = new((Size.X - 480) / 2, _bossBarPanel.Visible ? 54 : 46);
+    }
+
+    private void BindHud()
+    {
+        _hud = GetNode<Control>("DungeonHud");
+        _entry = GetNode<Control>("Interlevel");
+        MoveChild(_entry, -1);
+        if (Size.X >= 1500) _dungeonCanvas.AdjustZoom(1);
+        _entry.Show();
+        var story = _entry.GetNode<Control>("Overlay/Story");
+        story.Hide();
+        var text = story.GetNode<Label>("StoryText");
+        text.Text = MenuWidgets.T("journal.document.intros.sewers.body");
+        var next = text.GetNode<Button>("Actions/Continue");
+        MenuWidgets.Skin(next, "grey_button_tr");
+        next.Pressed += ContinueEntry;
+        var fold = text.GetNode<Button>("Actions/Fold");
+        fold.GetNode<TextureRect>("Glyph").FlipV = true;
+        fold.Pressed += () =>
+        {
+            SpdUiAudio.PlayClick(this);
+            var folded = next.Visible;
+            next.Visible = !folded;
+            story.SelfModulate = text.SelfModulate = folded ? Colors.Transparent : Colors.White;
+            fold.GetNode<TextureRect>("Glyph").FlipV = !folded;
+        };
+        var status = _hud.GetNode<Control>("StatusPane");
+        _avatarRect = status.GetNode<TextureRect>("HeroAvatar");
+        _levelBadge = status.GetNode<Label>("LevelLabel");
+        _hpBar = status.GetNode<TextureRect>("HpBar");
+        _hpLabel = status.GetNode<Label>("HpLabel");
+        _expBar = status.GetNode<TextureRect>("ExpBar");
+        _expLabel = status.GetNode<Label>("ExpLabel");
+        _buffBar = status.GetNode<HBoxContainer>("BuffScroll/BuffBar");
+        _gameLogLabel = _hud.GetNode<RichTextLabel>("GameLogPanel/GameLogLabel");
+        _depthLabel = _hud.GetNode<Label>("MenuPane/DepthLabel");
+        _inventory = _hud.GetNode<Control>("Dock/InventoryPane");
+        _goldLabel = _inventory.GetNode<Label>("GoldLabel");
+        status.GetNode<Button>("HeroStatusButton").Pressed += OpenHeroStatusModal;
+        _hud.GetNode<Button>("MenuPane/HudJournalButton").Pressed += OpenJournalModal;
+        _hud.GetNode<Button>("MenuPane/PauseMenuButton").Pressed += OpenPauseMenu;
+        var toolbar = _hud.GetNode<Control>("Dock/DesktopToolbar");
+        toolbar.GetNode<Button>("BackpackToolButton").Pressed += ToggleInventory;
+        toolbar.GetNode<Button>("SearchToolButton").Pressed += () => Act(HeroIntent.Search());
+        toolbar.GetNode<Button>("WaitToolButton").Pressed += () => Act(HeroIntent.Wait());
+        _inventory.GetNode<Button>("MainBag").Pressed += () => SelectBag(false);
+        _inventory.GetNode<Button>("SeedPouch").Pressed += () => SelectBag(true);
+        var template = GD.Load<PackedScene>("res://scenes/ui/component/dungeon/item_slot.tscn");
+        for (int i = 0; i < HeroQuickSlotsState.SlotCount; i++)
+        {
+            int index = i;
+            var button = template.Instantiate<Button>();
+            button.Name = $"QuickSlotButton_{i+1}";
+            button.CustomMinimumSize = new(i == 0 ? 20 : i == 6 ? 19 : 18, 24);
+            button.GetNode<ColorRect>("Background").Hide();
+            var frame = new StyleBoxTexture
+            {
+                Texture = SpdUiAtlas.ToolbarTexture,
+                RegionRect = new Rect2(i == 0 ? 86 : i == 6 ? 106 : 88, 0, button.CustomMinimumSize.X, 24)
+            };
+            button.Flat = false;
+            foreach (var state in new[] { "normal", "hover", "pressed" })
+                button.AddThemeStyleboxOverride(state, frame);
+            button.Pressed += () =>
+            {
+                CancelAutoWalk();
+                SpdUiAudio.PlayClick(this);
+                ActivateQuickSlot(index);
+            };
+            button.GuiInput += e =>
+            {
+                if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right })
+                {
+                    button.AcceptEvent();
+                    CancelAutoWalk();
+                    OpenQuickSlotBinderModal(index);
+                }
+            };
+            toolbar.GetNode("QuickSlots").AddChild(button);
+            _quickSlotButtons[i] = button;
+            _quickSlotIcons[i] = button.GetNode<TextureRect>("Glyph");
+            _quickSlotBadges[i] = button.GetNode<Label>("Badge");
+        }
+        void CreateSlot(string parent, List<Button> slots)
+        {
+            var slot = template.Instantiate<Button>();
+            slot.Name = parent + slots.Count;
+            BindSlot(slot);
+            _inventory.GetNode(parent).AddChild(slot);
+            slots.Add(slot);
+        }
+        for (int i = 0; i < 5; i++) CreateSlot("Equipment", _gear);
+        for (int i = 0; i < HeroBelongingsState.BackpackCapacity; i++) CreateSlot("Items", _items);
+        var overflow = _inventory.GetNode<Button>("Overflow");
+        BindSlot(overflow);
+        _items.Add(overflow);
+        Resized += LayoutHud;
+        LayoutHud();
+    }
+
+    private void Act(HeroIntent intent)
+    {
+        SpdUiAudio.PlayClick(this);
+        DispatchHeroIntent(intent);
+    }
+
+    private void PresentEntry()
+    {
+        if (_enteredFromFreshRun)
+        {
+            _entry.GetNode<Control>("Overlay/Story").Show();
+        }
+        else
+        {
+            _entry.GetNode<Label>("Overlay/Loading").Text = "载入中…";
+            FadeEntry();
+        }
+    }
+
+    private void ContinueEntry()
+    {
+        if (!_entry.Visible || _latestSnapshot == null) return;
+        SpdUiAudio.PlayClick(this);
+        FadeEntry();
+    }
+
+    private void FadeEntry()
+    {
+        _entry.GetNode<Control>("Overlay/Story").Hide();
+        var fade = CreateTween();
+        fade.TweenProperty(_entry, "modulate:a", 0f, .25);
+        fade.TweenCallback(Callable.From(_entry.Hide));
+    }
+
+    private void ToggleInventory()
+    {
+        CancelAutoWalk();
+        SpdUiAudio.PlayClick(this);
+        _inventory.Visible = !_inventory.Visible;
+        _hud.GetNode<TextureRect>("Dock/DesktopToolbar/BackpackToolButton/Arrow").FlipV = _inventory.Visible;
+    }
+
+    private void SelectBag(bool pouch)
+    {
+        CancelAutoWalk();
+        SpdUiAudio.PlayClick(this);
+        _pouch = pouch;
+        if (_latestSnapshot != null) RefreshInventory(_latestSnapshot.Hero);
+    }
+
+    private void RefreshInventory(HeroSnapshot hero)
+    {
+        HideItemHint();
+        _itemIds.Clear();
+        _inventory.GetNode<Control>("Coin").Position = new(95 + _goldLabel.GetThemeFont("font").GetStringSize(_goldLabel.Text, fontSize: 6).X, 5);
+        _inventory.GetNode<Button>("MainBag").Modulate = _pouch ? Colors.Gray : Colors.White;
+        _inventory.GetNode<Button>("SeedPouch").Modulate = _pouch ? Colors.White : Colors.Gray;
+        ItemSnapshot?[] equipped = [hero.EquippedWeapon, hero.EquippedArmor, null, hero.EquippedRing2, hero.EquippedRing1];
+        string[] placeholders = ["weapon_holder", "armor_holder", "artifact_holder", "something", "ring_holder"];
+        for (int i = 0; i < _gear.Count; i++)
+        {
+            SetSlot(_gear[i], equipped[i], placeholders[i]);
+            _gear[i].GetNode<ColorRect>("Background").Color = new(.42f,.43f,.4f);
+        }
+
+        // 快照仍是扁平背包。水袋单独存储，不挤掉满包的最后一件物品。
+        var contents = hero.Backpack.Where(item => item.DefinitionId.StartsWith("seed_", StringComparison.Ordinal) == _pouch).ToList();
+        _items[^1].Visible = contents.Count == HeroBelongingsState.BackpackCapacity;
+        for (int i = 0; i < _items.Count; i++)
+        {
+            int index = _pouch ? i - 1 : i;
+            var slot = _items[i];
+            if (_pouch && i == 0)
+                SetSlot(slot, null, "pouch");
+            else if (index < contents.Count)
+                SetSlot(slot, contents[index]);
+            else if (!_pouch && index == contents.Count)
+                SetSlot(slot, null, "waterskin", HeroIntent.WaterskinQuickSlotItemId, $"{hero.DewCharges}/{hero.MaxDewCharges}");
+            else
+                SetSlot(slot, null);
+        }
+    }
+
+    private void SetSlot(Button slot, ItemSnapshot? item, string? fallback = null, int? id = null, string badge = "")
+    {
+        var glyph = slot.GetNode<TextureRect>("Glyph");
+        glyph.Texture = item != null ? SpdUiAtlas.GetItemSprite(item.SpriteRect)
+            : fallback == null ? null : GD.Load<Texture2D>($"res://resource/art/items/{fallback}.tres");
+        glyph.Modulate = item == null && fallback is not ("pouch" or "waterskin") ? new Color(1,1,1,.25f) : Colors.White;
+        if (item != null)
+        {
+            id = item.ItemId;
+            badge = item.Quantity > 1 ? item.Quantity.ToString() : item.StrReq > 0 ? $":{item.StrReq}" : "";
+        }
+        if (id.HasValue) _itemIds.Add(slot, id.Value);
+        slot.Disabled = !id.HasValue;
+        slot.TooltipText = fallback == "pouch" ? "种子袋" : "";
+        slot.GetNode<Label>("Badge").Text = badge;
+    }
+}

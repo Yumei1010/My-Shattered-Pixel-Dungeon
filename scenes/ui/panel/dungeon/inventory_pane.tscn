@@ -1,0 +1,134 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/panel/dungeon/hud_theme.tres" id="1"]
+
+[ext_resource type="StyleBox" path="res://resource/art/chrome/toast.tres" id="2"]
+
+[ext_resource type="Texture2D" path="res://resource/art/icons/coin_sml.tres" id="3"]
+
+[ext_resource type="Texture2D" path="res://resource/art/icons/backpack.tres" id="4"]
+
+[ext_resource type="Texture2D" path="res://resource/art/icons/seed_pouch.tres" id="5"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/component/dungeon/item_slot.tscn" id="slot"]
+
+[node name="InventoryPane" type="Panel"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 0
+offset_right = 187
+offset_bottom = 82
+theme = ExtResource("1")
+texture_filter = 1
+custom_minimum_size = Vector2(187,82)
+theme_override_styles/panel = ExtResource("2")
+
+[node name="Equipment" parent="." type="HBoxContainer"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 4
+offset_top = 4
+offset_right = 93
+offset_bottom = 28
+theme_override_constants/separation = 1
+
+[node name="GoldLabel" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 94
+offset_top = 4
+offset_right = 124
+offset_bottom = 13
+mouse_filter = 2
+theme_override_font_sizes/font_size = 6
+text = "0"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1,1,0,1)
+
+[node name="Coin" parent="." type="TextureRect"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 94
+offset_top = 5
+offset_right = 100
+offset_bottom = 11
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("3")
+
+[node name="MainBag" parent="." type="Button"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 94
+offset_top = 14
+offset_right = 111
+offset_bottom = 28
+focus_mode = 0
+mouse_default_cursor_shape = 2
+flat = true
+
+[node name="Glyph" parent="MainBag" type="TextureRect"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("4")
+
+[node name="SeedPouch" parent="." type="Button"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 112
+offset_top = 14
+offset_right = 129
+offset_bottom = 28
+focus_mode = 0
+mouse_default_cursor_shape = 2
+flat = true
+
+[node name="Glyph" parent="SeedPouch" type="TextureRect"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("5")
+
+[node name="Items" parent="." type="GridContainer"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 4
+offset_top = 29
+offset_right = 183
+offset_bottom = 78
+columns = 10
+theme_override_constants/h_separation = 1
+theme_override_constants/v_separation = 1
+
+[node name="Overflow" parent="." instance=ExtResource("slot")]
+visible = false
+offset_left = 166
+offset_top = 4
+offset_right = 183
+offset_bottom = 28

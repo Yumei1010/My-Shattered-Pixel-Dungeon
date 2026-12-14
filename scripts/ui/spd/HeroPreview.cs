@@ -119,9 +119,17 @@ internal static class HeroPreview
 
     private static void Talents(Control host, Control rows, string list, int tier, string? hero = null)
     {
-        string[] ids = list.Split(' ');
         Text(Row(rows, 12), tier >= 3 ? T("windows.wndheroinfo.talents") : Language == "eng" ? $"Tier {tier}" : $"{tier}层", 0, 0, 118, 12, 9, SpdUiAtlas.TitleGold);
-        var line = Row(rows, 28);
+        BindTalentLine(host, Row(rows, 28), list, tier, hero);
+        Put(rows, new ColorRect { Color = Colors.Black, CustomMinimumSize = new(0, 1) }, 0, 0, 118, 1);
+    }
+
+    internal static void BindHeroTier(Control host, Control line, string id, int tier) =>
+        BindTalentLine(host, line, tier == 1 ? Profiles[id].Tier1 : Profiles[id].Tier2, tier, id);
+
+    private static void BindTalentLine(Control host, Control line, string list, int tier, string? hero)
+    {
+        string[] ids = list.Split(' ');
         var template = GD.Load<PackedScene>("res://scenes/ui/component/talent/talent_button.tscn");
         var frame = GD.Load<Texture2D>($"res://resource/art/talent_button/max_points_{Math.Max(2, tier)}.tres");
         for (int i = 0; i < ids.Length; i++)
@@ -143,6 +151,5 @@ internal static class HeroPreview
                 MenuLayer.Open(host, "TalentDetail").Detail(T(key + ".title"), icon, T(key + ".desc"));
             };
         }
-        Put(rows, new ColorRect { Color = Colors.Black, CustomMinimumSize = new(0, 1) }, 0, 0, 118, 1);
     }
 }

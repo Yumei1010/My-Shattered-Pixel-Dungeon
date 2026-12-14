@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/panel/dungeon/hud_theme.tres" id="theme"]
+
+[ext_resource type="StyleBox" path="res://resource/art/chrome/toast_tr_heavy.tres" id="toast"]
+
+[node name="ItemHint" type="PanelContainer"]
+mouse_filter = 2
+theme = ExtResource("theme")
+theme_override_styles/panel = ExtResource("toast")
+
+[node name="Caption" type="Label" parent="."]
+mouse_filter = 2
+text = "水袋"

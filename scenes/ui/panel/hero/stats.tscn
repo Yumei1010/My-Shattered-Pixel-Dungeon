@@ -1,0 +1,270 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://resource/art/icons/info.tres" id="1"]
+
+[ext_resource type="Texture2D" path="res://resource/art/icons/scroll_grey.tres" id="2"]
+
+[node name="Stats" type="Control"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 0
+offset_right = 120
+offset_bottom = 120
+
+[node name="Avatar" parent="." type="TextureRect"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 0
+offset_right = 16
+offset_bottom = 16
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 18
+offset_top = 0
+offset_right = 104
+offset_bottom = 16
+mouse_filter = 2
+theme_override_font_sizes/font_size = 9
+text = "1级战士"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1,1,0,1)
+
+[node name="Info" parent="." type="Button"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 105
+offset_top = 1
+offset_right = 119
+offset_bottom = 15
+focus_mode = 0
+mouse_default_cursor_shape = 2
+flat = true
+
+[node name="Glyph" parent="Info" type="TextureRect"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("1")
+
+[node name="Scroll" parent="." type="Button"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 105
+offset_top = 18
+offset_right = 119
+offset_bottom = 32
+focus_mode = 0
+mouse_default_cursor_shape = 2
+flat = true
+
+[node name="Glyph" parent="Scroll" type="TextureRect"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("2")
+
+[node name="StrengthTitle" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 25
+offset_right = 63
+offset_bottom = 37
+mouse_filter = 2
+theme_override_font_sizes/font_size = 8
+text = "力量"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Strength" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 66
+offset_top = 25
+offset_right = 120
+offset_bottom = 37
+mouse_filter = 2
+theme_override_font_sizes/font_size = 8
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="HealthTitle" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 37
+offset_right = 63
+offset_bottom = 49
+mouse_filter = 2
+theme_override_font_sizes/font_size = 8
+text = "生命"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Health" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 66
+offset_top = 37
+offset_right = 120
+offset_bottom = 49
+mouse_filter = 2
+theme_override_font_sizes/font_size = 8
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="ExperienceTitle" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 49
+offset_right = 63
+offset_bottom = 61
+mouse_filter = 2
+theme_override_font_sizes/font_size = 8
+text = "经验"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Experience" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 66
+offset_top = 49
+offset_right = 120
+offset_bottom = 61
+mouse_filter = 2
+theme_override_font_sizes/font_size = 8
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="GoldTitle" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 67
+offset_right = 63
+offset_bottom = 79
+mouse_filter = 2
+theme_override_font_sizes/font_size = 8
+text = "金币"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Gold" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 66
+offset_top = 67
+offset_right = 120
+offset_bottom = 79
+mouse_filter = 2
+theme_override_font_sizes/font_size = 8
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="DepthTitle" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 79
+offset_right = 63
+offset_bottom = 91
+mouse_filter = 2
+theme_override_font_sizes/font_size = 8
+text = "最高层数"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Depth" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 66
+offset_top = 79
+offset_right = 120
+offset_bottom = 91
+mouse_filter = 2
+theme_override_font_sizes/font_size = 8
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="SeedTitle" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 91
+offset_right = 63
+offset_bottom = 103
+mouse_filter = 2
+theme_override_font_sizes/font_size = 8
+text = "地牢种子"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Seed" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 66
+offset_top = 91
+offset_right = 120
+offset_bottom = 103
+mouse_filter = 2
+theme_override_font_sizes/font_size = 8
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1

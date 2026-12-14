@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/panel/dungeon/hud_theme.tres" id="1"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/panel/dungeon/status_pane.tscn" id="2"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/panel/dungeon/menu_pane.tscn" id="3"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/panel/dungeon/desktop_toolbar.tscn" id="4"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/panel/dungeon/inventory_pane.tscn" id="5"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/component/dungeon/item_hint.tscn" id="hint"]
+
+[node name="DungeonHud" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1")
+texture_filter = 1
+mouse_filter = 2
+
+[node name="StatusPane" parent="." instance=ExtResource("2")]
+anchor_left = 0
+anchor_top = 1
+anchor_right = 0
+anchor_bottom = 1
+offset_left = 0
+offset_top = -39
+offset_right = 160
+offset_bottom = 0
+
+[node name="GameLogPanel" parent="." type="Control"]
+anchor_left = 0
+anchor_top = 1
+anchor_right = 0
+anchor_bottom = 1
+offset_left = 1
+offset_top = -91
+offset_right = 171
+offset_bottom = -40
+mouse_filter = 2
+
+[node name="GameLogLabel" parent="GameLogPanel" type="RichTextLabel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+bbcode_enabled = true
+scroll_active = false
+scroll_following = true
+vertical_alignment = 2
+
+[node name="MenuPane" parent="." instance=ExtResource("3")]
+anchor_left = 1
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 0
+offset_left = -38
+offset_top = 0
+offset_right = 0
+offset_bottom = 21
+
+[node name="Dock" parent="." type="VBoxContainer"]
+anchor_left = 1
+anchor_top = 1
+anchor_right = 1
+anchor_bottom = 1
+offset_left = -187
+offset_top = 0
+offset_right = 0
+offset_bottom = 0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/separation = 0
+mouse_filter = 2
+
+[node name="DesktopToolbar" parent="Dock" instance=ExtResource("4")]
+layout_mode = 2
+
+[node name="InventoryPane" parent="Dock" instance=ExtResource("5")]
+layout_mode = 2
+
+[node name="ItemHint" parent="." instance=ExtResource("hint")]
+visible = false

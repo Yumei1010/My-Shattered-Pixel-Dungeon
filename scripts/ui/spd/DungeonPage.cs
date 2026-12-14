@@ -35,8 +35,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 public partial class DungeonPage : Control
 {
     private readonly string _slotId = SpdSessionNavigation.SlotId;
-    private const int StatusScale = 2;
-    private const float StatusBarFullWidth = 128f * StatusScale;
+    private const int StatusBarFullWidth = 128;
     private const float AutoWalkStepInterval = 0.085f;
 
     private readonly SpdHeroDefinition _hero = SpdSessionNavigation.SelectedHero;
@@ -46,7 +45,6 @@ public partial class DungeonPage : Control
     private AudioStreamPlayer _musicPlayer = null!;
 
     // 实时 HUD 控件引用
-    private Label _sessionInfoLabel = null!;
     private TextureRect _hpBar = null!;
     private Label _hpLabel = null!;
     private TextureRect _expBar = null!;
@@ -123,6 +121,8 @@ public partial class DungeonPage : Control
     {
         try
         {
+            _previousSize = GetWindow().ContentScaleSize;
+            if (!SpdUiAudio.IsHeadless) GetWindow().ContentScaleSize = Vector2I.Zero;
             MenuDisplay.ApplyBrightness(this);
             SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             TextureFilter = TextureFilterEnum.Nearest;
@@ -132,6 +132,7 @@ public partial class DungeonPage : Control
             _dungeonCanvas.CellClicked += OnCanvasCellClicked;
             _dungeonCanvas.AimCancelled += CancelAimingMode;
             AddChild(_dungeonCanvas);
+            MoveChild(_dungeonCanvas, 0);
 
             // 2. 下水道背景音乐（无头模式自动静默）
             _musicPlayer = new AudioStreamPlayer
@@ -143,15 +144,10 @@ public partial class DungeonPage : Control
             SpdUiAudio.ApplyMusicState(_musicPlayer);
 
             // 3. 桌面端 HUD 浮层
-            BuildTopLeftStatusStrip();
             BuildBossHealthBar();
             BuildAimBanner();
-            BuildDesktopStatusPane();
-            BuildDesktopBuffBar();
-            BuildDesktopMenuPane();
-            BuildGameLogPanel();
-            BuildDesktopToolbar();
             BuildContextualStairButton();
+            BindHud();
 
             await GameEntryPoint.InitializationTask;
             if (!IsInstanceValid(this) || !IsInsideTree())
@@ -177,6 +173,7 @@ public partial class DungeonPage : Control
 
     public override void _Process(double delta)
     {
+        UpdateItemHint(delta);
         if (_autoWalkTargetCell is not { } target)
             return;
 
@@ -207,6 +204,14 @@ public partial class DungeonPage : Control
         if (@event is not InputEventKey { Pressed: true } keyEvent)
             return;
 
+        if (_entry.Visible)
+        {
+            if (!keyEvent.Echo && keyEvent.Keycode is Key.Enter or Key.Space &&
+                _entry.GetNode<Control>("Overlay/Story").Visible)
+                ContinueEntry();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (HasModalOpen())
             return;
 
@@ -310,7 +315,11 @@ public partial class DungeonPage : Control
                 break;
 
             // 背包 / 镜头复位 / 缩放
-            case Key.I or Key.Tab when !keyEvent.Echo:
+            case Key.Tab when !keyEvent.Echo:
+                GetViewport().SetInputAsHandled();
+                ToggleInventory();
+                break;
+            case Key.I when !keyEvent.Echo:
                 GetViewport().SetInputAsHandled();
                 OpenBackpackModal();
                 break;
@@ -355,32 +364,9 @@ public partial class DungeonPage : Control
         return false;
     }
 
-    private void BuildTopLeftStatusStrip()
-    {
-        var strip = new PanelContainer
-        {
-            Name = "HudStatusStrip",
-            Position = new Vector2(8f, 6f),
-            TextureFilter = TextureFilterEnum.Nearest,
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        strip.AddThemeStyleboxOverride("panel", SpdUiAtlas.CreateChromeStyle(
-            SpdChromeType.ToastTr,
-            pixelScale: 2,
-            modulate: new Color(0.82f, 0.84f, 0.88f, 0.72f),
-            contentMarginX: 10f,
-            contentMarginY: 4f));
-        AddChild(strip);
-
-        _sessionInfoLabel = SpdUiAtlas.CreatePixelLabel("正在生成下水道第 1 层...", 13, SpdUiAtlas.MutedGrey);
-        _sessionInfoLabel.Name = "SessionInfoLabel";
-        _sessionInfoLabel.MouseFilter = MouseFilterEnum.Ignore;
-        strip.AddChild(_sessionInfoLabel);
-    }
-
     private void BuildBossHealthBar()
     {
-        // 位于左上状态条（x<=330）与右上 MenuPane（x>=781）之间的顶部中区，与 AimBanner（y>=52）不重叠。
+
         _bossBarPanel = new PanelContainer
         {
             Name = "BossHealthBarPanel",
@@ -440,7 +426,7 @@ public partial class DungeonPage : Control
         _aimBannerPanel = new PanelContainer
         {
             Name = "AimBannerPanel",
-            Position = new Vector2(240f, 46f),
+            Position = new Vector2((Size.X - 480) / 2, 46f),
             Size = new Vector2(480f, 34f),
             Visible = false,
             TextureFilter = TextureFilterEnum.Nearest,
@@ -459,358 +445,6 @@ public partial class DungeonPage : Control
         _aimBannerPanel.AddChild(_aimBannerLabel);
     }
 
-    private void BuildDesktopBuffBar()
-    {
-        // 对齐原版桌面 StatusPane 右上方的状态图标栏（位于 HP 血条正上方、GameLogPanel 正下方，互不重叠）
-        _buffBar = new HBoxContainer
-        {
-            Name = "HeroBuffBar",
-            Position = new Vector2(64f, 526f),
-            Size = new Vector2(252f, 28f),
-            TextureFilter = TextureFilterEnum.Nearest,
-            MouseFilter = MouseFilterEnum.Pass
-        };
-        _buffBar.AddThemeConstantOverride("separation", 4);
-        AddChild(_buffBar);
-    }
-
-    private void BuildDesktopStatusPane()
-    {
-        // 原版桌面端 StatusPane (large = true) 位于左下角，2x 像素缩放：160x39 * 2 = 320x78
-        var pane = new Control
-        {
-            Name = "StatusPane",
-            Position = new Vector2(0f, 600f - 39f * StatusScale),
-            Size = new Vector2(160f * StatusScale, 39f * StatusScale),
-            TextureFilter = TextureFilterEnum.Nearest
-        };
-        AddChild(pane);
-
-        var bg = new NinePatchRect
-        {
-            Texture = SpdUiAtlas.StatusPaneTexture,
-            RegionRect = new Rect2(0, 64, 41, 39),
-            PatchMarginLeft = 33,
-            PatchMarginTop = 0,
-            PatchMarginRight = 4,
-            PatchMarginBottom = 0,
-            TextureFilter = TextureFilterEnum.Nearest,
-            Size = new Vector2(160f, 39f),
-            Scale = new Vector2(StatusScale, StatusScale),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        pane.AddChild(bg);
-
-        _hpBar = new TextureRect
-        {
-            Name = "HpBar",
-            Texture = SpdUiAtlas.CreateAtlas(SpdUiAtlas.StatusPaneTexture, 0, 103, 128, 9),
-            TextureFilter = TextureFilterEnum.Nearest,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.Scale,
-            Position = new Vector2(30f * StatusScale, 19f * StatusScale),
-            Size = new Vector2(StatusBarFullWidth, 9f * StatusScale),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        pane.AddChild(_hpBar);
-
-        _hpLabel = SpdUiAtlas.CreatePixelLabel($"{_hero.MaxHp}/{_hero.MaxHp}", 13, new Color(1f, 1f, 1f, 0.88f), HorizontalAlignment.Center);
-        _hpLabel.Name = "HpLabel";
-        _hpLabel.Position = new Vector2(30f * StatusScale, 19f * StatusScale + 1f);
-        _hpLabel.Size = new Vector2(StatusBarFullWidth, 9f * StatusScale);
-        _hpLabel.MouseFilter = MouseFilterEnum.Ignore;
-        pane.AddChild(_hpLabel);
-
-        _expBar = new TextureRect
-        {
-            Name = "ExpBar",
-            Texture = SpdUiAtlas.CreateAtlas(SpdUiAtlas.StatusPaneTexture, 0, 121, 128, 7),
-            TextureFilter = TextureFilterEnum.Nearest,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.Scale,
-            Position = new Vector2(30f * StatusScale, 30f * StatusScale),
-            Size = new Vector2(0f, 7f * StatusScale),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        pane.AddChild(_expBar);
-
-        _expLabel = SpdUiAtlas.CreatePixelLabel("0/10", 12, new Color(1f, 1f, 0.67f, 0.88f), HorizontalAlignment.Center);
-        _expLabel.Name = "ExpLabel";
-        _expLabel.Position = new Vector2(30f * StatusScale, 29f * StatusScale);
-        _expLabel.Size = new Vector2(StatusBarFullWidth, 8f * StatusScale);
-        _expLabel.MouseFilter = MouseFilterEnum.Ignore;
-        pane.AddChild(_expLabel);
-
-        _avatarRect = new TextureRect
-        {
-            Name = "HeroAvatar",
-            Texture = SpdHeroCatalog.GetHudAvatar(_hero, armorTier: 1),
-            TextureFilter = TextureFilterEnum.Nearest,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            Position = new Vector2(9f * StatusScale, 8f * StatusScale + 1f),
-            Size = new Vector2(12f * StatusScale, 15f * StatusScale),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        pane.AddChild(_avatarRect);
-
-        _levelBadge = SpdUiAtlas.CreatePixelLabel("lv. 1", 12, new Color(1f, 1f, 0.67f, 1f), HorizontalAlignment.Center);
-        _levelBadge.Name = "LevelLabel";
-        _levelBadge.Position = new Vector2(1f * StatusScale, 30f * StatusScale);
-        _levelBadge.Size = new Vector2(28f * StatusScale, 8f * StatusScale);
-        _levelBadge.MouseFilter = MouseFilterEnum.Ignore;
-        pane.AddChild(_levelBadge);
-
-        var hitArea = new Button
-        {
-            Name = "HeroStatusButton",
-            FocusMode = FocusModeEnum.None,
-            MouseDefaultCursorShape = CursorShape.PointingHand,
-            TooltipText = "查看英雄属性与装备",
-            Position = Vector2.Zero,
-            Size = pane.Size
-        };
-        hitArea.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
-        hitArea.AddThemeStyleboxOverride("hover", new StyleBoxEmpty());
-        hitArea.AddThemeStyleboxOverride("pressed", new StyleBoxEmpty());
-        hitArea.Pressed += OpenHeroStatusModal;
-        pane.AddChild(hitArea);
-    }
-
-    private void BuildDesktopMenuPane()
-    {
-        // 原版右上角 MenuPane（menu_pane.png 31x21 + menu_button.png 红按钮，3x 缩放 = 93x63），左侧附楼层与金币指示
-        const int scale = 3;
-        const float paneW = 31f * scale;   // 93
-        const float paneH = 21f * scale;   // 63
-        const float infoStripW = 86f;
-        const float totalW = infoStripW + paneW;
-
-        var menuRoot = new Control
-        {
-            Name = "MenuPane",
-            Position = new Vector2(960f - totalW, 0f),
-            Size = new Vector2(totalW, paneH),
-            TextureFilter = TextureFilterEnum.Nearest
-        };
-        AddChild(menuRoot);
-
-        // 金币小标签
-        var coinIcon = new TextureRect
-        {
-            Texture = SpdUiAtlas.GetIcon(SpdIconType.CoinSmall),
-            TextureFilter = TextureFilterEnum.Nearest,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            Position = new Vector2(2f, 12f),
-            Size = new Vector2(14f, 14f),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        menuRoot.AddChild(coinIcon);
-
-        _goldLabel = SpdUiAtlas.CreatePixelLabel("0", 14, SpdUiAtlas.TitleGold);
-        _goldLabel.Name = "GoldLabel";
-        _goldLabel.Position = new Vector2(19f, 10f);
-        _goldLabel.Size = new Vector2(36f, 20f);
-        _goldLabel.MouseFilter = MouseFilterEnum.Ignore;
-        menuRoot.AddChild(_goldLabel);
-
-        // 楼层深度图标与层数
-        var depthIcon = new TextureRect
-        {
-            Texture = SpdUiAtlas.GetIcon(SpdIconType.Stairs),
-            TextureFilter = TextureFilterEnum.Nearest,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            Position = new Vector2(54f, 12f),
-            Size = new Vector2(24f, 24f),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        menuRoot.AddChild(depthIcon);
-
-        _depthLabel = SpdUiAtlas.CreatePixelLabel("1", 15, SpdUiAtlas.MutedGrey, HorizontalAlignment.Center);
-        _depthLabel.Name = "DepthLabel";
-        _depthLabel.Position = new Vector2(50f, 38f);
-        _depthLabel.Size = new Vector2(32f, 20f);
-        _depthLabel.MouseFilter = MouseFilterEnum.Ignore;
-        menuRoot.AddChild(_depthLabel);
-
-        // 右侧原版 menu_pane.png 面板底框 (1, 0, 31, 21)
-        var bg = new TextureRect
-        {
-            Texture = SpdUiAtlas.CreateAtlas(SpdUiAtlas.MenuPaneTexture, 1, 0, 31, 21),
-            TextureFilter = TextureFilterEnum.Nearest,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.Scale,
-            Position = new Vector2(infoStripW, 0f),
-            Size = new Vector2(paneW, paneH),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        menuRoot.AddChild(bg);
-
-        var verLabel = SpdUiAtlas.CreatePixelLabel("v4.0.3", 12, SpdUiAtlas.MutedGrey, HorizontalAlignment.Center);
-        verLabel.Position = new Vector2(infoStripW + 4f, 3f);
-        verLabel.Size = new Vector2(paneW - 8f, 16f);
-        verLabel.MouseFilter = MouseFilterEnum.Ignore;
-        menuRoot.AddChild(verLabel);
-
-        var journalBtn = CreateMenuSpriteButton(
-            "HudJournalButton",
-            2, 2, 13, 11,
-            new Vector2(infoStripW + 2f * scale, 8f * scale),
-            scale,
-            "冒险日志与楼层统计",
-            iconRect: new Rect2I(31, 0, 11, 6));
-        journalBtn.Pressed += OpenJournalModal;
-        menuRoot.AddChild(journalBtn);
-
-        var pauseBtn = CreateMenuSpriteButton(
-            "PauseMenuButton",
-            17, 2, 12, 11,
-            new Vector2(infoStripW + 17f * scale, 8f * scale),
-            scale,
-            "游戏菜单 (Esc)");
-        pauseBtn.Pressed += OpenPauseMenu;
-        menuRoot.AddChild(pauseBtn);
-    }
-
-    private void BuildGameLogPanel()
-    {
-        var logPanel = new PanelContainer
-        {
-            Name = "GameLogPanel",
-            Position = new Vector2(8f, 398f),
-            Size = new Vector2(420f, 114f),
-            TextureFilter = TextureFilterEnum.Nearest,
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        logPanel.AddThemeStyleboxOverride("panel", SpdUiAtlas.CreateChromeStyle(
-            SpdChromeType.ToastTr,
-            pixelScale: 2,
-            modulate: new Color(0.84f, 0.85f, 0.90f, 0.78f),
-            contentMarginX: 12f,
-            contentMarginY: 8f));
-        AddChild(logPanel);
-
-        _gameLogLabel = SpdUiAtlas.CreatePixelRichText(string.Empty, 14, SpdUiAtlas.BodyWhite);
-        _gameLogLabel.Name = "GameLogLabel";
-        _gameLogLabel.ScrollActive = true;
-        _gameLogLabel.ScrollFollowing = true;
-        _gameLogLabel.MouseFilter = MouseFilterEnum.Ignore;
-        logPanel.AddChild(_gameLogLabel);
-    }
-
-    private void BuildDesktopToolbar()
-    {
-        const int scale = 2;
-        var bar = new HBoxContainer
-        {
-            Name = "DesktopToolbar",
-            Alignment = BoxContainer.AlignmentMode.End,
-            Position = new Vector2(442f, 600f - 26f * scale),
-            Size = new Vector2(514f, 26f * scale),
-            TextureFilter = TextureFilterEnum.Nearest
-        };
-        bar.AddThemeConstantOverride("separation", 2);
-        AddChild(bar);
-
-        var btnWait = CreateToolbarTileButton("WaitToolButton", 24, 0, 20, 26, scale, "等待 / 拾取 (Space)", iconRect: new Rect2I(176, 0, 16, 16));
-        btnWait.Pressed += () =>
-        {
-            CancelAutoWalk();
-            SpdUiAudio.PlayClick(this);
-            DispatchHeroIntent(HeroIntent.Wait());
-        };
-        bar.AddChild(btnWait);
-
-        var btnSearch = CreateToolbarTileButton("SearchToolButton", 44, 0, 20, 26, scale, "搜索周围 5×5 隐藏暗门与陷阱 (F)", iconRect: new Rect2I(192, 0, 16, 16));
-        btnSearch.Pressed += () =>
-        {
-            CancelAutoWalk();
-            SpdUiAudio.PlayClick(this);
-            DispatchHeroIntent(HeroIntent.Search());
-        };
-        bar.AddChild(btnSearch);
-
-        // 7 个动态可绑定快捷槽（1–7：左键激活，空槽或右键打开快捷槽绑定器）
-        for (var i = 0; i < HeroQuickSlotsState.SlotCount; i++)
-        {
-            var slotIdx = i;
-            var slotBtn = CreateQuickItemSlot(
-                slotIdx + 1,
-                $"快捷槽 {slotIdx + 1}（左键使用/施放，右键绑定或清空）",
-                null,
-                out var iconRect,
-                out var badgeLabel);
-            slotBtn.Pressed += () =>
-            {
-                CancelAutoWalk();
-                SpdUiAudio.PlayClick(this);
-                ActivateQuickSlot(slotIdx);
-            };
-            slotBtn.GuiInput += ev =>
-            {
-                if (ev is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
-                {
-                    slotBtn.AcceptEvent();
-                    OpenQuickSlotBinderModal(slotIdx);
-                }
-            };
-            _quickSlotButtons[slotIdx] = slotBtn;
-            _quickSlotIcons[slotIdx] = iconRect;
-            _quickSlotBadges[slotIdx] = badgeLabel;
-            bar.AddChild(slotBtn);
-        }
-
-        var btnSwap = CreateToolbarTileButton("SwapToolButton", 128, 0, 21, 23, scale, "镜头居中至英雄 (C)");
-        btnSwap.Pressed += () =>
-        {
-            SpdUiAudio.PlayClick(this);
-            _dungeonCanvas.RecenterOnHero();
-        };
-        bar.AddChild(btnSwap);
-
-        var btnBag = CreateToolbarTileButton("BackpackToolButton", 0, 0, 24, 26, scale, "背包 (I / Tab)", iconRect: new Rect2I(160, 0, 16, 16));
-        btnBag.Pressed += OpenBackpackModal;
-        bar.AddChild(btnBag);
-    }
-
-    private Button CreateQuickItemSlot(
-        int slotNumber,
-        string tooltip,
-        AtlasTexture? itemTexture,
-        out TextureRect iconRect,
-        out Label countLabel)
-    {
-        const int scale = 2;
-        var btn = CreateToolbarTileButton($"QuickSlotButton_{slotNumber}", 64, 0, 22, 24, scale, tooltip);
-
-        var keyTag = SpdUiAtlas.CreatePixelLabel(slotNumber.ToString(), 11, SpdUiAtlas.MutedGrey);
-        keyTag.Position = new Vector2(4f, 2f);
-        keyTag.MouseFilter = MouseFilterEnum.Ignore;
-        btn.AddChild(keyTag);
-
-        iconRect = new TextureRect
-        {
-            Texture = itemTexture,
-            TextureFilter = TextureFilterEnum.Nearest,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            Position = new Vector2(9f, 9f),
-            Size = new Vector2(26f, 26f),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        btn.AddChild(iconRect);
-
-        countLabel = SpdUiAtlas.CreatePixelLabel(string.Empty, 11, SpdUiAtlas.TitleGold, HorizontalAlignment.Right);
-        countLabel.Position = new Vector2(2f, 30f);
-        countLabel.Size = new Vector2(39f, 16f);
-        countLabel.MouseFilter = MouseFilterEnum.Ignore;
-        btn.AddChild(countLabel);
-
-        return btn;
-    }
-
     private void BuildContextualStairButton()
     {
         _stairActionButton = SpdUiAtlas.CreateStyledButton(
@@ -822,7 +456,7 @@ public partial class DungeonPage : Control
             iconScale: 2,
             chromeScale: 2);
         _stairActionButton.Name = "StairActionButton";
-        _stairActionButton.Position = new Vector2(736f, 496f);
+
         _stairActionButton.Size = new Vector2(216f, 44f);
         _stairActionButton.Visible = false;
         _stairActionButton.Pressed += () =>
@@ -832,91 +466,11 @@ public partial class DungeonPage : Control
             TriggerStairsOrWait();
         };
         AddChild(_stairActionButton);
-    }
-
-    private Button CreateMenuSpriteButton(
-        string name,
-        int x,
-        int y,
-        int w,
-        int h,
-        Vector2 pos,
-        int scale,
-        string tooltip,
-        Rect2I? iconRect = null)
-    {
-        var btn = new Button
-        {
-            Name = name,
-            FocusMode = FocusModeEnum.None,
-            MouseDefaultCursorShape = CursorShape.PointingHand,
-            TextureFilter = TextureFilterEnum.Nearest,
-            TooltipText = tooltip,
-            Position = pos,
-            Size = new Vector2(w * scale, h * scale)
-        };
-
-        var normal = new StyleBoxTexture { Texture = SpdUiAtlas.MenuButtonTexture, RegionRect = new Rect2(x, y, w, h), ModulateColor = Colors.White };
-        var hover = new StyleBoxTexture { Texture = SpdUiAtlas.MenuButtonTexture, RegionRect = new Rect2(x, y, w, h), ModulateColor = new Color(1.22f, 1.22f, 1.22f, 1f) };
-        var pressed = new StyleBoxTexture { Texture = SpdUiAtlas.MenuButtonTexture, RegionRect = new Rect2(x, y, w, h), ModulateColor = new Color(0.85f, 0.85f, 0.85f, 1f) };
-        btn.AddThemeStyleboxOverride("normal", normal);
-        btn.AddThemeStyleboxOverride("hover", hover);
-        btn.AddThemeStyleboxOverride("pressed", pressed);
-        btn.AddThemeStyleboxOverride("focus", hover);
-
-        if (iconRect is { } r)
-        {
-            btn.AddChild(new TextureRect
-            {
-                Texture = SpdUiAtlas.CreateAtlas(SpdUiAtlas.MenuButtonTexture, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y),
-                TextureFilter = TextureFilterEnum.Nearest,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                Position = new Vector2((w - r.Size.X) * 0.5f * scale, (h - r.Size.Y) * 0.5f * scale),
-                Size = new Vector2(r.Size.X * scale, r.Size.Y * scale),
-                MouseFilter = MouseFilterEnum.Ignore
-            });
-        }
-
-        return btn;
-    }
-
-    private Button CreateToolbarTileButton(string name, int x, int y, int w, int h, int scale, string tooltip, Rect2I? iconRect = null)
-    {
-        var btn = new Button
-        {
-            Name = name,
-            FocusMode = FocusModeEnum.None,
-            MouseDefaultCursorShape = CursorShape.PointingHand,
-            TextureFilter = TextureFilterEnum.Nearest,
-            TooltipText = tooltip,
-            CustomMinimumSize = new Vector2(w * scale, h * scale),
-            SizeFlagsVertical = SizeFlags.ShrinkEnd
-        };
-
-        var normal = new StyleBoxTexture { Texture = SpdUiAtlas.ToolbarTexture, RegionRect = new Rect2(x, y, w, h), ModulateColor = Colors.White };
-        var hover = new StyleBoxTexture { Texture = SpdUiAtlas.ToolbarTexture, RegionRect = new Rect2(x, y, w, h), ModulateColor = new Color(1.18f, 1.18f, 1.18f, 1f) };
-        var pressed = new StyleBoxTexture { Texture = SpdUiAtlas.ToolbarTexture, RegionRect = new Rect2(x, y, w, h), ModulateColor = new Color(0.84f, 0.84f, 0.84f, 1f) };
-        btn.AddThemeStyleboxOverride("normal", normal);
-        btn.AddThemeStyleboxOverride("hover", hover);
-        btn.AddThemeStyleboxOverride("pressed", pressed);
-        btn.AddThemeStyleboxOverride("focus", hover);
-
-        if (iconRect is { } r)
-        {
-            btn.AddChild(new TextureRect
-            {
-                Texture = SpdUiAtlas.CreateAtlas(SpdUiAtlas.ToolbarTexture, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y),
-                TextureFilter = TextureFilterEnum.Nearest,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                Position = new Vector2((w - r.Size.X) * 0.5f * scale, (h - r.Size.Y) * 0.5f * scale),
-                Size = new Vector2(r.Size.X * scale, r.Size.Y * scale),
-                MouseFilter = MouseFilterEnum.Ignore
-            });
-        }
-
-        return btn;
+        _stairActionButton.SetAnchorsPreset(LayoutPreset.CenterBottom);
+        _stairActionButton.OffsetLeft = -108;
+        _stairActionButton.OffsetRight = 108;
+        _stairActionButton.OffsetTop = -52;
+        _stairActionButton.OffsetBottom = -8;
     }
 
     private void OnCanvasCellClicked(int targetCell)
@@ -1110,7 +664,7 @@ public partial class DungeonPage : Control
         }
     }
 
-    private bool HasModalOpen() => GetChildren().Any(c => c is SpdChromeWindow or MenuLayer);
+    private bool HasModalOpen() => _entry.Visible || GetChildren().Any(c => c is SpdChromeWindow or MenuLayer);
 
     private void ApplyLiveSnapshot(DungeonViewSnapshot snap, bool isInitial)
     {
@@ -1126,20 +680,21 @@ public partial class DungeonPage : Control
         var hero = snap.Hero;
         var hpRatio = Math.Clamp(hero.Hp / (float)Math.Max(1, hero.MaxHp), 0f, 1f);
         var expRatio = Math.Clamp(hero.Exp / (float)Math.Max(1, hero.MaxExp), 0f, 1f);
-        _hpBar.Size = new Vector2(StatusBarFullWidth * hpRatio, 9f * StatusScale);
+        _hpBar.Size = new Vector2(StatusBarFullWidth * hpRatio, 9f);
         _hpLabel.Text = $"{hero.Hp}/{hero.MaxHp}";
-        _expBar.Size = new Vector2(StatusBarFullWidth * expRatio, 7f * StatusScale);
+        _expBar.Size = new Vector2(StatusBarFullWidth * expRatio, 7f);
         _expLabel.Text = $"{hero.Exp}/{hero.MaxExp}";
         _levelBadge.Text = $"lv. {hero.Level}";
 
         var heroDef = SpdHeroCatalog.All.FirstOrDefault(h => h.Id == hero.HeroClassId) ?? _hero;
         _avatarRect.Texture = SpdHeroCatalog.GetHudAvatar(heroDef, hero.ArmorTier);
 
-        // 实时刷新右上 MenuPane 与左上轻量状态条
+        // 同一快照刷新楼层与背包
         _depthLabel.Text = snap.Depth.ToString();
         _goldLabel.Text = hero.Gold.ToString();
-        var shortRun = snap.RunId.Value.ToString("N")[..8].ToUpperInvariant();
-        _sessionInfoLabel.Text = $"下水道 第 {snap.Depth} 层 · 回合 {snap.TurnCount} · #{shortRun}";
+        _deepest = Math.Max(_deepest, snap.Depth);
+        RefreshInventory(hero);
+        if (previous == null) PresentEntry();
 
         // 实时刷新顶部 Boss 血条与 Boss 音乐切换
         RefreshBossHudAndMusic(snap);
@@ -1150,7 +705,7 @@ public partial class DungeonPage : Control
         // 实时刷新桌面状态栏 Buff 与饥饿图标
         RefreshHeroBuffBar(hero);
 
-        if (_aimingItemId is { } activeAimId && !hero.Backpack.Any(i => i.ItemId == activeAimId))
+        if (_aimingItemId is { } activeAimId && OwnedItem(hero, activeAimId) == null)
             CancelAimingMode();
 
         // 上下楼梯情境操作按钮
@@ -1351,12 +906,12 @@ public partial class DungeonPage : Control
             _bossHpFill.Color = boss.PumpedUp > 0
                 ? new Color(1.0f, 0.22f, 0.28f, 1f)
                 : (boss.IsEnraged ? new Color(0.95f, 0.16f, 0.34f, 1f) : new Color(0.82f, 0.14f, 0.20f, 1f));
-            _aimBannerPanel.Position = new Vector2(240f, 54f);
+            _aimBannerPanel.Position = new Vector2((Size.X - 480) / 2, 54f);
         }
         else
         {
             _bossBarPanel.Visible = false;
-            _aimBannerPanel.Position = new Vector2(240f, 46f);
+            _aimBannerPanel.Position = new Vector2((Size.X - 480) / 2, 46f);
         }
 
         var desiredTrack = (snap.IsFloorLocked || (snap.Depth == 5 && snap.ActiveBoss is not null))
@@ -1399,6 +954,8 @@ public partial class DungeonPage : Control
     private void RefreshQuickSlotsUi(HeroSnapshot hero)
     {
         var slots = hero.QuickSlots;
+        // 保留第七格远程绑定。第六格有绑定时展开全部七格。
+        _quickSlotButtons[5].Visible = !slots.IsDefaultOrEmpty && slots.Length > 5 && slots[5].Kind != QuickSlotBindingKind.Empty;
         for (var i = 0; i < HeroQuickSlotsState.SlotCount; i++)
         {
             var btn = _quickSlotButtons[i];
@@ -1409,7 +966,7 @@ public partial class DungeonPage : Control
             {
                 icon.Texture = null;
                 icon.Visible = false;
-                badge.Text = "+";
+                badge.Text = "";
                 badge.AddThemeColorOverride("font_color", SpdUiAtlas.DimGrey);
                 btn.TooltipText = $"快捷槽 {i + 1}（空槽位：点击或右键绑定物品）";
                 continue;
@@ -1418,7 +975,8 @@ public partial class DungeonPage : Control
             var slot = slots[i];
             icon.Visible = true;
             icon.Texture = SpdUiAtlas.GetItemSprite(slot.SpriteRect);
-            badge.Text = slot.BadgeText;
+            badge.Text = slot.Kind == QuickSlotBindingKind.Waterskin
+                ? $"{hero.DewCharges}/{hero.MaxDewCharges}" : slot.BadgeText;
 
             if (slot.Kind == QuickSlotBindingKind.Placeholder)
             {
@@ -1431,7 +989,7 @@ public partial class DungeonPage : Control
                 icon.Modulate = slot.Available ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.72f);
                 var badgeColor = slot.IsWand
                     ? new Color(0.60f, 0.90f, 1.0f, 1f)
-                    : (slot.Available ? SpdUiAtlas.TitleGold : SpdUiAtlas.DimGrey);
+                    : (slot.Available ? Colors.White : SpdUiAtlas.DimGrey);
                 badge.AddThemeColorOverride("font_color", badgeColor);
                 var actionHint = slot.IsWand
                     ? "施放"
@@ -1440,40 +998,6 @@ public partial class DungeonPage : Control
             }
         }
     }
-
-    private void RefreshHeroBuffBar(HeroSnapshot hero)
-    {
-        foreach (var child in _buffBar.GetChildren())
-            child.QueueFree();
-
-        if (hero.HungerStatus != HungerStatus.Satisfied)
-        {
-            var hungerTip = hero.HungerStatus == HungerStatus.Starving
-                ? $"饿晕（{hero.HungerLevel}/{hero.HungerStarvingThreshold}）：停止自然回血并持续扣血，请立刻食用口粮！"
-                : $"饥饿（{hero.HungerLevel}/{hero.HungerStarvingThreshold}）：记得尽快进食口粮。";
-            _buffBar.AddChild(CreateBuffBadge(SpdUiAtlas.GetHungerBuffIcon(hero.HungerStatus), Colors.White, hungerTip));
-        }
-
-        foreach (var buff in hero.Buffs)
-        {
-            _buffBar.AddChild(CreateBuffBadge(
-                SpdUiAtlas.GetBuffIcon(buff.Kind),
-                SpdUiAtlas.GetBuffTint(buff.Kind),
-                $"{buff.NameZh}：{buff.DescriptionZh}"));
-        }
-    }
-
-    private static TextureRect CreateBuffBadge(AtlasTexture texture, Color tint, string tooltip) => new()
-    {
-        Texture = texture,
-        Modulate = tint,
-        TextureFilter = TextureFilterEnum.Nearest,
-        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-        CustomMinimumSize = new Vector2(24f, 24f),
-        TooltipText = tooltip,
-        MouseFilter = MouseFilterEnum.Stop
-    };
 
     private void OpenPauseMenu()
     {
@@ -1638,7 +1162,7 @@ public partial class DungeonPage : Control
         {
             if (!IsInstanceValid(this) || !IsInsideTree())
                 return;
-            if (_runSnapshotRequestId is { } expected && message.RequestId != expected)
+            if (_runSnapshotRequestId != message.RequestId)
                 return;
 
             _runSnapshotRequestId = null;
@@ -1646,11 +1170,13 @@ public partial class DungeonPage : Control
             if (!message.Result.HasRun || message.Result.Header is not { } header)
             {
                 _activeRunId = null;
-                _sessionInfoLabel.Text = "当前无活动单局（按 Esc 返回标题页）";
+                _entry.Hide();
                 AppendLocalHint("未检测到活动单局，请从标题页开始新冒险。");
                 return;
             }
 
+            _seed = header.RootSeed;
+            _deepest = header.VisitedFloors.Select(f => f.Depth).DefaultIfEmpty(1).Max();
             _activeRunId = header.RunId;
             _lastRevision = header.StateRevision;
 
@@ -1669,7 +1195,8 @@ public partial class DungeonPage : Control
             }
             else
             {
-                _sessionInfoLabel.Text = $"单局状态：{header.Lifecycle}";
+                _entry.Hide();
+                AppendLocalHint($"单局状态：{header.Lifecycle}");
             }
         }).CallDeferred();
     }
@@ -1683,13 +1210,18 @@ public partial class DungeonPage : Control
             if (_activeRunId is { } runId && message.RunId is { } eventRunId && eventRunId != runId)
                 return;
 
+            if (_enterDungeonRequestId != message.RequestId && _dungeonSnapshotRequestId != message.RequestId) return;
             if (_enterDungeonRequestId == message.RequestId)
                 _enterDungeonRequestId = null;
             if (_dungeonSnapshotRequestId == message.RequestId)
                 _dungeonSnapshotRequestId = null;
 
             if (message.Snapshot is not { } snap)
+            {
+                _entry.Hide();
+                AppendLocalHint("地牢载入失败，请返回标题重试。");
                 return;
+            }
 
             _lastRevision = Math.Max(_lastRevision, message.StateRevision);
             ApplyLiveSnapshot(snap, isInitial: true);
@@ -1808,6 +1340,7 @@ public partial class DungeonPage : Control
             if (_enterDungeonRequestId is { } enterReq && message.RequestId == enterReq && message.Status != RunRequestStatus.Accepted)
             {
                 _enterDungeonRequestId = null;
+                _entry.Hide();
                 AppendLocalHint($"进入地牢失败：{message.ReasonCode}");
             }
         }).CallDeferred();

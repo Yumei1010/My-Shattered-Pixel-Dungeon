@@ -1,0 +1,211 @@
+using Godot;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.world.items;
+
+namespace MyShatteredPixelDungeon.scripts.ui.spd;
+
+public partial class DungeonPage
+{
+    private Button? _hoverSlot;
+    private double _hoverTime;
+    private sealed record ItemAction(string Key, string Caption, Action Execute, bool Primary = false, bool Enabled = true);
+
+    private static ItemSnapshot? OwnedItem(HeroSnapshot hero, int id)
+    {
+        if (hero.EquippedWeapon?.ItemId == id) return hero.EquippedWeapon;
+        if (hero.EquippedArmor?.ItemId == id) return hero.EquippedArmor;
+        if (hero.EquippedRing1?.ItemId == id) return hero.EquippedRing1;
+        if (hero.EquippedRing2?.ItemId == id) return hero.EquippedRing2;
+        return hero.Backpack.FirstOrDefault(item => item.ItemId == id);
+    }
+
+    private void BindSlot(Button slot)
+    {
+        slot.MouseEntered += () =>
+        {
+            HideItemHint();
+            if (_itemIds.ContainsKey(slot)) _hoverSlot = slot;
+        };
+        slot.MouseExited += () => { if (_hoverSlot == slot) HideItemHint(); };
+        slot.Pressed += () => OpenItem(slot);
+        slot.GuiInput += input =>
+        {
+            if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } mouse) return;
+            slot.AcceptEvent();
+            OpenItem(slot, slot.GetGlobalTransform() * mouse.Position);
+        };
+    }
+
+    private void HideItemHint()
+    {
+        _hoverSlot = null;
+        _hoverTime = 0;
+        _hud.GetNode<Control>("ItemHint").Hide();
+    }
+
+    private void UpdateItemHint(double delta)
+    {
+        if (_hoverSlot is not { } slot || _latestSnapshot is not { } snapshot) return;
+        if (!slot.IsVisibleInTree() || HasModalOpen() || !_itemIds.TryGetValue(slot, out int id))
+        {
+            HideItemHint();
+            return;
+        }
+        _hoverTime += delta;
+        if (_hoverTime < .3) return;
+        var hint = _hud.GetNode<Control>("ItemHint");
+        if (hint.Visible) return;
+        hint.GetNode<Label>("Caption").Text = ItemTitle(OwnedItem(snapshot.Hero, id));
+        hint.Show();
+        hint.ResetSize();
+        var above = slot.GlobalPosition / _hud.Scale - new Vector2(0, hint.Size.Y + 1);
+        hint.Position = above.Clamp(Vector2.Zero, (_hud.Size - hint.Size).Max(Vector2.Zero)).Round();
+    }
+
+    private static string ItemKey(ItemSnapshot? item) => item?.DefinitionId switch
+    {
+        null => "items.waterskin",
+        ItemDefinitionId.ThrowingStone => "items.weapon.missiles.throwingstone",
+        ItemDefinitionId.WornShortsword => "items.weapon.melee.wornshortsword",
+        ItemDefinitionId.ArmorCloth => "items.armor.clotharmor",
+        ItemDefinitionId.Ration => "items.food.food",
+        _ => ""
+    };
+
+    private static string ItemTitle(ItemSnapshot? item)
+    {
+        if (!MenuWidgets.Table("items").TryGetValue(ItemKey(item) + ".name", out string? title))
+            return item?.DisplayNameZh.Split(" ×")[0] ?? "水袋";
+        if (item is { Identified: true, Level: not 0 }) title += $" {item.Level:+0;-0}";
+        return title;
+    }
+
+    private static string ItemDescription(HeroSnapshot hero, ItemSnapshot? item)
+    {
+        var description = MenuWidgets.Table("items").GetValueOrDefault(ItemKey(item) + ".desc", item?.DescriptionZh ?? "");
+        if (item == null) description += $"\n\n露珠：_{hero.DewCharges}/{hero.MaxDewCharges}_";
+        else if (item.EquipmentStats is { } stats && ItemKey(item).Length > 0)
+        {
+            var text = MenuWidgets.Table("items");
+            const string missile = "items.weapon.missiles.missileweapon.";
+            string key = item.Category switch
+            {
+                ItemCategory.Armor => item.Identified ? "items.armor.armor.curr_absorb" : "items.armor.armor.avg_absorb",
+                ItemCategory.MissileWeapon => missile + (item.Identified ? "stats_known" : "stats_unknown"),
+                _ => "items.weapon.melee.meleeweapon." + (item.Identified ? "stats_known" : "stats_unknown")
+            };
+            description += "\n\n" + text[key].Replace("%1$d", stats.Tier.ToString()).Replace("%2$d", stats.Minimum.ToString())
+                .Replace("%3$d", stats.Maximum.ToString()).Replace("%4$d", item.StrReq.ToString());
+            if (item.Category == ItemCategory.MissileWeapon)
+            {
+                if (stats.ExcessStrengthBonus > 0)
+                    description += $"你的额外力量会使你在使用这件武器时造成_0~{stats.ExcessStrengthBonus}点额外伤害_。";
+                description += "\n\n" + text[missile + "distance"] + "\n\n";
+                description += stats.MaxUses == 0 ? text[missile + "unlimited_uses"]
+                    : text[missile + "uses_left"].Replace("%d/%d", $"{stats.RemainingUses}/{stats.MaxUses}");
+            }
+        }
+        else if (item.StatSummaryZh != item.DescriptionZh && !string.IsNullOrWhiteSpace(item.StatSummaryZh))
+            description += "\n\n" + System.Text.RegularExpressions.Regex.Replace(item.StatSummaryZh, @"\d+(?:[–~-]\d+)?%?", "_$0_");
+        if (item is { Cursed: true }) description += "\n\n_这件物品受到了诅咒。_";
+        return SpdUiAtlas.FormatSpdMarkupToBbcode(description);
+    }
+
+    private IEnumerable<ItemAction> ItemActions(HeroSnapshot hero, ItemSnapshot? item)
+    {
+        if (item == null)
+        {
+            yield return new("Drink", "饮用", () => DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Waterskin)), true, hero.DewCharges > 0);
+            yield break;
+        }
+
+        int id = item.ItemId;
+        HeroIntent? remove = hero.EquippedWeapon?.ItemId == id ? HeroIntent.UnequipWeapon()
+            : hero.EquippedArmor?.ItemId == id ? HeroIntent.UnequipArmor()
+            : hero.EquippedRing1?.ItemId == id ? HeroIntent.UnequipRing(0)
+            : hero.EquippedRing2?.ItemId == id ? HeroIntent.UnequipRing(1) : null;
+        bool movable = remove == null || !item.Cursed;
+        yield return new("Drop", "放下", () => DispatchHeroIntent(HeroIntent.Drop(id, item.Quantity)), Enabled: movable);
+        yield return new("Throw", "扔出", () => EnterThrowAimingMode(item), item.DefaultThrowAction, movable);
+        if (remove is { } intent)
+            yield return new("Unequip", "取下", () => DispatchHeroIntent(intent), Enabled: movable && hero.Backpack.Length < hero.BackpackCapacity);
+        else if (item.Equippable)
+            yield return new("Equip", "装备", () => DispatchHeroIntent(HeroIntent.Equip(id)));
+        else if (item.IsWand)
+            yield return new("Zap", "施放", () => EnterWandAimingMode(item), true);
+        else if (item.Category is ItemCategory.Food or ItemCategory.Potion or ItemCategory.Scroll)
+        {
+            string caption = item.Category switch { ItemCategory.Food => "食用", ItemCategory.Potion => "饮用", _ => "阅读" };
+            yield return new("Use", caption, () =>
+            {
+                if (item.RequiresTargetToUse) OpenScrollTargetPicker(item);
+                else DispatchHeroIntent(HeroIntent.UseItem(id));
+            }, !item.DefaultThrowAction);
+        }
+    }
+
+    private void OpenItem(Button slot, Vector2? pointer = null)
+    {
+        HideItemHint();
+        if (HasModalOpen() || IsAimingMode || _inFlightIntentRequestId.HasValue ||
+            _latestSnapshot is not { IsGameOver: false } snapshot || !_itemIds.TryGetValue(slot, out int id)) return;
+        var hero = snapshot.Hero;
+        var item = OwnedItem(hero, id);
+        if (item == null && id != HeroIntent.WaterskinQuickSlotItemId) return;
+        CancelAutoWalk();
+        bool quick = pointer.HasValue;
+        var layer = MenuLayer.Open(this, "ItemPopupLayer");
+        layer.DismissOnPointerExit = quick;
+        string layout = quick ? "item_context" : "item_detail";
+        var panel = GD.Load<PackedScene>($"res://scenes/ui/panel/dungeon/{layout}.tscn").Instantiate<PanelContainer>();
+        panel.GetNode<TextureRect>("Body/Header/Icon").Texture = item == null ? SpdUiAtlas.GetItemWaterskin() : SpdUiAtlas.GetItemSprite(item.SpriteRect);
+        panel.GetNode<Label>("Body/Header/Title").Text = ItemTitle(item) + (!quick && item is { Quantity: > 1 } ? $" x{item.Quantity}" : "");
+        panel.GetNode<TextureButton>("Body/Header/Journal").Pressed += () => { layer.Close(); OpenJournalModal(); };
+        if (!quick) panel.GetNode<RichTextLabel>("Body/Description").Text = ItemDescription(hero, item);
+
+        var actions = ItemActions(hero, item);
+        if (quick) actions = actions.OrderByDescending(a => a.Primary);
+        var rowTemplate = GD.Load<PackedScene>("res://scenes/ui/component/dungeon/item_action_row.tscn");
+        var buttonTemplate = GD.Load<PackedScene>("res://scenes/ui/component/dungeon/item_action.tscn");
+        foreach (var group in actions.Chunk(quick ? 1 : 3))
+        {
+            var row = rowTemplate.Instantiate<HBoxContainer>();
+            panel.GetNode<VBoxContainer>("Body/Actions").AddChild(row);
+            foreach (var action in group)
+            {
+                var button = buttonTemplate.Instantiate<Button>();
+                button.Name = "Action" + action.Key;
+                button.Text = action.Caption;
+                button.Disabled = !action.Enabled;
+                if (quick)
+                {
+                    button.CustomMinimumSize = new(0, 12);
+                    button.AddThemeFontSizeOverride("font_size", 6);
+                }
+                if (action.Primary)
+                    foreach (string color in new[] { "font_color", "font_hover_color", "font_pressed_color" })
+                        button.AddThemeColorOverride(color, SpdUiAtlas.TitleGold);
+                button.Pressed += () =>
+                {
+                    if (layer.IsQueuedForDeletion()) return;
+                    layer.Close();
+                    if (ReferenceEquals(_latestSnapshot, snapshot)) action.Execute();
+                };
+                row.AddChild(button);
+            }
+        }
+
+        void Place()
+        {
+            var origin = pointer is { } mouse ? mouse / layer.Surface.Scale - Vector2.One * 3
+                : _inventory.GetGlobalRect().GetCenter() / layer.Surface.Scale - panel.Size / 2;
+            var margin = quick ? Vector2.Zero : Vector2.One * 5;
+            panel.Position = origin.Clamp(margin, (layer.Surface.Size - panel.Size - margin).Max(margin)).Round();
+        }
+        panel.MinimumSizeChanged += panel.ResetSize;
+        layer.Mount(panel);
+        panel.Resized += Place;
+        layer.Resized += Place;
+        Place();
+    }
+}

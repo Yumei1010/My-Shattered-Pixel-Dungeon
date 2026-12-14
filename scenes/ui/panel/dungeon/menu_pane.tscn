@@ -1,0 +1,159 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/panel/dungeon/hud_theme.tres" id="1"]
+
+[ext_resource type="Texture2D" path="res://resource/art/icons/stairs.tres" id="2"]
+
+[ext_resource type="Texture2D" path="res://assets/shattered/interfaces/menu_pane.png" id="3"]
+
+[ext_resource type="Texture2D" path="res://assets/shattered/interfaces/menu_button.png" id="4"]
+
+[sub_resource type="AtlasTexture" id="a0"]
+atlas = ExtResource("3")
+region = Rect2(1, 0, 31, 21)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="a1"]
+atlas = ExtResource("4")
+region = Rect2(2, 2, 13, 11)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="a2"]
+atlas = ExtResource("4")
+region = Rect2(31, 0, 11, 6)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="a3"]
+atlas = ExtResource("4")
+region = Rect2(17, 2, 12, 11)
+filter_clip = true
+
+[node name="MenuPane" type="Control"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 0
+offset_right = 38
+offset_bottom = 21
+theme = ExtResource("1")
+texture_filter = 1
+
+[node name="Depth" parent="." type="TextureRect"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 1
+offset_top = 9
+offset_right = 6
+offset_bottom = 14
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("2")
+
+[node name="DepthLabel" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 14
+offset_right = 7
+offset_bottom = 20
+mouse_filter = 2
+theme_override_font_sizes/font_size = 4
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Frame" parent="." type="TextureRect"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 7
+offset_top = 0
+offset_right = 38
+offset_bottom = 21
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = SubResource("a0")
+
+[node name="Version" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 9
+offset_top = 1
+offset_right = 36
+offset_bottom = 7
+mouse_filter = 2
+theme_override_font_sizes/font_size = 4
+text = "v4.0.3"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="HudJournalButton" parent="." type="Button"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 9
+offset_top = 8
+offset_right = 22
+offset_bottom = 19
+focus_mode = 0
+mouse_default_cursor_shape = 2
+flat = true
+
+[node name="Glyph" parent="HudJournalButton" type="TextureRect"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = SubResource("a1")
+
+[node name="Journal" parent="HudJournalButton" type="TextureRect"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 1
+offset_top = 2
+offset_right = 12
+offset_bottom = 8
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = SubResource("a2")
+
+[node name="PauseMenuButton" parent="." type="Button"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 24
+offset_top = 8
+offset_right = 36
+offset_bottom = 19
+focus_mode = 0
+mouse_default_cursor_shape = 2
+flat = true
+
+[node name="Glyph" parent="PauseMenuButton" type="TextureRect"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = SubResource("a3")

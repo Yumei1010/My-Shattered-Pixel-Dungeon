@@ -11,52 +11,6 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 /// </summary>
 public partial class DungeonPage
 {
-    private void OpenHeroStatusModal()
-    {
-        SpdUiAudio.PlayClick(this);
-        var hero = _latestSnapshot?.Hero;
-        var title = hero is not null ? $"{hero.NameZh} · 等级 {hero.Level}" : $"{_hero.TitleZh} · 角色信息";
-        var modal = SpdChromeWindow.Create(title, SpdIconType.Info, width: 540f, maxHeight: 440f);
-
-        if (hero is not null && _latestSnapshot is { } snap)
-        {
-            var strBonus = hero.EffectiveStrength - hero.Strength;
-            var strText = strBonus == 0
-                ? $"{hero.Strength}"
-                : $"{hero.EffectiveStrength} ({hero.Strength}{(strBonus > 0 ? "+" : "")}{strBonus})";
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel(
-                $"生命：{hero.Hp}/{hero.MaxHp}   经验：{hero.Exp}/{hero.MaxExp}   力量：{strText}   金币：{hero.Gold}",
-                15,
-                SpdUiAtlas.TitleGold));
-
-            var wepWarn = hero.EffectiveStrength < hero.WeaponStrReq ? " [超重!]" : string.Empty;
-            var armWarn = hero.EffectiveStrength < hero.ArmorStrReq ? " [超重!]" : string.Empty;
-            var hungerDesc = hero.HungerStatus switch
-            {
-                HungerStatus.Starving => "饿晕（停止自然回血并持续扣血！）",
-                HungerStatus.Hungry => "饥饿（请尽快进食口粮）",
-                _ => "饱足"
-            };
-            var ring1Text = hero.EquippedRing1?.DisplayNameZh ?? "空";
-            var ring2Text = hero.EquippedRing2?.DisplayNameZh ?? "空";
-            var wandCount = hero.Backpack.Count(i => i.IsWand);
-            var idKnown = snap.IdentificationCatalog.IsDefaultOrEmpty ? 0 : snap.IdentificationCatalog.Count(e => e.IsKnown);
-            var idTotal = snap.IdentificationCatalog.IsDefaultOrEmpty ? 36 : snap.IdentificationCatalog.Length;
-
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-                $"_当前武器_：{hero.WeaponNameZh}（伤害 {hero.WeaponMin}–{hero.WeaponMax} · 力量需求 {hero.WeaponStrReq}{wepWarn} · 射程 {hero.WeaponReach}）\n" +
-                $"_当前护甲_：{hero.ArmorNameZh}（减伤 {hero.ArmorDrMin}–{hero.ArmorDrMax} · 力量需求 {hero.ArmorStrReq}{armWarn} · 外观阶 {hero.ArmorTier}）\n" +
-                $"_双戒指槽_：槽 1 [{ring1Text}]   ·   槽 2 [{ring2Text}]\n" +
-                $"_生理状态_：{hungerDesc}（饥饿值 {hero.HungerLevel}/{hero.HungerStarvingThreshold}） · 法杖 ×{wandCount} · 投掷 ×{hero.MissileCount}\n" +
-                $"_背包补给_：已用 {hero.Backpack.Length}/{hero.BackpackCapacity} · 水袋 {hero.DewCharges}/{hero.MaxDewCharges} · 已识别图鉴 {idKnown}/{idTotal}\n" +
-                $"_探索进度_：下水道第 _{snap.Depth}_ 层 · 回合 _{snap.TurnCount}_ · 楼层种子 {snap.FloorSeed}",
-                14));
-        }
-
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(_hero.FullDescMarkup, 13, SpdUiAtlas.MutedGrey));
-        AddChild(modal);
-    }
-
     private void OpenJournalModal()
     {
         SpdUiAudio.PlayClick(this);

@@ -1,0 +1,11 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/droid_sans_fallback.ttf" id="font"]
+
+[resource]
+default_font = ExtResource("font")
+default_font_size = 6
+Label/constants/outline_size = 1
+Label/colors/font_outline_color = Color(0, 0, 0, 1)
+RichTextLabel/constants/outline_size = 1
+RichTextLabel/colors/font_outline_color = Color(0, 0, 0, 1)

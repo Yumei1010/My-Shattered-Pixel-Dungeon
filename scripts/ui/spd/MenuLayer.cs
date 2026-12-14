@@ -9,6 +9,7 @@ public partial class MenuLayer : Control
     public Control Surface { get; } = new() { MouseFilter = MouseFilterEnum.Ignore };
     public Action? Dismissed;
     public bool Busy { get; set; }
+    internal bool DismissOnPointerExit { get; set; }
     private Action? _cycle;
     private Action? _layout;
     private Control? _frame;
@@ -58,7 +59,14 @@ public partial class MenuLayer : Control
 
     public override void _Input(InputEvent e)
     {
-        if (!IsVisibleInTree() || e is not InputEventKey { Pressed: true, Echo: false } k) return;
+        if (!IsVisibleInTree()) return;
+        if (DismissOnPointerExit && e is InputEventMouseMotion motion && !motion.Relative.IsZeroApprox() && _frame != null &&
+            !_frame.GetGlobalRect().HasPoint(motion.Position))
+        {
+            Close();
+            return;
+        }
+        if (e is not InputEventKey { Pressed: true, Echo: false } k) return;
         if (k.Keycode == Key.Escape) Close();
         else if (k.Keycode == Key.Tab && _cycle != null) _cycle();
         else return;

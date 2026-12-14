@@ -1,0 +1,154 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/panel/dungeon/hud_theme.tres" id="1"]
+
+[ext_resource type="Texture2D" path="res://assets/shattered/interfaces/status_pane.png" id="2"]
+
+[sub_resource type="AtlasTexture" id="a0"]
+atlas = ExtResource("2")
+region = Rect2(0, 103, 128, 9)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="a1"]
+atlas = ExtResource("2")
+region = Rect2(0, 121, 128, 7)
+filter_clip = true
+
+[node name="StatusPane" type="Control"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 0
+offset_right = 160
+offset_bottom = 39
+theme = ExtResource("1")
+texture_filter = 1
+
+[node name="Frame" parent="." type="NinePatchRect"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2")
+region_rect = Rect2(0,64,41,39)
+patch_margin_left = 33
+patch_margin_right = 4
+
+[node name="HpBar" parent="." type="TextureRect"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 30
+offset_top = 19
+offset_right = 158
+offset_bottom = 28
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = SubResource("a0")
+
+[node name="HpLabel" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 30
+offset_top = 19
+offset_right = 158
+offset_bottom = 28
+mouse_filter = 2
+theme_override_font_sizes/font_size = 6
+text = "20/20"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ExpBar" parent="." type="TextureRect"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 30
+offset_top = 30
+offset_right = 158
+offset_bottom = 37
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = SubResource("a1")
+
+[node name="ExpLabel" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 30
+offset_top = 30
+offset_right = 158
+offset_bottom = 37
+mouse_filter = 2
+theme_override_font_sizes/font_size = 6
+text = "0/10"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HeroAvatar" parent="." type="TextureRect"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 7
+offset_top = 7
+offset_right = 23
+offset_bottom = 23
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LevelLabel" parent="." type="Label"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 30
+offset_right = 30
+offset_bottom = 38
+mouse_filter = 2
+theme_override_font_sizes/font_size = 6
+text = "lv. 1"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1,1,0,1)
+
+[node name="HeroStatusButton" parent="." type="Button"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 0
+offset_right = 30
+offset_bottom = 39
+focus_mode = 0
+mouse_default_cursor_shape = 2
+flat = true
+
+[node name="BuffScroll" parent="." type="ScrollContainer"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 31
+offset_top = 0
+offset_right = 160
+offset_bottom = 16
+horizontal_scroll_mode = 3
+vertical_scroll_mode = 0
+
+[node name="BuffBar" parent="BuffScroll" type="HBoxContainer"]
+
+theme_override_constants/separation = 1

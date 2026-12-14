@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[node name="Talents" type="VBoxContainer"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 0
+offset_right = 120
+offset_bottom = 120
+theme_override_constants/separation = 1
+
+[node name="Tier1" parent="." type="HBoxContainer"]
+alignment = 1
+theme_override_constants/separation = 3
+
+[node name="TierName" parent="Tier1" type="Label"]
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(1,1,0,1)
+text = "1层"
+
+[node name="Stars" parent="Tier1" type="Label"]
+theme_override_font_sizes/font_size = 6
+theme_override_colors/font_color = Color(0.13,0.13,0.08,1)
+theme_override_constants/outline_size = 0
+text = "★★★★★"
+
+[node name="Line1" parent="." type="Control"]
+custom_minimum_size = Vector2(120,26)
+
+[node name="Tier2" parent="." type="HBoxContainer"]
+alignment = 1
+theme_override_constants/separation = 3
+
+[node name="TierName" parent="Tier2" type="Label"]
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(1,1,0,1)
+text = "2层"
+
+[node name="Stars" parent="Tier2" type="Label"]
+theme_override_font_sizes/font_size = 6
+theme_override_colors/font_color = Color(0.13,0.13,0.08,1)
+theme_override_constants/outline_size = 0
+text = "★★★★★"
+
+[node name="Line2" parent="." type="Control"]
+custom_minimum_size = Vector2(120,26)
+
+[node name="Lock" parent="." type="ColorRect"]
+size_flags_vertical = 3
+color = Color(0.135,0.135,0.135,1)
+
+[node name="Hint" parent="Lock" type="Label"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 6
+text = "升到6级以解锁更多天赋"
+horizontal_alignment = 1
+vertical_alignment = 1

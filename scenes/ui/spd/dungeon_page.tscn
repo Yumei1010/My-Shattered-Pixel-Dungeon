@@ -1,6 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/spd/DungeonPage.cs" id="1_dungeon"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/panel/dungeon/dungeon_hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/panel/dungeon/interlevel.tscn" id="entry"]
 
 [node name="DungeonPage" type="Control"]
 layout_mode = 3
@@ -10,3 +13,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_dungeon")
+
+[node name="DungeonHud" parent="." instance=ExtResource("hud")]
+
+[node name="Interlevel" parent="." instance=ExtResource("entry")]
+visible = false

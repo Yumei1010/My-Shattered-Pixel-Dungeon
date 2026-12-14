@@ -108,6 +108,10 @@ func _run() -> void:
 		if resumed_dungeon.get("HasLiveDungeonSnapshot") == true:
 			resumed_ready = true
 			break
+	await create_timer(.32).timeout
+	if resumed_dungeon.get_node("Interlevel").visible:
+		_fail("Resume should skip region story")
+		return
 	if not resumed_ready:
 		_fail("Resumed DungeonPage did not receive restored DungeonViewSnapshot.")
 		return
@@ -279,6 +283,55 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		_fail("Expected initial ShadowCaster FOV visible tiles > 0.")
 		return {}
 
+	var entry := page.get_node("Interlevel") as Control
+	var initial_turn := int(page.get("LiveTurnCount"))
+	await _wait_frames(4)
+	if not _find_button(entry, "Continue").is_visible_in_tree():
+		_fail("New run missing interlevel story")
+		return {}
+	await _capture_save("entry")
+	await _click_control(_find_button(entry, "Fold"))
+	if _find_button(entry, "Continue").visible:
+		_fail("Story fold did not hide Continue")
+		return {}
+	await _click_control(_find_button(entry, "Fold"))
+	await _click_control(_find_button(entry, "Continue"))
+	await create_timer(.32).timeout
+	if entry.visible:
+		_fail("Entry still blocks dungeon input")
+		return {}
+	await _capture_save("hud")
+	await _click_control(_find_button(page, "SeedPouch"))
+	if page.find_child("Items0", true, false).tooltip_text != "种子袋":
+		_fail("Seed pouch did not replace inventory")
+		return {}
+	await _capture_save("pouch")
+	await _click_control(_find_button(page, "MainBag"))
+	await _click_control(_find_button(page, "HeroStatusButton"))
+	await _wait_frames(3)
+	await _capture_save("stats")
+	await _click_control(_find_button(page, "TalentsTab"))
+	await _wait_frames(3)
+	await _capture_save("talents")
+	var perk := page.find_child("Talent_hearty_meal", true, false) as TextureButton
+	if not perk or not perk.is_visible_in_tree():
+		_fail("Tier 1 talent missing")
+		return {}
+	await _click_control(perk)
+	await _wait_frames(2)
+	_close_top()
+	await _wait_frames(2)
+	if not perk.is_visible_in_tree() or page.find_child("TalentDetail", true, false):
+		_fail("Talent detail did not close independently")
+		return {}
+	await _click_control(_find_button(page, "EffectsTab"))
+	await _wait_frames(2)
+	_close_top()
+	await _wait_frames(2)
+	if page.find_child("HeroMenuLayer", true, false) or int(page.get("LiveTurnCount")) != initial_turn:
+		_fail("Hero layers consumed a turn or stayed open")
+		return {}
+
 	var required_hud := [
 		"DungeonCanvas",
 		"StatusPane",
@@ -294,7 +347,7 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		"QuickSlotButton_5",
 		"QuickSlotButton_6",
 		"QuickSlotButton_7",
-		"SwapToolButton",
+		"InventoryPane",
 		"BackpackToolButton",
 		"PauseMenuButton",
 	]
@@ -375,14 +428,72 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		_fail("Pressing QuickSlotButton_7 again did not cancel aiming mode.")
 		return {}
 
-	_find_button(page, "BackpackToolButton").emit_signal("pressed")
+	await _click_control(_find_button(page, "BackpackToolButton"))
 	await _wait_frames(2)
-	var bag_modal := page.find_child("SpdChromeWindow", true, false)
-	if bag_modal == null:
-		_fail("BackpackToolButton did not open backpack modal.")
+	var dock := page.find_child("DesktopToolbar", true, false) as Control
+	if page.find_child("InventoryPane", true, false).visible or abs(dock.get_global_rect().end.y - root.get_visible_rect().end.y) > 1:
+		_fail("Collapsed toolbar not anchored to bottom")
 		return {}
-	_find_button(bag_modal, "ModalCloseButton").emit_signal("pressed")
-	await _wait_frames(2)
+	await _capture_save("collapsed")
+	await _click_control(_find_button(page, "BackpackToolButton"))
+	await _wait_frames(3)
+	# Inventory and equipped slots share gestures and must not spend turns on inspection.
+	var inspection_turn = page.get("LiveTurnCount")
+	var motion := InputEventMouseMotion.new()
+	motion.position = _find_button(page, "Items3").get_global_rect().get_center()
+	motion.global_position = motion.position
+	motion.relative = Vector2.ONE
+	root.push_input(motion, true)
+	await create_timer(0.45).timeout
+	var hint := page.find_child("ItemHint", true, false) as Control
+	if not hint.visible or hint.get_node("Caption").text != "水袋":
+		_fail("Missing waterskin hover hint")
+		return {}
+	await _capture_save("hint")
+	for sample in [
+		["Items2", "stone", ["Drop", "Throw"], ["Throw", "Drop"]],
+		["Items1", "food", ["Drop", "Throw", "Use"], ["Use", "Drop", "Throw"]],
+		["Equipment0", "sword", ["Drop", "Throw", "Unequip"], ["Drop", "Throw", "Unequip"]],
+		["Equipment1", "armor", ["Drop", "Throw", "Unequip"], ["Drop", "Throw", "Unequip"]]
+	]:
+		for quick in [false, true]:
+			await _click_control(_find_button(page, sample[0]), MOUSE_BUTTON_RIGHT if quick else MOUSE_BUTTON_LEFT)
+			await _wait_frames(6)
+			var popup := page.find_child("ItemContext" if quick else "ItemDetail", true, false) as Control
+			if not popup or hint.visible or not _check_in_bounds(popup, sample[1]):
+				_fail("Expected item popup for %s (quick=%s)" % [sample[1], quick])
+				return {}
+			if sample[1] == "stone" and not quick:
+				if popup.get_node("Body/Header/Title").text != "投石 x3" or not "5/5" in popup.get_node("Body/Description").get_parsed_text():
+					_fail("Missing missile stack size or durability")
+					return {}
+			var keys := []
+			for row in popup.get_node("Body/Actions").get_children():
+				for action in row.get_children():
+					keys.append(str(action.name).trim_prefix("Action"))
+			if keys != sample[3 if quick else 2]:
+				_fail("Unexpected actions for %s: %s" % [sample[1], keys])
+				return {}
+			await _capture_save(sample[1] + ("-quick" if quick else ""))
+			if quick and sample[1] == "food":
+				motion.position = Vector2(20, 20)
+				motion.global_position = motion.position
+				root.push_input(motion, true)
+				await _wait_frames(2)
+				if page.find_child("ItemPopupLayer", true, false):
+					_fail("Context menu stayed open after pointer exit")
+					return {}
+				continue
+			if quick and sample[1] == "sword":
+				await _click_control(_find_button(popup, "ActionThrow"))
+				if not page.get("IsAimingMode"):
+					_fail("Equipped item did not enter aiming mode")
+					return {}
+			await _close_top()
+			await _wait_frames(2)
+	if page.get("LiveTurnCount") != inspection_turn or page.get("IsAimingMode"):
+		_fail("Inventory inspection changed turn state")
+		return {}
 
 	# M3-04: 验证动态 7 格快捷槽绑定、36 项单局识别图鉴与日志弹窗
 	if int(page.get("LiveQuickSlotCount")) != 7:
@@ -481,6 +592,24 @@ func _wait_for_scene_name(expected_name: String, max_frames: int = 120) -> Node:
 	return null
 
 
+func _click_control(target: Control, button_index := MOUSE_BUTTON_LEFT) -> void:
+	await process_frame
+	var center := target.get_global_rect().get_center()
+	var move := InputEventMouseMotion.new()
+	move.position = center
+	move.global_position = center
+	move.relative = center - root.get_mouse_position()
+	root.push_input(move, true)
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = button_index
+		event.position = center
+		event.global_position = center
+		event.pressed = pressed
+		root.push_input(event, true)
+	await process_frame
+
+
 func _find_button(root_node: Node, btn_name: String) -> Button:
 	var btn := root_node.find_child(btn_name, true, false) as Button
 	if btn == null:
@@ -537,6 +666,8 @@ func _verify_slots(folder: String) -> void:
 		await process_frame
 		if second.get("HasLiveDungeonSnapshot"):
 			break
+	await _click_control(_find_button(second, "Continue"))
+	await create_timer(.32).timeout
 	_find_button(second, "PauseMenuButton").emit_signal("pressed")
 	await _wait_frames(3)
 	_find_button(second, "SaveAndReturnButton").emit_signal("pressed")
@@ -550,12 +681,15 @@ func _verify_slots(folder: String) -> void:
 	if not current_scene.find_child("SavedRun_slot_2", true, false) or not _find_button(current_scene, "SortButton").visible or FileAccess.get_file_as_string(folder.path_join("slot_1.json")) != original:
 		_fail("New adventure did not preserve the first save or enable two-slot sorting")
 		return
-	# Keep 64-bit state intact by editing only the two fixture fields.
+	# Edit only the fixture fields to preserve 64-bit random state.
 	var date := RegEx.create_from_string('"savedAtUtc": "[^"]+"')
 	var level := RegEx.create_from_string('"level": [0-9]+')
 	for i in range(2, 7):
 		var fixture := date.sub(original, '"savedAtUtc": "2024-01-0%dT00:00:00Z"' % i)
 		fixture = level.sub(fixture, '"level": %d' % (8 - i), false, fixture.find('"heroClassId"'))
+		if i == 3:
+			var buffs := RegEx.create_from_string(r'"buffs": \[\]')
+			fixture = buffs.sub(fixture, '"buffs": [{"kindId": "healing", "remaining": 20, "flatPerTick": 1}]', false, fixture.find('"heroClassId"'))
 		var file := FileAccess.open(folder.path_join("slot_%d.json" % i), FileAccess.WRITE)
 		file.store_string(fixture)
 		file.close()
@@ -604,6 +738,32 @@ func _verify_slots(folder: String) -> void:
 		await process_frame
 		if dungeon.get("HasLiveDungeonSnapshot"):
 			break
+	await create_timer(.32).timeout
+	if dungeon.get_node("Interlevel").visible:
+		_fail("Resume should skip region story")
+		return
+	await _click_control(_find_button(dungeon, "HeroStatusButton"))
+	await _click_control(_find_button(dungeon, "EffectsTab"))
+	await _wait_frames(3)
+	var rows_effect := dungeon.find_child("Effects", true, false).get_node("Rows") as Control
+	if rows_effect.get_child_count() != 1:
+		_fail("Restored healing effect missing")
+		return
+	await _capture_save("effects")
+	await _click_control(rows_effect.get_child(0))
+	await _wait_frames(3)
+	var detail := dungeon.find_child("EffectDetail", true, false)
+	if not detail or not detail.find_child("Description", true, false).text.contains("20"):
+		_fail("Effect detail did not show remaining healing")
+		return
+	await _capture_save("effect-detail")
+	_close_top()
+	await _wait_frames(2)
+	if not rows_effect.is_visible_in_tree() or dungeon.find_child("EffectDetail", true, false):
+		_fail("Effect detail did not return to the effects tab")
+		return
+	_close_top()
+	await _wait_frames(2)
 	_find_button(dungeon, "PauseMenuButton").emit_signal("pressed")
 	await _wait_frames(3)
 	_find_button(dungeon, "SaveAndReturnButton").emit_signal("pressed")

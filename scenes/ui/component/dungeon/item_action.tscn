@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="StyleBox" path="res://resource/art/chrome/red_button.tres" id="red"]
+
+[node name="ItemAction" type="Button"]
+custom_minimum_size = Vector2(0,16)
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = ExtResource("red")
+theme_override_styles/pressed = ExtResource("red")
+theme_override_styles/hover = ExtResource("red")
+theme_override_styles/disabled = ExtResource("red")
+theme_override_font_sizes/font_size = 8
+theme_override_constants/outline_size = 1
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_colors/font_color = Color(1,1,1,1)

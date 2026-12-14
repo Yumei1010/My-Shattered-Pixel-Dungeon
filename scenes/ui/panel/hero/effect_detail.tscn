@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/panel/dungeon/hud_theme.tres" id="1"]
+
+[ext_resource type="StyleBox" path="res://resource/art/chrome/window.tres" id="2"]
+
+[node name="EffectDetail" type="PanelContainer"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -66
+offset_top = 0
+offset_right = 66
+offset_bottom = 0
+grow_vertical = 2
+theme = ExtResource("1")
+texture_filter = 1
+theme_override_styles/panel = ExtResource("2")
+
+[node name="Body" parent="." type="VBoxContainer"]
+
+theme_override_constants/separation = 3
+
+[node name="Header" parent="Body" type="HBoxContainer"]
+
+theme_override_constants/separation = 2
+
+[node name="Glyph" parent="Body/Header" type="TextureRect"]
+custom_minimum_size = Vector2(16,16)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" parent="Body/Header" type="Label"]
+
+mouse_filter = 2
+theme_override_font_sizes/font_size = 9
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1,1,0,1)
+
+[node name="Description" parent="Body" type="Label"]
+
+mouse_filter = 2
+theme_override_font_sizes/font_size = 6
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+autowrap_mode = 3
