@@ -80,9 +80,11 @@ CI 在 main / dev 的推送与拉取请求中运行素材哈希、托管测试�
 
 ## 进入地牢与选人页
 
-无存档时直接选人。有存档时，[列表](../scenes/ui/menu/start_menu/start_menu.tscn)、[详情](../scenes/ui/panel/saved_run/saved_run_panel.tscn)和[确认框](../scenes/ui/panel/saved_run/confirm_panel.tscn)各自使用独立场景。位置由中心锚点控制，详情和确认框由容器按内容撑开。页面在 [TitlePage.Saves.cs](../scripts/ui/spd/TitlePage.Saves.cs) 绑定存档摘要和命令。单槽新游戏先提示覆盖风险，删除成功后返回标题页。种子显示可再次输入的十进制值，金币显示当前余额。
+无存档时直接选人。有存档时，[列表](../scenes/ui/menu/start_menu/start_menu.tscn)、[详情](../scenes/ui/panel/saved_run/saved_run_panel.tscn)和[确认框](../scenes/ui/panel/saved_run/confirm_panel.tscn)各自使用独立场景。位置由中心锚点控制，详情和确认框由容器按内容撑开。页面在 [TitlePage.Saves.cs](../scripts/ui/spd/TitlePage.Saves.cs) 绑定存档摘要和命令。列表最多六个[存档条目](../scenes/ui/menu/start_menu/save_slot.tscn)，新游戏使用首个空槽。异常存档仍占用槽位。两个及以上存档可切换按等级或时间降序，同等级按最近保存时间排列。排序偏好在当前进程内保留。读档、保存、删除均按槽位 ID 路由，删除最后一个存档后返回标题页。种子显示可再次输入的十进制值，金币显示当前余额。
 
-[选人页](../scenes/ui/spd/hero_select_page.tscn) 的 HeroShade 覆盖最右列头像后开始渐隐，立绘单独按窗口裁切。详情页签按各状态九宫格边距计算图标可用区域。调整皮肤后运行 `menu_layers_smoke.gd` 检查边界。给 `desktop_ui_smoke.gd` 加 `-- --delete-test` 可验证确认删除路径，默认路径验证取消删除和续玩。两者使用相同隔离目录，需依次运行。
+[选人页](../scenes/ui/spd/hero_select_page.tscn) 的 HeroShade 覆盖最右列头像后开始渐隐，立绘单独按窗口裁切。详情页签按各状态九宫格边距计算图标可用区域。调整皮肤后运行 `menu_layers_smoke.gd` 检查边界。给 `desktop_ui_smoke.gd` 加 `-- --delete-test` 可验证确认删除路径，默认路径验证取消删除和续玩。加 `-- --multi-test` 验证第二局分配、六槽排序、指定槽删除和重存。三种模式共用隔离目录，需依次运行。
+
+职业预览使用[天赋按钮](../scenes/ui/component/talent/talent_button.tscn)。各层共用 20 × 26 的按钮外框和 16 × 16 的图标区，按最大点数选用对应底图。护甲技能详情展示基础充能消耗、三个专属天赋和职业对应的英勇能量，均为只读预览。
 
 ## 设置窗口
 

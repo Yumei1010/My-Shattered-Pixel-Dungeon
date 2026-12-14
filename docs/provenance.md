@@ -127,4 +127,5 @@ JVM 工具从固定 Git blob 编译 9 个原版粒子类、PixelParticle 和 Col
 - `scripts/ui/spd/HeroPreview.cs` 对照 actors/hero/Talent.java、windows/WndHeroInfo.java 的职业与天赋顺序，HeroSelectPage 对照 scenes/HeroSelectScene.java。
 - MenuLayer、MenuWidgets、SettingsMenu（含 scenes/ui/panel/settings 和 scenes/ui/component/settings） 对照 PixelScene、WndSettings、WndTabbed。简繁中文审校和翻译名单来自 messages/Languages.java 的 CHI_SMPL 和 CHI_TRAD。
 - MenuLibrary 对照 scenes/JournalScene.java、windows/WndJournal.java、items/scrolls/Scroll.java 及 scenes/RankingsScene.java。收集进度与排行尚未接入，见[局外对照](research/desktop-menu-screens.md)。
-- TitlePage.Saves.cs 和存档场景对照 scenes/StartScene.java、windows/WndGameInProgress.java 及用户提供的三张入口截图，沿用项目单槽与数值种子。
+- TitlePage.Saves.cs 和存档场景对照 scenes/StartScene.java、windows/WndGameInProgress.java 及用户提供的三张入口截图，六槽上限和排序对照 GamesInProgress.java、SPDSettings.java。存档列表使用 Icons.STAIRS，种子保留十进制值。
+- HeroPreview 的护甲技能基础消耗和天赋顺序来自 actors/hero/abilities/ArmorAbility.java 与六职业的 18 个技能类。升级槽复用 resource/art/talent_button 的 2、3、4 点底图。
