@@ -41,14 +41,12 @@ public partial class TitlePage : Control
     private Tween? _uiFadeTween;
 
     private bool _initialized;
-    private RequestId? _summaryRequestId;
+    private readonly Dictionary<RequestId, string> _pendingSlots = [];
+    private readonly Dictionary<string, SaveSlotSummaryReadyEvent> _slots = [];
     private RequestId? _loadRequestId;
-    private SaveSlotSummary? _cachedSummary;
-    private SaveErrorCode _cachedSaveError = SaveErrorCode.NotFound;
-    private string _cachedSaveDiagnostic = string.Empty;
 
-    public bool HasCachedSave => _cachedSummary is not null;
-    public int CachedSaveDepth => _cachedSummary?.Depth ?? 0;
+    public bool HasCachedSave => _pendingSlots.Count == 0 && _slots.Values.Any(slot => slot.HasSave);
+    public int CachedSaveDepth => OrderedSlots().FirstOrDefault()?.Summary?.Depth ?? 0;
 
     public override async void _Ready()
     {
@@ -70,8 +68,12 @@ public partial class TitlePage : Control
             this.RegisterEvent<RunLoadCompletedEvent>(OnRunLoadCompleted).UnRegisterWhenNodeExitTree(this);
 
             _initialized = true;
-            _summaryRequestId = RequestId.NewId();
-            this.SendCommandDetached(new QuerySaveSlotSummaryCommand(_summaryRequestId.Value), _log);
+            foreach (var slot in SlotIds)
+            {
+                var id = RequestId.NewId();
+                _pendingSlots.Add(id, slot);
+                this.SendCommandDetached(new QuerySaveSlotSummaryCommand(id, slot), _log);
+            }
         }
         catch (Exception exception)
         {
@@ -125,27 +127,21 @@ public partial class TitlePage : Control
     {
         SpdUiAudio.PlayClick(this);
 
-        if (!_initialized || _summaryRequestId.HasValue)
+        if (!_initialized || _pendingSlots.Count != 0)
         {
             _playPending = true;
             return;
         }
-        if (_cachedSummary is { } summary)
-        {
-            OpenStartMenu(summary);
-            return;
-        }
-
-        if (_cachedSaveError is not (SaveErrorCode.None or SaveErrorCode.NotFound))
-        {
-            OpenCorruptSaveModal(_cachedSaveError, _cachedSaveDiagnostic);
-            return;
-        }
-
-        GetTree().ChangeSceneToFile(SpdSessionNavigation.HeroSelectPagePath);
+        EnterDungeonMenu();
     }
 
-    private void OpenCorruptSaveModal(SaveErrorCode errorCode, string diagnostic)
+    private void EnterDungeonMenu()
+    {
+        if (_slots.Count > 0) OpenStartMenu();
+        else StartNewAdventure();
+    }
+
+    private void OpenCorruptSaveModal(string slotId, SaveErrorCode errorCode, string diagnostic)
     {
         var modal = SpdChromeWindow.Create("存档读取异常", SpdIconType.Info, width: 560f, maxHeight: 360f);
         modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
@@ -153,14 +149,14 @@ public partial class TitlePage : Control
             $"诊断信息：{diagnostic}",
             15));
 
-        var clearBtn = SpdUiAtlas.CreateStyledButton("清除异常存档并开启新冒险", SpdIconType.Exit, SpdChromeType.RedButton, SpdUiAtlas.BodyWhite, fontSize: 17);
+        var clearBtn = SpdUiAtlas.CreateStyledButton("删除此异常存档", SpdIconType.Exit, SpdChromeType.RedButton, SpdUiAtlas.BodyWhite, fontSize: 17);
         clearBtn.Name = "DeleteCorruptSaveButton";
         clearBtn.CustomMinimumSize = new Vector2(0f, 46f);
         clearBtn.Pressed += () =>
         {
             SpdUiAudio.PlayClick(this);
             modal.Close();
-            ConfirmSaveAction(true, corrupt: true);
+            ConfirmDeletion(slotId);
         };
         modal.Body.AddChild(clearBtn);
 
@@ -178,17 +174,15 @@ public partial class TitlePage : Control
                 CompleteDeletion(message);
                 return;
             }
-            if (_summaryRequestId is not { } expected || message.RequestId != expected)
+            if (!_pendingSlots.TryGetValue(message.RequestId, out var slot) || slot != message.SlotId)
                 return;
-
-            _summaryRequestId = null;
-            _cachedSummary = message.HasSave ? message.Summary : null;
-            _cachedSaveError = message.ErrorCode;
-            _cachedSaveDiagnostic = message.DiagnosticMessage;
-            if (_playPending)
+            _pendingSlots.Remove(message.RequestId);
+            if (message.ErrorCode != SaveErrorCode.NotFound)
+                _slots[slot] = message;
+            if (_playPending && _pendingSlots.Count == 0)
             {
                 _playPending = false;
-                OnPlayPressed();
+                EnterDungeonMenu();
             }
         }).CallDeferred();
     }
@@ -205,6 +199,7 @@ public partial class TitlePage : Control
             _loadRequestId = null;
             if (message.Success && message.Snapshot is { } snap)
             {
+                SpdSessionNavigation.SlotId = message.SlotId;
                 var matchedHero = SpdHeroCatalog.All.FirstOrDefault(h => h.Id == snap.Hero.HeroClassId);
                 if (matchedHero is not null)
                     SpdSessionNavigation.SelectedHero = matchedHero;
@@ -214,9 +209,7 @@ public partial class TitlePage : Control
 
             _details!.Busy = false;
             _details.Close();
-            _startMenu!.Close();
-
-            OpenCorruptSaveModal(message.ErrorCode, message.DiagnosticMessage);
+            OpenCorruptSaveModal(message.SlotId, message.ErrorCode, message.DiagnosticMessage);
         }).CallDeferred();
     }
 

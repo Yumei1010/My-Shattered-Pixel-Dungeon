@@ -180,8 +180,29 @@ custom_minimum_size = Vector2(0,20)
 size_flags_horizontal = 3
 focus_mode = 0
 mouse_default_cursor_shape = 2
+
+[node name="Content" type="HBoxContainer" parent="Content/Actions/ContinueSavedRunButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Icon" type="TextureRect" parent="Content/Actions/ContinueSavedRunButton/Content"]
+layout_mode = 2
+texture = ExtResource("enter")
+stretch_mode = 3
+mouse_filter = 2
+
+[node name="Caption" type="Label" parent="Content/Actions/ContinueSavedRunButton/Content"]
+layout_mode = 2
 text = "继续"
-icon = ExtResource("enter")
+mouse_filter = 2
+vertical_alignment = 1
 
 [node name="DeleteSavedRunButton" type="Button" parent="Content/Actions"]
 unique_name_in_owner = true
@@ -190,5 +211,26 @@ custom_minimum_size = Vector2(0,20)
 size_flags_horizontal = 3
 focus_mode = 0
 mouse_default_cursor_shape = 2
+
+[node name="Content" type="HBoxContainer" parent="Content/Actions/DeleteSavedRunButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Icon" type="TextureRect" parent="Content/Actions/DeleteSavedRunButton/Content"]
+layout_mode = 2
+texture = ExtResource("close")
+stretch_mode = 3
+mouse_filter = 2
+
+[node name="Caption" type="Label" parent="Content/Actions/DeleteSavedRunButton/Content"]
+layout_mode = 2
 text = "删除"
-icon = ExtResource("close")
+mouse_filter = 2
+vertical_alignment = 1

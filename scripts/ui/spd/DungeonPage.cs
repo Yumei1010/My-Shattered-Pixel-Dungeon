@@ -34,6 +34,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 [ContextAware]
 public partial class DungeonPage : Control
 {
+    private readonly string _slotId = SpdSessionNavigation.SlotId;
     private const int StatusScale = 2;
     private const float StatusBarFullWidth = 128f * StatusScale;
     private const float AutoWalkStepInterval = 0.085f;
@@ -1205,7 +1206,7 @@ public partial class DungeonPage : Control
             _gameOverDialogShown = true;
             CancelAutoWalk();
             if (_initialized)
-                this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId()), _log);
+                this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId(), _slotId), _log);
             OpenGameOverModal(snap);
             return;
         }
@@ -1562,7 +1563,7 @@ public partial class DungeonPage : Control
         else if (!silent)
             _saveRequestId = reqId;
 
-        this.SendCommandDetached(new SaveActiveRunCommand(RunRequestContext.Create(runId, reqId)), _log);
+        this.SendCommandDetached(new SaveActiveRunCommand(RunRequestContext.Create(runId, reqId), _slotId), _log);
     }
 
     private void OpenGameOverModal(DungeonViewSnapshot snap)
@@ -1627,7 +1628,7 @@ public partial class DungeonPage : Control
         var requestId = RequestId.NewId();
         _endRunRequestId = requestId;
         AppendLocalHint("正在安全结束当前单局...");
-        this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId()), _log);
+        this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId(), _slotId), _log);
         this.SendCommandDetached(new EndRunCommand(RunRequestContext.Create(runId, requestId), endReason), _log);
     }
 

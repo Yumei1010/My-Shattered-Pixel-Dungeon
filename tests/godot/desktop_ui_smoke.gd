@@ -66,11 +66,13 @@ func _run() -> void:
 	_find_button(title_with_save, "PlayButton").emit_signal("pressed")
 	await _wait_frames(3)
 	await _capture_save("list")
-	_find_button(title_with_save, "NewAdventureButton").emit_signal("pressed")
-	await _wait_frames(2)
-	_find_button(title_with_save, "CancelButton").emit_signal("pressed")
-	await _wait_frames(2)
-	_find_button(title_with_save, "SavedRunButton").emit_signal("pressed")
+	if title_with_save.find_child("SortButton", true, false).visible:
+		_fail("Single save should not offer sorting")
+		return
+	if "--multi-test" in OS.get_cmdline_user_args():
+		await _verify_slots(smoke_save_dir)
+		return
+	_find_button(title_with_save, "SavedRun_slot_1").emit_signal("pressed")
 	await _wait_frames(4)
 	await _capture_save("details")
 	_find_button(title_with_save, "DeleteSavedRunButton").emit_signal("pressed")
@@ -517,3 +519,99 @@ func _close_top() -> void:
 	event.keycode = KEY_ESCAPE
 	event.pressed = true
 	root.push_input(event)
+
+func _verify_slots(folder: String) -> void:
+	var original := FileAccess.get_file_as_string(folder.path_join("slot_1.json"))
+	_find_button(current_scene, "NewAdventureButton").emit_signal("pressed")
+	var selection := await _wait_for_scene_name("HeroSelectPage", 300)
+	if selection == null:
+		return
+	await _wait_frames(5)
+	_find_button(selection, "HeroBtn_mage").emit_signal("pressed")
+	await _wait_frames(3)
+	_find_button(selection, "StartButton").emit_signal("pressed")
+	var second := await _wait_for_scene_name("DungeonPage", 300)
+	if second == null:
+		return
+	for i in 300:
+		await process_frame
+		if second.get("HasLiveDungeonSnapshot"):
+			break
+	_find_button(second, "PauseMenuButton").emit_signal("pressed")
+	await _wait_frames(3)
+	_find_button(second, "SaveAndReturnButton").emit_signal("pressed")
+	if await _wait_for_scene_name("TitlePage", 300) == null:
+		return
+	_find_button(current_scene, "PlayButton").emit_signal("pressed")
+	for i in 300:
+		await process_frame
+		if current_scene.find_child("StartMenu", true, false):
+			break
+	if not current_scene.find_child("SavedRun_slot_2", true, false) or not _find_button(current_scene, "SortButton").visible or FileAccess.get_file_as_string(folder.path_join("slot_1.json")) != original:
+		_fail("New adventure did not preserve the first save or enable two-slot sorting")
+		return
+	# Keep 64-bit state intact by editing only the two fixture fields.
+	var date := RegEx.create_from_string('"savedAtUtc": "[^"]+"')
+	var level := RegEx.create_from_string('"level": [0-9]+')
+	for i in range(2, 7):
+		var fixture := date.sub(original, '"savedAtUtc": "2024-01-0%dT00:00:00Z"' % i)
+		fixture = level.sub(fixture, '"level": %d' % (8 - i), false, fixture.find('"heroClassId"'))
+		var file := FileAccess.open(folder.path_join("slot_%d.json" % i), FileAccess.WRITE)
+		file.store_string(fixture)
+		file.close()
+	change_scene_to_file(TITLE_SCENE_PATH)
+	await _wait_frames(4)
+	_find_button(current_scene, "PlayButton").emit_signal("pressed")
+	for i in 300:
+		await process_frame
+		if current_scene.find_child("StartMenu", true, false):
+			break
+	await _wait_frames(5)
+	var rows := current_scene.find_child("Slots", true, false)
+	var new_game := _find_button(current_scene, "NewAdventureButton")
+	var sort := _find_button(current_scene, "SortButton")
+	if rows == null or rows.get_child_count() != 6 or rows.get_child(0).name != "SavedRun_slot_2" or new_game.visible or not sort.visible:
+		_fail("Full list or initial level sort is wrong")
+		return
+	if not root.get_visible_rect().encloses(sort.get_global_rect()) or rows.get_global_rect().position.y < current_scene.find_child("StartTitle", true, false).get_global_rect().end.y:
+		_fail("Six slots overlap the heading or push sorting off screen")
+		return
+	await _capture_save("six")
+	sort.emit_signal("pressed")
+	await _wait_frames(4)
+	if rows.get_child(0).name != "SavedRun_slot_1" or rows.get_child(1).name != "SavedRun_slot_6":
+		_fail("Recent save ordering is wrong")
+		return
+	_find_button(current_scene, "SavedRun_slot_6").emit_signal("pressed")
+	await _wait_frames(2)
+	_find_button(current_scene, "DeleteSavedRunButton").emit_signal("pressed")
+	await _wait_frames(2)
+	_find_button(current_scene, "ConfirmButton").emit_signal("pressed")
+	for i in 180:
+		await process_frame
+		if rows.get_child_count() == 5:
+			break
+	if not new_game.visible or FileAccess.file_exists(folder.path_join("slot_6.json")) or rows.get_child_count() != 5:
+		_fail("Delete after sorting did not release slot 6")
+		return
+	_find_button(current_scene, "SavedRun_slot_3").emit_signal("pressed")
+	await _wait_frames(3)
+	_find_button(current_scene, "ContinueSavedRunButton").emit_signal("pressed")
+	var dungeon := await _wait_for_scene_name("DungeonPage", 300)
+	if dungeon == null:
+		return
+	for i in 300:
+		await process_frame
+		if dungeon.get("HasLiveDungeonSnapshot"):
+			break
+	_find_button(dungeon, "PauseMenuButton").emit_signal("pressed")
+	await _wait_frames(3)
+	_find_button(dungeon, "SaveAndReturnButton").emit_signal("pressed")
+	if await _wait_for_scene_name("TitlePage", 300) == null:
+		return
+	var resaved := FileAccess.get_file_as_string(folder.path_join("slot_3.json"))
+	if FileAccess.get_file_as_string(folder.path_join("slot_1.json")) != original or not resaved.contains('"level": 5') or resaved.contains("2024-01-03"):
+		_fail("Resume or save used the wrong slot")
+		return
+	print("MULTI SLOT SMOKE PASS")
+	quit(0)
