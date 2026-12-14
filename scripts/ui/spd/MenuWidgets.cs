@@ -1,0 +1,137 @@
+using Godot;
+using System.Text.Json;
+
+namespace MyShatteredPixelDungeon.scripts.ui.spd;
+
+internal static class MenuDisplay
+{
+    internal static int GridLevel { get; set; } = 3;
+    internal static int FollowLevel { get; set; } = 4;
+    internal static int Brightness;
+    internal static void ApplyBrightness(Control host)
+    {
+        float factor = 1f / (1f - Brightness / 10f);
+        host.Modulate = new Color(factor, factor, factor);
+    }
+}
+
+internal static class MenuWidgets
+{
+    public static int PreferredZoom = 3;
+    public static bool SystemFont = true;
+    public static int Zoom(Vector2 size) => Math.Clamp(PreferredZoom, 1, Math.Max(1, (int)Math.Min(size.X / 320, size.Y / 190)));
+    public static string Language = "zhs";
+    private static readonly Dictionary<string, Dictionary<string, string>> Tables = [];
+    public static Dictionary<string, string> Table(string module)
+    {
+        var path = $"res://resource/localization/{Language}/{module}.json";
+        if (!Tables.TryGetValue(path, out var data))
+            Tables[path] = data = JsonSerializer.Deserialize<Dictionary<string, string>>(Godot.FileAccess.GetFileAsString(path))
+                ?? throw new InvalidDataException($"Invalid menu table: {path}");
+        return data;
+    }
+    public static string T(string key) => Table(key.Split('.')[0])[key];
+    public static Font Font => SystemFont ? GD.Load<FontFile>("res://assets/fonts/droid_sans_fallback.ttf") : SpdUiAtlas.PixelFont;
+    public static U Put<U>(Node host, U c, float x, float y, float w, float h) where U : Control
+    {
+        host.AddChild(c);
+        if (host is HBoxContainer) c.CustomMinimumSize = new(w, h);
+        c.Position = new Vector2(x, y).Round();
+        c.Size = new(w, h);
+        return c;
+    }
+    public static Panel Box(Node host, string style, float x, float y, float w, float h)
+    {
+        var panel = Put(host, new Panel(), x, y, w, h);
+        panel.AddThemeStyleboxOverride("panel", GD.Load<StyleBox>($"res://resource/art/chrome/{style}.tres"));
+        return panel;
+    }
+    public static TextureRect Art(Node host, string icon, float x, float y, float size)
+    {
+        if (!icon.Contains('/')) icon = "icons/" + icon;
+        var texture = GD.Load<Texture2D>($"res://resource/art/{icon}.tres");
+        return Put(host, new TextureRect
+        {
+            Texture = texture,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
+        }, x, y, size, size);
+    }
+    public static Label Text(Node host, string text, float x, float y, float w, float h, int size = 9, Color? color = null, HorizontalAlignment align = HorizontalAlignment.Center)
+    {
+        var label = new Label
+        {
+            Text = text,
+            HorizontalAlignment = align,
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
+        };
+        label.AddThemeFontOverride("font", Font);
+        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeColorOverride("font_color", color ?? Colors.White);
+        label.AddThemeConstantOverride("outline_size", color == Colors.Black ? 0 : 1);
+        return Put(host, label, x, y, w, h);
+    }
+    public static void Skin(Button b, string style)
+    {
+        StyleBox normal = style == "" ? new StyleBoxEmpty() : GD.Load<StyleBox>($"res://resource/art/chrome/{style}.tres");
+        foreach (var key in new[] { "normal", "hover", "pressed", "disabled", "focus" }) b.AddThemeStyleboxOverride(key, normal);
+    }
+    public static Button Btn(Node host, string name, string caption, float x, float y, float w, float h, Action? action, string style = "grey_button_tr")
+    {
+        var b = new Button { Name = name, FocusMode = Control.FocusModeEnum.None, Disabled = action == null };
+        Skin(b, style);
+        Put(host, b, x, y, w, h);
+        if (caption != "") Text(b, caption, 0, 0, w, h);
+        if (action != null)
+        {
+            b.MouseEntered += () => b.Modulate = new Color(1.25f, 1.25f, 1.25f);
+            b.MouseExited += () => b.Modulate = Colors.White;
+            b.Pressed += () => { SpdUiAudio.PlayClick(b); action(); };
+        }
+        else b.Modulate = new Color(.65f, .65f, .65f);
+        return b;
+    }
+    public static VBoxContainer Rows(Node host)
+    {
+        var rows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        rows.AddThemeConstantOverride("separation", 1);
+        if (host is ScrollContainer sc)
+        {
+            var bar = sc.GetVScrollBar();
+            var thumb = new StyleBoxFlat { BgColor = new Color(1, 1, 1, .18f), ContentMarginLeft = 2 };
+            foreach (var key in new[] { "grabber", "grabber_highlight", "grabber_pressed" }) bar.AddThemeStyleboxOverride(key, thumb);
+            bar.AddThemeStyleboxOverride("scroll", new StyleBoxEmpty());
+            bar.AddThemeStyleboxOverride("scroll_focus", new StyleBoxEmpty());
+        }
+        host.AddChild(rows);
+        return rows;
+    }
+    public static Control Row(Node host, float height)
+    {
+        var row = new Control { CustomMinimumSize = new(0, height) };
+        host.AddChild(row);
+        return row;
+    }
+    public static RichTextLabel Rich(Node host, string text, bool dark = false)
+    {
+        var label = new RichTextLabel
+        {
+            BbcodeEnabled = true,
+            FitContent = true,
+            ScrollActive = false,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Text = SpdUiAtlas.FormatSpdMarkupToBbcode(text),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
+        label.AddThemeFontOverride("normal_font", Font);
+        label.AddThemeFontSizeOverride("normal_font_size", 6);
+        label.AddThemeColorOverride("default_color", dark ? Colors.Black : Colors.White);
+        label.AddThemeConstantOverride("outline_size", dark ? 0 : 1);
+        label.AddThemeConstantOverride("line_separation", -2);
+        host.AddChild(label);
+        return label;
+    }
+}

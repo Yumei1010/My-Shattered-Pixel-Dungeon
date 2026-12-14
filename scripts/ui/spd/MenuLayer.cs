@@ -1,0 +1,165 @@
+using Godot;
+using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
+
+namespace MyShatteredPixelDungeon.scripts.ui.spd;
+
+// Each layer owns one input boundary. Parent controls stay alive while a detail is open.
+public partial class MenuLayer : Control
+{
+    public Control Surface { get; } = new() { MouseFilter = MouseFilterEnum.Ignore };
+    public Action? Dismissed;
+    public bool Busy { get; set; }
+    private Action? _cycle;
+    private Action? _layout;
+    private Control? _frame;
+    public static MenuLayer Open(Control host, string name = "SpdChromeWindow")
+    {
+        var layer = new MenuLayer { Name = name, TextureFilter = TextureFilterEnum.Nearest };
+        host.AddChild(layer);
+        layer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        layer.AddChild(layer.Surface);
+        layer.Resized += layer.Reflow;
+        layer.Reflow();
+        return layer;
+    }
+
+    public void Reflow()
+    {
+        int zoom = Zoom(Size);
+        Surface.Scale = Vector2.One * zoom;
+        Surface.Size = Size / zoom;
+        _layout?.Invoke();
+    }
+
+    public void Mount(Control frame, Action? cycle = null)
+    {
+        _frame = frame;
+        _cycle = cycle;
+        Surface.AddChild(frame);
+    }
+
+    public void Close()
+    {
+        if (Busy || IsQueuedForDeletion()) return;
+        Hide();
+        Dismissed?.Invoke();
+        QueueFree();
+    }
+
+    public override void _GuiInput(InputEvent e)
+    {
+        if (_frame != null && e is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left }
+            && !_frame.GetGlobalRect().HasPoint(GetGlobalMousePosition()))
+        {
+            AcceptEvent();
+            Close();
+        }
+    }
+
+    public override void _Input(InputEvent e)
+    {
+        if (!IsVisibleInTree() || e is not InputEventKey { Pressed: true, Echo: false } k) return;
+        if (k.Keycode == Key.Escape) Close();
+        else if (k.Keycode == Key.Tab && _cycle != null) _cycle();
+        else return;
+        GetViewport().SetInputAsHandled();
+    }
+
+    public void Page(string title, string icon, Action<Vector2> layout)
+    {
+        var heading = Text(Surface, title, 0, 0, 100, 20, 9, SpdUiAtlas.TitleGold);
+        var image = Art(Surface, icon, 0, 2, 16);
+        var exit = Btn(Surface, "BackButton", "", 0, 0, 20, 20, Close, "");
+        Art(exit, "exit", 2, 2, 16);
+        _layout = () =>
+        {
+            var size = Surface.Size;
+            heading.Position = new(size.X / 2 - 42, 0);
+            image.Position = new(size.X / 2 - MenuWidgets.Font.GetStringSize(title, fontSize: 9).X / 2 - 10, 2);
+            exit.Position = new(size.X - 20, 0);
+            layout(size);
+        };
+        Reflow();
+    }
+
+    public void Tabs(float width, float height, string[] icons, Action<Control, int> populate,
+        int initial = 0, bool journal = false, bool right = false)
+    {
+        var panel = Box(Surface, journal ? "toast" : "tab_set", 0, 0, width, height);
+        if (!journal) _frame = panel;
+        var tabs = new List<Button>();
+        Control? body = null;
+        int active = initial;
+        void Select(int index)
+        {
+            active = index;
+            for (int i = 0; i < tabs.Count; i++)
+            {
+                var b = tabs[i];
+                bool selected = i == index;
+                Skin(b, selected ? "tab_selected" : "tab_unselected");
+                b.Size = new(width / icons.Length, selected ? 26 : 23);
+                var icon = b.GetChild<TextureRect>(0);
+                var skin = b.GetThemeStylebox("normal");
+                var inset = skin.GetOffset();
+                var area = b.Size - skin.GetMinimumSize();
+                float side = Math.Min(16, Math.Min(area.X, area.Y));
+                icon.Size = Vector2.One * side;
+                icon.Position = (inset + (area - icon.Size) / 2).Round();
+                icon.Modulate = selected ? Colors.White : Colors.White.Darkened(.45f);
+            }
+            if (body != null) { panel.RemoveChild(body); body.QueueFree(); }
+            int margin = journal ? 4 : 6;
+            body = Put(panel, new Control { Name = "TabBody" }, margin, margin, width - 2 * margin, height - 2 * margin);
+            populate(body, index);
+        }
+        for (int i = 0; i < icons.Length; i++)
+        {
+            int index = i;
+            float w = width / icons.Length;
+            var b = Btn(panel, $"Tab{i}", "", i * w, height - 6, w, 20, () => Select(index));
+            Art(b, icons[i], (w - 16) / 2, 5, 16);
+            tabs.Add(b);
+        }
+        _cycle = () => Select((active + 1) % icons.Length);
+        Select(initial);
+        void PositionPanel(Vector2 s)
+        {
+            if (journal && height != s.Y - 42)
+            {
+                height = s.Y - 42;
+                panel.Size = new(width, height);
+                foreach (var tab in tabs) tab.Position = new(tab.Position.X, height - 6);
+                Select(active);
+            }
+            panel.Position = new Vector2(Math.Clamp((s.X - width) / 2 + (right ? (int)(s.X / 6) : 0), 0, Math.Max(0, s.X - width)),
+                journal ? 20 : (s.Y - height - 20) / 2).Round();
+        }
+        if (journal) Page(T("scenes.journalscene.title"), "journal", PositionPanel);
+        else { _layout = () => PositionPanel(Surface.Size); Reflow(); }
+    }
+
+    public void Detail(string title, string icon, string description, bool story = false, Action<Control>? footer = null)
+    {
+        float width = story ? 188 : 132;
+        var panel = Box(Surface, story ? "scroll" : "window", 0, 0, width, 60);
+        _frame = panel;
+        var scroll = Put(panel, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, 6, story ? 12 : 6, width - 12, 40);
+        var rows = Rows(scroll);
+        var heading = Row(rows, 20);
+        Art(heading, icon, 0, 2, 16);
+        Text(heading, title, 18, 0, width - 30, 20, 9, story ? Colors.Black : SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        Rich(rows, description, story);
+        footer?.Invoke(rows);
+        _layout = () =>
+        {
+            float margin = story ? 24 : 12;
+            float h = Math.Min(Surface.Size.Y - 10, rows.GetCombinedMinimumSize().Y + margin);
+            panel.Size = new(width, h);
+            panel.Position = ((Surface.Size - panel.Size) / 2).Round();
+            scroll.Size = new(width - 12, h - margin);
+        };
+        rows.MinimumSizeChanged += () => _layout();
+        Reflow();
+    }
+}

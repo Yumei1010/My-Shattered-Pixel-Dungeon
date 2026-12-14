@@ -1,4 +1,5 @@
 using System.Globalization;
+using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
 using GFramework.Core.Extensions;
 using GFramework.Core.SourceGenerators.Abstractions.Logging;
 using GFramework.Core.SourceGenerators.Abstractions.Rule;
@@ -41,12 +42,13 @@ public partial class HeroSelectPage : Control
     {
         try
         {
+            MenuDisplay.ApplyBrightness(this);
             SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             TextureFilter = TextureFilterEnum.Nearest;
             _selectedHero = SpdSessionNavigation.SelectedHero;
 
             BuildVisualTree();
-            SelectHero(_selectedHero, playFlash: false);
+            LayoutHero();
 
             await GameEntryPoint.InitializationTask;
             if (!IsInstanceValid(this) || !IsInsideTree())
@@ -70,275 +72,163 @@ public partial class HeroSelectPage : Control
         }
     }
 
-    public override void _UnhandledInput(InputEvent @event)
+    private Vector2I _savedViewport;
+    private Control _selection = null!;
+    private Panel _options = null!;
+    private TextureRect _shade = null!;
+    private Button _exit = null!;
+    private Label _heading = null!;
+    private Tween? _fade;
+    private float _splashLeft;
+    private bool _hasSelection;
+
+    public override void _EnterTree()
     {
-        if (_uiHidden && @event is InputEventMouseButton { Pressed: true } or InputEventKey { Pressed: true })
-        {
-            SetUiHidden(false);
-            GetViewport().SetInputAsHandled();
-            return;
-        }
+        _savedViewport = GetWindow().ContentScaleSize;
+        if (!SpdUiAudio.IsHeadless) GetWindow().ContentScaleSize = Vector2I.Zero;
+    }
 
-        if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape })
-        {
-            // 若当前存在模态弹窗，交由模态窗自身处理 Esc。
-            if (GetChildren().Any(c => c is SpdChromeWindow))
-                return;
+    public override void _ExitTree()
+    {
+        Resized -= LayoutHero;
+        _fade?.Kill();
+        GetWindow().ContentScaleSize = _savedViewport;
+    }
 
-            GetViewport().SetInputAsHandled();
-            SpdUiAudio.PlayClick(this);
-            GetTree().ChangeSceneToFile(SpdSessionNavigation.TitlePagePath);
-        }
+    public override void _Input(InputEvent e)
+    {
+        if (!_uiHidden) return;
+        GetViewport().SetInputAsHandled();
+        if (e is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left or MouseButton.Right }
+            or InputEventKey { Pressed: true, Echo: false }) SetUiHidden(false);
+    }
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (e is not InputEventKey { Pressed: true, Keycode: Key.Escape }) return;
+        GetViewport().SetInputAsHandled();
+        if (_options.Visible) _options.Hide();
+        else Back();
+    }
+
+    private void Back()
+    {
+        if (!_pendingStartRequestId.HasValue) GetTree().ChangeSceneToFile(SpdSessionNavigation.TitlePagePath);
     }
 
     private void BuildVisualTree()
     {
-        var baseDark = new ColorRect
-        {
-            Color = new Color(0.08f, 0.085f, 0.10f, 1f),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        baseDark.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(baseDark);
-
-        // 右侧全高职业原画（原图 800x450 等比缩放到 1067x600 并右移留出左侧 1/3 空间）
-        _splashRect = new TextureRect
-        {
-            Name = "HeroSplash",
-            TextureFilter = TextureFilterEnum.Linear,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-            Position = new Vector2(180f, 0f),
-            Size = new Vector2(780f, 600f),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        AddChild(_splashRect);
-
-        // 左侧平滑黑色渐变遮罩（复刻 HeroSelectScene.fadeLeft）
-        var gradient = new Gradient();
-        gradient.SetOffset(0, 0.0f);
-        gradient.SetColor(0, new Color(0.03f, 0.035f, 0.045f, 1.0f));
-        gradient.SetOffset(1, 1.0f);
-        gradient.SetColor(1, new Color(0.03f, 0.035f, 0.045f, 0.0f));
-        gradient.AddPoint(0.56f, new Color(0.03f, 0.035f, 0.045f, 0.96f));
-        gradient.AddPoint(0.76f, new Color(0.03f, 0.035f, 0.045f, 0.55f));
-
-        var fadeTex = new GradientTexture2D
-        {
-            Gradient = gradient,
-            Width = 540,
-            Height = 4,
-            FillFrom = new Vector2(0f, 0.5f),
-            FillTo = new Vector2(1f, 0.5f)
-        };
-        var fadeLeft = new TextureRect
-        {
-            Name = "FadeLeft",
-            Texture = fadeTex,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.Scale,
-            Position = new Vector2(0f, 0f),
-            Size = new Vector2(540f, 600f),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        AddChild(fadeLeft);
-
-        _uiLayer = new Control { Name = "UiLayer" };
-        _uiLayer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _splashRect = GetNode<TextureRect>("HeroSplash");
+        _shade = GetNode<TextureRect>("HeroShade");
+        _uiLayer = new Control { Name = "HeroControls" };
         AddChild(_uiLayer);
-
-        const float leftAreaW = 340f;
-
-        // 顶部金色标题
-        var title = SpdUiAtlas.CreatePixelLabel("选择一位英雄", 26, SpdUiAtlas.TitleGold, HorizontalAlignment.Center);
-        title.Name = "TitleLabel";
-        title.Position = new Vector2(0f, 28f);
-        title.Size = new Vector2(leftAreaW, 34f);
-        _uiLayer.AddChild(title);
-
-        // 3×2 六职业按钮网格
-        const float cellW = 92f;
-        const float cellH = 74f;
-        const float cellGap = 8f;
-        const float gridW = cellW * 3f + cellGap * 2f;
-        const float gridLeft = (leftAreaW - gridW) * 0.5f;
-        const float gridTop = 78f;
-
-        for (var i = 0; i < SpdHeroCatalog.All.Count; i++)
+        _heading = Text(_uiLayer, T("scenes.heroselectscene.title"), 0, 0, 150, 15, 11, SpdUiAtlas.TitleGold);
+        _exit = Btn(_uiLayer, "ExitButton", "", 0, 0, 20, 20, Back, "");
+        Art(_exit, "exit", 2, 2, 16);
+        foreach (var hero in SpdHeroCatalog.All)
         {
-            var hero = SpdHeroCatalog.All[i];
-            var col = i % 3;
-            var row = i / 3;
-
-            var btn = new Button
-            {
-                Name = $"HeroBtn_{hero.Id}",
-                FocusMode = FocusModeEnum.None,
-                MouseDefaultCursorShape = CursorShape.PointingHand,
-                TextureFilter = TextureFilterEnum.Nearest,
-                TooltipText = hero.TitleZh,
-                Position = new Vector2(gridLeft + col * (cellW + cellGap), gridTop + row * (cellH + cellGap)),
-                Size = new Vector2(cellW, cellH)
-            };
-
-            var portrait = new TextureRect
-            {
-                Texture = SpdHeroCatalog.GetSelectPortrait(hero),
-                TextureFilter = TextureFilterEnum.Nearest,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                Size = new Vector2(36f, 45f),
-                Position = new Vector2((cellW - 36f) * 0.5f, (cellH - 45f) * 0.5f),
-                MouseFilter = MouseFilterEnum.Ignore
-            };
-            btn.AddChild(portrait);
-
-            var captured = hero;
-            btn.Pressed += () => OnHeroButtonPressed(captured);
-            _uiLayer.AddChild(btn);
-            _heroButtons.Add((hero, btn, portrait));
+            var b = Btn(_uiLayer, "HeroBtn_" + hero.Id, "", 0, 0, 35, 30, () => OnHeroButtonPressed(hero));
+            b.TooltipText = T("actors.hero.heroclass." + hero.Id);
+            var portrait = Put(b, new TextureRect { Texture = SpdHeroCatalog.GetSelectPortrait(hero), MouseFilter = MouseFilterEnum.Ignore }, 12, 8, 12, 15);
+            _heroButtons.Add((hero, b, portrait));
         }
-
-        // 英雄名称 + 详情图标按钮
-        var nameRow = new HBoxContainer
-        {
-            Name = "HeroNameRow",
-            Alignment = BoxContainer.AlignmentMode.Center,
-            Position = new Vector2(18f, 248f),
-            Size = new Vector2(leftAreaW - 36f, 40f)
-        };
-        nameRow.AddThemeConstantOverride("separation", 8);
-        _uiLayer.AddChild(nameRow);
-
-        _heroNameLabel = SpdUiAtlas.CreatePixelLabel("战士", 24, SpdUiAtlas.TitleGold, HorizontalAlignment.Center);
+        _selection = Put(_uiLayer, new Control { Visible = false, MouseFilter = MouseFilterEnum.Ignore }, 0, 0, 120, 160);
+        _heroNameLabel = Text(_selection, "", 19, 0, 60, 14, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Right);
         _heroNameLabel.Name = "HeroNameLabel";
-        _heroNameLabel.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        nameRow.AddChild(_heroNameLabel);
-
-        _infoButton = SpdUiAtlas.CreateIconOnlyButton(SpdIconType.Info, "英雄详情与初始装备", iconScale: 2, chrome: SpdChromeType.GreyButtonTr);
-        _infoButton.Name = "HeroInfoButton";
-        _infoButton.Pressed += OnInfoPressed;
-        nameRow.AddChild(_infoButton);
-
-        // 高亮短简介
-        _heroDescLabel = SpdUiAtlas.CreatePixelRichText(string.Empty, 16, SpdUiAtlas.BodyWhite);
-        _heroDescLabel.Name = "HeroDescLabel";
-        _heroDescLabel.Position = new Vector2(28f, 300f);
-        _heroDescLabel.Size = new Vector2(leftAreaW - 56f, 180f);
-        _heroDescLabel.HorizontalAlignment = HorizontalAlignment.Center;
-        _uiLayer.AddChild(_heroDescLabel);
-
-        // 底部动作条：[隐藏UI] [开始] [选项/种子]
-        var actionRow = new HBoxContainer
-        {
-            Name = "ActionRow",
-            Alignment = BoxContainer.AlignmentMode.Center,
-            Position = new Vector2(16f, 496f),
-            Size = new Vector2(leftAreaW - 32f, 56f)
-        };
-        actionRow.AddThemeConstantOverride("separation", 8);
-        _uiLayer.AddChild(actionRow);
-
-        var btnFade = SpdUiAtlas.CreateIconOnlyButton(SpdIconType.Chevron, "隐藏界面欣赏立绘（任意点击恢复）", iconScale: 2, chrome: SpdChromeType.GreyButtonTr);
-        btnFade.Name = "FadeButton";
-        btnFade.CustomMinimumSize = new Vector2(48f, 54f);
-        btnFade.Pressed += () =>
-        {
-            SpdUiAudio.PlayClick(this);
-            SetUiHidden(true);
-        };
-        actionRow.AddChild(btnFade);
-
-        _startButton = SpdUiAtlas.CreateStyledButton("开始", SpdIconType.Enter, SpdChromeType.GreyButtonTr, SpdUiAtlas.TitleGold, fontSize: 22, iconScale: 2, chromeScale: 3);
-        _startButton.Name = "StartButton";
-        _startButton.CustomMinimumSize = new Vector2(166f, 54f);
-        _startButton.Pressed += OnStartPressed;
-        actionRow.AddChild(_startButton);
-
-        _optionsButton = SpdUiAtlas.CreateIconOnlyButton(SpdIconType.Prefs, "游戏选项（自定义种子）", iconScale: 2, chrome: SpdChromeType.GreyButtonTr);
-        _optionsButton.Name = "OptionsButton";
-        _optionsButton.CustomMinimumSize = new Vector2(48f, 54f);
-        _optionsButton.Pressed += OnOptionsPressed;
-        actionRow.AddChild(_optionsButton);
-
-        // 自定义种子/状态提示
-        _seedHintLabel = SpdUiAtlas.CreatePixelLabel(string.Empty, 14, SpdUiAtlas.MutedGrey, HorizontalAlignment.Center);
+        _infoButton = Btn(_selection, "HeroInfoButton", "", 81, 0, 14, 14, OnInfoPressed, "");
+        Art(_infoButton, "info", 1, 1, 12);
+        _heroDescLabel = Rich(_selection, "");
+        _heroDescLabel.Position = new(20, 15);
+        _heroDescLabel.Size = new(80, 30);
+        _startButton = Btn(_selection, "StartButton", "", 36, 0, 48, 21, OnStartPressed);
+        Art(_startButton, "enter", 5, 3, 15);
+        Text(_startButton, T("scenes.heroselectscene.start"), 21, 0, 26, 21, 9, SpdUiAtlas.TitleGold);
+        var hide = Btn(_selection, "HideHeroUi", "", 16, 0, 20, 21, () => SetUiHidden(true), "");
+        var arrow = Art(hide, "chevron", 4, 4, 12);
+        arrow.PivotOffset = new(6, 6);
+        arrow.RotationDegrees = -90;
+        _optionsButton = Btn(_selection, "OptionsButton", "", 84, 0, 20, 21, () => _options.Visible = !_options.Visible, "");
+        Art(_optionsButton, "prefs", 4, 4, 12);
+        _seedHintLabel = Text(_selection, "", 0, 0, 120, 10, 6);
         _seedHintLabel.Name = "SeedHintLabel";
-        _seedHintLabel.Position = new Vector2(16f, 562f);
-        _seedHintLabel.Size = new Vector2(leftAreaW - 32f, 24f);
-        _uiLayer.AddChild(_seedHintLabel);
-        RefreshSeedHint();
-
-        // 右上角返回标题页按钮
-        var btnExit = SpdUiAtlas.CreateIconOnlyButton(SpdIconType.Exit, "返回标题页 (Esc)", iconScale: 3);
-        btnExit.Name = "BackButton";
-        btnExit.Position = new Vector2(960f - btnExit.CustomMinimumSize.X - 8f, 8f);
-        btnExit.Size = btnExit.CustomMinimumSize;
-        btnExit.Pressed += () =>
+        _options = Box(_selection, "toast_tr_heavy", 104, 0, 58, 85);
+        _options.Hide();
+        void Option(int i, string name, string icon, string label, Action? action)
         {
-            SpdUiAudio.PlayClick(this);
-            GetTree().ChangeSceneToFile(SpdSessionNavigation.TitlePagePath);
-        };
-        _uiLayer.AddChild(btnExit);
+            var b = Btn(_options, name, "", 4, 3 + i * 16, 50, 15, action, "");
+            Art(b, icon, 2, 1, 13);
+            Text(b, label, 17, 0, 33, 15, 6, null, HorizontalAlignment.Left);
+            if (i > 0) Put(_options, new ColorRect { Color = Colors.Black }, 4, 2 + i * 16, 50, 1);
+        }
+        Option(0, "SeedOption", "seed", T("scenes.heroselectscene.custom_seed"), () => { _options.Hide(); OnOptionsPressed(); });
+        Option(1, "DailyOption", "calendar", T("scenes.heroselectscene.daily"), null);
+        Option(2, "ChallengeOption", "challenge_grey", T("windows.wndgame.challenges"), null);
+        Option(3, "RandomOption", "shuffle", T("scenes.heroselectscene.randomize"), () =>
+        {
+            _options.Hide();
+            SelectHero(SpdHeroCatalog.All[Random.Shared.Next(_heroButtons.Count)], true);
+        });
+        Option(4, "RenameOption", "items/scroll_isaz", "重命名英雄", null);
+        Resized += LayoutHero;
+        RefreshSeedHint();
+    }
+
+    private void LayoutHero()
+    {
+        int z = Zoom(Size);
+        var s = Size / z;
+        _uiLayer.Scale = Vector2.One * z;
+        _uiLayer.Size = s;
+        float cx = Math.Max(56, s.X / 6);
+        float y = Math.Clamp(s.Y / 2 - 62, 18, Math.Max(18, s.Y - 157));
+        _heading.Position = new(cx - 75, Math.Max(0, (s.Y - 305) / 2));
+        _exit.Position = new(s.X - 20, 0);
+        for (int i = 0; i < _heroButtons.Count; i++)
+            _heroButtons[i].Button.Position = new(Mathf.Round(cx - 52 + i % 3 * 36), Mathf.Round(y + i / 3 * 31));
+        _selection.Position = new(cx - 60, y + 63);
+        float bottom = s.Y - Math.Clamp((s.Y - 305) / 2, 3, 60) - 22 - _selection.Position.Y;
+        foreach (var b in new[] { _startButton, _optionsButton, _selection.GetNode<Button>("HideHeroUi") })
+            b.Position = new(b.Position.X, bottom);
+        _options.Position = new(104, bottom - 87);
+        _seedHintLabel.Position = new(0, bottom - 11);
+        // 立绘按画幅裁切，遮罩单独覆盖控件列。
+        _splashLeft = Mathf.Max(0, Size.X * 2 / 3 - Size.Y * 8 / 9);
+        _splashRect.Position = new(_uiHidden ? 0 : _splashLeft, 0);
+        _splashRect.Size = new(_uiHidden ? Size.X : Math.Max(Size.X - _splashLeft, Size.Y * 16 / 9), Size.Y);
+        float edge = Math.Max(_splashLeft, (_heroButtons.Max(h => h.Button.GetRect().End.X) + 3) * z);
+        float width = Math.Min(Size.X, edge + Math.Clamp(Size.X / 24, 14 * z, 30 * z));
+        _shade.OffsetRight = width;
+        ((GradientTexture2D)_shade.Texture).FillFrom = new(Math.Min(.98f, edge / width), 0);
     }
 
     private void OnHeroButtonPressed(SpdHeroDefinition hero)
     {
-        SpdUiAudio.PlayClick(this);
-        if (hero.Id == _selectedHero.Id)
-        {
-            OnInfoPressed();
-            return;
-        }
-
-        SelectHero(hero, playFlash: true);
+        if (_hasSelection && hero.Id == _selectedHero.Id) OnInfoPressed();
+        else SelectHero(hero, true);
     }
 
     private void SelectHero(SpdHeroDefinition hero, bool playFlash)
     {
-        _selectedHero = hero;
-        SpdSessionNavigation.SelectedHero = hero;
-
-        var splash = GD.Load<Texture2D>(hero.SplashPath);
-        _splashRect.Texture = splash;
-        _splashFlash = playFlash ? 1.38f : 1.0f;
-        _splashRect.Modulate = new Color(_splashFlash, _splashFlash, _splashFlash, 1f);
-
-        _heroNameLabel.Text = hero.TitleZh;
-        _heroDescLabel.Text = $"[center]{SpdUiAtlas.FormatSpdMarkupToBbcode(hero.ShortDescMarkup)}[/center]";
-
-        foreach (var (item, btn, portrait) in _heroButtons)
-        {
-            var selected = item.Id == hero.Id;
-            var normal = SpdUiAtlas.CreateChromeStyle(
-                selected ? SpdChromeType.WindowSilver : SpdChromeType.GreyButtonTr,
-                pixelScale: 2,
-                modulate: selected ? new Color(1.15f, 1.12f, 0.92f, 1f) : new Color(0.88f, 0.88f, 0.88f, 0.92f),
-                contentMarginX: 4f,
-                contentMarginY: 4f);
-            var hover = SpdUiAtlas.CreateChromeStyle(
-                selected ? SpdChromeType.WindowSilver : SpdChromeType.GreyButtonTr,
-                pixelScale: 2,
-                modulate: new Color(1.2f, 1.2f, 1.05f, 1f),
-                contentMarginX: 4f,
-                contentMarginY: 4f);
-            btn.AddThemeStyleboxOverride("normal", normal);
-            btn.AddThemeStyleboxOverride("hover", hover);
-            btn.AddThemeStyleboxOverride("pressed", hover);
-            portrait.Modulate = selected ? Colors.White : new Color(0.58f, 0.58f, 0.60f, 1f);
-        }
+        _options.Hide();
+        _hasSelection = true;
+        _selection.Show();
+        _selectedHero = SpdSessionNavigation.SelectedHero = hero;
+        _splashRect.Texture = GD.Load<Texture2D>(hero.SplashPath);
+        _splashFlash = playFlash ? 1.38f : 1;
+        var key = "actors.hero.heroclass." + hero.Id;
+        _heroNameLabel.Text = T(key);
+        _heroNameLabel.Position = new(46 - _heroNameLabel.GetThemeFont("font").GetStringSize(T(key), fontSize: 9).X / 2, 0);
+        _heroNameLabel.Size = new(30, 14);
+        _heroNameLabel.HorizontalAlignment = HorizontalAlignment.Center;
+        _infoButton.Position = new(_heroNameLabel.Position.X + 30, 0);
+        _heroDescLabel.Text = "[center]" + SpdUiAtlas.FormatSpdMarkupToBbcode(T(key + "_desc_short")) + "[/center]";
+        foreach (var (item, _, portrait) in _heroButtons) portrait.Modulate = item == hero ? Colors.White : Colors.White.Darkened(.52f);
     }
 
     private void OnInfoPressed()
     {
-        SpdUiAudio.PlayClick(this);
-        var modal = SpdChromeWindow.Create($"{_selectedHero.TitleZh} · 职业详情", SpdIconType.Info, width: 560f, maxHeight: 430f);
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(_selectedHero.FullDescMarkup, 16));
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel(
-            $"初始属性：生命 {_selectedHero.MaxHp}/{_selectedHero.MaxHp}  ·  力量 {_selectedHero.Strength}  ·  武器 {_selectedHero.StartingWeaponZh}",
-            15,
-            SpdUiAtlas.TitleGold));
-        AddChild(modal);
+        _options.Hide();
+        HeroPreview.Open(this, _selectedHero.Id);
     }
 
     private void OnOptionsPressed()
@@ -396,7 +286,7 @@ public partial class HeroSelectPage : Control
 
     private void OnStartPressed()
     {
-        if (!_initialized || _pendingStartRequestId.HasValue)
+        if (!_hasSelection || !_initialized || _pendingStartRequestId.HasValue)
             return;
 
         SpdUiAudio.PlayClick(this);
@@ -436,7 +326,7 @@ public partial class HeroSelectPage : Control
     {
         if (string.IsNullOrWhiteSpace(SpdSessionNavigation.CustomSeedInput))
         {
-            _seedHintLabel.Text = "随机种子：默认（单局自动生成）";
+            _seedHintLabel.Text = string.Empty;
             _optionsButton.Modulate = Colors.White;
         }
         else
@@ -449,7 +339,13 @@ public partial class HeroSelectPage : Control
     private void SetUiHidden(bool hidden)
     {
         _uiHidden = hidden;
-        _uiLayer.Visible = !hidden;
+        _options.Hide();
+        _fade?.Kill();
+        _fade = CreateTween().SetParallel();
+        _fade.TweenProperty(_uiLayer, "modulate:a", hidden ? 0f : 1f, .5);
+        _fade.TweenProperty(_shade, "modulate:a", hidden ? 0f : 1f, .5);
+        _fade.TweenProperty(_splashRect, "position:x", hidden ? 0f : _splashLeft, .5);
+        _fade.TweenProperty(_splashRect, "size:x", hidden ? Size.X : Math.Max(Size.X - _splashLeft, Size.Y * 16 / 9), .5);
     }
 
     private static long? ParseOptionalSeed(string raw)
