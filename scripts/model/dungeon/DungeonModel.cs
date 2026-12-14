@@ -401,11 +401,13 @@ public sealed class DungeonModel : AbstractModel
             _ => 0
         };
 
+        EquipmentStatsSnapshot? stats = null;
         string statSummary;
         if (def.Category == ItemCategory.Weapon)
         {
             var min = EquipmentRules.ComputeWeaponMin(def, effectiveLevel);
             var max = EquipmentRules.ComputeWeaponMax(def, effectiveLevel);
+            stats = new(def.Tier, min, max);
             var extra = def.Reach > 1 ? $" · 射程 {def.Reach}" : (def.DelayFactor < 1f ? " · 极速" : (def.DefenseBonus > 0 ? $" · 防御 +{def.DefenseBonus}" : string.Empty));
             statSummary = item.Identified
                 ? $"伤害 {min}–{max} · 力量需求 {strReq}{extra}"
@@ -415,6 +417,7 @@ public sealed class DungeonModel : AbstractModel
         {
             var drMin = EquipmentRules.ComputeArmorDrMin(def, effectiveLevel);
             var drMax = EquipmentRules.ComputeArmorDrMax(def, effectiveLevel);
+            stats = new(def.Tier, drMin, drMax);
             statSummary = item.Identified
                 ? $"护甲减伤 {drMin}–{drMax} · 力量需求 {strReq}"
                 : $"未鉴定（基础减伤 {drMin}–{drMax} · 力量需求 {strReq}）";
@@ -422,10 +425,16 @@ public sealed class DungeonModel : AbstractModel
         else if (def.Category == ItemCategory.MissileWeapon)
         {
             var sharpBonus = WandAndRingRules.ComputeSharpshootingLevelBonus(belongings);
-            var min = EquipmentRules.ComputeMissileMin(def, Math.Max(0, effectiveLevel + sharpBonus));
-            var max = EquipmentRules.ComputeMissileMax(def, Math.Max(0, effectiveLevel + sharpBonus));
+            var missileLevel = Math.Max(0, effectiveLevel + sharpBonus);
+            var min = EquipmentRules.ComputeMissileMin(def, missileLevel);
+            var max = EquipmentRules.ComputeMissileMax(def, missileLevel);
+            float wear = EquipmentRules.MissileWear(def, effectiveLevel, belongings);
+            int Uses(float durability) => wear > 0 ? (int)MathF.Ceiling(durability / wear) : 0;
+            stats = new(def.Tier, min, max,
+                EquipmentRules.ComputeMissileExcessStrBonusMax(def, missileLevel, hero.EffectiveStrength),
+                Uses(item.Durability), Uses(EquipmentRules.MaxMissileDurability));
             var durPct = (int)MathF.Round(Math.Clamp(item.Durability, 0f, 100f));
-            var durText = EquipmentRules.ComputeMissileDurabilityPerUse(def, effectiveLevel) <= 0f ? "无限耐久" : $"耐久 {durPct}%";
+            var durText = wear <= 0f ? "无限耐久" : $"耐久 {durPct}%";
             statSummary = $"远程伤害 {min}–{max} · 力量需求 {strReq} · {durText}";
         }
         else if (def.Category == ItemCategory.Wand)
@@ -483,7 +492,8 @@ public sealed class DungeonModel : AbstractModel
             boundSlot,
             def.Category == ItemCategory.Wand,
             defaultThrow,
-            aimFlags);
+            aimFlags,
+            stats);
     }
 
     private static ImmutableArray<QuickSlotSnapshot> BuildQuickSlotSnapshots(HeroState hero)

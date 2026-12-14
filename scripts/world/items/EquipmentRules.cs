@@ -179,6 +179,10 @@ public static class EquipmentRules
     public static bool CanMissileSurpriseAttack(ItemDefinition def, int level, int heroStrength) =>
         ComputeMissileEncumbrance(def, level, heroStrength) == 0;
 
+    public static float MissileWear(ItemDefinition def, int level, HeroBelongingsState belongings) =>
+        ComputeMissileDurabilityPerUse(def, level) /
+        MathF.Max(0.25f, WandAndRingRules.ComputeSharpshootingDurabilityMultiplier(belongings));
+
     /// <summary>
     /// 原版 MissileWeapon.durabilityPerUse：baseUses * 1.5^lvl，>= 100 时为无限耐久（0），否则 100/round(usages) + 0.001f。
     /// </summary>

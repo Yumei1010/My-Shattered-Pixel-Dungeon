@@ -102,9 +102,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 dungeonModel.InitializeForRun(context.RunId, hero, floor);
                 scope.MarkMutated();
 
-                dungeonModel.AppendLog(context.RunId, "_欢迎来到破碎的像素地牢！_");
-                dungeonModel.AppendLog(context.RunId, $"_{hero.NameZh}_ 踏入了下水道第 _1_ 层（武器：{hero.WeaponNameZh}，护甲：{hero.ArmorNameZh}）。");
-                dungeonModel.AppendLog(context.RunId, "点击地板移动，按 _I_ 打开背包换装/绑快捷槽，右键或点击空快捷槽可自定义 1–7 键。");
+                dungeonModel.AppendLog(context.RunId, "_你降入了地牢的第1层。_");
 
                 scope.EnterStage("schedule_floor_actors_and_fov");
                 RecomputeHeroFov(floor, hero);
@@ -1016,8 +1014,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         int quantity,
         List<DungeonFeedbackEvent> feedback)
     {
-        if (!hero.Belongings.TrySplitOrRemoveFromBackpack(itemId, quantity, () => dungeon.AllocateItemId(runId), out var dropped, convertToPlaceholderOnEmpty: false) || dropped is null)
-            return (false, 0f, false, RunReasonCodes.InvalidTarget, "无法丢弃指定数量的物品。");
+        if (!hero.Belongings.TryDetachForGround(itemId, quantity, () => dungeon.AllocateItemId(runId), out var dropped, keepPlaceholder: false) || dropped is null)
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "无法放下该物品。");
+
+        if (dropped.DefinitionId == ItemDefinitionId.RingMight)
+            hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
 
         hero.JustMovedThroughDoor = false;
         floor.Items.Add(GroundItemState.FromItemInstance(dropped, hero.Cell));
@@ -1043,15 +1044,18 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (!floor.Size.ContainsCell(targetCell) || targetCell == hero.Cell)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择英雄周围或视线内的有效投掷目标。");
 
-        var sourceStack = hero.Belongings.FindInBackpack(itemId);
+        var sourceStack = hero.Belongings.FindOwnedAnywhere(itemId);
         if (sourceStack is null)
-            return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中未找到指定的投掷物品。");
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "未找到指定的投掷物品。");
 
         var isMissile = sourceStack.Definition.Category == ItemCategory.MissileWeapon;
         var isPotion = sourceStack.Definition.Category == ItemCategory.Potion;
         var isStackedThrow = sourceStack.Quantity > 1;
-        if (!hero.Belongings.TrySplitOrRemoveFromBackpack(itemId, 1, () => dungeon.AllocateItemId(runId), out var thrown, convertToPlaceholderOnEmpty: true) || thrown is null)
+        if (!hero.Belongings.TryDetachForGround(itemId, 1, () => dungeon.AllocateItemId(runId), out var thrown, keepPlaceholder: true) || thrown is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "无法取出投掷物品。");
+
+        if (thrown.DefinitionId == ItemDefinitionId.RingMight)
+            hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
 
         var parentStack = isStackedThrow ? sourceStack : null;
         var def = thrown.Definition;
@@ -1148,8 +1152,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         // 原版 MissileWeapon.decrementDurability（受神射之戒 1.25^bonus 耐久加成减免消耗）
-        var sharpDurMult = MathF.Max(0.25f, WandAndRingRules.ComputeSharpshootingDurabilityMultiplier(hero.Belongings));
-        var durPerUse = EquipmentRules.ComputeMissileDurabilityPerUse(def, thrown.Level) / sharpDurMult;
+        var durPerUse = EquipmentRules.MissileWear(def, thrown.Level, hero.Belongings);
         var survived = true;
         if (durPerUse > 0f)
         {

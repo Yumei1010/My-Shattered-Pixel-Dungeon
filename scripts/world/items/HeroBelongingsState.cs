@@ -413,6 +413,26 @@ public sealed class HeroBelongingsState
         return false;
     }
 
+    // 放下和扔出直接转移所有权，背包满时也不需要中间槽位。
+    public bool TryDetachForGround(int itemId, int quantity, Func<int> allocateItemId,
+        out ItemInstance? detached, bool keepPlaceholder = false)
+    {
+        if (FindInBackpack(itemId) != null)
+            return TrySplitOrRemoveFromBackpack(itemId, quantity, allocateItemId, out detached, keepPlaceholder);
+
+        detached = null;
+        if (quantity != 1 || FindOwnedAnywhere(itemId) is not { Cursed: false, Quantity: 1 } equipped)
+            return false;
+
+        if (EquippedWeapon == equipped) EquippedWeapon = null;
+        else if (EquippedArmor == equipped) EquippedArmor = null;
+        else if (EquippedRing1 == equipped) EquippedRing1 = null;
+        else if (EquippedRing2 == equipped) EquippedRing2 = null;
+        else return false;
+        detached = equipped;
+        return true;
+    }
+
     public bool TryUnequipWeapon(out ItemInstance? unequipped, out string errorZh)
     {
         unequipped = null;

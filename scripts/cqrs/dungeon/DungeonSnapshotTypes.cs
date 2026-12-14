@@ -84,6 +84,9 @@ public sealed record IdentificationEntrySnapshot(
     bool IsKnown,
     ItemSpriteRect SpriteRect);
 
+public sealed record EquipmentStatsSnapshot(int Tier, int Minimum, int Maximum,
+    int ExcessStrengthBonus = 0, int RemainingUses = 0, int MaxUses = 0);
+
 public sealed record ItemSnapshot(
     int ItemId,
     string DefinitionId,
@@ -109,7 +112,8 @@ public sealed record ItemSnapshot(
     int BoundQuickSlot = -1,
     bool IsWand = false,
     bool DefaultThrowAction = false,
-    BallisticaFlags AimCollisionFlags = BallisticaFlags.Projectile);
+    BallisticaFlags AimCollisionFlags = BallisticaFlags.Projectile,
+    EquipmentStatsSnapshot? EquipmentStats = null);
 
 public sealed record HeroSnapshot(
     ActorId ActorId,

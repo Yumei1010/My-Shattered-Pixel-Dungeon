@@ -180,6 +180,48 @@ public sealed class EquipmentAndInventoryTests : IDisposable
     }
 
     [Fact]
+    public async Task EquippedGroundActions_RejectInvalidTargetsAndCurses_ThenTransferOnce()
+    {
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 301002L));
+            var runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "warrior"));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var hero = dungeon.Hero!;
+            var gear = hero.Belongings;
+            var armor = gear.EquippedArmor!;
+            var sword = gear.EquippedWeapon!;
+            var floor = dungeon.CurrentFloor;
+            async Task Send(HeroIntent intent) => await ctx.SendCommandAsync(
+                new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), intent));
+
+            armor.Cursed = true;
+            await Send(HeroIntent.Drop(armor.ItemId));
+            await Send(HeroIntent.Throw(armor.ItemId, hero.Cell + 1));
+            await Send(HeroIntent.Throw(sword.ItemId, hero.Cell));
+            Assert.Same(armor, gear.EquippedArmor);
+            Assert.Same(sword, gear.EquippedWeapon);
+            Assert.DoesNotContain(floor.Items, i => i.ItemId == armor.ItemId || i.ItemId == sword.ItemId);
+            armor.Cursed = false;
+            await Send(HeroIntent.Drop(armor.ItemId));
+            await Send(HeroIntent.Throw(sword.ItemId, hero.Cell + 1));
+            Assert.Null(gear.FindOwnedAnywhere(armor.ItemId));
+            Assert.Null(gear.FindOwnedAnywhere(sword.ItemId));
+            Assert.Single(floor.Items, i => i.ItemId == armor.ItemId && i.Cell == hero.Cell);
+            Assert.Single(floor.Items, i => i.ItemId == sword.ItemId);
+            AssertUniqueItemIdsEverywhere(dungeon);
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+        }
+    }
+
+    [Fact]
     public async Task Item02_DropSplitQuantityConservation_UniqueOwnership_AndCurseLockUntilUpgrade()
     {
         var arch = RunTestArchitecture.CreateWithProductionModule();

@@ -7,6 +7,7 @@ namespace MyShatteredPixelDungeon.scripts.cqrs.run.query.result;
 public sealed record RunSnapshotHeader
 {
     public required RunId RunId { get; init; }
+    public long? RootSeed { get; init; }
     public required long StateRevision { get; init; }
     public required RunLifecycle Lifecycle { get; init; }
     public required FloorId? CurrentFloorId { get; init; }
@@ -21,6 +22,7 @@ public sealed record RunSnapshotHeader
         if (other is null) return false;
 
         return RunId == other.RunId
+               && RootSeed == other.RootSeed
                && StateRevision == other.StateRevision
                && Lifecycle == other.Lifecycle
                && CurrentFloorId == other.CurrentFloorId
@@ -34,6 +36,7 @@ public sealed record RunSnapshotHeader
     {
         var hash = new HashCode();
         hash.Add(RunId);
+        hash.Add(RootSeed);
         hash.Add(StateRevision);
         hash.Add(Lifecycle);
         hash.Add(CurrentFloorId);

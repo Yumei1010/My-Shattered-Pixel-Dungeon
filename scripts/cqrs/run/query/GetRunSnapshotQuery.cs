@@ -1,3 +1,4 @@
+using MyShatteredPixelDungeon.scripts.model.random;
 using GFramework.Core.Extensions;
 using GFramework.Core.Query;
 using GFramework.Core.SourceGenerators.Abstractions.Logging;
@@ -20,9 +21,11 @@ public sealed partial class GetRunSnapshotQuery : AbstractAsyncQuery<RunSnapshot
             return Task.FromResult(RunSnapshotQueryResult.None());
         }
 
+        var random = this.GetModel<RandomModel>();
         var header = new RunSnapshotHeader
         {
             RunId = runId,
+            RootSeed = random?.BoundRunId == runId ? random.RootSeed : null,
             StateRevision = model.StateRevision,
             Lifecycle = model.Lifecycle,
             CurrentFloorId = model.CurrentFloorId,
