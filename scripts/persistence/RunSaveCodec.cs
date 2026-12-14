@@ -13,6 +13,8 @@ using MyShatteredPixelDungeon.scripts.world.random;
 using MyShatteredPixelDungeon.scripts.world.traps;
 using MyShatteredPixelDungeon.scripts.world.visibility;
 
+using MyShatteredPixelDungeon.scripts.simulation.combat;
+
 namespace MyShatteredPixelDungeon.scripts.persistence;
 
 /// <summary>
@@ -53,7 +55,12 @@ public sealed record ValidatedRunSaveCandidate(
         Hero.Hp,
         Hero.MaxHp,
         StateRevision,
-        SavedAtUtc);
+        SavedAtUtc,
+        Hero.EffectiveStrength,
+        Hero.Exp,
+        CombatRules.MaxExpForLevel(Hero.Level),
+        VisitedFloors.Max(f => f.Depth),
+        Convert.ToInt64(RandomStackState.RootSeedHex, 16));
 }
 
 /// <summary>

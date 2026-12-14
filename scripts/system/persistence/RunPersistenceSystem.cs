@@ -18,6 +18,8 @@ using MyShatteredPixelDungeon.scripts.system.run;
 using MyShatteredPixelDungeon.scripts.world.random;
 using MyShatteredPixelDungeon.scripts.world.traps;
 
+using MyShatteredPixelDungeon.scripts.simulation.combat;
+
 namespace MyShatteredPixelDungeon.scripts.system.persistence;
 
 /// <summary>
@@ -57,14 +59,11 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         if (!requestId.IsValid)
             throw new ArgumentException("A valid RequestId is required.", nameof(requestId));
 
-        await _store.DeleteSlotAsync(slotId, cancellationToken).ConfigureAwait(false);
+        var deleted = await _store.DeleteSlotAsync(slotId, cancellationToken).ConfigureAwait(false);
         this.SendEvent(new SaveSlotSummaryReadyEvent(
-            requestId,
-            slotId,
-            HasSave: false,
-            SaveErrorCode.NotFound,
-            Summary: null,
-            DiagnosticMessage: $"Save slot '{slotId}' cleared."));
+            requestId, slotId, HasSave: false,
+            deleted ? SaveErrorCode.NotFound : SaveErrorCode.IoFailure, Summary: null,
+            DiagnosticMessage: deleted ? $"Save slot '{slotId}' cleared." : $"Failed to clear save slot '{slotId}'."));
     }
 
     public async Task SaveActiveRunAsync(
@@ -537,7 +536,12 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
             hero.Hp,
             hero.MaxHp,
             runModel.StateRevision,
-            savedAt);
+            savedAt,
+            hero.EffectiveStrength,
+            hero.Exp,
+            CombatRules.MaxExpForLevel(hero.Level),
+            visitedDtos.Max(f => f.Depth),
+            Convert.ToInt64(randomState.RootSeedHex, 16));
 
         return (doc, summary);
     }

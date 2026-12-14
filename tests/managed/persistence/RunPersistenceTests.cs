@@ -45,6 +45,16 @@ public sealed class RunPersistenceTests : IDisposable
     }
 
     [Fact]
+    public async Task DeleteSlot_ReportsBackupFailureAndPreservesPrimary()
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        await File.WriteAllTextAsync(store.GetPrimaryPath("slot_1"), "saved run");
+        Directory.CreateDirectory(store.GetBackupPath("slot_1"));
+        Assert.False(await store.DeleteSlotAsync("slot_1"));
+        Assert.Equal("saved run", await File.ReadAllTextAsync(store.GetPrimaryPath("slot_1")));
+    }
+
+    [Fact]
     public async Task Save01_SaveAndLoadIntoFreshArchitecture_ContinuesSameInputSequenceBitIdentically()
     {
         var store = new AtomicFileRunSaveStore(_tempDir);
@@ -83,6 +93,12 @@ public sealed class RunPersistenceTests : IDisposable
             Assert.NotNull(saveEvent);
             Assert.True(saveEvent!.Success, saveEvent.DiagnosticMessage);
             Assert.Equal(SaveErrorCode.None, saveEvent.ErrorCode);
+            var summary = await store.ReadSummaryAsync("slot_1");
+            Assert.True(summary.Success, summary.DiagnosticMessage);
+            Assert.Equal(saveEvent.Summary, summary.Value);
+            Assert.Equal(Convert.ToInt64(rngAtSave.RootSeedHex, 16), summary.Value!.Seed);
+            Assert.True(summary.Value.DeepestDepth >= summary.Value.Depth);
+            Assert.Equal(snapA!.Hero.Exp, summary.Value.Exp);
             // 写盘不得改动业务状态版本或消耗规则随机数。
             Assert.Equal(revBeforeSave, ctxA.GetModel<RunModel>()!.StateRevision);
             Assert.Equal(rngAtSave, ctxA.GetModel<RandomModel>()!.CaptureStack(runId));

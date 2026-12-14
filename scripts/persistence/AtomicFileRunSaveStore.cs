@@ -144,11 +144,19 @@ public sealed class AtomicFileRunSaveStore : IRunSaveStore
         if (!IsValidSlotId(slotId))
             return Task.FromResult(false);
 
-        var removed = false;
-        removed |= TryDeleteQuietly(GetPrimaryPath(slotId));
-        removed |= TryDeleteQuietly(GetBackupPath(slotId));
-        removed |= TryDeleteQuietly(GetTempPath(slotId));
-        return Task.FromResult(removed);
+        // 保留主存档直到辅助文件清理成功。
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            File.Delete(GetTempPath(slotId));
+            File.Delete(GetBackupPath(slotId));
+            File.Delete(GetPrimaryPath(slotId));
+            return Task.FromResult(true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return Task.FromResult(false);
+        }
     }
 
     public static bool IsValidSlotId(string? slotId)

@@ -27,7 +27,12 @@ public sealed record SaveSlotSummary(
     int Hp,
     int MaxHp,
     long StateRevision,
-    string SavedAtUtc);
+    string SavedAtUtc,
+    int Strength,
+    int Exp,
+    int MaxExp,
+    int DeepestDepth,
+    long Seed);
 
 public sealed record SaveReadResult<T>(
     bool Success,
