@@ -39,6 +39,7 @@ dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj
 | `tests/godot/application_cqrs_smoke.gd` | 基础 CQRS、请求关联、页面重入和退出 | `SMOKE PASS` |
 | `tests/godot/asset_preview_smoke.gd` | 角色动画、图集、整数缩放、音频与页面重入 | `ASSET PREVIEW SMOKE PASS` |
 | `tests/godot/title_background_preview_smoke.gd` | 标题淡隐、恢复点击隔离、缩放与退出重入 | `TITLE BACKGROUND PREVIEW SMOKE PASS` |
+| `tests/godot/menu_layers_smoke.gd` | 局外设置与语言、日志、职业页签、二级弹窗逐层返回 | `MENU LAYERS SMOKE PASS` |
 | `tools/assets/verify_shattered_slice.gd` | 原图、音频和 SpriteFrames 帧序列 | `SLICE PASS` |
 | `tools/assets/verify_actor_frames.gd` | 完整生物 SpriteFrames、每槽位裁片与基础时序 | `ACTOR FRAMES LOAD PASS` |
 | `tools/assets/verify_art_resources.gd` | 全量美术原图、裁片、九宫格、TileSet 与火焰序列 | `ART RESOURCES LOAD PASS` |
@@ -54,9 +55,51 @@ CI 在 main / dev 的推送与拉取请求中运行素材哈希、托管测试�
 & $godot --path . --resolution 960x600 --script res://tools/capture/asset_preview_capture.gd -- --output-dir artifacts/a-002
 & $godot --path . --resolution 960x600 --script res://tools/capture/desktop_ui_capture.gd
 & $godot --path . --resolution 960x600 --script res://tests/godot/title_background_preview_smoke.gd -- --capture
+& $godot --path . --resolution 1920x1017 --rendering-method gl_compatibility --script res://tests/godot/menu_layers_smoke.gd -- --capture
 ```
 
-截图需要图形渲染器。标题对照可使用 `1920x1017`；依据见[标题视觉专题](research/title-page-visuals.md)。图形交互测试会移动鼠标，结束时恢复位置。截图默认写入 `artifacts/a-002/`、`artifacts/desktop-ui/` 和 `artifacts/title-background-preview/`。
+截图需要图形渲染器。局外截图写入 `artifacts/menu-*.png`，1920×1017 默认 3×，旧[标题视觉专题](research/title-page-visuals.md)采用 2×。标题图形交互测试会移动鼠标，结束时恢复位置。其他截图默认写入 `artifacts/a-002/`、`artifacts/desktop-ui/` 和 `artifacts/title-background-preview/`。
+
+## 在 Godot 中调整标题页
+
+沿用 Bladesmith-2048 的 Page、Menu、Panel 拆分。固定布局保存在场景中，打开场景即可检查。标题页保留已有入口路径。
+
+| 调整目标 | 编辑入口 |
+|---|---|
+| 背景、音乐、前景组合 | [title_page.tscn](../scenes/ui/spd/title_page.tscn) |
+| 菜单宽度、各行纵向锚点、单个按钮图标、边角控件 | [title_menu.tscn](../scenes/ui/menu/title_menu/title_menu.tscn) 的 Actions、各行 HBoxContainer 及按钮的可编辑子节点 |
+| 七个按钮的图文间距、最小高度 | [title_button.tscn](../scenes/ui/menu/title_menu/title_button.tscn) |
+| 按钮字体、阴影、常态及悬停边框 | [title_button.tres](../scenes/ui/menu/title_menu/title_button.tres) |
+| 标题图、发光层、火焰位置与帧资源 | [title_banner.tscn](../scenes/ui/panel/title_banner/title_banner.tscn) |
+
+菜单按逻辑像素编辑。页面运行时接管 UiLayer 的尺寸和整数缩放，行内按钮由容器分配宽度。调整行距时改对应行的上下锚点或偏移。场景里的中文是预览值，运行时由本地化表填充。火焰播放、发光和视差背景在运行时检查。
+
+保留脚本引用的场景唯一名称，允许在同一场景内重新分组。信号随页面绑定和解绑，业务命令与事件订阅留在页面。后续迁移列表时把条目外观做成可预览子场景，由脚本按数据实例化和填充。标题页的新闻、改动、关于弹窗及日志等仍待迁移。
+
+`title_background_preview_smoke.gd` 在加入场景树前检查菜单和按钮实例，再验证运行时缩放、淡隐和输入隔离。
+
+## 进入地牢与选人页
+
+无存档时直接选人。有存档时，[列表](../scenes/ui/menu/start_menu/start_menu.tscn)、[详情](../scenes/ui/panel/saved_run/saved_run_panel.tscn)和[确认框](../scenes/ui/panel/saved_run/confirm_panel.tscn)各自使用独立场景。位置由中心锚点控制，详情和确认框由容器按内容撑开。页面在 [TitlePage.Saves.cs](../scripts/ui/spd/TitlePage.Saves.cs) 绑定存档摘要和命令。单槽新游戏先提示覆盖风险，删除成功后返回标题页。种子显示可再次输入的十进制值，金币显示当前余额。
+
+[选人页](../scenes/ui/spd/hero_select_page.tscn) 的 HeroShade 覆盖最右列头像后开始渐隐，立绘单独按窗口裁切。详情页签按各状态九宫格边距计算图标可用区域。调整皮肤后运行 `menu_layers_smoke.gd` 检查边界。给 `desktop_ui_smoke.gd` 加 `-- --delete-test` 可验证确认删除路径，默认路径验证取消删除和续玩。两者使用相同隔离目录，需依次运行。
+
+## 设置窗口
+
+从 [SettingsMenu](../scenes/ui/menu/settings_menu/settings_menu.tscn) 调整外框和底部标签栏。标题页和地牢共用此场景。单独打开下列场景即可预览对应内容，横屏内容区为 223 × 86 逻辑像素。
+
+| 页签 | 场景 | 已接入的操作 |
+|---|---|---|
+| 显示 | [DisplayPanel](../scenes/ui/panel/settings/display_panel.tscn) | 全屏、亮度、网格、镜头跟随 |
+| 界面 | [InterfacePanel](../scenes/ui/panel/settings/ui_panel.tscn) | 标题页缩放、菜单字体 |
+| 输入 | [InputPanel](../scenes/ui/panel/settings/input_panel.tscn) | 打开键位说明 |
+| 网络 | [NetworkPanel](../scenes/ui/panel/settings/data_panel.tscn) | 新闻检查尚未接入 |
+| 音频 | [AudioPanel](../scenes/ui/panel/settings/audio_panel.tscn) | 音量、静音、后台音乐 |
+| 语言 | [LanguagePanel](../scenes/ui/panel/settings/langs_panel.tscn) | 简中、英文、繁中部分菜单文案及制作名单 |
+
+[通用控件](../scenes/ui/component/settings/) 包含图标标签、按钮、复选框、滑条和共享 Theme。统一调样式时修改原场景或 Theme。单独调整时在 Panel 中编辑实例及其可编辑子节点。复选框只有内部 Toggle 使用从右向左的布局，以保持外层双栏位置。语言格子由 GridContainer 分配宽度。
+
+[SettingsMenu 脚本](../scripts/ui/menu/settings_menu/) 按信号与生命周期、选项绑定、本地化拆分。保留各 Panel 的场景唯一名称，滑条与复选框的实例名对应本地化键。面板切换保留节点实例。上次页签和设置值只在当前进程内保留。按 Tab 轮换页签，Esc 或点击窗外关闭当前层。
 
 ## 工具、日志与生成文件
 

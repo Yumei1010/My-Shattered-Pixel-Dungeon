@@ -14,6 +14,7 @@ R-001 已通过最小 JVM 宿主执行原版 Random / PathFinder / ShadowCaster�
 | [存档与表现](persistence-and-content.md) | 保存、区域、职业、挑战及资源帧 |
 | [首批素材](asset-slice.md) | Warrior / Rat 的帧、时序、锚点和音频 |
 | [标题视觉](title-page-visuals.md) | 标题布局、字体、背景和交互依据 |
+| [桌面 UI 与交互差异](desktop-ui-gaps.md) | 页面路径、输入结果、截图核对项与业务依赖 |
 | [参考数据清单](fixture-manifest.md) | JVM 案例、输入、哈希和比较范围 |
 | [源码文件清单](source-inventory.json) | 1,302 个 Java 文件的路径、Git blob 和大小 |
 

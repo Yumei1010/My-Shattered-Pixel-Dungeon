@@ -119,3 +119,12 @@ M1-02A 在 `scripts/world/random/` 新增无 Godot/GFramework 依赖的纯 C# �
 JVM 工具从固定 Git blob 编译 9 个原版粒子类、PixelParticle 和 ColorMath，保留版权头并写入忽略的 artifacts。最小宿主提供 Visual 运动、无纹理节点、Emitter.Factory 类型及固定中点 Random，执行 14 种 reset 组合，得到 [42 个数值样本](../tests/fixtures/presentation/effect_reference.json)。宿主验证粒子数值，Godot 图形测试验证实际材质像素。
 
 独立预览、数值/生命周期冒烟和 GL Compatibility 材质像素检查通过，覆盖颜色乘加、半透明加色、闪白、隐身和水纹位移。当前交付范围为素材与独立表现资源；游戏接入随业务场景验证。
+
+## 2026-12-14 局外菜单与职业预览
+
+原版 Shattered Pixel Dungeon 4.0.3，固定提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`。Copyright (C) 2012–2015 Oleg Dolya，Copyright (C) 2014–2026 Evan Debenham，GPL-3.0-or-later。沿用已有资源、文案和许可。截图用于核对布局，未打包进游戏。
+
+- `scripts/ui/spd/HeroPreview.cs` 对照 actors/hero/Talent.java、windows/WndHeroInfo.java 的职业与天赋顺序，HeroSelectPage 对照 scenes/HeroSelectScene.java。
+- MenuLayer、MenuWidgets、SettingsMenu（含 scenes/ui/panel/settings 和 scenes/ui/component/settings） 对照 PixelScene、WndSettings、WndTabbed。简繁中文审校和翻译名单来自 messages/Languages.java 的 CHI_SMPL 和 CHI_TRAD。
+- MenuLibrary 对照 scenes/JournalScene.java、windows/WndJournal.java、items/scrolls/Scroll.java 及 scenes/RankingsScene.java。收集进度与排行尚未接入，见[局外对照](research/desktop-menu-screens.md)。
+- TitlePage.Saves.cs 和存档场景对照 scenes/StartScene.java、windows/WndGameInProgress.java 及用户提供的三张入口截图，沿用项目单槽与数值种子。
