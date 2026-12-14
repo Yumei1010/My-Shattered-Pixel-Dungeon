@@ -42,8 +42,10 @@ func _run() -> void:
 	await _wait_rendered_frames(4)
 	if not _capture(abs_dir, output_dir, "settings.png"):
 		return
-	var close_btn := title_page.find_child("ModalCloseButton", true, false) as Button
-	close_btn.emit_signal("pressed")
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	root.push_input(escape)
 	await _wait_rendered_frames(2)
 
 	# 3. 切换到 HeroSelectPage 并设置固定确定种子后截取
@@ -52,12 +54,15 @@ func _run() -> void:
 	var hero_page := await _wait_for_scene_name("HeroSelectPage")
 	if hero_page == null:
 		return
+	(hero_page.find_child("HeroBtn_warrior", true, false) as Button).emit_signal("pressed")
 	await _wait_rendered_frames(15)
 	if not _capture(abs_dir, output_dir, "hero_select.png"):
 		return
 
 	# 设置固定种子以便复现实景地图
 	(hero_page.find_child("OptionsButton", true, false) as Button).emit_signal("pressed")
+	await _wait_rendered_frames(2)
+	(hero_page.find_child("SeedOption", true, false) as Button).emit_signal("pressed")
 	await _wait_rendered_frames(2)
 	var seed_edit := hero_page.find_child("CustomSeedEdit", true, false) as LineEdit
 	seed_edit.text = "20260401"

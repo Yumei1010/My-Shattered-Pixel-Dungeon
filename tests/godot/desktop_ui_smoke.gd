@@ -65,6 +65,32 @@ func _run() -> void:
 
 	_find_button(title_with_save, "PlayButton").emit_signal("pressed")
 	await _wait_frames(3)
+	await _capture_save("list")
+	_find_button(title_with_save, "NewAdventureButton").emit_signal("pressed")
+	await _wait_frames(2)
+	_find_button(title_with_save, "CancelButton").emit_signal("pressed")
+	await _wait_frames(2)
+	_find_button(title_with_save, "SavedRunButton").emit_signal("pressed")
+	await _wait_frames(4)
+	await _capture_save("details")
+	_find_button(title_with_save, "DeleteSavedRunButton").emit_signal("pressed")
+	await _wait_frames(4)
+	await _capture_save("confirm")
+	if "--delete-test" in OS.get_cmdline_user_args():
+		_find_button(title_with_save, "ConfirmButton").emit_signal("pressed")
+		for i in 180:
+			await process_frame
+			if not title_with_save.get("HasCachedSave"):
+				break
+		await _wait_frames(3)
+		if title_with_save.get("HasCachedSave") or title_with_save.find_child("StartMenu", true, false) or not DirAccess.get_files_at(smoke_save_dir).is_empty():
+			_fail("Confirmed deletion did not clear the isolated slot.")
+			return
+		print("SAVE DELETION SMOKE PASS")
+		quit(0)
+		return
+	_find_button(title_with_save, "CancelButton").emit_signal("pressed")
+	await _wait_frames(2)
 	var continue_btn := _find_button(title_with_save, "ContinueSavedRunButton")
 	if continue_btn == null:
 		return
@@ -153,13 +179,10 @@ func _verify_title_page(page: Node) -> bool:
 	if modal == null:
 		_fail("Clicking SettingsButton did not open SpdChromeWindow.")
 		return false
-	var close_btn := _find_button(modal, "ModalCloseButton")
-	if close_btn == null:
-		return false
-	close_btn.emit_signal("pressed")
+	_close_top()
 	await _wait_frames(2)
 	if page.find_child("SpdChromeWindow", true, false) != null:
-		_fail("Settings modal did not close after pressing ModalCloseButton.")
+		_fail("Settings modal did not close after Escape.")
 		return false
 
 	return true
@@ -204,10 +227,12 @@ func _verify_hero_select_and_start(page: Node) -> bool:
 	if info_modal == null:
 		_fail("HeroInfoButton did not open hero info modal.")
 		return false
-	_find_button(info_modal, "ModalCloseButton").emit_signal("pressed")
+	_close_top()
 	await _wait_frames(2)
 
 	_find_button(page, "OptionsButton").emit_signal("pressed")
+	await _wait_frames(2)
+	_find_button(page, "SeedOption").emit_signal("pressed")
 	await _wait_frames(2)
 	var opt_modal := page.find_child("SpdChromeWindow", true, false)
 	if opt_modal == null:
@@ -402,6 +427,19 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	# 通过暂停菜单“保存并返回标题”挂起单局并写盘
 	_find_button(page, "PauseMenuButton").emit_signal("pressed")
 	await _wait_frames(2)
+	_find_button(page, "DungeonSettingsButton").emit_signal("pressed")
+	await _wait_frames(3)
+	var settings := page.find_child("SettingsMenu", true, false)
+	if settings == null or not settings.is_visible_in_tree():
+		_fail("Dungeon settings did not open.")
+		return {}
+	_close_top()
+	await _wait_frames(2)
+	if page.find_child("SettingsMenu", true, false) != null:
+		_fail("Dungeon settings did not close.")
+		return {}
+	_find_button(page, "PauseMenuButton").emit_signal("pressed")
+	await _wait_frames(2)
 	var save_return_btn := _find_button(page, "SaveAndReturnButton")
 	if save_return_btn == null:
 		return {}
@@ -465,3 +503,17 @@ func _wait_frames(count: int) -> void:
 func _fail(message: String) -> void:
 	push_error(message)
 	quit(1)
+
+
+func _capture_save(id: String) -> void:
+	if "--capture" in OS.get_cmdline_user_args():
+		await RenderingServer.frame_post_draw
+		if root.get_texture().get_image().save_png("res://artifacts/save-" + id + ".png") != OK:
+			_fail("Save UI capture failed")
+
+
+func _close_top() -> void:
+	var event := InputEventKey.new()
+	event.keycode = KEY_ESCAPE
+	event.pressed = true
+	root.push_input(event)

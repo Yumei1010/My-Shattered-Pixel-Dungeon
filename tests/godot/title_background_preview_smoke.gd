@@ -16,6 +16,8 @@ func _run() -> void:
 	var original_content_size := root.content_scale_size
 	if DisplayServer.get_name() != "headless":
 		_original_mouse_position = DisplayServer.mouse_get_position()
+	if not _verify_editor_layout():
+		return
 	OS.set_environment("SPD_SAVE_DIR", ProjectSettings.globalize_path(CAPTURE_DIR + "/saves"))
 	if change_scene_to_file(TITLE_SCENE) != OK:
 		_fail("Failed to load TitlePage.")
@@ -35,7 +37,7 @@ func _run() -> void:
 		return
 	settings.pressed.connect(func(): _settings_clicks += 1)
 	var play := page.find_child("PlayButton", true, false) as Button
-	var zoom := 2.0 if root.get_visible_rect().size.x >= 480 and root.get_visible_rect().size.y >= 320 else 1.0
+	var zoom := clampf(floorf(minf(root.get_visible_rect().size.x / 320, root.get_visible_rect().size.y / 190)), 1, 3)
 	if not _check(page.find_child("SupportButton", true, false) == null, "Reference title has one full-width Play button."):
 		return
 	if not _check(absf(play.get_global_rect().size.x - 234.0 * zoom) < 1.0 and absf(play.get_global_rect().size.y - 20.0 * zoom) < 1.0, "Play button does not use reference logical dimensions."):
@@ -78,10 +80,13 @@ func _run() -> void:
 
 	await _click(settings_position)
 	await _frames(3)
-	var close := page.find_child("ModalCloseButton", true, false) as Button
-	if not _check(_settings_clicks == 1 and close != null, "The next ordinary click must still open Settings: clicks=%d hovered=%s position=%s." % [_settings_clicks, str(root.gui_get_hovered_control()), str(settings_position)]):
+	var settings_window := page.find_child("SpdChromeWindow", true, false)
+	if not _check(_settings_clicks == 1 and settings_window != null, "The next ordinary click must still open Settings: clicks=%d hovered=%s position=%s." % [_settings_clicks, str(root.gui_get_hovered_control()), str(settings_position)]):
 		return
-	await _click(close.get_global_rect().get_center())
+	await _click(Vector2(40, 60))
+	await _frames(2)
+	if not _check(page.find_child("SpdChromeWindow", true, false) == null, "Outside click did not close settings."):
+		return
 	await _frames(3)
 
 	# 原进入 / 退出按钮区域与空白区域都可以恢复，不触发导航或退出。
@@ -217,6 +222,25 @@ func _capture(label: String) -> void:
 	var image := root.get_texture().get_image()
 	if image == null or image.is_empty() or image.save_png(CAPTURE_DIR.path_join(label + ".png")) != OK:
 		_fail("Failed to capture title preview: " + label)
+
+
+func _verify_editor_layout() -> bool:
+	# Check the serialized layout before any _Ready callback can build or repair it.
+	var page := (load(TITLE_SCENE) as PackedScene).instantiate()
+	var menu := page.get_node_or_null("UiLayer") as Control
+	var valid := menu != null and not menu.scene_file_path.is_empty()
+	if valid:
+		for action in ["Play", "Rankings", "Journal", "News", "Settings", "Changes", "About"]:
+			var button := menu.get_node_or_null("%" + action + "Button") as Button
+			if button == null or button.scene_file_path.is_empty() or button.theme == null:
+				valid = false
+				break
+			var caption := button.get_node_or_null("%Caption") as Label
+			if caption == null or caption.text.is_empty():
+				valid = false
+				break
+	page.free()
+	return _check(valid, "Title menu and labeled buttons must be editable before entering the tree.")
 
 
 func _check(condition: bool, message: String) -> bool:
