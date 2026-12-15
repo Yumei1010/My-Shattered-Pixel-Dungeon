@@ -463,6 +463,19 @@ public sealed class RunPersistenceTests : IDisposable
         badNextActor["actors"]!["nextActorIdValue"] = 1;
         AssertValidationRejected(badNextActor.ToJsonString());
 
+        // 6. 非正数、超上限与乘积溢出 GridSize 必须返回 ValidationFailed 而非抛未捕获异常
+        foreach (var (badW, badH) in new (int, int)[]
+                 {
+                     (0, 32), (32, 0), (-4, 32), (32, -4),
+                     (257, 32), (32, 257), (100_000, 100_000), (int.MaxValue, int.MaxValue)
+                 })
+        {
+            var badSize = JsonNode.Parse(baseJson)!.AsObject();
+            badSize["dungeon"]!["floors"]![0]!["width"] = badW;
+            badSize["dungeon"]!["floors"]![0]!["height"] = badH;
+            AssertValidationRejected(badSize.ToJsonString());
+        }
+
         // 通过真实 RunPersistenceSystem 加载损坏候选，确认绝不发生半恢复。
         await File.WriteAllTextAsync(store.GetPrimaryPath("invalid_candidate"), badDef.ToJsonString());
         var archB = RunTestArchitecture.CreateWithProductionModule(store);

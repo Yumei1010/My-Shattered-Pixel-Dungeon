@@ -384,9 +384,10 @@ public static class RunSaveCodec
             if (!seenFloors.Add(floorId))
                 return FailValidation($"Duplicate floor entry detected for {floorId}.");
 
-            var size = new GridSize(floorDto.Width, floorDto.Height);
-            if (!size.IsValid || size.Width > 256 || size.Height > 256)
+            if (floorDto.Width is <= 0 or > 256 || floorDto.Height is <= 0 or > 256)
                 return FailValidation($"Floor {floorId} has invalid GridSize ({floorDto.Width}x{floorDto.Height}).");
+
+            var size = new GridSize(floorDto.Width, floorDto.Height);
 
             var expectedLen = size.Length;
             if (floorDto.Terrain.Count != expectedLen
