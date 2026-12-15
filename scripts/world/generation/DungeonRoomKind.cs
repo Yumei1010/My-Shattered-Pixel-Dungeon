@@ -26,7 +26,10 @@ public enum MobKind
     Gnoll = 2,
     Crab = 3,
     Swarm = 4,
-    Goo = 5
+    Goo = 5,
+    Piranha = 6,
+    Mimic = 7,
+    Wraith = 8
 }
 
 public enum GroundItemKind

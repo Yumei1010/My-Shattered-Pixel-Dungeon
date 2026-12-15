@@ -684,6 +684,8 @@ public sealed partial class DungeonGameplaySystem
 
     private static void WakeAndLockIfBoss(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, MobState mob, List<DungeonFeedbackEvent> feedback)
     {
+        if (mob.IsHiddenMimic)
+            RevealHiddenMimic(runId, dungeon, floor, hero, mob, feedback);
         if (mob.AiState == MobAiState.Sleeping)
         {
             mob.AiState = MobAiState.Hunting;

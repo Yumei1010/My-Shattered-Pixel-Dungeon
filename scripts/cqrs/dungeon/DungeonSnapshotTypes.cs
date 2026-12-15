@@ -7,6 +7,7 @@ using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
+using MyShatteredPixelDungeon.scripts.world.plants;
 using MyShatteredPixelDungeon.scripts.world.traps;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.dungeon;
@@ -221,6 +222,17 @@ public sealed record TrapSnapshot(
     string NameZh,
     bool Active);
 
+public sealed record PlantSnapshot(
+    int Cell,
+    PlantKind Kind,
+    string NameZh);
+
+public sealed record GroundHeapSnapshot(
+    int Cell,
+    GroundHeapKind Kind,
+    string NameZh,
+    string HintZh);
+
 public sealed record BossSnapshot(
     ActorId ActorId,
     string NameZh,
@@ -241,7 +253,8 @@ public sealed record MobSnapshot(
     ImmutableArray<BuffSnapshot> Buffs = default,
     bool IsBoss = false,
     bool IsEnraged = false,
-    int PumpedUp = 0)
+    int PumpedUp = 0,
+    bool IsHiddenMimic = false)
 {
     public bool Equals(MobSnapshot? other)
     {
@@ -258,11 +271,12 @@ public sealed record MobSnapshot(
                && IsBoss == other.IsBoss
                && IsEnraged == other.IsEnraged
                && PumpedUp == other.PumpedUp
+               && IsHiddenMimic == other.IsHiddenMimic
                && (Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : Buffs.AsSpan())
                   .SequenceEqual(other.Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : other.Buffs.AsSpan());
     }
 
-    public override int GetHashCode() => HashCode.Combine(ActorId, Kind, Cell, Hp, MaxHp, IsSleeping, PumpedUp);
+    public override int GetHashCode() => HashCode.Combine(ActorId, Kind, Cell, Hp, MaxHp, IsSleeping, PumpedUp, IsHiddenMimic);
 }
 
 public sealed record GroundItemSnapshot(
@@ -300,4 +314,6 @@ public sealed record DungeonViewSnapshot(
     bool IsFloorLocked = false,
     bool BossDefeated = false,
     BossSnapshot? ActiveBoss = null,
-    ImmutableArray<IdentificationEntrySnapshot> IdentificationCatalog = default);
+    ImmutableArray<IdentificationEntrySnapshot> IdentificationCatalog = default,
+    ImmutableArray<PlantSnapshot> KnownPlants = default,
+    ImmutableArray<GroundHeapSnapshot> KnownHeaps = default);

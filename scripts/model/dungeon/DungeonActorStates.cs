@@ -4,6 +4,7 @@ using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.plants;
 using MyShatteredPixelDungeon.scripts.world.traps;
 using MyShatteredPixelDungeon.scripts.world.visibility;
 
@@ -132,16 +133,18 @@ public sealed class MobState
     public bool IsBoss { get; set; }
     public int PumpedUp { get; set; }
     public int SplitGeneration { get; set; }
+    public bool IsHiddenMimic { get; set; }
     public MobAiState AiState { get; set; } = MobAiState.Sleeping;
     public int TargetCell { get; set; } = -1;
     public bool SawHeroLastTurn { get; set; }
     public float NextBuffTickTime { get; set; } = 1.0f;
     public List<ActorBuffState> Buffs { get; } = [];
     public List<ItemInstance> StuckMissiles { get; } = [];
+    public List<ItemInstance> LootItems { get; } = [];
     public bool IsAlive => Hp > 0;
     public bool IsEnraged => Kind == MobKind.Goo && Hp * 2 <= MaxHp;
 
-    public static MobState Create(ActorId actorId, MobKind kind, int cell) => kind switch
+    public static MobState Create(ActorId actorId, MobKind kind, int cell, int depth = 1) => kind switch
     {
         MobKind.Snake => new()
         {
@@ -224,6 +227,58 @@ public sealed class MobState
             DrMax = 2,
             IsBoss = true,
             ExpReward = 10,
+            MaxExpLevel = 29
+        },
+        MobKind.Piranha => new()
+        {
+            ActorId = actorId,
+            Kind = kind,
+            NameZh = "深水食人鱼",
+            Cell = cell,
+            Hp = 10 + Math.Max(1, depth) * 5,
+            MaxHp = 10 + Math.Max(1, depth) * 5,
+            AttackSkill = 20 + Math.Max(1, depth) * 2,
+            DefenseSkill = 10 + Math.Max(1, depth) * 2,
+            DamageMin = Math.Max(1, depth),
+            DamageMax = 4 + Math.Max(1, depth) * 2,
+            DrMax = Math.Max(1, depth),
+            MoveSpeed = 2.0f,
+            ExpReward = 0,
+            MaxExpLevel = 29
+        },
+        MobKind.Mimic => new()
+        {
+            ActorId = actorId,
+            Kind = kind,
+            NameZh = "拟态怪",
+            Cell = cell,
+            Hp = (1 + Math.Max(1, depth)) * 6,
+            MaxHp = (1 + Math.Max(1, depth)) * 6,
+            AttackSkill = 6 + Math.Max(1, depth),
+            DefenseSkill = 2 + Math.Max(1, depth) / 2,
+            DamageMin = 1 + Math.Max(1, depth),
+            DamageMax = 2 + 2 * Math.Max(1, depth),
+            DrMax = 1 + Math.Max(1, depth) / 2,
+            ExpReward = 0,
+            MaxExpLevel = 29,
+            IsHiddenMimic = true
+        },
+        MobKind.Wraith => new()
+        {
+            ActorId = actorId,
+            Kind = kind,
+            NameZh = "怨灵",
+            Cell = cell,
+            Hp = 1,
+            MaxHp = 1,
+            AttackSkill = 10 + Math.Max(1, depth),
+            DefenseSkill = (10 + Math.Max(1, depth)) * 5,
+            DamageMin = 1 + Math.Max(1, depth) / 2,
+            DamageMax = 2 + Math.Max(1, depth),
+            DrMax = 0,
+            Flying = true,
+            AiState = MobAiState.Hunting,
+            ExpReward = 0,
             MaxExpLevel = 29
         },
         _ => new()
@@ -338,12 +393,14 @@ public sealed class FloorRuntimeState
     public bool IsLocked { get; set; }
     public bool BossDefeated { get; set; }
     public Dictionary<int, TrapRuntimeState> Traps { get; } = [];
+    public Dictionary<int, PlantRuntimeState> Plants { get; } = [];
+    public Dictionary<int, GroundHeapState> Heaps { get; } = [];
     public Dictionary<ActorId, MobState> Mobs { get; } = [];
     public List<GroundItemState> Items { get; } = [];
     public int TerrainCacheVersion { get; private set; }
 
     /// <summary>
-    /// 修改单格地形并维护 Trap 归属及派生标志/openSpace 缓存（对应原版 Level.set，GRID-03）。
+    /// 修改单格地形并维护 Trap/Plant 归属及派生标志/openSpace 缓存（对应原版 Level.set，GRID-03）。
     /// </summary>
     public void SetTerrain(int cell, TerrainType terrain)
     {
@@ -353,6 +410,8 @@ public sealed class FloorRuntimeState
         Terrain[cell] = terrain;
         if (!TerrainRules.IsTrapTerrain(terrain))
             Traps.Remove(cell);
+        if (terrain is TerrainType.Water or TerrainType.Chasm || (TerrainRules.GetBaseFlags(terrain) & TerrainFlags.Solid) != 0)
+            Plants.Remove(cell);
 
         if (_flagsCache is not null)
         {

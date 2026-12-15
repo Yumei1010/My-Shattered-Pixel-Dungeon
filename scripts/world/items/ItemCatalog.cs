@@ -210,10 +210,38 @@ public static class ItemCatalog
                 ItemCategory.Waterskin, false, false, true, 0, new(0, 480, 16, 14), QuickSlottable: true),
             new(ItemDefinitionId.Ration, "口粮", "口粮", "干粮一份，食用耗时 3 回合并恢复饱食度。",
                 ItemCategory.Food, true, false, true, 0, new(80, 432, 16, 12), QuickSlottable: true),
+            new(ItemDefinitionId.MysteryMeat, "神秘生肉", "神秘生肉", "从深水食人鱼身上切下的生肉，直接食用恢复 150 饱食度但可能触发未知效果。",
+                ItemCategory.Food, true, false, true, 0, new(0, 432, 15, 11), QuickSlottable: true),
             new(ItemDefinitionId.Gold, "金币", "金币", "地牢通用货币。",
                 ItemCategory.Currency, true, false, true, 0, new(32, 16, 15, 13)),
             new(ItemDefinitionId.Dewdrop, "露珠", "露珠", "清澈的露珠，自动注入水袋或直接回血。",
-                ItemCategory.Dewdrop, true, false, true, 0, new(80, 16, 10, 9))
+                ItemCategory.Dewdrop, true, false, true, 0, new(80, 16, 10, 9)),
+
+            // --- 12 种植物种子（原版 items.png 第 25 行 y=384，10x10）---
+            new(ItemDefinitionId.SeedRotberry, "腐莓种子", "腐莓种子", "掷出后种下腐莓灌木，触发时释放剧毒并重新掉落种子。",
+                ItemCategory.Seed, true, false, true, 0, new(0, 384, 10, 10), QuickSlottable: true),
+            new(ItemDefinitionId.SeedFirebloom, "烈焰花种子", "烈焰花种子", "掷出后种下烈焰花，触发时瞬间引燃目标及周围易燃物。",
+                ItemCategory.Seed, true, false, true, 0, new(16, 384, 10, 10), QuickSlottable: true),
+            new(ItemDefinitionId.SeedSwiftthistle, "迅捷蓟种子", "迅捷蓟种子", "掷出后种下迅捷蓟，踩踏时赋予短时间高速移动（极速）。",
+                ItemCategory.Seed, true, false, true, 0, new(32, 384, 10, 10), QuickSlottable: true),
+            new(ItemDefinitionId.SeedSungrass, "阳草种子", "阳草种子", "掷出后种下阳草，踩踏时赋予持续草药生命回复。",
+                ItemCategory.Seed, true, false, true, 0, new(48, 384, 10, 10), QuickSlottable: true),
+            new(ItemDefinitionId.SeedIcecap, "冰冠花种子", "冰冠花种子", "掷出后种下冰冠花，触发时冰冻 3×3 范围内的生物并扑灭火焰。",
+                ItemCategory.Seed, true, false, true, 0, new(64, 384, 10, 10), QuickSlottable: true),
+            new(ItemDefinitionId.SeedStormvine, "风暴藤种子", "风暴藤种子", "掷出后种下风暴藤，触发时使生物陷入眩晕麻痹与致盲。",
+                ItemCategory.Seed, true, false, true, 0, new(80, 384, 10, 10), QuickSlottable: true),
+            new(ItemDefinitionId.SeedSorrowmoss, "悲伤苔种子", "悲伤苔种子", "掷出后种下悲伤苔，触发时施加剧烈中毒效果。",
+                ItemCategory.Seed, true, false, true, 0, new(96, 384, 10, 10), QuickSlottable: true),
+            new(ItemDefinitionId.SeedMageroyal, "魔皇草种子", "魔皇草种子", "掷出后种下魔皇草，踩踏时净化身上所有负面异常状态。",
+                ItemCategory.Seed, true, false, true, 0, new(112, 384, 10, 10), QuickSlottable: true),
+            new(ItemDefinitionId.SeedEarthroot, "地根草种子", "地根草种子", "掷出后种下地根草，踩踏时在体表凝结坚韧草根护甲祝福。",
+                ItemCategory.Seed, true, false, true, 0, new(128, 384, 10, 10), QuickSlottable: true),
+            new(ItemDefinitionId.SeedStarflower, "星花种子", "星花种子", "掷出后种下星花，踩踏时赋予长时间祝福且有概率返还种子。",
+                ItemCategory.Seed, true, false, true, 0, new(144, 384, 10, 10), QuickSlottable: true),
+            new(ItemDefinitionId.SeedFadeleaf, "消逝叶种子", "消逝叶种子", "掷出后种下消逝叶，触发时将生物随机传送至本层他处。",
+                ItemCategory.Seed, true, false, true, 0, new(160, 384, 10, 10), QuickSlottable: true),
+            new(ItemDefinitionId.SeedBlindweed, "致盲草种子", "致盲草种子", "掷出后种下致盲草，触发时使生物失明并陷入寒意迟缓。",
+                ItemCategory.Seed, true, false, true, 0, new(176, 384, 10, 10), QuickSlottable: true)
         };
 
         Definitions = list.ToDictionary(d => d.Id, StringComparer.Ordinal);
@@ -320,5 +348,21 @@ public static class ItemCatalog
         ItemDefinitionId.WandDisintegration,
         ItemDefinitionId.WandBlastWave,
         ItemDefinitionId.WandPrismaticLight
+    ];
+
+    public static IReadOnlyList<string> AllSeedIds { get; } =
+    [
+        ItemDefinitionId.SeedRotberry,
+        ItemDefinitionId.SeedFirebloom,
+        ItemDefinitionId.SeedSwiftthistle,
+        ItemDefinitionId.SeedSungrass,
+        ItemDefinitionId.SeedIcecap,
+        ItemDefinitionId.SeedStormvine,
+        ItemDefinitionId.SeedSorrowmoss,
+        ItemDefinitionId.SeedMageroyal,
+        ItemDefinitionId.SeedEarthroot,
+        ItemDefinitionId.SeedStarflower,
+        ItemDefinitionId.SeedFadeleaf,
+        ItemDefinitionId.SeedBlindweed
     ];
 }

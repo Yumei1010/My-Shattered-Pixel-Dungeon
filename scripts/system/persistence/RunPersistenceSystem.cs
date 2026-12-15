@@ -15,6 +15,8 @@ using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.system.run;
+using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.plants;
 using MyShatteredPixelDungeon.scripts.world.random;
 using MyShatteredPixelDungeon.scripts.world.traps;
 
@@ -378,6 +380,23 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         Active = tr.Active
                     })
                     .ToList(),
+                Plants = f.Plants.Values
+                    .OrderBy(pl => pl.Cell)
+                    .Select(pl => new PlantSaveDto
+                    {
+                        Cell = pl.Cell,
+                        KindId = PlantCatalog.ToKindId(pl.Kind)
+                    })
+                    .ToList(),
+                Heaps = f.Heaps.Values
+                    .OrderBy(hp => hp.Cell)
+                    .Select(hp => new GroundHeapSaveDto
+                    {
+                        Cell = hp.Cell,
+                        KindId = GroundHeapCatalog.ToKindId(hp.Kind),
+                        Items = hp.Items.Select(ToItemDto).ToList()
+                    })
+                    .ToList(),
                 Mobs = f.Mobs.Values
                     .OrderBy(m => m.ActorId.Value)
                     .Select(m => new MobSaveDto
@@ -401,12 +420,14 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         IsBoss = m.IsBoss,
                         PumpedUp = m.PumpedUp,
                         SplitGeneration = m.SplitGeneration,
+                        IsHiddenMimic = m.IsHiddenMimic,
                         AiStateId = RunSaveCodec.ToMobAiStateId(m.AiState),
                         TargetCell = m.TargetCell,
                         SawHeroLastTurn = m.SawHeroLastTurn,
                         NextBuffTickTime = m.NextBuffTickTime,
                         Buffs = m.Buffs.Select(ToBuffDto).ToList(),
-                        StuckMissiles = m.StuckMissiles.Select(ToItemDto).ToList()
+                        StuckMissiles = m.StuckMissiles.Select(ToItemDto).ToList(),
+                        LootItems = m.LootItems.Select(ToItemDto).ToList()
                     })
                     .ToList(),
                 Items = f.Items

@@ -564,6 +564,8 @@ public sealed partial class DungeonGameplaySystem
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, MobState mob,
         ActorModel actors, SimulationModel simulation, int dmg, string wandNameZh, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
+        if (mob.IsHiddenMimic)
+            RevealHiddenMimic(runId, dungeon, floor, hero, mob, feedback);
         if (mob.AiState == MobAiState.Sleeping)
         {
             mob.AiState = MobAiState.Hunting;

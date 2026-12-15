@@ -12,7 +12,8 @@ public enum ItemCategory
     Dewdrop = 7,
     MissileWeapon = 8,
     Wand = 9,
-    Ring = 10
+    Ring = 10,
+    Seed = 11
 }
 
 /// <summary>
@@ -57,8 +58,23 @@ public static class ItemDefinitionId
     // 消耗品、容器与拾取物
     public const string Waterskin = "waterskin";
     public const string Ration = "ration";
+    public const string MysteryMeat = "mystery_meat";
     public const string Gold = "gold";
     public const string Dewdrop = "dewdrop";
+
+    // 12 种原版植物种子（对应 Generator.Category.SEED / ItemSpriteSheet.SEEDS）
+    public const string SeedRotberry = "seed_rotberry";
+    public const string SeedFirebloom = "seed_firebloom";
+    public const string SeedSwiftthistle = "seed_swiftthistle";
+    public const string SeedSungrass = "seed_sungrass";
+    public const string SeedIcecap = "seed_icecap";
+    public const string SeedStormvine = "seed_stormvine";
+    public const string SeedSorrowmoss = "seed_sorrowmoss";
+    public const string SeedMageroyal = "seed_mageroyal";
+    public const string SeedEarthroot = "seed_earthroot";
+    public const string SeedStarflower = "seed_starflower";
+    public const string SeedFadeleaf = "seed_fadeleaf";
+    public const string SeedBlindweed = "seed_blindweed";
 
     // 12 种完整药剂（对应原版 Generator.Category.POTION.classes 顺序）
     public const string PotionStrength = "potion_strength";

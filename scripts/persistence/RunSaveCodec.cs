@@ -9,6 +9,7 @@ using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.plants;
 using MyShatteredPixelDungeon.scripts.world.random;
 using MyShatteredPixelDungeon.scripts.world.traps;
 using MyShatteredPixelDungeon.scripts.world.visibility;
@@ -452,6 +453,43 @@ public static class RunSaveCodec
                 };
             }
 
+            var seenPlantCells = new HashSet<int>();
+            foreach (var plantDto in floorDto.Plants)
+            {
+                if (!size.ContainsCell(plantDto.Cell))
+                    return FailValidation($"Plant cell {plantDto.Cell} is outside {floorId} bounds.");
+                if (!seenPlantCells.Add(plantDto.Cell))
+                    return FailValidation($"Duplicate plant cell {plantDto.Cell} on {floorId}.");
+                if (!PlantCatalog.TryParseKindId(plantDto.KindId, out var plantKind))
+                    return FailValidation($"Unknown plant kind '{plantDto.KindId}' on {floorId}.");
+
+                floorState.Plants[plantDto.Cell] = new PlantRuntimeState
+                {
+                    Cell = plantDto.Cell,
+                    Kind = plantKind
+                };
+            }
+
+            var seenHeapCells = new HashSet<int>();
+            foreach (var heapDto in floorDto.Heaps)
+            {
+                if (!size.ContainsCell(heapDto.Cell))
+                    return FailValidation($"Heap cell {heapDto.Cell} is outside {floorId} bounds.");
+                if (!seenHeapCells.Add(heapDto.Cell))
+                    return FailValidation($"Duplicate heap cell {heapDto.Cell} on {floorId}.");
+                if (!GroundHeapCatalog.TryParseKindId(heapDto.KindId, out var heapKind))
+                    return FailValidation($"Unknown heap kind '{heapDto.KindId}' on {floorId}.");
+
+                var heapRuntime = new GroundHeapState { Cell = heapDto.Cell, Kind = heapKind };
+                foreach (var hItemDto in heapDto.Items)
+                {
+                    if (!TryValidateItemInstance(hItemDto, seenItemIds, ref maxItemId, out var hItem, out var hErr))
+                        return FailValidation($"Heap at {heapDto.Cell} on {floorId} has invalid item: {hErr}");
+                    heapRuntime.Items.Add(hItem!);
+                }
+                floorState.Heaps[heapDto.Cell] = heapRuntime;
+            }
+
             foreach (var mobDto in floorDto.Mobs)
             {
                 if (mobDto.ActorId <= 0)
@@ -495,12 +533,20 @@ public static class RunSaveCodec
                     stuckMissiles.Add(smItem!);
                 }
 
+                var lootItems = new List<ItemInstance>(mobDto.LootItems.Count);
+                foreach (var lootDto in mobDto.LootItems)
+                {
+                    if (!TryValidateItemInstance(lootDto, seenItemIds, ref maxItemId, out var lootItem, out var lootErr))
+                        return FailValidation($"Mob {mobId} invalid carried loot item: {lootErr}");
+                    lootItems.Add(lootItem!);
+                }
+
                 maxActorId = Math.Max(maxActorId, mobId.Value);
                 var mobRuntime = new MobState
                 {
                     ActorId = mobId,
                     Kind = mobKind,
-                    NameZh = string.IsNullOrWhiteSpace(mobDto.NameZh) ? MobState.Create(mobId, mobKind, mobDto.Cell).NameZh : mobDto.NameZh,
+                    NameZh = string.IsNullOrWhiteSpace(mobDto.NameZh) ? MobState.Create(mobId, mobKind, mobDto.Cell, floorId.Depth).NameZh : mobDto.NameZh,
                     Cell = mobDto.Cell,
                     FacingLeft = mobDto.FacingLeft,
                     Hp = mobDto.Hp,
@@ -517,6 +563,7 @@ public static class RunSaveCodec
                     IsBoss = mobDto.IsBoss,
                     PumpedUp = mobDto.PumpedUp,
                     SplitGeneration = mobDto.SplitGeneration,
+                    IsHiddenMimic = mobDto.IsHiddenMimic,
                     AiState = aiState,
                     TargetCell = mobDto.TargetCell,
                     SawHeroLastTurn = mobDto.SawHeroLastTurn,
@@ -524,6 +571,7 @@ public static class RunSaveCodec
                 };
                 mobRuntime.Buffs.AddRange(mobBuffs);
                 mobRuntime.StuckMissiles.AddRange(stuckMissiles);
+                mobRuntime.LootItems.AddRange(lootItems);
                 floorState.Mobs[mobId] = mobRuntime;
             }
 
@@ -649,6 +697,9 @@ public static class RunSaveCodec
         MobKind.Crab => "crab",
         MobKind.Swarm => "swarm",
         MobKind.Goo => "goo",
+        MobKind.Piranha => "piranha",
+        MobKind.Mimic => "mimic",
+        MobKind.Wraith => "wraith",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported MobKind.")
     };
 
@@ -662,6 +713,9 @@ public static class RunSaveCodec
             case "crab": kind = MobKind.Crab; return true;
             case "swarm": kind = MobKind.Swarm; return true;
             case "goo": kind = MobKind.Goo; return true;
+            case "piranha": kind = MobKind.Piranha; return true;
+            case "mimic": kind = MobKind.Mimic; return true;
+            case "wraith": kind = MobKind.Wraith; return true;
             default: kind = default; return false;
         }
     }

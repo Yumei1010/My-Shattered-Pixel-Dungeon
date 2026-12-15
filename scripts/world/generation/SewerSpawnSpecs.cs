@@ -1,11 +1,24 @@
 using System.Collections.Immutable;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.plants;
 using MyShatteredPixelDungeon.scripts.world.traps;
 
 namespace MyShatteredPixelDungeon.scripts.world.generation;
 
-public readonly record struct MobSpawnSpec(MobKind Kind, int Cell);
+public readonly record struct MobSpawnSpec(
+    MobKind Kind,
+    int Cell,
+    int DepthScale = 0,
+    bool HiddenMimic = false,
+    ImmutableArray<GroundItemSpec> CarriedLoot = default);
+
+public readonly record struct PlantSpawnSpec(PlantKind Kind, int Cell);
+
+public readonly record struct GroundHeapSpec(
+    GroundHeapKind Kind,
+    int Cell,
+    ImmutableArray<GroundItemSpec> Items);
 
 public readonly record struct GroundItemSpec(
     GroundItemKind Kind,
@@ -33,7 +46,7 @@ public readonly record struct GroundItemSpec(
 }
 
 /// <summary>
-/// 确定性生成的单层下水道静态拓扑与初始刷怪/掉落清单（纯值结构，无 Godot 依赖）。
+/// 确定性生成的单层下水道静态拓扑与初始刷怪/掉落/植物/宝箱清单（纯值结构，无 Godot 依赖）。
 /// </summary>
 public sealed record SewerFloorData(
     int Depth,
@@ -47,4 +60,6 @@ public sealed record SewerFloorData(
     ImmutableArray<MobSpawnSpec> MobSpawns,
     ImmutableArray<GroundItemSpec> GroundItems,
     ImmutableArray<TrapSpawnSpec> Traps = default,
-    bool IsBossFloor = false);
+    bool IsBossFloor = false,
+    ImmutableArray<PlantSpawnSpec> PlantSpawns = default,
+    ImmutableArray<GroundHeapSpec> HeapSpawns = default);

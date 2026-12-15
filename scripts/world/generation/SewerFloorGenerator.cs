@@ -14,6 +14,7 @@ using MyShatteredPixelDungeon.scripts.model.world;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.pathfinding;
+using MyShatteredPixelDungeon.scripts.world.plants;
 using MyShatteredPixelDungeon.scripts.world.random;
 using MyShatteredPixelDungeon.scripts.world.traps;
 
@@ -172,38 +173,136 @@ public static class SewerFloorGenerator
             var mobs = GenerateMobSpawns(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, depth, rng, reserved);
             if (mobs.Count < 4) continue;
             var items = GenerateGroundItems(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, mobs, depth, rng, reserved);
-            AssignRoomRewards(floor, distances, items);
+            var plants = new List<PlantSpawnSpec>();
+            var heaps = new List<GroundHeapSpec>();
+            PopulateRoomEntitiesAndRewards(floor, terrain, distances, depth, rng, mobs, items, plants, heaps);
             var variance = new byte[size.Length];
             for (int i = 0; i < variance.Length; i++) variance[i] = (byte)rng.NextInt(100);
             return new(depth, seed, size, [.. terrain], [.. variance], map.EntranceCell, map.ExitCell,
-                [.. rooms], [.. mobs], [.. items], [.. traps]);
+                [.. rooms], [.. mobs], [.. items], [.. traps], IsBossFloor: false, [.. plants], [.. heaps]);
         }
         throw new InvalidOperationException($"No traversable sewer floor for seed {seed}, depth {depth} after 32 attempts.");
     }
 
-    // 房间奖励复用本层掉落配额，优先满足指定类别，避免重复投放或把必需品锁进不可达区域。
-    private static void AssignRoomRewards(PaintedSewerFloor floor, ImmutableArray<int> distances, List<GroundItemSpec> items)
+    // 将 PaintedSewerFloor.Content 落地为真实植物、食人鱼、宝箱、墓碑、拟态怪及房间奖励。
+    private static void PopulateRoomEntitiesAndRewards(
+        PaintedSewerFloor floor,
+        TerrainType[] terrain,
+        ImmutableArray<int> distances,
+        int depth,
+        IRandomStream rng,
+        List<MobSpawnSpec> mobs,
+        List<GroundItemSpec> items,
+        List<PlantSpawnSpec> plants,
+        List<GroundHeapSpec> heaps)
     {
         var assigned = new HashSet<int>();
         var occupied = floor.Traps.Select(t => t.Cell).ToHashSet();
-        foreach (var slot in floor.Content.OrderBy(c => c.Kind is RoomContentKind.StudyPrize
-                     or RoomContentKind.TombPrize or RoomContentKind.RingPrize))
+        var mobCells = mobs.Select(m => m.Cell).ToHashSet();
+        var heapCells = new HashSet<int>();
+        var plantCells = new HashSet<int>();
+
+        foreach (var slot in floor.Content.OrderBy(c => c.Kind is RoomContentKind.StudyPrize or RoomContentKind.RingPrize))
         {
-            if (distances[slot.Cell] == GridPathfinder.UnreachableDistance || occupied.Contains(slot.Cell)) continue;
-            int index = items.FindIndex(item => !assigned.Contains(item.Cell) && (slot.Kind switch
+            if (occupied.Contains(slot.Cell))
+                continue;
+
+            switch (slot.Kind)
             {
-                RoomContentKind.TombGold => item.Kind == GroundItemKind.Gold,
-                RoomContentKind.Potion => ItemCatalog.Get(item.ResolvedDefinitionId).Category == ItemCategory.Potion,
-                RoomContentKind.Scroll => ItemCatalog.Get(item.ResolvedDefinitionId).Category == ItemCategory.Scroll,
-                RoomContentKind.StudyPrize or RoomContentKind.TombPrize or RoomContentKind.RingPrize
-                    => item.Kind == GroundItemKind.Equipment,
-                _ => false
-            }));
-            if (index < 0) continue;
-            items[index] = items[index] with { Cell = slot.Cell };
-            assigned.Add(slot.Cell);
-            occupied.Add(slot.Cell);
+                case RoomContentKind.Plant:
+                    if (terrain[slot.Cell] is not (TerrainType.Water or TerrainType.Chasm)
+                        && (TerrainRules.GetBaseFlags(terrain[slot.Cell]) & TerrainFlags.Passable) != 0
+                        && plantCells.Add(slot.Cell))
+                    {
+                        plants.Add(new PlantSpawnSpec(PlantCatalog.RollStandardPlant(rng), slot.Cell));
+                    }
+                    break;
+
+                case RoomContentKind.Piranha:
+                    if (terrain[slot.Cell] == TerrainType.Water && mobCells.Add(slot.Cell))
+                    {
+                        mobs.Add(new MobSpawnSpec(MobKind.Piranha, slot.Cell, DepthScale: depth));
+                    }
+                    break;
+
+                case RoomContentKind.Chest:
+                    if (distances[slot.Cell] != GridPathfinder.UnreachableDistance && heapCells.Add(slot.Cell))
+                    {
+                        var prize = RollRoomPrizeItem(slot.Cell, depth, rng, preferGold: false);
+                        heaps.Add(new GroundHeapSpec(GroundHeapKind.Chest, slot.Cell, [prize]));
+                        occupied.Add(slot.Cell);
+                    }
+                    break;
+
+                case RoomContentKind.Mimic:
+                    if (distances[slot.Cell] != GridPathfinder.UnreachableDistance && mobCells.Add(slot.Cell))
+                    {
+                        var primaryPrize = RollRoomPrizeItem(slot.Cell, depth, rng, preferGold: false);
+                        var mimicBonus = RollRoomPrizeItem(slot.Cell, depth, rng, preferGold: rng.NextInt(5) == 0);
+                        mobs.Add(new MobSpawnSpec(MobKind.Mimic, slot.Cell, DepthScale: depth, HiddenMimic: true, CarriedLoot: [primaryPrize, mimicBonus]));
+                        occupied.Add(slot.Cell);
+                    }
+                    break;
+
+                case RoomContentKind.TombPrize:
+                    if (distances[slot.Cell] != GridPathfinder.UnreachableDistance && heapCells.Add(slot.Cell))
+                    {
+                        var tombPrize = RollRoomPrizeItem(slot.Cell, depth, rng, preferGold: false);
+                        heaps.Add(new GroundHeapSpec(GroundHeapKind.Tomb, slot.Cell, [tombPrize]));
+                        occupied.Add(slot.Cell);
+                    }
+                    break;
+
+                case RoomContentKind.TombGold:
+                    if (distances[slot.Cell] != GridPathfinder.UnreachableDistance && heapCells.Add(slot.Cell))
+                    {
+                        var tombGold = new GroundItemSpec(GroundItemKind.Gold, rng.NextInt(15, 45), slot.Cell, ItemDefinitionId.Gold, 0, true, false);
+                        heaps.Add(new GroundHeapSpec(GroundHeapKind.Tomb, slot.Cell, [tombGold]));
+                        occupied.Add(slot.Cell);
+                    }
+                    break;
+
+                case RoomContentKind.Potion:
+                case RoomContentKind.Scroll:
+                case RoomContentKind.StudyPrize:
+                case RoomContentKind.RingPrize:
+                {
+                    if (distances[slot.Cell] == GridPathfinder.UnreachableDistance)
+                        break;
+                    int index = items.FindIndex(item => !assigned.Contains(item.Cell) && (slot.Kind switch
+                    {
+                        RoomContentKind.Potion => ItemCatalog.Get(item.ResolvedDefinitionId).Category == ItemCategory.Potion,
+                        RoomContentKind.Scroll => ItemCatalog.Get(item.ResolvedDefinitionId).Category == ItemCategory.Scroll,
+                        RoomContentKind.StudyPrize or RoomContentKind.RingPrize => item.Kind == GroundItemKind.Equipment,
+                        _ => false
+                    }));
+                    if (index < 0) break;
+                    items[index] = items[index] with { Cell = slot.Cell };
+                    assigned.Add(slot.Cell);
+                    occupied.Add(slot.Cell);
+                    break;
+                }
+            }
         }
+    }
+
+    private static GroundItemSpec RollRoomPrizeItem(int cell, int depth, IRandomStream rng, bool preferGold)
+    {
+        if (preferGold)
+            return new GroundItemSpec(GroundItemKind.Gold, rng.NextInt(25, 65), cell, ItemDefinitionId.Gold, 0, true, false);
+
+        return rng.NextInt(5) switch
+        {
+            0 => new GroundItemSpec(GroundItemKind.Gold, rng.NextInt(30, 75), cell, ItemDefinitionId.Gold, 0, true, false),
+            1 => new GroundItemSpec(GroundItemKind.Equipment, 1, cell,
+                ItemCatalog.AllWandIds[rng.NextInt(ItemCatalog.AllWandIds.Count)], rng.NextInt(3) == 0 ? 1 : 0, false, rng.NextInt(5) == 0),
+            2 => new GroundItemSpec(GroundItemKind.Equipment, 1, cell,
+                ItemCatalog.AllRingIds[rng.NextInt(ItemCatalog.AllRingIds.Count)], rng.NextInt(3) == 0 ? 1 : 0, false, rng.NextInt(5) == 0),
+            3 => new GroundItemSpec(GroundItemKind.Equipment, 1, cell,
+                rng.NextInt(2) == 0 ? ItemDefinitionId.ArmorLeather : ItemDefinitionId.Shortsword, rng.NextInt(3) == 0 ? 1 : 0, false, rng.NextInt(5) == 0),
+            _ => new GroundItemSpec(GroundItemKind.Equipment, 1, cell,
+                ItemCatalog.AllPotionIds[rng.NextInt(ItemCatalog.AllPotionIds.Count)], 0, false, false)
+        };
     }
 
     /// <summary>

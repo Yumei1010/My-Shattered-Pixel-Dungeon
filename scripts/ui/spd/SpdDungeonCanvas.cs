@@ -5,6 +5,7 @@ using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
+using MyShatteredPixelDungeon.scripts.world.plants;
 using MyShatteredPixelDungeon.scripts.world.tiles;
 using MyShatteredPixelDungeon.scripts.world.traps;
 
@@ -37,6 +38,9 @@ public sealed partial class SpdDungeonCanvas : Control
     private Texture2D _crabSheet = null!;
     private Texture2D _swarmSheet = null!;
     private Texture2D _gooSheet = null!;
+    private Texture2D _piranhaSheet = null!;
+    private Texture2D _mimicSheet = null!;
+    private Texture2D _wraithSheet = null!;
     private readonly Dictionary<string, Texture2D> _heroSheets = [];
 
     private DungeonViewSnapshot? _snapshot;
@@ -122,6 +126,9 @@ public sealed partial class SpdDungeonCanvas : Control
         _crabSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "crab.png");
         _swarmSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "swarm.png");
         _gooSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "goo.png");
+        _piranhaSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "piranha.png");
+        _mimicSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "mimic.png");
+        _wraithSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "wraith.png");
     }
 
     public void ApplySnapshot(DungeonViewSnapshot snapshot, bool snapCamera = false)
@@ -480,6 +487,24 @@ public sealed partial class SpdDungeonCanvas : Control
             }
         }
 
+        // 1b2. 可见/已探索植物（原版 terrain_features.png 第 7 行）
+        if (!snap.KnownPlants.IsDefaultOrEmpty)
+        {
+            foreach (var plant in snap.KnownPlants)
+            {
+                var px = plant.Cell % mapW;
+                var py = plant.Cell / mapW;
+                if (px < minX || px > maxX || py < minY || py > maxY)
+                    continue;
+
+                var (pCol, pRow) = PlantCatalog.GetAtlasTileCoords(plant.Kind);
+                var dst = new Rect2(origin.X + px * tilePx, origin.Y + py * tilePx, tilePx, tilePx);
+                var src = new Rect2(pCol * TileBaseSize, pRow * TileBaseSize, TileBaseSize, TileBaseSize);
+                var tint = snap.Visible[plant.Cell] ? Colors.White : FogMemoryModulate;
+                DrawTextureRectRegion(_terrainFeatures, dst, src, tint);
+            }
+        }
+
         // 1c. Boss 粘咕蓄力范围警示格（仅高亮不被石柱阻挡的双向 Ballistica 危险格）
         foreach (var mob in snap.VisibleMobs)
         {
@@ -529,6 +554,27 @@ public sealed partial class SpdDungeonCanvas : Control
             DrawRect(hRect, hColor, filled: false, width: 2f);
         }
 
+        // 3a. 地面容器堆（宝箱、金锁宝箱、水晶宝箱、古旧墓碑、骸骨堆）
+        if (!snap.KnownHeaps.IsDefaultOrEmpty)
+        {
+            foreach (var heap in snap.KnownHeaps)
+            {
+                var hx = heap.Cell % mapW;
+                var hy = heap.Cell / mapW;
+                if (hx < minX || hx > maxX || hy < minY || hy > maxY)
+                    continue;
+
+                var vis = snap.Visible[heap.Cell];
+                var tint = vis ? Colors.White : FogMemoryModulate;
+                var r = GroundHeapCatalog.GetSpriteRect(heap.Kind);
+                var drawW = r.Width * (_tileZoom * 0.88f);
+                var drawH = r.Height * (_tileZoom * 0.88f);
+                var cx = origin.X + (hx + 0.5f) * tilePx;
+                var cy = origin.Y + (hy + 0.55f) * tilePx;
+                DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, new Rect2(cx - drawW * 0.5f, cy - drawH * 0.5f, drawW, drawH), new Rect2(r.X, r.Y, r.Width, r.Height), tint);
+            }
+        }
+
         // 3. 地面物品（金币、露珠、治疗药水、口粮）
         var itemBob = MathF.Sin(_animClock * 3.2f) * 1.5f;
         foreach (var item in snap.KnownItems)
@@ -567,13 +613,13 @@ public sealed partial class SpdDungeonCanvas : Control
                 var pulseY = MathF.Sin(_animClock * 16f) * 2.5f;
                 DrawString(SpdUiAtlas.PixelFont, center + new Vector2(-10f, -tilePx * 0.78f + pulseY), warnText, HorizontalAlignment.Center, 24f, 16, new Color(1.0f, 0.24f, 0.34f, 1f));
             }
-            else if (mob.IsSleeping)
+            else if (mob.IsSleeping && !mob.IsHiddenMimic)
             {
                 var zOff = MathF.Sin(_animClock * 2.4f + mob.ActorId.Value) * 3f;
                 DrawString(SpdUiAtlas.PixelFont, center + new Vector2(6f, -tilePx * 0.55f + zOff), "z", HorizontalAlignment.Left, -1, 13, new Color(0.75f, 0.88f, 1.0f, 0.85f));
             }
 
-            if (mob.Hp < mob.MaxHp)
+            if (mob.Hp < mob.MaxHp && !mob.IsHiddenMimic)
             {
                 var barW = tilePx * 0.78f;
                 var barH = 5f;
@@ -778,11 +824,32 @@ public sealed partial class SpdDungeonCanvas : Control
             MobKind.Crab => (_crabSheet, 16, 16),
             MobKind.Swarm => (_swarmSheet, 16, 16),
             MobKind.Goo => (_gooSheet, 20, 14),
+            MobKind.Piranha => (_piranhaSheet, 12, 16),
+            MobKind.Mimic => (_mimicSheet, 16, 16),
+            MobKind.Wraith => (_wraithSheet, 14, 15),
             _ => (_ratSheet, 16, 15)
         };
 
         int frameIdx;
-        if (mob.IsSleeping)
+        if (mob.Kind == MobKind.Mimic)
+        {
+            if (mob.IsHiddenMimic)
+            {
+                ReadOnlySpan<int> mimicHide = [1, 1, 1, 1, 1, 2];
+                frameIdx = mimicHide[((int)(_animClock * 1.2f)) % mimicHide.Length];
+            }
+            else
+            {
+                ReadOnlySpan<int> mimicIdle = [3, 3, 3, 4, 4];
+                frameIdx = mimicIdle[((int)(_animClock * 5f)) % mimicIdle.Length];
+            }
+        }
+        else if (mob.Kind == MobKind.Piranha)
+        {
+            ReadOnlySpan<int> piranhaIdle = [0, 1, 2, 1];
+            frameIdx = mob.IsSleeping ? 0 : piranhaIdle[((int)(_animClock * 6f)) % piranhaIdle.Length];
+        }
+        else if (mob.IsSleeping)
         {
             frameIdx = 0;
         }

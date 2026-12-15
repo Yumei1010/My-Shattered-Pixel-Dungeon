@@ -7,6 +7,7 @@ using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.simulation.combat;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
+using MyShatteredPixelDungeon.scripts.world.plants;
 using MyShatteredPixelDungeon.scripts.world.traps;
 
 namespace MyShatteredPixelDungeon.scripts.model.dungeon;
@@ -63,9 +64,16 @@ public sealed class DungeonModel : AbstractModel
         var maxItemId = 0;
         foreach (var item in firstFloor.Items)
             maxItemId = Math.Max(maxItemId, item.ItemId);
+        foreach (var heap in firstFloor.Heaps.Values)
+            foreach (var hItem in heap.Items)
+                maxItemId = Math.Max(maxItemId, hItem.ItemId);
         foreach (var mob in firstFloor.Mobs.Values)
+        {
             foreach (var stuck in mob.StuckMissiles)
                 maxItemId = Math.Max(maxItemId, stuck.ItemId);
+            foreach (var loot in mob.LootItems)
+                maxItemId = Math.Max(maxItemId, loot.ItemId);
+        }
         foreach (var item in hero.Belongings.EnumerateAllOwned())
             maxItemId = Math.Max(maxItemId, item.ItemId);
         NextItemId = maxItemId + 1;
@@ -254,7 +262,7 @@ public sealed class DungeonModel : AbstractModel
             visibleMobs.Add(new MobSnapshot(
                 mob.ActorId,
                 mob.Kind,
-                mob.NameZh,
+                mob.IsHiddenMimic ? "宝箱" : mob.NameZh,
                 mob.Cell,
                 mob.FacingLeft,
                 mob.Hp,
@@ -263,7 +271,8 @@ public sealed class DungeonModel : AbstractModel
                 BuildBuffSnapshots(mob.Buffs),
                 mob.IsBoss,
                 mob.IsEnraged,
-                mob.PumpedUp));
+                mob.PumpedUp,
+                mob.IsHiddenMimic));
         }
 
         var knownTraps = ImmutableArray.CreateBuilder<TrapSnapshot>();
@@ -276,6 +285,28 @@ public sealed class DungeonModel : AbstractModel
 
             var def = TrapCatalog.Get(trap.Kind);
             knownTraps.Add(new TrapSnapshot(trap.Cell, trap.Kind, def.NameZh, trap.Active));
+        }
+
+        var knownPlants = ImmutableArray.CreateBuilder<PlantSnapshot>();
+        foreach (var plant in floor.Plants.Values)
+        {
+            if (!visited[plant.Cell] && !visible[plant.Cell] && !mapped[plant.Cell])
+                continue;
+
+            knownPlants.Add(new PlantSnapshot(plant.Cell, plant.Kind, PlantCatalog.GetNameZh(plant.Kind)));
+        }
+
+        var knownHeaps = ImmutableArray.CreateBuilder<GroundHeapSnapshot>();
+        foreach (var heap in floor.Heaps.Values)
+        {
+            if (!visited[heap.Cell] && !visible[heap.Cell] && !mapped[heap.Cell])
+                continue;
+
+            knownHeaps.Add(new GroundHeapSnapshot(
+                heap.Cell,
+                heap.Kind,
+                GroundHeapCatalog.GetNameZh(heap.Kind),
+                GroundHeapCatalog.BuildHintZh(heap)));
         }
 
         var idTable = Hero.Belongings.Identification;
@@ -381,7 +412,9 @@ public sealed class DungeonModel : AbstractModel
             floor.IsLocked,
             floor.BossDefeated,
             activeBoss,
-            idCatalogSnap);
+            idCatalogSnap,
+            knownPlants.ToImmutable(),
+            knownHeaps.ToImmutable());
     }
 
     private static ItemSnapshot BuildItemSnapshot(ItemInstance item, HeroState hero, bool isEquipped)

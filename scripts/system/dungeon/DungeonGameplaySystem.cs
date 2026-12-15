@@ -21,6 +21,7 @@ using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
 using MyShatteredPixelDungeon.scripts.world.pathfinding;
+using MyShatteredPixelDungeon.scripts.world.plants;
 using MyShatteredPixelDungeon.scripts.world.random;
 using MyShatteredPixelDungeon.scripts.world.traps;
 using MyShatteredPixelDungeon.scripts.world.visibility;
@@ -87,7 +88,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 var floor = BuildFloorRuntimeState(context.RunId, depth: 1, simModel.Now, randomModel, dungeonModel, actorModel);
                 var profile = HeroClassProfiles.GetOrDefault(heroClassId);
                 var heroActorId = actorModel.AllocateActorId(context.RunId);
-                var nextStarterItemId = floor.Items.Count + 1;
+                var nextStarterItemId = ComputeMaxItemIdOnFloor(floor) + 1;
                 var hero = new HeroState
                 {
                     ActorId = heroActorId,
@@ -254,6 +255,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             case HeroIntentKind.WaitTurn:
                 hero.JustMovedThroughDoor = false;
+                TryOpenHeapAtCell(runId, dungeon, floor, hero, actors, simulation, hero.Cell, rng, feedback);
                 TryPickupAtCell(runId, dungeon, floor, hero, hero.Cell, feedback);
                 return (true, 1.0f, false, null, null);
 
@@ -398,12 +400,19 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var fromPt = floor.Size.CellToPoint(hero.Cell);
         var toPt = floor.Size.CellToPoint(targetCell);
 
-        // 1. 目标格有存活怪物 -> 近战攻击（遵循武器攻速、力量需求与超重惩罚）！
+        // 1. 目标格有存活怪物 -> 若为伪装拟态怪则触碰惊醒反击，否则近战攻击！
         var targetMob = FindAliveMobAt(floor, targetCell);
         if (targetMob is not null)
         {
             if (toPt.X < fromPt.X) hero.FacingLeft = true;
             else if (toPt.X > fromPt.X) hero.FacingLeft = false;
+
+            if (targetMob.IsHiddenMimic)
+            {
+                hero.JustMovedThroughDoor = false;
+                InteractWithHiddenMimic(runId, dungeon, floor, hero, targetMob, rng, feedback);
+                return (true, 1.0f, false, null, null);
+            }
 
             var equippedWeapon = hero.EquippedWeapon;
             var wasInvisible = BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
@@ -462,11 +471,28 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, targetCell, targetCell, 1, "露珠"));
                 }
             }
+            else if (rng.NextInt(12) == 0)
+            {
+                var seedKind = PlantCatalog.RollStandardPlant(rng);
+                floor.Items.Add(new GroundItemState
+                {
+                    ItemId = dungeon.AllocateItemId(runId),
+                    Kind = GroundItemKind.Equipment,
+                    DefinitionId = PlantCatalog.ToSeedDefinitionId(seedKind),
+                    Quantity = 1,
+                    Identified = true,
+                    Cell = targetCell
+                });
+            }
         }
 
+        TryOpenHeapAtCell(runId, dungeon, floor, hero, actors, simulation, targetCell, rng, feedback);
         TryPickupAtCell(runId, dungeon, floor, hero, targetCell, feedback);
         if (!BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))
+        {
+            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, targetCell, rng, feedback);
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, targetCell, rng, feedback);
+        }
 
         if (hero.IsAlive)
         {
@@ -733,6 +759,32 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             floor.Items.Add(GroundItemState.FromItemInstance(rewardInst, mob.Cell));
             return;
         }
+
+        // 食人鱼必掉神秘生肉；拟态怪掉落全部携带战利品。
+        if (mob.Kind == MobKind.Piranha)
+        {
+            floor.Items.Add(new GroundItemState
+            {
+                ItemId = dungeon.AllocateItemId(runId),
+                Kind = GroundItemKind.Ration,
+                DefinitionId = ItemDefinitionId.MysteryMeat,
+                Quantity = 1,
+                Identified = true,
+                Cell = mob.Cell
+            });
+            return;
+        }
+
+        if (mob.Kind == MobKind.Mimic)
+        {
+            foreach (var loot in mob.LootItems)
+                floor.Items.Add(GroundItemState.FromItemInstance(loot, mob.Cell));
+            mob.LootItems.Clear();
+            return;
+        }
+
+        if (mob.Kind == MobKind.Wraith)
+            return;
 
         var wealthMult = WandAndRingRules.ComputeWealthDropMultiplier(hero.Belongings);
 
@@ -1009,6 +1061,21 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return (true, EquipmentRules.FoodEatTime, false, null, null);
         }
 
+        if (item.DefinitionId == ItemDefinitionId.MysteryMeat)
+            return ConsumeMysteryMeat(runId, dungeon, hero, itemId, rng, feedback);
+
+        if (item.Definition.Category == ItemCategory.Seed && PlantCatalog.TryFromSeedDefinitionId(item.DefinitionId, out var seedPlantKind))
+        {
+            hero.Belongings.TryDetachForGround(itemId, 1, () => dungeon.AllocateItemId(runId), out var plantedSeed, keepPlaceholder: true);
+            if (plantedSeed is not null)
+            {
+                hero.JustMovedThroughDoor = false;
+                PlantOrTriggerSeed(runId, dungeon, floor, hero, actors, simulation, plantedSeed, seedPlantKind, hero.Cell, rng, feedback);
+                dungeon.TouchMutation(runId);
+                return (true, 1.0f, false, null, null);
+            }
+        }
+
         return (false, 0f, false, RunReasonCodes.InvalidTarget, $"{item.FormatDisplayNameZh(hero.Belongings.Identification)} 不能直接使用。");
     }
 
@@ -1088,15 +1155,27 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return (true, EquipmentRules.ThrowTime, false, null, null);
         }
 
+        // 投掷种子：在落点种下对应植物（若落点已有生物则立即触发）。
+        if (def.Category == ItemCategory.Seed && PlantCatalog.TryFromSeedDefinitionId(def.Id, out var thrownPlantKind))
+        {
+            PlantOrTriggerSeed(runId, dungeon, floor, hero, actors, simulation, thrown, thrownPlantKind, hitCell, rng, feedback);
+            dungeon.TouchMutation(runId);
+            return (true, EquipmentRules.ThrowTime, false, null, null);
+        }
+
         var targetMob = FindAliveMobAt(floor, hitCell);
         if (!isMissile || targetMob is null)
         {
             floor.Items.Add(GroundItemState.FromItemInstance(thrown, hitCell));
             dungeon.AppendLog(runId, $"你将 _{thrown.FormatDisplayNameZh(hero.Belongings.Identification)}_ 掷向了远处。");
+            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
             dungeon.TouchMutation(runId);
             return (true, EquipmentRules.ThrowTime, false, null, null);
         }
+
+        if (targetMob.IsHiddenMimic)
+            RevealHiddenMimic(runId, dungeon, floor, hero, targetMob, feedback);
 
         // 命中判定（距离 1 为 0.5x，距离 >= 2 为 1.5x；融合精准/神射/狂怒之戒与隐形突袭）
         var wasInvisible = BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
@@ -1299,7 +1378,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     return SimulationStepDirective.Continue();
                 }
 
-                var mobCost = RunMobTurn(runId, dungeon, floor, hero, actors, mob, rng, feedback);
+                var mobCost = RunMobTurn(runId, dungeon, floor, hero, actors, simulation, mob, rng, feedback);
                 if (mob.IsAlive)
                     actors.UpdateTime(runId, mob.ActorId, ActorTimeRules.SpendConstant(entry.Time, mobCost));
 
@@ -1482,10 +1561,24 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         FloorRuntimeState floor,
         HeroState hero,
         ActorModel actors,
+        SimulationModel simulation,
         MobState mob,
         IRandomStream rng,
         List<DungeonFeedbackEvent> feedback)
     {
+        // 伪装中的拟态怪保持静止隐藏，直到被英雄触碰、攻击或施加异常状态才显形。
+        if (mob.IsHiddenMimic)
+            return 1.0f;
+
+        // 原版 Piranha.act：离水或浮空立即暴毙并掉落神秘生肉。
+        if (mob.Kind == MobKind.Piranha && (floor.Terrain[mob.Cell] != TerrainType.Water || mob.Flying))
+        {
+            mob.Hp = 0;
+            dungeon.AppendLog(runId, "_深水食人鱼_ 脱离水面挣扎片刻后死去了！");
+            HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
+            return 1.0f;
+        }
+
         // 冰冻或麻痹状态下的怪物本回合无法行动（等待状态自然衰减或受击破冰）
         if (BuffRules.HasBuff(mob.Buffs, BuffKind.Frost) || BuffRules.HasBuff(mob.Buffs, BuffKind.Paralysis))
             return 1.0f;
@@ -1525,7 +1618,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (!floor.Size.ContainsPoint(nx, ny)) continue;
                 var cand = floor.Size.PointToCell(nx, ny);
                 var cFlags = TerrainRules.GetBaseFlags(floor.Terrain[cand]);
-                var allowed = (cFlags & TerrainFlags.Passable) != 0 || (mob.Flying && (cFlags & TerrainFlags.Avoid) != 0);
+                var allowed = mob.Kind == MobKind.Piranha
+                    ? floor.Terrain[cand] == TerrainType.Water
+                    : (cFlags & TerrainFlags.Passable) != 0 || (mob.Flying && (cFlags & TerrainFlags.Avoid) != 0);
                 if (!allowed || cand == hero.Cell || FindAliveMobAt(floor, cand) is not null) continue;
                 var d = ChebyshevDistance(floor.Size, cand, hero.Cell);
                 if (d > bestDist)
@@ -1541,7 +1636,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (floor.Terrain[bestCell] == TerrainType.Door)
                     floor.SetTerrain(bestCell, TerrainType.OpenDoor);
                 if (!mob.Flying)
+                {
+                    TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, bestCell, rng, feedback);
                     TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, bestCell, rng, feedback);
+                }
                 dungeon.TouchMutation(runId);
                 return moveTime;
             }
@@ -1633,9 +1731,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
             if (mob.TargetCell >= 0 && mob.TargetCell != mob.Cell)
             {
-                var passable = BuildMobPassableMask(floor, hero.Cell, mob.Cell, mob.TargetCell, mob.Flying);
+                var passable = mob.Kind == MobKind.Piranha
+                    ? BuildPiranhaWaterPassableMask(floor, hero.Cell, mob.Cell, mob.TargetCell)
+                    : BuildMobPassableMask(floor, hero.Cell, mob.Cell, mob.TargetCell, mob.Flying);
                 var nextCell = _pathfinder.GetStep(floor.Size, mob.Cell, mob.TargetCell, passable);
-                if (nextCell is { } step && step != hero.Cell && FindAliveMobAt(floor, step) is null)
+                if (nextCell is { } step && step != hero.Cell && FindAliveMobAt(floor, step) is null
+                    && (mob.Kind != MobKind.Piranha || floor.Terrain[step] == TerrainType.Water))
                 {
                     FaceTowards(floor.Size, mob, step);
                     mob.Cell = step;
@@ -1646,7 +1747,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, step, step));
                     }
                     if (!mob.Flying)
+                    {
+                        TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, step, rng, feedback);
                         TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, step, rng, feedback);
+                    }
                     dungeon.TouchMutation(runId);
                     return moveTime;
                 }
@@ -1664,9 +1768,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             if (mob.TargetCell >= 0 && mob.TargetCell != mob.Cell)
             {
-                var passable = BuildMobPassableMask(floor, hero.Cell, mob.Cell, mob.TargetCell, mob.Flying);
+                var passable = mob.Kind == MobKind.Piranha
+                    ? BuildPiranhaWaterPassableMask(floor, hero.Cell, mob.Cell, mob.TargetCell)
+                    : BuildMobPassableMask(floor, hero.Cell, mob.Cell, mob.TargetCell, mob.Flying);
                 var nextCell = _pathfinder.GetStep(floor.Size, mob.Cell, mob.TargetCell, passable);
-                if (nextCell is { } step && step != hero.Cell && FindAliveMobAt(floor, step) is null)
+                if (nextCell is { } step && step != hero.Cell && FindAliveMobAt(floor, step) is null
+                    && (mob.Kind != MobKind.Piranha || floor.Terrain[step] == TerrainType.Water))
                 {
                     FaceTowards(floor.Size, mob, step);
                     mob.Cell = step;
@@ -1675,7 +1782,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     if (mob.Cell == mob.TargetCell)
                         mob.TargetCell = -1;
                     if (!mob.Flying)
+                    {
+                        TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, step, rng, feedback);
                         TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, step, rng, feedback);
+                    }
                     dungeon.TouchMutation(runId);
                     return moveTime;
                 }
@@ -1690,14 +1800,20 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 {
                     var next = floor.Size.PointToCell(pt.X + dx, pt.Y + dy);
                     var nextFlags = TerrainRules.GetBaseFlags(floor.Terrain[next]);
-                    var stepAllowed = (nextFlags & TerrainFlags.Passable) != 0
-                                      || (mob.Flying && (nextFlags & TerrainFlags.Avoid) != 0);
+                    var stepAllowed = mob.Kind == MobKind.Piranha
+                        ? floor.Terrain[next] == TerrainType.Water
+                        : (nextFlags & TerrainFlags.Passable) != 0 || (mob.Flying && (nextFlags & TerrainFlags.Avoid) != 0);
                     if (next != hero.Cell && FindAliveMobAt(floor, next) is null && stepAllowed)
                     {
                         FaceTowards(floor.Size, mob, next);
                         mob.Cell = next;
                         if (floor.Terrain[next] == TerrainType.Door)
                             floor.SetTerrain(next, TerrainType.OpenDoor);
+                        if (!mob.Flying)
+                        {
+                            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, next, rng, feedback);
+                            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, next, rng, feedback);
+                        }
                         if (!mob.Flying)
                             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, next, rng, feedback);
                         dungeon.TouchMutation(runId);
@@ -1901,12 +2017,71 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
         }
 
+        var localItemSeq = 1;
+        int AllocFloorItemId() => dungeon.HasActiveDungeon ? dungeon.AllocateItemId(runId) : localItemSeq++;
+
+        if (!data.PlantSpawns.IsDefaultOrEmpty)
+        {
+            foreach (var plantSpec in data.PlantSpawns)
+            {
+                state.Plants[plantSpec.Cell] = new PlantRuntimeState
+                {
+                    Cell = plantSpec.Cell,
+                    Kind = plantSpec.Kind
+                };
+            }
+        }
+
+        if (!data.HeapSpawns.IsDefaultOrEmpty)
+        {
+            foreach (var heapSpec in data.HeapSpawns)
+            {
+                var heap = new GroundHeapState { Cell = heapSpec.Cell, Kind = heapSpec.Kind };
+                if (!heapSpec.Items.IsDefaultOrEmpty)
+                {
+                    foreach (var itemSpec in heapSpec.Items)
+                    {
+                        var inst = new ItemInstance
+                        {
+                            ItemId = AllocFloorItemId(),
+                            DefinitionId = itemSpec.ResolvedDefinitionId,
+                            Quantity = itemSpec.Quantity,
+                            Level = itemSpec.Level,
+                            Identified = itemSpec.Identified,
+                            Cursed = itemSpec.Cursed
+                        };
+                        inst.InitializeMagicState();
+                        heap.Items.Add(inst);
+                    }
+                }
+                state.Heaps[heapSpec.Cell] = heap;
+            }
+        }
+
         var initialBuffTick = MathF.Floor(simNow) + 1.0f;
         foreach (var mobSpec in data.MobSpawns)
         {
             var actorId = actors.AllocateActorId(runId);
-            var mob = MobState.Create(actorId, mobSpec.Kind, mobSpec.Cell);
+            var mob = MobState.Create(actorId, mobSpec.Kind, mobSpec.Cell, mobSpec.DepthScale > 0 ? mobSpec.DepthScale : depth);
+            mob.IsHiddenMimic = mobSpec.HiddenMimic;
             mob.NextBuffTickTime = initialBuffTick;
+            if (!mobSpec.CarriedLoot.IsDefaultOrEmpty)
+            {
+                foreach (var lootSpec in mobSpec.CarriedLoot)
+                {
+                    var lootInst = new ItemInstance
+                    {
+                        ItemId = AllocFloorItemId(),
+                        DefinitionId = lootSpec.ResolvedDefinitionId,
+                        Quantity = lootSpec.Quantity,
+                        Level = lootSpec.Level,
+                        Identified = lootSpec.Identified,
+                        Cursed = lootSpec.Cursed
+                    };
+                    lootInst.InitializeMagicState();
+                    mob.LootItems.Add(lootInst);
+                }
+            }
             state.Mobs[actorId] = mob;
         }
 
@@ -1914,7 +2089,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             var inst = new ItemInstance
             {
-                ItemId = dungeon.HasActiveDungeon ? dungeon.AllocateItemId(runId) : state.Items.Count + 1,
+                ItemId = AllocFloorItemId(),
                 DefinitionId = itemSpec.ResolvedDefinitionId,
                 Quantity = itemSpec.Quantity,
                 Level = itemSpec.Level,
@@ -1926,6 +2101,24 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         return state;
+    }
+
+    private static int ComputeMaxItemIdOnFloor(FloorRuntimeState floor)
+    {
+        var maxId = 0;
+        foreach (var it in floor.Items)
+            maxId = Math.Max(maxId, it.ItemId);
+        foreach (var heap in floor.Heaps.Values)
+            foreach (var it in heap.Items)
+                maxId = Math.Max(maxId, it.ItemId);
+        foreach (var mob in floor.Mobs.Values)
+        {
+            foreach (var it in mob.StuckMissiles)
+                maxId = Math.Max(maxId, it.ItemId);
+            foreach (var it in mob.LootItems)
+                maxId = Math.Max(maxId, it.ItemId);
+        }
+        return maxId;
     }
 
     private void RebuildActorScheduleForCurrentFloor(

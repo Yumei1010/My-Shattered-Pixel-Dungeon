@@ -142,12 +142,14 @@ public sealed record MobSaveDto
     public bool IsBoss { get; init; }
     public int PumpedUp { get; init; }
     public int SplitGeneration { get; init; }
+    public bool IsHiddenMimic { get; init; }
     public string AiStateId { get; init; } = string.Empty;
     public int TargetCell { get; init; }
     public bool SawHeroLastTurn { get; init; }
     public float NextBuffTickTime { get; init; } = 1.0f;
     public List<ActorBuffSaveDto> Buffs { get; init; } = [];
     public List<ItemInstanceSaveDto> StuckMissiles { get; init; } = [];
+    public List<ItemInstanceSaveDto> LootItems { get; init; } = [];
 }
 
 public sealed record GroundItemSaveDto
@@ -176,6 +178,19 @@ public sealed record TrapSaveDto
     public bool Active { get; init; } = true;
 }
 
+public sealed record PlantSaveDto
+{
+    public int Cell { get; init; }
+    public string KindId { get; init; } = string.Empty;
+}
+
+public sealed record GroundHeapSaveDto
+{
+    public int Cell { get; init; }
+    public string KindId { get; init; } = string.Empty;
+    public List<ItemInstanceSaveDto> Items { get; init; } = [];
+}
+
 public sealed record FloorSaveDto
 {
     public int Depth { get; init; }
@@ -194,6 +209,8 @@ public sealed record FloorSaveDto
     public List<bool> Visited { get; init; } = [];
     public List<bool> Mapped { get; init; } = [];
     public List<TrapSaveDto> Traps { get; init; } = [];
+    public List<PlantSaveDto> Plants { get; init; } = [];
+    public List<GroundHeapSaveDto> Heaps { get; init; } = [];
     public List<MobSaveDto> Mobs { get; init; } = [];
     public List<GroundItemSaveDto> Items { get; init; } = [];
 }
