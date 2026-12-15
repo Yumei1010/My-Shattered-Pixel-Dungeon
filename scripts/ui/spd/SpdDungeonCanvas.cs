@@ -439,14 +439,14 @@ public sealed partial class SpdDungeonCanvas : Control
                 var tint = isVisible ? Colors.White : FogMemoryModulate;
                 var dst = new Rect2(origin.X + x * tilePx, origin.Y + y * tilePx, tilePx, tilePx);
 
-                if (terrainSpan[pos] == TerrainType.Water)
+                if (terrainSpan[pos] is TerrainType.Water or TerrainType.CustomDecoWater)
                 {
                     var u = ((x * 8 + waterScroll) % 16f);
                     var v = ((y * 8 + waterScroll * 0.7f) % 16f);
                     DrawTextureRectRegion(_waterTexture, dst, new Rect2(u, v, 16f, 16f), tint);
                 }
 
-                var tileIdx = DungeonTileSheetRules.ResolveTerrainTile(snap.Size, terrainSpan, varianceSpan, pos);
+                var tileIdx = DungeonTileSheetRules.ResolveTerrainTile(snap.Size, terrainSpan, varianceSpan, pos, snap.Depth);
                 if (tileIdx != DungeonTileSheetRules.NullTile && tileIdx != DungeonTileSheetRules.Water)
                 {
                     var (col, row) = DungeonTileSheetRules.IndexToAtlasCoords(tileIdx);

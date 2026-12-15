@@ -54,6 +54,35 @@ public static class DungeonTileSheetRules
     // 积水（16 槽位，+1 上/+2 右/+4 下/+8 左 地面拼接）
     public static readonly int Water = Xy(1, 3);
 
+    // 平面图块（flat=true，用于详情图标及 Locked/UnlockedExit 直映）
+    public static readonly int FlatWalls = Xy(1, 4);
+    public static readonly int FlatWall = FlatWalls + 0;
+    public static readonly int FlatWallDeco = FlatWalls + 1;
+    public static readonly int FlatBookshelf = FlatWalls + 2;
+    public static readonly int FlatWallAlt = FlatWalls + 4;
+    public static readonly int FlatWallDecoAlt = FlatWalls + 5;
+    public static readonly int FlatBookshelfAlt = FlatWalls + 6;
+    public static readonly int FlatDoor = FlatWalls + 8;
+    public static readonly int FlatDoorOpen = FlatWalls + 9;
+    public static readonly int FlatDoorLocked = FlatWalls + 10;
+    public static readonly int FlatDoorCrystal = FlatWalls + 11;
+    public static readonly int UnlockedExit = FlatWalls + 12;
+    public static readonly int LockedExit = FlatWalls + 13;
+
+    public static readonly int FlatOther = Xy(1, 5);
+    public static readonly int FlatAlchemyPot = FlatOther + 0;
+    public static readonly int FlatBarricade = FlatOther + 1;
+    public static readonly int FlatHighGrass = FlatOther + 2;
+    public static readonly int FlatFurrowedGrass = FlatOther + 3;
+    public static readonly int FlatHighGrassAlt = FlatOther + 5;
+    public static readonly int FlatFurrowedAlt = FlatOther + 6;
+    public static readonly int FlatStatue = FlatOther + 8;
+    public static readonly int FlatStatueSp = FlatOther + 9;
+    public static readonly int FlatRegionDeco = FlatOther + 10;
+    public static readonly int FlatRegionDecoAlt = FlatOther + 11;
+    public static readonly int FlatMineCrystal = FlatOther + 12;
+    public static readonly int FlatMineBoulder = FlatOther + 12;
+
     // 立面墙（下层）
     public static readonly int RaisedWall = Xy(1, 6);
     public static readonly int RaisedWallDeco = RaisedWall + 4;
@@ -81,13 +110,17 @@ public static class DungeonTileSheetRules
     public static readonly int RaisedStatueSp = RaisedAlchemyPot + 9;
     public static readonly int RaisedRegionDeco = RaisedAlchemyPot + 10;
     public static readonly int RaisedRegionDecoAlt = RaisedAlchemyPot + 11;
+    public static readonly int RaisedMineCrystalBlue1 = RaisedAlchemyPot + 12;
+    public static readonly int RaisedMineBoulder = RaisedAlchemyPot + 12;
 
     // 墙顶拼接（上层，+1 右/+2 右下/+4 左下/+8 左 非墙）
     public static readonly int WallInternal = Xy(1, 10);
+    public static readonly int WallInternalDeco = WallInternal + 16;
     public static readonly int WallInternalWooden = WallInternal + 32;
 
     // 墙檐与侧门檐（上层，+1 右下/+2 左下 非墙）
     public static readonly int WallOverhang = Xy(1, 13);
+    public static readonly int WallOverhangDeco = WallOverhang + 4;
     public static readonly int WallOverhangWooden = WallOverhang + 8;
     public static readonly int DoorSidewaysOverhang = WallOverhang + 16;
     public static readonly int DoorSidewaysOverhangClosed = WallOverhang + 20;
@@ -113,6 +146,8 @@ public static class DungeonTileSheetRules
     public static readonly int StatueSpOverhang = AlchemyPotOverhang + 9;
     public static readonly int RegionDecoOverhang = AlchemyPotOverhang + 10;
     public static readonly int RegionDecoAltOverhang = AlchemyPotOverhang + 11;
+    public static readonly int MineCrystalOverhangBlue = AlchemyPotOverhang + 12;
+    public static readonly int MineBoulderOverhang = AlchemyPotOverhang + 12;
 
     public static (int Col, int Row) IndexToAtlasCoords(int tileIndex) =>
         (tileIndex % SheetColumns, tileIndex / SheetColumns);
@@ -132,22 +167,28 @@ public static class DungeonTileSheetRules
     public static bool IsDoorTile(TerrainType? tile) => tile is
         TerrainType.Door or TerrainType.OpenDoor or TerrainType.LockedDoor or TerrainType.HeroLockedDoor or TerrainType.CrystalDoor;
 
-    public static bool IsWaterStitchable(TerrainType? tile) => tile is
-        TerrainType.Empty or TerrainType.Grass or TerrainType.EmptyWell or
-        TerrainType.Entrance or TerrainType.Exit or TerrainType.Embers or
-        TerrainType.Barricade or TerrainType.HighGrass or TerrainType.FurrowedGrass or
-        TerrainType.SecretTrap or TerrainType.Trap or TerrainType.InactiveTrap or
-        TerrainType.EmptyDeco or TerrainType.CustomDeco or TerrainType.Well or
-        TerrainType.Statue or TerrainType.RegionDeco or TerrainType.Alchemy or
-        TerrainType.CustomDecoEmpty or TerrainType.MineCrystal or TerrainType.MineBoulder or
-        TerrainType.Door or TerrainType.OpenDoor or TerrainType.LockedDoor or
-        TerrainType.HeroLockedDoor or TerrainType.CrystalDoor;
+    public static bool IsWaterStitchable(TerrainType? tile, int depth = 1)
+    {
+        if (tile == TerrainType.RegionDecoAlt)
+            return depth > 20;
+
+        return tile is
+            TerrainType.Empty or TerrainType.Grass or TerrainType.EmptyWell or
+            TerrainType.Entrance or TerrainType.Exit or TerrainType.Embers or
+            TerrainType.Barricade or TerrainType.HighGrass or TerrainType.FurrowedGrass or
+            TerrainType.SecretTrap or TerrainType.Trap or TerrainType.InactiveTrap or
+            TerrainType.EmptyDeco or TerrainType.CustomDeco or TerrainType.Well or
+            TerrainType.Statue or TerrainType.RegionDeco or TerrainType.Alchemy or
+            TerrainType.CustomDecoEmpty or TerrainType.MineCrystal or TerrainType.MineBoulder or
+            TerrainType.Door or TerrainType.OpenDoor or TerrainType.LockedDoor or
+            TerrainType.HeroLockedDoor or TerrainType.CrystalDoor;
+    }
 
     /// <summary>
     /// 下层地形图块解析（对应 DungeonTerrainTilemap.getTileVisual(pos, tile, flat=false)）。
     /// 注意：纯 Water 中心（返回 Water=32）在原版仅画底层 water0.png，调用方可跳过 32 号透明占位图块。
     /// </summary>
-    public static int ResolveTerrainTile(GridSize size, ReadOnlySpan<TerrainType> map, ReadOnlySpan<byte> variance, int pos)
+    public static int ResolveTerrainTile(GridSize size, ReadOnlySpan<TerrainType> map, ReadOnlySpan<byte> variance, int pos, int depth = 1)
     {
         var tile = map[pos];
         var direct = GetDirectVisual(tile);
@@ -165,17 +206,18 @@ public static class DungeonTileSheetRules
             var left = x > 0 ? map[pos - 1] : (TerrainType?)null;
 
             var result = Water;
-            if (IsWaterStitchable(top)) result += 1;
-            if (IsWaterStitchable(right)) result += 2;
-            if (IsWaterStitchable(bottom)) result += 4;
-            if (IsWaterStitchable(left)) result += 8;
+            if (IsWaterStitchable(top, depth)) result += 1;
+            if (IsWaterStitchable(right, depth)) result += 2;
+            if (IsWaterStitchable(bottom, depth)) result += 4;
+            if (IsWaterStitchable(left, depth)) result += 8;
             return result;
         }
 
         if (tile == TerrainType.Chasm)
         {
-            var above = y > 0 ? map[pos - size.Width] : (TerrainType?)null;
-            return StitchChasmTile(above);
+            // 与原版 DungeonTerrainTilemap.java:66 一致使用 pos > mapWidth（(0,1) 视为无上方格）。
+            var above = pos > size.Width ? map[pos - size.Width] : (TerrainType?)null;
+            return StitchChasmTile(above, depth);
         }
 
         if (IsDoorTile(tile))
@@ -198,6 +240,8 @@ public static class DungeonTileSheetRules
             TerrainType.StatueSp => RaisedStatueSp,
             TerrainType.RegionDeco => RaisedRegionDeco,
             TerrainType.RegionDecoAlt => RaisedRegionDecoAlt,
+            TerrainType.MineCrystal => RaisedMineCrystalBlue1,
+            TerrainType.MineBoulder => RaisedMineBoulder,
             TerrainType.Alchemy => RaisedAlchemyPot,
             TerrainType.Barricade => RaisedBarricade,
             TerrainType.HighGrass => ApplyVariant(RaisedHighGrass, variance[pos]),
@@ -207,9 +251,31 @@ public static class DungeonTileSheetRules
     }
 
     /// <summary>
+    /// 平面地形图块解析（对应 DungeonTerrainTilemap.getTileVisual(pos, tile, flat=true)）。
+    /// </summary>
+    public static int ResolveFlatTile(GridSize size, ReadOnlySpan<TerrainType> map, ReadOnlySpan<byte> variance, int pos, int depth = 1)
+    {
+        var tile = map[pos];
+        var direct = GetDirectVisual(tile);
+        if (direct != NullTile)
+            return ApplyVariant(direct, variance[pos]);
+
+        if (tile == TerrainType.Water || tile == TerrainType.Chasm)
+            return ResolveTerrainTile(size, map, variance, pos, depth);
+
+        var flat = GetDirectFlatVisual(tile);
+        return flat != NullTile ? ApplyVariant(flat, variance[pos]) : NullTile;
+    }
+
+    /// <summary>
     /// 上层墙顶与前景垂檐图块解析（对应 DungeonWallsTilemap.getTileVisual(pos, tile, flat=false)）。
     /// </summary>
-    public static int ResolveWallOverhangTile(GridSize size, ReadOnlySpan<TerrainType> map, ReadOnlySpan<byte> variance, int pos)
+    public static int ResolveWallOverhangTile(
+        GridSize size,
+        ReadOnlySpan<TerrainType> map,
+        ReadOnlySpan<byte> variance,
+        int pos,
+        bool skipCell = false)
     {
         var tile = map[pos];
         var x = pos % size.Width;
@@ -225,25 +291,35 @@ public static class DungeonTileSheetRules
         {
             if (hasBelow && !IsWallStitchable(below))
             {
-                return below switch
+                switch (below)
                 {
-                    TerrainType.Door => DoorSideways,
-                    TerrainType.LockedDoor => DoorSidewaysLocked,
-                    TerrainType.HeroLockedDoor => DoorSidewaysLocked,
-                    TerrainType.CrystalDoor => DoorSidewaysCrystal,
-                    _ => NullTile
-                };
+                    case TerrainType.Door:
+                        return DoorSideways;
+                    case TerrainType.LockedDoor:
+                    case TerrainType.HeroLockedDoor:
+                        return DoorSidewaysLocked;
+                    case TerrainType.CrystalDoor:
+                        return DoorSidewaysCrystal;
+                    case TerrainType.OpenDoor:
+                        return NullTile;
+                    // 其余非墙邻接须继续落入下方出口与垂檐分支，与原版 DungeonWallsTilemap.java:45-119 保持一致。
+                }
             }
-
-            var internalBase = tile == TerrainType.Bookshelf || below == TerrainType.Bookshelf
-                ? WallInternalWooden
-                : WallInternal;
-            if (!IsWallStitchable(right)) internalBase += 1;
-            if (!IsWallStitchable(rightBelow)) internalBase += 2;
-            if (!IsWallStitchable(leftBelow)) internalBase += 4;
-            if (!IsWallStitchable(left)) internalBase += 8;
-            return internalBase;
+            else
+            {
+                var internalBase = tile == TerrainType.Bookshelf || below == TerrainType.Bookshelf
+                    ? WallInternalWooden
+                    : WallInternal;
+                if (!IsWallStitchable(right)) internalBase += 1;
+                if (!IsWallStitchable(rightBelow)) internalBase += 2;
+                if (!IsWallStitchable(leftBelow)) internalBase += 4;
+                if (!IsWallStitchable(left)) internalBase += 8;
+                return internalBase;
+            }
         }
+
+        if (skipCell)
+            return NullTile;
 
         if (tile is TerrainType.LockedExit or TerrainType.UnlockedExit)
             return ExitUnderhang;
@@ -266,16 +342,19 @@ public static class DungeonTileSheetRules
         if (!hasBelow)
             return NullTile;
 
+        var insideMap = size.IsInteriorCell(pos);
         var belowPos = pos + size.Width;
         return below switch
         {
-            TerrainType.Door or TerrainType.LockedDoor or TerrainType.HeroLockedDoor => DoorOverhang,
-            TerrainType.OpenDoor => DoorOverhangOpen,
-            TerrainType.CrystalDoor => DoorOverhangCrystal,
+            TerrainType.Door or TerrainType.LockedDoor or TerrainType.HeroLockedDoor when insideMap => DoorOverhang,
+            TerrainType.OpenDoor when insideMap => DoorOverhangOpen,
+            TerrainType.CrystalDoor when insideMap => DoorOverhangCrystal,
             TerrainType.Statue => StatueOverhang,
             TerrainType.StatueSp => StatueSpOverhang,
             TerrainType.RegionDeco => RegionDecoOverhang,
             TerrainType.RegionDecoAlt => RegionDecoAltOverhang,
+            TerrainType.MineCrystal => MineCrystalOverhangBlue,
+            TerrainType.MineBoulder => MineBoulderOverhang,
             TerrainType.Alchemy => AlchemyPotOverhang,
             TerrainType.Barricade => BarricadeOverhang,
             TerrainType.HighGrass => ApplyVariant(HighGrassOverhang, variance[belowPos]),
@@ -299,7 +378,31 @@ public static class DungeonTileSheetRules
         TerrainType.CustomDeco or TerrainType.CustomDecoEmpty => Floor,
         TerrainType.CustomDecoWater => Water,
         TerrainType.EmptyDeco => FloorDeco,
+        TerrainType.LockedExit => LockedExit,
+        TerrainType.UnlockedExit => UnlockedExit,
         TerrainType.Well => Well,
+        _ => NullTile
+    };
+
+    private static int GetDirectFlatVisual(TerrainType tile) => tile switch
+    {
+        TerrainType.Wall or TerrainType.SecretDoor => FlatWall,
+        TerrainType.Door => FlatDoor,
+        TerrainType.OpenDoor => FlatDoorOpen,
+        TerrainType.LockedDoor or TerrainType.HeroLockedDoor => FlatDoorLocked,
+        TerrainType.CrystalDoor => FlatDoorCrystal,
+        TerrainType.WallDeco => FlatWallDeco,
+        TerrainType.Bookshelf => FlatBookshelf,
+        TerrainType.Alchemy => FlatAlchemyPot,
+        TerrainType.Barricade => FlatBarricade,
+        TerrainType.HighGrass => FlatHighGrass,
+        TerrainType.FurrowedGrass => FlatFurrowedGrass,
+        TerrainType.Statue => FlatStatue,
+        TerrainType.StatueSp => FlatStatueSp,
+        TerrainType.RegionDeco => FlatRegionDeco,
+        TerrainType.RegionDecoAlt => FlatRegionDecoAlt,
+        TerrainType.MineCrystal => FlatMineCrystal,
+        TerrainType.MineBoulder => FlatMineBoulder,
         _ => NullTile
     };
 
@@ -341,14 +444,31 @@ public static class DungeonTileSheetRules
         return result;
     }
 
-    private static int StitchChasmTile(TerrainType? above) => above switch
+    private static int StitchChasmTile(TerrainType? above, int depth)
     {
-        TerrainType.Water => ChasmWater,
-        TerrainType.EmptySp or TerrainType.StatueSp => ChasmFloorSp,
-        TerrainType.Wall or TerrainType.WallDeco or TerrainType.SecretDoor or TerrainType.Door or TerrainType.OpenDoor or TerrainType.LockedDoor => ChasmWall,
-        null or TerrainType.Chasm => Chasm,
-        _ => ChasmFloor
-    };
+        if (above == TerrainType.RegionDecoAlt)
+        {
+            if (depth <= 5) return ChasmFloorSp;
+            if (depth <= 10) return Chasm;
+            if (depth <= 20) return ChasmFloorSp;
+            return ChasmFloor;
+        }
+
+        return above switch
+        {
+            TerrainType.Water => ChasmWater,
+            TerrainType.EmptySp or TerrainType.StatueSp => ChasmFloorSp,
+            TerrainType.Wall or TerrainType.Door or TerrainType.OpenDoor or TerrainType.LockedDoor or
+                TerrainType.HeroLockedDoor or TerrainType.SecretDoor or TerrainType.WallDeco => ChasmWall,
+            TerrainType.Empty or TerrainType.Grass or TerrainType.Embers or TerrainType.EmptyWell or
+                TerrainType.HighGrass or TerrainType.FurrowedGrass or TerrainType.EmptyDeco or
+                TerrainType.CustomDeco or TerrainType.Well or TerrainType.Statue or TerrainType.RegionDeco or
+                TerrainType.SecretTrap or TerrainType.InactiveTrap or TerrainType.Trap or
+                TerrainType.Bookshelf or TerrainType.Barricade or TerrainType.Pedestal or
+                TerrainType.CustomDecoEmpty or TerrainType.MineBoulder or TerrainType.MineCrystal => ChasmFloor,
+            _ => Chasm
+        };
+    }
 
     private static int ApplyVariant(int visual, byte v)
     {
@@ -366,6 +486,11 @@ public static class DungeonTileSheetRules
         if (visual == Embers) return EmbersAlt;
         if (visual == FloorSp) return FloorSpAlt;
         if (visual == FloorDeco) return FloorDecoAlt;
+        if (visual == FlatWall) return FlatWallAlt;
+        if (visual == FlatWallDeco) return FlatWallDecoAlt;
+        if (visual == FlatBookshelf) return FlatBookshelfAlt;
+        if (visual == FlatHighGrass) return FlatHighGrassAlt;
+        if (visual == FlatFurrowedGrass) return FlatFurrowedAlt;
         if (visual == RaisedWall) return RaisedWallAlt;
         if (visual == RaisedWallDeco) return RaisedWallDecoAlt;
         if (visual == RaisedWallBookshelf) return RaisedWallBookshelfAlt;
