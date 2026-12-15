@@ -17,8 +17,11 @@ public sealed partial class SewerPainter
         {
             var room = _rooms[id];
             var style = Style(id);
-            if (layer == Water && style is SewerRoomStyle.WaterBridge or SewerRoomStyle.SewerPipe) continue;
-            if (layer == Trap && _options.Depth == 1 && room.Kind == DungeonRoomKind.Entrance) continue;
+            if (layer == Water && style is SewerRoomStyle.WaterBridge or SewerRoomStyle.SewerPipe
+                or SewerRoomStyle.DiamondGoo or SewerRoomStyle.WalledGoo or SewerRoomStyle.RatKing) continue;
+            if (layer == Grass && style == SewerRoomStyle.RatKing) continue;
+            if (layer == Trap && (style == SewerRoomStyle.RatKing
+                || (_options.Depth == 1 && room.Kind == DungeonRoomKind.Entrance))) continue;
             for (int x = room.Left; x <= room.Right; x++)
             for (int y = room.Top; y <= room.Bottom; y++)
             {
@@ -31,11 +34,13 @@ public sealed partial class SewerPainter
     private void PaintEnvironment(IRandomStream rng, int budget)
     {
         var feeling = _options.Feeling;
-        var lake = TerrainPatch.Create(Width, Height, feeling == SewerFeeling.Water ? 0.85f : 0.30f, 5, rng);
+        float waterFill = _options.Depth == 5 ? 0.50f : feeling == SewerFeeling.Water ? 0.85f : 0.30f;
+        var lake = TerrainPatch.Create(Width, Height, waterFill, 5, rng);
         foreach (var cell in EligibleCells(Water))
             if (lake[cell]) _map[cell] = Water;
 
-        var grass = TerrainPatch.Create(Width, Height, feeling == SewerFeeling.Grass ? 0.80f : 0.20f, 4, rng);
+        float grassFill = _options.Depth == 5 ? 0.20f : feeling == SewerFeeling.Grass ? 0.80f : 0.20f;
+        var grass = TerrainPatch.Create(Width, Height, grassFill, 4, rng);
         var occupied = _content.Where(c => c.Kind != RoomContentKind.Plant).Select(c => c.Cell).ToHashSet();
         var offsets = Neighbors();
         var cells = EligibleCells(Grass).Where(cell => grass[cell]).ToArray();

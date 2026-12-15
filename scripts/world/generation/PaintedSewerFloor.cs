@@ -16,10 +16,11 @@ public readonly record struct PaintedTrap(int Cell, SewerTrapType Kind, bool Vis
 
 public enum RoomContentKind
 {
-    Plant, Piranha, RingPrize, TombPrize, TombGold, StudyPrize, Potion, Scroll, Chest, Mimic
+    Plant, Piranha, RingPrize, TombPrize, TombGold, StudyPrize, Potion, Scroll, Chest, Mimic,
+    GooBoss, RatKing, RatKingGold
 }
 
-public readonly record struct RoomContent(int Cell, RoomContentKind Kind);
+public readonly record struct RoomContent(int Cell, RoomContentKind Kind, int Amount = 0);
 
 /// <summary>内容生成方可在原房间的抽样位置接续物品与实体随机消费。未提供时只记录位置和类别。</summary>
 public sealed record SewerPaintOptions(
@@ -29,10 +30,13 @@ public sealed record SewerPaintOptions(
     float TrapRevealChance = 0,
     Action<RoomContent, IRandomStream>? OnRoomContent = null)
 {
-    internal void Validate()
+    internal void Validate(bool allowBossDepth = false)
     {
-        if (Depth is < 1 or > 4)
-            throw new ArgumentOutOfRangeException(nameof(Depth), "Expected a regular sewer floor (1–4).");
+        var maxDepth = allowBossDepth ? 5 : 4;
+        if (Depth < 1 || Depth > maxDepth)
+            throw new ArgumentOutOfRangeException(nameof(Depth), allowBossDepth
+                ? "Expected a sewer floor (1–5)."
+                : "Expected a regular sewer floor (1–4).");
         if (!Enum.IsDefined(Feeling))
             throw new ArgumentOutOfRangeException(nameof(Feeling), "Unknown sewer feeling.");
         if (!float.IsFinite(TrapRevealChance) || TrapRevealChance is < 0 or > 1)

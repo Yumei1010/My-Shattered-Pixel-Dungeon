@@ -13,11 +13,15 @@ public readonly record struct SewerRoomSpec(DungeonRoomKind Kind, RoomSizeCatego
     {
         get
         {
+            if (Kind == DungeonRoomKind.BossArena)
+                return (10, 14);
+            if (Kind == DungeonRoomKind.Secret && Style == SewerRoomStyle.RatKing)
+                return (7, 7);
             if (Kind is not (DungeonRoomKind.Standard or DungeonRoomKind.Entrance or DungeonRoomKind.Exit))
                 return (Kind, Category, Style) switch
                 {
                     (DungeonRoomKind.RingTunnel or DungeonRoomKind.RingBridge, RoomSizeCategory.Normal, SewerRoomStyle.Plain) => (5, 10),
-                    (DungeonRoomKind.Tunnel or DungeonRoomKind.Bridge or DungeonRoomKind.Walkway, RoomSizeCategory.Normal, SewerRoomStyle.Plain) => (3, 10),
+                    (DungeonRoomKind.Tunnel or DungeonRoomKind.Bridge or DungeonRoomKind.Walkway or DungeonRoomKind.MazeTunnel, RoomSizeCategory.Normal, SewerRoomStyle.Plain) => (3, 10),
                     _ => throw new InvalidOperationException($"Unsupported sewer room: {Kind}/{Category}/{Style}.")
                 };
             var (min, max) = Category switch
@@ -28,6 +32,8 @@ public readonly record struct SewerRoomSpec(DungeonRoomKind Kind, RoomSizeCatego
                 _ => throw new ArgumentOutOfRangeException(nameof(Category))
             };
             if (Style == SewerRoomStyle.CircleBasin) return (min + 1, max);
+            if (Style == SewerRoomStyle.SewerBossEntrance) return (Math.Max(min, 7), max);
+            if (Style == SewerRoomStyle.SewerBossExit) return (Math.Max(min, 8), max);
             int floor = Style switch
             {
                 SewerRoomStyle.Plain => Kind == DungeonRoomKind.Standard ? 4 : 5,
@@ -42,26 +48,41 @@ public readonly record struct SewerRoomSpec(DungeonRoomKind Kind, RoomSizeCatego
         }
     }
 
-    public int ConnectionWeight => Category switch
-    {
-        RoomSizeCategory.Normal => 1,
-        RoomSizeCategory.Large => 4,
-        RoomSizeCategory.Giant => 9,
-        _ => throw new ArgumentOutOfRangeException(nameof(Category))
-    };
+    public int ConnectionWeight => Kind is DungeonRoomKind.Special or DungeonRoomKind.Secret
+        ? 1
+        : Category switch
+        {
+            RoomSizeCategory.Normal => 1,
+            RoomSizeCategory.Large => 4,
+            RoomSizeCategory.Giant => 9,
+            _ => throw new ArgumentOutOfRangeException(nameof(Category))
+        };
 
     public int DoorInset => Style == SewerRoomStyle.SewerPipe ? 2 : 1;
 
     public int MinimumLinks => Kind is DungeonRoomKind.Standard or DungeonRoomKind.Entrance
-        or DungeonRoomKind.Exit ? 1 : 2;
+        or DungeonRoomKind.Exit or DungeonRoomKind.BossArena or DungeonRoomKind.Special or DungeonRoomKind.Secret ? 1 : 2;
 
-    public int StandardCost => Kind == DungeonRoomKind.Standard ? Category switch
+    public int MaxConnections => Kind is DungeonRoomKind.Special or DungeonRoomKind.Secret ? 1 : 16;
+
+    public int StandardCost => Kind is DungeonRoomKind.Standard or DungeonRoomKind.BossArena ? Category switch
     {
         RoomSizeCategory.Normal => 1,
         RoomSizeCategory.Large => 2,
         RoomSizeCategory.Giant => 3,
         _ => throw new ArgumentOutOfRangeException(nameof(Category))
     } : 0;
+
+    public bool CanConnectTo(SewerRoomSpec other)
+    {
+        if ((Kind, other.Kind) is (DungeonRoomKind.Entrance, DungeonRoomKind.Exit)
+            or (DungeonRoomKind.Exit, DungeonRoomKind.Entrance))
+            return false;
+        if ((Style, other.Style) is (SewerRoomStyle.RatKing, SewerRoomStyle.SewerBossEntrance)
+            or (SewerRoomStyle.SewerBossEntrance, SewerRoomStyle.RatKing))
+            return false;
+        return true;
+    }
 
     public bool Fits(DungeonRoom room)
     {

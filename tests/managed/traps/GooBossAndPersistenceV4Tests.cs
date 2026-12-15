@@ -78,15 +78,20 @@ public sealed class GooBossAndPersistenceV4Tests : IDisposable
             Assert.True(goo.IsBoss);
             Assert.Equal(100, goo.MaxHp);
 
-            // 1. 攻击/惊醒粘咕 -> 楼层封锁、ActiveBoss 出现、上下楼梯被拒绝、Boss 战期间饥饿暂停！
+            // 1. 攻击/惊醒粘咕 -> 楼层封锁（入口被积水淹没）、ActiveBoss 出现、上下楼梯被拒绝、Boss 战期间饥饿暂停！
             var gooPt = bossFloor.Size.CellToPoint(goo.Cell);
-            hero.Cell = bossFloor.Size.PointToCell(gooPt.X, gooPt.Y - 1);
+            var adjacentOpen = new[] { (0, -1), (0, 1), (-1, 0), (1, 0) }
+                .Select(d => (Dx: d.Item1, Dy: d.Item2, Cell: bossFloor.Size.PointToCell(gooPt.X + d.Item1, gooPt.Y + d.Item2)))
+                .First(c => (TerrainRules.GetBaseFlags(bossFloor.Terrain[c.Cell]) & TerrainFlags.Passable) != 0);
+            hero.Cell = adjacentOpen.Cell;
             hero.Hp = 200;
             hero.MaxHp = 200;
             var hungerBeforeLock = hero.Hunger.Level;
 
-            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(0, 1)));
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(-adjacentOpen.Dx, -adjacentOpen.Dy)));
             Assert.True(bossFloor.IsLocked);
+            Assert.Equal(TerrainType.Water, bossFloor.Terrain[bossFloor.EntranceCell]);
+            Assert.Equal(TerrainType.LockedExit, bossFloor.Terrain[bossFloor.ExitCell]);
             Assert.True(latest!.IsFloorLocked);
             Assert.NotNull(latest.ActiveBoss);
             Assert.Equal(hungerBeforeLock, hero.Hunger.Level, precision: 3);
@@ -104,42 +109,77 @@ public sealed class GooBossAndPersistenceV4Tests : IDisposable
             Assert.Equal(5, dungeon.CurrentDepth);
 
             // 2. 粘咕站在积水上每回合自动回复 +1 HP
-            var waterCell = bossFloor.Size.PointToCell(2, 11);
-            Assert.Equal(TerrainType.Water, bossFloor.Terrain[waterCell]);
+            var waterCell = Enumerable.Range(0, bossFloor.Size.Length)
+                .First(c => bossFloor.Terrain[c] == TerrainType.Water && c != bossFloor.EntranceCell);
             goo.Cell = waterCell;
             goo.Hp = 80;
-            hero.Cell = bossFloor.Size.PointToCell(11, 3);
+            hero.Cell = bossFloor.EntranceCell;
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Wait()));
             Assert.Equal(81, goo.Hp);
 
-            // 3. 绕柱打断粘咕蓄力视线：石柱位于 (8, 9)，粘咕在 (9, 9) PumpedUp=1，英雄在 (7, 9) 被柱遮挡 -> 蓄力立即清零！
-            Assert.Equal(TerrainType.Wall, bossFloor.Terrain[bossFloor.Size.PointToCell(8, 9)]);
-            goo.Cell = bossFloor.Size.PointToCell(9, 9);
+            // 3. 绕柱打断粘咕蓄力视线：寻找真实墙壁/掩体柱两侧各 1 格的可通行格，被柱遮挡 -> 蓄力立即清零！
+            int pillarGooCell = -1, pillarHeroCell = -1;
+            for (var y = 2; y < bossFloor.Size.Height - 2 && pillarGooCell < 0; y++)
+            for (var x = 2; x < bossFloor.Size.Width - 2 && pillarGooCell < 0; x++)
+            {
+                var wallCell = bossFloor.Size.PointToCell(x, y);
+                if (bossFloor.Terrain[wallCell] != TerrainType.Wall) continue;
+                var left = bossFloor.Size.PointToCell(x - 1, y);
+                var right = bossFloor.Size.PointToCell(x + 1, y);
+                if ((TerrainRules.GetBaseFlags(bossFloor.Terrain[left]) & TerrainFlags.Passable) != 0
+                    && (TerrainRules.GetBaseFlags(bossFloor.Terrain[right]) & TerrainFlags.Passable) != 0)
+                {
+                    pillarHeroCell = left;
+                    pillarGooCell = right;
+                }
+            }
+            Assert.True(pillarGooCell >= 0, "Expected at least one pillar/wall separating two passable cells on depth 5.");
+            goo.Cell = pillarGooCell;
             goo.AiState = MobAiState.Hunting;
             goo.PumpedUp = 1;
-            hero.Cell = bossFloor.Size.PointToCell(7, 9);
+            hero.Cell = pillarHeroCell;
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Wait()));
             Assert.Equal(0, goo.PumpedUp);
 
             // 4. 粘咕在 2 格直线无遮挡范围内完成 2 阶段蓄力并释放蓄力猛击（释放后 PumpedUp 归零）
-            goo.Cell = bossFloor.Size.PointToCell(11, 12);
+            int lineGooCell = -1, lineMidCell = -1, lineHeroCell = -1;
+            for (var y = 2; y < bossFloor.Size.Height - 2 && lineGooCell < 0; y++)
+            for (var x = 2; x < bossFloor.Size.Width - 2 && lineGooCell < 0; x++)
+            {
+                var c0 = bossFloor.Size.PointToCell(x, y);
+                var c1 = bossFloor.Size.PointToCell(x, y - 1);
+                var c2 = bossFloor.Size.PointToCell(x, y - 2);
+                if ((TerrainRules.GetBaseFlags(bossFloor.Terrain[c0]) & TerrainFlags.Passable) != 0
+                    && (TerrainRules.GetBaseFlags(bossFloor.Terrain[c1]) & TerrainFlags.Passable) != 0
+                    && (TerrainRules.GetBaseFlags(bossFloor.Terrain[c2]) & TerrainFlags.Passable) != 0
+                    && bossFloor.Terrain[c1] != TerrainType.Door)
+                {
+                    lineGooCell = c0;
+                    lineMidCell = c1;
+                    lineHeroCell = c2;
+                }
+            }
+            Assert.True(lineGooCell >= 0);
+            goo.Cell = lineGooCell;
             goo.PumpedUp = 1;
             goo.AiState = MobAiState.Hunting;
-            hero.Cell = bossFloor.Size.PointToCell(11, 10);
+            hero.Cell = lineHeroCell;
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Wait()));
             Assert.Equal(2, goo.PumpedUp);
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Wait()));
             Assert.Equal(0, goo.PumpedUp);
 
-            // 5. 击杀粘咕 -> 解锁楼梯、BossDefeated=true、ActiveBoss=null、掉落战利品并可返回第 4 层！
+            // 5. 击杀粘咕 -> 解锁楼梯（恢复 Entrance、解锁 UnlockedExit）、BossDefeated=true、ActiveBoss=null、掉落战利品并可返回第 4 层！
             goo.Hp = 1;
             goo.SawHeroLastTurn = false;
-            hero.Cell = bossFloor.Size.PointToCell(11, 11);
+            hero.Cell = lineMidCell;
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(0, 1)));
 
             Assert.False(goo.IsAlive);
             Assert.False(bossFloor.IsLocked);
             Assert.True(bossFloor.BossDefeated);
+            Assert.Equal(TerrainType.Entrance, bossFloor.Terrain[bossFloor.EntranceCell]);
+            Assert.Equal(TerrainType.UnlockedExit, bossFloor.Terrain[bossFloor.ExitCell]);
             Assert.Null(latest.ActiveBoss);
             Assert.Contains(latest.Feedback, f => f.Kind == DungeonFeedbackKind.BossSlain);
             Assert.Contains(bossFloor.Items, it => it.DefinitionId == ItemDefinitionId.ScrollUpgrade);
@@ -193,20 +233,32 @@ public sealed class GooBossAndPersistenceV4Tests : IDisposable
             goo.Hp = 45;
             gooActorIdVal = goo.ActorId.Value;
 
+            var openCells = Enumerable.Range(0, floor5.Size.Length)
+                .Where(c => c != goo.Cell && c != hero.Cell && c != floor5.EntranceCell && c != floor5.ExitCell
+                    && (TerrainRules.GetBaseFlags(floor5.Terrain[c]) & TerrainFlags.Passable) != 0)
+                .Take(3)
+                .ToArray();
             var crabId = actors.AllocateActorId(runId);
-            var crab = MobState.Create(crabId, MobKind.Crab, floor5.Size.PointToCell(7, 11));
+            var crab = MobState.Create(crabId, MobKind.Crab, openCells[0]);
             floor5.Mobs[crabId] = crab;
             actors.RegisterActor(runId, crabId, sim.Now, 1.0f, ActorPriorities.Mob, dungeon.AllocateRegistrationOrder(runId));
 
             var swarmId = actors.AllocateActorId(runId);
-            var swarm = MobState.Create(swarmId, MobKind.Swarm, floor5.Size.PointToCell(15, 11));
+            var swarm = MobState.Create(swarmId, MobKind.Swarm, openCells[1]);
             swarm.SplitGeneration = 2;
             swarm.ExpReward = 0;
             floor5.Mobs[swarmId] = swarm;
             actors.RegisterActor(runId, swarmId, sim.Now, 1.0f, ActorPriorities.Mob, dungeon.AllocateRegistrationOrder(runId));
 
-            trapCell = floor5.Traps.Keys.First();
-            floor5.Traps[trapCell].Active = false;
+            trapCell = openCells[2];
+            floor5.SetTerrain(trapCell, TerrainType.InactiveTrap);
+            floor5.Traps[trapCell] = new TrapRuntimeState
+            {
+                Cell = trapCell,
+                Kind = TrapKind.WornDart,
+                Visible = true,
+                Active = false
+            };
 
             RunSaveCompletedEvent? saveEvt = null;
             ctx.RegisterEvent<RunSaveCompletedEvent>(e => saveEvt = e);

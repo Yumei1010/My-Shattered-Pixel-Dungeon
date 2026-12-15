@@ -7,9 +7,9 @@ namespace MyShatteredPixelDungeon.scripts.world.generation;
 
 public sealed partial class SewerPainter
 {
-    private void Reserve(GridPoint position, RoomContentKind kind)
+    private void Reserve(GridPoint position, RoomContentKind kind, int amount = 0)
     {
-        var request = new RoomContent(Cell(position), kind);
+        var request = new RoomContent(Cell(position), kind, amount);
         _content.Add(request);
         _options.OnRoomContent?.Invoke(request, _random);
     }

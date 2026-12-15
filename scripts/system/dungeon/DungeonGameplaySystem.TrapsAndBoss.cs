@@ -29,6 +29,9 @@ public sealed partial class DungeonGameplaySystem
             return;
 
         floor.IsLocked = true;
+        // 与原版 SewerBossLevel.seal() 一致：开战时入口楼梯被积水淹没。
+        if (floor.IsBossFloor && floor.Depth == 5 && floor.Terrain[floor.EntranceCell] == TerrainType.Entrance)
+            floor.SetTerrain(floor.EntranceCell, TerrainType.Water);
         dungeon.AppendLog(runId, "_粘咕发现了你！_ 楼梯已被神秘力量封锁，必须击败下水道之王才能脱身！");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossPumpUp, boss.Cell, boss.Cell, 0, "区域封锁!"));
         dungeon.TouchMutation(runId);

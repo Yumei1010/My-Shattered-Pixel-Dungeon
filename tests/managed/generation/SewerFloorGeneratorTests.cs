@@ -40,7 +40,7 @@ public sealed class SewerFloorGeneratorTests
             {
                 var floor = SewerFloorGenerator.Generate(seed, depth);
                 Assert.True(floor.Terrain[floor.EntranceCell] is TerrainType.Entrance or TerrainType.EntranceSp);
-                Assert.Equal(TerrainType.Exit, floor.Terrain[floor.ExitCell]);
+                Assert.Equal(depth == 5 ? TerrainType.LockedExit : TerrainType.Exit, floor.Terrain[floor.ExitCell]);
                 Assert.NotEqual(floor.EntranceCell, floor.ExitCell);
                 Assert.True(floor.Rooms.Length >= 4);
                 if (depth == 5)
@@ -56,7 +56,8 @@ public sealed class SewerFloorGeneratorTests
 
                 var flags = TerrainRules.BuildFlagMap(floor.Terrain.AsSpan());
                 var passable = TerrainRules.BuildPassableMask(flags);
-                var path = pathfinder.FindPath(floor.Size, floor.EntranceCell, floor.ExitCell, passable);
+                var goalCell = depth == 5 ? floor.ExitCell + floor.Size.Width : floor.ExitCell;
+                var path = pathfinder.FindPath(floor.Size, floor.EntranceCell, goalCell, passable);
                 Assert.Equal(PathStatus.Found, path.Status);
 
                 foreach (var mob in floor.MobSpawns)

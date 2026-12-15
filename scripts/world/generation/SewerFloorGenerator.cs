@@ -45,6 +45,29 @@ public static class SewerFloorGenerator
         return SewerPainter.PaintFloor(layout, floorRandom, options);
     }
 
+    /// <summary>按原版 SewerBossLevel 规则生成第 5 层 Boss 竞技场地形与房内标记。</summary>
+    public static PaintedSewerFloor GenerateBossTerrain(IRandomStream floorRandom, SewerPaintOptions? options = null,
+        int maxAttempts = 256, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(floorRandom);
+        var paintOptions = options ?? new SewerPaintOptions(Depth: 5);
+        if (paintOptions.Depth != 5)
+            throw new ArgumentOutOfRangeException(nameof(options), "SewerBossLevel requires Depth == 5.");
+        paintOptions.Validate(allowBossDepth: true);
+
+        var result = SewerLayoutBuilder.Build(
+            floorRandom,
+            SewerRoomFactory.CreateBossRooms,
+            SewerLayoutOptions.SewerBoss,
+            maxAttempts,
+            cancellationToken);
+        if (result.Layout is not { } layout)
+            throw new InvalidOperationException(
+                $"Unable to build a SewerBoss FigureEight layout after {result.Attempts} attempts.");
+        cancellationToken.ThrowIfCancellationRequested();
+        return SewerPainter.PaintFloor(layout, floorRandom, paintOptions);
+    }
+
     public static SewerFloorData Generate(long rootSeed, int depth, RuleRandomContext? randomContext = null)
     {
         if (depth < 1 || depth > 30)
@@ -184,103 +207,71 @@ public static class SewerFloorGenerator
     }
 
     /// <summary>
-    /// 下水道第 5 层 Boss 粘咕（Goo）专属竞技场：
-    /// 北侧入口准备室 -> 木门 -> 含 4 根视野掩体柱与积水带的宽阔 Boss 厅 -> 南侧锁定出口楼梯室。
+    /// 下水道第 5 层 Boss 粘咕（Goo）原版对齐竞技场（SewerBossLevel）：
+    /// FigureEightBuilder（以 4 变体 GooBossRoom 为核心枢纽）+ SewerBossEntranceRoom + SewerBossExitRoom + 3 标准房 + 隐藏 RatKingRoom。
     /// </summary>
     private static SewerFloorData GenerateGooBossFloor(long floorSeed, IRandomStream rng)
     {
-        var size = new GridSize(23, 25);
-        var terrain = new TerrainType[size.Length];
-        Array.Fill(terrain, TerrainType.Wall);
-
-        var entranceRoom = new DungeonRoom(0, DungeonRoomKind.Entrance, 8, 1, 14, 5);
-        var arenaRoom = new DungeonRoom(1, DungeonRoomKind.BossArena, 4, 6, 18, 17);
-        var exitRoom = new DungeonRoom(2, DungeonRoomKind.Exit, 8, 18, 14, 23);
-        var westAlcove = new DungeonRoom(3, DungeonRoomKind.WaterPool, 1, 9, 4, 14);
-        var eastAlcove = new DungeonRoom(4, DungeonRoomKind.WaterPool, 18, 9, 21, 14);
-        var rooms = new List<DungeonRoom> { entranceRoom, exitRoom, arenaRoom, westAlcove, eastAlcove };
-
-        CarveRooms(size, terrain, rooms);
-
-        // 入口室与 Boss 厅相连木门 + 东西水湾门 + 南侧出口室木门
-        terrain[size.PointToCell(11, 5)] = TerrainType.Door;
-        terrain[size.PointToCell(11, 6)] = TerrainType.Empty;
-        terrain[size.PointToCell(11, 17)] = TerrainType.Empty;
-        terrain[size.PointToCell(11, 18)] = TerrainType.Door;
-        terrain[size.PointToCell(4, 11)] = TerrainType.OpenDoor;
-        terrain[size.PointToCell(18, 11)] = TerrainType.OpenDoor;
-
-        // 4 根 1x1 掩体石柱（供玩家打断 Goo 蓄力视线，还原原版绕柱走位核心策略！）
-        ReadOnlySpan<(int X, int Y)> pillars = [(8, 9), (14, 9), (8, 14), (14, 14)];
-        foreach (var (px, py) in pillars)
-            terrain[size.PointToCell(px, py)] = TerrainType.Wall;
-
-        // 竞技场外圈点缀水洼（玩家踩水洗去苛性淤泥，同时需避免把 Goo 拉进水里回血！）
-        for (var y = 10; y <= 13; y++)
+        var finder = new GridPathfinder();
+        for (var attempt = 0; attempt < 32; attempt++)
         {
-            terrain[size.PointToCell(2, y)] = TerrainType.Water;
-            terrain[size.PointToCell(3, y)] = TerrainType.Water;
-            terrain[size.PointToCell(19, y)] = TerrainType.Water;
-            terrain[size.PointToCell(20, y)] = TerrainType.Water;
-        }
-        ReadOnlySpan<(int X, int Y)> arenaPuddles = [(6, 8), (6, 9), (16, 8), (16, 9), (6, 15), (16, 15)];
-        foreach (var (wx, wy) in arenaPuddles)
-        {
-            if (rng.NextInt(4) > 0)
-                terrain[size.PointToCell(wx, wy)] = TerrainType.Water;
-        }
+            var floor = GenerateBossTerrain(rng);
+            var map = floor.Base;
+            var size = map.Frame.Size;
+            var terrain = floor.Terrain.ToArray();
 
-        // 高草掩体点缀（供突袭偷袭）
-        terrain[size.PointToCell(10, 8)] = TerrainType.HighGrass;
-        terrain[size.PointToCell(12, 8)] = TerrainType.HighGrass;
-        terrain[size.PointToCell(10, 15)] = TerrainType.HighGrass;
-        terrain[size.PointToCell(12, 15)] = TerrainType.HighGrass;
+            var gooContent = floor.Content.FirstOrDefault(c => c.Kind == RoomContentKind.GooBoss);
+            if (gooContent.Kind != RoomContentKind.GooBoss)
+                continue;
 
-        var entranceCell = size.PointToCell(11, 3);
-        var exitCell = size.PointToCell(11, 21);
-        terrain[entranceCell] = TerrainType.Entrance;
-        terrain[exitCell] = TerrainType.Exit;
+            // 校验从入口可步行到达粘咕厅及锁定出口门前（出口本身在击败粘咕前为 LockedExit 实体墙）。
+            var passable = TerrainRules.BuildPassableMask(TerrainRules.BuildFlagMap(size, terrain));
+            var distances = finder.BuildDistanceMap(size, map.EntranceCell, passable);
+            var exitFront = map.ExitCell + size.Width;
+            if (distances[gooContent.Cell] == GridPathfinder.UnreachableDistance
+                || !size.ContainsCell(exitFront)
+                || distances[exitFront] == GridPathfinder.UnreachableDistance)
+                continue;
 
-        var variance = new byte[size.Length];
-        for (var i = 0; i < variance.Length; i++)
-            variance[i] = (byte)rng.NextInt(100);
+            var variance = new byte[size.Length];
+            for (var i = 0; i < variance.Length; i++)
+                variance[i] = (byte)rng.NextInt(100);
 
-        // 2 个边缘可见陷阱（不影响任何安全通行路径）
-        var traps = new List<TrapSpawnSpec>();
-        var trapCells = new[] { size.PointToCell(6, 12), size.PointToCell(16, 12) };
-        for (var i = 0; i < trapCells.Length; i++)
-        {
-            var tc = trapCells[i];
-            var tk = i == 0 ? TrapKind.WornDart : TrapKind.Ooze;
-            terrain[tc] = TerrainType.Trap;
-            traps.Add(new TrapSpawnSpec(tk, tc, Visible: true));
+            var rooms = floor.Rooms.Select(r => r.Bounds).ToList();
+            var mobSpawns = new List<MobSpawnSpec> { new(MobKind.Goo, gooContent.Cell) };
+
+            var groundItems = new List<GroundItemSpec>();
+            foreach (var content in floor.Content)
+            {
+                if (content.Kind == RoomContentKind.RatKingGold && content.Amount > 0)
+                {
+                    groundItems.Add(new GroundItemSpec(
+                        GroundItemKind.Gold,
+                        content.Amount,
+                        content.Cell,
+                        ItemDefinitionId.Gold,
+                        Level: 0,
+                        Identified: true,
+                        Cursed: false));
+                }
+            }
+
+            return new SewerFloorData(
+                5,
+                floorSeed,
+                size,
+                [.. terrain],
+                [.. variance],
+                map.EntranceCell,
+                map.ExitCell,
+                [.. rooms],
+                [.. mobSpawns],
+                [.. groundItems],
+                [],
+                IsBossFloor: true);
         }
 
-        // 唯一 Boss：粘咕（Goo）沉睡于竞技场中央干地格
-        var gooCell = size.PointToCell(11, 12);
-        var mobSpawns = new List<MobSpawnSpec> { new(MobKind.Goo, gooCell) };
-
-        // 战前补给（入口室提供治疗药水与投掷石）
-        var groundItems = new List<GroundItemSpec>
-        {
-            new(GroundItemKind.HealingPotion, 1, size.PointToCell(9, 3), ItemDefinitionId.PotionHealing),
-            new(GroundItemKind.Ration, 1, size.PointToCell(13, 3), ItemDefinitionId.Ration),
-            new(GroundItemKind.Equipment, 2, size.PointToCell(9, 4), ItemDefinitionId.ThrowingKnife, 0, true, false)
-        };
-
-        return new SewerFloorData(
-            5,
-            floorSeed,
-            size,
-            [.. terrain],
-            [.. variance],
-            entranceCell,
-            exitCell,
-            [.. rooms],
-            [.. mobSpawns],
-            [.. groundItems],
-            [.. traps],
-            IsBossFloor: true);
+        throw new InvalidOperationException($"No traversable SewerBossLevel for seed {floorSeed} after 32 attempts.");
     }
 
     private static List<DungeonRoom> PlaceRooms(GridSize size, IRandomStream rng)

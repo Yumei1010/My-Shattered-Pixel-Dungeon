@@ -20,6 +20,7 @@ BASE_PAINT = HERE / "base-paint.txt"
 REGIONAL_PAINT = HERE / "regional-paint.txt"
 REGIONAL_ROOMS = HERE / "regional-rooms.txt"
 TILE_SHEET = HERE / "tile-sheet.txt"
+SEWER_BOSS = HERE / "sewer-boss.txt"
 JARS = {
     "com/badlogicgames/gdx/gdx/1.14.2": "a835710bb135c2c687723b9474d5620f8158af90a96e07ce492f6169d7eee8cc",
     "com/badlogicgames/gdx/gdx-freetype/1.14.2": "b046fa59cae2527c18f0b308b317d5f1e85563a91832dfb69462a112b0156d11",
@@ -73,7 +74,7 @@ def replay(source, work, cp, seeds):
     subprocess.run(["javac", "-J-XX:TieredStopAtLevel=1", "-encoding", "UTF-8", "-cp", cp,
                     "-d", "classes", "@sources.txt", HERE / "SewerProbe.java",
                     HERE / "RoomChecks.java", HERE / "RegionalPaintChecks.java",
-                    HERE / "TileSheetChecks.java"], cwd=work, check=True)
+                    HERE / "TileSheetChecks.java", HERE / "SewerBossChecks.java"], cwd=work, check=True)
     rolls = subprocess.check_output(["java", "-cp", "classes" + os.pathsep + cp, "RoomChecks"],
                                     cwd=work, text=True, timeout=30)
     cmd = ["java", "-cp", "classes" + os.pathsep + cp, "ProbeMain", *seeds]
@@ -105,7 +106,10 @@ def replay(source, work, cp, seeds):
                 "com.shatteredpixel.shatteredpixeldungeon.tiles.TileSheetChecks"]
     tile_sheet = subprocess.check_output(tile_cmd, cwd=work, text=True, timeout=120)
     compare(tile_sheet, subprocess.check_output(tile_cmd, cwd=work, text=True, timeout=120), "Tile sheet replay")
-    return rolls, first, layouts, regional, base, reg_floors, reg_rooms, tile_sheet
+    boss_cmd = ["java", "-cp", "classes" + os.pathsep + cp, "SewerBossChecks"]
+    sewer_boss = subprocess.check_output(boss_cmd, cwd=work, text=True, timeout=120)
+    compare(sewer_boss, subprocess.check_output(boss_cmd, cwd=work, text=True, timeout=120), "Sewer boss replay")
+    return rolls, first, layouts, regional, base, reg_floors, reg_rooms, tile_sheet, sewer_boss
 
 
 def main():
@@ -121,7 +125,7 @@ def main():
         raise SystemExit(f"Expected upstream HEAD {REV}")
     seeds = list(map(str, range(101))) if args.survey else CASES
     with tempfile.TemporaryDirectory() as tmp:
-        rolls, result, layouts, regional, base, reg_floors, reg_rooms, tile_sheet = replay(
+        rolls, result, layouts, regional, base, reg_floors, reg_rooms, tile_sheet, sewer_boss = replay(
             args.source, Path(tmp), classpath(args.cache.resolve()), seeds)
     if args.generate:
         ROLLS.write_bytes(rolls.encode("ascii"))
@@ -131,6 +135,7 @@ def main():
         REGIONAL_PAINT.write_bytes(reg_floors.encode("ascii"))
         REGIONAL_ROOMS.write_bytes(reg_rooms.encode("ascii"))
         TILE_SHEET.write_bytes(tile_sheet.encode("ascii"))
+        SEWER_BOSS.write_bytes(sewer_boss.encode("ascii"))
     else:
         compare(ROLLS.read_text(encoding="ascii"), rolls, "Room rolls")
         compare(LAYOUTS.read_text(encoding="ascii"), layouts, "Builder layouts")
@@ -139,7 +144,8 @@ def main():
         compare(REGIONAL_PAINT.read_text(encoding="ascii"), reg_floors, "Regional paint")
         compare(REGIONAL_ROOMS.read_text(encoding="ascii"), reg_rooms, "Regional rooms")
         compare(TILE_SHEET.read_text(encoding="ascii"), tile_sheet, "Tile sheet")
-    print("Room, layout, base paint, regional paint and tile sheet checks passed (101 base + 76 regional floors + 41 room cases + 7 tile cases)")
+        compare(SEWER_BOSS.read_text(encoding="ascii"), sewer_boss, "Sewer boss")
+    print("Room, layout, base paint, regional paint, tile sheet and sewer boss checks passed (101 base + 76 regional + 41 rooms + 7 tiles + 32 boss)")
     if args.survey:
         attempts = [int(s.split()[1]) for s in result.splitlines() if s.startswith("attempts ")]
         print(f"Retried {sum(n > 1 for n in attempts)}/{len(attempts)}, max {max(attempts)}")

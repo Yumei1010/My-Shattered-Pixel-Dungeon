@@ -66,12 +66,14 @@ public sealed class RoomLayout
 
     private bool HasCapacity(int id, RoomSide side)
     {
+        var maxTotal = Spec(id).MaxConnections;
+        var maxSide = Math.Min(4, maxTotal);
         var total = 0;
         var onSide = 0;
         foreach (var other in Connections(id))
         {
-            if (++total >= 16) return false;
-            if (this[id].TrySharedWall(this[other], out var wall) && wall.Side == side && ++onSide >= 4)
+            if (++total >= maxTotal) return false;
+            if (this[id].TrySharedWall(this[other], out var wall) && wall.Side == side && ++onSide >= maxSide)
                 return false;
         }
         return true;
@@ -99,8 +101,7 @@ public sealed class RoomLayout
             return false;
         var first = this[a];
         var second = this[b];
-        if ((first.Kind, second.Kind) is (DungeonRoomKind.Entrance, DungeonRoomKind.Exit)
-            or (DungeonRoomKind.Exit, DungeonRoomKind.Entrance)) return false;
+        if (!Spec(a).CanConnectTo(Spec(b))) return false;
         if (!TryDoorRange(a, b, out var forward) || !second.TrySharedWall(first, out var reverse)
             || !HasCapacity(a, forward.Side) || !HasCapacity(b, reverse.Side)) return false;
 

@@ -35,8 +35,31 @@ public sealed partial class SewerPainter
 
     private int PaintStandard(DungeonRoom room, GridPoint[] doors)
     {
-        Inset(room, 0, Wall);
         var style = Style(room.Id);
+        switch (style)
+        {
+            case StyleId.SewerBossEntrance:
+                return PaintSewerBossEntrance(room, doors);
+            case StyleId.SewerBossExit:
+                return PaintSewerBossExit(room);
+            case StyleId.DiamondGoo:
+                PaintDiamondGoo(room, doors);
+                return -1;
+            case StyleId.WalledGoo:
+                PaintWalledGoo(room);
+                return -1;
+            case StyleId.ThinPillarsGoo:
+                PaintThinPillarsGoo(room, doors);
+                return -1;
+            case StyleId.ThickPillarsGoo:
+                PaintThickPillarsGoo(room, doors);
+                return -1;
+            case StyleId.RatKing:
+                PaintRatKing(room);
+                return -1;
+        }
+
+        Inset(room, 0, Wall);
         if (style != StyleId.SewerPipe && style != StyleId.CircleBasin) Inset(room, 1, Empty);
         GridPoint? stairs = null;
         var category = _layout.Spec(room.Id).Category;
@@ -124,7 +147,8 @@ public sealed partial class SewerPainter
         var tile = _map[Cell(Inside(room, candidate, 1))];
         return Style(room.Id) switch
         {
-            StyleId.SewerPipe => false,
+            StyleId.SewerPipe or StyleId.DiamondGoo or StyleId.WalledGoo or StyleId.ThinPillarsGoo
+                or StyleId.ThickPillarsGoo or StyleId.RatKing => false,
             StyleId.WaterBridge => tile != Water,
             StyleId.Burned or StyleId.Minefield => tile == Empty,
             _ => (TerrainRules.GetBaseFlags(tile) & TerrainFlags.Solid) == 0

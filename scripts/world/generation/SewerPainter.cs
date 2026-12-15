@@ -8,7 +8,7 @@ using static MyShatteredPixelDungeon.scripts.world.grid.TerrainType;
 
 namespace MyShatteredPixelDungeon.scripts.world.generation;
 
-public enum PassageKind { Tunnel, Merged, Door, SecretDoor, Water }
+public enum PassageKind { Tunnel, Merged, Door, SecretDoor, Water, LockedDoor, CrystalDoor, Barricade, Empty, Wall }
 
 public readonly record struct PaintedPassage(int A, int B, GridPoint Position, PassageKind Kind);
 
@@ -50,12 +50,12 @@ public sealed partial class SewerPainter
         bool hideEntranceDoors = false)
     {
         var options = new SewerPaintOptions(depth, HideEntranceDoors: hideEntranceDoors);
-        return Create(layout, random, options).PaintRooms();
+        return Create(layout, random, options, allowBossDepth: false).PaintRooms();
     }
 
     public static PaintedSewerFloor PaintFloor(RoomLayout layout, IRandomStream random, SewerPaintOptions options)
     {
-        var painter = Create(layout, random, options);
+        var painter = Create(layout, random, options, allowBossDepth: options.Depth == 5);
         var rooms = painter.PaintRooms();
         painter.PaintEnvironment(new JavaRandomStream(rooms.EnvironmentSeed), rooms.TrapBudget);
         var geometry = layout.RoomIds.Order().Select(id => new PaintedRoom(painter._rooms[id], layout.Spec(id)));
@@ -63,19 +63,20 @@ public sealed partial class SewerPainter
             [.. painter._traps.Values.OrderBy(t => t.Cell)], [.. painter._content]);
     }
 
-    private static SewerPainter Create(RoomLayout layout, IRandomStream random, SewerPaintOptions options)
+    private static SewerPainter Create(RoomLayout layout, IRandomStream random, SewerPaintOptions options, bool allowBossDepth)
     {
         ArgumentNullException.ThrowIfNull(layout);
         ArgumentNullException.ThrowIfNull(random);
         ArgumentNullException.ThrowIfNull(options);
-        options.Validate();
+        options.Validate(allowBossDepth);
         if (!layout.IsTopologyComplete()) throw new ArgumentException("Incomplete room graph.", nameof(layout));
         foreach (int id in layout.RoomIds)
         {
             var spec = layout.Spec(id);
             if (!Enum.IsDefined(spec.Style) || (spec.Kind is DungeonRoomKind.Entrance or DungeonRoomKind.Exit
                 && spec.Style is not (SewerRoomStyle.Plain or SewerRoomStyle.WaterBridge or SewerRoomStyle.Ring
-                    or SewerRoomStyle.CircleBasin or SewerRoomStyle.RegionDecoPatch)))
+                    or SewerRoomStyle.CircleBasin or SewerRoomStyle.RegionDecoPatch
+                    or SewerRoomStyle.SewerBossEntrance or SewerRoomStyle.SewerBossExit)))
                 throw new NotSupportedException($"Missing room painter for {spec}.");
         }
         return new SewerPainter(layout, random, options);
@@ -83,7 +84,7 @@ public sealed partial class SewerPainter
 
     private SewerBaseMap PaintRooms()
     {
-        var traps = _random.NormalIntRange(2, 3);
+        var traps = _options.Depth == 5 ? 0 : _random.NormalIntRange(2, 3);
         for (int i = _order.Length - 1; i > 0; i--)
         {
             int j = _random.NextInt(i + 1);
@@ -113,7 +114,7 @@ public sealed partial class SewerPainter
     }
 
     private static bool IsConnector(DungeonRoom room) =>
-        room.Kind is DungeonRoomKind.Tunnel or Bridge or RingTunnel or RingBridge or Walkway;
+        room.Kind is DungeonRoomKind.Tunnel or Bridge or RingTunnel or RingBridge or Walkway or MazeTunnel;
 
     private static (int, int) Key(int a, int b) => a < b ? (a, b) : (b, a);
 
@@ -146,7 +147,9 @@ public sealed partial class SewerPainter
             var first = _rooms[a];
             var second = _rooms[b];
             bool entrance = first.Kind == DungeonRoomKind.Entrance || second.Kind == DungeonRoomKind.Entrance;
-            if (!IsConnector(first) && !IsConnector(second) && (!entrance || depth > 2)
+            bool canMergePair = first.Kind is DungeonRoomKind.Entrance or DungeonRoomKind.Exit or DungeonRoomKind.Standard
+                && second.Kind is DungeonRoomKind.Entrance or DungeonRoomKind.Exit or DungeonRoomKind.Standard;
+            if (canMergePair && (!entrance || depth > 2)
                 && !merged.Contains(a) && !merged.Contains(b)
                 && TryMerge(first, second, passage.Position))
             {
@@ -155,9 +158,20 @@ public sealed partial class SewerPainter
                 _passages[key] = passage with { Kind = PassageKind.Merged };
                 continue;
             }
-            if (passage.Kind is PassageKind.Tunnel or PassageKind.Water)
+            if (passage.Kind != PassageKind.Door)
             {
-                Set(passage.Position, passage.Kind == PassageKind.Water ? Water : TunnelFloor);
+                Set(passage.Position, passage.Kind switch
+                {
+                    PassageKind.Tunnel => TunnelFloor,
+                    PassageKind.Water => Water,
+                    PassageKind.SecretDoor => SecretDoor,
+                    PassageKind.LockedDoor => LockedDoor,
+                    PassageKind.CrystalDoor => CrystalDoor,
+                    PassageKind.Barricade => Barricade,
+                    PassageKind.Empty => Empty,
+                    PassageKind.Wall => Wall,
+                    _ => Door
+                });
                 continue;
             }
             var hidden = _random.NextFloat() < chance && (_options.Feeling == SewerFeeling.Secrets

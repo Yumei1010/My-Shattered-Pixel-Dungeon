@@ -9,7 +9,8 @@ namespace MyShatteredPixelDungeon.scripts.world.generation;
 public enum SewerRoomStyle
 {
     Plain, SewerPipe, Ring, WaterBridge, RegionDecoPatch, CircleBasin,
-    Plants, Aquarium, Platform, Burned, Fissure, GrassyGrave, Striped, Study, SuspiciousChest, Minefield
+    Plants, Aquarium, Platform, Burned, Fissure, GrassyGrave, Striped, Study, SuspiciousChest, Minefield,
+    SewerBossEntrance, SewerBossExit, DiamondGoo, WalledGoo, ThinPillarsGoo, ThickPillarsGoo, RatKing
 }
 
 /// <summary>下水道普通层的楼梯和普通房。楼层特性由上游确定，房型不在布局重试中重抽。</summary>
@@ -107,4 +108,48 @@ public sealed class SewerRoomFactory
         < 25f => DungeonRoomKind.RingTunnel,
         _ => DungeonRoomKind.RingBridge
     });
+
+    /// <summary>按原版 SewerBossLevel.initRooms() 顺序与权重生成第 5 层 Boss 竞技场初始房集合。</summary>
+    public static ImmutableArray<SewerRoomSpec> CreateBossRooms(IRandomStream random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        var rooms = ImmutableArray.CreateBuilder<SewerRoomSpec>(7);
+
+        // SewerBossEntranceRoom / SewerBossExitRoom 继承 StandardRoom，构造时执行一次 setSizeCat() 抽样。
+        random.NextFloat();
+        rooms.Add(new(DungeonRoomKind.Entrance, RoomSizeCategory.Normal, SewerBossEntrance));
+        random.NextFloat();
+        rooms.Add(new(DungeonRoomKind.Exit, RoomSizeCategory.Normal, SewerBossExit));
+
+        // SewerBossLevel.standardRooms(true) == 3，使用 StandardRoom.chances[5] = {16, 8, 8, 4} 且强制 Normal。
+        for (var i = 0; i < 3; i++)
+        {
+            var value = random.NextFloat(36f);
+            var style = value switch
+            {
+                < 16f => SewerPipe,
+                < 24f => Ring,
+                < 32f => WaterBridge,
+                _ => RegionDecoPatch
+            };
+            _ = RollCategory(random, style, 3);
+            _ = RollCategory(random, style, 1);
+            rooms.Add(new(DungeonRoomKind.Standard, RoomSizeCategory.Normal, style));
+        }
+
+        // GooBossRoom.randomGooRoom()：4 变体等权 + sizeCatProbs() = {0, 1, 0} 抽样一次。
+        var gooStyle = random.NextInt(4) switch
+        {
+            0 => DiamondGoo,
+            1 => WalledGoo,
+            2 => ThinPillarsGoo,
+            _ => ThickPillarsGoo
+        };
+        random.NextFloat();
+        rooms.Add(new(DungeonRoomKind.BossArena, RoomSizeCategory.Large, gooStyle));
+
+        // RatKingRoom 继承 SecretRoom（非 StandardRoom），构造不消耗随机数。
+        rooms.Add(new(DungeonRoomKind.Secret, RoomSizeCategory.Normal, RatKing));
+        return rooms.ToImmutable();
+    }
 }

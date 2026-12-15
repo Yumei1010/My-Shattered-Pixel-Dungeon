@@ -673,11 +673,18 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             CheckHeroLevelUp(runId, dungeon, hero, feedback);
         }
 
-        // Boss 粘咕阵亡：解除第 5 层封印、奖励丰厚战利品并触发 BossSlain！
+        // Boss 粘咕阵亡：解除第 5 层封印、恢复入口并解锁出口、奖励丰厚战利品并触发 BossSlain！
         if (mob.IsBoss)
         {
             floor.IsLocked = false;
             floor.BossDefeated = true;
+            if (floor.IsBossFloor && floor.Depth == 5)
+            {
+                if (floor.Terrain[floor.EntranceCell] == TerrainType.Water)
+                    floor.SetTerrain(floor.EntranceCell, TerrainType.Entrance);
+                if (floor.Terrain[floor.ExitCell] == TerrainType.LockedExit)
+                    floor.SetTerrain(floor.ExitCell, TerrainType.UnlockedExit);
+            }
             dungeon.AppendLog(runId, "_你击败了下水道之王 粘咕！_ 楼梯封印已彻底解除，下水道章节征服达成！");
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossSlain, hero.Cell, mob.Cell, 0, "BOSS 击败!"));
 

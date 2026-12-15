@@ -13,7 +13,10 @@ public enum DungeonRoomKind
     Bridge = 8,
     Walkway = 9,
     RingTunnel = 10,
-    RingBridge = 11
+    RingBridge = 11,
+    Special = 12,
+    Secret = 13,
+    MazeTunnel = 14
 }
 
 public enum MobKind
