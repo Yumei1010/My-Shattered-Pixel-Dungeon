@@ -95,6 +95,21 @@ public sealed class RoomLayout
         return true;
     }
 
+    public bool TryGetDoorCandidates(int a, int b, List<GridPoint> candidates)
+    {
+        candidates.Clear();
+        if (!TryDoorRange(a, b, out var range)) return false;
+        var first = _rooms[a];
+        var second = _rooms[b];
+        for (int i = 0; i < range.Count; i++)
+        {
+            var pt = range.Candidate(i);
+            if (first.Spec.AllowsDoorAt(first.Room, pt) && second.Spec.AllowsDoorAt(second.Room, pt))
+                candidates.Add(pt);
+        }
+        return candidates.Count > 0;
+    }
+
     public bool TryConnect(int a, int b)
     {
         if (a == b || !_rooms.ContainsKey(a) || !_rooms.ContainsKey(b) || _edges.ContainsKey(Key(a, b)))
@@ -104,6 +119,11 @@ public sealed class RoomLayout
         if (!Spec(a).CanConnectTo(Spec(b))) return false;
         if (!TryDoorRange(a, b, out var forward) || !second.TrySharedWall(first, out var reverse)
             || !HasCapacity(a, forward.Side) || !HasCapacity(b, reverse.Side)) return false;
+        if (Spec(a).HasRestrictedDoors || Spec(b).HasRestrictedDoors)
+        {
+            var valid = new List<GridPoint>(forward.Count);
+            if (!TryGetDoorCandidates(a, b, valid)) return false;
+        }
 
         _edges.Add(Key(a, b), null);
         return true;
@@ -116,7 +136,8 @@ public sealed class RoomLayout
     public bool TrySetDoor(int a, int b, GridPoint point)
     {
         if (!TryGetConnection(a, b, out var door) || door.HasValue
-            || !TryDoorRange(a, b, out var wall) || !wall.Contains(point)) return false;
+            || !TryDoorRange(a, b, out var wall) || !wall.Contains(point)
+            || !Spec(a).AllowsDoorAt(this[a], point) || !Spec(b).AllowsDoorAt(this[b], point)) return false;
         _edges[Key(a, b)] = point;
         return true;
     }

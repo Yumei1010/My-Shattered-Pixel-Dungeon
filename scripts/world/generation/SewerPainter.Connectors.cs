@@ -14,6 +14,11 @@ public sealed partial class SewerPainter
 
     private void PaintConnector(DungeonRoom room, GridPoint[] doors)
     {
+        if (room.Kind == MazeTunnel)
+        {
+            PaintMaze(room, doors);
+            return;
+        }
         if (SpansChasm(room) && Math.Min(room.Width, room.Height) > 3)
             Fill(room.InnerLeft, room.InnerTop, room.InnerRight, room.InnerBottom, Chasm);
 

@@ -9,7 +9,8 @@ public enum SewerFeeling { Normal, Large, Water, Grass, Chasm, Traps, Secrets, D
 public enum SewerTrapType
 {
     WornDart, Chilling, Shocking, Toxic, Alarm, Ooze, Confusion, Flock,
-    Summoning, Teleportation, Gateway, Burning, Explosive
+    Summoning, Teleportation, Gateway, Burning, Explosive,
+    Gripping, PoisonDart, Rockfall, ToxicVent
 }
 
 public readonly record struct PaintedTrap(int Cell, SewerTrapType Kind, bool Visible, bool Active);
@@ -17,7 +18,22 @@ public readonly record struct PaintedTrap(int Cell, SewerTrapType Kind, bool Vis
 public enum RoomContentKind
 {
     Plant, Piranha, RingPrize, TombPrize, TombGold, StudyPrize, Potion, Scroll, Chest, Mimic,
-    GooBoss, RatKing, RatKingGold
+    GooBoss, RatKing, RatKingGold,
+    LockedChest, CrystalChest, SkeletonHeap, WellHealth, WellAwareness, AnimatedStatue,
+    WeaponOrArmor, MissileItem, FoodItem, GoldPile, GoldenKey, CrystalKey,
+    AlchemyPot, SacrificeAltar, SentryTurret, DistantWell, SungrassPlant, StarflowerPlant, SeedPod, DewCatcher, BlandfruitBush
+}
+
+public enum FloorBonusSpawnKind
+{
+    IronKey,
+    CrystalKey,
+    PotionLiquidFlame,
+    PotionLevitation,
+    PotionInvisibility,
+    PotionPurity,
+    PotionFrost,
+    PotionHaste
 }
 
 public readonly record struct RoomContent(int Cell, RoomContentKind Kind, int Amount = 0);
@@ -51,4 +67,5 @@ public sealed record PaintedSewerFloor(
     ImmutableArray<PaintedRoom> Rooms,
     ImmutableArray<TerrainType> Terrain,
     ImmutableArray<PaintedTrap> Traps,
-    ImmutableArray<RoomContent> Content);
+    ImmutableArray<RoomContent> Content,
+    ImmutableArray<FloorBonusSpawnKind> FloorSpawns = default);

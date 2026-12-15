@@ -10,21 +10,43 @@ public enum SewerRoomStyle
 {
     Plain, SewerPipe, Ring, WaterBridge, RegionDecoPatch, CircleBasin,
     Plants, Aquarium, Platform, Burned, Fissure, GrassyGrave, Striped, Study, SuspiciousChest, Minefield,
-    SewerBossEntrance, SewerBossExit, DiamondGoo, WalledGoo, ThinPillarsGoo, ThickPillarsGoo, RatKing
+    SewerBossEntrance, SewerBossExit, DiamondGoo, WalledGoo, ThinPillarsGoo, ThickPillarsGoo, RatKing,
+    // 23 种原版特殊房（levels/rooms/special/*.java）
+    WeakFloor, Crypt, Pool, Armory, Sentry, Statue, CrystalVault, CrystalChoice, Sacrifice,
+    Runestone, Garden, Library, Storage, Treasury, MagicWell, ToxicGas, MagicalFire, Traps, CrystalPath,
+    Laboratory, Pit, Shop, DemonSpawner,
+    // 其余 12 种原版秘密房（levels/rooms/secret/*.java，RatKing 见上）
+    SecretGarden, SecretLaboratory, SecretLibrary, SecretLarder, SecretWell, SecretRunestone,
+    SecretArtillery, SecretChestChasm, SecretHoneypot, SecretHoard, SecretMaze, SecretSummoning
 }
 
-/// <summary>下水道普通层的楼梯和普通房。楼层特性由上游确定，房型不在布局重试中重抽。</summary>
+/// <summary>下水道普通层的楼梯、普通房及可选的跨层特殊房与秘密房。房型不在布局重试中重抽。</summary>
 public sealed class SewerRoomFactory
 {
     private readonly int _depth;
     private readonly bool _largeFloor;
+    private readonly ImmutableArray<SewerRoomSpec> _sideRooms;
 
-    public SewerRoomFactory(int depth, bool largeFloor = false)
+    public SewerRoomFactory(int depth, bool largeFloor = false, ImmutableArray<SewerRoomSpec> sideRooms = default)
     {
         if (depth is < 1 or > 4)
             throw new ArgumentOutOfRangeException(nameof(depth), "Expected a regular sewer floor (1–4).");
         _depth = depth;
         _largeFloor = largeFloor;
+        _sideRooms = sideRooms.IsDefault ? [] : sideRooms;
+        foreach (var room in _sideRooms)
+        {
+            bool supported = room.Kind switch
+            {
+                DungeonRoomKind.Special => room.Style is Pit or Laboratory
+                    || RunSpecialRoomDeckState.EquipSpecials.Contains(room.Style)
+                    || RunSpecialRoomDeckState.ConsumableSpecials.Contains(room.Style),
+                DungeonRoomKind.Secret => RunSpecialRoomDeckState.AllSecrets.Contains(room.Style),
+                _ => false
+            };
+            if (!supported || room.Category != RoomSizeCategory.Normal)
+                throw new ArgumentException($"Invalid sewer side room: {room}.", nameof(sideRooms));
+        }
     }
 
     public ImmutableArray<SewerRoomSpec> Create(IRandomStream random)
@@ -49,6 +71,8 @@ public sealed class SewerRoomFactory
             rooms.Add(room);
             remaining -= room.StandardCost;
         }
+
+        rooms.AddRange(_sideRooms);
         return rooms.ToImmutable();
     }
 

@@ -1,5 +1,6 @@
 // GPL-3.0-or-later. Shattered Pixel Dungeon 4.0.3 (0fbf411d), SewerLevel and levels/rooms.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
+using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.random;
 
 namespace MyShatteredPixelDungeon.scripts.world.generation;
@@ -9,14 +10,45 @@ public enum RoomSizeCategory { Normal, Large, Giant }
 public readonly record struct SewerRoomSpec(DungeonRoomKind Kind, RoomSizeCategory Category = RoomSizeCategory.Normal,
     SewerRoomStyle Style = SewerRoomStyle.Plain)
 {
+    // 错误消息也会打印非法组合，不能让 record 的默认格式化再访问 Dimensions。
+    public override string ToString() => $"{Kind}/{Category}/{Style}";
+
     public (int Min, int Max) Dimensions
     {
         get
         {
             if (Kind == DungeonRoomKind.BossArena)
                 return (10, 14);
-            if (Kind == DungeonRoomKind.Secret && Style == SewerRoomStyle.RatKing)
-                return (7, 7);
+            if (Kind == DungeonRoomKind.Special)
+                return Style switch
+                {
+                    SewerRoomStyle.CrystalVault => (7, 7),
+                    SewerRoomStyle.Pit => (6, 9),
+                    SewerRoomStyle.Traps => (6, 8),
+                    SewerRoomStyle.Pool or SewerRoomStyle.Runestone => (6, 10),
+                    SewerRoomStyle.CrystalChoice or SewerRoomStyle.CrystalPath or SewerRoomStyle.MagicalFire
+                        or SewerRoomStyle.Sacrifice or SewerRoomStyle.Sentry or SewerRoomStyle.Shop
+                        or SewerRoomStyle.ToxicGas => (7, 10),
+                    SewerRoomStyle.WeakFloor or SewerRoomStyle.Crypt or SewerRoomStyle.Armory
+                        or SewerRoomStyle.Statue or SewerRoomStyle.Garden or SewerRoomStyle.Library
+                        or SewerRoomStyle.Storage or SewerRoomStyle.Treasury or SewerRoomStyle.MagicWell
+                        or SewerRoomStyle.Laboratory or SewerRoomStyle.DemonSpawner => (5, 10),
+                    _ => throw new InvalidOperationException($"Unsupported special room style: {Style}.")
+                };
+            if (Kind == DungeonRoomKind.Secret)
+                return Style switch
+                {
+                    SewerRoomStyle.RatKing => (7, 7),
+                    SewerRoomStyle.SecretMaze => (14, 18),
+                    SewerRoomStyle.SecretChestChasm => (8, 9),
+                    SewerRoomStyle.SecretSummoning => (5, 8),
+                    SewerRoomStyle.SecretLibrary => (7, 10),
+                    SewerRoomStyle.SecretLarder => (6, 10),
+                    SewerRoomStyle.SecretGarden or SewerRoomStyle.SecretLaboratory or SewerRoomStyle.SecretWell
+                        or SewerRoomStyle.SecretRunestone or SewerRoomStyle.SecretArtillery
+                        or SewerRoomStyle.SecretHoneypot or SewerRoomStyle.SecretHoard => (5, 10),
+                    _ => throw new InvalidOperationException($"Unsupported secret room style: {Style}.")
+                };
             if (Kind is not (DungeonRoomKind.Standard or DungeonRoomKind.Entrance or DungeonRoomKind.Exit))
                 return (Kind, Category, Style) switch
                 {
@@ -58,12 +90,17 @@ public readonly record struct SewerRoomSpec(DungeonRoomKind Kind, RoomSizeCatego
             _ => throw new ArgumentOutOfRangeException(nameof(Category))
         };
 
-    public int DoorInset => Style == SewerRoomStyle.SewerPipe ? 2 : 1;
+    public int DoorInset => Style is SewerRoomStyle.SewerPipe or SewerRoomStyle.SecretWell ? 2 : 1;
 
     public int MinimumLinks => Kind is DungeonRoomKind.Standard or DungeonRoomKind.Entrance
         or DungeonRoomKind.Exit or DungeonRoomKind.BossArena or DungeonRoomKind.Special or DungeonRoomKind.Secret ? 1 : 2;
 
-    public int MaxConnections => Kind is DungeonRoomKind.Special or DungeonRoomKind.Secret ? 1 : 16;
+    public int MaxConnections => Kind switch
+    {
+        DungeonRoomKind.Special or DungeonRoomKind.Secret => 1,
+        DungeonRoomKind.MazeTunnel => 2,
+        _ => 16
+    };
 
     public int StandardCost => Kind is DungeonRoomKind.Standard or DungeonRoomKind.BossArena ? Category switch
     {
@@ -81,6 +118,27 @@ public readonly record struct SewerRoomSpec(DungeonRoomKind Kind, RoomSizeCatego
         if ((Style, other.Style) is (SewerRoomStyle.RatKing, SewerRoomStyle.SewerBossEntrance)
             or (SewerRoomStyle.SewerBossEntrance, SewerRoomStyle.RatKing))
             return false;
+        if ((Style == SewerRoomStyle.DemonSpawner && other.Kind == DungeonRoomKind.Exit)
+            || (other.Style == SewerRoomStyle.DemonSpawner && Kind == DungeonRoomKind.Exit))
+            return false;
+        return true;
+    }
+
+    public bool HasRestrictedDoors => Style is SewerRoomStyle.Sentry or SewerRoomStyle.CrystalPath;
+
+    public bool AllowsDoorAt(DungeonRoom room, GridPoint point)
+    {
+        if (Style == SewerRoomStyle.CrystalPath)
+        {
+            int dx = point.X - room.Left, dy = point.Y - room.Top;
+            return Math.Abs(2 * dx - room.Width + 1) < 2 || Math.Abs(2 * dy - room.Height + 1) < 2;
+        }
+        if (Style == SewerRoomStyle.Sentry)
+        {
+            // SentryRoom.canConnect：奇数尺寸房间禁止门开在正中线，避免哨兵直接封死入口。
+            if (room.Width % 2 == 1 && point.X == room.Center.X) return false;
+            if (room.Height % 2 == 1 && point.Y == room.Center.Y) return false;
+        }
         return true;
     }
 

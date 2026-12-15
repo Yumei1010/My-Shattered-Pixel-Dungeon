@@ -55,12 +55,13 @@ public sealed partial class SewerPainter
 
     public static PaintedSewerFloor PaintFloor(RoomLayout layout, IRandomStream random, SewerPaintOptions options)
     {
+        ArgumentNullException.ThrowIfNull(options);
         var painter = Create(layout, random, options, allowBossDepth: options.Depth == 5);
         var rooms = painter.PaintRooms();
         painter.PaintEnvironment(new JavaRandomStream(rooms.EnvironmentSeed), rooms.TrapBudget);
         var geometry = layout.RoomIds.Order().Select(id => new PaintedRoom(painter._rooms[id], layout.Spec(id)));
         return new(rooms, [.. geometry], [.. painter._map],
-            [.. painter._traps.Values.OrderBy(t => t.Cell)], [.. painter._content]);
+            [.. painter._traps.Values.OrderBy(t => t.Cell)], [.. painter._content], [.. painter._bonuses]);
     }
 
     private static SewerPainter Create(RoomLayout layout, IRandomStream random, SewerPaintOptions options, bool allowBossDepth)
@@ -102,6 +103,12 @@ public sealed partial class SewerPainter
                 continue;
             }
 
+            if (room.Kind is (Special or DungeonRoomKind.Secret) && Style(id) != SewerRoomStyle.RatKing)
+            {
+                PaintSideRoom(room, doors.Single());
+                continue;
+            }
+
             var stairs = PaintStandard(room, doors);
             if (room.Kind == DungeonRoomKind.Entrance) entrance = stairs;
             if (room.Kind == DungeonRoomKind.Exit) exit = stairs;
@@ -124,10 +131,19 @@ public sealed partial class SewerPainter
         if (_passages.TryGetValue(key, out var existing)) return existing.Position;
         if (!_layout.TryGetConnection(a, b, out var fixedDoor) || !_layout.TryDoorRange(a, b, out var range))
             throw new InvalidOperationException($"Missing door candidates between rooms {a} and {b}.");
+        if (!fixedDoor.HasValue && (_layout.Spec(a).HasRestrictedDoors || _layout.Spec(b).HasRestrictedDoors))
+        {
+            var candidates = new List<GridPoint>();
+            if (!_layout.TryGetDoorCandidates(a, b, candidates))
+                throw new InvalidOperationException($"No valid door between rooms {a} and {b}.");
+            fixedDoor = candidates[_random.NextInt(candidates.Count)];
+        }
         var point = _frame.ToGrid(fixedDoor ?? range.Candidate(_random.NextInt(range.Count)));
         var kind = IsConnector(_rooms[a]) && IsConnector(_rooms[b]) ? PassageKind.Tunnel : PassageKind.Door;
         if (Style(a) == SewerRoomStyle.SewerPipe && Style(b) == SewerRoomStyle.SewerPipe)
             kind = PassageKind.Water;
+        if (_rooms[a].Kind == MazeTunnel || _rooms[b].Kind == MazeTunnel)
+            kind = PassageKind.SecretDoor;
         _passages.Add(key, new(key.Item1, key.Item2, point, kind));
         return point;
     }

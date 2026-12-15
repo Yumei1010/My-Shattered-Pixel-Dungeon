@@ -24,20 +24,21 @@ namespace MyShatteredPixelDungeon.scripts.world.generation;
 /// 无 Godot 依赖的确定性下水道楼层生成器（M1-06）：
 /// 第 1–4 层使用区域布局和 Painter，第 5 层使用 Boss 竞技场，后续区域暂用旧布局。
 /// </summary>
-public static class SewerFloorGenerator
+public static partial class SewerFloorGenerator
 {
     public const int DefaultWidth = 32;
     public const int DefaultHeight = 32;
 
     /// <summary>从布局抽样前的楼层随机流生成地形。调用方负责楼层种子和楼层特性的选择。</summary>
     public static PaintedSewerFloor GenerateTerrain(IRandomStream floorRandom, SewerPaintOptions options,
-        int maxAttempts = 256, CancellationToken cancellationToken = default)
+        int maxAttempts = 256, CancellationToken cancellationToken = default,
+        ImmutableArray<SewerRoomSpec> sideRooms = default)
     {
         ArgumentNullException.ThrowIfNull(floorRandom);
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
 
-        var factory = new SewerRoomFactory(options.Depth, options.Feeling == SewerFeeling.Large);
+        var factory = new SewerRoomFactory(options.Depth, options.Feeling == SewerFeeling.Large, sideRooms);
         var result = SewerLayoutBuilder.Build(floorRandom, factory.Create, maxAttempts, cancellationToken);
         if (result.Layout is not { } layout)
             throw new InvalidOperationException(
@@ -85,7 +86,7 @@ public static class SewerFloorGenerator
                 return GenerateGooBossFloor(floorSeed, rng);
 
             if (depth <= 4)
-                return GenerateRegularSewer(floorSeed, depth, rng);
+                return GenerateRegularSewer(floorSeed, depth, rng, RunSpecialRoomDeckState.PlanForDepth(rootSeed, depth));
 
             var terrain = new TerrainType[size.Length];
             Array.Fill(terrain, TerrainType.Wall);
@@ -131,13 +132,13 @@ public static class SewerFloorGenerator
         }
     }
 
-    private static SewerFloorData GenerateRegularSewer(long seed, int depth, IRandomStream rng)
+    private static SewerFloorData GenerateRegularSewer(long seed, int depth, IRandomStream rng, ImmutableArray<SewerRoomSpec> sideRooms)
     {
         var finder = new GridPathfinder();
         // 可见陷阱和暗门均可能截断安全路线。重抽整层，保留房间的墙线与地形。
         for (int attempt = 0; attempt < 32; attempt++)
         {
-            var floor = GenerateTerrain(rng, new(depth));
+            var floor = GenerateTerrain(rng, new(depth), sideRooms: sideRooms);
             var map = floor.Base;
             var size = map.Frame.Size;
             var terrain = floor.Terrain.ToArray();
@@ -149,6 +150,7 @@ public static class SewerFloorGenerator
                     SewerTrapType.Alarm => TrapKind.Alarm,
                     SewerTrapType.Burning => TrapKind.Burning,
                     SewerTrapType.Ooze => TrapKind.Ooze,
+                    SewerTrapType.PoisonDart => TrapKind.PoisonDart,
                     SewerTrapType.WornDart => TrapKind.WornDart,
                     _ => null
                 };
@@ -161,6 +163,7 @@ public static class SewerFloorGenerator
             var passable = TerrainRules.BuildPassableMask(TerrainRules.BuildFlagMap(terrain));
             var distances = finder.BuildDistanceMap(size, map.EntranceCell, passable);
             if (distances[map.ExitCell] == GridPathfinder.UnreachableDistance) continue;
+            if (!SideRoomsAccessible(floor, terrain, finder)) continue;
 
             var reserved = floor.Content.Select(c => c.Cell).ToHashSet();
             foreach (var trap in traps) reserved.Add(trap.Cell);
@@ -173,13 +176,15 @@ public static class SewerFloorGenerator
             var mobs = GenerateMobSpawns(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, depth, rng, reserved);
             if (mobs.Count < 4) continue;
             var items = GenerateGroundItems(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, mobs, depth, rng, reserved);
+            var wells = new List<WellSpawnSpec>();
             var plants = new List<PlantSpawnSpec>();
             var heaps = new List<GroundHeapSpec>();
-            PopulateRoomEntitiesAndRewards(floor, terrain, distances, depth, rng, mobs, items, plants, heaps);
+            PopulateRoomEntitiesAndRewards(floor, terrain, distances, depth, rng, mobs, items, plants, heaps, wells);
+            if (!TryPlaceFloorBonuses(floor, terrain, distances, reserved, mobs, items, rng)) continue;
             var variance = new byte[size.Length];
             for (int i = 0; i < variance.Length; i++) variance[i] = (byte)rng.NextInt(100);
             return new(depth, seed, size, [.. terrain], [.. variance], map.EntranceCell, map.ExitCell,
-                [.. rooms], [.. mobs], [.. items], [.. traps], IsBossFloor: false, [.. plants], [.. heaps]);
+                [.. rooms], [.. mobs], [.. items], [.. traps], IsBossFloor: false, [.. plants], [.. heaps], [.. wells]);
         }
         throw new InvalidOperationException($"No traversable sewer floor for seed {seed}, depth {depth} after 32 attempts.");
     }
@@ -194,7 +199,7 @@ public static class SewerFloorGenerator
         List<MobSpawnSpec> mobs,
         List<GroundItemSpec> items,
         List<PlantSpawnSpec> plants,
-        List<GroundHeapSpec> heaps)
+        List<GroundHeapSpec> heaps, List<WellSpawnSpec> wells)
     {
         var assigned = new HashSet<int>();
         var occupied = floor.Traps.Select(t => t.Cell).ToHashSet();
@@ -202,11 +207,20 @@ public static class SewerFloorGenerator
         var heapCells = new HashSet<int>();
         var plantCells = new HashSet<int>();
 
+        var sides = floor.Rooms.Where(r => r.Spec.Kind is DungeonRoomKind.Special or DungeonRoomKind.Secret).ToArray();
         foreach (var slot in floor.Content.OrderBy(c => c.Kind is RoomContentKind.StudyPrize or RoomContentKind.RingPrize))
         {
-            if (occupied.Contains(slot.Cell))
+            if (occupied.Contains(slot.Cell) && slot.Kind is not (RoomContentKind.SkeletonHeap or RoomContentKind.GoldPile))
                 continue;
 
+            var point = floor.Base.Frame.Size.CellToPoint(slot.Cell);
+            if (sides.Any(r => r.Bounds.ContainsInterior(point.X, point.Y)))
+            {
+                PopulateSideContent(slot, depth, rng, mobs, items, plants, heaps, wells);
+                occupied.Add(slot.Cell);
+                assigned.Add(slot.Cell);
+                continue;
+            }
             switch (slot.Kind)
             {
                 case RoomContentKind.Plant:
