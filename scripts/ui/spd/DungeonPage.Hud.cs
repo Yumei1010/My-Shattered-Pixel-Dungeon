@@ -8,16 +8,48 @@ public partial class DungeonPage
 {
     private Vector2I _previousSize;
     private Control _hud = null!, _entry = null!, _inventory = null!;
+    private Control? _entryStory, _itemHint;
+    private Label? _entryLoading;
+    private Tween? _entryFadeTween;
     private bool _pouch;
     private long? _seed;
     private int _deepest;
     private readonly List<Button> _gear = [], _items = [];
     private readonly Dictionary<Button, int> _itemIds = [];
 
+    public override void _EnterTree()
+    {
+        if (!_uiBuilt)
+            return;
+
+        if (GetWindow() is { } window)
+        {
+            _previousSize = window.ContentScaleSize;
+            if (!SpdUiAudio.IsHeadless)
+                window.ContentScaleSize = Vector2I.Zero;
+        }
+
+        Resized += LayoutHud;
+        LayoutHud();
+        if (IsInstanceValid(_entry))
+        {
+            _entry.Modulate = Colors.White;
+            _entry.Show();
+        }
+        if (IsInstanceValid(_entryStory))
+            _entryStory!.Hide();
+
+        StartViewSessionAsync();
+    }
+
     public override void _ExitTree()
     {
+        _entryFadeTween?.Kill();
+        _entryFadeTween = null;
+        InvalidateViewSession();
         Resized -= LayoutHud;
-        GetWindow().ContentScaleSize = _previousSize;
+        if (GetWindow() is { } window)
+            window.ContentScaleSize = _previousSize;
     }
 
     private void LayoutHud()
@@ -37,11 +69,14 @@ public partial class DungeonPage
     private void BindHud()
     {
         _hud = GetNode<Control>("DungeonHud");
+        _itemHint = _hud.GetNode<Control>("ItemHint");
         _entry = GetNode<Control>("Interlevel");
         MoveChild(_entry, -1);
         if (Size.X >= 1500) _dungeonCanvas.AdjustZoom(1);
         _entry.Show();
         var story = _entry.GetNode<Control>("Overlay/Story");
+        _entryStory = story;
+        _entryLoading = _entry.GetNode<Label>("Overlay/Loading");
         story.Hide();
         var text = story.GetNode<Label>("StoryText");
         text.Text = MenuWidgets.T("journal.document.intros.sewers.body");
@@ -142,28 +177,39 @@ public partial class DungeonPage
     {
         if (_enteredFromFreshRun)
         {
-            _entry.GetNode<Control>("Overlay/Story").Show();
+            if (IsInstanceValid(_entryStory))
+                _entryStory!.Show();
         }
         else
         {
-            _entry.GetNode<Label>("Overlay/Loading").Text = "载入中…";
+            if (IsInstanceValid(_entryLoading))
+                _entryLoading!.Text = "载入中…";
             FadeEntry();
         }
     }
 
     private void ContinueEntry()
     {
-        if (!_entry.Visible || _latestSnapshot == null) return;
+        if (!IsInstanceValid(_entry) || !_entry.Visible || _latestSnapshot == null) return;
         SpdUiAudio.PlayClick(this);
         FadeEntry();
     }
 
     private void FadeEntry()
     {
-        _entry.GetNode<Control>("Overlay/Story").Hide();
+        if (IsInstanceValid(_entryStory))
+            _entryStory!.Hide();
+        _entryFadeTween?.Kill();
         var fade = CreateTween();
+        _entryFadeTween = fade;
         fade.TweenProperty(_entry, "modulate:a", 0f, .25);
-        fade.TweenCallback(Callable.From(_entry.Hide));
+        fade.TweenCallback(Callable.From(() =>
+        {
+            if (IsInstanceValid(_entry))
+                _entry.Hide();
+            if (ReferenceEquals(_entryFadeTween, fade))
+                _entryFadeTween = null;
+        }));
     }
 
     private void ToggleInventory()

@@ -1,7 +1,8 @@
+using System.Collections.Immutable;
+using GFramework.Core.Abstractions.Events;
 using GFramework.Core.Extensions;
 using GFramework.Core.SourceGenerators.Abstractions.Logging;
 using GFramework.Core.SourceGenerators.Abstractions.Rule;
-using GFramework.Godot.Extensions;
 using Godot;
 using MyShatteredPixelDungeon.global;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
@@ -67,19 +68,20 @@ public partial class DungeonPage : Control
     private Button _stairActionButton = null!;
     private string _currentMusicTrack = "sewers_1.ogg";
 
-    private DungeonViewSnapshot? _latestSnapshot;
-    private RunId? _activeRunId;
-    private long _lastRevision;
-    private RequestId? _runSnapshotRequestId;
-    private RequestId? _enterDungeonRequestId;
-    private RequestId? _dungeonSnapshotRequestId;
-    private RequestId? _inFlightIntentRequestId;
-    private RequestId? _saveRequestId;
-    private RequestId? _suspendAfterSaveRequestId;
-    private RequestId? _suspendRunRequestId;
-    private RequestId? _endRunRequestId;
+    private readonly DungeonViewSessionState _viewSession = new();
+    private readonly List<IUnRegister> _eventUnregisters = [];
+    private readonly List<DungeonFeedbackEvent> _consumedFeedbackHistory = [];
+    private Func<Task> _initializationTaskProvider = static () => GameEntryPoint.InitializationTask;
+    private bool _uiBuilt;
+    private int _snapshotApplyCount;
+    private int _feedbackBatchCount;
+    private int _feedbackItemConsumedCount;
+
+    private DungeonViewSnapshot? _latestSnapshot => _viewSession.CurrentSnapshot;
+    private RunId? _activeRunId => _viewSession.ActiveRunId;
+    private bool _initialized => _viewSession.IsInitialized;
+    private RequestId? _inFlightIntentRequestId => _viewSession.PendingIntentRequestId;
     private string _postEndTargetScene = SpdSessionNavigation.TitlePagePath;
-    private bool _initialized;
     private bool _gameOverDialogShown;
     private bool _enteredFromFreshRun;
 
@@ -110,6 +112,76 @@ public partial class DungeonPage : Control
     public int LiveIdentificationCatalogTotal => _latestSnapshot is { IdentificationCatalog: { IsDefaultOrEmpty: false } cat } ? cat.Length : 0;
     public int LiveIdentifiedCatalogCount => _latestSnapshot is { IdentificationCatalog: { IsDefaultOrEmpty: false } cat } ? cat.Count(e => e.IsKnown) : 0;
 
+    // 仅供视图一致性验证读取页面会话与投影接收状态（纯视图侧，绝不读取业务 Model）。
+    public long ViewSessionToken => _viewSession.SessionToken;
+    public bool HasActiveViewSession => _viewSession.IsSessionActive;
+    public bool IsViewInitialized => _viewSession.IsInitialized;
+    public string ActiveRunIdText => _viewSession.ActiveRunId?.Value.ToString("D") ?? string.Empty;
+    public long LiveHeaderRevision => _viewSession.LastHeaderRevision ?? -1;
+    public long LiveContentRevision => _viewSession.LastProjectedContentRevision ?? -1;
+    public int SnapshotApplyCount => _snapshotApplyCount;
+    public int FeedbackBatchCount => _feedbackBatchCount;
+    public int FeedbackItemConsumedCount => _feedbackItemConsumedCount;
+    public int ConsumedFeedbackKeyCount => _viewSession.ConsumedFeedbackKeyCount;
+    public int RegisteredEventHandlerCount => _eventUnregisters.Count;
+    public bool HasPendingRunSnapshotRequest => _viewSession.PendingRunSnapshotRequestId.HasValue;
+    public bool HasPendingEnterDungeonRequest => _viewSession.PendingEnterDungeonRequestId.HasValue;
+    public bool HasPendingDungeonSnapshotRequest => _viewSession.PendingDungeonSnapshotRequestId.HasValue;
+    public bool HasPendingIntentRequest => _viewSession.PendingIntentRequestId.HasValue;
+    public bool HasPendingSaveRequest => _viewSession.PendingSaveRequestId.HasValue;
+    public bool HasPendingSuspendAfterSaveRequest => _viewSession.PendingSuspendAfterSaveRequestId.HasValue;
+    public bool HasPendingSuspendRunRequest => _viewSession.PendingSuspendRunRequestId.HasValue;
+    public bool HasPendingEndRunRequest => _viewSession.PendingEndRunRequestId.HasValue;
+    public bool HasAutoWalkTarget => _autoWalkTargetCell.HasValue;
+    public int LocalHintCount => _localHints.Count;
+    public string LastLocalHint => _localHints.Count > 0 ? _localHints[^1] : string.Empty;
+    public int CanvasSnapshotTurnCount => _dungeonCanvas?.CurrentSnapshot?.TurnCount ?? -1;
+    public int CanvasSnapshotHeroCell => _dungeonCanvas?.CurrentSnapshot?.Hero.Cell ?? -1;
+
+    internal RequestId? PendingRunSnapshotRequestIdForVerification => _viewSession.PendingRunSnapshotRequestId;
+    internal RequestId? PendingEnterDungeonRequestIdForVerification => _viewSession.PendingEnterDungeonRequestId;
+    internal RequestId? PendingDungeonSnapshotRequestIdForVerification => _viewSession.PendingDungeonSnapshotRequestId;
+    internal RequestId? PendingIntentRequestIdForVerification => _viewSession.PendingIntentRequestId;
+    internal RunId? ActiveRunIdForVerification => _viewSession.ActiveRunId;
+    internal IReadOnlyList<DungeonFeedbackEvent> ConsumedFeedbackHistoryForVerification => _consumedFeedbackHistory;
+
+    internal void SetInitializationTaskProviderForVerification(Func<Task>? provider)
+        => _initializationTaskProvider = provider ?? (static () => GameEntryPoint.InitializationTask);
+
+    internal RequestId? BeginRunSnapshotRequestForVerification()
+    {
+        var req = RequestId.NewId();
+        return _viewSession.TryBeginRunSnapshotRequest(req) ? req : null;
+    }
+
+    internal RequestId? BeginDungeonSnapshotRequestForVerification()
+    {
+        var req = RequestId.NewId();
+        return _viewSession.TryBeginDungeonSnapshotRequest(req) ? req : null;
+    }
+
+    internal RequestId? BeginIntentRequestForVerification()
+    {
+        var req = RequestId.NewId();
+        return _viewSession.TryBeginIntentRequest(req) ? req : null;
+    }
+
+    internal void SetAutoWalkTargetForVerification(int targetCell)
+    {
+        _autoWalkTargetCell = targetCell;
+        _autoWalkCooldown = AutoWalkStepInterval;
+    }
+
+    internal void SetAimingForVerification(int itemId)
+    {
+        _aimingItemId = itemId;
+        _aimingIsWand = false;
+        if (IsInstanceValid(_aimBannerPanel))
+            _aimBannerPanel.Visible = true;
+        if (IsInstanceValid(_dungeonCanvas))
+            _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: false);
+    }
+
     public string LiveQuickSlotDefinitionAt(int slotIndex)
     {
         if (_latestSnapshot?.Hero.QuickSlots is not { IsDefaultOrEmpty: false } qs || slotIndex < 0 || slotIndex >= qs.Length)
@@ -117,7 +189,7 @@ public partial class DungeonPage : Control
         return qs[slotIndex].DefinitionId;
     }
 
-    public override async void _Ready()
+    public override void _Ready()
     {
         try
         {
@@ -149,26 +221,81 @@ public partial class DungeonPage : Control
             BuildContextualStairButton();
             BindHud();
 
-            await GameEntryPoint.InitializationTask;
-            if (!IsInstanceValid(this) || !IsInsideTree())
-                return;
-
-            // 订阅先于请求，退出自动退订。
-            this.RegisterEvent<RunSnapshotReadyEvent>(OnRunSnapshotReady).UnRegisterWhenNodeExitTree(this);
-            this.RegisterEvent<RunStateChangedEvent>(OnRunStateChanged).UnRegisterWhenNodeExitTree(this);
-            this.RegisterEvent<RunRequestResultEvent>(OnRunRequestResult).UnRegisterWhenNodeExitTree(this);
-            this.RegisterEvent<DungeonSnapshotReadyEvent>(OnDungeonSnapshotReady).UnRegisterWhenNodeExitTree(this);
-            this.RegisterEvent<DungeonStateUpdatedEvent>(OnDungeonStateUpdated).UnRegisterWhenNodeExitTree(this);
-            this.RegisterEvent<RunSaveCompletedEvent>(OnRunSaveCompleted).UnRegisterWhenNodeExitTree(this);
-
-            _initialized = true;
-            _runSnapshotRequestId = RequestId.NewId();
-            this.SendCommandDetached(new RequestRunSnapshotCommand(_runSnapshotRequestId.Value), _log);
+            _uiBuilt = true;
+            StartViewSessionAsync();
         }
         catch (Exception exception)
         {
             GD.PushError($"Failed to initialize DungeonPage: {exception}");
         }
+    }
+
+    private async void StartViewSessionAsync()
+    {
+        var sessionToken = _viewSession.BeginSession();
+        try
+        {
+            var initTask = _initializationTaskProvider();
+            await initTask;
+            if (!IsSessionCallbackValid(sessionToken))
+                return;
+
+            // 订阅先于请求，退出时显式退订并失效当前会话令牌。
+            RegisterSessionEvents(sessionToken);
+
+            var runSnapshotRequestId = RequestId.NewId();
+            if (!_viewSession.TryCompleteInitialization(sessionToken, runSnapshotRequestId))
+            {
+                UnregisterSessionEvents();
+                return;
+            }
+
+            this.SendCommandDetached(new RequestRunSnapshotCommand(runSnapshotRequestId), _log);
+        }
+        catch (Exception exception)
+        {
+            GD.PushError($"Failed to initialize DungeonPage: {exception}");
+        }
+    }
+
+    private bool IsSessionCallbackValid(long sessionToken)
+        => IsInstanceValid(this) && IsInsideTree() && _viewSession.IsCurrentActiveSession(sessionToken);
+
+    private void RegisterSessionEvents(long sessionToken)
+    {
+        UnregisterSessionEvents();
+        _eventUnregisters.Add(this.RegisterEvent<RunSnapshotReadyEvent>(msg => OnRunSnapshotReady(sessionToken, msg)));
+        _eventUnregisters.Add(this.RegisterEvent<RunStateChangedEvent>(msg => OnRunStateChanged(sessionToken, msg)));
+        _eventUnregisters.Add(this.RegisterEvent<RunRequestResultEvent>(msg => OnRunRequestResult(sessionToken, msg)));
+        _eventUnregisters.Add(this.RegisterEvent<DungeonSnapshotReadyEvent>(msg => OnDungeonSnapshotReady(sessionToken, msg)));
+        _eventUnregisters.Add(this.RegisterEvent<DungeonStateUpdatedEvent>(msg => OnDungeonStateUpdated(sessionToken, msg)));
+        _eventUnregisters.Add(this.RegisterEvent<RunSaveCompletedEvent>(msg => OnRunSaveCompleted(sessionToken, msg)));
+    }
+
+    private void UnregisterSessionEvents()
+    {
+        for (var i = 0; i < _eventUnregisters.Count; i++)
+            _eventUnregisters[i].UnRegister();
+        _eventUnregisters.Clear();
+    }
+
+    private void InvalidateViewSession()
+    {
+        _viewSession.InvalidateSession();
+        UnregisterSessionEvents();
+        CancelAutoWalk();
+        CancelAimingMode();
+        HideItemHint();
+        _localHints.Clear();
+        _enteredFromFreshRun = false;
+        _gameOverDialogShown = false;
+        _lastHeroHp = -1;
+        _deepest = 0;
+        _seed = null;
+        _snapshotApplyCount = 0;
+        _feedbackBatchCount = 0;
+        _feedbackItemConsumedCount = 0;
+        _consumedFeedbackHistory.Clear();
     }
 
     public override void _Process(double delta)
@@ -207,7 +334,7 @@ public partial class DungeonPage : Control
         if (_entry.Visible)
         {
             if (!keyEvent.Echo && keyEvent.Keycode is Key.Enter or Key.Space &&
-                _entry.GetNode<Control>("Overlay/Story").Visible)
+                IsInstanceValid(_entryStory) && _entryStory!.Visible)
                 ContinueEntry();
             GetViewport().SetInputAsHandled();
             return;
@@ -543,16 +670,16 @@ public partial class DungeonPage : Control
 
     private void DispatchHeroIntent(HeroIntent intent, bool keepAutoWalk = false)
     {
-        if (!_initialized || _activeRunId is not { } runId || _inFlightIntentRequestId.HasValue || _endRunRequestId.HasValue)
+        if (_activeRunId is not { } runId)
             return;
-        if (_latestSnapshot is { IsGameOver: true })
+
+        var requestId = RequestId.NewId();
+        if (!_viewSession.TryBeginIntentRequest(requestId))
             return;
 
         if (!keepAutoWalk)
             CancelAutoWalk();
 
-        var requestId = RequestId.NewId();
-        _inFlightIntentRequestId = requestId;
         this.SendCommandDetached(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, requestId), intent), _log);
     }
 
@@ -589,9 +716,10 @@ public partial class DungeonPage : Control
         _aimingItemId = null;
         _aimingIsWand = false;
         _aimingCollisionFlags = BallisticaFlags.Projectile;
-        if (_aimBannerPanel is not null)
+        if (IsInstanceValid(_aimBannerPanel))
             _aimBannerPanel.Visible = false;
-        _dungeonCanvas?.SetAimingMode(false);
+        if (IsInstanceValid(_dungeonCanvas))
+            _dungeonCanvas.SetAimingMode(false);
     }
 
     private void TogglePrimaryRangedAim()
@@ -666,15 +794,23 @@ public partial class DungeonPage : Control
 
     private bool HasModalOpen() => _entry.Visible || GetChildren().Any(c => c is SpdChromeWindow or MenuLayer);
 
-    private void ApplyLiveSnapshot(DungeonViewSnapshot snap, bool isInitial)
+    private void ApplyLiveSnapshot(
+        DungeonViewSnapshot? previous,
+        DungeonViewSnapshot snap,
+        bool isInitial,
+        ImmutableArray<DungeonFeedbackEvent> unconsumedFeedback)
     {
-        var previous = _latestSnapshot;
-        var floorChanged = previous is null || previous.Depth != snap.Depth || previous.RunId != snap.RunId;
+        var isFirstProjection = previous is null;
+        var floorChanged = previous is not null && (previous.Depth != snap.Depth || previous.RunId != snap.RunId);
         var tookDamage = _lastHeroHp >= 0 && snap.Hero.Hp < _lastHeroHp;
         _lastHeroHp = snap.Hero.Hp;
-        _latestSnapshot = snap;
+        _snapshotApplyCount++;
 
-        _dungeonCanvas.ApplySnapshot(snap, snapCamera: isInitial || floorChanged);
+        // 首次查询快照不补播历史动作；增量更新只将本次未消费的 feedback 传入画布与音效。
+        var effectiveFeedback = isInitial || unconsumedFeedback.IsDefaultOrEmpty
+            ? ImmutableArray<DungeonFeedbackEvent>.Empty
+            : unconsumedFeedback;
+        _dungeonCanvas.ApplySnapshot(snap with { Feedback = effectiveFeedback }, snapCamera: isInitial || isFirstProjection || floorChanged);
 
         // 实时刷新底部 StatusPane
         var hero = snap.Hero;
@@ -733,9 +869,12 @@ public partial class DungeonPage : Control
             _localHints.Clear();
         RefreshLogDisplay();
 
-        // 播放对应的原版音效
-        if (!isInitial)
-            PlayFeedbackSounds(snap);
+        // 播放对应的原版音效（仅消费本次未消费的 feedback）
+        if (!effectiveFeedback.IsDefaultOrEmpty)
+        {
+            RecordConsumedFeedback(effectiveFeedback);
+            PlayFeedbackSounds(snap, effectiveFeedback);
+        }
 
         // 自动寻路中断检查（遇敌、受伤、换层、到站或站上楼梯立即停步）
         if (_autoWalkTargetCell is { } walkTarget)
@@ -774,13 +913,41 @@ public partial class DungeonPage : Control
         }
     }
 
-    private void PlayFeedbackSounds(DungeonViewSnapshot snap)
+    private void ApplyUnconsumedFeedbackOnly(
+        DungeonViewSnapshot sourceSnapshot,
+        ImmutableArray<DungeonFeedbackEvent> unconsumedFeedback)
     {
-        if (snap.Feedback.Length == 0)
+        if (unconsumedFeedback.IsDefaultOrEmpty)
+            return;
+
+        RecordConsumedFeedback(unconsumedFeedback);
+        PlayFeedbackSounds(sourceSnapshot, unconsumedFeedback);
+
+        // 在保持当前最新画布快照不倒退的前提下，为同楼层未消费的旧内容反馈补播飘字与特效。
+        if (_latestSnapshot is { } current
+            && current.FloorId == sourceSnapshot.FloorId
+            && current.Size == sourceSnapshot.Size
+            && IsInstanceValid(_dungeonCanvas))
+        {
+            _dungeonCanvas.ApplySnapshot(current with { Feedback = unconsumedFeedback }, snapCamera: false);
+        }
+    }
+
+    private void RecordConsumedFeedback(ImmutableArray<DungeonFeedbackEvent> feedback)
+    {
+        _feedbackBatchCount++;
+        _feedbackItemConsumedCount += feedback.Length;
+        for (var i = 0; i < feedback.Length; i++)
+            _consumedFeedbackHistory.Add(feedback[i]);
+    }
+
+    private void PlayFeedbackSounds(DungeonViewSnapshot snap, ImmutableArray<DungeonFeedbackEvent> feedback)
+    {
+        if (feedback.IsDefaultOrEmpty)
             return;
 
         var playedMove = false;
-        foreach (var fb in snap.Feedback)
+        foreach (var fb in feedback)
         {
             switch (fb.Kind)
             {
@@ -1075,17 +1242,15 @@ public partial class DungeonPage : Control
 
     private void TriggerSaveProgress(bool suspendToTitleAfterSave, bool silent)
     {
-        if (!_initialized || _activeRunId is not { } runId || _latestSnapshot is null or { IsGameOver: true })
+        if (_activeRunId is not { } runId)
+            return;
+
+        var reqId = RequestId.NewId();
+        if (!_viewSession.TryBeginSaveRequest(reqId, suspendToTitleAfterSave, silent))
             return;
 
         if (suspendToTitleAfterSave)
             CancelAutoWalk();
-
-        var reqId = RequestId.NewId();
-        if (suspendToTitleAfterSave)
-            _suspendAfterSaveRequestId = reqId;
-        else if (!silent)
-            _saveRequestId = reqId;
 
         this.SendCommandDetached(new SaveActiveRunCommand(RunRequestContext.Create(runId, reqId), _slotId), _log);
     }
@@ -1146,202 +1311,236 @@ public partial class DungeonPage : Control
             return;
         }
 
-        if (_endRunRequestId.HasValue)
+        var requestId = RequestId.NewId();
+        if (!_viewSession.TryBeginEndRunRequest(requestId))
             return;
 
-        var requestId = RequestId.NewId();
-        _endRunRequestId = requestId;
         AppendLocalHint("正在安全结束当前单局...");
         this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId(), _slotId), _log);
         this.SendCommandDetached(new EndRunCommand(RunRequestContext.Create(runId, requestId), endReason), _log);
     }
 
-    private void OnRunSnapshotReady(RunSnapshotReadyEvent message)
+    private void OnRunSnapshotReady(long sessionToken, RunSnapshotReadyEvent message)
     {
         Callable.From(() =>
         {
-            if (!IsInstanceValid(this) || !IsInsideTree())
-                return;
-            if (_runSnapshotRequestId != message.RequestId)
+            if (!IsSessionCallbackValid(sessionToken))
                 return;
 
-            _runSnapshotRequestId = null;
-
-            if (!message.Result.HasRun || message.Result.Header is not { } header)
+            var decision = _viewSession.ProcessRunSnapshotReady(sessionToken, message);
+            switch (decision.Kind)
             {
-                _activeRunId = null;
-                _entry.Hide();
-                AppendLocalHint("未检测到活动单局，请从标题页开始新冒险。");
-                return;
-            }
-
-            _seed = header.RootSeed;
-            _deepest = header.VisitedFloors.Select(f => f.Depth).DefaultIfEmpty(1).Max();
-            _activeRunId = header.RunId;
-            _lastRevision = header.StateRevision;
-
-            if (header.Lifecycle == RunLifecycle.Starting)
-            {
-                _enteredFromFreshRun = true;
-                var reqId = RequestId.NewId();
-                _enterDungeonRequestId = reqId;
-                this.SendCommandDetached(new EnterDungeonCommand(RunRequestContext.Create(header.RunId, reqId), _hero.Id), _log);
-            }
-            else if (header.Lifecycle == RunLifecycle.Active)
-            {
-                var reqId = RequestId.NewId();
-                _dungeonSnapshotRequestId = reqId;
-                this.SendCommandDetached(new RequestDungeonSnapshotCommand(reqId), _log);
-            }
-            else
-            {
-                _entry.Hide();
-                AppendLocalHint($"单局状态：{header.Lifecycle}");
-            }
-        }).CallDeferred();
-    }
-
-    private void OnDungeonSnapshotReady(DungeonSnapshotReadyEvent message)
-    {
-        Callable.From(() =>
-        {
-            if (!IsInstanceValid(this) || !IsInsideTree())
-                return;
-            if (_activeRunId is { } runId && message.RunId is { } eventRunId && eventRunId != runId)
-                return;
-
-            if (_enterDungeonRequestId != message.RequestId && _dungeonSnapshotRequestId != message.RequestId) return;
-            if (_enterDungeonRequestId == message.RequestId)
-                _enterDungeonRequestId = null;
-            if (_dungeonSnapshotRequestId == message.RequestId)
-                _dungeonSnapshotRequestId = null;
-
-            if (message.Snapshot is not { } snap)
-            {
-                _entry.Hide();
-                AppendLocalHint("地牢载入失败，请返回标题重试。");
-                return;
-            }
-
-            _lastRevision = Math.Max(_lastRevision, message.StateRevision);
-            ApplyLiveSnapshot(snap, isInitial: true);
-        }).CallDeferred();
-    }
-
-    private void OnDungeonStateUpdated(DungeonStateUpdatedEvent message)
-    {
-        Callable.From(() =>
-        {
-            if (!IsInstanceValid(this) || !IsInsideTree())
-                return;
-            if (_activeRunId is { } runId && message.RunId != runId)
-                return;
-
-            if (_inFlightIntentRequestId == message.RequestId)
-                _inFlightIntentRequestId = null;
-
-            _lastRevision = Math.Max(_lastRevision, message.StateRevision);
-            ApplyLiveSnapshot(message.Snapshot, isInitial: false);
-        }).CallDeferred();
-    }
-
-    private void OnRunStateChanged(RunStateChangedEvent message)
-    {
-        Callable.From(() =>
-        {
-            if (!IsInstanceValid(this) || !IsInsideTree())
-                return;
-            if (_activeRunId is { } current && message.RunId != current)
-                return;
-            if (message.StateRevision <= _lastRevision)
-                return;
-
-            _lastRevision = message.StateRevision;
-        }).CallDeferred();
-    }
-
-    private void OnRunSaveCompleted(RunSaveCompletedEvent message)
-    {
-        Callable.From(() =>
-        {
-            if (!IsInstanceValid(this) || !IsInsideTree())
-                return;
-
-            if (_suspendAfterSaveRequestId is { } suspendSaveReq && message.RequestId == suspendSaveReq)
-            {
-                _suspendAfterSaveRequestId = null;
-                if (message.Success && _activeRunId is { } runId)
-                {
-                    var suspendReq = RequestId.NewId();
-                    _suspendRunRequestId = suspendReq;
-                    this.SendCommandDetached(new SuspendRunCommand(RunRequestContext.Create(runId, suspendReq)), _log);
+                case RunSnapshotReceptionKind.Ignored:
                     return;
-                }
 
-                AppendLocalHint($"保存失败（{message.ErrorCode}）：{message.DiagnosticMessage}");
-                return;
-            }
+                case RunSnapshotReceptionKind.NoRun:
+                    CancelAutoWalk();
+                    CancelAimingMode();
+                    if (IsInstanceValid(_entry))
+                        _entry.Hide();
+                    AppendLocalHint("未检测到活动单局，请从标题页开始新冒险。");
+                    return;
 
-            if (_saveRequestId is { } manualSaveReq && message.RequestId == manualSaveReq)
-            {
-                _saveRequestId = null;
-                AppendLocalHint(message.Success
-                    ? "_进度已安全保存至本地存档。_"
-                    : $"保存失败（{message.ErrorCode}）：{message.DiagnosticMessage}");
+                case RunSnapshotReceptionKind.StartEnterDungeon:
+                    if (decision.SwitchedRun)
+                        ResetLocalRunPresentationState();
+                    _seed = decision.Header!.RootSeed;
+                    _deepest = decision.Header.VisitedFloors.Select(f => f.Depth).DefaultIfEmpty(1).Max();
+                    _enteredFromFreshRun = true;
+                    this.SendCommandDetached(
+                        new EnterDungeonCommand(RunRequestContext.Create(decision.Header.RunId, decision.FollowUpRequestId!.Value), _hero.Id),
+                        _log);
+                    return;
+
+                case RunSnapshotReceptionKind.RequestDungeonSnapshot:
+                    if (decision.SwitchedRun)
+                        ResetLocalRunPresentationState();
+                    _seed = decision.Header!.RootSeed;
+                    _deepest = decision.Header.VisitedFloors.Select(f => f.Depth).DefaultIfEmpty(1).Max();
+                    this.SendCommandDetached(new RequestDungeonSnapshotCommand(decision.FollowUpRequestId!.Value), _log);
+                    return;
+
+                case RunSnapshotReceptionKind.NonPlayableLifecycle:
+                    if (decision.SwitchedRun)
+                        ResetLocalRunPresentationState();
+                    _seed = decision.Header!.RootSeed;
+                    _deepest = decision.Header.VisitedFloors.Select(f => f.Depth).DefaultIfEmpty(1).Max();
+                    if (IsInstanceValid(_entry))
+                        _entry.Hide();
+                    AppendLocalHint($"单局状态：{decision.Header.Lifecycle}");
+                    return;
             }
         }).CallDeferred();
     }
 
-    private void OnRunRequestResult(RunRequestResultEvent message)
+    private void ResetLocalRunPresentationState()
+    {
+        CancelAutoWalk();
+        CancelAimingMode();
+        HideItemHint();
+        _localHints.Clear();
+        _enteredFromFreshRun = false;
+        _gameOverDialogShown = false;
+        _lastHeroHp = -1;
+    }
+
+    private void OnDungeonSnapshotReady(long sessionToken, DungeonSnapshotReadyEvent message)
     {
         Callable.From(() =>
         {
-            if (!IsInstanceValid(this) || !IsInsideTree())
+            if (!IsSessionCallbackValid(sessionToken))
                 return;
 
-            if (_suspendRunRequestId is { } suspendReq && message.RequestId == suspendReq)
+            var decision = _viewSession.ProcessDungeonSnapshotReady(sessionToken, message);
+            switch (decision.Kind)
             {
-                _suspendRunRequestId = null;
-                if (message.Status == RunRequestStatus.Accepted)
-                {
+                case DungeonSnapshotReceptionKind.Ignored:
+                case DungeonSnapshotReceptionKind.CompletedStaleContent:
+                    return;
+
+                case DungeonSnapshotReceptionKind.MissingSnapshotDiagnostic:
+                    if (!_viewSession.HasProjectedContent && IsInstanceValid(_entry))
+                        _entry.Hide();
+                    AppendLocalHint("地牢载入失败，请返回标题重试。");
+                    return;
+
+                case DungeonSnapshotReceptionKind.ApplyProjection:
+                    // 首次查询快照不补播历史动作。
+                    ApplyLiveSnapshot(
+                        decision.PreviousSnapshot,
+                        decision.Snapshot!,
+                        isInitial: true,
+                        ImmutableArray<DungeonFeedbackEvent>.Empty);
+                    return;
+            }
+        }).CallDeferred();
+    }
+
+    private void OnDungeonStateUpdated(long sessionToken, DungeonStateUpdatedEvent message)
+    {
+        Callable.From(() =>
+        {
+            if (!IsSessionCallbackValid(sessionToken))
+                return;
+
+            var decision = _viewSession.ProcessDungeonStateUpdated(sessionToken, message);
+            switch (decision.Kind)
+            {
+                case DungeonStateUpdateReceptionKind.Ignored:
+                case DungeonStateUpdateReceptionKind.CompletedOrNoOp:
+                    return;
+
+                case DungeonStateUpdateReceptionKind.ApplyProjection:
+                    ApplyLiveSnapshot(
+                        decision.PreviousSnapshot,
+                        decision.Snapshot!,
+                        isInitial: false,
+                        decision.UnconsumedFeedback);
+                    return;
+
+                case DungeonStateUpdateReceptionKind.ConsumeFeedbackOnly:
+                    ApplyUnconsumedFeedbackOnly(decision.Snapshot!, decision.UnconsumedFeedback);
+                    return;
+            }
+        }).CallDeferred();
+    }
+
+    private void OnRunStateChanged(long sessionToken, RunStateChangedEvent message)
+    {
+        Callable.From(() =>
+        {
+            if (!IsSessionCallbackValid(sessionToken))
+                return;
+
+            _viewSession.ProcessRunStateChanged(sessionToken, message);
+        }).CallDeferred();
+    }
+
+    private void OnRunSaveCompleted(long sessionToken, RunSaveCompletedEvent message)
+    {
+        Callable.From(() =>
+        {
+            if (!IsSessionCallbackValid(sessionToken))
+                return;
+
+            var decision = _viewSession.ProcessRunSaveCompleted(sessionToken, message);
+            switch (decision.Kind)
+            {
+                case RunSaveReceptionKind.Ignored:
+                    return;
+
+                case RunSaveReceptionKind.SuspendAfterSaveSucceeded:
+                    this.SendCommandDetached(
+                        new SuspendRunCommand(RunRequestContext.Create(decision.RunId!.Value, decision.SuspendRequestId!.Value)),
+                        _log);
+                    return;
+
+                case RunSaveReceptionKind.SuspendAfterSaveFailed:
+                    AppendLocalHint($"保存失败（{message.ErrorCode}）：{message.DiagnosticMessage}");
+                    return;
+
+                case RunSaveReceptionKind.ManualSaveCompleted:
+                    AppendLocalHint(message.Success
+                        ? "_进度已安全保存至本地存档。_"
+                        : $"保存失败（{message.ErrorCode}）：{message.DiagnosticMessage}");
+                    return;
+            }
+        }).CallDeferred();
+    }
+
+    private void OnRunRequestResult(long sessionToken, RunRequestResultEvent message)
+    {
+        Callable.From(() =>
+        {
+            if (!IsSessionCallbackValid(sessionToken))
+                return;
+
+            var decision = _viewSession.ProcessRunRequestResult(sessionToken, message);
+            switch (decision.Kind)
+            {
+                case RunRequestResultReceptionKind.Ignored:
+                    return;
+
+                case RunRequestResultReceptionKind.RunSnapshotFailed:
+                    if (!_viewSession.HasProjectedContent && IsInstanceValid(_entry))
+                        _entry.Hide();
+                    AppendLocalHint($"获取单局状态失败：{decision.ReasonCode}");
+                    return;
+
+                case RunRequestResultReceptionKind.SuspendAccepted:
                     GetTree().ChangeSceneToFile(SpdSessionNavigation.TitlePagePath);
                     return;
-                }
 
-                AppendLocalHint($"挂起单局未通过：{message.ReasonCode}");
-                return;
-            }
+                case RunRequestResultReceptionKind.SuspendRejected:
+                    AppendLocalHint($"挂起单局未通过：{decision.ReasonCode}");
+                    return;
 
-            if (_endRunRequestId is { } endReq && message.RequestId == endReq)
-            {
-                _endRunRequestId = null;
-                if (message.Status == RunRequestStatus.Accepted)
-                {
+                case RunRequestResultReceptionKind.EndRunAccepted:
                     GetTree().ChangeSceneToFile(_postEndTargetScene);
                     return;
-                }
 
-                AppendLocalHint($"结束单局未通过：{message.ReasonCode}");
-                return;
-            }
+                case RunRequestResultReceptionKind.EndRunRejected:
+                    AppendLocalHint($"结束单局未通过：{decision.ReasonCode}");
+                    return;
 
-            if (_inFlightIntentRequestId is { } intentReq && message.RequestId == intentReq)
-            {
-                if (message.Status != RunRequestStatus.Accepted)
-                {
-                    _inFlightIntentRequestId = null;
+                case RunRequestResultReceptionKind.IntentRejected:
                     CancelAutoWalk();
-                    if (!string.IsNullOrWhiteSpace(message.DiagnosticMessage) && !message.DiagnosticMessage.StartsWith("Hero intent", StringComparison.Ordinal))
-                        AppendLocalHint(message.DiagnosticMessage);
-                }
-                return;
-            }
+                    if (!string.IsNullOrWhiteSpace(decision.DiagnosticMessage)
+                        && !decision.DiagnosticMessage.StartsWith("Hero intent", StringComparison.Ordinal))
+                        AppendLocalHint(decision.DiagnosticMessage);
+                    return;
 
-            if (_enterDungeonRequestId is { } enterReq && message.RequestId == enterReq && message.Status != RunRequestStatus.Accepted)
-            {
-                _enterDungeonRequestId = null;
-                _entry.Hide();
-                AppendLocalHint($"进入地牢失败：{message.ReasonCode}");
+                case RunRequestResultReceptionKind.EnterDungeonFailed:
+                    if (!_viewSession.HasProjectedContent && IsInstanceValid(_entry))
+                        _entry.Hide();
+                    AppendLocalHint($"进入地牢失败：{decision.ReasonCode}");
+                    return;
+
+                case RunRequestResultReceptionKind.DungeonSnapshotFailed:
+                    if (!_viewSession.HasProjectedContent && IsInstanceValid(_entry))
+                        _entry.Hide();
+                    AppendLocalHint($"地牢载入失败：{decision.ReasonCode}");
+                    return;
             }
         }).CallDeferred();
     }

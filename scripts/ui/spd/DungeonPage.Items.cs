@@ -40,7 +40,8 @@ public partial class DungeonPage
     {
         _hoverSlot = null;
         _hoverTime = 0;
-        _hud.GetNode<Control>("ItemHint").Hide();
+        if (IsInstanceValid(_itemHint))
+            _itemHint!.Hide();
     }
 
     private void UpdateItemHint(double delta)
