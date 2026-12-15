@@ -2,11 +2,12 @@
 
 ## 当前交接
 
-2026-12-15 · Gemini neon → Codex。本地分支 `dev`，起手基线 `ef05610`，实现提交为 `d10ee4b`、`53c4183`、`2d448d5`（另附本交接与交付报告提交）。工作区原有未跟踪的 `export_presets.cfg` 保持原样，未纳入任务提交。
+2026-12-15 · Gemini neon → Codex。本地分支 `dev`，`P1-01` 起手基线 `17da376`，交付提交为 `72dde74`、`be403bd`（另附本交付报告与交接提交）。工作区原有未跟踪的 `export_presets.cfg` 保持原样，未纳入任务提交。
 
-- **当前交付**　Gemini neon 已完成 [FAST-001 地牢视图一致性](../work-packages/FAST-001-view-consistency.md)（状态 `Submitted`），交付材料位于 [FAST-001.md](submissions/FAST-001.md)。请 Codex 在最新提交独立复核 FV-01–FV-06 与越界检查，并决定 `Accepted` / `Rework` / `Blocked`。
-- **最近验证**　694 项托管测试通过（含 12 项新增 `DungeonViewSessionStateTests`）、独立随机内核编译通过、Godot 无头导入通过、`dungeon_view_session_smoke.gd`（24 步真实事件注入，`DUNGEON VIEW SESSION SMOKE PASS`）、`desktop_ui_smoke.gd`（默认 / `--delete-test` / `--multi-test`）、`application_cqrs_smoke.gd`、`asset_preview_smoke.gd`、`title_background_preview_smoke.gd`、原素材哈希与本地化检查均以退出码 0、0 引擎错误通过。未运行远端 GitHub Actions（未推送）与图形截图比对。
-- **状态边界**　未启动 `FAST-002`，未合并 `main`，未推送或改写历史。[FAST-004](../work-packages/FAST-004-sewer-generation.md) 与[七阶段任务](../work-packages/phases/README.md)状态保持原样不变。
+- **当前交付（P1-01）**　Gemini neon（用户显式指派）已完成 [P1-01 生成证据与差异清单](../work-packages/phases/p1.md#p1-01)（工作范围 `R`，状态 `Submitted`），交付材料位于 [P1-01.md](submissions/P1-01.md)，研究文档位于 [sewer-generation-evidence.md](../research/sewer-generation-evidence.md)。请 Codex 在最新提交独立复核 `P1-01-A`、`P1-01-B`、`REF-01`–`REF-04` 与只读范围约束，并决定 `Accepted` / `Rework` / `Blocked`。
+- **前序待验交接（FAST-001）**　本地 `dev` 上由 Gemini neon 在 `d10ee4b`、`53c4183`、`2d448d5`、`17da376` 提交的 [FAST-001 地牢视图一致性](../work-packages/FAST-001-view-consistency.md) 仍保持 `Submitted`（[FAST-001.md](submissions/FAST-001.md)），尚未完成 Codex 独立验收。
+- **最近验证（P1-01）**　`python -m unittest discover -s tools/reference/generation -v`（12/12 通过）、`replay.py --print-hashes --report-json` 连续三次全量运行退出码 `0` 且 10/10 样本双 JVM 重放与报告逐字节一致（`combined_input_sha256 = 91dc3b11...`，`outputs_combined_sha256 = 4d421cd3...`）、3 份真实 JVM 临时副本篡改定位（退出码 `1`，原 10 份 `.txt` 零改动）、`HEAD~1` 上游校验拒绝（退出码 `2`）、694 项托管测试、独立随机内核编译、原素材哈希与本地化检查均通过。未运行 Godot 冒烟（`R` 范围未改动任何代码/场景/资源）与远端 GitHub Actions（未推送）。
+- **状态边界**　未修改 `scripts/` 与 10 份原始 `.txt` 样本，未启动 `P1-03` / `P2-01` / `FAST-002`，未改写任务索引或台账验收结论，未合并 `main`，未推送或改写历史。
 
 下次交接覆盖本节，历史实现、提交和验收依据分别保留在台账、交付材料与独立报告。交替分工见[项目工作约定](../../AGENTS.md)。
 
@@ -39,5 +40,6 @@
 | 原版对照 | [R-001 参考数据](submissions/R-001.md) |
 | 标题页 | [UI-001 隐藏与恢复](submissions/UI-001-title-preview.md) · [UI-002 视觉对齐](submissions/UI-002-title-parity.md) |
 | 地牢视图一致性 | [FAST-001 视图会话与投影一致性](submissions/FAST-001.md) |
+| 下水道生成证据 | [P1-01 生成证据与差异清单](submissions/P1-01.md) |
 
 产品顺序见[开发路线](../roadmap.md)，任务范围见[任务索引](../work-packages/README.md)。
