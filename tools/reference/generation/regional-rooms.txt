@@ -1,0 +1,1169 @@
+case plants_small 3 NONE false true 11 0.0
+map 17 7 55 64
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 2 UNLOCKED
+room 1 PlantsRoom NORMAL 6 1 10 5
+edge 1 2 10 4 REGULAR
+room 2 ExitRoom NORMAL 10 1 15 5
+trap 38 ShockingTrap false true
+trap 82 GatewayTrap false true
+plant 59
+row 44444444444444444
+row 444444444444cc444
+row 4411h15222f1tt144
+row 44117142221tt8144
+row 4411k14222tttth44
+row 44444444444444444
+row 44444444444444444
+case plants_wide 3 NONE false true 12 0.0
+map 21 9 67 79
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 2 REGULAR
+room 1 PlantsRoom NORMAL 6 1 14 7
+edge 1 2 14 4 UNLOCKED
+room 2 ExitRoom NORMAL 14 1 19 5
+trap 78 ChillingTrap false true
+trap 86 ShockingTrap false true
+plant 93
+plant 95
+row 444444444444444444444
+row 44cc44444444444444444
+row 44ttttt22222224122244
+row 44tt7tt2fffff24h81144
+row 44h11112f2f2f25k11144
+row 44444442fffff24444444
+row 444444422222224444444
+row 444444444444444444444
+row 444444444444444444444
+case plants_tall 3 NONE false true 13 0.0
+map 19 11 61 71
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 REGULAR
+room 1 PlantsRoom NORMAL 6 1 12 9
+edge 1 2 12 2 UNLOCKED
+room 2 ExitRoom NORMAL 12 1 17 5
+trap 51 TeleportationTrap false true
+trap 54 ShockingTrap false true
+plant 85
+plant 123
+row 4444444444444444444
+row 44cccc4444444444444
+row 44tttt2222225h11h44
+row 44tt7tt2fff24181144
+row 44fttt22f2f24111144
+row 44444442fff24444444
+row 44444442f2f24444444
+row 44444442fff24444444
+row 4444444222224444444
+row 4444444444444444444
+row 4444444444444444444
+case plants_large 3 NONE false true 14 0.0
+map 23 13 73 88
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 2 REGULAR
+room 1 PlantsRoom LARGE 6 1 16 11
+edge 1 2 16 4 REGULAR
+room 2 ExitRoom NORMAL 16 1 21 5
+trap 87 ConfusionTrap false true
+trap 89 AlarmTrap false true
+trap 94 WornDartTrap true true
+plant 125
+plant 127
+plant 171
+plant 173
+row 44444444444444444444444
+row 444444c4444444444444444
+row 441111t2222222221f21144
+row 44127ft2fffffff211h8h44
+row 44ifff12f22f22f21111144
+row 44444442f22f22f24444444
+row 44444442fffffff24444444
+row 44444442f22f22f24444444
+row 44444442f22f22f24444444
+row 44444442fffffff24444444
+row 44444442222222224444444
+row 44444444444444444444444
+row 44444444444444444444444
+case aquarium_normal 3 NONE false true 15 0.0
+map 19 9 60 71
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 2 REGULAR
+room 1 AquariumRoom NORMAL 6 1 12 7
+edge 1 2 12 3 UNLOCKED
+room 2 ExitRoom NORMAL 12 1 17 5
+trap 61 ChillingTrap false true
+trap 80 ShockingTrap false true
+trap 102 ToxicTrap false true
+mob 85
+row 4444444444444444444
+row 44444444c44c4444444
+row 44111ttttttt4k11244
+row 4427h111eeet5181f44
+row 44t1h111ete14111244
+row 4444444heee14444444
+row 4444444111114444444
+row 4444444444444444444
+row 4444444444444444444
+case aquarium_large 3 NONE false true 16 0.0
+map 23 13 72 88
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 REGULAR
+room 1 AquariumRoom LARGE 6 1 16 11
+edge 1 2 16 3 REGULAR
+room 2 ExitRoom NORMAL 16 1 21 5
+trap 75 ChillingTrap false true
+trap 122 FlockTrap false true
+trap 237 ShockingTrap false true
+mob 124
+mob 174
+row 44444444444444444444444
+row 44c44444444444444444c44
+row 44t111112ff2ff211tttt44
+row 44t711h1eeeeeee11tt8t44
+row 442f2211ettttte11tttt44
+row 4444444hettttte14444444
+row 44444441ettttte14444444
+row 44444441ettttte14444444
+row 4444444kettttte14444444
+row 44444441eeeeeee14444444
+row 4444444h1111tttt4444444
+row 44444444444444444444444
+row 44444444444444444444444
+case grave_wide 3 NONE false true 1 0.0
+map 20 8 64 76
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 REGULAR
+room 1 GrassyGraveRoom NORMAL 6 1 13 6
+edge 1 2 13 2 UNLOCKED
+room 2 ExitRoom NORMAL 13 1 18 5
+trap 66 ChillingTrap false true
+trap 74 WornDartTrap true true
+trap 77 ConfusionTrap false true
+heap 67 TOMB
+heap 69 TOMB
+heap 91 TOMB
+row 44444444444444444444
+row 44444444444444444444
+row 44111112222225k11144
+row 441171h2222224i18h44
+row 44t112f2222224111144
+row 44444442222224444444
+row 44444444444444444444
+row 44444444444444444444
+case grave_tall 3 NONE false true 1 0.0
+map 18 10 58 68
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 REGULAR
+room 1 GrassyGraveRoom NORMAL 6 1 11 8
+edge 1 2 11 2 UNLOCKED
+room 2 ExitRoom NORMAL 11 1 16 5
+trap 40 FlockTrap false true
+trap 74 ToxicTrap false true
+trap 75 FlockTrap false true
+heap 44 TOMB
+heap 80 TOMB
+heap 117 TOMB
+row 444444444444444444
+row 444444444444c44c44
+row 4411h1122225tttt44
+row 441171122224tt8t44
+row 44hh11122224tttt44
+row 444444422224444444
+row 444444422224444444
+row 444444422224444444
+row 444444444444444444
+row 444444444444444444
+case study_normal 3 NONE false true 2 0.0
+map 19 9 61 71
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 UNLOCKED
+room 1 StudyRoom NORMAL 6 1 12 7
+edge 1 2 12 4 UNLOCKED
+room 2 ExitRoom NORMAL 12 1 17 5
+heap 85 HEAP
+row 4444444444444444444
+row 4444444444444ccc444
+row 442f2f4rrrrr4tttt44
+row 44117f4reeer4t8tt44
+row 4411f25eebee5tttt44
+row 4444444reeer4444444
+row 4444444rrrrr4444444
+row 4444444444444444444
+row 4444444444444444444
+next 4489384427608354521
+case study_large 3 NONE false true 2 0.0
+map 23 13 73 87
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 UNLOCKED
+room 1 StudyRoom LARGE 6 1 16 11
+edge 1 2 16 4 UNLOCKED
+room 2 ExitRoom NORMAL 16 1 21 5
+trap 48 AlarmTrap false true
+trap 74 ShockingTrap false true
+heap 149 HEAP
+row 44444444444444444444444
+row 44444444444444444444444
+row 44h1k14rrrrrrrrr4f22k44
+row 44117h4reeeeeeer4281k44
+row 4411115eerrerree5111144
+row 4444444rereeerer4444444
+row 4444444reeebeeer4444444
+row 4444444rereeerer4444444
+row 4444444rerrerrer4444444
+row 4444444reeeeeeer4444444
+row 4444444rrrrrrrrr4444444
+row 44444444444444444444444
+row 44444444444444444444444
+next 4489384427608354521
+case suspicious_chest 3 NONE false true 1 0.0
+map 18 8 57 68
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 REGULAR
+room 1 SuspiciousChestRoom NORMAL 6 1 11 6
+edge 1 2 11 2 UNLOCKED
+room 2 ExitRoom NORMAL 11 1 16 5
+trap 44 OozeTrap false true
+trap 66 ToxicTrap false true
+trap 98 OozeTrap false true
+heap 63 CHEST
+row 444444444444444444
+row 44444c444444444444
+row 44ttttt1h1151ff244
+row 4417ttt11b14h18144
+row 441tttt11114111144
+row 44444441h114444444
+row 444444444444444444
+row 444444444444444444
+next -7330796055822374339
+case suspicious_mimic 3 NONE false true 5 0.0
+map 18 8 58 67
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 3 REGULAR
+room 1 SuspiciousChestRoom NORMAL 6 1 11 6
+edge 1 2 11 4 UNLOCKED
+room 2 ExitRoom NORMAL 11 1 16 5
+trap 57 ToxicTrap false true
+trap 63 FlockTrap false true
+trap 84 ShockingTrap false true
+mob 62
+row 444444444444444444
+row 44444444444444c444
+row 4411f2ff11k4kttt44
+row 442h7fffbh14k8tt44
+row 442f11111115httt44
+row 444444411114444444
+row 444444444444444444
+row 444444444444444444
+case merge_plants_plants 3 NONE false true 29 0.0
+map 31 9 96 119
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 2 UNLOCKED
+room 1 TunnelRoom NONE 6 1 9 5
+edge 1 2 9 3 UNLOCKED
+room 2 PlantsRoom NORMAL 9 1 15 7
+edge 2 3 15 6 REGULAR
+room 3 PlantsRoom NORMAL 15 1 21 7
+edge 3 4 21 4 UNLOCKED
+room 4 TunnelRoom NONE 21 1 24 5
+edge 4 5 24 4 UNLOCKED
+room 5 ExitRoom NORMAL 24 1 29 5
+trap 67 TeleportationTrap false true
+trap 120 SummoningTrap false true
+plant 136
+plant 142
+row 4444444444444444444444444444444
+row 4444444444444444444444444444444
+row 44k11h5t44222222222224444111k44
+row 44171t4t152fff222fff2444418h144
+row 4411tt44442f2f222f2f25115kttt44
+row 44444444442fff222fff24444444444
+row 4444444444222222222224444444444
+row 4444444444444444444444444444444
+row 4444444444444444444444444444444
+case merge_plants_grave 3 NONE false true 2 0.0
+map 31 9 96 119
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 2 UNLOCKED
+room 1 TunnelRoom NONE 6 1 9 5
+edge 1 2 9 4 UNLOCKED
+room 2 PlantsRoom NORMAL 9 1 15 7
+edge 2 3 15 2 REGULAR
+room 3 GrassyGraveRoom NORMAL 15 1 21 7
+edge 3 4 21 3 UNLOCKED
+room 4 TunnelRoom NONE 21 1 24 5
+edge 4 5 24 4 UNLOCKED
+room 5 ExitRoom NORMAL 24 1 29 5
+trap 90 AlarmTrap false true
+trap 149 ChillingTrap false true
+heap 81 TOMB
+plant 136
+heap 142 TOMB
+row 4444444444444444444444444444444
+row 4444444444444444444444444444444
+row 4411125t44222222222224444111h44
+row 4417124t442fff22222225144181144
+row 44111f4tt52f2f22222224115h11144
+row 44444444442fff22222224444444444
+row 4444444444222222222224444444444
+row 4444444444444444444444444444444
+row 4444444444444444444444444444444
+case merge_grave_grave 3 NONE false true 1 0.0
+map 31 9 97 120
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 UNLOCKED
+room 1 TunnelRoom NONE 6 1 9 5
+edge 1 2 9 2 UNLOCKED
+room 2 GrassyGraveRoom NORMAL 9 1 15 7
+edge 2 3 15 2 REGULAR
+room 3 GrassyGraveRoom NORMAL 15 1 21 7
+edge 3 4 21 2 UNLOCKED
+room 4 TunnelRoom NONE 21 1 24 5
+edge 4 5 24 3 UNLOCKED
+room 5 ExitRoom NORMAL 24 1 29 5
+trap 87 AlarmTrap false true
+trap 90 OozeTrap false true
+trap 95 ToxicTrap false true
+heap 105 TOMB
+heap 110 TOMB
+heap 168 TOMB
+heap 174 TOMB
+row 4444444444444444444444444444444
+row 4444444444444444444444444444444
+row 4411114k15222222222225244h11h44
+row 44h1714144222222222224225118144
+row 4411115k44222222222224444111k44
+row 4444444444222222222224444444444
+row 4444444444222222222224444444444
+row 4444444444444444444444444444444
+row 4444444444444444444444444444444
+case merge_striped_pair 3 NONE false true 32 0.0
+map 31 9 97 119
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 2 UNLOCKED
+room 1 TunnelRoom NONE 6 1 9 5
+edge 1 2 9 2 UNLOCKED
+room 2 StripedRoom NORMAL 9 1 15 7
+edge 2 3 15 2 REGULAR
+room 3 StripedRoom NORMAL 15 1 21 7
+edge 3 4 21 3 UNLOCKED
+room 4 TunnelRoom NONE 21 1 24 5
+edge 4 5 24 3 UNLOCKED
+room 5 ExitRoom NORMAL 24 1 29 5
+trap 96 OozeTrap false true
+trap 150 FlockTrap false true
+row 4444444444444444444444444444444
+row 4444444c44444444444444444444444
+row 4411k15tt5efefeeeeeee4444111k44
+row 441h714444efefeefffff5kk5181144
+row 4411114444efefeeeeeee44441h1144
+row 4444444444efefeefffff4444444444
+row 4444444444efefeeeeeee4444444444
+row 4444444444444444444444444444444
+row 4444444444444444444444444444444
+next 5664277352595370882
+case merge_platform_pair 3 NONE false true 33 0.0
+map 31 9 96 119
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 UNLOCKED
+room 1 TunnelRoom NONE 6 1 9 5
+edge 1 2 9 2 UNLOCKED
+room 2 PlatformRoom NORMAL 9 1 15 7
+edge 2 3 15 6 REGULAR
+room 3 PlatformRoom NORMAL 15 1 21 7
+edge 3 4 21 4 UNLOCKED
+room 4 TunnelRoom NONE 21 1 24 5
+edge 4 5 24 3 UNLOCKED
+room 5 ExitRoom NORMAL 24 1 29 5
+trap 100 ShockingTrap false true
+trap 129 WornDartTrap true true
+row 4444444444444444444444444444444
+row 4444444444444444444444444cccc44
+row 44111f4f15ee0000000004cc4tttt44
+row 4417114h440eee000eee04tt5t8tt44
+row 44k11i5k440eee000eeee5t44t11t44
+row 44444444440eee000eee04444444444
+row 4444444444000eeeee0004444444444
+row 4444444444444444444444444444444
+row 4444444444444444444444444444444
+next -7818502446777159448
+case merge_waterbridge_empty 3 NONE false true 34 0.0
+map 32 9 99 123
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 UNLOCKED
+room 1 TunnelRoom NONE 6 1 9 5
+edge 1 2 9 3 UNLOCKED
+room 2 WaterBridgeRoom NORMAL 9 1 16 7
+edge 2 3 16 5 REGULAR
+room 3 EmptyRoom NORMAL 16 1 22 7
+edge 3 4 22 3 UNLOCKED
+room 4 TunnelRoom NONE 22 1 25 5
+edge 4 5 25 2 UNLOCKED
+room 5 ExitRoom NORMAL 25 1 30 5
+trap 93 ChillingTrap false true
+trap 202 AlarmTrap false true
+row 44444444444444444444444444444444
+row 4444444444444cc4444c444444444444
+row 44122f444411ttt11ttt114115111h44
+row 44t7f241t511ttt11ttt115144181144
+row 44tf225k4411eee111t11144441tt144
+row 444444444411ttt11111114444444444
+row 4444444444h1ttt11111114444444444
+row 44444444444444444444444444444444
+row 44444444444444444444444444444444
+next 5255526715711651183
+case merge_burned_blocked 3 NONE false true 35 0.0
+map 35 13 109 135
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 UNLOCKED
+room 1 TunnelRoom NONE 6 1 9 5
+edge 1 2 9 3 UNLOCKED
+room 2 BurnedRoom LARGE 9 1 19 11
+edge 2 3 19 6 UNLOCKED
+room 3 EmptyRoom NORMAL 19 1 25 7
+edge 3 4 25 2 UNLOCKED
+room 4 TunnelRoom NONE 25 1 28 5
+edge 4 5 28 4 UNLOCKED
+room 5 ExitRoom NORMAL 28 1 33 5
+trap 80 BurningTrap true true
+trap 81 BurningTrap false true
+trap 82 BurningTrap true true
+trap 84 BurningTrap true true
+trap 86 BurningTrap true false
+trap 119 BurningTrap true true
+trap 120 BurningTrap true true
+trap 123 BurningTrap false true
+trap 150 BurningTrap true true
+trap 154 BurningTrap true false
+trap 155 BurningTrap true false
+trap 158 BurningTrap true true
+trap 185 BurningTrap false true
+trap 189 WornDartTrap true true
+trap 191 BurningTrap true false
+trap 193 BurningTrap false true
+trap 225 BurningTrap true true
+trap 226 BurningTrap true false
+trap 227 BurningTrap false true
+trap 232 TeleportationTrap false true
+trap 256 BurningTrap true false
+trap 260 BurningTrap false true
+trap 262 BurningTrap true true
+trap 263 BurningTrap false true
+trap 290 BurningTrap false true
+trap 291 BurningTrap true false
+trap 292 BurningTrap true false
+trap 293 BurningTrap false true
+trap 294 BurningTrap true false
+trap 296 BurningTrap false true
+trap 297 BurningTrap false true
+trap 298 BurningTrap false true
+trap 325 BurningTrap true false
+trap 326 BurningTrap true true
+trap 327 BurningTrap false true
+trap 328 BurningTrap true false
+trap 329 BurningTrap true false
+trap 330 BurningTrap true true
+trap 332 BurningTrap false true
+trap 360 BurningTrap true true
+trap 361 BurningTrap true true
+trap 362 BurningTrap true true
+trap 363 BurningTrap true true
+trap 367 BurningTrap true true
+trap 368 BurningTrap false true
+row 44444444444444444444444444444444444
+row 444c4444444444444444444444444444444
+row 44tt1t4444ihi1i1j114111115144k11144
+row 44tt7t4tt51t11ii91h4k111k4144181144
+row 44tttt5t44it11jj99i4111114115111k44
+row 4444444444h911i9j1h412f114444444444
+row 444444444411111ijh152fh114444444444
+row 44444444449j111h1ih4444444444444444
+row 4444444444hjjhj9hhh4444444444444444
+row 4444444444jihjji9h14444444444444444
+row 4444444444iiii111ih4444444444444444
+row 44444444444444444444444444444444444
+row 44444444444444444444444444444444444
+next -4898678492617516853
+case merge_burned_empty 3 NONE false true 3 0.0
+map 35 13 109 135
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 UNLOCKED
+room 1 TunnelRoom NONE 6 1 9 5
+edge 1 2 9 4 UNLOCKED
+room 2 BurnedRoom LARGE 9 1 19 11
+edge 2 3 19 4 REGULAR
+room 3 EmptyRoom NORMAL 19 1 25 10
+edge 3 4 25 4 UNLOCKED
+room 4 TunnelRoom NONE 25 1 28 5
+edge 4 5 28 2 UNLOCKED
+room 5 ExitRoom NORMAL 28 1 33 5
+trap 83 BurningTrap true true
+trap 86 BurningTrap false true
+trap 88 BurningTrap true true
+trap 118 BurningTrap false true
+trap 119 BurningTrap true true
+trap 121 BurningTrap true false
+trap 129 SummoningTrap false true
+trap 152 BurningTrap false true
+trap 153 BurningTrap false true
+trap 154 BurningTrap true true
+trap 155 BurningTrap true false
+trap 161 FlockTrap false true
+trap 185 BurningTrap true true
+trap 188 BurningTrap false true
+trap 189 BurningTrap true false
+trap 191 BurningTrap true true
+trap 220 BurningTrap false true
+trap 222 BurningTrap true false
+trap 223 BurningTrap false true
+trap 224 BurningTrap true false
+trap 256 BurningTrap false true
+trap 258 BurningTrap true true
+trap 259 BurningTrap true true
+trap 260 BurningTrap true false
+trap 261 BurningTrap true true
+trap 262 BurningTrap true true
+trap 295 BurningTrap true true
+trap 297 BurningTrap false true
+trap 327 BurningTrap false true
+trap 328 BurningTrap true false
+trap 330 BurningTrap true false
+trap 331 BurningTrap true false
+trap 332 BurningTrap true false
+trap 333 BurningTrap false true
+trap 360 BurningTrap false true
+trap 361 BurningTrap false true
+trap 364 BurningTrap false true
+trap 365 BurningTrap true true
+trap 366 BurningTrap true true
+trap 367 BurningTrap true true
+row 44444444444444444444444444444444444
+row 44c4c44444c44444444444444444444cc44
+row 44ttt14444t11i99hki42f11141k511tt44
+row 44tt714444f11hi1j1111111h4144181t44
+row 44111152f511hhij12111h1115144k11k44
+row 4444444444i19hj9i211111114444444444
+row 4444444444h9jhj19911111114444444444
+row 44444444449h1iijii1ttttt14444444444
+row 444444444411199i1h94ttttt4444444444
+row 444444444499hj1jjjh4ttttt4444444444
+row 4444444444hh11hiii94444444444444444
+row 44444444444444444444444444444444444
+row 44444444444444444444444444444444444
+next -5508475326836962051
+case merge_minefield_blocked 3 NONE false true 36 0.0
+map 35 13 109 135
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 3 UNLOCKED
+room 1 TunnelRoom NONE 6 1 9 5
+edge 1 2 9 2 UNLOCKED
+room 2 MinefieldRoom LARGE 9 1 19 11
+edge 2 3 19 6 UNLOCKED
+room 3 EmptyRoom NORMAL 19 1 25 7
+edge 3 4 25 2 UNLOCKED
+room 4 TunnelRoom NONE 25 1 28 5
+edge 4 5 28 4 UNLOCKED
+room 5 ExitRoom NORMAL 28 1 33 5
+trap 80 ExplosiveTrap false true
+trap 91 ToxicTrap false true
+trap 154 ExplosiveTrap false true
+trap 158 FlockTrap false true
+trap 191 ExplosiveTrap false true
+trap 197 ChillingTrap false true
+trap 221 ExplosiveTrap false true
+trap 227 ExplosiveTrap false true
+trap 257 ExplosiveTrap false true
+trap 259 ExplosiveTrap false true
+trap 290 ExplosiveTrap false true
+trap 291 ExplosiveTrap false true
+trap 326 ExplosiveTrap false true
+trap 327 ExplosiveTrap false true
+trap 333 ExplosiveTrap false true
+trap 362 ExplosiveTrap false true
+trap 365 ExplosiveTrap false true
+row 44444444444444444444444444444444444
+row 44444444444444444444444444444cc4444
+row 44f2114115hff2ff11141h11k5t44tttt44
+row 44217151449929291114111114144t8tt44
+row 44ttt144442ff9h999h4111114115tttt44
+row 44444444449999f9h99411h114444444444
+row 44444444442h99911h151k1k14444444444
+row 444444444499h9h19994444444444444444
+row 4444444444hh99991994444444444444444
+row 44444444449hh91999h4444444444444444
+row 44444444449fh99h9994444444444444444
+row 44444444444444444444444444444444444
+row 44444444444444444444444444444444444
+next 1975189230598780303
+case merge_minefield_empty 3 NONE false true 1 0.0
+map 35 13 108 136
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 UNLOCKED
+room 1 TunnelRoom NONE 6 1 9 5
+edge 1 2 9 2 UNLOCKED
+room 2 MinefieldRoom LARGE 9 1 19 11
+edge 2 3 19 8 REGULAR
+room 3 EmptyRoom NORMAL 19 1 25 10
+edge 3 4 25 2 UNLOCKED
+room 4 TunnelRoom NONE 25 1 28 5
+edge 4 5 28 3 UNLOCKED
+room 5 ExitRoom NORMAL 28 1 33 5
+trap 80 ExplosiveTrap false true
+trap 117 ExplosiveTrap false true
+trap 122 ExplosiveTrap false true
+trap 188 ExplosiveTrap false true
+trap 225 ExplosiveTrap false true
+trap 226 ExplosiveTrap false true
+trap 258 ExplosiveTrap false true
+trap 265 OozeTrap false true
+trap 290 ExplosiveTrap false true
+trap 295 ExplosiveTrap false true
+trap 302 WornDartTrap true true
+trap 329 ExplosiveTrap false true
+trap 330 ExplosiveTrap false true
+trap 331 ExplosiveTrap false true
+trap 361 AlarmTrap false true
+trap 365 ExplosiveTrap false true
+trap 368 ExplosiveTrap false true
+row 44444444444444444444444444444444444
+row 444ccc444444444cc444444444c44c44444
+row 44tttt4115h9t9ttt924111115tc4tkff44
+row 44t71t4k4491httt9hf4111114tt5t18f44
+row 44t1115144199f929f94111114444112f44
+row 4444444444119hf99f2f111114444444444
+row 444444444411999hh9f11111k4444444444
+row 4444444444119h999921h11114444444444
+row 4444444444h9929h922111i114444444444
+row 44444444449119hhh9941111k4444444444
+row 4444444444kh119h99h4444444444444444
+row 44444444444444444444444444444444444
+row 44444444444444444444444444444444444
+next 5845378233276343965
+case merge_sewerpipe_pair 3 NONE false true 37 0.0
+map 36 13 111 140
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 UNLOCKED
+room 1 TunnelRoom NONE 6 1 9 5
+edge 1 2 9 4 UNLOCKED
+room 2 SewerPipeRoom LARGE 9 1 19 11
+edge 2 3 19 5 WATER
+room 3 SewerPipeRoom NORMAL 19 1 26 8
+edge 3 4 26 4 UNLOCKED
+room 4 TunnelRoom NONE 26 1 29 5
+edge 4 5 29 2 UNLOCKED
+room 5 ExitRoom NORMAL 29 1 34 5
+trap 104 ChillingTrap false true
+trap 148 ToxicTrap false true
+trap 159 TeleportationTrap false true
+row 444444444444444444444444444444444444
+row 444444444444444444444444444444444444
+row 44f211444411k11111f44444444tt511h144
+row 44271144441ttttttt2442ffff4144118144
+row 4411h151k51t111h1t2f22tttf5144111t44
+row 4444444444k114441ttttttf224444444444
+row 4444444444444444k111ffff444444444444
+row 444444444444444444444444444444444444
+row 444444444444444444444444444444444444
+row 444444444444444444444444444444444444
+row 444444444444444444444444444444444444
+row 444444444444444444444444444444444444
+row 444444444444444444444444444444444444
+next 8217190756334090706
+case merge_sewerpipe_empty 3 NONE false true 38 0.0
+map 31 9 97 120
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 UNLOCKED
+room 1 TunnelRoom NONE 6 1 9 5
+edge 1 2 9 4 UNLOCKED
+room 2 SewerPipeRoom NORMAL 9 1 15 7
+edge 2 3 15 3 UNLOCKED
+room 3 EmptyRoom NORMAL 15 1 21 7
+edge 3 4 21 4 UNLOCKED
+room 4 TunnelRoom NONE 21 1 24 5
+edge 4 5 24 2 UNLOCKED
+room 5 ExitRoom NORMAL 24 1 29 5
+trap 76 ShockingTrap false true
+trap 80 ChillingTrap false true
+trap 113 WornDartTrap true true
+row 4444444444444444444444444444444
+row 4444444444444444444444444444444
+row 44t1k144444111h4k1hk141k5111244
+row 44t171444411tt151111i4144118244
+row 44t1115k151tt114111tt5144111144
+row 44444444441k1k44111tt4444444444
+row 444444444444444422ttt4444444444
+row 4444444444444444444444444444444
+row 4444444444444444444444444444444
+next 669660564623627955
+case entrance_merge_d2 2 NONE false true 39 0.0
+map 27 13 84 104
+room 0 WaterBridgeEntranceRoom NORMAL 1 1 8 8
+edge 0 1 8 4 UNLOCKED
+room 1 EmptyRoom LARGE 8 1 18 11
+edge 1 2 18 2 REGULAR
+room 2 WaterBridgeExitRoom NORMAL 18 1 25 8
+trap 169 SummoningTrap false true
+trap 253 WornDartTrap true true
+row 444444444444444444444444444
+row 44444cc44ccc44444444c444444
+row 44111tt24tttt111111ftt1ff44
+row 44171eef4tttt1111111ee28f44
+row 44111tt15tttt1111111tt2ff44
+row 4411ttt14tttttt11111tttff44
+row 4411ttth4tttttt11111tttff44
+row 4411ttt1411tttt1111kttt2244
+row 444444444111111111444444444
+row 4444444441i1111111444444444
+row 4444444441111k111k444444444
+row 444444444444444444444444444
+row 444444444444444444444444444
+next 6887220903110595874
+case entrance_merge_d3 3 NONE false true 39 0.0
+map 27 13 84 104
+room 0 WaterBridgeEntranceRoom NORMAL 1 1 8 8
+edge 0 1 8 4 REGULAR
+room 1 EmptyRoom LARGE 8 1 18 11
+edge 1 2 18 2 REGULAR
+room 2 WaterBridgeExitRoom NORMAL 18 1 25 8
+trap 165 ShockingTrap false true
+trap 258 ChillingTrap false true
+row 444444444444444444444444444
+row 44444cc44444444444c4c444444
+row 44k11tt1111111111tt1tt11244
+row 44171ee1111111111tt1eef8k44
+row 44111tt1111111111111tt21144
+row 4411ttt1112f21111111ttt1144
+row 441httt11f2f2fff1tt1ttt1144
+row 4411ttt12tttffff1tt1ttt1144
+row 444444444ttttf2f2t444444444
+row 444444444tttt11htt444444444
+row 444444444tttt111tt444444444
+row 444444444444444444444444444
+row 444444444444444444444444444
+next 6396333407845241580
+case circle_basin_11 3 NONE false true 51 0.0
+map 23 13 72 88
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 2 UNLOCKED
+room 1 CircleBasinRoom LARGE 6 1 16 11
+edge 1 2 16 3 REGULAR
+room 2 ExitRoom NORMAL 16 1 21 5
+trap 94 ConfusionTrap false true
+trap 97 ChillingTrap false true
+row 44444444444444444444444
+row 4444444444cc4444444cc44
+row 4411ff522tttttc44kttt44
+row 44172f4c2tttttt111t8t44
+row 44h11h4ttt0e011111ttt44
+row 4444444tt00e00114444444
+row 4444444tteeeee114444444
+row 4444444tt00e00114444444
+row 4444444ttt0e0t1t4444444
+row 44444444ttttt1144444444
+row 444444444tttt1444444444
+row 44444444444444444444444
+row 44444444444444444444444
+next -760447867025086819
+case circle_basin_13 3 NONE false true 53 0.0
+map 25 15 79 95
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 3 UNLOCKED
+room 1 CircleBasinRoom LARGE 6 1 18 13
+edge 1 2 18 3 UNLOCKED
+room 2 ExitRoom NORMAL 18 1 23 5
+trap 207 ChillingTrap false true
+trap 208 ShockingTrap false true
+trap 264 ToxicTrap false true
+row 4444444444444444444444444
+row 4444444444ccccc4444c44444
+row 4411114ccctttttccc4tttt44
+row 4411715ttttttttttt5t8tt44
+row 44k1k14cttt0e0tttc4tttt44
+row 4444444ttt00e00ttt4444444
+row 4444444tt00eee00tt4444444
+row 444444411eee4eeett4444444
+row 4444444hh00eee00tt4444444
+row 444444411100e001tt4444444
+row 444444441110e0h1t44444444
+row 444444444tt11111444444444
+row 4444444444tt1114444444444
+row 4444444444444444444444444
+row 4444444444444444444444444
+next 5894914412974350270
+case circle_basin_15 3 NONE false true 55 0.0
+map 27 17 84 103
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 UNLOCKED
+room 1 CircleBasinRoom GIANT 6 1 20 15
+edge 1 2 20 4 UNLOCKED
+room 2 ExitRoom NORMAL 20 1 25 5
+trap 124 OozeTrap false true
+trap 126 ChillingTrap false true
+row 444444444444444444444444444
+row 444444444444444444444444444
+row 44k1114444422ff244444111144
+row 44171k4cc112f2f221444181k44
+row 441k115tt1100e00h1h151ttt44
+row 4444444ctt000e0001144444444
+row 4444444tt0000e0000114444444
+row 4444444tt000eee000114444444
+row 4444444tteeee4eeee114444444
+row 4444444tt000eee000114444444
+row 4444444tt0000e0000224444444
+row 44444444tt000e0002f44444444
+row 44444444ttt00e00ttf44444444
+row 444444444ttttttttt444444444
+row 44444444444ttttt44444444444
+row 444444444444444444444444444
+row 444444444444444444444444444
+next 2307264576711562658
+case circle_basin_17 3 NONE false true 57 0.0
+map 29 19 91 111
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 3 UNLOCKED
+room 1 CircleBasinRoom GIANT 6 1 22 17
+edge 1 2 22 4 UNLOCKED
+room 2 ExitRoom NORMAL 22 1 27 5
+trap 134 ChillingTrap false true
+trap 154 WornDartTrap true true
+row 44444444444444444444444444444
+row 444444444444cc444444444444c44
+row 44tttt4cccccttttt4c44441ttt44
+row 44tt7t5tttttttttt1tccc418tt44
+row 44tttt44411t00e001httt511tt44
+row 444444442i1000e0001tt44444444
+row 44444444110000e0000ftc4444444
+row 44444441100000e00000ft4444444
+row 4444444110000eee0000ft4444444
+row 444444411eeeee4eeeeett4444444
+row 4444444110000eee0000tt4444444
+row 4444444tt00000e00000tt4444444
+row 44444444t10000e0000tt44444444
+row 44444444t11000e0001tt44444444
+row 444444444ttt00e00t1t444444444
+row 4444444444ttttttttt4444444444
+row 444444444444ttttt444444444444
+row 44444444444444444444444444444
+row 44444444444444444444444444444
+next -6568253478279426910
+case fissure_tiny 3 NONE false true 60 0.0
+map 17 7 55 63
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 4 REGULAR
+room 1 FissureRoom NORMAL 6 1 10 5
+edge 1 2 10 4 UNLOCKED
+room 2 ExitRoom NORMAL 10 1 15 5
+trap 41 ToxicTrap false true
+trap 42 ShockingTrap false true
+trap 47 OozeTrap false true
+row 44444444444444444
+row 44444444444444444
+row 441111thh1411h144
+row 441171tt014t81144
+row 44f1fttt115ttt144
+row 44444444444444444
+row 44444444444444444
+next -2185062037687172267
+case fissure_large 3 NONE false true 61 0.0
+map 23 13 72 88
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 2 REGULAR
+room 1 FissureRoom LARGE 6 1 16 11
+edge 1 2 16 2 REGULAR
+room 2 ExitRoom NORMAL 16 1 21 5
+trap 62 OozeTrap false true
+trap 85 ToxicTrap false true
+row 44444444444444444444444
+row 444c4cc4ccc444444444444
+row 44ttttttttt11111h111k44
+row 44172ttttt2ff211h118144
+row 44111ttt100f0011111k144
+row 44444441110002114444444
+row 44444441220000114444444
+row 4444444120000f114444444
+row 44444441f0f110114444444
+row 4444444111111ttt4444444
+row 4444444111122ttt4444444
+row 44444444444444444444444
+row 44444444444444444444444
+next 9194489370917981894
+case ring_small 3 NONE false true 62 0.0
+map 19 9 61 72
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 2 REGULAR
+room 1 RingRoom NORMAL 6 1 12 7
+edge 1 2 12 2 UNLOCKED
+room 2 ExitRoom NORMAL 12 1 17 5
+trap 42 ToxicTrap false true
+trap 59 ChillingTrap false true
+row 4444444444444444444
+row 4444444444444444c44
+row 4411hk12k11151ttt44
+row 44ht7tt111114118144
+row 44ktttt114tt4111144
+row 4444444ttttt4444444
+row 4444444ttttt4444444
+row 4444444444444444444
+row 4444444444444444444
+next 7993924901793410429
+case ring_large 3 NONE false true 63 0.0
+map 23 13 72 88
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 2 REGULAR
+room 1 RingRoom LARGE 6 1 16 11
+edge 1 2 16 2 REGULAR
+room 2 ExitRoom NORMAL 16 1 21 5
+trap 89 ChillingTrap false true
+trap 130 AlarmTrap false true
+heap 149 HEAP
+row 44444444444444444444444
+row 44c4c4ccc44444444444444
+row 44ttttttt111ff22ff21144
+row 44t7ttttt111ff2ff228h44
+row 44tttt211444442fff2tt44
+row 4444444114yyy41h4444444
+row 4444444114yee51k4444444
+row 4444444114yyy4114444444
+row 44444441k44444114444444
+row 44444441111111114444444
+row 4444444tt11111114444444
+row 44444444444444444444444
+row 44444444444444444444444
+next -6437215839638447097
+case pipe_1door 3 NONE false true 64 0.0
+map 19 15 80 71
+room 0 EntranceRoom NORMAL 1 1 6 6
+edge 0 1 6 3 REGULAR
+room 1 EmptyRoom NORMAL 6 1 12 7
+edge 1 2 9 7 UNLOCKED
+edge 1 3 12 2 UNLOCKED
+room 2 SewerPipeRoom NORMAL 6 7 12 13
+room 3 ExitRoom NORMAL 12 1 17 6
+trap 85 ShockingTrap false true
+trap 123 ShockingTrap false true
+row 4444444444444444444
+row 44c4444444444c4cc44
+row 44ttttttt11k5tttt44
+row 44tttttt11114181t44
+row 44tt7tt11h114112t44
+row 44k1111111114112244
+row 444444411hkk4444444
+row 4444444445444444444
+row 44444444k1k44444444
+row 444444441t144444444
+row 444444441t144444444
+row 44444444k1144444444
+row 4444444444444444444
+row 4444444444444444444
+row 4444444444444444444
+next 7268985642311212700
+case pipe_3door 3 NONE false true 65 0.0
+map 23 18 95 110
+room 0 EntranceRoom NORMAL 1 1 6 6
+edge 0 1 6 4 UNLOCKED
+room 1 SewerPipeRoom LARGE 6 1 16 11
+edge 1 2 10 11 UNLOCKED
+edge 1 3 16 3 UNLOCKED
+room 2 EmptyRoom NORMAL 6 11 12 16
+room 3 ExitRoom NORMAL 16 1 21 6
+trap 240 AlarmTrap false true
+trap 284 AlarmTrap false true
+row 44444444444444444444444
+row 44444c44444444444444444
+row 44tttt41111111114k11144
+row 441ttt41ttttttt15111244
+row 44171151t11111114182f44
+row 44111141t14444444ttf244
+row 44444441t14444444444444
+row 44444441t14444444444444
+row 44444441t11144444444444
+row 44444441ttt144444444444
+row 4444444111hk44444444444
+row 44444444445444444444444
+row 44444441h11144444444444
+row 4444444111tt44444444444
+row 4444444111tt44444444444
+row 4444444k11tt44444444444
+row 44444444444444444444444
+row 44444444444444444444444
+next 3590564190556604120
+case tutorial_hide_d1 1 NONE true false 70 0.0
+map 23 10 95 157
+room 0 WaterBridgeEntranceRoom NORMAL 1 1 8 8
+edge 0 1 8 3 HIDDEN
+room 1 EmptyRoom NORMAL 8 1 14 8
+edge 1 2 14 7 REGULAR
+room 2 WaterBridgeExitRoom NORMAL 14 1 21 8
+row 44444444444444444444444
+row 44444444444444444444444
+row 4411ttt141111111ttt1144
+row 44111tt1g1111111ttt1144
+row 44171tt141111111eee1144
+row 44111ee141111111tt11144
+row 4411ttt141111111tt18144
+row 4411ttt141111111tt11144
+row 44444444444444444444444
+row 44444444444444444444444
+next 1216283328375318998
+case tutorial_hide_d2 2 NONE true false 71 0.0
+map 23 10 119 133
+room 0 RegionDecoPatchEntranceRoom NORMAL 1 1 8 8
+edge 0 1 8 6 HIDDEN
+room 1 EmptyRoom NORMAL 8 1 14 8
+edge 1 2 14 4 REGULAR
+room 2 RegionDecoPatchExitRoom NORMAL 14 1 21 8
+row 44444444444444444444444
+row 44444444444444444444444
+row 44111111411111111x11144
+row 4411111141111111111x144
+row 4411111x411111111111144
+row 441171xx4111114x1181144
+row 44111111g111114xx111144
+row 4411111x4111114xxx11144
+row 44444444444444444444444
+row 44444444444444444444444
+next 516014698772370762
+case secrets_two_clusters 4 SECRETS false true 72 0.0
+map 26 8 82 126
+room 0 EntranceRoom NORMAL 1 1 6 6
+edge 0 1 6 2 REGULAR
+room 1 EmptyRoom NORMAL 6 1 11 6
+edge 1 2 11 5 HIDDEN
+room 2 TunnelRoom NONE 11 1 14 6
+edge 2 3 14 3 UNLOCKED
+room 3 EmptyRoom NORMAL 14 1 19 6
+edge 3 4 19 3 REGULAR
+room 4 ExitRoom NORMAL 19 1 24 6
+trap 55 WornDartTrap true true
+trap 111 ToxicTrap false true
+trap 112 AlarmTrap false true
+row 44444444444444444444444444
+row 444444444444444cc4444c4444
+row 441i111111k4444tt11ftttt44
+row 44117111111411511112tttf44
+row 44f2111hh114k4411111tt8244
+row 44ffff11tt1g1441k1ttt11144
+row 44444444444444444444444444
+row 44444444444444444444444444
+next 6162028148808203008
+case bridge_adjacent_unconnected 3 NONE false true 73 0.0
+map 24 13 75 115
+room 0 EntranceRoom NORMAL 1 1 6 6
+edge 0 1 6 4 UNLOCKED
+edge 0 3 5 6 REGULAR
+room 1 BridgeRoom NONE 6 1 11 6
+edge 1 5 11 3 TUNNEL
+room 2 WalkwayRoom NONE 6 6 11 11
+edge 2 3 6 7 UNLOCKED
+edge 2 4 11 8 UNLOCKED
+room 3 EmptyRoom NORMAL 1 6 6 11
+room 4 EmptyRoom NORMAL 11 7 17 11
+room 5 RingBridgeRoom NONE 11 1 17 7
+edge 5 6 17 5 UNLOCKED
+room 6 ExitRoom NORMAL 17 1 22 6
+trap 124 ToxicTrap false true
+trap 140 ToxicTrap false true
+trap 221 OozeTrap false true
+row 444444444444444444444444
+row 4444444444444444444c4444
+row 442211400000000004tt1144
+row 44f7114011ff2ttt04t11144
+row 4421115110000t4t04181144
+row 44t1h14000000tf11511h144
+row 44t111400004000004444444
+row 44t111512ff4444444444444
+row 44t1114000t521ttt4444444
+row 44111h400004ttttt4444444
+row 441111400004ttttt4444444
+row 444444444444444444444444
+row 444444444444444444444444
+next 7129570719585776256
+case trap_reveal_03 3 TRAPS false true 74 0.3
+map 39 13 121 152
+room 0 EntranceRoom NORMAL 1 1 6 5
+edge 0 1 6 3 UNLOCKED
+room 1 TunnelRoom NONE 6 1 9 5
+edge 1 2 9 2 UNLOCKED
+room 2 BurnedRoom LARGE 9 1 19 11
+edge 2 3 19 3 UNLOCKED
+room 3 MinefieldRoom LARGE 19 1 29 11
+edge 3 4 29 2 UNLOCKED
+room 4 TunnelRoom NONE 29 1 32 5
+edge 4 5 32 2 UNLOCKED
+room 5 ExitRoom NORMAL 32 1 37 5
+trap 82 SummoningTrap true true
+trap 83 ChillingTrap true true
+trap 86 ToxicTrap true true
+trap 88 BurningTrap false true
+trap 90 BurningTrap true false
+trap 91 BurningTrap false true
+trap 92 BurningTrap false true
+trap 93 BurningTrap true false
+trap 94 BurningTrap true true
+trap 96 BurningTrap true true
+trap 124 FlockTrap true true
+trap 130 BurningTrap true true
+trap 132 BurningTrap true true
+trap 133 BurningTrap true true
+trap 134 BurningTrap true true
+trap 135 BurningTrap true false
+trap 137 ExplosiveTrap true true
+trap 140 ExplosiveTrap false true
+trap 142 ExplosiveTrap true true
+trap 144 ExplosiveTrap false true
+trap 150 ShockingTrap false true
+trap 153 ToxicTrap true true
+trap 159 WornDartTrap true true
+trap 166 BurningTrap false true
+trap 167 BurningTrap true false
+trap 173 BurningTrap false true
+trap 174 BurningTrap true true
+trap 178 ExplosiveTrap false true
+trap 179 ExplosiveTrap true true
+trap 180 ExplosiveTrap false true
+trap 189 ShockingTrap true true
+trap 205 BurningTrap true true
+trap 207 BurningTrap true true
+trap 211 BurningTrap true true
+trap 213 BurningTrap true false
+trap 221 ExplosiveTrap false true
+trap 245 ChillingTrap true true
+trap 247 BurningTrap true true
+trap 248 BurningTrap true true
+trap 250 BurningTrap true false
+trap 256 ExplosiveTrap false true
+trap 285 ChillingTrap false true
+trap 286 BurningTrap true true
+trap 288 BurningTrap true true
+trap 289 BurningTrap false true
+trap 291 BurningTrap true false
+trap 326 BurningTrap true false
+trap 327 BurningTrap true true
+trap 328 BurningTrap true true
+trap 333 ExplosiveTrap false true
+trap 362 BurningTrap true true
+trap 363 BurningTrap true false
+trap 364 BurningTrap true true
+trap 365 BurningTrap true false
+trap 367 BurningTrap true false
+trap 371 ExplosiveTrap false true
+trap 372 ExplosiveTrap true true
+trap 376 ExplosiveTrap false true
+trap 377 ExplosiveTrap false true
+trap 401 BurningTrap true false
+trap 402 BurningTrap true true
+trap 403 BurningTrap false true
+trap 407 BurningTrap true false
+row 444444444444444444444444444444444444444
+row 444444444444444444444444444444444444444
+row 44t1ii4ki5h1jhhji9i49999199995ff5f11144
+row 44t1715i44911i9iiij5i19h9i9h24444h18i44
+row 44ti114444hj91119hi499hih999f4444i11144
+row 4444444444i1i199i9j4f99999h9t4444444444
+row 44444444441i1ii1j114f9h2ttttt4444444444
+row 444444444411hi9ih9j49999ttttt4444444444
+row 4444444444ttt9jii2249h9t999tt4444444444
+row 4444444444tijij1jf24hi9tthh9t4444444444
+row 44444444449jih911jt4999t9999t4444444444
+row 444444444444444444444444444444444444444
+row 444444444444444444444444444444444444444
+next 3306448569930629704

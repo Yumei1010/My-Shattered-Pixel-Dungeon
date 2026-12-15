@@ -17,6 +17,8 @@ ROLLS = HERE / "room-rolls.txt"
 LAYOUTS = HERE / "layouts.txt"
 REGIONAL = HERE / "regional-layouts.txt"
 BASE_PAINT = HERE / "base-paint.txt"
+REGIONAL_PAINT = HERE / "regional-paint.txt"
+REGIONAL_ROOMS = HERE / "regional-rooms.txt"
 JARS = {
     "com/badlogicgames/gdx/gdx/1.14.2": "a835710bb135c2c687723b9474d5620f8158af90a96e07ce492f6169d7eee8cc",
     "com/badlogicgames/gdx/gdx-freetype/1.14.2": "b046fa59cae2527c18f0b308b317d5f1e85563a91832dfb69462a112b0156d11",
@@ -69,7 +71,7 @@ def replay(source, work, cp, seeds):
     (work / "sources.txt").write_text("\n".join(sources), encoding="utf-8")
     subprocess.run(["javac", "-J-XX:TieredStopAtLevel=1", "-encoding", "UTF-8", "-cp", cp,
                     "-d", "classes", "@sources.txt", HERE / "SewerProbe.java",
-                    HERE / "RoomChecks.java"], cwd=work, check=True)
+                    HERE / "RoomChecks.java", HERE / "RegionalPaintChecks.java"], cwd=work, check=True)
     rolls = subprocess.check_output(["java", "-cp", "classes" + os.pathsep + cp, "RoomChecks"],
                                     cwd=work, text=True, timeout=30)
     cmd = ["java", "-cp", "classes" + os.pathsep + cp, "ProbeMain", *seeds]
@@ -91,7 +93,13 @@ def replay(source, work, cp, seeds):
     compare(painted, subprocess.check_output(paint_cmd, cwd=work, text=True, timeout=120), "Base paint replay")
     fields = ("seed ", "trapBudget ", "paintOrder ", "environmentFirst ", "map ", "edge ", "row ", "next ")
     base = "".join(line for line in painted.splitlines(keepends=True) if line.startswith(fields))
-    return rolls, first, layouts, regional, base
+    reg_floor_cmd = ["java", "-cp", "classes" + os.pathsep + cp, "RegionalPaintChecks", "floors"]
+    reg_floors = subprocess.check_output(reg_floor_cmd, cwd=work, text=True, timeout=180)
+    compare(reg_floors, subprocess.check_output(reg_floor_cmd, cwd=work, text=True, timeout=180), "Regional paint replay")
+    reg_room_cmd = ["java", "-cp", "classes" + os.pathsep + cp, "RegionalPaintChecks", "rooms"]
+    reg_rooms = subprocess.check_output(reg_room_cmd, cwd=work, text=True, timeout=120)
+    compare(reg_rooms, subprocess.check_output(reg_room_cmd, cwd=work, text=True, timeout=120), "Regional rooms replay")
+    return rolls, first, layouts, regional, base, reg_floors, reg_rooms
 
 
 def main():
@@ -107,18 +115,23 @@ def main():
         raise SystemExit(f"Expected upstream HEAD {REV}")
     seeds = list(map(str, range(101))) if args.survey else CASES
     with tempfile.TemporaryDirectory() as tmp:
-        rolls, result, layouts, regional, base = replay(args.source, Path(tmp), classpath(args.cache.resolve()), seeds)
+        rolls, result, layouts, regional, base, reg_floors, reg_rooms = replay(
+            args.source, Path(tmp), classpath(args.cache.resolve()), seeds)
     if args.generate:
         ROLLS.write_bytes(rolls.encode("ascii"))
         LAYOUTS.write_bytes(layouts.encode("ascii"))
         REGIONAL.write_bytes(regional.encode("ascii"))
         BASE_PAINT.write_bytes(base.encode("ascii"))
+        REGIONAL_PAINT.write_bytes(reg_floors.encode("ascii"))
+        REGIONAL_ROOMS.write_bytes(reg_rooms.encode("ascii"))
     else:
         compare(ROLLS.read_text(encoding="ascii"), rolls, "Room rolls")
         compare(LAYOUTS.read_text(encoding="ascii"), layouts, "Builder layouts")
         compare(REGIONAL.read_text(encoding="ascii"), regional, "Regional layouts")
         compare(BASE_PAINT.read_text(encoding="ascii"), base, "Base paint")
-    print("Room, layout and base paint checks passed (101 base paint seeds)")
+        compare(REGIONAL_PAINT.read_text(encoding="ascii"), reg_floors, "Regional paint")
+        compare(REGIONAL_ROOMS.read_text(encoding="ascii"), reg_rooms, "Regional rooms")
+    print("Room, layout, base paint and regional paint checks passed (101 base + 76 regional floors + 41 room cases)")
     if args.survey:
         attempts = [int(s.split()[1]) for s in result.splitlines() if s.startswith("attempts ")]
         print(f"Retried {sum(n > 1 for n in attempts)}/{len(attempts)}, max {max(attempts)}")
