@@ -245,7 +245,7 @@ public sealed partial class DungeonGameplaySystem
                     var n = floor.Size.PointToCell(center.X + dx, center.Y + dy);
                     if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) != 0) continue;
                     if (floor.Terrain[n] is TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass)
-                        floor.Terrain[n] = TerrainType.Embers;
+                        floor.SetTerrain(n, TerrainType.Embers);
                     if (floor.Terrain[n] == TerrainType.Water) continue;
 
                     if (hero.IsAlive && hero.Cell == n)
@@ -515,12 +515,12 @@ public sealed partial class DungeonGameplaySystem
                     floor.Visibility.MarkMapped(i);
                     if (floor.Terrain[i] == TerrainType.SecretDoor)
                     {
-                        floor.Terrain[i] = TerrainType.Door;
+                        floor.SetTerrain(i, TerrainType.Door);
                         secrets++;
                     }
                     else if (floor.Terrain[i] == TerrainType.SecretTrap && floor.Traps.TryGetValue(i, out var tr))
                     {
-                        floor.Terrain[i] = tr.Active ? TerrainType.Trap : TerrainType.InactiveTrap;
+                        floor.SetTerrain(i, tr.Active ? TerrainType.Trap : TerrainType.InactiveTrap);
                         tr.Visible = true;
                         secrets++;
                     }

@@ -71,7 +71,7 @@ public sealed partial class DungeonGameplaySystem
 
         trap.Active = false;
         trap.Visible = true;
-        floor.Terrain[cell] = TerrainType.InactiveTrap;
+        floor.SetTerrain(cell, TerrainType.InactiveTrap);
 
         var def = TrapCatalog.Get(trap.Kind);
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.TrapTriggered, cell, cell, 0, def.NameZh));
@@ -306,7 +306,7 @@ public sealed partial class DungeonGameplaySystem
                     continue;
 
                 if (floor.Terrain[n] is TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass)
-                    floor.Terrain[n] = TerrainType.Embers;
+                    floor.SetTerrain(n, TerrainType.Embers);
 
                 if (floor.Terrain[n] == TerrainType.Water)
                     continue;

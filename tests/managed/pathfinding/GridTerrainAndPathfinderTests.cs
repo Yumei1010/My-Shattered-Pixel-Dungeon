@@ -1,6 +1,10 @@
 using System.Text.Json;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.model.world;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.pathfinding;
+using MyShatteredPixelDungeon.scripts.world.traps;
+using MyShatteredPixelDungeon.scripts.world.visibility;
 
 namespace MyShatteredPixelDungeon.Tests.pathfinding;
 
@@ -76,6 +80,85 @@ public sealed class GridTerrainAndPathfinderTests
         Assert.Equal([false, true, false, true], TerrainRules.BuildPassableMask(flags, allowAvoid: false));
         Assert.Equal([false, true, true, true], TerrainRules.BuildPassableMask(flags, allowAvoid: true));
         Assert.Equal([true, true, false, false], TerrainRules.BuildLosBlockingMask(flags));
+    }
+
+    [Fact]
+    public void GRID03_BorderFlags_OpenSpace_TrapOwnership_AndCacheInvalidation()
+    {
+        // 7x7 网格：外圈故意放 Empty / Chasm，验证地图边框规则强制关闭 Passable / Avoid 并设为 Solid | LosBlocking。
+        var size = new GridSize(7, 7);
+        var terrain = Enumerable.Repeat(TerrainType.Wall, size.Length).ToArray();
+        terrain[size.PointToCell(0, 0)] = TerrainType.Empty;
+        terrain[size.PointToCell(6, 3)] = TerrainType.Chasm;
+
+        // 内部 (1,1)..(2,2) 为 2x2 开阔区；(3,2) 为 1 格宽走廊；(4,2) 为关门（Solid|Passable）；(5,2)..(5,3) 与 (4,3) 构成第二个 2x2 区。
+        foreach (var (x, y) in new[] { (1, 1), (2, 1), (1, 2), (2, 2), (3, 2), (5, 2), (4, 3), (5, 3) })
+            terrain[size.PointToCell(x, y)] = TerrainType.Empty;
+        terrain[size.PointToCell(4, 2)] = TerrainType.Door;
+
+        var floor = new FloorRuntimeState
+        {
+            FloorId = FloorId.Create(1, 0),
+            Depth = 1,
+            FloorSeed = 1234L,
+            Size = size,
+            Terrain = terrain,
+            TileVariance = new byte[size.Length],
+            EntranceCell = size.PointToCell(1, 1),
+            ExitCell = size.PointToCell(5, 3),
+            Visibility = new FloorVisibilityState(size)
+        };
+
+        var cachedFlags = floor.GetCachedFlags();
+        var borderEmpty = cachedFlags[size.PointToCell(0, 0)];
+        Assert.Equal(TerrainFlags.Solid | TerrainFlags.LosBlocking, borderEmpty);
+        var borderChasm = cachedFlags[size.PointToCell(6, 3)];
+        Assert.True((borderChasm & (TerrainFlags.Solid | TerrainFlags.LosBlocking)) == (TerrainFlags.Solid | TerrainFlags.LosBlocking));
+        Assert.True((borderChasm & (TerrainFlags.Passable | TerrainFlags.Avoid)) == 0);
+
+        var open = floor.GetCachedOpenSpace();
+        Assert.False(open[size.PointToCell(0, 0)]);
+        Assert.True(open[size.PointToCell(1, 1)]);
+        Assert.True(open[size.PointToCell(2, 2)]);
+        // 1 格宽走廊不构成 2x2 开放区
+        Assert.False(open[size.PointToCell(3, 2)]);
+        // 关门虽含 Solid 但同时 Passable，与 (5,2)/(4,3)/(5,3) 构成 2x2 开放区
+        Assert.True(open[size.PointToCell(4, 2)]);
+        Assert.True(open[size.PointToCell(5, 3)]);
+
+        // 局部堵墙：将 (2,2) 改为 Wall，相邻 2x2 全部失效且增量缓存与全量重建逐格一致。
+        var versionBefore = floor.TerrainCacheVersion;
+        floor.SetTerrain(size.PointToCell(2, 2), TerrainType.Wall);
+        Assert.Equal(versionBefore + 1, floor.TerrainCacheVersion);
+        var rebuiltFlags = TerrainRules.BuildFlagMap(size, floor.Terrain);
+        var rebuiltOpen = TerrainRules.BuildOpenSpaceMask(size, rebuiltFlags);
+        Assert.Equal(rebuiltFlags, floor.GetCachedFlags().ToArray());
+        Assert.Equal(rebuiltOpen, floor.GetCachedOpenSpace().ToArray());
+        Assert.False(floor.GetCachedOpenSpace()[size.PointToCell(1, 1)]);
+        Assert.False(floor.GetCachedOpenSpace()[size.PointToCell(2, 1)]);
+
+        // 恢复空地并验证 Trap 归属：Trap 家族内切换保留对象，改为非陷阱地形立即移除 Traps 条目。
+        var trapCell = size.PointToCell(2, 2);
+        floor.Traps[trapCell] = new TrapRuntimeState { Cell = trapCell, Kind = TrapKind.Ooze, Visible = false, Active = true };
+        floor.SetTerrain(trapCell, TerrainType.SecretTrap);
+        Assert.True(floor.Traps.ContainsKey(trapCell));
+        Assert.True(floor.GetCachedOpenSpace()[size.PointToCell(1, 1)]);
+
+        floor.SetTerrain(trapCell, TerrainType.Trap);
+        Assert.True(floor.Traps.ContainsKey(trapCell));
+        floor.SetTerrain(trapCell, TerrainType.InactiveTrap);
+        Assert.True(floor.Traps.ContainsKey(trapCell));
+
+        floor.SetTerrain(trapCell, TerrainType.Embers);
+        Assert.False(floor.Traps.ContainsKey(trapCell));
+        Assert.Equal(TerrainFlags.Passable, floor.GetCachedFlags()[trapCell]);
+
+        // 显式 InvalidateTerrainCache 在外部直接改数组后强制清除旧派生值。
+        var wallCell = size.PointToCell(3, 1);
+        floor.Terrain[wallCell] = TerrainType.Empty;
+        floor.InvalidateTerrainCache();
+        Assert.Equal(TerrainFlags.Passable, floor.GetCachedFlags()[wallCell]);
+        Assert.True(floor.GetCachedOpenSpace()[size.PointToCell(3, 2)]);
     }
 
     [Fact]

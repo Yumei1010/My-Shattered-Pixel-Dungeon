@@ -322,6 +322,9 @@ public sealed class GroundItemState
 
 public sealed class FloorRuntimeState
 {
+    private TerrainFlags[]? _flagsCache;
+    private bool[]? _openSpaceCache;
+
     public required FloorId FloorId { get; init; }
     public required int Depth { get; init; }
     public required long FloorSeed { get; init; }
@@ -337,4 +340,46 @@ public sealed class FloorRuntimeState
     public Dictionary<int, TrapRuntimeState> Traps { get; } = [];
     public Dictionary<ActorId, MobState> Mobs { get; } = [];
     public List<GroundItemState> Items { get; } = [];
+    public int TerrainCacheVersion { get; private set; }
+
+    /// <summary>
+    /// 修改单格地形并维护 Trap 归属及派生标志/openSpace 缓存（对应原版 Level.set，GRID-03）。
+    /// </summary>
+    public void SetTerrain(int cell, TerrainType terrain)
+    {
+        if (!Size.ContainsCell(cell))
+            throw new ArgumentOutOfRangeException(nameof(cell), cell, $"Cell index must be in [0, {Size.Length - 1}].");
+
+        Terrain[cell] = terrain;
+        if (!TerrainRules.IsTrapTerrain(terrain))
+            Traps.Remove(cell);
+
+        if (_flagsCache is not null)
+        {
+            TerrainRules.UpdateCellFlags(Size, Terrain, _flagsCache, cell);
+            if (_openSpaceCache is not null)
+                TerrainRules.UpdateOpenSpace(Size, _flagsCache, _openSpaceCache, cell);
+        }
+        TerrainCacheVersion++;
+    }
+
+    public ReadOnlySpan<TerrainFlags> GetCachedFlags()
+    {
+        _flagsCache ??= TerrainRules.BuildFlagMap(Size, Terrain);
+        return _flagsCache;
+    }
+
+    public ReadOnlySpan<bool> GetCachedOpenSpace()
+    {
+        _flagsCache ??= TerrainRules.BuildFlagMap(Size, Terrain);
+        _openSpaceCache ??= TerrainRules.BuildOpenSpaceMask(Size, _flagsCache);
+        return _openSpaceCache;
+    }
+
+    public void InvalidateTerrainCache()
+    {
+        _flagsCache = null;
+        _openSpaceCache = null;
+        TerrainCacheVersion++;
+    }
 }

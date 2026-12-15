@@ -441,7 +441,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         if (terrain == TerrainType.Door)
         {
-            floor.Terrain[targetCell] = TerrainType.OpenDoor;
+            floor.SetTerrain(targetCell, TerrainType.OpenDoor);
             hero.JustMovedThroughDoor = true;
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, targetCell, targetCell));
         }
@@ -451,7 +451,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
         else if (terrain == TerrainType.HighGrass)
         {
-            floor.Terrain[targetCell] = TerrainType.FurrowedGrass;
+            floor.SetTerrain(targetCell, TerrainType.FurrowedGrass);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.GrassTrampled, targetCell, targetCell));
             if (rng.NextInt(5) == 0)
             {
@@ -805,13 +805,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 var idx = floor.Size.PointToCell(nx, ny);
                 if (floor.Terrain[idx] == TerrainType.SecretDoor)
                 {
-                    floor.Terrain[idx] = TerrainType.Door;
+                    floor.SetTerrain(idx, TerrainType.Door);
                     foundDoors++;
                     feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.SecretFound, hero.Cell, idx, 0, "发现暗门!"));
                 }
                 else if (floor.Terrain[idx] == TerrainType.SecretTrap && floor.Traps.TryGetValue(idx, out var hiddenTrap))
                 {
-                    floor.Terrain[idx] = hiddenTrap.Active ? TerrainType.Trap : TerrainType.InactiveTrap;
+                    floor.SetTerrain(idx, hiddenTrap.Active ? TerrainType.Trap : TerrainType.InactiveTrap);
                     hiddenTrap.Visible = true;
                     foundTraps++;
                     feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.SecretFound, hero.Cell, idx, 0, "发现陷阱!"));
@@ -1532,7 +1532,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 FaceTowards(floor.Size, mob, bestCell);
                 mob.Cell = bestCell;
                 if (floor.Terrain[bestCell] == TerrainType.Door)
-                    floor.Terrain[bestCell] = TerrainType.OpenDoor;
+                    floor.SetTerrain(bestCell, TerrainType.OpenDoor);
                 if (!mob.Flying)
                     TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, bestCell, rng, feedback);
                 dungeon.TouchMutation(runId);
@@ -1634,7 +1634,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     mob.Cell = step;
                     if (floor.Terrain[step] == TerrainType.Door)
                     {
-                        floor.Terrain[step] = TerrainType.OpenDoor;
+                        floor.SetTerrain(step, TerrainType.OpenDoor);
                         if (floor.Visibility.IsVisible(step))
                             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, step, step));
                     }
@@ -1664,7 +1664,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     FaceTowards(floor.Size, mob, step);
                     mob.Cell = step;
                     if (floor.Terrain[step] == TerrainType.Door)
-                        floor.Terrain[step] = TerrainType.OpenDoor;
+                        floor.SetTerrain(step, TerrainType.OpenDoor);
                     if (mob.Cell == mob.TargetCell)
                         mob.TargetCell = -1;
                     if (!mob.Flying)
@@ -1690,7 +1690,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         FaceTowards(floor.Size, mob, next);
                         mob.Cell = next;
                         if (floor.Terrain[next] == TerrainType.Door)
-                            floor.Terrain[next] = TerrainType.OpenDoor;
+                            floor.SetTerrain(next, TerrainType.OpenDoor);
                         if (!mob.Flying)
                             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, next, rng, feedback);
                         dungeon.TouchMutation(runId);
@@ -1946,7 +1946,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
     private static void RecomputeHeroFov(FloorRuntimeState floor, HeroState hero)
     {
-        var flags = TerrainRules.BuildFlagMap(floor.Terrain);
+        var flags = TerrainRules.BuildFlagMap(floor.Size, floor.Terrain);
         var losBlocking = TerrainRules.BuildLosBlockingMask(flags);
         var viewDist = BuffRules.HasBuff(hero.Buffs, BuffKind.Blindness) ? 1 : CombatRules.DefaultHeroViewDistance;
         var visible = ShadowCaster.CastShadow(floor.Size, hero.Cell, losBlocking, viewDist);
@@ -1955,7 +1955,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
     private static bool[] BuildHeroPassableMask(FloorRuntimeState floor, int targetCell)
     {
-        var flags = TerrainRules.BuildFlagMap(floor.Terrain);
+        var flags = TerrainRules.BuildFlagMap(floor.Size, floor.Terrain);
         var mask = TerrainRules.BuildPassableMask(flags);
         // 仅允许沿已探索或当前可见格自动寻路，防止点击未探索黑雾泄露未知房间路径。
         for (var i = 0; i < mask.Length; i++)
@@ -1973,7 +1973,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
     private static bool[] BuildMobPassableMask(FloorRuntimeState floor, int heroCell, int selfCell, int targetCell, bool flying = false)
     {
-        var flags = TerrainRules.BuildFlagMap(floor.Terrain);
+        var flags = TerrainRules.BuildFlagMap(floor.Size, floor.Terrain);
         var mask = TerrainRules.BuildPassableMask(flags, allowAvoid: flying);
         foreach (var mob in floor.Mobs.Values)
         {

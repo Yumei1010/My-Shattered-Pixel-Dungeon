@@ -61,6 +61,9 @@ public static class TerrainRules
         _ => throw new ArgumentOutOfRangeException(nameof(terrain), terrain, "Unknown TerrainType.")
     };
 
+    public static bool IsTrapTerrain(TerrainType terrain) =>
+        terrain is TerrainType.Trap or TerrainType.SecretTrap or TerrainType.InactiveTrap;
+
     public static TerrainFlags[] BuildFlagMap(ReadOnlySpan<TerrainType> terrainMap)
     {
         var flags = new TerrainFlags[terrainMap.Length];
@@ -68,6 +71,100 @@ public static class TerrainRules
             flags[i] = GetBaseFlags(terrainMap[i]);
         return flags;
     }
+
+    /// <summary>
+    /// 构建带地图外框约束的完整标志图（对应原版 Level.buildFlagMaps 边界逻辑）：
+    /// 最外圈一格强制关闭 Passable / Avoid，开启 Solid / LosBlocking。
+    /// </summary>
+    public static TerrainFlags[] BuildFlagMap(GridSize size, ReadOnlySpan<TerrainType> terrainMap)
+    {
+        if (!size.IsValid || terrainMap.Length != size.Length)
+            throw new ArgumentException($"Terrain length {terrainMap.Length} does not match grid {size}.", nameof(terrainMap));
+
+        var flags = new TerrainFlags[size.Length];
+        for (var i = 0; i < size.Length; i++)
+            flags[i] = GetCellFlags(size, terrainMap[i], i);
+        return flags;
+    }
+
+    public static TerrainFlags GetCellFlags(GridSize size, TerrainType terrain, int cell)
+    {
+        if (!size.ContainsCell(cell))
+            throw new ArgumentOutOfRangeException(nameof(cell), cell, $"Cell index must be in [0, {size.Length - 1}].");
+
+        var flags = GetBaseFlags(terrain);
+        if (!size.IsInteriorCell(cell))
+        {
+            flags &= ~(TerrainFlags.Passable | TerrainFlags.Avoid);
+            flags |= TerrainFlags.LosBlocking | TerrainFlags.Solid;
+        }
+        return flags;
+    }
+
+    public static void UpdateCellFlags(GridSize size, ReadOnlySpan<TerrainType> terrainMap, Span<TerrainFlags> flags, int cell)
+    {
+        if (!size.IsValid || terrainMap.Length != size.Length || flags.Length != size.Length)
+            throw new ArgumentException($"Array lengths must match grid {size}.");
+
+        flags[cell] = GetCellFlags(size, terrainMap[cell], cell);
+    }
+
+    /// <summary>
+    /// 按原版 Level.buildFlagMaps 规则计算 openSpace（至少属于一个 2x2 非阻挡/可通行方块）。
+    /// </summary>
+    public static bool[] BuildOpenSpaceMask(GridSize size, ReadOnlySpan<TerrainFlags> flagMap)
+    {
+        if (!size.IsValid || flagMap.Length != size.Length)
+            throw new ArgumentException($"Flag map length {flagMap.Length} does not match grid {size}.", nameof(flagMap));
+
+        var openSpace = new bool[size.Length];
+        for (var i = 0; i < size.Length; i++)
+            openSpace[i] = ComputeOpenSpaceAt(size, flagMap, i);
+        return openSpace;
+    }
+
+    /// <summary>
+    /// 局部地形变更后同步刷新目标格及其 8 邻格（NEIGHBOURS9）的 openSpace 缓存（GRID-03）。
+    /// </summary>
+    public static void UpdateOpenSpace(GridSize size, ReadOnlySpan<TerrainFlags> flagMap, Span<bool> openSpace, int cell)
+    {
+        if (!size.IsValid || flagMap.Length != size.Length || openSpace.Length != size.Length)
+            throw new ArgumentException($"Array lengths must match grid {size}.");
+        if (!size.ContainsCell(cell))
+            throw new ArgumentOutOfRangeException(nameof(cell), cell, $"Cell index must be in [0, {size.Length - 1}].");
+
+        var pt = size.CellToPoint(cell);
+        for (var dy = -1; dy <= 1; dy++)
+        {
+            var ny = pt.Y + dy;
+            if (ny < 0 || ny >= size.Height)
+                continue;
+            for (var dx = -1; dx <= 1; dx++)
+            {
+                var nx = pt.X + dx;
+                if (nx < 0 || nx >= size.Width)
+                    continue;
+                var idx = size.PointToCell(nx, ny);
+                openSpace[idx] = ComputeOpenSpaceAt(size, flagMap, idx);
+            }
+        }
+    }
+
+    private static bool ComputeOpenSpaceAt(GridSize size, ReadOnlySpan<TerrainFlags> flagMap, int cell)
+    {
+        if (!size.IsInteriorCell(cell) || !IsOpenCandidate(flagMap[cell]))
+            return false;
+
+        var w = size.Width;
+        // 四个 2x2 象限：北+东北+东、东+东南+南、南+西南+西、西+西北+北
+        return (IsOpenCandidate(flagMap[cell - w]) && IsOpenCandidate(flagMap[cell - w + 1]) && IsOpenCandidate(flagMap[cell + 1]))
+            || (IsOpenCandidate(flagMap[cell + 1]) && IsOpenCandidate(flagMap[cell + w + 1]) && IsOpenCandidate(flagMap[cell + w]))
+            || (IsOpenCandidate(flagMap[cell + w]) && IsOpenCandidate(flagMap[cell + w - 1]) && IsOpenCandidate(flagMap[cell - 1]))
+            || (IsOpenCandidate(flagMap[cell - 1]) && IsOpenCandidate(flagMap[cell - w - 1]) && IsOpenCandidate(flagMap[cell - w]));
+    }
+
+    private static bool IsOpenCandidate(TerrainFlags flags) =>
+        (flags & TerrainFlags.Solid) == 0 || (flags & TerrainFlags.Passable) != 0;
 
     public static bool[] BuildPassableMask(ReadOnlySpan<TerrainFlags> flagMap, bool allowAvoid = false)
     {

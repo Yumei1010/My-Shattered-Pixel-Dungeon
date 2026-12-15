@@ -208,9 +208,9 @@ public sealed partial class DungeonGameplaySystem
         foreach (var cell in affectedCells.OrderBy(c => c))
         {
             if (floor.Terrain[cell] == TerrainType.Door)
-                floor.Terrain[cell] = TerrainType.OpenDoor;
+                floor.SetTerrain(cell, TerrainType.OpenDoor);
             if (floor.Terrain[cell] is TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass)
-                floor.Terrain[cell] = TerrainType.Embers;
+                floor.SetTerrain(cell, TerrainType.Embers);
 
             var mob = FindAliveMobAt(floor, cell);
             if (mob is null)
@@ -382,7 +382,7 @@ public sealed partial class DungeonGameplaySystem
             if ((tFlags & TerrainFlags.Solid) != 0)
                 terrainPassed++;
             if (floor.Terrain[c] is TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass)
-                floor.Terrain[c] = TerrainType.Embers;
+                floor.SetTerrain(c, TerrainType.Embers);
         }
 
         var bonusLvl = lvl + Math.Max(0, hitMobs.Count - 1) + terrainBonus;
@@ -481,13 +481,13 @@ public sealed partial class DungeonGameplaySystem
                     floor.Visibility.MarkMapped(cell);
                     if (floor.Terrain[cell] == TerrainType.SecretDoor)
                     {
-                        floor.Terrain[cell] = TerrainType.Door;
+                        floor.SetTerrain(cell, TerrainType.Door);
                         secretsRevealed++;
                         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.SecretFound, hero.Cell, cell, 0, "棱光显影!"));
                     }
                     else if (floor.Terrain[cell] == TerrainType.SecretTrap && floor.Traps.TryGetValue(cell, out var hidden))
                     {
-                        floor.Terrain[cell] = hidden.Active ? TerrainType.Trap : TerrainType.InactiveTrap;
+                        floor.SetTerrain(cell, hidden.Active ? TerrainType.Trap : TerrainType.InactiveTrap);
                         hidden.Visible = true;
                         secretsRevealed++;
                         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.SecretFound, hero.Cell, cell, 0, "发现陷阱!"));
