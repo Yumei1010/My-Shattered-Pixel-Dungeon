@@ -35,7 +35,7 @@ public final class RegionalPaintChecks {
 
     private static final Map<String, Object> PREFS_MAP = new HashMap<>();
 
-    private static void setupHeadlessEnv(boolean intro, boolean guideFound) {
+    static void setupHeadlessEnv(boolean intro, boolean guideFound) {
         PREFS_MAP.clear();
         PREFS_MAP.put("intro", intro);
         Preferences prefs = (Preferences) Proxy.newProxyInstance(

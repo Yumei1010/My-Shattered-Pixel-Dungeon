@@ -21,6 +21,7 @@ REGIONAL_PAINT = HERE / "regional-paint.txt"
 REGIONAL_ROOMS = HERE / "regional-rooms.txt"
 TILE_SHEET = HERE / "tile-sheet.txt"
 SEWER_BOSS = HERE / "sewer-boss.txt"
+SIDE_ROOMS = HERE / "side-rooms.txt"
 JARS = {
     "com/badlogicgames/gdx/gdx/1.14.2": "a835710bb135c2c687723b9474d5620f8158af90a96e07ce492f6169d7eee8cc",
     "com/badlogicgames/gdx/gdx-freetype/1.14.2": "b046fa59cae2527c18f0b308b317d5f1e85563a91832dfb69462a112b0156d11",
@@ -74,7 +75,10 @@ def replay(source, work, cp, seeds):
     subprocess.run(["javac", "-J-XX:TieredStopAtLevel=1", "-encoding", "UTF-8", "-cp", cp,
                     "-d", "classes", "@sources.txt", HERE / "SewerProbe.java",
                     HERE / "RoomChecks.java", HERE / "RegionalPaintChecks.java",
-                    HERE / "TileSheetChecks.java", HERE / "SewerBossChecks.java"], cwd=work, check=True)
+                    HERE / "TileSheetChecks.java", HERE / "SewerBossChecks.java", HERE / "SideRoomChecks.java"], cwd=work, check=True)
+    side_cmd = ["java", "-cp", "classes" + os.pathsep + cp, "SideRoomChecks"]
+    sides = subprocess.check_output(side_cmd, cwd=work, text=True, timeout=120)
+    compare(sides, subprocess.check_output(side_cmd, cwd=work, text=True, timeout=120), "Side rooms replay")
     rolls = subprocess.check_output(["java", "-cp", "classes" + os.pathsep + cp, "RoomChecks"],
                                     cwd=work, text=True, timeout=30)
     cmd = ["java", "-cp", "classes" + os.pathsep + cp, "ProbeMain", *seeds]
@@ -109,7 +113,7 @@ def replay(source, work, cp, seeds):
     boss_cmd = ["java", "-cp", "classes" + os.pathsep + cp, "SewerBossChecks"]
     sewer_boss = subprocess.check_output(boss_cmd, cwd=work, text=True, timeout=120)
     compare(sewer_boss, subprocess.check_output(boss_cmd, cwd=work, text=True, timeout=120), "Sewer boss replay")
-    return rolls, first, layouts, regional, base, reg_floors, reg_rooms, tile_sheet, sewer_boss
+    return rolls, first, layouts, regional, base, reg_floors, reg_rooms, tile_sheet, sewer_boss, sides
 
 
 def main():
@@ -125,9 +129,10 @@ def main():
         raise SystemExit(f"Expected upstream HEAD {REV}")
     seeds = list(map(str, range(101))) if args.survey else CASES
     with tempfile.TemporaryDirectory() as tmp:
-        rolls, result, layouts, regional, base, reg_floors, reg_rooms, tile_sheet, sewer_boss = replay(
+        rolls, result, layouts, regional, base, reg_floors, reg_rooms, tile_sheet, sewer_boss, sides = replay(
             args.source, Path(tmp), classpath(args.cache.resolve()), seeds)
     if args.generate:
+        SIDE_ROOMS.write_bytes(sides.encode("ascii"))
         ROLLS.write_bytes(rolls.encode("ascii"))
         LAYOUTS.write_bytes(layouts.encode("ascii"))
         REGIONAL.write_bytes(regional.encode("ascii"))
@@ -137,6 +142,7 @@ def main():
         TILE_SHEET.write_bytes(tile_sheet.encode("ascii"))
         SEWER_BOSS.write_bytes(sewer_boss.encode("ascii"))
     else:
+        compare(SIDE_ROOMS.read_text(encoding="ascii"), sides, "Side rooms")
         compare(ROLLS.read_text(encoding="ascii"), rolls, "Room rolls")
         compare(LAYOUTS.read_text(encoding="ascii"), layouts, "Builder layouts")
         compare(REGIONAL.read_text(encoding="ascii"), regional, "Regional layouts")
@@ -145,7 +151,7 @@ def main():
         compare(REGIONAL_ROOMS.read_text(encoding="ascii"), reg_rooms, "Regional rooms")
         compare(TILE_SHEET.read_text(encoding="ascii"), tile_sheet, "Tile sheet")
         compare(SEWER_BOSS.read_text(encoding="ascii"), sewer_boss, "Sewer boss")
-    print("Room, layout, base paint, regional paint, tile sheet and sewer boss checks passed (101 base + 76 regional + 41 rooms + 7 tiles + 32 boss)")
+    print("Room, layout, base paint, regional paint, tile sheet and sewer boss checks passed (101 base + 76 regional + 41 rooms + 7 tiles + 32 boss + 128 decks + 33 room sizes + 132 side rooms + 32 mazes)")
     if args.survey:
         attempts = [int(s.split()[1]) for s in result.splitlines() if s.startswith("attempts ")]
         print(f"Retried {sum(n > 1 for n in attempts)}/{len(attempts)}, max {max(attempts)}")

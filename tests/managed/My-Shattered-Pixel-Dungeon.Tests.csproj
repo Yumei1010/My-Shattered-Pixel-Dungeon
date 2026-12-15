@@ -22,6 +22,7 @@
     <Content Include="../../tools/reference/generation/base-paint.txt" Link="fixtures/generation/base-paint.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../tools/reference/generation/regional-paint.txt" Link="fixtures/generation/regional-paint.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../tools/reference/generation/regional-rooms.txt" Link="fixtures/generation/regional-rooms.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../tools/reference/generation/side-rooms.txt" Link="fixtures/generation/side-rooms.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../tools/reference/generation/tile-sheet.txt" Link="fixtures/generation/tile-sheet.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../tools/reference/generation/sewer-boss.txt" Link="fixtures/generation/sewer-boss.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\fixtures\shattered\4.0.3\rng\cases.json" Link="fixtures\shattered\4.0.3\rng\cases.json" CopyToOutputDirectory="PreserveNewest" />

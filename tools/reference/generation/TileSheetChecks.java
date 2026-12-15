@@ -86,7 +86,7 @@ public class TileSheetChecks {
 	}
 
 	@SuppressWarnings("unchecked")
-	private static void installHeadlessTextures() throws Exception {
+	public static void installHeadlessTextures() throws Exception {
 		Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
 		Field theUnsafeField = unsafeClass.getDeclaredField("theUnsafe");
 		theUnsafeField.setAccessible(true);

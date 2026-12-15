@@ -1,0 +1,837 @@
+deck 0 false 1 Armory,Runestone
+deck 0 false 2 Garden,Treasury
+deck 0 false 3 CrystalChoice,Storage,SecretMaze
+deck 0 false 4 Laboratory,Pool,SecretSummoning
+next -2971948390163211717
+deck 0 true 1 Runestone,Garden,Armory
+deck 0 true 2 CrystalChoice,Treasury,Storage
+deck 0 true 3 Crypt,Pool,MagicWell,SecretMaze
+deck 0 true 4 Laboratory,Statue,ToxicGas,SecretSummoning
+next -2971948390163211717
+deck 1 false 1 Sentry,Garden
+deck 1 false 2 CrystalPath,Sacrifice
+deck 1 false 3 Storage,SecretRunestone
+deck 1 false 4 Laboratory,MagicWell,SecretMaze
+next 352775458043988002
+deck 1 true 1 Sentry,Garden,MagicWell
+deck 1 true 2 CrystalPath,Pool,Crypt
+deck 1 true 3 Laboratory,Storage,CrystalChoice,SecretRunestone
+deck 1 true 4 CrystalVault,MagicalFire,Runestone,SecretMaze
+next -707056198636690087
+deck 2 false 1 MagicalFire,Garden
+deck 2 false 2 Armory
+deck 2 false 3 Sacrifice,SecretLibrary
+deck 2 false 4 Laboratory,CrystalPath,SecretGarden
+next -7372920052481848686
+deck 2 true 1 MagicalFire,Armory,Sacrifice
+deck 2 true 2 CrystalPath,Pool,Treasury,SecretGarden
+deck 2 true 3 Statue,CrystalVault,Garden,SecretHoneypot
+deck 2 true 4 Laboratory,Storage,Runestone
+next -2300922328373496442
+deck 3 false 1 Sacrifice
+deck 3 false 2 Library,Treasury
+deck 3 false 3 Statue,Traps,SecretWell
+deck 3 false 4 Laboratory,SecretLibrary
+next 2417174837477733270
+deck 3 true 1 Library,Treasury,Statue
+deck 3 true 2 Sacrifice,Traps,Crypt
+deck 3 true 3 CrystalVault,Garden,Sentry,SecretWell
+deck 3 true 4 Laboratory,ToxicGas,Armory,SecretLibrary
+next 5652323431354013215
+deck 4 false 1 MagicalFire,Library
+deck 4 false 2 Crypt,Pool,SecretWell
+deck 4 false 3 Laboratory,ToxicGas
+deck 4 false 4 CrystalPath,MagicWell,SecretLarder
+next -8857018729428267698
+deck 4 true 1 Crypt,MagicalFire,CrystalVault
+deck 4 true 2 Pool,Library,CrystalPath,SecretWell
+deck 4 true 3 Laboratory,ToxicGas,WeakFloor
+deck 4 true 4 Pit,Armory,Storage,MagicWell,SecretLarder
+next -8857018729428267698
+deck 5 false 1 ToxicGas,Crypt
+deck 5 false 2 CrystalVault,Traps,SecretGarden
+deck 5 false 3 Runestone,Storage,SecretLarder
+deck 5 false 4 Laboratory,Statue
+next -2575894470212837733
+deck 5 true 1 Crypt,ToxicGas,CrystalVault
+deck 5 true 2 Statue,Runestone,Traps,SecretGarden
+deck 5 true 3 Laboratory,Pool,MagicWell
+deck 5 true 4 Storage,CrystalChoice,Armory,SecretLarder
+next -2575894470212837733
+deck 6 false 1 Garden
+deck 6 false 2 CrystalVault,Storage
+deck 6 false 3 CrystalPath,Statue,SecretHoneypot
+deck 6 false 4 Laboratory,Library,SecretMaze
+next 8301251197436628441
+deck 6 true 1 Garden,CrystalVault,Storage
+deck 6 true 2 CrystalPath,Statue,WeakFloor,SecretMaze
+deck 6 true 3 Pit,Laboratory,Library,Sacrifice,SecretHoneypot
+deck 6 true 4 Runestone,CrystalChoice,MagicalFire
+next 7962097893030826268
+deck 7 false 1 Traps,Statue
+deck 7 false 2 Storage,Armory,SecretSummoning
+deck 7 false 3 Pool
+deck 7 false 4 Laboratory,SecretLaboratory
+next -3343088983192820073
+deck 7 true 1 Storage,CrystalChoice,Statue
+deck 7 true 2 Pool,Armory,Treasury,SecretSummoning
+deck 7 true 3 Laboratory,ToxicGas,WeakFloor
+deck 7 true 4 Pit,Traps,MagicWell,Sacrifice,SecretLaboratory
+next 4352031498874456034
+deck 8 false 1 ToxicGas,MagicWell
+deck 8 false 2 Crypt,Runestone
+deck 8 false 3 Laboratory,Statue,SecretChestChasm
+deck 8 false 4 CrystalVault,Library,SecretMaze
+next -4953817390119088412
+deck 8 true 1 ToxicGas,Crypt,Statue
+deck 8 true 2 Runestone,MagicWell,CrystalPath
+deck 8 true 3 CrystalVault,WeakFloor,Library,SecretChestChasm
+deck 8 true 4 Pit,Laboratory,MagicalFire,Sacrifice,SecretMaze
+next -4953817390119088412
+deck 9 false 1 WeakFloor
+deck 9 false 2 Pit,Library,MagicalFire,SecretGarden
+deck 9 false 3 Laboratory,CrystalPath
+deck 9 false 4 Crypt,ToxicGas,SecretHoneypot
+next 2150323995097533622
+deck 9 true 1 Library,CrystalPath,WeakFloor
+deck 9 true 2 Pit,Crypt,Armory,MagicalFire,SecretHoneypot
+deck 9 true 3 Laboratory,ToxicGas,CrystalChoice
+deck 9 true 4 Storage,Runestone,MagicWell,SecretGarden
+next -2897630173287155183
+deck 10 false 1 Pool
+deck 10 false 2 Garden,Treasury
+deck 10 false 3 Crypt,SecretHoard
+deck 10 false 4 Laboratory,Storage,SecretLarder
+next 6836252983957745380
+deck 10 true 1 Treasury,Garden,Pool
+deck 10 true 2 Storage,Crypt,WeakFloor,SecretLibrary
+deck 10 true 3 Pit,Laboratory,MagicalFire,Statue
+deck 10 true 4 CrystalVault,ToxicGas,Armory,SecretHoard
+next 4276426540853622314
+deck 11 false 1 ToxicGas
+deck 11 false 2 Pool,WeakFloor
+deck 11 false 3 Pit,MagicWell,SecretHoneypot
+deck 11 false 4 Laboratory,MagicalFire,SecretMaze
+next 5555957745603586934
+deck 11 true 1 ToxicGas,WeakFloor,Runestone
+deck 11 true 2 Pit,Pool,MagicWell,Garden,SecretMaze
+deck 11 true 3 Crypt,Sentry,CrystalVault,SecretHoard
+deck 11 true 4 Laboratory,MagicalFire,CrystalChoice
+next 3595929529025723054
+deck 12 false 1 Runestone
+deck 12 false 2 Traps,Sacrifice,SecretMaze
+deck 12 false 3 Laboratory,SecretWell
+deck 12 false 4 Treasury,Pool
+next -1914529249831901525
+deck 12 true 1 Runestone,Sacrifice,Traps
+deck 12 true 2 Storage,WeakFloor,Statue,SecretMaze
+deck 12 true 3 Pit,Laboratory,Treasury,Pool,SecretHoard
+deck 12 true 4 ToxicGas,MagicWell,CrystalChoice
+next 9214885416308048648
+deck 13 false 1 MagicalFire
+deck 13 false 2 ToxicGas,Armory,SecretArtillery
+deck 13 false 3 Laboratory,Sentry
+deck 13 false 4 Traps,CrystalVault,SecretLarder
+next -7966971195534800599
+deck 13 true 1 MagicalFire,Armory,CrystalVault
+deck 13 true 2 ToxicGas,Runestone,Statue,SecretArtillery
+deck 13 true 3 Laboratory,Sentry,Crypt
+deck 13 true 4 Traps,CrystalPath,Treasury,SecretLarder
+next -7899022200181820555
+deck 14 false 1 MagicWell,Runestone
+deck 14 false 2 Sentry,CrystalChoice
+deck 14 false 3 Laboratory,Crypt,SecretWell
+deck 14 false 4 MagicalFire,Garden,SecretLarder
+next 3352853353308384336
+deck 14 true 1 Runestone,CrystalChoice,Sentry
+deck 14 true 2 MagicWell,MagicalFire,Crypt
+deck 14 true 3 Laboratory,Garden,Traps,SecretWell
+deck 14 true 4 CrystalVault,Sacrifice,Storage,SecretLarder
+next 3352853353308384336
+deck 15 false 1 ToxicGas,CrystalPath
+deck 15 false 2 Pool
+deck 15 false 3 Laboratory,Storage,SecretLaboratory
+deck 15 false 4 Statue,SecretGarden
+next 8623717860895749796
+deck 15 true 1 CrystalPath,Pool,Statue
+deck 15 true 2 ToxicGas,Crypt,Garden
+deck 15 true 3 Laboratory,Sentry,MagicWell,SecretLaboratory
+deck 15 true 4 Storage,Treasury,Sacrifice,SecretGarden
+next 1560346023035196435
+deck 16 false 1 Library,Treasury
+deck 16 false 2 Crypt,Sentry
+deck 16 false 3 Laboratory,WeakFloor,SecretHoard
+deck 16 false 4 Pit,Runestone,Garden,SecretLaboratory
+next -4739603717340434691
+deck 16 true 1 Crypt,Library,Sentry
+deck 16 true 2 Garden,Treasury,WeakFloor
+deck 16 true 3 Pit,Laboratory,Runestone,Storage,SecretHoard
+deck 16 true 4 Sacrifice,Traps,Statue,SecretLaboratory
+next -4739603717340434691
+deck 17 false 1 MagicalFire,Statue
+deck 17 false 2 Runestone,Crypt,SecretArtillery
+deck 17 false 3 Laboratory,CrystalPath,SecretHoneypot
+deck 17 false 4 Sentry
+next 3914345059715218291
+deck 17 true 1 Statue,MagicalFire,Runestone
+deck 17 true 2 Crypt,CrystalPath,Sentry,SecretArtillery
+deck 17 true 3 ToxicGas,WeakFloor,Garden
+deck 17 true 4 Pit,Laboratory,Pool,Sacrifice,SecretHoneypot
+next -4854463188713393600
+deck 18 false 1 Library
+deck 18 false 2 Crypt
+deck 18 false 3 Laboratory,SecretHoneypot
+deck 18 false 4 Garden,Pool,SecretGarden
+next 9173271962945786501
+deck 18 true 1 Library,Crypt,Garden
+deck 18 true 2 Pool,MagicWell,CrystalPath,SecretHoneypot
+deck 18 true 3 Laboratory,Storage,CrystalChoice,SecretSummoning
+deck 18 true 4 Statue,Sentry,Runestone
+next 4688853122891674265
+deck 19 false 1 ToxicGas,Statue
+deck 19 false 2 Sentry,Crypt,SecretArtillery
+deck 19 false 3 Laboratory,Storage
+deck 19 false 4 MagicalFire,Library,SecretMaze
+next 8837649823627493907
+deck 19 true 1 ToxicGas,Statue,WeakFloor
+deck 19 true 2 Pit,Sentry,Crypt,Runestone,SecretArtillery
+deck 19 true 3 MagicalFire,CrystalVault,Library,SecretMaze
+deck 19 true 4 Laboratory,Storage,CrystalPath
+next 8837649823627493907
+deck 20 false 1 Statue,Storage
+deck 20 false 2 Crypt,Library
+deck 20 false 3 Laboratory,Runestone,SecretGarden
+deck 20 false 4 Armory,ToxicGas,SecretArtillery
+next 6806857047070093987
+deck 20 true 1 Runestone,Storage,Crypt
+deck 20 true 2 Pool,Library,Armory
+deck 20 true 3 Statue,ToxicGas,MagicWell,SecretGarden
+deck 20 true 4 Laboratory,Sacrifice,CrystalPath,SecretArtillery
+next 6806857047070093987
+deck 21 false 1 Armory,Storage
+deck 21 false 2 Treasury,MagicWell,SecretGarden
+deck 21 false 3 Laboratory,WeakFloor
+deck 21 false 4 Pit,Traps,SecretHoneypot
+next -6368911371148988602
+deck 21 true 1 Treasury,Storage,WeakFloor
+deck 21 true 2 Pit,Armory,MagicWell,Traps,SecretGarden
+deck 21 true 3 Crypt,CrystalPath,Runestone,SecretSummoning
+deck 21 true 4 Laboratory,CrystalChoice,Pool
+next 1492924883402196121
+deck 22 false 1 Pool,Garden
+deck 22 false 2 Treasury,Sacrifice,SecretMaze
+deck 22 false 3 MagicalFire,Armory
+deck 22 false 4 Laboratory,Statue,SecretWell
+next 5406232226183246153
+deck 22 true 1 Pool,Garden,Sacrifice
+deck 22 true 2 Treasury,MagicalFire,Armory,SecretMaze
+deck 22 true 3 Laboratory,Statue,CrystalPath,SecretWell
+deck 22 true 4 MagicWell,Sentry,Library
+next 5406232226183246153
+deck 23 false 1 WeakFloor,ToxicGas
+deck 23 false 2 Pit,Treasury,Sacrifice
+deck 23 false 3 Laboratory,Garden,SecretGarden
+deck 23 false 4 CrystalChoice,MagicalFire,SecretArtillery
+next -2393940381538542210
+deck 23 true 1 WeakFloor,Treasury,ToxicGas
+deck 23 true 2 Pit,MagicalFire,Sacrifice,Garden
+deck 23 true 3 CrystalChoice,Sentry,Crypt,SecretChestChasm
+deck 23 true 4 Laboratory,Traps,Runestone,SecretArtillery
+next -2393940381538542210
+deck 24 false 1 CrystalVault,Garden
+deck 24 false 2 Sacrifice,SecretGarden
+deck 24 false 3 Storage,SecretLaboratory
+deck 24 false 4 Laboratory,Traps
+next -6494009630021437648
+deck 24 true 1 Garden,Storage,CrystalVault
+deck 24 true 2 Sacrifice,Pool,Treasury,SecretMaze
+deck 24 true 3 Traps,Statue,CrystalPath
+deck 24 true 4 Laboratory,ToxicGas,Crypt,SecretLibrary
+next 8829436032479946077
+deck 25 false 1 MagicalFire,Runestone
+deck 25 false 2 Storage,CrystalChoice
+deck 25 false 3 Laboratory,Pool,SecretHoneypot
+deck 25 false 4 Garden,SecretRunestone
+next 6760216100409254074
+deck 25 true 1 Pool,Runestone,CrystalChoice
+deck 25 true 2 MagicalFire,Crypt,Garden
+deck 25 true 3 Storage,Sacrifice,Treasury,SecretHoneypot
+deck 25 true 4 Laboratory,Traps,Statue,SecretLarder
+next -1890068486080402677
+deck 26 false 1 Library,CrystalVault
+deck 26 false 2 ToxicGas,Crypt,SecretMaze
+deck 26 false 3 Treasury,Sacrifice,SecretLarder
+deck 26 false 4 Laboratory,Armory
+next 1032317717147622253
+deck 26 true 1 ToxicGas,CrystalVault,Garden
+deck 26 true 2 Crypt,Library,Sacrifice,SecretMaze
+deck 26 true 3 Treasury,WeakFloor,Runestone,SecretLarder
+deck 26 true 4 Pit,Laboratory,Armory,Pool
+next 1032317717147622253
+deck 27 false 1 CrystalPath,Treasury
+deck 27 false 2 Pool,Sacrifice,SecretHoneypot
+deck 27 false 3 Laboratory,ToxicGas
+deck 27 false 4 CrystalVault,Traps,SecretChestChasm
+next 1873729955814872993
+deck 27 true 1 CrystalPath,Pool,Sacrifice
+deck 27 true 2 ToxicGas,Treasury,WeakFloor,SecretHoneypot
+deck 27 true 3 Pit,Library,Traps,Crypt
+deck 27 true 4 Laboratory,CrystalChoice,Garden,SecretChestChasm
+next 1873729955814872993
+deck 28 false 1 Garden,Library
+deck 28 false 2 Pool,SecretHoard
+deck 28 false 3 Laboratory,SecretSummoning
+deck 28 false 4 CrystalChoice,Crypt
+next 5415414968196431540
+deck 28 true 1 Pool,Garden,Crypt
+deck 28 true 2 Library,Traps,CrystalChoice,SecretHoard
+deck 28 true 3 Laboratory,CrystalPath,Sacrifice,SecretSummoning
+deck 28 true 4 Statue,Runestone,ToxicGas
+next -416079862905060530
+deck 29 false 1 WeakFloor,Storage
+deck 29 false 2 Pit,MagicalFire,Sacrifice,SecretLibrary
+deck 29 false 3 Laboratory
+deck 29 false 4 CrystalChoice,Crypt,SecretGarden
+next 7736805714625924182
+deck 29 true 1 WeakFloor,MagicalFire,CrystalChoice
+deck 29 true 2 Pit,Library,Storage,Runestone,SecretLibrary
+deck 29 true 3 Laboratory,Sacrifice,ToxicGas
+deck 29 true 4 Crypt,Pool,CrystalPath,SecretGarden
+next 6664637323767981117
+deck 30 false 1 Sentry,CrystalPath
+deck 30 false 2 CrystalChoice,Library
+deck 30 false 3 CrystalVault,Storage,SecretLibrary
+deck 30 false 4 Laboratory,ToxicGas,SecretGarden
+next 8267207959071547570
+deck 30 true 1 Sentry,CrystalChoice,Library
+deck 30 true 2 CrystalPath,ToxicGas,Garden
+deck 30 true 3 Laboratory,Pool,Crypt,SecretGarden
+deck 30 true 4 CrystalVault,Storage,Armory,SecretLibrary
+next 8267207959071547570
+deck 31 false 1 Pool
+deck 31 false 2 WeakFloor,Runestone,SecretSummoning
+deck 31 false 3 Pit,Laboratory,Sentry
+deck 31 false 4 MagicWell,Traps,SecretLaboratory
+next 963078149334035877
+deck 31 true 1 Runestone,Traps,MagicWell
+deck 31 true 2 Sentry,WeakFloor,Crypt,SecretLaboratory
+deck 31 true 3 Pit,Laboratory,Storage,Garden
+deck 31 true 4 MagicalFire,CrystalPath,Treasury,SecretSummoning
+next 7349572935187443898
+deck 32 false 1 Treasury
+deck 32 false 2 Garden,SecretWell
+deck 32 false 3 Laboratory,WeakFloor
+deck 32 false 4 Pit,Armory,SecretGarden
+next 5447309266193376465
+deck 32 true 1 Treasury,WeakFloor,Garden
+deck 32 true 2 Pit,Armory,MagicWell,Traps
+deck 32 true 3 Laboratory,CrystalChoice,Storage,SecretGarden
+deck 32 true 4 Statue,CrystalVault,Sacrifice,SecretMaze
+next -4332101052546694893
+deck 33 false 1 Storage,Statue
+deck 33 false 2 Traps,SecretWell
+deck 33 false 3 Laboratory,Garden,SecretLibrary
+deck 33 false 4 Sacrifice,CrystalChoice
+next -4867880131148571995
+deck 33 true 1 Statue,Storage,Sacrifice
+deck 33 true 2 Traps,Garden,CrystalChoice
+deck 33 true 3 ToxicGas,MagicWell,Armory,SecretSummoning
+deck 33 true 4 Laboratory,MagicalFire,CrystalVault,SecretLibrary
+next -3047500278651401544
+deck 34 false 1 Sacrifice,Library
+deck 34 false 2 ToxicGas,SecretSummoning
+deck 34 false 3 Pool,MagicWell,SecretLaboratory
+deck 34 false 4 Laboratory
+next -1186836272004566485
+deck 34 true 1 Sacrifice,ToxicGas,Library
+deck 34 true 2 Pool,MagicWell,CrystalVault,SecretLaboratory
+deck 34 true 3 Crypt,MagicalFire,CrystalPath
+deck 34 true 4 Laboratory,Statue,Garden,SecretLibrary
+next -2878578064754252739
+deck 35 false 1 ToxicGas,Treasury
+deck 35 false 2 CrystalVault,Sacrifice,SecretGarden
+deck 35 false 3 Storage,SecretArtillery
+deck 35 false 4 Laboratory
+next -5083718572558732965
+deck 35 true 1 Storage,CrystalVault,Garden
+deck 35 true 2 Treasury,ToxicGas,CrystalChoice,SecretGarden
+deck 35 true 3 Laboratory,Pool,Sacrifice,SecretArtillery
+deck 35 true 4 Runestone,Sentry,MagicWell
+next -3255792585038374129
+deck 36 false 1 Storage,CrystalVault
+deck 36 false 2 Library,MagicalFire,SecretLaboratory
+deck 36 false 3 Laboratory,Crypt,SecretGarden
+deck 36 false 4 Traps,Treasury
+next -8052491614766805746
+deck 36 true 1 CrystalVault,Storage,Crypt
+deck 36 true 2 MagicalFire,Treasury,Library,SecretLaboratory
+deck 36 true 3 Laboratory,CrystalChoice,Traps,SecretGarden
+deck 36 true 4 Statue,CrystalPath,Armory
+next -8052491614766805746
+deck 37 false 1 ToxicGas,Armory
+deck 37 false 2 Treasury,SecretLarder
+deck 37 false 3 Runestone,Crypt,SecretArtillery
+deck 37 false 4 Laboratory,CrystalChoice
+next -3253118131932171464
+deck 37 true 1 ToxicGas,Armory,Treasury
+deck 37 true 2 Crypt,Runestone,CrystalChoice,SecretArtillery
+deck 37 true 3 Pool,Library,MagicWell,SecretLarder
+deck 37 true 4 Laboratory,CrystalVault,Garden
+next 8488426818233854564
+deck 38 false 1 Storage
+deck 38 false 2 Pool,Sacrifice
+deck 38 false 3 Crypt,SecretChestChasm
+deck 38 false 4 Laboratory,MagicWell,SecretLarder
+next -4093757472606233266
+deck 38 true 1 Storage,Crypt,Sacrifice
+deck 38 true 2 Pool,Armory,MagicWell,SecretChestChasm
+deck 38 true 3 ToxicGas,Treasury,Statue
+deck 38 true 4 Laboratory,Library,CrystalChoice,SecretLarder
+next -7005866728504074336
+deck 39 false 1 Garden
+deck 39 false 2 Armory,Traps,SecretHoard
+deck 39 false 3 Laboratory,Crypt,SecretWell
+deck 39 false 4 Storage,CrystalPath
+next 1528811147219175067
+deck 39 true 1 Garden,Crypt,Storage
+deck 39 true 2 Sentry,CrystalChoice,Armory,SecretHoard
+deck 39 true 3 Laboratory,Traps,CrystalPath
+deck 39 true 4 CrystalVault,Runestone,Library,SecretSummoning
+next 7973630404879571600
+deck 40 false 1 Garden
+deck 40 false 2 Armory,Storage,SecretLaboratory
+deck 40 false 3 CrystalVault,Library,SecretHoneypot
+deck 40 false 4 Laboratory,Sacrifice
+next -8832656177946771859
+deck 40 true 1 Storage,Armory,Garden
+deck 40 true 2 CrystalVault,Sacrifice,Library,SecretHoard
+deck 40 true 3 Traps,WeakFloor,Runestone
+deck 40 true 4 Pit,Laboratory,Sentry,Treasury,SecretLaboratory
+next -1561976747254577718
+deck 41 false 1 Sentry,CrystalPath
+deck 41 false 2 Storage,WeakFloor
+deck 41 false 3 Pit,Laboratory,Garden,SecretLaboratory
+deck 41 false 4 Statue,MagicalFire,SecretHoard
+next 4529226418739370997
+deck 41 true 1 Storage,WeakFloor,CrystalPath
+deck 41 true 2 Pit,Sentry,Garden,Armory
+deck 41 true 3 Laboratory,Traps,Statue,SecretLaboratory
+deck 41 true 4 Treasury,Sacrifice,Runestone,SecretHoard
+next 4529226418739370997
+deck 42 false 1 MagicWell,Storage
+deck 42 false 2 Pool,Sacrifice,SecretLarder
+deck 42 false 3 Laboratory,Traps
+deck 42 false 4 ToxicGas,CrystalPath,SecretArtillery
+next 3042865401267336901
+deck 42 true 1 MagicWell,CrystalVault,Pool
+deck 42 true 2 Traps,CrystalPath,WeakFloor,SecretLarder
+deck 42 true 3 Pit,Storage,Garden,Treasury
+deck 42 true 4 Laboratory,ToxicGas,CrystalChoice,SecretArtillery
+next 3042865401267336901
+deck 43 false 1 Crypt
+deck 43 false 2 Treasury,MagicWell,SecretChestChasm
+deck 43 false 3 Laboratory,Traps
+deck 43 false 4 CrystalVault,Garden,SecretSummoning
+next 3716298264963045907
+deck 43 true 1 Treasury,MagicWell,Crypt
+deck 43 true 2 CrystalVault,Traps,Sacrifice
+deck 43 true 3 Laboratory,Storage,Garden,SecretChestChasm
+deck 43 true 4 CrystalChoice,Sentry,Runestone,SecretSummoning
+next 758251885657192931
+deck 44 false 1 Garden,CrystalPath
+deck 44 false 2 Storage,SecretWell
+deck 44 false 3 Laboratory,CrystalChoice,SecretMaze
+deck 44 false 4 Treasury,Sentry
+next -4334615547635431975
+deck 44 true 1 CrystalPath,Garden,Storage
+deck 44 true 2 CrystalChoice,Treasury,Pool,SecretWell
+deck 44 true 3 Laboratory,Sentry,Sacrifice
+deck 44 true 4 Traps,Runestone,CrystalVault,SecretMaze
+next 958710198122635224
+deck 45 false 1 ToxicGas,Runestone
+deck 45 false 2 WeakFloor
+deck 45 false 3 Pit,Laboratory,MagicalFire,SecretArtillery
+deck 45 false 4 Statue,SecretSummoning
+next 7515811073969998873
+deck 45 true 1 WeakFloor,ToxicGas,Sacrifice
+deck 45 true 2 Pit,Runestone,MagicalFire,Library
+deck 45 true 3 Laboratory,CrystalVault,Traps,SecretSummoning
+deck 45 true 4 CrystalChoice,Garden,Statue,SecretChestChasm
+next -7763242720069635082
+deck 46 false 1 ToxicGas,Sacrifice
+deck 46 false 2 Armory,Runestone,SecretRunestone
+deck 46 false 3 Laboratory,Traps
+deck 46 false 4 Library,Statue,SecretWell
+next 228351522850815105
+deck 46 true 1 ToxicGas,Sacrifice,Armory
+deck 46 true 2 Traps,Statue,WeakFloor,SecretRunestone
+deck 46 true 3 Pit,Runestone,Storage,Garden
+deck 46 true 4 Laboratory,MagicalFire,Library,SecretWell
+next 228351522850815105
+deck 47 false 1 Traps,CrystalVault
+deck 47 false 2 Garden,Library,SecretGarden
+deck 47 false 3 Laboratory,Sacrifice,SecretChestChasm
+deck 47 false 4 CrystalChoice,Runestone
+next 6438459108269745033
+deck 47 true 1 Traps,CrystalVault,Garden
+deck 47 true 2 Library,Sacrifice,Runestone,SecretGarden
+deck 47 true 3 CrystalChoice,Armory,MagicalFire,SecretRunestone
+deck 47 true 4 Laboratory,Crypt,MagicWell
+next 6438459108269745033
+deck 48 false 1 Traps,WeakFloor
+deck 48 false 2 Pit,Sacrifice,Storage
+deck 48 false 3 Laboratory,Library,SecretLarder
+deck 48 false 4 Garden,CrystalChoice,SecretArtillery
+next -927546439159353014
+deck 48 true 1 Traps,Sacrifice,Library
+deck 48 true 2 WeakFloor,Storage,Garden
+deck 48 true 3 Pit,Laboratory,Sentry,Runestone,SecretLarder
+deck 48 true 4 CrystalChoice,ToxicGas,Treasury,SecretArtillery
+next -927546439159353014
+deck 49 false 1 MagicalFire,Armory
+deck 49 false 2 MagicWell,Crypt,SecretGarden
+deck 49 false 3 Laboratory,CrystalPath
+deck 49 false 4 Sacrifice,Treasury,SecretChestChasm
+next -2974913839913280771
+deck 49 true 1 MagicalFire,Crypt,CrystalPath
+deck 49 true 2 MagicWell,CrystalChoice,Armory,SecretGarden
+deck 49 true 3 Treasury,Sacrifice,Runestone
+deck 49 true 4 Laboratory,CrystalVault,Storage,SecretChestChasm
+next -2974913839913280771
+deck 50 false 1 CrystalPath,MagicalFire
+deck 50 false 2 Garden,SecretLarder
+deck 50 false 3 Laboratory,CrystalChoice
+deck 50 false 4 Sentry,CrystalVault,SecretHoneypot
+next -1154638767758470073
+deck 50 true 1 CrystalPath,Garden,ToxicGas
+deck 50 true 2 CrystalChoice,MagicalFire,Sacrifice
+deck 50 true 3 Sentry,CrystalVault,Crypt,SecretMaze
+deck 50 true 4 Laboratory,Traps,Statue,SecretHoneypot
+next -8945111728610491675
+deck 51 false 1 Runestone
+deck 51 false 2 Statue,CrystalVault,SecretLibrary
+deck 51 false 3 CrystalPath,MagicalFire,SecretHoard
+deck 51 false 4 Laboratory,Library
+next 6101108453874629600
+deck 51 true 1 Runestone,Statue,CrystalPath
+deck 51 true 2 CrystalVault,MagicalFire,Library
+deck 51 true 3 WeakFloor,CrystalChoice,Sacrifice,SecretHoard
+deck 51 true 4 Pit,Laboratory,Armory,Traps,SecretLibrary
+next 5860445216682655640
+deck 52 false 1 Sacrifice
+deck 52 false 2 MagicalFire,SecretLarder
+deck 52 false 3 Treasury,Traps,SecretHoneypot
+deck 52 false 4 Laboratory,CrystalVault
+next 8405345464432315287
+deck 52 true 1 MagicalFire,Treasury,Sacrifice
+deck 52 true 2 CrystalVault,Traps,Armory,SecretLarder
+deck 52 true 3 CrystalPath,WeakFloor,Sentry
+deck 52 true 4 Pit,Laboratory,ToxicGas,Statue,SecretSummoning
+next 3917714056193639192
+deck 53 false 1 MagicalFire
+deck 53 false 2 Library,Crypt,SecretRunestone
+deck 53 false 3 Laboratory,Statue
+deck 53 false 4 MagicWell,SecretSummoning
+next 3718212076635919896
+deck 53 true 1 MagicalFire,Crypt,Library
+deck 53 true 2 Treasury,Statue,Sentry,SecretRunestone
+deck 53 true 3 Laboratory,MagicWell,Runestone,SecretLaboratory
+deck 53 true 4 ToxicGas,Sacrifice,Armory
+next -6005199160819231179
+deck 54 false 1 Traps,WeakFloor
+deck 54 false 2 Pit,ToxicGas,Sacrifice,SecretMaze
+deck 54 false 3 MagicalFire,Crypt,SecretArtillery
+deck 54 false 4 Laboratory,Storage
+next -1145522055058625926
+deck 54 true 1 Traps,WeakFloor,Sacrifice
+deck 54 true 2 Pit,Sentry,Statue,Runestone,SecretMaze
+deck 54 true 3 ToxicGas,MagicWell,CrystalVault,SecretArtillery
+deck 54 true 4 Laboratory,Crypt,CrystalPath
+next -1145522055058625926
+deck 55 false 1 CrystalVault,Runestone
+deck 55 false 2 Library,ToxicGas,SecretRunestone
+deck 55 false 3 Laboratory,Pool
+deck 55 false 4 Statue,Sacrifice,SecretGarden
+next -3238926236478377553
+deck 55 true 1 Library,Runestone,Statue
+deck 55 true 2 CrystalVault,ToxicGas,Crypt,SecretRunestone
+deck 55 true 3 Pool,MagicWell,WeakFloor
+deck 55 true 4 Pit,Laboratory,Traps,Garden,SecretGarden
+next -3238926236478377553
+deck 56 false 1 Crypt,Runestone
+deck 56 false 2 Treasury,MagicalFire
+deck 56 false 3 Laboratory,Pool,SecretWell
+deck 56 false 4 ToxicGas,CrystalChoice,SecretRunestone
+next -4759691283956347776
+deck 56 true 1 Treasury,Runestone,WeakFloor
+deck 56 true 2 Pit,Pool,Crypt,Sacrifice
+deck 56 true 3 MagicalFire,Library,CrystalChoice,SecretGarden
+deck 56 true 4 Laboratory,ToxicGas,MagicWell,SecretRunestone
+next -4759691283956347776
+deck 57 false 1 Storage,Statue
+deck 57 false 2 Sacrifice,MagicalFire
+deck 57 false 3 Armory,SecretSummoning
+deck 57 false 4 Laboratory,Garden,SecretWell
+next -6953052036094161026
+deck 57 true 1 Statue,Storage,Sacrifice
+deck 57 true 2 MagicalFire,Armory,MagicWell
+deck 57 true 3 Laboratory,Pool,Library,SecretSummoning
+deck 57 true 4 ToxicGas,Crypt,Garden,SecretMaze
+next 1426813690681379617
+deck 58 false 1 Sacrifice,ToxicGas
+deck 58 false 2 Library,Armory
+deck 58 false 3 Laboratory,Statue,SecretLaboratory
+deck 58 false 4 CrystalPath,Garden,SecretMaze
+next 496034961634062346
+deck 58 true 1 ToxicGas,Library,Sacrifice
+deck 58 true 2 CrystalPath,Armory,Statue
+deck 58 true 3 Laboratory,Garden,Runestone,SecretLaboratory
+deck 58 true 4 CrystalVault,Treasury,Sentry,SecretMaze
+next 496034961634062346
+deck 59 false 1 CrystalChoice
+deck 59 false 2 Library,Traps,SecretLaboratory
+deck 59 false 3 Sentry,Statue
+deck 59 false 4 Laboratory,MagicalFire,SecretHoneypot
+next 1723161135504386349
+deck 59 true 1 Traps,Library,Statue
+deck 59 true 2 Sentry,CrystalChoice,Runestone,SecretLarder
+deck 59 true 3 MagicalFire,Crypt,MagicWell
+deck 59 true 4 Laboratory,Storage,CrystalVault,SecretLaboratory
+next 5512240111022083880
+deck 60 false 1 Traps,Treasury
+deck 60 false 2 Runestone,SecretRunestone
+deck 60 false 3 Laboratory,WeakFloor,SecretLarder
+deck 60 false 4 Pit,Pool,Crypt
+next -7069299554889520462
+deck 60 true 1 Pool,Treasury,Crypt
+deck 60 true 2 Traps,Garden,Runestone,SecretLarder
+deck 60 true 3 Laboratory,ToxicGas,WeakFloor,SecretArtillery
+deck 60 true 4 Pit,Sacrifice,Sentry,Armory
+next 8357461216147988258
+deck 61 false 1 MagicalFire,Treasury
+deck 61 false 2 WeakFloor,Library,SecretSummoning
+deck 61 false 3 Pit,Laboratory,Pool
+deck 61 false 4 CrystalChoice,Garden,SecretArtillery
+next -2483938638857741045
+deck 61 true 1 MagicalFire,WeakFloor,CrystalChoice
+deck 61 true 2 Pit,Treasury,Library,Garden,SecretSummoning
+deck 61 true 3 Pool,Armory,CrystalVault
+deck 61 true 4 Laboratory,Storage,CrystalPath,SecretArtillery
+next -2483938638857741045
+deck 62 false 1 Sacrifice,Sentry
+deck 62 false 2 MagicalFire,Garden
+deck 62 false 3 CrystalPath,SecretMaze
+deck 62 false 4 Laboratory,Pool,SecretWell
+next 5583101410111374266
+deck 62 true 1 Garden,MagicalFire,CrystalChoice
+deck 62 true 2 Sacrifice,CrystalPath,Sentry
+deck 62 true 3 Laboratory,Traps,Runestone,SecretMaze
+deck 62 true 4 ToxicGas,CrystalVault,Treasury,SecretWell
+next -1825150018690250296
+deck 63 false 1 Garden,CrystalVault
+deck 63 false 2 Pool,Runestone,SecretChestChasm
+deck 63 false 3 MagicWell,WeakFloor,SecretWell
+deck 63 false 4 Pit,Laboratory,Crypt
+next 8943527033876101060
+deck 63 true 1 Garden,CrystalVault,Runestone
+deck 63 true 2 Pool,WeakFloor,MagicWell,SecretChestChasm
+deck 63 true 3 Pit,Laboratory,Crypt,MagicalFire,SecretWell
+deck 63 true 4 CrystalPath,Armory,Storage
+next 8943527033876101060
+size Sentry 7 10 7 10
+size Library 5 10 5 10
+size CrystalChoice 7 10 7 10
+size Treasury 5 10 5 10
+size Sacrifice 7 10 7 10
+size ToxicGas 7 10 7 10
+size Statue 5 10 5 10
+size Traps 6 8 6 8
+size Garden 5 10 5 10
+size CrystalVault 7 7 7 7
+size Runestone 6 10 6 10
+size Pool 6 10 6 10
+size WeakFloor 5 10 5 10
+size MagicWell 5 10 5 10
+size Crypt 5 10 5 10
+size MagicalFire 7 10 7 10
+size CrystalPath 7 10 7 10
+size Armory 5 10 5 10
+size Storage 5 10 5 10
+size Laboratory 5 10 5 10
+size Pit 6 9 6 9
+size SecretMaze 14 18 14 18
+size SecretHoneypot 5 10 5 10
+size SecretGarden 5 10 5 10
+size SecretHoard 5 10 5 10
+size SecretLaboratory 5 10 5 10
+size SecretArtillery 5 10 5 10
+size SecretLibrary 7 10 7 10
+size SecretLarder 6 10 6 10
+size SecretRunestone 5 10 5 10
+size SecretSummoning 5 8 5 8
+size SecretChestChasm 8 9 8 9
+size SecretWell 5 10 5 10
+paint Sentry 0 1 7 10 REGULAR 1eeee1eeee1eeeepqqeb11eeeb1eee11eee11eee
+paint Sentry 1 102 10 10 REGULAR eeeeeee1eeeeeee1eeeeeee1eeeeeee1beqqqqqpeeeeee11eeeeee1beeeeee11
+paint Sentry 2 205 7 7 REGULAR 11pb1eeq11eeqeeeeeeeeebee
+paint Sentry 3 308 10 7 REGULAR eeebeeeeeeeeeeeeeeeqeeeeeeeq1111111p1b11
+paint Library 0 1 5 10 LOCKED rrreeeeeeeeeeeeeeeeeeeee
+paint Library 1 102 10 10 LOCKED rrrrrrrreeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+paint Library 2 205 5 5 LOCKED rereeeeee
+paint Library 3 308 10 5 LOCKED rrrrrrrreeeeeeeeeeeeeeee
+paint CrystalChoice 0 1 7 10 LOCKED 114ee11vee114ee11444114ee11vee114ee114ee
+paint CrystalChoice 1 102 10 10 LOCKED eeeee411eeeee411eeeeev11eeeee41144444411eeeee411eeeeev11eeeee411
+paint CrystalChoice 2 205 7 7 LOCKED 11111111114v4v4ee4eeee4ee
+paint CrystalChoice 3 308 10 7 LOCKED eee4eeeeeee4eeee4v444v441111111111111111
+paint Treasury 0 1 5 10 LOCKED 1111111111p1111111111111
+paint Treasury 1 102 10 10 LOCKED 111111111111111111111111111111111111p111111111111111111111111111
+paint Treasury 2 205 5 5 LOCKED 1111p1111
+paint Treasury 3 308 10 5 LOCKED 11111111111p111111111111
+paint Sacrifice 0 1 7 10 EMPTY 00000eep0009990p9b9p0999000p000000000000
+paint Sacrifice 1 102 10 10 EMPTY 0000000000000eee0000pe000009990000p9b9p0000999000000p00000000000
+paint Sacrifice 2 205 7 7 EMPTY 0ep0009990p9b9p0999000p00
+paint Sacrifice 3 308 10 7 EMPTY 000p0000009990000p9b9p000e9990000e0p0000
+paint ToxicGas 0 1 7 10 REGULAR 1111111j111111111pj11jj111j1111111111111
+paint ToxicGas 1 102 10 10 REGULAR 1111111111j11j111j11j1j11111j1111111p11111j11111111j111111111111
+paint ToxicGas 2 205 7 7 REGULAR 111111j1j11jpj111j1111111
+paint ToxicGas 3 308 10 7 REGULAR 11111111111j1j111jjpj1111111111111111111
+paint Statue 0 1 5 10 LOCKED 11p11p11p11p11p11p11p11p
+paint Statue 1 102 10 10 LOCKED p1111111p1111111p1111111p1111111p1111111p1111111p1111111p1111111
+paint Statue 2 205 5 5 LOCKED 111111ppp
+paint Statue 3 308 10 5 LOCKED pppppppp1111111111111111
+paint Traps 0 1 6 8 REGULAR 000000000000000100000000
+paint Traps 1 102 8 8 REGULAR 1iiiii1iiiii1iiiiibiiiii1iiiii1iiiii
+paint Traps 2 205 6 6 REGULAR iiiiiiiiiiii11b1
+paint Traps 3 308 8 6 REGULAR 111111iiiiiiiiiiiiiiiiii
+paint Garden 0 1 5 10 LOCKED fff22ff2ff2ff2ff2ff2ffff
+paint Garden 1 102 10 10 LOCKED fffffffff222222ff222222ff222222ff222222ff2222222f222222fffffffff
+paint Garden 2 205 5 5 LOCKED ffff2ff2f
+paint Garden 3 308 10 5 LOCKED 2ffffffff222222fffffffff
+paint CrystalVault 0 1 7 7 LOCKED eeeeeeb11ee111ee11beeeeee
+paint CrystalVault 1 102 7 7 LOCKED eeeeee111eeb1bee111eeeeee
+paint CrystalVault 2 205 7 7 LOCKED eeeeeeb11ee111ee11beeeeee
+paint CrystalVault 3 308 7 7 LOCKED eeeeeeb11ee111ee11beeeeee
+paint Runestone 0 1 6 10 LOCKED 0000e110011001100110011001100000
+paint Runestone 1 102 10 10 LOCKED 000000000111111e011111100111111001111110011111100111111000000000
+paint Runestone 2 205 6 6 LOCKED 0e00011001100000
+paint Runestone 3 308 10 6 LOCKED 0000000001111110011111100e000000
+paint Pool 0 1 6 10 REGULAR etttetttetttetttettbetttetttettt
+paint Pool 1 102 10 10 REGULAR tttttttetttttttetttttttetttttttebttttttetttttttetttttttettttttte
+paint Pool 2 205 6 6 REGULAR eeeettttttttttbt
+paint Pool 3 308 10 6 REGULAR ttttbttttttttttttttttttteeeeeeee
+paint WeakFloor 0 1 5 10 REGULAR e00e00e00e00e00e00e00e00
+paint WeakFloor 1 102 10 10 REGULAR 0000000e00eeeeee000000ee0000000e000000ee000eeeee00eeeeee000000ee
+paint WeakFloor 2 205 5 5 REGULAR eee000000
+paint WeakFloor 3 308 10 5 REGULAR 0000000000000000eeeeeeee
+paint MagicWell 0 1 5 10 LOCKED 1111111111o1111111111111
+paint MagicWell 1 102 10 10 LOCKED 111111111111111111111111111111111111o111111111111111111111111111
+paint MagicWell 2 205 5 5 LOCKED 1111o1111
+paint MagicWell 3 308 10 5 LOCKED 11111111111o111111111111
+paint Crypt 0 1 5 10 LOCKED 11p11111111111111111111p
+paint Crypt 1 102 10 10 LOCKED p1111111111111111111111111111111111111111111111111111111p1111111
+paint Crypt 2 205 5 5 LOCKED 111111p1p
+paint Crypt 3 308 10 5 LOCKED p111111p1111111111111111
+paint MagicalFire 0 1 7 10 REGULAR 11eee11eee11eee11eee11eee11eee11eee11eee
+paint MagicalFire 1 102 10 10 REGULAR eeeee111eeeee111eeeee111eeeee111eeeee111eeeee111eeeee111eeeee111
+paint MagicalFire 2 205 7 7 REGULAR 1111111111eeeeeeeeeeeeeee
+paint MagicalFire 3 308 10 7 REGULAR eeeeeeeeeeeeeeeeeeeeeeee1111111111111111
+paint CrystalPath 0 1 7 10 REGULAR 44444e4e4ee4evev4v4b11144v4v4be4evee4e4e
+paint CrystalPath 1 102 10 10 REGULAR 44444444ee4ee4eeeevee4eeeb44v44v44411111eb44v44veevee4eeee4ee4ee
+paint CrystalPath 2 205 7 7 REGULAR ev1ve44144ev1vev444veb4be
+paint CrystalPath 3 308 10 7 REGULAR 4eeb4bee44v444v44eev1vee444414444eev1vee
+paint Armory 0 1 5 10 LOCKED 11p111111111111111111111
+paint Armory 1 102 10 10 LOCKED 11111111111111111111111111111111111111111111111111111111p1111111
+paint Armory 2 205 5 5 LOCKED 11111111p
+paint Armory 3 308 10 5 LOCKED p11111111111111111111111
+paint Storage 0 1 5 10 BARRICADE eeeeeeeeeeeeeeeeeeeeeeee
+paint Storage 1 102 10 10 BARRICADE eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+paint Storage 2 205 5 5 BARRICADE eeeeeeeee
+paint Storage 3 308 10 5 BARRICADE eeeeeeeeeeeeeeeeeeeeeeee
+paint Laboratory 0 1 5 10 LOCKED eeseeeeeeeeeeeeeeeeeeeee
+paint Laboratory 1 102 10 10 LOCKED eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeseeeeeee
+paint Laboratory 2 205 5 5 LOCKED eeeeeeees
+paint Laboratory 3 308 10 5 LOCKED seeeeeeeeeeeeeeeeeeeeeee
+paint Pit 0 1 6 9 CRYSTAL 1113111111111111111111111111
+paint Pit 1 102 9 9 CRYSTAL 1111111111111111111111111111111111111111113111111
+paint Pit 2 205 6 6 CRYSTAL 1111111111111113
+paint Pit 3 308 9 6 CRYSTAL 3111111111111111111111111111
+paint SecretMaze 0 1 14 18 HIDDEN 111411411111144411414444141414411111111111414444114141414111444141114144141144411111111141111411444444414444111111111111444441444414111111111411144144444444141111111111444144441444111111141111
+paint SecretMaze 1 102 18 18 HIDDEN 1111111111414111444441444441114114141111111144441414144441411411141111411141111114441444444444441111111141111141444444414144444114141411111411411111111414141111444444441444144414111111111111111444414144444444141111411111111114144441444441441111114111114111
+paint SecretMaze 2 205 14 14 HIDDEN 111111414111444441414144111111411111444414414441111111111411444144441414141141141411141111144444111414141411441414141414141444111411111114141111
+paint SecretMaze 3 308 18 14 HIDDEN 111411114141111144141441414411411114141111411444441414441111141114141411144444141114444411111111144414141444444114141411111111411111141144444444414414411111111111411111444444441141414111111111
+paint SecretHoneypot 0 1 5 10 HIDDEN 111111111111111111111111
+paint SecretHoneypot 1 102 10 10 HIDDEN 1111111111111111111111111111111111111111111111111111111111111111
+paint SecretHoneypot 2 205 5 5 HIDDEN 111111111
+paint SecretHoneypot 3 308 10 5 HIDDEN 111111111111111111111111
+paint SecretGarden 0 1 5 10 HIDDEN 22ff22fffff222222f2ff222
+paint SecretGarden 1 102 10 10 HIDDEN 2f222f2ff2f2fff2ff22fff22222fff222222ff2222ffffff222ffff22222ff2
+paint SecretGarden 2 205 5 5 HIDDEN 222f22f22
+paint SecretGarden 3 308 10 5 HIDDEN 22222f22ff222ff22f222fff
+paint SecretHoard 0 1 5 10 HIDDEN iii11ii1iii1iii1ii1111ii
+paint SecretHoard 1 102 10 10 HIDDEN iiiiii11i1i11i11iiiiiiiiiiiii1ii1iiii11111ii1i111ii11ii11i1111ii
+paint SecretHoard 2 205 5 5 HIDDEN 1i11i1iii
+paint SecretHoard 3 308 10 5 HIDDEN 1ii111111i11i1i1i1111i1i
+paint SecretLaboratory 0 1 5 10 HIDDEN eeeeeeeeeeseeeeeeeeeeeee
+paint SecretLaboratory 1 102 10 10 HIDDEN eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeseeeeeeeeeeeeeeeeeeeeeeeeeee
+paint SecretLaboratory 2 205 5 5 HIDDEN eeeeseeee
+paint SecretLaboratory 3 308 10 5 HIDDEN eeeeeeeeeeeseeeeeeeeeeee
+paint SecretArtillery 0 1 5 10 HIDDEN eeeeeeeeeeqeeeeeeeeeeeee
+paint SecretArtillery 1 102 10 10 HIDDEN eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeqeeeeeeeeeeeeeeeeeeeeeeeeeee
+paint SecretArtillery 2 205 5 5 HIDDEN eeeeqeeee
+paint SecretArtillery 3 308 10 5 HIDDEN eeeeeeeeeeeqeeeeeeeeeeee
+paint SecretLibrary 0 1 7 10 HIDDEN rrrrreeerrreeerreeerreeerreeerrrerrrrrrr
+paint SecretLibrary 1 102 10 10 HIDDEN rrrrrrrrrreeeeeereeeeeerreeeeeerreeeeeerreeeeeerrreeeerrrrrrrrrr
+paint SecretLibrary 2 205 7 7 HIDDEN rerrrreeerreeerreeerrrrrr
+paint SecretLibrary 3 308 10 7 HIDDEN rrrrrrrrrreeeerrreeeeeerreeeeerrrerrrrrr
+paint SecretLarder 0 1 6 10 HIDDEN eeeeeeeeeeeetttet2tettteeeeeeeee
+paint SecretLarder 1 102 10 10 HIDDEN eeeeeeeeeeeeeeeeeeeeeeeeeeettteeeeet2teeeeettteeeeeeeeeeeeeeeeee
+paint SecretLarder 2 205 6 6 HIDDEN etttet2tettteeee
+paint SecretLarder 3 308 10 6 HIDDEN eettteeeeet2teeeeettteeeeeeeeeee
+paint SecretRunestone 0 1 5 10 HIDDEN 1re1re1re1re1re1re1re1re
+paint SecretRunestone 1 102 10 10 HIDDEN eeeer111eeeer111eeeer111eeeer111eeeer111eeeer111eeeer111eeeer111
+paint SecretRunestone 2 205 5 5 HIDDEN 111rrreee
+paint SecretRunestone 3 308 10 5 HIDDEN eeeeeeeerrrrrrrr11111111
+paint SecretSummoning 0 1 5 8 HIDDEN hhhhhhhhhhhhhhhhhh
+paint SecretSummoning 1 102 8 8 HIDDEN hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+paint SecretSummoning 2 205 5 5 HIDDEN hhhhhhhhh
+paint SecretSummoning 3 308 8 5 HIDDEN hhhhhhhhhhhhhhhhhh
+paint SecretChestChasm 0 1 8 9 HIDDEN e0000e00000000ee0000000000ee00000000e0000e
+paint SecretChestChasm 1 102 9 9 HIDDEN e00000e000000000e0e00000000000e0e000000000e00000e
+paint SecretChestChasm 2 205 8 8 HIDDEN e0000e00000000ee0000ee00000000e0000e
+paint SecretChestChasm 3 308 9 8 HIDDEN e00000e000000000e0e0000e0e000000000e00000e
+paint SecretWell 0 1 5 10 HIDDEN 0001o0000444444444444444
+paint SecretWell 1 102 10 10 HIDDEN 000444440o111111000444444444444444444444444444444444444444444444
+paint SecretWell 2 205 5 5 HIDDEN 0100o0000
+paint SecretWell 3 308 10 5 HIDDEN 000444440o04444401044444
+maze 0 5 5 false ######...####.##...###### -6676298504283665060
+maze 0 14 16 true ###############.#..#..#..#.##....#.###...#####.#...#.####....#.#.....#####...####..##.#...##..#####.###..#.....##..#..####.#.##..........#.##.#..#..#######.#.#####....##.#.#.....#####.#.#.###....##.#....#...#.############### 166
+maze 1 6 6 false #######.#..##....##.#####....####### -435957324307328932
+maze 1 15 17 true ################.#..#..#...#.##.#..#.####.#.##.#.##....#.#.##....###.##...##.####......#.##....####.#.#.#####.#..#.######....##.......####.....#.######.##..#.#.....##.#..###########...##...#..#.##.#..#.#.##.#.##.#.##.###....##.#........#..################ 193
+maze 2 7 7 false ########.....###..#.##..##.##.##..##..#..######## 5255620193278942488
+maze 2 16 18 true #################.#.#..#.#.#...##............#.######.###########...#...#.#..#.####.#.###.#....##.#.#.#.#.#.#####...#.#.#......####.#.#....######...#....#.....####.#.###########..............#####.###.########.#..#.........##.#..###..#.#..##.#.##...####.###....#.#....#..################# 269
+maze 3 8 8 false #########.#....##.#.#####......##.##.####..#.#.##..#...######### 719626316814274823
+maze 3 17 14 true ##################.#...#..#.#.#..##.###.#..#.....###.#.#.##.#####..##........#.#.#..##.#####......##.##.....##.###....##.#####..#...#####.#...######.#..##...###....#....####...#..#....####...###.#####.#.##.#...#.....#...################## 215
+maze 4 9 9 false ##########....#..##..###.###.##.#..##.......##.########.......##.#.#.#.########## 7190125660283930243
+maze 4 18 15 true ###################.....#.#..#.....##.#####.#..#..#.###.....#.##.#.##..######.#.#..#..#####..#....#........##.##.##.#.#.#######.....#.#.#......#####.##.#.#.#######.....#...#......##.#######.#########.#.#............##.#.####.#####.####.#..........#...################### 178
+maze 5 10 5 false ###########........##.#.#######.#......########### 1111383161758687147
+maze 5 14 16 true ###############...#...#.#..##.####..#....##......##.##########.......##.#..#.########.......#....######.#....#.##.#.#.#########...#........####...#########....##.#....#####......#####....##.#....##.#..#..#.#..############### 166
+maze 6 5 6 false ######...##.#.##.####...###### -4943670740337250204
+maze 6 15 17 true ################..#...#.#.#..##..#.#.#.#.#.####.###.#.#.#..##....#.#.#.##.#####.#...#.#..##..#...#.#.#.###.##.#####....##.....#..#..########.##.##...##...........####.#.###.#.#...##.#..#..#.#.#.#####.#.##.######.#..#..#.....##....#..#..#..################ 25
+maze 7 6 7 false #######..#.##..#.##.##.##..#.##....####### 200189940005656989
+maze 7 16 18 true #################..#..#..#.#.#.##.###.##...#.#.##........###.#.####.######...#.##...#....#.#...##.#.#.#....###.##.#.#.#.##...#.##.#...#..#.#########.#####.#.#.##.#...#..###...##...#......#.#############.#.#.##..#.#..#......##.......#.#.#########.###.#....##.........#.#..################# 209
+maze 8 7 8 false ########.....##.######.....###.#####...#.##.#...######## -4426815574696530195
+maze 8 17 14 true ##################.#.#...#.#..#..##.#...###.#.###.##.##....#.#.....##.#..####...######.......###.....##..####.#.#.######.##.#....#.....##..#...#####..#.##..###.#..#..#####.##...#........##..###.#.###.#####..#.......#....################## 31
+maze 9 8 9 false #########..#...##....#######...##.#..#.##...#######....##...#..######### -3532291972295434041
+maze 9 18 15 true ###################...#.#..#..#..#.##.###....#..#.##.##.#.####.#.##....##...#..#.#.....######....#.#.#####.##...####.........####....##.#.#..####.#.####..#.#.##.##.....#...#.#....######.#.###.#.#.###.........#####..##.######...#..#.###..#.....#....#..################### 249
+maze 10 9 5 false ##########.......##.########.......########## 6740271017902080621
+maze 10 14 16 true ###############....#..#.#..#####.#..#.##.##.#..#.##....##.#..#.....####.#.####.###.##..........#.#######.###.#.##...#...#....##.#...###.#####.#.#...#..#.##.#.#.####...##.#.#...#..####.#.######.#.##.#....#.....############### 194
+maze 11 10 6 false ###########....#.#.#####.....##....######..#.....########### 4291332281314384348
+maze 11 15 17 true ################...#....#....##.#.#.####..#.##.#......#.##.##.#..#####..#.#####........#.##....##############.#...#....##.......##.###########..#.#..##....#........#####.#.##.######.#.....#.#...##...#.#.#...########.#####.#.##.......#.....################ 226
+maze 12 5 7 false ######.#.##...##.####...##.#.###### 479667578798967910
+maze 12 16 18 true #################...........#..######.#######.###..#.....#.#...##.##.#####...####..#...#.###.#.##.##.#....#..#.##....###.......#######...#.###.##.#.#..###.#.####........#.....##.###.#####.#####..#......#.#..#########.##....##.........#..#.####.##.#######.##...#........#.################# 268
+maze 13 6 8 false #######....##.#####....##..#####...##..#.####### -1093772218142506701
+maze 13 17 14 true ##################....#.#........##.####.##.########..#.#.....#.#..###.#.##.#..#.#.###....#..####.#..##.####.....#.#.###..#...#####.#..##....#.....#.#..#####.####....#.###.#..#....#.....##.#.###.#.#.######.....#.#.#.....################## 65
+maze 14 7 9 false ########.#...##.#.####.....###.#####.....##.######.....######## -4504434373157228637
+maze 14 18 15 true ###################......#.#.#.#...#######.#.#.#.#.####.#.#..#...#.#.#.##...#.###........####.#.....#########...#.#.#.#.#....##.#.###.#...#.#######.#.#.#####....##...#.#.#...#.######......#.###....##..#.##.......#####.##.#..#####..#.##..#.#.....#.....################### 124
+maze 15 8 5 false #########......##.#######......######### -6614815595789527455
+maze 15 14 16 true ###############..#.#...#...##......###.#########.......##..#....#######.###.###....##.....#.#..#.######.#.#.#####.....#.#..#.######........##.#.#.##.######.#.#..#.....##......#..#####.#.#.###..#.##.#.#...#....############### 82
