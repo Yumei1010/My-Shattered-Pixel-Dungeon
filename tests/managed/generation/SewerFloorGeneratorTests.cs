@@ -110,4 +110,85 @@ public sealed class SewerFloorGeneratorTests
         Assert.NotEqual(depth1.FloorSeed, depth2.FloorSeed);
         Assert.False(depth1.Terrain.SequenceEqual(depth2.Terrain));
     }
+
+    [Fact]
+    public void GEN02And04_AttemptExhaustion_Cancellation_AndInvalidDepth_UnwindRandomStackWithoutPartialFloor()
+    {
+        var ctx = new RuleRandomContext(55555L);
+        var beforeStack = ctx.CaptureStack();
+
+        // 非法深度不推进外层随机流也不留栈。
+        Assert.Throws<ArgumentOutOfRangeException>(() => SewerFloorGenerator.Generate(55555L, depth: 0, ctx));
+        Assert.Throws<ArgumentOutOfRangeException>(() => SewerFloorGenerator.Generate(55555L, depth: 31, ctx));
+        Assert.Equal(beforeStack, ctx.CaptureStack());
+
+        // 寻找一个确定需要 >1 次布局尝试的区域种子，以 maxAttempts=1 注入超限失败。
+        long retrySeed = -1;
+        for (long s = 0; s < 200; s++)
+        {
+            var probe = SewerLayoutBuilder.Build(new JavaRandomStream(s), new SewerRoomFactory(3, true).Create, maxAttempts: 64);
+            if (probe.Succeeded && probe.Attempts > 1)
+            {
+                retrySeed = s;
+                break;
+            }
+        }
+        Assert.True(retrySeed >= 0, "Expected at least one regional large floor seed with layout retries.");
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+        {
+            using (ctx.PushSeed(retrySeed))
+            {
+                SewerFloorGenerator.GenerateTerrain(ctx, new SewerPaintOptions(3, SewerFeeling.Large), maxAttempts: 1);
+            }
+        });
+        Assert.Contains("after 1 attempts", ex.Message);
+        Assert.Equal(beforeStack, ctx.CaptureStack());
+        Assert.Equal(1, ctx.Depth);
+
+        // 中途取消：随机流在若干次抽样后触发 CancellationTokenSource，确保抛出 OperationCanceledException 并弹出随机作用域。
+        using var cts = new CancellationTokenSource();
+        Assert.Throws<OperationCanceledException>(() =>
+        {
+            using (ctx.PushSeed(retrySeed))
+            {
+                var cancellingStream = new CancellingRandomStream(ctx, cancelAfterCalls: 3, cts);
+                SewerFloorGenerator.GenerateTerrain(cancellingStream, new SewerPaintOptions(3, SewerFeeling.Large),
+                    maxAttempts: 64, cancellationToken: cts.Token);
+            }
+        });
+        Assert.Equal(beforeStack, ctx.CaptureStack());
+        Assert.Equal(1, ctx.Depth);
+
+        // 多次正常生成（含重试）后，父随机流状态与栈深度仍完全未受污染。
+        for (int depth = 1; depth <= 5; depth++)
+        {
+            var floor = SewerFloorGenerator.Generate(55555L, depth, ctx);
+            Assert.NotEmpty(floor.Terrain);
+            Assert.Equal(beforeStack, ctx.CaptureStack());
+            Assert.Equal(1, ctx.Depth);
+        }
+    }
+
+    private sealed class CancellingRandomStream(IRandomStream inner, int cancelAfterCalls, CancellationTokenSource cts) : IRandomStream
+    {
+        private int _calls;
+
+        private void Tick()
+        {
+            if (++_calls >= cancelAfterCalls)
+                cts.Cancel();
+        }
+
+        public int NextInt() { Tick(); return inner.NextInt(); }
+        public int NextInt(int exclusiveMax) { Tick(); return inner.NextInt(exclusiveMax); }
+        public int NextInt(int min, int exclusiveMax) { Tick(); return inner.NextInt(min, exclusiveMax); }
+        public int IntRange(int min, int inclusiveMax) { Tick(); return inner.IntRange(min, inclusiveMax); }
+        public int NormalIntRange(int min, int inclusiveMax) { Tick(); return inner.NormalIntRange(min, inclusiveMax); }
+        public long NextLong() { Tick(); return inner.NextLong(); }
+        public float NextFloat() { Tick(); return inner.NextFloat(); }
+        public float NextFloat(float max) { Tick(); return inner.NextFloat(max); }
+        public float NextFloat(float min, float max) { Tick(); return inner.NextFloat(min, max); }
+        public float NormalFloat(float min, float max) { Tick(); return inner.NormalFloat(min, max); }
+    }
 }

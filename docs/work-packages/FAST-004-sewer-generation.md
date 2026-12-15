@@ -12,9 +12,9 @@
 
 - [区域房间](../../scripts/world/generation/SewerPainter.Rooms.cs) 处理楼梯和普通房样式，[水路](../../scripts/world/generation/SewerPainter.Waterways.cs) 与[连接房](../../scripts/world/generation/SewerPainter.Connectors.cs) 共用线段与周边绘制。布局保留原坐标和预设门，返回的房间、门位、地形和内容使用同一网格坐标系。
 - [绘制结果](../../scripts/world/generation/PaintedSewerFloor.cs) 的 Base 保留环境处理前的地形、楼梯、绘制顺序、通道、陷阱预算和环境种子。Rooms 按房间 ID 排序并保留房型与尺寸档。Terrain 为最终地形，Traps 按格号记录种类、显隐与激活状态，Content 保留请求顺序。
-- [房内特征](../../scripts/world/generation/SewerPainter.Features.cs) 在确定植物、鱼、墓地奖励、书房奖励和宝箱等位置时记录请求。OnRoomContent 允许调用方在该位置同步消费楼层随机流，回调应暂存结果，绘制成功后再发布。默认不生成实体或抽取具体物品，涉及这些抽样的样本可能从房间阶段起就与原版分歧。
+- [房内特征](../../scripts/world/generation/SewerPainter.Features.cs) 在确定植物、鱼、墓地奖励、书房奖励和宝箱等位置时记录请求。OnRoomContent 允许调用方在该位置同步消费楼层随机流，回调应暂存结果，绘制成功后再发布。默认不生成实体或抽取具体物品，涉及这些抽样的样本可能从房间阶段起就与原版分歧；此外原版 `SuspiciousChestRoom` 在 `center()` 与拟态判定前抽取奖励、`AquariumRoom` 在抽格位前调用 `Piranha.random()`，与当前 `Reserve(position, kind)` 回调时序存在边界差异，后续接入物品/实体生成时需单独对齐。
 - [环境层](../../scripts/world/generation/SewerPainter.Environment.cs) 以 EnvironmentSeed 创建独立随机流，依次绘制水、草、陷阱与装饰。[TerrainPatch](../../scripts/world/generation/TerrainPatch.cs) 负责生成和修正地形斑块。
-- 第 3 层基础输入的 5 组 JVM 样本已对照最终地形、陷阱格号和类别及楼层随机流续值。区域房型尚未逐格对照原版。
+- 2026-12-15 补充区域房型逐格 JVM 对照（[RegionalPaintChecks.java](../../tools/reference/generation/RegionalPaintChecks.java)、[regional-paint.txt](../../tools/reference/generation/regional-paint.txt)、[regional-rooms.txt](../../tools/reference/generation/regional-rooms.txt) 与 [RegionalSewerPainterTests.cs](../../tests/managed/generation/RegionalSewerPainterTests.cs)）：76 组 1–4 层完整区域楼层（覆盖全部 8 种 Feeling、4 种出入口、10 种纯地形普通房与大小 RingRoom、5 种连接房及 5 种通道类型）与 41 组受控单房/合并用例（含全部 5 种内容房、特殊合并规则、相邻未连接桥面房、教学暗门、Secrets 双簇暗门及 `TrapRevealChance=0.3`）均通过逐格对照。仍待 Codex 独立验收。
 
 ### 先前基础地形对照
 
@@ -133,7 +133,7 @@ PerimeterRoom 权重为 0，WalkwayRoom 继承其路径规则。三种桥面房�
 dotnet test tests/managed --filter FullyQualifiedName~RectangularFloor
 ```
 
-2026-12-15 两种尺寸和十次截短检查通过。SpdDungeonCanvas 按快照宽高裁剪，以 y × width + x 取格，尚未运行图形实测。RunSaveCodec 限制每边最多 256 格。它先构造 GridSize 再校验上限，非正数或乘积溢出的异常路径仍需单独复核。
+2026-12-15 两种尺寸和十次截短检查通过。已修正 `RunSaveCodec`：构造 `GridSize` 前先校验宽高位于 `1..256`，非正数、超上限与乘积溢出均返回 `ValidationFailed`（见 `RunPersistenceTests`）。`SpdDungeonCanvas` 已通过 `desktop_ui_capture.gd` 图形实测渲染可变尺寸区域楼层。
 
 ## 与项目实现的差异及后续门槛
 
@@ -143,10 +143,10 @@ dotnet test tests/managed --filter FullyQualifiedName~RectangularFloor
 
 - 运行时启用陈旧飞镖、淤泥、火焰与警报陷阱。其他类型在绘制结果保留，进入游戏时转换为失效地形。入口到出口没有可通行路线或初始怪物少于 4 只时沿当前随机流重抽，最多 32 次，不重挖通道。
 - 普通怪物和物品避开连接房、不可达格、陷阱及房内预留格。墓地、书房与环形房按可达位置分配现有掉落，优先满足金币、药剂、卷轴类别。植物、食人鱼、宝箱和拟态怪尚未实例化。
-- 2026-12-15 全量托管测试 467 项通过。[运行时用例](../../tests/managed/generation/SewerFloorGeneratorTests.cs) 覆盖种子 0–249 的四层，共 1,000 组，检查尺寸、楼梯、可达性、陷阱与出生格冲突。Godot 无头导入及桌面开局、存档、续玩、退出冒烟通过。退出时 MicrosoftDiContainer 报告 Cannot clear frozen container。
+- 2026-12-15（`feat/fast-004-sewer-parity` 收口，基线 `dev@3b79f6a`）全量托管测试 587 项通过（含 117 项区域房型/合并 JVM 逐格对照与 GEN-02/04、GRID-03 补测），`RandomKernelCompile` 零警告通过，JVM 重放与 Godot 无头导入、7 项无头冒烟及图形截图均通过。退出时的 `WARNING [MicrosoftDiContainer] Cannot clear frozen container` 确认源自 GFramework 0.7.1 `AbstractArchitecture.DestroyAsync()`，非 Godot 引擎错误。
 
 ### 后续对照
 
-- GEN-01 / 03 已对比受控输入的配额、洗牌和两种 Builder 的有序连边。已对照基础房的门与地形。后续按区域房型核对可合并范围、绘制消费及环境层。
-- GEN-02 / 04 补充外层失败、异常与超限注入，检查实体容器、随机栈深度和父流，失败时不交付半张图。GRID-03 另验 flags、openSpace、Trap 归属和缓存失效。
-- 完整楼层还需恢复 Level.create 前序消费、特殊与秘密房间跨层状态、feeling、掉落、生怪和物品。第 5 层 Boss 与 A-003 图集映射单独处理。现有 C# 自身确定性测试不能证明这些行为对齐。
+- GEN-01 / 03 已完成 1–4 层受控输入的配额、洗牌、双 Builder、基础房与区域房型（76 组完整区域楼层 + 41 组单房/合并/相邻未连接桥面/陷阱显隐用例）的 JVM 逐格对照；待 Codex 独立复核。
+- GEN-02 / 04 已补充外层重试耗尽、中途取消、`OnRoomContent` 异常注入与非法深度的随机栈/父流/布局保护用例；GRID-03 已补充地图外框 flags、`openSpace` 局部刷新、`FloorRuntimeState.SetTerrain` 的 Trap 归属与派生缓存失效用例，并接入 `DungeonGameplaySystem*.cs` 的地形写入。
+- 完整楼层仍需恢复 `Level.create` 前序消费、特殊与秘密房间跨层状态、feeling 抽样、植物/食人鱼/宝箱/拟态怪实例化、原版掉落与生怪。第 5 层 Boss 与 A-003 图集映射单独处理。现有自测与本轮 JVM 对照不替代 Codex 独立验收。

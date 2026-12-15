@@ -99,6 +99,40 @@ public sealed class SewerPainterTests
     }
 
     [Fact]
+    public void GEN04_ContentCallbackFailure_LeavesInputLayoutAndParentRandomScopeIntact()
+    {
+        // 构造含 SuspiciousChestRoom 的最小合法布局，确保绘制中触发 OnRoomContent 回调。
+        var layout = new RoomLayout(1);
+        Assert.True(layout.TryPlace(new(0, DungeonRoomKind.Entrance, 0, 0, 4, 4), new SewerRoomSpec(DungeonRoomKind.Entrance)));
+        Assert.True(layout.TryPlace(new(1, DungeonRoomKind.Standard, 4, 0, 9, 5),
+            new SewerRoomSpec(DungeonRoomKind.Standard, RoomSizeCategory.Normal, SewerRoomStyle.SuspiciousChest)));
+        Assert.True(layout.TryPlace(new(2, DungeonRoomKind.Exit, 9, 0, 13, 4), new SewerRoomSpec(DungeonRoomKind.Exit)));
+        Assert.True(layout.TryConnect(0, 1));
+        Assert.True(layout.TryConnect(1, 2));
+
+        var ctx = new RuleRandomContext(7777L);
+        var beforeStack = ctx.CaptureStack();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+        {
+            using (ctx.PushSeed(9999L))
+            {
+                SewerPainter.PaintFloor(layout, ctx, new SewerPaintOptions(
+                    Depth: 3,
+                    OnRoomContent: (_, _) => throw new InvalidOperationException("Simulated content failure.")));
+            }
+        });
+        Assert.Contains("Simulated content failure", ex.Message);
+
+        // 随机作用域已完全弹出，父流状态未受污染，且输入布局未被写入门位或破坏连接。
+        Assert.Equal(beforeStack, ctx.CaptureStack());
+        Assert.True(layout.TryGetConnection(0, 1, out var door01));
+        Assert.Null(door01);
+        Assert.True(layout.TryGetConnection(1, 2, out var door12));
+        Assert.Null(door12);
+    }
+
+    [Fact]
     public void Environment_MatchesJvmTerrainTrapsAndContinuation()
     {
         var fixture = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "generation", "sewer-depth3.txt"));

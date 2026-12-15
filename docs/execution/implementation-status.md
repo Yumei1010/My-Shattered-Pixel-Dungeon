@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-15 [FAST-004 收口分支 `feat/fast-004-sewer-parity`](../work-packages/FAST-004-sewer-generation.md)（基线 `dev@3b79f6a`）补齐区域房型逐格 JVM 对照（76 组 1–4 层完整区域楼层 + 41 组单房/合并/相邻未连接桥面/陷阱显隐用例）、`RunSaveCodec` 宽高非正数与乘积溢出前置校验、以及 GEN-02/04 异常取消与 GRID-03 外框/openSpace/Trap 归属/缓存失效实现与测试。587 项托管测试、独立随机编译、JVM 重放、Godot 无头导入、7 项无头冒烟及可变尺寸楼层图形截图通过。全部 FAST-004 改动与完整原版楼层接入仍待 Codex 独立验收。
+
 2026-12-15 [FAST-004C 区域与环境](../work-packages/FAST-004-sewer-generation.md) 及 D 桌面接入已开发。第 1–4 层使用区域生成器。467 项托管测试、JVM 重放、Godot 导入和桌面冒烟通过。基础输入 5 组最终地形与陷阱对照通过，1,000 组游戏楼层通过可达性与放置检查。完整原版种子对齐及独立验收待完成。
 
 2026-12-15 [FAST-004C 基础地形历史结果](../work-packages/FAST-004-sewer-generation.md) 以上一阶段提交 `ae7be88` 为基线。SewerPainter.PaintBase 已支持基础房、楼梯、五种连接房、门和房间合并。101 组固定样本及另测 1,000 组基础输入逐格一致。465 项托管测试、JVM 重放、Godot 导入和桌面冒烟通过。该结果仅覆盖当时的基础地形版本。
