@@ -2,11 +2,30 @@
 
 具体实现与验收状态见[实现台账](../execution/implementation-status.md)，产品顺序见[开发路线](../roadmap.md)。用户指定的手动重构按当次范围执行。
 
-## 当前任务
+## 当前任务与范围草案
 
-[FAST-001 地牢视图一致性](FAST-001-view-consistency.md) 为 Ready，执行者由用户分派。FAST-002–005 的前置条件见开发路线，发布完整规格后再激活。
+| 编号或主题 | 状态 | 边界 |
+| --- | --- | --- |
+| [FAST-001 地牢视图一致性](FAST-001-view-consistency.md) | Ready | 已有维护包，按用户分派执行 |
+| FAST-002 业务一致性 | Planned | 依赖 FAST-001 验收，尚无独立任务文件 |
+| FAST-003 战士一区流程 | Planned | 依赖 FAST-002、战士与一区生物规格，尚无独立任务文件 |
+| [FAST-004 下水道生成对照](FAST-004-sewer-generation.md) | 手动开发，待独立复核 | 已有分段对照和桌面接入记录，完整随机消费和交互仍有缺口 |
+| [全物品与一区开发环境](item-coverage.md) | Planned | 范围草案，待建立物品清单并分批拆解 |
+| FAST-005 监狱 | 延后 | Godot 重构后再排期 |
 
-[FAST-004 下水道生成对照](FAST-004-sewer-generation.md) 的 A / B 包由用户指定手动实现，已有房间几何、连接图和两种布局生成，待独立复核。C / D 包已将区域与环境绘制接入桌面第 1–4 层，待独立复核。
+## 按开发阶段查资料
+
+阶段号沿用[路线图](../roadmap.md)，FAST 编号沿用既有任务。以下是拆包时可复用的依据，任务状态见上表。
+
+| 阶段 | 研究与契约 | 相关记录 |
+| --- | --- | --- |
+| 1 通用生成与一区 | [世界与随机](../research/world-and-random.md) · [时间与世界契约](../contracts/simulation-and-world.md) | [生成对照](FAST-004-sewer-generation.md) · [参考数据](../research/fixture-manifest.md) |
+| 2 战士与开发环境 | [行动与调度](../research/lifecycle-and-turns.md) · [战斗与 AI](../research/combat-items-ai.md) | [共享接口](../contracts/shared-api-v1.md) · [开发说明](../development.md) |
+| 3 全物品 | [源码地图](../research/source-map.md) · [物品范围](item-coverage.md) | [实现台账](../execution/implementation-status.md) |
+| 4 一区流程 | [存档与表现](../research/persistence-and-content.md) · [持久化契约](../contracts/presentation-and-persistence.md) | [早期切片](M2-playable-slice.md) · [用例矩阵](../acceptance/matrix.md) |
+| 5 交互与 UI | [桌面交互差异](../research/desktop-ui-gaps.md) · [地牢投影](../contracts/dungeon-view-session-v1.md) | [局外截图](../research/desktop-menu-screens.md) · [标题页](../research/title-page-visuals.md) |
+| 6 行为基线 | [参考数据协议](../contracts/reference-fixtures.md) | [交付材料](../execution/README.md#交付记录) · [独立复核](../acceptance/README.md) |
+| 7 Godot 重构 | [现行架构](../architecture/README.md) · [候选规范](../framework/README.md) | [项目选型](../project/project-profile.md) · [验证索引](../project/verification.md) |
 
 ## 历史规格
 

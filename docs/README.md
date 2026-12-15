@@ -1,19 +1,31 @@
 # 项目文档
 
-本项目使用 Godot / C# 学习并复刻 Shattered Pixel Dungeon。当前由用户主导手动重构，Codex 按指定范围协助。
+当前目标是完成战士的下水道流程、全部可用物品、通用地图生成与一区规则，对齐交互和 UI 后再开展 Godot 场景与节点重构。
+
+## 规划与交付
+
+| 要查的问题 | 文档 |
+| --- | --- |
+| 本阶段做什么、哪些内容延后 | [开发路线](roadmap.md) |
+| 哪些任务可以领取、历史规格在哪里 | [任务索引](work-packages/README.md) |
+| 哪些功能已有实现、还有哪些差异 | [实现台账](execution/implementation-status.md) |
+| 如何开工、交付和复核 | [协作流程](execution/README.md) · [交付模板](execution/submission-template.md) · [交付记录](execution/README.md#交付记录) |
+| 如何准备环境、运行测试与截图 | [开发说明](development.md) |
+| 哪个提交通过了哪些检查 | [验收规则与报告](acceptance/README.md) · [用例矩阵](acceptance/matrix.md) |
+
+## 研究与设计
+
+| 文档 | 使用范围 |
+| --- | --- |
+| [原版研究](research/README.md) | 固定版本、源码证据、参考数据与界面对照 |
+| [架构约定](architecture/README.md) · [领域契约](contracts/README.md) | 当前实现遵循的状态归属、接口、线程、生命周期与持久化规则 |
+| [地牢选型](project/project-profile.md) · [验证索引](project/verification.md) | 对照现行规则、代码与测试，识别待验证的设计 |
+| [通用架构修订提案](framework/README.md) | 28 篇候选规范。采纳范围以项目现行约定为准 |
+
+## 资源与来源
 
 | 文档 | 用途 |
 | --- | --- |
-| [开发说明](development.md) | 环境、构建、测试、截图与生成文件 |
-| [通用架构修订提案](framework/README.md) | [地牢选型](project/project-profile.md)与[验证索引](project/verification.md)，区分现行契约与候选规则 |
-| [架构约定](architecture/README.md) | 状态归属、消息链路、线程与生命周期 |
-| [实现台账](execution/implementation-status.md) | 现有代码、提交和验收状态 |
-| [开发路线](roadmap.md) | 下水道收敛、生成对齐和后续区域 |
-| [原版研究](research/README.md) | 固定源码、行为专题和参考数据 |
-| [接口契约](contracts/README.md) | 共享身份、随机、投影、时间和存档规则 |
-| [任务索引](work-packages/README.md) | 任务范围、前置条件与验收用例 |
-| [协作流程](execution/README.md) | 分派、交付与独立验收 |
-| [验收规则](acceptance/README.md) | 通过门槛、用例矩阵和历史报告 |
 | [素材映射](assets/shattered-slice-usage.md) | 资源 ID、原图和动画的对应关系 |
 | [生物序列帧](../resource/animation/README.md) | 扩展生物素材、特殊状态、生成与加载校验 |
 | [其余美术素材](../resource/art/README.md) | 物品、界面、地形、背景、特效和全量美术覆盖 |
@@ -21,5 +33,3 @@
 | [本地化文案](../resource/localization/README.md) | 英语、简繁中文 JSON 存储、转换和校验 |
 | [来源记录](provenance.md) | GPL、第三方许可及移植来源 |
 | [重建记录](rebuild.md) | 旧版归档和恢复方式 |
-
-当前已有下水道开发切片。实现台账记录代码现况，验收报告记录指定提交的检查结论；开发路线只记录后续工作。

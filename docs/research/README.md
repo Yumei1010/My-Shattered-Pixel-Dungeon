@@ -14,6 +14,7 @@ R-001 已通过最小 JVM 宿主执行原版 Random / PathFinder / ShadowCaster�
 | [存档与表现](persistence-and-content.md) | 保存、区域、职业、挑战及资源帧 |
 | [首批素材](asset-slice.md) | Warrior / Rat 的帧、时序、锚点和音频 |
 | [标题视觉](title-page-visuals.md) | 标题布局、字体、背景和交互依据 |
+| [局外截图对照](desktop-menu-screens.md) | 2026-12-14 局外页面的原版截图与差异 |
 | [桌面 UI 与交互差异](desktop-ui-gaps.md) | 页面路径、输入结果、截图核对项与业务依赖 |
 | [参考数据清单](fixture-manifest.md) | JVM 案例、输入、哈希和比较范围 |
 | [源码文件清单](source-inventory.json) | 1,302 个 Java 文件的路径、Git blob 和大小 |
@@ -25,4 +26,4 @@ R-001 已通过最小 JVM 宿主执行原版 Random / PathFinder / ShadowCaster�
 - 原版的静态全局状态迁移为单局 Model；Java 线程和 Sprite 回调通过 Godot 的异步入口与主线程适配承接。
 - 比较相同输入序列时，同时核对算法、随机流、消费顺序、集合次序和数值语义。
 
-后续专题包括职业天赋、物品例外、炼金、任务、挑战、Boss 阶段和胜利返程；在对应任务使用前补充具体行为与验收用例。
+近期研究按[开发路线](../roadmap.md)聚焦战士基础天赋、全物品与炼金、一区任务和 Boss 行为。挑战与胜利返程保留为长期专题。
