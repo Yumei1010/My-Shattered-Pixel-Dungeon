@@ -3,6 +3,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
+import com.shatteredpixel.shatteredpixeldungeon.levels.painters.SewerPainter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.builders.Builder;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.EmptyRoom;
@@ -14,6 +15,7 @@ import com.watabou.utils.SparseArray;
 import java.util.*;
 
 public class SewerProbe extends SewerLevel {
+    private static final boolean BASE_PAINT = Boolean.getBoolean("basePaint");
     private static final boolean LAYOUT_ONLY = Boolean.getBoolean("layoutOnly");
     static final boolean REGIONAL = Boolean.getBoolean("regional");
     private final List<Room> initial = new ArrayList<>();
@@ -71,6 +73,20 @@ public class SewerProbe extends SewerLevel {
     }
 
     @Override protected Painter painter() {
+        if (BASE_PAINT) {
+            System.out.println("trapBudget " + nTraps());
+            return new SewerPainter() {
+                @Override protected void paintDoors(Level level, ArrayList<Room> rooms) {
+                    System.out.print("paintOrder");
+                    for (Room room : rooms) System.out.print(" " + order.indexOf(room));
+                    System.out.println();
+                    super.paintDoors(level, rooms);
+                }
+                @Override protected void decorate(Level level, ArrayList<Room> rooms) {
+                    System.out.println("environmentFirst " + Random.Long());
+                }
+            };
+        }
         if (!LAYOUT_ONLY) return super.painter();
         return new Painter() {
             @Override public boolean paint(Level level, ArrayList<Room> rooms) {
@@ -121,8 +137,19 @@ public class SewerProbe extends SewerLevel {
         for (int i = 0; i < map.length; i++) {
             if (traps.get(i) != null) System.out.println("trap " + i + " " + traps.get(i).getClass().getSimpleName());
         }
-        for (int y = 0; y < height(); y++)
-            System.out.println(Arrays.toString(Arrays.copyOfRange(map, y*width(), (y+1)*width())));
+        for (int y = 0; y < height(); y++) {
+            if (BASE_PAINT) {
+                StringBuilder row = new StringBuilder("row ");
+                for (int x = 0; x < width(); x++) {
+                    int terrain = map[y * width() + x];
+                    if (terrain < 0 || terrain >= 36) throw new AssertionError("Unsupported base terrain " + terrain);
+                    row.append(Character.forDigit(terrain, 36));
+                }
+                System.out.println(row);
+            } else {
+                System.out.println(Arrays.toString(Arrays.copyOfRange(map, y*width(), (y+1)*width())));
+            }
+        }
         System.out.println("next " + Random.Long());
     }
 

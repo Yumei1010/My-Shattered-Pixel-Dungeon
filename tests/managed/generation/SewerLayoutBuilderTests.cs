@@ -15,7 +15,7 @@ public sealed class SewerLayoutBuilderTests
         .Select(block => block.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .Select(line => line.Split(' ')).ToArray()).ToDictionary(rows => rows[0][0]);
 
-    private static ImmutableArray<SewerRoomSpec> BasicRooms(IRandomStream random)
+    internal static ImmutableArray<SewerRoomSpec> BasicRooms(IRandomStream random)
     {
         random.NextFloat();
         random.NextFloat();

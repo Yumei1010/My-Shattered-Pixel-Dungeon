@@ -29,6 +29,23 @@ public static class SewerFloorGenerator
     public const int DefaultWidth = 32;
     public const int DefaultHeight = 32;
 
+    /// <summary>从布局抽样前的楼层随机流生成地形。调用方负责楼层种子和楼层特性的选择。</summary>
+    public static PaintedSewerFloor GenerateTerrain(IRandomStream floorRandom, SewerPaintOptions options,
+        int maxAttempts = 256, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(floorRandom);
+        ArgumentNullException.ThrowIfNull(options);
+        options.Validate();
+
+        var factory = new SewerRoomFactory(options.Depth, options.Feeling == SewerFeeling.Large);
+        var result = SewerLayoutBuilder.Build(floorRandom, factory.Create, maxAttempts, cancellationToken);
+        if (result.Layout is not { } layout)
+            throw new InvalidOperationException(
+                $"Unable to build a {result.Kind} layout for depth {options.Depth} after {result.Attempts} attempts.");
+        cancellationToken.ThrowIfCancellationRequested();
+        return SewerPainter.PaintFloor(layout, floorRandom, options);
+    }
+
     public static SewerFloorData Generate(long rootSeed, int depth, RuleRandomContext? randomContext = null)
     {
         if (depth < 1 || depth > 30)

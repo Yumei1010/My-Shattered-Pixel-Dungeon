@@ -19,6 +19,7 @@
     <Content Include="../../tools/reference/generation/room-rolls.txt" Link="fixtures/generation/room-rolls.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../tools/reference/generation/layouts.txt" Link="fixtures/generation/layouts.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../tools/reference/generation/regional-layouts.txt" Link="fixtures/generation/regional-layouts.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../tools/reference/generation/base-paint.txt" Link="fixtures/generation/base-paint.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\fixtures\shattered\4.0.3\rng\cases.json" Link="fixtures\shattered\4.0.3\rng\cases.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\fixtures\shattered\4.0.3\path\cases.json" Link="fixtures\shattered\4.0.3\path\cases.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\fixtures\shattered\4.0.3\fov\cases.json" Link="fixtures\shattered\4.0.3\fov\cases.json" CopyToOutputDirectory="PreserveNewest" />

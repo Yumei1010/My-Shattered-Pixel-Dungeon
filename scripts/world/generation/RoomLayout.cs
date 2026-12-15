@@ -19,6 +19,7 @@ public sealed class RoomLayout
 
     public int RemainingBudget { get; private set; }
     public int RoomCount => _rooms.Count;
+    public IEnumerable<int> RoomIds => _rooms.Keys;
     public int EdgeCount => _edges.Count;
     public DungeonRoom this[int id] => _rooms[id].Room;
     public SewerRoomSpec Spec(int id) => _rooms[id].Spec;

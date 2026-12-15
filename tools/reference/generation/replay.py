@@ -16,6 +16,7 @@ SAMPLE = HERE / "sewer-depth3.txt"
 ROLLS = HERE / "room-rolls.txt"
 LAYOUTS = HERE / "layouts.txt"
 REGIONAL = HERE / "regional-layouts.txt"
+BASE_PAINT = HERE / "base-paint.txt"
 JARS = {
     "com/badlogicgames/gdx/gdx/1.14.2": "a835710bb135c2c687723b9474d5620f8158af90a96e07ce492f6169d7eee8cc",
     "com/badlogicgames/gdx/gdx-freetype/1.14.2": "b046fa59cae2527c18f0b308b317d5f1e85563a91832dfb69462a112b0156d11",
@@ -84,7 +85,13 @@ def replay(source, work, cp, seeds):
                     "classes" + os.pathsep + cp, "ProbeMain", *cases]
     regional = subprocess.check_output(regional_cmd, cwd=work, text=True, timeout=120)
     compare(regional, subprocess.check_output(regional_cmd, cwd=work, text=True, timeout=120), "Regional replay")
-    return rolls, first, layouts, regional
+    paint_cmd = ["java", "-DbasePaint=true", "-cp", "classes" + os.pathsep + cp,
+                 "ProbeMain", *map(str, range(101))]
+    painted = subprocess.check_output(paint_cmd, cwd=work, text=True, timeout=120)
+    compare(painted, subprocess.check_output(paint_cmd, cwd=work, text=True, timeout=120), "Base paint replay")
+    fields = ("seed ", "trapBudget ", "paintOrder ", "environmentFirst ", "map ", "edge ", "row ", "next ")
+    base = "".join(line for line in painted.splitlines(keepends=True) if line.startswith(fields))
+    return rolls, first, layouts, regional, base
 
 
 def main():
@@ -100,16 +107,18 @@ def main():
         raise SystemExit(f"Expected upstream HEAD {REV}")
     seeds = list(map(str, range(101))) if args.survey else CASES
     with tempfile.TemporaryDirectory() as tmp:
-        rolls, result, layouts, regional = replay(args.source, Path(tmp), classpath(args.cache.resolve()), seeds)
+        rolls, result, layouts, regional, base = replay(args.source, Path(tmp), classpath(args.cache.resolve()), seeds)
     if args.generate:
         ROLLS.write_bytes(rolls.encode("ascii"))
         LAYOUTS.write_bytes(layouts.encode("ascii"))
         REGIONAL.write_bytes(regional.encode("ascii"))
+        BASE_PAINT.write_bytes(base.encode("ascii"))
     else:
         compare(ROLLS.read_text(encoding="ascii"), rolls, "Room rolls")
         compare(LAYOUTS.read_text(encoding="ascii"), layouts, "Builder layouts")
         compare(REGIONAL.read_text(encoding="ascii"), regional, "Regional layouts")
-    print("Room geometry, connection and sampling checks passed")
+        compare(BASE_PAINT.read_text(encoding="ascii"), base, "Base paint")
+    print("Room, layout and base paint checks passed (101 base paint seeds)")
     if args.survey:
         attempts = [int(s.split()[1]) for s in result.splitlines() if s.startswith("attempts ")]
         print(f"Retried {sum(n > 1 for n in attempts)}/{len(attempts)}, max {max(attempts)}")
