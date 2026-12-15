@@ -36,6 +36,7 @@ dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj
 | 脚本 | 检查内容 | 成功标记 |
 | --- | --- | --- |
 | `tests/godot/desktop_ui_smoke.gd` | 标题、选英雄、地牢行动、保存挂起、续局与结束 | `DESKTOP UI SMOKE PASS` |
+| `tests/godot/dungeon_view_session_smoke.gd` | 地牢视图会话令牌、状态头/内容分离计版、请求匹配、去重与退出重入 | `DUNGEON VIEW SESSION SMOKE PASS` |
 | `tests/godot/application_cqrs_smoke.gd` | 基础 CQRS、请求关联、页面重入和退出 | `SMOKE PASS` |
 | `tests/godot/asset_preview_smoke.gd` | 角色动画、图集、整数缩放、音频与页面重入 | `ASSET PREVIEW SMOKE PASS` |
 | `tests/godot/title_background_preview_smoke.gd` | 标题淡隐、恢复点击隔离、缩放与退出重入 | `TITLE BACKGROUND PREVIEW SMOKE PASS` |
@@ -45,7 +46,7 @@ dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj
 | `tools/assets/verify_art_resources.gd` | 全量美术原图、裁片、九宫格、TileSet 与火焰序列 | `ART RESOURCES LOAD PASS` |
 | `tests/godot/effect_resources_smoke.gd` | 粒子 JVM 样本、独立效果生命周期、实例材质；图形模式另验实际 shader 像素 | `EFFECT RESOURCES SMOKE PASS` |
 
-CI 在 main / dev 的推送与拉取请求中运行素材哈希、托管测试、随机内核编译、Godot 导入和四套场景冒烟。每项检查进程退出码、成功标记及引擎错误。FAST-001 的地牢投影负向脚本仍待实现。
+CI 在 main / dev 的推送与拉取请求中运行素材哈希、托管测试、随机内核编译、Godot 导入和五套场景冒烟（含 `dungeon_view_session_smoke.gd` 地牢投影负向脚本）。每项检查进程退出码、成功标记及引擎错误。
 
 ## 素材预览与截图
 

@@ -52,6 +52,7 @@ jobs:
           checks=(
             'application_cqrs_smoke|SMOKE PASS'
             'desktop_ui_smoke|DESKTOP UI SMOKE PASS'
+            'dungeon_view_session_smoke|DUNGEON VIEW SESSION SMOKE PASS'
             'asset_preview_smoke|ASSET PREVIEW SMOKE PASS'
             'title_background_preview_smoke|TITLE BACKGROUND PREVIEW SMOKE PASS'
           )
