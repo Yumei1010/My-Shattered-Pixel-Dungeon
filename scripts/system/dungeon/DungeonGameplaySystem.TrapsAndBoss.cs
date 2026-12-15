@@ -305,6 +305,15 @@ public sealed partial class DungeonGameplaySystem
                 if (!floor.Size.ContainsPoint(nx, ny))
                     continue;
                 var n = floor.Size.PointToCell(nx, ny);
+                if (floor.Terrain[n] is TerrainType.Barricade or TerrainType.Bookshelf)
+                {
+                    var wasBarricade = floor.Terrain[n] == TerrainType.Barricade;
+                    floor.SetTerrain(n, TerrainType.Embers);
+                    affectedAny = true;
+                    if (wasBarricade)
+                        dungeon.AppendLog(runId, "_火焰陷阱烧毁了木质路障！_");
+                    continue;
+                }
                 if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) != 0)
                     continue;
 
@@ -322,8 +331,14 @@ public sealed partial class DungeonGameplaySystem
                     feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, trapCell, hero.Cell, 0, "燃烧!"));
                 }
 
-                if (FindAliveMobAt(floor, n) is { } mob)
+                if (FindAliveMobAt(floor, n) is { } mob && mob.Kind != MobKind.RatKing)
                 {
+                    if (mob.IsPassiveNpc)
+                    {
+                        mob.IsPassiveNpc = false;
+                        mob.AiState = MobAiState.Hunting;
+                        mob.TargetCell = hero.Cell;
+                    }
                     BuffRules.ApplyBurning(mob.Buffs);
                     affectedAny = true;
                     if (mob.AiState == MobAiState.Sleeping)
@@ -352,7 +367,7 @@ public sealed partial class DungeonGameplaySystem
     {
         foreach (var mob in floor.Mobs.Values)
         {
-            if (!mob.IsAlive)
+            if (!mob.IsAlive || mob.Kind == MobKind.RatKing || mob.IsPassiveNpc)
                 continue;
             if (mob.AiState != MobAiState.Hunting)
             {

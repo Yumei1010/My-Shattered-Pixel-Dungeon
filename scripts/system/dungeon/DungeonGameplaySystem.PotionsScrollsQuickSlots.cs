@@ -6,6 +6,7 @@ using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.simulation.combat;
+using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.random;
@@ -243,6 +244,14 @@ public sealed partial class DungeonGameplaySystem
                 {
                     if (!floor.Size.ContainsPoint(center.X + dx, center.Y + dy)) continue;
                     var n = floor.Size.PointToCell(center.X + dx, center.Y + dy);
+                    if (floor.Terrain[n] is TerrainType.Barricade or TerrainType.Bookshelf)
+                    {
+                        var wasBarricade = floor.Terrain[n] == TerrainType.Barricade;
+                        floor.SetTerrain(n, TerrainType.Embers);
+                        if (wasBarricade)
+                            dungeon.AppendLog(runId, "_烈焰烧毁了木质路障！_");
+                        continue;
+                    }
                     if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) != 0) continue;
                     if (floor.Terrain[n] is TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass)
                         floor.SetTerrain(n, TerrainType.Embers);
@@ -250,7 +259,7 @@ public sealed partial class DungeonGameplaySystem
 
                     if (hero.IsAlive && hero.Cell == n)
                         BuffRules.ApplyBurning(hero.Buffs, MathF.Max(2f, BuffRules.BurningDuration * elemMult));
-                    if (FindAliveMobAt(floor, n) is { } mob)
+                    if (FindAliveMobAt(floor, n) is { } mob && mob.Kind != MobKind.RatKing)
                     {
                         WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
                         BuffRules.ApplyBurning(mob.Buffs);
@@ -275,7 +284,7 @@ public sealed partial class DungeonGameplaySystem
                         var dur = MathF.Max(2f, (floor.Terrain[n] == TerrainType.Water ? 8f : 5f) * elemMult);
                         BuffRules.ApplyDurationBuff(hero.Buffs, floor.Terrain[n] == TerrainType.Water ? BuffKind.Frost : BuffKind.Chill, dur);
                     }
-                    if (FindAliveMobAt(floor, n) is { } mob)
+                    if (FindAliveMobAt(floor, n) is { } mob && mob.Kind != MobKind.RatKing)
                     {
                         WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
                         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Burning);
@@ -298,7 +307,7 @@ public sealed partial class DungeonGameplaySystem
 
                     if (hero.IsAlive && hero.Cell == n)
                         BuffRules.ApplyPoison(hero.Buffs, MathF.Max(2f, poisonDur * elemMult));
-                    if (FindAliveMobAt(floor, n) is { } mob)
+                    if (FindAliveMobAt(floor, n) is { } mob && mob.Kind != MobKind.RatKing)
                     {
                         WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
                         BuffRules.ApplyPoison(mob.Buffs, poisonDur);
@@ -319,7 +328,7 @@ public sealed partial class DungeonGameplaySystem
 
                     if (hero.IsAlive && hero.Cell == n)
                         BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Paralysis, MathF.Max(2f, 5f * elemMult));
-                    if (FindAliveMobAt(floor, n) is { } mob)
+                    if (FindAliveMobAt(floor, n) is { } mob && mob.Kind != MobKind.RatKing)
                     {
                         WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
                         BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Paralysis, BuffRules.ParalysisDuration);
@@ -543,7 +552,7 @@ public sealed partial class DungeonGameplaySystem
                 var slept = 0;
                 foreach (var mob in floor.Mobs.Values)
                 {
-                    if (!mob.IsAlive || !floor.Visibility.IsVisible(mob.Cell) || mob.IsBoss)
+                    if (!mob.IsAlive || !floor.Visibility.IsVisible(mob.Cell) || mob.IsBoss || mob.Kind == MobKind.RatKing)
                         continue;
                     mob.AiState = MobAiState.Sleeping;
                     mob.TargetCell = -1;
@@ -564,7 +573,8 @@ public sealed partial class DungeonGameplaySystem
                 var alerted = 0;
                 foreach (var mob in floor.Mobs.Values)
                 {
-                    if (!mob.IsAlive) continue;
+                    if (!mob.IsAlive || mob.Kind == MobKind.RatKing) continue;
+                    if (mob.IsPassiveNpc) continue;
                     mob.AiState = MobAiState.Hunting;
                     mob.TargetCell = hero.Cell;
                     if (mob.IsBoss) EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
@@ -599,7 +609,7 @@ public sealed partial class DungeonGameplaySystem
                 var feared = 0;
                 foreach (var mob in floor.Mobs.Values)
                 {
-                    if (!mob.IsAlive || !floor.Visibility.IsVisible(mob.Cell) || mob.IsBoss)
+                    if (!mob.IsAlive || !floor.Visibility.IsVisible(mob.Cell) || mob.IsBoss || mob.Kind == MobKind.RatKing)
                         continue;
                     BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Terror, BuffRules.TerrorDuration);
                     feared++;
@@ -684,8 +694,16 @@ public sealed partial class DungeonGameplaySystem
 
     private static void WakeAndLockIfBoss(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, MobState mob, List<DungeonFeedbackEvent> feedback)
     {
+        if (mob.Kind == MobKind.RatKing)
+            return;
         if (mob.IsHiddenMimic)
             RevealHiddenMimic(runId, dungeon, floor, hero, mob, feedback);
+        if (mob.IsPassiveNpc)
+        {
+            mob.IsPassiveNpc = false;
+            mob.AiState = MobAiState.Hunting;
+            mob.TargetCell = hero.Cell;
+        }
         if (mob.AiState == MobAiState.Sleeping)
         {
             mob.AiState = MobAiState.Hunting;

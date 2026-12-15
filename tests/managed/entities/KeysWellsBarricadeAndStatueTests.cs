@@ -1,0 +1,459 @@
+using System.Text.Json.Nodes;
+using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.events;
+using MyShatteredPixelDungeon.scripts.cqrs.run;
+using MyShatteredPixelDungeon.scripts.cqrs.run.command;
+using MyShatteredPixelDungeon.scripts.model.actor;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.model.simulation;
+using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.simulation;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
+using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.plants;
+using MyShatteredPixelDungeon.scripts.world.traps;
+using MyShatteredPixelDungeon.Tests.run;
+using Xunit;
+
+namespace MyShatteredPixelDungeon.Tests.entities;
+
+public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
+{
+    private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "mspd_stage4_tests_" + Guid.NewGuid().ToString("N"));
+
+    public KeysWellsBarricadeAndStatueTests()
+    {
+        Directory.CreateDirectory(_tempDir);
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            if (Directory.Exists(_tempDir))
+                Directory.Delete(_tempDir, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    private static (int C0, int C1, int C2) PrepareOpenLine(FloorRuntimeState floor, HeroState hero)
+    {
+        floor.Mobs.Clear();
+        floor.Traps.Clear();
+        floor.Plants.Clear();
+        floor.Heaps.Clear();
+        floor.Wells.Clear();
+        floor.Items.Clear();
+
+        var y = floor.Size.Height / 2;
+        var x = Math.Max(3, floor.Size.Width / 2 - 2);
+        var c0 = floor.Size.PointToCell(x, y);
+        var c1 = floor.Size.PointToCell(x + 1, y);
+        var c2 = floor.Size.PointToCell(x + 2, y);
+        foreach (var c in new[] { c0, c1, c2 })
+            floor.SetTerrain(c, TerrainType.Empty);
+        hero.Cell = c0;
+        return (c0, c1, c2);
+    }
+
+    [Fact]
+    public async Task Keys_PickupIntoKeyRing_UnlockDoorsAndChests_ScopedByDepth()
+    {
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 40401L));
+            var runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "warrior"));
+
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var floor = dungeon.CurrentFloor;
+            var hero = dungeon.Hero!;
+            var (c0, c1, c2) = PrepareOpenLine(floor, hero);
+            var bagCountBefore = hero.Belongings.Backpack.Count;
+
+            // 1. 铁钥匙/金钥匙/水晶钥匙拾取后直接进入钥匙环，不占背包格
+            floor.Items.Add(new GroundItemState { ItemId = dungeon.AllocateItemId(runId), Kind = GroundItemKind.Equipment, DefinitionId = ItemDefinitionId.IronKey, Quantity = 1, Identified = true, Cell = c1 });
+            floor.Items.Add(new GroundItemState { ItemId = dungeon.AllocateItemId(runId), Kind = GroundItemKind.Equipment, DefinitionId = ItemDefinitionId.GoldenKey, Quantity = 1, Identified = true, Cell = c1 });
+            floor.Items.Add(new GroundItemState { ItemId = dungeon.AllocateItemId(runId), Kind = GroundItemKind.Equipment, DefinitionId = ItemDefinitionId.CrystalKey, Quantity = 2, Identified = true, Cell = c1 });
+
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
+            Assert.Equal(bagCountBefore, hero.Belongings.Backpack.Count);
+            Assert.Equal(1, hero.KeyRing.GetCount(1, KeyKind.Iron));
+            Assert.Equal(1, hero.KeyRing.GetCount(1, KeyKind.Golden));
+            Assert.Equal(2, hero.KeyRing.GetCount(1, KeyKind.Crystal));
+
+            var snap = dungeon.BuildViewSnapshot();
+            Assert.Equal(1, snap.Hero.IronKeys);
+            Assert.Equal(1, snap.Hero.GoldenKeys);
+            Assert.Equal(2, snap.Hero.CrystalKeys);
+
+            // 2. 锁门消耗 1 把铁钥匙解锁为普通门，再踏入
+            floor.SetTerrain(c2, TerrainType.LockedDoor);
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
+            Assert.Equal(TerrainType.Door, floor.Terrain[c2]);
+            Assert.Equal(0, hero.KeyRing.GetCount(1, KeyKind.Iron));
+
+            // 无铁钥匙时无法解锁另一扇锁门（即便第 2 层有铁钥匙也不能跨层通用）
+            hero.KeyRing.AddKey(2, KeyKind.Iron, 1);
+            floor.SetTerrain(c2, TerrainType.LockedDoor);
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
+            Assert.Equal(TerrainType.LockedDoor, floor.Terrain[c2]);
+            Assert.Equal(1, hero.KeyRing.GetCount(2, KeyKind.Iron));
+
+            // 3. 水晶门消耗 1 把水晶钥匙开启为 Empty
+            floor.SetTerrain(c2, TerrainType.CrystalDoor);
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
+            Assert.Equal(TerrainType.Empty, floor.Terrain[c2]);
+            Assert.Equal(1, hero.KeyRing.GetCount(1, KeyKind.Crystal));
+
+            // 4. 金宝箱消耗金钥匙，水晶宝箱消耗水晶钥匙
+            var goldHeap = new GroundHeapState { Cell = c2, Kind = GroundHeapKind.LockedChest };
+            goldHeap.Items.Add(new ItemInstance { ItemId = dungeon.AllocateItemId(runId), DefinitionId = ItemDefinitionId.Gold, Quantity = 55, Identified = true });
+            floor.Heaps[c2] = goldHeap;
+            var goldBefore = hero.Gold;
+
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
+            Assert.False(floor.Heaps.ContainsKey(c2));
+            Assert.Equal(0, hero.KeyRing.GetCount(1, KeyKind.Golden));
+            Assert.Equal(goldBefore + 55, hero.Gold);
+
+            hero.Cell = c1;
+            var crystalHeap = new GroundHeapState { Cell = c2, Kind = GroundHeapKind.CrystalChest };
+            var ringPrizeId = dungeon.AllocateItemId(runId);
+            crystalHeap.Items.Add(new ItemInstance { ItemId = ringPrizeId, DefinitionId = ItemDefinitionId.RingHaste, Quantity = 1, Level = 1, Identified = false });
+            floor.Heaps[c2] = crystalHeap;
+
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
+            Assert.False(floor.Heaps.ContainsKey(c2));
+            Assert.Equal(0, hero.KeyRing.GetCount(1, KeyKind.Crystal));
+            Assert.Contains(hero.Belongings.Backpack, i => i.ItemId == ringPrizeId);
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Barricade_BlocksMovement_AndBurnsViaPotionWandsAndFirebloom()
+    {
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 40402L));
+            var runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "warrior"));
+
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var floor = dungeon.CurrentFloor;
+            var hero = dungeon.Hero!;
+            var (c0, c1, c2) = PrepareOpenLine(floor, hero);
+
+            // 1. 直接行走被木质路障阻挡
+            floor.SetTerrain(c1, TerrainType.Barricade);
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
+            Assert.Equal(c0, hero.Cell);
+            Assert.Equal(TerrainType.Barricade, floor.Terrain[c1]);
+
+            // 2. 投掷液火药剂在路障格烧毁路障 -> Embers
+            var flamePotId = dungeon.AllocateItemId(runId);
+            hero.Belongings.TryCollect(new ItemInstance { ItemId = flamePotId, DefinitionId = ItemDefinitionId.PotionLiquidFlame, Quantity = 1, Identified = true });
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Throw(flamePotId, c1)));
+            Assert.Equal(TerrainType.Embers, floor.Terrain[c1]);
+
+            // 3. 焰浪法杖烧毁路障
+            floor.SetTerrain(c2, TerrainType.Barricade);
+            var fireWandId = dungeon.AllocateItemId(runId);
+            var fireWand = new ItemInstance { ItemId = fireWandId, DefinitionId = ItemDefinitionId.WandFireblast, Quantity = 1, Level = 1, Identified = true };
+            fireWand.InitializeMagicState();
+            hero.Belongings.TryCollect(fireWand);
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Zap(fireWandId, c2)));
+            Assert.Equal(TerrainType.Embers, floor.Terrain[c2]);
+
+            // 4. 解离法杖穿透摧毁路障
+            floor.SetTerrain(c2, TerrainType.Barricade);
+            var disintWandId = dungeon.AllocateItemId(runId);
+            var disintWand = new ItemInstance { ItemId = disintWandId, DefinitionId = ItemDefinitionId.WandDisintegration, Quantity = 1, Level = 1, Identified = true };
+            disintWand.InitializeMagicState();
+            hero.Belongings.TryCollect(disintWand);
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Zap(disintWandId, c2)));
+            Assert.Equal(TerrainType.Embers, floor.Terrain[c2]);
+
+            // 5. 火焰花在相邻格触发可蔓延烧毁路障
+            floor.SetTerrain(c1, TerrainType.Empty);
+            floor.SetTerrain(c2, TerrainType.Barricade);
+            floor.Plants[c1] = new PlantRuntimeState { Cell = c1, Kind = PlantKind.Firebloom };
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
+            Assert.Equal(TerrainType.Embers, floor.Terrain[c2]);
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+        }
+    }
+
+    [Fact]
+    public async Task HealthAndAwarenessWells_AffectHeroAndThrownItems_AndBecomeEmptyWell()
+    {
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 40403L));
+            var runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "warrior"));
+
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var floor = dungeon.CurrentFloor;
+            var hero = dungeon.Hero!;
+            var (c0, c1, c2) = PrepareOpenLine(floor, hero);
+
+            // 1. 治疗之井：英雄踩入 -> 满血、饱食、清毒、解除穿戴装备诅咒，井变干涸
+            hero.Hp = 5;
+            hero.Hunger.Level = 350f;
+            BuffRules.ApplyPoison(hero.Buffs, 6);
+            hero.EquippedWeapon!.Cursed = true;
+            floor.SetTerrain(c1, TerrainType.Well);
+            floor.Wells[c1] = WellKind.Health;
+            floor.Visibility.MarkMapped(c1);
+
+            var snapBefore = dungeon.BuildViewSnapshot();
+            Assert.Contains(snapBefore.KnownWells, w => w.Cell == c1 && w.Kind == WellKind.Health);
+
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
+            Assert.Equal(hero.MaxHp, hero.Hp);
+            Assert.True(hero.Hunger.Level <= 5f);
+            Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Poison));
+            Assert.False(hero.EquippedWeapon.Cursed);
+            Assert.Equal(TerrainType.EmptyWell, floor.Terrain[c1]);
+            Assert.False(floor.Wells.ContainsKey(c1));
+
+            // 2. 治疗之井：向井中投掷受诅咒物品 -> 净化诅咒并消耗井水
+            hero.Cell = c0;
+            floor.SetTerrain(c2, TerrainType.Well);
+            floor.Wells[c2] = WellKind.Health;
+            var cursedRingId = dungeon.AllocateItemId(runId);
+            hero.Belongings.TryCollect(new ItemInstance { ItemId = cursedRingId, DefinitionId = ItemDefinitionId.RingMight, Quantity = 1, Level = 0, Identified = false, Cursed = true });
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Throw(cursedRingId, c2)));
+            var purifiedGround = floor.Items.Single(i => i.ItemId == cursedRingId);
+            Assert.False(purifiedGround.Cursed);
+            Assert.Equal(TerrainType.EmptyWell, floor.Terrain[c2]);
+
+            // 3. 洞察之井：投掷未鉴定物品 -> 立即鉴定并消耗井水
+            floor.Items.Clear();
+            floor.SetTerrain(c2, TerrainType.Well);
+            floor.Wells[c2] = WellKind.Awareness;
+            var unidSwordId = dungeon.AllocateItemId(runId);
+            hero.Belongings.TryCollect(new ItemInstance { ItemId = unidSwordId, DefinitionId = ItemDefinitionId.HandAxe, Quantity = 1, Level = 2, Identified = false });
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Throw(unidSwordId, c2)));
+            var idGround = floor.Items.Single(i => i.ItemId == unidSwordId);
+            Assert.True(idGround.Identified);
+            Assert.Equal(TerrainType.EmptyWell, floor.Terrain[c2]);
+
+            // 4. 洞察之井：英雄踩入 -> 鉴定穿戴装备 + 全图测绘并揭示暗门与隐藏陷阱
+            hero.Cell = c0;
+            hero.EquippedArmor!.Identified = false;
+            var secretDoorCell = floor.Size.PointToCell(2, 2);
+            var secretTrapCell = floor.Size.PointToCell(2, 3);
+            floor.SetTerrain(secretDoorCell, TerrainType.SecretDoor);
+            floor.SetTerrain(secretTrapCell, TerrainType.SecretTrap);
+            floor.Traps[secretTrapCell] = new TrapRuntimeState { Cell = secretTrapCell, Kind = TrapKind.Alarm, Visible = false, Active = true };
+            floor.SetTerrain(c1, TerrainType.Well);
+            floor.Wells[c1] = WellKind.Awareness;
+
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
+            Assert.True(hero.EquippedArmor.Identified);
+            Assert.Equal(TerrainType.Door, floor.Terrain[secretDoorCell]);
+            Assert.Equal(TerrainType.Trap, floor.Terrain[secretTrapCell]);
+            Assert.True(floor.Traps[secretTrapCell].Visible);
+            Assert.Equal(TerrainType.EmptyWell, floor.Terrain[c1]);
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+        }
+    }
+
+    [Fact]
+    public async Task AnimatedStatue_And_RatKing_Behaviors_AndDepth5Spawn()
+    {
+        // 验证第 5 层固定在 RatKingRoom 中生成鼠王 NPC
+        var depth5 = SewerFloorGenerator.Generate(123456L, depth: 5);
+        Assert.Contains(depth5.MobSpawns, m => m.Kind == MobKind.RatKing && m.IsPassiveNpc);
+
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 40404L));
+            var runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "warrior"));
+
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var actors = ctx.GetModel<ActorModel>()!;
+            var sim = ctx.GetModel<SimulationModel>()!;
+            var floor = dungeon.CurrentFloor;
+            var hero = dungeon.Hero!;
+            hero.Hp = 200;
+            hero.MaxHp = 200;
+            var (c0, c1, c2) = PrepareOpenLine(floor, hero);
+
+            // 1. 活体雕像：待机静止，攻击惊醒，阵亡后必掉已鉴定的携带武器
+            var statueId = actors.AllocateActorId(runId);
+            var statue = MobState.Create(statueId, MobKind.Statue, c1, depth: 2);
+            var statueWeaponId = dungeon.AllocateItemId(runId);
+            statue.LootItems.Add(new ItemInstance
+            {
+                ItemId = statueWeaponId,
+                DefinitionId = ItemDefinitionId.Spear,
+                Quantity = 1,
+                Level = 2,
+                Identified = false,
+                Cursed = true
+            });
+            floor.Mobs[statueId] = statue;
+            actors.RegisterActor(runId, statueId, sim.Now, 0.5f, ActorPriorities.Mob, dungeon.AllocateRegistrationOrder(runId));
+
+            // 等待回合时雕像不主动攻击
+            var hpBeforeWait = hero.Hp;
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Wait()));
+            Assert.True(statue.IsPassiveNpc);
+            Assert.Equal(hpBeforeWait, hero.Hp);
+
+            // 攻击雕像将其唤醒并击杀 -> 掉落已鉴定无诅咒的武器
+            statue.Hp = 1;
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
+            Assert.False(statue.IsPassiveNpc);
+            Assert.False(statue.IsAlive);
+            var droppedWeapon = floor.Items.Single(i => i.ItemId == statueWeaponId);
+            Assert.True(droppedWeapon.Identified);
+            Assert.False(droppedWeapon.Cursed);
+
+            // 2. 鼠王 NPC：撞击只对话不掉血、法杖/投掷不伤害、不攻击英雄
+            var ratKingId = actors.AllocateActorId(runId);
+            var ratKing = MobState.Create(ratKingId, MobKind.RatKing, c1, depth: 5);
+            floor.Mobs[ratKingId] = ratKing;
+            actors.RegisterActor(runId, ratKingId, sim.Now, 0.5f, ActorPriorities.Mob, dungeon.AllocateRegistrationOrder(runId));
+
+            var rkHpBefore = ratKing.Hp;
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
+            Assert.True(ratKing.IsAlive);
+            Assert.Equal(rkHpBefore, ratKing.Hp);
+            Assert.Equal(MobAiState.Wandering, ratKing.AiState);
+
+            var wandId = dungeon.AllocateItemId(runId);
+            var wand = new ItemInstance { ItemId = wandId, DefinitionId = ItemDefinitionId.WandMagicMissile, Quantity = 1, Level = 3, Identified = true };
+            wand.InitializeMagicState();
+            hero.Belongings.TryCollect(wand);
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Zap(wandId, ratKing.Cell)));
+            Assert.True(ratKing.IsAlive);
+            Assert.Equal(rkHpBefore, ratKing.Hp);
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+        }
+    }
+
+    [Fact]
+    public async Task SaveV5_RoundTripsKeysWellsStatueRatKing_AndLoadsLegacyV5WithoutNewFields()
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        string rawJson;
+        int wellCell, statueCell;
+
+        var arch = RunTestArchitecture.CreateWithProductionModule(store);
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 40405L));
+            var runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "warrior"));
+
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var actors = ctx.GetModel<ActorModel>()!;
+            var sim = ctx.GetModel<SimulationModel>()!;
+            var floor = dungeon.CurrentFloor;
+            var hero = dungeon.Hero!;
+            foreach (var existingMob in floor.Mobs.Values.ToList())
+                actors.RemoveActor(runId, existingMob.ActorId);
+            var (_, c1, c2) = PrepareOpenLine(floor, hero);
+            wellCell = c1;
+            statueCell = c2;
+
+            hero.KeyRing.AddKey(1, KeyKind.Iron, 2);
+            hero.KeyRing.AddKey(1, KeyKind.Crystal, 1);
+            hero.KeyRing.AddKey(3, KeyKind.Golden, 1);
+
+            floor.SetTerrain(c1, TerrainType.Well);
+            floor.Wells[c1] = WellKind.Awareness;
+
+            var statueId = actors.AllocateActorId(runId);
+            var statue = MobState.Create(statueId, MobKind.Statue, c2, depth: 1);
+            floor.Mobs[statueId] = statue;
+            actors.RegisterActor(runId, statueId, sim.Now, 1f, ActorPriorities.Mob, dungeon.AllocateRegistrationOrder(runId));
+
+            RunSaveCompletedEvent? saveEvt = null;
+            ctx.RegisterEvent<RunSaveCompletedEvent>(e => saveEvt = e);
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(RunRequestContext.Create(runId, RequestId.NewId()), "stage4_slot"));
+            Assert.True(saveEvt?.Success, saveEvt?.DiagnosticMessage);
+            rawJson = await File.ReadAllTextAsync(store.GetPrimaryPath("stage4_slot"));
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+        }
+
+        // 1. 完整读档往返验证
+        var arch2 = RunTestArchitecture.CreateWithProductionModule(store);
+        await arch2.InitializeAsync();
+        try
+        {
+            var ctx2 = arch2.Context;
+            RunLoadCompletedEvent? loadEvt = null;
+            ctx2.RegisterEvent<RunLoadCompletedEvent>(e => loadEvt = e);
+            await ctx2.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId(), "stage4_slot"));
+            Assert.True(loadEvt?.Success, loadEvt?.DiagnosticMessage);
+
+            var dm = ctx2.GetModel<DungeonModel>()!;
+            Assert.Equal(2, dm.Hero!.KeyRing.GetCount(1, KeyKind.Iron));
+            Assert.Equal(1, dm.Hero.KeyRing.GetCount(1, KeyKind.Crystal));
+            Assert.Equal(1, dm.Hero.KeyRing.GetCount(3, KeyKind.Golden));
+            Assert.Equal(WellKind.Awareness, dm.CurrentFloor.Wells[wellCell]);
+            var loadedStatue = dm.CurrentFloor.Mobs.Values.Single(m => m.Kind == MobKind.Statue);
+            Assert.Equal(statueCell, loadedStatue.Cell);
+            Assert.True(loadedStatue.IsPassiveNpc);
+        }
+        finally
+        {
+            await arch2.DestroyAsync();
+        }
+
+        // 2. 验证旧版 v5 存档（不含 keys / wells / isPassiveNpc 字段）仍完全向后兼容
+        var node = JsonNode.Parse(rawJson)!.AsObject();
+        node["dungeon"]!["hero"]!.AsObject().Remove("keys");
+        var f0 = node["dungeon"]!["floors"]![0]!.AsObject();
+        f0.Remove("wells");
+        foreach (var m in f0["mobs"]!.AsArray())
+            m!.AsObject().Remove("isPassiveNpc");
+        var legacyResult = RunSaveCodec.DeserializeAndValidate(node.ToJsonString());
+        Assert.True(legacyResult.Success, legacyResult.DiagnosticMessage);
+        Assert.Empty(legacyResult.Value!.Floors[0].Wells);
+    }
+}

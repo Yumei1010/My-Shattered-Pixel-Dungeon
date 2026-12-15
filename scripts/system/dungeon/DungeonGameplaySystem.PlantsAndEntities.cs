@@ -99,6 +99,8 @@ public sealed partial class DungeonGameplaySystem
         {
             case PlantKind.Firebloom:
                 IgniteCellAndNeighbors(runId, dungeon, floor, hero, actors, cell, rng, feedback, radius: 0);
+                // 火焰花绽放时可引燃相邻木质路障（对应原版 Fire 火焰蔓延至易燃路障）。
+                BurnAdjacentBarricades(runId, dungeon, floor, cell);
                 dungeon.AppendLog(runId, $"_{plantName}_ 骤然绽放烈焰！");
                 break;
 
@@ -356,12 +358,35 @@ public sealed partial class DungeonGameplaySystem
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, hero.Cell, 8, "着火!"));
             }
             var m = FindAliveMobAt(floor, n);
-            if (m is not null && m.Kind != MobKind.Piranha)
+            if (m is not null && m.Kind != MobKind.Piranha && m.Kind != MobKind.RatKing)
             {
                 if (m.IsHiddenMimic) RevealHiddenMimic(runId, dungeon, floor, hero, m, feedback);
+                if (m.IsPassiveNpc)
+                {
+                    m.IsPassiveNpc = false;
+                    m.AiState = MobAiState.Hunting;
+                    m.TargetCell = hero.Cell;
+                }
                 BuffRules.ApplyDurationBuff(m.Buffs, BuffKind.Burning, 8f);
                 if (m.AiState == MobAiState.Sleeping) m.AiState = MobAiState.Hunting;
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, m.Cell, 8, "着火!"));
+            }
+        }
+    }
+
+    private static void BurnAdjacentBarricades(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, int cell)
+    {
+        var center = floor.Size.CellToPoint(cell);
+        for (var dy = -1; dy <= 1; dy++)
+        for (var dx = -1; dx <= 1; dx++)
+        {
+            if (dx == 0 && dy == 0) continue;
+            if (!floor.Size.ContainsPoint(center.X + dx, center.Y + dy)) continue;
+            var n = floor.Size.PointToCell(center.X + dx, center.Y + dy);
+            if (floor.Terrain[n] == TerrainType.Barricade)
+            {
+                floor.SetTerrain(n, TerrainType.Embers);
+                dungeon.AppendLog(runId, "_烈焰蔓延并烧毁了木质路障！_");
             }
         }
     }
@@ -466,19 +491,180 @@ public sealed partial class DungeonGameplaySystem
 
         if (heap.Kind == GroundHeapKind.LockedChest)
         {
-            dungeon.AppendLog(runId, "这个 _金宝箱_ 上了锁，需要本层的 _金钥匙_ 才能打开。");
-            return false;
+            if (!hero.KeyRing.TryConsumeKey(floor.Depth, KeyKind.Golden))
+            {
+                dungeon.AppendLog(runId, "这个 _金宝箱_ 上了锁，需要本层的 _金钥匙_ 才能打开。");
+                return false;
+            }
+            dungeon.AppendLog(runId, "你用本层的 _金钥匙_ 解开了金宝箱的锁。");
         }
         if (heap.Kind == GroundHeapKind.CrystalChest)
         {
-            var hint = GroundHeapCatalog.BuildHintZh(heap);
-            var hintSuffix = string.IsNullOrEmpty(hint) ? string.Empty : $"（内部{hint}）";
-            dungeon.AppendLog(runId, $"这个 _水晶宝箱_ 需要本层的 _水晶钥匙_ 才能开启{hintSuffix}。");
-            return false;
+            if (!hero.KeyRing.TryConsumeKey(floor.Depth, KeyKind.Crystal))
+            {
+                var hint = GroundHeapCatalog.BuildHintZh(heap);
+                var hintSuffix = string.IsNullOrEmpty(hint) ? string.Empty : $"（内部{hint}）";
+                dungeon.AppendLog(runId, $"这个 _水晶宝箱_ 需要本层的 _水晶钥匙_ 才能开启{hintSuffix}。");
+                return false;
+            }
+            dungeon.AppendLog(runId, "你用本层的 _水晶钥匙_ 开启了水晶宝箱。");
         }
 
         OpenHeapContents(runId, dungeon, floor, hero, actors, simulation, heap, rng, feedback);
         return true;
+    }
+
+    private bool TryTriggerWellForHero(
+        RunId runId,
+        DungeonModel dungeon,
+        FloorRuntimeState floor,
+        HeroState hero,
+        int cell,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        if (floor.Terrain[cell] != TerrainType.Well || !floor.Wells.TryGetValue(cell, out var kind))
+            return false;
+
+        floor.Wells.Remove(cell);
+        floor.SetTerrain(cell, TerrainType.EmptyWell);
+
+        switch (kind)
+        {
+            case WellKind.Health:
+            {
+                var healed = Math.Max(0, hero.MaxHp - hero.Hp);
+                hero.Hp = hero.MaxHp;
+                hero.Hunger.Level = 0f;
+                var clearedBuffs = ClearNegativeBuffs(hero.Buffs);
+                var uncursed = 0;
+                foreach (var eq in new[] { hero.EquippedWeapon, hero.EquippedArmor, hero.EquippedRing1, hero.EquippedRing2 })
+                {
+                    if (eq is null) continue;
+                    if (eq.Cursed)
+                    {
+                        eq.Cursed = false;
+                        uncursed++;
+                    }
+                    eq.CursedKnown = true;
+                }
+                hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
+                hero.Hp = hero.MaxHp;
+                dungeon.AppendLog(runId, "_治疗之井_ 的甘泉洗涤全身：生命全满、饱食恢复，并清除了异常状态与穿戴装备的诅咒！");
+                feedback.Add(new DungeonFeedbackEvent(
+                    DungeonFeedbackKind.HeroHealed,
+                    cell,
+                    cell,
+                    Math.Max(1, healed),
+                    uncursed > 0 || clearedBuffs > 0 ? "全面净化!" : "生命全满!"));
+                break;
+            }
+
+            case WellKind.Awareness:
+            {
+                foreach (var eq in new[] { hero.EquippedWeapon, hero.EquippedArmor, hero.EquippedRing1, hero.EquippedRing2 })
+                {
+                    if (eq is null) continue;
+                    eq.Identified = true;
+                    eq.CursedKnown = true;
+                    eq.UsesLeftToId = 0f;
+                    if (eq.Definition.UsesAppearanceTable)
+                        hero.Belongings.MarkTypeIdentified(eq.DefinitionId);
+                }
+                foreach (var bagItem in hero.Belongings.Backpack)
+                    bagItem.CursedKnown = true;
+
+                var secrets = 0;
+                for (var i = 0; i < floor.Terrain.Length; i++)
+                {
+                    floor.Visibility.MarkMapped(i);
+                    if (floor.Terrain[i] == TerrainType.SecretDoor)
+                    {
+                        floor.SetTerrain(i, TerrainType.Door);
+                        secrets++;
+                    }
+                    else if (floor.Terrain[i] == TerrainType.SecretTrap && floor.Traps.TryGetValue(i, out var tr))
+                    {
+                        floor.SetTerrain(i, tr.Active ? TerrainType.Trap : TerrainType.InactiveTrap);
+                        tr.Visible = true;
+                        secrets++;
+                    }
+                }
+                dungeon.AppendLog(runId, "_洞察之井_ 的灵泉令你豁然开朗：穿戴装备全部鉴定、背包诅咒明晰，整层地形与暗门尽收眼底！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.SecretFound, cell, cell, secrets, "洞察全图!"));
+                break;
+            }
+        }
+
+        dungeon.TouchMutation(runId);
+        return true;
+    }
+
+    private bool TryTriggerWellForItem(
+        RunId runId,
+        DungeonModel dungeon,
+        FloorRuntimeState floor,
+        HeroState hero,
+        int cell,
+        ItemInstance item,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        if (floor.Terrain[cell] != TerrainType.Well || !floor.Wells.TryGetValue(cell, out var kind))
+            return false;
+
+        switch (kind)
+        {
+            case WellKind.Health:
+                if (item.Cursed)
+                {
+                    item.Cursed = false;
+                    item.CursedKnown = true;
+                    floor.Wells.Remove(cell);
+                    floor.SetTerrain(cell, TerrainType.EmptyWell);
+                    dungeon.AppendLog(runId, $"_治疗之井_ 净化了 _{item.FormatDisplayNameZh(hero.Belongings.Identification)}_ 上的邪恶诅咒！");
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffCleared, cell, cell, 0, "诅咒净化!"));
+                    dungeon.TouchMutation(runId);
+                    return true;
+                }
+                if (item.DefinitionId == ItemDefinitionId.Dewdrop && hero.DewCharges < hero.MaxDewCharges)
+                {
+                    hero.DewCharges = hero.MaxDewCharges;
+                    floor.Wells.Remove(cell);
+                    floor.SetTerrain(cell, TerrainType.EmptyWell);
+                    dungeon.AppendLog(runId, "_治疗之井_ 溢出甘泉，将你的水袋注满了！");
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, cell, cell, hero.MaxDewCharges, "水袋注满!"));
+                    dungeon.TouchMutation(runId);
+                    return true;
+                }
+                return false;
+
+            case WellKind.Awareness:
+            {
+                var idTable = hero.Belongings.Identification;
+                var needsId = !item.Identified
+                              || !item.CursedKnown
+                              || (item.Definition.UsesAppearanceTable && !idTable.IsTypeIdentified(item.DefinitionId));
+                if (!needsId)
+                    return false;
+
+                item.Identified = true;
+                item.CursedKnown = true;
+                item.UsesLeftToId = 0f;
+                if (item.Definition.Category == ItemCategory.Wand)
+                    item.CurChargeKnown = true;
+                if (item.Definition.UsesAppearanceTable)
+                    hero.Belongings.MarkTypeIdentified(item.DefinitionId);
+
+                floor.Wells.Remove(cell);
+                floor.SetTerrain(cell, TerrainType.EmptyWell);
+                dungeon.AppendLog(runId, $"_洞察之井_ 揭示了 _{item.FormatDisplayNameZh(idTable)}_ 的真实属性！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, cell, cell, item.Level, "已鉴定"));
+                dungeon.TouchMutation(runId);
+                return true;
+            }
+
+            default:
+                return false;
+        }
     }
 
     private void OpenHeapContents(

@@ -160,7 +160,10 @@ public sealed record HeroSnapshot(
     int EffectiveStrength = 10,
     ItemSnapshot? EquippedRing1 = null,
     ItemSnapshot? EquippedRing2 = null,
-    ImmutableArray<QuickSlotSnapshot> QuickSlots = default)
+    ImmutableArray<QuickSlotSnapshot> QuickSlots = default,
+    int IronKeys = 0,
+    int GoldenKeys = 0,
+    int CrystalKeys = 0)
 {
     public bool Equals(HeroSnapshot? other)
     {
@@ -210,7 +213,10 @@ public sealed record HeroSnapshot(
                && MissileCount == other.MissileCount
                && string.Equals(PrimaryMissileDefinitionId, other.PrimaryMissileDefinitionId, StringComparison.Ordinal)
                && (QuickSlots.IsDefault ? ReadOnlySpan<QuickSlotSnapshot>.Empty : QuickSlots.AsSpan())
-                  .SequenceEqual(other.QuickSlots.IsDefault ? ReadOnlySpan<QuickSlotSnapshot>.Empty : other.QuickSlots.AsSpan());
+                  .SequenceEqual(other.QuickSlots.IsDefault ? ReadOnlySpan<QuickSlotSnapshot>.Empty : other.QuickSlots.AsSpan())
+               && IronKeys == other.IronKeys
+               && GoldenKeys == other.GoldenKeys
+               && CrystalKeys == other.CrystalKeys;
     }
 
     public override int GetHashCode() => HashCode.Combine(ActorId, Cell, Hp, MaxHp, Level, Exp, Gold, Backpack.Length);
@@ -233,6 +239,11 @@ public sealed record GroundHeapSnapshot(
     string NameZh,
     string HintZh);
 
+public sealed record WellSnapshot(
+    int Cell,
+    WellKind Kind,
+    string NameZh);
+
 public sealed record BossSnapshot(
     ActorId ActorId,
     string NameZh,
@@ -254,7 +265,8 @@ public sealed record MobSnapshot(
     bool IsBoss = false,
     bool IsEnraged = false,
     int PumpedUp = 0,
-    bool IsHiddenMimic = false)
+    bool IsHiddenMimic = false,
+    bool IsPassiveNpc = false)
 {
     public bool Equals(MobSnapshot? other)
     {
@@ -272,6 +284,7 @@ public sealed record MobSnapshot(
                && IsEnraged == other.IsEnraged
                && PumpedUp == other.PumpedUp
                && IsHiddenMimic == other.IsHiddenMimic
+               && IsPassiveNpc == other.IsPassiveNpc
                && (Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : Buffs.AsSpan())
                   .SequenceEqual(other.Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : other.Buffs.AsSpan());
     }
@@ -316,4 +329,5 @@ public sealed record DungeonViewSnapshot(
     BossSnapshot? ActiveBoss = null,
     ImmutableArray<IdentificationEntrySnapshot> IdentificationCatalog = default,
     ImmutableArray<PlantSnapshot> KnownPlants = default,
-    ImmutableArray<GroundHeapSnapshot> KnownHeaps = default);
+    ImmutableArray<GroundHeapSnapshot> KnownHeaps = default,
+    ImmutableArray<WellSnapshot> KnownWells = default);

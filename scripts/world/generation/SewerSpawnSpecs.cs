@@ -11,9 +11,12 @@ public readonly record struct MobSpawnSpec(
     int Cell,
     int DepthScale = 0,
     bool HiddenMimic = false,
-    ImmutableArray<GroundItemSpec> CarriedLoot = default);
+    ImmutableArray<GroundItemSpec> CarriedLoot = default,
+    bool IsPassiveNpc = false);
 
 public readonly record struct PlantSpawnSpec(PlantKind Kind, int Cell);
+
+public readonly record struct WellSpawnSpec(WellKind Kind, int Cell);
 
 public readonly record struct GroundHeapSpec(
     GroundHeapKind Kind,
@@ -62,4 +65,5 @@ public sealed record SewerFloorData(
     ImmutableArray<TrapSpawnSpec> Traps = default,
     bool IsBossFloor = false,
     ImmutableArray<PlantSpawnSpec> PlantSpawns = default,
-    ImmutableArray<GroundHeapSpec> HeapSpawns = default);
+    ImmutableArray<GroundHeapSpec> HeapSpawns = default,
+    ImmutableArray<WellSpawnSpec> WellSpawns = default);

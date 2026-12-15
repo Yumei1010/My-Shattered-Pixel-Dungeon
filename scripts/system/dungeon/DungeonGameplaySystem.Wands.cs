@@ -180,7 +180,8 @@ public sealed partial class DungeonGameplaySystem
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, ActorModel actors, SimulationModel simulation,
         BallisticaResult bolt, int lvl, int chargesUsed, float dmgMult, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
-        var maxRange = Math.Min(bolt.Distance, WandAndRingRules.ComputeFireblastRange(chargesUsed));
+        var maxAllowedRange = WandAndRingRules.ComputeFireblastRange(chargesUsed);
+        var maxRange = Math.Min(bolt.Distance, maxAllowedRange);
         var endCell = bolt.Path[maxRange];
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, endCell, chargesUsed, ItemDefinitionId.WandFireblast));
 
@@ -197,10 +198,17 @@ public sealed partial class DungeonGameplaySystem
                 {
                     if (!floor.Size.ContainsPoint(pt.X + dx, pt.Y + dy)) continue;
                     var adj = floor.Size.PointToCell(pt.X + dx, pt.Y + dy);
-                    if (adj != hero.Cell && (TerrainRules.GetBaseFlags(floor.Terrain[adj]) & TerrainFlags.Solid) == 0)
+                    if (adj != hero.Cell && ((TerrainRules.GetBaseFlags(floor.Terrain[adj]) & TerrainFlags.Solid) == 0 || floor.Terrain[adj] is TerrainType.Barricade or TerrainType.Bookshelf))
                         affectedCells.Add(adj);
                 }
             }
+        }
+        // Ballistica 在硬实体格前 1 格停止，因此阻挡射线的易燃实体格位于 bolt.Path[bolt.Distance + 1]。
+        if (bolt.Distance < maxAllowedRange && bolt.Distance + 1 < bolt.Path.Length)
+        {
+            var blockedCell = bolt.Path[bolt.Distance + 1];
+            if (floor.Terrain[blockedCell] is TerrainType.Barricade or TerrainType.Bookshelf)
+                affectedCells.Add(blockedCell);
         }
 
         var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandFireblast, lvl, chargesUsed);
@@ -209,8 +217,15 @@ public sealed partial class DungeonGameplaySystem
         {
             if (floor.Terrain[cell] == TerrainType.Door)
                 floor.SetTerrain(cell, TerrainType.OpenDoor);
-            if (floor.Terrain[cell] is TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass)
+            if (floor.Terrain[cell] == TerrainType.Barricade)
+            {
                 floor.SetTerrain(cell, TerrainType.Embers);
+                dungeon.AppendLog(runId, "_焰浪烧毁了木质路障！_");
+            }
+            else if (floor.Terrain[cell] is TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass or TerrainType.Bookshelf)
+            {
+                floor.SetTerrain(cell, TerrainType.Embers);
+            }
 
             var mob = FindAliveMobAt(floor, cell);
             if (mob is null)
@@ -381,8 +396,15 @@ public sealed partial class DungeonGameplaySystem
             var tFlags = TerrainRules.GetBaseFlags(floor.Terrain[c]);
             if ((tFlags & TerrainFlags.Solid) != 0)
                 terrainPassed++;
-            if (floor.Terrain[c] is TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass)
+            if (floor.Terrain[c] == TerrainType.Barricade)
+            {
                 floor.SetTerrain(c, TerrainType.Embers);
+                dungeon.AppendLog(runId, "_解离射线摧毁了木质路障！_");
+            }
+            else if (floor.Terrain[c] is TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass or TerrainType.Bookshelf)
+            {
+                floor.SetTerrain(c, TerrainType.Embers);
+            }
         }
 
         var bonusLvl = lvl + Math.Max(0, hitMobs.Count - 1) + terrainBonus;
@@ -564,8 +586,20 @@ public sealed partial class DungeonGameplaySystem
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, MobState mob,
         ActorModel actors, SimulationModel simulation, int dmg, string wandNameZh, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
+        if (mob.Kind == MobKind.RatKing)
+        {
+            dungeon.AppendLog(runId, "鼠王敏捷地躲开了魔法攻击，毫发无损！");
+            return;
+        }
         if (mob.IsHiddenMimic)
             RevealHiddenMimic(runId, dungeon, floor, hero, mob, feedback);
+        if (mob.IsPassiveNpc)
+        {
+            mob.IsPassiveNpc = false;
+            mob.AiState = MobAiState.Hunting;
+            mob.TargetCell = hero.Cell;
+            dungeon.AppendLog(runId, "_活体雕像_ 受到魔法攻击而苏醒了！");
+        }
         if (mob.AiState == MobAiState.Sleeping)
         {
             mob.AiState = MobAiState.Hunting;

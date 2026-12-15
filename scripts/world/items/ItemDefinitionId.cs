@@ -13,7 +13,8 @@ public enum ItemCategory
     MissileWeapon = 8,
     Wand = 9,
     Ring = 10,
-    Seed = 11
+    Seed = 11,
+    Key = 12
 }
 
 /// <summary>
@@ -61,6 +62,12 @@ public static class ItemDefinitionId
     public const string MysteryMeat = "mystery_meat";
     public const string Gold = "gold";
     public const string Dewdrop = "dewdrop";
+
+    // 按层钥匙（铁/金/水晶/磨损钥匙，对应原版 ItemSpriteSheet.MISC_CONSUMABLE+7..10）
+    public const string IronKey = "iron_key";
+    public const string GoldenKey = "golden_key";
+    public const string CrystalKey = "crystal_key";
+    public const string WornKey = "worn_key";
 
     // 12 种原版植物种子（对应 Generator.Category.SEED / ItemSpriteSheet.SEEDS）
     public const string SeedRotberry = "seed_rotberry";

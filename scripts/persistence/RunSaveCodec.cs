@@ -360,6 +360,15 @@ public static class RunSaveCodec
             ringLabels,
             restoredQuickSlots);
 
+        var restoredKeys = new List<(int Depth, KeyKind Kind, int Count)>(heroDto.Keys.Count);
+        foreach (var kDto in heroDto.Keys)
+        {
+            if (kDto.Depth < 1 || kDto.Count <= 0 || !HeroKeyRingState.TryParseKeyKindId(kDto.KindId, out var keyKind))
+                return FailValidation($"Hero key entry (depth={kDto.Depth}, kind='{kDto.KindId}', count={kDto.Count}) is invalid.");
+            restoredKeys.Add((kDto.Depth, keyKind, kDto.Count));
+        }
+        heroState.KeyRing.Restore(restoredKeys);
+
         // 4. 校验楼层列表（按 (Depth, Branch) 唯一分离，SAVE-02 / SAVE-04）
         if (doc.Dungeon.Floors.Count == 0)
             return FailValidation("Save document contains no floors.");
@@ -490,6 +499,18 @@ public static class RunSaveCodec
                 floorState.Heaps[heapDto.Cell] = heapRuntime;
             }
 
+            var seenWellCells = new HashSet<int>();
+            foreach (var wellDto in floorDto.Wells)
+            {
+                if (!size.ContainsCell(wellDto.Cell))
+                    return FailValidation($"Well cell {wellDto.Cell} is outside {floorId} bounds.");
+                if (!seenWellCells.Add(wellDto.Cell))
+                    return FailValidation($"Duplicate well cell {wellDto.Cell} on {floorId}.");
+                if (!HeroKeyRingState.TryParseWellKindId(wellDto.KindId, out var wellKind))
+                    return FailValidation($"Unknown well kind '{wellDto.KindId}' on {floorId}.");
+                floorState.Wells[wellDto.Cell] = wellKind;
+            }
+
             foreach (var mobDto in floorDto.Mobs)
             {
                 if (mobDto.ActorId <= 0)
@@ -564,6 +585,7 @@ public static class RunSaveCodec
                     PumpedUp = mobDto.PumpedUp,
                     SplitGeneration = mobDto.SplitGeneration,
                     IsHiddenMimic = mobDto.IsHiddenMimic,
+                    IsPassiveNpc = mobDto.IsPassiveNpc,
                     AiState = aiState,
                     TargetCell = mobDto.TargetCell,
                     SawHeroLastTurn = mobDto.SawHeroLastTurn,
@@ -700,6 +722,8 @@ public static class RunSaveCodec
         MobKind.Piranha => "piranha",
         MobKind.Mimic => "mimic",
         MobKind.Wraith => "wraith",
+        MobKind.Statue => "statue",
+        MobKind.RatKing => "rat_king",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported MobKind.")
     };
 
@@ -716,6 +740,8 @@ public static class RunSaveCodec
             case "piranha": kind = MobKind.Piranha; return true;
             case "mimic": kind = MobKind.Mimic; return true;
             case "wraith": kind = MobKind.Wraith; return true;
+            case "statue": kind = MobKind.Statue; return true;
+            case "rat_king": kind = MobKind.RatKing; return true;
             default: kind = default; return false;
         }
     }

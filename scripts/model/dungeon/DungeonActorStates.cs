@@ -58,6 +58,7 @@ public sealed class HeroState
     public List<ActorBuffState> Buffs { get; } = [];
     public float NextBuffTickTime { get; set; } = 1.0f;
     public HeroBelongingsState Belongings { get; } = new();
+    public HeroKeyRingState KeyRing { get; } = new();
 
     public bool IsAlive => Hp > 0;
 
@@ -134,6 +135,7 @@ public sealed class MobState
     public int PumpedUp { get; set; }
     public int SplitGeneration { get; set; }
     public bool IsHiddenMimic { get; set; }
+    public bool IsPassiveNpc { get; set; }
     public MobAiState AiState { get; set; } = MobAiState.Sleeping;
     public int TargetCell { get; set; } = -1;
     public bool SawHeroLastTurn { get; set; }
@@ -281,6 +283,43 @@ public sealed class MobState
             ExpReward = 0,
             MaxExpLevel = 29
         },
+        MobKind.Statue => new()
+        {
+            ActorId = actorId,
+            Kind = kind,
+            NameZh = "活体雕像",
+            Cell = cell,
+            Hp = 15 + Math.Max(1, depth) * 5,
+            MaxHp = 15 + Math.Max(1, depth) * 5,
+            AttackSkill = 9 + Math.Max(1, depth),
+            DefenseSkill = 4 + Math.Max(1, depth),
+            DamageMin = 2 + Math.Max(1, depth),
+            DamageMax = 6 + Math.Max(1, depth) * 2,
+            DrMax = Math.Max(1, depth),
+            IsPassiveNpc = true,
+            AiState = MobAiState.Sleeping,
+            ExpReward = 0,
+            MaxExpLevel = 29
+        },
+        MobKind.RatKing => new()
+        {
+            ActorId = actorId,
+            Kind = kind,
+            NameZh = "鼠王",
+            Cell = cell,
+            Hp = 100,
+            MaxHp = 100,
+            AttackSkill = 0,
+            DefenseSkill = 1000,
+            DamageMin = 0,
+            DamageMax = 0,
+            DrMax = 100,
+            MoveSpeed = 2.0f,
+            IsPassiveNpc = true,
+            AiState = MobAiState.Sleeping,
+            ExpReward = 0,
+            MaxExpLevel = 29
+        },
         _ => new()
         {
             ActorId = actorId,
@@ -395,6 +434,7 @@ public sealed class FloorRuntimeState
     public Dictionary<int, TrapRuntimeState> Traps { get; } = [];
     public Dictionary<int, PlantRuntimeState> Plants { get; } = [];
     public Dictionary<int, GroundHeapState> Heaps { get; } = [];
+    public Dictionary<int, WellKind> Wells { get; } = [];
     public Dictionary<ActorId, MobState> Mobs { get; } = [];
     public List<GroundItemState> Items { get; } = [];
     public int TerrainCacheVersion { get; private set; }

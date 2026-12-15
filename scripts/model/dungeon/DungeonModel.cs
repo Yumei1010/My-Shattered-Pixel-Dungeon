@@ -5,6 +5,7 @@ using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.world;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.simulation.combat;
+using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
 using MyShatteredPixelDungeon.scripts.world.plants;
@@ -272,7 +273,8 @@ public sealed class DungeonModel : AbstractModel
                 mob.IsBoss,
                 mob.IsEnraged,
                 mob.PumpedUp,
-                mob.IsHiddenMimic));
+                mob.IsHiddenMimic,
+                mob.IsPassiveNpc));
         }
 
         var knownTraps = ImmutableArray.CreateBuilder<TrapSnapshot>();
@@ -307,6 +309,20 @@ public sealed class DungeonModel : AbstractModel
                 heap.Kind,
                 GroundHeapCatalog.GetNameZh(heap.Kind),
                 GroundHeapCatalog.BuildHintZh(heap)));
+        }
+
+        var knownWells = ImmutableArray.CreateBuilder<WellSnapshot>();
+        foreach (var (wellCell, wellKind) in floor.Wells)
+        {
+            if (!floor.Size.ContainsCell(wellCell) || floor.Terrain[wellCell] != TerrainType.Well)
+                continue;
+            if (!visited[wellCell] && !visible[wellCell] && !mapped[wellCell])
+                continue;
+
+            knownWells.Add(new WellSnapshot(
+                wellCell,
+                wellKind,
+                wellKind == WellKind.Health ? "治疗之井" : "洞察之井"));
         }
 
         var idTable = Hero.Belongings.Identification;
@@ -386,7 +402,10 @@ public sealed class DungeonModel : AbstractModel
             Hero.EffectiveStrength,
             equippedRing1Snap,
             equippedRing2Snap,
-            quickSlotsSnap);
+            quickSlotsSnap,
+            Hero.KeyRing.GetCount(floor.Depth, KeyKind.Iron),
+            Hero.KeyRing.GetCount(floor.Depth, KeyKind.Golden),
+            Hero.KeyRing.GetCount(floor.Depth, KeyKind.Crystal));
 
         return new DungeonViewSnapshot(
             runId,
@@ -414,7 +433,8 @@ public sealed class DungeonModel : AbstractModel
             activeBoss,
             idCatalogSnap,
             knownPlants.ToImmutable(),
-            knownHeaps.ToImmutable());
+            knownHeaps.ToImmutable(),
+            knownWells.ToImmutable());
     }
 
     private static ItemSnapshot BuildItemSnapshot(ItemInstance item, HeroState hero, bool isEquipped)

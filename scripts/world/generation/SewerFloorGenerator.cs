@@ -342,7 +342,11 @@ public static class SewerFloorGenerator
             var groundItems = new List<GroundItemSpec>();
             foreach (var content in floor.Content)
             {
-                if (content.Kind == RoomContentKind.RatKingGold && content.Amount > 0)
+                if (content.Kind == RoomContentKind.RatKing)
+                {
+                    mobSpawns.Add(new MobSpawnSpec(MobKind.RatKing, content.Cell, DepthScale: 5, IsPassiveNpc: true));
+                }
+                else if (content.Kind == RoomContentKind.RatKingGold && content.Amount > 0)
                 {
                     groundItems.Add(new GroundItemSpec(
                         GroundItemKind.Gold,

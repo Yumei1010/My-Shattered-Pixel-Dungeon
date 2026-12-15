@@ -217,6 +217,16 @@ public static class ItemCatalog
             new(ItemDefinitionId.Dewdrop, "露珠", "露珠", "清澈的露珠，自动注入水袋或直接回血。",
                 ItemCategory.Dewdrop, true, false, true, 0, new(80, 16, 10, 9)),
 
+            // --- 按层钥匙（原版 items.png 第 4 行 y=48，col 7..10，8x14）---
+            new(ItemDefinitionId.IronKey, "铁钥匙", "铁钥匙", "可打开本层一扇上锁的铁门。",
+                ItemCategory.Key, true, false, true, 0, new(112, 48, 8, 14)),
+            new(ItemDefinitionId.GoldenKey, "金钥匙", "金钥匙", "可打开本层一个上锁的金宝箱。",
+                ItemCategory.Key, true, false, true, 0, new(128, 48, 8, 14)),
+            new(ItemDefinitionId.CrystalKey, "水晶钥匙", "水晶钥匙", "可开启本层一扇水晶门或一只水晶宝箱。",
+                ItemCategory.Key, true, false, true, 0, new(144, 48, 8, 14)),
+            new(ItemDefinitionId.WornKey, "磨损钥匙", "磨损钥匙", "开启 Boss 层封印出口的古老钥匙。",
+                ItemCategory.Key, true, false, true, 0, new(160, 48, 8, 14)),
+
             // --- 12 种植物种子（原版 items.png 第 25 行 y=384，10x10）---
             new(ItemDefinitionId.SeedRotberry, "腐莓种子", "腐莓种子", "掷出后种下腐莓灌木，触发时释放剧毒并重新掉落种子。",
                 ItemCategory.Seed, true, false, true, 0, new(0, 384, 10, 10), QuickSlottable: true),

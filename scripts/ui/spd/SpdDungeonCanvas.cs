@@ -41,6 +41,8 @@ public sealed partial class SpdDungeonCanvas : Control
     private Texture2D _piranhaSheet = null!;
     private Texture2D _mimicSheet = null!;
     private Texture2D _wraithSheet = null!;
+    private Texture2D _statueSheet = null!;
+    private Texture2D _ratKingSheet = null!;
     private readonly Dictionary<string, Texture2D> _heroSheets = [];
 
     private DungeonViewSnapshot? _snapshot;
@@ -129,6 +131,8 @@ public sealed partial class SpdDungeonCanvas : Control
         _piranhaSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "piranha.png");
         _mimicSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "mimic.png");
         _wraithSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "wraith.png");
+        _statueSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "statue.png");
+        _ratKingSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "ratking.png");
     }
 
     public void ApplySnapshot(DungeonViewSnapshot snapshot, bool snapCamera = false)
@@ -505,6 +509,27 @@ public sealed partial class SpdDungeonCanvas : Control
             }
         }
 
+        // 1b3. 治疗之井 / 洞察之井泉水微光标识
+        if (!snap.KnownWells.IsDefaultOrEmpty)
+        {
+            foreach (var well in snap.KnownWells)
+            {
+                var wx = well.Cell % mapW;
+                var wy = well.Cell / mapW;
+                if (wx < minX || wx > maxX || wy < minY || wy > maxY)
+                    continue;
+
+                var vis = snap.Visible[well.Cell];
+                var pulse = vis ? 0.55f + 0.25f * MathF.Sin(_animClock * 4.5f + well.Cell) : 0.30f;
+                var col = well.Kind == WellKind.Health
+                    ? new Color(0.28f, 0.96f, 0.52f, pulse)
+                    : new Color(0.36f, 0.80f, 1.00f, pulse);
+                var wc = new Vector2(origin.X + (wx + 0.5f) * tilePx, origin.Y + (wy + 0.5f) * tilePx);
+                DrawCircle(wc, tilePx * 0.24f, col);
+                DrawArc(wc, tilePx * 0.30f, 0f, MathF.Tau, 16, new Color(col.R, col.G, col.B, MathF.Min(1f, pulse + 0.2f)), 1.5f, true);
+            }
+        }
+
         // 1c. Boss 粘咕蓄力范围警示格（仅高亮不被石柱阻挡的双向 Ballistica 危险格）
         foreach (var mob in snap.VisibleMobs)
         {
@@ -613,7 +638,7 @@ public sealed partial class SpdDungeonCanvas : Control
                 var pulseY = MathF.Sin(_animClock * 16f) * 2.5f;
                 DrawString(SpdUiAtlas.PixelFont, center + new Vector2(-10f, -tilePx * 0.78f + pulseY), warnText, HorizontalAlignment.Center, 24f, 16, new Color(1.0f, 0.24f, 0.34f, 1f));
             }
-            else if (mob.IsSleeping && !mob.IsHiddenMimic)
+            else if (mob.IsSleeping && !mob.IsHiddenMimic && (!mob.IsPassiveNpc || mob.Kind == MobKind.RatKing))
             {
                 var zOff = MathF.Sin(_animClock * 2.4f + mob.ActorId.Value) * 3f;
                 DrawString(SpdUiAtlas.PixelFont, center + new Vector2(6f, -tilePx * 0.55f + zOff), "z", HorizontalAlignment.Left, -1, 13, new Color(0.75f, 0.88f, 1.0f, 0.85f));
@@ -827,6 +852,8 @@ public sealed partial class SpdDungeonCanvas : Control
             MobKind.Piranha => (_piranhaSheet, 12, 16),
             MobKind.Mimic => (_mimicSheet, 16, 16),
             MobKind.Wraith => (_wraithSheet, 14, 15),
+            MobKind.Statue => (_statueSheet, 12, 15),
+            MobKind.RatKing => (_ratKingSheet, 16, 17),
             _ => (_ratSheet, 16, 15)
         };
 
@@ -848,6 +875,16 @@ public sealed partial class SpdDungeonCanvas : Control
         {
             ReadOnlySpan<int> piranhaIdle = [0, 1, 2, 1];
             frameIdx = mob.IsSleeping ? 0 : piranhaIdle[((int)(_animClock * 6f)) % piranhaIdle.Length];
+        }
+        else if (mob.Kind == MobKind.Statue)
+        {
+            ReadOnlySpan<int> statueIdle = [0, 0, 0, 0, 0, 1, 1];
+            frameIdx = mob.IsPassiveNpc ? 0 : statueIdle[((int)(_animClock * 2f)) % statueIdle.Length];
+        }
+        else if (mob.Kind == MobKind.RatKing)
+        {
+            ReadOnlySpan<int> ratKingIdle = [0, 0, 0, 1];
+            frameIdx = mob.IsSleeping ? 0 : ratKingIdle[((int)(_animClock * 2f)) % ratKingIdle.Length];
         }
         else if (mob.IsSleeping)
         {

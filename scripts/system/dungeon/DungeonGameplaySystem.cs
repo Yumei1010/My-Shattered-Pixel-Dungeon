@@ -414,11 +414,37 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 return (true, 1.0f, false, null, null);
             }
 
+            if (targetMob.Kind == MobKind.RatKing)
+            {
+                hero.JustMovedThroughDoor = false;
+                if (targetMob.AiState == MobAiState.Sleeping)
+                {
+                    targetMob.AiState = MobAiState.Wandering;
+                    dungeon.AppendLog(runId, "鼠王：“我没睡！……你是谁？这里全是我的宝贝！”");
+                }
+                else
+                {
+                    dungeon.AppendLog(runId, "鼠王：“别碰我的宝箱！我可是这片下水道真正的王！”");
+                }
+                dungeon.TouchMutation(runId);
+                return (true, 1.0f, false, null, null);
+            }
+
+            var wasPassiveStatue = targetMob.Kind == MobKind.Statue && targetMob.IsPassiveNpc;
+            if (wasPassiveStatue)
+            {
+                targetMob.IsPassiveNpc = false;
+                targetMob.AiState = MobAiState.Hunting;
+                targetMob.TargetCell = hero.Cell;
+                dungeon.AppendLog(runId, "_活体雕像_ 缓缓苏醒并举起了手中武器！");
+            }
+
             var equippedWeapon = hero.EquippedWeapon;
             var wasInvisible = BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
             var canSurprise = EquipmentRules.CanWeaponSurpriseAttack(equippedWeapon?.Definition, equippedWeapon?.Level ?? 0, hero.EffectiveStrength);
             var isSurprise = canSurprise
                              && (wasInvisible
+                                 || wasPassiveStatue
                                  || targetMob.AiState == MobAiState.Sleeping
                                  || !targetMob.SawHeroLastTurn
                                  || hero.JustMovedThroughDoor);
@@ -431,8 +457,49 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return (true, MathF.Max(0.20f, attackDelay), false, null, null);
         }
 
-        // 2. 地形通行性校验（允许主动踩上可见陷阱，但不可踩深渊/墙）
+        // 2. 地形通行性校验与特殊门/路障交互（锁门、水晶门、封印出口、木质路障）
         var terrain = floor.Terrain[targetCell];
+        if (terrain == TerrainType.LockedDoor)
+        {
+            if (hero.KeyRing.TryConsumeKey(floor.Depth, KeyKind.Iron))
+            {
+                floor.SetTerrain(targetCell, TerrainType.Door);
+                dungeon.AppendLog(runId, "你用本层的 _铁钥匙_ 解锁了房门。");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, targetCell, targetCell, 0, "门已解锁"));
+                dungeon.TouchMutation(runId);
+                return (true, 1.0f, false, null, null);
+            }
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "这扇门上了锁，需要本层的铁钥匙才能打开。");
+        }
+        if (terrain == TerrainType.CrystalDoor)
+        {
+            if (hero.KeyRing.TryConsumeKey(floor.Depth, KeyKind.Crystal))
+            {
+                floor.SetTerrain(targetCell, TerrainType.Empty);
+                dungeon.AppendLog(runId, "你用本层的 _水晶钥匙_ 开启了水晶门。");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, targetCell, targetCell, 0, "水晶门开"));
+                dungeon.TouchMutation(runId);
+                return (true, 1.0f, false, null, null);
+            }
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "这扇水晶门需要本层的水晶钥匙才能开启。");
+        }
+        if (terrain == TerrainType.LockedExit)
+        {
+            if (!floor.IsLocked && (!floor.IsBossFloor || floor.BossDefeated) && hero.KeyRing.TryConsumeKey(floor.Depth, KeyKind.Worn))
+            {
+                floor.SetTerrain(targetCell, TerrainType.UnlockedExit);
+                dungeon.AppendLog(runId, "你用 _磨损钥匙_ 打开了出口通道。");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, targetCell, targetCell, 0, "出口解锁"));
+                dungeon.TouchMutation(runId);
+                return (true, 1.0f, false, null, null);
+            }
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, floor.IsBossFloor && !floor.BossDefeated
+                ? "下水道之王粘咕尚未被击败，出口通道仍被封印。"
+                : "出口通道目前已被锁闭。");
+        }
+        if (terrain == TerrainType.Barricade)
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "厚实的木质路障挡住了去路，可以用火焰或解离射线烧毁它。");
+
         var tFlags = TerrainRules.GetBaseFlags(terrain);
         var canStepOn = (tFlags & TerrainFlags.Passable) != 0
                         || ((tFlags & TerrainFlags.Avoid) != 0 && (tFlags & TerrainFlags.Pit) == 0);
@@ -490,6 +557,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         TryPickupAtCell(runId, dungeon, floor, hero, targetCell, feedback);
         if (!BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))
         {
+            TryTriggerWellForHero(runId, dungeon, floor, hero, targetCell, feedback);
             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, targetCell, rng, feedback);
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, targetCell, rng, feedback);
         }
@@ -779,6 +847,19 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             foreach (var loot in mob.LootItems)
                 floor.Items.Add(GroundItemState.FromItemInstance(loot, mob.Cell));
+            mob.LootItems.Clear();
+            return;
+        }
+
+        if (mob.Kind == MobKind.Statue)
+        {
+            foreach (var loot in mob.LootItems)
+            {
+                loot.Identified = true;
+                loot.Cursed = false;
+                loot.CursedKnown = true;
+                floor.Items.Add(GroundItemState.FromItemInstance(loot, mob.Cell));
+            }
             mob.LootItems.Clear();
             return;
         }
@@ -1166,16 +1247,33 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var targetMob = FindAliveMobAt(floor, hitCell);
         if (!isMissile || targetMob is null)
         {
+            var wellAffected = targetMob is null && TryTriggerWellForItem(runId, dungeon, floor, hero, hitCell, thrown, feedback);
             floor.Items.Add(GroundItemState.FromItemInstance(thrown, hitCell));
-            dungeon.AppendLog(runId, $"你将 _{thrown.FormatDisplayNameZh(hero.Belongings.Identification)}_ 掷向了远处。");
+            if (!wellAffected)
+                dungeon.AppendLog(runId, $"你将 _{thrown.FormatDisplayNameZh(hero.Belongings.Identification)}_ 掷向了远处。");
             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
             dungeon.TouchMutation(runId);
             return (true, EquipmentRules.ThrowTime, false, null, null);
         }
 
+        if (targetMob.Kind == MobKind.RatKing)
+        {
+            floor.Items.Add(GroundItemState.FromItemInstance(thrown, hitCell));
+            dungeon.AppendLog(runId, "鼠王敏捷地侧身避开了投掷物，没有受伤。");
+            dungeon.TouchMutation(runId);
+            return (true, EquipmentRules.ThrowTime, false, null, null);
+        }
+
         if (targetMob.IsHiddenMimic)
             RevealHiddenMimic(runId, dungeon, floor, hero, targetMob, feedback);
+        if (targetMob.IsPassiveNpc)
+        {
+            targetMob.IsPassiveNpc = false;
+            targetMob.AiState = MobAiState.Hunting;
+            targetMob.TargetCell = hero.Cell;
+            dungeon.AppendLog(runId, "_活体雕像_ 受到远程攻击惊动而苏醒了！");
+        }
 
         // 命中判定（距离 1 为 0.5x，距离 >= 2 为 1.5x；融合精准/神射/狂怒之戒与隐形突袭）
         var wasInvisible = BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
@@ -1566,9 +1664,37 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         IRandomStream rng,
         List<DungeonFeedbackEvent> feedback)
     {
-        // 伪装中的拟态怪保持静止隐藏，直到被英雄触碰、攻击或施加异常状态才显形。
-        if (mob.IsHiddenMimic)
+        // 伪装中的拟态怪与待机中的活体雕像保持静止，直到被英雄触碰或攻击才苏醒。
+        if (mob.IsHiddenMimic || (mob.Kind == MobKind.Statue && mob.IsPassiveNpc))
             return 1.0f;
+
+        // 鼠王：友好无敌 NPC，沉睡时不动，唤醒后只在安全格内四处乱窜，绝不攻击英雄。
+        if (mob.Kind == MobKind.RatKing)
+        {
+            if (mob.AiState == MobAiState.Sleeping)
+                return 1.0f;
+            if (rng.NextInt(2) == 0)
+            {
+                var rpt = floor.Size.CellToPoint(mob.Cell);
+                var rdx = rng.NextInt(-1, 2);
+                var rdy = rng.NextInt(-1, 2);
+                if ((rdx != 0 || rdy != 0) && floor.Size.ContainsPoint(rpt.X + rdx, rpt.Y + rdy))
+                {
+                    var rnext = floor.Size.PointToCell(rpt.X + rdx, rpt.Y + rdy);
+                    var rTerrain = floor.Terrain[rnext];
+                    if (rnext != hero.Cell
+                        && FindAliveMobAt(floor, rnext) is null
+                        && rTerrain is not (TerrainType.Door or TerrainType.OpenDoor or TerrainType.SecretDoor)
+                        && (TerrainRules.GetBaseFlags(rTerrain) & TerrainFlags.Passable) != 0)
+                    {
+                        FaceTowards(floor.Size, mob, rnext);
+                        mob.Cell = rnext;
+                        dungeon.TouchMutation(runId);
+                    }
+                }
+            }
+            return 1.0f;
+        }
 
         // 原版 Piranha.act：离水或浮空立即暴毙并掉落神秘生肉。
         if (mob.Kind == MobKind.Piranha && (floor.Terrain[mob.Cell] != TerrainType.Water || mob.Flying))
@@ -1814,8 +1940,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, next, rng, feedback);
                             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, next, rng, feedback);
                         }
-                        if (!mob.Flying)
-                            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, next, rng, feedback);
                         dungeon.TouchMutation(runId);
                         return moveTime;
                     }
@@ -1856,6 +1980,15 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             : mob.AttackSkill;
         var dmgMin = mob.Kind == MobKind.Goo ? 1 : mob.DamageMin;
         var dmgMax = mob.Kind == MobKind.Goo ? (mob.IsEnraged ? 12 : 8) : mob.DamageMax;
+        if (mob.Kind == MobKind.Statue && mob.LootItems.Count > 0)
+        {
+            var statueWeapon = mob.LootItems[0];
+            if (statueWeapon.Definition.Category == ItemCategory.Weapon)
+            {
+                dmgMin = EquipmentRules.ComputeWeaponMin(statueWeapon.Definition, statueWeapon.Level);
+                dmgMax = EquipmentRules.ComputeWeaponMax(statueWeapon.Definition, statueWeapon.Level);
+            }
+        }
         if (isPumpedSlam)
         {
             dmgMin *= 3;
@@ -1931,6 +2064,16 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             var item = floor.Items[i];
             if (item.Cell != cell)
                 continue;
+
+            if (HeroKeyRingState.TryFromDefinitionId(item.DefinitionId, out var keyKind))
+            {
+                hero.KeyRing.AddKey(floor.Depth, keyKind, item.Quantity);
+                var keyName = ItemCatalog.Get(item.DefinitionId).NameZh;
+                dungeon.AppendLog(runId, $"拾取了本层的 _{keyName}_（已挂入钥匙环，不占背包）。");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, keyName));
+                floor.Items.RemoveAt(i);
+                continue;
+            }
 
             switch (item.DefinitionId)
             {
@@ -2032,6 +2175,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
         }
 
+        if (!data.WellSpawns.IsDefaultOrEmpty)
+        {
+            foreach (var wellSpec in data.WellSpawns)
+            {
+                state.Wells[wellSpec.Cell] = wellSpec.Kind;
+            }
+        }
+
         if (!data.HeapSpawns.IsDefaultOrEmpty)
         {
             foreach (var heapSpec in data.HeapSpawns)
@@ -2064,6 +2215,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             var actorId = actors.AllocateActorId(runId);
             var mob = MobState.Create(actorId, mobSpec.Kind, mobSpec.Cell, mobSpec.DepthScale > 0 ? mobSpec.DepthScale : depth);
             mob.IsHiddenMimic = mobSpec.HiddenMimic;
+            mob.IsPassiveNpc = mobSpec.IsPassiveNpc || mob.IsPassiveNpc;
             mob.NextBuffTickTime = initialBuffTick;
             if (!mobSpec.CarriedLoot.IsDefaultOrEmpty)
             {

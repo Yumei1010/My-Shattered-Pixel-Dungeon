@@ -397,6 +397,14 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         Items = hp.Items.Select(ToItemDto).ToList()
                     })
                     .ToList(),
+                Wells = f.Wells
+                    .OrderBy(kv => kv.Key)
+                    .Select(kv => new WellSaveDto
+                    {
+                        Cell = kv.Key,
+                        KindId = HeroKeyRingState.ToWellKindId(kv.Value)
+                    })
+                    .ToList(),
                 Mobs = f.Mobs.Values
                     .OrderBy(m => m.ActorId.Value)
                     .Select(m => new MobSaveDto
@@ -421,6 +429,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         PumpedUp = m.PumpedUp,
                         SplitGeneration = m.SplitGeneration,
                         IsHiddenMimic = m.IsHiddenMimic,
+                        IsPassiveNpc = m.IsPassiveNpc,
                         AiStateId = RunSaveCodec.ToMobAiStateId(m.AiState),
                         TargetCell = m.TargetCell,
                         SawHeroLastTurn = m.SawHeroLastTurn,
@@ -536,6 +545,14 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                                 ItemId = b.ItemId,
                                 DefinitionId = b.DefinitionId
                             };
+                        })
+                        .ToList(),
+                    Keys = hero.KeyRing.EnumerateAll()
+                        .Select(k => new KeyEntrySaveDto
+                        {
+                            Depth = k.Depth,
+                            KindId = HeroKeyRingState.ToKeyKindId(k.Kind),
+                            Count = k.Count
                         })
                         .ToList()
                 },

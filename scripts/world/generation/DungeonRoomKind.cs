@@ -29,7 +29,9 @@ public enum MobKind
     Goo = 5,
     Piranha = 6,
     Mimic = 7,
-    Wraith = 8
+    Wraith = 8,
+    Statue = 9,
+    RatKing = 10
 }
 
 public enum GroundItemKind

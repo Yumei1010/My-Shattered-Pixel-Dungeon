@@ -119,6 +119,20 @@ public sealed record HeroSaveDto
     public List<string> IdentifiedTypes { get; init; } = [];
     public IdentificationTableSaveDto? Identification { get; init; }
     public List<QuickSlotSaveDto> QuickSlots { get; init; } = [];
+    public List<KeyEntrySaveDto> Keys { get; init; } = [];
+}
+
+public sealed record KeyEntrySaveDto
+{
+    public int Depth { get; init; }
+    public string KindId { get; init; } = string.Empty;
+    public int Count { get; init; }
+}
+
+public sealed record WellSaveDto
+{
+    public int Cell { get; init; }
+    public string KindId { get; init; } = string.Empty;
 }
 
 public sealed record MobSaveDto
@@ -143,6 +157,7 @@ public sealed record MobSaveDto
     public int PumpedUp { get; init; }
     public int SplitGeneration { get; init; }
     public bool IsHiddenMimic { get; init; }
+    public bool IsPassiveNpc { get; init; }
     public string AiStateId { get; init; } = string.Empty;
     public int TargetCell { get; init; }
     public bool SawHeroLastTurn { get; init; }
@@ -211,6 +226,7 @@ public sealed record FloorSaveDto
     public List<TrapSaveDto> Traps { get; init; } = [];
     public List<PlantSaveDto> Plants { get; init; } = [];
     public List<GroundHeapSaveDto> Heaps { get; init; } = [];
+    public List<WellSaveDto> Wells { get; init; } = [];
     public List<MobSaveDto> Mobs { get; init; } = [];
     public List<GroundItemSaveDto> Items { get; init; } = [];
 }
