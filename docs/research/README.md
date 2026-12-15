@@ -17,6 +17,7 @@ R-001 已通过最小 JVM 宿主执行原版 Random / PathFinder / ShadowCaster�
 | [局外截图对照](desktop-menu-screens.md) | 2026-12-14 局外页面的原版截图与差异 |
 | [桌面 UI 与交互差异](desktop-ui-gaps.md) | 页面路径、输入结果、截图核对项与业务依赖 |
 | [参考数据清单](fixture-manifest.md) | JVM 案例、输入、哈希和比较范围 |
+| [下水道生成证据与差异清单](sewer-generation-evidence.md) | P1-01 六阶段生成样本、输入/输出哈希、源码符号、未比较字段与首个偏差 |
 | [源码文件清单](source-inventory.json) | 1,302 个 Java 文件的路径、Git blob 和大小 |
 
 ## 研究方法
