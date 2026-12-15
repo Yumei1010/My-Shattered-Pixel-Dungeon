@@ -39,7 +39,7 @@ public sealed class SewerFloorGeneratorTests
             for (var depth = 1; depth <= 5; depth++)
             {
                 var floor = SewerFloorGenerator.Generate(seed, depth);
-                Assert.Equal(TerrainType.Entrance, floor.Terrain[floor.EntranceCell]);
+                Assert.True(floor.Terrain[floor.EntranceCell] is TerrainType.Entrance or TerrainType.EntranceSp);
                 Assert.Equal(TerrainType.Exit, floor.Terrain[floor.ExitCell]);
                 Assert.NotEqual(floor.EntranceCell, floor.ExitCell);
                 Assert.True(floor.Rooms.Length >= 4);
@@ -66,6 +66,39 @@ public sealed class SewerFloorGeneratorTests
                 }
             }
         }
+    }
+
+    [Fact]
+    public void RegularFloors_UsePaintedRoomsAndReachableDistinctSpawns()
+    {
+        var sizes = new HashSet<GridSize>();
+        var finder = new GridPathfinder();
+        for (int seed = 0; seed < 250; seed++)
+        for (int depth = 1; depth <= 4; depth++)
+        {
+            var floor = SewerFloorGenerator.Generate(seed, depth);
+            sizes.Add(floor.Size);
+            Assert.Equal(floor.Size.Length, floor.TileVariance.Length);
+            Assert.Equal(floor.Size.Length, floor.Terrain.Length);
+            Assert.True(floor.Terrain[floor.EntranceCell] is TerrainType.Entrance or TerrainType.EntranceSp);
+            Assert.Equal(TerrainType.Exit, floor.Terrain[floor.ExitCell]);
+            var mask = TerrainRules.BuildPassableMask(TerrainRules.BuildFlagMap(floor.Terrain.AsSpan()));
+            var distance = finder.BuildDistanceMap(floor.Size, floor.EntranceCell, mask);
+            Assert.NotEqual(GridPathfinder.UnreachableDistance, distance[floor.ExitCell]);
+            var used = new HashSet<int> { floor.EntranceCell, floor.ExitCell };
+            foreach (var trap in floor.Traps)
+            {
+                Assert.True(used.Add(trap.Cell));
+                Assert.Equal(trap.Visible ? TerrainType.Trap : TerrainType.SecretTrap, floor.Terrain[trap.Cell]);
+            }
+            Assert.Equal(floor.Traps.Length, floor.Terrain.Count(t => t is TerrainType.Trap or TerrainType.SecretTrap));
+            foreach (int cell in floor.MobSpawns.Select(m => m.Cell).Concat(floor.GroundItems.Select(i => i.Cell)))
+            {
+                Assert.True(used.Add(cell), $"Duplicate cell {cell} at seed {seed}, depth {depth}");
+                Assert.NotEqual(GridPathfinder.UnreachableDistance, distance[cell]);
+            }
+        }
+        Assert.True(sizes.Count > 1);
     }
 
     [Fact]

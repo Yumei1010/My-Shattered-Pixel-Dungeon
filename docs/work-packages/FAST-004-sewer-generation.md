@@ -1,6 +1,32 @@
 # FAST-004 下水道生成对照
 
-2026-12-15 · 用户指定的 FAST-004A / B 手动重构，待独立复核。项目基线 `dev@9f97cc3`，原版 v4.0.3 / `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`。C（Painter）和 D（游戏接入）仍为 Planned。
+2026-12-15 · 用户指定的 FAST-004A / B 手动重构，待独立复核。项目基线 `dev@9f97cc3`，原版 v4.0.3 / `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`。C（Painter）与 D（游戏接入）已按用户指定范围开发，待独立复核。
+
+## FAST-004C 房间与环境绘制
+
+基线 `dev@ae7be88`。[SewerPainter.PaintBase](../../scripts/world/generation/SewerPainter.cs) 接收成图、Builder 返回时的同一随机流和深度。先验证拓扑和房型，再抽取陷阱预算、平移房间并打乱绘制顺序。每间房先确定未分配的共用门位，随即绘制本房，所有房间完成后再处理合并、隧道口、普通门和暗门。普通暗门要求去掉该边后仍有替代路径。前两层的教学强制暗门由调用方通过 hideEntranceDoors 明确给出。
+
+### 生产入口与随机流
+
+`SewerFloorGenerator.GenerateTerrain(floorRandom, options)` 从抽取布局形状前开始。调用方提供第 1–4 层深度、楼层特性、教学暗门开关和陷阱揭示概率。Large 影响初始房间配额。布局重试耗尽时报告形状、深度与次数。已有布局可以直接调用 `SewerPainter.PaintFloor(layout, random, options)`，此时 random 必须处于 Builder 成功返回时的位置。
+
+- [区域房间](../../scripts/world/generation/SewerPainter.Rooms.cs) 处理楼梯和普通房样式，[水路](../../scripts/world/generation/SewerPainter.Waterways.cs) 与[连接房](../../scripts/world/generation/SewerPainter.Connectors.cs) 共用线段与周边绘制。布局保留原坐标和预设门，返回的房间、门位、地形和内容使用同一网格坐标系。
+- [绘制结果](../../scripts/world/generation/PaintedSewerFloor.cs) 的 Base 保留环境处理前的地形、楼梯、绘制顺序、通道、陷阱预算和环境种子。Rooms 按房间 ID 排序并保留房型与尺寸档。Terrain 为最终地形，Traps 按格号记录种类、显隐与激活状态，Content 保留请求顺序。
+- [房内特征](../../scripts/world/generation/SewerPainter.Features.cs) 在确定植物、鱼、墓地奖励、书房奖励和宝箱等位置时记录请求。OnRoomContent 允许调用方在该位置同步消费楼层随机流，回调应暂存结果，绘制成功后再发布。默认不生成实体或抽取具体物品，涉及这些抽样的样本可能从房间阶段起就与原版分歧。
+- [环境层](../../scripts/world/generation/SewerPainter.Environment.cs) 以 EnvironmentSeed 创建独立随机流，依次绘制水、草、陷阱与装饰。[TerrainPatch](../../scripts/world/generation/TerrainPatch.cs) 负责生成和修正地形斑块。
+- 第 3 层基础输入的 5 组 JVM 样本已对照最终地形、陷阱格号和类别及楼层随机流续值。区域房型尚未逐格对照原版。
+
+### 先前基础地形对照
+
+以下数据仅覆盖扩展前的基础房版本。
+
+- [JVM 样本](../../tools/reference/generation/base-paint.txt) 使用第 3 层基础输入。探针调用 nTraps，再以未配置水草与陷阱的 SewerPainter 绘制，decorate 只读子流的首次 Long。row 按行以单字符 36 进制编码 Terrain。environmentFirst 和 next 分别记录环境子流、楼层主流的下一次 Long。REGULAR 在该子集中标记已合并的共边。
+- [托管对照](../../tests/managed/generation/SewerPainterTests.cs) 从种子运行 Builder 与 Painter。固定种子 0–100 覆盖 105,562 格、1,501 条通道。另用相同测试方法临时核对 101–1100，1,000 组通过。另验预设门、教学暗门、重复绘制隔离与不支持输入的随机流不变。
+
+```powershell
+python tools/reference/generation/replay.py
+dotnet test tests/managed --filter FullyQualifiedName~SewerPainterTests
+```
 
 ## 下水道 1–4 层的房间选择
 
@@ -111,8 +137,16 @@ dotnet test tests/managed --filter FullyQualifiedName~RectangularFloor
 
 ## 与项目实现的差异及后续门槛
 
-[SewerFloorGenerator](../../scripts/world/generation/SewerFloorGenerator.cs) 的普通层固定 32 × 32，先取 7–9 间目标，按角落放入口出口，再挖走廊并保底连通。样本 0 宽 46，样本 1 高 44。先核对可变尺寸在网格、视图和保存恢复中的传递，再接入布局，避免裁剪或重挖通道掩盖偏差。
+### FAST-004D 桌面接入
 
-- GEN-01 / 03 已对比受控输入的配额、洗牌和两种 Builder 的有序连边。下一步在相同流上核对门、合并、逐格地形和陷阱。
+[SewerFloorGenerator.Generate](../../scripts/world/generation/SewerFloorGenerator.cs) 在第 1–4 层的楼层种子作用域内调用 GenerateTerrain，使用 Normal 特性。运行时沿用生成的尺寸、楼梯与通道。第 5 层保留 Boss 竞技场，后续区域暂用旧生成器。
+
+- 运行时启用陈旧飞镖、淤泥、火焰与警报陷阱。其他类型在绘制结果保留，进入游戏时转换为失效地形。入口到出口没有可通行路线或初始怪物少于 4 只时沿当前随机流重抽，最多 32 次，不重挖通道。
+- 普通怪物和物品避开连接房、不可达格、陷阱及房内预留格。墓地、书房与环形房按可达位置分配现有掉落，优先满足金币、药剂、卷轴类别。植物、食人鱼、宝箱和拟态怪尚未实例化。
+- 2026-12-15 全量托管测试 467 项通过。[运行时用例](../../tests/managed/generation/SewerFloorGeneratorTests.cs) 覆盖种子 0–249 的四层，共 1,000 组，检查尺寸、楼梯、可达性、陷阱与出生格冲突。Godot 无头导入及桌面开局、存档、续玩、退出冒烟通过。退出时 MicrosoftDiContainer 报告 Cannot clear frozen container。
+
+### 后续对照
+
+- GEN-01 / 03 已对比受控输入的配额、洗牌和两种 Builder 的有序连边。已对照基础房的门与地形。后续按区域房型核对可合并范围、绘制消费及环境层。
 - GEN-02 / 04 补充外层失败、异常与超限注入，检查实体容器、随机栈深度和父流，失败时不交付半张图。GRID-03 另验 flags、openSpace、Trap 归属和缓存失效。
 - 完整楼层还需恢复 Level.create 前序消费、特殊与秘密房间跨层状态、feeling、掉落、生怪和物品。第 5 层 Boss 与 A-003 图集映射单独处理。现有 C# 自身确定性测试不能证明这些行为对齐。

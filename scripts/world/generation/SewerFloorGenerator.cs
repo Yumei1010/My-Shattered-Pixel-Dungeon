@@ -21,8 +21,7 @@ namespace MyShatteredPixelDungeon.scripts.world.generation;
 
 /// <summary>
 /// 无 Godot 依赖的确定性下水道楼层生成器（M1-06）：
-/// 通过 FloorSeedRules + RuleRandomContext 独立临时流生成房间环路、门/暗门、积水、高草、楼梯、初始怪物与地面拾取物，
-/// 并用 GridPathfinder 验证入口至出口必定连通。
+/// 第 1–4 层使用区域布局和 Painter，第 5 层使用 Boss 竞技场，后续区域暂用旧布局。
 /// </summary>
 public static class SewerFloorGenerator
 {
@@ -60,6 +59,9 @@ public static class SewerFloorGenerator
             IRandomStream rng = context;
             if (depth == 5)
                 return GenerateGooBossFloor(floorSeed, rng);
+
+            if (depth <= 4)
+                return GenerateRegularSewer(floorSeed, depth, rng);
 
             var terrain = new TerrainType[size.Length];
             Array.Fill(terrain, TerrainType.Wall);
@@ -102,6 +104,82 @@ public static class SewerFloorGenerator
                 [.. groundItems],
                 [.. traps],
                 IsBossFloor: false);
+        }
+    }
+
+    private static SewerFloorData GenerateRegularSewer(long seed, int depth, IRandomStream rng)
+    {
+        var finder = new GridPathfinder();
+        // 可见陷阱和暗门均可能截断安全路线。重抽整层，保留房间的墙线与地形。
+        for (int attempt = 0; attempt < 32; attempt++)
+        {
+            var floor = GenerateTerrain(rng, new(depth));
+            var map = floor.Base;
+            var size = map.Frame.Size;
+            var terrain = floor.Terrain.ToArray();
+            var traps = new List<TrapSpawnSpec>();
+            foreach (var trap in floor.Traps)
+            {
+                TrapKind? kind = trap.Kind switch
+                {
+                    SewerTrapType.Alarm => TrapKind.Alarm,
+                    SewerTrapType.Burning => TrapKind.Burning,
+                    SewerTrapType.Ooze => TrapKind.Ooze,
+                    SewerTrapType.WornDart => TrapKind.WornDart,
+                    _ => null
+                };
+                if (trap.Active && kind.HasValue)
+                    traps.Add(new(kind.Value, trap.Cell, trap.Visible));
+                else
+                    terrain[trap.Cell] = TerrainType.InactiveTrap;
+            }
+
+            var passable = TerrainRules.BuildPassableMask(TerrainRules.BuildFlagMap(terrain));
+            var distances = finder.BuildDistanceMap(size, map.EntranceCell, passable);
+            if (distances[map.ExitCell] == GridPathfinder.UnreachableDistance) continue;
+
+            var reserved = floor.Content.Select(c => c.Cell).ToHashSet();
+            foreach (var trap in traps) reserved.Add(trap.Cell);
+            for (int i = 0; i < distances.Length; i++)
+                if (passable[i] && distances[i] == GridPathfinder.UnreachableDistance) reserved.Add(i);
+
+            var rooms = floor.Rooms.Select(r => r.Bounds).ToList();
+            var spawnRooms = rooms.Where(r => r.Kind is DungeonRoomKind.Entrance
+                or DungeonRoomKind.Standard or DungeonRoomKind.Exit).ToList();
+            var mobs = GenerateMobSpawns(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, depth, rng, reserved);
+            if (mobs.Count < 4) continue;
+            var items = GenerateGroundItems(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, mobs, depth, rng, reserved);
+            AssignRoomRewards(floor, distances, items);
+            var variance = new byte[size.Length];
+            for (int i = 0; i < variance.Length; i++) variance[i] = (byte)rng.NextInt(100);
+            return new(depth, seed, size, [.. terrain], [.. variance], map.EntranceCell, map.ExitCell,
+                [.. rooms], [.. mobs], [.. items], [.. traps]);
+        }
+        throw new InvalidOperationException($"No traversable sewer floor for seed {seed}, depth {depth} after 32 attempts.");
+    }
+
+    // 房间奖励复用本层掉落配额，优先满足指定类别，避免重复投放或把必需品锁进不可达区域。
+    private static void AssignRoomRewards(PaintedSewerFloor floor, ImmutableArray<int> distances, List<GroundItemSpec> items)
+    {
+        var assigned = new HashSet<int>();
+        var occupied = floor.Traps.Select(t => t.Cell).ToHashSet();
+        foreach (var slot in floor.Content.OrderBy(c => c.Kind is RoomContentKind.StudyPrize
+                     or RoomContentKind.TombPrize or RoomContentKind.RingPrize))
+        {
+            if (distances[slot.Cell] == GridPathfinder.UnreachableDistance || occupied.Contains(slot.Cell)) continue;
+            int index = items.FindIndex(item => !assigned.Contains(item.Cell) && (slot.Kind switch
+            {
+                RoomContentKind.TombGold => item.Kind == GroundItemKind.Gold,
+                RoomContentKind.Potion => ItemCatalog.Get(item.ResolvedDefinitionId).Category == ItemCategory.Potion,
+                RoomContentKind.Scroll => ItemCatalog.Get(item.ResolvedDefinitionId).Category == ItemCategory.Scroll,
+                RoomContentKind.StudyPrize or RoomContentKind.TombPrize or RoomContentKind.RingPrize
+                    => item.Kind == GroundItemKind.Equipment,
+                _ => false
+            }));
+            if (index < 0) continue;
+            items[index] = items[index] with { Cell = slot.Cell };
+            assigned.Add(slot.Cell);
+            occupied.Add(slot.Cell);
         }
     }
 
@@ -557,9 +635,10 @@ public static class SewerFloorGenerator
         int entranceCell,
         int exitCell,
         int depth,
-        IRandomStream rng)
+        IRandomStream rng, HashSet<int>? reserved = null)
     {
         var occupied = new HashSet<int> { entranceCell, exitCell };
+        if (reserved != null) occupied.UnionWith(reserved);
         var result = new List<MobSpawnSpec>();
         var targetMobs = Math.Clamp(4 + depth, 5, 9);
         var candidateRooms = rooms.Where(r => r.Kind is not (DungeonRoomKind.Entrance or DungeonRoomKind.SecretCache)).ToList();
@@ -708,19 +787,20 @@ public static class SewerFloorGenerator
         int exitCell,
         List<MobSpawnSpec> mobSpawns,
         int depth,
-        IRandomStream rng)
+        IRandomStream rng, HashSet<int>? reserved = null)
     {
         var used = new HashSet<int> { entranceCell, exitCell };
+        if (reserved != null) used.UnionWith(reserved);
         foreach (var mob in mobSpawns)
             used.Add(mob.Cell);
 
         var items = new List<GroundItemSpec>();
 
         // 暗室优先投放升级卷轴或治疗药水作为高价值奖励。
-        var secretRoom = rooms.FirstOrDefault(r => r.Kind == DungeonRoomKind.SecretCache);
-        if (secretRoom.Width > 0)
+        var secretIndex = rooms.FindIndex(r => r.Kind == DungeonRoomKind.SecretCache);
+        if (secretIndex >= 0)
         {
-            var secretCell = size.PointToCell(secretRoom.Center);
+            var secretCell = size.PointToCell(rooms[secretIndex].Center);
             if (!used.Contains(secretCell))
             {
                 used.Add(secretCell);

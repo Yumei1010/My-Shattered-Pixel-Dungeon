@@ -1,5 +1,9 @@
 # 实现与验收台账
 
+2026-12-15 [FAST-004C 区域与环境](../work-packages/FAST-004-sewer-generation.md) 及 D 桌面接入已开发。第 1–4 层使用区域生成器。467 项托管测试、JVM 重放、Godot 导入和桌面冒烟通过。基础输入 5 组最终地形与陷阱对照通过，1,000 组游戏楼层通过可达性与放置检查。完整原版种子对齐及独立验收待完成。
+
+2026-12-15 [FAST-004C 基础地形历史结果](../work-packages/FAST-004-sewer-generation.md) 以上一阶段提交 `ae7be88` 为基线。SewerPainter.PaintBase 已支持基础房、楼梯、五种连接房、门和房间合并。101 组固定样本及另测 1,000 组基础输入逐格一致。465 项托管测试、JVM 重放、Godot 导入和桌面冒烟通过。该结果仅覆盖当时的基础地形版本。
+
 2026-12-15 [FAST-004B](../work-packages/FAST-004-sewer-generation.md) 延续用户指定的手动重构。SewerRoomFactory 负责 1–4 层的出入口和普通房选择，SewerLayoutBuilder 负责单环和双环布局。144 组分层样本、101 组基础样本及两批各 1,000 组额外输入逐项对齐到 Painter 之前。362 项托管测试、Godot 导入及桌面冒烟通过。桌面仍使用旧布局，B 包待独立验收。
 
 2026-12-15 用户指定的 [FAST-004A](../work-packages/FAST-004-sewer-generation.md) 手动重构，基线 dev `9f97cc3`。已有房间尺寸与配额、共边、无向连接、门候选和坐标平移。现有普通层复用尺寸构造，布局仍由旧生成器决定。5 组 JVM 布局作为输入验证，尚未独立验收。
