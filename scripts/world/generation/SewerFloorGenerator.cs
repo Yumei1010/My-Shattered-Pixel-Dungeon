@@ -201,13 +201,13 @@ public static class SewerFloorGenerator
         var entH = rng.NextInt(6, 8);
         var entLeft = flipX ? rng.NextInt(2, 6) : rng.NextInt(size.Width - entW - 5, size.Width - entW - 2);
         var entTop = flipY ? rng.NextInt(2, 6) : rng.NextInt(size.Height - entH - 5, size.Height - entH - 2);
-        rooms.Add(new DungeonRoom(0, DungeonRoomKind.Entrance, entLeft, entTop, entLeft + entW - 1, entTop + entH - 1));
+        rooms.Add(DungeonRoom.FromSize(0, DungeonRoomKind.Entrance, entLeft, entTop, entW, entH));
 
         var extW = rng.NextInt(6, 8);
         var extH = rng.NextInt(6, 8);
         var extLeft = flipX ? rng.NextInt(size.Width - extW - 5, size.Width - extW - 2) : rng.NextInt(2, 6);
         var extTop = flipY ? rng.NextInt(size.Height - extH - 5, size.Height - extH - 2) : rng.NextInt(2, 6);
-        rooms.Add(new DungeonRoom(1, DungeonRoomKind.Exit, extLeft, extTop, extLeft + extW - 1, extTop + extH - 1));
+        rooms.Add(DungeonRoom.FromSize(1, DungeonRoomKind.Exit, extLeft, extTop, extW, extH));
 
         var attempts = 0;
         while (rooms.Count < targetRoomCount && attempts < 240)
@@ -228,7 +228,7 @@ public static class SewerFloorGenerator
                     _ => DungeonRoomKind.Standard
                 };
 
-            var candidate = new DungeonRoom(rooms.Count, kind, left, top, left + w - 1, top + h - 1);
+            var candidate = DungeonRoom.FromSize(rooms.Count, kind, left, top, w, h);
             var overlaps = false;
             foreach (var existing in rooms)
             {

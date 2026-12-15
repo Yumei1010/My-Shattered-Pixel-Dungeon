@@ -1,0 +1,124 @@
+"""Replay the FAST-004 research cases against the pinned upstream Java tree."""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import urllib.request
+import zipfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+REV = "0fbf411d7e785c4cd99e2459d5361e2c534d65f6"
+CASES = ("0", "1", "4", "11", "86")
+SAMPLE = HERE / "sewer-depth3.txt"
+ROLLS = HERE / "room-rolls.txt"
+LAYOUTS = HERE / "layouts.txt"
+REGIONAL = HERE / "regional-layouts.txt"
+JARS = {
+    "com/badlogicgames/gdx/gdx/1.14.2": "a835710bb135c2c687723b9474d5620f8158af90a96e07ce492f6169d7eee8cc",
+    "com/badlogicgames/gdx/gdx-freetype/1.14.2": "b046fa59cae2527c18f0b308b317d5f1e85563a91832dfb69462a112b0156d11",
+    "com/badlogicgames/gdx/gdx-jnigen-loader/2.5.2": "df81f23cfd6785c52d35e108eeaa3930f559d4d2770a6102e75ca7bfa6f9f27a",
+    "com/badlogicgames/gdx-controllers/gdx-controllers-core/2.2.4": "04da67627b1a3646ef8f214c91d296742a7c05597dbc2167aaab09cbdcc77470",
+    "org/json/json/20170516": "813f37e4820f1854e8a4eb4f80df94bf1b1f2ec6c3b72692f23ab9a556256af6",
+}
+
+
+def classpath(cache):
+    cache.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for coordinate, digest in JARS.items():
+        _, name, version = coordinate.rsplit("/", 2)
+        jar = cache / f"{name}-{version}.jar"
+        if jar.exists():
+            data = jar.read_bytes()
+        else:
+            url = f"https://repo.maven.apache.org/maven2/{coordinate}/{jar.name}"
+            with urllib.request.urlopen(url, timeout=45) as response:
+                data = response.read()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise SystemExit(f"SHA-256 mismatch: {jar}")
+        if not jar.exists():
+            jar.write_bytes(data)
+        paths.append(str(jar))
+    return os.pathsep.join(paths)
+
+
+def compare(expected, actual, label):
+    if expected == actual:
+        return
+    seed = "?"
+    for line, (a, b) in enumerate(zip(expected.splitlines(), actual.splitlines()), 1):
+        if a.startswith("seed "):
+            seed = a[5:]
+        if a != b:
+            raise SystemExit(f"{label}: seed {seed}, line {line}: {a!r} != {b!r}")
+    raise SystemExit(f"{label}: length or final newline mismatch")
+
+
+def replay(source, work, cp, seeds):
+    archive = work / "source.zip"
+    modules = ["core", "SPD-classes", "services"]
+    subprocess.run(["git", "-C", source, "archive", "--format=zip", "-o", archive, REV,
+                    *(m + "/src/main/java" for m in modules)], check=True)
+    with zipfile.ZipFile(archive) as snapshot:
+        snapshot.extractall(work)
+    sources = sorted(p.relative_to(work).as_posix() for p in work.rglob("*.java"))
+    (work / "sources.txt").write_text("\n".join(sources), encoding="utf-8")
+    subprocess.run(["javac", "-J-XX:TieredStopAtLevel=1", "-encoding", "UTF-8", "-cp", cp,
+                    "-d", "classes", "@sources.txt", HERE / "SewerProbe.java",
+                    HERE / "RoomChecks.java"], cwd=work, check=True)
+    rolls = subprocess.check_output(["java", "-cp", "classes" + os.pathsep + cp, "RoomChecks"],
+                                    cwd=work, text=True, timeout=30)
+    cmd = ["java", "-cp", "classes" + os.pathsep + cp, "ProbeMain", *seeds]
+    first = subprocess.check_output(cmd, cwd=work, text=True, timeout=120)
+    compare(first, subprocess.check_output(cmd, cwd=work, text=True, timeout=120), "JVM replay")
+    layout_cmd = ["java", "-DlayoutOnly=true", "-cp", "classes" + os.pathsep + cp,
+                  "ProbeMain", *map(str, range(101))]
+    layouts = subprocess.check_output(layout_cmd, cwd=work, text=True, timeout=120)
+    compare(layouts, subprocess.check_output(layout_cmd, cwd=work, text=True, timeout=120), "Layout replay")
+    cases = [f"{seed},{depth},{mode}" for depth in range(1, 5)
+             for mode in ("normal", "large") for seed in (*range(16), 17, 22)]
+    regional_cmd = ["java", "-DlayoutOnly=true", "-Dregional=true", "-cp",
+                    "classes" + os.pathsep + cp, "ProbeMain", *cases]
+    regional = subprocess.check_output(regional_cmd, cwd=work, text=True, timeout=120)
+    compare(regional, subprocess.check_output(regional_cmd, cwd=work, text=True, timeout=120), "Regional replay")
+    return rolls, first, layouts, regional
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, default=ROOT.parent / "shattered-pixel-dungeon")
+    parser.add_argument("--cache", type=Path, default=ROOT / "artifacts/map-probe")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--generate", action="store_true")
+    mode.add_argument("--survey", action="store_true")
+    args = parser.parse_args()
+    git = ["git", "-C", args.source, "rev-parse", "HEAD"]
+    if subprocess.check_output(git, text=True).strip() != REV:
+        raise SystemExit(f"Expected upstream HEAD {REV}")
+    seeds = list(map(str, range(101))) if args.survey else CASES
+    with tempfile.TemporaryDirectory() as tmp:
+        rolls, result, layouts, regional = replay(args.source, Path(tmp), classpath(args.cache.resolve()), seeds)
+    if args.generate:
+        ROLLS.write_bytes(rolls.encode("ascii"))
+        LAYOUTS.write_bytes(layouts.encode("ascii"))
+        REGIONAL.write_bytes(regional.encode("ascii"))
+    else:
+        compare(ROLLS.read_text(encoding="ascii"), rolls, "Room rolls")
+        compare(LAYOUTS.read_text(encoding="ascii"), layouts, "Builder layouts")
+        compare(REGIONAL.read_text(encoding="ascii"), regional, "Regional layouts")
+    print("Room geometry, connection and sampling checks passed")
+    if args.survey:
+        attempts = [int(s.split()[1]) for s in result.splitlines() if s.startswith("attempts ")]
+        print(f"Retried {sum(n > 1 for n in attempts)}/{len(attempts)}, max {max(attempts)}")
+    elif args.generate:
+        SAMPLE.write_bytes(result.encode("ascii"))
+    else:
+        compare(SAMPLE.read_text(encoding="ascii"), result, "Research sample")
+    print(f"JVM replay passed for {len(seeds)} seeds")
+
+
+if __name__ == "__main__":
+    main()

@@ -164,6 +164,111 @@ public sealed class RunPersistenceTests : IDisposable
         }
     }
 
+    // FAST-004 的宽图和高图尺寸。使用合成地形，隔离生成、实体和战斗规则。
+    [Theory]
+    [InlineData(46, 21, 499, 239)]
+    [InlineData(28, 44, 199, 748)]
+    public async Task RectangularFloor_RestoresCoordinatesAndPublishesFullSnapshot(
+        int width, int height, int entrance, int exit)
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        var size = new GridSize(width, height);
+        var terrain = Enumerable.Repeat(TerrainType.Wall, size.Length).ToArray();
+        for (var y = 1; y < height - 1; y++)
+        for (var x = 1; x < width - 1; x++)
+            terrain[y * width + x] = TerrainType.Empty;
+        terrain[entrance] = TerrainType.Entrance;
+        terrain[exit] = TerrainType.Exit;
+        var marker = (height - 2) * width + width - 2;
+        terrain[marker] = TerrainType.Grass;
+        var variance = new byte[size.Length];
+        variance[marker] = 73;
+        var visibility = new FloorVisibilityState(size);
+        visibility.MarkMapped(exit);
+        var visible = new bool[size.Length];
+        visible[marker] = true;
+        visibility.ApplyCurrentFov(visible);
+
+        var writer = RunTestArchitecture.CreateWithProductionModule(store);
+        await writer.InitializeAsync();
+        try
+        {
+            var ctx = writer.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 424242L));
+            var id = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(id, RequestId.NewId()), "warrior"));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var current = dungeon.CurrentFloor;
+            var resized = new FloorRuntimeState
+            {
+                FloorId = current.FloorId, Depth = current.Depth, FloorSeed = current.FloorSeed,
+                Size = size, Terrain = terrain, TileVariance = variance,
+                EntranceCell = entrance, ExitCell = exit, Visibility = visibility
+            };
+            // 保留调度器引用的 ActorId，将开局怪物放在合成地图首个内部行。
+            foreach (var mob in current.Mobs.Values)
+            {
+                mob.Cell = width + 1 + resized.Mobs.Count;
+                resized.Mobs.Add(mob.ActorId, mob);
+            }
+            dungeon.StoreFloor(id, resized);
+            dungeon.Hero!.Cell = marker;
+            RunSaveCompletedEvent? saved = null;
+            ctx.RegisterEvent<RunSaveCompletedEvent>(e => saved = e);
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(RunRequestContext.Create(id, RequestId.NewId()), "wide"));
+            Assert.NotNull(saved);
+            Assert.True(saved.Success, saved.DiagnosticMessage);
+        }
+        finally
+        {
+            await writer.DestroyAsync();
+        }
+
+        var json = await File.ReadAllTextAsync(store.GetPrimaryPath("wide"));
+        foreach (var field in new[] { "terrain", "tileVariance", "visible", "visited", "mapped" })
+        {
+            var document = JsonNode.Parse(json)!;
+            var floor = document["dungeon"]!["floors"]![0]!;
+            floor[field]!.AsArray().RemoveAt(size.Length - 1);
+            AssertValidationRejected(document.ToJsonString());
+        }
+
+        var reader = RunTestArchitecture.CreateWithProductionModule(store);
+        await reader.InitializeAsync();
+        try
+        {
+            var ctx = reader.Context;
+            DungeonViewSnapshot? snapshot = null;
+            RunLoadCompletedEvent? loaded = null;
+            ctx.RegisterEvent<DungeonSnapshotReadyEvent>(e => snapshot = e.Snapshot);
+            ctx.RegisterEvent<RunLoadCompletedEvent>(e => loaded = e);
+            await ctx.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId(), "wide"));
+            Assert.NotNull(loaded);
+            Assert.True(loaded.Success, loaded.DiagnosticMessage);
+            Assert.NotNull(snapshot);
+            Assert.Equal(size, snapshot.Size);
+            Assert.Equal(entrance, snapshot.EntranceCell);
+            Assert.Equal(exit, snapshot.ExitCell);
+            Assert.Equal(marker, snapshot.Hero.Cell);
+            Assert.Equal(new GridPoint(width - 2, height - 2), snapshot.Size.CellToPoint(snapshot.Hero.Cell));
+            Assert.Equal(marker, snapshot.Size.PointToCell(width - 2, height - 2));
+            Assert.Equal(terrain, snapshot.Terrain.ToArray());
+            Assert.Equal(variance, snapshot.TileVariance.ToArray());
+            Assert.Equal(visible, snapshot.Visible.ToArray());
+            var restored = ctx.GetModel<DungeonModel>()!.CurrentFloor.Visibility;
+            Assert.Equal(visible, restored.CaptureVisited().ToArray());
+            Assert.True(restored.IsMapped(exit));
+            Assert.False(restored.IsMapped(marker));
+            var known = (bool[])visible.Clone();
+            known[exit] = true;
+            Assert.Equal(known, snapshot.Visited.ToArray());
+        }
+        finally
+        {
+            await reader.DestroyAsync();
+        }
+    }
+
     [Fact]
     public async Task Save02_SameDepthDifferentBranch_RemainsSeparatedAcrossSaveAndReload()
     {

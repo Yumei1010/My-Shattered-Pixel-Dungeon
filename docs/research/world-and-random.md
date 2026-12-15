@@ -66,7 +66,7 @@ R-001 的 JVM 执行与独立复放补充确认：`find` 保存的 distance 是�
 
 `RegularLevel.build` [S15]：生成入口/出口、普通/特殊/秘密/商店房间 → shuffle → Builder 失败重试，清空旧邻接/连接 → Painter 绘制。普通楼层会在 LoopBuilder 与 FigureEightBuilder 两个分支中选择，不能仅做一个“随机矩形房间连线”然后称完整复刻。
 
-房间配额、特殊房间跨层状态、必需掉落、区域 Painter、失败重试对 RNG 的消费，都是后续逐项迁移对象。本轮没有研究完 245 个 levels 文件；M1 的最小生成任务也不代表所有区域生成验收。
+[FAST-004](../work-packages/FAST-004-sewer-generation.md) 已核对下水道 1–4 层出入口和普通房抽取、两种 Builder 的重试语义及绘制顺序。特殊与秘密房间跨层状态、必需掉落、区域 Painter、失败重试对 RNG 的消费，都是后续逐项迁移对象。本轮没有研究完 245 个 levels 文件；M1 的最小生成任务也不代表所有区域生成验收。
 
 ## FOV
 

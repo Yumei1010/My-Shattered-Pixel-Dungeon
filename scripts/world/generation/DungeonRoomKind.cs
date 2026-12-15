@@ -8,7 +8,12 @@ public enum DungeonRoomKind
     WaterPool = 3,
     Overgrown = 4,
     SecretCache = 5,
-    BossArena = 6
+    BossArena = 6,
+    Tunnel = 7,
+    Bridge = 8,
+    Walkway = 9,
+    RingTunnel = 10,
+    RingBridge = 11
 }
 
 public enum MobKind

@@ -1,6 +1,6 @@
 # 来源与固定基线
 
-记录日期：2026-12-09。
+首次记录于 2026-12-09。
 
 | 来源 | 固定快照 | 本轮使用范围 |
 | --- | --- | --- |
@@ -131,3 +131,13 @@ JVM 工具从固定 Git blob 编译 9 个原版粒子类、PixelParticle 和 Col
 - HeroPreview 的护甲技能基础消耗和天赋顺序来自 actors/hero/abilities/ArmorAbility.java 与六职业的 18 个技能类。升级槽复用 resource/art/talent_button 的 2、3、4 点底图。
 - 局内第一批界面对照固定版本 4.0.3（`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`）的 scenes/InterlevelScene.java、ui/InventoryPane.java、ui/Toolbar.java 和 windows/WndHero.java。复用仓库内 splashes/sewers.jpg、interfaces 图集、resource/art 和 journal.document.intros.sewers.body。原作版权归 Oleg Dolya 和 Evan Debenham，沿用 GPL-3.0-or-later。
 - 背包物品交互对照上述 4.0.3 版本的 ui/InventoryPane.java、ui/RightClickMenu.java、windows/WndUseItem.java 和用户提供的七张物品截图。名称、说明与数值模板复用 resource/localization/zhs/items.json，图标和窗口使用项目已有资源。
+
+## FAST-004 生成研究与房间规则（2026-12-15）
+
+[下水道房间工厂](../scripts/world/generation/SewerRoomFactory.cs) 对照同一版本的 RegularLevel.initRooms、SewerLevel.standardRooms、StandardRoom、EntranceRoom、ExitRoom 与下水道各具体房型的 sizeCatProbs、minWidth、minHeight。圆池尺寸与管道门位分别依据 CircleBasinRoom.resize 和 SewerPipeRoom.canConnect。regional-layouts.txt 由 SewerProbe 调用原版房型工厂与 Builder 生成，不含特殊房间和秘密房间。
+
+[布局生成](../scripts/world/generation/SewerLayoutBuilder.cs)与[房间放置](../scripts/world/generation/RoomPlacement.cs) 对照同一固定版本的 RegularLevel.builder/build、levels/builders 下的 Builder、RegularBuilder、LoopBuilder 和 FigureEightBuilder。单环和双环共用路径规划、碰撞裁剪、分支与连边实现。布局样本由 SewerProbe 的 layoutOnly 模式在进入 Painter 时导出，使用原版随机流记录下一次 Long。
+
+[房间规则](../scripts/world/generation/SewerRoomSpec.cs)、[几何](../scripts/world/generation/DungeonRoom.cs)和[布局图](../scripts/world/generation/RoomLayout.cs) 对照下述版本的 levels/rooms/Room.java、standard/StandardRoom.java、connection/ConnectionRoom.java、SewerLevel.standardRooms 和 painters/RegularPainter.paint。项目以不可变矩形和房间 ID 表示位置与连接，单次尝试拥有图状态。
+
+[研究探针与样本](../tools/reference/generation/) 使用上表 v4.0.3 固定提交的 core、SPD-classes、services Java 源码，临时编译执行 RegularLevel.build、SewerLevel、原版 Builder 和 Painter。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。依赖版本及 SHA-256 见 replay.py，仓库不分发依赖 JAR。[样本范围与重放方式](work-packages/FAST-004-sewer-generation.md)。

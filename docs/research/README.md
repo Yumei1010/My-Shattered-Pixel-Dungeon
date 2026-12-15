@@ -2,7 +2,7 @@
 
 只读源项目：`E:/project/GitHub/shattered-pixel-dungeon`。固定版本 **4.0.3 / code 932**，提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`。
 
-R-001 已通过最小 JVM 宿主执行原版 Random / PathFinder / ShadowCaster。其余专题记录静态源码分析，具体执行证据见各专题与验收报告。
+R-001 已通过最小 JVM 宿主执行原版 Random / PathFinder / ShadowCaster。[FAST-004](../work-packages/FAST-004-sewer-generation.md) 在受控房间输入下执行原版生成。具体证据见各专题与验收报告。
 
 | 文档 | 内容 |
 | --- | --- |
