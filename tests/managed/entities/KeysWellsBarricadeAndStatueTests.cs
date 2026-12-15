@@ -65,6 +65,49 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
     }
 
     [Fact]
+    public async Task Levitation_CrossesKnownChasmAndLandsOnConnectedGround()
+    {
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 40406L));
+            var runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "warrior"));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var floor = dungeon.CurrentFloor;
+            var hero = dungeon.Hero!;
+            PrepareOpenLine(floor, hero);
+            int start = floor.EntranceCell;
+            int dx = floor.Size.CellToPoint(start).X < floor.Size.Width / 2 ? 1 : -1;
+            int gap = start + dx, island = gap + dx;
+            for (int i = 0; i < floor.Size.Length; i++) floor.SetTerrain(i, TerrainType.Wall);
+            floor.SetTerrain(start, TerrainType.Entrance);
+            floor.SetTerrain(gap, TerrainType.Chasm);
+            floor.SetTerrain(island, TerrainType.EmptySp);
+            hero.Cell = start;
+            async Task Act(HeroIntent intent) => await ctx.SendCommandAsync(
+                new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), intent));
+            await Act(HeroIntent.Wait());
+            await Act(HeroIntent.Step(dx, 0));
+            Assert.Equal(start, hero.Cell);
+            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Levitation, 3f);
+            await Act(HeroIntent.MoveTo(island));
+            Assert.Equal(gap, hero.Cell);
+            await Act(HeroIntent.Step(dx, 0));
+            Assert.Equal(island, hero.Cell);
+            await Act(HeroIntent.Wait());
+            Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation));
+            Assert.Equal(start, hero.Cell);
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+        }
+    }
+
+    [Fact]
     public async Task Keys_PickupIntoKeyRing_UnlockDoorsAndChests_ScopedByDepth()
     {
         var arch = RunTestArchitecture.CreateWithProductionModule();

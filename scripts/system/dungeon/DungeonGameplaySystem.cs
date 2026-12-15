@@ -373,7 +373,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     return ExecuteHeroStepIntoCell(runId, dungeon, floor, hero, actors, simulation, rng, intent.TargetCell, feedback);
 
                 // 远程点击：用 GridPathfinder 沿已探索或当前可达格子走出 1 步。
-                var passable = BuildHeroPassableMask(floor, intent.TargetCell);
+                var passable = BuildHeroPassableMask(floor, intent.TargetCell, BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation));
                 var nextCell = _pathfinder.GetStep(floor.Size, hero.Cell, intent.TargetCell, passable);
                 if (nextCell is not { } stepCell)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
@@ -500,9 +500,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (terrain == TerrainType.Barricade)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "厚实的木质路障挡住了去路，可以用火焰或解离射线烧毁它。");
 
-        var tFlags = TerrainRules.GetBaseFlags(terrain);
+        var tFlags = TerrainRules.GetCellFlags(floor.Size, terrain, targetCell);
         var canStepOn = (tFlags & TerrainFlags.Passable) != 0
-                        || ((tFlags & TerrainFlags.Avoid) != 0 && (tFlags & TerrainFlags.Pit) == 0);
+                        || ((tFlags & TerrainFlags.Avoid) != 0 && ((tFlags & TerrainFlags.Pit) == 0
+                            || BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation)));
         if (!canStepOn)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
 
@@ -1539,7 +1540,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
 
             // 流血 / 燃烧 / 中毒 / 苛性淤泥及持续状态结算（结合元素之戒抗性与踩水熄灭/清洗）
-            var onWater = floor.Terrain[hero.Cell] == TerrainType.Water;
+            var onWater = floor.Terrain[hero.Cell] == TerrainType.Water && !BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation);
             var elemResMult = WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings);
             for (var i = hero.Buffs.Count - 1; i >= 0; i--)
             {
@@ -1574,7 +1575,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 }
 
                 if (bRes.Expired)
+                {
                     hero.Buffs.RemoveAt(i);
+                    if (buff.Kind == BuffKind.Levitation)
+                        LandAfterLevitation(runId, dungeon, floor, hero);
+                }
             }
         }
 
@@ -2305,10 +2310,41 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         floor.Visibility.ApplyCurrentFov(visible.AsSpan());
     }
 
-    private static bool[] BuildHeroPassableMask(FloorRuntimeState floor, int targetCell)
+    // 跨层坠落尚未接入。浮空结束时若悬空或困在孤岛，沿已探索空域寻找最近可步行的落点。
+    private void LandAfterLevitation(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero)
     {
         var flags = TerrainRules.BuildFlagMap(floor.Size, floor.Terrain);
-        var mask = TerrainRules.BuildPassableMask(flags);
+        var ground = TerrainRules.BuildPassableMask(flags, allowAvoid: true);
+        for (int i = 0; i < ground.Length; i++)
+            if ((flags[i] & TerrainFlags.Pit) != 0) ground[i] = false;
+        var connected = _pathfinder.BuildDistanceMap(floor.Size, floor.EntranceCell, ground);
+        if (connected[hero.Cell] != GridPathfinder.UnreachableDistance) return;
+        var air = BuildHeroPassableMask(floor, hero.Cell, true);
+        var distance = _pathfinder.BuildDistanceMap(floor.Size, hero.Cell, air);
+        int best = -1;
+        for (int i = 0; i < ground.Length; i++)
+        {
+            if (connected[i] == GridPathfinder.UnreachableDistance || distance[i] == GridPathfinder.UnreachableDistance
+                || !air[i] || (flags[i] & TerrainFlags.Passable) == 0 || floor.Traps.ContainsKey(i)
+                || FindAliveMobAt(floor, i) != null) continue;
+            if (best < 0 || distance[i] < distance[best]) best = i;
+        }
+        if (best < 0)
+        {
+            // 关门、楼层封锁等也会隔断入口。在实地上不因此续期。
+            if ((flags[hero.Cell] & TerrainFlags.Pit) == 0) return;
+            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Levitation, 1f);
+            dungeon.AppendLog(runId, "附近没有落脚点，浮空还将维持一回合。");
+            return;
+        }
+        hero.Cell = best;
+        dungeon.AppendLog(runId, "浮空结束，你落在附近的地面上。");
+    }
+
+    private static bool[] BuildHeroPassableMask(FloorRuntimeState floor, int targetCell, bool levitating)
+    {
+        var flags = TerrainRules.BuildFlagMap(floor.Size, floor.Terrain);
+        var mask = TerrainRules.BuildPassableMask(flags, allowAvoid: levitating);
         // 仅允许沿已探索或当前可见格自动寻路，防止点击未探索黑雾泄露未知房间路径。
         for (var i = 0; i < mask.Length; i++)
         {
