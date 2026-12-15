@@ -2,7 +2,7 @@
 
 本表保留已有用例编号和预期，供任务包按范围引用。S 编号对应[原版证据](../research/source-map.md)，C 对应[迁移契约](../contracts/README.md)。具体提交的结论见[独立验收报告](README.md)，开发自测见[实现台账](../execution/implementation-status.md)。
 
-现有条目覆盖早期切片。战士完整流程、全物品、一区完整生成和交互对齐的覆盖缺口随[开发路线](../roadmap.md)分阶段补充。
+现有条目覆盖早期切片。[七阶段任务与验收](../work-packages/phases/README.md)按任务号追加 A、B 两组检查，关联本表适用用例。
 
 ## 素材定义、预览与真实接线
 

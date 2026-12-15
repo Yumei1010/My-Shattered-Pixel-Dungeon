@@ -2,15 +2,21 @@
 
 具体实现与验收状态见[实现台账](../execution/implementation-status.md)，产品顺序见[开发路线](../roadmap.md)。用户指定的手动重构按当次范围执行。
 
-## 当前任务与范围草案
+## [七阶段详细任务、依赖与验收](phases/README.md)
+
+[生成与清单](phases/p1.md) · [战士与开发环境](phases/p2.md) · [全物品](phases/p3.md) · [一区流程](phases/p4.md) · [交互与 UI](phases/p5.md) · [冻结基线](phases/p6.md) · [Godot 重构](phases/p7.md)
+
+P1–P7 的新增任务均为 Planned。下表列出现有 FAST 编号与专项材料。状态变更按单包记录。
+
+## 当前任务与专项材料
 
 | 编号或主题 | 状态 | 边界 |
 | --- | --- | --- |
 | [FAST-001 地牢视图一致性](FAST-001-view-consistency.md) | Ready | 已有维护包，按用户分派执行 |
-| FAST-002 业务一致性 | Planned | 依赖 FAST-001 验收，尚无独立任务文件 |
-| FAST-003 战士一区流程 | Planned | 依赖 FAST-002、战士与一区生物规格，尚无独立任务文件 |
+| [FAST-002 业务一致性](phases/p2.md#fast-002) | Planned | 依赖 FAST-001 验收 |
+| [FAST-003 战士一区流程](phases/p4.md#fast-003) | Planned | 经 P4-04 汇合战士、物品、任务及 Boss 路径 |
 | [FAST-004 下水道生成对照](FAST-004-sewer-generation.md) | 手动开发，待独立复核 | 已有分段对照和桌面接入记录，完整随机消费和交互仍有缺口 |
-| [全物品与一区开发环境](item-coverage.md) | Planned | 范围草案，待建立物品清单并分批拆解 |
+| [全物品与一区开发环境](item-coverage.md) | Planned | 清单由 P1-02 建立，开发入口见 P2-05，逐项实现见 P3 |
 | FAST-005 监狱 | 延后 | Godot 重构后再排期 |
 
 ## 按开发阶段查资料
