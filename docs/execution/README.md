@@ -1,6 +1,14 @@
 # 协作与交付
 
-当前由用户主导手动重构，Codex 按当次指定范围实现、检查和维护规格。产品任务可交给 Gemini neon；DeepSeek 用于用户明确分派的参考数据或独立验证。模型进程和账号由用户指定。
+## 当前交接
+
+2026-12-15 · Codex → Gemini neon。接手分支为本地 `dev`，开工时记录实际 HEAD。产品基线 `b590eeb`，七阶段拆包见 `4851a0a`。本次交接只更新文档。工作区原有未跟踪的 `export_presets.cfg` 保持原样，不纳入任务提交。
+
+- **下一包**　Gemini neon 接续 [FAST-001 地牢视图一致性](../work-packages/FAST-001-view-consistency.md)（Ready），Codex 负责独立验收。先核对[地牢投影契约](../contracts/dungeon-view-session-v1.md)与现有 DungeonPage 接收路径，再按 FV 用例实施。交付到 `docs/execution/submissions/FAST-001.md`，本次未执行该包的验收。
+- **已有进度**　[FAST-004](../work-packages/FAST-004-sewer-generation.md) 已有开发与自测记录，最近一批记录为 682 项托管测试通过。整局随机消费、跨层坠落及部分房间交互仍有缺口。独立复核需按双方实际参与的提交划分，详见[实现台账](implementation-status.md)。
+- **状态边界**　[七阶段任务](../work-packages/phases/README.md)保持 Planned。P1-01、P1-02 可优先准备研究材料。FAST-002 依赖 FAST-001 独立验收，当前不进入业务层修订。
+
+下次交接覆盖本节，历史实现、提交和验收依据分别保留在台账、交付材料与独立报告。交替分工见[项目工作约定](../../AGENTS.md)。
 
 ## 开工
 
