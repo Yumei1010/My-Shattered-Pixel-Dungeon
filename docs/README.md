@@ -5,6 +5,7 @@
 | 文档 | 用途 |
 | --- | --- |
 | [开发说明](development.md) | 环境、构建、测试、截图与生成文件 |
+| [通用架构修订提案](framework/README.md) | [地牢选型](project/project-profile.md)与[验证索引](project/verification.md)，区分现行契约与候选规则 |
 | [架构约定](architecture/README.md) | 状态归属、消息链路、线程与生命周期 |
 | [实现台账](execution/implementation-status.md) | 现有代码、提交和验收状态 |
 | [开发路线](roadmap.md) | 下水道收敛、生成对齐和后续区域 |

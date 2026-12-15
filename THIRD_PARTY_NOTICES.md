@@ -5,6 +5,11 @@ The two files under `scripts/framework/logging/` are adapted from
 commit `5edb5889410c8dfbe64b5d2997e8cb39cfea86c7`, distributed under
 [Apache License 2.0](#apache-license-20). Their namespace was changed for this project.
 
+The documents in `docs/framework/` were adapted from
+[Bladesmith-2048](https://github.com/Yumei1010/Bladesmith-2048/tree/745a54c12052e351619f8cf1af0e3c3af33c9179/docs/framework)
+under the [Apache License 2.0](#apache-license-20). Local revisions are described in the
+[framework index](docs/framework/README.md).
+
 The Ark Pixel font by TakWolf retains its separate
 [SIL Open Font License 1.1 and attribution](assets/fonts/LICENSE.txt).
 
@@ -23,7 +28,7 @@ Further source and asset provenance is maintained in [docs/provenance.md](docs/p
 
 ## Apache License 2.0
 
-The Apache-licensed logging code and fonts retain the following license.
+The Apache-licensed logging code, framework documentation and fonts retain the following license.
 
 ```text
                                  Apache License

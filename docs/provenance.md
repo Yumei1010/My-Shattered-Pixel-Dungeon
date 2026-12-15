@@ -5,6 +5,7 @@
 | 来源 | 固定快照 | 本轮使用范围 |
 | --- | --- | --- |
 | [Bladesmith-2048](https://github.com/Yumei1010/Bladesmith-2048) | `5edb5889410c8dfbe64b5d2997e8cb39cfea86c7`，本地 `feat/ui-infrastructure` | 已确认架构方向、启动接线和命令分发的参考；复用两份日志提供者源码及 Ark Pixel 字体 |
+| [Bladesmith-2048 架构文档](https://github.com/Yumei1010/Bladesmith-2048/tree/745a54c12052e351619f8cf1af0e3c3af33c9179/docs/framework) | `745a54c12052e351619f8cf1af0e3c3af33c9179`，2026-12-15 引入 | [框架目录与 28 篇专题](framework/README.md)，修改状态、模块装配、并发、恢复、设置、存档、随机、视图与维护约定。[Apache 2.0](../THIRD_PARTY_NOTICES.md#apache-license-20) |
 | 旧 My-Shattered-Pixel-Dungeon | `ed8ac492004ef830c32e27d0d408a43c45a8db34` | 仅作归档；未将旧游戏算法、未完成功能或旧知识库复制为新实现 |
 | [Shattered Pixel Dungeon](https://github.com/00-Evan/shattered-pixel-dungeon) | 本地研究副本 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，版本 4.0.3 / code 932 | 原版研究、素材和 JVM 参考数据来源；已移植模块的路径与符号见下文 |
 
