@@ -1,39 +1,82 @@
-"""Replay the FAST-004 research cases against the pinned upstream Java tree."""
+"""Replay the P1-01 / FAST-004 generation reference probes against pinned SPD 4.0.3."""
+from __future__ import annotations
+
 import argparse
+from dataclasses import dataclass
 import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import urllib.request
 import zipfile
 
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+from diff_locator import DiffLocation, locate_first_diff
+
 ROOT = HERE.parents[2]
 REV = "0fbf411d7e785c4cd99e2459d5361e2c534d65f6"
 CASES = ("0", "1", "4", "11", "86")
-SAMPLE = HERE / "sewer-depth3.txt"
-ROLLS = HERE / "room-rolls.txt"
-LAYOUTS = HERE / "layouts.txt"
-REGIONAL = HERE / "regional-layouts.txt"
-BASE_PAINT = HERE / "base-paint.txt"
-REGIONAL_PAINT = HERE / "regional-paint.txt"
-REGIONAL_ROOMS = HERE / "regional-rooms.txt"
-TILE_SHEET = HERE / "tile-sheet.txt"
-SEWER_BOSS = HERE / "sewer-boss.txt"
-SIDE_ROOMS = HERE / "side-rooms.txt"
+BASE_PAINT_FIELDS = ("seed ", "trapBudget ", "paintOrder ", "environmentFirst ", "map ", "edge ", "row ", "next ")
+
+PROBE_FILES = (
+    "SewerProbe.java",
+    "RoomChecks.java",
+    "RegionalPaintChecks.java",
+    "TileSheetChecks.java",
+    "SewerBossChecks.java",
+    "SideRoomChecks.java",
+)
+
 JARS = {
     "com/badlogicgames/gdx/gdx/1.14.2": "a835710bb135c2c687723b9474d5620f8158af90a96e07ce492f6169d7eee8cc",
     "com/badlogicgames/gdx/gdx-freetype/1.14.2": "b046fa59cae2527c18f0b308b317d5f1e85563a91832dfb69462a112b0156d11",
     "com/badlogicgames/gdx/gdx-jnigen-loader/2.5.2": "df81f23cfd6785c52d35e108eeaa3930f559d4d2770a6102e75ca7bfa6f9f27a",
-    "com/badlogicgames/gdx-controllers/gdx-controllers-core/2.2.4": "04da67627b1a3646ef8f214c91d296742a7c05597dbc2167aaab09cbdcc77470",
+    "com/badlogicgames/gdx/gdx-controllers-core/2.2.4": "04da67627b1a3646ef8f214c91d296742a7c05597dbc2167aaab09cbdcc77470",
     "org/json/json/20170516": "813f37e4820f1854e8a4eb4f80df94bf1b1f2ec6c3b72692f23ab9a556256af6",
 }
 
 
-def classpath(cache):
+@dataclass(frozen=True)
+class SampleSpec:
+    key: str
+    filename: str
+    probe_file: str
+    timeout: int
+
+
+SAMPLES: tuple[SampleSpec, ...] = (
+    SampleSpec("side-rooms", "side-rooms.txt", "SideRoomChecks.java", 120),
+    SampleSpec("room-rolls", "room-rolls.txt", "RoomChecks.java", 30),
+    SampleSpec("sewer-depth3", "sewer-depth3.txt", "SewerProbe.java", 120),
+    SampleSpec("layouts", "layouts.txt", "SewerProbe.java", 120),
+    SampleSpec("regional-layouts", "regional-layouts.txt", "SewerProbe.java", 120),
+    SampleSpec("base-paint", "base-paint.txt", "SewerProbe.java", 120),
+    SampleSpec("regional-paint", "regional-paint.txt", "RegionalPaintChecks.java", 180),
+    SampleSpec("regional-rooms", "regional-rooms.txt", "RegionalPaintChecks.java", 120),
+    SampleSpec("tile-sheet", "tile-sheet.txt", "TileSheetChecks.java", 120),
+    SampleSpec("sewer-boss", "sewer-boss.txt", "SewerBossChecks.java", 120),
+)
+SAMPLE_BY_KEY = {spec.key: spec for spec in SAMPLES}
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def normalize_ascii_lf(text: str) -> bytes:
+    return text.replace("\r\n", "\n").encode("ascii")
+
+
+def classpath(cache: Path) -> tuple[str, dict[str, str]]:
     cache.mkdir(parents=True, exist_ok=True)
-    paths = []
+    paths: list[str] = []
+    jar_hashes: dict[str, str] = {}
     for coordinate, digest in JARS.items():
         _, name, version = coordinate.rsplit("/", 2)
         jar = cache / f"{name}-{version}.jar"
@@ -43,124 +86,279 @@ def classpath(cache):
             url = f"https://repo.maven.apache.org/maven2/{coordinate}/{jar.name}"
             with urllib.request.urlopen(url, timeout=45) as response:
                 data = response.read()
-        if hashlib.sha256(data).hexdigest() != digest:
-            raise SystemExit(f"SHA-256 mismatch: {jar}")
+        actual = sha256_bytes(data)
+        if actual != digest:
+            print(f"PREFLIGHT ERROR: SHA-256 mismatch for {jar.name}: expected {digest}, got {actual}", file=sys.stderr)
+            raise SystemExit(2)
         if not jar.exists():
             jar.write_bytes(data)
         paths.append(str(jar))
-    return os.pathsep.join(paths)
+        jar_hashes[jar.name] = actual
+    return os.pathsep.join(paths), jar_hashes
 
 
-def compare(expected, actual, label):
-    if expected == actual:
-        return
-    seed = "?"
-    for line, (a, b) in enumerate(zip(expected.splitlines(), actual.splitlines()), 1):
-        if a.startswith("seed "):
-            seed = a[5:]
-        if a != b:
-            raise SystemExit(f"{label}: seed {seed}, line {line}: {a!r} != {b!r}")
-    raise SystemExit(f"{label}: length or final newline mismatch")
+def hash_source_tree(work: Path, relative_files: list[str]) -> str:
+    hasher = hashlib.sha256()
+    for rel in relative_files:
+        digest = sha256_bytes((work / rel).read_bytes())
+        hasher.update(f"{rel}\n{digest}\n".encode("utf-8"))
+    return hasher.hexdigest()
 
 
-def replay(source, work, cp, seeds):
+def compare_sample(sample_key: str, expected_text: str, actual_text: str) -> DiffLocation | None:
+    return locate_first_diff(sample_key, expected_text, actual_text)
+
+
+def _sample_command(sample_key: str, cp: str, seeds: list[str] | tuple[str, ...]) -> list[str]:
+    full_cp = "classes" + os.pathsep + cp
+    if sample_key == "side-rooms":
+        return ["java", "-cp", full_cp, "SideRoomChecks"]
+    if sample_key == "room-rolls":
+        return ["java", "-cp", full_cp, "RoomChecks"]
+    if sample_key == "sewer-depth3":
+        return ["java", "-cp", full_cp, "ProbeMain", *seeds]
+    if sample_key == "layouts":
+        return ["java", "-DlayoutOnly=true", "-cp", full_cp, "ProbeMain", *map(str, range(101))]
+    if sample_key == "regional-layouts":
+        cases = [
+            f"{seed},{depth},{mode}"
+            for depth in range(1, 5)
+            for mode in ("normal", "large")
+            for seed in (*range(16), 17, 22)
+        ]
+        return ["java", "-DlayoutOnly=true", "-Dregional=true", "-cp", full_cp, "ProbeMain", *cases]
+    if sample_key == "base-paint":
+        return ["java", "-DbasePaint=true", "-cp", full_cp, "ProbeMain", *map(str, range(101))]
+    if sample_key == "regional-paint":
+        return ["java", "-cp", full_cp, "RegionalPaintChecks", "floors"]
+    if sample_key == "regional-rooms":
+        return ["java", "-cp", full_cp, "RegionalPaintChecks", "rooms"]
+    if sample_key == "tile-sheet":
+        return ["java", "-cp", full_cp, "com.shatteredpixel.shatteredpixeldungeon.tiles.TileSheetChecks"]
+    if sample_key == "sewer-boss":
+        return ["java", "-cp", full_cp, "SewerBossChecks"]
+    raise ValueError(f"Unknown sample key: {sample_key}")
+
+
+def _postprocess(sample_key: str, raw_text: str) -> str:
+    if sample_key == "base-paint":
+        return "".join(line for line in raw_text.splitlines(keepends=True) if line.startswith(BASE_PAINT_FIELDS))
+    return raw_text
+
+
+def _run_probe_twice(spec: SampleSpec, work: Path, cp: str, seeds: list[str] | tuple[str, ...]) -> tuple[bytes, str, str]:
+    cmd = _sample_command(spec.key, cp, seeds)
+    raw1 = subprocess.check_output(cmd, cwd=work, text=True, timeout=spec.timeout)
+    raw2 = subprocess.check_output(cmd, cwd=work, text=True, timeout=spec.timeout)
+    out1 = normalize_ascii_lf(_postprocess(spec.key, raw1))
+    out2 = normalize_ascii_lf(_postprocess(spec.key, raw2))
+    h1, h2 = sha256_bytes(out1), sha256_bytes(out2)
+    if out1 != out2:
+        diff = compare_sample(spec.key, out1.decode("ascii"), out2.decode("ascii"))
+        msg = diff.format_message() if diff else f"[{spec.key}] non-deterministic replay ({h1} != {h2})"
+        print(f"NON-DETERMINISTIC REPLAY: {msg}", file=sys.stderr)
+        raise SystemExit(1)
+    return out1, h1, h2
+
+
+def replay(
+    source: Path,
+    work: Path,
+    cp: str,
+    jar_hashes: dict[str, str],
+    seeds: list[str] | tuple[str, ...],
+    selected: list[SampleSpec],
+) -> tuple[dict[str, object], dict[str, tuple[bytes, str, str]]]:
     archive = work / "source.zip"
     modules = ["core", "SPD-classes", "services"]
-    subprocess.run(["git", "-C", source, "archive", "--format=zip", "-o", archive, REV,
-                    *(m + "/src/main/java" for m in modules)], check=True)
+    subprocess.run(
+        ["git", "-C", str(source), "archive", "--format=zip", "-o", str(archive), REV, *(m + "/src/main/java" for m in modules)],
+        check=True,
+    )
     with zipfile.ZipFile(archive) as snapshot:
         snapshot.extractall(work)
     sources = sorted(p.relative_to(work).as_posix() for p in work.rglob("*.java"))
+    upstream_tree_hash = hash_source_tree(work, sources)
     (work / "sources.txt").write_text("\n".join(sources), encoding="utf-8")
-    subprocess.run(["javac", "-J-XX:TieredStopAtLevel=1", "-encoding", "UTF-8", "-cp", cp,
-                    "-d", "classes", "@sources.txt", HERE / "SewerProbe.java",
-                    HERE / "RoomChecks.java", HERE / "RegionalPaintChecks.java",
-                    HERE / "TileSheetChecks.java", HERE / "SewerBossChecks.java", HERE / "SideRoomChecks.java"], cwd=work, check=True)
-    side_cmd = ["java", "-cp", "classes" + os.pathsep + cp, "SideRoomChecks"]
-    sides = subprocess.check_output(side_cmd, cwd=work, text=True, timeout=120)
-    compare(sides, subprocess.check_output(side_cmd, cwd=work, text=True, timeout=120), "Side rooms replay")
-    rolls = subprocess.check_output(["java", "-cp", "classes" + os.pathsep + cp, "RoomChecks"],
-                                    cwd=work, text=True, timeout=30)
-    cmd = ["java", "-cp", "classes" + os.pathsep + cp, "ProbeMain", *seeds]
-    first = subprocess.check_output(cmd, cwd=work, text=True, timeout=120)
-    compare(first, subprocess.check_output(cmd, cwd=work, text=True, timeout=120), "JVM replay")
-    layout_cmd = ["java", "-DlayoutOnly=true", "-cp", "classes" + os.pathsep + cp,
-                  "ProbeMain", *map(str, range(101))]
-    layouts = subprocess.check_output(layout_cmd, cwd=work, text=True, timeout=120)
-    compare(layouts, subprocess.check_output(layout_cmd, cwd=work, text=True, timeout=120), "Layout replay")
-    cases = [f"{seed},{depth},{mode}" for depth in range(1, 5)
-             for mode in ("normal", "large") for seed in (*range(16), 17, 22)]
-    regional_cmd = ["java", "-DlayoutOnly=true", "-Dregional=true", "-cp",
-                    "classes" + os.pathsep + cp, "ProbeMain", *cases]
-    regional = subprocess.check_output(regional_cmd, cwd=work, text=True, timeout=120)
-    compare(regional, subprocess.check_output(regional_cmd, cwd=work, text=True, timeout=120), "Regional replay")
-    paint_cmd = ["java", "-DbasePaint=true", "-cp", "classes" + os.pathsep + cp,
-                 "ProbeMain", *map(str, range(101))]
-    painted = subprocess.check_output(paint_cmd, cwd=work, text=True, timeout=120)
-    compare(painted, subprocess.check_output(paint_cmd, cwd=work, text=True, timeout=120), "Base paint replay")
-    fields = ("seed ", "trapBudget ", "paintOrder ", "environmentFirst ", "map ", "edge ", "row ", "next ")
-    base = "".join(line for line in painted.splitlines(keepends=True) if line.startswith(fields))
-    reg_floor_cmd = ["java", "-cp", "classes" + os.pathsep + cp, "RegionalPaintChecks", "floors"]
-    reg_floors = subprocess.check_output(reg_floor_cmd, cwd=work, text=True, timeout=180)
-    compare(reg_floors, subprocess.check_output(reg_floor_cmd, cwd=work, text=True, timeout=180), "Regional paint replay")
-    reg_room_cmd = ["java", "-cp", "classes" + os.pathsep + cp, "RegionalPaintChecks", "rooms"]
-    reg_rooms = subprocess.check_output(reg_room_cmd, cwd=work, text=True, timeout=120)
-    compare(reg_rooms, subprocess.check_output(reg_room_cmd, cwd=work, text=True, timeout=120), "Regional rooms replay")
-    tile_cmd = ["java", "-cp", "classes" + os.pathsep + cp,
-                "com.shatteredpixel.shatteredpixeldungeon.tiles.TileSheetChecks"]
-    tile_sheet = subprocess.check_output(tile_cmd, cwd=work, text=True, timeout=120)
-    compare(tile_sheet, subprocess.check_output(tile_cmd, cwd=work, text=True, timeout=120), "Tile sheet replay")
-    boss_cmd = ["java", "-cp", "classes" + os.pathsep + cp, "SewerBossChecks"]
-    sewer_boss = subprocess.check_output(boss_cmd, cwd=work, text=True, timeout=120)
-    compare(sewer_boss, subprocess.check_output(boss_cmd, cwd=work, text=True, timeout=120), "Sewer boss replay")
-    return rolls, first, layouts, regional, base, reg_floors, reg_rooms, tile_sheet, sewer_boss, sides
+    probe_paths = [HERE / name for name in PROBE_FILES]
+    probe_hashes = {p.name: sha256_bytes(p.read_bytes()) for p in probe_paths}
+    subprocess.run(
+        [
+            "javac", "-J-XX:TieredStopAtLevel=1", "-J-Duser.language=en", "-J-Duser.country=US",
+            "-encoding", "UTF-8", "-cp", cp, "-d", "classes", "@sources.txt", *map(str, probe_paths),
+        ],
+        cwd=work,
+        check=True,
+    )
+    results: dict[str, tuple[bytes, str, str]] = {}
+    for spec in selected:
+        results[spec.key] = _run_probe_twice(spec, work, cp, seeds)
+
+    input_manifest = {
+        "upstream_commit": REV,
+        "upstream_java_count": len(sources),
+        "upstream_java_tree_sha256": upstream_tree_hash,
+        "probe_sources_sha256": probe_hashes,
+        "dependency_jars_sha256": jar_hashes,
+        "selected_samples": [spec.key for spec in selected],
+        "sewer_depth3_seeds": list(seeds),
+    }
+    input_manifest["combined_input_sha256"] = sha256_bytes(
+        json.dumps(input_manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    )
+    return input_manifest, results
 
 
-def main():
+def _parse_only(values: list[str] | None) -> list[SampleSpec]:
+    if not values:
+        return list(SAMPLES)
+    keys: list[str] = []
+    for raw in values:
+        for item in raw.split(","):
+            key = item.strip()
+            if not key:
+                continue
+            if key not in SAMPLE_BY_KEY:
+                valid = ", ".join(SAMPLE_BY_KEY)
+                print(f"PREFLIGHT ERROR: unknown sample key {key!r}; valid keys: {valid}", file=sys.stderr)
+                raise SystemExit(2)
+            if key not in keys:
+                keys.append(key)
+    return [SAMPLE_BY_KEY[k] for k in keys]
+
+
+def _write_report(path: Path | None, payload: dict[str, object]) -> None:
+    if path is None:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=ROOT.parent / "shattered-pixel-dungeon")
     parser.add_argument("--cache", type=Path, default=ROOT / "artifacts/map-probe")
+    parser.add_argument("--expected-dir", type=Path, default=HERE)
+    parser.add_argument("--only", action="append", help="Comma-separated sample keys to replay")
+    parser.add_argument("--print-hashes", action="store_true", help="Print input and per-sample SHA-256 digests")
+    parser.add_argument("--report-json", type=Path, help="Write structured replay/hash/diff report as JSON")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--generate", action="store_true")
     mode.add_argument("--survey", action="store_true")
-    args = parser.parse_args()
-    git = ["git", "-C", args.source, "rev-parse", "HEAD"]
-    if subprocess.check_output(git, text=True).strip() != REV:
-        raise SystemExit(f"Expected upstream HEAD {REV}")
-    seeds = list(map(str, range(101))) if args.survey else CASES
+    args = parser.parse_args(argv)
+
+    selected = _parse_only(args.only)
+    if args.generate and args.expected_dir.resolve() != HERE.resolve():
+        print("PREFLIGHT ERROR: --generate cannot be combined with a custom --expected-dir", file=sys.stderr)
+        raise SystemExit(2)
+
+    try:
+        actual_head = subprocess.check_output(["git", "-C", str(args.source), "rev-parse", "HEAD"], text=True).strip()
+    except subprocess.CalledProcessError as exc:
+        print(f"PREFLIGHT ERROR: unable to read git HEAD from {args.source}: {exc}", file=sys.stderr)
+        raise SystemExit(2)
+    if actual_head != REV:
+        print(f"PREFLIGHT ERROR: Expected upstream HEAD {REV}, got {actual_head}", file=sys.stderr)
+        raise SystemExit(2)
+
+    seeds: list[str] | tuple[str, ...] = list(map(str, range(101))) if args.survey else CASES
+    cp, jar_hashes = classpath(args.cache.resolve())
     with tempfile.TemporaryDirectory() as tmp:
-        rolls, result, layouts, regional, base, reg_floors, reg_rooms, tile_sheet, sewer_boss, sides = replay(
-            args.source, Path(tmp), classpath(args.cache.resolve()), seeds)
-    if args.generate:
-        SIDE_ROOMS.write_bytes(sides.encode("ascii"))
-        ROLLS.write_bytes(rolls.encode("ascii"))
-        LAYOUTS.write_bytes(layouts.encode("ascii"))
-        REGIONAL.write_bytes(regional.encode("ascii"))
-        BASE_PAINT.write_bytes(base.encode("ascii"))
-        REGIONAL_PAINT.write_bytes(reg_floors.encode("ascii"))
-        REGIONAL_ROOMS.write_bytes(reg_rooms.encode("ascii"))
-        TILE_SHEET.write_bytes(tile_sheet.encode("ascii"))
-        SEWER_BOSS.write_bytes(sewer_boss.encode("ascii"))
-    else:
-        compare(SIDE_ROOMS.read_text(encoding="ascii"), sides, "Side rooms")
-        compare(ROLLS.read_text(encoding="ascii"), rolls, "Room rolls")
-        compare(LAYOUTS.read_text(encoding="ascii"), layouts, "Builder layouts")
-        compare(REGIONAL.read_text(encoding="ascii"), regional, "Regional layouts")
-        compare(BASE_PAINT.read_text(encoding="ascii"), base, "Base paint")
-        compare(REGIONAL_PAINT.read_text(encoding="ascii"), reg_floors, "Regional paint")
-        compare(REGIONAL_ROOMS.read_text(encoding="ascii"), reg_rooms, "Regional rooms")
-        compare(TILE_SHEET.read_text(encoding="ascii"), tile_sheet, "Tile sheet")
-        compare(SEWER_BOSS.read_text(encoding="ascii"), sewer_boss, "Sewer boss")
-    print("Room, layout, base paint, regional paint, tile sheet and sewer boss checks passed (101 base + 76 regional + 41 rooms + 7 tiles + 32 boss + 128 decks + 33 room sizes + 132 side rooms + 32 mazes)")
-    if args.survey:
-        attempts = [int(s.split()[1]) for s in result.splitlines() if s.startswith("attempts ")]
+        input_manifest, results = replay(args.source, Path(tmp), cp, jar_hashes, seeds, selected)
+
+    expected_dir = args.expected_dir.resolve()
+    sample_reports: dict[str, dict[str, object]] = {}
+    first_mismatch: DiffLocation | None = None
+
+    for spec in selected:
+        actual_bytes, h1, h2 = results[spec.key]
+        expected_path = expected_dir / spec.filename
+        if args.survey and spec.key == "sewer-depth3":
+            sample_reports[spec.key] = {
+                "file": spec.filename,
+                "bytes": len(actual_bytes),
+                "run1_sha256": h1,
+                "run2_sha256": h2,
+                "matched": True,
+                "survey_only": True,
+            }
+            continue
+        if args.generate:
+            expected_path.write_bytes(actual_bytes)
+            exp_hash = sha256_bytes(expected_path.read_bytes())
+            sample_reports[spec.key] = {
+                "file": spec.filename,
+                "bytes": len(actual_bytes),
+                "run1_sha256": h1,
+                "run2_sha256": h2,
+                "expected_sha256": exp_hash,
+                "matched": True,
+            }
+            continue
+
+        if not expected_path.exists():
+            print(f"PREFLIGHT ERROR: missing expected fixture {expected_path}", file=sys.stderr)
+            raise SystemExit(2)
+        expected_bytes = expected_path.read_bytes()
+        expected_hash = sha256_bytes(expected_bytes)
+        diff = compare_sample(spec.key, expected_bytes.decode("ascii"), actual_bytes.decode("ascii"))
+        matched = diff is None and expected_bytes == actual_bytes
+        entry: dict[str, object] = {
+            "file": spec.filename,
+            "bytes": len(actual_bytes),
+            "run1_sha256": h1,
+            "run2_sha256": h2,
+            "expected_sha256": expected_hash,
+            "matched": matched,
+        }
+        if diff is not None:
+            entry["diff"] = diff.to_dict()
+            if first_mismatch is None:
+                first_mismatch = diff
+        sample_reports[spec.key] = entry
+
+    combined_output_sha256 = sha256_bytes(
+        "".join(f"{spec.filename}\n{results[spec.key][1]}\n" for spec in sorted(selected, key=lambda s: s.filename)).encode("utf-8")
+    )
+    report: dict[str, object] = {
+        "inputs": input_manifest,
+        "outputs_combined_sha256": combined_output_sha256,
+        "samples": sample_reports,
+        "matched": first_mismatch is None,
+        "first_mismatch": first_mismatch.to_dict() if first_mismatch else None,
+    }
+    _write_report(args.report_json, report)
+
+    if args.print_hashes:
+        print(f"INPUT  upstream={REV} java_files={input_manifest['upstream_java_count']} tree_sha256={input_manifest['upstream_java_tree_sha256']}")
+        print(f"INPUT  combined_sha256={input_manifest['combined_input_sha256']}")
+        for spec in selected:
+            r = sample_reports[spec.key]
+            print(
+                f"SAMPLE {spec.filename:22s} run1={r['run1_sha256']} run2={r['run2_sha256']} "
+                f"exp={r.get('expected_sha256', '-')!s} match={r['matched']}"
+            )
+        print(f"OUTPUT combined_sha256={combined_output_sha256}")
+
+    if first_mismatch is not None:
+        print(f"MISMATCH: {first_mismatch.format_message()}", file=sys.stderr)
+        raise SystemExit(1)
+
+    if not args.only:
+        print(
+            "Room, layout, base paint, regional paint, tile sheet and sewer boss checks passed "
+            "(101 base + 76 regional + 41 rooms + 7 tiles + 32 boss + 128 decks + 33 room sizes + 132 side rooms + 32 mazes)"
+        )
+    if args.survey and "sewer-depth3" in results:
+        text = results["sewer-depth3"][0].decode("ascii")
+        attempts = [int(s.split()[1]) for s in text.splitlines() if s.startswith("attempts ")]
         print(f"Retried {sum(n > 1 for n in attempts)}/{len(attempts)}, max {max(attempts)}")
-    elif args.generate:
-        SAMPLE.write_bytes(result.encode("ascii"))
-    else:
-        compare(SAMPLE.read_text(encoding="ascii"), result, "Research sample")
-    print(f"JVM replay passed for {len(seeds)} seeds")
+    if "sewer-depth3" in results:
+        print(f"JVM replay passed for {len(seeds)} seeds")
+    elif args.only:
+        print(f"JVM replay passed for {len(selected)} selected sample(s): {', '.join(s.key for s in selected)}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
