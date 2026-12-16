@@ -6,7 +6,7 @@
 
 [生成与清单](phases/p1.md) · [战士与开发环境](phases/p2.md) · [全物品](phases/p3.md) · [一区流程](phases/p4.md) · [交互与 UI](phases/p5.md) · [冻结基线](phases/p6.md) · [Godot 重构](phases/p7.md)
 
-[P1-01](../acceptance/reports/P1-01.md) 已 Accepted，[P1-02](../execution/submissions/P1-02.md) R1 已 Submitted，待复验。[P1-03 R1](../acceptance/reports/P1-03.md)、[P1-04](../acceptance/reports/P1-04.md) 经用户指定的 Codex 单人验收，均为 Accepted。[P1-05](../acceptance/reports/P1-05.md) 经用户指定的 Codex 单人复验，Accepted。[P1-07](../execution/submissions/P1-07.md) 已 Submitted，待独立复验。其余新增任务为 Planned。下表列出现有 FAST 编号与专项材料。
+[P1-01](../acceptance/reports/P1-01.md) 已 Accepted，[P1-02](../execution/submissions/P1-02.md) R1 已 Submitted，待复验。[P1-03 R1](../acceptance/reports/P1-03.md)、[P1-04](../acceptance/reports/P1-04.md) 经用户指定的 Codex 单人验收，均为 Accepted。[P1-05](../acceptance/reports/P1-05.md) 经用户指定的 Codex 单人复验，Accepted。[P1-07 R1](../acceptance/reports/P1-07.md) 经用户指定的 Codex 单人复验，Accepted。其余新增任务为 Planned。下表列出现有 FAST 编号与专项材料。
 
 ## 当前任务与专项材料
 

@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@7f0eb5c · [P1-07 R1](../acceptance/reports/P1-07.md) Accepted。用户指定 Codex 单人复验，无第二位验收人。错行坏档已修复，708 项回归与 132 项专项复验通过。P1-06 仍依赖 P2-01。保留原有 P1-02 报告与台账改动、P1-03 补充记录、export_presets.cfg 和两份 .cs.uid。
+
+### 前次交接 · P1-07
+
 2026-12-16 · dev@e72b39c · Codex 完成 [P1-07](submissions/P1-07.md)，Submitted。请 Gemini neon 独立复核 9f7cf2c、e72b39c 的 A/B。708 项托管回归和双 JVM 重放通过。跨局遗物未接入，战斗另见 P4-03。P1-06 仍依赖 P2-01。保留原有 P1-02 报告与台账改动、P1-03 补充记录、export_presets.cfg 和两份 .cs.uid。
 
 ### 前次交接 · P1-05 复验
