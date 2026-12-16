@@ -23,6 +23,41 @@ public sealed partial class SewerPainter
         return maze;
     }
 
+    private void PaintVault(GridPoint center, GridPoint door)
+    {
+        // Generator 的分类牌堆用独立子流。强化和诅咒在楼层流上，必须先于台座抽取。
+        VaultPrize Roll(VaultCategory category)
+        {
+            int level = 0;
+            if (category != VaultCategory.Artifact && _random.NextInt(3) == 0)
+                level = _random.NextInt(5) == 0 ? 2 : 1;
+            return new(category, level, _random.NextFloat() < 0.3f, false);
+        }
+
+        Span<VaultCategory> categories = [VaultCategory.Wand, VaultCategory.Ring, VaultCategory.Artifact];
+        for (int i = categories.Length - 1; i > 0; i--)
+        {
+            int j = _random.NextInt(i + 1);
+            (categories[i], categories[j]) = (categories[j], categories[i]);
+        }
+        var first = Roll(categories[0]);
+        var second = Roll(categories[1]);
+        ReadOnlySpan<GridPoint> offsets = [new(-1, -1), new(0, -1), new(1, -1), new(1, 0),
+            new(1, 1), new(0, 1), new(-1, 1), new(-1, 0)];
+        bool NearDoor(GridPoint p) => Math.Abs(p.X - door.X) <= 1 && Math.Abs(p.Y - door.Y) <= 1;
+        GridPoint a, b;
+        do
+        {
+            var delta = offsets[_random.NextInt(8)];
+            a = new(center.X + delta.X, center.Y + delta.Y);
+            b = new(center.X - delta.X, center.Y - delta.Y);
+        } while (NearDoor(a) || NearDoor(b));
+        Set(a, Pedestal);
+        Set(b, Pedestal);
+        Reserve(a, C.CrystalChest, vault: first);
+        Reserve(b, C.CrystalChest, vault: second with { Mimic = _random.NextFloat() < 0.1f });
+    }
+
     private void PaintSideRoom(DungeonRoom r, GridPoint door)
     {
         var style = Style(r.Id);
@@ -39,7 +74,7 @@ public sealed partial class SewerPainter
             _ => PassageKind.Door
         };
         _passages[key] = _passages[key] with { Kind = gate };
-        if (gate == PassageKind.LockedDoor) _bonuses.Add(B.IronKey);
+        if (gate == PassageKind.LockedDoor && style != S.CrystalVault) _bonuses.Add(B.IronKey);
         if (gate == PassageKind.CrystalDoor) _bonuses.Add(B.CrystalKey);
         if (gate == PassageKind.Barricade) _bonuses.Add(B.PotionLiquidFlame);
 
@@ -99,13 +134,9 @@ public sealed partial class SewerPainter
                 break;
             case S.CrystalVault:
                 Inset(r, 2, Empty);
-                // 宝物抽取与原版随机消费仍有差异，保留关于中心对称的八方向分布。
-                var offsets = new GridPoint[] { new(-1, -1), new(0, -1), new(1, -1), new(1, 0),
-                    new(1, 1), new(0, 1), new(-1, 1), new(-1, 0) };
-                var delta = offsets[_random.NextInt(offsets.Length)];
-                Prize(new(center.X + delta.X, center.Y + delta.Y), C.CrystalChest);
-                Prize(new(center.X - delta.X, center.Y - delta.Y), C.CrystalChest);
+                PaintVault(center, door);
                 _bonuses.Add(B.CrystalKey);
+                _bonuses.Add(B.IronKey);
                 break;
             case S.CrystalPath:
                 PaintCrystalPath(r, axis);

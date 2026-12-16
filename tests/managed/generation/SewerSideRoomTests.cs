@@ -240,6 +240,15 @@ public sealed class SewerSideRoomTests
             }
             var painted = SewerPainter.PaintBase(graph, new JavaRandomStream(seed), 3);
             Assert.Equal(0, painted.PaintOrder[0]);
+            if (style == CrystalVault)
+            {
+                var floor = SewerPainter.PaintFloor(graph, new JavaRandomStream(seed), new(3));
+                var chests = floor.Content.Where(c => c.Kind == RoomContentKind.CrystalChest).ToArray();
+                Assert.Equal(2, chests.Length);
+                Assert.All(chests, c => Assert.NotNull(c.Vault));
+                Assert.NotEqual(chests[0].Vault!.Value.Category, chests[1].Vault!.Value.Category);
+                Assert.Equal(new[] { FloorBonusSpawnKind.CrystalKey, FloorBonusSpawnKind.IronKey }, floor.FloorSpawns.ToArray());
+            }
             var gate = painted.Passages.Single(p => p.A == 0).Kind;
             var expected = row[6] switch
             {
@@ -256,15 +265,7 @@ public sealed class SewerSideRoomTests
             for (int u = bounds.InnerLeft; u <= bounds.InnerRight; u++)
                 cells.Add(digits[(int)painted.Terrain[painted.Frame.Size.PointToCell(u, v)]]);
             string actual = new(cells.ToArray());
-            if (style == CrystalVault)
-            {
-                // 原版先抽两份宝物，再抽方向。当前只核对对称台座和内外地板。
-                Assert.Equal(2, actual.Count(c => c == 'b'));
-                int first = actual.IndexOf('b'), last = actual.LastIndexOf('b');
-                Assert.Equal(actual.Length - 1, first + last);
-                Assert.Equal(row[7].Replace('b', '1'), actual.Replace('b', '1'));
-            }
-            else if (actual != row[7]) differences.Add($"{style}/{direction}");
+            if (actual != row[7]) differences.Add($"{style}/{direction}: {actual} != {row[7]}");
         }
         Assert.True(differences.Count == 0, string.Join(", ", differences));
     }

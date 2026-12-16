@@ -93,12 +93,51 @@ public static class TerrainRules
             throw new ArgumentOutOfRangeException(nameof(cell), cell, $"Cell index must be in [0, {size.Length - 1}].");
 
         var flags = GetBaseFlags(terrain);
+        // 一区的区域装饰是可燃木桶。基础 Terrain 表仍保留原始值。
+        if (terrain is TerrainType.RegionDeco or TerrainType.RegionDecoAlt)
+            flags |= TerrainFlags.Flammable;
         if (!size.IsInteriorCell(cell))
         {
             flags &= ~(TerrainFlags.Passable | TerrainFlags.Avoid);
             flags |= TerrainFlags.LosBlocking | TerrainFlags.Solid;
         }
         return flags;
+    }
+
+    // Level.cleanWalls 检查线性 NEIGHBOURS9，仅按数组上下界裁剪。
+    public static bool[] BuildDiscoverableMask(GridSize size, ReadOnlySpan<TerrainType> terrain)
+    {
+        if (!size.IsValid || terrain.Length != size.Length)
+            throw new ArgumentException("Terrain length must match grid size.", nameof(terrain));
+        var result = new bool[size.Length];
+        for (int i = 0; i < result.Length; i++)
+            result[i] = IsDiscoverable(size.Width, terrain, i);
+        return result;
+    }
+
+    public static void UpdateDiscoverable(GridSize size, ReadOnlySpan<TerrainType> terrain, Span<bool> mask, int cell)
+    {
+        if (!size.IsValid || terrain.Length != size.Length || mask.Length != size.Length)
+            throw new ArgumentException("Array lengths must match grid size.");
+        if (!size.ContainsCell(cell)) throw new ArgumentOutOfRangeException(nameof(cell));
+        for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++)
+        {
+            int index = cell + y * size.Width + x;
+            if (size.ContainsCell(index)) mask[index] = IsDiscoverable(size.Width, terrain, index);
+        }
+    }
+
+    private static bool IsDiscoverable(int width, ReadOnlySpan<TerrainType> terrain, int cell)
+    {
+        for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++)
+        {
+            int index = cell + y * width + x;
+            if ((uint)index < (uint)terrain.Length && terrain[index] is not (TerrainType.Wall or TerrainType.WallDeco))
+                return true;
+        }
+        return false;
     }
 
     public static void UpdateCellFlags(GridSize size, ReadOnlySpan<TerrainType> terrainMap, Span<TerrainFlags> flags, int cell)

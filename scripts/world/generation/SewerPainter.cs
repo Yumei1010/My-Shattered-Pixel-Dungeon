@@ -83,6 +83,8 @@ public sealed partial class SewerPainter
         return new SewerPainter(layout, random, options);
     }
 
+    private void Observe(PaintStage stage) => _options.ObserveStage?.Invoke(stage, _map);
+
     private SewerBaseMap PaintRooms()
     {
         var traps = _options.Depth == 5 ? 0 : _random.NormalIntRange(2, 3);
@@ -98,24 +100,21 @@ public sealed partial class SewerPainter
             var room = _rooms[id];
             var doors = _layout.Connections(id).Select(n => PlaceDoor(id, n)).ToArray();
             if (IsConnector(room))
-            {
                 PaintConnector(room, doors);
-                continue;
-            }
-
-            if (room.Kind is (Special or DungeonRoomKind.Secret) && Style(id) != SewerRoomStyle.RatKing)
-            {
+            else if (room.Kind is (Special or DungeonRoomKind.Secret) && Style(id) != SewerRoomStyle.RatKing)
                 PaintSideRoom(room, doors.Single());
-                continue;
+            else
+            {
+                var stairs = PaintStandard(room, doors);
+                if (room.Kind == DungeonRoomKind.Entrance) entrance = stairs;
+                if (room.Kind == DungeonRoomKind.Exit) exit = stairs;
             }
-
-            var stairs = PaintStandard(room, doors);
-            if (room.Kind == DungeonRoomKind.Entrance) entrance = stairs;
-            if (room.Kind == DungeonRoomKind.Exit) exit = stairs;
+            Observe(PaintStage.Room);
         }
 
         if (entrance < 0 || exit < 0) throw new InvalidOperationException("Missing stairs after room painting.");
         ResolvePassages(_options.Depth, _options.HideEntranceDoors);
+        Observe(PaintStage.Passages);
         return new(_frame, [.. _map], entrance, exit, [.. _order],
             [.. _passages.Values.OrderBy(p => p.A).ThenBy(p => p.B)], traps, _random.NextLong());
     }

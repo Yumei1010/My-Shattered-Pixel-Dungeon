@@ -7,9 +7,10 @@ namespace MyShatteredPixelDungeon.scripts.world.generation;
 
 public sealed partial class SewerPainter
 {
-    private void Reserve(GridPoint position, RoomContentKind kind, int amount = 0)
+    private void Reserve(GridPoint position, RoomContentKind kind, int amount = 0,
+        VaultPrize? vault = null, plants.PlantKind? seed = null)
     {
-        var request = new RoomContent(Cell(position), kind, amount);
+        var request = new RoomContent(Cell(position), kind, amount, vault, seed);
         _content.Add(request);
         _options.OnRoomContent?.Invoke(request, _random);
     }
@@ -26,7 +27,14 @@ public sealed partial class SewerPainter
         {
             var p = new GridPoint(x, y);
             Set(p, Grass);
-            Reserve(p, RoomContentKind.Plant);
+            plants.PlantKind seed;
+            int attempts = 0;
+            do
+            {
+                if (++attempts > 4096) throw new InvalidOperationException($"Plant selection exhausted in room {r.Id}.");
+                seed = plants.PlantCatalog.RollDefaultSeed(_random);
+            } while (seed == plants.PlantKind.Firebloom);
+            Reserve(p, RoomContentKind.Plant, seed: seed);
         }
         if (Math.Max(r.Width, r.Height) < 9) Plant(c.X, c.Y);
         else if (Math.Min(r.Width, r.Height) >= 11)
@@ -58,11 +66,18 @@ public sealed partial class SewerPainter
         Inset(r, 3, Water);
         int count = (Math.Min(r.Width, r.Height) - 4) / 3;
         var fish = new HashSet<GridPoint>();
-        for (int attempt = 0; fish.Count < count; attempt++)
+        while (fish.Count < count)
         {
-            if (attempt >= 4096) throw new InvalidOperationException($"Aquarium placement exhausted in room {r.Id}.");
-            var p = PickPoint(r, 3);
-            if (fish.Add(p)) Reserve(p, RoomContentKind.Piranha);
+            // Piranha.random 在选格前决定变体，重选位置不重抽。
+            var kind = _random.NextFloat() < 1f / 50 ? RoomContentKind.PhantomPiranha : RoomContentKind.Piranha;
+            GridPoint p;
+            int attempts = 0;
+            do
+            {
+                if (++attempts > 4096) throw new InvalidOperationException($"Aquarium placement exhausted in room {r.Id}.");
+                p = PickPoint(r, 3);
+            } while (!fish.Add(p));
+            Reserve(p, kind);
         }
     }
 
@@ -78,7 +93,9 @@ public sealed partial class SewerPainter
             int other = 2 + _random.NextInt(Math.Min(w, h) - 2);
             var position = w > h ? new GridPoint(r.Left + along, r.Top + other)
                                  : new GridPoint(r.Left + other, r.Top + along);
-            Reserve(position, i == prize ? RoomContentKind.TombPrize : RoomContentKind.TombGold);
+            if (i == prize) Reserve(position, RoomContentKind.TombPrize);
+            else Reserve(position, RoomContentKind.TombGold,
+                _random.IntRange(30 + 10 * _options.Depth, 60 + 20 * _options.Depth));
         }
     }
 

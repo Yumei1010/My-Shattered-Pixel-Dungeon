@@ -141,9 +141,12 @@ public static class PlantCatalog
     /// <summary>
     /// 按原版 Generator.Category.SEED.defaultProbs（10 种常见种子各权重 2，星花权重 1，腐莓权重 0）随机抽取一种标准植物。
     /// </summary>
-    public static PlantKind RollStandardPlant(IRandomStream rng)
+    public static PlantKind RollStandardPlant(IRandomStream rng) => FromWeight(rng.NextInt(21));
+
+    internal static PlantKind RollDefaultSeed(IRandomStream rng) => FromWeight((int)rng.NextFloat(21));
+
+    private static PlantKind FromWeight(int roll)
     {
-        var roll = rng.NextInt(21);
         return roll switch
         {
             < 2 => PlantKind.Sungrass,

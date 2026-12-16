@@ -253,10 +253,11 @@ public static partial class SewerFloorGenerator
                         && (TerrainRules.GetBaseFlags(terrain[slot.Cell]) & TerrainFlags.Passable) != 0
                         && plantCells.Add(slot.Cell))
                     {
-                        plants.Add(new PlantSpawnSpec(PlantCatalog.RollStandardPlant(rng), slot.Cell));
+                        plants.Add(new PlantSpawnSpec(slot.Seed ?? throw new InvalidOperationException("Missing plant seed."), slot.Cell));
                     }
                     break;
 
+                case RoomContentKind.PhantomPiranha: // P1-06 接入变体前沿用食人鱼实体。
                 case RoomContentKind.Piranha:
                     if (terrain[slot.Cell] == TerrainType.Water && mobCells.Add(slot.Cell))
                     {
@@ -295,7 +296,7 @@ public static partial class SewerFloorGenerator
                 case RoomContentKind.TombGold:
                     if (distances[slot.Cell] != GridPathfinder.UnreachableDistance && heapCells.Add(slot.Cell))
                     {
-                        var tombGold = new GroundItemSpec(GroundItemKind.Gold, rng.NextInt(15, 45), slot.Cell, ItemDefinitionId.Gold, 0, true, false);
+                        var tombGold = new GroundItemSpec(GroundItemKind.Gold, slot.Amount, slot.Cell, ItemDefinitionId.Gold, 0, true, false);
                         heaps.Add(new GroundHeapSpec(GroundHeapKind.Tomb, slot.Cell, [tombGold]));
                         occupied.Add(slot.Cell);
                     }

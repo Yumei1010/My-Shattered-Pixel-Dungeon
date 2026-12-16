@@ -417,6 +417,7 @@ public sealed class GroundItemState
 public sealed class FloorRuntimeState
 {
     private TerrainFlags[]? _flagsCache;
+    private bool[]? _discoverableCache;
     private bool[]? _openSpaceCache;
 
     public required FloorId FloorId { get; init; }
@@ -454,6 +455,8 @@ public sealed class FloorRuntimeState
         if (terrain is TerrainType.Water or TerrainType.Chasm || (TerrainRules.GetBaseFlags(terrain) & TerrainFlags.Solid) != 0)
             Plants.Remove(cell);
 
+        if (_discoverableCache is not null)
+            TerrainRules.UpdateDiscoverable(Size, Terrain, _discoverableCache, cell);
         if (_flagsCache is not null)
         {
             TerrainRules.UpdateCellFlags(Size, Terrain, _flagsCache, cell);
@@ -476,10 +479,14 @@ public sealed class FloorRuntimeState
         return _openSpaceCache;
     }
 
+    public ReadOnlySpan<bool> GetCachedDiscoverable() =>
+        _discoverableCache ??= TerrainRules.BuildDiscoverableMask(Size, Terrain);
+
     public void InvalidateTerrainCache()
     {
         _flagsCache = null;
         _openSpaceCache = null;
+        _discoverableCache = null;
         TerrainCacheVersion++;
     }
 }

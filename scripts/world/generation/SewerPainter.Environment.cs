@@ -40,6 +40,7 @@ public sealed partial class SewerPainter
         foreach (var cell in EligibleCells(Water))
             if (lake[cell]) _map[cell] = Water;
 
+        Observe(PaintStage.Water);
         float grassFill = _options.Depth == 5 ? 0.20f : feeling == SewerFeeling.Grass ? 0.80f : 0.20f;
         var grass = TerrainPatch.Create(Width, Height, grassFill, 4, rng);
         var occupied = _content.Where(c => c.Kind != RoomContentKind.Plant).Select(c => c.Cell).ToHashSet();
@@ -53,8 +54,11 @@ public sealed partial class SewerPainter
             _map[cell] = !occupied.Contains(cell) && rng.NextFloat() < count / 12f ? HighGrass : Grass;
         }
 
+        Observe(PaintStage.Grass);
         ScatterTraps(rng, budget);
+        Observe(PaintStage.Traps);
         Decorate(rng);
+        Observe(PaintStage.Decoration);
     }
 
     private void ScatterTraps(IRandomStream rng, int requested)

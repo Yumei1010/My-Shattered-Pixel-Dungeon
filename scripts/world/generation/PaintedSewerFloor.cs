@@ -21,7 +21,8 @@ public enum RoomContentKind
     GooBoss, RatKing, RatKingGold,
     LockedChest, CrystalChest, SkeletonHeap, WellHealth, WellAwareness, AnimatedStatue,
     WeaponOrArmor, MissileItem, FoodItem, GoldPile, GoldenKey, CrystalKey,
-    AlchemyPot, SacrificeAltar, SentryTurret, DistantWell, SungrassPlant, StarflowerPlant, SeedPod, DewCatcher, BlandfruitBush
+    AlchemyPot, SacrificeAltar, SentryTurret, DistantWell, SungrassPlant, StarflowerPlant, SeedPod, DewCatcher, BlandfruitBush,
+    PhantomPiranha
 }
 
 public enum FloorBonusSpawnKind
@@ -36,15 +37,23 @@ public enum FloorBonusSpawnKind
     PotionHaste
 }
 
-public readonly record struct RoomContent(int Cell, RoomContentKind Kind, int Amount = 0);
+public enum VaultCategory { Wand, Ring, Artifact }
 
-/// <summary>内容生成方可在原房间的抽样位置接续物品与实体随机消费。未提供时只记录位置和类别。</summary>
+public readonly record struct VaultPrize(VaultCategory Category, int Level, bool Cursed, bool Mimic);
+
+public readonly record struct RoomContent(int Cell, RoomContentKind Kind, int Amount = 0,
+    VaultPrize? Vault = null, plants.PlantKind? Seed = null);
+
+public enum PaintStage { Room, Passages, Water, Grass, Traps, Decoration }
+
+/// <summary>内容回调仅用于同步抽样，不能发布实体。成功返回的 Content 才可用于放置。</summary>
 public sealed record SewerPaintOptions(
     int Depth,
     SewerFeeling Feeling = SewerFeeling.Normal,
     bool HideEntranceDoors = false,
     float TrapRevealChance = 0,
-    Action<RoomContent, IRandomStream>? OnRoomContent = null)
+    Action<RoomContent, IRandomStream>? OnRoomContent = null,
+    Action<PaintStage, ReadOnlySpan<TerrainType>>? ObserveStage = null)
 {
     internal void Validate(bool allowBossDepth = false)
     {

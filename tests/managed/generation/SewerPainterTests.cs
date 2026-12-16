@@ -98,8 +98,7 @@ public sealed class SewerPainterTests
         Assert.Equal(before, rng.Capture());
     }
 
-    [Fact]
-    public void GEN04_ContentCallbackFailure_LeavesInputLayoutAndParentRandomScopeIntact()
+    private static RoomLayout SuspiciousChestLayout()
     {
         // 构造含 SuspiciousChestRoom 的最小合法布局，确保绘制中触发 OnRoomContent 回调。
         var layout = new RoomLayout(1);
@@ -110,6 +109,39 @@ public sealed class SewerPainterTests
         Assert.True(layout.TryConnect(0, 1));
         Assert.True(layout.TryConnect(1, 2));
 
+        return layout;
+    }
+
+    [Fact]
+    public void GEN04_LatePaintFailureDoesNotPublishReservationsOrDuplicateThemOnRetry()
+    {
+        var layout = SuspiciousChestLayout();
+        var published = new List<RoomContent>();
+        int requests = 0;
+        void Paint(bool fail)
+        {
+            var result = SewerPainter.PaintFloor(layout, new JavaRandomStream(9999), new(3,
+                OnRoomContent: (_, _) => requests++,
+                ObserveStage: (stage, _) =>
+                {
+                    if (fail && stage == PaintStage.Decoration)
+                        throw new InvalidOperationException("Decoration failed.");
+                }));
+            published.AddRange(result.Content);
+        }
+        var error = Assert.Throws<InvalidOperationException>(() => Paint(true));
+        Assert.Equal("Decoration failed.", error.Message);
+        Assert.Equal(1, requests);
+        Assert.Empty(published);
+        Paint(false);
+        Assert.Equal(2, requests);
+        Assert.Single(published);
+    }
+
+    [Fact]
+    public void GEN04_ContentCallbackFailure_LeavesInputLayoutAndParentRandomScopeIntact()
+    {
+        var layout = SuspiciousChestLayout();
         var ctx = new RuleRandomContext(7777L);
         var beforeStack = ctx.CaptureStack();
 

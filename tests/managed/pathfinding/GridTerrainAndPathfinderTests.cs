@@ -162,6 +162,40 @@ public sealed class GridTerrainAndPathfinderTests
     }
 
     [Fact]
+    public void GRID03_LocalEditsMatchRebuildIncludingWallDiscoveryAndSewerBarrels()
+    {
+        var size = new GridSize(7, 7);
+        var floor = new FloorRuntimeState
+        {
+            FloorId = FloorId.Create(3), Depth = 3, FloorSeed = 1, Size = size,
+            Terrain = Enumerable.Repeat(TerrainType.Wall, size.Length).ToArray(),
+            TileVariance = new byte[size.Length], EntranceCell = 8, ExitCell = 40,
+            Visibility = new FloorVisibilityState(size)
+        };
+        Assert.DoesNotContain(true, floor.GetCachedDiscoverable().ToArray());
+        int center = size.PointToCell(3, 3);
+        floor.SetTerrain(center, TerrainType.Door);
+        Assert.Equal(9, floor.GetCachedDiscoverable().ToArray().Count(value => value));
+        _ = floor.GetCachedOpenSpace();
+        foreach (int cell in new[] { center, 0, 6, 42, 48, 8, 9, 15, 16 })
+        foreach (var tile in new[] { TerrainType.SecretDoor, TerrainType.Door, TerrainType.OpenDoor,
+                     TerrainType.Water, TerrainType.SecretTrap, TerrainType.Trap, TerrainType.InactiveTrap,
+                     TerrainType.RegionDeco, TerrainType.RegionDecoAlt, TerrainType.WallDeco, TerrainType.Wall })
+        {
+            floor.SetTerrain(cell, tile);
+            var flags = TerrainRules.BuildFlagMap(size, floor.Terrain);
+            Assert.Equal(flags, floor.GetCachedFlags().ToArray());
+            Assert.Equal(TerrainRules.BuildOpenSpaceMask(size, flags), floor.GetCachedOpenSpace().ToArray());
+            Assert.Equal(TerrainRules.BuildDiscoverableMask(size, floor.Terrain), floor.GetCachedDiscoverable().ToArray());
+            if (tile is TerrainType.RegionDeco or TerrainType.RegionDecoAlt)
+                Assert.True(flags[cell].HasFlag(TerrainFlags.Flammable));
+        }
+        floor.Terrain[center] = TerrainType.Water;
+        floor.InvalidateTerrainCache();
+        Assert.True(floor.GetCachedDiscoverable()[center]);
+    }
+
+    [Fact]
     public void PATH01To04_All22UpstreamR001PathCasesMatchExpectedOrSafeQueueGuard()
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(FixturePath("shattered", "4.0.3", "path", "cases.json")));

@@ -88,19 +88,64 @@ public sealed class RegionalSewerPainterTests
             return;
         }
 
-        var floor = SewerPainter.PaintFloor(layout, rng, new SewerPaintOptions(depth, feeling, hideEntrance, trapRevealChance));
-        if (hasNext)
+        var check = PaintChecks[label];
+        var hashes = check[2].Split(',');
+        int phase = 0;
+        void CheckStage(PaintStage stage, ReadOnlySpan<TerrainType> map)
         {
-            AssertFloorMatches(label, rows, floor, rng, checkNext: true);
-            AssertContentPositions(label, rows, floor);
-            return;
+            int hash = 1;
+            foreach (var tile in map) hash = unchecked(31 * hash + (int)tile);
+            Assert.True(int.Parse(hashes[++phase]) == hash, $"{label} step {phase} ({stage}) differs from JVM.");
+        }
+        var requests = new Queue<string>(check.Skip(3));
+        void CheckRequest(RoomContent request, IRandomStream stream)
+        {
+            var parts = requests.Dequeue().Split('@');
+            var kind = parts[0].Split(':');
+            string actual = request.Kind switch
+            {
+                RoomContentKind.Plant => $"Plant={request.Seed}",
+                RoomContentKind.TombGold => $"TombGold={request.Amount}",
+                RoomContentKind.Piranha or RoomContentKind.PhantomPiranha => $"Piranha={request.Kind}",
+                _ => request.Kind.ToString()
+            };
+            Assert.Equal(kind[0], actual);
+            Assert.Equal(int.Parse(parts[1]), request.Cell);
+            // 只重放 JVM 外部物品牌堆和拟态怪奖励的父流步数，不回填位置或地形。
+            if (kind.Length == 2)
+            {
+                Assert.True(request.Kind is RoomContentKind.TombPrize or RoomContentKind.Mimic);
+                for (int i = int.Parse(kind[1]); i > 0; i--) stream.NextInt();
+            }
+            Assert.Equal(ulong.Parse(parts[2]), Convert.ToUInt64(rng.Capture().AdvanceCountHex, 16));
         }
 
-        // Content-RNG rooms (Plants / Aquarium / GrassyGrave) consume external Generator/Piranha RNG in JVM,
-        // which shifts subsequent room door placement and environment rolls. Verify the room's own terrain,
-        // merge behavior, and content slot structure directly.
-        AssertContentRoomStructure(label, rows, floor);
+        var floor = SewerPainter.PaintFloor(layout, rng,
+            new SewerPaintOptions(depth, feeling, hideEntrance, trapRevealChance, CheckRequest, CheckStage));
+        Assert.Equal(hashes.Length - 1, phase);
+        Assert.Empty(requests);
+        AssertFloorMatches(label, rows, floor, rng, checkNext: false);
+        AssertContentPositions(label, rows, floor);
+        Assert.Equal(long.Parse(check[1]), rng.NextLong());
+        if (hasNext) Assert.Equal(rows.Single(r => r[0] == "next")[1], check[1]);
+
+        var size = floor.Base.Frame.Size;
+        var terrain = floor.Terrain.AsSpan();
+        var flags = TerrainRules.BuildFlagMap(size, terrain);
+        var open = TerrainRules.BuildOpenSpaceMask(size, flags);
+        var discoverable = TerrainRules.BuildDiscoverableMask(size, terrain);
+        var bytes = new byte[2 * size.Length];
+        for (int i = 0; i < size.Length; i++)
+        {
+            bytes[2 * i] = (byte)flags[i];
+            bytes[2 * i + 1] = (byte)((open[i] ? 1 : 0) | (discoverable[i] ? 2 : 0));
+        }
+        Assert.Equal(hashes[0], Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant());
     }
+
+    private static readonly Dictionary<string, string[]> PaintChecks =
+        File.ReadLines(Path.Combine(AppContext.BaseDirectory, "generation", "paint-checks.txt"))
+            .Select(line => line.Split(' ')).ToDictionary(row => row[0]);
 
     private static void AssertFloorMatches(string label, string[][] rows, PaintedSewerFloor floor,
         JavaRandomStream rng, bool checkNext)
@@ -188,66 +233,6 @@ public sealed class RegionalSewerPainterTests
         var expectedEntities = expectedHeaps.Concat(expectedMobs).Order().ToArray();
         var actualEntities = floor.Content.Where(c => c.Kind != RoomContentKind.Plant).Select(c => c.Cell).Order().ToArray();
         Assert.Equal(expectedEntities, actualEntities);
-    }
-
-    private static void AssertContentRoomStructure(string label, string[][] rows, PaintedSewerFloor floor)
-    {
-        var mapRow = rows.Single(r => r[0] == "map");
-        int width = int.Parse(mapRow[1]), height = int.Parse(mapRow[2]);
-        Assert.Equal(width, floor.Base.Frame.Size.Width);
-        Assert.Equal(height, floor.Base.Frame.Size.Height);
-
-        var expectedTerrain = rows.Where(r => r[0] == "row").Select(r => r[1]).ToArray();
-        foreach (var paintedRoom in floor.Rooms)
-        {
-            if (paintedRoom.Spec.Style is SewerRoomStyle.Plants or SewerRoomStyle.Aquarium or SewerRoomStyle.GrassyGrave)
-            {
-                var r = paintedRoom.Bounds;
-                for (int y = r.InnerTop; y <= r.InnerBottom; y++)
-                for (int x = r.InnerLeft; x <= r.InnerRight; x++)
-                {
-                    char expected = expectedTerrain[y][x];
-                    char actual = Radix62[(int)floor.Terrain[y * width + x]];
-                    // Aquarium outer ring is Empty (can receive env water/grass/traps/deco), inner rings are EmptySp/Water.
-                    if (paintedRoom.Spec.Style == SewerRoomStyle.Aquarium
-                        && (x == r.InnerLeft || x == r.InnerRight || y == r.InnerTop || y == r.InnerBottom))
-                        continue;
-                    Assert.True(expected == actual,
-                        $"{label}: interior ({x},{y}) in {paintedRoom.Spec.Style} expected '{expected}', got '{actual}'");
-                }
-            }
-        }
-
-        if (label is "merge_plants_plants" or "merge_plants_grave" or "merge_grave_grave")
-        {
-            var mergeEdge = floor.Base.Passages.Single(p => p.A == 2 && p.B == 3);
-            Assert.Equal(PassageKind.Merged, mergeEdge.Kind);
-            var r2 = floor.Rooms.Single(r => r.Bounds.Id == 2).Bounds;
-            for (int y = r2.InnerTop; y <= r2.InnerBottom; y++)
-                Assert.Equal(TerrainType.Grass, floor.Terrain[y * width + r2.Right]);
-        }
-
-        if (label == "suspicious_mimic")
-        {
-            var chestRoom = floor.Rooms.Single(r => r.Spec.Style == SewerRoomStyle.SuspiciousChest).Bounds;
-            var mimic = Assert.Single(floor.Content);
-            Assert.Equal(RoomContentKind.Mimic, mimic.Kind);
-            Assert.Equal(TerrainType.Pedestal, floor.Terrain[mimic.Cell]);
-            Assert.Equal(int.Parse(rows.Single(r => r[0] == "mob")[1]), mimic.Cell);
-            return;
-        }
-
-        var expectedPlants = rows.Where(r => r[0] == "plant").Select(r => int.Parse(r[1])).Order().ToArray();
-        var actualPlants = floor.Content.Where(c => c.Kind == RoomContentKind.Plant).Select(c => c.Cell).Order().ToArray();
-        Assert.Equal(expectedPlants, actualPlants);
-
-        var expectedMobs = rows.Count(r => r[0] == "mob");
-        var actualPiranhas = floor.Content.Count(c => c.Kind == RoomContentKind.Piranha);
-        Assert.Equal(expectedMobs, actualPiranhas);
-
-        var expectedGraves = rows.Count(r => r[0] == "heap" && r[2] == "TOMB");
-        var actualGraves = floor.Content.Count(c => c.Kind is RoomContentKind.TombGold or RoomContentKind.TombPrize);
-        Assert.Equal(expectedGraves, actualGraves);
     }
 
     private static string EncodeRow(IReadOnlyList<TerrainType> terrain, int width, int y)
