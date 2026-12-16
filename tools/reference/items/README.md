@@ -15,7 +15,14 @@
 | `item-catalog.json` | 规范机器可读物品与配方清单（372 类 = 287 `Catalog` + 17 `Catalog` 外 + 68 排除；+30 变体 = 334 条可游玩条目；41 配方；23 非炼金转化；48 修饰器；88 C# ID 映射） |
 | `verify_catalog.py` | 严格只读验证器：核对 `REF-01` 固定提交与 1,306 Java 树哈希、`ItemCatalogProbe.java` 哈希、依赖 JAR 哈希、双次独立 JVM 探针重放、`probe-snapshot.json` 哈希、双向引用完整性、权重驱动随机产出与商店来源语义、68 项排除审计、88 项 C# ID 一对一映射及 `REF-03` 来源分类，并内置 `--report-json` 路径冲突/别名守卫 |
 | `test_catalog.py` | 离线 `unittest` 回归套件，覆盖 `P1-02-A` 全量校验、零权重随机产出排除与 `Sungrass` 正例、`HolyDart`/`HealingDart` 行为分支、`P1-02-B` 三类注入篡改（删除产物、重复 ID、缺失/不匹配源码）、68 项排除审计、`REF-01` 错误 `HEAD`/树哈希、`REF-02` 双次 JVM 不一致、构建器 `--check` 与 `--report-json` 路径别名守卫 |
+| `audit_actions.py` | 从固定 Git 归档提取 51 个有动作增删的 Java 方法，沿冻结 JVM 父类链检查 334 条记录，独立于生成器的动作规则表 |
 | `README.md` | 本目录文件清单、使用方式、确定性检查与退出码说明 |
+
+## 动作核对
+
+`behavior.actions` 汇总不同状态下的动作。`action_conditions` 记录装备、职业、等级、充能、免疫及任务条件。先运行 `python tools/reference/items/audit_actions.py` 检查原版动作名和继承，再用下列核验器检查条件和引用。可用 `--catalog` 指定临时副本。差异退出 1，逐行输出条目和动作。
+
+源码检查限固定版本的字面量增删语句，跳过通用 DROP 和 THROW，保留矿层外镐的动作，过滤已祝福十字架的 BLESS。灵能短弓与投掷武器移除了装备入口。检查不执行游戏菜单，动态条件由源码复核和离线反例覆盖。
 
 ## 常用命令
 

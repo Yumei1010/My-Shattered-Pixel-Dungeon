@@ -578,7 +578,7 @@ def build_catalog(snapshot: dict[str, object], blobs: dict[str, str], csharp_par
                         "p3_owner": p3_owner,
                         "secondary_p3_owners": sec_owners,
                         "acquisition": acq,
-                        "behavior": build_entry_behavior(cls_name, category, snap_item, vspec),
+                        "behavior": build_entry_behavior(snap_by_class, cls_name, category, snap_item, vspec),
                         "lifecycle": build_entry_lifecycle(cls_name, snap_item, vspec),
                         "evidence": {
                             "source_category": "source-derived" if is_var else "jvm-executed",
@@ -611,7 +611,7 @@ def build_catalog(snapshot: dict[str, object], blobs: dict[str, str], csharp_par
                     "p3_owner": p3_owner,
                     "secondary_p3_owners": sec_owners,
                     "acquisition": acq,
-                    "behavior": build_entry_behavior(cls_name, category, snap_item, None),
+                    "behavior": build_entry_behavior(snap_by_class, cls_name, category, snap_item, None),
                     "lifecycle": build_entry_lifecycle(cls_name, snap_item, None),
                     "evidence": {
                         "source_category": "jvm-executed",

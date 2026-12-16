@@ -132,7 +132,7 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "hero_classes": ["DUELIST"],
         "preconditions": "Duelist interacts with VaultMirror inside the Dwarven Vault sub-branch.",
         "availability": "vault_subbranch",
-        "actions": ["DROP", "THROW", "EQUIP", "CLEAVE"],
+        "actions": ["DROP", "THROW", "EQUIP"],
         "passive_effects": ["Tier-5 +3 enchanted Greatsword with unique=true temporary vault flag."],
         "turn_cost": "1.0 turn",
         "environment_effects": [],
@@ -721,14 +721,14 @@ BEHAVIOR_VARIANTS_8: dict[str, list[dict[str, object]]] = {
             "variant_key": "unimbued",
             "is_variant": False,
             "variant_condition": "Constructed with wand == null (melee-only state before imbuing).",
-            "actions": ["DROP", "THROW", "EQUIP", "IMBUE", "ZAP", "STAFF_STRIKE"],
+            "actions": ["DROP", "THROW", "EQUIP", "IMBUE", "ZAP"],
             "summary": "Tier-1 melee weapon with no imbued wand; zapping opens the item info window until imbued via AC_IMBUE.",
         },
         {
             "variant_key": "imbued",
             "is_variant": True,
             "variant_condition": "Imbued with a Wand (e.g. Mage starts with WandOfMagicMissile imbued).",
-            "actions": ["DROP", "THROW", "EQUIP", "IMBUE", "ZAP", "STAFF_STRIKE"],
+            "actions": ["DROP", "THROW", "EQUIP", "IMBUE", "ZAP"],
             "summary": "Melee staff carrying an imbued Wand, supporting AC_ZAP, wand-level scaling/charge bonus, and Battlemage on-hit wand procs.",
         },
     ],
@@ -1402,7 +1402,7 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
         "sources": ["quest_giver:Troll_Blacksmith"],
         "preconditions": "Given by Troll Blacksmith in Caves MiningLevel sub-branch (depth 11-14, branch 1).",
         "availability": "quest_gated",
-        "actions": ["DROP", "THROW", "EQUIP", "MINE"],
+        "actions": ["DROP", "THROW", "EQUIP"],
         "summary": "Tier-2 mining tool and weapon used to mine dark gold ore and soft walls in the Blacksmith quest.",
     },
     f"{PKG}items.armor.WarriorArmor": {"sources": ["class_upgrade:KingsCrown"], "preconditions": "Warrior uses Dwarf King's Crown on equipped armor.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "ABILITY", "TRANSFER"], "summary": "Warrior heroic armor enabling Heroic Leap, Shockwave, or Endure armor abilities."},
@@ -1412,7 +1412,7 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
     f"{PKG}items.armor.DuelistArmor": {"sources": ["class_upgrade:KingsCrown"], "preconditions": "Duelist uses Dwarf King's Crown on equipped armor.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "ABILITY", "TRANSFER"], "summary": "Duelist heroic armor enabling Challenge, Elemental Strike, or Feint armor abilities."},
     f"{PKG}items.armor.ClericArmor": {"sources": ["class_upgrade:KingsCrown"], "preconditions": "Cleric uses Dwarf King's Crown on equipped armor.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "ABILITY", "TRANSFER"], "summary": "Cleric heroic armor enabling Ascended Form, Trinity, or Power of Many armor abilities."},
     f"{PKG}items.BrokenSeal": {"sources": ["starting_inventory:WARRIOR", "quest_reward:VaultMirror:WARRIOR"], "preconditions": "Starts affixed to Warrior's ClothArmor; can also be rewarded +1 with random glyph by VaultMirror.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "AFFIX", "INFO_WINDOW"], "summary": "Warrior-exclusive seal affixable to armor for regenerating shielding and +1 transferable upgrade."},
-    f"{PKG}items.weapon.SpiritBow": {"sources": ["starting_inventory:HUNTRESS", "quest_reward:VaultMirror:HUNTRESS"], "preconditions": "Starts in Huntress inventory; scales automatically with hero level (1 + lvl/5).", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "SHOOT", "AUGMENT"], "summary": "Huntress-exclusive infinite-ammo magical bow firing SpiritArrows with unlimited range."},
+    f"{PKG}items.weapon.SpiritBow": {"sources": ["starting_inventory:HUNTRESS", "quest_reward:VaultMirror:HUNTRESS"], "preconditions": "Starts in Huntress inventory; scales automatically with hero level (1 + lvl/5).", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "SHOOT"], "summary": "Huntress-exclusive infinite-ammo magical bow firing SpiritArrows with unlimited range."},
     f"{PKG}items.Waterskin": {"sources": ["starting_inventory:all_heroes"], "preconditions": "Owned by every hero from run start (0/20 capacity); filled by Dewdrops or Wells of Health.", "availability": "hero_starting", "actions": ["DROP", "THROW", "DRINK"], "summary": "Reusable dew container (max 20 drops) that heals hero on drink or blesses an Ankh when full."},
     f"{PKG}items.bags.VelvetPouch": {"sources": ["starting_inventory:all_heroes", "shop:backup_if_missing"], "preconditions": "Given at run start to every hero in v4.0.3.", "availability": "hero_starting", "actions": ["OPEN"], "summary": "Container holding seeds, runestones, and small alchemy ingredients (20 slots)."},
     f"{PKG}items.bags.PotionBandolier": {"sources": ["shop:depths_6_11_16_20"], "preconditions": "Sold in shops once hero holds >= 2 potions/brews/elixirs (earliest depth 6).", "availability": "shop_progression", "actions": ["OPEN"], "summary": "Container holding potions, brews, elixirs, and LiquidMetal while insulating glass vials from frost."},
@@ -1564,7 +1564,7 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     f"{PKG}items.weapon.missiles.ForceCube": "Tier-5 explosive kinetic cube (stack 2) dealing 3x3 AoE physical damage around impact.",
     # Tipped darts (verified branch-by-branch against items/weapon/missiles/darts/*Dart.java)
     f"{PKG}items.weapon.missiles.darts.RotDart": "Tipped dart (Rotberry$Seed, fixed 5 uses via MAX_DURABILITY/5f): inflicts Corrosion (5t at scalingDepth/3 vs BOSS/MINIBOSS; 10t at scalingDepth vs normal targets; skips allies during Crossbow ChargedShot).",
-    f"{PKG}items.weapon.missiles.darts.HealingDart": "Tipped dart (Sungrass$Seed): deals 0 damage to allies (skipping on-hit enchants), cures debuffs via PotionOfHealing.cure(), and applies Healing (0.5*HT+30 at 0.25/turn) to hit targets (both allies and enemies on normal shots; Crossbow ChargedShot skips self and enemies).",
+    f"{PKG}items.weapon.missiles.darts.HealingDart": "Tipped dart (Sungrass$Seed): deals 0 damage to allies (skipping on-hit enchants), cures debuffs via PotionOfHealing.cure(), and applies Healing (floor(0.5*HT+30), healing 25% of the remaining pool per tick rounded to nearest, minimum 1) to hit targets (both allies and enemies on normal shots; Crossbow ChargedShot skips self and enemies).",
     f"{PKG}items.weapon.missiles.darts.DisplacingDart": "Tipped dart (Fadeleaf$Seed): teleports non-IMMOVABLE targets 8-10 tiles away from attacker (closest visible tile first, else non-visible with MindVision; enemies only during Crossbow ChargedShot).",
     f"{PKG}items.weapon.missiles.darts.ChillingDart": "Tipped dart (Icecap$Seed): prolongs Chill (Chill.DURATION=10t on water tiles, 6t on dry tiles; enemies only during Crossbow ChargedShot).",
     f"{PKG}items.weapon.missiles.darts.IncendiaryDart": "Tipped dart (Firebloom$Seed): ignites flammable cells on empty/self throw (Fire blob 4) and applies/reignites Burning on hit (enemies only during Crossbow ChargedShot).",
@@ -1879,7 +1879,67 @@ def build_entry_acquisition(
     }
 
 
+# Conditions govern menu visibility. Execution (including curse rejection) can still fail.
+_EQUIPPED_MAGIC = "equipped, uncursed, no MagicImmune"
+_DUELIST = "equipped by a Duelist"
+_ACTION_RULES = {
+    "plants.Plant$Seed": {"PLANT": "at the hero's cell, detach one seed and invoke onThrow, 1 turn"},
+    "items.EquipableItem": {"EQUIP": "not equipped", "UNEQUIP": "equipped, cursed removal can fail"},
+    "items.armor.Armor": {"DETACH": "Broken Seal attached"},
+    "items.armor.ClassArmor": {"ABILITY": "equipped", "TRANSFER": "always offered"},
+    "items.weapon.melee.MeleeWeapon": {"ABILITY": _DUELIST},
+    "items.weapon.melee.MagesStaff": {"IMBUE": "always offered", "ZAP": "imbued wand with charges"},
+    "items.quest.Pickaxe": {"DROP": "outside MiningLevel", "THROW": "outside MiningLevel"},
+    "items.rings.RingOfForce": {"ABILITY": _DUELIST},
+    "items.spells.SummonElemental": {
+        "IMBUE": "select identified Liquid Flame, Frost, Recharging or Transmutation, consume one for fire, frost, shock or chaos respectively, cancel consumes nothing, no turn"},
+    "items.trinkets.ShardOfOblivion": {
+        "IDENTIFY": "select unidentified upgradable equipment, identify only if ready, cancel or not ready leaves it unchanged, no turn"},
+    "items.artifacts.AlchemistsToolkit": {"BREW": _EQUIPPED_MAGIC, "ENERGIZE": _EQUIPPED_MAGIC + ", below level cap"},
+    "items.artifacts.ChaliceOfBlood": {"PRICK": _EQUIPPED_MAGIC + ", below level cap, not invulnerable to chalice"},
+    "items.artifacts.HornOfPlenty": {
+        "SNACK": "equipped, no MagicImmune, positive charge",
+        "EAT": "equipped, no MagicImmune, positive charge",
+        "STORE": _EQUIPPED_MAGIC + ", below level cap"},
+    "items.artifacts.UnstableSpellbook": {
+        "READ": _EQUIPPED_MAGIC + ", positive charge", "ADD": _EQUIPPED_MAGIC + ", below level cap"},
+    "items.artifacts.DriedRose": {
+        "SUMMON": "Ghost quest complete, " + _EQUIPPED_MAGIC + ", full charge, ghostID == 0",
+        "DIRECT": "Ghost quest complete, ghostID != 0",
+        "OUTFIT": "Ghost quest complete, identified, uncursed, outside VaultLevel"},
+    "items.artifacts.SandalsOfNature": {
+        "FEED": _EQUIPPED_MAGIC, "ROOT": _EQUIPPED_MAGIC + ", active seed effect with sufficient charge"},
+    "items.artifacts.EtherealChains": {"CAST": _EQUIPPED_MAGIC + ", positive charge"},
+    "items.artifacts.MasterThievesArmband": {"STEAL": _EQUIPPED_MAGIC + ", positive charge"},
+    "items.artifacts.TalismanOfForesight": {"SCRY": _EQUIPPED_MAGIC},
+    "items.artifacts.SkeletonKey": {"INSERT": _EQUIPPED_MAGIC},
+    "items.artifacts.TimekeepersHourglass": {"ACTIVATE": _EQUIPPED_MAGIC + ", positive charge or active buff"},
+    "items.artifacts.CloakOfShadows": {"STEALTH": "equipped or Light Cloak, uncursed, no MagicImmune, positive charge or active buff"},
+    "items.artifacts.HolyTome": {"CAST": "equipped or Light Reading, uncursed, no MagicImmune"},
+}
+
+
+def action_conditions(class_name: str, classes: dict[str, dict[str, object]]) -> dict[str, str]:
+    """Follow the pinned JVM hierarchy, including anonymous and nested classes by binary name."""
+    lineage = []
+    while class_name in classes:
+        if class_name in lineage:
+            raise ValueError(f"Cyclic Item hierarchy at {class_name}")
+        lineage.append(class_name)
+        class_name = str(classes[class_name]["super"])
+    conditions: dict[str, str] = {}
+    for name in reversed(lineage):
+        relative = name.removeprefix(PKG)
+        if relative in ("items.weapon.SpiritBow", "items.weapon.missiles.MissileWeapon"):
+            # Both remove AC_EQUIP, so the equipped branch is unreachable.
+            conditions.pop("EQUIP", None)
+            conditions.pop("UNEQUIP", None)
+        conditions.update(_ACTION_RULES.get(relative, {}))
+    return conditions
+
+
 def build_entry_behavior(
+    classes: dict[str, dict[str, object]],
     class_name: str,
     category: str,
     snap_item: dict[str, object],
@@ -1909,7 +1969,7 @@ def build_entry_behavior(
             if "failure_or_cancel" in note:
                 failure_or_cancel = str(note["failure_or_cancel"])
         elif category == "melee_weapon":
-            actions = ["DROP", "THROW", "EQUIP", "WEAPON_ABILITY"]
+            actions = ["DROP", "THROW", "EQUIP"]
             passive_effects = ["Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."]
             failure_or_cancel = "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty."
         elif category == "armor":
@@ -1930,7 +1990,7 @@ def build_entry_behavior(
                 ]
             elif class_name == f"{PKG}items.weapon.missiles.darts.HealingDart":
                 environment_effects = [
-                    "Ally hit (same alignment): deals 0 damage (skipping on-hit enchants), cures debuffs via PotionOfHealing.cure(), and applies Healing (0.5*HT+30 at 0.25/turn) (HealingDart.java:41,57-63).",
+                    "Ally hit (same alignment): deals 0 damage (skipping on-hit enchants), cures debuffs via PotionOfHealing.cure(), and applies Healing (floor(0.5*HT+30), healing 25% of the remaining pool per tick rounded to nearest, minimum 1) (HealingDart.java:41,57-63).",
                     "Enemy hit: normal shot also cures and applies Healing; Crossbow processingChargedShot skips both self (defender == attacker) and enemies (HealingDart.java:52-54).",
                 ]
             elif class_name == f"{PKG}items.weapon.missiles.darts.RotDart":
@@ -1976,8 +2036,8 @@ def build_entry_behavior(
             failure_or_cancel = "Cancelling throw or dropping consumes no charges."
         elif category == "seed":
             actions = ["DROP", "THROW"]
-            environment_effects = ["Throwing plants a Plant on passable non-trap/non-pit ground; Warden gains beneficial herb effects."]
-            failure_or_cancel = "Thrown onto pits or impassable tiles does not sprout a plant."
+            environment_effects = ["PLANT targets the hero cell. THROW targets the landing cell. Warden furrows eligible adjacent terrain when planting."]
+            failure_or_cancel = "Alchemy tiles, pits, traps and No Herbalism use ordinary item throw handling without planting."
         elif category == "scroll" or category == "exotic_scroll":
             actions = ["DROP", "THROW", "READ"]
             environment_effects = ["Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."]
@@ -2023,9 +2083,12 @@ def build_entry_behavior(
         if "summary" in variant_spec:
             summary = str(variant_spec["summary"])
 
+    conditions = action_conditions(class_name, classes)
+    actions = list(dict.fromkeys([*actions, *conditions]))
     return {
         "default_action": default_action,
         "actions": actions,
+        **({"action_conditions": conditions} if conditions else {}),
         "uses_targeting": uses_targeting,
         "passive_effects": passive_effects,
         "turn_cost": turn_cost,

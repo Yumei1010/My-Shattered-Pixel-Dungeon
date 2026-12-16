@@ -4268,11 +4268,19 @@
       },
       "base_entry_id": "alchemists_toolkit",
       "behavior": {
+        "action_conditions": {
+          "BREW": "equipped, uncursed, no MagicImmune",
+          "ENERGIZE": "equipped, uncursed, no MagicImmune, below level cap",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "BREW"
+          "BREW",
+          "UNEQUIP",
+          "ENERGIZE"
         ],
         "default_action": "BREW",
         "environment_effects": [],
@@ -4832,10 +4840,17 @@
       },
       "base_entry_id": "armor_cloth",
       "behavior": {
+        "action_conditions": {
+          "DETACH": "Broken Seal attached",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP",
+          "DETACH"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -4895,10 +4910,17 @@
       },
       "base_entry_id": "armor_leather",
       "behavior": {
+        "action_conditions": {
+          "DETACH": "Broken Seal attached",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP",
+          "DETACH"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -4958,10 +4980,17 @@
       },
       "base_entry_id": "armor_mail",
       "behavior": {
+        "action_conditions": {
+          "DETACH": "Broken Seal attached",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP",
+          "DETACH"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -5021,10 +5050,17 @@
       },
       "base_entry_id": "armor_plate",
       "behavior": {
+        "action_conditions": {
+          "DETACH": "Broken Seal attached",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP",
+          "DETACH"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -5084,10 +5120,17 @@
       },
       "base_entry_id": "armor_scale",
       "behavior": {
+        "action_conditions": {
+          "DETACH": "Broken Seal attached",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP",
+          "DETACH"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -5150,11 +5193,17 @@
       },
       "base_entry_id": "assassins_blade",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -5283,11 +5332,17 @@
       },
       "base_entry_id": "battle_axe",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -7105,10 +7160,17 @@
       },
       "base_entry_id": "chalice_of_blood",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "PRICK": "equipped, uncursed, no MagicImmune, below level cap, not invulnerable to chalice",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP",
+          "PRICK"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -7442,12 +7504,21 @@
       },
       "base_entry_id": "cleric_armor",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped",
+          "DETACH": "Broken Seal attached",
+          "EQUIP": "not equipped",
+          "TRANSFER": "always offered",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
           "ABILITY",
-          "TRANSFER"
+          "TRANSFER",
+          "UNEQUIP",
+          "DETACH"
         ],
         "default_action": "ABILITY",
         "environment_effects": [],
@@ -7510,11 +7581,17 @@
       },
       "base_entry_id": "cloak_of_shadows",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "STEALTH": "equipped or Light Cloak, uncursed, no MagicImmune, positive charge or active buff",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "STEALTH"
+          "STEALTH",
+          "UNEQUIP"
         ],
         "default_action": "STEALTH",
         "environment_effects": [],
@@ -7767,11 +7844,17 @@
       },
       "base_entry_id": "crossbow",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -7894,11 +7977,17 @@
       },
       "base_entry_id": "cudgel",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -8025,11 +8114,17 @@
       },
       "base_entry_id": "dagger",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -8342,11 +8437,17 @@
       },
       "base_entry_id": "dirk",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -8540,11 +8641,21 @@
       },
       "base_entry_id": "dried_rose",
       "behavior": {
+        "action_conditions": {
+          "DIRECT": "Ghost quest complete, ghostID != 0",
+          "EQUIP": "not equipped",
+          "OUTFIT": "Ghost quest complete, identified, uncursed, outside VaultLevel",
+          "SUMMON": "Ghost quest complete, equipped, uncursed, no MagicImmune, full charge, ghostID == 0",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "SUMMON"
+          "SUMMON",
+          "UNEQUIP",
+          "DIRECT",
+          "OUTFIT"
         ],
         "default_action": "SUMMON",
         "environment_effects": [],
@@ -8608,12 +8719,21 @@
       },
       "base_entry_id": "duelist_armor",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped",
+          "DETACH": "Broken Seal attached",
+          "EQUIP": "not equipped",
+          "TRANSFER": "always offered",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
           "ABILITY",
-          "TRANSFER"
+          "TRANSFER",
+          "UNEQUIP",
+          "DETACH"
         ],
         "default_action": "ABILITY",
         "environment_effects": [],
@@ -9413,11 +9533,17 @@
       },
       "base_entry_id": "ethereal_chains",
       "behavior": {
+        "action_conditions": {
+          "CAST": "equipped, uncursed, no MagicImmune, positive charge",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "CAST"
+          "CAST",
+          "UNEQUIP"
         ],
         "default_action": "CAST",
         "environment_effects": [],
@@ -9884,11 +10010,17 @@
       },
       "base_entry_id": "flail",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -10205,11 +10337,17 @@
       },
       "base_entry_id": "gauntlet",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -10272,11 +10410,17 @@
       },
       "base_entry_id": "glaive",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -10342,11 +10486,17 @@
       },
       "base_entry_id": "gloves",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -10587,11 +10737,17 @@
       },
       "base_entry_id": "greataxe",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -10654,11 +10810,17 @@
       },
       "base_entry_id": "greatshield",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -10721,11 +10883,17 @@
       },
       "base_entry_id": "greatsword",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -10906,11 +11074,17 @@
       },
       "base_entry_id": "hand_axe",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -10981,12 +11155,12 @@
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Ally hit (same alignment): deals 0 damage (skipping on-hit enchants), cures debuffs via PotionOfHealing.cure(), and applies Healing (0.5*HT+30 at 0.25/turn) (HealingDart.java:41,57-63).",
+          "Ally hit (same alignment): deals 0 damage (skipping on-hit enchants), cures debuffs via PotionOfHealing.cure(), and applies Healing (floor(0.5*HT+30), healing 25% of the remaining pool per tick rounded to nearest, minimum 1) (HealingDart.java:41,57-63).",
           "Enemy hit: normal shot also cures and applies Healing; Crossbow processingChargedShot skips both self (defender == attacker) and enemies (HealingDart.java:52-54)."
         ],
         "failure_or_cancel": "Reverts to untipped Dart after baseUses durability expires or on AC_CLEAN.",
         "passive_effects": [],
-        "summary": "Tipped dart (Sungrass$Seed): deals 0 damage to allies (skipping on-hit enchants), cures debuffs via PotionOfHealing.cure(), and applies Healing (0.5*HT+30 at 0.25/turn) to hit targets (both allies and enemies on normal shots; Crossbow ChargedShot skips self and enemies).",
+        "summary": "Tipped dart (Sungrass$Seed): deals 0 damage to allies (skipping on-hit enchants), cures debuffs via PotionOfHealing.cure(), and applies Healing (floor(0.5*HT+30), healing 25% of the remaining pool per tick rounded to nearest, minimum 1) to hit targets (both allies and enemies on normal shots; Crossbow ChargedShot skips self and enemies).",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -11242,11 +11416,17 @@
       },
       "base_entry_id": "holy_tome",
       "behavior": {
+        "action_conditions": {
+          "CAST": "equipped or Light Reading, uncursed, no MagicImmune",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "CAST"
+          "CAST",
+          "UNEQUIP"
         ],
         "default_action": "CAST",
         "environment_effects": [],
@@ -11369,11 +11549,21 @@
       },
       "base_entry_id": "horn_of_plenty",
       "behavior": {
+        "action_conditions": {
+          "EAT": "equipped, no MagicImmune, positive charge",
+          "EQUIP": "not equipped",
+          "SNACK": "equipped, no MagicImmune, positive charge",
+          "STORE": "equipped, uncursed, no MagicImmune, below level cap",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "SNACK"
+          "SNACK",
+          "UNEQUIP",
+          "EAT",
+          "STORE"
         ],
         "default_action": "SNACK",
         "environment_effects": [],
@@ -11498,12 +11688,21 @@
       },
       "base_entry_id": "huntress_armor",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped",
+          "DETACH": "Broken Seal attached",
+          "EQUIP": "not equipped",
+          "TRANSFER": "always offered",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
           "ABILITY",
-          "TRANSFER"
+          "TRANSFER",
+          "UNEQUIP",
+          "DETACH"
         ],
         "default_action": "ABILITY",
         "environment_effects": [],
@@ -11875,11 +12074,17 @@
       },
       "base_entry_id": "katana",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -12125,11 +12330,17 @@
       },
       "base_entry_id": "longsword",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -12257,11 +12468,17 @@
       },
       "base_entry_id": "mace",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -12325,12 +12542,21 @@
       },
       "base_entry_id": "mage_armor",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped",
+          "DETACH": "Broken Seal attached",
+          "EQUIP": "not equipped",
+          "TRANSFER": "always offered",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
           "ABILITY",
-          "TRANSFER"
+          "TRANSFER",
+          "UNEQUIP",
+          "DETACH"
         ],
         "default_action": "ABILITY",
         "environment_effects": [],
@@ -12396,13 +12622,21 @@
       },
       "base_entry_id": "mages_staff",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "IMBUE": "always offered",
+          "UNEQUIP": "equipped, cursed removal can fail",
+          "ZAP": "imbued wand with charges"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
           "IMBUE",
           "ZAP",
-          "STAFF_STRIKE"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": "ZAP",
         "environment_effects": [],
@@ -12471,13 +12705,21 @@
       },
       "base_entry_id": "mages_staff",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "IMBUE": "always offered",
+          "UNEQUIP": "equipped, cursed removal can fail",
+          "ZAP": "imbued wand with charges"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
           "IMBUE",
           "ZAP",
-          "STAFF_STRIKE"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": "ZAP",
         "environment_effects": [],
@@ -12661,11 +12903,17 @@
       },
       "base_entry_id": "master_thieves_armband",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "STEAL": "equipped, uncursed, no MagicImmune, positive charge",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "STEAL"
+          "STEAL",
+          "UNEQUIP"
         ],
         "default_action": "STEAL",
         "environment_effects": [],
@@ -12919,11 +13167,17 @@
       },
       "base_entry_id": "mirror_sword",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "CLEAVE"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -14123,11 +14377,19 @@
       },
       "base_entry_id": "pickaxe",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "DROP": "outside MiningLevel",
+          "EQUIP": "not equipped",
+          "THROW": "outside MiningLevel",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "MINE"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -15982,11 +16244,17 @@
       },
       "base_entry_id": "quarterstaff",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -16052,11 +16320,17 @@
       },
       "base_entry_id": "rapier",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -16803,10 +17077,15 @@
       },
       "base_entry_id": "ring_accuracy",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -16870,10 +17149,15 @@
       },
       "base_entry_id": "ring_arcana",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -16937,10 +17221,15 @@
       },
       "base_entry_id": "ring_elements",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -17004,10 +17293,15 @@
       },
       "base_entry_id": "ring_energy",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -17071,10 +17365,15 @@
       },
       "base_entry_id": "ring_evasion",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -17138,10 +17437,17 @@
       },
       "base_entry_id": "ring_force",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -17205,10 +17511,15 @@
       },
       "base_entry_id": "ring_furor",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -17272,10 +17583,15 @@
       },
       "base_entry_id": "ring_haste",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -17339,10 +17655,15 @@
       },
       "base_entry_id": "ring_might",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -17406,10 +17727,15 @@
       },
       "base_entry_id": "ring_sharpshooting",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -17473,10 +17799,15 @@
       },
       "base_entry_id": "ring_tenacity",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -17540,10 +17871,15 @@
       },
       "base_entry_id": "ring_wealth",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "EQUIP"
+          "EQUIP",
+          "UNEQUIP"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -17607,12 +17943,21 @@
       },
       "base_entry_id": "rogue_armor",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped",
+          "DETACH": "Broken Seal attached",
+          "EQUIP": "not equipped",
+          "TRANSFER": "always offered",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
           "ABILITY",
-          "TRANSFER"
+          "TRANSFER",
+          "UNEQUIP",
+          "DETACH"
         ],
         "default_action": "ABILITY",
         "environment_effects": [],
@@ -17802,11 +18147,17 @@
       },
       "base_entry_id": "round_shield",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -17869,11 +18220,17 @@
       },
       "base_entry_id": "runic_blade",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -17936,11 +18293,17 @@
       },
       "base_entry_id": "sai",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -18074,11 +18437,19 @@
       },
       "base_entry_id": "sandals_of_nature",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "FEED": "equipped, uncursed, no MagicImmune",
+          "ROOT": "equipped, uncursed, no MagicImmune, active seed effect with sufficient charge",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "ROOT"
+          "ROOT",
+          "UNEQUIP",
+          "FEED"
         ],
         "default_action": "ROOT",
         "environment_effects": [],
@@ -18141,11 +18512,17 @@
       },
       "base_entry_id": "scimitar",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -19957,15 +20334,19 @@
       },
       "base_entry_id": "seed_blindweed",
       "behavior": {
+        "action_conditions": {
+          "PLANT": "at the hero's cell, detach one seed and invoke onThrow, 1 turn"
+        },
         "actions": [
           "DROP",
-          "THROW"
+          "THROW",
+          "PLANT"
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Throwing plants a Plant on passable non-trap/non-pit ground; Warden gains beneficial herb effects."
+          "PLANT targets the hero cell. THROW targets the landing cell. Warden furrows eligible adjacent terrain when planting."
         ],
-        "failure_or_cancel": "Thrown onto pits or impassable tiles does not sprout a plant.",
+        "failure_or_cancel": "Alchemy tiles, pits, traps and No Herbalism use ordinary item throw handling without planting.",
         "passive_effects": [],
         "summary": "Plants Blindweed inflicting Blindness and Cripple (brews PotionOfInvisibility).",
         "turn_cost": "1.0 turn",
@@ -20023,15 +20404,19 @@
       },
       "base_entry_id": "seed_earthroot",
       "behavior": {
+        "action_conditions": {
+          "PLANT": "at the hero's cell, detach one seed and invoke onThrow, 1 turn"
+        },
         "actions": [
           "DROP",
-          "THROW"
+          "THROW",
+          "PLANT"
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Throwing plants a Plant on passable non-trap/non-pit ground; Warden gains beneficial herb effects."
+          "PLANT targets the hero cell. THROW targets the landing cell. Warden furrows eligible adjacent terrain when planting."
         ],
-        "failure_or_cancel": "Thrown onto pits or impassable tiles does not sprout a plant.",
+        "failure_or_cancel": "Alchemy tiles, pits, traps and No Herbalism use ordinary item throw handling without planting.",
         "passive_effects": [],
         "summary": "Plants Earthroot granting Herbal Armor shielding (brews PotionOfParalyticGas).",
         "turn_cost": "1.0 turn",
@@ -20089,15 +20474,19 @@
       },
       "base_entry_id": "seed_fadeleaf",
       "behavior": {
+        "action_conditions": {
+          "PLANT": "at the hero's cell, detach one seed and invoke onThrow, 1 turn"
+        },
         "actions": [
           "DROP",
-          "THROW"
+          "THROW",
+          "PLANT"
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Throwing plants a Plant on passable non-trap/non-pit ground; Warden gains beneficial herb effects."
+          "PLANT targets the hero cell. THROW targets the landing cell. Warden furrows eligible adjacent terrain when planting."
         ],
-        "failure_or_cancel": "Thrown onto pits or impassable tiles does not sprout a plant.",
+        "failure_or_cancel": "Alchemy tiles, pits, traps and No Herbalism use ordinary item throw handling without planting.",
         "passive_effects": [],
         "summary": "Plants Fadeleaf teleporting the triggering character (brews PotionOfMindVision).",
         "turn_cost": "1.0 turn",
@@ -20155,15 +20544,19 @@
       },
       "base_entry_id": "seed_firebloom",
       "behavior": {
+        "action_conditions": {
+          "PLANT": "at the hero's cell, detach one seed and invoke onThrow, 1 turn"
+        },
         "actions": [
           "DROP",
-          "THROW"
+          "THROW",
+          "PLANT"
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Throwing plants a Plant on passable non-trap/non-pit ground; Warden gains beneficial herb effects."
+          "PLANT targets the hero cell. THROW targets the landing cell. Warden furrows eligible adjacent terrain when planting."
         ],
-        "failure_or_cancel": "Thrown onto pits or impassable tiles does not sprout a plant.",
+        "failure_or_cancel": "Alchemy tiles, pits, traps and No Herbalism use ordinary item throw handling without planting.",
         "passive_effects": [],
         "summary": "Plants Firebloom igniting the triggering tile (brews PotionOfLiquidFlame).",
         "turn_cost": "1.0 turn",
@@ -20221,15 +20614,19 @@
       },
       "base_entry_id": "seed_icecap",
       "behavior": {
+        "action_conditions": {
+          "PLANT": "at the hero's cell, detach one seed and invoke onThrow, 1 turn"
+        },
         "actions": [
           "DROP",
-          "THROW"
+          "THROW",
+          "PLANT"
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Throwing plants a Plant on passable non-trap/non-pit ground; Warden gains beneficial herb effects."
+          "PLANT targets the hero cell. THROW targets the landing cell. Warden furrows eligible adjacent terrain when planting."
         ],
-        "failure_or_cancel": "Thrown onto pits or impassable tiles does not sprout a plant.",
+        "failure_or_cancel": "Alchemy tiles, pits, traps and No Herbalism use ordinary item throw handling without planting.",
         "passive_effects": [],
         "summary": "Plants Icecap freezing the triggering tile and neighbors (brews PotionOfFrost).",
         "turn_cost": "1.0 turn",
@@ -20287,15 +20684,19 @@
       },
       "base_entry_id": "seed_mageroyal",
       "behavior": {
+        "action_conditions": {
+          "PLANT": "at the hero's cell, detach one seed and invoke onThrow, 1 turn"
+        },
         "actions": [
           "DROP",
-          "THROW"
+          "THROW",
+          "PLANT"
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Throwing plants a Plant on passable non-trap/non-pit ground; Warden gains beneficial herb effects."
+          "PLANT targets the hero cell. THROW targets the landing cell. Warden furrows eligible adjacent terrain when planting."
         ],
-        "failure_or_cancel": "Thrown onto pits or impassable tiles does not sprout a plant.",
+        "failure_or_cancel": "Alchemy tiles, pits, traps and No Herbalism use ordinary item throw handling without planting.",
         "passive_effects": [],
         "summary": "Plants Mageroyal cleansing negative debuffs (brews PotionOfPurity).",
         "turn_cost": "1.0 turn",
@@ -20349,15 +20750,19 @@
       },
       "base_entry_id": "seed_rotberry",
       "behavior": {
+        "action_conditions": {
+          "PLANT": "at the hero's cell, detach one seed and invoke onThrow, 1 turn"
+        },
         "actions": [
           "DROP",
-          "THROW"
+          "THROW",
+          "PLANT"
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Throwing plants a Plant on passable non-trap/non-pit ground; Warden gains beneficial herb effects."
+          "PLANT targets the hero cell. THROW targets the landing cell. Warden furrows eligible adjacent terrain when planting."
         ],
-        "failure_or_cancel": "Thrown onto pits or impassable tiles does not sprout a plant.",
+        "failure_or_cancel": "Alchemy tiles, pits, traps and No Herbalism use ordinary item throw handling without planting.",
         "passive_effects": [],
         "summary": "Quest seed that grows a Rotberry bush (dropping itself again) or brews PotionOfStrength/RotDart/Rotfruit.",
         "turn_cost": "1.0 turn",
@@ -20417,15 +20822,19 @@
       },
       "base_entry_id": "seed_sorrowmoss",
       "behavior": {
+        "action_conditions": {
+          "PLANT": "at the hero's cell, detach one seed and invoke onThrow, 1 turn"
+        },
         "actions": [
           "DROP",
-          "THROW"
+          "THROW",
+          "PLANT"
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Throwing plants a Plant on passable non-trap/non-pit ground; Warden gains beneficial herb effects."
+          "PLANT targets the hero cell. THROW targets the landing cell. Warden furrows eligible adjacent terrain when planting."
         ],
-        "failure_or_cancel": "Thrown onto pits or impassable tiles does not sprout a plant.",
+        "failure_or_cancel": "Alchemy tiles, pits, traps and No Herbalism use ordinary item throw handling without planting.",
         "passive_effects": [],
         "summary": "Plants Sorrowmoss inflicting heavy Poison (brews PotionOfToxicGas).",
         "turn_cost": "1.0 turn",
@@ -20483,15 +20892,19 @@
       },
       "base_entry_id": "seed_starflower",
       "behavior": {
+        "action_conditions": {
+          "PLANT": "at the hero's cell, detach one seed and invoke onThrow, 1 turn"
+        },
         "actions": [
           "DROP",
-          "THROW"
+          "THROW",
+          "PLANT"
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Throwing plants a Plant on passable non-trap/non-pit ground; Warden gains beneficial herb effects."
+          "PLANT targets the hero cell. THROW targets the landing cell. Warden furrows eligible adjacent terrain when planting."
         ],
-        "failure_or_cancel": "Thrown onto pits or impassable tiles does not sprout a plant.",
+        "failure_or_cancel": "Alchemy tiles, pits, traps and No Herbalism use ordinary item throw handling without planting.",
         "passive_effects": [],
         "summary": "Plants Starflower granting Bless buff (brews PotionOfExperience).",
         "turn_cost": "1.0 turn",
@@ -20549,15 +20962,19 @@
       },
       "base_entry_id": "seed_stormvine",
       "behavior": {
+        "action_conditions": {
+          "PLANT": "at the hero's cell, detach one seed and invoke onThrow, 1 turn"
+        },
         "actions": [
           "DROP",
-          "THROW"
+          "THROW",
+          "PLANT"
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Throwing plants a Plant on passable non-trap/non-pit ground; Warden gains beneficial herb effects."
+          "PLANT targets the hero cell. THROW targets the landing cell. Warden furrows eligible adjacent terrain when planting."
         ],
-        "failure_or_cancel": "Thrown onto pits or impassable tiles does not sprout a plant.",
+        "failure_or_cancel": "Alchemy tiles, pits, traps and No Herbalism use ordinary item throw handling without planting.",
         "passive_effects": [],
         "summary": "Plants Stormvine inflicting Vertigo (brews PotionOfLevitation).",
         "turn_cost": "1.0 turn",
@@ -20615,15 +21032,19 @@
       },
       "base_entry_id": "seed_sungrass",
       "behavior": {
+        "action_conditions": {
+          "PLANT": "at the hero's cell, detach one seed and invoke onThrow, 1 turn"
+        },
         "actions": [
           "DROP",
-          "THROW"
+          "THROW",
+          "PLANT"
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Throwing plants a Plant on passable non-trap/non-pit ground; Warden gains beneficial herb effects."
+          "PLANT targets the hero cell. THROW targets the landing cell. Warden furrows eligible adjacent terrain when planting."
         ],
-        "failure_or_cancel": "Thrown onto pits or impassable tiles does not sprout a plant.",
+        "failure_or_cancel": "Alchemy tiles, pits, traps and No Herbalism use ordinary item throw handling without planting.",
         "passive_effects": [],
         "summary": "Plants Sungrass healing the standing character over time (brews PotionOfHealing).",
         "turn_cost": "1.0 turn",
@@ -20681,15 +21102,19 @@
       },
       "base_entry_id": "seed_swiftthistle",
       "behavior": {
+        "action_conditions": {
+          "PLANT": "at the hero's cell, detach one seed and invoke onThrow, 1 turn"
+        },
         "actions": [
           "DROP",
-          "THROW"
+          "THROW",
+          "PLANT"
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Throwing plants a Plant on passable non-trap/non-pit ground; Warden gains beneficial herb effects."
+          "PLANT targets the hero cell. THROW targets the landing cell. Warden furrows eligible adjacent terrain when planting."
         ],
-        "failure_or_cancel": "Thrown onto pits or impassable tiles does not sprout a plant.",
+        "failure_or_cancel": "Alchemy tiles, pits, traps and No Herbalism use ordinary item throw handling without planting.",
         "passive_effects": [],
         "summary": "Plants Swiftthistle granting TimeBubble time-freeze turns (brews PotionOfHaste).",
         "turn_cost": "1.0 turn",
@@ -20750,9 +21175,13 @@
       },
       "base_entry_id": "shard_of_oblivion",
       "behavior": {
+        "action_conditions": {
+          "IDENTIFY": "select unidentified upgradable equipment, identify only if ready, cancel or not ready leaves it unchanged, no turn"
+        },
         "actions": [
           "DROP",
-          "THROW"
+          "THROW",
+          "IDENTIFY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -21014,11 +21443,17 @@
       },
       "base_entry_id": "shortsword",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -21209,11 +21644,17 @@
       },
       "base_entry_id": "sickle",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -21276,11 +21717,17 @@
       },
       "base_entry_id": "skeleton_key",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "INSERT": "equipped, uncursed, no MagicImmune",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "INSERT"
+          "INSERT",
+          "UNEQUIP"
         ],
         "default_action": "INSERT",
         "environment_effects": [],
@@ -21468,11 +21915,17 @@
       },
       "base_entry_id": "spear",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -21536,8 +21989,7 @@
         "actions": [
           "DROP",
           "THROW",
-          "SHOOT",
-          "AUGMENT"
+          "SHOOT"
         ],
         "default_action": "SHOOT",
         "environment_effects": [],
@@ -22572,10 +23024,14 @@
       },
       "base_entry_id": "summon_elemental",
       "behavior": {
+        "action_conditions": {
+          "IMBUE": "select identified Liquid Flame, Frost, Recharging or Transmutation, consume one for fire, frost, shock or chaos respectively, cancel consumes nothing, no turn"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "CAST"
+          "CAST",
+          "IMBUE"
         ],
         "default_action": "CAST",
         "environment_effects": [],
@@ -22633,10 +23089,14 @@
       },
       "base_entry_id": "summon_elemental",
       "behavior": {
+        "action_conditions": {
+          "IMBUE": "select identified Liquid Flame, Frost, Recharging or Transmutation, consume one for fire, frost, shock or chaos respectively, cancel consumes nothing, no turn"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "CAST"
+          "CAST",
+          "IMBUE"
         ],
         "default_action": "CAST",
         "environment_effects": [],
@@ -22694,10 +23154,14 @@
       },
       "base_entry_id": "summon_elemental",
       "behavior": {
+        "action_conditions": {
+          "IMBUE": "select identified Liquid Flame, Frost, Recharging or Transmutation, consume one for fire, frost, shock or chaos respectively, cancel consumes nothing, no turn"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "CAST"
+          "CAST",
+          "IMBUE"
         ],
         "default_action": "CAST",
         "environment_effects": [],
@@ -22755,10 +23219,14 @@
       },
       "base_entry_id": "summon_elemental",
       "behavior": {
+        "action_conditions": {
+          "IMBUE": "select identified Liquid Flame, Frost, Recharging or Transmutation, consume one for fire, frost, shock or chaos respectively, cancel consumes nothing, no turn"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "CAST"
+          "CAST",
+          "IMBUE"
         ],
         "default_action": "CAST",
         "environment_effects": [],
@@ -22816,10 +23284,14 @@
       },
       "base_entry_id": "summon_elemental",
       "behavior": {
+        "action_conditions": {
+          "IMBUE": "select identified Liquid Flame, Frost, Recharging or Transmutation, consume one for fire, frost, shock or chaos respectively, cancel consumes nothing, no turn"
+        },
         "actions": [
           "DROP",
           "THROW",
-          "CAST"
+          "CAST",
+          "IMBUE"
         ],
         "default_action": "CAST",
         "environment_effects": [],
@@ -22943,11 +23415,17 @@
       },
       "base_entry_id": "sword",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -23010,11 +23488,17 @@
       },
       "base_entry_id": "talisman_of_foresight",
       "behavior": {
+        "action_conditions": {
+          "EQUIP": "not equipped",
+          "SCRY": "equipped, uncursed, no MagicImmune",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "SCRY"
+          "SCRY",
+          "UNEQUIP"
         ],
         "default_action": "SCRY",
         "environment_effects": [],
@@ -23655,11 +24139,17 @@
       },
       "base_entry_id": "timekeepers_hourglass",
       "behavior": {
+        "action_conditions": {
+          "ACTIVATE": "equipped, uncursed, no MagicImmune, positive charge or active buff",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "ACTIVATE"
+          "ACTIVATE",
+          "UNEQUIP"
         ],
         "default_action": "ACTIVATE",
         "environment_effects": [],
@@ -24226,11 +24716,19 @@
       },
       "base_entry_id": "unstable_spellbook",
       "behavior": {
+        "action_conditions": {
+          "ADD": "equipped, uncursed, no MagicImmune, below level cap",
+          "EQUIP": "not equipped",
+          "READ": "equipped, uncursed, no MagicImmune, positive charge",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "READ"
+          "READ",
+          "UNEQUIP",
+          "ADD"
         ],
         "default_action": "READ",
         "environment_effects": [],
@@ -25346,11 +25844,17 @@
       },
       "base_entry_id": "war_hammer",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -25413,11 +25917,17 @@
       },
       "base_entry_id": "war_scythe",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -25481,12 +25991,21 @@
       },
       "base_entry_id": "warrior_armor",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped",
+          "DETACH": "Broken Seal attached",
+          "EQUIP": "not equipped",
+          "TRANSFER": "always offered",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
           "ABILITY",
-          "TRANSFER"
+          "TRANSFER",
+          "UNEQUIP",
+          "DETACH"
         ],
         "default_action": "ABILITY",
         "environment_effects": [],
@@ -25615,11 +26134,17 @@
       },
       "base_entry_id": "whip",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],
@@ -25939,11 +26464,17 @@
       },
       "base_entry_id": "worn_shortsword",
       "behavior": {
+        "action_conditions": {
+          "ABILITY": "equipped by a Duelist",
+          "EQUIP": "not equipped",
+          "UNEQUIP": "equipped, cursed removal can fail"
+        },
         "actions": [
           "DROP",
           "THROW",
           "EQUIP",
-          "WEAPON_ABILITY"
+          "UNEQUIP",
+          "ABILITY"
         ],
         "default_action": null,
         "environment_effects": [],

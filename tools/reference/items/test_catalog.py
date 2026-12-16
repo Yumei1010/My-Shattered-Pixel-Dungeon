@@ -1259,5 +1259,81 @@ class RandomPoolAndDartBehaviorRegressionTests(_BaselineIntegrityMixin, unittest
         self.assertNotIn("anti-undead", healing_text.lower())
 
 
+class ActionCoverageTests(_BaselineIntegrityMixin, unittest.TestCase):
+    def test_equipment_inheritance_and_exceptions(self) -> None:
+        catalog, *_ = _load_committed()
+        entries = catalog["playable_entries"]
+        equippable = {"armor", "melee_weapon", "ring", "artifact"}
+        self.assertEqual(sum(e["category"] in equippable for e in entries), 71)
+        for entry in entries:
+            behavior = entry["behavior"]
+            actions = behavior["actions"]
+            self.assertEqual(len(actions), len(set(actions)), entry["id"])
+            for action in ("EQUIP", "UNEQUIP"):
+                self.assertEqual(action in actions, entry["category"] in equippable, entry["id"])
+            if entry["category"] == "armor":
+                self.assertIn("DETACH", actions)
+            if entry["category"] == "melee_weapon":
+                self.assertIn("Duelist", behavior["action_conditions"]["ABILITY"])
+            self.assertFalse({"CLEAVE", "STAFF_STRIKE", "WEAPON_ABILITY", "MINE", "AUGMENT"} & set(actions))
+
+    def test_explicit_action_branches(self) -> None:
+        catalog, *_ = _load_committed()
+        items = {entry["id"]: entry["behavior"] for entry in catalog["playable_entries"]}
+        for prefix, count, action in (("seed_", 12, "PLANT"), ("summon_elemental", 5, "IMBUE")):
+            matching = [v for k, v in items.items() if k.startswith(prefix)]
+            self.assertEqual(len(matching), count)
+            for behavior in matching:
+                self.assertIn(action, behavior["actions"])
+        for key, action, tokens in (
+            ("seed_sungrass", "PLANT", ("hero", "1 turn")),
+            ("shard_of_oblivion", "IDENTIFY", ("unidentified", "ready")),
+            ("alchemists_toolkit", "ENERGIZE", ("uncursed", "below level cap")),
+            ("chalice_of_blood", "PRICK", ("no MagicImmune", "not invulnerable")),
+            ("horn_of_plenty", "EAT", ("positive charge",)),
+            ("horn_of_plenty", "STORE", ("below level cap", "uncursed")),
+            ("unstable_spellbook", "ADD", ("equipped", "below level cap")),
+            ("ring_force", "ABILITY", ("equipped", "Duelist")),
+            ("pickaxe", "THROW", ("outside MiningLevel",)),
+            ("dried_rose", "DIRECT", ("ghostID != 0",)),
+            ("dried_rose", "OUTFIT", ("identified", "outside VaultLevel")),
+            ("sandals_of_nature", "FEED", ("uncursed", "no MagicImmune")),
+        ):
+            self.assertIn(action, items[key]["actions"])
+            for token in tokens:
+                self.assertIn(token, items[key]["action_conditions"][action])
+        self.assertNotIn("uncursed", items["horn_of_plenty"]["action_conditions"]["EAT"])
+        self.assertNotIn("positive charge", items["horn_of_plenty"]["action_conditions"]["STORE"])
+
+    def test_missing_inherited_action_wrong_guard_and_unreachable_equipment(self) -> None:
+        catalog, snapshot, blobs, csharp = _load_committed()
+        items = {entry["id"]: entry["behavior"] for entry in catalog["playable_entries"]}
+        items["seed_rotberry"]["actions"].remove("PLANT")
+        items["armor_cloth"]["actions"].remove("UNEQUIP")
+        items["horn_of_plenty"]["action_conditions"]["STORE"] = "always"
+        items["spirit_bow"]["actions"].append("EQUIP")
+        items["dart"]["actions"].append("UNEQUIP")
+        errors = verify_catalog_data(catalog, snapshot, blobs, csharp)
+        self.assertEqual({(e["id"], e["field"]) for e in errors}, {
+            ("seed_rotberry", "behavior.actions"), ("armor_cloth", "behavior.actions"),
+            ("horn_of_plenty", "behavior.action_conditions"), ("spirit_bow", "behavior.actions"),
+            ("dart", "behavior.actions"),
+        })
+
+    def test_research_table_matches_all_action_lists(self) -> None:
+        catalog, *_ = _load_committed()
+        text = (ROOT / "docs/research/item-catalog.md").read_text(encoding="utf8")
+        self.assertIn(hashlib.sha256((HERE / "item-catalog.json").read_bytes()).hexdigest(), text)
+        rows = [line.split(" | ") for line in text.splitlines() if "动作=[" in line]
+        by_id = {row[1].strip("`"): row[-2] for row in rows}
+        self.assertEqual(len(rows), len(catalog["playable_entries"]))
+        for entry in catalog["playable_entries"]:
+            behavior = entry["behavior"]
+            cell = by_id[entry["id"]]
+            self.assertIn("动作=[" + ", ".join(behavior["actions"]) + "]", cell)
+            for key, value in behavior.get("action_conditions", {}).items():
+                self.assertIn(f"{key}={value}", cell)
+
+
 if __name__ == "__main__":
     unittest.main()

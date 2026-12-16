@@ -16,6 +16,11 @@ import urllib.request
 import zipfile
 
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+from catalog_metadata import action_conditions  # noqa: E402
+
 ROOT = HERE.parents[2]
 
 REV = "0fbf411d7e785c4cd99e2459d5361e2c534d65f6"
@@ -831,6 +836,19 @@ def verify_catalog_data(
                 errors.append(_err("playable_entries", eid, "behavior.actions", "non-empty list", beh.get("actions"), "behavior.actions must be non-empty"))
             default_act = beh.get("default_action")
             actions_list = beh.get("actions")
+            conditions = action_conditions(cls_str, snap_by_class)
+            if beh.get("action_conditions", {}) != conditions:
+                errors.append(_err("playable_entries", eid, "behavior.action_conditions",
+                                   conditions, beh.get("action_conditions"), "action conditions differ from source rules"))
+            if isinstance(actions_list, list):
+                missing = sorted(conditions.keys() - {a for a in actions_list if isinstance(a, str)})
+                if missing:
+                    errors.append(_err("playable_entries", eid, "behavior.actions", sorted(conditions),
+                                       actions_list, f"missing declared or inherited actions: {missing}"))
+                for action in ("EQUIP", "UNEQUIP"):
+                    if action in actions_list and action not in conditions:
+                        errors.append(_err("playable_entries", eid, "behavior.actions", "not equippable",
+                                           actions_list, f"unreachable equipment action: {action}"))
             if default_act is not None and isinstance(actions_list, list) and default_act not in actions_list:
                 errors.append(
                     _err(
