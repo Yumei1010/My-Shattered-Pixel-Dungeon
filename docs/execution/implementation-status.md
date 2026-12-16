@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-16 · dev@c06babd · Codex 实现 [P2-03](submissions/P2-03.md)，Submitted。战士开局、天赋与纹章命令、护盾和存读已接入。35 项专项、821 项托管回归、发布隔离和三项 Godot 冒烟通过。桌面加点及拆附待 P5，独立验收待办。
+
 2026-12-16 · dev@ec3f2da · [P2-05 R1](../acceptance/reports/P2-05.md) Accepted。用户授权 Codex 单人复验，无第二位验收人。修复复合地形名称和合堆丢失诅咒状态。786 项托管测试、发布隔离对照和三项 Godot 冒烟通过。
 
 2026-12-16 · dev@3b6f80c · Codex 实现 [P2-05](submissions/P2-05.md)，Submitted。88 个已映射物品在五层投放并读档，781 项托管测试、发布隔离对照和三项 Godot 冒烟通过。待独立复核。

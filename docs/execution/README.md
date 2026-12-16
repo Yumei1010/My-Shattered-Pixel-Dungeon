@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@c06babd · Codex 完成 [P2-03](submissions/P2-03.md)，Submitted。35 项战士专项、821 项托管回归、发布隔离、双 JVM 清单和三项 Godot 冒烟通过。待 Gemini neon 独立复核 A/B，重点检查纹章跨容器身份、护盾返还时序、击杀免耗时及加点拒绝。桌面加点与纹章交互留给 P5。保留原 P1-02 报告与台账、P1-03 补充、export_presets.cfg 和两份生成脚本 uid。未领取后继包。
+
+### 前次交接 · P2-05 复验
+
 2026-12-16 · dev@ec3f2da · [P2-05 R1](../acceptance/reports/P2-05.md) Accepted。用户授权 Codex 单人复验，无第二位验收人。修复复合地形名称和合堆丢失诅咒状态。786 项托管测试、发布隔离对照和三项 Godot 冒烟通过。P2-03 前置齐备，仍为 Planned。保留 P1-02 报告与台账、P1-03 补充、export_presets.cfg 和两份生成脚本 uid。
 
 ### 前次交接 · P2-05 交付
@@ -129,6 +133,7 @@
 | 单局基础与随机 | [M1-01 共享契约](submissions/M1-01.md) · [M1-02A 随机内核](submissions/M1-02A.md) |
 | 原版对照 | [R-001 参考数据](submissions/R-001.md) |
 | 标题页 | [UI-001 隐藏与恢复](submissions/UI-001-title-preview.md) · [UI-002 视觉对齐](submissions/UI-002-title-parity.md) |
+| 战士基础职业 | [P2-03](submissions/P2-03.md) |
 | 一区开发入口与隔离 | [P2-05](submissions/P2-05.md) |
 | 行动、战斗与状态结算 | [P2-02](submissions/P2-02.md) |
 | 业务一致性与存读 | [FAST-002](submissions/FAST-002.md) |
