@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-16 · dev@e72b39c · [P1-07](submissions/P1-07.md) Submitted。Codex 自测 708 项托管回归、双 JVM 重放及根种子 0 的第五层新局与读档对照通过，待独立复验。
+
 2026-12-16 · dev@508f2b1 · [P1-05](../acceptance/reports/P1-05.md) Accepted。用户指定 Codex 单人复验，无第二位验收人。706 项回归、43 项样本复验和 4000 次地形编辑通过。
 
 2026-12-16 · dev@5225399 · Codex 完成 [P1-05](submissions/P1-05.md) 实现与自测，Submitted。706 项托管回归、双 JVM 绘制检查点与原有生成重放通过。待独立复核 A/B。

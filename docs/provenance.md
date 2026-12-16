@@ -158,3 +158,7 @@ P1-05 沿用上述版本、版权和许可。新增依据为 `Level.cleanWalls`�
 [房池](../scripts/world/generation/RunSpecialRoomDeckState.cs)、[迷宫](../scripts/world/generation/MazeGenerator.cs)、[房型规格](../scripts/world/generation/SewerRoomSpec.cs)和[绘制规则](../scripts/world/generation/SewerPainter.SideRooms.cs)参考 Shattered Pixel Dungeon v4.0.3 的 `Dungeon.java`、`levels/RegularLevel.java`、`levels/features/Maze.java`、`levels/rooms/special/` 与 `levels/rooms/secret/`。固定提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。运行时房池重放与简化交互差异见 [FAST-004](work-packages/FAST-004-sewer-generation.md)。
 
 [SideRoomChecks](../tools/reference/generation/SideRoomChecks.java) 与 [side-rooms.txt](../tools/reference/generation/side-rooms.txt) 使用上述固定版本，原版 Java 从 Git 对象导出至临时目录后编译。[门向几何](../scripts/world/generation/SewerPainter.SideGeometry.cs) 依据 `levels/painters/Painter.java` 与房间类的方向、椭圆、台座及迷宫规则改写。对照字段与例外见 [FAST-004 第二轮记录](work-packages/FAST-004-sewer-generation.md)。
+
+## P1-07 第五层运行时对照
+
+沿用 GPL-3.0-or-later 固定来源 Shattered Pixel Dungeon 4.0.3（0fbf411d7e785c4cd99e2459d5361e2c534d65f6）。SewerFloorGenerator 的遗物种子抽取与独立瓦片变体流分别依据 levels/SewerBossLevel.java 的 createItems、scenes/GameScene.java 与 tiles/DungeonTileSheet.java 的 setupVariance。根种子 0 的金币和地图摘要取自原版 JVM，[复现及范围](execution/submissions/P1-07.md)。未新增素材。
