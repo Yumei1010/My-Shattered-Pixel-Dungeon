@@ -4,7 +4,7 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P1 阶段收尾](../acceptance/reports/P1.md) · 2026-12-16 七包均已通过。FAST-001 保持 Ready。
+[P1 阶段收尾](../acceptance/reports/P1.md) · 2026-12-16 七包均已通过。
 
 [P1-06 R1](../acceptance/reports/P1-06.md) Accepted（用户指定 Codex 单人复验，ba59692） · 2026-12-16 Codex 领取 dev@c85de03。P1-05、P2-01 R1 已通过。G/D 限一区楼层生成与任务放置状态、托管测试、来源和交付记录。A 核对顺序、数量、坐标、占格及资源可达性，B 验证拒绝、重试与回访。
 
@@ -18,8 +18,8 @@
 
 | 编号或主题 | 状态 | 边界 |
 | --- | --- | --- |
-| [FAST-001 地牢视图一致性](FAST-001-view-consistency.md) | Ready | 已有维护包，按用户分派执行 |
-| [FAST-002 业务一致性](phases/p2.md#fast-002) | Planned | 依赖 FAST-001 验收 |
+| [FAST-001 地牢视图一致性](FAST-001-view-consistency.md) | [Accepted](../acceptance/reports/FAST-001.md) | FV-01 至 FV-06，视图接收与页面生命周期 |
+| [FAST-002 业务一致性](phases/p2.md#fast-002) | Planned | FAST-001 已通过，领取前核对业务基线和允许范围 |
 | [FAST-003 战士一区流程](phases/p4.md#fast-003) | Planned | 经 P4-04 汇合战士、物品、任务及 Boss 路径 |
 | [FAST-004 下水道生成对照](FAST-004-sewer-generation.md) | 手动开发，待独立复核 | 已有分段对照和桌面接入记录，完整随机消费和交互仍有缺口 |
 | [全物品与一区开发环境](item-coverage.md) | Planned | 清单由 P1-02 建立，开发入口见 P2-05，逐项实现见 P3 |

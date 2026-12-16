@@ -1,6 +1,6 @@
 # FAST-001：地牢视图一致性与交付基线
 
-**状态：Ready；主实现 Gemini neon，独立验收 Codex。** 这是现有实现的维护包，不授权新区域、新内容或重写业务系统。依据已验收 M1-01 身份 / 通知基础和 [基线复核](../acceptance/reports/BASELINE-d815c81-20261211.md)的源码事实；不要求先重做全部 M1 / M3。
+**状态：[Accepted](../acceptance/reports/FAST-001.md)；主实现 Gemini neon，独立验收 Codex。** 这是现有实现的维护包，不授权新区域、新内容或重写业务系统。依据已验收 M1-01 身份 / 通知基础和 [基线复核](../acceptance/reports/BASELINE-d815c81-20261211.md)的源码事实；不要求先重做全部 M1 / M3。
 
 ## 基线与输入
 

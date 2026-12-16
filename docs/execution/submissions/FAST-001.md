@@ -1,6 +1,8 @@
 # 任务交付报告：FAST-001（地牢视图一致性与交付基线）
 
-**当前状态：`Submitted`（执行者自验完成，交由 Codex 独立验收；未自填 `Accepted`）。**
+**[独立验收](../../acceptance/reports/FAST-001.md) · Accepted**
+
+**交付时状态：`Submitted`（执行者自验完成，交由 Codex 独立验收；未自填 `Accepted`）。**
 
 ## 基线与范围
 

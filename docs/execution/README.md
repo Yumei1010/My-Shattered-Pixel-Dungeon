@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@a8b8e78 · Codex 独立验收 Gemini neon 的 [FAST-001](../acceptance/reports/FAST-001.md)，FV-01 至 FV-06 全部通过，Accepted。722 项托管测试、12 项专项复跑和三项 Godot 冒烟通过。FAST-002 保持 Planned。保留 P1-02 首验报告与台账改动、P1-03 补充记录、export_presets.cfg 和两份 uid。
+
+### 前次交接 · P1 收尾
+
 2026-12-16 · dev@7575844 · [P1-02 R2](../acceptance/reports/P1-02-R2.md) Accepted，[P1 七包收尾](../acceptance/reports/P1.md)。用户授权 Codex 返工及单人复验，无第二位验收人。334 条动作核对、28 项清单测试、双 JVM、生成重放与 722 项托管回归通过。FAST-001 保持 Ready，尚未接手。保留 P1-02 首验报告与台账、P1-03 补充记录、export_presets.cfg 和两份 uid。
 
 ### 前次交接 · P1-02 R1
