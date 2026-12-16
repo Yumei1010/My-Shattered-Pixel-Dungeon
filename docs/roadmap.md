@@ -35,7 +35,7 @@
 ## 现有任务衔接
 
 - [FAST-001 地牢视图一致性](work-packages/FAST-001-view-consistency.md) [已验收](acceptance/reports/FAST-001.md)，覆盖请求、版本、页面会话和延迟回调。
-- FAST-002 业务一致性保持 Planned，前置 FAST-001 已通过。FAST-003 保持 Planned，依赖 FAST-002、战士与一区生物行为规格。基础路径可以提前回归。
+- FAST-002 业务一致性已 Ready，前置 FAST-001 已通过。FAST-003 保持 Planned，依赖 FAST-002、战士与一区生物行为规格。基础路径可以提前回归。
 - FAST-004 已有手动开发与对照结果，剩余工作按上述第 1、3、4 阶段收口。FAST-005 监狱 6–10 层移至重构后再排期。
 - 重构前保持现行[架构约定](architecture/README.md)。重构时再评估 GFramework、CQRS 与场景职责的分界。
 
@@ -46,7 +46,7 @@
 - DungeonGameplaySystem 的快照发布和查询是否处于同一串行边界。
 - SimulationScheduler.Pump 的预算、等待、故障结果，以及 Buff / 饥饿的结算顺序。
 - Hero / Floor 首次写入后的异常是否被故障检测覆盖。
-- Schema v5 的恢复续流、格式拒绝和原子落盘。v1–v4 迁移另行定义支持范围。
+- Schema v6 的恢复续流、格式拒绝和原子落盘。v1–v5 迁移另行定义支持范围。
 
 ## 长期范围索引
 
