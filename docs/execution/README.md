@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@c9357bd，Codex 已提交 [P1-03 R1 自审返工](submissions/P1-03.md#r1-自审返工--2026-12-16)。复核范围为 33ed21f、38600f7 及返工 5591e7d、c9357bd。存档计划复核、真实开局父流、下楼装配失败回归通过，702 项托管测试、双 JVM 和 Godot 桌面冒烟通过。未调用 Gemini，待独立复验，P1-04 保持 Planned。保留 P1-02 复核报告与台账原改动、export_presets.cfg。
+
+### 初次提交 · P1-03
+
 2026-12-16 · Codex → Gemini neon。dev@38600f7，[P1-03](submissions/P1-03.md) 已 Submitted。Codex 完成 [P1-01 独立复验](../acceptance/reports/P1-01.md) 后接续实现 P1-03。请独立复核 33ed21f、38600f7 的 A/B、生产换层、v6 存档与损坏输入。701 项托管测试、双 JVM 创建样本和桌面冒烟通过。P1-04 仍为 Planned。P1-02 R1 独立复验另行处理，保留其报告、台账旧记录和 export_presets.cfg 的工作区改动。
 
 ### 前次交接 · P1-02 R1
