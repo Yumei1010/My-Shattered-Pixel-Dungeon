@@ -48,7 +48,7 @@ public static class BuffRules
     public const float BlindnessDuration = 10f;
     public const float TerrorDuration = 20f;
     public const float MagicChargeDuration = 4f;
-    public const float BlessDuration = 20f;
+    public const float BlessDuration = 30f;
 
     public static int ComputePotionHealingTotal(int maxHp) =>
         (int)(0.8f * maxHp + 14);
@@ -258,25 +258,35 @@ public static class BuffRules
         HasBuff(buffs, BuffKind.BlobImmunity)
         && kind is BuffKind.Poison or BuffKind.Burning or BuffKind.Ooze or BuffKind.Paralysis or BuffKind.Chill or BuffKind.Frost;
 
-    public static void ApplyDurationBuff(
-        List<ActorBuffState> buffs,
-        BuffKind kind,
-        float duration,
-        int flatPayload = 0)
+    public static ActorBuffState? AppendDuration(List<ActorBuffState> buffs, BuffKind kind,
+        float duration, int flatPayload = 0)
     {
-        if (duration <= 0f || IsImmuneToElementalHazard(buffs, kind))
-            return;
+        if (!float.IsFinite(duration) || duration <= 0 || IsImmuneToElementalHazard(buffs, kind))
+            return null;
+        var buff = new ActorBuffState { Kind = kind, Remaining = duration, FlatPerTick = flatPayload };
+        buffs.Add(buff);
+        return buff;
+    }
 
-        var existing = buffs.FirstOrDefault(b => b.Kind == kind);
+    public static ActorBuffState? AffectDuration(List<ActorBuffState> buffs, BuffKind kind, float duration)
+    {
+        if (!float.IsFinite(duration) || duration <= 0 || IsImmuneToElementalHazard(buffs, kind))
+            return null;
+        var existing = GetBuff(buffs, kind);
+        if (existing is null) return AppendDuration(buffs, kind, duration);
+        existing.Remaining += duration;
+        return existing;
+    }
+
+    // prolong 从当前时刻计算下限，affect 在已有截止时间上追加。
+    public static void ApplyDurationBuff(List<ActorBuffState> buffs, BuffKind kind,
+        float duration, int flatPayload = 0)
+    {
+        if (!float.IsFinite(duration) || duration <= 0 || IsImmuneToElementalHazard(buffs, kind))
+            return;
+        var existing = GetBuff(buffs, kind);
         if (existing is null)
-        {
-            buffs.Add(new ActorBuffState
-            {
-                Kind = kind,
-                Remaining = duration,
-                FlatPerTick = flatPayload
-            });
-        }
+            AppendDuration(buffs, kind, duration, flatPayload);
         else
         {
             existing.Remaining = MathF.Max(existing.Remaining, duration);
@@ -284,6 +294,9 @@ public static class BuffRules
                 existing.FlatPerTick = Math.Max(existing.FlatPerTick, flatPayload);
         }
     }
+
+    public static bool IsCharmedBy(IReadOnlyList<ActorBuffState> buffs, int actorId) =>
+        buffs.Any(b => b.Kind == BuffKind.Charm && !b.IsExpired && b.FlatPerTick == actorId);
 
     /// <summary>
     /// 原版 Chill 移速/攻速惩罚：每剩余 1 回合降低 5%（最多 10 回合 = 0.5x 速度）。
@@ -406,6 +419,7 @@ public static class BuffRules
             case BuffKind.Blindness:
             case BuffKind.Terror:
             case BuffKind.MagicCharge:
+            case BuffKind.Charm:
             case BuffKind.Bless:
             {
                 buff.Remaining -= 1f;
@@ -437,6 +451,7 @@ public static class BuffRules
         BuffKind.Terror => "terror",
         BuffKind.MagicCharge => "magic_charge",
         BuffKind.Bless => "bless",
+        BuffKind.Charm => "charm",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported BuffKind.")
     };
 
@@ -461,6 +476,7 @@ public static class BuffRules
             case "blindness": kind = BuffKind.Blindness; return true;
             case "terror": kind = BuffKind.Terror; return true;
             case "magic_charge": kind = BuffKind.MagicCharge; return true;
+            case "charm": kind = BuffKind.Charm; return true;
             case "bless": kind = BuffKind.Bless; return true;
             default: kind = default; return false;
         }

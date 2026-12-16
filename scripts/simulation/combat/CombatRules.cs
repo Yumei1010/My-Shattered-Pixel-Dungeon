@@ -15,63 +15,71 @@ namespace MyShatteredPixelDungeon.scripts.simulation.combat;
 
 public readonly record struct CombatAttackOutcome(bool Hit, bool Surprise, int Damage);
 
+public readonly record struct AttackRoll(float Accuracy, int Min, int Max,
+    float Multiplier = 1, bool Hero = false, bool Surprise = false, bool Invisible = false,
+    int ExcessStrength = 0, float SurpriseFloor = 0.5f);
+
+public readonly record struct DefenseRoll(float Evasion, int DrMax,
+    float Multiplier = 1, int DrMin = 0, int ArmorPenalty = 0,
+    int? WeaponDr = null, int WeaponPenalty = 0);
+
 /// <summary>
-/// 原版命中/闪避/突袭必中/额外力量加成/护甲减伤与超重惩罚/升级经验曲线纯规则函数（无 Godot 依赖）。
+/// 原版命中/闪避/突袭/额外力量加成/护甲减伤与超重惩罚/升级经验曲线纯规则函数（无 Godot 依赖）。
 /// </summary>
 public static class CombatRules
 {
     public const int DefaultHeroViewDistance = 8;
 
-    public static CombatAttackOutcome RollAttack(
-        IRandomStream rng,
-        float attackSkill,
-        float defenseSkill,
-        int minDamage,
-        int maxDamage,
-        int defenseDrMax,
-        bool surpriseAttack = false,
-        int excessStrBonusMax = 0,
-        float surpriseFloorRatio = 0.5f,
-        int defenseDrMin = 0,
-        int defenseDrPenalty = 0,
-        int weaponDefenseBonus = 0)
+    public const int InfiniteSkill = 1_000_000;
+
+    public static bool Hits(IRandomStream rng, float accuracy, float evasion,
+        float attackMultiplier = 1, float defenseMultiplier = 1)
+    {
+        if (evasion >= InfiniteSkill) return false;
+        if (accuracy >= InfiniteSkill) return true;
+        return rng.NextFloat(accuracy) * attackMultiplier >= rng.NextFloat(evasion) * defenseMultiplier;
+    }
+
+    public static int ResolveDamage(int raw, int dr, Func<int, int>? defenseProc = null,
+        Func<int, int>? attackProc = null, bool vulnerable = false)
+    {
+        var defended = defenseProc?.Invoke(raw) ?? raw;
+        if (defended < 0) return 0;
+        var damage = Math.Max(0, defended - dr);
+        if (vulnerable) damage = (int)(damage * 1.33f);
+        return Math.Max(0, attackProc?.Invoke(damage) ?? damage);
+    }
+
+    public static CombatAttackOutcome RollAttack(IRandomStream rng, AttackRoll attack, DefenseRoll defense,
+        Func<int, int>? defenseProc = null, Func<int, int>? attackProc = null, bool vulnerable = false)
     {
         ArgumentNullException.ThrowIfNull(rng);
+        var evasion = attack.Surprise && defense.Evasion < InfiniteSkill ? 0 : defense.Evasion;
+        var accuracy = attack.Invisible && attack.Surprise ? InfiniteSkill : attack.Accuracy;
+        if (!Hits(rng, accuracy, evasion, attack.Multiplier, defense.Multiplier))
+            return new CombatAttackOutcome(false, false, 0);
 
-        var hit = surpriseAttack || rng.NextFloat(MathF.Max(1f, attackSkill)) >= rng.NextFloat(MathF.Max(1f, defenseSkill));
-        if (!hit)
-            return new CombatAttackOutcome(Hit: false, Surprise: false, Damage: 0);
+        // 即使没有树肤，Char.drRoll 仍会抽取 N(0,0)。
+        var dr = rng.NormalIntRange(0, 0);
+        if (defense.DrMax > 0)
+            dr += Math.Max(0, rng.NormalIntRange(defense.DrMin, defense.DrMax) - defense.ArmorPenalty);
+        if (defense.WeaponDr is { } weaponDr)
+            dr += Math.Max(0, rng.NormalIntRange(0, weaponDr) - defense.WeaponPenalty);
 
-        int raw;
-        if (surpriseAttack && maxDamage > minDamage)
+        int DamageRoll(int min, int max)
         {
-            var ratio = Math.Clamp(surpriseFloorRatio, 0f, 1f);
-            var surpriseMin = minDamage + (int)MathF.Round(ratio * (maxDamage - minDamage));
-            raw = rng.IntRange(Math.Clamp(surpriseMin, minDamage, maxDamage), maxDamage);
-        }
-        else
-        {
-            raw = rng.NormalIntRange(minDamage, Math.Max(minDamage, maxDamage));
-        }
-
-        // 原版 MeleeWeapon.damageRoll：额外力量加成在基础掷骰后叠加 Hero.heroDamageIntRange(0, exStr)（NormalIntRange）。
-        if (excessStrBonusMax > 0)
-            raw += rng.NormalIntRange(0, excessStrBonusMax);
-
-        var dr = 0;
-        if (defenseDrMax > 0)
-        {
-            var clampedMin = Math.Clamp(defenseDrMin, 0, defenseDrMax);
-            dr = rng.NormalIntRange(clampedMin, defenseDrMax);
-            if (defenseDrPenalty > 0)
-                dr = Math.Max(0, dr - defenseDrPenalty);
+            // Hero.heroDamageIntRange 在无四叶草时仍进行概率检查。
+            if (attack.Hero) rng.NextFloat();
+            return rng.NormalIntRange(min, max);
         }
 
-        if (weaponDefenseBonus > 0)
-            dr += rng.NormalIntRange(0, weaponDefenseBonus);
-
-        var effective = Math.Max(0, raw - dr);
-        return new CombatAttackOutcome(Hit: true, Surprise: surpriseAttack, Damage: effective);
+        var minDamage = attack.Min;
+        if (attack.Surprise && attack.SurpriseFloor > 0.5f)
+            minDamage += (int)MathF.Floor((attack.Max - minDamage) * attack.SurpriseFloor + 0.5f);
+        var raw = DamageRoll(minDamage, Math.Max(minDamage, attack.Max));
+        if (attack.ExcessStrength > 0) raw += DamageRoll(0, attack.ExcessStrength);
+        var effective = ResolveDamage(raw, dr, defenseProc, attackProc, vulnerable);
+        return new CombatAttackOutcome(Hit: true, Surprise: attack.Surprise, Damage: effective);
     }
 
     public static int MaxExpForLevel(int level) => 5 + Math.Max(1, level) * 5;

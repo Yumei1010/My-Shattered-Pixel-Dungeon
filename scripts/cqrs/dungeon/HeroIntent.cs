@@ -1,3 +1,4 @@
+using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.world.items;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.dungeon;
@@ -20,7 +21,9 @@ public enum HeroIntentKind
     ZapWand = 13,
     UnequipRing = 14,
     BindQuickSlot = 15,
-    ClearQuickSlot = 16
+    ClearQuickSlot = 16,
+    Rest = 17,
+    Attack = 18
 }
 
 public enum QuickItemKind
@@ -42,12 +45,16 @@ public sealed record HeroIntent(
     int ItemId = 0,
     int TargetItemId = 0,
     int Quantity = 1,
-    int SlotIndex = 0)
+    int SlotIndex = 0,
+    ActorId TargetActor = default)
 {
     public const int WaterskinQuickSlotItemId = -1;
 
     public static HeroIntent Step(int dx, int dy) => new(HeroIntentKind.StepOrAttack, DeltaX: dx, DeltaY: dy);
     public static HeroIntent MoveTo(int cell) => new(HeroIntentKind.MoveToCell, TargetCell: cell);
+    public static HeroIntent Attack(ActorId actor, int cell) =>
+        new(HeroIntentKind.Attack, TargetCell: cell, TargetActor: actor);
+    public static HeroIntent Rest() => new(HeroIntentKind.Rest);
     public static HeroIntent Wait() => new(HeroIntentKind.WaitTurn);
     public static HeroIntent Search() => new(HeroIntentKind.SearchAround);
     public static HeroIntent Descend() => new(HeroIntentKind.DescendStairs);

@@ -134,7 +134,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return new DungeonSnapshotReadyEvent(requestId, run.CurrentRunId, run.StateRevision, snapshot);
         });
 
-    public async Task SubmitHeroIntentAsync(RunRequestContext context, HeroIntent intent, CancellationToken cancellationToken = default, int pumpBudget = 256)
+    public async Task SubmitHeroIntentAsync(RunRequestContext context, HeroIntent intent, CancellationToken cancellationToken = default, int pumpBudget = 256,
+        Action<AttackCue>? presentAttack = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pumpBudget);
         ArgumentNullException.ThrowIfNull(context);
@@ -183,10 +184,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 var feedback = new List<DungeonFeedbackEvent>();
                 scope.EnterStage("execute_hero_intent");
 
+                var attacks = new AttackGate(context.RunId, simModel, presentAttack, cancellationToken);
                 var forcedWait = BuffRules.HasBuff(hero.Buffs, BuffKind.Paralysis);
                 var (accepted, timeCost, floorChanged, rejectReason, rejectMessage) = forcedWait
                     ? (true, 1f, false, null, null)
-                    : ExecuteHeroAction(scope, context.RunId, intent, dungeonModel, actorModel, simModel,
+                    : ExecuteHeroAction(attacks, scope, context.RunId, intent, dungeonModel, actorModel, simModel,
                         randomModel, rng, feedback);
 
                 if (!accepted)
@@ -197,6 +199,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 }
 
                 scope.MarkMutated();
+                if (attacks.Pending && !await attacks.CompleteAsync().ConfigureAwait(false))
+                    timeCost = 0f;
 
                 if (floorChanged)
                 {
@@ -208,7 +212,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     if (timeCost > 0f)
                     {
                         scope.EnterStage("advance_hero_time_and_pump_mobs");
-                        await AdvanceHeroAndPumpMobsAsync(context.RunId, pumpBudget, forcedWait, timeCost, dungeonModel, simModel, actorModel, rng, feedback).ConfigureAwait(false);
+                        await AdvanceHeroAndPumpMobsAsync(attacks, context.RunId, pumpBudget, forcedWait, intent.Kind == HeroIntentKind.Rest && !forcedWait, timeCost, dungeonModel, simModel, actorModel, rng, feedback).ConfigureAwait(false);
                     }
 
                     RecomputeHeroFov(dungeonModel.CurrentFloor, hero);
@@ -229,6 +233,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     }
 
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteHeroAction(
+        AttackGate attacks,
         RunOperationScope scope,
         RunId runId,
         HeroIntent intent,
@@ -270,10 +275,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         // Hero、Floor 和物品集合可被规则直接修改，异常时不能依赖外层模型的版本号。
-        return scope.ExecuteInPlace(() => ExecuteInPlaceIntent(runId, intent, dungeon, actors, simulation, rng, feedback));
+        return scope.ExecuteInPlace(() => ExecuteInPlaceIntent(attacks, runId, intent, dungeon, actors, simulation, rng, feedback));
     }
 
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteInPlaceIntent(
+        AttackGate attacks,
         RunId runId, HeroIntent intent, DungeonModel dungeon, ActorModel actors,
         SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
@@ -281,6 +287,18 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var floor = dungeon.CurrentFloor;
         switch (intent.Kind)
         {
+            case HeroIntentKind.Rest:
+                hero.JustMovedThroughDoor = false;
+                return (true, 1f, false, null, null);
+
+            case HeroIntentKind.Attack:
+                if (!floor.Mobs.TryGetValue(intent.TargetActor, out var target) || !target.IsAlive
+                    || target.Cell != intent.TargetCell || !floor.Visibility.IsVisible(target.Cell)
+                    || BuffRules.IsCharmedBy(hero.Buffs, target.ActorId.Value)
+                    || BuffRules.HasBuff(target.Buffs, BuffKind.Invisibility))
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
+                goto case HeroIntentKind.MoveToCell;
+
             case HeroIntentKind.WaitTurn:
                 hero.JustMovedThroughDoor = false;
                 TryOpenHeapAtCell(runId, dungeon, floor, hero, actors, simulation, hero.Cell, rng, feedback);
@@ -339,7 +357,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
 
                 var targetCell = floor.Size.PointToCell(nx, ny);
-                return ExecuteHeroStepIntoCell(runId, dungeon, floor, hero, actors, simulation, rng, targetCell, feedback);
+                return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng, targetCell, feedback);
             }
 
             case HeroIntentKind.MoveToCell:
@@ -364,12 +382,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     var occupied = BuildOccupiedMobMask(floor);
                     var reachTrace = Ballistica.Cast(floor.Size, floor.Terrain, occupied, hero.Cell, intent.TargetCell, BallisticaFlags.Projectile);
                     if (reachTrace.CollisionPos == intent.TargetCell)
-                        return ExecuteHeroStepIntoCell(runId, dungeon, floor, hero, actors, simulation, rng, intent.TargetCell, feedback);
+                        return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng, intent.TargetCell, feedback);
                 }
 
                 // 若点击相邻格，直接走一步或攻击。
                 if (IsAdjacent(floor.Size, hero.Cell, intent.TargetCell))
-                    return ExecuteHeroStepIntoCell(runId, dungeon, floor, hero, actors, simulation, rng, intent.TargetCell, feedback);
+                    return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng, intent.TargetCell, feedback);
 
                 // 远程点击：用 GridPathfinder 沿已探索或当前可达格子走出 1 步。
                 var passable = BuildHeroPassableMask(floor, intent.TargetCell, BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation));
@@ -377,7 +395,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (nextCell is not { } stepCell)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
 
-                return ExecuteHeroStepIntoCell(runId, dungeon, floor, hero, actors, simulation, rng, stepCell, feedback);
+                return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng, stepCell, feedback);
             }
 
             default:
@@ -386,6 +404,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     }
 
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteHeroStepIntoCell(
+        AttackGate attacks,
         RunId runId,
         DungeonModel dungeon,
         FloorRuntimeState floor,
@@ -403,6 +422,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var targetMob = FindAliveMobAt(floor, targetCell);
         if (targetMob is not null)
         {
+            if (BuffRules.IsCharmedBy(hero.Buffs, targetMob.ActorId.Value)
+                || BuffRules.HasBuff(targetMob.Buffs, BuffKind.Invisibility))
+                return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
+
             if (toPt.X < fromPt.X) hero.FacingLeft = true;
             else if (toPt.X > fromPt.X) hero.FacingLeft = false;
 
@@ -439,7 +462,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
 
             var equippedWeapon = hero.EquippedWeapon;
-            var wasInvisible = BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+            var wasInvisible = BuffRules.HasBuff(hero.Buffs, BuffKind.Invisibility);
             var canSurprise = EquipmentRules.CanWeaponSurpriseAttack(equippedWeapon?.Definition, equippedWeapon?.Level ?? 0, hero.EffectiveStrength);
             var isSurprise = canSurprise
                              && (wasInvisible
@@ -448,7 +471,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                                  || !targetMob.SawHeroLastTurn
                                  || hero.JustMovedThroughDoor);
             hero.JustMovedThroughDoor = false;
-            ResolveHeroAttack(runId, dungeon, floor, hero, targetMob, actors, simulation, rng, isSurprise, feedback);
+            attacks.Begin(hero.ActorId, targetMob.ActorId, hero.Cell, targetCell, () =>
+            {
+                if (!targetMob.IsAlive || targetMob.Cell != targetCell ||
+                    floor.Mobs.GetValueOrDefault(targetMob.ActorId) != targetMob) return false;
+                ResolveHeroAttack(runId, dungeon, floor, hero, targetMob, actors, simulation, rng, isSurprise, wasInvisible, feedback);
+                BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+                return true;
+            });
             var baseAttackDelay = EquipmentRules.ComputeWeaponDelayFactor(equippedWeapon?.Definition, equippedWeapon?.Level ?? 0, hero.EffectiveStrength);
             var furorMult = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
             var chillMult = BuffRules.ComputeChillSpeedMultiplier(hero.Buffs);
@@ -584,6 +614,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         return (true, MathF.Max(0.15f, moveTime), false, null, null);
     }
 
+    private static int MobDefense(MobState mob) =>
+        BuffRules.HasBuff(mob.Buffs, BuffKind.Paralysis) ? 0 :
+        mob.IsEnraged ? (int)(mob.DefenseSkill * 1.5f) : mob.DefenseSkill;
+
+    private static float CombatMultiplier(List<ActorBuffState> buffs) =>
+        BuffRules.HasBuff(buffs, BuffKind.Bless) ? 1.25f : 1f;
+
     private void ResolveHeroAttack(
         RunId runId,
         DungeonModel dungeon,
@@ -594,30 +631,26 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         SimulationModel simulation,
         IRandomStream rng,
         bool isSurprise,
+        bool wasInvisible,
         List<DungeonFeedbackEvent> feedback)
     {
         var weapon = hero.EquippedWeapon;
         var weaponDef = weapon?.Definition;
         var weaponLvl = weapon?.Level ?? 0;
         var accMult = EquipmentRules.ComputeWeaponAccuracyFactor(weaponDef, weaponLvl, hero.EffectiveStrength)
-                      * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings)
-                      * (BuffRules.HasBuff(hero.Buffs, BuffKind.Bless) ? 1.25f : 1f);
-        var effectiveAtk = hero.AttackSkill * accMult;
+                      * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings);
+        var effectiveAtk = Math.Max(1, MathF.Floor(hero.AttackSkill * accMult + 0.5f));
         var excessStrMax = EquipmentRules.ComputeWeaponExcessStrBonusMax(weaponDef, weaponLvl, hero.EffectiveStrength);
         var surpriseFloor = weaponDef?.SurpriseDamageFloorRatio ?? 0.5f;
-        var effectiveMobDef = mob.IsEnraged ? (int)(mob.DefenseSkill * 1.5f) : mob.DefenseSkill;
+        var effectiveMobDef = MobDefense(mob);
 
-        var outcome = CombatRules.RollAttack(
-            rng,
-            effectiveAtk,
-            effectiveMobDef,
-            hero.WeaponMin,
-            hero.WeaponMax,
-            mob.DrMax,
-            surpriseAttack: isSurprise,
-            excessStrBonusMax: excessStrMax,
-            surpriseFloorRatio: surpriseFloor);
+        var outcome = CombatRules.RollAttack(rng,
+            new AttackRoll(effectiveAtk, hero.WeaponMin, hero.WeaponMax, CombatMultiplier(hero.Buffs),
+                Hero: true, Surprise: isSurprise, Invisible: wasInvisible,
+                ExcessStrength: excessStrMax, SurpriseFloor: surpriseFloor),
+            new DefenseRoll(effectiveMobDef, mob.DrMax, CombatMultiplier(mob.Buffs)));
 
+        if (!mob.IsAlive) return;
         // 任何攻击都会惊醒沉睡怪物（若为 Boss 则立即锁定楼层）
         if (mob.AiState == MobAiState.Sleeping)
         {
@@ -745,7 +778,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         IRandomStream rng,
         List<DungeonFeedbackEvent> feedback)
     {
-        actors.RemoveActor(runId, mob.ActorId);
+        if (!actors.RemoveActor(runId, mob.ActorId)) return;
         mob.Buffs.Clear();
         mob.PumpedUp = 0;
         dungeon.AppendLog(runId, $"你击败了 _{mob.NameZh}_！");
@@ -758,6 +791,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 floor.Items.Add(GroundItemState.FromItemInstance(stuck, mob.Cell));
             mob.StuckMissiles.Clear();
         }
+
+        // 普鼠没有基础掉落，但 Mob.rollToDropLoot 仍在升级前比较一次概率。
+        if (mob.Kind == MobKind.Rat && hero.Level <= mob.MaxExpLevel + 2) rng.NextFloat();
 
         if (hero.Level <= mob.MaxExpLevel && mob.ExpReward > 0)
         {
@@ -864,7 +900,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return;
         }
 
-        if (mob.Kind == MobKind.Wraith)
+        if (mob.Kind is MobKind.Wraith or MobKind.Rat)
             return;
 
         var wealthMult = WandAndRingRules.ComputeWealthDropMultiplier(hero.Belongings);
@@ -915,8 +951,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
     private static void CheckHeroLevelUp(RunId runId, DungeonModel dungeon, HeroState hero, List<DungeonFeedbackEvent> feedback)
     {
-        while (hero.Level < 30 && hero.Exp >= CombatRules.MaxExpForLevel(hero.Level))
+        while (hero.Exp >= CombatRules.MaxExpForLevel(hero.Level))
         {
+            if (hero.Level >= 30)
+            {
+                hero.Exp = 0;
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Bless, BuffRules.BlessDuration);
+                break;
+            }
             hero.Exp -= CombatRules.MaxExpForLevel(hero.Level);
             hero.Level++;
             hero.UpdateMaxHpForRingsAndLevel(boostHp: true);
@@ -1281,24 +1323,19 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var effectiveMissileLvl = Math.Max(0, thrown.Level + sharpLvlBonus);
         var isAdjacent = IsAdjacent(floor.Size, hero.Cell, targetMob.Cell);
         var accMult = EquipmentRules.ComputeMissileAccuracyFactor(def, effectiveMissileLvl, hero.EffectiveStrength, isAdjacent)
-                      * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings)
-                      * (BuffRules.HasBuff(hero.Buffs, BuffKind.Bless) ? 1.25f : 1f);
-        var effectiveAtk = hero.AttackSkill * accMult;
+                      * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings);
+        var effectiveAtk = Math.Max(1, MathF.Floor(hero.AttackSkill * accMult + 0.5f));
         var excessStrMax = EquipmentRules.ComputeMissileExcessStrBonusMax(def, effectiveMissileLvl, hero.EffectiveStrength);
         var canSurprise = EquipmentRules.CanMissileSurpriseAttack(def, effectiveMissileLvl, hero.EffectiveStrength);
         var isSurprise = canSurprise && (wasInvisible || targetMob.AiState == MobAiState.Sleeping || !targetMob.SawHeroLastTurn);
-        var effectiveMobDef = targetMob.IsEnraged ? (int)(targetMob.DefenseSkill * 1.5f) : targetMob.DefenseSkill;
+        var effectiveMobDef = MobDefense(targetMob);
 
-        var outcome = CombatRules.RollAttack(
-            rng,
-            effectiveAtk,
-            effectiveMobDef,
-            EquipmentRules.ComputeMissileMin(def, effectiveMissileLvl),
-            EquipmentRules.ComputeMissileMax(def, effectiveMissileLvl),
-            targetMob.DrMax,
-            surpriseAttack: isSurprise,
-            excessStrBonusMax: excessStrMax,
-            surpriseFloorRatio: def.SurpriseDamageFloorRatio);
+        var outcome = CombatRules.RollAttack(rng,
+            new AttackRoll(effectiveAtk, EquipmentRules.ComputeMissileMin(def, effectiveMissileLvl),
+                EquipmentRules.ComputeMissileMax(def, effectiveMissileLvl), CombatMultiplier(hero.Buffs),
+                Hero: true, Surprise: isSurprise, Invisible: wasInvisible,
+                ExcessStrength: excessStrMax, SurpriseFloor: def.SurpriseDamageFloorRatio),
+            new DefenseRoll(effectiveMobDef, targetMob.DrMax, CombatMultiplier(targetMob.Buffs)));
 
         if (targetMob.AiState == MobAiState.Sleeping)
         {
@@ -1446,9 +1483,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     }
 
     private async Task AdvanceHeroAndPumpMobsAsync(
+        AttackGate attacks,
         RunId runId,
         int pumpBudget,
         bool forcedWait,
+        bool resting,
         float heroTimeCost,
         DungeonModel dungeon,
         SimulationModel simulation,
@@ -1479,6 +1518,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             dungeon.IncrementTurn(runId);
         }
 
+        var previousHp = hero.Hp;
         SpendHeroTime(heroTimeCost);
 
         while (true)
@@ -1486,16 +1526,30 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             var outcome = _scheduler.Pump(runId, simulation, actors,
                 entry =>
                 {
-                    if (entry.ActorId == hero.ActorId)
-                        return SimulationStepDirective.AwaitInput();
-
+                    // 长动作跨过整数时刻时，先结算已到期的状态，再重新核对候选。
+                    if (hero.NextBuffTickTime < entry.Time)
+                    {
+                        PumpBuffsAndHungerUpTo(runId, dungeon, floor, hero, actors,
+                            MathF.BitDecrement(entry.Time), rng, feedback);
+                        if (!hero.IsAlive) return SimulationStepDirective.StopRun("hero_died");
+                    }
+                    if (entry.ActorId == hero.ActorId) return SimulationStepDirective.AwaitInput();
                     if (!floor.Mobs.TryGetValue(entry.ActorId, out var mob) || !mob.IsAlive)
                     {
                         actors.RemoveActor(runId, entry.ActorId);
                         return SimulationStepDirective.Continue();
                     }
 
-                    var mobCost = RunMobTurn(runId, dungeon, floor, hero, actors, simulation, mob, rng, feedback);
+                    var mobCost = RunMobTurn(attacks, runId, dungeon, floor, hero, actors, simulation, mob, rng, feedback);
+                    if (attacks.Pending)
+                    {
+                        attacks.AfterHit = () =>
+                        {
+                            if (mob.IsAlive && actors.TryGetEntry(mob.ActorId, out _))
+                                actors.UpdateTime(runId, mob.ActorId, ActorTimeRules.SpendConstant(entry.Time, mobCost));
+                        };
+                        return SimulationStepDirective.AwaitPresentation(simulation.PendingActionId!.Value);
+                    }
                     if (mob.IsAlive)
                         actors.UpdateTime(runId, mob.ActorId, ActorTimeRules.SpendConstant(entry.Time, mobCost));
 
@@ -1506,6 +1560,16 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 },
                 stepBudget: pumpBudget);
 
+            if (outcome.Status == SimulationPumpStatus.AwaitingPresentation && attacks.Pending)
+            {
+                await attacks.CompleteAsync().ConfigureAwait(false);
+                if (!hero.IsAlive)
+                {
+                    simulation.MarkTerminated(runId, SimulationPhase.Stopped);
+                    return;
+                }
+                continue;
+            }
             if (outcome.Status == SimulationPumpStatus.CompletedBudget)
             {
                 await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
@@ -1523,7 +1587,17 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 return;
             }
             // 本次行动新触发的麻痹先随快照展示，下一次输入才进入强制等待。
-            if (!forcedWait || !BuffRules.HasBuff(hero.Buffs, BuffKind.Paralysis)) return;
+            var paralyzed = BuffRules.HasBuff(hero.Buffs, BuffKind.Paralysis);
+            if (resting)
+            {
+                RecomputeHeroFov(floor, hero);
+                if (paralyzed || hero.Hp < previousHp || hero.Hp >= hero.MaxHp || hero.Hunger.IsStarving
+                    || floor.Mobs.Values.Any(m => m.IsAlive && !m.IsPassiveNpc && !m.IsHiddenMimic
+                        && floor.Visibility.IsVisible(m.Cell) && !BuffRules.HasBuff(m.Buffs, BuffKind.Invisibility)))
+                    return;
+                previousHp = hero.Hp;
+            }
+            else if (!forcedWait || !paralyzed) return;
             SpendHeroTime(1f);
         }
     }
@@ -1538,10 +1612,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         IRandomStream rng,
         List<DungeonFeedbackEvent> feedback)
     {
-        // 1. 英雄时间线 Buff、自然回血与饥饿度结算
-        while (hero.IsAlive && hero.NextBuffTickTime <= simNow + 0.0005f)
+        // 长动作按时刻交错推进双方状态，避免先结算英雄未来的死亡。
+        while (hero.IsAlive && hero.NextBuffTickTime <= simNow)
         {
+            var tick = hero.NextBuffTickTime;
             hero.NextBuffTickTime += 1.0f;
+            if (hero.NextBuffTickTime <= tick)
+                throw new InvalidOperationException("Buff clock did not advance.");
 
             // 持续治疗 Buff（原版优先级 HERO_PRIO - 1，先于减益与饥饿生效）
             var healingBuff = hero.Buffs.FirstOrDefault(b => b.Kind == BuffKind.Healing);
@@ -1617,9 +1694,15 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         LandAfterLevitation(runId, dungeon, floor, hero);
                 }
             }
+            if (hero.IsAlive) TickMobBuffs(runId, dungeon, floor, hero, actors, tick, rng, feedback);
         }
 
-        // 2. 当前楼层存活怪物的持续状态 Buff 结算
+        dungeon.TouchMutation(runId);
+    }
+
+    private static void TickMobBuffs(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,
+        HeroState hero, ActorModel actors, float simNow, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
         foreach (var mob in floor.Mobs.Values.OrderBy(m => m.ActorId.Value).ToList())
         {
             if (!mob.IsAlive)
@@ -1631,7 +1714,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 continue;
             }
 
-            while (mob.IsAlive && mob.Buffs.Count > 0 && mob.NextBuffTickTime <= simNow + 0.0005f)
+            while (mob.IsAlive && mob.Buffs.Count > 0 && mob.NextBuffTickTime <= simNow)
             {
                 mob.NextBuffTickTime += 1.0f;
                 var mobOnWater = !mob.Flying && floor.Terrain[mob.Cell] == TerrainType.Water;
@@ -1659,8 +1742,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 }
             }
         }
-
-        dungeon.TouchMutation(runId);
     }
 
     private static void ApplyHungerTickOutcome(
@@ -1695,6 +1776,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     }
 
     private float RunMobTurn(
+        AttackGate attacks,
         RunId runId,
         DungeonModel dungeon,
         FloorRuntimeState floor,
@@ -1705,6 +1787,20 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         IRandomStream rng,
         List<DungeonFeedbackEvent> feedback)
     {
+        void Attack(bool slam)
+        {
+            bool Hit()
+            {
+                if (!mob.IsAlive || !hero.IsAlive) return false;
+                ResolveMobAttack(runId, dungeon, hero, mob, rng, feedback, slam);
+                return true;
+            }
+            if (floor.Visibility.IsVisible(mob.Cell) && !BuffRules.HasBuff(mob.Buffs, BuffKind.Invisibility))
+                attacks.Begin(mob.ActorId, hero.ActorId, mob.Cell, hero.Cell, Hit);
+            else
+                Hit();
+        }
+
         // 伪装中的拟态怪与待机中的活体雕像保持静止，直到被英雄触碰或攻击才苏醒。
         if (mob.IsHiddenMimic || (mob.Kind == MobKind.Statue && mob.IsPassiveNpc))
             return 1.0f;
@@ -1845,13 +1941,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         if (mob.AiState == MobAiState.Hunting)
         {
+            var canEngage = canSeeHero && !BuffRules.IsCharmedBy(mob.Buffs, hero.ActorId.Value);
             if (mob.Kind == MobKind.Goo)
             {
                 var canAttack = mob.PumpedUp > 0
                     ? CanGooPumpedAttack(floor, mob.Cell, hero.Cell)
                     : IsAdjacent(floor.Size, mob.Cell, hero.Cell);
 
-                if (canAttack)
+                if (canEngage && canAttack)
                 {
                     FaceTowards(floor.Size, mob, hero.Cell);
                     if (mob.PumpedUp == 0)
@@ -1865,7 +1962,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                             return 1.0f;
                         }
 
-                        ResolveMobAttack(runId, dungeon, hero, mob, rng, feedback, isPumpedSlam: false);
+                        Attack(slam: false);
                         return 1.0f;
                     }
 
@@ -1878,7 +1975,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         return 1.0f;
                     }
 
-                    ResolveMobAttack(runId, dungeon, hero, mob, rng, feedback, isPumpedSlam: true);
+                    Attack(slam: true);
                     return 1.0f;
                 }
 
@@ -1889,10 +1986,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     dungeon.TouchMutation(runId);
                 }
             }
-            else if (IsAdjacent(floor.Size, mob.Cell, hero.Cell))
+            else if (canEngage && IsAdjacent(floor.Size, mob.Cell, hero.Cell))
             {
                 FaceTowards(floor.Size, mob, hero.Cell);
-                ResolveMobAttack(runId, dungeon, hero, mob, rng, feedback, isPumpedSlam: false);
+                Attack(slam: false);
                 return 1.0f;
             }
 
@@ -2006,14 +2103,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var weaponDef = hero.EquippedWeapon?.Definition;
         var weaponLvl = hero.EquippedWeapon?.Level ?? 0;
         var weaponEnc = EquipmentRules.ComputeWeaponEncumbrance(weaponDef, weaponLvl, hero.EffectiveStrength);
-        var weaponDefBonus = weaponDef is not null && weaponDef.DefenseBonus > 0
-            ? Math.Max(0, weaponDef.DefenseBonus - 2 * weaponEnc)
-            : 0;
+        var weaponDefBonus = weaponDef?.DefenseBonus;
 
         var evasionMult = EquipmentRules.ComputeArmorEvasionMultiplier(armorDef, armorLvl, hero.EffectiveStrength)
-                          * WandAndRingRules.ComputeEvasionMultiplier(hero.Belongings)
-                          * (BuffRules.HasBuff(hero.Buffs, BuffKind.Bless) ? 1.25f : 1f);
-        var effectiveHeroDef = hero.DefenseSkill * evasionMult;
+                          * WandAndRingRules.ComputeEvasionMultiplier(hero.Belongings);
+        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Paralysis)) evasionMult *= 0.5f;
+        var effectiveHeroDef = Math.Max(1, MathF.Floor(hero.DefenseSkill * evasionMult + 0.5f));
         var armorDrPenalty = EquipmentRules.ComputeArmorDrPenalty(armorDef, armorLvl, hero.EffectiveStrength);
 
         var mobAtkSkill = mob.Kind == MobKind.Goo
@@ -2037,17 +2132,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             mob.PumpedUp = 0;
         }
 
-        var outcome = CombatRules.RollAttack(
-            rng,
-            mobAtkSkill,
-            effectiveHeroDef,
-            dmgMin,
-            dmgMax,
-            hero.ArmorDrMax,
-            surpriseAttack: false,
-            defenseDrMin: hero.ArmorDrMin,
-            defenseDrPenalty: armorDrPenalty,
-            weaponDefenseBonus: weaponDefBonus);
+        var outcome = CombatRules.RollAttack(rng,
+            new AttackRoll(mobAtkSkill, dmgMin, dmgMax, CombatMultiplier(mob.Buffs)),
+            new DefenseRoll(effectiveHeroDef, hero.ArmorDrMax, CombatMultiplier(hero.Buffs),
+                DrMin: hero.ArmorDrMin, ArmorPenalty: armorDrPenalty,
+                WeaponDr: weaponDefBonus, WeaponPenalty: 2 * weaponEnc));
+        BuffRules.RemoveBuff(mob.Buffs, BuffKind.Invisibility);
+        if (!hero.IsAlive) return;
 
         if (!outcome.Hit)
         {

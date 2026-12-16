@@ -164,3 +164,7 @@ P1-06 沿用上述版本、版权和许可。[受控放置](../scripts/world/gen
 ## P1-07 第五层运行时对照
 
 沿用 GPL-3.0-or-later 固定来源 Shattered Pixel Dungeon 4.0.3（0fbf411d7e785c4cd99e2459d5361e2c534d65f6）。SewerFloorGenerator 的遗物种子抽取与独立瓦片变体流分别依据 levels/SewerBossLevel.java 的 createItems、scenes/GameScene.java 与 tiles/DungeonTileSheet.java 的 setupVariance。根种子 0 的金币和地图摘要取自原版 JVM，[复现及范围](execution/submissions/P1-07.md)。未新增素材。
+
+## P2-02 行动与结算（2026-12-16）
+
+对照 Shattered Pixel Dungeon 4.0.3（`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`）的 `actors/Char.java`、`hero/Hero.java`、`mobs/Mob.java`、`mobs/Rat.java`、`buffs/Buff.java` 和 `buffs/Bless.java`。命中与防御掷骰、等级上限、持续状态与攻击完成规则见 [CombatRules](../scripts/simulation/combat/CombatRules.cs)、[BuffRules](../scripts/simulation/buffs/BuffRules.cs) 和 [地牢系统](../scripts/system/dungeon/DungeonGameplaySystem.cs)。沿用原版版权声明与 GPL-3.0-or-later。按 RunId 和 ActionId 关联表现属于项目实现。无新增素材。

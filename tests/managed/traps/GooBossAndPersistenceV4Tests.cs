@@ -278,7 +278,9 @@ public sealed class GooBossAndPersistenceV4Tests : IDisposable
             Assert.Equal(0, goo.PumpedUp);
 
             // 5. 击杀粘咕 -> 解锁楼梯（恢复 Entrance、解锁 UnlockedExit）、BossDefeated=true、ActiveBoss=null、掉落战利品并可返回第 4 层！
+            Assert.True(hero.IsAlive);
             goo.Hp = 1;
+            goo.DrMax = 0; // 固定致死前提，避免护甲完全挡下这次攻击。
             goo.SawHeroLastTurn = false;
             hero.Cell = lineMidCell;
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(0, 1)));

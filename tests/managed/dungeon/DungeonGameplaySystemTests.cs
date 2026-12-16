@@ -16,6 +16,10 @@ using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.pathfinding;
 using MyShatteredPixelDungeon.Tests.run;
+using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.random;
+using MyShatteredPixelDungeon.scripts.simulation.combat;
+using MyShatteredPixelDungeon.scripts.world.items;
 using Xunit;
 
 namespace MyShatteredPixelDungeon.Tests.dungeon;
@@ -34,6 +38,416 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
         var id = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
         await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(id, RequestId.NewId()), "warrior"));
         return id;
+    }
+
+    private MobState SetUpAdjacentRat(RunId id)
+    {
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var floor = dungeon.CurrentFloor;
+        var actors = ctx.GetModel<ActorModel>()!;
+        var first = floor.Mobs.Keys.First();
+        foreach (var key in floor.Mobs.Keys.Where(k => k != first)) actors.RemoveActor(id, key);
+        floor.Mobs.Clear();
+        var cell = dungeon.Hero!.Cell + 1;
+        floor.Terrain[cell] = TerrainType.Empty;
+        var rat = MobState.Create(first, MobKind.Rat, cell);
+        floor.Mobs.Add(first, rat);
+        return rat;
+    }
+
+    [Fact]
+    public async Task OccupantPrecedesChestAndLockedDoor_EnclosedMoveCostsNothing()
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var floor = dungeon.CurrentFloor;
+        var start = dungeon.Hero!.Cell;
+        var rat = SetUpAdjacentRat(id);
+        rat.Hp = 20;
+        floor.Heaps[rat.Cell] = new GroundHeapState { Cell = rat.Cell, Kind = GroundHeapKind.Chest };
+        floor.SetTerrain(rat.Cell, TerrainType.LockedDoor);
+        Task Move(int cell) => ctx.GetSystem<DungeonGameplaySystem>()!.SubmitHeroIntentAsync(
+            RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.MoveTo(cell));
+        await Move(rat.Cell);
+        Assert.True(rat.Hp < 20);
+        Assert.Equal(GroundHeapKind.Chest, floor.Heaps[rat.Cell].Kind);
+        Assert.Equal(TerrainType.LockedDoor, floor.Terrain[rat.Cell]);
+        var random = ctx.GetModel<RandomModel>()!;
+        var before = random.CaptureStack(id);
+        for (var cell = 0; cell < floor.Size.Length; cell++)
+            if (floor.Size.ChebyshevDistance(start, cell) == 1) floor.SetTerrain(cell, TerrainType.Wall);
+        await Move(start + 2);
+        Assert.Equal(before, random.CaptureStack(id));
+        Assert.Equal(1, dungeon.TurnCount);
+        Assert.Equal(start, dungeon.Hero.Cell);
+    }
+
+    private sealed class CombatSamples(params float[] draws) : IRandomStream
+    {
+        public List<string> Calls { get; } = [];
+        private int _index;
+        private float Draw() => _index < draws.Length ? draws[_index++] : 0.5f;
+        public float NextFloat() { Calls.Add("F"); return Draw(); }
+        public float NextFloat(float max) => NextFloat() * max;
+        public int NormalIntRange(int min, int inclusiveMax)
+        {
+            Calls.Add($"N({min},{inclusiveMax})");
+            return min + (int)((Draw() + Draw()) * (inclusiveMax - min + 1) / 2);
+        }
+        public int NextInt() => throw new NotSupportedException();
+        public int NextInt(int exclusiveMax) => throw new NotSupportedException();
+        public int NextInt(int min, int exclusiveMax) => throw new NotSupportedException();
+        public int IntRange(int min, int inclusiveMax) => throw new NotSupportedException();
+        public long NextLong() => throw new NotSupportedException();
+        public float NextFloat(float min, float max) => throw new NotSupportedException();
+        public float NormalFloat(float min, float max) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public void WarriorSamples_EqualRollsAndAlertRat()
+    {
+        Assert.True(CombatRules.Hits(new CombatSamples(0.25f, 0.5f), 10, 5));
+        var rng = new CombatSamples();
+        var hit = CombatRules.RollAttack(rng, new AttackRoll(10, 1, 10, Hero: true), new DefenseRoll(2, 1));
+        Assert.Equal(3, 8 - hit.Damage);
+        Assert.Equal(["F", "F", "N(0,0)", "N(0,1)", "F", "N(1,10)"], rng.Calls);
+        rng.Calls.Clear();
+        CombatRules.RollAttack(rng, new AttackRoll(10, 1, 10, Hero: true, Surprise: true, Invisible: true),
+            new DefenseRoll(2, 1));
+        Assert.Equal(["N(0,0)", "N(0,1)", "F", "N(1,10)"], rng.Calls);
+        Assert.Equal(0, CombatRules.ResolveDamage(1, 2));
+    }
+
+    [Fact]
+    public async Task TargetRemovedBeforeHit_NoDamageRollOrTimeSpent()
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var rat = SetUpAdjacentRat(id);
+        var random = ctx.GetModel<RandomModel>()!;
+        var before = random.CaptureStack(id);
+        await ctx.GetSystem<DungeonGameplaySystem>()!.SubmitHeroIntentAsync(
+            RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Step(1, 0), presentAttack: cue =>
+            {
+                dungeon.CurrentFloor.Mobs.Remove(rat.ActorId);
+                ctx.GetModel<ActorModel>()!.RemoveActor(id, rat.ActorId);
+                cue.TryComplete(id, cue.ActionId);
+            });
+        Assert.Equal(8, rat.Hp);
+        Assert.Equal(before, random.CaptureStack(id));
+        Assert.Equal(0, dungeon.TurnCount);
+        Assert.Equal(SimulationPhase.AwaitingInput, ctx.GetModel<SimulationModel>()!.Phase);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(256)]
+    public async Task SlowAttack_PoisonRemovesRatBeforeItsFractionalTurn(int budget)
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var rat = SetUpAdjacentRat(id);
+        var actors = ctx.GetModel<ActorModel>()!;
+        actors.UpdateTime(id, rat.ActorId, 1.5f);
+        rat.Hp = 1;
+        rat.DefenseSkill = CombatRules.InfiniteSkill;
+        BuffRules.ApplyPoison(rat.Buffs, 1);
+        BuffRules.ApplyDurationBuff(dungeon.Hero!.Buffs, BuffKind.Chill, 10);
+        DungeonViewSnapshot? latest = null;
+        ctx.RegisterEvent<DungeonStateUpdatedEvent>(e => latest = e.Snapshot);
+        await ctx.GetSystem<DungeonGameplaySystem>()!.SubmitHeroIntentAsync(
+            RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Step(1, 0), pumpBudget: budget);
+        Assert.Equal(2f, ctx.GetModel<SimulationModel>()!.Now);
+        Assert.Equal(2f, dungeon.Hero.Hunger.Level);
+        Assert.False(actors.TryGetEntry(rat.ActorId, out _));
+        Assert.Equal(1, dungeon.Hero.Exp);
+        Assert.Equal(new[] { DungeonFeedbackKind.HeroAttackMiss, DungeonFeedbackKind.BuffDamage,
+            DungeonFeedbackKind.MobDied }, latest!.Feedback.Select(e => e.Kind));
+    }
+
+    [Theory]
+    [InlineData(false, false, 256)]
+    [InlineData(true, false, 1)]
+    [InlineData(true, true, 256)]
+    public async Task AttackCompletion_OneHitAndCostAcrossPresentationModes(bool visible, bool cancel, int budget)
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var rat = SetUpAdjacentRat(id);
+        var hero = dungeon.Hero!;
+        rat.Hp = rat.MaxHp = 40;
+        var sim = ctx.GetModel<SimulationModel>()!;
+        var random = ctx.GetModel<RandomModel>()!;
+        var initial = random.CaptureStack(id);
+        var reference = new JavaRandomStream(0);
+        reference.Restore(Assert.Single(initial.Frames));
+        reference.NextFloat(10);
+        reference.NextFloat(0);
+        reference.NormalIntRange(0, 0);
+        var dr = reference.NormalIntRange(0, 1);
+        reference.NextFloat();
+        var damage = reference.NormalIntRange(1, 10) - dr;
+        using var lifetime = new CancellationTokenSource();
+        var ready = new TaskCompletionSource<DungeonGameplaySystem.AttackCue>(TaskCreationOptions.RunContinuationsAsynchronously);
+        DungeonViewSnapshot? latest = null;
+        ctx.RegisterEvent<DungeonStateUpdatedEvent>(e => latest = e.Snapshot);
+        var task = ctx.GetSystem<DungeonGameplaySystem>()!.SubmitHeroIntentAsync(
+            RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Step(1, 0), lifetime.Token, budget,
+            visible ? ready.SetResult : null);
+        if (visible)
+        {
+            var cue = await ready.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(hero.ActorId, cue.Attacker);
+            Assert.Equal(rat.ActorId, cue.Target);
+            Assert.Equal(SimulationPhase.AwaitingPresentation, sim.Phase);
+            Assert.False(cue.TryComplete(RunId.NewId(), cue.ActionId));
+            Assert.False(cue.TryComplete(id, ActionId.Create(cue.ActionId.Value + 1)));
+            Assert.Equal(40, rat.Hp);
+            Assert.Equal(0, dungeon.TurnCount);
+            Assert.Equal(initial, random.CaptureStack(id));
+            if (cancel) lifetime.Cancel();
+            else Assert.True(cue.TryComplete(id, cue.ActionId));
+            Assert.False(cue.TryComplete(id, cue.ActionId));
+        }
+        await task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(40 - damage, rat.Hp);
+        Assert.Equal(reference.Capture(), Assert.Single(random.CaptureStack(id).Frames));
+        Assert.Equal(1, dungeon.TurnCount);
+        Assert.Equal(1f, sim.Now);
+        Assert.Null(sim.PendingActionId);
+        Assert.Equal(SimulationPhase.AwaitingInput, sim.Phase);
+        Assert.Single(latest!.Feedback, e => e.Kind == DungeonFeedbackKind.HeroSurpriseHit);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(256)]
+    public async Task MobAttackAfterControlExpires_ResumesOnceAtSameClock(int budget)
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var rat = SetUpAdjacentRat(id);
+        var hero = dungeon.Hero!;
+        var sim = ctx.GetModel<SimulationModel>()!;
+        rat.AiState = MobAiState.Hunting;
+        rat.AttackSkill = CombatRules.InfiniteSkill;
+        rat.DamageMin = rat.DamageMax = 6;
+        BuffRules.ApplyDurationBuff(rat.Buffs, BuffKind.Paralysis, 1);
+        BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Bless, 1);
+        var cues = new List<DungeonGameplaySystem.AttackCue>();
+        Task Wait() => ctx.GetSystem<DungeonGameplaySystem>()!.SubmitHeroIntentAsync(
+            RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Wait(), pumpBudget: budget,
+            presentAttack: cue =>
+            {
+                cues.Add(cue);
+                cue.TryComplete(id, cue.ActionId);
+            });
+        await Wait();
+        Assert.Empty(cues);
+        Assert.Empty(hero.Buffs);
+        Assert.Empty(rat.Buffs);
+        await Wait();
+        var cue = Assert.Single(cues);
+        Assert.Equal(rat.ActorId, cue.Attacker);
+        Assert.False(cue.TryComplete(id, cue.ActionId));
+        Assert.InRange(hero.Hp, 14, 16);
+        Assert.Equal(2f, sim.Now);
+        Assert.True(ctx.GetModel<ActorModel>()!.TryGetEntry(rat.ActorId, out var scheduled));
+        Assert.Equal(2f, scheduled.Time);
+    }
+
+    [Fact]
+    public async Task FatalTick_StopsBeforeMobDeathAndFurtherInput()
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var rat = SetUpAdjacentRat(id);
+        var hero = dungeon.Hero!;
+        hero.Hp = rat.Hp = 1;
+        BuffRules.ApplyPoison(hero.Buffs, 2);
+        BuffRules.ApplyPoison(rat.Buffs, 2);
+        var updates = new List<DungeonStateUpdatedEvent>();
+        ctx.RegisterEvent<DungeonStateUpdatedEvent>(updates.Add);
+        for (var i = 0; i < 2; i++)
+            await ctx.GetSystem<DungeonGameplaySystem>()!.SubmitHeroIntentAsync(
+                RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Rest());
+        Assert.Single(Assert.Single(updates).Snapshot.Feedback, e => e.Kind == DungeonFeedbackKind.HeroDied);
+        Assert.Equal(1, rat.Hp);
+        Assert.Equal(1, dungeon.TurnCount);
+        Assert.Equal(SimulationPhase.Stopped, ctx.GetModel<SimulationModel>()!.Phase);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(256)]
+    public async Task RestUntilFull_AdvancesEachTickAndPublishesOnce(int budget)
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var hero = dungeon.Hero!;
+        var rat = SetUpAdjacentRat(id);
+        ctx.GetModel<ActorModel>()!.RemoveActor(id, rat.ActorId);
+        dungeon.CurrentFloor.Mobs.Clear();
+        var random = ctx.GetModel<RandomModel>()!;
+        var before = random.CaptureStack(id);
+        var start = hero.Cell;
+        hero.Hp -= 2;
+        var updates = 0;
+        ctx.RegisterEvent<DungeonStateUpdatedEvent>(_ => updates++);
+        await ctx.GetSystem<DungeonGameplaySystem>()!.SubmitHeroIntentAsync(
+            RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Rest(), pumpBudget: budget);
+        Assert.Equal(20f, ctx.GetModel<SimulationModel>()!.Now);
+        Assert.Equal(20, dungeon.TurnCount);
+        Assert.Equal(20f, hero.Hunger.Level);
+        Assert.Equal(hero.MaxHp, hero.Hp);
+        Assert.Equal(start, hero.Cell);
+        Assert.Equal(before, random.CaptureStack(id));
+        Assert.Equal(1, updates);
+    }
+
+    [Fact]
+    public async Task TargetedAttack_RejectsStaleInvisibleAndCharmedWithoutCost()
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var hero = dungeon.Hero!;
+        var rat = SetUpAdjacentRat(id);
+        var system = ctx.GetSystem<DungeonGameplaySystem>()!;
+        var random = ctx.GetModel<RandomModel>()!;
+        var before = random.CaptureStack(id);
+        var start = hero.Cell;
+        var intent = HeroIntent.Attack(rat.ActorId, rat.Cell);
+        var results = new List<RunRequestResultEvent>();
+        ctx.RegisterEvent<RunRequestResultEvent>(results.Add);
+        Task Submit(HeroIntent action) =>
+            system.SubmitHeroIntentAsync(RunRequestContext.Create(id, RequestId.NewId()), action);
+        rat.Hp = 0;
+        await Submit(intent);
+        rat.Hp = 8;
+        await Submit(intent with { TargetCell = start });
+        BuffRules.ApplyDurationBuff(rat.Buffs, BuffKind.Invisibility, 2);
+        await Submit(HeroIntent.Step(1, 0));
+        rat.Buffs.Clear();
+        BuffRules.AppendDuration(hero.Buffs, BuffKind.Charm, 1, rat.ActorId.Value);
+        await Submit(HeroIntent.Step(1, 0));
+        Assert.Equal(4, results.Count);
+        Assert.All(results, r => Assert.Equal(RunRequestStatus.Rejected, r.Status));
+        Assert.Equal(0, dungeon.TurnCount);
+        Assert.Equal(before, random.CaptureStack(id));
+        Assert.Equal(start, hero.Cell);
+        await Submit(HeroIntent.Rest());
+        Assert.Equal(1, dungeon.TurnCount);
+        Assert.Empty(hero.Buffs);
+        await Submit(intent);
+        Assert.Equal(2, dungeon.TurnCount);
+        Assert.Equal(start, hero.Cell);
+    }
+
+    [Theory]
+    [InlineData(1, 9, 2, 0, 25)]
+    [InlineData(30, 154, 30, 0, 20)]
+    public async Task LethalAttack_GrantsExperienceAndRemovesActorOnce(
+        int level, int exp, int expectedLevel, int expectedExp, int expectedHp)
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var hero = dungeon.Hero!;
+        var rat = SetUpAdjacentRat(id);
+        hero.Level = level;
+        hero.Exp = exp;
+        rat.Hp = 1;
+        rat.DrMax = 0;
+        rat.MaxExpLevel = 30;
+        DungeonViewSnapshot? latest = null;
+        ctx.RegisterEvent<DungeonStateUpdatedEvent>(e => latest = e.Snapshot);
+        await ctx.GetSystem<DungeonGameplaySystem>()!.SubmitHeroIntentAsync(
+            RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Step(1, 0));
+        Assert.False(ctx.GetModel<ActorModel>()!.TryGetEntry(rat.ActorId, out _));
+        Assert.Single(latest!.Feedback, e => e.Kind == DungeonFeedbackKind.MobDied);
+        Assert.Equal(expectedLevel, hero.Level);
+        Assert.Equal(expectedExp, hero.Exp);
+        Assert.Equal(expectedHp, hero.Hp);
+        Assert.Equal(level == 30, BuffRules.HasBuff(hero.Buffs, BuffKind.Bless));
+        Assert.Equal(level == 30 ? 10 : 11, hero.AttackSkill);
+        Assert.Equal(level == 30 ? 5 : 6, hero.DefenseSkill);
+    }
+
+    [Fact]
+    public void DurationBuffs_SeparateAppendAffectProlongAndDetach()
+    {
+        var buffs = new List<ActorBuffState>();
+        var first = BuffRules.AppendDuration(buffs, BuffKind.Bless, 2);
+        var second = BuffRules.AppendDuration(buffs, BuffKind.Bless, 1);
+        Assert.NotSame(first, second);
+        Assert.Same(first, BuffRules.AffectDuration(buffs, BuffKind.Bless, 3));
+        BuffRules.ApplyDurationBuff(buffs, BuffKind.Bless, 4);
+        Assert.Equal(5, first!.Remaining);
+        BuffRules.ApplyDurationBuff(buffs, BuffKind.Bless, 6);
+        Assert.Equal(6, first.Remaining);
+        Assert.True(BuffRules.TickBuffOneTurn(second!, 1, false, new JavaRandomStream(0)).Expired);
+        Assert.True(buffs.Remove(second!));
+        Assert.Same(first, Assert.Single(buffs));
+        BuffRules.ApplyDurationBuff(buffs, BuffKind.BlobImmunity, 2);
+        Assert.Null(BuffRules.AppendDuration(buffs, BuffKind.Frost, 5));
+        Assert.Null(BuffRules.AffectDuration(buffs, BuffKind.Frost, 5));
+        Assert.False(BuffRules.RemoveBuff(buffs, BuffKind.Frost));
+    }
+
+    [Fact]
+    public void Combat_OrdersRollsAndShortCircuitsInfiniteSkills()
+    {
+        var rng = new JavaRandomStream(42);
+        var reference = new JavaRandomStream(42);
+        Assert.False(CombatRules.Hits(rng, 1000000, 1000000));
+        Assert.True(CombatRules.Hits(rng, 1000000, 5));
+        Assert.Equal(reference.Capture(), rng.Capture());
+        Assert.True(CombatRules.Hits(rng, 0, 0));
+        reference.NextFloat();
+        reference.NextFloat();
+        Assert.Equal(reference.Capture(), rng.Capture());
+        for (var i = 0; i < 30; i++)
+        {
+            var surprise = i % 2 == 0;
+            var hit = reference.NextFloat(10) >= reference.NextFloat(surprise ? 0 : 2);
+            var damage = 0;
+            if (hit)
+            {
+                reference.NormalIntRange(0, 0);
+                var dr = reference.NormalIntRange(0, 1);
+                reference.NextFloat();
+                damage = reference.NormalIntRange(1, 10) - dr;
+            }
+            var result = CombatRules.RollAttack(rng,
+                new AttackRoll(10, 1, 10, Hero: true, Surprise: surprise), new DefenseRoll(2, 1));
+            Assert.Equal(new CombatAttackOutcome(hit, surprise, damage), result);
+            Assert.Equal(reference.Capture(), rng.Capture());
+        }
+    }
+
+    [Theory]
+    [InlineData(-1, 0, 0)]
+    [InlineData(0, 0, 1)]
+    [InlineData(7, 5, 1)]
+    public void Combat_DefenseProcPrecedesArmorAndVulnerability(int defended, int expected, int calls)
+    {
+        var count = 0;
+        var damage = CombatRules.ResolveDamage(10, 3, raw =>
+        {
+            Assert.Equal(10, raw);
+            return defended;
+        }, value => { count++; return value; }, vulnerable: true);
+        Assert.Equal(expected, damage);
+        Assert.Equal(calls, count);
     }
 
     [Theory]

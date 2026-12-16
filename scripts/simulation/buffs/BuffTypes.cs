@@ -33,7 +33,8 @@ public enum BuffKind
     Blindness = 15,
     Terror = 16,
     MagicCharge = 17,
-    Bless = 18
+    Bless = 18,
+    Charm = 19
 }
 
 public enum HungerStatus
@@ -106,6 +107,7 @@ public sealed class ActorBuffState
         BuffKind.Terror => "恐惧",
         BuffKind.MagicCharge => "魔力强化",
         BuffKind.Bless => "祝福",
+        BuffKind.Charm => "魅惑",
         _ => Kind.ToString()
     };
 }
