@@ -6,7 +6,7 @@
 
 N 表示正常规则可形成的局部状态，含低概率分支，不保证同一局全部达成。D 需要开发注入、故障或超出一区。每行独立重置，无挑战、无饰品或额外增益，基础战士，无子职业，满状态敌人，未注明时相邻、互见、未受控。按输入设置调用前状态，斜杠逐档配对，代价单位为 TICK。附加效果在所列钩子同步执行，额外时间和物品消耗均为零，沿用宿主动作用时。生成与恢复不推进 Actor。B 行沿用同主题 A 的未变条件。
 
-随机列只列该分支新增的游戏随机调用，0 表示无新增。F 为 Random.Float()，I(n) 为 Random.Int(n)，N(a,b) 为 a+截断((F+F)×(b−a+1)/2)，上下界相同仍取两次。H 为英雄伤害，先 F 检查四叶草变体，无饰品再 N。C 为 Random.chances，E 为 element，R 为房间取点。以给定返回值驱动，未给定的 F 取 0.5、I 取 0、候选取首个合法格。委托 Generator、升级、寻路选点和掉落的内部消费由对应子流程记录，不能把一次委托折算成一次抽数。音效、粒子、提示与 SecureRandom 物品身份另记，不据此断言整局随机游标一致。
+随机列只列该分支新增的游戏随机调用，0 表示无新增。F 为 Random.Float()，I(n) 为 Random.Int(n)，N(a,b) 为 a+截断((F+F)×(b−a+1)/2)，上下界相同仍取两次。H 为英雄伤害，先 F 检查四叶草变体，无饰品再 N。C 为 Random.chances，E 为 element，R 为房间取点，默认内缩1，先横后纵各一次 IntRange。列表 shuffle 使用当前生成器，按长度递减取 I(n) 至 I(2)。以给定返回值驱动，未给定的 F 取 0.5、I 取 0、候选取首个合法格。委托 Generator、升级、寻路选点和掉落的内部消费由对应子流程记录，不能把一次委托折算成一次抽数。音效、粒子、提示与 SecureRandom 物品身份另记，不据此断言整局随机游标一致。
 
 ## H 开局和成长 · T 天赋
 
@@ -81,10 +81,10 @@ N 表示正常规则可形成的局部状态，含低概率分支，不保证同
 | 编号 | 模式 | 输入与触发 | 时序、代价与预期 | 随机 | 类与符号 |
 | --- | --- | --- | --- | --- | --- |
 | A-P1 | N | 深1，非返程 | Rat Rat Rat Snake。初生8，补两轮，日常上限0，禁止同室追加 | 每轮4F→shuffle | MobSpawner.getMobRotation RegularLevel.createMobs |
-| A-P2 | N | 深2，普通层I=0 | Rat Rat Snake Gnoll Gnoll。初生5 | 配额I(3)，每轮5F→shuffle | MobSpawner.standardMobRotation RegularLevel.mobLimit |
+| A-P2 | N | 深2，普通层配额I(3)=0 | Rat Rat Snake Gnoll Gnoll。初生5 | 配额I(3)，每轮5F→shuffle | MobSpawner.standardMobRotation RegularLevel.mobLimit |
 | A-P3 | N | 深3，大层I=1 | Rat Snake Gnoll Gnoll Gnoll Swarm Crab。ceil((3+3+1)×1.33)=10 | 配额I(3)，每轮7F→shuffle | MobSpawner.standardMobRotation RegularLevel.mobLimit |
 | A-P4 | N | 深4，I=2，稀有F=0.01，末张替代F=0 | Gnoll Swarm Crab Crab Slime Slime。初生9，追加Thief再替换成Bandit。稀有F=0.025则不追加 | 配额I(3)，每轮稀有F→6或7F→shuffle，实例化贼另oneOf | MobSpawner.addRareMobs MobSpawner.swapMobAlts Level.createMob |
-| A-P5 | N | 深2，候选(3,2)、(24,24)、(20,20)、(21,20)，追加I=0 | 幽灵先行。配额3+深度%5+I(3)，大层乘1.33上取整。按标准房权重展开洗牌，先创建整批并逐只判冠军。拒近入口和出口，首只660，追加661。全体脚下高草、犁草改草并去遮挡 | Q1→配额→房shuffle→逐只补牌和冠军→R重试→有剩余且深>1才I(4)→可选R | SewerLevel.createMobs RegularLevel.createMobs Level.rollForChampion |
+| A-P5 | N | 深2，幽灵抽1未生成，普通层配额抽0。首房边界(18,18)到(23,22)，依次取有陷阱的(19,20)、(20,20)、(21,20)，追加I=0 | 幽灵先行。配额3+深度%5+I(3)，大层乘1.33上取整。按标准房权重展开洗牌，先创建整批并逐只判冠军。拒陷阱格659，首只660，追加661。下只切换房间。全体脚下高草、犁草改草并去遮挡 | Q1→配额→房shuffle→逐只按需补牌、实例化、冠军计数减1并取I(6)（无挑战也取）→R重试→有剩余且深>1才I(4)→可选R | SewerLevel.createMobs RegularLevel.createMobs Level.rollForChampion ChampionEnemy.rollForChampion Room.random |
 | B-P1 | D | 同室前30点轮流命中怪物、入口视域或步距≤8、不可走、实心、房禁放、出口、陷阱、植物、大型窄格，第31点合法 | 第31次仍取点但计数为负不落位，换下一房重试队首。追加失败也保留队首。堆本身不在拒绝表内。全图无合法点时外循环无上界，测试需限步并报首个失败，不能声称原版返回失败 | R×31，不重抽怪 | RegularLevel.createMobs |
 | A-P6 | N | 补怪低于上限，英雄存活，路径11、12 | 取怪后非被动改漫游，按可走或避让图拒11收12，成功等 respawnCooldown。满额直接等冷却 | 重算配额，取怪及冠军，再逐次randomRespawnCell | MobSpawner.act Level.spawnMob |
 | B-P2 | D | 补怪无格或决斗中 | 外层最多30次，取格各至多30次，失败不入场，已抽牌不退。决斗短路不调用 spawnMob。两者1拍再试 | 前者取怪与选房选格，后者仅配额 | Level.spawnMob RegularLevel.randomRespawnCell MobSpawner.act |
@@ -93,7 +93,7 @@ N 表示正常规则可形成的局部状态，含低概率分支，不保证同
 | A-Q1 | N | 未生成，深2/3/4分别首次抽0，出口房先出口后(23,24) | 条件概率1/3、1/2、1。拒−1、实心、不够开阔及出口，落791。置spawned，记深度、类型深度−1，given和processed为假。幽灵飞行、大型、漫游目的地排除堆和出口 | I(5−深度)含I(1)→R重试→Q2 | Ghost.spawn Ghost.randomDestination |
 | A-Q2 | N | 生成当场，阶抽甲2武3，等级F=0.8，刻印F=0.2 | 甲武独立按10/6/3/1选2–5阶，生成武器后清等级、附魔与诅咒，共用等级分界0.5/0.8/0.95得+2。先生成附魔及刻印，再按≤0.2×纸片倍率共同保留。回访不重抽 | C甲→C武→Generator.random→F→武甲依次upgrade→随机附魔→随机刻印→F | Ghost.spawn Ghost.storeInBundle |
 | B-Q1 | N | 深1或已生成，再试深2抽1 | 前两种不抽，后者本层跳过，下层再试。出口房无可用格的构造输入会无限取点，应在工具侧限步 | 0或I(3) | Ghost.spawn |
-| A-Q3 | N | 英雄首谈，候选入口房、视野内、被占、窄格、(20,20) | 按类型建任务怪，用幽灵自身作为大型取格参数。非入口标准房内缩1，视野外无人、可走非实心、开阔、房允许、非出口，成功在660入场后才置given，无额外时间。再谈只提示 | 逐次randomRoom与R(1) | Ghost.interact RegularLevel.randomRespawnCell |
+| A-Q3 | N | 英雄首谈，候选入口房、视野内、被占、窄格、(20,20) | 按类型建任务怪，用幽灵自身作为大型取格参数。非入口标准房内缩1，视野外无人、可走非实心、开阔、房允许、非出口，成功在660入场后才置given，无额外时间。再谈只提示 | 每轮randomRoom原地洗全部房间取首个标准房，非入口房才R(1) | Ghost.interact RegularLevel.randomRespawnCell RegularLevel.randomRoom |
 | B-Q2 | D | 30次取格失败，重谈成功，异层process或重复process | −1不入场且不置given，可再试。仅已生成、已接、同层且未处理能计分一次 | 失败至多30轮，process为0 | Ghost.interact Ghost.process |
 | A-Q4 | N | 深2 FetidRat 20/12/5/4/5，非水中英雄 | 防御钩子在自身格播20恶臭气。攻击I=0附Ooze，英雄不在水扣任务分50。死亡走Q7 | 伤N(1,4)，防鼠N(0,1)再N(0,2)，攻击I(3) | FetidRat.defenseProc FetidRat.attackProc FetidRat.die |
 | A-Q5 | N | 深3 GnollTrickster 20/16/5/5/8，隔格无遮挡，连续命中I=2/2/3 | 禁相邻，远程需可攻或弹道到达。先增连击再加I得3/4/6，>2中毒值减1，≥6且未燃则点燃，可燃格播4火。第二击起每次扣50。追猎移动重置连击并尝试后撤。死亡投射物归零级、去诅咒、数量折半上取整 | 伤N(1,6)，防N(0,2)，命中I(4)，掉落委托 | GnollTrickster.canAttack GnollTrickster.attackProc GnollTrickster.getCloser GnollTrickster.createLoot |
@@ -110,7 +110,7 @@ N 表示正常规则可形成的局部状态，含低概率分支，不保证同
 | A-G3 | N | 未蓄力，干地51/50血，分支抽1 | 普攻付1，伤1–8/1–12，防另0–2。命中钩子I=0附Ooze。可见等回调，不可见直接结算 | I(5)/I(2)→C1→目标DR→N伤→I(3)，自身防N(0,2) | Goo.doAttack Goo.damageRoll Goo.attackProc |
 | A-G4 | N | 追猎相邻抽0，下一拍目标退至距2、双向弹道通 | 0→1警告付1，1→2再付1，2出手付1。命中值20/30，伤N(3,24)/N(3,36)，掷伤时清蓄力。对英雄失资格扣100一次 | 首拍I(5)/I(2)，次拍0，末拍不抽分支，按G3命中流程 | Goo.canAttack Goo.doAttack Goo.attackSkill Goo.damageRoll |
 | B-G1 | N | 蓄力1或2时离开追猎、尝试靠近或远离，另测单向遮挡及距3 | 非追猎行动开始清零，移动尝试即清零。超距或任一方向阻塞不能蓄力打击，不凭失去射线直接扣分 | 取消0，后续行动沿M | Goo.act Goo.getCloser Goo.getFurther Goo.canAttack |
-| B-G2 | N | 蓄力2打英雄未命中，或蓄力1时存读 | 落空仍由attack收尾归零、扣100、失资格，无伤害抽取。恢复pumpedUp、healInc、AI和HP，非睡眠重绑血条，半血显示流血，1继续到2不重抽 | 落空仅命中比较，恢复0 | Goo.attack Goo.restoreFromBundle |
+| B-G2 | N | 干地满血蓄力2打防5英雄，攻防F分别为0.0625和0.75，或蓄力1时存读 | 1.25<3.75，落空仍由attack收尾归零、扣100、失资格，无伤害抽取。恢复pumpedUp、healInc、AI和HP，非睡眠重绑血条，半血显示流血，1继续到2不重抽 | 落空仅命中比较，恢复0 | Goo.attack Goo.restoreFromBundle |
 | A-G5 | N | 击杀，团数抽3，首邻不可走 | 先普通死亡，解锁恢复入口，原位掉本层WornKey，团数2/3/4权重6/3/1，各自重抽至可走邻格，可重复同格。结算徽章，Boss分+1000 | M死亡→C→逐团I(8)重试 | Goo.die SewerBossLevel.unseal |
 | B-G3 | D | 强化Boss，120上限，连续水中缺血三拍，离水后再入，蓄力抽0 | 回1/2/3，离水重置1，锁时系数1。蓄力直接0→2，支付将目标冷却向上取整后限制在1–3倍攻击延迟内的时间 | 仅蓄力分支I(5)或I(2) | Goo.STRONGER_BOSSES Goo.doAttack |
 

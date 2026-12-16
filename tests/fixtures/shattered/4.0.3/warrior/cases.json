@@ -26,6 +26,10 @@
       "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CausticSlime.java",
       "blob": "cde1b5be3bfa69a51039353c3d9843289b815103"
     },
+    "ChampionEnemy": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.java",
+      "blob": "6e00e8edeea09101c8417fda4f5b484c0f4cbac5"
+    },
     "Char": {
       "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/Char.java",
       "blob": "9000f1adfd45233efaa2290bce6e0c211bdad83b"
@@ -149,6 +153,10 @@
     "RegularLevel": {
       "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.java",
       "blob": "728bb74063c9c162b84c7d06bbdf2361fa1755eb"
+    },
+    "Room": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.java",
+      "blob": "62277b1046460eaf0dc3bd14432c5b17eca14b7b"
     },
     "SewerBossLevel": {
       "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/SewerBossLevel.java",
@@ -883,7 +891,7 @@
     },
     "A-P2": {
       "mode": "N",
-      "input": "深2，普通层I=0",
+      "input": "深2，普通层配额I(3)=0",
       "expected": "Rat Rat Snake Gnoll Gnoll。初生5",
       "random": "配额I(3)，每轮5F→shuffle",
       "refs": [
@@ -914,13 +922,15 @@
     },
     "A-P5": {
       "mode": "N",
-      "input": "深2，候选(3,2)、(24,24)、(20,20)、(21,20)，追加I=0",
-      "expected": "幽灵先行。配额3+深度%5+I(3)，大层乘1.33上取整。按标准房权重展开洗牌，先创建整批并逐只判冠军。拒近入口和出口，首只660，追加661。全体脚下高草、犁草改草并去遮挡",
-      "random": "Q1→配额→房shuffle→逐只补牌和冠军→R重试→有剩余且深>1才I(4)→可选R",
+      "input": "深2，幽灵抽1未生成，普通层配额抽0。首房边界(18,18)到(23,22)，依次取有陷阱的(19,20)、(20,20)、(21,20)，追加I=0",
+      "expected": "幽灵先行。配额3+深度%5+I(3)，大层乘1.33上取整。按标准房权重展开洗牌，先创建整批并逐只判冠军。拒陷阱格659，首只660，追加661。下只切换房间。全体脚下高草、犁草改草并去遮挡",
+      "random": "Q1→配额→房shuffle→逐只按需补牌、实例化、冠军计数减1并取I(6)（无挑战也取）→R重试→有剩余且深>1才I(4)→可选R",
       "refs": [
         "SewerLevel.createMobs",
         "RegularLevel.createMobs",
-        "Level.rollForChampion"
+        "Level.rollForChampion",
+        "ChampionEnemy.rollForChampion",
+        "Room.random"
       ]
     },
     "B-P1": {
@@ -1011,10 +1021,11 @@
       "mode": "N",
       "input": "英雄首谈，候选入口房、视野内、被占、窄格、(20,20)",
       "expected": "按类型建任务怪，用幽灵自身作为大型取格参数。非入口标准房内缩1，视野外无人、可走非实心、开阔、房允许、非出口，成功在660入场后才置given，无额外时间。再谈只提示",
-      "random": "逐次randomRoom与R(1)",
+      "random": "每轮randomRoom原地洗全部房间取首个标准房，非入口房才R(1)",
       "refs": [
         "Ghost.interact",
-        "RegularLevel.randomRespawnCell"
+        "RegularLevel.randomRespawnCell",
+        "RegularLevel.randomRoom"
       ]
     },
     "B-Q2": {
@@ -1144,8 +1155,8 @@
     },
     "B-G2": {
       "mode": "N",
-      "input": "蓄力2打英雄未命中，或蓄力1时存读",
-      "expected": "落空仍由attack收尾归零、扣100、失资格，无伤害抽取。恢复pumpedUp、healInc、AI和HP，非睡眠重绑血条，半血显示流血，1继续到2不重抽",
+      "input": "干地满血蓄力2打防5英雄，攻防F分别为0.0625和0.75，或蓄力1时存读",
+      "expected": "1.25<3.75，落空仍由attack收尾归零、扣100、失资格，无伤害抽取。恢复pumpedUp、healInc、AI和HP，非睡眠重绑血条，半血显示流血，1继续到2不重抽",
       "random": "落空仅命中比较，恢复0",
       "refs": [
         "Goo.attack",
