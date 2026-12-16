@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace MyShatteredPixelDungeon.scripts.persistence;
 
@@ -8,7 +9,9 @@ namespace MyShatteredPixelDungeon.scripts.persistence;
 /// </summary>
 public sealed record RunSaveDocument
 {
+    [JsonRequired]
     public int SchemaVersion { get; init; } = SaveFormatConstants.CurrentSchemaVersion;
+    [JsonRequired]
     public string RuleVersion { get; init; } = SaveFormatConstants.RuleVersion;
     public string SavedAtUtc { get; init; } = string.Empty;
     public RunHeaderSaveDto? Run { get; init; }
@@ -219,11 +222,11 @@ public sealed record FloorSaveDto
     public bool IsBossFloor { get; init; }
     public bool IsLocked { get; init; }
     public bool BossDefeated { get; init; }
-    public List<int> Terrain { get; init; } = [];
-    public List<byte> TileVariance { get; init; } = [];
-    public List<bool> Visible { get; init; } = [];
-    public List<bool> Visited { get; init; } = [];
-    public List<bool> Mapped { get; init; } = [];
+    public List<int>? Terrain { get; init; } = [];
+    public List<byte>? TileVariance { get; init; } = [];
+    public List<bool>? Visible { get; init; } = [];
+    public List<bool>? Visited { get; init; } = [];
+    public List<bool>? Mapped { get; init; } = [];
     public List<TrapSaveDto> Traps { get; init; } = [];
     public List<PlantSaveDto> Plants { get; init; } = [];
     public List<GroundHeapSaveDto> Heaps { get; init; } = [];

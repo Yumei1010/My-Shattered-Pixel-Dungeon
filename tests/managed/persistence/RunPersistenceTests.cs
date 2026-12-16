@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
 using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.system.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.run.events;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
@@ -138,7 +140,13 @@ public sealed class RunPersistenceTests : IDisposable
             ctxB.RegisterEvent<DungeonStateUpdatedEvent>(e => snapB = e.Snapshot);
             ctxB.RegisterEvent<RunLoadCompletedEvent>(e => loadEvent = e);
 
-            await ctxB.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId(), "slot_1"));
+            var loadId = RequestId.NewId();
+            var commits = new List<RunStateChangedEvent>();
+            ctxB.RegisterEvent<RunStateChangedEvent>(commits.Add);
+            await ctxB.SendCommandAsync(new LoadSavedRunCommand(loadId, "slot_1"));
+            var commit = Assert.Single(commits);
+            Assert.Equal(loadId, commit.RequestId);
+            Assert.Equal(RunLifecycle.Active, commit.Snapshot.Lifecycle);
             Assert.NotNull(loadEvent);
             Assert.True(loadEvent!.Success, loadEvent.DiagnosticMessage);
             Assert.Equal(runId, loadEvent.RunId);
@@ -151,7 +159,8 @@ public sealed class RunPersistenceTests : IDisposable
 
             foreach (var (intent, expectedSnap, expectedNow, expectedRng) in recordedTrace)
             {
-                await ctxB.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), intent));
+                await ctxB.GetSystem<DungeonGameplaySystem>()!.SubmitHeroIntentAsync(
+                    RunRequestContext.Create(runId, RequestId.NewId()), intent, pumpBudget: 1);
 
                 AssertSnapshotsEquivalent(expectedSnap, snapB!);
                 Assert.Equal(expectedNow, ctxB.GetModel<SimulationModel>()!.Now);
@@ -390,6 +399,14 @@ public sealed class RunPersistenceTests : IDisposable
             Assert.Equal(SaveErrorCode.IoFailure, failedWrite.ErrorCode);
             Assert.False(File.Exists(goodStore.GetTempPath("slot_1")));
 
+            var shortStore = new AtomicFileRunSaveStore(_tempDir,
+                (path, payload, token) => File.WriteAllTextAsync(path, payload[..32], token));
+            var shortWrite = await shortStore.WriteSlotAsync("slot_1", parsedDoc, firstSave.Summary!);
+            Assert.Equal(SaveErrorCode.IoFailure, shortWrite.ErrorCode);
+            var invalid = await goodStore.WriteSlotAsync("slot_1", parsedDoc with { Actors = null }, firstSave.Summary!);
+            Assert.Equal(SaveErrorCode.ValidationFailed, invalid.ErrorCode);
+            Assert.Equal(rawValid, await File.ReadAllTextAsync(goodStore.GetPrimaryPath("slot_1")));
+
             // 原有效存档未被破坏。
             var stillValid = await goodStore.ReadSlotAsync("slot_1");
             Assert.True(stillValid.Success);
@@ -409,6 +426,12 @@ public sealed class RunPersistenceTests : IDisposable
         Assert.Equal(SaveErrorCode.CorruptedFormat, corrupt.ErrorCode);
 
         var validJson = await File.ReadAllTextAsync(goodStore.GetPrimaryPath("slot_1"));
+        foreach (var field in new[] { "schemaVersion", "ruleVersion" })
+        {
+            var unversioned = JsonNode.Parse(validJson)!.AsObject();
+            Assert.True(unversioned.Remove(field));
+            Assert.Equal(SaveErrorCode.CorruptedFormat, RunSaveCodec.DeserializeAndValidate(unversioned.ToJsonString()).ErrorCode);
+        }
         var legacy = JsonNode.Parse(validJson)!.AsObject();
         legacy["schemaVersion"] = 5;
         Assert.Equal(SaveErrorCode.UnsupportedSchemaVersion, RunSaveCodec.DeserializeAndValidate(legacy.ToJsonString()).ErrorCode);
@@ -467,6 +490,21 @@ public sealed class RunPersistenceTests : IDisposable
             }
             AssertValidationRejected(copy.ToJsonString());
         }
+
+        foreach (var path in new[] { "run/visitedFloors", "dungeon/floors", "dungeon/hero/backpack", "dungeon/hero/quickSlots" })
+        {
+            var copy = JsonNode.Parse(baseJson)!;
+            var list = path.Split('/').Aggregate(copy, (node, key) => node[key]!).AsArray();
+            list.Add(null);
+            AssertValidationRejected(copy.ToJsonString());
+        }
+
+        var ambiguous = JsonNode.Parse(baseJson)!;
+        var schedule = ambiguous["actors"]!["entries"]!.AsArray();
+        schedule[1]!["registrationOrder"] = schedule[0]!["registrationOrder"]!.DeepClone();
+        AssertValidationRejected(ambiguous.ToJsonString());
+        schedule[1] = null;
+        AssertValidationRejected(ambiguous.ToJsonString());
 
         var wrongSeed = JsonNode.Parse(baseJson)!.AsObject();
         wrongSeed["dungeon"]!["floors"]![0]!["floorSeed"] = 0;

@@ -72,6 +72,8 @@ public static class RunSaveCodec
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        AllowDuplicateProperties = false,
+        RespectNullableAnnotations = true,
         WriteIndented = true
     };
 
@@ -122,6 +124,10 @@ public static class RunSaveCodec
                 SaveErrorCode.ValidationFailed,
                 "Save document is missing required run, actors, dungeon, or hero sections.");
         }
+
+        // System.Text.Json 不会按可空注解校验集合元素。先拒绝空引用，再解析身份。
+        if (doc.Run.VisitedFloors.Contains(null!) || doc.Dungeon.Floors.Contains(null!) || doc.Dungeon.Logs.Contains(null!))
+            return FailValidation("Run contains a null floor or log entry.");
 
         // 1. 校验 Run 头部身份、版本余量与模拟时钟
         if (!Guid.TryParse(doc.Run.RunId, out var parsedGuid) || parsedGuid == Guid.Empty)
@@ -196,6 +202,9 @@ public static class RunSaveCodec
 
         // 3. 校验英雄实体
         var heroDto = doc.Dungeon.Hero;
+        if (heroDto.Backpack.Contains(null!) || heroDto.Buffs.Contains(null!) || heroDto.Keys.Contains(null!)
+            || heroDto.QuickSlots.Contains(null!))
+            return FailValidation("Hero contains a null item, buff, key or quick slot.");
         if (heroDto.ActorId <= 0)
             return FailValidation($"Hero ActorId {heroDto.ActorId} must be positive.");
         var heroActorId = ActorId.Create(heroDto.ActorId);
@@ -381,6 +390,11 @@ public static class RunSaveCodec
 
         foreach (var floorDto in doc.Dungeon.Floors)
         {
+            if (floorDto.Traps.Contains(null!) || floorDto.Plants.Contains(null!) || floorDto.Wells.Contains(null!)
+                || floorDto.Items.Contains(null!) || floorDto.Heaps.Any(h => h is null || h.Items.Contains(null!))
+                || floorDto.Mobs.Any(m => m is null || m.Buffs.Contains(null!) || m.StuckMissiles.Contains(null!)
+                    || m.LootItems.Contains(null!)))
+                return FailValidation("Floor contains a null entity, item or buff.");
             FloorId floorId;
             try
             {
@@ -705,8 +719,13 @@ public static class RunSaveCodec
         var heroScheduled = false;
         long maxRegOrder = 0;
 
+        var orders = new HashSet<long>();
         foreach (var entryDto in doc.Actors.Entries)
         {
+            if (entryDto is null)
+                return FailValidation("Actor schedule contains a null entry.");
+            if (!orders.Add(entryDto.RegistrationOrder))
+                return FailValidation($"Duplicate registration order {entryDto.RegistrationOrder}.");
             if (entryDto.ActorId <= 0)
                 return FailValidation($"Scheduled ActorId {entryDto.ActorId} must be positive.");
             var id = ActorId.Create(entryDto.ActorId);

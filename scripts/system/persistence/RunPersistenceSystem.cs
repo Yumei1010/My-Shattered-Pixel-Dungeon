@@ -141,31 +141,35 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
 
                 return RunOperationOutcome.Accepted(stateChanged: false, timeConsumed: false);
             },
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+            cancellationToken: cancellationToken,
+            onResult: _ => PublishSaveResult()).ConfigureAwait(false);
 
-        if (writeResult is { Success: true })
+        void PublishSaveResult()
         {
-            this.SendEvent(new RunSaveCompletedEvent(
-                context.RequestId,
-                context.RunId,
-                slotId,
-                Success: true,
-                SaveErrorCode.None,
-                writeResult.Summary,
-                string.Empty));
-        }
-        else
-        {
-            var err = writeResult?.ErrorCode ?? (saveError == SaveErrorCode.None ? SaveErrorCode.UnstableSimulationBoundary : saveError);
-            var diag = writeResult?.DiagnosticMessage ?? (string.IsNullOrEmpty(saveDiag) ? "Save operation was rejected by run session." : saveDiag);
-            this.SendEvent(new RunSaveCompletedEvent(
-                context.RequestId,
-                context.RunId,
-                slotId,
-                Success: false,
-                err,
-                Summary: null,
-                diag));
+            if (writeResult is { Success: true })
+            {
+                this.SendEvent(new RunSaveCompletedEvent(
+                    context.RequestId,
+                    context.RunId,
+                    slotId,
+                    Success: true,
+                    SaveErrorCode.None,
+                    writeResult.Summary,
+                    string.Empty));
+            }
+            else
+            {
+                var err = writeResult?.ErrorCode ?? (saveError == SaveErrorCode.None ? SaveErrorCode.UnstableSimulationBoundary : saveError);
+                var diag = writeResult?.DiagnosticMessage ?? (string.IsNullOrEmpty(saveDiag) ? "Save operation was rejected by run session." : saveDiag);
+                this.SendEvent(new RunSaveCompletedEvent(
+                    context.RequestId,
+                    context.RunId,
+                    slotId,
+                    Success: false,
+                    err,
+                    Summary: null,
+                    diag));
+            }
         }
     }
 
@@ -221,39 +225,12 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         }
 
         var session = RequireSession();
-        var resumeReqId = RequestId.NewId();
-        var resumedRunId = await session.ResumeRunInitializationAsync(
-            resumeReqId,
-            candidate.RunId,
-            candidate.StateRevision,
-            candidate.CurrentFloorId,
-            candidate.VisitedFloors,
-            candidate.NextActionSequence,
-            cancellationToken,
-            candidate.RandomStackState).ConfigureAwait(false);
-
-        if (resumedRunId is null)
-        {
-            this.SendEvent(new RunLoadCompletedEvent(
-                requestId,
-                candidate.RunId,
-                slotId,
-                Success: false,
-                SaveErrorCode.RunAlreadyActive,
-                Snapshot: null,
-                DiagnosticMessage: "RunSessionSystem rejected ResumeRunInitialization."));
-            return;
-        }
-
         DungeonViewSnapshot? restoredSnapshot = null;
-        long restoredRevision = 0;
-
-        await session.ExecuteSerializedOperationAsync(
-            RunRequestContext.Create(candidate.RunId, requestId),
-            "RestoreSavedDungeon",
-            async scope =>
+        await session.ResumeRunInitializationAsync(
+            requestId, candidate.RunId, candidate.StateRevision, candidate.CurrentFloorId,
+            candidate.VisitedFloors, candidate.NextActionSequence, cancellationToken, candidate.RandomStackState,
+            restoreContents: async scope =>
             {
-                var liveRun = RequireModel<RunModel>();
                 var simModel = RequireModel<SimulationModel>();
                 var actorModel = RequireModel<ActorModel>();
                 var dungeonModel = RequireModel<DungeonModel>();
@@ -288,34 +265,20 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 await this.SendCommandAsync(new ActivateRunModelCommand(candidate.RunId, candidate.CurrentFloorId)).ConfigureAwait(false);
 
                 restoredSnapshot = dungeonModel.BuildViewSnapshot();
-                restoredRevision = liveRun.StateRevision;
-                return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
             },
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+            onResult: result =>
+            {
+                if (restoredSnapshot is null)
+                {
+                    this.SendEvent(new RunLoadCompletedEvent(requestId, candidate.RunId, slotId, false,
+                        SaveErrorCode.RunAlreadyActive, null, result.DiagnosticMessage));
+                    return;
+                }
 
-        if (restoredSnapshot is not null)
-        {
-            this.SendEvent(new DungeonSnapshotReadyEvent(requestId, candidate.RunId, restoredRevision, restoredSnapshot));
-            this.SendEvent(new RunLoadCompletedEvent(
-                requestId,
-                candidate.RunId,
-                slotId,
-                Success: true,
-                SaveErrorCode.None,
-                restoredSnapshot,
-                string.Empty));
-        }
-        else
-        {
-            this.SendEvent(new RunLoadCompletedEvent(
-                requestId,
-                candidate.RunId,
-                slotId,
-                Success: false,
-                SaveErrorCode.ValidationFailed,
-                Snapshot: null,
-                DiagnosticMessage: "Failed to restore saved dungeon state."));
-        }
+                this.SendEvent(new DungeonSnapshotReadyEvent(requestId, candidate.RunId, result.StateRevision, restoredSnapshot));
+                this.SendEvent(new RunLoadCompletedEvent(requestId, candidate.RunId, slotId, true,
+                    SaveErrorCode.None, restoredSnapshot, string.Empty));
+            }).ConfigureAwait(false);
     }
 
     private static (RunSaveDocument Document, SaveSlotSummary Summary) BuildSaveDocument(

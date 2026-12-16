@@ -83,6 +83,18 @@ public sealed class AtomicFileRunSaveStore : IRunSaveStore
                 stream.Flush(flushToDisk: true);
             }
 
+            // 只有能恢复的完整临时档可以替换上一份有效存档。
+            var staged = await File.ReadAllTextAsync(tempPath, cancellationToken).ConfigureAwait(false);
+            if (!string.Equals(payload, staged, StringComparison.Ordinal))
+                throw new IOException("Staged save content differs from the serialized payload.");
+            var validation = RunSaveCodec.DeserializeAndValidate(staged);
+            if (!validation.Success)
+            {
+                TryDeleteQuietly(tempPath);
+                return SaveWriteResult.Fail(validation.ErrorCode, validation.DiagnosticMessage);
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+
             if (File.Exists(primaryPath))
             {
                 File.Replace(tempPath, primaryPath, backupPath, ignoreMetadataErrors: true);
