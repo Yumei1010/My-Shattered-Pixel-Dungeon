@@ -67,7 +67,9 @@ public static partial class SewerFloorGenerator
             throw new InvalidOperationException(
                 $"Unable to build a SewerBoss FigureEight layout after {result.Attempts} attempts.");
         cancellationToken.ThrowIfCancellationRequested();
-        return SewerPainter.PaintFloor(layout, floorRandom, paintOptions);
+        var painted = SewerPainter.PaintFloor(layout, floorRandom, paintOptions);
+        cancellationToken.ThrowIfCancellationRequested();
+        return painted;
     }
 
     public static SewerFloorData Generate(long rootSeed, int depth, RuleRandomContext? randomContext = null)
@@ -158,7 +160,7 @@ public static partial class SewerFloorGenerator
         var (id, seed, rng, token) = creation;
         int depth = id.Depth;
         if (depth == 5)
-            return GenerateGooBossFloor(seed, rng, token) with { Generation = plan.State };
+            return TryBuildGooBossFloor(creation, plan.State);
 
         var layout = plan.BuildLayout(creation).Layout!;
         token.ThrowIfCancellationRequested();
@@ -349,72 +351,51 @@ public static partial class SewerFloorGenerator
     /// 下水道第 5 层 Boss 粘咕（Goo）原版对齐竞技场（SewerBossLevel）：
     /// FigureEightBuilder（以 4 变体 GooBossRoom 为核心枢纽）+ SewerBossEntranceRoom + SewerBossExitRoom + 3 标准房 + 隐藏 RatKingRoom。
     /// </summary>
-    private static SewerFloorData GenerateGooBossFloor(long floorSeed, IRandomStream rng, CancellationToken token)
+    private static SewerFloorData? TryBuildGooBossFloor(FloorCreation creation, SewerGenerationState state)
     {
+        var (_, floorSeed, rng, token) = creation;
+        var floor = GenerateBossTerrain(rng, cancellationToken: token);
+        var map = floor.Base;
+        var size = map.Frame.Size;
+        var terrain = floor.Terrain;
+
+        var gooContent = floor.Content.Single(c => c.Kind == RoomContentKind.GooBoss);
+        var king = floor.Content.Single(c => c.Kind == RoomContentKind.RatKing);
         var finder = new GridPathfinder();
-        for (var attempt = 0; attempt < 32; attempt++)
-        {
-            var floor = GenerateBossTerrain(rng, cancellationToken: token);
-            var map = floor.Base;
-            var size = map.Frame.Size;
-            var terrain = floor.Terrain.ToArray();
 
-            var gooContent = floor.Content.FirstOrDefault(c => c.Kind == RoomContentKind.GooBoss);
-            if (gooContent.Kind != RoomContentKind.GooBoss)
-                continue;
+        // 校验从入口可步行到达粘咕厅及锁定出口门前（出口本身在击败粘咕前为 LockedExit 实体墙）。
+        var passable = TerrainRules.BuildPassableMask(TerrainRules.BuildFlagMap(size, terrain.AsSpan()));
+        var distances = finder.BuildDistanceMap(size, map.EntranceCell, passable);
+        var exitFront = map.ExitCell + size.Width;
+        if (distances[gooContent.Cell] == GridPathfinder.UnreachableDistance
+            || !size.ContainsCell(exitFront)
+            || distances[exitFront] == GridPathfinder.UnreachableDistance)
+            return null;
 
-            // 校验从入口可步行到达粘咕厅及锁定出口门前（出口本身在击败粘咕前为 LockedExit 实体墙）。
-            var passable = TerrainRules.BuildPassableMask(TerrainRules.BuildFlagMap(size, terrain));
-            var distances = finder.BuildDistanceMap(size, map.EntranceCell, passable);
-            var exitFront = map.ExitCell + size.Width;
-            if (distances[gooContent.Cell] == GridPathfinder.UnreachableDistance
-                || !size.ContainsCell(exitFront)
-                || distances[exitFront] == GridPathfinder.UnreachableDistance)
-                continue;
+        // 无跨局遗物时，createItems 仍抽取一次 Bones 子流种子。显示变体独立从楼层种子起算。
+        _ = rng.NextLong();
+        var visual = new JavaRandomStream(floorSeed);
+        var variance = new byte[size.Length];
+        for (var i = 0; i < variance.Length; i++)
+            variance[i] = (byte)visual.NextInt(100);
 
-            var variance = new byte[size.Length];
-            for (var i = 0; i < variance.Length; i++)
-                variance[i] = (byte)rng.NextInt(100);
+        var rooms = floor.Rooms.Select(r => r.Bounds);
+        var gold = floor.Content.Where(c => c.Kind == RoomContentKind.RatKingGold)
+            .Select(c => new GroundItemSpec(GroundItemKind.Gold, c.Amount, c.Cell, ItemDefinitionId.Gold));
 
-            var rooms = floor.Rooms.Select(r => r.Bounds).ToList();
-            var mobSpawns = new List<MobSpawnSpec> { new(MobKind.Goo, gooContent.Cell) };
-
-            var groundItems = new List<GroundItemSpec>();
-            foreach (var content in floor.Content)
-            {
-                if (content.Kind == RoomContentKind.RatKing)
-                {
-                    mobSpawns.Add(new MobSpawnSpec(MobKind.RatKing, content.Cell, DepthScale: 5, IsPassiveNpc: true));
-                }
-                else if (content.Kind == RoomContentKind.RatKingGold && content.Amount > 0)
-                {
-                    groundItems.Add(new GroundItemSpec(
-                        GroundItemKind.Gold,
-                        content.Amount,
-                        content.Cell,
-                        ItemDefinitionId.Gold,
-                        Level: 0,
-                        Identified: true,
-                        Cursed: false));
-                }
-            }
-
-            return new SewerFloorData(
-                5,
-                floorSeed,
-                size,
-                [.. terrain],
-                [.. variance],
-                map.EntranceCell,
-                map.ExitCell,
-                [.. rooms],
-                [.. mobSpawns],
-                [.. groundItems],
-                [],
-                IsBossFloor: true);
-        }
-
-        throw new InvalidOperationException($"No traversable SewerBossLevel for seed {floorSeed} after 32 attempts.");
+        return new SewerFloorData(
+            5,
+            floorSeed,
+            size,
+            terrain,
+            [.. variance],
+            map.EntranceCell,
+            map.ExitCell,
+            [.. rooms],
+            [new(MobKind.Goo, gooContent.Cell), new(MobKind.RatKing, king.Cell, DepthScale: 5, IsPassiveNpc: true)],
+            [.. gold],
+            [],
+            IsBossFloor: true, Generation: state);
     }
 
     private static List<DungeonRoom> PlaceRooms(GridSize size, IRandomStream rng)

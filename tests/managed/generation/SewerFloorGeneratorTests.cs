@@ -223,6 +223,25 @@ public sealed class SewerFloorGeneratorTests
         }
     }
 
+    [Fact]
+    public void BossGeneration_RejectsWrongDepthAndInterruptedCandidate()
+    {
+        var context = new RuleRandomContext(0);
+        var before = context.CaptureStack();
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            SewerFloorGenerator.GenerateBossTerrain(context, new SewerPaintOptions(4)));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            SewerFloorGenerator.GenerateTerrain(context, new SewerPaintOptions(5)));
+        using var stop = new CancellationTokenSource();
+        Assert.Throws<OperationCanceledException>(() =>
+        {
+            using var scope = context.PushSeed(42);
+            SewerFloorGenerator.GenerateBossTerrain(new CancellingRandomStream(context, 30, stop),
+                cancellationToken: stop.Token);
+        });
+        Assert.Equal(before, context.CaptureStack());
+    }
+
     private sealed class CancellingRandomStream(IRandomStream inner, int cancelAfterCalls, CancellationTokenSource cts) : IRandomStream
     {
         private int _calls;

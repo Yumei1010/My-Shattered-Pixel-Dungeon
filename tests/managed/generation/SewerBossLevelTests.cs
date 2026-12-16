@@ -1,3 +1,4 @@
+using MyShatteredPixelDungeon.scripts.world.pathfinding;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.random;
@@ -170,6 +171,24 @@ public sealed class SewerBossLevelTests
         }
 
         Assert.Equal(tc.NextRng, next);
+
+        var size = actual.Base.Frame.Size;
+        var walk = TerrainRules.BuildPassableMask(TerrainRules.BuildFlagMap(size, actual.Terrain.AsSpan()));
+        var finder = new GridPathfinder();
+        var closed = finder.BuildDistanceMap(size, tc.EntranceCell, walk);
+        Assert.NotEqual(GridPathfinder.UnreachableDistance, closed[tc.GooPos]);
+        Assert.NotEqual(GridPathfinder.UnreachableDistance, closed[tc.ExitCell + tc.Width]);
+        Assert.Equal(GridPathfinder.UnreachableDistance, closed[tc.ExitCell]);
+        Assert.Equal(GridPathfinder.UnreachableDistance, closed[tc.RatKingPos]);
+        var roomId = Assert.Single(actual.Rooms, r => r.Bounds.Kind == DungeonRoomKind.Secret).Bounds.Id;
+        var door = Assert.Single(actual.Base.Passages, p => p.A == roomId || p.B == roomId).Position;
+        int secret = door.X + door.Y * tc.Width;
+        Assert.Equal(TerrainType.SecretDoor, tc.Terrain[secret]);
+        walk[secret] = true;
+        var opened = finder.BuildDistanceMap(size, tc.EntranceCell, walk);
+        Assert.NotEqual(GridPathfinder.UnreachableDistance, opened[tc.RatKingPos]);
+        Assert.All(tc.RatKingGold.Keys, cell => Assert.NotEqual(GridPathfinder.UnreachableDistance, opened[cell]));
+        Assert.Equal(GridPathfinder.UnreachableDistance, opened[tc.ExitCell]);
     }
 
     [Fact]
