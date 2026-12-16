@@ -140,12 +140,22 @@ public sealed class GooBossAndPersistenceV4Tests : IDisposable
         Reject(f => f["terrain"]![869] = (int)TerrainType.UnlockedExit);
         Reject(f => f["isBossFloor"] = false);
         Reject(f => f["isLocked"] = true);
+        Reject(f => { f["width"] = 34; f["height"] = 32; });
+        Reject(f => f["terrain"]![0] = (int)TerrainType.Empty);
+        Reject(f => f["terrain"]![187] = (int)TerrainType.Entrance);
+        Reject(f => f["mobs"]!.AsArray().Single(m => m!["isBoss"]!.GetValue<bool>())!["isBoss"] = false);
+        Reject(f =>
+        {
+            f["bossDefeated"] = true;
+            f["terrain"]![869] = (int)TerrainType.UnlockedExit;
+        });
     }
 
     [Fact]
     public async Task GooBoss_FloorLock_WaterHeal_PumpUpPillarCancel_Slam_And_BossSlainUnlock_FullLoop()
     {
-        var arch = RunTestArchitecture.CreateWithProductionModule();
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        var arch = RunTestArchitecture.CreateWithProductionModule(store);
         await arch.InitializeAsync();
         try
         {
@@ -283,6 +293,11 @@ public sealed class GooBossAndPersistenceV4Tests : IDisposable
             Assert.Contains(bossFloor.Items, it => it.DefinitionId == ItemDefinitionId.ScrollUpgrade);
             Assert.Contains(bossFloor.Items, it => it.DefinitionId == ItemDefinitionId.PotionHealing);
             Assert.Contains(bossFloor.Items, it => it.DefinitionId == ItemDefinitionId.Gold && it.Quantity == 100);
+
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(
+                RunRequestContext.Create(runId, RequestId.NewId()), "after_goo"));
+            var afterGoo = await File.ReadAllTextAsync(store.GetPrimaryPath("after_goo"));
+            Assert.Equal(SaveErrorCode.None, RunSaveCodec.DeserializeAndValidate(afterGoo).ErrorCode);
 
             // 解锁后可正常沿入口楼梯返回第 4 层
             hero.Cell = bossFloor.EntranceCell;

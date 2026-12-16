@@ -421,6 +421,7 @@ public static class RunSaveCodec
             if (!size.ContainsCell(floorDto.EntranceCell) || !size.ContainsCell(floorDto.ExitCell))
                 return FailValidation($"Floor {floorId} entrance/exit cells are outside grid bounds.");
 
+            bool sewerBoss = floorId.Branch == 0 && floorId.Depth == 5;
             var terrain = new TerrainType[expectedLen];
             for (var i = 0; i < expectedLen; i++)
             {
@@ -428,18 +429,23 @@ public static class RunSaveCodec
                 if (!Enum.IsDefined(typeof(TerrainType), rawT))
                     return FailValidation($"Floor {floorId} contains unknown TerrainType value {rawT} at cell {i}.");
                 terrain[i] = (TerrainType)rawT;
+                // 换行宽度错误仍可能保留数组长度。第五层外圈固定为墙，内部允许探索后发生变化。
+                if (sewerBoss && !size.IsInteriorCell(i) && terrain[i] != TerrainType.Wall)
+                    return FailValidation($"Floor {floorId} has a broken outer wall at cell {i}.");
             }
 
             if (floorId.Branch == 0 && floorId.Depth <= 5 && floorDto.IsBossFloor != (floorId.Depth == 5))
                 return FailValidation($"Floor {floorId} has an inconsistent boss marker.");
 
-            if (floorId.Branch == 0 && floorId.Depth == 5)
+            if (sewerBoss)
             {
                 var entrance = floorDto.IsLocked ? TerrainType.Water : TerrainType.Entrance;
                 var exit = floorDto.BossDefeated ? TerrainType.UnlockedExit : TerrainType.LockedExit;
                 if ((floorDto.IsLocked && floorDto.BossDefeated)
                     || !size.IsInteriorCell(floorDto.EntranceCell) || !size.IsInteriorCell(floorDto.ExitCell)
                     || terrain[floorDto.EntranceCell] != entrance || terrain[floorDto.ExitCell] != exit
+                    || terrain.Count(t => t == TerrainType.Entrance) != (floorDto.IsLocked ? 0 : 1)
+                    || terrain.Count(t => t is TerrainType.LockedExit or TerrainType.UnlockedExit) != 1
                     || floorDto.TileVariance.Any(value => value >= 100))
                     return FailValidation($"Floor {floorId} has invalid boss stairs, lock state or tile variance.");
             }
@@ -619,6 +625,15 @@ public static class RunSaveCodec
                 mobRuntime.StuckMissiles.AddRange(stuckMissiles);
                 mobRuntime.LootItems.AddRange(lootItems);
                 floorState.Mobs[mobId] = mobRuntime;
+            }
+
+            if (sewerBoss)
+            {
+                var mobs = floorState.Mobs.Values;
+                if (mobs.Any(m => m.IsBoss != (m.Kind == MobKind.Goo))
+                    || mobs.Count(m => m.IsBoss) != 1
+                    || mobs.Single(m => m.IsBoss).IsAlive == floorDto.BossDefeated)
+                    return FailValidation($"Floor {floorId} has inconsistent Goo and exit states.");
             }
 
             foreach (var itemDto in floorDto.Items)
