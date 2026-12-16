@@ -66,7 +66,7 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 | target、terrain | 从 0 开始的行优先格号。省略时从入口邻近空格选取。可把空闲可通行目标格改为 Empty、Grass 或 Water |
 | action、targetItem | 一次正式动作，wait（默认）、move、use、equip、throw、zap、drop 或 none。use 可传目标物品实例号。地面投放可用 move 拾取，或用 wait、none 检查地面状态 |
 
-示例在第 5 层投放两瓶力量药剂、设置水格并饮用一瓶。每份配置最多投放一堆。入口独立于桌面游戏，发布构建不编译。覆盖情况见 [P2-05 自测](execution/submissions/P2-05.md)。
+示例在第 5 层投放两瓶力量药剂、设置水格并饮用一瓶。每份配置最多投放一堆。入口独立于桌面游戏，发布构建不编译。地形名称区分大小写。若入包或移动拾取会因合堆丢失诅咒状态，配置会被拒绝。见 [P2-05 复验](acceptance/reports/P2-05.md)。
 
 ## 素材预览与截图
 

@@ -4,7 +4,7 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P2-05](phases/p2.md#p2-05) [Submitted](../execution/submissions/P2-05.md)（3b6f80c，待独立复核） · 2026-12-16 用户指定 Codex 接手 dev@111f7a7。FAST-002、P1-02 R2、P1-07 R1、P1-06 R1 已通过。T/I/S/D 限开发入口与命令、物品工厂、地牢装配、隔离存读和托管验证。A 验证五层投放与重放，B 验证正式构建缺席、随机与存档隔离及拒绝路径。
+[P2-05](phases/p2.md#p2-05) [Accepted（R1，单人复验）](../acceptance/reports/P2-05.md)（ec3f2da） · 2026-12-16 用户指定 Codex 接手 dev@111f7a7。FAST-002、P1-02 R2、P1-07 R1、P1-06 R1 已通过。T/I/S/D 限开发入口与命令、物品工厂、地牢装配、隔离存读和托管验证。A 验证五层投放与重放，B 验证正式构建缺席、随机与存档隔离及拒绝路径。
 
 [P2-02](phases/p2.md#p2-02) [Accepted（R1，单人复验）](../acceptance/reports/P2-02.md)（b78b847） · 2026-12-16 用户指定 Codex 接手 dev@eb5bc60。FAST-002、P2-01 R1 已通过。D 限行动意图、地牢系统、战斗与状态规则及托管验证。A 对照 ACT、COMBAT、BUFF、TURN，B 检查失效、控制、死亡和重复结算。
 

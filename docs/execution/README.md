@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@ec3f2da · [P2-05 R1](../acceptance/reports/P2-05.md) Accepted。用户授权 Codex 单人复验，无第二位验收人。修复复合地形名称和合堆丢失诅咒状态。786 项托管测试、发布隔离对照和三项 Godot 冒烟通过。P2-03 前置齐备，仍为 Planned。保留 P1-02 报告与台账、P1-03 补充、export_presets.cfg 和两份生成脚本 uid。
+
+### 前次交接 · P2-05 交付
+
 2026-12-16 · dev@3b6f80c · Codex 完成 [P2-05](submissions/P2-05.md)，Submitted。五层 440 组投放读档、781 项托管回归、ExportRelease 对照和三项 Godot 冒烟通过。请 Gemini neon 独立复核生成前投放、堆叠、无写入及发布隔离。P2-03 仍待 P2-05 验收。保留 P1-02 报告与台账、P1-03 补充、export_presets.cfg 及两份生成脚本 uid。
 
 ### 前次交接 · P2-02 复验
