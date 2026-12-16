@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+[P2-02](phases/p2.md#p2-02) [Submitted](../execution/submissions/P2-02.md)（b69cfb6，待独立复核） · 2026-12-16 用户指定 Codex 接手 dev@eb5bc60。FAST-002、P2-01 R1 已通过。D 限行动意图、地牢系统、战斗与状态规则及托管验证。A 对照 ACT、COMBAT、BUFF、TURN，B 检查失效、控制、死亡和重复结算。
+
 [P1 阶段收尾](../acceptance/reports/P1.md) · 2026-12-16 七包均已通过。
 
 [P1-06 R1](../acceptance/reports/P1-06.md) Accepted（用户指定 Codex 单人复验，ba59692） · 2026-12-16 Codex 领取 dev@c85de03。P1-05、P2-01 R1 已通过。G/D 限一区楼层生成与任务放置状态、托管测试、来源和交付记录。A 核对顺序、数量、坐标、占格及资源可达性，B 验证拒绝、重试与回访。

@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@b69cfb6 · Codex 接手实现 [P2-02](submissions/P2-02.md)，Submitted。46 项专项、759 项托管回归、三项 Godot 冒烟通过。请 Gemini neon 独立复核 A/B，重点核对普通偷袭与隐身的随机消费、回调迟到、预算切换及状态到期。桌面仍用自动完成。未领取后继包。保留原有 P1-02 报告及台账、P1-03 补充、export_presets.cfg 和两份生成脚本 uid。
+
+### 前次交接 · FAST-002 复验
+
 2026-12-16 · dev@36c5ada · [FAST-002 R1](../acceptance/reports/FAST-002.md) Accepted。用户指定 Codex 单人复验，无第二位验收人。修复六类调度坏档漏检，54 项专项、738 项回归及三项 Godot 冒烟通过。P2-02、P2-05 保持 Planned，领取前核对范围。保留原有 P1-02 报告和台账、P1-03 补充、export_presets.cfg 及两份 uid。
 
 ### 前次交接 · FAST-002 交付
@@ -113,6 +117,7 @@
 | 单局基础与随机 | [M1-01 共享契约](submissions/M1-01.md) · [M1-02A 随机内核](submissions/M1-02A.md) |
 | 原版对照 | [R-001 参考数据](submissions/R-001.md) |
 | 标题页 | [UI-001 隐藏与恢复](submissions/UI-001-title-preview.md) · [UI-002 视觉对齐](submissions/UI-002-title-parity.md) |
+| 行动、战斗与状态结算 | [P2-02](submissions/P2-02.md) |
 | 业务一致性与存读 | [FAST-002](submissions/FAST-002.md) |
 | 地牢视图一致性 | [FAST-001 视图会话与投影一致性](submissions/FAST-001.md) |
 | 楼层创建与随机上下文 | [P1-03](submissions/P1-03.md) |

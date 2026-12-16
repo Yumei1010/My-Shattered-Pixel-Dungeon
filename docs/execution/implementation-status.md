@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-16 · dev@b69cfb6 · Codex 实现 [P2-02](submissions/P2-02.md)，Submitted。目标校验、持续休息、普通攻防随机顺序、攻击完成、经验与跨回合状态。46 项专项、759 项回归、三项 Godot 冒烟通过，待独立复核。
+
 2026-12-16 · dev@36c5ada · [FAST-002 R1](../acceptance/reports/FAST-002.md) Accepted。用户指定 Codex 单人复验，无第二位验收人。修复六类调度坏档漏检，54 项专项、738 项回归及三项 Godot 冒烟通过。
 
 2026-12-16 · dev@fc2a9ea · Codex 实现 [FAST-002](submissions/FAST-002.md)，Submitted。串行投影与读档、跨预算推进、首写故障封锁和 Schema v6 校验。732 项托管回归及三项 Godot 冒烟通过，待独立复核。
