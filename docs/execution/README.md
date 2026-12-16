@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@7575844 · [P1-02 R2](../acceptance/reports/P1-02-R2.md) Accepted，[P1 七包收尾](../acceptance/reports/P1.md)。用户授权 Codex 返工及单人复验，无第二位验收人。334 条动作核对、28 项清单测试、双 JVM、生成重放与 722 项托管回归通过。FAST-001 保持 Ready，尚未接手。保留 P1-02 首验报告与台账、P1-03 补充记录、export_presets.cfg 和两份 uid。
+
+### 前次交接 · P1-02 R1
+
 2026-12-16 · dev@ea38769 · [P1-02 R1](../acceptance/reports/P1-02-R1.md) Rework。Codex 独立复检 Gemini neon 的 4ace9d6。原退回项及 B 组通过，A 组新增 23 条记录缺 24 个动作。R2 限物品清单行为元数据、生成表、研究表与测试。P1 尚未收尾，P2-05 仍依赖此包。保留原 P1-02 首验报告及台账、P1-03 补充、export_presets.cfg 和两份 uid。
 
 ### 前次交接 · P1-06 R1

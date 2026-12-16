@@ -4,13 +4,15 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+[P1 阶段收尾](../acceptance/reports/P1.md) · 2026-12-16 七包均已通过。FAST-001 保持 Ready。
+
 [P1-06 R1](../acceptance/reports/P1-06.md) Accepted（用户指定 Codex 单人复验，ba59692） · 2026-12-16 Codex 领取 dev@c85de03。P1-05、P2-01 R1 已通过。G/D 限一区楼层生成与任务放置状态、托管测试、来源和交付记录。A 核对顺序、数量、坐标、占格及资源可达性，B 验证拒绝、重试与回访。
 
 [P2-01 R1](../acceptance/reports/P2-01.md) Accepted（用户指定 Codex 单人复验，2f9c9ce） · 2026-12-16 Codex 领取，dev@b22088c。P1-01 已通过，R 范围为 docs/research/warrior-sewers.md、tools/reference/warrior/、tests/fixtures/shattered/4.0.3/warrior/ 及本包索引和交付记录。A 样本覆盖开局、11 项天赋逐级、纹章、战斗、轮换、幽灵与粘咕，B 覆盖满级、互斥、拒绝、中断和延后依赖。
 
 [生成与清单](phases/p1.md) · [战士与开发环境](phases/p2.md) · [全物品](phases/p3.md) · [一区流程](phases/p4.md) · [交互与 UI](phases/p5.md) · [冻结基线](phases/p6.md) · [Godot 重构](phases/p7.md)
 
-[P1-01](../acceptance/reports/P1-01.md) 已 Accepted，[P1-02 R1](../acceptance/reports/P1-02-R1.md) Rework，待补动作和条件。[P1-03 R1](../acceptance/reports/P1-03.md)、[P1-04](../acceptance/reports/P1-04.md) 经用户指定的 Codex 单人验收，均为 Accepted。[P1-05](../acceptance/reports/P1-05.md) 经用户指定的 Codex 单人复验，Accepted。[P1-07 R1](../acceptance/reports/P1-07.md) 经用户指定的 Codex 单人复验，Accepted。其余新增任务为 Planned。下表列出现有 FAST 编号与专项材料。
+[P1-01](../acceptance/reports/P1-01.md) 已 Accepted，[P1-02 R2](../acceptance/reports/P1-02-R2.md) 经用户指定的 Codex 单人复验，Accepted。[P1-03 R1](../acceptance/reports/P1-03.md)、[P1-04](../acceptance/reports/P1-04.md) 经用户指定的 Codex 单人验收，均为 Accepted。[P1-05](../acceptance/reports/P1-05.md) 经用户指定的 Codex 单人复验，Accepted。[P1-07 R1](../acceptance/reports/P1-07.md) 经用户指定的 Codex 单人复验，Accepted。其余新增任务为 Planned。下表列出现有 FAST 编号与专项材料。
 
 ## 当前任务与专项材料
 
