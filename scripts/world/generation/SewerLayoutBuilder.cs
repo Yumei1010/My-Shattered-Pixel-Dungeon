@@ -62,11 +62,17 @@ public static class SewerLayoutBuilder
         cancellationToken.ThrowIfCancellationRequested();
         var shape = Shape.Roll(random, options.ForceKind);
 
-        var rooms = createRooms(random);
+        return BuildSelected(random, shape, createRooms(random), options, maxAttempts, cancellationToken);
+    }
+
+    internal static SewerLayoutResult BuildSelected(IRandomStream random, Shape shape,
+        ImmutableArray<SewerRoomSpec> rooms, SewerLayoutOptions options, int maxAttempts,
+        CancellationToken cancellationToken)
+    {
         if (rooms.IsDefaultOrEmpty || rooms.Length < 3 || rooms.Count(r => r.Kind == Entrance) != 1
             || rooms.Count(r => r.Kind == Exit) != 1
             || rooms.Any(r => r.Kind is not (Entrance or Exit or Standard or BossArena or Special or Secret)))
-            throw new ArgumentException("Expected one entrance, one exit and valid dungeon rooms.", nameof(createRooms));
+            throw new ArgumentException("Expected one entrance, one exit and valid dungeon rooms.", nameof(rooms));
         var order = Enumerable.Range(0, rooms.Length).ToList();
         Shuffle(order, random);
         var initial = order.Select(i => rooms[i]).ToArray();
@@ -111,7 +117,7 @@ public static class SewerLayoutBuilder
         return weights.Length - 1;
     }
 
-    private readonly record struct Shape(SewerLayoutKind Kind, float Strength, float Phase)
+    internal readonly record struct Shape(SewerLayoutKind Kind, float Strength, float Phase)
     {
         public static Shape Roll(IRandomStream rng, SewerLayoutKind? forceKind = null)
         {

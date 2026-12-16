@@ -66,4 +66,5 @@ public sealed record SewerFloorData(
     bool IsBossFloor = false,
     ImmutableArray<PlantSpawnSpec> PlantSpawns = default,
     ImmutableArray<GroundHeapSpec> HeapSpawns = default,
-    ImmutableArray<WellSpawnSpec> WellSpawns = default);
+    ImmutableArray<WellSpawnSpec> WellSpawns = default,
+    SewerGenerationState? Generation = null);

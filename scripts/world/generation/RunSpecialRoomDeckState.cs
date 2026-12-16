@@ -132,6 +132,22 @@ public sealed class RunSpecialRoomDeckState
         return [.. deck.RollSpecialsForFloor(depth, false, rng), .. deck.RollSecretsForFloor(depth, false, rng)];
     }
 
+    public RoomDeckSnapshot Capture() =>
+        new([.. RunSpecials], [.. RunSecrets], [.. RegionSecretsRemaining], PitNeededDepth, LabRoomsSpawned);
+
+    internal static RunSpecialRoomDeckState Restore(RoomDeckSnapshot snapshot)
+    {
+        var deck = new RunSpecialRoomDeckState
+        {
+            PitNeededDepth = snapshot.PitNeededDepth,
+            LabRoomsSpawned = snapshot.Labs
+        };
+        deck.RunSpecials.AddRange(snapshot.Specials);
+        deck.RunSecrets.AddRange(snapshot.Secrets);
+        snapshot.Remaining.CopyTo(deck.RegionSecretsRemaining);
+        return deck;
+    }
+
     public RunSpecialRoomDeckState Clone()
     {
         var copy = new RunSpecialRoomDeckState

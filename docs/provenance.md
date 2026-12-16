@@ -137,6 +137,8 @@ JVM 工具从固定 Git blob 编译 9 个原版粒子类、PixelParticle 和 Col
 
 [基础绘制](../scripts/world/generation/SewerPainter.cs)和[连接房](../scripts/world/generation/SewerPainter.Connectors.cs) 对照 v4.0.3 固定提交的 RegularPainter、SewerLevel.painter、EmptyRoom、EntranceRoom、ExitRoom、TunnelRoom、RingTunnelRoom、BridgeRoom、RingBridgeRoom、WalkwayRoom 和 PerimeterRoom。base-paint.txt 由 SewerProbe 在 basePaint 模式下运行 JVM 生成。未启用环境层，保留门结算和环境子流的首次采样。
 
+[一区楼层计划](../scripts/world/generation/SewerFloorPlan.cs) 对照 Shattered Pixel Dungeon 4.0.3（`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`）的 Dungeon.init、LimitedDrops、Level.create、RegularLevel.build 及 ItemStatusHandler。原作版权 Oleg Dolya（2012–2015）、Evan Debenham（2014–2026），GPL-3.0-or-later。[创建样本](../tests/managed/generation/creation.txt) 由 [CreationProbe](../tests/managed/generation/CreationProbe.java) 调用固定版本 JVM 导出，在普通层选房后、第五层建图前截断。
+
 [下水道房间工厂](../scripts/world/generation/SewerRoomFactory.cs) 对照同一版本的 RegularLevel.initRooms、SewerLevel.standardRooms、StandardRoom、EntranceRoom、ExitRoom 与下水道各具体房型的 sizeCatProbs、minWidth、minHeight。圆池尺寸与管道门位分别依据 CircleBasinRoom.resize 和 SewerPipeRoom.canConnect。regional-layouts.txt 由 SewerProbe 调用原版房型工厂与 Builder 生成，不含特殊房间和秘密房间。
 
 [布局生成](../scripts/world/generation/SewerLayoutBuilder.cs)与[房间放置](../scripts/world/generation/RoomPlacement.cs) 对照同一固定版本的 RegularLevel.builder/build、levels/builders 下的 Builder、RegularBuilder、LoopBuilder 和 FigureEightBuilder。单环和双环共用路径规划、碰撞裁剪、分支与连边实现。布局样本由 SewerProbe 的 layoutOnly 模式在进入 Painter 时导出，使用原版随机流记录下一次 Long。
