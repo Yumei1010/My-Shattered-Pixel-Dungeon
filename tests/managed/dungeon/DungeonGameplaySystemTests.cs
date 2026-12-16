@@ -84,6 +84,80 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
         Assert.Equal(start, dungeon.Hero.Cell);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task Review02_FrostWaitsUntilLastControlExpires(int paralysis)
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var hero = dungeon.Hero!;
+        var rat = SetUpAdjacentRat(id);
+        BuffRules.ApplyDurationBuff(rat.Buffs, BuffKind.Paralysis, 5);
+        BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Paralysis, paralysis);
+        BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Frost, 3);
+        await ctx.SendCommandAsync(new SubmitHeroIntentCommand(
+            RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Search()));
+        Assert.Equal(3, dungeon.TurnCount);
+        Assert.Equal(3f, hero.Hunger.Level);
+        Assert.Empty(hero.Buffs);
+        Assert.Equal(2f, Assert.Single(rat.Buffs).Remaining);
+    }
+
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task Review02_HuntingRatUsesOwnSight(bool blindRat, bool wall, bool seesHero)
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var hero = dungeon.Hero!;
+        var floor = dungeon.CurrentFloor;
+        var rat = SetUpAdjacentRat(id);
+        rat.Cell = hero.Cell + 2;
+        floor.SetTerrain(rat.Cell, TerrainType.Empty);
+        rat.AiState = MobAiState.Hunting;
+        rat.TargetCell = -1;
+        if (wall) floor.SetTerrain(hero.Cell + 1, TerrainType.Wall);
+        if (blindRat) BuffRules.ApplyDurationBuff(rat.Buffs, BuffKind.Blindness, 4);
+        BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Blindness, 4);
+        ctx.GetModel<ActorModel>()!.UpdateTime(id, rat.ActorId, 0.5f);
+        await ctx.SendCommandAsync(new SubmitHeroIntentCommand(
+            RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Wait()));
+        Assert.False(floor.Visibility.IsVisible(hero.Cell + 2));
+        Assert.Equal(seesHero, rat.SawHeroLastTurn);
+        if (!seesHero)
+        {
+            Assert.NotEqual(hero.Cell, rat.TargetCell);
+            return;
+        }
+        Assert.Equal(hero.Cell, rat.TargetCell);
+        Assert.Equal(1, floor.Size.ChebyshevDistance(hero.Cell, rat.Cell));
+    }
+
+    [Fact]
+    public async Task Review02_AppendedHealingInstancesTickBeforePoison()
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var hero = ctx.GetModel<DungeonModel>()!.Hero!;
+        hero.Hp = 1;
+        BuffRules.AppendDuration(hero.Buffs, BuffKind.Healing, 1);
+        BuffRules.AppendDuration(hero.Buffs, BuffKind.Healing, 1);
+        BuffRules.ApplyPoison(hero.Buffs, 4);
+        var updates = new List<DungeonStateUpdatedEvent>();
+        ctx.RegisterEvent<DungeonStateUpdatedEvent>(updates.Add);
+        await ctx.SendCommandAsync(new SubmitHeroIntentCommand(
+            RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Wait()));
+        Assert.Equal(1, hero.Hp);
+        Assert.Equal([DungeonFeedbackKind.HeroHealed, DungeonFeedbackKind.HeroHealed, DungeonFeedbackKind.BuffDamage],
+            Assert.Single(updates).Snapshot.Feedback.Select(f => f.Kind));
+        Assert.Equal(BuffKind.Poison, Assert.Single(hero.Buffs).Kind);
+    }
+
     private sealed class CombatSamples(params float[] draws) : IRandomStream
     {
         public List<string> Calls { get; } = [];

@@ -185,7 +185,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 scope.EnterStage("execute_hero_intent");
 
                 var attacks = new AttackGate(context.RunId, simModel, presentAttack, cancellationToken);
-                var forcedWait = BuffRules.HasBuff(hero.Buffs, BuffKind.Paralysis);
+                var forcedWait = BuffRules.IsParalyzed(hero.Buffs);
                 var (accepted, timeCost, floorChanged, rejectReason, rejectMessage) = forcedWait
                     ? (true, 1f, false, null, null)
                     : ExecuteHeroAction(attacks, scope, context.RunId, intent, dungeonModel, actorModel, simModel,
@@ -615,7 +615,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     }
 
     private static int MobDefense(MobState mob) =>
-        BuffRules.HasBuff(mob.Buffs, BuffKind.Paralysis) ? 0 :
+        BuffRules.IsParalyzed(mob.Buffs) ? 0 :
         mob.IsEnraged ? (int)(mob.DefenseSkill * 1.5f) : mob.DefenseSkill;
 
     private static float CombatMultiplier(List<ActorBuffState> buffs) =>
@@ -1507,6 +1507,24 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return;
         }
 
+        // 同一次推进复用视野缓冲。感知由怪物自己的位置和状态决定，开门后重建遮挡。
+        bool[]? blocking = null;
+        bool[]? sight = null;
+        var terrainVersion = -1;
+        bool SeesHero(MobState observer)
+        {
+            var range = BuffRules.HasBuff(observer.Buffs, BuffKind.Blindness) ? 1 : CombatRules.DefaultHeroViewDistance;
+            if (ChebyshevDistance(floor.Size, observer.Cell, hero.Cell) > range) return false;
+            if (blocking is null || terrainVersion != floor.TerrainCacheVersion)
+            {
+                blocking = TerrainRules.BuildLosBlockingMask(floor.GetCachedFlags());
+                terrainVersion = floor.TerrainCacheVersion;
+            }
+            sight ??= new bool[floor.Size.Length];
+            ShadowCaster.CastShadow(floor.Size, observer.Cell, blocking, range, sight);
+            return sight[hero.Cell];
+        }
+
         void SpendHeroTime(float cost)
         {
             if (!actors.TryGetEntry(hero.ActorId, out var entry) || !entry.Active)
@@ -1540,7 +1558,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         return SimulationStepDirective.Continue();
                     }
 
-                    var mobCost = RunMobTurn(attacks, runId, dungeon, floor, hero, actors, simulation, mob, rng, feedback);
+                    var mobCost = RunMobTurn(attacks, SeesHero, runId, dungeon, floor, hero, actors, simulation, mob, rng, feedback);
                     if (attacks.Pending)
                     {
                         attacks.AfterHit = () =>
@@ -1587,7 +1605,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 return;
             }
             // 本次行动新触发的麻痹先随快照展示，下一次输入才进入强制等待。
-            var paralyzed = BuffRules.HasBuff(hero.Buffs, BuffKind.Paralysis);
+            var paralyzed = BuffRules.IsParalyzed(hero.Buffs);
             if (resting)
             {
                 RecomputeHeroFov(floor, hero);
@@ -1621,9 +1639,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 throw new InvalidOperationException("Buff clock did not advance.");
 
             // 持续治疗 Buff（原版优先级 HERO_PRIO - 1，先于减益与饥饿生效）
-            var healingBuff = hero.Buffs.FirstOrDefault(b => b.Kind == BuffKind.Healing);
-            if (healingBuff is not null)
+            for (var index = 0; index < hero.Buffs.Count;)
             {
+                var healingBuff = hero.Buffs[index++];
+                if (healingBuff.Kind != BuffKind.Healing) continue;
                 var hRes = BuffRules.TickBuffOneTurn(healingBuff, floor.Depth, onWater: false, rng);
                 if (hRes.Healed > 0 && hero.Hp < hero.MaxHp)
                 {
@@ -1632,7 +1651,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, hero.Cell, hero.Cell, applied, $"+{applied} HP"));
                 }
                 if (hRes.Expired)
-                    hero.Buffs.Remove(healingBuff);
+                    hero.Buffs.RemoveAt(--index);
             }
 
             // 自然生命回复（饿晕状态下停止回复）
@@ -1690,7 +1709,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (bRes.Expired)
                 {
                     hero.Buffs.RemoveAt(i);
-                    if (buff.Kind == BuffKind.Levitation)
+                    if (buff.Kind == BuffKind.Levitation && !BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))
                         LandAfterLevitation(runId, dungeon, floor, hero);
                 }
             }
@@ -1777,6 +1796,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
     private float RunMobTurn(
         AttackGate attacks,
+        Func<MobState, bool> seesHero,
         RunId runId,
         DungeonModel dungeon,
         FloorRuntimeState floor,
@@ -1843,7 +1863,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         // 冰冻或麻痹状态下的怪物本回合无法行动（等待状态自然衰减或受击破冰）
-        if (BuffRules.HasBuff(mob.Buffs, BuffKind.Frost) || BuffRules.HasBuff(mob.Buffs, BuffKind.Paralysis))
+        if (BuffRules.IsParalyzed(mob.Buffs))
             return 1.0f;
 
         // 原版 Goo.act：非飞行状态下站在积水格上每回合回复 1 点生命。
@@ -1856,11 +1876,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         var heroInvisible = BuffRules.HasBuff(hero.Buffs, BuffKind.Invisibility);
-        var mobBlinded = BuffRules.HasBuff(mob.Buffs, BuffKind.Blindness);
         var distToHero = ChebyshevDistance(floor.Size, mob.Cell, hero.Cell);
-        var canSeeHero = !heroInvisible
-                         && floor.Visibility.IsVisible(mob.Cell)
-                         && distToHero <= (mobBlinded ? 1 : 8);
+        var canSeeHero = !heroInvisible && seesHero(mob);
 
         var moveTime = 1.0f / MathF.Max(0.20f, mob.MoveSpeed * BuffRules.ComputeChillSpeedMultiplier(mob.Buffs));
 
@@ -2107,7 +2124,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         var evasionMult = EquipmentRules.ComputeArmorEvasionMultiplier(armorDef, armorLvl, hero.EffectiveStrength)
                           * WandAndRingRules.ComputeEvasionMultiplier(hero.Belongings);
-        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Paralysis)) evasionMult *= 0.5f;
+        if (BuffRules.IsParalyzed(hero.Buffs)) evasionMult *= 0.5f;
         var effectiveHeroDef = Math.Max(1, MathF.Floor(hero.DefenseSkill * evasionMult + 0.5f));
         var armorDrPenalty = EquipmentRules.ComputeArmorDrPenalty(armorDef, armorLvl, hero.EffectiveStrength);
 

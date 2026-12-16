@@ -245,6 +245,9 @@ public static class BuffRules
         return removed;
     }
 
+    public static bool IsParalyzed(IReadOnlyList<ActorBuffState> buffs) =>
+        HasBuff(buffs, BuffKind.Paralysis) || HasBuff(buffs, BuffKind.Frost);
+
     public static bool HasBuff(IReadOnlyList<ActorBuffState> buffs, BuffKind kind) =>
         buffs.Any(b => b.Kind == kind && !b.IsExpired);
 
