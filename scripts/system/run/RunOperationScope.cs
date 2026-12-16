@@ -13,6 +13,19 @@ public sealed class RunOperationScope
         CurrentStage = stageName;
     }
 
+    internal T ExecuteInPlace<T>(Func<T> operation)
+    {
+        try
+        {
+            return operation();
+        }
+        catch
+        {
+            MarkMutated();
+            throw;
+        }
+    }
+
     public void MarkMutated(string? stageName = null)
     {
         if (!string.IsNullOrWhiteSpace(stageName))

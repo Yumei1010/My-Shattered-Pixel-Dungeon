@@ -39,6 +39,18 @@ public sealed partial class RunSessionSystem : AbstractSystem
         _gate.Dispose();
     }
 
+    internal Task RequestProjectionAsync<TEvent>(RequestId requestId, Func<TEvent> capture) where TEvent : class
+    {
+        RequireValidRequestId(requestId);
+        TEvent? projection = null;
+        return ExecuteRootOperationAsync(requestId, typeof(TEvent).Name, null, scope =>
+        {
+            scope.EnterStage("capture_projection");
+            projection = capture();
+            return Task.FromResult(RootExecutionResult.FromOutcome(RunOperationOutcome.Accepted(false)));
+        }, CancellationToken.None, _ => this.SendEvent(projection!));
+    }
+
     public Task RequestSnapshotAsync(RequestId requestId, CancellationToken cancellationToken = default)
     {
         RequireValidRequestId(requestId);
@@ -109,7 +121,9 @@ public sealed partial class RunSessionSystem : AbstractSystem
         IReadOnlyList<FloorId>? visitedFloors = null,
         long nextActionSequence = 1,
         CancellationToken cancellationToken = default,
-        RandomStackState? restoredRandomState = null)
+        RandomStackState? restoredRandomState = null,
+        Func<RunOperationScope, Task>? restoreContents = null,
+        Action<RunRequestResultEvent>? onResult = null)
     {
         RequireValidRequestId(requestId);
 
@@ -195,10 +209,13 @@ public sealed partial class RunSessionSystem : AbstractSystem
                     await this.SendCommandAsync(new ResetRandomModelForRunCommand(restoredRunId, DeriveDefaultSeed(restoredRunId))).ConfigureAwait(false);
                 }
 
+                if (restoreContents is not null)
+                    await restoreContents(scope).ConfigureAwait(false);
+
                 resumedRunId = restoredRunId;
                 return RootExecutionResult.FromOutcome(RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false));
             },
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken, onResult).ConfigureAwait(false);
 
         return resumedRunId;
     }
@@ -354,14 +371,15 @@ public sealed partial class RunSessionSystem : AbstractSystem
         string operationName,
         Func<RunOperationScope, Task<RunOperationOutcome>> operation,
         ActionId? actionId = null,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default,
+        Action<RunRequestResultEvent>? onResult = null) =>
         ExecuteSerializedOperationCoreAsync(
             context,
             operationName,
             operation,
             actionId,
             allowAtMaxInProgressRevision: false,
-            cancellationToken);
+            cancellationToken, onResult);
 
     private Task ExecuteSerializedOperationCoreAsync(
         RunRequestContext context,
@@ -369,7 +387,8 @@ public sealed partial class RunSessionSystem : AbstractSystem
         Func<RunOperationScope, Task<RunOperationOutcome>> operation,
         ActionId? actionId,
         bool allowAtMaxInProgressRevision,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action<RunRequestResultEvent>? onResult = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(operation);
@@ -432,7 +451,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
                 var outcome = await operation(scope).ConfigureAwait(false);
                 return RootExecutionResult.FromOutcome(outcome);
             },
-            cancellationToken);
+            cancellationToken, onResult);
     }
 
     private async Task ExecuteRootOperationAsync(
@@ -440,7 +459,8 @@ public sealed partial class RunSessionSystem : AbstractSystem
         string operationName,
         ActionId? actionId,
         Func<RunOperationScope, Task<RootExecutionResult>> executeBody,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action<RunRequestResultEvent>? onResult = null)
     {
         // F3：禁止在未提交的根操作执行体内部嵌套外部入口（如 RequestRunSnapshotCommand），防止泄漏半提交快照且不自锁；
         // 内部组合应直接使用只读 Query 与原子 Command。此处记录拒绝并延后至根操作终结后再发布单次 Rejected 回包。
@@ -535,6 +555,8 @@ public sealed partial class RunSessionSystem : AbstractSystem
                     scope.EnterStage("publish_request_result");
                     resultEventDispatched = true;
                     this.SendEvent(resultEvent);
+                    scope.EnterStage("publish_operation_result");
+                    onResult?.Invoke(resultEvent);
 
                     FlushDeferredPostRootActions(lease);
 
@@ -559,7 +581,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
                     // RunRequestResultEvent 已派发后订阅者抛错：记录通知故障并向上抛出，绝不重复发送第二个终态结果事件。
                     var diagnostic = FormatExceptionDiagnostic(scope.CurrentStage, exception);
                     _log.Error(
-                        $"Notification subscriber failed while dispatching RunRequestResultEvent for {operationName}. RequestId={requestId}; ActionId={actionId}; Detail={diagnostic}",
+                        $"Notification subscriber failed after result dispatch began for {operationName}. RequestId={requestId}; ActionId={actionId}; Detail={diagnostic}",
                         exception);
                     FlushDeferredPostRootActions(lease);
                     throw;

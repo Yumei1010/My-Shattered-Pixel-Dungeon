@@ -1,4 +1,9 @@
 using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.model.simulation;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
+using MyShatteredPixelDungeon.scripts.cqrs.run.events;
+using MyShatteredPixelDungeon.scripts.system.run;
+using MyShatteredPixelDungeon.scripts.system.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
@@ -21,6 +26,153 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
 
     public Task InitializeAsync() => _architecture.InitializeAsync();
     public Task DisposeAsync() => _architecture.DestroyAsync().AsTask();
+
+    private async Task<RunId> StartWarriorAsync()
+    {
+        var ctx = _architecture.Context;
+        await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 20260401L));
+        var id = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+        await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(id, RequestId.NewId()), "warrior"));
+        return id;
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(256)]
+    public async Task Turn04_WaitAndParalysisReachNextInputWithoutExtraCommands(int budget)
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var system = ctx.GetSystem<DungeonGameplaySystem>()!;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var hero = dungeon.Hero!;
+        var sim = ctx.GetModel<SimulationModel>()!;
+        await system.SubmitHeroIntentAsync(RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Wait(), pumpBudget: budget);
+        Assert.Equal(1f, sim.Now);
+        BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Paralysis, 3f);
+        await system.SubmitHeroIntentAsync(RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Search(), pumpBudget: budget);
+        Assert.Equal(4f, sim.Now);
+        Assert.Equal(4, dungeon.TurnCount);
+        Assert.Equal(5f, hero.NextBuffTickTime);
+        Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Paralysis));
+        Assert.Equal(SimulationPhase.AwaitingInput, sim.Phase);
+    }
+
+    [Fact]
+    public async Task ProjectionSubscriberCannotOvertakeItsOwnNotification()
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var system = ctx.GetSystem<DungeonGameplaySystem>()!;
+        var read = RequestId.NewId();
+        Task? followUp = null;
+        var events = new List<string>();
+        ctx.RegisterEvent<DungeonStateUpdatedEvent>(_ =>
+        {
+            events.Add("begin");
+            followUp = system.RequestDungeonSnapshotAsync(read);
+            events.Add("end");
+        });
+        ctx.RegisterEvent<DungeonSnapshotReadyEvent>(e =>
+        {
+            if (e.RequestId == read) events.Add("read");
+        });
+        await system.SubmitHeroIntentAsync(RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Wait());
+        Assert.NotNull(followUp);
+        await followUp.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(["begin", "end", "read"], events);
+    }
+
+    [Fact]
+    public async Task ConcurrentIntentsAndDelayedProjectionPublishInCommitOrder()
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var run = ctx.GetModel<RunModel>()!;
+        var revision = run.StateRevision;
+        var system = ctx.GetSystem<DungeonGameplaySystem>()!;
+        var gate = ctx.GetSystem<RunSessionSystem>()!;
+        var first = RequestId.NewId();
+        var read = RequestId.NewId();
+        var second = RequestId.NewId();
+        var nested = RequestId.NewId();
+        var trace = new List<(RequestId, long, int)>();
+        var results = new List<RunRequestResultEvent>();
+        ctx.RegisterEvent<RunRequestResultEvent>(results.Add);
+        ctx.RegisterEvent<DungeonStateUpdatedEvent>(e => trace.Add((e.RequestId, e.StateRevision, e.Snapshot.TurnCount)));
+        ctx.RegisterEvent<DungeonSnapshotReadyEvent>(e => trace.Add((e.RequestId, e.StateRevision, e.Snapshot!.TurnCount)));
+
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var blocker = gate.ExecuteSerializedOperationAsync(RunRequestContext.Create(id, RequestId.NewId()), "hold", async _ =>
+        {
+            await system.RequestDungeonSnapshotAsync(nested);
+            await release.Task;
+            return RunOperationOutcome.Accepted(false);
+        });
+        var a = system.SubmitHeroIntentAsync(RunRequestContext.Create(id, first), HeroIntent.Wait(), pumpBudget: 1);
+        var query = system.RequestDungeonSnapshotAsync(read);
+        var b = system.SubmitHeroIntentAsync(RunRequestContext.Create(id, second), HeroIntent.Search());
+        var leaked = query.IsCompleted || trace.Count != 0;
+        release.SetResult();
+        await Task.WhenAll(blocker, a, query, b).WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.False(leaked);
+        Assert.Equal(RunRequestStatus.Rejected, Assert.Single(results, e => e.RequestId == nested).Status);
+        Assert.Equal([(first, revision + 1, 1), (read, revision + 1, 1), (second, revision + 2, 2)], trace);
+        foreach (var (request, version, _) in trace)
+        {
+            var result = Assert.Single(results, e => e.RequestId == request);
+            Assert.Equal(RunRequestStatus.Accepted, result.Status);
+            Assert.Equal(version, result.StateRevision);
+            Assert.Equal(request != read, result.StateChanged);
+        }
+        Assert.Equal(revision + 2, run.StateRevision);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SearchFaultAfterFirstWriteBlocksFurtherInput(bool floorWrite)
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var hero = dungeon.Hero!;
+        var floor = dungeon.CurrentFloor;
+        var run = ctx.GetModel<RunModel>()!;
+        var results = new List<RunRequestResultEvent>();
+        var updates = new List<DungeonStateUpdatedEvent>();
+        ctx.RegisterEvent<RunRequestResultEvent>(results.Add);
+        ctx.RegisterEvent<DungeonStateUpdatedEvent>(updates.Add);
+        // 搜索先清除过门标记，再逐格揭示暗门。用下一个非法读取隔断日志与版本推进。
+        hero.JustMovedThroughDoor = !floorWrite;
+        hero.Cell = floorWrite ? 0 : -1;
+        if (floorWrite)
+        {
+            floor.SetTerrain(0, TerrainType.SecretDoor);
+            floor.SetTerrain(1, TerrainType.SecretTrap);
+            floor.Traps[1] = null!;
+        }
+        var request = RunRequestContext.Create(id, RequestId.NewId());
+        var error = await Record.ExceptionAsync(async () =>
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(request, HeroIntent.Search())));
+        if (floorWrite)
+        {
+            Assert.IsType<NullReferenceException>(error);
+            Assert.Equal(TerrainType.Door, floor.Terrain[0]);
+        }
+        else
+        {
+            Assert.IsType<ArgumentOutOfRangeException>(error);
+            Assert.False(hero.JustMovedThroughDoor);
+        }
+        Assert.Equal(RunLifecycle.Faulted, run.Lifecycle);
+        Assert.Equal("execute_hero_intent", run.FaultStage);
+        Assert.Equal(RunReasonCodes.PartialFailure, Assert.Single(results).ReasonCode);
+        await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Wait()));
+        Assert.Equal(RunReasonCodes.RunFaulted, results.Last().ReasonCode);
+        Assert.Empty(updates);
+    }
 
     [Fact]
     public async Task EnterDungeon_ActivatesRunAndComputesFovDeterministically()

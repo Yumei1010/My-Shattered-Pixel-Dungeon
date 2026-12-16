@@ -32,7 +32,7 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 /// 无 Godot 依赖的核心地牢探索与回合战斗系统（M2）：
 /// - 全部写入经 RunSessionSystem 串行门与故障边界保护；
 /// - 整合 SewerFloorGenerator、GridPathfinder、ShadowCaster、SimulationScheduler、CombatRules 与 RandomModel；
-/// - 执行结束后在串行门外发布不可变 DungeonViewSnapshot 供桌面端视图渲染。
+/// - 执行结束后在串行门内发布不可变 DungeonViewSnapshot 供桌面端视图渲染。
 /// </summary>
 [Log]
 public sealed partial class DungeonGameplaySystem : AbstractSystem
@@ -49,7 +49,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         ArgumentNullException.ThrowIfNull(context);
         var session = RequireSession();
         DungeonViewSnapshot? snapshotToPublish = null;
-        long revisionToPublish = 0;
 
         await session.ExecuteSerializedOperationAsync(
             context,
@@ -66,7 +65,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (runModel.Lifecycle == RunLifecycle.Active && dungeonModel.BoundRunId == context.RunId && dungeonModel.HasActiveDungeon)
                 {
                     snapshotToPublish = dungeonModel.BuildViewSnapshot();
-                    revisionToPublish = runModel.StateRevision;
                     return RunOperationOutcome.Accepted(stateChanged: false, timeConsumed: false);
                 }
 
@@ -114,40 +112,36 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 await this.SendCommandAsync(new ActivateRunModelCommand(context.RunId, floor.FloorId)).ConfigureAwait(false);
 
                 snapshotToPublish = dungeonModel.BuildViewSnapshot();
-                revisionToPublish = runModel.StateRevision;
                 return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
             },
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-
-        if (snapshotToPublish is not null)
-        {
-            this.SendEvent(new DungeonSnapshotReadyEvent(context.RequestId, context.RunId, revisionToPublish, snapshotToPublish));
-        }
+            cancellationToken: cancellationToken,
+            onResult: result =>
+            {
+                if (snapshotToPublish is not null)
+                    this.SendEvent(new DungeonSnapshotReadyEvent(context.RequestId, context.RunId, result.StateRevision, snapshotToPublish));
+            }).ConfigureAwait(false);
     }
 
-    public Task RequestDungeonSnapshotAsync(RequestId requestId)
-    {
-        var runModel = RequireModel<RunModel>();
-        var dungeonModel = RequireModel<DungeonModel>();
-        if (!runModel.HasRun || runModel.CurrentRunId is not { } runId || !dungeonModel.HasActiveDungeon || dungeonModel.BoundRunId != runId)
+    public Task RequestDungeonSnapshotAsync(RequestId requestId) =>
+        RequireSession().RequestProjectionAsync(requestId, () =>
         {
-            this.SendEvent(new DungeonSnapshotReadyEvent(requestId, runModel.CurrentRunId, runModel.StateRevision, null));
-            return Task.CompletedTask;
-        }
+            var run = RequireModel<RunModel>();
+            var dungeon = RequireModel<DungeonModel>();
+            var snapshot = run.Lifecycle == RunLifecycle.Active && run.CurrentRunId is { } id
+                           && dungeon.HasActiveDungeon && dungeon.BoundRunId == id
+                ? dungeon.BuildViewSnapshot()
+                : null;
+            return new DungeonSnapshotReadyEvent(requestId, run.CurrentRunId, run.StateRevision, snapshot);
+        });
 
-        var snapshot = dungeonModel.BuildViewSnapshot();
-        this.SendEvent(new DungeonSnapshotReadyEvent(requestId, runId, runModel.StateRevision, snapshot));
-        return Task.CompletedTask;
-    }
-
-    public async Task SubmitHeroIntentAsync(RunRequestContext context, HeroIntent intent, CancellationToken cancellationToken = default)
+    public async Task SubmitHeroIntentAsync(RunRequestContext context, HeroIntent intent, CancellationToken cancellationToken = default, int pumpBudget = 256)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pumpBudget);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(intent);
 
         var session = RequireSession();
         DungeonViewSnapshot? updatedSnapshot = null;
-        long updatedRevision = 0;
 
         await session.ExecuteSerializedOperationAsync(
             context,
@@ -189,15 +183,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 var feedback = new List<DungeonFeedbackEvent>();
                 scope.EnterStage("execute_hero_intent");
 
-                var (accepted, timeCost, floorChanged, rejectReason, rejectMessage) = ExecuteHeroAction(
-                    context.RunId,
-                    intent,
-                    dungeonModel,
-                    actorModel,
-                    simModel,
-                    randomModel,
-                    rng,
-                    feedback);
+                var forcedWait = BuffRules.HasBuff(hero.Buffs, BuffKind.Paralysis);
+                var (accepted, timeCost, floorChanged, rejectReason, rejectMessage) = forcedWait
+                    ? (true, 1f, false, null, null)
+                    : ExecuteHeroAction(scope, context.RunId, intent, dungeonModel, actorModel, simModel,
+                        randomModel, rng, feedback);
 
                 if (!accepted)
                 {
@@ -218,7 +208,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     if (timeCost > 0f)
                     {
                         scope.EnterStage("advance_hero_time_and_pump_mobs");
-                        AdvanceHeroAndPumpMobs(context.RunId, timeCost, dungeonModel, simModel, actorModel, rng, feedback);
+                        await AdvanceHeroAndPumpMobsAsync(context.RunId, pumpBudget, forcedWait, timeCost, dungeonModel, simModel, actorModel, rng, feedback).ConfigureAwait(false);
                     }
 
                     RecomputeHeroFov(dungeonModel.CurrentFloor, hero);
@@ -228,18 +218,18 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 }
 
                 updatedSnapshot = dungeonModel.BuildViewSnapshot(feedback);
-                updatedRevision = runModel.StateRevision;
                 return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: timeCost > 0f);
             },
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-
-        if (updatedSnapshot is not null)
-        {
-            this.SendEvent(new DungeonStateUpdatedEvent(context.RequestId, context.RunId, updatedRevision, updatedSnapshot));
-        }
+            cancellationToken: cancellationToken,
+            onResult: result =>
+            {
+                if (updatedSnapshot is not null)
+                    this.SendEvent(new DungeonStateUpdatedEvent(context.RequestId, context.RunId, result.StateRevision, updatedSnapshot));
+            }).ConfigureAwait(false);
     }
 
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteHeroAction(
+        RunOperationScope scope,
         RunId runId,
         HeroIntent intent,
         DungeonModel dungeon,
@@ -252,6 +242,43 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var hero = dungeon.Hero!;
         var floor = dungeon.CurrentFloor;
 
+        // 换层在临时对象上装配，提交前失败仍可继续原局。
+        var kind = intent.Kind;
+        if (kind == HeroIntentKind.MoveToCell && intent.TargetCell == hero.Cell)
+        {
+            if (hero.Cell == floor.ExitCell) kind = HeroIntentKind.DescendStairs;
+            else if (hero.Cell == floor.EntranceCell && floor.Depth > 1) kind = HeroIntentKind.AscendStairs;
+        }
+
+        switch (kind)
+        {
+            case HeroIntentKind.DescendStairs:
+                if (hero.Cell != floor.ExitCell)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "需要站在向下楼梯上才能前往下一层。");
+                if (floor.IsLocked)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "Boss 战进行中，出口楼梯已被封锁！击败粘咕后方可解除。");
+                return TransitionToDepth(scope, runId, floor.Depth + 1, arrivingFromAbove: true, dungeon, actors, simulation, randomModel, feedback);
+
+            case HeroIntentKind.AscendStairs:
+                if (hero.Cell != floor.EntranceCell)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "需要站在向上楼梯上才能返回上一层。");
+                if (floor.IsLocked)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "Boss 战进行中，入口楼梯已被封锁！击败粘咕后方可解除。");
+                if (floor.Depth <= 1)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "没有拿到 _Yendor 护符_ 之前无法离开地牢。");
+                return TransitionToDepth(scope, runId, floor.Depth - 1, arrivingFromAbove: false, dungeon, actors, simulation, randomModel, feedback);
+        }
+
+        // Hero、Floor 和物品集合可被规则直接修改，异常时不能依赖外层模型的版本号。
+        return scope.ExecuteInPlace(() => ExecuteInPlaceIntent(runId, intent, dungeon, actors, simulation, rng, feedback));
+    }
+
+    private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteInPlaceIntent(
+        RunId runId, HeroIntent intent, DungeonModel dungeon, ActorModel actors,
+        SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
+        var hero = dungeon.Hero!;
+        var floor = dungeon.CurrentFloor;
         switch (intent.Kind)
         {
             case HeroIntentKind.WaitTurn:
@@ -298,22 +325,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             case HeroIntentKind.ClearQuickSlot:
                 return ExecuteClearQuickSlot(runId, dungeon, hero, intent.SlotIndex, feedback);
 
-            case HeroIntentKind.DescendStairs:
-                if (hero.Cell != floor.ExitCell)
-                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "需要站在向下楼梯上才能前往下一层。");
-                if (floor.IsLocked)
-                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "Boss 战进行中，出口楼梯已被封锁！击败粘咕后方可解除。");
-                return TransitionToDepth(runId, floor.Depth + 1, arrivingFromAbove: true, dungeon, actors, simulation, randomModel, feedback);
-
-            case HeroIntentKind.AscendStairs:
-                if (hero.Cell != floor.EntranceCell)
-                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "需要站在向上楼梯上才能返回上一层。");
-                if (floor.IsLocked)
-                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "Boss 战进行中，入口楼梯已被封锁！击败粘咕后方可解除。");
-                if (floor.Depth <= 1)
-                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "没有拿到 _Yendor 护符_ 之前无法离开地牢。");
-                return TransitionToDepth(runId, floor.Depth - 1, arrivingFromAbove: false, dungeon, actors, simulation, randomModel, feedback);
-
             case HeroIntentKind.StepOrAttack:
             {
                 var dx = Math.Clamp(intent.DeltaX, -1, 1);
@@ -339,19 +350,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 // 点击脚下楼梯直接上下楼；点击脚下其他格视为等待/拾取。
                 if (intent.TargetCell == hero.Cell)
                 {
-                    if (hero.Cell == floor.ExitCell)
-                    {
-                        if (floor.IsLocked)
-                            return (false, 0f, false, RunReasonCodes.InvalidTarget, "Boss 战进行中，出口楼梯已被封锁！击败粘咕后方可解除。");
-                        return TransitionToDepth(runId, floor.Depth + 1, arrivingFromAbove: true, dungeon, actors, simulation, randomModel, feedback);
-                    }
-                    if (hero.Cell == floor.EntranceCell && floor.Depth > 1)
-                    {
-                        if (floor.IsLocked)
-                            return (false, 0f, false, RunReasonCodes.InvalidTarget, "Boss 战进行中，入口楼梯已被封锁！击败粘咕后方可解除。");
-                        return TransitionToDepth(runId, floor.Depth - 1, arrivingFromAbove: false, dungeon, actors, simulation, randomModel, feedback);
-                    }
-
                     hero.JustMovedThroughDoor = false;
                     TryPickupAtCell(runId, dungeon, floor, hero, hero.Cell, feedback);
                     return (true, 1.0f, false, null, null);
@@ -1395,6 +1393,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     }
 
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) TransitionToDepth(
+        RunOperationScope scope,
         RunId runId,
         int targetDepth,
         bool arrivingFromAbove,
@@ -1429,6 +1428,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         _ = checked(dungeon.NextRegistrationOrder + 1 + targetFloor.Mobs.Values.Count(m => m.IsAlive));
 
         // 装配与视野计算全部成功后才发布。RegisterActor 在重建队列时推进 ActorId。
+        scope.MarkMutated("commit_floor_transition");
         if (creating) dungeon.StoreGeneratedFloor(runId, targetFloor, nextItemId);
         dungeon.SetCurrentDepth(runId, targetDepth);
         hero.Cell = arrival;
@@ -1445,8 +1445,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         return (true, 0f, true, null, null);
     }
 
-    private void AdvanceHeroAndPumpMobs(
+    private async Task AdvanceHeroAndPumpMobsAsync(
         RunId runId,
+        int pumpBudget,
+        bool forcedWait,
         float heroTimeCost,
         DungeonModel dungeon,
         SimulationModel simulation,
@@ -1466,41 +1468,64 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return;
         }
 
-        if (actors.TryGetEntry(hero.ActorId, out var heroEntry))
+        void SpendHeroTime(float cost)
         {
-            actors.UpdateTime(runId, hero.ActorId, ActorTimeRules.SpendConstant(heroEntry.Time, heroTimeCost));
+            if (!actors.TryGetEntry(hero.ActorId, out var entry) || !entry.Active)
+                throw new InvalidOperationException("Active hero is missing from the schedule.");
+            var next = ActorTimeRules.SpendConstant(entry.Time, cost);
+            if (next <= entry.Time)
+                throw new InvalidOperationException("Hero action did not advance simulation time.");
+            actors.UpdateTime(runId, hero.ActorId, next);
+            dungeon.IncrementTurn(runId);
         }
 
-        dungeon.IncrementTurn(runId);
+        SpendHeroTime(heroTimeCost);
 
-        _scheduler.Pump(
-            runId,
-            simulation,
-            actors,
-            entry =>
-            {
-                if (entry.ActorId == hero.ActorId)
-                    return SimulationStepDirective.AwaitInput();
-
-                if (!floor.Mobs.TryGetValue(entry.ActorId, out var mob) || !mob.IsAlive)
+        while (true)
+        {
+            var outcome = _scheduler.Pump(runId, simulation, actors,
+                entry =>
                 {
-                    actors.RemoveActor(runId, entry.ActorId);
+                    if (entry.ActorId == hero.ActorId)
+                        return SimulationStepDirective.AwaitInput();
+
+                    if (!floor.Mobs.TryGetValue(entry.ActorId, out var mob) || !mob.IsAlive)
+                    {
+                        actors.RemoveActor(runId, entry.ActorId);
+                        return SimulationStepDirective.Continue();
+                    }
+
+                    var mobCost = RunMobTurn(runId, dungeon, floor, hero, actors, simulation, mob, rng, feedback);
+                    if (mob.IsAlive)
+                        actors.UpdateTime(runId, mob.ActorId, ActorTimeRules.SpendConstant(entry.Time, mobCost));
+
+                    if (!hero.IsAlive)
+                        return SimulationStepDirective.StopRun("hero_died");
+
                     return SimulationStepDirective.Continue();
-                }
+                },
+                stepBudget: pumpBudget);
 
-                var mobCost = RunMobTurn(runId, dungeon, floor, hero, actors, simulation, mob, rng, feedback);
-                if (mob.IsAlive)
-                    actors.UpdateTime(runId, mob.ActorId, ActorTimeRules.SpendConstant(entry.Time, mobCost));
+            if (outcome.Status == SimulationPumpStatus.CompletedBudget)
+            {
+                await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+                continue;
+            }
+            if (outcome.Status == SimulationPumpStatus.Stopped && !hero.IsAlive) return;
+            if (outcome.Status != SimulationPumpStatus.AwaitingInput)
+                throw new InvalidOperationException($"Unexpected turn boundary: {outcome.Status} ({outcome.DiagnosticReason}).");
 
-                if (!hero.IsAlive)
-                    return SimulationStepDirective.StopRun("hero_died");
-
-                return SimulationStepDirective.Continue();
-            },
-            stepBudget: 256);
-
-        // 按权威模拟时钟整点（TICK=1f）依次推进英雄与怪物的持续治疗、自然回血、饥饿度与异常状态 Buff。
-        PumpBuffsAndHungerUpTo(runId, dungeon, floor, hero, actors, simulation.Now, rng, feedback);
+            // 按模拟时钟结算，预算切片不能额外触发状态或饥饿。
+            PumpBuffsAndHungerUpTo(runId, dungeon, floor, hero, actors, simulation.Now, rng, feedback);
+            if (!hero.IsAlive)
+            {
+                simulation.MarkTerminated(runId, SimulationPhase.Stopped);
+                return;
+            }
+            // 本次行动新触发的麻痹先随快照展示，下一次输入才进入强制等待。
+            if (!forcedWait || !BuffRules.HasBuff(hero.Buffs, BuffKind.Paralysis)) return;
+            SpendHeroTime(1f);
+        }
     }
 
     private void PumpBuffsAndHungerUpTo(
