@@ -6,6 +6,7 @@ R-001 已通过最小 JVM 宿主执行原版 Random / PathFinder / ShadowCaster�
 
 | 文档 | 内容 |
 | --- | --- |
+| [战士与下水道行为规格](warrior-sewers.md) | P2-01 开局、天赋、纹章、战斗、轮换、幽灵与粘咕的源码推导样本 |
 | [源码地图](source-map.md) | 源码编号、模块入口和固定链接 |
 | [生命周期与调度](lifecycle-and-turns.md) | 新局、换层、Hero 输入、Actor 时间和动画等待 |
 | [世界与随机](world-and-random.md) | 随机栈、楼层种子、路径、生成和 FOV |

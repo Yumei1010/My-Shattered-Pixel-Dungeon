@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+[P2-01](phases/p2.md#p2-01) Ready · 2026-12-16 Codex 领取，dev@b22088c。P1-01 已通过，R 范围为 docs/research/warrior-sewers.md、tools/reference/warrior/、tests/fixtures/shattered/4.0.3/warrior/ 及本包索引和交付记录。A 样本覆盖开局、11 项天赋逐级、纹章、战斗、轮换、幽灵与粘咕，B 覆盖满级、互斥、拒绝、中断和延后依赖。
+
 [生成与清单](phases/p1.md) · [战士与开发环境](phases/p2.md) · [全物品](phases/p3.md) · [一区流程](phases/p4.md) · [交互与 UI](phases/p5.md) · [冻结基线](phases/p6.md) · [Godot 重构](phases/p7.md)
 
 [P1-01](../acceptance/reports/P1-01.md) 已 Accepted，[P1-02](../execution/submissions/P1-02.md) R1 已 Submitted，待复验。[P1-03 R1](../acceptance/reports/P1-03.md)、[P1-04](../acceptance/reports/P1-04.md) 经用户指定的 Codex 单人验收，均为 Accepted。[P1-05](../acceptance/reports/P1-05.md) 经用户指定的 Codex 单人复验，Accepted。[P1-07 R1](../acceptance/reports/P1-07.md) 经用户指定的 Codex 单人复验，Accepted。其余新增任务为 Planned。下表列出现有 FAST 编号与专项材料。

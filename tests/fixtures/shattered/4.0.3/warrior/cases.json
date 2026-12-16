@@ -1,0 +1,1176 @@
+{
+  "kind": "source-derived",
+  "revision": "0fbf411d7e785c4cd99e2459d5361e2c534d65f6",
+  "files": {
+    "Albino": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Albino.java",
+      "blob": "79c0d8148612712fedce30e05aa84a7e9894c6bd"
+    },
+    "Armor": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.java",
+      "blob": "32c627a6335001ef6e77ad178faffc663e0f3196"
+    },
+    "Bandit": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Bandit.java",
+      "blob": "d7948dbb33d121094ceef1e26771a607cfb338df"
+    },
+    "Barrier": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.java",
+      "blob": "b8d06904a2f2380df0f0a9a1c57a3d10ed92b7f8"
+    },
+    "BrokenSeal": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.java",
+      "blob": "545139c4535cd8cdad7d7b73fb28cef483f9f784"
+    },
+    "CausticSlime": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CausticSlime.java",
+      "blob": "cde1b5be3bfa69a51039353c3d9843289b815103"
+    },
+    "Char": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/Char.java",
+      "blob": "9000f1adfd45233efaa2290bce6e0c211bdad83b"
+    },
+    "Crab": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Crab.java",
+      "blob": "e4aacfa073186c3137b168090e2bd098f36e1f53"
+    },
+    "DiamondGooRoom": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/DiamondGooRoom.java",
+      "blob": "19f436a5127576caa18d3c3b7b5dc4fefe7a871d"
+    },
+    "EquipableItem": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/EquipableItem.java",
+      "blob": "a462e0ea4da7b64bf048d1db53041070d7015ef1"
+    },
+    "FetidRat": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/FetidRat.java",
+      "blob": "89b30d7b541322edfa5cf0fa76532cc339435309"
+    },
+    "Food": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/food/Food.java",
+      "blob": "242fdcd328d44d8f905e2678f46dde684a9fd75c"
+    },
+    "Ghost": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Ghost.java",
+      "blob": "039e98f8bcaaefe21fd1e3b6e62ed05f24fb4c1a"
+    },
+    "Gnoll": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Gnoll.java",
+      "blob": "75619ed1e7a063d467a71bec732956888a8efef9"
+    },
+    "GnollExile": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollExile.java",
+      "blob": "2691a4d199c695c1d75bb52701416b39f2e607e5"
+    },
+    "GnollTrickster": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollTrickster.java",
+      "blob": "e9e46fd74d329f8640957d43da6be7dd01a4d2b1"
+    },
+    "Goo": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Goo.java",
+      "blob": "ac13b119bb483916b4eab82a6baf7c9bb4bc4084"
+    },
+    "GooBossRoom": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/GooBossRoom.java",
+      "blob": "fc4d0152b2f507cb816e679a6c0734dbc3b4c037"
+    },
+    "GreatCrab": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GreatCrab.java",
+      "blob": "2b8959dfaa0881819a0d7c9b6d9efc8ec3ca3f76"
+    },
+    "HermitCrab": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/HermitCrab.java",
+      "blob": "9d4293d263464b49bde47892cb565d538c7d0d59"
+    },
+    "Hero": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.java",
+      "blob": "35c9305dee2b5cce7c1ff14175728b3d0a6c2256"
+    },
+    "HeroClass": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.java",
+      "blob": "88d20eff2cc604a8b8048bb7014facdb89ed61d7"
+    },
+    "HoldFast": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HoldFast.java",
+      "blob": "c8d55aa05ffe0d86f2f860bf9a6b2ff165d381de"
+    },
+    "Item": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/Item.java",
+      "blob": "36efda17a669f444f02f3fe0bbd695e713d2fdee"
+    },
+    "KindOfWeapon": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.java",
+      "blob": "c731f0f2fb27991a29a20930672e8dda9310056c"
+    },
+    "Level": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/Level.java",
+      "blob": "c49ae2c998fffe981d0c7aba2b4a46023889ca4f"
+    },
+    "MeleeWeapon": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.java",
+      "blob": "8ab9ffac8c7d5970e1ed52ece9cbdf3f6df716a8"
+    },
+    "MissileWeapon": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.java",
+      "blob": "8c63593e38fb6ac38bf1b3aa33171de007cf7290"
+    },
+    "Mob": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.java",
+      "blob": "e416d9235f4d1e69f8d2c2054e049404cd847c38"
+    },
+    "MobSpawner": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/MobSpawner.java",
+      "blob": "8c7d218944b6b36a9a8611a4eff97f58e8767232"
+    },
+    "Potion": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.java",
+      "blob": "c75a26d7ba0bd92cd87b68bde0455a36f35b9833"
+    },
+    "Random": {
+      "path": "SPD-classes/src/main/java/com/watabou/utils/Random.java",
+      "blob": "38c1fe541f00b77376cf5492a84972a80b11338a"
+    },
+    "Rat": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.java",
+      "blob": "3c896424dd3b42d58aa0caa110d6631437e8662d"
+    },
+    "RatKing": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/RatKing.java",
+      "blob": "a9961cbddd66c44ae78411c44cc43ffdbabd7a9b"
+    },
+    "RatKingRoom": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/RatKingRoom.java",
+      "blob": "d53b7979a8abfcbe9f13c994db51eb719bb9a4a3"
+    },
+    "Regeneration": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Regeneration.java",
+      "blob": "ca8a1aff1f391c50096a5ecb452f2d8bbe626e8f"
+    },
+    "RegularLevel": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.java",
+      "blob": "728bb74063c9c162b84c7d06bbdf2361fa1755eb"
+    },
+    "SewerBossLevel": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/SewerBossLevel.java",
+      "blob": "2c63743f34e86a1b3953bcc8aa82c060651ed177"
+    },
+    "SewerLevel": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/SewerLevel.java",
+      "blob": "270bfa50c013d41dceecb091db4b292bf70f7b04"
+    },
+    "ShieldBuff": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ShieldBuff.java",
+      "blob": "25e603e52b4c63c8a1560a628ac794e1a4189076"
+    },
+    "Slime": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Slime.java",
+      "blob": "98d5f631ecbe4a5897abde6c9256f05ebe4ea2a7"
+    },
+    "Snake": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Snake.java",
+      "blob": "db0cc80291d9f765a1ac25019a7e99589929618b"
+    },
+    "Swarm": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Swarm.java",
+      "blob": "8cd239de814f6bde9a9e29ecaa7888c1a468f9b1"
+    },
+    "Talent": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.java",
+      "blob": "c4e2a5c3281128d125ccfae2bbfe3e6959cfccd3"
+    },
+    "TalentButton": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/ui/TalentButton.java",
+      "blob": "272ca0e19abc67a6f8b486d673336779ecc4b707"
+    },
+    "ThickPillarsGooRoom": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/ThickPillarsGooRoom.java",
+      "blob": "f51f56178aedb389b9841f0583c14c86de13ef85"
+    },
+    "Thief": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Thief.java",
+      "blob": "cd5e432963b375c47a63bcf457e4ec38d559201f"
+    },
+    "ThinPillarsGooRoom": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/ThinPillarsGooRoom.java",
+      "blob": "53a99acedd155c01729c82f3d598ad7606722208"
+    },
+    "ThrowingStone": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingStone.java",
+      "blob": "71f52fffcfe4f3469592bcff4c29a54f1abcac66"
+    },
+    "WalledGooRoom": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/WalledGooRoom.java",
+      "blob": "2cd8369dbe6df2ae03800dbe45d4c3d3e8240b06"
+    },
+    "Weapon": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.java",
+      "blob": "3c29d162e1cc97134cab8dc116dcfbe3c07f1540"
+    },
+    "WndSadGhost": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/windows/WndSadGhost.java",
+      "blob": "7367386949bef6e25ee5159c5bbde2ab944bb3c9"
+    }
+  },
+  "ranks": {
+    "HEARTY_MEAL": [
+      1,
+      2
+    ],
+    "VETERANS_INTUITION": [
+      1,
+      2
+    ],
+    "PROVOKED_ANGER": [
+      1,
+      2
+    ],
+    "IRON_WILL": [
+      1,
+      2
+    ],
+    "IRON_STOMACH": [
+      1,
+      2
+    ],
+    "LIQUID_WILLPOWER": [
+      1,
+      2
+    ],
+    "RUNIC_TRANSFERENCE": [
+      1,
+      2
+    ],
+    "LETHAL_MOMENTUM": [
+      1,
+      2
+    ],
+    "IMPROVISED_PROJECTILES": [
+      1,
+      2
+    ],
+    "HOLD_FAST": [
+      1,
+      2,
+      3
+    ],
+    "STRONGMAN": [
+      1,
+      2,
+      3
+    ]
+  },
+  "mobs": {
+    "Albino": [
+      12,
+      8,
+      2,
+      2,
+      5
+    ],
+    "Bandit": [
+      20,
+      12,
+      12,
+      5,
+      11
+    ],
+    "CausticSlime": [
+      20,
+      12,
+      5,
+      4,
+      9
+    ],
+    "Crab": [
+      15,
+      12,
+      5,
+      4,
+      9
+    ],
+    "FetidRat": [
+      20,
+      12,
+      5,
+      4,
+      5
+    ],
+    "Gnoll": [
+      12,
+      10,
+      4,
+      2,
+      8
+    ],
+    "GnollExile": [
+      24,
+      15,
+      6,
+      2,
+      8
+    ],
+    "GnollTrickster": [
+      20,
+      16,
+      5,
+      5,
+      8
+    ],
+    "GreatCrab": [
+      25,
+      12,
+      0,
+      6,
+      9
+    ],
+    "HermitCrab": [
+      25,
+      12,
+      5,
+      4,
+      9
+    ],
+    "Rat": [
+      8,
+      8,
+      2,
+      1,
+      5
+    ],
+    "Slime": [
+      20,
+      12,
+      5,
+      4,
+      9
+    ],
+    "Snake": [
+      4,
+      10,
+      25,
+      2,
+      7
+    ],
+    "Swarm": [
+      50,
+      10,
+      5,
+      3,
+      9
+    ],
+    "Thief": [
+      20,
+      12,
+      12,
+      5,
+      11
+    ]
+  },
+  "cases": {
+    "A-H1": {
+      "mode": "N",
+      "input": "新建战士，水袋快捷开",
+      "expected": "L1，经验0，20/20，力10，攻10防5。先初始化天赋，已鉴定布甲、食物、绒布袋并记限掉、水袋，已知鉴定卷轴。装备已鉴定旧短剑，已鉴定投石3枚入槽0，每枚基础5次、不粘。布甲附零级破损纹章并记已见，已知治疗药剂、狂怒卷轴。水袋进首空槽1",
+      "random": "装备分配0，投掷组独立身份",
+      "refs": [
+        "Hero.STARTING_STR",
+        "HeroClass.initHero",
+        "HeroClass.initWarrior",
+        "MissileWeapon.defaultQuantity",
+        "ThrowingStone.baseUses"
+      ]
+    },
+    "B-H1": {
+      "mode": "N",
+      "input": "关闭水袋快捷，重开",
+      "expected": "水袋仍在包内，槽1不自动放入，旧局点数与纹章不沿用。挑战阻止初甲时跳过附着，不能额外补一枚",
+      "random": "0",
+      "refs": [
+        "HeroClass.initWarrior",
+        "HeroClass.quickslotWaterskin"
+      ]
+    },
+    "A-H2": {
+      "mode": "N",
+      "input": "L1 经验9，获1",
+      "expected": "每次扣5+5L再升一级，HT=20+5(L−1)，当前HP随上限增量增加，攻防各+1。得 L2、0经验、25/25、11/6。多级循环",
+      "random": "0",
+      "refs": [
+        "Hero.earnExp",
+        "Hero.maxExp",
+        "Hero.updateHT"
+      ]
+    },
+    "B-H2": {
+      "mode": "D",
+      "input": "L30 再满155经验",
+      "expected": "等级封顶，经验清零，延长 Bless，不加攻防",
+      "random": "0",
+      "refs": [
+        "Hero.MAX_LEVEL",
+        "Hero.earnExp"
+      ]
+    },
+    "A-T0": {
+      "mode": "N",
+      "input": "L1/2/3/6/7/8，无奖励点",
+      "expected": "一阶总点0/1/2/5/5/5，二阶0/0/0/0/1/2。扣本阶已花，按钮确认才升一级。逐项分别建局，一阶用 L2/3，二阶用 L7/8",
+      "random": "0",
+      "refs": [
+        "Hero.talentPointsAvailable",
+        "Talent.tierLevelThresholds",
+        "TalentButton.upgradeTalent"
+      ]
+    },
+    "B-T0": {
+      "mode": "D",
+      "input": "L12/13/15/21 无子职业无护甲技能，另试每项满级再点或余点0",
+      "expected": "一二阶上限5、6，三四阶均0。三阶测试单独注入1/2/3点，实际选子职业后 L13/14/15 才各有1/2/3总点。满级或无点关闭提升入口，状态不变。产品命令也需拒绝重复确认，原版按钮检查不能证明底层防重",
+      "random": "0",
+      "refs": [
+        "Hero.talentPointsAvailable",
+        "TalentButton.maxPoints"
+      ]
+    },
+    "A-T-HEARTY_MEAL": {
+      "mode": "N",
+      "input": "1/2 HP6、HT25/30，吃普通食物",
+      "expected": "扣一份并支付3后，HP/HT严格小于0.334才回4/6，得10/12，封顶HT",
+      "random": "0",
+      "refs": [
+        "Talent.onFoodEaten",
+        "Food.eatingTime"
+      ]
+    },
+    "A-T-VETERANS_INTUITION": {
+      "mode": "N",
+      "input": "1/2 未鉴定近战、护甲，分别穿戴",
+      "expected": "近战鉴定倍率1.75/2.5，甲2/3。二级升级当下与穿上时直接鉴定甲，受禁用被动鉴定限制",
+      "random": "0",
+      "refs": [
+        "Talent.itemIDSpeedFactor",
+        "Talent.onItemEquipped",
+        "Talent.onTalentUpgraded"
+      ]
+    },
+    "A-T-PROVOKED_ANGER": {
+      "mode": "N",
+      "input": "1/2 护盾2吸收2，再以伤害4进入攻击触发",
+      "expected": "按护盾优先级降序（纹章为2）吸收，任一正盾耗尽挂5时长标记，下次进入攻击钩子加3/5得7/9并移除",
+      "random": "0",
+      "refs": [
+        "ShieldBuff.processDamage",
+        "Talent.onAttackProc"
+      ]
+    },
+    "A-T-IRON_WILL": {
+      "mode": "N",
+      "input": "1/2 布甲带纹章",
+      "expected": "下次激活上限6/7，不立即补盾。无有效装备上限0",
+      "random": "0",
+      "refs": [
+        "BrokenSeal.maxShield"
+      ]
+    },
+    "A-T-IRON_STOMACH": {
+      "mode": "N",
+      "input": "1/2 普通食物，进食期间伤害10",
+      "expected": "支付3−2=1，按正剩余冷却挂保护。伤害÷4后四舍五入得3 / 置0。可同时触发饱餐",
+      "random": "0",
+      "refs": [
+        "Food.eatingTime",
+        "Talent.onFoodEaten",
+        "Hero.WarriorFoodImmunity"
+      ]
+    },
+    "A-T-LIQUID_WILLPOWER": {
+      "mode": "N",
+      "input": "1/2 HT50/55，药剂使用回调 factor=1",
+      "expected": "喝或投触发时 Barrier 设为 max(原值,round(factor×HT×(0.030f+0.035f×p))) 得3/6。每拍累积 min(1,盾/20)×坚守衰减系数，满1耗1",
+      "random": "0",
+      "refs": [
+        "Potion.onPotionUsed",
+        "Talent.onPotionUsed",
+        "Barrier.setShield",
+        "ShieldBuff.setShield"
+      ]
+    },
+    "A-T-RUNIC_TRANSFERENCE": {
+      "mode": "N",
+      "input": "1/2 分别拆带普通、非常见、稀有、诅咒刻印的甲",
+      "expected": "一级仅前两类随章，二级任意非空随章。随章则甲清空，否则章清空。孤立章已有刻印时附着冲突仍可选",
+      "random": "0",
+      "refs": [
+        "BrokenSeal.canTransferGlyph",
+        "Armor.detachSeal"
+      ]
+    },
+    "A-T-LETHAL_MOMENTUM": {
+      "mode": "N",
+      "input": "1/2 英雄、Weapon 或其 Enchantment 击杀，F=0.8",
+      "expected": "掉落后 F 小于0.67/1才挂时长0标记，一级照付，二级本次攻击延迟取0并摘标记，投掷完成同样消费一次",
+      "random": "F，满级也取",
+      "refs": [
+        "Mob.die",
+        "Hero.attackDelay",
+        "Item.LethalMomentumTracker"
+      ]
+    },
+    "A-T-IMPROVISED_PROJECTILES": {
+      "mode": "N",
+      "input": "1/2 投普通物品落在异阵营目标",
+      "expected": "onThrow 后致盲2/3，自己冷却50，照付投掷延迟",
+      "random": "0",
+      "refs": [
+        "Item.IMPROVISED_PROJECTILES"
+      ]
+    },
+    "A-T-HOLD_FAST": {
+      "mode": "D",
+      "input": "1/2/3 有 WarriorShield，在格10休息",
+      "expected": "付1记位置。原地每次额外DR取1–2/2–4/3–6，上限6。脱战计数与屏障衰减乘0.5/0.25/0，移位检查即摘除",
+      "random": "每次防御 N(p,2p)",
+      "refs": [
+        "Hero.rest",
+        "HoldFast.armorBonus",
+        "HoldFast.buffDecayFactor"
+      ]
+    },
+    "A-T-STRONGMAN": {
+      "mode": "D",
+      "input": "1/2/3 基础力14",
+      "expected": "加 floor(基础力×(0.03+0.05p))，总力15/15/16，不以加成后力量递归",
+      "random": "0",
+      "refs": [
+        "Hero.STRONGMAN"
+      ]
+    },
+    "B-T1": {
+      "mode": "N",
+      "input": "HP9/25进食，保护已过期，盾2仅吸1，后续攻击未命中",
+      "expected": "不回血、不减伤、不产生破盾标记。已有标记未进入攻击钩子则不消费，到期失效",
+      "random": "0",
+      "refs": [
+        "Talent.onFoodEaten",
+        "ShieldBuff.processDamage",
+        "Talent.onAttackProc"
+      ]
+    },
+    "B-T2": {
+      "mode": "N",
+      "input": "已有屏障8再给5，投石或冷却中投普通物，毒杀",
+      "expected": "屏障仍8。投石属于 MissileWeapon，二者均不触发临时投掷。毒杀不掷致命动量",
+      "random": "0",
+      "refs": [
+        "Barrier.setShield",
+        "Item.IMPROVISED_PROJECTILES",
+        "Mob.die"
+      ]
+    },
+    "B-T3": {
+      "mode": "D",
+      "input": "无 WarriorShield 休息，或有标记后移至11",
+      "expected": "不新增坚守或移除旧标记，额外DR为0，衰减恢复1",
+      "random": "0",
+      "refs": [
+        "Hero.rest",
+        "HoldFast.armorBonus"
+      ]
+    },
+    "A-S1": {
+      "mode": "N",
+      "input": "+0布甲带章连续升级两次，拆下，附到已知无诅咒+0二阶甲再穿",
+      "expected": "第一次章升1，第二次不再升。拆后旧甲+1，新甲附后+1。拆附无额外 spend，空槽穿甲付1，换甲另付卸旧甲1。只有已装备甲关联盾，上限3+2×阶+钢铁意志，与甲等级无关",
+      "random": "甲升级委托 Armor.upgrade，拆附0",
+      "refs": [
+        "Armor.upgrade",
+        "Armor.detachSeal",
+        "Armor.affixSeal",
+        "EquipableItem.timeToEquip",
+        "EquipableItem.doUnequip"
+      ]
+    },
+    "A-S2": {
+      "mode": "N",
+      "input": "HP13/25，无盾，冷却0，布甲，非饥饿伤害1",
+      "expected": "正伤害且当前HP或HP+总盾−伤害≤整数HT/2，吸收前增加5盾，初值5，脱战0，冷却加150下限0。吸收后HP13盾4",
+      "random": "0",
+      "refs": [
+        "Char.damage",
+        "BrokenSeal.activate"
+      ]
+    },
+    "A-S3": {
+      "mode": "N",
+      "input": "续S2，无可见敌无Combo，允许回复5拍",
+      "expected": "每拍先减正冷却，再加脱战计数。达到5时按剩余比例返还，截断(145−75×4/5)=85，下限0并清盾。重见敌时有盾则计数归零",
+      "random": "0",
+      "refs": [
+        "BrokenSeal.act",
+        "Regeneration.regenOn"
+      ]
+    },
+    "A-S4": {
+      "mode": "N",
+      "input": "脱战计数4、盾4、初值5、冷却146存读，重新激活已穿甲",
+      "expected": "恢复 shielding、initialShield、turnsSinceEnemies、cooldown 与甲→章→刻印关系。下一拍同S3。卸甲解除关联，盾、冷却、上限全空才在 act 摘除",
+      "random": "0",
+      "refs": [
+        "BrokenSeal.restoreFromBundle",
+        "ShieldBuff.restoreFromBundle",
+        "Armor.activate",
+        "Armor.doUnequip"
+      ]
+    },
+    "B-S1": {
+      "mode": "N",
+      "input": "未知诅咒状态，或已诅咒且章无诅咒刻印，或刻印冲突取消",
+      "expected": "前两者拒绝，取消不拆源章。换甲已支付的时间不退。冲突选0保留目标刻印，选1用章刻印，来源为旧甲时先拆",
+      "random": "0",
+      "refs": [
+        "BrokenSeal.affixToArmor",
+        "Armor.doEquip"
+      ]
+    },
+    "B-S2": {
+      "mode": "N",
+      "input": "满包拆章，再试无章甲",
+      "expected": "首次收纳失败落英雄脚下，甲失章。再次无拆卸动作，不复制",
+      "random": "0",
+      "refs": [
+        "Armor.AC_DETACH"
+      ]
+    },
+    "B-S3": {
+      "mode": "N",
+      "input": "饥饿、零伤、HP14/25受1、冷却1分别测试，另测禁止回复一拍",
+      "expected": "均不激活。禁止回复时正冷却不递减，脱战清盾判断仍执行",
+      "random": "0",
+      "refs": [
+        "Char.damage",
+        "BrokenSeal.act"
+      ]
+    },
+    "A-C1": {
+      "mode": "N",
+      "input": "COMBAT-01 攻10防5，抽0.25、0.5",
+      "expected": "两侧各2.5，相等命中。各侧祝福×1.25、诅咒 Hex×0.8、眩晕 Daze×0.5，攻击额外乘准确倍率，魔法快捷入口×2",
+      "random": "先攻F后防F",
+      "refs": [
+        "Char.hit",
+        "Random.Float"
+      ]
+    },
+    "B-C1": {
+      "mode": "D",
+      "input": "双无限，再试仅隐身且能偷袭",
+      "expected": "无限闪避优先拒绝，后者无限命中。普通被偷袭怪防0仍走有限比较",
+      "random": "无限短路0，有限F F",
+      "refs": [
+        "Char.hit",
+        "Mob.defenseSkill"
+      ]
+    },
+    "A-C2": {
+      "mode": "N",
+      "input": "COMBAT-02 开局短剑打警觉Rat，双方无增益，全F=0.5",
+      "expected": "5≥1命中。先目标树肤0、鼠DR1，再短剑伤6，防御钩子后扣甲得5，鼠剩3。英雄攻击钩子先天赋再武器，最后伤害、盾、HP和死亡",
+      "random": "F F → N(0,0) N(0,1) → H(1,10)，另有装备钩子",
+      "refs": [
+        "Char.attack",
+        "Hero.attackProc",
+        "KindOfWeapon.damageRoll",
+        "MeleeWeapon.max",
+        "Rat.drRoll",
+        "Random.NormalIntRange"
+      ]
+    },
+    "A-C3": {
+      "mode": "N",
+      "input": "沿用标准面板的近战阶t等级l，无增幅，力量缺口k取正部，英雄防御同理",
+      "expected": "伤害H(t+l,(5+l)(t+1))，超力s再加H(0,s)。命中取至少1的 round(基础攻×ACC/1.5^k)，延迟DLY×1.2^k。普通无增幅甲防范围为l到t×(2+l)，初始布甲0–2。甲闪避除1.5^缺口，麻痹先减半，通常四舍五入至少1。甲和武器各自掷防后减2倍各自缺力，负值不累入，最后坚守",
+      "random": "防御依次树肤N、甲N(DRMin,DRMax)、武器N(0,防御值)、坚守N",
+      "refs": [
+        "Weapon.accuracyFactor",
+        "Weapon.baseDelay",
+        "MeleeWeapon.damageRoll",
+        "Armor.evasionFactor",
+        "Hero.drRoll",
+        "Hero.heroDamageIntRange"
+      ]
+    },
+    "A-C4": {
+      "mode": "N",
+      "input": "投石，近邻/隔一格，力10",
+      "expected": "命中倍率0.5/1.5，攻5/15。需力9，伤害H(2,5)+H(0,1)，全0.5得5。投掷完成照付 delay",
+      "random": "throwPos先I(3)，命中后两次H，proc另I(3)",
+      "refs": [
+        "MissileWeapon.throwPos",
+        "MissileWeapon.proc",
+        "MissileWeapon.adjacentAccFactor",
+        "MissileWeapon.damageRoll",
+        "MissileWeapon.STRReq",
+        "Item.cast"
+      ]
+    },
+    "B-C2": {
+      "mode": "D",
+      "input": "防御钩子分别返回−1、0、7，DR3，易伤，另令目标钩子中死亡",
+      "expected": "负值跳过普通命中钩子。其余先扣甲下限0，再延迟伤害、易伤×1.33截断得0/5，再攻击钩子。目标已死不二次 damage",
+      "random": "DR与基础伤害已取",
+      "refs": [
+        "Char.attack",
+        "Char.defenseProc"
+      ]
+    },
+    "A-C5": {
+      "mode": "N",
+      "input": "COMBAT-03 普通怪可见/不可见攻击，英雄普通近战",
+      "expected": "可见怪等回调，不可见直接执行。均攻击、解除隐身、支付一次延迟。英雄完成后清动作及目标，空目标回调只清动作",
+      "random": "各一次C1，命中才继续",
+      "refs": [
+        "Mob.doAttack",
+        "Mob.onAttackComplete",
+        "Hero.onAttackComplete"
+      ]
+    },
+    "B-C5": {
+      "mode": "D",
+      "input": "回调前已清英雄目标，或模拟重复完成",
+      "expected": "英雄空目标不再付费。怪物回调自身没有同等防重，P2-02 应由调度保证一次派发",
+      "random": "空目标0",
+      "refs": [
+        "Hero.onAttackComplete",
+        "Mob.onAttackComplete"
+      ]
+    },
+    "A-M0": {
+      "mode": "N",
+      "input": "单敌距2、隐匿0，睡眠/漫游，F=0.4",
+      "expected": "睡眠发现率1/(距离+隐匿)，醒来付1，可见转追猎否则漫游。漫游按1/(距离/2+隐匿)，刚警觉短路，锁定转追猎不额外付时。追猎优先可攻击目标，否则更新最后位置再走",
+      "random": "发现F，刚警觉漫游0，漫游目的地委托 randomDestination",
+      "refs": [
+        "Mob.Sleeping",
+        "Mob.Wandering",
+        "Mob.Hunting"
+      ]
+    },
+    "B-M0": {
+      "mode": "N",
+      "input": "麻痹，或追猎丢失且路径阻断，无替代敌",
+      "expected": "麻痹付1跳过。追猎可改追可见近期攻击者，重选递归有保护，失败付1，不可见转漫游。逃跑失视距6且I(6)=5触发逃脱，Passive 默认付1",
+      "random": "重选与目的地委托，逃跑失视才I(距离)",
+      "refs": [
+        "Mob.act",
+        "Mob.handleUnreachableTarget",
+        "Mob.Fleeing",
+        "Mob.Passive"
+      ]
+    },
+    "A-M1": {
+      "mode": "N",
+      "input": "Rat 8/8/2/1/5，Albino 12/8/2/2/5",
+      "expected": "普鼠普通攻防。白鼠正伤且I=0加流血，肉概率1。零伤跳过流血抽取",
+      "random": "伤N(1,4)，防N(0,1)，白鼠I(2)成功再NormalFloat(2,3)",
+      "refs": [
+        "Rat.damageRoll",
+        "Albino.attackProc"
+      ]
+    },
+    "A-M2": {
+      "mode": "N",
+      "input": "Snake 4/10/25/2/7，分别正面与偷袭",
+      "expected": "正面高闪避，符合偷袭时防0，种子率0.25",
+      "random": "伤N(1,4)",
+      "refs": [
+        "Snake.damageRoll",
+        "Mob.surprisedBy"
+      ]
+    },
+    "A-M3": {
+      "mode": "N",
+      "input": "Gnoll 12/10/4/2/8",
+      "expected": "普通追猎，金币率0.5",
+      "random": "伤N(1,6)，防N(0,2)",
+      "refs": [
+        "Gnoll.damageRoll"
+      ]
+    },
+    "A-M4": {
+      "mode": "N",
+      "input": "GnollExile 24/15/6/2/8，距离2",
+      "expected": "初始被动巡游，负面转漫游，见敌并刚警觉才主动追猎。两步内避开实体可达则能打。等级合格掉2件，I=0再一件",
+      "random": "伤N(1,10)，防父N(0,2)再N(0,1)，生成两件→I(2)→可选生成→逐件I(9)重试",
+      "refs": [
+        "GnollExile.canAttack",
+        "GnollExile.Passive",
+        "GnollExile.rollToDropLoot"
+      ]
+    },
+    "A-M5": {
+      "mode": "N",
+      "input": "Swarm 50/10/5/3/9，防御钩子入伤10，右格空",
+      "expected": "HP≥伤+2，按右左下上筛非实心、无人、可走或避让格，大型需开阔。飞行，克隆追猎，延迟1入场，占格，代数+1经验0，分得20，母体先减20再承伤。治疗药率(5−已掉数)/[30×(代数+1)]",
+      "random": "伤N(1,4)，分裂E，继承燃烧等另计",
+      "refs": [
+        "Swarm.defenseProc",
+        "Swarm.split",
+        "Swarm.lootChance"
+      ]
+    },
+    "B-M5": {
+      "mode": "N",
+      "input": "分裂四邻堵死或HP11入伤10",
+      "expected": "不取格、不扣克隆HP，继续原防御钩子",
+      "random": "0",
+      "refs": [
+        "Swarm.defenseProc"
+      ]
+    },
+    "A-M6": {
+      "mode": "N",
+      "input": "Crab 15/12/5/4/9，HermitCrab 25/12/5/4/9",
+      "expected": "移动0.5/1，攻击均1，肉率0.167/0.5。寄居蟹额外固定防2，等级合格另掉随机甲",
+      "random": "伤N(1,7)，防N(0,4)，寄居蟹另randomArmor",
+      "refs": [
+        "Crab.baseSpeed",
+        "HermitCrab.drRoll",
+        "HermitCrab.rollToDropLoot"
+      ]
+    },
+    "A-M7": {
+      "mode": "N",
+      "input": "Slime 20/12/5/4/9，CausticSlime 20/12/5/4/9，入伤10",
+      "expected": "入伤x≥5取截断(4+(√(8(x−4)+1)−1)/2)，10→7，小于5不变。二阶零级近战率0.2×0.25^已掉数。酸液变体命中I=0附Ooze，等级合格另掉一团",
+      "random": "伤N(2,5)，变体I(2)，掉落I(8)重抽实心且不可走格",
+      "refs": [
+        "Slime.damage",
+        "Slime.createLoot",
+        "CausticSlime.attackProc",
+        "CausticSlime.rollToDropLoot"
+      ]
+    },
+    "A-M8": {
+      "mode": "N",
+      "input": "Thief 20/12/12/5/11 或 Bandit 20/12/12/5/11，空手偷普通未装备物",
+      "expected": "攻击延迟0.5。命中偷一件，持物速度5/6转逃跑，被打掉金币，死亡先还物。杂物率0.03/1再乘(1/3)^已掉数。强盗成功另半时致盲、毒6–7、半时残废",
+      "random": "构造oneOf戒指/神器，伤N(1,10)，防N(0,3)，randomUnequipped，强盗成功IntRange(6,7)",
+      "refs": [
+        "Thief.steal",
+        "Thief.attackDelay",
+        "Bandit.steal"
+      ]
+    },
+    "B-M8": {
+      "mode": "N",
+      "input": "抽到唯一或+1物品，再试已持物逃脱",
+      "expected": "偷取失败不追抽也不施强盗效果。携物逃脱且视野外距≥6尝试重置位置，成功清物转漫游，未逃走前击杀可追回",
+      "random": "一次选物，逃脱委托randomRespawnCell",
+      "refs": [
+        "Thief.escaped",
+        "Thief.rollToDropLoot"
+      ]
+    },
+    "A-P1": {
+      "mode": "N",
+      "input": "深1，非返程",
+      "expected": "Rat Rat Rat Snake。初生8，补两轮，日常上限0，禁止同室追加",
+      "random": "每轮4F→shuffle",
+      "refs": [
+        "MobSpawner.getMobRotation",
+        "RegularLevel.createMobs"
+      ]
+    },
+    "A-P2": {
+      "mode": "N",
+      "input": "深2，普通层I=0",
+      "expected": "Rat Rat Snake Gnoll Gnoll。初生5",
+      "random": "配额I(3)，每轮5F→shuffle",
+      "refs": [
+        "MobSpawner.standardMobRotation",
+        "RegularLevel.mobLimit"
+      ]
+    },
+    "A-P3": {
+      "mode": "N",
+      "input": "深3，大层I=1",
+      "expected": "Rat Snake Gnoll Gnoll Gnoll Swarm Crab。ceil((3+3+1)×1.33)=10",
+      "random": "配额I(3)，每轮7F→shuffle",
+      "refs": [
+        "MobSpawner.standardMobRotation",
+        "RegularLevel.mobLimit"
+      ]
+    },
+    "A-P4": {
+      "mode": "N",
+      "input": "深4，I=2，稀有F=0.01，末张替代F=0",
+      "expected": "Gnoll Swarm Crab Crab Slime Slime。初生9，追加Thief再替换成Bandit。稀有F=0.025则不追加",
+      "random": "配额I(3)，每轮稀有F→6或7F→shuffle，实例化贼另oneOf",
+      "refs": [
+        "MobSpawner.addRareMobs",
+        "MobSpawner.swapMobAlts",
+        "Level.createMob"
+      ]
+    },
+    "A-P5": {
+      "mode": "N",
+      "input": "深2，候选(3,2)、(24,24)、(20,20)、(21,20)，追加I=0",
+      "expected": "幽灵先行。配额3+深度%5+I(3)，大层乘1.33上取整。按标准房权重展开洗牌，先创建整批并逐只判冠军。拒近入口和出口，首只660，追加661。全体脚下高草、犁草改草并去遮挡",
+      "random": "Q1→配额→房shuffle→逐只补牌和冠军→R重试→有剩余且深>1才I(4)→可选R",
+      "refs": [
+        "SewerLevel.createMobs",
+        "RegularLevel.createMobs",
+        "Level.rollForChampion"
+      ]
+    },
+    "B-P1": {
+      "mode": "D",
+      "input": "同室前30点轮流命中怪物、入口视域或步距≤8、不可走、实心、房禁放、出口、陷阱、植物、大型窄格，第31点合法",
+      "expected": "第31次仍取点但计数为负不落位，换下一房重试队首。追加失败也保留队首。堆本身不在拒绝表内。全图无合法点时外循环无上界，测试需限步并报首个失败，不能声称原版返回失败",
+      "random": "R×31，不重抽怪",
+      "refs": [
+        "RegularLevel.createMobs"
+      ]
+    },
+    "A-P6": {
+      "mode": "N",
+      "input": "补怪低于上限，英雄存活，路径11、12",
+      "expected": "取怪后非被动改漫游，按可走或避让图拒11收12，成功等 respawnCooldown。满额直接等冷却",
+      "random": "重算配额，取怪及冠军，再逐次randomRespawnCell",
+      "refs": [
+        "MobSpawner.act",
+        "Level.spawnMob"
+      ]
+    },
+    "B-P2": {
+      "mode": "D",
+      "input": "补怪无格或决斗中",
+      "expected": "外层最多30次，取格各至多30次，失败不入场，已抽牌不退。决斗短路不调用 spawnMob。两者1拍再试",
+      "random": "前者取怪与选房选格，后者仅配额",
+      "refs": [
+        "Level.spawnMob",
+        "RegularLevel.randomRespawnCell",
+        "MobSpawner.act"
+      ]
+    },
+    "A-P7": {
+      "mode": "N",
+      "input": "深5，房型I=0/1/2/3",
+      "expected": "菱形、围墙、细柱、粗柱房绘制时各在中心放唯一Goo。鼠王房中心另放RatKing。普通 createMobs 空，无补怪器，不能套深4牌组",
+      "random": "I(4)，房绘制及中心委托，鼠王房金币逐堆IntRange(5,20)",
+      "refs": [
+        "GooBossRoom.DiamondGooRoom",
+        "DiamondGooRoom.Goo",
+        "WalledGooRoom.Goo",
+        "ThinPillarsGooRoom.Goo",
+        "ThickPillarsGooRoom.Goo",
+        "RatKingRoom.RatKing",
+        "SewerBossLevel.addRespawner"
+      ]
+    },
+    "A-P8": {
+      "mode": "N",
+      "input": "首次与睡眠鼠王对话，无皇冠再对话",
+      "expected": "首次唤醒转漫游，之后普通对话，不选敌，速度2，无限闪避。皇冠交互延后",
+      "random": "0",
+      "refs": [
+        "RatKing.interact",
+        "RatKing.chooseEnemy"
+      ]
+    },
+    "A-Q1": {
+      "mode": "N",
+      "input": "未生成，深2/3/4分别首次抽0，出口房先出口后(23,24)",
+      "expected": "条件概率1/3、1/2、1。拒−1、实心、不够开阔及出口，落791。置spawned，记深度、类型深度−1，given和processed为假。幽灵飞行、大型、漫游目的地排除堆和出口",
+      "random": "I(5−深度)含I(1)→R重试→Q2",
+      "refs": [
+        "Ghost.spawn",
+        "Ghost.randomDestination"
+      ]
+    },
+    "A-Q2": {
+      "mode": "N",
+      "input": "生成当场，阶抽甲2武3，等级F=0.8，刻印F=0.2",
+      "expected": "甲武独立按10/6/3/1选2–5阶，生成武器后清等级、附魔与诅咒，共用等级分界0.5/0.8/0.95得+2。先生成附魔及刻印，再按≤0.2×纸片倍率共同保留。回访不重抽",
+      "random": "C甲→C武→Generator.random→F→武甲依次upgrade→随机附魔→随机刻印→F",
+      "refs": [
+        "Ghost.spawn",
+        "Ghost.storeInBundle"
+      ]
+    },
+    "B-Q1": {
+      "mode": "N",
+      "input": "深1或已生成，再试深2抽1",
+      "expected": "前两种不抽，后者本层跳过，下层再试。出口房无可用格的构造输入会无限取点，应在工具侧限步",
+      "random": "0或I(3)",
+      "refs": [
+        "Ghost.spawn"
+      ]
+    },
+    "A-Q3": {
+      "mode": "N",
+      "input": "英雄首谈，候选入口房、视野内、被占、窄格、(20,20)",
+      "expected": "按类型建任务怪，用幽灵自身作为大型取格参数。非入口标准房内缩1，视野外无人、可走非实心、开阔、房允许、非出口，成功在660入场后才置given，无额外时间。再谈只提示",
+      "random": "逐次randomRoom与R(1)",
+      "refs": [
+        "Ghost.interact",
+        "RegularLevel.randomRespawnCell"
+      ]
+    },
+    "B-Q2": {
+      "mode": "D",
+      "input": "30次取格失败，重谈成功，异层process或重复process",
+      "expected": "−1不入场且不置given，可再试。仅已生成、已接、同层且未处理能计分一次",
+      "random": "失败至多30轮，process为0",
+      "refs": [
+        "Ghost.interact",
+        "Ghost.process"
+      ]
+    },
+    "A-Q4": {
+      "mode": "N",
+      "input": "深2 FetidRat 20/12/5/4/5，非水中英雄",
+      "expected": "防御钩子在自身格播20恶臭气。攻击I=0附Ooze，英雄不在水扣任务分50。死亡走Q7",
+      "random": "伤N(1,4)，防鼠N(0,1)再N(0,2)，攻击I(3)",
+      "refs": [
+        "FetidRat.defenseProc",
+        "FetidRat.attackProc",
+        "FetidRat.die"
+      ]
+    },
+    "A-Q5": {
+      "mode": "N",
+      "input": "深3 GnollTrickster 20/16/5/5/8，隔格无遮挡，连续命中I=2/2/3",
+      "expected": "禁相邻，远程需可攻或弹道到达。先增连击再加I得3/4/6，>2中毒值减1，≥6且未燃则点燃，可燃格播4火。第二击起每次扣50。追猎移动重置连击并尝试后撤。死亡投射物归零级、去诅咒、数量折半上取整",
+      "random": "伤N(1,6)，防N(0,2)，命中I(4)，掉落委托",
+      "refs": [
+        "GnollTrickster.canAttack",
+        "GnollTrickster.attackProc",
+        "GnollTrickster.getCloser",
+        "GnollTrickster.createLoot"
+      ]
+    },
+    "A-Q6": {
+      "mode": "N",
+      "input": "深4 GreatCrab 25/12/0/6/9，正面/麻痹后，连续追三次",
+      "expected": "见当前非隐形目标、非睡眠且未麻痹时无限闪避；目标是英雄时另挡法杖和牧师法术直伤，挡英雄扣50。麻痹或偷袭可破，环境伤不挡。追两步停一次仍付移动时间，死亡肉2",
+      "random": "伤N(1,7)，防N(0,4)，格挡音调另F",
+      "refs": [
+        "GreatCrab.defenseSkill",
+        "GreatCrab.damage",
+        "GreatCrab.getCloser"
+      ]
+    },
+    "A-Q7": {
+      "mode": "N",
+      "input": "三种任务怪分别同层死亡，存读，回谈选甲",
+      "expected": "死亡后process置processed、加1000分。按sadGhost恢复标志、层、类型、候选与可选附魔刻印。确认才应用所选效果、鉴定、拾取付pickupDelay，幽灵消失，清两候选与地标。processed且两候选空为完成",
+      "random": "死亡沿M，确认不重抽",
+      "refs": [
+        "Ghost.process",
+        "Ghost.restoreFromBundle",
+        "WndSadGhost.selectReward",
+        "Ghost.complete",
+        "Item.doPickUp"
+      ]
+    },
+    "B-Q3": {
+      "mode": "N",
+      "input": "预览取消，再满包确认武器",
+      "expected": "取消保留两候选。拾取失败落幽灵格，不付拾取时间，任务仍完成，回访无第二份",
+      "random": "0",
+      "refs": [
+        "WndSadGhost.selectReward",
+        "Ghost.completed"
+      ]
+    },
+    "A-G1": {
+      "mode": "N",
+      "input": "深5睡眠100/100，首次警觉或受伤",
+      "expected": "首次绑定血条封层，入口变水并初始化挑战资格。非睡眠行动也调用封层，已锁时不重复初始化。经验10，常态攻10防8",
+      "random": "封层0，发现沿M0",
+      "refs": [
+        "Goo.notice",
+        "Goo.damage",
+        "Goo.act",
+        "SewerBossLevel.seal"
+      ]
+    },
+    "A-G2": {
+      "mode": "N",
+      "input": "51血受1普通伤害后在水上行动",
+      "expected": "首次≤半血触发狂暴，攻15防×1.5。非免疫受伤给锁层计时加1.5×传入伤害。行动前非飞行且缺血回1，扣锁时1.5、失挑战资格，回51解除狂暴，随后再决策",
+      "random": "0",
+      "refs": [
+        "Goo.damage",
+        "Goo.act",
+        "Goo.defenseSkill"
+      ]
+    },
+    "A-G3": {
+      "mode": "N",
+      "input": "未蓄力，干地51/50血，分支抽1",
+      "expected": "普攻付1，伤1–8/1–12，防另0–2。命中钩子I=0附Ooze。可见等回调，不可见直接结算",
+      "random": "I(5)/I(2)→C1→目标DR→N伤→I(3)，自身防N(0,2)",
+      "refs": [
+        "Goo.doAttack",
+        "Goo.damageRoll",
+        "Goo.attackProc"
+      ]
+    },
+    "A-G4": {
+      "mode": "N",
+      "input": "追猎相邻抽0，下一拍目标退至距2、双向弹道通",
+      "expected": "0→1警告付1，1→2再付1，2出手付1。命中值20/30，伤N(3,24)/N(3,36)，掷伤时清蓄力。对英雄失资格扣100一次",
+      "random": "首拍I(5)/I(2)，次拍0，末拍不抽分支，按G3命中流程",
+      "refs": [
+        "Goo.canAttack",
+        "Goo.doAttack",
+        "Goo.attackSkill",
+        "Goo.damageRoll"
+      ]
+    },
+    "B-G1": {
+      "mode": "N",
+      "input": "蓄力1或2时离开追猎、尝试靠近或远离，另测单向遮挡及距3",
+      "expected": "非追猎行动开始清零，移动尝试即清零。超距或任一方向阻塞不能蓄力打击，不凭失去射线直接扣分",
+      "random": "取消0，后续行动沿M",
+      "refs": [
+        "Goo.act",
+        "Goo.getCloser",
+        "Goo.getFurther",
+        "Goo.canAttack"
+      ]
+    },
+    "B-G2": {
+      "mode": "N",
+      "input": "蓄力2打英雄未命中，或蓄力1时存读",
+      "expected": "落空仍由attack收尾归零、扣100、失资格，无伤害抽取。恢复pumpedUp、healInc、AI和HP，非睡眠重绑血条，半血显示流血，1继续到2不重抽",
+      "random": "落空仅命中比较，恢复0",
+      "refs": [
+        "Goo.attack",
+        "Goo.restoreFromBundle"
+      ]
+    },
+    "A-G5": {
+      "mode": "N",
+      "input": "击杀，团数抽3，首邻不可走",
+      "expected": "先普通死亡，解锁恢复入口，原位掉本层WornKey，团数2/3/4权重6/3/1，各自重抽至可走邻格，可重复同格。结算徽章，Boss分+1000",
+      "random": "M死亡→C→逐团I(8)重试",
+      "refs": [
+        "Goo.die",
+        "SewerBossLevel.unseal"
+      ]
+    },
+    "B-G3": {
+      "mode": "D",
+      "input": "强化Boss，120上限，连续水中缺血三拍，离水后再入，蓄力抽0",
+      "expected": "回1/2/3，离水重置1，锁时系数1。蓄力直接0→2，支付将目标冷却向上取整后限制在1–3倍攻击延迟内的时间",
+      "random": "仅蓄力分支I(5)或I(2)",
+      "refs": [
+        "Goo.STRONGER_BOSSES",
+        "Goo.doAttack"
+      ]
+    }
+  }
+}
