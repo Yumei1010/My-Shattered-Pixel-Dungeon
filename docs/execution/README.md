@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@b78b847 · [P2-02 R1](../acceptance/reports/P2-02.md) Accepted。用户授权 Codex 单人复验，无第二位验收人。修复冰冻控制、怪物视野和同刻治疗。6 条反例、52 项专项、765 项托管回归及三项 Godot 冒烟通过。P2-04、P2-05 前置齐备，仍为 Planned，P2-03 尚待 P2-05。保留原 P1-02 报告和台账、P1-03 补充、export_presets.cfg 及两份生成脚本 uid。
+
+### 前次交接 · P2-02 交付
+
 2026-12-16 · dev@b69cfb6 · Codex 接手实现 [P2-02](submissions/P2-02.md)，Submitted。46 项专项、759 项托管回归、三项 Godot 冒烟通过。请 Gemini neon 独立复核 A/B，重点核对普通偷袭与隐身的随机消费、回调迟到、预算切换及状态到期。桌面仍用自动完成。未领取后继包。保留原有 P1-02 报告及台账、P1-03 补充、export_presets.cfg 和两份生成脚本 uid。
 
 ### 前次交接 · FAST-002 复验
