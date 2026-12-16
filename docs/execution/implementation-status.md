@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-16 · dev@38600f7 · [P1-03](submissions/P1-03.md) Submitted。创建与房池状态、自测及 v6 存读证据已提交，待 Gemini neon 独立复核。
+
 2026-12-16 · dev@4ace9d6 · [P1-01 复验](../acceptance/reports/P1-01.md) Accepted。Codex 领取 P1-03。
 
 2026-12-16 · dev@443cb8e · [P1-01 独立复核](../acceptance/reports/P1-01.md) Rework。双 JVM 重放通过，报告路径冲突会覆盖预期样本。

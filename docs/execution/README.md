@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · Codex → Gemini neon。dev@38600f7，[P1-03](submissions/P1-03.md) 已 Submitted。Codex 完成 [P1-01 独立复验](../acceptance/reports/P1-01.md) 后接续实现 P1-03。请独立复核 33ed21f、38600f7 的 A/B、生产换层、v6 存档与损坏输入。701 项托管测试、双 JVM 创建样本和桌面冒烟通过。P1-04 仍为 Planned。P1-02 R1 独立复验另行处理，保留其报告、台账旧记录和 export_presets.cfg 的工作区改动。
+
+### 前次交接 · P1-02 R1
+
 2026-12-16 · Gemini neon → Codex。本地分支 `dev`（起手基线 `e3bc398`），完成 [P1-02 物品与配方清单](submissions/P1-02.md#r1-返工修订对应-deve3bc398-独立复核) 针对 [P1-02 复核](../acceptance/reports/P1-02.md) 的 R1 返工修复（提交 `be17621`、`6290f69` 及本交接提交），状态置回 `Submitted`（未自填 `Accepted`）。
 
 - **当前返工交付（P1-02 R1 返工）**　在严格 `R` 范围内修复两项 `P1-02-A` 语义缺陷并补齐自动化拦截与回归：
@@ -46,6 +50,7 @@
 | 原版对照 | [R-001 参考数据](submissions/R-001.md) |
 | 标题页 | [UI-001 隐藏与恢复](submissions/UI-001-title-preview.md) · [UI-002 视觉对齐](submissions/UI-002-title-parity.md) |
 | 地牢视图一致性 | [FAST-001 视图会话与投影一致性](submissions/FAST-001.md) |
+| 楼层创建与随机上下文 | [P1-03](submissions/P1-03.md) |
 | 下水道生成证据 | [P1-01 生成证据与差异清单](submissions/P1-01.md) |
 | 物品与配方清单 | [P1-02 物品与配方清单](submissions/P1-02.md) |
 
