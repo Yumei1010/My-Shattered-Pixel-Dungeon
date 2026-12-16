@@ -41,7 +41,7 @@ public static class SealRules
             || !target.CursedKnown || choice is < -1 or > 1 || !loose && source.Seal == null) return false;
         var glyph = loose ? source.Glyph : Transfer(source, rank);
         if (target.Cursed && glyph?.Grade != GlyphGrade.Curse) return false;
-        if (glyph != null && target.Glyph != null && choice < 0) return false;
+        if (glyph != null && target.Glyph != null && glyph.Id != target.Glyph.Id && choice < 0) return false;
         if (loose)
         {
             if (!bag.TryConsumeOneFromBackpack(source.ItemId, out _)) return false;

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.model.run;
@@ -71,11 +72,33 @@ public static class RunSaveCodec
 {
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
+        Converters = { new TalentNameConverter() },
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         AllowDuplicateProperties = false,
         RespectNullableAnnotations = true,
         WriteIndented = true
     };
+
+    // 天赋字典以单个枚举名持久化，拒绝数字别名和按位组合。
+    private sealed class TalentNameConverter : JsonConverter<WarriorTalent>
+    {
+        public override WarriorTalent ReadAsPropertyName(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+        {
+            string? name = reader.GetString();
+            if (Enum.TryParse<WarriorTalent>(name, out var value) && Enum.GetName(value) == name)
+                return value;
+            throw new JsonException("Invalid warrior talent name.");
+        }
+
+        public override void WriteAsPropertyName(Utf8JsonWriter writer, WarriorTalent value, JsonSerializerOptions options) =>
+            writer.WritePropertyName(Enum.GetName(value) ?? throw new JsonException("Unknown warrior talent."));
+
+        public override WarriorTalent Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+            ReadAsPropertyName(ref reader, type, options);
+
+        public override void Write(Utf8JsonWriter writer, WarriorTalent value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(value.ToString());
+    }
 
     private static readonly HashSet<string> ValidHeroClassIds =
         ["warrior", "mage", "rogue", "huntress", "duelist", "cleric"];
@@ -1093,7 +1116,7 @@ public static class RunSaveCodec
             error = $"Invalid quantity {dto.Quantity} for '{dto.DefinitionId}'.";
             return false;
         }
-        if (dto.Level < 0 || (!def.Upgradable && def.Category != ItemCategory.Seal && dto.Level != 0))
+        if (dto.Level < 0 || (!def.Upgradable && dto.Level != 0))
         {
             error = $"Invalid level {dto.Level} for '{dto.DefinitionId}'.";
             return false;

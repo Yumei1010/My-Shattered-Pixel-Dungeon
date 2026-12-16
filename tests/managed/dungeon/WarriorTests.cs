@@ -463,4 +463,73 @@ public sealed class WarriorTests : IAsyncLifetime
         finally { Directory.Delete(result.Directory, true); await Open(); }
     }
 #endif
+
+    [Fact]
+    public async Task Review03_LooseSealAcceptsExactlyOneUpgrade()
+    {
+        var armor = Hero.EquippedArmor!;
+        var id = armor.Seal!.ItemId;
+        await Send(HeroIntent.Detach(armor.ItemId));
+        var scroll = Add(ItemDefinitionId.ScrollUpgrade, 2);
+        await Send(HeroIntent.UseItem(scroll.ItemId, id));
+        Assert.Equal(1, Hero.Belongings.FindInBackpack(id)!.Level);
+        var clock = _arch.Context.GetModel<SimulationModel>()!;
+        var now = clock.Now;
+        await Send(HeroIntent.UseItem(scroll.ItemId, id));
+        Assert.Equal(now, clock.Now);
+        Assert.Equal(1, Hero.UpgradeScrolls);
+        Assert.False(Model.BuildViewSnapshot().Hero.Backpack.Single(x => x.ItemId == id).Upgradable);
+        await Send(HeroIntent.Affix(id, armor.ItemId));
+        Assert.Equal(1, armor.Level);
+        Assert.Equal(new SealLink(id, 1), armor.Seal);
+    }
+
+    [Fact]
+    public async Task Review03_EqualGlyphNeedsNoConflictChoice()
+    {
+        var armor = Hero.EquippedArmor!;
+        var id = armor.Seal!.ItemId;
+        await Send(HeroIntent.Detach(armor.ItemId));
+        Hero.Belongings.FindInBackpack(id)!.Glyph = new("flow", GlyphGrade.Common);
+        armor.Glyph = new("flow", GlyphGrade.Common);
+        await Send(HeroIntent.Affix(id, armor.ItemId));
+        Assert.Equal(id, armor.Seal?.ItemId);
+        Assert.Null(Hero.Belongings.FindInBackpack(id));
+        Assert.Equal("flow", armor.Glyph?.Id);
+    }
+
+    [Theory]
+    [InlineData("HeartyMeal, IronWill")]
+    [InlineData("3")]
+    public async Task Review03_RejectNonCanonicalTalentKeys(string key)
+    {
+        await Grow(2);
+        await Send(HeroIntent.Train(IronWill, 0));
+        await _arch.Context.SendCommandAsync(new SaveActiveRunCommand(Request(), "warrior"));
+        string json = await File.ReadAllTextAsync(Path.Combine(_path, "warrior.json"));
+        Assert.Contains("\"IronWill\"", json);
+        Assert.False(RunSaveCodec.DeserializeAndValidate(json.Replace("IronWill", key)).Success);
+    }
+
+    [Fact]
+    public async Task Review03_DropAndRestoreAttachedArmorPreservesShieldClock()
+    {
+        var armor = Hero.EquippedArmor!;
+        var seal = armor.Seal;
+        Hero.Warrior = Hero.Warrior with { Shield = 4, InitialShield = 5, Cooldown = 150 };
+        await Send(HeroIntent.Drop(armor.ItemId));
+        Assert.Equal(0, Hero.ShieldLimit);
+        Assert.Equal(149, Hero.Warrior.Cooldown);
+        var before = Hero.Warrior;
+        await _arch.Context.SendCommandAsync(new SaveActiveRunCommand(Request(), "warrior"));
+        await _arch.DestroyAsync();
+        await Open(false);
+        Assert.Equal(before, Hero.Warrior);
+        Assert.Equal(seal, Model.CurrentFloor.Items.Single(x => x.ItemId == armor.ItemId).Seal);
+        await Send(HeroIntent.Wait());
+        await Send(HeroIntent.Equip(armor.ItemId));
+        Assert.Equal(5, Hero.ShieldLimit);
+        Assert.Equal(seal, Hero.EquippedArmor!.Seal);
+        Assert.Equal(147, Hero.Warrior.Cooldown);
+    }
 }

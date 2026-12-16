@@ -186,6 +186,17 @@ public sealed class SewerLabTests
     }
 
     [Fact]
+    public async Task Review03_DevelopmentSealLevelIsBounded()
+    {
+        var plan = new SewerCase(Seed, 1, Id: ItemDefinitionId.BrokenSeal, Level: 1);
+        var result = await Replay(plan);
+        var seal = result.Snapshot.Hero.Backpack.Single(x => x.ItemId == result.Item);
+        Assert.Equal(1, seal.Level);
+        Assert.False(seal.Upgradable);
+        await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(plan with { Level = 2 }));
+    }
+
+    [Fact]
     public async Task B_RejectBeforeSave()
     {
         var lab = Path.Combine(Path.GetTempPath(), "mspd-sewer-lab");

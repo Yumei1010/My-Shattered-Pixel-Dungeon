@@ -377,10 +377,10 @@ public sealed partial class DungeonGameplaySystem
                 var target = targetItemId > 0
                     ? hero.Belongings.FindOwnedAnywhere(targetItemId)
                     : (!wasKnown
-                        ? (hero.EquippedWeapon ?? hero.EquippedArmor ?? hero.Belongings.EnumerateAllOwned().FirstOrDefault(i => i.Definition.Upgradable))
+                        ? (hero.EquippedWeapon ?? hero.EquippedArmor ?? hero.Belongings.EnumerateAllOwned().FirstOrDefault(i => i.CanUpgrade))
                         : null);
-                if (target is null || !target.Definition.Upgradable)
-                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件可强化的武器、护甲、法杖、戒指或投掷武器。");
+                if (target is null || !target.CanUpgrade)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件可强化的物品。");
 
                 ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
                 var oldStr = target.Definition.Category is ItemCategory.Weapon or ItemCategory.Armor

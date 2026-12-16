@@ -24,6 +24,8 @@ public sealed class ItemInstance
     public float AvailableUsesToId { get; set; }
     public float UsesLeftToId { get; set; }
 
+    public bool CanUpgrade => Definition.Upgradable && (Definition.Category != ItemCategory.Seal || Level == 0);
+
     public ItemDefinition Definition => ItemCatalog.Get(DefinitionId);
 
     public static ItemInstance Create(int itemId, string definitionId, int quantity, int level,

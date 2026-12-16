@@ -540,7 +540,7 @@ public sealed class DungeonModel : AbstractModel
             knownCursed,
             strReq,
             statSummary,
-            def.Upgradable,
+            item.CanUpgrade,
             def.Category is ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Ring,
             requiresTarget,
             throwable,
