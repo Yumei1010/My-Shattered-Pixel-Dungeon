@@ -4,7 +4,7 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P2-01](../execution/submissions/P2-01.md) Submitted · 2026-12-16 Codex 领取，dev@b22088c。P1-01 已通过，R 范围为 docs/research/warrior-sewers.md、tools/reference/warrior/、tests/fixtures/shattered/4.0.3/warrior/ 及本包索引和交付记录。A 样本覆盖开局、11 项天赋逐级、纹章、战斗、轮换、幽灵与粘咕，B 覆盖满级、互斥、拒绝、中断和延后依赖。
+[P2-01 R1](../acceptance/reports/P2-01.md) Accepted（用户指定 Codex 单人复验，2f9c9ce） · 2026-12-16 Codex 领取，dev@b22088c。P1-01 已通过，R 范围为 docs/research/warrior-sewers.md、tools/reference/warrior/、tests/fixtures/shattered/4.0.3/warrior/ 及本包索引和交付记录。A 样本覆盖开局、11 项天赋逐级、纹章、战斗、轮换、幽灵与粘咕，B 覆盖满级、互斥、拒绝、中断和延后依赖。
 
 [生成与清单](phases/p1.md) · [战士与开发环境](phases/p2.md) · [全物品](phases/p3.md) · [一区流程](phases/p4.md) · [交互与 UI](phases/p5.md) · [冻结基线](phases/p6.md) · [Godot 重构](phases/p7.md)
 

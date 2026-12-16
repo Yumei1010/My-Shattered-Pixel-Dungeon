@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-16 · dev@2f9c9ce · [P2-01 R1](../acceptance/reports/P2-01.md) Accepted。用户授权 Codex 单人复验，修订4条样本，75条校验与6项反向测试通过，无第二位验收人。
+
 2026-12-16 · dev@f0b0ef0 · [P2-01](submissions/P2-01.md) Submitted。Codex 自测 75 条源码推导样本、24 个天赋档位、15 种生物属性和 6 项反向测试，待独立复核。
 
 2026-12-16 · dev@7f0eb5c · [P1-07 R1](../acceptance/reports/P1-07.md) Accepted。用户指定 Codex 单人复验，无第二位验收人。708 项托管回归与 132 项专项复验通过。

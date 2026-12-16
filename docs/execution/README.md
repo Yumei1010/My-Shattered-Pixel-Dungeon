@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@2f9c9ce · [P2-01 R1](../acceptance/reports/P2-01.md) Accepted。用户授权 Codex 单人复验，无第二位验收人。修正同房取点与蓄力落空输入，75 条校验、6 项反向测试通过。P1-06 前置齐备，仍为 Planned，领取前核对范围。保留原 P1-02 报告和台账、P1-03 补充记录、export_presets.cfg 与两份 .cs.uid。
+
+### 前次交接 · P2-01
+
 2026-12-16 · dev@f0b0ef0 · Codex 完成 [P2-01](submissions/P2-01.md) 研究与自测，Submitted。75 条源码推导样本两次校验一致，6 项反向测试通过。请 Gemini neon 独立核对 A/B，尤其是幽灵与普通怪放置顺序、纹章冷却和粘咕状态。P1-06 暂不激活。保留工作区原有 P1-02 报告与台账、P1-03 补充记录、export_presets.cfg 及两份 .cs.uid。
 
 ### 前次交接 · P1-07 复验
