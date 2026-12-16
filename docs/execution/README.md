@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@f7f8b39 · 用户指定 Codex 单人验收，[P1-03 R1](../acceptance/reports/P1-03.md)、[P1-04](../acceptance/reports/P1-04.md) Accepted。新增种子 64–191 复验通过，704 项托管回归通过。无第二位验收人。下一步核对 P1-05 范围和用例。原工作区未提交项保持不变。
+
+### 前次交接 · P1-04
+
 2026-12-16 · dev@9fd6035，用户授权 Codex 提前实现 [P1-04](submissions/P1-04.md)，已 Submitted。704 项托管测试、双 JVM 创建与布局、原有重放通过。请 Gemini neon 先独立复验 P1-03 R1，再复核 P1-04 A/B。P1-05 保持 Planned。保留工作区 P1-02 报告和台账、P1-03 补充自测、export_presets.cfg 与 FloorCreation、SewerFloorPlan 的 .cs.uid。
 
 ### 前次交接 · P1-03 R1
