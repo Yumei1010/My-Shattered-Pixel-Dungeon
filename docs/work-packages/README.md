@@ -4,7 +4,7 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-P1-06 Ready · 2026-12-16 Codex 领取 dev@c85de03。P1-05、P2-01 R1 已通过。G/D 限一区楼层生成与任务放置状态、托管测试、来源和交付记录。A 核对顺序、数量、坐标、占格及资源可达性，B 验证拒绝、重试与回访。
+[P1-06](../execution/submissions/P1-06.md) Submitted（59884d9，待独立复核） · 2026-12-16 Codex 领取 dev@c85de03。P1-05、P2-01 R1 已通过。G/D 限一区楼层生成与任务放置状态、托管测试、来源和交付记录。A 核对顺序、数量、坐标、占格及资源可达性，B 验证拒绝、重试与回访。
 
 [P2-01 R1](../acceptance/reports/P2-01.md) Accepted（用户指定 Codex 单人复验，2f9c9ce） · 2026-12-16 Codex 领取，dev@b22088c。P1-01 已通过，R 范围为 docs/research/warrior-sewers.md、tools/reference/warrior/、tests/fixtures/shattered/4.0.3/warrior/ 及本包索引和交付记录。A 样本覆盖开局、11 项天赋逐级、纹章、战斗、轮换、幽灵与粘咕，B 覆盖满级、互斥、拒绝、中断和延后依赖。
 

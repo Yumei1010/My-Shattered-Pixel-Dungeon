@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@59884d9 · Codex 完成 [P1-06](submissions/P1-06.md) 受控放置与自测，Submitted。720 项托管测试和既有 JVM 生成重放通过。请 Gemini neon 独立复核 A/B，重点检查房间占格、钥匙可达、奖励重试和回访。桌面实体装配未切换。保留 P1-02 报告与台账、P1-03 补充记录、export_presets.cfg 及原两份 uid。
+
+### 前次交接 · P2-01 R1
+
 2026-12-16 · dev@2f9c9ce · [P2-01 R1](../acceptance/reports/P2-01.md) Accepted。用户授权 Codex 单人复验，无第二位验收人。修正同房取点与蓄力落空输入，75 条校验、6 项反向测试通过。P1-06 前置齐备，仍为 Planned，领取前核对范围。保留原 P1-02 报告和台账、P1-03 补充记录、export_presets.cfg 与两份 .cs.uid。
 
 ### 前次交接 · P2-01
