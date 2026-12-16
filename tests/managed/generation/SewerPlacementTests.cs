@@ -123,6 +123,55 @@ public class SewerPlacementTests
         Assert.All(result.Resources, r => Assert.DoesNotContain(r.Cell, result.Obstacles.Select(o => o.Cell)));
     }
 
+    [Fact]
+    public void B_ResponseCannotCommitSameDepthTwice()
+    {
+        var run = new SewerPlacementRun(0);
+        bool attempted = false;
+        for (int depth = 1; depth <= 4 && !attempted; depth++)
+        {
+            var floor = run.Visit(depth, request =>
+            {
+                if (!attempted)
+                {
+                    attempted = true;
+                    Assert.Throws<InvalidOperationException>(() => run.Visit(depth, Respond));
+                }
+                return Respond(request);
+            });
+            Assert.Equal(depth, run.Deepest);
+            Assert.Same(floor, run.Visit(depth, Respond));
+        }
+        Assert.True(attempted);
+    }
+
+    [Fact]
+    public void B_CancelledCandidateLeavesRunReusable()
+    {
+        var run = new SewerPlacementRun(0);
+        using var stop = new CancellationTokenSource();
+        for (int depth = 1; depth <= 4; depth++)
+        {
+            int before = run.Deepest;
+            var error = Record.Exception(() => run.Visit(depth, request =>
+            {
+                stop.Cancel();
+                return Respond(request);
+            }, stop.Token));
+            if (!stop.IsCancellationRequested)
+            {
+                Assert.Null(error);
+                continue;
+            }
+            Assert.IsType<OperationCanceledException>(error);
+            Assert.Equal(before, run.Deepest);
+            Assert.Null(run.Quest);
+            Assert.Equal(depth, run.Visit(depth, Respond).Generation!.Depth);
+            return;
+        }
+        Assert.Fail("No prize callback was issued.");
+    }
+
     private static PaintedSewerFloor Sample()
     {
         var size = new GridSize(32, 32);

@@ -6,20 +6,31 @@ namespace MyShatteredPixelDungeon.scripts.model.world;
 public sealed class SewerPlacementRun(long seed)
 {
     private readonly List<SewerPlacement> _floors = [];
+    private int _visiting;
     public GhostPlacement? Quest { get; private set; }
     public int Deepest => _floors.Count;
 
     public SewerPlacement Visit(int depth, Func<PrizeRequest, PrizeResponse> respond,
         CancellationToken token = default)
     {
-        if (depth is < 1 or > 5 || depth > Deepest + 1)
-            throw new ArgumentOutOfRangeException(nameof(depth));
-        if (depth <= Deepest) return _floors[depth - 1];
+        if (Interlocked.Exchange(ref _visiting, 1) != 0)
+            throw new InvalidOperationException("A floor visit is already in progress for this run.");
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            if (depth is < 1 or > 5 || depth > Deepest + 1)
+                throw new ArgumentOutOfRangeException(nameof(depth));
+            if (depth <= Deepest) return _floors[depth - 1];
 
-        var next = SewerFloorGenerator.PlaceNext(seed, depth, _floors.LastOrDefault()?.Generation,
-            Quest is not null, respond, token);
-        _floors.Add(next);
-        Quest ??= next.Ghost;
-        return next;
+            var next = SewerFloorGenerator.PlaceNext(seed, depth, _floors.LastOrDefault()?.Generation,
+                Quest is not null, respond, token);
+            _floors.Add(next);
+            Quest ??= next.Ghost;
+            return next;
+        }
+        finally
+        {
+            Volatile.Write(ref _visiting, 0);
+        }
     }
 }
