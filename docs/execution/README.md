@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@3b6f80c · Codex 完成 [P2-05](submissions/P2-05.md)，Submitted。五层 440 组投放读档、781 项托管回归、ExportRelease 对照和三项 Godot 冒烟通过。请 Gemini neon 独立复核生成前投放、堆叠、无写入及发布隔离。P2-03 仍待 P2-05 验收。保留 P1-02 报告与台账、P1-03 补充、export_presets.cfg 及两份生成脚本 uid。
+
+### 前次交接 · P2-02 复验
+
 2026-12-16 · dev@b78b847 · [P2-02 R1](../acceptance/reports/P2-02.md) Accepted。用户授权 Codex 单人复验，无第二位验收人。修复冰冻控制、怪物视野和同刻治疗。6 条反例、52 项专项、765 项托管回归及三项 Godot 冒烟通过。P2-04、P2-05 前置齐备，仍为 Planned，P2-03 尚待 P2-05。保留原 P1-02 报告和台账、P1-03 补充、export_presets.cfg 及两份生成脚本 uid。
 
 ### 前次交接 · P2-02 交付
@@ -121,6 +125,7 @@
 | 单局基础与随机 | [M1-01 共享契约](submissions/M1-01.md) · [M1-02A 随机内核](submissions/M1-02A.md) |
 | 原版对照 | [R-001 参考数据](submissions/R-001.md) |
 | 标题页 | [UI-001 隐藏与恢复](submissions/UI-001-title-preview.md) · [UI-002 视觉对齐](submissions/UI-002-title-parity.md) |
+| 一区开发入口与隔离 | [P2-05](submissions/P2-05.md) |
 | 行动、战斗与状态结算 | [P2-02](submissions/P2-02.md) |
 | 业务一致性与存读 | [FAST-002](submissions/FAST-002.md) |
 | 地牢视图一致性 | [FAST-001 视图会话与投影一致性](submissions/FAST-001.md) |

@@ -48,6 +48,26 @@ dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj
 
 CI 在 main / dev 的推送与拉取请求中运行素材哈希、托管测试、随机内核编译、Godot 导入和五套场景冒烟（含 `dungeon_view_session_smoke.gd` 地牢投影负向脚本）。每项检查进程退出码、成功标记及引擎错误。
 
+## 一区物品重放
+
+在仓库根目录运行 Debug 命令行入口。输出末行是本次独立目录，包含 case.json 和 sewer.json。将命令末尾的示例路径换为输出的 case.json 即可重放。每次运行使用新的临时目录，忽略 SPD_SAVE_DIR。
+
+```powershell
+dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
+```
+
+| JSON 字段 | 取值 |
+| --- | --- |
+| seed、depth | 必填，64 位有符号种子和 1–5 层 |
+| holder、heroLevel | 默认 warrior、1 级。另支持 mage、rogue、huntress、duelist、cleric，等级 1–30 |
+| id | [清单](../tools/reference/items/item-catalog.json) playable_entries 的 id，省略可作空白对照。未知 ID 与未实现 ID 分开报错 |
+| placement | before 生成前入包，equipped 生成前装备，backpack 生成后入包（默认），ground 生成后落地 |
+| quantity、level、identified、cursed、charges | 堆叠数量 1–999，可升级物品 0–30，鉴定与诅咒布尔值，法杖充能 0 至当前上限。职业已知类型及堆叠遵循正式规则 |
+| target、terrain | 从 0 开始的行优先格号。省略时从入口邻近空格选取。可把空闲可通行目标格改为 Empty、Grass 或 Water |
+| action、targetItem | 一次正式动作，wait（默认）、move、use、equip、throw、zap、drop 或 none。use 可传目标物品实例号。地面投放可用 move 拾取，或用 wait、none 检查地面状态 |
+
+示例在第 5 层投放两瓶力量药剂、设置水格并饮用一瓶。每份配置最多投放一堆。入口独立于桌面游戏，发布构建不编译。覆盖情况见 [P2-05 自测](execution/submissions/P2-05.md)。
+
 ## 素材预览与截图
 
 ```powershell
