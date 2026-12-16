@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
@@ -42,6 +43,103 @@ public sealed class GooBossAndPersistenceV4Tests : IDisposable
         catch (IOException)
         {
         }
+    }
+
+    [Fact]
+    public async Task BossFloor_NewWarriorRun_PreservesMapAcrossRestartAndRejectsCorruption()
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        const string slot = "boss_map";
+        const long seed = 6146794652083548235L;
+        // JVM SewerBossChecks + DungeonTileSheet.setupVariance，按行每格一字节。复现见 P1-07 交付。
+        static string Digest(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
+        (int Cell, int Quantity)[] gold =
+        [
+            (661, 17), (662, 10), (664, 11), (693, 15), (694, 5), (695, 7), (696, 7), (697, 10),
+            (726, 20), (728, 18), (757, 18), (758, 17), (759, 14), (760, 19), (761, 12), (790, 5), (792, 19)
+        ];
+
+        void CheckFloor(DungeonModel model)
+        {
+            var floor = model.CurrentFloor;
+            Assert.True(floor.IsBossFloor);
+            Assert.False(floor.IsLocked);
+            Assert.Equal(5, floor.Depth);
+            Assert.Equal(seed, floor.FloorSeed);
+            Assert.Equal(new GridSize(32, 34), floor.Size);
+            Assert.Equal(186, floor.EntranceCell);
+            Assert.Equal(186, model.Hero!.Cell);
+            Assert.Equal(869, floor.ExitCell);
+            Assert.Equal("605D97A452509FFFB2875C1ACC646223FA2C8895FBE01F5570EFA66AE7CBF2EF",
+                Digest(floor.Terrain.Select(t => checked((byte)t)).ToArray()));
+            Assert.Equal("EBF066975946A2A74BA290EAC48994AAB8D744639C3D2ABE7F5AAA2CA7682D3F",
+                Digest(floor.TileVariance));
+            Assert.Equal(2, floor.Mobs.Count);
+            Assert.Equal(465, Assert.Single(floor.Mobs.Values, m => m.Kind == MobKind.Goo && m.IsBoss).Cell);
+            Assert.Equal(727, Assert.Single(floor.Mobs.Values, m => m.Kind == MobKind.RatKing && m.IsPassiveNpc).Cell);
+            Assert.Empty(floor.Traps);
+            Assert.Empty(floor.Heaps);
+            Assert.All(floor.Items, item => Assert.Equal(GroundItemKind.Gold, item.Kind));
+            Assert.Equal(gold, floor.Items.Select(i => (i.Cell, i.Quantity)).Order());
+        }
+
+        var first = RunTestArchitecture.CreateWithProductionModule(store);
+        await first.InitializeAsync();
+        try
+        {
+            var ctx = first.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 0L));
+            var id = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(id, RequestId.NewId());
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            for (int depth = 1; depth < 5; depth++)
+            {
+                Assert.Equal(depth, dungeon.CurrentFloor.Depth);
+                dungeon.Hero!.Cell = dungeon.CurrentFloor.ExitCell;
+                await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), HeroIntent.Descend()));
+            }
+            CheckFloor(dungeon);
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(Request(), slot));
+        }
+        finally { await first.DestroyAsync(); }
+
+        var second = RunTestArchitecture.CreateWithProductionModule(store);
+        await second.InitializeAsync();
+        try
+        {
+            var ctx = second.Context;
+            await ctx.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId(), slot));
+            CheckFloor(ctx.GetModel<DungeonModel>()!);
+            var id = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var before = dungeon.TurnCount;
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(
+                RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Wait()));
+            Assert.Equal(before + 1, dungeon.TurnCount);
+        }
+        finally { await second.DestroyAsync(); }
+
+        var json = await File.ReadAllTextAsync(store.GetPrimaryPath(slot));
+        void Reject(Action<JsonNode> edit)
+        {
+            var root = JsonNode.Parse(json)!;
+            edit(root["dungeon"]!["floors"]!.AsArray().Last()!);
+            Assert.Equal(SaveErrorCode.ValidationFailed, RunSaveCodec.DeserializeAndValidate(root.ToJsonString()).ErrorCode);
+        }
+        foreach (var field in new[] { "terrain", "tileVariance", "visible", "visited", "mapped" })
+        {
+            Reject(f => f[field] = null);
+            Reject(f => f[field]!.AsArray().RemoveAt(0));
+        }
+        Reject(f => f["width"] = 0);
+        Reject(f => f["height"] = 257);
+        Reject(f => f["entranceCell"] = 0);
+        Reject(f => f["exitCell"] = 32 * 34);
+        Reject(f => f["tileVariance"]![0] = 100);
+        Reject(f => f["terrain"]![869] = (int)TerrainType.UnlockedExit);
+        Reject(f => f["isBossFloor"] = false);
+        Reject(f => f["isLocked"] = true);
     }
 
     [Fact]
@@ -228,6 +326,7 @@ public sealed class GooBossAndPersistenceV4Tests : IDisposable
 
             var floor5 = dungeon.CurrentFloor;
             floor5.IsLocked = true;
+            floor5.SetTerrain(floor5.EntranceCell, TerrainType.Water);
             var goo = floor5.Mobs.Values.Single(m => m.Kind == MobKind.Goo);
             goo.PumpedUp = 2;
             goo.Hp = 45;

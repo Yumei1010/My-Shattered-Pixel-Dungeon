@@ -409,11 +409,11 @@ public static class RunSaveCodec
             var size = new GridSize(floorDto.Width, floorDto.Height);
 
             var expectedLen = size.Length;
-            if (floorDto.Terrain.Count != expectedLen
-                || floorDto.TileVariance.Count != expectedLen
-                || floorDto.Visible.Count != expectedLen
-                || floorDto.Visited.Count != expectedLen
-                || floorDto.Mapped.Count != expectedLen)
+            if (floorDto.Terrain?.Count != expectedLen
+                || floorDto.TileVariance?.Count != expectedLen
+                || floorDto.Visible?.Count != expectedLen
+                || floorDto.Visited?.Count != expectedLen
+                || floorDto.Mapped?.Count != expectedLen)
             {
                 return FailValidation($"Floor {floorId} array lengths do not match grid length {expectedLen}.");
             }
@@ -428,6 +428,20 @@ public static class RunSaveCodec
                 if (!Enum.IsDefined(typeof(TerrainType), rawT))
                     return FailValidation($"Floor {floorId} contains unknown TerrainType value {rawT} at cell {i}.");
                 terrain[i] = (TerrainType)rawT;
+            }
+
+            if (floorId.Branch == 0 && floorId.Depth <= 5 && floorDto.IsBossFloor != (floorId.Depth == 5))
+                return FailValidation($"Floor {floorId} has an inconsistent boss marker.");
+
+            if (floorId.Branch == 0 && floorId.Depth == 5)
+            {
+                var entrance = floorDto.IsLocked ? TerrainType.Water : TerrainType.Entrance;
+                var exit = floorDto.BossDefeated ? TerrainType.UnlockedExit : TerrainType.LockedExit;
+                if ((floorDto.IsLocked && floorDto.BossDefeated)
+                    || !size.IsInteriorCell(floorDto.EntranceCell) || !size.IsInteriorCell(floorDto.ExitCell)
+                    || terrain[floorDto.EntranceCell] != entrance || terrain[floorDto.ExitCell] != exit
+                    || floorDto.TileVariance.Any(value => value >= 100))
+                    return FailValidation($"Floor {floorId} has invalid boss stairs, lock state or tile variance.");
             }
 
             var visibility = new FloorVisibilityState(size);
