@@ -20,6 +20,8 @@ public sealed class SewerBossLevelTests
         int RatKingPos,
         Dictionary<int, int> RatKingGold,
         TerrainType[] Terrain,
+        string[] Rooms,
+        string[] Edges,
         long NextRng)
     {
         public override string ToString() => $"seed={Seed} ({GooRoomName} {Width}x{Height})";
@@ -57,6 +59,8 @@ public sealed class SewerBossLevelTests
             var gooPos = int.Parse(bossHeader[1]);
             var ratKingPos = int.Parse(bossHeader[2]);
 
+            var rooms = new List<string>();
+            var edges = new List<string>();
             var gold = new Dictionary<int, int>();
             var rows = new List<string>(height);
             long nextRng = 0;
@@ -64,7 +68,11 @@ public sealed class SewerBossLevelTests
             {
                 var line = lines[i++];
                 if (line.StartsWith("room ", StringComparison.Ordinal) || line.StartsWith("edge ", StringComparison.Ordinal))
+                {
+                    if (line.StartsWith("room ", StringComparison.Ordinal)) rooms.Add(line);
+                    else edges.Add(line[..line.LastIndexOf(' ')]);
                     continue;
+                }
                 if (line.StartsWith("gold ", StringComparison.Ordinal))
                 {
                     var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -96,7 +104,7 @@ public sealed class SewerBossLevelTests
                 }
             }
 
-            yield return [new BossFixtureCase(seed, gooName, width, height, entrance, exit, gooPos, ratKingPos, gold, terrain, nextRng)];
+            yield return [new BossFixtureCase(seed, gooName, width, height, entrance, exit, gooPos, ratKingPos, gold, terrain, rooms.ToArray(), edges.ToArray(), nextRng)];
         }
     }
 
@@ -107,6 +115,22 @@ public sealed class SewerBossLevelTests
         var rng = new JavaRandomStream(tc.Seed);
         var actual = SewerFloorGenerator.GenerateBossTerrain(rng);
         var next = rng.NextLong();
+        // JVM roomList is shuffled in place by RegularPainter.
+        var order = actual.Base.PaintOrder;
+        Assert.Equal(tc.Rooms, order.Select((id, index) =>
+        {
+            var room = actual.Rooms[id];
+            var r = room.Bounds;
+            var name = room.Spec.Style == SewerRoomStyle.Plain ? r.Kind.ToString() : room.Spec.Style.ToString();
+            var category = r.Kind is DungeonRoomKind.Tunnel or DungeonRoomKind.Secret
+                ? "NONE" : room.Spec.Category.ToString().ToUpperInvariant();
+            return $"room {index} {name}Room {category} {r.Left} {r.Top} {r.Right} {r.Bottom}";
+        }));
+        Assert.Equal(tc.Edges.Order(), actual.Base.Passages.Select(p =>
+        {
+            int a = order.IndexOf(p.A), b = order.IndexOf(p.B);
+            return $"edge {Math.Min(a, b)} {Math.Max(a, b)} {p.Position.X} {p.Position.Y}";
+        }).Order());
 
         if (tc.Width != actual.Base.Frame.Size.Width || tc.Height != actual.Base.Frame.Size.Height)
         {

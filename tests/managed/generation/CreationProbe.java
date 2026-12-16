@@ -40,15 +40,16 @@ public class CreationProbe {
         RegionalPaintChecks.setupHeadlessEnv(false, true);
         com.shatteredpixel.shatteredpixeldungeon.tiles.TileSheetChecks.installHeadlessTextures();
         Dungeon.hero = new com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero();
-        for (long seed : new long[]{0,20260401}) {
+        boolean layout = args.length > 0;
+        for (long seed : layout ? java.util.stream.LongStream.range(0,64).toArray() : new long[]{0,20260401}) {
             Dungeon.seed = seed;
             for (var drop : Dungeon.LimitedDrops.values()) drop.count = 0;
             Random.pushGenerator(seed+1);
             Scroll.initLabels(); Potion.initColors(); Ring.initGems();
             SpecialRoom.initForRun(); SecretRoom.initForRun(); Generator.fullReset();
             Random.popGenerator();
-            for (Dungeon.depth=1; Dungeon.depth<=5; Dungeon.depth++) {
-                try { new Floor().create(); }
+            for (Dungeon.depth=1; Dungeon.depth<=(layout ? 4 : 5); Dungeon.depth++) {
+                try { (layout ? new LayoutProbe() : new Floor()).create(); }
                 catch (Floor.Stop done) { Random.popGenerator(); }
             }
         }

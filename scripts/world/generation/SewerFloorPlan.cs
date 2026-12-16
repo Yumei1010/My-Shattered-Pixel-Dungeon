@@ -42,7 +42,21 @@ public sealed class SewerFloorPlan
     public ImmutableArray<SewerRoomSpec> Rooms { get; }
     public bool SpawnStrength { get; private init; }
     public bool SpawnUpgrade { get; private init; }
-    internal SewerLayoutBuilder.Shape Shape { get; }
+    private SewerLayoutBuilder.Shape Shape { get; }
+
+    public SewerLayoutResult BuildLayout(FloorCreation floor, int maxAttempts = 256)
+    {
+        if (floor.Id.Branch != 0 || floor.Id.Depth != State.Depth || Rooms.IsEmpty)
+            throw new ArgumentException("Expected the matching regular sewer floor.", nameof(floor));
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxAttempts, 1);
+        floor.Token.ThrowIfCancellationRequested();
+        var result = SewerLayoutBuilder.BuildSelected(floor.Random, Shape, Rooms, SewerLayoutOptions.Regular,
+            maxAttempts, floor.Token);
+        if (!result.Succeeded)
+            throw new InvalidOperationException(
+                $"Floor {floor.Id} (seed {floor.Seed}) exhausted {result.Attempts} {result.Kind} layout attempts.");
+        return result;
+    }
 
     private SewerFloorPlan(SewerGenerationState state, ImmutableArray<SewerRoomSpec> rooms,
         SewerLayoutBuilder.Shape shape) => (State, Rooms, Shape) = (state, rooms, shape);

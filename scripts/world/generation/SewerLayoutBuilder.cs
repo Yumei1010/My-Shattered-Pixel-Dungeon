@@ -271,7 +271,7 @@ public static class SewerLayoutBuilder
             for (int b = 0; b < _nextId; b++)
                 if (a != b && !_graph.TryGetConnection(a, b, out _) &&
                     _graph[a].TrySharedWall(_graph[b], out _) && _rng.NextFloat() < 0.30f)
-                    _graph.TryConnect(a, b);
+                    _graph.TryConnect(a, b, _rng);
             return _graph.IsTopologyComplete() ? _graph : null;
         }
 

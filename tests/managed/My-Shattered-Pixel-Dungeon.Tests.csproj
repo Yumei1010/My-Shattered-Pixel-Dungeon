@@ -15,6 +15,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="generation/planned-layouts.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="generation/creation.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../tools/reference/generation/sewer-depth3.txt" Link="fixtures/generation/sewer-depth3.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../tools/reference/generation/room-rolls.txt" Link="fixtures/generation/room-rolls.txt" CopyToOutputDirectory="PreserveNewest" />

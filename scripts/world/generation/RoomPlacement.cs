@@ -71,7 +71,7 @@ internal sealed class RoomPlacement(RoomLayout graph, IRandomStream random, int 
         // 初始房已在碰撞列表内。连接失败后保留试放矩形参与下次裁剪，不写入拓扑。
         if (id < initialCount) _placed[id] = room;
         if (!graph.TryPlace(room, spec)) return false;
-        if (!graph.TryConnect(parent, id))
+        if (!graph.TryConnect(id, parent, random))
         {
             graph.TryRemove(id);
             return false;

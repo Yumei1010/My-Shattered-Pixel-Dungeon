@@ -1,4 +1,4 @@
-"""Compare two independent SPD JVM runs with the committed P1-03 checkpoint fixture."""
+"""Compare two independent SPD JVM runs with the P1-03 creation and P1-04 layout fixtures."""
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -19,9 +19,14 @@ def main(source: Path) -> None:
         work = Path(folder)
         replay.replay(source.resolve(), work, cp, jars, [], [])
         cp = "classes" + os.pathsep + cp
-        subprocess.run(["javac", "-cp", cp, "-d", "classes", str(HERE / "CreationProbe.java")],
+        subprocess.run(["javac", "-cp", cp, "-d", "classes", str(HERE / "CreationProbe.java"), str(HERE / "LayoutProbe.java")],
                        cwd=work, check=True)
         for run in (1, 2):
+            layout = subprocess.check_output(["java", "-cp", cp, "CreationProbe", "layout"], cwd=work, encoding="ascii")
+            fixture = HERE / "planned-layouts.txt"
+            if layout != fixture.read_text(encoding="ascii"):
+                raise SystemExit(f"Run {run}: layout mismatch, got {sha256(layout.encode()).hexdigest()}")
+            print(f"Layout {run}: {sha256(layout.encode()).hexdigest()}")
             actual = subprocess.check_output(["java", "-cp", cp, "CreationProbe"], cwd=work, encoding="ascii")
             if actual != expected:
                 for row, (want, got) in enumerate(zip(expected.splitlines(), actual.splitlines()), 1):

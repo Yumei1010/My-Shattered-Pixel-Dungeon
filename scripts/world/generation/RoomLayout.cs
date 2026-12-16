@@ -1,6 +1,7 @@
 // GPL-3.0-or-later. Shattered Pixel Dungeon 4.0.3 (0fbf411d), levels/rooms/Room.java.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.random;
 
 namespace MyShatteredPixelDungeon.scripts.world.generation;
 
@@ -98,32 +99,62 @@ public sealed class RoomLayout
     public bool TryGetDoorCandidates(int a, int b, List<GridPoint> candidates)
     {
         candidates.Clear();
-        if (!TryDoorRange(a, b, out var range)) return false;
-        var first = _rooms[a];
-        var second = _rooms[b];
-        for (int i = 0; i < range.Count; i++)
-        {
-            var pt = range.Candidate(i);
-            if (first.Spec.AllowsDoorAt(first.Room, pt) && second.Spec.AllowsDoorAt(second.Room, pt))
-                candidates.Add(pt);
-        }
-        return candidates.Count > 0;
+        return ScanDoors(a, b, null, candidates);
     }
 
-    public bool TryConnect(int a, int b)
+    // Room.canConnect stops at the first valid point. RegularPainter enumerates the full intersection.
+    private bool ScanDoors(int a, int b, IRandomStream? random, List<GridPoint>? candidates = null)
+    {
+        if (!_rooms.TryGetValue(a, out var first) || !_rooms.TryGetValue(b, out var second)
+            || !first.Room.TrySharedWall(second.Room, out var wall)) return false;
+        bool vertical = wall.Side is RoomSide.Left or RoomSide.Right;
+        for (int pos = wall.First - 1; pos <= wall.Last + 1; pos++)
+        {
+            var pt = vertical ? new GridPoint(wall.FixedAxis, pos) : new GridPoint(pos, wall.FixedAxis);
+            if (!Allows(first.Spec, first.Room, pt) || !Allows(second.Spec, second.Room, pt)) continue;
+            if (candidates is null) return true;
+            candidates.Add(pt);
+        }
+        return candidates is { Count: > 0 };
+
+        bool Allows(SewerRoomSpec spec, DungeonRoom room, GridPoint point)
+        {
+            int offset = vertical ? Math.Min(point.Y - room.Top, room.Bottom - point.Y)
+                                  : Math.Min(point.X - room.Left, room.Right - point.X);
+            if (offset < spec.DoorInset) return false;
+            // SentryRoom.canConnect calls center() on odd axes, rolling the other axis if even.
+            if (spec.Style == SewerRoomStyle.Sentry && room.Width % 2 != room.Height % 2)
+                random?.NextInt(2);
+            return spec.AllowsDoorAt(room, point);
+        }
+    }
+
+    public GridPoint RollDoor(int a, int b, IRandomStream random)
+    {
+        if (!TryGetConnection(a, b, out var fixedDoor) || !TryDoorRange(a, b, out var range))
+            throw new InvalidOperationException($"Missing door candidates between rooms {a} and {b}.");
+        if (!fixedDoor.HasValue && (Spec(a).HasRestrictedDoors || Spec(b).HasRestrictedDoors))
+        {
+            var candidates = new List<GridPoint>();
+            if (!ScanDoors(a, b, random, candidates))
+                throw new InvalidOperationException($"No valid door between rooms {a} and {b}.");
+            fixedDoor = candidates[random.NextInt(candidates.Count)];
+        }
+        return fixedDoor ?? range.Candidate(random.NextInt(range.Count));
+    }
+
+    public bool TryConnect(int a, int b, IRandomStream? random = null)
     {
         if (a == b || !_rooms.ContainsKey(a) || !_rooms.ContainsKey(b) || _edges.ContainsKey(Key(a, b)))
             return false;
         var first = this[a];
         var second = this[b];
         if (!Spec(a).CanConnectTo(Spec(b))) return false;
+        bool restricted = Spec(a).HasRestrictedDoors || Spec(b).HasRestrictedDoors;
+        if (restricted && !ScanDoors(a, b, random)) return false;
         if (!TryDoorRange(a, b, out var forward) || !second.TrySharedWall(first, out var reverse)
             || !HasCapacity(a, forward.Side) || !HasCapacity(b, reverse.Side)) return false;
-        if (Spec(a).HasRestrictedDoors || Spec(b).HasRestrictedDoors)
-        {
-            var valid = new List<GridPoint>(forward.Count);
-            if (!TryGetDoorCandidates(a, b, valid)) return false;
-        }
+        if (restricted && !ScanDoors(b, a, random)) return false;
 
         _edges.Add(Key(a, b), null);
         return true;

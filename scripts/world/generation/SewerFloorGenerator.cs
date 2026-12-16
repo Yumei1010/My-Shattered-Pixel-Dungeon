@@ -160,8 +160,7 @@ public static partial class SewerFloorGenerator
         if (depth == 5)
             return GenerateGooBossFloor(seed, rng, token) with { Generation = plan.State };
 
-        var result = SewerLayoutBuilder.BuildSelected(rng, plan.Shape, plan.Rooms, SewerLayoutOptions.Regular, 256, token);
-        if (result.Layout is not { } layout) return null;
+        var layout = plan.BuildLayout(creation).Layout!;
         token.ThrowIfCancellationRequested();
         var floor = SewerPainter.PaintFloor(layout, rng, new(depth, plan.State.Feeling));
         var finder = new GridPathfinder();

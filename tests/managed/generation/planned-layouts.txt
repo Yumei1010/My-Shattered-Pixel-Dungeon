@@ -1,0 +1,4134 @@
+0 1 NONE 3
+0 RegionDecoPatchEntranceRoom 3 -7 10 0 7,7,0 8,10,-6
+7 PoolRoom 11 -3 16 4 10,13,4
+6 RunestoneRoom 9 12 14 17 10,12,12
+4 SewerPipeRoom 16 -8 24 0 8,16,-6 9,18,0
+5 SewerPipeRoom -9 23 -1 30 11,-7,23
+1 WaterBridgeExitRoom -1 12 8 19 7,5,12 11,-1,17
+3 RegionDecoPatchRoom -10 10 -3 16 11,-7,16 12,-4,10
+2 SewerPipeRoom 0 0 11 12 0,7,0 10,11,6 5,5,12 12,0,3
+-1 TunnelRoom 10 -10 16 -5 0,10,-6 3,16,-6
+-1 RingTunnelRoom 16 0 22 6 3,18,0 10,16,5
+-1 RingBridgeRoom 11 4 16 12 9,16,5 7,11,6 1,13,4 2,12,12
+-1 TunnelRoom -10 16 -1 23 5,-1,17 6,-7,16 4,-7,23
+-1 TunnelRoom -6 2 0 10 6,-4,10 7,0,3
+next -8879596895902186552
+0 2 CHASM 1
+2 WaterBridgeRoom 10 -17 17 -10 12,12,-17 8,11,-10
+8 SecretChestChasmRoom -3 -28 5 -21 4,4,-21
+7 MagicalFireRoom 12 7 20 15 14,13,7
+5 GrassyGraveRoom -8 -4 -1 3 9,-2,3 10,-2,-4 6,-6,3
+1 RingExitRoom -8 -21 5 -11 10,-3,-11 11,5,-20 5,1,-11 1,4,-21
+4 PlatformRoom -1 -11 6 -5 4,1,-11
+6 CryptRoom -10 3 -3 11 3,-6,3
+0 WaterBridgeEntranceRoom 0 0 6 8 9,0,7 13,5,0
+3 SewerPipeRoom 7 -10 16 3 0,11,-10 13,7,-4 14,12,3
+-1 BridgeRoom -3 3 0 8 7,0,7 3,-2,3
+-1 RingBridgeRoom -9 -11 -1 -4 3,-2,-4 4,-3,-11
+-1 TunnelRoom 5 -23 9 -19 4,5,-20 12,9,-20
+-1 TunnelRoom 9 -21 14 -17 11,9,-20 0,12,-17
+-1 TunnelRoom 0 -5 7 0 8,7,-4 7,5,0
+-1 TunnelRoom 8 3 14 7 8,12,3 2,13,7
+next -935690737374003301
+0 3 NONE 3
+4 RingRoom -6 12 0 20 9,-6,15 1,0,14
+2 SewerPipeRoom 0 0 14 17 7,7,17 6,0,9 4,14,3 10,14,7 2,9,17 5,6,0 0,0,14
+5 TrapsRoom 8 17 14 23 1,9,17
+0 WaterBridgeEntranceRoom -13 16 -7 23 8,-7,22 9,-9,16
+1 WaterBridgeExitRoom 14 -4 20 4 1,14,3 10,17,4
+6 SacrificeRoom 2 -8 8 0 1,6,0
+3 WaterBridgeRoom -6 4 0 12 9,-6,10 1,0,9
+-1 TunnelRoom 2 17 8 23 1,7,17 8,2,22
+-1 TunnelRoom -7 21 2 25 7,2,22 3,-7,22
+-1 WalkwayRoom -11 9 -6 16 3,-9,16 6,-6,10 0,-6,15
+-1 WalkwayRoom 14 4 18 8 4,17,4 1,14,7
+next -5804157655921501445
+0 4 WATER 2
+3 StudyRoom -15 11 -8 19 9,-9,19 10,-9,11
+1 WaterBridgeExitRoom 16 8 23 16 12,19,8 8,16,10 5,22,16
+2 SewerPipeRoom -14 22 -8 30 9,-10,22
+0 WaterBridgeEntranceRoom -4 14 4 22 8,3,14 9,-4,21 4,-4,15
+8 SecretGardenRoom -8 11 -4 18 3,-4,15
+7 StorageRoom 21 16 29 22 1,22,16
+5 SewerPipeRoom -7 -2 0 4 8,0,2 7,-3,-2 11,-2,4
+6 LaboratoryRoom -4 -7 0 -2 6,-3,-2
+4 RingRoom 0 0 16 14 3,3,14 11,0,6 12,16,2 1,16,10 6,0,2
+-1 TunnelRoom -11 19 -4 22 3,-4,21 0,-9,19 2,-10,22
+-1 TunnelRoom -10 5 -3 11 0,-9,11 11,-3,7
+-1 TunnelRoom -3 4 0 9 10,-3,7 8,0,6 6,-2,4
+-1 TunnelRoom 16 -1 23 8 8,16,2 1,19,8
+next -2113927010679200884
+1 1 NONE 2
+4 WaterBridgeRoom 11 -1 18 6 7,11,0 6,16,6
+6 RunestoneRoom -4 22 3 29 3,-3,22
+5 CrystalPathRoom 12 13 18 19 6,15,13
+3 RingRoom -6 9 5 22 9,5,15 4,3,9 10,4,22 1,-3,22
+0 RegionDecoPatchEntranceRoom 0 0 6 9 7,6,3 3,3,9
+2 RingRoom 8 19 16 26 10,8,25
+1 WaterBridgeExitRoom 12 6 20 13 0,16,6 8,12,12 2,15,13
+-1 TunnelRoom 6 -1 11 4 4,6,3 0,11,0
+-1 TunnelRoom 8 11 12 19 6,12,12 9,8,14
+-1 TunnelRoom 5 13 8 18 8,8,14 3,5,15
+-1 TunnelRoom 3 22 8 29 3,4,22 5,8,25
+next 8651610483885872131
+1 2 NONE 2
+7 CryptRoom -13 1 -6 8 2,-9,1
+4 SewerPipeRoom 0 -6 8 0 2,0,-2 6,6,0
+1 RingExitRoom -11 -10 0 1 11,-3,1 1,0,-2 0,-9,1
+6 SacrificeRoom 8 30 15 36 12,14,30
+2 RegionDecoPatchRoom -3 12 3 19 10,3,17 6,2,12
+3 SuspiciousChestRoom 7 21 13 26 12,13,25 7,12,21
+5 SewerPipeRoom 0 0 9 12 8,9,8 4,2,12 11,0,3 1,6,0
+0 WaterBridgeEntranceRoom 10 13 18 21 9,17,13 10,10,16 12,16,21 5,12,21
+-1 TunnelRoom 9 4 14 9 6,9,8 9,14,8
+-1 TunnelRoom 14 7 20 13 8,14,8 7,17,13
+-1 TunnelRoom 3 13 10 18 7,10,16 4,3,17
+-1 TunnelRoom -6 1 0 5 6,0,3 2,-3,1
+-1 TunnelRoom 13 21 18 30 7,16,21 5,13,25 3,14,30
+next -3908973625633007238
+1 3 NONE 7
+6 SecretHoardRoom 16 5 23 12 3,16,10
+2 WaterBridgeRoom 14 -7 19 0 3,15,0
+3 RegionDecoPatchRoom -3 15 4 20 3,2,15
+4 RingRoom 0 0 16 15 7,16,14 4,6,15 9,1,0 5,6,0 1,15,0 2,2,15 0,16,10
+0 WaterBridgeEntranceRoom 5 15 13 24 8,13,20 3,6,15
+1 RegionDecoPatchExitRoom 5 -7 13 0 9,5,-1 3,6,0
+5 LibraryRoom 10 24 15 29 8,14,24
+-1 TunnelRoom 16 12 18 19 3,16,14 8,17,19
+-1 RingTunnelRoom 13 19 18 24 7,17,19 4,13,20 6,14,24
+-1 TunnelRoom -4 -3 5 0 3,1,0 5,5,-1
+next -742798794405467384
+1 4 WATER 3
+0 WaterBridgeEntranceRoom 10 -11 17 -3 9,10,-5 10,13,-3 4,10,-9
+4 RingRoom 0 0 11 13 9,5,0 5,11,8 11,5,13 14,0,2
+6 LaboratoryRoom -4 10 0 16 3,-3,16
+1 CircleBasinExitRoom -9 16 1 26 12,1,19 8,-5,16 2,-3,16 15,-3,26
+7 CrystalVaultRoom 4 -12 10 -6 0,10,-9
+2 WaterBridgeRoom 11 2 17 9 10,15,2 1,11,8
+5 RingRoom 1 21 9 27 12,4,21
+8 SecretGardenRoom -2 27 3 35 15,-2,31
+3 SuspiciousChestRoom -11 10 -4 16 3,-5,16 13,-8,10
+-1 TunnelRoom 4 -6 10 0 1,5,0 0,10,-5
+-1 TunnelRoom 12 -3 18 2 0,13,-3 5,15,2
+-1 TunnelRoom 2 13 10 16 1,5,13 12,3,16
+-1 TunnelRoom 1 16 6 21 11,3,16 3,1,19 6,4,21
+-1 BridgeRoom -10 4 -3 10 8,-8,10 14,-3,5
+-1 TunnelRoom -3 -1 0 6 13,-3,5 1,0,2
+-1 MazeConnectionRoom -6 26 -2 32 3,-3,26 7,-2,31
+next 4159924941570925432
+2 1 NONE 3
+4 WeakFloorRoom 2 15 9 20 2,6,15
+5 MagicWellRoom -4 -4 3 0 10,3,-3
+2 SewerPipeRoom 0 0 14 15 6,12,0 8,14,2 9,0,13 5,0,9 3,14,9 0,6,15 10,6,0
+3 SewerPipeRoom 14 5 26 15 2,14,9 8,16,5
+0 WaterBridgeEntranceRoom 17 -10 25 -2 6,17,-3 7,20,-2
+1 WaterBridgeExitRoom -8 5 0 12 9,-3,12 2,0,9
+-1 TunnelRoom 11 -5 17 0 2,12,0 4,17,-3 10,11,-4 8,16,0
+-1 TunnelRoom 17 -2 22 2 4,20,-2 8,17,1
+-1 TunnelRoom 14 0 17 5 7,17,1 2,14,2 3,16,5 6,16,0
+-1 RingBridgeRoom -6 12 0 18 2,0,13 5,-3,12
+-1 RingBridgeRoom 3 -7 11 0 2,6,0 1,3,-3 6,11,-4
+next 6371118364406617956
+2 2 NONE 1
+2 SewerPipeRoom -10 -18 5 -3 10,-10,-5 11,5,-9 5,-5,-3 15,-10,-7
+6 ToxicGasRoom -17 -17 -10 -11 15,-12,-11
+0 RegionDecoPatchEntranceRoom 0 0 7 8 8,2,8 13,4,0 7,7,7
+3 RingRoom -8 15 -1 22 14,-1,16 16,-1,18
+7 StatueRoom -1 21 5 26 16,1,21
+4 SewerPipeRoom -9 -3 -1 5 0,-5,-3
+1 WaterBridgeExitRoom -17 1 -9 10 9,-9,8 10,-14,1
+5 PitRoom 7 6 14 12 2,7,7
+-1 TunnelRoom -1 8 3 12 2,2,8 9,-1,11
+-1 BridgeRoom -9 7 -1 15 8,-1,11 6,-9,8 14,-1,14
+-1 RingTunnelRoom -18 -6 -10 1 6,-14,1 0,-10,-5 15,-14,-6
+-1 TunnelRoom 5 -11 9 -6 0,5,-9 12,6,-6
+-1 WalkwayRoom 5 -6 9 -2 11,6,-6 13,8,-2
+-1 TunnelRoom 3 -2 9 0 12,8,-2 2,4,0
+-1 TunnelRoom -1 12 5 17 9,-1,14 3,-1,16
+-1 TunnelRoom -19 -11 -10 -6 0,-10,-7 1,-12,-11 10,-14,-6
+-1 TunnelRoom -1 17 3 21 3,-1,18 4,1,21
+next 9101427510799465847
+2 3 NONE 1
+5 RingRoom -26 -15 -20 -7 2,-21,-7 10,-21,-15
+2 RegionDecoPatchRoom -17 -22 -9 -16 10,-17,-19 11,-9,-17
+1 RingExitRoom -27 -7 -15 4 3,-15,3 0,-21,-7
+3 RingRoom -15 2 -4 14 9,-4,11 2,-15,3 5,-5,2 6,-8,14 14,-4,4
+0 RingEntranceRoom 0 0 10 12 9,0,11 14,0,4 15,6,0 7,6,12
+7 SacrificeRoom -11 -6 -4 2 3,-5,2
+6 CrystalPathRoom -12 14 -4 21 3,-8,14
+8 SecretHoneypotRoom 2 12 9 18 4,6,12
+4 SewerPipeRoom 1 -12 9 -4 15,4,-4 13,1,-6
+-1 TunnelRoom -4 6 0 12 4,0,11 3,-4,11
+-1 TunnelRoom -22 -21 -17 -15 0,-21,-15 1,-17,-19
+-1 RingTunnelRoom -9 -19 -5 -14 1,-9,-17 12,-6,-14
+-1 TunnelRoom -7 -14 -1 -7 11,-6,-14 13,-2,-7
+-1 TunnelRoom -3 -7 1 0 12,-2,-7 14,-1,0 8,1,-6
+-1 TunnelRoom -4 0 0 5 13,-1,0 4,0,4 3,-4,4
+-1 TunnelRoom 1 -4 8 0 4,6,0 8,4,-4
+next 5648439090797840396
+2 4 NONE 10
+0 RingEntranceRoom 13 13 25 24 7,14,13 6,21,24 1,17,13 8,15,24 10,13,16
+5 LaboratoryRoom 16 7 24 13 0,17,13
+1 WaterBridgeExitRoom 4 -12 12 -4 11,4,-5 12,11,-4
+7 SecretSummoningRoom -7 7 0 13 7,0,8
+4 RingRoom -6 13 3 22 7,2,13
+6 CrystalVaultRoom -6 1 0 7 7,0,3
+3 SewerPipeRoom 16 24 23 33 0,21,24 8,16,30
+2 SewerPipeRoom 0 0 16 13 0,14,13 10,8,13 11,2,0 12,11,0 4,2,13 3,0,8 5,0,3
+-1 RingTunnelRoom 9 24 16 32 6,16,30 9,12,24 0,15,24
+-1 TunnelRoom 6 17 13 24 8,12,24 10,9,17
+-1 TunnelRoom 5 13 13 17 9,9,17 7,8,13 0,13,16
+-1 TunnelRoom -1 -8 4 0 7,2,0 2,4,-5
+-1 TunnelRoom 10 -4 13 0 2,11,-4 7,11,0
+next 5055955593282368710
+3 1 NONE 2
+2 RingRoom -21 3 -13 11 3,-15,11 9,-16,3
+0 RegionDecoPatchEntranceRoom 0 0 7 9 2,4,9 12,0,1 6,0,7
+3 RingRoom -6 9 5 19 1,4,9 8,-6,17 6,-2,9 7,-6,14
+1 WaterBridgeExitRoom -17 11 -11 19 8,-11,17 0,-15,11
+5 StripedRoom -8 -9 -3 -3 10,-8,-7 11,-4,-3
+6 SacrificeRoom -13 3 -6 11 13,-12,3
+4 SewerPipeRoom -6 3 0 9 2,-2,9 1,0,7
+7 GardenRoom -11 11 -6 16 2,-6,14
+-1 TunnelRoom -11 16 -6 23 2,-6,17 3,-11,17
+-1 TunnelRoom -18 -3 -15 3 0,-16,3 10,-16,-3 13,-15,2
+-1 TunnelRoom -17 -9 -8 -3 9,-16,-3 4,-8,-7
+-1 TunnelRoom -5 -3 0 -1 4,-4,-3 12,-3,-1
+-1 TunnelRoom -6 -1 0 3 11,-3,-1 1,0,1
+-1 RingBridgeRoom -15 -3 -9 3 9,-15,2 5,-12,3
+next -3606982846721212940
+3 2 GRASS 1
+3 PlantsRoom -3 -12 5 -6 7,0,-6 2,5,-10
+4 SewerPipeRoom 17 -1 33 15 8,19,-1 9,25,15 6,17,3
+1 RegionDecoPatchExitRoom 5 -11 13 -5 0,5,-10 8,13,-6
+0 WaterBridgeEntranceRoom 0 0 6 7 7,1,0 12,6,5 5,1,7
+5 TreasuryRoom 2 -5 9 0 7,2,-3
+2 SewerPipeRoom -2 7 6 15 3,1,7 12,6,9
+6 SecretRunestoneRoom 12 2 17 10 1,17,3
+-1 TunnelRoom -2 -6 2 0 3,1,0 0,0,-6 4,2,-3
+-1 WalkwayRoom 13 -7 21 -1 2,13,-6 1,19,-1
+-1 TunnelRoom 21 15 26 19 1,25,15 10,21,17
+-1 TunnelRoom 16 15 21 20 9,21,17 11,16,16
+-1 WalkwayRoom 9 10 16 17 10,16,16 12,10,10
+-1 TunnelRoom 6 2 12 10 11,10,10 3,6,5 5,6,9
+next -8107309751837606372
+3 3 CHASM 1
+1 WaterBridgeExitRoom 1 12 8 20 2,2,12 11,2,20
+4 SewerPipeRoom -7 11 0 20 11,-2,20 12,-2,11
+2 CircleBasinRoom 0 0 10 12 5,6,0 10,10,1 0,2,12 12,0,9 13,10,4
+3 PlantsRoom 14 -11 18 -7 8,16,-11 9,15,-7 4,14,-9
+5 LaboratoryRoom 10 -11 14 -7 3,14,-9
+0 CircleBasinEntranceRoom 0 -12 10 0 2,6,0 7,6,-12
+6 StorageRoom 10 7 17 13 13,11,7
+-1 RingBridgeRoom 5 -19 13 -12 5,6,-12 8,13,-16
+-1 TunnelRoom 13 -17 18 -11 7,13,-16 3,16,-11
+-1 TunnelRoom 11 -7 17 -2 3,15,-7 10,13,-2
+-1 TunnelRoom 10 -2 19 2 9,13,-2 2,10,1
+-1 RingTunnelRoom -4 20 4 26 0,2,20 1,-2,20
+-1 TunnelRoom -5 6 0 11 1,-2,11 2,0,9
+-1 TunnelRoom 10 3 16 7 2,10,4 6,11,7
+next -904595403195486889
+3 4 NONE 5
+7 SecretWellRoom -6 34 2 39 5,-4,34
+5 PoolRoom 2 34 7 41 5,5,34
+0 CircleBasinEntranceRoom 0 0 10 12 8,10,1 12,0,11 7,6,12 3,10,4
+3 SewerPipeRoom 10 2 18 10 8,12,2 9,14,10 2,10,4
+1 WaterBridgeExitRoom 9 14 15 22 9,14,14 5,9,21 7,9,15
+2 SewerPipeRoom -8 19 9 34 4,9,21 10,-6,19 0,-4,34 1,5,34 6,9,29
+6 StatueRoom 9 23 15 31 5,9,29
+4 SewerPipeRoom 0 12 9 18 2,6,12 4,9,15
+-1 TunnelRoom 10 0 13 2 2,10,1 3,12,2
+-1 TunnelRoom 13 10 15 14 3,14,10 4,14,14
+-1 BridgeRoom -8 12 -5 19 5,-6,19 11,-6,12
+-1 TunnelRoom -9 6 -4 12 10,-6,12 12,-4,8
+-1 RingTunnelRoom -4 3 0 12 11,-4,8 2,0,11
+next 1598177159007029769
+4 1 NONE 4
+2 StudyRoom -7 -13 -1 -4 4,-7,-8 12,-1,-8 11,-6,-4
+6 RunestoneRoom 16 7 23 13 8,18,13
+5 SewerPipeRoom 4 13 13 21 8,13,15 9,4,15 3,10,13
+0 RegionDecoPatchEntranceRoom 9 6 16 13 7,9,8 8,15,13 2,10,13
+1 WaterBridgeExitRoom -14 -13 -7 -4 11,-8,-4 0,-7,-8
+3 RegionDecoPatchRoom 13 16 20 23 8,19,16
+7 GardenRoom 9 0 17 6 7,9,1
+4 PlatformRoom 0 0 9 9 3,9,8 9,1,9 10,0,4 13,8,0 6,9,1
+-1 WalkwayRoom 13 13 20 16 3,15,13 2,13,15 5,19,16 1,18,13
+-1 TunnelRoom -4 9 4 16 2,4,15 7,1,9
+-1 TunnelRoom -4 -1 0 5 7,0,4 11,-4,0
+-1 BridgeRoom -9 -4 -4 2 10,-4,0 4,-8,-4 0,-6,-4
+-1 TunnelRoom -1 -10 5 -1 0,-1,-8 13,5,-2
+-1 TunnelRoom 5 -3 11 0 12,5,-2 7,8,0
+next -360510191601989239
+4 2 NONE 1
+0 WaterBridgeEntranceRoom 0 0 8 8 8,0,6 4,8,2 6,7,8
+4 FissureRoom -10 4 -4 9 8,-4,8 9,-10,5 12,-5,4
+2 RingRoom -1 -13 10 -3 11,-1,-7 4,9,-3
+3 RegionDecoPatchRoom -7 -6 -1 0 12,-4,0 10,-5,-6
+5 WaterBridgeRoom 8 -3 16 3 2,9,-3 0,8,2
+1 WaterBridgeExitRoom -18 -8 -10 0 9,-11,0 10,-10,-7
+6 CryptRoom 4 8 12 13 0,7,8
+7 LibraryRoom -6 9 -2 18 8,-3,9
+-1 TunnelRoom -4 4 0 9 0,0,6 1,-4,8 7,-3,9 12,-3,4
+-1 WalkwayRoom -16 0 -10 6 1,-10,5 5,-11,0
+-1 TunnelRoom -10 -12 -4 -6 5,-10,-7 11,-4,-8 3,-5,-6
+-1 TunnelRoom -4 -13 -1 -6 10,-4,-8 2,-1,-7
+-1 TunnelRoom -7 0 -1 4 1,-5,4 3,-4,0 8,-3,4
+next -6104374557271194777
+4 3 NONE 1
+8 LaboratoryRoom 1 -7 10 0 2,5,0
+7 PlantsRoom 22 11 26 17 14,26,13 4,22,15 6,25,11
+0 CircleBasinEntranceRoom 0 0 12 12 11,11,0 16,9,12 0,5,0 15,11,12
+10 SecretHoardRoom 33 10 40 15 8,37,10
+3 SuspiciousChestRoom 14 13 22 18 1,22,15 15,14,17 17,15,13
+9 StatueRoom 3 16 10 22 16,8,16
+4 SuspiciousChestRoom 22 6 26 11 17,22,8 1,25,11 9,23,6
+6 RegionDecoPatchRoom 28 -6 35 0 13,28,-4 8,31,0
+1 RingExitRoom 27 0 38 10 7,31,0 14,28,10 3,37,10
+5 RingRoom 15 -3 24 6 12,17,-3 6,23,6 17,21,6
+2 WaterBridgeRoom 19 -10 24 -3 12,19,-7 13,24,-7
+-1 TunnelRoom 10 -6 14 0 2,11,0 12,14,-4
+-1 TunnelRoom 14 -8 19 -3 11,14,-4 10,19,-7 9,17,-3
+-1 RingTunnelRoom 24 -10 28 -2 10,24,-7 7,28,-4
+-1 WalkwayRoom 26 10 29 15 8,28,10 1,26,13
+-1 BridgeRoom 10 12 14 20 4,14,17 16,10,14 2,11,12
+-1 TunnelRoom 2 12 10 16 15,10,14 2,9,12 5,8,16
+-1 TunnelRoom 14 6 22 13 4,15,13 6,22,8 9,21,6
+next -1029394983247367989
+4 4 LARGE 10
+1 RegionDecoPatchExitRoom -9 6 0 14 11,0,9 16,-9,13 10,-6,14 19,0,11
+8 RingRoom 6 17 14 26 19,8,17
+0 RegionDecoPatchEntranceRoom 12 -3 19 5 11,12,2 13,19,0 20,12,-1
+2 SewerPipeRoom 20 2 26 10 13,22,2 14,20,8 22,26,6
+10 CrystalPathRoom 19 -9 28 -2 13,23,-2
+12 SecretRunestoneRoom -14 -5 -9 1 7,-12,1
+11 MagicWellRoom 24 -2 32 2 22,30,2
+6 SewerPipeRoom -17 1 -9 8 16,-11,8 17,-9,3 5,-12,1
+3 SewerPipeRoom -1 -11 7 -2 20,7,-7 12,-1,-5
+4 SewerPipeRoom -6 23 4 34 21,-3,23
+7 SewerPipeRoom -10 14 -4 21 0,-6,14 21,-4,18
+5 CircleBasinRoom 0 0 12 10 2,12,2 15,12,8 0,0,9 18,0,2 19,1,10 20,9,0
+9 PoolRoom -9 -10 -1 -2 8,-1,-5
+-1 RingTunnelRoom 19 -2 24 2 2,19,0 3,22,2 4,23,-2
+-1 TunnelRoom 15 6 20 10 3,20,8 15,15,8
+-1 TunnelRoom 12 7 15 10 14,15,8 11,12,8
+-1 TunnelRoom -14 8 -9 14 0,-9,13 7,-11,8
+-1 TunnelRoom -9 -2 -4 5 7,-9,3 18,-4,-1
+-1 RingTunnelRoom -4 -2 0 4 17,-4,-1 11,0,2
+-1 TunnelRoom 0 10 9 17 11,1,10 1,8,17 0,0,11
+-1 RingTunnelRoom 7 -8 12 0 11,9,0 8,7,-7 2,12,-1
+-1 TunnelRoom -4 17 3 23 10,-4,18 9,-3,23
+-1 TunnelRoom 26 2 31 9 3,26,6 6,30,2
+next 4653730170897485995
+5 1 NONE 9
+5 LibraryRoom 19 -13 25 -6 3,23,-6
+3 SewerPipeRoom -5 -12 7 0 4,5,0 7,7,-10 2,7,-3
+4 SewerPipeRoom 7 -6 14 0 1,7,-3
+1 RegionDecoPatchExitRoom 17 -6 24 2 8,18,-6 9,20,2 0,23,-6
+0 RegionDecoPatchEntranceRoom 0 0 8 6 1,5,0 5,8,3
+2 SewerPipeRoom 8 0 15 8 9,15,4 4,8,3 6,10,8
+6 MagicWellRoom 6 8 12 13 5,10,8
+-1 TunnelRoom 7 -13 13 -8 1,7,-10 8,13,-9
+-1 TunnelRoom 13 -11 19 -6 7,13,-9 3,18,-6
+-1 TunnelRoom 15 2 23 6 3,20,2 5,15,4
+next 2417070319782629613
+5 2 NONE 3
+7 PoolRoom -15 18 -9 24 6,-9,19
+5 PlantsRoom 0 0 12 11 9,8,11 12,0,9 4,5,0 15,12,2
+4 StripedRoom 12 -7 17 0 14,16,-7 15,13,0
+6 CrystalVaultRoom 8 24 14 30 8,8,28
+1 WaterBridgeExitRoom 3 -9 9 0 1,5,0 13,7,-9
+2 RingRoom 2 18 11 24 9,9,18 8,7,24 7,4,18
+3 SewerPipeRoom -9 16 0 24 10,-2,24 11,-7,16 0,-9,19
+8 SecretLaboratoryRoom 0 11 5 18 5,4,18
+0 WaterBridgeEntranceRoom -1 24 8 32 5,7,24 10,-1,28 3,8,28
+-1 TunnelRoom 5 11 10 18 1,8,11 5,9,18
+-1 TunnelRoom -7 24 -1 29 8,-1,28 6,-2,24
+-1 RingBridgeRoom -8 11 0 16 6,-7,16 12,-3,11
+-1 TunnelRoom -4 6 0 11 11,-3,11 1,0,9
+-1 TunnelRoom 5 -13 11 -9 4,7,-9 14,11,-11
+-1 TunnelRoom 11 -13 18 -7 13,11,-11 2,16,-7
+-1 WalkwayRoom 12 0 19 6 2,13,0 1,12,2
+next 3891433128319065602
+5 3 NONE 2
+3 SewerPipeRoom 1 14 9 22 13,7,14 8,1,16 3,9,20
+9 SecretHoneypotRoom 9 3 16 9 9,9,4
+0 RegionDecoPatchEntranceRoom -2 -7 5 0 9,2,0 10,3,-7 16,-2,-1 4,1,-7
+7 LaboratoryRoom 9 18 16 25 0,9,20
+5 StudyRoom -5 -14 2 -7 10,2,-13 2,1,-7
+4 WaterBridgeRoom -9 7 0 12 14,-7,12 15,0,11
+8 RunestoneRoom -9 -7 -2 -2 16,-4,-2
+2 RegionDecoPatchRoom 6 -14 12 -8 10,6,-13 11,10,-8
+1 WaterBridgeExitRoom -7 15 1 21 0,1,16 14,-6,15
+6 SewerPipeRoom 0 0 9 7 2,2,0 12,9,2 13,7,7 15,5,7 1,9,4
+-1 TunnelRoom 2 -15 6 -7 2,3,-7 7,6,-13 4,2,-13
+-1 TunnelRoom 9 -8 12 -5 7,10,-8 12,10,-5
+-1 TunnelRoom 9 -5 12 3 11,10,-5 9,9,2
+-1 WalkwayRoom 6 7 9 14 9,7,7 0,7,14 15,6,13
+-1 TunnelRoom -9 12 0 15 8,-6,15 5,-7,12
+-1 TunnelRoom 0 7 6 14 5,0,11 9,5,7 13,6,13
+-1 TunnelRoom -6 -2 -2 6 2,-2,-1 6,-4,-2
+next 7597586328171949801
+5 4 NONE 1
+2 CircleBasinRoom 0 0 12 12 6,12,10 9,5,12 10,0,1 3,8,0 2,11,12
+1 WaterBridgeExitRoom -2 -9 5 -3 10,-1,-3 3,5,-5
+5 GardenRoom 10 12 14 19 0,11,12
+3 CircleBasinRoom 5 -12 15 0 1,5,-5 0,8,0
+0 CircleBasinEntranceRoom 14 12 24 22 6,16,12 5,15,22
+4 RegionDecoPatchRoom 10 22 16 27 4,15,22 7,10,23
+-1 RingTunnelRoom 12 6 17 12 0,12,10 4,16,12
+-1 TunnelRoom 6 20 10 25 5,10,23 8,7,20
+-1 TunnelRoom 3 15 8 20 7,7,20 9,4,15
+-1 TunnelRoom 2 12 9 15 8,4,15 0,5,12
+-1 TunnelRoom -5 -3 0 2 0,0,1 1,-1,-3
+next 9046671263917154979
+6 1 NONE 7
+3 SewerPipeRoom 9 12 17 19 1,12,12 10,9,17
+1 RegionDecoPatchExitRoom 11 5 19 12 4,11,8 0,12,12 2,13,5
+5 CrystalVaultRoom 11 -1 17 5 1,13,5
+0 WaterBridgeEntranceRoom -15 0 -8 7 6,-8,6 7,-13,0
+2 SewerPipeRoom 0 0 11 12 6,0,5 9,8,0 1,11,8 10,5,12 5,2,0
+4 SewerPipeRoom -5 -10 5 0 8,-5,-2 9,5,-2 4,2,0
+-1 TunnelRoom -8 3 0 10 4,0,5 3,-8,6
+-1 TunnelRoom -18 -3 -12 0 3,-13,0 8,-12,-2
+-1 WalkwayRoom -12 -3 -5 -1 7,-12,-2 5,-5,-2
+-1 TunnelRoom 5 -4 11 0 5,5,-2 4,8,0
+-1 RingTunnelRoom 1 12 9 19 0,9,17 4,5,12
+next -9187737628379906549
+6 2 GRASS 2
+1 RingExitRoom -1 20 10 31 10,9,20 11,-1,30 5,4,20 7,1,31
+7 CrystalPathRoom 0 -8 7 0 6,7,-4
+2 SewerPipeRoom 0 0 15 14 6,13,0 9,15,6 10,7,14 13,0,9 14,15,10
+6 MagicalFireRoom 15 13 21 20 14,20,13
+5 SewerPipeRoom -8 11 0 19 12,-6,19 13,-3,11
+3 BurnedRoom 0 14 5 20 0,4,20
+0 RegionDecoPatchEntranceRoom 7 -9 14 0 2,13,0 8,14,-2 1,7,-4
+8 SecretArtilleryRoom -1 31 5 37 0,1,31
+4 SewerPipeRoom 14 -6 21 0 6,14,-2 9,18,0
+-1 TunnelRoom 15 0 20 8 8,18,0 2,15,6
+-1 TunnelRoom 5 14 11 20 2,7,14 0,9,20
+-1 TunnelRoom -4 27 -1 34 0,-1,30 12,-3,27
+-1 TunnelRoom -8 19 -2 27 11,-3,27 4,-6,19
+-1 WalkwayRoom -5 6 0 11 4,-3,11 2,0,9
+-1 TunnelRoom 15 8 22 13 2,15,10 3,20,13
+next 1091941191449417993
+6 3 TRAPS 2
+3 FissureRoom 0 0 11 11 9,0,3 12,2,0 13,11,10 6,4,11 14,0,8
+1 WaterBridgeExitRoom 9 11 18 18 13,14,11 6,9,17
+7 LaboratoryRoom -14 4 -9 10 3,-13,4
+0 RingEntranceRoom -20 -7 -9 4 9,-9,3 10,-14,-7 7,-9,-4 2,-13,4
+8 LibraryRoom -2 18 6 23 15,-2,20
+5 RingRoom -3 -10 4 -3 11,-3,-8 12,3,-3
+4 RingRoom 2 11 9 18 1,9,17 0,4,11
+6 RingRoom -9 -6 -3 2 3,-9,-4
+2 WaterBridgeRoom -5 12 2 17 14,-3,12 15,-3,17
+-1 TunnelRoom -9 2 0 7 0,0,3 3,-9,3
+-1 TunnelRoom -15 -15 -7 -7 3,-14,-7 11,-7,-10
+-1 WalkwayRoom -7 -13 -3 -7 10,-7,-10 5,-3,-8
+-1 TunnelRoom -1 -3 6 0 5,3,-3 0,2,0
+-1 TunnelRoom 11 7 20 11 0,11,10 1,14,11
+-1 TunnelRoom -4 7 0 12 0,0,8 8,-3,12
+-1 TunnelRoom -7 17 -2 22 8,-3,17 4,-2,20
+next -3311810863797014333
+6 4 SECRETS 1
+0 WaterBridgeEntranceRoom 10 2 18 9 2,10,6 1,16,9
+4 SewerPipeRoom 11 9 18 16 0,16,9 8,11,13
+3 CircleBasinRoom 0 0 10 12 0,10,6 8,9,12 9,0,9 7,8,0 3,6,12 12,0,1
+6 SecretHoneypotRoom 1 12 7 19 2,6,12
+7 SecretLarderRoom -16 -11 -8 -3 5,-14,-3
+1 RegionDecoPatchExitRoom -16 -3 -8 4 10,-12,4 11,-8,-2 4,-14,-3
+5 StatueRoom -8 1 -4 5 12,-4,4
+2 RingRoom -4 -13 9 0 11,-4,-2 2,8,0 12,-1,0
+-1 TunnelRoom 7 12 11 20 1,11,13 2,9,12
+-1 TunnelRoom -8 5 0 12 2,0,9 10,-8,7
+-1 TunnelRoom -15 4 -8 9 9,-8,7 5,-12,4
+-1 TunnelRoom -8 -4 -4 1 5,-8,-2 7,-4,-2
+-1 RingTunnelRoom -4 0 0 5 7,-1,0 6,-4,4 2,0,1
+next -6883199065361644157
+7 1 NONE 2
+6 StudyRoom 0 0 9 12 2,0,5 11,8,0 12,9,11 6,1,12 14,0,11
+5 SewerPipeRoom -16 3 -9 10 13,-11,3
+0 WaterBridgeEntranceRoom -7 -1 0 6 0,0,5 9,-6,-1
+2 SewerPipeRoom 2 -8 10 -2 10,2,-6 11,8,-2
+4 StudyRoom -15 -13 -7 -5 10,-7,-9 13,-12,-5
+8 MagicWellRoom -5 -5 2 -1 9,-5,-4
+3 SewerPipeRoom -3 12 4 21 8,4,17 0,1,12
+7 ArmoryRoom -9 12 -3 19 14,-6,12
+1 WaterBridgeExitRoom 4 15 11 22 12,10,15 6,4,17
+-1 TunnelRoom -8 -5 -5 -1 2,-6,-1 10,-6,-5 5,-5,-4
+-1 BridgeRoom -7 -12 2 -5 9,-6,-5 3,2,-6 4,-7,-9
+-1 TunnelRoom 7 -2 10 0 3,8,-2 0,8,0
+-1 TunnelRoom 9 10 15 15 0,9,11 8,10,15
+-1 TunnelRoom -15 -5 -8 3 4,-12,-5 1,-11,3
+-1 TunnelRoom -7 8 0 12 0,0,11 7,-6,12
+next -9035675053725588419
+7 2 NONE 1
+2 RingRoom 0 0 9 7 9,9,4 12,3,7 7,0,4 14,4,0
+0 WaterBridgeEntranceRoom 18 5 24 12 6,18,6 10,21,12 4,22,5
+7 RunestoneRoom 8 17 15 23 8,12,17
+1 RegionDecoPatchExitRoom -14 -3 -8 3 7,-8,1 5,-11,-3
+8 TrapsRoom 18 -1 24 5 1,22,5
+5 RingRoom -13 -9 -5 -3 3,-11,-3 13,-5,-4
+3 RegionDecoPatchRoom 13 2 18 9 9,13,4 1,18,6
+6 SewerPipeRoom -8 -1 0 6 0,0,4 3,-8,1
+4 SuspiciousChestRoom 10 10 18 17 10,18,13 11,10,11 2,12,17
+-1 TunnelRoom 9 3 13 5 0,9,4 6,13,4
+-1 TunnelRoom 18 12 22 15 1,21,12 8,18,13
+-1 TunnelRoom 5 9 10 15 8,10,11 12,5,12
+-1 TunnelRoom 0 7 5 14 11,5,12 0,3,7
+-1 TunnelRoom -5 -9 1 -1 5,-5,-4 14,1,-4
+-1 TunnelRoom 1 -8 8 0 13,1,-4 0,4,0
+next 164341522978932314
+7 3 SECRETS 2
+8 SecretMazeRoom 12 -5 28 10 3,12,4
+9 SecretGardenRoom -4 24 2 29 15,2,26
+6 LaboratoryRoom 3 29 10 36 4,10,33
+4 CircleBasinRoom 0 0 12 12 10,11,12 11,2,12 8,1,0 14,5,0 0,12,4
+0 RingEntranceRoom 10 21 22 34 10,12,21 6,10,24 15,10,26 2,10,33
+2 RegionDecoPatchRoom 14 13 19 21 10,14,17
+3 StudyRoom 3 18 10 25 4,10,24 11,5,18
+7 SentryRoom -10 17 -2 24 16,-2,21
+1 RegionDecoPatchExitRoom -5 -9 2 0 3,1,0 12,-4,-9
+5 SewerPipeRoom 2 -9 9 -3 13,5,-9 14,6,-3
+-1 TunnelRoom 10 12 14 21 3,11,12 4,12,21 5,14,17
+-1 WalkwayRoom -1 12 6 18 6,5,18 3,2,12 16,2,18
+-1 TunnelRoom -7 -16 -2 -9 8,-4,-9 13,-2,-10
+-1 TunnelRoom -2 -14 6 -9 12,-2,-10 9,5,-9
+-1 TunnelRoom 3 -3 8 0 9,6,-3 3,5,0
+-1 MazeConnectionRoom 2 25 10 27 4,10,26 1,2,26
+-1 RingTunnelRoom -2 18 3 24 11,2,18 7,-2,21
+next 6316268543139010522
+7 4 NONE 1
+1 RegionDecoPatchExitRoom 17 -6 23 1 10,17,0 11,22,1
+5 LibraryRoom 0 10 4 17 7,3,10
+2 StripedRoom 11 4 21 15 11,21,5 12,11,13 5,16,15 7,11,7
+7 SecretLibraryRoom -3 -7 5 0 7,3,0
+0 WaterBridgeEntranceRoom -7 8 0 17 7,0,9 8,-7,15 9,-7,10
+6 StatueRoom 11 15 19 20 2,16,15
+3 WaterBridgeRoom -7 1 0 7 9,-7,6 7,0,2
+4 RingRoom 0 0 11 10 4,0,9 6,0,2 10,11,1 12,6,10 1,3,10 3,3,0 2,11,7
+-1 TunnelRoom -13 11 -7 16 4,-7,15 9,-8,11
+-1 BridgeRoom -12 4 -7 11 8,-8,11 6,-7,6 4,-7,10
+-1 TunnelRoom 11 -2 17 2 7,11,1 0,17,0
+-1 BridgeRoom 21 1 28 6 0,22,1 2,21,5
+-1 TunnelRoom 4 10 11 19 2,11,13 7,6,10
+next 3095413705281598922
+8 1 NONE 7
+2 WaterBridgeRoom -4 11 1 19 13,-2,19 5,-3,11 2,1,15
+1 RegionDecoPatchExitRoom -2 23 5 31 12,5,30 13,-1,23 7,2,31
+4 SewerPipeRoom 1 11 7 19 0,1,15
+5 StripedRoom 9 22 16 28 11,14,22 12,10,28
+8 TreasuryRoom 16 20 24 25 8,22,20
+7 WaterBridgeRoom -7 4 0 11 0,-3,11 6,0,5
+0 RegionDecoPatchEntranceRoom 0 0 7 8 9,7,7 5,0,5
+9 CrystalChoiceRoom -3 31 5 39 1,2,31
+6 RingRoom 18 12 26 20 14,19,12 4,22,20
+3 SewerPipeRoom 7 5 15 12 6,7,7 10,13,12 14,15,10
+-1 TunnelRoom 9 12 18 17 9,13,12 11,14,17
+-1 TunnelRoom 12 17 15 22 10,14,17 3,14,22
+-1 TunnelRoom 5 28 12 33 3,10,28 1,5,30
+-1 TunnelRoom -4 19 2 23 1,-1,23 0,-2,19
+-1 BridgeRoom 15 9 21 12 9,15,10 8,19,12
+next 6692494375832819343
+8 2 CHASM 2
+0 WaterBridgeEntranceRoom 6 -8 14 -1 7,6,-3 8,10,-1
+3 WaterBridgeRoom 9 4 14 10 5,9,8 4,13,10 8,10,4
+1 WaterBridgeExitRoom -4 10 4 18 10,4,16 6,-2,10 9,4,13
+5 MagicalFireRoom -10 17 -4 26 11,-7,17
+6 RunestoneRoom 12 10 17 18 1,13,10
+2 SewerPipeRoom 0 0 9 10 7,3,0 8,9,2 9,6,10 6,0,7 1,9,8
+4 SewerPipeRoom -9 3 0 10 2,-2,10 5,0,7 11,-6,10
+-1 TunnelRoom 0 -6 6 0 5,3,0 0,6,-3
+-1 TunnelRoom 9 -1 13 4 0,10,-1 5,9,2 1,10,4
+-1 TunnelRoom 4 10 11 15 5,6,10 10,5,15 2,4,13
+-1 TunnelRoom 4 15 6 20 9,5,15 2,4,16
+-1 TunnelRoom -10 10 -4 17 6,-6,10 3,-7,17
+next -547200994161811223
+8 3 DARK 2
+2 WaterBridgeRoom 6 -7 14 0 9,6,-3 2,7,0
+7 SacrificeRoom 14 -6 20 1 14,18,1
+0 WaterBridgeEntranceRoom 0 0 8 7 9,4,0 13,4,7 0,7,0 15,8,6
+1 RegionDecoPatchExitRoom 10 -15 17 -9 8,10,-10 10,17,-10
+3 CircleBasinRoom 10 5 22 17 6,21,5 12,10,13 5,14,17 15,10,10
+8 SecretChestChasmRoom 11 17 19 25 4,14,17
+5 RegionDecoPatchRoom 20 -2 24 5 11,22,-2 4,21,5 14,20,3
+6 LaboratoryRoom 8 1 16 5 15,9,5
+4 RegionDecoPatchRoom 2 -11 10 -7 9,3,-7 3,10,-10
+-1 BridgeRoom 1 -7 6 0 2,4,0 8,3,-7 0,6,-3
+-1 TunnelRoom 17 -14 24 -7 3,17,-10 11,22,-7
+-1 TunnelRoom 20 -7 26 -2 10,22,-7 6,22,-2
+-1 TunnelRoom 3 11 10 17 4,10,13 13,7,11 15,9,11
+-1 TunnelRoom 3 7 8 11 12,7,11 2,4,7 15,8,10
+-1 TunnelRoom 16 1 20 4 6,20,3 1,18,1
+-1 TunnelRoom 8 5 10 11 13,8,10 7,9,5 4,10,10 12,9,11 2,8,6
+next 5240829908051457628
+8 4 GRASS 1
+8 CryptRoom -4 7 0 13 6,-2,7
+2 FissureRoom 11 -8 18 0 15,13,-8 16,13,0
+6 SewerPipeRoom 0 0 11 9 10,6,9 6,0,3 9,2,0 16,11,6
+4 RingRoom 2 12 9 18 10,6,12 11,3,18 5,2,17
+9 SecretArtilleryRoom -4 -12 3 -5 7,3,-9
+7 PoolRoom -3 13 2 18 3,2,17
+3 SewerPipeRoom -9 1 0 7 13,-6,7 2,0,3 0,-2,7
+1 RegionDecoPatchExitRoom 3 -13 10 -4 9,4,-4 14,10,-12 4,3,-9
+0 RegionDecoPatchEntranceRoom -11 18 -2 25 11,-2,19 12,-4,18
+5 WaterBridgeRoom 1 -4 9 0 2,2,0 7,4,-4
+-1 TunnelRoom 5 9 7 12 2,6,9 3,6,12
+-1 TunnelRoom -2 18 4 27 3,3,18 8,-2,19
+-1 WalkwayRoom -12 13 -3 18 8,-4,18 13,-7,13
+-1 TunnelRoom -8 7 -4 13 12,-7,13 6,-6,7
+-1 TunnelRoom 10 -15 17 -11 7,10,-12 15,13,-11
+-1 TunnelRoom 12 -11 18 -8 14,13,-11 1,13,-8
+-1 TunnelRoom 11 0 15 7 1,13,0 2,11,6
+next 6687660080903000421
+9 1 NONE 2
+6 StorageRoom -2 8 4 15 3,4,11
+7 StatueRoom -10 9 -4 16 15,-7,16
+0 WaterBridgeEntranceRoom 0 0 8 8 3,6,8 14,0,3
+4 PlantsRoom 4 8 10 15 2,6,8 8,8,15 0,4,11
+2 RingRoom -2 19 7 27 8,5,19 9,-2,26
+3 RegionDecoPatchRoom -18 -1 -11 5 7,-17,5 12,-11,2
+1 RegionDecoPatchExitRoom -14 22 -8 29 9,-8,24 10,-14,23
+5 WaterBridgeRoom -23 5 -16 13 11,-22,13 5,-17,5
+-1 TunnelRoom 2 15 11 19 3,8,15 4,5,19
+-1 TunnelRoom -8 23 -2 29 4,-2,26 6,-8,24 15,-7,23
+-1 RingBridgeRoom -21 18 -14 24 6,-14,23 11,-18,18
+-1 TunnelRoom -23 13 -17 18 10,-18,18 7,-22,13
+-1 TunnelRoom -11 -4 -7 3 5,-11,2 13,-7,-1
+-1 TunnelRoom -7 -3 -2 4 12,-7,-1 14,-2,2
+-1 BridgeRoom -2 0 0 4 13,-2,2 2,0,3
+-1 TunnelRoom -8 16 -4 23 9,-7,23 1,-7,16
+next 4714763877353863322
+9 2 DARK 11
+4 AquariumRoom -10 -12 -2 -6 4,-8,-6 12,-2,-8
+3 WaterBridgeRoom 16 15 23 20 9,23,17 10,16,19
+5 ArmoryRoom 4 13 9 21 6,7,13
+7 SecretRunestoneRoom 16 -1 24 5 6,16,2
+1 RingExitRoom -15 -6 -5 3 11,-5,2 0,-8,-6
+6 TrapsRoom -2 -5 4 0 15,-2,-1
+2 SewerPipeRoom 0 0 16 13 7,16,6 10,10,13 11,0,3 14,9,0 2,7,13 3,16,2
+0 RegionDecoPatchEntranceRoom 16 5 25 13 6,16,6 8,25,12
+-1 TunnelRoom 25 11 31 16 7,25,12 9,26,16
+-1 TunnelRoom 23 16 28 21 8,26,16 1,23,17
+-1 TunnelRoom 9 13 16 22 1,16,19 6,10,13
+-1 TunnelRoom -5 1 0 8 6,0,3 4,-5,2 15,-4,1
+-1 TunnelRoom -2 -9 5 -5 0,-2,-8 13,5,-6
+-1 TunnelRoom 5 -7 11 -3 12,5,-6 14,8,-3
+-1 TunnelRoom 5 -3 12 0 13,8,-3 6,9,0
+-1 TunnelRoom -5 -3 -2 1 11,-4,1 5,-2,-1
+next 3661741467125422044
+9 3 NONE 6
+2 RegionDecoPatchRoom 1 18 7 24 12,6,18 2,7,19
+4 SewerPipeRoom 0 0 10 13 7,0,5 10,6,0 4,10,8 12,6,13 13,2,13 6,0,10
+3 WaterBridgeRoom 7 14 15 20 11,15,19 12,7,17 0,7,19
+7 WeakFloorRoom -5 15 1 22 13,0,15
+1 RegionDecoPatchExitRoom 10 6 19 14 1,10,8 11,18,14
+5 RingRoom -3 -8 5 0 9,-3,-7 10,5,-1
+6 LaboratoryRoom -6 8 0 13 1,0,10
+0 RegionDecoPatchEntranceRoom -7 1 0 8 1,0,5 8,-7,2
+-1 WalkwayRoom -10 -2 -7 3 7,-7,2 9,-8,-2
+-1 TunnelRoom -9 -8 -3 -2 8,-8,-2 5,-3,-7
+-1 BridgeRoom 5 -5 10 0 5,5,-1 1,6,0
+-1 TunnelRoom 15 14 22 20 4,18,14 2,15,19
+-1 WalkwayRoom 5 13 7 18 2,7,17 1,6,13 0,6,18
+-1 TunnelRoom -1 13 3 15 1,2,13 3,0,15
+next -8760597914412383479
+9 4 NONE 2
+7 GardenRoom -5 32 4 39 11,4,34
+3 SewerPipeRoom 4 11 11 18 9,9,11 7,4,14
+0 WaterBridgeEntranceRoom 0 0 8 8 9,8,4 5,0,3
+8 SecretArtilleryRoom -9 -5 0 2 5,-2,2
+5 PitRoom 4 18 10 25 8,4,23
+2 CircleBasinRoom -10 2 0 12 10,-7,12 2,0,3 3,-2,2
+6 RunestoneRoom 11 11 20 17 9,12,11
+1 RegionDecoPatchExitRoom -5 12 4 21 1,4,14 10,-5,13 8,-3,21
+4 SewerPipeRoom -6 21 4 32 7,-3,21 11,4,30 4,4,23
+-1 TunnelRoom 8 3 14 11 2,8,4 1,9,11 6,12,11
+-1 TunnelRoom -12 12 -5 15 7,-5,13 5,-7,12
+-1 TunnelRoom 4 29 11 35 8,4,30 0,4,34
+next 7487818384320456368
+10 1 NONE 8
+2 WaterBridgeRoom 17 13 24 21 10,22,13 11,19,21 6,17,15
+0 RegionDecoPatchEntranceRoom 0 0 9 7 8,5,0 14,7,7 15,9,6
+1 WaterBridgeExitRoom 19 -1 26 7 7,20,-1 10,22,7
+3 SewerPipeRoom 10 -4 16 5 15,13,5
+4 WaterBridgeRoom 10 -14 16 -6 9,10,-7 7,16,-7
+5 WaterBridgeRoom 7 20 14 27 11,14,22 12,10,20
+7 SacrificeRoom 11 12 17 20 0,17,15
+6 SewerPipeRoom 16 -10 23 -1 4,16,-7 2,20,-1
+-1 TunnelRoom 3 -3 7 0 1,5,0 9,6,-3
+-1 TunnelRoom 4 -8 10 -3 8,6,-3 4,10,-7
+-1 RingBridgeRoom 19 7 25 13 2,22,7 0,22,13
+-1 TunnelRoom 14 21 21 23 0,19,21 5,14,22
+-1 TunnelRoom 2 13 11 20 5,10,20 13,5,13
+-1 TunnelRoom 3 9 8 13 12,5,13 14,7,9
+-1 WalkwayRoom 3 7 8 9 13,7,9 1,7,7
+-1 TunnelRoom 9 5 14 12 1,9,6 3,13,5
+next 4192131825504458275
+10 2 CHASM 6
+1 RegionDecoPatchExitRoom 21 -11 29 -3 10,21,-7 2,24,-3
+7 ToxicGasRoom 14 11 21 20 8,14,13
+4 RingRoom 22 -3 35 8 0,24,-3 11,22,7 3,22,4 6,25,8
+3 WaterBridgeRoom 13 -2 22 6 2,22,4
+2 RingRoom 3 -7 11 0 5,4,0 9,11,-6
+0 WaterBridgeEntranceRoom 0 0 7 8 4,4,0 12,6,8
+6 TreasuryRoom 22 8 28 17 2,25,8
+8 SecretLaboratoryRoom 7 0 13 4 13,9,4
+5 SewerPipeRoom 7 7 14 15 11,14,10 12,7,10 1,14,13 13,10,7
+-1 TunnelRoom 11 -9 15 -5 4,11,-6 10,15,-7
+-1 TunnelRoom 15 -11 21 -5 9,15,-7 0,21,-7
+-1 TunnelRoom 14 6 22 11 2,22,7 8,14,10
+-1 TunnelRoom 3 8 7 15 8,7,10 5,6,8
+-1 MazeConnectionRoom 7 4 13 7 8,10,7 7,9,4
+next 8887640394144103303
+10 3 SECRETS 1
+4 WaterBridgeRoom -20 -5 -12 4 11,-19,4 12,-12,-3 8,-12,2
+3 RingRoom 23 9 29 18 15,28,9 16,23,16
+8 StatueRoom 2 12 9 19 9,3,12
+7 MagicWellRoom -8 5 -3 10 7,-8,9
+6 RingRoom 12 -4 20 4 9,12,1 5,20,0
+1 WaterBridgeExitRoom 20 -4 27 4 4,20,0 15,27,3 18,21,4
+9 SecretHoardRoom 22 5 27 9 18,22,8
+0 CircleBasinEntranceRoom -18 6 -8 18 10,-8,11 11,-18,7 3,-8,9 8,-10,6
+2 StripedRoom -12 1 -8 6 12,-9,1 0,-12,2 7,-10,6
+5 CircleBasinRoom 0 0 12 12 10,0,11 14,0,1 4,12,1 17,12,11 2,3,12
+-1 TunnelRoom -8 10 0 14 9,0,11 7,-8,11
+-1 TunnelRoom -23 4 -18 8 7,-18,7 0,-19,4
+-1 TunnelRoom -12 -5 -8 1 0,-12,-3 13,-8,-2 8,-9,1
+-1 WalkwayRoom -8 -3 -3 2 12,-8,-2 14,-3,0
+-1 TunnelRoom -3 -2 0 5 13,-3,0 9,0,1
+-1 WalkwayRoom 27 2 32 9 5,27,3 1,28,9
+-1 TunnelRoom 20 12 23 18 1,23,16 17,20,13
+-1 RingBridgeRoom 12 10 20 15 16,20,13 9,12,11
+-1 MazeConnectionRoom 16 4 22 10 5,21,4 6,22,8
+next 4927583331443904533
+10 4 NONE 4
+2 CircleBasinRoom 19 -9 31 3 7,19,-4 10,20,3 1,20,-9
+7 SecretLibraryRoom 15 -16 21 -9 0,20,-9
+4 SewerPipeRoom 0 -7 8 0 4,3,0
+0 WaterBridgeEntranceRoom -12 0 -5 7 8,-6,7 9,-5,1
+3 CircleBasinRoom 0 0 10 12 8,0,8 9,0,1 7,10,3 12,10,7 2,3,0
+6 RunestoneRoom 19 8 27 15 10,20,8
+5 LaboratoryRoom 15 10 19 16 13,15,11
+1 RegionDecoPatchExitRoom 10 -5 19 4 4,10,3 0,19,-4
+-1 RingTunnelRoom -7 7 0 15 4,0,8 3,-6,7
+-1 TunnelRoom -5 -1 0 2 3,-5,1 4,0,1
+-1 TunnelRoom 19 3 25 8 0,20,3 11,19,7 5,20,8
+-1 TunnelRoom 15 6 19 10 10,19,7 12,15,7 13,15,9
+-1 TunnelRoom 10 6 15 8 11,15,7 4,10,7
+-1 TunnelRoom 10 8 15 12 11,15,9 6,15,11
+next 2067084018713034950
+11 1 NONE 3
+2 FissureRoom 4 14 11 18 4,10,14 8,5,18
+3 CircleBasinRoom -6 -10 6 0 11,-6,-1 6,1,0
+1 WaterBridgeExitRoom -7 18 2 25 8,2,19 9,-7,23 12,2,21
+6 ArmoryRoom 2 23 7 29 12,3,23
+5 SewerPipeRoom 5 7 12 14 6,7,7 0,10,14
+4 StripedRoom -17 12 -12 20 9,-13,20 10,-14,12
+0 WaterBridgeEntranceRoom 0 0 8 7 4,7,7 1,1,0 7,8,5
+7 LibraryRoom 8 -1 13 7 6,8,5
+-1 TunnelRoom 2 18 8 20 0,5,18 2,2,19
+-1 RingBridgeRoom -14 20 -7 26 2,-7,23 5,-13,20
+-1 TunnelRoom -15 5 -10 12 5,-14,12 11,-11,5
+-1 TunnelRoom -12 -2 -6 5 10,-11,5 1,-6,-1
+-1 TunnelRoom 2 20 7 23 2,2,21 3,3,23
+next -3434063163243644042
+11 2 CHASM 1
+8 CrystalPathRoom 14 13 21 20 16,14,16
+9 SecretSummoningRoom 4 -9 8 -5 17,6,-5
+2 MinefieldRoom 9 -11 16 -6 11,9,-10 15,10,-6
+7 WaterBridgeRoom -4 -11 4 -3 10,-3,-3 11,4,-10
+0 RegionDecoPatchEntranceRoom 0 0 8 8 10,0,2 14,8,7 15,8,1 17,6,0
+5 StudyRoom 15 -18 22 -11 12,15,-13 6,22,-14
+1 RegionDecoPatchExitRoom 22 -18 31 -9 5,22,-14 13,30,-9
+6 SewerPipeRoom 16 -9 24 -2 15,16,-4
+3 RingRoom 14 2 20 9 9,20,3 14,14,6 15,15,2
+4 RingRoom 20 -2 28 4 13,27,-2 8,20,3
+-1 TunnelRoom -6 -3 0 3 4,0,2 3,-3,-3
+-1 TunnelRoom 4 -13 9 -9 3,4,-10 12,9,-12 2,9,-10
+-1 TunnelRoom 9 -15 15 -11 11,9,-12 5,15,-13
+-1 TunnelRoom 26 -9 31 -2 6,30,-9 9,27,-2
+-1 TunnelRoom 8 5 14 11 8,14,6 4,8,7 16,13,11
+-1 TunnelRoom 8 -6 16 2 4,8,1 7,16,-4 8,15,2 2,10,-6
+-1 TunnelRoom 12 11 14 17 14,13,11 0,14,16
+-1 MazeConnectionRoom 4 -5 8 0 4,6,0 1,6,-5
+next 6039344030772602874
+11 3 NONE 2
+2 CircleBasinRoom -13 -12 -1 0 9,-4,0 2,-5,-12 3,-2,-12 8,-1,-7 1,-1,-3 5,-6,0
+7 CryptRoom -1 -6 4 -2 0,-1,-3
+1 RegionDecoPatchExitRoom -10 -18 -4 -12 0,-5,-12 7,-6,-18
+6 RingRoom -4 -18 4 -12 0,-2,-12 7,-3,-18
+5 WaterBridgeRoom 6 -19 12 -12 11,8,-19 12,8,-12
+8 PoolRoom -10 0 -5 5 0,-6,0
+0 RegionDecoPatchEntranceRoom 0 0 7 9 9,0,1 14,5,0
+3 FissureRoom -7 -24 1 -18 2,-6,-18 10,1,-22 3,-3,-18
+4 WaterBridgeRoom -1 -10 4 -6 0,-1,-7 12,4,-9
+-1 TunnelRoom -5 0 0 3 6,0,1 0,-4,0
+-1 BridgeRoom 1 -24 4 -19 7,1,-22 11,4,-20
+-1 TunnelRoom 4 -21 11 -19 10,4,-20 4,8,-19
+-1 TunnelRoom 4 -12 9 -6 4,8,-12 13,5,-6 8,4,-9
+-1 TunnelRoom 4 -6 7 -2 12,5,-6 14,6,-2
+-1 TunnelRoom 1 -2 8 0 13,6,-2 6,5,0
+next -441177130447903546
+11 4 GRASS 2
+8 SecretRunestoneRoom -3 12 2 19 8,-3,17
+2 SewerPipeRoom 0 0 11 12 9,4,12 11,0,2 4,6,0 16,11,4 7,9,12
+3 RegionDecoPatchRoom 17 -16 24 -11 5,22,-16 13,20,-11
+6 LaboratoryRoom 13 2 18 10 16,13,7
+5 AquariumRoom 2 -11 13 0 1,6,0 12,10,-11 15,13,-1 16,12,0
+1 RingExitRoom 14 -26 25 -16 12,14,-17 2,22,-16
+4 GrassyGraveRoom -11 4 -3 11 8,-8,11 11,-4,4
+7 TrapsRoom 8 12 14 18 1,9,12
+0 CircleBasinEntranceRoom -15 11 -3 23 10,-3,21 6,-8,11 0,-3,17
+-1 TunnelRoom 2 12 5 20 1,4,12 10,3,20
+-1 TunnelRoom -3 20 4 22 9,3,20 8,-3,21
+-1 TunnelRoom -5 -3 0 4 6,-4,4 1,0,2
+-1 TunnelRoom 9 -18 14 -11 4,10,-11 5,14,-17
+-1 TunnelRoom 18 -11 21 -9 2,20,-11 14,19,-9
+-1 RingBridgeRoom 14 -9 20 -2 13,19,-9 15,15,-2
+-1 TunnelRoom 13 -2 17 2 14,15,-2 16,13,1 4,13,-1
+-1 TunnelRoom 11 0 13 8 15,13,1 1,11,4 3,13,7 4,12,0
+next -7764778710787951975
+12 1 NONE 1
+6 CrystalVaultRoom 10 10 16 16 7,11,10
+4 WaterBridgeRoom 2 16 9 23 9,7,16 10,2,22
+7 MagicWellRoom 0 10 5 16 9,5,11
+0 RegionDecoPatchEntranceRoom 4 -8 12 0 7,11,0 8,12,-1
+1 WaterBridgeExitRoom -8 11 0 19 11,-6,19 5,-6,11
+3 SewerPipeRoom -8 2 0 11 4,-6,11 7,0,4
+5 RegionDecoPatchRoom 12 2 19 9 8,16,2 7,12,6
+2 CircleBasinRoom 0 0 12 10 3,11,0 6,12,6 9,9,10 5,0,4 0,11,10
+-1 TunnelRoom 12 -6 19 2 3,12,-1 6,16,2
+-1 TunnelRoom 5 10 10 16 7,9,10 1,7,16 2,5,11
+-1 RingTunnelRoom -6 21 2 27 1,2,22 11,-4,21
+-1 TunnelRoom -7 19 -2 21 10,-4,21 4,-6,19
+next 452761470168719843
+12 2 NONE 4
+2 SewerPipeRoom 9 17 16 25 7,9,20
+0 RegionDecoPatchEntranceRoom -1 -19 5 -12 9,0,-12 10,5,-13 4,-1,-16
+3 RegionDecoPatchRoom 7 -8 12 -1 10,8,-8 11,9,-1
+6 RingRoom 3 8 11 15 6,6,8 7,6,15
+7 CrystalPathRoom -9 -19 -1 -12 1,-1,-16
+5 SewerPipeRoom -8 2 0 10 12,-2,10 6,0,4
+4 SewerPipeRoom 0 0 8 8 8,2,0 11,8,2 3,6,8 5,0,4
+1 WaterBridgeExitRoom 1 15 9 22 3,6,15 12,2,15 0,9,20
+-1 TunnelRoom -4 -5 3 0 6,2,0 9,0,-5
+-1 RingTunnelRoom -4 -12 2 -5 8,0,-5 1,0,-12
+-1 TunnelRoom 5 -15 9 -8 1,5,-13 2,8,-8
+-1 TunnelRoom 8 -1 11 3 2,9,-1 6,8,2
+-1 WalkwayRoom -4 10 3 15 7,2,15 5,-2,10
+next 5595934031885401893
+12 3 GRASS 1
+6 RunestoneRoom 17 21 23 27 11,17,22
+4 SewerPipeRoom 12 -7 21 1 6,19,1 12,12,-3 8,15,1
+0 CircleBasinEntranceRoom 0 0 12 12 8,12,6 3,5,12
+2 SewerPipeRoom -5 12 10 26 10,10,18 2,5,12 11,10,22 4,10,15
+7 SecretSummoningRoom 10 12 15 16 3,10,15
+1 RingExitRoom 18 10 30 21 6,23,10 9,18,17
+3 SewerPipeRoom 17 1 25 10 8,17,4 5,23,10 1,19,1
+5 LaboratoryRoom 1 -6 6 0 12,6,-5
+-1 TunnelRoom 12 1 17 8 2,12,6 6,17,4 1,15,1
+-1 TunnelRoom 15 16 18 21 5,18,17 10,15,17
+-1 BridgeRoom 10 16 15 21 9,15,17 3,10,18
+-1 TunnelRoom 10 21 17 26 3,10,22 0,17,22
+-1 TunnelRoom 6 -6 12 0 1,12,-3 7,6,-5
+next -3405851527047464604
+12 4 NONE 2
+1 CircleBasinExitRoom -7 18 5 28 10,5,20 4,-7,24 14,-5,18
+8 SecretChestChasmRoom -2 8 5 15 2,1,8
+0 RegionDecoPatchEntranceRoom 0 0 7 8 9,7,7 13,0,4 1,1,8
+7 CryptRoom -8 4 -2 11 14,-3,11
+5 MinefieldRoom -11 17 -7 25 0,-7,24 5,-10,17 8,-9,25
+2 SewerPipeRoom -19 5 -8 17 4,-10,17 11,-10,5 7,-13,17
+3 StudyRoom 6 11 15 18 9,9,11 10,7,18
+6 PoolRoom -19 17 -11 23 5,-13,17
+4 CircleBasinRoom -18 25 -8 37 4,-9,25
+-1 TunnelRoom 7 6 14 11 2,7,7 6,9,11
+-1 BridgeRoom 5 18 8 22 6,7,18 0,5,20
+-1 TunnelRoom -14 2 -9 5 5,-10,5 12,-9,3
+-1 TunnelRoom -9 -3 -2 4 11,-9,3 13,-2,2
+-1 TunnelRoom -2 -1 0 5 12,-2,2 2,0,4
+-1 BridgeRoom -7 11 -2 18 0,-5,18 3,-3,11
+next -4500552112945547640
+13 1 NONE 1
+0 WaterBridgeEntranceRoom 0 0 9 8 8,5,0 2,5,8
+7 StatueRoom 9 -2 16 2 12,15,2
+3 WaterBridgeRoom 2 8 7 14 11,7,13 0,5,8
+5 SewerPipeRoom 15 19 22 26 5,17,19
+2 WaterBridgeRoom 4 -12 10 -5 8,5,-5 7,10,-7
+4 RingRoom 15 10 26 19 10,22,10 11,15,15 3,17,19 12,16,10
+6 TrapsRoom 18 -7 25 -2 7,18,-5
+1 WaterBridgeExitRoom 10 -9 18 -2 4,10,-7 9,17,-2 6,18,-5
+-1 TunnelRoom 1 -5 6 0 0,5,0 4,5,-5
+-1 TunnelRoom 16 -2 20 2 7,17,-2 10,19,2
+-1 TunnelRoom 18 2 23 10 9,19,2 5,22,10 12,18,9
+-1 TunnelRoom 7 12 15 20 5,15,15 2,7,13
+-1 RingBridgeRoom 13 2 18 10 10,18,9 1,15,2 5,16,10
+next 6171040666322038057
+13 2 WATER 7
+3 SewerPipeRoom 7 -17 15 -9 11,15,-11 4,11,-9
+5 PlantsRoom 0 0 12 12 8,4,12 2,0,6 4,8,0 12,12,3 13,10,12
+4 SuspiciousChestRoom -7 -2 0 7 10,-4,7 1,0,6
+0 RegionDecoPatchEntranceRoom -10 12 -3 20 9,-3,18 10,-4,12 7,-8,20
+1 WaterBridgeExitRoom 7 -9 15 0 1,8,0 11,15,-8 0,11,-9
+2 SewerPipeRoom 15 -7 23 1 11,20,-7 12,17,1
+6 GardenRoom 13 12 19 18 13,13,13
+7 SecretHoardRoom -13 20 -6 28 3,-8,20
+-1 RingBridgeRoom -2 12 7 17 1,4,12 9,-1,17
+-1 TunnelRoom -3 17 0 21 8,-1,17 3,-3,18
+-1 TunnelRoom -6 7 -2 12 3,-4,12 2,-4,7
+-1 TunnelRoom 15 -14 22 -7 4,15,-8 5,20,-7 0,15,-11
+-1 TunnelRoom 12 1 19 7 5,17,1 1,12,3
+-1 RingBridgeRoom 7 12 13 17 1,10,12 6,13,13
+next -7835596564165541702
+13 3 NONE 2
+1 RegionDecoPatchExitRoom 4 -19 12 -10 3,4,-12 1,12,-11
+3 RegionDecoPatchRoom 12 -18 21 -10 0,12,-11 8,21,-11 11,17,-10
+5 StorageRoom 10 -4 16 3 11,15,-4
+4 SewerPipeRoom -3 -16 4 -7 7,1,-7 0,4,-12
+6 CrystalVaultRoom 23 11 29 17 6,24,11
+0 RingEntranceRoom 0 0 10 10 7,1,0 10,9,10
+2 RingRoom 20 -5 37 11 8,24,-5 9,20,10 4,24,11
+-1 TunnelRoom -7 -7 2 0 5,1,0 3,1,-7
+-1 TunnelRoom 21 -13 27 -5 1,21,-11 6,24,-5
+-1 WalkwayRoom 13 8 20 16 6,20,10 10,13,11
+-1 TunnelRoom 8 10 13 15 9,13,11 5,9,10
+-1 TunnelRoom 14 -10 20 -4 1,17,-10 2,15,-4
+next 7645721266169280363
+13 4 SECRETS 3
+4 BurnedRoom -11 -14 -5 -9 12,-10,-9 13,-5,-13
+1 WaterBridgeExitRoom 0 -21 8 -13 13,0,-17 10,8,-18
+9 SecretRunestoneRoom -5 -4 0 2 9,0,1
+2 SewerPipeRoom 10 -5 21 5 14,16,-5 15,13,5 7,19,5 6,10,-2
+10 SecretMazeRoom 4 13 19 29 17,4,16
+8 CrystalChoiceRoom -3 -12 3 -5 18,-3,-6
+6 SewerPipeRoom 3 -6 10 0 16,8,-6 3,10,-2
+7 LaboratoryRoom 17 5 23 10 3,19,5
+5 RegionDecoPatchRoom -7 3 0 8 9,0,5 11,-7,4
+0 CircleBasinEntranceRoom 0 0 10 10 8,0,5 15,10,9 2,0,1 17,3,10
+3 PlantsRoom 8 -19 16 -11 1,8,-18 14,14,-11 16,9,-11
+-1 TunnelRoom -12 -2 -7 5 8,-7,4 12,-9,-2
+-1 TunnelRoom -13 -9 -8 -2 11,-9,-2 0,-10,-9 18,-8,-6
+-1 TunnelRoom -5 -18 0 -12 0,-5,-13 1,0,-17
+-1 TunnelRoom 12 -11 17 -5 10,14,-11 3,16,-5
+-1 RingTunnelRoom 10 5 17 13 3,13,5 9,10,9
+-1 TunnelRoom 3 -11 10 -6 10,9,-11 6,8,-6
+-1 MazeConnectionRoom -2 10 4 17 9,3,10 4,4,16
+-1 TunnelRoom -8 -9 -3 -4 12,-8,-6 5,-3,-6
+next 4094014141162599159
+14 1 NONE 1
+4 SewerPipeRoom -7 -10 4 0 11,-7,-7 5,1,0
+1 WaterBridgeExitRoom -27 -5 -20 3 10,-26,3 6,-20,-2 2,-21,3
+7 TreasuryRoom -24 3 -16 9 1,-21,3
+5 WaterBridgeRoom -4 7 5 13 5,1,7 8,-4,12 12,-4,9
+2 RingRoom -25 9 -17 15 9,-17,14 10,-25,11
+0 RegionDecoPatchEntranceRoom 0 0 6 7 3,1,7 0,1,0
+3 SewerPipeRoom -20 -8 -14 0 1,-20,-2 11,-14,-6
+6 CrystalChoiceRoom -16 4 -9 11 12,-9,8
+-1 TunnelRoom -10 11 -4 15 3,-4,12 9,-10,14
+-1 TunnelRoom -17 12 -10 15 8,-10,14 4,-17,14
+-1 WalkwayRoom -28 3 -25 12 4,-25,11 1,-26,3
+-1 TunnelRoom -14 -8 -7 -2 6,-14,-6 0,-7,-7
+-1 TunnelRoom -9 5 -4 10 3,-4,9 7,-9,8
+next 1467171841374397817
+14 2 DARK 9
+6 GardenRoom 14 8 18 12 9,18,9
+5 SewerPipeRoom 2 11 11 17 10,11,15 7,4,11 12,8,17
+7 CrystalVaultRoom 17 22 23 28 13,17,23
+2 RingRoom -2 17 4 23 12,4,20
+3 SewerPipeRoom 1 -8 7 0 11,1,-4 7,3,0
+1 RegionDecoPatchExitRoom -9 -1 0 7 7,0,2 11,-6,-1
+0 RegionDecoPatchEntranceRoom 16 12 22 19 9,20,12 10,16,18
+4 SewerPipeRoom 0 0 12 11 8,12,7 1,4,11 5,0,2 4,3,0
+-1 TunnelRoom 12 3 18 8 7,12,7 9,18,7
+-1 RingTunnelRoom 18 4 24 12 8,18,7 6,20,12 0,18,9
+-1 TunnelRoom 11 13 16 19 6,16,18 1,11,15 13,14,19
+-1 TunnelRoom -7 -6 1 -1 5,-6,-1 4,1,-4
+-1 TunnelRoom 4 17 9 21 1,8,17 3,4,20 13,9,20
+-1 TunnelRoom 9 19 17 24 10,14,19 2,17,23 12,9,20
+next -4114530871732119343
+14 3 TRAPS 1
+3 RingRoom 2 8 9 16 2,4,8 9,5,16
+4 SewerPipeRoom 4 -14 11 -8 5,7,-8 13,9,-8
+5 StudyRoom 0 0 7 8 0,4,8 12,0,1 5,1,0 15,7,2
+2 WaterBridgeRoom -10 13 -2 21 10,-3,21 11,-4,13 7,-2,20
+8 SecretLaboratoryRoom -2 13 2 19 7,0,19
+1 RegionDecoPatchExitRoom 0 -8 8 0 2,1,0 1,7,-8
+7 LibraryRoom 14 -2 21 5 16,15,5
+0 CircleBasinEntranceRoom -2 19 8 29 9,5,19 10,-2,23 4,0,19 8,-2,28 3,-2,20
+6 ToxicGasRoom -10 26 -2 34 7,-2,28
+-1 TunnelRoom 3 16 8 19 0,5,16 7,5,19
+-1 TunnelRoom -6 21 -2 26 7,-2,23 3,-3,21
+-1 WalkwayRoom -8 5 -3 13 3,-4,13 12,-5,5
+-1 TunnelRoom -6 -1 0 5 11,-5,5 2,0,1
+-1 WalkwayRoom 8 -8 14 -1 1,9,-8 14,11,-1
+-1 TunnelRoom 9 -1 14 5 13,11,-1 15,9,1 16,13,5
+-1 TunnelRoom 7 0 9 5 14,9,1 2,7,2
+-1 TunnelRoom 12 5 18 11 14,13,5 6,15,5
+next 6303351766458642119
+14 4 CHASM 3
+3 WaterBridgeRoom -5 5 0 11 12,-5,8 2,0,8
+1 WaterBridgeExitRoom -17 17 -9 24 9,-9,20 10,-17,18
+0 RingEntranceRoom 0 0 12 13 3,1,13 0,0,8 5,0,1 8,2,0
+4 SewerPipeRoom -4 13 6 22 2,1,13 9,-4,20
+6 LaboratoryRoom -11 10 -5 14 13,-7,14
+7 TrapsRoom -5 -2 0 5 2,0,1
+5 SewerPipeRoom -18 4 -11 13 11,-18,11 12,-11,6
+2 RingRoom -25 23 -17 31 10,-18,23
+8 SecretLarderRoom 0 -9 7 0 2,2,0
+-1 TunnelRoom -9 17 -4 23 3,-4,20 1,-9,20 13,-7,17
+-1 TunnelRoom -20 16 -17 23 1,-17,18 11,-19,16 7,-18,23
+-1 TunnelRoom -25 10 -18 16 10,-19,16 6,-18,11
+-1 TunnelRoom -11 5 -5 10 6,-11,6 0,-5,8
+-1 TunnelRoom -8 14 -6 17 9,-7,17 4,-7,14
+next 1429920349451274185
+15 1 NONE 1
+0 RegionDecoPatchEntranceRoom 0 0 8 6 6,8,1 5,6,6
+2 SewerPipeRoom 9 23 18 30 8,9,25
+5 PoolRoom 9 6 14 13 5,9,11
+3 CircleBasinRoom 14 2 24 12 6,14,3 4,17,12
+1 RegionDecoPatchExitRoom 15 12 21 19 3,17,12 7,15,14
+4 RingRoom -6 6 9 21 7,9,14 0,6,6 8,6,21 2,9,11
+-1 TunnelRoom 8 -3 14 4 0,8,1 3,14,3
+-1 BridgeRoom 9 13 15 22 4,15,14 5,9,14
+-1 TunnelRoom 3 21 9 26 5,6,21 1,9,25
+next -6573420220593769427
+15 2 NONE 2
+7 SecretLarderRoom -6 4 0 9 4,-5,4
+5 RunestoneRoom -12 4 -6 9 4,-11,4
+4 PlantsRoom -16 9 -9 14 7,-9,13 9,-15,9
+2 WaterBridgeRoom 2 12 10 20 8,6,12 7,2,17
+3 SewerPipeRoom -16 -12 0 4 10,-16,2 11,0,-1 0,-5,4 1,-11,4 5,0,1
+0 WaterBridgeEntranceRoom 0 0 9 8 8,8,8 11,2,0 4,0,1
+6 StorageRoom -9 21 -1 28 7,-4,21
+1 RingExitRoom -9 11 2 21 3,2,17 2,-9,13 6,-4,21
+-1 TunnelRoom 4 8 11 12 5,8,8 3,6,12
+-1 TunnelRoom -20 4 -14 9 2,-15,9 10,-17,4
+-1 TunnelRoom -20 1 -16 4 9,-17,4 4,-16,2
+-1 TunnelRoom 0 -7 3 0 4,0,-1 5,2,0
+next -3017076895279843424
+15 3 NONE 1
+2 FissureRoom -13 11 -5 18 1,-5,17 5,-12,11
+1 WaterBridgeExitRoom -5 16 2 22 9,2,18 0,-5,17 12,1,22
+0 RegionDecoPatchEntranceRoom 0 0 7 8 7,7,6 11,3,0
+5 SewerPipeRoom 6 -8 14 0 11,6,-6
+4 FissureRoom 12 8 17 13 7,13,8 8,14,13
+3 SewerPipeRoom -15 0 -5 11 0,-12,11 10,-7,0
+6 LaboratoryRoom 4 24 9 31 12,4,27
+-1 RingBridgeRoom 7 3 14 8 2,7,6 4,13,8
+-1 TunnelRoom 10 13 17 17 4,14,13 9,10,16
+-1 TunnelRoom 2 15 10 22 8,10,16 1,2,18 12,3,22
+-1 RingTunnelRoom -8 -7 -1 0 5,-7,0 11,-1,-5
+-1 TunnelRoom -1 -7 6 0 10,-1,-5 2,3,0 3,6,-6
+-1 TunnelRoom 0 22 4 29 9,3,22 6,4,27 1,1,22
+next -1106732697783757172
+15 4 TRAPS 9
+4 SewerPipeRoom 15 -9 23 -2 8,18,-9 9,17,-2
+6 CrystalChoiceRoom 3 18 11 25 11,3,19
+7 SecretChestChasmRoom 11 12 19 19 14,15,12
+0 CircleBasinEntranceRoom 3 -12 15 0 6,7,0 8,15,-10 9,15,-1
+3 RegionDecoPatchRoom -7 6 0 14 12,-4,14 13,-6,6
+1 RegionDecoPatchExitRoom 1 10 8 18 6,6,10 11,2,18
+2 CircleBasinRoom 0 0 12 10 3,7,0 10,12,2 5,6,10 13,0,1 14,9,10
+5 TrapsRoom -3 20 3 26 11,0,20
+-1 TunnelRoom 15 -15 21 -9 3,15,-10 0,18,-9
+-1 TunnelRoom 15 -2 19 2 0,17,-2 10,15,1 3,15,-1
+-1 TunnelRoom 12 0 15 6 9,15,1 6,12,2
+-1 TunnelRoom -2 18 3 20 5,2,18 12,-2,19 1,3,19 7,0,20
+-1 TunnelRoom -7 14 -2 20 11,-2,19 4,-4,14
+-1 RingBridgeRoom -7 -1 0 6 4,-6,6 6,0,1
+-1 MazeConnectionRoom 8 10 16 12 6,9,10 2,15,12
+next -1007598526493076579
+16 1 NONE 4
+6 StorageRoom -4 13 4 17 5,3,13
+0 RegionDecoPatchEntranceRoom 11 6 18 14 5,11,12 4,17,14
+4 SewerPipeRoom 4 24 11 32 12,9,24
+1 WaterBridgeExitRoom -9 -5 -2 2 10,-3,2 11,-2,-3
+5 StudyRoom 16 14 24 22 1,17,14 8,16,17
+3 RingRoom 0 0 11 13 1,11,12 9,7,13 10,0,3 7,5,0 0,3,13 11,1,0
+7 CrystalChoiceRoom -4 17 3 26 13,3,19
+2 StripedRoom 4 -4 10 0 11,4,-2 5,5,0
+-1 TunnelRoom 11 15 16 20 4,16,17 9,11,17 12,13,20
+-1 TunnelRoom 4 13 11 18 8,11,17 5,7,13
+-1 BridgeRoom -4 2 0 6 5,0,3 3,-3,2
+-1 RingBridgeRoom -2 -5 4 0 3,-2,-3 7,4,-2 5,1,0
+-1 WalkwayRoom 6 20 15 24 8,13,20 2,9,24 13,8,20
+-1 WalkwayRoom 3 18 11 20 12,8,20 6,3,19
+next -1442201081010514921
+16 2 CHASM 1
+7 ToxicGasRoom 1 -14 8 -6 10,5,-6
+3 SewerPipeRoom 22 -1 30 8 5,24,-1 11,26,8
+8 StatueRoom 20 -15 26 -8 9,20,-9
+0 RegionDecoPatchEntranceRoom 0 0 7 8 10,6,0 14,7,7
+6 RingRoom 12 6 19 13 14,12,7 12,18,13 7,17,6
+1 RegionDecoPatchExitRoom 20 -8 28 -1 9,20,-7 1,24,-1
+9 SecretSummoningRoom 8 -1 12 3 7,12,1
+5 RingRoom 12 -1 19 6 15,14,-1 6,12,1 4,17,6 14,12,4
+2 WaterBridgeRoom 9 18 17 23 12,17,19 13,10,18
+4 RingRoom 8 -15 20 -4 10,8,-5 5,20,-7 2,20,-9
+-1 TunnelRoom 4 -6 8 0 3,6,0 9,8,-5 15,8,-3 0,5,-6
+-1 RingBridgeRoom 22 8 28 13 1,26,8 12,23,13
+-1 TunnelRoom 17 13 24 22 11,23,13 8,17,19 4,18,13
+-1 RingBridgeRoom 7 11 11 18 8,10,18 14,10,11
+-1 WalkwayRoom 7 3 12 11 13,10,11 3,7,7 4,12,7 7,12,4
+-1 TunnelRoom 8 -4 15 -1 10,8,-3 7,14,-1
+next 171077905694637459
+16 3 DARK 1
+0 WaterBridgeEntranceRoom 0 0 8 6 10,8,5 14,3,6
+7 SentryRoom -13 5 -6 13 7,-9,13
+8 TreasuryRoom -3 18 1 25 9,1,22
+2 FissureRoom -6 7 1 13 7,-5,13 14,1,9
+3 FissureRoom 10 15 17 21 6,15,15 11,11,21 5,11,15
+9 SecretGardenRoom 9 11 13 15 4,11,15
+5 StripedRoom 13 9 17 15 10,14,9 4,15,15
+6 StudyRoom -11 13 -3 22 13,-8,22 3,-5,13 1,-9,13
+1 RegionDecoPatchExitRoom -1 25 7 31 11,7,26 12,-1,30
+4 SewerPipeRoom 1 16 7 24 15,3,16 2,1,22 11,7,22
+-1 RingTunnelRoom 8 1 16 9 0,8,5 6,14,9
+-1 TunnelRoom 7 21 12 30 4,11,21 8,7,26 9,7,22
+-1 TunnelRoom -5 25 -1 31 8,-1,30 13,-5,26
+-1 TunnelRoom -10 22 -5 27 12,-5,26 7,-8,22
+-1 TunnelRoom 1 6 5 11 3,1,9 0,3,6 15,2,11
+-1 RingTunnelRoom 1 11 9 16 14,2,11 9,3,16
+next -2961738744807795133
+16 4 NONE 7
+2 SewerPipeRoom -8 1 0 9 2,0,6
+5 SewerPipeRoom -5 14 3 22 9,-1,22 10,-1,14
+3 CircleBasinRoom 0 0 12 12 3,9,12 10,0,10 4,3,0 6,12,2 0,0,6 5,12,10 11,11,0
+0 WaterBridgeEntranceRoom 4 12 11 21 2,9,12 8,5,21
+1 RegionDecoPatchExitRoom 2 -7 9 0 2,3,0 11,9,-3
+6 LaboratoryRoom 12 8 17 14 2,12,10
+4 SewerPipeRoom 12 0 18 7 11,14,0 2,12,2
+7 MagicWellRoom -5 28 3 36 9,2,28
+-1 TunnelRoom 4 21 9 28 3,5,21 9,4,27
+-1 TunnelRoom -4 22 4 28 8,4,27 1,-1,22 7,2,28
+-1 TunnelRoom -2 9 0 14 1,-1,14 2,0,10
+-1 TunnelRoom 9 -8 15 0 4,9,-3 6,14,0 2,11,0
+next 6057092677282559399
+17 1 NONE 10
+3 SewerPipeRoom 0 0 16 14 7,7,14 10,0,3 5,9,0 12,16,9 1,3,14
+7 TreasuryRoom -1 14 4 19 0,3,14
+2 SewerPipeRoom -8 5 -2 14 9,-5,14 10,-5,5
+6 RunestoneRoom -5 24 1 32 8,-1,24
+1 RegionDecoPatchExitRoom 18 -12 24 -4 11,18,-11 6,21,-4
+5 RingRoom 6 -8 13 0 0,9,0 11,12,-8
+4 SewerPipeRoom 16 -4 25 3 4,21,-4 12,19,3
+0 WaterBridgeEntranceRoom 4 14 10 20 0,7,14 8,5,20
+-1 TunnelRoom -2 20 6 24 7,5,20 9,-2,21 3,-1,24
+-1 TunnelRoom -10 14 -2 22 8,-2,21 2,-5,14
+-1 RingTunnelRoom -7 0 0 5 2,-5,5 0,0,3
+-1 RingTunnelRoom 11 -14 18 -8 5,12,-8 4,18,-11
+-1 TunnelRoom 16 3 20 10 6,19,3 0,16,9
+next 8570635530073465449
+17 2 NONE 1
+0 RegionDecoPatchEntranceRoom 0 0 7 6 4,1,6 3,1,0 1,0,3
+4 StudyRoom -8 0 0 6 13,-8,4 0,0,3
+7 StatueRoom -12 -3 -8 3 13,-10,3
+3 RegionDecoPatchRoom -3 -5 4 0 12,-1,-5 0,1,0
+2 CircleBasinRoom -8 6 2 16 0,1,6 9,-8,15 13,-8,8 5,-7,16
+8 SecretLaboratoryRoom -8 16 -1 24 4,-7,16
+6 ArmoryRoom -17 1 -12 5 7,-16,5
+1 WaterBridgeExitRoom -23 5 -14 12 9,-14,11 10,-21,5 6,-16,5
+5 RingRoom -13 -11 -6 -3 11,-13,-4 12,-6,-6
+-1 WalkwayRoom -14 10 -8 17 4,-8,15 7,-14,11 13,-9,10
+-1 TunnelRoom -22 1 -17 5 7,-21,5 11,-20,1
+-1 TunnelRoom -22 -5 -13 1 10,-20,1 8,-13,-4
+-1 TunnelRoom -6 -8 1 -5 8,-6,-6 3,-1,-5
+-1 RingBridgeRoom -12 3 -8 10 4,-8,8 1,-8,4 2,-10,3 9,-9,10
+next 5354276511106576089
+17 3 NONE 1
+6 SewerPipeRoom -4 28 4 36 10,4,30 11,-4,31 2,-2,28
+0 RegionDecoPatchEntranceRoom 0 0 8 7 6,8,2 16,3,7
+7 CrystalPathRoom -7 20 2 28 0,-2,28
+1 WaterBridgeExitRoom 10 20 17 28 9,16,20 10,10,27
+4 RegionDecoPatchRoom 2 18 7 25 17,7,19
+3 WaterBridgeRoom -15 18 -9 25 12,-12,25 13,-10,18 7,-13,18
+2 RingRoom 8 -1 15 7 1,8,2 8,15,5
+8 StorageRoom -19 11 -11 18 5,-13,18
+5 RegionDecoPatchRoom 15 4 23 12 6,15,5 9,18,12
+-1 TunnelRoom 15 12 19 20 8,18,12 3,16,20 17,15,19
+-1 TunnelRoom 4 26 10 32 3,10,27 0,4,30
+-1 TunnelRoom -9 30 -4 36 0,-4,31 12,-9,31
+-1 TunnelRoom -17 25 -9 32 11,-9,31 5,-12,25
+-1 RingBridgeRoom -11 12 -5 18 5,-10,18 14,-5,13
+-1 TunnelRoom -5 12 -1 14 13,-5,13 15,-4,12
+-1 TunnelRoom -6 8 0 12 14,-4,12 16,0,11
+-1 RingTunnelRoom 0 7 5 15 15,0,11 1,3,7
+-1 TunnelRoom 7 15 15 20 9,15,19 4,7,19
+next -5912048620381706485
+17 4 NONE 1
+6 CrystalVaultRoom -7 22 -1 28 12,-2,22
+4 CircleBasinRoom -13 8 -3 20 8,-3,12 7,-13,9 12,-3,17
+5 LaboratoryRoom 2 -5 9 0 4,6,0
+7 SecretRunestoneRoom -13 1 -9 8 7,-13,4
+0 RegionDecoPatchEntranceRoom 0 0 8 9 8,4,9 11,1,0 6,0,5 2,6,0
+3 RegionDecoPatchRoom -9 -7 -2 -1 10,-9,-5 11,-2,-2
+2 AquariumRoom -9 0 0 8 4,0,5 11,-1,0
+1 RegionDecoPatchExitRoom -21 2 -13 11 1,-13,9 9,-19,2 3,-13,4
+-1 TunnelRoom -3 9 5 14 4,4,9 1,-3,12
+-1 RingTunnelRoom -21 -5 -13 2 7,-19,2 10,-13,-4
+-1 TunnelRoom -13 -8 -9 -3 9,-13,-4 5,-9,-5
+-1 TunnelRoom -2 -8 2 0 5,-2,-2 4,1,0 6,-1,0
+-1 TunnelRoom -3 14 2 22 1,-3,17 0,-2,22
+next -6666531827617417519
+18 1 NONE 1
+1 WaterBridgeExitRoom -17 -5 -10 2 11,-15,2 12,-11,-5
+0 WaterBridgeEntranceRoom 0 0 7 7 9,1,7 2,6,0
+3 SewerPipeRoom 4 -8 12 0 6,4,-6 1,6,0 3,4,-3 4,10,0
+2 RegionDecoPatchRoom -3 -4 4 0 2,4,-3 6,0,-4
+7 StorageRoom 7 0 13 4 2,10,0
+8 CrystalChoiceRoom -18 -14 -12 -5 12,-12,-9
+5 RingRoom -7 -17 4 -4 12,-7,-7 2,4,-6 13,-4,-4 3,0,-4
+4 RegionDecoPatchRoom -14 9 -8 17 10,-8,15 11,-13,9
+6 SewerPipeRoom -8 3 0 9 13,-5,3
+-1 TunnelRoom 0 7 4 13 1,1,7 10,0,12
+-1 BridgeRoom -8 11 0 17 9,0,12 7,-8,15
+-1 WalkwayRoom -16 2 -12 9 7,-13,9 0,-15,2
+-1 TunnelRoom -12 -10 -7 -5 0,-11,-5 6,-7,-7 5,-12,-9
+-1 TunnelRoom -6 -4 -3 3 6,-4,-4 8,-5,3
+next -1698597829859404584
+18 2 LARGE 2
+0 WaterBridgeEntranceRoom 0 0 8 7 14,2,7 19,5,0 12,0,4
+13 SecretHoneypotRoom -16 13 -11 20 5,-12,13
+3 WaterBridgeRoom -13 -7 -9 -1 20,-9,-4 3,-13,-3
+1 RegionDecoPatchExitRoom -22 -7 -13 -1 8,-17,-1 16,-19,-7 2,-13,-3
+7 SewerPipeRoom -21 -24 -10 -13 16,-19,-13 17,-10,-18 11,-21,-15 7,-21,-19 9,-13,-13
+5 BurnedRoom -13 7 -7 13 15,-7,12 8,-12,7 1,-12,13 13,-8,7
+11 CrystalVaultRoom 1 11 7 17 14,3,11
+10 SentryRoom -30 -24 -21 -17 4,-21,-19
+2 RingRoom -18 -1 -11 7 5,-12,7 3,-17,-1
+4 RingRoom -16 -13 -7 -7 16,-16,-10 4,-13,-13 20,-8,-7
+9 RingRoom -5 -18 1 -10 17,-5,-17 18,0,-10
+6 SewerPipeRoom -29 -17 -21 -10 4,-21,-15
+8 WaterBridgeRoom -7 0 0 6 0,0,4 20,-5,0
+12 StatueRoom -11 1 -7 7 5,-8,7
+-1 TunnelRoom 1 7 7 11 0,2,7 15,1,10 6,3,11
+-1 RingTunnelRoom -7 9 1 17 14,1,10 5,-7,12
+-1 TunnelRoom -21 -13 -16 -7 3,-19,-7 4,-19,-13 9,-16,-10
+-1 TunnelRoom -10 -21 -5 -16 4,-10,-18 10,-5,-17
+-1 TunnelRoom -1 -10 5 -5 10,0,-10 19,2,-5 20,-1,-6
+-1 TunnelRoom 0 -5 6 0 18,2,-5 0,5,0
+-1 WalkwayRoom -9 -7 -1 0 18,-1,-6 2,-9,-4 9,-8,-7 12,-5,0
+next -2960769409204125082
+18 3 CHASM 1
+3 CircleBasinRoom -11 17 1 27 10,1,24 5,-9,17
+6 LaboratoryRoom 9 10 14 18 13,11,10
+7 TrapsRoom 4 14 9 20 14,9,19
+0 RegionDecoPatchEntranceRoom 0 0 8 8 6,8,5 12,0,5
+1 CircleBasinExitRoom 14 12 24 24 8,18,12 9,14,23 14,14,20
+5 WaterBridgeRoom -14 10 -8 17 0,-9,17 11,-10,10
+4 WaterBridgeRoom 8 0 15 8 3,8,5 8,15,6 7,15,4
+2 RingRoom 15 -1 23 5 8,21,5 6,15,4
+-1 TunnelRoom 15 5 23 12 6,15,6 4,18,12 7,21,5 13,15,9
+-1 TunnelRoom 7 22 14 25 4,14,23 10,7,24
+-1 RingBridgeRoom 1 21 7 28 9,7,24 0,1,24
+-1 TunnelRoom -11 4 -4 10 5,-10,10 12,-4,7
+-1 BridgeRoom -4 3 0 9 11,-4,7 3,0,5
+-1 TunnelRoom 9 8 15 10 8,15,9 1,11,10
+-1 WalkwayRoom 9 18 14 21 4,14,20 2,9,19
+next -8534423328402476400
+18 4 NONE 3
+2 SewerPipeRoom -3 -10 9 0 3,5,0 1,6,-10
+1 RingExitRoom 3 -23 14 -10 0,6,-10 6,14,-11
+5 SecretLarderRoom 24 -5 32 3 4,24,0
+0 RegionDecoPatchEntranceRoom 0 0 8 8 0,5,0 8,5,8
+3 SewerPipeRoom 10 -8 24 7 6,15,-8 7,15,7 2,24,0 5,17,7
+4 MagicalFireRoom 16 7 23 14 4,17,7
+-1 BridgeRoom 14 -13 18 -8 1,14,-11 4,15,-8
+-1 TunnelRoom 9 7 16 12 4,15,7 8,9,9
+-1 BridgeRoom 2 8 9 12 7,9,9 3,5,8
+next 7946794261872227771
+19 1 NONE 1
+8 PoolRoom -15 -5 -8 4 9,-8,0
+9 TreasuryRoom -12 10 -6 15 3,-6,11
+1 WaterBridgeExitRoom -9 26 -1 33 8,-1,27 11,-9,27
+5 RingRoom -6 9 2 16 10,2,10 1,-6,11 5,1,9
+4 SewerPipeRoom 2 14 9 20 10,7,14 8,4,20 15,2,18
+0 WaterBridgeEntranceRoom 0 0 7 9 10,6,9 14,0,4 3,1,9
+6 FissureRoom -9 16 -4 22 15,-4,18
+3 RingRoom -18 15 -10 22 11,-13,22 12,-13,15
+2 StripedRoom -1 20 6 28 4,4,20 2,-1,27
+7 WaterBridgeRoom -8 -2 -3 7 13,-8,6 14,-3,5 0,-8,0
+-1 TunnelRoom 2 9 10 14 5,6,9 4,7,14 3,2,10
+-1 WalkwayRoom -15 22 -9 28 2,-9,27 7,-13,22
+-1 TunnelRoom -16 10 -12 15 7,-13,15 13,-13,10
+-1 TunnelRoom -16 4 -8 10 12,-13,10 9,-8,6
+-1 TunnelRoom -3 -1 0 7 9,-3,5 5,0,4
+-1 RingBridgeRoom -4 16 2 20 4,2,18 6,-4,18
+next 6868364860735860345
+19 2 NONE 1
+1 RegionDecoPatchExitRoom -10 3 -3 10 9,-4,10 7,-5,3 10,-10,9
+3 CircleBasinRoom 0 -11 12 -1 7,0,-3 4,10,-1
+5 ToxicGasRoom -13 11 -5 19 10,-12,11
+2 WaterBridgeRoom -20 3 -13 9 7,-14,3
+7 SecretHoneypotRoom 7 -1 14 4 1,10,-1
+6 GardenRoom -23 -1 -16 3 7,-16,1
+0 RegionDecoPatchEntranceRoom 0 0 6 8 8,2,8 7,0,1
+4 SewerPipeRoom -16 -13 0 3 0,-5,3 6,0,1 1,0,-3 3,-14,3 10,-12,3 5,-16,1
+-1 TunnelRoom 0 8 6 14 6,2,8 9,0,13
+-1 TunnelRoom -5 10 0 15 8,0,13 0,-4,10
+-1 BridgeRoom -13 3 -10 11 7,-12,3 2,-12,11 0,-10,9
+next -7934496180041312668
+19 3 WATER 1
+3 PlantsRoom -2 9 2 14 3,2,13 8,-1,9
+7 WeakFloorRoom 3 -19 7 -12 14,3,-15
+4 SewerPipeRoom -7 -14 0 -6 9,-2,-6 10,-5,-14
+0 RegionDecoPatchEntranceRoom 2 6 10 14 4,7,6 0,2,13
+5 RingRoom 0 0 8 6 3,7,6 8,0,5 9,1,0 13,8,1
+6 StorageRoom 2 -6 7 0 9,2,-1
+2 PlantsRoom 7 -19 11 -12 7,8,-19 12,9,-12
+1 RegionDecoPatchExitRoom 3 -26 9 -19 11,3,-24 6,8,-19
+-1 TunnelRoom -5 1 0 9 0,-1,9 4,0,5
+-1 WalkwayRoom -3 -6 2 0 4,1,0 2,-2,-6 5,2,-1
+-1 TunnelRoom -6 -21 -1 -14 2,-5,-14 11,-2,-21
+-1 TunnelRoom -3 -30 3 -21 10,-2,-21 7,3,-24 14,1,-21
+-1 TunnelRoom 7 -12 13 -4 6,9,-12 13,9,-4
+-1 TunnelRoom 8 -4 16 2 12,9,-4 4,8,1
+-1 TunnelRoom 0 -21 3 -12 11,1,-21 1,3,-15
+next 4807285060228166742
+19 4 NONE 1
+9 SecretHoardRoom -10 4 -4 10 7,-9,4
+0 WaterBridgeEntranceRoom -16 4 -10 12 11,-14,12 7,-11,4 9,-15,4
+3 FissureRoom -2 7 3 13 6,1,7 10,-2,12
+5 RegionDecoPatchRoom 8 -8 14 -3 14,8,-4 15,14,-7
+2 WaterBridgeRoom 7 8 11 12 16,11,9 17,8,8
+7 PitRoom -13 20 -7 27 11,-12,20
+6 WaterBridgeRoom 0 0 6 7 2,1,7 13,0,6 14,3,0 17,6,4
+4 WaterBridgeRoom -12 -4 -4 4 1,-11,4 12,-4,-1 0,-9,4 13,-4,2
+1 RegionDecoPatchExitRoom 14 -2 22 5 15,20,-2 16,15,5
+8 LaboratoryRoom -18 -1 -12 4 1,-15,4
+-1 TunnelRoom -10 11 -2 20 2,-2,12 11,-10,14
+-1 TunnelRoom -15 12 -10 20 10,-10,14 1,-14,12 5,-12,20
+-1 TunnelRoom -4 -9 1 0 7,-4,-1 13,-1,0
+-1 TunnelRoom -4 0 0 7 12,-1,0 6,0,6 7,-4,2
+-1 TunnelRoom 2 -5 8 0 6,3,0 3,8,-4
+-1 RingTunnelRoom 14 -11 21 -2 3,14,-7 8,20,-2
+-1 TunnelRoom 11 5 17 11 8,15,5 4,11,9 17,11,6
+-1 WalkwayRoom 6 2 11 8 4,8,8 6,6,4 16,11,6
+next -3583850649570841556
+20 1 NONE 16
+2 SewerPipeRoom -3 -9 4 0 3,-3,-5 8,4,-6
+4 StudyRoom -8 11 -2 19 11,-4,11 4,-8,18
+6 CrystalChoiceRoom 10 20 16 27 10,11,20
+0 WaterBridgeEntranceRoom -11 -7 -3 0 7,-5,0 0,-3,-5
+5 MagicWellRoom -16 17 -8 23 1,-8,18
+1 WaterBridgeExitRoom -1 13 7 20 10,7,18 6,4,13
+3 SewerPipeRoom 0 0 12 13 7,0,2 8,9,0 9,12,11 5,4,13 11,0,10
+-1 TunnelRoom -6 0 0 3 6,0,2 3,-5,0 11,-4,3
+-1 TunnelRoom 4 -8 10 0 0,4,-6 6,9,0
+-1 TunnelRoom 12 10 16 15 6,12,11 10,13,15
+-1 RingBridgeRoom 7 15 14 20 9,13,15 5,7,18 2,11,20
+-1 TunnelRoom -5 3 0 11 6,0,10 1,-4,11 7,-4,3
+next 6924680089428551190
+20 2 GRASS 1
+1 WaterBridgeExitRoom -20 -3 -12 5 5,-17,5 9,-12,-2
+2 PlatformRoom -7 -10 4 -1 9,-7,-3 10,4,-5 2,-5,-1
+5 CrystalPathRoom -9 -1 0 7 1,-5,-1
+6 TreasuryRoom 4 -13 11 -6 10,6,-6
+0 RegionDecoPatchEntranceRoom 0 0 6 9 7,0,8 10,5,0
+4 SewerPipeRoom -21 5 -14 11 8,-14,9 0,-17,5
+3 CircleBasinRoom 6 3 16 13 11,7,3
+-1 WalkwayRoom -7 7 0 12 4,0,8 8,-7,11
+-1 TunnelRoom -14 8 -7 13 7,-7,11 5,-14,9
+-1 TunnelRoom -12 -6 -7 -1 0,-12,-2 1,-7,-3
+-1 TunnelRoom 4 -6 11 0 1,4,-5 4,5,0 11,7,0 3,6,-6
+-1 TunnelRoom 6 0 9 3 10,7,0 6,7,3
+next -2247907055469776451
+20 3 NONE 1
+4 SewerPipeRoom -19 -5 -7 8 11,-16,8 12,-7,-2 2,-7,2
+0 WaterBridgeEntranceRoom 0 0 8 9 9,6,9 5,2,0
+3 SewerPipeRoom -7 -1 0 7 12,-5,-1 13,-5,7 0,-7,2
+1 RegionDecoPatchExitRoom -12 15 -4 23 6,-4,19 10,-12,16
+7 SacrificeRoom -14 8 -7 14 13,-7,12
+2 WaterBridgeRoom 0 -5 4 0 12,0,-3 1,2,0 8,3,-5
+5 RingRoom -4 14 4 22 9,4,15 3,-4,19 7,0,22
+8 SecretHoneypotRoom -4 22 3 30 6,0,22
+6 LaboratoryRoom -2 -11 4 -5 5,3,-5
+-1 TunnelRoom 4 9 7 16 1,6,9 6,4,15
+-1 BridgeRoom -16 14 -12 18 3,-12,16 11,-15,14
+-1 TunnelRoom -17 8 -14 14 10,-15,14 0,-16,8
+-1 TunnelRoom -7 -4 0 -1 0,-7,-2 5,0,-3 2,-5,-1
+-1 RingBridgeRoom -7 7 0 13 2,-5,7 4,-7,12
+next -5487448388990074658
+20 4 NONE 4
+0 WaterBridgeEntranceRoom -17 -10 -9 -1 9,-13,-1 10,-9,-6
+4 SewerPipeRoom -8 6 0 14 5,0,8 8,-8,8
+7 SecretArtilleryRoom -7 -2 0 6 5,0,5
+6 RunestoneRoom 2 15 9 23 5,5,15
+1 RegionDecoPatchExitRoom 15 7 23 16 5,15,10 12,18,16
+3 RingRoom 0 0 15 15 1,0,8 11,5,0 4,15,10 7,13,15 2,0,5 3,5,15
+5 StudyRoom -2 -8 5 -2 10,-2,-7 11,4,-2
+2 StripedRoom 10 15 15 20 12,15,17 5,13,15
+-1 TunnelRoom -13 4 -8 11 1,-8,8 9,-12,4
+-1 TunnelRoom -19 -1 -11 4 8,-12,4 0,-13,-1
+-1 TunnelRoom -9 -11 -2 -4 0,-9,-6 6,-2,-7
+-1 WalkwayRoom 1 -2 9 0 6,4,-2 5,5,0
+-1 TunnelRoom 15 16 19 18 4,18,16 7,15,17
+next 7567488741608291626
+21 1 NONE 3
+0 RegionDecoPatchEntranceRoom 0 0 6 9 1,1,0 12,3,9
+5 RingRoom -4 -7 2 0 0,1,0 8,1,-7
+3 SewerPipeRoom 20 -4 28 5 4,25,-4 11,23,5
+2 SewerPipeRoom 7 5 18 17 11,18,10 12,7,12
+1 RegionDecoPatchExitRoom 18 -10 26 -4 10,19,-10 2,25,-4 13,18,-7
+7 TrapsRoom 3 -13 9 -8 8,3,-10
+6 RunestoneRoom 6 -8 15 -2 13,15,-7
+4 PlantsRoom 7 -20 14 -13 9,7,-17 10,14,-14
+-1 TunnelRoom -4 -15 3 -7 1,1,-7 9,2,-15 5,3,-10
+-1 TunnelRoom 1 -18 7 -15 8,2,-15 7,7,-17
+-1 TunnelRoom 14 -17 20 -10 7,14,-14 4,19,-10 13,16,-10
+-1 TunnelRoom 18 5 24 11 2,23,5 3,18,10
+-1 TunnelRoom 1 9 7 14 3,7,12 0,3,9
+-1 TunnelRoom 15 -10 18 -6 4,18,-7 6,15,-7 10,16,-10
+next -7122934828947612236
+21 2 NONE 1
+2 WaterBridgeRoom 0 18 8 25 6,2,18
+7 CrystalVaultRoom 6 -17 12 -11 9,12,-13
+3 SewerPipeRoom 8 7 21 20 11,17,7 6,8,16
+6 StatueRoom 8 -3 15 2 5,8,1
+5 RegionDecoPatchRoom 5 -11 12 -5 8,7,-5 9,12,-10
+0 RegionDecoPatchEntranceRoom 0 0 8 8 8,4,0 12,3,8 3,8,1
+4 RegionDecoPatchRoom 0 13 8 18 2,8,16 12,3,13 0,2,18
+1 WaterBridgeExitRoom 16 -4 24 2 10,22,-4 11,17,2
+-1 TunnelRoom 3 -5 8 0 5,4,0 4,7,-5
+-1 TunnelRoom 12 -14 16 -9 4,12,-10 10,16,-10 1,12,-13
+-1 TunnelRoom 16 -11 24 -4 9,16,-10 7,22,-4
+-1 TunnelRoom 15 2 21 7 7,17,2 2,17,7
+-1 TunnelRoom 2 8 6 13 6,3,13 5,3,8
+next 8693377359017428224
+21 3 NONE 17
+5 SecretHoneypotRoom -2 21 3 30 2,-2,23
+1 WaterBridgeExitRoom 16 -5 23 3 4,16,2 9,18,3
+0 RegionDecoPatchEntranceRoom -11 16 -2 24 6,-2,20 7,-3,16 0,-2,23
+3 FissureRoom 8 15 18 25 10,8,16
+2 SewerPipeRoom 0 0 16 13 6,2,13 8,0,10 1,16,2 9,16,4 10,7,13 5,0,5
+4 LaboratoryRoom -9 2 0 6 4,0,5
+-1 RingTunnelRoom -2 13 3 21 4,2,13 2,-2,20 10,3,14
+-1 WalkwayRoom -8 10 -2 16 2,-3,16 8,-2,11
+-1 TunnelRoom -2 9 0 12 7,-2,11 4,0,10
+-1 TunnelRoom 16 3 20 6 1,18,3 4,16,4
+-1 TunnelRoom 3 13 8 17 4,7,13 3,8,16 6,3,14
+next 1376017379242585980
+21 4 TRAPS 1
+0 RegionDecoPatchEntranceRoom -8 -6 0 2 1,0,1 8,-5,-6
+2 PlantsRoom 0 0 11 11 0,0,1 10,9,0 11,11,10 14,2,11 5,0,4
+7 SecretLarderRoom 0 -7 5 0 6,2,-7
+1 RegionDecoPatchExitRoom 11 14 19 21 11,13,14 7,11,20 15,13,21
+5 SentryRoom 3 24 11 31 15,11,25
+6 CryptRoom -8 2 0 9 1,0,4
+3 WaterBridgeRoom -1 -15 5 -7 8,-1,-8 9,5,-9 2,2,-7
+4 PlatformRoom 3 19 11 24 3,11,20 12,3,20 15,11,22
+-1 TunnelRoom -8 -9 -1 -6 0,-5,-6 6,-1,-8
+-1 RingTunnelRoom 5 -10 10 -3 6,5,-9 10,7,-3
+-1 TunnelRoom 5 -3 12 0 9,7,-3 1,9,0
+-1 WalkwayRoom 11 9 17 14 1,11,10 3,13,14
+-1 TunnelRoom -2 18 3 21 7,3,20 13,1,18
+-1 TunnelRoom -3 13 3 18 12,1,18 14,0,13
+-1 TunnelRoom -1 11 5 13 13,0,13 1,2,11
+-1 TunnelRoom 11 21 15 28 3,13,21 4,11,25 7,11,22
+next -3182599106807463052
+22 1 NONE 10
+3 WaterBridgeRoom -5 -7 1 0 7,-5,-3 8,1,-1
+2 CircleBasinRoom 0 0 14 14 2,0,7 8,5,0 5,14,13 9,10,14 4,11,0
+0 WaterBridgeEntranceRoom -6 2 0 9 1,0,7 6,-6,3
+4 StatueRoom -11 -11 -5 -4 7,-8,-4
+5 CrystalChoiceRoom 6 -8 14 0 1,11,0
+1 WaterBridgeExitRoom 14 12 22 18 1,14,13 9,14,16
+-1 TunnelRoom -12 -1 -6 4 2,-6,3 7,-7,-1
+-1 BridgeRoom -10 -4 -5 -1 6,-7,-1 0,-5,-3 3,-8,-4
+-1 WalkwayRoom 1 -4 6 0 0,1,-1 1,5,0
+-1 TunnelRoom 8 14 14 19 5,14,16 1,10,14
+next 2652149308768578414
+22 2 WATER 4
+4 RingRoom 7 5 15 12 5,13,5 7,7,6
+9 SecretLaboratoryRoom -13 -3 -6 2 6,-6,-2
+2 RegionDecoPatchRoom -3 13 2 20 13,1,13 9,-3,14
+8 RunestoneRoom -3 20 5 27 17,-3,21
+7 LibraryRoom 2 13 9 19 13,4,13
+0 WaterBridgeEntranceRoom 8 -2 16 5 11,13,-2 0,13,5
+6 WaterBridgeRoom -6 -6 2 -1 15,-5,-1 16,-2,-1 1,-6,-2 10,2,-2
+5 SewerPipeRoom 0 0 7 8 10,5,0 0,7,6 12,5,8 16,0,2
+3 BurnedRoom 5 -10 10 -5 10,6,-5 11,10,-8
+1 WaterBridgeExitRoom -11 11 -3 17 2,-3,14 14,-9,11 17,-7,17
+-1 TunnelRoom 2 -5 7 0 7,5,0 8,6,-5 6,2,-2
+-1 RingBridgeRoom 10 -9 17 -2 8,10,-8 5,13,-2
+-1 TunnelRoom 0 8 6 11 7,5,8 13,2,11
+-1 TunnelRoom 0 11 5 13 12,2,11 2,1,13 4,4,13
+-1 TunnelRoom -10 5 -4 11 9,-9,11 15,-5,5
+-1 TunnelRoom -6 -1 -3 5 14,-5,5 6,-5,-1 16,-3,0
+-1 TunnelRoom -3 -1 0 5 6,-2,-1 7,0,2 15,-3,0
+-1 RingTunnelRoom -12 17 -3 22 9,-7,17 3,-3,21
+next -3339259266898682999
+22 3 NONE 1
+2 RingRoom 14 3 21 11 9,21,4 10,14,7
+3 WaterBridgeRoom 12 -11 19 -6 12,13,-6
+0 RegionDecoPatchEntranceRoom 0 0 7 7 6,3,0 11,7,3
+4 CircleBasinRoom 0 -18 12 -6 6,3,-6 7,12,-16 12,10,-6
+5 LaboratoryRoom 17 -4 24 2 8,24,0
+1 RingExitRoom 19 -16 31 -5 7,19,-14 8,26,-5
+-1 TunnelRoom -1 -6 4 0 2,3,0 3,3,-6
+-1 TunnelRoom 12 -20 19 -12 3,12,-16 5,19,-14
+-1 TunnelRoom 24 -5 30 2 5,26,-5 9,26,2 4,24,0
+-1 BridgeRoom 21 2 27 6 8,26,2 0,21,4
+-1 TunnelRoom 9 3 14 8 0,14,7 11,9,7
+-1 BridgeRoom 7 1 9 9 10,9,7 2,7,3
+-1 TunnelRoom 9 -6 14 2 3,10,-6 1,13,-6
+next 241621009142827277
+22 4 GRASS 2
+0 WaterBridgeEntranceRoom 0 0 7 8 8,0,7 2,5,0 1,5,8
+4 RingRoom 0 8 8 15 0,5,8
+3 RingRoom 0 -14 14 0 10,0,-4 0,5,0 4,0,-11 3,11,0 5,6,-14 11,0,-1
+5 MagicalFireRoom 8 0 15 8 2,11,0
+2 RingRoom -7 -15 0 -6 2,0,-11 10,-1,-6
+7 SecretLibraryRoom 0 -23 7 -14 2,6,-14
+6 TreasuryRoom -5 2 -1 6 11,-2,2
+1 WaterBridgeExitRoom -13 -5 -6 2 9,-8,2 10,-6,-4
+-1 TunnelRoom -5 6 0 9 0,0,7 9,-5,8
+-1 TunnelRoom -12 2 -5 11 8,-5,8 7,-8,2
+-1 TunnelRoom -6 -6 0 -3 7,-6,-4 2,0,-4 4,-1,-6
+-1 TunnelRoom -3 -2 0 2 2,0,-1 6,-2,2
+next 3916883611701553710
+23 1 NONE 8
+0 WaterBridgeEntranceRoom -9 -8 -2 0 6,-3,0 7,-2,-2
+5 CrystalPathRoom -6 12 2 18 10,-2,12
+3 CircleBasinRoom 14 16 26 28 9,14,18 5,16,16
+4 SewerPipeRoom 2 12 9 21 9,9,17 4,5,12
+2 SewerPipeRoom 0 0 12 12 6,0,3 8,4,0 5,12,9 3,5,12 10,0,8
+1 WaterBridgeExitRoom 12 7 19 16 4,12,9 9,13,16 2,16,16
+-1 WalkwayRoom -4 0 0 4 4,0,3 0,-3,0 10,-2,4
+-1 TunnelRoom -2 -5 3 -1 0,-2,-2 8,3,-2
+-1 TunnelRoom 3 -8 8 0 7,3,-2 4,4,0
+-1 TunnelRoom 9 16 14 20 5,13,16 3,9,17 2,14,18
+-1 WalkwayRoom -5 4 0 12 6,-2,4 1,-2,12 4,0,8
+next -622437045669501384
+23 2 NONE 3
+1 RingExitRoom 10 4 20 16 11,18,4 3,10,11
+7 TreasuryRoom -15 -1 -9 5 9,-9,4
+2 CircleBasinRoom 0 0 10 10 8,0,9 7,0,3 10,10,1 3,7,10
+3 WaterBridgeRoom 5 10 10 16 0,10,11 2,7,10
+6 CrystalChoiceRoom -8 14 -1 22 8,-5,14
+0 WaterBridgeEntranceRoom -16 5 -7 13 8,-7,12 9,-8,5 6,-12,13
+4 WaterBridgeRoom -16 13 -10 18 5,-12,13
+5 SewerPipeRoom -6 -2 0 5 9,-6,0 2,0,3
+-1 TunnelRoom -7 8 0 14 2,0,9 5,-7,12 4,-5,14
+-1 TunnelRoom -9 -1 -6 5 5,-8,5 7,-6,0 1,-9,4
+-1 TunnelRoom 10 -3 15 2 2,10,1 11,15,1
+-1 TunnelRoom 15 0 24 4 10,15,1 0,18,4
+next -6168836042589288535
+23 3 NONE 6
+0 RingEntranceRoom 0 0 10 9 9,10,8 6,3,9 7,0,7
+1 WaterBridgeExitRoom 0 24 7 31 10,7,26 11,0,25 14,6,31
+5 RingRoom 11 14 20 21 9,15,14 3,12,21 13,11,18
+4 FissureRoom 11 21 15 29 2,12,21 10,11,27
+3 SewerPipeRoom -5 10 1 17 12,-3,17 6,1,13
+7 WeakFloorRoom -1 17 7 23 13,7,18
+2 WaterBridgeRoom 1 9 7 14 4,1,13 0,3,9
+8 SecretHoardRoom -8 4 0 10 0,0,7
+6 StorageRoom 7 30 16 37 14,7,32
+-1 TunnelRoom 10 7 16 14 0,10,8 2,15,14
+-1 TunnelRoom 7 25 11 30 3,11,27 1,7,26
+-1 WalkwayRoom -6 23 0 26 1,0,25 12,-3,23
+-1 TunnelRoom -6 17 -2 23 11,-3,23 4,-3,17
+-1 TunnelRoom 7 15 11 20 2,11,18 5,7,18
+-1 TunnelRoom 3 31 7 35 1,6,31 8,7,32
+next 628068027492395362
+23 4 WATER 1
+9 SacrificeRoom 1 25 7 34 19,1,30
+10 SecretChestChasmRoom 12 -26 19 -19 9,13,-19
+5 RingRoom 0 0 8 6 11,6,6 15,1,0 5,4,0 18,8,2
+4 WaterBridgeRoom -1 19 6 25 12,5,19 13,-1,21 19,0,25
+8 LaboratoryRoom -1 12 3 17 6,-1,14
+2 WaterBridgeRoom 2 -7 7 0 2,4,0 9,3,-7
+0 RingEntranceRoom -14 9 -1 19 13,-2,19 8,-8,9 4,-1,14
+7 PitRoom 7 -7 13 -1 9,11,-7
+3 WaterBridgeRoom -10 1 -5 9 6,-8,9 14,-6,1
+1 RingExitRoom 2 -19 14 -7 5,3,-7 16,14,-14 1,13,-19 7,11,-7
+6 WaterBridgeRoom 16 -9 22 -1 16,18,-9 17,18,-1
+-1 RingTunnelRoom 3 6 10 11 2,6,6 12,7,11 18,9,6
+-1 TunnelRoom 4 11 9 19 11,7,11 3,5,19
+-1 TunnelRoom -6 19 -1 24 3,-1,21 6,-2,19
+-1 TunnelRoom -7 -3 -2 1 8,-6,1 15,-2,-1
+-1 TunnelRoom -2 -5 2 0 14,-2,-1 2,1,0
+-1 TunnelRoom 14 -17 19 -9 9,14,-14 10,18,-9
+-1 TunnelRoom 13 -1 20 7 10,18,-1 18,13,1
+-1 WalkwayRoom 8 0 13 6 17,13,1 2,8,2 11,9,6
+-1 RingTunnelRoom -5 25 1 31 3,0,25 0,1,30
+next 8203367696313845989
+24 1 NONE 2
+5 LibraryRoom 11 20 17 27 1,16,20
+0 WaterBridgeEntranceRoom 15 12 24 20 7,17,12 5,15,18 0,16,20 2,15,13
+3 SewerPipeRoom 0 0 15 15 7,15,10 5,13,15 8,0,7 11,5,0 12,4,15 1,15,13 6,2,0
+6 RunestoneRoom -4 15 3 23 12,3,18
+1 RegionDecoPatchExitRoom -15 -2 -9 5 9,-9,4 10,-9,-1
+4 RegionDecoPatchRoom 10 15 15 19 1,15,18 2,13,15
+2 RingRoom -5 -6 3 0 10,-5,-1 11,3,-1 2,2,0
+-1 TunnelRoom 15 8 21 12 2,15,10 1,17,12
+-1 TunnelRoom -6 3 0 10 2,0,7 9,-6,7
+-1 TunnelRoom -9 3 -6 8 8,-6,7 4,-9,4 10,-7,3
+-1 TunnelRoom -9 -3 -5 3 4,-9,-1 6,-5,-1 9,-7,3
+-1 TunnelRoom 3 -4 10 0 6,3,-1 2,5,0
+-1 TunnelRoom 3 15 9 21 2,4,15 3,3,18
+next 8228423834588936275
+24 2 CHASM 1
+3 PlatformRoom 2 16 9 25 6,9,18 4,4,16
+7 SecretWellRoom -3 -5 4 0 2,0,-5
+4 StripedRoom -1 -9 4 -5 5,-1,-7 10,4,-6 1,0,-5
+6 PoolRoom -6 14 0 22 12,-3,14
+2 CircleBasinRoom 0 0 14 16 8,0,2 10,7,0 11,14,15 0,4,16 12,0,12
+0 RegionDecoPatchEntranceRoom -8 -13 -1 -6 9,-7,-6 2,-1,-7 7,-1,-10
+1 RegionDecoPatchExitRoom 9 16 16 23 11,15,16 0,9,18
+5 ArmoryRoom -1 -17 4 -9 5,-1,-10
+-1 TunnelRoom -6 0 0 7 4,0,2 9,-6,2
+-1 TunnelRoom -12 -6 -6 3 8,-6,2 5,-7,-6
+-1 TunnelRoom 4 -7 8 0 2,4,-6 4,7,0
+-1 TunnelRoom 14 11 19 16 4,14,15 6,15,16
+-1 TunnelRoom -6 9 0 14 4,0,12 3,-3,14
+next -8109028996955247383
+24 3 SECRETS 4
+6 StatueRoom -6 -5 1 0 15,-2,0
+4 RegionDecoPatchRoom -8 7 -2 13 9,-4,13 10,-3,7
+5 PlatformRoom 13 2 21 7 13,17,2 14,13,6
+7 TrapsRoom 7 -5 14 1 7,14,-3
+0 WaterBridgeEntranceRoom -1 9 5 17 8,4,9 9,-1,14 6,4,17
+2 RingRoom 6 -12 14 -5 12,6,-6 7,14,-7
+8 SecretLibraryRoom 1 17 7 24 4,4,17
+1 WaterBridgeExitRoom 14 -8 21 -1 5,14,-7 13,19,-1 3,14,-3
+3 SewerPipeRoom 0 0 7 9 4,4,9 10,0,5 11,2,0 14,7,7 15,0,3
+-1 TunnelRoom -6 13 -1 18 4,-1,14 1,-4,13
+-1 TunnelRoom -4 4 0 7 1,-3,7 8,0,5
+-1 TunnelRoom 1 -5 4 0 8,2,0 12,3,-5
+-1 TunnelRoom 2 -7 6 -5 11,3,-5 5,6,-6
+-1 BridgeRoom 15 -1 22 2 7,19,-1 2,17,2
+-1 RingBridgeRoom 7 5 13 13 2,13,6 8,7,7
+-1 TunnelRoom -5 0 0 4 8,0,3 0,-2,0
+next 6636362449207691021
+24 4 NONE 2
+6 SecretHoardRoom 1 18 8 26 1,1,22
+0 RingEntranceRoom -10 16 1 27 7,1,17 3,-10,19 0,1,22
+2 SewerPipeRoom 15 -7 28 4 11,15,2
+4 RingRoom -17 12 -10 20 1,-10,19 8,-14,12
+3 CircleBasinRoom 0 0 12 12 7,2,12 10,0,7 11,12,1 6,12,7 5,0,2
+5 LaboratoryRoom -8 -4 0 3 4,0,2
+1 WaterBridgeExitRoom 12 4 19 11 11,14,4 4,12,7
+-1 TunnelRoom 1 12 7 18 4,2,12 1,1,17
+-1 RingBridgeRoom -16 5 -9 12 3,-14,12 9,-9,6
+-1 TunnelRoom -9 4 -3 7 8,-9,6 10,-3,6
+-1 TunnelRoom -3 3 0 9 9,-3,6 4,0,7
+-1 TunnelRoom 12 -4 15 4 4,12,1 6,14,4 2,15,2
+next -7219316884496995861
+25 1 NONE 2
+3 RingRoom -2 -20 6 -13 9,-2,-14 6,6,-14
+2 PlatformRoom -13 0 -5 7 7,-5,4 4,-11,0
+0 WaterBridgeEntranceRoom 0 0 7 8 7,0,5 11,7,2
+5 MagicWellRoom 0 -5 7 0 12,7,-2
+1 RegionDecoPatchExitRoom -17 -7 -10 0 1,-11,0 8,-15,-7
+6 SentryRoom -1 -13 6 -5 6,6,-6
+4 CircleBasinRoom 6 -15 18 -5 0,6,-14 10,14,-5 5,6,-6 12,9,-5
+-1 TunnelRoom -5 3 0 9 2,0,5 1,-5,4
+-1 TunnelRoom -16 -15 -11 -7 4,-15,-7 9,-11,-14
+-1 TunnelRoom -11 -21 -2 -13 8,-11,-14 0,-2,-14
+-1 RingTunnelRoom 10 -5 19 2 6,14,-5 11,10,1 12,10,-4
+-1 TunnelRoom 7 -1 10 3 10,10,1 2,7,2 12,9,-1
+-1 WalkwayRoom 7 -5 10 -1 10,10,-4 3,7,-2 6,9,-5 11,9,-1
+next 7814621635925928006
+25 2 WATER 1
+8 CryptRoom 4 -4 8 0 10,4,-1
+5 SewerPipeRoom 8 -4 16 3 3,12,-4 13,14,3
+7 GardenRoom -2 8 3 13 15,-2,12
+0 WaterBridgeEntranceRoom 9 -10 16 -4 12,12,-10 1,12,-4
+3 RingRoom 0 0 8 7 10,3,0 13,8,6 9,5,7 16,0,6
+1 RegionDecoPatchExitRoom -4 21 3 29 14,2,21 7,-2,21 6,3,27
+9 SecretLibraryRoom 3 22 10 29 5,3,27
+2 RingRoom -8 14 -1 21 5,-2,21 15,-6,14
+4 WaterBridgeRoom 2 -15 9 -9 11,6,-9 12,9,-12
+6 StripedRoom 3 7 7 13 4,5,7 14,6,13
+-1 TunnelRoom 1 -4 4 0 4,3,0 11,3,-4 0,4,-1
+-1 WalkwayRoom -1 -9 7 -4 10,3,-4 8,6,-9
+-1 TunnelRoom 9 -14 13 -10 8,9,-12 3,12,-10
+-1 BridgeRoom 8 3 15 10 1,14,3 4,8,6
+-1 TunnelRoom 1 13 8 21 9,6,13 5,2,21
+-1 TunnelRoom -8 8 -2 14 7,-6,14 16,-3,8 2,-2,12
+-1 RingTunnelRoom -9 3 0 8 15,-3,8 4,0,6
+next -7985038435598986336
+25 3 NONE 5
+1 RegionDecoPatchExitRoom 8 -23 16 -16 9,8,-18 6,15,-16 3,8,-22
+3 SewerPipeRoom 8 12 16 19 7,11,12
+6 LaboratoryRoom 6 -4 12 0 12,11,-4
+7 CrystalChoiceRoom -1 -28 8 -21 0,8,-22
+0 RingEntranceRoom 0 0 10 11 8,4,0 7,10,7
+4 CircleBasinRoom -4 -15 8 -5 8,0,-5 9,5,-15
+2 SewerPipeRoom 12 -16 21 -9 0,15,-16 10,18,-9
+5 AquariumRoom 10 3 18 12 11,13,3 4,10,7 1,11,12
+-1 RingTunnelRoom -2 -5 6 0 4,4,0 5,0,-5
+-1 TunnelRoom 4 -21 8 -15 5,5,-15 0,8,-18
+-1 TunnelRoom 16 -9 19 -4 6,18,-9 11,17,-4 12,16,-5
+-1 TunnelRoom 12 -4 20 3 10,17,-4 7,13,3
+-1 TunnelRoom 8 -8 16 -4 10,16,-5 2,11,-4
+next -2456685400468030188
+25 4 GRASS 1
+0 WaterBridgeEntranceRoom 0 0 7 8 9,7,6 1,2,8 6,0,6
+2 RingRoom -5 8 3 16 12,-2,16 0,2,8
+3 WaterBridgeRoom -5 21 2 27 7,1,27 12,-2,21
+5 SewerPipeRoom 7 15 18 26 10,15,15 11,10,26 13,7,23
+4 SewerPipeRoom 7 30 13 38 11,11,30
+8 SecretArtilleryRoom 3 11 7 16 13,4,16
+6 SacrificeRoom -8 1 0 8 0,0,6
+1 RegionDecoPatchExitRoom 0 27 7 34 11,7,28 2,1,27 8,5,34
+7 ToxicGasRoom 0 34 7 41 7,5,34
+-1 TunnelRoom 7 3 12 9 0,7,6 10,11,9
+-1 RingTunnelRoom 9 9 16 15 9,11,9 3,15,15
+-1 TunnelRoom 7 26 12 30 3,10,26 7,7,28 4,11,30
+-1 TunnelRoom -4 16 -1 21 2,-2,21 1,-2,16
+-1 MazeConnectionRoom 2 16 7 24 3,7,23 5,4,16
+next 336733668604035958
+26 1 NONE 2
+1 RegionDecoPatchExitRoom 15 -15 23 -6 9,16,-15 1,20,-6
+4 SewerPipeRoom 15 -6 23 1 0,20,-6 3,18,1
+6 CrystalChoiceRoom 7 -7 15 1 3,13,1
+3 SewerPipeRoom 7 1 20 16 1,18,1 10,7,14 2,13,1 5,13,16
+2 WaterBridgeRoom 0 -12 5 -6 7,1,-6 8,4,-12
+5 LibraryRoom 7 16 16 22 3,13,16
+0 RegionDecoPatchEntranceRoom 0 0 7 9 7,3,0 11,4,9
+-1 TunnelRoom -2 -6 4 0 6,3,0 4,1,-6
+-1 TunnelRoom 3 -18 10 -12 4,4,-12 9,10,-17
+-1 TunnelRoom 10 -20 17 -15 8,10,-17 0,16,-15
+-1 TunnelRoom 2 13 7 18 3,7,14 11,3,13
+-1 TunnelRoom 2 9 6 13 10,3,13 6,4,9
+next -2895971713728439560
+26 2 SECRETS 2
+2 SewerPipeRoom -8 17 -1 25 12,-1,19 13,-8,20
+8 SecretLibraryRoom -3 9 5 17 18,5,15
+4 SuspiciousChestRoom 9 12 15 17 10,10,12 11,10,17 18,9,13
+5 WaterBridgeRoom -26 -1 -21 5 4,-23,5 5,-23,-1
+1 RingExitRoom -25 5 -14 17 13,-14,16 3,-23,5 6,-16,5 9,-14,7
+3 RegionDecoPatchRoom -25 -8 -18 -1 3,-23,-1 14,-18,-6
+9 SecretHoneypotRoom -18 -2 -14 5 4,-16,5
+0 RegionDecoPatchEntranceRoom 0 0 7 9 10,7,8 17,0,1
+7 MagicWellRoom -1 24 5 29 12,3,24
+6 SacrificeRoom -14 6 -7 13 4,-14,7
+-1 TunnelRoom 7 6 12 12 7,7,8 2,10,12
+-1 TunnelRoom 7 17 14 20 2,10,17 12,7,19
+-1 TunnelRoom -1 18 7 24 11,7,19 0,-1,19 8,3,24
+-1 TunnelRoom -14 15 -8 22 0,-8,20 4,-14,16
+-1 TunnelRoom -18 -12 -10 -5 5,-18,-6 15,-10,-9
+-1 TunnelRoom -10 -10 -4 -7 14,-10,-9 16,-5,-7
+-1 TunnelRoom -6 -7 -2 -3 15,-5,-7 17,-3,-3
+-1 BridgeRoom -7 -3 0 6 16,-3,-3 7,0,1
+-1 MazeConnectionRoom 5 12 9 17 2,9,13 1,5,15
+next -3755023733119083761
+26 3 DARK 1
+3 RegionDecoPatchRoom 17 6 25 14 12,23,6 13,17,13 15,21,14 8,17,9
+0 WaterBridgeEntranceRoom 0 0 7 7 9,4,0 5,6,7
+9 TreasuryRoom 5 14 12 19 13,12,15
+8 LaboratoryRoom 13 17 21 24 15,20,17
+4 SuspiciousChestRoom 14 -13 22 -7 11,14,-12 6,19,-7
+6 SuspiciousChestRoom 5 7 12 13 13,12,12 1,6,7
+1 RingExitRoom 17 -7 26 3 4,19,-7 12,19,3 14,17,-1
+5 WaterBridgeRoom 7 -11 12 -4 14,11,-4 9,7,-6 11,9,-11
+2 WaterBridgeRoom 12 5 17 11 13,13,11 0,17,9
+7 RingRoom -1 -7 7 0 1,4,0 10,5,-7 7,7,-6
+-1 RingBridgeRoom 2 -14 7 -7 9,5,-7 11,7,-12
+-1 RingBridgeRoom 7 -18 14 -11 10,7,-12 4,14,-12 7,9,-11
+-1 TunnelRoom 18 3 27 6 6,19,3 0,23,6
+-1 TunnelRoom 12 11 17 16 0,17,13 5,12,12 8,13,11 2,12,15 15,17,15
+-1 TunnelRoom 10 -4 17 2 6,17,-1 7,11,-4
+-1 TunnelRoom 17 14 22 17 0,21,14 3,20,17 13,17,15
+next 2329664625707154042
+26 4 NONE 5
+5 RingRoom 13 -2 19 4 12,17,-2 2,13,1
+8 SecretHoardRoom 10 -20 16 -12 5,11,-12
+3 RingRoom 0 0 13 9 9,7,9 6,0,1 5,7,0 0,13,1 11,0,8
+2 SewerPipeRoom -14 3 -8 10 13,-11,3 4,-12,10
+6 RunestoneRoom -19 10 -11 17 3,-12,10
+1 RingExitRoom 2 -12 12 0 2,7,0 12,12,-5 1,11,-12
+4 RingRoom -8 -4 0 4 11,-1,4 2,0,1 13,-8,1 14,0,-3
+0 RegionDecoPatchEntranceRoom -4 12 3 19 10,3,17 11,-3,12
+7 CrystalVaultRoom -4 -13 2 -7 14,1,-7
+-1 TunnelRoom 6 9 9 12 2,7,9 10,7,12
+-1 RingTunnelRoom 3 12 10 19 9,7,12 7,3,17
+-1 BridgeRoom -5 4 0 12 7,-3,12 6,-1,4 2,0,8
+-1 RingTunnelRoom 12 -9 18 -2 5,12,-5 0,17,-2
+-1 TunnelRoom -16 -2 -8 3 6,-8,1 3,-11,3
+-1 TunnelRoom 0 -7 2 -2 6,0,-3 8,1,-7
+next -3407819119254598221
+27 1 NONE 2
+6 WaterBridgeRoom 3 8 10 15 3,4,8 9,4,15
+1 WaterBridgeExitRoom -21 -3 -12 4 11,-16,4 7,-13,-3 14,-12,1
+8 ArmoryRoom -4 0 0 6 6,-1,0
+0 RegionDecoPatchEntranceRoom 0 0 7 8 0,4,8 6,1,0
+4 WaterBridgeRoom -9 4 -4 9 13,-5,9 5,-7,9
+3 WaterBridgeRoom -13 9 -6 15 10,-6,14 11,-12,9 13,-6,12 4,-7,9
+2 SewerPipeRoom -3 -7 3 0 12,-3,-5 3,1,0 2,-1,0
+5 SewerPipeRoom -15 -9 -9 -3 1,-13,-3 12,-9,-5
+7 GardenRoom -9 -2 -4 4 14,-9,-1
+-1 TunnelRoom 0 15 5 20 0,4,15 10,0,16
+-1 TunnelRoom -6 13 0 19 9,0,16 5,-6,14 13,-5,13
+-1 TunnelRoom -18 4 -11 9 5,-12,9 1,-16,4
+-1 TunnelRoom -9 -7 -3 -3 7,-9,-5 6,-3,-5
+-1 TunnelRoom -6 9 0 13 5,-6,12 4,-5,9 10,-5,13
+-1 BridgeRoom -12 -3 -9 3 1,-12,1 8,-9,-1
+next -1844043317698537850
+27 2 LARGE 3
+3 GrassyGraveRoom 14 12 17 17 2,16,12 13,15,17 11,14,14
+10 SacrificeRoom 14 -5 20 3 2,15,3
+4 RingRoom 14 3 21 12 12,14,4 0,16,12 1,15,3 6,20,12 11,14,11
+6 StripedRoom -14 8 -6 17 15,-12,17 4,-7,8
+2 RingRoom -12 -4 0 8 3,-7,8 8,0,6 10,-1,8
+1 RingExitRoom -1 19 12 30 13,12,20 14,-1,28 9,-1,20 16,5,30
+11 TreasuryRoom 17 12 22 18 2,20,12
+9 CrystalPathRoom -6 30 1 36 16,1,33
+0 RegionDecoPatchEntranceRoom 0 0 8 8 12,8,4 4,0,6 11,6,8 10,3,8
+7 SewerPipeRoom -8 17 -1 23 5,-1,20 14,-5,23
+8 WaterBridgeRoom -2 8 5 16 4,-1,8 8,3,8 11,5,14
+5 PlatformRoom 5 8 14 17 8,6,8 0,14,14 2,14,11 10,5,14 13,13,17
+-1 TunnelRoom 8 -1 14 7 8,8,4 2,14,4
+-1 WalkwayRoom 12 17 16 22 0,15,17 5,12,20 11,13,17
+-1 RingBridgeRoom -9 23 -1 29 5,-1,28 15,-9,24 9,-5,23
+-1 RingBridgeRoom -15 17 -9 25 14,-9,24 3,-12,17
+-1 TunnelRoom 1 30 6 36 5,5,30 7,1,33
+next -6660752116958567404
+27 3 DARK 2
+1 RingExitRoom 5 -22 16 -11 10,5,-14 4,14,-11 2,6,-11 5,16,-16
+3 SewerPipeRoom -13 -7 0 4 8,-5,4 9,-2,-7
+4 SewerPipeRoom 1 -11 8 -4 0,6,-11
+6 RunestoneRoom -1 12 6 18 7,2,12
+2 CircleBasinRoom 9 -11 19 -1 0,14,-11 11,16,-1 6,18,-1
+5 LaboratoryRoom 16 -20 23 -11 0,16,-16
+7 SecretChestChasmRoom 17 -1 24 7 4,18,-1
+0 RingEntranceRoom 0 0 11 12 8,0,10 11,11,4 3,2,12
+-1 RingTunnelRoom -7 4 0 11 7,0,10 1,-5,4
+-1 RingBridgeRoom -4 -15 1 -7 1,-2,-7 10,1,-14
+-1 TunnelRoom 1 -17 5 -13 9,1,-14 0,5,-14
+-1 TunnelRoom 11 -1 17 5 4,16,-1 7,11,4
+next -6942439913882924582
+27 4 NONE 34
+5 MagicalFireRoom 0 15 8 22 4,7,15
+4 CrystalVaultRoom -16 5 -10 11 12,-12,5
+0 RingEntranceRoom 15 6 28 18 4,15,9 7,20,18
+3 SewerPipeRoom -10 -11 0 0 10,-10,-2 11,0,-6
+2 SewerPipeRoom 0 0 15 15 2,15,9 9,10,15 6,0,6 11,4,0 0,7,15 13,15,4
+6 SecretWellRoom 10 -9 18 -2 13,16,-2
+1 RingExitRoom -10 0 0 9 4,0,6 10,-10,1
+-1 TunnelRoom 16 18 21 26 2,20,18 8,16,22
+-1 TunnelRoom 9 18 16 25 7,16,22 9,10,18
+-1 TunnelRoom 8 15 13 18 8,10,18 4,10,15
+-1 RingTunnelRoom -19 -5 -10 2 6,-10,1 3,-10,-2 12,-13,2
+-1 TunnelRoom 0 -8 6 0 3,0,-6 4,4,0
+-1 WalkwayRoom -14 2 -10 5 10,-13,2 1,-12,5
+-1 MazeConnectionRoom 15 -2 21 6 4,15,4 5,16,-2
+next -1936000875037298012
+28 1 NONE 1
+1 RegionDecoPatchExitRoom -18 6 -11 13 9,-12,13 10,-15,6
+6 RunestoneRoom -11 6 -4 12 12,-9,6
+7 PoolRoom 5 -7 11 0 5,5,-5
+4 RingRoom -8 16 -2 23 7,-2,20 9,-8,17
+0 WaterBridgeEntranceRoom 0 0 7 9 8,5,9 5,1,0
+3 RingRoom -3 -8 5 0 6,-3,-1 4,1,0 2,5,-5
+2 RingRoom -11 -6 -3 2 11,-11,-1 5,-3,-1 12,-8,2
+5 SewerPipeRoom -2 15 6 22 8,4,15 3,-2,20
+-1 WalkwayRoom 3 9 7 15 4,5,9 7,4,15
+-1 TunnelRoom -13 13 -8 20 3,-8,17 0,-12,13
+-1 TunnelRoom -19 2 -13 6 0,-15,6 11,-15,2
+-1 TunnelRoom -16 -4 -11 2 10,-15,2 6,-11,-1 12,-12,2
+-1 TunnelRoom -13 2 -6 6 11,-12,2 1,-9,6 6,-8,2
+next -2220765679034365975
+28 2 NONE 1
+5 RegionDecoPatchRoom 5 14 11 22 13,5,15 4,11,21
+8 SecretLibraryRoom 9 -2 15 7 5,9,4
+6 StorageRoom 6 22 11 30 4,11,24
+7 CrystalVaultRoom -6 3 0 9 5,0,7
+2 RingRoom 11 18 22 31 10,15,18 11,15,31 2,11,24 0,11,21
+0 RegionDecoPatchEntranceRoom 0 0 9 9 9,9,8 14,2,9 1,9,4 3,0,7
+4 WaterBridgeRoom -2 16 4 22 8,0,22 13,2,16
+1 RegionDecoPatchExitRoom 2 34 10 40 11,10,38 12,5,34
+3 SewerPipeRoom -2 22 4 28 12,2,28 6,0,22
+-1 TunnelRoom 9 7 18 11 5,9,8 10,17,11
+-1 TunnelRoom 13 11 19 18 9,17,11 4,15,18
+-1 TunnelRoom 10 31 18 39 4,15,31 7,10,38
+-1 TunnelRoom -1 28 6 34 7,5,34 8,2,28
+-1 TunnelRoom -1 12 5 16 6,2,16 14,0,12 0,5,15
+-1 TunnelRoom -1 9 6 12 13,0,12 5,2,9
+next 8641236130621913713
+28 3 NONE 1
+2 SewerPipeRoom 7 -16 17 -4 8,7,-9 9,17,-7
+0 WaterBridgeEntranceRoom 0 0 7 7 7,1,0 11,5,7
+6 GardenRoom 9 4 16 10 4,12,10
+4 RegionDecoPatchRoom 9 -2 16 4 12,9,-1
+3 CircleBasinRoom 10 10 20 20 5,18,10 10,10,16 2,12,10
+1 RingExitRoom 16 -1 27 10 9,19,-1 4,18,10
+5 SentryRoom 7 20 13 27 10,9,20
+-1 TunnelRoom 0 -5 5 0 1,1,0 8,4,-5 12,5,-2
+-1 WalkwayRoom 3 -11 7 -5 7,4,-5 0,7,-9
+-1 TunnelRoom 17 -9 23 -1 0,17,-7 5,19,-1
+-1 TunnelRoom 5 15 10 20 4,10,16 11,6,15 6,9,20
+-1 TunnelRoom 2 7 9 15 10,6,15 1,5,7
+-1 TunnelRoom 5 -4 9 0 7,5,-2 3,9,-1
+next 2351256485762559649
+28 4 NONE 6
+4 RingRoom 0 0 16 17 7,0,16 2,0,8 10,16,1 13,16,11 14,5,17
+5 LaboratoryRoom 24 3 31 8 3,31,7
+3 WaterBridgeRoom -5 6 0 12 9,-5,10 0,0,8
+2 RingRoom 31 3 39 11 4,33,3 11,31,10 1,31,7
+1 CircleBasinExitRoom 24 -9 34 3 10,24,1 3,33,3
+6 SecretChestChasmRoom 6 21 14 29 14,6,24
+0 WaterBridgeEntranceRoom -16 18 -7 25 7,-7,19 8,-15,18
+-1 RingTunnelRoom -7 15 0 20 0,0,16 6,-7,19
+-1 TunnelRoom -20 12 -12 18 6,-15,18 9,-12,13
+-1 TunnelRoom -12 9 -5 14 8,-12,13 2,-5,10
+-1 TunnelRoom 16 0 24 2 0,16,1 4,24,1
+-1 TunnelRoom 24 9 31 13 3,31,10 12,24,12
+-1 TunnelRoom 18 11 24 16 11,24,12 13,18,13
+-1 TunnelRoom 16 9 18 15 12,18,13 0,16,11
+-1 MazeConnectionRoom 0 17 6 25 0,5,17 5,6,24
+next -8531892890762184733
+29 1 NONE 3
+4 CircleBasinRoom 0 0 16 16 7,3,0 5,10,0 8,16,12 10,10,16 6,1,16 3,0,14 4,0,5
+3 SewerPipeRoom 2 16 8 22 6,2,20 10,8,20
+1 WaterBridgeExitRoom 17 19 26 26 8,19,19 9,17,22
+5 PoolRoom -8 8 0 15 0,0,14
+6 RunestoneRoom -6 0 0 8 0,0,5
+0 RegionDecoPatchEntranceRoom 6 -8 13 0 7,6,-1 0,10,0
+2 PlantsRoom -10 16 2 28 0,1,16 1,2,20
+-1 TunnelRoom 1 -2 6 0 0,3,0 5,6,-1
+-1 RingTunnelRoom 16 10 24 19 0,16,12 2,19,19
+-1 TunnelRoom 9 21 17 24 2,17,22 10,11,21
+-1 TunnelRoom 8 16 12 21 9,11,21 0,10,16 1,8,20
+next 6483522017475605192
+29 2 NONE 1
+3 SewerPipeRoom 18 15 30 26 10,20,15 3,18,21 13,26,26
+4 AquariumRoom 11 7 18 15 10,18,13 11,11,12
+5 StorageRoom 12 0 16 6 12,12,3
+7 SecretArtilleryRoom 11 15 18 23 0,18,21
+2 SewerPipeRoom 5 -12 16 0 8,5,-4 7,16,-3 12,10,0
+6 CrystalChoiceRoom 27 27 34 36 13,27,28
+0 WaterBridgeEntranceRoom 0 0 6 8 8,3,0 11,5,8
+1 WaterBridgeExitRoom 16 -5 24 4 4,16,-3 9,22,4
+-1 TunnelRoom -2 -8 5 0 6,3,0 4,5,-4
+-1 WalkwayRoom 21 4 27 10 7,22,4 10,22,10
+-1 TunnelRoom 18 10 23 15 9,22,10 1,18,13 0,20,15
+-1 TunnelRoom 4 8 11 17 1,11,12 6,5,8
+-1 TunnelRoom 8 0 12 5 4,10,0 2,12,3
+-1 TunnelRoom 25 26 27 29 0,26,26 5,27,28
+next -4361291561944806480
+29 3 CHASM 1
+6 AquariumRoom 15 -4 22 5 16,21,-4 17,15,3
+8 MagicalFireRoom 8 -15 14 -9 19,14,-10
+1 RingExitRoom 13 -27 24 -15 14,13,-17 15,23,-15 19,17,-15
+2 RingRoom 0 0 7 7 4,3,7 12,0,1 13,3,0 18,7,2
+3 WaterBridgeRoom 1 7 6 13 3,3,7 10,2,13 6,1,10 8,5,13
+5 RegionDecoPatchRoom -12 6 -4 12 7,-6,12 11,-7,6
+9 SecretLaboratoryRoom -4 7 1 12 4,1,10
+0 WaterBridgeEntranceRoom -9 12 -2 21 10,-2,15 5,-6,12
+7 LaboratoryRoom 4 13 11 18 4,5,13
+4 RegionDecoPatchRoom 2 -16 8 -9 13,3,-9 14,7,-16
+-1 TunnelRoom -2 13 4 16 4,2,13 7,-2,15
+-1 TunnelRoom -8 0 -5 6 5,-7,6 12,-5,1
+-1 TunnelRoom -5 -3 0 2 11,-5,1 3,0,1
+-1 WalkwayRoom 1 -9 4 0 3,3,0 9,3,-9
+-1 TunnelRoom 6 -21 13 -16 9,7,-16 2,13,-17
+-1 TunnelRoom 20 -15 25 -11 2,23,-15 16,23,-11
+-1 RingTunnelRoom 20 -11 24 -4 15,23,-11 0,21,-4 19,20,-10
+-1 TunnelRoom 11 0 15 8 0,15,3 18,11,2
+-1 TunnelRoom 7 1 11 7 17,11,2 3,7,2
+-1 RingTunnelRoom 14 -15 20 -8 2,17,-15 1,14,-10 16,20,-10
+next -5336347307622771499
+29 4 NONE 1
+3 SewerPipeRoom 16 -9 26 2 9,16,-3 10,26,0 14,20,2
+7 GardenRoom 11 9 18 13 12,11,11
+4 AquariumRoom 13 14 20 23 4,20,15 11,13,16
+2 GrassyGraveRoom 13 2 19 8 14,19,7 13,13,6
+5 SewerPipeRoom 20 12 28 20 7,26,12 2,20,15
+6 SentryRoom -3 6 6 13 6,5,6
+0 WaterBridgeEntranceRoom 0 0 7 6 8,6,0 13,7,5 5,5,6
+1 WaterBridgeExitRoom 25 6 33 12 10,29,6 4,26,12
+-1 TunnelRoom 1 -3 8 0 6,6,0 9,8,-2
+-1 RingTunnelRoom 8 -6 16 -1 8,8,-2 0,16,-3
+-1 RingTunnelRoom 26 -1 31 6 0,26,0 7,29,6
+-1 TunnelRoom 9 13 13 20 2,13,16 12,10,13
+-1 TunnelRoom 6 9 11 13 11,10,13 13,8,9 1,11,11
+-1 TunnelRoom 7 3 13 9 12,8,9 6,7,5 3,13,6
+-1 WalkwayRoom 19 2 24 8 0,20,2 3,19,7
+next -6989029920819041579
+30 1 NONE 4
+3 SewerPipeRoom 1 -23 9 -15 3,7,-23
+7 MagicWellRoom 1 8 7 14 16,7,10
+5 SewerPipeRoom 12 -19 20 -13 12,18,-19 13,15,-13
+1 RegionDecoPatchExitRoom 0 -31 9 -23 11,0,-24 8,9,-24 0,7,-23
+8 PoolRoom 5 -15 12 -8 13,12,-9
+2 SewerPipeRoom -11 -14 -4 -6 9,-7,-6 10,-8,-14
+4 WaterBridgeRoom -6 -1 0 7 7,0,3 9,-5,-1
+0 RegionDecoPatchEntranceRoom 0 0 7 8 6,0,3 15,7,4 16,7,6
+6 RingRoom 9 -29 18 -23 3,9,-24 12,14,-23
+-1 TunnelRoom -9 -6 -4 -1 6,-5,-1 5,-7,-6
+-1 TunnelRoom -9 -19 -4 -14 5,-8,-14 11,-7,-19
+-1 TunnelRoom -8 -25 0 -19 10,-7,-19 3,0,-24
+-1 RingTunnelRoom 12 -23 20 -19 8,14,-23 2,18,-19
+-1 TunnelRoom 12 -13 19 -8 2,15,-13 14,15,-8 4,12,-9
+-1 TunnelRoom 8 -8 17 -2 13,15,-8 15,10,-2
+-1 TunnelRoom 7 -2 11 5 14,10,-2 7,7,4 16,9,5
+-1 TunnelRoom 7 5 12 11 7,7,6 1,7,10 15,9,5
+next -6339659676613983846
+30 2 NONE 1
+2 RegionDecoPatchRoom 9 8 16 13 7,12,8 9,11,13
+3 RingRoom -19 6 -8 17 12,-17,17 13,-9,6
+6 TreasuryRoom 1 10 5 18 15,5,14
+4 RingRoom -18 23 -10 31 11,-10,26 12,-16,23
+8 SecretLarderRoom -5 11 1 18 5,-2,18
+1 RingExitRoom -4 18 6 30 10,6,19 11,-4,26 4,-2,18 6,5,30
+7 MagicalFireRoom 4 30 10 38 5,5,30
+5 SewerPipeRoom 7 1 14 8 8,7,5 0,12,8
+0 WaterBridgeEntranceRoom 0 0 7 8 7,7,5 14,0,3
+-1 TunnelRoom 8 13 13 17 0,11,13 10,9,17 15,8,16
+-1 TunnelRoom 6 17 10 21 9,9,17 5,6,19 15,7,17
+-1 TunnelRoom -10 25 -4 30 5,-4,26 3,-10,26
+-1 TunnelRoom -19 17 -14 23 3,-16,23 1,-17,17
+-1 TunnelRoom -12 2 -4 6 1,-9,6 14,-4,3
+-1 TunnelRoom -4 -4 0 4 13,-4,3 8,0,3
+-1 TunnelRoom 5 12 8 17 9,8,16 2,5,14 10,7,17
+next 8103563806842924019
+30 3 CHASM 1
+2 CircleBasinRoom 13 8 23 18 9,23,9 10,13,14 7,23,16 12,13,9
+6 LaboratoryRoom 13 3 17 8 12,13,6
+0 RingEntranceRoom 0 0 11 12 8,10,0 11,1,12 10,7,12
+3 RegionDecoPatchRoom 14 -11 23 -3 8,14,-5 4,23,-7 6,18,-3
+1 WaterBridgeExitRoom 23 -10 29 -2 3,23,-7 5,28,-2
+5 PlantsRoom 27 -2 32 5 4,28,-2 9,29,5
+7 StatueRoom 17 -3 23 5 3,18,-3
+4 SewerPipeRoom 23 13 32 21 0,23,16
+-1 TunnelRoom 9 -8 14 0 2,10,0 3,14,-5
+-1 RingBridgeRoom 23 5 30 10 5,29,5 0,23,9
+-1 RingTunnelRoom 4 12 13 19 0,13,14 11,4,13 2,7,12
+-1 TunnelRoom -3 12 4 18 10,4,13 2,1,12
+-1 TunnelRoom 11 5 13 12 0,13,9 1,13,6
+next -2949988893187007909
+30 4 NONE 3
+7 ToxicGasRoom 15 -10 23 -2 2,15,-4
+6 CrystalChoiceRoom -13 8 -5 14 8,-6,8
+2 SewerPipeRoom 0 -18 15 -2 6,0,-8 10,13,-2 4,0,-14 0,15,-4 7,4,-18
+0 CircleBasinEntranceRoom 0 0 12 12 9,0,10 10,12,2 11,5,12
+3 WaterBridgeRoom -8 -18 0 -11 2,0,-14
+5 WaterBridgeRoom -4 13 3 20 11,3,16
+1 RingExitRoom -10 -10 0 1 8,-4,1 2,0,-8
+8 SecretHoardRoom 2 -26 7 -18 2,4,-18
+4 SewerPipeRoom -10 1 -1 8 9,-4,8 6,-4,1 1,-6,8
+-1 TunnelRoom -5 8 0 11 3,0,10 8,-4,8
+-1 TunnelRoom 12 -2 17 3 2,13,-2 3,12,2
+-1 RingTunnelRoom 3 12 10 19 3,5,12 5,3,16
+next -7020472500800082462
+31 1 NONE 12
+5 GardenRoom 14 -2 20 6 3,14,5
+0 WaterBridgeEntranceRoom 20 11 29 19 7,20,12 8,20,18
+2 SewerPipeRoom 5 16 16 29 8,16,20 3,10,16 5,16,27
+3 FissureRoom 0 0 14 16 7,14,8 2,10,16 4,0,6 12,6,0 0,14,5
+1 WaterBridgeExitRoom -8 5 0 11 3,0,6 9,-8,7
+6 CryptRoom 16 26 23 34 2,16,27
+4 RegionDecoPatchRoom -12 -7 -4 1 10,-12,-1 11,-4,-3
+-1 TunnelRoom 14 6 20 13 3,14,8 1,20,12
+-1 RingTunnelRoom 16 16 20 23 1,20,18 2,16,20
+-1 RingTunnelRoom -14 3 -8 9 4,-8,7 10,-13,3
+-1 RingTunnelRoom -19 -4 -12 3 9,-13,3 6,-12,-1
+-1 TunnelRoom -4 -7 3 0 6,-4,-3 12,3,-3
+-1 TunnelRoom 3 -6 12 0 11,3,-3 3,6,0
+next -5409000900365654155
+31 2 NONE 19
+1 WaterBridgeExitRoom -6 0 0 7 1,0,6 9,-1,0
+3 SewerPipeRoom 0 0 14 15 6,14,10 8,6,15 0,0,6 3,6,0 2,2,15
+4 LibraryRoom -6 15 3 21 1,2,15
+2 SuspiciousChestRoom 2 -5 7 0 9,2,-4 1,6,0
+5 ArmoryRoom 15 20 22 26 5,17,20
+0 RegionDecoPatchEntranceRoom 14 11 23 20 6,15,11 7,14,17 4,17,20
+-1 BridgeRoom 14 8 16 11 1,14,10 5,15,11
+-1 TunnelRoom 7 15 14 19 5,14,17 8,7,17
+-1 TunnelRoom 3 15 7 18 7,7,17 1,6,15
+-1 TunnelRoom -2 -6 2 0 0,-1,0 3,2,-4
+next -656298643032982041
+31 3 NONE 1
+2 PlatformRoom 0 -6 6 0 1,0,-2 3,1,0
+0 WaterBridgeEntranceRoom -7 -5 0 2 7,-1,2 0,0,-2 3,0,1
+6 SecretChestChasmRoom 9 18 16 25 5,15,18
+4 CircleBasinRoom 0 0 10 10 7,0,3 0,1,0 8,10,3 4,1,10 1,0,1
+3 WaterBridgeRoom 0 10 7 19 10,7,15 3,1,10
+1 WaterBridgeExitRoom 14 11 21 18 9,19,11 10,14,15 2,15,18 11,15,11
+5 LaboratoryRoom 10 7 14 14 11,14,8
+-1 TunnelRoom -4 2 0 5 3,0,3 1,-1,2
+-1 WalkwayRoom 10 1 17 7 3,10,3 9,17,5 11,16,7
+-1 TunnelRoom 17 3 20 11 8,17,5 5,19,11 11,17,9
+-1 TunnelRoom 7 14 14 18 5,14,15 4,7,15
+-1 TunnelRoom 14 7 17 11 9,17,9 6,14,8 8,16,7 5,15,11
+next -6129506647964141855
+31 4 NONE 1
+5 StudyRoom -5 -6 1 0 16,1,-1
+1 CircleBasinExitRoom -31 -4 -21 8 12,-26,8 13,-22,-4
+7 MagicWellRoom -10 6 -4 11 10,-6,11
+6 SewerPipeRoom -18 -13 -10 -5 13,-18,-7 4,-10,-9
+3 WaterBridgeRoom -10 -13 -2 -7 3,-10,-9 14,-2,-8
+0 WaterBridgeEntranceRoom 0 0 6 8 8,1,8 16,2,0 7,0,2
+2 WaterBridgeRoom -22 9 -14 15 11,-14,14 12,-22,10 17,-15,9
+8 CrystalChoiceRoom -8 0 0 6 5,0,2
+4 RingRoom -4 8 2 15 5,1,8 10,-4,14
+9 SecretWellRoom -15 -4 -9 2 17,-13,2
+-1 WalkwayRoom -10 11 -4 16 8,-4,14 11,-10,12 2,-6,11
+-1 TunnelRoom -14 10 -10 17 10,-10,12 6,-14,14
+-1 TunnelRoom -27 8 -22 11 6,-22,10 1,-26,8
+-1 RingTunnelRoom -23 -9 -18 -4 1,-22,-4 3,-18,-7
+-1 RingTunnelRoom -2 -11 3 -6 4,-2,-8 15,3,-7
+-1 TunnelRoom 3 -8 8 -2 14,3,-7 16,5,-2
+-1 TunnelRoom 1 -2 7 0 15,5,-2 5,2,0 0,1,-1
+-1 MazeConnectionRoom -19 2 -10 9 6,-15,9 9,-13,2
+next -8421413784888910780
+32 1 NONE 11
+8 SacrificeRoom 3 21 9 29 14,3,28
+0 RegionDecoPatchEntranceRoom -10 19 -2 26 10,-2,24 3,-8,19 4,-6,26
+3 SewerPipeRoom 0 0 7 8 9,4,8 12,0,2 5,3,0 6,7,5
+4 RegionDecoPatchRoom -10 11 -5 19 1,-8,19 11,-8,11
+6 SewerPipeRoom -10 26 -2 32 1,-6,26
+1 WaterBridgeExitRoom 2 -8 10 0 2,3,0 13,10,-2
+2 RingRoom 7 1 14 9 13,11,1 2,7,5
+5 RingRoom -1 13 6 20 9,5,13 10,0,20
+7 MagicWellRoom 3 29 11 36 14,3,30
+-1 TunnelRoom 3 8 6 13 2,4,8 7,5,13
+-1 TunnelRoom -2 20 1 27 7,0,20 1,-2,24 14,-1,27
+-1 RingTunnelRoom -10 5 -2 11 3,-8,11 12,-3,5
+-1 TunnelRoom -8 -1 0 5 11,-3,5 2,0,2
+-1 TunnelRoom 10 -5 15 1 5,10,-2 6,11,1
+-1 TunnelRoom -2 27 3 31 10,-1,27 0,3,28 8,3,30
+next 5744518360518582756
+32 2 GRASS 2
+1 WaterBridgeExitRoom -22 3 -13 10 7,-15,10 3,-13,4 1,-13,8 2,-15,3
+3 RingRoom -13 7 0 19 6,0,8 7,-13,11 0,-13,8
+4 SewerPipeRoom -21 -3 -13 3 3,-13,-1 0,-15,3
+2 CircleBasinRoom -13 -5 -3 5 0,-13,4 8,-3,-4 2,-13,-1
+6 MagicalFireRoom 0 -14 7 -6 10,1,-6
+5 RunestoneRoom -13 -12 -7 -5 11,-7,-7
+0 WaterBridgeEntranceRoom 0 0 7 9 1,0,8 9,0,1 10,1,0
+-1 TunnelRoom -20 10 -13 18 1,-13,11 0,-15,10
+-1 TunnelRoom -3 -8 0 0 3,-3,-4 9,-1,0 10,0,-5 11,-3,-7
+-1 TunnelRoom -3 0 0 3 8,-1,0 6,0,1
+-1 TunnelRoom 0 -6 4 0 8,0,-5 4,1,-6 6,1,0
+-1 TunnelRoom -7 -10 -3 -5 8,-3,-7 5,-7,-7
+next -3843027684528773803
+32 3 NONE 8
+3 FissureRoom 18 -5 26 2 9,23,-5 10,22,2
+1 RegionDecoPatchExitRoom 8 -8 16 0 5,10,0 8,15,-8
+4 WeakFloorRoom -8 3 0 7 5,0,6
+0 WaterBridgeEntranceRoom -9 7 0 15 7,-2,15 5,0,10
+6 SecretWellRoom 12 15 19 22 11,12,18
+2 SewerPipeRoom 0 0 15 15 7,2,15 3,0,10 1,10,0 10,15,7 2,0,6 11,9,15 12,4,15
+5 SentryRoom 0 19 8 27 12,5,19
+-1 TunnelRoom -4 15 3 19 5,2,15 3,-2,15 12,3,16
+-1 RingBridgeRoom 14 -14 21 -8 1,15,-8 9,21,-9
+-1 TunnelRoom 21 -10 28 -5 8,21,-9 0,23,-5
+-1 RingTunnelRoom 15 2 24 11 0,22,2 5,15,7
+-1 MazeConnectionRoom 8 15 12 22 5,9,15 4,12,18
+-1 TunnelRoom 3 15 8 19 5,4,15 6,5,19 7,3,16
+next 7627808469212489787
+32 4 NONE 3
+7 LaboratoryRoom -8 6 0 11 1,0,8
+4 CircleBasinRoom 0 0 12 10 10,0,2 13,5,0 14,12,8 15,5,10 0,0,8 6,12,1 5,1,0
+8 LibraryRoom -16 5 -8 13 16,-12,5
+5 PlatformRoom 2 -9 9 -2 12,3,-9 13,5,-2 5,2,-3
+1 RegionDecoPatchExitRoom 13 10 20 19 14,14,10 7,13,17
+2 WaterBridgeRoom -4 -7 2 0 10,-2,0 1,1,0 3,2,-3
+6 PitRoom 12 -1 20 6 1,12,1
+3 WaterBridgeRoom 9 12 13 18 4,13,17 15,9,14 8,9,17
+9 SecretMazeRoom -6 16 9 33 7,9,17
+0 RegionDecoPatchEntranceRoom -8 -16 0 -9 11,-6,-9 12,0,-13
+-1 RingTunnelRoom -7 0 0 6 1,0,2 11,-6,0 5,-2,0
+-1 TunnelRoom -11 -9 -5 0 10,-6,0 9,-6,-9 16,-9,0
+-1 TunnelRoom 0 -14 4 -9 9,0,-13 3,3,-9
+-1 TunnelRoom 4 -2 7 0 3,5,-2 1,5,0
+-1 TunnelRoom 12 6 16 10 1,12,8 4,14,10
+-1 TunnelRoom 2 10 9 16 7,9,14 1,5,10
+-1 TunnelRoom -15 0 -8 5 11,-9,0 2,-12,5
+next -9144185047455613949
+33 1 NONE 1
+6 MagicalFireRoom -2 14 4 20 10,-1,14
+4 SewerPipeRoom -14 -8 0 8 9,-7,8 4,0,6 6,0,-2 10,-3,8 11,-12,8
+3 SewerPipeRoom 4 7 12 15 4,7,7 7,7,15
+5 CrystalPathRoom -17 14 -9 22 11,-13,14
+0 RegionDecoPatchEntranceRoom 0 0 8 7 2,7,7 1,0,6
+1 WaterBridgeExitRoom -8 15 -2 23 8,-2,22 9,-7,15
+2 RingRoom 0 -8 6 0 1,0,-2
+-1 TunnelRoom 4 15 10 22 2,7,15 8,4,21
+-1 TunnelRoom -2 20 4 28 7,4,21 5,-2,22
+-1 TunnelRoom -9 8 -4 15 5,-7,15 1,-7,8 10,-4,11 11,-9,11
+-1 TunnelRoom -4 8 2 14 1,-3,8 0,-1,14 9,-4,11
+-1 TunnelRoom -15 8 -9 14 1,-12,8 3,-13,14 9,-9,11
+next 5923413393510501645
+33 2 NONE 1
+7 CryptRoom 7 -5 13 1 12,11,1
+2 SewerPipeRoom 21 -3 27 4 10,23,-3 5,25,4
+3 RingRoom 13 -3 20 5 13,18,5 10,19,-3
+5 WaterBridgeRoom 5 -11 11 -5 8,6,-5 9,11,-9
+4 RegionDecoPatchRoom 6 7 11 14 7,11,13 12,10,7
+1 RegionDecoPatchExitRoom 20 4 28 11 1,25,4 11,21,11 13,20,6
+0 RegionDecoPatchEntranceRoom 0 0 7 7 8,5,0 12,7,2
+6 SewerPipeRoom 11 10 19 16 11,19,12 4,11,13
+-1 TunnelRoom 0 -5 7 0 6,5,0 3,6,-5
+-1 TunnelRoom 11 -13 17 -5 3,11,-9 10,17,-6
+-1 BridgeRoom 17 -8 25 -3 9,17,-6 1,23,-3 2,19,-3
+-1 TunnelRoom 19 11 22 13 5,21,11 7,19,12
+-1 RingBridgeRoom 7 1 13 7 4,10,7 6,7,2 0,11,1
+-1 TunnelRoom 14 5 20 9 5,20,6 2,18,5
+next -429507970713923543
+33 3 WATER 1
+5 PlatformRoom 1 11 8 19 12,8,18 13,4,11 7,8,14
+0 WaterBridgeEntranceRoom 0 0 8 8 9,4,0 13,3,8
+4 SewerPipeRoom 15 10 27 22 3,23,10 12,15,18 6,19,22 14,17,10
+1 WaterBridgeExitRoom 21 3 29 10 11,22,3 2,23,10
+6 LaboratoryRoom 8 0 14 8 14,14,7
+3 WaterBridgeRoom 14 -9 20 -2 10,14,-5 11,20,-3 8,19,-2
+2 RegionDecoPatchRoom 13 22 20 30 2,19,22
+8 SecretHoneypotRoom 8 9 13 16 0,8,14
+7 CrystalChoiceRoom 14 -2 20 4 5,19,-2
+-1 TunnelRoom 2 -6 7 0 1,4,0 10,7,-5
+-1 TunnelRoom 7 -9 14 -4 9,7,-5 5,14,-5
+-1 RingTunnelRoom 20 -4 27 3 5,20,-3 3,22,3
+-1 TunnelRoom 8 16 15 21 2,15,18 0,8,18
+-1 TunnelRoom 2 8 6 11 0,4,11 1,3,8
+-1 TunnelRoom 14 6 18 10 2,17,10 4,14,7
+next 8344681215086390587
+33 4 NONE 4
+3 WaterBridgeRoom 8 11 15 17 4,15,12 10,8,13
+2 PlantsRoom 0 -5 6 0 3,0,-1 6,4,0 5,6,-2
+6 StorageRoom 11 5 15 11 8,13,5
+1 RegionDecoPatchExitRoom -9 -7 0 2 12,-1,2 1,0,-1
+0 CircleBasinEntranceRoom 15 7 25 19 9,18,7 0,15,12 7,21,19
+4 SewerPipeRoom 6 -7 14 0 6,8,0 1,6,-2
+5 CircleBasinRoom 0 0 10 10 8,10,3 11,6,10 12,0,6 1,4,0 5,8,0
+7 SecretWellRoom 18 19 24 25 4,21,19
+-1 BridgeRoom 10 2 16 5 6,10,3 9,16,3 2,13,5
+-1 TunnelRoom 16 1 23 7 8,16,3 4,18,7
+-1 TunnelRoom 3 12 8 15 0,8,13 11,7,12
+-1 TunnelRoom 3 10 8 12 10,7,12 6,6,10
+-1 WalkwayRoom -2 2 0 8 6,0,6 3,-1,2
+next -6791212938808993654
+34 1 NONE 1
+4 WaterBridgeRoom 16 16 23 24 12,22,16 13,16,19
+1 WaterBridgeExitRoom 12 5 20 13 3,12,8 12,20,12
+0 RegionDecoPatchEntranceRoom -12 -14 -4 -7 9,-10,-7 5,-4,-10
+5 SewerPipeRoom 0 0 12 12 8,0,3 11,8,0 1,12,8 14,7,12 7,0,10
+7 StatueRoom -5 -2 0 2 15,-4,-2
+3 WaterBridgeRoom -4 -12 2 -6 2,-4,-10 10,2,-7
+6 RingRoom -11 -2 -5 4 8,-5,3 9,-10,-2 15,-6,-2
+2 RingRoom -7 7 0 14 3,0,10 8,-1,7
+-1 TunnelRoom -5 2 0 7 3,0,3 6,-5,3 7,-1,7
+-1 TunnelRoom -13 -7 -9 -2 6,-10,-2 2,-10,-7
+-1 TunnelRoom 2 -8 8 -3 5,2,-7 11,6,-3
+-1 TunnelRoom 5 -3 12 0 10,6,-3 3,8,0
+-1 TunnelRoom 20 11 26 16 1,20,12 0,22,16
+-1 WalkwayRoom 10 16 16 20 0,16,19 14,10,17
+-1 TunnelRoom 1 12 10 18 13,10,17 3,7,12
+-1 RingBridgeRoom -7 -6 -2 -2 6,-6,-2 4,-4,-2
+next -3688504903706943535
+34 2 LARGE 1
+10 TreasuryRoom 7 22 16 28 4,9,22
+7 CircleBasinRoom -7 9 5 21 4,5,19 6,2,9 3,3,21 5,-4,9
+4 SewerPipeRoom 8 8 16 15 15,16,11 4,10,15
+6 CircleBasinRoom -5 21 5 31 1,3,21
+3 SewerPipeRoom 5 15 12 22 14,12,18 1,5,19 0,9,22 2,10,15
+9 TrapsRoom -6 3 0 9 1,-4,9
+0 RegionDecoPatchEntranceRoom 0 0 6 9 11,6,2 1,2,9
+1 RegionDecoPatchExitRoom 19 13 26 21 13,21,13 14,19,19
+5 WaterBridgeRoom 9 1 13 6 9,13,5
+2 SewerPipeRoom 13 -2 24 8 12,13,0 13,22,8 8,13,5 15,18,8 16,15,-2
+8 CrystalPathRoom 5 -12 12 -5 16,12,-8
+-1 TunnelRoom 6 -2 9 3 6,6,2 12,9,0
+-1 TunnelRoom 9 -1 13 1 11,9,0 9,13,0
+-1 TunnelRoom 20 8 28 13 9,22,8 7,21,13 15,20,9
+-1 TunnelRoom 12 17 19 22 7,19,19 4,12,18
+-1 TunnelRoom 16 8 20 13 9,18,8 2,16,11 13,20,9
+-1 TunnelRoom 12 -10 16 -2 9,15,-2 10,12,-8
+next 571839056460037587
+34 3 CHASM 1
+6 RingRoom -7 0 0 9 9,-1,9 6,0,8 4,-2,0
+1 WaterBridgeExitRoom 5 11 12 18 13,12,15 9,5,15 14,10,18
+5 RingRoom 18 5 26 14 12,25,5 13,18,13
+8 PoolRoom 11 18 18 26 14,11,20
+9 SecretGardenRoom -3 -7 3 0 0,-2,0
+7 LaboratoryRoom 27 3 34 9 12,27,4
+0 RegionDecoPatchEntranceRoom 0 0 7 9 10,7,1 0,0,8
+4 SewerPipeRoom 24 -7 30 2 8,24,-2
+2 WaterBridgeRoom 19 -3 24 2 11,19,-2 12,23,2 7,24,-2
+3 RingRoom -2 9 5 17 1,5,15 0,-1,9
+-1 RingTunnelRoom 7 -5 15 3 6,7,1 11,15,-2
+-1 TunnelRoom 15 -4 19 0 10,15,-2 8,19,-2
+-1 WalkwayRoom 22 2 27 5 8,23,2 2,25,5 5,27,4
+-1 TunnelRoom 12 11 18 17 2,18,13 1,12,15
+-1 TunnelRoom 8 18 11 24 1,10,18 3,11,20
+next 7131667810957817487
+34 4 TRAPS 1
+0 RegionDecoPatchEntranceRoom -10 12 -2 19 8,-2,13 9,-9,12
+3 RingRoom 20 -4 32 6 5,22,-4 12,22,6
+4 RingRoom 0 0 12 10 8,2,10 4,0,2 11,11,0 14,12,5 7,8,10
+7 SecretSummoningRoom 15 2 20 6 15,19,2
+2 PlantsRoom -4 -2 0 4 10,-4,2 2,0,2
+1 RegionDecoPatchExitRoom 15 -11 23 -4 11,15,-5 1,22,-4 15,17,-4
+5 CrystalVaultRoom 15 15 21 21 12,17,15
+6 GardenRoom 4 10 11 18 2,8,10
+-1 TunnelRoom -2 10 4 15 2,2,10 0,-2,13
+-1 TunnelRoom -13 7 -8 12 0,-9,12 10,-9,7
+-1 TunnelRoom -10 0 -4 7 9,-9,7 4,-4,2
+-1 RingTunnelRoom 9 -9 15 0 2,11,0 5,15,-5
+-1 TunnelRoom 15 6 24 15 1,22,6 13,15,14 6,17,15 14,15,9
+-1 WalkwayRoom 12 10 15 18 12,15,14 14,13,10
+-1 TunnelRoom 12 3 15 10 13,13,10 2,12,5 12,15,9
+-1 MazeConnectionRoom 15 -4 20 2 5,17,-4 3,19,2
+next -4362861504867003347
+35 1 NONE 6
+5 SewerPipeRoom -17 5 -9 14 9,-9,9 10,-15,5
+3 RingRoom 0 0 8 6 8,2,6 12,4,0 5,8,1 15,6,6
+2 SewerPipeRoom -4 -10 3 -3 11,-4,-8 12,0,-3
+4 RegionDecoPatchRoom 12 4 18 11 13,17,4 14,12,7
+0 RegionDecoPatchEntranceRoom -15 -10 -8 -2 10,-14,-2 11,-8,-8
+1 WaterBridgeExitRoom 8 -5 16 3 1,8,1 13,16,1
+6 TreasuryRoom -8 -6 -4 3 11,-7,-6
+7 SacrificeRoom 10 12 17 18 14,11,12
+-1 TunnelRoom -6 6 3 12 1,2,6 9,-6,11
+-1 TunnelRoom -9 7 -6 15 8,-6,11 0,-9,9
+-1 TunnelRoom -18 -2 -13 5 0,-15,5 4,-14,-2
+-1 TunnelRoom -8 -10 -4 -6 4,-8,-8 2,-4,-8 6,-7,-6
+-1 TunnelRoom -1 -3 5 0 2,0,-3 1,4,0
+-1 TunnelRoom 16 -2 18 4 5,16,1 3,17,4
+-1 TunnelRoom 8 6 12 12 3,12,7 15,8,7 7,11,12
+-1 TunnelRoom 3 6 8 10 14,8,7 1,6,6
+next 2640800775521323807
+35 2 NONE 3
+7 WeakFloorRoom -26 16 -21 21 4,-22,16
+3 RingRoom -21 13 -14 19 10,-14,18 4,-21,14 15,-15,13
+8 SecretSummoningRoom -15 0 -11 7 15,-13,7
+4 RingRoom -28 -5 -19 3 11,-27,3 12,-19,-1
+1 RingExitRoom -31 6 -21 16 1,-21,14 11,-30,6 0,-22,16 8,-21,12
+0 WaterBridgeEntranceRoom 0 0 6 9 7,2,9 14,0,1
+2 SewerPipeRoom -10 -9 -3 0 12,-10,-3 13,-3,-4 14,-5,0
+5 StudyRoom -2 9 5 15 5,2,9 9,-2,14
+6 TrapsRoom -21 7 -16 13 4,-21,12
+-1 TunnelRoom -9 13 -2 17 7,-2,14 10,-9,15
+-1 TunnelRoom -14 14 -9 19 9,-9,15 1,-14,18
+-1 TunnelRoom -31 3 -26 6 4,-30,6 3,-27,3
+-1 TunnelRoom -19 -8 -10 0 3,-19,-1 6,-10,-3
+-1 TunnelRoom -3 -6 1 0 6,-3,-4 14,-1,0
+-1 WalkwayRoom -6 0 0 7 13,-1,0 5,0,1 6,-5,0
+-1 MazeConnectionRoom -16 7 -11 13 1,-15,13 2,-13,7
+next 6245320688035953699
+35 3 WATER 19
+2 StripedRoom 9 -10 21 0 2,9,-3 12,13,0 4,21,-1 5,13,-10
+6 LaboratoryRoom 5 25 14 31 8,9,25
+1 WaterBridgeExitRoom 1 -8 9 0 7,2,0 0,9,-3
+3 SewerPipeRoom -9 4 0 11 7,0,8
+7 ToxicGasRoom 21 -2 28 7 0,21,-1
+8 SecretWellRoom 7 -16 15 -10 0,13,-10
+5 PitRoom -1 25 5 32 8,2,25
+4 SewerPipeRoom 0 0 12 11 9,8,11 11,2,11 2,2,0 12,12,8 3,0,8
+0 WaterBridgeEntranceRoom 1 18 10 25 9,6,18 10,3,18 1,9,25 6,2,25
+-1 TunnelRoom 5 11 10 18 7,8,11 8,6,18 11,5,12 10,5,17
+-1 TunnelRoom 0 14 5 18 8,3,18 11,2,14 9,5,17
+-1 TunnelRoom -2 11 5 14 10,2,14 7,2,11 9,5,12
+-1 TunnelRoom 12 0 19 9 0,13,0 7,12,8
+next 3325335220135293160
+35 4 NONE 15
+1 CircleBasinExitRoom -4 -13 6 -1 8,-1,-1 9,6,-4
+2 SewerPipeRoom 0 0 10 10 6,10,4 2,3,10 8,0,7 10,7,0
+4 SewerPipeRoom -11 10 6 25 4,6,16 1,3,10 11,-9,25
+5 CrystalVaultRoom -10 30 -4 36 11,-9,30
+0 WaterBridgeEntranceRoom 6 10 13 19 7,13,13 2,6,16
+3 SewerPipeRoom 15 -1 22 7 7,18,7
+-1 TunnelRoom 10 3 15 7 1,10,4 7,14,7
+-1 TunnelRoom 13 7 20 14 6,14,7 4,13,13 5,18,7
+-1 TunnelRoom -3 -1 0 8 1,0,7 0,-1,-1
+-1 TunnelRoom 6 -8 11 -2 0,6,-4 10,10,-2
+-1 TunnelRoom 6 -2 12 0 9,10,-2 1,7,0
+-1 TunnelRoom -11 25 -8 30 2,-9,25 3,-9,30
+next 7258432943972452047
+36 1 NONE 1
+2 WaterBridgeRoom -2 24 4 31 4,4,26 8,-1,24 12,1,24
+0 WaterBridgeEntranceRoom 0 0 6 6 7,5,6 11,0,4
+6 MagicalFireRoom -2 12 4 19 12,1,19
+5 CrystalPathRoom -17 -2 -9 5 10,-9,2
+1 RegionDecoPatchExitRoom 4 20 12 28 5,7,20 0,4,26
+4 RingRoom 5 12 12 20 7,9,12 4,7,20
+3 SewerPipeRoom -13 9 -2 19 8,-6,19 9,-10,9
+-1 TunnelRoom 4 6 10 12 1,5,6 5,9,12
+-1 WalkwayRoom -8 19 0 24 0,-1,24 6,-6,19 12,0,20
+-1 WalkwayRoom -11 5 -6 9 6,-10,9 10,-7,5
+-1 TunnelRoom -9 -1 -3 5 9,-7,5 11,-3,3 3,-9,2
+-1 TunnelRoom -3 0 0 6 10,-3,3 1,0,4
+-1 TunnelRoom 0 19 4 24 8,0,20 2,1,19 0,1,24
+next -2754232466214091374
+36 2 TRAPS 4
+6 StudyRoom -14 -14 -6 -6 1,-14,-8 7,-13,-14
+2 SewerPipeRoom -22 -14 -14 -6 10,-18,-6 7,-17,-14 0,-14,-8
+4 MinefieldRoom 0 -9 9 -3 12,1,-9 13,5,-3 6,0,-4
+8 SentryRoom -6 -14 0 -6 14,-4,-14
+5 MinefieldRoom -11 -24 -6 -17 7,-11,-20 11,-6,-19
+3 WaterBridgeRoom -15 1 -7 10 9,-7,9 10,-14,1
+7 CrystalChoiceRoom -7 -5 0 3 2,0,-4
+1 WaterBridgeExitRoom -18 -21 -11 -14 1,-17,-14 4,-11,-20 0,-13,-14
+0 RegionDecoPatchEntranceRoom 0 0 7 7 9,0,6 13,5,0
+-1 TunnelRoom -7 5 0 10 8,0,6 5,-7,9
+-1 TunnelRoom -20 -6 -13 1 5,-14,1 1,-18,-6
+-1 WalkwayRoom -6 -21 2 -17 4,-6,-19 12,1,-17 14,-5,-17
+-1 RingTunnelRoom 0 -17 7 -9 11,1,-17 2,1,-9 14,0,-16
+-1 TunnelRoom 3 -3 6 0 2,5,-3 8,5,0
+-1 TunnelRoom -6 -17 0 -14 11,-5,-17 3,-4,-14 12,0,-16
+next 7364852908713473067
+36 3 CHASM 1
+1 WaterBridgeExitRoom 9 -7 18 0 16,11,-7 4,11,0 6,14,-7
+0 WaterBridgeEntranceRoom 0 18 8 27 2,7,18 12,0,24
+6 FissureRoom 3 14 9 18 11,4,14 1,7,18
+3 WaterBridgeRoom -8 8 -1 15 13,-4,15 14,-3,8 10,-1,13
+5 GrassyGraveRoom 9 0 16 4 0,11,0 9,9,3
+7 SewerPipeRoom 0 -7 7 0 9,5,0 15,5,-7
+10 SecretArtilleryRoom 13 -13 20 -7 0,14,-7
+8 LaboratoryRoom -1 14 3 18 10,0,14
+9 CrystalVaultRoom 9 6 15 12 9,9,7
+4 SewerPipeRoom 0 0 9 9 11,7,9 14,0,3 5,5,0 4,9,3 8,9,7 10,2,9
+2 RegionDecoPatchRoom -1 9 3 14 3,-1,13 7,0,14 9,2,9 11,3,10
+-1 RingTunnelRoom 3 9 9 14 9,7,9 2,4,14 10,3,10
+-1 TunnelRoom -7 20 0 25 1,0,24 13,-5,20
+-1 TunnelRoom -7 15 -2 20 12,-5,20 3,-4,15
+-1 TunnelRoom -5 2 0 8 3,-3,8 9,0,3
+-1 TunnelRoom 4 -13 6 -7 5,5,-7 16,6,-12
+-1 TunnelRoom 6 -14 13 -7 15,6,-12 0,11,-7
+next 6123104202182051381
+36 4 DARK 2
+9 SecretGardenRoom 6 11 11 17 2,7,11
+1 RegionDecoPatchExitRoom -11 -12 -3 -4 5,-4,-4 15,-3,-11
+5 SewerPipeRoom 0 0 11 11 8,11,8 14,3,11 5,0,2 16,8,0 0,7,11 17,0,8
+8 SacrificeRoom -3 -10 3 -4 15,2,-10
+6 WaterBridgeRoom -2 21 6 26 12,5,26 13,-1,21
+4 RegionDecoPatchRoom -8 -4 0 3 2,0,2 1,-4,-4
+0 RingEntranceRoom 15 17 26 30 10,18,17 11,15,29
+2 BurnedRoom 3 -12 11 -3 15,3,-11 16,8,-3
+3 RegionDecoPatchRoom 11 7 19 12 2,11,8 10,17,12
+7 RunestoneRoom -12 6 -6 12 17,-6,8
+-1 TunnelRoom 15 12 22 17 8,17,12 6,18,17
+-1 TunnelRoom 9 28 15 31 6,15,29 12,9,29
+-1 TunnelRoom 3 26 9 30 11,9,29 4,5,26
+-1 RingBridgeRoom -2 14 4 21 4,-1,21 14,3,14
+-1 WalkwayRoom 0 11 5 14 13,3,14 2,3,11
+-1 BridgeRoom -3 -14 3 -10 1,-3,-11 7,3,-11 3,2,-10
+-1 TunnelRoom 6 -3 12 0 7,8,-3 2,8,0
+-1 TunnelRoom -6 5 0 9 2,0,8 9,-6,8
+next 5636884944135989027
+37 1 NONE 6
+9 SentryRoom 10 0 16 7 9,15,7
+0 RegionDecoPatchEntranceRoom 17 -11 24 -5 2,17,-6 11,21,-5
+4 WaterBridgeRoom 10 -10 17 -3 10,10,-4 1,17,-6 7,10,-9
+1 WaterBridgeExitRoom -14 13 -5 19 14,-5,14 15,-14,16
+5 WaterBridgeRoom -17 1 -10 8 16,-16,8 17,-10,3
+7 PlantsRoom -14 20 -6 26 15,-14,21
+2 SewerPipeRoom 0 0 8 7 10,5,0 13,5,7 14,3,7 18,0,4
+8 TreasuryRoom 3 -10 10 -5 2,10,-9
+3 SewerPipeRoom -5 15 2 23 14,-3,15
+6 WaterBridgeRoom 8 7 16 14 12,16,8 13,8,10 0,15,7
+-1 TunnelRoom 3 -5 10 0 6,5,0 2,10,-4
+-1 TunnelRoom 18 -5 22 3 1,21,-5 12,19,3
+-1 TunnelRoom 16 3 20 9 11,19,3 9,16,8
+-1 TunnelRoom 4 7 8 11 9,8,10 6,5,7
+-1 TunnelRoom -5 7 4 15 6,3,7 3,-5,14 8,-3,15
+-1 RingTunnelRoom -22 14 -14 22 3,-14,16 16,-19,14 5,-14,21
+-1 RingTunnelRoom -20 8 -15 14 15,-19,14 4,-16,8
+-1 TunnelRoom -10 -2 -6 4 4,-10,3 18,-6,2
+-1 BridgeRoom -6 -2 0 6 17,-6,2 6,0,4
+next 5400999824010444195
+37 2 NONE 2
+3 PlatformRoom -7 21 0 29 11,0,22 3,-7,22 18,-3,21
+7 PoolRoom -9 -7 -3 -1 15,-3,-4
+6 RingRoom 1 9 9 16 6,4,9 10,5,16
+1 WaterBridgeExitRoom -14 16 -7 23 0,-7,22 12,-13,16 8,-10,23
+2 StripedRoom -17 3 -12 7 12,-13,7 13,-14,3 17,-12,6
+9 SecretWellRoom -8 9 -1 15 18,-5,15
+0 WaterBridgeEntranceRoom 0 0 8 9 2,4,9 16,2,0
+4 SewerPipeRoom -10 -1 -4 8 17,-10,6 13,-10,2
+8 CrystalVaultRoom -13 23 -7 29 3,-10,23
+5 RegionDecoPatchRoom -14 -10 -9 -3 13,-11,-3 14,-9,-8
+-1 TunnelRoom 3 16 7 19 2,5,16 11,4,19
+-1 WalkwayRoom 0 19 8 23 10,4,19 0,0,22
+-1 TunnelRoom -15 7 -12 16 3,-13,16 4,-13,7
+-1 TunnelRoom -18 -3 -10 3 4,-14,3 9,-11,-3 7,-10,2
+-1 TunnelRoom -9 -16 -3 -7 9,-9,-8 15,-3,-9
+-1 TunnelRoom -3 -10 4 -3 14,-3,-9 16,2,-3 1,-3,-4
+-1 TunnelRoom 0 -3 4 0 15,2,-3 6,2,0
+-1 TunnelRoom -12 3 -10 8 4,-12,6 7,-10,6
+-1 MazeConnectionRoom -7 15 -1 21 0,-3,21 5,-5,15
+next 2191852621600362519
+37 3 NONE 8
+2 RegionDecoPatchRoom 0 8 4 14 5,2,14 3,0,9 6,4,10
+0 WaterBridgeEntranceRoom 0 0 7 8 6,6,8 3,0,5
+5 MagicWellRoom 7 14 13 20 6,8,14
+3 SewerPipeRoom -15 -6 0 11 7,-5,11 1,0,5 8,-8,11 0,0,9
+4 TrapsRoom -10 16 -3 22 8,-8,16
+1 WaterBridgeExitRoom -2 14 7 21 6,5,14 7,-2,15 0,2,14
+-1 TunnelRoom 4 8 9 14 1,6,8 5,5,14 2,8,14 0,4,10
+-1 TunnelRoom -6 11 -2 16 5,-2,15 3,-5,11 8,-6,14
+-1 WalkwayRoom -12 11 -6 16 3,-8,11 4,-8,16 7,-6,14
+next -7599607652264148189
+37 4 NONE 1
+0 RegionDecoPatchEntranceRoom -14 -12 -5 -5 8,-6,-5 5,-6,-12
+6 MagicalFireRoom -4 11 4 18 4,3,11
+5 LaboratoryRoom -2 -9 4 -5 10,4,-8
+7 SecretLibraryRoom 13 2 21 9 6,18,9
+3 RingRoom 0 0 13 11 8,0,1 11,4,0 6,13,10 13,9,11 1,3,11
+4 FissureRoom -7 -17 -1 -12 0,-6,-12 9,-1,-13
+1 WaterBridgeExitRoom 13 9 19 17 4,13,10 12,18,17 3,18,9
+2 RingRoom 10 17 17 23 12,17,21 13,10,19
+-1 RingBridgeRoom -7 -5 0 2 4,0,1 0,-6,-5
+-1 TunnelRoom -1 -14 6 -9 5,-1,-13 10,5,-9
+-1 TunnelRoom 4 -9 10 -4 9,5,-9 11,6,-4 2,4,-8
+-1 TunnelRoom 2 -4 11 0 10,6,-4 4,4,0
+-1 TunnelRoom 17 17 23 22 6,18,17 7,17,21
+-1 TunnelRoom 5 11 10 20 7,10,19 4,9,11
+next -795391713900804630
+38 1 NONE 2
+6 StorageRoom 8 -3 14 2 5,14,-1
+5 WaterBridgeRoom 6 -9 14 -3 3,6,-7 5,14,-5 6,11,-9
+4 SewerPipeRoom 16 4 25 11 5,22,4 10,18,11
+3 RegionDecoPatchRoom -1 -11 6 -6 8,3,-6 6,6,-10 1,6,-7
+0 WaterBridgeEntranceRoom 0 0 8 7 8,4,0 13,8,4
+2 RingRoom 14 -6 27 4 9,16,-6 2,22,4 0,14,-1 1,14,-5 13,14,3
+1 RegionDecoPatchExitRoom 6 -17 14 -9 3,6,-10 9,14,-11 1,11,-9
+7 CrystalVaultRoom 19 11 25 17 10,19,12
+-1 RingTunnelRoom -1 -6 5 0 4,4,0 3,3,-6
+-1 TunnelRoom 14 -13 18 -6 6,14,-11 5,16,-6
+-1 TunnelRoom 17 11 19 13 2,18,11 11,17,12 7,19,12
+-1 TunnelRoom 8 11 17 20 10,17,12 12,9,11
+-1 TunnelRoom 8 8 10 11 11,9,11 13,9,8
+-1 RingTunnelRoom 8 2 14 8 12,9,8 4,8,4 5,14,3
+next 163837190014475615
+38 2 NONE 1
+6 SentryRoom -18 1 -11 9 10,-12,9
+1 RingExitRoom 4 16 16 27 4,13,16 2,4,20 6,5,16
+2 SewerPipeRoom -11 18 4 32 1,4,20 9,-11,20 3,-4,32
+7 SecretLibraryRoom -7 32 -1 40 2,-4,32
+3 SuspiciousChestRoom 11 9 17 16 8,12,9 1,13,16
+0 RegionDecoPatchEntranceRoom 0 0 7 9 8,7,6 13,0,6
+5 RunestoneRoom 2 9 10 16 1,5,16
+4 StripedRoom -3 11 2 15 13,-1,11
+-1 RingTunnelRoom 7 3 13 9 5,7,6 4,12,9
+-1 TunnelRoom -14 16 -11 21 2,-11,20 10,-12,16
+-1 WalkwayRoom -15 9 -11 16 9,-12,16 11,-11,12 0,-12,9
+-1 TunnelRoom -11 6 -8 15 10,-11,12 12,-8,8
+-1 TunnelRoom -8 6 -3 12 11,-8,8 13,-3,10
+-1 TunnelRoom -3 4 0 11 12,-3,10 5,0,6 7,-1,11
+next 5639993230514386390
+38 3 WATER 2
+3 SewerPipeRoom -3 -10 7 0 4,1,0
+6 SecretArtilleryRoom 7 3 12 10 3,11,10
+4 LaboratoryRoom 3 20 8 27 3,8,21
+2 SewerPipeRoom 8 10 23 24 5,15,10 8,8,17 1,11,10 2,8,21 6,23,14
+0 WaterBridgeEntranceRoom 0 0 7 8 7,7,2 9,3,8 0,1,0
+1 RingExitRoom 12 -2 23 10 7,12,2 3,15,10
+5 TrapsRoom 23 12 30 19 3,23,14
+-1 TunnelRoom 7 -5 12 3 4,7,2 5,12,2
+-1 TunnelRoom 1 14 8 20 3,8,17 9,2,14
+-1 TunnelRoom 1 8 7 14 8,2,14 4,3,8
+next -4632110902989938060
+38 4 DARK 5
+6 PoolRoom -12 14 -5 20 5,-6,14
+5 SewerPipeRoom -5 11 7 23 8,-2,11 3,5,11
+3 RegionDecoPatchRoom -10 -5 -1 4 10,-10,2 11,-1,-4
+2 RingRoom 0 0 10 11 4,10,1 7,9,11 8,0,10 11,1,0 1,5,11
+0 RegionDecoPatchEntranceRoom 10 -1 18 6 3,10,1 6,14,6
+1 RegionDecoPatchExitRoom -11 8 -5 14 8,-5,10 9,-11,9 0,-6,14
+4 AquariumRoom 13 6 19 15 4,14,6 7,13,14
+-1 TunnelRoom 8 11 13 16 6,13,14 3,9,11
+-1 TunnelRoom -5 9 0 11 3,0,10 5,-5,10 1,-2,11
+-1 TunnelRoom -19 5 -11 10 5,-11,9 10,-12,5
+-1 TunnelRoom -15 1 -10 5 9,-12,5 2,-10,2
+-1 WalkwayRoom -1 -6 2 0 2,-1,-4 3,1,0
+next -3930724885830751110
+39 1 NONE 1
+0 RegionDecoPatchEntranceRoom 0 0 8 7 9,0,6 2,8,1
+2 SewerPipeRoom -9 -6 -1 2 4,-9,-1 10,-9,-4 8,-7,2
+5 SewerPipeRoom 8 -1 17 6 12,11,-1 0,8,1
+8 RunestoneRoom 0 7 9 12 9,0,9
+6 WaterBridgeRoom -13 -2 -9 2 8,-10,2 10,-11,-2 1,-9,-1
+1 WaterBridgeExitRoom -7 -16 0 -9 11,-7,-11 6,0,-10
+3 RingRoom 0 -14 8 -8 5,0,-10 12,6,-8 7,2,-8
+7 LibraryRoom -1 -8 4 -3 6,2,-8
+4 FissureRoom -11 2 -6 10 9,-6,8 4,-10,2 1,-7,2
+-1 TunnelRoom -6 4 0 10 0,0,6 8,-6,8 3,0,9
+-1 TunnelRoom -14 -7 -9 -2 4,-11,-2 11,-10,-7 1,-9,-4
+-1 TunnelRoom -11 -12 -7 -7 10,-10,-7 5,-7,-11
+-1 TunnelRoom 5 -8 12 -1 6,6,-8 2,11,-1
+next 3901585089939167145
+39 2 NONE 7
+0 WaterBridgeEntranceRoom 0 0 9 8 8,0,4 2,9,3
+5 SewerPipeRoom -18 -5 -12 3 7,-12,1 5,-15,-5 6,-12,-2
+3 CircleBasinRoom 9 -7 21 5 11,12,-7 0,9,3 12,9,-6
+2 RingRoom 3 -14 9 -8 10,3,-11 11,9,-9
+6 WeakFloorRoom -3 -6 4 -2 12,4,-5
+1 WaterBridgeExitRoom -19 -12 -10 -5 1,-15,-5 9,-10,-10
+7 TreasuryRoom -12 -5 -8 0 1,-12,-2
+4 GrassyGraveRoom -12 0 -4 6 8,-4,4 1,-12,1
+-1 TunnelRoom -4 3 0 6 0,0,4 7,-4,4
+-1 TunnelRoom -10 -14 -4 -9 5,-10,-10 10,-4,-11
+-1 TunnelRoom -4 -15 3 -10 9,-4,-11 3,3,-11
+-1 TunnelRoom 9 -10 15 -7 3,9,-9 2,12,-7
+-1 TunnelRoom 4 -7 9 -2 2,9,-6 4,4,-5
+next -647647548707716976
+39 3 SECRETS 4
+8 MagicWellRoom -3 15 5 20 19,5,17
+2 RingRoom 6 2 12 10 3,6,3 12,11,10
+11 SecretMazeRoom -8 46 5 61 20,3,46
+0 RegionDecoPatchEntranceRoom 0 0 6 8 1,6,3 18,1,8
+4 RingRoom 9 23 16 31 13,15,23 14,10,31 6,9,26 22,15,31
+7 PitRoom -15 14 -8 19 21,-11,14
+6 SewerPipeRoom 2 23 9 30 4,9,26
+10 SecretLarderRoom 7 39 13 46 22,12,39
+9 StatueRoom -5 20 2 25 9,-5,22
+5 SewerPipeRoom -11 19 -5 27 10,-7,27 16,-7,19 8,-5,22
+3 GrassyGraveRoom -9 27 -3 33 15,-4,33 9,-7,27
+1 RegionDecoPatchExitRoom -2 34 6 41 14,6,35 15,-2,35 20,4,41
+-1 TunnelRoom 10 10 13 17 1,11,10 13,12,17 19,10,15
+-1 RingTunnelRoom 11 17 16 23 12,12,17 4,15,23
+-1 TunnelRoom 6 31 11 39 4,10,31 11,6,35
+-1 TunnelRoom -5 33 -2 38 11,-2,35 10,-4,33
+-1 TunnelRoom -8 14 -5 19 9,-7,19 17,-6,14
+-1 TunnelRoom -7 6 -2 14 16,-6,14 18,-2,9 21,-7,12
+-1 WalkwayRoom -2 8 3 15 17,-2,9 3,1,8
+-1 RingTunnelRoom 5 13 10 18 12,10,15 0,5,17
+-1 MazeConnectionRoom 1 41 6 46 11,4,41 2,3,46
+-1 TunnelRoom -13 7 -7 14 17,-7,12 5,-11,14
+-1 MazeConnectionRoom 11 31 17 39 4,15,31 7,12,39
+next 6003953391354847611
+39 4 CHASM 1
+3 RingRoom 0 0 10 10 4,7,0 7,10,1 8,7,10 12,1,0 13,10,5
+5 LaboratoryRoom 9 11 16 18 13,15,11
+1 RegionDecoPatchExitRoom -4 14 2 22 9,2,15 10,-3,14 5,2,18
+2 RegionDecoPatchRoom -8 1 -2 9 10,-5,9 11,-5,1
+0 RegionDecoPatchEntranceRoom 2 -8 9 0 0,7,0 6,9,-1 12,2,-2
+6 SecretHoardRoom 2 16 7 22 2,2,18
+4 RingRoom 9 -8 15 0 4,9,-1 7,14,0
+-1 TunnelRoom 10 0 15 3 6,14,0 0,10,1
+-1 TunnelRoom 5 10 8 12 0,7,10 9,6,12
+-1 TunnelRoom 2 12 9 16 8,6,12 2,2,15
+-1 TunnelRoom -7 9 -2 14 2,-3,14 3,-5,9
+-1 TunnelRoom -7 -7 0 1 3,-5,1 12,0,-2
+-1 TunnelRoom 0 -6 2 0 11,0,-2 0,1,0 4,2,-2
+-1 TunnelRoom 10 3 16 11 0,10,5 1,15,11
+next -588370759340894686
+40 1 NONE 3
+2 SewerPipeRoom -12 -14 3 0 3,-8,0 7,3,-7 8,3,-4 4,1,0
+4 CrystalChoiceRoom -7 9 1 17 9,-7,10
+3 SewerPipeRoom -17 7 -9 15 9,-9,11
+1 RegionDecoPatchExitRoom -14 0 -6 7 6,-6,6 0,-8,0 9,-8,7
+0 RegionDecoPatchEntranceRoom 0 0 8 7 6,0,6 8,4,0 10,4,7 0,1,0
+5 GardenRoom 1 13 7 18 10,5,13
+-1 TunnelRoom -6 5 0 9 4,0,6 3,-6,6
+-1 TunnelRoom 3 -9 6 -5 0,3,-7 8,4,-5
+-1 RingTunnelRoom 3 -5 9 0 7,4,-5 4,4,0 0,3,-4
+-1 TunnelRoom -9 7 -7 12 3,-8,7 2,-9,11 1,-7,10
+-1 TunnelRoom 1 7 6 13 4,4,7 5,5,13
+next -1547088912620981576
+40 2 NONE 5
+3 MinefieldRoom 1 -13 5 -9 8,1,-12 9,4,-9
+1 WaterBridgeExitRoom 10 14 16 21 3,13,14 5,10,20
+0 WaterBridgeEntranceRoom -6 -11 0 -5 7,-1,-5 8,-3,-11
+4 CircleBasinRoom 0 0 14 14 7,1,0 10,7,0 1,13,14 11,2,14 12,0,5 13,0,7
+5 LibraryRoom -10 2 -5 8 12,-5,4
+2 SewerPipeRoom 3 17 10 25 1,10,20 11,5,17
+6 SecretLaboratoryRoom -6 10 0 17 13,-1,10
+-1 WalkwayRoom -3 -5 2 0 3,1,0 2,-1,-5
+-1 TunnelRoom -7 -16 1 -11 2,-3,-11 0,1,-12
+-1 TunnelRoom 3 -9 7 -2 0,4,-9 10,5,-2
+-1 TunnelRoom 4 -2 10 0 9,5,-2 3,7,0
+-1 TunnelRoom 0 14 6 17 5,5,17 3,2,14
+-1 TunnelRoom -5 2 0 6 3,0,5 4,-5,4
+-1 MazeConnectionRoom -5 6 0 10 3,0,7 6,-1,10
+next -2618338021449715
+40 3 NONE 3
+5 RingRoom 0 0 7 8 6,7,3 12,0,7 8,0,3 17,5,0 4,4,8
+7 CrystalPathRoom -14 1 -7 9 13,-10,1
+1 CircleBasinExitRoom -18 -15 -8 -5 13,-10,-5 14,-10,-15
+3 PlantsRoom -3 -17 3 -8 15,-3,-16 16,1,-8 18,-2,-8
+8 SecretHoardRoom 1 8 7 14 0,4,8
+2 PlantsRoom -1 14 6 21 10,6,18 11,0,14
+0 RegionDecoPatchEntranceRoom 7 2 14 9 0,7,3 9,13,9
+4 WaterBridgeRoom -8 -14 -3 -8 18,-5,-8 15,-6,-14
+6 RingRoom -6 -3 0 5 0,0,3 13,-6,-1
+-1 TunnelRoom 12 9 16 16 6,13,9 10,13,16
+-1 TunnelRoom 6 16 14 22 9,13,16 5,6,18
+-1 TunnelRoom -4 11 1 14 5,0,14 12,-1,11
+-1 TunnelRoom -7 5 0 11 11,-1,11 0,0,7
+-1 TunnelRoom -11 -5 -6 1 8,-6,-1 2,-10,-5 1,-10,1
+-1 TunnelRoom -11 -18 -7 -15 2,-10,-15 15,-7,-17
+-1 TunnelRoom -7 -18 -3 -14 14,-7,-17 3,-3,-16 7,-6,-14
+-1 RingBridgeRoom 0 -8 7 -4 3,1,-8 17,4,-4 18,0,-6
+-1 TunnelRoom 2 -4 6 0 16,4,-4 0,5,0
+-1 WalkwayRoom -6 -8 0 -5 16,0,-6 7,-5,-8 3,-2,-8
+next -6272220774072100623
+40 4 NONE 4
+0 WaterBridgeEntranceRoom 0 0 7 7 7,1,7 11,6,0
+6 LaboratoryRoom 2 -11 6 -5 2,6,-8
+5 SewerPipeRoom 6 -15 17 -3 10,6,-13 6,11,-3 1,6,-8
+4 WaterBridgeRoom -9 10 -3 19 8,-5,10
+2 SewerPipeRoom -10 -1 -3 8 8,-7,8 9,-6,-1
+1 RingExitRoom -8 -17 2 -5 9,-6,-5 10,2,-16
+3 BurnedRoom 9 -3 16 1 2,11,-3 11,9,-2
+-1 TunnelRoom -1 7 2 10 0,1,7 8,-1,9
+-1 TunnelRoom -8 8 -1 10 7,-1,9 4,-7,8 3,-5,10
+-1 TunnelRoom -9 -5 -3 -1 4,-6,-1 5,-6,-5
+-1 TunnelRoom 2 -20 6 -12 5,2,-16 2,6,-13
+-1 TunnelRoom 3 -3 9 0 6,9,-2 0,6,0
+next 3318764234059846022
+41 1 NONE 6
+5 LibraryRoom 11 5 17 11 4,11,9
+6 StorageRoom -1 27 6 33 11,0,27
+3 RegionDecoPatchRoom -1 14 8 20 8,6,20 9,1,14
+4 RingRoom 11 -4 18 5 10,12,-4 4,11,4
+2 RingRoom 0 0 11 11 6,9,11 9,3,11 5,5,0 3,11,4 0,11,9
+1 WaterBridgeExitRoom -2 -7 6 0 4,5,0 10,6,-5
+0 WaterBridgeEntranceRoom 8 11 14 18 4,9,11 7,13,18
+-1 TunnelRoom 11 18 15 22 6,13,18 8,11,21
+-1 TunnelRoom 5 20 11 25 7,11,21 2,6,20 11,5,24
+-1 TunnelRoom 0 11 5 14 2,1,14 4,3,11
+-1 TunnelRoom 6 -10 13 -4 5,6,-5 3,12,-4
+-1 WalkwayRoom -2 22 5 27 8,5,24 1,0,27
+next 4045213109539043527
+41 2 WATER 3
+0 WaterBridgeEntranceRoom 0 0 6 8 8,5,8 13,0,1
+6 GardenRoom -17 20 -9 26 7,-10,20
+2 RegionDecoPatchRoom -17 1 -11 8 7,-14,8 10,-12,1
+4 SewerPipeRoom -9 6 -2 13 7,-9,9
+7 SecretHoneypotRoom -9 23 -2 29 6,-4,23
+5 RingRoom 0 11 6 18 8,4,11 6,0,17
+1 RegionDecoPatchExitRoom -7 16 0 23 5,0,17 9,-7,18 4,-4,23
+3 CircleBasinRoom -19 8 -9 20 9,-9,19 2,-14,8 3,-9,9 1,-10,20
+-1 TunnelRoom 3 8 7 11 0,5,8 5,4,11
+-1 TunnelRoom -9 17 -7 22 6,-7,18 7,-9,19
+-1 TunnelRoom -13 -3 -10 1 2,-12,1 11,-10,-2
+-1 TunnelRoom -10 -4 -5 -1 10,-10,-2 12,-5,-3
+-1 BridgeRoom -5 -6 0 0 11,-5,-3 13,-2,0
+-1 TunnelRoom -5 0 0 6 12,-2,0 0,0,1
+next 952843759473110349
+41 3 NONE 8
+4 LaboratoryRoom 16 -2 21 4 1,16,2
+3 SewerPipeRoom 0 0 16 14 6,16,9 4,9,14 8,0,3 3,2,0 0,16,2
+0 WaterBridgeEntranceRoom 22 8 30 15 6,22,9 7,22,13
+1 RegionDecoPatchExitRoom 0 -7 6 0 9,0,-1 1,2,0
+2 CircleBasinRoom 6 14 16 26 7,16,15 1,9,14 10,16,19
+5 ArmoryRoom 21 20 26 27 10,21,21
+-1 TunnelRoom 16 4 22 12 1,16,9 2,22,9
+-1 RingTunnelRoom 16 12 22 17 2,22,13 4,16,15
+-1 TunnelRoom -7 2 0 8 1,0,3 9,-1,2
+-1 BridgeRoom -5 -3 0 2 8,-1,2 3,0,-1
+-1 TunnelRoom 16 18 21 22 4,16,19 5,21,21
+next 2129534533944885558
+41 4 NONE 1
+1 WaterBridgeExitRoom 9 -7 17 0 4,10,0 8,14,0
+8 SecretRunestoneRoom -1 9 4 15 6,4,14
+0 RingEntranceRoom -15 15 -4 25 10,-4,24 11,-10,15
+6 CrystalPathRoom -8 8 -1 15 5,-5,8
+3 StudyRoom 0 0 11 9 6,7,9 12,0,1 0,10,0 8,11,6 7,0,7
+2 RingRoom -11 -1 -4 8 11,-10,8 12,-4,1 3,-5,8
+4 SewerPipeRoom 4 9 10 17 4,7,9 9,6,17 1,4,14
+7 StatueRoom -4 2 0 8 4,0,7
+5 RegionDecoPatchRoom 11 0 17 8 0,14,0 4,11,6
+-1 TunnelRoom 0 17 8 23 6,6,17 10,0,22
+-1 TunnelRoom -4 21 0 25 9,0,22 2,-4,24
+-1 RingTunnelRoom -14 8 -8 15 2,-10,15 5,-10,8
+-1 TunnelRoom -4 -2 0 2 5,-4,1 4,0,1
+next -4426223111145735870
+42 1 NONE 3
+2 FissureRoom -9 6 -1 11 8,-3,6
+3 RegionDecoPatchRoom 3 -8 10 0 3,3,-4 4,5,0 2,4,-8
+6 MagicWellRoom 1 -16 8 -8 1,4,-8
+0 WaterBridgeEntranceRoom -5 -8 3 -1 9,-5,-5 1,3,-4 8,-4,-1
+4 CircleBasinRoom 0 0 10 12 8,0,4 1,5,0 10,10,8 12,5,12
+7 PoolRoom 0 17 8 24 12,5,17
+1 RegionDecoPatchExitRoom 18 10 27 17 10,18,11 11,19,17
+5 SewerPipeRoom 8 12 16 20 11,16,18 12,8,16
+-1 BridgeRoom -5 -1 0 6 4,0,4 9,-5,0 0,-3,6 3,-4,-1
+-1 TunnelRoom -12 -6 -5 1 8,-5,0 3,-5,-5
+-1 WalkwayRoom 10 7 18 12 4,10,8 6,18,11
+-1 TunnelRoom 16 17 23 21 6,19,17 7,16,18
+-1 TunnelRoom 4 12 8 17 7,8,16 4,5,12 5,5,17
+next 4546142216112710825
+42 2 NONE 1
+3 RingRoom 10 6 19 17 9,19,9 10,10,13
+0 WaterBridgeEntranceRoom 0 0 8 7 4,2,0 10,3,7
+6 SecretHoardRoom 14 -5 21 0 5,15,-5
+5 GardenRoom 14 0 19 4 11,14,1
+4 RingRoom 1 -7 9 0 1,2,0 5,9,-6 11,9,-1
+1 WaterBridgeExitRoom 9 -12 16 -5 4,9,-6 7,16,-10 2,15,-5
+2 RingRoom 21 -11 28 -3 7,21,-8 8,25,-3
+-1 TunnelRoom 16 -13 21 -7 5,16,-10 6,21,-8
+-1 TunnelRoom 24 -3 29 4 6,25,-3 9,25,4
+-1 TunnelRoom 19 4 27 10 8,25,4 0,19,9
+-1 TunnelRoom 2 7 10 14 0,10,13 1,3,7
+-1 RingBridgeRoom 9 -3 14 4 4,9,-1 3,14,1
+next -4908037259289362929
+42 3 NONE 4
+7 SecretHoneypotRoom -9 0 0 6 7,0,5
+0 WaterBridgeEntranceRoom -6 16 1 23 9,1,22 3,-2,16
+1 WaterBridgeExitRoom 12 -3 18 3 11,12,-1 6,16,3
+2 SewerPipeRoom -7 9 0 16 1,-2,16 10,-3,9
+6 TrapsRoom -3 26 3 33 9,2,26
+5 CryptRoom 4 -11 12 -5 12,5,-5
+3 RingRoom 11 3 20 11 2,16,3 7,11,6
+4 AquariumRoom 0 0 11 10 8,6,10 10,0,8 11,7,0 6,11,6 0,0,5 12,5,0
+-1 TunnelRoom 3 10 8 18 7,6,10 9,4,18
+-1 TunnelRoom 1 18 5 26 8,4,18 1,1,22 4,2,26
+-1 WalkwayRoom -7 6 0 9 3,-3,9 7,0,8
+-1 TunnelRoom 6 -5 12 0 7,7,0 2,12,-1 12,6,-4
+-1 TunnelRoom 1 -5 6 0 11,6,-4 5,5,-5 7,5,0
+next 4462616631362063768
+42 4 NONE 3
+6 LaboratoryRoom -16 15 -11 22 13,-16,18
+5 SewerPipeRoom -10 -2 -2 6 10,-10,0 11,-2,4 2,-8,6
+2 RegionDecoPatchRoom -9 6 -3 11 12,-3,9 1,-8,6
+0 WaterBridgeEntranceRoom 0 0 6 8 7,5,8 11,0,2
+3 SewerPipeRoom -23 -3 -15 5 9,-18,5 10,-15,0
+1 WaterBridgeExitRoom -11 13 -3 21 6,-3,19 8,-11,14
+4 SewerPipeRoom -3 14 8 24 7,5,14 5,-3,19 12,-1,14
+-1 TunnelRoom 4 8 8 14 3,5,8 6,5,14
+-1 TunnelRoom -18 8 -11 15 5,-11,14 9,-17,8 13,-17,15
+-1 TunnelRoom -21 5 -16 8 8,-17,8 4,-18,5
+-1 TunnelRoom -15 -5 -10 3 4,-15,0 1,-10,0
+-1 WalkwayRoom -2 1 0 6 1,-2,4 3,0,2
+-1 RingTunnelRoom -3 8 2 14 6,-1,14 2,-3,9
+-1 RingTunnelRoom -22 15 -16 23 8,-17,15 0,-16,18
+next -40984524611232736
+43 1 NONE 1
+0 RegionDecoPatchEntranceRoom 0 0 7 8 5,1,0 7,6,8
+3 RingRoom 13 -16 22 -5 3,21,-5
+4 ToxicGasRoom 15 9 23 17 3,17,9
+2 SewerPipeRoom 10 -5 24 9 4,12,-5 6,13,9 1,21,-5 2,17,9
+1 WaterBridgeExitRoom 7 -12 13 -5 5,7,-7 3,12,-5
+-1 TunnelRoom 0 -9 7 0 0,1,0 4,7,-7
+-1 TunnelRoom 10 9 15 13 3,13,9 7,10,10
+-1 TunnelRoom 5 8 10 11 6,10,10 0,6,8
+next -4326614663673646832
+43 2 WATER 8
+1 WaterBridgeExitRoom -27 1 -19 8 3,-20,8 11,-25,1
+2 SewerPipeRoom -16 -12 -9 -4 12,-16,-10 4,-9,-8
+7 GardenRoom -10 0 -4 6 4,-5,0
+4 WaterBridgeRoom -23 8 -17 14 10,-17,13 0,-20,8
+5 SewerPipeRoom -9 -10 1 0 1,-9,-8 13,-2,0 2,-5,0 6,1,-3
+6 SentryRoom -19 0 -12 8 14,-18,0
+8 SecretLibraryRoom 1 -9 9 0 4,1,-3
+0 WaterBridgeEntranceRoom 0 0 8 9 9,2,9 13,0,2
+3 RingRoom -9 14 -1 20 9,-1,17 10,-9,16
+-1 WalkwayRoom -1 9 5 18 7,2,9 8,-1,17
+-1 TunnelRoom -17 12 -9 18 8,-9,16 3,-17,13
+-1 TunnelRoom -26 -4 -20 1 0,-25,1 12,-21,-4 14,-20,-2
+-1 TunnelRoom -22 -12 -16 -4 11,-21,-4 1,-16,-10
+-1 TunnelRoom -4 0 0 3 4,-2,0 7,0,2
+-1 TunnelRoom -20 -4 -15 0 11,-20,-2 5,-18,0
+next 8579728301588474494
+43 3 NONE 1
+8 SecretLaboratoryRoom 11 4 16 11 4,11,9
+7 PoolRoom -9 33 -2 39 14,-9,34
+4 PlantsRoom 3 11 14 20 4,5,11 9,5,20 12,3,13
+6 LaboratoryRoom -8 15 -2 21 11,-5,15
+0 RingEntranceRoom 0 0 11 11 2,5,11 12,2,11 13,0,8 0,11,9
+2 StripedRoom -16 13 -9 20 10,-15,20 11,-9,14
+3 AquariumRoom -14 22 -7 31 7,-7,24 10,-14,26 14,-13,31
+1 RegionDecoPatchExitRoom -7 23 0 29 9,0,25 6,-7,24
+5 WaterBridgeRoom -8 1 -2 9 13,-2,6
+-1 TunnelRoom 0 20 6 26 2,5,20 7,0,25
+-1 TunnelRoom -16 20 -14 27 6,-14,26 5,-15,20
+-1 TunnelRoom -9 9 -2 15 5,-9,14 12,-2,14 3,-5,15 13,-2,10
+-1 TunnelRoom -2 11 3 18 11,-2,14 4,2,11 2,3,13 13,-1,11
+-1 TunnelRoom -2 5 0 11 4,0,8 8,-2,6 12,-1,11 11,-2,10
+-1 TunnelRoom -16 31 -9 35 6,-13,31 1,-9,34
+next 3146352899235263736
+43 4 NONE 4
+7 StorageRoom -8 -4 -4 2 13,-6,-4
+0 CircleBasinEntranceRoom 0 0 12 10 9,0,5 4,12,2
+5 SuspiciousChestRoom -4 -7 1 -3 8,1,-6 13,-4,-5
+6 RingRoom -13 3 -5 10 9,-5,9 10,-13,4
+2 SewerPipeRoom 12 0 21 8 5,14,0 1,12,2 6,17,8
+4 RegionDecoPatchRoom 11 -5 18 0 8,11,-4 4,14,0
+8 ArmoryRoom 13 8 20 13 4,17,8
+3 WaterBridgeRoom -15 -12 -7 -6 11,-15,-7 12,-7,-10 13,-7,-8
+1 RingExitRoom 1 -14 11 -3 12,1,-10 5,11,-4 2,1,-6
+-1 TunnelRoom -5 4 0 11 1,0,5 3,-5,9
+-1 TunnelRoom -21 -3 -13 5 3,-13,4 11,-16,-3
+-1 TunnelRoom -17 -8 -15 -3 10,-16,-3 7,-15,-7
+-1 WalkwayRoom -7 -13 1 -9 7,-7,-10 8,1,-10 13,-6,-9
+-1 TunnelRoom -7 -9 -4 -4 7,-7,-8 0,-6,-4 2,-4,-5 12,-6,-9
+next 4241846415321412453
+44 1 NONE 5
+8 TrapsRoom 17 1 24 7 3,18,7
+6 RingRoom 3 -9 11 0 13,3,-4 7,6,0 9,9,0
+5 SewerPipeRoom -1 7 6 14 5,6,11 7,3,7
+2 RingRoom 15 7 23 14 10,16,7 11,15,13 0,18,7
+1 WaterBridgeExitRoom -11 -6 -2 3 12,-2,1 13,-2,-5
+0 WaterBridgeEntranceRoom 6 10 12 19 11,12,15 2,6,11 6,12,18
+7 MagicWellRoom 12 17 17 25 5,12,18
+3 RingRoom 0 0 8 7 9,8,3 2,3,7 12,0,3 1,6,0 8,8,6
+4 RegionDecoPatchRoom 8 4 12 10 9,11,4 7,8,6 10,12,6
+-1 TunnelRoom 8 0 12 4 7,8,3 10,12,2 8,11,4 1,9,0
+-1 TunnelRoom 12 0 17 7 9,12,2 3,16,7 8,12,6
+-1 TunnelRoom 12 12 15 17 3,15,13 5,12,15
+-1 TunnelRoom -2 -1 0 7 7,0,3 4,-2,1 13,-1,-1
+-1 TunnelRoom -2 -7 3 -1 4,-2,-5 1,3,-4 12,-1,-1
+next 5941296080965530989
+44 2 NONE 6
+1 WaterBridgeExitRoom 3 -6 11 0 10,3,-1 3,5,0 4,3,-5
+2 GrassyGraveRoom 6 18 12 27 2,12,26 9,7,18 6,7,27
+0 WaterBridgeEntranceRoom 12 23 20 32 8,19,23 1,12,26
+3 CircleBasinRoom 0 0 14 16 7,14,15 9,6,16 10,2,0 0,5,0 11,14,6
+4 CircleBasinRoom -9 -13 3 -3 0,3,-5 10,1,-3
+5 WeakFloorRoom 14 7 19 14 11,17,7
+6 CrystalPathRoom 3 27 12 35 1,7,27
+-1 TunnelRoom 14 14 21 18 3,14,15 8,20,18
+-1 TunnelRoom 18 18 24 23 7,20,18 2,19,23
+-1 TunnelRoom 2 16 8 18 1,7,18 3,6,16
+-1 TunnelRoom -3 -3 3 0 3,2,0 0,3,-1 4,1,-3
+-1 TunnelRoom 14 3 19 7 3,14,6 5,17,7
+next -8316372737997774329
+44 3 NONE 2
+5 SewerPipeRoom 1 -7 9 0 10,1,-5 6,3,0
+6 PitRoom 17 1 24 7 5,23,7
+9 SecretLibraryRoom 22 14 30 21 5,23,14
+1 RegionDecoPatchExitRoom 9 13 15 22 13,15,18 8,9,15
+7 LaboratoryRoom -6 -12 -1 -7 16,-1,-10
+2 WaterBridgeRoom 17 7 24 14 12,17,9 13,19,14 1,23,7 2,23,14
+3 RingRoom 0 0 7 9 9,0,4 0,3,0 11,7,5 15,0,8
+8 MagicalFireRoom -7 16 1 24 14,-5,16
+4 RegionDecoPatchRoom 1 12 9 19 3,9,15 14,1,14
+0 WaterBridgeEntranceRoom -7 -2 0 6 6,0,4 10,-2,-2
+-1 TunnelRoom -4 -7 1 -2 9,-2,-2 0,1,-5 16,0,-7
+-1 TunnelRoom 7 2 12 7 6,7,5 12,12,3
+-1 WalkwayRoom 12 2 17 10 11,12,3 5,17,9
+-1 BridgeRoom 15 14 22 21 5,19,14 3,15,18
+-1 TunnelRoom -7 9 1 16 8,1,14 15,-2,9 7,-5,16
+-1 TunnelRoom -3 6 0 9 14,-2,9 6,0,8
+-1 TunnelRoom -1 -12 2 -7 10,0,-7 4,-1,-10
+next 7689590424161506638
+44 4 NONE 1
+0 WaterBridgeEntranceRoom 0 25 9 34 7,8,25 10,0,29
+8 SecretLarderRoom -8 2 0 11 5,0,6
+6 StatueRoom -1 17 6 23 13,1,17
+2 RingRoom -10 20 -1 28 10,-3,28 11,-4,20
+3 SewerPipeRoom 11 0 17 7 14,13,0 5,11,5
+4 RingRoom 0 0 11 11 9,8,11 13,5,11 6,4,0 4,11,5 1,0,6 14,10,0
+1 RegionDecoPatchExitRoom 2 -8 9 0 5,4,0 14,9,-5
+5 RingRoom 6 16 13 25 9,11,16 0,8,25
+7 CrystalVaultRoom -6 31 0 37 10,-4,31
+-1 RingTunnelRoom 7 11 12 16 5,8,11 7,11,16
+-1 TunnelRoom -6 28 0 31 0,0,29 3,-3,28 8,-4,31
+-1 BridgeRoom -8 16 -3 20 3,-4,20 12,-5,16
+-1 TunnelRoom -6 11 0 16 11,-5,16 13,0,13
+-1 TunnelRoom 0 11 6 17 12,0,13 5,5,11 2,1,17
+-1 TunnelRoom 9 -7 16 0 6,9,-5 4,13,0 5,10,0
+next 3923795161051843012
+45 1 NONE 1
+5 WeakFloorRoom -9 22 -2 28 4,-6,22
+0 RegionDecoPatchEntranceRoom 0 0 9 9 7,1,9 10,0,5
+1 WaterBridgeExitRoom -22 12 -15 20 4,-15,15 6,-20,12
+3 WaterBridgeRoom -10 6 -4 11 4,-9,11
+2 SewerPipeRoom -15 11 -4 22 7,-4,13 2,-15,15 3,-9,11 0,-6,22 11,-4,17
+6 GardenRoom -2 20 4 26 11,0,20
+4 WaterBridgeRoom -21 4 -15 12 2,-20,12 8,-15,5
+-1 TunnelRoom -4 9 2 14 1,1,9 4,-4,13
+-1 TunnelRoom -15 0 -9 6 6,-15,5 9,-9,2
+-1 TunnelRoom -9 -2 -2 4 8,-9,2 10,-2,1
+-1 TunnelRoom -2 -1 0 6 9,-2,1 1,0,5
+-1 RingTunnelRoom -4 14 3 20 4,-4,17 5,0,20
+next -4451616530766251509
+45 2 NONE 2
+8 TreasuryRoom -10 25 -3 33 6,-3,26
+7 PitRoom 8 0 14 6 16,11,0
+0 RegionDecoPatchEntranceRoom 0 0 8 6 4,5,6 15,5,0
+5 RegionDecoPatchRoom -14 5 -8 12 11,-12,12 12,-10,5
+3 RingRoom 0 6 7 14 2,5,6 5,1,14
+2 WaterBridgeRoom -2 14 5 19 4,1,14 9,1,19
+4 SewerPipeRoom -3 22 4 31 9,-1,22 0,-3,26
+6 RingRoom -9 -7 -2 1 12,-8,1 13,-2,-5 14,-2,-2
+1 WaterBridgeExitRoom -15 17 -8 24 10,-8,22 11,-12,17
+-1 TunnelRoom -3 19 2 22 5,1,19 10,-3,21 6,-1,22
+-1 RingBridgeRoom -8 20 -3 25 9,-3,21 8,-8,22
+-1 RingTunnelRoom -15 12 -10 17 8,-12,17 3,-12,12
+-1 WalkwayRoom -11 1 -7 5 3,-10,5 7,-8,1
+-1 TunnelRoom -2 -8 0 -3 7,-2,-5 14,-1,-3
+-1 TunnelRoom -2 -3 1 0 13,-1,-3 15,1,-2 7,-2,-2
+-1 TunnelRoom 1 -6 6 0 14,1,-2 2,5,0 16,6,-2
+-1 TunnelRoom 6 -3 12 0 15,6,-2 1,11,0
+next -8827621230603214320
+45 3 SECRETS 10
+7 SentryRoom 23 -11 30 -3 16,25,-11
+2 SewerPipeRoom 3 -17 12 -4 4,3,-7 12,12,-12 6,3,-11 14,9,-4
+6 CrystalPathRoom 3 13 10 20 17,6,13
+4 WaterBridgeRoom -9 -2 -3 4 11,-6,4 4,-4,-2 9,-6,-2
+1 WaterBridgeExitRoom -5 -9 3 -2 3,-4,-2 1,3,-7
+5 BurnedRoom 15 -11 22 -4 12,17,-11 13,16,-4 16,21,-11
+8 SecretGardenRoom -3 -17 3 -9 1,3,-11
+0 CircleBasinEntranceRoom 0 0 10 10 10,0,8 14,6,0 15,10,3 17,4,10
+3 SewerPipeRoom 10 7 17 16 15,13,7
+9 SecretLibraryRoom -13 -11 -5 -2 3,-6,-2
+-1 TunnelRoom -3 6 0 10 7,0,8 11,-3,7
+-1 TunnelRoom -11 4 -3 9 10,-3,7 3,-6,4
+-1 TunnelRoom 12 -14 19 -11 1,12,-12 5,17,-11 16,19,-13
+-1 TunnelRoom 12 -4 18 -1 5,16,-4 14,12,-2
+-1 TunnelRoom 4 -4 12 0 13,12,-2 7,6,0 1,9,-4 15,11,0
+-1 RingTunnelRoom 10 0 17 7 7,10,3 8,13,7 14,11,0
+-1 TunnelRoom 19 -15 26 -11 12,19,-13 0,25,-11 5,21,-11
+-1 TunnelRoom 3 10 7 13 7,4,10 2,6,13
+next -4161110785443780867
+45 4 WATER 14
+2 RegionDecoPatchRoom -7 2 0 8 6,0,4 10,-7,3
+7 WaterBridgeRoom 0 -11 7 -4 12,0,-9 13,7,-5
+0 RingEntranceRoom -18 -13 -7 -3 11,-13,-3 12,-7,-9
+5 RingRoom 7 1 15 8 6,7,2 15,15,6 13,8,1 7,12,8
+6 WaterBridgeRoom 12 15 18 23 5,18,17 16,12,20 9,16,23
+1 RegionDecoPatchExitRoom 18 11 27 19 15,19,11 4,18,17
+3 SewerPipeRoom 0 0 7 8 0,0,4 14,4,0 3,7,2 18,4,8
+4 WaterBridgeRoom 8 8 15 14 16,10,14 3,12,8 15,15,9
+8 LaboratoryRoom -7 -4 0 2 10,-7,1
+9 SecretArtilleryRoom 11 23 17 28 4,16,23
+-1 TunnelRoom -12 0 -7 6 0,-7,3 11,-12,1 8,-7,1
+-1 TunnelRoom -17 -3 -12 2 10,-12,1 2,-13,-3
+-1 BridgeRoom -7 -12 0 -7 2,-7,-9 1,0,-9
+-1 TunnelRoom 7 -6 14 1 1,7,-5 14,7,-1 3,8,1
+-1 TunnelRoom 1 -4 7 0 13,7,-1 6,4,0
+-1 RingTunnelRoom 15 4 21 11 3,15,6 5,19,11 7,15,9
+-1 RingBridgeRoom 6 14 12 22 4,12,20 17,6,15 7,10,14
+-1 WalkwayRoom 2 13 6 16 16,6,15 18,4,13
+-1 TunnelRoom 3 8 5 13 17,4,13 6,4,8
+next -880533854585208861
+46 1 NONE 4
+1 RegionDecoPatchExitRoom -4 16 3 23 10,3,17 11,-2,16 5,2,23
+0 WaterBridgeEntranceRoom 9 -8 17 0 8,9,-5 2,14,0
+4 WaterBridgeRoom 11 0 18 7 1,14,0 4,11,2
+6 CrystalChoiceRoom 11 8 18 14 4,11,10
+2 SewerPipeRoom 0 0 11 12 8,8,0 2,11,2 9,8,12 6,0,7 3,11,10 7,2,12
+7 StorageRoom 1 23 6 32 0,2,23
+3 WaterBridgeRoom -7 6 0 13 11,-2,13 4,0,7
+5 WaterBridgeRoom 0 12 4 16 11,0,15 4,2,12
+-1 TunnelRoom 3 -6 9 0 4,8,0 1,9,-5
+-1 TunnelRoom 4 12 10 16 4,8,12 10,8,16
+-1 TunnelRoom 3 16 9 23 9,8,16 0,3,17
+-1 TunnelRoom -8 13 0 16 0,-2,16 6,-2,13 7,0,15
+next -1411804780953884205
+46 2 NONE 3
+1 RegionDecoPatchExitRoom -4 20 4 27 9,3,20 10,-4,25 3,-2,20
+3 AquariumRoom 1 7 9 14 2,3,7 9,3,14
+0 RegionDecoPatchEntranceRoom 0 0 8 7 1,3,7 13,4,0
+2 GrassyGraveRoom -5 16 0 20 0,-2,20 5,-5,19
+4 GrassyGraveRoom -5 8 0 12 5,-5,11
+5 MinefieldRoom -15 9 -5 22 10,-6,22 7,-8,9 4,-5,11 6,-11,22 8,-5,15 3,-5,19
+7 SacrificeRoom -18 22 -10 30 5,-11,22
+6 SewerPipeRoom -13 2 -6 9 5,-8,9 11,-10,2
+8 LibraryRoom -5 12 1 16 5,-5,15
+-1 TunnelRoom 2 14 5 20 1,3,14 0,3,20
+-1 TunnelRoom -10 22 -4 28 0,-4,25 5,-6,22
+-1 TunnelRoom -11 0 -6 2 7,-10,2 12,-7,0
+-1 BridgeRoom -8 -7 -2 0 11,-7,0 13,-2,-3
+-1 WalkwayRoom -2 -6 6 0 12,-2,-3 2,4,0
+next -2477732146197660407
+46 3 NONE 5
+8 SecretRunestoneRoom -2 10 4 14 14,0,10
+4 RegionDecoPatchRoom -3 -17 4 -13 2,-2,-13
+2 SewerPipeRoom -15 -13 0 1 8,-10,1 12,0,-6 1,-2,-13
+0 WaterBridgeEntranceRoom 0 0 8 7 5,5,7 13,2,0 14,1,7
+7 CrystalPathRoom 0 25 6 32 15,0,28
+5 RingRoom 4 7 12 15 3,5,7 9,11,15
+1 WaterBridgeExitRoom -4 14 3 23 10,3,22 11,-3,14 15,-3,23
+6 LaboratoryRoom -4 1 0 7 8,-4,6
+3 RingRoom -11 1 -4 9 11,-7,9 2,-10,1 7,-4,6
+-1 TunnelRoom 6 15 13 20 5,11,15 10,7,20
+-1 TunnelRoom 3 20 9 25 9,7,20 6,3,22
+-1 TunnelRoom -9 9 -2 14 6,-3,14 8,-7,9
+-1 TunnelRoom 0 -9 3 -3 2,0,-6 13,2,-3
+-1 TunnelRoom 1 -3 5 0 12,2,-3 3,2,0
+-1 MazeConnectionRoom -2 7 4 10 3,1,7 0,0,10
+-1 TunnelRoom -6 23 0 30 6,-3,23 4,0,28
+next 2005300823049695960
+46 4 WATER 4
+9 SecretHoneypotRoom -16 11 -12 18 5,-16,14
+3 WaterBridgeRoom -9 -2 -3 5 3,-9,3 14,-3,3
+7 CrystalVaultRoom -5 9 1 15 15,1,14
+4 PlantsRoom -15 0 -9 5 13,-15,4 1,-9,3
+0 RegionDecoPatchEntranceRoom 0 0 7 8 10,6,8 14,0,2 15,3,8
+1 RingExitRoom -27 9 -16 20 12,-17,20 13,-19,9 0,-16,14
+8 TreasuryRoom -15 5 -8 11 13,-15,7
+2 WaterBridgeRoom -12 20 -5 27 8,-5,24 12,-12,22
+5 RegionDecoPatchRoom -5 20 1 25 11,1,21 7,-5,24
+6 SewerPipeRoom 3 22 10 30 11,5,22
+-1 TunnelRoom 5 8 11 15 4,6,8 11,6,15 15,5,11
+-1 TunnelRoom 1 15 8 22 10,6,15 8,1,21 9,5,22
+-1 RingTunnelRoom -18 20 -12 24 7,-12,22 5,-17,20
+-1 WalkwayRoom -20 2 -15 9 5,-19,9 3,-15,4 6,-15,7
+-1 TunnelRoom -3 1 0 5 1,-3,3 4,0,2
+-1 TunnelRoom 1 8 5 15 4,3,8 2,1,14 10,5,11
+next 7752266983280425517
+47 1 NONE 5
+1 WaterBridgeExitRoom -7 -1 0 7 3,0,2 10,-7,0 1,-5,-1
+4 RingRoom -7 -8 1 -1 10,-7,-6 11,1,-5 0,-5,-1
+6 MagicalFireRoom 15 -1 22 7 3,15,2
+2 SewerPipeRoom 0 0 15 14 4,15,11 9,6,14 0,0,2 11,2,0 2,15,2
+0 RegionDecoPatchEntranceRoom 15 7 22 14 3,15,11 7,22,13 12,22,9
+5 LibraryRoom 22 2 28 6 12,26,6
+3 SewerPipeRoom 19 17 27 25 7,24,17 8,19,21
+-1 TunnelRoom 22 12 29 17 4,22,13 6,24,17 12,23,12
+-1 WalkwayRoom 12 15 19 22 6,19,21 9,12,19
+-1 BridgeRoom 5 14 12 20 8,12,19 3,6,14
+-1 TunnelRoom -13 -7 -7 1 0,-7,0 1,-7,-6
+-1 TunnelRoom 1 -6 7 0 1,1,-5 3,2,0
+-1 WalkwayRoom 22 6 27 12 7,23,12 5,26,6 4,22,9
+next 7215262980598049671
+47 2 TRAPS 2
+7 PoolRoom 7 -12 15 -5 14,12,-5
+3 SewerPipeRoom 0 0 13 9 5,13,7 7,6,9 10,0,3 13,7,0 3,13,2 8,10,9 14,11,0
+8 SecretMazeRoom 15 13 30 28 5,18,13
+2 WaterBridgeRoom 13 -2 19 6 1,13,2 14,13,-1 5,17,6
+1 RegionDecoPatchExitRoom -14 -10 -6 -2 11,-8,-2 12,-6,-8
+0 RegionDecoPatchEntranceRoom 13 6 20 13 1,13,7 9,14,13 2,18,13 3,17,6
+5 RegionDecoPatchRoom 0 -8 7 -3 12,0,-6 13,5,-3
+4 SewerPipeRoom 1 9 9 18 9,9,14 1,6,9
+6 StatueRoom 9 9 13 13 1,10,9
+-1 WalkwayRoom 9 13 15 22 5,14,13 7,9,14
+-1 RingTunnelRoom -4 1 0 6 1,0,3 11,-4,2
+-1 TunnelRoom -13 -2 -4 3 10,-4,2 4,-8,-2
+-1 TunnelRoom -6 -11 0 -5 4,-6,-8 6,0,-6
+-1 TunnelRoom 4 -3 10 0 6,5,-3 1,7,0 14,10,-1
+-1 TunnelRoom 10 -5 13 0 3,13,-1 0,12,-5 1,11,0 13,10,-1
+next 5712769709781104972
+47 3 TRAPS 8
+3 BurnedRoom 8 18 18 30 3,16,18 6,8,21 11,9,30
+4 LaboratoryRoom -1 30 4 38 11,4,31
+2 SewerPipeRoom 0 0 15 14 3,15,12 7,4,14 8,0,4 10,11,0
+0 RegionDecoPatchEntranceRoom 15 11 24 18 2,15,12 0,16,18
+1 CircleBasinExitRoom -1 -12 9 0 9,-1,-2 10,9,-4
+5 CrystalVaultRoom -7 -13 -1 -7 9,-3,-7
+-1 WalkwayRoom 3 17 8 22 0,8,21 7,4,17
+-1 TunnelRoom 3 14 10 17 6,4,17 2,4,14
+-1 TunnelRoom -3 0 0 5 2,0,4 9,-2,0
+-1 RingTunnelRoom -8 -7 -1 0 8,-2,0 4,-1,-2 5,-3,-7
+-1 TunnelRoom 9 -8 12 0 4,9,-4 2,11,0
+-1 TunnelRoom 4 30 10 36 0,9,30 1,4,31
+next 4978948513152212655
+47 4 NONE 8
+7 SecretSummoningRoom -4 -2 0 4 6,0,2
+1 WaterBridgeExitRoom 9 -12 17 -4 10,9,-10 11,15,-4 12,9,-5
+6 MagicWellRoom -6 15 1 22 3,-1,15
+3 WaterBridgeRoom -6 10 1 15 5,1,13 8,-3,10 2,-1,15
+2 RingRoom 11 0 22 12 11,14,0 6,11,5
+0 WaterBridgeEntranceRoom 1 10 9 17 6,8,10 3,1,13
+4 SewerPipeRoom 0 0 11 10 5,8,10 8,0,7 9,3,0 4,11,5 0,0,2
+5 GardenRoom 7 -4 12 0 12,8,-4
+-1 TunnelRoom -5 4 0 10 3,-3,10 6,0,7
+-1 RingTunnelRoom 0 -6 7 0 6,3,0 10,4,-6
+-1 TunnelRoom 2 -11 9 -6 9,4,-6 1,9,-10 12,8,-6
+-1 TunnelRoom 12 -4 17 0 1,15,-4 4,14,0
+-1 TunnelRoom 7 -6 9 -4 1,9,-5 7,8,-4 10,8,-6
+next 1878059842220517391
+48 1 NONE 2
+1 RegionDecoPatchExitRoom -3 12 5 18 3,2,12 12,-3,13 13,-3,16
+0 RegionDecoPatchEntranceRoom 17 -9 25 -1 10,17,-8 11,19,-1
+8 TrapsRoom 13 12 20 18 8,15,12
+5 SewerPipeRoom 0 0 11 12 9,6,0 8,11,7 0,2,12 5,0,6 7,7,12 6,11,4
+2 RingRoom -6 18 0 25 13,-4,18
+6 SewerPipeRoom -7 3 0 10 12,-4,10 3,0,6
+3 WaterBridgeRoom 11 1 16 5 14,15,1 3,11,4 8,13,5
+7 RunestoneRoom 5 12 13 19 3,7,12
+4 SewerPipeRoom 11 5 19 12 11,17,5 3,11,7 2,15,12 6,13,5
+-1 RingBridgeRoom 4 -5 12 0 3,6,0 10,11,-5
+-1 TunnelRoom 8 -13 17 -5 9,11,-5 1,17,-8 14,14,-5
+-1 TunnelRoom 16 -1 22 5 1,19,-1 8,17,5
+-1 TunnelRoom -7 10 -3 15 0,-3,13 5,-4,10 13,-4,15
+-1 TunnelRoom -8 15 -3 18 0,-3,16 4,-4,18 12,-4,15
+-1 TunnelRoom 12 -5 16 1 10,14,-5 6,15,1
+next 6089048235096749545
+48 2 NONE 7
+8 MagicWellRoom 8 0 13 4 2,11,0
+3 WaterBridgeRoom 0 0 8 6 10,8,5 11,0,5 12,0,1 2,7,0
+5 SuspiciousChestRoom 4 -5 12 0 14,6,-5 1,7,0 0,11,0
+4 WaterBridgeRoom -3 10 3 18 9,3,17 11,-2,10 15,3,11
+9 SecretSummoningRoom 0 6 5 10 15,4,10
+6 MinefieldRoom 10 9 17 17 10,13,9 9,10,16
+2 RingRoom -9 -17 -2 -10 13,-3,-10 7,-2,-14
+1 RegionDecoPatchExitRoom -2 -15 4 -8 13,-2,-9 14,4,-10 6,-2,-14
+7 CrystalVaultRoom 3 22 9 28 9,6,22
+0 RegionDecoPatchEntranceRoom 3 15 10 22 5,10,16 3,3,17 8,6,22
+-1 TunnelRoom 8 4 16 9 1,8,5 5,13,9
+-1 BridgeRoom -5 3 0 10 3,-2,10 1,0,5
+-1 TunnelRoom -8 -5 0 2 1,0,1 13,-7,-5
+-1 RingTunnelRoom -9 -10 -2 -5 12,-7,-5 7,-2,-9 6,-3,-10
+-1 TunnelRoom 4 -11 9 -5 7,4,-10 2,6,-5
+-1 MazeConnectionRoom 3 10 8 15 3,3,11 4,4,10
+next -4580678086920462045
+48 3 NONE 1
+7 WeakFloorRoom -17 1 -13 5 4,-15,5
+2 CircleBasinRoom -22 -9 -10 1 11,-22,-4 12,-10,0 5,-11,-9
+0 WaterBridgeEntranceRoom 0 0 8 7 6,2,7 14,0,1
+5 RingRoom -30 0 -23 7 4,-23,6 10,-29,0
+1 CircleBasinExitRoom -23 5 -13 17 9,-13,12 3,-23,6 15,-23,11 0,-15,5 8,-23,15
+8 SecretArtilleryRoom -13 -16 -6 -9 1,-11,-9
+3 SewerPipeRoom -4 7 5 15 2,2,7 9,-4,11 14,-1,7
+6 PoolRoom -9 4 -4 10 16,-9,6
+4 StripedRoom -31 14 -23 18 15,-26,14 4,-23,15
+-1 TunnelRoom -13 10 -4 16 6,-4,11 4,-13,12 16,-10,10
+-1 TunnelRoom -30 -3 -26 0 3,-29,0 11,-26,-2
+-1 TunnelRoom -26 -8 -22 -1 10,-26,-2 1,-22,-4
+-1 TunnelRoom -10 -3 -6 3 1,-10,0 13,-6,1
+-1 TunnelRoom -6 -1 -2 4 12,-6,1 14,-2,3
+-1 TunnelRoom -2 -2 0 7 13,-2,3 2,0,1 6,-1,7
+-1 TunnelRoom -30 9 -23 14 4,-23,11 8,-26,14
+-1 TunnelRoom -13 4 -9 10 9,-10,10 7,-9,6
+next 3847650888588709943
+48 4 DARK 5
+6 SewerPipeRoom 3 -23 10 -16 5,5,-16
+7 PitRoom 8 0 13 7 2,8,3
+3 SewerPipeRoom 0 0 8 6 6,2,0 13,5,0 14,6,6 15,0,3 1,8,3
+5 RingRoom -4 6 3 12 7,2,12 15,-3,6
+9 ArmoryRoom 4 -7 8 -2 5,6,-7
+0 RingEntranceRoom 3 -16 12 -7 11,3,-14 8,10,-7 0,5,-16 4,6,-7 9,12,-9
+2 WaterBridgeRoom -4 -7 4 0 2,2,0 10,-2,-7
+1 RegionDecoPatchExitRoom 1 12 8 20 14,5,12 3,2,12
+4 RegionDecoPatchRoom 8 -7 16 -2 5,10,-7 12,10,-2
+8 LaboratoryRoom 12 -15 17 -7 5,12,-9
+-1 TunnelRoom -4 -11 2 -7 6,-2,-7 11,1,-11
+-1 TunnelRoom -2 -17 3 -11 10,1,-11 5,3,-14
+-1 TunnelRoom 9 -2 14 0 8,10,-2 13,9,-1
+-1 TunnelRoom 4 -2 9 0 12,9,-1 2,5,0
+-1 TunnelRoom 4 6 8 12 2,6,6 7,5,12
+-1 TunnelRoom -6 0 0 6 3,-3,6 2,0,3
+next -1564862560338346954
+49 1 NONE 2
+4 SewerPipeRoom -16 -23 -8 -15 10,-10,-15 11,-10,-23
+6 SewerPipeRoom 7 -19 18 -8 12,10,-19 13,15,-8 16,7,-16
+5 WaterBridgeRoom -2 -34 5 -28 4,-2,-30 12,4,-28
+3 RegionDecoPatchRoom -3 -10 5 -2 16,4,-10 15,5,-3
+1 WaterBridgeExitRoom -10 -35 -2 -28 11,-9,-28 2,-2,-30
+8 GardenRoom -7 -15 -3 -7 9,-5,-7
+0 WaterBridgeEntranceRoom 0 0 8 9 7,0,4 15,6,0
+2 WaterBridgeRoom -5 1 0 6 6,0,4 9,-4,1
+7 WeakFloorRoom -3 -16 2 -11 16,2,-12
+-1 TunnelRoom -11 -7 -3 1 7,-4,1 10,-8,-7 5,-5,-7
+-1 TunnelRoom -15 -15 -7 -7 9,-8,-7 0,-10,-15
+-1 TunnelRoom -14 -28 -7 -23 0,-10,-23 4,-9,-28
+-1 TunnelRoom 3 -28 12 -19 2,4,-28 1,10,-19
+-1 TunnelRoom 9 -8 17 -5 1,15,-8 14,15,-5
+-1 TunnelRoom 9 -5 16 -1 13,15,-5 15,9,-3
+-1 TunnelRoom 5 -4 9 0 14,9,-3 6,6,0 3,5,-3
+-1 TunnelRoom 2 -17 7 -10 1,7,-16 3,4,-10 8,2,-12
+next -4395837971844432541
+49 2 CHASM 1
+1 RegionDecoPatchExitRoom 2 23 10 29 10,10,26 11,2,24
+6 TrapsRoom 0 10 6 16 7,0,11
+4 SewerPipeRoom -8 12 0 18 11,-3,18 7,-4,12
+5 PitRoom -9 25 -2 31 11,-4,25
+0 WaterBridgeEntranceRoom 0 0 8 7 8,8,6 7,0,4
+2 RingRoom 14 17 20 24 9,18,17 10,15,24
+7 ArmoryRoom 6 10 12 19 12,7,10
+3 CircleBasinRoom -12 0 0 12 2,-4,12 4,0,4 1,0,11
+-1 TunnelRoom 8 5 15 9 4,8,6 9,14,9 12,8,8
+-1 TunnelRoom 13 9 19 17 8,14,9 5,18,17
+-1 TunnelRoom 10 24 16 31 5,15,24 0,10,26
+-1 RingBridgeRoom -5 18 2 25 0,2,24 2,-3,18 3,-4,25
+-1 WalkwayRoom 2 7 8 10 8,8,8 6,7,10
+next -7413571487773468913
+49 3 NONE 6
+4 WaterBridgeRoom 3 13 9 18 8,6,13 9,4,18 5,4,13
+0 RegionDecoPatchEntranceRoom -7 13 -1 21 10,-3,21 11,-4,13
+6 LaboratoryRoom 9 6 13 12 14,13,9
+5 RegionDecoPatchRoom 5 -14 12 -8 7,6,-8 12,10,-8
+3 SewerPipeRoom -7 0 0 8 11,-4,8 6,0,2
+7 SecretRunestoneRoom 0 8 5 13 0,4,13
+2 SewerPipeRoom 0 0 8 6 8,6,6 4,0,2 7,6,0 13,8,3
+1 RegionDecoPatchExitRoom 0 -8 7 0 6,6,0 3,6,-8
+-1 TunnelRoom 5 6 8 13 6,6,6 0,6,13
+-1 RingBridgeRoom -1 18 5 27 0,4,18 10,-1,22
+-1 TunnelRoom -4 21 -1 23 9,-1,22 1,-3,21
+-1 TunnelRoom -5 8 -2 13 1,-4,13 4,-4,8
+-1 TunnelRoom 8 -8 15 -4 3,10,-8 13,13,-4
+-1 TunnelRoom 8 -4 15 4 12,13,-4 6,8,3 14,14,4
+-1 TunnelRoom 13 4 17 11 13,14,4 2,13,9
+next 3974775105749399492
+49 4 NONE 2
+2 SewerPipeRoom 10 2 19 8 10,15,2 5,10,5
+1 WaterBridgeExitRoom -3 18 4 25 11,2,18 4,-2,18 2,-3,24
+6 CrystalChoiceRoom -11 23 -3 30 1,-3,24
+7 SecretLarderRoom 4 -18 10 -11 7,9,-11
+3 SewerPipeRoom -8 11 0 18 1,-2,18 12,-5,11
+4 SewerPipeRoom 0 0 10 10 8,4,0 0,10,5 11,5,10 12,0,7
+5 RegionDecoPatchRoom 8 14 13 21 11,8,15
+0 RegionDecoPatchEntranceRoom 8 -11 17 -3 9,8,-9 10,11,-3 3,9,-11 8,8,-4
+-1 TunnelRoom 1 -6 8 0 5,4,0 9,6,-6 7,8,-4
+-1 WalkwayRoom 3 -10 8 -6 8,6,-6 7,8,-9
+-1 WalkwayRoom 10 -3 17 2 7,11,-3 0,15,2
+-1 TunnelRoom 1 10 8 18 5,5,10 1,2,18 6,8,15
+-1 TunnelRoom -8 5 0 11 4,-5,11 5,0,7
+next 4808649057479426684
+50 1 NONE 1
+6 MagicWellRoom 0 8 5 12 3,4,12
+1 WaterBridgeExitRoom 9 0 17 9 9,15,0 4,10,9
+0 RegionDecoPatchEntranceRoom 0 0 7 8 7,6,0 11,0,7
+4 CircleBasinRoom -9 12 5 28 4,5,14 10,-7,12 0,4,12 6,5,21
+2 SewerPipeRoom 5 9 13 17 1,10,9 3,5,14
+3 RegionDecoPatchRoom 6 -13 11 -7 7,7,-7 8,11,-8
+5 StorageRoom 5 17 13 22 3,5,21
+-1 TunnelRoom 4 -7 8 0 2,6,0 5,7,-7
+-1 TunnelRoom 11 -10 15 -6 5,11,-8 9,12,-6
+-1 TunnelRoom 11 -6 17 0 8,12,-6 1,15,0
+-1 TunnelRoom -9 8 -6 12 3,-7,12 11,-6,9
+-1 TunnelRoom -6 6 0 10 10,-6,9 2,0,7
+next 856525010253643574
+50 2 NONE 2
+4 SewerPipeRoom -4 -15 11 0 10,-4,-9 3,1,0 1,9,0 6,-2,0
+2 RingRoom 7 0 16 10 0,9,0 2,7,8 7,12,10 3,7,2
+5 SacrificeRoom 1 6 7 13 1,7,8
+0 WaterBridgeEntranceRoom 0 0 7 6 8,0,5 0,1,0 1,7,2
+3 WaterBridgeRoom -23 -4 -16 3 9,-16,-3
+1 RegionDecoPatchExitRoom -15 -1 -7 6 8,-7,5 9,-13,-1
+7 SecretHoneypotRoom -5 0 -1 4 0,-2,0
+6 CryptRoom 7 10 16 17 1,12,10
+-1 RingTunnelRoom -7 4 0 10 3,0,5 5,-7,5
+-1 TunnelRoom -16 -4 -9 -1 5,-13,-1 10,-9,-3 4,-16,-3
+-1 WalkwayRoom -9 -11 -4 -2 9,-9,-3 0,-4,-9
+next -264309807545804637
+50 3 GRASS 14
+6 SewerPipeRoom 0 0 10 12 7,10,3 11,10,10 12,0,10 9,2,0
+8 GardenRoom -24 17 -17 23 14,-18,17
+2 WaterBridgeRoom 17 5 22 13 10,22,10 11,17,10
+4 RingRoom -17 10 -10 19 13,-10,13 14,-17,13
+7 LibraryRoom 22 11 28 18 10,23,11
+9 SecretHoardRoom -5 4 0 9 8,-5,5
+0 WaterBridgeEntranceRoom 19 -4 25 3 7,19,1 10,23,3
+5 SewerPipeRoom 10 -2 19 5 0,10,3 6,19,1
+1 WaterBridgeExitRoom -13 -2 -5 6 15,-13,4 16,-5,0 5,-5,5
+3 WaterBridgeRoom 0 -6 7 0 16,0,-2 0,2,0
+-1 TunnelRoom 22 3 27 11 6,23,3 2,22,10 4,23,11
+-1 TunnelRoom 10 7 17 14 2,17,10 0,10,10
+-1 TunnelRoom -6 9 0 13 0,0,10 13,-6,10
+-1 TunnelRoom -10 9 -6 17 12,-6,10 3,-10,13
+-1 RingTunnelRoom -24 8 -17 17 3,-17,13 15,-18,8 1,-18,17
+-1 TunnelRoom -19 3 -13 8 14,-18,8 8,-13,4
+-1 TunnelRoom -5 -3 0 2 8,-5,0 9,0,-2
+next 8050759418442843456
+50 4 TRAPS 2
+0 WaterBridgeEntranceRoom 7 17 15 24 8,10,17 3,7,21
+2 RingRoom 1 23 7 31 3,5,23
+1 WaterBridgeExitRoom -6 -7 2 0 7,1,0 10,-2,-7
+5 CircleBasinRoom -3 11 7 23 0,7,21 9,-2,11 1,5,23 7,5,11
+6 LaboratoryRoom 11 4 19 11 7,11,6
+7 CrystalChoiceRoom 7 -18 15 -10 11,7,-11
+3 RingRoom 4 -10 12 -3 11,6,-10 12,8,-3
+4 PlatformRoom 0 0 11 11 8,10,11 9,0,9 2,1,0 12,9,0 4,11,6 3,5,11
+-1 TunnelRoom 9 11 13 17 7,10,11 0,10,17
+-1 TunnelRoom -5 6 0 11 3,-2,11 7,0,9
+-1 RingTunnelRoom -6 -12 -1 -7 2,-2,-7 11,-1,-11
+-1 RingTunnelRoom -1 -14 7 -10 10,-1,-11 6,6,-10 5,7,-11
+-1 WalkwayRoom 6 -3 12 0 6,8,-3 7,9,0
+next 6301939695166937536
+51 1 NONE 8
+3 PlantsRoom 7 15 15 21 8,14,21 2,10,15 4,7,17 6,15,16
+1 RegionDecoPatchExitRoom -4 -6 4 0 2,2,0 9,4,-3
+4 SewerPipeRoom 0 0 15 15 6,15,12 0,10,15 1,2,0 9,7,0 4,6,15 5,15,6
+0 RegionDecoPatchEntranceRoom 20 17 29 24 6,21,17 7,21,24
+2 RingRoom 0 15 7 24 2,6,15 0,7,17
+5 TrapsRoom 15 4 20 10 2,15,6
+-1 RingBridgeRoom 15 10 23 17 2,15,12 3,21,17 0,15,16
+-1 TunnelRoom 18 24 22 28 3,21,24 8,18,26
+-1 RingBridgeRoom 13 21 18 27 7,18,26 0,14,21
+-1 TunnelRoom 4 -6 10 0 1,4,-3 2,7,0
+next -8376935415196009564
+51 2 LARGE 1
+9 ArmoryRoom 11 -7 16 0 12,12,0
+11 StatueRoom 18 18 25 25 14,24,18
+6 RegionDecoPatchRoom 6 23 14 28 5,9,23
+10 MagicalFireRoom -9 -10 -3 -2 7,-3,-3
+7 WaterBridgeRoom 13 11 18 17 15,18,14 12,13,13 9,15,17 5,13,16
+3 RingRoom 6 15 13 23 12,7,15 18,6,19 2,9,23 4,13,16
+2 SewerPipeRoom -9 19 0 27 18,0,21
+8 WaterBridgeRoom -3 -7 5 0 10,-3,-1 17,5,-4 3,-3,-3
+4 BurnedRoom -9 4 -5 12 16,-5,8 10,-6,4
+12 SecretArtilleryRoom 14 17 18 21 4,15,17
+1 WaterBridgeExitRoom -10 -2 -3 4 8,-6,4 7,-3,-1
+0 RegionDecoPatchEntranceRoom 21 3 29 11 13,21,6 14,25,11
+5 RingRoom 0 0 13 15 13,13,4 4,13,13 16,0,8 17,6,0 5,7,15 0,12,0 18,3,15
+-1 WalkwayRoom 13 2 21 8 12,13,4 11,21,6
+-1 TunnelRoom 23 11 27 18 11,25,11 15,23,15 1,24,18
+-1 TunnelRoom 18 13 23 18 14,23,15 4,18,14
+-1 TunnelRoom -5 7 0 12 12,0,8 8,-5,8
+-1 TunnelRoom 5 -7 9 0 7,5,-4 12,6,0
+-1 TunnelRoom 0 15 6 22 5,6,19 6,0,21 12,3,15
+next -2415510012405767917
+51 3 SECRETS 3
+1 WaterBridgeExitRoom 10 15 19 23 3,12,15 10,15,23
+7 SecretLibraryRoom 6 -6 13 0 3,7,0
+0 RingEntranceRoom 4 -16 13 -6 8,5,-6 9,13,-7
+4 SewerPipeRoom 0 0 16 15 8,4,0 6,16,2 0,12,15 12,2,15 1,7,0 13,16,7 9,14,0
+5 SacrificeRoom 19 10 26 17 13,21,10
+6 RunestoneRoom 6 30 12 38 10,11,30
+3 StripedRoom 16 0 22 6 9,18,0 3,16,2 13,20,6
+2 SewerPipeRoom -1 17 7 25 11,5,25 12,5,17
+-1 TunnelRoom 3 -6 6 0 3,4,0 2,5,-6
+-1 TunnelRoom 13 -8 20 0 2,13,-7 6,18,0 3,14,0
+-1 TunnelRoom 10 23 16 30 0,15,23 11,10,28 5,11,30
+-1 TunnelRoom 3 25 10 30 10,10,28 7,5,25
+-1 BridgeRoom 0 15 8 17 7,5,17 3,2,15
+-1 TunnelRoom 16 6 23 10 3,16,7 4,21,10 6,20,6
+next -5809511131530781033
+51 4 TRAPS 1
+0 CircleBasinEntranceRoom 0 0 12 10 1,5,10 12,2,0
+2 WaterBridgeRoom 1 10 8 15 0,5,10 8,1,14
+6 LaboratoryRoom 1 15 8 23 8,1,16
+5 RegionDecoPatchRoom -14 -12 -5 -6 5,-13,-6 10,-5,-8
+4 SewerPipeRoom -8 7 0 13 8,-2,13 7,-8,10
+3 SewerPipeRoom -23 -6 -11 6 9,-17,6 3,-13,-6 6,-15,-6
+7 SecretMazeRoom -29 -20 -14 -6 5,-15,-6
+1 WaterBridgeExitRoom -17 9 -8 15 8,-8,14 9,-14,9 4,-8,10
+-1 RingBridgeRoom -8 13 1 17 1,1,14 7,-8,14 4,-2,13 2,1,16
+-1 TunnelRoom -19 6 -13 9 7,-14,9 5,-17,6
+-1 TunnelRoom -5 -12 1 -5 3,-5,-8 11,1,-6
+-1 TunnelRoom 1 -8 6 -2 10,1,-6 12,2,-2
+-1 BridgeRoom 1 -2 8 0 11,2,-2 0,2,0
+next 3834187966739381279
+52 1 NONE 4
+3 StudyRoom 13 11 20 18 8,16,11 3,13,14
+4 SewerPipeRoom -16 17 1 33 2,-2,17
+2 CircleBasinRoom -3 7 7 17 3,7,15 9,-2,7 1,-2,17
+1 WaterBridgeExitRoom 7 13 13 20 0,13,14 2,7,15 10,10,20
+0 RegionDecoPatchEntranceRoom 0 0 8 7 7,8,4 9,0,4 11,7,0
+5 WeakFloorRoom 2 28 8 35 10,7,28
+6 ToxicGasRoom -1 -7 6 0 11,6,-2
+-1 TunnelRoom 8 2 12 7 4,8,4 8,12,6
+-1 TunnelRoom 12 5 18 11 7,12,6 0,16,11
+-1 TunnelRoom -6 3 0 7 2,-2,7 4,0,4
+-1 WalkwayRoom 6 20 13 28 3,10,20 5,7,28
+-1 TunnelRoom 6 -4 12 0 4,7,0 6,6,-2
+next -4821861450352788017
+52 2 SECRETS 11
+7 SacrificeRoom 10 11 19 18 14,10,13
+8 SecretLibraryRoom -16 -13 -9 -6 2,-10,-6
+2 SewerPipeRoom -12 -6 0 7 4,-6,7 8,0,4 5,-8,7 1,-10,-6 6,-12,4
+6 StorageRoom -1 22 6 28 15,3,22
+0 WaterBridgeEntranceRoom -7 7 0 15 10,0,12 2,-6,7 8,0,8
+4 RingRoom -15 7 -7 14 2,-8,7
+5 PitRoom -18 0 -12 7 2,-12,4
+1 WaterBridgeExitRoom 12 -12 19 -4 11,12,-5 12,16,-4
+3 SewerPipeRoom 0 0 12 11 10,2,11 2,0,4 11,6,0 13,12,5 14,7,11 9,4,0 4,0,8
+9 SecretSummoningRoom 0 -6 5 0 8,4,0
+-1 TunnelRoom 0 11 5 17 8,2,11 4,0,12 15,2,17
+-1 TunnelRoom 5 -6 12 0 8,6,0 7,12,-5
+-1 TunnelRoom 12 -4 21 2 7,16,-4 13,15,2
+-1 TunnelRoom 12 2 16 11 12,15,2 8,12,5
+-1 TunnelRoom 5 11 10 16 8,7,11 0,10,13
+-1 TunnelRoom -2 17 4 22 10,2,17 3,3,22
+next -555800269990522191
+52 3 TRAPS 4
+7 LibraryRoom 6 -19 11 -15 8,6,-18
+5 RingRoom -8 -15 8 0 2,6,0 8,5,-15 5,8,-12 6,0,-15
+0 WaterBridgeEntranceRoom 0 0 8 7 1,6,0 11,8,1
+3 SewerPipeRoom 11 -8 18 0 10,15,-8 11,11,-4 7,16,0 5,13,-8
+1 RegionDecoPatchExitRoom 11 -23 19 -15 9,11,-21 10,16,-15 5,13,-15
+2 RingRoom 8 -15 14 -8 1,8,-12 3,13,-8 4,13,-15 10,14,-9
+4 SewerPipeRoom -4 -22 3 -15 1,0,-15 8,3,-17
+6 PoolRoom 11 0 19 6 3,16,0
+-1 TunnelRoom 3 -22 6 -15 1,5,-15 9,6,-20 0,6,-18 6,3,-17
+-1 TunnelRoom 6 -22 11 -19 8,6,-20 4,11,-21
+-1 TunnelRoom 14 -15 21 -8 4,16,-15 3,15,-8 5,14,-9
+-1 TunnelRoom 8 -5 11 2 3,11,-4 2,8,1
+next 6826176933810335501
+52 4 NONE 2
+5 WaterBridgeRoom 15 -9 21 -1 14,21,-4
+4 WaterBridgeRoom 16 1 22 9 11,22,5 12,16,4
+3 CircleBasinRoom 0 -17 12 -7 8,1,-7 5,12,-13
+0 WaterBridgeEntranceRoom 0 0 7 7 8,1,0 13,7,3 4,5,0
+7 SecretGardenRoom 4 -7 12 0 3,5,0
+1 RegionDecoPatchExitRoom 12 -18 19 -11 2,12,-13 9,19,-12
+2 SewerPipeRoom 25 -2 32 5 10,30,-2 11,25,3
+6 LaboratoryRoom 16 9 24 16 15,16,13
+-1 TunnelRoom -2 -7 2 0 3,1,0 2,1,-7
+-1 TunnelRoom 19 -17 27 -9 5,19,-12 10,27,-10
+-1 TunnelRoom 27 -11 32 -2 9,27,-10 6,30,-2 14,27,-5
+-1 TunnelRoom 22 2 25 7 6,25,3 1,22,5
+-1 TunnelRoom 11 1 16 8 1,16,4 13,11,6 15,15,8
+-1 WalkwayRoom 7 1 11 7 12,11,6 3,7,3
+-1 TunnelRoom 21 -7 27 -3 10,27,-5 0,21,-4
+-1 BridgeRoom 10 8 16 15 12,15,8 7,16,13
+next 9173947816420831034
+53 1 NONE 1
+1 WaterBridgeExitRoom -9 6 0 13 5,0,10 6,-8,6 1,0,12
+5 ToxicGasRoom 0 11 8 18 0,0,12
+0 RegionDecoPatchEntranceRoom 15 -5 23 2 7,15,-1 8,23,-1 12,20,2 4,23,1
+6 WeakFloorRoom 11 3 18 7 12,18,6
+3 RingRoom 23 0 34 11 8,25,0 9,23,9 2,23,1
+2 RingRoom 0 0 11 11 7,11,1 10,11,10 0,0,10 11,0,2
+4 RingRoom -12 -1 -4 6 0,-8,6 11,-4,2
+-1 TunnelRoom 11 -2 15 3 5,11,1 2,15,-1
+-1 TunnelRoom 23 -2 29 0 2,23,-1 4,25,0
+-1 TunnelRoom 16 8 23 11 4,23,9 10,16,10
+-1 TunnelRoom 11 7 16 14 9,16,10 5,11,10
+-1 RingTunnelRoom -4 -3 0 3 6,-4,2 5,0,2
+-1 WalkwayRoom 18 2 21 8 2,20,2 3,18,6
+next -2619563261914129216
+53 2 CHASM 1
+0 WaterBridgeEntranceRoom -7 15 0 22 10,0,18 11,-6,15 4,-3,22
+6 CryptRoom 10 14 15 18 7,11,14
+5 PitRoom 15 6 22 12 7,15,8
+8 SecretHoneypotRoom -1 -8 7 0 7,6,0
+7 MagicWellRoom -4 22 0 28 0,-3,22
+1 WaterBridgeExitRoom 13 -7 21 0 12,13,-1 6,20,0
+3 WaterBridgeRoom 15 0 23 6 5,20,0 7,15,4
+4 SewerPipeRoom 0 0 15 14 9,8,14 8,0,10 12,11,0 6,15,4 1,11,14 2,15,8 3,6,0
+2 FissureRoom -6 3 0 11 11,-4,11 7,0,10
+-1 TunnelRoom 5 14 10 17 7,8,14 10,6,17
+-1 TunnelRoom 0 17 7 24 9,6,17 0,0,18
+-1 TunnelRoom -7 11 -1 15 0,-6,15 8,-4,11
+-1 WalkwayRoom 7 -2 13 0 7,11,0 5,13,-1
+next 4897057505507123821
+53 3 CHASM 1
+7 SecretGardenRoom 12 7 19 12 4,12,9
+5 FissureRoom -9 15 -3 23 12,-3,21 6,-7,15
+0 CircleBasinEntranceRoom 3 -10 15 0 4,5,0 8,14,-10 10,14,0
+4 FissureRoom 15 -10 23 -3 8,18,-10 9,16,-3
+3 SewerPipeRoom 0 0 12 11 2,5,0 10,12,2 11,2,11 7,0,5 0,12,9
+6 LaboratoryRoom -1 24 6 29 13,-1,26
+1 WaterBridgeExitRoom -9 9 0 15 1,-7,15 7,-3,9
+2 RingRoom -7 2 0 9 6,-3,9 4,0,5
+-1 TunnelRoom 13 -19 19 -10 2,14,-10 3,18,-10
+-1 TunnelRoom 15 -3 20 2 3,16,-3 10,15,1
+-1 TunnelRoom 12 0 15 4 9,15,1 4,12,2 2,14,0
+-1 RingTunnelRoom 1 11 7 18 4,2,11 12,2,18
+-1 WalkwayRoom -3 18 6 24 11,2,18 1,-3,21 13,-2,24
+-1 TunnelRoom -7 24 -1 30 12,-2,24 5,-1,26
+next 669450971888846733
+53 4 WATER 2
+2 SewerPipeRoom 0 0 11 13 7,3,13 1,0,10 9,4,0 6,11,8 2,0,2 11,9,13
+0 RegionDecoPatchEntranceRoom -9 6 0 13 8,-1,13 0,0,10
+3 SewerPipeRoom -9 -3 0 6 0,0,2
+5 StatueRoom 8 -4 14 0 10,14,-2
+6 GardenRoom 12 12 19 16 11,12,15
+1 WaterBridgeExitRoom 8 -12 16 -4 9,8,-5 10,15,-4
+4 RingRoom 11 2 19 9 10,15,2 0,11,8
+-1 TunnelRoom 0 13 7 20 0,3,13 8,0,17 11,7,14
+-1 TunnelRoom -6 13 0 18 7,0,17 1,-1,13
+-1 RingBridgeRoom 2 -6 8 0 0,4,0 5,8,-5
+-1 TunnelRoom 14 -4 17 2 5,15,-4 6,15,2 3,14,-2
+-1 TunnelRoom 7 13 12 16 0,9,13 4,12,15 7,7,14
+next -5201429329152680459
+54 1 NONE 1
+2 RingRoom -6 9 4 19 7,3,19 8,1,9 9,4,10
+3 SewerPipeRoom 7 -4 20 8 2,7,1 5,16,8
+0 WaterBridgeEntranceRoom 0 0 7 7 1,7,1 8,3,7 9,6,7
+1 RegionDecoPatchExitRoom 4 18 11 27 6,11,19 7,4,22
+4 SentryRoom 7 8 14 16 9,7,10
+-1 TunnelRoom 14 8 20 16 1,16,8 6,15,16
+-1 TunnelRoom 11 16 16 23 5,15,16 3,11,19
+-1 TunnelRoom 2 19 4 24 3,4,22 0,3,19
+-1 TunnelRoom -1 7 4 9 0,1,9 2,3,7 9,4,8
+-1 TunnelRoom 4 7 7 11 2,6,7 4,7,10 8,4,8 0,4,10
+next 2236559747000050877
+54 2 NONE 4
+4 RegionDecoPatchRoom 7 -9 15 -2 7,12,-9 14,11,-2
+6 SewerPipeRoom 0 0 6 6 6,3,6 5,0,4 11,4,0 15,6,2
+7 CrystalPathRoom 9 -23 16 -16 13,9,-19
+8 TrapsRoom 6 14 11 20 6,7,14
+3 WaterBridgeRoom 1 -21 6 -14 12,3,-14 13,6,-19 8,1,-19
+5 FissureRoom -7 -1 0 7 10,-2,7 1,0,4
+0 WaterBridgeEntranceRoom 0 6 8 14 1,3,6 10,0,9 3,7,14
+1 RegionDecoPatchExitRoom 7 -16 14 -9 13,8,-16 0,12,-9
+9 SecretMazeRoom -14 -31 1 -15 4,1,-19
+2 SewerPipeRoom -10 -15 -2 -7 12,-2,-13
+-1 TunnelRoom -5 7 0 14 6,0,9 5,-2,7
+-1 TunnelRoom 0 -7 6 0 1,4,0 12,1,-7 15,6,-1
+-1 TunnelRoom -2 -14 6 -7 11,1,-7 4,3,-14 9,-2,-13
+-1 TunnelRoom 6 -21 9 -16 4,6,-19 7,8,-16 2,9,-19
+-1 TunnelRoom 8 -2 15 0 0,11,-2 15,8,-1
+-1 TunnelRoom 6 -2 8 3 14,8,-1 1,6,2 11,6,-1
+next -2159648216803477141
+54 3 CHASM 7
+4 LaboratoryRoom -6 21 1 25 10,1,22
+1 CircleBasinExitRoom -5 -13 7 -1 8,-5,-6 9,7,-3 5,7,-8 7,-4,-1
+0 WaterBridgeEntranceRoom 10 7 18 15 3,10,9 6,11,15
+2 SewerPipeRoom 0 0 10 11 2,10,9 4,7,11 7,0,3 9,8,0
+3 PlatformRoom -3 11 8 21 6,8,16 3,7,11 10,3,21
+5 SecretRunestoneRoom 7 -14 15 -6 1,7,-8
+-1 TunnelRoom 8 15 12 24 2,11,15 4,8,16
+-1 RingTunnelRoom -8 -1 0 4 3,0,3 8,-7,-1 1,-4,-1
+-1 TunnelRoom -8 -9 -5 -1 7,-7,-1 1,-5,-6
+-1 TunnelRoom 7 -6 14 0 1,7,-3 3,8,0
+-1 TunnelRoom 1 21 6 23 4,3,21 0,1,22
+next -1505847473321337115
+54 4 NONE 5
+3 SewerPipeRoom 4 -11 16 0 11,4,-6 5,8,0 7,13,0 13,4,-9
+0 RegionDecoPatchEntranceRoom 14 13 21 21 8,15,13 9,14,18 2,20,13
+6 CrystalVaultRoom 16 7 22 13 1,20,13
+1 WaterBridgeExitRoom -6 -1 0 6 5,0,3 11,-2,-1
+7 SacrificeRoom -9 -13 -2 -7 13,-2,-9
+2 SewerPipeRoom 0 0 11 13 8,11,11 10,6,13 3,0,3 0,8,0 12,3,13
+5 SewerPipeRoom -3 19 4 28 12,2,19
+4 WaterBridgeRoom 11 0 15 5 0,13,0 8,14,5
+-1 TunnelRoom 11 5 16 13 5,11,11 1,15,13 7,14,5
+-1 TunnelRoom 9 14 14 19 1,14,18 10,9,16
+-1 TunnelRoom 4 13 9 20 9,9,16 5,6,13
+-1 TunnelRoom -4 -7 4 -1 3,-2,-1 0,4,-6 13,-1,-7
+-1 TunnelRoom -1 13 4 19 5,3,13 6,2,19
+-1 TunnelRoom -2 -12 4 -7 0,4,-9 4,-2,-9 11,-1,-7
+next 6223957856628486854
+55 1 NONE 1
+6 SewerPipeRoom -7 3 0 9 3,0,7 6,-3,9
+7 TrapsRoom 5 9 12 15 3,6,9
+3 SewerPipeRoom -26 -1 -18 6 10,-23,6 11,-20,-1
+0 RegionDecoPatchEntranceRoom 0 0 8 9 6,1,9 14,0,1 0,0,7 1,6,9
+1 WaterBridgeExitRoom -25 11 -16 18 9,-16,17 10,-21,11
+4 WaterBridgeRoom -13 -10 -7 -2 12,-13,-6 13,-7,-4
+5 RingRoom -5 9 4 16 3,1,9 8,-5,15 0,-3,9
+8 GardenRoom -10 9 -5 14 15,-10,10
+2 RegionDecoPatchRoom -11 14 -5 21 6,-5,15 9,-11,19
+-1 TunnelRoom -16 14 -11 22 8,-11,19 4,-16,17
+-1 TunnelRoom -26 6 -19 11 4,-21,11 2,-23,6 15,-19,8
+-1 TunnelRoom -21 -4 -18 -1 2,-20,-1 12,-18,-3
+-1 TunnelRoom -18 -8 -13 -2 11,-18,-3 5,-13,-6
+-1 TunnelRoom -7 -5 0 0 5,-7,-4 14,-4,0
+-1 TunnelRoom -8 0 0 2 13,-4,0 3,0,1
+-1 BridgeRoom -19 7 -10 11 10,-19,8 7,-10,10
+next -1241039590068566244
+55 2 GRASS 4
+5 StatueRoom 4 -7 8 0 3,7,0
+2 SewerPipeRoom -6 -17 4 -5 7,-2,-5 8,4,-13
+4 ArmoryRoom 1 8 8 15 4,8,9
+0 WaterBridgeEntranceRoom 0 0 8 7 6,0,1 4,8,4 0,7,0
+3 CircleBasinRoom 8 -6 22 10 9,13,-6 3,8,4 2,8,9
+1 WaterBridgeExitRoom 10 -16 16 -10 8,10,-14 9,15,-10
+-1 TunnelRoom -3 -1 0 5 3,0,1 7,-2,-1
+-1 BridgeRoom -5 -5 -1 -1 6,-2,-1 1,-2,-5
+-1 TunnelRoom 4 -18 10 -11 1,4,-13 5,10,-14
+-1 WalkwayRoom 12 -10 20 -6 5,15,-10 4,13,-6
+next 3197621155611627136
+55 3 NONE 3
+5 RunestoneRoom 9 -8 18 0 7,9,-5
+4 FissureRoom 0 0 12 11 8,12,9 4,5,11 10,0,3 12,2,0 6,12,5 5,11,11
+6 WeakFloorRoom 3 17 8 25 4,6,17
+1 RegionDecoPatchExitRoom -12 -9 -4 -2 10,-5,-2 11,-4,-4
+2 SewerPipeRoom 1 11 8 17 5,8,15 1,5,11 2,6,17
+0 WaterBridgeEntranceRoom 8 11 15 19 9,15,13 4,8,15 1,11,11 8,13,11
+7 SecretRunestoneRoom 12 0 17 7 1,12,5
+3 SewerPipeRoom -1 -12 9 -2 11,-1,-4 12,4,-2 0,9,-5
+-1 TunnelRoom 12 7 17 11 1,12,9 9,16,11 5,13,11
+-1 TunnelRoom 15 11 18 17 8,16,11 5,15,13
+-1 TunnelRoom -7 -2 0 5 1,0,3 3,-5,-2
+-1 BridgeRoom -4 -8 -1 -2 3,-4,-4 7,-1,-4
+-1 TunnelRoom 1 -2 9 0 7,4,-2 1,2,0
+next 5749180737637297395
+55 4 NONE 2
+2 WaterBridgeRoom 0 0 9 6 10,1,6 12,2,0 4,8,0 17,9,4
+7 LaboratoryRoom 13 -5 17 2 18,17,0
+6 PitRoom 27 -17 32 -9 5,27,-13
+9 SecretLibraryRoom -3 16 5 24 8,-2,16
+4 RegionDecoPatchRoom 7 -9 13 0 0,8,0 13,13,-7
+1 WaterBridgeExitRoom 19 -15 27 -9 13,19,-10 14,25,-9 2,27,-13
+5 BurnedRoom -10 2 -6 8 8,-7,8 11,-7,2
+8 MagicalFireRoom 26 -3 32 5 14,29,-3
+0 WaterBridgeEntranceRoom -8 8 -1 16 10,-1,11 6,-7,8 3,-2,16
+3 RegionDecoPatchRoom 19 0 23 5 15,23,1 16,19,4
+-1 TunnelRoom -1 6 2 12 0,1,6 8,-1,11
+-1 TunnelRoom -8 -2 -5 2 6,-7,2 12,-5,-1
+-1 TunnelRoom -5 -8 3 0 11,-5,-1 0,2,0
+-1 TunnelRoom 13 -13 19 -5 4,13,-7 5,19,-10
+-1 TunnelRoom 24 -9 31 -3 5,25,-9 15,25,-3 7,29,-3
+-1 WalkwayRoom 23 -3 26 3 14,25,-3 9,23,1
+-1 TunnelRoom 15 2 19 7 9,19,4 17,15,4 18,18,2
+-1 TunnelRoom 9 2 15 6 16,15,4 0,9,4
+-1 TunnelRoom 17 -3 19 2 16,18,2 1,17,0
+next -4919798916752337499
+56 1 NONE 1
+0 WaterBridgeEntranceRoom 0 0 9 7 4,9,4 8,7,7
+1 WaterBridgeExitRoom 18 4 27 12 4,18,5 6,19,12
+5 MagicWellRoom 13 21 20 27 7,15,21
+4 StudyRoom 2 10 13 22 7,13,17 8,7,10 5,12,10
+3 RingRoom 9 -4 18 6 0,9,4 1,18,5
+2 RegionDecoPatchRoom 11 6 16 10 3,12,10
+-1 TunnelRoom 17 12 22 16 1,19,12 7,17,15
+-1 TunnelRoom 13 12 17 21 6,17,15 3,13,17 2,15,21
+-1 WalkwayRoom 6 7 9 10 3,7,10 0,7,7
+next -766884487254043891
+56 2 GRASS 1
+0 RegionDecoPatchEntranceRoom 0 0 7 7 5,7,5 9,0,4
+1 RingExitRoom -5 12 6 22 7,6,13 8,-5,16
+5 TrapsRoom -1 -5 6 0 10,-1,-1
+6 SacrificeRoom -5 -12 2 -5 4,-5,-9
+3 CircleBasinRoom -19 -13 -5 3 6,-11,3 10,-5,-1 3,-5,-9 9,-5,2
+4 WaterBridgeRoom 7 2 14 7 0,7,5 7,8,7
+2 SewerPipeRoom -17 3 -5 15 8,-8,15 9,-5,8 4,-11,3
+-1 RingTunnelRoom 6 7 12 15 5,8,7 1,6,13
+-1 TunnelRoom -10 15 -5 17 1,-5,16 6,-8,15
+-1 TunnelRoom -5 1 0 10 6,-5,8 0,0,4 4,-5,2
+-1 TunnelRoom -5 -2 -1 1 4,-5,-1 2,-1,-1
+next -2903678728680976686
+56 3 SECRETS 2
+8 LaboratoryRoom 7 -5 11 2 10,10,-5
+2 WaterBridgeRoom -1 11 5 15 12,-1,13 5,5,13
+9 SecretHoneypotRoom 0 7 5 11 4,3,7
+5 RegionDecoPatchRoom -2 -14 6 -5 14,3,-5 10,6,-7
+3 RingRoom 0 0 7 7 5,6,7 13,0,6 14,3,0 16,7,5 2,3,7
+7 WaterBridgeRoom 5 7 10 15 4,6,7 6,6,15 1,5,13
+0 RegionDecoPatchEntranceRoom 4 15 11 22 5,6,15 11,6,22
+6 RingRoom -6 16 1 24 11,1,23 12,-4,16
+10 SecretRunestoneRoom 11 7 15 15 9,13,7
+4 RingRoom 11 0 18 7 15,13,0 16,11,4 8,13,7
+1 RingExitRoom 6 -17 16 -5 3,6,-7 15,14,-5 0,10,-5
+-1 TunnelRoom 1 22 7 30 6,6,22 7,1,23
+-1 TunnelRoom -7 11 -1 16 7,-4,16 13,-3,11 1,-1,13
+-1 BridgeRoom -7 4 0 11 12,-3,11 4,0,6
+-1 TunnelRoom -1 -5 4 0 4,3,0 3,3,-5
+-1 TunnelRoom 12 -5 17 0 10,14,-5 9,13,0
+-1 TunnelRoom 7 2 11 6 9,11,4 4,7,5
+next 7184684750980400131
+56 4 NONE 2
+5 GardenRoom 9 -14 14 -6 11,12,-6
+1 WaterBridgeExitRoom -10 -4 -2 3 9,-3,3 4,-2,-1
+2 SewerPipeRoom 0 0 15 15 3,15,13 8,9,15 9,0,5 10,5,0 11,13,0 5,15,4 6,2,15 4,3,0
+0 WaterBridgeEntranceRoom 15 8 23 17 2,15,13 7,16,17
+3 WaterBridgeRoom -2 -6 4 0 1,-2,-1 10,4,-1 2,3,0
+4 CrystalChoiceRoom 15 0 22 6 2,15,4
+6 SecretWellRoom -1 15 6 20 2,2,15
+-1 RingBridgeRoom 12 17 19 24 3,16,17 8,12,19
+-1 RingTunnelRoom 6 15 12 20 7,12,19 2,9,15
+-1 WalkwayRoom -4 3 0 7 2,0,5 1,-3,3
+-1 BridgeRoom 4 -8 9 0 4,4,-1 2,5,0 11,9,-5
+-1 BridgeRoom 9 -6 16 0 2,13,0 0,12,-6 10,9,-5
+next -1677122470558246813
+57 1 NONE 5
+3 WaterBridgeRoom -4 16 4 23 8,3,16 5,-4,22
+7 ArmoryRoom -20 17 -12 21 9,-15,21
+0 WaterBridgeEntranceRoom 0 0 7 9 8,4,9 6,0,2
+5 SewerPipeRoom -18 1 -11 8 11,-18,5 6,-11,6
+1 RegionDecoPatchExitRoom -28 17 -20 25 9,-20,23 10,-25,17
+4 SewerPipeRoom -12 20 -4 28 0,-4,22 9,-12,23
+2 SewerPipeRoom -11 -1 0 9 3,-11,6 2,0,2 7,-5,9
+6 PoolRoom -9 9 -1 15 6,-5,9
+-1 TunnelRoom 2 9 5 16 2,4,9 0,3,16
+-1 TunnelRoom -20 21 -12 28 5,-12,23 4,-20,23 1,-15,21
+-1 TunnelRoom -27 11 -22 17 4,-25,17 11,-23,11
+-1 RingTunnelRoom -24 4 -18 11 10,-23,11 3,-18,5
+next 2998295115955826675
+57 2 SECRETS 1
+3 RingRoom -3 -8 5 0 1,3,0 11,3,-8
+0 WaterBridgeEntranceRoom 0 0 9 7 0,3,0 10,9,6 9,6,7
+6 SewerPipeRoom 14 -19 22 -10 12,14,-15 13,22,-12 4,22,-15
+4 SewerPipeRoom 16 4 23 11 14,23,6 10,16,8 16,18,11 6,18,4
+9 SecretSummoningRoom 22 -18 27 -14 2,22,-15
+7 LibraryRoom 7 -11 14 -5 12,11,-11
+5 GrassyGraveRoom 14 -2 19 4 15,17,-2 3,18,4
+1 WaterBridgeExitRoom 22 -8 31 -1 13,24,-8 14,24,-1 15,22,-4
+10 SecretArtilleryRoom 11 12 16 18 16,16,14
+8 MagicalFireRoom 2 7 9 16 1,6,7
+2 SewerPipeRoom 9 4 16 12 3,16,8 1,9,6
+-1 TunnelRoom -1 -13 7 -8 0,3,-8 12,7,-12
+-1 TunnelRoom 7 -17 14 -11 11,7,-12 2,14,-15 5,11,-11
+-1 WalkwayRoom 22 -14 26 -8 2,22,-12 7,24,-8 15,22,-9
+-1 BridgeRoom 23 -1 27 7 7,24,-1 3,23,6
+-1 TunnelRoom 14 -10 22 -2 13,22,-9 6,17,-2 7,22,-4
+-1 MazeConnectionRoom 16 11 19 18 3,18,11 8,16,14
+next 7869841071064259636
+57 3 WATER 1
+0 RegionDecoPatchEntranceRoom 13 -12 20 -4 10,14,-12 3,15,-4
+3 SewerPipeRoom -8 5 0 14 12,-2,14 5,0,12
+1 WaterBridgeExitRoom 0 13 7 20 5,6,13 12,0,15
+4 GrassyGraveRoom 13 -4 18 2 0,15,-4 11,14,2
+2 SewerPipeRoom 5 -20 12 -12 9,7,-12 10,12,-17 7,5,-16
+5 RingRoom 0 0 11 13 8,4,0 11,11,7 2,6,13 1,0,12 6,8,0
+7 SentryRoom 6 -6 13 0 5,8,0
+6 CrystalPathRoom -3 -19 5 -12 4,5,-16
+-1 RingTunnelRoom -1 -7 6 0 5,4,0 9,2,-7
+-1 TunnelRoom 0 -12 8 -7 8,2,-7 4,7,-12
+-1 BridgeRoom 12 -18 16 -12 4,12,-17 0,14,-12
+-1 TunnelRoom 11 2 15 9 3,14,2 5,11,7
+-1 TunnelRoom -4 14 0 18 2,0,15 1,-2,14
+next -8328138612734279876
+57 4 NONE 8
+6 LaboratoryRoom -4 -4 0 3 7,0,1
+3 SewerPipeRoom 9 9 17 16 15,17,12 16,9,11
+0 CircleBasinEntranceRoom -24 -9 -12 3 3,-12,1 10,-12,-7 5,-15,3
+5 RingRoom -12 0 -4 8 9,-4,6 2,-12,1
+8 SecretHoneypotRoom 5 -14 13 -8 17,5,-9
+7 TreasuryRoom -19 3 -12 11 2,-15,3
+1 RegionDecoPatchExitRoom 16 1 23 8 13,16,4 14,23,7
+4 FissureRoom 0 0 10 9 9,0,4 12,4,0 13,10,3 16,6,9 0,0,1
+2 RingRoom 0 -8 7 -2 11,0,-6 12,3,-2 17,3,-8
+-1 TunnelRoom -4 3 0 8 7,0,4 3,-4,6
+-1 TunnelRoom -12 -11 -6 -4 2,-12,-7 11,-6,-8
+-1 BridgeRoom -6 -9 0 -5 10,-6,-8 8,0,-6
+-1 TunnelRoom 2 -2 7 0 8,3,-2 7,4,0
+-1 TunnelRoom 10 2 16 5 7,10,3 6,16,4
+-1 TunnelRoom 23 6 28 11 6,23,7 15,23,10
+-1 TunnelRoom 17 8 23 16 14,23,10 1,17,12
+-1 TunnelRoom 4 9 9 13 1,9,11 7,6,9
+-1 MazeConnectionRoom 1 -14 5 -8 8,3,-8 4,5,-9
+next 5999146194539370152
+58 1 NONE 1
+4 RingRoom -11 13 -3 21 3,-4,21 4,-6,13
+2 SewerPipeRoom 9 9 16 18 7,12,9 8,12,18
+5 ToxicGasRoom -2 9 4 15 11,2,15
+1 RegionDecoPatchExitRoom -5 21 1 28 9,1,25 0,-4,21
+3 SewerPipeRoom -14 2 -2 13 0,-6,13 10,-7,2
+0 RegionDecoPatchEntranceRoom 0 0 6 8 7,6,7 10,0,1
+6 StatueRoom 0 -6 8 0 10,0,-1
+-1 TunnelRoom 6 6 13 9 5,6,7 1,12,9
+-1 TunnelRoom 6 18 14 25 1,12,18 9,6,24 11,6,19
+-1 TunnelRoom 1 23 6 27 8,6,24 3,1,25
+-1 RingTunnelRoom -9 -3 0 2 4,-7,2 5,0,1 6,0,-1
+-1 TunnelRoom 0 15 6 21 8,6,19 2,2,15
+next -7142740209150117092
+58 2 NONE 1
+6 CryptRoom 11 7 16 12 2,16,11
+5 MagicWellRoom 5 22 13 30 4,8,22
+1 RingExitRoom 16 3 29 14 8,21,3 9,18,14 0,16,11 5,16,4
+2 PlantsRoom 12 -9 19 -1 7,12,-2 8,19,-2
+4 PlatformRoom -6 7 11 22 10,11,18 6,4,7 5,10,7 1,8,22
+3 RingRoom 8 0 16 7 4,10,7 2,16,4 6,8,1
+0 WaterBridgeEntranceRoom 0 0 8 7 7,7,0 4,4,7 5,8,1
+-1 TunnelRoom 6 -8 12 0 6,7,0 3,12,-2
+-1 BridgeRoom 19 -3 24 3 3,19,-2 2,21,3
+-1 TunnelRoom 13 14 19 20 2,18,14 10,13,16
+-1 TunnelRoom 11 15 13 20 9,13,16 4,11,18
+next 5029069542314499084
+58 3 NONE 2
+7 SecretGardenRoom 12 5 18 10 4,12,7
+3 WaterBridgeRoom -3 -7 1 -1 8,-1,-1 7,1,-6 3,0,-7
+2 WaterBridgeRoom -7 4 0 9 8,-3,4 4,0,8
+5 LaboratoryRoom -4 -15 1 -7 1,0,-7
+0 CircleBasinEntranceRoom 0 0 12 12 8,0,3 9,12,2 0,12,7 2,0,8
+6 RunestoneRoom 10 -16 17 -10 10,10,-13
+4 CircleBasinRoom 10 -10 20 0 7,10,-7 9,16,0 10,10,-9
+1 RegionDecoPatchExitRoom 1 -8 10 -2 1,1,-6 6,10,-7
+-1 BridgeRoom -5 -1 0 4 4,0,3 1,-1,-1 2,-3,4
+-1 RingTunnelRoom 12 0 19 5 6,16,0 4,12,2
+-1 WalkwayRoom 1 -15 10 -8 6,10,-9 5,10,-13
+next -5668943198146004446
+58 4 NONE 1
+8 SecretSummoningRoom 1 11 5 16 16,5,15
+7 GardenRoom -6 23 1 28 5,1,24
+6 ArmoryRoom 20 5 28 11 17,20,6
+5 CircleBasinRoom 0 0 10 10 6,0,2 8,10,2 12,10,9 15,0,9
+1 RegionDecoPatchExitRoom 13 11 21 19 12,16,11 13,16,19 5,13,17
+3 CircleBasinRoom 1 16 13 26 13,13,20 14,1,17 16,9,16 1,1,24 4,13,17
+2 StripedRoom -9 -3 0 4 3,0,2 9,-8,-3
+0 WaterBridgeEntranceRoom -3 -18 6 -10 10,-3,-15 11,6,-11
+4 SewerPipeRoom 10 -4 18 4 11,12,-4 3,10,2 17,12,4
+-1 TunnelRoom -12 -11 -6 -3 6,-8,-3 10,-10,-11
+-1 TunnelRoom -11 -19 -3 -11 9,-10,-11 7,-3,-15
+-1 TunnelRoom 6 -12 13 -4 7,6,-11 8,12,-4
+-1 TunnelRoom 10 7 18 11 3,10,9 4,16,11 17,14,7
+-1 WalkwayRoom 13 19 18 25 4,16,19 5,13,20
+-1 TunnelRoom -4 12 1 18 5,1,17 15,-1,12
+-1 TunnelRoom -5 6 0 12 14,-1,12 3,0,9
+-1 MazeConnectionRoom 5 10 10 16 5,9,16 0,5,15
+-1 TunnelRoom 11 4 20 7 8,12,4 2,20,6 12,14,7
+next -4593482889384179644
+59 1 NONE 9
+3 SewerPipeRoom 0 0 10 10 1,5,0 8,10,5 5,6,10 10,0,3 3,0,6 7,10,2
+0 WaterBridgeEntranceRoom 2 -7 9 0 0,5,0 6,8,-7
+4 RingRoom 10 -11 17 -4 6,10,-8 7,15,-4
+2 CircleBasinRoom -10 5 0 15 9,-1,15 10,-4,5 0,0,6 5,0,13
+5 ArmoryRoom 2 -13 7 -7 6,7,-10
+1 WaterBridgeExitRoom 0 10 7 18 0,6,10 9,0,16 3,0,13
+-1 TunnelRoom 7 -13 10 -7 1,8,-7 2,10,-8 4,7,-10
+-1 TunnelRoom 10 -4 16 3 2,15,-4 8,11,3 0,10,2
+-1 TunnelRoom 10 3 17 10 7,11,3 0,10,5
+-1 TunnelRoom -6 15 0 20 5,0,16 3,-1,15
+-1 TunnelRoom -5 -2 0 5 3,-4,5 0,0,3
+next -3123254402137959889
+59 2 DARK 1
+5 LibraryRoom 0 13 7 19 4,6,13
+2 FissureRoom 9 13 16 21 2,16,14 4,13,13
+1 WaterBridgeExitRoom 16 10 23 18 10,17,10 1,16,14 6,22,18
+0 WaterBridgeEntranceRoom -7 3 0 10 4,0,4 7,-7,4
+3 SewerPipeRoom 0 0 16 13 3,0,4 9,6,0 10,16,9 1,13,13 0,6,13
+4 SewerPipeRoom -15 -11 -4 1 7,-8,1 8,-4,-3
+6 MagicWellRoom 16 18 24 27 2,22,18
+-1 TunnelRoom -15 1 -7 5 3,-7,4 5,-8,1
+-1 TunnelRoom -4 -8 3 -2 5,-4,-3 9,3,-5
+-1 WalkwayRoom 3 -6 11 0 8,3,-5 4,6,0
+-1 TunnelRoom 16 7 21 10 4,16,9 2,17,10
+next -6998618555400098526
+59 3 NONE 1
+2 CircleBasinRoom -12 -1 0 9 7,-4,9 2,0,4 5,-10,9
+4 SewerPipeRoom 12 -1 18 7 9,14,-1 2,12,2
+3 SewerPipeRoom 0 0 12 12 8,5,0 1,12,2 10,2,12 0,0,4 7,0,10
+0 RingEntranceRoom 7 -17 17 -5 8,8,-5 9,13,-5 4,7,-9
+6 CrystalPathRoom 1 -12 7 -5 3,7,-9
+7 SecretWellRoom -12 9 -8 17 0,-10,9
+5 StorageRoom 1 24 9 32 11,2,24
+1 WaterBridgeExitRoom -8 9 0 16 11,-1,16 0,-4,9 2,0,10
+-1 WalkwayRoom 4 -5 9 0 2,5,0 3,8,-5
+-1 TunnelRoom 12 -5 20 -1 3,13,-5 1,14,-1
+-1 TunnelRoom 1 12 9 16 2,2,12 11,2,16
+-1 BridgeRoom -4 16 3 24 10,2,16 7,-1,16 6,2,24
+next -7958433409968090401
+59 4 NONE 1
+2 WaterBridgeRoom -8 14 1 19 7,-3,19 13,-2,14
+3 CircleBasinRoom 16 1 26 11 9,16,5 10,25,11 2,16,10
+8 SecretLaboratoryRoom 10 9 16 15 1,16,10
+1 RingExitRoom 7 20 19 32 11,19,21 12,7,29 8,7,31
+7 LaboratoryRoom 17 13 24 18 11,23,18
+0 CircleBasinEntranceRoom 0 0 10 12 9,10,6 13,0,11 14,1,12 6,5,12
+4 AquariumRoom 2 12 10 19 14,2,13 5,5,12
+6 SewerPipeRoom -9 19 -1 27 12,-1,24 0,-3,19
+5 RingRoom 0 30 7 37 12,3,30 3,7,31
+-1 RingTunnelRoom 10 0 16 9 5,10,6 1,16,5
+-1 TunnelRoom 24 11 29 18 1,25,11 11,25,18
+-1 RingBridgeRoom 19 18 26 26 10,25,18 3,19,21 4,23,18
+-1 TunnelRoom -1 23 7 30 3,7,29 7,-1,24 8,3,30
+-1 TunnelRoom -3 10 0 14 0,-2,14 5,0,11 14,0,13
+-1 TunnelRoom 0 12 2 14 13,0,13 6,2,13 5,1,12
+next -417673917678268589
+60 1 NONE 8
+2 SewerPipeRoom -5 -15 1 -8 12,1,-11 2,-5,-11
+0 WaterBridgeEntranceRoom 0 0 8 8 4,0,1 11,6,0
+1 WaterBridgeExitRoom -13 -14 -5 -6 4,-9,-6 7,-7,-14 0,-5,-11
+3 SewerPipeRoom 3 -27 12 -19 8,3,-22 9,10,-19
+4 SewerPipeRoom -11 -6 0 6 1,0,1 2,-9,-6
+5 RingRoom 8 -15 16 -8 9,12,-15 10,11,-8 12,8,-10
+6 GardenRoom -5 -21 3 -15 8,0,-21
+-1 TunnelRoom -9 -23 -5 -14 2,-7,-14 8,-5,-22
+-1 TunnelRoom -5 -23 3 -21 7,-5,-22 3,3,-22 6,0,-21
+-1 TunnelRoom 9 -19 14 -15 3,10,-19 5,12,-15
+-1 RingBridgeRoom 4 -8 13 -3 5,11,-8 11,8,-3
+-1 TunnelRoom 4 -3 9 0 10,8,-3 1,6,0
+-1 TunnelRoom 1 -12 8 -8 5,8,-10 0,1,-11
+next -8867204361162414010
+60 2 NONE 3
+7 LibraryRoom 12 -12 21 -7 2,14,-7
+3 RegionDecoPatchRoom -5 3 0 8 4,0,4 9,-5,5 8,-1,8
+5 SewerPipeRoom 8 -7 24 8 12,11,-7 4,8,5 13,8,-3 0,14,-7 14,14,8
+4 SewerPipeRoom -3 -7 4 0 13,4,-4 4,2,0
+0 WaterBridgeEntranceRoom 0 0 8 6 1,0,4 2,8,5 3,2,0
+1 WaterBridgeExitRoom -15 -7 -8 0 9,-9,0 10,-10,-7
+6 CrystalChoiceRoom 4 8 11 15 14,11,9
+2 WaterBridgeRoom -7 -17 -2 -9 10,-7,-10 11,-2,-10
+8 SecretRunestoneRoom -5 8 2 12 1,-1,8
+-1 TunnelRoom -11 0 -5 7 1,-5,5 5,-9,0
+-1 TunnelRoom -14 -11 -7 -7 5,-10,-7 7,-7,-10
+-1 TunnelRoom -2 -16 3 -9 7,-2,-10 12,3,-10
+-1 TunnelRoom 3 -11 12 -7 11,3,-10 2,11,-7 13,6,-7
+-1 TunnelRoom 4 -7 8 -2 2,8,-3 3,4,-4 12,6,-7
+-1 TunnelRoom 11 8 16 12 2,14,8 6,11,9
+next -7624082609581137974
+60 3 LARGE 3
+9 CryptRoom 11 13 17 17 16,17,15
+3 SuspiciousChestRoom -18 -1 -11 6 3,-13,-1
+4 RingRoom 14 29 21 38 8,18,29
+0 RingEntranceRoom -15 -10 -4 -1 11,-5,-1 12,-4,-3 1,-13,-1
+5 AquariumRoom 1 -9 8 0 12,1,-4 7,7,0
+7 CircleBasinRoom 1 10 11 22 15,11,18 7,8,10
+2 CircleBasinRoom 12 1 24 13 7,12,8 13,24,10 16,20,13
+6 CircleBasinRoom 0 0 12 10 11,0,3 4,7,0 6,12,8 5,8,10 9,0,6
+1 RingExitRoom 17 16 28 29 14,28,18 15,17,19 2,18,29 16,20,16
+8 LaboratoryRoom -7 5 0 13 7,0,6
+10 TrapsRoom 24 3 29 8 13,28,8
+-1 WalkwayRoom -6 -1 0 5 7,0,3 3,-5,-1
+-1 TunnelRoom -4 -8 1 -2 3,-4,-3 4,1,-4
+-1 RingTunnelRoom 24 8 30 16 6,24,10 14,29,16 10,28,8
+-1 TunnelRoom 28 16 33 24 13,29,16 8,28,18
+-1 TunnelRoom 11 17 17 21 8,17,19 5,11,18
+-1 TunnelRoom 17 13 21 16 6,20,13 0,17,15 8,20,16
+next 4388178018433599635
+60 4 SECRETS 7
+6 PoolRoom 2 21 8 29 5,3,21
+8 SecretSummoningRoom -20 5 -14 12 4,-19,5
+0 RegionDecoPatchEntranceRoom 0 0 6 9 5,3,9 13,2,0
+2 SewerPipeRoom -9 2 -1 9 14,-9,7 12,-7,2 5,-4,9
+4 SewerPipeRoom -24 -4 -14 5 10,-22,5 11,-14,-2 1,-19,5 7,-14,1
+3 PlantsRoom -7 9 4 21 2,3,9 9,-7,20 0,3,21 3,-4,9
+5 ArmoryRoom -12 24 -6 31 15,-12,26
+7 SecretLarderRoom -14 -1 -9 6 4,-14,1
+1 RingExitRoom -25 12 -14 24 9,-14,23 10,-22,12 14,-14,13 15,-17,24
+-1 WalkwayRoom -14 18 -7 24 5,-7,20 8,-14,23
+-1 RingBridgeRoom -24 5 -20 12 8,-22,12 4,-22,5
+-1 TunnelRoom -14 -7 -9 -1 4,-14,-2 12,-9,-4
+-1 TunnelRoom -9 -6 -3 2 11,-9,-4 13,-3,-4 3,-7,2
+-1 RingBridgeRoom -3 -8 4 0 12,-3,-4 2,2,0
+-1 TunnelRoom -14 6 -9 14 8,-14,13 3,-9,7
+-1 TunnelRoom -19 24 -12 29 8,-17,24 6,-12,26
+next 4760622715346509592
+61 1 NONE 4
+1 WaterBridgeExitRoom -19 1 -10 10 4,-10,9 9,-17,1
+5 RunestoneRoom -6 4 0 9 8,-2,9
+0 RegionDecoPatchEntranceRoom 0 0 6 9 7,3,9 10,1,0 3,0,1
+4 WaterBridgeRoom -5 0 0 4 11,-5,3 2,0,1 10,-1,0 6,-4,0
+3 WaterBridgeRoom -10 8 -6 12 8,-6,10 0,-10,9
+6 SentryRoom -8 15 0 21 8,-1,15
+2 SewerPipeRoom -13 -11 -2 0 9,-13,-3 10,-2,-2 11,-6,0 3,-4,0
+-1 TunnelRoom 2 9 6 11 2,3,9 8,2,10
+-1 TunnelRoom -6 9 2 15 7,2,10 4,-6,10 1,-2,9 5,-1,15
+-1 TunnelRoom -18 -4 -13 1 0,-17,1 6,-13,-3
+-1 TunnelRoom -2 -6 5 0 6,-2,-2 2,1,0 3,-1,0
+-1 TunnelRoom -8 0 -5 4 6,-6,0 3,-5,3
+next -5458072402489428611
+61 2 WATER 1
+1 WaterBridgeExitRoom -7 0 0 8 5,0,5 9,-7,1
+6 CrystalChoiceRoom -15 2 -7 9 9,-8,2
+0 RegionDecoPatchEntranceRoom 10 4 18 11 5,10,7 7,15,11
+2 WaterBridgeRoom -8 -9 -2 -1 10,-8,-3 11,-2,-2
+4 RegionDecoPatchRoom 7 12 14 17 7,14,14 8,7,14 6,7,16
+3 CircleBasinRoom 0 0 10 10 2,10,7 8,1,10 0,0,5 11,2,0
+5 TrapsRoom 2 15 7 20 4,7,16
+-1 RingTunnelRoom 14 11 22 15 2,15,11 4,14,14
+-1 TunnelRoom 0 10 7 15 4,7,14 5,1,10
+-1 TunnelRoom -16 -1 -7 2 0,-7,1 10,-9,-1 1,-8,2
+-1 TunnelRoom -12 -7 -8 -1 9,-9,-1 3,-8,-3
+-1 BridgeRoom -2 -4 3 0 3,-2,-2 5,2,0
+next 7246964764803741430
+61 3 NONE 1
+4 RegionDecoPatchRoom -2 14 5 20 4,5,15 8,-1,14
+3 RingRoom 10 -2 17 4 11,13,-2 7,10,2
+7 SecretHoardRoom 0 10 5 14 4,5,11
+5 LaboratoryRoom 4 -9 8 -3 11,8,-6
+0 WaterBridgeEntranceRoom 5 10 13 17 7,6,10 0,5,15 2,5,11
+1 RegionDecoPatchExitRoom 3 -16 11 -9 10,3,-12 11,10,-9 6,11,-14
+6 CryptRoom 11 -16 18 -11 5,11,-14
+2 CircleBasinRoom 0 0 10 10 4,6,10 8,0,9 9,2,0 1,10,2
+-1 BridgeRoom -5 8 0 14 0,-1,14 7,0,9
+-1 TunnelRoom -3 -5 4 0 7,2,0 10,-2,-5
+-1 WalkwayRoom -5 -13 3 -5 9,-2,-5 5,3,-12
+-1 RingTunnelRoom 8 -9 14 -2 5,10,-9 1,13,-2 3,8,-6
+next -2552584702817695582
+61 4 TRAPS 1
+8 SecretLarderRoom 10 4 17 9 5,10,6
+1 WaterBridgeExitRoom 7 23 15 31 12,12,23 13,7,30
+4 PlantsRoom 8 -9 14 0 9,9,-9 10,11,0 5,9,0
+6 PoolRoom 3 10 8 18 5,6,10
+3 RingRoom -5 -7 4 0 5,3,0 8,-2,-7
+5 FissureRoom 0 0 10 10 4,3,0 10,10,1 11,9,10 15,0,9 0,10,6 3,6,10 2,9,0
+2 SewerPipeRoom -5 12 3 19 14,1,19 15,-2,12
+7 MagicWellRoom 3 33 12 40 13,6,33
+0 RegionDecoPatchEntranceRoom -4 -15 4 -7 4,-2,-7 9,4,-10
+-1 RingTunnelRoom 4 -17 10 -9 8,4,-10 2,9,-9
+-1 TunnelRoom 10 0 16 4 2,11,0 5,10,1
+-1 TunnelRoom 8 10 15 16 5,9,10 12,13,16
+-1 TunnelRoom 11 16 15 23 11,13,16 1,12,23
+-1 RingTunnelRoom 2 25 7 33 1,7,30 14,3,25 7,6,33
+-1 RingTunnelRoom -3 19 4 25 13,3,25 6,1,19
+-1 TunnelRoom -4 7 0 12 6,-2,12 5,0,9
+next 3633593310763289404
+62 1 NONE 1
+5 WaterBridgeRoom 13 6 18 13 9,18,7 10,13,9
+6 WaterBridgeRoom 0 0 7 6 2,7,1 11,5,6 12,0,5 17,5,0
+4 WaterBridgeRoom 7 -3 16 2 1,7,1 7,16,1
+7 LibraryRoom -15 -1 -8 3 14,-15,1
+8 SacrificeRoom -8 -4 -1 4 13,-7,4
+1 WaterBridgeExitRoom -13 -11 -5 -4 15,-13,-5 8,-5,-6
+2 RegionDecoPatchRoom -15 3 -9 8 13,-9,6 14,-15,4
+0 WaterBridgeEntranceRoom 16 -2 25 4 2,16,1 9,21,4
+3 RegionDecoPatchRoom -5 -11 0 -5 5,-5,-6 16,0,-7
+-1 TunnelRoom 18 4 25 8 7,21,4 0,18,7
+-1 TunnelRoom 8 6 13 12 0,13,9 11,8,7
+-1 TunnelRoom 3 6 8 10 10,8,7 1,5,6
+-1 TunnelRoom -5 4 0 6 1,0,5 13,-5,5
+-1 TunnelRoom -9 4 -5 9 12,-5,5 6,-9,6 4,-7,4
+-1 TunnelRoom -24 -1 -15 5 6,-15,4 15,-16,-1 3,-15,1
+-1 RingBridgeRoom -20 -6 -13 -1 14,-16,-1 5,-13,-5
+-1 TunnelRoom 0 -8 6 -4 8,0,-7 17,1,-4
+-1 BridgeRoom -1 -4 7 0 16,1,-4 1,5,0
+next -7582377254900753499
+62 2 NONE 4
+0 WaterBridgeEntranceRoom -8 0 0 7 1,0,1 5,-1,0
+3 CircleBasinRoom 0 0 12 10 0,0,1 8,3,0 9,12,1 7,9,10 6,0,8
+6 ToxicGasRoom 18 14 25 22 10,20,14
+1 WaterBridgeExitRoom 20 4 29 10 9,20,5 10,23,10 4,23,4
+7 SecretRunestoneRoom 20 -3 28 4 3,23,4
+2 PlatformRoom -5 -7 0 0 0,-1,0 8,0,-2
+5 RingRoom -8 7 0 15 1,0,8
+4 SewerPipeRoom 7 10 14 18 11,14,12 1,9,10
+-1 TunnelRoom 0 -5 6 0 5,0,-2 1,3,0
+-1 RingTunnelRoom 12 0 20 7 1,12,1 3,20,5
+-1 TunnelRoom 19 10 28 14 3,23,10 11,19,12 2,20,14
+-1 TunnelRoom 14 11 19 14 10,19,12 7,14,12
+next -972317090562006083
+62 3 TRAPS 1
+4 SuspiciousChestRoom -8 10 -1 18 1,-2,18 10,-2,10
+0 RegionDecoPatchEntranceRoom -7 18 -1 24 9,-1,21 0,-2,18
+1 WaterBridgeExitRoom 2 -9 10 0 3,4,0 12,9,-9
+3 RingRoom 0 0 10 10 8,6,10 11,0,1 2,4,0 13,10,5
+2 BurnedRoom 0 16 8 20 8,7,16 9,2,20
+5 SewerPipeRoom 10 -9 21 2 12,12,-9 13,12,2
+7 TreasuryRoom 1 -16 8 -9 12,8,-13
+6 PoolRoom 13 -19 19 -11 12,13,-12
+-1 TunnelRoom 3 10 8 16 3,6,10 4,7,16
+-1 TunnelRoom -1 20 4 24 4,2,20 1,-1,21
+-1 BridgeRoom -4 2 0 10 0,-2,10 11,-3,2
+-1 TunnelRoom -6 -3 0 2 10,-3,2 3,0,1
+-1 RingBridgeRoom 8 -15 13 -9 2,9,-9 5,12,-9 6,8,-13 7,13,-12
+-1 TunnelRoom 10 2 17 6 5,12,2 3,10,5
+next -2699609669454751663
+62 4 CHASM 1
+1 RingExitRoom 3 11 13 21 6,13,12 7,3,18 10,5,21 8,9,11 15,3,12
+9 MagicWellRoom -9 1 0 6 5,-5,6
+5 WaterBridgeRoom 12 2 18 8 13,18,7 3,12,3 9,13,2
+8 LaboratoryRoom 7 2 12 6 2,12,3
+0 WaterBridgeEntranceRoom 0 0 7 6 11,7,1 15,1,6
+2 SewerPipeRoom -11 6 -2 12 14,-6,12 15,-2,10 1,-5,6
+7 RegionDecoPatchRoom 13 8 22 13 13,21,8 0,13,12
+3 FissureRoom -3 15 3 21 0,3,18 14,-3,18
+10 SecretArtilleryRoom 6 6 10 11 0,9,11
+4 RegionDecoPatchRoom 12 -6 19 2 11,12,0 12,19,1 2,13,2
+6 SewerPipeRoom 3 21 11 27 0,5,21
+-1 BridgeRoom 7 -3 12 2 4,7,1 9,12,0
+-1 TunnelRoom 19 -1 23 2 9,19,1 13,20,2
+-1 TunnelRoom 18 2 24 8 12,20,2 6,21,8 2,18,7
+-1 TunnelRoom -11 12 -3 19 7,-3,18 5,-6,12
+-1 TunnelRoom -2 6 3 14 5,-2,10 4,1,6 0,3,12
+next -2673710013751663847
+63 1 NONE 1
+0 RegionDecoPatchEntranceRoom 0 0 7 8 9,3,8 13,0,5
+8 SentryRoom -8 17 -1 26 14,-3,17
+4 WaterBridgeRoom 1 11 9 19 9,3,11 5,3,19 14,1,16 3,1,14
+7 LibraryRoom -4 9 1 15 2,1,14
+6 SewerPipeRoom -14 20 -8 26 6,-10,26 11,-10,20
+2 WaterBridgeRoom -1 19 7 28 2,3,19 10,0,28
+1 WaterBridgeExitRoom -11 26 -4 34 10,-4,30 4,-10,26
+3 SewerPipeRoom -3 31 9 42 10,1,31
+5 RingRoom -13 5 -4 12 12,-11,12 13,-4,6
+-1 TunnelRoom 2 8 8 11 0,3,8 2,3,11
+-1 TunnelRoom -4 28 2 31 5,0,28 6,-4,30 7,1,31
+-1 TunnelRoom -14 16 -9 20 4,-10,20 12,-10,16
+-1 TunnelRoom -13 12 -8 16 11,-10,16 8,-11,12
+-1 TunnelRoom -4 1 0 7 8,-4,6 0,0,5
+-1 WalkwayRoom -4 15 1 17 2,1,16 1,-3,17
+next -6235618016201099435
+63 2 NONE 2
+7 SecretChestChasmRoom -11 18 -4 26 11,-4,19
+1 WaterBridgeExitRoom -15 4 -8 11 8,-9,11 9,-11,4 7,-8,6
+0 RegionDecoPatchEntranceRoom 0 0 7 8 5,1,8 6,0,2 3,5,0
+2 SewerPipeRoom 0 -10 11 0 2,5,0 6,0,-2
+6 TreasuryRoom -6 -12 0 -3 10,-6,-4
+4 SewerPipeRoom -5 8 5 18 2,1,8 8,-5,13 11,-3,18
+3 GrassyGraveRoom -6 -3 0 4 10,-6,-1 2,0,2 3,0,-2
+5 ArmoryRoom -8 4 -1 8 1,-8,6
+-1 TunnelRoom -10 11 -5 15 5,-5,13 1,-9,11
+-1 TunnelRoom -14 -1 -10 4 1,-11,4 10,-10,0
+-1 WalkwayRoom -10 -5 -6 1 9,-10,0 6,-6,-1 4,-6,-4
+-1 MazeConnectionRoom -4 18 1 21 5,-3,18 0,-4,19
+next -6338126731201875490
+63 3 NONE 1
+6 SewerPipeRoom 30 -21 37 -13 14,32,-13
+8 RunestoneRoom 27 4 34 12 11,28,4
+7 LaboratoryRoom 18 -8 25 1 8,22,-8
+1 WaterBridgeExitRoom 12 -19 20 -10 6,12,-12 8,20,-13
+4 RegionDecoPatchRoom 19 1 27 9 11,27,3 12,19,6
+0 RegionDecoPatchEntranceRoom 0 0 8 7 9,4,0 13,8,5
+3 WaterBridgeRoom 5 -16 12 -7 9,6,-7 3,12,-12
+2 RingRoom 7 -7 16 0 9,7,-6
+5 CircleBasinRoom 20 -20 30 -8 3,20,-13 10,29,-8 14,30,-10 2,22,-8
+-1 RingTunnelRoom 0 -7 7 0 5,4,0 6,6,-7 7,7,-6
+-1 RingTunnelRoom 28 -8 34 -3 8,29,-8 11,30,-3
+-1 TunnelRoom 27 -3 31 4 10,30,-3 4,27,3 1,28,4
+-1 TunnelRoom 13 4 19 9 4,19,6 13,13,7
+-1 TunnelRoom 8 2 13 8 12,13,7 5,8,5
+-1 TunnelRoom 30 -13 34 -9 8,30,-10 0,32,-13
+next 4214648506915581837
+63 4 GRASS 3
+6 SecretLarderRoom -3 26 6 32 11,6,27
+1 WaterBridgeExitRoom 9 1 18 7 5,17,1 3,16,7
+0 RegionDecoPatchEntranceRoom 0 0 6 8 7,5,0 10,3,8
+3 RingRoom 6 7 21 23 1,16,7 8,6,21 11,7,23 12,20,23
+4 StorageRoom 12 27 19 31 12,19,28
+2 WaterBridgeRoom 12 -7 18 1 7,12,-1 1,17,1
+5 CrystalVaultRoom -9 14 -3 20 13,-4,20
+-1 TunnelRoom 4 -5 12 0 2,5,0 5,12,-1
+-1 RingBridgeRoom 0 20 6 26 3,6,21 9,2,20
+-1 WalkwayRoom -3 12 3 20 8,2,20 10,0,12 13,-2,20
+-1 WalkwayRoom -1 8 5 12 9,0,12 2,3,8
+-1 MazeConnectionRoom 6 23 10 29 3,7,23 0,6,27
+-1 RingTunnelRoom 19 23 23 31 3,20,23 4,19,28
+-1 TunnelRoom -8 20 0 25 9,-2,20 6,-4,20
+next -4778987165762996800

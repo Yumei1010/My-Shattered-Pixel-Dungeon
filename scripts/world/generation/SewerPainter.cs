@@ -129,16 +129,7 @@ public sealed partial class SewerPainter
     {
         var key = Key(a, b);
         if (_passages.TryGetValue(key, out var existing)) return existing.Position;
-        if (!_layout.TryGetConnection(a, b, out var fixedDoor) || !_layout.TryDoorRange(a, b, out var range))
-            throw new InvalidOperationException($"Missing door candidates between rooms {a} and {b}.");
-        if (!fixedDoor.HasValue && (_layout.Spec(a).HasRestrictedDoors || _layout.Spec(b).HasRestrictedDoors))
-        {
-            var candidates = new List<GridPoint>();
-            if (!_layout.TryGetDoorCandidates(a, b, candidates))
-                throw new InvalidOperationException($"No valid door between rooms {a} and {b}.");
-            fixedDoor = candidates[_random.NextInt(candidates.Count)];
-        }
-        var point = _frame.ToGrid(fixedDoor ?? range.Candidate(_random.NextInt(range.Count)));
+        var point = _frame.ToGrid(_layout.RollDoor(a, b, _random));
         var kind = IsConnector(_rooms[a]) && IsConnector(_rooms[b]) ? PassageKind.Tunnel : PassageKind.Door;
         if (Style(a) == SewerRoomStyle.SewerPipe && Style(b) == SewerRoomStyle.SewerPipe)
             kind = PassageKind.Water;
