@@ -23,7 +23,7 @@ from catalog_metadata import (  # noqa: E402
     CUSTOM_RECIPE_SPECS_14,
     EXCLUDED_CLASSES_68,
     MODIFIER_SPECS_48,
-    NON_ALCHEMY_TRANSFORMATIONS_22,
+    NON_ALCHEMY_TRANSFORMATIONS_23,
     OUTSIDE_CATALOG_PLAYABLE_17,
     PKG,
     PROBE_SNAPSHOT_SHA256,
@@ -205,12 +205,35 @@ def source_file_for_class(class_name: str) -> str:
     return "core/src/main/java/" + top_level.replace(".", "/") + ".java"
 
 
+def _positive_default_classes_by_category(gen_cats: list[dict[str, object]]) -> dict[str, list[str]]:
+    result: dict[str, list[str]] = {}
+    for gc in gen_cats:
+        gname = str(gc["name"])
+        classes = [str(c) for c in (gc.get("classes") or [])]  # type: ignore[union-attr]
+        dprobs = gc.get("default_probs") or []
+        if dprobs and len(dprobs) == len(classes):  # type: ignore[arg-type]
+            result[gname] = [cls for cls, prob in zip(classes, dprobs) if float(prob) > 0.0]  # type: ignore[arg-type]
+        else:
+            result[gname] = classes
+    return result
+
+
 def _expand_refs(
     spec: object,
     static_maps: dict[str, object],
     class_groups: dict[str, list[str]],
+    positive_gen_by_cat: dict[str, list[str]],
     playable_set: set[str],
 ) -> list[str]:
+    seed_to_dart: dict[str, str] = static_maps["seed_to_tipped_dart"]  # type: ignore[assignment]
+    ep: dict[str, str] = static_maps["exotic_potions"]  # type: ignore[assignment]
+    es: dict[str, str] = static_maps["exotic_scrolls"]  # type: ignore[assignment]
+    pos_seeds = positive_gen_by_cat["SEED"]
+    pos_potions = positive_gen_by_cat["POTION"]
+    pos_scrolls = positive_gen_by_cat["SCROLL"]
+    pos_stones = positive_gen_by_cat["STONE"]
+    random_tipped_darts = [seed_to_dart[s] for s in pos_seeds if s in seed_to_dart]
+
     if isinstance(spec, list):
         refs = list(spec)
     elif spec == "all_wands":
@@ -219,46 +242,52 @@ def _expand_refs(
         refs = list(class_groups["THROWN_WEAPONS"]) + list(class_groups["TIPPED_DARTS"])
     elif spec == "all_tipped_darts":
         refs = list(class_groups["TIPPED_DARTS"])
+    elif spec == "random_tipped_darts":
+        refs = list(random_tipped_darts)
+    elif spec == "tip_dart_inputs":
+        refs = [f"{PKG}items.weapon.missiles.darts.Dart"] + list(seed_to_dart.keys())
     elif spec == "all_non_dart_missiles":
         refs = [c for c in class_groups["THROWN_WEAPONS"] if c != f"{PKG}items.weapon.missiles.darts.Dart"]
-    elif spec == "all_melee_weapons":
+    elif spec == "positive_default_missiles":
         refs = [
             c
-            for c in class_groups["MELEE_WEAPONS"]
-            if c not in (f"{PKG}items.weapon.melee.MagesStaff", f"{PKG}items.quest.Pickaxe")
+            for tier_cat in ("MIS_T1", "MIS_T2", "MIS_T3", "MIS_T4", "MIS_T5")
+            for c in positive_gen_by_cat[tier_cat]
+        ]
+    elif spec == "transmute_melee_inputs":
+        refs = [c for c in class_groups["MELEE_WEAPONS"] if c != f"{PKG}items.weapon.melee.MagesStaff"]
+    elif spec == "positive_default_melee_weapons":
+        refs = [
+            c
+            for tier_cat in ("WEP_T1", "WEP_T2", "WEP_T3", "WEP_T4", "WEP_T5")
+            for c in positive_gen_by_cat[tier_cat]
         ]
     elif spec == "all_potions":
-        refs = list(static_maps["exotic_potions"].keys())  # type: ignore[union-attr]
+        refs = list(ep.keys())
     elif spec == "all_exotic_potions":
-        refs = list(static_maps["exotic_potions"].values())  # type: ignore[union-attr]
+        refs = list(ep.values())
     elif spec == "all_potions_and_exotics":
-        ep = static_maps["exotic_potions"]
-        refs = list(ep.keys()) + list(ep.values())  # type: ignore[union-attr]
+        refs = list(ep.keys()) + list(ep.values())
     elif spec == "all_scrolls":
-        refs = list(static_maps["exotic_scrolls"].keys())  # type: ignore[union-attr]
+        refs = list(es.keys())
     elif spec == "all_exotic_scrolls":
-        refs = list(static_maps["exotic_scrolls"].values())  # type: ignore[union-attr]
+        refs = list(es.values())
     elif spec == "all_scrolls_and_exotics":
-        es = static_maps["exotic_scrolls"]
-        refs = list(es.keys()) + list(es.values())  # type: ignore[union-attr]
+        refs = list(es.keys()) + list(es.values())
     elif spec == "all_stones":
         refs = list(static_maps["scroll_to_stone"].values())  # type: ignore[union-attr]
+    elif spec == "positive_default_stones":
+        refs = list(pos_stones)
     elif spec == "all_seeds_in_map":
         refs = list(static_maps["seed_to_potion"].keys())  # type: ignore[union-attr]
+    elif spec == "positive_default_seeds":
+        refs = list(pos_seeds)
     elif spec == "all_rings":
         refs = list(class_groups["RINGS"])
-    elif spec == "all_non_unique_artifacts":
-        refs = [
-            c
-            for c in class_groups["ARTIFACTS"]
-            if c not in (f"{PKG}items.artifacts.CloakOfShadows", f"{PKG}items.artifacts.HolyTome")
-        ]
-    elif spec == "all_non_unique_artifacts_plus_rings":
-        refs = [
-            c
-            for c in class_groups["ARTIFACTS"]
-            if c not in (f"{PKG}items.artifacts.CloakOfShadows", f"{PKG}items.artifacts.HolyTome")
-        ] + list(class_groups["RINGS"])
+    elif spec == "positive_default_artifacts":
+        refs = list(positive_gen_by_cat["ARTIFACT"])
+    elif spec == "positive_default_artifacts_plus_rings":
+        refs = list(positive_gen_by_cat["ARTIFACT"]) + list(class_groups["RINGS"])
     elif spec == "all_trinkets":
         refs = list(class_groups["TRINKETS"])
     elif spec == "enhance_bomb_inputs":
@@ -268,24 +297,32 @@ def _expand_refs(
     elif spec == "cook_fruit_inputs":
         refs = [f"{PKG}items.food.Blandfruit"] + list(static_maps["seed_to_potion"].keys())  # type: ignore[union-attr]
     elif spec == "unstable_brew_inputs":
-        ep = static_maps["exotic_potions"]
-        refs = list(ep.keys()) + list(ep.values()) + list(class_groups["SEEDS"])  # type: ignore[union-attr]
+        refs = list(ep.keys()) + list(ep.values()) + list(class_groups["SEEDS"])
     elif spec == "alchemize_inputs":
         refs = list(class_groups["SEEDS"]) + list(class_groups["STONES"])
     elif spec == "unstable_spell_inputs":
-        es = static_maps["exotic_scrolls"]
-        refs = list(es.keys()) + list(es.values()) + list(class_groups["STONES"])  # type: ignore[union-attr]
-    elif spec == "recycle_pool":
-        ep = static_maps["exotic_potions"]
-        es = static_maps["exotic_scrolls"]
+        refs = list(es.keys()) + list(es.values()) + list(class_groups["STONES"])
+    elif spec == "recycle_input_pool":
         refs = (
-            list(ep.keys())  # type: ignore[union-attr]
-            + list(ep.values())  # type: ignore[union-attr]
-            + list(es.keys())  # type: ignore[union-attr]
-            + list(es.values())  # type: ignore[union-attr]
+            list(ep.keys())
+            + list(ep.values())
+            + list(es.keys())
+            + list(es.values())
             + list(class_groups["SEEDS"])
             + list(class_groups["STONES"])
             + list(class_groups["TIPPED_DARTS"])
+        )
+    elif spec == "recycle_output_pool":
+        # Recycle.java:68-84 draws via Generator.randomUsingDefaults / TippedDart.randomTipped,
+        # so prob-0 entries (and their exotic/dart counterparts) can never be rolled as outputs.
+        refs = (
+            list(pos_potions)
+            + [ep[p] for p in pos_potions if p in ep]
+            + list(pos_scrolls)
+            + [es[s] for s in pos_scrolls if s in es]
+            + list(pos_seeds)
+            + list(pos_stones)
+            + list(random_tipped_darts)
         )
     else:
         raise ValueError(f"Unknown expansion spec: {spec!r}")
@@ -345,17 +382,24 @@ def build_catalog(snapshot: dict[str, object], blobs: dict[str, str], csharp_par
     if (playable_set | excluded_set) != set(snap_by_class.keys()):
         raise ValueError("Item class partition does not cover all 372 classes")
 
-    # 3. Generator category reverse index
+    # 3. Generator category reverse index (all listed vs positive default_probs)
     gen_cats: list[dict[str, object]] = snapshot["generator_categories"]  # type: ignore[assignment]
+    positive_gen_by_cat = _positive_default_classes_by_category(gen_cats)
     gen_cats_of_class: dict[str, list[str]] = {c: [] for c in playable_set}
+    positive_gen_cats_of_class: dict[str, list[str]] = {c: [] for c in playable_set}
     for gc in gen_cats:
         gname = str(gc["name"])
         for cls_name in gc["classes"]:  # type: ignore[index]
             cname = str(cls_name)
             if cname in gen_cats_of_class and gname not in gen_cats_of_class[cname]:
                 gen_cats_of_class[cname].append(gname)
+        for cls_name in positive_gen_by_cat[gname]:
+            if cls_name in positive_gen_cats_of_class and gname not in positive_gen_cats_of_class[cls_name]:
+                positive_gen_cats_of_class[cls_name].append(gname)
 
     static_maps: dict[str, object] = snapshot["static_maps"]  # type: ignore[assignment]
+    seed_to_tipped_dart: dict[str, str] = static_maps["seed_to_tipped_dart"]  # type: ignore[assignment]
+    random_tipped_dart_set = {seed_to_tipped_dart[s] for s in positive_gen_by_cat["SEED"] if s in seed_to_tipped_dart}
 
     # 4. Build recipes (41 total: 39 concrete + 2 abstract)
     recipes: list[dict[str, object]] = []
@@ -419,8 +463,8 @@ def build_catalog(snapshot: dict[str, object], blobs: dict[str, str], csharp_par
             if r_cls not in CUSTOM_RECIPE_SPECS_14:
                 raise ValueError(f"Missing custom recipe spec for {r_cls}")
             spec = CUSTOM_RECIPE_SPECS_14[r_cls]
-            in_refs = _expand_refs(spec["input_expand"], static_maps, class_groups, playable_set)
-            out_refs = _expand_refs(spec["output_expand"], static_maps, class_groups, playable_set)
+            in_refs = _expand_refs(spec["input_expand"], static_maps, class_groups, positive_gen_by_cat, playable_set)
+            out_refs = _expand_refs(spec["output_expand"], static_maps, class_groups, positive_gen_by_cat, playable_set)
             rec_obj = {
                 "id": spec["id"],
                 "class_name": r_cls,
@@ -449,15 +493,15 @@ def build_catalog(snapshot: dict[str, object], blobs: dict[str, str], csharp_par
     for c in recipes_by_output_class:
         recipes_by_output_class[c].sort()
 
-    # 5. Build non-alchemy transformations (22)
+    # 5. Build non-alchemy transformations (23)
     transformations: list[dict[str, object]] = []
     tx_by_output_class: dict[str, list[str]] = {c: [] for c in playable_set}
-    for tx in NON_ALCHEMY_TRANSFORMATIONS_22:
+    for tx in NON_ALCHEMY_TRANSFORMATIONS_23:
         s_file = str(tx["source_file"])
         if s_file not in blobs:
             raise ValueError(f"Missing source blob for transformation {tx['id']}: {s_file}")
-        in_refs = _expand_refs(tx["input_expand"], static_maps, class_groups, playable_set)
-        out_refs = _expand_refs(tx["output_expand"], static_maps, class_groups, playable_set)
+        in_refs = _expand_refs(tx["input_expand"], static_maps, class_groups, positive_gen_by_cat, playable_set)
+        out_refs = _expand_refs(tx["output_expand"], static_maps, class_groups, positive_gen_by_cat, playable_set)
         tx_obj = {
             "id": tx["id"],
             "name": tx["name"],
@@ -497,8 +541,10 @@ def build_catalog(snapshot: dict[str, object], blobs: dict[str, str], csharp_par
             cls_name,
             category,
             sorted(gen_cats_of_class[cls_name]),
+            sorted(positive_gen_cats_of_class[cls_name]),
             recipes_by_output_class[cls_name],
             tx_by_output_class[cls_name],
+            random_tipped_dart_set,
         )
 
         if cls_name in BEHAVIOR_VARIANTS_8:

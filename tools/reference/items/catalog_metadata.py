@@ -945,16 +945,16 @@ CUSTOM_RECIPE_SPECS_14: dict[str, dict[str, object]] = {
 }
 
 
-NON_ALCHEMY_TRANSFORMATIONS_22: tuple[dict[str, object], ...] = (
+NON_ALCHEMY_TRANSFORMATIONS_23: tuple[dict[str, object], ...] = (
     {
         "id": "tx__transmute_melee_weapon",
         "name": "Transmute Melee Weapon",
         "mechanism": "ScrollOfTransmutation",
         "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
-        "input_expand": "all_melee_weapons",
-        "output_expand": "all_melee_weapons",
+        "input_expand": "transmute_melee_inputs",
+        "output_expand": "positive_default_melee_weapons",
         "preconditions": "MeleeWeapon (excluding Pickaxe inside MiningLevel and MagesStaff handled separately).",
-        "effect_summary": "Transforms MeleeWeapon into a different MeleeWeapon of the same tier, preserving level, enchantment, and augmentation.",
+        "effect_summary": "Transforms MeleeWeapon into a different positive-weight MeleeWeapon of the same tier via Generator.randomUsingDefaults(wepTiers[tier-1]) (excludes prob-0 MagesStaff and Pickaxe from outputs), preserving level, enchantment, and augmentation.",
         "p3_owner": "P3-03",
     },
     {
@@ -963,9 +963,9 @@ NON_ALCHEMY_TRANSFORMATIONS_22: tuple[dict[str, object], ...] = (
         "mechanism": "ScrollOfTransmutation",
         "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
         "input_expand": "all_non_dart_missiles",
-        "output_expand": "all_non_dart_missiles",
+        "output_expand": "positive_default_missiles",
         "preconditions": "MissileWeapon other than untipped Dart or TippedDart.",
-        "effect_summary": "Transforms thrown weapon into a different MissileWeapon of the same tier, preserving quantity and level.",
+        "effect_summary": "Transforms thrown weapon into a different positive-weight MissileWeapon of the same tier via Generator.randomUsingDefaults(misTiers[tier-1]) (excludes prob-0 Dart), preserving quantity and level.",
         "p3_owner": "P3-03",
     },
     {
@@ -974,10 +974,21 @@ NON_ALCHEMY_TRANSFORMATIONS_22: tuple[dict[str, object], ...] = (
         "mechanism": "ScrollOfTransmutation",
         "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
         "input_expand": "all_tipped_darts",
-        "output_expand": "all_tipped_darts",
-        "preconditions": "Any TippedDart.",
-        "effect_summary": "Transforms 1 TippedDart into a different random TippedDart.",
+        "output_expand": "random_tipped_darts",
+        "preconditions": "Any TippedDart (including RotDart as input).",
+        "effect_summary": "Transforms 1 TippedDart into a different random TippedDart via TippedDart.randomTipped(1) -> Generator.randomUsingDefaults(SEED) (excludes prob-0 Rotberry$Seed -> RotDart from outputs).",
         "p3_owner": "P3-03",
+    },
+    {
+        "id": "tx__tip_dart",
+        "name": "Tip Dart with Seed",
+        "mechanism": "dart_tipping",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/Dart.java",
+        "input_expand": "tip_dart_inputs",
+        "output_expand": "all_tipped_darts",
+        "preconditions": "Untipped Dart plus any Plant$Seed mapped in TippedDart.types (including Rotberry$Seed); executed via Dart.AC_TIP -> TippedDart.getTipped().",
+        "effect_summary": "Consumes 1 Seed to tip 1-2 untipped Darts into the matching TippedDart (Dart.java:314,338,354; TippedDart.java:225), including deterministic crafting of RotDart from Rotberry$Seed.",
+        "p3_owner": "P3-02",
     },
     {
         "id": "tx__transmute_mages_staff",
@@ -1040,9 +1051,9 @@ NON_ALCHEMY_TRANSFORMATIONS_22: tuple[dict[str, object], ...] = (
         "mechanism": "ScrollOfTransmutation",
         "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
         "input_expand": "all_seeds_in_map",
-        "output_expand": "all_seeds_in_map",
-        "preconditions": "Any Plant$Seed.",
-        "effect_summary": "Transforms Seed into a different random Plant$Seed.",
+        "output_expand": "positive_default_seeds",
+        "preconditions": "Any Plant$Seed (including Rotberry$Seed as input).",
+        "effect_summary": "Transforms Seed into a different random positive-weight Plant$Seed via Generator.randomUsingDefaults(SEED) (excludes prob-0 Rotberry$Seed from outputs).",
         "p3_owner": "P3-03",
     },
     {
@@ -1051,9 +1062,9 @@ NON_ALCHEMY_TRANSFORMATIONS_22: tuple[dict[str, object], ...] = (
         "mechanism": "ScrollOfTransmutation",
         "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
         "input_expand": "all_stones",
-        "output_expand": "all_stones",
-        "preconditions": "Any Runestone.",
-        "effect_summary": "Transforms Runestone into a different random Runestone.",
+        "output_expand": "positive_default_stones",
+        "preconditions": "Any Runestone (including StoneOfEnchantment and StoneOfAugmentation as input).",
+        "effect_summary": "Transforms Runestone into a different random positive-weight Runestone via Generator.randomUsingDefaults(STONE) (excludes prob-0 StoneOfEnchantment and StoneOfAugmentation from outputs).",
         "p3_owner": "P3-03",
     },
     {
@@ -1061,10 +1072,10 @@ NON_ALCHEMY_TRANSFORMATIONS_22: tuple[dict[str, object], ...] = (
         "name": "Transmute Artifact",
         "mechanism": "ScrollOfTransmutation",
         "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
-        "input_expand": "all_non_unique_artifacts",
-        "output_expand": "all_non_unique_artifacts_plus_rings",
+        "input_expand": "positive_default_artifacts",
+        "output_expand": "positive_default_artifacts_plus_rings",
         "preconditions": "Non-unique Artifact (excludes CloakOfShadows and HolyTome).",
-        "effect_summary": "Transforms Artifact into another ungenerated Artifact (transferring level), or a Ring (+0..+2) if artifact pool is exhausted.",
+        "effect_summary": "Transforms Artifact into another ungenerated positive-weight Artifact (transferring level), or a Ring (+0..+2) if artifact pool is exhausted.",
         "p3_owner": "P3-05",
     },
     {
@@ -1083,10 +1094,10 @@ NON_ALCHEMY_TRANSFORMATIONS_22: tuple[dict[str, object], ...] = (
         "name": "Recycle Consumable",
         "mechanism": "Recycle",
         "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/spells/Recycle.java",
-        "input_expand": "recycle_pool",
-        "output_expand": "recycle_pool",
+        "input_expand": "recycle_input_pool",
+        "output_expand": "recycle_output_pool",
         "preconditions": "Potion (not Brew/Elixir), ExoticPotion, Scroll, ExoticScroll, Plant$Seed, Runestone, or TippedDart.",
-        "effect_summary": "Converts 1 consumable into a different random item from the exact same category pool.",
+        "effect_summary": "Converts 1 consumable into a different random positive-default-weight item from the same category pool via Generator.randomUsingDefaults / TippedDart.randomTipped (excludes prob-0 PotionOfStrength, PotionOfMastery, ScrollOfUpgrade, ScrollOfEnchantment, Rotberry$Seed, StoneOfEnchantment, StoneOfAugmentation, and RotDart from outputs).",
         "p3_owner": "P3-07",
     },
     {
@@ -1410,7 +1421,55 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
     f"{PKG}items.Amulet": {"sources": ["boss_room:YogDzewa_depth26"], "preconditions": "Collected on depth 26 after defeating Yog-Dzewa.", "availability": "endgame_objective", "actions": ["DROP", "THROW", "END"], "summary": "Amulet of Yendor allowing immediate victory or Ascension challenge return to depth 1."},
     f"{PKG}items.artifacts.CloakOfShadows": {"sources": ["starting_inventory:ROGUE", "quest_reward:VaultMirror:ROGUE"], "preconditions": "Rogue exclusive starting artifact (not in Generator.Category.ARTIFACT).", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "STEALTH"], "summary": "Rogue-exclusive artifact spending charges to grant instant Invisibility and scale to +10."},
     f"{PKG}items.artifacts.HolyTome": {"sources": ["starting_inventory:CLERIC", "quest_reward:VaultMirror:CLERIC"], "preconditions": "Cleric exclusive starting artifact (not in Generator.Category.ARTIFACT).", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "CAST"], "summary": "Cleric-exclusive spellbook artifact spending charges to cast Cleric tier 1-3 divine spells."},
-    f"{PKG}plants.Rotberry$Seed": {"sources": ["quest_item:Wandmaker_Rotberry"], "preconditions": "Dropped by RotLasher/RotHeart in Wandmaker's Rotberry quest (depths 7-9); prob 0 in SEED table.", "availability": "quest_gated", "summary": "Quest seed that grows a Rotberry bush (dropping itself again) or brews PotionOfStrength/RotDart/Rotfruit."},
+    f"{PKG}items.weapon.melee.MagesStaff": {
+        "sources": ["starting_inventory:MAGE", "quest_reward:VaultMirror:MAGE", "item_transformation"],
+        "preconditions": "Mage exclusive starting weapon imbued with WandOfMagicMissile (also rewarded +3 enchanted by VaultMirror for Mage); prob 0 in WEP_T1 so never randomly rolled.",
+        "availability": "hero_exclusive",
+    },
+    f"{PKG}items.weapon.missiles.darts.Dart": {
+        "sources": ["level_spawn:VaultLevel", "item_transformation"],
+        "preconditions": "Prob 0 in MIS_T1; obtained primarily when TippedDarts are cleaned (AC_CLEAN) or lose tip durability, burned on ground heaps, or spawned in VaultLevel.",
+        "availability": "universal",
+        "actions": ["DROP", "THROW", "TIP"],
+        "failure_or_cancel": "Infinite durability (never breaks on throw; recoverable from targets/floor); cancelled seed selection for AC_TIP consumes neither dart nor turn.",
+        "summary": "Tier-1 infinite-durability dart (stack 2) that can be tipped with Seeds (Dart.AC_TIP -> TippedDart.getTipped) or empowered by Crossbow.",
+    },
+    f"{PKG}items.food.MysteryMeat": {
+        "sources": ["mob_drop:Crab_Piranha_Albino_Spinner_GreatCrab"],
+        "preconditions": "Prob 0 in Generator.Category.FOOD; dropped by Crabs, Piranhas, Albino Rats, Spinners, and Fetid/Great Crabs (150 hunger raw, risk of Burning/Rooted/Poison/Slow).",
+        "availability": "mob_drop",
+    },
+    f"{PKG}items.potions.PotionOfStrength": {
+        "sources": ["level_guaranteed:LimitedDrops.STRENGTH_POTIONS", "alchemy_recipe", "item_transformation"],
+        "preconditions": "Guaranteed 2 per region via Level.create() (LimitedDrops.STRENGTH_POTIONS); also brewed from Rotberry$Seed (SeedToPotion) or transmuted from PotionOfMastery; prob 0 in POTION so never rolled by random Generator or Recycle.",
+        "availability": "guaranteed_progression",
+    },
+    f"{PKG}items.potions.exotic.PotionOfMastery": {
+        "sources": ["alchemy_recipe", "item_transformation"],
+        "preconditions": "Brewed from PotionOfStrength (+4 energy) or transmuted from PotionOfStrength via ScrollOfTransmutation; excluded from ExoticCrystals and Recycle because PotionOfStrength has prob 0.",
+        "availability": "alchemy_or_transmutation",
+    },
+    f"{PKG}items.scrolls.ScrollOfUpgrade": {
+        "sources": ["level_guaranteed:LimitedDrops.UPGRADE_SCROLLS", "item_transformation"],
+        "preconditions": "Guaranteed 3 per region via Level.create() (LimitedDrops.UPGRADE_SCROLLS, halved under Forbidden Runes); also transmuted from ScrollOfEnchantment; prob 0 in SCROLL so never rolled by random Generator or Recycle.",
+        "availability": "guaranteed_progression",
+    },
+    f"{PKG}items.scrolls.exotic.ScrollOfEnchantment": {
+        "sources": ["alchemy_recipe", "item_transformation"],
+        "preconditions": "Brewed from ScrollOfUpgrade (+6 energy) or transmuted from ScrollOfUpgrade via ScrollOfTransmutation; excluded from ExoticCrystals and Recycle because ScrollOfUpgrade has prob 0.",
+        "availability": "alchemy_or_transmutation",
+    },
+    f"{PKG}items.stones.StoneOfEnchantment": {
+        "sources": ["level_guaranteed:LimitedDrops.ENCH_STONE", "room:SecretRunestoneRoom", "mob_or_wealth_drop:RingOfWealth", "alchemy_recipe"],
+        "preconditions": "Guaranteed via Level.create() (LimitedDrops.ENCH_STONE), SecretRunestoneRoom, RingOfWealth drops, or brewed from ScrollOfUpgrade (2x, 0 energy); prob 0 in STONE so never rolled by random Generator, Recycle, or ScrollOfTransmutation.",
+        "availability": "guaranteed_or_alchemy",
+    },
+    f"{PKG}items.stones.StoneOfAugmentation": {
+        "sources": ["shop:ShopRoom", "alchemy_recipe"],
+        "preconditions": "Sold 1 per shop (ShopRoom.java:313) or brewed from ScrollOfTransmutation (2x, 0 energy); prob 0 in STONE so never rolled by random Generator, Recycle, or ScrollOfTransmutation.",
+        "availability": "shop_or_alchemy",
+    },
+    f"{PKG}plants.Rotberry$Seed": {"sources": ["quest_item:Wandmaker_Rotberry"], "preconditions": "Dropped by RotHeart in Wandmaker's Rotberry quest (depths 7-9); prob 0 in Generator.Category.SEED so never rolled by random Generator, Recycle, or ScrollOfTransmutation.", "availability": "quest_gated", "summary": "Quest seed that grows a Rotberry bush (dropping itself again) or brews PotionOfStrength/RotDart/Rotfruit."},
     f"{PKG}items.food.Berry": {"sources": ["talent:HUNTRESS_NATURES_BOUNTY"], "preconditions": "Generated when Huntress tramples grass with Nature's Bounty talent.", "availability": "hero_exclusive", "summary": "Quick-eat 100-hunger berry that drops a random Seed after eating two berries."},
     f"{PKG}items.food.SupplyRation": {"sources": ["talent:ROGUE_MYSTICAL_MEAL_OR_CACHE"], "preconditions": "Granted by Rogue's Cached Rations talent.", "availability": "hero_exclusive", "summary": "Quick-eat 200-hunger ration that heals 5 HP and grants 1 Cloak/recharging charge."},
     f"{PKG}items.food.PhantomMeat": {"sources": ["mob_drop:PhantomPiranha"], "preconditions": "Dropped by rare Phantom Piranha variant in flooded vault rooms.", "availability": "rare_mob_drop", "summary": "Magical 450-hunger steak granting Barkskin, Invisibility, 25% max HP heal, and status cure."},
@@ -1503,19 +1562,19 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     f"{PKG}items.weapon.missiles.Trident": "Tier-5 heavy thrown trident (stack 2) dealing massive ranged damage.",
     f"{PKG}items.weapon.missiles.ThrowingHammer": "Tier-5 heavy thrown hammer (stack 2) with high durability and blunt impact.",
     f"{PKG}items.weapon.missiles.ForceCube": "Tier-5 explosive kinetic cube (stack 2) dealing 3x3 AoE physical damage around impact.",
-    # Tipped darts
-    f"{PKG}items.weapon.missiles.darts.RotDart": "Tipped dart applying corrosive Acid/Ooze damage on hit.",
-    f"{PKG}items.weapon.missiles.darts.HealingDart": "Tipped dart healing allies or dealing anti-undead damage.",
-    f"{PKG}items.weapon.missiles.darts.DisplacingDart": "Tipped dart randomly teleporting hit targets away.",
-    f"{PKG}items.weapon.missiles.darts.ChillingDart": "Tipped dart inflicting Chill (and bonus freeze duration on chilled targets).",
-    f"{PKG}items.weapon.missiles.darts.IncendiaryDart": "Tipped dart igniting targets and flammable terrain with Burning.",
-    f"{PKG}items.weapon.missiles.darts.PoisonDart": "Tipped dart inflicting Poison damage over time.",
-    f"{PKG}items.weapon.missiles.darts.AdrenalineDart": "Tipped dart granting Haste/Adrenaline to allies or Cripple to enemies.",
-    f"{PKG}items.weapon.missiles.darts.BlindingDart": "Tipped dart inflicting Blindness on hit.",
-    f"{PKG}items.weapon.missiles.darts.ShockingDart": "Tipped dart dealing bonus shock damage on hit.",
-    f"{PKG}items.weapon.missiles.darts.ParalyticDart": "Tipped dart inflicting Paralysis on hit.",
-    f"{PKG}items.weapon.missiles.darts.CleansingDart": "Tipped dart cleansing allies or stripping positive buffs from enemies.",
-    f"{PKG}items.weapon.missiles.darts.HolyDart": "Tipped dart dealing bonus radiant damage (especially vs demonic/undead foes).",
+    # Tipped darts (verified branch-by-branch against items/weapon/missiles/darts/*Dart.java)
+    f"{PKG}items.weapon.missiles.darts.RotDart": "Tipped dart (Rotberry$Seed, fixed 5 uses via MAX_DURABILITY/5f): inflicts Corrosion (5t at scalingDepth/3 vs BOSS/MINIBOSS; 10t at scalingDepth vs normal targets; skips allies during Crossbow ChargedShot).",
+    f"{PKG}items.weapon.missiles.darts.HealingDart": "Tipped dart (Sungrass$Seed): deals 0 damage to allies (skipping on-hit enchants), cures debuffs via PotionOfHealing.cure(), and applies Healing (0.5*HT+30 at 0.25/turn) to hit targets (both allies and enemies on normal shots; Crossbow ChargedShot skips self and enemies).",
+    f"{PKG}items.weapon.missiles.darts.DisplacingDart": "Tipped dart (Fadeleaf$Seed): teleports non-IMMOVABLE targets 8-10 tiles away from attacker (closest visible tile first, else non-visible with MindVision; enemies only during Crossbow ChargedShot).",
+    f"{PKG}items.weapon.missiles.darts.ChillingDart": "Tipped dart (Icecap$Seed): prolongs Chill (Chill.DURATION=10t on water tiles, 6t on dry tiles; enemies only during Crossbow ChargedShot).",
+    f"{PKG}items.weapon.missiles.darts.IncendiaryDart": "Tipped dart (Firebloom$Seed): ignites flammable cells on empty/self throw (Fire blob 4) and applies/reignites Burning on hit (enemies only during Crossbow ChargedShot).",
+    f"{PKG}items.weapon.missiles.darts.PoisonDart": "Tipped dart (Sorrowmoss$Seed): inflicts Poison (4 + scalingDepth/2; enemies only during Crossbow ChargedShot).",
+    f"{PKG}items.weapon.missiles.darts.AdrenalineDart": "Tipped dart (Swiftthistle$Seed): deals 0 damage and prolongs Adrenaline (skipping on-hit enchants) on allies (skips self during Crossbow ChargedShot); prolongs Cripple (Cripple.DURATION/2) on enemies.",
+    f"{PKG}items.weapon.missiles.darts.BlindingDart": "Tipped dart (Blindweed$Seed): inflicts Blindness (Blindness.DURATION; enemies only during Crossbow ChargedShot).",
+    f"{PKG}items.weapon.missiles.darts.ShockingDart": "Tipped dart (Stormvine$Seed): deals bonus NormalIntRange(5+scalingDepth/4, 10+scalingDepth/4) Electricity damage with lightning arc (enemies only during Crossbow ChargedShot).",
+    f"{PKG}items.weapon.missiles.darts.ParalyticDart": "Tipped dart (Earthroot$Seed): prolongs Paralysis (5t; enemies only during Crossbow ChargedShot).",
+    f"{PKG}items.weapon.missiles.darts.CleansingDart": "Tipped dart (Mageroyal$Seed): deals 0 damage and cleanses allies (2x Cleanse.DURATION, skipping enchants; skips self during Crossbow ChargedShot); strips positive buffs (except ChampionEnemy/ChargedShot) from enemies and resets hunting/fleeing mobs to wandering.",
+    f"{PKG}items.weapon.missiles.darts.HolyDart": "Tipped dart (Starflower$Seed): deals 0 damage and applies Bless (30t, skipping on-hit enchants) to allies; deals bonus NormalIntRange(10+scalingDepth/3, 20+scalingDepth/3) damage to UNDEAD/DEMONIC enemies; applies Bless (30t) to other non-undead/non-demonic enemies on normal shots (suppressed under Crossbow ChargedShot, which also skips self-proc when defender == attacker).",
     # Wands
     f"{PKG}items.wands.WandOfMagicMissile": "Zaps reliable magic bolts and grants Magic Charge buff empowering subsequent other wand zaps.",
     f"{PKG}items.wands.WandOfLightning": "Fires chain-lightning arcing across adjacent targets and water tiles.",
@@ -1739,8 +1798,10 @@ def build_entry_acquisition(
     class_name: str,
     category: str,
     gen_cats: list[str],
+    positive_gen_cats: list[str],
     recipes_producing: list[str],
     tx_producing: list[str],
+    random_tipped_darts: set[str],
 ) -> dict[str, object]:
     if class_name in OUTSIDE_CATALOG_PLAYABLE_17:
         meta = OUTSIDE_CATALOG_PLAYABLE_17[class_name]
@@ -1764,7 +1825,7 @@ def build_entry_acquisition(
         sources = []
         if hero_classes:
             sources.append(f"starting_inventory:{','.join(hero_classes)}")
-        for gc in gen_cats:
+        for gc in positive_gen_cats:
             sources.append(f"generator:{gc}")
         if recipes_producing:
             sources.append("alchemy_recipe")
@@ -1775,9 +1836,14 @@ def build_entry_acquisition(
             preconditions = "Drops from a previous run's hero bones pile for matching HeroClass."
             availability = "bones_remains"
         elif category == "tipped_dart":
-            sources = ["alchemy_or_tip:Dart+Seed", "shop:2_random_tipped_darts", *sources]
-            preconditions = "Crafted by tipping untipped Dart with matching Seed or bought in ShopRoom."
-            availability = "universal"
+            if class_name in random_tipped_darts:
+                sources = ["tip_dart:Dart+Seed", "shop:2_random_tipped_darts", *sources]
+                preconditions = "Crafted by tipping untipped Dart with matching Seed (Dart.AC_TIP -> TippedDart.getTipped) or rolled via TippedDart.randomTipped() in ShopRoom, Recycle, and ScrollOfTransmutation."
+                availability = "universal"
+            else:
+                sources = ["tip_dart:Dart+Rotberry$Seed", *sources]
+                preconditions = "Crafted only by tipping untipped Dart with Rotberry$Seed (Dart.AC_TIP -> TippedDart.getTipped); Rotberry$Seed has default_probs=0 in Generator.Category.SEED so RotDart never appears in ShopRoom, Recycle, or ScrollOfTransmutation."
+                availability = "quest_gated"
         elif category in ("brew_elixir", "spell"):
             preconditions = "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally."
             availability = "alchemy_only" if class_name != f"{PKG}items.spells.Alchemize" else "alchemy_or_shop"
@@ -1840,6 +1906,8 @@ def build_entry_behavior(
 
         if "actions" in note:
             actions = list(note["actions"])  # type: ignore[arg-type]
+            if "failure_or_cancel" in note:
+                failure_or_cancel = str(note["failure_or_cancel"])
         elif category == "melee_weapon":
             actions = ["DROP", "THROW", "EQUIP", "WEAPON_ABILITY"]
             passive_effects = ["Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."]
@@ -1854,7 +1922,23 @@ def build_entry_behavior(
             failure_or_cancel = "Consumes durability per throw until breaking; recoverable from targets/floor."
         elif category == "tipped_dart":
             actions = ["DROP", "THROW", "CLEAN"]
-            environment_effects = ["Applies seed-specific status or elemental effect on hit before reverting to Dart."]
+            if class_name == f"{PKG}items.weapon.missiles.darts.HolyDart":
+                environment_effects = [
+                    "Ally hit (same alignment): deals 0 damage, applies Bless (30 turns), and skips on-hit FX/enchants (HolyDart.java:44,59-62).",
+                    "UNDEAD/DEMONIC enemy hit: deals bonus NormalIntRange(10+scalingDepth/3, 20+scalingDepth/3) damage with ShadowParticle and burning SFX (HolyDart.java:64-67).",
+                    "Non-undead/non-demonic enemy hit: applies Bless (30 turns) on normal shots; suppressed when processingChargedShot is true, which also skips self-proc when defender == attacker (HolyDart.java:55-57,69-71).",
+                ]
+            elif class_name == f"{PKG}items.weapon.missiles.darts.HealingDart":
+                environment_effects = [
+                    "Ally hit (same alignment): deals 0 damage (skipping on-hit enchants), cures debuffs via PotionOfHealing.cure(), and applies Healing (0.5*HT+30 at 0.25/turn) (HealingDart.java:41,57-63).",
+                    "Enemy hit: normal shot also cures and applies Healing; Crossbow processingChargedShot skips both self (defender == attacker) and enemies (HealingDart.java:52-54).",
+                ]
+            elif class_name == f"{PKG}items.weapon.missiles.darts.RotDart":
+                environment_effects = [
+                    "Fixed 5 uses (durabilityPerUse = MAX_DURABILITY/5f); inflicts Corrosion (5t at scalingDepth/3 vs BOSS/MINIBOSS, 10t at scalingDepth vs normal targets; skips allies under Crossbow ChargedShot) (RotDart.java:41-55).",
+                ]
+            else:
+                environment_effects = ["Applies seed-specific status or elemental effect on hit (respecting Crossbow ChargedShot alignment guards) before reverting to Dart."]
             failure_or_cancel = "Reverts to untipped Dart after baseUses durability expires or on AC_CLEAN."
         elif category == "wand":
             actions = ["DROP", "THROW", "ZAP"]

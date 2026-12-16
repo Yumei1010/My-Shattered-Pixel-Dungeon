@@ -47,7 +47,7 @@ EXPECTED_COUNTS: dict[str, int] = {
     "recipe_classes": 41,
     "concrete_registered_recipes": 39,
     "abstract_recipes": 2,
-    "non_alchemy_transformations": 22,
+    "non_alchemy_transformations": 23,
     "equipment_modifiers": 48,
     "weapon_enchantments_and_curses": 27,
     "armor_glyphs_and_curses": 21,
@@ -192,7 +192,7 @@ EXPECTED_PROVENANCE_SOURCE_CATEGORIES: dict[str, str] = {
 VALID_TX_MECHANISMS: frozenset[str] = frozenset({
     "ScrollOfTransmutation", "Recycle", "world_element", "combat_exhaustion",
     "pickup", "npc_or_quest", "resurrection", "class_upgrade",
-    "holiday_consumption", "blessing",
+    "holiday_consumption", "blessing", "dart_tipping",
 })
 
 VALID_MODIFIER_RARITIES: frozenset[str] = frozenset({"common", "uncommon", "rare", "curse"})
@@ -684,10 +684,21 @@ def verify_catalog_data(
                 catalog_group_of_class[str(cls_name)] = gname
 
     gen_cats_of_class: dict[str, list[str]] = {}
+    positive_gen_by_cat: dict[str, list[str]] = {}
+    zero_prob_gen_cats_of_class: dict[str, set[str]] = {}
     for gc in snap_gen_cats:
         gname = str(gc["name"])
-        for cls_name in gc["classes"]:
-            gen_cats_of_class.setdefault(str(cls_name), []).append(gname)
+        classes = [str(c) for c in (gc.get("classes") or [])]
+        dprobs = gc.get("default_probs") or []
+        for cls_name in classes:
+            gen_cats_of_class.setdefault(cls_name, []).append(gname)
+        if dprobs and len(dprobs) == len(classes):
+            positive_gen_by_cat[gname] = [cls for cls, prob in zip(classes, dprobs) if float(prob) > 0.0]
+            for cls, prob in zip(classes, dprobs):
+                if float(prob) <= 0.0:
+                    zero_prob_gen_cats_of_class.setdefault(cls, set()).add(gname)
+        else:
+            positive_gen_by_cat[gname] = list(classes)
 
     # 3. Length & global duplicate ID checks
     expected_lengths = {
@@ -1082,10 +1093,12 @@ def verify_catalog_data(
 
     # 7. Non-alchemy transformations & symmetric acquisition cross-checks
     expected_tx_producing: dict[str, set[str]] = {c: set() for c in playable_classes}
+    tx_by_id: dict[str, dict[str, object]] = {}
     for idx, tx in enumerate(transformations):
         if not isinstance(tx, dict):
             continue
         tid = str(tx.get("id") or f"index[{idx}]")
+        tx_by_id[tid] = tx
         if tx.get("mechanism") not in VALID_TX_MECHANISMS:
             errors.append(_err("non_alchemy_transformations", tid, "mechanism", sorted(VALID_TX_MECHANISMS), tx.get("mechanism"), "invalid transformation mechanism"))
         if tx.get("p3_owner") not in P3_OWNERS:
@@ -1112,7 +1125,82 @@ def verify_catalog_data(
             else:
                 expected_tx_producing[ref_str].add(tid)
 
-    # Symmetric bidirectional check: recipes_producing & transformations_producing
+    # Weight-grounded random output pool verification (prevents prob-0 leaks into random outputs/shop)
+    snap_seed_to_dart = snap_static_maps.get("seed_to_tipped_dart", {})
+    snap_ep = snap_static_maps.get("exotic_potions", {})
+    snap_es = snap_static_maps.get("exotic_scrolls", {})
+    pos_seeds = sorted(set(positive_gen_by_cat.get("SEED", [])))
+    pos_potions = sorted(set(positive_gen_by_cat.get("POTION", [])))
+    pos_scrolls = sorted(set(positive_gen_by_cat.get("SCROLL", [])))
+    pos_stones = sorted(set(positive_gen_by_cat.get("STONE", [])))
+    pos_melee = sorted(
+        {c for tc in ("WEP_T1", "WEP_T2", "WEP_T3", "WEP_T4", "WEP_T5") for c in positive_gen_by_cat.get(tc, [])}
+    )
+    pos_missiles = sorted(
+        {c for tc in ("MIS_T1", "MIS_T2", "MIS_T3", "MIS_T4", "MIS_T5") for c in positive_gen_by_cat.get(tc, [])}
+    )
+    pos_artifacts = sorted(set(positive_gen_by_cat.get("ARTIFACT", [])))
+    all_rings = sorted(set(positive_gen_by_cat.get("RING", [])))
+    exp_random_tipped_darts = sorted(
+        {str(snap_seed_to_dart[s]) for s in pos_seeds if isinstance(snap_seed_to_dart, dict) and s in snap_seed_to_dart}
+    )
+    exp_recycle_outputs = sorted(
+        set(pos_potions)
+        | {str(snap_ep[p]) for p in pos_potions if isinstance(snap_ep, dict) and p in snap_ep}
+        | set(pos_scrolls)
+        | {str(snap_es[s]) for s in pos_scrolls if isinstance(snap_es, dict) and s in snap_es}
+        | set(pos_seeds)
+        | set(pos_stones)
+        | set(exp_random_tipped_darts)
+    )
+    expected_tx_outputs_exact: dict[str, list[str]] = {
+        "tx__transmute_seed": pos_seeds,
+        "tx__transmute_tipped_dart": exp_random_tipped_darts,
+        "tx__transmute_runestone": pos_stones,
+        "tx__recycle_consumable": exp_recycle_outputs,
+        "tx__transmute_melee_weapon": pos_melee,
+        "tx__transmute_missile_weapon": pos_missiles,
+        "tx__transmute_artifact": sorted(set(pos_artifacts) | set(all_rings)),
+        "tx__tip_dart": sorted(str(v) for v in snap_seed_to_dart.values()) if isinstance(snap_seed_to_dart, dict) else [],
+    }
+    for tid, exp_outs in expected_tx_outputs_exact.items():
+        tx_obj = tx_by_id.get(tid)
+        if tx_obj is None:
+            errors.append(_err("non_alchemy_transformations", tid, "id", "present", "missing", f"missing required transformation {tid!r}"))
+            continue
+        actual_outs = sorted(set(str(x) for x in (tx_obj.get("output_class_refs") or [])))
+        if actual_outs != exp_outs:
+            extra = sorted(set(actual_outs) - set(exp_outs))
+            missing = sorted(set(exp_outs) - set(actual_outs))
+            errors.append(
+                _err(
+                    "non_alchemy_transformations",
+                    tid,
+                    "output_class_refs",
+                    exp_outs,
+                    actual_outs,
+                    f"{tid} output_class_refs violates Generator default_probs / TippedDart.types (extra={extra}, missing={missing})",
+                )
+            )
+
+    tip_dart_tx = tx_by_id.get("tx__tip_dart")
+    if tip_dart_tx is not None and isinstance(snap_seed_to_dart, dict):
+        exp_tip_inputs = sorted({f"{PKG}items.weapon.missiles.darts.Dart"} | {str(k) for k in snap_seed_to_dart.keys()})
+        actual_tip_inputs = sorted(set(str(x) for x in (tip_dart_tx.get("input_class_refs") or [])))
+        if actual_tip_inputs != exp_tip_inputs:
+            errors.append(
+                _err(
+                    "non_alchemy_transformations",
+                    "tx__tip_dart",
+                    "input_class_refs",
+                    exp_tip_inputs,
+                    actual_tip_inputs,
+                    "tx__tip_dart input_class_refs must equal Dart + all 12 TippedDart.types seed keys",
+                )
+            )
+
+    # Symmetric bidirectional check: recipes_producing, transformations_producing & weight-grounded acquisition sources
+    exp_random_tipped_set = set(exp_random_tipped_darts)
     for entry in playable_entries:
         if not isinstance(entry, dict):
             continue
@@ -1131,6 +1219,46 @@ def verify_catalog_data(
         exp_tx_prod = expected_tx_producing.get(cls_str, set())
         if actual_tx_prod != exp_tx_prod:
             errors.append(_err("playable_entries", eid, "acquisition.transformations_producing", sorted(exp_tx_prod), sorted(actual_tx_prod), f"transformations_producing mismatch for {cls_str} (bidirectionality with non_alchemy_transformations.output_class_refs)"))
+
+        sources_list = acq.get("sources") if isinstance(acq.get("sources"), list) else []
+        sources_set = {str(s) for s in sources_list}
+        for zero_cat in sorted(zero_prob_gen_cats_of_class.get(cls_str, set())):
+            bad_gen_src = f"generator:{zero_cat}"
+            if bad_gen_src in sources_set:
+                errors.append(
+                    _err(
+                        "playable_entries",
+                        eid,
+                        "acquisition.sources",
+                        f"must not contain {bad_gen_src!r} (default_probs == 0)",
+                        sorted(sources_set),
+                        f"{eid} ({cls_str}) lists {bad_gen_src!r} despite default_probs == 0 in {zero_cat}",
+                    )
+                )
+        if entry.get("category") == "tipped_dart":
+            has_shop = "shop:2_random_tipped_darts" in sources_set
+            if cls_str in exp_random_tipped_set and not has_shop:
+                errors.append(
+                    _err(
+                        "playable_entries",
+                        eid,
+                        "acquisition.sources",
+                        "contains 'shop:2_random_tipped_darts'",
+                        sorted(sources_set),
+                        f"random-rollable TippedDart {eid} missing shop:2_random_tipped_darts source",
+                    )
+                )
+            elif cls_str not in exp_random_tipped_set and has_shop:
+                errors.append(
+                    _err(
+                        "playable_entries",
+                        eid,
+                        "acquisition.sources",
+                        "excludes 'shop:2_random_tipped_darts'",
+                        sorted(sources_set),
+                        f"non-random TippedDart {eid} ({cls_str}) must not list shop:2_random_tipped_darts (mapped seed has default_probs == 0)",
+                    )
+                )
 
     # 8. Equipment modifiers (48: 27 ENCHANTMENTS + 21 GLYPHS)
     seen_mod_classes: set[str] = set()
@@ -1409,8 +1537,11 @@ def main(argv: list[str] | None = None) -> int:
     mode_label = "skip-jvm" if args.skip_jvm else "double-JVM"
     print(
         f"Item & recipe catalog verification passed ({mode_label}: "
-        "372 classes = 287 Catalog + 17 outside + 68 excluded, 334 playable entries, "
-        "41 recipes, 22 transformations, 48 modifiers, 88 C# IDs)"
+        f"{EXPECTED_COUNTS['total_item_classes']} classes = {EXPECTED_COUNTS['catalog_playable_classes']} Catalog "
+        f"+ {EXPECTED_COUNTS['outside_catalog_playable_classes']} outside + {EXPECTED_COUNTS['excluded_classes']} excluded, "
+        f"{EXPECTED_COUNTS['playable_entries']} playable entries, {EXPECTED_COUNTS['recipe_classes']} recipes, "
+        f"{EXPECTED_COUNTS['non_alchemy_transformations']} transformations, {EXPECTED_COUNTS['equipment_modifiers']} modifiers, "
+        f"{EXPECTED_COUNTS['csharp_definition_ids']} C# IDs)"
     )
     return 0
 

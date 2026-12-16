@@ -10,11 +10,11 @@
 | --- | --- |
 | `ItemCatalogProbe.java` | 冻结的只读无头 Java 探针，内省 SPD 4.0.3 全部 372 个 `Item` 子类、41 个 `Recipe` 子类、6 个静态映射表、23 个 `Generator.Category` 表与 22 个 `Catalog` 分组 |
 | `probe-snapshot.json` | 冻结的双次 JVM 探针基线快照（310,306 字节，SHA-256 `ac63ed1988808c5a85af5f9e7241b624ed7d28229801f1c41c01fb73bd8901aa`） |
-| `catalog_metadata.py` | 静态、确定性的源码派生与项目契约元数据表（17 个 Catalog 外可游玩类、68 个排除项、8 个多态变体家族、14 个自定义配方规则、22 个非炼金转化、48 个附魔/铭文修饰器、88 个 `ItemDefinitionId.cs` 映射与 P3 归属规则） |
-| `catalog_builder.py` | 确定性生成 `item-catalog.json`（支持 `--check` 只读逐字节比对，不含时间戳与本地绝对路径） |
-| `item-catalog.json` | 规范机器可读物品与配方清单（372 类 = 287 `Catalog` + 17 `Catalog` 外 + 68 排除；+30 变体 = 334 条可游玩条目；41 配方；22 非炼金转化；48 修饰器；88 C# ID 映射） |
-| `verify_catalog.py` | 严格只读验证器：核对 `REF-01` 固定提交与 1,306 Java 树哈希、`ItemCatalogProbe.java` 哈希、依赖 JAR 哈希、双次独立 JVM 探针重放、`probe-snapshot.json` 哈希、双向引用完整性、68 项排除审计、88 项 C# ID 一对一映射及 `REF-03` 来源分类，并内置 `--report-json` 路径冲突/别名守卫 |
-| `test_catalog.py` | 离线 `unittest` 回归套件，覆盖 `P1-02-A` 全量校验、`P1-02-B` 三类注入篡改（删除产物、重复 ID、缺失/不匹配源码）、68 项排除审计、`REF-01` 错误 `HEAD`/树哈希、`REF-02` 双次 JVM 不一致、构建器 `--check` 与 `--report-json` 路径别名守卫 |
+| `catalog_metadata.py` | 静态、确定性的源码派生与项目契约元数据表（17 个 Catalog 外可游玩类、68 个排除项、8 个多态变体家族、14 个自定义配方规则、23 个非炼金转化含 `Dart+Seed` 涂毒飞镖、48 个附魔/铭文修饰器、88 个 `ItemDefinitionId.cs` 映射与 P3 归属规则） |
+| `catalog_builder.py` | 确定性生成 `item-catalog.json`（按 `Generator.Category` 实际正权重 `default_probs > 0` 与静态映射展开随机产出池，支持 `--check` 只读逐字节比对，不含时间戳与本地绝对路径） |
+| `item-catalog.json` | 规范机器可读物品与配方清单（372 类 = 287 `Catalog` + 17 `Catalog` 外 + 68 排除；+30 变体 = 334 条可游玩条目；41 配方；23 非炼金转化；48 修饰器；88 C# ID 映射） |
+| `verify_catalog.py` | 严格只读验证器：核对 `REF-01` 固定提交与 1,306 Java 树哈希、`ItemCatalogProbe.java` 哈希、依赖 JAR 哈希、双次独立 JVM 探针重放、`probe-snapshot.json` 哈希、双向引用完整性、权重驱动随机产出与商店来源语义、68 项排除审计、88 项 C# ID 一对一映射及 `REF-03` 来源分类，并内置 `--report-json` 路径冲突/别名守卫 |
+| `test_catalog.py` | 离线 `unittest` 回归套件，覆盖 `P1-02-A` 全量校验、零权重随机产出排除与 `Sungrass` 正例、`HolyDart`/`HealingDart` 行为分支、`P1-02-B` 三类注入篡改（删除产物、重复 ID、缺失/不匹配源码）、68 项排除审计、`REF-01` 错误 `HEAD`/树哈希、`REF-02` 双次 JVM 不一致、构建器 `--check` 与 `--report-json` 路径别名守卫 |
 | `README.md` | 本目录文件清单、使用方式、确定性检查与退出码说明 |
 
 ## 常用命令

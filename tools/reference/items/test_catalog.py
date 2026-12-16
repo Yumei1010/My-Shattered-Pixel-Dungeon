@@ -1072,5 +1072,192 @@ class ReportPathProtectionTests(_BaselineIntegrityMixin, unittest.TestCase):
             self.assertEqual(custom_cat.read_bytes(), original_cat_bytes)
 
 
+class RandomPoolAndDartBehaviorRegressionTests(_BaselineIntegrityMixin, unittest.TestCase):
+    """P1-02 R1 regressions: zero-weight random outputs, Sungrass positive controls, and TippedDart branches."""
+
+    def test_rotberry_and_rot_dart_excluded_from_random_pools_while_preserving_explicit_craft_and_sungrass(self) -> None:
+        catalog, _snapshot, _blobs, _csharp = _load_committed()
+        by_id = {e["id"]: e for e in catalog["playable_entries"]}  # type: ignore[index]
+        tx_by_id = {t["id"]: t for t in catalog["non_alchemy_transformations"]}  # type: ignore[index]
+
+        rotberry_cls = "com.shatteredpixel.shatteredpixeldungeon.plants.Rotberry$Seed"
+        rot_dart_cls = "com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.RotDart"
+        sungrass_cls = "com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass$Seed"
+        healing_dart_cls = "com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.HealingDart"
+
+        # Negative controls: Rotberry$Seed (default_probs == 0) cannot be randomly rolled.
+        seed_rotberry = by_id["seed_rotberry"]
+        self.assertNotIn("generator:SEED", seed_rotberry["acquisition"]["sources"])
+        self.assertNotIn("item_transformation", seed_rotberry["acquisition"]["sources"])
+        self.assertIn("quest_item:Wandmaker_Rotberry", seed_rotberry["acquisition"]["sources"])
+        self.assertEqual(seed_rotberry["acquisition"]["transformations_producing"], [])
+        self.assertIn(rotberry_cls, tx_by_id["tx__transmute_seed"]["input_class_refs"])
+        self.assertNotIn(rotberry_cls, tx_by_id["tx__transmute_seed"]["output_class_refs"])
+        self.assertIn(rotberry_cls, tx_by_id["tx__recycle_consumable"]["input_class_refs"])
+        self.assertNotIn(rotberry_cls, tx_by_id["tx__recycle_consumable"]["output_class_refs"])
+
+        # Negative controls: RotDart cannot be rolled in ShopRoom, Recycle, or ScrollOfTransmutation,
+        # but retains explicit manual tipping (Dart.AC_TIP -> TippedDart.getTipped via tx__tip_dart).
+        rot_dart = by_id["rot_dart"]
+        self.assertNotIn("shop:2_random_tipped_darts", rot_dart["acquisition"]["sources"])
+        self.assertIn("tip_dart:Dart+Rotberry$Seed", rot_dart["acquisition"]["sources"])
+        self.assertEqual(rot_dart["acquisition"]["transformations_producing"], ["tx__tip_dart"])
+        self.assertIn(rot_dart_cls, tx_by_id["tx__tip_dart"]["output_class_refs"])
+        self.assertIn(rotberry_cls, tx_by_id["tx__tip_dart"]["input_class_refs"])
+        self.assertIn(rot_dart_cls, tx_by_id["tx__transmute_tipped_dart"]["input_class_refs"])
+        self.assertNotIn(rot_dart_cls, tx_by_id["tx__transmute_tipped_dart"]["output_class_refs"])
+        self.assertIn(rot_dart_cls, tx_by_id["tx__recycle_consumable"]["input_class_refs"])
+        self.assertNotIn(rot_dart_cls, tx_by_id["tx__recycle_consumable"]["output_class_refs"])
+
+        # Other prob-0 consumables are likewise excluded from random Recycle / Transmute outputs & generator:* sources.
+        for prob0_id, forbidden_gen in (
+            ("potion_strength", "generator:POTION"),
+            ("scroll_upgrade", "generator:SCROLL"),
+            ("stone_of_enchantment", "generator:STONE"),
+            ("stone_of_augmentation", "generator:STONE"),
+            ("mages_staff", "generator:WEP_T1"),
+            ("dart", "generator:MIS_T1"),
+            ("mystery_meat", "generator:FOOD"),
+        ):
+            with self.subTest(prob0_id=prob0_id):
+                entry = by_id[prob0_id]
+                self.assertNotIn(forbidden_gen, entry["acquisition"]["sources"])
+                self.assertNotIn("tx__recycle_consumable", entry["acquisition"]["transformations_producing"])
+                self.assertNotIn(entry["class_name"], tx_by_id["tx__recycle_consumable"]["output_class_refs"])
+        self.assertNotIn("tx__recycle_consumable", by_id["potion_of_mastery"]["acquisition"]["transformations_producing"])
+        self.assertNotIn("tx__recycle_consumable", by_id["scroll_of_enchantment"]["acquisition"]["transformations_producing"])
+        self.assertNotIn("tx__transmute_runestone", by_id["stone_of_enchantment"]["acquisition"]["transformations_producing"])
+        self.assertNotIn("tx__transmute_runestone", by_id["stone_of_augmentation"]["acquisition"]["transformations_producing"])
+
+        # Positive controls (Sungrass$Seed & HealingDart): normal positive-weight sources must remain intact.
+        seed_sungrass = by_id["seed_sungrass"]
+        self.assertIn("generator:SEED", seed_sungrass["acquisition"]["sources"])
+        self.assertIn("item_transformation", seed_sungrass["acquisition"]["sources"])
+        self.assertEqual(
+            seed_sungrass["acquisition"]["transformations_producing"],
+            ["tx__recycle_consumable", "tx__transmute_seed"],
+        )
+        self.assertIn(sungrass_cls, tx_by_id["tx__transmute_seed"]["output_class_refs"])
+        self.assertIn(sungrass_cls, tx_by_id["tx__recycle_consumable"]["output_class_refs"])
+
+        healing_dart = by_id["healing_dart"]
+        self.assertIn("tip_dart:Dart+Seed", healing_dart["acquisition"]["sources"])
+        self.assertIn("shop:2_random_tipped_darts", healing_dart["acquisition"]["sources"])
+        self.assertEqual(
+            healing_dart["acquisition"]["transformations_producing"],
+            ["tx__recycle_consumable", "tx__tip_dart", "tx__transmute_tipped_dart"],
+        )
+        self.assertIn(healing_dart_cls, tx_by_id["tx__transmute_tipped_dart"]["output_class_refs"])
+        self.assertIn(healing_dart_cls, tx_by_id["tx__recycle_consumable"]["output_class_refs"])
+        self.assertIn(healing_dart_cls, tx_by_id["tx__tip_dart"]["output_class_refs"])
+
+        # Exact positive-weight pool sizes from SPD v4.0.3 Generator default_probs.
+        self.assertEqual(len(tx_by_id["tx__transmute_seed"]["output_class_refs"]), 11)
+        self.assertEqual(len(tx_by_id["tx__transmute_tipped_dart"]["output_class_refs"]), 11)
+        self.assertEqual(len(tx_by_id["tx__transmute_runestone"]["output_class_refs"]), 10)
+        self.assertEqual(len(tx_by_id["tx__recycle_consumable"]["input_class_refs"]), 84)
+        self.assertEqual(len(tx_by_id["tx__recycle_consumable"]["output_class_refs"]), 76)
+        self.assertEqual(len(tx_by_id["tx__tip_dart"]["output_class_refs"]), 12)
+
+    def test_verifier_rejects_prob0_random_output_and_shop_leaks_and_sungrass_source_loss(self) -> None:
+        base_catalog, snapshot, blobs, csharp_parsed = _load_committed()
+        rotberry_cls = "com.shatteredpixel.shatteredpixeldungeon.plants.Rotberry$Seed"
+        rot_dart_cls = "com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.RotDart"
+        sungrass_cls = "com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass$Seed"
+
+        # 1. Re-inject Rotberry$Seed into tx__transmute_seed output -> verifier must catch it.
+        c1 = copy.deepcopy(base_catalog)
+        for tx in c1["non_alchemy_transformations"]:  # type: ignore[index]
+            if tx["id"] == "tx__transmute_seed":
+                tx["output_class_refs"] = sorted(set(tx["output_class_refs"]) | {rotberry_cls})
+        for e in c1["playable_entries"]:  # type: ignore[index]
+            if e["id"] == "seed_rotberry":
+                e["acquisition"]["transformations_producing"] = ["tx__transmute_seed"]
+        errs1 = verify_catalog_data(c1, snapshot, blobs, csharp_parsed)
+        self.assertTrue(
+            any(err["id"] == "tx__transmute_seed" and err["field"] == "output_class_refs" for err in errs1),
+            f"Expected tx__transmute_seed output_class_refs error, got {errs1}",
+        )
+
+        # 2. Re-inject RotDart into ShopRoom random stock -> verifier must catch it.
+        c2 = copy.deepcopy(base_catalog)
+        for e in c2["playable_entries"]:  # type: ignore[index]
+            if e["id"] == "rot_dart":
+                e["acquisition"]["sources"].append("shop:2_random_tipped_darts")
+        errs2 = verify_catalog_data(c2, snapshot, blobs, csharp_parsed)
+        self.assertTrue(
+            any(err["id"] == "rot_dart" and err["field"] == "acquisition.sources" for err in errs2),
+            f"Expected rot_dart shop source error, got {errs2}",
+        )
+
+        # 3. Re-inject RotDart into tx__recycle_consumable -> verifier must catch it.
+        c3 = copy.deepcopy(base_catalog)
+        for tx in c3["non_alchemy_transformations"]:  # type: ignore[index]
+            if tx["id"] == "tx__recycle_consumable":
+                tx["output_class_refs"] = sorted(set(tx["output_class_refs"]) | {rot_dart_cls})
+        for e in c3["playable_entries"]:  # type: ignore[index]
+            if e["id"] == "rot_dart":
+                e["acquisition"]["transformations_producing"] = sorted(
+                    set(e["acquisition"]["transformations_producing"]) | {"tx__recycle_consumable"}
+                )
+        errs3 = verify_catalog_data(c3, snapshot, blobs, csharp_parsed)
+        self.assertTrue(
+            any(err["id"] == "tx__recycle_consumable" and err["field"] == "output_class_refs" for err in errs3),
+            f"Expected tx__recycle_consumable output_class_refs error, got {errs3}",
+        )
+
+        # 4. Re-inject generator:SEED into prob-0 seed_rotberry -> verifier must catch it.
+        c4 = copy.deepcopy(base_catalog)
+        for e in c4["playable_entries"]:  # type: ignore[index]
+            if e["id"] == "seed_rotberry":
+                e["acquisition"]["sources"].append("generator:SEED")
+        errs4 = verify_catalog_data(c4, snapshot, blobs, csharp_parsed)
+        self.assertTrue(
+            any(err["id"] == "seed_rotberry" and err["field"] == "acquisition.sources" for err in errs4),
+            f"Expected seed_rotberry generator:SEED error, got {errs4}",
+        )
+
+        # 5. Drop Sungrass$Seed from tx__transmute_seed or drop shop source from healing_dart -> verifier must catch it.
+        c5 = copy.deepcopy(base_catalog)
+        for tx in c5["non_alchemy_transformations"]:  # type: ignore[index]
+            if tx["id"] == "tx__transmute_seed":
+                tx["output_class_refs"] = [x for x in tx["output_class_refs"] if x != sungrass_cls]
+        for e in c5["playable_entries"]:  # type: ignore[index]
+            if e["id"] == "seed_sungrass":
+                e["acquisition"]["transformations_producing"] = [
+                    t for t in e["acquisition"]["transformations_producing"] if t != "tx__transmute_seed"
+                ]
+            if e["id"] == "healing_dart":
+                e["acquisition"]["sources"] = [
+                    s for s in e["acquisition"]["sources"] if s != "shop:2_random_tipped_darts"
+                ]
+        errs5 = verify_catalog_data(c5, snapshot, blobs, csharp_parsed)
+        self.assertTrue(
+            any(err["id"] == "tx__transmute_seed" and err["field"] == "output_class_refs" for err in errs5),
+            f"Expected Sungrass removal error, got {errs5}",
+        )
+        self.assertTrue(
+            any(err["id"] == "healing_dart" and err["field"] == "acquisition.sources" for err in errs5),
+            f"Expected healing_dart missing shop source error, got {errs5}",
+        )
+
+    def test_holy_dart_and_healing_dart_behavior_branches_match_upstream_source(self) -> None:
+        catalog, _snapshot, _blobs, _csharp = _load_committed()
+        by_id = {e["id"]: e for e in catalog["playable_entries"]}  # type: ignore[index]
+
+        # HolyDart.java:41-74: ally 0 dmg + Bless; UNDEAD/DEMONIC bonus dmg; other enemy Bless only when !processingChargedShot; self skip on ChargedShot.
+        holy = by_id["holy_dart"]["behavior"]
+        holy_text = holy["summary"] + "\n" + "\n".join(holy["environment_effects"])
+        for token in ("0 damage", "Bless", "UNDEAD/DEMONIC", "10+scalingDepth/3", "20+scalingDepth/3", "ChargedShot", "defender == attacker"):
+            self.assertIn(token, holy_text, f"HolyDart behavior missing upstream branch detail {token!r}")
+
+        # HealingDart.java:39-66: ally 0 dmg; PotionOfHealing.cure + Healing(0.5*HT+30); ChargedShot skips self/enemies; no anti-undead damage.
+        healing = by_id["healing_dart"]["behavior"]
+        healing_text = healing["summary"] + "\n" + "\n".join(healing["environment_effects"])
+        for token in ("0 damage", "PotionOfHealing.cure()", "0.5*HT+30", "ChargedShot"):
+            self.assertIn(token, healing_text, f"HealingDart behavior missing upstream branch detail {token!r}")
+        self.assertNotIn("anti-undead", healing_text.lower())
+
+
 if __name__ == "__main__":
     unittest.main()
