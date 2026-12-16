@@ -358,6 +358,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 Depth = f.FloorId.Depth,
                 Branch = f.FloorId.Branch,
                 FloorSeed = f.FloorSeed,
+                Generation = f.Generation,
                 Width = f.Size.Width,
                 Height = f.Size.Height,
                 EntranceCell = f.EntranceCell,

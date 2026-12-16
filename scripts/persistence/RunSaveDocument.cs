@@ -210,6 +210,7 @@ public sealed record FloorSaveDto
 {
     public int Depth { get; init; }
     public int Branch { get; init; }
+    public world.generation.SewerGenerationState? Generation { get; init; }
     public long FloorSeed { get; init; }
     public int Width { get; init; }
     public int Height { get; init; }

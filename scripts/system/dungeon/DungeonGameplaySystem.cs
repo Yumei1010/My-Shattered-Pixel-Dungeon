@@ -2136,12 +2136,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     {
         var rootSeed = randomModel.RootSeed
                        ?? throw new InvalidOperationException("RandomModel does not have an active RootSeed.");
-        var data = SewerFloorGenerator.Generate(rootSeed, depth);
+        var previous = depth > 1 && dungeon.TryGetFloor(depth - 1, out var prior) ? prior.Generation : null;
+        var data = SewerFloorGenerator.GenerateNext(rootSeed, depth, previous);
         var state = new FloorRuntimeState
         {
             FloorId = FloorId.Create(depth, branch: 0),
             Depth = depth,
             FloorSeed = data.FloorSeed,
+            Generation = data.Generation,
             Size = data.Size,
             Terrain = [.. data.Terrain],
             TileVariance = [.. data.TileVariance],

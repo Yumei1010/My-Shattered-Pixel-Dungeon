@@ -394,6 +394,15 @@ public static class RunSaveCodec
             if (!seenFloors.Add(floorId))
                 return FailValidation($"Duplicate floor entry detected for {floorId}.");
 
+            if (floorId.Branch == 0 && floorId.Depth <= 5)
+            {
+                if (floorDto.Generation?.IsValid(floorId.Depth) != true ||
+                    floorDto.FloorSeed != FloorSeedRules.ForFloor(Convert.ToInt64(randomState.RootSeedHex, 16), floorId))
+                    return FailValidation($"Floor {floorId} has invalid generation state or seed.");
+            }
+            else if (floorDto.Generation is not null)
+                return FailValidation($"Unexpected sewer generation state for floor {floorId}.");
+
             if (floorDto.Width is <= 0 or > 256 || floorDto.Height is <= 0 or > 256)
                 return FailValidation($"Floor {floorId} has invalid GridSize ({floorDto.Width}x{floorDto.Height}).");
 
@@ -432,6 +441,7 @@ public static class RunSaveCodec
                 FloorId = floorId,
                 Depth = floorId.Depth,
                 FloorSeed = floorDto.FloorSeed,
+                Generation = floorDto.Generation,
                 Size = size,
                 Terrain = terrain,
                 TileVariance = [.. floorDto.TileVariance],

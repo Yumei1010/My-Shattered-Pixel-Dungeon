@@ -201,7 +201,7 @@ public sealed class RunPersistenceTests : IDisposable
             var current = dungeon.CurrentFloor;
             var resized = new FloorRuntimeState
             {
-                FloorId = current.FloorId, Depth = current.Depth, FloorSeed = current.FloorSeed,
+                FloorId = current.FloorId, Depth = current.Depth, FloorSeed = current.FloorSeed, Generation = current.Generation,
                 Size = size, Terrain = terrain, TileVariance = variance,
                 EntranceCell = entrance, ExitCell = exit, Visibility = visibility
             };
@@ -336,6 +336,19 @@ public sealed class RunPersistenceTests : IDisposable
             Assert.Equal(branchFloorSeed, branchRestored.FloorSeed);
             Assert.NotEqual(mainRestored.FloorSeed, branchRestored.FloorSeed);
             Assert.True(branchRestored.Visibility.IsMapped(branchRestored.EntranceCell));
+
+            var expected = SewerFloorGenerator.Generate(424242L, 2);
+            restoredDungeon.Hero!.Cell = mainRestored.ExitCell;
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Descend()));
+            var second = restoredDungeon.CurrentFloor;
+            Assert.Equal(2, second.Depth);
+            Assert.Equal(System.Text.Json.JsonSerializer.Serialize(expected.Generation),
+                System.Text.Json.JsonSerializer.Serialize(second.Generation));
+            Assert.Equal(expected.Terrain.ToArray(), second.Terrain.ToArray());
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Ascend()));
+            Assert.Same(mainRestored, restoredDungeon.CurrentFloor);
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Descend()));
+            Assert.Same(second, restoredDungeon.CurrentFloor);
         }
         finally
         {
@@ -396,6 +409,9 @@ public sealed class RunPersistenceTests : IDisposable
         Assert.Equal(SaveErrorCode.CorruptedFormat, corrupt.ErrorCode);
 
         var validJson = await File.ReadAllTextAsync(goodStore.GetPrimaryPath("slot_1"));
+        var legacy = JsonNode.Parse(validJson)!.AsObject();
+        legacy["schemaVersion"] = 5;
+        Assert.Equal(SaveErrorCode.UnsupportedSchemaVersion, RunSaveCodec.DeserializeAndValidate(legacy.ToJsonString()).ErrorCode);
         var badSchemaNode = JsonNode.Parse(validJson)!.AsObject();
         badSchemaNode["schemaVersion"] = 999;
         await File.WriteAllTextAsync(goodStore.GetPrimaryPath("bad_schema"), badSchemaNode.ToJsonString());
@@ -430,6 +446,17 @@ public sealed class RunPersistenceTests : IDisposable
         {
             await archA.DestroyAsync();
         }
+
+        var wrongSeed = JsonNode.Parse(baseJson)!.AsObject();
+        wrongSeed["dungeon"]!["floors"]![0]!["floorSeed"] = 0;
+        AssertValidationRejected(wrongSeed.ToJsonString());
+        var corruptDeck = JsonNode.Parse(baseJson)!.AsObject();
+        var specials = corruptDeck["dungeon"]!["floors"]![0]!["generation"]!["deck"]!["specials"]!.AsArray();
+        specials[0] = specials[1]!.DeepClone();
+        AssertValidationRejected(corruptDeck.ToJsonString());
+        var missingGeneration = JsonNode.Parse(baseJson)!.AsObject();
+        missingGeneration["dungeon"]!["floors"]![0]!["generation"] = null;
+        AssertValidationRejected(missingGeneration.ToJsonString());
 
         // 1. 重复 (Depth, Branch) 楼层
         var dupFloor = JsonNode.Parse(baseJson)!.AsObject();

@@ -324,7 +324,7 @@ public sealed class IdentificationQuickSlotsAndPersistenceV5Tests : IDisposable
     }
 
     [Fact]
-    public async Task Persistence04_SchemaV5Roundtrip_AndStrictValidationRejection()
+    public async Task Persistence04_CurrentSchemaRoundtrip_AndStrictValidationRejection()
     {
         var store = new AtomicFileRunSaveStore(_tempDir);
         DungeonViewSnapshot? snapshotBeforeSave = null;
@@ -383,9 +383,9 @@ public sealed class IdentificationQuickSlotsAndPersistenceV5Tests : IDisposable
             await archA.DestroyAsync();
         }
 
-        // 校验落盘版本为 Schema v5 + spd-v4.0.3-m3-v4
+        // 校验落盘版本为 Schema v6 + spd-v4.0.3-m3-v4
         var docNode = JsonNode.Parse(savedJson)!.AsObject();
-        Assert.Equal(5, docNode["schemaVersion"]!.GetValue<int>());
+        Assert.Equal(6, docNode["schemaVersion"]!.GetValue<int>());
         Assert.Equal("spd-v4.0.3-m3-v4", docNode["ruleVersion"]!.GetValue<string>());
 
         // 跨架构完整读档，HeroSnapshot（含双戒指、有效力量、法杖充能、7 快捷槽）与 36 项识别表逐项一致！
