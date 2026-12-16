@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-16 · dev@f0b0ef0 · [P2-01](submissions/P2-01.md) Submitted。Codex 自测 75 条源码推导样本、24 个天赋档位、15 种生物属性和 6 项反向测试，待独立复核。
+
 2026-12-16 · dev@7f0eb5c · [P1-07 R1](../acceptance/reports/P1-07.md) Accepted。用户指定 Codex 单人复验，无第二位验收人。708 项托管回归与 132 项专项复验通过。
 
 2026-12-16 · dev@e72b39c · [P1-07](submissions/P1-07.md) Submitted。Codex 自测 708 项托管回归、双 JVM 重放及根种子 0 的第五层新局与读档对照通过，待独立复验。
