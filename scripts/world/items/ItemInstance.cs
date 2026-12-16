@@ -23,6 +23,18 @@ public sealed class ItemInstance
 
     public ItemDefinition Definition => ItemCatalog.Get(DefinitionId);
 
+    public static ItemInstance Create(int itemId, string definitionId, int quantity, int level,
+        bool identified, bool cursed)
+    {
+        var item = new ItemInstance
+        {
+            ItemId = itemId, DefinitionId = definitionId, Quantity = quantity,
+            Level = level, Identified = identified, Cursed = cursed
+        };
+        item.InitializeMagicState();
+        return item;
+    }
+
     public void InitializeMagicState()
     {
         var def = Definition;

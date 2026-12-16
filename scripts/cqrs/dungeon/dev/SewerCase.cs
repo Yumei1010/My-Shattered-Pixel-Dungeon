@@ -1,0 +1,73 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
+
+namespace MyShatteredPixelDungeon.scripts.cqrs.dungeon.dev;
+
+public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", int HeroLevel = 1,
+    string? Id = null, string Placement = "backpack", int Quantity = 1, int Level = 0,
+    bool? Identified = null, bool Cursed = false, int? Charges = null,
+    int? Target = null, TerrainType? Terrain = null, string Action = "wait", int? TargetItem = null)
+{
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Strict)
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter<TerrainType>(allowIntegerValues: false) }
+    };
+
+    public static SewerCase Parse(string json) =>
+        JsonSerializer.Deserialize<SewerCase>(json, Options) ?? throw new JsonException("Missing case.");
+
+    public string ToJson() => JsonSerializer.Serialize(this, Options);
+
+    private static readonly Lazy<Dictionary<string, bool>> Catalog = new(() =>
+    {
+        using var stream = typeof(SewerCase).Assembly.GetManifestResourceStream("SewerLab.Catalog")
+            ?? throw new InvalidOperationException("Missing P1-02 catalog.");
+        using var catalog = JsonDocument.Parse(stream);
+        var mapped = catalog.RootElement.GetProperty("csharp_definition_mappings").EnumerateArray()
+            .Select(row => row.GetProperty("id").GetString()!).ToHashSet(StringComparer.Ordinal);
+        return catalog.RootElement.GetProperty("playable_entries").EnumerateArray()
+            .ToDictionary(row => row.GetProperty("id").GetString()!, row => mapped.Contains(row.GetProperty("id").GetString()!));
+    });
+
+    internal void Validate()
+    {
+        if (Depth is < 1 or > 5 || HeroLevel is < 1 or > 30 || Holder != HeroClassProfiles.GetOrDefault(Holder).Id)
+            throw new ArgumentException("Invalid sewer depth, hero level or holder.");
+        if (Placement is not ("before" or "equipped" or "backpack" or "ground") ||
+            Action is not ("wait" or "equip" or "use" or "throw" or "zap" or "move" or "drop" or "none") ||
+            Target is < 0 || TargetItem is <= 0 || TargetItem.HasValue && Action != "use" ||
+            Terrain is not (null or TerrainType.Empty or TerrainType.Grass or TerrainType.Water))
+            throw new ArgumentException("Invalid placement, action, target or terrain.");
+        if (Id is null)
+        {
+            if (Placement != "backpack" || Quantity != 1 || Level != 0 || Identified.HasValue || Cursed ||
+                Charges.HasValue || Action is not ("wait" or "move" or "none"))
+                throw new ArgumentException("Missing item ID.");
+            return;
+        }
+        if (!Catalog.Value.TryGetValue(Id, out var mapped))
+            throw new ArgumentException($"Unknown catalog ID: {Id}.");
+        if (!mapped || !ItemCatalog.TryGet(Id, out var def))
+            throw new NotSupportedException($"Unimplemented catalog ID: {Id}.");
+        if (Placement == "equipped" && def.Category is not (ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Ring) ||
+            Quantity is < 1 or > 999 || Quantity > 1 && !def.Stackable ||
+            Level is < 0 or > 30 || Level != 0 && !def.Upgradable ||
+            Charges is { } count && (def.Category != ItemCategory.Wand || count < 0 ||
+                count > WandAndRingRules.ComputeWandMaxCharges(def, Level)) ||
+            Placement == "ground" && Action is not ("wait" or "move" or "none"))
+            throw new ArgumentException($"Invalid item state or action for {Id}.");
+    }
+
+    internal ItemInstance Create(int instanceId)
+    {
+        var item = ItemInstance.Create(instanceId, Id!, Quantity, Level,
+            Identified ?? ItemCatalog.Get(Id!).DefaultIdentified, Cursed);
+        if (Charges.HasValue) item.CurCharges = Charges.Value;
+        return item;
+    }
+}

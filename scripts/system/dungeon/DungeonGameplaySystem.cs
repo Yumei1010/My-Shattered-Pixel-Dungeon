@@ -44,7 +44,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     {
     }
 
-    public async Task EnterDungeonAsync(RunRequestContext context, string heroClassId, CancellationToken cancellationToken = default)
+    public Task EnterDungeonAsync(RunRequestContext context, string heroClassId, CancellationToken cancellationToken = default) =>
+        EnterDungeonCoreAsync(context, heroClassId, cancellationToken, null);
+
+    private async Task EnterDungeonCoreAsync(RunRequestContext context, string heroClassId,
+        CancellationToken cancellationToken, Func<HeroBelongingsState, int>? prepareLoadout)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = RequireSession();
@@ -85,10 +89,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 scope.EnterStage("generate_sewer_depth_1");
                 var profile = HeroClassProfiles.GetOrDefault(heroClassId);
                 var belongings = new HeroBelongingsState();
+                int firstFloorItemId = prepareLoadout?.Invoke(belongings) ?? 1;
                 var data = SewerFloorGenerator.GenerateFirst(randomModel.RootSeed!.Value, belongings.Identification, profile.Id);
                 var (floor, nextStarterItemId, nextActorId) = BuildFloorRuntimeState(
-                    data, simModel.Now, 1, actorModel.NextActorIdValue);
-                belongings.InitializeStarterEquipment(profile.Id, () => checked(nextStarterItemId++));
+                    data, simModel.Now, firstFloorItemId, actorModel.NextActorIdValue);
+                if (prepareLoadout is null)
+                    belongings.InitializeStarterEquipment(profile.Id, () => checked(nextStarterItemId++));
                 var hero = new HeroState
                 {
                     ActorId = ActorId.Create(nextActorId),
@@ -2381,16 +2387,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         foreach (var itemSpec in data.GroundItems)
         {
-            var inst = new ItemInstance
-            {
-                ItemId = AllocFloorItemId(),
-                DefinitionId = itemSpec.ResolvedDefinitionId,
-                Quantity = itemSpec.Quantity,
-                Level = itemSpec.Level,
-                Identified = itemSpec.Identified,
-                Cursed = itemSpec.Cursed
-            };
-            inst.InitializeMagicState();
+            var inst = ItemInstance.Create(AllocFloorItemId(), itemSpec.ResolvedDefinitionId,
+                itemSpec.Quantity, itemSpec.Level, itemSpec.Identified, itemSpec.Cursed);
             state.Items.Add(GroundItemState.FromItemInstance(inst, itemSpec.Cell));
         }
 

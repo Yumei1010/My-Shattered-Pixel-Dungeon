@@ -14,4 +14,10 @@
     <PackageReference Include="GeWuYou.GFramework.Godot" Version="0.7.1" />
     <PackageReference Include="GeWuYou.GFramework.Core.SourceGenerators" Version="0.7.1" />
   </ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <EmbeddedResource Include="tools/reference/items/item-catalog.json" LogicalName="SewerLab.Catalog" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+    <Compile Remove="scripts/ui/dev/sewer_lab/**/*.cs;scripts/cqrs/dungeon/dev/**/*.cs;scripts/system/dungeon/DungeonGameplaySystem.SewerLab.cs" />
+  </ItemGroup>
 </Project>

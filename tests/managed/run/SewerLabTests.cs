@@ -1,0 +1,205 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.events;
+using MyShatteredPixelDungeon.scripts.cqrs.run;
+using MyShatteredPixelDungeon.scripts.cqrs.run.command;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.model.random;
+using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
+#if DEBUG
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.dev;
+using MyShatteredPixelDungeon.scripts.ui.dev.sewer_lab;
+#endif
+
+namespace MyShatteredPixelDungeon.Tests.run;
+
+public sealed class SewerLabTests
+{
+    private const long Seed = 20260505;
+
+    [Fact]
+    public async Task B_DisabledProductionRun()
+    {
+        var assembly = typeof(ItemCatalog).Assembly;
+#if !DEBUG
+        Assert.Null(assembly.GetType("MyShatteredPixelDungeon.scripts.cqrs.dungeon.dev.SewerCase"));
+        Assert.Null(assembly.GetType("MyShatteredPixelDungeon.scripts.ui.dev.sewer_lab.SewerLab"));
+        Assert.Null(assembly.GetType("MyShatteredPixelDungeon.scripts.ui.dev.sewer_lab.SewerLab+PrepareCommand"));
+        Assert.DoesNotContain("SewerLab.Catalog", assembly.GetManifestResourceNames());
+#endif
+        var normal = AtomicFileRunSaveStore.CreateDefault().RootDirectory;
+#if DEBUG
+        var control = await Replay(new(Seed, 1));
+        var injected = await Replay(new(Seed, 1, Id: "armor_plate", Placement: "before"));
+#endif
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: Seed));
+            var run = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(run, RequestId.NewId());
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), HeroIntent.Wait()));
+            var snapshot = ctx.GetModel<DungeonModel>()!.BuildViewSnapshot();
+            var rng = ctx.GetModel<RandomModel>()!.CaptureForSave(run);
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                snapshot.Terrain, snapshot.KnownItems, snapshot.Hero.Backpack, snapshot.FloorSeed,
+                rng, Next = ctx.GetModel<RandomModel>()!.NextInt(run)
+            });
+#if DEBUG
+            Assert.Equal(snapshot.Terrain.ToArray(), control.Snapshot.Terrain.ToArray());
+            Assert.Equal(snapshot.Hero.Backpack.ToArray(), control.Snapshot.Hero.Backpack.ToArray());
+            Assert.Equal(rng, control.Random);
+            Assert.Equal(rng, injected.Random);
+            Assert.Equal(snapshot.Terrain.ToArray(), injected.Snapshot.Terrain.ToArray());
+#endif
+            Assert.Equal(normal, AtomicFileRunSaveStore.CreateDefault().RootDirectory);
+            var hash = Convert.ToHexString(SHA256.HashData(bytes));
+            Assert.Equal("6FC80AC042FE491C104CA3BE2AEBADEF43423C920DAA33756F9C2A8A05298D63", hash);
+        }
+        finally { await arch.DestroyAsync(); }
+    }
+
+#if DEBUG
+    private static async Task<SewerResult> Replay(SewerCase plan)
+    {
+        var result = await SewerLab.ReplayAsync(plan);
+        Assert.NotEqual(AtomicFileRunSaveStore.CreateDefault().RootDirectory, result.Directory);
+        Assert.Equal(plan, SewerCase.Parse(await File.ReadAllTextAsync(Path.Combine(result.Directory, "case.json"))));
+        var arch = RunTestArchitecture.CreateWithProductionModule(new AtomicFileRunSaveStore(result.Directory));
+        await arch.InitializeAsync();
+        try
+        {
+            RunLoadCompletedEvent? loaded = null;
+            arch.Context.RegisterEvent<RunLoadCompletedEvent>(e => loaded = e);
+            await arch.Context.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId(), "sewer"));
+            Assert.NotNull(loaded);
+            Assert.True(loaded.Success, loaded.DiagnosticMessage);
+            Assert.Equal(plan.Depth, loaded.Snapshot!.Depth);
+            Assert.Equal(result.Snapshot.KnownItems.ToArray(), loaded.Snapshot.KnownItems.ToArray());
+            Assert.Equal(result.Snapshot.Hero.EquippedArmor, loaded.Snapshot.Hero.EquippedArmor);
+            Assert.Equal(result.Random, arch.Context.GetModel<RandomModel>()!.CaptureForSave(loaded.RunId!.Value));
+            Assert.Equal(result.Snapshot.Hero.Backpack.ToArray(), loaded.Snapshot.Hero.Backpack.ToArray());
+            Assert.Equal(result.Snapshot.Terrain.ToArray(), loaded.Snapshot.Terrain.ToArray());
+            return result;
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+            Directory.Delete(result.Directory, true);
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public async Task A_ConsumeAndReplay(int depth)
+    {
+        var plan = new SewerCase(Seed, depth, Id: "potion_strength", Quantity: 2, HeroLevel: 7,
+            Terrain: TerrainType.Water, Action: "use");
+        var a = await Replay(plan);
+        var b = await Replay(SewerCase.Parse(plan.ToJson()));
+        Assert.Equal(7, a.Snapshot.Hero.Level);
+        Assert.Equal(11, a.Snapshot.Hero.Strength);
+        Assert.Equal(1, a.Snapshot.Hero.StrengthPotions);
+        Assert.Equal(TerrainType.Water, a.Snapshot.Terrain[a.Target]);
+        Assert.True(a.Action!.TimeConsumed);
+        Assert.Equal(a.Random, b.Random);
+        Assert.Equal(a.Target, b.Target);
+        Assert.Equal(a.Snapshot.Hero.Backpack.ToArray(), b.Snapshot.Hero.Backpack.ToArray());
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public async Task A_PreEquippedAndGroundPickup(int depth)
+    {
+        var equipped = await Replay(new(Seed, depth, "mage", 5, "armor_plate", "equipped",
+            Level: 3, Cursed: true, Identified: true));
+        Assert.Equal("mage", equipped.Snapshot.Hero.HeroClassId);
+        Assert.True(equipped.Snapshot.Hero.EquippedArmor is { Level: 3, Cursed: true, Identified: true });
+        var pickup = await Replay(new(Seed, depth, Id: "wand_magic_missile", Placement: "ground",
+            Charges: 0, Action: "move"));
+        Assert.Equal(pickup.Target, pickup.Snapshot.Hero.Cell);
+        Assert.Contains(pickup.Snapshot.Hero.Backpack, i => i.ItemId == pickup.Item && i.CurCharges == 0);
+    }
+
+    [Fact]
+    public async Task A_MergedStackAndEquip()
+    {
+        var stack = await Replay(new(Seed, 2, Id: "ration", Quantity: 3, Action: "drop"));
+        Assert.Equal(3, stack.Snapshot.Hero.Rations);
+        var armor = await Replay(new(Seed, 2, Id: "armor_plate", Action: "equip"));
+        Assert.Equal(armor.Item, armor.Snapshot.Hero.EquippedArmor!.ItemId);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public async Task A_AllMappedItemsRoundTrip(int depth)
+    {
+        Assert.Equal(88, ItemCatalog.All.Count);
+        foreach (var def in ItemCatalog.All.OrderBy(d => d.Id))
+        {
+            var result = await Replay(new(Seed, depth, Id: def.Id, Placement: "ground"));
+            Assert.Contains(result.Snapshot.KnownItems, i => i.ItemId == result.Item && i.DefinitionId == def.Id);
+        }
+    }
+
+    [Fact]
+    public async Task B_IsolatedDirectoryAndProgress()
+    {
+        var previous = Environment.GetEnvironmentVariable(SaveFormatConstants.SaveDirectoryEnvVar);
+        var normal = Directory.CreateTempSubdirectory("mspd-normal-");
+        try
+        {
+            Environment.SetEnvironmentVariable(SaveFormatConstants.SaveDirectoryEnvVar, normal.FullName);
+            var marker = Path.Combine(normal.FullName, "progress.json");
+            await File.WriteAllTextAsync(marker, "unchanged");
+            var a = await Replay(new(Seed, 1, Id: "ration", Action: "throw"));
+            Assert.True(a.Action!.TimeConsumed);
+            Assert.Equal(normal.FullName, AtomicFileRunSaveStore.CreateDefault().RootDirectory);
+            Assert.Equal(marker, Assert.Single(Directory.GetFiles(normal.FullName)));
+            Assert.Equal("unchanged", await File.ReadAllTextAsync(marker));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(SaveFormatConstants.SaveDirectoryEnvVar, previous);
+            normal.Delete(true);
+        }
+    }
+
+    [Fact]
+    public async Task B_RejectBeforeSave()
+    {
+        var lab = Path.Combine(Path.GetTempPath(), "mspd-sewer-lab");
+        string[] Cases() => Directory.Exists(lab) ? Directory.GetDirectories(lab).Order().ToArray() : [];
+        var prior = Cases();
+        var plan = new SewerCase(Seed, 1);
+        Assert.Throws<JsonException>(() => SewerCase.Parse("""{"seed":1,"depth":1,"garbage":2}"""));
+        await Assert.ThrowsAsync<NotSupportedException>(() => SewerLab.ReplayAsync(plan with { Id = "adrenaline_dart" }));
+        foreach (var bad in new[] { plan with { Depth = 6 }, plan with { Holder = "unknown" },
+            plan with { HeroLevel = 31 }, plan with { Id = "missing" }, plan with { Id = "armor_plate", Quantity = 2 },
+            plan with { Id = "wand_magic_missile", Charges = 99 }, plan with { Terrain = TerrainType.Exit } })
+            await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(bad));
+        await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(plan with { Target = int.MaxValue }));
+        Assert.Equal(prior, Cases());
+    }
+#endif
+}

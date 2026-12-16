@@ -1,0 +1,8 @@
+{
+  "seed": 20260505,
+  "depth": 5,
+  "id": "potion_strength",
+  "quantity": 2,
+  "terrain": "Water",
+  "action": "use"
+}
