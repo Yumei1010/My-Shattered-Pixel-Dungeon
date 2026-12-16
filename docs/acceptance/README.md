@@ -33,6 +33,7 @@
 | 素材 | [A-001](reports/A-001-5f08974.md)、[A-002](reports/A-002-d0f8cfd.md) |
 | 单局共享基础 | [Accepted · 81083e3](reports/M1-01-81083e3.md)；[首轮返工](reports/M1-01-88a88cd.md)、[R1 返工](reports/M1-01-f5de233.md) |
 | 原版参考数据 | [Accepted · 7e00113](reports/R-001-7e00113.md)；[首轮返工](reports/R-001-4652453.md) |
+| 业务一致性与存读 | [FAST-002 · Accepted（R1，单人复验）](reports/FAST-002.md) |
 | 地牢视图一致性 | [FAST-001 · Accepted](reports/FAST-001.md) |
 | 下水道开发基线 | [d815c81 复核](reports/BASELINE-d815c81-20261211.md) |
 

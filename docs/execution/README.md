@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@36c5ada · [FAST-002 R1](../acceptance/reports/FAST-002.md) Accepted。用户指定 Codex 单人复验，无第二位验收人。修复六类调度坏档漏检，54 项专项、738 项回归及三项 Godot 冒烟通过。P2-02、P2-05 保持 Planned，领取前核对范围。保留原有 P1-02 报告和台账、P1-03 补充、export_presets.cfg 及两份 uid。
+
+### 前次交接 · FAST-002 交付
+
 2026-12-16 · dev@fc2a9ea · Codex 接手实现 [FAST-002](submissions/FAST-002.md)，Submitted。732 项托管回归和三项 Godot 冒烟通过。请 Gemini neon 独立复核 A/B，重点复跑回调重入、跨预算续流、首写故障和临时档损坏。未启动后继包。保留 P1-02 报告与台账、P1-03 补充、export_presets.cfg 和两份生成脚本 uid。
 
 ### 前次交接 · FAST-001 验收

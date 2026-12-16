@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-16 · dev@36c5ada · [FAST-002 R1](../acceptance/reports/FAST-002.md) Accepted。用户指定 Codex 单人复验，无第二位验收人。修复六类调度坏档漏检，54 项专项、738 项回归及三项 Godot 冒烟通过。
+
 2026-12-16 · dev@fc2a9ea · Codex 实现 [FAST-002](submissions/FAST-002.md)，Submitted。串行投影与读档、跨预算推进、首写故障封锁和 Schema v6 校验。732 项托管回归及三项 Godot 冒烟通过，待独立复核。
 
 2026-12-16 · dev@a8b8e78 · Codex 独立验收 Gemini neon 的 [FAST-001](../acceptance/reports/FAST-001.md)，FV-01 至 FV-06 全部通过，Accepted。722 项托管测试、12 项专项复跑和三项 Godot 冒烟通过。FAST-002 保持 Planned。

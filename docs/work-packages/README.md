@@ -19,7 +19,7 @@
 | 编号或主题 | 状态 | 边界 |
 | --- | --- | --- |
 | [FAST-001 地牢视图一致性](FAST-001-view-consistency.md) | [Accepted](../acceptance/reports/FAST-001.md) | FV-01 至 FV-06，视图接收与页面生命周期 |
-| [FAST-002 业务一致性](phases/p2.md#fast-002) | [Submitted](../execution/submissions/FAST-002.md) | Codex 实现至 fc2a9ea，D/S，FAST-002-A/B 待独立验收 |
+| [FAST-002 业务一致性](phases/p2.md#fast-002) | [Accepted（R1）](../acceptance/reports/FAST-002.md) | 用户指定 Codex 单人复验，36c5ada，A/B 通过 |
 | [FAST-003 战士一区流程](phases/p4.md#fast-003) | Planned | 经 P4-04 汇合战士、物品、任务及 Boss 路径 |
 | [FAST-004 下水道生成对照](FAST-004-sewer-generation.md) | 手动开发，待独立复核 | 已有分段对照和桌面接入记录，完整随机消费和交互仍有缺口 |
 | [全物品与一区开发环境](item-coverage.md) | Planned | 清单由 P1-02 建立，开发入口见 P2-05，逐项实现见 P3 |

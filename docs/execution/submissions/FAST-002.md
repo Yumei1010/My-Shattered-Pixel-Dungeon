@@ -38,4 +38,4 @@ Windows · .NET 10 · Godot 4.7.2 Mono。日志目录为本机 artifacts/fast002
 | 同上替换脚本为 desktop_ui_smoke.gd | 0 | desktop_ui_smoke.log，保存、挂起、续玩通过 | A/B |
 | 同上替换脚本为 application_cqrs_smoke.gd | 0 | application_cqrs_smoke.log，PASS | A |
 
-中途回归发现空地形数组误报 CorruptedFormat、风暴藤麻痹当次耗尽。已恢复 ValidationFailed 分类和触发回合展示，全量复跑通过。三项冒烟退出均有既有 MicrosoftDiContainer 清理警告。未实测物理断电、远端 CI 或图形像素对照。独立结论留待复核方记录。
+中途回归发现空地形数组误报 CorruptedFormat、风暴藤麻痹当次耗尽。已恢复 ValidationFailed 分类和触发回合展示，全量复跑通过。三项冒烟退出均有既有 MicrosoftDiContainer 清理警告。未实测物理断电、远端 CI 或图形像素对照。后续由用户指定 Codex [单人复验并完成 R1](../../acceptance/reports/FAST-002.md)。
