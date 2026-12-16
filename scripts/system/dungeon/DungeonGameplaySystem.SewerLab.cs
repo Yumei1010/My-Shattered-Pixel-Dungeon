@@ -20,9 +20,19 @@ public sealed partial class DungeonGameplaySystem
     {
         int itemId = 0, target = -1;
         var before = plan.Placement is "before" or "equipped";
-        void Collect(HeroBelongingsState bag, int id)
+        ItemInstance PrepareItem(HeroBelongingsState bag, int id)
         {
             var item = plan.Create(id);
+            // 外观类物品按类型合并，不能让已有堆静默覆盖配置的诅咒状态。
+            if ((plan.Placement != "ground" || plan.Action == "move") &&
+                bag.Backpack.Any(existing => existing.CanStackWith(item) && existing.Cursed != item.Cursed))
+                throw new ArgumentException($"Incompatible curse state for existing stack: {item.DefinitionId}.");
+            return item;
+        }
+
+        void Collect(HeroBelongingsState bag, int id)
+        {
+            var item = PrepareItem(bag, id);
             if (!bag.TryCollect(item)) throw new InvalidOperationException("Cannot collect test item.");
             itemId = (bag.FindInBackpack(id) ?? bag.Backpack.Single(i => i.CanStackWith(item))).ItemId;
             if (plan.Placement == "equipped" && !bag.TryEquipFromBackpack(itemId, out _, out _))
@@ -66,7 +76,7 @@ public sealed partial class DungeonGameplaySystem
                 if (plan.Placement == "ground")
                 {
                     itemId = dungeon.AllocateItemId(runId);
-                    floor.Items.Add(GroundItemState.FromItemInstance(plan.Create(itemId), target));
+                    floor.Items.Add(GroundItemState.FromItemInstance(PrepareItem(bag, itemId), target));
                 }
                 else if (!before) Collect(bag, dungeon.AllocateItemId(runId));
                 if (plan.Identified == true && ItemCatalog.Get(plan.Id).UsesAppearanceTable)

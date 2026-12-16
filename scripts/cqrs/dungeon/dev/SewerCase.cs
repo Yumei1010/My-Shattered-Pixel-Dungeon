@@ -15,8 +15,24 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = true,
-        Converters = { new JsonStringEnumConverter<TerrainType>(allowIntegerValues: false) }
+        Converters = { new TerrainNameConverter() }
     };
+
+    // 通用枚举转换器会把逗号分隔的名称按位合并，地形只能指定单值。
+    private sealed class TerrainNameConverter : JsonConverter<TerrainType>
+    {
+        public override TerrainType Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.String &&
+                Enum.TryParse<TerrainType>(reader.GetString(), out var value) &&
+                Enum.GetName(value) == reader.GetString())
+                return value;
+            throw new JsonException("Expected a single terrain name.");
+        }
+
+        public override void Write(Utf8JsonWriter writer, TerrainType value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(value.ToString());
+    }
 
     public static SewerCase Parse(string json) =>
         JsonSerializer.Deserialize<SewerCase>(json, Options) ?? throw new JsonException("Missing case.");

@@ -201,5 +201,52 @@ public sealed class SewerLabTests
         await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(plan with { Target = int.MaxValue }));
         Assert.Equal(prior, Cases());
     }
+
+    [Fact]
+    public void B_RejectCompositeTerrain()
+    {
+        Assert.Throws<JsonException>(() =>
+            SewerCase.Parse("""{"seed":20260505,"depth":1,"terrain":"Chasm, Empty"}"""));
+    }
+
+    [Theory]
+    [InlineData("before")]
+    [InlineData("backpack")]
+    [InlineData("ground")]
+    public async Task B_RejectLossyMerge(string placement)
+    {
+        var plan = new SewerCase(Seed, 1, Id: "potion_healing", Placement: placement, Cursed: true,
+            Action: placement == "ground" ? "move" : "none");
+        await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(plan));
+    }
+
+    [Fact]
+    public async Task A_ContinueFromSave()
+    {
+        var plan = new SewerCase(Seed, 5, Id: "potion_strength", Placement: "before", Quantity: 2, Action: "use");
+        var direct = await Replay(plan);
+        var setup = await SewerLab.ReplayAsync(plan with { Action = "none" });
+        var arch = RunTestArchitecture.CreateWithProductionModule(new AtomicFileRunSaveStore(setup.Directory));
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId(), "sewer"));
+            var run = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(run, RequestId.NewId()),
+                HeroIntent.UseItem(setup.Item)));
+            var actual = ctx.GetModel<DungeonModel>()!.BuildViewSnapshot();
+            Assert.Equal(11, actual.Hero.Strength);
+            Assert.Equal(direct.Snapshot.TurnCount, actual.TurnCount);
+            Assert.Equal(direct.Snapshot.Hero.Backpack.ToArray(), actual.Hero.Backpack.ToArray());
+            Assert.Equal(direct.Snapshot.VisibleMobs.ToArray(), actual.VisibleMobs.ToArray());
+            Assert.Equal(direct.Random, ctx.GetModel<RandomModel>()!.CaptureForSave(run));
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+            Directory.Delete(setup.Directory, true);
+        }
+    }
 #endif
 }
