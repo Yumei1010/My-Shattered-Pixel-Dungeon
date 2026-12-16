@@ -6,7 +6,7 @@
 
 [生成与清单](phases/p1.md) · [战士与开发环境](phases/p2.md) · [全物品](phases/p3.md) · [一区流程](phases/p4.md) · [交互与 UI](phases/p5.md) · [冻结基线](phases/p6.md) · [Godot 重构](phases/p7.md)
 
-[P1-01](../acceptance/reports/P1-01.md) 已 Accepted，[P1-02](../execution/submissions/P1-02.md) R1 已 Submitted，待复验。[P1-03](phases/p1.md#p1-03) R1 由 Codex [提交](../execution/submissions/P1-03.md)，状态 Submitted，其余新增任务为 Planned。下表列出现有 FAST 编号与专项材料。
+[P1-01](../acceptance/reports/P1-01.md) 已 Accepted，[P1-02](../execution/submissions/P1-02.md) R1 已 Submitted，待复验。[P1-03](phases/p1.md#p1-03) R1 由 Codex [提交](../execution/submissions/P1-03.md)，状态 Submitted，用户授权提前开发的 [P1-04](../execution/submissions/P1-04.md) 已 Submitted，待 P1-03 通过后独立验收。其余新增任务为 Planned。下表列出现有 FAST 编号与专项材料。
 
 ## 当前任务与专项材料
 

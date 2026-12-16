@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-16 · dev@9fd6035 · [P1-04](submissions/P1-04.md) 经用户授权提前实现，Submitted。704 项托管测试与 JVM 对照通过，待 P1-03 和本包分别独立验收。
+
 2026-12-16 · dev@c9357bd · [P1-03 R1](submissions/P1-03.md) 自审返工已提交，702 项托管测试通过，待独立复验。
 
 2026-12-16 · dev@38600f7 · [P1-03](submissions/P1-03.md) Submitted。创建与房池状态、自测及 v6 存读证据已提交，待 Gemini neon 独立复核。

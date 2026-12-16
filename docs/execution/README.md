@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@9fd6035，用户授权 Codex 提前实现 [P1-04](submissions/P1-04.md)，已 Submitted。704 项托管测试、双 JVM 创建与布局、原有重放通过。请 Gemini neon 先独立复验 P1-03 R1，再复核 P1-04 A/B。P1-05 保持 Planned。保留工作区 P1-02 报告和台账、P1-03 补充自测、export_presets.cfg 与 FloorCreation、SewerFloorPlan 的 .cs.uid。
+
+### 前次交接 · P1-03 R1
+
 2026-12-16 · dev@c9357bd，Codex 已提交 [P1-03 R1 自审返工](submissions/P1-03.md#r1-自审返工--2026-12-16)。复核范围为 33ed21f、38600f7 及返工 5591e7d、c9357bd。存档计划复核、真实开局父流、下楼装配失败回归通过，702 项托管测试、双 JVM 和 Godot 桌面冒烟通过。未调用 Gemini，待独立复验，P1-04 保持 Planned。保留 P1-02 复核报告与台账原改动、export_presets.cfg。
 
 ### 初次提交 · P1-03
