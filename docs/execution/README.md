@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@fc2a9ea · Codex 接手实现 [FAST-002](submissions/FAST-002.md)，Submitted。732 项托管回归和三项 Godot 冒烟通过。请 Gemini neon 独立复核 A/B，重点复跑回调重入、跨预算续流、首写故障和临时档损坏。未启动后继包。保留 P1-02 报告与台账、P1-03 补充、export_presets.cfg 和两份生成脚本 uid。
+
+### 前次交接 · FAST-001 验收
+
 2026-12-16 · dev@a8b8e78 · Codex 独立验收 Gemini neon 的 [FAST-001](../acceptance/reports/FAST-001.md)，FV-01 至 FV-06 全部通过，Accepted。722 项托管测试、12 项专项复跑和三项 Godot 冒烟通过。FAST-002 保持 Planned。保留 P1-02 首验报告与台账改动、P1-03 补充记录、export_presets.cfg 和两份 uid。
 
 ### 前次交接 · P1 收尾
@@ -105,6 +109,7 @@
 | 单局基础与随机 | [M1-01 共享契约](submissions/M1-01.md) · [M1-02A 随机内核](submissions/M1-02A.md) |
 | 原版对照 | [R-001 参考数据](submissions/R-001.md) |
 | 标题页 | [UI-001 隐藏与恢复](submissions/UI-001-title-preview.md) · [UI-002 视觉对齐](submissions/UI-002-title-parity.md) |
+| 业务一致性与存读 | [FAST-002](submissions/FAST-002.md) |
 | 地牢视图一致性 | [FAST-001 视图会话与投影一致性](submissions/FAST-001.md) |
 | 楼层创建与随机上下文 | [P1-03](submissions/P1-03.md) |
 | 下水道生成证据 | [P1-01 生成证据与差异清单](submissions/P1-01.md) |
