@@ -1,3 +1,4 @@
+using MyShatteredPixelDungeon.scripts.model.dungeon;
 using System.Collections.Immutable;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.run;
@@ -114,7 +115,7 @@ public sealed record ItemSnapshot(
     bool IsWand = false,
     bool DefaultThrowAction = false,
     BallisticaFlags AimCollisionFlags = BallisticaFlags.Projectile,
-    EquipmentStatsSnapshot? EquipmentStats = null);
+    EquipmentStatsSnapshot? EquipmentStats = null, SealLink? Seal = null, ArmorGlyph? Glyph = null);
 
 public sealed record HeroSnapshot(
     ActorId ActorId,
@@ -163,7 +164,7 @@ public sealed record HeroSnapshot(
     ImmutableArray<QuickSlotSnapshot> QuickSlots = default,
     int IronKeys = 0,
     int GoldenKeys = 0,
-    int CrystalKeys = 0)
+    int CrystalKeys = 0, WarriorState? Warrior = null, int ShieldLimit = 0)
 {
     public bool Equals(HeroSnapshot? other)
     {
@@ -216,7 +217,7 @@ public sealed record HeroSnapshot(
                   .SequenceEqual(other.QuickSlots.IsDefault ? ReadOnlySpan<QuickSlotSnapshot>.Empty : other.QuickSlots.AsSpan())
                && IronKeys == other.IronKeys
                && GoldenKeys == other.GoldenKeys
-               && CrystalKeys == other.CrystalKeys;
+               && CrystalKeys == other.CrystalKeys && Warrior == other.Warrior && ShieldLimit == other.ShieldLimit;
     }
 
     public override int GetHashCode() => HashCode.Combine(ActorId, Cell, Hp, MaxHp, Level, Exp, Gold, Backpack.Length);

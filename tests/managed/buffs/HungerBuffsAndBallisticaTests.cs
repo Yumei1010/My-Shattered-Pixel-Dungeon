@@ -179,6 +179,10 @@ public sealed class HungerBuffsAndBallisticaTests : IDisposable
             var hero = dungeon.Hero!;
             var floor = dungeon.CurrentFloor;
             floor.Terrain[hero.Cell] = TerrainType.Empty;
+            Assert.True(hero.Belongings.TryCollect(new ItemInstance
+            {
+                ItemId = dungeon.AllocateItemId(runId), DefinitionId = ItemDefinitionId.PotionHealing
+            }));
             hero.Hp = 6;
             hero.Buffs.Add(new ActorBuffState { Kind = BuffKind.Bleeding, Remaining = 4f });
             hero.Buffs.Add(new ActorBuffState { Kind = BuffKind.Poison, Remaining = 5f });

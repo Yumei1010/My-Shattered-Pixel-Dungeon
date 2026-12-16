@@ -1,4 +1,6 @@
 using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.simulation.combat;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.model.actor;
@@ -57,7 +59,11 @@ public sealed partial class DungeonGameplaySystem
             var hero = dungeon.Hero ?? throw new InvalidOperationException("Dungeon initialization failed.");
             var bag = hero.Belongings;
             scope.MarkMutated("prepare_sewer_case");
-            hero.Level = plan.HeroLevel;
+            var levelFeedback = new List<DungeonFeedbackEvent>();
+            while (hero.Level < plan.HeroLevel)
+            {
+                EarnExperience(runId, dungeon, hero, CombatRules.MaxExpForLevel(hero.Level), levelFeedback);
+            }
             for (int depth = 2; depth <= plan.Depth; depth++)
             {
                 if (before && depth == plan.Depth) Collect(bag, dungeon.AllocateItemId(runId));

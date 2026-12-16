@@ -67,7 +67,9 @@ public sealed class HeroState
     public ItemInstance? EquippedRing1 => Belongings.EquippedRing1;
     public ItemInstance? EquippedRing2 => Belongings.EquippedRing2;
 
-    public int EffectiveStrength => Math.Max(1, Strength + WandAndRingRules.ComputeMightStrengthBonus(Belongings));
+    public WarriorState Warrior { get; set; } = new();
+    public int ShieldLimit => EquippedArmor?.Seal is null ? 0 : 3 + 2 * ArmorTier + Warrior.Rank(WarriorTalent.IronWill);
+    public int EffectiveStrength => Math.Max(1, Strength + WarriorRules.StrengthBonus(this) + WandAndRingRules.ComputeMightStrengthBonus(Belongings));
 
     public string WeaponNameZh => EquippedWeapon?.FormatDisplayNameZh(Belongings.Identification)
         ?? (WandAndRingRules.HasEquippedRing(Belongings, ItemDefinitionId.RingForce) ? "武力空手" : "徒手");
@@ -354,6 +356,9 @@ public sealed class GroundItemState
     public int MaxCharges { get; set; }
     public float PartialCharge { get; set; }
     public bool CurChargeKnown { get; set; }
+    public SealLink? Seal { get; set; }
+    public ArmorGlyph? Glyph { get; set; }
+    public float AvailableUsesToId { get; set; }
     public float UsesLeftToId { get; set; }
     public required int Cell { get; set; }
 
@@ -373,6 +378,9 @@ public sealed class GroundItemState
             MaxCharges = MaxCharges,
             PartialCharge = PartialCharge,
             CurChargeKnown = CurChargeKnown,
+            Seal = Seal,
+            Glyph = Glyph,
+            AvailableUsesToId = AvailableUsesToId,
             UsesLeftToId = UsesLeftToId
         };
         if (inst.Definition.Category == ItemCategory.Wand && inst.MaxCharges <= 0)
@@ -397,6 +405,9 @@ public sealed class GroundItemState
         MaxCharges = item.MaxCharges,
         PartialCharge = item.PartialCharge,
         CurChargeKnown = item.CurChargeKnown,
+        Seal = item.Seal,
+        Glyph = item.Glyph,
+        AvailableUsesToId = item.AvailableUsesToId,
         UsesLeftToId = item.UsesLeftToId,
         Cell = cell
     };

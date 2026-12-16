@@ -144,6 +144,7 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
         var id = await StartWarriorAsync();
         var ctx = _architecture.Context;
         var hero = ctx.GetModel<DungeonModel>()!.Hero!;
+        hero.Warrior = new() { Cooldown = 10 }; // Isolate lethal damage and buff order.
         hero.Hp = 1;
         BuffRules.AppendDuration(hero.Buffs, BuffKind.Healing, 1);
         BuffRules.AppendDuration(hero.Buffs, BuffKind.Healing, 1);
@@ -344,6 +345,7 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
         var dungeon = ctx.GetModel<DungeonModel>()!;
         var rat = SetUpAdjacentRat(id);
         var hero = dungeon.Hero!;
+        hero.Warrior = new() { Cooldown = 10 }; // Isolate lethal damage and buff order.
         hero.Hp = rat.Hp = 1;
         BuffRules.ApplyPoison(hero.Buffs, 2);
         BuffRules.ApplyPoison(rat.Buffs, 2);

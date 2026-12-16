@@ -65,7 +65,7 @@ public sealed class SewerLabTests
 #endif
             Assert.Equal(normal, AtomicFileRunSaveStore.CreateDefault().RootDirectory);
             var hash = Convert.ToHexString(SHA256.HashData(bytes));
-            Assert.Equal("6FC80AC042FE491C104CA3BE2AEBADEF43423C920DAA33756F9C2A8A05298D63", hash);
+            Assert.Equal("3B2E1B74CAA1EED9E88834B91089D9D5874294FDBE0A91572B520DBC2A386B73", hash);
         }
         finally { await arch.DestroyAsync(); }
     }
@@ -154,7 +154,7 @@ public sealed class SewerLabTests
     [InlineData(5)]
     public async Task A_AllMappedItemsRoundTrip(int depth)
     {
-        Assert.Equal(88, ItemCatalog.All.Count);
+        Assert.Equal(90, ItemCatalog.All.Count);
         foreach (var def in ItemCatalog.All.OrderBy(d => d.Id))
         {
             var result = await Replay(new(Seed, depth, Id: def.Id, Placement: "ground"));
@@ -215,7 +215,7 @@ public sealed class SewerLabTests
     [InlineData("ground")]
     public async Task B_RejectLossyMerge(string placement)
     {
-        var plan = new SewerCase(Seed, 1, Id: "potion_healing", Placement: placement, Cursed: true,
+        var plan = new SewerCase(Seed, 1, Holder: "mage", Id: "potion_healing", Placement: placement, Cursed: true,
             Action: placement == "ground" ? "move" : "none");
         await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(plan));
     }

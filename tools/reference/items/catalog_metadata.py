@@ -12,8 +12,10 @@ PROBE_SNAPSHOT_SHA256 = "ac63ed1988808c5a85af5f9e7241b624ed7d28229801f1c41c01fb7
 PKG = "com.shatteredpixel.shatteredpixeldungeon."
 P3_OWNERS = ("P3-01", "P3-02", "P3-03", "P3-04", "P3-05", "P3-06", "P3-07", "P3-08")
 
-# All 88 public const string constants in scripts/world/items/ItemDefinitionId.cs -> (entry_id, class_name)
-CSHARP_ID_MAP_88: dict[str, tuple[str, str]] = {
+# All public const string constants in scripts/world/items/ItemDefinitionId.cs -> (entry_id, class_name)
+CSHARP_ID_MAP: dict[str, tuple[str, str]] = {
+    "BrokenSeal": ("broken_seal", f"{PKG}items.BrokenSeal"),
+    "VelvetPouch": ("velvet_pouch", f"{PKG}items.bags.VelvetPouch"),
     "WornShortsword": ("worn_shortsword", f"{PKG}items.weapon.melee.WornShortsword"),
     "MagesStaff": ("mages_staff", f"{PKG}items.weapon.melee.MagesStaff"),
     "Dagger": ("dagger", f"{PKG}items.weapon.melee.Dagger"),

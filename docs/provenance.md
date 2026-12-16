@@ -168,3 +168,7 @@ P1-06 沿用上述版本、版权和许可。[受控放置](../scripts/world/gen
 ## P2-02 行动与结算（2026-12-16）
 
 对照 Shattered Pixel Dungeon 4.0.3（`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`）的 `actors/Char.java`、`hero/Hero.java`、`mobs/Mob.java`、`mobs/Rat.java`、`buffs/Buff.java` 和 `buffs/Bless.java`。命中与防御掷骰、等级上限、持续状态与攻击完成规则见 [CombatRules](../scripts/simulation/combat/CombatRules.cs)、[BuffRules](../scripts/simulation/buffs/BuffRules.cs) 和 [地牢系统](../scripts/system/dungeon/DungeonGameplaySystem.cs)。沿用原版版权声明与 GPL-3.0-or-later。按 RunId 和 ActionId 关联表现属于项目实现。无新增素材。
+
+## P2-03 战士基础职业（2026-12-16）
+
+依据 Shattered Pixel Dungeon 4.0.3（`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`）的 HeroClass、Hero、Talent、Char、ShieldBuff、Barrier、HoldFast、BrokenSeal、Armor、Weapon、Item 和 Mob，见[战士样本](research/warrior-sewers.md)、[天赋与护盾](../scripts/model/dungeon/WarriorRules.cs)、[纹章](../scripts/world/items/SealLink.cs)。ItemSpriteSheet 的 SEAL、POUCH 使用现有图集。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。未新增素材。

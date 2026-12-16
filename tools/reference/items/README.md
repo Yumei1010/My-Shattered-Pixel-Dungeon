@@ -10,10 +10,10 @@
 | --- | --- |
 | `ItemCatalogProbe.java` | 冻结的只读无头 Java 探针，内省 SPD 4.0.3 全部 372 个 `Item` 子类、41 个 `Recipe` 子类、6 个静态映射表、23 个 `Generator.Category` 表与 22 个 `Catalog` 分组 |
 | `probe-snapshot.json` | 冻结的双次 JVM 探针基线快照（310,306 字节，SHA-256 `ac63ed1988808c5a85af5f9e7241b624ed7d28229801f1c41c01fb73bd8901aa`） |
-| `catalog_metadata.py` | 静态、确定性的源码派生与项目契约元数据表（17 个 Catalog 外可游玩类、68 个排除项、8 个多态变体家族、14 个自定义配方规则、23 个非炼金转化含 `Dart+Seed` 涂毒飞镖、48 个附魔/铭文修饰器、88 个 `ItemDefinitionId.cs` 映射与 P3 归属规则） |
+| `catalog_metadata.py` | 静态、确定性的源码派生与项目契约元数据表（17 个 Catalog 外可游玩类、68 个排除项、8 个多态变体家族、14 个自定义配方规则、23 个非炼金转化含 `Dart+Seed` 涂毒飞镖、48 个附魔/铭文修饰器、90 个 `ItemDefinitionId.cs` 映射与 P3 归属规则） |
 | `catalog_builder.py` | 确定性生成 `item-catalog.json`（按 `Generator.Category` 实际正权重 `default_probs > 0` 与静态映射展开随机产出池，支持 `--check` 只读逐字节比对，不含时间戳与本地绝对路径） |
-| `item-catalog.json` | 规范机器可读物品与配方清单（372 类 = 287 `Catalog` + 17 `Catalog` 外 + 68 排除；+30 变体 = 334 条可游玩条目；41 配方；23 非炼金转化；48 修饰器；88 C# ID 映射） |
-| `verify_catalog.py` | 严格只读验证器：核对 `REF-01` 固定提交与 1,306 Java 树哈希、`ItemCatalogProbe.java` 哈希、依赖 JAR 哈希、双次独立 JVM 探针重放、`probe-snapshot.json` 哈希、双向引用完整性、权重驱动随机产出与商店来源语义、68 项排除审计、88 项 C# ID 一对一映射及 `REF-03` 来源分类，并内置 `--report-json` 路径冲突/别名守卫 |
+| `item-catalog.json` | 规范机器可读物品与配方清单（372 类 = 287 `Catalog` + 17 `Catalog` 外 + 68 排除；+30 变体 = 334 条可游玩条目；41 配方；23 非炼金转化；48 修饰器；90 C# ID 映射） |
+| `verify_catalog.py` | 严格只读验证器：核对 `REF-01` 固定提交与 1,306 Java 树哈希、`ItemCatalogProbe.java` 哈希、依赖 JAR 哈希、双次独立 JVM 探针重放、`probe-snapshot.json` 哈希、双向引用完整性、权重驱动随机产出与商店来源语义、68 项排除审计、90 项 C# ID 一对一映射及 `REF-03` 来源分类，并内置 `--report-json` 路径冲突/别名守卫 |
 | `test_catalog.py` | 离线 `unittest` 回归套件，覆盖 `P1-02-A` 全量校验、零权重随机产出排除与 `Sungrass` 正例、`HolyDart`/`HealingDart` 行为分支、`P1-02-B` 三类注入篡改（删除产物、重复 ID、缺失/不匹配源码）、68 项排除审计、`REF-01` 错误 `HEAD`/树哈希、`REF-02` 双次 JVM 不一致、构建器 `--check` 与 `--report-json` 路径别名守卫 |
 | `audit_actions.py` | 从固定 Git 归档提取 51 个有动作增删的 Java 方法，沿冻结 JVM 父类链检查 334 条记录，独立于生成器的动作规则表 |
 | `README.md` | 本目录文件清单、使用方式、确定性检查与退出码说明 |
@@ -55,7 +55,7 @@ python -m unittest discover -s tools/reference/items -v
 
 ## 退出码约定（`verify_catalog.py`）
 
-- `0`：全部预检与核验通过（来源固定、双次 JVM 一致、计数精确、双向引用完整、68 项排除与 88 项 C# ID 全部匹配）。
+- `0`：全部预检与核验通过（来源固定、双次 JVM 一致、计数精确、双向引用完整、68 项排除与 90 项 C# ID 全部匹配）。
 - `1`（`MISMATCH:` / `TAMPER:`）：`probe-snapshot.json` 哈希篡改、双次 JVM 输出不一致、计数/Schema/来源/排除/双向引用/C# 映射存在缺陷；输出定位到 `[section] id=... field=...` 的首个错误并保持所有输入文件只读。
 - `2`（`PREFLIGHT ERROR:`）：`--report-json` 指向受保护文件/路径别名或目录、缺失输入文件、`ItemCatalogProbe.java` SHA-256 不匹配、原版仓库 `HEAD != 0fbf411d7e785c4cd99e2459d5361e2c534d65f6`、原版 Java 文件数 `!= 1306` 或树哈希 `!= b608b04f86a04b8a0f9a247945faaff4c4fb9102ab491b27f72c41a4bfda31d4`，或依赖 JAR SHA-256 不匹配。
 - 依赖 JAR 缓存于被 Git 忽略的 `artifacts/map-probe/`，所有测试与报告文件应写入独立路径（如 `artifacts/p1-02/`），不进入版本库。

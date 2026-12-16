@@ -1,3 +1,4 @@
+using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.world.items;
 
@@ -23,7 +24,8 @@ public enum HeroIntentKind
     BindQuickSlot = 15,
     ClearQuickSlot = 16,
     Rest = 17,
-    Attack = 18
+    Attack = 18,
+    TrainTalent, DetachSeal, AffixSeal
 }
 
 public enum QuickItemKind
@@ -46,10 +48,18 @@ public sealed record HeroIntent(
     int TargetItemId = 0,
     int Quantity = 1,
     int SlotIndex = 0,
-    ActorId TargetActor = default)
+    ActorId TargetActor = default,
+    WarriorTalent Talent = default,
+    int ExpectedRank = -1,
+    int GlyphChoice = -1)
 {
     public const int WaterskinQuickSlotItemId = -1;
 
+    public static HeroIntent Train(WarriorTalent talent, int expectedRank) =>
+        new(HeroIntentKind.TrainTalent, Talent: talent, ExpectedRank: expectedRank);
+    public static HeroIntent Detach(int armorId) => new(HeroIntentKind.DetachSeal, ItemId: armorId);
+    public static HeroIntent Affix(int source, int armorId, int choice = -1) =>
+        new(HeroIntentKind.AffixSeal, ItemId: source, TargetItemId: armorId, GlyphChoice: choice);
     public static HeroIntent Step(int dx, int dy) => new(HeroIntentKind.StepOrAttack, DeltaX: dx, DeltaY: dy);
     public static HeroIntent MoveTo(int cell) => new(HeroIntentKind.MoveToCell, TargetCell: cell);
     public static HeroIntent Attack(ActorId actor, int cell) =>

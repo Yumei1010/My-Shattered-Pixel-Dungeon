@@ -1,7 +1,7 @@
 # 物品与配方清单（P1-02）
 
 固定原版基线：Shattered Pixel Dungeon **4.0.3 (versionCode 932)**，只读提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`（1,306 个 Java 文件）。
-本页依据冻结的双次 JVM 探针快照 `tools/reference/items/probe-snapshot.json` 与规范化清单 `tools/reference/items/item-catalog.json`（[验收进度](../work-packages/README.md)），完整记录 SPD 4.0.3 全量 `372` 个 `Item` 子类分区（`287` Catalog + `17` Catalog 外 = `304` 可游玩类 + `68` 排除项）、`+30` 行为变体（共 `334` 条可游玩条目）、`41` 个炼金配方（`39` 具体 + `2` 抽象）与 `6` 个静态映射表、`23` 项非炼金转化、`48` 个装备修饰器（`P3-02`）、`88` 个 `ItemDefinitionId.cs` 映射及 `P3-01`–`P3-08` 归属边界。
+本页依据冻结的双次 JVM 探针快照 `tools/reference/items/probe-snapshot.json` 与规范化清单 `tools/reference/items/item-catalog.json`（[验收进度](../work-packages/README.md)），完整记录 SPD 4.0.3 全量 `372` 个 `Item` 子类分区（`287` Catalog + `17` Catalog 外 = `304` 可游玩类 + `68` 排除项）、`+30` 行为变体（共 `334` 条可游玩条目）、`41` 个炼金配方（`39` 具体 + `2` 抽象）与 `6` 个静态映射表、`23` 项非炼金转化、`48` 个装备修饰器（`P3-02`）、`90` 个 `ItemDefinitionId.cs` 映射及 `P3-01`–`P3-08` 归属边界。
 
 ## 1. 固定基线、来源分类与复现命令（REF-01–REF-03）
 
@@ -12,8 +12,8 @@
 | 原版固定提交 `REV` | `00-Evan/shattered-pixel-dungeon` @ `0fbf411d7e785c4cd99e2459d5361e2c534d65f6` | 1,306 `.java` | 导出树 `b608b04f86a04b8a0f9a247945faaff4c4fb9102ab491b27f72c41a4bfda31d4` | 上游只读基准（`REF-01`） |
 | 冻结 Java 探针 | [`ItemCatalogProbe.java`](../../tools/reference/items/ItemCatalogProbe.java) | 22,229 | `236288e7af76818d7f78568122477ff145c9ebe3791ffcfe96eaeb1a63f0d9b2` | 只读探针源码（`REF-01`） |
 | 冻结 JVM 快照 | [`probe-snapshot.json`](../../tools/reference/items/probe-snapshot.json) | 310,306 | `ac63ed1988808c5a85af5f9e7241b624ed7d28229801f1c41c01fb73bd8901aa` | `jvm-executed` |
-| 规范物品清单 | [`item-catalog.json`](../../tools/reference/items/item-catalog.json) | 1,083,754 | `5063475caa0429b83a3f6450de0230b15fd5527c90c8b7d1e135a8039c7fa0d4` | 混合（见下表 `source_categories`） |
-| C# 定义基准 | [`ItemDefinitionId.cs`](../../scripts/world/items/ItemDefinitionId.cs) | 88 常量 | 运行时动态解析 | `project-contract` |
+| 规范物品清单 | [`item-catalog.json`](../../tools/reference/items/item-catalog.json) | 1,084,125 | `9138ead9cde5a773596f783ad6a26e6df84d634998937b9cfc54370317ee2f4f` | 混合（见下表 `source_categories`） |
+| C# 定义基准 | [`ItemDefinitionId.cs`](../../scripts/world/items/ItemDefinitionId.cs) | 90 常量 | 运行时动态解析 | `project-contract` |
 
 - **Maven 依赖 JAR（`artifacts/map-probe/`，5 份 SHA-256 固定）**：
   - `gdx-1.14.2.jar` (`a835710bb135c2c687723b9474d5620f8158af90a96e07ce492f6169d7eee8cc`)
@@ -25,7 +25,7 @@
 - **`REF-03` 来源类别严格分离**：
   - `jvm-executed`：`probe-snapshot.json` 直接经原版 JVM 反射与实例化产出的类层次、`Catalog` 组、`Generator.Category` 概率表、静态映射表、基础属性（价值/能量/阶位/堆叠/唯一/骸骨/初始动作与默认识别）。
   - `source-derived`：从冻结提交 `0fbf411d` 源码静态推导的配方输入输出表达式、23 项非炼金转化、变体条件、排除理由及部分行为说明。
-  - `project-contract`：本项目定义的稳定 `snake_case` `id`、`P3-01`–`P3-08` 归属、`scripts/world/items/ItemDefinitionId.cs` 的 88 个常量映射。
+  - `project-contract`：本项目定义的稳定 `snake_case` `id`、`P3-01`–`P3-08` 归属、`scripts/world/items/ItemDefinitionId.cs` 的 90 个常量映射。
 
 ### 1.2 复现、确定性与负向校验命令
 
@@ -45,7 +45,7 @@ python tools/reference/items/audit_actions.py
 python -m unittest discover -s tools/reference/items -v
 ```
 
-- **核心计数汇总（`item-catalog.json` `counts`）**：`total_item_classes = 372`（`287` Catalog + `17` Catalog 外 = `304` 可游玩类 + `68` 排除项）、`behavior_variants_added = 30` → `playable_entries = 334`、`recipe_classes = 41`（`39` 具体 + `2` 抽象）、`static_maps = 6`、`non_alchemy_transformations = 23`、`equipment_modifiers = 48`（`27` 武器附魔/诅咒 + `21` 护甲铭文/诅咒）、`generator_categories = 23`、`catalog_groups = 22`、`csharp_definition_ids = 88`。
+- **核心计数汇总（`item-catalog.json` `counts`）**：`total_item_classes = 372`（`287` Catalog + `17` Catalog 外 = `304` 可游玩类 + `68` 排除项）、`behavior_variants_added = 30` → `playable_entries = 334`、`recipe_classes = 41`（`39` 具体 + `2` 抽象）、`static_maps = 6`、`non_alchemy_transformations = 23`、`equipment_modifiers = 48`（`27` 武器附魔/诅咒 + `21` 护甲铭文/诅咒）、`generator_categories = 23`、`catalog_groups = 22`、`csharp_definition_ids = 90`。
 
 ## 2. 372 个 Item 子类分区与 17 个 Catalog 外可游玩类
 
@@ -239,7 +239,7 @@ python -m unittest discover -s tools/reference/items -v
 | 37 | `summon_elemental__frost` | `items.spells.SummonElemental` | `frost` | `true` | Imbued via AC_IMBUE with PotionOfFrost. | Summons an allied Frost Elemental (chilling attacks) when cast.（默认 `CAST`） | `P3-07` |
 | 38 | `summon_elemental__shock` | `items.spells.SummonElemental` | `shock` | `true` | Imbued via AC_IMBUE with ScrollOfRecharging. | Summons an allied Shock Elemental (lightning attacks) when cast.（默认 `CAST`） | `P3-07` |
 
-## 5. 334 条可游玩条目全量汇总（领域族、P3 归属与 88 个 C# ID 映射）
+## 5. 334 条可游玩条目全量汇总（领域族、P3 归属与 90 个 C# ID 映射）
 
 ### 5.1 `P3-01`–`P3-08` 归属边界与条目统计
 
@@ -288,9 +288,9 @@ python -m unittest discover -s tools/reference/items -v
 | `trinket` | 17 | `P3-06` |
 | `wand` | 13 | `P3-04` |
 
-### 5.3 全部 88 个 C# `ItemDefinitionId.cs` 常量 1 对 1 映射
+### 5.3 全部 90 个 C# `ItemDefinitionId.cs` 常量 1 对 1 映射
 
-> 说明：`ORIGINAL_REQUEST.md` 中曾提及早期的“81 个 M3 定义”，在基线提交 `ffaf867` 前 `scripts/world/items/ItemDefinitionId.cs` 已扩充 7 个法杖/钥匙常量至 **88** 个 `public const string`。`item-catalog.json` 已将全部 **88** 个常量与对应主可游玩条目建立 1 对 1 唯一映射（0 遗漏、0 悬空）。
+> 说明：`ORIGINAL_REQUEST.md` 中曾提及早期的“81 个 M3 定义”，在基线提交 `ffaf867` 前 `scripts/world/items/ItemDefinitionId.cs` 已扩充 7 个法杖/钥匙常量至 **90** 个 `public const string`。`item-catalog.json` 已将全部 **90** 个常量与对应主可游玩条目建立 1 对 1 唯一映射（0 遗漏、0 悬空）。
 
 | # | C# 常量 (`ItemDefinitionId.<Const>`) | 规范 `id` | Java 类 | P3 归属 |
 | --- | --- | --- | --- | --- |
@@ -382,6 +382,8 @@ python -m unittest discover -s tools/reference/items -v
 | 86 | `ItemDefinitionId.Waterskin` | `waterskin` | `items.Waterskin` | `P3-03` |
 | 87 | `ItemDefinitionId.WornKey` | `worn_key` | `items.keys.WornKey` | `P3-08` |
 | 88 | `ItemDefinitionId.WornShortsword` | `worn_shortsword` | `items.weapon.melee.WornShortsword` | `P3-02` |
+| 89 | `ItemDefinitionId.BrokenSeal` | `broken_seal` | `items.BrokenSeal` | `P3-02` |
+| 90 | `ItemDefinitionId.VelvetPouch` | `velvet_pouch` | `items.bags.VelvetPouch` | `P3-01` |
 
 ### 5.4 全部 334 条可游玩条目按领域类别明细
 
@@ -431,7 +433,7 @@ python -m unittest discover -s tools/reference/items -v
 | 2 | `magical_holster` | `items.bags.MagicalHolster` (`items/bags/MagicalHolster.java`) | MISC_EQUIPMENT | `P3-01` | — | 来源: shop:depths_6_11_16_20; 条件: Sold in shops once hero holds >= 2 wands/missiles/bombs. | 默认=OPEN; 动作=[OPEN]; 瞄准=False; 回合=1.0 turn; Container holding wands, missile weapons, bombs, and ArcaneResin while boosting wand recharge by 20%. 失败/取消: Cancelled target/item selection consumes neither the item nor a turn. | `S=0,U=1,B=0,Up=0,Id=1,V=60,E=0` |
 | 3 | `potion_bandolier` | `items.bags.PotionBandolier` (`items/bags/PotionBandolier.java`) | MISC_EQUIPMENT | `P3-01` | — | 来源: shop:depths_6_11_16_20; 条件: Sold in shops once hero holds >= 2 potions/brews/elixirs (earliest depth 6). | 默认=OPEN; 动作=[OPEN]; 瞄准=False; 回合=1.0 turn; Container holding potions, brews, elixirs, and LiquidMetal while insulating glass vials from frost. 失败/取消: Cancelled target/item selection consumes neither the item nor a turn. | `S=0,U=1,B=0,Up=0,Id=1,V=40,E=0` |
 | 4 | `scroll_holder` | `items.bags.ScrollHolder` (`items/bags/ScrollHolder.java`) | MISC_EQUIPMENT | `P3-01` | — | 来源: shop:depths_6_11_16_20; 条件: Sold in shops once hero holds >= 2 scrolls/spells/styluses (earliest depth 6). | 默认=OPEN; 动作=[OPEN]; 瞄准=False; 回合=1.0 turn; Container holding scrolls, spells, and styluses while protecting scrolls from fire. 失败/取消: Cancelled target/item selection consumes neither the item nor a turn. | `S=0,U=1,B=0,Up=0,Id=1,V=40,E=0` |
-| 5 | `velvet_pouch` | `items.bags.VelvetPouch` (`items/bags/VelvetPouch.java`) | MISC_EQUIPMENT | `P3-01` | — | 来源: starting_inventory:all_heroes, shop:backup_if_missing; 职业: WARRIOR, MAGE, ROGUE, HUNTRESS, DUELIST, CLERIC; 条件: Given at run start to every hero in v4.0.3. | 默认=OPEN; 动作=[OPEN]; 瞄准=False; 回合=1.0 turn; Container holding seeds, runestones, and small alchemy ingredients (20 slots). 失败/取消: Cancelled target/item selection consumes neither the item nor a turn. | `S=0,U=1,B=0,Up=0,Id=1,V=30,E=0` |
+| 5 | `velvet_pouch` | `items.bags.VelvetPouch` (`items/bags/VelvetPouch.java`) | MISC_EQUIPMENT | `P3-01` | `velvet_pouch` | 来源: starting_inventory:all_heroes, shop:backup_if_missing; 职业: WARRIOR, MAGE, ROGUE, HUNTRESS, DUELIST, CLERIC; 条件: Given at run start to every hero in v4.0.3. | 默认=OPEN; 动作=[OPEN]; 瞄准=False; 回合=1.0 turn; Container holding seeds, runestones, and small alchemy ingredients (20 slots). 失败/取消: Cancelled target/item selection consumes neither the item nor a turn. | `S=0,U=1,B=0,Up=0,Id=1,V=30,E=0` |
 
 #### 炸弹 (`bomb`, 12)
 
@@ -635,7 +637,7 @@ python -m unittest discover -s tools/reference/items -v
 | # | 规范 `id` | Java 类 / 源码 | Catalog / 变体 | P3 (主/次) | C# ID | 获取途径与前置 | 行为（动作/回合/效果/取消） | 生命周期 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `amulet` | `items.Amulet` (`items/Amulet.java`) | MISC_EQUIPMENT | `P3-08` | — | 来源: boss_room:YogDzewa_depth26; 条件: Collected on depth 26 after defeating Yog-Dzewa. | 默认=—; 动作=[DROP, THROW, END]; 瞄准=False; 回合=1.0 turn; Amulet of Yendor allowing immediate victory or Ascension challenge return to depth 1. 失败/取消: Cancelled target/item selection consumes neither the item nor a turn. | `S=0,U=1,B=0,Up=0,Id=1,V=0,E=0` |
-| 2 | `broken_seal` | `items.BrokenSeal` (`items/BrokenSeal.java`) | MISC_EQUIPMENT (`no_glyph`) | `P3-02` / `P3-08` | — | 来源: starting_inventory:WARRIOR, quest_reward:VaultMirror:WARRIOR; 职业: WARRIOR; 条件: Starts affixed to Warrior's ClothArmor; can also be rewarded +1 with random glyph by VaultMirror. | 默认=INFO_WINDOW; 动作=[DROP, THROW, AFFIX, INFO_WINDOW]; 瞄准=False; 回合=1.0 turn; Warrior seal granting up to 5-15 regenerating shielding when affixed to armor (max +1 upgrade transferable). 失败/取消: Cancelled target/item selection consumes neither the item nor a turn. | `S=0,U=1,B=0,Up=1,Id=1,V=0,E=0` |
+| 2 | `broken_seal` | `items.BrokenSeal` (`items/BrokenSeal.java`) | MISC_EQUIPMENT (`no_glyph`) | `P3-02` / `P3-08` | `broken_seal` | 来源: starting_inventory:WARRIOR, quest_reward:VaultMirror:WARRIOR; 职业: WARRIOR; 条件: Starts affixed to Warrior's ClothArmor; can also be rewarded +1 with random glyph by VaultMirror. | 默认=INFO_WINDOW; 动作=[DROP, THROW, AFFIX, INFO_WINDOW]; 瞄准=False; 回合=1.0 turn; Warrior seal granting up to 5-15 regenerating shielding when affixed to armor (max +1 upgrade transferable). 失败/取消: Cancelled target/item selection consumes neither the item nor a turn. | `S=0,U=1,B=0,Up=1,Id=1,V=0,E=0` |
 | 3 | `broken_seal__glyph` | `items.BrokenSeal` (`items/BrokenSeal.java`) | MISC_EQUIPMENT (`glyph`) | `P3-02` / `P3-08` | — | 来源: starting_inventory:WARRIOR, quest_reward:VaultMirror:WARRIOR; 职业: WARRIOR; 条件: Starts affixed to Warrior's ClothArmor; can also be rewarded +1 with random glyph by VaultMirror. | 默认=INFO_WINDOW; 动作=[DROP, THROW, AFFIX, INFO_WINDOW]; 瞄准=False; 回合=1.0 turn; Transfers its stored Armor.Glyph onto newly affixed armor (with conflict prompt if target armor already has a different glyph). 失败/取消: Cancelled target/item selection consumes neither the item nor a turn. | `S=0,U=1,B=0,Up=1,Id=1,V=0,E=0` |
 | 4 | `spirit_bow` | `items.weapon.SpiritBow` (`items/weapon/SpiritBow.java`) | MISC_EQUIPMENT | `P3-02` / `P3-08` | — | 来源: starting_inventory:HUNTRESS, quest_reward:VaultMirror:HUNTRESS; 职业: HUNTRESS; 条件: Starts in Huntress inventory; scales automatically with hero level (1 + lvl/5). | 默认=SHOOT; 动作=[DROP, THROW, SHOOT]; 瞄准=True; 回合=1.0 turn; Huntress-exclusive infinite-ammo magical bow firing SpiritArrows with unlimited range. 失败/取消: Cancelled target/item selection consumes neither the item nor a turn. | `S=0,U=1,B=0,Up=0,Id=0,V=0,E=0` |
 | 5 | `waterskin` | `items.Waterskin` (`items/Waterskin.java`) | MISC_EQUIPMENT | `P3-03` | `waterskin` | 来源: starting_inventory:all_heroes; 职业: WARRIOR, MAGE, ROGUE, HUNTRESS, DUELIST, CLERIC; 条件: Owned by every hero from run start (0/20 capacity); filled by Dewdrops or Wells of Health. | 默认=DRINK; 动作=[DROP, THROW, DRINK]; 瞄准=False; 回合=1.0 turn; Reusable dew container (max 20 drops) that heals hero on drink or blesses an Ankh when full. 失败/取消: Cancelled target/item selection consumes neither the item nor a turn. | `S=0,U=1,B=0,Up=0,Id=1,V=0,E=0` |

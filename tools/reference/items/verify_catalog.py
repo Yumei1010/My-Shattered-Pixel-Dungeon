@@ -59,7 +59,7 @@ EXPECTED_COUNTS: dict[str, int] = {
     "generator_categories": 23,
     "catalog_groups": 22,
     "static_maps": 6,
-    "csharp_definition_ids": 88,
+    "csharp_definition_ids": 90,
 }
 
 EXCLUSION_CATEGORY_COUNTS: dict[str, int] = {

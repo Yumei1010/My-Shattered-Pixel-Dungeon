@@ -462,6 +462,7 @@ public sealed partial class DungeonGameplaySystem
             ? rng.NormalIntRange(hero.ArmorDrMin, hero.ArmorDrMax)
             : hero.ArmorDrMin;
         var finalDmg = Math.Max(0, rawDmg - dr);
+        finalDmg = WarriorRules.Absorb(hero, finalDmg);
         hero.Hp = Math.Max(0, hero.Hp - finalDmg);
         dungeon.AppendLog(runId, $"_拟态怪_ 突然张开血盆大口突袭了你，造成 _{finalDmg}_ 点伤害！");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, mimic.Cell, hero.Cell, finalDmg, $"偷袭 -{finalDmg}"));
@@ -809,6 +810,6 @@ public sealed partial class DungeonGameplaySystem
         }
 
         dungeon.TouchMutation(runId);
-        return (true, EquipmentRules.FoodEatTime, false, null, null);
+        return (true, WarriorRules.Eat(hero), false, null, null);
     }
 }

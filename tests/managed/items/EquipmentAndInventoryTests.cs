@@ -121,7 +121,10 @@ public sealed class EquipmentAndInventoryTests : IDisposable
             var hero = dungeon.Hero!;
             var floor = dungeon.CurrentFloor;
 
-            // 填满背包至 20/20（开局已有治疗药水 + 口粮 = 2 格，再填入 18 把不可堆叠武器）
+            Assert.True(hero.Belongings.TryCollect(new ItemInstance
+            {
+                ItemId = dungeon.AllocateItemId(runId), DefinitionId = ItemDefinitionId.PotionHealing
+            }));
             while (hero.Belongings.UsedSlots < HeroBelongingsState.BackpackCapacity)
             {
                 var added = hero.Belongings.TryCollect(new ItemInstance

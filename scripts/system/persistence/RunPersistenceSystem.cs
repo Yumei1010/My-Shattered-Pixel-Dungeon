@@ -419,6 +419,9 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         MaxCharges = it.MaxCharges,
                         PartialCharge = it.PartialCharge,
                         CurChargeKnown = it.CurChargeKnown,
+                        Seal = it.Seal,
+                        Glyph = it.Glyph,
+                        AvailableUsesToId = it.AvailableUsesToId,
                         UsesLeftToId = it.UsesLeftToId,
                         Cell = it.Cell
                     })
@@ -458,6 +461,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 Hero = new HeroSaveDto
                 {
                     ActorId = hero.ActorId.Value,
+                    Warrior = hero.Warrior,
                     HeroClassId = hero.HeroClassId,
                     NameZh = hero.NameZh,
                     Cell = hero.Cell,
@@ -562,6 +566,9 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         MaxCharges = item.MaxCharges,
         PartialCharge = item.PartialCharge,
         CurChargeKnown = item.CurChargeKnown,
+        Seal = item.Seal,
+        Glyph = item.Glyph,
+        AvailableUsesToId = item.AvailableUsesToId,
         UsesLeftToId = item.UsesLeftToId
     };
 

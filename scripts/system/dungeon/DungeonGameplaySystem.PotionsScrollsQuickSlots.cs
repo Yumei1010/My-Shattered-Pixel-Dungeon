@@ -197,11 +197,8 @@ public sealed partial class DungeonGameplaySystem
             case ItemDefinitionId.PotionExperience:
             {
                 var needed = CombatRules.MaxExpForLevel(hero.Level);
-                var maxExpBefore = needed;
-                hero.Exp += needed;
-                AdvanceRingPassiveIdentification(runId, dungeon, hero, needed, maxExpBefore, feedback);
                 dungeon.AppendLog(runId, $"你饮下 _经验药剂_，澎湃的战斗记忆瞬间涌入脑海（+{needed} EXP）！");
-                CheckHeroLevelUp(runId, dungeon, hero, feedback);
+                EarnExperience(runId, dungeon, hero, needed, feedback);
                 break;
             }
             case ItemDefinitionId.PotionLiquidFlame:
@@ -214,6 +211,7 @@ public sealed partial class DungeonGameplaySystem
         }
 
         dungeon.TouchMutation(runId);
+        WarriorRules.Potion(hero);
         return (true, EquipmentRules.PotionDrinkTime, false, null, null);
     }
 
@@ -389,7 +387,7 @@ public sealed partial class DungeonGameplaySystem
                     ? EquipmentRules.ComputeStrReq(target.Definition, target.Level)
                     : 0;
                 var wasCursed = target.Cursed;
-                target.Level++;
+                SealRules.Upgrade(target);
                 target.Cursed = false;
                 target.CursedKnown = true;
                 target.Identified = true;

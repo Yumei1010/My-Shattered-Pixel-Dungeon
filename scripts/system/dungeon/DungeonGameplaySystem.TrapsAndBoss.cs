@@ -182,6 +182,7 @@ public sealed partial class DungeonGameplaySystem
                 if (MathF.Abs(tenacityMult - 1f) > 0.0001f)
                     dmg = Math.Max(0, (int)MathF.Ceiling(dmg * tenacityMult));
             }
+            dmg = WarriorRules.Absorb(hero, dmg);
             hero.Hp = Math.Max(0, hero.Hp - dmg);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, trapCell, hero.Cell, 0, projTag));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, trapCell, hero.Cell, dmg, $"-{dmg}"));

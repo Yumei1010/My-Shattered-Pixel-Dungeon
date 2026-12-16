@@ -64,19 +64,19 @@ public sealed class DungeonModel : AbstractModel
         _logs.Clear();
         var maxItemId = 0;
         foreach (var item in firstFloor.Items)
-            maxItemId = Math.Max(maxItemId, item.ItemId);
+            maxItemId = Math.Max(maxItemId, Math.Max(item.ItemId, item.Seal?.ItemId ?? 0));
         foreach (var heap in firstFloor.Heaps.Values)
             foreach (var hItem in heap.Items)
-                maxItemId = Math.Max(maxItemId, hItem.ItemId);
+                maxItemId = Math.Max(maxItemId, Math.Max(hItem.ItemId, hItem.Seal?.ItemId ?? 0));
         foreach (var mob in firstFloor.Mobs.Values)
         {
             foreach (var stuck in mob.StuckMissiles)
-                maxItemId = Math.Max(maxItemId, stuck.ItemId);
+                maxItemId = Math.Max(maxItemId, Math.Max(stuck.ItemId, stuck.Seal?.ItemId ?? 0));
             foreach (var loot in mob.LootItems)
-                maxItemId = Math.Max(maxItemId, loot.ItemId);
+                maxItemId = Math.Max(maxItemId, Math.Max(loot.ItemId, loot.Seal?.ItemId ?? 0));
         }
         foreach (var item in hero.Belongings.EnumerateAllOwned())
-            maxItemId = Math.Max(maxItemId, item.ItemId);
+            maxItemId = Math.Max(maxItemId, Math.Max(item.ItemId, item.Seal?.ItemId ?? 0));
         NextItemId = maxItemId + 1;
         NextRegistrationOrder = 1;
         RecordMutation();
@@ -413,7 +413,7 @@ public sealed class DungeonModel : AbstractModel
             quickSlotsSnap,
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Iron),
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Golden),
-            Hero.KeyRing.GetCount(floor.Depth, KeyKind.Crystal));
+            Hero.KeyRing.GetCount(floor.Depth, KeyKind.Crystal), Hero.Warrior, Hero.ShieldLimit);
 
         return new DungeonViewSnapshot(
             runId,
@@ -554,7 +554,7 @@ public sealed class DungeonModel : AbstractModel
             def.Category == ItemCategory.Wand,
             defaultThrow,
             aimFlags,
-            stats);
+            stats, item.Seal, item.Glyph);
     }
 
     private static ImmutableArray<QuickSlotSnapshot> BuildQuickSlotSnapshots(HeroState hero)

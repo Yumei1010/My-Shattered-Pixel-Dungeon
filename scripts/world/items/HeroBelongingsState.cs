@@ -3,6 +3,8 @@ using MyShatteredPixelDungeon.scripts.world.random;
 
 namespace MyShatteredPixelDungeon.scripts.world.items;
 
+public sealed record StarterOptions(bool QuickWaterskin = true, bool AllowArmor = true);
+
 /// <summary>
 /// 英雄随身装备栏（武器/护甲/双戒指）、20 格背包、单局药水/卷轴/戒指识别表与 7 格快捷槽绑定权威状态。
 /// </summary>
@@ -26,13 +28,13 @@ public sealed class HeroBelongingsState
     public void InitializeStarterLoadout(
         string heroClassId,
         Func<int> allocateItemId,
-        IRandomStream? rng = null)
+        IRandomStream? rng = null, StarterOptions? options = null)
     {
         Identification.InitializeDeterministic(rng, heroClassId);
-        InitializeStarterEquipment(heroClassId, allocateItemId);
+        InitializeStarterEquipment(heroClassId, allocateItemId, options);
     }
 
-    internal void InitializeStarterEquipment(string heroClassId, Func<int> allocateItemId)
+    internal void InitializeStarterEquipment(string heroClassId, Func<int> allocateItemId, StarterOptions? options = null)
     {
         _backpack.Clear();
         EquippedRing1 = null;
@@ -51,7 +53,8 @@ public sealed class HeroBelongingsState
             CursedKnown = true
         };
 
-        EquippedArmor = new ItemInstance
+        options ??= new StarterOptions();
+        EquippedArmor = !options.AllowArmor ? null : new ItemInstance
         {
             ItemId = allocateItemId(),
             DefinitionId = ItemDefinitionId.ArmorCloth,
@@ -62,18 +65,28 @@ public sealed class HeroBelongingsState
             CursedKnown = true
         };
 
-        // 快捷槽 1 默认绑定水袋
-        QuickSlots.BindWaterskin(0);
-
-        var starterPotion = new ItemInstance
+        bool warrior = heroClassId == "warrior";
+        if (warrior)
         {
-            ItemId = allocateItemId(),
-            DefinitionId = ItemDefinitionId.PotionHealing,
-            Quantity = 1,
-            Identified = Identification.IsTypeIdentified(ItemDefinitionId.PotionHealing)
-        };
-        _backpack.Add(starterPotion);
-        QuickSlots.BindItem(1, starterPotion);
+            if (EquippedArmor != null) EquippedArmor.Seal = new SealLink(allocateItemId(), 0);
+            _backpack.Add(new ItemInstance { ItemId = allocateItemId(), DefinitionId = ItemDefinitionId.VelvetPouch });
+            if (options.QuickWaterskin) QuickSlots.BindWaterskin(1);
+        }
+        else
+        {
+            // 快捷槽 1 默认绑定水袋
+            if (options.QuickWaterskin) QuickSlots.BindWaterskin(0);
+
+            var starterPotion = new ItemInstance
+            {
+                ItemId = allocateItemId(),
+                DefinitionId = ItemDefinitionId.PotionHealing,
+                Quantity = 1,
+                Identified = Identification.IsTypeIdentified(ItemDefinitionId.PotionHealing)
+            };
+            _backpack.Add(starterPotion);
+            QuickSlots.BindItem(1, starterPotion);
+        }
 
         var starterRation = new ItemInstance
         {
@@ -83,7 +96,7 @@ public sealed class HeroBelongingsState
             Identified = true
         };
         _backpack.Add(starterRation);
-        QuickSlots.BindItem(2, starterRation);
+        if (!warrior) QuickSlots.BindItem(2, starterRation);
 
         if (ItemCatalog.GetStarterWandId(heroClassId) is { } starterWandId)
         {
@@ -114,7 +127,7 @@ public sealed class HeroBelongingsState
                 Durability = EquipmentRules.MaxMissileDurability
             };
             _backpack.Add(missile);
-            QuickSlots.BindItem(6, missile);
+            QuickSlots.BindItem(warrior ? 0 : 6, missile);
         }
     }
 
@@ -422,10 +435,11 @@ public sealed class HeroBelongingsState
     public bool TryDetachForGround(int itemId, int quantity, Func<int> allocateItemId,
         out ItemInstance? detached, bool keepPlaceholder = false)
     {
+        detached = null;
+        if (FindInBackpack(itemId)?.Definition.Category == ItemCategory.Bag) return false;
         if (FindInBackpack(itemId) != null)
             return TrySplitOrRemoveFromBackpack(itemId, quantity, allocateItemId, out detached, keepPlaceholder);
 
-        detached = null;
         if (quantity != 1 || FindOwnedAnywhere(itemId) is not { Cursed: false, Quantity: 1 } equipped)
             return false;
 

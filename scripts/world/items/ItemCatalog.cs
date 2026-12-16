@@ -53,6 +53,10 @@ public static class ItemCatalog
     {
         var list = new ItemDefinition[]
         {
+            new(ItemDefinitionId.BrokenSeal, "破损纹章", "破损纹章", "可附着在护甲上，在危急时提供护盾。",
+                ItemCategory.Seal, false, false, true, 0, new(32, 48, 13, 13)),
+            new(ItemDefinitionId.VelvetPouch, "绒布袋", "绒布袋", "收纳种子与炼金材料。",
+                ItemCategory.Bag, false, false, true, 0, new(32, 480, 14, 15)),
             // --- Tier 1 初始武器 ---
             new(ItemDefinitionId.WornShortsword, "破旧的短剑", "破旧的短剑", "久经风霜的短剑，胜在可靠。",
                 ItemCategory.Weapon, false, true, true, 1, new(0, 96, 13, 13)),

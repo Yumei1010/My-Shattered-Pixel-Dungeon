@@ -161,7 +161,7 @@ class CatalogBaselineAndDeterminismTests(_BaselineIntegrityMixin, unittest.TestC
         self.assertEqual(errors, [])
         self.assertEqual(catalog["schema_version"], "1.0")
         self.assertEqual(catalog["counts"], EXPECTED_COUNTS)
-        self.assertEqual(len(csharp_parsed), 88)
+        self.assertEqual(len(csharp_parsed), 90)
 
         raw_text = (HERE / "item-catalog.json").read_text(encoding="utf-8")
         _assert_no_timestamps_or_abs_paths(self, raw_text, require_lf=True)

@@ -44,11 +44,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     {
     }
 
-    public Task EnterDungeonAsync(RunRequestContext context, string heroClassId, CancellationToken cancellationToken = default) =>
-        EnterDungeonCoreAsync(context, heroClassId, cancellationToken, null);
+    public Task EnterDungeonAsync(RunRequestContext context, string heroClassId, CancellationToken cancellationToken = default, StarterOptions? options = null) =>
+        EnterDungeonCoreAsync(context, heroClassId, cancellationToken, null, options);
 
     private async Task EnterDungeonCoreAsync(RunRequestContext context, string heroClassId,
-        CancellationToken cancellationToken, Func<HeroBelongingsState, int>? prepareLoadout)
+        CancellationToken cancellationToken, Func<HeroBelongingsState, int>? prepareLoadout, StarterOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = RequireSession();
@@ -94,12 +94,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 var (floor, nextStarterItemId, nextActorId) = BuildFloorRuntimeState(
                     data, simModel.Now, firstFloorItemId, actorModel.NextActorIdValue);
                 if (prepareLoadout is null)
-                    belongings.InitializeStarterEquipment(profile.Id, () => checked(nextStarterItemId++));
+                    belongings.InitializeStarterEquipment(profile.Id, () => checked(nextStarterItemId++), options);
                 var hero = new HeroState
                 {
                     ActorId = ActorId.Create(nextActorId),
                     Belongings = belongings,
                     HeroClassId = profile.Id,
+                    Warrior = profile.Id == "warrior" ? new() { SealSeen = options?.AllowArmor ?? true, PouchGranted = true } : new(),
                     NameZh = profile.NameZh,
                     Cell = floor.EntranceCell
                 };
@@ -208,6 +209,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (attacks.Pending && !await attacks.CompleteAsync().ConfigureAwait(false))
                     timeCost = 0f;
 
+                WarriorRules.Guard(hero);
                 if (floorChanged)
                 {
                     scope.EnterStage("record_floor_transition");
@@ -293,7 +295,33 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var floor = dungeon.CurrentFloor;
         switch (intent.Kind)
         {
+            case HeroIntentKind.TrainTalent:
+            case HeroIntentKind.DetachSeal:
+            case HeroIntentKind.AffixSeal:
+                if (hero.HeroClassId != "warrior")
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
+                var bag = hero.Belongings;
+                var source = bag.FindOwnedAnywhere(intent.ItemId);
+                int rank = hero.Warrior.Rank(WarriorTalent.RunicTransference);
+                if (intent.Kind == HeroIntentKind.TrainTalent)
+                {
+                    if (!WarriorRules.Train(hero, intent.Talent, intent.ExpectedRank))
+                        return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
+                }
+                else if (intent.Kind == HeroIntentKind.DetachSeal)
+                {
+                    if (source == null || SealRules.Detach(source, rank) is not { } seal)
+                        return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
+                    if (!bag.TryCollect(seal)) floor.Items.Add(GroundItemState.FromItemInstance(seal, hero.Cell));
+                }
+                else if (source == null || bag.FindOwnedAnywhere(intent.TargetItemId) is not { } armor
+                    || !SealRules.Affix(bag, source, armor, rank, intent.GlyphChoice))
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
+                dungeon.TouchMutation(runId);
+                return (true, 0f, false, null, null);
+
             case HeroIntentKind.Rest:
+                WarriorRules.Rest(hero);
                 hero.JustMovedThroughDoor = false;
                 return (true, 1f, false, null, null);
 
@@ -483,7 +511,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     floor.Mobs.GetValueOrDefault(targetMob.ActorId) != targetMob) return false;
                 ResolveHeroAttack(runId, dungeon, floor, hero, targetMob, actors, simulation, rng, isSurprise, wasInvisible, feedback);
                 BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
-                return true;
+                return targetMob.IsAlive || !WarriorRules.Momentum(hero, rng);
             });
             var baseAttackDelay = EquipmentRules.ComputeWeaponDelayFactor(equippedWeapon?.Definition, equippedWeapon?.Level ?? 0, hero.EffectiveStrength);
             var furorMult = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
@@ -654,7 +682,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             new AttackRoll(effectiveAtk, hero.WeaponMin, hero.WeaponMax, CombatMultiplier(hero.Buffs),
                 Hero: true, Surprise: isSurprise, Invisible: wasInvisible,
                 ExcessStrength: excessStrMax, SurpriseFloor: surpriseFloor),
-            new DefenseRoll(effectiveMobDef, mob.DrMax, CombatMultiplier(mob.Buffs)));
+            new DefenseRoll(effectiveMobDef, mob.DrMax, CombatMultiplier(mob.Buffs)),
+            attackProc: damage => WarriorRules.Attack(hero, damage));
 
         if (!mob.IsAlive) return;
         // 任何攻击都会惊醒沉睡怪物（若为 Boss 则立即锁定楼层）
@@ -674,6 +703,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return;
         }
 
+        WarriorRules.Identify(hero, hero.EquippedWeapon, true);
         var finalDamage = outcome.Damage;
         if (weaponDef is not null && WandAndRingRules.HasEquippedRing(hero.Belongings, ItemDefinitionId.RingForce))
         {
@@ -803,10 +833,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         if (hero.Level <= mob.MaxExpLevel && mob.ExpReward > 0)
         {
-            var maxExpBefore = CombatRules.MaxExpForLevel(hero.Level);
-            hero.Exp += mob.ExpReward;
-            AdvanceRingPassiveIdentification(runId, dungeon, hero, mob.ExpReward, maxExpBefore, feedback);
-            CheckHeroLevelUp(runId, dungeon, hero, feedback);
+            EarnExperience(runId, dungeon, hero, mob.ExpReward, feedback);
         }
 
         // Boss 粘咕阵亡：解除第 5 层封印、恢复入口并解锁出口、奖励丰厚战利品并触发 BossSlain！
@@ -955,8 +982,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
     }
 
-    private static void CheckHeroLevelUp(RunId runId, DungeonModel dungeon, HeroState hero, List<DungeonFeedbackEvent> feedback)
+    private static void EarnExperience(RunId runId, DungeonModel dungeon, HeroState hero, int amount,
+        List<DungeonFeedbackEvent> feedback)
     {
+        int threshold = CombatRules.MaxExpForLevel(hero.Level);
+        hero.Exp += amount;
+        WarriorRules.GainExperience(hero.EquippedWeapon, amount / (float)threshold);
+        WarriorRules.GainExperience(hero.EquippedArmor, amount / (float)threshold);
+        AdvanceRingPassiveIdentification(runId, dungeon, hero, amount, threshold, feedback);
         while (hero.Exp >= CombatRules.MaxExpForLevel(hero.Level))
         {
             if (hero.Level >= 30)
@@ -1111,10 +1144,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         List<DungeonFeedbackEvent> feedback)
     {
         var hadMightRing = WandAndRingRules.HasEquippedRing(hero.Belongings, ItemDefinitionId.RingMight);
+        bool replacingArmor = hero.EquippedArmor != null;
         if (!hero.Belongings.TryEquipFromBackpack(itemId, out var equipped, out var errorZh) || equipped is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, errorZh);
 
         hero.JustMovedThroughDoor = false;
+        WarriorRules.Identify(hero, equipped, false);
         var def = equipped.Definition;
         var hasMightRingNow = WandAndRingRules.HasEquippedRing(hero.Belongings, ItemDefinitionId.RingMight);
         if (hadMightRing || hasMightRingNow)
@@ -1132,7 +1167,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         dungeon.AppendLog(runId, $"你{verb} _{displayName}_。{warning}{curseWarning}");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.EquipmentChanged, hero.Cell, hero.Cell, 0, displayName));
         dungeon.TouchMutation(runId);
-        return (true, EquipmentRules.EquipTime, false, null, null);
+        return (true, replacingArmor && def.Category == ItemCategory.Armor ? 2f : EquipmentRules.EquipTime, false, null, null);
     }
 
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteUnequip(
@@ -1187,7 +1222,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             dungeon.AppendLog(runId, "你吃下一份 _口粮_（耗时 3 回合），饥饿感大大缓解。");
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffCleared, hero.Cell, hero.Cell, 0, "饱食恢复"));
             dungeon.TouchMutation(runId);
-            return (true, EquipmentRules.FoodEatTime, false, null, null);
+            return (true, WarriorRules.Eat(hero), false, null, null);
         }
 
         if (item.DefinitionId == ItemDefinitionId.MysteryMeat)
@@ -1279,7 +1314,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             if (def.HarmfulPotion)
                 BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+            WarriorRules.Potion(hero);
             ShatterPotionAtCell(runId, dungeon, floor, hero, actors, def.Id, hitCell, rng, feedback);
+            if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
             dungeon.TouchMutation(runId);
             return (true, EquipmentRules.ThrowTime, false, null, null);
         }
@@ -1288,6 +1325,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (def.Category == ItemCategory.Seed && PlantCatalog.TryFromSeedDefinitionId(def.Id, out var thrownPlantKind))
         {
             PlantOrTriggerSeed(runId, dungeon, floor, hero, actors, simulation, thrown, thrownPlantKind, hitCell, rng, feedback);
+            if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
             dungeon.TouchMutation(runId);
             return (true, EquipmentRules.ThrowTime, false, null, null);
         }
@@ -1301,6 +1339,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 dungeon.AppendLog(runId, $"你将 _{thrown.FormatDisplayNameZh(hero.Belongings.Identification)}_ 掷向了远处。");
             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
+            if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
             dungeon.TouchMutation(runId);
             return (true, EquipmentRules.ThrowTime, false, null, null);
         }
@@ -1341,7 +1380,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 EquipmentRules.ComputeMissileMax(def, effectiveMissileLvl), CombatMultiplier(hero.Buffs),
                 Hero: true, Surprise: isSurprise, Invisible: wasInvisible,
                 ExcessStrength: excessStrMax, SurpriseFloor: def.SurpriseDamageFloorRatio),
-            new DefenseRoll(effectiveMobDef, targetMob.DrMax, CombatMultiplier(targetMob.Buffs)));
+            new DefenseRoll(effectiveMobDef, targetMob.DrMax, CombatMultiplier(targetMob.Buffs)),
+            attackProc: damage => WarriorRules.Attack(hero, damage));
 
         if (targetMob.AiState == MobAiState.Sleeping)
         {
@@ -1425,6 +1465,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (!targetMob.IsAlive)
         {
             HandleMobDeath(runId, dungeon, floor, hero, targetMob, actors, rng, feedback);
+            if (WarriorRules.Momentum(hero, rng)) return (true, 0f, false, null, null);
         }
         else if (targetMob.Kind == MobKind.Swarm && targetMob.Hp >= 2)
         {
@@ -1693,6 +1734,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
                 if (effectiveBuffDmg > 0)
                 {
+                    effectiveBuffDmg = WarriorRules.Absorb(hero, effectiveBuffDmg);
                     hero.Hp = Math.Max(0, hero.Hp - effectiveBuffDmg);
                     feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, effectiveBuffDmg, $"{buff.NameZh} -{effectiveBuffDmg}"));
                     if (!hero.IsAlive)
@@ -1719,6 +1761,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         LandAfterLevitation(runId, dungeon, floor, hero);
                 }
             }
+            WarriorRules.Tick(hero, floor.Mobs.Values.Any(m => m.IsAlive && !m.IsPassiveNpc && !m.IsHiddenMimic
+                && floor.Visibility.IsVisible(m.Cell) && !BuffRules.HasBuff(m.Buffs, BuffKind.Invisibility)),
+                !floor.IsLocked);
             if (hero.IsAlive) TickMobBuffs(runId, dungeon, floor, hero, actors, tick, rng, feedback);
         }
 
@@ -2159,7 +2204,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             new AttackRoll(mobAtkSkill, dmgMin, dmgMax, CombatMultiplier(mob.Buffs)),
             new DefenseRoll(effectiveHeroDef, hero.ArmorDrMax, CombatMultiplier(hero.Buffs),
                 DrMin: hero.ArmorDrMin, ArmorPenalty: armorDrPenalty,
-                WeaponDr: weaponDefBonus, WeaponPenalty: 2 * weaponEnc));
+                WeaponDr: weaponDefBonus, WeaponPenalty: 2 * weaponEnc, Guard: WarriorRules.Guard(hero)));
         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Invisibility);
         if (!hero.IsAlive) return;
 
@@ -2176,6 +2221,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var finalDamage = Math.Max(0, (int)MathF.Round(outcome.Damage * tenacityMult));
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Frost);
 
+        WarriorRules.Identify(hero, hero.EquippedArmor, true);
+        finalDamage = WarriorRules.Absorb(hero, finalDamage);
         hero.Hp = Math.Max(0, hero.Hp - finalDamage);
         dungeon.AppendLog(runId, isPumpedSlam
             ? $"_{mob.NameZh}释放蓄力猛击！_ 对你造成了 _{finalDamage}_ 点巨额伤害！"

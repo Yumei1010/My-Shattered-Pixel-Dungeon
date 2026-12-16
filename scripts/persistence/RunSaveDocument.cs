@@ -1,3 +1,5 @@
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.world.items;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -71,6 +73,9 @@ public sealed record ItemInstanceSaveDto
     public int MaxCharges { get; init; }
     public float PartialCharge { get; init; }
     public bool CurChargeKnown { get; init; }
+    public SealLink? Seal { get; init; }
+    public ArmorGlyph? Glyph { get; init; }
+    public float AvailableUsesToId { get; init; }
     public float UsesLeftToId { get; init; }
 }
 
@@ -93,6 +98,7 @@ public sealed record IdentificationTableSaveDto
 public sealed record HeroSaveDto
 {
     public int ActorId { get; init; }
+    public WarriorState Warrior { get; init; } = new();
     public string HeroClassId { get; init; } = string.Empty;
     public string NameZh { get; init; } = string.Empty;
     public int Cell { get; init; }
@@ -184,6 +190,9 @@ public sealed record GroundItemSaveDto
     public int MaxCharges { get; init; }
     public float PartialCharge { get; init; }
     public bool CurChargeKnown { get; init; }
+    public SealLink? Seal { get; init; }
+    public ArmorGlyph? Glyph { get; init; }
+    public float AvailableUsesToId { get; init; }
     public float UsesLeftToId { get; init; }
     public int Cell { get; init; }
 }

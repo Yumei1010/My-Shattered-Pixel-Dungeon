@@ -19,6 +19,9 @@ public sealed class ItemInstance
     public int MaxCharges { get; set; }
     public float PartialCharge { get; set; }
     public bool CurChargeKnown { get; set; }
+    public SealLink? Seal { get; set; }
+    public ArmorGlyph? Glyph { get; set; }
+    public float AvailableUsesToId { get; set; }
     public float UsesLeftToId { get; set; }
 
     public ItemDefinition Definition => ItemCatalog.Get(DefinitionId);
@@ -130,6 +133,9 @@ public sealed class ItemInstance
         MaxCharges = MaxCharges,
         PartialCharge = PartialCharge,
         CurChargeKnown = CurChargeKnown,
+        Seal = Seal,
+        Glyph = Glyph,
+        AvailableUsesToId = AvailableUsesToId,
         UsesLeftToId = UsesLeftToId
     };
 }

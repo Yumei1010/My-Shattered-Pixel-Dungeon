@@ -19,7 +19,7 @@ if str(HERE) not in sys.path:
 from catalog_metadata import (  # noqa: E402
     ABSTRACT_RECIPE_SPECS_2,
     BEHAVIOR_VARIANTS_8,
-    CSHARP_ID_MAP_88,
+    CSHARP_ID_MAP,
     CUSTOM_RECIPE_SPECS_14,
     EXCLUDED_CLASSES_68,
     MODIFIER_SPECS_48,
@@ -336,18 +336,18 @@ def _expand_refs(
 
 def build_catalog(snapshot: dict[str, object], blobs: dict[str, str], csharp_parsed: dict[str, str]) -> dict[str, object]:
     # 1. Validate C# mappings 1-to-1 against ItemDefinitionId.cs
-    if set(csharp_parsed.keys()) != set(CSHARP_ID_MAP_88.keys()):
-        missing = sorted(set(csharp_parsed) - set(CSHARP_ID_MAP_88))
-        extra = sorted(set(CSHARP_ID_MAP_88) - set(csharp_parsed))
+    if set(csharp_parsed.keys()) != set(CSHARP_ID_MAP.keys()):
+        missing = sorted(set(csharp_parsed) - set(CSHARP_ID_MAP))
+        extra = sorted(set(CSHARP_ID_MAP) - set(csharp_parsed))
         raise ValueError(f"ItemDefinitionId.cs mismatch: missing={missing}, extra={extra}")
     for const_name, const_val in csharp_parsed.items():
-        mapped_id, _ = CSHARP_ID_MAP_88[const_name]
+        mapped_id, _ = CSHARP_ID_MAP[const_name]
         if const_val != mapped_id:
             raise ValueError(f"C# constant {const_name} value {const_val!r} != {mapped_id!r}")
     csharp_by_class: dict[str, tuple[str, str]] = {}
-    for const_name, (entry_id, cls_name) in CSHARP_ID_MAP_88.items():
+    for const_name, (entry_id, cls_name) in CSHARP_ID_MAP.items():
         if cls_name in csharp_by_class:
-            raise ValueError(f"Duplicate class {cls_name} in CSHARP_ID_MAP_88")
+            raise ValueError(f"Duplicate class {cls_name} in CSHARP_ID_MAP")
         csharp_by_class[cls_name] = (const_name, entry_id)
 
     # 2. Partition all 372 item classes
@@ -681,14 +681,14 @@ def build_catalog(snapshot: dict[str, object], blobs: dict[str, str], csharp_par
             )
     equipment_modifiers.sort(key=lambda x: str(x["id"]))
 
-    # 9. Build csharp_definition_mappings (88)
+    # 9. Build csharp_definition_mappings
     csharp_mappings = [
         {
             "csharp_constant": const_name,
             "id": entry_id,
             "class_name": cls_name,
         }
-        for const_name, (entry_id, cls_name) in sorted(CSHARP_ID_MAP_88.items())
+        for const_name, (entry_id, cls_name) in sorted(CSHARP_ID_MAP.items())
     ]
 
     weapon_mods = sum(1 for m in equipment_modifiers if m["catalog_group"] == "ENCHANTMENTS")

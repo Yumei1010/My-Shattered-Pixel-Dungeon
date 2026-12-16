@@ -14,7 +14,9 @@ public enum ItemCategory
     Wand = 9,
     Ring = 10,
     Seed = 11,
-    Key = 12
+    Key = 12,
+    Seal = 13,
+    Bag = 14
 }
 
 /// <summary>
@@ -40,6 +42,9 @@ public static class ItemDefinitionId
     // Tier 3 进阶近战武器
     public const string Sword = "sword";
     public const string Mace = "mace";
+
+    public const string BrokenSeal = "broken_seal";
+    public const string VelvetPouch = "velvet_pouch";
 
     // Tier 1–5 护甲
     public const string ArmorCloth = "armor_cloth";

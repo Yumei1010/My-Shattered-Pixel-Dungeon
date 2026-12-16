@@ -453,7 +453,7 @@
     "catalog_groups": 22,
     "catalog_playable_classes": 287,
     "concrete_registered_recipes": 39,
-    "csharp_definition_ids": 88,
+    "csharp_definition_ids": 90,
     "equipment_modifiers": 48,
     "excluded_classes": 68,
     "generator_categories": 23,
@@ -491,6 +491,11 @@
       "class_name": "com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor",
       "csharp_constant": "ArmorScale",
       "id": "armor_scale"
+    },
+    {
+      "class_name": "com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal",
+      "csharp_constant": "BrokenSeal",
+      "id": "broken_seal"
     },
     {
       "class_name": "com.shatteredpixel.shatteredpixeldungeon.items.keys.CrystalKey",
@@ -856,6 +861,11 @@
       "class_name": "com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingStone",
       "csharp_constant": "ThrowingStone",
       "id": "throwing_stone"
+    },
+    {
+      "class_name": "com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch",
+      "csharp_constant": "VelvetPouch",
+      "id": "velvet_pouch"
     },
     {
       "class_name": "com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave",
@@ -6865,9 +6875,9 @@
       "category": "misc_equipment",
       "class_name": "com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal",
       "evidence": {
-        "csharp_definition_id": null,
-        "csharp_implemented": false,
-        "notes": "Not yet defined in ItemDefinitionId.cs.",
+        "csharp_definition_id": "broken_seal",
+        "csharp_implemented": true,
+        "notes": "Mapped to ItemDefinitionId.BrokenSeal (broken_seal).",
         "source_category": "jvm-executed"
       },
       "id": "broken_seal",
@@ -24868,9 +24878,9 @@
       "category": "bag",
       "class_name": "com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch",
       "evidence": {
-        "csharp_definition_id": null,
-        "csharp_implemented": false,
-        "notes": "Not yet defined in ItemDefinitionId.cs.",
+        "csharp_definition_id": "velvet_pouch",
+        "csharp_implemented": true,
+        "notes": "Mapped to ItemDefinitionId.VelvetPouch (velvet_pouch).",
         "source_category": "jvm-executed"
       },
       "id": "velvet_pouch",

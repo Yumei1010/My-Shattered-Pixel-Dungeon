@@ -21,7 +21,7 @@ public readonly record struct AttackRoll(float Accuracy, int Min, int Max,
 
 public readonly record struct DefenseRoll(float Evasion, int DrMax,
     float Multiplier = 1, int DrMin = 0, int ArmorPenalty = 0,
-    int? WeaponDr = null, int WeaponPenalty = 0);
+    int? WeaponDr = null, int WeaponPenalty = 0, int Guard = 0);
 
 /// <summary>
 /// 原版命中/闪避/突袭/额外力量加成/护甲减伤与超重惩罚/升级经验曲线纯规则函数（无 Godot 依赖）。
@@ -65,6 +65,8 @@ public static class CombatRules
             dr += Math.Max(0, rng.NormalIntRange(defense.DrMin, defense.DrMax) - defense.ArmorPenalty);
         if (defense.WeaponDr is { } weaponDr)
             dr += Math.Max(0, rng.NormalIntRange(0, weaponDr) - defense.WeaponPenalty);
+
+        if (defense.Guard > 0) dr += rng.NormalIntRange(defense.Guard, 2 * defense.Guard);
 
         int DamageRoll(int min, int max)
         {

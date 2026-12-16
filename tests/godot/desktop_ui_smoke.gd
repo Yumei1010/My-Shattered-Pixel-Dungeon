@@ -407,7 +407,7 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		return {}
 
 	var turn3 := int(page.get("LiveTurnCount"))
-	_find_button(page, "QuickSlotButton_1").emit_signal("pressed")
+	_find_button(page, "QuickSlotButton_2").emit_signal("pressed")
 	await _wait_frames(10)
 	if int(page.get("LiveTurnCount")) != turn3:
 		_fail("Rejected Waterskin use at full HP must not advance LiveTurnCount.")
@@ -417,15 +417,15 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		_fail("Expected Warrior starter ThrowingStone missile count > 0.")
 		return {}
 
-	_find_button(page, "QuickSlotButton_7").emit_signal("pressed")
+	_find_button(page, "QuickSlotButton_1").emit_signal("pressed")
 	await _wait_frames(2)
 	if page.get("IsAimingMode") != true:
-		_fail("QuickSlotButton_7 did not enter ranged aiming mode.")
+		_fail("QuickSlotButton_1 did not enter ranged aiming mode.")
 		return {}
-	_find_button(page, "QuickSlotButton_7").emit_signal("pressed")
+	_find_button(page, "QuickSlotButton_1").emit_signal("pressed")
 	await _wait_frames(2)
 	if page.get("IsAimingMode") != false:
-		_fail("Pressing QuickSlotButton_7 again did not cancel aiming mode.")
+		_fail("Pressing QuickSlotButton_1 again did not cancel aiming mode.")
 		return {}
 
 	await _click_control(_find_button(page, "BackpackToolButton"))
@@ -505,11 +505,11 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	if int(page.get("LiveIdentifiedCatalogCount")) < 3:
 		_fail("Expected at least 3 starter identified catalog entries, got %s." % str(page.get("LiveIdentifiedCatalogCount")))
 		return {}
-	if str(page.call("LiveQuickSlotDefinitionAt", 0)) != "waterskin":
-		_fail("Expected QuickSlot 1 bound to waterskin by default.")
+	if str(page.call("LiveQuickSlotDefinitionAt", 1)) != "waterskin":
+		_fail("Expected QuickSlot 2 bound to waterskin by default.")
 		return {}
-	if str(page.call("LiveQuickSlotDefinitionAt", 6)) != "throwing_stone":
-		_fail("Expected Warrior QuickSlot 7 bound to throwing_stone by default.")
+	if str(page.call("LiveQuickSlotDefinitionAt", 0)) != "throwing_stone":
+		_fail("Expected Warrior QuickSlot 1 bound to throwing_stone by default.")
 		return {}
 
 	# 点击空快捷槽 4 打开快捷槽绑定器弹窗并关闭
