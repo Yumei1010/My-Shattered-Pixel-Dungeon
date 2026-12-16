@@ -28,11 +28,16 @@ public sealed class HeroBelongingsState
         Func<int> allocateItemId,
         IRandomStream? rng = null)
     {
+        Identification.InitializeDeterministic(rng, heroClassId);
+        InitializeStarterEquipment(heroClassId, allocateItemId);
+    }
+
+    internal void InitializeStarterEquipment(string heroClassId, Func<int> allocateItemId)
+    {
         _backpack.Clear();
         EquippedRing1 = null;
         EquippedRing2 = null;
         QuickSlots.Reset();
-        Identification.InitializeDeterministic(rng, heroClassId);
 
         var starterWeaponId = ItemCatalog.GetStarterWeaponId(heroClassId);
         EquippedWeapon = new ItemInstance

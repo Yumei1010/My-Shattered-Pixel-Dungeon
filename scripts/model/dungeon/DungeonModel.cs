@@ -136,6 +136,14 @@ public sealed class DungeonModel : AbstractModel
     public ImmutableArray<FloorRuntimeState> CaptureFloors() => [.. _floors.Values];
     public ImmutableArray<string> CaptureLogs() => [.. _logs];
 
+    internal void StoreGeneratedFloor(RunId runId, FloorRuntimeState floor, int nextItemId)
+    {
+        if (nextItemId < NextItemId || _floors.ContainsKey(floor.FloorId))
+            throw new InvalidOperationException("Cannot commit a stale floor candidate.");
+        StoreFloor(runId, floor);
+        NextItemId = nextItemId;
+    }
+
     public void StoreFloor(RunId runId, FloorRuntimeState floor)
     {
         RequireBoundRun(runId);

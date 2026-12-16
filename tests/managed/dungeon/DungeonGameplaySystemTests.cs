@@ -4,6 +4,8 @@ using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.cqrs.run.command;
+using MyShatteredPixelDungeon.scripts.model.actor;
+using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.world.grid;
@@ -31,9 +33,12 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
         var runModel = ctx.GetModel<RunModel>()!;
         var runId = runModel.CurrentRunId!.Value;
         Assert.Equal(RunLifecycle.Starting, runModel.Lifecycle);
+        var random = ctx.GetModel<RandomModel>()!;
+        var parent = random.CaptureStack(runId);
 
         await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(runId, RequestId.NewId()), "warrior"));
 
+        Assert.Equal(parent, random.CaptureStack(runId));
         Assert.Equal(RunLifecycle.Active, runModel.Lifecycle);
         Assert.NotNull(ready);
         Assert.NotNull(ready!.Snapshot);
@@ -42,6 +47,38 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
         Assert.Equal(ready.Snapshot.EntranceCell, ready.Snapshot.Hero.Cell);
         Assert.True(ready.Snapshot.Visible[ready.Snapshot.Hero.Cell]);
         Assert.True(ready.Snapshot.Visited[ready.Snapshot.Hero.Cell]);
+    }
+
+    [Fact]
+    public async Task Descend_ActorIdExhaustionDuringAssemblyLeavesLiveFloorAndScheduleIntact()
+    {
+        var ctx = _architecture.Context;
+        await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 0));
+        var run = ctx.GetModel<RunModel>()!;
+        var id = run.CurrentRunId!.Value;
+        await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(id, RequestId.NewId()), "warrior"));
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var actors = ctx.GetModel<ActorModel>()!;
+        var random = ctx.GetModel<RandomModel>()!;
+        var original = dungeon.CurrentFloor;
+        dungeon.Hero!.Cell = original.ExitCell;
+        // 只剩一个合法 ID，第二个怪物装配时溢出。
+        var sentinel = ActorId.Create(int.MaxValue - 2);
+        actors.RegisterActor(id, sentinel, 0, 1, 0, dungeon.AllocateRegistrationOrder(id));
+        actors.RemoveActor(id, sentinel);
+        var schedule = actors.CaptureEntries();
+        var parent = random.CaptureStack(id);
+        var counters = (actors.NextActorIdValue, dungeon.NextItemId, dungeon.NextRegistrationOrder);
+        await Assert.ThrowsAsync<OverflowException>(async () =>
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(
+                RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Descend())));
+        Assert.Equal(counters, (actors.NextActorIdValue, dungeon.NextItemId, dungeon.NextRegistrationOrder));
+        Assert.Equal(schedule.ToArray(), actors.CaptureEntries().ToArray());
+        Assert.Same(original, dungeon.CurrentFloor);
+        Assert.Equal(original.ExitCell, dungeon.Hero.Cell);
+        Assert.False(dungeon.TryGetFloor(2, out _));
+        Assert.Equal(parent, random.CaptureStack(id));
+        Assert.Equal(RunLifecycle.Active, run.Lifecycle);
     }
 
     [Fact]

@@ -85,19 +85,20 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 }
 
                 scope.EnterStage("generate_sewer_depth_1");
-                var floor = BuildFloorRuntimeState(context.RunId, depth: 1, simModel.Now, randomModel, dungeonModel, actorModel);
                 var profile = HeroClassProfiles.GetOrDefault(heroClassId);
-                var heroActorId = actorModel.AllocateActorId(context.RunId);
-                var nextStarterItemId = ComputeMaxItemIdOnFloor(floor) + 1;
+                var belongings = new HeroBelongingsState();
+                var data = SewerFloorGenerator.GenerateFirst(randomModel.RootSeed!.Value, belongings.Identification, profile.Id);
+                var (floor, nextStarterItemId, nextActorId) = BuildFloorRuntimeState(
+                    data, simModel.Now, 1, actorModel.NextActorIdValue);
+                belongings.InitializeStarterEquipment(profile.Id, () => checked(nextStarterItemId++));
                 var hero = new HeroState
                 {
-                    ActorId = heroActorId,
+                    ActorId = ActorId.Create(nextActorId),
+                    Belongings = belongings,
                     HeroClassId = profile.Id,
                     NameZh = profile.NameZh,
                     Cell = floor.EntranceCell
                 };
-                IRandomStream initRng = new RunBoundRandomStream(randomModel, context.RunId);
-                hero.Belongings.InitializeStarterLoadout(profile.Id, () => nextStarterItemId++, initRng);
 
                 scope.EnterStage("initialize_dungeon_model");
                 dungeonModel.InitializeForRun(context.RunId, hero, floor);
@@ -1411,18 +1412,28 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return (false, 0f, false, RunReasonCodes.InvalidTarget, msg);
         }
 
-        if (!dungeon.TryGetFloor(targetDepth, out var targetFloor))
+        bool creating = !dungeon.TryGetFloor(targetDepth, out var targetFloor);
+        int nextItemId = dungeon.NextItemId;
+        if (creating)
         {
-            targetFloor = BuildFloorRuntimeState(runId, targetDepth, simulation.Now, randomModel, dungeon, actors);
-            dungeon.StoreFloor(runId, targetFloor);
+            var previous = targetDepth > 1 && dungeon.TryGetFloor(targetDepth - 1, out var prior) ? prior.Generation : null;
+            var data = SewerFloorGenerator.GenerateNext(randomModel.RootSeed!.Value, targetDepth, previous);
+            (targetFloor, nextItemId, _) = BuildFloorRuntimeState(data, simulation.Now, nextItemId, actors.NextActorIdValue);
         }
 
         var hero = dungeon.Hero!;
-        dungeon.SetCurrentDepth(runId, targetDepth);
-        hero.Cell = arrivingFromAbove ? targetFloor.EntranceCell : targetFloor.ExitCell;
-        hero.JustMovedThroughDoor = false;
+        int arrival = arrivingFromAbove ? targetFloor.EntranceCell : targetFloor.ExitCell;
+        var visible = ComputeHeroFov(targetFloor, hero, arrival);
+        if (actors.BoundRunId != runId || simulation.BoundRunId != runId || simulation.Phase == SimulationPhase.Faulted)
+            throw new InvalidOperationException("Floor transition requires an active simulation and actor schedule.");
+        _ = checked(dungeon.NextRegistrationOrder + 1 + targetFloor.Mobs.Values.Count(m => m.IsAlive));
 
-        RecomputeHeroFov(targetFloor, hero);
+        // 装配与视野计算全部成功后才发布。RegisterActor 在重建队列时推进 ActorId。
+        if (creating) dungeon.StoreGeneratedFloor(runId, targetFloor, nextItemId);
+        dungeon.SetCurrentDepth(runId, targetDepth);
+        hero.Cell = arrival;
+        hero.JustMovedThroughDoor = false;
+        targetFloor.Visibility.ApplyCurrentFov(visible.AsSpan());
         RebuildActorScheduleForCurrentFloor(runId, simulation, actors, dungeon);
 
         dungeon.AppendLog(runId, arrivingFromAbove
@@ -2126,18 +2137,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
     }
 
-    private FloorRuntimeState BuildFloorRuntimeState(
-        RunId runId,
-        int depth,
-        float simNow,
-        RandomModel randomModel,
-        DungeonModel dungeon,
-        ActorModel actors)
+    private static (FloorRuntimeState Floor, int NextItemId, int NextActorId) BuildFloorRuntimeState(
+        SewerFloorData data, float simNow, int nextItemId, int nextActorId)
     {
-        var rootSeed = randomModel.RootSeed
-                       ?? throw new InvalidOperationException("RandomModel does not have an active RootSeed.");
-        var previous = depth > 1 && dungeon.TryGetFloor(depth - 1, out var prior) ? prior.Generation : null;
-        var data = SewerFloorGenerator.GenerateNext(rootSeed, depth, previous);
+        int depth = data.Depth;
         var state = new FloorRuntimeState
         {
             FloorId = FloorId.Create(depth, branch: 0),
@@ -2167,8 +2170,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
         }
 
-        var localItemSeq = 1;
-        int AllocFloorItemId() => dungeon.HasActiveDungeon ? dungeon.AllocateItemId(runId) : localItemSeq++;
+        int AllocFloorItemId() => checked(nextItemId++);
 
         if (!data.PlantSpawns.IsDefaultOrEmpty)
         {
@@ -2219,7 +2221,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var initialBuffTick = MathF.Floor(simNow) + 1.0f;
         foreach (var mobSpec in data.MobSpawns)
         {
-            var actorId = actors.AllocateActorId(runId);
+            var actorId = ActorId.Create(checked(nextActorId++));
             var mob = MobState.Create(actorId, mobSpec.Kind, mobSpec.Cell, mobSpec.DepthScale > 0 ? mobSpec.DepthScale : depth);
             mob.IsHiddenMimic = mobSpec.HiddenMimic;
             mob.IsPassiveNpc = mobSpec.IsPassiveNpc || mob.IsPassiveNpc;
@@ -2259,25 +2261,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             state.Items.Add(GroundItemState.FromItemInstance(inst, itemSpec.Cell));
         }
 
-        return state;
-    }
-
-    private static int ComputeMaxItemIdOnFloor(FloorRuntimeState floor)
-    {
-        var maxId = 0;
-        foreach (var it in floor.Items)
-            maxId = Math.Max(maxId, it.ItemId);
-        foreach (var heap in floor.Heaps.Values)
-            foreach (var it in heap.Items)
-                maxId = Math.Max(maxId, it.ItemId);
-        foreach (var mob in floor.Mobs.Values)
-        {
-            foreach (var it in mob.StuckMissiles)
-                maxId = Math.Max(maxId, it.ItemId);
-            foreach (var it in mob.LootItems)
-                maxId = Math.Max(maxId, it.ItemId);
-        }
-        return maxId;
+        return (state, nextItemId, nextActorId);
     }
 
     private void RebuildActorScheduleForCurrentFloor(
@@ -2303,13 +2287,16 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         simulation.SetClockAndActor(runId, now, hero.ActorId, SimulationPhase.AwaitingInput);
     }
 
-    private static void RecomputeHeroFov(FloorRuntimeState floor, HeroState hero)
+    private static void RecomputeHeroFov(FloorRuntimeState floor, HeroState hero) =>
+        floor.Visibility.ApplyCurrentFov(ComputeHeroFov(floor, hero, hero.Cell).AsSpan());
+
+    private static System.Collections.Immutable.ImmutableArray<bool> ComputeHeroFov(
+        FloorRuntimeState floor, HeroState hero, int cell)
     {
         var flags = TerrainRules.BuildFlagMap(floor.Size, floor.Terrain);
         var losBlocking = TerrainRules.BuildLosBlockingMask(flags);
         var viewDist = BuffRules.HasBuff(hero.Buffs, BuffKind.Blindness) ? 1 : CombatRules.DefaultHeroViewDistance;
-        var visible = ShadowCaster.CastShadow(floor.Size, hero.Cell, losBlocking, viewDist);
-        floor.Visibility.ApplyCurrentFov(visible.AsSpan());
+        return ShadowCaster.CastShadow(floor.Size, cell, losBlocking, viewDist);
     }
 
     // 跨层坠落尚未接入。浮空结束时若悬空或困在孤岛，沿已探索空域寻找最近可步行的落点。

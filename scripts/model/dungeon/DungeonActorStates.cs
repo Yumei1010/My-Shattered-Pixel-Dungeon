@@ -57,7 +57,7 @@ public sealed class HeroState
     public HeroHungerState Hunger { get; } = new();
     public List<ActorBuffState> Buffs { get; } = [];
     public float NextBuffTickTime { get; set; } = 1.0f;
-    public HeroBelongingsState Belongings { get; } = new();
+    public HeroBelongingsState Belongings { get; init; } = new();
     public HeroKeyRingState KeyRing { get; } = new();
 
     public bool IsAlive => Hp > 0;
