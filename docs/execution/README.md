@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@1e9ec9b · [P2-03 R1](../acceptance/reports/P2-03.md) Accepted。用户授权 Codex 单人复验，无第二位验收人。修复纹章单次升级、同刻印附着和天赋存档键校验。41 项专项、827 项托管回归、发布隔离与三项 Godot 冒烟通过。P2-04 前置已齐，仍为 Planned。保留 P1-02 报告及台账、P1-03 补充、export_presets.cfg 和两份生成脚本 uid。
+
+### 前次交接 · P2-03 交付
+
 2026-12-16 · dev@c06babd · Codex 完成 [P2-03](submissions/P2-03.md)，Submitted。35 项战士专项、821 项托管回归、发布隔离、双 JVM 清单和三项 Godot 冒烟通过。待 Gemini neon 独立复核 A/B，重点检查纹章跨容器身份、护盾返还时序、击杀免耗时及加点拒绝。桌面加点与纹章交互留给 P5。保留原 P1-02 报告与台账、P1-03 补充、export_presets.cfg 和两份生成脚本 uid。未领取后继包。
 
 ### 前次交接 · P2-05 复验
