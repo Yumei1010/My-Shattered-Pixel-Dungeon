@@ -448,6 +448,49 @@ public sealed class RunPersistenceTests : IDisposable
         Assert.Equal(SaveErrorCode.UnsupportedRuleVersion, badRule.ErrorCode);
     }
 
+    [Theory]
+    [InlineData("missing-mob")]
+    [InlineData("inactive-mob")]
+    [InlineData("wrong-current")]
+    [InlineData("missing-current")]
+    [InlineData("hero-clock")]
+    [InlineData("past-mob")]
+    public async Task Save04_RejectsInconsistentInputBoundary(string change)
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        var arch = RunTestArchitecture.CreateWithProductionModule(store);
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 112233L));
+            var id = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(id, RequestId.NewId()), "warrior"));
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(RunRequestContext.Create(id, RequestId.NewId()), "valid_base"));
+            var json = await File.ReadAllTextAsync(store.GetPrimaryPath("valid_base"));
+            Assert.True(RunSaveCodec.DeserializeAndValidate(json).Success);
+            var doc = JsonNode.Parse(json)!;
+            var entries = doc["actors"]!["entries"]!.AsArray();
+            var heroId = doc["dungeon"]!["hero"]!["actorId"]!.GetValue<int>();
+            var hero = entries.Single(e => e!["actorId"]!.GetValue<int>() == heroId)!;
+            var mob = entries.First(e => e!["actorId"]!.GetValue<int>() != heroId)!;
+            switch (change)
+            {
+                case "missing-mob": entries.Remove(mob); break;
+                case "inactive-mob": mob["active"] = false; break;
+                case "wrong-current": doc["run"]!["currentActorId"] = mob["actorId"]!.DeepClone(); break;
+                case "missing-current": doc["run"]!.AsObject().Remove("currentActorId"); break;
+                case "hero-clock": hero["time"] = 1; break;
+                case "past-mob": mob["time"] = -1; break;
+            }
+            AssertValidationRejected(doc.ToJsonString());
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+        }
+    }
+
     [Fact]
     public async Task Save04_InvalidReferencesOrDuplicateIds_RejectedBeforeTouchingLiveModels()
     {

@@ -731,15 +731,15 @@ public static class RunSaveCodec
             var id = ActorId.Create(entryDto.ActorId);
             if (!scheduledIds.Add(id))
                 return FailValidation($"Duplicate scheduled ActorId {id} in actor schedule.");
-            if (!float.IsFinite(entryDto.Time))
-                return FailValidation($"Scheduled actor {id} has non-finite Time.");
+            if (!entryDto.Active || !float.IsFinite(entryDto.Time) || entryDto.Time < doc.Run.SimulationNow)
+                return FailValidation($"Scheduled actor {id} must be active and cannot precede the simulation clock.");
             if (entryDto.RegistrationOrder <= 0)
                 return FailValidation($"Scheduled actor {id} has non-positive RegistrationOrder {entryDto.RegistrationOrder}.");
 
             if (id == heroActorId)
             {
-                if (!entryDto.Active)
-                    return FailValidation("Hero actor schedule entry must be active.");
+                if (entryDto.Time != doc.Run.SimulationNow || currentActorId != id)
+                    return FailValidation("AwaitingInput requires the hero at the current simulation time.");
                 heroScheduled = true;
             }
             else if (!currentFloorRuntime.Mobs.TryGetValue(id, out var mob) || !mob.IsAlive)
@@ -755,8 +755,12 @@ public static class RunSaveCodec
             return FailValidation($"Hero ActorId {heroActorId} is missing from the actor schedule.");
         if (doc.Dungeon.NextRegistrationOrder <= maxRegOrder)
             return FailValidation($"NextRegistrationOrder ({doc.Dungeon.NextRegistrationOrder}) must exceed maximum RegistrationOrder ({maxRegOrder}).");
-        if (currentActorId is { } curActor && !scheduledIds.Contains(curActor))
-            return FailValidation($"Simulation CurrentActorId {curActor} is missing from the actor schedule.");
+        // 反向检查，防止存档保留活体却漏掉它的行动。
+        foreach (var mob in currentFloorRuntime.Mobs.Values)
+        {
+            if (mob.IsAlive && !scheduledIds.Contains(mob.ActorId))
+                return FailValidation($"Living mob {mob.ActorId} is missing from the current floor schedule.");
+        }
 
         return SaveReadResult<ValidatedRunSaveCandidate>.Ok(new ValidatedRunSaveCandidate(
             runId,
