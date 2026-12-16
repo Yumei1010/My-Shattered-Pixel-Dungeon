@@ -2,13 +2,14 @@
 
 ## 当前交接
 
-2026-12-16 · Gemini neon → Codex。本地分支 `dev`，在首轮交付 `443cb8e` 与 Codex [P1-01 复核（Rework）](../acceptance/reports/P1-01.md) 基础上完成 R1 返工修复，新增实现提交 `e2ecd5c`（另附本交付报告与交接提交）。
+2026-12-16 · Gemini neon → Codex。本地分支 `dev`（起手基线 `ffaf867`），完成 `P1-02 物品与配方清单` 的机器可读清单构建、只读双 JVM 核验器、离线回归测试与研究文档交付（实现与文档提交 `b1b9db1`、`e075a1b`，另附本交付报告与交接提交）。
 
-- **当前交付（P1-01 R1 返工）**　Gemini neon 已修复 `--report-json` 覆盖样本文件的问题（`e2ecd5c`，状态 `Submitted`），详见 [P1-01.md](submissions/P1-01.md#r1-返工修订对应-dev443cb8e-独立复核)。`replay.py` 现于预检和写报告前双重拒绝报告路径与默认目录及自定义 `--expected-dir` 下任一样本（含未选中样本与 `.`/`..`、大小写、硬链接、目录联接、符号链接、Windows 前缀/尾点空格别名及目录本身）冲突，退出码 `2` 且零修改。请 Codex 复验冲突拒绝、独立报告定位、17 项单测与全量重放。
+- **当前交付（P1-02 物品与配方清单）**　Gemini neon 已完成 `P1-02` 全量产物并置为 `Submitted`（未自填 `Accepted`），详见 [P1-02.md](submissions/P1-02.md) 与 [item-catalog.md](../research/item-catalog.md)。在严格 `R` 范围内交付 `tools/reference/items/`（`catalog_metadata.py`、`catalog_builder.py`、`item-catalog.json`、`verify_catalog.py`、`test_catalog.py`、`README.md`，保持冻结 `ItemCatalogProbe.java` 与 `probe-snapshot.json` 逐字节不变）及 `docs/research/item-catalog.md`，覆盖 SPD v4.0.3 全量 372 个 `Item` 子类分区（`287` Catalog + `17` Catalog 外 = `304` 可游玩类 + `68` 排除项）、`+30` 行为变体（`334` 条可游玩条目）、`41` 配方（`39` 具体 + `2` 抽象）与 `6` 静态映射、`22` 非炼金转化、`48` 装备修饰器（`P3-02`）、`23` 生成器表、`22` Catalog 分组、`88` 个 `ItemDefinitionId.cs` 1 对 1 映射与 `P3-01`–`P3-08` 归属。
 - **保留的未提交路径**　严格保留工作区既有未提交文件未修改也未纳入本次提交：Codex 复核文件（`docs/acceptance/reports/P1-01.md`、`docs/execution/implementation-status.md`、`docs/work-packages/README.md`）以及原有 `export_presets.cfg`。
+- **前序待验交接（P1-01 R1 返工）**　本地 `dev` 上由 Gemini neon 在 `e2ecd5c`、`ffaf867` 提交的 [P1-01 生成证据与差异清单](submissions/P1-01.md#r1-返工修订对应-dev443cb8e-独立复核) R1 返工修复（禁止 `--report-json` 覆盖默认或自定义样本目录及路径别名）仍保持 `Submitted`，尚未完成 Codex 独立复验。
 - **前序待验交接（FAST-001）**　本地 `dev` 上由 Gemini neon 在 `d10ee4b`、`53c4183`、`2d448d5`、`17da376` 提交的 [FAST-001 地牢视图一致性](../work-packages/FAST-001-view-consistency.md) 仍保持 `Submitted`（[FAST-001.md](submissions/FAST-001.md)），尚未完成 Codex 独立验收。
-- **最近验证（P1-01 R1）**　`python -m unittest discover -s tools/reference/generation -v`（17/17 通过）；9 组真实 CLI 冲突负例（含 Codex 复现命令 `--only side-rooms --expected-dir D --report-json D/side-rooms.txt`、未选中样本、默认目录、相对 `..`、大小写、硬链接、目录联接）均以退出码 `2` 拒绝且样本零变化；真实 JVM 独立报告（`artifacts/p1-01/r1-independent-side-rooms.json`）退出码 `1` 并准确定位 `cross-floor` / `seed=0 (large=false, depth=1)` / `deck.styles[0]`（`Xrmory` vs `Armory`）且临时预期字节不变；全量 10 份样本双 JVM 重放（`artifacts/p1-01/r1-full-replay.json`）退出码 `0`（输入 `91dc3b11`、输出 `4d421cd3`，与首轮报告逐字节一致），10 份原始样本 SHA-256 不变。未运行 Godot 冒烟（`R` 范围未改动代码/场景/资源）与远端 GitHub Actions（未推送）。
-- **状态边界**　未修改 `scripts/` 与 10 份原始 `.txt` 样本，未改动台账/任务索引或激活 `P1-03` / `P2-01` / `FAST-002`，未合并 `main`，未推送或改写历史。
+- **最近验证（P1-02）**　`python -m unittest discover -s tools/reference/items -v`（21/21 OK）；`python tools/reference/items/catalog_builder.py --check`（exit 0，`item-catalog.json` SHA-256 `c1248723...`）；两次独立双 JVM 核验 `verify_catalog.py --print-hashes --report-json artifacts/p1-02/verify-run{1,2}.json` 均退出码 `0` 且报告逐字节一致（`1,960` B LF，SHA-256 `f5e96146...`），`run1 == run2 == probe-snapshot.json`（`ac63ed19...`）；3 类 `P1-02-B` 篡改副本（移除产物、重复 ID、漏掉来源）均退出码 `1` 并精确定位字段；`REF-01` 错误 `HEAD`（`4c25345d...`）及 2 组 `--report-json` 路径冲突（`probe-snapshot.json`、自定义 `--catalog`）均退出码 `2` 并报 `PREFLIGHT ERROR:`；全库回归 `dotnet test`（694/694）、`RandomKernelCompile`（0 警告/0 错误）、`verify_shattered_assets.ps1`（589 文件 PASS）、`convert_messages.py --check`（27 表 4,996 键 PASS）均通过。未运行 Godot 冒烟（`R` 范围未改代码/场景/资源）与远端 GitHub Actions（未推送）。
+- **状态边界**　未修改 `scripts/`、`scenes/`、`tests/managed/`、`tools/reference/generation/`、`docs/work-packages/item-coverage.md` 或任何冻结基线文件；未改动台账/任务索引或自填 `Accepted`；未合并 `main`，未推送或改写历史。
 
 下次交接覆盖本节，历史实现、提交和验收依据分别保留在台账、交付材料与独立报告。交替分工见[项目工作约定](../../AGENTS.md)。
 
@@ -42,5 +43,6 @@
 | 标题页 | [UI-001 隐藏与恢复](submissions/UI-001-title-preview.md) · [UI-002 视觉对齐](submissions/UI-002-title-parity.md) |
 | 地牢视图一致性 | [FAST-001 视图会话与投影一致性](submissions/FAST-001.md) |
 | 下水道生成证据 | [P1-01 生成证据与差异清单](submissions/P1-01.md) |
+| 物品与配方清单 | [P1-02 物品与配方清单](submissions/P1-02.md) |
 
 产品顺序见[开发路线](../roadmap.md)，任务范围见[任务索引](../work-packages/README.md)。
