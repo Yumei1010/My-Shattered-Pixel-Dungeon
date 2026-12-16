@@ -13,6 +13,15 @@ public sealed class SimulationModel : AbstractModel
 
     // 统一权威写入计数：任何受控写入落盘后即单调推进，避免故障边界依赖手工字段清单漏检部分写入。
     internal ulong MutationVersion { get; private set; }
+    internal int ZeroTimeStreak { get; private set; }
+
+    internal void SetZeroTimeStreak(int count)
+    {
+        if (ZeroTimeStreak == count) return;
+        ZeroTimeStreak = count;
+        RecordMutation();
+    }
+
     public RunId? BoundRunId { get; private set; }
     public float Now { get; private set; }
     public SimulationPhase Phase { get; private set; } = SimulationPhase.Stopped;
@@ -32,6 +41,7 @@ public sealed class SimulationModel : AbstractModel
         if (!runId.IsValid)
             throw new ArgumentException("A valid RunId is required to bind SimulationModel.", nameof(runId));
 
+        ZeroTimeStreak = 0;
         BoundRunId = runId;
         Now = 0f;
         Phase = SimulationPhase.Stopped;
@@ -59,6 +69,7 @@ public sealed class SimulationModel : AbstractModel
         if (float.IsNaN(now) || float.IsInfinity(now))
             throw new ArgumentOutOfRangeException(nameof(now), now, "Simulation time must be finite.");
 
+        ZeroTimeStreak = 0;
         BoundRunId = runId;
         Now = now;
         Phase = phase;

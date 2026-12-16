@@ -101,7 +101,8 @@ public sealed class SimulationScheduler
         }
 
         var executedSteps = 0;
-        var zeroTimeStreak = 0;
+        var zeroTimeStreak = simulation.ZeroTimeStreak;
+        simulation.SetZeroTimeStreak(0);
         var lastClock = simulation.Now;
         ActorId? lastActorId = simulation.CurrentActorId;
 
@@ -187,6 +188,7 @@ public sealed class SimulationScheduler
             }
         }
 
+        simulation.SetZeroTimeStreak(zeroTimeStreak);
         return new SimulationPumpOutcome(
             SimulationPumpStatus.CompletedBudget,
             executedSteps,

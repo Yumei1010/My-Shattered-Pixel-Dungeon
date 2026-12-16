@@ -55,8 +55,10 @@ public sealed class TimelineAndSchedulerTests
         Assert.Throws<ArgumentOutOfRangeException>(() => ActorTimeRules.Postpone(1f, float.NegativeInfinity, 1f));
     }
 
-    [Fact]
-    public void TURN04To09_SchedulerHandlesWaitInputWaitPresentationMidMutationFixTimeGuardAndBudgetInvariance()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(20)]
+    public void TURN04To09_SchedulerHandlesWaitInputWaitPresentationMidMutationFixTimeGuardAndBudgetInvariance(int budget)
     {
         var runId = RunId.NewId();
         var sim = new SimulationModel();
@@ -87,7 +89,7 @@ public sealed class TimelineAndSchedulerTests
             if (entry.ActorId == hero && !heroHasInput)
                 return SimulationStepDirective.AwaitInput();
             return SimulationStepDirective.Continue();
-        });
+        }, stepBudget: budget);
         Assert.Equal(SimulationPumpStatus.AwaitingInput, waitInputOutcome.Status);
         Assert.Equal(SimulationPhase.AwaitingInput, sim.Phase);
         Assert.Equal(1, waitInputOutcome.ExecutedSteps);
@@ -104,7 +106,7 @@ public sealed class TimelineAndSchedulerTests
                 return SimulationStepDirective.AwaitPresentation(pendingHeroAction.Value);
             }
             return SimulationStepDirective.Continue();
-        });
+        }, stepBudget: budget);
         Assert.Equal(SimulationPumpStatus.AwaitingPresentation, waitPresentationOutcome.Status);
         Assert.Equal(pendingHeroAction, waitPresentationOutcome.PendingActionId);
 
@@ -118,9 +120,7 @@ public sealed class TimelineAndSchedulerTests
         Assert.Throws<InvalidOperationException>(() => sim.CompleteAction(runId, pendingHeroAction.Value));
 
         // 3. 运行中移除 mob2 并测试不同步数预算（budget=1 vs budget=20）产出完全一致序列（TURN-05 / TURN-09）。
-        var traceBudget1 = RunDeterministicScenario(stepBudget: 1);
-        var traceBudget20 = RunDeterministicScenario(stepBudget: 20);
-        Assert.Equal(traceBudget1, traceBudget20);
+        Assert.Equal(RunDeterministicScenario(stepBudget: 256), RunDeterministicScenario(budget));
 
         // 4. fixTime 与 ClearForFloor 不重置 NextActorIdValue（TURN-07）。
         var nextIdBeforeClear = actors.NextActorIdValue;
@@ -150,6 +150,40 @@ public sealed class TimelineAndSchedulerTests
         Assert.Equal(SimulationPumpStatus.Faulted, guardOutcome.Status);
         Assert.Equal(SimulationPhase.Faulted, zeroSim.Phase);
         Assert.Contains("no_progress_guard_exceeded", guardOutcome.DiagnosticReason, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(20)]
+    public void Turn08_ZeroTimeGuardSpansSlicesAndResetsAtInput(int budget)
+    {
+        var id = RunId.NewId();
+        var sim = new SimulationModel();
+        var actors = new ActorModel();
+        sim.ResetForNewRun(id);
+        actors.ResetForNewRun(id);
+        var hero = actors.AllocateActorId(id);
+        actors.RegisterActor(id, hero, 0, 0, ActorPriorities.Hero, sim.AllocateRegistrationOrder(id));
+        var scheduler = new SimulationScheduler();
+        var calls = 0;
+        for (var i = 0; i < 10; i++)
+        {
+            var result = scheduler.Pump(id, sim, actors, _ => ++calls == 4
+                ? SimulationStepDirective.AwaitInput()
+                : SimulationStepDirective.Continue(), budget, maxZeroTimeSteps: 5);
+            if (result.Status == SimulationPumpStatus.CompletedBudget) continue;
+            if (result.Status == SimulationPumpStatus.AwaitingInput)
+            {
+                Assert.Equal(4, calls);
+                continue;
+            }
+            Assert.Equal(SimulationPumpStatus.Faulted, result.Status);
+            Assert.Equal("no_progress_guard_exceeded:5", result.DiagnosticReason);
+            Assert.Equal(9, calls);
+            return;
+        }
+        Assert.Fail("Zero-time loop escaped the guard.");
     }
 
     private static List<string> RunDeterministicScenario(int stepBudget)
