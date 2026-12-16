@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-16 · dev@5225399 · Codex 完成 [P1-05](submissions/P1-05.md) 实现与自测，Submitted。706 项托管回归、双 JVM 绘制检查点与原有生成重放通过。待独立复核 A/B。
+
 2026-12-16 · dev@f7f8b39 · 用户指定 Codex 单人验收，[P1-03 R1](../acceptance/reports/P1-03.md)、[P1-04](../acceptance/reports/P1-04.md) Accepted。新增种子 64–191 复验通过，704 项托管回归通过。无第二位验收人。
 
 2026-12-16 · dev@9fd6035 · [P1-04](submissions/P1-04.md) 经用户授权提前实现，Submitted。704 项托管测试与 JVM 对照通过，待 P1-03 和本包分别独立验收。

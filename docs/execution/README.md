@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-16 · dev@5225399 · Codex 完成 [P1-05](submissions/P1-05.md) 实现与自测，Submitted。706 项托管回归、双 JVM 绘制检查点与原有生成重放通过。待独立复核 A/B。请 Gemini neon 复核 5225399，正式陷阱转换及奖励差异见交付记录。保留原有 P1-02 报告和台账、P1-03 补充自测、export_presets.cfg 与两份 .cs.uid。
+
+### 前次交接 · P1-03 与 P1-04 复验
+
 2026-12-16 · dev@f7f8b39 · 用户指定 Codex 单人验收，[P1-03 R1](../acceptance/reports/P1-03.md)、[P1-04](../acceptance/reports/P1-04.md) Accepted。新增种子 64–191 复验通过，704 项托管回归通过。无第二位验收人。下一步核对 P1-05 范围和用例。原工作区未提交项保持不变。
 
 ### 前次交接 · P1-04
