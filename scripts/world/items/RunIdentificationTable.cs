@@ -112,8 +112,8 @@ public sealed class RunIdentificationTable
         }
         else
         {
-            AssignShuffled(ItemCatalog.AllPotionIds, PotionAppearances, _potionLabels, rng);
             AssignShuffled(ItemCatalog.AllScrollIds, ScrollAppearances, _scrollLabels, rng);
+            AssignShuffled(ItemCatalog.AllPotionIds, PotionAppearances, _potionLabels, rng);
             AssignShuffled(ItemCatalog.AllRingIds, RingAppearances, _ringLabels, rng);
         }
 

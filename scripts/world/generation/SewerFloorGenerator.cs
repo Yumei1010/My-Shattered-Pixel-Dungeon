@@ -79,10 +79,7 @@ public static partial class SewerFloorGenerator
         if (depth <= 5)
         {
             // 单层预览仅重放前序计划。实际换层直接读取上一层提交的状态。
-            SewerGenerationState? previous = null;
-            for (int d = 1; d < depth; d++)
-                previous = FloorCreation.Run<SewerFloorPlan, SewerGenerationState>(rootSeed, FloorId.Create(d), context,
-                    floor => SewerFloorPlan.Prepare(rootSeed, floor, previous), (_, plan) => plan.State, 1);
+            var previous = ReplayPlans(rootSeed, depth - 1, context).LastOrDefault();
             return GenerateNext(rootSeed, depth, previous, context);
         }
         var floorSeed = FloorSeedRules.ForFloor(rootSeed, FloorId.Create(depth));
@@ -134,6 +131,21 @@ public static partial class SewerFloorGenerator
                 IsBossFloor: false);
         }
     }
+
+    internal static IEnumerable<SewerGenerationState> ReplayPlans(long rootSeed, int throughDepth, RuleRandomContext context)
+    {
+        SewerGenerationState? previous = null;
+        for (int depth = 1; depth <= throughDepth; depth++)
+        {
+            previous = FloorCreation.Run<SewerFloorPlan, SewerGenerationState>(rootSeed, FloorId.Create(depth), context,
+                floor => SewerFloorPlan.Prepare(rootSeed, floor, previous), (_, plan) => plan.State, 1);
+            yield return previous;
+        }
+    }
+
+    internal static SewerFloorData GenerateFirst(long rootSeed, RunIdentificationTable labels, string heroClassId) =>
+        FloorCreation.Run<SewerFloorPlan, SewerFloorData>(rootSeed, FloorId.Create(1), new RuleRandomContext(rootSeed),
+            floor => SewerFloorPlan.PrepareFirst(rootSeed, floor, labels, heroClassId), TryBuildSewer, 32);
 
     public static SewerFloorData GenerateNext(long rootSeed, int depth, SewerGenerationState? previous,
         RuleRandomContext? context = null, CancellationToken token = default) =>

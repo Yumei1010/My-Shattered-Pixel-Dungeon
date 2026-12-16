@@ -649,6 +649,17 @@ public static class RunSaveCodec
             floorsBuilder.Add(floorState);
         }
 
+        // 只重放受控计划，按深度比对。不能用待验证房池作为下一层的真值。
+        var sewers = floorsBuilder.Where(f => f.FloorId.Branch == 0 && f.Depth <= 5)
+            .OrderBy(f => f.Depth).ToArray();
+        long rootSeed = Convert.ToInt64(randomState.RootSeedHex, 16);
+        foreach (var expected in SewerFloorGenerator.ReplayPlans(rootSeed, sewers.Length, new RuleRandomContext(rootSeed)))
+        {
+            var saved = sewers[expected.Depth - 1];
+            if (saved.Generation?.Matches(expected) != true)
+                return FailValidation($"Floor {saved.FloorId} does not match generation history at depth {expected.Depth}.");
+        }
+
         if (currentFloorRuntime is null)
             return FailValidation($"CurrentFloor {currentFloorId} was not found in Floors list.");
         if (!currentFloorRuntime.Size.ContainsCell(heroState.Cell))

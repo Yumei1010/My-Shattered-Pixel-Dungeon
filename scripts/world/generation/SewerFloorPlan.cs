@@ -1,6 +1,7 @@
 // GPL-3.0-or-later. SPD 4.0.3 (0fbf411d), Dungeon.init, LimitedDrops, Level.create, RegularLevel.build.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using System.Collections.Immutable;
+using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.random;
 
 namespace MyShatteredPixelDungeon.scripts.world.generation;
@@ -21,6 +22,12 @@ public sealed record RoomDeckSnapshot(ImmutableArray<SewerRoomStyle> Specials, I
 public sealed record SewerGenerationState(int Depth, SewerFeeling Feeling, int Strength, int Upgrades,
     int Styli, bool Intuition, bool Catalyst, RoomDeckSnapshot Deck)
 {
+    internal bool Matches(SewerGenerationState expected) =>
+        (this with { Deck = expected.Deck }) == expected &&
+        Deck.PitNeededDepth == expected.Deck.PitNeededDepth && Deck.Labs == expected.Deck.Labs &&
+        Deck.Specials.SequenceEqual(expected.Deck.Specials) && Deck.Secrets.SequenceEqual(expected.Deck.Secrets) &&
+        Deck.Remaining.SequenceEqual(expected.Deck.Remaining);
+
     public bool IsValid(int depth) => Depth == depth && depth is >= 1 and <= 5 &&
         Enum.IsDefined(Feeling) && (depth is not (1 or 5) || Feeling == SewerFeeling.Normal) &&
         Strength >= Math.Min(depth / 2, 2) && Strength <= Math.Min((depth + 1) / 2, 2) &&
@@ -40,13 +47,12 @@ public sealed class SewerFloorPlan
     private SewerFloorPlan(SewerGenerationState state, ImmutableArray<SewerRoomSpec> rooms,
         SewerLayoutBuilder.Shape shape) => (State, Rooms, Shape) = (state, rooms, shape);
 
-    private static RunSpecialRoomDeckState InitialDeck(long rootSeed)
+    internal static SewerFloorPlan PrepareFirst(long rootSeed, FloorCreation floor,
+        RunIdentificationTable labels, string heroClassId)
     {
-        var rng = new JavaRandomStream(unchecked(rootSeed + 1));
-        // ItemStatusHandler 的三个标签池各 12 项，最后一项仍消耗一次 Int(1)。
-        for (int table = 0; table < 3; table++)
-            for (int left = 12; left > 0; left--) rng.NextInt(left);
-        return RunSpecialRoomDeckState.CreateInitialized(rng);
+        var init = new JavaRandomStream(unchecked(rootSeed + 1));
+        labels.InitializeDeterministic(init, heroClassId);
+        return PrepareRegular(floor, null, RunSpecialRoomDeckState.CreateInitialized(init));
     }
 
     public static SewerFloorPlan Prepare(long rootSeed, FloorCreation floor, SewerGenerationState? previous)
@@ -58,8 +64,16 @@ public sealed class SewerFloorPlan
         if (depth == 5)
             return new(previous! with { Depth = depth, Feeling = SewerFeeling.Normal }, [], default);
 
+        return previous is null
+            ? PrepareFirst(rootSeed, floor, new RunIdentificationTable(), "warrior")
+            : PrepareRegular(floor, previous, RunSpecialRoomDeckState.Restore(previous.Deck));
+    }
+
+    private static SewerFloorPlan PrepareRegular(FloorCreation floor, SewerGenerationState? previous,
+        RunSpecialRoomDeckState deck)
+    {
+        int depth = floor.Id.Depth;
         var rng = floor.Random;
-        var deck = previous is null ? InitialDeck(rootSeed) : RunSpecialRoomDeckState.Restore(previous.Deck);
         int strength = previous?.Strength ?? 0, upgrades = previous?.Upgrades ?? 0, styli = previous?.Styli ?? 0;
         bool intuition = previous?.Intuition ?? false, catalyst = previous?.Catalyst ?? false;
         // FOOD 走 Generator 类别流。一区无附魔石，两个分支均不推进楼层流。

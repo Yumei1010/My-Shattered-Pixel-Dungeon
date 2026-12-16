@@ -447,6 +447,27 @@ public sealed class RunPersistenceTests : IDisposable
             await archA.DestroyAsync();
         }
 
+        Assert.True(RunSaveCodec.DeserializeAndValidate(baseJson).Success);
+        foreach (var change in new[] { "strength", "pit", "order", "intuition" })
+        {
+            var copy = JsonNode.Parse(baseJson)!;
+            var generation = copy["dungeon"]!["floors"]![0]!["generation"]!;
+            var deck = generation["deck"]!;
+            switch (change)
+            {
+                case "strength": generation["strength"] = 1 - generation["strength"]!.GetValue<int>(); break;
+                case "pit": deck["pitNeededDepth"] = deck["pitNeededDepth"]!.GetValue<int>() == -1 ? 2 : -1; break;
+                case "intuition": generation["intuition"] = !generation["intuition"]!.GetValue<bool>(); break;
+                case "order":
+                    var rooms = deck["specials"]!.AsArray();
+                    var first = rooms[0]!.DeepClone();
+                    rooms[0] = rooms[1]!.DeepClone();
+                    rooms[1] = first;
+                    break;
+            }
+            AssertValidationRejected(copy.ToJsonString());
+        }
+
         var wrongSeed = JsonNode.Parse(baseJson)!.AsObject();
         wrongSeed["dungeon"]!["floors"]![0]!["floorSeed"] = 0;
         AssertValidationRejected(wrongSeed.ToJsonString());
