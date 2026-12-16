@@ -1,0 +1,1982 @@
+"""Static, source-grounded metadata tables for P1-02 item and recipe catalog."""
+from __future__ import annotations
+
+UPSTREAM_REPO = "00-Evan/shattered-pixel-dungeon"
+UPSTREAM_VERSION = "4.0.3 (versionCode 932)"
+UPSTREAM_REV = "0fbf411d7e785c4cd99e2459d5361e2c534d65f6"
+UPSTREAM_JAVA_COUNT = 1306
+UPSTREAM_JAVA_TREE_SHA256 = "b608b04f86a04b8a0f9a247945faaff4c4fb9102ab491b27f72c41a4bfda31d4"
+PROBE_SOURCE_SHA256 = "236288e7af76818d7f78568122477ff145c9ebe3791ffcfe96eaeb1a63f0d9b2"
+PROBE_SNAPSHOT_SHA256 = "ac63ed1988808c5a85af5f9e7241b624ed7d28229801f1c41c01fb73bd8901aa"
+
+PKG = "com.shatteredpixel.shatteredpixeldungeon."
+P3_OWNERS = ("P3-01", "P3-02", "P3-03", "P3-04", "P3-05", "P3-06", "P3-07", "P3-08")
+
+# All 88 public const string constants in scripts/world/items/ItemDefinitionId.cs -> (entry_id, class_name)
+CSHARP_ID_MAP_88: dict[str, tuple[str, str]] = {
+    "WornShortsword": ("worn_shortsword", f"{PKG}items.weapon.melee.WornShortsword"),
+    "MagesStaff": ("mages_staff", f"{PKG}items.weapon.melee.MagesStaff"),
+    "Dagger": ("dagger", f"{PKG}items.weapon.melee.Dagger"),
+    "Gloves": ("gloves", f"{PKG}items.weapon.melee.Gloves"),
+    "Rapier": ("rapier", f"{PKG}items.weapon.melee.Rapier"),
+    "Cudgel": ("cudgel", f"{PKG}items.weapon.melee.Cudgel"),
+    "Shortsword": ("shortsword", f"{PKG}items.weapon.melee.Shortsword"),
+    "HandAxe": ("hand_axe", f"{PKG}items.weapon.melee.HandAxe"),
+    "Spear": ("spear", f"{PKG}items.weapon.melee.Spear"),
+    "Quarterstaff": ("quarterstaff", f"{PKG}items.weapon.melee.Quarterstaff"),
+    "Dirk": ("dirk", f"{PKG}items.weapon.melee.Dirk"),
+    "Sword": ("sword", f"{PKG}items.weapon.melee.Sword"),
+    "Mace": ("mace", f"{PKG}items.weapon.melee.Mace"),
+    "ArmorCloth": ("armor_cloth", f"{PKG}items.armor.ClothArmor"),
+    "ArmorLeather": ("armor_leather", f"{PKG}items.armor.LeatherArmor"),
+    "ArmorMail": ("armor_mail", f"{PKG}items.armor.MailArmor"),
+    "ArmorScale": ("armor_scale", f"{PKG}items.armor.ScaleArmor"),
+    "ArmorPlate": ("armor_plate", f"{PKG}items.armor.PlateArmor"),
+    "ThrowingStone": ("throwing_stone", f"{PKG}items.weapon.missiles.ThrowingStone"),
+    "ThrowingKnife": ("throwing_knife", f"{PKG}items.weapon.missiles.ThrowingKnife"),
+    "ThrowingSpike": ("throwing_spike", f"{PKG}items.weapon.missiles.ThrowingSpike"),
+    "FishingSpear": ("fishing_spear", f"{PKG}items.weapon.missiles.FishingSpear"),
+    "ThrowingClub": ("throwing_club", f"{PKG}items.weapon.missiles.ThrowingClub"),
+    "Dart": ("dart", f"{PKG}items.weapon.missiles.darts.Dart"),
+    "Waterskin": ("waterskin", f"{PKG}items.Waterskin"),
+    "Ration": ("ration", f"{PKG}items.food.Food"),
+    "MysteryMeat": ("mystery_meat", f"{PKG}items.food.MysteryMeat"),
+    "Gold": ("gold", f"{PKG}items.Gold"),
+    "Dewdrop": ("dewdrop", f"{PKG}items.Dewdrop"),
+    "IronKey": ("iron_key", f"{PKG}items.keys.IronKey"),
+    "GoldenKey": ("golden_key", f"{PKG}items.keys.GoldenKey"),
+    "CrystalKey": ("crystal_key", f"{PKG}items.keys.CrystalKey"),
+    "WornKey": ("worn_key", f"{PKG}items.keys.WornKey"),
+    "SeedRotberry": ("seed_rotberry", f"{PKG}plants.Rotberry$Seed"),
+    "SeedFirebloom": ("seed_firebloom", f"{PKG}plants.Firebloom$Seed"),
+    "SeedSwiftthistle": ("seed_swiftthistle", f"{PKG}plants.Swiftthistle$Seed"),
+    "SeedSungrass": ("seed_sungrass", f"{PKG}plants.Sungrass$Seed"),
+    "SeedIcecap": ("seed_icecap", f"{PKG}plants.Icecap$Seed"),
+    "SeedStormvine": ("seed_stormvine", f"{PKG}plants.Stormvine$Seed"),
+    "SeedSorrowmoss": ("seed_sorrowmoss", f"{PKG}plants.Sorrowmoss$Seed"),
+    "SeedMageroyal": ("seed_mageroyal", f"{PKG}plants.Mageroyal$Seed"),
+    "SeedEarthroot": ("seed_earthroot", f"{PKG}plants.Earthroot$Seed"),
+    "SeedStarflower": ("seed_starflower", f"{PKG}plants.Starflower$Seed"),
+    "SeedFadeleaf": ("seed_fadeleaf", f"{PKG}plants.Fadeleaf$Seed"),
+    "SeedBlindweed": ("seed_blindweed", f"{PKG}plants.Blindweed$Seed"),
+    "PotionStrength": ("potion_strength", f"{PKG}items.potions.PotionOfStrength"),
+    "PotionHealing": ("potion_healing", f"{PKG}items.potions.PotionOfHealing"),
+    "PotionMindVision": ("potion_mind_vision", f"{PKG}items.potions.PotionOfMindVision"),
+    "PotionFrost": ("potion_frost", f"{PKG}items.potions.PotionOfFrost"),
+    "PotionLiquidFlame": ("potion_liquid_flame", f"{PKG}items.potions.PotionOfLiquidFlame"),
+    "PotionToxicGas": ("potion_toxic_gas", f"{PKG}items.potions.PotionOfToxicGas"),
+    "PotionHaste": ("potion_haste", f"{PKG}items.potions.PotionOfHaste"),
+    "PotionInvisibility": ("potion_invisibility", f"{PKG}items.potions.PotionOfInvisibility"),
+    "PotionLevitation": ("potion_levitation", f"{PKG}items.potions.PotionOfLevitation"),
+    "PotionParalyticGas": ("potion_paralytic_gas", f"{PKG}items.potions.PotionOfParalyticGas"),
+    "PotionPurity": ("potion_purity", f"{PKG}items.potions.PotionOfPurity"),
+    "PotionExperience": ("potion_experience", f"{PKG}items.potions.PotionOfExperience"),
+    "ScrollUpgrade": ("scroll_upgrade", f"{PKG}items.scrolls.ScrollOfUpgrade"),
+    "ScrollIdentify": ("scroll_identify", f"{PKG}items.scrolls.ScrollOfIdentify"),
+    "ScrollRemoveCurse": ("scroll_remove_curse", f"{PKG}items.scrolls.ScrollOfRemoveCurse"),
+    "ScrollMirrorImage": ("scroll_mirror_image", f"{PKG}items.scrolls.ScrollOfMirrorImage"),
+    "ScrollRecharging": ("scroll_recharging", f"{PKG}items.scrolls.ScrollOfRecharging"),
+    "ScrollTeleportation": ("scroll_teleportation", f"{PKG}items.scrolls.ScrollOfTeleportation"),
+    "ScrollLullaby": ("scroll_lullaby", f"{PKG}items.scrolls.ScrollOfLullaby"),
+    "ScrollMagicMapping": ("scroll_magic_mapping", f"{PKG}items.scrolls.ScrollOfMagicMapping"),
+    "ScrollRage": ("scroll_rage", f"{PKG}items.scrolls.ScrollOfRage"),
+    "ScrollRetribution": ("scroll_retribution", f"{PKG}items.scrolls.ScrollOfRetribution"),
+    "ScrollTerror": ("scroll_terror", f"{PKG}items.scrolls.ScrollOfTerror"),
+    "ScrollTransmutation": ("scroll_transmutation", f"{PKG}items.scrolls.ScrollOfTransmutation"),
+    "WandMagicMissile": ("wand_magic_missile", f"{PKG}items.wands.WandOfMagicMissile"),
+    "WandFireblast": ("wand_fireblast", f"{PKG}items.wands.WandOfFireblast"),
+    "WandFrost": ("wand_frost", f"{PKG}items.wands.WandOfFrost"),
+    "WandLightning": ("wand_lightning", f"{PKG}items.wands.WandOfLightning"),
+    "WandDisintegration": ("wand_disintegration", f"{PKG}items.wands.WandOfDisintegration"),
+    "WandBlastWave": ("wand_blast_wave", f"{PKG}items.wands.WandOfBlastWave"),
+    "WandPrismaticLight": ("wand_prismatic_light", f"{PKG}items.wands.WandOfPrismaticLight"),
+    "RingAccuracy": ("ring_accuracy", f"{PKG}items.rings.RingOfAccuracy"),
+    "RingArcana": ("ring_arcana", f"{PKG}items.rings.RingOfArcana"),
+    "RingElements": ("ring_elements", f"{PKG}items.rings.RingOfElements"),
+    "RingEnergy": ("ring_energy", f"{PKG}items.rings.RingOfEnergy"),
+    "RingEvasion": ("ring_evasion", f"{PKG}items.rings.RingOfEvasion"),
+    "RingForce": ("ring_force", f"{PKG}items.rings.RingOfForce"),
+    "RingFuror": ("ring_furor", f"{PKG}items.rings.RingOfFuror"),
+    "RingHaste": ("ring_haste", f"{PKG}items.rings.RingOfHaste"),
+    "RingMight": ("ring_might", f"{PKG}items.rings.RingOfMight"),
+    "RingSharpshooting": ("ring_sharpshooting", f"{PKG}items.rings.RingOfSharpshooting"),
+    "RingTenacity": ("ring_tenacity", f"{PKG}items.rings.RingOfTenacity"),
+    "RingWealth": ("ring_wealth", f"{PKG}items.rings.RingOfWealth"),
+}
+
+
+OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
+    f"{PKG}actors.hero.Belongings$Backpack": {
+        "id": "backpack",
+        "category": "bag",
+        "p3_owner": "P3-01",
+        "secondary_p3_owners": [],
+        "sources": ["starting_inventory:all_heroes"],
+        "hero_classes": ["WARRIOR", "MAGE", "ROGUE", "HUNTRESS", "DUELIST", "CLERIC"],
+        "preconditions": "Always owned from run start in Belongings.backpack.",
+        "availability": "hero_starting",
+        "actions": ["OPEN"],
+        "passive_effects": ["Primary inventory container holding general items (capacity 20 + 1 slot reserved for Waterskin/extra)."],
+        "turn_cost": "0 turns (UI open)",
+        "environment_effects": [],
+        "failure_or_cancel": "Cannot be dropped, thrown, or sold; items spill if capacity exceeded.",
+        "summary": "Hero's starting main inventory backpack bag holding up to 20 item stacks.",
+        "persistence_notes": "Persisted in Belongings bundle; preserved across floors and LostBackpack revival.",
+    },
+    f"{PKG}actors.mobs.npcs.VaultMirror$MirrorSword": {
+        "id": "mirror_sword",
+        "category": "melee_weapon",
+        "p3_owner": "P3-02",
+        "secondary_p3_owners": ["P3-08"],
+        "sources": ["quest_reward:VaultMirror:DUELIST"],
+        "hero_classes": ["DUELIST"],
+        "preconditions": "Duelist interacts with VaultMirror inside the Dwarven Vault sub-branch.",
+        "availability": "vault_subbranch",
+        "actions": ["DROP", "THROW", "EQUIP", "CLEAVE"],
+        "passive_effects": ["Tier-5 +3 enchanted Greatsword with unique=true temporary vault flag."],
+        "turn_cost": "1.0 turn",
+        "environment_effects": [],
+        "failure_or_cancel": "Requires STR 18 (16 at +3) for full speed/accuracy; stripped upon leaving the Vault.",
+        "summary": "Temporary +3 enchanted Greatsword granted to the Duelist by VaultMirror inside the Dwarven Vault.",
+        "persistence_notes": "Unique vault reward; cannot be taken out of the Dwarven Vault when using EscapeCrystal.",
+    },
+    f"{PKG}items.Honeypot$ShatteredPot": {
+        "id": "shattered_pot",
+        "category": "misc_consumable",
+        "p3_owner": "P3-03",
+        "secondary_p3_owners": ["P3-07"],
+        "sources": ["world_event:Honeypot_shatter"],
+        "hero_classes": [],
+        "preconditions": "Produced whenever a Honeypot is shattered or thrown onto solid ground.",
+        "availability": "combat_or_throw",
+        "actions": ["DROP", "THROW"],
+        "passive_effects": ["Anchors the allied/neutral Bee spawned by the Honeypot to its position or holder."],
+        "turn_cost": "1.0 turn (drop/throw)",
+        "environment_effects": ["Redirecting bee home target to dropped cell or hero when picked up."],
+        "failure_or_cancel": "No direct use action; acts as Bee anchor and alchemy ingredient for ElixirOfHoneyedHealing.",
+        "summary": "Broken Honeypot remnant that anchors its spawned Bee and brews Elixir of Honeyed Healing.",
+        "persistence_notes": "Stackable, bones=true; tracks bee home position across pickup, drop, and throw.",
+    },
+    f"{PKG}items.LostBackpack": {
+        "id": "lost_backpack",
+        "category": "misc_consumable",
+        "p3_owner": "P3-08",
+        "secondary_p3_owners": ["P3-01"],
+        "sources": ["resurrection:unblessed_ankh"],
+        "hero_classes": [],
+        "preconditions": "Dropped at the hero's death cell upon reviving with an unblessed Ankh.",
+        "availability": "resurrection_drop",
+        "actions": ["PICKUP"],
+        "passive_effects": ["Picking up clears LostInventory debuff and restores access/passive buffs of locked inventory."],
+        "turn_cost": "1.0 turn (pickup)",
+        "environment_effects": ["Removes LOST_PACK landmark note when retrieved."],
+        "failure_or_cancel": "Remains on the death floor until retrieved; hero is restricted under LostInventory until pickup.",
+        "summary": "Dropped recovery container spawned by unblessed Ankh resurrection that restores lost inventory access.",
+        "persistence_notes": "Unique ground pickup; tracked via Notes.Landmark.LOST_PACK.",
+    },
+    f"{PKG}items.artifacts.DriedRose$Petal": {
+        "id": "rose_petal",
+        "category": "misc_consumable",
+        "p3_owner": "P3-05",
+        "secondary_p3_owners": [],
+        "sources": ["dungeon_drop:DriedRose_owned"],
+        "hero_classes": [],
+        "preconditions": "Spawns as floor loot only while hero possesses DriedRose (max 10 petals).",
+        "availability": "artifact_coupled",
+        "actions": ["PICKUP", "DROP", "THROW"],
+        "passive_effects": ["Auto-absorbed into DriedRose on pickup to upgrade the artifact (+1 level per petal)."],
+        "turn_cost": "1.0 turn (pickup)",
+        "environment_effects": [],
+        "failure_or_cancel": "If DriedRose is absent, remains an inert stackable item in inventory.",
+        "summary": "Rose petal floor pickup that upgrades Dried Rose by +1 level on collection.",
+        "persistence_notes": "Stackable, bones=false; tracked via RegularLevel petal spawn quota.",
+    },
+    f"{PKG}items.artifacts.TimekeepersHourglass$sandBag": {
+        "id": "hourglass_sand_bag",
+        "category": "misc_consumable",
+        "p3_owner": "P3-05",
+        "secondary_p3_owners": [],
+        "sources": ["shop:TimekeepersHourglass_owned"],
+        "hero_classes": [],
+        "preconditions": "Stocked by ShopRoom (1 per shop) while hero owns an unmaxed TimekeepersHourglass.",
+        "availability": "shop_artifact_coupled",
+        "actions": ["PICKUP", "DROP", "THROW"],
+        "passive_effects": ["Auto-consumed on pickup/store to upgrade TimekeepersHourglass and increase max charges."],
+        "turn_cost": "1.0 turn (purchase/pickup)",
+        "environment_effects": [],
+        "failure_or_cancel": "Requires gold to buy in ShopRoom; ignored if Hourglass is already +10.",
+        "summary": "Shop-sold bag of sand that upgrades Timekeeper's Hourglass by +2 levels per bag.",
+        "persistence_notes": "Non-stackable, unique=false, bones=false; spawned dynamically by ShopRoom.",
+    },
+    f"{PKG}items.bombs.Bomb$DoubleBomb": {
+        "id": "double_bomb",
+        "category": "bomb",
+        "p3_owner": "P3-03",
+        "secondary_p3_owners": [],
+        "sources": ["generator_or_room:Bomb_random"],
+        "hero_classes": [],
+        "preconditions": "1/4 roll in Bomb.random() when spawning random dungeon bombs.",
+        "availability": "dungeon_drop",
+        "actions": ["PICKUP", "DROP", "THROW", "LIGHTTHROW"],
+        "passive_effects": ["Converts immediately into 2x standard Bomb on hero pickup."],
+        "turn_cost": "1.0 turn (pickup)",
+        "environment_effects": [],
+        "failure_or_cancel": "Never remains in inventory after pickup; becomes 2x Bomb.",
+        "summary": "Paired floor bomb drop that converts into 2 standard Bombs upon pickup.",
+        "persistence_notes": "Transient ground variant of Bomb; stackable=false before conversion.",
+    },
+    f"{PKG}items.food.Blandfruit$Chunks": {
+        "id": "blandfruit_chunks",
+        "category": "food",
+        "p3_owner": "P3-03",
+        "secondary_p3_owners": [],
+        "sources": ["world_event:cooked_blandfruit_throw"],
+        "hero_classes": [],
+        "preconditions": "Dropped at impact cell when throwing a potion-infused Blandfruit (frost, flame, toxic, paralytic, levitation, purity).",
+        "availability": "thrown_food_remnant",
+        "actions": ["DROP", "THROW", "EAT"],
+        "passive_effects": ["Restores full starving-tier satiety (450 hunger) with no potion side effect."],
+        "turn_cost": "3.0 turns (1.0 with meal talent)",
+        "environment_effects": [],
+        "failure_or_cancel": "None; behaves as standard Food after pickup.",
+        "summary": "Edible blandfruit chunks left behind when a thrown cooked Blandfruit shatters its potion effect.",
+        "persistence_notes": "Stackable, bones=true, energy=450 (Hunger.STARVING).",
+    },
+    f"{PKG}items.food.Pasty$FishLeftover": {
+        "id": "fish_leftover",
+        "category": "food",
+        "p3_owner": "P3-03",
+        "secondary_p3_owners": [],
+        "sources": ["holiday_event:LUNAR_NEW_YEAR_Pasty_eat"],
+        "hero_classes": [],
+        "preconditions": "Awarded when eating Pasty (Steamed Fish) during Holiday.LUNAR_NEW_YEAR.",
+        "availability": "holiday_seasonal",
+        "actions": ["DROP", "THROW", "EAT"],
+        "passive_effects": ["Restores 150 hunger (half of Hunger.HUNGRY)."],
+        "turn_cost": "3.0 turns (1.0 with meal talent)",
+        "environment_effects": [],
+        "failure_or_cancel": "Dropped at hero's feet if backpack is full when eating Steamed Fish.",
+        "summary": "Leftover fish item awarded when eating Lunar New Year Pasty, restoring 150 hunger.",
+        "persistence_notes": "Stackable, bones=true, energy=150 (Hunger.HUNGRY/2).",
+    },
+    f"{PKG}items.journal.AlchemyPage": {
+        "id": "alchemy_page",
+        "category": "journal",
+        "p3_owner": "P3-08",
+        "secondary_p3_owners": ["P3-07"],
+        "sources": ["room:LaboratoryRoom"],
+        "hero_classes": [],
+        "preconditions": "Placed inside LaboratoryRoom in chapters 1-5 to unlock Document.ALCHEMY_GUIDE pages.",
+        "availability": "dungeon_room_drop",
+        "actions": ["PICKUP"],
+        "passive_effects": ["Unlocks the corresponding Alchemy Guide journal page on pickup."],
+        "turn_cost": "1.0 turn (pickup)",
+        "environment_effects": [],
+        "failure_or_cancel": "Consumed immediately into Journal upon pickup.",
+        "summary": "Journal pickup in Laboratory rooms that unlocks an Alchemy Guide recipe page.",
+        "persistence_notes": "Journal state saved globally in Document.ALCHEMY_GUIDE.",
+    },
+    f"{PKG}items.journal.GuidePage": {
+        "id": "guide_page",
+        "category": "journal",
+        "p3_owner": "P3-08",
+        "secondary_p3_owners": [],
+        "sources": ["dungeon_drop:EntranceRoom_and_RegularLevel"],
+        "hero_classes": [],
+        "preconditions": "Placed on early Sewers/Entrance floors while Adventurer's Guide pages remain unread.",
+        "availability": "dungeon_drop",
+        "actions": ["PICKUP"],
+        "passive_effects": ["Unlocks an Adventurer's Guide page on pickup."],
+        "turn_cost": "1.0 turn (pickup)",
+        "environment_effects": [],
+        "failure_or_cancel": "Consumed immediately into Journal upon pickup.",
+        "summary": "Journal pickup that unlocks an Adventurer's Guide tip page.",
+        "persistence_notes": "Journal state saved globally in Document.ADVENTURERS_GUIDE.",
+    },
+    f"{PKG}items.journal.Guidebook": {
+        "id": "guidebook",
+        "category": "journal",
+        "p3_owner": "P3-08",
+        "secondary_p3_owners": [],
+        "sources": ["room:Sewers_depth1_entrance"],
+        "hero_classes": [],
+        "preconditions": "Spawns on depth 1 if core Adventurer's Guide pages are not yet unlocked.",
+        "availability": "depth1_pickup",
+        "actions": ["PICKUP"],
+        "passive_effects": ["Unlocks the core 7 Adventurer's Guide tutorial pages on pickup."],
+        "turn_cost": "1.0 turn (pickup)",
+        "environment_effects": [],
+        "failure_or_cancel": "Consumed immediately into Journal upon pickup.",
+        "summary": "Depth-1 tutorial guidebook pickup that unlocks the core Adventurer's Guide pages.",
+        "persistence_notes": "Journal state saved globally in Document.ADVENTURERS_GUIDE.",
+    },
+    f"{PKG}items.journal.RegionLorePage$Sewers": {
+        "id": "region_lore_page_sewers",
+        "category": "journal",
+        "p3_owner": "P3-08",
+        "secondary_p3_owners": [],
+        "sources": ["dungeon_drop:Sewers_floors"],
+        "hero_classes": [],
+        "preconditions": "Spawns in Sewers (depths 1-4) until all SEWERS_GUARD lore pages are found.",
+        "availability": "region_lore_drop",
+        "actions": ["PICKUP"],
+        "passive_effects": ["Unlocks a Sewers lore page in Document.SEWERS_GUARD on pickup."],
+        "turn_cost": "1.0 turn (pickup)",
+        "environment_effects": [],
+        "failure_or_cancel": "Consumed immediately into Journal upon pickup.",
+        "summary": "Sewers region lore page pickup unlocking Document.SEWERS_GUARD entries.",
+        "persistence_notes": "Journal state saved globally in Document.SEWERS_GUARD.",
+    },
+    f"{PKG}items.journal.RegionLorePage$Prison": {
+        "id": "region_lore_page_prison",
+        "category": "journal",
+        "p3_owner": "P3-08",
+        "secondary_p3_owners": [],
+        "sources": ["dungeon_drop:Prison_floors"],
+        "hero_classes": [],
+        "preconditions": "Spawns in Prison (depths 6-9) until all PRISON_WARDEN lore pages are found.",
+        "availability": "region_lore_drop",
+        "actions": ["PICKUP"],
+        "passive_effects": ["Unlocks a Prison lore page in Document.PRISON_WARDEN on pickup."],
+        "turn_cost": "1.0 turn (pickup)",
+        "environment_effects": [],
+        "failure_or_cancel": "Consumed immediately into Journal upon pickup.",
+        "summary": "Prison region lore page pickup unlocking Document.PRISON_WARDEN entries.",
+        "persistence_notes": "Journal state saved globally in Document.PRISON_WARDEN.",
+    },
+    f"{PKG}items.journal.RegionLorePage$Caves": {
+        "id": "region_lore_page_caves",
+        "category": "journal",
+        "p3_owner": "P3-08",
+        "secondary_p3_owners": [],
+        "sources": ["dungeon_drop:Caves_floors"],
+        "hero_classes": [],
+        "preconditions": "Spawns in Caves (depths 11-14) until all CAVES_EXPLORER lore pages are found.",
+        "availability": "region_lore_drop",
+        "actions": ["PICKUP"],
+        "passive_effects": ["Unlocks a Caves lore page in Document.CAVES_EXPLORER on pickup."],
+        "turn_cost": "1.0 turn (pickup)",
+        "environment_effects": [],
+        "failure_or_cancel": "Consumed immediately into Journal upon pickup.",
+        "summary": "Caves region lore page pickup unlocking Document.CAVES_EXPLORER entries.",
+        "persistence_notes": "Journal state saved globally in Document.CAVES_EXPLORER.",
+    },
+    f"{PKG}items.journal.RegionLorePage$City": {
+        "id": "region_lore_page_city",
+        "category": "journal",
+        "p3_owner": "P3-08",
+        "secondary_p3_owners": [],
+        "sources": ["dungeon_drop:City_floors"],
+        "hero_classes": [],
+        "preconditions": "Spawns in Dwarven City (depths 16-19) until all CITY_WARLOCK lore pages are found.",
+        "availability": "region_lore_drop",
+        "actions": ["PICKUP"],
+        "passive_effects": ["Unlocks a City lore page in Document.CITY_WARLOCK on pickup."],
+        "turn_cost": "1.0 turn (pickup)",
+        "environment_effects": [],
+        "failure_or_cancel": "Consumed immediately into Journal upon pickup.",
+        "summary": "Dwarven City region lore page pickup unlocking Document.CITY_WARLOCK entries.",
+        "persistence_notes": "Journal state saved globally in Document.CITY_WARLOCK.",
+    },
+    f"{PKG}items.journal.RegionLorePage$Halls": {
+        "id": "region_lore_page_halls",
+        "category": "journal",
+        "p3_owner": "P3-08",
+        "secondary_p3_owners": [],
+        "sources": ["dungeon_drop:Halls_floors"],
+        "hero_classes": [],
+        "preconditions": "Spawns in Demon Halls (depths 21-24) until all HALLS_KING lore pages are found.",
+        "availability": "region_lore_drop",
+        "actions": ["PICKUP"],
+        "passive_effects": ["Unlocks a Demon Halls lore page in Document.HALLS_KING on pickup."],
+        "turn_cost": "1.0 turn (pickup)",
+        "environment_effects": [],
+        "failure_or_cancel": "Consumed immediately into Journal upon pickup.",
+        "summary": "Demon Halls region lore page pickup unlocking Document.HALLS_KING entries.",
+        "persistence_notes": "Journal state saved globally in Document.HALLS_KING.",
+    },
+}
+
+EXCLUDED_CLASSES_68: dict[str, tuple[str, str, str]] = {
+    # 23 abstract classes
+    f"{PKG}items.EquipableItem": ("abstract_class", "Abstract base class for equipable items (weapons, armor, rings, artifacts).", "Modifier.isAbstract(EquipableItem.class)"),
+    f"{PKG}items.KindOfWeapon": ("abstract_class", "Abstract base class for melee and missile weapons.", "Modifier.isAbstract(KindOfWeapon.class)"),
+    f"{PKG}items.KindofMisc": ("abstract_class", "Abstract base class for miscellaneous equipment slots (rings, artifacts).", "Modifier.isAbstract(KindofMisc.class)"),
+    f"{PKG}items.armor.ClassArmor": ("abstract_class", "Abstract hero-specific armor base; instantiated via the 6 concrete subclass armors.", "Modifier.isAbstract(ClassArmor.class)"),
+    f"{PKG}items.journal.DocumentPage": ("abstract_class", "Abstract journal pickup base; concrete pickups are GuidePage, AlchemyPage, and RegionLorePage$.", "Modifier.isAbstract(DocumentPage.class)"),
+    f"{PKG}items.keys.Key": ("abstract_class", "Abstract dungeon key base; concrete keys are IronKey, GoldenKey, CrystalKey, WornKey.", "Modifier.isAbstract(Key.class)"),
+    f"{PKG}items.potions.brews.Brew": ("abstract_class", "Abstract brew base class extending Potion.", "Modifier.isAbstract(Brew.class)"),
+    f"{PKG}items.potions.elixirs.Elixir": ("abstract_class", "Abstract elixir base class extending Potion.", "Modifier.isAbstract(Elixir.class)"),
+    f"{PKG}items.remains.RemainsItem": ("abstract_class", "Abstract hero remains pickup base; concrete items are the 6 class remains.", "Modifier.isAbstract(RemainsItem.class)"),
+    f"{PKG}items.scrolls.InventoryScroll": ("abstract_class", "Abstract scroll base requiring backpack item selection.", "Modifier.isAbstract(InventoryScroll.class)"),
+    f"{PKG}items.scrolls.Scroll": ("abstract_class", "Abstract scroll base class.", "Modifier.isAbstract(Scroll.class)"),
+    f"{PKG}items.scrolls.exotic.ExoticScroll": ("abstract_class", "Abstract exotic scroll base class.", "Modifier.isAbstract(ExoticScroll.class)"),
+    f"{PKG}items.spells.InventorySpell": ("abstract_class", "Abstract spell base requiring backpack item selection.", "Modifier.isAbstract(InventorySpell.class)"),
+    f"{PKG}items.spells.Spell": ("abstract_class", "Abstract alchemy spell base class.", "Modifier.isAbstract(Spell.class)"),
+    f"{PKG}items.spells.TargetedSpell": ("abstract_class", "Abstract spell base requiring cell targeting.", "Modifier.isAbstract(TargetedSpell.class)"),
+    f"{PKG}items.stones.InventoryStone": ("abstract_class", "Abstract runestone base requiring backpack item selection.", "Modifier.isAbstract(InventoryStone.class)"),
+    f"{PKG}items.stones.Runestone": ("abstract_class", "Abstract runestone base class.", "Modifier.isAbstract(Runestone.class)"),
+    f"{PKG}items.trinkets.Trinket": ("abstract_class", "Abstract trinket base class.", "Modifier.isAbstract(Trinket.class)"),
+    f"{PKG}items.wands.DamageWand": ("abstract_class", "Abstract damaging wand base class.", "Modifier.isAbstract(DamageWand.class)"),
+    f"{PKG}items.wands.Wand": ("abstract_class", "Abstract wand base class.", "Modifier.isAbstract(Wand.class)"),
+    f"{PKG}items.weapon.Weapon": ("abstract_class", "Abstract weapon base class defining enchantments, accuracy, and speed.", "Modifier.isAbstract(Weapon.class)"),
+    f"{PKG}items.weapon.missiles.MissileWeapon": ("abstract_class", "Abstract thrown/missile weapon base class.", "Modifier.isAbstract(MissileWeapon.class)"),
+    f"{PKG}items.weapon.missiles.darts.TippedDart": ("abstract_class", "Abstract tipped dart base class.", "Modifier.isAbstract(TippedDart.class)"),
+    # 9 non-abstract base classes
+    f"{PKG}items.Item": ("non_abstract_base_class", "Root Item base class; never spawned directly as a playable item.", "ItemCatalogProbe.skipDirectBase (Item.class)"),
+    f"{PKG}items.armor.Armor": ("non_abstract_base_class", "Non-abstract armor hierarchy base used for type/reflection checks; concrete armors are Cloth..Plate and ClassArmor subclasses.", "ItemCatalogProbe.skipDirectBase (Armor.class)"),
+    f"{PKG}items.artifacts.Artifact": ("non_abstract_base_class", "Non-abstract artifact hierarchy base; concrete artifacts are subclasses.", "ItemCatalogProbe.skipDirectBase (Artifact.class)"),
+    f"{PKG}items.bags.Bag": ("non_abstract_base_class", "Non-abstract container base class; concrete bags are Backpack, VelvetPouch, PotionBandolier, ScrollHolder, MagicalHolster.", "ItemCatalogProbe.skipDirectBase (Bag.class)"),
+    f"{PKG}items.potions.Potion": ("non_abstract_base_class", "Non-abstract potion base class hosting static color/alchemy handlers; never spawned directly.", "ItemCatalogProbe.skipDirectBase (Potion.class)"),
+    f"{PKG}items.potions.exotic.ExoticPotion": ("non_abstract_base_class", "Non-abstract exotic potion base class hosting regToExo/exoToReg maps; never spawned directly.", "ItemCatalogProbe.skipDirectBase (ExoticPotion.class)"),
+    f"{PKG}items.rings.Ring": ("non_abstract_base_class", "Non-abstract ring base class hosting gem icon/handler state; concrete rings are subclasses.", "ItemCatalogProbe.skipDirectBase (Ring.class)"),
+    f"{PKG}items.weapon.melee.MeleeWeapon": ("non_abstract_base_class", "Non-abstract melee weapon base class; concrete weapons are subclasses.", "ItemCatalogProbe.skipDirectBase (MeleeWeapon.class)"),
+    f"{PKG}plants.Plant$Seed": ("non_abstract_base_class", "Non-abstract plant seed base class; concrete seeds are Plant subclasses.", "ItemCatalogProbe.skipDirectBase (Plant.Seed.class)"),
+    # 10 placeholder stubs
+    f"{PKG}items.food.MysteryMeat$PlaceHolder": ("placeholder_stub", "UI/quickrecipe placeholder matching any MysteryMeat/StewedMeat/ChargrilledMeat/FrozenCarpaccio.", "MysteryMeat.PlaceHolder"),
+    f"{PKG}items.potions.Potion$PlaceHolder": ("placeholder_stub", "UI/catalog placeholder matching regular and exotic potions.", "Potion.PlaceHolder"),
+    f"{PKG}items.scrolls.Scroll$PlaceHolder": ("placeholder_stub", "UI/catalog placeholder matching regular and exotic scrolls.", "Scroll.PlaceHolder"),
+    f"{PKG}items.stones.Runestone$PlaceHolder": ("placeholder_stub", "UI/quickrecipe placeholder matching any Runestone.", "Runestone.PlaceHolder"),
+    f"{PKG}items.trinkets.Trinket$PlaceHolder": ("placeholder_stub", "UI/quickrecipe placeholder matching any Trinket.", "Trinket.PlaceHolder"),
+    f"{PKG}items.trinkets.TrinketCatalyst$RandomTrinket": ("placeholder_stub", "UI choice-window placeholder icon representing an unrevealed 4th random trinket option.", "TrinketCatalyst.RandomTrinket"),
+    f"{PKG}items.wands.Wand$PlaceHolder": ("placeholder_stub", "UI/quickrecipe placeholder matching any Wand.", "Wand.PlaceHolder"),
+    f"{PKG}items.weapon.missiles.MissileWeapon$PlaceHolder": ("placeholder_stub", "UI/quickrecipe placeholder matching any MissileWeapon.", "MissileWeapon.PlaceHolder"),
+    f"{PKG}plants.Plant$Seed$PlaceHolder": ("placeholder_stub", "UI/quickrecipe placeholder matching any Plant.Seed.", "Plant.Seed.PlaceHolder"),
+    f"{PKG}windows.WndBag$Placeholder": ("placeholder_stub", "Inventory bag-slot UI placeholder widget subclassing Item.", "WndBag.Placeholder"),
+    # 12 anonymous UI or recipe stubs
+    f"{PKG}actors.hero.abilities.cleric.Trinity$WndItemtypeSelect$1": ("anonymous_ui_or_recipe_stub", "Anonymous WornShortsword display item used as weapon-type button icon in Cleric Trinity UI.", "Trinity.WndItemtypeSelect$1"),
+    f"{PKG}actors.hero.abilities.cleric.Trinity$WndItemtypeSelect$2": ("anonymous_ui_or_recipe_stub", "Anonymous ClothArmor display item used as armor-type button icon in Cleric Trinity UI.", "Trinity.WndItemtypeSelect$2"),
+    f"{PKG}items.potions.Potion$SeedToPotion$1": ("anonymous_ui_or_recipe_stub", "Anonymous WndBag.Placeholder returned by SeedToPotion.sampleOutput() in Alchemy UI.", "Potion.SeedToPotion$1"),
+    f"{PKG}ui.ItemSlot$1": ("anonymous_ui_or_recipe_stub", "Anonymous static Item sentinel for ItemSlot UI empty/blocked states.", "ItemSlot$1"),
+    f"{PKG}ui.ItemSlot$2": ("anonymous_ui_or_recipe_stub", "Anonymous static Item sentinel for ItemSlot UI states.", "ItemSlot$2"),
+    f"{PKG}ui.ItemSlot$3": ("anonymous_ui_or_recipe_stub", "Anonymous static Item sentinel for ItemSlot UI states.", "ItemSlot$3"),
+    f"{PKG}ui.ItemSlot$4": ("anonymous_ui_or_recipe_stub", "Anonymous static Item sentinel for ItemSlot UI states.", "ItemSlot$4"),
+    f"{PKG}ui.ItemSlot$5": ("anonymous_ui_or_recipe_stub", "Anonymous static Item sentinel for ItemSlot UI states.", "ItemSlot$5"),
+    f"{PKG}ui.ItemSlot$6": ("anonymous_ui_or_recipe_stub", "Anonymous static Item sentinel for ItemSlot UI states.", "ItemSlot$6"),
+    f"{PKG}ui.QuickRecipe$3": ("anonymous_ui_or_recipe_stub", "Anonymous WndBag.Placeholder icon for QuickRecipe alchemical preview.", "QuickRecipe$3"),
+    f"{PKG}ui.QuickRecipe$4": ("anonymous_ui_or_recipe_stub", "Anonymous Blandfruit icon for QuickRecipe CookFruit preview.", "QuickRecipe$4"),
+    f"{PKG}windows.WndCombo$1": ("anonymous_ui_or_recipe_stub", "Anonymous Item icon stub used in Duelist/Gladiator combo UI.", "WndCombo$1"),
+    # 12 internal transient or VFX helpers
+    f"{PKG}actors.hero.spells.HolyLance$HolyLanceVFX": ("internal_transient_or_vfx_helper", "Transient Item sprite carrier used solely for HolyLance missile animation.", "HolyLance.HolyLanceVFX"),
+    f"{PKG}actors.mobs.GnollGeomancer$Boulder": ("internal_transient_or_vfx_helper", "Internal enemy projectile Item carrier used by GnollGeomancer boulder attack.", "GnollGeomancer.Boulder"),
+    f"{PKG}actors.mobs.Tengu$BombAbility$BombItem": ("internal_transient_or_vfx_helper", "Internal boss ability projectile/hazard Item carrier for Tengu bomb toss.", "Tengu.BombAbility.BombItem"),
+    f"{PKG}actors.mobs.Tengu$ShockerAbility$ShockerItem": ("internal_transient_or_vfx_helper", "Internal boss ability hazard Item carrier for Tengu shocker trap.", "Tengu.ShockerAbility.ShockerItem"),
+    f"{PKG}items.bombs.Bomb$ConjuredBomb": ("internal_transient_or_vfx_helper", "Transient non-inventory bomb subclass spawned purely to trigger magical explosion effects.", "Bomb.ConjuredBomb"),
+    f"{PKG}items.wands.WandOfRegrowth$Dewcatcher$Seed": ("internal_transient_or_vfx_helper", "Internal plant seed class for WandOfRegrowth Dewcatcher plant; never spawned as inventory item.", "WandOfRegrowth.Dewcatcher.Seed"),
+    f"{PKG}items.wands.WandOfRegrowth$Seedpod$Seed": ("internal_transient_or_vfx_helper", "Internal plant seed class for WandOfRegrowth Seedpod plant; never spawned as inventory item.", "WandOfRegrowth.Seedpod.Seed"),
+    f"{PKG}items.weapon.SpiritBow$SpiritArrow": ("internal_transient_or_vfx_helper", "Non-static inner projectile wrapper created per SpiritBow shot; never enters inventory.", "SpiritBow.SpiritArrow"),
+    f"{PKG}items.weapon.curses.Explosive$ExplosiveCurseBomb": ("internal_transient_or_vfx_helper", "Transient ConjuredBomb subclass spawned by the Explosive weapon curse proc.", "Explosive.ExplosiveCurseBomb"),
+    f"{PKG}plants.BlandfruitBush$Seed": ("internal_transient_or_vfx_helper", "Internal seed class for BlandfruitBush plant; Dungeon drops Blandfruit directly instead of seeds.", "BlandfruitBush.Seed"),
+    f"{PKG}sprites.ScorpioSprite$ScorpioShot": ("internal_transient_or_vfx_helper", "Internal sprite-only projectile carrier for Scorpio attack animation.", "ScorpioSprite.ScorpioShot"),
+    f"{PKG}sprites.TenguSprite$TenguShuriken": ("internal_transient_or_vfx_helper", "Internal sprite-only projectile carrier for Tengu shuriken attack animation.", "TenguSprite.TenguShuriken"),
+    # 2 legacy unobtainable artifacts
+    f"{PKG}items.artifacts.CapeOfThorns": ("legacy_unobtainable_artifact", "Legacy artifact omitted from Generator.Category.ARTIFACT and Catalog.ARTIFACTS with zero spawn/drop/craft paths in v4.0.3.", "Generator.Category.ARTIFACT & Catalog.ARTIFACTS"),
+    f"{PKG}items.artifacts.LloydsBeacon": ("legacy_unobtainable_artifact", "Legacy artifact omitted from Generator.Category.ARTIFACT and Catalog.ARTIFACTS with zero spawn/drop/craft paths in v4.0.3.", "Generator.Category.ARTIFACT & Catalog.ARTIFACTS"),
+}
+
+
+BEHAVIOR_VARIANTS_8: dict[str, list[dict[str, object]]] = {
+    f"{PKG}items.Ankh": [
+        {
+            "variant_key": "unblessed",
+            "is_variant": False,
+            "variant_condition": "Default state (blessed == false) when bought or found.",
+            "actions": ["DROP", "THROW", "BLESS"],
+            "default_action": None,
+            "summary": "Resurrects hero on fatal damage at the cost of dropping most inventory into a LostBackpack and resetting depth HP.",
+            "failure_or_cancel": "BLESS requires a full Waterskin; unblessed death resurrection drops unkept items into LostBackpack.",
+        },
+        {
+            "variant_key": "blessed",
+            "is_variant": True,
+            "variant_condition": "Blessed via full Waterskin (AC_BLESS) or stepping into WaterOfHealth.",
+            "actions": ["DROP", "THROW"],
+            "default_action": None,
+            "summary": "Resurrects hero in-place on fatal damage with partial HP, brief invulnerability, and full inventory preserved.",
+            "failure_or_cancel": "Consumed on death trigger; cannot be blessed again.",
+        },
+    ],
+    f"{PKG}items.food.Blandfruit": [
+        {
+            "variant_key": "uncooked",
+            "is_variant": False,
+            "variant_condition": "Default uncooked state (potionAttrib == null) when picked up or generated.",
+            "actions": ["DROP", "THROW", "EAT"],
+            "default_action": None,
+            "summary": "Raw Blandfruit that cannot be eaten yet; must be cooked with a Seed in an alchemy pot.",
+            "failure_or_cancel": "Eating while uncooked logs a warning and does not consume the item or grant satiety.",
+            "turn_cost": "0 turns if uncooked eat attempt",
+        },
+        {
+            "variant_key": "sunfruit",
+            "is_variant": True,
+            "variant_condition": "Cooked with Sungrass$Seed (PotionOfHealing).",
+            "actions": ["DROP", "THROW", "EAT"],
+            "default_action": "EAT",
+            "summary": "Cooked Blandfruit restoring starving-tier satiety (450) and applying PotionOfHealing on eat.",
+        },
+        {
+            "variant_key": "rotfruit",
+            "is_variant": True,
+            "variant_condition": "Cooked with Rotberry$Seed (PotionOfStrength).",
+            "actions": ["DROP", "THROW", "EAT"],
+            "default_action": "EAT",
+            "summary": "Cooked Blandfruit restoring starving-tier satiety (450) and granting +1 Strength (PotionOfStrength) on eat.",
+        },
+        {
+            "variant_key": "earthfruit",
+            "is_variant": True,
+            "variant_condition": "Cooked with Earthroot$Seed (PotionOfParalyticGas).",
+            "actions": ["DROP", "THROW", "EAT"],
+            "default_action": "THROW",
+            "uses_targeting": True,
+            "summary": "Thrown cooked Blandfruit that shatters ParalyticGas on impact and drops Blandfruit$Chunks.",
+        },
+        {
+            "variant_key": "blindfruit",
+            "is_variant": True,
+            "variant_condition": "Cooked with Blindweed$Seed (PotionOfInvisibility).",
+            "actions": ["DROP", "THROW", "EAT"],
+            "default_action": "EAT",
+            "summary": "Cooked Blandfruit restoring starving-tier satiety (450) and granting PotionOfInvisibility on eat.",
+        },
+        {
+            "variant_key": "firefruit",
+            "is_variant": True,
+            "variant_condition": "Cooked with Firebloom$Seed (PotionOfLiquidFlame).",
+            "actions": ["DROP", "THROW", "EAT"],
+            "default_action": "THROW",
+            "uses_targeting": True,
+            "summary": "Thrown cooked Blandfruit that shatters LiquidFlame on impact and drops Blandfruit$Chunks.",
+        },
+        {
+            "variant_key": "icefruit",
+            "is_variant": True,
+            "variant_condition": "Cooked with Icecap$Seed (PotionOfFrost).",
+            "actions": ["DROP", "THROW", "EAT"],
+            "default_action": "THROW",
+            "uses_targeting": True,
+            "summary": "Thrown cooked Blandfruit that shatters Frost on impact and drops Blandfruit$Chunks.",
+        },
+        {
+            "variant_key": "fadefruit",
+            "is_variant": True,
+            "variant_condition": "Cooked with Fadeleaf$Seed (PotionOfMindVision).",
+            "actions": ["DROP", "THROW", "EAT"],
+            "default_action": "EAT",
+            "summary": "Cooked Blandfruit restoring starving-tier satiety (450) and granting PotionOfMindVision on eat.",
+        },
+        {
+            "variant_key": "sorrowfruit",
+            "is_variant": True,
+            "variant_condition": "Cooked with Sorrowmoss$Seed (PotionOfToxicGas).",
+            "actions": ["DROP", "THROW", "EAT"],
+            "default_action": "THROW",
+            "uses_targeting": True,
+            "summary": "Thrown cooked Blandfruit that shatters ToxicGas on impact and drops Blandfruit$Chunks.",
+        },
+        {
+            "variant_key": "stormfruit",
+            "is_variant": True,
+            "variant_condition": "Cooked with Stormvine$Seed (PotionOfLevitation).",
+            "actions": ["DROP", "THROW", "EAT"],
+            "default_action": "EAT",
+            "summary": "Cooked Blandfruit granting PotionOfLevitation on eat (or shattering confusion gas if thrown).",
+        },
+        {
+            "variant_key": "dreamfruit",
+            "is_variant": True,
+            "variant_condition": "Cooked with Mageroyal$Seed (PotionOfPurity).",
+            "actions": ["DROP", "THROW", "EAT"],
+            "default_action": "EAT",
+            "summary": "Cooked Blandfruit granting PotionOfPurity cleansing on eat (or purifying gas if thrown).",
+        },
+        {
+            "variant_key": "starfruit",
+            "is_variant": True,
+            "variant_condition": "Cooked with Starflower$Seed (PotionOfExperience).",
+            "actions": ["DROP", "THROW", "EAT"],
+            "default_action": "EAT",
+            "summary": "Cooked Blandfruit restoring starving-tier satiety (450) and granting PotionOfExperience on eat.",
+        },
+        {
+            "variant_key": "swiftfruit",
+            "is_variant": True,
+            "variant_condition": "Cooked with Swiftthistle$Seed (PotionOfHaste).",
+            "actions": ["DROP", "THROW", "EAT"],
+            "default_action": "EAT",
+            "summary": "Cooked Blandfruit restoring starving-tier satiety (450) and granting PotionOfHaste on eat.",
+        },
+    ],
+    f"{PKG}items.food.Pasty": [
+        {
+            "variant_key": "none",
+            "is_variant": False,
+            "variant_condition": "Holiday.NONE (outside seasonal holiday windows).",
+            "summary": "Standard Cornish Pasty restoring full starving-tier satiety (450 hunger) with no seasonal bonus.",
+        },
+        {
+            "variant_key": "lunar_new_year",
+            "is_variant": True,
+            "variant_condition": "Holiday.LUNAR_NEW_YEAR (Steamed Fish).",
+            "summary": "Restores 300 hunger and awards a FishLeftover item (worth another 150 hunger).",
+        },
+        {
+            "variant_key": "april_fools",
+            "is_variant": True,
+            "variant_condition": "Holiday.APRIL_FOOLS (Chocolate Amulet).",
+            "summary": "Restores 450 hunger, plays a mimic sound effect, and grants +2 turns of artifact/scroll recharging.",
+        },
+        {
+            "variant_key": "easter",
+            "is_variant": True,
+            "variant_condition": "Holiday.EASTER (Easter Egg).",
+            "summary": "Restores 450 hunger and grants +2 turns of artifact recharging plus scroll recharging.",
+        },
+        {
+            "variant_key": "pride",
+            "is_variant": True,
+            "variant_condition": "Holiday.PRIDE (Rainbow Potion).",
+            "summary": "Restores 450 hunger, plays drink SFX, emits rainbow burst, and charms an adjacent non-boss enemy for 5 turns.",
+        },
+        {
+            "variant_key": "shatteredpd_birthday",
+            "is_variant": True,
+            "variant_condition": "Holiday.SHATTEREDPD_BIRTHDAY (Shattered Cake).",
+            "summary": "Restores 450 hunger and grants 10% of current level's max XP (minimum 2 XP).",
+        },
+        {
+            "variant_key": "halloween",
+            "is_variant": True,
+            "variant_condition": "Holiday.HALLOWEEN (Pumpkin Pie).",
+            "summary": "Restores 450 hunger and heals 5% of max HP (minimum 3 HP).",
+        },
+        {
+            "variant_key": "pd_birthday",
+            "is_variant": True,
+            "variant_condition": "Holiday.PD_BIRTHDAY (Vanilla Cake).",
+            "summary": "Restores 450 hunger and grants 10% of current level's max XP (minimum 2 XP).",
+        },
+        {
+            "variant_key": "winter_holidays",
+            "is_variant": True,
+            "variant_condition": "Holiday.WINTER_HOLIDAYS (Candy Cane).",
+            "summary": "Restores 450 hunger and recharges equipped/carried wands and artifacts.",
+        },
+        {
+            "variant_key": "new_years",
+            "is_variant": True,
+            "variant_condition": "Holiday.NEW_YEARS (Sparkling Potion).",
+            "summary": "Restores 450 hunger, plays drink SFX, and grants a Barrier shield of 10% max HP (minimum 5).",
+        },
+    ],
+    f"{PKG}items.spells.ReclaimTrap": [
+        {
+            "variant_key": "empty",
+            "is_variant": False,
+            "variant_condition": "Default state when hero has no ReclaimedTrap buff.",
+            "summary": "Targets a visible active trap, disarms it, stores its class in ReclaimedTrap buff, and does not consume a spell charge.",
+            "failure_or_cancel": "If target cell has no active visible trap, logs warning without consuming spell.",
+        },
+        {
+            "variant_key": "stored",
+            "is_variant": True,
+            "variant_condition": "Hero has ReclaimedTrap buff storing a captured Trap class.",
+            "summary": "Activates the stored trap at the targeted cell (marked reclaimed) and consumes one ReclaimTrap charge.",
+            "failure_or_cancel": "Blocked by MagicImmune; cancelled target selection does not consume spell.",
+        },
+    ],
+    f"{PKG}items.spells.BeaconOfReturning": [
+        {
+            "variant_key": "unset",
+            "is_variant": False,
+            "variant_condition": "No BeaconTracker buff or stored returnDepth.",
+            "summary": "Binds the hero's current depth, branch, and cell into BeaconTracker without consuming a spell charge.",
+            "failure_or_cancel": "Dropping or throwing clears legacy returnDepth state.",
+        },
+        {
+            "variant_key": "set",
+            "is_variant": True,
+            "variant_condition": "Hero has BeaconTracker anchor (or saved returnDepth != -1).",
+            "summary": "Prompts to reset anchor or teleport back to the bound depth/cell (consuming 1 spell charge on return).",
+            "failure_or_cancel": "Interfloor return blocked on boss/locked levels or into Mining/Vault sub-branch (depths 11-19, branch 1).",
+        },
+    ],
+    f"{PKG}items.BrokenSeal": [
+        {
+            "variant_key": "no_glyph",
+            "is_variant": False,
+            "variant_condition": "Detached or affixed without an inscribed armor Glyph (glyph == null).",
+            "summary": "Warrior seal granting up to 5-15 regenerating shielding when affixed to armor (max +1 upgrade transferable).",
+        },
+        {
+            "variant_key": "glyph",
+            "is_variant": True,
+            "variant_condition": "Carries a stored Armor.Glyph (from Runic Transference talent or VaultMirror reward).",
+            "summary": "Transfers its stored Armor.Glyph onto newly affixed armor (with conflict prompt if target armor already has a different glyph).",
+        },
+    ],
+    f"{PKG}items.weapon.melee.MagesStaff": [
+        {
+            "variant_key": "unimbued",
+            "is_variant": False,
+            "variant_condition": "Constructed with wand == null (melee-only state before imbuing).",
+            "actions": ["DROP", "THROW", "EQUIP", "IMBUE", "ZAP", "STAFF_STRIKE"],
+            "summary": "Tier-1 melee weapon with no imbued wand; zapping opens the item info window until imbued via AC_IMBUE.",
+        },
+        {
+            "variant_key": "imbued",
+            "is_variant": True,
+            "variant_condition": "Imbued with a Wand (e.g. Mage starts with WandOfMagicMissile imbued).",
+            "actions": ["DROP", "THROW", "EQUIP", "IMBUE", "ZAP", "STAFF_STRIKE"],
+            "summary": "Melee staff carrying an imbued Wand, supporting AC_ZAP, wand-level scaling/charge bonus, and Battlemage on-hit wand procs.",
+        },
+    ],
+    f"{PKG}items.spells.SummonElemental": [
+        {
+            "variant_key": "newborn",
+            "is_variant": False,
+            "variant_condition": "Default crafted state (summonClass == AllyNewBornElemental).",
+            "summary": "Summons an allied Newborn Elemental at an adjacent passable tile (or teleports existing active elemental).",
+        },
+        {
+            "variant_key": "fire",
+            "is_variant": True,
+            "variant_condition": "Imbued via AC_IMBUE with PotionOfLiquidFlame.",
+            "summary": "Summons an allied Fire Elemental (ranged fire bolts / burning melee) when cast.",
+        },
+        {
+            "variant_key": "frost",
+            "is_variant": True,
+            "variant_condition": "Imbued via AC_IMBUE with PotionOfFrost.",
+            "summary": "Summons an allied Frost Elemental (chilling attacks) when cast.",
+        },
+        {
+            "variant_key": "shock",
+            "is_variant": True,
+            "variant_condition": "Imbued via AC_IMBUE with ScrollOfRecharging.",
+            "summary": "Summons an allied Shock Elemental (lightning attacks) when cast.",
+        },
+        {
+            "variant_key": "chaos",
+            "is_variant": True,
+            "variant_condition": "Imbued via AC_IMBUE with ScrollOfTransmutation.",
+            "summary": "Summons an allied Chaos Elemental (random chaotic magic effects) when cast.",
+        },
+    ],
+}
+
+ABSTRACT_RECIPE_SPECS_2: dict[str, dict[str, object]] = {
+    f"{PKG}items.Recipe": {
+        "id": "recipe__abstract_recipe",
+        "inputs": [],
+        "in_quantity": [],
+        "cost": None,
+        "output": None,
+        "out_quantity": None,
+        "input_class_refs": [],
+        "output_class_refs": [],
+    },
+    f"{PKG}items.Recipe$SimpleRecipe": {
+        "id": "recipe__abstract_simple_recipe",
+        "inputs": [],
+        "in_quantity": [],
+        "cost": None,
+        "output": None,
+        "out_quantity": None,
+        "input_class_refs": [],
+        "output_class_refs": [],
+    },
+}
+
+CUSTOM_RECIPE_SPECS_14: dict[str, dict[str, object]] = {
+    f"{PKG}items.ArcaneResin$Recipe": {
+        "id": "recipe__arcane_resin",
+        "inputs": [f"{PKG}items.wands.Wand (cursedKnown && !cursed)"],
+        "in_quantity": [1],
+        "cost": 5,
+        "output": f"{PKG}items.ArcaneResin",
+        "out_quantity": "2*(level-resinBonus+1) (+WandPreservation)",
+        "input_expand": "all_wands",
+        "output_expand": [f"{PKG}items.ArcaneResin"],
+    },
+    f"{PKG}items.LiquidMetal$Recipe": {
+        "id": "recipe__liquid_metal",
+        "inputs": [f"{PKG}items.weapon.missiles.MissileWeapon (cursedKnown && !cursed && isUpgradable())"],
+        "in_quantity": [1],
+        "cost": 3,
+        "output": f"{PKG}items.LiquidMetal",
+        "out_quantity": "scaled_by_tier_level_quantity_durability",
+        "input_expand": "all_non_dart_missiles",
+        "output_expand": [f"{PKG}items.LiquidMetal"],
+    },
+    f"{PKG}items.bombs.Bomb$EnhanceBomb": {
+        "id": "recipe__enhance_bomb",
+        "inputs": [f"{PKG}items.bombs.Bomb", "static_maps.enhance_bomb[*].catalyst"],
+        "in_quantity": [1, 1],
+        "cost": "bombCosts[output] (0..6)",
+        "output": "static_maps.enhance_bomb[*].output",
+        "out_quantity": 1,
+        "input_expand": "enhance_bomb_inputs",
+        "output_expand": "enhance_bomb_outputs",
+    },
+    f"{PKG}items.food.Blandfruit$CookFruit": {
+        "id": "recipe__cook_fruit",
+        "inputs": [f"{PKG}items.food.Blandfruit (uncooked)", f"{PKG}plants.Plant$Seed (in SeedToPotion.types)"],
+        "in_quantity": [1, 1],
+        "cost": 2,
+        "output": f"{PKG}items.food.Blandfruit (cooked variant)",
+        "out_quantity": 1,
+        "input_expand": "cook_fruit_inputs",
+        "output_expand": [f"{PKG}items.food.Blandfruit"],
+    },
+    f"{PKG}items.food.MeatPie$Recipe": {
+        "id": "recipe__meat_pie",
+        "inputs": [
+            f"{PKG}items.food.Pasty | {PKG}items.food.PhantomMeat",
+            f"{PKG}items.food.Food",
+            f"{PKG}items.food.MysteryMeat | StewedMeat | ChargrilledMeat | FrozenCarpaccio",
+        ],
+        "in_quantity": [1, 1, 1],
+        "cost": 6,
+        "output": f"{PKG}items.food.MeatPie",
+        "out_quantity": 1,
+        "input_expand": [
+            f"{PKG}items.food.Pasty",
+            f"{PKG}items.food.PhantomMeat",
+            f"{PKG}items.food.Food",
+            f"{PKG}items.food.MysteryMeat",
+            f"{PKG}items.food.StewedMeat",
+            f"{PKG}items.food.ChargrilledMeat",
+            f"{PKG}items.food.FrozenCarpaccio",
+        ],
+        "output_expand": [f"{PKG}items.food.MeatPie"],
+    },
+    f"{PKG}items.potions.Potion$SeedToPotion": {
+        "id": "recipe__seed_to_potion",
+        "inputs": ["static_maps.seed_to_potion keys (3x Plant$Seed)"],
+        "in_quantity": [3],
+        "cost": 0,
+        "output": "static_maps.seed_to_potion values (or random Potion if mixed seeds)",
+        "out_quantity": 1,
+        "input_expand": "all_seeds_in_map",
+        "output_expand": "all_potions",
+    },
+    f"{PKG}items.potions.brews.UnstableBrew$Recipe": {
+        "id": "recipe__unstable_brew",
+        "inputs": ["Potion | ExoticPotion (in ExoticPotion.regToExo)", f"{PKG}plants.Plant$Seed"],
+        "in_quantity": [1, 1],
+        "cost": 1,
+        "output": f"{PKG}items.potions.brews.UnstableBrew",
+        "out_quantity": 1,
+        "input_expand": "unstable_brew_inputs",
+        "output_expand": [f"{PKG}items.potions.brews.UnstableBrew"],
+    },
+    f"{PKG}items.potions.exotic.ExoticPotion$PotionToExotic": {
+        "id": "recipe__potion_to_exotic",
+        "inputs": ["static_maps.exotic_potions keys (Potion)"],
+        "in_quantity": [1],
+        "cost": 4,
+        "output": "static_maps.exotic_potions[input] (ExoticPotion)",
+        "out_quantity": 1,
+        "input_expand": "all_potions",
+        "output_expand": "all_exotic_potions",
+    },
+    f"{PKG}items.scrolls.Scroll$ScrollToStone": {
+        "id": "recipe__scroll_to_stone",
+        "inputs": ["static_maps.scroll_to_stone keys (Scroll)"],
+        "in_quantity": [1],
+        "cost": 0,
+        "output": "static_maps.scroll_to_stone[input] (Runestone)",
+        "out_quantity": 2,
+        "input_expand": "all_scrolls",
+        "output_expand": "all_stones",
+    },
+    f"{PKG}items.scrolls.exotic.ExoticScroll$ScrollToExotic": {
+        "id": "recipe__scroll_to_exotic",
+        "inputs": ["static_maps.exotic_scrolls keys (Scroll)"],
+        "in_quantity": [1],
+        "cost": 6,
+        "output": "static_maps.exotic_scrolls[input] (ExoticScroll)",
+        "out_quantity": 1,
+        "input_expand": "all_scrolls",
+        "output_expand": "all_exotic_scrolls",
+    },
+    f"{PKG}items.spells.Alchemize$Recipe": {
+        "id": "recipe__alchemize",
+        "inputs": [f"{PKG}plants.Plant$Seed", f"{PKG}items.stones.Runestone"],
+        "in_quantity": [1, 1],
+        "cost": 2,
+        "output": f"{PKG}items.spells.Alchemize",
+        "out_quantity": 8,
+        "input_expand": "alchemize_inputs",
+        "output_expand": [f"{PKG}items.spells.Alchemize"],
+    },
+    f"{PKG}items.spells.UnstableSpell$Recipe": {
+        "id": "recipe__unstable_spell",
+        "inputs": ["Scroll | ExoticScroll (in ExoticScroll.regToExo)", f"{PKG}items.stones.Runestone"],
+        "in_quantity": [1, 1],
+        "cost": 1,
+        "output": f"{PKG}items.spells.UnstableSpell",
+        "out_quantity": 1,
+        "input_expand": "unstable_spell_inputs",
+        "output_expand": [f"{PKG}items.spells.UnstableSpell"],
+    },
+    f"{PKG}items.trinkets.Trinket$UpgradeTrinket": {
+        "id": "recipe__upgrade_trinket",
+        "inputs": [f"{PKG}items.trinkets.Trinket (level < 3)"],
+        "in_quantity": [1],
+        "cost": "Trinket.upgradeEnergyCost() (6+2*lvl or 10+5*lvl)",
+        "output": f"{PKG}items.trinkets.Trinket (same class, level+1)",
+        "out_quantity": 1,
+        "input_expand": "all_trinkets",
+        "output_expand": "all_trinkets",
+    },
+    f"{PKG}items.trinkets.TrinketCatalyst$Recipe": {
+        "id": "recipe__trinket_catalyst",
+        "inputs": [f"{PKG}items.trinkets.TrinketCatalyst"],
+        "in_quantity": [1],
+        "cost": 6,
+        "output": f"{PKG}items.trinkets.Trinket (chosen from 4 rolled options)",
+        "out_quantity": 1,
+        "input_expand": [f"{PKG}items.trinkets.TrinketCatalyst"],
+        "output_expand": "all_trinkets",
+    },
+}
+
+
+NON_ALCHEMY_TRANSFORMATIONS_22: tuple[dict[str, object], ...] = (
+    {
+        "id": "tx__transmute_melee_weapon",
+        "name": "Transmute Melee Weapon",
+        "mechanism": "ScrollOfTransmutation",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
+        "input_expand": "all_melee_weapons",
+        "output_expand": "all_melee_weapons",
+        "preconditions": "MeleeWeapon (excluding Pickaxe inside MiningLevel and MagesStaff handled separately).",
+        "effect_summary": "Transforms MeleeWeapon into a different MeleeWeapon of the same tier, preserving level, enchantment, and augmentation.",
+        "p3_owner": "P3-03",
+    },
+    {
+        "id": "tx__transmute_missile_weapon",
+        "name": "Transmute Missile Weapon",
+        "mechanism": "ScrollOfTransmutation",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
+        "input_expand": "all_non_dart_missiles",
+        "output_expand": "all_non_dart_missiles",
+        "preconditions": "MissileWeapon other than untipped Dart or TippedDart.",
+        "effect_summary": "Transforms thrown weapon into a different MissileWeapon of the same tier, preserving quantity and level.",
+        "p3_owner": "P3-03",
+    },
+    {
+        "id": "tx__transmute_tipped_dart",
+        "name": "Transmute Tipped Dart",
+        "mechanism": "ScrollOfTransmutation",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
+        "input_expand": "all_tipped_darts",
+        "output_expand": "all_tipped_darts",
+        "preconditions": "Any TippedDart.",
+        "effect_summary": "Transforms 1 TippedDart into a different random TippedDart.",
+        "p3_owner": "P3-03",
+    },
+    {
+        "id": "tx__transmute_mages_staff",
+        "name": "Transmute Mage's Staff",
+        "mechanism": "ScrollOfTransmutation",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
+        "input_expand": [f"{PKG}items.weapon.melee.MagesStaff"],
+        "output_expand": [f"{PKG}items.weapon.melee.MagesStaff"],
+        "preconditions": "MagesStaff with an imbued wand (wandClass != null).",
+        "effect_summary": "Re-imbues MagesStaff with a different random Wand while keeping the staff's level and enchantment.",
+        "p3_owner": "P3-04",
+    },
+    {
+        "id": "tx__transmute_scroll",
+        "name": "Transmute Scroll / Exotic Scroll",
+        "mechanism": "ScrollOfTransmutation",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
+        "input_expand": "all_scrolls_and_exotics",
+        "output_expand": "all_scrolls_and_exotics",
+        "preconditions": "Any Scroll or ExoticScroll (cannot target itself unless stack > 1 or identifiedByUse).",
+        "effect_summary": "Converts a regular Scroll into its corresponding ExoticScroll (ExoticScroll.regToExo), or an ExoticScroll back into its corresponding regular Scroll (ExoticScroll.exoToReg).",
+        "p3_owner": "P3-03",
+    },
+    {
+        "id": "tx__transmute_potion",
+        "name": "Transmute Potion / Exotic Potion",
+        "mechanism": "ScrollOfTransmutation",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
+        "input_expand": "all_potions_and_exotics",
+        "output_expand": "all_potions_and_exotics",
+        "preconditions": "Regular Potion or ExoticPotion (excludes Brew and Elixir).",
+        "effect_summary": "Converts a regular Potion into its corresponding ExoticPotion (ExoticPotion.regToExo), or an ExoticPotion back into its corresponding regular Potion (ExoticPotion.exoToReg).",
+        "p3_owner": "P3-03",
+    },
+    {
+        "id": "tx__transmute_ring",
+        "name": "Transmute Ring",
+        "mechanism": "ScrollOfTransmutation",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
+        "input_expand": "all_rings",
+        "output_expand": "all_rings",
+        "preconditions": "Any Ring.",
+        "effect_summary": "Transforms Ring into a different random Ring preserving level, curse, and identification.",
+        "p3_owner": "P3-04",
+    },
+    {
+        "id": "tx__transmute_wand",
+        "name": "Transmute Wand",
+        "mechanism": "ScrollOfTransmutation",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
+        "input_expand": "all_wands",
+        "output_expand": "all_wands",
+        "preconditions": "Any Wand.",
+        "effect_summary": "Transforms Wand into a different random Wand preserving upgrades, resin bonus, and curse state.",
+        "p3_owner": "P3-04",
+    },
+    {
+        "id": "tx__transmute_seed",
+        "name": "Transmute Seed",
+        "mechanism": "ScrollOfTransmutation",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
+        "input_expand": "all_seeds_in_map",
+        "output_expand": "all_seeds_in_map",
+        "preconditions": "Any Plant$Seed.",
+        "effect_summary": "Transforms Seed into a different random Plant$Seed.",
+        "p3_owner": "P3-03",
+    },
+    {
+        "id": "tx__transmute_runestone",
+        "name": "Transmute Runestone",
+        "mechanism": "ScrollOfTransmutation",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
+        "input_expand": "all_stones",
+        "output_expand": "all_stones",
+        "preconditions": "Any Runestone.",
+        "effect_summary": "Transforms Runestone into a different random Runestone.",
+        "p3_owner": "P3-03",
+    },
+    {
+        "id": "tx__transmute_artifact",
+        "name": "Transmute Artifact",
+        "mechanism": "ScrollOfTransmutation",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
+        "input_expand": "all_non_unique_artifacts",
+        "output_expand": "all_non_unique_artifacts_plus_rings",
+        "preconditions": "Non-unique Artifact (excludes CloakOfShadows and HolyTome).",
+        "effect_summary": "Transforms Artifact into another ungenerated Artifact (transferring level), or a Ring (+0..+2) if artifact pool is exhausted.",
+        "p3_owner": "P3-05",
+    },
+    {
+        "id": "tx__transmute_trinket",
+        "name": "Transmute Trinket",
+        "mechanism": "ScrollOfTransmutation",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.java",
+        "input_expand": "all_trinkets",
+        "output_expand": "all_trinkets",
+        "preconditions": "Any Trinket.",
+        "effect_summary": "Transforms Trinket into a different random Trinket preserving its current level.",
+        "p3_owner": "P3-06",
+    },
+    {
+        "id": "tx__recycle_consumable",
+        "name": "Recycle Consumable",
+        "mechanism": "Recycle",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/spells/Recycle.java",
+        "input_expand": "recycle_pool",
+        "output_expand": "recycle_pool",
+        "preconditions": "Potion (not Brew/Elixir), ExoticPotion, Scroll, ExoticScroll, Plant$Seed, Runestone, or TippedDart.",
+        "effect_summary": "Converts 1 consumable into a different random item from the exact same category pool.",
+        "p3_owner": "P3-07",
+    },
+    {
+        "id": "tx__cook_mystery_meat_fire",
+        "name": "Cook Meat by Fire",
+        "mechanism": "world_element",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/Heap.java",
+        "input_expand": [f"{PKG}items.food.MysteryMeat", f"{PKG}items.food.FrozenCarpaccio"],
+        "output_expand": [f"{PKG}items.food.ChargrilledMeat"],
+        "preconditions": "MysteryMeat or FrozenCarpaccio on ground heap exposed to Fire / burn().",
+        "effect_summary": "Converts stack of MysteryMeat or FrozenCarpaccio into ChargrilledMeat of equal quantity.",
+        "p3_owner": "P3-03",
+    },
+    {
+        "id": "tx__freeze_mystery_meat",
+        "name": "Freeze Mystery Meat",
+        "mechanism": "world_element",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/Heap.java",
+        "input_expand": [f"{PKG}items.food.MysteryMeat"],
+        "output_expand": [f"{PKG}items.food.FrozenCarpaccio"],
+        "preconditions": "MysteryMeat on ground heap exposed to Freezing / Frost / freeze().",
+        "effect_summary": "Converts stack of MysteryMeat into FrozenCarpaccio of equal quantity.",
+        "p3_owner": "P3-03",
+    },
+    {
+        "id": "tx__tipped_dart_to_dart",
+        "name": "Exhaust or Clean Tipped Dart",
+        "mechanism": "combat_exhaustion",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/TippedDart.java",
+        "input_expand": "all_tipped_darts",
+        "output_expand": [f"{PKG}items.weapon.missiles.darts.Dart"],
+        "preconditions": "TippedDart durability reaches <= 0 on rangedHit() or AC_CLEAN is executed.",
+        "effect_summary": "Reverts exhausted or cleaned TippedDart back into standard untipped Dart.",
+        "p3_owner": "P3-02",
+    },
+    {
+        "id": "tx__honeypot_shatter",
+        "name": "Shatter Honeypot",
+        "mechanism": "combat_exhaustion",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/Honeypot.java",
+        "input_expand": [f"{PKG}items.Honeypot"],
+        "output_expand": [f"{PKG}items.Honeypot$ShatteredPot"],
+        "preconditions": "Honeypot thrown onto non-pit tile or AC_SHATTER executed with free adjacent cell.",
+        "effect_summary": "Spawns a Bee and produces a ShatteredPot item anchored to the Bee.",
+        "p3_owner": "P3-03",
+    },
+    {
+        "id": "tx__double_bomb_pickup",
+        "name": "Double Bomb Pickup Conversion",
+        "mechanism": "pickup",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.java",
+        "input_expand": [f"{PKG}items.bombs.Bomb$DoubleBomb"],
+        "output_expand": [f"{PKG}items.bombs.Bomb"],
+        "preconditions": "Hero picks up a DoubleBomb heap item.",
+        "effect_summary": "Converts DoubleBomb directly into 2 standard Bomb items on pickup.",
+        "p3_owner": "P3-03",
+    },
+    {
+        "id": "tx__kings_crown_class_armor",
+        "name": "Upgrade Armor with Dwarf King's Crown",
+        "mechanism": "class_upgrade",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/KingsCrown.java",
+        "input_expand": [
+            f"{PKG}items.KingsCrown",
+            f"{PKG}items.armor.ClothArmor",
+            f"{PKG}items.armor.LeatherArmor",
+            f"{PKG}items.armor.MailArmor",
+            f"{PKG}items.armor.ScaleArmor",
+            f"{PKG}items.armor.PlateArmor",
+        ],
+        "output_expand": [
+            f"{PKG}items.armor.WarriorArmor",
+            f"{PKG}items.armor.MageArmor",
+            f"{PKG}items.armor.RogueArmor",
+            f"{PKG}items.armor.HuntressArmor",
+            f"{PKG}items.armor.DuelistArmor",
+            f"{PKG}items.armor.ClericArmor",
+        ],
+        "preconditions": "Hero wears/targets equipped regular Armor and uses KingsCrown (AC_WEAR).",
+        "effect_summary": "Upgrades hero's Armor into their hero-class ClassArmor (preserving tier/level/glyph/seal) and grants chosen ArmorAbility.",
+        "p3_owner": "P3-02",
+    },
+    {
+        "id": "tx__bless_ankh",
+        "name": "Bless Ankh",
+        "mechanism": "blessing",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.java",
+        "input_expand": [f"{PKG}items.Ankh", f"{PKG}items.Waterskin"],
+        "output_expand": [f"{PKG}items.Ankh"],
+        "preconditions": "Unblessed Ankh with full Waterskin (AC_BLESS) or WaterOfHealth cell.",
+        "effect_summary": "Sets Ankh.blessed = true (and empties Waterskin if blessed via Waterskin).",
+        "p3_owner": "P3-03",
+    },
+    {
+        "id": "tx__unblessed_ankh_lost_backpack",
+        "name": "Unblessed Ankh Resurrection Drop",
+        "mechanism": "resurrection",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.java",
+        "input_expand": [f"{PKG}items.Ankh"],
+        "output_expand": [f"{PKG}items.LostBackpack"],
+        "preconditions": "Hero suffers fatal damage while holding an unblessed Ankh.",
+        "effect_summary": "Consumes unblessed Ankh, inflicts LostInventory, and drops LostBackpack at death location.",
+        "p3_owner": "P3-08",
+    },
+    {
+        "id": "tx__lunar_new_year_fish_leftover",
+        "name": "Lunar New Year Fish Leftover",
+        "mechanism": "holiday_consumption",
+        "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/food/Pasty.java",
+        "input_expand": [f"{PKG}items.food.Pasty"],
+        "output_expand": [f"{PKG}items.food.Pasty$FishLeftover"],
+        "preconditions": "Eating Pasty while Holiday.getCurrentHoliday() == LUNAR_NEW_YEAR.",
+        "effect_summary": "Grants 300 hunger from Steamed Fish and awards FishLeftover (150 hunger) to inventory or ground.",
+        "p3_owner": "P3-03",
+    },
+)
+
+MODIFIER_SPECS_48: dict[str, dict[str, object]] = {
+    # 17 Weapon Enchantments
+    f"{PKG}items.weapon.enchantments.Blazing": {"id": "ench_blazing", "rarity_tier": "common", "is_curse": False, "summary": "Chance on hit to ignite the target with Burning and deal bonus fire damage if already burning."},
+    f"{PKG}items.weapon.enchantments.Chilling": {"id": "ench_chilling", "rarity_tier": "common", "is_curse": False, "summary": "Chance on hit to inflict Chill on the target, stacking duration up to a cap."},
+    f"{PKG}items.weapon.enchantments.Kinetic": {"id": "ench_kinetic", "rarity_tier": "common", "is_curse": False, "summary": "Stores overkill damage from killing blows into ConservedDamage to add to the next hit."},
+    f"{PKG}items.weapon.enchantments.Shocking": {"id": "ench_shocking", "rarity_tier": "common", "is_curse": False, "summary": "Chance on hit to arc lightning to nearby enemies for bonus shock damage."},
+    f"{PKG}items.weapon.enchantments.Venomous": {"id": "ench_venomous", "rarity_tier": "common", "is_curse": False, "summary": "Chance on hit to inflict Poison on the target, extending existing poison."},
+    f"{PKG}items.weapon.enchantments.Blocking": {"id": "ench_blocking", "rarity_tier": "uncommon", "is_curse": False, "summary": "Chance on hit to grant temporary Barrier shielding to the attacker."},
+    f"{PKG}items.weapon.enchantments.Blooming": {"id": "ench_blooming", "rarity_tier": "uncommon", "is_curse": False, "summary": "Chance on hit to sprout high grass around or beneath the target."},
+    f"{PKG}items.weapon.enchantments.Eldritch": {"id": "ench_eldritch", "rarity_tier": "uncommon", "is_curse": False, "summary": "Chance on hit to inflict Terror on the target, causing it to flee."},
+    f"{PKG}items.weapon.enchantments.Elastic": {"id": "ench_elastic", "rarity_tier": "uncommon", "is_curse": False, "summary": "Chance on hit to knock the target back several tiles with a WandOfBlastWave-like push."},
+    f"{PKG}items.weapon.enchantments.Lucky": {"id": "ench_lucky", "rarity_tier": "uncommon", "is_curse": False, "summary": "Marks slain enemies with Luck to drop extra RingOfWealth-tier loot upon death."},
+    f"{PKG}items.weapon.enchantments.Projecting": {"id": "ench_projecting", "rarity_tier": "uncommon", "is_curse": False, "summary": "Increases melee attack reach by +1 tile (affecting weapon reach checks)."},
+    f"{PKG}items.weapon.enchantments.Unstable": {"id": "ench_unstable", "rarity_tier": "uncommon", "is_curse": False, "summary": "Triggers a random positive weapon enchantment effect on hit."},
+    f"{PKG}items.weapon.enchantments.Vorpal": {"id": "ench_vorpal", "rarity_tier": "uncommon", "is_curse": False, "summary": "Chance on hit to inflict heavy Bleeding damage over time."},
+    f"{PKG}items.weapon.enchantments.Corrupting": {"id": "ench_corrupting", "rarity_tier": "rare", "is_curse": False, "summary": "Chance on lethal hit to corrupt the slain enemy into an allied unit instead of dying."},
+    f"{PKG}items.weapon.enchantments.Crystal": {"id": "ench_crystal", "rarity_tier": "rare", "is_curse": False, "summary": "Deals bonus magic damage per hit while degrading crystal durability that self-repairs over time."},
+    f"{PKG}items.weapon.enchantments.Grim": {"id": "ench_grim", "rarity_tier": "rare", "is_curse": False, "summary": "Chance on hit (scaling with missing enemy HP) to execute non-bosses or deal massive damage."},
+    f"{PKG}items.weapon.enchantments.Vampiric": {"id": "ench_vampiric", "rarity_tier": "rare", "is_curse": False, "summary": "Chance on hit (higher at low attacker HP) to heal a portion of damage dealt."},
+    # 10 Weapon Curses
+    f"{PKG}items.weapon.curses.Annoying": {"id": "curse_wep_annoying", "rarity_tier": "curse", "is_curse": True, "summary": "Chance on hit for the weapon to shout loudly, alerting nearby enemies."},
+    f"{PKG}items.weapon.curses.Displacing": {"id": "curse_wep_displacing", "rarity_tier": "curse", "is_curse": True, "summary": "Chance on hit to randomly teleport the enemy away."},
+    f"{PKG}items.weapon.curses.Dazzling": {"id": "curse_wep_dazzling", "rarity_tier": "curse", "is_curse": True, "summary": "Chance on hit to flash and blind the attacker and nearby viewing characters."},
+    f"{PKG}items.weapon.curses.Explosive": {"id": "curse_wep_explosive", "rarity_tier": "curse", "is_curse": True, "summary": "Builds heat per hit and eventually detonates an ExplosiveCurseBomb at the target."},
+    f"{PKG}items.weapon.curses.Friendly": {"id": "curse_wep_friendly", "rarity_tier": "curse", "is_curse": True, "summary": "Chance on hit to charm both the target and the attacker."},
+    f"{PKG}items.weapon.curses.Polarized": {"id": "curse_wep_polarized", "rarity_tier": "curse", "is_curse": True, "summary": "Randomly converts attacks into either 1.5x damage or 0 damage."},
+    f"{PKG}items.weapon.curses.Pressurized": {"id": "curse_wep_pressurized", "rarity_tier": "curse", "is_curse": True, "summary": "Chance on hit to trigger a GeyserTrap knockback and water burst at the target."},
+    f"{PKG}items.weapon.curses.Sacrificial": {"id": "curse_wep_sacrificial", "rarity_tier": "curse", "is_curse": True, "summary": "Chance on hit to inflict Bleeding on the attacker in exchange for bonus damage."},
+    f"{PKG}items.weapon.curses.Wayward": {"id": "curse_wep_wayward", "rarity_tier": "curse", "is_curse": True, "summary": "Greatly reduces weapon accuracy for consecutive hits on enemies."},
+    f"{PKG}items.weapon.curses.Wondrous": {"id": "curse_wep_wondrous", "rarity_tier": "curse", "is_curse": True, "summary": "Chance on hit to fire a random CursedWand effect toward the target."},
+    # 13 Armor Glyphs
+    f"{PKG}items.armor.glyphs.Obfuscation": {"id": "glyph_obfuscation", "rarity_tier": "common", "is_curse": False, "summary": "Reduces enemy detection range while worn."},
+    f"{PKG}items.armor.glyphs.Swiftness": {"id": "glyph_swiftness", "rarity_tier": "common", "is_curse": False, "summary": "Increases movement speed when no enemies are adjacent."},
+    f"{PKG}items.armor.glyphs.Viscosity": {"id": "glyph_viscosity", "rarity_tier": "common", "is_curse": False, "summary": "Defers a portion of incoming physical damage into a DefferedDamage bleed over turns."},
+    f"{PKG}items.armor.glyphs.Potential": {"id": "glyph_potential", "rarity_tier": "common", "is_curse": False, "summary": "Chance when hit to recharge equipped/carried wands."},
+    f"{PKG}items.armor.glyphs.Brimstone": {"id": "glyph_brimstone", "rarity_tier": "uncommon", "is_curse": False, "summary": "Grants fire immunity and generates shielding when standing in fire."},
+    f"{PKG}items.armor.glyphs.Stone": {"id": "glyph_stone", "rarity_tier": "uncommon", "is_curse": False, "summary": "Disables evasion and converts evasion rating into flat physical damage reduction."},
+    f"{PKG}items.armor.glyphs.Entanglement": {"id": "glyph_entanglement", "rarity_tier": "uncommon", "is_curse": False, "summary": "Chance when hit to grant Herbal Armor shielding while rooting the wearer briefly."},
+    f"{PKG}items.armor.glyphs.Repulsion": {"id": "glyph_repulsion", "rarity_tier": "uncommon", "is_curse": False, "summary": "Chance when struck by adjacent attackers to knock them back."},
+    f"{PKG}items.armor.glyphs.Camouflage": {"id": "glyph_camouflage", "rarity_tier": "uncommon", "is_curse": False, "summary": "Grants brief Invisibility upon stepping onto furrowed grass."},
+    f"{PKG}items.armor.glyphs.Flow": {"id": "glyph_flow", "rarity_tier": "uncommon", "is_curse": False, "summary": "Grants greatly increased movement speed while standing in water."},
+    f"{PKG}items.armor.glyphs.Affection": {"id": "glyph_affection", "rarity_tier": "rare", "is_curse": False, "summary": "Chance when hit to inflict Charm on the attacker."},
+    f"{PKG}items.armor.glyphs.AntiMagic": {"id": "glyph_anti_magic", "rarity_tier": "rare", "is_curse": False, "summary": "Reduces incoming magical damage across listed spell/elemental sources."},
+    f"{PKG}items.armor.glyphs.Thorns": {"id": "glyph_thorns", "rarity_tier": "rare", "is_curse": False, "summary": "Chance when hit to inflict Bleeding on the attacker."},
+    # 8 Armor Curses
+    f"{PKG}items.armor.curses.AntiEntropy": {"id": "curse_arm_anti_entropy", "rarity_tier": "curse", "is_curse": True, "summary": "Chance when hit to freeze the attacker while igniting the wearer."},
+    f"{PKG}items.armor.curses.Corrosion": {"id": "curse_arm_corrosion", "rarity_tier": "curse", "is_curse": True, "summary": "Chance when hit to splash Caustic Ooze onto the wearer and nearby cells."},
+    f"{PKG}items.armor.curses.Displacement": {"id": "curse_arm_displacement", "rarity_tier": "curse", "is_curse": True, "summary": "Chance when hit to randomly teleport the wearer away."},
+    f"{PKG}items.armor.curses.Metabolism": {"id": "curse_arm_metabolism", "rarity_tier": "curse", "is_curse": True, "summary": "Chance when hit to heal a few HP at the cost of extra Hunger depletion."},
+    f"{PKG}items.armor.curses.Multiplicity": {"id": "curse_arm_multiplicity", "rarity_tier": "curse", "is_curse": True, "summary": "Chance when hit to spawn a hostile duplicate of the attacker or hero mirror image."},
+    f"{PKG}items.armor.curses.Stench": {"id": "curse_arm_stench", "rarity_tier": "curse", "is_curse": True, "summary": "Chance when hit to release a cloud of ToxicGas centered on the wearer."},
+    f"{PKG}items.armor.curses.Overgrowth": {"id": "curse_arm_overgrowth", "rarity_tier": "curse", "is_curse": True, "summary": "Chance when hit to trigger a random Plant effect directly on the wearer."},
+    f"{PKG}items.armor.curses.Bulk": {"id": "curse_arm_bulk", "rarity_tier": "curse", "is_curse": True, "summary": "Slows wearer movement speed to 1/3 whenever passing through door tiles."},
+}
+
+
+CATALOG_GROUP_DEFAULTS: dict[str, tuple[str, str, list[str]]] = {
+    "MELEE_WEAPONS": ("melee_weapon", "P3-02", []),
+    "ARMOR": ("armor", "P3-02", []),
+    "THROWN_WEAPONS": ("thrown_weapon", "P3-02", []),
+    "WANDS": ("wand", "P3-04", []),
+    "RINGS": ("ring", "P3-04", []),
+    "ARTIFACTS": ("artifact", "P3-05", []),
+    "TRINKETS": ("trinket", "P3-06", ["P3-07"]),
+    "MISC_EQUIPMENT": ("misc_equipment", "P3-02", []),
+    "POTIONS": ("potion", "P3-03", []),
+    "SEEDS": ("seed", "P3-03", []),
+    "SCROLLS": ("scroll", "P3-03", []),
+    "STONES": ("stone", "P3-03", ["P3-07"]),
+    "FOOD": ("food", "P3-03", []),
+    "EXOTIC_POTIONS": ("exotic_potion", "P3-03", ["P3-07"]),
+    "EXOTIC_SCROLLS": ("exotic_scroll", "P3-03", ["P3-07"]),
+    "BOMBS": ("bomb", "P3-03", []),
+    "TIPPED_DARTS": ("tipped_dart", "P3-02", ["P3-07"]),
+    "BREWS_ELIXIRS": ("brew_elixir", "P3-07", []),
+    "SPELLS": ("spell", "P3-07", []),
+    "MISC_CONSUMABLES": ("misc_consumable", "P3-08", []),
+}
+
+CLASS_P3_AND_CATEGORY_OVERRIDES: dict[str, tuple[str, str, list[str]]] = {
+    f"{PKG}items.weapon.melee.MagesStaff": ("melee_weapon", "P3-04", ["P3-02", "P3-08"]),
+    f"{PKG}items.quest.Pickaxe": ("melee_weapon", "P3-08", ["P3-02"]),
+    f"{PKG}items.armor.WarriorArmor": ("armor", "P3-02", ["P3-08"]),
+    f"{PKG}items.armor.MageArmor": ("armor", "P3-02", ["P3-08"]),
+    f"{PKG}items.armor.RogueArmor": ("armor", "P3-02", ["P3-08"]),
+    f"{PKG}items.armor.HuntressArmor": ("armor", "P3-02", ["P3-08"]),
+    f"{PKG}items.armor.DuelistArmor": ("armor", "P3-02", ["P3-08"]),
+    f"{PKG}items.armor.ClericArmor": ("armor", "P3-02", ["P3-08"]),
+    f"{PKG}items.BrokenSeal": ("misc_equipment", "P3-02", ["P3-08"]),
+    f"{PKG}items.weapon.SpiritBow": ("misc_equipment", "P3-02", ["P3-08"]),
+    f"{PKG}items.Waterskin": ("misc_equipment", "P3-03", []),
+    f"{PKG}items.bags.VelvetPouch": ("bag", "P3-01", []),
+    f"{PKG}items.bags.PotionBandolier": ("bag", "P3-01", []),
+    f"{PKG}items.bags.ScrollHolder": ("bag", "P3-01", []),
+    f"{PKG}items.bags.MagicalHolster": ("bag", "P3-01", []),
+    f"{PKG}items.Amulet": ("misc_equipment", "P3-08", []),
+    f"{PKG}items.artifacts.CloakOfShadows": ("artifact", "P3-05", ["P3-08"]),
+    f"{PKG}items.artifacts.HolyTome": ("artifact", "P3-05", ["P3-08"]),
+    f"{PKG}plants.Rotberry$Seed": ("seed", "P3-03", ["P3-08"]),
+    f"{PKG}items.food.StewedMeat": ("food", "P3-03", ["P3-07"]),
+    f"{PKG}items.food.MeatPie": ("food", "P3-03", ["P3-07"]),
+    f"{PKG}items.food.Blandfruit": ("food", "P3-03", ["P3-07"]),
+    f"{PKG}items.food.Berry": ("food", "P3-03", ["P3-08"]),
+    f"{PKG}items.food.SupplyRation": ("food", "P3-03", ["P3-08"]),
+    f"{PKG}items.bombs.FrostBomb": ("bomb", "P3-03", ["P3-07"]),
+    f"{PKG}items.bombs.Firebomb": ("bomb", "P3-03", ["P3-07"]),
+    f"{PKG}items.bombs.SmokeBomb": ("bomb", "P3-03", ["P3-07"]),
+    f"{PKG}items.bombs.RegrowthBomb": ("bomb", "P3-03", ["P3-07"]),
+    f"{PKG}items.bombs.WoollyBomb": ("bomb", "P3-03", ["P3-07"]),
+    f"{PKG}items.bombs.Noisemaker": ("bomb", "P3-03", ["P3-07"]),
+    f"{PKG}items.bombs.FlashBangBomb": ("bomb", "P3-03", ["P3-07"]),
+    f"{PKG}items.bombs.HolyBomb": ("bomb", "P3-03", ["P3-07"]),
+    f"{PKG}items.bombs.ArcaneBomb": ("bomb", "P3-03", ["P3-07"]),
+    f"{PKG}items.bombs.ShrapnelBomb": ("bomb", "P3-03", ["P3-07"]),
+    f"{PKG}items.Gold": ("currency", "P3-08", []),
+    f"{PKG}items.EnergyCrystal": ("currency", "P3-07", []),
+    f"{PKG}items.Dewdrop": ("misc_consumable", "P3-03", []),
+    f"{PKG}items.keys.IronKey": ("key", "P3-08", []),
+    f"{PKG}items.keys.GoldenKey": ("key", "P3-08", []),
+    f"{PKG}items.keys.CrystalKey": ("key", "P3-08", []),
+    f"{PKG}items.keys.WornKey": ("key", "P3-08", []),
+    f"{PKG}items.trinkets.TrinketCatalyst": ("misc_consumable", "P3-06", ["P3-07"]),
+    f"{PKG}items.Stylus": ("misc_consumable", "P3-03", []),
+    f"{PKG}items.Torch": ("misc_consumable", "P3-03", []),
+    f"{PKG}items.Honeypot": ("misc_consumable", "P3-03", []),
+    f"{PKG}items.Ankh": ("misc_consumable", "P3-03", []),
+    f"{PKG}items.quest.Embers": ("quest", "P3-08", ["P3-07"]),
+    f"{PKG}items.quest.GooBlob": ("quest", "P3-08", ["P3-07"]),
+    f"{PKG}items.quest.MetalShard": ("quest", "P3-08", ["P3-07"]),
+    f"{PKG}items.quest.CorpseDust": ("quest", "P3-08", []),
+    f"{PKG}items.quest.CeremonialCandle": ("quest", "P3-08", []),
+    f"{PKG}items.quest.DarkGold": ("quest", "P3-08", []),
+    f"{PKG}items.quest.EscapeCrystal": ("quest", "P3-08", []),
+    f"{PKG}items.quest.VaultBeacon": ("quest", "P3-08", []),
+    f"{PKG}items.quest.DwarfToken": ("quest", "P3-08", []),
+    f"{PKG}items.quest.ImpStatue": ("quest", "P3-08", []),
+    f"{PKG}items.TengusMask": ("quest", "P3-08", []),
+    f"{PKG}items.KingsCrown": ("quest", "P3-08", []),
+    f"{PKG}items.LiquidMetal": ("misc_consumable", "P3-07", []),
+    f"{PKG}items.ArcaneResin": ("misc_consumable", "P3-07", []),
+    f"{PKG}items.remains.SealShard": ("remains", "P3-08", []),
+    f"{PKG}items.remains.BrokenStaff": ("remains", "P3-08", []),
+    f"{PKG}items.remains.CloakScrap": ("remains", "P3-08", []),
+    f"{PKG}items.remains.BowFragment": ("remains", "P3-08", []),
+    f"{PKG}items.remains.BrokenHilt": ("remains", "P3-08", []),
+    f"{PKG}items.remains.TornPage": ("remains", "P3-08", []),
+}
+
+STARTING_HERO_CLASSES: dict[str, list[str]] = {
+    f"{PKG}items.weapon.melee.WornShortsword": ["WARRIOR"],
+    f"{PKG}items.weapon.melee.MagesStaff": ["MAGE"],
+    f"{PKG}items.weapon.melee.Dagger": ["ROGUE"],
+    f"{PKG}items.weapon.melee.Gloves": ["HUNTRESS"],
+    f"{PKG}items.weapon.melee.Rapier": ["DUELIST"],
+    f"{PKG}items.weapon.melee.Cudgel": ["CLERIC"],
+    f"{PKG}items.armor.ClothArmor": ["WARRIOR", "MAGE", "ROGUE", "HUNTRESS", "DUELIST", "CLERIC"],
+    f"{PKG}items.armor.WarriorArmor": ["WARRIOR"],
+    f"{PKG}items.armor.MageArmor": ["MAGE"],
+    f"{PKG}items.armor.RogueArmor": ["ROGUE"],
+    f"{PKG}items.armor.HuntressArmor": ["HUNTRESS"],
+    f"{PKG}items.armor.DuelistArmor": ["DUELIST"],
+    f"{PKG}items.armor.ClericArmor": ["CLERIC"],
+    f"{PKG}items.BrokenSeal": ["WARRIOR"],
+    f"{PKG}items.weapon.SpiritBow": ["HUNTRESS"],
+    f"{PKG}items.artifacts.CloakOfShadows": ["ROGUE"],
+    f"{PKG}items.artifacts.HolyTome": ["CLERIC"],
+    f"{PKG}items.weapon.missiles.ThrowingStone": ["WARRIOR"],
+    f"{PKG}items.weapon.missiles.ThrowingKnife": ["ROGUE"],
+    f"{PKG}items.weapon.missiles.ThrowingSpike": ["DUELIST"],
+    f"{PKG}items.food.Food": ["WARRIOR", "MAGE", "ROGUE", "HUNTRESS", "DUELIST", "CLERIC"],
+    f"{PKG}items.Waterskin": ["WARRIOR", "MAGE", "ROGUE", "HUNTRESS", "DUELIST", "CLERIC"],
+    f"{PKG}items.bags.VelvetPouch": ["WARRIOR", "MAGE", "ROGUE", "HUNTRESS", "DUELIST", "CLERIC"],
+    f"{PKG}items.food.Berry": ["HUNTRESS"],
+    f"{PKG}items.food.SupplyRation": ["ROGUE"],
+    f"{PKG}items.remains.SealShard": ["WARRIOR"],
+    f"{PKG}items.remains.BrokenStaff": ["MAGE"],
+    f"{PKG}items.remains.CloakScrap": ["ROGUE"],
+    f"{PKG}items.remains.BowFragment": ["HUNTRESS"],
+    f"{PKG}items.remains.BrokenHilt": ["DUELIST"],
+    f"{PKG}items.remains.TornPage": ["CLERIC"],
+}
+
+SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
+    f"{PKG}items.quest.Pickaxe": {
+        "sources": ["quest_giver:Troll_Blacksmith"],
+        "preconditions": "Given by Troll Blacksmith in Caves MiningLevel sub-branch (depth 11-14, branch 1).",
+        "availability": "quest_gated",
+        "actions": ["DROP", "THROW", "EQUIP", "MINE"],
+        "summary": "Tier-2 mining tool and weapon used to mine dark gold ore and soft walls in the Blacksmith quest.",
+    },
+    f"{PKG}items.armor.WarriorArmor": {"sources": ["class_upgrade:KingsCrown"], "preconditions": "Warrior uses Dwarf King's Crown on equipped armor.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "ABILITY", "TRANSFER"], "summary": "Warrior heroic armor enabling Heroic Leap, Shockwave, or Endure armor abilities."},
+    f"{PKG}items.armor.MageArmor": {"sources": ["class_upgrade:KingsCrown"], "preconditions": "Mage uses Dwarf King's Crown on equipped armor.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "ABILITY", "TRANSFER"], "summary": "Mage heroic armor enabling Elemental Blast, Wild Magic, or Warp Beacon armor abilities."},
+    f"{PKG}items.armor.RogueArmor": {"sources": ["class_upgrade:KingsCrown"], "preconditions": "Rogue uses Dwarf King's Crown on equipped armor.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "ABILITY", "TRANSFER"], "summary": "Rogue heroic armor enabling Smoke Bomb, Death Mark, or Shadow Clone armor abilities."},
+    f"{PKG}items.armor.HuntressArmor": {"sources": ["class_upgrade:KingsCrown"], "preconditions": "Huntress uses Dwarf King's Crown on equipped armor.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "ABILITY", "TRANSFER"], "summary": "Huntress heroic armor enabling Spectral Blades, Nature's Power, or Spirit Hawk armor abilities."},
+    f"{PKG}items.armor.DuelistArmor": {"sources": ["class_upgrade:KingsCrown"], "preconditions": "Duelist uses Dwarf King's Crown on equipped armor.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "ABILITY", "TRANSFER"], "summary": "Duelist heroic armor enabling Challenge, Elemental Strike, or Feint armor abilities."},
+    f"{PKG}items.armor.ClericArmor": {"sources": ["class_upgrade:KingsCrown"], "preconditions": "Cleric uses Dwarf King's Crown on equipped armor.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "ABILITY", "TRANSFER"], "summary": "Cleric heroic armor enabling Ascended Form, Trinity, or Power of Many armor abilities."},
+    f"{PKG}items.BrokenSeal": {"sources": ["starting_inventory:WARRIOR", "quest_reward:VaultMirror:WARRIOR"], "preconditions": "Starts affixed to Warrior's ClothArmor; can also be rewarded +1 with random glyph by VaultMirror.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "AFFIX", "INFO_WINDOW"], "summary": "Warrior-exclusive seal affixable to armor for regenerating shielding and +1 transferable upgrade."},
+    f"{PKG}items.weapon.SpiritBow": {"sources": ["starting_inventory:HUNTRESS", "quest_reward:VaultMirror:HUNTRESS"], "preconditions": "Starts in Huntress inventory; scales automatically with hero level (1 + lvl/5).", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "SHOOT", "AUGMENT"], "summary": "Huntress-exclusive infinite-ammo magical bow firing SpiritArrows with unlimited range."},
+    f"{PKG}items.Waterskin": {"sources": ["starting_inventory:all_heroes"], "preconditions": "Owned by every hero from run start (0/20 capacity); filled by Dewdrops or Wells of Health.", "availability": "hero_starting", "actions": ["DROP", "THROW", "DRINK"], "summary": "Reusable dew container (max 20 drops) that heals hero on drink or blesses an Ankh when full."},
+    f"{PKG}items.bags.VelvetPouch": {"sources": ["starting_inventory:all_heroes", "shop:backup_if_missing"], "preconditions": "Given at run start to every hero in v4.0.3.", "availability": "hero_starting", "actions": ["OPEN"], "summary": "Container holding seeds, runestones, and small alchemy ingredients (20 slots)."},
+    f"{PKG}items.bags.PotionBandolier": {"sources": ["shop:depths_6_11_16_20"], "preconditions": "Sold in shops once hero holds >= 2 potions/brews/elixirs (earliest depth 6).", "availability": "shop_progression", "actions": ["OPEN"], "summary": "Container holding potions, brews, elixirs, and LiquidMetal while insulating glass vials from frost."},
+    f"{PKG}items.bags.ScrollHolder": {"sources": ["shop:depths_6_11_16_20"], "preconditions": "Sold in shops once hero holds >= 2 scrolls/spells/styluses (earliest depth 6).", "availability": "shop_progression", "actions": ["OPEN"], "summary": "Container holding scrolls, spells, and styluses while protecting scrolls from fire."},
+    f"{PKG}items.bags.MagicalHolster": {"sources": ["shop:depths_6_11_16_20"], "preconditions": "Sold in shops once hero holds >= 2 wands/missiles/bombs.", "availability": "shop_progression", "actions": ["OPEN"], "summary": "Container holding wands, missile weapons, bombs, and ArcaneResin while boosting wand recharge by 20%."},
+    f"{PKG}items.Amulet": {"sources": ["boss_room:YogDzewa_depth26"], "preconditions": "Collected on depth 26 after defeating Yog-Dzewa.", "availability": "endgame_objective", "actions": ["DROP", "THROW", "END"], "summary": "Amulet of Yendor allowing immediate victory or Ascension challenge return to depth 1."},
+    f"{PKG}items.artifacts.CloakOfShadows": {"sources": ["starting_inventory:ROGUE", "quest_reward:VaultMirror:ROGUE"], "preconditions": "Rogue exclusive starting artifact (not in Generator.Category.ARTIFACT).", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "STEALTH"], "summary": "Rogue-exclusive artifact spending charges to grant instant Invisibility and scale to +10."},
+    f"{PKG}items.artifacts.HolyTome": {"sources": ["starting_inventory:CLERIC", "quest_reward:VaultMirror:CLERIC"], "preconditions": "Cleric exclusive starting artifact (not in Generator.Category.ARTIFACT).", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "CAST"], "summary": "Cleric-exclusive spellbook artifact spending charges to cast Cleric tier 1-3 divine spells."},
+    f"{PKG}plants.Rotberry$Seed": {"sources": ["quest_item:Wandmaker_Rotberry"], "preconditions": "Dropped by RotLasher/RotHeart in Wandmaker's Rotberry quest (depths 7-9); prob 0 in SEED table.", "availability": "quest_gated", "summary": "Quest seed that grows a Rotberry bush (dropping itself again) or brews PotionOfStrength/RotDart/Rotfruit."},
+    f"{PKG}items.food.Berry": {"sources": ["talent:HUNTRESS_NATURES_BOUNTY"], "preconditions": "Generated when Huntress tramples grass with Nature's Bounty talent.", "availability": "hero_exclusive", "summary": "Quick-eat 100-hunger berry that drops a random Seed after eating two berries."},
+    f"{PKG}items.food.SupplyRation": {"sources": ["talent:ROGUE_MYSTICAL_MEAL_OR_CACHE"], "preconditions": "Granted by Rogue's Cached Rations talent.", "availability": "hero_exclusive", "summary": "Quick-eat 200-hunger ration that heals 5 HP and grants 1 Cloak/recharging charge."},
+    f"{PKG}items.food.PhantomMeat": {"sources": ["mob_drop:PhantomPiranha"], "preconditions": "Dropped by rare Phantom Piranha variant in flooded vault rooms.", "availability": "rare_mob_drop", "summary": "Magical 450-hunger steak granting Barkskin, Invisibility, 25% max HP heal, and status cure."},
+    f"{PKG}items.food.ChargrilledMeat": {"sources": ["world_element:Fire_on_MysteryMeat"], "preconditions": "Produced when MysteryMeat or FrozenCarpaccio on ground burns.", "availability": "world_transformation", "summary": "Cooked 150-hunger meat with no negative side effects."},
+    f"{PKG}items.food.FrozenCarpaccio": {"sources": ["world_element:Frost_on_MysteryMeat"], "preconditions": "Produced when MysteryMeat on ground freezes.", "availability": "world_transformation", "summary": "Chilled 150-hunger meat granting a random buff (Invisibility, Barkskin, Heal, or Cure)."},
+    f"{PKG}items.food.StewedMeat": {"sources": ["alchemy:StewedMeat_one_two_three"], "preconditions": "Brewed from 1-3 MysteryMeat in an alchemy pot.", "availability": "alchemy_only", "summary": "Stewed 150-hunger meat cooked safely via alchemy."},
+    f"{PKG}items.food.MeatPie": {"sources": ["alchemy:MeatPie_Recipe"], "preconditions": "Brewed from Pasty/PhantomMeat + Ration + Meat + 6 Energy.", "availability": "alchemy_only", "summary": "Hearty 900-hunger meal granting the WellFed buff (+HP regen/max-HP sustain)."},
+    f"{PKG}items.Gold": {"sources": ["generator:GOLD", "dungeon_loot", "shop_sell"], "preconditions": "Spawns throughout all depths, chests, and enemy drops.", "availability": "universal", "actions": ["PICKUP"], "summary": "Dungeon currency spent at Shopkeepers and earned by selling items or Alchemize."},
+    f"{PKG}items.EnergyCrystal": {"sources": ["room:LaboratoryRoom", "alchemy_energize"], "preconditions": "Spawns in Laboratory rooms and drops from enemies/chests.", "availability": "universal", "actions": ["PICKUP"], "summary": "Alchemical energy resource stored into Alchemy.availableEnergy on pickup."},
+    f"{PKG}items.Dewdrop": {"sources": ["terrain:HighGrass_trample"], "preconditions": "Drops from trampled high grass or WaterOfAwareness/dew rooms.", "availability": "universal", "actions": ["PICKUP"], "summary": "Heals hero directly (if Waterskin full/missing) or fills Waterskin by +1..+2 drops."},
+    f"{PKG}items.keys.IronKey": {"sources": ["room_lock:regular_locked_door"], "preconditions": "Spawns on the same depth as its matching locked door.", "availability": "universal", "actions": ["PICKUP"], "summary": "Depth-bound key opening regular locked doors on its depth."},
+    f"{PKG}items.keys.GoldenKey": {"sources": ["room_lock:locked_chest"], "preconditions": "Spawns on the same depth as a golden chest or treasury door.", "availability": "universal", "actions": ["PICKUP"], "summary": "Depth-bound key opening golden chests or special locked rooms."},
+    f"{PKG}items.keys.CrystalKey": {"sources": ["room_lock:crystal_door_or_chest"], "preconditions": "Spawns on the same depth as crystal doors or crystal choice chests.", "availability": "universal", "actions": ["PICKUP"], "summary": "Depth-bound key opening crystal doors or crystal chests."},
+    f"{PKG}items.keys.WornKey": {"sources": ["room_lock:special_vault_or_prison_door"], "preconditions": "Spawns on boss/quest floors (e.g. Tengu/Vault/Blacksmith).", "availability": "quest_or_boss", "actions": ["PICKUP"], "summary": "Worn depth-bound key opening special iron-barred or boss-adjacent doors."},
+    f"{PKG}items.trinkets.TrinketCatalyst": {"sources": ["dungeon_drop:Sewers_depth1_to_4"], "preconditions": "Guaranteed once per run in early Sewers.", "availability": "guaranteed_early", "actions": ["DROP", "THROW"], "summary": "Alchemical catalyst brewed with 6 Energy to choose 1 of 4 random Trinkets."},
+    f"{PKG}items.Stylus": {"sources": ["dungeon_loot", "shop"], "preconditions": "Spawns on dungeon floors and in shops.", "availability": "universal", "actions": ["DROP", "THROW", "INSCRIBE"], "summary": "Inscribes a random positive Armor.Glyph onto chosen Armor (removing old glyph)."},
+    f"{PKG}items.Torch": {"sources": ["dungeon_loot:DemonHalls", "shop", "challenge:IntoDarkness"], "preconditions": "Guaranteed in Demon Halls (depths 21-24) and under Into Darkness challenge.", "availability": "late_or_challenge", "actions": ["DROP", "THROW", "LIGHT"], "summary": "Lights a bright radius around the hero for 250 turns."},
+    f"{PKG}items.Honeypot": {"sources": ["dungeon_loot", "shop"], "preconditions": "Spawns in dungeon rooms and shops.", "availability": "universal", "actions": ["DROP", "THROW", "SHATTER"], "summary": "Shatters on throw/use to spawn a Bee defending the resulting ShatteredPot."},
+    f"{PKG}items.Ankh": {"sources": ["shop:depths_6_11_16_20", "secret_room"], "preconditions": "Sold 1 per shop (or rare secret room).", "availability": "shop_progression", "actions": ["DROP", "THROW", "BLESS"], "summary": "Grants second life on fatal damage (see unblessed vs blessed variants)."},
+    f"{PKG}items.quest.CorpseDust": {"sources": ["quest_item:Wandmaker_CorpseDust"], "preconditions": "Found in Prison mass-grave room for Wandmaker quest.", "availability": "quest_gated", "actions": ["DROP", "THROW"], "summary": "Cursed quest item periodically spawning Wraiths until returned to the Wandmaker."},
+    f"{PKG}items.quest.Embers": {"sources": ["quest_item:Wandmaker_NewbornElemental"], "preconditions": "Dropped by Newborn Fire Elemental in Wandmaker quest.", "availability": "quest_gated", "actions": ["DROP", "THROW"], "summary": "Quest item given to Wandmaker for a Wand reward or brewed into SummonElemental."},
+    f"{PKG}items.quest.CeremonialCandle": {"sources": ["quest_item:Wandmaker_CorpseDust_or_Ritual"], "preconditions": "4 candles spawn around the ritual room in Wandmaker's Elemental quest.", "availability": "quest_gated", "actions": ["DROP", "THROW"], "summary": "Placed on the 4 corners around the ritual center to summon the Newborn Fire Elemental."},
+    f"{PKG}items.quest.DarkGold": {"sources": ["quest_item:Blacksmith_MiningLevel"], "preconditions": "Mined from walls in the Caves MiningLevel sub-branch.", "availability": "quest_gated", "actions": ["DROP", "THROW"], "summary": "Quest ore mined for the Troll Blacksmith to unlock smithing/reforge favor."},
+    f"{PKG}items.quest.EscapeCrystal": {"sources": ["quest_item:Imp_VaultLevel"], "preconditions": "Given upon entering the Dwarven Vault sub-branch.", "availability": "vault_subbranch", "actions": ["USE"], "summary": "Teleports hero out of the Dwarven Vault back to CityLevel and computes Imp quest reward score."},
+    f"{PKG}items.quest.VaultBeacon": {"sources": ["quest_item:Imp_VaultLevel"], "preconditions": "Found in the Vault entrance room.", "availability": "vault_subbranch", "actions": ["DROP", "THROW", "CAST"], "summary": "Single-use beacon that teleports the hero back to the Vault entrance cell."},
+    f"{PKG}items.quest.DwarfToken": {"sources": ["quest_item:Imp_VaultLevel"], "preconditions": "Dropped by Vault guardians in the Dwarven Vault.", "availability": "vault_subbranch", "actions": ["DROP", "THROW"], "summary": "Vault tokens used to unlock the VaultTokenDoor and boost EscapeCrystal score."},
+    f"{PKG}items.quest.ImpStatue": {"sources": ["quest_item:Imp_VaultLevel"], "preconditions": "Found at the final chamber of the Dwarven Vault.", "availability": "vault_subbranch", "actions": ["DROP", "THROW"], "summary": "Obsidian statuette guaranteeing full 4000 Vault score and +4 Ring reward on escape."},
+    f"{PKG}items.quest.GooBlob": {"sources": ["boss_drop:Goo_depth5"], "preconditions": "Guaranteed drop from Goo boss on depth 5.", "availability": "boss_drop", "actions": ["DROP", "THROW"], "summary": "Boss alchemy reagent used to brew CausticBrew, ArcaneBomb, AquaticRejuvenation, and ArcaneArmor."},
+    f"{PKG}items.TengusMask": {"sources": ["boss_drop:Tengu_depth10"], "preconditions": "Guaranteed drop from Tengu boss on depth 10.", "availability": "boss_drop", "actions": ["DROP", "THROW", "WEAR"], "summary": "Grants hero Subclass selection and tier-3 subclass talents when worn."},
+    f"{PKG}items.quest.MetalShard": {"sources": ["boss_drop:DM300_depth15"], "preconditions": "Guaranteed drop from DM-300 boss on depth 15.", "availability": "boss_drop", "actions": ["DROP", "THROW"], "summary": "Boss alchemy reagent used to brew ShrapnelBomb, CurseInfusion, ReclaimTrap, and WildEnergy."},
+    f"{PKG}items.KingsCrown": {"sources": ["boss_drop:DwarfKing_depth20"], "preconditions": "Guaranteed drop from Dwarf King boss on depth 20.", "availability": "boss_drop", "actions": ["DROP", "THROW", "WEAR"], "summary": "Upgrades equipped Armor into hero ClassArmor and unlocks tier-4 ArmorAbility."},
+    f"{PKG}items.LiquidMetal": {"sources": ["alchemy:LiquidMetal_Recipe"], "preconditions": "Brewed by melting uncursed MissileWeapons (cost 3 Energy).", "availability": "alchemy_only", "actions": ["DROP", "THROW", "APPLY"], "summary": "Repairs durability and restores lost MissileWeapons in a set when applied."},
+    f"{PKG}items.ArcaneResin": {"sources": ["alchemy:ArcaneResin_Recipe"], "preconditions": "Brewed by dissolving uncursed Wands (cost 5 Energy).", "availability": "alchemy_only", "actions": ["DROP", "THROW", "APPLY"], "summary": "Upgrades identified Wands up to +3 (costs level+1 resin per upgrade)."},
+}
+
+
+CATALOG_ITEM_SUMMARIES: dict[str, str] = {
+    # Melee weapons (31 remaining; MagesStaff and Pickaxe handled above)
+    f"{PKG}items.weapon.melee.WornShortsword": "Tier-1 Warrior starting melee sword with balanced stats and Lunge ability.",
+    f"{PKG}items.weapon.melee.Dagger": "Tier-1 Rogue starting melee dagger dealing bonus surprise-attack damage with Sneak ability.",
+    f"{PKG}items.weapon.melee.Gloves": "Tier-1 Huntress starting fast melee weapon (0.5x delay) with Combo Strike ability.",
+    f"{PKG}items.weapon.melee.Rapier": "Tier-1 Duelist starting rapier with bonus defensive evasion and Lunge dash ability.",
+    f"{PKG}items.weapon.melee.Cudgel": "Tier-1 Cleric starting accurate melee mace (+40% accuracy) with Lash ability.",
+    f"{PKG}items.weapon.melee.Shortsword": "Tier-2 standard sword with balanced damage and Lunge weapon ability.",
+    f"{PKG}items.weapon.melee.HandAxe": "Tier-2 accurate melee axe (+32% accuracy) with Heavy Blow ability.",
+    f"{PKG}items.weapon.melee.Spear": "Tier-2 reach polearm (reach 2, 1.5x delay, +damage) with Spike ability.",
+    f"{PKG}items.weapon.melee.Quarterstaff": "Tier-2 defensive staff (+2 blocking armor) with Defensive Stance ability.",
+    f"{PKG}items.weapon.melee.Dirk": "Tier-2 assassin dagger with high surprise-attack minimum damage and Sneak ability.",
+    f"{PKG}items.weapon.melee.Sickle": "Tier-2 inaccurate (0.68x acc) high-damage bleeding sickle with Harvest ability.",
+    f"{PKG}items.weapon.melee.Sword": "Tier-3 balanced melee sword with Cleave weapon ability.",
+    f"{PKG}items.weapon.melee.Mace": "Tier-3 accurate melee mace (+28% accuracy) with Heavy Blow ability.",
+    f"{PKG}items.weapon.melee.Scimitar": "Tier-3 fast curved sword (0.8x delay) with Sword Dance ability.",
+    f"{PKG}items.weapon.melee.RoundShield": "Tier-3 defensive shield blocking incoming damage with Guard ability.",
+    f"{PKG}items.weapon.melee.Sai": "Tier-3 rapid twin-strike weapon (0.5x delay) with Combo Strike ability.",
+    f"{PKG}items.weapon.melee.Whip": "Tier-3 long-reach melee whip (reach 3) with Lash sweep ability.",
+    f"{PKG}items.weapon.melee.Longsword": "Tier-4 balanced melee sword with Cleave weapon ability.",
+    f"{PKG}items.weapon.melee.BattleAxe": "Tier-4 accurate high-damage axe (+24% accuracy) with Heavy Blow ability.",
+    f"{PKG}items.weapon.melee.Flail": "Tier-4 inaccurate (0.8x acc) high-damage weapon unable to surprise attack, with Spin ability.",
+    f"{PKG}items.weapon.melee.RunicBlade": "Tier-4 magical blade gaining +1/+6 scaling per upgrade with Runic Slash ability.",
+    f"{PKG}items.weapon.melee.AssassinsBlade": "Tier-4 stealth blade dealing high minimum damage on surprise attacks with Sneak ability.",
+    f"{PKG}items.weapon.melee.Crossbow": "Tier-4 melee weapon that empowers fired Dart/TippedDart shots with Charged Shot ability.",
+    f"{PKG}items.weapon.melee.Katana": "Tier-4 defensive blocking sword (+0..3 DR) with Lash ability.",
+    f"{PKG}items.weapon.melee.Greatsword": "Tier-5 balanced heavy sword with Cleave weapon ability.",
+    f"{PKG}items.weapon.melee.WarHammer": "Tier-5 accurate heavy hammer (+20% accuracy) with Heavy Blow ability.",
+    f"{PKG}items.weapon.melee.Glaive": "Tier-5 heavy reach polearm (reach 2, 1.5x delay) with Spike ability.",
+    f"{PKG}items.weapon.melee.Greataxe": "Tier-5 massive-damage axe with +2 higher STR requirement (20) and Heavy Blow ability.",
+    f"{PKG}items.weapon.melee.Greatshield": "Tier-5 heavy shield blocking high physical damage with Guard ability.",
+    f"{PKG}items.weapon.melee.Gauntlet": "Tier-5 rapid martial weapon (0.5x delay) with Combo Strike ability.",
+    f"{PKG}items.weapon.melee.WarScythe": "Tier-5 inaccurate (0.8x acc) bleeding scythe with Harvest ability.",
+    # Regular Armors
+    f"{PKG}items.armor.ClothArmor": "Tier-1 starting armor (STR 10) providing 0..2 base DR (+0..1 per upgrade).",
+    f"{PKG}items.armor.LeatherArmor": "Tier-2 light armor (STR 12) providing 0..4 base DR (+0..2 per upgrade).",
+    f"{PKG}items.armor.MailArmor": "Tier-3 medium armor (STR 14) providing 0..6 base DR (+0..3 per upgrade).",
+    f"{PKG}items.armor.ScaleArmor": "Tier-4 heavy armor (STR 16) providing 0..8 base DR (+0..4 per upgrade).",
+    f"{PKG}items.armor.PlateArmor": "Tier-5 heaviest armor (STR 18) providing 0..10 base DR (+0..5 per upgrade).",
+    # Thrown weapons
+    f"{PKG}items.weapon.missiles.ThrowingStone": "Tier-1 blunt thrown stone (stack 3, Warrior start) with high durability.",
+    f"{PKG}items.weapon.missiles.ThrowingKnife": "Tier-1 stealth thrown knife (stack 3, Rogue start) dealing bonus surprise-attack damage.",
+    f"{PKG}items.weapon.missiles.ThrowingSpike": "Tier-1 Duelist-starting thrown spike (stack 3; Duelist starts with 2) with balanced accuracy.",
+    f"{PKG}items.weapon.missiles.darts.Dart": "Tier-1 infinite-durability dart (stack 2) that can be tipped with Seeds or empowered by Crossbow.",
+    f"{PKG}items.weapon.missiles.FishingSpear": "Tier-2 thrown spear (stack 3) dealing bonus damage to Piranha aquatic mobs.",
+    f"{PKG}items.weapon.missiles.ThrowingClub": "Tier-2 durable thrown club (stack 3) with +50% base durability.",
+    f"{PKG}items.weapon.missiles.Shuriken": "Tier-2 instant-throw star (stack 3) costing 0 turns if hero moved immediately prior.",
+    f"{PKG}items.weapon.missiles.ThrowingSpear": "Tier-3 standard heavy thrown spear (stack 3) with solid damage scaling.",
+    f"{PKG}items.weapon.missiles.Kunai": "Tier-3 assassin thrown blade (stack 3) dealing high surprise-attack damage.",
+    f"{PKG}items.weapon.missiles.Bolas": "Tier-3 thrown weapon (stack 3) inflicting Cripple on hit.",
+    f"{PKG}items.weapon.missiles.Javelin": "Tier-4 heavy thrown spear (stack 3) with high ranged damage.",
+    f"{PKG}items.weapon.missiles.Tomahawk": "Tier-4 heavy thrown axe (stack 3) inflicting Bleeding over time.",
+    f"{PKG}items.weapon.missiles.HeavyBoomerang": "Tier-4 returning thrown weapon (stack 2) that circles back to the thrower after 3 turns.",
+    f"{PKG}items.weapon.missiles.Trident": "Tier-5 heavy thrown trident (stack 2) dealing massive ranged damage.",
+    f"{PKG}items.weapon.missiles.ThrowingHammer": "Tier-5 heavy thrown hammer (stack 2) with high durability and blunt impact.",
+    f"{PKG}items.weapon.missiles.ForceCube": "Tier-5 explosive kinetic cube (stack 2) dealing 3x3 AoE physical damage around impact.",
+    # Tipped darts
+    f"{PKG}items.weapon.missiles.darts.RotDart": "Tipped dart applying corrosive Acid/Ooze damage on hit.",
+    f"{PKG}items.weapon.missiles.darts.HealingDart": "Tipped dart healing allies or dealing anti-undead damage.",
+    f"{PKG}items.weapon.missiles.darts.DisplacingDart": "Tipped dart randomly teleporting hit targets away.",
+    f"{PKG}items.weapon.missiles.darts.ChillingDart": "Tipped dart inflicting Chill (and bonus freeze duration on chilled targets).",
+    f"{PKG}items.weapon.missiles.darts.IncendiaryDart": "Tipped dart igniting targets and flammable terrain with Burning.",
+    f"{PKG}items.weapon.missiles.darts.PoisonDart": "Tipped dart inflicting Poison damage over time.",
+    f"{PKG}items.weapon.missiles.darts.AdrenalineDart": "Tipped dart granting Haste/Adrenaline to allies or Cripple to enemies.",
+    f"{PKG}items.weapon.missiles.darts.BlindingDart": "Tipped dart inflicting Blindness on hit.",
+    f"{PKG}items.weapon.missiles.darts.ShockingDart": "Tipped dart dealing bonus shock damage on hit.",
+    f"{PKG}items.weapon.missiles.darts.ParalyticDart": "Tipped dart inflicting Paralysis on hit.",
+    f"{PKG}items.weapon.missiles.darts.CleansingDart": "Tipped dart cleansing allies or stripping positive buffs from enemies.",
+    f"{PKG}items.weapon.missiles.darts.HolyDart": "Tipped dart dealing bonus radiant damage (especially vs demonic/undead foes).",
+    # Wands
+    f"{PKG}items.wands.WandOfMagicMissile": "Zaps reliable magic bolts and grants Magic Charge buff empowering subsequent other wand zaps.",
+    f"{PKG}items.wands.WandOfLightning": "Fires chain-lightning arcing across adjacent targets and water tiles.",
+    f"{PKG}items.wands.WandOfDisintegration": "Fires a piercing beam through walls and multiple targets, scaling with obstacles pierced.",
+    f"{PKG}items.wands.WandOfFireblast": "Expends 1-3 charges for a scaling cone of fire and burning/cripple/paralysis.",
+    f"{PKG}items.wands.WandOfCorrosion": "Launches a bolt releasing a spreading cloud of corrosive gas at impact.",
+    f"{PKG}items.wands.WandOfBlastWave": "Creates an explosive kinetic pulse knocking back characters and disarming/pushing traps.",
+    f"{PKG}items.wands.WandOfLivingEarth": "Deals earth damage while building Rock Armor and summoning an allied Earthen Guardian.",
+    f"{PKG}items.wands.WandOfFrost": "Fires an ice ray dealing cold damage (bonus vs chilled/wet) and applying Chill.",
+    f"{PKG}items.wands.WandOfPrismaticLight": "Fires a light beam revealing hidden traps/doors, illuminating hero, and blinding enemies.",
+    f"{PKG}items.wands.WandOfWarding": "Places magic wards that upgrade into stationary shooting Sentries on repeated zaps.",
+    f"{PKG}items.wands.WandOfTransfusion": "Transfers hero HP/shield to charm enemies, shield allies, or damage undead.",
+    f"{PKG}items.wands.WandOfCorruption": "Inflicts escalating debuffs and corrupts weakened enemies into permanent allies.",
+    f"{PKG}items.wands.WandOfRegrowth": "Sprouts furrowed/high grass, roots enemies, and blooms Lotus/Dewcatcher/Seedpod plants.",
+    # Rings
+    f"{PKG}items.rings.RingOfAccuracy": "Passively increases physical attack hit accuracy multiplicatively per upgrade.",
+    f"{PKG}items.rings.RingOfArcana": "Passively amplifies weapon enchantment and armor glyph proc chance and power.",
+    f"{PKG}items.rings.RingOfElements": "Passively reduces incoming elemental and magical debuff durations/damage.",
+    f"{PKG}items.rings.RingOfEnergy": "Passively increases wand and artifact recharge speed.",
+    f"{PKG}items.rings.RingOfEvasion": "Passively increases dodge evasion multiplicatively per upgrade.",
+    f"{PKG}items.rings.RingOfForce": "Passively increases unarmed melee damage (or grants minor bonus to equipped weapon).",
+    f"{PKG}items.rings.RingOfFuror": "Passively increases physical attack speed multiplicatively per upgrade.",
+    f"{PKG}items.rings.RingOfHaste": "Passively increases movement speed multiplicatively per upgrade.",
+    f"{PKG}items.rings.RingOfMight": "Passively increases Strength (+1 base +1/lvl) and max HP percentage.",
+    f"{PKG}items.rings.RingOfSharpshooting": "Passively increases MissileWeapon and SpiritBow damage and durability.",
+    f"{PKG}items.rings.RingOfTenacity": "Passively grants damage reduction scaling up as hero current HP drops.",
+    f"{PKG}items.rings.RingOfWealth": "Passively increases enemy loot drops and spawns periodic Wealth bonus drops.",
+    # Artifacts (11 remaining; CloakOfShadows & HolyTome in SPECIFIC_ITEM_NOTES)
+    f"{PKG}items.artifacts.AlchemistsToolkit": "Portable alchemy pot usable away from Dungeon alchemy rooms; upgraded with alchemical energy.",
+    f"{PKG}items.artifacts.ChaliceOfBlood": "Passively boosts HP regeneration when pricked up to +10 (dealing escalating self-damage).",
+    f"{PKG}items.artifacts.DriedRose": "Summons an equippable Sad Ghost ally; upgraded by collecting up to 10 Rose Petals.",
+    f"{PKG}items.artifacts.EtherealChains": "Pulls hero to walls/terrain or pulls enemies across chasms; charges via XP gain.",
+    f"{PKG}items.artifacts.HornOfPlenty": "Gains food charges from looted/stored food and restores hunger on snacking.",
+    f"{PKG}items.artifacts.MasterThievesArmband": "Steals items/gold from enemies or shops while blinding/crippling targets; charges via gold/XP.",
+    f"{PKG}items.artifacts.SandalsOfNature": "Grants Dewdrop/Seed bonuses, roots/heals/effects via stored Seed type, and upgrades by feeding seeds.",
+    f"{PKG}items.artifacts.SkeletonKey": "Locks/unlocks doors or creates temporary spectral walls and key replacements; upgraded with keys/use.",
+    f"{PKG}items.artifacts.TalismanOfForesight": "Passively warns of nearby secrets and activates scrying vision over a cone/area.",
+    f"{PKG}items.artifacts.TimekeepersHourglass": "Freezes time or puts hero in stasis; upgraded by buying up to 5 sandBags in shops.",
+    f"{PKG}items.artifacts.UnstableSpellbook": "Casts random Scroll effects (or exotic versions when fed scrolls); upgrades via fed Scrolls.",
+    # Trinkets
+    f"{PKG}items.trinkets.RatSkull": "Increases rare enemy/variant spawn chance (cost 6/8/10 energy to upgrade).",
+    f"{PKG}items.trinkets.ParchmentScrap": "Multiplies enchantment/glyph frequency and curse rates on dungeon weapon/armor drops.",
+    f"{PKG}items.trinkets.PetrifiedSeed": "Causes trampled grass to drop Runestones instead of Seeds at a scaling chance.",
+    f"{PKG}items.trinkets.ExoticCrystals": "Replaces a percentage of Potion/Scroll drops with their Exotic equivalents.",
+    f"{PKG}items.trinkets.MossyClump": "Increases chance of unthemed floors generating grassy or flooded feel.",
+    f"{PKG}items.trinkets.DimensionalSundial": "Alters enemy spawn rate based on real-world daytime vs nighttime hours.",
+    f"{PKG}items.trinkets.ThirteenLeafClover": "Skews damage rolls strongly toward min/max extremes (60% high / 40% low).",
+    f"{PKG}items.trinkets.TrapMechanism": "Increases trap room / hidden trap frequency and converts hidden traps to visible.",
+    f"{PKG}items.trinkets.MimicTooth": "Makes mimics (including ebony mimics) much more common and hidden, with richer loot.",
+    f"{PKG}items.trinkets.WondrousResin": "Forces cursed wand effects positive and adds bonus neutral/positive cursed wand bolts.",
+    f"{PKG}items.trinkets.EyeOfNewt": "Reduces hero torch/view distance while granting short-range mind vision through walls.",
+    f"{PKG}items.trinkets.SaltCube": "Slows natural HP regeneration while greatly reducing hero hunger drain.",
+    f"{PKG}items.trinkets.VialOfBlood": "Increases total healing from Healing/Waterskin/Wells while spreading healing over turns.",
+    f"{PKG}items.trinkets.ShardOfOblivion": "Prevents automatic equipment ID by use while boosting un-ID'd gear/loot bonuses.",
+    f"{PKG}items.trinkets.ChaoticCenser": "Periodically emits harmful gases toward nearby enemies during combat.",
+    f"{PKG}items.trinkets.FerretTuft": "Increases evasion of all characters (both hero and enemies) multiplicatively.",
+    f"{PKG}items.trinkets.CrackedSpyglass": "Creates extra hidden items (1-2 per non-boss floor) on dungeon generation.",
+    # Potions
+    f"{PKG}items.potions.PotionOfStrength": "Permanently increases hero Strength by +1.",
+    f"{PKG}items.potions.PotionOfHealing": "Fully heals hero (scaling over turns) and cures Poison/Bleeding/Cripple/Weakness.",
+    f"{PKG}items.potions.PotionOfMindVision": "Grants Mind Vision revealing all enemies on the floor for 20 turns.",
+    f"{PKG}items.potions.PotionOfFrost": "Shatters into Freezing cold, chilling/freezing targets and cooking MysteryMeat to Carpaccio.",
+    f"{PKG}items.potions.PotionOfLiquidFlame": "Shatters into spreading Fire that ignites targets, burns barricades, and cooks meat.",
+    f"{PKG}items.potions.PotionOfToxicGas": "Shatters into a lingering cloud of Toxic Gas dealing scaling AoE poison damage.",
+    f"{PKG}items.potions.PotionOfHaste": "Grants Haste doubling movement speed for 20 turns.",
+    f"{PKG}items.potions.PotionOfInvisibility": "Grants Invisibility for 20 turns.",
+    f"{PKG}items.potions.PotionOfLevitation": "Grants Levitation over chasms/traps when drunk, or Vertigo confusion gas when thrown.",
+    f"{PKG}items.potions.PotionOfParalyticGas": "Shatters into a cloud of Paralytic Gas stunning characters inside.",
+    f"{PKG}items.potions.PotionOfPurity": "Cleanses harmful blobs in an area on throw or grants BlobImmunity on drink.",
+    f"{PKG}items.potions.PotionOfExperience": "Grants immediate hero XP equal to a full level-up.",
+    # Exotic Potions
+    f"{PKG}items.potions.exotic.PotionOfMastery": "Permanently lowers the Strength requirement of a chosen weapon or armor by 2.",
+    f"{PKG}items.potions.exotic.PotionOfShielding": "Grants a large temporary Barrier shield when drunk.",
+    f"{PKG}items.potions.exotic.PotionOfMagicalSight": "Grants Magical Sight revealing enemies and hidden terrain/items through walls.",
+    f"{PKG}items.potions.exotic.PotionOfSnapFreeze": "Freezes and roots targets in a 3x3 area instantly on shatter.",
+    f"{PKG}items.potions.exotic.PotionOfDragonsBreath": "Breathes a long cone of intense fire in a chosen direction.",
+    f"{PKG}items.potions.exotic.PotionOfCorrosiveGas": "Releases an expanding cloud of high-damage Corrosive Gas.",
+    f"{PKG}items.potions.exotic.PotionOfStamina": "Grants Stamina (+50% movement speed for 100 turns).",
+    f"{PKG}items.potions.exotic.PotionOfShroudingFog": "Releases a thick SmokeScreen cloud blocking line of sight.",
+    f"{PKG}items.potions.exotic.PotionOfStormClouds": "Creates spreading Storm Clouds that flood cells with water and disarm traps.",
+    f"{PKG}items.potions.exotic.PotionOfEarthenArmor": "Grants Barkskin physical armor buff scaling with hero level.",
+    f"{PKG}items.potions.exotic.PotionOfCleansing": "Clears all negative debuffs and grants temporary debuff immunity.",
+    f"{PKG}items.potions.exotic.PotionOfDivineInspiration": "Grants +2 bonus talent points in a chosen talent tier (1-4).",
+    # Seeds (11 remaining; Rotberry$Seed in SPECIFIC_ITEM_NOTES)
+    f"{PKG}plants.Sungrass$Seed": "Plants Sungrass healing the standing character over time (brews PotionOfHealing).",
+    f"{PKG}plants.Fadeleaf$Seed": "Plants Fadeleaf teleporting the triggering character (brews PotionOfMindVision).",
+    f"{PKG}plants.Icecap$Seed": "Plants Icecap freezing the triggering tile and neighbors (brews PotionOfFrost).",
+    f"{PKG}plants.Firebloom$Seed": "Plants Firebloom igniting the triggering tile (brews PotionOfLiquidFlame).",
+    f"{PKG}plants.Sorrowmoss$Seed": "Plants Sorrowmoss inflicting heavy Poison (brews PotionOfToxicGas).",
+    f"{PKG}plants.Swiftthistle$Seed": "Plants Swiftthistle granting TimeBubble time-freeze turns (brews PotionOfHaste).",
+    f"{PKG}plants.Blindweed$Seed": "Plants Blindweed inflicting Blindness and Cripple (brews PotionOfInvisibility).",
+    f"{PKG}plants.Stormvine$Seed": "Plants Stormvine inflicting Vertigo (brews PotionOfLevitation).",
+    f"{PKG}plants.Earthroot$Seed": "Plants Earthroot granting Herbal Armor shielding (brews PotionOfParalyticGas).",
+    f"{PKG}plants.Mageroyal$Seed": "Plants Mageroyal cleansing negative debuffs (brews PotionOfPurity).",
+    f"{PKG}plants.Starflower$Seed": "Plants Starflower granting Bless buff (brews PotionOfExperience).",
+    # Scrolls
+    f"{PKG}items.scrolls.ScrollOfUpgrade": "Upgrades a chosen item by +1 and removes/weakens curses.",
+    f"{PKG}items.scrolls.ScrollOfIdentify": "Identifies a chosen unknown item in inventory.",
+    f"{PKG}items.scrolls.ScrollOfRemoveCurse": "Uncurses a chosen item (or all cursed items held if weak-cursed) and heals/damages wraiths.",
+    f"{PKG}items.scrolls.ScrollOfMirrorImage": "Summons 2 invisible Mirror Image allies near the hero.",
+    f"{PKG}items.scrolls.ScrollOfRecharging": "Grants Recharging buff restoring wand and artifact charges over turns.",
+    f"{PKG}items.scrolls.ScrollOfTeleportation": "Teleports hero randomly to an unexplored/valid tile on the current floor.",
+    f"{PKG}items.scrolls.ScrollOfLullaby": "Puts visible enemies to Sleep and induces Drowsiness/healing on the hero.",
+    f"{PKG}items.scrolls.ScrollOfMagicMapping": "Reveals the entire floor layout, secrets, and traps.",
+    f"{PKG}items.scrolls.ScrollOfRage": "Enrages visible enemies and alerts the floor toward the hero.",
+    f"{PKG}items.scrolls.ScrollOfRetribution": "Deals massive damage to all visible enemies scaling inversely with hero HP, blinding them.",
+    f"{PKG}items.scrolls.ScrollOfTerror": "Inflicts Terror on all visible enemies, causing them to flee.",
+    f"{PKG}items.scrolls.ScrollOfTransmutation": "Transforms an item into another item of the same category (or Ring if Artifact pool empty).",
+    # Exotic Scrolls
+    f"{PKG}items.scrolls.exotic.ScrollOfEnchantment": "Offers a choice of 3 weapon enchantments or armor glyphs to apply.",
+    f"{PKG}items.scrolls.exotic.ScrollOfDivination": "Identifies up to 4 unknown potion/scroll/ring item types automatically.",
+    f"{PKG}items.scrolls.exotic.ScrollOfAntiMagic": "Grants Magic Immune buff blocking both incoming and outgoing magic effects.",
+    f"{PKG}items.scrolls.exotic.ScrollOfPrismaticImage": "Summons a durable Prismatic Image ally mirroring hero armor/attack.",
+    f"{PKG}items.scrolls.exotic.ScrollOfMysticalEnergy": "Grants Artifact Recharge buff restoring artifact charges over turns.",
+    f"{PKG}items.scrolls.exotic.ScrollOfPassage": "Teleports hero quickly back toward the up-stairs / previous branch.",
+    f"{PKG}items.scrolls.exotic.ScrollOfSirensSong": "Sings enemies to sleep and permanently charms one into a thrall ally.",
+    f"{PKG}items.scrolls.exotic.ScrollOfForesight": "Grants Foresight buff automatically mapping tiles and secrets as hero moves.",
+    f"{PKG}items.scrolls.exotic.ScrollOfChallenge": "Creates an arena buff granting 33% damage reduction while taunting enemies.",
+    f"{PKG}items.scrolls.exotic.ScrollOfPsionicBlast": "Blasts all visible enemies for heavy damage (causing self-damage/blindness mitigated by crowd size).",
+    f"{PKG}items.scrolls.exotic.ScrollOfDread": "Inflicts Dread forcing non-boss enemies to flee the floor permanently.",
+    f"{PKG}items.scrolls.exotic.ScrollOfMetamorphosis": "Replaces a chosen hero talent with a random talent from another hero class.",
+    # Runestones
+    f"{PKG}items.stones.StoneOfEnchantment": "Applies a random positive enchantment or glyph to chosen weapon or armor.",
+    f"{PKG}items.stones.StoneOfIntuition": "Guesses an unknown Potion, Scroll, or Ring type; identifies it if guessed correctly.",
+    f"{PKG}items.stones.StoneOfDetectMagic": "Reveals whether a chosen item is cursed and whether it has an enchantment/glyph.",
+    f"{PKG}items.stones.StoneOfFlock": "Summons a temporary flock of blocking sheep around the target cell.",
+    f"{PKG}items.stones.StoneOfShock": "Discharges AoE electricity around impact, shocking enemies and recharging hero wands.",
+    f"{PKG}items.stones.StoneOfBlink": "Teleports hero directly to the thrown destination cell.",
+    f"{PKG}items.stones.StoneOfDeepSleep": "Puts enemies in a 3x3 area into Magical Sleep.",
+    f"{PKG}items.stones.StoneOfClairvoyance": "Reveals terrain, traps, and items in a wide radius around impact.",
+    f"{PKG}items.stones.StoneOfAggression": "Forces hit target to attract attacks from all nearby enemies.",
+    f"{PKG}items.stones.StoneOfBlast": "Detonates a small explosive blast at the target cell.",
+    f"{PKG}items.stones.StoneOfFear": "Inflicts Terror on enemies around the thrown impact cell.",
+    f"{PKG}items.stones.StoneOfAugmentation": "Rebalances a weapon for Speed/Damage or armor for Evasion/Defense.",
+    # Foods (remaining)
+    f"{PKG}items.food.Food": "Standard ration of food restoring 300 hunger (Hunger.HUNGRY).",
+    f"{PKG}items.food.MysteryMeat": "Raw monster meat (150 hunger) with a 4/5 chance to inflict Burning, Roots, Poison, or Slow.",
+    f"{PKG}items.food.SmallRation": "Half-sized ration sold in shops restoring 150 hunger (half of Hunger.HUNGRY).",
+    # Bombs (11 Catalog bombs)
+    f"{PKG}items.bombs.Bomb": "Standard black-powder bomb exploding after 2 turns for scaling physical AoE damage.",
+    f"{PKG}items.bombs.FrostBomb": "Enhanced bomb dealing AoE damage and spreading sustained Freezing gas.",
+    f"{PKG}items.bombs.Firebomb": "Enhanced bomb dealing AoE damage and spreading sustained Fire.",
+    f"{PKG}items.bombs.SmokeBomb": "Enhanced bomb dealing AoE damage and releasing a SmokeScreen cloud.",
+    f"{PKG}items.bombs.RegrowthBomb": "Enhanced bomb splashing healing Dew and sprouting lush grass/plants instead of destructive blast.",
+    f"{PKG}items.bombs.WoollyBomb": "Enhanced bomb exploding and spawning a wide field of temporary Sheep.",
+    f"{PKG}items.bombs.Noisemaker": "Enhanced bomb attracting enemies repeatedly before detonating when stepped near.",
+    f"{PKG}items.bombs.FlashBangBomb": "Enhanced bomb stunning/blinding and dealing electric damage in a 2-tile radius.",
+    f"{PKG}items.bombs.HolyBomb": "Enhanced bomb dealing radiant AoE damage (bonus vs undead/demonic foes).",
+    f"{PKG}items.bombs.ArcaneBomb": "Enhanced bomb detonating a delayed high-damage arcane blast like Goo's pumped attack.",
+    f"{PKG}items.bombs.ShrapnelBomb": "Enhanced bomb firing lethal shrapnel shards across open sightlines.",
+    # Brews & Elixirs
+    f"{PKG}items.potions.brews.UnstableBrew": "Cheap alchemy brew applying a random beneficial potion on drink or harmful potion on shatter.",
+    f"{PKG}items.potions.brews.InfernalBrew": "Thrown brew creating a sustained blazing Inferno cloud.",
+    f"{PKG}items.potions.brews.BlizzardBrew": "Thrown brew creating a sustained Blizzard cloud freezing targets.",
+    f"{PKG}items.potions.brews.ShockingBrew": "Thrown brew creating a sustained Electricity storm cloud.",
+    f"{PKG}items.potions.brews.CausticBrew": "Thrown brew splashing Caustic Ooze across a wide radius.",
+    f"{PKG}items.potions.brews.AquaBrew": "Thrown brew (8 per craft) flooding tiles with water, knocking back foes, and disarming traps.",
+    f"{PKG}items.potions.elixirs.ElixirOfHoneyedHealing": "Drinkable elixir restoring full HP and hunger while befriending Bees on shatter.",
+    f"{PKG}items.potions.elixirs.ElixirOfAquaticRejuvenation": "Grants buff healing hero steadily whenever standing in water.",
+    f"{PKG}items.potions.elixirs.ElixirOfArcaneArmor": "Grants Arcane Armor buff reducing incoming magical damage.",
+    f"{PKG}items.potions.elixirs.ElixirOfDragonsBlood": "Grants Fire Imbue buff setting melee targets ablaze and granting fire immunity.",
+    f"{PKG}items.potions.elixirs.ElixirOfIcyTouch": "Grants Frost Imbue buff chilling melee targets and granting frost immunity.",
+    f"{PKG}items.potions.elixirs.ElixirOfToxicEssence": "Grants Toxic Imbue buff emitting toxic gas around the hero and toxic immunity.",
+    f"{PKG}items.potions.elixirs.ElixirOfMight": "Grants +1 permanent Strength plus temporary bonus max HP for several levels.",
+    f"{PKG}items.potions.elixirs.ElixirOfFeatherFall": "Grants Feather Fall buff negating chasm fall damage and bleeding.",
+    # Spells (remaining; ReclaimTrap, BeaconOfReturning, SummonElemental in BEHAVIOR_VARIANTS_8)
+    f"{PKG}items.spells.UnstableSpell": "Cheap alchemy spell casting a random context-appropriate Scroll effect.",
+    f"{PKG}items.spells.WildEnergy": "Zaps target with chaotic cursed-wand lightning while recharging hero artifacts and wands.",
+    f"{PKG}items.spells.TelekineticGrab": "Retrieves distant items or stuck thrown weapons in sight back to inventory.",
+    f"{PKG}items.spells.PhaseShift": "Teleports a targeted enemy or self to a random valid cell on the floor.",
+    f"{PKG}items.spells.Alchemize": "Converts inventory items directly into Gold or Alchemical Energy away from shops/pots.",
+    f"{PKG}items.spells.CurseInfusion": "Applies a curse and +1 bonus upgrade (+1..+3 scaling) to a weapon, armor, or wand.",
+    f"{PKG}items.spells.MagicalInfusion": "Upgrades weapon or armor by +1 without erasing its existing enchantment or glyph.",
+    f"{PKG}items.spells.Recycle": "Transmutes a Potion, Scroll, Seed, Runestone, or TippedDart into another of the same pool.",
+    # Remains
+    f"{PKG}items.remains.SealShard": "Warrior bones-run remains granting temporary Warrior Shielding on use.",
+    f"{PKG}items.remains.BrokenStaff": "Mage bones-run remains granting temporary wand recharging on use.",
+    f"{PKG}items.remains.CloakScrap": "Rogue bones-run remains granting temporary artifact recharging on use.",
+    f"{PKG}items.remains.BowFragment": "Huntress bones-run remains sprouting healing/seed high grass around hero on use.",
+    f"{PKG}items.remains.BrokenHilt": "Duelist bones-run remains granting temporary melee/weapon charge boost on use.",
+    f"{PKG}items.remains.TornPage": "Cleric bones-run remains granting temporary divine shielding/spell charge on use.",
+}
+
+
+def camel_to_snake(name: str) -> str:
+    out: list[str] = []
+    for idx, ch in enumerate(name):
+        if ch.isupper() and idx > 0:
+            prev = name[idx - 1]
+            nxt = name[idx + 1] if idx + 1 < len(name) else ""
+            if prev.islower() or (prev.isupper() and nxt.islower()):
+                out.append("_")
+        out.append(ch.lower())
+    return "".join(out)
+
+
+def base_id_for_class(class_name: str, csharp_by_class: dict[str, str]) -> str:
+    if class_name in csharp_by_class:
+        return csharp_by_class[class_name]
+    if class_name in OUTSIDE_CATALOG_PLAYABLE_17:
+        return str(OUTSIDE_CATALOG_PLAYABLE_17[class_name]["id"])
+    short = class_name.split(".")[-1]
+    if short.endswith("$Seed"):
+        return "seed_" + camel_to_snake(short[:-5])
+    return camel_to_snake(short.replace("$", "_"))
+
+
+def category_and_p3_for_class(class_name: str, catalog_group: str | None) -> tuple[str, str, list[str]]:
+    if class_name in OUTSIDE_CATALOG_PLAYABLE_17:
+        meta = OUTSIDE_CATALOG_PLAYABLE_17[class_name]
+        return str(meta["category"]), str(meta["p3_owner"]), list(meta["secondary_p3_owners"])  # type: ignore[arg-type]
+    if class_name in CLASS_P3_AND_CATEGORY_OVERRIDES:
+        cat, p3, sec = CLASS_P3_AND_CATEGORY_OVERRIDES[class_name]
+        return cat, p3, list(sec)
+    assert catalog_group is not None and catalog_group in CATALOG_GROUP_DEFAULTS, f"Unknown group {catalog_group} for {class_name}"
+    cat, p3, sec = CATALOG_GROUP_DEFAULTS[catalog_group]
+    return cat, p3, list(sec)
+
+
+def build_entry_acquisition(
+    class_name: str,
+    category: str,
+    gen_cats: list[str],
+    recipes_producing: list[str],
+    tx_producing: list[str],
+) -> dict[str, object]:
+    if class_name in OUTSIDE_CATALOG_PLAYABLE_17:
+        meta = OUTSIDE_CATALOG_PLAYABLE_17[class_name]
+        return {
+            "sources": list(meta["sources"]),  # type: ignore[arg-type]
+            "generator_categories": list(gen_cats),
+            "recipes_producing": list(recipes_producing),
+            "transformations_producing": list(tx_producing),
+            "hero_classes": list(meta["hero_classes"]),  # type: ignore[arg-type]
+            "preconditions": str(meta["preconditions"]),
+            "availability": str(meta["availability"]),
+        }
+
+    note = SPECIFIC_ITEM_NOTES.get(class_name, {})
+    hero_classes = list(STARTING_HERO_CLASSES.get(class_name, []))
+    if "sources" in note:
+        sources = list(note["sources"])  # type: ignore[arg-type]
+        preconditions = str(note["preconditions"])
+        availability = str(note["availability"])
+    else:
+        sources = []
+        if hero_classes:
+            sources.append(f"starting_inventory:{','.join(hero_classes)}")
+        for gc in gen_cats:
+            sources.append(f"generator:{gc}")
+        if recipes_producing:
+            sources.append("alchemy_recipe")
+        if tx_producing:
+            sources.append("item_transformation")
+        if category == "remains":
+            sources = [f"bones_remains:{','.join(hero_classes)}"]
+            preconditions = "Drops from a previous run's hero bones pile for matching HeroClass."
+            availability = "bones_remains"
+        elif category == "tipped_dart":
+            sources = ["alchemy_or_tip:Dart+Seed", "shop:2_random_tipped_darts", *sources]
+            preconditions = "Crafted by tipping untipped Dart with matching Seed or bought in ShopRoom."
+            availability = "universal"
+        elif category in ("brew_elixir", "spell"):
+            preconditions = "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally."
+            availability = "alchemy_only" if class_name != f"{PKG}items.spells.Alchemize" else "alchemy_or_shop"
+        elif category == "trinket":
+            preconditions = "Selected from 4 random options when brewing TrinketCatalyst (or transmuted/upgraded)."
+            availability = "trinket_catalyst"
+        elif category == "exotic_potion" or category == "exotic_scroll":
+            preconditions = "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers."
+            availability = "alchemy_or_trinket"
+        elif category == "stone":
+            preconditions = "Brewed from matching Scroll (2 stones, 0 energy) or spawned via Generator.Category.STONE."
+            availability = "universal"
+        elif category == "artifact":
+            preconditions = "Spawns at most once per run via Generator.Category.ARTIFACT, chests, or transmutation."
+            availability = "unique_pool_drop"
+        elif category == "food":
+            sources = sources or ["dungeon_loot", "shop"]
+            preconditions = "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops."
+            availability = "universal"
+        else:
+            sources = sources or ["dungeon_loot"]
+            preconditions = "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops."
+            availability = "universal"
+
+    return {
+        "sources": sources,
+        "generator_categories": list(gen_cats),
+        "recipes_producing": list(recipes_producing),
+        "transformations_producing": list(tx_producing),
+        "hero_classes": hero_classes,
+        "preconditions": preconditions,
+        "availability": availability,
+    }
+
+
+def build_entry_behavior(
+    class_name: str,
+    category: str,
+    snap_item: dict[str, object],
+    variant_spec: dict[str, object] | None = None,
+) -> dict[str, object]:
+    default_action = snap_item.get("default_action")
+    uses_targeting = snap_item.get("uses_targeting")
+
+    if class_name in OUTSIDE_CATALOG_PLAYABLE_17:
+        meta = OUTSIDE_CATALOG_PLAYABLE_17[class_name]
+        actions = list(meta["actions"])  # type: ignore[arg-type]
+        passive_effects = list(meta["passive_effects"])  # type: ignore[arg-type]
+        turn_cost = str(meta["turn_cost"])
+        environment_effects = list(meta["environment_effects"])  # type: ignore[arg-type]
+        failure_or_cancel = str(meta["failure_or_cancel"])
+        summary = str(meta["summary"])
+    else:
+        note = SPECIFIC_ITEM_NOTES.get(class_name, {})
+        summary = str(note.get("summary") or CATALOG_ITEM_SUMMARIES.get(class_name) or f"SPD item {class_name.split('.')[-1]}.")
+        passive_effects: list[str] = []
+        environment_effects: list[str] = []
+        failure_or_cancel = "Cancelled target/item selection consumes neither the item nor a turn."
+        turn_cost = "1.0 turn"
+
+        if "actions" in note:
+            actions = list(note["actions"])  # type: ignore[arg-type]
+        elif category == "melee_weapon":
+            actions = ["DROP", "THROW", "EQUIP", "WEAPON_ABILITY"]
+            passive_effects = ["Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."]
+            failure_or_cancel = "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty."
+        elif category == "armor":
+            actions = ["DROP", "THROW", "EQUIP"]
+            passive_effects = ["Provides physical damage reduction and Armor.Glyph procs while equipped."]
+            failure_or_cancel = "Cursed armor cannot be unequipped; insufficient STR slows movement and drains satiety."
+        elif category == "thrown_weapon":
+            actions = ["DROP", "THROW"]
+            turn_cost = "1.0 turn (0 turns for Shuriken after movement)"
+            failure_or_cancel = "Consumes durability per throw until breaking; recoverable from targets/floor."
+        elif category == "tipped_dart":
+            actions = ["DROP", "THROW", "CLEAN"]
+            environment_effects = ["Applies seed-specific status or elemental effect on hit before reverting to Dart."]
+            failure_or_cancel = "Reverts to untipped Dart after baseUses durability expires or on AC_CLEAN."
+        elif category == "wand":
+            actions = ["DROP", "THROW", "ZAP"]
+            passive_effects = ["Recharges passively over turns while carried in inventory."]
+            failure_or_cancel = "No charges or MagicImmune prevents zapping; cursed wands trigger CursedWand effects."
+        elif category == "ring":
+            actions = ["DROP", "THROW", "EQUIP"]
+            passive_effects = [summary]
+            failure_or_cancel = "Cursed rings cannot be unequipped and apply inverse/negative scaling."
+        elif category == "artifact":
+            actions = ["DROP", "THROW", "EQUIP"]
+            if default_action:
+                actions.append(str(default_action))
+            passive_effects = ["Uniquely spawns once per run; upgrades through artifact-specific conditions instead of ScrollOfUpgrade."]
+            failure_or_cancel = "Must be equipped (unless Rogue/Cleric talent allows unequipped activation) and have sufficient charge."
+        elif category == "trinket":
+            actions = ["DROP", "THROW"]
+            passive_effects = [summary]
+            turn_cost = "0 turns (passive while carried)"
+            failure_or_cancel = "Only one Trinket is obtained per run via TrinketCatalyst."
+        elif category == "potion" or category == "exotic_potion":
+            actions = ["DROP", "THROW", "DRINK"]
+            environment_effects = ["Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."]
+            failure_or_cancel = "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking."
+        elif category == "brew_elixir":
+            if class_name.endswith("UnstableBrew"):
+                default_action = "CHOOSE"
+                actions = ["DROP", "THROW", "DRINK", "CHOOSE"]
+            elif "Brew" in class_name:
+                default_action = "THROW"
+                actions = ["DROP", "THROW"]
+            else:
+                actions = ["DROP", "THROW", "DRINK"]
+            environment_effects = ["Thrown brews shatter into sustained gas/liquid fields (AquaBrew disarms traps without pressing them)."]
+            failure_or_cancel = "Cancelling throw or dropping consumes no charges."
+        elif category == "seed":
+            actions = ["DROP", "THROW"]
+            environment_effects = ["Throwing plants a Plant on passable non-trap/non-pit ground; Warden gains beneficial herb effects."]
+            failure_or_cancel = "Thrown onto pits or impassable tiles does not sprout a plant."
+        elif category == "scroll" or category == "exotic_scroll":
+            actions = ["DROP", "THROW", "READ"]
+            environment_effects = ["Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."]
+            failure_or_cancel = "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge."
+        elif category == "stone":
+            actions = ["DROP", "THROW"] if default_action != "USE" else ["DROP", "THROW", "USE"]
+            environment_effects = ["Non-inventory runestones activate at impact cell (blocked by MagicImmune or pits)."]
+            failure_or_cancel = "InventoryStone cancelled selection does not consume the stone."
+        elif category == "food":
+            actions = ["DROP", "THROW", "EAT"]
+            turn_cost = "3.0 turns (1.0 with meal talent)"
+            failure_or_cancel = "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger."
+        elif category == "bomb":
+            actions = ["DROP", "THROW", "LIGHTTHROW"]
+            environment_effects = ["Lights fuse on throw, exploding after 2 turns for scaling AoE damage/effects; can be snuffed by frost."]
+            failure_or_cancel = "Exploding on ground destroys non-unique non-equipment items in blast."
+        elif category == "spell":
+            actions = ["DROP", "THROW", "CAST"]
+            failure_or_cancel = "Blocked by MagicImmune; cancelled target/item selection does not consume spell."
+        elif category == "bag":
+            actions = ["OPEN"]
+            turn_cost = "0 turns (UI open)"
+            failure_or_cancel = "Unique container; automatically collects matching item categories on pickup."
+        elif category == "remains":
+            actions = ["DROP", "THROW", "USE"]
+            failure_or_cancel = "Consumed immediately on USE."
+        else:
+            actions = ["DROP", "THROW"]
+            if default_action and default_action not in actions:
+                actions.append(str(default_action))
+
+    if variant_spec is not None:
+        if "actions" in variant_spec:
+            actions = list(variant_spec["actions"])  # type: ignore[arg-type]
+        if "default_action" in variant_spec:
+            default_action = variant_spec["default_action"]
+        if "uses_targeting" in variant_spec:
+            uses_targeting = variant_spec["uses_targeting"]
+        if "turn_cost" in variant_spec:
+            turn_cost = str(variant_spec["turn_cost"])
+        if "failure_or_cancel" in variant_spec:
+            failure_or_cancel = str(variant_spec["failure_or_cancel"])
+        if "summary" in variant_spec:
+            summary = str(variant_spec["summary"])
+
+    return {
+        "default_action": default_action,
+        "actions": actions,
+        "uses_targeting": uses_targeting,
+        "passive_effects": passive_effects,
+        "turn_cost": turn_cost,
+        "environment_effects": environment_effects,
+        "failure_or_cancel": failure_or_cancel,
+        "summary": summary,
+    }
+
+
+def build_entry_lifecycle(
+    class_name: str,
+    snap_item: dict[str, object],
+    variant_spec: dict[str, object] | None = None,
+) -> dict[str, object]:
+    if class_name in OUTSIDE_CATALOG_PLAYABLE_17:
+        pnotes = str(OUTSIDE_CATALOG_PLAYABLE_17[class_name]["persistence_notes"])
+    elif variant_spec is not None:
+        pnotes = f"State variant ({variant_spec['variant_key']}) persisted in Item/Hero buff bundle."
+    elif snap_item.get("unique"):
+        pnotes = "Unique item persisted in hero Belongings bundle; survives unblessed Ankh loss if marked kept."
+    elif snap_item.get("stackable"):
+        pnotes = "Stackable item persisted with quantity in bundle; eligible for bones if bones=true."
+    else:
+        pnotes = "Standard Item instance persisted with level/curse/ID state in Dungeon bundle."
+
+    return {
+        "stackable": snap_item.get("stackable"),
+        "unique": snap_item.get("unique"),
+        "bones": snap_item.get("bones"),
+        "upgradable": snap_item.get("upgradable"),
+        "identified_by_default": snap_item.get("identified_by_default"),
+        "value": snap_item.get("value"),
+        "energy_val": snap_item.get("energy_val"),
+        "tier": snap_item.get("tier"),
+        "artifact_level_cap": snap_item.get("artifact_level_cap"),
+        "food_energy": snap_item.get("food_energy"),
+        "persistence_notes": pnotes,
+    }
