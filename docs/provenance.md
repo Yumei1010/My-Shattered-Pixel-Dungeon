@@ -153,6 +153,8 @@ JVM 工具从固定 Git blob 编译 9 个原版粒子类、PixelParticle 和 Col
 
 P1-05 沿用上述版本、版权和许可。新增依据为 `Level.cleanWalls`、`SewerLevel.buildFlagMaps`、`CrystalVaultRoom.paint`、`Generator`、`Gold.random`、`Wand/Ring/Artifact.random` 与 `Piranha.random`。[绘制探针](../tests/managed/generation/verify_paint.py)在临时归档中插入观测点，使用原有 RegionalPaintChecks 的输入生成[阶段与内容检查点](../tests/managed/generation/paint-checks.txt)。
 
+P1-06 沿用上述版本、版权和许可。[受控放置](../scripts/world/generation/SewerFloorGenerator.Placement.cs)与[幽灵状态](../scripts/world/generation/GhostPlacement.cs)依据 RegularLevel.createMobs、randomRespawnCell、StandardRoom.mobSpawnWeight、MobSpawner.getMobRotation、ChampionEnemy.rollForChampion 及 Ghost.spawn、interact、process、complete。受控奖励由调用方提供，见[放置样本](research/warrior-sewers.md)。
+
 ## 下水道特殊房、秘密房与迷宫（2026-12-15）
 
 [房池](../scripts/world/generation/RunSpecialRoomDeckState.cs)、[迷宫](../scripts/world/generation/MazeGenerator.cs)、[房型规格](../scripts/world/generation/SewerRoomSpec.cs)和[绘制规则](../scripts/world/generation/SewerPainter.SideRooms.cs)参考 Shattered Pixel Dungeon v4.0.3 的 `Dungeon.java`、`levels/RegularLevel.java`、`levels/features/Maze.java`、`levels/rooms/special/` 与 `levels/rooms/secret/`。固定提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。运行时房池重放与简化交互差异见 [FAST-004](work-packages/FAST-004-sewer-generation.md)。
