@@ -2,16 +2,23 @@
 from __future__ import annotations
 
 import hashlib
+import io
+import json
+import os
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 from diff_locator import locate_first_diff
-from replay import SAMPLES
+import replay
+from replay import SAMPLES, _write_report, paths_refer_to_same_file, validate_report_path
 
 
 def _replace_once(text: str, old: str, new: str) -> str:
@@ -189,6 +196,288 @@ class GenerationDiffLocatorTests(unittest.TestCase):
         self.assertEqual(diff.field, "terrain[pos=2 (2,0)]")
         self.assertEqual(diff.expected, "99")
         self.assertEqual(diff.actual, "98")
+
+
+def _try_make_dir_alias(link_path: Path, target_dir: Path) -> bool:
+    if os.name == "nt":
+        proc = subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(link_path), str(target_dir)],
+            capture_output=True,
+            text=True,
+        )
+        return proc.returncode == 0
+    try:
+        os.symlink(target_dir, link_path, target_is_directory=True)
+        return True
+    except OSError:
+        return False
+
+
+def _remove_dir_alias(link_path: Path) -> None:
+    if not link_path.exists() and not link_path.is_symlink():
+        return
+    if os.name == "nt":
+        subprocess.run(["cmd", "/c", "rmdir", str(link_path)], capture_output=True)
+    else:
+        link_path.unlink()
+
+
+class ReportPathProtectionTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._before_hashes = {
+            spec.filename: hashlib.sha256((HERE / spec.filename).read_bytes()).hexdigest()
+            for spec in SAMPLES
+        }
+
+    def tearDown(self) -> None:
+        for spec in SAMPLES:
+            after = hashlib.sha256((HERE / spec.filename).read_bytes()).hexdigest()
+            self.assertEqual(self._before_hashes[spec.filename], after, f"Original sample mutated: {spec.filename}")
+
+    def test_cli_rejects_report_overwriting_custom_expected_sample_without_mutation(self) -> None:
+        actual = (HERE / "side-rooms.txt").read_bytes()
+        tampered = actual.replace(b"Armory", b"Xrmory", 1)
+        self.assertNotEqual(actual, tampered)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            expected_dir = Path(tmp) / "expected"
+            expected_dir.mkdir()
+            target = expected_dir / "side-rooms.txt"
+            target.write_bytes(tampered)
+            before_sha = hashlib.sha256(target.read_bytes()).hexdigest()
+
+            stderr = io.StringIO()
+            with mock.patch("sys.stderr", stderr), mock.patch.object(replay, "replay") as mock_replay:
+                with self.assertRaises(SystemExit) as ctx:
+                    replay.main([
+                        "--only", "side-rooms",
+                        "--expected-dir", str(expected_dir),
+                        "--report-json", str(target),
+                    ])
+            self.assertEqual(ctx.exception.code, 2)
+            self.assertIn("PREFLIGHT ERROR:", stderr.getvalue())
+            self.assertIn("conflicts with protected sample fixture", stderr.getvalue())
+            mock_replay.assert_not_called()
+            self.assertEqual(hashlib.sha256(target.read_bytes()).hexdigest(), before_sha)
+            self.assertEqual(target.read_bytes(), tampered)
+
+    def test_cli_rejects_unselected_and_default_dir_sample_conflicts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            expected_dir = Path(tmp) / "expected"
+            expected_dir.mkdir()
+            (expected_dir / "side-rooms.txt").write_bytes((HERE / "side-rooms.txt").read_bytes())
+            existing_unselected = expected_dir / "room-rolls.txt"
+            existing_unselected_bytes = b"sentinel-room-rolls\n"
+            existing_unselected.write_bytes(existing_unselected_bytes)
+            missing_unselected = expected_dir / "layouts.txt"
+
+            conflict_targets = [
+                missing_unselected,  # unselected & non-existent in custom --expected-dir
+                existing_unselected,  # unselected & existing in custom --expected-dir
+                HERE / "side-rooms.txt",  # selected sample in default dir even with custom --expected-dir
+                HERE / "sewer-boss.txt",  # unselected sample in default dir
+                expected_dir,  # directory itself
+            ]
+            for report_target in conflict_targets:
+                stderr = io.StringIO()
+                with self.subTest(report_target=str(report_target)):
+                    with mock.patch("sys.stderr", stderr), mock.patch.object(replay, "replay") as mock_replay:
+                        with self.assertRaises(SystemExit) as ctx:
+                            replay.main([
+                                "--only", "side-rooms",
+                                "--expected-dir", str(expected_dir),
+                                "--report-json", str(report_target),
+                            ])
+                    self.assertEqual(ctx.exception.code, 2)
+                    self.assertIn("PREFLIGHT ERROR:", stderr.getvalue())
+                    mock_replay.assert_not_called()
+
+            self.assertFalse(missing_unselected.exists())
+            self.assertEqual(existing_unselected.read_bytes(), existing_unselected_bytes)
+
+            # Default --expected-dir mode also rejects all sample paths.
+            stderr = io.StringIO()
+            with mock.patch("sys.stderr", stderr), mock.patch.object(replay, "replay") as mock_replay:
+                with self.assertRaises(SystemExit) as ctx:
+                    replay.main(["--only", "room-rolls", "--report-json", str(HERE / "regional-paint.txt")])
+            self.assertEqual(ctx.exception.code, 2)
+            mock_replay.assert_not_called()
+
+    def test_rejects_path_aliases_dotdot_hardlink_junction_and_windows_forms(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            default_dir = root / "default_samples"
+            expected_dir = root / "custom_expected"
+            sub_dir = expected_dir / "sub"
+            default_dir.mkdir()
+            sub_dir.mkdir(parents=True)
+
+            default_side = default_dir / "side-rooms.txt"
+            default_boss = default_dir / "sewer-boss.txt"
+            custom_side = expected_dir / "side-rooms.txt"
+            default_side.write_text("default-side\n", encoding="ascii")
+            default_boss.write_text("default-boss\n", encoding="ascii")
+            custom_side.write_text("custom-side\n", encoding="ascii")
+
+            aliases: list[tuple[str, Path]] = [
+                ("dotdot_existing_custom", sub_dir / ".." / "side-rooms.txt"),
+                ("dotdot_missing_unselected_custom", sub_dir / ".." / "layouts.txt"),
+                ("dot_segment_default", default_dir / "." / "sewer-boss.txt"),
+                ("nonexistent_parent_dotdot", expected_dir / "ghost_sub" / ".." / "tile-sheet.txt"),
+            ]
+
+            hardlink_custom = root / "report-hardlink-custom.json"
+            os.link(custom_side, hardlink_custom)
+            aliases.append(("hardlink_custom_sample", hardlink_custom))
+
+            hardlink_default = root / "report-hardlink-default.json"
+            os.link(default_boss, hardlink_default)
+            aliases.append(("hardlink_default_unselected", hardlink_default))
+
+            dir_alias_custom = root / "alias_custom_dir"
+            dir_alias_default = root / "alias_default_dir"
+            created_aliases: list[Path] = []
+            try:
+                if _try_make_dir_alias(dir_alias_custom, expected_dir):
+                    created_aliases.append(dir_alias_custom)
+                    aliases.append(("dir_alias_existing_custom", dir_alias_custom / "side-rooms.txt"))
+                    aliases.append(("dir_alias_missing_unselected", dir_alias_custom / "layouts.txt"))
+                    # Also verify the inverse: --expected-dir is the junction while --report-json uses the real dir.
+                    with self.assertRaises(ValueError):
+                        validate_report_path(custom_side, expected_dir=dir_alias_custom, default_dir=default_dir)
+                    with self.assertRaises(ValueError):
+                        validate_report_path(expected_dir / "layouts.txt", expected_dir=dir_alias_custom, default_dir=default_dir)
+                if _try_make_dir_alias(dir_alias_default, default_dir):
+                    created_aliases.append(dir_alias_default)
+                    aliases.append(("dir_alias_default_unselected", dir_alias_default / "sewer-boss.txt"))
+
+                # Test file symlinks whenever the OS permits creating them.
+                sym_existing = root / "sym-existing.json"
+                sym_dangling = root / "sym-dangling.json"
+                try:
+                    os.symlink(custom_side, sym_existing)
+                    os.symlink(expected_dir / "layouts.txt", sym_dangling)
+                    aliases.append(("symlink_existing_custom", sym_existing))
+                    aliases.append(("symlink_dangling_unselected", sym_dangling))
+                except OSError:
+                    pass
+
+                if os.name == "nt":
+                    aliases.extend([
+                        ("win_upper_existing", expected_dir / "SIDE-ROOMS.TXT"),
+                        ("win_upper_missing_unselected", expected_dir / "LAYOUTS.TXT"),
+                        ("win_extended_existing", Path("\\\\?\\" + str(custom_side.resolve()))),
+                        ("win_extended_missing_unselected", Path("\\\\?\\" + str((expected_dir / "layouts.txt").resolve()))),
+                        ("win_device_missing_unselected", Path("\\\\.\\" + str((expected_dir / "layouts.txt").resolve()))),
+                        ("win_trailing_dot_existing", Path(str(custom_side) + ".")),
+                        ("win_trailing_dot_missing_unselected", Path(str(expected_dir / "layouts.txt") + ".")),
+                        ("win_trailing_space_missing_unselected", Path(str(expected_dir / "room-rolls.txt") + "  ")),
+                    ])
+
+                for label, alias_path in aliases:
+                    with self.subTest(alias=label, path=str(alias_path)):
+                        with self.assertRaises(ValueError):
+                            validate_report_path(alias_path, expected_dir=expected_dir, default_dir=default_dir)
+                        with self.assertRaises(ValueError):
+                            _write_report(alias_path, {"matched": False}, expected_dir=expected_dir, default_dir=default_dir)
+
+                self.assertEqual(custom_side.read_text(encoding="ascii"), "custom-side\n")
+                self.assertEqual(default_boss.read_text(encoding="ascii"), "default-boss\n")
+                self.assertFalse((expected_dir / "layouts.txt").exists())
+                self.assertFalse((expected_dir / "room-rolls.txt").exists())
+                self.assertTrue(paths_refer_to_same_file(hardlink_custom, custom_side))
+
+                # Independent report path inside custom expected dir is still allowed.
+                independent = expected_dir / "report.json"
+                _write_report(independent, {"matched": True}, expected_dir=expected_dir, default_dir=default_dir)
+                self.assertEqual(json.loads(independent.read_text(encoding="utf-8")), {"matched": True})
+            finally:
+                for alias_dir in created_aliases:
+                    _remove_dir_alias(alias_dir)
+
+    def test_cli_independent_report_locates_diff_and_preserves_tampered_expected(self) -> None:
+        actual = (HERE / "side-rooms.txt").read_bytes()
+        tampered = actual.replace(b"Armory", b"Xrmory", 1)
+        actual_hash = hashlib.sha256(actual).hexdigest()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            expected_dir = Path(tmp) / "expected"
+            expected_dir.mkdir()
+            expected_file = expected_dir / "side-rooms.txt"
+            expected_file.write_bytes(tampered)
+            report_file = expected_dir / "side-rooms-report.json"
+            before_sha = hashlib.sha256(expected_file.read_bytes()).hexdigest()
+
+            fake_manifest = {"upstream_commit": replay.REV, "combined_input_sha256": "deadbeef"}
+            fake_results = {"side-rooms": (actual, actual_hash, actual_hash)}
+            stderr = io.StringIO()
+            with (
+                mock.patch("sys.stderr", stderr),
+                mock.patch.object(replay.subprocess, "check_output", return_value=replay.REV + "\n"),
+                mock.patch.object(replay, "classpath", return_value=("", {})),
+                mock.patch.object(replay, "replay", return_value=(fake_manifest, fake_results)),
+            ):
+                with self.assertRaises(SystemExit) as ctx:
+                    replay.main([
+                        "--only", "side-rooms",
+                        "--expected-dir", str(expected_dir),
+                        "--report-json", str(report_file),
+                    ])
+
+            self.assertEqual(ctx.exception.code, 1)
+            self.assertIn(
+                "MISMATCH: [side-rooms] stage=cross-floor seed=0 (large=false, depth=1) field=deck.styles[0] line=1: expected='Xrmory' actual='Armory'",
+                stderr.getvalue(),
+            )
+            self.assertEqual(hashlib.sha256(expected_file.read_bytes()).hexdigest(), before_sha)
+            self.assertEqual(expected_file.read_bytes(), tampered)
+
+            payload = json.loads(report_file.read_text(encoding="utf-8"))
+            self.assertFalse(payload["matched"])
+            self.assertEqual(payload["first_mismatch"]["stage"], "cross-floor")
+            self.assertEqual(payload["first_mismatch"]["seed"], "0 (large=false, depth=1)")
+            self.assertEqual(payload["first_mismatch"]["field"], "deck.styles[0]")
+            self.assertEqual(payload["first_mismatch"]["expected"], "Xrmory")
+            self.assertEqual(payload["first_mismatch"]["actual"], "Armory")
+
+    def test_write_time_guard_rejects_late_alias_before_writing_report(self) -> None:
+        actual = (HERE / "side-rooms.txt").read_bytes()
+        tampered = actual.replace(b"Armory", b"Xrmory", 1)
+        actual_hash = hashlib.sha256(actual).hexdigest()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            expected_dir = Path(tmp) / "expected"
+            expected_dir.mkdir()
+            expected_file = expected_dir / "side-rooms.txt"
+            expected_file.write_bytes(tampered)
+            report_file = expected_dir / "late-alias.json"
+            before_sha = hashlib.sha256(expected_file.read_bytes()).hexdigest()
+
+            def fake_replay(*_args: object, **_kwargs: object) -> tuple[dict[str, object], dict[str, tuple[bytes, str, str]]]:
+                # Simulate a hardlink alias appearing after preflight, before _write_report executes.
+                os.link(expected_file, report_file)
+                return {"upstream_commit": replay.REV, "combined_input_sha256": "deadbeef"}, {
+                    "side-rooms": (actual, actual_hash, actual_hash),
+                }
+
+            stderr = io.StringIO()
+            with (
+                mock.patch("sys.stderr", stderr),
+                mock.patch.object(replay.subprocess, "check_output", return_value=replay.REV + "\n"),
+                mock.patch.object(replay, "classpath", return_value=("", {})),
+                mock.patch.object(replay, "replay", side_effect=fake_replay),
+            ):
+                with self.assertRaises(SystemExit) as ctx:
+                    replay.main([
+                        "--only", "side-rooms",
+                        "--expected-dir", str(expected_dir),
+                        "--report-json", str(report_file),
+                    ])
+
+            self.assertEqual(ctx.exception.code, 2)
+            self.assertIn("PREFLIGHT ERROR:", stderr.getvalue())
+            self.assertEqual(hashlib.sha256(expected_file.read_bytes()).hexdigest(), before_sha)
+            self.assertEqual(expected_file.read_bytes(), tampered)
 
 
 if __name__ == "__main__":

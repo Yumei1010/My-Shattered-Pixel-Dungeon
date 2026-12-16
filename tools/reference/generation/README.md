@@ -34,5 +34,5 @@ python tools/reference/generation/replay.py --generate
 
 - `0`：来源固定匹配、所有选中样本两次 JVM 重放逐字节一致且与预期文件匹配。
 - `1`：两次 JVM 重放不一致，或实际输出与预期文件存在差异；标准错误输出 `[sample] stage=... seed=... field=... line=...: expected=... actual=...`，且绝不修改预期文件。
-- `2`：前置条件失败（原版仓库 `HEAD` 不等于 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`、依赖 JAR 哈希不匹配、缺少预期文件或非法 `--only` 键）。
-- 依赖 JAR 缓存于被 Git 忽略的 `artifacts/map-probe/`，所有运行报告写入 `artifacts/`，不进入版本库。
+- `2`：前置条件失败（原版仓库 `HEAD` 不等于 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`、依赖 JAR 哈希不匹配、缺少预期文件、非法 `--only` 键，或 `--report-json` 指向默认/自定义样本目录下的任一样本文件或其路径别名）。
+- 依赖 JAR 缓存于被 Git 忽略的 `artifacts/map-probe/`，所有运行报告写入独立路径（如 `artifacts/`），严禁覆盖任何样本文件，不进入版本库。

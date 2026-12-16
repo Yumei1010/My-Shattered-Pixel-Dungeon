@@ -227,9 +227,92 @@ def _parse_only(values: list[str] | None) -> list[SampleSpec]:
     return [SAMPLE_BY_KEY[k] for k in keys]
 
 
-def _write_report(path: Path | None, payload: dict[str, object]) -> None:
+def _strip_windows_extended_prefix(path_str: str) -> tuple[str, bool]:
+    if os.name != "nt":
+        return path_str, False
+    normalized = path_str.replace("/", "\\")
+    upper = normalized.upper()
+    if upper.startswith("\\\\?\\UNC\\"):
+        return "\\\\" + normalized[8:], True
+    if upper.startswith("\\\\?\\"):
+        return normalized[4:], True
+    return normalized, False
+
+
+def _canonical_path_key(path: Path) -> str:
+    raw = os.fspath(path)
+    _, had_extended = _strip_windows_extended_prefix(raw)
+    resolved = os.path.realpath(os.path.abspath(raw))
+    stripped, _ = _strip_windows_extended_prefix(resolved)
+    if os.name == "nt" and not had_extended:
+        # Standard Win32 file open strips trailing dots/spaces from path segments.
+        drive, tail = os.path.splitdrive(stripped)
+        parts = tail.split("\\")
+        cleaned = [part if part in ("", ".", "..") else part.rstrip(" .") for part in parts]
+        stripped = drive + "\\".join(cleaned)
+    return os.path.normcase(os.path.normpath(stripped))
+
+
+def paths_refer_to_same_file(left: Path, right: Path) -> bool:
+    try:
+        if os.path.samefile(left, right):
+            return True
+    except OSError:
+        pass
+    left_key = _canonical_path_key(left)
+    right_key = _canonical_path_key(right)
+    if left_key == right_key:
+        return True
+    # Catch non-existent files in the same physical directory accessed via distinct mount/subst prefixes.
+    left_parent, left_name = os.path.split(left_key)
+    right_parent, right_name = os.path.split(right_key)
+    if left_name and left_name == right_name and left_parent and right_parent:
+        try:
+            if os.path.samefile(left_parent, right_parent):
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def protected_sample_paths(expected_dir: Path, default_dir: Path = HERE) -> list[Path]:
+    # Protect every sample file (selected or unselected) in both the default and custom expected directories.
+    protected: list[Path] = []
+    for directory in (default_dir, expected_dir):
+        for spec in SAMPLES:
+            candidate = directory / spec.filename
+            if not any(paths_refer_to_same_file(candidate, existing) for existing in protected):
+                protected.append(candidate)
+    return protected
+
+
+def validate_report_path(
+    report_path: Path | None,
+    expected_dir: Path,
+    default_dir: Path = HERE,
+) -> Path | None:
+    if report_path is None:
+        return None
+    if report_path.exists() and report_path.is_dir():
+        raise ValueError(f"--report-json path {report_path} points to a directory; expected a file path")
+    for protected in protected_sample_paths(expected_dir, default_dir=default_dir):
+        if paths_refer_to_same_file(report_path, protected):
+            raise ValueError(
+                f"--report-json path {report_path} conflicts with protected sample fixture {protected}"
+            )
+    return report_path
+
+
+def _write_report(
+    path: Path | None,
+    payload: dict[str, object],
+    *,
+    expected_dir: Path = HERE,
+    default_dir: Path = HERE,
+) -> None:
     if path is None:
         return
+    validate_report_path(path, expected_dir=expected_dir, default_dir=default_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
@@ -248,8 +331,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     selected = _parse_only(args.only)
-    if args.generate and args.expected_dir.resolve() != HERE.resolve():
+    if args.generate and not paths_refer_to_same_file(args.expected_dir, HERE):
         print("PREFLIGHT ERROR: --generate cannot be combined with a custom --expected-dir", file=sys.stderr)
+        raise SystemExit(2)
+    try:
+        validate_report_path(args.report_json, expected_dir=args.expected_dir, default_dir=HERE)
+    except ValueError as exc:
+        print(f"PREFLIGHT ERROR: {exc}", file=sys.stderr)
         raise SystemExit(2)
 
     try:
@@ -327,7 +415,11 @@ def main(argv: list[str] | None = None) -> int:
         "matched": first_mismatch is None,
         "first_mismatch": first_mismatch.to_dict() if first_mismatch else None,
     }
-    _write_report(args.report_json, report)
+    try:
+        _write_report(args.report_json, report, expected_dir=expected_dir, default_dir=HERE)
+    except ValueError as exc:
+        print(f"PREFLIGHT ERROR: {exc}", file=sys.stderr)
+        raise SystemExit(2)
 
     if args.print_hashes:
         print(f"INPUT  upstream={REV} java_files={input_manifest['upstream_java_count']} tree_sha256={input_manifest['upstream_java_tree_sha256']}")
