@@ -4,7 +4,7 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P3-01](phases/p3.md#p3-01) [Submitted](../execution/submissions/P3-01.md)（2a2503c） · 2026-12-17 用户指定 Codex 接手 dev@623e321。已核对 P2-03、P2-04 R1。I/D/S 限物品、归属、业务动作、快照、存读及托管测试。A 覆盖 ITEM-01 至 03，B 覆盖失败原子性与旧引用。
+[P3-01](phases/p3.md#p3-01) [Accepted（R1，单人复验）](../acceptance/reports/P3-01.md)（9969b05） · 2026-12-17 用户指定 Codex 接手 dev@623e321。已核对 P2-03、P2-04 R1。I/D/S 限物品、归属、业务动作、快照、存读及托管测试。A 覆盖 ITEM-01 至 03，B 覆盖失败原子性与旧引用。
 
 [P2-04](phases/p2.md#p2-04) [Accepted（R1，单人复验）](../acceptance/reports/P2-04.md)（2c49ddb） · 2026-12-17 用户指定 Codex 接手 dev@d0cf310。已核对 P2-02 R1 与 P1-06 R1。D/G/S 限环境触发、跨层、楼层数据、存读和托管测试。A 核对开门、投掷、坠落和返层，B 核对拒绝、边界、连锁、复访和失败。
 
