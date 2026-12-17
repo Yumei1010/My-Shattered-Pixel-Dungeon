@@ -561,6 +561,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         Identified = item.Identified,
         Cursed = item.Cursed,
         CursedKnown = item.CursedKnown,
+        ContainerId = item.ContainerId,
         Durability = item.Durability,
         CurCharges = item.CurCharges,
         MaxCharges = item.MaxCharges,

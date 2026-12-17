@@ -662,7 +662,7 @@ public sealed partial class DungeonGameplaySystem
             }
 
             var gain = WandAndRingRules.ComputeWandChargeGainPerTurn(
-                item.CurCharges, item.MaxCharges, canNaturalRegen, energyMult, hasRecharging);
+                item.CurCharges, item.MaxCharges, canNaturalRegen, energyMult, hasRecharging, item.ContainerId != 0);
             item.PartialCharge += gain;
             while (item.PartialCharge >= 1f && item.CurCharges < item.MaxCharges)
             {

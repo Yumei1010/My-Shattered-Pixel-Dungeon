@@ -44,6 +44,9 @@ public static class ItemDefinitionId
     public const string Mace = "mace";
 
     public const string BrokenSeal = "broken_seal";
+    public const string PotionBandolier = "potion_bandolier";
+    public const string ScrollHolder = "scroll_holder";
+    public const string MagicalHolster = "magical_holster";
     public const string VelvetPouch = "velvet_pouch";
 
     // Tier 1–5 护甲

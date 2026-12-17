@@ -1,5 +1,6 @@
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.world;
@@ -115,7 +116,12 @@ public sealed record ItemSnapshot(
     bool IsWand = false,
     bool DefaultThrowAction = false,
     BallisticaFlags AimCollisionFlags = BallisticaFlags.Projectile,
-    EquipmentStatsSnapshot? EquipmentStats = null, SealLink? Seal = null, ArmorGlyph? Glyph = null);
+    EquipmentStatsSnapshot? EquipmentStats = null, SealLink? Seal = null, ArmorGlyph? Glyph = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ContainerId = 0)
+{
+    [JsonIgnore]
+    public int Capacity => Category == ItemCategory.Bag ? HeroBelongingsState.BagCapacity : 0;
+}
 
 public sealed record HeroSnapshot(
     ActorId ActorId,
@@ -166,6 +172,8 @@ public sealed record HeroSnapshot(
     int GoldenKeys = 0,
     int CrystalKeys = 0, WarriorState? Warrior = null, int ShieldLimit = 0)
 {
+    public int UsedBackpackSlots => Backpack.Count(i => i.ContainerId == 0 && i.Category != ItemCategory.Bag);
+
     public bool Equals(HeroSnapshot? other)
     {
         if (ReferenceEquals(this, other)) return true;

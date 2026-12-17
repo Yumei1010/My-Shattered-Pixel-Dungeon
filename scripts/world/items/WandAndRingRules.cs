@@ -91,7 +91,7 @@ public static class WandAndRingRules
         int maxCharges,
         bool canNaturalRegen,
         float energyRingMultiplier,
-        bool hasRechargingBuff)
+        bool hasRechargingBuff, bool holstered = false)
     {
         if (curCharges >= maxCharges)
             return 0f;
@@ -100,7 +100,7 @@ public static class WandAndRingRules
         var gain = 0f;
         if (canNaturalRegen)
         {
-            var turnsToCharge = WandBaseChargeDelay + WandScalingChargeAddition * MathF.Pow(WandNormalScaleFactor, missing);
+            var turnsToCharge = WandBaseChargeDelay + WandScalingChargeAddition * MathF.Pow(holstered ? 0.85f : WandNormalScaleFactor, missing);
             gain += (1f / turnsToCharge) * MathF.Max(0.1f, energyRingMultiplier);
         }
         if (hasRechargingBuff)

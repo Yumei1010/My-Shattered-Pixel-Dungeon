@@ -242,8 +242,7 @@ public static class RunSaveCodec
             return FailValidation($"Hero level/exp ({heroDto.Level}/{heroDto.Exp}) is invalid.");
         if (heroDto.Gold < 0 || heroDto.DewCharges < 0 || heroDto.MaxDewCharges < 1 || heroDto.DewCharges > heroDto.MaxDewCharges)
             return FailValidation("Hero gold or waterskin charges are out of range.");
-        if (heroDto.Backpack.Count > HeroBelongingsState.BackpackCapacity)
-            return FailValidation($"Hero backpack count {heroDto.Backpack.Count} exceeds capacity {HeroBelongingsState.BackpackCapacity}.");
+
         if (doc.Dungeon.TurnCount < 0)
             return FailValidation($"TurnCount {doc.Dungeon.TurnCount} cannot be negative.");
 
@@ -290,11 +289,14 @@ public static class RunSaveCodec
         var backpackById = new Dictionary<int, ItemInstance>(heroDto.Backpack.Count);
         foreach (var bpDto in heroDto.Backpack)
         {
-            if (!TryValidateItemInstance(bpDto, seenItemIds, ref maxItemId, out var bpItem, out var err))
+            if (!TryValidateItemInstance(bpDto, seenItemIds, ref maxItemId, out var bpItem, out var err, inBackpack: true))
                 return FailValidation($"Invalid Backpack item: {err}");
             backpackItems.Add(bpItem!);
             backpackById[bpItem!.ItemId] = bpItem;
         }
+
+        if (!HeroBelongingsState.ValidLayout(backpackItems))
+            return FailValidation("Invalid backpack container or capacity.");
 
         if (heroDto.Identification is null)
             return FailValidation("Hero Identification table is required in save schema v5.");
@@ -1016,6 +1018,11 @@ public static class RunSaveCodec
                         error = $"QuickSlot {dto.SlotIndex} references missing backpack ItemId {dto.ItemId}.";
                         return false;
                     }
+                    if (!HeroQuickSlotsState.IsBindable(bpItem.Definition))
+                    {
+                        error = $"QuickSlot {dto.SlotIndex} references a non-bindable item.";
+                        return false;
+                    }
                     if (!seenItemIds.Add(dto.ItemId))
                     {
                         error = $"QuickSlot ItemId {dto.ItemId} is bound to multiple slots.";
@@ -1103,9 +1110,15 @@ public static class RunSaveCodec
         HashSet<int> seenItemIds,
         ref int maxItemId,
         out ItemInstance? instance,
-        out string error)
+        out string error,
+        bool inBackpack = false)
     {
         instance = null;
+        if (!inBackpack && dto.ContainerId != 0)
+        {
+            error = "Only backpack items may reference a bag.";
+            return false;
+        }
         error = string.Empty;
 
         if (dto.ItemId <= 0)
@@ -1158,6 +1171,7 @@ public static class RunSaveCodec
             Identified = dto.Identified,
             Cursed = dto.Cursed,
             CursedKnown = dto.CursedKnown,
+            ContainerId = dto.ContainerId,
             Durability = dto.Durability,
             CurCharges = dto.CurCharges,
             MaxCharges = dto.MaxCharges,

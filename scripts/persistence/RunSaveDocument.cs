@@ -61,6 +61,8 @@ public sealed record ActorBuffSaveDto
 
 public sealed record ItemInstanceSaveDto
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ContainerId { get; init; }
     public int ItemId { get; init; }
     public string DefinitionId { get; init; } = string.Empty;
     public int Quantity { get; init; } = 1;

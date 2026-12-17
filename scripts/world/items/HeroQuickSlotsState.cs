@@ -130,7 +130,7 @@ public sealed class HeroQuickSlotsState
     public void OnItemCollected(ItemInstance item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (!item.Definition.Stackable)
+        if (!item.Definition.Stackable || FindSlotForItem(item.ItemId) >= 0)
             return;
 
         for (var i = 0; i < SlotCount; i++)

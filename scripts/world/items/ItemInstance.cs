@@ -5,6 +5,9 @@ namespace MyShatteredPixelDungeon.scripts.world.items;
 /// </summary>
 public sealed class ItemInstance
 {
+    // 0 表示未放入专用袋，装备与地面归属由所在集合决定。
+    public int ContainerId { get; internal set; }
+    internal bool Retired { get; set; }
     public required int ItemId { get; init; }
     public required string DefinitionId { get; set; }
     public int Quantity { get; set; } = 1;
@@ -63,6 +66,23 @@ public sealed class ItemInstance
         }
     }
 
+    internal void MergeStack(ItemInstance source)
+    {
+        Quantity = checked(Quantity + source.Quantity);
+        CursedKnown |= source.CursedKnown;
+        if (Definition.Category == ItemCategory.MissileWeapon)
+        {
+            // 一堆只有首件记录剩余耐久，合并两件残损品时扣除重复的满耐久。
+            Durability -= EquipmentRules.MaxMissileDurability - source.Durability;
+            if (Durability <= 0)
+            {
+                Quantity--;
+                Durability += EquipmentRules.MaxMissileDurability;
+            }
+        }
+        source.Retired = true;
+    }
+
     public bool CanStackWith(ItemInstance other)
     {
         ArgumentNullException.ThrowIfNull(other);
@@ -70,9 +90,9 @@ public sealed class ItemInstance
         if (!def.Stackable || !string.Equals(DefinitionId, other.DefinitionId, StringComparison.Ordinal))
             return false;
 
-        // 药剂/卷轴由单局识别表共享类型知识，同定义即可直接合并堆叠。
+        // 药剂与卷轴共享类型知识，仍需保留不同的诅咒状态。
         if (def.UsesAppearanceTable)
-            return true;
+            return Level == other.Level && Cursed == other.Cursed;
 
         return Level == other.Level
                && Identified == other.Identified

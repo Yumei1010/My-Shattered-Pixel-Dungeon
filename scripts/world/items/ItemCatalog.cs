@@ -55,6 +55,12 @@ public static class ItemCatalog
         {
             new(ItemDefinitionId.BrokenSeal, "破损纹章", "破损纹章", "可附着在护甲上，在危急时提供护盾。",
                 ItemCategory.Seal, false, true, true, 0, new(32, 48, 13, 13)),
+            new(ItemDefinitionId.PotionBandolier, "药剂挎带", "药剂挎带", "收纳药剂。",
+                ItemCategory.Bag, false, false, true, 0, new(64, 480, 15, 16)),
+            new(ItemDefinitionId.ScrollHolder, "卷轴筒", "卷轴筒", "收纳卷轴。",
+                ItemCategory.Bag, false, false, true, 0, new(48, 480, 16, 16)),
+            new(ItemDefinitionId.MagicalHolster, "魔法枪套", "魔法枪套", "收纳法杖和投掷武器，加速充能并提高投掷武器耐久。",
+                ItemCategory.Bag, false, false, true, 0, new(80, 480, 15, 16)),
             new(ItemDefinitionId.VelvetPouch, "绒布袋", "绒布袋", "收纳种子与炼金材料。",
                 ItemCategory.Bag, false, false, true, 0, new(32, 480, 14, 15)),
             // --- Tier 1 初始武器 ---

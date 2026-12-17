@@ -26,6 +26,20 @@ public sealed partial class DungeonGameplaySystem
     {
         var destination = floor.Terrain[cell] == TerrainType.Chasm && floor.Depth < 5
             ? floor.FallingItems : floor.Items;
+        if (destination == floor.Items && item.Definition.Stackable)
+        {
+            var stack = destination.FirstOrDefault(i => i.Cell == cell && i.DefinitionId == item.DefinitionId &&
+                i.Quantity <= int.MaxValue - item.Quantity && i.ToItemInstance().CanStackWith(item));
+            if (stack != null)
+            {
+                var merged = stack.ToItemInstance();
+                merged.MergeStack(item);
+                stack.Quantity = merged.Quantity;
+                stack.Durability = merged.Durability;
+                stack.CursedKnown = merged.CursedKnown;
+                return;
+            }
+        }
         destination.Add(GroundItemState.FromItemInstance(item, cell));
     }
 

@@ -373,6 +373,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             case HeroIntentKind.UseItem:
                 return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, intent.ItemId, intent.TargetItemId, feedback);
 
+            case HeroIntentKind.TransferItem:
+                if (!hero.Belongings.TryTransfer(intent.ItemId, intent.TargetItemId))
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "无法移入指定容器。");
+                dungeon.TouchMutation(runId);
+                return (true, 0f, false, null, null);
+
             case HeroIntentKind.DropItem:
                 return ExecuteDropItem(runId, dungeon, floor, hero, intent.ItemId, intent.Quantity, feedback);
 
@@ -1306,6 +1312,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         if (floor.Depth >= 5 && floor.Terrain[hitCell] == TerrainType.Chasm && FindAliveMobAt(floor, hitCell) is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "下方区域尚未开放。");
+        var holstered = sourceStack.ContainerId != 0;
         var isStackedThrow = sourceStack.Quantity > 1;
         if (!hero.Belongings.TryDetachForGround(itemId, 1, () => dungeon.AllocateItemId(runId), out var thrown, keepPlaceholder: true) || thrown is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "无法取出投掷物品。");
@@ -1442,7 +1449,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         // 原版 MissileWeapon.decrementDurability（受神射之戒 1.25^bonus 耐久加成减免消耗）
-        var durPerUse = EquipmentRules.MissileWear(def, thrown.Level, hero.Belongings);
+        var durPerUse = EquipmentRules.MissileWear(def, thrown.Level, hero.Belongings, holstered);
         var survived = true;
         if (durPerUse > 0f)
         {

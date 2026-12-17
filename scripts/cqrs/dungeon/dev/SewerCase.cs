@@ -39,15 +39,14 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
 
     public string ToJson() => JsonSerializer.Serialize(this, Options);
 
-    private static readonly Lazy<Dictionary<string, bool>> Catalog = new(() =>
+    private static readonly Lazy<HashSet<string>> Catalog = new(() =>
     {
         using var stream = typeof(SewerCase).Assembly.GetManifestResourceStream("SewerLab.Catalog")
             ?? throw new InvalidOperationException("Missing P1-02 catalog.");
         using var catalog = JsonDocument.Parse(stream);
-        var mapped = catalog.RootElement.GetProperty("csharp_definition_mappings").EnumerateArray()
-            .Select(row => row.GetProperty("id").GetString()!).ToHashSet(StringComparer.Ordinal);
+        // P1-02 的映射只记录冻结时点，当前支持范围取清单与运行时定义的交集。
         return catalog.RootElement.GetProperty("playable_entries").EnumerateArray()
-            .ToDictionary(row => row.GetProperty("id").GetString()!, row => mapped.Contains(row.GetProperty("id").GetString()!));
+            .Select(row => row.GetProperty("id").GetString()!).ToHashSet(StringComparer.Ordinal);
     });
 
     internal void Validate()
@@ -66,9 +65,9 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
                 throw new ArgumentException("Missing item ID.");
             return;
         }
-        if (!Catalog.Value.TryGetValue(Id, out var mapped))
+        if (!Catalog.Value.Contains(Id))
             throw new ArgumentException($"Unknown catalog ID: {Id}.");
-        if (!mapped || !ItemCatalog.TryGet(Id, out var def))
+        if (!ItemCatalog.TryGet(Id, out var def))
             throw new NotSupportedException($"Unimplemented catalog ID: {Id}.");
         if (Placement == "equipped" && def.Category is not (ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Ring) ||
             Quantity is < 1 or > 999 || Quantity > 1 && !def.Stackable ||

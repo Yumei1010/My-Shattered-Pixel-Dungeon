@@ -22,8 +22,8 @@ public sealed class HeroBelongingsState
     public HeroQuickSlotsState QuickSlots { get; } = new();
     public IReadOnlyList<ItemInstance> Backpack => _backpack;
     public IReadOnlySet<string> IdentifiedTypes => Identification.KnownTypes;
-    public int UsedSlots => _backpack.Count;
-    public bool IsBackpackFull => _backpack.Count >= BackpackCapacity;
+    public int UsedSlots => _backpack.Count(UsesRootSlot);
+    public bool IsBackpackFull => UsedSlots >= BackpackCapacity;
 
     public void InitializeStarterLoadout(
         string heroClassId,
@@ -181,53 +181,109 @@ public sealed class HeroBelongingsState
         return newlyLearned;
     }
 
-    public bool CanCollect(ItemInstance candidate)
+    public const int BagCapacity = 19;
+
+    private static bool Fits(string bag, ItemCategory category) => bag switch
     {
-        ArgumentNullException.ThrowIfNull(candidate);
-        if (candidate.Quantity <= 0)
-            return false;
+        ItemDefinitionId.VelvetPouch => category == ItemCategory.Seed,
+        ItemDefinitionId.PotionBandolier => category is ItemCategory.Potion or ItemCategory.Waterskin,
+        ItemDefinitionId.ScrollHolder => category == ItemCategory.Scroll,
+        ItemDefinitionId.MagicalHolster => category is ItemCategory.Wand or ItemCategory.MissileWeapon,
+        _ => false
+    };
 
-        if (candidate.Definition.Stackable)
+    private static bool UsesRootSlot(ItemInstance i) => i.ContainerId == 0 && i.Definition.Category != ItemCategory.Bag;
+
+    internal static bool ValidLayout(IReadOnlyList<ItemInstance> items)
+    {
+        var bags = items.Where(i => i.Definition.Category == ItemCategory.Bag).ToArray();
+        if (bags.Any(i => i.ContainerId != 0) || bags.DistinctBy(i => i.DefinitionId).Count() != bags.Length ||
+            items.Count(UsesRootSlot) > BackpackCapacity) return false;
+        foreach (var group in items.Where(i => i.ContainerId != 0).GroupBy(i => i.ContainerId))
         {
-            var effective = ApplyTypeKnowledgeView(candidate);
-            if (_backpack.Any(existing => existing.CanStackWith(effective)))
-                return true;
+            var bag = bags.FirstOrDefault(i => i.ItemId == group.Key);
+            if (bag == null || group.Count() > BagCapacity ||
+                group.Any(i => !Fits(bag.DefinitionId, i.Definition.Category))) return false;
         }
-
-        return _backpack.Count < BackpackCapacity;
+        return true;
     }
 
-    /// <summary>
-    /// 尝试收入背包：可堆叠同类优先合并（满包仍允许合法合并，ITEM-01）；不可堆叠且满包时返回 false 且不修改容器。
-    /// </summary>
-    public bool TryCollect(ItemInstance item)
+    private bool IdAvailable(int id) => id > 0 && !EnumerateAllOwned().Any(i => i.ItemId == id || i.Seal?.ItemId == id);
+
+    private bool HasRoom(int id) => id == 0 ? !IsBackpackFull : _backpack.Count(i => i.ContainerId == id) < BagCapacity;
+
+    // 预检与提交共用目标选择，袋满时仍可合并，否则回退到主包。
+    private bool PlanCollection(ItemInstance item, out int container, out ItemInstance? match)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (item.Quantity <= 0)
-            return false;
+        container = 0;
+        match = null;
+        if (item.Retired || item.ContainerId != 0 || item.Quantity <= 0 || !IdAvailable(item.ItemId) ||
+            !ItemCatalog.TryGet(item.DefinitionId, out var def) || (!def.Stackable && item.Quantity != 1) ||
+            item.Seal is { } seal && (seal.ItemId == item.ItemId || !IdAvailable(seal.ItemId))) return false;
+        if (def.Category == ItemCategory.Bag)
+            return FindFirstInBackpackByDefinition(item.DefinitionId) == null;
 
+        var effective = ApplyTypeKnowledgeView(item);
+        ItemInstance? Stack(int id) => _backpack.FirstOrDefault(i => i.ContainerId == id && i.CanStackWith(effective));
+        var bag = _backpack.FirstOrDefault(i => Fits(i.DefinitionId, def.Category));
+        if (bag != null && ((match = Stack(bag.ItemId)) != null || HasRoom(bag.ItemId)))
+            container = bag.ItemId;
+        else
+            match = Stack(0);
+        return match == null ? HasRoom(container) : match.Quantity <= int.MaxValue - item.Quantity;
+    }
+
+    public bool CanCollect(ItemInstance candidate) => PlanCollection(candidate, out _, out _);
+
+    public bool TryCollect(ItemInstance item)
+    {
+        if (!PlanCollection(item, out var container, out var match)) return false;
         if (item.Definition.Category == ItemCategory.Wand && item.MaxCharges <= 0)
             item.InitializeMagicState();
-
         if (!item.Definition.Upgradable && IsTypeIdentified(item.DefinitionId))
             item.Identified = true;
-
-        if (item.Definition.Stackable)
+        if (match != null)
         {
-            var match = _backpack.FirstOrDefault(existing => existing.CanStackWith(item));
-            if (match is not null)
-            {
-                match.Quantity += item.Quantity;
-                QuickSlots.OnItemCollected(match);
-                return true;
-            }
+            match.MergeStack(item);
+            QuickSlots.OnItemCollected(match);
+            return true;
         }
-
-        if (_backpack.Count >= BackpackCapacity)
-            return false;
-
+        item.ContainerId = container;
         _backpack.Add(item);
+        if (item.Definition.Category == ItemCategory.Bag)
+            Organize(item);
         QuickSlots.OnItemCollected(item);
+        return true;
+    }
+
+    private void Organize(ItemInstance bag)
+    {
+        foreach (var item in _backpack)
+            if (UsesRootSlot(item) && Fits(bag.DefinitionId, item.Definition.Category) && HasRoom(bag.ItemId))
+                item.ContainerId = bag.ItemId;
+    }
+
+    public bool TryTransfer(int itemId, int targetId)
+    {
+        if (FindInBackpack(itemId) is not { } item || item.Definition.Category == ItemCategory.Bag ||
+            item.ContainerId == targetId) return false;
+        if (targetId != 0 && (FindInBackpack(targetId) is not { } bag || !Fits(bag.DefinitionId, item.Definition.Category)))
+            return false;
+        var match = _backpack.FirstOrDefault(i => i.ContainerId == targetId && i.CanStackWith(item));
+        if (match != null)
+        {
+            if (match.Quantity > int.MaxValue - item.Quantity) return false;
+            var slot = QuickSlots.FindSlotForItem(itemId);
+            _backpack.Remove(item);
+            match.MergeStack(item);
+            QuickSlots.OnItemRemoved(item, false);
+            if (slot >= 0 && QuickSlots.FindSlotForItem(match.ItemId) < 0)
+                QuickSlots.BindItem(slot, match);
+            return true;
+        }
+        if (!HasRoom(targetId)) return false;
+        item.ContainerId = targetId;
         return true;
     }
 
@@ -290,13 +346,14 @@ public sealed class HeroBelongingsState
             return false;
 
         var existing = _backpack[index];
-        if (quantity > existing.Quantity)
+        if (existing.Definition.Category == ItemCategory.Bag || quantity > existing.Quantity)
             return false;
 
         if (quantity == existing.Quantity)
         {
             _backpack.RemoveAt(index);
             QuickSlots.OnItemRemoved(existing, convertToPlaceholderOnEmpty);
+            existing.ContainerId = 0;
             detached = existing;
             return true;
         }
@@ -304,8 +361,12 @@ public sealed class HeroBelongingsState
         if (!existing.Definition.Stackable)
             return false;
 
+        var id = allocateItemId();
+        if (!IdAvailable(id)) return false;
+        detached = existing.CloneWithNewId(id, quantity);
+        if (existing.Definition.Category == ItemCategory.MissileWeapon)
+            detached.Durability = EquipmentRules.MaxMissileDurability;
         existing.Quantity -= quantity;
-        detached = existing.CloneWithNewId(allocateItemId(), quantity);
         return true;
     }
 
@@ -317,6 +378,7 @@ public sealed class HeroBelongingsState
             return false;
 
         var item = _backpack[index];
+        if (item.Definition.Category == ItemCategory.Bag) return false;
         consumedDefinition = item;
         if (item.Quantity > 1)
         {
@@ -325,6 +387,8 @@ public sealed class HeroBelongingsState
         else
         {
             _backpack.RemoveAt(index);
+            item.ContainerId = 0;
+            item.Retired = true;
             QuickSlots.OnItemRemoved(item, convertStackableToPlaceholder: true);
         }
         return true;
@@ -466,7 +530,7 @@ public sealed class HeroBelongingsState
             errorZh = $"_{EquippedWeapon.FormatDisplayNameZh(Identification)}_ 带有诅咒，无法卸下！";
             return false;
         }
-        if (_backpack.Count >= BackpackCapacity)
+        if (IsBackpackFull)
         {
             errorZh = "背包已满，无法卸下当前武器。";
             return false;
@@ -492,7 +556,7 @@ public sealed class HeroBelongingsState
             errorZh = $"_{EquippedArmor.FormatDisplayNameZh(Identification)}_ 带有诅咒，无法脱下！";
             return false;
         }
-        if (_backpack.Count >= BackpackCapacity)
+        if (IsBackpackFull)
         {
             errorZh = "背包已满，无法脱下当前护甲。";
             return false;
@@ -525,7 +589,7 @@ public sealed class HeroBelongingsState
             errorZh = $"_{current.FormatDisplayNameZh(Identification)}_ 带有诅咒，无法摘下！";
             return false;
         }
-        if (_backpack.Count >= BackpackCapacity)
+        if (IsBackpackFull)
         {
             errorZh = "背包已满，无法摘下当前戒指。";
             return false;

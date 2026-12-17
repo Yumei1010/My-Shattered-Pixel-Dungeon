@@ -489,7 +489,7 @@ public sealed class DungeonModel : AbstractModel
             var missileLevel = Math.Max(0, effectiveLevel + sharpBonus);
             var min = EquipmentRules.ComputeMissileMin(def, missileLevel);
             var max = EquipmentRules.ComputeMissileMax(def, missileLevel);
-            float wear = EquipmentRules.MissileWear(def, effectiveLevel, belongings);
+            float wear = EquipmentRules.MissileWear(def, effectiveLevel, belongings, item.ContainerId != 0);
             int Uses(float durability) => wear > 0 ? (int)MathF.Ceiling(durability / wear) : 0;
             stats = new(def.Tier, min, max,
                 EquipmentRules.ComputeMissileExcessStrBonusMax(def, missileLevel, hero.EffectiveStrength),
@@ -554,7 +554,7 @@ public sealed class DungeonModel : AbstractModel
             def.Category == ItemCategory.Wand,
             defaultThrow,
             aimFlags,
-            stats, item.Seal, item.Glyph);
+            stats, item.Seal, item.Glyph, item.ContainerId);
     }
 
     private static ImmutableArray<QuickSlotSnapshot> BuildQuickSlotSnapshots(HeroState hero)

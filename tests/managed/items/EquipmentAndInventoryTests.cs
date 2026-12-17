@@ -41,6 +41,115 @@ public sealed class EquipmentAndInventoryTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(ItemDefinitionId.VelvetPouch, ItemDefinitionId.SeedFirebloom)]
+    [InlineData(ItemDefinitionId.PotionBandolier, ItemDefinitionId.PotionStrength)]
+    [InlineData(ItemDefinitionId.ScrollHolder, ItemDefinitionId.ScrollUpgrade)]
+    [InlineData(ItemDefinitionId.MagicalHolster, ItemDefinitionId.ThrowingStone)]
+    public void P301_AutoSortSplitTransferAndStaleReferences(string bagId, string definition)
+    {
+        var gear = new HeroBelongingsState();
+        var stack = new ItemInstance { ItemId = 1, DefinitionId = definition, Quantity = 4 };
+        Assert.True(gear.TryCollect(stack));
+        gear.QuickSlots.BindItem(3, stack);
+        Assert.True(gear.TryCollect(new ItemInstance { ItemId = 2, DefinitionId = bagId }));
+        Assert.Equal(2, stack.ContainerId);
+        Assert.Equal(0, gear.UsedSlots);
+        Assert.False(gear.TryCollect(stack));
+        Assert.False(gear.TryTransfer(1, 99));
+        Assert.False(gear.TryTransfer(2, 2));
+        Assert.False(gear.TryConsumeOneFromBackpack(2, out _));
+        Assert.False(gear.TrySplitOrRemoveFromBackpack(1, 2, () => 2, out _));
+        Assert.Equal(4, stack.Quantity);
+        Assert.True(gear.TryTransfer(1, 0));
+        Assert.True(gear.TryTransfer(1, 2));
+        Assert.True(gear.TryDetachForGround(1, 2, () => 3, out var part));
+        Assert.Equal(0, part!.ContainerId);
+        Assert.Equal(2, stack.Quantity);
+        Assert.True(gear.TryCollect(part));
+        Assert.False(gear.TryCollect(part));
+        Assert.Equal(4, stack.Quantity);
+        Assert.Equal(3, gear.QuickSlots.FindSlotForItem(1));
+        for (int i = 0; i < 4; i++) Assert.True(gear.TryConsumeOneFromBackpack(1, out _));
+        Assert.False(gear.TryCollect(stack));
+        Assert.False(gear.TryTransfer(1, 0));
+        Assert.Equal(QuickSlotBindingKind.Placeholder, gear.QuickSlots.GetSlot(3).Kind);
+        Assert.True(gear.TryCollect(new ItemInstance { ItemId = 4, DefinitionId = definition }));
+        Assert.Equal(3, gear.QuickSlots.FindSlotForItem(4));
+    }
+
+    [Fact]
+    public void P301_MergingIntoBoundStackCannotDuplicateItsBinding()
+    {
+        var gear = new HeroBelongingsState();
+        ItemInstance Stone(int id, int level) => new() { ItemId = id, DefinitionId = ItemDefinitionId.ThrowingStone, Level = level };
+        var a = Stone(1, 0);
+        var b = Stone(2, 1);
+        Assert.True(gear.TryCollect(a));
+        Assert.True(gear.TryCollect(b));
+        gear.QuickSlots.BindItem(0, a);
+        gear.QuickSlots.BindItem(1, b);
+        Assert.True(gear.TryConsumeOneFromBackpack(1, out _));
+        Assert.True(gear.TryCollect(Stone(3, 1)));
+        Assert.Single(gear.QuickSlots.Slots, s => s.ItemId == 2);
+        Assert.Equal(1, gear.QuickSlots.FindSlotForItem(2));
+        Assert.True(gear.TryCollect(Stone(4, 0)));
+        Assert.Equal(0, gear.QuickSlots.FindSlotForItem(4));
+    }
+
+    [Fact]
+    public void P301_TransferMergesWornMissilesAndRebindsQuickSlot()
+    {
+        var gear = new HeroBelongingsState();
+        var stack = new ItemInstance { ItemId = 2, DefinitionId = ItemDefinitionId.ThrowingStone, Quantity = 3, Durability = 40 };
+        Assert.True(gear.TryCollect(new ItemInstance { ItemId = 1, DefinitionId = ItemDefinitionId.MagicalHolster }));
+        Assert.True(gear.TryCollect(stack));
+        gear.QuickSlots.BindItem(4, stack);
+        Assert.True(gear.TryDetachForGround(2, 1, () => 3, out var single));
+        Assert.Equal(100f, single!.Durability);
+        Assert.Equal(40f, stack.Durability);
+        Assert.True(gear.TryTransfer(2, 0));
+        single.Durability = 80;
+        Assert.True(gear.TryCollect(single));
+        Assert.True(gear.TryTransfer(2, 1));
+        Assert.Null(gear.FindInBackpack(2));
+        Assert.Equal(4, gear.QuickSlots.FindSlotForItem(3));
+        Assert.Equal(3, single.Quantity);
+        Assert.Equal(20f, single.Durability);
+        Assert.False(gear.TryCollect(stack));
+    }
+
+    [Fact]
+    public void P301_FullContainersMergeFallbackAndAtomicFailure()
+    {
+        var gear = new HeroBelongingsState();
+        ItemInstance New(int id, string def) => new() { ItemId = id, DefinitionId = def };
+        Assert.True(gear.TryCollect(New(1, ItemDefinitionId.MagicalHolster)));
+        var stone = New(2, ItemDefinitionId.ThrowingStone);
+        Assert.True(gear.TryCollect(stone));
+        for (int i = 3; i <= 20; i++) Assert.True(gear.TryCollect(New(i, ItemDefinitionId.WandMagicMissile)));
+        Assert.Equal(19, gear.Backpack.Count(i => i.ContainerId == 1));
+        Assert.True(gear.TryCollect(New(21, ItemDefinitionId.WandMagicMissile)));
+        Assert.False(gear.TryTransfer(21, 1));
+        for (int i = 22; i <= 40; i++) Assert.True(gear.TryCollect(New(i, ItemDefinitionId.Shortsword)));
+        Assert.False(gear.TryTransfer(2, 0));
+        Assert.Equal(1, stone.ContainerId);
+        var wand = New(41, ItemDefinitionId.WandMagicMissile);
+        Assert.False(gear.CanCollect(wand));
+        Assert.False(gear.TryCollect(wand));
+        Assert.Equal(0, wand.MaxCharges);
+        Assert.True(gear.TryCollect(New(42, ItemDefinitionId.ThrowingStone)));
+        Assert.Equal(2, stone.Quantity);
+        Assert.True(gear.TryCollect(New(43, ItemDefinitionId.ScrollHolder)));
+        Assert.True(gear.TryCollect(New(44, ItemDefinitionId.ScrollUpgrade)));
+        Assert.False(gear.TryTransfer(44, 1));
+        Assert.Equal(43, gear.FindInBackpack(44)!.ContainerId);
+        Assert.True(EquipmentRules.MissileWear(stone.Definition, 0, gear, true) <
+                    EquipmentRules.MissileWear(stone.Definition, 0, gear));
+        Assert.True(WandAndRingRules.ComputeWandChargeGainPerTurn(0, 3, true, 1, false, true) >
+                    WandAndRingRules.ComputeWandChargeGainPerTurn(0, 3, true, 1, false));
+    }
+
     [Fact]
     public void EquipmentRules_StrReqCurveWeaponStatsArmorDrAndEncumbrance_MatchUpstreamV403()
     {
@@ -174,7 +283,8 @@ public sealed class EquipmentAndInventoryTests : IDisposable
             var remainingSword = Assert.Single(floor.Items, i => i.ItemId == groundSwordId);
             Assert.Equal(ItemDefinitionId.Sword, remainingSword.DefinitionId);
             Assert.Equal(1, remainingSword.Level);
-            Assert.Equal(HeroBelongingsState.BackpackCapacity, latest!.Hero.Backpack.Length);
+            Assert.Equal(HeroBelongingsState.BackpackCapacity, latest!.Hero.UsedBackpackSlots);
+            Assert.Single(latest.Hero.Backpack, i => i.Category == ItemCategory.Bag);
         }
         finally
         {
@@ -264,7 +374,7 @@ public sealed class EquipmentAndInventoryTests : IDisposable
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Drop(originalRationId, 2)));
             Assert.Equal(0, hero.Rations);
             Assert.Null(hero.Belongings.FindInBackpack(originalRationId));
-            Assert.Equal(5, floor.Items.Where(i => i.Cell == hero.Cell && i.DefinitionId == ItemDefinitionId.Ration).Sum(i => i.Quantity));
+            Assert.Equal(5, Assert.Single(floor.Items, i => i.Cell == hero.Cell && i.DefinitionId == ItemDefinitionId.Ration).Quantity);
             AssertUniqueItemIdsEverywhere(dungeon);
 
             // 放入一件未鉴定且带诅咒的皮甲（隐藏等级 +0，STRReq=12）以及一张升级卷轴
@@ -347,7 +457,7 @@ public sealed class EquipmentAndInventoryTests : IDisposable
         int expectedWeaponId;
         int expectedArmorId;
         int expectedStrength;
-        int expectedBackpackCount;
+        int expectedBackpackCount, bagId, seedId;
         string savedJson;
 
         var archA = RunTestArchitecture.CreateWithProductionModule(store);
@@ -381,6 +491,17 @@ public sealed class EquipmentAndInventoryTests : IDisposable
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(savedRunId, RequestId.NewId()), HeroIntent.Equip(expectedArmorId)));
 
             expectedStrength = hero.Strength;
+            bagId = dungeon.AllocateItemId(savedRunId);
+            seedId = dungeon.AllocateItemId(savedRunId);
+            Assert.True(hero.Belongings.TryCollect(new ItemInstance { ItemId = bagId, DefinitionId = ItemDefinitionId.VelvetPouch }));
+            Assert.True(hero.Belongings.TryCollect(new ItemInstance { ItemId = seedId, DefinitionId = ItemDefinitionId.SeedFirebloom }));
+            async Task Transfer(int to) => await ctx.SendCommandAsync(new SubmitHeroIntentCommand(
+                RunRequestContext.Create(savedRunId, RequestId.NewId()), HeroIntent.Transfer(seedId, to)));
+            await Transfer(0);
+            Assert.Equal(0, hero.Belongings.FindInBackpack(seedId)!.ContainerId);
+            await Transfer(bagId);
+            await Transfer(expectedArmorId);
+            Assert.Equal(bagId, hero.Belongings.FindInBackpack(seedId)!.ContainerId);
             expectedBackpackCount = hero.Belongings.UsedSlots;
             Assert.Equal(11, expectedStrength);
 
@@ -418,7 +539,16 @@ public sealed class EquipmentAndInventoryTests : IDisposable
             Assert.Equal(2, heroSnap.WeaponReach);
             Assert.Equal(expectedArmorId, heroSnap.EquippedArmor!.ItemId);
             Assert.Equal(2, heroSnap.ArmorTier);
-            Assert.Equal(expectedBackpackCount, heroSnap.Backpack.Length);
+            Assert.Equal(expectedBackpackCount, heroSnap.UsedBackpackSlots);
+            Assert.Equal(bagId, heroSnap.Backpack.Single(i => i.ItemId == seedId).ContainerId);
+            Assert.Equal(19, heroSnap.Backpack.Single(i => i.ItemId == bagId).Capacity);
+            foreach (int invalid in new[] { seedId, expectedArmorId, -1, int.MaxValue })
+            {
+                var node = JsonNode.Parse(savedJson)!;
+                var items = node["dungeon"]!["hero"]!["backpack"]!.AsArray();
+                items.Single(i => i!["itemId"]!.GetValue<int>() == seedId)!["containerId"] = invalid;
+                Assert.False(RunSaveCodec.DeserializeAndValidate(node.ToJsonString()).Success);
+            }
         }
         finally
         {
@@ -442,7 +572,7 @@ public sealed class EquipmentAndInventoryTests : IDisposable
         var overflowBagNode = JsonNode.Parse(savedJson)!.AsObject();
         var bpArr = overflowBagNode["dungeon"]!["hero"]!["backpack"]!.AsArray();
         var syntheticId = 9000;
-        while (bpArr.Count <= HeroBelongingsState.BackpackCapacity)
+        while (bpArr.Count <= HeroBelongingsState.BackpackCapacity + 2)
         {
             bpArr.Add(new JsonObject
             {
