@@ -152,7 +152,11 @@ public static class BuffRules
 
     public static void ApplyBleeding(List<ActorBuffState> buffs, float intensity, IRandomStream rng)
     {
-        var rolled = rng.NormalFloat(intensity * 0.5f, intensity);
+        SetBleeding(buffs, rng.NormalFloat(intensity * 0.5f, intensity));
+    }
+
+    public static void SetBleeding(List<ActorBuffState> buffs, float rolled)
+    {
         if (rolled <= 0f)
             return;
         var existing = buffs.FirstOrDefault(b => b.Kind == BuffKind.Bleeding);
@@ -412,6 +416,7 @@ public static class BuffRules
 
             case BuffKind.Haste:
             case BuffKind.Invisibility:
+            case BuffKind.ShurikenCooldown:
             case BuffKind.Cripple:
             case BuffKind.Levitation:
             case BuffKind.MindVision:
@@ -445,6 +450,7 @@ public static class BuffRules
         BuffKind.Haste => "haste",
         BuffKind.Invisibility => "invisibility",
         BuffKind.Cripple => "cripple",
+        BuffKind.ShurikenCooldown => "shuriken_cooldown",
         BuffKind.Levitation => "levitation",
         BuffKind.MindVision => "mind_vision",
         BuffKind.BlobImmunity => "blob_immunity",
@@ -471,6 +477,7 @@ public static class BuffRules
             case "ooze": kind = BuffKind.Ooze; return true;
             case "haste": kind = BuffKind.Haste; return true;
             case "invisibility": kind = BuffKind.Invisibility; return true;
+            case "shuriken_cooldown": kind = BuffKind.ShurikenCooldown; return true;
             case "cripple": kind = BuffKind.Cripple; return true;
             case "levitation": kind = BuffKind.Levitation; return true;
             case "mind_vision": kind = BuffKind.MindVision; return true;

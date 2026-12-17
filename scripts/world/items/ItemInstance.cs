@@ -66,6 +66,18 @@ public sealed class ItemInstance
         }
     }
 
+    // 每堆只有一枚可以有损耗。拆分投出时消耗母堆的耐久，损坏时销毁飞出的那枚。
+    public bool ApplyMissileWear(ItemInstance? parent, float wear)
+    {
+        if (wear <= 0) return true;
+        var owner = parent ?? this;
+        owner.Durability -= wear;
+        if (owner.Durability > 0) return true;
+        Durability = 0;
+        if (parent != null) parent.Durability = EquipmentRules.MaxMissileDurability;
+        return false;
+    }
+
     internal void MergeStack(ItemInstance source)
     {
         Quantity = checked(Quantity + source.Quantity);

@@ -17,7 +17,7 @@ public readonly record struct CombatAttackOutcome(bool Hit, bool Surprise, int D
 
 public readonly record struct AttackRoll(float Accuracy, int Min, int Max,
     float Multiplier = 1, bool Hero = false, bool Surprise = false, bool Invisible = false,
-    int ExcessStrength = 0, float SurpriseFloor = 0.5f);
+    int ExcessStrength = 0, float SurpriseFloor = 0f);
 
 public readonly record struct DefenseRoll(float Evasion, int DrMax,
     float Multiplier = 1, int DrMin = 0, int ArmorPenalty = 0,
@@ -76,7 +76,7 @@ public static class CombatRules
         }
 
         var minDamage = attack.Min;
-        if (attack.Surprise && attack.SurpriseFloor > 0.5f)
+        if (attack.Surprise && attack.SurpriseFloor > 0f)
             minDamage += (int)MathF.Floor((attack.Max - minDamage) * attack.SurpriseFloor + 0.5f);
         var raw = DamageRoll(minDamage, Math.Max(minDamage, attack.Max));
         if (attack.ExcessStrength > 0) raw += DamageRoll(0, attack.ExcessStrength);

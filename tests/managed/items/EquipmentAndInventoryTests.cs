@@ -1,3 +1,4 @@
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using System.Text.Json.Nodes;
 using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
@@ -704,8 +705,10 @@ public sealed class EquipmentAndInventoryTests : IDisposable
         Assert.Equal(SaveErrorCode.ValidationFailed, overflowRes.ErrorCode);
     }
 
-    [Fact]
-    public async Task Gameplay_SpearReach2Attack_AndIdentifyRejectsAlreadyIdentifiedItem()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Gameplay_SpearReach2Attack_AndIdentifyRejectsAlreadyIdentifiedItem(bool blockedLine)
     {
         var arch = RunTestArchitecture.CreateWithProductionModule();
         await arch.InitializeAsync();
@@ -766,6 +769,12 @@ public sealed class EquipmentAndInventoryTests : IDisposable
             floor.Terrain[dist2Cell] = TerrainType.Empty;
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Wait()));
             Assert.True(floor.Visibility.IsVisible(dist2Cell));
+            if (blockedLine)
+            {
+                // 保留可见性，隔离射程计算。直线受阻，仍能沿对角线两步到达。
+                floor.Terrain[midCell] = TerrainType.Wall;
+                floor.Terrain[midCell + floor.Size.Width] = TerrainType.Empty;
+            }
 
             var mob = floor.Mobs.Values.First(m => m.IsAlive);
             mob.Cell = dist2Cell;
@@ -786,6 +795,69 @@ public sealed class EquipmentAndInventoryTests : IDisposable
         {
             await arch.DestroyAsync();
         }
+    }
+
+    [Theory]
+    [InlineData("bolas", BuffKind.Cripple)]
+    [InlineData("tomahawk", BuffKind.Bleeding)]
+    [InlineData("shuriken", BuffKind.ShurikenCooldown)]
+    public async Task P302_MissileHitAndCooldown(string id, BuffKind effect)
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        var arch = RunTestArchitecture.CreateWithProductionModule(store);
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 301004L));
+            var run = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(run, RequestId.NewId());
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var hero = dungeon.Hero!;
+            var floor = dungeon.CurrentFloor;
+            hero.Strength = 20;
+            var stack = ItemInstance.Create(dungeon.AllocateItemId(run), id, 2, 1, true, false);
+            Assert.True(hero.Belongings.TryCollect(stack));
+            var mob = floor.Mobs.Values.First(m => m.IsAlive);
+            mob.Cell = hero.Cell + 1;
+            floor.Terrain[mob.Cell] = TerrainType.Empty;
+            mob.Hp = mob.MaxHp = 100;
+            mob.AiState = MobAiState.Sleeping;
+            mob.SawHeroLastTurn = false;
+            var clock = ctx.GetModel<SimulationModel>()!;
+            var before = clock.Now;
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), HeroIntent.Throw(stack.ItemId, mob.Cell)));
+            Assert.Equal(1, stack.Quantity);
+            Assert.True(stack.Durability < 100);
+            Assert.Equal(id, Assert.Single(mob.StuckMissiles).DefinitionId);
+            Assert.True(mob.Hp < 100);
+            if (effect == BuffKind.ShurikenCooldown)
+            {
+                Assert.Equal(before, clock.Now);
+                Assert.Equal(19f, BuffRules.GetBuff(hero.Buffs, effect)!.Remaining);
+                await ctx.SendCommandAsync(new SaveActiveRunCommand(Request()));
+                await arch.DestroyAsync();
+                arch = RunTestArchitecture.CreateWithProductionModule(store);
+                await arch.InitializeAsync();
+                var next = arch.Context;
+                RunLoadCompletedEvent? loaded = null;
+                next.RegisterEvent<RunLoadCompletedEvent>(e => loaded = e);
+                await next.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId()));
+                Assert.True(loaded!.Success, loaded.DiagnosticMessage);
+                var saved = next.GetModel<DungeonModel>()!;
+                var restored = saved.Hero!;
+                Assert.NotSame(hero, restored);
+                Assert.Equal(id, Assert.Single(saved.CurrentFloor.Mobs[mob.ActorId].StuckMissiles).DefinitionId);
+                Assert.Equal(19f, BuffRules.GetBuff(restored.Buffs, effect)!.Remaining);
+                Assert.Equal(stack.Durability, restored.Belongings.FindInBackpack(stack.ItemId)!.Durability);
+                var request = RunRequestContext.Create(next.GetModel<RunModel>()!.CurrentRunId!.Value, RequestId.NewId());
+                await next.SendCommandAsync(new SubmitHeroIntentCommand(request, HeroIntent.Throw(stack.ItemId, mob.Cell)));
+                Assert.Equal(before + 1f, next.GetModel<SimulationModel>()!.Now);
+            }
+            else Assert.True(BuffRules.HasBuff(mob.Buffs, effect));
+        }
+        finally { await arch.DestroyAsync(); }
     }
 
     private static void AssertUniqueItemIdsEverywhere(DungeonModel dungeon)

@@ -410,9 +410,8 @@ public sealed partial class DungeonGameplaySystem
         if (weaponDef is not null && weaponDef.DefenseBonus > 0)
         {
             var enc = EquipmentRules.ComputeWeaponEncumbrance(weaponDef, weaponLvl, hero.EffectiveStrength);
-            var bonus = Math.Max(0, weaponDef.DefenseBonus - 2 * enc);
-            if (bonus > 0)
-                dr += rng.NormalIntRange(0, bonus);
+            var bonus = EquipmentRules.ComputeWeaponDefense(weaponDef, weaponLvl);
+            dr += Math.Max(0, rng.NormalIntRange(0, bonus) - 2 * enc);
         }
 
         return dr;

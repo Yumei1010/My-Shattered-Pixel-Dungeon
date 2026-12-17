@@ -469,7 +469,7 @@ public sealed class DungeonModel : AbstractModel
             var min = EquipmentRules.ComputeWeaponMin(def, effectiveLevel);
             var max = EquipmentRules.ComputeWeaponMax(def, effectiveLevel);
             stats = new(def.Tier, min, max);
-            var extra = def.Reach > 1 ? $" · 射程 {def.Reach}" : (def.DelayFactor < 1f ? " · 极速" : (def.DefenseBonus > 0 ? $" · 防御 +{def.DefenseBonus}" : string.Empty));
+            var extra = def.Reach > 1 ? $" · 射程 {def.Reach}" : (def.DelayFactor < 1f ? " · 极速" : (def.DefenseBonus > 0 ? $" · 防御 +{EquipmentRules.ComputeWeaponDefense(def, effectiveLevel)}" : string.Empty));
             statSummary = item.Identified
                 ? $"伤害 {min}–{max} · 力量需求 {strReq}{extra}"
                 : $"未鉴定（基础伤害 {min}–{max} · 力量需求 {strReq}）";
@@ -487,12 +487,11 @@ public sealed class DungeonModel : AbstractModel
         {
             var sharpBonus = WandAndRingRules.ComputeSharpshootingLevelBonus(belongings);
             var missileLevel = Math.Max(0, effectiveLevel + sharpBonus);
-            var min = EquipmentRules.ComputeMissileMin(def, missileLevel);
-            var max = EquipmentRules.ComputeMissileMax(def, missileLevel);
+            var (min, max) = EquipmentRules.MissileDamage(def, missileLevel, hero.EquippedWeapon);
             float wear = EquipmentRules.MissileWear(def, effectiveLevel, belongings, item.ContainerId != 0);
             int Uses(float durability) => wear > 0 ? (int)MathF.Ceiling(durability / wear) : 0;
             stats = new(def.Tier, min, max,
-                EquipmentRules.ComputeMissileExcessStrBonusMax(def, missileLevel, hero.EffectiveStrength),
+                EquipmentRules.ComputeMissileExcessStrBonusMax(def, effectiveLevel, hero.EffectiveStrength),
                 Uses(item.Durability), Uses(EquipmentRules.MaxMissileDurability));
             var durPct = (int)MathF.Round(Math.Clamp(item.Durability, 0f, 100f));
             var durText = wear <= 0f ? "无限耐久" : $"耐久 {durPct}%";
@@ -709,6 +708,7 @@ public sealed class DungeonModel : AbstractModel
                 BuffKind.Blindness => $"双目失明（剩余 {turns} 回合），视野缩减至周身 1 格。",
                 BuffKind.Terror => $"极度恐惧（剩余 {turns} 回合），被迫远离威胁源。",
                 BuffKind.MagicCharge => $"魔力强化（剩余 {turns} 回合），低级法杖可共享 +{b.FlatPerTick} 施法等级。",
+                BuffKind.ShurikenCooldown => $"手里剑按正常攻速投掷（剩余 {turns} 回合）。",
                 BuffKind.Bless => $"神圣祝福（剩余 {turns} 回合），命中率与闪避率提升 25%。",
                 _ => b.NameZh
             };

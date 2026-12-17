@@ -180,3 +180,7 @@ P1-06 沿用上述版本、版权和许可。[受控放置](../scripts/world/gen
 ## P3-01 物品与容器
 
 [背包与专用袋](../scripts/world/items/HeroBelongingsState.cs)、[堆叠](../scripts/world/items/ItemInstance.cs)及枪套加成对照 Shattered Pixel Dungeon 4.0.3（`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`）的 Belongings.Backpack、Item、items/bags、MissileWeapon、Wand 和 QuickSlot。ItemSpriteSheet 的 HOLDER、BANDOLIER、HOLSTER 复用现有图集。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。
+
+## P3-02 常规装备与投掷物基础规则
+
+[定义](../scripts/world/items/ItemCatalog.cs)、[数值规则](../scripts/world/items/EquipmentRules.cs)和[战斗结算](../scripts/system/dungeon/DungeonGameplaySystem.cs)对照 Shattered Pixel Dungeon 4.0.3（`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`）的 items/KindOfWeapon、items/weapon/melee、items/quest/Pickaxe、items/weapon/missiles、items/bags/MagicalHolster、actors/hero/Hero 和 actors/buffs/Cripple。新增条目的名称、说明和图集区域取自已有 [简中文案](../resource/localization/zhs/items.json)和[物品图集索引](../resource/catalog/shattered_item_art.json)。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。

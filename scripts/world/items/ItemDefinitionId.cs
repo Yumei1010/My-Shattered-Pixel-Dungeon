@@ -22,7 +22,7 @@ public enum ItemCategory
 /// <summary>
 /// 稳定的业务物品定义 ID（不依赖 C# 类名或 Godot UID，供规则、快照与存档共用）。
 /// </summary>
-public static class ItemDefinitionId
+public static partial class ItemDefinitionId
 {
     // Tier 1 初始武器
     public const string WornShortsword = "worn_shortsword";

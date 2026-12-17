@@ -35,7 +35,10 @@ public static class EquipmentRules
     }
 
     public static int ComputeStrReq(ItemDefinition def, int level) =>
-        ComputeStrReq(def.Tier, level);
+        ComputeStrReq(def.Tier, level) + def.StrengthOffset;
+
+    public static int ComputeWeaponDefense(ItemDefinition def, int level) =>
+        Math.Max(0, def.DefenseBonus + level * def.DefensePerLevel);
 
     public static int ComputeWeaponMin(ItemDefinition def, int level)
     {
@@ -82,7 +85,7 @@ public static class EquipmentRules
     }
 
     public static bool CanWeaponSurpriseAttack(ItemDefinition? weaponDef, int level, int heroStrength) =>
-        ComputeWeaponEncumbrance(weaponDef, level, heroStrength) == 0;
+        weaponDef?.PreventsSurprise != true && ComputeWeaponEncumbrance(weaponDef, level, heroStrength) == 0;
 
     public static int ComputeArmorDrMax(ItemDefinition? armorDef, int level)
     {
@@ -139,10 +142,14 @@ public static class EquipmentRules
 
     public static int ComputeMissileMin(ItemDefinition def, int level)
     {
-        if (string.Equals(def.Id, ItemDefinitionId.Dart, StringComparison.Ordinal))
-            return 1;
         var lvl = Math.Max(0, level);
-        return 2 * def.Tier + lvl;
+        return def.Id switch
+        {
+            ItemDefinitionId.Dart => 1 + lvl,
+            ItemDefinitionId.Bolas => 4,
+            ItemDefinitionId.Tomahawk => 6 + lvl,
+            _ => 2 * def.Tier + lvl
+        };
     }
 
     public static int ComputeMissileMax(ItemDefinition def, int level)
@@ -151,6 +158,13 @@ public static class EquipmentRules
         if (def.CustomMaxBase is { } customBase && def.CustomMaxPerLevel is { } customStep)
             return customBase + lvl * customStep;
         return 5 * def.Tier + def.Tier * lvl;
+    }
+
+    public static (int Min, int Max) MissileDamage(ItemDefinition def, int level, ItemInstance? weapon)
+    {
+        if (def.Id == ItemDefinitionId.Dart && weapon is { DefinitionId: ItemDefinitionId.Crossbow })
+            return (Math.Max(0, 4 + weapon.Level + level), Math.Max(0, 12 + 3 * weapon.Level + 2 * level));
+        return (ComputeMissileMin(def, level), ComputeMissileMax(def, level));
     }
 
     public static int ComputeMissileEncumbrance(ItemDefinition def, int level, int heroStrength) =>
@@ -180,20 +194,20 @@ public static class EquipmentRules
         ComputeMissileEncumbrance(def, level, heroStrength) == 0;
 
     public static float MissileWear(ItemDefinition def, int level, HeroBelongingsState belongings, bool holstered = false) =>
-        ComputeMissileDurabilityPerUse(def, level, holstered) /
-        MathF.Max(0.25f, WandAndRingRules.ComputeSharpshootingDurabilityMultiplier(belongings));
+        ComputeMissileDurabilityPerUse(def, level, holstered,
+            WandAndRingRules.ComputeSharpshootingDurabilityMultiplier(belongings));
 
     /// <summary>
     /// 原版 MissileWeapon.durabilityPerUse：baseUses * 1.5^lvl，>= 100 时为无限耐久（0），否则 100/round(usages) + 0.001f。
     /// </summary>
-    public static float ComputeMissileDurabilityPerUse(ItemDefinition def, int level, bool holstered = false)
+    public static float ComputeMissileDurabilityPerUse(ItemDefinition def, int level, bool holstered = false, float ringMultiplier = 1f)
     {
         if (def.BaseUses <= 0)
             return 0f;
-        var usages = def.BaseUses * (holstered ? 1.2f : 1f) * MathF.Pow(1.5f, Math.Max(0, level));
+        var usages = def.BaseUses * (float)Math.Pow(1.5, level) * (holstered ? 1.2f : 1f) * ringMultiplier;
         if (usages >= MaxMissileDurability)
             return 0f;
-        var rounded = MathF.Max(1f, MathF.Round(usages));
+        var rounded = MathF.Max(1f, MathF.Floor(usages + 0.5f));
         return (MaxMissileDurability / rounded) + 0.001f;
     }
 }

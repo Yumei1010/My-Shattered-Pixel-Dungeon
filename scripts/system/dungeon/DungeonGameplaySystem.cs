@@ -424,15 +424,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     return (true, 1.0f, false, null, null);
                 }
 
-                // 若点击射程内的可见敌人（例如长矛 Reach=2），通过 Ballistica 校验路径无硬墙/关门阻挡后直接近战攻击！
+                // KindOfWeapon.canReach 允许绕过障碍，只限制最短步数。
                 var rangedMob = FindAliveMobAt(floor, intent.TargetCell);
                 if (rangedMob is not null
                     && floor.Visibility.IsVisible(intent.TargetCell)
                     && ChebyshevDistance(floor.Size, hero.Cell, intent.TargetCell) <= hero.WeaponReach)
                 {
-                    var occupied = BuildOccupiedMobMask(floor);
-                    var reachTrace = Ballistica.Cast(floor.Size, floor.Terrain, occupied, hero.Cell, intent.TargetCell, BallisticaFlags.Projectile);
-                    if (reachTrace.CollisionPos == intent.TargetCell)
+                    if (hero.WeaponReach == 1 || CanReach(floor, hero.Cell, intent.TargetCell, hero.WeaponReach))
                         return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng, intent.TargetCell, feedback);
                 }
 
@@ -691,7 +689,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                       * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings);
         var effectiveAtk = Math.Max(1, MathF.Floor(hero.AttackSkill * accMult + 0.5f));
         var excessStrMax = EquipmentRules.ComputeWeaponExcessStrBonusMax(weaponDef, weaponLvl, hero.EffectiveStrength);
-        var surpriseFloor = weaponDef?.SurpriseDamageFloorRatio ?? 0.5f;
+        var surpriseFloor = weaponDef?.SurpriseDamageFloorRatio ?? 0f;
         var effectiveMobDef = MobDefense(mob);
 
         var outcome = CombatRules.RollAttack(rng,
@@ -1322,6 +1320,18 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         var parentStack = isStackedThrow ? sourceStack : null;
         var def = thrown.Definition;
+        var throwDelay = EquipmentRules.ThrowTime;
+        if (def.Id == ItemDefinitionId.Shuriken && !BuffRules.HasBuff(hero.Buffs, BuffKind.ShurikenCooldown))
+        {
+            throwDelay = 0f;
+            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.ShurikenCooldown, 19f);
+        }
+        else if (isMissile)
+        {
+            var speed = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
+            var delay = EquipmentRules.ComputeMissileDelayFactor(def, thrown.Level, hero.EffectiveStrength);
+            throwDelay = MathF.Max(0.20f, delay / MathF.Max(0.25f, speed));
+        }
         var heroPt = floor.Size.CellToPoint(hero.Cell);
         var hitPt = floor.Size.CellToPoint(hitCell);
         if (hitPt.X < heroPt.X) hero.FacingLeft = true;
@@ -1335,7 +1345,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             PlaceLooseItem(floor, thrown, hitCell);
             dungeon.AppendLog(runId, "投掷物落入了深渊。");
             dungeon.TouchMutation(runId);
-            return (true, EquipmentRules.ThrowTime, false, null, null);
+            return (true, throwDelay, false, null, null);
         }
 
         // 投掷药剂：落点玻璃瓶碎裂，触发有害/净化药剂 3x3 区域效果并鉴定有害药剂。
@@ -1348,7 +1358,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             ShatterPotionAtCell(runId, dungeon, floor, hero, actors, def.Id, hitCell, rng, feedback);
             if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
             dungeon.TouchMutation(runId);
-            return (true, EquipmentRules.ThrowTime, false, null, null);
+            return (true, throwDelay, false, null, null);
         }
 
         // 投掷种子：在落点种下对应植物（若落点已有生物则立即触发）。
@@ -1357,7 +1367,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             PlantOrTriggerSeed(runId, dungeon, floor, hero, actors, simulation, thrown, thrownPlantKind, hitCell, rng, feedback);
             if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
             dungeon.TouchMutation(runId);
-            return (true, EquipmentRules.ThrowTime, false, null, null);
+            return (true, throwDelay, false, null, null);
         }
 
         var targetMob = FindAliveMobAt(floor, hitCell);
@@ -1371,7 +1381,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
             if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
             dungeon.TouchMutation(runId);
-            return (true, EquipmentRules.ThrowTime, false, null, null);
+            return (true, throwDelay, false, null, null);
         }
 
         if (targetMob.Kind == MobKind.RatKing)
@@ -1379,7 +1389,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             AddToGroundHeap(floor, thrown, hitCell);
             dungeon.AppendLog(runId, "鼠王敏捷地侧身避开了投掷物，没有受伤。");
             dungeon.TouchMutation(runId);
-            return (true, EquipmentRules.ThrowTime, false, null, null);
+            return (true, throwDelay, false, null, null);
         }
 
         if (targetMob.IsHiddenMimic)
@@ -1397,21 +1407,39 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var sharpLvlBonus = WandAndRingRules.ComputeSharpshootingLevelBonus(hero.Belongings);
         var effectiveMissileLvl = Math.Max(0, thrown.Level + sharpLvlBonus);
         var isAdjacent = IsAdjacent(floor.Size, hero.Cell, targetMob.Cell);
-        var accMult = EquipmentRules.ComputeMissileAccuracyFactor(def, effectiveMissileLvl, hero.EffectiveStrength, isAdjacent)
+        var accMult = EquipmentRules.ComputeMissileAccuracyFactor(def, thrown.Level, hero.EffectiveStrength, isAdjacent)
                       * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings);
         var effectiveAtk = Math.Max(1, MathF.Floor(hero.AttackSkill * accMult + 0.5f));
-        var excessStrMax = EquipmentRules.ComputeMissileExcessStrBonusMax(def, effectiveMissileLvl, hero.EffectiveStrength);
-        var canSurprise = EquipmentRules.CanMissileSurpriseAttack(def, effectiveMissileLvl, hero.EffectiveStrength);
+        var excessStrMax = EquipmentRules.ComputeMissileExcessStrBonusMax(def, thrown.Level, hero.EffectiveStrength);
+        var canSurprise = EquipmentRules.CanMissileSurpriseAttack(def, thrown.Level, hero.EffectiveStrength);
         var isSurprise = canSurprise && (wasInvisible || targetMob.AiState == MobAiState.Sleeping || !targetMob.SawHeroLastTurn);
         var effectiveMobDef = MobDefense(targetMob);
 
+        int OnMissileHit(int damage)
+        {
+            switch (def.Id)
+            {
+                case ItemDefinitionId.FishingSpear when targetMob.Kind == MobKind.Piranha:
+                    damage = Math.Max(damage, targetMob.Hp / 2);
+                    break;
+                case ItemDefinitionId.Bolas:
+                    BuffRules.ApplyDurationBuff(targetMob.Buffs, BuffKind.Cripple, 5f);
+                    break;
+                case ItemDefinitionId.Tomahawk:
+                    var bleed = rng.NormalFloat(3 + effectiveMissileLvl / 2f, 6 + effectiveMissileLvl);
+                    BuffRules.SetBleeding(targetMob.Buffs, MathF.Floor(bleed + 0.5f));
+                    break;
+            }
+            return WarriorRules.Attack(hero, damage);
+        }
+
+        var (min, max) = EquipmentRules.MissileDamage(def, effectiveMissileLvl, hero.EquippedWeapon);
         var outcome = CombatRules.RollAttack(rng,
-            new AttackRoll(effectiveAtk, EquipmentRules.ComputeMissileMin(def, effectiveMissileLvl),
-                EquipmentRules.ComputeMissileMax(def, effectiveMissileLvl), CombatMultiplier(hero.Buffs),
+            new AttackRoll(effectiveAtk, min, max, CombatMultiplier(hero.Buffs),
                 Hero: true, Surprise: isSurprise, Invisible: wasInvisible,
                 ExcessStrength: excessStrMax, SurpriseFloor: def.SurpriseDamageFloorRatio),
             new DefenseRoll(effectiveMobDef, targetMob.DrMax, CombatMultiplier(targetMob.Buffs)),
-            attackProc: damage => WarriorRules.Attack(hero, damage));
+            attackProc: OnMissileHit);
 
         if (targetMob.AiState == MobAiState.Sleeping)
         {
@@ -1421,9 +1449,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (targetMob.IsBoss)
             EnsureBossFloorLocked(runId, dungeon, floor, targetMob, feedback);
 
-        var furorMult = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
-        var throwDelay = EquipmentRules.ComputeMissileDelayFactor(def, effectiveMissileLvl, hero.EffectiveStrength) / MathF.Max(0.25f, furorMult);
-
         if (!outcome.Hit)
         {
             AddToGroundHeap(floor, thrown, hitCell);
@@ -1431,7 +1456,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, targetMob.Cell, 0, "闪避"));
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
             dungeon.TouchMutation(runId);
-            return (true, MathF.Max(0.20f, throwDelay), false, null, null);
+            return (true, throwDelay, false, null, null);
         }
 
         BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Frost);
@@ -1448,36 +1473,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, targetMob.Cell, outcome.Damage, $"-{outcome.Damage}"));
         }
 
-        // 原版 MissileWeapon.decrementDurability（受神射之戒 1.25^bonus 耐久加成减免消耗）
-        var durPerUse = EquipmentRules.MissileWear(def, thrown.Level, hero.Belongings, holstered);
-        var survived = true;
-        if (durPerUse > 0f)
-        {
-            if (parentStack is not null)
-            {
-                if (parentStack.Durability <= durPerUse)
-                {
-                    thrown.Durability = 0f;
-                    parentStack.Durability = EquipmentRules.MaxMissileDurability;
-                    survived = false;
-                }
-                else
-                {
-                    parentStack.Durability -= durPerUse;
-                    thrown.Durability = EquipmentRules.MaxMissileDurability;
-                }
-            }
-            else
-            {
-                thrown.Durability -= durPerUse;
-                if (thrown.Durability <= 0f)
-                {
-                    thrown.Durability = 0f;
-                    survived = false;
-                }
-            }
-        }
-
+        var wear = EquipmentRules.MissileWear(def, thrown.Level, hero.Belongings, holstered);
+        var survived = thrown.ApplyMissileWear(parentStack, wear);
         if (!survived)
         {
             dungeon.AppendLog(runId, $"你投出的 _{def.NameZh}_ 因耐久耗尽而碎裂了。");
@@ -1503,7 +1500,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         dungeon.TouchMutation(runId);
-        return (true, MathF.Max(0.20f, throwDelay), false, null, null);
+        return (true, throwDelay, false, null, null);
     }
 
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) TransitionToDepth(
@@ -2011,6 +2008,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var canSeeHero = !heroInvisible && seesHero(mob);
 
         var moveTime = 1.0f / MathF.Max(0.20f, mob.MoveSpeed * BuffRules.ComputeChillSpeedMultiplier(mob.Buffs));
+        if (BuffRules.HasBuff(mob.Buffs, BuffKind.Cripple)) moveTime *= 2f;
 
         // 恐惧状态：非 Boss 怪物沿远离英雄方向逃窜
         if (BuffRules.HasBuff(mob.Buffs, BuffKind.Terror) && !mob.IsBoss)
@@ -2251,7 +2249,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var weaponDef = hero.EquippedWeapon?.Definition;
         var weaponLvl = hero.EquippedWeapon?.Level ?? 0;
         var weaponEnc = EquipmentRules.ComputeWeaponEncumbrance(weaponDef, weaponLvl, hero.EffectiveStrength);
-        var weaponDefBonus = weaponDef?.DefenseBonus;
+        var weaponDefBonus = weaponDef is null ? (int?)null : EquipmentRules.ComputeWeaponDefense(weaponDef, weaponLvl);
 
         var evasionMult = EquipmentRules.ComputeArmorEvasionMultiplier(armorDef, armorLvl, hero.EffectiveStrength)
                           * WandAndRingRules.ComputeEvasionMultiplier(hero.Belongings);
@@ -2588,6 +2586,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
         mask[heroCell] = true;
         return mask;
+    }
+
+    private bool CanReach(FloorRuntimeState floor, int from, int target, int reach)
+    {
+        var passable = BuildOccupiedMobMask(floor);
+        for (var i = 0; i < passable.Length; i++)
+            passable[i] = !passable[i] && (TerrainRules.GetBaseFlags(floor.Terrain[i]) & TerrainFlags.Solid) == 0;
+        return _pathfinder.BuildDistanceMap(floor.Size, target, passable, reach)[from] <= reach;
     }
 
     private static bool[] BuildOccupiedMobMask(FloorRuntimeState floor)
