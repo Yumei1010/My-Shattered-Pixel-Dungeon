@@ -4,6 +4,8 @@
  * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+using MyShatteredPixelDungeon.scripts.world.random;
+
 namespace MyShatteredPixelDungeon.scripts.world.items;
 
 public static class DartRules
@@ -45,5 +47,22 @@ public static class DartRules
     internal static IEnumerable<ItemDefinition> Definitions => BySeed.Values;
     public static bool IsTipped(string id) => Tips.Contains(id);
     public static bool IsDart(string id) => id == ItemDefinitionId.Dart || IsTipped(id);
+    // Generator.SEED 的默认权重：腐莓 0、星陨花 1、其余各 2。
+    private static readonly string[] WeightedTips = BySeed.Values
+        .SelectMany(d => Enumerable.Repeat(d.Id, d.Id switch
+        {
+            ItemDefinitionId.RotDart => 0,
+            ItemDefinitionId.HolyDart => 1,
+            _ => 2
+        })).ToArray();
+
+    public static string RollDifferentTip(string current, IRandomStream rng)
+    {
+        string result;
+        do result = WeightedTips[(int)rng.NextFloat(WeightedTips.Length)];
+        while (result == current);
+        return result;
+    }
+
     public static string? TipForSeed(string seed) => BySeed.GetValueOrDefault(seed)?.Id;
 }

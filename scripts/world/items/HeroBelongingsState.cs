@@ -280,9 +280,13 @@ public sealed class HeroBelongingsState
 
     public bool CanCollect(ItemInstance candidate) => PlanCollection(candidate, out _, out _);
 
-    public bool TryCollect(ItemInstance item)
+    public bool TryCollect(ItemInstance item) => TryCollect(item, out _);
+
+    internal bool TryCollect(ItemInstance item, out ItemInstance? collected)
     {
+        collected = null;
         if (!PlanCollection(item, out var container, out var match)) return false;
+        collected = match ?? item;
         if (item.Definition.Category == ItemCategory.Wand && item.MaxCharges <= 0)
             item.InitializeMagicState();
         if (!item.Definition.Upgradable && IsTypeIdentified(item.DefinitionId))

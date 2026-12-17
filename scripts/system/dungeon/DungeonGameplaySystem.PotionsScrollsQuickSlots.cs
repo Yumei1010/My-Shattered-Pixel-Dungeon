@@ -493,6 +493,21 @@ public sealed partial class DungeonGameplaySystem
 
                 ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
                 var oldName = target.FormatDisplayNameZh(idTable);
+                if (DartRules.IsTipped(target.DefinitionId))
+                {
+                    var bag = hero.Belongings;
+                    int slot = target.Quantity == 1 ? bag.QuickSlots.FindSlotForItem(target.ItemId) : -1;
+                    var result = ItemInstance.Create(dungeon.AllocateItemId(runId),
+                        DartRules.RollDifferentTip(target.DefinitionId, rng), 1, 0, true, false);
+                    bag.ConsumeForConversion(target, 1);
+                    if (!bag.TryCollect(result, out var collected))
+                        PlaceLooseItem(floor, result, hero.Cell);
+                    else if (slot >= 0)
+                        bag.QuickSlots.BindItem(slot, collected!);
+                    dungeon.AppendLog(runId, $"_嬗变卷轴_ 将一枚 _{target.Definition.NameZh}_ 转化成了 _{result.Definition.NameZh}_！");
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemUpgraded, hero.Cell, hero.Cell, 0, "嬗变!"));
+                    break;
+                }
                 var wasRingMightEquipped = string.Equals(target.DefinitionId, ItemDefinitionId.RingMight, StringComparison.Ordinal)
                                            && (target == hero.EquippedRing1 || target == hero.EquippedRing2);
                 var newDefId = RollTransmutedDefinitionId(target.Definition, rng);
@@ -739,7 +754,6 @@ public sealed partial class DungeonGameplaySystem
             ItemCategory.Ring => ItemCatalog.AllRingIds,
             ItemCategory.Potion => ItemCatalog.AllPotionIds,
             ItemCategory.Scroll => ItemCatalog.AllScrollIds,
-            ItemCategory.MissileWeapon when DartRules.IsTipped(def.Id) => DartRules.Definitions.Where(d => d.Id != ItemDefinitionId.RotDart).Select(d => d.Id).ToList(),
             ItemCategory.MissileWeapon => ItemCatalog.All.Where(d => d.Category == ItemCategory.MissileWeapon && d.Upgradable && d.Tier == def.Tier).Select(d => d.Id).ToList(),
             ItemCategory.Weapon => ItemCatalog.All.Where(d => d.Category == ItemCategory.Weapon && d.Tier == def.Tier && d.Id != ItemDefinitionId.MagesStaff).Select(d => d.Id).ToList(),
             _ => [def.Id]

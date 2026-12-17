@@ -250,24 +250,26 @@ public sealed class DartTests : IAsyncLifetime
         Assert.Null(Bag.FindInBackpack(rot.ItemId));
     }
 
-    [Fact]
-    public async Task TransmutationChangesOneTipOnly()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public async Task TransmutationChangesOneTipOnly(int count)
     {
-        var source = Give("rot_dart", 3);
+        var source = Give("rot_dart", count);
         source.Durability = 40;
         Bag.QuickSlots.BindItem(4, source);
         var scroll = Give(ItemDefinitionId.ScrollTransmutation);
         await Act(HeroIntent.UseItem(scroll.ItemId, source.ItemId));
-        Assert.Equal(2, Bag.CountByDefinition("rot_dart"));
+        Assert.Equal(count - 1, Bag.CountByDefinition("rot_dart"));
         Assert.Equal(40f, source.Durability);
-        Assert.Equal(4, Bag.QuickSlots.FindSlotForItem(source.ItemId));
         var result = Assert.Single(Bag.Backpack, i => DartRules.IsTipped(i.DefinitionId) && i != source);
         Assert.Equal(1, result.Quantity);
         Assert.Equal(100f, result.Durability);
         Assert.False(result.CanUpgrade);
         Assert.Null(Bag.FindInBackpack(scroll.ItemId));
         await Resume();
-        Assert.Equal(2, Bag.CountByDefinition("rot_dart"));
+        Assert.Equal(count - 1, Bag.CountByDefinition("rot_dart"));
         Assert.Equal(1, Bag.CountByDefinition(result.DefinitionId));
+        Assert.Equal(4, Bag.QuickSlots.FindSlotForItem(count == 1 ? result.ItemId : source.ItemId));
     }
 }
