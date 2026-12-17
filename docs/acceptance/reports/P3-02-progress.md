@@ -66,3 +66,22 @@ B 覆盖无效种子、错误数量、重复指令、满包涂药和清洗、未
 | Godot --headless --path . --script res://tests/godot/脚本名.gd | dungeon_view_session_smoke、desktop_ui_smoke、application_cqrs_smoke 退出 0 且 PASS，p302-darts-脚本名.log。仍有 MicrosoftDiContainer 退出清理警告 |
 
 边界为当前战士、一区敌人与已有地形系统。未接入盟友分支、决斗家蓄势射击、莲花保护和持续火焰场。净化后的游荡沿用现有 AI，未重放原版调度顺序。十字弩验证为公式用例。涂药清洗提供 HeroIntent 与快照能力，桌面按钮和选种界面待 P5。未做 JVM 随机序列重放。
+
+## 2026-12-17 装备强化 · dev@64fa17f
+
+Codex 实现并按用户授权单人复验。基线 0b65f76，原版 4.0.3 @ 0fbf411。仅覆盖本节。用例见 [AugmentationTests](../../../tests/managed/items/AugmentationTests.cs)，共享 [EquipmentCommandFixture](../../../tests/managed/items/EquipmentCommandFixture.cs) 使用种子 301004、生产命令和文件存档，恢复前销毁原架构。
+
+- P3-02-A 经 SubmitHeroIntentCommand 提交 AugmentEquipment。诅咒武器可改速度、转伤害并解除，每次消耗一枚强化符石和一回合。速度与伤害分别取基础伤害的 0.7 和 1.5 倍，攻击间隔为原来的 2/3 和 5/3。固定抽样验证突袭下限后取整，再加超额力量。实战验证两种近战耗时。
+- P3-02-A 布甲防御强化后减伤上限 4、闪避修正 −4。改为闪避后减伤 0–0，+3 时减伤 1–2、闪避修正 +10，读档保留纹章。复查 Hero.drRoll 发现 0–0 仍需抽样，已在战斗及共用护甲减伤路径补齐，种子 92 核对战斗后下一次随机数。
+- P3-02-A 速度投掷石耗时 2/3，5 次基础耐久换算为 8 次，命中后母堆余量 87.499。拆出的地面物与背包母堆读档保留强化。伤害强化投掷石升级、嬗变、读档后保留等级和强化。
+- P3-02-B 拒绝相同方向、跨类别、越界值、飞镖、目标消失与错误来源，不耗物品与时间。篡改地面投石或背包护甲的强化值拒读，缺字段旧档通过。状态绑定实例，沿用投掷物原组别合并规则。
+- 边界包括已登记的可升级装备。强化符石只接目录、持有和专用命令，商店与炼金来源留待后续包，桌面选择界面待 P5。未逐件实测武器变体、飞斧流血与回旋镖返程组合，未做 JVM 重放。附魔、刻印及职业专属装备另行处理。
+
+| 64fa17f 复跑命令 | 退出码及 artifacts 下日志 |
+|---|---|
+| dotnet test tests/managed --no-restore --filter FullyQualifiedName~AugmentationTests | 0，10 过，p302-aug.log |
+| dotnet test tests/managed --no-build --no-restore | 0，933 过，p302-aug-final.log |
+| dotnet test tests/managed --no-restore -c Release --filter "FullyQualifiedName~B_DisabledProductionRun&#124;FullyQualifiedName~AugmentationTests" | 0，11 过，p302-aug-release.log |
+| Godot --headless --path . --script res://tests/godot/脚本名.gd | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 均退出 0 且 PASS，p302-aug-脚本名.log。仍有 MicrosoftDiContainer 退出清理警告 |
+
+初次增补测试时并发构建遇到 Debug 测试宿主占用 DLL，待其结束后串行重建并复跑通过。
