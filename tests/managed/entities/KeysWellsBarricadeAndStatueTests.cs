@@ -161,8 +161,131 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
         finally { await restored.DestroyAsync(); }
     }
 
-    [Fact]
-    public async Task Fall_NoFreeCellKeepsQueue_ThenUsesExistingFloorOnce()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FallReview_SeedDeliveryAndFatalFall(bool fatal)
+    {
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 40406L));
+            var run = ctx.GetModel<RunModel>()!;
+            var id = run.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(id, RequestId.NewId());
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+            async Task Act(HeroIntent intent) => await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), intent));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var hero = dungeon.Hero!;
+            var source = dungeon.CurrentFloor;
+            hero.Cell = source.ExitCell;
+            await Act(HeroIntent.Descend());
+            var below = dungeon.CurrentFloor;
+            await Act(HeroIntent.Ascend());
+            var (_, gap, _) = PrepareOpenLine(source, hero);
+            source.SetTerrain(gap, TerrainType.Chasm);
+            below.Mobs.Clear();
+            below.Heaps.Clear();
+            for (int i = 0; i < below.Size.Length; i++) below.SetTerrain(i, TerrainType.Wall);
+            int landing = Enumerable.Range(1, below.Size.Width - 2).Select(x => below.Size.PointToCell(x, 1))
+                .First(i => i != below.EntranceCell && i != below.ExitCell);
+            below.SetTerrain(landing, TerrainType.Empty);
+            below.SetTerrain(below.EntranceCell, TerrainType.Entrance);
+            if (fatal)
+            {
+                hero.Hp = 1;
+                hero.Warrior = hero.Warrior with { Cooldown = 100, Shield = 0, Barrier = 0 };
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Levitation, 1f);
+                await Act(HeroIntent.Step(1, 0));
+                Assert.True(dungeon.IsGameOver);
+                Assert.Equal(0, hero.Hp);
+                Assert.Equal(SimulationPhase.Stopped, ctx.GetModel<SimulationModel>()!.Phase);
+                var turns = dungeon.TurnCount;
+                await Act(HeroIntent.Wait());
+                Assert.Equal(turns, dungeon.TurnCount);
+            }
+            else
+            {
+                var seed = dungeon.AllocateItemId(id);
+                hero.Belongings.TryCollect(new ItemInstance { ItemId = seed, DefinitionId = ItemDefinitionId.SeedFirebloom });
+                await Act(HeroIntent.Throw(seed, gap));
+                Assert.Equal(seed, Assert.Single(source.FallingItems).ItemId);
+                hero.Cell = source.ExitCell;
+                await Act(HeroIntent.Descend());
+                Assert.Equal(PlantKind.Firebloom, below.Plants[landing].Kind);
+                Assert.DoesNotContain(below.Items, it => it.ItemId == seed);
+                Assert.Empty(source.FallingItems);
+            }
+            Assert.Same(below, dungeon.CurrentFloor);
+            Assert.Equal(below.FloorId, run.CurrentFloorId);
+        }
+        finally { await arch.DestroyAsync(); }
+    }
+
+    [Theory]
+    [InlineData(TerrainType.Water)]
+    [InlineData(TerrainType.Empty)]
+    public async Task FallReview_LongStep_CleansesOnlyInWaterAndTransfersStack(TerrainType terrain)
+    {
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 40406L));
+            var id = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(id, RequestId.NewId());
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+            async Task Act(HeroIntent intent) => await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), intent));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var hero = dungeon.Hero!;
+            var source = dungeon.CurrentFloor;
+            hero.Cell = source.ExitCell;
+            await Act(HeroIntent.Descend());
+            var below = dungeon.CurrentFloor;
+            await Act(HeroIntent.Ascend());
+            var (start, gap, _) = PrepareOpenLine(source, hero);
+            source.SetTerrain(start, TerrainType.Chasm);
+            source.SetTerrain(gap, TerrainType.Chasm);
+            below.Mobs.Clear();
+            below.Heaps.Clear();
+            for (int i = 0; i < below.Size.Length; i++) below.SetTerrain(i, TerrainType.Wall);
+            int landing = Enumerable.Range(1, below.Size.Width - 2).Select(x => below.Size.PointToCell(x, 1))
+                .First(i => i != below.EntranceCell && i != below.ExitCell);
+            below.SetTerrain(landing, terrain);
+            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Levitation, 2f);
+            var item = new ItemInstance { ItemId = dungeon.AllocateItemId(id), DefinitionId = ItemDefinitionId.Ration, Quantity = 3 };
+            hero.Belongings.TryCollect(item);
+            var stack = hero.Belongings.Backpack.First(i => i.DefinitionId == ItemDefinitionId.Ration);
+            var count = stack.Quantity;
+            await Act(HeroIntent.Drop(stack.ItemId, 2));
+            var pending = Assert.Single(source.FallingItems);
+            Assert.Equal(count - 2, stack.Quantity);
+            Assert.Equal(2, pending.Quantity);
+            BuffRules.ApplyOoze(hero.Buffs);
+            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Cripple, 4f);
+            var turns = dungeon.TurnCount;
+            await Act(HeroIntent.Step(1, 0));
+            Assert.Same(below, dungeon.CurrentFloor);
+            Assert.Equal(turns + 1, dungeon.TurnCount);
+            Assert.Equal(landing, hero.Cell);
+            Assert.Empty(source.FallingItems);
+            Assert.Equal(2, Assert.Single(below.Items, i => i.ItemId == pending.ItemId).Quantity);
+            Assert.Equal(terrain != TerrainType.Water, BuffRules.HasBuff(hero.Buffs, BuffKind.Ooze));
+            var simulation = ctx.GetModel<SimulationModel>()!;
+            Assert.Equal(simulation.Now + 1f, hero.NextBuffTickTime);
+            Assert.True(ctx.GetModel<ActorModel>()!.TryGetEntry(hero.ActorId, out var entry));
+            Assert.Equal(simulation.Now, entry.Time);
+        }
+        finally { await arch.DestroyAsync(); }
+    }
+
+    [Theory]
+    [InlineData(TerrainType.Wall)]
+    [InlineData(TerrainType.Door)]
+    public async Task Fall_NoFreeCellKeepsQueue_ThenUsesExistingFloorOnce(TerrainType blocked)
     {
         var arch = RunTestArchitecture.CreateWithProductionModule();
         await arch.InitializeAsync();
@@ -193,6 +316,9 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             for (int i = 0; i < below.Size.Length; i++) below.SetTerrain(i, TerrainType.Wall);
             below.Mobs.Clear();
             below.Heaps.Clear();
+            var candidate = Enumerable.Range(1, below.Size.Width - 2).Select(x => below.Size.PointToCell(x, 1))
+                .First(i => i != below.EntranceCell && i != below.ExitCell);
+            below.SetTerrain(candidate, blocked);
             var hp = hero.Hp;
             BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Levitation, 1f);
             await Act(HeroIntent.Step(1, 0));
@@ -202,8 +328,7 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             Assert.Equal(hp, hero.Hp);
             Assert.Equal(itemId, Assert.Single(source.FallingItems).ItemId);
             Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Cripple));
-            int landing = Enumerable.Range(1, below.Size.Width - 2).Select(x => below.Size.PointToCell(x, 1))
-                .First(i => i != below.EntranceCell && i != below.ExitCell);
+            var landing = candidate;
             below.SetTerrain(landing, TerrainType.HighGrass);
             await Act(HeroIntent.Wait());
             Assert.Same(below, dungeon.CurrentFloor);

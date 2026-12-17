@@ -1825,7 +1825,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
             if (landed && hero.IsAlive)
             {
-                if (IsFalling(floor, hero)) break;
+                if (IsFalling(floor, hero))
+                {
+                    // 调度器已预选下一行动者。坠落中断长动作，成功换层与失败重试都从实际到期时刻继续。
+                    actors.UpdateTime(runId, hero.ActorId, tick);
+                    simulation.SetClockAndActor(runId, tick, hero.ActorId, SimulationPhase.AwaitingInput);
+                    break;
+                }
                 PressGround(runId, dungeon, floor, hero, actors, simulation, hero.Cell, rng, feedback);
             }
             WarriorRules.Tick(hero, floor.Mobs.Values.Any(m => m.IsAlive && !m.IsPassiveNpc && !m.IsHiddenMimic

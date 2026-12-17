@@ -29,15 +29,18 @@ public sealed partial class DungeonGameplaySystem
         destination.Add(GroundItemState.FromItemInstance(item, cell));
     }
 
+    private static void CleanseInWater(FloorRuntimeState floor, HeroState hero)
+    {
+        if (floor.Terrain[hero.Cell] != TerrainType.Water) return;
+        BuffRules.RemoveBuff(hero.Buffs, BuffKind.Burning);
+        BuffRules.RemoveBuff(hero.Buffs, BuffKind.Ooze);
+    }
+
     private void PressGround(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,
         HeroState hero, ActorModel actors, SimulationModel simulation, int cell,
         IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
-        if (floor.Terrain[cell] == TerrainType.Water)
-        {
-            BuffRules.RemoveBuff(hero.Buffs, BuffKind.Burning);
-            BuffRules.RemoveBuff(hero.Buffs, BuffKind.Ooze);
-        }
+        CleanseInWater(floor, hero);
         TryTriggerWellForHero(runId, dungeon, floor, hero, cell, feedback);
         TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
         if (hero.IsAlive)
@@ -52,7 +55,8 @@ public sealed partial class DungeonGameplaySystem
         for (int cell = 0; cell < flags.Length; cell++)
         {
             if (floor.Size.IsInteriorCell(cell) && cell != floor.EntranceCell && cell != floor.ExitCell
-                && (flags[cell] & TerrainFlags.Passable) != 0 && !occupied[cell]
+                && (flags[cell] & (TerrainFlags.Passable | TerrainFlags.Solid)) == TerrainFlags.Passable
+                && !occupied[cell]
                 && !floor.Traps.ContainsKey(cell) && !floor.Plants.ContainsKey(cell)
                 && !floor.Heaps.ContainsKey(cell))
                 cells.Add(cell);
@@ -77,6 +81,7 @@ public sealed partial class DungeonGameplaySystem
     private static void ApplyFall(RunId runId, DungeonModel dungeon, HeroState hero,
         SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
+        CleanseInWater(dungeon.CurrentFloor, hero);
         var bleed = MathF.Round(hero.MaxHp / (6f + 6f * hero.Hp / hero.MaxHp), MidpointRounding.AwayFromZero);
         BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Cripple, 10f);
         BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Bleeding, bleed);
