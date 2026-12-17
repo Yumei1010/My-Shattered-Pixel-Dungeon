@@ -860,6 +860,34 @@ public sealed class EquipmentAndInventoryTests : IDisposable
         finally { await arch.DestroyAsync(); }
     }
 
+    [Fact]
+    public async Task P302Review_UpgradeRestoresWornMissiles()
+    {
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 302002L));
+            var run = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(run, RequestId.NewId());
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var gear = dungeon.Hero!.Belongings;
+            var stones = gear.FindFirstInBackpackByDefinition(ItemDefinitionId.ThrowingStone)!;
+            stones.Durability = 17f;
+            var scroll = ItemInstance.Create(dungeon.AllocateItemId(run), ItemDefinitionId.ScrollUpgrade, 1, 0, true, false);
+            Assert.True(gear.TryCollect(scroll));
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), HeroIntent.UseItem(scroll.ItemId, stones.ItemId)));
+            Assert.Null(gear.FindOwnedAnywhere(scroll.ItemId));
+            var upgraded = gear.FindInBackpack(stones.ItemId)!;
+            Assert.Equal(1, upgraded.Level);
+            Assert.Equal(3, upgraded.Quantity);
+            Assert.Equal(100f, upgraded.Durability);
+        }
+        finally { await arch.DestroyAsync(); }
+    }
+
     private static void AssertUniqueItemIdsEverywhere(DungeonModel dungeon)
     {
         var seen = new HashSet<int>();
