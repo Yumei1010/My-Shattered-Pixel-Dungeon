@@ -2,12 +2,14 @@
 
 ## 当前交接
 
-2026-12-17 · dev@e6ab4cb · Codex 从 556c555 领取 [P3-02](../work-packages/phases/p3.md#p3-02)，Ready，执行中。完成第一批基础规则。本周用户授权 Codex 实现并单人复验，无第二位验收人。保留原 P1-02 报告与台账、P1-03 补充和 FloorCreation、SewerFloorPlan 的 uid。无外部阻塞。
+2026-12-17 · dev@e0a7f08 · Codex 从 556c555 领取 [P3-02](../work-packages/phases/p3.md#p3-02)，Ready，执行中。已完成基础规则与震爆方石首批行为。本周用户授权 Codex 实现并单人复验，无第二位验收人。保留原 P1-02 报告与台账、P1-03 补充和 FloorCreation、SewerFloorPlan 的 uid。分组升级和返程涉及额外持久化状态，见下文。
 
+- dev@e0a7f08 · P3-02-A/B 开发自测。方石落地扣一次耐久，中心和八邻格触发机关，按距离由远及近结算，英雄自伤减半。P302_CubeSettlesOnce 用战士种子 301004 检查空地、两目标、自伤、耗尽和拆投。装备、地牢、战士、陷阱与法杖戒指相关 145 项及 dungeon_view_session_smoke 通过，仍有 MicrosoftDiContainer 退出警告。日志 artifacts/p302-cube-focus.log、p302-cube-smoke.log。未重跑全量，未验证连锁机关、致死自伤、桌面自选格和特效。
+- 原版 MissileWeapon.upgrade 与 UpgradedSetTracker.pickupValid 按 setID 和等级阈值过滤散落旧件。当前 I/D 未包含 S，需核定存读范围后实现组别及回旋镖跨回合返程。暂不补满散落数量，避免重复回收。
 - dev@022a56e · 首批局部复验见 [P3-02 投掷耐久](../acceptance/reports/P3-02-progress.md)。修复升级不恢复耐久，104 项相关测试通过。还需验证同组投掷物分散后升级与回收。
 - A 增加 20 件近战武器和 10 件投掷物定义。[数值测试](../../tests/managed/items/EquipmentProgressionTests.cs)覆盖力量降阶、升级、穿脱、诅咒替换、伤害和耐久。[业务测试](../../tests/managed/items/EquipmentAndInventoryTests.cs)覆盖绕障攻击、流血、残废、手里剑冷却和黏附。十字弩与普通飞镖在详情和结算共用 MissileDamage。
 - B 首轮全量 880 过 1 败。同局读档不能证明状态恢复。改为销毁旧架构后重新加载，检查成功事件、冷却、母堆耐久、怪物携带物及再次出手耗时。dotnet test tests/managed --no-restore 筛选上述两个类 52 过，全量 --no-build 881 过。Godot headless 的 dungeon_view_session_smoke、desktop_ui_smoke、application_cqrs_smoke 均 PASS，退出仍有 MicrosoftDiContainer 清理警告。日志 artifacts/p302-focus.log、p302-final.log、p302-脚本名.log。
-- 下一批先处理重型回旋镖返程和震爆方石范围结算。其后补涂药飞镖与转化、强化与 48 种修饰器、纹章组合、职业护甲与专属变体。须补逐项动作、被动、失败与恢复证据，包括满包、目标消失和重复被动。五层地面存读只覆盖现有 123 个定义。未做本包 JVM 重放和 Release 隔离。
+- 后续补涂药飞镖与转化、强化与 48 种修饰器、纹章组合、职业护甲与专属变体。须补逐项动作、被动、失败与恢复证据，包括满包、目标消失和重复被动。五层地面存读只覆盖现有 123 个定义。未做本包 JVM 重放和 Release 隔离。
 
 ### 前次交接 · P3-01 复验
 
