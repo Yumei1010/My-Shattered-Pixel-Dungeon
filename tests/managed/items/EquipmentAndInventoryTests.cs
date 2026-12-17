@@ -1171,6 +1171,11 @@ public sealed class EquipmentAndInventoryTests : IDisposable
                 floor = dungeon.CurrentFloor;
                 hero = dungeon.Hero!;
                 Assert.Equal(4, Assert.Single(floor.ReturningBoomerangs).Remaining);
+                var unrelated = ItemInstance.Create(dungeon.AllocateItemId(run), item.DefinitionId, 1, 0, true, false);
+                Assert.True(hero.Belongings.TryCollect(unrelated));
+                Assert.Equal(QuickSlotBindingKind.Placeholder, hero.Belongings.QuickSlots.GetSlot(4).Kind);
+                hero.Belongings.QuickSlots.BindItem(5, unrelated);
+                Assert.Equal(QuickSlotBindingKind.Placeholder, hero.Belongings.QuickSlots.GetSlot(4).Kind);
             }
             if (scenario == "stairs")
             {
