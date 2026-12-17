@@ -292,6 +292,57 @@ public sealed class EquipmentAndInventoryTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("throw")]
+    [InlineData("drop")]
+    [InlineData("consume")]
+    public async Task P301Review_GroundOwnershipAndSpentReferences(string action)
+    {
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 301002L));
+            var run = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(run, RequestId.NewId());
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var hero = dungeon.Hero!;
+            var floor = dungeon.CurrentFloor;
+            var gear = hero.Belongings;
+            async Task Send(HeroIntent intent) => await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), intent));
+            int cell = hero.Cell + 1;
+            floor.Terrain[cell] = TerrainType.Empty;
+            if (action == "throw")
+            {
+                var stone = gear.FindFirstInBackpackByDefinition(ItemDefinitionId.ThrowingStone)!;
+                var holster = new ItemInstance { ItemId = dungeon.AllocateItemId(run), DefinitionId = ItemDefinitionId.MagicalHolster };
+                Assert.True(gear.TryCollect(holster));
+                await Send(HeroIntent.Throw(stone.ItemId, cell));
+                await Send(HeroIntent.Throw(stone.ItemId, cell));
+                Assert.Equal(1, stone.Quantity);
+                Assert.Equal(holster.ItemId, stone.ContainerId);
+                Assert.Equal(0, gear.QuickSlots.FindSlotForItem(stone.ItemId));
+                var pile = Assert.Single(floor.Items, i => i.Cell == cell && i.DefinitionId == stone.DefinitionId);
+                Assert.Equal(2, pile.Quantity);
+                Assert.NotEqual(stone.ItemId, pile.ItemId);
+            }
+            else
+            {
+                var item = new ItemInstance { ItemId = dungeon.AllocateItemId(run),
+                    DefinitionId = action == "drop" ? ItemDefinitionId.Sword : ItemDefinitionId.PotionHealing };
+                Assert.True(gear.TryCollect(item));
+                await Send(action == "drop" ? HeroIntent.Drop(item.ItemId) : HeroIntent.Throw(item.ItemId, cell));
+                Assert.Null(gear.FindOwnedAnywhere(item.ItemId));
+                Assert.Equal(action == "drop" ? 1 : 0, floor.Items.Count(i => i.ItemId == item.ItemId));
+                Assert.False(gear.TryCollect(item));
+            }
+            AssertUniqueItemIdsEverywhere(dungeon);
+        }
+        finally { await arch.DestroyAsync(); }
+    }
+
     [Fact]
     public async Task EquippedGroundActions_RejectInvalidTargetsAndCurses_ThenTransferOnce()
     {
