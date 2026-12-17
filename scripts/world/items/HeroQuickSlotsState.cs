@@ -20,12 +20,18 @@ public enum QuickSlotBindingKind
 public readonly record struct QuickSlotBinding(
     QuickSlotBindingKind Kind,
     int ItemId = 0,
-    string DefinitionId = "")
+    string DefinitionId = "",
+    int MissileSetId = 0)
 {
     public static QuickSlotBinding Empty => new(QuickSlotBindingKind.Empty);
     public static QuickSlotBinding Waterskin => new(QuickSlotBindingKind.Waterskin, 0, ItemDefinitionId.Waterskin);
     public static QuickSlotBinding LiveItem(int itemId, string definitionId) => new(QuickSlotBindingKind.Item, itemId, definitionId);
-    public static QuickSlotBinding Placeholder(string definitionId) => new(QuickSlotBindingKind.Placeholder, 0, definitionId);
+    public static QuickSlotBinding Placeholder(string definitionId, int setId = 0) =>
+        new(QuickSlotBindingKind.Placeholder, 0, definitionId, setId);
+
+    public bool MatchesPlaceholder(ItemInstance item) =>
+        Kind == QuickSlotBindingKind.Placeholder && DefinitionId == item.DefinitionId
+        && (MissileSetId == 0 || MissileSetId == item.MissileSetId);
 }
 
 /// <summary>
@@ -73,13 +79,12 @@ public sealed class HeroQuickSlotsState
         ValidateIndex(index);
         ArgumentNullException.ThrowIfNull(item);
 
-        // 原版 QuickSlot.setSlot：同一物品不可重复占用多个快捷槽，同时清理同定义占位符。
+        // 原版 QuickSlot.setSlot：同一物品不可重复占用多个快捷槽，同时清理匹配的占位符。
         for (var i = 0; i < SlotCount; i++)
         {
             if (_slots[i].Kind == QuickSlotBindingKind.Item && _slots[i].ItemId == item.ItemId)
                 _slots[i] = QuickSlotBinding.Empty;
-            else if (_slots[i].Kind == QuickSlotBindingKind.Placeholder
-                     && string.Equals(_slots[i].DefinitionId, item.DefinitionId, StringComparison.Ordinal))
+            else if (_slots[i].MatchesPlaceholder(item))
                 _slots[i] = QuickSlotBinding.Empty;
         }
 
@@ -118,14 +123,14 @@ public sealed class HeroQuickSlotsState
             if (_slots[i].Kind == QuickSlotBindingKind.Item && _slots[i].ItemId == item.ItemId)
             {
                 _slots[i] = convertStackableToPlaceholder && item.Definition.Stackable
-                    ? QuickSlotBinding.Placeholder(item.DefinitionId)
+                    ? QuickSlotBinding.Placeholder(item.DefinitionId, item.MissileSetId)
                     : QuickSlotBinding.Empty;
             }
         }
     }
 
     /// <summary>
-    /// 拾取或入包可堆叠物品时，若存在同 DefinitionId 占位符，自动重新绑定为实时 ItemId（对应 QuickSlot.replacePlaceholder）。
+    /// 拾取或入包可堆叠物品时，若存在同定义且组号匹配的占位符，自动重新绑定为实时 ItemId（对应 QuickSlot.replacePlaceholder）。
     /// </summary>
     public void OnItemCollected(ItemInstance item)
     {
@@ -135,8 +140,7 @@ public sealed class HeroQuickSlotsState
 
         for (var i = 0; i < SlotCount; i++)
         {
-            if (_slots[i].Kind == QuickSlotBindingKind.Placeholder
-                && string.Equals(_slots[i].DefinitionId, item.DefinitionId, StringComparison.Ordinal))
+            if (_slots[i].MatchesPlaceholder(item))
             {
                 _slots[i] = QuickSlotBinding.LiveItem(item.ItemId, item.DefinitionId);
                 return;

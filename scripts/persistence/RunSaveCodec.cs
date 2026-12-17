@@ -1014,6 +1014,11 @@ public static class RunSaveCodec
                 return false;
             }
 
+            if (dto.MissileSetId != 0 && kind != QuickSlotBindingKind.Placeholder)
+            {
+                error = "Only quick slot placeholders may refer to a missile set.";
+                return false;
+            }
             switch (kind)
             {
                 case QuickSlotBindingKind.Empty:
@@ -1057,7 +1062,7 @@ public static class RunSaveCodec
                         error = $"QuickSlot {dto.SlotIndex} placeholder definition '{dto.DefinitionId}' must be a stackable quickslottable item.";
                         return false;
                     }
-                    bindings[dto.SlotIndex] = QuickSlotBinding.Placeholder(dto.DefinitionId);
+                    bindings[dto.SlotIndex] = QuickSlotBinding.Placeholder(dto.DefinitionId, dto.MissileSetId);
                     break;
             }
         }
@@ -1158,6 +1163,15 @@ public static class RunSaveCodec
                          .Concat(floor.Mobs.Values.SelectMany(m => m.StuckMissiles.Concat(m.LootItems))))
                 if (!Check(item.ItemId, item.MissileSetId, item.DefinitionId, item.Level, item.Quantity, false))
                     return false;
+        }
+        foreach (var slot in gear.QuickSlots.Slots)
+        {
+            if (slot.MissileSetId == 0) continue;
+            if (slot.MissileSetId < 0 || slot.MissileSetId >= nextId ||
+                ItemCatalog.Get(slot.DefinitionId) is not { Category: ItemCategory.MissileWeapon, Upgradable: true } ||
+                definitions.TryGetValue(slot.MissileSetId, out var type) && type != slot.DefinitionId)
+                return false;
+            definitions[slot.MissileSetId] = slot.DefinitionId;
         }
         // 已耗尽的原堆无需存在。嬗变保留实例 ID，原组永久失效。
         if (counts.Keys.GroupBy(k => k.Set).Any(g => !upgrades.ContainsKey(g.Key) && g.Count() > 1)) return false;

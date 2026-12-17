@@ -515,6 +515,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                                 SlotIndex = i,
                                 KindId = RunSaveCodec.ToQuickSlotKindId(b.Kind),
                                 ItemId = b.ItemId,
+                                MissileSetId = b.MissileSetId,
                                 DefinitionId = b.DefinitionId
                             };
                         })

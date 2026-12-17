@@ -76,7 +76,7 @@ public sealed class EquipmentAndInventoryTests : IDisposable
         Assert.False(gear.TryCollect(stack));
         Assert.False(gear.TryTransfer(1, 0));
         Assert.Equal(QuickSlotBindingKind.Placeholder, gear.QuickSlots.GetSlot(3).Kind);
-        Assert.True(gear.TryCollect(new ItemInstance { ItemId = 4, DefinitionId = definition }));
+        Assert.True(gear.TryCollect(stack.CloneWithNewId(4, 1)));
         Assert.Equal(3, gear.QuickSlots.FindSlotForItem(4));
     }
 
@@ -95,7 +95,7 @@ public sealed class EquipmentAndInventoryTests : IDisposable
         Assert.True(gear.TryCollect(b.CloneWithNewId(3, 1)));
         Assert.Single(gear.QuickSlots.Slots, s => s.ItemId == 2);
         Assert.Equal(1, gear.QuickSlots.FindSlotForItem(2));
-        Assert.True(gear.TryCollect(Stone(4, 0)));
+        Assert.True(gear.TryCollect(a.CloneWithNewId(4, 1)));
         Assert.Equal(0, gear.QuickSlots.FindSlotForItem(4));
     }
 

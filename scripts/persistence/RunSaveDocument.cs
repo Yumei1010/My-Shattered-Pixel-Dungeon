@@ -85,6 +85,7 @@ public sealed record ItemInstanceSaveDto
 public sealed record QuickSlotSaveDto
 {
     public int SlotIndex { get; init; }
+    public int MissileSetId { get; init; }
     public string KindId { get; init; } = "empty";
     public int ItemId { get; init; }
     public string DefinitionId { get; init; } = string.Empty;
