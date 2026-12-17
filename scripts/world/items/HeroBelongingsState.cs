@@ -13,6 +13,45 @@ public sealed class HeroBelongingsState
     public const int BackpackCapacity = 20;
 
     private readonly List<ItemInstance> _backpack = [];
+    private readonly Dictionary<int, int> _missileUpgrades = [];
+    public IReadOnlyDictionary<int, int> MissileUpgrades => _missileUpgrades;
+
+    public bool IsObsoleteMissile(ItemInstance item) =>
+        _missileUpgrades.TryGetValue(item.MissileSetId, out var minimum) && item.Level < minimum;
+
+    internal void UpgradeMissile(ItemInstance target)
+    {
+        // 无组别的旧档无法识别散落件，首次升级仅修复耐久，之后按新组追踪。
+        if (target.MissileSetId == 0)
+        {
+            if (target.Quantity <= ItemInstance.MissileSetSize) target.MissileSetId = target.ItemId;
+        }
+        else
+            target.Quantity = ItemInstance.MissileSetSize;
+        target.Level++;
+        target.Durability = EquipmentRules.MaxMissileDurability;
+        if (target.MissileSetId == 0) return;
+        InvalidateOlderMissiles(target.MissileSetId, target.Level);
+    }
+
+    internal void TransmuteMissile(ItemInstance target, int newSetId)
+    {
+        int previous = target.MissileSetId;
+        target.MissileSetId = target.Quantity > ItemInstance.MissileSetSize ? 0 : newSetId;
+        if (previous != 0) InvalidateOlderMissiles(previous, int.MaxValue);
+    }
+
+    private void InvalidateOlderMissiles(int set, int level)
+    {
+        _missileUpgrades[set] = level;
+        // 同组还可能被分放在主包和枪套。
+        foreach (var old in _backpack.Where(IsObsoleteMissile).ToArray())
+        {
+            QuickSlots.OnItemRemoved(old, false);
+            _backpack.Remove(old);
+            old.Retired = true;
+        }
+    }
 
     public ItemInstance? EquippedWeapon { get; private set; }
     public ItemInstance? EquippedArmor { get; private set; }
@@ -37,6 +76,7 @@ public sealed class HeroBelongingsState
     internal void InitializeStarterEquipment(string heroClassId, Func<int> allocateItemId, StarterOptions? options = null)
     {
         _backpack.Clear();
+        _missileUpgrades.Clear();
         EquippedRing1 = null;
         EquippedRing2 = null;
         QuickSlots.Reset();
@@ -141,14 +181,18 @@ public sealed class HeroBelongingsState
         IReadOnlyDictionary<string, string>? potionLabels = null,
         IReadOnlyDictionary<string, string>? scrollLabels = null,
         IReadOnlyDictionary<string, string>? ringLabels = null,
-        IReadOnlyList<QuickSlotBinding>? quickSlots = null)
+        IReadOnlyList<QuickSlotBinding>? quickSlots = null,
+        IReadOnlyDictionary<int, int>? missileUpgrades = null)
     {
         EquippedWeapon = equippedWeapon;
         EquippedArmor = equippedArmor;
         EquippedRing1 = equippedRing1;
         EquippedRing2 = equippedRing2;
         _backpack.Clear();
+        _missileUpgrades.Clear();
         _backpack.AddRange(backpackItems);
+        if (missileUpgrades != null)
+            foreach (var pair in missileUpgrades) _missileUpgrades.Add(pair.Key, pair.Value);
 
         if (potionLabels is not null && scrollLabels is not null && ringLabels is not null)
         {
@@ -219,7 +263,7 @@ public sealed class HeroBelongingsState
         container = 0;
         match = null;
         if (item.Retired || item.ContainerId != 0 || item.Quantity <= 0 || !IdAvailable(item.ItemId) ||
-            !ItemCatalog.TryGet(item.DefinitionId, out var def) || (!def.Stackable && item.Quantity != 1) ||
+            !ItemCatalog.TryGet(item.DefinitionId, out var def) || IsObsoleteMissile(item) || (!def.Stackable && item.Quantity != 1) ||
             item.Seal is { } seal && (seal.ItemId == item.ItemId || !IdAvailable(seal.ItemId))) return false;
         if (def.Category == ItemCategory.Bag)
             return FindFirstInBackpackByDefinition(item.DefinitionId) == null;

@@ -71,6 +71,7 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
             throw new NotSupportedException($"Unimplemented catalog ID: {Id}.");
         if (Placement == "equipped" && def.Category is not (ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Ring) ||
             Quantity is < 1 or > 999 || Quantity > 1 && !def.Stackable ||
+            def is { Category: ItemCategory.MissileWeapon, Upgradable: true } && Quantity > ItemInstance.MissileSetSize ||
             Level is < 0 or > 30 || Level != 0 && !def.Upgradable ||
             def.Category == ItemCategory.Seal && Level > 1 ||
             Charges is { } count && (def.Category != ItemCategory.Wand || count < 0 ||

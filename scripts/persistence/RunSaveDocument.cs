@@ -70,6 +70,7 @@ public sealed record ItemInstanceSaveDto
     public bool Identified { get; init; } = true;
     public bool Cursed { get; init; }
     public bool CursedKnown { get; init; }
+    public int MissileSetId { get; init; }
     public float Durability { get; init; } = 100f;
     public int CurCharges { get; init; }
     public int MaxCharges { get; init; }
@@ -129,6 +130,7 @@ public sealed record HeroSaveDto
     public List<ItemInstanceSaveDto> Backpack { get; init; } = [];
     public List<string> IdentifiedTypes { get; init; } = [];
     public IdentificationTableSaveDto? Identification { get; init; }
+    public Dictionary<int, int> MissileUpgrades { get; init; } = [];
     public List<QuickSlotSaveDto> QuickSlots { get; init; } = [];
     public List<KeyEntrySaveDto> Keys { get; init; } = [];
 }
@@ -188,6 +190,7 @@ public sealed record GroundItemSaveDto
     public bool Identified { get; init; } = true;
     public bool Cursed { get; init; }
     public bool CursedKnown { get; init; }
+    public int MissileSetId { get; init; }
     public float Durability { get; init; } = 100f;
     public int CurCharges { get; init; }
     public int MaxCharges { get; init; }

@@ -2168,6 +2168,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 default:
                 {
                     var instance = item.ToItemInstance();
+                    if (hero.Belongings.IsObsoleteMissile(instance))
+                    {
+                        floor.Items.RemoveAt(i);
+                        dungeon.AppendLog(runId, $"同组投掷武器已经升级，旧的 _{instance.Definition.NameZh}_ 化为了尘埃。");
+                        break;
+                    }
                     if (hero.Belongings.TryCollect(instance))
                     {
                         var label = instance.FormatDisplayNameZh(hero.Belongings.Identification);

@@ -10,6 +10,14 @@ public sealed class ItemInstance
     internal bool Retired { get; set; }
     public required int ItemId { get; init; }
     public required string DefinitionId { get; set; }
+    // 新组沿用最初的实例 ID。拆分保留组号，0 表示旧档无组别或普通飞镖。
+    public const int MissileSetSize = 3;
+    private int? _missileSetId;
+    public int MissileSetId
+    {
+        get => _missileSetId ?? (Definition is { Category: ItemCategory.MissileWeapon, Upgradable: true } ? ItemId : 0);
+        internal set => _missileSetId = value;
+    }
     public int Quantity { get; set; } = 1;
     public int Level { get; set; }
     public bool Identified { get; set; } = true;
@@ -102,6 +110,8 @@ public sealed class ItemInstance
         if (!def.Stackable || !string.Equals(DefinitionId, other.DefinitionId, StringComparison.Ordinal))
             return false;
 
+        if (MissileSetId != other.MissileSetId) return false;
+
         // 药剂与卷轴共享类型知识，仍需保留不同的诅咒状态。
         if (def.UsesAppearanceTable)
             return Level == other.Level && Cursed == other.Cursed;
@@ -165,6 +175,7 @@ public sealed class ItemInstance
     public ItemInstance CloneWithNewId(int newItemId, int quantity) => new()
     {
         ItemId = newItemId,
+        MissileSetId = MissileSetId,
         DefinitionId = DefinitionId,
         Quantity = quantity,
         Level = Level,

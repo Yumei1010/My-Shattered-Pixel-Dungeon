@@ -92,7 +92,7 @@ public sealed class EquipmentAndInventoryTests : IDisposable
         gear.QuickSlots.BindItem(0, a);
         gear.QuickSlots.BindItem(1, b);
         Assert.True(gear.TryConsumeOneFromBackpack(1, out _));
-        Assert.True(gear.TryCollect(Stone(3, 1)));
+        Assert.True(gear.TryCollect(b.CloneWithNewId(3, 1)));
         Assert.Single(gear.QuickSlots.Slots, s => s.ItemId == 2);
         Assert.Equal(1, gear.QuickSlots.FindSlotForItem(2));
         Assert.True(gear.TryCollect(Stone(4, 0)));
@@ -140,7 +140,8 @@ public sealed class EquipmentAndInventoryTests : IDisposable
         Assert.False(gear.CanCollect(wand));
         Assert.False(gear.TryCollect(wand));
         Assert.Equal(0, wand.MaxCharges);
-        Assert.True(gear.TryCollect(New(42, ItemDefinitionId.ThrowingStone)));
+        Assert.False(gear.TryCollect(New(42, ItemDefinitionId.ThrowingStone)));
+        Assert.True(gear.TryCollect(stone.CloneWithNewId(42, 1)));
         Assert.Equal(2, stone.Quantity);
         Assert.True(gear.TryCollect(New(43, ItemDefinitionId.ScrollHolder)));
         Assert.True(gear.TryCollect(New(44, ItemDefinitionId.ScrollUpgrade)));
@@ -1001,6 +1002,89 @@ public sealed class EquipmentAndInventoryTests : IDisposable
             Assert.Equal(cube.ItemId, recovered.ItemId);
             Assert.Equal(3, recovered.Quantity);
             Assert.Equal(79.999f, recovered.Durability, 3);
+        }
+        finally { await arch.DestroyAsync(); }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task P302_UpgradeAcrossSaveKeepsOtherSets(bool legacy, bool transmute)
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        var arch = RunTestArchitecture.CreateWithProductionModule(store);
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 302002L));
+            var run = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(run, RequestId.NewId());
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var bag = dungeon.Hero!.Belongings;
+            var stones = bag.FindFirstInBackpackByDefinition(ItemDefinitionId.ThrowingStone)!;
+            var other = ItemInstance.Create(dungeon.AllocateItemId(run), stones.DefinitionId, 2, 0, true, false);
+            Assert.False(stones.CanStackWith(other));
+            dungeon.CurrentFloor.Items.Add(GroundItemState.FromItemInstance(other, dungeon.Hero.Cell));
+            var scroll = ItemInstance.Create(dungeon.AllocateItemId(run), transmute ? ItemDefinitionId.ScrollTransmutation : ItemDefinitionId.ScrollUpgrade, 1, 0, true, false);
+            Assert.True(bag.TryCollect(scroll));
+            if (!legacy)
+            {
+                await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), HeroIntent.Drop(stones.ItemId, 1)));
+                Assert.Equal(2, stones.Quantity);
+                Assert.Equal(2, dungeon.CurrentFloor.Items.Count(i => i.Cell == dungeon.Hero.Cell && i.DefinitionId == stones.DefinitionId));
+                await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), HeroIntent.UseItem(scroll.ItemId, stones.ItemId)));
+                Assert.Equal(transmute ? 2 : 3, stones.Quantity);
+                Assert.Equal(transmute ? 0 : 1, stones.Level);
+                Assert.Equal(transmute, stones.DefinitionId != other.DefinitionId);
+            }
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(Request()));
+            var path = store.GetPrimaryPath(SaveFormatConstants.DefaultSlotId);
+            var doc = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
+            var hero = doc["dungeon"]!["hero"]!;
+            var saved = hero["backpack"]!.AsArray().Single(i => i!["itemId"]!.GetValue<int>() == stones.ItemId)!;
+            if (legacy)
+            {
+                hero.AsObject().Remove("missileUpgrades");
+                saved.AsObject().Remove("missileSetId");
+                saved["quantity"] = 6;
+                await File.WriteAllTextAsync(path, doc.ToJsonString());
+            }
+            else
+            {
+                Assert.Equal(stones.MissileSetId, saved["missileSetId"]!.GetValue<int>());
+                var history = hero["missileUpgrades"]!;
+                history[stones.MissileSetId.ToString()] = 2;
+                Assert.False(RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).Success);
+                history[stones.MissileSetId.ToString()] = 1;
+                saved["missileSetId"] = -1;
+                Assert.False(RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).Success);
+            }
+            await arch.DestroyAsync();
+            arch = RunTestArchitecture.CreateWithProductionModule(store);
+            await arch.InitializeAsync();
+            var next = arch.Context;
+            RunLoadCompletedEvent? loaded = null;
+            next.RegisterEvent<RunLoadCompletedEvent>(e => loaded = e);
+            await next.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId()));
+            Assert.True(loaded!.Success, loaded.DiagnosticMessage);
+            run = next.GetModel<RunModel>()!.CurrentRunId!.Value;
+            var restored = next.GetModel<DungeonModel>()!;
+            var gear = restored.Hero!.Belongings;
+            if (legacy)
+                await next.SendCommandAsync(new SubmitHeroIntentCommand(Request(), HeroIntent.UseItem(scroll.ItemId, stones.ItemId)));
+            await next.SendCommandAsync(new SubmitHeroIntentCommand(Request(), HeroIntent.Wait()));
+            var upgraded = gear.FindInBackpack(stones.ItemId)!;
+            Assert.Equal(legacy ? 6 : transmute ? 2 : 3, upgraded.Quantity);
+            Assert.Equal(transmute ? 0 : 1, upgraded.Level);
+            Assert.Equal(stones.DefinitionId, upgraded.DefinitionId);
+            Assert.Equal(2, gear.FindInBackpack(other.ItemId)!.Quantity);
+            Assert.Equal(2, gear.Backpack.Count(i => i.Definition.Category == ItemCategory.MissileWeapon));
+            Assert.Equal(0, gear.QuickSlots.FindSlotForItem(stones.ItemId));
+            Assert.DoesNotContain(restored.CurrentFloor.Items, i => i.Cell == restored.Hero.Cell && i.DefinitionId == other.DefinitionId);
+            AssertUniqueItemIdsEverywhere(restored);
         }
         finally { await arch.DestroyAsync(); }
     }

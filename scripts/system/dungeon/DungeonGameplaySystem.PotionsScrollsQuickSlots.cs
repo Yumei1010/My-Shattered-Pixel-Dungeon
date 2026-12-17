@@ -389,10 +389,10 @@ public sealed partial class DungeonGameplaySystem
                 var wasCursed = target.Cursed;
                 if (target.Definition.Category == ItemCategory.Armor)
                     SealRules.Upgrade(target);
+                else if (target.Definition.Category == ItemCategory.MissileWeapon)
+                    hero.Belongings.UpgradeMissile(target);
                 else
                     target.Level++;
-                if (target.Definition.Category == ItemCategory.MissileWeapon)
-                    target.Durability = EquipmentRules.MaxMissileDurability;
                 target.Cursed = false;
                 target.CursedKnown = true;
                 target.Identified = true;
@@ -496,6 +496,8 @@ public sealed partial class DungeonGameplaySystem
                 var wasRingMightEquipped = string.Equals(target.DefinitionId, ItemDefinitionId.RingMight, StringComparison.Ordinal)
                                            && (target == hero.EquippedRing1 || target == hero.EquippedRing2);
                 var newDefId = RollTransmutedDefinitionId(target.Definition, rng);
+                if (target.Definition.Category == ItemCategory.MissileWeapon && target.DefinitionId != newDefId)
+                    hero.Belongings.TransmuteMissile(target, dungeon.AllocateItemId(runId));
                 target.DefinitionId = newDefId;
                 if (target.Definition.Category == ItemCategory.Wand)
                 {
@@ -727,7 +729,7 @@ public sealed partial class DungeonGameplaySystem
 
     private static bool CanTransmute(ItemInstance item) =>
         item.Definition.Category is ItemCategory.Weapon or ItemCategory.Wand or ItemCategory.Ring or ItemCategory.Potion or ItemCategory.Scroll or ItemCategory.MissileWeapon
-        && item.DefinitionId != ItemDefinitionId.MagesStaff;
+        && item.DefinitionId is not (ItemDefinitionId.MagesStaff or ItemDefinitionId.Dart);
 
     private static string RollTransmutedDefinitionId(ItemDefinition def, IRandomStream rng)
     {
@@ -737,7 +739,7 @@ public sealed partial class DungeonGameplaySystem
             ItemCategory.Ring => ItemCatalog.AllRingIds,
             ItemCategory.Potion => ItemCatalog.AllPotionIds,
             ItemCategory.Scroll => ItemCatalog.AllScrollIds,
-            ItemCategory.MissileWeapon => ItemCatalog.All.Where(d => d.Category == ItemCategory.MissileWeapon && d.Tier == def.Tier).Select(d => d.Id).ToList(),
+            ItemCategory.MissileWeapon => ItemCatalog.All.Where(d => d.Category == ItemCategory.MissileWeapon && d.Upgradable && d.Tier == def.Tier).Select(d => d.Id).ToList(),
             ItemCategory.Weapon => ItemCatalog.All.Where(d => d.Category == ItemCategory.Weapon && d.Tier == def.Tier && d.Id != ItemDefinitionId.MagesStaff).Select(d => d.Id).ToList(),
             _ => [def.Id]
         };

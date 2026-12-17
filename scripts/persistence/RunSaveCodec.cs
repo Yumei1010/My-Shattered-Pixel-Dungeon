@@ -226,7 +226,7 @@ public static class RunSaveCodec
         // 3. 校验英雄实体
         var heroDto = doc.Dungeon.Hero;
         if (heroDto.Backpack.Contains(null!) || heroDto.Buffs.Contains(null!) || heroDto.Keys.Contains(null!)
-            || heroDto.QuickSlots.Contains(null!))
+            || heroDto.QuickSlots.Contains(null!) || heroDto.MissileUpgrades is null)
             return FailValidation("Hero contains a null item, buff, key or quick slot.");
         if (heroDto.ActorId <= 0)
             return FailValidation($"Hero ActorId {heroDto.ActorId} must be positive.");
@@ -396,7 +396,7 @@ public static class RunSaveCodec
             potionLabels,
             scrollLabels,
             ringLabels,
-            restoredQuickSlots);
+            restoredQuickSlots, heroDto.MissileUpgrades);
 
         var restoredKeys = new List<(int Depth, KeyKind Kind, int Count)>(heroDto.Keys.Count);
         foreach (var kDto in heroDto.Keys)
@@ -709,6 +709,7 @@ public static class RunSaveCodec
                     Identified = itemDto.Identified,
                     Cursed = itemDto.Cursed,
                     CursedKnown = itemDto.CursedKnown,
+                    MissileSetId = itemDto.MissileSetId,
                     Durability = itemDto.Durability,
                     CurCharges = itemDto.CurCharges,
                     MaxCharges = itemDto.MaxCharges,
@@ -755,6 +756,9 @@ public static class RunSaveCodec
             return FailValidation($"Hero cell {heroState.Cell} is outside CurrentFloor {currentFloorId} bounds.");
         if (doc.Dungeon.NextItemId <= maxItemId)
             return FailValidation($"NextItemId ({doc.Dungeon.NextItemId}) must exceed maximum existing ItemId ({maxItemId}).");
+
+        if (!ValidMissileSets(heroState.Belongings, floorsBuilder, doc.Dungeon.NextItemId, seenItemIds))
+            return FailValidation("Invalid missile set identity, quantity or upgrade history.");
 
         // 5. 校验 ActorModel 调度队列与身份一致性（SAVE-04）
         if (doc.Actors.NextActorIdValue <= maxActorId)
@@ -1105,6 +1109,48 @@ public static class RunSaveCodec
             && seal.ItemId > 0 && ids.Add(seal.ItemId);
     }
 
+    private static bool ValidMissileSets(HeroBelongingsState gear, IEnumerable<FloorRuntimeState> floors,
+        int nextId, HashSet<int> seen)
+    {
+        var upgrades = gear.MissileUpgrades;
+        if (upgrades.Any(p => p.Key <= 0 || p.Key >= nextId || p.Value <= 0)) return false;
+        var definitions = new Dictionary<int, string>();
+        var roots = new HashSet<int>();
+        var counts = new Dictionary<(int Set, int Level), long>();
+        bool Check(int id, int set, string definition, int level, int quantity, bool owned)
+        {
+            if (set == 0) return true; // 无组别旧档和飞镖
+            if (set < 0 || set >= nextId ||
+                ItemCatalog.Get(definition) is not { Category: ItemCategory.MissileWeapon, Upgradable: true })
+                return false;
+            if (definitions.TryGetValue(set, out var prior) && prior != definition) return false;
+            definitions[set] = definition;
+            if (id == set || upgrades.GetValueOrDefault(id) == int.MaxValue) roots.Add(id);
+            if (upgrades.TryGetValue(set, out var current) && (level > current || owned && level != current))
+                return false;
+            var key = (set, level);
+            counts[key] = counts.GetValueOrDefault(key) + quantity;
+            return counts[key] <= ItemInstance.MissileSetSize;
+        }
+
+        foreach (var item in gear.EnumerateAllOwned())
+            if (!Check(item.ItemId, item.MissileSetId, item.DefinitionId, item.Level, item.Quantity, true))
+                return false;
+        foreach (var floor in floors)
+        {
+            foreach (var item in floor.Items.Concat(floor.FallingItems))
+                if (!Check(item.ItemId, item.MissileSetId, item.DefinitionId, item.Level, item.Quantity, false))
+                    return false;
+            foreach (var item in floor.Heaps.Values.SelectMany(h => h.Items)
+                         .Concat(floor.Mobs.Values.SelectMany(m => m.StuckMissiles.Concat(m.LootItems))))
+                if (!Check(item.ItemId, item.MissileSetId, item.DefinitionId, item.Level, item.Quantity, false))
+                    return false;
+        }
+        // 已耗尽的原堆无需存在。嬗变保留实例 ID，原组永久失效。
+        if (counts.Keys.GroupBy(k => k.Set).Any(g => !upgrades.ContainsKey(g.Key) && g.Count() > 1)) return false;
+        return definitions.Keys.Concat(upgrades.Keys).All(id => !seen.Contains(id) || roots.Contains(id));
+    }
+
     private static bool TryValidateItemInstance(
         ItemInstanceSaveDto dto,
         HashSet<int> seenItemIds,
@@ -1172,6 +1218,7 @@ public static class RunSaveCodec
             Cursed = dto.Cursed,
             CursedKnown = dto.CursedKnown,
             ContainerId = dto.ContainerId,
+            MissileSetId = dto.MissileSetId,
             Durability = dto.Durability,
             CurCharges = dto.CurCharges,
             MaxCharges = dto.MaxCharges,

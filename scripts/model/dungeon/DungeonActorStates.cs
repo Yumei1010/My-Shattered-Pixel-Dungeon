@@ -351,6 +351,7 @@ public sealed class GroundItemState
     public bool Identified { get; set; } = true;
     public bool Cursed { get; set; }
     public bool CursedKnown { get; set; }
+    public int MissileSetId { get; init; }
     public float Durability { get; set; } = EquipmentRules.MaxMissileDurability;
     public int CurCharges { get; set; }
     public int MaxCharges { get; set; }
@@ -373,6 +374,7 @@ public sealed class GroundItemState
             Identified = Identified,
             Cursed = Cursed,
             CursedKnown = CursedKnown,
+            MissileSetId = MissileSetId,
             Durability = Durability,
             CurCharges = CurCharges,
             MaxCharges = MaxCharges,
@@ -400,6 +402,7 @@ public sealed class GroundItemState
         Identified = item.Identified,
         Cursed = item.Cursed,
         CursedKnown = item.CursedKnown,
+        MissileSetId = item.MissileSetId,
         Durability = item.Durability,
         CurCharges = item.CurCharges,
         MaxCharges = item.MaxCharges,

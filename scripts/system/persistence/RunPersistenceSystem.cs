@@ -414,6 +414,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         Identified = it.Identified,
                         Cursed = it.Cursed,
                         CursedKnown = it.CursedKnown,
+                        MissileSetId = it.MissileSetId,
                         Durability = it.Durability,
                         CurCharges = it.CurCharges,
                         MaxCharges = it.MaxCharges,
@@ -487,6 +488,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     EquippedArmor = hero.EquippedArmor is { } ea ? ToItemDto(ea) : null,
                     EquippedRing1 = hero.EquippedRing1 is { } er1 ? ToItemDto(er1) : null,
                     EquippedRing2 = hero.EquippedRing2 is { } er2 ? ToItemDto(er2) : null,
+                    MissileUpgrades = new(hero.Belongings.MissileUpgrades),
                     Backpack = hero.Belongings.Backpack.Select(ToItemDto).ToList(),
                     IdentifiedTypes = [.. hero.Belongings.CaptureIdentifiedTypes()],
                     Identification = new IdentificationTableSaveDto
@@ -562,6 +564,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         Cursed = item.Cursed,
         CursedKnown = item.CursedKnown,
         ContainerId = item.ContainerId,
+        MissileSetId = item.MissileSetId,
         Durability = item.Durability,
         CurCharges = item.CurCharges,
         MaxCharges = item.MaxCharges,
