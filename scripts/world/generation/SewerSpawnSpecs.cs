@@ -67,4 +67,5 @@ public sealed record SewerFloorData(
     ImmutableArray<PlantSpawnSpec> PlantSpawns = default,
     ImmutableArray<GroundHeapSpec> HeapSpawns = default,
     ImmutableArray<WellSpawnSpec> WellSpawns = default,
-    SewerGenerationState? Generation = null);
+    SewerGenerationState? Generation = null,
+    DungeonRoom? WeakFloor = null, DungeonRoom? PitRoom = null);

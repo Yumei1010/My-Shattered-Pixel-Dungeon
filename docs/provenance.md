@@ -172,3 +172,7 @@ P1-06 沿用上述版本、版权和许可。[受控放置](../scripts/world/gen
 ## P2-03 战士基础职业（2026-12-16）
 
 依据 Shattered Pixel Dungeon 4.0.3（`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`）的 HeroClass、Hero、Talent、Char、ShieldBuff、Barrier、HoldFast、BrokenSeal、Armor、Weapon、Item 和 Mob，见[战士样本](research/warrior-sewers.md)、[天赋与护盾](../scripts/model/dungeon/WarriorRules.cs)、[纹章](../scripts/world/items/SealLink.cs)。ItemSpriteSheet 的 SEAL、POUCH 使用现有图集。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。未新增素材。
+
+## P2-04 环境与跨层交互（2026-12-17）
+
+[环境结算](../scripts/system/dungeon/DungeonGameplaySystem.Environment.cs)与[换层](../scripts/system/dungeon/DungeonGameplaySystem.cs)对照 Shattered Pixel Dungeon 4.0.3（`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`）的 `levels/features/Chasm.java`、`levels/RegularLevel.java`、`actors/buffs/Cripple.java`、`scenes/InterlevelScene.java` 和 `scenes/GameScene.java`。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。未新增素材。

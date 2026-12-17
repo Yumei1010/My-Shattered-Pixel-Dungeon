@@ -212,8 +212,11 @@ public static partial class SewerFloorGenerator
         if (!TryPlaceFloorBonuses(floor, terrain, distances, reserved, mobs, items, rng)) return null;
         var variance = new byte[size.Length];
         for (int i = 0; i < variance.Length; i++) variance[i] = (byte)rng.NextInt(100);
+        DungeonRoom? Bounds(SewerRoomStyle style) =>
+            floor.Rooms.Where(r => r.Spec.Style == style).Select(r => (DungeonRoom?)r.Bounds).SingleOrDefault();
         return new(depth, seed, size, [.. terrain], [.. variance], map.EntranceCell, map.ExitCell,
-            [.. rooms], [.. mobs], [.. items], [.. traps], IsBossFloor: false, [.. plants], [.. heaps], [.. wells], plan.State);
+            [.. rooms], [.. mobs], [.. items], [.. traps], IsBossFloor: false, [.. plants], [.. heaps], [.. wells], plan.State,
+            Bounds(SewerRoomStyle.WeakFloor), Bounds(SewerRoomStyle.Pit));
     }
 
     // 将 PaintedSewerFloor.Content 落地为真实植物、食人鱼、宝箱、墓碑、拟态怪及房间奖励。

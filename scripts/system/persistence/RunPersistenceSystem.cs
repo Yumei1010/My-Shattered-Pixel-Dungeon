@@ -403,10 +403,10 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         LootItems = m.LootItems.Select(ToItemDto).ToList()
                     })
                     .ToList(),
-                Items = f.Items
-                    .OrderBy(it => it.ItemId)
+                Items = f.Items.OrderBy(it => it.ItemId).Concat(f.FallingItems)
                     .Select(it => new GroundItemSaveDto
                     {
+                        Falling = f.FallingItems.Contains(it),
                         ItemId = it.ItemId,
                         DefinitionId = it.DefinitionId,
                         Quantity = it.Quantity,

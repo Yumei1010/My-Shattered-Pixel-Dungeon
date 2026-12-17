@@ -34,7 +34,8 @@ public enum BuffKind
     Terror = 16,
     MagicCharge = 17,
     Bless = 18,
-    Charm = 19
+    Charm = 19,
+    Cripple = 20
 }
 
 public enum HungerStatus
@@ -96,6 +97,7 @@ public sealed class ActorBuffState
         BuffKind.Ooze => "苛性淤泥",
         BuffKind.Haste => "极速",
         BuffKind.Invisibility => "隐形",
+        BuffKind.Cripple => "残废",
         BuffKind.Levitation => "浮空",
         BuffKind.MindVision => "灵视",
         BuffKind.BlobImmunity => "净化免疫",

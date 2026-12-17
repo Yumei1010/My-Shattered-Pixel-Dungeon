@@ -65,7 +65,211 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
     }
 
     [Fact]
-    public async Task Levitation_CrossesKnownChasmAndLandsOnConnectedGround()
+    public async Task WeakFloor_SaveInFlight_FallIntoPitAndRevisitTransfersOnce()
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        var seed = Enumerable.Range(1, 128).First(n => SewerFloorGenerator.Generate(n, 1).WeakFloor != null);
+        var arch = RunTestArchitecture.CreateWithProductionModule(store);
+        await arch.InitializeAsync();
+        int itemId;
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: seed));
+            var runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(runId, RequestId.NewId());
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var floor = dungeon.CurrentFloor;
+            var hero = dungeon.Hero!;
+            var weak = floor.WeakFloor!.Value;
+            var gap = floor.Size.PointToCell(weak.Center);
+            floor.SetTerrain(gap, TerrainType.Chasm);
+            hero.Cell = gap - 1;
+            floor.SetTerrain(hero.Cell, TerrainType.EmptySp);
+            itemId = dungeon.AllocateItemId(runId);
+            hero.Belongings.TryCollect(new ItemInstance { ItemId = itemId, DefinitionId = ItemDefinitionId.RingMight, Quantity = 1 });
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), HeroIntent.Throw(itemId, gap)));
+            Assert.Equal(itemId, Assert.Single(floor.FallingItems).ItemId);
+            Assert.DoesNotContain(floor.Items, i => i.ItemId == itemId);
+            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Levitation, 2f);
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), HeroIntent.Step(1, 0)));
+            Assert.Equal(gap, hero.Cell);
+            RunSaveCompletedEvent? save = null;
+            ctx.RegisterEvent<RunSaveCompletedEvent>(e => save = e);
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(Request(), "fall"));
+            Assert.True(save?.Success, save?.DiagnosticMessage);
+            var invalid = JsonNode.Parse(await File.ReadAllTextAsync(store.GetPrimaryPath("fall")))!;
+            var items = invalid["dungeon"]!["floors"]![0]!["items"]!.AsArray();
+            items.Single(i => i!["falling"]?.GetValue<bool>() == true)!["cell"] = floor.EntranceCell;
+            var rejected = RunSaveCodec.DeserializeAndValidate(invalid.ToJsonString());
+            Assert.False(rejected.Success);
+            Assert.Contains("Invalid falling item", rejected.DiagnosticMessage);
+        }
+        finally { await arch.DestroyAsync(); }
+
+        var restored = RunTestArchitecture.CreateWithProductionModule(store);
+        await restored.InitializeAsync();
+        try
+        {
+            var ctx = restored.Context;
+            RunLoadCompletedEvent? load = null;
+            ctx.RegisterEvent<RunLoadCompletedEvent>(e => load = e);
+            await ctx.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId(), "fall"));
+            Assert.True(load?.Success, load?.DiagnosticMessage);
+            var run = ctx.GetModel<RunModel>()!;
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var source = dungeon.CurrentFloor;
+            Assert.NotNull(source.WeakFloor);
+            var hero = dungeon.Hero!;
+            var hp = hero.Hp;
+            async Task Act(HeroIntent intent) => await ctx.SendCommandAsync(
+                new SubmitHeroIntentCommand(RunRequestContext.Create(run.CurrentRunId!.Value, RequestId.NewId()), intent));
+            await Act(HeroIntent.Wait());
+            Assert.Equal(2, dungeon.CurrentDepth);
+            var below = dungeon.CurrentFloor;
+            Assert.Equal(below.FloorId, run.CurrentFloorId);
+            var point = below.Size.CellToPoint(hero.Cell);
+            Assert.True(below.PitRoom!.Value.ContainsInterior(point.X, point.Y));
+            Assert.Equal(hp - Math.Max(0, hp / 2 - hero.ShieldLimit), hero.Hp);
+            var actors = ctx.GetModel<ActorModel>()!;
+            Assert.Equal(1 + below.Mobs.Values.Count(m => m.IsAlive), actors.Count);
+            Assert.All(source.Mobs.Keys, actor => Assert.False(actors.TryGetEntry(actor, out _)));
+            Assert.True(actors.TryGetEntry(hero.ActorId, out _));
+            Assert.True(BuffRules.HasBuff(hero.Buffs, BuffKind.Cripple));
+            Assert.True(BuffRules.HasBuff(hero.Buffs, BuffKind.Bleeding));
+            Assert.True(below.Visibility.IsVisited(hero.Cell) && below.Visibility.IsVisible(hero.Cell));
+            Assert.DoesNotContain(below.Mobs.Values, m => m.IsAlive && m.Cell == hero.Cell);
+            Assert.Empty(source.FallingItems);
+            var landed = Assert.Single(below.Items, i => i.ItemId == itemId);
+            hero.Cell = below.EntranceCell;
+            await Act(HeroIntent.Ascend());
+            Assert.Same(source, dungeon.CurrentFloor);
+            await Act(HeroIntent.Descend());
+            Assert.Same(below, dungeon.CurrentFloor);
+            Assert.Same(landed, Assert.Single(below.Items, i => i.ItemId == itemId));
+            RunSaveCompletedEvent? saved = null;
+            ctx.RegisterEvent<RunSaveCompletedEvent>(e => saved = e);
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(
+                RunRequestContext.Create(run.CurrentRunId!.Value, RequestId.NewId()), "landed"));
+            Assert.True(saved?.Success, saved?.DiagnosticMessage);
+            var result = RunSaveCodec.DeserializeAndValidate(await File.ReadAllTextAsync(store.GetPrimaryPath("landed")));
+            Assert.True(result.Success, result.DiagnosticMessage);
+            Assert.Empty(result.Value!.Floors.Single(f => f.Depth == 1).FallingItems);
+            Assert.Single(result.Value.Floors.Single(f => f.Depth == 2).Items, i => i.ItemId == itemId);
+        }
+        finally { await restored.DestroyAsync(); }
+    }
+
+    [Fact]
+    public async Task Fall_NoFreeCellKeepsQueue_ThenUsesExistingFloorOnce()
+    {
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 40406L));
+            var run = ctx.GetModel<RunModel>()!;
+            var id = run.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(id, RequestId.NewId());
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+            async Task Act(HeroIntent intent) => await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), intent));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var hero = dungeon.Hero!;
+            var source = dungeon.CurrentFloor;
+            hero.Cell = source.ExitCell;
+            await Act(HeroIntent.Descend());
+            var below = dungeon.CurrentFloor;
+            Assert.Equal(2, below.Depth);
+            await Act(HeroIntent.Ascend());
+            Assert.Same(source, dungeon.CurrentFloor);
+            var (_, gap, _) = PrepareOpenLine(source, hero);
+            source.SetTerrain(gap, TerrainType.Chasm);
+            var itemId = dungeon.AllocateItemId(id);
+            hero.Belongings.TryCollect(new ItemInstance { ItemId = itemId, DefinitionId = ItemDefinitionId.PotionLiquidFlame, Quantity = 1 });
+            await Act(HeroIntent.Throw(itemId, gap));
+            Assert.Single(source.FallingItems);
+            for (int i = 0; i < below.Size.Length; i++) below.SetTerrain(i, TerrainType.Wall);
+            below.Mobs.Clear();
+            below.Heaps.Clear();
+            var hp = hero.Hp;
+            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Levitation, 1f);
+            await Act(HeroIntent.Step(1, 0));
+            Assert.Same(source, dungeon.CurrentFloor);
+            Assert.Equal(source.FloorId, run.CurrentFloorId);
+            Assert.Equal(gap, hero.Cell);
+            Assert.Equal(hp, hero.Hp);
+            Assert.Equal(itemId, Assert.Single(source.FallingItems).ItemId);
+            Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Cripple));
+            int landing = Enumerable.Range(1, below.Size.Width - 2).Select(x => below.Size.PointToCell(x, 1))
+                .First(i => i != below.EntranceCell && i != below.ExitCell);
+            below.SetTerrain(landing, TerrainType.HighGrass);
+            await Act(HeroIntent.Wait());
+            Assert.Same(below, dungeon.CurrentFloor);
+            Assert.Equal(landing, hero.Cell);
+            Assert.Equal(TerrainType.Embers, below.Terrain[landing]);
+            Assert.Empty(source.FallingItems);
+            Assert.DoesNotContain(below.Items, item => item.ItemId == itemId);
+            Assert.True(hero.Hp < hp);
+        }
+        finally { await arch.DestroyAsync(); }
+    }
+
+    [Fact]
+    public async Task Landing_PressesTrapOnce_AndWaterCleansesAtEdge()
+    {
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 40406L));
+            var id = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(id, RequestId.NewId());
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+            async Task Act(HeroIntent intent) => await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), intent));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var floor = dungeon.CurrentFloor;
+            var hero = dungeon.Hero!;
+            PrepareOpenLine(floor, hero);
+            int corner = floor.Size.PointToCell(1, 1);
+            hero.Cell = corner;
+            floor.SetTerrain(corner, TerrainType.SecretTrap);
+            floor.SetTerrain(corner + 1, TerrainType.Water);
+            floor.SetTerrain(corner + floor.Size.Width, TerrainType.Barricade);
+            var trap = new TrapRuntimeState { Cell = corner, Kind = TrapKind.Burning, Active = true, Visible = false };
+            floor.Traps[corner] = trap;
+            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Levitation, 2f);
+            await Act(HeroIntent.Wait());
+            Assert.True(trap.Active);
+            await Act(HeroIntent.Wait());
+            Assert.False(trap.Active);
+            Assert.True(BuffRules.HasBuff(hero.Buffs, BuffKind.Burning));
+            Assert.Equal(TerrainType.Embers, floor.Terrain[corner + floor.Size.Width]);
+            await Act(HeroIntent.Step(1, 0));
+            Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Burning));
+            await Act(HeroIntent.Step(-1, 0));
+            Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Burning));
+            Assert.Equal(TerrainType.InactiveTrap, floor.Terrain[corner]);
+
+            int gas = dungeon.AllocateItemId(id);
+            hero.Belongings.TryCollect(new ItemInstance { ItemId = gas, DefinitionId = ItemDefinitionId.PotionToxicGas, Quantity = 1 });
+            int target = corner + floor.Size.Width;
+            floor.SetTerrain(target + 1, TerrainType.Barricade);
+            floor.Plants[target] = new PlantRuntimeState { Cell = target, Kind = PlantKind.Firebloom };
+            await Act(HeroIntent.Throw(gas, target));
+            Assert.False(floor.Plants.ContainsKey(target));
+            Assert.Null(hero.Belongings.FindOwnedAnywhere(gas));
+            Assert.Equal(TerrainType.Embers, floor.Terrain[target + 1]);
+            Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Burning));
+            Assert.True(BuffRules.HasBuff(hero.Buffs, BuffKind.Poison));
+        }
+        finally { await arch.DestroyAsync(); }
+    }
+
+    [Fact]
+    public async Task Levitation_EndsOnSolidIslandWithoutTeleporting()
     {
         var arch = RunTestArchitecture.CreateWithProductionModule();
         await arch.InitializeAsync();
@@ -99,7 +303,7 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             Assert.Equal(island, hero.Cell);
             await Act(HeroIntent.Wait());
             Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation));
-            Assert.Equal(start, hero.Cell);
+            Assert.Equal(island, hero.Cell);
         }
         finally
         {

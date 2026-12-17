@@ -433,6 +433,9 @@ public sealed class FloorRuntimeState
 
     public required FloorId FloorId { get; init; }
     public required int Depth { get; init; }
+    public DungeonRoom? WeakFloor { get; internal set; }
+    public DungeonRoom? PitRoom { get; internal set; }
+    public List<GroundItemState> FallingItems { get; } = [];
     public SewerGenerationState? Generation { get; init; }
     public required long FloorSeed { get; init; }
     public required GridSize Size { get; init; }

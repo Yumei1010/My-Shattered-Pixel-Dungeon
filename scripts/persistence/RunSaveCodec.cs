@@ -695,7 +695,9 @@ public static class RunSaveCodec
                     return FailValidation($"Ground item {itemDto.ItemId} on {floorId} invalid magic state: {magicErr}");
 
                 maxItemId = Math.Max(maxItemId, itemDto.ItemId);
-                floorState.Items.Add(new GroundItemState
+                if (itemDto.Falling && (floorId.Depth >= 5 || terrain[itemDto.Cell] != TerrainType.Chasm))
+                    return FailValidation($"Invalid falling item {itemDto.ItemId} on {floorId}.");
+                (itemDto.Falling ? floorState.FallingItems : floorState.Items).Add(new GroundItemState
                 {
                     ItemId = itemDto.ItemId,
                     Kind = GroundItemState.InferGroundKind(itemDto.DefinitionId),
@@ -728,11 +730,21 @@ public static class RunSaveCodec
         var sewers = floorsBuilder.Where(f => f.FloorId.Branch == 0 && f.Depth <= 5)
             .OrderBy(f => f.Depth).ToArray();
         long rootSeed = Convert.ToInt64(randomState.RootSeedHex, 16);
+        SewerGenerationState? prior = null;
         foreach (var expected in SewerFloorGenerator.ReplayPlans(rootSeed, sewers.Length, new RuleRandomContext(rootSeed)))
         {
             var saved = sewers[expected.Depth - 1];
             if (saved.Generation?.Matches(expected) != true)
                 return FailValidation($"Floor {saved.FloorId} does not match generation history at depth {expected.Depth}.");
+            // Room identity comes from the immutable plan, never from mutable saved terrain.
+            if (expected.Deck.PitNeededDepth == expected.Depth + 1 || prior?.Deck.PitNeededDepth == expected.Depth)
+            {
+                var layout = SewerFloorGenerator.GenerateNext(rootSeed, expected.Depth, prior);
+                if (layout.Size != saved.Size) return FailValidation($"Invalid room layout on {saved.FloorId}.");
+                saved.WeakFloor = layout.WeakFloor;
+                saved.PitRoom = layout.PitRoom;
+            }
+            prior = expected;
         }
 
         if (currentFloorRuntime is null)

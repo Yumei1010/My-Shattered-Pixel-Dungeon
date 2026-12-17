@@ -412,6 +412,7 @@ public static class BuffRules
 
             case BuffKind.Haste:
             case BuffKind.Invisibility:
+            case BuffKind.Cripple:
             case BuffKind.Levitation:
             case BuffKind.MindVision:
             case BuffKind.BlobImmunity:
@@ -443,6 +444,7 @@ public static class BuffRules
         BuffKind.Ooze => "ooze",
         BuffKind.Haste => "haste",
         BuffKind.Invisibility => "invisibility",
+        BuffKind.Cripple => "cripple",
         BuffKind.Levitation => "levitation",
         BuffKind.MindVision => "mind_vision",
         BuffKind.BlobImmunity => "blob_immunity",
@@ -469,6 +471,7 @@ public static class BuffRules
             case "ooze": kind = BuffKind.Ooze; return true;
             case "haste": kind = BuffKind.Haste; return true;
             case "invisibility": kind = BuffKind.Invisibility; return true;
+            case "cripple": kind = BuffKind.Cripple; return true;
             case "levitation": kind = BuffKind.Levitation; return true;
             case "mind_vision": kind = BuffKind.MindVision; return true;
             case "blob_immunity": kind = BuffKind.BlobImmunity; return true;

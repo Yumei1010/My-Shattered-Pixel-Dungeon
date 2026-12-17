@@ -178,6 +178,7 @@ public sealed record MobSaveDto
 
 public sealed record GroundItemSaveDto
 {
+    public bool Falling { get; init; }
     public int ItemId { get; init; }
     public string DefinitionId { get; init; } = string.Empty;
     public int Quantity { get; init; }
