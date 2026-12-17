@@ -1283,226 +1283,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         return (true, EquipmentRules.DropTime, false, null, null);
     }
 
-    private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteThrowItem(
-        RunId runId,
-        DungeonModel dungeon,
-        FloorRuntimeState floor,
-        HeroState hero,
-        ActorModel actors,
-        SimulationModel simulation,
-        IRandomStream rng,
-        int itemId,
-        int targetCell,
-        List<DungeonFeedbackEvent> feedback)
-    {
-        if (!floor.Size.ContainsCell(targetCell) || targetCell == hero.Cell)
-            return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择英雄周围或视线内的有效投掷目标。");
-
-        var sourceStack = hero.Belongings.FindOwnedAnywhere(itemId);
-        if (sourceStack is null)
-            return (false, 0f, false, RunReasonCodes.InvalidTarget, "未找到指定的投掷物品。");
-
-        var isMissile = sourceStack.Definition.Category == ItemCategory.MissileWeapon;
-        var isPotion = sourceStack.Definition.Category == ItemCategory.Potion;
-        var occupied = BuildOccupiedMobMask(floor);
-        var trace = Ballistica.Cast(floor.Size, floor.Terrain, occupied, hero.Cell, targetCell, BallisticaFlags.Projectile);
-        var hitCell = trace.CollisionPos;
-
-        if (floor.Depth >= 5 && floor.Terrain[hitCell] == TerrainType.Chasm && FindAliveMobAt(floor, hitCell) is null)
-            return (false, 0f, false, RunReasonCodes.InvalidTarget, "下方区域尚未开放。");
-        var holstered = sourceStack.ContainerId != 0;
-        var isStackedThrow = sourceStack.Quantity > 1;
-        if (!hero.Belongings.TryDetachForGround(itemId, 1, () => dungeon.AllocateItemId(runId), out var thrown, keepPlaceholder: true) || thrown is null)
-            return (false, 0f, false, RunReasonCodes.InvalidTarget, "无法取出投掷物品。");
-
-        if (thrown.DefinitionId == ItemDefinitionId.RingMight)
-            hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
-
-        var parentStack = isStackedThrow ? sourceStack : null;
-        var def = thrown.Definition;
-        var throwDelay = EquipmentRules.ThrowTime;
-        if (def.Id == ItemDefinitionId.Shuriken && !BuffRules.HasBuff(hero.Buffs, BuffKind.ShurikenCooldown))
-        {
-            throwDelay = 0f;
-            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.ShurikenCooldown, 19f);
-        }
-        else if (isMissile)
-        {
-            var speed = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
-            var delay = EquipmentRules.ComputeMissileDelayFactor(def, thrown.Level, hero.EffectiveStrength);
-            throwDelay = MathF.Max(0.20f, delay / MathF.Max(0.25f, speed));
-        }
-        var heroPt = floor.Size.CellToPoint(hero.Cell);
-        var hitPt = floor.Size.CellToPoint(hitCell);
-        if (hitPt.X < heroPt.X) hero.FacingLeft = true;
-        else if (hitPt.X > heroPt.X) hero.FacingLeft = false;
-
-        hero.JustMovedThroughDoor = false;
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, hero.Cell, hitCell, 0, def.Id));
-
-        if (floor.Terrain[hitCell] == TerrainType.Chasm && FindAliveMobAt(floor, hitCell) is null)
-        {
-            PlaceLooseItem(floor, thrown, hitCell);
-            dungeon.AppendLog(runId, "投掷物落入了深渊。");
-            dungeon.TouchMutation(runId);
-            return (true, throwDelay, false, null, null);
-        }
-
-        // 投掷药剂：落点玻璃瓶碎裂，触发有害/净化药剂 3x3 区域效果并鉴定有害药剂。
-        if (isPotion)
-        {
-            if (def.HarmfulPotion)
-                BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
-            WarriorRules.Potion(hero);
-            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
-            ShatterPotionAtCell(runId, dungeon, floor, hero, actors, def.Id, hitCell, rng, feedback);
-            if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
-            dungeon.TouchMutation(runId);
-            return (true, throwDelay, false, null, null);
-        }
-
-        // 投掷种子：在落点种下对应植物（若落点已有生物则立即触发）。
-        if (def.Category == ItemCategory.Seed && PlantCatalog.TryFromSeedDefinitionId(def.Id, out var thrownPlantKind))
-        {
-            PlantOrTriggerSeed(runId, dungeon, floor, hero, actors, simulation, thrown, thrownPlantKind, hitCell, rng, feedback);
-            if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
-            dungeon.TouchMutation(runId);
-            return (true, throwDelay, false, null, null);
-        }
-
-        var targetMob = FindAliveMobAt(floor, hitCell);
-        if (!isMissile || targetMob is null)
-        {
-            var wellAffected = targetMob is null && TryTriggerWellForItem(runId, dungeon, floor, hero, hitCell, thrown, feedback);
-            AddToGroundHeap(floor, thrown, hitCell);
-            if (!wellAffected)
-                dungeon.AppendLog(runId, $"你将 _{thrown.FormatDisplayNameZh(hero.Belongings.Identification)}_ 掷向了远处。");
-            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
-            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
-            if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
-            dungeon.TouchMutation(runId);
-            return (true, throwDelay, false, null, null);
-        }
-
-        if (targetMob.Kind == MobKind.RatKing)
-        {
-            AddToGroundHeap(floor, thrown, hitCell);
-            dungeon.AppendLog(runId, "鼠王敏捷地侧身避开了投掷物，没有受伤。");
-            dungeon.TouchMutation(runId);
-            return (true, throwDelay, false, null, null);
-        }
-
-        if (targetMob.IsHiddenMimic)
-            RevealHiddenMimic(runId, dungeon, floor, hero, targetMob, feedback);
-        if (targetMob.IsPassiveNpc)
-        {
-            targetMob.IsPassiveNpc = false;
-            targetMob.AiState = MobAiState.Hunting;
-            targetMob.TargetCell = hero.Cell;
-            dungeon.AppendLog(runId, "_活体雕像_ 受到远程攻击惊动而苏醒了！");
-        }
-
-        // 命中判定（距离 1 为 0.5x，距离 >= 2 为 1.5x；融合精准/神射/狂怒之戒与隐形突袭）
-        var wasInvisible = BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
-        var sharpLvlBonus = WandAndRingRules.ComputeSharpshootingLevelBonus(hero.Belongings);
-        var effectiveMissileLvl = Math.Max(0, thrown.Level + sharpLvlBonus);
-        var isAdjacent = IsAdjacent(floor.Size, hero.Cell, targetMob.Cell);
-        var accMult = EquipmentRules.ComputeMissileAccuracyFactor(def, thrown.Level, hero.EffectiveStrength, isAdjacent)
-                      * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings);
-        var effectiveAtk = Math.Max(1, MathF.Floor(hero.AttackSkill * accMult + 0.5f));
-        var excessStrMax = EquipmentRules.ComputeMissileExcessStrBonusMax(def, thrown.Level, hero.EffectiveStrength);
-        var canSurprise = EquipmentRules.CanMissileSurpriseAttack(def, thrown.Level, hero.EffectiveStrength);
-        var isSurprise = canSurprise && (wasInvisible || targetMob.AiState == MobAiState.Sleeping || !targetMob.SawHeroLastTurn);
-        var effectiveMobDef = MobDefense(targetMob);
-
-        int OnMissileHit(int damage)
-        {
-            switch (def.Id)
-            {
-                case ItemDefinitionId.FishingSpear when targetMob.Kind == MobKind.Piranha:
-                    damage = Math.Max(damage, targetMob.Hp / 2);
-                    break;
-                case ItemDefinitionId.Bolas:
-                    BuffRules.ApplyDurationBuff(targetMob.Buffs, BuffKind.Cripple, 5f);
-                    break;
-                case ItemDefinitionId.Tomahawk:
-                    var bleed = rng.NormalFloat(3 + effectiveMissileLvl / 2f, 6 + effectiveMissileLvl);
-                    BuffRules.SetBleeding(targetMob.Buffs, MathF.Floor(bleed + 0.5f));
-                    break;
-            }
-            return WarriorRules.Attack(hero, damage);
-        }
-
-        var (min, max) = EquipmentRules.MissileDamage(def, effectiveMissileLvl, hero.EquippedWeapon);
-        var outcome = CombatRules.RollAttack(rng,
-            new AttackRoll(effectiveAtk, min, max, CombatMultiplier(hero.Buffs),
-                Hero: true, Surprise: isSurprise, Invisible: wasInvisible,
-                ExcessStrength: excessStrMax, SurpriseFloor: def.SurpriseDamageFloorRatio),
-            new DefenseRoll(effectiveMobDef, targetMob.DrMax, CombatMultiplier(targetMob.Buffs)),
-            attackProc: OnMissileHit);
-
-        if (targetMob.AiState == MobAiState.Sleeping)
-        {
-            targetMob.AiState = MobAiState.Hunting;
-            targetMob.TargetCell = hero.Cell;
-        }
-        if (targetMob.IsBoss)
-            EnsureBossFloorLocked(runId, dungeon, floor, targetMob, feedback);
-
-        if (!outcome.Hit)
-        {
-            AddToGroundHeap(floor, thrown, hitCell);
-            dungeon.AppendLog(runId, $"{targetMob.NameZh} 闪开了你投出的 _{def.NameZh}_。");
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, targetMob.Cell, 0, "闪避"));
-            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
-            dungeon.TouchMutation(runId);
-            return (true, throwDelay, false, null, null);
-        }
-
-        BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Frost);
-        BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Terror);
-        targetMob.Hp = Math.Max(0, targetMob.Hp - outcome.Damage);
-        if (outcome.Surprise)
-        {
-            dungeon.AppendLog(runId, $"_远程突袭！_ 你的 _{def.NameZh}_ 击中 {targetMob.NameZh}，造成 _{outcome.Damage}_ 点伤害。");
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroSurpriseHit, hero.Cell, targetMob.Cell, outcome.Damage, $"突袭 -{outcome.Damage}!"));
-        }
-        else
-        {
-            dungeon.AppendLog(runId, $"你的 _{def.NameZh}_ 击中了 {targetMob.NameZh}，造成 {outcome.Damage} 点伤害。");
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, targetMob.Cell, outcome.Damage, $"-{outcome.Damage}"));
-        }
-
-        var wear = EquipmentRules.MissileWear(def, thrown.Level, hero.Belongings, holstered);
-        var survived = thrown.ApplyMissileWear(parentStack, wear);
-        if (!survived)
-        {
-            dungeon.AppendLog(runId, $"你投出的 _{def.NameZh}_ 因耐久耗尽而碎裂了。");
-        }
-        else if (def.Sticky && targetMob.IsAlive)
-        {
-            targetMob.StuckMissiles.Add(thrown);
-        }
-        else
-        {
-            AddToGroundHeap(floor, thrown, hitCell);
-            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
-        }
-
-        if (!targetMob.IsAlive)
-        {
-            HandleMobDeath(runId, dungeon, floor, hero, targetMob, actors, rng, feedback);
-            if (WarriorRules.Momentum(hero, rng)) return (true, 0f, false, null, null);
-        }
-        else if (targetMob.Kind == MobKind.Swarm && targetMob.Hp >= 2)
-        {
-            TrySplitSwarm(runId, dungeon, floor, targetMob, actors, simulation.Now, rng, feedback);
-        }
-
-        dungeon.TouchMutation(runId);
-        return (true, throwDelay, false, null, null);
-    }
-
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) TransitionToDepth(
         RunOperationScope scope,
         RunId runId,
@@ -2234,14 +2014,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         return 1.0f;
     }
 
-    private void ResolveMobAttack(
-        RunId runId,
-        DungeonModel dungeon,
-        HeroState hero,
-        MobState mob,
-        IRandomStream rng,
-        List<DungeonFeedbackEvent> feedback,
-        bool isPumpedSlam = false)
+    private static DefenseRoll HeroDefense(HeroState hero)
     {
         var armor = hero.EquippedArmor;
         var armorDef = armor?.Definition;
@@ -2257,6 +2030,20 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var effectiveHeroDef = Math.Max(1, MathF.Floor(hero.DefenseSkill * evasionMult + 0.5f));
         var armorDrPenalty = EquipmentRules.ComputeArmorDrPenalty(armorDef, armorLvl, hero.EffectiveStrength);
 
+        return new DefenseRoll(effectiveHeroDef, hero.ArmorDrMax, CombatMultiplier(hero.Buffs),
+                DrMin: hero.ArmorDrMin, ArmorPenalty: armorDrPenalty,
+                WeaponDr: weaponDefBonus, WeaponPenalty: 2 * weaponEnc, Guard: WarriorRules.Guard(hero));
+    }
+
+    private void ResolveMobAttack(
+        RunId runId,
+        DungeonModel dungeon,
+        HeroState hero,
+        MobState mob,
+        IRandomStream rng,
+        List<DungeonFeedbackEvent> feedback,
+        bool isPumpedSlam = false)
+    {
         var mobAtkSkill = mob.Kind == MobKind.Goo
             ? (mob.IsEnraged ? 15 : 10) * (isPumpedSlam ? 2 : 1)
             : mob.AttackSkill;
@@ -2280,9 +2067,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         var outcome = CombatRules.RollAttack(rng,
             new AttackRoll(mobAtkSkill, dmgMin, dmgMax, CombatMultiplier(mob.Buffs)),
-            new DefenseRoll(effectiveHeroDef, hero.ArmorDrMax, CombatMultiplier(hero.Buffs),
-                DrMin: hero.ArmorDrMin, ArmorPenalty: armorDrPenalty,
-                WeaponDr: weaponDefBonus, WeaponPenalty: 2 * weaponEnc, Guard: WarriorRules.Guard(hero)));
+            HeroDefense(hero));
         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Invisibility);
         if (!hero.IsAlive) return;
 

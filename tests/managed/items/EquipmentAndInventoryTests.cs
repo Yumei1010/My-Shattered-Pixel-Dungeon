@@ -888,6 +888,72 @@ public sealed class EquipmentAndInventoryTests : IDisposable
         finally { await arch.DestroyAsync(); }
     }
 
+    [Theory]
+    [InlineData(false, false, 1, false)]
+    [InlineData(true, false, 1, false)]
+    [InlineData(false, true, 1, false)]
+    [InlineData(false, false, 3, false)]
+    [InlineData(false, false, 1, true)]
+    public async Task P302_CubeSettlesOnce(bool broken, bool self, int count, bool empty)
+    {
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 301004L));
+            var run = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(run, RequestId.NewId());
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var hero = dungeon.Hero!;
+            var floor = dungeon.CurrentFloor;
+            hero.Strength = 17;
+            hero.AttackSkill = 10000;
+            hero.Hp = hero.MaxHp = 100;
+            var cube = ItemInstance.Create(dungeon.AllocateItemId(run), ItemDefinitionId.ForceCube, count, 0, true, false);
+            if (broken) cube.Durability = 1f;
+            Assert.True(hero.Belongings.TryCollect(cube));
+            var center = self ? hero.Cell : hero.Cell + 2;
+            floor.Terrain[hero.Cell + 1] = floor.Terrain[center] = TerrainType.Empty;
+            var mobs = floor.Mobs.Values.Where(m => m.IsAlive).Take(2).ToArray();
+            Assert.Equal(2, mobs.Length);
+            for (var i = 0; i < mobs.Length; i++)
+            {
+                var mob = mobs[i];
+                mob.Cell = center + (i == 0 ? floor.Size.Width : -floor.Size.Width) * (empty ? 2 : 1);
+                floor.Terrain[mob.Cell] = TerrainType.Empty;
+                mob.AiState = MobAiState.Sleeping;
+                mob.SawHeroLastTurn = false;
+                mob.Hp = mob.MaxHp = 100;
+                mob.AttackSkill = 0;
+            }
+            var clock = ctx.GetModel<SimulationModel>()!;
+            var before = clock.Now;
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), HeroIntent.Throw(cube.ItemId, center)));
+            Assert.Equal(before + 1f, clock.Now);
+            if (count == 1) Assert.Null(hero.Belongings.FindOwnedAnywhere(cube.ItemId));
+            else
+            {
+                Assert.Equal(count - 1, cube.Quantity);
+                Assert.Equal(79.999f, cube.Durability, 3);
+            }
+            if (empty) Assert.All(mobs, m => Assert.Equal(100, m.Hp));
+            else Assert.All(mobs, m => Assert.InRange(m.Hp, 75, 99));
+            if (self) Assert.InRange(hero.Hp, 88, 99);
+            else Assert.Equal(100, hero.Hp);
+            var drops = floor.Items.Where(i => i.DefinitionId == ItemDefinitionId.ForceCube);
+            if (broken) Assert.Empty(drops);
+            else
+            {
+                var drop = Assert.Single(drops);
+                Assert.Equal(center, drop.Cell);
+                Assert.Equal(count == 1 ? 79.999f : 100f, drop.Durability, 3);
+            }
+        }
+        finally { await arch.DestroyAsync(); }
+    }
+
     private static void AssertUniqueItemIdsEverywhere(DungeonModel dungeon)
     {
         var seen = new HashSet<int>();
