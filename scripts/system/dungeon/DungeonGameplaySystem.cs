@@ -1621,6 +1621,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             WarriorRules.Tick(hero, floor.Mobs.Values.Any(m => m.IsAlive && !m.IsPassiveNpc && !m.IsHiddenMimic
                 && floor.Visibility.IsVisible(m.Cell) && !BuffRules.HasBuff(m.Buffs, BuffKind.Invisibility)),
                 !floor.IsLocked);
+            if (hero.IsAlive && floor.ReturningBoomerangs.Count > 0)
+                AdvanceBoomerangs(runId, dungeon, floor, hero, actors, tick, rng, feedback);
             if (hero.IsAlive) TickMobBuffs(runId, dungeon, floor, hero, actors, tick, rng, feedback);
         }
 

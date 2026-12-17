@@ -403,6 +403,8 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         LootItems = m.LootItems.Select(ToItemDto).ToList()
                     })
                     .ToList(),
+                ReturningBoomerangs = f.ReturningBoomerangs.Select(b =>
+                    new BoomerangSaveDto(ToItemDto(b.Item), b.From, b.Destination, b.Remaining)).ToList(),
                 Items = f.Items.OrderBy(it => it.ItemId).Concat(f.FallingItems)
                     .Select(it => new GroundItemSaveDto
                     {

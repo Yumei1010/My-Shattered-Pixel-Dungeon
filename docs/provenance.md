@@ -188,3 +188,5 @@ P1-06 沿用上述版本、版权和许可。[受控放置](../scripts/world/gen
 [投掷与震爆方石](../scripts/system/dungeon/DungeonGameplaySystem.Throw.cs)对照同一固定版本的 items/weapon/missiles/ForceCube.java、MissileWeapon.java 和 SPD-classes 的 PathFinder.NEIGHBOURS8。BlastWave.blast 的视觉表现未移植。
 
 P3-02 投掷分组与升级依据同版本 MissileWeapon.isSimilar、split、upgrade、UpgradedSetTracker、doPickUp 和 ScrollOfTransmutation.changeWeapon。组号使用本局唯一 ID 分配器，嬗变保留实例 ID 并另取组号，不影响游戏随机序列。
+
+P3-02 重型回旋镖对照同版本 HeavyBoomerang.rangedHit、rangedMiss、CircleBack 和 MissileWeapon.onThrow。返程由出手楼层持有，按该层活跃时的英雄状态时钟计数。

@@ -63,6 +63,8 @@ public sealed class DungeonModel : AbstractModel
         DeathCauseZh = null;
         _logs.Clear();
         var maxItemId = 0;
+        foreach (var flight in firstFloor.ReturningBoomerangs)
+            maxItemId = Math.Max(maxItemId, flight.Item.ItemId);
         foreach (var item in firstFloor.Items)
             maxItemId = Math.Max(maxItemId, Math.Max(item.ItemId, item.Seal?.ItemId ?? 0));
         foreach (var heap in firstFloor.Heaps.Values)

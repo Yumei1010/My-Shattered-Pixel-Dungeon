@@ -1,5 +1,5 @@
 /*
- * Shattered Pixel Dungeon 4.0.3, MissileWeapon.java and ForceCube.java, 0fbf411d7e785c4cd99e2459d5361e2c534d65f6.
+ * Shattered Pixel Dungeon 4.0.3, MissileWeapon.java, HeavyBoomerang.java and ForceCube.java, 0fbf411d7e785c4cd99e2459d5361e2c534d65f6.
  * Pixel Dungeon Copyright (C) 2012-2015 Oleg Dolya
  * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -138,6 +138,18 @@ public sealed partial class DungeonGameplaySystem
         }
 
         var targetMob = FindAliveMobAt(floor, hitCell);
+        if (def.Id == ItemDefinitionId.HeavyBoomerang && targetMob is not null)
+        {
+            var hit = targetMob.Kind != MobKind.RatKing && Attack(targetMob);
+            if (!hit || thrown.ApplyMissileWear(parentStack, EquipmentRules.MissileWear(def, thrown.Level, hero.Belongings, holstered)))
+                floor.ReturningBoomerangs.Add(new(thrown, hitCell, hero.Cell, ReturningBoomerang.FlightTicks));
+            else
+                dungeon.AppendLog(runId, $"你投出的 _{def.NameZh}_ 因耐久耗尽而碎裂了。");
+            if (hit) FinishHit(targetMob);
+            dungeon.TouchMutation(runId);
+            return (true, throwDelay, false, null, null);
+        }
+
         if (!isMissile || targetMob is null)
         {
             var wellAffected = targetMob is null && TryTriggerWellForItem(runId, dungeon, floor, hero, hitCell, thrown, feedback);
@@ -172,79 +184,8 @@ public sealed partial class DungeonGameplaySystem
         dungeon.TouchMutation(runId);
         return (true, throwDelay, false, null, null);
 
-        bool Attack(MobState targetMob)
-        {
-            if (targetMob.IsHiddenMimic)
-                RevealHiddenMimic(runId, dungeon, floor, hero, targetMob, feedback);
-            if (targetMob.IsPassiveNpc)
-            {
-                targetMob.IsPassiveNpc = false;
-                targetMob.AiState = MobAiState.Hunting;
-                targetMob.TargetCell = hero.Cell;
-                dungeon.AppendLog(runId, "_活体雕像_ 受到远程攻击惊动而苏醒了！");
-            }
-
-            // 命中判定（距离 1 为 0.5x，距离 >= 2 为 1.5x；融合精准/神射/狂怒之戒与隐形突袭）
-            var wasInvisible = BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
-            var (attack, effectiveMissileLvl) = MissileAttack(hero, thrown, floor.Size.AreAdjacent(hero.Cell, targetMob.Cell));
-            var canSurprise = EquipmentRules.CanMissileSurpriseAttack(def, thrown.Level, hero.EffectiveStrength);
-            var isSurprise = canSurprise && (wasInvisible || targetMob.AiState == MobAiState.Sleeping || !targetMob.SawHeroLastTurn);
-            var effectiveMobDef = MobDefense(targetMob);
-
-            int OnMissileHit(int damage)
-            {
-                switch (def.Id)
-                {
-                    case ItemDefinitionId.FishingSpear when targetMob.Kind == MobKind.Piranha:
-                        damage = Math.Max(damage, targetMob.Hp / 2);
-                        break;
-                    case ItemDefinitionId.Bolas:
-                        BuffRules.ApplyDurationBuff(targetMob.Buffs, BuffKind.Cripple, 5f);
-                        break;
-                    case ItemDefinitionId.Tomahawk:
-                        var bleed = rng.NormalFloat(3 + effectiveMissileLvl / 2f, 6 + effectiveMissileLvl);
-                        BuffRules.SetBleeding(targetMob.Buffs, MathF.Floor(bleed + 0.5f));
-                        break;
-                }
-                return WarriorRules.Attack(hero, damage);
-            }
-
-            var outcome = CombatRules.RollAttack(rng,
-                attack with { Surprise = isSurprise, Invisible = wasInvisible },
-                new DefenseRoll(effectiveMobDef, targetMob.DrMax, CombatMultiplier(targetMob.Buffs)),
-                attackProc: OnMissileHit);
-
-            if (targetMob.AiState == MobAiState.Sleeping)
-            {
-                targetMob.AiState = MobAiState.Hunting;
-                targetMob.TargetCell = hero.Cell;
-            }
-            if (targetMob.IsBoss)
-                EnsureBossFloorLocked(runId, dungeon, floor, targetMob, feedback);
-
-            if (!outcome.Hit)
-            {
-                dungeon.AppendLog(runId, $"{targetMob.NameZh} 闪开了你投出的 _{def.NameZh}_。");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, targetMob.Cell, 0, "闪避"));
-                return false;
-            }
-
-            BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Frost);
-            BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Terror);
-            targetMob.Hp = Math.Max(0, targetMob.Hp - outcome.Damage);
-            if (outcome.Surprise)
-            {
-                dungeon.AppendLog(runId, $"_远程突袭！_ 你的 _{def.NameZh}_ 击中 {targetMob.NameZh}，造成 _{outcome.Damage}_ 点伤害。");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroSurpriseHit, hero.Cell, targetMob.Cell, outcome.Damage, $"突袭 -{outcome.Damage}!"));
-            }
-            else
-            {
-                dungeon.AppendLog(runId, $"你的 _{def.NameZh}_ 击中了 {targetMob.NameZh}，造成 {outcome.Damage} 点伤害。");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, targetMob.Cell, outcome.Damage, $"-{outcome.Damage}"));
-            }
-
-            return true;
-        }
+        bool Attack(MobState mob) =>
+            RollMissileHit(runId, dungeon, floor, hero, mob, thrown, rng, feedback, returning: false);
 
         void SettleHit(MobState? targetMob)
         {
@@ -265,17 +206,137 @@ public sealed partial class DungeonGameplaySystem
             }
         }
 
-        void FinishHit(MobState targetMob)
+        void FinishHit(MobState mob)
         {
-            if (!targetMob.IsAlive)
+            FinishMissileHit(runId, dungeon, floor, hero, mob, actors, simulation.Now, rng, feedback);
+            if (!mob.IsAlive && WarriorRules.Momentum(hero, rng)) throwDelay = 0f;
+        }
+    }
+
+    private bool RollMissileHit(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,
+        HeroState hero, MobState targetMob, ItemInstance thrown, IRandomStream rng,
+        List<DungeonFeedbackEvent> feedback, bool returning)
+    {
+        var def = thrown.Definition;
+        if (targetMob.IsHiddenMimic)
+            RevealHiddenMimic(runId, dungeon, floor, hero, targetMob, feedback);
+        if (targetMob.IsPassiveNpc)
+        {
+            targetMob.IsPassiveNpc = false;
+            targetMob.AiState = MobAiState.Hunting;
+            targetMob.TargetCell = hero.Cell;
+            dungeon.AppendLog(runId, "_活体雕像_ 受到远程攻击惊动而苏醒了！");
+        }
+
+        // 命中判定（距离 1 为 0.5x，距离 >= 2 为 1.5x；融合精准/神射/狂怒之戒与隐形突袭）
+        var wasInvisible = BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+        var (attack, effectiveMissileLvl) = MissileAttack(hero, thrown, !returning && floor.Size.AreAdjacent(hero.Cell, targetMob.Cell));
+        var canSurprise = EquipmentRules.CanMissileSurpriseAttack(def, thrown.Level, hero.EffectiveStrength);
+        var isSurprise = canSurprise && (wasInvisible || targetMob.AiState == MobAiState.Sleeping || !targetMob.SawHeroLastTurn);
+        var effectiveMobDef = MobDefense(targetMob);
+
+        int OnMissileHit(int damage)
+        {
+            switch (def.Id)
             {
-                HandleMobDeath(runId, dungeon, floor, hero, targetMob, actors, rng, feedback);
-                if (WarriorRules.Momentum(hero, rng)) throwDelay = 0f;
+                case ItemDefinitionId.FishingSpear when targetMob.Kind == MobKind.Piranha:
+                    damage = Math.Max(damage, targetMob.Hp / 2);
+                    break;
+                case ItemDefinitionId.Bolas:
+                    BuffRules.ApplyDurationBuff(targetMob.Buffs, BuffKind.Cripple, 5f);
+                    break;
+                case ItemDefinitionId.Tomahawk:
+                    var bleed = rng.NormalFloat(3 + effectiveMissileLvl / 2f, 6 + effectiveMissileLvl);
+                    BuffRules.SetBleeding(targetMob.Buffs, MathF.Floor(bleed + 0.5f));
+                    break;
             }
-            else if (targetMob.Kind == MobKind.Swarm && targetMob.Hp >= 2)
+            return WarriorRules.Attack(hero, damage);
+        }
+
+        var outcome = CombatRules.RollAttack(rng,
+            attack with { Surprise = isSurprise, Invisible = wasInvisible },
+            new DefenseRoll(effectiveMobDef, targetMob.DrMax, CombatMultiplier(targetMob.Buffs)),
+            attackProc: OnMissileHit);
+
+        if (targetMob.AiState == MobAiState.Sleeping)
+        {
+            targetMob.AiState = MobAiState.Hunting;
+            targetMob.TargetCell = hero.Cell;
+        }
+        if (targetMob.IsBoss)
+            EnsureBossFloorLocked(runId, dungeon, floor, targetMob, feedback);
+
+        if (!outcome.Hit)
+        {
+            dungeon.AppendLog(runId, $"{targetMob.NameZh} 闪开了你投出的 _{def.NameZh}_。");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, targetMob.Cell, 0, "闪避"));
+            return false;
+        }
+
+        BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Frost);
+        BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Terror);
+        targetMob.Hp = Math.Max(0, targetMob.Hp - outcome.Damage);
+        if (outcome.Surprise)
+        {
+            dungeon.AppendLog(runId, $"_远程突袭！_ 你的 _{def.NameZh}_ 击中 {targetMob.NameZh}，造成 _{outcome.Damage}_ 点伤害。");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroSurpriseHit, hero.Cell, targetMob.Cell, outcome.Damage, $"突袭 -{outcome.Damage}!"));
+        }
+        else
+        {
+            dungeon.AppendLog(runId, $"你的 _{def.NameZh}_ 击中了 {targetMob.NameZh}，造成 {outcome.Damage} 点伤害。");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, targetMob.Cell, outcome.Damage, $"-{outcome.Damage}"));
+        }
+
+        return true;
+    }
+
+    private void FinishMissileHit(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        MobState mob, ActorModel actors, float time, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
+        if (!mob.IsAlive)
+            HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
+        else if (mob.Kind == MobKind.Swarm && mob.Hp >= 2)
+            TrySplitSwarm(runId, dungeon, floor, mob, actors, time, rng, feedback);
+    }
+
+    private void AdvanceBoomerangs(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        ActorModel actors, float tick, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
+        // 只推进当前楼层。到期时重新查出手格，不能沿用出手时的目标。
+        var flights = floor.ReturningBoomerangs;
+        for (int i = 0; i < flights.Count;)
+        {
+            var flight = flights[i];
+            if (flight.Remaining > 1)
             {
-                TrySplitSwarm(runId, dungeon, floor, targetMob, actors, simulation.Now, rng, feedback);
+                flights[i++] = flight with { Remaining = flight.Remaining - 1 };
+                continue;
             }
+            flights.RemoveAt(i);
+            var item = flight.Item;
+            var cell = flight.Destination;
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, flight.From, cell, 0, item.DefinitionId));
+            if (hero.Cell == cell)
+            {
+                if (hero.Belongings.IsObsoleteMissile(item))
+                {
+                    dungeon.AppendLog(runId, "旧的回旋镖化为了尘埃。");
+                    continue;
+                }
+                if (hero.Belongings.TryCollect(item))
+                {
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, 1, item.Definition.NameZh));
+                    continue;
+                }
+            }
+            else if (FindAliveMobAt(floor, cell) is { Kind: not MobKind.RatKing } mob &&
+                     RollMissileHit(runId, dungeon, floor, hero, mob, item, rng, feedback, returning: true))
+            {
+                var survived = item.ApplyMissileWear(null, EquipmentRules.MissileWear(item.Definition, item.Level, hero.Belongings));
+                FinishMissileHit(runId, dungeon, floor, hero, mob, actors, tick, rng, feedback);
+                if (!survived) continue;
+            }
+            PlaceLooseItem(floor, item, cell);
         }
     }
 

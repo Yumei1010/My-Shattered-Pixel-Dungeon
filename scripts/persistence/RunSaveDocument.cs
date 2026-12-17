@@ -224,6 +224,8 @@ public sealed record GroundHeapSaveDto
     public List<ItemInstanceSaveDto> Items { get; init; } = [];
 }
 
+public sealed record BoomerangSaveDto(ItemInstanceSaveDto Item, int From, int Destination, int Remaining);
+
 public sealed record FloorSaveDto
 {
     public int Depth { get; init; }
@@ -247,6 +249,7 @@ public sealed record FloorSaveDto
     public List<GroundHeapSaveDto> Heaps { get; init; } = [];
     public List<WellSaveDto> Wells { get; init; } = [];
     public List<MobSaveDto> Mobs { get; init; } = [];
+    public List<BoomerangSaveDto> ReturningBoomerangs { get; init; } = [];
     public List<GroundItemSaveDto> Items { get; init; } = [];
 }
 

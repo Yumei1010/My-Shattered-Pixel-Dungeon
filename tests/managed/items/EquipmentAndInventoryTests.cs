@@ -1089,6 +1089,141 @@ public sealed class EquipmentAndInventoryTests : IDisposable
         finally { await arch.DestroyAsync(); }
     }
 
+    [Theory]
+    [InlineData("empty")]
+    [InlineData("miss")]
+    [InlineData("break")]
+    [InlineData("resume")]
+    [InlineData("full")]
+    [InlineData("moved")]
+    [InlineData("occupied")]
+    [InlineData("upgrade")]
+    [InlineData("stairs")]
+    public async Task P302_BoomerangFlight(string scenario)
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        var arch = RunTestArchitecture.CreateWithProductionModule(store);
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 301004L));
+            var run = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(run, RequestId.NewId());
+            async Task Act(HeroIntent intent) => await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), intent));
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var hero = dungeon.Hero!;
+            var floor = dungeon.CurrentFloor;
+            hero.Strength = 15;
+            hero.AttackSkill = 10000;
+            hero.Hp = hero.MaxHp = 100;
+            int origin = hero.Cell, target = origin + 1;
+            floor.Terrain[target] = TerrainType.Empty;
+            var mob = floor.Mobs.Values.First(m => m.IsAlive);
+            if (scenario != "empty")
+            {
+                mob.Cell = target;
+                mob.Hp = mob.MaxHp = 100;
+                mob.AiState = MobAiState.Sleeping;
+                mob.AttackSkill = 0;
+                if (scenario == "miss") mob.DefenseSkill = 1_000_000;
+                mob.SawHeroLastTurn = false;
+            }
+            var item = ItemInstance.Create(dungeon.AllocateItemId(run), ItemDefinitionId.HeavyBoomerang,
+                scenario == "upgrade" ? 2 : 1, 0, true, false);
+            if (scenario == "break") item.Durability = 1;
+            Assert.True(hero.Belongings.TryCollect(item));
+            hero.Belongings.QuickSlots.BindItem(4, item);
+            await Act(HeroIntent.Throw(item.ItemId, target));
+            AssertUniqueItemIdsEverywhere(dungeon);
+            if (scenario is "empty" or "break")
+            {
+                Assert.Empty(floor.ReturningBoomerangs);
+                if (scenario == "empty") Assert.Contains(floor.Items, i => i.ItemId == item.ItemId && i.Cell == target);
+                else Assert.DoesNotContain(floor.Items, i => i.ItemId == item.ItemId);
+                return;
+            }
+            var flight = Assert.Single(floor.ReturningBoomerangs);
+            Assert.Equal((target, origin, 4), (flight.From, flight.Destination, flight.Remaining));
+            Assert.DoesNotContain(floor.Items, i => i.ItemId == flight.Item.ItemId);
+            Assert.Equal(scenario == "miss", mob.Hp == 100);
+            if (scenario == "resume")
+            {
+                await ctx.SendCommandAsync(new SaveActiveRunCommand(Request()));
+                var doc = JsonNode.Parse(await File.ReadAllTextAsync(store.GetPrimaryPath(SaveFormatConstants.DefaultSlotId)))!;
+                var saved = doc["dungeon"]!["floors"]![0]!["returningBoomerangs"]![0]!;
+                saved["remaining"] = 0;
+                Assert.False(RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).Success);
+                saved["remaining"] = 4;
+                saved["item"]!["itemId"] = hero.EquippedWeapon!.ItemId;
+                Assert.False(RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).Success);
+                await arch.DestroyAsync();
+                arch = RunTestArchitecture.CreateWithProductionModule(store);
+                await arch.InitializeAsync();
+                ctx = arch.Context;
+                RunLoadCompletedEvent? loaded = null;
+                ctx.RegisterEvent<RunLoadCompletedEvent>(e => loaded = e);
+                await ctx.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId()));
+                Assert.True(loaded!.Success, loaded.DiagnosticMessage);
+                run = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+                dungeon = ctx.GetModel<DungeonModel>()!;
+                floor = dungeon.CurrentFloor;
+                hero = dungeon.Hero!;
+                Assert.Equal(4, Assert.Single(floor.ReturningBoomerangs).Remaining);
+            }
+            if (scenario == "stairs")
+            {
+                hero.Cell = floor.ExitCell;
+                await Act(HeroIntent.Descend());
+                Assert.Equal(2, dungeon.CurrentDepth);
+                await Act(HeroIntent.Wait());
+                Assert.Equal(4, Assert.Single(floor.ReturningBoomerangs).Remaining);
+                await Act(HeroIntent.Ascend());
+                Assert.Equal(1, dungeon.CurrentDepth);
+                hero.Cell = origin;
+            }
+            if (scenario == "full")
+                while (!hero.Belongings.IsBackpackFull)
+                    Assert.True(hero.Belongings.TryCollect(ItemInstance.Create(dungeon.AllocateItemId(run), ItemDefinitionId.Sword, 1, 0, true, false)));
+            if (scenario == "upgrade")
+            {
+                var scroll = ItemInstance.Create(dungeon.AllocateItemId(run), ItemDefinitionId.ScrollUpgrade, 1, 0, true, false);
+                Assert.True(hero.Belongings.TryCollect(scroll));
+                await Act(HeroIntent.UseItem(scroll.ItemId, item.ItemId));
+                Assert.Equal(3, item.Quantity);
+            }
+            for (int i = scenario == "upgrade" ? 2 : 3; i > 0; i--) await Act(HeroIntent.Wait());
+            Assert.Equal(1, Assert.Single(floor.ReturningBoomerangs).Remaining);
+            if (scenario is "moved" or "occupied")
+            {
+                hero.Cell = origin + floor.Size.Width;
+                floor.Terrain[hero.Cell] = TerrainType.Empty;
+                if (scenario == "occupied") mob.Cell = origin;
+            }
+            var before = mob.Hp;
+            await Act(HeroIntent.Wait());
+            Assert.Empty(floor.ReturningBoomerangs);
+            AssertUniqueItemIdsEverywhere(dungeon);
+            if (scenario is "moved" or "occupied" or "full")
+            {
+                var drop = Assert.Single(floor.Items, i => i.ItemId == item.ItemId);
+                Assert.Equal(origin, drop.Cell);
+                Assert.Equal(scenario == "occupied" ? 59.998f : 79.999f, drop.Durability, 3);
+                if (scenario == "occupied") Assert.True(mob.Hp < before);
+            }
+            else
+            {
+                var caught = hero.Belongings.FindInBackpack(item.ItemId)!;
+                Assert.Equal(scenario == "upgrade" ? 3 : 1, caught.Quantity);
+                Assert.Equal(scenario is "upgrade" or "miss" ? 100f : 79.999f, caught.Durability, 3);
+                Assert.Equal(4, hero.Belongings.QuickSlots.FindSlotForItem(item.ItemId));
+                Assert.DoesNotContain(floor.Items, i => i.DefinitionId == item.DefinitionId);
+            }
+        }
+        finally { await arch.DestroyAsync(); }
+    }
+
     private static void AssertUniqueItemIdsEverywhere(DungeonModel dungeon)
     {
         var seen = new HashSet<int>();
@@ -1097,7 +1232,12 @@ public sealed class EquipmentAndInventoryTests : IDisposable
 
         foreach (var floor in dungeon.CaptureFloors())
         {
-            foreach (var ground in floor.Items)
+            foreach (var flight in floor.ReturningBoomerangs)
+                Assert.True(seen.Add(flight.Item.ItemId), $"Duplicate flying ItemId {flight.Item.ItemId}");
+            foreach (var item in floor.Mobs.Values.SelectMany(m => m.StuckMissiles.Concat(m.LootItems))
+                         .Concat(floor.Heaps.Values.SelectMany(h => h.Items)))
+                Assert.True(seen.Add(item.ItemId), $"Duplicate stored ItemId {item.ItemId}");
+            foreach (var ground in floor.Items.Concat(floor.FallingItems))
                 Assert.True(seen.Add(ground.ItemId), $"Duplicate ground ItemId {ground.ItemId} on {floor.FloorId}");
         }
     }

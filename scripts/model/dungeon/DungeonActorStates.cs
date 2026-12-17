@@ -428,6 +428,11 @@ public sealed class GroundItemState
     };
 }
 
+public sealed record ReturningBoomerang(ItemInstance Item, int From, int Destination, int Remaining)
+{
+    public const int FlightTicks = 5;
+}
+
 public sealed class FloorRuntimeState
 {
     private TerrainFlags[]? _flagsCache;
@@ -438,6 +443,7 @@ public sealed class FloorRuntimeState
     public required int Depth { get; init; }
     public DungeonRoom? WeakFloor { get; internal set; }
     public DungeonRoom? PitRoom { get; internal set; }
+    public List<ReturningBoomerang> ReturningBoomerangs { get; } = [];
     public List<GroundItemState> FallingItems { get; } = [];
     public SewerGenerationState? Generation { get; init; }
     public required long FloorSeed { get; init; }

@@ -679,6 +679,18 @@ public static class RunSaveCodec
                     return FailValidation($"Floor {floorId} has inconsistent Goo and exit states.");
             }
 
+            if (floorDto.ReturningBoomerangs is null)
+                return FailValidation($"Missing boomerang list on {floorId}.");
+            foreach (var flight in floorDto.ReturningBoomerangs)
+            {
+                if (flight?.Item is not { DefinitionId: ItemDefinitionId.HeavyBoomerang, Quantity: 1 }
+                    || flight.Remaining is < 1 or > ReturningBoomerang.FlightTicks
+                    || !size.ContainsCell(flight.From) || !size.ContainsCell(flight.Destination))
+                    return FailValidation($"Invalid boomerang flight on {floorId}.");
+                if (!TryValidateItemInstance(flight.Item, seenItemIds, ref maxItemId, out var returning, out var error))
+                    return FailValidation($"Invalid returning boomerang on {floorId}: {error}");
+                floorState.ReturningBoomerangs.Add(new(returning!, flight.From, flight.Destination, flight.Remaining));
+            }
             foreach (var itemDto in floorDto.Items)
             {
                 if (itemDto.ItemId <= 0)
@@ -1141,7 +1153,8 @@ public static class RunSaveCodec
             foreach (var item in floor.Items.Concat(floor.FallingItems))
                 if (!Check(item.ItemId, item.MissileSetId, item.DefinitionId, item.Level, item.Quantity, false))
                     return false;
-            foreach (var item in floor.Heaps.Values.SelectMany(h => h.Items)
+            foreach (var item in floor.ReturningBoomerangs.Select(b => b.Item)
+                         .Concat(floor.Heaps.Values.SelectMany(h => h.Items))
                          .Concat(floor.Mobs.Values.SelectMany(m => m.StuckMissiles.Concat(m.LootItems))))
                 if (!Check(item.ItemId, item.MissileSetId, item.DefinitionId, item.Level, item.Quantity, false))
                     return false;
