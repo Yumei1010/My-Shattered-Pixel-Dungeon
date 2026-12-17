@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-17 · dev@a883b20 · Codex 实现 [P2-04](submissions/P2-04.md)，Submitted。浮空落地、坑房坠落、跨层落物及存读已接入。12 项专项、830 项托管回归和三项 Godot 冒烟通过。待 Gemini neon 独立复核 A/B，重点检查跨时刻坠落、落物唯一性、失败重试和旧档。保留原 P1-02 报告与台账、P1-03 补充和两份生成脚本 uid。
+
+### 前次交接 · P2-03 复验
+
 2026-12-16 · dev@1e9ec9b · [P2-03 R1](../acceptance/reports/P2-03.md) Accepted。用户授权 Codex 单人复验，无第二位验收人。修复纹章单次升级、同刻印附着和天赋存档键校验。41 项专项、827 项托管回归、发布隔离与三项 Godot 冒烟通过。P2-04 前置已齐，仍为 Planned。保留 P1-02 报告及台账、P1-03 补充、export_presets.cfg 和两份生成脚本 uid。
 
 ### 前次交接 · P2-03 交付
@@ -137,6 +141,7 @@
 | 单局基础与随机 | [M1-01 共享契约](submissions/M1-01.md) · [M1-02A 随机内核](submissions/M1-02A.md) |
 | 原版对照 | [R-001 参考数据](submissions/R-001.md) |
 | 标题页 | [UI-001 隐藏与恢复](submissions/UI-001-title-preview.md) · [UI-002 视觉对齐](submissions/UI-002-title-parity.md) |
+| 环境与跨层交互 | [P2-04](submissions/P2-04.md) |
 | 战士基础职业 | [P2-03](submissions/P2-03.md) |
 | 一区开发入口与隔离 | [P2-05](submissions/P2-05.md) |
 | 行动、战斗与状态结算 | [P2-02](submissions/P2-02.md) |
