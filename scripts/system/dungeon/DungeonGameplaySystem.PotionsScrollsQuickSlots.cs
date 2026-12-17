@@ -496,7 +496,7 @@ public sealed partial class DungeonGameplaySystem
                 var wasRingMightEquipped = string.Equals(target.DefinitionId, ItemDefinitionId.RingMight, StringComparison.Ordinal)
                                            && (target == hero.EquippedRing1 || target == hero.EquippedRing2);
                 var newDefId = RollTransmutedDefinitionId(target.Definition, rng);
-                if (target.Definition.Category == ItemCategory.MissileWeapon && target.DefinitionId != newDefId)
+                if (target.Definition.Category == ItemCategory.MissileWeapon && target.CanUpgrade && target.DefinitionId != newDefId)
                     hero.Belongings.TransmuteMissile(target, dungeon.AllocateItemId(runId));
                 target.DefinitionId = newDefId;
                 if (target.Definition.Category == ItemCategory.Wand)
@@ -739,6 +739,7 @@ public sealed partial class DungeonGameplaySystem
             ItemCategory.Ring => ItemCatalog.AllRingIds,
             ItemCategory.Potion => ItemCatalog.AllPotionIds,
             ItemCategory.Scroll => ItemCatalog.AllScrollIds,
+            ItemCategory.MissileWeapon when DartRules.IsTipped(def.Id) => DartRules.Definitions.Where(d => d.Id != ItemDefinitionId.RotDart).Select(d => d.Id).ToList(),
             ItemCategory.MissileWeapon => ItemCatalog.All.Where(d => d.Category == ItemCategory.MissileWeapon && d.Upgradable && d.Tier == def.Tier).Select(d => d.Id).ToList(),
             ItemCategory.Weapon => ItemCatalog.All.Where(d => d.Category == ItemCategory.Weapon && d.Tier == def.Tier && d.Id != ItemDefinitionId.MagesStaff).Select(d => d.Id).ToList(),
             _ => [def.Id]

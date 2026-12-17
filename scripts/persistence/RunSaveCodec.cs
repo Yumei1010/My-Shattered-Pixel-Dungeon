@@ -1283,6 +1283,12 @@ public static class RunSaveCodec
             return false;
         }
 
+        if (kind == BuffKind.Corrosion && (dto.Remaining > 10 || dto.FlatPerTick is < 2 or > 32))
+        {
+            error = "Invalid corrosion duration or damage.";
+            return false;
+        }
+
         buff = new ActorBuffState
         {
             Kind = kind,

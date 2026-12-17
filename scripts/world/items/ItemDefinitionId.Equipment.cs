@@ -32,4 +32,16 @@ public static partial class ItemDefinitionId
     public const string Trident = "trident";
     public const string ThrowingHammer = "throwing_hammer";
     public const string ForceCube = "force_cube";
+    public const string RotDart = "rot_dart";
+    public const string HealingDart = "healing_dart";
+    public const string DisplacingDart = "displacing_dart";
+    public const string ChillingDart = "chilling_dart";
+    public const string IncendiaryDart = "incendiary_dart";
+    public const string PoisonDart = "poison_dart";
+    public const string AdrenalineDart = "adrenaline_dart";
+    public const string BlindingDart = "blinding_dart";
+    public const string ShockingDart = "shocking_dart";
+    public const string ParalyticDart = "paralytic_dart";
+    public const string CleansingDart = "cleansing_dart";
+    public const string HolyDart = "holy_dart";
 }

@@ -328,7 +328,7 @@ public static class ItemCatalog
                 ItemCategory.Seed, true, false, true, 0, new(176, 384, 10, 10), QuickSlottable: true)
         };
 
-        Definitions = list.ToDictionary(d => d.Id, StringComparer.Ordinal);
+        Definitions = list.Concat(DartRules.Definitions).ToDictionary(d => d.Id, StringComparer.Ordinal);
     }
 
     public static bool TryGet(string? definitionId, out ItemDefinition definition)

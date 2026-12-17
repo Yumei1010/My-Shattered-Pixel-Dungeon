@@ -138,6 +138,15 @@ public sealed partial class DungeonGameplaySystem
         }
 
         var targetMob = FindAliveMobAt(floor, hitCell);
+        if (def.Id == ItemDefinitionId.IncendiaryDart && targetMob == null &&
+            (TerrainRules.GetBaseFlags(floor.Terrain[hitCell]) & TerrainFlags.Flammable) != 0)
+        {
+            IgniteCellAndNeighbors(runId, dungeon, floor, hero, actors, hitCell, rng, feedback, radius: 0);
+            SettleHit(null);
+            dungeon.TouchMutation(runId);
+            return (true, throwDelay, false, null, null);
+        }
+
         if (def.Id == ItemDefinitionId.HeavyBoomerang && targetMob is not null)
         {
             var hit = targetMob.Kind != MobKind.RatKing && Attack(targetMob);
@@ -175,6 +184,12 @@ public sealed partial class DungeonGameplaySystem
         {
             SettleHit(targetMob);
             FinishHit(targetMob);
+            if (def.Id == ItemDefinitionId.DisplacingDart && targetMob.IsAlive && targetMob.Cell != hitCell && !targetMob.Flying)
+            {
+                int destination = targetMob.Cell;
+                TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, destination, rng, feedback);
+                TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, destination, rng, feedback);
+            }
         }
         else
         {
@@ -191,18 +206,25 @@ public sealed partial class DungeonGameplaySystem
         {
             var wear = EquipmentRules.MissileWear(def, thrown.Level, hero.Belongings, holstered);
             var survived = thrown.ApplyMissileWear(parentStack, wear);
-            if (!survived)
+            if (!survived && DartRules.IsTipped(def.Id))
+            {
+                thrown.DefinitionId = ItemDefinitionId.Dart;
+                thrown.Durability = EquipmentRules.MaxMissileDurability;
+            }
+            else if (!survived)
             {
                 dungeon.AppendLog(runId, $"你投出的 _{def.NameZh}_ 因耐久耗尽而碎裂了。");
+                return;
             }
-            else if (def.Sticky && targetMob is { IsAlive: true })
+            if (def.Sticky && targetMob is { IsAlive: true })
             {
                 targetMob.StuckMissiles.Add(thrown);
             }
             else
             {
-                AddToGroundHeap(floor, thrown, hitCell);
-                if (targetMob != null) TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
+                int landing = targetMob?.Cell ?? hitCell;
+                AddToGroundHeap(floor, thrown, landing);
+                if (targetMob != null) TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, landing, rng, feedback);
             }
         }
 
@@ -250,6 +272,8 @@ public sealed partial class DungeonGameplaySystem
                     BuffRules.SetBleeding(targetMob.Buffs, MathF.Floor(bleed + 0.5f));
                     break;
             }
+            if (DartRules.IsTipped(def.Id))
+                damage += ApplyDartHit(def.Id, hero, targetMob, floor, rng);
             return WarriorRules.Attack(hero, damage);
         }
 

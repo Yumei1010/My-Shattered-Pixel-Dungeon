@@ -267,7 +267,7 @@ public sealed class DungeonModel : AbstractModel
                     mob.PumpedUp);
             }
 
-            if (!visible[mob.Cell] && !hasMindVision)
+            if (!visible[mob.Cell] && !hasMindVision && !BuffRules.HasBuff(mob.Buffs, BuffKind.DartAwareness))
                 continue;
 
             visibleMobs.Add(new MobSnapshot(

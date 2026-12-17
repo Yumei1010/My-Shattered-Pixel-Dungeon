@@ -145,7 +145,7 @@ public static class EquipmentRules
         var lvl = Math.Max(0, level);
         return def.Id switch
         {
-            ItemDefinitionId.Dart => 1 + lvl,
+            _ when DartRules.IsDart(def.Id) => 1 + lvl,
             ItemDefinitionId.Bolas => 4,
             ItemDefinitionId.Tomahawk => 6 + lvl,
             _ => 2 * def.Tier + lvl
@@ -162,7 +162,7 @@ public static class EquipmentRules
 
     public static (int Min, int Max) MissileDamage(ItemDefinition def, int level, ItemInstance? weapon)
     {
-        if (def.Id == ItemDefinitionId.Dart && weapon is { DefinitionId: ItemDefinitionId.Crossbow })
+        if (DartRules.IsDart(def.Id) && weapon is { DefinitionId: ItemDefinitionId.Crossbow })
             return (Math.Max(0, 4 + weapon.Level + level), Math.Max(0, 12 + 3 * weapon.Level + 2 * level));
         return (ComputeMissileMin(def, level), ComputeMissileMax(def, level));
     }
@@ -202,6 +202,7 @@ public static class EquipmentRules
     /// </summary>
     public static float ComputeMissileDurabilityPerUse(ItemDefinition def, int level, bool holstered = false, float ringMultiplier = 1f)
     {
+        if (def.Id == ItemDefinitionId.RotDart) return MaxMissileDurability / 5f;
         if (def.BaseUses <= 0)
             return 0f;
         var usages = def.BaseUses * (float)Math.Pow(1.5, level) * (holstered ? 1.2f : 1f) * ringMultiplier;

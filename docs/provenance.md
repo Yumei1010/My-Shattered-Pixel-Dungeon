@@ -192,3 +192,5 @@ P3-02 投掷分组与升级依据同版本 MissileWeapon.isSimilar、split、upg
 P3-02 重型回旋镖对照同版本 HeavyBoomerang.rangedHit、rangedMiss、CircleBack 和 MissileWeapon.onThrow。返程由出手楼层持有，按该层活跃时的英雄状态时钟计数。
 
 P3-02 快捷槽按同版本 QuickSlot.convertToPlaceholder、replacePlaceholder 和 MissileWeapon.virtual、isSimilar 保留组别。旧档无组号占位符沿用定义匹配。
+
+P3-02 [涂药映射](../scripts/world/items/DartRules.cs)和[命中效果](../scripts/system/dungeon/DungeonGameplaySystem.Darts.cs)依据 Shattered Pixel Dungeon 4.0.3（`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`）items/weapon/missiles/darts、items/weapon/melee/Crossbow、items/Generator、items/scrolls/ScrollOfTransmutation、actors/buffs/Corrosion。名称、说明和裁片来自已有简中文案与物品图集索引。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。

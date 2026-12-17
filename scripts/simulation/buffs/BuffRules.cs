@@ -244,7 +244,7 @@ public static class BuffRules
     public static int CureByPurityPotion(List<ActorBuffState> buffs)
     {
         var removed = buffs.RemoveAll(b => b.Kind is BuffKind.Poison or BuffKind.Bleeding or BuffKind.Burning
-            or BuffKind.Ooze or BuffKind.Chill or BuffKind.Frost or BuffKind.Paralysis or BuffKind.Blindness);
+            or BuffKind.Ooze or BuffKind.Chill or BuffKind.Frost or BuffKind.Paralysis or BuffKind.Blindness or BuffKind.Corrosion);
         ApplyDurationBuff(buffs, BuffKind.BlobImmunity, BlobImmunityDuration);
         return removed;
     }
@@ -380,6 +380,14 @@ public static class BuffRules
                 return new BuffTickResult(BuffKind.Burning, dmg, 0, false, buff.Remaining <= 0f);
             }
 
+            case BuffKind.Corrosion:
+            {
+                // 半点为单位，阈值后每两回合增加一点伤害。
+                int damage = buff.FlatPerTick / 2;
+                buff.FlatPerTick += damage < depth / 2 + 2 ? 2 : 1;
+                buff.Remaining -= 1f;
+                return new BuffTickResult(buff.Kind, damage, 0, false, buff.Remaining <= 0);
+            }
             case BuffKind.Poison:
             {
                 var dmg = (int)((buff.Remaining - 1f) / 3f) + 1;
@@ -416,6 +424,7 @@ public static class BuffRules
 
             case BuffKind.Haste:
             case BuffKind.Invisibility:
+            case BuffKind.DartAwareness:
             case BuffKind.ShurikenCooldown:
             case BuffKind.Cripple:
             case BuffKind.Levitation:
@@ -450,6 +459,8 @@ public static class BuffRules
         BuffKind.Haste => "haste",
         BuffKind.Invisibility => "invisibility",
         BuffKind.Cripple => "cripple",
+        BuffKind.Corrosion => "corrosion",
+        BuffKind.DartAwareness => "dart_awareness",
         BuffKind.ShurikenCooldown => "shuriken_cooldown",
         BuffKind.Levitation => "levitation",
         BuffKind.MindVision => "mind_vision",
@@ -477,6 +488,8 @@ public static class BuffRules
             case "ooze": kind = BuffKind.Ooze; return true;
             case "haste": kind = BuffKind.Haste; return true;
             case "invisibility": kind = BuffKind.Invisibility; return true;
+            case "corrosion": kind = BuffKind.Corrosion; return true;
+            case "dart_awareness": kind = BuffKind.DartAwareness; return true;
             case "shuriken_cooldown": kind = BuffKind.ShurikenCooldown; return true;
             case "cripple": kind = BuffKind.Cripple; return true;
             case "levitation": kind = BuffKind.Levitation; return true;

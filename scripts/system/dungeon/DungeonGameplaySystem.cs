@@ -373,6 +373,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             case HeroIntentKind.UseItem:
                 return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, intent.ItemId, intent.TargetItemId, feedback);
 
+            case HeroIntentKind.TipDarts:
+            case HeroIntentKind.CleanDarts:
+                return ConvertDarts(runId, dungeon, floor, hero, intent);
+
             case HeroIntentKind.TransferItem:
                 if (!hero.Belongings.TryTransfer(intent.ItemId, intent.TargetItemId))
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "无法移入指定容器。");

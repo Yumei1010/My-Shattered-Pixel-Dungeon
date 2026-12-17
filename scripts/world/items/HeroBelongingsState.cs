@@ -413,6 +413,23 @@ public sealed class HeroBelongingsState
         return true;
     }
 
+    internal void ConsumeForConversion(ItemInstance item, int quantity) => Consume(item, quantity, false);
+
+    private void Consume(ItemInstance item, int quantity, bool placeholder)
+    {
+        if (quantity <= 0 || quantity > item.Quantity || item.Retired || !_backpack.Contains(item))
+            throw new InvalidOperationException("Invalid backpack consumption.");
+        if (quantity < item.Quantity)
+        {
+            item.Quantity -= quantity;
+            return;
+        }
+        _backpack.Remove(item);
+        item.ContainerId = 0;
+        item.Retired = true;
+        QuickSlots.OnItemRemoved(item, placeholder);
+    }
+
     public bool TryConsumeOneFromBackpack(int itemId, out ItemInstance? consumedDefinition)
     {
         consumedDefinition = null;
@@ -423,17 +440,7 @@ public sealed class HeroBelongingsState
         var item = _backpack[index];
         if (item.Definition.Category == ItemCategory.Bag) return false;
         consumedDefinition = item;
-        if (item.Quantity > 1)
-        {
-            item.Quantity--;
-        }
-        else
-        {
-            _backpack.RemoveAt(index);
-            item.ContainerId = 0;
-            item.Retired = true;
-            QuickSlots.OnItemRemoved(item, convertStackableToPlaceholder: true);
-        }
+        Consume(item, 1, true);
         return true;
     }
 

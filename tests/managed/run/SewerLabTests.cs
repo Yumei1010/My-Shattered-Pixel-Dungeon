@@ -154,7 +154,7 @@ public sealed class SewerLabTests
     [InlineData(5)]
     public async Task A_AllMappedItemsRoundTrip(int depth)
     {
-        Assert.Equal(123, ItemCatalog.All.Count);
+        Assert.Equal(135, ItemCatalog.All.Count);
         foreach (var def in ItemCatalog.All.OrderBy(d => d.Id))
         {
             var result = await Replay(new(Seed, depth, Id: def.Id, Placement: "ground"));
@@ -204,7 +204,7 @@ public sealed class SewerLabTests
         var prior = Cases();
         var plan = new SewerCase(Seed, 1);
         Assert.Throws<JsonException>(() => SewerCase.Parse("""{"seed":1,"depth":1,"garbage":2}"""));
-        await Assert.ThrowsAsync<NotSupportedException>(() => SewerLab.ReplayAsync(plan with { Id = "adrenaline_dart" }));
+        await Assert.ThrowsAsync<NotSupportedException>(() => SewerLab.ReplayAsync(plan with { Id = "spirit_bow" }));
         foreach (var bad in new[] { plan with { Depth = 6 }, plan with { Holder = "unknown" },
             plan with { HeroLevel = 31 }, plan with { Id = "missing" }, plan with { Id = "armor_plate", Quantity = 2 },
             plan with { Id = "wand_magic_missile", Charges = 99 }, plan with { Terrain = TerrainType.Exit } })

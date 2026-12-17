@@ -120,6 +120,10 @@ public sealed record ItemSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ContainerId = 0)
 {
     [JsonIgnore]
+    public bool CanTip => DefinitionId == ItemDefinitionId.Dart;
+    [JsonIgnore]
+    public bool CanClean => DartRules.IsTipped(DefinitionId);
+    [JsonIgnore]
     public int Capacity => Category == ItemCategory.Bag ? HeroBelongingsState.BagCapacity : 0;
 }
 

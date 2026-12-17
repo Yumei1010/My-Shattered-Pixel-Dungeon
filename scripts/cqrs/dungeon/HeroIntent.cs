@@ -25,7 +25,7 @@ public enum HeroIntentKind
     ClearQuickSlot = 16,
     Rest = 17,
     Attack = 18,
-    TrainTalent, DetachSeal, AffixSeal, TransferItem
+    TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts
 }
 
 public enum QuickItemKind
@@ -75,6 +75,10 @@ public sealed record HeroIntent(
     public static HeroIntent UnequipArmor() => new(HeroIntentKind.UnequipArmor);
     public static HeroIntent UnequipRing(int ringSlotIndex) => new(HeroIntentKind.UnequipRing, SlotIndex: ringSlotIndex);
     public static HeroIntent UseItem(int itemId, int targetItemId = 0) => new(HeroIntentKind.UseItem, ItemId: itemId, TargetItemId: targetItemId);
+    public static HeroIntent TipDarts(int dartId, int seedId, bool all = false) =>
+        new(HeroIntentKind.TipDarts, ItemId: dartId, TargetItemId: seedId, Quantity: all ? 0 : 1);
+    public static HeroIntent CleanDarts(int dartId, bool all = false) =>
+        new(HeroIntentKind.CleanDarts, ItemId: dartId, Quantity: all ? 0 : 1);
     public static HeroIntent Transfer(int itemId, int containerId) =>
         new(HeroIntentKind.TransferItem, ItemId: itemId, TargetItemId: containerId);
     public static HeroIntent Drop(int itemId, int quantity = 1) => new(HeroIntentKind.DropItem, ItemId: itemId, Quantity: quantity);

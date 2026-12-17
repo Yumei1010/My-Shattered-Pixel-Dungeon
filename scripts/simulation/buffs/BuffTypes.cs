@@ -36,7 +36,9 @@ public enum BuffKind
     Bless = 18,
     Charm = 19,
     Cripple = 20,
-    ShurikenCooldown = 21
+    ShurikenCooldown = 21,
+    Corrosion = 22,
+    DartAwareness = 23
 }
 
 public enum HungerStatus
@@ -99,6 +101,8 @@ public sealed class ActorBuffState
         BuffKind.Haste => "极速",
         BuffKind.Invisibility => "隐形",
         BuffKind.Cripple => "残废",
+        BuffKind.Corrosion => "腐蚀",
+        BuffKind.DartAwareness => "传送飞镖感知",
         BuffKind.ShurikenCooldown => "手里剑冷却",
         BuffKind.Levitation => "浮空",
         BuffKind.MindVision => "灵视",
