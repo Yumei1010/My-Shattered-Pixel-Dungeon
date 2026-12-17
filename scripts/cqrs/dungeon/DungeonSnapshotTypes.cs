@@ -117,7 +117,8 @@ public sealed record ItemSnapshot(
     bool DefaultThrowAction = false,
     BallisticaFlags AimCollisionFlags = BallisticaFlags.Projectile,
     EquipmentStatsSnapshot? EquipmentStats = null, SealLink? Seal = null, ArmorGlyph? Glyph = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ContainerId = 0)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ContainerId = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] EquipmentAugment Augment = EquipmentAugment.None)
 {
     [JsonIgnore]
     public bool CanTip => DefinitionId == ItemDefinitionId.Dart;

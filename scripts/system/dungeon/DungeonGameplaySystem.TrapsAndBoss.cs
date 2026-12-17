@@ -397,7 +397,7 @@ public sealed partial class DungeonGameplaySystem
         var armorLvl = armor?.Level ?? 0;
         var drPenalty = EquipmentRules.ComputeArmorDrPenalty(armorDef, armorLvl, hero.EffectiveStrength);
         var dr = 0;
-        if (hero.ArmorDrMax > 0)
+        if (armor != null)
         {
             var clampedMin = Math.Clamp(hero.ArmorDrMin, 0, hero.ArmorDrMax);
             dr = rng.NormalIntRange(clampedMin, hero.ArmorDrMax);

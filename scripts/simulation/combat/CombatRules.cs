@@ -17,11 +17,11 @@ public readonly record struct CombatAttackOutcome(bool Hit, bool Surprise, int D
 
 public readonly record struct AttackRoll(float Accuracy, int Min, int Max,
     float Multiplier = 1, bool Hero = false, bool Surprise = false, bool Invisible = false,
-    int ExcessStrength = 0, float SurpriseFloor = 0f);
+    int ExcessStrength = 0, float SurpriseFloor = 0f, float DamageFactor = 1f);
 
 public readonly record struct DefenseRoll(float Evasion, int DrMax,
     float Multiplier = 1, int DrMin = 0, int ArmorPenalty = 0,
-    int? WeaponDr = null, int WeaponPenalty = 0, int Guard = 0);
+    int? WeaponDr = null, int WeaponPenalty = 0, int Guard = 0, bool HasArmor = false);
 
 /// <summary>
 /// 原版命中/闪避/突袭/额外力量加成/护甲减伤与超重惩罚/升级经验曲线纯规则函数（无 Godot 依赖）。
@@ -61,7 +61,8 @@ public static class CombatRules
 
         // 即使没有树肤，Char.drRoll 仍会抽取 N(0,0)。
         var dr = rng.NormalIntRange(0, 0);
-        if (defense.DrMax > 0)
+        // 闪避强化的布甲可能为 0–0，仍须保留 Hero.drRoll 的护甲抽样。
+        if (defense.HasArmor || defense.DrMax > 0)
             dr += Math.Max(0, rng.NormalIntRange(defense.DrMin, defense.DrMax) - defense.ArmorPenalty);
         if (defense.WeaponDr is { } weaponDr)
             dr += Math.Max(0, rng.NormalIntRange(0, weaponDr) - defense.WeaponPenalty);
@@ -79,6 +80,8 @@ public static class CombatRules
         if (attack.Surprise && attack.SurpriseFloor > 0f)
             minDamage += (int)MathF.Floor((attack.Max - minDamage) * attack.SurpriseFloor + 0.5f);
         var raw = DamageRoll(minDamage, Math.Max(minDamage, attack.Max));
+        if (attack.DamageFactor != 1f)
+            raw = (int)MathF.Floor(raw * attack.DamageFactor + 0.5f);
         if (attack.ExcessStrength > 0) raw += DamageRoll(0, attack.ExcessStrength);
         var effective = ResolveDamage(raw, dr, defenseProc, attackProc, vulnerable);
         return new CombatAttackOutcome(Hit: true, Surprise: attack.Surprise, Damage: effective);

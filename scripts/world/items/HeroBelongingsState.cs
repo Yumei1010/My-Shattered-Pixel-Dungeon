@@ -229,7 +229,7 @@ public sealed class HeroBelongingsState
 
     private static bool Fits(string bag, ItemCategory category) => bag switch
     {
-        ItemDefinitionId.VelvetPouch => category == ItemCategory.Seed,
+        ItemDefinitionId.VelvetPouch => category is ItemCategory.Seed or ItemCategory.Runestone,
         ItemDefinitionId.PotionBandolier => category is ItemCategory.Potion or ItemCategory.Waterskin,
         ItemDefinitionId.ScrollHolder => category == ItemCategory.Scroll,
         ItemDefinitionId.MagicalHolster => category is ItemCategory.Wand or ItemCategory.MissileWeapon,
@@ -432,6 +432,18 @@ public sealed class HeroBelongingsState
         item.ContainerId = 0;
         item.Retired = true;
         QuickSlots.OnItemRemoved(item, placeholder);
+    }
+
+    public bool TryAugment(int stoneId, int targetId, EquipmentAugment choice)
+    {
+        var target = FindOwnedAnywhere(targetId);
+        if (FindInBackpack(stoneId)?.DefinitionId != ItemDefinitionId.StoneOfAugmentation
+            || target == null || target.Augment == choice || !EquipmentRules.ValidAugment(target.Definition, choice))
+            return false;
+
+        if (!TryConsumeOneFromBackpack(stoneId, out _)) return false;
+        target.Augment = choice;
+        return true;
     }
 
     public bool TryConsumeOneFromBackpack(int itemId, out ItemInstance? consumedDefinition)

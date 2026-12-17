@@ -25,7 +25,7 @@ public enum HeroIntentKind
     ClearQuickSlot = 16,
     Rest = 17,
     Attack = 18,
-    TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts
+    TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment
 }
 
 public enum QuickItemKind
@@ -51,7 +51,8 @@ public sealed record HeroIntent(
     ActorId TargetActor = default,
     WarriorTalent Talent = default,
     int ExpectedRank = -1,
-    int GlyphChoice = -1)
+    int GlyphChoice = -1,
+    EquipmentAugment Augment = EquipmentAugment.None)
 {
     public const int WaterskinQuickSlotItemId = -1;
 
@@ -75,6 +76,8 @@ public sealed record HeroIntent(
     public static HeroIntent UnequipArmor() => new(HeroIntentKind.UnequipArmor);
     public static HeroIntent UnequipRing(int ringSlotIndex) => new(HeroIntentKind.UnequipRing, SlotIndex: ringSlotIndex);
     public static HeroIntent UseItem(int itemId, int targetItemId = 0) => new(HeroIntentKind.UseItem, ItemId: itemId, TargetItemId: targetItemId);
+    public static HeroIntent AugmentEquipment(int stoneId, int targetId, EquipmentAugment choice) =>
+        new(HeroIntentKind.AugmentEquipment, ItemId: stoneId, TargetItemId: targetId, Augment: choice);
     public static HeroIntent TipDarts(int dartId, int seedId, bool all = false) =>
         new(HeroIntentKind.TipDarts, ItemId: dartId, TargetItemId: seedId, Quantity: all ? 0 : 1);
     public static HeroIntent CleanDarts(int dartId, bool all = false) =>

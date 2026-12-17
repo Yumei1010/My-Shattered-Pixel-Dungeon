@@ -383,8 +383,8 @@ public sealed class DungeonModel : AbstractModel
             Hero.Gold,
             Hero.ArmorTier,
             Hero.WeaponNameZh,
-            Hero.WeaponMin,
-            Hero.WeaponMax,
+            EquipmentRules.AugmentedDamage(Hero.WeaponMin, Hero.EquippedWeapon?.Augment ?? EquipmentAugment.None),
+            EquipmentRules.AugmentedDamage(Hero.WeaponMax, Hero.EquippedWeapon?.Augment ?? EquipmentAugment.None),
             Hero.DewCharges,
             Hero.MaxDewCharges,
             Hero.HealingPotions,
@@ -468,8 +468,8 @@ public sealed class DungeonModel : AbstractModel
         string statSummary;
         if (def.Category == ItemCategory.Weapon)
         {
-            var min = EquipmentRules.ComputeWeaponMin(def, effectiveLevel);
-            var max = EquipmentRules.ComputeWeaponMax(def, effectiveLevel);
+            var min = EquipmentRules.AugmentedDamage(EquipmentRules.ComputeWeaponMin(def, effectiveLevel), item.Augment);
+            var max = EquipmentRules.AugmentedDamage(EquipmentRules.ComputeWeaponMax(def, effectiveLevel), item.Augment);
             stats = new(def.Tier, min, max);
             var extra = def.Reach > 1 ? $" · 射程 {def.Reach}" : (def.DelayFactor < 1f ? " · 极速" : (def.DefenseBonus > 0 ? $" · 防御 +{EquipmentRules.ComputeWeaponDefense(def, effectiveLevel)}" : string.Empty));
             statSummary = item.Identified
@@ -478,8 +478,8 @@ public sealed class DungeonModel : AbstractModel
         }
         else if (def.Category == ItemCategory.Armor)
         {
-            var drMin = EquipmentRules.ComputeArmorDrMin(def, effectiveLevel);
-            var drMax = EquipmentRules.ComputeArmorDrMax(def, effectiveLevel);
+            var drMin = EquipmentRules.ComputeArmorDrMin(def, effectiveLevel, item.Augment);
+            var drMax = EquipmentRules.ComputeArmorDrMax(def, effectiveLevel, item.Augment);
             stats = new(def.Tier, drMin, drMax);
             statSummary = item.Identified
                 ? $"护甲减伤 {drMin}–{drMax} · 力量需求 {strReq}"
@@ -490,7 +490,9 @@ public sealed class DungeonModel : AbstractModel
             var sharpBonus = WandAndRingRules.ComputeSharpshootingLevelBonus(belongings);
             var missileLevel = Math.Max(0, effectiveLevel + sharpBonus);
             var (min, max) = EquipmentRules.MissileDamage(def, missileLevel, hero.EquippedWeapon);
-            float wear = EquipmentRules.MissileWear(def, effectiveLevel, belongings, item.ContainerId != 0);
+            min = EquipmentRules.AugmentedDamage(min, item.Augment);
+            max = EquipmentRules.AugmentedDamage(max, item.Augment);
+            float wear = EquipmentRules.MissileWear(def, effectiveLevel, belongings, item.ContainerId != 0, item.Augment);
             int Uses(float durability) => wear > 0 ? (int)MathF.Ceiling(durability / wear) : 0;
             stats = new(def.Tier, min, max,
                 EquipmentRules.ComputeMissileExcessStrBonusMax(def, effectiveLevel, hero.EffectiveStrength),
@@ -520,7 +522,16 @@ public sealed class DungeonModel : AbstractModel
             statSummary = descriptionZh;
         }
 
-        var requiresTarget = def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget;
+        statSummary += item.Augment switch
+        {
+            EquipmentAugment.Speed => " · 速度强化",
+            EquipmentAugment.Damage => " · 伤害强化",
+            EquipmentAugment.Evasion => " · 闪避强化",
+            EquipmentAugment.Defense => " · 防御强化",
+            _ => string.Empty
+        };
+        var requiresTarget = def.Id == ItemDefinitionId.StoneOfAugmentation
+                             || (def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget);
         var defaultThrow = def.Category == ItemCategory.MissileWeapon
                            || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
         var throwable = def.Category is ItemCategory.MissileWeapon or ItemCategory.Potion;
@@ -555,7 +566,7 @@ public sealed class DungeonModel : AbstractModel
             def.Category == ItemCategory.Wand,
             defaultThrow,
             aimFlags,
-            stats, item.Seal, item.Glyph, item.ContainerId);
+            stats, item.Seal, item.Glyph, item.ContainerId, item.Augment);
     }
 
     private static ImmutableArray<QuickSlotSnapshot> BuildQuickSlotSnapshots(HeroState hero)

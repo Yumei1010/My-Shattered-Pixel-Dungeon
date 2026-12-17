@@ -23,6 +23,7 @@ public sealed class ItemInstance
     public bool Identified { get; set; } = true;
     public bool Cursed { get; set; }
     public bool CursedKnown { get; set; }
+    public EquipmentAugment Augment { get; set; }
     public float Durability { get; set; } = EquipmentRules.MaxMissileDurability;
 
     // 法杖充能与被动鉴定进度（戒指也复用 UsesLeftToId 记录升级经验鉴定进度）
@@ -182,6 +183,7 @@ public sealed class ItemInstance
         Identified = Identified,
         Cursed = Cursed,
         CursedKnown = CursedKnown,
+        Augment = Augment,
         Durability = Durability,
         CurCharges = CurCharges,
         MaxCharges = MaxCharges,

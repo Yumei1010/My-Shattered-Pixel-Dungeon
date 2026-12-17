@@ -71,6 +71,8 @@ public sealed record ItemInstanceSaveDto
     public bool Cursed { get; init; }
     public bool CursedKnown { get; init; }
     public int MissileSetId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public EquipmentAugment Augment { get; init; }
     public float Durability { get; init; } = 100f;
     public int CurCharges { get; init; }
     public int MaxCharges { get; init; }
@@ -192,6 +194,8 @@ public sealed record GroundItemSaveDto
     public bool Cursed { get; init; }
     public bool CursedKnown { get; init; }
     public int MissileSetId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public EquipmentAugment Augment { get; init; }
     public float Durability { get; init; } = 100f;
     public int CurCharges { get; init; }
     public int MaxCharges { get; init; }

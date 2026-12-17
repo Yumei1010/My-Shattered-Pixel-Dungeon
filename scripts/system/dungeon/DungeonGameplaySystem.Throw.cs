@@ -72,7 +72,7 @@ public sealed partial class DungeonGameplaySystem
         else if (isMissile)
         {
             var speed = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
-            var delay = EquipmentRules.ComputeMissileDelayFactor(def, thrown.Level, hero.EffectiveStrength);
+            var delay = EquipmentRules.ComputeMissileDelayFactor(def, thrown.Level, hero.EffectiveStrength, thrown.Augment);
             throwDelay = MathF.Max(0.20f, delay / MathF.Max(0.25f, speed));
         }
         var heroPt = floor.Size.CellToPoint(hero.Cell);
@@ -150,7 +150,7 @@ public sealed partial class DungeonGameplaySystem
         if (def.Id == ItemDefinitionId.HeavyBoomerang && targetMob is not null)
         {
             var hit = targetMob.Kind != MobKind.RatKing && Attack(targetMob);
-            if (!hit || thrown.ApplyMissileWear(parentStack, EquipmentRules.MissileWear(def, thrown.Level, hero.Belongings, holstered)))
+            if (!hit || thrown.ApplyMissileWear(parentStack, EquipmentRules.MissileWear(def, thrown.Level, hero.Belongings, holstered, thrown.Augment)))
                 floor.ReturningBoomerangs.Add(new(thrown, hitCell, hero.Cell, ReturningBoomerang.FlightTicks));
             else
                 dungeon.AppendLog(runId, $"你投出的 _{def.NameZh}_ 因耐久耗尽而碎裂了。");
@@ -204,7 +204,7 @@ public sealed partial class DungeonGameplaySystem
 
         void SettleHit(MobState? targetMob)
         {
-            var wear = EquipmentRules.MissileWear(def, thrown.Level, hero.Belongings, holstered);
+            var wear = EquipmentRules.MissileWear(def, thrown.Level, hero.Belongings, holstered, thrown.Augment);
             var survived = thrown.ApplyMissileWear(parentStack, wear);
             if (!survived && DartRules.IsTipped(def.Id))
             {
@@ -269,7 +269,7 @@ public sealed partial class DungeonGameplaySystem
                     break;
                 case ItemDefinitionId.Tomahawk:
                     var bleed = rng.NormalFloat(3 + effectiveMissileLvl / 2f, 6 + effectiveMissileLvl);
-                    BuffRules.SetBleeding(targetMob.Buffs, MathF.Floor(bleed + 0.5f));
+                    BuffRules.SetBleeding(targetMob.Buffs, MathF.Floor(bleed * EquipmentRules.DamageFactor(thrown.Augment) + 0.5f));
                     break;
             }
             if (DartRules.IsTipped(def.Id))
@@ -356,7 +356,7 @@ public sealed partial class DungeonGameplaySystem
             else if (FindAliveMobAt(floor, cell) is { Kind: not MobKind.RatKing } mob &&
                      RollMissileHit(runId, dungeon, floor, hero, mob, item, rng, feedback, returning: true))
             {
-                var survived = item.ApplyMissileWear(null, EquipmentRules.MissileWear(item.Definition, item.Level, hero.Belongings));
+                var survived = item.ApplyMissileWear(null, EquipmentRules.MissileWear(item.Definition, item.Level, hero.Belongings, augment: item.Augment));
                 FinishMissileHit(runId, dungeon, floor, hero, mob, actors, tick, rng, feedback);
                 if (!survived) continue;
             }
@@ -383,7 +383,8 @@ public sealed partial class DungeonGameplaySystem
                        * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings);
         var attack = new AttackRoll(Math.Max(1, MathF.Floor(hero.AttackSkill * accuracy + 0.5f)), min, max,
             CombatMultiplier(hero.Buffs), Hero: true, SurpriseFloor: def.SurpriseDamageFloorRatio,
-            ExcessStrength: EquipmentRules.ComputeMissileExcessStrBonusMax(def, missile.Level, hero.EffectiveStrength));
+            ExcessStrength: EquipmentRules.ComputeMissileExcessStrBonusMax(def, missile.Level, hero.EffectiveStrength),
+            DamageFactor: EquipmentRules.DamageFactor(missile.Augment));
         return (attack, level);
     }
 

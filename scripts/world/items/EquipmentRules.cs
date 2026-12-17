@@ -12,11 +12,49 @@
 
 namespace MyShatteredPixelDungeon.scripts.world.items;
 
+public enum EquipmentAugment
+{
+    None = 0, Speed = 1, Damage = 2, Evasion = 3, Defense = 4
+}
+
 /// <summary>
 /// 原版武器/护甲数值曲线、力量需求降阶（+1/+3/+6/+10）与超重惩罚纯规则函数（无 Godot 依赖）。
 /// </summary>
 public static class EquipmentRules
 {
+    public static bool ValidAugment(ItemDefinition def, EquipmentAugment augment) => augment switch
+    {
+        EquipmentAugment.None => true,
+        EquipmentAugment.Speed or EquipmentAugment.Damage =>
+            def.Upgradable && def.Category is ItemCategory.Weapon or ItemCategory.MissileWeapon,
+        EquipmentAugment.Evasion or EquipmentAugment.Defense => def.Upgradable && def.Category == ItemCategory.Armor,
+        _ => false
+    };
+
+    public static float DamageFactor(EquipmentAugment augment) => augment switch
+    {
+        EquipmentAugment.Speed => 0.7f,
+        EquipmentAugment.Damage => 1.5f,
+        _ => 1f
+    };
+
+    public static int AugmentedDamage(int damage, EquipmentAugment augment) =>
+        (int)MathF.Floor(damage * DamageFactor(augment) + 0.5f);
+
+    private static float DelayFactor(EquipmentAugment augment) => augment switch
+    {
+        EquipmentAugment.Speed => 2f / 3f,
+        EquipmentAugment.Damage => 5f / 3f,
+        _ => 1f
+    };
+
+    public static int ArmorEvasionBonus(int level, EquipmentAugment augment) => augment switch
+    {
+        EquipmentAugment.Evasion => 2 * (2 + level),
+        EquipmentAugment.Defense => -2 * (2 + level),
+        _ => 0
+    };
+
     public const float ScrollReadTime = 1.0f;
     public const float PotionDrinkTime = 1.0f;
     public const float FoodEatTime = 3.0f;
@@ -76,34 +114,35 @@ public static class EquipmentRules
         return enc > 0 ? (float)(weaponDef.AccuracyFactor / Math.Pow(1.5, enc)) : weaponDef.AccuracyFactor;
     }
 
-    public static float ComputeWeaponDelayFactor(ItemDefinition? weaponDef, int level, int heroStrength)
+    public static float ComputeWeaponDelayFactor(ItemDefinition? weaponDef, int level, int heroStrength, EquipmentAugment augment = EquipmentAugment.None)
     {
         if (weaponDef is null)
             return 1f;
         var enc = ComputeWeaponEncumbrance(weaponDef, level, heroStrength);
-        return enc > 0 ? (float)(weaponDef.DelayFactor * Math.Pow(1.2, enc)) : weaponDef.DelayFactor;
+        var delay = weaponDef.DelayFactor * DelayFactor(augment);
+        return enc > 0 ? (float)(delay * Math.Pow(1.2, enc)) : delay;
     }
 
     public static bool CanWeaponSurpriseAttack(ItemDefinition? weaponDef, int level, int heroStrength) =>
         weaponDef?.PreventsSurprise != true && ComputeWeaponEncumbrance(weaponDef, level, heroStrength) == 0;
 
-    public static int ComputeArmorDrMax(ItemDefinition? armorDef, int level)
+    public static int ComputeArmorDrMax(ItemDefinition? armorDef, int level, EquipmentAugment augment = EquipmentAugment.None)
     {
         if (armorDef is null)
             return 0;
         var lvl = Math.Max(0, level);
-        var max = armorDef.Tier * (2 + lvl);
+        var max = armorDef.Tier * (2 + lvl) - ArmorEvasionBonus(lvl, augment) / 2;
         if (lvl > max)
             return (lvl - max + 1) / 2;
         return max;
     }
 
-    public static int ComputeArmorDrMin(ItemDefinition? armorDef, int level)
+    public static int ComputeArmorDrMin(ItemDefinition? armorDef, int level, EquipmentAugment augment = EquipmentAugment.None)
     {
         if (armorDef is null)
             return 0;
         var lvl = Math.Max(0, level);
-        var max = ComputeArmorDrMax(armorDef, lvl);
+        var max = ComputeArmorDrMax(armorDef, lvl, augment);
         return lvl >= max ? lvl - max : lvl;
     }
 
@@ -184,28 +223,31 @@ public static class EquipmentRules
         return baseAcc * distMult;
     }
 
-    public static float ComputeMissileDelayFactor(ItemDefinition def, int level, int heroStrength)
+    public static float ComputeMissileDelayFactor(ItemDefinition def, int level, int heroStrength, EquipmentAugment augment = EquipmentAugment.None)
     {
         var enc = ComputeMissileEncumbrance(def, level, heroStrength);
-        return enc > 0 ? (float)(def.DelayFactor * Math.Pow(1.2, enc)) : def.DelayFactor;
+        var delay = def.DelayFactor * DelayFactor(augment);
+        return enc > 0 ? (float)(delay * Math.Pow(1.2, enc)) : delay;
     }
 
     public static bool CanMissileSurpriseAttack(ItemDefinition def, int level, int heroStrength) =>
         ComputeMissileEncumbrance(def, level, heroStrength) == 0;
 
-    public static float MissileWear(ItemDefinition def, int level, HeroBelongingsState belongings, bool holstered = false) =>
+    public static float MissileWear(ItemDefinition def, int level, HeroBelongingsState belongings, bool holstered = false, EquipmentAugment augment = EquipmentAugment.None) =>
         ComputeMissileDurabilityPerUse(def, level, holstered,
-            WandAndRingRules.ComputeSharpshootingDurabilityMultiplier(belongings));
+            WandAndRingRules.ComputeSharpshootingDurabilityMultiplier(belongings), augment);
 
     /// <summary>
     /// 原版 MissileWeapon.durabilityPerUse：baseUses * 1.5^lvl，>= 100 时为无限耐久（0），否则 100/round(usages) + 0.001f。
     /// </summary>
-    public static float ComputeMissileDurabilityPerUse(ItemDefinition def, int level, bool holstered = false, float ringMultiplier = 1f)
+    public static float ComputeMissileDurabilityPerUse(ItemDefinition def, int level, bool holstered = false, float ringMultiplier = 1f, EquipmentAugment augment = EquipmentAugment.None)
     {
         if (def.Id == ItemDefinitionId.RotDart) return MaxMissileDurability / 5f;
         if (def.BaseUses <= 0)
             return 0f;
-        var usages = def.BaseUses * (float)Math.Pow(1.5, level) * (holstered ? 1.2f : 1f) * ringMultiplier;
+        var usages = def.BaseUses * (float)Math.Pow(1.5, level) * (holstered ? 1.2f : 1f);
+        usages /= DelayFactor(augment);
+        usages *= ringMultiplier;
         if (usages >= MaxMissileDurability)
             return 0f;
         var rounded = MathF.Max(1f, MathF.Floor(usages + 0.5f));

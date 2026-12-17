@@ -2,6 +2,7 @@ namespace MyShatteredPixelDungeon.scripts.world.items;
 
 public static partial class ItemDefinitionId
 {
+    public const string StoneOfAugmentation = "stone_of_augmentation";
     public const string Sickle = "sickle";
     public const string Pickaxe = "pickaxe";
     public const string Scimitar = "scimitar";

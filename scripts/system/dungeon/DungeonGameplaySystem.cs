@@ -373,6 +373,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             case HeroIntentKind.UseItem:
                 return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, intent.ItemId, intent.TargetItemId, feedback);
 
+            case HeroIntentKind.AugmentEquipment:
+            {
+                if (!hero.Belongings.TryAugment(intent.ItemId, intent.TargetItemId, intent.Augment))
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择强化符石和有效的强化方向。");
+                dungeon.TouchMutation(runId);
+                return (true, 1f, false, null, null);
+            }
+
             case HeroIntentKind.TipDarts:
             case HeroIntentKind.CleanDarts:
                 return ConvertDarts(runId, dungeon, floor, hero, intent);
@@ -532,7 +540,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
                 return targetMob.IsAlive || !WarriorRules.Momentum(hero, rng);
             });
-            var baseAttackDelay = EquipmentRules.ComputeWeaponDelayFactor(equippedWeapon?.Definition, equippedWeapon?.Level ?? 0, hero.EffectiveStrength);
+            var baseAttackDelay = EquipmentRules.ComputeWeaponDelayFactor(equippedWeapon?.Definition, equippedWeapon?.Level ?? 0,
+                hero.EffectiveStrength, equippedWeapon?.Augment ?? EquipmentAugment.None);
             var furorMult = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
             var chillMult = BuffRules.ComputeChillSpeedMultiplier(hero.Buffs);
             var attackDelay = baseAttackDelay / MathF.Max(0.25f, furorMult * chillMult);
@@ -699,7 +708,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var outcome = CombatRules.RollAttack(rng,
             new AttackRoll(effectiveAtk, hero.WeaponMin, hero.WeaponMax, CombatMultiplier(hero.Buffs),
                 Hero: true, Surprise: isSurprise, Invisible: wasInvisible,
-                ExcessStrength: excessStrMax, SurpriseFloor: surpriseFloor),
+                ExcessStrength: excessStrMax, SurpriseFloor: surpriseFloor,
+                DamageFactor: EquipmentRules.DamageFactor(weapon?.Augment ?? EquipmentAugment.None)),
             new DefenseRoll(effectiveMobDef, mob.DrMax, CombatMultiplier(mob.Buffs)),
             attackProc: damage => WarriorRules.Attack(hero, damage));
 
@@ -2033,12 +2043,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var evasionMult = EquipmentRules.ComputeArmorEvasionMultiplier(armorDef, armorLvl, hero.EffectiveStrength)
                           * WandAndRingRules.ComputeEvasionMultiplier(hero.Belongings);
         if (BuffRules.IsParalyzed(hero.Buffs)) evasionMult *= 0.5f;
-        var effectiveHeroDef = Math.Max(1, MathF.Floor(hero.DefenseSkill * evasionMult + 0.5f));
+        var evasionBonus = EquipmentRules.ArmorEvasionBonus(armorLvl, hero.EquippedArmor?.Augment ?? EquipmentAugment.None);
+        var effectiveHeroDef = Math.Max(1, MathF.Floor(hero.DefenseSkill * evasionMult + evasionBonus + 0.5f));
         var armorDrPenalty = EquipmentRules.ComputeArmorDrPenalty(armorDef, armorLvl, hero.EffectiveStrength);
 
         return new DefenseRoll(effectiveHeroDef, hero.ArmorDrMax, CombatMultiplier(hero.Buffs),
                 DrMin: hero.ArmorDrMin, ArmorPenalty: armorDrPenalty,
-                WeaponDr: weaponDefBonus, WeaponPenalty: 2 * weaponEnc, Guard: WarriorRules.Guard(hero));
+                WeaponDr: weaponDefBonus, WeaponPenalty: 2 * weaponEnc, Guard: WarriorRules.Guard(hero),
+                HasArmor: armorDef != null);
     }
 
     private void ResolveMobAttack(

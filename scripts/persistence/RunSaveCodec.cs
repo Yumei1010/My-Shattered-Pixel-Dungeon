@@ -701,6 +701,8 @@ public static class RunSaveCodec
                     return FailValidation($"Unknown ground item definition id '{itemDto.DefinitionId}' on {floorId}.");
                 if (itemDto.Quantity <= 0 || (!def.Stackable && itemDto.Quantity != 1) || itemDto.Level < 0 || !size.ContainsCell(itemDto.Cell))
                     return FailValidation($"Ground item {itemDto.ItemId} has invalid quantity, level, or cell on {floorId}.");
+                if (!EquipmentRules.ValidAugment(def, itemDto.Augment))
+                    return FailValidation($"Invalid augment for ground item {itemDto.ItemId} on {floorId}.");
                 if (!float.IsFinite(itemDto.Durability) || itemDto.Durability <= 0f || itemDto.Durability > EquipmentRules.MaxMissileDurability + 0.01f)
                     return FailValidation($"Ground item {itemDto.ItemId} has invalid durability '{itemDto.Durability}' on {floorId}.");
                 if (!ValidIdentification(def, itemDto.AvailableUsesToId) || !ValidateSeal(def, itemDto.Level, itemDto.Seal, itemDto.Glyph, seenItemIds, ref maxItemId))
@@ -722,6 +724,7 @@ public static class RunSaveCodec
                     Cursed = itemDto.Cursed,
                     CursedKnown = itemDto.CursedKnown,
                     MissileSetId = itemDto.MissileSetId,
+                    Augment = itemDto.Augment,
                     Durability = itemDto.Durability,
                     CurCharges = itemDto.CurCharges,
                     MaxCharges = itemDto.MaxCharges,
@@ -1219,6 +1222,11 @@ public static class RunSaveCodec
             error = $"Invalid level {dto.Level} for '{dto.DefinitionId}'.";
             return false;
         }
+        if (!EquipmentRules.ValidAugment(def, dto.Augment))
+        {
+            error = $"Invalid augment for item {dto.ItemId}.";
+            return false;
+        }
         if (!float.IsFinite(dto.Durability) || dto.Durability <= 0f || dto.Durability > EquipmentRules.MaxMissileDurability + 0.01f)
         {
             error = $"Invalid durability {dto.Durability} for '{dto.DefinitionId}'.";
@@ -1246,6 +1254,7 @@ public static class RunSaveCodec
             CursedKnown = dto.CursedKnown,
             ContainerId = dto.ContainerId,
             MissileSetId = dto.MissileSetId,
+            Augment = dto.Augment,
             Durability = dto.Durability,
             CurCharges = dto.CurCharges,
             MaxCharges = dto.MaxCharges,

@@ -88,8 +88,8 @@ public sealed class HeroState
 
     public string ArmorNameZh => EquippedArmor?.FormatDisplayNameZh(Belongings.Identification) ?? "无护甲";
     public int ArmorTier => EquippedArmor?.Definition.AppearanceTier ?? 0;
-    public int ArmorDrMin => EquippedArmor is { } a ? EquipmentRules.ComputeArmorDrMin(a.Definition, a.Level) : 0;
-    public int ArmorDrMax => EquippedArmor is { } a ? EquipmentRules.ComputeArmorDrMax(a.Definition, a.Level) : 0;
+    public int ArmorDrMin => EquippedArmor is { } a ? EquipmentRules.ComputeArmorDrMin(a.Definition, a.Level, a.Augment) : 0;
+    public int ArmorDrMax => EquippedArmor is { } a ? EquipmentRules.ComputeArmorDrMax(a.Definition, a.Level, a.Augment) : 0;
     public int ArmorStrReq => EquippedArmor is { } a ? EquipmentRules.ComputeStrReq(a.Definition, a.Level) : 10;
 
     /// <summary>
@@ -352,6 +352,7 @@ public sealed class GroundItemState
     public bool Cursed { get; set; }
     public bool CursedKnown { get; set; }
     public int MissileSetId { get; init; }
+    public EquipmentAugment Augment { get; set; }
     public float Durability { get; set; } = EquipmentRules.MaxMissileDurability;
     public int CurCharges { get; set; }
     public int MaxCharges { get; set; }
@@ -375,6 +376,7 @@ public sealed class GroundItemState
             Cursed = Cursed,
             CursedKnown = CursedKnown,
             MissileSetId = MissileSetId,
+            Augment = Augment,
             Durability = Durability,
             CurCharges = CurCharges,
             MaxCharges = MaxCharges,
@@ -403,6 +405,7 @@ public sealed class GroundItemState
         Cursed = item.Cursed,
         CursedKnown = item.CursedKnown,
         MissileSetId = item.MissileSetId,
+        Augment = item.Augment,
         Durability = item.Durability,
         CurCharges = item.CurCharges,
         MaxCharges = item.MaxCharges,
