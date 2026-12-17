@@ -387,7 +387,12 @@ public sealed partial class DungeonGameplaySystem
                     ? EquipmentRules.ComputeStrReq(target.Definition, target.Level)
                     : 0;
                 var wasCursed = target.Cursed;
-                SealRules.Upgrade(target);
+                if (target.Definition.Category == ItemCategory.Armor)
+                    SealRules.Upgrade(target);
+                else
+                    target.Level++;
+                if (target.Definition.Category == ItemCategory.MissileWeapon)
+                    target.Durability = EquipmentRules.MaxMissileDurability;
                 target.Cursed = false;
                 target.CursedKnown = true;
                 target.Identified = true;
