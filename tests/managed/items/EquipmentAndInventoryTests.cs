@@ -16,6 +16,7 @@ using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.traps;
 using MyShatteredPixelDungeon.Tests.run;
 using Xunit;
 
@@ -950,6 +951,56 @@ public sealed class EquipmentAndInventoryTests : IDisposable
                 Assert.Equal(center, drop.Cell);
                 Assert.Equal(count == 1 ? 79.999f : 100f, drop.Durability, 3);
             }
+        }
+        finally { await arch.DestroyAsync(); }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task P302Review_CubeSelfThrowAndRecovery(bool lethal)
+    {
+        var arch = RunTestArchitecture.CreateWithProductionModule();
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 301004L));
+            var run = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(run, RequestId.NewId());
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var hero = dungeon.Hero!;
+            var floor = dungeon.CurrentFloor;
+            hero.Strength = lethal ? 100 : 17;
+            hero.AttackSkill = 10000;
+            hero.MaxHp = 100;
+            hero.Hp = lethal ? 1 : 100;
+            var cube = ItemInstance.Create(dungeon.AllocateItemId(run), ItemDefinitionId.ForceCube, 3, lethal ? 6 : 0, true, false);
+            Assert.True(hero.Belongings.TryCollect(cube));
+            var near = hero.Cell + floor.Size.Width + 1;
+            var far = hero.Cell + 2;
+            foreach (var cell in new[] { near, far })
+                floor.Traps[cell] = new TrapRuntimeState { Cell = cell, Kind = TrapKind.Alarm, Active = true };
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), HeroIntent.Throw(cube.ItemId, hero.Cell)));
+            Assert.False(floor.Traps[near].Active);
+            Assert.True(floor.Traps[far].Active);
+            Assert.Equal(2, cube.Quantity);
+            var drop = Assert.Single(floor.Items, item => item.DefinitionId == ItemDefinitionId.ForceCube);
+            Assert.Equal(hero.Cell, drop.Cell);
+            Assert.Equal(lethal, dungeon.IsGameOver);
+            if (lethal)
+            {
+                Assert.Equal(0, hero.Hp);
+                Assert.Contains("震爆方石", dungeon.DeathCauseZh);
+                return;
+            }
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), HeroIntent.Wait()));
+            Assert.DoesNotContain(floor.Items, item => item.ItemId == drop.ItemId);
+            var recovered = Assert.Single(hero.Belongings.Backpack, item => item.DefinitionId == ItemDefinitionId.ForceCube);
+            Assert.Equal(cube.ItemId, recovered.ItemId);
+            Assert.Equal(3, recovered.Quantity);
+            Assert.Equal(79.999f, recovered.Durability, 3);
         }
         finally { await arch.DestroyAsync(); }
     }
