@@ -190,3 +190,5 @@ P1-06 沿用上述版本、版权和许可。[受控放置](../scripts/world/gen
 P3-02 投掷分组与升级依据同版本 MissileWeapon.isSimilar、split、upgrade、UpgradedSetTracker、doPickUp 和 ScrollOfTransmutation.changeWeapon。组号使用本局唯一 ID 分配器，嬗变保留实例 ID 并另取组号，不影响游戏随机序列。
 
 P3-02 重型回旋镖对照同版本 HeavyBoomerang.rangedHit、rangedMiss、CircleBack 和 MissileWeapon.onThrow。返程由出手楼层持有，按该层活跃时的英雄状态时钟计数。
+
+P3-02 快捷槽按同版本 QuickSlot.convertToPlaceholder、replacePlaceholder 和 MissileWeapon.virtual、isSimilar 保留组别。旧档无组号占位符沿用定义匹配。
