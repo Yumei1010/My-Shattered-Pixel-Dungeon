@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-17 · dev@2c49ddb · [P2-04 R1](../acceptance/reports/P2-04.md) Accepted。用户授权 Codex 单人复验，无第二位验收人。修复门格误选、落水未清洗和长动作坠落时钟。17 项专项、835 项托管回归及三项 Godot 冒烟通过。
+
 2026-12-17 · dev@a883b20 · Codex 实现 [P2-04](submissions/P2-04.md)，Submitted。浮空落地、坑房坠落、跨层落物及存读已接入。12 项专项、830 项托管回归和三项 Godot 冒烟通过。待独立复核。
 
 2026-12-16 · dev@1e9ec9b · [P2-03 R1](../acceptance/reports/P2-03.md) Accepted。用户授权 Codex 单人复验，无第二位验收人。修复纹章单次升级、同刻印附着和天赋存档键校验。41 项专项、827 项托管回归、发布隔离与三项 Godot 冒烟通过。
