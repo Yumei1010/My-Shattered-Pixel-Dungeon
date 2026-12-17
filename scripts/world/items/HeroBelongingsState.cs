@@ -353,8 +353,7 @@ public sealed class HeroBelongingsState
         {
             _backpack.RemoveAt(index);
             QuickSlots.OnItemRemoved(existing, convertToPlaceholderOnEmpty);
-            existing.ContainerId = 0;
-            detached = existing;
+            detached = existing.ReleaseOwnership();
             return true;
         }
 
@@ -512,7 +511,7 @@ public sealed class HeroBelongingsState
         else if (EquippedRing1 == equipped) EquippedRing1 = null;
         else if (EquippedRing2 == equipped) EquippedRing2 = null;
         else return false;
-        detached = equipped;
+        detached = equipped.ReleaseOwnership();
         return true;
     }
 

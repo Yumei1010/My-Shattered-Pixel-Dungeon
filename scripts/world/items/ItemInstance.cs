@@ -141,6 +141,15 @@ public sealed class ItemInstance
         return Quantity > 1 ? $"{baseName} ×{Quantity}" : baseName;
     }
 
+    // 跨归属时保留逻辑 ID，旧持有者留下的对象不可再次入包。
+    internal ItemInstance ReleaseOwnership()
+    {
+        var detached = CloneWithNewId(ItemId, Quantity);
+        Retired = true;
+        ContainerId = 0;
+        return detached;
+    }
+
     public ItemInstance CloneWithNewId(int newItemId, int quantity) => new()
     {
         ItemId = newItemId,

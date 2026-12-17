@@ -840,7 +840,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (mob.StuckMissiles.Count > 0)
         {
             foreach (var stuck in mob.StuckMissiles)
-                floor.Items.Add(GroundItemState.FromItemInstance(stuck, mob.Cell));
+                AddToGroundHeap(floor, stuck, mob.Cell);
             mob.StuckMissiles.Clear();
         }
 
@@ -1364,7 +1364,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (!isMissile || targetMob is null)
         {
             var wellAffected = targetMob is null && TryTriggerWellForItem(runId, dungeon, floor, hero, hitCell, thrown, feedback);
-            floor.Items.Add(GroundItemState.FromItemInstance(thrown, hitCell));
+            AddToGroundHeap(floor, thrown, hitCell);
             if (!wellAffected)
                 dungeon.AppendLog(runId, $"你将 _{thrown.FormatDisplayNameZh(hero.Belongings.Identification)}_ 掷向了远处。");
             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
@@ -1376,7 +1376,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         if (targetMob.Kind == MobKind.RatKing)
         {
-            floor.Items.Add(GroundItemState.FromItemInstance(thrown, hitCell));
+            AddToGroundHeap(floor, thrown, hitCell);
             dungeon.AppendLog(runId, "鼠王敏捷地侧身避开了投掷物，没有受伤。");
             dungeon.TouchMutation(runId);
             return (true, EquipmentRules.ThrowTime, false, null, null);
@@ -1426,7 +1426,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         if (!outcome.Hit)
         {
-            floor.Items.Add(GroundItemState.FromItemInstance(thrown, hitCell));
+            AddToGroundHeap(floor, thrown, hitCell);
             dungeon.AppendLog(runId, $"{targetMob.NameZh} 闪开了你投出的 _{def.NameZh}_。");
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, targetMob.Cell, 0, "闪避"));
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
@@ -1488,7 +1488,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
         else
         {
-            floor.Items.Add(GroundItemState.FromItemInstance(thrown, hitCell));
+            AddToGroundHeap(floor, thrown, hitCell);
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
         }
 

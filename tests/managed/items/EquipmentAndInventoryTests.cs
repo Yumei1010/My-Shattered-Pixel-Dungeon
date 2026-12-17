@@ -292,6 +292,59 @@ public sealed class EquipmentAndInventoryTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task P301Review_FourBagsResumeSameCommands()
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        var expected = new List<HeroSnapshot>();
+        foreach (var resume in new[] { false, true })
+        {
+            var arch = RunTestArchitecture.CreateWithProductionModule(store);
+            await arch.InitializeAsync();
+            try
+            {
+                var ctx = arch.Context;
+                if (resume) await ctx.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId()));
+                else await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 301004L));
+                var run = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+                RunRequestContext Request() => RunRequestContext.Create(run, RequestId.NewId());
+                if (!resume) await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+                var dungeon = ctx.GetModel<DungeonModel>()!;
+                var gear = dungeon.Hero!.Belongings;
+                if (!resume)
+                {
+                    foreach (var id in new[] { ItemDefinitionId.ScrollHolder, ItemDefinitionId.PotionBandolier,
+                        ItemDefinitionId.MagicalHolster, ItemDefinitionId.ScrollIdentify, ItemDefinitionId.PotionStrength,
+                        ItemDefinitionId.SeedFirebloom })
+                        Assert.True(gear.TryCollect(ItemInstance.Create(dungeon.AllocateItemId(run), id, 1, 0, true, false)));
+                    await ctx.SendCommandAsync(new SaveActiveRunCommand(Request()));
+                    var doc = JsonNode.Parse(await File.ReadAllTextAsync(store.GetPrimaryPath(SaveFormatConstants.DefaultSlotId)))!;
+                    var items = doc["dungeon"]!["hero"]!["backpack"]!.AsArray();
+                    foreach (var item in items) item!.AsObject().Remove("containerId");
+                    Assert.True(RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).Success);
+                }
+                Assert.Equal(4, gear.Backpack.Where(i => i.ContainerId != 0).Select(i => i.ContainerId).Distinct().Count());
+                var stone = gear.FindFirstInBackpackByDefinition(ItemDefinitionId.ThrowingStone)!;
+                var parent = stone.ContainerId;
+                int step = 0;
+                foreach (var intent in new[] { HeroIntent.Transfer(stone.ItemId, 0), HeroIntent.Transfer(stone.ItemId, parent),
+                    HeroIntent.Drop(stone.ItemId, 2), HeroIntent.Wait() })
+                {
+                    await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), intent));
+                    var snapshot = dungeon.BuildViewSnapshot().Hero;
+                    if (resume) Assert.Equal(expected[step], snapshot);
+                    else expected.Add(snapshot);
+                    Assert.Equal(step == 0 ? 0 : parent, stone.ContainerId);
+                    Assert.Equal(step == 2 ? 1 : 3, stone.Quantity);
+                    Assert.Equal(0, gear.QuickSlots.FindSlotForItem(stone.ItemId));
+                    AssertUniqueItemIdsEverywhere(dungeon);
+                    step++;
+                }
+            }
+            finally { await arch.DestroyAsync(); }
+        }
+    }
+
     [Theory]
     [InlineData("throw")]
     [InlineData("drop")]
@@ -337,6 +390,14 @@ public sealed class EquipmentAndInventoryTests : IDisposable
                 Assert.Null(gear.FindOwnedAnywhere(item.ItemId));
                 Assert.Equal(action == "drop" ? 1 : 0, floor.Items.Count(i => i.ItemId == item.ItemId));
                 Assert.False(gear.TryCollect(item));
+                if (action == "drop")
+                {
+                    await Send(HeroIntent.Wait());
+                    var picked = gear.FindInBackpack(item.ItemId);
+                    Assert.NotNull(picked);
+                    Assert.NotSame(item, picked);
+                    Assert.DoesNotContain(floor.Items, i => i.ItemId == item.ItemId);
+                }
             }
             AssertUniqueItemIdsEverywhere(dungeon);
         }
@@ -373,6 +434,8 @@ public sealed class EquipmentAndInventoryTests : IDisposable
             armor.Cursed = false;
             await Send(HeroIntent.Drop(armor.ItemId));
             await Send(HeroIntent.Throw(sword.ItemId, hero.Cell + 1));
+            Assert.False(gear.TryCollect(armor));
+            Assert.False(gear.TryCollect(sword));
             Assert.Null(gear.FindOwnedAnywhere(armor.ItemId));
             Assert.Null(gear.FindOwnedAnywhere(sword.ItemId));
             Assert.Single(floor.Items, i => i.ItemId == armor.ItemId && i.Cell == hero.Cell);

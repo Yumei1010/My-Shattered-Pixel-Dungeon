@@ -59,7 +59,7 @@ public sealed partial class DungeonGameplaySystem
     {
         if (!CanPlantAtCell(floor, cell))
         {
-            floor.Items.Add(GroundItemState.FromItemInstance(seedItem, cell));
+            AddToGroundHeap(floor, seedItem, cell);
             dungeon.AppendLog(runId, $"_{seedItem.Definition.NameZh}_ 落在无法生根的地面上。");
             return;
         }

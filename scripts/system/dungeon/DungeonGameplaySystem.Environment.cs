@@ -24,11 +24,17 @@ public sealed partial class DungeonGameplaySystem
 
     private static void PlaceLooseItem(FloorRuntimeState floor, ItemInstance item, int cell)
     {
-        var destination = floor.Terrain[cell] == TerrainType.Chasm && floor.Depth < 5
-            ? floor.FallingItems : floor.Items;
-        if (destination == floor.Items && item.Definition.Stackable)
+        if (floor.Terrain[cell] == TerrainType.Chasm && floor.Depth < 5)
+            floor.FallingItems.Add(GroundItemState.FromItemInstance(item, cell));
+        else
+            AddToGroundHeap(floor, item, cell);
+    }
+
+    private static void AddToGroundHeap(FloorRuntimeState floor, ItemInstance item, int cell)
+    {
+        if (item.Definition.Stackable)
         {
-            var stack = destination.FirstOrDefault(i => i.Cell == cell && i.DefinitionId == item.DefinitionId &&
+            var stack = floor.Items.FirstOrDefault(i => i.Cell == cell && i.DefinitionId == item.DefinitionId &&
                 i.Quantity <= int.MaxValue - item.Quantity && i.ToItemInstance().CanStackWith(item));
             if (stack != null)
             {
@@ -40,7 +46,7 @@ public sealed partial class DungeonGameplaySystem
                 return;
             }
         }
-        destination.Add(GroundItemState.FromItemInstance(item, cell));
+        floor.Items.Add(GroundItemState.FromItemInstance(item, cell));
     }
 
     private static void CleanseInWater(FloorRuntimeState floor, HeroState hero)
