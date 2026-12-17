@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-17 · dev@50c9f7f · [P3-02 局部复验](../acceptance/reports/P3-02-progress.md)。12 种涂药飞镖、耗尽还原和单枚嬗变。22 项专项、923 项托管回归、Release 隔离及三项 Godot 冒烟通过，整包执行中。
+
 2026-12-17 · dev@eda47c9 · [P3-02 局部复验](../acceptance/reports/P3-02-progress.md)。投掷组号、升级与嬗变、回旋镖返程、占位符存读。116 项专项、901 项托管回归、Release 隔离及三项 Godot 冒烟通过，整包执行中。
 
 2026-12-17 · dev@e6ab4cb · [P3-02](../work-packages/phases/p3.md#p3-02) 执行中。常规武器与投掷物基础规则、部分命中效果及冷却存读。52 项专项、881 项托管回归与三项 Godot 冒烟通过。剩余专属行为、修饰器、职业装备和逐项证据见[交接](README.md)。

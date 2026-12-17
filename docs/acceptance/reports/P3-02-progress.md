@@ -32,3 +32,37 @@ dev 基线 fbc0369。用户授权扩展 S，仅用于本包存读、兼容和校
 | Godot --headless --path . --script res://tests/godot/脚本名.gd | dungeon_view_session_smoke、desktop_ui_smoke、application_cqrs_smoke 均退出 0 且 PASS，p302-sets-脚本名.log。退出仍有 MicrosoftDiContainer 清理警告 |
 
 局部反例已修复。未对照 JVM 的小数耗时返程顺序，未用真实旧客户端整局存档复测，也未复验多枚同刻返程的全部组合。整包仍在执行。
+
+## 涂药飞镖 · 单人复验 · 2026-12-17
+
+dev@a95fb8f 起，Codex 实现、补反例并复验。本批为 P3-02 的局部记录。[固定源码与文案](../../provenance.md) · [种子定义](../../../scripts/world/items/DartRules.cs) · [动作与命中](../../../scripts/system/dungeon/DungeonGameplaySystem.Darts.cs) · [正式命令用例](../../../tests/managed/items/DartTests.cs)。
+
+847cfd7 增加 12 种定义。战士种子 301004，TipCleanHitAndResume 对下表每一行执行相同序列。三枚普通飞镖和两颗种子全部涂药，耗时 1，清洗一枚后投掷一枚，耗时累计 3。检查 CanTip、CanClean、力量 11、基础伤害 1–2 以及 +2 十字弩公式 6–18。新的运行环境恢复怪物状态、附着物 ID 与剩余耐久，再清洗余量。普通药尖默认命中一次后变回普通飞镖，腐莓固定每次扣 20%。
+
+| 种子 | 飞镖 ID | A 观察项 |
+| --- | --- | --- |
+| seed_swiftthistle | adrenaline_dart | 敌人残废 |
+| seed_blindweed | blinding_dart | 失明 |
+| seed_icecap | chilling_dart | 寒冷 |
+| seed_mageroyal | cleansing_dart | 清除赐福 |
+| seed_fadeleaf | displacing_dart | 离开原格并获得目标感知 |
+| seed_sungrass | healing_dart | 解除中毒并持续治疗 |
+| seed_starflower | holy_dart | 普通敌人赐福，怨灵、拟态怪额外受伤 |
+| seed_firebloom | incendiary_dart | 燃烧，高草格起火后还原普通飞镖 |
+| seed_earthroot | paralytic_dart | 麻痹 |
+| seed_sorrowmoss | poison_dart | 中毒 |
+| seed_rotberry | rot_dart | 腐蚀、耐久 80%，末次耗尽还原 |
+| seed_stormvine | shocking_dart | 电击附加伤害 |
+
+B 覆盖无效种子、错误数量、重复指令、满包涂药和清洗、未命中原形落地、击杀还原落地。普通飞镖与涂药飞镖均无组号，禁止升级。背包满时成品放在脚下。
+
+单人复验 c643d84 使用三枚剩余耐久 40% 的腐莓飞镖与一张嬗变卷轴。原版 ScrollOfTransmutation.onItemSelected 对 TippedDart 只 detach 一枚。预期原堆余两枚，实际为零。dotnet test tests/managed --no-restore --filter FullyQualifiedName~TransmutationChangesOneTipOnly 退出 1，p302-dart-repro.log。50c9f7f 修复单枚转换和结果合堆时的绑定，按 Generator.SEED 默认权重排除腐莓并重抽同种。复验一枚和三枚两种情况，检查耐久、数量和读档后快捷槽。
+
+| 复验命令 | 结果与 artifacts 日志 |
+| --- | --- |
+| dotnet test tests/managed --no-restore --filter FullyQualifiedName~DartTests | 退出 0，22 过，p302-darts-r1.log |
+| dotnet test tests/managed --no-restore --no-build | 退出 0，923 过，p302-darts-full.log |
+| dotnet test tests/managed --no-restore -c Release --filter FullyQualifiedName~B_DisabledProductionRun | 退出 0，1 过，p302-dart-release.log |
+| Godot --headless --path . --script res://tests/godot/脚本名.gd | dungeon_view_session_smoke、desktop_ui_smoke、application_cqrs_smoke 退出 0 且 PASS，p302-darts-脚本名.log。仍有 MicrosoftDiContainer 退出清理警告 |
+
+边界为当前战士、一区敌人与已有地形系统。未接入盟友分支、决斗家蓄势射击、莲花保护和持续火焰场。净化后的游荡沿用现有 AI，未重放原版调度顺序。十字弩验证为公式用例。涂药清洗提供 HeroIntent 与快照能力，桌面按钮和选种界面待 P5。未做 JVM 随机序列重放。
