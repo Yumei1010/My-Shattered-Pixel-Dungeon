@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-17 · dev@2a2503c · Codex 实现 [P3-01](submissions/P3-01.md)，Submitted。主包与四种专用袋、转移、堆叠、快捷槽及存读。17 项专项、842 项托管回归、Release 隔离和三项 Godot 冒烟通过。待独立复核。
+
 2026-12-17 · dev@2c49ddb · [P2-04 R1](../acceptance/reports/P2-04.md) Accepted。用户授权 Codex 单人复验，无第二位验收人。修复门格误选、落水未清洗和长动作坠落时钟。17 项专项、835 项托管回归及三项 Godot 冒烟通过。
 
 2026-12-17 · dev@a883b20 · Codex 实现 [P2-04](submissions/P2-04.md)，Submitted。浮空落地、坑房坠落、跨层落物及存读已接入。12 项专项、830 项托管回归和三项 Godot 冒烟通过。待独立复核。

@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-17 · dev@2a2503c · Codex 实现 [P3-01](submissions/P3-01.md)，Submitted。主包与四种专用袋、转移、堆叠、快捷槽及存读。17 项专项、842 项托管回归、Release 隔离和三项 Godot 冒烟通过。待 Gemini neon 独立复核 A/B，重点检查满袋回退、跨袋合并、失效引用与旧档。P5 接入桌面分袋显示和操作。保留原 P1-02 报告与台账、P1-03 补充及两份生成脚本 uid。
+
+### 前次交接 · P2-04 复验
+
 2026-12-17 · dev@2c49ddb · [P2-04 R1](../acceptance/reports/P2-04.md) Accepted。用户授权 Codex 单人复验，无第二位验收人。修复门格误选、落水未清洗和长动作坠落时钟。17 项专项、835 项托管回归及三项 Godot 冒烟通过。P3-01 前置已齐，仍为 Planned。保留原 P1-02 报告与台账、P1-03 补充及两份生成脚本 uid。
 
 ### 前次交接 · P2-04 交付
@@ -145,6 +149,7 @@
 | 单局基础与随机 | [M1-01 共享契约](submissions/M1-01.md) · [M1-02A 随机内核](submissions/M1-02A.md) |
 | 原版对照 | [R-001 参考数据](submissions/R-001.md) |
 | 标题页 | [UI-001 隐藏与恢复](submissions/UI-001-title-preview.md) · [UI-002 视觉对齐](submissions/UI-002-title-parity.md) |
+| 物品实例与容器 | [P3-01](submissions/P3-01.md) |
 | 环境与跨层交互 | [P2-04](submissions/P2-04.md) |
 | 战士基础职业 | [P2-03](submissions/P2-03.md) |
 | 一区开发入口与隔离 | [P2-05](submissions/P2-05.md) |
