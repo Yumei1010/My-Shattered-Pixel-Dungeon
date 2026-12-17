@@ -249,4 +249,25 @@ public sealed class DartTests : IAsyncLifetime
         Assert.Equal(1, Bag.CountByDefinition("dart"));
         Assert.Null(Bag.FindInBackpack(rot.ItemId));
     }
+
+    [Fact]
+    public async Task TransmutationChangesOneTipOnly()
+    {
+        var source = Give("rot_dart", 3);
+        source.Durability = 40;
+        Bag.QuickSlots.BindItem(4, source);
+        var scroll = Give(ItemDefinitionId.ScrollTransmutation);
+        await Act(HeroIntent.UseItem(scroll.ItemId, source.ItemId));
+        Assert.Equal(2, Bag.CountByDefinition("rot_dart"));
+        Assert.Equal(40f, source.Durability);
+        Assert.Equal(4, Bag.QuickSlots.FindSlotForItem(source.ItemId));
+        var result = Assert.Single(Bag.Backpack, i => DartRules.IsTipped(i.DefinitionId) && i != source);
+        Assert.Equal(1, result.Quantity);
+        Assert.Equal(100f, result.Durability);
+        Assert.False(result.CanUpgrade);
+        Assert.Null(Bag.FindInBackpack(scroll.ItemId));
+        await Resume();
+        Assert.Equal(2, Bag.CountByDefinition("rot_dart"));
+        Assert.Equal(1, Bag.CountByDefinition(result.DefinitionId));
+    }
 }
