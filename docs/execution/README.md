@@ -4,6 +4,7 @@
 
 2026-12-17 · dev@e0a7f08 · Codex 从 556c555 领取 [P3-02](../work-packages/phases/p3.md#p3-02)，Ready，执行中。已完成基础规则与震爆方石首批行为。本周用户授权 Codex 实现并单人复验，无第二位验收人。保留原 P1-02 报告与台账、P1-03 补充和 FloorCreation、SewerFloorPlan 的 uid。分组升级和返程涉及额外持久化状态，见下文。
 
+- dev@3f10780 · [方石单人复验](../acceptance/reports/P3-02-progress.md)补测近远警报、致死自伤和拾回合堆。P302 名称筛选 11 项通过。整包未提交验收。
 - dev@e0a7f08 · P3-02-A/B 开发自测。方石落地扣一次耐久，中心和八邻格触发机关，按距离由远及近结算，英雄自伤减半。P302_CubeSettlesOnce 用战士种子 301004 检查空地、两目标、自伤、耗尽和拆投。装备、地牢、战士、陷阱与法杖戒指相关 145 项及 dungeon_view_session_smoke 通过，仍有 MicrosoftDiContainer 退出警告。日志 artifacts/p302-cube-focus.log、p302-cube-smoke.log。未重跑全量，未验证连锁机关、致死自伤、桌面自选格和特效。
 - 原版 MissileWeapon.upgrade 与 UpgradedSetTracker.pickupValid 按 setID 和等级阈值过滤散落旧件。当前 I/D 未包含 S，需核定存读范围后实现组别及回旋镖跨回合返程。暂不补满散落数量，避免重复回收。
 - dev@022a56e · 首批局部复验见 [P3-02 投掷耐久](../acceptance/reports/P3-02-progress.md)。修复升级不恢复耐久，104 项相关测试通过。还需验证同组投掷物分散后升级与回收。
