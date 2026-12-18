@@ -199,4 +199,168 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Assert.True(result.Success);
         Assert.Equal(4, result.Value!.Hero.Belongings.FindInBackpack(wand.ItemId)!.AvailableUsesToId);
     }
+
+    private MobState At(int cell, int index = 0)
+    {
+        var mob = Floor.Mobs.Values.ElementAt(index);
+        mob.Cell = cell;
+        mob.Hp = mob.MaxHp = 200;
+        return mob;
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(4, 2)]
+    [InlineData(7, 3)]
+    public async Task FireConeHitsOffAxisAndKeepsShadowBehindWall(int charges, int cost)
+    {
+        var cell = Lane();
+        var hit = At(cell - 1 + Floor.Size.Width);
+        BuffRules.RemoveBuff(hit.Buffs, BuffKind.Paralysis);
+        BuffRules.ApplyDurationBuff(hit.Buffs, BuffKind.Roots, 5);
+        var blocked = At(cell, 1);
+        Floor.SetTerrain(cell - 1, TerrainType.Wall);
+        var wand = Wand(WandFireblast, 5);
+        wand.CurCharges = charges;
+        await Act(HeroIntent.Zap(wand.ItemId, cell));
+        Assert.Equal(charges - cost, wand.CurCharges);
+        Assert.Equal(200, blocked.Hp);
+        Assert.DoesNotContain(blocked.Cell, Floor.LiquidFire.Keys);
+        Assert.True(hit.Hp < 200);
+        Assert.True(BuffRules.HasBuff(hit.Buffs, BuffKind.Burning));
+        Assert.Equal(cost == 2, BuffRules.HasBuff(hit.Buffs, BuffKind.Cripple));
+        Assert.Equal(cost == 3, BuffRules.HasBuff(hit.Buffs, BuffKind.Paralysis));
+        Assert.False(BuffRules.HasBuff(hit.Buffs, BuffKind.Chill));
+        Assert.DoesNotContain(Hero.Cell, Floor.LiquidFire.Keys);
+        Assert.True(Floor.LiquidFire.ContainsKey(hit.Cell));
+        await Resume();
+        Assert.True(Floor.LiquidFire.ContainsKey(hit.Cell));
+    }
+
+    [Fact]
+    public async Task FireCanIgniteAdjacentBarricadeButCannotCrossIt()
+    {
+        var cell = Lane();
+        Floor.SetTerrain(Hero.Cell + 1, TerrainType.Barricade);
+        var mob = At(cell);
+        await Act(HeroIntent.Zap(Wand(WandFireblast).ItemId, cell));
+        Assert.Equal(TerrainType.Embers, Floor.Terrain[Hero.Cell + 1]);
+        Assert.Equal(200, mob.Hp);
+    }
+
+    [Fact]
+    public async Task FrostClearsFireAndRepeatedWaterHitsExtendChillWithoutFreezing()
+    {
+        var cell = Lane();
+        var mob = At(cell);
+        Floor.SetTerrain(cell, TerrainType.Water);
+        Floor.LiquidFire[cell] = 5;
+        var wand = Wand(WandFrost, 3);
+        await Act(HeroIntent.Zap(wand.ItemId, cell));
+        Assert.DoesNotContain(cell, Floor.LiquidFire.Keys);
+        Assert.Equal(6, BuffRules.GetBuff(mob.Buffs, BuffKind.Chill)!.Remaining);
+        await Act(HeroIntent.Zap(wand.ItemId, cell));
+        Assert.False(BuffRules.HasBuff(mob.Buffs, BuffKind.Frost));
+        Assert.Equal(12, BuffRules.GetBuff(mob.Buffs, BuffKind.Chill)!.Remaining);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LightningRespectsWallsEvenWhenPrimaryIsInWater(bool wall)
+    {
+        var cell = Lane();
+        var primary = At(cell);
+        var secondary = At(cell + 2 * Floor.Size.Width, 1);
+        Floor.SetTerrain(cell, TerrainType.Water);
+        if (wall)
+            for (int x = -1; x <= 1; x++) Floor.SetTerrain(cell + x + Floor.Size.Width, TerrainType.Wall);
+        await Act(HeroIntent.Zap(Wand(WandLightning).ItemId, cell));
+        Assert.InRange(primary.Hp, 190, 195);
+        Assert.Equal(wall, secondary.Hp == 200);
+        Assert.Equal(100, Hero.Hp);
+    }
+
+    [Fact]
+    public async Task LightningUsesAlliesAsConductorsAndCanReturnThroughTheHero()
+    {
+        Lane();
+        var primary = At(Hero.Cell + 1);
+        var ally = At(Hero.Cell + 2, 1);
+        BuffRules.ApplyDurationBuff(ally.Buffs, BuffKind.Enthralled, 5);
+        var behind = At(Hero.Cell - 1, 2);
+        await Act(HeroIntent.Zap(Wand(WandLightning).ItemId, primary.Cell));
+        Assert.Equal(200, ally.Hp);
+        Assert.True(primary.Hp < 200);
+        Assert.True(behind.Hp < 200);
+        Assert.True(Hero.Hp < 100);
+    }
+
+    [Fact]
+    public async Task BlastWavePushesCasterAndStopsAtTheFirstObstacle()
+    {
+        Lane();
+        int origin = Hero.Cell;
+        var mob = At(origin + 1);
+        Floor.SetTerrain(origin + 3, TerrainType.Wall);
+        await Act(HeroIntent.Zap(Wand(WandBlastWave).ItemId, mob.Cell));
+        Assert.Equal(origin - 2, Hero.Cell);
+        Assert.Equal(origin + 2, mob.Cell);
+        Assert.InRange(mob.Hp, 195, 198);
+        Assert.Equal(1, Time);
+    }
+
+    [Fact]
+    public async Task EmpowermentSurvivesResumeThenExpiresOnTheLowerWand()
+    {
+        var cell = Lane();
+        var mob = At(cell);
+        var other = Wand(WandFrost);
+        await Act(HeroIntent.Zap(Wand(WandMagicMissile, 4).ItemId, cell));
+        await Resume();
+        Assert.Equal(4, BuffRules.GetBuff(Hero.Buffs, BuffKind.MagicCharge)!.FlatPerTick);
+        await Act(HeroIntent.Zap(other.ItemId, cell));
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.MagicCharge));
+        Assert.Equal(5, BuffRules.GetBuff(Floor.Mobs[mob.ActorId].Buffs, BuffKind.Chill)!.Remaining);
+    }
+
+    [Fact]
+    public async Task PrismaticDiscoveryDoesNotCancelTheLastTickOfFire()
+    {
+        var cell = Lane();
+        var secret = cell - 1 + Floor.Size.Width;
+        Floor.SetTerrain(secret, TerrainType.SecretDoor);
+        Floor.LiquidFire[secret] = 1;
+        await Act(HeroIntent.Zap(Wand(WandPrismaticLight).ItemId, cell));
+        Assert.True(Floor.Visibility.IsMapped(secret));
+        Assert.Equal(TerrainType.Embers, Floor.Terrain[secret]);
+        Assert.DoesNotContain(secret, Floor.LiquidFire.Keys);
+    }
+
+    [Fact]
+    public async Task DisintegrationHitsBothSidesOfABarrierAndStopsAtLevelRange()
+    {
+        var cell = Lane();
+        var first = At(cell - 1);
+        Floor.SetTerrain(cell, TerrainType.Barricade);
+        var second = At(cell + 1, 1);
+        Floor.SetTerrain(cell + 4, TerrainType.Empty);
+        var beyond = At(cell + 4, 2);
+        await Act(HeroIntent.Zap(Wand(WandDisintegration).ItemId, first.Cell));
+        Assert.Equal(TerrainType.Embers, Floor.Terrain[cell]);
+        Assert.InRange(first.Hp, 184, 196);
+        Assert.InRange(second.Hp, 184, 196);
+        Assert.Equal(200, beyond.Hp);
+    }
+
+    [Fact]
+    public async Task ArcanaDoesNotAmplifyWandDamage()
+    {
+        var ring = Give(RingArcana);
+        ring.Level = 30;
+        await Act(HeroIntent.Equip(ring.ItemId));
+        var mob = At(Lane());
+        await Act(HeroIntent.Zap(Wand(WandMagicMissile).ItemId, mob.Cell));
+        Assert.InRange(mob.Hp, 192, 198);
+    }
 }

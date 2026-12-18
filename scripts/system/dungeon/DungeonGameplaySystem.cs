@@ -2490,22 +2490,37 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         MobState mob, ActorModel actors, SimulationModel simulation, int power, IRandomStream rng,
         List<DungeonFeedbackEvent> feedback, bool collisionDamage = true, int? from = null)
     {
-        var origin = mob.Cell;
-        var occupied = BuildAllCharOccupiedMask(floor, hero);
-        var aim = Ballistica.Cast(floor.Size, floor.Terrain, occupied, from ?? hero.Cell, origin, BallisticaFlags.StopTarget);
+        var aim = Ballistica.Cast(floor.Size, floor.Terrain, [], from ?? hero.Cell, mob.Cell, BallisticaFlags.StopTarget);
         if (aim.Path.Length <= aim.Distance + 1) return;
-        int opposite = aim.Path[^1];
-        var ray = Ballistica.Cast(floor.Size, floor.Terrain, occupied, origin, opposite, BallisticaFlags.MagicBolt);
-        int distance = Math.Min(ray.Distance, mob.IsBoss ? (power + 1) / 2 : power);
+        PushMob(runId, dungeon, floor, hero, mob, actors, simulation, power, rng, feedback,
+            aim.Path[^1], collisionDamage, closeDoor: true);
+    }
+
+    private static (int Landing, int Distance, bool Collision) Knockback(FloorRuntimeState floor, HeroState hero,
+        int origin, int toward, int power)
+    {
+        var occupied = BuildAllCharOccupiedMask(floor, hero);
+        var ray = Ballistica.Cast(floor.Size, floor.Terrain, occupied, origin, toward, BallisticaFlags.MagicBolt);
+        int distance = Math.Min(ray.Distance, power);
         bool collision = distance == ray.Distance;
         if (distance > 0 && occupied[ray.Path[distance]])
         {
             distance--;
             collision = true;
         }
+        return (ray.Path[distance], distance, collision);
+    }
+
+    private void PushMob(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        MobState mob, ActorModel actors, SimulationModel simulation, int power, IRandomStream rng,
+        List<DungeonFeedbackEvent> feedback, int toward, bool collisionDamage, bool closeDoor)
+    {
+        if (mob.Kind is MobKind.Sheep or MobKind.RatKing || BuffRules.HasBuff(mob.Buffs, BuffKind.Roots)) return;
+        int origin = mob.Cell;
+        var (landing, distance, collision) = Knockback(floor, hero, origin, toward, mob.IsBoss ? (power + 1) / 2 : power);
         if (distance <= 0) return;
-        var landing = mob.Cell = ray.Path[distance];
-        if (floor.Terrain[origin] == TerrainType.OpenDoor) floor.SetTerrain(origin, TerrainType.Door);
+        mob.Cell = landing;
+        if (closeDoor && floor.Terrain[origin] == TerrainType.OpenDoor) floor.SetTerrain(origin, TerrainType.Door);
         if (collision && collisionDamage)
         {
             int damage = rng.NormalIntRange(distance, distance * 2);

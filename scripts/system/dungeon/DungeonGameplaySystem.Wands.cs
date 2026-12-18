@@ -181,49 +181,40 @@ public sealed partial class DungeonGameplaySystem
         var endCell = bolt.Path[maxRange];
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, endCell, chargesUsed, ItemDefinitionId.WandFireblast));
 
-        var affectedCells = new HashSet<int>();
-        for (var i = 1; i <= maxRange; i++)
+        var affectedCells = WandCone.Cells(floor.Size, floor.Terrain, bolt, maxAllowedRange,
+            30 + 20 * chargesUsed, BallisticaFlags.StopTarget | BallisticaFlags.StopSolid | BallisticaFlags.IgnoreSoftSolid);
+        var adjacent = new List<int>();
+        if (affectedCells.Count == 0) adjacent.Add(hero.Cell);
+        foreach (int cell in affectedCells)
         {
-            var c = bolt.Path[i];
-            affectedCells.Add(c);
-            if (chargesUsed >= 2 && i >= 2)
+            if (!floor.Size.IsInteriorCell(cell)) continue;
+            if (floor.Terrain[cell] == TerrainType.Door) floor.SetTerrain(cell, TerrainType.OpenDoor);
+            if (IsAdjacent(floor.Size, hero.Cell, cell) &&
+                (TerrainRules.GetBaseFlags(floor.Terrain[cell]) & (TerrainFlags.Flammable | TerrainFlags.Solid)) == 0)
             {
-                var pt = floor.Size.CellToPoint(c);
-                ReadOnlySpan<(int Dx, int Dy)> orth = [(1, 0), (-1, 0), (0, 1), (0, -1)];
-                foreach (var (dx, dy) in orth)
-                {
-                    if (!floor.Size.ContainsPoint(pt.X + dx, pt.Y + dy)) continue;
-                    var adj = floor.Size.PointToCell(pt.X + dx, pt.Y + dy);
-                    if (adj != hero.Cell && ((TerrainRules.GetBaseFlags(floor.Terrain[adj]) & TerrainFlags.Solid) == 0 || floor.Terrain[adj] is TerrainType.Barricade or TerrainType.Bookshelf))
-                        affectedCells.Add(adj);
-                }
+                adjacent.Add(cell);
+                BurnGroundItems(runId, dungeon, floor, cell, rng, feedback);
             }
+            else SeedGas(floor.LiquidFire, cell, 1 + chargesUsed);
         }
-        // Ballistica 在硬实体格前 1 格停止，因此阻挡射线的易燃实体格位于 bolt.Path[bolt.Distance + 1]。
-        if (bolt.Distance < maxAllowedRange && bolt.Distance + 1 < bolt.Path.Length)
+
+        // 短距离贴墙施放时，光线在路障前停止。只点燃朝向目标一侧的可燃格。
+        var end = floor.Size.CellToPoint(bolt.CollisionPos);
+        int DistanceSquared(int cell)
         {
-            var blockedCell = bolt.Path[bolt.Distance + 1];
-            if (floor.Terrain[blockedCell] is TerrainType.Barricade or TerrainType.Bookshelf)
-                affectedCells.Add(blockedCell);
+            var p = floor.Size.CellToPoint(cell);
+            return (p.X - end.X) * (p.X - end.X) + (p.Y - end.Y) * (p.Y - end.Y);
         }
+        foreach (var cell in adjacent)
+        foreach (var n in CubeCells(floor.Size, cell))
+            if (n != hero.Cell && floor.Size.IsInteriorCell(n) && DistanceSquared(n) < DistanceSquared(cell) &&
+                (TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Flammable) != 0)
+                floor.LiquidFire.TryAdd(n, 1 + chargesUsed);
 
         var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandFireblast, lvl, chargesUsed);
         var hitCount = 0;
         foreach (var cell in affectedCells.OrderBy(c => c))
         {
-            BurnGroundItems(runId, dungeon, floor, cell, rng, feedback);
-            if (floor.Terrain[cell] == TerrainType.Door)
-                floor.SetTerrain(cell, TerrainType.OpenDoor);
-            if (floor.Terrain[cell] == TerrainType.Barricade)
-            {
-                floor.SetTerrain(cell, TerrainType.Embers);
-                dungeon.AppendLog(runId, "_焰浪烧毁了木质路障！_");
-            }
-            else if (floor.Terrain[cell] is TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass or TerrainType.Bookshelf)
-            {
-                floor.SetTerrain(cell, TerrainType.Embers);
-            }
-
             var mob = FindAliveMobAt(floor, cell);
             if (mob is null)
                 continue;
@@ -237,7 +228,7 @@ public sealed partial class DungeonGameplaySystem
             if (floor.Terrain[mob.Cell] != TerrainType.Water)
                 BuffRules.ApplyBurning(mob.Buffs);
             if (chargesUsed == 2)
-                BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Chill, 4f);
+                BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Cripple, 4f);
             else if (chargesUsed >= 3)
                 BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Paralysis, 4f);
         }
@@ -253,6 +244,7 @@ public sealed partial class DungeonGameplaySystem
         var hitCell = bolt.CollisionPos;
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, 0, ItemDefinitionId.WandFrost));
         FreezeGroundItems(runId, dungeon, floor, hero, hitCell, rng, feedback);
+        floor.LiquidFire.Remove(hitCell);
 
         var mob = FindAliveMobAt(floor, hitCell);
         if (mob is null)
@@ -262,39 +254,18 @@ public sealed partial class DungeonGameplaySystem
             return;
         }
 
-        BuffRules.RemoveBuff(mob.Buffs, BuffKind.Burning);
-        if (BuffRules.HasBuff(mob.Buffs, BuffKind.Frost))
-        {
-            dungeon.AppendLog(runId, $"{mob.NameZh} 已被冰封，冰霜魔弹未能造成额外伤害。");
-            return;
-        }
-
         var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandFrost, lvl);
-        float rawDmg = rng.NormalIntRange(min, max);
-        var existingChill = BuffRules.GetBuff(mob.Buffs, BuffKind.Chill);
-        if (existingChill is not null)
-        {
-            var chillTurns = MathF.Min(10f, existingChill.Remaining);
-            rawDmg *= MathF.Pow(0.9333f, chillTurns);
-        }
+        var dmg = rng.NormalIntRange(min, max);
+        if (BuffRules.HasBuff(mob.Buffs, BuffKind.Frost)) return;
+        if (BuffRules.GetBuff(mob.Buffs, BuffKind.Chill) is { } chill)
+            dmg = (int)Math.Floor(dmg * Math.Pow(.9333f, Math.Min(10, chill.Remaining)) + .5);
 
-        var dmg = Math.Max(1, (int)MathF.Round(rawDmg));
+        BuffRules.RemoveBuff(mob.Buffs, BuffKind.Burning);
         ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "冰霜法杖", rng, feedback);
-        if (mob.IsAlive)
-        {
-            var onWater = !mob.Flying && floor.Terrain[mob.Cell] == TerrainType.Water;
-            var chillDur = (onWater ? 4 : 2) + lvl;
-            BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Chill, chillDur);
-            if (onWater && existingChill is not null && existingChill.Remaining >= 6f)
-            {
-                BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Frost, 6f);
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, mob.Cell, mob.Cell, 6, "冰冻!"));
-            }
-            else
-            {
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, mob.Cell, mob.Cell, chillDur, "寒冷"));
-            }
-        }
+        if (!mob.IsAlive) return;
+        var chillDur = (floor.Terrain[mob.Cell] == TerrainType.Water ? 4 : 2) + lvl;
+        BuffRules.AffectDuration(mob.Buffs, BuffKind.Chill, chillDur);
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, mob.Cell, mob.Cell, chillDur, "寒冷"));
     }
 
     private void ZapLightning(
@@ -307,40 +278,36 @@ public sealed partial class DungeonGameplaySystem
         var primary = FindAliveMobAt(floor, hitCell);
         if (primary is null)
         {
-            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
             dungeon.AppendLog(runId, "雷霆电弧在地面噼啪作响。");
             return;
         }
 
-        // 原版 WandOfLightning.arc：沿距离 1（涉水距离 2）递归传导；英雄仅在相邻时受半伤。
+        // 盟友与施法者也能传导电弧。完成遍历后再排除未被直接瞄准的盟友。
+        var open = floor.GetCachedFlags().ToArray().Select(f => (f & TerrainFlags.Solid) == 0).ToArray();
         var affectedMobs = new List<MobState> { primary };
-        var visitedMobIds = new HashSet<ActorId> { primary.ActorId };
-        var hitHero = false;
-        var queue = new Queue<MobState>();
-        queue.Enqueue(primary);
-
-        while (queue.Count > 0)
+        var visited = new HashSet<int> { primary.Cell };
+        var queue = new Queue<int>();
+        queue.Enqueue(primary.Cell);
+        while (queue.TryDequeue(out var cell))
         {
-            var cur = queue.Dequeue();
-            var arcDist = floor.Terrain[cur.Cell] == TerrainType.Water ? 2 : 1;
-
-            if (!hitHero && ChebyshevDistance(floor.Size, cur.Cell, hero.Cell) <= 1)
-                hitHero = true;
-
-            foreach (var other in floor.Mobs.Values.OrderBy(m => m.ActorId.Value))
+            var radius = floor.Terrain[cell] == TerrainType.Water ? 2 : 1;
+            var distance = _pathfinder.BuildDistanceMap(floor.Size, cell, open, radius);
+            foreach (var other in floor.Mobs.Values.Where(m => m.IsAlive).OrderBy(m => m.Cell))
             {
-                if (!other.IsAlive || visitedMobIds.Contains(other.ActorId))
-                    continue;
-                if (ChebyshevDistance(floor.Size, cur.Cell, other.Cell) <= arcDist)
-                {
-                    visitedMobIds.Add(other.ActorId);
-                    affectedMobs.Add(other);
-                    queue.Enqueue(other);
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, cur.Cell, other.Cell, 0, ItemDefinitionId.WandLightning));
-                }
+                if (distance[other.Cell] > radius || !visited.Add(other.Cell)) continue;
+                affectedMobs.Add(other);
+                Chain(other.Cell);
+            }
+            if (distance[hero.Cell] <= 1 && visited.Add(hero.Cell)) Chain(hero.Cell);
+
+            void Chain(int next)
+            {
+                queue.Enqueue(next);
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, cell, next, 0, ItemDefinitionId.WandLightning));
             }
         }
-
+        affectedMobs.RemoveAll(mob => mob != primary && mob.IsHeroAlly);
+        bool hitHero = visited.Contains(hero.Cell);
         var totalTargets = affectedMobs.Count + (hitHero ? 1 : 0);
         var mult = floor.Terrain[hitCell] == TerrainType.Water
             ? 1.0f
@@ -355,7 +322,9 @@ public sealed partial class DungeonGameplaySystem
 
         if (hitHero && hero.IsAlive)
         {
-            var selfDmg = Math.Max(1, (int)MathF.Round(rng.NormalIntRange(min, max) * mult * 0.5f * WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings)));
+            var selfDmg = (int)MathF.Floor(rng.NormalIntRange(min, max) * mult * 0.5f + .5f);
+            selfDmg = (int)MathF.Ceiling(selfDmg * WandAndRingRules.ComputeTenacityDamageMultiplier(hero.Belongings, hero.Hp, hero.MaxHp));
+            selfDmg = (int)MathF.Floor(selfDmg * WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings) + .5f);
             selfDmg = WarriorRules.Absorb(hero, ArmorGlyphEffects.ResistMagic(hero, selfDmg, rng));
             hero.Hp = Math.Max(0, hero.Hp - selfDmg);
             dungeon.AppendLog(runId, $"连锁闪电反噬到了你自身，造成 _{selfDmg}_ 点电击伤害！");
@@ -387,7 +356,8 @@ public sealed partial class DungeonGameplaySystem
             {
                 terrainBonus += terrainPassed / 3;
                 terrainPassed %= 3;
-                hitMobs.Add(mob);
+                if (!mob.IsPassiveNpc || floor.Visibility.IsVisited(c) || floor.Visibility.IsMapped(c))
+                    hitMobs.Add(mob);
             }
 
             var tFlags = TerrainRules.GetBaseFlags(floor.Terrain[c]);
@@ -423,58 +393,53 @@ public sealed partial class DungeonGameplaySystem
         var hitCell = bolt.CollisionPos;
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, 0, ItemDefinitionId.WandBlastWave));
 
-        var center = floor.Size.CellToPoint(hitCell);
-        var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandBlastWave, lvl);
-        var targetsToPush = new List<(MobState Mob, int DirX, int DirY, int Strength)>();
-
-        for (var dy = -1; dy <= 1; dy++)
+        var cells = CubeCells(floor.Size, hitCell).Order().ToArray();
+        foreach (var cell in cells)
         {
-            for (var dx = -1; dx <= 1; dx++)
-            {
-                var nx = center.X + dx;
-                var ny = center.Y + dy;
-                if (!floor.Size.ContainsPoint(nx, ny)) continue;
-                var cell = floor.Size.PointToCell(nx, ny);
-                TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, cell, rng, feedback);
-
-                var mob = FindAliveMobAt(floor, cell);
-                if (mob is null) continue;
-
-                var dmg = rng.NormalIntRange(min, max);
-                ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "冲击波法杖", rng, feedback);
-                if (!mob.IsAlive) continue;
-
-                if (dx == 0 && dy == 0)
-                {
-                    var fromPt = floor.Size.CellToPoint(hero.Cell);
-                    var pushDx = Math.Sign(center.X - fromPt.X);
-                    var pushDy = Math.Sign(center.Y - fromPt.Y);
-                    if (pushDx != 0 || pushDy != 0)
-                        targetsToPush.Add((mob, pushDx, pushDy, lvl + 3));
-                }
-                else
-                {
-                    targetsToPush.Add((mob, dx, dy, (int)MathF.Round(1.5f + lvl / 2f)));
-                }
-            }
+            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, cell, rng, feedback);
+            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
         }
 
-        foreach (var (mob, pdx, pdy, power) in targetsToPush)
+        var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandBlastWave, lvl);
+        int edgePower = 2 + lvl / 2;
+        foreach (var cell in cells.Where(c => c != hitCell).Append(hitCell))
         {
-            if (!mob.IsAlive) continue;
-            var collidedWall = PushMobAlongDirection(floor, hero, mob, pdx, pdy, power);
-            if (collidedWall && mob.IsAlive)
+            bool center = cell == hitCell;
+            int toward = center ? bolt.Path.ElementAtOrDefault(bolt.Distance + 1) : cell + (cell - hitCell);
+            bool canPush = center ? bolt.Distance + 1 < bolt.Path.Length : floor.Size.IsInteriorCell(cell);
+            if (cell == hero.Cell && !center && canPush && hero.IsAlive && !BuffRules.HasBuff(hero.Buffs, BuffKind.Roots))
             {
-                var wallDmg = rng.NormalIntRange(power, power * 2);
-                BuffRules.RecoverCharm(mob.Buffs);
-                mob.Hp = Math.Max(0, mob.Hp - wallDmg);
-                dungeon.AppendLog(runId, $"{mob.NameZh} 被冲击波狠狠撞在墙上，额外受到 _{wallDmg}_ 点撞击伤害并陷入麻痹！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hitCell, mob.Cell, wallDmg, $"撞墙 -{wallDmg}!"));
-                if (!mob.IsAlive)
-                    HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
-                else
-                    BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Paralysis, power);
+                var (landing, distance, collision) = Knockback(floor, hero, cell, toward, edgePower);
+                if (distance == 0) continue;
+                hero.Cell = landing;
+                if (collision)
+                {
+                    var damage = WarriorRules.Absorb(hero, rng.NormalIntRange(distance, 2 * distance));
+                    hero.Hp = Math.Max(0, hero.Hp - damage);
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, cell, landing, damage, $"撞击 -{damage}"));
+                    if (!hero.IsAlive)
+                    {
+                        FatalDamage(runId, dungeon, "你被冲击波击退后撞伤倒下。", landing, feedback);
+                        return;
+                    }
+                    BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Paralysis, 1 + distance / 2f);
+                }
+                if (floor.Terrain[landing] == TerrainType.Door) floor.SetTerrain(landing, TerrainType.OpenDoor);
+                if (!BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))
+                {
+                    PressGround(runId, dungeon, floor, hero, actors, simulation, landing, rng, feedback);
+                }
+                continue;
             }
+
+            var mob = FindAliveMobAt(floor, cell);
+            if (mob is null) continue;
+            if (center || !mob.IsHeroAlly)
+                ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation,
+                    rng.NormalIntRange(min, max), "冲击波法杖", rng, feedback);
+            if (mob.IsAlive && mob.Cell == cell && canPush)
+                PushMob(runId, dungeon, floor, hero, mob, actors, simulation, center ? lvl + 3 : edgePower,
+                    rng, feedback, toward, collisionDamage: true, closeDoor: false);
         }
     }
 
@@ -485,6 +450,8 @@ public sealed partial class DungeonGameplaySystem
         var hitCell = bolt.CollisionPos;
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, 0, ItemDefinitionId.WandPrismaticLight));
 
+        if (floor.Generation?.Feeling == SewerFeeling.Dark)
+            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Light, 10 + lvl * 5);
         var secretsRevealed = 0;
         var sub = bolt.SubPathToCollision();
         foreach (var c in sub)
@@ -525,14 +492,14 @@ public sealed partial class DungeonGameplaySystem
 
         var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandPrismaticLight, lvl);
         var dmg = rng.NormalIntRange(min, max);
-        ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "棱光法杖", rng, feedback);
-
-        if (mob.IsAlive && rng.NextInt(5 + lvl) >= 3)
+        if (mob.Kind == MobKind.Wraith) dmg = (int)MathF.Floor(dmg * 1.333f + .5f);
+        if (rng.NextInt(5 + lvl) >= 3)
         {
             var blindDur = 2f + lvl * 0.333f;
             BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Blindness, blindDur);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, mob.Cell, mob.Cell, (int)MathF.Ceiling(blindDur), "致盲!"));
         }
+        ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "棱光法杖", rng, feedback);
     }
 
     private void ResolveCursedWandZap(
@@ -620,26 +587,6 @@ public sealed partial class DungeonGameplaySystem
             HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
         else if (mob.Kind == MobKind.Swarm && mob.Hp >= 2)
             TrySplitSwarm(runId, dungeon, floor, mob, actors, simulation.Now, rng, feedback);
-    }
-
-    private static bool PushMobAlongDirection(FloorRuntimeState floor, HeroState hero, MobState mob, int dx, int dy, int power)
-    {
-        for (var step = 0; step < power; step++)
-        {
-            var pt = floor.Size.CellToPoint(mob.Cell);
-            var nx = pt.X + dx;
-            var ny = pt.Y + dy;
-            if (!floor.Size.ContainsPoint(nx, ny))
-                return true;
-            var next = floor.Size.PointToCell(nx, ny);
-            var flags = TerrainRules.GetBaseFlags(floor.Terrain[next]);
-            if ((flags & TerrainFlags.Solid) != 0)
-                return true;
-            if (next == hero.Cell || FindAliveMobAt(floor, next) is not null)
-                return false;
-            mob.Cell = next;
-        }
-        return false;
     }
 
     private static void TickWandRechargesOneTurn(HeroState hero, bool canNaturalRegen)

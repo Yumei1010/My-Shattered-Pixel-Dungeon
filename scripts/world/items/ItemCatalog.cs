@@ -201,7 +201,7 @@ public static class ItemCatalog
                 ItemCategory.Wand, false, true, false, 0, new(0, 208, 14, 14), InitialCharges: 3, QuickSlottable: true),
             new(ItemDefinitionId.WandFireblast, "焰浪法杖", "焰浪法杖", "依据剩余充能一次性倾泻 1–3 格魔力喷射扇形烈焰，点燃路径并造成致残或麻痹。",
                 ItemCategory.Wand, false, true, false, 0, new(16, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
-            new(ItemDefinitionId.WandFrost, "冰霜法杖", "冰霜法杖", "发射寒霜魔弹施加寒冷减速，涉水目标受双倍寒意且极易被深度冰冻。",
+            new(ItemDefinitionId.WandFrost, "冰霜法杖", "冰霜法杖", "发射寒霜魔弹施加寒冷减速，涉水目标多受两回合寒意，已有寒意会降低伤害。",
                 ItemCategory.Wand, false, true, false, 0, new(32, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
             new(ItemDefinitionId.WandLightning, "雷霆法杖", "雷霆法杖", "释放连锁闪电在临近敌人与积水间跳跃传导（涉水目标受全额伤害，贴身慎用）。",
                 ItemCategory.Wand, false, true, false, 0, new(48, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),

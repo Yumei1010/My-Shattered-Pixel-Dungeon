@@ -80,8 +80,7 @@ public static class WandAndRingRules
 
         return definitionId switch
         {
-            ItemDefinitionId.WandDisintegration => BallisticaFlags.WontStop,
-            ItemDefinitionId.WandFireblast => BallisticaFlags.StopSolid | BallisticaFlags.IgnoreSoftSolid,
+            ItemDefinitionId.WandDisintegration or ItemDefinitionId.WandFireblast => BallisticaFlags.WontStop,
             ItemDefinitionId.WandBlastWave => BallisticaFlags.Projectile,
             _ => BallisticaFlags.MagicBolt
         };

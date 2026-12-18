@@ -148,6 +148,8 @@ public sealed class WandAndRingRulesTests
             Assert.NotEqual(mob1PosBefore, mob1.Cell);
 
             // 6. 棱光法杖：揭示路径暗门/地图、造成伤害并按原版概率致盲敌人
+            // 上一轮焰浪的火场会在本轮烧毁刚发现的门。此处单独验证棱光揭示。
+            floor.LiquidFire.Clear();
             var secretCell = floor.Size.PointToCell(safeOriginX + 2, safeOriginY - 1);
             floor.Terrain[secretCell] = TerrainType.SecretDoor;
             mob1.Cell = targetCell;
