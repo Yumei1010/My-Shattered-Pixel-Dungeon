@@ -366,7 +366,7 @@ public static class RunSaveCodec
             if (!TryValidateBuff(bDto, out var buff, out var bErr))
                 return FailValidation($"Invalid Hero buff: {bErr}");
             if (buff!.Kind is BuffKind.Barrier or BuffKind.Hex or BuffKind.Vulnerable or BuffKind.Doom or BuffKind.SheepLife or BuffKind.Corruption or BuffKind.Adrenaline or BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok
-                || (buff.Kind is BuffKind.TimeStasis or BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
+                || (buff.Kind is BuffKind.GravityChaos or BuffKind.HeroDisguise or BuffKind.TimeStasis or BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
                     && heroBuffs.Any(b => b.Kind == buff.Kind)))
                 return FailValidation("Invalid hero weapon effect.");
             if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
@@ -663,7 +663,7 @@ public static class RunSaveCodec
                 {
                     if (!TryValidateBuff(bDto, out var buff, out var bErr, onMob: true))
                         return FailValidation($"Mob {mobId} invalid buff: {bErr}");
-                    if (buff!.Kind is BuffKind.TimeStasis or BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
+                    if (buff!.Kind is BuffKind.GravityChaos or BuffKind.HeroDisguise or BuffKind.TimeStasis or BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
                         || (buff.Kind == BuffKind.Corruption && (mobDto.IsBoss || mobDto.IsPassiveNpc
                             || mobDto.ExpReward != 0 || mobBuffs.Any(b => b.Kind == buff.Kind))))
                         return FailValidation("Invalid mob weapon effect.");
@@ -792,6 +792,21 @@ public static class RunSaveCodec
                 return FailValidation($"Invalid corrosive gas strength on {floorId}.");
             if (floorState.CorrosiveGas.Count > 0)
                 floorState.CorrosiveGasStrength = floorDto.CorrosiveGasStrength ?? floorState.PotionCorrosionStrength;
+            if (floorDto.Novas != null)
+            {
+                foreach (var nova in floorDto.Novas)
+                {
+                    if (nova is not { Remaining: >= 1 and <= 11 } || !size.IsInteriorCell(nova.Cell))
+                        return FailValidation("Invalid supernova countdown.");
+                    floorState.Novas.Add(nova);
+                }
+            }
+            if (floorDto.Sinkhole is { } pit)
+            {
+                if (floorId.Depth >= 5 || pit.Remaining is < 1 or > 2 || !size.IsInteriorCell(pit.Cell))
+                    return FailValidation("Invalid sinkhole countdown.");
+                floorState.Sinkhole = pit;
+            }
             if (floorDto.ReturningBoomerangs is null)
                 return FailValidation($"Missing boomerang list on {floorId}.");
             foreach (var flight in floorDto.ReturningBoomerangs)
@@ -839,11 +854,13 @@ public static class RunSaveCodec
                     return FailValidation($"Ground item {itemDto.ItemId} on {floorId} invalid magic state: {magicErr}");
 
                 maxItemId = Math.Max(maxItemId, itemDto.ItemId);
-                if (itemDto.Falling && (floorId.Depth >= 5 || terrain[itemDto.Cell] != TerrainType.Chasm))
+                if (itemDto.FellThroughPit && (!itemDto.Falling || !size.IsInteriorCell(itemDto.Cell))
+                    || itemDto.Falling && (floorId.Depth >= 5 || !itemDto.FellThroughPit && terrain[itemDto.Cell] != TerrainType.Chasm))
                     return FailValidation($"Invalid falling item {itemDto.ItemId} on {floorId}.");
                 (itemDto.Falling ? floorState.FallingItems : floorState.Items).Add(new GroundItemState
                 {
                     ItemId = itemDto.ItemId,
+                    FellThroughPit = itemDto.FellThroughPit,
                     FuseTurns = itemDto.FuseTurns, NoiseCountdown = itemDto.NoiseCountdown,
                     Kind = GroundItemState.InferGroundKind(itemDto.DefinitionId),
                     DefinitionId = itemDto.DefinitionId,
@@ -1023,6 +1040,7 @@ public static class RunSaveCodec
         MobKind.Goo => "goo",
         MobKind.Piranha => "piranha",
         MobKind.Mimic => "mimic",
+        MobKind.GoldenMimic => "golden_mimic",
         MobKind.Wraith => "wraith",
         MobKind.Statue => "statue",
         MobKind.RatKing => "rat_king",
@@ -1047,6 +1065,7 @@ public static class RunSaveCodec
             case "goo": kind = MobKind.Goo; return true;
             case "piranha": kind = MobKind.Piranha; return true;
             case "mimic": kind = MobKind.Mimic; return true;
+            case "golden_mimic": kind = MobKind.GoldenMimic; return true;
             case "wraith": kind = MobKind.Wraith; return true;
             case "statue": kind = MobKind.Statue; return true;
             case "rat_king": kind = MobKind.RatKing; return true;
@@ -1535,6 +1554,15 @@ public static class RunSaveCodec
         if (!float.IsFinite(dto.PercentPerTick) || dto.PercentPerTick < 0f || dto.PercentPerTick > 1f || dto.FlatPerTick < 0)
         {
             error = $"Buff '{dto.KindId}' tick parameters are invalid.";
+            return false;
+        }
+
+        if (kind is BuffKind.HeroDisguise or BuffKind.GravityChaos &&
+            (dto.Remaining != MathF.Truncate(dto.Remaining) || dto.Acted || dto.PercentPerTick != 0 ||
+             (kind == BuffKind.HeroDisguise ? dto.Remaining > 1000 || dto.FlatPerTick > 5 :
+                 dto.Remaining > 3 || dto.FlatPerTick is < 1 or > 70)))
+        {
+            error = "Invalid wild magic duration or payload.";
             return false;
         }
 

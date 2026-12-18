@@ -35,7 +35,7 @@ public enum MobKind
     MirrorImage = 11,
     Sheep = 12,
     Bee = 13,
-    EarthGuardian, Ward, Lotus
+    EarthGuardian, Ward, Lotus, GoldenMimic
 }
 
 public enum GroundItemKind

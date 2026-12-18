@@ -420,11 +420,14 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 ReturningBoomerangs = f.ReturningBoomerangs.Select(b =>
                     new BoomerangSaveDto(ToItemDto(b.Item), b.From, b.Destination, b.Remaining)).ToList(),
                 // 同格物品的顺序决定拾取与连锁效果，不能按实例编号重排。
+                Novas = f.Novas.Count > 0 ? [.. f.Novas] : null,
+                Sinkhole = f.Sinkhole,
                 Items = f.Items.Concat(f.FallingItems)
                     .Select(it => new GroundItemSaveDto
                     {
                         FuseTurns = it.FuseTurns, NoiseCountdown = it.NoiseCountdown,
                         Falling = f.FallingItems.Contains(it),
+                        FellThroughPit = it.FellThroughPit,
                         ItemId = it.ItemId,
                         DefinitionId = it.DefinitionId,
                         Quantity = it.Quantity,

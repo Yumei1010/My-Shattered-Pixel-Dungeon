@@ -778,7 +778,8 @@ public sealed class DungeonModel : AbstractModel
                 BuffKind.Bless => $"神圣祝福（剩余 {turns} 回合），命中率与闪避率提升 25%。",
                 _ => b.NameZh
             };
-            builder.Add(new BuffSnapshot(b.Kind, b.NameZh, b.Remaining, desc));
+            builder.Add(new BuffSnapshot(b.Kind, b.NameZh, b.Remaining, desc,
+                b.Kind == BuffKind.HeroDisguise ? CursedWandRules.Disguise(b.FlatPerTick) : null));
         }
         return builder.MoveToImmutable();
     }

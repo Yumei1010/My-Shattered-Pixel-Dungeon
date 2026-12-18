@@ -790,7 +790,8 @@ public sealed partial class SpdDungeonCanvas : Control
 
     private void DrawHeroSprite(HeroSnapshot hero, Vector2 center, int idleTick)
     {
-        var sheet = GetHeroSheet(hero.HeroClassId);
+        var disguise = hero.Buffs.IsDefaultOrEmpty ? null : hero.Buffs.FirstOrDefault(b => b.Kind == BuffKind.HeroDisguise);
+        var sheet = GetHeroSheet(disguise?.DisguiseClassId ?? hero.HeroClassId);
         const int fw = 12;
         const int fh = 15;
         var frameCol = hero.IsAlive ? idleTick : 12;
@@ -869,7 +870,7 @@ public sealed partial class SpdDungeonCanvas : Control
             MobKind.Swarm => (_swarmSheet, 16, 16),
             MobKind.Goo => (_gooSheet, 20, 14),
             MobKind.Piranha => (_piranhaSheet, 12, 16),
-            MobKind.Mimic => (_mimicSheet, 16, 16),
+            MobKind.Mimic or MobKind.GoldenMimic => (_mimicSheet, 16, 16),
             MobKind.Wraith => (_wraithSheet, 14, 15),
             MobKind.Statue => (_statueSheet, 12, 15),
             MobKind.EarthGuardian => (_guardianSheet, 12, 15),
@@ -895,7 +896,7 @@ public sealed partial class SpdDungeonCanvas : Control
             int phase = ((int)(_animClock * 8f) + mob.ActorId.Value * 7) & 15;
             frameIdx = phase is >= 12 and <= 14 ? phase - 11 : 0;
         }
-        else if (mob.Kind == MobKind.Mimic)
+        else if (mob.Kind is MobKind.Mimic or MobKind.GoldenMimic)
         {
             if (mob.IsHiddenMimic)
             {
@@ -961,7 +962,7 @@ public sealed partial class SpdDungeonCanvas : Control
                 2 => (10, 11, 12), 3 => (22, 15, 16), 4 => (38, 6, 13),
                 5 => (45, 6, 15), 6 => (52, 8, 15), _ => (0, 9, 10)
             };
-        var src = new Rect2(x, 0, fw, fh);
+        var src = new Rect2(x, mob.Kind == MobKind.GoldenMimic ? 16 : 0, fw, fh);
         var scaleBoost = mob.Kind == MobKind.Goo && mob.PumpedUp > 0
             ? 1.0f + 0.08f * mob.PumpedUp + 0.05f * MathF.Sin(_animClock * 16f)
             : 1.0f;

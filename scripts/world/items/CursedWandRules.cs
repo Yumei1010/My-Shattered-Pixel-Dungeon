@@ -15,12 +15,12 @@ public enum CursedEffect
     BurnAndFreeze, Regrow, Teleport, Gas, Area, Bubbles, RandomWand, Ooze,
     Plant, Transfer, Explosion, Lightning, Geyser, Flock, Levitate, Alarm,
     SheepPolymorph, CurseEquipment, InterFloorTeleport, SummonMonsters, FireBall, Colors, Invulnerability, Petrify,
-    ForestFire
+    ForestFire, GoldenMimic, AbortRetryFail, Transmogrify, ShapeShift, SuperNova, SinkHole, GravityChaos
 }
 
 public static class CursedWandRules
 {
-    public static CursedEffect Roll(IRandomStream rng, bool hasTarget, bool canPlant, bool canPolymorph)
+    public static CursedEffect Roll(IRandomStream rng, bool hasTarget, bool canPlant, bool canPolymorph, bool looseWand, bool canFall)
     {
         float roll = rng.NextFloat(100);
         if (roll < 60) return (CursedEffect)rng.NextInt(8);
@@ -42,7 +42,49 @@ public static class CursedWandRules
             while (result == CursedEffect.SheepPolymorph && !canPolymorph);
             return result;
         }
-        return CursedEffect.ForestFire;
+        while (true)
+        {
+            var result = CursedEffect.ForestFire + rng.NextInt(8);
+            if (result == CursedEffect.Transmogrify && !looseWand || result == CursedEffect.SinkHole && !canFall) continue;
+            return result;
+        }
+    }
+
+    // 存档中的伪装索引固定。只影响精灵，不能改变职业能力。
+    private static readonly string[] Disguises = ["warrior", "mage", "rogue", "huntress", "duelist", "cleric"];
+    public static string Disguise(int index) => Disguises[index];
+
+    public static int PickDisguise(string heroClass, IRandomStream rng)
+    {
+        int index;
+        do index = rng.NextInt(Disguises.Length);
+        while (Disguises[index] == heroClass);
+        return index;
+    }
+
+    private static readonly EquipmentGenerator Defaults = new(new JavaRandomStream(0));
+
+    public static ItemInstance Prize(int itemId, int depth, bool transmogrify, IRandomStream rng)
+    {
+        // 神器尚未接入，耗尽神器池时改抽戒指。
+        int category = rng.NextInt(4);
+        if (category >= 2)
+        {
+            var pool = !transmogrify && category == 3 ? ItemCatalog.TransmutableWandIds : ItemCatalog.AllRingIds;
+            string id = pool[rng.NextInt(pool.Count)];
+            int level = transmogrify ? 1 + (rng.NextInt(3) == 0 ? 1 : 0) : rng.NextInt(5) == 0 ? 2 : 1;
+            var magic = ItemInstance.Create(itemId, id, 1, level, false, transmogrify || rng.NextInt(10) < 3);
+            magic.CursedKnown = transmogrify;
+            return magic;
+        }
+        EquipmentRoll roll;
+        do roll = Defaults.Roll(category == 0 ? ItemCategory.Weapon : ItemCategory.Armor, depth / 5, rng, useDefaults: true);
+        while (transmogrify ? roll.Cursed : roll.Level < 1);
+        var item = ItemInstance.Create(itemId, roll.DefinitionId, 1, roll.Level + (transmogrify ? 1 : 0), false, transmogrify || roll.Cursed);
+        item.Modifier = roll.Modifier;
+        item.Glyph = roll.Glyph;
+        item.CursedKnown = transmogrify;
+        return item;
     }
 
     public static void CurseGear(HeroBelongingsState bag, IRandomStream rng)

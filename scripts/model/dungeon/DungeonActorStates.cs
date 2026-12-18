@@ -303,6 +303,29 @@ public sealed class MobState
     public bool IsHeroAlly => Kind is MobKind.MirrorImage or MobKind.Ward or MobKind.EarthGuardian || BuffRules.HasBuff(Buffs, BuffKind.Enthralled) || BuffRules.HasBuff(Buffs, BuffKind.Corruption);
     public bool IsEnraged => Kind == MobKind.Goo && Hp * 2 <= MaxHp;
 
+    private static MobState CreateMimic(ActorId actorId, MobKind kind, int cell, int depth)
+    {
+        bool golden = kind == MobKind.GoldenMimic;
+        int level = Math.Max(1, golden ? (int)(depth * 1.33f + .5f) : depth);
+        return new MobState()
+        {
+            ActorId = actorId,
+            Kind = kind,
+            NameZh = golden ? "金色拟态怪" : "拟态怪",
+            Cell = cell,
+            Hp = (1 + level) * 6,
+            MaxHp = (1 + level) * 6,
+            AttackSkill = 6 + level,
+            DefenseSkill = 2 + level / 2,
+            DamageMin = 1 + level,
+            DamageMax = 2 + 2 * level,
+            DrMax = 1 + level / 2,
+            ExpReward = 0,
+            MaxExpLevel = 29,
+            IsHiddenMimic = !golden
+        };
+    }
+
     public static MobState Create(ActorId actorId, MobKind kind, int cell, int depth = 1) => kind switch
     {
         MobKind.Snake => new()
@@ -405,23 +428,7 @@ public sealed class MobState
             ExpReward = 0,
             MaxExpLevel = 29
         },
-        MobKind.Mimic => new()
-        {
-            ActorId = actorId,
-            Kind = kind,
-            NameZh = "拟态怪",
-            Cell = cell,
-            Hp = (1 + Math.Max(1, depth)) * 6,
-            MaxHp = (1 + Math.Max(1, depth)) * 6,
-            AttackSkill = 6 + Math.Max(1, depth),
-            DefenseSkill = 2 + Math.Max(1, depth) / 2,
-            DamageMin = 1 + Math.Max(1, depth),
-            DamageMax = 2 + 2 * Math.Max(1, depth),
-            DrMax = 1 + Math.Max(1, depth) / 2,
-            ExpReward = 0,
-            MaxExpLevel = 29,
-            IsHiddenMimic = true
-        },
+        MobKind.Mimic or MobKind.GoldenMimic => CreateMimic(actorId, kind, cell, depth),
         MobKind.Wraith => new()
         {
             ActorId = actorId,
@@ -521,6 +528,7 @@ public sealed class MobState
 
 public sealed class GroundItemState
 {
+    public bool FellThroughPit { get; set; }
     public int FuseTurns { get; set; }
     public int? NoiseCountdown { get; set; }
     public bool IsLit => FuseTurns > 0 || NoiseCountdown.HasValue;
@@ -641,6 +649,8 @@ public sealed record ReturningBoomerang(ItemInstance Item, int From, int Destina
     public const int FlightTicks = 5;
 }
 
+public sealed record WandCountdown(int Cell, int Remaining);
+
 public sealed class FloorRuntimeState
 {
     private TerrainFlags[]? _flagsCache;
@@ -663,6 +673,10 @@ public sealed class FloorRuntimeState
     public Dictionary<int, int> StormCloud { get; } = [];
     public Dictionary<int, int> ConfusionGas { get; } = [];
     public List<ReturningBoomerang> ReturningBoomerangs { get; } = [];
+    public List<WandCountdown> Novas { get; } = [];
+    public WandCountdown? Sinkhole { get; set; }
+    // 只在本次结算内传递坠落结果，换层前清除。
+    internal bool PitTriggered { get; set; }
     public List<GroundItemState> FallingItems { get; } = [];
     public SewerGenerationState? Generation { get; init; }
     public required long FloorSeed { get; init; }

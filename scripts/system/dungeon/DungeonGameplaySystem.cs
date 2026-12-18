@@ -224,6 +224,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         intent.Kind == HeroIntentKind.Rest && !forcedWait, timeCost, dungeonModel, simModel, actorModel, rng, feedback).ConfigureAwait(false);
                     if (hero.IsAlive && !hero.PendingResurrection && IsFalling(dungeonModel.CurrentFloor, hero))
                     {
+                        dungeonModel.CurrentFloor.PitTriggered = false;
                         var fall = TransitionToDepth(scope, context.RunId, dungeonModel.CurrentDepth + 1, true,
                             dungeonModel, actorModel, simModel, randomModel, feedback, falling: true);
                         floorChanged = fall.FloorChanged;
@@ -1109,7 +1110,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return;
         }
 
-        if (mob.Kind == MobKind.Mimic)
+        if (mob.Kind is MobKind.Mimic or MobKind.GoldenMimic)
         {
             foreach (var loot in mob.LootItems)
                 floor.Items.Add(GroundItemState.FromItemInstance(loot, mob.Cell));
@@ -1555,6 +1556,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         scope.MarkMutated("commit_floor_transition");
         if (creating) dungeon.StoreGeneratedFloor(runId, targetFloor, nextItemId);
         DisarmDelayedPresses(dungeon.CurrentFloor, hero);
+        dungeon.CurrentFloor.Sinkhole = null;
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.ChallengeArena);
         foreach (var guard in dungeon.CurrentFloor.Mobs.Values.Where(m => m.IsPrismatic && m.IsAlive).ToArray())
         {
@@ -1573,6 +1575,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             foreach (var item in pending)
             {
+                item.FellThroughPit = false;
                 item.Cell = PickLanding(targetFloor, cells!, null, rng);
                 if (ItemCatalog.Get(item.DefinitionId).Category == ItemCategory.Potion)
                     ShatterPotionAtCell(runId, dungeon, targetFloor, hero, item.DefinitionId, item.Cell, rng, feedback);
@@ -1838,7 +1841,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             // 受伤可能同时耗尽并移除招架盾。
             foreach (var buff in hero.Buffs.AsEnumerable().Reverse())
             {
-                if (buff.Kind == BuffKind.Healing)
+                if (buff.Kind is BuffKind.Healing or BuffKind.GravityChaos)
                     continue;
 
                 if (buff.Kind == BuffKind.Burning && hero.ActiveGlyphArmor?.Glyph?.Id == ArmorGlyphRules.Brimstone)
@@ -1925,6 +1928,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 !floor.IsLocked);
             if (hero.IsAlive && floor.ReturningBoomerangs.Count > 0)
                 AdvanceBoomerangs(runId, dungeon, floor, hero, actors, simulation, tick, rng, feedback);
+            if (hero.IsAlive && !hero.PendingResurrection)
+                TickWildMagic(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
+            if (floor.PitTriggered) break;
             if (hero.IsAlive) TickBombs(runId, dungeon, floor, hero, actors, rng, feedback);
             if (hero.IsAlive) TickMobBuffs(runId, dungeon, floor, hero, actors, tick, rng, feedback);
         }

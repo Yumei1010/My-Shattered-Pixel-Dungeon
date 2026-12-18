@@ -510,6 +510,8 @@ public static class BuffRules
             case BuffKind.Weakness:
             case BuffKind.Dread:
             case BuffKind.Light:
+            case BuffKind.HeroDisguise:
+            case BuffKind.GravityChaos:
             case BuffKind.TimeStasis:
             case BuffKind.Invulnerability:
             case BuffKind.SheepLife:
@@ -574,6 +576,8 @@ public static class BuffRules
         BuffKind.PrismaticGuard => "prismatic_guard",
         BuffKind.Aggression => "aggression",
         BuffKind.Light => "light",
+        BuffKind.HeroDisguise => "hero_disguise",
+        BuffKind.GravityChaos => "gravity_chaos",
         BuffKind.TimeStasis => "time_stasis",
         BuffKind.Invulnerability => "invulnerability",
         BuffKind.SheepLife => "sheep_life",
@@ -643,6 +647,8 @@ public static class BuffRules
             case "magical_sleep": kind = BuffKind.MagicalSleep; return true;
             case "aggression": kind = BuffKind.Aggression; return true;
             case "light": kind = BuffKind.Light; return true;
+            case "hero_disguise": kind = BuffKind.HeroDisguise; return true;
+            case "gravity_chaos": kind = BuffKind.GravityChaos; return true;
             case "time_stasis": kind = BuffKind.TimeStasis; return true;
             case "invulnerability": kind = BuffKind.Invulnerability; return true;
             case "sheep_life": kind = BuffKind.SheepLife; return true;

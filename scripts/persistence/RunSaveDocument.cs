@@ -236,6 +236,8 @@ public sealed record GroundItemSaveDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int? NoiseCountdown { get; init; }
     public bool Falling { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FellThroughPit { get; init; }
     public int ItemId { get; init; }
     public string DefinitionId { get; init; } = string.Empty;
     public int Quantity { get; init; }
@@ -335,6 +337,10 @@ public sealed record FloorSaveDto
     public Dictionary<int, int>? StormCloud { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<int, int>? ConfusionGas { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<WandCountdown>? Novas { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WandCountdown? Sinkhole { get; init; }
     public List<GroundItemSaveDto> Items { get; init; } = [];
 }
 

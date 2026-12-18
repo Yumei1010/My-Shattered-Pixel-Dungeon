@@ -62,7 +62,8 @@ public sealed record BuffSnapshot(
     BuffKind Kind,
     string NameZh,
     float Remaining,
-    string DescriptionZh);
+    string DescriptionZh,
+    string? DisguiseClassId = null);
 
 public sealed record QuickSlotSnapshot(
     int SlotIndex,

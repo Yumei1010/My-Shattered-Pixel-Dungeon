@@ -75,7 +75,7 @@ public sealed partial class DungeonGameplaySystem
     {
         float resistance = mob.Kind switch
         {
-            MobKind.Mimic or MobKind.Statue => 1 + floor.Depth,
+            MobKind.Mimic or MobKind.GoldenMimic or MobKind.Statue => 1 + floor.Depth,
             MobKind.Piranha or MobKind.Bee => 1 + floor.Depth / 2f,
             MobKind.Wraith => (1 + floor.Depth / 4f) / 5,
             MobKind.Swarm when mob.ExpReward == 0 => 4,

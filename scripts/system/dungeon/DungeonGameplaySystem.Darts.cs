@@ -90,7 +90,7 @@ public sealed partial class DungeonGameplaySystem
                 BuffRules.ApplyHealing(buffs, mob.MaxHp / 2 + 30, 0.25f);
                 break;
             case ItemDefinitionId.HolyDart:
-                if (mob.Kind is MobKind.Goo or MobKind.Mimic or MobKind.Wraith)
+                if (mob.Kind is MobKind.Goo or MobKind.Mimic or MobKind.GoldenMimic or MobKind.Wraith)
                     return rng.NormalIntRange(10 + depth / 3, 20 + depth / 3);
                 BuffRules.AffectDuration(buffs, BuffKind.Bless, 30f);
                 break;

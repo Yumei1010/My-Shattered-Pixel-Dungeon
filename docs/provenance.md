@@ -249,4 +249,4 @@ R1 [同格物品与火冻结算](../scripts/system/dungeon/DungeonGameplaySystem
 
 [财富奖励](../scripts/world/items/WealthProgress.cs)依据同版本 items/rings/{Ring,RingOfWealth}、items/{Gold,Generator}、actors/mobs/Mob。复用已有装备与消耗品定义，神器池未接入，炼金物品见 P3-04 开发记录。
 
-[诅咒施放分组](../scripts/world/items/CursedWandRules.cs)与[失控效果](../scripts/system/dungeon/DungeonGameplaySystem.CursedWands.cs)依据同版本 items/wands/CursedWand、levels/traps/{CursingTrap,SummoningTrap} 和 actors/Char。效果范围和差异见 P3-04 开发记录。
+[诅咒施放分组](../scripts/world/items/CursedWandRules.cs)与[失控效果](../scripts/system/dungeon/DungeonGameplaySystem.CursedWands.cs)依据同版本 items/wands/CursedWand、levels/traps/{CursingTrap,SummoningTrap,PitfallTrap}、actors/Char、actors/mobs/{MobSpawner,GoldenMimic,Mimic}、actors/buffs/{TimeStasis,HeroDisguise,SuperNovaTracker,GravityChaosTracker} 和 sprites/MimicSprite。金色拟态怪使用现有 mimic.png 第二行，伪装使用现有职业图集。效果范围和差异见 [P3-04 开发记录](execution/P3-04-progress.md)。

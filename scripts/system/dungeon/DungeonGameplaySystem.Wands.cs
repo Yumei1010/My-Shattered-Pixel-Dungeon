@@ -98,7 +98,7 @@ public sealed partial class DungeonGameplaySystem
         if (consumedMagicCharge)
             BuffRules.RemoveBuff(hero.Buffs, BuffKind.MagicCharge);
 
-        if (wand.ImbuedWandId == null && WandAndRingRules.IdentifyOnZap(wand))
+        if (wand.ImbuedWandId == null && hero.Belongings.FindInBackpack(wand.ItemId) == wand && WandAndRingRules.IdentifyOnZap(wand))
         {
             dungeon.AppendLog(runId, $"通过反复施法，你彻底摸清了 _{wand.FormatDisplayNameZh(hero.Belongings.Identification)}_ 的特性！");
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, wand.Level, "法杖已鉴定"));

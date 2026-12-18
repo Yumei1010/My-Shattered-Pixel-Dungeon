@@ -59,7 +59,7 @@ public sealed partial class DungeonGameplaySystem
 
     // 先从地面摘除引爆物，再压入待处理栈。连锁先于外层伤害结算，避免深递归和重复触发。
     private void ExplodeAt(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
-        ActorModel actors, int cell, IRandomStream rng, List<DungeonFeedbackEvent> feedback, string id = Bomb)
+        ActorModel actors, int cell, IRandomStream rng, List<DungeonFeedbackEvent> feedback, string id = Bomb, bool conjured = false)
     {
         var pending = new Stack<(string Id, int Cell, (int Cell, MobState? Mob, bool Hero)[]? Targets)>();
         pending.Push((id, cell, null));
@@ -76,7 +76,8 @@ public sealed partial class DungeonGameplaySystem
                 ? ShadowCaster.CastShadow(floor.Size, blast.Cell, TerrainRules.BuildLosBlockingMask(floor.GetCachedFlags()), radius)
                     .Select((visible, n) => visible ? n : -1).Where(n => n >= 0).ToArray()
                 : StoneArea(floor, blast.Cell, radius, destructive).ToArray();
-            dungeon.AppendLog(runId, $"_{ItemCatalog.Get(blast.Id).NameZh}_ 爆炸了！");
+            if (!conjured) dungeon.AppendLog(runId, $"_{ItemCatalog.Get(blast.Id).NameZh}_ 爆炸了！");
+            conjured = false;
             var targets = blast.Id == RegrowthBomb ? [] : area.Select(n =>
                 (Cell: n, Mob: FindAliveMobAt(floor, n), Hero: n == hero.Cell)).Where(t => t.Hero || t.Mob != null).ToArray();
             pending.Push((blast.Id, blast.Cell, targets));

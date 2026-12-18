@@ -441,13 +441,13 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         var random = _arch.Context.GetModel<RandomModel>()!;
         for (int i = 0; ; i++)
         {
-            Assert.True(i < 2000);
+            Assert.True(i < 20000);
             var state = random.CaptureForSave(Run);
             float roll = random.NextFloat(Run, 100);
             var effect = roll < 60 ? CursedEffect.BurnAndFreeze + random.NextInt(Run, 8)
                 : roll < 90 ? CursedEffect.Plant + random.NextInt(Run, 8)
                 : roll < 99 ? CursedEffect.SheepPolymorph + random.NextInt(Run, 8)
-                : CursedEffect.ForestFire;
+                : CursedEffect.ForestFire + random.NextInt(Run, 8);
             if (effect != expected) continue;
             random.RestoreForRun(Run, state);
             break;
@@ -472,6 +472,76 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         var time = Time;
         await Act(HeroIntent.Wait());
         Assert.True(Time > time);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SinkholeAfterReloadCarriesItemsAndOnlyGroundedHero(bool airborne)
+    {
+        int cell = Lane();
+        var item = Give(WandLightning);
+        // 等待会拾取脚下物品，把样本掷到邻格，独立核对跨层归属。
+        await Act(HeroIntent.Throw(item.ItemId, Hero.Cell - 1));
+        Assert.Contains(Floor.Items, i => i.ItemId == item.ItemId && i.Cell == Hero.Cell - 1);
+        if (airborne) BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Levitation, 10);
+        var source = Wand(WandFrost, known: true, cursed: true);
+        SelectCurse(CursedEffect.SinkHole);
+        await Act(HeroIntent.Zap(source.ItemId, cell));
+        await Resume();
+        Assert.Equal(1, Floor.Sinkhole!.Remaining);
+        await Act(HeroIntent.Wait());
+        if (airborne)
+        {
+            Assert.Equal(1, Dungeon.CurrentDepth);
+            Assert.Contains(Floor.FallingItems, i => i.ItemId == item.ItemId && i.FellThroughPit);
+            await Resume();
+            Hero.Cell = Floor.ExitCell;
+            await Act(HeroIntent.Descend());
+        }
+        Assert.Equal(2, Dungeon.CurrentDepth);
+        await Resume();
+        Assert.Single(Floor.Items, i => i.ItemId == item.ItemId && !i.FellThroughPit);
+    }
+
+    [Fact]
+    public async Task SuperNovaHonorsCountdownAcrossSave()
+    {
+        var enemy = At(Lane());
+        int initialHp = enemy.Hp;
+        var wand = Wand(WandFrost, known: true, cursed: true);
+        SelectCurse(CursedEffect.SuperNova);
+        await Act(HeroIntent.Zap(wand.ItemId, enemy.Cell));
+        Hero.Cell = Floor.EntranceCell;
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Invulnerability, 10);
+        for (int turn = 0; turn < 9; turn++) await Act(HeroIntent.Wait());
+        await Resume();
+        Assert.Equal(1, Assert.Single(Floor.Novas).Remaining);
+        Assert.Equal(initialHp, Floor.Mobs[enemy.ActorId].Hp);
+        await Act(HeroIntent.Wait());
+        Assert.Empty(Floor.Novas);
+        Assert.True(Floor.Mobs[enemy.ActorId].Hp < initialHp);
+        await Resume();
+        Assert.Empty(Floor.Novas);
+    }
+
+    [Fact]
+    public async Task GravityMovesActorsOnceAndSchedulesNextPulseOnResume()
+    {
+        var enemy = At(Lane());
+        var wand = Wand(WandFrost, known: true, cursed: true);
+        SelectCurse(CursedEffect.GravityChaos);
+        await Act(HeroIntent.Zap(wand.ItemId, enemy.Cell));
+        var oldCell = Hero.Cell;
+        var pulses = BuffRules.GetBuff(Hero.Buffs, BuffKind.GravityChaos)!.FlatPerTick;
+        await Resume();
+        await Act(HeroIntent.Wait());
+        var remaining = BuffRules.GetBuff(Hero.Buffs, BuffKind.GravityChaos)!;
+        Assert.InRange(remaining.Remaining, 1, 3);
+        Assert.Equal(pulses - 1, remaining.FlatPerTick);
+        Assert.NotEqual(oldCell, Hero.Cell);
+        await Resume();
+        Assert.Equal(remaining.FlatPerTick, BuffRules.GetBuff(Hero.Buffs, BuffKind.GravityChaos)!.FlatPerTick);
     }
 
     public static IEnumerable<object[]> Curses => Enum.GetValues<CursedEffect>().Select(k => new object[] { k });
@@ -501,11 +571,28 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
             case CursedEffect.Gas: Assert.NotEmpty(Floor.ConfusionGas.Keys.Concat(Floor.ToxicGas.Keys).Concat(Floor.ParalyticGas.Keys)); break;
             case CursedEffect.Levitate: Assert.True(enemy.Flying); break;
             case CursedEffect.Invulnerability: Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Invulnerability)); break;
+            case CursedEffect.GoldenMimic:
+                var mimic = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.GoldenMimic);
+                Assert.True(Assert.Single(mimic.LootItems).Level >= 1 && !mimic.IsHiddenMimic);
+                break;
+            case CursedEffect.ShapeShift:
+                var disguise = Assert.Single(Dungeon.BuildViewSnapshot().Hero.Buffs, b => b.Kind == BuffKind.HeroDisguise);
+                Assert.NotEqual(Hero.HeroClassId, disguise.DisguiseClassId);
+                break;
+            case CursedEffect.SuperNova: Assert.Equal(new WandCountdown(enemy.Cell, 10), Assert.Single(Floor.Novas)); break;
+            case CursedEffect.SinkHole: Assert.Equal(new WandCountdown(Hero.Cell, 1), Floor.Sinkhole); break;
+            case CursedEffect.GravityChaos: Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.GravityChaos)); break;
             case CursedEffect.ForestFire: Assert.True(Floor.Regrowth.Count > 100); break;
             case CursedEffect.Plant: Assert.Contains(enemy.Cell, Floor.Plants.Keys); break;
             case CursedEffect.Lightning: Assert.True(Hero.Hp < Hero.MaxHp); break;
         }
         await Resume();
+        if (expected == CursedEffect.Transmogrify)
+        {
+            Assert.Null(Bag.FindOwnedAnywhere(wand.ItemId));
+            Assert.Contains(Floor.Items, i => i.Cell == Hero.Cell && i.CursedKnown && i.Cursed && i.Level >= 1);
+            return;
+        }
         Assert.Equal(8, Bag.FindInBackpack(wand.ItemId)!.CurCharges);
         if (expected == CursedEffect.Levitate)
         {

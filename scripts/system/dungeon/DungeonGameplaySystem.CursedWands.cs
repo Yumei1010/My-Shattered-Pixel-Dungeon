@@ -49,7 +49,8 @@ public sealed partial class DungeonGameplaySystem
         var target = FindAliveMobAt(floor, cell);
         bool canPlant = floor.Terrain[cell] is not (TerrainType.Alchemy or TerrainType.Chasm) && !floor.Traps.ContainsKey(cell);
         bool canPolymorph = target is { IsBoss: false, IsPassiveNpc: false, Kind: not MobKind.RatKing };
-        var effect = CursedWandRules.Roll(rng, target != null, canPlant, canPolymorph);
+        var effect = CursedWandRules.Roll(rng, target != null, canPlant, canPolymorph,
+            wand.ImbuedWandId == null, !floor.IsBossFloor && floor.Depth < 5);
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, cell, 1, "cursed_wand"));
         dungeon.AppendLog(runId, $"_{wand.FormatDisplayNameZh(hero.Belongings.Identification)}_ 的魔力失控了！");
 
@@ -211,6 +212,47 @@ public sealed partial class DungeonGameplaySystem
                     BuffRules.ApplyDurationBuff(buffs, BuffKind.Invulnerability, 10);
                     BuffRules.ApplyDurationBuff(buffs, BuffKind.Bless, BuffRules.BlessDuration);
                 }
+                break;
+            case CursedEffect.GoldenMimic:
+                int spawn = FreeSummonCell(floor, hero, cell) ? cell : -1;
+                if (spawn < 0)
+                {
+                    var cells = CubeCells(floor.Size, cell).Where(c => FreeSummonCell(floor, hero, c)).ToArray();
+                    if (cells.Length == 0) break;
+                    spawn = cells[rng.NextInt(cells.Length)];
+                }
+                var mimic = Summon(runId, dungeon, floor, actors, simulation, spawn, MobKind.GoldenMimic, null);
+                mimic.AiState = MobAiState.Hunting;
+                mimic.TargetCell = hero.Cell;
+                mimic.LootItems.Add(CursedWandRules.Prize(dungeon.AllocateItemId(runId), floor.Depth, false, rng));
+                TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, spawn, rng, feedback);
+                TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, spawn, rng, feedback);
+                break;
+            case CursedEffect.AbortRetryFail:
+                // 原版非英文界面跳过模拟崩溃的玩笑，仍然消耗本次施法。
+                break;
+            case CursedEffect.Transmogrify:
+                if (!hero.Belongings.TryDetachForGround(wand.ItemId, 1, () => dungeon.AllocateItemId(runId), out _))
+                    throw new InvalidOperationException("The casting wand changed ownership.");
+                PlaceLooseItem(floor, CursedWandRules.Prize(dungeon.AllocateItemId(runId), floor.Depth, true, rng), hero.Cell);
+                dungeon.AppendLog(runId, "法杖变成了一件被诅咒的装备！");
+                break;
+            case CursedEffect.ShapeShift:
+                BuffRules.RemoveBuff(hero.Buffs, BuffKind.HeroDisguise);
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.HeroDisguise, 1000, CursedWandRules.PickDisguise(hero.HeroClassId, rng));
+                dungeon.AppendLog(runId, "你的外貌变了！");
+                break;
+            case CursedEffect.SuperNova:
+                floor.Novas.Add(new(cell, 11));
+                dungeon.AppendLog(runId, "一颗超新星正在形成，快找掩护！");
+                break;
+            case CursedEffect.SinkHole:
+                floor.Sinkhole = new(hero.Cell, 2);
+                dungeon.AppendLog(runId, "脚下的地面即将塌陷！");
+                break;
+            case CursedEffect.GravityChaos:
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.GravityChaos, 2, rng.NormalIntRange(30, 70));
+                dungeon.AppendLog(runId, "重力开始紊乱！");
                 break;
             case CursedEffect.ForestFire:
                 for (int c = 0; c < floor.Size.Length; c++)

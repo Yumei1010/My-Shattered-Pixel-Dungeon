@@ -166,7 +166,7 @@ public sealed partial class DungeonGameplaySystem
     }
 
     private static bool IsFalling(FloorRuntimeState floor, HeroState hero) =>
-        floor.Terrain[hero.Cell] == TerrainType.Chasm && !BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation);
+        floor.PitTriggered || floor.Terrain[hero.Cell] == TerrainType.Chasm && !BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation);
 
     private static void PlaceLooseItem(FloorRuntimeState floor, ItemInstance item, int cell)
     {
