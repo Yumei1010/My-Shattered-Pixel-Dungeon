@@ -1,0 +1,221 @@
+#if DEBUG
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
+using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.random;
+using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
+
+namespace MyShatteredPixelDungeon.Tests.items;
+
+// 以清单行为条目为参数，测试报告保留每条 ID。各物品专有触发另见对应专项。
+public sealed class EquipmentLifecycleTests : EquipmentCommandFixture
+{
+    public static IEnumerable<object[]> PrimaryCases =>
+        EquipmentCatalogTests.Entries("playable_entries").Select(row => new object[] { row.GetProperty("id").GetString()! });
+
+    private HeroSnapshot View => Dungeon.BuildViewSnapshot().Hero;
+    private ItemSnapshot InBag(int id) => Assert.Single(View.Backpack, item => item.ItemId == id);
+
+    [Theory]
+    [MemberData(nameof(PrimaryCases))]
+    public async Task PrimaryItem(string id)
+    {
+        switch (id)
+        {
+            case BrokenSeal:
+            case "broken_seal__glyph":
+                await Seal(id != BrokenSeal);
+                break;
+            case SpiritBow:
+                await Bow();
+                break;
+            default:
+                if (ItemCatalog.Get(id).Category == ItemCategory.MissileWeapon) await Missile(id);
+                else await Wearable(id);
+                break;
+        }
+    }
+
+    public static IEnumerable<object[]> ModifierCases =>
+        EquipmentCatalogTests.Entries("equipment_modifiers").Select(row => new object[]
+        {
+            row.GetProperty("id").GetString()!,
+            row.GetProperty("kind").GetString()!.StartsWith("armor_", StringComparison.Ordinal),
+            Enum.Parse<GlyphGrade>(row.GetProperty("rarity_tier").GetString()!, true)
+        });
+
+    [Theory]
+    [MemberData(nameof(ModifierCases))]
+    public async Task ModifierVisibilityAndOwnership(string id, bool armor, GlyphGrade grade)
+    {
+        bool cursed = grade == GlyphGrade.Curse;
+        var item = ItemInstance.Create(Dungeon.AllocateItemId(Run), armor ? ArmorPlate : Greatsword, 1, 0, false, cursed);
+        if (armor) item.Glyph = new(id, grade);
+        else item.Modifier = new(id);
+        Assert.True(Bag.TryCollect(item));
+        var prefix = armor ? ArmorGlyphRules.Prefix(item.Glyph!) : WeaponModifierRules.Prefix(item.Modifier!);
+        var before = InBag(item.ItemId);
+        Assert.Equal(!cursed, before.DisplayNameZh.Contains(prefix, StringComparison.Ordinal));
+        Assert.Equal(cursed ? null : id, before.Glyph?.Id ?? before.Modifier?.Id);
+        await Act(HeroIntent.Equip(item.ItemId));
+        ItemSnapshot Worn() => (armor ? View.EquippedArmor : View.EquippedWeapon)!;
+        var equipped = Worn();
+        Assert.Equal(item.ItemId, equipped.ItemId);
+        Assert.Equal(id, equipped.Glyph?.Id ?? equipped.Modifier?.Id);
+        Assert.Contains(prefix, equipped.DisplayNameZh);
+        await Resume();
+        Assert.Equal(equipped, Worn());
+        var time = Time;
+        await Act(armor ? HeroIntent.UnequipArmor() : HeroIntent.UnequipWeapon());
+        if (cursed)
+        {
+            Assert.Equal(time, Time);
+            Assert.Equal(equipped, Worn());
+        }
+        else
+        {
+            var returned = InBag(item.ItemId);
+            Assert.Equal(id, returned.Glyph?.Id ?? returned.Modifier?.Id);
+            Assert.Null(armor ? View.EquippedArmor : View.EquippedWeapon);
+        }
+    }
+
+    private async Task Wearable(string id)
+    {
+        if (ClassArmorRules.IsClassArmor(id)) await StartHero(id.Split('_')[0]);
+        if (id == MirrorSword) await StartHero("duelist");
+        var item = id == MirrorSword
+            ? VaultMirrorRules.CreateWeapon("duelist", Dungeon.AllocateItemId(Run), new JavaRandomStream(456)) : Give(id);
+        if (id == MirrorSword) Assert.True(Bag.TryCollect(item));
+        int itemId = item.ItemId;
+        bool armor = item.Definition.Category == ItemCategory.Armor;
+        var original = armor ? Hero.EquippedArmor! : Hero.EquippedWeapon!;
+        var unequip = armor ? HeroIntent.UnequipArmor() : HeroIntent.UnequipWeapon();
+        ItemSnapshot Worn() => (armor ? View.EquippedArmor : View.EquippedWeapon)!;
+        item.Cursed = true;
+        int baseLevel = item.Level;
+        var before = InBag(itemId);
+        Assert.True(before.Equippable && before.Upgradable);
+        Assert.True(before.StrReq > 0 && before.SpriteRect.Width > 0);
+        Hero.Strength = before.StrReq - 1;
+        await Act(HeroIntent.Equip(itemId));
+        Assert.Equal(itemId, Worn().ItemId);
+        Assert.True(Worn().Cursed);
+        int Encumbrance() => armor
+            ? EquipmentRules.ComputeArmorEncumbrance(item.Definition, item.EquipmentLevel, Hero.EffectiveStrength)
+            : EquipmentRules.ComputeWeaponEncumbrance(item.Definition, item.EquipmentLevel, Hero.EffectiveStrength);
+        Assert.Equal(1, Encumbrance());
+        var time = Time;
+        await Act(unequip);
+        await Act(HeroIntent.Equip(original.ItemId));
+        Assert.Equal(time, Time);
+        Assert.Equal(itemId, Worn().ItemId);
+        await Act(HeroIntent.UseItem(Give(ScrollUpgrade).ItemId, itemId));
+        Assert.Equal(baseLevel + 1, Worn().Level);
+        Assert.False(Worn().Cursed);
+        Hero.Strength = Worn().StrReq;
+        Assert.Equal(0, Encumbrance());
+        var upgraded = Worn();
+        var stats = upgraded.EquipmentStats!;
+        Assert.Equal(armor ? Hero.ArmorDrMin : Hero.WeaponMin, stats.Minimum);
+        Assert.Equal(armor ? Hero.ArmorDrMax : Hero.WeaponMax, stats.Maximum);
+        Assert.True(stats.Maximum > before.EquipmentStats!.Maximum);
+        await Resume();
+        Assert.Equal(upgraded, Worn());
+        if (!armor)
+        {
+            var mob = Target();
+            await Act(HeroIntent.MoveTo(mob.Cell));
+            Assert.True(mob.Hp < 100);
+        }
+        await Act(unequip);
+        Assert.Equal(baseLevel + 1, InBag(itemId).Level);
+        Assert.Null(armor ? Hero.EquippedArmor : Hero.EquippedWeapon);
+    }
+
+    private async Task Missile(string id)
+    {
+        var stack = id == ThrowingStone ? Bag.Backpack.Single(i => i.DefinitionId == id) : Give(id, 3);
+        int itemId = stack.ItemId;
+        var before = InBag(itemId);
+        Assert.True(before.Throwable && before.QuickSlottable && before.DefaultThrowAction);
+        Assert.False(before.Equippable);
+        Assert.True(before.StrReq > 0 && before.SpriteRect.Width > 0);
+        Hero.Strength = before.StrReq - 1;
+        Assert.Equal(1, EquipmentRules.ComputeMissileEncumbrance(stack.Definition, 0, Hero.EffectiveStrength));
+        Hero.Strength++;
+        Assert.True(EquipmentRules.CanMissileSurpriseAttack(stack.Definition, 0, Hero.EffectiveStrength));
+        await Act(HeroIntent.BindQuickSlot(3, itemId));
+        Assert.True(View.QuickSlots[3].RequiresAim);
+        var time = Time;
+        int next = Dungeon.NextItemId;
+        await Act(HeroIntent.Throw(itemId, -1));
+        Assert.Equal(time, Time);
+        Assert.Equal(next, Dungeon.NextItemId);
+        Assert.Equal(3, stack.Quantity);
+        var mob = Target();
+        BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Paralysis, 5);
+        float wear = EquipmentRules.MissileWear(stack.Definition, 0, Bag, false);
+        await Act(HeroIntent.Throw(itemId, mob.Cell));
+        Assert.Equal(2, stack.Quantity);
+        Assert.Equal(wear >= 100 ? 100 : 100 - wear, stack.Durability, 3);
+        string recovered = DartRules.IsTipped(id) && wear >= 100 ? Dart : id;
+        await Resume();
+        Assert.Equal(2, InBag(itemId).Quantity);
+        Assert.Equal(itemId, View.QuickSlots[3].ItemId);
+        Assert.Equal(stack.Durability, Bag.FindInBackpack(itemId)!.Durability);
+        var loose = Floor.Items.Select(i => i.ToItemInstance())
+            .Concat(Floor.Mobs.Values.SelectMany(m => m.StuckMissiles))
+            .Concat(Floor.ReturningBoomerangs.Select(b => b.Item));
+        var single = Assert.Single(loose, i => i.ItemId == next);
+        Assert.Equal(recovered, single.DefinitionId);
+        Assert.Equal(1, single.Quantity);
+        Assert.Equal(100f, single.Durability);
+    }
+
+    private async Task Seal(bool inscribed)
+    {
+        var armor = Hero.EquippedArmor!;
+        int sealId = armor.Seal!.ItemId;
+        if (inscribed)
+        {
+            Hero.Level = 8;
+            Hero.Warrior = Hero.Warrior with { Ranks = Hero.Warrior.Ranks.Add(WarriorTalent.RunicTransference, 1) };
+            armor.Glyph = new(ArmorGlyphRules.Swiftness, GlyphGrade.Common);
+        }
+        var glyph = armor.Glyph;
+        await Act(HeroIntent.Detach(armor.ItemId));
+        Assert.Equal(glyph, InBag(sealId).Glyph);
+        Assert.Null(armor.Glyph);
+        await Act(HeroIntent.UseItem(Give(ScrollUpgrade).ItemId, sealId));
+        Assert.False(InBag(sealId).Upgradable);
+        await Resume();
+        Assert.Equal(glyph, InBag(sealId).Glyph);
+        await Act(HeroIntent.Affix(sealId, armor.ItemId));
+        Assert.Equal(glyph, View.EquippedArmor!.Glyph);
+        Assert.Equal(new SealLink(sealId, 1), View.EquippedArmor.Seal);
+        Assert.Null(Bag.FindOwnedAnywhere(sealId));
+        float time = Time;
+        await Act(HeroIntent.Affix(sealId, armor.ItemId));
+        Assert.Equal(time, Time);
+    }
+
+    private async Task Bow()
+    {
+        await StartHero("huntress");
+        var bow = Assert.Single(View.Backpack, i => i.CanShoot);
+        int next = Dungeon.NextItemId;
+        float time = Time;
+        await Act(HeroIntent.Shoot(bow.ItemId, Hero.Cell));
+        Assert.Equal(time, Time);
+        var mob = Target();
+        await Act(HeroIntent.Shoot(bow.ItemId, mob.Cell));
+        Assert.True(mob.Hp < 100);
+        await Resume();
+        Assert.Equal(bow, InBag(bow.ItemId));
+        Assert.Equal(next, Dungeon.NextItemId);
+        Assert.Equal(bow.ItemId, View.QuickSlots[0].ItemId);
+    }
+}
+#endif

@@ -7,7 +7,7 @@ namespace MyShatteredPixelDungeon.Tests.items;
 // 用冻结清单驱动检查，避免从已注册集合出发而漏掉整类物品。
 public sealed class EquipmentCatalogTests
 {
-    private static JsonElement[] Entries(string section, bool secondary = false)
+    internal static JsonElement[] Entries(string section, bool secondary = false)
     {
         using var stream = typeof(ItemCatalog).Assembly.GetManifestResourceStream("SewerLab.Catalog")!;
         using var catalog = JsonDocument.Parse(stream);
