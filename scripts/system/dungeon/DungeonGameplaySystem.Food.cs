@@ -6,7 +6,6 @@
  */
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
-using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
@@ -21,7 +20,7 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 public sealed partial class DungeonGameplaySystem
 {
     private (bool, float, bool, string?, string?) ExecuteEat(RunId runId, DungeonModel dungeon,
-        FloorRuntimeState floor, HeroState hero, ActorModel actors, IRandomStream rng,
+        FloorRuntimeState floor, HeroState hero, IRandomStream rng,
         ItemInstance food, List<DungeonFeedbackEvent> feedback)
     {
         var id = food.DefinitionId;
@@ -98,7 +97,7 @@ public sealed partial class DungeonGameplaySystem
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, hero.Cell, hero.Cell,
                 hero.Hp - beforeHp, $"+{hero.Hp - beforeHp} HP"));
         if (SeedRules.PotionInFruit(id) is { } potion)
-            ApplyPotion(runId, dungeon, floor, hero, actors, rng, potion, feedback, fruitId: id);
+            ApplyPotion(runId, dungeon, floor, hero, rng, potion, feedback, fruitId: id);
 
         dungeon.TouchMutation(runId);
         return (true, cost, false, null, null);

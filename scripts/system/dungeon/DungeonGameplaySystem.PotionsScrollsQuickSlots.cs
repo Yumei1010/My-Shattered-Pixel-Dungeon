@@ -130,7 +130,6 @@ public sealed partial class DungeonGameplaySystem
         DungeonModel dungeon,
         FloorRuntimeState floor,
         HeroState hero,
-        ActorModel actors,
         IRandomStream rng,
         ItemInstance potion,
         List<DungeonFeedbackEvent> feedback)
@@ -145,14 +144,21 @@ public sealed partial class DungeonGameplaySystem
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, 0, potion.Definition.NameZh));
 
         dungeon.AppendLog(runId, $"你饮下了 _{potion.Definition.NameZh}_。");
-        ApplyPotion(runId, dungeon, floor, hero, actors, rng, defId, feedback);
+        ApplyPotion(runId, dungeon, floor, hero, rng, defId, feedback);
         dungeon.TouchMutation(runId);
-        WarriorRules.Potion(hero);
+        ApplyPotionTalent(hero, defId, rng);
         return (true, EquipmentRules.PotionDrinkTime, false, null, null);
     }
 
+    private static void ApplyPotionTalent(HeroState hero, string id, IRandomStream rng)
+    {
+        // Potion.drink 和 onThrow 在基础药剂的 talentChance 为 1 时仍抽一次。
+        rng.NextFloat();
+        WarriorRules.Potion(hero, id is ItemDefinitionId.PotionStrength or ItemDefinitionId.PotionExperience ? 2 : 1);
+    }
+
     private void ApplyPotion(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
-        ActorModel actors, IRandomStream rng, string defId, List<DungeonFeedbackEvent> feedback, string? fruitId = null)
+        IRandomStream rng, string defId, List<DungeonFeedbackEvent> feedback, string? fruitId = null)
     {
         switch (defId)
         {
@@ -215,8 +221,8 @@ public sealed partial class DungeonGameplaySystem
             case ItemDefinitionId.PotionFrost:
             case ItemDefinitionId.PotionToxicGas:
             case ItemDefinitionId.PotionParalyticGas:
-                dungeon.AppendLog(runId, $"_{ItemCatalog.Get(defId).NameZh}_ 在你身边释放了！");
-                ShatterPotionAtCell(runId, dungeon, floor, hero, actors, defId, hero.Cell, rng, feedback, alreadyLoggedIntro: true, fruitId: fruitId);
+                dungeon.AppendLog(runId, $"_{ItemCatalog.Get(fruitId ?? defId).NameZh}_ 在你身边释放了！");
+                ShatterPotionAtCell(runId, dungeon, floor, hero, defId, hero.Cell, rng, feedback, alreadyLoggedIntro: true, fruitId: fruitId);
                 break;
         }
     }
@@ -226,15 +232,29 @@ public sealed partial class DungeonGameplaySystem
         DungeonModel dungeon,
         FloorRuntimeState floor,
         HeroState hero,
-        ActorModel actors,
         string potionDefId,
         int hitCell,
         IRandomStream rng,
         List<DungeonFeedbackEvent> feedback,
         bool alreadyLoggedIntro = false, string? fruitId = null)
     {
+        var chain = new Queue<(string Id, int Cell)>();
+        ShatterOne(runId, dungeon, floor, hero, potionDefId, hitCell, rng, feedback, chain, alreadyLoggedIntro, fruitId);
+        ResolveBrokenPotions(runId, dungeon, floor, hero, rng, feedback, chain);
+    }
+
+    private void ResolveBrokenPotions(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        IRandomStream rng, List<DungeonFeedbackEvent> feedback, Queue<(string Id, int Cell)> chain)
+    {
+        while (chain.TryDequeue(out var next))
+            ShatterOne(runId, dungeon, floor, hero, next.Id, next.Cell, rng, feedback, chain);
+    }
+
+    private void ShatterOne(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        string potionDefId, int hitCell, IRandomStream rng, List<DungeonFeedbackEvent> feedback,
+        Queue<(string Id, int Cell)> chain, bool alreadyLoggedIntro = false, string? fruitId = null)
+    {
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.PotionShattered, hero.Cell, hitCell, 0, fruitId ?? potionDefId));
-        TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
 
         var splashed = hitCell == hero.Cell ? hero.Buffs
             : FindAliveMobAt(floor, hitCell) is { IsHeroAlly: true } ally ? ally.Buffs : null;
@@ -269,6 +289,7 @@ public sealed partial class DungeonGameplaySystem
                     if (floor.Terrain[n] is TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass)
                         floor.SetTerrain(n, TerrainType.Embers);
                     if (floor.Terrain[n] == TerrainType.Water) continue;
+                    BurnGroundItems(runId, dungeon, floor, n);
 
                     if (hero.IsAlive && hero.Cell == n)
                         ArmorGlyphEffects.TryIgnite(hero, rng, MathF.Max(2f, BuffRules.BurningDuration * elemMult));
@@ -279,7 +300,7 @@ public sealed partial class DungeonGameplaySystem
                     }
                 }
                 if (!alreadyLoggedIntro && floor.Visibility.IsVisible(hitCell))
-                    dungeon.AppendLog(runId, "_液火药剂_ 碎裂并燃起熊熊烈火！");
+                    dungeon.AppendLog(runId, $"_{ItemCatalog.Get(fruitId ?? potionDefId).NameZh}_ 碎裂并燃起熊熊烈火！");
                 break;
 
             case ItemDefinitionId.PotionFrost:
@@ -290,6 +311,7 @@ public sealed partial class DungeonGameplaySystem
                     var n = floor.Size.PointToCell(center.X + dx, center.Y + dy);
                     if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) != 0) continue;
 
+                    FreezeGroundItems(runId, dungeon, floor, n, chain);
                     if (hero.IsAlive && hero.Cell == n)
                     {
                         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Burning);
@@ -304,7 +326,7 @@ public sealed partial class DungeonGameplaySystem
                     }
                 }
                 if (!alreadyLoggedIntro && floor.Visibility.IsVisible(hitCell))
-                    dungeon.AppendLog(runId, "_冰霜药剂_ 炸开刺骨寒雾，将周围目标冻结！");
+                    dungeon.AppendLog(runId, $"_{ItemCatalog.Get(fruitId ?? potionDefId).NameZh}_ 炸开刺骨寒雾，将周围目标冻结！");
                 break;
 
             case ItemDefinitionId.PotionToxicGas:

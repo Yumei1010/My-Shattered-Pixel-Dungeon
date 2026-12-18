@@ -132,9 +132,11 @@ public sealed partial class DungeonGameplaySystem
         {
             if (def.HarmfulPotion)
                 BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
-            WarriorRules.Potion(hero);
             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
-            ShatterPotionAtCell(runId, dungeon, floor, hero, actors, def.Id, hitCell, rng, feedback);
+            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
+            ShatterPotionAtCell(runId, dungeon, floor, hero, def.Id, hitCell, rng, feedback);
+            if (def.HarmfulPotion || def.Id is ItemDefinitionId.PotionPurity or ItemDefinitionId.PotionLevitation)
+                ApplyPotionTalent(hero, def.Id, rng);
             if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
             dungeon.TouchMutation(runId);
             return (true, throwDelay, false, null, null);
@@ -144,10 +146,11 @@ public sealed partial class DungeonGameplaySystem
         if (FoodRules.Shatters(def.Id) && floor.Terrain[hitCell] is not (TerrainType.Well or TerrainType.Chasm))
         {
             var potion = SeedRules.PotionInFruit(def.Id)!;
-            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
-            ShatterPotionAtCell(runId, dungeon, floor, hero, actors, potion, hitCell, rng, feedback, fruitId: def.Id);
+            ShatterPotionAtCell(runId, dungeon, floor, hero, potion, hitCell, rng, feedback, fruitId: def.Id);
             var chunks = ItemInstance.Create(dungeon.AllocateItemId(runId), ItemDefinitionId.BlandfruitChunks, 1, 0, true, false);
             PlaceLooseItem(floor, chunks, hitCell);
+            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
+            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
             WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
             dungeon.TouchMutation(runId);
             return (true, throwDelay, false, null, null);

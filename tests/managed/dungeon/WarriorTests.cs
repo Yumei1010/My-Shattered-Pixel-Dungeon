@@ -381,8 +381,13 @@ public sealed class WarriorTests : IAsyncLifetime
         Assert.Equal(1, Model.TurnCount);
     }
 
-    [Fact]
-    public async Task T_PotionThrowGivesBarrierAndBlinds()
+    [Theory]
+    [InlineData(ItemDefinitionId.PotionHealing, 0)]
+    [InlineData(ItemDefinitionId.PotionPurity, 4)]
+    [InlineData(ItemDefinitionId.PotionLevitation, 4)]
+    [InlineData(ItemDefinitionId.PotionToxicGas, 4)]
+    [InlineData(ItemDefinitionId.Dreamfruit, 0)]
+    public async Task T_ThrownItemsBlindButOnlyThrowPotionsGiveBarrier(string id, int barrier)
     {
         var floor = Model.CurrentFloor;
         var rat = MobState.Create(floor.Mobs.Keys.First(), MobKind.Rat, Hero.Cell + 1);
@@ -392,10 +397,10 @@ public sealed class WarriorTests : IAsyncLifetime
         Hero.UpdateMaxHpForRingsAndLevel(true);
         await Send(HeroIntent.Train(LiquidWillpower, 0));
         await Send(HeroIntent.Train(ImprovisedProjectiles, 0));
-        var potion = Add(ItemDefinitionId.PotionHealing);
+        var potion = Add(id);
         await Send(HeroIntent.Throw(potion.ItemId, rat.Cell));
         Assert.Equal(49, Hero.Warrior.ProjectileCooldown);
-        Assert.Equal(4, Hero.Warrior.Barrier);
+        Assert.Equal(barrier, Hero.Warrior.Barrier);
         Assert.Contains(rat.Buffs, b => b.Kind == BuffKind.Blindness);
     }
 

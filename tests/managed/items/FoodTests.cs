@@ -1,4 +1,6 @@
 using System.Text.Json.Nodes;
+using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
@@ -72,6 +74,8 @@ public sealed class FoodTests : EquipmentCommandFixture
             _ => 3
         };
         Assert.Equal(expected, elapsed);
+        if (SeedRules.PotionInFruit(id) is { } potion)
+            Assert.DoesNotContain(Dungeon.CaptureLogs(), line => line.Contains(ItemCatalog.Get(potion).NameZh));
         if (id == Earthfruit) Assert.True(Left(BuffKind.Paralysis) > 0);
         Assert.Equal(id == Blandfruit ? 2 : 1, item.Quantity);
         Assert.Equal(id == MeatPie ? 0 : Math.Max(0, 450 - FoodRules.Energy(id)) + elapsed, Hero.Hunger.Level);
@@ -112,6 +116,7 @@ public sealed class FoodTests : EquipmentCommandFixture
         Assert.Equal(shatters ? BlandfruitChunks : fruit, result.DefinitionId);
         Assert.NotEqual(item.ItemId, result.ItemId);
         Assert.Equal(known, Bag.IsTypeIdentified(potion));
+        Assert.DoesNotContain(Dungeon.CaptureLogs(), line => line.Contains(ItemCatalog.Get(potion).NameZh));
         if (fruit == Firefruit) Assert.Equal(TerrainType.Embers, Floor.Terrain[cell]);
         await Resume();
         Assert.Equal(known, Bag.IsTypeIdentified(potion));
@@ -246,6 +251,80 @@ public sealed class FoodTests : EquipmentCommandFixture
         Assert.Equal(9, Hero.Warrior.Barrier);
         await Resume();
         Assert.Equal(9, Hero.Warrior.Barrier);
+    }
+
+    private void SelectMeatRoll(int roll)
+    {
+        var model = _arch.Context.GetModel<RandomModel>()!;
+        for (int i = 0; i < 100; i++)
+        {
+            var state = model.CaptureForSave(Run);
+            if (model.NextInt(Run, 5) != roll) continue;
+            model.RestoreForRun(Run, state);
+            return;
+        }
+        throw new InvalidOperationException("Cannot find a matching food roll.");
+    }
+
+    [Theory]
+    [InlineData(0, BuffKind.Burning, 5)]
+    [InlineData(1, BuffKind.Roots, 7)]
+    [InlineData(2, BuffKind.Poison, 4)]
+    [InlineData(3, BuffKind.Slow, 4)]
+    [InlineData(4, null, 0)]
+    public async Task P303_RawMeatPenaltiesSpendTimeAndPersist(int roll, BuffKind? kind, int left)
+    {
+        Hero.Level = 6;
+        SelectMeatRoll(roll);
+        await Eat(MysteryMeat);
+        if (kind == null)
+        {
+            Assert.Empty(Hero.Buffs);
+            return;
+        }
+        Assert.Equal(left, Left(kind.Value));
+        await Resume();
+        Assert.Equal(left, Left(kind.Value));
+        float start = Time;
+        if (kind == BuffKind.Roots)
+        {
+            int from = Hero.Cell;
+            Floor.SetTerrain(from + 1, TerrainType.Empty);
+            await Act(HeroIntent.Step(1, 0));
+            Assert.Equal(from, Hero.Cell);
+            Assert.Equal(start, Time);
+        }
+        await Act(HeroIntent.Wait());
+        Assert.Equal(start + (kind == BuffKind.Slow ? 2 : 1), Time);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task P303_FrozenMeatHasFourBenefitsAndOneNeutralRoll(int roll)
+    {
+        Hero.Hp = 20;
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Blindness, 10);
+        SelectMeatRoll(roll);
+        await Eat(FrozenCarpaccio);
+        Assert.Equal(roll == 0 ? 17 : 0, Left(BuffKind.Invisibility));
+        Assert.Equal(roll == 1 ? 22 : 0, Left(BuffKind.Barkskin));
+        Assert.Equal(roll == 2 ? 0 : 7, Left(BuffKind.Blindness));
+        Assert.Equal(roll == 3 ? 45 : 20, Hero.Hp);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task P303_CharmOnlyAdjacentNonBoss(bool boss)
+    {
+        var target = Target();
+        target.IsBoss = boss;
+        await Eat(RainbowPotion);
+        Assert.Equal(!boss, BuffRules.IsCharmedBy(target.Buffs, Hero.ActorId.Value));
     }
 
     private async Task<JsonNode> SaveDocument() =>

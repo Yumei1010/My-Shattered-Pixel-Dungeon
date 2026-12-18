@@ -19,6 +19,52 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 public sealed partial class DungeonGameplaySystem
 {
+    // 普通地面堆才受火冻影响。未开的箱、墓和遗骸内容由 floor.Heaps 另行持有。
+    private static void BurnGroundItems(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, int cell)
+    {
+        if (floor.Terrain[cell] == TerrainType.Water) return;
+        foreach (var item in floor.Items.Where(i => i.Cell == cell).ToArray())
+        {
+            if (item.DefinitionId is ItemDefinitionId.MysteryMeat or ItemDefinitionId.FrozenCarpaccio)
+                ReplaceMeat(runId, dungeon, floor, item, ItemDefinitionId.ChargrilledMeat);
+            else if (item.DefinitionId == ItemDefinitionId.Dewdrop ||
+                ItemCatalog.Get(item.DefinitionId).Category == ItemCategory.Scroll && item.DefinitionId != ItemDefinitionId.ScrollUpgrade)
+                floor.Items.Remove(item);
+        }
+    }
+
+    private static void ReplaceMeat(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, GroundItemState original, string product)
+    {
+        var cooked = ItemInstance.Create(dungeon.AllocateItemId(runId), product, original.Quantity, 0, true, false);
+        floor.Items.Remove(original);
+        AddToGroundHeap(floor, cooked, original.Cell);
+    }
+
+    // 每堆药瓶先离开地面，再入队一次。相邻冰霜药剂互相覆盖时也不会重复碎裂。
+    private static void FreezeGroundItems(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, int cell,
+        Queue<(string Id, int Cell)> chain)
+    {
+        foreach (var item in floor.Items.Where(i => i.Cell == cell).ToArray())
+        {
+            if (item.DefinitionId == ItemDefinitionId.MysteryMeat)
+                ReplaceMeat(runId, dungeon, floor, item, ItemDefinitionId.FrozenCarpaccio);
+            else if (item.DefinitionId != ItemDefinitionId.PotionStrength && ItemCatalog.Get(item.DefinitionId).Category == ItemCategory.Potion)
+            {
+                floor.Items.Remove(item);
+                chain.Enqueue((item.DefinitionId, cell));
+            }
+        }
+    }
+
+    private void FreezeGroundItems(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        int cell, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
+        if (!floor.Items.Any(i => i.Cell == cell)) return;
+        var chain = new Queue<(string Id, int Cell)>();
+        FreezeGroundItems(runId, dungeon, floor, cell, chain);
+        ResolveBrokenPotions(runId, dungeon, floor, hero, rng, feedback, chain);
+    }
+
     private static bool IsFalling(FloorRuntimeState floor, HeroState hero) =>
         floor.Terrain[hero.Cell] == TerrainType.Chasm && !BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation);
 

@@ -35,6 +35,7 @@ public sealed partial class DungeonGameplaySystem
             case ArmorGlyphRules.AntiEntropy:
                 foreach (var cell in Neighbors(floor.Size, center))
                 {
+                    FreezeGroundItems(runId, dungeon, floor, hero, cell, rng, feedback);
                     if (FindAliveMobAt(floor, cell) is not { } mob
                         || BuffRules.IsImmuneToElementalHazard(mob.Buffs, BuffKind.Frost)) continue;
                     BuffRules.RemoveBuff(mob.Buffs, BuffKind.Burning);

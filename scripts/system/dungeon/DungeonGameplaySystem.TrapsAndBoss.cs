@@ -326,6 +326,7 @@ public sealed partial class DungeonGameplaySystem
                 if (floor.Terrain[n] == TerrainType.Water)
                     continue;
 
+                BurnGroundItems(runId, dungeon, floor, n);
                 if (hero.IsAlive && hero.Cell == n && ArmorGlyphEffects.TryIgnite(hero, rng))
                 {
                     affectedAny = true;

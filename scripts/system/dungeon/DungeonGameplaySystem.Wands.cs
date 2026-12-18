@@ -217,6 +217,7 @@ public sealed partial class DungeonGameplaySystem
         var hitCount = 0;
         foreach (var cell in affectedCells.OrderBy(c => c))
         {
+            BurnGroundItems(runId, dungeon, floor, cell);
             if (floor.Terrain[cell] == TerrainType.Door)
                 floor.SetTerrain(cell, TerrainType.OpenDoor);
             if (floor.Terrain[cell] == TerrainType.Barricade)
@@ -257,6 +258,7 @@ public sealed partial class DungeonGameplaySystem
     {
         var hitCell = bolt.CollisionPos;
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, 0, ItemDefinitionId.WandFrost));
+        FreezeGroundItems(runId, dungeon, floor, hero, hitCell, rng, feedback);
 
         var mob = FindAliveMobAt(floor, hitCell);
         if (mob is null)

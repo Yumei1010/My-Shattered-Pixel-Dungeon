@@ -89,6 +89,24 @@ public sealed class GasTests : EquipmentCommandFixture
     }
 
     [Fact]
+    public async Task P303_SteppingOutBeforeGasSpreadsAvoidsDamageUntilNextTick()
+    {
+        int target = OpenTarget();
+        await Act(HeroIntent.Throw(Give(PotionToxicGas).ItemId, target));
+        Assert.Contains(Hero.Cell, Floor.ToxicGas.Keys);
+        int safe = Hero.Cell - 1;
+        Assert.DoesNotContain(safe, Floor.ToxicGas.Keys);
+        await Resume();
+        await Act(HeroIntent.Step(-1, 0));
+        Assert.Equal(safe, Hero.Cell);
+        Assert.Equal(100, Hero.Hp);
+        Assert.Contains(safe, Floor.ToxicGas.Keys);
+        await Act(HeroIntent.Wait());
+        Assert.Equal(99, Hero.Hp);
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Poison));
+    }
+
+    [Fact]
     public async Task P303_PurityRespectsDoorsAndCannotCureBlindness()
     {
         var cell = OpenTarget();

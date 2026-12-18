@@ -1320,7 +1320,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中找不到指定物品。");
 
         if (item.Definition.Category == ItemCategory.Potion)
-            return ExecuteDrinkPotion(runId, dungeon, floor, hero, actors, rng, item, feedback);
+            return ExecuteDrinkPotion(runId, dungeon, floor, hero, rng, item, feedback);
 
         if (item.Definition.Category == ItemCategory.Scroll)
             return ExecuteReadScroll(runId, dungeon, floor, hero, actors, simulation, rng, item, targetItemId, feedback);
@@ -1361,7 +1361,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         if (item.Definition.Category == ItemCategory.Food)
-            return ExecuteEat(runId, dungeon, floor, hero, actors, rng, item, feedback);
+            return ExecuteEat(runId, dungeon, floor, hero, rng, item, feedback);
 
         if (item.Definition.Category == ItemCategory.Seed && PlantCatalog.TryFromSeedDefinitionId(item.DefinitionId, out var seedPlantKind))
         {
@@ -1469,7 +1469,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             {
                 item.Cell = PickLanding(targetFloor, cells!, null, rng);
                 if (ItemCatalog.Get(item.DefinitionId).Category == ItemCategory.Potion)
-                    ShatterPotionAtCell(runId, dungeon, targetFloor, hero, actors, item.DefinitionId, item.Cell, rng, feedback);
+                    ShatterPotionAtCell(runId, dungeon, targetFloor, hero, item.DefinitionId, item.Cell, rng, feedback);
                 else if (PlantCatalog.TryFromSeedDefinitionId(item.DefinitionId, out var kind))
                     PlantOrTriggerSeed(runId, dungeon, targetFloor, hero, actors, simulation, item.ToItemInstance(),
                         kind, item.Cell, rng, feedback);

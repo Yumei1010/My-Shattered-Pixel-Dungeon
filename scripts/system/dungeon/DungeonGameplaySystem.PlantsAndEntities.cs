@@ -121,6 +121,7 @@ public sealed partial class DungeonGameplaySystem
                     if (!floor.Size.ContainsPoint(center.X + dx, center.Y + dy)) continue;
                     var n = floor.Size.PointToCell(center.X + dx, center.Y + dy);
                     if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) != 0) continue;
+                    FreezeGroundItems(runId, dungeon, floor, hero, n, rng, feedback);
                     if (hero.Cell == n && hero.IsAlive)
                     {
                         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Burning);
@@ -359,6 +360,7 @@ public sealed partial class DungeonGameplaySystem
                 floor.SetTerrain(n, TerrainType.Embers);
             }
             if (floor.Terrain[n] == TerrainType.Water) continue;
+            BurnGroundItems(runId, dungeon, floor, n);
 
             if (hero.IsAlive && hero.Cell == n && ArmorGlyphEffects.TryIgnite(hero, rng))
             {
