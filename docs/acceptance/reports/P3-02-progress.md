@@ -138,3 +138,28 @@ Codex 实现并按用户授权单人复验。基线 0b65f76，原版 4.0.3 @ 0fb
 | dotnet test tests/managed --no-restore --no-build | 退出 0，986 过，p302-glyph3-all.log |
 | dotnet test tests/managed --no-restore -c Release --filter "FullyQualifiedName~B_DisabledProductionRun&#124;FullyQualifiedName~ArmorDefenseTests" | 退出 0，19 过，p302-glyph3-release.log |
 | Godot --headless --path . --script res://tests/godot/脚本名.gd | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 退出 0 且 PASS，p302-glyph3-脚本名.log。仍有 MicrosoftDiContainer 退出清理警告 |
+
+## 2026-12-18 七种护甲诅咒 · dev@b794e61
+
+基线 44aaab8，原版 4.0.3 @ 0fbf411。Codex 实现及用户授权的本周单人复验。只覆盖本节。复用 HeroIntent、战斗命中、楼层时钟及存档。共用类型 MobKind 在 DungeonRoomKind.cs 末尾追加镜像枚举值，未改生成算法。S 仅涉及镜像、毒气及旧档缺字段。
+
+[ArmorCurseTests](../../../tests/managed/items/ArmorCurseTests.cs) 使用种子 30215 逐种比较 +0、+8 护甲各 128 次抽样，核对命中消耗一次抽样、未命中不触发。命令夹具种子 301004，以高等级奥术之戒保证触发。
+
+| P3-02-A/B | 基础概率 | 验证 |
+|---|---|---|
+| 反熵 | 1/8 | 邻敌熄火后冻结，陆地 10 回合、水中 30 回合。穿戴者仅在陆地自燃。 |
+| 腐蚀 | 1/10 | 九格苛性淤泥重设为 10 回合，验证免疫及跨档。 |
+| 定相 | 1/20 | 命中伤害归零，普通楼层传送，锁层无可达落点时留在原位，唯一落点触发星花。 |
+| 代谢 | 1/6 | 每点恢复耗 10 饱食度，最多 4 点。满血、缺 1 点、缺 9 点与饥荒边界。 |
+| 分身 | 1/20 | 跳过 0、3 次浮点抽样复制满血巨鼠，1、2 次生成友方镜像。跨档核对调度、黏附物唯一归属、镜像首次命中解除隐形。无空格不生成，伪造镜像经验拒读。 |
+| 丛生 | 1/20 | 默认种子池即时激活植物，未消费脚下原有植物。 |
+| 恶臭 | 1/8 | 脚下加入 250 单位毒气，按楼层保存浓度，验证墙壁阻隔、免疫、敌我伤害、消散、致死、可见格快照及非法浓度拒读。 |
+
+边界为已接入的一区战士。旧档无毒气按空处理。扩散使用现有整数状态时钟，未独立复刻原版 Blob 调度。丛生复用当前植物规则，未逐种比对原版。分身排除 Boss、拟态怪、雕像和 NPC，替代怪物按当前一区种类抽取，未接史莱姆和稀有变种。镜像使用现有寻路和简化近战仇恨，未覆盖全部武器特效与跨层跟随。定相常规层沿用本项目可通行格筛选。未做 JVM 重放、诅咒生成分布或专属桌面表现验收，镜像目前走画布默认怪物裁片，毒气只提供可见格快照。
+
+| b794e61 验证命令 | 结果及 artifacts 下日志 |
+|---|---|
+| dotnet test tests/managed --no-restore --filter FullyQualifiedName~ArmorCurseTests | 退出 0，26 过，p302-curse-final.log |
+| dotnet test tests/managed --no-restore --no-build | 退出 0，1012 过，p302-curse-all.log |
+| dotnet test tests/managed --no-restore -c Release --filter "FullyQualifiedName~B_DisabledProductionRun&#124;FullyQualifiedName~ArmorCurseTests" | 退出 0，27 过，p302-curse-release.log |
+| Godot --headless --path . --script res://tests/godot/脚本名.gd | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 退出 0 且 PASS，p302-curse-脚本名.log。仍有 MicrosoftDiContainer 退出清理警告 |
