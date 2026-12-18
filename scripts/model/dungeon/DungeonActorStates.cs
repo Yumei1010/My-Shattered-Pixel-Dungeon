@@ -40,7 +40,19 @@ public sealed class HeroState
     public required ActorId ActorId { get; init; }
     public required string HeroClassId { get; init; }
     public required string NameZh { get; init; }
-    public int Cell { get; set; }
+    private int _cell;
+    public int Cell
+    {
+        get => _cell;
+        set
+        {
+            if (_cell != value) RootArmor = 0;
+            _cell = value;
+        }
+    }
+    public int RootArmor { get; set; }
+    public int DeferredDamage { get; set; }
+    public float DeferredAt { get; set; }
     public bool FacingLeft { get; set; }
     public float FlowUntil { get; set; }
     public bool JustMovedThroughDoor { get; set; }

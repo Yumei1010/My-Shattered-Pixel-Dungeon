@@ -15,20 +15,37 @@ namespace MyShatteredPixelDungeon.scripts.simulation.combat;
 public static class ArmorGlyphEffects
 {
     public static CombatAttackOutcome RollAgainstHero(IRandomStream rng, HeroState hero, MobState? attacker,
-        AttackRoll attack, DefenseRoll defense, Func<int, int>? attackProc = null)
+        AttackRoll attack, DefenseRoll defense, Func<int, int>? attackProc = null,
+        int depth = 1, float now = 0f, Action<int>? repel = null)
     {
-        if (hero.EquippedArmor?.Glyph == null)
+        if (hero.EquippedArmor?.Glyph == null && hero.RootArmor == 0)
             return CombatRules.RollAttack(rng, attack, defense, attackProc: attackProc);
 
         // 磐岩仅在命中判定中令闪避为零。减伤仍使用装备、力量和状态修正后的闪避。
         var hitDefense = hero.EquippedArmor?.Glyph?.Id == ArmorGlyphRules.Stone
             ? defense with { Evasion = 0f } : defense;
         return CombatRules.RollAttack(rng, attack, hitDefense,
-            raw => OnHit(rng, hero, attacker, attack, defense, raw), attackProc);
+            raw => OnHit(rng, hero, attacker, attack, defense, raw, depth, repel),
+            damage =>
+            {
+                var immediate = Defer(hero, damage, now);
+                return attackProc?.Invoke(immediate) ?? immediate;
+            });
     }
 
     public static int OnHit(IRandomStream rng, HeroState hero, MobState? attacker,
-        AttackRoll attack, DefenseRoll defense, int raw)
+        AttackRoll attack, DefenseRoll defense, int raw, int depth = 1, Action<int>? repel = null)
+    {
+        var damage = ApplyGlyph(rng, hero, attacker, attack, defense, raw, repel);
+        if (hero.RootArmor <= 0) return damage;
+        // 原版最后一次仍按楼层上限抵挡，随后移除剩余根甲。
+        var block = Math.Min(damage, (depth + 5) / 2);
+        hero.RootArmor = Math.Max(0, hero.RootArmor - block);
+        return damage - block;
+    }
+
+    private static int ApplyGlyph(IRandomStream rng, HeroState hero, MobState? attacker,
+        AttackRoll attack, DefenseRoll defense, int raw, Action<int>? repel)
     {
         var armor = hero.EquippedArmor;
         if (armor?.Glyph is not { } glyph) return raw;
@@ -36,6 +53,15 @@ public static class ArmorGlyphEffects
         float chance;
         switch (glyph.Id)
         {
+            case ArmorGlyphRules.Entanglement:
+                chance = Power(hero) / 4f;
+                if (rng.NextFloat() < chance)
+                    hero.RootArmor = Math.Max(hero.RootArmor, Round((5f + 2f * level) * Math.Max(1f, chance)));
+                break;
+            case ArmorGlyphRules.Repulsion when repel != null:
+                chance = (level + 1f) / (level + 5f) * Power(hero);
+                if (rng.NextFloat() < chance) repel(Round(2f * Math.Max(1f, chance)));
+                break;
             case ArmorGlyphRules.Stone:
                 var accuracy = attack.Accuracy * attack.Multiplier;
                 var evasion = defense.Evasion * defense.Multiplier * Power(hero);
@@ -65,6 +91,45 @@ public static class ArmorGlyphEffects
                 break;
         }
         return raw;
+    }
+
+    public static int Defer(HeroState hero, int damage, float now)
+    {
+        if (damage <= 0 || hero.Warrior.Protection > 0
+            || hero.EquippedArmor is not { Glyph.Id: ArmorGlyphRules.Viscosity } armor) return damage;
+        float fraction = (armor.Level + 1f) / (armor.Level + 4f) * Power(hero);
+        if (fraction > 1f) damage = Round(damage / fraction);
+        var amount = fraction > 1f ? damage : (int)MathF.Ceiling(damage * fraction);
+        if (amount > 0)
+        {
+            if (hero.DeferredDamage == 0) hero.DeferredAt = now + 1f;
+            hero.DeferredDamage = checked(hero.DeferredDamage + amount);
+        }
+        return damage - amount;
+    }
+
+    public static int TickDeferred(HeroState hero)
+    {
+        if (hero.DeferredDamage <= 0) return 0;
+        int amount = Math.Max(1, (int)(hero.DeferredDamage * 0.1f));
+        hero.DeferredDamage -= amount;
+        hero.DeferredAt = hero.DeferredDamage > 0 ? hero.DeferredAt + 1f : 0f;
+        return WarriorRules.Absorb(hero, amount);
+    }
+
+    public static int ResistMagic(HeroState hero, int damage, IRandomStream rng)
+    {
+        if (hero.EquippedArmor is not { Glyph.Id: ArmorGlyphRules.AntiMagic } armor) return damage;
+        var power = Power(hero);
+        int block = rng.NormalIntRange(Round(armor.Level * power), Round((3f + armor.Level * 1.5f) * power));
+        return Math.Max(0, damage - block);
+    }
+
+    public static float DetectionChance(HeroState hero, int distance, bool sleeping)
+    {
+        var stealth = hero.EquippedArmor is { Glyph.Id: ArmorGlyphRules.Obfuscation } armor
+            ? (1f + armor.Level / 3f) * Power(hero) : 0f;
+        return 1f / ((sleeping ? distance : distance / 2f) + stealth);
     }
 
     public static void Trample(HeroState hero)

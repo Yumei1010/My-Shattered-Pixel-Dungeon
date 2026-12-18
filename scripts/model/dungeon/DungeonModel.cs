@@ -415,7 +415,8 @@ public sealed class DungeonModel : AbstractModel
             quickSlotsSnap,
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Iron),
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Golden),
-            Hero.KeyRing.GetCount(floor.Depth, KeyKind.Crystal), Hero.Warrior, Hero.ShieldLimit);
+            Hero.KeyRing.GetCount(floor.Depth, KeyKind.Crystal), Hero.Warrior, Hero.ShieldLimit,
+            Hero.RootArmor, Hero.DeferredDamage, Hero.DeferredAt);
 
         return new DungeonViewSnapshot(
             runId,

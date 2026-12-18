@@ -175,7 +175,10 @@ public sealed record HeroSnapshot(
     ImmutableArray<QuickSlotSnapshot> QuickSlots = default,
     int IronKeys = 0,
     int GoldenKeys = 0,
-    int CrystalKeys = 0, WarriorState? Warrior = null, int ShieldLimit = 0)
+    int CrystalKeys = 0, WarriorState? Warrior = null, int ShieldLimit = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int RootArmor = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int DeferredDamage = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] float DeferredAt = 0)
 {
     public int UsedBackpackSlots => Backpack.Count(i => i.ContainerId == 0 && i.Category != ItemCategory.Bag);
 
@@ -230,7 +233,8 @@ public sealed record HeroSnapshot(
                   .SequenceEqual(other.QuickSlots.IsDefault ? ReadOnlySpan<QuickSlotSnapshot>.Empty : other.QuickSlots.AsSpan())
                && IronKeys == other.IronKeys
                && GoldenKeys == other.GoldenKeys
-               && CrystalKeys == other.CrystalKeys && Warrior == other.Warrior && ShieldLimit == other.ShieldLimit;
+               && CrystalKeys == other.CrystalKeys && Warrior == other.Warrior && ShieldLimit == other.ShieldLimit
+               && RootArmor == other.RootArmor && DeferredDamage == other.DeferredDamage && DeferredAt == other.DeferredAt;
     }
 
     public override int GetHashCode() => HashCode.Combine(ActorId, Cell, Hp, MaxHp, Level, Exp, Gold, Backpack.Length);

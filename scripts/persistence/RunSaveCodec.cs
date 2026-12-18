@@ -228,6 +228,10 @@ public static class RunSaveCodec
         if (heroDto.Backpack.Contains(null!) || heroDto.Buffs.Contains(null!) || heroDto.Keys.Contains(null!)
             || heroDto.QuickSlots.Contains(null!) || heroDto.MissileUpgrades is null)
             return FailValidation("Hero contains a null item, buff, key or quick slot.");
+        if (heroDto.RootArmor < 0 || heroDto.DeferredDamage < 0 || !float.IsFinite(heroDto.DeferredAt)
+            || (heroDto.DeferredDamage == 0 ? heroDto.DeferredAt != 0f
+                : heroDto.DeferredAt <= doc.Run.SimulationNow || heroDto.DeferredAt > doc.Run.SimulationNow + 1f))
+            return FailValidation("Invalid root armor or deferred damage.");
         if (!float.IsFinite(heroDto.FlowUntil) || heroDto.FlowUntil < 0f)
             return FailValidation("Invalid flow expiry.");
         if (heroDto.ActorId <= 0)
@@ -374,6 +378,9 @@ public static class RunSaveCodec
             Cell = heroDto.Cell,
             FacingLeft = heroDto.FacingLeft,
             FlowUntil = heroDto.FlowUntil,
+            RootArmor = heroDto.RootArmor,
+            DeferredDamage = heroDto.DeferredDamage,
+            DeferredAt = heroDto.DeferredAt,
             JustMovedThroughDoor = heroDto.JustMovedThroughDoor,
             Hp = heroDto.Hp,
             MaxHp = heroDto.MaxHp,

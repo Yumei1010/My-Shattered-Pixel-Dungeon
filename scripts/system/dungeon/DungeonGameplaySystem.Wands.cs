@@ -360,7 +360,7 @@ public sealed partial class DungeonGameplaySystem
         if (hitHero && hero.IsAlive)
         {
             var selfDmg = Math.Max(1, (int)MathF.Round(rng.NormalIntRange(min, max) * mult * 0.5f * WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings)));
-            selfDmg = WarriorRules.Absorb(hero, selfDmg);
+            selfDmg = WarriorRules.Absorb(hero, ArmorGlyphEffects.ResistMagic(hero, selfDmg, rng));
             hero.Hp = Math.Max(0, hero.Hp - selfDmg);
             dungeon.AppendLog(runId, $"连锁闪电反噬到了你自身，造成 _{selfDmg}_ 点电击伤害！");
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, hitCell, hero.Cell, selfDmg, $"-{selfDmg}"));
@@ -565,7 +565,7 @@ public sealed partial class DungeonGameplaySystem
 
             case 2: // 反向震荡
                 var dmg = rng.NormalIntRange(2, 5 + floor.Depth);
-                dmg = WarriorRules.Absorb(hero, dmg);
+                dmg = WarriorRules.Absorb(hero, ArmorGlyphEffects.ResistMagic(hero, dmg, rng));
                 hero.Hp = Math.Max(1, hero.Hp - dmg);
                 dungeon.AppendLog(runId, $"诅咒魔力反冲，使你受到了 _{dmg}_ 点伤害！");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, dmg, $"反噬 -{dmg}"));

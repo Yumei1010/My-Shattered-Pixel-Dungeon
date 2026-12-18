@@ -451,6 +451,8 @@ public sealed partial class DungeonGameplaySystem
         FloorRuntimeState floor,
         HeroState hero,
         MobState mimic,
+        ActorModel actors,
+        SimulationModel simulation,
         IRandomStream rng,
         List<DungeonFeedbackEvent> feedback)
     {
@@ -462,15 +464,19 @@ public sealed partial class DungeonGameplaySystem
         var dr = hero.ArmorDrMax > hero.ArmorDrMin
             ? rng.NormalIntRange(hero.ArmorDrMin, hero.ArmorDrMax)
             : hero.ArmorDrMin;
+        int push = 0;
         rawDmg = ArmorGlyphEffects.OnHit(rng, hero, mimic,
-            new AttackRoll(mimic.AttackSkill, rawDmg, rawDmg, CombatMultiplier(mimic.Buffs)), HeroDefense(hero), rawDmg);
-        var finalDmg = Math.Max(0, rawDmg - dr);
+            new AttackRoll(mimic.AttackSkill, rawDmg, rawDmg, CombatMultiplier(mimic.Buffs)), HeroDefense(hero),
+            rawDmg, floor.Depth, floor.Size.AreAdjacent(hero.Cell, mimic.Cell) ? power => push = power : null);
+        var finalDmg = ArmorGlyphEffects.Defer(hero, Math.Max(0, rawDmg - dr), simulation.Now);
         finalDmg = WarriorRules.Absorb(hero, finalDmg);
         hero.Hp = Math.Max(0, hero.Hp - finalDmg);
         dungeon.AppendLog(runId, $"_拟态怪_ 突然张开血盆大口突袭了你，造成 _{finalDmg}_ 点伤害！");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, mimic.Cell, hero.Cell, finalDmg, $"偷袭 -{finalDmg}"));
 
-        if (!hero.IsAlive)
+        if (push > 0 && hero.IsAlive)
+            RepelAttacker(runId, dungeon, floor, hero, mimic, actors, simulation, push, rng, feedback);
+        else if (!hero.IsAlive)
         {
             var cause = $"你在下水道第 {dungeon.CurrentDepth} 层被拟态怪突袭杀死了。";
             dungeon.MarkGameOver(runId, cause);

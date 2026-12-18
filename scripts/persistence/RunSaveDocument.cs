@@ -111,6 +111,12 @@ public sealed record HeroSaveDto
     public bool FacingLeft { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public float FlowUntil { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int RootArmor { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int DeferredDamage { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float DeferredAt { get; init; }
     public bool JustMovedThroughDoor { get; init; }
     public int Hp { get; init; }
     public int MaxHp { get; init; }

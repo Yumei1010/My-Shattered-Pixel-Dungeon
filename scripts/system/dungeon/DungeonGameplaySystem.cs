@@ -523,7 +523,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (targetMob.IsHiddenMimic)
             {
                 hero.JustMovedThroughDoor = false;
-                InteractWithHiddenMimic(runId, dungeon, floor, hero, targetMob, rng, feedback);
+                InteractWithHiddenMimic(runId, dungeon, floor, hero, targetMob, actors, simulation, rng, feedback);
                 return (true, 1.0f, false, null, null);
             }
 
@@ -885,7 +885,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (mob.StuckMissiles.Count > 0)
         {
             foreach (var stuck in mob.StuckMissiles)
-                AddToGroundHeap(floor, stuck, mob.Cell);
+                PlaceLooseItem(floor, stuck, mob.Cell);
             mob.StuckMissiles.Clear();
         }
 
@@ -1398,6 +1398,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         scope.MarkMutated("commit_floor_transition");
         if (creating) dungeon.StoreGeneratedFloor(runId, targetFloor, nextItemId);
         dungeon.SetCurrentDepth(runId, targetDepth);
+        hero.RootArmor = 0;
         hero.Cell = arrival;
         hero.JustMovedThroughDoor = false;
         targetFloor.Visibility.ApplyCurrentFov(visible.AsSpan());
@@ -1495,7 +1496,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 entry =>
                 {
                     // 长动作跨过整数时刻时，先结算已到期的状态，再重新核对候选。
-                    if (hero.NextBuffTickTime < entry.Time)
+                    if (hero.NextBuffTickTime < entry.Time || (hero.DeferredDamage > 0 && hero.DeferredAt < entry.Time))
                     {
                         PumpBuffsAndHungerUpTo(runId, dungeon, floor, hero, actors, simulation,
                             MathF.BitDecrement(entry.Time), rng, feedback);
@@ -1585,8 +1586,26 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         List<DungeonFeedbackEvent> feedback)
     {
         // 长动作按时刻交错推进双方状态，避免先结算英雄未来的死亡。
-        while (hero.IsAlive && hero.NextBuffTickTime <= simNow)
+        while (hero.IsAlive && (hero.NextBuffTickTime <= simNow
+            || (hero.DeferredDamage > 0 && hero.DeferredAt <= simNow)))
         {
+            // 粘稠从首次受击起每回合结算，不能提前对齐到全局整数时刻。
+            if (hero.DeferredDamage > 0 && hero.DeferredAt < hero.NextBuffTickTime)
+            {
+                var damage = ArmorGlyphEffects.TickDeferred(hero);
+                hero.Hp = Math.Max(0, hero.Hp - damage);
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell,
+                    damage, $"延迟伤害 -{damage}"));
+                if (!hero.IsAlive)
+                {
+                    var cause = $"你在下水道第 {floor.Depth} 层因延迟伤害而倒下。";
+                    dungeon.MarkGameOver(runId, cause);
+                    dungeon.AppendLog(runId, $"_{cause}_");
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroDied, hero.Cell, hero.Cell, 0, "阵亡"));
+                }
+                continue;
+            }
+
             var landed = false;
             var tick = hero.NextBuffTickTime;
             hero.NextBuffTickTime += 1.0f;
@@ -1793,7 +1812,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             bool Hit()
             {
                 if (!mob.IsAlive || !hero.IsAlive) return false;
-                ResolveMobAttack(runId, dungeon, hero, mob, rng, feedback, slam);
+                ResolveMobAttack(runId, dungeon, hero, mob, actors, simulation, rng, feedback, slam);
                 return true;
             }
             if (floor.Visibility.IsVisible(mob.Cell) && !BuffRules.HasBuff(mob.Buffs, BuffKind.Invisibility))
@@ -1908,9 +1927,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return 1.0f;
         }
 
-        if (mob.AiState == MobAiState.Sleeping)
+        var sleeping = mob.AiState == MobAiState.Sleeping;
+        var obscured = hero.EquippedArmor?.Glyph?.Id == ArmorGlyphRules.Obfuscation;
+        if (obscured && canSeeHero && mob.AiState is MobAiState.Sleeping or MobAiState.Wandering)
+            canSeeHero = rng.NextFloat() < ArmorGlyphEffects.DetectionChance(hero, distToHero, sleeping);
+        if (sleeping)
         {
-            if (canSeeHero && (distToHero <= 4 || mob.IsBoss || rng.NextInt(3) == 0))
+            if (canSeeHero && (obscured || distToHero <= 4 || mob.IsBoss || rng.NextInt(3) == 0))
             {
                 mob.AiState = MobAiState.Hunting;
                 mob.TargetCell = hero.Cell;
@@ -2115,6 +2138,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         DungeonModel dungeon,
         HeroState hero,
         MobState mob,
+        ActorModel actors,
+        SimulationModel simulation,
         IRandomStream rng,
         List<DungeonFeedbackEvent> feedback,
         bool isPumpedSlam = false)
@@ -2140,9 +2165,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             mob.PumpedUp = 0;
         }
 
+        var floor = dungeon.CurrentFloor;
+        int push = 0;
         var outcome = ArmorGlyphEffects.RollAgainstHero(rng, hero, mob,
             new AttackRoll(mobAtkSkill, dmgMin, dmgMax, CombatMultiplier(mob.Buffs)),
-            HeroDefense(hero));
+            HeroDefense(hero), depth: floor.Depth, now: simulation.Now,
+            repel: floor.Size.AreAdjacent(hero.Cell, mob.Cell) ? power => push = power : null);
         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Invisibility);
         if (!hero.IsAlive) return;
 
@@ -2180,7 +2208,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, mob.Cell, hero.Cell, 0, "淤泥!"));
         }
 
-        if (!hero.IsAlive)
+        if (push > 0 && hero.IsAlive)
+            RepelAttacker(runId, dungeon, floor, hero, mob, actors, simulation, push, rng, feedback);
+        else if (!hero.IsAlive)
         {
             var cause = $"你在下水道第 {dungeon.CurrentDepth} 层被 {mob.NameZh} 击败了。";
             dungeon.MarkGameOver(runId, cause);
@@ -2189,6 +2219,52 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         dungeon.TouchMutation(runId);
+    }
+
+    private void RepelAttacker(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        MobState mob, ActorModel actors, SimulationModel simulation, int power, IRandomStream rng,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        var origin = mob.Cell;
+        var opposite = origin + (origin - hero.Cell);
+        if (!floor.Size.ContainsCell(opposite) || !floor.Size.AreAdjacent(origin, opposite)) return;
+        var occupied = BuildAllCharOccupiedMask(floor, hero);
+        var ray = Ballistica.Cast(floor.Size, floor.Terrain, occupied, origin, opposite, BallisticaFlags.MagicBolt);
+        int distance = Math.Min(ray.Distance, mob.IsBoss ? (power + 1) / 2 : power);
+        bool collision = distance == ray.Distance;
+        if (distance > 0 && occupied[ray.Path[distance]])
+        {
+            distance--;
+            collision = true;
+        }
+        if (distance <= 0) return;
+        var landing = mob.Cell = ray.Path[distance];
+        if (floor.Terrain[origin] == TerrainType.OpenDoor) floor.SetTerrain(origin, TerrainType.Door);
+        if (collision)
+        {
+            int damage = rng.NormalIntRange(distance, distance * 2);
+            BuffRules.RecoverCharm(mob.Buffs);
+            mob.Hp = Math.Max(0, mob.Hp - damage);
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, origin, landing, damage, $"撞击 -{damage}"));
+            if (!mob.IsAlive)
+            {
+                HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
+                return;
+            }
+            BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Paralysis, 1f + distance / 2f);
+        }
+        if (floor.Terrain[landing] == TerrainType.Door) floor.SetTerrain(landing, TerrainType.OpenDoor);
+        if (!mob.Flying)
+        {
+            if (floor.Terrain[landing] == TerrainType.Chasm)
+            {
+                mob.Hp = 0;
+                HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
+                return;
+            }
+            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, landing, rng, feedback);
+            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, landing, rng, feedback);
+        }
     }
 
     private void TryPickupAtCell(
