@@ -81,6 +81,76 @@ public sealed class ArtifactLifecycleTests : EquipmentCommandFixture
         Assert.NotNull(Give(id));
     }
 
+    [Theory]
+    [InlineData(AlchemistsToolkit, 0, 0.25)]
+    [InlineData(CloakOfShadows, 1f/42, 0.25)]
+    [InlineData(DriedRose, 0.2, 4)]
+    [InlineData(EtherealChains, 1f/30, 0.5)]
+    [InlineData(HolyTome, 1f/42, 0.25)]
+    [InlineData(HornOfPlenty, 0, 0.25)]
+    [InlineData(MasterThievesArmband, 0, 0.1)]
+    [InlineData(SandalsOfNature, 0, 2)]
+    [InlineData(SkeletonKey, 1f/97.5f, 0.133)]
+    [InlineData(TalismanOfForesight, 0.067, 2)]
+    [InlineData(TimekeepersHourglass, 1f/75, 0.25)]
+    [InlineData(UnstableSpellbook, 1f/110, 0.1)]
+    public async Task P305_AB_NaturalAndExtraChargePerTick(string id, float natural, float extra)
+    {
+        var item = await Equip(id);
+        item.CurCharges = 0;
+        float start = item.PartialCharge;
+        await Act(HeroIntent.Wait());
+        Assert.Equal(start + natural, item.PartialCharge, 5);
+        await Resume();
+        item = Bag.Artifact(id)!;
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.ArtifactRecharge, 5);
+        await Act(HeroIntent.Wait());
+        Assert.Equal(start + 2 * natural + extra, item.CurCharges + item.PartialCharge, 5);
+        item.Cursed = true;
+        float value = item.CurCharges + item.PartialCharge;
+        await Act(HeroIntent.Wait());
+        Assert.Equal(value, item.CurCharges + item.PartialCharge);
+    }
+
+    [Fact]
+    public async Task ExperienceCrossesStrictThresholdAndReducesOverchargedChainGain()
+    {
+        var chains = await Equip(EtherealChains);
+        var band = await Equip(MasterThievesArmband);
+        await Act(HeroIntent.UseItem(Give(PotionExperience).ItemId));
+        Assert.Equal((0, 100, 11), (chains.Level, chains.Artifact!.Exp, chains.CurCharges));
+        Assert.Equal((2, 1f), (band.CurCharges, band.PartialCharge));
+        await Resume();
+        await Act(HeroIntent.UseItem(Give(PotionExperience).ItemId));
+        chains = Bag.Artifact(EtherealChains)!;
+        Assert.Equal((1, 100, 13, 7), (chains.Level, chains.Artifact!.Exp, chains.CurCharges, chains.MaxCharges));
+        Assert.Equal(30f / 11 - 2, chains.PartialCharge, 5);
+        Assert.Equal(5, Bag.Artifact(MasterThievesArmband)!.CurCharges);
+    }
+
+    [Fact]
+    public async Task TwoArtifactsAndRingRespectOneSharedSlotAfterLoad()
+    {
+        var first = await Equip(ChaliceOfBlood);
+        var second = await Equip(HornOfPlenty);
+        await Act(HeroIntent.Equip(Give(RingEnergy).ItemId));
+        await Resume();
+        Assert.Equal(first.ItemId, Bag.EquippedArtifact1!.ItemId);
+        Assert.Equal(second.ItemId, Bag.EquippedArtifact2!.ItemId);
+        Assert.NotNull(Bag.EquippedRing1);
+        Assert.Null(Bag.EquippedRing2);
+        await Act(HeroIntent.Equip(Give(RingEvasion).ItemId));
+        Assert.Equal(RingEvasion, Bag.EquippedRing1!.DefinitionId);
+        Assert.Null(Bag.EquippedRing2);
+        await Act(HeroIntent.UnequipArtifact(first.ItemId));
+        Assert.Equal(second.ItemId, Bag.EquippedArtifact1!.ItemId);
+        Assert.Null(Bag.EquippedArtifact2);
+        await Act(HeroIntent.Equip(Bag.FindFirstInBackpackByDefinition(RingEnergy)!.ItemId));
+        await Resume();
+        Assert.NotNull(Bag.EquippedRing2);
+        Assert.Null(Bag.EquippedArtifact2);
+    }
+
     [Fact]
     public async Task P305_A_ChargeRunsOncePerTickAcrossResumeAndReequip()
     {
@@ -276,6 +346,58 @@ public sealed class ArtifactLifecycleTests : EquipmentCommandFixture
     }
 
     [Fact]
+    public async Task TransmutationKeepsOneIdentityAndExcludesUncollectedArtifactsOnAnotherFloor()
+    {
+        var glass = await Equip(TimekeepersHourglass, 3);
+        glass.Cursed = true;
+        await Act(HeroIntent.BindQuickSlot(2, glass.ItemId));
+        foreach (var def in ItemCatalog.All.Where(d => d.Category == ItemCategory.Artifact &&
+                     d.Id is not (TimekeepersHourglass or UnstableSpellbook or CloakOfShadows or HolyTome)))
+        {
+            var ground = ItemInstance.Create(Dungeon.AllocateItemId(Run), def.Id, 1, 0, true, false);
+            Floor.Items.Add(GroundItemState.FromItemInstance(ground, Hero.Cell));
+        }
+        Hero.Cell = Floor.ExitCell;
+        await Act(HeroIntent.Descend());
+        await Resume();
+        await Act(HeroIntent.UseItem(Give(ScrollTransmutation).ItemId, glass.ItemId));
+        Assert.Null(Bag.FindOwnedAnywhere(glass.ItemId));
+        var book = Bag.Artifact(UnstableSpellbook)!;
+        Assert.Equal((6, 2, 5, true, true), (book.Level, book.CurCharges, book.MaxCharges, book.Cursed, book.CursedKnown));
+        Assert.True(SpellbookRules.ValidPages(book.Artifact!.Pages, 6));
+        Assert.Equal(2, Bag.QuickSlots.FindSlotForItem(book.ItemId));
+        await Resume();
+        Assert.False(Bag.TryCollect(ItemInstance.Create(Dungeon.AllocateItemId(Run), TimekeepersHourglass, 1, 0, true, false)));
+        var scroll = Give(ScrollTransmutation);
+        await Act(HeroIntent.UseItem(scroll.ItemId, book.ItemId));
+        Assert.NotNull(Bag.FindInBackpack(scroll.ItemId));
+        await Act(HeroIntent.UseItem(Give(ScrollRemoveCurse).ItemId, book.ItemId));
+        await Act(HeroIntent.UseItem(scroll.ItemId, book.ItemId));
+        Assert.Empty(Bag.EquippedArtifacts);
+        var ring = Assert.Single(Bag.EnumerateAllOwned(), i => i.Definition.Category == ItemCategory.Ring);
+        Assert.Equal((1, false, true), (ring.Level, ring.Cursed, ring.CursedKnown));
+        Assert.Equal(-1, Bag.QuickSlots.FindSlotForItem(book.ItemId));
+        await Resume();
+        Assert.Equal(2, Bag.ArtifactIds.Count);
+        Assert.NotNull(Bag.FindInBackpack(ring.ItemId));
+    }
+
+    [Theory]
+    [InlineData(HolyTome)]
+    [InlineData(CloakOfShadows)]
+    public async Task TransmutationRejectsClassArtifactsWithoutSpendingScroll(string id)
+    {
+        var item = await Equip(id);
+        var scroll = Give(ScrollTransmutation);
+        Bag.MarkTypeIdentified(ScrollTransmutation);
+        float now = Time;
+        await Act(HeroIntent.UseItem(scroll.ItemId, item.ItemId));
+        Assert.Equal(now, Time);
+        Assert.Same(scroll, Bag.FindInBackpack(scroll.ItemId));
+        Assert.Same(item, Bag.Artifact(id));
+    }
+
+    [Fact]
     public async Task P305_B_CorruptArtifactDataCannotEnterTheRun()
     {
         await Equip(HornOfPlenty);
@@ -290,11 +412,18 @@ public sealed class ArtifactLifecycleTests : EquipmentCommandFixture
         }
         Reject(item => item["level"] = 11);
         Reject(item => item["curCharges"] = 6);
+        Reject(item => item["curChargeKnown"] = false);
         Reject(item => item["artifact"] = null);
         Reject(item => item["artifact"]!["exp"] = 300);
         Reject(item => item["artifact"]!["active"] = true);
         Reject(item => item["artifact"]!["pages"] = "");
         Reject(item => item["artifact"]!["timer"] = 1);
         Reject(item => item["artifact"]!["seed"] = SeedSungrass);
+        var root = JsonNode.Parse(json)!;
+        var hero = root["dungeon"]!["hero"]!;
+        hero["artifactIds"]![DriedRose] = Bag.Artifact(HornOfPlenty)!.ItemId;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(root.ToJsonString()).Success);
+        hero["artifactIds"]![DriedRose] = Hero.EquippedWeapon!.ItemId;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(root.ToJsonString()).Success);
     }
 }
