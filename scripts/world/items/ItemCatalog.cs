@@ -44,7 +44,8 @@ public sealed record ItemDefinition(
     bool PreventsSurprise = false)
 {
     // 武器的 unique 限制金库带出和生成结果，不影响作为转化材料。
-    public bool IsUniqueWeapon => Id is ItemDefinitionId.SpiritBow or ItemDefinitionId.MirrorSword or ItemDefinitionId.MagesStaff;
+    public bool IsUniqueWeapon => Id is ItemDefinitionId.SpiritBow or ItemDefinitionId.MirrorSword
+        or ItemDefinitionId.MagesStaff or ItemDefinitionId.Pickaxe;
 }
 
 /// <summary>

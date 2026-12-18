@@ -7,23 +7,29 @@ namespace MyShatteredPixelDungeon.Tests.items;
 // 用冻结清单驱动检查，避免从已注册集合出发而漏掉整类物品。
 public sealed class EquipmentCatalogTests
 {
-    private static JsonElement[] Entries(string section)
+    private static JsonElement[] Entries(string section, bool secondary = false)
     {
         using var stream = typeof(ItemCatalog).Assembly.GetManifestResourceStream("SewerLab.Catalog")!;
         using var catalog = JsonDocument.Parse(stream);
         return catalog.RootElement.GetProperty(section).EnumerateArray()
-            .Where(e => e.GetProperty("p3_owner").GetString() == "P3-02").Select(e => e.Clone()).ToArray();
+            .Where(e => secondary
+                ? e.GetProperty("secondary_p3_owners").EnumerateArray().Any(owner => owner.GetString() == "P3-02")
+                : e.GetProperty("p3_owner").GetString() == "P3-02")
+            .Select(e => e.Clone()).ToArray();
     }
 
     [Fact]
-    public void PrimaryDefinitionsAndInscribedSealResolveFromFrozenCatalog()
+    public void PrimaryAndSecondaryEquipmentMatchesFrozenCatalog()
     {
         var entries = Entries("playable_entries");
         Assert.Equal(74, entries.Length);
         var variant = Assert.Single(entries, e => e.GetProperty("is_variant").GetBoolean());
         Assert.Equal("broken_seal__glyph", variant.GetProperty("id").GetString());
         Assert.Equal(ItemDefinitionId.BrokenSeal, variant.GetProperty("base_entry_id").GetString());
-        foreach (var row in entries)
+        var secondary = Entries("playable_entries", secondary: true);
+        Assert.Equal(new[] { "mages_staff", "mages_staff__imbued", "pickaxe" },
+            secondary.Select(e => e.GetProperty("id").GetString()).Order(StringComparer.Ordinal));
+        foreach (var row in entries.Concat(secondary))
         {
             string key = row.GetProperty("is_variant").GetBoolean() ? "base_entry_id" : "id";
             var def = ItemCatalog.Get(row.GetProperty(key).GetString()!);
