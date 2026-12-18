@@ -850,8 +850,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     private static float WeaknessFactor(HeroState hero) =>
         BuffRules.HasBuff(hero.Buffs, BuffKind.Weakness) ? 0.67f : 1f;
 
-    private static int MobDefense(MobState mob) =>
-        BuffRules.IsParalyzed(mob.Buffs) ? 0 :
+    // Mob.defenseSkill 在牧师的照明目标上归零。此处只改变闪避，不额外授予突袭。
+    private static bool IgnoresEvasionFromLight(HeroState hero, MobState mob) =>
+        hero.HeroClassId == "cleric" && BuffRules.HasBuff(mob.Buffs, BuffKind.Illuminated);
+
+    private static int MobDefense(HeroState hero, MobState mob, bool canWield) =>
+        BuffRules.IsParalyzed(mob.Buffs) || canWield && IgnoresEvasionFromLight(hero, mob) ? 0 :
         mob.IsEnraged ? (int)(mob.DefenseSkill * 1.5f) : mob.DefenseSkill;
 
     private static float CombatMultiplier(List<ActorBuffState> buffs) =>
@@ -880,7 +884,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var effectiveAtk = Math.Max(1, MathF.Floor(hero.AttackSkill * accMult + 0.5f));
         var excessStrMax = EquipmentRules.ComputeWeaponExcessStrBonusMax(weaponDef, weaponLvl, hero.EffectiveStrength);
         var surpriseFloor = weaponDef?.SurpriseDamageFloorRatio ?? 0f;
-        var effectiveMobDef = MobDefense(mob);
+        var effectiveMobDef = MobDefense(hero, mob,
+            EquipmentRules.ComputeWeaponEncumbrance(weaponDef, weaponLvl, hero.EffectiveStrength) == 0);
 
         var outcome = CombatRules.RollAttack(rng,
             new AttackRoll(effectiveAtk, hero.WeaponMin, hero.WeaponMax, CombatMultiplier(hero.Buffs),

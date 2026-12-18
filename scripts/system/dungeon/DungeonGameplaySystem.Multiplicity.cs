@@ -109,7 +109,8 @@ public sealed partial class DungeonGameplaySystem
                     arm.Definition, arm.EquipmentLevel, GhostEquipmentRules.Strength(rose!.Level)),
                 DamageFactor: EquipmentRules.DamageFactor(arm?.Augment ?? EquipmentAugment.None));
             var result = CombatRules.RollAttack(rng, attack,
-                new DefenseRoll(enemy.DefenseSkill, enemy.DrMax, CombatMultiplier(enemy.Buffs)),
+                new DefenseRoll(IgnoresEvasionFromLight(hero, enemy) ? 0 : enemy.DefenseSkill,
+                    enemy.DrMax, CombatMultiplier(enemy.Buffs)),
                 defenseProc: raw => ArmorGlyphEffects.ApplyRootArmor(enemy, mirror ? (raw + 1) / 2 : raw, floor.Depth));
             if (result.Hit)
             {

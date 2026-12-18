@@ -368,7 +368,8 @@ public sealed partial class DungeonGameplaySystem
         var (attack, effectiveMissileLvl) = MissileAttack(hero, thrown, !returning && floor.Size.AreAdjacent(hero.Cell, targetMob.Cell));
         var canSurprise = EquipmentRules.CanMissileSurpriseAttack(def, thrown.EffectiveLevel(hero.Level), hero.EffectiveStrength);
         var isSurprise = canSurprise && (wasInvisible || targetMob.AiState == MobAiState.Sleeping || !targetMob.SawHeroLastTurn);
-        var effectiveMobDef = MobDefense(targetMob);
+        var effectiveMobDef = MobDefense(hero, targetMob,
+            EquipmentRules.ComputeMissileEncumbrance(def, thrown.EffectiveLevel(hero.Level), hero.EffectiveStrength) == 0);
 
         int OnMissileHit(int damage)
         {
