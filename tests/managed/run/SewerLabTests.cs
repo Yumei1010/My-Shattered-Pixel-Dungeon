@@ -91,6 +91,8 @@ public sealed class SewerLabTests
             Assert.Equal(result.Snapshot.Hero.EquippedWeapon, loaded.Snapshot.Hero.EquippedWeapon);
             Assert.Equal(result.Snapshot.Hero.EquippedRing1, loaded.Snapshot.Hero.EquippedRing1);
             Assert.Equal(result.Snapshot.Hero.EquippedRing2, loaded.Snapshot.Hero.EquippedRing2);
+            Assert.Equal(result.Snapshot.Hero.EquippedArtifact1, loaded.Snapshot.Hero.EquippedArtifact1);
+            Assert.Equal(result.Snapshot.Hero.EquippedArtifact2, loaded.Snapshot.Hero.EquippedArtifact2);
             Assert.Equal(result.Snapshot.Hero.QuickSlots.ToArray(), loaded.Snapshot.Hero.QuickSlots.ToArray());
             Assert.Equal(result.Random, arch.Context.GetModel<RandomModel>()!.CaptureForSave(loaded.RunId!.Value));
             Assert.Equal(result.Snapshot.Hero.Backpack.ToArray(), loaded.Snapshot.Hero.Backpack.ToArray());
@@ -158,11 +160,45 @@ public sealed class SewerLabTests
     [InlineData(5)]
     public async Task A_AllMappedItemsRoundTrip(int depth)
     {
-        Assert.Equal(237, ItemCatalog.All.Count);
+        Assert.Equal(252, ItemCatalog.All.Count);
         foreach (var def in ItemCatalog.All.OrderBy(d => d.Id))
         {
             var result = await Replay(new(Seed, depth, Id: def.Id, Placement: "ground"));
             Assert.Contains(result.Snapshot.KnownItems, i => i.ItemId == result.Item && i.DefinitionId == def.Id);
+        }
+    }
+
+    [Fact]
+    public async Task ArtifactCatalogMapsEveryOwnerAndRoundTripsActions()
+    {
+        using var stream = typeof(SewerCase).Assembly.GetManifestResourceStream("SewerLab.Catalog");
+        using var doc = JsonDocument.Parse(stream!);
+        var entries = doc.RootElement.GetProperty("playable_entries").EnumerateArray()
+            .Where(e => e.GetProperty("p3_owner").GetString() == "P3-05").ToArray();
+        Assert.Equal(15, entries.Length);
+        Assert.Equal(entries.Select(e => e.GetProperty("id").GetString()).Order(), ItemCatalog.All
+            .Where(d => d.Category is ItemCategory.Artifact or ItemCategory.ArtifactMaterial).Select(d => d.Id).Order());
+        foreach (var entry in entries)
+        {
+            string id = entry.GetProperty("id").GetString()!;
+            bool artifact = ItemCatalog.Get(id).Category == ItemCategory.Artifact;
+            int level = artifact ? ArtifactRules.LevelCap(id) : 0;
+            if (artifact) Assert.Equal(level, entry.GetProperty("lifecycle").GetProperty("artifact_level_cap").GetInt32());
+            var plan = new SewerCase(301004, 1, Id: id, Terrain: TerrainType.Empty, Level: level);
+            foreach (var action in new[] { "throw", "drop", artifact ? "equip" : "none" })
+            {
+                var result = await Replay(plan with { Action = action });
+                if (action == "none") continue;
+                Assert.True(result.Action!.TimeConsumed, $"{id} {action}");
+                if (action == "equip")
+                {
+                    var worn = result.Snapshot.Hero.EquippedArtifact1!;
+                    Assert.Equal((result.Item, level, true, false), (worn.ItemId, worn.Level, worn.Identified, worn.Upgradable));
+                    Assert.NotNull(worn.Artifact);
+                }
+                else Assert.Contains(result.Snapshot.KnownItems, item => item.ItemId == result.Item &&
+                    item.Cell == (action == "throw" ? result.Target : result.Snapshot.Hero.Cell));
+            }
         }
     }
 
@@ -295,9 +331,10 @@ public sealed class SewerLabTests
         var prior = Cases();
         var plan = new SewerCase(Seed, 1);
         Assert.Throws<JsonException>(() => SewerCase.Parse("""{"seed":1,"depth":1,"garbage":2}"""));
-        await Assert.ThrowsAsync<NotSupportedException>(() => SewerLab.ReplayAsync(plan with { Id = "cloak_of_shadows" }));
+        await Assert.ThrowsAsync<NotSupportedException>(() => SewerLab.ReplayAsync(plan with { Id = "chaotic_censer" }));
         foreach (var bad in new[] { plan with { Depth = 6 }, plan with { Holder = "unknown" },
             plan with { HeroLevel = 31 }, plan with { Id = "missing" }, plan with { Id = "armor_plate", Quantity = 2 },
+            plan with { Id = "timekeepers_hourglass", Level = 6 }, plan with { Id = "horn_of_plenty", Charges = 6 },
             plan with { Id = "wand_magic_missile", Charges = 99 }, plan with { Terrain = TerrainType.Exit } })
             await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(bad));
         await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(plan with { Target = int.MaxValue }));
