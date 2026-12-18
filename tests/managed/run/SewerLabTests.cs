@@ -334,6 +334,9 @@ public sealed class SewerLabTests
         await Assert.ThrowsAsync<NotSupportedException>(() => SewerLab.ReplayAsync(plan with { Id = "chaotic_censer" }));
         foreach (var bad in new[] { plan with { Depth = 6 }, plan with { Holder = "unknown" },
             plan with { HeroLevel = 31 }, plan with { Id = "missing" }, plan with { Id = "armor_plate", Quantity = 2 },
+            plan with { Holder = "rogue", Id = "cloak_of_shadows", Placement = "ground", Action = "none" },
+            plan with { Holder = "cleric", Id = "holy_tome", Placement = "backpack" },
+            plan with { Id = "ethereal_chains", Charges = 1000001 },
             plan with { Id = "timekeepers_hourglass", Level = 6 }, plan with { Id = "horn_of_plenty", Charges = 6 },
             plan with { Id = "wand_magic_missile", Charges = 99 }, plan with { Terrain = TerrainType.Exit } })
             await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(bad));

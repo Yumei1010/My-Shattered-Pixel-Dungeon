@@ -27,6 +27,8 @@ public sealed partial class DungeonGameplaySystem
             var item = plan.Placement == "vault_reward"
                 ? VaultMirrorRules.CreateWeapon(plan.Holder, id, new JavaRandomStream(plan.Seed))
                 : plan.Create(id);
+            if (item.Artifact != null && !bag.CanClaimArtifact(item.DefinitionId, id))
+                throw new ArgumentException($"Artifact already assigned: {item.DefinitionId}.");
             // 外观类物品按类型合并，不能让已有堆静默覆盖配置的诅咒状态。
             if ((plan.Placement != "ground" || plan.Action == "move") &&
                 bag.Backpack.Any(existing => existing.DefinitionId == item.DefinitionId && item.Definition.UsesAppearanceTable &&

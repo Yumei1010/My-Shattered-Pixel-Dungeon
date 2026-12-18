@@ -104,7 +104,9 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
             var wand = ItemCatalog.Get(ItemDefinitionId.WandMagicMissile);
             item.SetImbuement(wand.Id, WandAndRingRules.StaffCapacity(wand, item.EquipmentLevel));
         }
-        if (Charges > item.MaxCharges && RuntimeId is not (ItemDefinitionId.AlchemistsToolkit or ItemDefinitionId.EtherealChains)) throw new ArgumentException($"Too many charges for {Id}.");
+        if (Charges > item.MaxCharges && (Charges > 1000000 ||
+            RuntimeId is not (ItemDefinitionId.AlchemistsToolkit or ItemDefinitionId.EtherealChains)))
+            throw new ArgumentException($"Too many charges for {Id}.");
         if (Charges.HasValue) item.CurCharges = Charges.Value;
         return item;
     }
