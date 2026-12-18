@@ -142,8 +142,8 @@ public sealed partial class DungeonGameplaySystem
         guardian.DefenseSkill = (hero.Level + 4) / 2;
         guardian.AttackSkill = 2 * guardian.DefenseSkill + 5;
         guardian.DamageMin = 2;
-        guardian.DamageMax = 4 + floor.Depth / 2;
-        guardian.DrMax = 3 + 3 * level;
+        guardian.DamageMax = WandSummon.GuardianDamageMax(floor.Depth);
+        guardian.DrMax = WandSummon.GuardianDrMax(level);
         if (target is { IsAlive: true } && IsEnemy(target))
         {
             guardian.TargetCell = target.Cell;

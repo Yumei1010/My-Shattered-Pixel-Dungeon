@@ -194,6 +194,8 @@ public sealed record WandSummon(int Level, int Tier = 0, int Shots = 0)
     [System.Text.Json.Serialization.JsonIgnore]
     public int WardSight => 3 + Tier;
     public static int GuardianThreshold(int level) => 8 + 4 * level;
+    public static int GuardianDrMax(int level) => 3 + 3 * level;
+    public static int GuardianDamageMax(int depth) => 4 + depth / 2;
     public bool ValidFor(MobKind kind, int maxHp, bool alive)
     {
         if (Level is < 0 or > 1000000) return false;

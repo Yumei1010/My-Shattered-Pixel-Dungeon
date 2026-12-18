@@ -661,7 +661,7 @@ public static class RunSaveCodec
                 var mobBuffs = new List<ActorBuffState>(mobDto.Buffs.Count);
                 foreach (var bDto in mobDto.Buffs)
                 {
-                    if (!TryValidateBuff(bDto, out var buff, out var bErr))
+                    if (!TryValidateBuff(bDto, out var buff, out var bErr, onMob: true))
                         return FailValidation($"Mob {mobId} invalid buff: {bErr}");
                     if (buff!.Kind is BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
                         || (buff.Kind == BuffKind.Corruption && (mobDto.IsBoss || mobDto.IsPassiveNpc
@@ -748,8 +748,9 @@ public static class RunSaveCodec
                     || mobDto.Summon is { } summon && (!summon.ValidFor(mobKind, mobDto.MaxHp, mobRuntime.IsAlive)
                         || mobDto.Flying != (mobKind == MobKind.Ward) || !mobDto.IsPassiveNpc || mobDto.IsHiddenMimic
                         || mobDto.IsBoss || mobDto.ExpReward != 0 || lootItems.Count != 0
-                        || mobKind == MobKind.EarthGuardian && mobRuntime.IsAlive &&
-                           floorState.Mobs.Values.Any(m => m.IsAlive && m.Kind == mobKind)))
+                        || mobKind == MobKind.EarthGuardian && (mobDto.DrMax != WandSummon.GuardianDrMax(summon.Level)
+                            || mobDto.DamageMin != 2 || mobDto.DamageMax != WandSummon.GuardianDamageMax(floorId.Depth)
+                            || mobRuntime.IsAlive && floorState.Mobs.Values.Any(m => m.IsAlive && m.Kind == mobKind))))
                     return FailValidation("Invalid summoned wand actor.");
                 mobRuntime.StuckMissiles.AddRange(stuckMissiles);
                 mobRuntime.LootItems.AddRange(lootItems);
@@ -1505,7 +1506,7 @@ public static class RunSaveCodec
     private static bool TryValidateBuff(
         ActorBuffSaveDto dto,
         out ActorBuffState? buff,
-        out string error)
+        out string error, bool onMob = false)
     {
         buff = null;
         error = string.Empty;
@@ -1550,7 +1551,7 @@ public static class RunSaveCodec
                     BuffKind.Foresight => 400,
                     BuffKind.ArtifactRecharge => 30,
                     BuffKind.ChallengeArena => 100,
-                    BuffKind.Weakness => 100,
+                    BuffKind.Weakness => onMob ? 6 + 3 * 1_000_000 : 100,
                     BuffKind.Dread => 20,
                     BuffKind.Enthralled => 1,
                     BuffKind.PrismaticGuard => 85,

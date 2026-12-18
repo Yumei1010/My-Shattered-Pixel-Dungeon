@@ -322,6 +322,12 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Assert.Equal((2, 32), (guardian.Summon!.Level, guardian.MaxHp));
         Assert.InRange(guardian.Hp, 7, 13);
         await Resume();
+        var path = new AtomicFileRunSaveStore(_dir).GetPrimaryPath(SaveFormatConstants.DefaultSlotId);
+        var doc = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
+        var saved = doc["dungeon"]!["floors"]![0]!["mobs"]!.AsArray().Single(m => (string?)m!["kindId"] == "earth_guardian")!;
+        Assert.Equal(9, (int)saved["drMax"]!);
+        saved["drMax"] = 1;
+        Assert.Equal(SaveErrorCode.ValidationFailed, RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).ErrorCode);
         Floor.Mobs[enemy.ActorId].Cell = Floor.Size.PointToCell(2, 2);
         await Act(HeroIntent.Wait());
         Assert.False(Floor.Mobs.ContainsKey(guardian.ActorId));
@@ -418,6 +424,16 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Assert.Equal(cell, Hero.Cell);
         await Resume();
         Assert.DoesNotContain(Floor.Mobs.Values, m => m.Kind == MobKind.Ward);
+    }
+
+    [Fact]
+    public async Task ExtendedCorruptionWeaknessOnMonsterSurvivesResume()
+    {
+        var enemy = At(Lane());
+        BuffRules.ApplyDurationBuff(enemy.Buffs, BuffKind.Weakness, 6 + 3 * 32);
+        await Act(HeroIntent.Wait());
+        await Resume();
+        Assert.Equal(101, BuffRules.GetBuff(Floor.Mobs[enemy.ActorId].Buffs, BuffKind.Weakness)!.Remaining);
     }
 
     public static IEnumerable<object[]> Curses => Enum.GetValues<CursedEffect>().Select(k => new object[] { k });
