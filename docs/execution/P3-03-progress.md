@@ -1,5 +1,57 @@
 # P3-03 消耗品与环境 · 开发记录
 
+## 2026-12-18 · 十二种符石
+
+Codex 从 dev@28fc943 接续实现与开发自测。d5b95b6 记录用户授权，48226bb 接入符石规则、生产命令、存读与托管验证，b60fe68 接入桌面选择、取消和绵羊显示。P1-02 清单中 12 条 `stone` 均有开发用例，累计 107/127。整包 Ready（执行中），未独立验收。
+
+### P3-03-A · 目标、消耗与效果
+
+[符石目录](../../scripts/world/items/RunestoneRules.cs)统一图集、目标条件、猜测范围和嬗变池。[生产命令](../../scripts/system/dungeon/DungeonGameplaySystem.Runestones.cs)复用已有强化、附魔与投掷流程。四种背包符石只在提交有效选择时结算，八种投掷符石按碰撞格生效。一般动作耗时 1，成功激活解除隐形。时长按施加值记录，整数时钟结算后可能已递减。依据见[来源记录](../provenance.md#p3-03-消耗品与环境)。
+
+| 符石 | 目标与结算 |
+| --- | --- |
+| 强化 | 武器的速度或伤害、护甲的闪避或防御，也可解除已有强化。排除当前方向 |
+| 附魔 | 为一件适用武器或护甲重抽附魔或刻印，沿用投掷武器同组处理 |
+| 探魔 | 选择未鉴定或诅咒未知的装备、法杖，揭示诅咒状态，区分无魔力、正面、负面和并存 |
+| 感知 | 猜未识别的药剂、卷轴或戒指，候选排除已知类型并区分普通和异域。猜中戒指只揭示种类。每次猜测耗时 1，每两次消耗一枚，次数跟随英雄 |
+| 敌意 | 非 Boss 生物被标记 20 回合。清醒敌人按自身视野改换攻击目标，过期时解除追踪 |
+| 恐惧 | 命中敌人后施加 20 回合恐惧，沿用逃跑规则 |
+| 沉睡 | 目标进入魔法睡眠，生命下降时醒来 |
+| 闪现 | 碰到生物回退一格，校验地形连通后解除缠绕、传送并压格 |
+| 明示 | 按落点周围 20 格映射地形，揭示暗门和陷阱 |
+| 电击 | 沿非实心格扩展 2 步，麻痹 1 回合。有命中时每根法杖充能 1 加命中数，受容量限制 |
+| 羊群 | 2 步内避开占用格和深渊，召唤免伤绵羊，触发植物与陷阱。寿命按 8 加正负 2 的浮点扰动抽取，随状态时钟到期移除 |
+| 震爆 | [爆炸](../../scripts/system/dungeon/DungeonGameplaySystem.Explosions.cs)固定半径 1 的受击者，处理可燃地形、普通箱子、遗骸和地面物品，再计算伤害。药瓶进入已有碎裂队列，伤害范围为 4 加深度至 12 加三倍深度，扣除防御 |
+
+### P3-03-B · 取消、抵抗、连锁与续局
+
+- [专项用例](../../tests/managed/items/RunestoneTests.cs)逐种执行有效动作、存档、销毁架构、读档和状态核对。验证无目标、非法目标、驱魔期间的拒用与完整落地。背包符石直接投掷不会生效。额外核对跨堆感知、已知配对排除、戒指知识、探魔四种结果、Boss 抵抗敌意、怪物改换目标、闪现受阻、深渊、明示边界、电击充能、陷阱、爆炸碎瓶、羊群免伤与到期、缺失寿命的坏档和单枚嬗变。
+- [桌面选取](../../scripts/ui/spd/DungeonPage.Runestones.cs)只提交最终选择，取消不扣费。感知次数随存档保存。探魔快照只传达物品是否可选，保留普通开局的既有哈希。点击种子袋中的符石可使用或投掷，快捷栏沿用相同分流。仅新增 Sheep 枚举，地图使用已有绵羊图集，寿命不显示为治疗图标。未更改楼层生成规则。
+- SewerLab 以 301004、深度 1、Empty、数量 2 对每种符石分别执行 throw 和无目标 use。12 组投掷退出 0，核对回合、背包数量、落地或激活。12 组无目标 use 均按预期拒绝，CLI 退出 1，原因 invalid_target。四种背包符石的有效选择另由托管与桌面操作覆盖。
+
+### 符石验证复现
+
+Debug 全量 1697、Release 专项 602 通过，无跳过。Godot 4.7.2 导入、application_cqrs_smoke、dungeon_view_session_smoke、desktop_ui_smoke 和[符石鼠标操作](../../tests/godot/runestone_actions_smoke.gd)五组无头及五组窗口验证均退出 0。探魔样本在隔离槽将武器诅咒状态设为未知，感知样本将口粮替换为未知力量药剂。各组验证取消、实际操作、保存和继续游戏。窗口已复查羊群显示，退出有既有 `Cannot clear frozen container` 警告。日志位于本机 `artifacts/p303-stone*.log` 和 `artifacts/p303-stonelab/`，窗口截图为 `artifacts/save-stone_of_*.png`。按[开发说明](../development.md)设置 Godot 控制台路径。
+
+```powershell
+dotnet test tests/managed --no-restore
+$filter = 'FullyQualifiedName~SeedTests|FullyQualifiedName~PotionTests|FullyQualifiedName~ScrollTests|FullyQualifiedName~RunestoneTests|FullyQualifiedName~AugmentationTests|FullyQualifiedName~WeaponModifierTests|FullyQualifiedName~EquipmentBonusTests|FullyQualifiedName~DartTests|FullyQualifiedName~FoodTests|FullyQualifiedName~ArmorReactionTests|FullyQualifiedName~EquipmentAndInventoryTests|FullyQualifiedName~GasTests|FullyQualifiedName~IdentificationQuickSlotsAndPersistenceV5Tests|FullyQualifiedName~KeysWellsBarricadeAndStatueTests|FullyQualifiedName~ArmorCurseTests|FullyQualifiedName~B_DisabledProductionRun|FullyQualifiedName~WarriorTests|FullyQualifiedName~ConsumableHeapTests|FullyQualifiedName~PlantsHeapsAndEntitiesTests|FullyQualifiedName~WandAndRingRulesTests|FullyQualifiedName~TrapAndEcologyTests'
+dotnet test tests/managed --no-restore -c Release --filter $filter
+New-Item -ItemType Directory -Force artifacts | Out-Null
+foreach ($id in 'stone_of_augmentation','stone_of_enchantment','stone_of_intuition','stone_of_detect_magic','stone_of_flock') {
+    @{seed=301004; depth=1; id=$id; quantity=3; terrain='Empty'; action='none'} |
+        ConvertTo-Json | Set-Content -Encoding ascii artifacts/p303-stone-case.json
+    dotnet run --project tests/sewer_lab --no-restore -- artifacts/p303-stone-case.json *> artifacts/p303-stone-case.log
+    $fixture = Join-Path (Get-Content artifacts/p303-stone-case.log -Tail 1) 'sewer.json'
+    & $godot --headless --path . --script res://tests/godot/runestone_actions_smoke.gd -- $fixture
+    & $godot --resolution 1920x1017 --rendering-method gl_compatibility --path . --script res://tests/godot/runestone_actions_smoke.gd -- $fixture --capture
+}
+```
+
+### 符石验证边界
+
+桌面操作覆盖四种背包符石和羊群，另外七种由托管与实验室覆盖。绵羊寿命在项目整数时钟结算，未对照 JVM 逐帧调度、全部怪物抗性或完整随机流。震爆已处理药瓶连锁，炸弹引信、炸弹间连锁和蜜罐留待对应条目。未运行远程 CI 或独立验收。下一批核对 12 种炸弹，之后还有 8 条其他消耗品。
+
 ## 2026-12-18 · 十二种普通卷轴与十二种异域卷轴
 
 Codex 从 dev@c4adbd2 接续实现与开发自测。3b97a62 登记本批 U 授权，1bf0aa2 接入阅读、选择、效果、存读与托管验证，0f0284d 接入桌面选取、取消和冒烟。P1-02 的 `scroll`、`exotic_scroll` 各 12 条都有开发用例。累计 95/127，整包 Ready（执行中），未独立验收。
