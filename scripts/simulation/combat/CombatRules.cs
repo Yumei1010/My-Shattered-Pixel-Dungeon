@@ -21,7 +21,7 @@ public readonly record struct AttackRoll(float Accuracy, int Min, int Max,
 
 public readonly record struct DefenseRoll(float Evasion, int DrMax,
     float Multiplier = 1, int DrMin = 0, int ArmorPenalty = 0,
-    int? WeaponDr = null, int WeaponPenalty = 0, int Guard = 0, bool HasArmor = false);
+    int? WeaponDr = null, int WeaponPenalty = 0, int Guard = 0, bool HasArmor = false, int Barkskin = 0);
 
 /// <summary>
 /// 原版命中/闪避/突袭/额外力量加成/护甲减伤与超重惩罚/升级经验曲线纯规则函数（无 Godot 依赖）。
@@ -60,7 +60,7 @@ public static class CombatRules
             return new CombatAttackOutcome(false, false, 0);
 
         // 即使没有树肤，Char.drRoll 仍会抽取 N(0,0)。
-        var dr = rng.NormalIntRange(0, 0);
+        var dr = rng.NormalIntRange(0, defense.Barkskin);
         // 闪避强化的布甲可能为 0–0，仍须保留 Hero.drRoll 的护甲抽样。
         if (defense.HasArmor || defense.DrMax > 0)
             dr += Math.Max(0, rng.NormalIntRange(defense.DrMin, defense.DrMax) - defense.ArmorPenalty);

@@ -88,8 +88,15 @@ public static class BuffRules
     /// <summary>
     /// 直接增减饱食度（正值为进食回复，负值为搜索等额外消耗，对应原版 Hunger.affectHunger）。
     /// </summary>
-    public static HungerTickResult AffectHunger(HeroHungerState hunger, float energyDelta, int maxHp)
+    public static HungerTickResult AffectHunger(HeroHungerState hunger, float energyDelta, int maxHp,
+        List<ActorBuffState>? buffs = null)
     {
+        if (energyDelta < 0 && buffs != null && GetBuff(buffs, BuffKind.WellFed) is { } fed)
+        {
+            fed.Remaining += energyDelta;
+            if (fed.IsExpired) buffs.Remove(fed);
+            return default;
+        }
         ArgumentNullException.ThrowIfNull(hunger);
         var wasHungry = hunger.Level >= HeroHungerState.HungryThreshold;
         var wasStarving = hunger.IsStarving;
@@ -233,10 +240,11 @@ public static class BuffRules
     }
 
     /// <summary>
-    /// 治疗药水净化：按原版 PotionOfHealing.cure 清除中毒与流血（不清除苛性淤泥 Ooze，淤泥需踩水洗去）。
+    /// 治疗药水净化：按原版 PotionOfHealing.cure 清除中毒、残废、流血、致盲和迟缓（不清除苛性淤泥 Ooze，淤泥需踩水洗去）。
     /// </summary>
     public static int CureByHealingPotion(List<ActorBuffState> buffs) =>
-        buffs.RemoveAll(b => b.Kind is BuffKind.Poison or BuffKind.Bleeding);
+        buffs.RemoveAll(b => b.Kind is BuffKind.Poison or BuffKind.Bleeding or BuffKind.Cripple
+            or BuffKind.Blindness or BuffKind.Slow);
 
     /// <summary>
     /// 净化药剂：清除所有有害异常状态，并赋予 20 回合气体/元素异常免疫。
@@ -317,6 +325,8 @@ public static class BuffRules
     /// </summary>
     public static float ComputeChillSpeedMultiplier(IReadOnlyList<ActorBuffState> buffs)
     {
+        // Slow 在统一行动扣时处处理，与 Chill 互斥。
+        if (HasBuff(buffs, BuffKind.Slow)) return 1f;
         var chill = GetBuff(buffs, BuffKind.Chill);
         if (chill is null)
             return 1f;
@@ -445,6 +455,12 @@ public static class BuffRules
                 return new BuffTickResult(BuffKind.Ooze, dmg, 0, false, buff.Remaining <= 0f);
             }
 
+            case BuffKind.WellFed:
+                buff.Remaining--;
+                return new BuffTickResult(buff.Kind, 0, buff.Remaining % 18 == 0 ? 1 : 0, false, buff.IsExpired);
+            case BuffKind.Barkskin:
+            case BuffKind.Slow:
+            case BuffKind.Roots:
             case BuffKind.Haste:
             case BuffKind.Invisibility:
             case BuffKind.Wayward:
@@ -477,6 +493,10 @@ public static class BuffRules
 
     public static string ToBuffKindId(BuffKind kind) => kind switch
     {
+        BuffKind.WellFed => "well_fed",
+        BuffKind.Barkskin => "barkskin",
+        BuffKind.Slow => "slow",
+        BuffKind.Roots => "roots",
         BuffKind.Wayward => "wayward",
         BuffKind.Blocking => "blocking",
         BuffKind.ConservedDamage => "conserved_damage",
@@ -512,6 +532,10 @@ public static class BuffRules
     {
         switch (id)
         {
+            case "well_fed": kind = BuffKind.WellFed; return true;
+            case "barkskin": kind = BuffKind.Barkskin; return true;
+            case "slow": kind = BuffKind.Slow; return true;
+            case "roots": kind = BuffKind.Roots; return true;
             case "wayward": kind = BuffKind.Wayward; return true;
             case "blocking": kind = BuffKind.Blocking; return true;
             case "conserved_damage": kind = BuffKind.ConservedDamage; return true;

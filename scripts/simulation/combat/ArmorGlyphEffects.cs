@@ -162,7 +162,7 @@ public static class ArmorGlyphEffects
             hero.Warrior = state with
             {
                 Barrier = Math.Min(cap, state.Barrier + gain),
-                BarrierFromGlyph = true,
+                ExternalBarrier = true,
                 Decay = 0f
             };
         return false;

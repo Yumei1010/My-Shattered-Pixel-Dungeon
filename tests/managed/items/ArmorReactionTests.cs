@@ -172,10 +172,10 @@ public sealed class ArmorReactionTests : EquipmentCommandFixture
         Assert.Equal(5f, BuffRules.GetBuff(mob.Buffs, BuffKind.Charm)!.Remaining);
         BuffRules.RecoverCharm(mob.Buffs);
         Assert.False(BuffRules.IsCharmedBy(mob.Buffs, Hero.ActorId.Value));
-        Hero.Warrior = Hero.Warrior with { BarrierFromGlyph = true, Barrier = 1, Decay = 0.96f };
+        Hero.Warrior = Hero.Warrior with { ExternalBarrier = true, Barrier = 1, Decay = 0.96f };
         WarriorRules.Tick(Hero, false, true);
         Assert.Equal(0, Hero.Warrior.Barrier);
-        Assert.False(Hero.Warrior.BarrierFromGlyph);
+        Assert.False(Hero.Warrior.ExternalBarrier);
         await Resume();
         Assert.Equal(0f, Hero.Warrior.Decay);
     }
@@ -190,13 +190,13 @@ public sealed class ArmorReactionTests : EquipmentCommandFixture
             Assert.False(ArmorGlyphEffects.TryIgnite(Hero, rng));
         var cap = (int)MathF.Floor(8f * (MathF.Pow(1.175f, 12) - 1f) + 0.5f);
         Assert.Equal(cap, Hero.Warrior.Barrier);
-        Assert.False((Hero.Warrior with { BarrierFromGlyph = false }).Valid(Hero.Level));
+        Assert.False((Hero.Warrior with { ExternalBarrier = false }).Valid(Hero.Level));
         await Resume();
         Assert.Equal(cap, Hero.Warrior.Barrier);
-        Assert.True(Hero.Warrior.BarrierFromGlyph);
+        Assert.True(Hero.Warrior.ExternalBarrier);
         Hero.Warrior = Hero.Warrior with { Cooldown = 10 };
         Assert.Equal(0, WarriorRules.Absorb(Hero, cap));
-        Assert.False(Hero.Warrior.BarrierFromGlyph);
+        Assert.False(Hero.Warrior.ExternalBarrier);
         await Resume();
         Assert.Equal(0, Hero.Warrior.Barrier);
     }

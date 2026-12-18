@@ -140,6 +140,19 @@ public sealed partial class DungeonGameplaySystem
             return (true, throwDelay, false, null, null);
         }
 
+        // 井和深渊保留整果。碎果只释放匿名药效，果块有独立的实例身份。
+        if (FoodRules.Shatters(def.Id) && floor.Terrain[hitCell] is not (TerrainType.Well or TerrainType.Chasm))
+        {
+            var potion = SeedRules.PotionInFruit(def.Id)!;
+            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
+            ShatterPotionAtCell(runId, dungeon, floor, hero, actors, potion, hitCell, rng, feedback, fruitId: def.Id);
+            var chunks = ItemInstance.Create(dungeon.AllocateItemId(runId), ItemDefinitionId.BlandfruitChunks, 1, 0, true, false);
+            PlaceLooseItem(floor, chunks, hitCell);
+            WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
+            dungeon.TouchMutation(runId);
+            return (true, throwDelay, false, null, null);
+        }
+
         // 投掷种子：在落点种下对应植物（若落点已有生物则立即触发）。
         if (def.Category == ItemCategory.Seed && PlantCatalog.TryFromSeedDefinitionId(def.Id, out var thrownPlantKind))
         {

@@ -154,7 +154,7 @@ public sealed class SewerLabTests
     [InlineData(5)]
     public async Task A_AllMappedItemsRoundTrip(int depth)
     {
-        Assert.Equal(147, ItemCatalog.All.Count);
+        Assert.Equal(180, ItemCatalog.All.Count);
         foreach (var def in ItemCatalog.All.OrderBy(d => d.Id))
         {
             var result = await Replay(new(Seed, depth, Id: def.Id, Placement: "ground"));

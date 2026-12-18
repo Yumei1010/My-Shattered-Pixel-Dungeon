@@ -782,48 +782,4 @@ public sealed partial class DungeonGameplaySystem
             mask[goalCell] = true;
         return mask;
     }
-
-    private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ConsumeMysteryMeat(
-        RunId runId,
-        DungeonModel dungeon,
-        HeroState hero,
-        int itemId,
-        IRandomStream rng,
-        List<DungeonFeedbackEvent> feedback)
-    {
-        hero.Belongings.TryConsumeOneFromBackpack(itemId, out _);
-        hero.JustMovedThroughDoor = false;
-        BuffRules.AffectHunger(hero.Hunger, HeroHungerState.RationEnergy * 0.5f, hero.MaxHp);
-
-        switch (rng.NextInt(5))
-        {
-            case 0:
-                if (!ArmorGlyphEffects.TryIgnite(hero, rng, 6f)) break;
-                dungeon.AppendLog(runId, "你吃下 _神秘生肉_——好辣！全身燃起了火焰！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, 6, "着火!"));
-                break;
-            case 1:
-                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Paralysis, 4f);
-                dungeon.AppendLog(runId, "你吃下 _神秘生肉_——四肢一阵发麻！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, 4, "麻痹!"));
-                break;
-            case 2:
-                BuffRules.ApplyPoison(hero.Buffs, 4);
-                dungeon.AppendLog(runId, "你吃下 _神秘生肉_——感觉不太妙，你中毒了！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, 4, "中毒!"));
-                break;
-            case 3:
-                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Chill, 8f);
-                dungeon.AppendLog(runId, "你吃下 _神秘生肉_——冰冷刺骨，行动变慢了。");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, 8, "寒冷!"));
-                break;
-            default:
-                dungeon.AppendLog(runId, "你吃下 _神秘生肉_，味道古怪但暂时顶饱了。");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffCleared, hero.Cell, hero.Cell, 0, "饱食恢复"));
-                break;
-        }
-
-        dungeon.TouchMutation(runId);
-        return (true, WarriorRules.Eat(hero), false, null, null);
-    }
 }

@@ -140,6 +140,8 @@ public sealed record HeroSaveDto
     public float HungerLevel { get; init; }
     public float HungerPartialDamage { get; init; }
     public float HungerPartialRegen { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BerrySeedPending { get; init; }
     public float NextBuffTickTime { get; init; } = 1.0f;
     public List<ActorBuffSaveDto> Buffs { get; init; } = [];
     public ItemInstanceSaveDto? EquippedWeapon { get; init; }

@@ -274,6 +274,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             else if (hero.Cell == floor.EntranceCell && floor.Depth > 1) kind = HeroIntentKind.AscendStairs;
         }
 
+        if (kind is HeroIntentKind.DescendStairs or HeroIntentKind.AscendStairs && BuffRules.HasBuff(hero.Buffs, BuffKind.Roots))
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "缠绕期间无法使用楼梯。");
+
         switch (kind)
         {
             case HeroIntentKind.DescendStairs:
@@ -651,6 +654,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (!canStepOn)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
 
+        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Roots))
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "你被缠绕，无法移动。");
         if (toPt.X < fromPt.X) hero.FacingLeft = true;
         else if (toPt.X > fromPt.X) hero.FacingLeft = false;
 
@@ -1145,7 +1150,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         // 原版搜索在 2 回合耗时之外额外增加 4 点饥饿度（总计 6 点）。
-        var hungerRes = BuffRules.AffectHunger(hero.Hunger, -HeroHungerState.SearchExtraHunger, hero.MaxHp);
+        var hungerRes = BuffRules.AffectHunger(hero.Hunger, -HeroHungerState.SearchExtraHunger, hero.MaxHp, hero.Buffs);
         ApplyHungerTickOutcome(runId, dungeon, hero, hungerRes, feedback);
     }
 
@@ -1341,19 +1346,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return (true, 2f, false, null, null);
         }
 
-        if (item.DefinitionId == ItemDefinitionId.Ration)
-        {
-            hero.Belongings.TryConsumeOneFromBackpack(itemId, out _);
-            hero.JustMovedThroughDoor = false;
-            BuffRules.AffectHunger(hero.Hunger, HeroHungerState.RationEnergy, hero.MaxHp);
-            dungeon.AppendLog(runId, "你吃下一份 _口粮_（耗时 3 回合），饥饿感大大缓解。");
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffCleared, hero.Cell, hero.Cell, 0, "饱食恢复"));
-            dungeon.TouchMutation(runId);
-            return (true, WarriorRules.Eat(hero), false, null, null);
-        }
-
-        if (item.DefinitionId == ItemDefinitionId.MysteryMeat)
-            return ConsumeMysteryMeat(runId, dungeon, hero, itemId, rng, feedback);
+        if (item.Definition.Category == ItemCategory.Food)
+            return ExecuteEat(runId, dungeon, floor, hero, actors, rng, item, feedback);
 
         if (item.Definition.Category == ItemCategory.Seed && PlantCatalog.TryFromSeedDefinitionId(item.DefinitionId, out var seedPlantKind))
         {
@@ -1531,6 +1525,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             if (!actors.TryGetEntry(hero.ActorId, out var entry) || !entry.Active)
                 throw new InvalidOperationException("Active hero is missing from the schedule.");
+            if (BuffRules.HasBuff(hero.Buffs, BuffKind.Slow)) cost *= 2;
             var next = ActorTimeRules.SpendConstant(entry.Time, cost);
             if (next <= entry.Time)
                 throw new InvalidOperationException("Hero action did not advance simulation time.");
@@ -1692,7 +1687,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             TickWandRechargesOneTurn(hero);
 
             // 饥饿度与饿晕扣血（Boss 封锁楼层期间按原版 LockedFloor 暂停饥饿消耗）
-            if (!floor.IsLocked)
+            if (!floor.IsLocked && !BuffRules.HasBuff(hero.Buffs, BuffKind.WellFed))
             {
                 var hungerRes = BuffRules.TickHungerOneTurn(hero.Hunger, hero.MaxHp);
                 ApplyHungerTickOutcome(runId, dungeon, hero, hungerRes, feedback);
@@ -1721,6 +1716,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     continue;
                 }
                 var bRes = BuffRules.TickBuffOneTurn(buff, floor.Depth, onWater, rng);
+                if (bRes.Healed > 0 && hero.Hp < hero.MaxHp)
+                {
+                    int healed = Math.Min(hero.MaxHp - hero.Hp, bRes.Healed);
+                    hero.Hp += healed;
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, hero.Cell, hero.Cell, healed, $"+{healed} HP"));
+                }
                 var effectiveBuffDmg = bRes.Damage;
                 if (effectiveBuffDmg > 0 && buff.Kind is BuffKind.Burning or BuffKind.Poison or BuffKind.Ooze)
                     effectiveBuffDmg = Math.Max(0, (int)MathF.Round(effectiveBuffDmg * elemResMult));
@@ -2197,7 +2198,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         return new DefenseRoll(effectiveHeroDef, hero.ArmorDrMax, CombatMultiplier(hero.Buffs),
                 DrMin: hero.ArmorDrMin, ArmorPenalty: armorDrPenalty,
                 WeaponDr: weaponDefBonus, WeaponPenalty: 2 * weaponEnc, Guard: WarriorRules.Guard(hero),
-                HasArmor: armorDef != null);
+                HasArmor: armorDef != null, Barkskin: (int)(BuffRules.GetBuff(hero.Buffs, BuffKind.Barkskin)?.Remaining ?? 0));
     }
 
     private void ResolveMobAttack(

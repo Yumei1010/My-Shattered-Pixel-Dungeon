@@ -297,10 +297,6 @@ public static class ItemCatalog
             // --- 基础容器、食物与货币 ---
             new(ItemDefinitionId.Waterskin, "水袋", "水袋", "可储存最多 20 滴露珠，每滴恢复 5% 最大生命。",
                 ItemCategory.Waterskin, false, false, true, 0, new(0, 480, 16, 14), QuickSlottable: true),
-            new(ItemDefinitionId.Ration, "口粮", "口粮", "干粮一份，食用耗时 3 回合并恢复饱食度。",
-                ItemCategory.Food, true, false, true, 0, new(80, 432, 16, 12), QuickSlottable: true),
-            new(ItemDefinitionId.MysteryMeat, "神秘生肉", "神秘生肉", "从深水食人鱼身上切下的生肉，直接食用恢复 150 饱食度但可能触发未知效果。",
-                ItemCategory.Food, true, false, true, 0, new(0, 432, 15, 11), QuickSlottable: true),
             new(ItemDefinitionId.Gold, "金币", "金币", "地牢通用货币。",
                 ItemCategory.Currency, true, false, true, 0, new(32, 16, 15, 13)),
             new(ItemDefinitionId.Dewdrop, "露珠", "露珠", "清澈的露珠，自动注入水袋或直接回血。",
@@ -345,7 +341,7 @@ public static class ItemCatalog
 
         // 镜中巨剑继承巨剑的全部战斗属性。+3 和附魔只来自金库奖励。
         var mirrorSword = list.Single(d => d.Id == ItemDefinitionId.Greatsword) with { Id = ItemDefinitionId.MirrorSword };
-        Definitions = list.Append(mirrorSword).Concat(DartRules.Definitions).Concat(ClassArmorRules.Definitions).ToDictionary(d => d.Id, StringComparer.Ordinal);
+        Definitions = list.Append(mirrorSword).Concat(FoodRules.Definitions).Concat(DartRules.Definitions).Concat(ClassArmorRules.Definitions).ToDictionary(d => d.Id, StringComparer.Ordinal);
     }
 
     public static bool TryGet(string? definitionId, out ItemDefinition definition)

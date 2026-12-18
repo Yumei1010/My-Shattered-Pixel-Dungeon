@@ -55,12 +55,13 @@ public static class WarriorRules
         item.Identified = item.CursedKnown = true;
     }
 
-    public static float Eat(HeroState hero)
+    public static float Eat(HeroState hero, bool snack = false)
     {
         int rank = hero.Warrior.Rank(HeartyMeal);
         if (rank > 0 && hero.Hp < hero.MaxHp * 0.334f)
             hero.Hp = Math.Min(hero.MaxHp, hero.Hp + 2 + 2 * rank);
-        if (hero.Warrior.Rank(IronStomach) == 0) return EquipmentRules.FoodEatTime;
+        if (hero.Warrior.Rank(IronStomach) == 0) return snack ? 1 : EquipmentRules.FoodEatTime;
+        if (snack) return 0;
         hero.Warrior = hero.Warrior with { Protection = 1 };
         return EquipmentRules.FoodEatTime - 2;
     }
@@ -71,7 +72,7 @@ public static class WarriorRules
         int rank = w.Rank(LiquidWillpower);
         if (rank == 0) return;
         int amount = (int)(factor * hero.MaxHp * (0.030f + 0.035f * rank) + 0.5f);
-        if (amount >= w.Barrier) hero.Warrior = w with { Barrier = amount, BarrierFromGlyph = false, Decay = 0 };
+        if (amount >= w.Barrier) hero.Warrior = w with { Barrier = amount, ExternalBarrier = false, Decay = 0 };
     }
 
     public static void Throw(HeroState hero, MobState? mob)
@@ -128,7 +129,7 @@ public static class WarriorRules
             {
                 Shield = w.Shield - seal,
                 Barrier = w.Barrier - barrier,
-                BarrierFromGlyph = w.BarrierFromGlyph && barrier < w.Barrier,
+                ExternalBarrier = w.ExternalBarrier && barrier < w.Barrier,
                 Decay = barrier == w.Barrier ? 0 : w.Decay,
                 InitialShield = seal == w.Shield ? 0 : w.InitialShield,
                 Peace = seal == w.Shield ? 0 : w.Peace,
@@ -173,7 +174,7 @@ public static class WarriorRules
             Peace = peace,
             Cooldown = cooldown,
             Barrier = w.Barrier - (int)decay,
-            BarrierFromGlyph = w.BarrierFromGlyph && w.Barrier > (int)decay,
+            ExternalBarrier = w.ExternalBarrier && w.Barrier > (int)decay,
             Decay = w.Barrier == (int)decay ? 0 : decay - (int)decay,
             Protection = 0,
             Anger = Math.Max(0, w.Anger - 1),

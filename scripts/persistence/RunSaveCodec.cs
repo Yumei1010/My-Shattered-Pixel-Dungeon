@@ -364,6 +364,9 @@ public static class RunSaveCodec
                 || (buff.Kind is BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
                     && heroBuffs.Any(b => b.Kind == buff.Kind)))
                 return FailValidation("Invalid hero weapon effect.");
+            if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow
+                && heroBuffs.Any(b => b.Kind == buff.Kind))
+                return FailValidation("Duplicate hero food effect.");
             heroBuffs.Add(buff);
         }
 
@@ -372,8 +375,8 @@ public static class RunSaveCodec
             return FailValidation("Armor ability does not match the hero class.");
         if (heroDto.Warrior is null || !heroDto.Warrior.Valid(heroDto.Level)
             || !heroDto.HeroClassId.Equals("warrior", StringComparison.OrdinalIgnoreCase)
-                && heroDto.Warrior != (heroDto.Warrior.BarrierFromGlyph
-                    ? new WarriorState { Barrier = heroDto.Warrior.Barrier, Decay = heroDto.Warrior.Decay, BarrierFromGlyph = true }
+                && heroDto.Warrior != (heroDto.Warrior.ExternalBarrier
+                    ? new WarriorState { Barrier = heroDto.Warrior.Barrier, Decay = heroDto.Warrior.Decay, ExternalBarrier = true }
                     : new WarriorState()))
             return FailValidation("Invalid warrior state.");
         var heroState = new HeroState
@@ -406,6 +409,7 @@ public static class RunSaveCodec
         heroState.Hunger.Level = Math.Clamp(heroDto.HungerLevel, 0f, HeroHungerState.StarvingThreshold);
         heroState.Hunger.PartialDamage = heroDto.HungerPartialDamage;
         heroState.Hunger.PartialRegen = heroDto.HungerPartialRegen;
+        heroState.Hunger.BerrySeedPending = heroDto.BerrySeedPending;
         heroState.Buffs.AddRange(heroBuffs);
         heroState.Belongings.Restore(
             equippedWeapon,
@@ -644,6 +648,8 @@ public static class RunSaveCodec
                         || (buff.Kind == BuffKind.Corruption && (mobDto.IsBoss || mobDto.IsPassiveNpc
                             || mobDto.ExpReward != 0 || mobBuffs.Any(b => b.Kind == buff.Kind))))
                         return FailValidation("Invalid mob weapon effect.");
+                    if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow)
+                        return FailValidation("Unexpected hero food effect on mob.");
                     mobBuffs.Add(buff);
                 }
 
@@ -1359,6 +1365,19 @@ public static class RunSaveCodec
         if (!float.IsFinite(dto.PercentPerTick) || dto.PercentPerTick < 0f || dto.PercentPerTick > 1f || dto.FlatPerTick < 0)
         {
             error = $"Buff '{dto.KindId}' tick parameters are invalid.";
+            return false;
+        }
+
+        if (kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow
+            && (dto.Remaining != MathF.Truncate(dto.Remaining) || dto.FlatPerTick != 0 || dto.PercentPerTick != 0 || dto.Acted
+                || dto.Remaining > (kind switch
+                {
+                    BuffKind.WellFed => HeroHungerState.StarvingThreshold,
+                    BuffKind.Barkskin => int.MaxValue / 4,
+                    _ => 10
+                })))
+        {
+            error = "Invalid food effect duration or payload.";
             return false;
         }
 

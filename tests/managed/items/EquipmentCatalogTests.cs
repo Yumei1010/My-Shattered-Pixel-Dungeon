@@ -7,14 +7,14 @@ namespace MyShatteredPixelDungeon.Tests.items;
 // 用冻结清单驱动检查，避免从已注册集合出发而漏掉整类物品。
 public sealed class EquipmentCatalogTests
 {
-    internal static JsonElement[] Entries(string section, bool secondary = false)
+    internal static JsonElement[] Entries(string section, bool secondary = false, string package = "P3-02")
     {
         using var stream = typeof(ItemCatalog).Assembly.GetManifestResourceStream("SewerLab.Catalog")!;
         using var catalog = JsonDocument.Parse(stream);
         return catalog.RootElement.GetProperty(section).EnumerateArray()
             .Where(e => secondary
-                ? e.GetProperty("secondary_p3_owners").EnumerateArray().Any(owner => owner.GetString() == "P3-02")
-                : e.GetProperty("p3_owner").GetString() == "P3-02")
+                ? e.GetProperty("secondary_p3_owners").EnumerateArray().Any(owner => owner.GetString() == package)
+                : e.GetProperty("p3_owner").GetString() == package)
             .Select(e => e.Clone()).ToArray();
     }
 

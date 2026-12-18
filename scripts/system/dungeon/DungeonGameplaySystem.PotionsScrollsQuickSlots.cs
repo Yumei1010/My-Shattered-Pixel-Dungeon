@@ -144,6 +144,16 @@ public sealed partial class DungeonGameplaySystem
         if (!wasKnown)
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, 0, potion.Definition.NameZh));
 
+        dungeon.AppendLog(runId, $"你饮下了 _{potion.Definition.NameZh}_。");
+        ApplyPotion(runId, dungeon, floor, hero, actors, rng, defId, feedback);
+        dungeon.TouchMutation(runId);
+        WarriorRules.Potion(hero);
+        return (true, EquipmentRules.PotionDrinkTime, false, null, null);
+    }
+
+    private void ApplyPotion(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        ActorModel actors, IRandomStream rng, string defId, List<DungeonFeedbackEvent> feedback, string? fruitId = null)
+    {
         switch (defId)
         {
             case ItemDefinitionId.PotionHealing:
@@ -151,38 +161,38 @@ public sealed partial class DungeonGameplaySystem
                 var cured = BuffRules.CureByHealingPotion(hero.Buffs);
                 var healTotal = BuffRules.ComputePotionHealingTotal(hero.MaxHp);
                 BuffRules.ApplyHealing(hero.Buffs, healTotal, BuffRules.PotionHealingPercentPerTick, 0);
-                var cureNote = cured > 0 ? "并清除了流血/中毒状态，" : string.Empty;
-                dungeon.AppendLog(runId, $"你喝下一瓶 _治疗药剂_，{cureNote}生命开始迅速恢复（总计约 _{healTotal}_ 点）！");
+                var cureNote = cured > 0 ? "清除了异常状态，" : string.Empty;
+                dungeon.AppendLog(runId, $"{cureNote}生命开始迅速恢复（总计约 _{healTotal}_ 点）！");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, healTotal, "持续治疗"));
                 break;
             }
             case ItemDefinitionId.PotionStrength:
                 hero.Strength++;
-                dungeon.AppendLog(runId, $"你饮下 _力量药剂_，基础力量永久提升至 _{hero.Strength}_！");
+                dungeon.AppendLog(runId, $"基础力量永久提升至 _{hero.Strength}_！");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.StrengthIncreased, hero.Cell, hero.Cell, hero.Strength, "力量 +1!"));
                 break;
 
             case ItemDefinitionId.PotionMindVision:
                 BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.MindVision, BuffRules.MindVisionDuration);
-                dungeon.AppendLog(runId, "你饮下 _灵视药剂_，你的意识穿透迷雾感应到了本层所有敌人！");
+                dungeon.AppendLog(runId, "你的意识穿透迷雾感应到了本层所有敌人！");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.MindVisionDuration, "灵视!"));
                 break;
 
             case ItemDefinitionId.PotionHaste:
                 BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Haste, BuffRules.HasteDuration);
-                dungeon.AppendLog(runId, "你饮下 _极速药剂_，脚步轻快如风（移动速度 3 倍）！");
+                dungeon.AppendLog(runId, "脚步轻快如风（移动速度 3 倍）！");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.HasteDuration, "极速!"));
                 break;
 
             case ItemDefinitionId.PotionInvisibility:
                 BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Invisibility, BuffRules.InvisibilityDuration);
-                dungeon.AppendLog(runId, "你饮下 _隐形药剂_，身形彻底融入阴影之中！");
+                dungeon.AppendLog(runId, "身形彻底融入阴影之中！");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.InvisibilityDuration, "隐形!"));
                 break;
 
             case ItemDefinitionId.PotionLevitation:
                 BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Levitation, BuffRules.LevitationDuration);
-                dungeon.AppendLog(runId, "你饮下 _浮空药剂_，双脚缓缓离地，可安然飞越地面陷阱！");
+                dungeon.AppendLog(runId, "双脚缓缓离地，可安然飞越地面陷阱！");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.LevitationDuration, "浮空!"));
                 break;
 
@@ -190,14 +200,14 @@ public sealed partial class DungeonGameplaySystem
             {
                 var cleared = BuffRules.CureByPurityPotion(hero.Buffs);
                 var note = cleared > 0 ? $"清除了 _{cleared}_ 项异常状态，" : string.Empty;
-                dungeon.AppendLog(runId, $"你饮下 _净化药剂_，{note}20 回合内免疫毒气、火焰、淤泥与麻痹！");
+                dungeon.AppendLog(runId, $"{note}20 回合内免疫毒气、火焰、淤泥与麻痹！");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffCleared, hero.Cell, hero.Cell, cleared, "净化免疫"));
                 break;
             }
             case ItemDefinitionId.PotionExperience:
             {
                 var needed = CombatRules.MaxExpForLevel(hero.Level);
-                dungeon.AppendLog(runId, $"你饮下 _经验药剂_，澎湃的战斗记忆瞬间涌入脑海（+{needed} EXP）！");
+                dungeon.AppendLog(runId, $"澎湃的战斗记忆瞬间涌入脑海（+{needed} EXP）！");
                 EarnExperience(runId, dungeon, hero, needed, feedback);
                 break;
             }
@@ -205,14 +215,10 @@ public sealed partial class DungeonGameplaySystem
             case ItemDefinitionId.PotionFrost:
             case ItemDefinitionId.PotionToxicGas:
             case ItemDefinitionId.PotionParalyticGas:
-                dungeon.AppendLog(runId, $"糟糕！那竟然是一瓶 _{potion.Definition.NameZh}_！");
-                ShatterPotionAtCell(runId, dungeon, floor, hero, actors, defId, hero.Cell, rng, feedback, alreadyLoggedIntro: true);
+                dungeon.AppendLog(runId, $"_{ItemCatalog.Get(defId).NameZh}_ 在你身边释放了！");
+                ShatterPotionAtCell(runId, dungeon, floor, hero, actors, defId, hero.Cell, rng, feedback, alreadyLoggedIntro: true, fruitId: fruitId);
                 break;
         }
-
-        dungeon.TouchMutation(runId);
-        WarriorRules.Potion(hero);
-        return (true, EquipmentRules.PotionDrinkTime, false, null, null);
     }
 
     private void ShatterPotionAtCell(
@@ -225,9 +231,9 @@ public sealed partial class DungeonGameplaySystem
         int hitCell,
         IRandomStream rng,
         List<DungeonFeedbackEvent> feedback,
-        bool alreadyLoggedIntro = false)
+        bool alreadyLoggedIntro = false, string? fruitId = null)
     {
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.PotionShattered, hero.Cell, hitCell, 0, potionDefId));
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.PotionShattered, hero.Cell, hitCell, 0, fruitId ?? potionDefId));
         TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
 
         var center = floor.Size.CellToPoint(hitCell);
@@ -236,7 +242,7 @@ public sealed partial class DungeonGameplaySystem
         switch (potionDefId)
         {
             case ItemDefinitionId.PotionLiquidFlame:
-                hero.Belongings.MarkTypeIdentified(potionDefId);
+                if (fruitId == null) hero.Belongings.MarkTypeIdentified(potionDefId);
                 for (var dy = -1; dy <= 1; dy++)
                 for (var dx = -1; dx <= 1; dx++)
                 {
@@ -268,7 +274,7 @@ public sealed partial class DungeonGameplaySystem
                 break;
 
             case ItemDefinitionId.PotionFrost:
-                hero.Belongings.MarkTypeIdentified(potionDefId);
+                if (fruitId == null) hero.Belongings.MarkTypeIdentified(potionDefId);
                 for (var dy = -1; dy <= 1; dy++)
                 for (var dx = -1; dx <= 1; dx++)
                 {
@@ -294,7 +300,7 @@ public sealed partial class DungeonGameplaySystem
                 break;
 
             case ItemDefinitionId.PotionToxicGas:
-                hero.Belongings.MarkTypeIdentified(potionDefId);
+                if (fruitId == null) hero.Belongings.MarkTypeIdentified(potionDefId);
                 var poisonDur = 4 + floor.Depth / 2;
                 for (var dy = -1; dy <= 1; dy++)
                 for (var dx = -1; dx <= 1; dx++)
@@ -316,7 +322,7 @@ public sealed partial class DungeonGameplaySystem
                 break;
 
             case ItemDefinitionId.PotionParalyticGas:
-                hero.Belongings.MarkTypeIdentified(potionDefId);
+                if (fruitId == null) hero.Belongings.MarkTypeIdentified(potionDefId);
                 for (var dy = -1; dy <= 1; dy++)
                 for (var dx = -1; dx <= 1; dx++)
                 {
@@ -337,7 +343,7 @@ public sealed partial class DungeonGameplaySystem
                 break;
 
             case ItemDefinitionId.PotionPurity:
-                hero.Belongings.MarkTypeIdentified(potionDefId);
+                if (fruitId == null) hero.Belongings.MarkTypeIdentified(potionDefId);
                 if (ChebyshevDistance(floor.Size, hitCell, hero.Cell) <= 1)
                     BuffRules.CureByPurityPotion(hero.Buffs);
                 dungeon.AppendLog(runId, "_净化药剂_ 碎裂，清澈的雾气净化了周围空气。");

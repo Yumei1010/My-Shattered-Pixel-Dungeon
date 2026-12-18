@@ -494,6 +494,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     HungerLevel = hero.Hunger.Level,
                     HungerPartialDamage = hero.Hunger.PartialDamage,
                     HungerPartialRegen = hero.Hunger.PartialRegen,
+                    BerrySeedPending = hero.Hunger.BerrySeedPending,
                     NextBuffTickTime = hero.NextBuffTickTime,
                     Buffs = hero.Buffs.Select(ToBuffDto).ToList(),
                     EquippedWeapon = hero.EquippedWeapon is { } ew ? ToItemDto(ew) : null,

@@ -61,7 +61,7 @@ public sealed partial class DungeonGameplaySystem
             case ArmorGlyphRules.Metabolism:
                 int healing = Math.Min((int)HeroHungerState.StarvingThreshold / 100, hero.MaxHp - hero.Hp);
                 if (healing <= 0 || hero.Hunger.IsStarving) return;
-                BuffRules.AffectHunger(hero.Hunger, -10 * healing, hero.MaxHp);
+                BuffRules.AffectHunger(hero.Hunger, -10 * healing, hero.MaxHp, hero.Buffs);
                 hero.Hp += healing;
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, center, center, healing, $"+{healing}"));
                 break;

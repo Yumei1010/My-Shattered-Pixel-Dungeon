@@ -43,7 +43,11 @@ public enum BuffKind
     Blocking = 25,
     ConservedDamage = 26,
     Corruption = 27,
-    Adrenaline = 28
+    Adrenaline = 28,
+    WellFed = 29,
+    Barkskin = 30,
+    Roots = 31,
+    Slow = 32
 }
 
 public enum HungerStatus
@@ -67,6 +71,7 @@ public sealed class HeroHungerState
     public float Level { get; set; }
     public float PartialDamage { get; set; }
     public float PartialRegen { get; set; }
+    public bool BerrySeedPending { get; set; }
 
     public bool IsHungry => Level >= HungryThreshold && Level < StarvingThreshold;
     public bool IsStarving => Level >= StarvingThreshold;
@@ -98,6 +103,10 @@ public sealed class ActorBuffState
 
     public string NameZh => Kind switch
     {
+        BuffKind.WellFed => "饱腹",
+        BuffKind.Barkskin => "树肤",
+        BuffKind.Roots => "缠绕",
+        BuffKind.Slow => "迟缓",
         BuffKind.Wayward => "妄为",
         BuffKind.Blocking => "招架",
         BuffKind.ConservedDamage => "恒动",
