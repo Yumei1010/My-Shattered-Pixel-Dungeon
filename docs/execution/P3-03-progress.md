@@ -1,5 +1,58 @@
 # P3-03 消耗品与环境 · 开发记录
 
+## 2026-12-18 · 十二种普通药剂与十二种异域药剂
+
+Codex 从 dev@7b1f230 接续实现与开发自测。7b1b093 登记本批 U 授权，49755bd 接入物品、结算、存读和托管验证，9e2b8bf 接入药剂桌面选取与冒烟。本批覆盖 P1-02 的 12 条 `potion` 与 12 条 `exotic_potion`。累计 71/127，整包 Ready（执行中），待独立复核。
+
+### P3-03-A · 药剂配对与效果
+
+[配对表](../../scripts/world/items/PotionRules.cs)将异域药剂映射到普通药剂的鉴定键，标签和知识共享，图块换行，物品实例、堆叠、快捷槽和效果独立。保留 12 个普通药剂外观键、36 项图鉴和普通生成池。依据见[来源记录](../provenance.md#p3-03-消耗品与环境)。[药剂测试](../../tests/managed/items/PotionTests.cs)分别比对两组清单，逐个执行饮用与可见格投掷、保存、重建架构和读档。下表时长为施加时长，常规动作耗时 1，整数时钟结算后读档可能已递减。
+
+| 普通药剂及作用 | 异域药剂及作用 |
+| --- | --- |
+| 力量，基础力量 +1 | 肌肉记忆，选一件武器、投掷武器或护甲，力量需求永久 -2，不可重复 |
+| 治疗，按生命上限 80% 加 14 分期治疗并清除指定减益 | 奥术护盾，生命上限 60% 加 10 的屏障，保留更高值 |
+| 灵视，感应敌人 20 回合 | 魔能透视，半径 12、50 回合，解除并免疫失明 |
+| 冰霜，九宫格寒气 10，逐步累积寒意至冰冻 | 极速冰冻，九宫格瞬冻 10，水中 30，非飞行目标缠绕 10 |
+| 液火，九宫格火焰 2，向四邻可燃物蔓延 | 火龙吐息，方向、6 格、60 度，致残 5 并引燃 |
+| 毒气，落点 1000，扩散伤害 | 腐蚀酸雾，九宫格每格 25，腐蚀续期及递增伤害 |
+| 极速，移动速度三倍 20 回合 | 精力回复，移动速度提高 50% 持续 100 回合 |
+| 隐形，20 回合 | 暗夜迷雾，九宫格每格 180，遮挡敌方视线 |
+| 浮空，饮用 20 回合，投掷产生 1000 眩晕气体 | 暴风骤雨，九宫格每格 120，跳过落点压格，淹没陷阱并灭火 |
+| 麻痹，落点 1000，扩散麻痹 | 大地护甲，初始 2 加等级整除 3，每 50 回合衰减一层 |
+| 净化，饮用获得 20 回合气体免疫，投掷驱散附近环境效果 | 全面净化，清除负面状态、恢复饱食度、保护 5 回合，投空不鉴定 |
+| 经验，获得当前升级所需的整级经验 | 神意启发，四阶各限一次，各加 2 点，按天赋开放条件生效 |
+
+### P3-03-B · 选择、连锁与续局
+
+- [业务选择](../../scripts/system/dungeon/DungeonGameplaySystem.ExoticPotions.cs)与[桌面入口](../../scripts/ui/spd/DungeonPage.Potions.cs)共用目标规则。已知药剂确认前取消不消耗物品或时间。首次饮用未知合剂先鉴定、扣一瓶，记录来源和待选类型，不推进时间。只接受对应的 `ResolvePotion`，完成后拒绝重放。放弃已用的肌肉记忆和火龙吐息耗时 1，神意启发必须选阶层。覆盖最后一瓶、中途续局、错 ID、重复精通、无效方向和非法阶层。
+- [火冻](../../scripts/system/dungeon/DungeonGameplaySystem.Environment.cs)与[气体](../../scripts/system/dungeon/DungeonGameplaySystem.Gas.cs)按楼层保存稀疏格。新增字段为空或为默认值时省略。核对越界、非法浓度、状态负载、待选物品身份、启发掩码、非战士屏障、长时腐蚀、净化抗性和透明视野。普通冰霜首次冻结若打碎净化药剂，会清除尚未遍历的寒气格。
+- 开发回归曾有两例跨层液火未立即烧掉高草，以及一例寒气反复唤醒已催眠怪物。恢复落地地形反应并限制首次受寒时唤醒。保留原测试，最终全量通过。
+- 实验室以 301004、第一层、Empty、数量 2 对每个 ID 各执行一次 use 和 throw，48 组退出 0。核对 sewer.json 中的动作耗时、实例数量和三种首次待选。固定落点 868 与英雄 908 相邻，极速冰冻两条路径均会冻碎另一瓶。CLI 的三种待选后续由托管和桌面测试覆盖。
+
+### 药剂验证复现
+
+按[开发说明](../development.md)设置 Godot 控制台路径。Debug 全量 1580、Release 专项 410 通过，无跳过。Godot 导入、已有三项无头回归和[药剂鼠标操作](../../tests/godot/potion_actions_smoke.gd)三种样本的无头与窗口版均退出 0。专项检查鉴定、选取、第二瓶取消、存档结果与继续游戏，退出有既有的 `Cannot clear frozen container` 警告。日志在本机 `artifacts/p303-pot*.log`、`artifacts/p303-potlab/`，窗口截图在 `artifacts/save-potion*.png`。
+
+```powershell
+dotnet test tests/managed --no-restore
+$filter = 'FullyQualifiedName~SeedTests|FullyQualifiedName~PotionTests|FullyQualifiedName~EquipmentBonusTests|FullyQualifiedName~DartTests|FullyQualifiedName~FoodTests|FullyQualifiedName~ArmorReactionTests|FullyQualifiedName~EquipmentAndInventoryTests|FullyQualifiedName~GasTests|FullyQualifiedName~IdentificationQuickSlotsAndPersistenceV5Tests|FullyQualifiedName~KeysWellsBarricadeAndStatueTests|FullyQualifiedName~ArmorCurseTests|FullyQualifiedName~B_DisabledProductionRun|FullyQualifiedName~WarriorTests|FullyQualifiedName~ConsumableHeapTests|FullyQualifiedName~PlantsHeapsAndEntitiesTests|FullyQualifiedName~WandAndRingRulesTests|FullyQualifiedName~TrapAndEcologyTests'
+dotnet test tests/managed --no-restore -c Release --filter $filter
+New-Item -ItemType Directory -Force artifacts | Out-Null
+foreach ($id in 'potion_of_mastery','potion_of_dragons_breath','potion_of_divine_inspiration') {
+    @{seed=301004; depth=1; id=$id; quantity=3; terrain='Empty'; action='none'} |
+        ConvertTo-Json | Set-Content -Encoding utf8 artifacts/p303-pot-case.json
+    dotnet run --project tests/sewer_lab --no-restore -- artifacts/p303-pot-case.json *> artifacts/p303-pot-case.log
+    $fixture = Join-Path (Get-Content artifacts/p303-pot-case.log -Tail 1) 'sewer.json'
+    & $godot --headless --path . --script res://tests/godot/potion_actions_smoke.gd -- $fixture
+    & $godot --resolution 1920x1017 --rendering-method gl_compatibility --path . --script res://tests/godot/potion_actions_smoke.gd -- $fixture --capture
+}
+```
+
+### 药剂验证边界
+
+正式生成池与炼金配方未改。神意启发保存四阶标记，当前仅有前两阶战士天赋训练。吐息沿用项目阴影投射计算扇形遮挡，未逐格比对 Java ConeAOE。火冻、气体和抗性按项目整数时钟与现有角色能力结算。未覆盖完整生态、额外场效动画、历史客户端迁移、整局 JVM 随机对照或远程 CI。桌面仅实操上述三类选取。
+
 ## 2026-12-18 · 十二种种子
 
 基线 dev@e7f1aec。Codex 继续实现与自测。业务、存读和托管用例 364ed5f，授权范围 388a714，桌面与验证 5048253。I/D 及本包必要的 S，U 仅限本批种植、投掷、踩踏和对应验证。未改正式生成。合计 35 条食物和 12 条种子已有逐项开发证据，整包仍为 Ready（执行中）。
