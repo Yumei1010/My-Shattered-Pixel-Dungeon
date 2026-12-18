@@ -132,6 +132,8 @@ public partial class DungeonPage
             yield return new("Unequip", "取下", () => DispatchHeroIntent(intent), Enabled: movable && hero.Backpack.Length < hero.BackpackCapacity);
         else if (item.Equippable)
             yield return new("Equip", "装备", () => DispatchHeroIntent(HeroIntent.Equip(id)));
+        else if (item.CanShoot)
+            yield return new("Shoot", "射击", () => EnterBowAimingMode(item), true);
         else if (item.IsWand)
             yield return new("Zap", "施放", () => EnterWandAimingMode(item), true);
         else if (item.Category is ItemCategory.Food or ItemCategory.Potion or ItemCategory.Scroll)

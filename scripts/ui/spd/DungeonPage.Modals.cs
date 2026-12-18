@@ -193,7 +193,7 @@ public partial class DungeonPage
             foreach (var item in hero.Backpack)
             {
                 var captured = item;
-                var primaryText = captured.Equippable
+                var primaryText = captured.CanShoot ? "射击" : captured.Equippable
                     ? "装备"
                     : (captured.IsWand
                         ? "施放"
@@ -208,10 +208,10 @@ public partial class DungeonPage
                     : (captured.Level > 0 ? new Color(0.56f, 0.96f, 0.62f, 1f) : SpdUiAtlas.BodyWhite);
 
                 var slotTag = captured.BoundQuickSlot >= 0 ? $" [槽{captured.BoundQuickSlot + 1}]" : string.Empty;
-                var extraBtnText = captured.Category == ItemCategory.Potion
+                var extraBtnText = captured.CanShoot ? "扔出" : captured.Category == ItemCategory.Potion
                     ? (captured.DefaultThrowAction ? "饮用" : "投掷")
                     : null;
-                Action? extraAction = captured.Category == ItemCategory.Potion
+                Action? extraAction = captured.CanShoot || captured.Category == ItemCategory.Potion
                     ? () =>
                     {
                         modal.Close();
@@ -244,6 +244,8 @@ public partial class DungeonPage
                         modal.Close();
                         if (captured.Equippable)
                             DispatchHeroIntent(HeroIntent.Equip(captured.ItemId));
+                        else if (captured.CanShoot)
+                            EnterBowAimingMode(captured);
                         else if (captured.IsWand)
                             EnterWandAimingMode(captured);
                         else if (captured.DefaultThrowAction)

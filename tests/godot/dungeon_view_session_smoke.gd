@@ -437,8 +437,10 @@ func _verify_fv04_lifecycle_and_new_run(
 	# FV-04D: 结束 Run 1 并启动真实 Run 2，旧 Run 1 回调（含更高版本号及后台线程投递）不得污染 Run 2。
 	if not await _end_run_from_page(live_page):
 		return false
-	var page_run2 := await _start_real_run("20260402")
+	var page_run2 := await _start_real_run("20260402", "huntress")
 	if page_run2 == null:
+		return false
+	if not await _check_bow_aim(page_run2):
 		return false
 	var run2_id := str(page_run2.get("ActiveRunIdText"))
 	if run2_id.is_empty() or run2_id == run1_id:
@@ -510,7 +512,68 @@ func _verify_fv04_lifecycle_and_new_run(
 	return true
 
 
-func _start_real_run(seed_text: String) -> Node:
+func _check_bow_aim(page: Node) -> bool:
+	var turn := int(page.get("LiveTurnCount"))
+	var slot := _find_button(page, "QuickSlotButton_1")
+	var bag := _find_button(page, "Items0")
+	if not slot or not bag:
+		return false
+	var cell := int(page.get("LiveHeroCell"))
+	slot.emit_signal("pressed")
+	if not _assert_eq("bow quick aim", page.get("IsAimingMode"), true):
+		return false
+	slot.emit_signal("pressed")
+	if not _assert_eq("bow quick cancel", page.get("IsAimingMode"), false):
+		return false
+	bag.emit_signal("pressed")
+	await _wait_frames(3)
+	if not _find_button(page, "ActionThrow") or not _find_button(page, "ActionShoot"):
+		return false
+	_find_button(page, "ActionShoot").emit_signal("pressed")
+	await _wait_frames(3)
+	if not _assert_eq("bow bag aim", page.get("IsAimingMode"), true):
+		return false
+	page.call("OnCanvasCellClicked", cell)
+	if not _assert_eq("bow self cancel", page.get("IsAimingMode"), false):
+		return false
+	if not _assert_eq("bow cancel has no time cost", page.get("LiveTurnCount"), turn):
+		return false
+	for source in ["quick", "bag"]:
+		if source == "quick":
+			slot.emit_signal("pressed")
+		else:
+			bag.emit_signal("pressed")
+			await _wait_frames(3)
+			_find_button(page, "ActionShoot").emit_signal("pressed")
+			await _wait_frames(3)
+		page.call("OnCanvasCellClicked", cell + 1)
+		for _i in range(180):
+			await process_frame
+			if int(page.get("LiveTurnCount")) > turn and not bool(page.get("HasPendingIntentRequest")):
+				break
+		turn += 1
+		if not _assert_eq("bow " + source + " fires once", page.get("LiveTurnCount"), turn):
+			return false
+		if not _assert_eq("bow " + source + " stays bound", page.call("LiveQuickSlotDefinitionAt", 0), "spirit_bow"):
+			return false
+	bag.emit_signal("pressed")
+	await _wait_frames(3)
+	_find_button(page, "ActionThrow").emit_signal("pressed")
+	await _wait_frames(3)
+	page.call("OnCanvasCellClicked", cell + 1)
+	for _i in range(180):
+		await process_frame
+		if int(page.get("LiveTurnCount")) > turn and not bool(page.get("HasPendingIntentRequest")):
+			break
+	if not _assert_eq("bow explicit throw", page.get("LiveTurnCount"), turn + 1):
+		return false
+	if not _assert_eq("bow throw removes binding", page.call("LiveQuickSlotDefinitionAt", 0), ""):
+		return false
+	print("P3-02 bow quick slot, inventory, cancel, retained binding and explicit throw passed")
+	return true
+
+
+func _start_real_run(seed_text: String, hero_id := "warrior") -> Node:
 	var err := change_scene_to_file(TITLE_SCENE_PATH)
 	if err != OK:
 		_fail("Failed to load TitlePage: err=%d" % err)
@@ -530,7 +593,7 @@ func _start_real_run(seed_text: String) -> Node:
 		return null
 	await _wait_frames(5)
 
-	_find_button(hero_page, "HeroBtn_warrior").emit_signal("pressed")
+	_find_button(hero_page, "HeroBtn_" + hero_id).emit_signal("pressed")
 	await _wait_frames(1)
 	_find_button(hero_page, "OptionsButton").emit_signal("pressed")
 	await _wait_frames(2)

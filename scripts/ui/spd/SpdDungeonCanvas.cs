@@ -65,6 +65,7 @@ public sealed partial class SpdDungeonCanvas : Control
     private int? _hoveredCell;
     private bool _isAiming;
     private bool _aimIsWand;
+    private int _projectingRange;
     private BallisticaFlags _aimCollisionFlags = BallisticaFlags.Projectile;
 
     private sealed class WandBeamEffect
@@ -103,11 +104,12 @@ public sealed partial class SpdDungeonCanvas : Control
     public int TileZoom => _tileZoom;
     public bool IsAiming => _isAiming;
 
-    public void SetAimingMode(bool aiming, BallisticaFlags collisionFlags = BallisticaFlags.Projectile, bool isWand = false)
+    public void SetAimingMode(bool aiming, BallisticaFlags collisionFlags = BallisticaFlags.Projectile, bool isWand = false, int projectingRange = 0)
     {
         _isAiming = aiming;
         _aimCollisionFlags = aiming ? collisionFlags : BallisticaFlags.Projectile;
         _aimIsWand = aiming && isWand;
+        _projectingRange = aiming ? projectingRange : 0;
         MouseDefaultCursorShape = aiming ? CursorShape.Cross : CursorShape.Arrow;
         QueueRedraw();
     }
@@ -546,7 +548,10 @@ public sealed partial class SpdDungeonCanvas : Control
                 if (snap.Size.ContainsCell(m.Cell))
                     occupied[m.Cell] = true;
 
-            var trace = Ballistica.Cast(snap.Size, terrainSpan, occupied, snap.Hero.Cell, aimCell, _aimCollisionFlags);
+            var aimFlags = _projectingRange == 0 ? _aimCollisionFlags : WeaponModifierRules.ProjectileFlags(
+                _projectingRange, snap.Size.ChebyshevDistance(snap.Hero.Cell, aimCell), occupied[aimCell],
+                TerrainRules.GetCellFlags(snap.Size, terrainSpan[aimCell], aimCell));
+            var trace = Ballistica.Cast(snap.Size, terrainSpan, occupied, snap.Hero.Cell, aimCell, aimFlags);
             var hitMob = snap.VisibleMobs.Any(m => m.Cell == trace.CollisionPos);
             var lineCol = _aimIsWand
                 ? (hitMob ? new Color(1.0f, 0.48f, 0.92f, 0.90f) : new Color(0.56f, 0.78f, 1.0f, 0.85f))
@@ -740,10 +745,12 @@ public sealed partial class SpdDungeonCanvas : Control
             var worldPos = proj.FromWorld.Lerp(proj.ToWorld, t);
             var screenPos = origin + worldPos * _tileZoom;
             var lookupId = proj.DefinitionId is "dart" or "poison_dart" ? ItemDefinitionId.Dart : proj.DefinitionId;
-            var rect = ItemCatalog.TryGet(lookupId, out var pDef) ? pDef.SpriteRect : new ItemSpriteRect(48, 144, 12, 10);
+            var arrow = lookupId == SpiritBowRules.Arrow;
+            var rect = arrow ? new ItemSpriteRect(128, 16, 11, 11)
+                : ItemCatalog.TryGet(lookupId, out var pDef) ? pDef.SpriteRect : new ItemSpriteRect(48, 144, 12, 10);
             var drawW = rect.Width * (_tileZoom * 0.85f);
             var drawH = rect.Height * (_tileZoom * 0.85f);
-            var angle = (proj.ToWorld - proj.FromWorld).Angle() + MathF.PI * 0.25f + t * MathF.PI * 2f;
+            var angle = (proj.ToWorld - proj.FromWorld).Angle() + MathF.PI * 0.25f + (arrow ? 0 : t * MathF.PI * 2f);
             var projTint = proj.DefinitionId == "poison_dart" ? new Color(0.55f, 1.0f, 0.55f, 1f) : Colors.White;
             DrawSetTransform(screenPos, angle, Vector2.One);
             DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, new Rect2(-drawW * 0.5f, -drawH * 0.5f, drawW, drawH), new Rect2(rect.X, rect.Y, rect.Width, rect.Height), projTint);

@@ -90,7 +90,7 @@ public partial class DungeonPage : Control
     private float _autoWalkCooldown;
     private int _lastHeroHp = -1;
     private int? _aimingItemId;
-    private bool _aimingIsWand;
+    private HeroIntentKind _aimingAction = HeroIntentKind.ThrowItem;
     private BallisticaFlags _aimingCollisionFlags = BallisticaFlags.Projectile;
 
     // 仅供自动化冒烟测试读取当前视图快照呈现状态的只读查询（不访问任何业务 Model）。
@@ -175,7 +175,7 @@ public partial class DungeonPage : Control
     internal void SetAimingForVerification(int itemId)
     {
         _aimingItemId = itemId;
-        _aimingIsWand = false;
+        _aimingAction = HeroIntentKind.ThrowItem;
         if (IsInstanceValid(_aimBannerPanel))
             _aimBannerPanel.Visible = true;
         if (IsInstanceValid(_dungeonCanvas))
@@ -607,7 +607,7 @@ public partial class DungeonPage : Control
 
         if (_aimingItemId is { } aimingItemId)
         {
-            var isWand = _aimingIsWand;
+            var action = _aimingAction;
             if (targetCell == snap.Hero.Cell)
             {
                 CancelAimingMode();
@@ -615,9 +615,13 @@ public partial class DungeonPage : Control
             }
 
             CancelAimingMode();
-            DispatchHeroIntent(isWand
-                ? HeroIntent.Zap(aimingItemId, targetCell)
-                : HeroIntent.Throw(aimingItemId, targetCell));
+            DispatchHeroIntent(action switch
+            {
+                HeroIntentKind.Shoot => HeroIntent.Shoot(aimingItemId, targetCell),
+                HeroIntentKind.ZapWand => HeroIntent.Zap(aimingItemId, targetCell),
+                HeroIntentKind.ThrowItem => HeroIntent.Throw(aimingItemId, targetCell),
+                _ => throw new InvalidOperationException("Invalid aiming action.")
+            });
             return;
         }
 
@@ -689,32 +693,33 @@ public partial class DungeonPage : Control
         _autoWalkCooldown = 0f;
     }
 
-    private void EnterThrowAimingMode(ItemSnapshot item)
+    private void EnterThrowAimingMode(ItemSnapshot item) => EnterAimingMode(item, HeroIntentKind.ThrowItem);
+    private void EnterWandAimingMode(ItemSnapshot item) => EnterAimingMode(item, HeroIntentKind.ZapWand);
+    private void EnterBowAimingMode(ItemSnapshot item) => EnterAimingMode(item, HeroIntentKind.Shoot);
+
+    private void EnterAimingMode(ItemSnapshot item, HeroIntentKind action)
     {
         CancelAutoWalk();
         _aimingItemId = item.ItemId;
-        _aimingIsWand = false;
-        _aimingCollisionFlags = BallisticaFlags.Projectile;
-        _aimBannerLabel.Text = $"投掷瞄准：{item.DisplayNameZh} — 点击目标格投掷（右键 / Esc 取消）";
+        _aimingAction = action;
+        bool wand = action == HeroIntentKind.ZapWand;
+        _aimingCollisionFlags = wand ? item.AimCollisionFlags : BallisticaFlags.Projectile;
+        var verb = action switch
+        {
+            HeroIntentKind.Shoot => "射击",
+            HeroIntentKind.ZapWand => "施放",
+            _ => "投掷"
+        };
+        _aimBannerLabel.Text = $"{item.DisplayNameZh} · 点击目标格{verb}（右键 / Esc 取消）";
         _aimBannerPanel.Visible = true;
-        _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: false);
-    }
-
-    private void EnterWandAimingMode(ItemSnapshot wand)
-    {
-        CancelAutoWalk();
-        _aimingItemId = wand.ItemId;
-        _aimingIsWand = true;
-        _aimingCollisionFlags = wand.AimCollisionFlags;
-        _aimBannerLabel.Text = $"法杖施放：{wand.DisplayNameZh} — 点击目标格施放魔弹（右键 / Esc 取消）";
-        _aimBannerPanel.Visible = true;
-        _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: true);
+        _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: wand,
+            projectingRange: action == HeroIntentKind.Shoot ? item.ProjectingRange : 0);
     }
 
     private void CancelAimingMode()
     {
         _aimingItemId = null;
-        _aimingIsWand = false;
+        _aimingAction = HeroIntentKind.ThrowItem;
         _aimingCollisionFlags = BallisticaFlags.Projectile;
         if (IsInstanceValid(_aimBannerPanel))
             _aimBannerPanel.Visible = false;
@@ -736,6 +741,12 @@ public partial class DungeonPage : Control
         if (hero.Backpack.FirstOrDefault(i => i.IsWand) is { } wand)
         {
             EnterWandAimingMode(wand);
+            return;
+        }
+
+        if (hero.Backpack.FirstOrDefault(i => i.CanShoot) is { } bow)
+        {
+            EnterBowAimingMode(bow);
             return;
         }
 
@@ -782,6 +793,8 @@ public partial class DungeonPage : Control
                 }
                 if (slot.IsWand)
                     EnterWandAimingMode(item);
+                else if (item.CanShoot)
+                    EnterBowAimingMode(item);
                 else if (slot.RequiresAim)
                     EnterThrowAimingMode(item);
                 else if (slot.RequiresItemTarget)
@@ -1158,7 +1171,7 @@ public partial class DungeonPage : Control
                     ? new Color(0.60f, 0.90f, 1.0f, 1f)
                     : (slot.Available ? Colors.White : SpdUiAtlas.DimGrey);
                 badge.AddThemeColorOverride("font_color", badgeColor);
-                var actionHint = slot.IsWand
+                var actionHint = slot.DefinitionId == ItemDefinitionId.SpiritBow ? "射击瞄准" : slot.IsWand
                     ? "施放"
                     : (slot.RequiresAim ? "投掷瞄准" : (slot.RequiresItemTarget ? "选择目标" : "使用"));
                 btn.TooltipText = $"快捷槽 {i + 1}：{slot.DisplayNameZh}（快捷键 {i + 1} {actionHint} · 右键改绑）";
