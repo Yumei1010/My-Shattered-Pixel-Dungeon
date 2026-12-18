@@ -2825,7 +2825,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
             if (HeroKeyRingState.TryFromDefinitionId(item.DefinitionId, out var keyKind))
             {
-                hero.KeyRing.AddKey(floor.Depth, keyKind, item.Quantity);
+                if (!hero.KeyRing.AddKey(floor.Depth, keyKind, item.Quantity)) continue;
                 TrimExcessKeys(floor, hero);
                 var keyName = ItemCatalog.Get(item.DefinitionId).NameZh;
                 dungeon.AppendLog(runId, $"拾取了本层的 _{keyName}_（已挂入钥匙环，不占背包）。");
@@ -2843,6 +2843,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     feedback.Add(new(DungeonFeedbackKind.ItemPickedUp, cell, cell, 1, ItemCatalog.Get(item.DefinitionId).NameZh));
                     break;
                 case ItemDefinitionId.Gold:
+                    if (hero.Gold > int.MaxValue - item.Quantity) continue;
                     hero.Gold += item.Quantity;
                     dungeon.AppendLog(runId, $"拾取了 _{item.Quantity}_ 枚金币。");
                     feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, $"+{item.Quantity}G"));

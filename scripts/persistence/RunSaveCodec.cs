@@ -480,7 +480,8 @@ public static partial class RunSaveCodec
             {
                 if (deposit.Equipped[i] is not { } equipment) continue;
                 if (!TryValidateItemInstance(equipment, seenItemIds, ref maxItemId, out var it, out _) ||
-                    it!.Definition.Category != slots[i] || it.Quantity != 1)
+                    it!.Definition.Category != slots[i] || it.Quantity != 1 ||
+                    slots[i] == ItemCategory.Artifact && (it.Artifact == null || !it.Identified || !it.CursedKnown))
                     return FailValidation("Invalid equipment in vault deposit.");
                 gear[i] = it;
                 if (it.Artifact != null || it.ImbuedWandId != null) live.Add(it.ItemId, it);
@@ -498,18 +499,20 @@ public static partial class RunSaveCodec
             var stored = new HeroBelongingsState();
             stored.Restore(gear[0], gear[1], pack, identifiedTypes, gear[2], gear[3], potionLabels, scrollLabels, ringLabels,
                 bindings, deposit.MissileUpgrades, gear[4], gear[5], deposit.ArtifactIds);
-            if (!ValidMissileSets(stored, [], doc.Dungeon.NextItemId, seenItemIds) ||
-                stored.EnumerateAllOwned().Any(i => i.DefinitionId == ItemDefinitionId.EscapeCrystal ||
-                    i.Artifact != null && deposit.ArtifactIds.GetValueOrDefault(i.DefinitionId) != i.ItemId))
+            if (stored.CountByDefinition(ItemDefinitionId.EscapeCrystal) != 0 ||
+                stored.ArtifactIds.Values.Intersect(heroState.Belongings.ArtifactIds.Values).Any())
                 return FailValidation("Invalid reserved equipment.");
             heroState.Deposit = new(stored, deposit.Gold, deposit.Energy);
         }
 
         var restoredKeys = new List<(int Depth, KeyKind Kind, int Count)>(heroDto.Keys.Count);
+        var keyEntries = new HashSet<(int Depth, KeyKind Kind)>();
         foreach (var kDto in heroDto.Keys)
         {
             if (kDto.Depth < 1 || kDto.Count <= 0 || !HeroKeyRingState.TryParseKeyKindId(kDto.KindId, out var keyKind))
                 return FailValidation($"Hero key entry (depth={kDto.Depth}, kind='{kDto.KindId}', count={kDto.Count}) is invalid.");
+            if (!keyEntries.Add((kDto.Depth, keyKind)))
+                return FailValidation("Duplicate key entry for the same floor and key type.");
             restoredKeys.Add((kDto.Depth, keyKind, kDto.Count));
         }
         heroState.KeyRing.Restore(restoredKeys);
@@ -1065,13 +1068,16 @@ public static partial class RunSaveCodec
             heroState.Belongings.CountByDefinition(ItemDefinitionId.Amulet) +
                 floorsBuilder.Sum(f => RecoverableCount(f, ItemDefinitionId.Amulet)) != 1)
             return FailValidation("Missing or duplicate ascension amulet.");
+        if (heroState.Quests.WandDelivered && !floorsBuilder.Any(f => f.Wandmaker != null) ||
+            floorsBuilder.Count(f => f.SmithPickaxe != null) != (heroState.Quests.SmithFavor == null ? 0 : 1))
+            return FailValidation("Missing or inconsistent quest completion evidence.");
         if (heroState.Quests.MirrorUsed && heroState.Quests.VaultScore == null &&
             (heroState.Deposit == null || currentFloorRuntime.Vault?.Mirror == null))
             return FailValidation("Missing active vault mirror.");
         if (heroState.Deposit != null && (currentFloorRuntime.Vault is not { } vault ||
             heroState.Belongings.CountByDefinition(ItemDefinitionId.EscapeCrystal) +
                 RecoverableCount(currentFloorRuntime, ItemDefinitionId.EscapeCrystal) != 1 ||
-            !floorsBuilder.Any(f => f.Depth == currentFloorId.Depth && f.FloorId.Branch == 0 && f.Size.IsInteriorCell(vault.ReturnCell))))
+            !floorsBuilder.Any(f => f.Depth == currentFloorId.Depth && vault.CanReturnTo(f))))
             return FailValidation("Missing vault return point.");
         if (heroState.Trinkets.Pending is { } shot && !currentFloorRuntime.Size.IsInteriorCell(shot.Cell))
             return FailValidation("Invalid censer target.");
@@ -1102,10 +1108,25 @@ public static partial class RunSaveCodec
              || BuffRules.IsParalyzed(heroBuffs)))
             return FailValidation("Invalid pending potion choice.");
 
-        if (!ValidArtifacts(heroState, floorsBuilder, currentFloorRuntime, doc.Dungeon.NextItemId, seenItemIds))
-            return FailValidation("Invalid artifact ownership, references or pending action.");
-        if (!ValidMissileSets(heroState.Belongings, floorsBuilder, doc.Dungeon.NextItemId, seenItemIds))
-            return FailValidation("Invalid missile set identity, quantity or upgrade history.");
+        if (heroState.AlchemyEnergy < 0 || heroState.ToolkitId != 0 && (heroState.PendingPotion != null || heroState.PendingScroll != null ||
+            heroState.PendingResurrection || heroState.MagicImmune ||
+            heroState.Belongings.Artifact(ItemDefinitionId.AlchemistsToolkit) is not { Cursed: false, Artifact.Timer: 0 } toolkit ||
+            heroState.ToolkitId != toolkit.ItemId))
+            return FailValidation("Invalid alchemy energy or toolkit action.");
+
+        // 金库内外可各有同种神器，但所有实例和保留编号仍受全局唯一性约束。
+        bool ValidGear(HeroBelongingsState bag, IEnumerable<FloorRuntimeState> floors, FloorRuntimeState active) =>
+            ValidArtifacts(bag, floors, active, doc.Dungeon.NextItemId, seenItemIds) &&
+            ValidMissileSets(bag, floors, doc.Dungeon.NextItemId, seenItemIds);
+        if (heroState.Deposit is { } reserved)
+        {
+            var city = floorsBuilder.Single(f => f.Depth == currentFloorId.Depth && f.FloorId.Branch == 0);
+            if (!ValidGear(reserved.Gear, floorsBuilder.Where(f => f != currentFloorRuntime), city) ||
+                !ValidGear(heroState.Belongings, [currentFloorRuntime], currentFloorRuntime))
+                return FailValidation("Invalid gear ownership in vault or deposit.");
+        }
+        else if (!ValidGear(heroState.Belongings, floorsBuilder, currentFloorRuntime))
+            return FailValidation("Invalid artifact or missile ownership, references or upgrade history.");
 
         // 5. 校验 ActorModel 调度队列与身份一致性（SAVE-04）
         if (doc.Actors.NextActorIdValue <= maxActorId)

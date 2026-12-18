@@ -40,6 +40,10 @@ public sealed record VaultSite(int Door, bool Open, float Exploration, float? El
         && size.IsInteriorCell(Door) && (Mirror == null || size.IsInteriorCell(Mirror.Value) && Mirror != Door) && Exploration is >= 0 and <= 1 &&
         (ElementalHealth == null || ElementalHealth is >= 0 and <= 1) && ReturnCell >= 0;
 
+    public bool CanReturnTo(FloorRuntimeState city) => city.FloorId.Branch == 0 && city.Size.IsInteriorCell(ReturnCell) &&
+        (city.GetCachedFlags()[ReturnCell] & TerrainFlags.Passable) != 0 &&
+        !city.Mobs.Values.Any(m => m.IsAlive && m.Cell == ReturnCell);
+
     public static bool CanKeep(int score, ItemInstance item)
     {
         if (score < 250) return false;
@@ -48,7 +52,8 @@ public sealed record VaultSite(int Door, bool Open, float Exploration, float? El
         if (def.IsUniqueWeapon || def.Category is ItemCategory.Crown or ItemCategory.Bag or ItemCategory.Key
             or ItemCategory.Seal or ItemCategory.SpiritBow or ItemCategory.Trinket or ItemCategory.Catalyst
             || def.Category == ItemCategory.Quest && def.Id is not (GooBlob or MetalShard)
-            || def.Id is CloakOfShadows or HolyTome or SeedRotberry or Waterskin || PotionRules.Unique(def.Id)) return false;
+            || def.Id is CloakOfShadows or HolyTome or SeedRotberry or Waterskin
+                or ScrollUpgrade or ScrollEnchantment or StoneOfEnchantment || PotionRules.Unique(def.Id)) return false;
         if (score < 500) return def.Category is not (ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Wand
             or ItemCategory.MissileWeapon or ItemCategory.Ring or ItemCategory.Artifact);
         return item.Level <= Limit(score) + (item.Seal == null ? 0 : 1);

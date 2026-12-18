@@ -68,13 +68,13 @@ internal static class QuestOptions
                         }
                     }
                     break;
-                case EscapeCrystal when floor.Vault is { } vault && hero.Deposit != null:
+                case EscapeCrystal when floor.Vault is { } vault && hero.Deposit is { } deposit:
                     if (!hero.Quests.MirrorUsed && vault.Mirror is int mirror && Adjacent(mirror))
                         options.Add(new("Mirror", "领取镜中奖励", new(HeroIntentKind.ClaimMirror, TargetCell: mirror, ItemId: id)));
                     int score = vault.Score(bag);
                     if (score < 50) break;
                     options.Add(new("Leave", $"直接离开（{score} 分）", new(HeroIntentKind.EscapeVault, ItemId: id)));
-                    foreach (var loot in bag.EnumerateAllOwned().Where(i => VaultSite.CanKeep(score, i)))
+                    foreach (var loot in bag.EnumerateAllOwned().Where(i => deposit.CanBringBack(score, i)))
                         options.Add(new($"Keep{loot.ItemId}", $"带出{loot.FormatDisplayNameZh(bag.Identification)}",
                             new(HeroIntentKind.EscapeVault, ItemId: id, TargetItemId: loot.ItemId)));
                     break;

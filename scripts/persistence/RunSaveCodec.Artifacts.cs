@@ -53,13 +53,9 @@ public static partial class RunSaveCodec
             GhostEquipmentRules.CanWear(item!, level);
     }
 
-    private static bool ValidArtifacts(HeroState hero, IEnumerable<FloorRuntimeState> floors, FloorRuntimeState current,
+    private static bool ValidArtifacts(HeroBelongingsState bag, IEnumerable<FloorRuntimeState> floors, FloorRuntimeState current,
         int nextId, HashSet<int> liveIds)
     {
-        var bag = hero.Belongings;
-        if (hero.AlchemyEnergy < 0 || hero.ToolkitId != 0 && (hero.PendingPotion != null || hero.PendingScroll != null ||
-            hero.PendingResurrection || hero.MagicImmune || bag.Artifact(AlchemistsToolkit) is not { Cursed: false, Artifact.Timer: 0 } toolkit ||
-            hero.ToolkitId != toolkit.ItemId)) return false;
         HashSet<int> reserved = [];
         foreach (var (id, allocated) in bag.ArtifactIds)
             if (!ItemCatalog.TryGet(id, out var def) || def.Category != ItemCategory.Artifact || allocated <= 0 ||

@@ -168,6 +168,16 @@ public sealed class DungeonModel : AbstractModel
         RecordMutation();
     }
 
+    // 结算后的金库不再开放。移除临时楼层，防止镜中奖励与寄存的原件共存。
+    internal void FinishVault(RunId runId, FloorId city)
+    {
+        var vault = CurrentFloor;
+        if (vault.Vault == null || city.Branch != 0 || city.Depth != vault.Depth)
+            throw new InvalidOperationException("Invalid vault return floor.");
+        SetCurrentFloor(runId, city);
+        _floors.Remove(vault.FloorId);
+    }
+
     public int AllocateItemId(RunId runId)
     {
         RequireBoundRun(runId);

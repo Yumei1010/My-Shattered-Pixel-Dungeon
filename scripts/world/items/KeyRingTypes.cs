@@ -35,11 +35,13 @@ public sealed class HeroKeyRingState
     public int GetCount(int depth, KeyKind kind) =>
         _counts.TryGetValue((depth, kind), out var count) ? count : 0;
 
-    public void AddKey(int depth, KeyKind kind, int quantity = 1)
+    public bool AddKey(int depth, KeyKind kind, int quantity = 1)
     {
-        if (depth < 1 || quantity <= 0) return;
-        var key = (depth, kind);
-        _counts[key] = _counts.TryGetValue(key, out var existing) ? existing + quantity : quantity;
+        int existing = GetCount(depth, kind);
+        if (depth < 1 || !Enum.IsDefined(kind) || quantity <= 0 || existing > int.MaxValue - quantity)
+            return false;
+        _counts[(depth, kind)] = existing + quantity;
+        return true;
     }
 
     public bool TryConsumeKey(int depth, KeyKind kind)

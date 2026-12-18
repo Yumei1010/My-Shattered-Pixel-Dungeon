@@ -9,14 +9,9 @@ using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.model.run;
-using MyShatteredPixelDungeon.scripts.simulation.buffs;
-using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
-using MyShatteredPixelDungeon.scripts.world.random;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.simulation;
-using MyShatteredPixelDungeon.scripts.simulation;
-using MyShatteredPixelDungeon.scripts.world.generation;
 using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
 
 namespace MyShatteredPixelDungeon.scripts.system.dungeon;
@@ -30,8 +25,7 @@ public sealed partial class DungeonGameplaySystem
         if (hero.Deposit is not { } deposit || hero.Quests.VaultScore != null ||
             temporary.FindInBackpack(intent.ItemId)?.DefinitionId != EscapeCrystal ||
             floor.Vault is not { } site || !site.Valid(floor.FloorId, floor.Size) ||
-            !dungeon.TryGetFloor(floor.Depth, out var city) || !city.Size.IsInteriorCell(site.ReturnCell) ||
-            (city.GetCachedFlags()[site.ReturnCell] & TerrainFlags.Passable) == 0 || FindAliveMobAt(city, site.ReturnCell) != null)
+            !dungeon.TryGetFloor(floor.Depth, out var city) || !site.CanReturnTo(city))
             return (false, 0, false, RunReasonCodes.InvalidTarget, "没有可用的金库出口。");
 
         int score = site.Score(temporary);
@@ -40,8 +34,7 @@ public sealed partial class DungeonGameplaySystem
         if (intent.TargetItemId != 0)
         {
             var selected = temporary.FindOwnedAnywhere(intent.TargetItemId);
-            if (selected == null || !VaultSite.CanKeep(score, selected) ||
-                selected.Artifact != null && !deposit.Gear.CanClaimArtifact(selected.DefinitionId, selected.ItemId))
+            if (selected == null || !deposit.CanBringBack(score, selected))
                 return (false, 0, false, RunReasonCodes.InvalidTarget, "当前得分不足以带出这件物品。");
             loot = selected.DefinitionId == MagesStaff
                 ? ItemInstance.Create(selected.ItemId, selected.ImbuedWandId!, 1, Math.Max(0, selected.Level - 1), true, false)
@@ -63,7 +56,7 @@ public sealed partial class DungeonGameplaySystem
         hero.Hp = hero.MaxHp;
         hero.Cell = site.ReturnCell;
         hero.JustMovedThroughDoor = false;
-        dungeon.SetCurrentFloor(runId, city.FloorId);
+        dungeon.FinishVault(runId, city.FloorId);
         if (loot != null && !hero.Belongings.TryCollect(loot)) PlaceLooseItem(city, loot, hero.Cell);
         RebuildActorScheduleForCurrentFloor(runId, simulation, actors, dungeon);
         RecomputeHeroFov(city, hero);

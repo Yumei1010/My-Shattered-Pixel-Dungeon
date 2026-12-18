@@ -36,7 +36,11 @@ public static class HeroClassProfiles
     };
 }
 
-public sealed record VaultDeposit(HeroBelongingsState Gear, int Gold, int Energy);
+public sealed record VaultDeposit(HeroBelongingsState Gear, int Gold, int Energy)
+{
+    public bool CanBringBack(int score, ItemInstance item) => VaultSite.CanKeep(score, item) &&
+        (item.Artifact == null || Gear.CanClaimArtifact(item.DefinitionId, item.ItemId));
+}
 
 public sealed class HeroState
 {
