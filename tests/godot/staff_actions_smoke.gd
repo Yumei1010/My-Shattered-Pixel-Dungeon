@@ -1,6 +1,6 @@
 extends "res://tests/godot/seed_actions_smoke.gd"
 
-# SewerLab 301004 / mage / wand_frost +2 / identified / action none
+# SewerLab 301004 / mage / wand +2 / identified / action none
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var folder := ProjectSettings.globalize_path("res://artifacts/smoke-staff-actions")
@@ -14,10 +14,12 @@ func _run() -> void:
 		_fail("Cannot copy staff fixture to the isolated slot.")
 		return
 	var initial: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slot)).dungeon.hero
-	var sources: Array = initial.backpack.filter(func(i): return i.definitionId == "wand_frost")
+	var sources: Array = initial.backpack.filter(func(i): return i.definitionId in ["wand_frost", "wand_fireblast", "wand_of_regrowth", "wand_disintegration"])
 	if sources.size() != 1 or initial.equippedWeapon.get("imbuedWandId") != "wand_magic_missile":
 		_fail("Wrong mage starter or wand.")
 		return
+	var spell := str(sources[0].definitionId)
+	var cost := 2 if spell in ["wand_fireblast", "wand_of_regrowth"] else 1
 	OS.set_environment("SPD_SAVE_DIR", folder)
 	if change_scene_to_file(TITLE_SCENE_PATH) != OK:
 		_fail("Cannot open title page.")
@@ -75,6 +77,12 @@ func _run() -> void:
 			return
 	var canvas := page.find_child("DungeonCanvas", true, false) as Control
 	var pos := canvas.get_global_rect().get_center() - Vector2.ONE * 16 * int(canvas.get("TileZoom"))
+	var motion := InputEventMouseMotion.new()
+	motion.position = pos
+	motion.global_position = pos
+	root.push_input(motion, true)
+	await _wait_frames(4)
+	await _capture_save("staff-aim-" + spell)
 	for pressed in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
@@ -86,7 +94,7 @@ func _run() -> void:
 		return
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slot)).dungeon.hero
 	var staff: Dictionary = saved.equippedWeapon
-	if staff.itemId != initial.equippedWeapon.itemId or staff.imbuedWandId != "wand_frost" or staff.level != 2 or staff.maxCharges != 5 or staff.curCharges != 4 or staff.partialCharge <= 0:
+	if staff.itemId != initial.equippedWeapon.itemId or staff.imbuedWandId != spell or staff.level != 2 or staff.maxCharges != 5 or staff.curCharges != 5 - cost or staff.partialCharge <= 0:
 		_fail("Incorrect charge, level, identity or spell after one zap.")
 		return
 	if saved.quickSlots[6].itemId != staff.itemId or saved.backpack.any(func(i): return i.itemId == sources[0].itemId):
@@ -96,7 +104,7 @@ func _run() -> void:
 	if not page or page.get("LiveTurnCount") != 1 or not await _press_staff_button(page, "QuickSlotButton_7") or not page.get("IsAimingMode"):
 		_fail("Committed staff did not resume.")
 		return
-	print("STAFF ACTIONS SMOKE PASS: cancel, confirm, weapon, shortcut, zap, save and resume.")
+	print("STAFF ACTIONS SMOKE PASS: ", spell, " cancel, confirm, weapon, shortcut, zap, save and resume.")
 	quit(0)
 
 

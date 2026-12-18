@@ -2,6 +2,8 @@ using System.Text.Json.Nodes;
 using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
+using MyShatteredPixelDungeon.scripts.world.mechanics;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
@@ -69,6 +71,7 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Assert.Equal((9f, 4f, true, false), (wand.UsesLeftToId, wand.AvailableUsesToId, wand.CursedKnown, wand.CurChargeKnown));
         var projected = Dungeon.BuildViewSnapshot().Hero.Backpack.Single(i => i.ItemId == wand.ItemId);
         Assert.Equal((0, 0, 0), (projected.CurCharges, projected.MaxCharges, projected.Level));
+        Assert.Equal(id switch { WandFireblast => 5, WandRegrowth => 4, WandDisintegration => 6, _ => 0 }, projected.Aim.Range);
         await Resume();
         var restored = Bag.FindInBackpack(wand.ItemId)!;
         Assert.Equal(wand.PartialCharge, restored.PartialCharge);
@@ -78,6 +81,40 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Assert.Equal(2, Time);
         Assert.Equal(starting - cost - 1, restored.CurCharges);
         Assert.Equal((8f, 3f), (restored.UsesLeftToId, restored.AvailableUsesToId));
+    }
+
+    [Theory]
+    [MemberData(nameof(Wands))]
+    public async Task ProjectedLaneAndCastFeedbackFollowEachSpell(string id)
+    {
+        int target = Lane();
+        int origin = Hero.Cell;
+        At(origin + 2);
+        await Act(HeroIntent.Wait());
+        var wand = Wand(id, 2, known: true);
+        var item = Dungeon.BuildViewSnapshot().Hero.Backpack.Single(i => i.ItemId == wand.ItemId);
+        var occupied = new bool[Floor.Size.Length];
+        occupied[origin + 2] = true;
+        var trace = Ballistica.Cast(Floor.Size, Floor.Terrain, occupied, origin, target, item.AimCollisionFlags);
+        int range = id switch
+        {
+            WandFireblast => 7, WandRegrowth => 6, WandDisintegration => 10,
+            WandCorrosion or WandWarding => 3, _ => 2
+        };
+        Assert.Equal(Enumerable.Range(origin, range + 1), item.Aim.Path(trace).ToArray());
+        if (id is WandFireblast or WandRegrowth)
+        {
+            var area = item.Aim.Area(Floor.Size, Floor.Terrain, trace);
+            Assert.Contains(origin + 2, area);
+            Assert.DoesNotContain(origin + 6, area);
+        }
+
+        DungeonViewSnapshot? after = null;
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => after = e.Snapshot);
+        await Act(HeroIntent.Zap(wand.ItemId, target));
+        var zap = Assert.Single(after!.Feedback, f => f.Kind == DungeonFeedbackKind.WandZapped && f.Label == id);
+        Assert.Equal((origin, id == WandRegrowth ? target : origin + range), (zap.SourceCell, zap.TargetCell));
+        Assert.Equal(2, Time);
     }
 
     [Theory]

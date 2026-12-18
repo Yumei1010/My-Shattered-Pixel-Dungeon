@@ -46,8 +46,7 @@ public sealed partial class DungeonGameplaySystem
         float chance = usage.FurrowedChance(limit);
         int budget = (int)((3.67f + level / 3f) * cost + .5f);
         var cells = new List<int>();
-        foreach (var cell in WandCone.Cells(floor.Size, floor.Terrain, bolt, 2 + 2 * cost, 20 + 10 * cost,
-            BallisticaFlags.StopSolid | BallisticaFlags.StopTarget))
+        foreach (var cell in WandAim.Regrowth(cost).Area(floor.Size, floor.Terrain, bolt))
         {
             var terrain = floor.Terrain[cell];
             if (terrain is not (TerrainType.Empty or TerrainType.Embers or TerrainType.EmptyDeco

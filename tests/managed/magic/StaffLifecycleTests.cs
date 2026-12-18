@@ -45,6 +45,7 @@ public sealed class StaffLifecycleTests : EquipmentCommandFixture
         Assert.Equal(QuickSlotBindingKind.Empty, hero.QuickSlots[6].Kind);
         Assert.Equal(WandAndRingRules.GetWandCollisionFlags(id, false), slot.AimCollisionFlags);
         Assert.Equal(slot.AimCollisionFlags, weapon.AimCollisionFlags);
+        Assert.Equal(id switch { WandFireblast => 7, WandRegrowth => 6, WandDisintegration => 12, _ => 0 }, weapon.Aim.Range);
         Assert.Equal((staff.ItemId, id, .25f), (restored.ItemId, restored.ImbuedWandId, restored.PartialCharge));
         var cell = Hero.Cell + 1;
         Floor.SetTerrain(cell, TerrainType.Empty);

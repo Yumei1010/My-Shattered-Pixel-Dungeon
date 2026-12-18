@@ -207,13 +207,11 @@ public sealed partial class DungeonGameplaySystem
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, ActorModel actors, SimulationModel simulation,
         BallisticaResult bolt, int lvl, int chargesUsed, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
-        var maxAllowedRange = WandAndRingRules.ComputeFireblastRange(chargesUsed);
-        var maxRange = Math.Min(bolt.Distance, maxAllowedRange);
-        var endCell = bolt.Path[maxRange];
+        var cone = WandAim.Fireblast(chargesUsed);
+        var endCell = cone.Path(bolt)[^1];
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, endCell, chargesUsed, ItemDefinitionId.WandFireblast));
 
-        var affectedCells = WandCone.Cells(floor.Size, floor.Terrain, bolt, maxAllowedRange,
-            30 + 20 * chargesUsed, BallisticaFlags.StopTarget | BallisticaFlags.StopSolid | BallisticaFlags.IgnoreSoftSolid);
+        var affectedCells = cone.Area(floor.Size, floor.Terrain, bolt);
         var adjacent = new List<int>();
         if (affectedCells.Count == 0) adjacent.Add(hero.Cell);
         foreach (int cell in affectedCells)

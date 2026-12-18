@@ -10,6 +10,23 @@ using MyShatteredPixelDungeon.scripts.world.mechanics;
 
 namespace MyShatteredPixelDungeon.scripts.world.items;
 
+public readonly record struct WandAim(int Range, int Degrees = 0, BallisticaFlags RayFlags = BallisticaFlags.WontStop)
+{
+    public static WandAim Fireblast(int cost) => new(WandAndRingRules.ComputeFireblastRange(cost), 30 + 20 * cost,
+        BallisticaFlags.StopTarget | BallisticaFlags.StopSolid | BallisticaFlags.IgnoreSoftSolid);
+
+    public static WandAim Regrowth(int cost) => new(2 + 2 * cost, 20 + 10 * cost, BallisticaFlags.StopSolid | BallisticaFlags.StopTarget);
+
+    public HashSet<int> Area(GridSize size, ReadOnlySpan<TerrainType> terrain, BallisticaResult core) =>
+        WandCone.Cells(size, terrain, core, Range, Degrees, RayFlags);
+
+    public ReadOnlySpan<int> Path(BallisticaResult trace)
+    {
+        var path = trace.SubPathToCollision();
+        return Range > 0 && Range < path.Length ? path[..(Range + 1)] : path;
+    }
+}
+
 public static class WandCone
 {
     // 先对弧线采样，再逐条射线求障碍物前的格子。中心射线只提供方向。

@@ -567,6 +567,20 @@ public sealed class DungeonModel : AbstractModel
         var aimFlags = item.CastWandId != null
             ? WandAndRingRules.GetWandCollisionFlags(item.CastWandId!, knownCursed || WeaponModifierRules.IsCurse(item.VisibleModifier))
             : BallisticaFlags.Projectile;
+        // 只按已公开的等级与充能预计范围，不能透过预览读取未鉴定数值。
+        WandAim aim = default;
+        if (aimFlags == BallisticaFlags.WontStop && item.CastWandId is { } spell)
+        {
+            int cost = WandAndRingRules.ComputeWandChargesPerCast(spell, item.CurChargeKnown ? item.CurCharges : 1);
+            int level = Math.Max(effectiveLevel, BuffRules.GetBuff(hero.Buffs, BuffKind.MagicCharge)?.FlatPerTick ?? 0);
+            aim = spell switch
+            {
+                ItemDefinitionId.WandFireblast => WandAim.Fireblast(cost),
+                ItemDefinitionId.WandRegrowth => WandAim.Regrowth(cost),
+                ItemDefinitionId.WandDisintegration => new(WandAndRingRules.ComputeDisintegrationRange(level)),
+                _ => default
+            };
+        }
         var boundSlot = belongings.QuickSlots.FindSlotForItem(item.ItemId);
 
         return new ItemSnapshot(
@@ -597,7 +611,7 @@ public sealed class DungeonModel : AbstractModel
             aimFlags,
             stats, item.Seal, item.VisibleGlyph, item.ContainerId, item.Augment, item.VisibleModifier, item.ClassArmor,
             def.Category == ItemCategory.SpiritBow ? WeaponModifierRules.ProjectingRange(item, belongings) : 0, bonuses,
-            RunestoneRules.CanDetectMagic(def, item.Identified, item.CursedKnown));
+            RunestoneRules.CanDetectMagic(def, item.Identified, item.CursedKnown), aim);
     }
 
     private static ImmutableArray<QuickSlotSnapshot> BuildQuickSlotSnapshots(HeroState hero)

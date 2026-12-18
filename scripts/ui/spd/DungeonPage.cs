@@ -751,7 +751,8 @@ public partial class DungeonPage : Control
         _aimBannerLabel.Text = $"{item.DisplayNameZh} · 点击目标格{verb}（右键 / Esc 取消）";
         _aimBannerPanel.Visible = true;
         _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: wand,
-            projectingRange: action == HeroIntentKind.Shoot ? item.ProjectingRange : 0);
+            projectingRange: action == HeroIntentKind.Shoot ? item.ProjectingRange : 0,
+            wandAim: wand ? item.Aim : default);
     }
 
     private void CancelAimingMode()

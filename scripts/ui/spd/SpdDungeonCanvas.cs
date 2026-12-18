@@ -70,6 +70,7 @@ public sealed partial class SpdDungeonCanvas : Control
     private int? _hoveredCell;
     private bool _isAiming;
     private bool _aimIsWand;
+    private WandAim _wandAim;
     private int _projectingRange;
     private BallisticaFlags _aimCollisionFlags = BallisticaFlags.Projectile;
 
@@ -109,11 +110,12 @@ public sealed partial class SpdDungeonCanvas : Control
     public int TileZoom => _tileZoom;
     public bool IsAiming => _isAiming;
 
-    public void SetAimingMode(bool aiming, BallisticaFlags collisionFlags = BallisticaFlags.Projectile, bool isWand = false, int projectingRange = 0)
+    public void SetAimingMode(bool aiming, BallisticaFlags collisionFlags = BallisticaFlags.Projectile, bool isWand = false, int projectingRange = 0, WandAim wandAim = default)
     {
         _isAiming = aiming;
         _aimCollisionFlags = aiming ? collisionFlags : BallisticaFlags.Projectile;
         _aimIsWand = aiming && isWand;
+        _wandAim = _aimIsWand ? wandAim : default;
         _projectingRange = aiming ? projectingRange : 0;
         MouseDefaultCursorShape = aiming ? CursorShape.Cross : CursorShape.Arrow;
         QueueRedraw();
@@ -561,14 +563,26 @@ public sealed partial class SpdDungeonCanvas : Control
             var aimFlags = _projectingRange == 0 ? _aimCollisionFlags : WeaponModifierRules.ProjectileFlags(
                 _projectingRange, snap.Size.ChebyshevDistance(snap.Hero.Cell, aimCell), occupied[aimCell],
                 TerrainRules.GetCellFlags(snap.Size, terrainSpan[aimCell], aimCell));
+            if (_aimIsWand && aimFlags == BallisticaFlags.StopTarget && !snap.Visible[aimCell])
+                aimFlags = BallisticaFlags.Projectile;
             var trace = Ballistica.Cast(snap.Size, terrainSpan, occupied, snap.Hero.Cell, aimCell, aimFlags);
-            var hitMob = snap.VisibleMobs.Any(m => m.Cell == trace.CollisionPos);
+            var sub = _wandAim.Path(trace);
+            var hitMob = occupied[sub[^1]];
             var lineCol = _aimIsWand
                 ? (hitMob ? new Color(1.0f, 0.48f, 0.92f, 0.90f) : new Color(0.56f, 0.78f, 1.0f, 0.85f))
                 : (hitMob ? new Color(1.0f, 0.35f, 0.25f, 0.85f) : new Color(0.42f, 0.90f, 1.0f, 0.80f));
 
-            var sub = trace.SubPathToCollision();
-            for (var i = 1; i < sub.Length; i++)
+            if (_wandAim.Degrees > 0)
+            {
+                var tint = new Color(lineCol, .22f);
+                foreach (int c in _wandAim.Area(snap.Size, terrainSpan, trace))
+                {
+                    if (!snap.Visible[c]) continue;
+                    var offset = new Vector2(c % mapW, c / mapW) * tilePx;
+                    DrawRect(new Rect2(origin + offset, Vector2.One * tilePx), tint);
+                }
+            }
+            else for (var i = 1; i < sub.Length; i++)
             {
                 var c = sub[i];
                 var cx = origin.X + (c % mapW + 0.5f) * tilePx;

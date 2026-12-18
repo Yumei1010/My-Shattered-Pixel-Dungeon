@@ -124,7 +124,8 @@ public sealed record ItemSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ClassArmorState? ClassArmor = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ProjectingRange = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] EquipmentBonuses Bonuses = default,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool CanDetectMagic = false)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool CanDetectMagic = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] WandAim Aim = default)
 {
     [JsonIgnore]
     public bool CanShoot => Category == ItemCategory.SpiritBow;
