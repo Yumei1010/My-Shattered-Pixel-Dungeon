@@ -119,3 +119,22 @@ Codex 实现并按用户授权单人复验。基线 0b65f76，原版 4.0.3 @ 0fb
 | dotnet test tests/managed --no-restore --no-build | 退出 0，968 过，p302-glyph2-all.log |
 | dotnet test tests/managed --no-restore -c Release --filter "FullyQualifiedName~B_DisabledProductionRun&#124;FullyQualifiedName~ArmorReactionTests" | 退出 0，16 过，p302-glyph2-release.log |
 | Godot --headless --path . --script res://tests/godot/脚本名.gd | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 均退出 0 且 PASS，p302-glyph2-脚本名.log。仍有 MicrosoftDiContainer 退出清理警告 |
+
+## 2026-12-18 其余五种正面刻印 · dev@2bed452
+
+基线 a9caa6d，原版 4.0.3 @ 0fbf411。用户授权 Codex 实现及单人复验。[ArmorDefenseTests](../../../tests/managed/items/ArmorDefenseTests.cs) 使用生产命令夹具，种子 301004，另含固定随机流规则对照。
+
+- P3-02-A 晦暗按睡眠和游荡分别计算察觉率，+3 在四格距离分别为 1/6 和 1/4。已有追击目标仍能攻击，强化隐匿时相邻睡眠者可保持睡眠。沿用未装备晦暗时的原有 AI。
+- P3-02-A 缠绕先产生根甲再抵挡本次攻击，随后结算普通护甲。三层、12 点原伤、2 点普通护甲时实扣 6。跨读档保留根甲，余 1 点仍按原版抵挡完整单次额度，移动和换层清除。
+- P3-02-A/B 粘稠在普通护甲之后、攻击附加效果之前分摊伤害。验证 +0 至 +2、奥术倍率超出 100%、进食保护、叠加不推迟首次结算、切换刻印和半回合读档。21 点延迟伤害依次减至 19 和 18，最后一跳可致死。旧档缺字段取零，负根甲、无效余额及到期时刻组合拒读。
+- P3-02-A/B 反斥沿攻击者背后的魔法弹道击退，验证空路、撞墙受伤和麻痹、撞击致死、坠落以及黏附投掷物跨层掉落。读档核对存活状态和调度归属。
+- P3-02-A 敌法接入雷霆法杖连锁自伤及诅咒法杖反冲。相邻目标实测有无刻印的雷霆反噬，种子 30212 核对 64 次 +3 的 3–8 减伤抽样。
+- 初测两项断言有误。英雄首个等待结束时追击者可能尚未轮到行动，改为按行动表跨过首次出手时间。击杀后楼层仍保存死亡记录，改查生命状态和调度表。修正后 15 项通过，新增坠落、实战粘稠、敌法对照后 18 项通过。
+- 范围为当前战士和一区已有入口。未逐项实测拟态怪初击、震爆方石自伤、Boss 击退折半、落点陷阱及诅咒法杖反冲。未接后续区域魔法来源或特殊敌人察觉模型。缠绕沿用原版根甲规则，地缚根植物自身的既有祝福和治疗行为留给植物包。未做 JVM 重放。
+
+| 2bed452 验证命令 | 结果及 artifacts 下日志 |
+|---|---|
+| dotnet test tests/managed --no-restore --filter FullyQualifiedName~ArmorDefenseTests | 初测退出 1，p302-glyph3.log。复跑退出 0，p302-glyph3-r1.log。最终 18 过，退出 0，p302-glyph3-final.log |
+| dotnet test tests/managed --no-restore --no-build | 退出 0，986 过，p302-glyph3-all.log |
+| dotnet test tests/managed --no-restore -c Release --filter "FullyQualifiedName~B_DisabledProductionRun&#124;FullyQualifiedName~ArmorDefenseTests" | 退出 0，19 过，p302-glyph3-release.log |
+| Godot --headless --path . --script res://tests/godot/脚本名.gd | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 退出 0 且 PASS，p302-glyph3-脚本名.log。仍有 MicrosoftDiContainer 退出清理警告 |
