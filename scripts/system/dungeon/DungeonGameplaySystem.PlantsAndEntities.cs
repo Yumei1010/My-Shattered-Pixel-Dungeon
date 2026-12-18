@@ -616,7 +616,7 @@ public sealed partial class DungeonGameplaySystem
 
                 item.Identified = true;
                 item.CursedKnown = true;
-                item.UsesLeftToId = 0f;
+                item.UsesLeftToId = item.AvailableUsesToId = 0f;
                 if (item.Definition.Category == ItemCategory.Wand)
                     item.CurChargeKnown = true;
                 if (item.Definition.UsesAppearanceTable)

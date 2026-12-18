@@ -448,6 +448,7 @@ public sealed partial class DungeonGameplaySystem
                     target.MaxCharges = WandAndRingRules.ComputeWandMaxCharges(target.Definition, target.Level);
                     target.CurCharges = Math.Min(target.MaxCharges, target.CurCharges + 1);
                     target.CurChargeKnown = true;
+                    target.UsesLeftToId = target.AvailableUsesToId = 0;
                 }
 
                 var newStr = oldStr > 0 ? EquipmentRules.ComputeStrReq(target.Definition, target.EquipmentLevel) : 0;
@@ -470,7 +471,7 @@ public sealed partial class DungeonGameplaySystem
                 Consume();
                 target.Identified = true;
                 target.CursedKnown = true;
-                target.UsesLeftToId = 0f;
+                target.UsesLeftToId = target.AvailableUsesToId = 0f;
                 if (target.Definition.Category == ItemCategory.Wand)
                     target.CurChargeKnown = true;
                 if (target.Definition.UsesAppearanceTable)
@@ -542,7 +543,10 @@ public sealed partial class DungeonGameplaySystem
                 if (target.Definition.Category == ItemCategory.Wand)
                 {
                     target.MaxCharges = WandAndRingRules.ComputeWandMaxCharges(target.Definition, target.Level);
-                    target.CurCharges = Math.Min(target.MaxCharges, Math.Max(1, target.CurCharges));
+                    target.CurCharges = Math.Min(target.MaxCharges, target.CurCharges);
+                    target.PartialCharge = 0;
+                    target.UsesLeftToId = target.Identified ? 0 : WandAndRingRules.WandUsesToIdentify;
+                    target.AvailableUsesToId = target.UsesLeftToId / 2;
                 }
                 hero.Belongings.QuickSlots.OnItemDefinitionChanged(target.ItemId, newDefId);
                 if (target.Definition.Category == ItemCategory.Ring)

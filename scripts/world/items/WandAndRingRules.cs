@@ -35,6 +35,27 @@ public static class WandAndRingRules
     public const float WandNormalScaleFactor = 0.875f;
     public const float RechargingBuffBonusPerTurn = 0.25f;
     public const float WandUsesToIdentify = 10f;
+    public const float WandIdentificationLimit = WandUsesToIdentify / 2;
+
+    public static void GainWandExperience(ItemInstance wand, float levelFraction)
+    {
+        if (!wand.Identified)
+            wand.AvailableUsesToId = Math.Min(WandIdentificationLimit,
+                wand.AvailableUsesToId + levelFraction * WandIdentificationLimit);
+    }
+
+    public static bool IdentifyOnZap(ItemInstance wand)
+    {
+        if (wand.Identified) return false;
+        var progress = Math.Min(wand.AvailableUsesToId, 1f);
+        wand.AvailableUsesToId -= progress;
+        wand.UsesLeftToId -= progress;
+        if (wand.UsesLeftToId > 0) return false;
+        wand.UsesLeftToId = wand.AvailableUsesToId = 0;
+        wand.Identified = wand.CurChargeKnown = wand.CursedKnown = true;
+        return true;
+    }
+
     public const float RingLevelsToIdentify = 1f;
 
     // --- 法杖规则（Wand.java / DamageWand.java）---
@@ -42,7 +63,7 @@ public static class WandAndRingRules
     public static int ComputeWandMaxCharges(ItemDefinition def, int level)
     {
         var initial = def.InitialCharges > 0 ? def.InitialCharges : 2;
-        return Math.Clamp(initial + Math.Max(0, level), 1, MaxWandChargesCap);
+        return Math.Clamp(initial + Math.Clamp(level, 0, MaxWandChargesCap), 1, MaxWandChargesCap);
     }
 
     public static int ComputeWandChargesPerCast(string definitionId, int curCharges)
@@ -102,7 +123,7 @@ public static class WandAndRingRules
         int maxCharges,
         bool canNaturalRegen,
         float energyRingMultiplier,
-        bool hasRechargingBuff, bool holstered = false)
+        bool hasRechargingBuff, bool holstered = false, float remaining = 1f)
     {
         if (curCharges >= maxCharges)
             return 0f;
@@ -111,12 +132,12 @@ public static class WandAndRingRules
         var gain = 0f;
         if (canNaturalRegen)
         {
-            var turnsToCharge = WandBaseChargeDelay + WandScalingChargeAddition * (float)Math.Pow(holstered ? 0.85f : WandNormalScaleFactor, missing);
+            var turnsToCharge = (float)(WandBaseChargeDelay + WandScalingChargeAddition * Math.Pow(holstered ? 0.85f : WandNormalScaleFactor, missing));
             gain += (1f / turnsToCharge) * MathF.Max(0.1f, energyRingMultiplier);
         }
         if (hasRechargingBuff)
         {
-            gain += RechargingBuffBonusPerTurn;
+            gain += RechargingBuffBonusPerTurn * Math.Clamp(remaining, 0f, 1f);
         }
         return gain;
     }

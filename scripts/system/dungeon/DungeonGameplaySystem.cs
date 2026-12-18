@@ -1151,8 +1151,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         WarriorRules.GainExperience(hero.EquippedWeapon, amount / (float)threshold);
         WarriorRules.GainExperience(hero.EquippedArmor, amount / (float)threshold);
         foreach (var item in hero.Belongings.Backpack)
+        {
             if (item.Definition.Category == ItemCategory.MissileWeapon)
                 WarriorRules.GainExperience(item, amount / (float)threshold);
+            else if (item.Definition.Category == ItemCategory.Wand)
+                WandAndRingRules.GainWandExperience(item, amount / (float)threshold);
+        }
         AdvanceRingPassiveIdentification(runId, dungeon, hero, amount, threshold, feedback);
         while (hero.Exp >= CombatRules.MaxExpForLevel(hero.Level))
         {
@@ -1776,8 +1780,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (regen > 0)
                 hero.Hp += regen;
 
-            // 法杖随回合自然充能（结合能量之戒与充能卷轴 Buff，饿晕时暂停自然充能）
-            if (!hero.MagicImmune) TickWandRechargesOneTurn(hero);
+            if (!hero.MagicImmune) TickWandRechargesOneTurn(hero, !floor.IsLocked);
 
             // 饥饿度与饿晕扣血（Boss 封锁楼层期间按原版 LockedFloor 暂停饥饿消耗）
             if (!floor.IsLocked && !BuffRules.HasBuff(hero.Buffs, BuffKind.WellFed)

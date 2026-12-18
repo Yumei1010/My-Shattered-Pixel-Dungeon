@@ -106,6 +106,7 @@ public sealed class ItemInstance
             CurChargeKnown = Identified;
             CursedKnown = Identified;
             UsesLeftToId = Identified ? 0f : WandAndRingRules.WandUsesToIdentify;
+            AvailableUsesToId = UsesLeftToId / 2;
         }
         else if (def.Category == ItemCategory.Ring)
         {

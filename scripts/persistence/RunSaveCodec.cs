@@ -811,7 +811,7 @@ public static class RunSaveCodec
                     return FailValidation($"Invalid equipment bonuses on ground item {itemDto.ItemId}.");
                 if (!ValidIdentification(def, itemDto.AvailableUsesToId) || !ValidateSeal(def, itemDto.Level, itemDto.Seal, glyph, seenItemIds, ref maxItemId))
                     return FailValidation("Invalid ground armor or seal identity.");
-                if (!TryValidateMagicFields(def, itemDto.CurCharges, itemDto.MaxCharges, itemDto.PartialCharge, itemDto.UsesLeftToId, out var magicErr))
+                if (!TryValidateMagicFields(def, itemDto.Level, itemDto.CurCharges, itemDto.MaxCharges, itemDto.PartialCharge, itemDto.UsesLeftToId, out var magicErr))
                     return FailValidation($"Ground item {itemDto.ItemId} on {floorId} invalid magic state: {magicErr}");
 
                 maxItemId = Math.Max(maxItemId, itemDto.ItemId);
@@ -840,7 +840,7 @@ public static class RunSaveCodec
                     Bonuses = itemDto.Bonuses,
                     Seal = itemDto.Seal,
                     Glyph = glyph,
-                    AvailableUsesToId = itemDto.AvailableUsesToId,
+                    AvailableUsesToId = RestoreIdentificationBudget(def, itemDto.UsesLeftToId, itemDto.AvailableUsesToId),
                     UsesLeftToId = itemDto.UsesLeftToId,
                     Cell = itemDto.Cell
                 });
@@ -1219,6 +1219,7 @@ public static class RunSaveCodec
 
     private static bool TryValidateMagicFields(
         ItemDefinition def,
+        int level,
         int curCharges,
         int maxCharges,
         float partialCharge,
@@ -1232,14 +1233,16 @@ public static class RunSaveCodec
             return false;
         }
         if (!float.IsFinite(usesLeftToId) || usesLeftToId < 0f || usesLeftToId > 100f
-            || def.Category == ItemCategory.MissileWeapon && usesLeftToId > EquipmentRules.UsesToIdentify(def))
+            || def.Category == ItemCategory.MissileWeapon && usesLeftToId > EquipmentRules.UsesToIdentify(def)
+            || def.Category == ItemCategory.Ring && usesLeftToId > WandAndRingRules.RingLevelsToIdentify
+            || def.Category == ItemCategory.Wand && usesLeftToId > WandAndRingRules.WandUsesToIdentify)
         {
             error = $"Invalid UsesLeftToId '{usesLeftToId}' for '{def.Id}'.";
             return false;
         }
         if (def.Category == ItemCategory.Wand)
         {
-            if (maxCharges < 1 || maxCharges > WandAndRingRules.MaxWandChargesCap
+            if (maxCharges != WandAndRingRules.ComputeWandMaxCharges(def, level) || partialCharge >= 1f
                 || curCharges < 0 || curCharges > maxCharges)
             {
                 error = $"Invalid wand charges ({curCharges}/{maxCharges}) for '{def.Id}'.";
@@ -1255,7 +1258,13 @@ public static class RunSaveCodec
     }
 
     private static bool ValidIdentification(ItemDefinition def, float available) =>
-        float.IsFinite(available) && available >= 0 && available <= EquipmentRules.UsesToIdentify(def) / 2f;
+        float.IsFinite(available) && available >= 0 && available <= (def.Category == ItemCategory.Wand
+            ? WandAndRingRules.WandIdentificationLimit : EquipmentRules.UsesToIdentify(def) / 2f);
+
+    // 旧档只扣总次数，额度恒为零。新规则下消耗完首批额度时，剩余次数必定不超过五次。
+    private static float RestoreIdentificationBudget(ItemDefinition def, float left, float available) =>
+        def.Category == ItemCategory.Wand && available == 0
+            ? Math.Max(0, left - WandAndRingRules.WandIdentificationLimit) : available;
 
     // 早期纹章用例使用短名 flow，按原版品级恢复。
     private static ArmorGlyph? RestoreGlyph(ArmorGlyph? glyph) =>
@@ -1398,7 +1407,7 @@ public static class RunSaveCodec
             error = "Invalid armor or seal identity.";
             return false;
         }
-        if (!TryValidateMagicFields(def, dto.CurCharges, dto.MaxCharges, dto.PartialCharge, dto.UsesLeftToId, out error))
+        if (!TryValidateMagicFields(def, dto.Level, dto.CurCharges, dto.MaxCharges, dto.PartialCharge, dto.UsesLeftToId, out error))
         {
             return false;
         }
@@ -1426,7 +1435,7 @@ public static class RunSaveCodec
             Bonuses = dto.Bonuses,
             Seal = dto.Seal,
             Glyph = glyph,
-            AvailableUsesToId = dto.AvailableUsesToId,
+            AvailableUsesToId = RestoreIdentificationBudget(def, dto.UsesLeftToId, dto.AvailableUsesToId),
             UsesLeftToId = dto.UsesLeftToId
         };
         return true;

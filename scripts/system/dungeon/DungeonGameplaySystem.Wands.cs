@@ -41,15 +41,19 @@ public sealed partial class DungeonGameplaySystem
         if (wand is null || wand.Definition.Category != ItemCategory.Wand)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中未找到指定的法杖。");
 
-        if (wand.MaxCharges <= 0)
-            wand.InitializeMagicState();
-
         var chargesToSpend = wand.Cursed
             ? 1
             : WandAndRingRules.ComputeWandChargesPerCast(wand.DefinitionId, wand.CurCharges);
 
         if (wand.CurCharges < chargesToSpend)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, $"_{wand.FormatDisplayNameZh(hero.Belongings.Identification)}_ 充能不足，请等待充能恢复。");
+
+        var occupied = BuildOccupiedMobMask(floor);
+        var flags = WandAndRingRules.GetWandCollisionFlags(wand.DefinitionId, wand.Cursed);
+        var bolt = Ballistica.Cast(floor.Size, floor.Terrain, occupied, hero.Cell, targetCell, flags);
+
+        if (bolt.CollisionPos == hero.Cell)
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "弹道被近处的障碍挡住了。");
 
         var heroPt = floor.Size.CellToPoint(hero.Cell);
         var tgtPt = floor.Size.CellToPoint(targetCell);
@@ -65,22 +69,17 @@ public sealed partial class DungeonGameplaySystem
         var magicCharge = BuffRules.GetBuff(hero.Buffs, BuffKind.MagicCharge);
         var consumedMagicCharge = false;
         if (magicCharge is not null
-            && !string.Equals(wand.DefinitionId, ItemDefinitionId.WandMagicMissile, StringComparison.Ordinal)
             && magicCharge.FlatPerTick > effectiveLvl)
         {
             effectiveLvl = magicCharge.FlatPerTick;
             consumedMagicCharge = true;
         }
 
-        wand.CurCharges = Math.Max(0, wand.CurCharges - chargesToSpend);
-        if (wand.CurCharges == 0 && hero.Warrior.TransformedRank("backup_barrier") is > 0 and var barrier)
+        wand.CurCharges -= chargesToSpend;
+        if (wand.CurCharges == 0 && hero.Warrior.TransformedRank("backup_barrier") is > 0 and var barrier
+            && !hero.Belongings.Backpack.Any(i => i.Definition.Category == ItemCategory.Wand && i.Level > wand.Level))
             WarriorRules.GiveBarrier(hero, 1 + 2 * barrier);
-        wand.CurChargeKnown = true;
         wand.CursedKnown = true;
-
-        var occupied = BuildOccupiedMobMask(floor);
-        var flags = WandAndRingRules.GetWandCollisionFlags(wand.DefinitionId, wand.Cursed);
-        var bolt = Ballistica.Cast(floor.Size, floor.Terrain, occupied, hero.Cell, targetCell, flags);
 
         if (wand.Cursed)
         {
@@ -94,16 +93,10 @@ public sealed partial class DungeonGameplaySystem
         if (consumedMagicCharge)
             BuffRules.RemoveBuff(hero.Buffs, BuffKind.MagicCharge);
 
-        // 原版 Wand.wandUsed 被动使用鉴定（累计 10 次后自动揭示等级与完整属性）
-        if (!wand.Identified)
+        if (WandAndRingRules.IdentifyOnZap(wand))
         {
-            wand.UsesLeftToId = MathF.Max(0f, wand.UsesLeftToId - 1f);
-            if (wand.UsesLeftToId <= 0f)
-            {
-                wand.Identified = true;
-                dungeon.AppendLog(runId, $"通过反复施法，你彻底摸清了 _{wand.FormatDisplayNameZh(hero.Belongings.Identification)}_ 的特性！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, wand.Level, "法杖已鉴定"));
-            }
+            dungeon.AppendLog(runId, $"通过反复施法，你彻底摸清了 _{wand.FormatDisplayNameZh(hero.Belongings.Identification)}_ 的特性！");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, wand.Level, "法杖已鉴定"));
         }
 
         dungeon.TouchMutation(runId);
@@ -148,8 +141,7 @@ public sealed partial class DungeonGameplaySystem
                 ZapPrismaticLight(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, rng, feedback);
                 break;
             default:
-                ZapMagicMissile(runId, dungeon, floor, hero, actors, simulation, wand, bolt, effectiveLvl, rng, feedback);
-                break;
+                throw new InvalidOperationException($"No wand effect registered for '{wand.DefinitionId}'.");
         }
     }
 
@@ -650,11 +642,10 @@ public sealed partial class DungeonGameplaySystem
         return false;
     }
 
-    private static void TickWandRechargesOneTurn(HeroState hero)
+    private static void TickWandRechargesOneTurn(HeroState hero, bool canNaturalRegen)
     {
-        var canNaturalRegen = !hero.Hunger.IsStarving;
         var energyMult = WandAndRingRules.ComputeEnergyRechargeMultiplier(hero.Belongings);
-        var hasRecharging = BuffRules.HasBuff(hero.Buffs, BuffKind.Recharging);
+        var remaining = BuffRules.GetBuff(hero.Buffs, BuffKind.Recharging)?.Remaining ?? 0;
 
         foreach (var item in hero.Belongings.Backpack)
         {
@@ -669,7 +660,7 @@ public sealed partial class DungeonGameplaySystem
             }
 
             var gain = WandAndRingRules.ComputeWandChargeGainPerTurn(
-                item.CurCharges, item.MaxCharges, canNaturalRegen, energyMult, hasRecharging, item.ContainerId != 0);
+                item.CurCharges, item.MaxCharges, canNaturalRegen, energyMult, remaining > 0, item.ContainerId != 0, remaining);
             WandAndRingRules.AddWandCharge(item, gain);
         }
     }
