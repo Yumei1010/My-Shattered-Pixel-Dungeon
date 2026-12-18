@@ -51,21 +51,34 @@ public sealed class TrinketAcceptanceTests : EquipmentCommandFixture
     }
 
     [Fact]
-    public async Task P306Review_DialProgressCannotSurviveAZeroTimeRoundTrip()
+    public async Task P306Review_EachFloorKeepsItsOwnRespawnClock()
     {
         Give(DimensionalSundial);
         Hero.Cell = Floor.ExitCell;
         await Act(HeroIntent.Descend());
         await Act(HeroIntent.Wait());
-        Assert.True(Hero.Trinkets.SpawnProgress > 0);
-        Hero.Cell = Floor.EntranceCell;
-        await Act(HeroIntent.Ascend());
-        Assert.Equal(1, Floor.Depth);
-        await Resume();
+        var progress = Hero.Trinkets.SpawnProgress;
+        Assert.True(progress > 0);
         Hero.Cell = Floor.ExitCell;
         await Act(HeroIntent.Descend());
+        Assert.Equal(3, Floor.Depth);
+        await Act(HeroIntent.Wait());
+        await Act(HeroIntent.Wait());
+        await Resume();
+        Hero.Cell = Floor.EntranceCell;
+        await Act(HeroIntent.Ascend());
         Assert.Equal(2, Floor.Depth);
-        Assert.Equal(0, Hero.Trinkets.SpawnProgress);
+        Assert.Equal(progress, Hero.Trinkets.SpawnProgress);
+    }
+
+    [Fact]
+    public async Task P306Review_NoDialHasBaseRate()
+    {
+        Hero.Cell = Floor.ExitCell;
+        await Act(HeroIntent.Descend());
+        await Act(HeroIntent.Wait());
+        float rate = Floor.Generation!.Feeling == SewerFeeling.Dark ? .03f : .02f;
+        Assert.Equal(rate, Hero.Trinkets.SpawnProgress, 6);
     }
 
     [Theory]
