@@ -994,7 +994,7 @@ public static partial class RunSaveCodec
              || BuffRules.IsParalyzed(heroBuffs)))
             return FailValidation("Invalid pending potion choice.");
 
-        if (!ValidArtifacts(heroState, floorsBuilder, currentFloorRuntime, doc.Dungeon.NextItemId))
+        if (!ValidArtifacts(heroState, floorsBuilder, currentFloorRuntime, doc.Dungeon.NextItemId, seenItemIds))
             return FailValidation("Invalid artifact ownership, references or pending action.");
         if (!ValidMissileSets(heroState.Belongings, floorsBuilder, doc.Dungeon.NextItemId, seenItemIds))
             return FailValidation("Invalid missile set identity, quantity or upgrade history.");
@@ -1327,7 +1327,7 @@ public static partial class RunSaveCodec
         out string error)
     {
         error = string.Empty;
-        if (!float.IsFinite(partialCharge) || partialCharge < 0f || partialCharge > 2f)
+        if (!float.IsFinite(partialCharge) || partialCharge < 0f || partialCharge > (def.Id == ItemDefinitionId.EtherealChains ? 1000000f : 2f))
         {
             error = $"Invalid PartialCharge '{partialCharge}' for '{def.Id}'.";
             return false;
@@ -1344,6 +1344,11 @@ public static partial class RunSaveCodec
             regrowth.Used < 0 || regrowth.Excess < 0 || regrowth.Used < 22 && regrowth.Excess != 0))
         {
             error = "Invalid regrowth charge counters.";
+            return false;
+        }
+        if (def.Category == ItemCategory.Artifact && (!curChargeKnown || usesLeftToId != 0))
+        {
+            error = $"Invalid artifact charge knowledge for '{def.Id}'.";
             return false;
         }
         bool validCharge = curCharges >= 0 && curCharges <= maxCharges && partialCharge < 1f

@@ -19,8 +19,9 @@ public static partial class RunSaveCodec
             return state == null && (def.Category != ItemCategory.ArtifactMaterial || level == 0 && charge == 0 && cap == 0 && partial == 0);
         if (state == null || level < 0 || level > ArtifactRules.LevelCap(id) || cap != ArtifactRules.Capacity(id, level) ||
             charge < 0 || charge > 1000000 || id is not (EtherealChains or AlchemistsToolkit) && charge > cap ||
-            partial > 1 || partial == 1 && id is not (DriedRose or MasterThievesArmband) ||
+            id != EtherealChains && (partial > 1 || partial == 1 && id is not (DriedRose or MasterThievesArmband)) ||
             charge == cap && partial != 0 && id is not (EtherealChains or AlchemistsToolkit or SandalsOfNature) ||
+            state.Exp != 0 && id is AlchemistsToolkit or ChaliceOfBlood or DriedRose or SandalsOfNature or TimekeepersHourglass or UnstableSpellbook ||
             state.Exp is < 0 or > 1000000 || !float.IsFinite(state.Timer) || state.Timer < 0 ||
             state.Active && id is not (CloakOfShadows or TimekeepersHourglass) ||
             state.Timer > (id switch { AlchemistsToolkit => 101, CloakOfShadows => 4, TimekeepersHourglass => 2, _ => 0 }) ||
@@ -52,20 +53,24 @@ public static partial class RunSaveCodec
             GhostEquipmentRules.CanWear(item!, level);
     }
 
-    private static bool ValidArtifacts(HeroState hero, IEnumerable<FloorRuntimeState> floors, FloorRuntimeState current, int nextId)
+    private static bool ValidArtifacts(HeroState hero, IEnumerable<FloorRuntimeState> floors, FloorRuntimeState current,
+        int nextId, HashSet<int> liveIds)
     {
         var bag = hero.Belongings;
         if (hero.AlchemyEnergy < 0 || hero.ToolkitId != 0 && (hero.PendingPotion != null || hero.PendingScroll != null ||
             hero.PendingResurrection || hero.MagicImmune || bag.Artifact(AlchemistsToolkit) is not { Cursed: false, Artifact.Timer: 0 } toolkit ||
             hero.ToolkitId != toolkit.ItemId)) return false;
+        HashSet<int> reserved = [];
         foreach (var (id, allocated) in bag.ArtifactIds)
-            if (!ItemCatalog.TryGet(id, out var def) || def.Category != ItemCategory.Artifact || allocated <= 0 || allocated >= nextId)
+            if (!ItemCatalog.TryGet(id, out var def) || def.Category != ItemCategory.Artifact || allocated <= 0 ||
+                allocated >= nextId || !reserved.Add(allocated))
                 return false;
         HashSet<string> seen = new(StringComparer.Ordinal);
         bool Check(string id, int instanceId, ArtifactState? state, bool owned = false)
         {
             if (state == null) return true;
             if (!seen.Add(id) || !bag.CanClaimArtifact(id, instanceId) || owned && !bag.ArtifactIds.ContainsKey(id)) return false;
+            reserved.Remove(instanceId);
             var worn = bag.Artifact(id);
             if (worn == null && (state.Active || state.Timer != 0 || state.Warning || !state.Awareness.IsDefaultOrEmpty)) return false;
             if (!state.DelayedPresses.IsDefaultOrEmpty && (state.DelayedPresses.Any(c => !current.Size.IsInteriorCell(c)) ||
@@ -82,12 +87,9 @@ public static partial class RunSaveCodec
         {
             if (floor.KeyWalls.Keys.Any(c => floor.Plants.ContainsKey(c) || floor.Wells.ContainsKey(c))) return false;
             ghosts += floor.Mobs.Values.Count(m => m.Kind == MobKind.GhostHero && m.IsAlive);
-            foreach (var item in floor.Items.Concat(floor.FallingItems))
-                if (!Check(item.DefinitionId, item.ItemId, item.Artifact)) return false;
-            foreach (var item in floor.Heaps.Values.SelectMany(h => h.Items)
-                         .Concat(floor.Mobs.Values.SelectMany(m => m.LootItems.Concat(m.StuckMissiles))))
-                if (!Check(item.DefinitionId, item.ItemId, item.Artifact)) return false;
+            foreach (var (id, instanceId, state) in floor.EnumerateArtifacts())
+                if (!Check(id, instanceId, state)) return false;
         }
-        return ghosts <= 1;
+        return ghosts <= 1 && !reserved.Overlaps(liveIds);
     }
 }

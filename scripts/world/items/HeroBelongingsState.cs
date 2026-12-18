@@ -85,7 +85,7 @@ public sealed class HeroBelongingsState
     private readonly Dictionary<string, int> _artifactIds = new(StringComparer.Ordinal);
     public IReadOnlyDictionary<string, int> ArtifactIds => _artifactIds;
     internal bool CanClaimArtifact(string id, int instanceId) =>
-        !_artifactIds.TryGetValue(id, out int allocated) || allocated == instanceId;
+        _artifactIds.TryGetValue(id, out int allocated) ? allocated == instanceId : !_artifactIds.ContainsValue(instanceId);
 
     public ItemInstance? EquippedArtifact1 { get; private set; }
     public ItemInstance? EquippedArtifact2 { get; private set; }
@@ -659,15 +659,43 @@ public sealed class HeroBelongingsState
                 EquippedRing1 = EquippedRing2;
                 EquippedRing2 = null;
             }
-            if (useSecond) EquippedArtifact2 = candidate;
-            else EquippedArtifact1 = candidate;
-            candidate.Identified = true;
-            if (candidate.DefinitionId == ItemDefinitionId.AlchemistsToolkit)
-                candidate.Artifact = candidate.Artifact! with { Timer = 101 };
+            WearArtifact(candidate, useSecond);
         }
         else if (useSecond) EquippedRing2 = candidate;
         else EquippedRing1 = candidate;
         equipped = candidate;
+        return true;
+    }
+
+    private void WearArtifact(ItemInstance item, bool second)
+    {
+        if (second) EquippedArtifact2 = item;
+        else EquippedArtifact1 = item;
+        item.Identified = item.CursedKnown = true;
+        if (item.DefinitionId == ItemDefinitionId.AlchemistsToolkit)
+            item.Artifact = item.Artifact! with { Timer = 101 };
+    }
+
+    // 嬗变是原位替换。旧编号永久退役，候选耗尽时戒指只进背包或落地。
+    internal bool ReplaceArtifact(ItemInstance source, ItemInstance result)
+    {
+        bool worn = Artifact(source.DefinitionId) == source;
+        int slot = QuickSlots.FindSlotForItem(source.ItemId);
+        if (worn)
+        {
+            QuickSlots.OnItemRemoved(source, false);
+            source.Retired = true;
+            if (result.Artifact == null) RemoveArtifact(source);
+            else
+            {
+                Deactivate(source);
+                WearArtifact(result, source == EquippedArtifact2);
+                _artifactIds.Add(result.DefinitionId, result.ItemId);
+            }
+        }
+        else ConsumeForConversion(source, 1);
+        if ((!worn || result.Artifact == null) && !TryCollect(result)) return false;
+        if (slot >= 0 && result.Definition.QuickSlottable) QuickSlots.BindItem(slot, result);
         return true;
     }
 

@@ -514,6 +514,20 @@ public sealed partial class DungeonGameplaySystem
 
                 Consume();
                 var oldName = target.FormatDisplayNameZh(idTable, heroLevel: hero.Level);
+                if (target.Artifact != null)
+                {
+                    var bag = hero.Belongings;
+                    var allocated = bag.ArtifactIds.Keys.ToHashSet(StringComparer.Ordinal);
+                    foreach (var level in dungeon.CaptureFloors())
+                        foreach (var artifact in level.EnumerateArtifacts()) allocated.Add(artifact.Id);
+                    var result = ArtifactRules.Transmute(target, dungeon.AllocateItemId(runId), allocated, rng);
+                    if (!bag.ReplaceArtifact(target, result)) PlaceLooseItem(floor, result, hero.Cell);
+                    if (target.GhostWeapon != null) PlaceLooseItem(floor, target.GhostWeapon, hero.Cell);
+                    if (target.GhostArmor != null) PlaceLooseItem(floor, target.GhostArmor, hero.Cell);
+                    dungeon.AppendLog(runId, $"_嬗变卷轴_ 将 _{oldName}_ 转化成了 _{result.FormatDisplayNameZh(idTable, heroLevel: hero.Level)}_！");
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemUpgraded, hero.Cell, hero.Cell, 0, "嬗变!"));
+                    break;
+                }
                 if (DartRules.IsTipped(target.DefinitionId) || target.Definition.Category is
                     ItemCategory.Potion or ItemCategory.Scroll or ItemCategory.Seed or ItemCategory.Runestone)
                 {

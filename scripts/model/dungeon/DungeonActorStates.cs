@@ -675,6 +675,15 @@ public sealed record KeyWall(TerrainType Original, int Turns);
 
 public sealed class FloorRuntimeState
 {
+    internal IEnumerable<(string Id, int InstanceId, ArtifactState State)> EnumerateArtifacts()
+    {
+        foreach (var item in Items.Concat(FallingItems))
+            if (item.Artifact is { } state) yield return (item.DefinitionId, item.ItemId, state);
+        foreach (var item in Heaps.Values.SelectMany(h => h.Items)
+                     .Concat(Mobs.Values.SelectMany(m => m.LootItems.Concat(m.StuckMissiles))))
+            if (item.Artifact is { } state) yield return (item.DefinitionId, item.ItemId, state);
+    }
+
     public bool KeysReplaced { get; set; }
     public Dictionary<int, KeyWall> KeyWalls { get; } = [];
     private TerrainFlags[]? _flagsCache;

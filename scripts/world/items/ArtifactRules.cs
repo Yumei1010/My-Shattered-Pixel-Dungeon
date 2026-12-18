@@ -62,10 +62,10 @@ public static partial class ArtifactRules
         _ => 0
     };
 
-    internal static void Initialize(ItemInstance item)
+    internal static void Initialize(ItemInstance item, random.IRandomStream? rng)
     {
         item.Artifact = item.DefinitionId == UnstableSpellbook
-            ? new(Pages: SpellbookRules.Pages(new random.JavaRandomStream(item.ItemId), item.Level)) : new();
+            ? new(Pages: SpellbookRules.Pages(rng ?? new random.JavaRandomStream(item.ItemId), item.Level)) : new();
         item.CurChargeKnown = true;
         item.MaxCharges = Capacity(item.DefinitionId, item.Level);
         item.CurCharges = InitialCharge(item.DefinitionId, item.Level);
@@ -76,6 +76,11 @@ public static partial class ArtifactRules
         if (item.Artifact == null || item.Level >= LevelCap(item.DefinitionId)) return;
         item.Level++;
         item.MaxCharges = Capacity(item.DefinitionId, item.Level);
+        if (item.Artifact.Pages is { Length: > 0 } pages)
+        {
+            var list = pages.Split(',');
+            item.Artifact = item.Artifact with { Pages = string.Join(',', list.TakeLast(10 - item.Level)) };
+        }
     }
 
     public static void GainCastExperience(ItemInstance item, int heroLevel, float charges)
@@ -116,7 +121,39 @@ public static partial class ArtifactRules
         _ => 20
     };
 
-    public static int SeedBit(string id) => 1 << ItemCatalog.AllSeedIds.ToList().IndexOf(id);
-    public static bool CanFeed(ArtifactState state, int level, string id) =>
-        ItemCatalog.AllSeedIds.Contains(id) && (level == 3 ? state.Seed != id : (state.FedSeeds & SeedBit(id)) == 0);
+    public static int SeedBit(string id)
+    {
+        for (int i = 0; i < ItemCatalog.AllSeedIds.Count; i++)
+            if (ItemCatalog.AllSeedIds[i] == id) return 1 << i;
+        return 0;
+    }
+
+    public static bool CanFeed(ArtifactState state, int level, string id)
+    {
+        int bit = SeedBit(id);
+        return bit != 0 && (level == 3 ? state.Seed != id : (state.FedSeeds & bit) == 0);
+    }
+
+    internal static ItemInstance Transmute(ItemInstance source, int newId, HashSet<string> allocated, random.IRandomStream rng)
+    {
+        var pool = ItemCatalog.All.Where(def => def.Category == ItemCategory.Artifact &&
+            ScrollRules.CanTransmute(def) && !allocated.Contains(def.Id)).Select(def => def.Id).Order(StringComparer.Ordinal).ToArray();
+        int visible = source.Identified ? DisplayLevel(source.DefinitionId, source.Level) : 0;
+        ItemInstance result;
+        if (pool.Length == 0)
+        {
+            var rings = ItemCatalog.AllRingIds;
+            int level = visible == 10 ? 2 : visible >= 5 ? 1 : 0;
+            result = ItemInstance.Create(newId, rings[rng.NextInt(rings.Count)], 1, level, source.Identified, source.Cursed);
+        }
+        else
+        {
+            string id = pool[rng.NextInt(pool.Length)];
+            result = ItemInstance.Create(newId, id, 1, 0, source.Identified, source.Cursed, rng);
+            int level = (visible * LevelCap(id) + 5) / 10;
+            while (result.Level < level) Upgrade(result);
+        }
+        result.CursedKnown = source.CursedKnown;
+        return result;
+    }
 }

@@ -120,7 +120,7 @@ public sealed class ItemInstance
     }
 
     public static ItemInstance Create(int itemId, string definitionId, int quantity, int level,
-        bool identified, bool cursed)
+        bool identified, bool cursed, random.IRandomStream? artifactRandom = null)
     {
         var item = new ItemInstance
         {
@@ -128,16 +128,16 @@ public sealed class ItemInstance
             Level = level, Identified = identified, Cursed = cursed
         };
         if (ClassArmorRules.IsClassArmor(definitionId)) item.ClassArmor = new(5, 0);
-        item.InitializeMagicState();
+        item.InitializeMagicState(artifactRandom);
         return item;
     }
 
-    public void InitializeMagicState()
+    public void InitializeMagicState(random.IRandomStream? artifactRandom = null)
     {
         var def = Definition;
         if (def.Category == ItemCategory.Artifact)
         {
-            if (Artifact == null) ArtifactRules.Initialize(this);
+            if (Artifact == null) ArtifactRules.Initialize(this, artifactRandom);
             CursedKnown = Identified;
         }
         else if (def.Category == ItemCategory.Wand)

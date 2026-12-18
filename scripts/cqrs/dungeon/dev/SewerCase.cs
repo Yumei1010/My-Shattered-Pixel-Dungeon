@@ -93,7 +93,7 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
     internal ItemInstance Create(int instanceId)
     {
         var item = ItemInstance.Create(instanceId, RuntimeId, Quantity, Level,
-            Identified ?? ItemCatalog.Get(RuntimeId).DefaultIdentified, Cursed);
+            Identified ?? ItemCatalog.Get(RuntimeId).DefaultIdentified, Cursed, new JavaRandomStream(Seed));
         // 只在测试准备阶段触发装备规则，不向正式动作增加无消耗的强化入口。
         if (Bonuses.Hardened && !EquipmentBonuses.TryHarden(item) ||
             Bonuses.Mastered && !EquipmentBonuses.TryApplyMastery(item) ||
@@ -104,8 +104,6 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
             var wand = ItemCatalog.Get(ItemDefinitionId.WandMagicMissile);
             item.SetImbuement(wand.Id, WandAndRingRules.StaffCapacity(wand, item.EquipmentLevel));
         }
-        if (item.DefinitionId == ItemDefinitionId.UnstableSpellbook)
-            item.Artifact = item.Artifact! with { Pages = SpellbookRules.Pages(new JavaRandomStream(Seed), Level) };
         if (Charges > item.MaxCharges && RuntimeId is not (ItemDefinitionId.AlchemistsToolkit or ItemDefinitionId.EtherealChains)) throw new ArgumentException($"Too many charges for {Id}.");
         if (Charges.HasValue) item.CurCharges = Charges.Value;
         return item;
