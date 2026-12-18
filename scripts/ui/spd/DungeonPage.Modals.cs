@@ -129,7 +129,11 @@ public partial class DungeonPage
                 {
                     modal.Close();
                     DispatchHeroIntent(HeroIntent.UnequipWeapon());
-                });
+                },
+                secondaryText: wep.DefinitionId == ItemDefinitionId.MagesStaff ? "注魔" : null,
+                onSecondary: () => { modal.Close(); OpenStaffPicker(wep); },
+                tertiaryText: wep.IsWand && wep.CurCharges > 0 ? "施放" : null,
+                onTertiary: () => { modal.Close(); EnterWandAimingMode(wep); });
         }
         else
         {
@@ -226,13 +230,16 @@ public partial class DungeonPage
                     ItemCategory.Seed => "种植",
                     ItemCategory.Potion => captured.DefaultThrowAction ? "饮用" : "投掷",
                     _ when captured.CanShoot => "扔出",
+                    _ when captured.DefinitionId == ItemDefinitionId.MagesStaff => "注魔",
                     _ => null
                 };
                 Action? extraAction = extraBtnText != null
                     ? () =>
                     {
                         modal.Close();
-                        if (captured.DefaultThrowAction && captured.Category != ItemCategory.Bomb)
+                        if (captured.DefinitionId == ItemDefinitionId.MagesStaff)
+                            OpenStaffPicker(captured);
+                        else if (captured.DefaultThrowAction && captured.Category != ItemCategory.Bomb)
                             UseOrChoose(captured);
                         else
                             EnterThrowAimingMode(captured);
@@ -332,7 +339,7 @@ public partial class DungeonPage
             ItemDefinitionId.ScrollIdentify => !candidate.Identified || !candidate.TypeIdentified,
             ItemDefinitionId.ScrollRemoveCurse => candidate.Category is ItemCategory.Weapon or ItemCategory.SpiritBow
                 or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring,
-            ItemDefinitionId.ScrollTransmutation => ScrollRules.CanTransmute(ItemCatalog.Get(candidate.DefinitionId)),
+            ItemDefinitionId.ScrollTransmutation => ScrollRules.CanTransmute(ItemCatalog.Get(candidate.DefinitionId), candidate.IsWand),
             _ => false
         };
 
@@ -403,6 +410,7 @@ public partial class DungeonPage
             });
 
         var bindableItems = hero.Backpack.Where(i => i.QuickSlottable).ToList();
+        if (hero.EquippedWeapon is { QuickSlottable: true } staff) bindableItems.Insert(0, staff);
         if (bindableItems.Count == 0)
         {
             modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("背包中没有其他可绑定的消耗品、法杖或投掷武器。", 13, SpdUiAtlas.DimGrey));

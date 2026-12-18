@@ -768,7 +768,9 @@ public partial class DungeonPage : Control
         if (_latestSnapshot?.Hero is not { } hero)
             return;
 
-        if (hero.Backpack.FirstOrDefault(i => i.IsWand) is { } wand)
+        var wand = hero.EquippedWeapon is { IsWand: true, CurCharges: > 0 } staff
+            ? staff : hero.Backpack.FirstOrDefault(i => i.IsWand && (!i.CurChargeKnown || i.CurCharges > 0));
+        if (wand != null)
         {
             EnterWandAimingMode(wand);
             return;
@@ -815,13 +817,15 @@ public partial class DungeonPage : Control
                     CancelAimingMode();
                     return;
                 }
-                var item = hero.Backpack.FirstOrDefault(i => i.ItemId == slot.ItemId);
+                var item = OwnedItem(hero, slot.ItemId);
                 if (item is null)
                 {
-                    AppendLocalHint("该快捷槽物品已不在背包中。");
+                    AppendLocalHint("已不再持有该快捷槽物品。");
                     return;
                 }
-                if (slot.IsWand)
+                if (slot.IsWand && !slot.Available)
+                    AppendLocalHint("充能不足。");
+                else if (slot.IsWand)
                     EnterWandAimingMode(item);
                 else if (item.CanShoot)
                     EnterBowAimingMode(item);

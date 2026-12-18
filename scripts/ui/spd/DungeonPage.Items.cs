@@ -128,6 +128,12 @@ public partial class DungeonPage
         bool movable = remove == null || !item.Cursed;
         yield return new("Drop", "放下", () => DispatchHeroIntent(HeroIntent.Drop(id, item.Quantity)), Enabled: movable);
         yield return new("Throw", "扔出", () => EnterThrowAimingMode(item), item.DefaultThrowAction && item.Category != ItemCategory.Bomb, movable);
+        if (item.DefinitionId == ItemDefinitionId.MagesStaff)
+        {
+            yield return new("Imbue", "注魔", () => OpenStaffPicker(item));
+            if (item.IsWand && item.CurCharges > 0)
+                yield return new("Zap", "施放", () => EnterWandAimingMode(item), true);
+        }
         if (remove is { } intent)
             yield return new("Unequip", "取下", () => DispatchHeroIntent(intent), Enabled: movable && hero.Backpack.Length < hero.BackpackCapacity);
         else if (item.Equippable)
@@ -158,6 +164,53 @@ public partial class DungeonPage
                 else UseOrChoose(item);
             }, !item.DefaultThrowAction);
         }
+    }
+
+    private void OpenStaffPicker(ItemSnapshot staff, ItemSnapshot? source = null)
+    {
+        if (_latestSnapshot is not { } snapshot) return;
+        CancelAutoWalk();
+        var modal = SpdChromeWindow.Create(source == null ? "选择要注入的法杖" : "确认注魔", SpdIconType.Info, width: 520,
+            maxHeight: source == null ? 400 : 290);
+        modal.Name = source == null ? "StaffPicker" : "StaffConfirm";
+        void Hint(string text)
+        {
+            var label = SpdUiAtlas.CreatePixelLabel(text, 16, SpdUiAtlas.BodyWhite);
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            modal.Body.AddChild(label);
+        }
+        void Choice(string key, string text, Action select)
+        {
+            var button = SpdUiAtlas.CreateStyledButton(text, null, SpdChromeType.GreyButtonTr, fontSize: 16, chromeScale: 2);
+            button.Name = key;
+            button.CustomMinimumSize = new Vector2(0, 44);
+            button.Pressed += () =>
+            {
+                if (modal.IsQueuedForDeletion()) return;
+                modal.Close();
+                if (ReferenceEquals(_latestSnapshot, snapshot)) select();
+            };
+            modal.Body.AddChild(button);
+        }
+
+        if (source == null)
+        {
+            Hint($"将法杖注入{staff.DisplayNameZh}。");
+            foreach (var wand in snapshot.Hero.Backpack.Where(i => i.Category == ItemCategory.Wand))
+                Choice($"ImbueSource{wand.ItemId}", wand.DisplayNameZh, () => OpenStaffPicker(staff, wand));
+            if (modal.Body.GetChildCount() == 1) Hint("背包中没有可用的法杖。");
+        }
+        else
+        {
+            Hint($"注魔将消耗{source.DisplayNameZh}。" + (staff.IsWand ? "原有法术将被替换。" : ""));
+            if (staff.Identified && source.Identified && !staff.Bonuses.CurseInfused)
+                Hint($"注魔后的等级为 +{WandAndRingRules.ImbuedLevel(staff.Level, source.Level)}。");
+            if (source.Cursed || !source.Identified)
+                Hint(source.Cursed ? "魔杖也会受到诅咒。" : "未鉴定的法杖可能使魔杖受到诅咒。");
+            Choice("ConfirmImbue", "确认注魔", () => DispatchHeroIntent(HeroIntent.Imbue(staff.ItemId, source.ItemId)));
+            Choice("CancelImbue", "取消", () => { });
+        }
+        AddChild(modal);
     }
 
     private void OpenItem(Button slot, Vector2? pointer = null)
