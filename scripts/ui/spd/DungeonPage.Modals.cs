@@ -220,7 +220,7 @@ public partial class DungeonPage
                     {
                         modal.Close();
                         if (captured.DefaultThrowAction)
-                            DispatchHeroIntent(HeroIntent.UseItem(captured.ItemId));
+                            UseOrChoose(captured);
                         else
                             EnterThrowAimingMode(captured);
                     }
@@ -257,7 +257,7 @@ public partial class DungeonPage
                         else if (captured.RequiresTargetToUse)
                             OpenScrollTargetPicker(captured);
                         else
-                            DispatchHeroIntent(HeroIntent.UseItem(captured.ItemId));
+                            UseOrChoose(captured);
                     },
                     secondaryText: bindText,
                     onSecondary: bindAction,

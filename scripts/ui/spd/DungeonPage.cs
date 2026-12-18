@@ -301,6 +301,12 @@ public partial class DungeonPage : Control
     public override void _Process(double delta)
     {
         UpdateItemHint(delta);
+        if (_initialized && !_inFlightIntentRequestId.HasValue && !IsAimingMode &&
+            _latestSnapshot is { IsGameOver: false, Hero.PendingPotion: { } choice } && !HasModalOpen())
+        {
+            OpenPotionChoice(choice.ItemId, choice.DefinitionId, pending: true);
+            return;
+        }
         if (_autoWalkTargetCell is not { } target)
             return;
 
@@ -617,6 +623,8 @@ public partial class DungeonPage : Control
             CancelAimingMode();
             DispatchHeroIntent(action switch
             {
+                HeroIntentKind.UseItem => HeroIntent.DrinkAt(aimingItemId, targetCell),
+                HeroIntentKind.ResolvePotion => HeroIntent.ResolvePotion(aimingItemId, cell: targetCell),
                 HeroIntentKind.Shoot => HeroIntent.Shoot(aimingItemId, targetCell),
                 HeroIntentKind.ZapWand => HeroIntent.Zap(aimingItemId, targetCell),
                 HeroIntentKind.ThrowItem => HeroIntent.Throw(aimingItemId, targetCell),
@@ -804,7 +812,7 @@ public partial class DungeonPage : Control
                 else if (slot.RequiresItemTarget)
                     OpenScrollTargetPicker(item);
                 else
-                    DispatchHeroIntent(HeroIntent.UseItem(item.ItemId));
+                    UseOrChoose(item);
                 return;
         }
     }

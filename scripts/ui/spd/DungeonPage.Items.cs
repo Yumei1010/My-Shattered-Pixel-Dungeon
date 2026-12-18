@@ -144,7 +144,7 @@ public partial class DungeonPage
             yield return new("Use", caption, () =>
             {
                 if (item.RequiresTargetToUse) OpenScrollTargetPicker(item);
-                else DispatchHeroIntent(HeroIntent.UseItem(id));
+                else UseOrChoose(item);
             }, !item.DefaultThrowAction);
         }
     }
