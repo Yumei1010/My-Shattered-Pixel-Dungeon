@@ -231,6 +231,7 @@
 | 单局基础与随机 | [M1-01 共享契约](submissions/M1-01.md) · [M1-02A 随机内核](submissions/M1-02A.md) |
 | 原版对照 | [R-001 参考数据](submissions/R-001.md) |
 | 标题页 | [UI-001 隐藏与恢复](submissions/UI-001-title-preview.md) · [UI-002 视觉对齐](submissions/UI-002-title-parity.md) |
+| 装备及投掷物 | [P3-02](submissions/P3-02.md) · [逐项表](submissions/P3-02-items.md) |
 | 物品实例与容器 | [P3-01](submissions/P3-01.md) |
 | 环境与跨层交互 | [P2-04](submissions/P2-04.md) |
 | 战士基础职业 | [P2-03](submissions/P2-03.md) |

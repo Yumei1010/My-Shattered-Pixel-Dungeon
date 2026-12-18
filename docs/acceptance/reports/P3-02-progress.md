@@ -1,4 +1,8 @@
-# P3-02 首批单人复验记录
+# P3-02 分批单人复验记录
+
+各节保留当次提交的边界。整包结果见[验收报告](P3-02.md)和[逐项证据](../../execution/submissions/P3-02-items.md)。
+
+## 升级耐久 · 2026-12-17
 
 2026-12-17 · dev · 用户授权 Codex 在本周单人复验。实现、检查和修复均由 Codex 完成。仅覆盖 P3-02-A 的升级耐久，整包仍在执行。
 
@@ -351,3 +355,25 @@ Codex 实现并按用户授权单人复验。基线 0b65f76，原版 4.0.3 @ 0fb
 | `python -X utf8 tests/fixtures/reference/equipment/verify.py` | 原版归档源码校验、双 JVM 32 组专属武器、6,000 条普通装备、60 组职业护甲摘要通过。reference.log |
 | `dotnet run --project tests/sewer_lab --no-restore -- artifacts/p302-unique-职业名.json` | 按开发说明重放 huntress 和 duelist，均为 Item=21、Target=768、Turns=1、Action=Accepted。huntress.log、duelist.log |
 | Godot 4.7.2 Mono `--headless --editor --path . --import --quit` 及 `--headless --path . --script res://tests/godot/各套件.gd` | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 均输出 SMOKE PASS。import.log、各套件.log。退出仍有 MicrosoftDiContainer 冻结清理警告。 |
+
+## 2026-12-18 硬化、诅咒注能、精通和逐项复验
+
+dev@cf69370 继续，Codex 实现 be17ba6、bbc51c5，对照 6eae820、e9f2536，业务逐项复验 c92dd2d、cbe6daa。范围 I/D 及 S 中的装备字段与校验。本轮未调整抽样器或物品获取途径。
+
+### P3-02-A
+
+- [EquipmentBonuses](../../../scripts/world/items/EquipmentBonuses.cs)按 WndBlacksmith、PotionOfMastery 与 CurseInfusion 分别判定目标。硬化要求可升级、已鉴定且未绑定，空白装备也能硬化。精通一次降低两点力量需求，含普通和涂药镖。灵能弓可注能，不可硬化或精通。已有诅咒首次注能保留原诅咒，再注能排除当前效果。
+- 基础等级归实例，注能在使用时加 1 和每 6 级的额外 1 级。灵能弓取角色等级除以 5 的整数部分作为基础，按原版另算箭矢上下限。精通后的需求仅作用于这一实例。实战、护甲、刻印、十字弩、投掷耐久和背包显示使用有效数值。投掷组淘汰和保存仍取基础等级。旧档无 bonuses 按全关处理。
+- [升级测试](../../../tests/managed/items/EquipmentBonusTests.cs)按 Weapon.upgrade、Armor.upgrade、MissileWeapon.upgrade 对照鳞甲、巨斧和投石。带效果时，升级前有效等级 +6 至 +10 依次有 10%、20%、40%、80%、100% 概率击穿硬化。该次保留效果，空白硬化不抽随机数。4,992 组比较基础等级、有效等级、力量、硬化、注能、修饰器存留、绑定及随机续值。另对照 30 个角色等级的注能弓。
+- 皇冠转化继承三项标记，职业护甲吸收普通护甲时保留接收方的硬化，接收供体的基础等级、精通与注能。拆章只带走可转移刻印和纹章本身的升级。合堆合并硬化与精通，同组修饰器优先级为注能、正面、空白、普通诅咒。分离件回收不重复累计易爆热量。
+- 依 [P1-02 清单](../../../tools/reference/items/item-catalog.json)复验 74 个主条目、48 个修饰器和 3 个跨包条目的装备部分，详见[逐项证据](../../execution/submissions/P3-02-items.md)。跨包魔杖两种形态由原版分别构造，托管侧共享近战属性，尚未表示所灌注的法杖。
+
+### P3-02-B
+
+- 反例为种子 301004、战士、下水道第一层、精通镐子和 16 张嬗变卷轴，连续以同一实例号为目标。原版 Generator 的 WEP_T2 中 Pickaxe 权重为 0。预期镐子可作材料，产物为其他二阶武器。修复前清单专属标记检查和禁止产出镐子的断言都失败，p302-secondary-before.log 退出 1。bbc51c5 补入专属武器，16 次转换后复验阶级、精通及续局。
+- 验证去诅咒与重附魔清除相应注能，未清除诅咒效果时区分绑定与注能。升级前投掷件不能靠注能后的较高等级越过组号失效检查。地面、装备、背包和回收后检查属性。缺字段旧档能恢复，不合法目标、无诅咒却有注能等错误输入拒绝。
+- [实验室示例](../../development.md)用种子 20260505 在第二层投放 +6 巨斧，硬化、精通、注能后等待一次。实例 34，目标 1134，动作 Accepted，保存等级 6、三项标记和友善诅咒。快照用例检查有效等级 +8、力量 15。未鉴定硬化与戒指目标被拒。药剂消耗、法术配方及铁匠服务由相应任务提供，正式局无免费强化动作。
+
+### 验证记录
+
+首轮强化与跨包回归 234 项、Release 231 项、全量 1,171 项。补入逐项测试和原版属性后，cbe6daa 关联 534 项、Release 407 项、全量 1,367 项，均退出 0。命令、原版摘要、桌面问题和最终复验见[交付](../../execution/submissions/P3-02.md)和[整包报告](P3-02.md)。

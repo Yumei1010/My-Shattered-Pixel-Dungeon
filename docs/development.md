@@ -63,8 +63,15 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 | id | [清单](../tools/reference/items/item-catalog.json) playable_entries 的 id，省略可作空白对照。未知 ID 与未实现 ID 分开报错 |
 | placement | before 生成前入包，equipped 生成前装备，backpack 生成后入包（默认），ground 生成后落地，vault_reward 按职业生成镜子武器奖励并入包 |
 | quantity、level、identified、cursed、charges | 堆叠数量 1–999，可升级物品 0–30，鉴定与诅咒布尔值，法杖充能 0 至当前上限。职业已知类型及堆叠遵循正式规则 |
+| bonuses | 可选对象。hardened、mastered、curseInfused 是布尔值，默认均为 false。按硬化、精通、注能的顺序执行装备规则。vault_reward 禁止覆盖奖励属性 |
 | target、terrain | 从 0 开始的行优先格号。省略时从入口邻近空格选取。可把空闲可通行目标格改为 Empty、Grass 或 Water |
 | action、targetItem | 一次正式动作，wait（默认）、move、use、equip、throw、shoot（仅灵能弓）、zap、drop 或 none。use 可传目标物品实例号。地面投放可用 move 拾取，或用 wait、none 检查地面状态 |
+
+用以下配置重放三种效果共存的巨斧。硬化要求已鉴定且未绑定，注能按种子独立抽诅咒并绑定。基础等级 +6，注能后显示 +8，精通后力量需求 15。存档保留基础等级和三项标记。这个入口只在 Debug 创建物品时生效。
+
+```json
+{"seed":20260505,"depth":2,"id":"greataxe","placement":"equipped","level":6,"identified":true,"bonuses":{"hardened":true,"mastered":true,"curseInfused":true},"action":"wait"}
+```
 
 用以下配置重放附魔灵能弓射击。改为 `"holder":"duelist"`、`"id":"mirror_sword"`、`"action":"equip"` 可验证 +3 附魔巨剑。两者均由金库奖励规则确定等级、附魔和鉴定状态，不能另配等级、鉴定、诅咒或充能。实验室保留持有者的开局装备，只模拟取得奖励后的操作。
 
