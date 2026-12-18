@@ -226,3 +226,42 @@ Codex 实现并按用户授权单人复验。基线 0b65f76，原版 4.0.3 @ 0fb
 | dotnet test tests/managed --no-restore -c Release --filter "FullyQualifiedName~B_DisabledProductionRun&#124;FullyQualifiedName~WeaponModifierTests" | 退出 0，68 过，p302-weapons-release.log |
 | Godot 4.7.2 Mono --headless --editor --path . --import --quit | 退出 0，p302-weapons-import.log |
 | Godot --headless --path . --script res://tests/godot/各套件.gd | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 各退出 0 且输出 SMOKE PASS，p302-weapons-各套件.log。退出时仍有既有 MicrosoftDiContainer 冻结清理警告。 |
+
+## 2026-12-18 装备抽样与纹章单人复验
+
+基线 dev@a9ad5bf。纹章修复 ccce3d2，生成、投掷物鉴定与回归测试 9951f8a，原版探针 8eada53。用户授权 Codex 实现并单人复验，无第二位验收者。G 仅限装备抽样和传递。S 复用原有鉴定进度字段，只调整校验。P3-02 继续执行。
+
+### 开发与自测
+
+- [EquipmentGenerator](../../../scripts/world/items/EquipmentGenerator.cs) 负责各阶武器与投掷物的消耗式抽取、护甲选阶、等级、效果及特殊奖励。普通区域 0 的二至五阶权重为 75/20/4/1，+0 至 +2 为 75/20/5。无饰品时绑定诅咒 30%，未绑定的正面效果占全部武器或投掷物的 10%、护甲的 15%。
+- [SewerEquipment](../../../scripts/world/generation/SewerEquipment.cs) 按单局初始化顺序接续装备类别种子。新建一至四层另取楼层种子派生流，原落点流按旧顺序保留抽数。固定装备位、雕像和武器库消耗各阶余量。换层只重放前面至多三层的计划，无需重新绘图或从背包反推余量。已落地或消耗的旧装备不重新生成。
+- [GroundItemSpec.CreateInstance](../../../scripts/world/generation/SewerSpawnSpecs.cs) 统一地面、容器和怪物持物的实例化。附魔和刻印在生成阶段确定，运行时分配实例编号。[投掷命中](../../../scripts/system/dungeon/DungeonGameplaySystem.Throw.cs) 在命中时揭露诅咒，每次推进 1 次鉴定，初始可用 5 次，总计 10 次。背包经验补充可用次数，拆投和回收按同一组保留较深进度，避免重复计数。
+- 先跑 16 项楼层测试和 145 项既有装备、战士等回归。开发中首份 3,000 条样本与预期摘要相符，实际只覆盖 41 种定义，补到 6,000 条。首次全量 1,098 过、4 失败，修复下述组号断言并新增回旋镖和落地合堆用例后复跑。
+
+### P3-02-A 与 P3-02-B 复验
+
+| 范围 | 输入和观察 |
+|---|---|
+| A · 普通装备 | [Java 探针](../../../tests/fixtures/reference/equipment/EquipmentProbe.java)在固定 4.0.3 原版创建空装英雄，以 123 调用 Generator.fullReset，以 456 重复 2,000 轮 randomWeapon(0)、randomArmor(0)、randomMissile(0)。两次独立 JVM 输出逐字节相等。[托管抽样](../../../tests/managed/items/EquipmentGenerationTests.cs)的定义、等级、效果逐行按 UTF-8 和 LF 计算 SHA-256，均为 `11c2f10571f4a880ed5647ebd30ed85dcbace0407de00284273aaaaff7b7128a`。覆盖 26 种近战、4 种护甲、12 种投掷物及全部 48 种修饰器，另查数量和初始未知状态。 |
+| A/B · 生成隔离 | [固定回归](../../../tests/managed/generation/EquipmentPlacementTests.cs)以修改前的种子 0、301004、20260401 逐层取 1–5 层，核对地形、房间、外观差异、怪物、陷阱、植物、井、装备位置和非装备掉落。改动后 3 组摘要相同。301004 单层预览与按序换层装备一致。 |
+| A/B · 生产存读 | 20260401 从战士新局出发，将英雄置于出口后用 Descend 换层。每层比较生成规格、运行实例与保存后销毁再加载的实例。含首层极化手里剑、箱中恒动弯刀、二层腐蚀皮甲、四层雕像腐化短剑。专项另查雕像正面附魔、墓室诅咒绑定与正面刻印共存、水池与哨卫奖励去咒并独立于常规牌组。 |
+| A/B · 纹章 | [SealTransferTests](../../../tests/managed/items/SealTransferTests.cs)逐一核对 21 种刻印 × 天赋 0/1/2 级。原先直转在 0/1 级时用拆下后的空刻印拒绝诅咒护甲。按 BrokenSeal.affixToArmor 先看原刻印再决定转移，未达 2 级的诅咒仍留在原甲。未知目标、普通章贴绑定甲和异刻印未选都保留来源。同刻印无需选择。满包两种选择均只转移一次 +1，拆章落地，读档保留唯一归属。 |
+| A/B · 投掷组 | [MissileIdentificationTests](../../../tests/managed/items/MissileIdentificationTests.cs)验证实际拾取、空投、命中、鱼叉黏附、方石落地、重型回旋镖在途和读档。鉴定或祛邪后的同组回收不分裂，另一组保持未知。篡改地面可用次数为 5.01 或剩余次数为 10.01 均拒读。 |
+| B · 旧测试反例 | 301004 首层已自然生成另一组重型回旋镖。旧测试在 miss、resume、stairs、upgrade 回收后要求整层无同名物，误报 4 次。改查本组无残留，同时比较原有各组的实例号、组号、位置、件数和耐久。9 个回旋镖场景全部通过。 |
+
+### 本地复跑
+
+专项过滤器为 `FullyQualifiedName~EquipmentGenerationTests|FullyQualifiedName~MissileIdentificationTests|FullyQualifiedName~EquipmentPlacementTests|FullyQualifiedName~SealTransferTests|FullyQualifiedName~P302_BoomerangFlight`。以下日志位于 artifacts，命令均退出 0。
+
+| 命令 | 结果 |
+|---|---|
+| `dotnet test tests/managed --no-restore` 加专项过滤器，再用 `--no-build` 复验 | 34 过，p302-generation-r1.log、p302-generation-verify.log |
+| `dotnet test tests/managed --no-restore --no-build` | 1,104 过、0 跳过，p302-generation-all-final.log。首次失败见 p302-generation-all.log |
+| `dotnet test tests/managed --no-restore -c Release` 加专项过滤器及 B_DisabledProductionRun | 35 过，p302-generation-release.log |
+| `python -X utf8 tests/fixtures/reference/equipment/verify.py` | 双 JVM 6,000 条一致，p302-generation-equipment.log |
+| `python -X utf8 tools/reference/generation/replay.py --report-json artifacts/p302-generation-reference.json` | 5 个种子及原有生成样本通过，p302-generation-reference.log |
+| Godot 4.7.2 Mono `--headless --editor --path . --import --quit`，随后 `--headless --path . --script res://tests/godot/各套件.gd` | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 各输出 SMOKE PASS。p302-generation-import.log 与 p302-generation-各套件.log。退出时仍有 MicrosoftDiContainer 冻结清理警告。 |
+
+### 验证边界
+
+双 JVM 对照覆盖指定输入下的普通装备抽样。下水道仍保留本项目的装备槽数、奖励分支与落点规则。条件宝箱和拟态怪装备采用默认权重，墓室、水池和哨卫房仅在既有奖励表抽到装备时套用特殊规则。未验证真实整局的抽取次序和 JVM 续流、所有敌方持械触发、历史客户端存档或专属桌面交互。后续核对六种职业护甲与王冠转化、灵能弓、MirrorSword、跨包变体和整包逐项证据。
