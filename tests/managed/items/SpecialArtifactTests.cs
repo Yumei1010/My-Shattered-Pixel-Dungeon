@@ -225,6 +225,30 @@ public sealed class SpecialArtifactTests : EquipmentCommandFixture
     }
 
     [Fact]
+    public async Task RosePetalRequiresOwnershipUpgradesOnceAndConsumesAtCap()
+    {
+        PrepareRoom();
+        int cell = Hero.Cell + 1;
+        var petal = ItemInstance.Create(Dungeon.AllocateItemId(Run), RosePetal, 1, 0, true, false);
+        Floor.Items.Add(GroundItemState.FromItemInstance(petal, cell));
+        await Act(HeroIntent.MoveTo(cell));
+        Assert.Contains(Floor.Items, item => item.ItemId == petal.ItemId);
+        Assert.Null(Bag.FindInBackpack(petal.ItemId));
+        var rose = ItemInstance.Create(Dungeon.AllocateItemId(Run), DriedRose, 1, 9, true, false);
+        Assert.True(Bag.TryCollect(rose));
+        await Act(HeroIntent.MoveTo(cell));
+        Assert.Equal(10, rose.Level);
+        Assert.DoesNotContain(Floor.Items, item => item.ItemId == petal.ItemId);
+        var extra = ItemInstance.Create(Dungeon.AllocateItemId(Run), RosePetal, 1, 0, true, false);
+        Floor.Items.Add(GroundItemState.FromItemInstance(extra, cell));
+        await Act(HeroIntent.MoveTo(cell));
+        await Resume();
+        Assert.Equal(10, Bag.FindInBackpack(rose.ItemId)!.Level);
+        Assert.DoesNotContain(Floor.Items, item => item.ItemId == extra.ItemId);
+        Assert.Null(Bag.FindInBackpack(extra.ItemId));
+    }
+
+    [Fact]
     public async Task SpellbookOnlyConsumesIdentifiedFrontPairAndPreservesPageOrder()
     {
         PrepareRoom();
@@ -291,19 +315,19 @@ public sealed class SpecialArtifactTests : EquipmentCommandFixture
     }
 
     [Fact]
-    public async Task AnonymousIdentifyHasNoSecondCostOrKnowledgeLeakWhenCancelled()
+    public async Task AnonymousRemoveCurseHasNoSecondCostOrKnowledgeLeakWhenCancelled()
     {
         PrepareRoom();
         var book = await Equip(UnstableSpellbook);
-        SeekDraw(0, 6, true);
+        SeekDraw(6, 10, true);
         float time = Time;
         await Act(HeroIntent.Artifact(book.ItemId, ArtifactAction.Read));
-        Assert.Equal(ScrollIdentify, Hero.PendingScroll!.DefinitionId);
+        Assert.Equal(ScrollRemoveCurse, Hero.PendingScroll!.DefinitionId);
         await Resume();
         await Act(HeroIntent.ReadScroll(book.ItemId, pending: true, discard: true));
         Assert.Equal(time + 1, Time);
         Assert.Equal(1, Bag.Artifact(UnstableSpellbook)!.CurCharges);
-        Assert.False(Bag.IsTypeIdentified(ScrollIdentify));
+        Assert.False(Bag.IsTypeIdentified(ScrollRemoveCurse));
         Assert.Null(Hero.PendingScroll);
     }
 
