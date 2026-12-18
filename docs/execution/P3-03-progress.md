@@ -1,5 +1,58 @@
 # P3-03 消耗品与环境 · 开发记录
 
+## 2026-12-18 · 十二种普通卷轴与十二种异域卷轴
+
+Codex 从 dev@c4adbd2 接续实现与开发自测。3b97a62 登记本批 U 授权，1bf0aa2 接入阅读、选择、效果、存读与托管验证，0f0284d 接入桌面选取、取消和冒烟。P1-02 的 `scroll`、`exotic_scroll` 各 12 条都有开发用例。累计 95/127，整包 Ready（执行中），未独立验收。
+
+### P3-03-A · 卷轴配对与效果
+
+[配对表](../../scripts/world/items/ScrollRules.cs)和[鉴定表](../../scripts/world/items/RunIdentificationTable.cs)沿用 12 个普通符文键，异域外观取图集下一行，知识共享，实例、堆叠和快捷栏独立。依据见[来源记录](../provenance.md#p3-03-消耗品与环境)。[卷轴测试](../../tests/managed/items/ScrollTests.cs)逐条比对清单，通过生产命令阅读、保存、销毁架构、读档和检查效果。下表为施加时长，结算阅读回合后可能已递减。
+
+| 普通卷轴及作用 | 异域卷轴及作用 |
+| --- | --- |
+| 升级，强化所选可升级物品 | 注魔，武器或护甲从三个不同的附魔或刻印中选一，排除当前效果和诅咒 |
+| 鉴定，揭示选定物品 | 预知，从未知药剂、卷轴和戒指中揭示最多四种 |
+| 祛邪，清除目标装备诅咒 | 驱魔，20 回合内禁止阅读和施放法杖，抑制戒指、附魔与刻印效果 |
+| 镜像，邻近可用格召唤至多两个盟友 | 虹卫，附近出现敌人时现身，跨层保留剩余生命，再读可治疗守卫 |
+| 充能，法杖加速充能 30 回合 | 魔能，独立的神器充能状态 30 回合，实际神器消耗与充能待 P3-05 |
+| 传送，本层随机落点 | 归返，下水道内回第一层入口，跨层复用换层流程，封锁时不传送 |
+| 催眠，自己和可见目标先困倦 5 回合，睡眠中友方每回合恢复 1，生命下降时醒来 | 魅音，选中可见普通敌人令其成为盟友，经验只结一次，其他可见敌人受魅惑 10 回合 |
+| 探地，映射整层并揭露暗门与陷阱 | 先见，400 回合内持续探查周围 8 格 |
+| 盛怒，吸引全层敌人，令可见普通敌人狂乱 5 回合 | 决斗，依据可见区域限定 1 至 3 格，减伤 33% 和暂停饥饿，离场或 100 回合后结束 |
+| 复仇，按损血比例伤害并致盲，英雄虚弱 20 回合 | 灵爆，按可见目标的当前和最大生命均值伤害，反噬随目标数量递减，幸存英雄失明并虚弱 100 回合 |
+| 恐惧，可见普通敌人逃跑 20 回合 | 梦魇，逃出视野且相距至少 6 格的普通敌人离场，经验减半，Boss 走恐惧分支 |
+| 嬗变，药剂和卷轴按配对互换一件，种子或涂药飞镖单件转换，装备按类别转换 | 蜕变，战士前两阶 9 个槽位可改换同阶天赋，保留点数，允许换回 |
+
+### P3-03-B · 选取、拒绝与续局
+
+- [选择命令](../../scripts/system/dungeon/DungeonGameplaySystem.ScrollChoices.cs)以来源实例绑定待选动作。未知类型首次无目标阅读时先鉴定、扣一张，耗时 0。已知类型在选目标前取消免费。注魔和蜕变确定目标后保存候选键，续局不重抽。提交仅接受原实例和候选下标，确认放弃已用卷轴耗时 1。错 ID、越界、重复提交、伪造重复候选和待选期间其他行动均有反例。
+- 逐项覆盖失明拒读、非法投掷不扣物品或时间、普通投掷完整落地和续局。另测驱魔过期、催眠倒计时与受伤唤醒、决斗离场、受伤虹卫跨层和再读、归返换层、嬗变合堆和快捷栏、蜕变保留投入与进食触发。原先把镜像断言为祝福、把催眠断言为立即睡眠的两处回归已依据原版改为检查镜像盟友和困倦。
+- 以 301004、深度 1、Empty、数量 2 对每个 ID 执行 use 和 throw 各一次。48 组符合预期。47 组退出 0，核对余量和时间，其中 6 组未知卷轴进入待选。战士已知鉴定卷轴，无目标 use 按预期返回 invalid_target，CLI 退出 1。有效目标与后续选择由托管用例覆盖。
+- [桌面入口](../../scripts/ui/spd/DungeonPage.Scrolls.cs)仅使用快照和异步输入。升级、注魔、蜕变、魅音分别验证首次阅读、关闭后返回待选、选定目标、已知时取消、存档和继续游戏。魅音样本只在隔离槽中将首只老鼠从 736 移到 868，保留原始随机流文本。
+
+### 卷轴验证复现
+
+Debug 全量 1651、Release 专项 547 均通过，未跳过。Godot 导入、application_cqrs_smoke、dungeon_view_session_smoke、desktop_ui_smoke 与[卷轴专项](../../tests/godot/scroll_actions_smoke.gd)四个样本的无头和窗口运行均退出 0，退出时仍有既有 `Cannot clear frozen container` 警告。日志见本机 `artifacts/p303-scroll*.log` 和 `artifacts/p303-scrolllab/`，窗口截图为 `artifacts/save-scroll*.png`。按[开发说明](../development.md)设置 Godot 控制台路径。
+
+```powershell
+dotnet test tests/managed --no-restore
+$filter = 'FullyQualifiedName~SeedTests|FullyQualifiedName~PotionTests|FullyQualifiedName~ScrollTests|FullyQualifiedName~WeaponModifierTests|FullyQualifiedName~EquipmentBonusTests|FullyQualifiedName~DartTests|FullyQualifiedName~FoodTests|FullyQualifiedName~ArmorReactionTests|FullyQualifiedName~EquipmentAndInventoryTests|FullyQualifiedName~GasTests|FullyQualifiedName~IdentificationQuickSlotsAndPersistenceV5Tests|FullyQualifiedName~KeysWellsBarricadeAndStatueTests|FullyQualifiedName~ArmorCurseTests|FullyQualifiedName~B_DisabledProductionRun|FullyQualifiedName~WarriorTests|FullyQualifiedName~ConsumableHeapTests|FullyQualifiedName~PlantsHeapsAndEntitiesTests|FullyQualifiedName~WandAndRingRulesTests|FullyQualifiedName~TrapAndEcologyTests'
+dotnet test tests/managed --no-restore -c Release --filter $filter
+New-Item -ItemType Directory -Force artifacts | Out-Null
+foreach ($id in 'scroll_upgrade','scroll_of_enchantment','scroll_of_metamorphosis','scroll_of_sirens_song') {
+    @{seed=301004; depth=1; id=$id; quantity=3; terrain='Empty'; action='none'} |
+        ConvertTo-Json | Set-Content -Encoding ascii artifacts/p303-scroll-case.json
+    dotnet run --project tests/sewer_lab --no-restore -- artifacts/p303-scroll-case.json *> artifacts/p303-scroll-case.log
+    $fixture = Join-Path (Get-Content artifacts/p303-scroll-case.log -Tail 1) 'sewer.json'
+    & $godot --headless --path . --script res://tests/godot/scroll_actions_smoke.gd -- $fixture
+    & $godot --resolution 1920x1017 --rendering-method gl_compatibility --path . --script res://tests/godot/scroll_actions_smoke.gd -- $fixture --capture
+}
+```
+
+### 卷轴验证边界
+
+蜕变每阶开放五种已有触发入口的跨职业天赋，未覆盖完整天赋池、其他职业训练和后两阶。魔能与相关天赋有独立计时，尚无神器实例接收充能。嬗变未覆盖法师魔杖内嵌法杖、神器、饰品和完整符石池。决斗减伤沿用当前伤害吸收顺序，归返跨层沿用现有换层耗时。未验证全部敌人抗性、完整 JVM 时序与随机流、远程 CI 或独立验收。下一批按清单核对 12 种符石。
+
 ## 2026-12-18 · 十二种普通药剂与十二种异域药剂
 
 Codex 从 dev@7b1f230 接续实现与开发自测。7b1b093 登记本批 U 授权，49755bd 接入物品、结算、存读和托管验证，9e2b8bf 接入药剂桌面选取与冒烟。本批覆盖 P1-02 的 12 条 `potion` 与 12 条 `exotic_potion`。累计 71/127，整包 Ready（执行中），待独立复核。
