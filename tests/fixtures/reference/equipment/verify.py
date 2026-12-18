@@ -1,4 +1,4 @@
-"""Rebuild the P3-02 ordinary equipment sample directly from the pinned Java sources."""
+"""Rebuild the P3-02 equipment samples directly from the pinned Java sources."""
 import hashlib
 import os
 from pathlib import Path
@@ -12,7 +12,10 @@ ROOT = HERE.parents[3]
 sys.path.insert(0, str(ROOT / "tools/reference/items"))
 import verify_catalog as reference
 
-DIGEST = "11c2f10571f4a880ed5647ebd30ed85dcbace0407de00284273aaaaff7b7128a"
+SAMPLES = {
+    "EquipmentProbe": "11c2f10571f4a880ed5647ebd30ed85dcbace0407de00284273aaaaff7b7128a",
+    "ClassArmorProbe": "56ff3c4bc5cc239a6eb43108e2219657362245087a9a69520c6f4ed0a512b0ec",
+}
 
 
 def check(work: Path) -> None:
@@ -29,15 +32,16 @@ def check(work: Path) -> None:
         raise ValueError("Unexpected upstream Java sources.")
     (work / "sources.txt").write_text("\n".join(sources), encoding="utf-8")
     subprocess.run(["javac", "-J-XX:TieredStopAtLevel=1", "-encoding", "UTF-8", "-cp", cp,
-                    "-d", "classes", "@sources.txt", HERE / "EquipmentProbe.java"], cwd=work, check=True)
-    command = ["java", "-cp", "classes" + os.pathsep + cp, "EquipmentProbe"]
-    first, second = (subprocess.check_output(command, cwd=work, timeout=120) for _ in range(2))
-    if first != second:
-        raise ValueError("Equipment results differ between JVM runs.")
-    digest = hashlib.sha256(first).hexdigest()
-    print(f"{rev} | {len(first.splitlines())} items | {digest}")
-    if digest != DIGEST:
-        raise ValueError("Unexpected equipment sample digest.")
+                    "-d", "classes", "@sources.txt", *(HERE / f"{name}.java" for name in SAMPLES)], cwd=work, check=True)
+    for name, expected in SAMPLES.items():
+        command = ["java", "-cp", "classes" + os.pathsep + cp, name]
+        first, second = (subprocess.check_output(command, cwd=work, timeout=120) for _ in range(2))
+        if first != second:
+            raise ValueError("Equipment results differ between JVM runs.")
+        digest = hashlib.sha256(first).hexdigest()
+        print(f"{rev} | {name} | {len(first.splitlines())} items | {digest}")
+        if digest != expected:
+            raise ValueError(f"Unexpected digest for {name}.")
 
 
 if __name__ == "__main__":
