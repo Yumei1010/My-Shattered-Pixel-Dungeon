@@ -33,6 +33,7 @@
 | 素材 | [A-001](reports/A-001-5f08974.md)、[A-002](reports/A-002-d0f8cfd.md) |
 | 单局共享基础 | [Accepted · 81083e3](reports/M1-01-81083e3.md)；[首轮返工](reports/M1-01-88a88cd.md)、[R1 返工](reports/M1-01-f5de233.md) |
 | 原版参考数据 | [Accepted · 7e00113](reports/R-001-7e00113.md)；[首轮返工](reports/R-001-4652453.md) |
+| 消耗品与环境 | [P3-03 · Accepted（R1，单人复验）](reports/P3-03.md) |
 | 装备及投掷物 | [P3-02 · Accepted（单人复验）](reports/P3-02.md) |
 | 物品实例与容器 | [P3-01 · Accepted（R1，单人复验）](reports/P3-01.md) |
 | 环境与跨层交互 | [P2-04 · Accepted（R1，单人复验）](reports/P2-04.md) |

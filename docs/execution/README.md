@@ -2,6 +2,12 @@
 
 ## 当前交接
 
+2026-12-18 · dev · [P3-03 消耗品与环境 R1](../acceptance/reports/P3-03.md) Accepted。用户授权 Codex 单人验收，实施与复验同人。交付 d843f08，首轮 fc2cb86 复现存读后拾取变序、爆炸与冰冻按堆底碎瓶，122668f 返工并通过 A/B。清单 127/127，Debug 全量 1756、Release 专项 660、本包专项 385、实验室 146 组、基础冒烟 3 项和无头、窗口各 19 组通过。保留原有退出警告，旧档无法反推先前被排序覆盖的堆叠顺序。
+
+未推送，后继包状态不变。完整制作链和正式生成留待各自任务。保留接手前台账中 P1-02 两行、P1-03 交付补充、P1-02 报告及 FloorCreation、SewerFloorPlan 两份 uid。
+
+### 前次交接 · P3-03 交付
+
 2026-12-18 · dev · Codex 已完成 [P3-03 消耗品与环境交付](submissions/P3-03.md)，Submitted，待独立验收。起点 72b0911，接续 d65800d，c33745a 记录收尾授权，dc9e6ab 接入炸弹、露水、蜜蜂、重生和续局，3c58918 接入桌面与验证。未改楼层生成规则。清单 127/127 主条目有[开发用例](P3-03-progress.md)。最终 Debug 全量 1742、Release 专项 646、收尾 45 项、20 组实验室样本、3 项基础冒烟和 6 组无头及 6 组窗口交互通过。退出有既有容器清理警告。
 
 下一步由未参与实现的验收者按 3c58918 复跑 P3-03-A/B，重点核对选择取消、连锁、跨层存读和两类重生。JVM 时序与随机流、全部生态联动、完整制作链和正式生成未验。交付不解锁后继包。未推送。保留接手前 docs/execution/implementation-status.md 中 P1-02 两行、docs/execution/submissions/P1-03.md、docs/acceptance/reports/P1-02.md、scripts/world/generation/FloorCreation.cs.uid 与 SewerFloorPlan.cs.uid。
