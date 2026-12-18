@@ -14,7 +14,7 @@ using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
 
 namespace MyShatteredPixelDungeon.Tests.items;
 
-public sealed class QuestItemTests : EquipmentCommandFixture
+public sealed partial class QuestItemTests : EquipmentCommandFixture
 {
 #if DEBUG
     [Fact]
