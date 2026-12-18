@@ -1301,13 +1301,14 @@ public static class RunSaveCodec
             error = "Invalid regrowth charge counters.";
             return false;
         }
+        bool validCharge = curCharges >= 0 && curCharges <= maxCharges && partialCharge < 1f
+            && (curCharges < maxCharges || partialCharge == 0);
         if (imbuedWandId != null)
         {
             if (def.Id != ItemDefinitionId.MagesStaff || !ItemCatalog.TryGet(imbuedWandId, out var wand)
                 || wand.Category != ItemCategory.Wand || !curChargeKnown
                 || maxCharges != WandAndRingRules.StaffCapacity(wand, bonuses.ApplyLevel(level))
-                || partialCharge >= 1 || curCharges < 0 || curCharges > maxCharges
-                || curCharges == maxCharges && partialCharge != 0)
+                || !validCharge)
             {
                 error = $"Invalid staff imbuement or charges for '{def.Id}'.";
                 return false;
@@ -1320,8 +1321,7 @@ public static class RunSaveCodec
         }
         else if (def.Category == ItemCategory.Wand)
         {
-            if (maxCharges != WandAndRingRules.ComputeWandMaxCharges(def, level) || partialCharge >= 1f
-                || curCharges < 0 || curCharges > maxCharges)
+            if (maxCharges != WandAndRingRules.ComputeWandMaxCharges(def, level) || !validCharge)
             {
                 error = $"Invalid wand charges ({curCharges}/{maxCharges}) for '{def.Id}'.";
                 return false;

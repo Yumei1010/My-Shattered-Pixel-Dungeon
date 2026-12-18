@@ -447,7 +447,7 @@ public sealed partial class DungeonGameplaySystem
                 else if (target.Definition.Category == ItemCategory.Wand)
                 {
                     target.MaxCharges = WandAndRingRules.ComputeWandMaxCharges(target.Definition, target.Level);
-                    target.CurCharges = Math.Min(target.MaxCharges, target.CurCharges + 1);
+                    WandAndRingRules.AddWandCharge(target, 1);
                     target.CurChargeKnown = true;
                     target.UsesLeftToId = target.AvailableUsesToId = 0;
                 }
