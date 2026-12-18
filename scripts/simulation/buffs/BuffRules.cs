@@ -164,7 +164,7 @@ public static class BuffRules
 
     public static void SetBleeding(List<ActorBuffState> buffs, float rolled)
     {
-        if (HasBuff(buffs, BuffKind.Cleanse) || HasBuff(buffs, BuffKind.SheepLife)) return;
+        if (IsImmuneToElementalHazard(buffs, BuffKind.Bleeding)) return;
         if (rolled <= 0f)
             return;
         var existing = buffs.FirstOrDefault(b => b.Kind == BuffKind.Bleeding);
@@ -273,7 +273,7 @@ public static class BuffRules
     public static bool IsImmuneToElementalHazard(IReadOnlyList<ActorBuffState> buffs, BuffKind kind) =>
         HasBuff(buffs, BuffKind.SheepLife)
         || kind == BuffKind.Blindness && HasBuff(buffs, BuffKind.MagicalSight)
-        || Negative(kind) && HasBuff(buffs, BuffKind.Cleanse)
+        || Negative(kind) && (HasBuff(buffs, BuffKind.Cleanse) || HasBuff(buffs, BuffKind.TimeStasis))
         || HasBuff(buffs, BuffKind.BlobImmunity)
         && kind is BuffKind.Poison or BuffKind.Burning or BuffKind.Ooze or BuffKind.Paralysis or BuffKind.Chill or BuffKind.Frost;
 
