@@ -357,6 +357,39 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Assert.Equal(new RegrowthUsage(23, 0), over.Spend(1, 24));
     }
 
+    [Fact]
+    public async Task LotusDoesNotSwallowProjectilesWhenItExpires()
+    {
+        int cell = Lane();
+        await Act(HeroIntent.Zap(Wand(WandRegrowth, 5).ItemId, cell));
+        var lotus = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Lotus);
+        var dart = Give(Dart);
+        await Act(HeroIntent.Throw(dart.ItemId, cell));
+        Assert.Empty(lotus.StuckMissiles);
+        Assert.Contains(Floor.Items, i => i.Cell == cell && i.DefinitionId == Dart);
+        lotus.Hp = 1;
+        await Act(HeroIntent.Wait());
+        await Resume();
+        Assert.DoesNotContain(lotus.ActorId, Floor.Mobs.Keys);
+        Assert.Single(Floor.Items, i => i.Cell == cell && i.DefinitionId == Dart);
+    }
+
+    [Fact]
+    public async Task WardCannotShootThroughCaster()
+    {
+        var enemy = At(Lane());
+        int cell = Hero.Cell - 1;
+        await Act(HeroIntent.Zap(Wand(WandWarding).ItemId, cell));
+        await Act(HeroIntent.Wait());
+        Assert.Equal(200, enemy.Hp);
+        var ward = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Ward);
+        Assert.Equal(0, ward.Summon!.Shots);
+        Hero.Cell += Floor.Size.Width;
+        await Act(HeroIntent.Wait());
+        Assert.True(enemy.Hp < 200);
+        Assert.DoesNotContain(ward.ActorId, Floor.Mobs.Keys);
+    }
+
     public static IEnumerable<object[]> Curses => Enum.GetValues<CursedEffect>().Select(k => new object[] { k });
 
     [Theory]

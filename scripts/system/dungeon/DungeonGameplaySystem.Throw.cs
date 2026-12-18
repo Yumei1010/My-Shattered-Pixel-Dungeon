@@ -261,10 +261,11 @@ public sealed partial class DungeonGameplaySystem
             return (true, throwDelay, false, null, null);
         }
 
-        if (targetMob.Kind is MobKind.RatKing or MobKind.Sheep)
+        if (targetMob.Kind is MobKind.RatKing or MobKind.Sheep or MobKind.Lotus)
         {
             AddToGroundHeap(floor, thrown, hitCell);
-            dungeon.AppendLog(runId, targetMob.Kind == MobKind.Sheep ? "投掷物落在了魔法绵羊脚边。" : "鼠王敏捷地侧身避开了投掷物，没有受伤。");
+            dungeon.AppendLog(runId, targetMob.Kind == MobKind.RatKing
+                ? "鼠王敏捷地侧身避开了投掷物，没有受伤。" : $"投掷物落在了{targetMob.NameZh}旁边。");
             dungeon.TouchMutation(runId);
             return (true, throwDelay, false, null, null);
         }
@@ -352,8 +353,8 @@ public sealed partial class DungeonGameplaySystem
         var def = thrown.Definition;
         if (targetMob.IsHiddenMimic)
             RevealHiddenMimic(runId, dungeon, floor, hero, targetMob, feedback);
-        if (targetMob.Kind == MobKind.Sheep) return false;
-        if (targetMob.IsPassiveNpc)
+        if (targetMob.Kind is MobKind.Sheep or MobKind.Lotus) return false;
+        if (targetMob.Kind == MobKind.Statue && targetMob.IsPassiveNpc)
         {
             targetMob.IsPassiveNpc = false;
             targetMob.AiState = MobAiState.Hunting;

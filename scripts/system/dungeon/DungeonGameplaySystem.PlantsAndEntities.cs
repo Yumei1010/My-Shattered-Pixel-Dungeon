@@ -217,7 +217,7 @@ public sealed partial class DungeonGameplaySystem
                         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroTeleported, oldCell, dest, 0, "消逝传送!"));
                     }
                 }
-                else if (mobOnCell is not null && !mobOnCell.IsBoss)
+                else if (mobOnCell is { IsBoss: false, StationarySummon: false })
                 {
                     var dest = FindRandomTeleportDestination(floor, hero.Cell, rng, cell);
                     if (dest >= 0)
@@ -313,7 +313,7 @@ public sealed partial class DungeonGameplaySystem
             if (m is not null && m.Kind != MobKind.Piranha && m.Kind != MobKind.RatKing)
             {
                 if (m.IsHiddenMimic) RevealHiddenMimic(runId, dungeon, floor, hero, m, feedback);
-                if (m.IsPassiveNpc)
+                if (m.Kind == MobKind.Statue && m.IsPassiveNpc)
                 {
                     m.IsPassiveNpc = false;
                     m.AiState = MobAiState.Hunting;

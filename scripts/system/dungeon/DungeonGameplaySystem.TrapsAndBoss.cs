@@ -340,7 +340,7 @@ public sealed partial class DungeonGameplaySystem
 
                 if (FindAliveMobAt(floor, n) is { } mob && mob.Kind != MobKind.RatKing)
                 {
-                    if (mob.IsPassiveNpc)
+                    if (mob.Kind == MobKind.Statue && mob.IsPassiveNpc)
                     {
                         mob.IsPassiveNpc = false;
                         mob.AiState = MobAiState.Hunting;

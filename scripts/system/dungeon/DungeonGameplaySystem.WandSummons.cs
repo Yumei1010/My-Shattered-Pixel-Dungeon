@@ -163,11 +163,12 @@ public sealed partial class DungeonGameplaySystem
         }
         if (BuffRules.IsParalyzed(mob.Buffs)) return 1;
         bool ward = mob.Kind == MobKind.Ward;
+        var occupied = ward ? BuildAllCharOccupiedMask(floor, hero) : null;
         var target = floor.Mobs.Values.Where(m => IsEnemy(m) && !BuffRules.HasBuff(m.Buffs, BuffKind.Invisibility)
                 && sees(mob, m.Cell) && (ward || m.AiState == MobAiState.Hunting || m.Cell == mob.TargetCell))
             .OrderBy(m => m.Cell != mob.TargetCell).ThenBy(m => floor.Size.ChebyshevDistance(mob.Cell, m.Cell))
             .ThenBy(m => m.ActorId.Value).FirstOrDefault(m => !ward || Ballistica.Cast(floor.Size, floor.Terrain,
-                BuildOccupiedMobMask(floor), mob.Cell, m.Cell, BallisticaFlags.MagicBolt).CollisionPos == m.Cell);
+                occupied!, mob.Cell, m.Cell, BallisticaFlags.MagicBolt).CollisionPos == m.Cell);
         if (!ward)
         {
             if (target != null) return RunAllyTurn(runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback, target);
@@ -195,6 +196,8 @@ public sealed partial class DungeonGameplaySystem
 
         void Dismiss()
         {
+            foreach (var missile in mob.StuckMissiles) PlaceLooseItem(floor, missile, mob.Cell);
+            mob.StuckMissiles.Clear();
             mob.Hp = 0;
             actors.RemoveActor(runId, mob.ActorId);
             floor.Mobs.Remove(mob.ActorId);

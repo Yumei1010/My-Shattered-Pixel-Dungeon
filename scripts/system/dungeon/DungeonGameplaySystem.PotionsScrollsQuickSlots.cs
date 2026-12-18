@@ -734,7 +734,7 @@ public sealed partial class DungeonGameplaySystem
             return;
         if (mob.IsHiddenMimic)
             RevealHiddenMimic(runId, dungeon, floor, hero, mob, feedback);
-        if (mob.IsPassiveNpc)
+        if (mob.Kind == MobKind.Statue && mob.IsPassiveNpc)
         {
             mob.IsPassiveNpc = false;
             mob.AiState = MobAiState.Hunting;

@@ -95,7 +95,7 @@ public sealed partial class DungeonGameplaySystem
             case Mod.Blooming:
                 GrowGrass(floor, hero, target.Cell, (int)hit.Power, rng);
                 break;
-            case Mod.Displacing when !floor.IsLocked:
+            case Mod.Displacing when !floor.IsLocked && !target.StationarySummon:
                 int dest = FindRandomTeleportDestination(floor, hero.Cell, rng);
                 if (dest >= 0)
                 {
