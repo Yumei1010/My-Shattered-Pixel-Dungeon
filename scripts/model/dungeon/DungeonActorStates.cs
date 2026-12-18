@@ -483,6 +483,7 @@ public sealed class GroundItemState
     public int MaxCharges { get; set; }
     public float PartialCharge { get; set; }
     public bool CurChargeKnown { get; set; }
+    public string? ImbuedWandId { get; set; }
     public ClassArmorState? ClassArmor { get; set; }
     public EquipmentBonuses Bonuses { get; set; }
     public SealLink? Seal { get; set; }
@@ -518,6 +519,7 @@ public sealed class GroundItemState
             MaxCharges = MaxCharges,
             PartialCharge = PartialCharge,
             CurChargeKnown = CurChargeKnown,
+            ImbuedWandId = ImbuedWandId,
             ClassArmor = ClassArmor,
             Bonuses = Bonuses,
             Seal = Seal,
@@ -550,6 +552,7 @@ public sealed class GroundItemState
         MaxCharges = item.MaxCharges,
         PartialCharge = item.PartialCharge,
         CurChargeKnown = item.CurChargeKnown,
+        ImbuedWandId = item.ImbuedWandId,
         ClassArmor = item.ClassArmor,
         Bonuses = item.Bonuses,
         Seal = item.Seal,

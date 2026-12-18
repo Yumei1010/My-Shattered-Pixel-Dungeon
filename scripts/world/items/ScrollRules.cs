@@ -64,7 +64,8 @@ public static class ScrollRules
     public static bool Exotic(string id) => Regular.ContainsKey(id);
     public static bool Inventory(string id) => id is ScrollUpgrade or ScrollIdentify or ScrollRemoveCurse or ScrollTransmutation;
     public static bool Selects(string id) => Inventory(id) || id is ScrollEnchantment or ScrollMetamorphosis or ScrollSirensSong;
-    public static bool CanTransmute(ItemDefinition def) =>
+    public static bool CanTransmute(ItemDefinition def, bool imbued = false) =>
+        def.Id == MagesStaff && imbued ||
         def.Category is ItemCategory.Weapon or ItemCategory.Wand or ItemCategory.Ring or ItemCategory.Potion or ItemCategory.Scroll or ItemCategory.MissileWeapon or ItemCategory.Seed or ItemCategory.Runestone
         && def.Id is not (MagesStaff or Dart);
 

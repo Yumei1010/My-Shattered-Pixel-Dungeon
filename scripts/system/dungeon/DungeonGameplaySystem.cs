@@ -454,6 +454,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             case HeroIntentKind.Shoot:
                 return ExecuteProjectile(runId, dungeon, floor, hero, actors, simulation, rng, intent, feedback);
 
+            case HeroIntentKind.ImbueStaff:
+                if (!hero.Belongings.TryImbueStaff(intent.ItemId, intent.TargetItemId, rng))
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择持有的魔杖和背包中的法杖。");
+                dungeon.AppendLog(runId, $"注魔完成，获得 _{hero.Belongings.FindOwnedAnywhere(intent.ItemId)!.FormatDisplayNameZh()}_。");
+                dungeon.TouchMutation(runId);
+                return (true, 0f, false, null, null);
+
             case HeroIntentKind.ZapWand:
                 return ExecuteZapWand(runId, dungeon, floor, hero, actors, simulation, rng, intent.ItemId, intent.TargetCell, feedback);
 

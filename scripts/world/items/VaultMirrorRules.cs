@@ -13,6 +13,7 @@ public static class VaultMirrorRules
 {
     public static string? WeaponReward(string heroClass) => heroClass switch
     {
+        "mage" => ItemDefinitionId.MagesStaff,
         "huntress" => ItemDefinitionId.SpiritBow,
         "duelist" => ItemDefinitionId.MirrorSword,
         _ => null
@@ -21,7 +22,7 @@ public static class VaultMirrorRules
     public static ItemInstance CreateWeapon(string heroClass, int itemId, IRandomStream rng)
     {
         var id = WeaponReward(heroClass) ?? throw new ArgumentException("No mirror weapon for this class.", nameof(heroClass));
-        var weapon = ItemInstance.Create(itemId, id, 1, id == ItemDefinitionId.MirrorSword ? 3 : 0, true, false);
+        var weapon = ItemInstance.Create(itemId, id, 1, id == ItemDefinitionId.SpiritBow ? 0 : 3, true, false);
         weapon.CursedKnown = true;
         weapon.Modifier = WeaponModifierRules.Roll(new JavaRandomStream(rng.NextLong()), null);
         return weapon;

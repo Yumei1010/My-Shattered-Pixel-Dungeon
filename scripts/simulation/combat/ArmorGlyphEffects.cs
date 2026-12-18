@@ -88,8 +88,8 @@ public static class ArmorGlyphEffects
             case ArmorGlyphRules.Potential:
                 chance = (level + 1f) / (level + 6f) * Power(hero);
                 if (rng.NextFloat() < chance)
-                    foreach (var wand in hero.Belongings.Backpack)
-                        if (wand.Definition.Category == ItemCategory.Wand)
+                    foreach (var wand in hero.Belongings.EnumerateAllOwned())
+                        if (wand.CastWandId != null)
                             WandAndRingRules.AddWandCharge(wand, Math.Max(1f, chance));
                 break;
             case ArmorGlyphRules.Affection when attacker != null:

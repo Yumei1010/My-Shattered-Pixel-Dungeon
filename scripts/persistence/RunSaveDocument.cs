@@ -87,6 +87,8 @@ public sealed record ItemInstanceSaveDto
     public float PartialCharge { get; init; }
     public bool CurChargeKnown { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ImbuedWandId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ClassArmorState? ClassArmor { get; init; }
     public SealLink? Seal { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -245,6 +247,8 @@ public sealed record GroundItemSaveDto
     public int MaxCharges { get; init; }
     public float PartialCharge { get; init; }
     public bool CurChargeKnown { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ImbuedWandId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ClassArmorState? ClassArmor { get; init; }
     public SealLink? Seal { get; init; }

@@ -292,13 +292,13 @@ public static class RunSaveCodec
         }
 
         var backpackItems = new List<ItemInstance>(heroDto.Backpack.Count);
-        var backpackById = new Dictionary<int, ItemInstance>(heroDto.Backpack.Count);
+        var slotCandidates = new Dictionary<int, ItemInstance>(heroDto.Backpack.Count);
         foreach (var bpDto in heroDto.Backpack)
         {
             if (!TryValidateItemInstance(bpDto, seenItemIds, ref maxItemId, out var bpItem, out var err, inBackpack: true))
                 return FailValidation($"Invalid Backpack item: {err}");
             backpackItems.Add(bpItem!);
-            backpackById[bpItem!.ItemId] = bpItem;
+            slotCandidates[bpItem!.ItemId] = bpItem;
         }
 
         if (!HeroBelongingsState.ValidLayout(backpackItems))
@@ -345,7 +345,9 @@ public static class RunSaveCodec
             identifiedTypes.Add(typeId);
         }
 
-        if (!TryValidateQuickSlots(heroDto.QuickSlots, backpackById, out var restoredQuickSlots, out var qsErr))
+        if (equippedWeapon?.ImbuedWandId != null)
+            slotCandidates.Add(equippedWeapon.ItemId, equippedWeapon);
+        if (!TryValidateQuickSlots(heroDto.QuickSlots, slotCandidates, out var restoredQuickSlots, out var qsErr))
             return FailValidation(qsErr);
 
         if (!float.IsFinite(heroDto.HungerLevel) || heroDto.HungerLevel < 0f || heroDto.HungerLevel > HeroHungerState.StarvingThreshold + 0.01f)
@@ -816,7 +818,8 @@ public static class RunSaveCodec
                     return FailValidation($"Invalid equipment bonuses on ground item {itemDto.ItemId}.");
                 if (!ValidIdentification(def, itemDto.AvailableUsesToId) || !ValidateSeal(def, itemDto.Level, itemDto.Seal, glyph, seenItemIds, ref maxItemId))
                     return FailValidation("Invalid ground armor or seal identity.");
-                if (!TryValidateMagicFields(def, itemDto.Level, itemDto.CurCharges, itemDto.MaxCharges, itemDto.PartialCharge, itemDto.UsesLeftToId, out var magicErr))
+                if (!TryValidateMagicFields(def, itemDto.Level, itemDto.CurCharges, itemDto.MaxCharges, itemDto.PartialCharge, itemDto.UsesLeftToId,
+                    itemDto.ImbuedWandId, itemDto.Bonuses, itemDto.CurChargeKnown, out var magicErr))
                     return FailValidation($"Ground item {itemDto.ItemId} on {floorId} invalid magic state: {magicErr}");
 
                 maxItemId = Math.Max(maxItemId, itemDto.ItemId);
@@ -841,6 +844,7 @@ public static class RunSaveCodec
                     MaxCharges = itemDto.MaxCharges,
                     PartialCharge = itemDto.PartialCharge,
                     CurChargeKnown = itemDto.CurChargeKnown,
+                    ImbuedWandId = itemDto.ImbuedWandId,
                     ClassArmor = itemDto.ClassArmor,
                     Bonuses = itemDto.Bonuses,
                     Seal = itemDto.Seal,
@@ -1131,7 +1135,7 @@ public static class RunSaveCodec
 
     private static bool TryValidateQuickSlots(
         List<QuickSlotSaveDto> rawSlots,
-        Dictionary<int, ItemInstance> backpackById,
+        Dictionary<int, ItemInstance> slotCandidates,
         out QuickSlotBinding[] bindings,
         out string error)
     {
@@ -1186,12 +1190,12 @@ public static class RunSaveCodec
                     bindings[dto.SlotIndex] = QuickSlotBinding.Waterskin;
                     break;
                 case QuickSlotBindingKind.Item:
-                    if (dto.ItemId <= 0 || !backpackById.TryGetValue(dto.ItemId, out var bpItem))
+                    if (dto.ItemId <= 0 || !slotCandidates.TryGetValue(dto.ItemId, out var bpItem))
                     {
-                        error = $"QuickSlot {dto.SlotIndex} references missing backpack ItemId {dto.ItemId}.";
+                        error = $"QuickSlot {dto.SlotIndex} references missing ItemId {dto.ItemId}.";
                         return false;
                     }
-                    if (!HeroQuickSlotsState.IsBindable(bpItem.Definition))
+                    if (!HeroQuickSlotsState.IsBindable(bpItem))
                     {
                         error = $"QuickSlot {dto.SlotIndex} references a non-bindable item.";
                         return false;
@@ -1203,7 +1207,7 @@ public static class RunSaveCodec
                     }
                     if (!string.Equals(dto.DefinitionId, bpItem.DefinitionId, StringComparison.Ordinal))
                     {
-                        error = $"QuickSlot {dto.SlotIndex} DefinitionId '{dto.DefinitionId}' does not match backpack item '{bpItem.DefinitionId}'.";
+                        error = $"QuickSlot {dto.SlotIndex} DefinitionId '{dto.DefinitionId}' does not match item '{bpItem.DefinitionId}'.";
                         return false;
                     }
                     bindings[dto.SlotIndex] = QuickSlotBinding.LiveItem(dto.ItemId, bpItem.DefinitionId);
@@ -1229,6 +1233,9 @@ public static class RunSaveCodec
         int maxCharges,
         float partialCharge,
         float usesLeftToId,
+        string? imbuedWandId,
+        EquipmentBonuses bonuses,
+        bool curChargeKnown,
         out string error)
     {
         error = string.Empty;
@@ -1245,7 +1252,24 @@ public static class RunSaveCodec
             error = $"Invalid UsesLeftToId '{usesLeftToId}' for '{def.Id}'.";
             return false;
         }
-        if (def.Category == ItemCategory.Wand)
+        if (imbuedWandId != null)
+        {
+            if (def.Id != ItemDefinitionId.MagesStaff || !ItemCatalog.TryGet(imbuedWandId, out var wand)
+                || wand.Category != ItemCategory.Wand || !curChargeKnown
+                || maxCharges != WandAndRingRules.StaffCapacity(wand, bonuses.ApplyLevel(level))
+                || partialCharge >= 1 || curCharges < 0 || curCharges > maxCharges
+                || curCharges == maxCharges && partialCharge != 0)
+            {
+                error = $"Invalid staff imbuement or charges for '{def.Id}'.";
+                return false;
+            }
+        }
+        else if (def.Id == ItemDefinitionId.MagesStaff && (curCharges != 0 || maxCharges != 0 || partialCharge != 0 || curChargeKnown))
+        {
+            error = "An unimbued staff cannot store charges.";
+            return false;
+        }
+        else if (def.Category == ItemCategory.Wand)
         {
             if (maxCharges != WandAndRingRules.ComputeWandMaxCharges(def, level) || partialCharge >= 1f
                 || curCharges < 0 || curCharges > maxCharges)
@@ -1412,7 +1436,8 @@ public static class RunSaveCodec
             error = "Invalid armor or seal identity.";
             return false;
         }
-        if (!TryValidateMagicFields(def, dto.Level, dto.CurCharges, dto.MaxCharges, dto.PartialCharge, dto.UsesLeftToId, out error))
+        if (!TryValidateMagicFields(def, dto.Level, dto.CurCharges, dto.MaxCharges, dto.PartialCharge, dto.UsesLeftToId,
+            dto.ImbuedWandId, dto.Bonuses, dto.CurChargeKnown, out error))
         {
             return false;
         }
@@ -1436,6 +1461,7 @@ public static class RunSaveCodec
             MaxCharges = dto.MaxCharges,
             PartialCharge = dto.PartialCharge,
             CurChargeKnown = dto.CurChargeKnown,
+            ImbuedWandId = dto.ImbuedWandId,
             ClassArmor = dto.ClassArmor,
             Bonuses = dto.Bonuses,
             Seal = dto.Seal,

@@ -24,7 +24,9 @@ public sealed class WandAndRingRulesTests
     [Fact]
     public void Wand01_CatalogChargeCapDamageAndRechargeFormulas_MatchUpstreamV403()
     {
-        Assert.Equal(8, ItemCatalog.AllWandIds.Count);
+        Assert.Equal(7, ItemCatalog.AllWandIds.Count);
+        Assert.Equal(ItemCatalog.All.Where(i => i.Category == ItemCategory.Wand).Select(i => i.Id).Order(),
+            ItemCatalog.TransmutableWandIds.Order());
         Assert.Equal(12, ItemCatalog.AllRingIds.Count);
 
         var mm = ItemCatalog.Get(ItemDefinitionId.WandMagicMissile);
@@ -80,11 +82,14 @@ public sealed class WandAndRingRulesTests
             var floor = dungeon.CurrentFloor!;
             var hero = dungeon.Hero!;
 
-            // 法师开局自带已鉴定魔法飞弹法杖并默认绑定到快捷槽 7（索引 6）
-            var starterWand = hero.Belongings.Backpack.Single(i => i.DefinitionId == ItemDefinitionId.WandMagicMissile);
+            // 法师开局自带已注入魔弹的魔杖并默认绑定到快捷槽 7（索引 6）
+            var starterWand = hero.Belongings.EquippedWeapon!;
+            Assert.Equal(ItemDefinitionId.MagesStaff, starterWand.DefinitionId);
+            Assert.Equal(ItemDefinitionId.WandMagicMissile, starterWand.ImbuedWandId);
+            Assert.DoesNotContain(hero.Belongings.Backpack, i => i.Definition.Category == ItemCategory.Wand);
             Assert.True(starterWand.Identified);
-            Assert.Equal(3, starterWand.CurCharges);
-            Assert.Equal(3, starterWand.MaxCharges);
+            Assert.Equal(4, starterWand.CurCharges);
+            Assert.Equal(4, starterWand.MaxCharges);
             Assert.Equal(QuickSlotBindingKind.Item, latest!.Hero.QuickSlots[6].Kind);
             Assert.Equal(starterWand.ItemId, latest.Hero.QuickSlots[6].ItemId);
 
@@ -108,7 +113,6 @@ public sealed class WandAndRingRulesTests
 
             // 1. 魔法飞弹（+2 且背包有低级寒冰法杖）：消耗充能、伤害目标并按原版规则赋予 MagicCharge（强化下一次低级法杖施放）
             starterWand.Level = 2;
-            starterWand.InitializeMagicState();
             starterWand.CurCharges = starterWand.MaxCharges;
             var frostWand = AddWand(dungeon, hero, ItemDefinitionId.WandFrost, level: 0, identified: true);
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Zap(starterWand.ItemId, targetCell)));
@@ -209,7 +213,7 @@ public sealed class WandAndRingRulesTests
             Assert.Contains(latest!.Feedback, f => f.Kind == DungeonFeedbackKind.WandZapped && f.Label == "cursed_wand");
 
             // 验证法杖随回合充能 + 能量之戒显著加速
-            var wandA = hero.Belongings.Backpack.First(i => i.DefinitionId == ItemDefinitionId.WandMagicMissile && !i.Cursed);
+            var wandA = hero.Belongings.EquippedWeapon!;
             wandA.CurCharges = 0;
             wandA.PartialCharge = 0f;
 

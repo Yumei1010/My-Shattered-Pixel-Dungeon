@@ -88,8 +88,8 @@ public sealed partial class DungeonGameplaySystem
                     floor.Items.Add(GroundItemState.FromItemInstance(PrepareItem(bag, itemId), target));
                 }
                 else if (!before) Collect(bag, dungeon.AllocateItemId(runId));
-                if (plan.Identified == true && ItemCatalog.Get(plan.Id).UsesAppearanceTable)
-                    bag.MarkTypeIdentified(plan.Id);
+                if (plan.Identified == true && ItemCatalog.Get(plan.RuntimeId).UsesAppearanceTable)
+                    bag.MarkTypeIdentified(plan.RuntimeId);
             }
             if (plan.TargetItem is int other && bag.FindOwnedAnywhere(other) is null)
                 throw new ArgumentException("Missing target item.");

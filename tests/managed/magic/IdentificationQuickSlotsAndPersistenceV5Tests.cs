@@ -364,7 +364,8 @@ public sealed class IdentificationQuickSlotsAndPersistenceV5Tests : IDisposable
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Equip(r1.ItemId)));
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Equip(r2.ItemId)));
 
-            var wand = hero.Belongings.Backpack.Single(i => i.DefinitionId == ItemDefinitionId.WandMagicMissile);
+            var wand = ItemInstance.Create(dungeon.AllocateItemId(runId), ItemDefinitionId.WandMagicMissile, 1, 0, true, false);
+            Assert.True(hero.Belongings.TryCollect(wand));
             wand.CurCharges = 2;
             wand.PartialCharge = 0.65f;
 

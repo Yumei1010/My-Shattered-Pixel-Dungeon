@@ -51,6 +51,10 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
             .Select(row => row.GetProperty("id").GetString()!).ToHashSet(StringComparer.Ordinal);
     });
 
+    // P1-02 用两个清单 ID 表示同一件武器的两种状态。
+    private bool Imbued => Id == "mages_staff__imbued";
+    internal string RuntimeId => Imbued ? ItemDefinitionId.MagesStaff : Id!;
+
     internal void Validate()
     {
         if (Depth is < 1 or > 5 || HeroLevel is < 1 or > 30 || Holder != HeroClassProfiles.GetOrDefault(Holder).Id)
@@ -69,7 +73,7 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
         }
         if (!Catalog.Value.Contains(Id))
             throw new ArgumentException($"Unknown catalog ID: {Id}.");
-        if (!ItemCatalog.TryGet(Id, out var def))
+        if (!ItemCatalog.TryGet(RuntimeId, out var def))
             throw new NotSupportedException($"Unimplemented catalog ID: {Id}.");
         if (Placement == "vault_reward" && (VaultMirrorRules.WeaponReward(Holder) != Id || Bonuses != default ||
                 Level != 0 || Cursed || Identified.HasValue || Charges.HasValue) ||
@@ -79,21 +83,27 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
             def is { Category: ItemCategory.MissileWeapon, Upgradable: true } && Quantity > ItemInstance.MissileSetSize ||
             Level is < 0 or > 30 || Level != 0 && !def.Upgradable ||
             def.Category == ItemCategory.Seal && Level > 1 ||
-            Charges is { } count && (def.Category != ItemCategory.Wand || count < 0 ||
-                count > WandAndRingRules.ComputeWandMaxCharges(def, Level)) ||
+            Charges is { } count && (count < 0 || !Imbued && (def.Category != ItemCategory.Wand ||
+                count > WandAndRingRules.ComputeWandMaxCharges(def, Level))) ||
             Placement == "ground" && Action is not ("wait" or "move" or "none"))
             throw new ArgumentException($"Invalid item state or action for {Id}.");
     }
 
     internal ItemInstance Create(int instanceId)
     {
-        var item = ItemInstance.Create(instanceId, Id!, Quantity, Level,
-            Identified ?? ItemCatalog.Get(Id!).DefaultIdentified, Cursed);
+        var item = ItemInstance.Create(instanceId, RuntimeId, Quantity, Level,
+            Identified ?? ItemCatalog.Get(RuntimeId).DefaultIdentified, Cursed);
         // 只在测试准备阶段触发装备规则，不向正式动作增加无消耗的强化入口。
         if (Bonuses.Hardened && !EquipmentBonuses.TryHarden(item) ||
             Bonuses.Mastered && !EquipmentBonuses.TryApplyMastery(item) ||
             Bonuses.CurseInfused && !EquipmentBonuses.TryInfuse(item, new JavaRandomStream(Seed)))
             throw new ArgumentException($"Invalid equipment bonuses for {Id}.");
+        if (Imbued)
+        {
+            var wand = ItemCatalog.Get(ItemDefinitionId.WandMagicMissile);
+            item.SetImbuement(wand.Id, WandAndRingRules.StaffCapacity(wand, item.EquipmentLevel));
+        }
+        if (Charges > item.MaxCharges) throw new ArgumentException($"Too many charges for {Id}.");
         if (Charges.HasValue) item.CurCharges = Charges.Value;
         return item;
     }

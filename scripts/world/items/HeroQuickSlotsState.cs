@@ -160,7 +160,7 @@ public sealed class HeroQuickSlotsState
         }
     }
 
-    public static bool IsBindable(ItemDefinition def) => def.QuickSlottable;
+    public static bool IsBindable(ItemInstance item) => item.ImbuedWandId != null || item.Definition.QuickSlottable;
 
     private static void ValidateIndex(int index)
     {

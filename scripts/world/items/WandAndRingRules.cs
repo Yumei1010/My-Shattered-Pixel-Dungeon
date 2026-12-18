@@ -66,6 +66,12 @@ public static class WandAndRingRules
         return Math.Clamp(initial + Math.Clamp(level, 0, MaxWandChargesCap), 1, MaxWandChargesCap);
     }
 
+    public static int StaffCapacity(ItemDefinition wand, int level) =>
+        Math.Min(MaxWandChargesCap, ComputeWandMaxCharges(wand, level) + 1);
+
+    public static long ImbuedLevel(int staffLevel, int wandLevel) =>
+        Math.Max(staffLevel, wandLevel) + (wandLevel >= staffLevel && staffLevel > 0 ? 1L : 0L);
+
     public static int ComputeWandChargesPerCast(string definitionId, int curCharges)
     {
         if (string.Equals(definitionId, ItemDefinitionId.WandFireblast, StringComparison.Ordinal))
@@ -138,7 +144,7 @@ public static class WandAndRingRules
         int maxCharges,
         bool canNaturalRegen,
         float energyRingMultiplier,
-        bool hasRechargingBuff, bool holstered = false, float remaining = 1f)
+        bool hasRechargingBuff, bool holstered = false, float remaining = 1f, bool inStaff = false)
     {
         if (curCharges >= maxCharges)
             return 0f;
@@ -147,7 +153,7 @@ public static class WandAndRingRules
         var gain = 0f;
         if (canNaturalRegen)
         {
-            var turnsToCharge = (float)(WandBaseChargeDelay + WandScalingChargeAddition * Math.Pow(holstered ? 0.85f : WandNormalScaleFactor, missing));
+            var turnsToCharge = (float)(WandBaseChargeDelay + WandScalingChargeAddition * Math.Pow(inStaff ? 0.75f : holstered ? 0.85f : WandNormalScaleFactor, missing));
             gain += (1f / turnsToCharge) * MathF.Max(0.1f, energyRingMultiplier);
         }
         if (hasRechargingBuff)

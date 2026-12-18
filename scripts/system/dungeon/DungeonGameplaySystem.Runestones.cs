@@ -148,7 +148,7 @@ public sealed partial class DungeonGameplaySystem
                     hits++;
                 }
                 if (hits > 0)
-                    foreach (var wand in hero.Belongings.EnumerateAllOwned().Where(i => i.Definition.Category == ItemCategory.Wand))
+                    foreach (var wand in hero.Belongings.EnumerateAllOwned().Where(i => i.CastWandId != null))
                         WandAndRingRules.AddWandCharge(wand, 1 + hits);
                 break;
             case StoneOfFlock:

@@ -81,7 +81,7 @@ public sealed partial class DungeonGameplaySystem
                 break;
             case CandyCane:
                 foreach (var item in hero.Belongings.EnumerateAllOwned())
-                    if (item.Definition.Category == ItemCategory.Wand)
+                    if (item.CastWandId != null)
                         WandAndRingRules.AddWandCharge(item, 0.5f);
                 break;
             case SparklingPotion:

@@ -240,3 +240,5 @@ R1 [同格物品与火冻结算](../scripts/system/dungeon/DungeonGameplaySystem
 [戒指曲线与充能](../scripts/world/items/WandAndRingRules.cs)、[武力附伤](../scripts/simulation/combat/CombatRules.cs)和[施放](../scripts/system/dungeon/DungeonGameplaySystem.Wands.cs)对照 Shattered Pixel Dungeon 4.0.3（`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`）的 items/rings/{Ring,RingOf*}、items/wands/{Wand,DamageWand,WandOf*}、items/bags/MagicalHolster、actors/hero/{Hero,Talent}、actors/buffs/{Recharging,Regeneration}、mechanics/{Ballistica,ConeAOE}。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。
 
 [酸蚀法杖与气体强度](../scripts/system/dungeon/DungeonGameplaySystem.Gas.cs)依据同版本 items/wands/WandOfCorrosion、actors/blobs/CorrosiveGas、items/potions/exotic/PotionOfCorrosiveGas、sprites/ItemSpriteSheet。沿用已有 items.png 和简中文案。
+
+[法师魔杖](../scripts/world/items/HeroBelongingsState.cs)、[注魔交互](../scripts/ui/spd/DungeonPage.Items.cs)与[镜像奖励](../scripts/world/items/VaultMirrorRules.cs)依据同版本 items/weapon/melee/MagesStaff、actors/hero/HeroClass、actors/mobs/npcs/VaultMirror 和 items/scrolls/ScrollOfTransmutation。镜像奖励调用空构造，初始魔杖调用带魔弹法杖的构造。

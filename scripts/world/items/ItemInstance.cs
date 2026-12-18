@@ -19,7 +19,12 @@ public sealed class ItemInstance
         internal set => _missileSetId = value;
     }
     public int Quantity { get; set; } = 1;
-    public int Level { get; set; }
+    private int _level;
+    public int Level
+    {
+        get => _level;
+        set { _level = value; SyncStaffCapacity(); }
+    }
     public bool Identified { get; set; } = true;
     public bool Cursed { get; set; }
     public bool CursedKnown { get; set; }
@@ -31,9 +36,36 @@ public sealed class ItemInstance
     public int MaxCharges { get; set; }
     public float PartialCharge { get; set; }
     public bool CurChargeKnown { get; set; }
+    // 注入的法杖不再独立持有 ID，充能、升级和快捷槽都跟随武器。
+    public string? ImbuedWandId { get; internal set; }
+    public string? CastWandId => ImbuedWandId ?? (Definition.Category == ItemCategory.Wand ? DefinitionId : null);
+    public bool CursedZap => Cursed || ImbuedWandId != null && WeaponModifierRules.IsCurse(Modifier);
+
+    internal void SetImbuement(string id, int charges, float partial = 0)
+    {
+        ImbuedWandId = id;
+        CurChargeKnown = true;
+        CurCharges = charges;
+        PartialCharge = partial;
+        SyncStaffCapacity();
+    }
+
+    private void SyncStaffCapacity()
+    {
+        if (ImbuedWandId == null) return;
+        MaxCharges = WandAndRingRules.StaffCapacity(ItemCatalog.Get(ImbuedWandId), EquipmentLevel);
+        CurCharges = Math.Min(CurCharges, MaxCharges);
+        if (CurCharges == MaxCharges) PartialCharge = 0;
+    }
+
     public ClassArmorState? ClassArmor { get; internal set; }
     public SealLink? Seal { get; set; }
-    public EquipmentBonuses Bonuses { get; internal set; }
+    private EquipmentBonuses _bonuses;
+    public EquipmentBonuses Bonuses
+    {
+        get => _bonuses;
+        internal set { _bonuses = value; SyncStaffCapacity(); }
+    }
     private WeaponModifier? _modifier;
     public WeaponModifier? Modifier
     {
@@ -216,6 +248,9 @@ public sealed class ItemInstance
             ? idTable.ResolveBaseNameZh(DefinitionId)
             : (typeKnown ? def.NameZh : def.UnidentifiedNameZh);
 
+        if (ImbuedWandId is { } wand)
+            baseName = ItemCatalog.Get(wand).NameZh.Replace("法杖", "魔杖", StringComparison.Ordinal);
+
         if (def.Category == ItemCategory.Ring)
         {
             if (!typeKnown)
@@ -272,6 +307,7 @@ public sealed class ItemInstance
         MaxCharges = MaxCharges,
         PartialCharge = PartialCharge,
         CurChargeKnown = CurChargeKnown,
+        ImbuedWandId = ImbuedWandId,
         ClassArmor = ClassArmor,
         Bonuses = Bonuses,
         Seal = Seal,

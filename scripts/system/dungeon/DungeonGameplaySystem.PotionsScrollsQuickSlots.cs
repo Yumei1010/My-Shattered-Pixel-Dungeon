@@ -38,10 +38,10 @@ public sealed partial class DungeonGameplaySystem
             return (true, 0f, false, null, null);
         }
 
-        var item = hero.Belongings.FindInBackpack(itemId);
+        var item = hero.Belongings.FindOwnedAnywhere(itemId);
         if (item is null)
-            return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中未找到可绑定的物品。");
-        if (!HeroQuickSlotsState.IsBindable(item.Definition))
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "未找到可绑定的物品。");
+        if (!HeroQuickSlotsState.IsBindable(item))
             return (false, 0f, false, RunReasonCodes.InvalidTarget, $"{item.FormatDisplayNameZh(hero.Belongings.Identification)} 无法绑定到快捷槽。");
 
         hero.Belongings.QuickSlots.BindItem(slotIndex, item);
@@ -506,7 +506,7 @@ public sealed partial class DungeonGameplaySystem
             case ItemDefinitionId.ScrollTransmutation:
             {
                 var target = hero.Belongings.FindOwnedAnywhere(targetItemId);
-                if (target is null || !ScrollRules.CanTransmute(target.Definition))
+                if (target is null || !ScrollRules.CanTransmute(target.Definition, target.ImbuedWandId != null))
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择可以嬗变的物品。");
 
                 Consume();
@@ -537,7 +537,13 @@ public sealed partial class DungeonGameplaySystem
                 }
                 var wasRingMightEquipped = string.Equals(target.DefinitionId, ItemDefinitionId.RingMight, StringComparison.Ordinal)
                                            && (target == hero.EquippedRing1 || target == hero.EquippedRing2);
-                var newDefId = RollTransmutedDefinitionId(target.Definition, rng);
+                var newDefId = target.DefinitionId;
+                if (target.ImbuedWandId is { } currentWand)
+                {
+                    var next = RollTransmutedDefinitionId(ItemCatalog.Get(currentWand), rng);
+                    target.SetImbuement(next, target.CurCharges + ItemCatalog.Get(next).InitialCharges);
+                }
+                else newDefId = RollTransmutedDefinitionId(target.Definition, rng);
                 if (target.Definition.Category == ItemCategory.MissileWeapon && target.CanUpgrade && target.DefinitionId != newDefId)
                     hero.Belongings.TransmuteMissile(target, dungeon.AllocateItemId(runId));
                 target.DefinitionId = newDefId;
@@ -758,7 +764,7 @@ public sealed partial class DungeonGameplaySystem
     {
         IReadOnlyList<string> pool = def.Category switch
         {
-            ItemCategory.Wand => ItemCatalog.AllWandIds,
+            ItemCategory.Wand => ItemCatalog.TransmutableWandIds,
             ItemCategory.Ring => ItemCatalog.AllRingIds,
             ItemCategory.MissileWeapon => ItemCatalog.All.Where(d => d.Category == ItemCategory.MissileWeapon && d.Upgradable && d.Tier == def.Tier).Select(d => d.Id).ToList(),
             ItemCategory.Weapon => ItemCatalog.All.Where(d => d.Category == ItemCategory.Weapon && d.Tier == def.Tier && !d.IsUniqueWeapon).Select(d => d.Id).ToList(),

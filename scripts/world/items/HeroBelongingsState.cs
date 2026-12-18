@@ -33,7 +33,11 @@ public sealed class HeroBelongingsState
         {
             WeaponModifierRules.BeforeUpgrade(target, rng);
             if (category == ItemCategory.MissileWeapon) UpgradeMissile(target);
-            else target.Level++;
+            else
+            {
+                target.Level++;
+                if (target.ImbuedWandId != null) WandAndRingRules.AddWandCharge(target, 1);
+            }
         }
         // 投掷物仍有诅咒附魔时保留绑定，近战和护甲解除绑定。
         target.Cursed = target.Cursed && category == ItemCategory.MissileWeapon && WeaponModifierRules.IsCurse(target.Modifier);
@@ -167,19 +171,8 @@ public sealed class HeroBelongingsState
 
         if (ItemCatalog.GetStarterWandId(heroClassId) is { } starterWandId)
         {
-            var wand = new ItemInstance
-            {
-                ItemId = allocateItemId(),
-                DefinitionId = starterWandId,
-                Quantity = 1,
-                Level = 0,
-                Identified = true,
-                Cursed = false,
-                CursedKnown = true
-            };
-            wand.InitializeMagicState();
-            _backpack.Add(wand);
-            QuickSlots.BindItem(6, wand);
+            EquippedWeapon.SetImbuement(starterWandId, WandAndRingRules.StaffCapacity(ItemCatalog.Get(starterWandId), 0));
+            QuickSlots.BindItem(6, EquippedWeapon);
         }
 
         if (ItemCatalog.GetStarterMissile(heroClassId) is { } starterMissile)
@@ -498,6 +491,26 @@ public sealed class HeroBelongingsState
         return true;
     }
 
+    public bool TryImbueStaff(int staffId, int wandId, IRandomStream rng)
+    {
+        if (FindOwnedAnywhere(staffId) is not { DefinitionId: ItemDefinitionId.MagesStaff } staff ||
+            FindInBackpack(wandId) is not { Definition.Category: ItemCategory.Wand, Quantity: 1 } wand)
+            return false;
+
+        long level = WandAndRingRules.ImbuedLevel(staff.Level, wand.Level);
+        if (level + (staff.Bonuses.CurseInfused ? 1 + level / 6 : 0) > int.MaxValue) return false;
+        var charges = staff.CurCharges + wand.CurCharges;
+        if (wand.Cursed && (!staff.Cursed || !WeaponModifierRules.IsCurse(staff.Modifier)))
+        {
+            staff.Modifier = WeaponModifierRules.Roll(rng, staff.Modifier, curse: true);
+            staff.Cursed = staff.CursedKnown = true;
+        }
+        staff.Level = (int)level;
+        staff.SetImbuement(wand.DefinitionId, charges, wand.PartialCharge);
+        Consume(wand, 1, false);
+        return true;
+    }
+
     public bool TryConsumeOneFromBackpack(int itemId, out ItemInstance? consumedDefinition)
     {
         consumedDefinition = null;
@@ -630,6 +643,7 @@ public sealed class HeroBelongingsState
         else if (EquippedRing1 == equipped) EquippedRing1 = null;
         else if (EquippedRing2 == equipped) EquippedRing2 = null;
         else return false;
+        QuickSlots.OnItemRemoved(equipped, false);
         detached = equipped.ReleaseOwnership();
         return true;
     }

@@ -522,13 +522,6 @@ public sealed class DungeonModel : AbstractModel
             var durText = wear <= 0f ? "无限耐久" : $"耐久 {durPct}%";
             statSummary = $"远程伤害 {min}–{max} · 力量需求 {strReq} · {durText}";
         }
-        else if (def.Category == ItemCategory.Wand)
-        {
-            var chargeText = item.CurChargeKnown ? $"充能 {item.CurCharges}/{item.MaxCharges}" : "充能 ?/?";
-            var effect = knownCursed ? "诅咒失控" :
-                WandAndRingRules.EffectSummaryZh(def.Id, effectiveLevel, item.CurChargeKnown ? item.CurCharges : 1);
-            statSummary = $"{chargeText} · {effect}";
-        }
         else if (def.Category == ItemCategory.Ring)
         {
             statSummary = WandAndRingRules.FormatRingStatSummaryZh(item, typeKnown, hero.EffectiveStrength, isEquipped ? belongings : null);
@@ -540,6 +533,13 @@ public sealed class DungeonModel : AbstractModel
             statSummary = descriptionZh;
         }
 
+        if (item.CastWandId is { } wandId)
+        {
+            var chargeText = item.CurChargeKnown ? $"充能 {item.CurCharges}/{item.MaxCharges}" : "充能 ?/?";
+            var effect = knownCursed || WeaponModifierRules.IsCurse(item.VisibleModifier) ? "诅咒失控" :
+                WandAndRingRules.EffectSummaryZh(wandId, effectiveLevel, item.CurChargeKnown ? item.CurCharges : 1);
+            statSummary = (item.ImbuedWandId != null ? "近战" + statSummary + "\n" : "") + $"{chargeText} · {effect}";
+        }
         if (item.ClassArmor is { } armor)
         {
             var option = ClassArmorRules.Choices(hero.HeroClassId).FirstOrDefault(o => o.Ability == hero.ArmorAbility);
@@ -564,10 +564,10 @@ public sealed class DungeonModel : AbstractModel
                            || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
         var throwable = ConsumableRules.Aim(def) || def.Category == ItemCategory.Runestone || def.Category is ItemCategory.MissileWeapon or ItemCategory.Potion or ItemCategory.SpiritBow or ItemCategory.Seed
                         || FoodRules.Shatters(def.Id);
-        var aimFlags = def.Category == ItemCategory.Wand
-            ? WandAndRingRules.GetWandCollisionFlags(def.Id, knownCursed)
+        var aimFlags = item.CastWandId != null
+            ? WandAndRingRules.GetWandCollisionFlags(item.CastWandId!, knownCursed || WeaponModifierRules.IsCurse(item.VisibleModifier))
             : BallisticaFlags.Projectile;
-        var boundSlot = isEquipped ? -1 : belongings.QuickSlots.FindSlotForItem(item.ItemId);
+        var boundSlot = belongings.QuickSlots.FindSlotForItem(item.ItemId);
 
         return new ItemSnapshot(
             item.ItemId,
@@ -590,9 +590,9 @@ public sealed class DungeonModel : AbstractModel
             item.CurChargeKnown ? item.CurCharges : 0,
             item.CurChargeKnown ? item.MaxCharges : 0,
             item.CurChargeKnown,
-            !isEquipped && def.QuickSlottable,
+            HeroQuickSlotsState.IsBindable(item),
             boundSlot,
-            def.Category == ItemCategory.Wand,
+            item.CastWandId != null,
             defaultThrow,
             aimFlags,
             stats, item.Seal, item.VisibleGlyph, item.ContainerId, item.Augment, item.VisibleModifier, item.ClassArmor,
@@ -629,7 +629,7 @@ public sealed class DungeonModel : AbstractModel
 
                 case QuickSlotBindingKind.Item:
                 {
-                    var item = belongings.FindInBackpack(binding.ItemId);
+                    var item = belongings.FindOwnedAnywhere(binding.ItemId);
                     if (item is null)
                     {
                         builder.Add(new QuickSlotSnapshot(i, QuickSlotBindingKind.Empty, 0, string.Empty, "空快捷槽", string.Empty, false, default, false, false, false, BallisticaFlags.Projectile));
@@ -639,17 +639,17 @@ public sealed class DungeonModel : AbstractModel
                     var def = item.Definition;
                     var typeKnown = idTable.IsTypeIdentified(def.Id);
                     var knownCursed = (item.Identified || item.CursedKnown) && item.Cursed;
-                    var badge = def.Category == ItemCategory.Wand
+                    var isWand = item.CastWandId != null;
+                    var badge = isWand
                         ? (item.CurChargeKnown ? $"{item.CurCharges}/{item.MaxCharges}" : "?/?")
                         : (def.Stackable ? item.Quantity.ToString() : string.Empty);
-                    var available = def.Category == ItemCategory.Wand ? (!item.CurChargeKnown || item.CurCharges > 0) : item.Quantity > 0;
-                    var isWand = def.Category == ItemCategory.Wand;
+                    var available = isWand ? (!item.CurChargeKnown || item.CurCharges > 0) : item.Quantity > 0;
                     var requiresAim = isWand || ConsumableRules.Aim(def) || RunestoneRules.Thrown(def) || FoodRules.DefaultThrow(def.Id)
                                       || def.Category is ItemCategory.MissileWeapon or ItemCategory.SpiritBow or ItemCategory.Seed
                                       || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
                     var requiresItemTarget = def.Id == ItemDefinitionId.Stylus || RunestoneRules.Inventory(def.Id) || def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget;
                     var aimFlags = isWand
-                        ? WandAndRingRules.GetWandCollisionFlags(def.Id, knownCursed)
+                        ? WandAndRingRules.GetWandCollisionFlags(item.CastWandId!, knownCursed || WeaponModifierRules.IsCurse(item.VisibleModifier))
                         : BallisticaFlags.Projectile;
 
                     builder.Add(new QuickSlotSnapshot(

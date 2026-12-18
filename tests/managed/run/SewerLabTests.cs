@@ -154,12 +154,26 @@ public sealed class SewerLabTests
     [InlineData(5)]
     public async Task A_AllMappedItemsRoundTrip(int depth)
     {
-        Assert.Equal(231, ItemCatalog.All.Count);
+        Assert.Equal(232, ItemCatalog.All.Count);
         foreach (var def in ItemCatalog.All.OrderBy(d => d.Id))
         {
             var result = await Replay(new(Seed, depth, Id: def.Id, Placement: "ground"));
             Assert.Contains(result.Snapshot.KnownItems, i => i.ItemId == result.Item && i.DefinitionId == def.Id);
         }
+    }
+
+    [Fact]
+    public async Task StaffVariantsShareOneWeaponDefinitionAndOnlyImbuedCanZap()
+    {
+        var plan = new SewerCase(301004, 1, Id: "mages_staff__imbued", Placement: "equipped", Charges: 4, Action: "zap");
+        var result = await Replay(plan);
+        var weapon = result.Snapshot.Hero.EquippedWeapon!;
+        Assert.Equal(ItemDefinitionId.MagesStaff, weapon.DefinitionId);
+        Assert.Equal((true, 3, 4), (weapon.IsWand, weapon.CurCharges, weapon.MaxCharges));
+        var plain = plan with { Id = ItemDefinitionId.MagesStaff, Action = "none", Charges = null };
+        Assert.False((await Replay(plain)).Snapshot.Hero.EquippedWeapon!.IsWand);
+        await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(plain with { Charges = 1 }));
+        await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(plan with { Charges = 5 }));
     }
 
     [Fact]
@@ -198,6 +212,7 @@ public sealed class SewerLabTests
 
     [Theory]
     [InlineData("huntress", ItemDefinitionId.SpiritBow, "shoot", 4)]
+    [InlineData("mage", ItemDefinitionId.MagesStaff, "equip", 3)]
     [InlineData("duelist", ItemDefinitionId.MirrorSword, "equip", 3)]
     public async Task MirrorWeaponReward(string holder, string id, string action, int level)
     {

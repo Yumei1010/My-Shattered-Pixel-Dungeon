@@ -379,7 +379,7 @@ public static class ItemCatalog
     };
 
     /// <summary>
-    /// 按原版 HeroClass.initMage 为法师配发初始魔弹法杖（3/3 充能，已鉴定）。
+    /// 按原版 HeroClass.initMage 为法师的初始魔杖注入魔弹（4/4 充能）。
     /// </summary>
     public static string? GetStarterWandId(string? heroClassId) =>
         string.Equals(heroClassId, "mage", StringComparison.OrdinalIgnoreCase)
@@ -434,6 +434,7 @@ public static class ItemCatalog
         ItemDefinitionId.RingWealth
     ];
 
+    // 下水道生成和 Boss 掉落按此顺序抽样。保留既有入口，新增施法类型不改变种子结果。
     public static IReadOnlyList<string> AllWandIds { get; } =
     [
         ItemDefinitionId.WandMagicMissile,
@@ -442,8 +443,12 @@ public static class ItemCatalog
         ItemDefinitionId.WandLightning,
         ItemDefinitionId.WandDisintegration,
         ItemDefinitionId.WandBlastWave,
-        ItemDefinitionId.WandPrismaticLight,
-        ItemDefinitionId.WandCorrosion
+        ItemDefinitionId.WandPrismaticLight
+    ];
+
+    public static IReadOnlyList<string> TransmutableWandIds { get; } =
+    [
+        .. AllWandIds, ItemDefinitionId.WandCorrosion
     ];
 
     public static IReadOnlyList<string> AllSeedIds { get; } =
