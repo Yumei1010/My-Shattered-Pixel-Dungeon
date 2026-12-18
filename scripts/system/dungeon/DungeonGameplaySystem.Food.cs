@@ -31,7 +31,9 @@ public sealed partial class DungeonGameplaySystem
 
         hero.JustMovedThroughDoor = false;
         dungeon.AppendLog(runId, $"你吃下了 _{food.Definition.NameZh}_。");
-        BuffRules.AffectHunger(hero.Hunger, FoodRules.Energy(id), hero.MaxHp);
+        float energy = FoodRules.Energy(id);
+        if (hero.Belongings.Artifact(ItemDefinitionId.HornOfPlenty) is { Cursed: true }) energy *= .67f;
+        BuffRules.AffectHunger(hero.Hunger, energy, hero.MaxHp);
         var buffs = hero.Buffs;
         var beforeHp = hero.Hp;
         switch (id)

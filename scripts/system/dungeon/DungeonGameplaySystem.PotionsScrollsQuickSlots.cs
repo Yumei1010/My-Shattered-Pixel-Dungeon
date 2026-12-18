@@ -390,6 +390,9 @@ public sealed partial class DungeonGameplaySystem
         HeroIntent intent,
         List<DungeonFeedbackEvent> feedback)
     {
+        if (hero.Belongings.Artifact(ItemDefinitionId.UnstableSpellbook) is { Cursed: true } &&
+            defId is not (ItemDefinitionId.ScrollRemoveCurse or ItemDefinitionId.ScrollAntiMagic))
+            return (false, 0, false, RunReasonCodes.InvalidTarget, "受诅咒的魔典阻止了阅读。");
         if (!CanRead(hero))
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "失明或驱魔期间无法阅读卷轴。");
 
@@ -486,8 +489,8 @@ public sealed partial class DungeonGameplaySystem
             case ItemDefinitionId.ScrollRemoveCurse:
             {
                 var target = hero.Belongings.FindOwnedAnywhere(targetItemId);
-                if (target is null || target.Definition.Category is not (ItemCategory.Weapon or ItemCategory.SpiritBow or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring))
-                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件可祛邪的武器、护甲、法杖或戒指。");
+                if (target is null || target.Definition.Category is not (ItemCategory.Weapon or ItemCategory.SpiritBow or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring or ItemCategory.Artifact))
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件可祛邪的武器、护甲、法杖、戒指或神器。");
 
                 Consume();
                 var hadCurse = EquipmentRules.Cleanse(target);

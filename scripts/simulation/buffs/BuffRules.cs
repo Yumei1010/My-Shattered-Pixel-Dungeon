@@ -140,13 +140,13 @@ public static class BuffRules
     /// <summary>
     /// 推进 1 回合自然回血：饥饿致饿晕（IsStarving）时停止回复，非饿晕时每 10 回合回复 1 HP。
     /// </summary>
-    public static int TickNaturalRegenOneTurn(HeroHungerState hunger, int currentHp, int maxHp)
+    public static int TickNaturalRegenOneTurn(HeroHungerState hunger, int currentHp, int maxHp, float delay = HeroHungerState.RegenerationDelay)
     {
         ArgumentNullException.ThrowIfNull(hunger);
         if (currentHp <= 0 || currentHp >= maxHp || hunger.IsStarving)
             return 0;
 
-        hunger.PartialRegen += 1f / HeroHungerState.RegenerationDelay;
+        hunger.PartialRegen += 1f / delay;
         if (hunger.PartialRegen >= 1f)
         {
             var heal = (int)hunger.PartialRegen;

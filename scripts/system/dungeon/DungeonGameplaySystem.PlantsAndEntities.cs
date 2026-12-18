@@ -474,6 +474,7 @@ public sealed partial class DungeonGameplaySystem
         }
 
         OpenHeapContents(runId, dungeon, floor, hero, actors, simulation, heap, rng, feedback);
+        TrimExcessKeys(floor, hero);
         return true;
     }
 
@@ -500,7 +501,7 @@ public sealed partial class DungeonGameplaySystem
                 hero.Hunger.Level = 0f;
                 var clearedBuffs = ClearNegativeBuffs(hero.Buffs);
                 var uncursed = 0;
-                foreach (var eq in new[] { hero.EquippedWeapon, hero.EquippedArmor, hero.EquippedRing1, hero.EquippedRing2 })
+                foreach (var eq in new[] { hero.EquippedWeapon, hero.EquippedArmor, hero.EquippedRing1, hero.EquippedRing2, hero.Belongings.EquippedArtifact1, hero.Belongings.EquippedArtifact2 })
                 {
                     if (eq is null) continue;
                     if (EquipmentRules.Cleanse(eq))
@@ -523,7 +524,7 @@ public sealed partial class DungeonGameplaySystem
 
             case WellKind.Awareness:
             {
-                foreach (var eq in new[] { hero.EquippedWeapon, hero.EquippedArmor, hero.EquippedRing1, hero.EquippedRing2 })
+                foreach (var eq in new[] { hero.EquippedWeapon, hero.EquippedArmor, hero.EquippedRing1, hero.EquippedRing2, hero.Belongings.EquippedArtifact1, hero.Belongings.EquippedArtifact2 })
                 {
                     if (eq is null) continue;
                     eq.Identified = true;

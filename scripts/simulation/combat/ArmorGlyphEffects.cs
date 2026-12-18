@@ -47,6 +47,11 @@ public static class ArmorGlyphEffects
         var damage = ApplyGlyph(rng, hero, attacker, attack, defense, raw, repel);
         if (!hero.MagicImmune && BuffRules.HasBuff(hero.Buffs, BuffKind.HolyWard))
             damage = Math.Max(0, damage - Round(Power(hero)));
+        return AbsorbArmor(hero, damage, depth);
+    }
+
+    public static int AbsorbArmor(HeroState hero, int damage, int depth)
+    {
         var block = RootBlock(hero.RootArmor, damage, depth);
         hero.RootArmor = Math.Max(0, hero.RootArmor - block);
         damage -= block;

@@ -51,15 +51,8 @@ public static class CombatRules
         return Math.Max(0, attackProc?.Invoke(damage) ?? damage);
     }
 
-    public static CombatAttackOutcome RollAttack(IRandomStream rng, AttackRoll attack, DefenseRoll defense,
-        Func<int, int>? defenseProc = null, Func<int, int>? attackProc = null, bool vulnerable = false)
+    public static int RollDefense(IRandomStream rng, DefenseRoll defense)
     {
-        ArgumentNullException.ThrowIfNull(rng);
-        var evasion = attack.Surprise && defense.Evasion < InfiniteSkill ? 0 : defense.Evasion;
-        var accuracy = attack.Invisible && attack.Surprise ? InfiniteSkill : attack.Accuracy;
-        if (!Hits(rng, accuracy, evasion, attack.Multiplier, defense.Multiplier))
-            return new CombatAttackOutcome(false, false, 0);
-
         // 即使没有树肤，Char.drRoll 仍会抽取 N(0,0)。
         var dr = rng.NormalIntRange(0, defense.Barkskin);
         // 闪避强化的布甲可能为 0–0，仍须保留 Hero.drRoll 的护甲抽样。
@@ -69,6 +62,20 @@ public static class CombatRules
             dr += Math.Max(0, rng.NormalIntRange(0, weaponDr) - defense.WeaponPenalty);
 
         if (defense.Guard > 0) dr += rng.NormalIntRange(defense.Guard, 2 * defense.Guard);
+
+        return dr;
+    }
+
+    public static CombatAttackOutcome RollAttack(IRandomStream rng, AttackRoll attack, DefenseRoll defense,
+        Func<int, int>? defenseProc = null, Func<int, int>? attackProc = null, bool vulnerable = false)
+    {
+        ArgumentNullException.ThrowIfNull(rng);
+        var evasion = attack.Surprise && defense.Evasion < InfiniteSkill ? 0 : defense.Evasion;
+        var accuracy = attack.Invisible && attack.Surprise ? InfiniteSkill : attack.Accuracy;
+        if (!Hits(rng, accuracy, evasion, attack.Multiplier, defense.Multiplier))
+            return new CombatAttackOutcome(false, false, 0);
+
+        int dr = RollDefense(rng, defense);
 
         int DamageRoll(int min, int max)
         {
