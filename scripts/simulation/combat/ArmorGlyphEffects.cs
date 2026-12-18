@@ -18,7 +18,8 @@ public static class ArmorGlyphEffects
         AttackRoll attack, DefenseRoll defense, Func<int, int>? attackProc = null,
         int depth = 1, float now = 0f, Action<int>? repel = null, Action<string>? curse = null)
     {
-        if (hero.ActiveGlyphArmor?.Glyph == null && hero.RootArmor == 0 && !BuffRules.HasBuff(hero.Buffs, BuffKind.RockArmor))
+        if (hero.ActiveGlyphArmor?.Glyph == null && hero.RootArmor == 0 && !BuffRules.HasBuff(hero.Buffs, BuffKind.RockArmor)
+            && !BuffRules.HasBuff(hero.Buffs, BuffKind.HolyWard))
             return CombatRules.RollAttack(rng, attack, defense, attackProc: attackProc);
 
         // 磐岩仅在命中判定中令闪避为零。减伤仍使用装备、力量和状态修正后的闪避。
@@ -44,6 +45,8 @@ public static class ArmorGlyphEffects
             if (glyph.Id == ArmorGlyphRules.Displacement) return 0;
         }
         var damage = ApplyGlyph(rng, hero, attacker, attack, defense, raw, repel);
+        if (!hero.MagicImmune && BuffRules.HasBuff(hero.Buffs, BuffKind.HolyWard))
+            damage = Math.Max(0, damage - Round(Power(hero)));
         var block = RootBlock(hero.RootArmor, damage, depth);
         hero.RootArmor = Math.Max(0, hero.RootArmor - block);
         damage -= block;

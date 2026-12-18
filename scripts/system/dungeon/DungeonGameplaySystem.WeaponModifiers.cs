@@ -56,7 +56,10 @@ public sealed partial class DungeonGameplaySystem
         IRandomStream rng, List<DungeonFeedbackEvent> feedback, out bool exploded)
     {
         var previous = weapon?.Modifier;
-        var hit = OnHit(hero, target, weapon, damage, floor.Depth, rng);
+        BuffRules.RemoveBuff(target.Buffs, BuffKind.Illuminated);
+        bool holy = !hero.MagicImmune && weapon == hero.EquippedWeapon && BuffRules.HasBuff(hero.Buffs, BuffKind.HolyWeapon);
+        var source = hero.MagicImmune || holy && !Mod.IsCurse(previous) ? null : weapon;
+        var hit = OnHit(hero, target, source, damage, floor.Depth, rng);
         exploded = hit.Effect == Mod.Explosive;
         if (previous is { Id: Mod.Crystal or Mod.Explosive } && weapon!.Modifier != previous)
         {
@@ -81,7 +84,7 @@ public sealed partial class DungeonGameplaySystem
                     other.AiState = MobAiState.Hunting;
                     other.TargetCell = hero.Cell;
                 }
-                BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+                DispelStealth(hero);
                 dungeon.AppendLog(runId, "武器尖叫着引来了整层的敌人！");
                 break;
             case Mod.Friendly:
@@ -147,7 +150,8 @@ public sealed partial class DungeonGameplaySystem
             FatalDamage(runId, dungeon, "你被武器诅咒击败了。", hero.Cell, feedback);
         }
         if (!target.IsAlive) return 0;
-        int applied = DealDamage(hero, target, hit, rng);
+        int applied = holy ? target.TakeDamage(Round(2 * WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings))) : 0;
+        if (target.IsAlive) applied += DealDamage(hero, target, hit, rng);
         if (!target.IsAlive && !target.IsHeroAlly)
         {
             if (hit.Effect == Mod.Lucky)
