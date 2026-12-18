@@ -209,18 +209,7 @@ public static partial class SewerFloorGenerator
             or DungeonRoomKind.Standard or DungeonRoomKind.Exit).ToList();
         var mobs = GenerateMobSpawns(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, depth, rng, reserved);
         if (mobs.Count < 4) return null;
-        if (plan.State.Trinkets.Skull > 0)
-        {
-            // 在普通敌人列表上逐一掷骰，无稀有变体的物种也消耗一次。
-            var variants = new JavaRandomStream(rng.NextLong());
-            for (int index = 0; index < mobs.Count; index++)
-                if (variants.NextFloat() < .02f * (1 + plan.State.Trinkets.Skull))
-                    mobs[index] = mobs[index] with { Variant = mobs[index].Kind switch
-                    {
-                        MobKind.Rat => MobVariant.Albino, MobKind.Gnoll => MobVariant.GnollExile,
-                        MobKind.Crab => MobVariant.HermitCrab, _ => MobVariant.None
-                    } };
-        }
+        int regularMobCount = mobs.Count;
         var gear = SewerEquipment.Create(rootSeed, plan);
         var items = GenerateGroundItems(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, mobs, depth, rng, reserved, plan, gear);
         if (plan.SpawnStrength && !items.Any(i => i.Kind == GroundItemKind.StrengthPotion) ||
@@ -234,6 +223,15 @@ public static partial class SewerFloorGenerator
         for (int i = 0; i < variance.Length; i++) variance[i] = (byte)rng.NextInt(100);
         if (!AddTrinketRewards(plan, size, terrain, spawnRooms, reserved, mobs, items, heaps, rng,
                 map.EntranceCell, map.ExitCell, gear)) return null;
+        // 普通敌人始终有 2% 变体率。待其他落点固定后再按原顺序替换，不碰特殊房或拟态怪。
+        var variants = new JavaRandomStream(rng.NextLong());
+        for (int index = 0; index < regularMobCount; index++)
+            if (variants.NextFloat() < .02f * (1 + plan.State.Trinkets.Skull))
+                mobs[index] = mobs[index] with { Variant = mobs[index].Kind switch
+                {
+                    MobKind.Rat => MobVariant.Albino, MobKind.Gnoll => MobVariant.GnollExile,
+                    MobKind.Crab => MobVariant.HermitCrab, _ => MobVariant.None
+                } };
         DungeonRoom? Bounds(SewerRoomStyle style) =>
             floor.Rooms.Where(r => r.Spec.Style == style).Select(r => (DungeonRoom?)r.Bounds).SingleOrDefault();
         return new(depth, seed, size, [.. terrain], [.. variance], map.EntranceCell, map.ExitCell,

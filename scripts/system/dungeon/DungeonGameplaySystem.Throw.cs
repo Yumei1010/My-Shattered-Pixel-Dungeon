@@ -109,7 +109,6 @@ public sealed partial class DungeonGameplaySystem
         if (thrown.DefinitionId == ItemDefinitionId.RingMight)
             hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
 
-        if (isMissile && !thrown.Identified && hero.Belongings.Rank(ItemDefinitionId.ShardOfOblivion) > 0) hero.Trinkets.Thrown = 50;
         var parentStack = isStackedThrow ? sourceStack : null;
         var def = thrown.Definition;
         var wear = isMissile ? EquipmentRules.MissileWear(def, thrown.EquipmentLevel, hero.Belongings, holstered,
@@ -425,6 +424,9 @@ public sealed partial class DungeonGameplaySystem
         if (parent != null || thrown.Durability > (def.Id == ItemDefinitionId.ForceCube ? 0 : wear))
             WarriorRules.Identify(hero, stack, true);
         if (parent != null) thrown.MergeMissileKnowledge(parent);
+        if (def.Category == ItemCategory.MissileWeapon && !thrown.Identified &&
+            hero.Belongings.Rank(ItemDefinitionId.ShardOfOblivion) > 0)
+            hero.Trinkets.Thrown = 50;
         var source = WeaponEffects.Source(hero, stack);
         int dealt = ResolveWeaponHit(runId, dungeon, floor, hero, targetMob, actors, simulation, source,
             outcome.Damage, rng, feedback, out exploded);
