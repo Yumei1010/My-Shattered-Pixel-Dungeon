@@ -15,9 +15,6 @@ using MyShatteredPixelDungeon.scripts.simulation.combat;
 
 namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
-/// <summary>
-/// M3-04 法杖施放（7 种核心法杖差异化弹道/效果、诅咒乱射、被动使用鉴定与每回合充能，无 Godot 依赖）。
-/// </summary>
 public sealed partial class DungeonGameplaySystem
 {
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteZapWand(
@@ -125,6 +122,20 @@ public sealed partial class DungeonGameplaySystem
             case ItemDefinitionId.WandFireblast:
                 ZapFireblast(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, chargesUsed, rng, feedback);
                 break;
+            case ItemDefinitionId.WandCorrosion:
+            {
+                int cell = bolt.CollisionPos;
+                var cloud = WandAndRingRules.CorrosiveCloud(effectiveLvl);
+                SeedGas(floor.CorrosiveGas, cell, cloud.Volume);
+                floor.CorrosiveGasStrength = Math.Max(floor.CorrosiveGasStrength, cloud.Strength);
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, cell, cloud.Volume, wand.DefinitionId));
+                if (FindAliveMobAt(floor, cell) == null)
+                {
+                    TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
+                    TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, cell, rng, feedback);
+                }
+                break;
+            }
             case ItemDefinitionId.WandFrost:
                 ZapFrost(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, rng, feedback);
                 break;

@@ -201,6 +201,8 @@ public static class ItemCatalog
                 ItemCategory.Wand, false, true, false, 0, new(0, 208, 14, 14), InitialCharges: 3, QuickSlottable: true),
             new(ItemDefinitionId.WandFireblast, "焰浪法杖", "焰浪法杖", "依据剩余充能一次性倾泻 1–3 格魔力喷射扇形烈焰，点燃路径并造成致残或麻痹。",
                 ItemCategory.Wand, false, true, false, 0, new(16, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
+            new(ItemDefinitionId.WandCorrosion, "酸蚀法杖", "酸蚀法杖", "向目标格发射穿过生物的酸雾弹，毒雾会扩散并逐渐腐蚀其中的生物。",
+                ItemCategory.Wand, false, true, false, 0, new(96, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
             new(ItemDefinitionId.WandFrost, "冰霜法杖", "冰霜法杖", "发射寒霜魔弹施加寒冷减速，涉水目标多受两回合寒意，已有寒意会降低伤害。",
                 ItemCategory.Wand, false, true, false, 0, new(32, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
             new(ItemDefinitionId.WandLightning, "雷霆法杖", "雷霆法杖", "释放连锁闪电在临近敌人与积水间跳跃传导（涉水目标受全额伤害，贴身慎用）。",
@@ -440,7 +442,8 @@ public static class ItemCatalog
         ItemDefinitionId.WandLightning,
         ItemDefinitionId.WandDisintegration,
         ItemDefinitionId.WandBlastWave,
-        ItemDefinitionId.WandPrismaticLight
+        ItemDefinitionId.WandPrismaticLight,
+        ItemDefinitionId.WandCorrosion
     ];
 
     public static IReadOnlyList<string> AllSeedIds { get; } =

@@ -24,7 +24,7 @@ public sealed class WandAndRingRulesTests
     [Fact]
     public void Wand01_CatalogChargeCapDamageAndRechargeFormulas_MatchUpstreamV403()
     {
-        Assert.Equal(7, ItemCatalog.AllWandIds.Count);
+        Assert.Equal(8, ItemCatalog.AllWandIds.Count);
         Assert.Equal(12, ItemCatalog.AllRingIds.Count);
 
         var mm = ItemCatalog.Get(ItemDefinitionId.WandMagicMissile);

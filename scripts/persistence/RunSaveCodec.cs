@@ -769,6 +769,11 @@ public static class RunSaveCodec
                 || !RestoreGas(floorDto.StormCloud, floorState.StormCloud)
                 || !RestoreGas(floorDto.ConfusionGas, floorState.ConfusionGas))
                 return FailValidation($"Invalid gas cell or volume on {floorId}.");
+            if (floorDto.CorrosiveGasStrength is { } strength &&
+                (strength is < 2 or > (int.MaxValue - 20) / 2 || floorState.CorrosiveGas.Count == 0))
+                return FailValidation($"Invalid corrosive gas strength on {floorId}.");
+            if (floorState.CorrosiveGas.Count > 0)
+                floorState.CorrosiveGasStrength = floorDto.CorrosiveGasStrength ?? floorState.PotionCorrosionStrength;
             if (floorDto.ReturningBoomerangs is null)
                 return FailValidation($"Missing boomerang list on {floorId}.");
             foreach (var flight in floorDto.ReturningBoomerangs)

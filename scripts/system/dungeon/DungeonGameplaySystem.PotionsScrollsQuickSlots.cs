@@ -299,6 +299,7 @@ public sealed partial class DungeonGameplaySystem
                 break;
             case ItemDefinitionId.PotionCorrosiveGas:
                 SeedCloud(floor, floor.CorrosiveGas, hitCell, 25);
+                floor.CorrosiveGasStrength = Math.Max(floor.CorrosiveGasStrength, floor.PotionCorrosionStrength);
                 break;
             case ItemDefinitionId.PotionShroudingFog:
                 SeedCloud(floor, floor.SmokeScreen, hitCell, 180);

@@ -15,7 +15,7 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
     public static TheoryData<string> Wands => new()
     {
         WandMagicMissile, WandFrost, WandLightning, WandDisintegration,
-        WandFireblast, WandBlastWave, WandPrismaticLight
+        WandFireblast, WandBlastWave, WandPrismaticLight, WandCorrosion
     };
 
     private ItemInstance Wand(string id, int level = 0, bool known = false, bool cursed = false)
@@ -362,5 +362,52 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         var mob = At(Lane());
         await Act(HeroIntent.Zap(Wand(WandMagicMissile).ItemId, mob.Cell));
         Assert.InRange(mob.Hp, 192, 198);
+    }
+
+    [Fact]
+    public async Task CorrosiveCloudBypassesCreaturesUsesStrongestSourceAndSurvivesReload()
+    {
+        var cell = Lane();
+        var near = At(cell - 2);
+        var target = At(cell, 1);
+        var wand = Wand(WandCorrosion, 4, known: true);
+        var projection = Dungeon.BuildViewSnapshot().Hero.Backpack.Single(i => i.ItemId == wand.ItemId);
+        Assert.Contains("酸雾量 90", projection.StatSummaryZh);
+        Assert.Contains("腐蚀伤害 6", projection.StatSummaryZh);
+        await Act(HeroIntent.Zap(wand.ItemId, cell));
+        Assert.Equal(200, near.Hp);
+        Assert.Equal(194, target.Hp);
+        Assert.Equal(6, Floor.CorrosiveGasStrength);
+        Assert.True(Floor.CorrosiveGas.Count > 1);
+        Assert.Equal(5, wand.CurCharges);
+        await Resume();
+        Assert.Equal(6, Floor.CorrosiveGasStrength);
+        Assert.Equal(194, Floor.Mobs[target.ActorId].Hp);
+        var path = new AtomicFileRunSaveStore(_dir).GetPrimaryPath(SaveFormatConstants.DefaultSlotId);
+        var doc = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
+        var floor = doc["dungeon"]!["floors"]![0]!.AsObject();
+        floor.Remove("corrosiveGasStrength");
+        var legacy = RunSaveCodec.DeserializeAndValidate(doc.ToJsonString());
+        Assert.Equal(2, legacy.Value!.Floors.Single().CorrosiveGasStrength);
+        floor["corrosiveGasStrength"] = 1;
+        Assert.Equal(SaveErrorCode.ValidationFailed, RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).ErrorCode);
+        await Act(HeroIntent.Throw(Give(PotionCorrosiveGas).ItemId, cell));
+        Assert.Equal(6, Floor.CorrosiveGasStrength);
+        Assert.True(Floor.Mobs[target.ActorId].Hp < 194);
+    }
+
+    [Fact]
+    public async Task CorrosiveCloudStopsBeforeWallAndLosesStrengthWhenDispersed()
+    {
+        var cell = Lane();
+        Floor.SetTerrain(cell, TerrainType.Wall);
+        await Act(HeroIntent.Zap(Wand(WandCorrosion, 5).ItemId, cell + 1));
+        Assert.Contains(cell - 1, Floor.CorrosiveGas.Keys);
+        Assert.DoesNotContain(cell + 1, Floor.CorrosiveGas.Keys);
+        await Act(HeroIntent.Throw(Give(PotionPurity).ItemId, cell - 1));
+        Assert.Empty(Floor.CorrosiveGas);
+        Assert.Equal(0, Floor.CorrosiveGasStrength);
+        await Act(HeroIntent.Zap(Wand(WandCorrosion).ItemId, cell - 1));
+        Assert.Equal(2, Floor.CorrosiveGasStrength);
     }
 }

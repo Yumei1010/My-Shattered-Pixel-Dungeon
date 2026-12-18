@@ -409,6 +409,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 ToxicGas = f.ToxicGas.Count == 0 ? null : new(f.ToxicGas),
                 ParalyticGas = f.ParalyticGas.Count == 0 ? null : new(f.ParalyticGas),
                 CorrosiveGas = f.CorrosiveGas.Count == 0 ? null : new(f.CorrosiveGas),
+                CorrosiveGasStrength = f.CorrosiveGas.Count == 0 || f.CorrosiveGasStrength == 0 ? null : f.CorrosiveGasStrength,
                 SmokeScreen = f.SmokeScreen.Count == 0 ? null : new(f.SmokeScreen),
                 LiquidFire = f.LiquidFire.Count == 0 ? null : new(f.LiquidFire),
                 Regrowth = f.Regrowth.Count == 0 ? null : new(f.Regrowth),

@@ -128,6 +128,7 @@ public static partial class ItemDefinitionId
     // 核心法杖（对应原版 ItemSpriteSheet.WANDS）
     public const string WandMagicMissile = "wand_magic_missile";
     public const string WandFireblast = "wand_fireblast";
+    public const string WandCorrosion = "wand_of_corrosion";
     public const string WandFrost = "wand_frost";
     public const string WandLightning = "wand_lightning";
     public const string WandDisintegration = "wand_disintegration";

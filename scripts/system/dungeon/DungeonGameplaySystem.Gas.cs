@@ -75,6 +75,7 @@ public sealed partial class DungeonGameplaySystem
                      floor.CorrosiveGas, floor.SmokeScreen, floor.StormCloud, floor.LiquidFire, floor.Freezing, floor.Regrowth })
             foreach (var cell in field.Keys.Where(c => distance[c] <= 3).ToArray())
                 field.Remove(cell);
+        if (floor.CorrosiveGas.Count == 0) floor.CorrosiveGasStrength = 0;
     }
 
     // 当前浓度先影响同格角色。新扩散到的格子从下一次结算才开始生效。
@@ -94,7 +95,12 @@ public sealed partial class DungeonGameplaySystem
         if (floor.StormCloud.Count != 0) Flood(floor, hero);
         if (floor.LiquidFire.Count + floor.Freezing.Count > 0)
             TickHeatAndCold(runId, dungeon, floor, hero, actors, rng, feedback);
-        if (floor.CorrosiveGas.Count != 0) Expose(floor.CorrosiveGas, BuffKind.Corrosion, 2, 2 * (2 + floor.Depth / 5));
+        if (floor.CorrosiveGas.Count != 0)
+        {
+            if (floor.CorrosiveGasStrength == 0) floor.CorrosiveGasStrength = floor.PotionCorrosionStrength;
+            Expose(floor.CorrosiveGas, BuffKind.Corrosion, 2, 2 * floor.CorrosiveGasStrength);
+            if (floor.CorrosiveGas.Count == 0) floor.CorrosiveGasStrength = 0;
+        }
 
         void Expose(Dictionary<int, int> gas, BuffKind kind, float duration, int strength = 0)
         {

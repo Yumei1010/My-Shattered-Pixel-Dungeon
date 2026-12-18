@@ -82,8 +82,24 @@ public static class WandAndRingRules
         {
             ItemDefinitionId.WandDisintegration or ItemDefinitionId.WandFireblast => BallisticaFlags.WontStop,
             ItemDefinitionId.WandBlastWave => BallisticaFlags.Projectile,
+            ItemDefinitionId.WandCorrosion => BallisticaFlags.StopTarget | BallisticaFlags.StopSolid,
             _ => BallisticaFlags.MagicBolt
         };
+    }
+
+    public static (int Volume, int Strength) CorrosiveCloud(int effectiveLevel) =>
+        (50 + 10 * effectiveLevel, 2 + effectiveLevel);
+
+    public static string EffectSummaryZh(string id, int level, int charges)
+    {
+        if (id == ItemDefinitionId.WandCorrosion)
+        {
+            var cloud = CorrosiveCloud(level);
+            return $"酸雾量 {cloud.Volume} · 初始腐蚀伤害 {cloud.Strength}";
+        }
+        var cost = ComputeWandChargesPerCast(id, charges);
+        var (min, max) = ComputeWandDamageRange(id, level, cost);
+        return cost == 1 ? $"伤害 {min}–{max}" : $"消耗 {cost} 次充能 · 伤害 {min}–{max}";
     }
 
     public static int ComputeDisintegrationRange(int effectiveLevel) =>
@@ -110,7 +126,7 @@ public static class WandAndRingRules
             ItemDefinitionId.WandDisintegration => (2 + lvl, 8 + 4 * lvl),
             ItemDefinitionId.WandBlastWave => (1 + lvl, 3 + 3 * lvl),
             ItemDefinitionId.WandPrismaticLight => (1 + lvl, 5 + 3 * lvl),
-            _ => (2 + lvl, 8 + 2 * lvl)
+            _ => throw new ArgumentException("Wand has no direct damage roll.", nameof(definitionId))
         };
     }
 

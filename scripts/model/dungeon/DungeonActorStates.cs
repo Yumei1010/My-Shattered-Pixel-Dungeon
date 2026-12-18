@@ -591,6 +591,8 @@ public sealed class FloorRuntimeState
     public Dictionary<int, int> ToxicGas { get; } = [];
     public Dictionary<int, int> ParalyticGas { get; } = [];
     public Dictionary<int, int> CorrosiveGas { get; } = [];
+    public int CorrosiveGasStrength { get; internal set; }
+    public int PotionCorrosionStrength => 2 + Depth / 5;
     public Dictionary<int, int> SmokeScreen { get; } = [];
     public Dictionary<int, int> LiquidFire { get; } = [];
     public Dictionary<int, int> Regrowth { get; } = [];

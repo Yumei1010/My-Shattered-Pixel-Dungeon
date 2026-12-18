@@ -524,13 +524,10 @@ public sealed class DungeonModel : AbstractModel
         }
         else if (def.Category == ItemCategory.Wand)
         {
-            var maxCh = item.MaxCharges > 0 ? item.MaxCharges : WandAndRingRules.ComputeWandMaxCharges(def, effectiveLevel);
-            var curCh = Math.Clamp(item.CurCharges, 0, maxCh);
-            var perCast = WandAndRingRules.ComputeWandChargesPerCast(def.Id, curCh);
-            var (minDmg, maxDmg) = WandAndRingRules.ComputeWandDamageRange(def.Id, effectiveLevel, perCast);
-            var chargeText = item.CurChargeKnown ? $"充能 {curCh}/{maxCh}" : "充能 ?/?";
-            var curseText = knownCursed ? " · 诅咒!" : string.Empty;
-            statSummary = $"{chargeText} · 魔弹伤害 {minDmg}–{maxDmg}{curseText}";
+            var chargeText = item.CurChargeKnown ? $"充能 {item.CurCharges}/{item.MaxCharges}" : "充能 ?/?";
+            var effect = knownCursed ? "诅咒失控" :
+                WandAndRingRules.EffectSummaryZh(def.Id, effectiveLevel, item.CurChargeKnown ? item.CurCharges : 1);
+            statSummary = $"{chargeText} · {effect}";
         }
         else if (def.Category == ItemCategory.Ring)
         {
