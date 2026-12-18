@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-18 · dev@3b9e66a · [P3-06 饰品](submissions/P3-06.md) Submitted，待独立验收。Codex 从 f4d3d19 实现与自测。2340a6a、e2649ae 接入生成、被动、存读、碎片鉴定及树脂天赋选择。[18 项记录](P3-06-progress.md)含 68 组同种子对照。Debug 全量 2102、Release 专项 198 和 9 次 Godot 冒烟通过。未验证完整 JVM 饰品序列。
+
 2026-12-18 · dev@cc45d64 · [P3-05 神器 R1](../acceptance/reports/P3-05.md) Accepted。用户授权 Codex 单人验收与直接修复，无第二位验收人。新增 16 项，分批复现 8 项失败。修复照明、幽灵配装、临时墙和存读约束。复验 Debug 全量 2044、Debug 专项 113、Release 专项 223 和 15 次 Godot 冒烟通过。
 
 2026-12-18 · dev@7edfa5c · [P3-05 神器](submissions/P3-05.md) Submitted，待独立验收。Codex 从 45ccb27 实现与自测。[15 项记录](P3-05-progress.md)覆盖 13 件神器、花瓣和流沙包。正式运行时 d658da2，实验室校验 7edfa5c。Debug 全量 2028、Release 专项 207、最终专项 97 及 15 次 Godot 冒烟通过。生成目录只追加幽灵实体枚举。

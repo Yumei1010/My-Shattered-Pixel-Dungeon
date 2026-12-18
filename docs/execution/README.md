@@ -2,6 +2,12 @@
 
 ## 当前交接
 
+2026-12-18 · dev · [P3-06 饰品](submissions/P3-06.md) Submitted，待独立验收。Codex 从 f4d3d19 实现并自测，正式运行时 2340a6a、树脂免费蜕变 e2649ae、交付 3b9e66a。用户增补 D/S/U 仅限饰品运行时、存读、交互和验证。[18 项记录](P3-06-progress.md)覆盖 17 件饰品与魔能触媒。Debug 全量 2102、Release 专项 198 和 9 次 Godot 冒烟通过。窗口测试先退回标题页再退出，仍有既有容器清理警告。
+
+下一步由未参与实现者在 3b9e66a 复核 A/B，重点检查生成输入重放、日晷、香炉、树脂和稀有敌人。制作及升级交互归 P3-07。后继包状态不变，未推送。保留接手前台账 P1-02 两行、P1-03 交付补充、P1-02 报告及 FloorCreation、SewerFloorPlan 两份 uid。
+
+### 前次交接 · P3-05 R1
+
 2026-12-18 · dev · [P3-05 神器 R1](../acceptance/reports/P3-05.md) Accepted，交付 7edfa5c，复验 cc45d64。用户本次授权 Codex 单人验收、修复和复验，无第二位验收人。验收新增 16 项，分批复现 8 项失败。2302168、431c400 修复照明命中和消耗，069fb14、cc45d64 修复幽灵配装、临时墙、激活资源和无序魔典待选校验。最终 Debug 全量 2044、Debug 专项 113、Release 专项 223、15 个隔离样本和 15 次 Godot 冒烟通过。退出仍有既有容器清理警告。
 
 生成规则未改。工具箱制作链、玫瑰完整任务和正式投放另行验证。后继包状态不变，按[依赖表](../work-packages/phases/README.md)另行核对。保留接手前台账 P1-02 两行、P1-03 交付补充、P1-02 报告及 FloorCreation、SewerFloorPlan 两份 uid。未推送。
@@ -303,6 +309,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 | 单局基础与随机 | [M1-01 共享契约](submissions/M1-01.md) · [M1-02A 随机内核](submissions/M1-02A.md) |
 | 原版对照 | [R-001 参考数据](submissions/R-001.md) |
 | 标题页 | [UI-001 隐藏与恢复](submissions/UI-001-title-preview.md) · [UI-002 视觉对齐](submissions/UI-002-title-parity.md) |
+| 饰品 | [P3-06](submissions/P3-06.md) · [逐项记录](P3-06-progress.md) |
 | 神器 | [P3-05](submissions/P3-05.md) · [逐项记录](P3-05-progress.md) |
 | 装备及投掷物 | [P3-02](submissions/P3-02.md) · [逐项表](submissions/P3-02-items.md) |
 | 物品实例与容器 | [P3-01](submissions/P3-01.md) |
