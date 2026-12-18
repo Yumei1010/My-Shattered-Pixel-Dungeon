@@ -188,7 +188,8 @@ public sealed record HeroSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] float DeferredAt = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ArmorAbility? ArmorAbility = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PendingPotion? PendingPotion = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PendingScroll? PendingScroll = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PendingScroll? PendingScroll = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool PendingResurrection = false)
 {
     [JsonIgnore]
     public ImmutableArray<ArmorAbilityChoice> ArmorAbilityChoices =>
@@ -249,7 +250,7 @@ public sealed record HeroSnapshot(
                   .SequenceEqual(other.QuickSlots.IsDefault ? ReadOnlySpan<QuickSlotSnapshot>.Empty : other.QuickSlots.AsSpan())
                && IronKeys == other.IronKeys
                && GoldenKeys == other.GoldenKeys
-               && CrystalKeys == other.CrystalKeys && PendingScroll == other.PendingScroll && PendingPotion == other.PendingPotion && Warrior == other.Warrior && ShieldLimit == other.ShieldLimit
+               && CrystalKeys == other.CrystalKeys && PendingResurrection == other.PendingResurrection && PendingScroll == other.PendingScroll && PendingPotion == other.PendingPotion && Warrior == other.Warrior && ShieldLimit == other.ShieldLimit
                && RootArmor == other.RootArmor && DeferredDamage == other.DeferredDamage && DeferredAt == other.DeferredAt
                && ArmorAbility == other.ArmorAbility;
     }
@@ -336,7 +337,8 @@ public sealed record GroundItemSnapshot(
     string DisplayNameZh,
     int Level,
     bool Identified,
-    ItemSpriteRect SpriteRect = default);
+    ItemSpriteRect SpriteRect = default,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsLit = false);
 
 public sealed record DungeonViewSnapshot(
     RunId RunId,

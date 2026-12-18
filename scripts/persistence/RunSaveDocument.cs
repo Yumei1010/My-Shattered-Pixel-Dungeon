@@ -121,6 +121,8 @@ public sealed record HeroSaveDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PendingScroll? PendingScroll { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PendingResurrection { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IntuitionUsed { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PendingPotion? PendingPotion { get; init; }
@@ -184,6 +186,8 @@ public sealed record WellSaveDto
 public sealed record MobSaveDto
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int? PotCell { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int RootArmor { get; init; }
     public int ActorId { get; init; }
     public string KindId { get; init; } = string.Empty;
@@ -219,6 +223,10 @@ public sealed record MobSaveDto
 
 public sealed record GroundItemSaveDto
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int FuseTurns { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int? NoiseCountdown { get; init; }
     public bool Falling { get; init; }
     public int ItemId { get; init; }
     public string DefinitionId { get; init; } = string.Empty;
@@ -305,6 +313,8 @@ public sealed record FloorSaveDto
     public Dictionary<int, int>? SmokeScreen { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<int, int>? LiquidFire { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<int, int>? Regrowth { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<int, int>? Freezing { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

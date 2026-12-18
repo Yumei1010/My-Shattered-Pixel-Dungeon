@@ -374,6 +374,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     .Select(m => new MobSaveDto
                     {
                         ActorId = m.ActorId.Value,
+                        PotCell = m.PotCell,
                         KindId = RunSaveCodec.ToMobKindId(m.Kind),
                         NameZh = m.NameZh,
                         Cell = m.Cell,
@@ -410,6 +411,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 CorrosiveGas = f.CorrosiveGas.Count == 0 ? null : new(f.CorrosiveGas),
                 SmokeScreen = f.SmokeScreen.Count == 0 ? null : new(f.SmokeScreen),
                 LiquidFire = f.LiquidFire.Count == 0 ? null : new(f.LiquidFire),
+                Regrowth = f.Regrowth.Count == 0 ? null : new(f.Regrowth),
                 Freezing = f.Freezing.Count == 0 ? null : new(f.Freezing),
                 StormCloud = f.StormCloud.Count == 0 ? null : new(f.StormCloud),
                 ConfusionGas = f.ConfusionGas.Count == 0 ? null : new(f.ConfusionGas),
@@ -418,6 +420,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 Items = f.Items.OrderBy(it => it.ItemId).Concat(f.FallingItems)
                     .Select(it => new GroundItemSaveDto
                     {
+                        FuseTurns = it.FuseTurns, NoiseCountdown = it.NoiseCountdown,
                         Falling = f.FallingItems.Contains(it),
                         ItemId = it.ItemId,
                         DefinitionId = it.DefinitionId,
@@ -482,6 +485,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     Warrior = hero.Warrior,
                     PendingPotion = hero.PendingPotion,
                     PendingScroll = hero.PendingScroll,
+                    PendingResurrection = hero.PendingResurrection,
                     IntuitionUsed = hero.IntuitionUsed,
                     HeroClassId = hero.HeroClassId,
                     NameZh = hero.NameZh,

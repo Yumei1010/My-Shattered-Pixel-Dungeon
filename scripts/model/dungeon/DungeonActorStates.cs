@@ -91,6 +91,8 @@ public sealed class HeroState
         get;
         set
         {
+            if (PendingResurrection) return;
+            if (value < field && BuffRules.HasBuff(Buffs, BuffKind.Invulnerability)) value = Math.Min(field, MaxHp);
             if (value < field) BuffRules.RemoveBuff(Buffs, BuffKind.MagicalSleep);
             field = value;
         }
@@ -102,7 +104,7 @@ public sealed class HeroState
     public int AttackSkill { get; set; } = 10;
     public int DefenseSkill { get; set; } = 5;
     public int Gold { get; set; }
-    public int DewCharges { get; set; } = 3;
+    public int DewCharges { get; set; }
     public int MaxDewCharges { get; set; } = 20;
     public int RegenCounter { get; set; }
     public HeroHungerState Hunger { get; } = new();
@@ -130,6 +132,7 @@ public sealed class HeroState
     public ItemInstance? EquippedRing1 => Belongings.EquippedRing1;
     public ItemInstance? EquippedRing2 => Belongings.EquippedRing2;
 
+    public bool PendingResurrection { get; set; }
     public bool IntuitionUsed { get; set; }
     public PendingScroll? PendingScroll { get; set; }
     public PendingPotion? PendingPotion { get; set; }
@@ -237,6 +240,8 @@ public sealed class MobState
         set => _isPassiveNpc = value;
     }
     public MobAiState AiState { get; set; } = MobAiState.Sleeping;
+    // null 表示失去目标，-1 表示碎罐在英雄手中。
+    public int? PotCell { get; set; }
     public int TargetCell { get; set; } = -1;
     public bool SawHeroLastTurn { get; set; }
     public float NextBuffTickTime { get; set; } = 1.0f;
@@ -403,6 +408,12 @@ public sealed class MobState
             ExpReward = 0,
             MaxExpLevel = 29
         },
+        MobKind.Bee => new()
+        {
+            ActorId = actorId, Kind = kind, NameZh = "金色蜜蜂", Cell = cell, Flying = true,
+            AiState = MobAiState.Wandering, Hp = (depth + 2) * 4, MaxHp = (depth + 2) * 4,
+            AttackSkill = 9 + depth, DefenseSkill = 9 + depth, DamageMin = (depth + 2) * 4 / 10, DamageMax = depth + 2
+        },
         MobKind.Sheep => new()
         {
             ActorId = actorId, Kind = kind, NameZh = "魔法绵羊", Cell = cell, Hp = 1, MaxHp = 1,
@@ -453,6 +464,10 @@ public sealed class MobState
 
 public sealed class GroundItemState
 {
+    public int FuseTurns { get; set; }
+    public int? NoiseCountdown { get; set; }
+    public bool IsLit => FuseTurns > 0 || NoiseCountdown.HasValue;
+
     public required int ItemId { get; init; }
     public required GroundItemKind Kind { get; init; }
     public required string DefinitionId { get; init; }
@@ -578,6 +593,7 @@ public sealed class FloorRuntimeState
     public Dictionary<int, int> CorrosiveGas { get; } = [];
     public Dictionary<int, int> SmokeScreen { get; } = [];
     public Dictionary<int, int> LiquidFire { get; } = [];
+    public Dictionary<int, int> Regrowth { get; } = [];
     public Dictionary<int, int> Freezing { get; } = [];
     public Dictionary<int, int> StormCloud { get; } = [];
     public Dictionary<int, int> ConfusionGas { get; } = [];

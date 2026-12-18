@@ -20,13 +20,18 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 public sealed partial class DungeonGameplaySystem
 {
     // 普通地面堆才受火冻影响。未开的箱、墓和遗骸内容由 floor.Heaps 另行持有。
-    private static void BurnGroundItems(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, int cell, IRandomStream rng)
+    private void BurnGroundItems(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, int cell, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         if (floor.Terrain[cell] == TerrainType.Water) return;
         WitherPlant(runId, dungeon, floor, cell, rng);
         foreach (var item in floor.Items.Where(i => i.Cell == cell).ToArray())
         {
-            if (item.DefinitionId is ItemDefinitionId.MysteryMeat or ItemDefinitionId.FrozenCarpaccio)
+            if (ItemCatalog.Get(item.DefinitionId).Category == ItemCategory.Bomb && floor.Items.Remove(item))
+            {
+                ExplodeAt(runId, dungeon, floor, dungeon.Hero!, RequireModel<ActorModel>(), cell, rng, feedback, item.DefinitionId);
+                if (ConsumableRules.Destructive(item.DefinitionId)) break;
+            }
+            else if (item.DefinitionId is ItemDefinitionId.MysteryMeat or ItemDefinitionId.FrozenCarpaccio)
                 ReplaceMeat(runId, dungeon, floor, item, ItemDefinitionId.ChargrilledMeat);
             else if (item.DefinitionId == ItemDefinitionId.Dewdrop ||
                 ItemCatalog.Get(item.DefinitionId).Category == ItemCategory.Scroll && item.DefinitionId != ItemDefinitionId.ScrollUpgrade)
@@ -59,7 +64,7 @@ public sealed partial class DungeonGameplaySystem
             if (FindAliveMobAt(floor, n) is { } mob) WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
             IgniteCellAndNeighbors(runId, dungeon, floor, hero, actors, n, rng, feedback, radius: 0,
                 heroBurnDuration: duration);
-            if (--fire[n] == 0)
+            if (fire.ContainsKey(n) && --fire[n] == 0)
             {
                 fire.Remove(n);
                 if (floor.Terrain[n] is TerrainType.Door or TerrainType.OpenDoor)
@@ -132,6 +137,7 @@ public sealed partial class DungeonGameplaySystem
     {
         foreach (var item in floor.Items.Where(i => i.Cell == cell).ToArray())
         {
+            item.FuseTurns = 0;
             if (item.DefinitionId == ItemDefinitionId.MysteryMeat)
                 ReplaceMeat(runId, dungeon, floor, item, ItemDefinitionId.FrozenCarpaccio);
             else if (!PotionRules.Unique(item.DefinitionId) && ItemCatalog.Get(item.DefinitionId).Category == ItemCategory.Potion)
@@ -166,10 +172,11 @@ public sealed partial class DungeonGameplaySystem
     {
         if (item.Definition.Stackable)
         {
-            var stack = floor.Items.FirstOrDefault(i => i.Cell == cell && i.DefinitionId == item.DefinitionId &&
+            var stack = floor.Items.FirstOrDefault(i => !i.IsLit && i.Cell == cell && i.DefinitionId == item.DefinitionId &&
                 i.Quantity <= int.MaxValue - item.Quantity && i.ToItemInstance().CanStackWith(item));
             if (stack != null)
             {
+                if (item.DefinitionId == ItemDefinitionId.Dewdrop) return;
                 var merged = stack.ToItemInstance();
                 merged.MergeStack(item);
                 stack.Quantity = merged.Quantity;
@@ -246,7 +253,7 @@ public sealed partial class DungeonGameplaySystem
         dungeon.AppendLog(runId, $"你坠入了下水道第 {dungeon.CurrentDepth} 层，受到 {damage} 点伤害。");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, damage, $"坠落 -{damage}"));
         if (hero.IsAlive) return;
-        dungeon.MarkGameOver(runId, "你在坠落中丧生。");
-        simulation.MarkTerminated(runId, SimulationPhase.Stopped);
+        FatalDamage(runId, dungeon, "你在坠落中丧生。", hero.Cell, feedback);
+        if (!hero.IsAlive) simulation.MarkTerminated(runId, SimulationPhase.Stopped);
     }
 }

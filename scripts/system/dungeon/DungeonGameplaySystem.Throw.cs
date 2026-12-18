@@ -45,6 +45,10 @@ public sealed partial class DungeonGameplaySystem
         if (sourceStack is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "未找到指定的投掷物品。");
 
+        bool light = intent.Kind == HeroIntentKind.LightThrow;
+        if (light && (sourceStack.Definition.Category != ItemCategory.Bomb || sourceStack.DefinitionId == ItemDefinitionId.DoubleBomb))
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择可点燃的炸弹。");
+
         if (targetCell == hero.Cell && sourceStack.DefinitionId != ItemDefinitionId.ForceCube)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "无法向自己投掷此物品。");
 
@@ -122,6 +126,10 @@ public sealed partial class DungeonGameplaySystem
         }
         Launch(def.Id);
 
+        if (def.Id == ItemDefinitionId.ShatteredPot)
+            MoveBees(floor, -1, floor.Terrain[hitCell] == TerrainType.Chasm ? null : hitCell, 1);
+        if (def.Id == ItemDefinitionId.Honeypot && floor.Terrain[hitCell] != TerrainType.Chasm)
+            ShatterHoney(runId, dungeon, floor, hero, actors, simulation, thrown, hitCell, false, rng);
         if (floor.Terrain[hitCell] == TerrainType.Chasm && FindAliveMobAt(floor, hitCell) is null)
         {
             PlaceLooseItem(floor, thrown, hitCell);
@@ -230,8 +238,15 @@ public sealed partial class DungeonGameplaySystem
         if (!isMissile || targetMob is null)
         {
             var wellAffected = targetMob is null && TryTriggerWellForItem(runId, dungeon, floor, hero, hitCell, thrown, feedback);
-            AddToGroundHeap(floor, thrown, hitCell);
-            if (!wellAffected)
+            if (light && floor.Terrain[hitCell] != TerrainType.Chasm)
+            {
+                var armed = GroundItemState.FromItemInstance(thrown, hitCell);
+                armed.FuseTurns = 2;
+                floor.Items.Add(armed);
+                dungeon.AppendLog(runId, $"你点燃并投出了 _{def.NameZh}_。");
+            }
+            else AddToGroundHeap(floor, thrown, hitCell);
+            if (!wellAffected && !light && def.Id != ItemDefinitionId.Honeypot)
                 dungeon.AppendLog(runId, $"你将 _{thrown.FormatDisplayNameZh(hero.Belongings.Identification)}_ 掷向了远处。");
             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
@@ -520,7 +535,6 @@ public sealed partial class DungeonGameplaySystem
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, cell, hero.Cell, damage, $"-{damage}"));
         dungeon.AppendLog(runId, $"震爆方石对你造成了 {damage} 点伤害。");
         if (hero.IsAlive) return;
-        dungeon.MarkGameOver(runId, "你被自己的震爆方石击倒了。");
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroDied, hero.Cell, hero.Cell, 0, "阵亡"));
+        FatalDamage(runId, dungeon, "你被自己的震爆方石击倒了。", hero.Cell, feedback);
     }
 }

@@ -67,7 +67,9 @@ public enum BuffKind
     Drowsy = 49,
     MagicalSleep = 50,
     Aggression = 51,
-    SheepLife = 52
+    SheepLife = 52,
+    Light = 53,
+    Invulnerability = 54
 }
 
 public enum HungerStatus
@@ -145,6 +147,8 @@ public sealed class ActorBuffState
         BuffKind.MagicalSleep => "魔法睡眠",
         BuffKind.Aggression => "敌意",
         BuffKind.SheepLife => "羊群",
+        BuffKind.Light => "照明",
+        BuffKind.Invulnerability => "无敌",
         BuffKind.TimeBubble => "时间气泡",
         BuffKind.WellFed => "饱腹",
         BuffKind.Barkskin => "树肤",

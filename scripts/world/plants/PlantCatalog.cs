@@ -15,7 +15,7 @@ using MyShatteredPixelDungeon.scripts.world.random;
 namespace MyShatteredPixelDungeon.scripts.world.plants;
 
 /// <summary>
-/// 12 种原版植物类型（枚举值与 terrain_features.png 第 7 行图块列号严格一致）。
+/// 12 种种子植物及两种再生植物（枚举值与 terrain_features.png 第 7 行图块列号严格一致）。
 /// </summary>
 public enum PlantKind
 {
@@ -30,7 +30,9 @@ public enum PlantKind
     Earthroot = 8,
     Starflower = 9,
     Fadeleaf = 10,
-    Blindweed = 11
+    Blindweed = 11,
+    Dewcatcher = 13,
+    Seedpod = 14
 }
 
 public sealed class PlantRuntimeState
@@ -49,6 +51,8 @@ public static class PlantCatalog
 
     public static string GetNameZh(PlantKind kind) => kind switch
     {
+        PlantKind.Dewcatcher => "集露草",
+        PlantKind.Seedpod => "种子荚",
         PlantKind.Rotberry => "腐莓灌木",
         PlantKind.Firebloom => "烈焰花",
         PlantKind.Swiftthistle => "迅捷蓟",
@@ -66,6 +70,8 @@ public static class PlantCatalog
 
     public static string ToKindId(PlantKind kind) => kind switch
     {
+        PlantKind.Dewcatcher => "dewcatcher",
+        PlantKind.Seedpod => "seedpod",
         PlantKind.Rotberry => "rotberry",
         PlantKind.Firebloom => "firebloom",
         PlantKind.Swiftthistle => "swiftthistle",
@@ -85,6 +91,8 @@ public static class PlantCatalog
     {
         switch (id)
         {
+            case "dewcatcher": kind = PlantKind.Dewcatcher; return true;
+            case "seedpod": kind = PlantKind.Seedpod; return true;
             case "rotberry": kind = PlantKind.Rotberry; return true;
             case "firebloom": kind = PlantKind.Firebloom; return true;
             case "swiftthistle": kind = PlantKind.Swiftthistle; return true;
@@ -118,8 +126,11 @@ public static class PlantCatalog
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported PlantKind.")
     };
 
+    public static IEnumerable<PlantKind> SeedPlants =>
+        Enum.GetValues<PlantKind>().Where(k => k is not (PlantKind.Dewcatcher or PlantKind.Seedpod));
+
     private static readonly Dictionary<string, PlantKind> BySeed =
-        Enum.GetValues<PlantKind>().ToDictionary(ToSeedDefinitionId, StringComparer.Ordinal);
+        SeedPlants.ToDictionary(ToSeedDefinitionId, StringComparer.Ordinal);
 
     public static bool TryFromSeedDefinitionId(string? definitionId, out PlantKind kind) =>
         BySeed.TryGetValue(definitionId ?? string.Empty, out kind);

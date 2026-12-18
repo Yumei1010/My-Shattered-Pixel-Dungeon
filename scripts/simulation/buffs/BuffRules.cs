@@ -501,6 +501,8 @@ public static class BuffRules
             case BuffKind.ChallengeArena:
             case BuffKind.Weakness:
             case BuffKind.Dread:
+            case BuffKind.Light:
+            case BuffKind.Invulnerability:
             case BuffKind.SheepLife:
             case BuffKind.Aggression:
             case BuffKind.Drowsy:
@@ -557,6 +559,8 @@ public static class BuffRules
         BuffKind.Enthralled => "enthralled",
         BuffKind.PrismaticGuard => "prismatic_guard",
         BuffKind.Aggression => "aggression",
+        BuffKind.Light => "light",
+        BuffKind.Invulnerability => "invulnerability",
         BuffKind.SheepLife => "sheep_life",
         BuffKind.Amok => "amok",
         BuffKind.Drowsy => "drowsy",
@@ -618,6 +622,8 @@ public static class BuffRules
             case "drowsy": kind = BuffKind.Drowsy; return true;
             case "magical_sleep": kind = BuffKind.MagicalSleep; return true;
             case "aggression": kind = BuffKind.Aggression; return true;
+            case "light": kind = BuffKind.Light; return true;
+            case "invulnerability": kind = BuffKind.Invulnerability; return true;
             case "sheep_life": kind = BuffKind.SheepLife; return true;
             case "amok": kind = BuffKind.Amok; return true;
             case "time_bubble": kind = BuffKind.TimeBubble; return true;

@@ -222,7 +222,7 @@ public sealed partial class DungeonGameplaySystem
         var hitCount = 0;
         foreach (var cell in affectedCells.OrderBy(c => c))
         {
-            BurnGroundItems(runId, dungeon, floor, cell, rng);
+            BurnGroundItems(runId, dungeon, floor, cell, rng, feedback);
             if (floor.Terrain[cell] == TerrainType.Door)
                 floor.SetTerrain(cell, TerrainType.OpenDoor);
             if (floor.Terrain[cell] == TerrainType.Barricade)
@@ -374,9 +374,7 @@ public sealed partial class DungeonGameplaySystem
             if (!hero.IsAlive)
             {
                 var cause = $"你在下水道第 {dungeon.CurrentDepth} 层被自己的雷霆法杖电击倒下。";
-                dungeon.MarkGameOver(runId, cause);
-                dungeon.AppendLog(runId, $"_{cause}_");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroDied, hero.Cell, hero.Cell, 0, "阵亡"));
+                FatalDamage(runId, dungeon, cause, hero.Cell, feedback);
             }
         }
     }

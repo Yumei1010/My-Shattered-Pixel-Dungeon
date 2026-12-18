@@ -344,6 +344,7 @@ public sealed class DungeonModel : AbstractModel
 
             var tempInstance = item.ToItemInstance();
             var displayName = tempInstance.FormatDisplayNameZh(idTable, heroLevel: Hero.Level);
+            if (item.IsLit) displayName += item.NoiseCountdown.HasValue ? "（已启动）" : $"（引信 {item.FuseTurns}）";
             var spriteRect = idTable.ResolveSpriteRect(item.DefinitionId);
             knownItems.Add(new GroundItemSnapshot(
                 item.ItemId,
@@ -354,7 +355,7 @@ public sealed class DungeonModel : AbstractModel
                 displayName,
                 item.Identified ? tempInstance.EffectiveLevel(Hero.Level) : 0,
                 item.Identified,
-                spriteRect));
+                spriteRect, item.IsLit));
         }
 
         var equippedWeaponSnap = Hero.EquippedWeapon is { } ew ? BuildItemSnapshot(ew, Hero, isEquipped: true) : null;
@@ -416,7 +417,7 @@ public sealed class DungeonModel : AbstractModel
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Iron),
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Golden),
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Crystal), Hero.Warrior, Hero.ShieldLimit,
-            Hero.RootArmor, Hero.DeferredDamage, Hero.DeferredAt, Hero.ArmorAbility, Hero.PendingPotion, Hero.PendingScroll);
+            Hero.RootArmor, Hero.DeferredDamage, Hero.DeferredAt, Hero.ArmorAbility, Hero.PendingPotion, Hero.PendingScroll, Hero.PendingResurrection);
 
         return new DungeonViewSnapshot(
             runId,
@@ -562,9 +563,9 @@ public sealed class DungeonModel : AbstractModel
         };
         var requiresTarget = RunestoneRules.Inventory(def.Id) || def.Id == ItemDefinitionId.Stylus
                              || (def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget);
-        var defaultThrow = RunestoneRules.Thrown(def) || def.Category is ItemCategory.MissileWeapon or ItemCategory.Seed || FoodRules.DefaultThrow(def.Id)
+        var defaultThrow = ConsumableRules.Aim(def) || RunestoneRules.Thrown(def) || def.Category is ItemCategory.MissileWeapon or ItemCategory.Seed || FoodRules.DefaultThrow(def.Id)
                            || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
-        var throwable = def.Category == ItemCategory.Runestone || def.Category is ItemCategory.MissileWeapon or ItemCategory.Potion or ItemCategory.SpiritBow or ItemCategory.Seed
+        var throwable = ConsumableRules.Aim(def) || def.Category == ItemCategory.Runestone || def.Category is ItemCategory.MissileWeapon or ItemCategory.Potion or ItemCategory.SpiritBow or ItemCategory.Seed
                         || FoodRules.Shatters(def.Id);
         var aimFlags = def.Category == ItemCategory.Wand
             ? WandAndRingRules.GetWandCollisionFlags(def.Id, knownCursed)
@@ -646,10 +647,10 @@ public sealed class DungeonModel : AbstractModel
                         : (def.Stackable ? item.Quantity.ToString() : string.Empty);
                     var available = def.Category == ItemCategory.Wand ? (!item.CurChargeKnown || item.CurCharges > 0) : item.Quantity > 0;
                     var isWand = def.Category == ItemCategory.Wand;
-                    var requiresAim = isWand || RunestoneRules.Thrown(def) || FoodRules.DefaultThrow(def.Id)
+                    var requiresAim = isWand || ConsumableRules.Aim(def) || RunestoneRules.Thrown(def) || FoodRules.DefaultThrow(def.Id)
                                       || def.Category is ItemCategory.MissileWeapon or ItemCategory.SpiritBow or ItemCategory.Seed
                                       || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
-                    var requiresItemTarget = RunestoneRules.Inventory(def.Id) || def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget;
+                    var requiresItemTarget = def.Id == ItemDefinitionId.Stylus || RunestoneRules.Inventory(def.Id) || def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget;
                     var aimFlags = isWand
                         ? WandAndRingRules.GetWandCollisionFlags(def.Id, knownCursed)
                         : BallisticaFlags.Projectile;

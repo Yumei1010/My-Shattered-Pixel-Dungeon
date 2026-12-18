@@ -337,7 +337,7 @@ public static class ItemCatalog
 
         // 镜中巨剑继承巨剑的全部战斗属性。+3 和附魔只来自金库奖励。
         var mirrorSword = list.Single(d => d.Id == ItemDefinitionId.Greatsword) with { Id = ItemDefinitionId.MirrorSword };
-        Definitions = list.Append(mirrorSword).Concat(FoodRules.Definitions).Concat(PotionRules.Definitions).Concat(ScrollRules.Definitions).Concat(RunestoneRules.Definitions).Concat(DartRules.Definitions).Concat(ClassArmorRules.Definitions).ToDictionary(d => d.Id, StringComparer.Ordinal);
+        Definitions = list.Append(mirrorSword).Concat(FoodRules.Definitions).Concat(PotionRules.Definitions).Concat(ScrollRules.Definitions).Concat(RunestoneRules.Definitions).Concat(ConsumableRules.Definitions).Concat(DartRules.Definitions).Concat(ClassArmorRules.Definitions).ToDictionary(d => d.Id, StringComparer.Ordinal);
     }
 
     public static bool TryGet(string? definitionId, out ItemDefinition definition)

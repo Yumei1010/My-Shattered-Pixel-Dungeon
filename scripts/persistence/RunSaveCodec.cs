@@ -366,7 +366,7 @@ public static class RunSaveCodec
                 return FailValidation("Invalid hero weapon effect.");
             if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
                 or BuffKind.TimeBubble or BuffKind.Sungrass or BuffKind.Cleanse or BuffKind.Stamina
-                or BuffKind.MagicalSight or BuffKind.EarthenArmor or >= BuffKind.MagicImmune and <= BuffKind.SheepLife
+                or BuffKind.MagicalSight or BuffKind.EarthenArmor or >= BuffKind.MagicImmune and <= BuffKind.Invulnerability
                 && heroBuffs.Any(b => b.Kind == buff.Kind))
                 return FailValidation("Duplicate hero consumable effect.");
             heroBuffs.Add(buff);
@@ -399,6 +399,7 @@ public static class RunSaveCodec
             DeferredAt = heroDto.DeferredAt,
             JustMovedThroughDoor = heroDto.JustMovedThroughDoor,
             Hp = heroDto.Hp,
+            PendingResurrection = heroDto.PendingResurrection,
             MaxHp = heroDto.MaxHp,
             Level = heroDto.Level,
             Exp = heroDto.Exp,
@@ -663,7 +664,7 @@ public static class RunSaveCodec
                     if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Stamina or BuffKind.Slow
                         or BuffKind.MagicalSight or BuffKind.EarthenArmor)
                         return FailValidation("Unexpected hero food effect on mob.");
-                    if (buff.Kind is >= BuffKind.MagicImmune and <= BuffKind.SheepLife &&
+                    if (buff.Kind is >= BuffKind.MagicImmune and <= BuffKind.Invulnerability &&
                         (buff.Kind is not (BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok or BuffKind.Drowsy or BuffKind.MagicalSleep or BuffKind.Aggression or BuffKind.SheepLife)
                          || mobBuffs.Any(b => b.Kind == buff.Kind)
                          || buff.Kind is BuffKind.Dread or BuffKind.Drowsy or BuffKind.Aggression && mobDto.IsBoss
@@ -695,6 +696,7 @@ public static class RunSaveCodec
                 var mobRuntime = new MobState
                 {
                     ActorId = mobId,
+                    PotCell = mobDto.PotCell,
                     Kind = mobKind,
                     NameZh = string.IsNullOrWhiteSpace(mobDto.NameZh) ? MobState.Create(mobId, mobKind, mobDto.Cell, floorId.Depth).NameZh : mobDto.NameZh,
                     Cell = mobDto.Cell,
@@ -723,6 +725,10 @@ public static class RunSaveCodec
                     NextBuffTickTime = mobDto.NextBuffTickTime
                 };
                 mobRuntime.Buffs.AddRange(mobBuffs);
+                if (mobDto.PotCell is { } pot && (mobKind != MobKind.Bee || pot != -1 && !size.IsInteriorCell(pot))
+                    || mobKind == MobKind.Bee && (!mobDto.Flying || mobDto.IsBoss || mobDto.IsPassiveNpc || mobDto.IsHiddenMimic
+                       || mobDto.ExpReward != 0 || mobDto.MaxHp != 4 * (floorId.Depth + 2) || lootItems.Count != 0))
+                    return FailValidation("Invalid bee or honeypot anchor.");
                 if (BuffRules.HasBuff(mobBuffs, BuffKind.SheepLife) != (mobKind == MobKind.Sheep)
                     || mobKind == MobKind.Sheep && (!mobDto.IsPassiveNpc || mobDto.IsBoss || mobDto.IsHiddenMimic
                         || mobDto.MaxHp != 1 || mobDto.Hp != 1 || mobDto.ExpReward != 0 || lootItems.Count != 0
@@ -758,6 +764,7 @@ public static class RunSaveCodec
                 || !RestoreGas(floorDto.CorrosiveGas, floorState.CorrosiveGas)
                 || !RestoreGas(floorDto.SmokeScreen, floorState.SmokeScreen)
                 || !RestoreGas(floorDto.LiquidFire, floorState.LiquidFire)
+                || !RestoreGas(floorDto.Regrowth, floorState.Regrowth)
                 || !RestoreGas(floorDto.Freezing, floorState.Freezing)
                 || !RestoreGas(floorDto.StormCloud, floorState.StormCloud)
                 || !RestoreGas(floorDto.ConfusionGas, floorState.ConfusionGas))
@@ -782,6 +789,12 @@ public static class RunSaveCodec
                     return FailValidation($"Duplicate ItemId {itemDto.ItemId} detected across Hero belongings and floor ground items.");
                 if (!ItemCatalog.TryGet(itemDto.DefinitionId, out var def))
                     return FailValidation($"Unknown ground item definition id '{itemDto.DefinitionId}' on {floorId}.");
+                if (itemDto.FuseTurns is < 0 or > 2 || itemDto.NoiseCountdown is < 0 or > 6
+                    || itemDto.NoiseCountdown != null && (def.Id != ItemDefinitionId.Noisemaker || itemDto.FuseTurns != 0)
+                    || (itemDto.FuseTurns > 0 || itemDto.NoiseCountdown.HasValue) &&
+                       (itemDto.Falling || def.Category != ItemCategory.Bomb || def.Id == ItemDefinitionId.DoubleBomb
+                        || itemDto.Quantity != 1 || !size.IsInteriorCell(itemDto.Cell) || floorState.Terrain[itemDto.Cell] == TerrainType.Chasm))
+                    return FailValidation($"Invalid bomb fuse for item {itemDto.ItemId}.");
                 if (itemDto.Quantity <= 0 || (!def.Stackable && itemDto.Quantity != 1) || itemDto.Level < 0 ||
                     (def.Category == ItemCategory.SpiritBow && itemDto.Level != 0) || !size.ContainsCell(itemDto.Cell))
                     return FailValidation($"Ground item {itemDto.ItemId} has invalid quantity, level, or cell on {floorId}.");
@@ -807,6 +820,7 @@ public static class RunSaveCodec
                 (itemDto.Falling ? floorState.FallingItems : floorState.Items).Add(new GroundItemState
                 {
                     ItemId = itemDto.ItemId,
+                    FuseTurns = itemDto.FuseTurns, NoiseCountdown = itemDto.NoiseCountdown,
                     Kind = GroundItemState.InferGroundKind(itemDto.DefinitionId),
                     DefinitionId = itemDto.DefinitionId,
                     Quantity = itemDto.Quantity,
@@ -876,6 +890,11 @@ public static class RunSaveCodec
         if (doc.Dungeon.NextItemId <= maxItemId)
             return FailValidation($"NextItemId ({doc.Dungeon.NextItemId}) must exceed maximum existing ItemId ({maxItemId}).");
 
+        if (heroState.PendingResurrection && (heroState.Hp != 1 || doc.Dungeon.IsGameOver
+            || heroState.PendingScroll != null || heroState.PendingPotion != null
+            || heroState.Belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.Ankh) == null
+            || heroState.Belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.BlessedAnkh) != null))
+            return FailValidation("Invalid pending resurrection.");
         if (heroState.PendingScroll is { } scroll &&
             (heroState.PendingPotion != null || scroll.ItemId <= 0 || scroll.ItemId >= doc.Dungeon.NextItemId
              || seenItemIds.Contains(scroll.ItemId) && heroState.Belongings.FindInBackpack(scroll.ItemId)?.DefinitionId != scroll.DefinitionId
@@ -982,6 +1001,7 @@ public static class RunSaveCodec
         MobKind.Statue => "statue",
         MobKind.RatKing => "rat_king",
         MobKind.MirrorImage => "mirror_image",
+        MobKind.Bee => "bee",
         MobKind.Sheep => "sheep",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported MobKind.")
     };
@@ -1001,6 +1021,7 @@ public static class RunSaveCodec
             case "wraith": kind = MobKind.Wraith; return true;
             case "statue": kind = MobKind.Statue; return true;
             case "rat_king": kind = MobKind.RatKing; return true;
+            case "bee": kind = MobKind.Bee; return true;
             case "sheep": kind = MobKind.Sheep; return true;
             case "mirror_image": kind = MobKind.MirrorImage; return true;
             default: kind = default; return false;
@@ -1448,7 +1469,7 @@ public static class RunSaveCodec
 
         if (kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
             or BuffKind.Cleanse or BuffKind.MagicalSight or BuffKind.EarthenArmor or BuffKind.Stamina
-            or >= BuffKind.MagicImmune and <= BuffKind.SheepLife
+            or >= BuffKind.MagicImmune and <= BuffKind.Invulnerability
             && (kind != BuffKind.SheepLife && dto.Remaining != MathF.Truncate(dto.Remaining) || dto.FlatPerTick != 0 || dto.PercentPerTick != 0 || dto.Acted
                 || dto.Remaining > (kind switch
                 {
@@ -1465,7 +1486,9 @@ public static class RunSaveCodec
                     BuffKind.Amok or BuffKind.Drowsy => 5,
                     BuffKind.MagicalSleep => 1,
                     BuffKind.Aggression => 20,
-                    BuffKind.SheepLife => 10,
+                    BuffKind.Light => int.MaxValue / 4,
+                    BuffKind.Invulnerability => 3,
+                    BuffKind.SheepLife => 202,
                     BuffKind.Stamina => 100,
                     BuffKind.MagicalSight => 50,
                     BuffKind.Cleanse => 5,

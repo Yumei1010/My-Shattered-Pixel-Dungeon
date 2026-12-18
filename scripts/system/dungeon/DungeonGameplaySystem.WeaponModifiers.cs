@@ -144,8 +144,7 @@ public sealed partial class DungeonGameplaySystem
 
         if (!hero.IsAlive && !dungeon.IsGameOver)
         {
-            dungeon.MarkGameOver(runId, "你被武器诅咒击败了。");
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroDied, hero.Cell, hero.Cell, 0, "阵亡"));
+            FatalDamage(runId, dungeon, "你被武器诅咒击败了。", hero.Cell, feedback);
         }
         if (!target.IsAlive) return 0;
         int applied = DealDamage(hero, target, hit, rng);

@@ -14,7 +14,7 @@ namespace MyShatteredPixelDungeon.Tests.items;
 public sealed class SeedTests : EquipmentCommandFixture
 {
     public static IEnumerable<object[]> Seeds =>
-        Enum.GetValues<PlantKind>().Select(k => new object[] { k, PlantCatalog.ToSeedDefinitionId(k) });
+        PlantCatalog.SeedPlants.Select(k => new object[] { k, PlantCatalog.ToSeedDefinitionId(k) });
 
     private int Adjacent(TerrainType terrain = TerrainType.Empty)
     {
@@ -34,7 +34,7 @@ public sealed class SeedTests : EquipmentCommandFixture
             .Where(e => e.GetProperty("category").GetString() == "seed")
             .Select(e => e.GetProperty("id").GetString()).Order().ToArray();
         Assert.Equal(12, ids.Length);
-        Assert.Equal(ids, Enum.GetValues<PlantKind>().Select(PlantCatalog.ToSeedDefinitionId).Order());
+        Assert.Equal(ids, PlantCatalog.SeedPlants.Select(PlantCatalog.ToSeedDefinitionId).Order());
         Assert.Equal(ids, ItemCatalog.All.Where(i => i.Category == ItemCategory.Seed).Select(i => i.Id).Order());
     }
 #endif

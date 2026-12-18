@@ -72,7 +72,7 @@ public sealed partial class DungeonGameplaySystem
         var open = floor.GetCachedFlags().ToArray().Select(f => (f & TerrainFlags.Solid) == 0).ToArray();
         var distance = _pathfinder.BuildDistanceMap(floor.Size, hitCell, open, limit: 3);
         foreach (var field in new[] { floor.ToxicGas, floor.ParalyticGas, floor.ConfusionGas,
-                     floor.CorrosiveGas, floor.SmokeScreen, floor.StormCloud, floor.LiquidFire, floor.Freezing })
+                     floor.CorrosiveGas, floor.SmokeScreen, floor.StormCloud, floor.LiquidFire, floor.Freezing, floor.Regrowth })
             foreach (var cell in field.Keys.Where(c => distance[c] <= 3).ToArray())
                 field.Remove(cell);
     }
@@ -89,6 +89,7 @@ public sealed partial class DungeonGameplaySystem
         if (floor.ConfusionGas.Count != 0) Expose(floor.ConfusionGas, BuffKind.Vertigo, 2);
         if (floor.ParalyticGas.Count != 0) Expose(floor.ParalyticGas, BuffKind.Paralysis, BuffRules.ParalysisDuration);
 
+        if (floor.Regrowth.Count != 0) TickRegrowth(floor, hero);
         if (floor.SmokeScreen.Count != 0) SpreadGas(floor, floor.SmokeScreen);
         if (floor.StormCloud.Count != 0) Flood(floor, hero);
         if (floor.LiquidFire.Count + floor.Freezing.Count > 0)
@@ -122,8 +123,7 @@ public sealed partial class DungeonGameplaySystem
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, taken, $"毒气 -{taken}"));
             if (!hero.IsAlive)
             {
-                dungeon.MarkGameOver(runId, "你死于毒气。");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroDied, hero.Cell, hero.Cell, 0, "阵亡"));
+                FatalDamage(runId, dungeon, "你死于毒气。", hero.Cell, feedback);
                 return;
             }
         }

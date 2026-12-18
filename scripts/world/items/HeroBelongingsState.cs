@@ -715,6 +715,23 @@ public sealed class HeroBelongingsState
         return true;
     }
 
+    internal void LeaveBackpack(GroundHeapState heap, int first, int second)
+    {
+        foreach (var item in EnumerateAllOwned().ToArray())
+        {
+            if (item.ItemId == first || item.ItemId == second) continue;
+            if (item == EquippedWeapon) EquippedWeapon = null;
+            else if (item == EquippedArmor) EquippedArmor = null;
+            else if (item == EquippedRing1) EquippedRing1 = null;
+            else if (item == EquippedRing2) EquippedRing2 = null;
+            else _backpack.Remove(item);
+            item.ContainerId = 0;
+            QuickSlots.OnItemRemoved(item, true);
+            heap.Items.Add(item);
+        }
+        foreach (var kept in _backpack) kept.ContainerId = 0;
+    }
+
     public IEnumerable<ItemInstance> EnumerateAllOwned()
     {
         if (EquippedWeapon is not null) yield return EquippedWeapon;

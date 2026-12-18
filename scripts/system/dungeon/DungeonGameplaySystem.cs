@@ -192,7 +192,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 scope.EnterStage("execute_hero_intent");
 
                 var attacks = new AttackGate(context.RunId, simModel, presentAttack, cancellationToken);
-                var forcedWait = BuffRules.IsParalyzed(hero.Buffs);
+                var forcedWait = !hero.PendingResurrection && BuffRules.IsParalyzed(hero.Buffs);
                 var (accepted, timeCost, floorChanged, rejectReason, rejectMessage) = forcedWait
                     ? (true, 1f, false, null, null)
                     : ExecuteHeroAction(attacks, scope, context.RunId, intent, dungeonModel, actorModel, simModel,
@@ -222,7 +222,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     scope.EnterStage("advance_hero_time_and_pump_mobs");
                     await AdvanceHeroAndPumpMobsAsync(attacks, context.RunId, pumpBudget, forcedWait,
                         intent.Kind == HeroIntentKind.Rest && !forcedWait, timeCost, dungeonModel, simModel, actorModel, rng, feedback).ConfigureAwait(false);
-                    if (hero.IsAlive && IsFalling(dungeonModel.CurrentFloor, hero))
+                    if (hero.IsAlive && !hero.PendingResurrection && IsFalling(dungeonModel.CurrentFloor, hero))
                     {
                         var fall = TransitionToDepth(scope, context.RunId, dungeonModel.CurrentDepth + 1, true,
                             dungeonModel, actorModel, simModel, randomModel, feedback, falling: true);
@@ -275,6 +275,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         // 换层在临时对象上装配，提交前失败仍可继续原局。
         var kind = intent.Kind;
+        if (hero.PendingResurrection || kind == HeroIntentKind.Resurrect)
+            return ResolveResurrection(runId, dungeon, floor, hero, actors, simulation, randomModel, intent, rng);
         if (hero.PendingScroll != null || kind == HeroIntentKind.ResolveScroll)
         {
             if (hero.PendingScroll is not { } pending || kind != HeroIntentKind.ResolveScroll || intent.ItemId != pending.ItemId)
@@ -447,6 +449,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             case HeroIntentKind.DropItem:
                 return ExecuteDropItem(runId, dungeon, floor, hero, actors, simulation, rng, intent.ItemId, intent.Quantity, feedback);
 
+            case HeroIntentKind.LightThrow:
             case HeroIntentKind.ThrowItem:
             case HeroIntentKind.Shoot:
                 return ExecuteProjectile(runId, dungeon, floor, hero, actors, simulation, rng, intent, feedback);
@@ -742,12 +745,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.GrassTrampled, targetCell, targetCell));
             if (rng.NextInt(5) == 0)
             {
-                if (hero.DewCharges < hero.MaxDewCharges)
-                {
-                    hero.DewCharges++;
-                    dungeon.AppendLog(runId, "你踩过高草，收集到一滴 _露珠_（水袋 +1）。");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, targetCell, targetCell, 1, "露珠"));
-                }
+                AddToGroundHeap(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
+                    ItemDefinitionId.Dewdrop, 1, 0, true, false), targetCell);
             }
             else if (rng.NextInt(12) == 0)
             {
@@ -1241,12 +1240,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             case QuickItemKind.Waterskin:
                 if (hero.DewCharges <= 0)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "水袋目前是空的。");
-                if (hero.Hp >= hero.MaxHp)
-                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "你的生命值已满，无需饮用水袋。");
-
                 hero.JustMovedThroughDoor = false;
-                var dewHeal = Math.Min(hero.MaxHp - hero.Hp, Math.Max(3, hero.DewCharges * 2));
-                var usedDrops = Math.Min(hero.DewCharges, Math.Max(1, (dewHeal + 1) / 2));
+                int usedDrops = ConsumableRules.DropsNeeded(hero.Hp, hero.MaxHp, hero.DewCharges);
+                int dewHeal = ConsumableRules.DewHealing(hero.Hp, hero.MaxHp, usedDrops);
                 hero.DewCharges -= usedDrops;
                 hero.Hp += dewHeal;
                 dungeon.AppendLog(runId, $"你饮下水袋中的露珠，恢复了 _{dewHeal}_ 点生命。");
@@ -1400,6 +1396,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (item.Definition.Category == ItemCategory.Runestone)
             return UseInventoryStone(runId, dungeon, hero, item, intent, rng, feedback);
 
+        if (item.Definition.Category == ItemCategory.Utility)
+            return UseUtility(runId, dungeon, floor, hero, actors, simulation, item, intent, rng);
+
         if (item.DefinitionId == ItemDefinitionId.Stylus)
         {
             var armor = hero.Belongings.FindOwnedAnywhere(targetItemId);
@@ -1454,6 +1453,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
 
         hero.JustMovedThroughDoor = false;
+        if (dropped.DefinitionId == ItemDefinitionId.ShatteredPot)
+            MoveBees(floor, -1, floor.Terrain[hero.Cell] == TerrainType.Chasm ? null : hero.Cell, dropped.Quantity);
         PlaceLooseItem(floor, dropped, hero.Cell);
         TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hero.Cell, rng, feedback);
         var name = dropped.FormatDisplayNameZh(hero.Belongings.Identification);
@@ -1592,7 +1593,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var markedMobs = floor.Mobs.Values.Where(m => BuffRules.HasBuff(m.Buffs, BuffKind.Aggression)).ToArray();
         bool Sees(MobState observer, int cell)
         {
-            var range = BuffRules.HasBuff(observer.Buffs, BuffKind.Blindness) ? 1 : CombatRules.DefaultHeroViewDistance;
+            var range = BuffRules.HasBuff(observer.Buffs, BuffKind.Blindness) ? 1 : observer.Kind == MobKind.Bee ? 4 : CombatRules.DefaultHeroViewDistance;
             if (ChebyshevDistance(floor.Size, observer.Cell, cell) > range) return false;
             if (blocking is null || terrainVersion != floor.TerrainCacheVersion)
             {
@@ -1701,6 +1702,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
             // 本次行动新触发的麻痹先随快照展示，下一次输入才进入强制等待。
             var paralyzed = BuffRules.IsParalyzed(hero.Buffs);
+            if (hero.PendingResurrection) return;
             if (resting)
             {
                 RecomputeHeroFov(floor, hero);
@@ -1740,9 +1742,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (!hero.IsAlive)
                 {
                     var cause = $"你在下水道第 {floor.Depth} 层因延迟伤害而倒下。";
-                    dungeon.MarkGameOver(runId, cause);
-                    dungeon.AppendLog(runId, $"_{cause}_");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroDied, hero.Cell, hero.Cell, 0, "阵亡"));
+                    FatalDamage(runId, dungeon, cause, hero.Cell, feedback);
                 }
                 continue;
             }
@@ -1837,9 +1837,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     if (!hero.IsAlive)
                     {
                         var cause = $"你在下水道第 {dungeon.CurrentDepth} 层因{buff.NameZh}而倒下。";
-                        dungeon.MarkGameOver(runId, cause);
-                        dungeon.AppendLog(runId, $"_{cause}_");
-                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroDied, hero.Cell, hero.Cell, 0, "阵亡"));
+                        if (bRes.Expired) hero.Buffs.Remove(buff);
+                        FatalDamage(runId, dungeon, cause, hero.Cell, feedback);
                         break;
                     }
                 }
@@ -1886,6 +1885,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 !floor.IsLocked);
             if (hero.IsAlive && floor.ReturningBoomerangs.Count > 0)
                 AdvanceBoomerangs(runId, dungeon, floor, hero, actors, simulation, tick, rng, feedback);
+            if (hero.IsAlive) TickBombs(runId, dungeon, floor, hero, actors, rng, feedback);
             if (hero.IsAlive) TickMobBuffs(runId, dungeon, floor, hero, actors, tick, rng, feedback);
         }
 
@@ -2005,9 +2005,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (!hero.IsAlive)
             {
                 var cause = $"你在下水道第 {dungeon.CurrentDepth} 层因极度饥饿倒下了。";
-                dungeon.MarkGameOver(runId, cause);
-                dungeon.AppendLog(runId, $"_{cause}_");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroDied, hero.Cell, hero.Cell, 0, "饿死"));
+                FatalDamage(runId, dungeon, cause, hero.Cell, feedback);
             }
         }
     }
@@ -2107,6 +2105,24 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             dungeon.AppendLog(runId, $"_{mob.NameZh}_ 逃离了地牢。");
             return 1;
         }
+        if (mob.Kind == MobKind.Bee && mob.IsHeroAlly) mob.PotCell = null;
+        if (mob.PotCell is int anchor && anchor >= 0 && !BuffRules.HasBuff(mob.Buffs, BuffKind.Terror))
+        {
+            var rival = floor.Mobs.Values.Where(m => m != mob && m.IsAlive && !m.IsPassiveNpc && !m.IsHiddenMimic
+                    && floor.Size.ChebyshevDistance(m.Cell, anchor) <= 3)
+                .OrderByDescending(m => BuffRules.HasBuff(m.Buffs, BuffKind.Aggression))
+                .ThenBy(m => floor.Size.ChebyshevDistance(mob.Cell, m.Cell)).ThenBy(m => m.ActorId.Value).FirstOrDefault();
+            if (rival != null) return RunAllyTurn(runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback, rival);
+            if (floor.Size.ChebyshevDistance(hero.Cell, anchor) > 3)
+            {
+                int home = anchor;
+                if (home != mob.Cell && _pathfinder.GetStep(floor.Size, mob.Cell, home,
+                    BuildMobPassableMask(floor, hero.Cell, mob.Cell, home, true)) is { } step
+                    && step != hero.Cell && FindAliveMobAt(floor, step) == null && TryRedirectStep(floor, hero, mob, rng, ref step))
+                    mob.Cell = step;
+                return 1;
+            }
+        }
         if (markedMobs.Length != 0 && AggressionTarget(markedMobs, hero, mob, sees) is { } marked)
         {
             mob.AiState = MobAiState.Hunting;
@@ -2121,7 +2137,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         var heroInvisible = BuffRules.HasBuff(hero.Buffs, BuffKind.Invisibility);
         var distToHero = ChebyshevDistance(floor.Size, mob.Cell, hero.Cell);
-        var canSeeHero = !heroInvisible && sees(mob, hero.Cell);
+        var canSeeHero = mob.PotCell == -1 || !heroInvisible && sees(mob, hero.Cell);
 
         var moveTime = 1.0f / MathF.Max(0.20f, mob.MoveSpeed * BuffRules.ComputeChillSpeedMultiplier(mob.Buffs));
         if (BuffRules.HasBuff(mob.Buffs, BuffKind.Cripple)) moveTime *= 2f;
@@ -2464,9 +2480,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         else if (!hero.IsAlive)
         {
             var cause = $"你在下水道第 {dungeon.CurrentDepth} 层被 {mob.NameZh} 击败了。";
-            dungeon.MarkGameOver(runId, cause);
-            dungeon.AppendLog(runId, $"_{cause}_");
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroDied, mob.Cell, hero.Cell, 0, "阵亡"));
+            FatalDamage(runId, dungeon, cause, mob.Cell, feedback);
         }
 
         dungeon.TouchMutation(runId);
@@ -2559,9 +2573,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, "露珠"));
                         floor.Items.RemoveAt(i);
                     }
-                    else if (hero.Hp < hero.MaxHp)
+                    else if (hero.Hp < hero.MaxHp || cell == floor.EntranceCell || cell == floor.ExitCell)
                     {
-                        var dewHeal = Math.Max(1, (int)MathF.Round(hero.MaxHp * 0.05f * item.Quantity));
+                        int dewHeal = ConsumableRules.DewHealing(hero.Hp, hero.MaxHp, 1);
                         hero.Hp = Math.Min(hero.MaxHp, hero.Hp + dewHeal);
                         dungeon.AppendLog(runId, $"水袋已满，你直接饮下露珠回复 _{dewHeal}_ 点生命。");
                         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, cell, cell, dewHeal, $"+{dewHeal} HP"));
@@ -2570,7 +2584,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     break;
                 default:
                 {
+                    if (item.NoiseCountdown.HasValue) continue;
+                    item.FuseTurns = 0;
                     var instance = item.ToItemInstance();
+                    if (instance.DefinitionId == ItemDefinitionId.DoubleBomb)
+                    {
+                        instance.DefinitionId = ItemDefinitionId.Bomb;
+                        instance.Quantity = 2;
+                    }
                     if (hero.Belongings.IsObsoleteMissile(instance))
                     {
                         floor.Items.RemoveAt(i);
@@ -2579,6 +2600,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     }
                     if (hero.Belongings.TryCollect(instance))
                     {
+                        if (item.DefinitionId == ItemDefinitionId.ShatteredPot) MoveBees(floor, cell, -1, item.Quantity);
                         var label = instance.FormatDisplayNameZh(hero.Belongings.Identification);
                         dungeon.AppendLog(runId, $"拾取了 _{label}_。");
                         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, instance.Quantity, label));
@@ -2724,7 +2746,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return ShadowCaster.CastShadow(floor.Size, cell, new bool[floor.Size.Length], 12);
         var flags = TerrainRules.BuildFlagMap(floor.Size, floor.Terrain);
         var losBlocking = TerrainRules.BuildLosBlockingMask(flags);
-        var viewDist = BuffRules.HasBuff(hero.Buffs, BuffKind.Blindness) ? 1 : CombatRules.DefaultHeroViewDistance;
+        var viewDist = floor.Generation?.Feeling == SewerFeeling.Dark ? 5 : CombatRules.DefaultHeroViewDistance;
+        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Light)) viewDist = Math.Max(6, viewDist);
+        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Blindness)) viewDist = 1;
         return ShadowCaster.CastShadow(floor.Size, cell, losBlocking, viewDist);
     }
 

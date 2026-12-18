@@ -150,6 +150,10 @@ public sealed partial class DungeonGameplaySystem
         int maxHp = heroOnCell ? hero.MaxHp : mobOnCell?.MaxHp ?? 0;
         switch (kind)
         {
+            case PlantKind.Dewcatcher:
+            case PlantKind.Seedpod:
+                ScatterHarvest(runId, dungeon, floor, cell, kind, rng);
+                break;
             case PlantKind.Firebloom:
                 IgniteCellAndNeighbors(runId, dungeon, floor, hero, actors, cell, rng, feedback, radius: 0);
                 // 火焰花绽放时可引燃相邻木质路障（对应原版 Fire 火焰蔓延至易燃路障）。
@@ -298,7 +302,7 @@ public sealed partial class DungeonGameplaySystem
                 floor.SetTerrain(n, TerrainType.Embers);
             }
             if (floor.Terrain[n] == TerrainType.Water) continue;
-            BurnGroundItems(runId, dungeon, floor, n, rng);
+            BurnGroundItems(runId, dungeon, floor, n, rng, feedback);
 
             if (hero.IsAlive && hero.Cell == n && ArmorGlyphEffects.TryIgnite(hero, rng, heroBurnDuration))
             {
@@ -429,9 +433,7 @@ public sealed partial class DungeonGameplaySystem
         else if (!hero.IsAlive)
         {
             var cause = $"你在下水道第 {dungeon.CurrentDepth} 层被拟态怪突袭杀死了。";
-            dungeon.MarkGameOver(runId, cause);
-            dungeon.AppendLog(runId, $"_{cause}_");
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroDied, mimic.Cell, hero.Cell, 0, "阵亡"));
+            FatalDamage(runId, dungeon, cause, mimic.Cell, feedback);
         }
     }
 
@@ -573,6 +575,14 @@ public sealed partial class DungeonGameplaySystem
         switch (kind)
         {
             case WellKind.Health:
+                if (item.DefinitionId == ItemDefinitionId.Ankh)
+                {
+                    item.DefinitionId = ItemDefinitionId.BlessedAnkh;
+                    floor.Wells.Remove(cell);
+                    floor.SetTerrain(cell, TerrainType.EmptyWell);
+                    dungeon.AppendLog(runId, "治疗之井祝福了十字架。");
+                    return true;
+                }
                 if (EquipmentRules.Cleanse(item))
                 {
                     item.CursedKnown = true;
@@ -639,6 +649,20 @@ public sealed partial class DungeonGameplaySystem
         var cell = heap.Cell;
         floor.Heaps.Remove(cell);
         var heapName = GroundHeapCatalog.GetNameZh(heap.Kind);
+
+        if (heap.Kind == GroundHeapKind.LostBackpack)
+        {
+            foreach (var lost in heap.Items.OrderByDescending(i => i.Definition.Category == ItemCategory.Bag))
+            {
+                if (hero.Belongings.TryCollect(lost))
+                {
+                    if (lost.DefinitionId == ItemDefinitionId.ShatteredPot) MoveBees(floor, cell, -1, lost.Quantity);
+                }
+                else AddToGroundHeap(floor, lost, cell);
+            }
+            dungeon.AppendLog(runId, "你找回了遗失的背包。");
+            return;
+        }
 
         var anyCursed = false;
         foreach (var item in heap.Items)

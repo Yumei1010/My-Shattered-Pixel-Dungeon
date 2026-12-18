@@ -20,7 +20,9 @@ public enum ItemCategory
     Runestone = 15,
     Stylus = 16,
     Crown = 17,
-    SpiritBow = 18
+    SpiritBow = 18,
+    Bomb = 19,
+    Utility = 20
 }
 
 /// <summary>

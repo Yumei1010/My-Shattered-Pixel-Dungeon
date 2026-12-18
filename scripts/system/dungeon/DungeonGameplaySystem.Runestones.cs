@@ -152,18 +152,7 @@ public sealed partial class DungeonGameplaySystem
                         WandAndRingRules.AddWandCharge(wand, 1 + hits);
                 break;
             case StoneOfFlock:
-                foreach (int n in StoneArea(floor, cell, 2))
-                {
-                    if (n == hero.Cell || FindAliveMobAt(floor, n) != null || floor.Terrain[n] == TerrainType.Chasm) continue;
-                    var actor = actors.AllocateActorId(runId);
-                    var sheep = MobState.Create(actor, MobKind.Sheep, n);
-                    sheep.NextBuffTickTime = MathF.Floor(simulation.Now) + 1;
-                    BuffRules.ApplyDurationBuff(sheep.Buffs, BuffKind.SheepLife, 8 + rng.NextFloat(-2, 2));
-                    floor.Mobs.Add(actor, sheep);
-                    actors.RegisterActor(runId, actor, simulation.Now, 1f, ActorPriorities.Mob, dungeon.AllocateRegistrationOrder(runId));
-                    TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, n, rng, feedback);
-                    TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, n, rng, feedback);
-                }
+                SpawnSheep(runId, dungeon, floor, hero, actors, simulation, cell, 2, 8, rng, feedback);
                 break;
             case StoneOfBlast:
                 ExplodeAt(runId, dungeon, floor, hero, actors, cell, rng, feedback);
@@ -178,6 +167,24 @@ public sealed partial class DungeonGameplaySystem
         }
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
         dungeon.TouchMutation(runId);
+    }
+
+    private void SpawnSheep(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        ActorModel actors, SimulationModel simulation, int cell, int radius, int life, IRandomStream rng,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        foreach (int n in StoneArea(floor, cell, radius))
+        {
+            if (n == hero.Cell || FindAliveMobAt(floor, n) != null || floor.Terrain[n] == TerrainType.Chasm) continue;
+            var actor = actors.AllocateActorId(runId);
+            var sheep = MobState.Create(actor, MobKind.Sheep, n);
+            sheep.NextBuffTickTime = MathF.Floor(simulation.Now) + 1;
+            BuffRules.ApplyDurationBuff(sheep.Buffs, BuffKind.SheepLife, life + rng.NextFloat(-2, 2));
+            floor.Mobs.Add(actor, sheep);
+            actors.RegisterActor(runId, actor, simulation.Now, 1f, ActorPriorities.Mob, dungeon.AllocateRegistrationOrder(runId));
+            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, n, rng, feedback);
+            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, n, rng, feedback);
+        }
     }
 
     // 怪物按自身视野选择被标记目标，不能借用英雄视野穿墙寻敌。

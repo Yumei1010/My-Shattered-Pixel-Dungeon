@@ -20,7 +20,8 @@ public enum GroundHeapKind
     CrystalChest = 3,
     Tomb = 4,
     Skeleton = 5,
-    Remains = 6
+    Remains = 6,
+    LostBackpack = 7
 }
 
 public sealed class GroundHeapState
@@ -39,6 +40,7 @@ public static class GroundHeapCatalog
         GroundHeapKind.CrystalChest => "水晶宝箱",
         GroundHeapKind.Tomb => "古旧墓碑",
         GroundHeapKind.Skeleton => "骸骨堆",
+        GroundHeapKind.LostBackpack => "遗失的背包",
         GroundHeapKind.Remains => "冒险者遗物",
         _ => kind.ToString()
     };
@@ -49,6 +51,7 @@ public static class GroundHeapCatalog
     public static ItemSpriteRect GetSpriteRect(GroundHeapKind kind) => kind switch
     {
         GroundHeapKind.Skeleton => new(0, 32, 14, 11),
+        GroundHeapKind.LostBackpack => new(16, 480, 16, 16),
         GroundHeapKind.Remains => new(16, 32, 14, 11),
         GroundHeapKind.Tomb => new(32, 32, 14, 15),
         GroundHeapKind.Chest => new(64, 32, 16, 14),
@@ -82,6 +85,7 @@ public static class GroundHeapCatalog
         GroundHeapKind.CrystalChest => "crystal_chest",
         GroundHeapKind.Tomb => "tomb",
         GroundHeapKind.Skeleton => "skeleton",
+        GroundHeapKind.LostBackpack => "lost_backpack",
         GroundHeapKind.Remains => "remains",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported GroundHeapKind.")
     };
@@ -95,6 +99,7 @@ public static class GroundHeapCatalog
             case "crystal_chest": kind = GroundHeapKind.CrystalChest; return true;
             case "tomb": kind = GroundHeapKind.Tomb; return true;
             case "skeleton": kind = GroundHeapKind.Skeleton; return true;
+            case "lost_backpack": kind = GroundHeapKind.LostBackpack; return true;
             case "remains": kind = GroundHeapKind.Remains; return true;
             default: kind = default; return false;
         }

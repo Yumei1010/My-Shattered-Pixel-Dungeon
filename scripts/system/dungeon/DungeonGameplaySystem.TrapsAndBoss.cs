@@ -59,7 +59,7 @@ public sealed partial class DungeonGameplaySystem
     /// <summary>
     /// 在指定格尝试触发激活状态的陷阱（踩踏或投掷物落地均可触发）。
     /// </summary>
-    private static bool TryTriggerTrapAtCell(
+    private bool TryTriggerTrapAtCell(
         RunId runId,
         DungeonModel dungeon,
         FloorRuntimeState floor,
@@ -206,9 +206,7 @@ public sealed partial class DungeonGameplaySystem
             if (!hero.IsAlive)
             {
                 var cause = $"你在下水道第 {dungeon.CurrentDepth} 层触发{def.NameZh}阵亡。";
-                dungeon.MarkGameOver(runId, cause);
-                dungeon.AppendLog(runId, $"_{cause}_");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroDied, trapCell, hero.Cell, 0, "阵亡"));
+                FatalDamage(runId, dungeon, cause, trapCell, feedback);
             }
             return;
         }
@@ -294,7 +292,7 @@ public sealed partial class DungeonGameplaySystem
             dungeon.AppendLog(runId, "淤泥陷阱被触发，四周溅满苛性淤泥。");
     }
 
-    private static void ActivateBurningTrap(
+    private void ActivateBurningTrap(
         RunId runId,
         DungeonModel dungeon,
         FloorRuntimeState floor,
@@ -332,7 +330,7 @@ public sealed partial class DungeonGameplaySystem
                 if (floor.Terrain[n] == TerrainType.Water)
                     continue;
 
-                BurnGroundItems(runId, dungeon, floor, n, rng);
+                BurnGroundItems(runId, dungeon, floor, n, rng, feedback);
                 if (hero.IsAlive && hero.Cell == n && ArmorGlyphEffects.TryIgnite(hero, rng))
                 {
                     affectedAny = true;

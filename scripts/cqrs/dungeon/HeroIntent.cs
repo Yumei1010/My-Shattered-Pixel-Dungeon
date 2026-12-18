@@ -26,7 +26,7 @@ public enum HeroIntentKind
     Rest = 17,
     Attack = 18,
     TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
-    WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll
+    WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect
 }
 
 public enum QuickItemKind
@@ -112,6 +112,8 @@ public sealed record HeroIntent(
         new(HeroIntentKind.TransferItem, ItemId: itemId, TargetItemId: containerId);
     public static HeroIntent Drop(int itemId, int quantity = 1) => new(HeroIntentKind.DropItem, ItemId: itemId, Quantity: quantity);
     public static HeroIntent Shoot(int bowId, int targetCell) => new(HeroIntentKind.Shoot, TargetCell: targetCell, ItemId: bowId);
+    public static HeroIntent LightThrow(int itemId, int cell) => new(HeroIntentKind.LightThrow, ItemId: itemId, TargetCell: cell);
+    public static HeroIntent Resurrect(int first = 0, int second = 0) => new(HeroIntentKind.Resurrect, ItemId: first, TargetItemId: second);
     public static HeroIntent Throw(int itemId, int targetCell) => new(HeroIntentKind.ThrowItem, TargetCell: targetCell, ItemId: itemId);
     public static HeroIntent Zap(int wandItemId, int targetCell) => new(HeroIntentKind.ZapWand, TargetCell: targetCell, ItemId: wandItemId);
     public static HeroIntent BindQuickSlot(int slotIndex, int itemId) => new(HeroIntentKind.BindQuickSlot, ItemId: itemId, SlotIndex: slotIndex);

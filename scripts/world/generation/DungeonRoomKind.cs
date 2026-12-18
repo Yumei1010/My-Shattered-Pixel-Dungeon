@@ -33,7 +33,8 @@ public enum MobKind
     Statue = 9,
     RatKing = 10,
     MirrorImage = 11,
-    Sheep = 12
+    Sheep = 12,
+    Bee = 13
 }
 
 public enum GroundItemKind

@@ -98,8 +98,7 @@ public sealed partial class DungeonGameplaySystem
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, taken, "灵爆反噬"));
                 if (!hero.IsAlive)
                 {
-                    dungeon.MarkGameOver(runId, "你死于灵爆秘卷的反噬。");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroDied, hero.Cell, hero.Cell, 0, "阵亡"));
+                    FatalDamage(runId, dungeon, "你死于灵爆秘卷的反噬。", hero.Cell, feedback);
                     break;
                 }
                 BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Blindness, BuffRules.BlindnessDuration);
