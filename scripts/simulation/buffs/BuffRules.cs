@@ -259,7 +259,7 @@ public static class BuffRules
     public static bool RemoveBuff(List<ActorBuffState> buffs, BuffKind kind) =>
         buffs.RemoveAll(b => b.Kind == kind) > 0;
 
-    private static bool Negative(BuffKind kind) => kind is BuffKind.Bleeding or BuffKind.Burning or BuffKind.Poison
+    internal static bool Negative(BuffKind kind) => kind is BuffKind.Vulnerable or BuffKind.Hex or BuffKind.Doom or BuffKind.Bleeding or BuffKind.Burning or BuffKind.Poison
         or BuffKind.Ooze or BuffKind.Chill or BuffKind.Frost or BuffKind.Paralysis or BuffKind.Blindness or BuffKind.Terror
         or BuffKind.Charm or BuffKind.Cripple or BuffKind.Corrosion or BuffKind.Wayward or BuffKind.Roots or BuffKind.Slow
         or BuffKind.Vertigo or BuffKind.Dread or BuffKind.Amok or BuffKind.Weakness or BuffKind.Aggression;
@@ -427,6 +427,10 @@ public static class BuffRules
             case BuffKind.ConservedDamage:
                 buff.Remaining -= Math.Max(0.1f, buff.Remaining * 0.025f);
                 return new BuffTickResult(buff.Kind, 0, 0, false, buff.IsExpired);
+            case BuffKind.Barrier:
+                buff.PercentPerTick += Math.Min(1, buff.Remaining / 20f);
+                if (buff.PercentPerTick >= 1) { buff.Remaining--; buff.PercentPerTick = 0; }
+                return new BuffTickResult(buff.Kind, 0, 0, false, buff.IsExpired);
             case BuffKind.Corruption:
             {
                 // 百回合损失一条生命，整数差分避免小生命值随从的累计误差。
@@ -483,6 +487,7 @@ public static class BuffRules
                 return new BuffTickResult(buff.Kind, 0, heal, false, buff.IsExpired);
             }
             case BuffKind.MagicalSleep:
+            case BuffKind.Doom:
             case BuffKind.Enthralled:
             case BuffKind.PrismaticGuard:
             case BuffKind.TimeBubble:
@@ -499,6 +504,8 @@ public static class BuffRules
             case BuffKind.Foresight:
             case BuffKind.ArtifactRecharge:
             case BuffKind.ChallengeArena:
+            case BuffKind.Vulnerable:
+            case BuffKind.Hex:
             case BuffKind.Weakness:
             case BuffKind.Dread:
             case BuffKind.Light:
@@ -554,6 +561,10 @@ public static class BuffRules
         BuffKind.Foresight => "foresight",
         BuffKind.ArtifactRecharge => "artifact_recharge",
         BuffKind.ChallengeArena => "challenge_arena",
+        BuffKind.Vulnerable => "vulnerable",
+        BuffKind.Hex => "hex",
+        BuffKind.Doom => "doom",
+        BuffKind.Barrier => "barrier",
         BuffKind.Weakness => "weakness",
         BuffKind.Dread => "dread",
         BuffKind.Enthralled => "enthralled",
@@ -615,6 +626,10 @@ public static class BuffRules
             case "foresight": kind = BuffKind.Foresight; return true;
             case "artifact_recharge": kind = BuffKind.ArtifactRecharge; return true;
             case "challenge_arena": kind = BuffKind.ChallengeArena; return true;
+            case "vulnerable": kind = BuffKind.Vulnerable; return true;
+            case "hex": kind = BuffKind.Hex; return true;
+            case "doom": kind = BuffKind.Doom; return true;
+            case "barrier": kind = BuffKind.Barrier; return true;
             case "weakness": kind = BuffKind.Weakness; return true;
             case "dread": kind = BuffKind.Dread; return true;
             case "enthralled": kind = BuffKind.Enthralled; return true;

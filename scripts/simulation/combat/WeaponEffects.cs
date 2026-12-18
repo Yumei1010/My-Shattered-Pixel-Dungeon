@@ -149,7 +149,7 @@ public static class WeaponEffects
             BuffRules.ApplyBleeding(mob.Buffs, hit.Power * (2 + hit.Damage / 2f), rng);
             return 0;
         }
-        mob.Hp = Math.Max(0, before - hit.Damage);
+        int applied = mob.TakeDamage(hit.Damage, attack: true);
         if (hit.Effect == Grim && mob.IsAlive)
         {
             float missing = 1f - mob.Hp / (float)mob.MaxHp;
@@ -157,14 +157,14 @@ public static class WeaponEffects
             {
                 int extra = mob.IsBoss ? Round(mob.Hp * 0.5f) : mob.Hp;
                 mob.Hp -= extra;
-                return hit.Damage + extra;
+                return applied + extra;
             }
         }
         if (hit.Effect == Kinetic && !mob.IsHeroAlly)
         {
-            int bonus = Round((hit.Damage - before - hit.Spent) * hit.Power);
+            int bonus = Round((applied - before - hit.Spent) * hit.Power);
             if (bonus > 0) BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.ConservedDamage, bonus);
         }
-        return hit.Damage;
+        return applied;
     }
 }

@@ -87,7 +87,7 @@ public static class WandAndRingRules
         return definitionId switch
         {
             ItemDefinitionId.WandDisintegration or ItemDefinitionId.WandFireblast => BallisticaFlags.WontStop,
-            ItemDefinitionId.WandBlastWave => BallisticaFlags.Projectile,
+            ItemDefinitionId.WandBlastWave or ItemDefinitionId.WandTransfusion => BallisticaFlags.Projectile,
             ItemDefinitionId.WandCorrosion => BallisticaFlags.StopTarget | BallisticaFlags.StopSolid,
             _ => BallisticaFlags.MagicBolt
         };
@@ -98,6 +98,10 @@ public static class WandAndRingRules
 
     public static string EffectSummaryZh(string id, int level, int charges)
     {
+        if (id == ItemDefinitionId.WandCorruption)
+            return $"腐化强度 {3 + level / 3f:0.##} · 削弱 {6 + 3 * level} 回合";
+        if (id == ItemDefinitionId.WandTransfusion)
+            return $"屏障 {5 + level} · 消耗生命上限的 5% 治疗，额外回复 {3 * level}";
         if (id == ItemDefinitionId.WandCorrosion)
         {
             var cloud = CorrosiveCloud(level);
@@ -127,6 +131,7 @@ public static class WandAndRingRules
                 2 => (2 * (1 + lvl), 2 * (4 + 2 * lvl)),
                 _ => (3 * (1 + lvl), 3 * (6 + 2 * lvl))
             },
+            ItemDefinitionId.WandTransfusion => (3 + lvl, 6 + 2 * lvl),
             ItemDefinitionId.WandFrost => (2 + lvl, 8 + 5 * lvl),
             ItemDefinitionId.WandLightning => (5 + lvl, 10 + 5 * lvl),
             ItemDefinitionId.WandDisintegration => (2 + lvl, 8 + 4 * lvl),

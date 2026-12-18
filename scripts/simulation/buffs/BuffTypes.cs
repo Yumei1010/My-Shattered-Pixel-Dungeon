@@ -69,7 +69,8 @@ public enum BuffKind
     Aggression = 51,
     SheepLife = 52,
     Light = 53,
-    Invulnerability = 54
+    Invulnerability = 54,
+    Vulnerable, Hex, Doom, Barrier
 }
 
 public enum HungerStatus
@@ -138,6 +139,10 @@ public sealed class ActorBuffState
         BuffKind.Foresight => "先见",
         BuffKind.ArtifactRecharge => "神器充能",
         BuffKind.ChallengeArena => "决斗区域",
+        BuffKind.Vulnerable => "易伤",
+        BuffKind.Hex => "厄运",
+        BuffKind.Doom => "末日",
+        BuffKind.Barrier => "屏障",
         BuffKind.Weakness => "虚弱",
         BuffKind.Dread => "梦魇",
         BuffKind.Enthralled => "沉沦",

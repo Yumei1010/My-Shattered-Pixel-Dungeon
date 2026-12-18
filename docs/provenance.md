@@ -242,3 +242,5 @@ R1 [同格物品与火冻结算](../scripts/system/dungeon/DungeonGameplaySystem
 [酸蚀法杖与气体强度](../scripts/system/dungeon/DungeonGameplaySystem.Gas.cs)依据同版本 items/wands/WandOfCorrosion、actors/blobs/CorrosiveGas、items/potions/exotic/PotionOfCorrosiveGas、sprites/ItemSpriteSheet。沿用已有 items.png 和简中文案。
 
 [法师魔杖](../scripts/world/items/HeroBelongingsState.cs)、[注魔交互](../scripts/ui/spd/DungeonPage.Items.cs)与[镜像奖励](../scripts/world/items/VaultMirrorRules.cs)依据同版本 items/weapon/melee/MagesStaff、actors/hero/HeroClass、actors/mobs/npcs/VaultMirror 和 items/scrolls/ScrollOfTransmutation。镜像奖励调用空构造，初始魔杖调用带魔弹法杖的构造。
+
+[注魂与腐化](../scripts/system/dungeon/DungeonGameplaySystem.SoulWands.cs)依据同版本 items/wands/{WandOfTransfusion,WandOfCorruption}、actors/buffs/{Barrier,Charm,Corruption,AllyBuff,AscensionChallenge} 和 actors/Char。

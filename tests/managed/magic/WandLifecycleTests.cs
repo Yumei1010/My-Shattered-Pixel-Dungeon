@@ -15,7 +15,7 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
     public static TheoryData<string> Wands => new()
     {
         WandMagicMissile, WandFrost, WandLightning, WandDisintegration,
-        WandFireblast, WandBlastWave, WandPrismaticLight, WandCorrosion
+        WandFireblast, WandBlastWave, WandPrismaticLight, WandCorrosion, WandTransfusion, WandCorruption
     };
 
     private ItemInstance Wand(string id, int level = 0, bool known = false, bool cursed = false)
@@ -198,6 +198,50 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         var result = RunSaveCodec.DeserializeAndValidate(doc.ToJsonString());
         Assert.True(result.Success);
         Assert.Equal(4, result.Value!.Hero.Belongings.FindInBackpack(wand.ItemId)!.AvailableUsesToId);
+    }
+
+    [Fact]
+    public async Task TransfusionCharmsThenConsumesShieldAndSharesOverflowWithTarget()
+    {
+        var mob = At(Lane());
+        var wand = Wand(WandTransfusion, 2);
+        await Act(HeroIntent.Zap(wand.ItemId, mob.Cell));
+        Assert.True(BuffRules.IsCharmedBy(mob.Buffs, Hero.ActorId.Value));
+        Assert.Equal(7, Hero.Warrior.Barrier);
+        mob.Hp -= 4;
+        await Act(HeroIntent.Zap(wand.ItemId, mob.Cell));
+        Assert.Equal(2, Hero.Warrior.Barrier);
+        Assert.Equal(mob.MaxHp, mob.Hp);
+        var barrier = BuffRules.GetBuff(mob.Buffs, BuffKind.Barrier)!;
+        Assert.Equal(7, barrier.Remaining);
+        await Resume();
+        var restored = Floor.Mobs[mob.ActorId];
+        Assert.Equal(barrier.PercentPerTick, BuffRules.GetBuff(restored.Buffs, BuffKind.Barrier)!.PercentPerTick);
+        Assert.Equal(3, restored.TakeDamage(10));
+        Assert.Equal(197, restored.Hp);
+        Assert.False(BuffRules.HasBuff(restored.Buffs, BuffKind.Barrier));
+    }
+
+    [Fact]
+    public async Task CorruptionHealsCleansesAndPaysExperienceOnlyOnce()
+    {
+        var mob = At(Lane());
+        mob.Hp = 1;
+        mob.ExpReward = 2;
+        BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Cripple, 5);
+        var wand = Wand(WandCorruption, 4);
+        await Act(HeroIntent.Zap(wand.ItemId, mob.Cell));
+        Assert.True(mob.IsHeroAlly);
+        Assert.False(BuffRules.HasBuff(mob.Buffs, BuffKind.Cripple));
+        Assert.InRange(mob.Hp, 198, 200);
+        Assert.Equal(0, mob.ExpReward);
+        await Resume();
+        var ally = Floor.Mobs[mob.ActorId];
+        Assert.True(ally.IsHeroAlly);
+        Assert.Equal(0, ally.ExpReward);
+        await Act(HeroIntent.Zap(wand.ItemId, ally.Cell));
+        Assert.Single(ally.Buffs, b => b.Kind == BuffKind.Corruption);
+        await Resume();
     }
 
     private MobState At(int cell, int index = 0)

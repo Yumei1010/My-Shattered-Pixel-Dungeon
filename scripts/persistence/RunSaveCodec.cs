@@ -362,7 +362,7 @@ public static class RunSaveCodec
         {
             if (!TryValidateBuff(bDto, out var buff, out var bErr))
                 return FailValidation($"Invalid Hero buff: {bErr}");
-            if (buff!.Kind is BuffKind.SheepLife or BuffKind.Corruption or BuffKind.Adrenaline or BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok
+            if (buff!.Kind is BuffKind.Barrier or BuffKind.Hex or BuffKind.Vulnerable or BuffKind.Doom or BuffKind.SheepLife or BuffKind.Corruption or BuffKind.Adrenaline or BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok
                 || (buff.Kind is BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
                     && heroBuffs.Any(b => b.Kind == buff.Kind)))
                 return FailValidation("Invalid hero weapon effect.");
@@ -663,11 +663,14 @@ public static class RunSaveCodec
                         || (buff.Kind == BuffKind.Corruption && (mobDto.IsBoss || mobDto.IsPassiveNpc
                             || mobDto.ExpReward != 0 || mobBuffs.Any(b => b.Kind == buff.Kind))))
                         return FailValidation("Invalid mob weapon effect.");
-                    if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Stamina or BuffKind.Slow
+                    if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Stamina
                         or BuffKind.MagicalSight or BuffKind.EarthenArmor)
                         return FailValidation("Unexpected hero food effect on mob.");
+                    if (buff.Kind is BuffKind.Barrier or BuffKind.Hex or BuffKind.Vulnerable or BuffKind.Doom or BuffKind.Slow
+                        && (mobBuffs.Any(b => b.Kind == buff.Kind) || buff.Kind == BuffKind.Doom && !mobDto.IsBoss))
+                        return FailValidation("Invalid wand effect on mob.");
                     if (buff.Kind is >= BuffKind.MagicImmune and <= BuffKind.Invulnerability &&
-                        (buff.Kind is not (BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok or BuffKind.Drowsy or BuffKind.MagicalSleep or BuffKind.Aggression or BuffKind.SheepLife)
+                        (buff.Kind is not (BuffKind.Weakness or BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok or BuffKind.Drowsy or BuffKind.MagicalSleep or BuffKind.Aggression or BuffKind.SheepLife)
                          || mobBuffs.Any(b => b.Kind == buff.Kind)
                          || buff.Kind is BuffKind.Dread or BuffKind.Drowsy or BuffKind.Aggression && mobDto.IsBoss
                          || buff.Kind == BuffKind.Enthralled && (mobDto.IsBoss || mobDto.IsPassiveNpc || mobDto.ExpReward != 0)))
@@ -1523,7 +1526,8 @@ public static class RunSaveCodec
                     BuffKind.Dread => 20,
                     BuffKind.Enthralled => 1,
                     BuffKind.PrismaticGuard => 85,
-                    BuffKind.Amok or BuffKind.Drowsy => 5,
+                    BuffKind.Amok or BuffKind.Slow => int.MaxValue / 4,
+                    BuffKind.Drowsy => 5,
                     BuffKind.MagicalSleep => 1,
                     BuffKind.Aggression => 20,
                     BuffKind.Light => int.MaxValue / 4,
@@ -1541,6 +1545,14 @@ public static class RunSaveCodec
             return false;
         }
 
+        if (kind is BuffKind.Vulnerable or BuffKind.Hex or BuffKind.Doom or BuffKind.Barrier &&
+            (dto.Remaining != MathF.Truncate(dto.Remaining) || dto.Remaining > int.MaxValue / 4 ||
+             kind == BuffKind.Doom && dto.Remaining != 1 || dto.FlatPerTick != 0 || dto.Acted ||
+             (kind == BuffKind.Barrier ? dto.PercentPerTick >= 1 : dto.PercentPerTick != 0)))
+        {
+            error = "Invalid wand effect payload.";
+            return false;
+        }
         if (kind == BuffKind.Blocking && (dto.Remaining > 5 || dto.FlatPerTick == 0)
             || kind == BuffKind.Wayward && dto.Remaining > 10
             || kind == BuffKind.Poison && dto.FlatPerTick > 3

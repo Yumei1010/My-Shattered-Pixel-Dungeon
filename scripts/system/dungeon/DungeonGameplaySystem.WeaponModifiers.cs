@@ -162,7 +162,7 @@ public sealed partial class DungeonGameplaySystem
             if (amount <= 0) return;
             BuffRules.RecoverCharm(mob.Buffs);
             BuffRules.RemoveBuff(mob.Buffs, BuffKind.Frost);
-            mob.Hp = Math.Max(0, mob.Hp - amount);
+            mob.TakeDamage(amount);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, target.Cell, mob.Cell, amount, $"-{amount}"));
             if (!mob.IsAlive && mob != target) HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
         }

@@ -201,6 +201,10 @@ public static class ItemCatalog
                 ItemCategory.Wand, false, true, false, 0, new(0, 208, 14, 14), InitialCharges: 3, QuickSlottable: true),
             new(ItemDefinitionId.WandFireblast, "焰浪法杖", "焰浪法杖", "依据剩余充能一次性倾泻 1–3 格魔力喷射扇形烈焰，点燃路径并造成致残或麻痹。",
                 ItemCategory.Wand, false, true, false, 0, new(16, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
+            new(ItemDefinitionId.WandCorruption, "腐化法杖", "腐化法杖", "削弱敌人，或令虚弱的敌人转而为你战斗。",
+                ItemCategory.Wand, false, true, false, 0, new(144, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
+            new(ItemDefinitionId.WandTransfusion, "注魂法杖", "注魂法杖", "魅惑敌人并获得屏障，对亡灵造成伤害。消耗生命治疗友军或受魅惑的敌人，多余治疗转为屏障。",
+                ItemCategory.Wand, false, true, false, 0, new(192, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
             new(ItemDefinitionId.WandCorrosion, "酸蚀法杖", "酸蚀法杖", "向目标格发射穿过生物的酸雾弹，毒雾会扩散并逐渐腐蚀其中的生物。",
                 ItemCategory.Wand, false, true, false, 0, new(96, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
             new(ItemDefinitionId.WandFrost, "冰霜法杖", "冰霜法杖", "发射寒霜魔弹施加寒冷减速，涉水目标多受两回合寒意，已有寒意会降低伤害。",
@@ -448,7 +452,7 @@ public static class ItemCatalog
 
     public static IReadOnlyList<string> TransmutableWandIds { get; } =
     [
-        .. AllWandIds, ItemDefinitionId.WandCorrosion
+        .. AllWandIds, ItemDefinitionId.WandCorrosion, ItemDefinitionId.WandTransfusion, ItemDefinitionId.WandCorruption
     ];
 
     public static IReadOnlyList<string> AllSeedIds { get; } =

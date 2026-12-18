@@ -815,7 +815,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         mob.IsEnraged ? (int)(mob.DefenseSkill * 1.5f) : mob.DefenseSkill;
 
     private static float CombatMultiplier(List<ActorBuffState> buffs) =>
-        BuffRules.HasBuff(buffs, BuffKind.Bless) ? 1.25f : 1f;
+        (BuffRules.HasBuff(buffs, BuffKind.Bless) ? 1.25f : 1f) *
+        (BuffRules.HasBuff(buffs, BuffKind.Hex) ? .8f : 1f);
 
     private void ResolveHeroAttack(
         RunId runId,
@@ -987,6 +988,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         dungeon.AppendLog(runId, $"你击败了 _{mob.NameZh}_！");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobDied, hero.Cell, mob.Cell, 0, mob.NameZh));
 
+        ReleaseMobRewards(runId, dungeon, floor, hero, mob, rng, feedback, wasAlly);
+    }
+
+    private static void ReleaseMobRewards(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,
+        HeroState hero, MobState mob, IRandomStream rng, List<DungeonFeedbackEvent> feedback, bool wasAlly, bool converted = false)
+    {
         // 掉落所有黏附在怪物身上的投掷武器（对应原版 PinCushion.detach）。
         if (mob.StuckMissiles.Count > 0)
         {
@@ -1090,6 +1097,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         if (mob.Kind == MobKind.Statue)
         {
+            if (converted) return;
             foreach (var loot in mob.LootItems)
             {
                 loot.Identified = true;
@@ -1655,6 +1663,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     }
 
                     var mobCost = RunMobTurn(attacks, Sees, markedMobs, runId, dungeon, floor, hero, actors, simulation, mob, rng, feedback);
+                    if (BuffRules.HasBuff(mob.Buffs, BuffKind.Slow)) mobCost *= 2;
                     if (BuffRules.GetBuff(mob.Buffs, BuffKind.TimeBubble) is { } mobBubble)
                     {
                         if (attacks.Pending || !BuffRules.SpendTimeBubble(mobBubble, mobCost))
@@ -1942,7 +1951,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     if (bRes.Damage > 0)
                     {
                         damagingTicks++;
-                        mob.Hp = Math.Max(0, mob.Hp - bRes.Damage);
+                        mob.TakeDamage(bRes.Damage);
                         if (floor.Visibility.IsVisible(mob.Cell))
                             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, mob.Cell, mob.Cell, bRes.Damage, $"{buff.NameZh} -{bRes.Damage}"));
                         if (!mob.IsAlive)
@@ -2441,7 +2450,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var floor = dungeon.CurrentFloor;
         int push = 0;
         var outcome = ArmorGlyphEffects.RollAgainstHero(rng, hero, mob,
-            new AttackRoll(mobAtkSkill, dmgMin, dmgMax, CombatMultiplier(mob.Buffs)),
+            new AttackRoll(mobAtkSkill, dmgMin, dmgMax, CombatMultiplier(mob.Buffs),
+                DamageFactor: BuffRules.HasBuff(mob.Buffs, BuffKind.Weakness) ? .67f : 1),
             HeroDefense(hero), depth: floor.Depth, now: simulation.Now,
             repel: floor.Size.AreAdjacent(hero.Cell, mob.Cell) ? power => push = power : null,
             curse: id => TriggerArmorCurse(id, runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback));
@@ -2532,7 +2542,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             int damage = rng.NormalIntRange(distance, distance * 2);
             BuffRules.RecoverCharm(mob.Buffs);
-            mob.Hp = Math.Max(0, mob.Hp - damage);
+            mob.TakeDamage(damage);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, origin, landing, damage, $"撞击 -{damage}"));
             if (!mob.IsAlive)
             {

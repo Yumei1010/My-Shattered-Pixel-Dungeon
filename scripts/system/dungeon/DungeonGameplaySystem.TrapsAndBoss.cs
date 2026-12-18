@@ -224,7 +224,7 @@ public sealed partial class DungeonGameplaySystem
                 EnsureBossFloorLocked(runId, dungeon, floor, hitMob, feedback);
 
             BuffRules.RecoverCharm(hitMob.Buffs);
-            hitMob.Hp = Math.Max(0, hitMob.Hp - dmg);
+            hitMob.TakeDamage(dmg);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, trapCell, hitMob.Cell, 0, projTag));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, trapCell, hitMob.Cell, dmg, $"-{dmg}"));
             dungeon.AppendLog(runId, $"{def.NameZh} 发射飞镖击中了 {hitMob.NameZh}，造成 _{dmg}_ 点伤害。");

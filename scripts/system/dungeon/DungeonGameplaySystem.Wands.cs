@@ -122,6 +122,10 @@ public sealed partial class DungeonGameplaySystem
             case ItemDefinitionId.WandFireblast:
                 ZapFireblast(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, chargesUsed, rng, feedback);
                 break;
+            case ItemDefinitionId.WandCorruption:
+            case ItemDefinitionId.WandTransfusion:
+                ZapSoul(runId, dungeon, floor, hero, actors, simulation, wand.CastWandId, bolt.CollisionPos, effectiveLvl, rng, feedback);
+                break;
             case ItemDefinitionId.WandCorrosion:
             {
                 int cell = bolt.CollisionPos;
@@ -590,7 +594,7 @@ public sealed partial class DungeonGameplaySystem
         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Terror);
 
         BuffRules.RecoverCharm(mob.Buffs);
-        mob.Hp = Math.Max(0, mob.Hp - dmg);
+        dmg = mob.TakeDamage(dmg);
         dungeon.AppendLog(runId, $"你的 _{wandNameZh}_ 击中了 {mob.NameZh}，造成 _{dmg}_ 点魔法伤害。");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, mob.Cell, dmg, $"-{dmg}"));
 

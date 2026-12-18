@@ -219,6 +219,23 @@ public sealed class MobState
             field = value;
         }
     }
+    // 分裂、改写最大生命和死亡移除不经过伤害结算。
+    public int TakeDamage(int amount, bool attack = false)
+    {
+        if (amount <= 0 || Kind == MobKind.Sheep) return 0;
+        if (attack && BuffRules.HasBuff(Buffs, BuffKind.Vulnerable)) amount = (int)(amount * 1.33f + .5f);
+        if (BuffRules.HasBuff(Buffs, BuffKind.Doom)) amount = (int)(amount * 1.67f);
+        if (BuffRules.GetBuff(Buffs, BuffKind.Barrier) is { } barrier)
+        {
+            var absorbed = Math.Min(amount, (int)barrier.Remaining);
+            barrier.Remaining -= absorbed;
+            amount -= absorbed;
+            if (barrier.IsExpired) Buffs.Remove(barrier);
+        }
+        Hp = Math.Max(0, Hp - amount);
+        return amount;
+    }
+
     public int MaxHp { get; set; }
     public int AttackSkill { get; set; }
     public int DefenseSkill { get; set; }

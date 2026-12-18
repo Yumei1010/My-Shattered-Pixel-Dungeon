@@ -109,7 +109,7 @@ public sealed partial class DungeonGameplaySystem
                 BuffRules.RemoveBuff(image.Buffs, BuffKind.Invisibility);
                 BuffRules.RemoveBuff(enemy.Buffs, BuffKind.Frost);
                 BuffRules.RecoverCharm(enemy.Buffs);
-                enemy.Hp = Math.Max(0, enemy.Hp - result.Damage);
+                enemy.TakeDamage(result.Damage, attack: true);
                 enemy.AiState = MobAiState.Hunting;
                 enemy.TargetCell = image.Cell;
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, image.Cell, enemy.Cell,
@@ -153,7 +153,7 @@ public sealed partial class DungeonGameplaySystem
                 : new DefenseRoll(image.DefenseSkill, image.DrMax));
         if (result.Hit)
         {
-            image.Hp = Math.Max(0, image.Hp - result.Damage);
+            image.TakeDamage(result.Damage, attack: true);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, attacker.Cell, image.Cell,
                 result.Damage, $"-{result.Damage}"));
             if (!image.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, image, actors, rng, feedback);
