@@ -390,6 +390,36 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Assert.DoesNotContain(ward.ActorId, Floor.Mobs.Keys);
     }
 
+    [Fact]
+    public async Task DismissWardFreesStairsWithoutTimeAndRejectsStaleActor()
+    {
+        int cell = Floor.ExitCell;
+        int near = cell + 1;
+        Floor.SetTerrain(near, TerrainType.Empty);
+        Hero.Cell = near;
+        var wand = Wand(WandWarding);
+        await Act(HeroIntent.Wait());
+        await Act(HeroIntent.Zap(wand.ItemId, cell));
+        var ward = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Ward);
+        var dismiss = HeroIntent.DismissWard(ward.ActorId, cell);
+        await Resume();
+        float before = Time;
+        await Act(HeroIntent.DismissWard(ward.ActorId, near));
+        Assert.Contains(ward.ActorId, Floor.Mobs.Keys);
+        await Act(dismiss);
+        Assert.DoesNotContain(ward.ActorId, Floor.Mobs.Keys);
+        Assert.Equal(before, Time);
+        await Act(HeroIntent.Zap(wand.ItemId, cell));
+        await Act(dismiss);
+        var replacement = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Ward);
+        Assert.NotEqual(ward.ActorId, replacement.ActorId);
+        await Act(HeroIntent.DismissWard(replacement.ActorId, cell));
+        await Act(HeroIntent.MoveTo(cell));
+        Assert.Equal(cell, Hero.Cell);
+        await Resume();
+        Assert.DoesNotContain(Floor.Mobs.Values, m => m.Kind == MobKind.Ward);
+    }
+
     public static IEnumerable<object[]> Curses => Enum.GetValues<CursedEffect>().Select(k => new object[] { k });
 
     [Theory]

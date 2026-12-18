@@ -17,6 +17,7 @@ using MyShatteredPixelDungeon.scripts.framework.command;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
+using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
@@ -658,6 +659,13 @@ public partial class DungeonPage : Control
                 DispatchHeroIntent(HeroIntent.MoveTo(targetCell));
             else
                 TriggerStairsOrWait();
+            return;
+        }
+
+        if (snap.VisibleMobs.FirstOrDefault(m => m.Cell == targetCell && m.Kind == MobKind.Ward) is { } ward)
+        {
+            CancelAutoWalk();
+            if (!_inFlightIntentRequestId.HasValue) OpenWardDismissal(snap, ward);
             return;
         }
 

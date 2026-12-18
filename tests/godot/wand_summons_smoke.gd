@@ -50,15 +50,7 @@ func _run() -> void:
 			if not page.get("IsAimingMode"):
 				_fail("Missing earth wand aiming.")
 				return
-			var canvas := page.find_child("DungeonCanvas", true, false) as Control
-			var pos := canvas.get_global_rect().get_center() - Vector2.ONE * 16 * int(canvas.get("TileZoom"))
-			for pressed in [true, false]:
-				var event := InputEventMouseButton.new()
-				event.button_index = MOUSE_BUTTON_LEFT
-				event.position = pos
-				event.global_position = pos
-				event.pressed = pressed
-				root.push_input(event, true)
+			_click_summon_cell(page)
 			if not await _settled(page, turn):
 				return
 	if page.get("LiveVisibleMobCount") < 1:
@@ -76,6 +68,35 @@ func _run() -> void:
 	if not page or page.get("LiveVisibleMobCount") < 1:
 		_fail("No visible summon after resume.")
 		return
+	if kind == "ward":
+		if results[0].cell != 868 or saved.dungeon.hero.cell != 908:
+			_fail("Expected adjacent ward.")
+			return
+		var turn := int(page.get("LiveTurnCount"))
+		var visible := int(page.get("LiveVisibleMobCount"))
+		for confirm in [false, true]:
+			_click_summon_cell(page)
+			await _wait_frames(6)
+			var key := "ConfirmDismissWard" if confirm else "CancelDismissWard"
+			var button := _find_button(page, key)
+			if not button or not _check_in_bounds(button, key):
+				_fail("Missing ward dismissal choice.")
+				return
+			if not confirm:
+				await _capture_save("ward-dismiss")
+			await _click_control(button)
+			await _wait_frames(6)
+			if not await _settled(page, turn):
+				return
+			if page.find_child("WardDismissal", true, false) or page.get("LiveVisibleMobCount") != visible - int(confirm):
+				_fail("Dismissal did not apply exactly once.")
+				return
+		if not await _save_slot(page):
+			return
+		var after: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slot))
+		if after.dungeon.floors[0].mobs.any(func(m): return m.kindId == "ward"):
+			_fail("Dismissed ward remained in save.")
+			return
 	print("WAND SUMMONS SMOKE PASS: ", kind, " visible, saved, resumed.")
 	quit(0)
 
@@ -88,3 +109,15 @@ func _replace_record(raw: String, key: String, value: Dictionary) -> String:
 	var start := raw.rfind("{", anchor)
 	var end := raw.find("}", anchor)
 	return raw.left(start) + JSON.stringify(value) + raw.substr(end + 1)
+
+
+func _click_summon_cell(page: Node) -> void:
+	var canvas := page.find_child("DungeonCanvas", true, false) as Control
+	var pos := canvas.get_global_rect().get_center() - Vector2.ONE * 16 * int(canvas.get("TileZoom"))
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = pos
+		event.global_position = pos
+		event.pressed = pressed
+		root.push_input(event, true)

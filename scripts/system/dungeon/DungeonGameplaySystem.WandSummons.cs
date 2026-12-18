@@ -158,7 +158,7 @@ public sealed partial class DungeonGameplaySystem
         var state = mob.Summon!;
         if (mob.Kind == MobKind.Lotus)
         {
-            if (--mob.Hp <= 0) Dismiss();
+            if (--mob.Hp <= 0) DismissSummon(runId, floor, actors, mob);
             return 1;
         }
         if (BuffRules.IsParalyzed(mob.Buffs)) return 1;
@@ -173,7 +173,7 @@ public sealed partial class DungeonGameplaySystem
         {
             if (target != null) return RunAllyTurn(runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback, target);
             GiveRockArmor(hero, state.Level, mob.Hp);
-            Dismiss();
+            DismissSummon(runId, floor, actors, mob);
             return 1;
         }
         if (target == null) return 1;
@@ -189,18 +189,18 @@ public sealed partial class DungeonGameplaySystem
         if (state.Tier <= 3)
         {
             mob.Summon = state with { Shots = state.Shots + 1 };
-            if (state.Shots + 1 >= 2 * state.Tier - 1) Dismiss();
+            if (state.Shots + 1 >= 2 * state.Tier - 1) DismissSummon(runId, floor, actors, mob);
         }
-        else if ((mob.Hp -= state.Tier + 1) <= 0) Dismiss();
+        else if ((mob.Hp -= state.Tier + 1) <= 0) DismissSummon(runId, floor, actors, mob);
         return 1;
+    }
 
-        void Dismiss()
-        {
-            foreach (var missile in mob.StuckMissiles) PlaceLooseItem(floor, missile, mob.Cell);
-            mob.StuckMissiles.Clear();
-            mob.Hp = 0;
-            actors.RemoveActor(runId, mob.ActorId);
-            floor.Mobs.Remove(mob.ActorId);
-        }
+    private static void DismissSummon(RunId runId, FloorRuntimeState floor, ActorModel actors, MobState mob)
+    {
+        foreach (var missile in mob.StuckMissiles) PlaceLooseItem(floor, missile, mob.Cell);
+        mob.StuckMissiles.Clear();
+        mob.Hp = 0;
+        actors.RemoveActor(runId, mob.ActorId);
+        floor.Mobs.Remove(mob.ActorId);
     }
 }

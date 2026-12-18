@@ -26,7 +26,7 @@ public enum HeroIntentKind
     Rest = 17,
     Attack = 18,
     TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
-    WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect, ImbueStaff
+    WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect, ImbueStaff, DismissWard
 }
 
 public enum QuickItemKind
@@ -80,6 +80,8 @@ public sealed record HeroIntent(
         new(HeroIntentKind.AffixSeal, ItemId: source, TargetItemId: armorId, GlyphChoice: choice);
     public static HeroIntent Step(int dx, int dy) => new(HeroIntentKind.StepOrAttack, DeltaX: dx, DeltaY: dy);
     public static HeroIntent MoveTo(int cell) => new(HeroIntentKind.MoveToCell, TargetCell: cell);
+    public static HeroIntent DismissWard(ActorId actor, int cell) =>
+        new(HeroIntentKind.DismissWard, TargetCell: cell, TargetActor: actor);
     public static HeroIntent Attack(ActorId actor, int cell) =>
         new(HeroIntentKind.Attack, TargetCell: cell, TargetActor: actor);
     public static HeroIntent Rest() => new(HeroIntentKind.Rest);

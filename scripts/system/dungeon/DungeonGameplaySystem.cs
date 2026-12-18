@@ -454,6 +454,15 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             case HeroIntentKind.Shoot:
                 return ExecuteProjectile(runId, dungeon, floor, hero, actors, simulation, rng, intent, feedback);
 
+            case HeroIntentKind.DismissWard:
+                if (!floor.Mobs.TryGetValue(intent.TargetActor, out var ward) || ward.Kind != MobKind.Ward
+                    || !ward.IsAlive || ward.Cell != intent.TargetCell || !floor.Visibility.IsVisible(ward.Cell))
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "哨卫已不在这里。");
+                DismissSummon(runId, floor, actors, ward);
+                dungeon.AppendLog(runId, "你遣散了哨卫。");
+                dungeon.TouchMutation(runId);
+                return (true, 0f, false, null, null);
+
             case HeroIntentKind.ImbueStaff:
                 if (!hero.Belongings.TryImbueStaff(intent.ItemId, intent.TargetItemId, rng))
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择持有的魔杖和背包中的法杖。");

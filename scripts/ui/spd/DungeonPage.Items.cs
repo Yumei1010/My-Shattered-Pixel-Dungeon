@@ -166,6 +166,31 @@ public partial class DungeonPage
         }
     }
 
+    private void AddWandChoice(SpdChromeWindow modal, DungeonViewSnapshot snapshot, string key, string text, Action? select)
+    {
+        var button = SpdUiAtlas.CreateStyledButton(text, null, SpdChromeType.GreyButtonTr, fontSize: 16, chromeScale: 2);
+        button.Name = key;
+        button.CustomMinimumSize = new Vector2(0, 44);
+        button.Pressed += () =>
+        {
+            if (modal.IsQueuedForDeletion()) return;
+            modal.Close();
+            if (ReferenceEquals(_latestSnapshot, snapshot)) select?.Invoke();
+        };
+        modal.Body.AddChild(button);
+    }
+
+    private void OpenWardDismissal(DungeonViewSnapshot snapshot, MobSnapshot ward)
+    {
+        var modal = SpdChromeWindow.Create("遣散哨卫？", SpdIconType.Info, width: 440, maxHeight: 260);
+        modal.Name = "WardDismissal";
+        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel($"将释放 {ward.WardTier} 点哨卫能量，不消耗回合。", 16, SpdUiAtlas.BodyWhite));
+        AddWandChoice(modal, snapshot, "ConfirmDismissWard", "遣散", () =>
+            DispatchHeroIntent(HeroIntent.DismissWard(ward.ActorId, ward.Cell)));
+        AddWandChoice(modal, snapshot, "CancelDismissWard", "取消", null);
+        AddChild(modal);
+    }
+
     private void OpenStaffPicker(ItemSnapshot staff, ItemSnapshot? source = null)
     {
         if (_latestSnapshot is not { } snapshot) return;
@@ -179,25 +204,11 @@ public partial class DungeonPage
             label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             modal.Body.AddChild(label);
         }
-        void Choice(string key, string text, Action select)
-        {
-            var button = SpdUiAtlas.CreateStyledButton(text, null, SpdChromeType.GreyButtonTr, fontSize: 16, chromeScale: 2);
-            button.Name = key;
-            button.CustomMinimumSize = new Vector2(0, 44);
-            button.Pressed += () =>
-            {
-                if (modal.IsQueuedForDeletion()) return;
-                modal.Close();
-                if (ReferenceEquals(_latestSnapshot, snapshot)) select();
-            };
-            modal.Body.AddChild(button);
-        }
-
         if (source == null)
         {
             Hint($"将法杖注入{staff.DisplayNameZh}。");
             foreach (var wand in snapshot.Hero.Backpack.Where(i => i.Category == ItemCategory.Wand))
-                Choice($"ImbueSource{wand.ItemId}", wand.DisplayNameZh, () => OpenStaffPicker(staff, wand));
+                AddWandChoice(modal, snapshot, $"ImbueSource{wand.ItemId}", wand.DisplayNameZh, () => OpenStaffPicker(staff, wand));
             if (modal.Body.GetChildCount() == 1) Hint("背包中没有可用的法杖。");
         }
         else
@@ -207,8 +218,8 @@ public partial class DungeonPage
                 Hint($"注魔后的等级为 +{WandAndRingRules.ImbuedLevel(staff.Level, source.Level)}。");
             if (source.Cursed || !source.Identified)
                 Hint(source.Cursed ? "魔杖也会受到诅咒。" : "未鉴定的法杖可能使魔杖受到诅咒。");
-            Choice("ConfirmImbue", "确认注魔", () => DispatchHeroIntent(HeroIntent.Imbue(staff.ItemId, source.ItemId)));
-            Choice("CancelImbue", "取消", () => { });
+            AddWandChoice(modal, snapshot, "ConfirmImbue", "确认注魔", () => DispatchHeroIntent(HeroIntent.Imbue(staff.ItemId, source.ItemId)));
+            AddWandChoice(modal, snapshot, "CancelImbue", "取消", null);
         }
         AddChild(modal);
     }
