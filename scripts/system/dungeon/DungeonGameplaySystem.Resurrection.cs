@@ -122,7 +122,8 @@ public sealed partial class DungeonGameplaySystem
         hero.DeferredAt = 0;
         hero.Warrior = hero.Warrior with { Shield = 0, InitialShield = 0, Barrier = 0, Decay = 0, ExternalBarrier = false };
         hero.Hunger.Level = 0;
-        if (heap.Items.Any(i => i.DefinitionId == RingMight)) hero.UpdateMaxHpForRingsAndLevel(false);
+        if (heap.Items.Any(i => i.DefinitionId == RingMight) || WandAndRingRules.HasEquippedRing(bag, RingMight))
+            hero.UpdateMaxHpForRingsAndLevel(false);
         hero.Hp = hero.MaxHp;
         hero.Cell = destination;
         BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Invisibility, 3);

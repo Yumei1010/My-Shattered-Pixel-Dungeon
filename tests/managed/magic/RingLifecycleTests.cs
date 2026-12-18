@@ -59,6 +59,28 @@ public sealed class RingLifecycleTests : EquipmentCommandFixture
         });
     }
 
+    [Theory]
+    [InlineData(false, 21)]
+    [InlineData(true, 18)]
+    public async Task ResurrectionRestoresKeptMightAfterDispel(bool cursed, int hp)
+    {
+        var ring = await Equip(RingMight, 0, cursed: cursed);
+        Give(Ankh);
+        await Act(HeroIntent.UseItem(Give(ScrollAntiMagic).ItemId));
+        Assert.True(Hero.MagicImmune);
+        Assert.Equal(20, Hero.MaxHp);
+        Hero.Hp = 1;
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Bleeding, 15);
+        await Act(HeroIntent.Wait());
+        Assert.True(Hero.PendingResurrection);
+        await Act(HeroIntent.Resurrect(ring.ItemId));
+        Assert.False(Hero.MagicImmune);
+        Assert.Equal((hp, hp), (Hero.Hp, Hero.MaxHp));
+        await Resume();
+        Assert.Equal(ring.ItemId, Bag.EquippedRing1!.ItemId);
+        Assert.Equal((hp, hp), (Hero.Hp, Hero.MaxHp));
+    }
+
     public static TheoryData<string> Rings => new()
     {
         RingAccuracy, RingArcana, RingElements, RingEnergy, RingEvasion, RingForce,
