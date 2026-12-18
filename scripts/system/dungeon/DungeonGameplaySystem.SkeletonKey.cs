@@ -26,7 +26,7 @@ public sealed partial class DungeonGameplaySystem
         ActorModel actors, SimulationModel simulation, IRandomStream rng, ItemInstance key, int cell,
         List<DungeonFeedbackEvent> feedback)
     {
-        if (cell == hero.Cell || !floor.Visibility.IsVisited(cell) && !floor.Visibility.IsMapped(cell)) return null;
+        if (!floor.Size.IsInteriorCell(cell) || cell == hero.Cell || !floor.Visibility.IsVisited(cell) && !floor.Visibility.IsMapped(cell)) return null;
         if (floor.Size.AreAdjacent(hero.Cell, cell))
         {
             var terrain = floor.Terrain[cell];

@@ -8,7 +8,7 @@ using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
 
 namespace MyShatteredPixelDungeon.scripts.world.items;
 
-public static class ArtifactRules
+public static partial class ArtifactRules
 {
     private static ItemDefinition Relic(string id, string name, string description, int index, int width, int height) =>
         new(id, name, name, description, ItemCategory.Artifact, false, false, id is HolyTome or CloakOfShadows, 0,
@@ -97,6 +97,14 @@ public static class ArtifactRules
         ((int)MathF.Ceiling(3 + 2.5f * level * level), (int)(7 + 3.5f * level * level));
 
     public static bool CanStore(string id) => ItemCatalog.TryGet(id, out var def) && def.Category == ItemCategory.Food && id != Blandfruit;
+
+    internal static int FoodValue(string id) => FoodRules.Energy(id) + (id switch
+    {
+        Pasty or PhantomMeat or LunarFish or ChocolateAmulet or EasterEgg or RainbowPotion or ShatteredCake or
+            PumpkinPie or VanillaCake or CandyCane or SparklingPotion => 150,
+        MeatPie => 300,
+        _ => 0
+    });
 
     public static int RootCost(string? seed) => seed switch
     {

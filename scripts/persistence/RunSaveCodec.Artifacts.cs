@@ -68,7 +68,8 @@ public static partial class RunSaveCodec
             if (!seen.Add(id) || !bag.CanClaimArtifact(id, instanceId) || owned && !bag.ArtifactIds.ContainsKey(id)) return false;
             var worn = bag.Artifact(id);
             if (worn == null && (state.Active || state.Timer != 0 || state.Warning || !state.Awareness.IsDefaultOrEmpty)) return false;
-            if (!state.DelayedPresses.IsDefaultOrEmpty && state.DelayedPresses.Any(c => !current.Size.IsInteriorCell(c))) return false;
+            if (!state.DelayedPresses.IsDefaultOrEmpty && (state.DelayedPresses.Any(c => !current.Size.IsInteriorCell(c)) ||
+                state.DelayedPresses.Distinct().Count() != state.DelayedPresses.Length)) return false;
             if (!state.Awareness.IsDefaultOrEmpty && state.Awareness.Any(a => a == null || a.Actor < 0 || a.Turns is < 1 or > 25 ||
                 !floors.Any(f => f.Depth == a.Depth && f.Size.IsInteriorCell(a.Cell)))) return false;
             return true;

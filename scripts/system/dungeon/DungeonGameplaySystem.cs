@@ -192,6 +192,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 scope.EnterStage("execute_hero_intent");
 
                 var attacks = new AttackGate(context.RunId, simModel, presentAttack, cancellationToken);
+                var frozen = FrozenHourglass(hero);
                 var forcedWait = !hero.PendingResurrection && BuffRules.IsParalyzed(hero.Buffs);
                 var (accepted, timeCost, floorChanged, rejectReason, rejectMessage) = forcedWait
                     ? (true, 1f, false, null, null)
@@ -218,6 +219,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                             dungeonModel, actorModel, simModel, randomModel, feedback, teleport: true).FloorChanged;
                 }
                 WarriorRules.Guard(hero);
+                if (!floorChanged)
+                    SettleFreeze(context.RunId, dungeonModel, hero, actorModel, simModel, rng, feedback, frozen, ref timeCost);
                 if (!floorChanged && timeCost > 0f && BuffRules.GetBuff(hero.Buffs, BuffKind.TimeBubble) is { } bubble)
                 {
                     float cost = BuffRules.HasBuff(hero.Buffs, BuffKind.Slow) ? timeCost * 2 : timeCost;
@@ -284,14 +287,17 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         // 换层在临时对象上装配，提交前失败仍可继续原局。
         var kind = intent.Kind;
+        if (hero.ToolkitId != 0 && (kind != HeroIntentKind.UseArtifact || intent.ItemId != hero.ToolkitId ||
+            intent.Action != ArtifactAction.CloseBrew))
+            return (false, 0, false, RunReasonCodes.InvalidTarget, "请先关闭炼金工具箱。");
         if (hero.PendingResurrection || kind == HeroIntentKind.Resurrect)
             return ResolveResurrection(runId, dungeon, floor, hero, actors, simulation, randomModel, intent, rng);
         if (hero.PendingScroll != null || kind == HeroIntentKind.ResolveScroll)
         {
             if (hero.PendingScroll is not { } pending || kind != HeroIntentKind.ResolveScroll || intent.ItemId != pending.ItemId)
                 return (false, 0, false, RunReasonCodes.InvalidTarget, "卷轴选择已失效或尚未完成。");
-            return scope.ExecuteInPlace(() => ExecuteReadScroll(runId, dungeon, floor, hero, actors, simulation, rng,
-                pending.DefinitionId, intent, feedback));
+            return ResolvePendingScroll(scope, runId, dungeon, floor, hero, actors, simulation, randomModel, rng,
+                pending, intent, feedback);
         }
         if (hero.PendingPotion != null || kind == HeroIntentKind.ResolvePotion)
         {
@@ -301,6 +307,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
         if (kind == HeroIntentKind.UseItem && floor.Depth > 1 && !floor.IsLocked
             && hero.Belongings.FindInBackpack(intent.ItemId)?.DefinitionId == ItemDefinitionId.ScrollPassage
+            && hero.Belongings.Artifact(ItemDefinitionId.UnstableSpellbook) is not { Cursed: true }
             && CanRead(hero) && NoScrollTarget(intent))
         {
             var result = TransitionToDepth(scope, runId, 1, true, dungeon, actors, simulation, randomModel, feedback);
@@ -389,6 +396,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
             case HeroIntentKind.WaitTurn:
                 hero.JustMovedThroughDoor = false;
+                if (ChestInterference(hero, floor, hero.Cell, rng)) return (true, 2f, false, null, null);
                 TryOpenHeapAtCell(runId, dungeon, floor, hero, actors, simulation, hero.Cell, rng, feedback);
                 TryPickupAtCell(runId, dungeon, floor, hero, hero.Cell, feedback);
                 return (true, 1.0f, false, null, null);
@@ -403,6 +411,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
             case HeroIntentKind.EquipItem:
                 return ExecuteEquipItem(runId, dungeon, hero, intent.ItemId, feedback);
+
+            case HeroIntentKind.UseArtifact:
+            case HeroIntentKind.UnequipArtifact:
+                return ExecuteArtifact(runId, dungeon, hero, floor, actors, simulation, rng, intent, feedback);
 
             case HeroIntentKind.UnequipWeapon:
                 return ExecuteUnequip(runId, dungeon, hero, isArmor: false, feedback);
@@ -656,7 +668,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
 
             var equippedWeapon = hero.EquippedWeapon;
-            var wasInvisible = BuffRules.HasBuff(hero.Buffs, BuffKind.Invisibility);
+            var wasInvisible = HeroInvisible(hero);
             var canSurprise = EquipmentRules.CanWeaponSurpriseAttack(equippedWeapon?.Definition, equippedWeapon?.EquipmentLevel ?? 0, hero.EffectiveStrength);
             var isSurprise = canSurprise
                              && (wasInvisible
@@ -670,7 +682,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (!targetMob.IsAlive || targetMob.Cell != targetCell ||
                     floor.Mobs.GetValueOrDefault(targetMob.ActorId) != targetMob) return false;
                 ResolveHeroAttack(runId, dungeon, floor, hero, targetMob, actors, simulation, rng, isSurprise, wasInvisible, feedback);
-                BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+                DispelStealth(hero);
                 EndTimeBubble(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
                 return targetMob.IsAlive || !WarriorRules.Momentum(hero, rng);
             });
@@ -684,11 +696,15 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         // 2. 地形通行性校验与特殊门/路障交互（锁门、水晶门、封印出口、木质路障）
         var terrain = floor.Terrain[targetCell];
+        if (terrain is TerrainType.LockedDoor or TerrainType.CrystalDoor &&
+            KeyInterference(hero, floor, terrain == TerrainType.LockedDoor ? KeyKind.Iron : KeyKind.Crystal, rng))
+            return (true, 2f, false, null, null);
         if (terrain == TerrainType.LockedDoor)
         {
             if (hero.KeyRing.TryConsumeKey(floor.Depth, KeyKind.Iron))
             {
                 floor.SetTerrain(targetCell, TerrainType.Door);
+                TrimExcessKeys(floor, hero);
                 dungeon.AppendLog(runId, "你用本层的 _铁钥匙_ 解锁了房门。");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, targetCell, targetCell, 0, "门已解锁"));
                 dungeon.TouchMutation(runId);
@@ -701,6 +717,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (hero.KeyRing.TryConsumeKey(floor.Depth, KeyKind.Crystal))
             {
                 floor.SetTerrain(targetCell, TerrainType.Empty);
+                TrimExcessKeys(floor, hero);
                 dungeon.AppendLog(runId, "你用本层的 _水晶钥匙_ 开启了水晶门。");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, targetCell, targetCell, 0, "水晶门开"));
                 dungeon.TouchMutation(runId);
@@ -770,7 +787,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             floor.SetTerrain(targetCell, TerrainType.FurrowedGrass);
             ArmorGlyphEffects.Trample(hero);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.GrassTrampled, targetCell, targetCell));
-            if (rng.NextInt(5) == 0)
+            if (hero.Belongings.Artifact(ItemDefinitionId.SandalsOfNature) is { } sandals)
+                TrampleWithSandals(runId, dungeon, floor, hero, sandals, targetCell, rng);
+            else if (rng.NextInt(5) == 0)
             {
                 AddToGroundHeap(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
                     ItemDefinitionId.Dewdrop, 1, 0, true, false), targetCell);
@@ -790,7 +809,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
         }
 
-        TryOpenHeapAtCell(runId, dungeon, floor, hero, actors, simulation, targetCell, rng, feedback);
+        bool interrupted = ChestInterference(hero, floor, targetCell, rng);
+        if (!interrupted) TryOpenHeapAtCell(runId, dungeon, floor, hero, actors, simulation, targetCell, rng, feedback);
         TryPickupAtCell(runId, dungeon, floor, hero, targetCell, feedback);
         if (!BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))
         {
@@ -810,7 +830,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         dungeon.TouchMutation(runId);
-        return (true, HeroMovementTime(floor, hero, simulation.Now), false, null, null);
+        return (true, interrupted ? 2f : HeroMovementTime(floor, hero, simulation.Now), false, null, null);
     }
 
     private float HeroMovementTime(FloorRuntimeState floor, HeroState hero, float now)
@@ -1022,6 +1042,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             mob.StuckMissiles.Clear();
         }
 
+        if (mob.Kind == MobKind.GhostHero && hero.Belongings.EnumerateAllOwned()
+            .FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.DriedRose) is { } rose)
+            rose.PartialCharge = 0;
         if (wasAlly && mob.Kind != MobKind.Statue) return;
         // 普鼠没有基础掉落，但 Mob.rollToDropLoot 仍在升级前比较一次概率。
         if (mob.Kind == MobKind.Rat && hero.Level <= mob.MaxExpLevel + 2) rng.NextFloat();
@@ -1096,6 +1119,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return;
         }
 
+        if (mob.Theft == 2) return;
         // 食人鱼必掉神秘生肉；拟态怪掉落全部携带战利品。
         if (mob.Kind == MobKind.Piranha)
         {
@@ -1197,6 +1221,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 WandAndRingRules.GainWandExperience(item, amount / (float)threshold);
         }
         AdvanceRingPassiveIdentification(runId, dungeon, hero, amount, threshold, feedback);
+        if (!hero.MagicImmune) ArtifactRules.GainExperience(hero.Belongings, amount / (float)threshold);
         while (hero.Exp >= CombatRules.MaxExpForLevel(hero.Level))
         {
             if (hero.Level >= 30)
@@ -1260,7 +1285,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         // 原版搜索在 2 回合耗时之外额外增加 4 点饥饿度（总计 6 点）。
-        var hungerRes = BuffRules.AffectHunger(hero.Hunger, -HeroHungerState.SearchExtraHunger, hero.MaxHp, hero.Buffs);
+        var extra = SearchWithTalisman(hero, foundDoors, foundTraps);
+        var hungerRes = BuffRules.AffectHunger(hero.Hunger, -extra, hero.MaxHp, hero.Buffs);
         ApplyHungerTickOutcome(runId, dungeon, hero, hungerRes, feedback);
     }
 
@@ -1564,12 +1590,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.PrismaticGuard, guard.Hp);
             dungeon.CurrentFloor.Mobs.Remove(guard.ActorId);
         }
+        MoveGhostToFloor(dungeon.CurrentFloor, targetFloor, arrival, simulation.Now);
         dungeon.SetCurrentDepth(runId, targetDepth);
         hero.RootArmor = 0;
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Sungrass);
         hero.Cell = arrival;
         hero.JustMovedThroughDoor = false;
         targetFloor.Visibility.ApplyCurrentFov(visible.AsSpan());
+        UpdateTalisman(targetFloor, hero);
         RebuildActorScheduleForCurrentFloor(runId, simulation, actors, dungeon);
 
         if (pending is { Count: > 0 })
@@ -1748,6 +1776,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             // 本次行动新触发的麻痹先随快照展示，下一次输入才进入强制等待。
             var paralyzed = BuffRules.IsParalyzed(hero.Buffs);
             if (hero.PendingResurrection) return;
+            if (hero.Belongings.Artifact(ItemDefinitionId.TimekeepersHourglass) is { Cursed: true } && rng.NextInt(10) == 0)
+            {
+                SpendHeroTime(1);
+                continue;
+            }
             if (resting)
             {
                 RecomputeHeroFov(floor, hero);
@@ -1820,11 +1853,15 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
             // 自然生命回复（饿晕状态下停止回复）
             if (!floor.IsLocked) WeaponModifierRules.RepairCrystals(hero.Belongings);
-            var regen = BuffRules.TickNaturalRegenOneTurn(hero.Hunger, hero.Hp, hero.MaxHp);
+            var regen = BuffRules.TickNaturalRegenOneTurn(hero.Hunger, hero.Hp, hero.MaxHp,
+                ArtifactRules.RegenerationDelay(hero.Belongings, hero.MagicImmune));
             if (regen > 0)
                 hero.Hp += regen;
 
             if (!hero.MagicImmune) TickWandRechargesOneTurn(hero, !floor.IsLocked);
+            TickArtifacts(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
+            TickTimeArtifacts(hero);
+            TickKeyWalls(floor);
 
             // 饥饿度与饿晕扣血（Boss 封锁楼层期间按原版 LockedFloor 暂停饥饿消耗）
             if (!floor.IsLocked && !hero.InStasis && !BuffRules.HasBuff(hero.Buffs, BuffKind.WellFed)
@@ -2086,6 +2123,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 Hit();
         }
 
+        if (mob.Kind == MobKind.GhostHero)
+            return RunGhostTurn(runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback);
         if (mob.Summon != null)
             return RunSummon(runId, dungeon, floor, hero, mob, actors, simulation, sees, rng, feedback);
 
@@ -2185,7 +2224,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (mob.AiState == MobAiState.Hunting && mob.TargetCell >= 0 && mob.TargetCell != hero.Cell
             && TryAttackMirror(runId, dungeon, floor, hero, mob, actors, rng, feedback)) return 1f;
 
-        var heroInvisible = hero.InStasis || BuffRules.HasBuff(hero.Buffs, BuffKind.Invisibility);
+        var heroInvisible = hero.InStasis || HeroInvisible(hero);
         var distToHero = ChebyshevDistance(floor.Size, mob.Cell, hero.Cell);
         var canSeeHero = mob.PotCell == -1 || !heroInvisible && sees(mob, hero.Cell);
 
@@ -2616,6 +2655,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (HeroKeyRingState.TryFromDefinitionId(item.DefinitionId, out var keyKind))
             {
                 hero.KeyRing.AddKey(floor.Depth, keyKind, item.Quantity);
+                TrimExcessKeys(floor, hero);
                 var keyName = ItemCatalog.Get(item.DefinitionId).NameZh;
                 dungeon.AppendLog(runId, $"拾取了本层的 _{keyName}_（已挂入钥匙环，不占背包）。");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, keyName));
@@ -2625,6 +2665,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
             switch (item.DefinitionId)
             {
+                case ItemDefinitionId.RosePetal:
+                case ItemDefinitionId.HourglassSandBag:
+                    if (!CollectArtifactMaterial(hero, floor, item.DefinitionId)) break;
+                    floor.Items.RemoveAt(i);
+                    feedback.Add(new(DungeonFeedbackKind.ItemPickedUp, cell, cell, 1, ItemCatalog.Get(item.DefinitionId).NameZh));
+                    break;
                 case ItemDefinitionId.Gold:
                     hero.Gold += item.Quantity;
                     dungeon.AppendLog(runId, $"拾取了 _{item.Quantity}_ 枚金币。");
@@ -2804,8 +2850,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         simulation.SetClockAndActor(runId, now, hero.ActorId, SimulationPhase.AwaitingInput);
     }
 
-    private static void RecomputeHeroFov(FloorRuntimeState floor, HeroState hero) =>
+    private static void RecomputeHeroFov(FloorRuntimeState floor, HeroState hero)
+    {
         floor.Visibility.ApplyCurrentFov(ComputeHeroFov(floor, hero, hero.Cell).AsSpan());
+        UpdateTalisman(floor, hero);
+    }
 
     private static System.Collections.Immutable.ImmutableArray<bool> ComputeHeroFov(
         FloorRuntimeState floor, HeroState hero, int cell)
