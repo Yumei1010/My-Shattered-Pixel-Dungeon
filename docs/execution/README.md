@@ -2,6 +2,12 @@
 
 ## 当前交接
 
+2026-12-18 · dev · Codex 已完成 [P3-03 消耗品与环境交付](submissions/P3-03.md)，Submitted，待独立验收。起点 72b0911，接续 d65800d，c33745a 记录收尾授权，dc9e6ab 接入炸弹、露水、蜜蜂、重生和续局，3c58918 接入桌面与验证。未改楼层生成规则。清单 127/127 主条目有[开发用例](P3-03-progress.md)。最终 Debug 全量 1742、Release 专项 646、收尾 45 项、20 组实验室样本、3 项基础冒烟和 6 组无头及 6 组窗口交互通过。退出有既有容器清理警告。
+
+下一步由未参与实现的验收者按 3c58918 复跑 P3-03-A/B，重点核对选择取消、连锁、跨层存读和两类重生。JVM 时序与随机流、全部生态联动、完整制作链和正式生成未验。交付不解锁后继包。未推送。保留接手前 docs/execution/implementation-status.md 中 P1-02 两行、docs/execution/submissions/P1-03.md、docs/acceptance/reports/P1-02.md、scripts/world/generation/FloorCreation.cs.uid 与 SewerFloorPlan.cs.uid。
+
+### 前次交接 · P3-03 符石
+
 2026-12-18 · dev · Codex 从 28fc943 继续实现与自测 [P3-03 消耗品与环境](../work-packages/phases/p3.md#p3-03)。d5b95b6 限定本批 U 及 Sheep 枚举范围，48226bb 接入十二种符石、爆炸、羊群、存读与托管验证，b60fe68 接入桌面入口、选择、取消和绵羊显示。S 限本包，U 按批次授权。[开发证据](P3-03-progress.md)记录 Debug 全量 1697、Release 专项 602、24 组实验室样本、三项基础冒烟及五类符石无头和窗口验证。均符合预期，退出仍有容器清理警告。
 
 P3-03 Ready（执行中），累计 107/127，尚未交付或独立验收。下一批核对 12 种炸弹，复用现有爆炸范围、地面保护和药瓶连锁，补引信及炸弹连锁。其后尚有 8 条其他消耗品。未改楼层生成规则，保留接手前 P1-02 报告和台账、P1-03 补充及 FloorCreation、SewerFloorPlan 两份 uid。未推送。
