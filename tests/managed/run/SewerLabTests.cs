@@ -160,11 +160,67 @@ public sealed class SewerLabTests
     [InlineData(5)]
     public async Task A_AllMappedItemsRoundTrip(int depth)
     {
-        Assert.Equal(252, ItemCatalog.All.Count);
+        Assert.Equal(270, ItemCatalog.All.Count);
         foreach (var def in ItemCatalog.All.OrderBy(d => d.Id))
         {
             var result = await Replay(new(Seed, depth, Id: def.Id, Placement: "ground"));
             Assert.Contains(result.Snapshot.KnownItems, i => i.ItemId == result.Item && i.DefinitionId == def.Id);
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task P306_PairedBeforeGeneration(int level)
+    {
+        var plan = new SewerCase(301004, 2, Action: "none");
+        var control = await Replay(plan);
+        var ids = ItemCatalog.All.Where(d => d.Category == ItemCategory.Trinket).Select(d => d.Id).ToArray();
+        Assert.Equal(17, ids.Length);
+        foreach (var id in ids)
+        {
+            var result = await Replay(plan with { Placement = "before", Id = id, Level = level });
+            var actual = result.Snapshot;
+            var item = Assert.Single(actual.Hero.Backpack, i => i.ItemId == result.Item);
+            Assert.Equal((id, level, false), (item.DefinitionId, item.Level, item.Upgradable));
+            Assert.Equal(control.Snapshot.FloorSeed, actual.FloorSeed);
+            Assert.Equal(control.Snapshot.TurnCount, actual.TurnCount);
+            Assert.Equal(control.Random, result.Random);
+            if (id is not (ItemDefinitionId.MossyClump or ItemDefinitionId.TrapMechanism or ItemDefinitionId.RatSkull
+                or ItemDefinitionId.CrackedSpyglass or ItemDefinitionId.ExoticCrystals or ItemDefinitionId.MimicTooth))
+            {
+                Assert.Equal(control.Snapshot.Terrain.ToArray(), actual.Terrain.ToArray());
+                if (id != ItemDefinitionId.EyeOfNewt)
+                    Assert.Equal(control.Snapshot.Visible.ToArray(), actual.Visible.ToArray());
+            }
+        }
+    }
+
+    [Fact]
+    public async Task P306_CatalogAndGroundActions()
+    {
+        using var stream = typeof(SewerCase).Assembly.GetManifestResourceStream("SewerLab.Catalog");
+        using var doc = JsonDocument.Parse(stream!);
+        var ids = doc.RootElement.GetProperty("playable_entries").EnumerateArray()
+            .Where(e => e.GetProperty("p3_owner").GetString() == "P3-06")
+            .Select(e => e.GetProperty("id").GetString()!).Order().ToArray();
+        Assert.Equal(18, ids.Length);
+        Assert.Equal(ids, ItemCatalog.All.Where(d => d.Category is ItemCategory.Trinket or ItemCategory.Catalyst)
+            .Select(d => d.Id).Order());
+        foreach (var id in ids)
+        {
+            var plan = new SewerCase(301004, 2, Id: id, Placement: "before", Terrain: TerrainType.Empty,
+                Level: id == ItemDefinitionId.TrinketCatalyst ? 0 : 3);
+            foreach (string action in new[] { "throw", "drop" })
+            {
+                var result = await Replay(plan with { Action = action });
+                Assert.True(result.Action!.TimeConsumed, $"{id} {action}");
+                Assert.Contains(result.Snapshot.KnownItems, i => i.ItemId == result.Item && i.DefinitionId == id &&
+                    i.Cell == (action == "drop" ? result.Snapshot.Hero.Cell : result.Target));
+            }
+            await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(plan with { Level = plan.Level + 1 }));
         }
     }
 
@@ -331,7 +387,7 @@ public sealed class SewerLabTests
         var prior = Cases();
         var plan = new SewerCase(Seed, 1);
         Assert.Throws<JsonException>(() => SewerCase.Parse("""{"seed":1,"depth":1,"garbage":2}"""));
-        await Assert.ThrowsAsync<NotSupportedException>(() => SewerLab.ReplayAsync(plan with { Id = "chaotic_censer" }));
+        await Assert.ThrowsAsync<NotSupportedException>(() => SewerLab.ReplayAsync(plan with { Id = "alchemy_page" }));
         foreach (var bad in new[] { plan with { Depth = 6 }, plan with { Holder = "unknown" },
             plan with { HeroLevel = 31 }, plan with { Id = "missing" }, plan with { Id = "armor_plate", Quantity = 2 },
             plan with { Holder = "rogue", Id = "cloak_of_shadows", Placement = "ground", Action = "none" },

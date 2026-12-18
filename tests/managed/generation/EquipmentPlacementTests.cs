@@ -28,7 +28,8 @@ public sealed class EquipmentPlacementTests
             text.Append(JsonSerializer.Serialize(new
             {
                 f.Depth, f.EntranceCell, f.ExitCell, f.Terrain, f.TileVariance, f.Rooms,
-                Items = f.GroundItems.Select(Item),
+                // 触媒为 P3-06 追加投放，旧有物品的内容和位置仍按原指纹核验。
+                Items = f.GroundItems.Where(i => i.ResolvedDefinitionId != ItemDefinitionId.TrinketCatalyst).Select(Item),
                 Mobs = f.MobSpawns.Select(m => new { m.Cell, m.Kind, m.DepthScale, m.HiddenMimic, m.IsPassiveNpc,
                     Loot = m.CarriedLoot.IsDefault ? null : m.CarriedLoot.Select(Item) }),
                 Heaps = f.HeapSpawns.IsDefault ? null : f.HeapSpawns.Select(h => new { h.Cell, h.Kind, Loot = h.Items.Select(Item) }),
