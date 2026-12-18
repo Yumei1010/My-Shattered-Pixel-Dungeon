@@ -217,6 +217,8 @@ P3-02 [硬化、注能、精通](../scripts/world/items/EquipmentBonuses.cs)、[
 
 ## P3-03 消耗品与环境
 
+R1 [同格物品与火冻结算](../scripts/system/dungeon/DungeonGameplaySystem.Environment.cs)及[爆炸](../scripts/system/dungeon/DungeonGameplaySystem.Explosions.cs)对照下列固定版本 `items/Heap.java` 的 drop、burn、freeze 和 explode。采用列表尾端为堆顶，存档保留列表顺序。
+
 [炸弹与杂项](../scripts/world/items/ConsumableRules.cs)、[爆炸](../scripts/system/dungeon/DungeonGameplaySystem.Explosions.cs)、[再生](../scripts/system/dungeon/DungeonGameplaySystem.Regrowth.cs)、[蜜蜂与工具](../scripts/system/dungeon/DungeonGameplaySystem.Utilities.cs)、[复活](../scripts/system/dungeon/DungeonGameplaySystem.Resurrection.cs)对照 Shattered Pixel Dungeon 4.0.3（`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`）的 `items/bombs/*.java`、`items/{Heap,Ankh,Dewdrop,Waterskin,Torch,Stylus,Honeypot,wands/WandOfRegrowth}`、`actors/{hero/Hero,mobs/Bee,blobs/{Regrowth,WaterOfHealth},buffs/{Invulnerability,Light,Paralysis}}`、`levels/Level`、`scenes/InterlevelScene`、`windows/WndResurrect`、`sprites/{ItemSpriteSheet,BeeSprite}`。沿用已有 `items.png`、`bee.png`、植物图集及简中文案。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。未引入新素材。
 
 [食物定义](../scripts/world/items/FoodRules.cs)、[种子映射与权重](../scripts/world/items/SeedRules.cs)、[进食](../scripts/system/dungeon/DungeonGameplaySystem.Food.cs)与投掷依据 Shattered Pixel Dungeon 4.0.3（`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`）的 items/{food/*,Generator,potions/{Potion,PotionOfHealing}}、actors/{Char,hero/Talent,buffs/{Hunger,WellFed,Barkskin,Roots,Slow}}、sprites/ItemSpriteSheet。沿用现有简中消息与图集。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。

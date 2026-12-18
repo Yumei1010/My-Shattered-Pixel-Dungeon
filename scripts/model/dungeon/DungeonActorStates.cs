@@ -615,6 +615,7 @@ public sealed class FloorRuntimeState
     public Dictionary<int, GroundHeapState> Heaps { get; } = [];
     public Dictionary<int, WellKind> Wells { get; } = [];
     public Dictionary<ActorId, MobState> Mobs { get; } = [];
+    // 同格散落物按堆底到堆顶排列，尾部优先拾取。
     public List<GroundItemState> Items { get; } = [];
     public int TerrainCacheVersion { get; private set; }
 

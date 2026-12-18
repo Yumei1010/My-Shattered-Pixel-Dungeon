@@ -1,5 +1,5 @@
 /*
- * Fall rules adapted from Shattered Pixel Dungeon, 0fbf411d7e785c4cd99e2459d5361e2c534d65f6.
+ * Fall and Heap.java rules adapted from Shattered Pixel Dungeon, 0fbf411d7e785c4cd99e2459d5361e2c534d65f6.
  * Pixel Dungeon Copyright (C) 2012-2015 Oleg Dolya
  * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -19,12 +19,20 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 public sealed partial class DungeonGameplaySystem
 {
+    // 结算会移除物品或触发连锁。只遍历本次开始时的堆，从最后放下的一件开始。
+    private static GroundItemState[] SnapshotHeapTopFirst(FloorRuntimeState floor, int cell)
+    {
+        var heap = floor.Items.Where(i => i.Cell == cell).ToArray();
+        Array.Reverse(heap);
+        return heap;
+    }
+
     // 普通地面堆才受火冻影响。未开的箱、墓和遗骸内容由 floor.Heaps 另行持有。
     private void BurnGroundItems(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, int cell, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         if (floor.Terrain[cell] == TerrainType.Water) return;
         WitherPlant(runId, dungeon, floor, cell, rng);
-        foreach (var item in floor.Items.Where(i => i.Cell == cell).ToArray())
+        foreach (var item in SnapshotHeapTopFirst(floor, cell))
         {
             if (ItemCatalog.Get(item.DefinitionId).Category == ItemCategory.Bomb && floor.Items.Remove(item))
             {
@@ -135,7 +143,7 @@ public sealed partial class DungeonGameplaySystem
     private static void FreezeGroundItems(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, int cell,
         Queue<(string Id, int Cell)> chain)
     {
-        foreach (var item in floor.Items.Where(i => i.Cell == cell).ToArray())
+        foreach (var item in SnapshotHeapTopFirst(floor, cell))
         {
             item.FuseTurns = 0;
             if (item.DefinitionId == ItemDefinitionId.MysteryMeat)
@@ -185,6 +193,9 @@ public sealed partial class DungeonGameplaySystem
                 stack.Bonuses = merged.Bonuses;
                 stack.Cursed = merged.Cursed;
                 stack.CopyKnowledge(merged);
+                // 合并后沿用旧实例，同时把它放回堆顶。
+                floor.Items.Remove(stack);
+                floor.Items.Add(stack);
                 return;
             }
         }

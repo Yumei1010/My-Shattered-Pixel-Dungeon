@@ -417,7 +417,8 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 ConfusionGas = f.ConfusionGas.Count == 0 ? null : new(f.ConfusionGas),
                 ReturningBoomerangs = f.ReturningBoomerangs.Select(b =>
                     new BoomerangSaveDto(ToItemDto(b.Item), b.From, b.Destination, b.Remaining)).ToList(),
-                Items = f.Items.OrderBy(it => it.ItemId).Concat(f.FallingItems)
+                // 同格物品的顺序决定拾取与连锁效果，不能按实例编号重排。
+                Items = f.Items.Concat(f.FallingItems)
                     .Select(it => new GroundItemSaveDto
                     {
                         FuseTurns = it.FuseTurns, NoiseCountdown = it.NoiseCountdown,

@@ -98,7 +98,7 @@ public sealed partial class DungeonGameplaySystem
                     }
                     continue;
                 }
-                foreach (var item in floor.Items.Where(i => i.Cell == n).ToArray())
+                foreach (var item in SnapshotHeapTopFirst(floor, n))
                 {
                     var def = ItemCatalog.Get(item.DefinitionId);
                     if (def.Upgradable || def.Category is ItemCategory.MissileWeapon or ItemCategory.SpiritBow
