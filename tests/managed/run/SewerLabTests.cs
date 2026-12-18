@@ -88,6 +88,10 @@ public sealed class SewerLabTests
             Assert.Equal(plan.Depth, loaded.Snapshot!.Depth);
             Assert.Equal(result.Snapshot.KnownItems.ToArray(), loaded.Snapshot.KnownItems.ToArray());
             Assert.Equal(result.Snapshot.Hero.EquippedArmor, loaded.Snapshot.Hero.EquippedArmor);
+            Assert.Equal(result.Snapshot.Hero.EquippedWeapon, loaded.Snapshot.Hero.EquippedWeapon);
+            Assert.Equal(result.Snapshot.Hero.EquippedRing1, loaded.Snapshot.Hero.EquippedRing1);
+            Assert.Equal(result.Snapshot.Hero.EquippedRing2, loaded.Snapshot.Hero.EquippedRing2);
+            Assert.Equal(result.Snapshot.Hero.QuickSlots.ToArray(), loaded.Snapshot.Hero.QuickSlots.ToArray());
             Assert.Equal(result.Random, arch.Context.GetModel<RandomModel>()!.CaptureForSave(loaded.RunId!.Value));
             Assert.Equal(result.Snapshot.Hero.Backpack.ToArray(), loaded.Snapshot.Hero.Backpack.ToArray());
             Assert.Equal(result.Snapshot.Terrain.ToArray(), loaded.Snapshot.Terrain.ToArray());
@@ -159,6 +163,44 @@ public sealed class SewerLabTests
         {
             var result = await Replay(new(Seed, depth, Id: def.Id, Placement: "ground"));
             Assert.Contains(result.Snapshot.KnownItems, i => i.ItemId == result.Item && i.DefinitionId == def.Id);
+        }
+    }
+
+    [Fact]
+    public async Task MagicCatalogMatchesAllActionsAndRoundTrips()
+    {
+        using var stream = typeof(SewerCase).Assembly.GetManifestResourceStream("SewerLab.Catalog");
+        using var doc = JsonDocument.Parse(stream!);
+        var entries = doc.RootElement.GetProperty("playable_entries").EnumerateArray()
+            .Where(e => e.GetProperty("p3_owner").GetString() == "P3-04")
+            .Select(e => e.GetProperty("id").GetString()!).Order().ToArray();
+        string[] supported = [.. ItemCatalog.TransmutableWandIds, .. ItemCatalog.AllRingIds,
+            ItemDefinitionId.MagesStaff, "mages_staff__imbued"];
+        Assert.Equal(27, entries.Length);
+        Assert.Equal(entries, supported.Order());
+        foreach (string id in entries)
+        {
+            var plan = new SewerCase(301004, 1, Id: id, Identified: true, Terrain: TerrainType.Empty);
+            bool zap = id == "mages_staff__imbued" || ItemCatalog.TransmutableWandIds.Contains(id);
+            foreach (var action in new[] { "drop", "throw", zap ? "zap" : "equip" })
+            {
+                var result = await Replay(plan with { Action = action });
+                Assert.True(result.Action!.TimeConsumed, $"{id} {action}");
+                var hero = result.Snapshot.Hero;
+                if (action == "zap")
+                {
+                    var wand = Assert.Single(hero.Backpack, it => it.ItemId == result.Item);
+                    Assert.True(wand.IsWand && wand.CurChargeKnown && wand.CurCharges < wand.MaxCharges);
+                }
+                else if (action == "equip")
+                    Assert.Equal(result.Item, id == ItemDefinitionId.MagesStaff ? hero.EquippedWeapon!.ItemId : hero.EquippedRing1!.ItemId);
+                else
+                {
+                    Assert.DoesNotContain(hero.Backpack, item => item.ItemId == result.Item);
+                    Assert.Contains(result.Snapshot.KnownItems, item => item.ItemId == result.Item
+                        && item.Cell == (action == "throw" ? result.Target : hero.Cell));
+                }
+            }
         }
     }
 
