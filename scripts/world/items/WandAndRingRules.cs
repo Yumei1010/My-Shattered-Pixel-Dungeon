@@ -111,7 +111,7 @@ public static class WandAndRingRules
         var gain = 0f;
         if (canNaturalRegen)
         {
-            var turnsToCharge = WandBaseChargeDelay + WandScalingChargeAddition * MathF.Pow(holstered ? 0.85f : WandNormalScaleFactor, missing);
+            var turnsToCharge = WandBaseChargeDelay + WandScalingChargeAddition * (float)Math.Pow(holstered ? 0.85f : WandNormalScaleFactor, missing);
             gain += (1f / turnsToCharge) * MathF.Max(0.1f, energyRingMultiplier);
         }
         if (hasRechargingBuff)
@@ -148,24 +148,47 @@ public static class WandAndRingRules
         belongings.MagicSuppressed?.Invoke() != true && ((belongings.EquippedRing1 is { } r1 && string.Equals(r1.DefinitionId, ringDefinitionId, StringComparison.Ordinal))
         || (belongings.EquippedRing2 is { } r2 && string.Equals(r2.DefinitionId, ringDefinitionId, StringComparison.Ordinal)));
 
+    private static float Multiplier(string id, float bonus)
+    {
+        float factor = id switch
+        {
+            ItemDefinitionId.RingMight => 1.05f,
+            ItemDefinitionId.RingAccuracy => 1.3f,
+            ItemDefinitionId.RingEvasion => 1.125f,
+            ItemDefinitionId.RingHaste => 1.15f,
+            ItemDefinitionId.RingFuror => 1.09051f,
+            ItemDefinitionId.RingEnergy => 1.175f,
+            ItemDefinitionId.RingSharpshooting => 1.25f,
+            ItemDefinitionId.RingElements => 0.825f,
+            ItemDefinitionId.RingWealth => 1.2f,
+            ItemDefinitionId.RingArcana => 1.175f,
+            ItemDefinitionId.RingTenacity => 0.85f,
+            _ => throw new ArgumentException("Ring has no multiplier.", nameof(id))
+        };
+        return (float)Math.Pow(factor, bonus);
+    }
+
+    private static float Multiplier(HeroBelongingsState belongings, string id) =>
+        Multiplier(id, ComputeCombinedRingBonus(belongings, id));
+
     // 1. 根骨之戒：+1 STR/bonus，1.05^bonus MaxHp
     public static int ComputeMightStrengthBonus(HeroBelongingsState b) => ComputeCombinedRingBonus(b, ItemDefinitionId.RingMight);
-    public static float ComputeMightHtMultiplier(HeroBelongingsState b) => MathF.Pow(1.05f, ComputeCombinedRingBonus(b, ItemDefinitionId.RingMight));
+    public static float ComputeMightHtMultiplier(HeroBelongingsState b) => Multiplier(b, ItemDefinitionId.RingMight);
 
     // 2. 精准之戒：1.3^bonus
-    public static float ComputeAccuracyMultiplier(HeroBelongingsState b) => MathF.Pow(1.3f, ComputeCombinedRingBonus(b, ItemDefinitionId.RingAccuracy));
+    public static float ComputeAccuracyMultiplier(HeroBelongingsState b) => Multiplier(b, ItemDefinitionId.RingAccuracy);
 
     // 3. 闪避之戒：1.125^bonus
-    public static float ComputeEvasionMultiplier(HeroBelongingsState b) => MathF.Pow(1.125f, ComputeCombinedRingBonus(b, ItemDefinitionId.RingEvasion));
+    public static float ComputeEvasionMultiplier(HeroBelongingsState b) => Multiplier(b, ItemDefinitionId.RingEvasion);
 
     // 4. 疾速之戒：1.15^bonus 移动速度
-    public static float ComputeHasteSpeedMultiplier(HeroBelongingsState b) => MathF.Pow(1.15f, ComputeCombinedRingBonus(b, ItemDefinitionId.RingHaste));
+    public static float ComputeHasteSpeedMultiplier(HeroBelongingsState b) => Multiplier(b, ItemDefinitionId.RingHaste);
 
     // 5. 狂怒之戒：1.09051^bonus 攻击速度
-    public static float ComputeFurorAttackSpeedMultiplier(HeroBelongingsState b) => MathF.Pow(1.09051f, ComputeCombinedRingBonus(b, ItemDefinitionId.RingFuror));
+    public static float ComputeFurorAttackSpeedMultiplier(HeroBelongingsState b) => Multiplier(b, ItemDefinitionId.RingFuror);
 
     // 6. 能量之戒：1.175^bonus 法杖充能速度
-    public static float ComputeEnergyRechargeMultiplier(HeroBelongingsState b) => MathF.Pow(1.175f, ComputeCombinedRingBonus(b, ItemDefinitionId.RingEnergy));
+    public static float ComputeEnergyRechargeMultiplier(HeroBelongingsState b) => Multiplier(b, ItemDefinitionId.RingEnergy);
 
     // 7. 韧性之戒：0.85^(bonus * missingHpPercent) 承伤倍率
     public static float ComputeTenacityDamageMultiplier(HeroBelongingsState b, int curHp, int maxHp)
@@ -174,21 +197,21 @@ public static class WandAndRingRules
         if (bonus == 0 || maxHp <= 0)
             return 1f;
         var missingRatio = Math.Clamp((maxHp - curHp) / (float)maxHp, 0f, 1f);
-        return MathF.Pow(0.85f, bonus * missingRatio);
+        return Multiplier(ItemDefinitionId.RingTenacity, bonus * missingRatio);
     }
 
     // 8. 神射之戒：+1 投掷等级/bonus，1.25^bonus 耐久
     public static int ComputeSharpshootingLevelBonus(HeroBelongingsState b) => ComputeCombinedRingBonus(b, ItemDefinitionId.RingSharpshooting);
-    public static float ComputeSharpshootingDurabilityMultiplier(HeroBelongingsState b) => MathF.Pow(1.25f, ComputeCombinedRingBonus(b, ItemDefinitionId.RingSharpshooting));
+    public static float ComputeSharpshootingDurabilityMultiplier(HeroBelongingsState b) => Multiplier(b, ItemDefinitionId.RingSharpshooting);
 
     // 9. 元素之戒：0.825^bonus 元素伤害与持续时间倍率
-    public static float ComputeElementsPowerMultiplier(HeroBelongingsState b) => MathF.Pow(0.825f, ComputeCombinedRingBonus(b, ItemDefinitionId.RingElements));
+    public static float ComputeElementsPowerMultiplier(HeroBelongingsState b) => Multiplier(b, ItemDefinitionId.RingElements);
 
     // 10. 财富之戒：1.2^bonus 额外战利品掉落倍率
-    public static float ComputeWealthDropMultiplier(HeroBelongingsState b) => MathF.Pow(1.2f, ComputeCombinedRingBonus(b, ItemDefinitionId.RingWealth));
+    public static float ComputeWealthDropMultiplier(HeroBelongingsState b) => Multiplier(b, ItemDefinitionId.RingWealth);
 
-    // 11. 奥术之戒：1.175^bonus 奥术/法杖威能倍率
-    public static float ComputeArcanaPowerMultiplier(HeroBelongingsState b) => MathF.Pow(1.175f, ComputeCombinedRingBonus(b, ItemDefinitionId.RingArcana));
+    // 11. 奥术之戒：1.175^bonus 附魔与刻印倍率
+    public static float ComputeArcanaPowerMultiplier(HeroBelongingsState b) => Multiplier(b, ItemDefinitionId.RingArcana);
 
     // 12. 武力之戒：徒手伤害按力量折算阶级 + 持握武器按阶附伤
     public static (int Min, int Max) ComputeForceUnarmedRange(HeroBelongingsState b, int effectiveStrength)
@@ -198,8 +221,8 @@ public static class WandAndRingRules
         if (tier > 6f) tier = 6f + (tier - 6f) / 2f;
         if (bonus <= 0) tier = 1f;
 
-        var min = Math.Max(0, (int)MathF.Round(tier + bonus));
-        var max = Math.Max(min, (int)MathF.Round(5f * (tier + 1f) + bonus * (tier + 1f)));
+        var min = Math.Max(0, (int)MathF.Floor(tier + bonus + 0.5f));
+        var max = Math.Max(min, (int)MathF.Floor(5f * (tier + 1f) + bonus * (tier + 1f) + 0.5f));
         return (min, max);
     }
 
@@ -213,40 +236,47 @@ public static class WandAndRingRules
         return max >= min ? (min, max) : (max, min);
     }
 
-    public static string FormatRingStatSummaryZh(ItemInstance ring, bool typeKnown, int effectiveStrength)
+    public static string FormatRingStatSummaryZh(ItemInstance ring, bool typeKnown, int effectiveStrength,
+        HeroBelongingsState? equipped = null)
     {
         if (!typeKnown)
             return "未知宝石戒指（佩戴积累经验或用鉴定卷轴揭示）";
 
         var bonus = ring.Identified ? ComputeRingSoloBonus(ring) : 1;
         var prefix = ring.Identified ? string.Empty : "典型 ";
-        return ring.DefinitionId switch
+        string Summary(int bonus) => ring.DefinitionId switch
         {
-            ItemDefinitionId.RingAccuracy => $"{prefix}命中 {FormatPctDelta(MathF.Pow(1.3f, bonus))}",
-            ItemDefinitionId.RingEvasion => $"{prefix}闪避 {FormatPctDelta(MathF.Pow(1.125f, bonus))}",
-            ItemDefinitionId.RingMight => $"{prefix}力量 {(bonus >= 0 ? "+" : "")}{bonus} · 生命上限 {FormatPctDelta(MathF.Pow(1.05f, bonus))}",
-            ItemDefinitionId.RingHaste => $"{prefix}移速 {FormatPctDelta(MathF.Pow(1.15f, bonus))}",
-            ItemDefinitionId.RingFuror => $"{prefix}攻速 {FormatPctDelta(MathF.Pow(1.09051f, bonus))}",
-            ItemDefinitionId.RingEnergy => $"{prefix}法杖充能 {FormatPctDelta(MathF.Pow(1.175f, bonus))}",
-            ItemDefinitionId.RingTenacity => $"{prefix}最高减伤 {FormatPctReduction(MathF.Pow(0.85f, bonus))}",
-            ItemDefinitionId.RingSharpshooting => $"{prefix}投掷等效 {(bonus >= 0 ? "+" : "")}{bonus} · 耐久 {FormatPctDelta(MathF.Pow(1.25f, bonus))}",
-            ItemDefinitionId.RingElements => $"{prefix}元素抗性 {FormatPctReduction(MathF.Pow(0.825f, bonus))}",
-            ItemDefinitionId.RingWealth => $"{prefix}掉落率 {FormatPctDelta(MathF.Pow(1.2f, bonus))}",
-            ItemDefinitionId.RingArcana => $"{prefix}奥术威能 {FormatPctDelta(MathF.Pow(1.175f, bonus))}",
+            ItemDefinitionId.RingAccuracy => $"{prefix}命中 {FormatPctDelta(Multiplier(ring.DefinitionId, bonus))}",
+            ItemDefinitionId.RingEvasion => $"{prefix}闪避 {FormatPctDelta(Multiplier(ring.DefinitionId, bonus))}",
+            ItemDefinitionId.RingMight => $"{prefix}力量 {(bonus >= 0 ? "+" : "")}{bonus} · 生命上限 {FormatPctDelta(Multiplier(ring.DefinitionId, bonus))}",
+            ItemDefinitionId.RingHaste => $"{prefix}移速 {FormatPctDelta(Multiplier(ring.DefinitionId, bonus))}",
+            ItemDefinitionId.RingFuror => $"{prefix}攻速 {FormatPctDelta(Multiplier(ring.DefinitionId, bonus))}",
+            ItemDefinitionId.RingEnergy => $"{prefix}法杖充能 {FormatPctDelta(Multiplier(ring.DefinitionId, bonus))}",
+            ItemDefinitionId.RingTenacity => $"{prefix}最高减伤 {FormatPctReduction(Multiplier(ring.DefinitionId, bonus))}",
+            ItemDefinitionId.RingSharpshooting => $"{prefix}投掷等效 {(bonus >= 0 ? "+" : "")}{bonus} · 耐久 {FormatPctDelta(Multiplier(ring.DefinitionId, bonus))}",
+            ItemDefinitionId.RingElements => $"{prefix}元素抗性 {FormatPctReduction(Multiplier(ring.DefinitionId, bonus))}",
+            ItemDefinitionId.RingWealth => $"{prefix}掉落率 {FormatPctDelta(Multiplier(ring.DefinitionId, bonus))}",
+            ItemDefinitionId.RingArcana => $"{prefix}附魔与刻印 {FormatPctDelta(Multiplier(ring.DefinitionId, bonus))}",
             ItemDefinitionId.RingForce => $"{prefix}徒手伤害与武器附伤（力量 {effectiveStrength} · 加成 {bonus}）",
             _ => ring.Definition.DescriptionZh
         };
+
+        var text = Summary(bonus);
+        if (!ring.Identified || equipped == null) return text;
+        if (equipped.MagicSuppressed?.Invoke() == true) return text + " · 魔法失效";
+        var combined = ComputeCombinedRingBonus(equipped, ring.DefinitionId);
+        return combined == bonus ? text : $"{text} · 合计 {Summary(combined)}";
     }
 
     private static string FormatPctDelta(float mult)
     {
-        var pct = MathF.Round((mult - 1f) * 100f);
-        return pct >= 0 ? $"+{pct:0}%" : $"{pct:0}%";
+        var pct = (mult - 1f) * 100f;
+        return pct >= 0 ? $"+{pct:0.##}%" : $"{pct:0.##}%";
     }
 
     private static string FormatPctReduction(float mult)
     {
-        var pct = MathF.Round((1f - mult) * 100f);
-        return pct >= 0 ? $"+{pct:0}%" : $"{pct:0}%";
+        var pct = (1f - mult) * 100f;
+        return pct >= 0 ? $"+{pct:0.##}%" : $"{pct:0.##}%";
     }
 }

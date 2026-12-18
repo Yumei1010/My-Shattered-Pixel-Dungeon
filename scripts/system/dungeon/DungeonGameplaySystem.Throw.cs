@@ -515,7 +515,8 @@ public sealed partial class DungeonGameplaySystem
         var attack = new AttackRoll(Math.Max(1, MathF.Floor(hero.AttackSkill * accuracy + 0.5f)), min, max,
             CombatMultiplier(hero.Buffs), Hero: true, SurpriseFloor: def.SurpriseDamageFloorRatio,
             ExcessStrength: EquipmentRules.ComputeMissileExcessStrBonusMax(def, baseLevel, hero.EffectiveStrength),
-            DamageFactor: EquipmentRules.DamageFactor(missile.Augment) * WeaknessFactor(hero));
+            DamageFactor: EquipmentRules.DamageFactor(missile.Augment) * WeaknessFactor(hero),
+            Force: WandAndRingRules.ComputeForceArmedBonusRange(hero.Belongings, def.Tier));
         return (attack, level);
     }
 
@@ -529,7 +530,7 @@ public sealed partial class DungeonGameplaySystem
             curse: id => TriggerArmorCurse(id, runId, dungeon, dungeon.CurrentFloor, hero, null, actors, simulation, rng, feedback));
         if (!result.Hit) return;
         var tenacity = WandAndRingRules.ComputeTenacityDamageMultiplier(hero.Belongings, hero.Hp, hero.MaxHp);
-        var damage = WarriorRules.Absorb(hero, (int)MathF.Round(result.Damage * tenacity));
+        var damage = WarriorRules.Absorb(hero, (int)MathF.Ceiling(result.Damage * tenacity));
         hero.Hp = Math.Max(0, hero.Hp - damage);
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Frost);
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, cell, hero.Cell, damage, $"-{damage}"));

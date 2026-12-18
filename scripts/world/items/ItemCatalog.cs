@@ -215,7 +215,7 @@ public static class ItemCatalog
             // --- 12 种完整戒指（默认图块为宝石占位，单局由 RunIdentificationTable 绑定真实宝石外观）---
             new(ItemDefinitionId.RingAccuracy, "精准之戒", "神秘戒指", "每级提升 30% 近战与远程攻击命中率。",
                 ItemCategory.Ring, false, true, false, 0, new(0, 224, 8, 10), UsesAppearanceTable: true),
-            new(ItemDefinitionId.RingArcana, "奥术之戒", "神秘戒指", "每级提升 17.5% 法杖与奥术威能。",
+            new(ItemDefinitionId.RingArcana, "奥术之戒", "神秘戒指", "每级提升 17.5% 武器附魔与护甲刻印的威力。",
                 ItemCategory.Ring, false, true, false, 0, new(16, 224, 8, 10), UsesAppearanceTable: true),
             new(ItemDefinitionId.RingElements, "元素之戒", "神秘戒指", "每级提供 17.5% 燃烧/中毒/淤泥/寒霜等元素伤害与持续时间抗性。",
                 ItemCategory.Ring, false, true, false, 0, new(32, 224, 8, 10), UsesAppearanceTable: true),
@@ -229,7 +229,7 @@ public static class ItemCatalog
                 ItemCategory.Ring, false, true, false, 0, new(96, 224, 8, 10), UsesAppearanceTable: true),
             new(ItemDefinitionId.RingHaste, "疾速之戒", "神秘戒指", "每级提升 15% 移动速度。",
                 ItemCategory.Ring, false, true, false, 0, new(112, 224, 8, 10), UsesAppearanceTable: true),
-            new(ItemDefinitionId.RingMight, "根骨之戒", "神秘戒指", "每级永久提供 +1 有效力量与 5% 最大生命上限加成。",
+            new(ItemDefinitionId.RingMight, "根骨之戒", "神秘戒指", "佩戴时每级提供 +1 有效力量与 5% 最大生命上限加成。",
                 ItemCategory.Ring, false, true, false, 0, new(128, 224, 8, 10), UsesAppearanceTable: true),
             new(ItemDefinitionId.RingSharpshooting, "神射之戒", "神秘戒指", "每级为投掷武器提供 +1 等效强化与 25% 耐久加成。",
                 ItemCategory.Ring, false, true, false, 0, new(144, 224, 8, 10), UsesAppearanceTable: true),

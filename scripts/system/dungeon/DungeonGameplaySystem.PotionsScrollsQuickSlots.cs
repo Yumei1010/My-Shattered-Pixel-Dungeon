@@ -106,7 +106,7 @@ public sealed partial class DungeonGameplaySystem
         {
             if (ring is null || ring.Identified)
                 return;
-            ring.UsesLeftToId -= levelPercent;
+            ring.UsesLeftToId -= levelPercent * (1 + hero.Warrior.TransformedRank("thiefs_intuition"));
             if (ring.UsesLeftToId <= 0f)
             {
                 ring.UsesLeftToId = 0f;
@@ -545,6 +545,14 @@ public sealed partial class DungeonGameplaySystem
                     target.CurCharges = Math.Min(target.MaxCharges, Math.Max(1, target.CurCharges));
                 }
                 hero.Belongings.QuickSlots.OnItemDefinitionChanged(target.ItemId, newDefId);
+                if (target.Definition.Category == ItemCategory.Ring)
+                {
+                    var worn = target == hero.EquippedRing1 || target == hero.EquippedRing2;
+                    var intuition = hero.Warrior.TransformedRank("thiefs_intuition");
+                    if (intuition == 2 || worn && intuition > 0) hero.Belongings.MarkTypeIdentified(newDefId);
+                    target.Identified = worn && intuition == 2 || target.Identified && idTable.IsTypeIdentified(newDefId);
+                    target.UsesLeftToId = target.Identified ? 0 : WandAndRingRules.RingLevelsToIdentify;
+                }
                 if (wasRingMightEquipped || string.Equals(newDefId, ItemDefinitionId.RingMight, StringComparison.Ordinal))
                     hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
 

@@ -838,7 +838,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             new AttackRoll(effectiveAtk, hero.WeaponMin, hero.WeaponMax, CombatMultiplier(hero.Buffs),
                 Hero: true, Surprise: isSurprise, Invisible: wasInvisible,
                 ExcessStrength: excessStrMax, SurpriseFloor: surpriseFloor,
-                DamageFactor: EquipmentRules.DamageFactor(weapon?.Augment ?? EquipmentAugment.None) * WeaknessFactor(hero)),
+                DamageFactor: EquipmentRules.DamageFactor(weapon?.Augment ?? EquipmentAugment.None) * WeaknessFactor(hero),
+                Force: weaponDef == null ? default : WandAndRingRules.ComputeForceArmedBonusRange(hero.Belongings, weaponDef.Tier),
+                ForceFactor: EquipmentRules.DamageFactor(weapon?.Augment ?? EquipmentAugment.None)),
             new DefenseRoll(effectiveMobDef, mob.DrMax, CombatMultiplier(mob.Buffs)),
             defenseProc: damage => ArmorGlyphEffects.ApplyRootArmor(mob, damage, dungeon.CurrentDepth),
             attackProc: damage => WarriorRules.Attack(hero, damage));
@@ -863,11 +865,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         WarriorRules.Identify(hero, hero.EquippedWeapon, true);
         var finalDamage = outcome.Damage;
-        if (weaponDef is not null && WandAndRingRules.HasEquippedRing(hero.Belongings, ItemDefinitionId.RingForce))
-        {
-            var (fMin, fMax) = WandAndRingRules.ComputeForceArmedBonusRange(hero.Belongings, weaponDef.Tier);
-            finalDamage = Math.Max(0, finalDamage + rng.NormalIntRange(fMin, fMax));
-        }
 
         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Frost);
         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Terror);
@@ -1316,11 +1313,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         WarriorRules.Identify(hero, equipped, false);
         if (equipped.Definition.Category == ItemCategory.Ring && hero.Warrior.TransformedRank("thiefs_intuition") is > 0 and var intuition)
         {
-            equipped.CursedKnown = true;
+            hero.Belongings.MarkTypeIdentified(equipped.DefinitionId);
             if (intuition == 2)
             {
                 equipped.Identified = true;
-                hero.Belongings.MarkTypeIdentified(equipped.DefinitionId);
+                equipped.UsesLeftToId = 0;
             }
         }
         var def = equipped.Definition;
@@ -2451,7 +2448,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         var tenacityMult = WandAndRingRules.ComputeTenacityDamageMultiplier(hero.Belongings, hero.Hp, hero.MaxHp);
-        var finalDamage = Math.Max(0, (int)MathF.Round(outcome.Damage * tenacityMult));
+        var finalDamage = Math.Max(0, (int)MathF.Ceiling(outcome.Damage * tenacityMult));
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Frost);
 
         WarriorRules.Identify(hero, hero.EquippedArmor, true);
@@ -2600,6 +2597,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     }
                     if (hero.Belongings.TryCollect(instance))
                     {
+                        if (instance.Definition.Category == ItemCategory.Ring && hero.Warrior.TransformedRank("thiefs_intuition") == 2)
+                            hero.Belongings.MarkTypeIdentified(instance.DefinitionId);
                         if (item.DefinitionId == ItemDefinitionId.ShatteredPot) MoveBees(floor, cell, -1, item.Quantity);
                         var label = instance.FormatDisplayNameZh(hero.Belongings.Identification);
                         dungeon.AppendLog(runId, $"拾取了 _{label}_。");

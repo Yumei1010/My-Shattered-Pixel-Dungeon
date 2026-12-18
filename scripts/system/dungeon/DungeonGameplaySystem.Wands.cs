@@ -124,41 +124,38 @@ public sealed partial class DungeonGameplaySystem
         IRandomStream rng,
         List<DungeonFeedbackEvent> feedback)
     {
-        var arcanaMult = WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings);
-        var dmgMult = MathF.Sqrt(MathF.Max(0.25f, arcanaMult));
-
         switch (wand.DefinitionId)
         {
             case ItemDefinitionId.WandMagicMissile:
-                ZapMagicMissile(runId, dungeon, floor, hero, actors, simulation, wand, bolt, effectiveLvl, dmgMult, rng, feedback);
+                ZapMagicMissile(runId, dungeon, floor, hero, actors, simulation, wand, bolt, effectiveLvl, rng, feedback);
                 break;
             case ItemDefinitionId.WandFireblast:
-                ZapFireblast(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, chargesUsed, dmgMult, rng, feedback);
+                ZapFireblast(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, chargesUsed, rng, feedback);
                 break;
             case ItemDefinitionId.WandFrost:
-                ZapFrost(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, dmgMult, rng, feedback);
+                ZapFrost(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, rng, feedback);
                 break;
             case ItemDefinitionId.WandLightning:
-                ZapLightning(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, dmgMult, rng, feedback);
+                ZapLightning(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, rng, feedback);
                 break;
             case ItemDefinitionId.WandDisintegration:
-                ZapDisintegration(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, dmgMult, rng, feedback);
+                ZapDisintegration(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, rng, feedback);
                 break;
             case ItemDefinitionId.WandBlastWave:
-                ZapBlastWave(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, dmgMult, rng, feedback);
+                ZapBlastWave(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, rng, feedback);
                 break;
             case ItemDefinitionId.WandPrismaticLight:
-                ZapPrismaticLight(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, dmgMult, rng, feedback);
+                ZapPrismaticLight(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, rng, feedback);
                 break;
             default:
-                ZapMagicMissile(runId, dungeon, floor, hero, actors, simulation, wand, bolt, effectiveLvl, dmgMult, rng, feedback);
+                ZapMagicMissile(runId, dungeon, floor, hero, actors, simulation, wand, bolt, effectiveLvl, rng, feedback);
                 break;
         }
     }
 
     private void ZapMagicMissile(
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, ActorModel actors, SimulationModel simulation,
-        ItemInstance wand, BallisticaResult bolt, int lvl, float dmgMult, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+        ItemInstance wand, BallisticaResult bolt, int lvl, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var hitCell = bolt.CollisionPos;
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, 0, ItemDefinitionId.WandMagicMissile));
@@ -172,7 +169,7 @@ public sealed partial class DungeonGameplaySystem
         }
 
         var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandMagicMissile, lvl);
-        var dmg = Math.Max(1, (int)MathF.Round(rng.NormalIntRange(min, max) * dmgMult));
+        var dmg = rng.NormalIntRange(min, max);
         ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "魔弹法杖", rng, feedback);
 
         var hasLowerWand = hero.Belongings.Backpack.Any(i => i.ItemId != wand.ItemId && i.Definition.Category == ItemCategory.Wand && i.Level < lvl);
@@ -185,7 +182,7 @@ public sealed partial class DungeonGameplaySystem
 
     private void ZapFireblast(
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, ActorModel actors, SimulationModel simulation,
-        BallisticaResult bolt, int lvl, int chargesUsed, float dmgMult, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+        BallisticaResult bolt, int lvl, int chargesUsed, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var maxAllowedRange = WandAndRingRules.ComputeFireblastRange(chargesUsed);
         var maxRange = Math.Min(bolt.Distance, maxAllowedRange);
@@ -240,7 +237,7 @@ public sealed partial class DungeonGameplaySystem
                 continue;
 
             hitCount++;
-            var dmg = Math.Max(1, (int)MathF.Round(rng.NormalIntRange(min, max) * dmgMult));
+            var dmg = rng.NormalIntRange(min, max);
             ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "焰浪法杖", rng, feedback);
             if (!mob.IsAlive)
                 continue;
@@ -259,7 +256,7 @@ public sealed partial class DungeonGameplaySystem
 
     private void ZapFrost(
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, ActorModel actors, SimulationModel simulation,
-        BallisticaResult bolt, int lvl, float dmgMult, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+        BallisticaResult bolt, int lvl, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var hitCell = bolt.CollisionPos;
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, 0, ItemDefinitionId.WandFrost));
@@ -281,7 +278,7 @@ public sealed partial class DungeonGameplaySystem
         }
 
         var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandFrost, lvl);
-        var rawDmg = rng.NormalIntRange(min, max) * dmgMult;
+        float rawDmg = rng.NormalIntRange(min, max);
         var existingChill = BuffRules.GetBuff(mob.Buffs, BuffKind.Chill);
         if (existingChill is not null)
         {
@@ -310,7 +307,7 @@ public sealed partial class DungeonGameplaySystem
 
     private void ZapLightning(
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, ActorModel actors, SimulationModel simulation,
-        BallisticaResult bolt, int lvl, float dmgMult, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+        BallisticaResult bolt, int lvl, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var hitCell = bolt.CollisionPos;
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, 0, ItemDefinitionId.WandLightning));
@@ -360,7 +357,7 @@ public sealed partial class DungeonGameplaySystem
 
         foreach (var mob in affectedMobs)
         {
-            var dmg = Math.Max(1, (int)MathF.Round(rng.NormalIntRange(min, max) * mult * dmgMult));
+            var dmg = (int)MathF.Floor(rng.NormalIntRange(min, max) * mult + 0.5f);
             ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "雷霆法杖", rng, feedback);
         }
 
@@ -381,7 +378,7 @@ public sealed partial class DungeonGameplaySystem
 
     private void ZapDisintegration(
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, ActorModel actors, SimulationModel simulation,
-        BallisticaResult bolt, int lvl, float dmgMult, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+        BallisticaResult bolt, int lvl, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var maxDist = Math.Min(WandAndRingRules.ComputeDisintegrationRange(lvl), bolt.Path.Length - 1);
         var endCell = bolt.Path[maxDist];
@@ -419,7 +416,7 @@ public sealed partial class DungeonGameplaySystem
         var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandDisintegration, bonusLvl);
         foreach (var mob in hitMobs)
         {
-            var dmg = Math.Max(1, (int)MathF.Round(rng.NormalIntRange(min, max) * dmgMult));
+            var dmg = rng.NormalIntRange(min, max);
             ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "解离法杖", rng, feedback);
         }
 
@@ -429,7 +426,7 @@ public sealed partial class DungeonGameplaySystem
 
     private void ZapBlastWave(
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, ActorModel actors, SimulationModel simulation,
-        BallisticaResult bolt, int lvl, float dmgMult, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+        BallisticaResult bolt, int lvl, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var hitCell = bolt.CollisionPos;
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, 0, ItemDefinitionId.WandBlastWave));
@@ -451,7 +448,7 @@ public sealed partial class DungeonGameplaySystem
                 var mob = FindAliveMobAt(floor, cell);
                 if (mob is null) continue;
 
-                var dmg = Math.Max(1, (int)MathF.Round(rng.NormalIntRange(min, max) * dmgMult));
+                var dmg = rng.NormalIntRange(min, max);
                 ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "冲击波法杖", rng, feedback);
                 if (!mob.IsAlive) continue;
 
@@ -491,7 +488,7 @@ public sealed partial class DungeonGameplaySystem
 
     private void ZapPrismaticLight(
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, ActorModel actors, SimulationModel simulation,
-        BallisticaResult bolt, int lvl, float dmgMult, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+        BallisticaResult bolt, int lvl, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var hitCell = bolt.CollisionPos;
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, 0, ItemDefinitionId.WandPrismaticLight));
@@ -535,7 +532,7 @@ public sealed partial class DungeonGameplaySystem
             return;
 
         var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandPrismaticLight, lvl);
-        var dmg = Math.Max(1, (int)MathF.Round(rng.NormalIntRange(min, max) * dmgMult));
+        var dmg = rng.NormalIntRange(min, max);
         ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "棱光法杖", rng, feedback);
 
         if (mob.IsAlive && rng.NextInt(5 + lvl) >= 3)

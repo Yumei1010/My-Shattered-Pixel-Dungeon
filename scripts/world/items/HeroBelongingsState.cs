@@ -316,6 +316,11 @@ public sealed class HeroBelongingsState
         collected = match ?? item;
         if (item.Definition.Category == ItemCategory.Wand && item.MaxCharges <= 0)
             item.InitializeMagicState();
+        if (item.Definition.Category == ItemCategory.Ring)
+        {
+            if (item.Identified) MarkTypeIdentified(item.DefinitionId);
+            else if (item.UsesLeftToId <= 0) item.UsesLeftToId = WandAndRingRules.RingLevelsToIdentify;
+        }
         if (!item.Definition.Upgradable && IsTypeIdentified(item.DefinitionId))
             item.Identified = true;
         if (match != null)

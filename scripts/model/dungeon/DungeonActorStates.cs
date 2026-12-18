@@ -151,7 +151,7 @@ public sealed class HeroState
         ? EquipmentRules.ComputeWeaponMax(w.Definition, w.EquipmentLevel)
         : (WandAndRingRules.HasEquippedRing(Belongings, ItemDefinitionId.RingForce)
             ? WandAndRingRules.ComputeForceUnarmedRange(Belongings, EffectiveStrength).Max
-            : Math.Max(4, EffectiveStrength - 6));
+            : Math.Max(1, EffectiveStrength - 8));
     public int WeaponStrReq => EquippedWeapon is { } w ? EquipmentRules.ComputeStrReq(w.Definition, w.EquipmentLevel) : 10;
     public int WeaponReach => (EquippedWeapon?.Definition.Reach ?? 1)
         + (!MagicImmune && EquippedWeapon?.Modifier?.Id == WeaponModifierRules.Projecting
@@ -171,7 +171,7 @@ public sealed class HeroState
         var oldMax = MaxHp;
         var baseMax = 20 + 5 * Math.Max(0, Level - 1);
         var mult = WandAndRingRules.ComputeMightHtMultiplier(Belongings);
-        MaxHp = Math.Max(1, (int)MathF.Round(baseMax * mult));
+        MaxHp = Math.Max(1, (int)MathF.Floor(baseMax * mult + 0.5f));
         if (boostHp)
             Hp += Math.Max(0, MaxHp - oldMax);
         Hp = Math.Min(Hp, MaxHp);

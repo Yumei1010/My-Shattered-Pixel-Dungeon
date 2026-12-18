@@ -17,7 +17,8 @@ public readonly record struct CombatAttackOutcome(bool Hit, bool Surprise, int D
 
 public readonly record struct AttackRoll(float Accuracy, int Min, int Max,
     float Multiplier = 1, bool Hero = false, bool Surprise = false, bool Invisible = false,
-    int ExcessStrength = 0, float SurpriseFloor = 0f, float DamageFactor = 1f);
+    int ExcessStrength = 0, float SurpriseFloor = 0f, float DamageFactor = 1f,
+    (int Min, int Max) Force = default, float ForceFactor = 1f);
 
 public readonly record struct DefenseRoll(float Evasion, int DrMax,
     float Multiplier = 1, int DrMin = 0, int ArmorPenalty = 0,
@@ -83,6 +84,12 @@ public static class CombatRules
         if (attack.DamageFactor != 1f)
             raw = (int)MathF.Floor(raw * attack.DamageFactor + 0.5f);
         if (attack.ExcessStrength > 0) raw += DamageRoll(0, attack.ExcessStrength);
+        // Hero.damageRoll 在护甲结算前加入武力之戒，近战强化单独对附伤取整。
+        if (attack.Force != default)
+        {
+            var bonus = rng.NormalIntRange(attack.Force.Min, attack.Force.Max);
+            raw = Math.Max(0, raw + (int)MathF.Floor(bonus * attack.ForceFactor + 0.5f));
+        }
         var effective = ResolveDamage(raw, dr, defenseProc, attackProc, vulnerable);
         return new CombatAttackOutcome(Hit: true, Surprise: attack.Surprise, Damage: effective);
     }

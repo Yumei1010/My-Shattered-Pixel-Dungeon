@@ -534,7 +534,7 @@ public sealed class DungeonModel : AbstractModel
         }
         else if (def.Category == ItemCategory.Ring)
         {
-            statSummary = WandAndRingRules.FormatRingStatSummaryZh(item, typeKnown, hero.EffectiveStrength);
+            statSummary = WandAndRingRules.FormatRingStatSummaryZh(item, typeKnown, hero.EffectiveStrength, isEquipped ? belongings : null);
             if (knownCursed)
                 statSummary += "（诅咒减益！）";
         }
