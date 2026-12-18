@@ -323,9 +323,17 @@ func _verify_fv04_lifecycle_and_new_run(
 	rev_latest: int
 ) -> bool:
 	# FV-04A: 已排队响应后同实例页面退出与重入（同帧 remove_child -> add_child），旧令牌回调必须失效。
+	var initial_focus := _music_focus_counts()
+	var audible := DisplayServer.get_name() != "headless"
+	var attached_focus := initial_focus + Vector2i.ONE if audible else initial_focus
 	var page_reentry := _instantiate_dungeon_page()
 	root.add_child(page_reentry)
 	if not await _wait_for_live_snapshot(page_reentry):
+		return false
+	if not _assert_eq("music attaches once", _music_focus_counts(), attached_focus):
+		return false
+	var music := page_reentry.get_node("DungeonMusicPlayer") as AudioStreamPlayer
+	if not _assert_eq("music starts on entry", music.playing, audible):
 		return false
 	var token1 := int(page_reentry.get("ViewSessionToken"))
 	var old_intent := str(_probe.call("BeginIntentRequest", page_reentry))
@@ -339,6 +347,10 @@ func _verify_fv04_lifecycle_and_new_run(
 	_probe.call("InjectCapturedUpdate", "FV-04A-queued-before-exit", run1_id, idx_latest, "explicit", old_intent, rev_latest + 50, false)
 	_probe.call("InjectRunRequestResult", "FV-04A-queued-result-before-exit", run1_id, false, old_intent, false, rev_latest + 50, "stale_reject", false)
 	root.remove_child(page_reentry)
+	if not _assert_eq("music stops on exit", music.playing, false):
+		return false
+	if not _assert_eq("music detaches on exit", _music_focus_counts(), initial_focus):
+		return false
 
 	if not _assert_eq("FV-04A exit deactivated session", bool(page_reentry.get("HasActiveViewSession")), false):
 		return false
@@ -354,6 +366,10 @@ func _verify_fv04_lifecycle_and_new_run(
 		return false
 
 	root.add_child(page_reentry)
+	if not _assert_eq("music restarts on reentry", music.playing, audible):
+		return false
+	if not _assert_eq("music reattaches on entry", _music_focus_counts(), attached_focus):
+		return false
 	var token2 := int(page_reentry.get("ViewSessionToken"))
 	if token2 <= token1:
 		_fail("FV-04A: Expected incremented ViewSessionToken after reentry (%d -> %d)." % [token1, token2])
@@ -369,6 +385,8 @@ func _verify_fv04_lifecycle_and_new_run(
 		return false
 	page_reentry.queue_free()
 	await _wait_frames(2)
+	if not _assert_eq("music detaches after reentry", _music_focus_counts(), initial_focus):
+		return false
 
 	# FV-04B: 已排队响应后销毁旧页并挂载新页实例。
 	var page_old := _instantiate_dungeon_page()
@@ -510,6 +528,10 @@ func _verify_fv04_lifecycle_and_new_run(
 	page_norun.queue_free()
 	await _wait_frames(2)
 	return true
+
+
+func _music_focus_counts() -> Vector2i:
+	return Vector2i(root.focus_entered.get_connections().size(), root.focus_exited.get_connections().size())
 
 
 func _check_bow_aim(page: Node) -> bool:

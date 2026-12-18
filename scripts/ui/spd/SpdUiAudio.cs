@@ -52,27 +52,51 @@ public static class SpdUiAudio
         if (musicPlayer is null || !GodotObject.IsInstanceValid(musicPlayer))
             return;
 
-        if (IsHeadless || MusicMuted || MusicVolumeLinear <= 0.001f)
+        if (IsHeadless)
         {
-            if (musicPlayer.Playing)
-                musicPlayer.Stop();
+            if (musicPlayer.Playing) musicPlayer.Stop();
             return;
         }
 
         if (!musicPlayer.HasMeta("focus_hook"))
         {
-            musicPlayer.SetMeta("focus_hook",true);
-            var window = musicPlayer.GetWindow();
+            // 播放器能多次进退树。树事件只装一次，窗口事件只在树内持有。
+            musicPlayer.SetMeta("focus_hook", true);
+            Window? window = null;
             void Pause() => musicPlayer.StreamPaused = !BackgroundMusic;
             void Resume() => musicPlayer.StreamPaused = false;
-            window.FocusExited += Pause;
-            window.FocusEntered += Resume;
-            musicPlayer.TreeExiting += () =>
+            void Enter()
             {
-                window.FocusExited -= Pause;
-                window.FocusEntered -= Resume;
-                musicPlayer.RemoveMeta("focus_hook");
-            };
+                window = musicPlayer.GetWindow();
+                window.FocusExited += Pause;
+                window.FocusEntered += Resume;
+                RefreshPlayback(musicPlayer);
+            }
+            void Exit()
+            {
+                if (window != null)
+                {
+                    window.FocusExited -= Pause;
+                    window.FocusEntered -= Resume;
+                    window = null;
+                }
+                musicPlayer.Stop();
+            }
+            musicPlayer.TreeEntered += Enter;
+            musicPlayer.TreeExiting += Exit;
+            if (musicPlayer.IsInsideTree()) Enter();
+            return;
+        }
+
+        if (musicPlayer.IsInsideTree()) RefreshPlayback(musicPlayer);
+    }
+
+    private static void RefreshPlayback(AudioStreamPlayer musicPlayer)
+    {
+        if (MusicMuted || MusicVolumeLinear <= 0.001f)
+        {
+            musicPlayer.Stop();
+            return;
         }
         musicPlayer.VolumeDb = Mathf.LinearToDb(Mathf.Clamp(MusicVolumeLinear, 0.001f, 1f));
         if (!musicPlayer.Playing)
