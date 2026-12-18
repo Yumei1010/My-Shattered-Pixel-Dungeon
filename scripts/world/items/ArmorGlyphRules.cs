@@ -24,6 +24,13 @@ public static class ArmorGlyphRules
     public const string Brimstone = "glyph_brimstone";
     public const string Swiftness = "glyph_swiftness";
     public const string Flow = "glyph_flow";
+    public const string AntiEntropy = "curse_arm_anti_entropy";
+    public const string Corrosion = "curse_arm_corrosion";
+    public const string Displacement = "curse_arm_displacement";
+    public const string Metabolism = "curse_arm_metabolism";
+    public const string Multiplicity = "curse_arm_multiplicity";
+    public const string Overgrowth = "curse_arm_overgrowth";
+    public const string Stench = "curse_arm_stench";
     public const string Bulk = "curse_arm_bulk";
 
     // 同品级顺序与 Armor.Glyph 一致，刻笔先抽品级，再排除原刻印。
@@ -42,13 +49,13 @@ public static class ArmorGlyphRules
         (Affection, GlyphGrade.Rare, "魅惑"),
         (AntiMagic, GlyphGrade.Rare, "敌法"),
         (Thorns, GlyphGrade.Rare, "荆棘"),
-        ("curse_arm_anti_entropy", GlyphGrade.Curse, "反熵"),
-        ("curse_arm_corrosion", GlyphGrade.Curse, "腐蚀"),
-        ("curse_arm_displacement", GlyphGrade.Curse, "定相"),
-        ("curse_arm_metabolism", GlyphGrade.Curse, "代谢"),
-        ("curse_arm_multiplicity", GlyphGrade.Curse, "分身"),
-        ("curse_arm_stench", GlyphGrade.Curse, "恶臭"),
-        ("curse_arm_overgrowth", GlyphGrade.Curse, "丛生"),
+        (AntiEntropy, GlyphGrade.Curse, "反熵"),
+        (Corrosion, GlyphGrade.Curse, "腐蚀"),
+        (Displacement, GlyphGrade.Curse, "定相"),
+        (Metabolism, GlyphGrade.Curse, "代谢"),
+        (Multiplicity, GlyphGrade.Curse, "分身"),
+        (Stench, GlyphGrade.Curse, "恶臭"),
+        (Overgrowth, GlyphGrade.Curse, "丛生"),
         (Bulk, GlyphGrade.Curse, "臃肿")
     ];
 
@@ -68,6 +75,19 @@ public static class ArmorGlyphRules
         };
         var pool = Entries.Where(e => e.Grade == grade && e.Id != previous?.Id).ToArray();
         return new ArmorGlyph(pool[rng.NextInt(pool.Length)].Id, grade);
+    }
+
+    public static bool TriggersCurse(string id, float power, IRandomStream rng)
+    {
+        var denominator = id switch
+        {
+            AntiEntropy or Stench => 8,
+            Corrosion => 10,
+            Metabolism => 6,
+            Displacement or Multiplicity or Overgrowth => 20,
+            _ => 0
+        };
+        return denominator != 0 && rng.NextFloat() < (1f / denominator) * power;
     }
 
     public static bool LostOnUpgrade(ItemInstance armor, IRandomStream rng)

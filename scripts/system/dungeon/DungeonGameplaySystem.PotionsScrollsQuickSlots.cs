@@ -677,20 +677,24 @@ public sealed partial class DungeonGameplaySystem
     }
 
     private void TryTeleportHeroOnCurrentFloor(
-        RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+        RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, IRandomStream rng, List<DungeonFeedbackEvent> feedback,
+        bool displacement = false)
     {
+        bool connectedOnly = displacement && (floor.IsLocked || floor.IsBossFloor);
         var flags = TerrainRules.BuildFlagMap(floor.Terrain);
         var passable = TerrainRules.BuildPassableMask(flags);
+        var distance = connectedOnly ? _pathfinder.BuildDistanceMap(floor.Size, hero.Cell, passable) : default;
         var unseen = new List<int>();
         var seen = new List<int>();
 
         for (var i = 0; i < floor.Size.Length; i++)
         {
+            if (connectedOnly && distance[i] == int.MaxValue) continue;
             if (i == hero.Cell || !passable[i] || FindAliveMobAt(floor, i) is not null)
                 continue;
             if (floor.Terrain[i] is TerrainType.SecretDoor or TerrainType.SecretTrap)
                 continue;
-            if (!floor.Visibility.IsVisited(i))
+            if (displacement ? !connectedOnly || !floor.Visibility.IsVisible(i) : !floor.Visibility.IsVisited(i))
                 unseen.Add(i);
             else
                 seen.Add(i);
@@ -699,7 +703,7 @@ public sealed partial class DungeonGameplaySystem
         var pool = unseen.Count > 0 ? unseen : seen;
         if (pool.Count == 0)
         {
-            dungeon.AppendLog(runId, "空间被封锁，传送卷轴未能找到落脚点。");
+            dungeon.AppendLog(runId, "空间被封锁，未能找到传送落脚点。");
             return;
         }
 

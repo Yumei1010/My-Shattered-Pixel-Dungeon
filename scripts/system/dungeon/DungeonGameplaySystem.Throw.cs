@@ -132,7 +132,7 @@ public sealed partial class DungeonGameplaySystem
                     FinishHit(mob);
             }
             if (hero.IsAlive && floor.Size.ChebyshevDistance(hitCell, hero.Cell) <= 1)
-                HitSelfWithCube(runId, dungeon, hero, thrown, hitCell, simulation.Now, rng, feedback);
+                HitSelfWithCube(runId, dungeon, hero, thrown, hitCell, actors, simulation, rng, feedback);
             dungeon.TouchMutation(runId);
             return (true, throwDelay, false, null, null);
         }
@@ -389,13 +389,14 @@ public sealed partial class DungeonGameplaySystem
         return (attack, level);
     }
 
-    private static void HitSelfWithCube(RunId runId, DungeonModel dungeon, HeroState hero,
-        ItemInstance cube, int cell, float now, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    private void HitSelfWithCube(RunId runId, DungeonModel dungeon, HeroState hero,
+        ItemInstance cube, int cell, ActorModel actors, SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
         var (attack, _) = MissileAttack(hero, cube, adjacent: false);
         var result = ArmorGlyphEffects.RollAgainstHero(rng, hero, null, attack, HeroDefense(hero),
-            attackProc: damage => damage / 2, depth: dungeon.CurrentDepth, now: now);
+            attackProc: damage => damage / 2, depth: dungeon.CurrentDepth, now: simulation.Now,
+            curse: id => TriggerArmorCurse(id, runId, dungeon, dungeon.CurrentFloor, hero, null, actors, simulation, rng, feedback));
         if (!result.Hit) return;
         var tenacity = WandAndRingRules.ComputeTenacityDamageMultiplier(hero.Belongings, hero.Hp, hero.MaxHp);
         var damage = WarriorRules.Absorb(hero, (int)MathF.Round(result.Damage * tenacity));

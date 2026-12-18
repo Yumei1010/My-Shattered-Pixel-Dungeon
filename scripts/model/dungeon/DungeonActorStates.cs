@@ -150,7 +150,12 @@ public sealed class MobState
     public int PumpedUp { get; set; }
     public int SplitGeneration { get; set; }
     public bool IsHiddenMimic { get; set; }
-    public bool IsPassiveNpc { get; set; }
+    private bool _isPassiveNpc;
+    public bool IsPassiveNpc
+    {
+        get => Kind == MobKind.MirrorImage || _isPassiveNpc;
+        set => _isPassiveNpc = value;
+    }
     public MobAiState AiState { get; set; } = MobAiState.Sleeping;
     public int TargetCell { get; set; } = -1;
     public bool SawHeroLastTurn { get; set; }
@@ -316,6 +321,11 @@ public sealed class MobState
             ExpReward = 0,
             MaxExpLevel = 29
         },
+        MobKind.MirrorImage => new()
+        {
+            ActorId = actorId, Kind = kind, NameZh = "镜像", Cell = cell, Hp = 1, MaxHp = 1,
+            DefenseSkill = 1, IsPassiveNpc = true, AiState = MobAiState.Hunting
+        },
         MobKind.RatKing => new()
         {
             ActorId = actorId,
@@ -459,6 +469,7 @@ public sealed class FloorRuntimeState
     public required int Depth { get; init; }
     public DungeonRoom? WeakFloor { get; internal set; }
     public DungeonRoom? PitRoom { get; internal set; }
+    public Dictionary<int, int> ToxicGas { get; } = [];
     public List<ReturningBoomerang> ReturningBoomerangs { get; } = [];
     public List<GroundItemState> FallingItems { get; } = [];
     public SewerGenerationState? Generation { get; init; }

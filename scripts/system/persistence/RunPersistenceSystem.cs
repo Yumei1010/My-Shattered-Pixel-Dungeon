@@ -403,6 +403,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         LootItems = m.LootItems.Select(ToItemDto).ToList()
                     })
                     .ToList(),
+                ToxicGas = f.ToxicGas.Count == 0 ? null : new(f.ToxicGas),
                 ReturningBoomerangs = f.ReturningBoomerangs.Select(b =>
                     new BoomerangSaveDto(ToItemDto(b.Item), b.From, b.Destination, b.Remaining)).ToList(),
                 Items = f.Items.OrderBy(it => it.ItemId).Concat(f.FallingItems)

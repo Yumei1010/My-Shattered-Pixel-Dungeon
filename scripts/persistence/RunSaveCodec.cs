@@ -606,6 +606,9 @@ public static class RunSaveCodec
                     return FailValidation($"Duplicate ActorId {mobId} detected across Hero/Mobs.");
                 if (!TryParseMobKind(mobDto.KindId, out var mobKind))
                     return FailValidation($"Unknown Mob definition id '{mobDto.KindId}' on {floorId}.");
+                if (mobKind == MobKind.MirrorImage && (!mobDto.IsPassiveNpc || mobDto.IsBoss || mobDto.IsHiddenMimic
+                    || mobDto.MaxHp != 1 || mobDto.ExpReward != 0 || mobDto.LootItems is not { Count: 0 }))
+                    return FailValidation($"Invalid mirror image {mobId}.");
                 if (!TryParseMobAiState(mobDto.AiStateId, out var aiState))
                     return FailValidation($"Unknown Mob AI state '{mobDto.AiStateId}' on {floorId}.");
                 if (!size.ContainsCell(mobDto.Cell))
@@ -692,6 +695,15 @@ public static class RunSaveCodec
                     return FailValidation($"Floor {floorId} has inconsistent Goo and exit states.");
             }
 
+            if (floorDto.ToxicGas != null)
+            {
+                foreach (var (cell, volume) in floorDto.ToxicGas)
+                {
+                    if (!size.ContainsCell(cell) || volume <= 0)
+                        return FailValidation($"Invalid toxic gas on {floorId}.");
+                    floorState.ToxicGas.Add(cell, volume);
+                }
+            }
             if (floorDto.ReturningBoomerangs is null)
                 return FailValidation($"Missing boomerang list on {floorId}.");
             foreach (var flight in floorDto.ReturningBoomerangs)
@@ -876,6 +888,7 @@ public static class RunSaveCodec
         MobKind.Wraith => "wraith",
         MobKind.Statue => "statue",
         MobKind.RatKing => "rat_king",
+        MobKind.MirrorImage => "mirror_image",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported MobKind.")
     };
 
@@ -894,6 +907,7 @@ public static class RunSaveCodec
             case "wraith": kind = MobKind.Wraith; return true;
             case "statue": kind = MobKind.Statue; return true;
             case "rat_king": kind = MobKind.RatKing; return true;
+            case "mirror_image": kind = MobKind.MirrorImage; return true;
             default: kind = default; return false;
         }
     }

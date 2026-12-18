@@ -16,7 +16,7 @@ public static class ArmorGlyphEffects
 {
     public static CombatAttackOutcome RollAgainstHero(IRandomStream rng, HeroState hero, MobState? attacker,
         AttackRoll attack, DefenseRoll defense, Func<int, int>? attackProc = null,
-        int depth = 1, float now = 0f, Action<int>? repel = null)
+        int depth = 1, float now = 0f, Action<int>? repel = null, Action<string>? curse = null)
     {
         if (hero.EquippedArmor?.Glyph == null && hero.RootArmor == 0)
             return CombatRules.RollAttack(rng, attack, defense, attackProc: attackProc);
@@ -25,7 +25,7 @@ public static class ArmorGlyphEffects
         var hitDefense = hero.EquippedArmor?.Glyph?.Id == ArmorGlyphRules.Stone
             ? defense with { Evasion = 0f } : defense;
         return CombatRules.RollAttack(rng, attack, hitDefense,
-            raw => OnHit(rng, hero, attacker, attack, defense, raw, depth, repel),
+            raw => OnHit(rng, hero, attacker, attack, defense, raw, depth, repel, curse),
             damage =>
             {
                 var immediate = Defer(hero, damage, now);
@@ -34,8 +34,15 @@ public static class ArmorGlyphEffects
     }
 
     public static int OnHit(IRandomStream rng, HeroState hero, MobState? attacker,
-        AttackRoll attack, DefenseRoll defense, int raw, int depth = 1, Action<int>? repel = null)
+        AttackRoll attack, DefenseRoll defense, int raw, int depth = 1, Action<int>? repel = null, Action<string>? curse = null)
     {
+        if (hero.EquippedArmor?.Glyph is { Grade: GlyphGrade.Curse } glyph
+            && ArmorGlyphRules.TriggersCurse(glyph.Id, Power(hero), rng))
+        {
+            curse?.Invoke(glyph.Id);
+            // 定相即使未找到传送目标也抵消本次伤害。
+            if (glyph.Id == ArmorGlyphRules.Displacement) return 0;
+        }
         var damage = ApplyGlyph(rng, hero, attacker, attack, defense, raw, repel);
         if (hero.RootArmor <= 0) return damage;
         // 原版最后一次仍按楼层上限抵挡，随后移除剩余根甲。

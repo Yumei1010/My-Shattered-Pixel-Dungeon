@@ -88,16 +88,22 @@ public sealed partial class DungeonGameplaySystem
         if (!floor.Plants.Remove(cell, out var plant))
             return false;
 
-        var plantName = PlantCatalog.GetNameZh(plant.Kind);
+        if (floor.Terrain[cell] is TerrainType.HighGrass or TerrainType.Grass)
+            floor.SetTerrain(cell, TerrainType.FurrowedGrass);
+        return ActivatePlant(runId, dungeon, floor, hero, actors, simulation, cell, plant.Kind, rng, feedback);
+    }
+
+    private bool ActivatePlant(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        ActorModel actors, SimulationModel simulation, int cell, PlantKind kind, IRandomStream rng,
+        List<DungeonFeedbackEvent> feedback)
+    {
+        var plantName = PlantCatalog.GetNameZh(kind);
         var heroOnCell = hero.IsAlive && hero.Cell == cell;
         var mobOnCell = FindAliveMobAt(floor, cell);
         if (mobOnCell is not null && mobOnCell.IsHiddenMimic)
             RevealHiddenMimic(runId, dungeon, floor, hero, mobOnCell, feedback);
 
-        if (floor.Terrain[cell] is TerrainType.HighGrass or TerrainType.Grass)
-            floor.SetTerrain(cell, TerrainType.FurrowedGrass);
-
-        switch (plant.Kind)
+        switch (kind)
         {
             case PlantKind.Firebloom:
                 IgniteCellAndNeighbors(runId, dungeon, floor, hero, actors, cell, rng, feedback, radius: 0);
@@ -467,7 +473,8 @@ public sealed partial class DungeonGameplaySystem
         int push = 0;
         rawDmg = ArmorGlyphEffects.OnHit(rng, hero, mimic,
             new AttackRoll(mimic.AttackSkill, rawDmg, rawDmg, CombatMultiplier(mimic.Buffs)), HeroDefense(hero),
-            rawDmg, floor.Depth, floor.Size.AreAdjacent(hero.Cell, mimic.Cell) ? power => push = power : null);
+            rawDmg, floor.Depth, floor.Size.AreAdjacent(hero.Cell, mimic.Cell) ? power => push = power : null,
+            id => TriggerArmorCurse(id, runId, dungeon, floor, hero, mimic, actors, simulation, rng, feedback));
         var finalDmg = ArmorGlyphEffects.Defer(hero, Math.Max(0, rawDmg - dr), simulation.Now);
         finalDmg = WarriorRules.Absorb(hero, finalDmg);
         hero.Hp = Math.Max(0, hero.Hp - finalDmg);

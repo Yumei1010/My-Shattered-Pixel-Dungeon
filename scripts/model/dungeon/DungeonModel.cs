@@ -445,7 +445,8 @@ public sealed class DungeonModel : AbstractModel
             idCatalogSnap,
             knownPlants.ToImmutable(),
             knownHeaps.ToImmutable(),
-            knownWells.ToImmutable());
+            knownWells.ToImmutable(),
+            floor.ToxicGas.Count == 0 ? default : [.. floor.ToxicGas.Keys.Where(cell => visible[cell]).Order()]);
     }
 
     private static ItemSnapshot BuildItemSnapshot(ItemInstance item, HeroState hero, bool isEquipped)

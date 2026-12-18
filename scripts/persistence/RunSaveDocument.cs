@@ -263,6 +263,8 @@ public sealed record FloorSaveDto
     public List<WellSaveDto> Wells { get; init; } = [];
     public List<MobSaveDto> Mobs { get; init; } = [];
     public List<BoomerangSaveDto> ReturningBoomerangs { get; init; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<int, int>? ToxicGas { get; init; }
     public List<GroundItemSaveDto> Items { get; init; } = [];
 }
 

@@ -511,7 +511,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         // 1. 目标格有存活怪物 -> 若为伪装拟态怪则触碰惊醒反击，否则近战攻击！
         var targetMob = FindAliveMobAt(floor, targetCell);
-        if (targetMob is not null)
+        if (targetMob?.Kind == MobKind.MirrorImage && !floor.Size.AreAdjacent(hero.Cell, targetCell))
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
+        if (targetMob is not null && targetMob.Kind != MobKind.MirrorImage)
         {
             if (BuffRules.IsCharmedBy(hero.Buffs, targetMob.ActorId.Value)
                 || BuffRules.HasBuff(targetMob.Buffs, BuffKind.Invisibility))
@@ -633,6 +635,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         // 3. 移动成功：处理开门、踩高草、自动拾取与陷阱触发
         var prevCell = hero.Cell;
+        if (targetMob?.Kind == MobKind.MirrorImage) targetMob.Cell = prevCell;
         hero.Cell = targetCell;
         hero.JustMovedThroughDoor = false;
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroMoved, prevCell, targetCell));
@@ -1612,6 +1615,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (hero.NextBuffTickTime <= tick)
                 throw new InvalidOperationException("Buff clock did not advance.");
 
+            TickToxicGas(runId, dungeon, floor, hero, actors, rng, feedback);
+            if (!hero.IsAlive) break;
+
             // 持续治疗 Buff（原版优先级 HERO_PRIO - 1，先于减益与饥饿生效）
             for (var index = 0; index < hero.Buffs.Count;)
             {
@@ -1874,6 +1880,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobHealed, mob.Cell, mob.Cell, 1, "+1"));
             dungeon.TouchMutation(runId);
         }
+
+        if (mob.Kind == MobKind.MirrorImage)
+            return RunMirrorTurn(runId, dungeon, floor, hero, mob, actors, rng, feedback);
+        if (mob.AiState == MobAiState.Hunting && mob.TargetCell >= 0 && mob.TargetCell != hero.Cell
+            && TryAttackMirror(runId, dungeon, floor, hero, mob, actors, rng, feedback)) return 1f;
 
         var heroInvisible = BuffRules.HasBuff(hero.Buffs, BuffKind.Invisibility);
         var distToHero = ChebyshevDistance(floor.Size, mob.Cell, hero.Cell);
@@ -2170,7 +2181,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var outcome = ArmorGlyphEffects.RollAgainstHero(rng, hero, mob,
             new AttackRoll(mobAtkSkill, dmgMin, dmgMax, CombatMultiplier(mob.Buffs)),
             HeroDefense(hero), depth: floor.Depth, now: simulation.Now,
-            repel: floor.Size.AreAdjacent(hero.Cell, mob.Cell) ? power => push = power : null);
+            repel: floor.Size.AreAdjacent(hero.Cell, mob.Cell) ? power => push = power : null,
+            curse: id => TriggerArmorCurse(id, runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback));
         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Invisibility);
         if (!hero.IsAlive) return;
 
@@ -2535,6 +2547,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var passable = BuildOccupiedMobMask(floor);
         for (var i = 0; i < passable.Length; i++)
             passable[i] = !passable[i] && (TerrainRules.GetBaseFlags(floor.Terrain[i]) & TerrainFlags.Solid) == 0;
+        passable[from] = true;
         return _pathfinder.BuildDistanceMap(floor.Size, target, passable, reach)[from] <= reach;
     }
 
