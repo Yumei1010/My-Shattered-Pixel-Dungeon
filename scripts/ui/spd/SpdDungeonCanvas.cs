@@ -41,6 +41,7 @@ public sealed partial class SpdDungeonCanvas : Control
     private Texture2D _piranhaSheet = null!;
     private Texture2D _mimicSheet = null!;
     private Texture2D _wraithSheet = null!;
+    private Texture2D _ghostSheet = null!;
     private Texture2D _statueSheet = null!;
     private Texture2D _wardSheet = null!;
     private Texture2D _lotusSheet = null!;
@@ -140,6 +141,7 @@ public sealed partial class SpdDungeonCanvas : Control
         _piranhaSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "piranha.png");
         _mimicSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "mimic.png");
         _wraithSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "wraith.png");
+        _ghostSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "ghost.png");
         _statueSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "statue.png");
         _wardSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "wards.png");
         _guardianSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "guardian.png");
@@ -815,7 +817,9 @@ public sealed partial class SpdDungeonCanvas : Control
         var drawW = fw * _tileZoom;
         var drawH = fh * _tileZoom;
         var tint = hero.IsAlive ? Colors.White : new Color(0.6f, 0.45f, 0.45f, 0.85f);
-        if (hero.IsAlive && hero.Buffs.Any(b => b.Kind == BuffKind.Invisibility))
+        static bool Stealth(ItemSnapshot? item) => item is { DefinitionId: ItemDefinitionId.CloakOfShadows, Artifact.Active: true };
+        if (hero.IsAlive && (hero.Buffs.Any(b => b.Kind == BuffKind.Invisibility)
+            || Stealth(hero.EquippedArtifact1) || Stealth(hero.EquippedArtifact2)))
             tint = new Color(0.85f, 0.92f, 1.0f, 0.50f);
 
         if (hero.FacingLeft)
@@ -886,6 +890,7 @@ public sealed partial class SpdDungeonCanvas : Control
             MobKind.Piranha => (_piranhaSheet, 12, 16),
             MobKind.Mimic or MobKind.GoldenMimic => (_mimicSheet, 16, 16),
             MobKind.Wraith => (_wraithSheet, 14, 15),
+            MobKind.GhostHero => (_ghostSheet, 14, 15),
             MobKind.Statue => (_statueSheet, 12, 15),
             MobKind.EarthGuardian => (_guardianSheet, 12, 15),
             MobKind.Lotus => (_lotusSheet, 19, 16),
@@ -898,6 +903,7 @@ public sealed partial class SpdDungeonCanvas : Control
 
         int frameIdx;
         if (mob.Kind is MobKind.Lotus or MobKind.Ward) frameIdx = 0;
+        else if (mob.Kind == MobKind.GhostHero) frameIdx = (int)(_animClock * 5f) % 2;
         else if (mob.Kind == MobKind.EarthGuardian) frameIdx = (int)(_animClock * 2) % 7 >= 5 ? 1 : 0;
         else if (mob.Kind == MobKind.Bee)
         {

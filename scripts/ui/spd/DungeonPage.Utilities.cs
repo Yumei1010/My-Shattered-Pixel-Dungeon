@@ -62,7 +62,7 @@ public partial class DungeonPage
             }
         }
 
-        ItemSnapshot?[] gear = [hero.EquippedWeapon, hero.EquippedArmor, hero.EquippedRing1, hero.EquippedRing2];
+        var gear = EquipmentSlots(hero);
         foreach (var item in gear.OfType<ItemSnapshot>().Concat(hero.Backpack))
         {
             if (!ConsumableRules.CanKeep(ItemCatalog.Get(item.DefinitionId))) continue;

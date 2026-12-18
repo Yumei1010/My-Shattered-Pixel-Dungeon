@@ -10,10 +10,23 @@ public partial class DungeonPage
 {
     private void OpenScrollChoice(int source, string id, PendingScroll? reading = null, bool confirmDiscard = false)
     {
-        if (_latestSnapshot?.Hero is not { } hero) return;
+        if (_latestSnapshot is not { } snapshot) return;
+        var hero = snapshot.Hero;
         CancelAutoWalk();
         bool spent = reading != null;
         var def = ItemCatalog.Get(id);
+        if (reading is { FromBook: true, ChooseExotic: true })
+        {
+            var book = SpdChromeWindow.Create("无序魔典", SpdIconType.Info, width: 480, maxHeight: 280);
+            book.Name = "SpellbookChoice";
+            var exotic = ItemCatalog.Get(ScrollRules.Counterpart(id));
+            AddSnapshotChoice(book, snapshot, "ReadRegular", def.NameZh,
+                () => DispatchHeroIntent(HeroIntent.ReadScroll(source, pending: true, option: 0)));
+            AddSnapshotChoice(book, snapshot, "ReadExotic", exotic.NameZh + " · 额外消耗 1 点充能",
+                () => DispatchHeroIntent(HeroIntent.ReadScroll(source, pending: true, option: 1)));
+            AddChild(book);
+            return;
+        }
         void Aim()
         {
             _aimingItemId = source;
@@ -39,7 +52,8 @@ public partial class DungeonPage
                     OpenScrollChoice(source, id, reading, confirmDiscard: true);
             };
         var prompt = reading is { Options.IsEmpty: false } ? "请选择一项，候选已固定。" : def.DescriptionZh;
-        if (confirmDiscard) prompt = "卷轴已经消耗。放弃效果会耗时 1 回合，是否继续选择？";
+        if (confirmDiscard) prompt = (reading?.FromBook == true ? "魔典已经消耗充能。" : "卷轴已经消耗。")
+            + "放弃效果会耗时 1 回合，是否继续选择？";
         var hint = SpdUiAtlas.CreatePixelLabel(prompt, 15, SpdUiAtlas.MutedGrey);
         hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         modal.Body.AddChild(hint);
@@ -54,7 +68,7 @@ public partial class DungeonPage
                 if (selected) return;
                 selected = true;
                 modal.Close();
-                action();
+                if (ReferenceEquals(_latestSnapshot, snapshot)) action();
             };
             modal.Body.AddChild(button);
         }

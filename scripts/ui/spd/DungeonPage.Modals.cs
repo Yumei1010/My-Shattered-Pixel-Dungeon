@@ -112,8 +112,7 @@ public partial class DungeonPage
             14,
             hero.HungerStatus == HungerStatus.Starving ? new Color(1.0f, 0.42f, 0.42f, 1f) : SpdUiAtlas.TitleGold));
 
-        // 1. 当前已装备槽位（武器 / 护甲 / 双戒指）
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("已装备（武器 / 护甲 / 双戒指）", 14, SpdUiAtlas.MutedGrey));
+        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("已装备（武器 / 护甲 / 神器 / 共享槽 / 戒指）", 14, SpdUiAtlas.MutedGrey));
         if (hero.EquippedWeapon is { } wep)
         {
             var underStr = hero.EffectiveStrength < wep.StrReq;
@@ -162,8 +161,12 @@ public partial class DungeonPage
             modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("  [护甲] 空（无护甲）", 13, SpdUiAtlas.DimGrey));
         }
 
+        AddArtifactRow(modal, hero, hero.EquippedArtifact1, "神器");
+        if (hero.EquippedRing2 != null)
+            AddEquippedRingRow(modal, hero, hero.EquippedRing2, slotIndex: 1);
+        else
+            AddArtifactRow(modal, hero, hero.EquippedArtifact2, "共享槽");
         AddEquippedRingRow(modal, hero, hero.EquippedRing1, slotIndex: 0);
-        AddEquippedRingRow(modal, hero, hero.EquippedRing2, slotIndex: 1);
 
         // 2. 水袋独立槽
         AddItemActionRow(
@@ -196,6 +199,11 @@ public partial class DungeonPage
         {
             foreach (var item in hero.Backpack)
             {
+                if (item.Category == ItemCategory.Artifact)
+                {
+                    AddArtifactRow(modal, hero, item, "背包");
+                    continue;
+                }
                 var captured = item;
                 var primaryText = RunestoneRules.Inventory(captured.DefinitionId) ? "使用" : captured.CanShoot ? "射击" : captured.Equippable
                     ? "装备"
@@ -213,6 +221,7 @@ public partial class DungeonPage
                     ItemDefinitionId.BlessedAnkh => "投掷",
                     ItemDefinitionId.Stylus => "刻印",
                     ItemDefinitionId.Torch => "点燃",
+                    ItemDefinitionId.RosePetal or ItemDefinitionId.HourglassSandBag => "投掷",
                     _ when captured.Category == ItemCategory.Bomb => "点燃投掷",
                     _ => primaryText
                 };
@@ -276,7 +285,7 @@ public partial class DungeonPage
                             EnterAimingMode(captured, HeroIntentKind.LightThrow);
                         else if (captured.DefinitionId == ItemDefinitionId.Stylus)
                             OpenStylus(captured);
-                        else if (captured.DefinitionId == ItemDefinitionId.BlessedAnkh)
+                        else if (captured.DefinitionId is ItemDefinitionId.BlessedAnkh or ItemDefinitionId.RosePetal or ItemDefinitionId.HourglassSandBag)
                             EnterThrowAimingMode(captured);
                         else if (captured.DefaultThrowAction)
                             EnterThrowAimingMode(captured);
@@ -338,7 +347,7 @@ public partial class DungeonPage
             ItemDefinitionId.ScrollUpgrade => candidate.Upgradable,
             ItemDefinitionId.ScrollIdentify => !candidate.Identified || !candidate.TypeIdentified,
             ItemDefinitionId.ScrollRemoveCurse => candidate.Category is ItemCategory.Weapon or ItemCategory.SpiritBow
-                or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring,
+                or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring or ItemCategory.Artifact,
             ItemDefinitionId.ScrollTransmutation => ScrollRules.CanTransmute(ItemCatalog.Get(candidate.DefinitionId), candidate.IsWand),
             _ => false
         };
@@ -347,6 +356,10 @@ public partial class DungeonPage
             result.Add(("[武器] ", ew));
         if (hero.EquippedArmor is { } ea && Matches(ea))
             result.Add(("[护甲] ", ea));
+        if (hero.EquippedArtifact1 is { } a1 && Matches(a1))
+            result.Add(("[神器] ", a1));
+        if (hero.EquippedArtifact2 is { } a2 && Matches(a2))
+            result.Add(("[共享槽] ", a2));
         if (hero.EquippedRing1 is { } r1 && Matches(r1))
             result.Add(("[戒指1] ", r1));
         if (hero.EquippedRing2 is { } r2 && Matches(r2))
@@ -409,8 +422,7 @@ public partial class DungeonPage
                 DispatchHeroIntent(HeroIntent.BindQuickSlot(slotIndex, HeroIntent.WaterskinQuickSlotItemId));
             });
 
-        var bindableItems = hero.Backpack.Where(i => i.QuickSlottable).ToList();
-        if (hero.EquippedWeapon is { QuickSlottable: true } staff) bindableItems.Insert(0, staff);
+        var bindableItems = EquipmentSlots(hero).OfType<ItemSnapshot>().Concat(hero.Backpack).Where(i => i.QuickSlottable).ToList();
         if (bindableItems.Count == 0)
         {
             modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("背包中没有其他可绑定的消耗品、法杖或投掷武器。", 13, SpdUiAtlas.DimGrey));

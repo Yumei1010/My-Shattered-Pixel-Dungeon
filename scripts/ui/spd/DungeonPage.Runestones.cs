@@ -40,7 +40,7 @@ public partial class DungeonPage
 
         if (target == null)
         {
-            ItemSnapshot?[] equipped = [hero.EquippedWeapon, hero.EquippedArmor, hero.EquippedRing1, hero.EquippedRing2];
+            var equipped = EquipmentSlots(hero);
             foreach (var item in equipped.OfType<ItemSnapshot>().Concat(hero.Backpack))
             {
                 if (!RunestoneRules.Selectable(stone.DefinitionId, ItemCatalog.Get(item.DefinitionId),

@@ -235,7 +235,7 @@ public partial class DungeonPage
         _inventory.GetNode<Control>("Coin").Position = new(95 + _goldLabel.GetThemeFont("font").GetStringSize(_goldLabel.Text, fontSize: 6).X, 5);
         _inventory.GetNode<Button>("MainBag").Modulate = _pouch ? Colors.Gray : Colors.White;
         _inventory.GetNode<Button>("SeedPouch").Modulate = _pouch ? Colors.White : Colors.Gray;
-        ItemSnapshot?[] equipped = [hero.EquippedWeapon, hero.EquippedArmor, null, hero.EquippedRing2, hero.EquippedRing1];
+        var equipped = EquipmentSlots(hero);
         string[] placeholders = ["weapon_holder", "armor_holder", "artifact_holder", "something", "ring_holder"];
         for (int i = 0; i < _gear.Count; i++)
         {
@@ -271,7 +271,8 @@ public partial class DungeonPage
         if (item != null)
         {
             id = item.ItemId;
-            badge = item.Quantity > 1 ? item.Quantity.ToString() : item.StrReq > 0 ? $":{item.StrReq}" : "";
+            badge = item.Category == ItemCategory.Artifact ? ArtifactBadge(item)
+                : item.Quantity > 1 ? item.Quantity.ToString() : item.StrReq > 0 ? $":{item.StrReq}" : "";
         }
         if (id.HasValue) _itemIds.Add(slot, id.Value);
         slot.Disabled = !id.HasValue;

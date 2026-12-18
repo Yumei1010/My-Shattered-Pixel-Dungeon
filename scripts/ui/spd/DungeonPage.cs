@@ -322,6 +322,12 @@ public partial class DungeonPage : Control
             OpenPotionChoice(choice.ItemId, choice.DefinitionId, pending: true);
             return;
         }
+        if (_initialized && !_inFlightIntentRequestId.HasValue &&
+            _latestSnapshot is { IsGameOver: false, Hero.ToolkitId: > 0 } brewing && !HasModalOpen())
+        {
+            OpenToolkit(brewing);
+            return;
+        }
         if (_autoWalkTargetCell is not { } target)
             return;
 
@@ -629,7 +635,8 @@ public partial class DungeonPage : Control
         if (_aimingItemId is { } aimingItemId)
         {
             var action = _aimingAction;
-            if (targetCell == snap.Hero.Cell)
+            var artifact = _artifactAim;
+            if (targetCell == snap.Hero.Cell && artifact is not (ArtifactAction.Root or ArtifactAction.Direct))
             {
                 CancelAimingMode();
                 return;
@@ -638,6 +645,7 @@ public partial class DungeonPage : Control
             CancelAimingMode();
             DispatchHeroIntent(action switch
             {
+                HeroIntentKind.UseArtifact => HeroIntent.Artifact(aimingItemId, artifact, cell: targetCell),
                 HeroIntentKind.ResolveScroll => HeroIntent.ReadScroll(aimingItemId, cell: targetCell,
                     pending: snap.Hero.PendingScroll != null),
                 HeroIntentKind.UseItem => HeroIntent.DrinkAt(aimingItemId, targetCell),
@@ -737,6 +745,7 @@ public partial class DungeonPage : Control
     private void EnterAimingMode(ItemSnapshot item, HeroIntentKind action)
     {
         CancelAutoWalk();
+        _artifactAim = ArtifactAction.None;
         _aimingItemId = item.ItemId;
         _aimingAction = action;
         bool wand = action == HeroIntentKind.ZapWand;
@@ -757,6 +766,7 @@ public partial class DungeonPage : Control
 
     private void CancelAimingMode()
     {
+        _artifactAim = ArtifactAction.None;
         _aimingItemId = null;
         _aimingAction = HeroIntentKind.ThrowItem;
         _aimingCollisionFlags = BallisticaFlags.Projectile;
@@ -809,6 +819,7 @@ public partial class DungeonPage : Control
             return;
 
         var slot = hero.QuickSlots[slotIndex];
+        if (_artifactAim != ArtifactAction.None && slot.ItemId != _aimingItemId) CancelAimingMode();
         switch (slot.Kind)
         {
             case QuickSlotBindingKind.Empty:
@@ -832,7 +843,9 @@ public partial class DungeonPage : Control
                     AppendLocalHint("已不再持有该快捷槽物品。");
                     return;
                 }
-                if (slot.IsWand && !slot.Available)
+                if (item.Category == ItemCategory.Artifact)
+                    ActivateArtifactShortcut(hero, item);
+                else if (slot.IsWand && !slot.Available)
                     AppendLocalHint("充能不足。");
                 else if (slot.IsWand)
                     EnterWandAimingMode(item);
@@ -903,7 +916,7 @@ public partial class DungeonPage : Control
         // 实时刷新桌面状态栏 Buff 与饥饿图标
         RefreshHeroBuffBar(hero);
 
-        if (_aimingItemId is { } activeAimId && OwnedItem(hero, activeAimId) == null)
+        if (_artifactAim != ArtifactAction.None || _aimingItemId is { } activeAimId && OwnedItem(hero, activeAimId) == null)
             CancelAimingMode();
 
         // 上下楼梯情境操作按钮
@@ -1202,9 +1215,12 @@ public partial class DungeonPage : Control
             }
 
             var slot = slots[i];
+            var artifact = slot.Kind == QuickSlotBindingKind.Item && OwnedItem(hero, slot.ItemId) is { Category: ItemCategory.Artifact } item
+                ? item : null;
+            var shortcut = artifact == null ? null : ArtifactActions(hero, artifact).FirstOrDefault(a => a.Primary);
             icon.Visible = true;
             icon.Texture = SpdUiAtlas.GetItemSprite(slot.SpriteRect);
-            badge.Text = slot.Kind == QuickSlotBindingKind.Waterskin
+            badge.Text = artifact != null ? ArtifactBadge(artifact) : slot.Kind == QuickSlotBindingKind.Waterskin
                 ? $"{hero.DewCharges}/{hero.MaxDewCharges}" : slot.BadgeText;
 
             if (slot.Kind == QuickSlotBindingKind.Placeholder)
@@ -1215,12 +1231,15 @@ public partial class DungeonPage : Control
             }
             else
             {
-                icon.Modulate = slot.Available ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.72f);
+                bool available = artifact == null ? slot.Available : shortcut is { Enabled: true };
+                icon.Modulate = available ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.72f);
                 var badgeColor = slot.IsWand
                     ? new Color(0.60f, 0.90f, 1.0f, 1f)
-                    : (slot.Available ? Colors.White : SpdUiAtlas.DimGrey);
+                    : (available ? Colors.White : SpdUiAtlas.DimGrey);
                 badge.AddThemeColorOverride("font_color", badgeColor);
-                var actionHint = slot.DefinitionId == ItemDefinitionId.SpiritBow ? "射击瞄准" : slot.IsWand
+                var actionHint = artifact != null
+                    ? shortcut is { Enabled: true } ? shortcut.Caption : "查看神器"
+                    : slot.DefinitionId == ItemDefinitionId.SpiritBow ? "射击瞄准" : slot.IsWand
                     ? "施放"
                     : (slot.RequiresAim ? "投掷瞄准" : (slot.RequiresItemTarget ? "选择目标" : "使用"));
                 btn.TooltipText = $"快捷槽 {i + 1}：{slot.DisplayNameZh}（快捷键 {i + 1} {actionHint} · 右键改绑）";

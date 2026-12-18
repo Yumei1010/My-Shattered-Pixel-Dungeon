@@ -10,14 +10,14 @@ public partial class DungeonPage
     private double _hoverTime;
     private sealed record ItemAction(string Key, string Caption, Action Execute, bool Primary = false, bool Enabled = true);
 
-    private static ItemSnapshot? OwnedItem(HeroSnapshot hero, int id)
-    {
-        if (hero.EquippedWeapon?.ItemId == id) return hero.EquippedWeapon;
-        if (hero.EquippedArmor?.ItemId == id) return hero.EquippedArmor;
-        if (hero.EquippedRing1?.ItemId == id) return hero.EquippedRing1;
-        if (hero.EquippedRing2?.ItemId == id) return hero.EquippedRing2;
-        return hero.Backpack.FirstOrDefault(item => item.ItemId == id);
-    }
+    // HUD、物品菜单和目标选择按同一顺序解析中间的共享槽。
+    private static ItemSnapshot?[] EquipmentSlots(HeroSnapshot hero) =>
+        [hero.EquippedWeapon, hero.EquippedArmor, hero.EquippedArtifact1,
+            hero.EquippedArtifact2 ?? hero.EquippedRing2, hero.EquippedRing1];
+
+    private static ItemSnapshot? OwnedItem(HeroSnapshot hero, int id) =>
+        EquipmentSlots(hero).FirstOrDefault(item => item?.ItemId == id)
+        ?? hero.Backpack.FirstOrDefault(item => item.ItemId == id);
 
     private void BindSlot(Button slot)
     {
@@ -108,6 +108,14 @@ public partial class DungeonPage
         }
         else if (item.StatSummaryZh != item.DescriptionZh && !string.IsNullOrWhiteSpace(item.StatSummaryZh))
             description += "\n\n" + System.Text.RegularExpressions.Regex.Replace(item.StatSummaryZh, @"\d+(?:[–~-]\d+)?%?", "_$0_");
+        if (item is { Category: ItemCategory.Artifact, Identified: true, Cursed: false, Artifact: { } state })
+        {
+            if (state.Warning) description += "\n\n_附近可能有隐藏的陷阱。_";
+            if (state.Seed is { } seed)
+                description += $"\n扎根触发{ItemCatalog.Get(seed).NameZh}，消耗 _{ArtifactRules.RootCost(seed)}%_ 充能。";
+            if (item.DefinitionId == ItemDefinitionId.DriedRose && !hero.GhostQuestCompleted)
+                description += "\n尚未完成悲伤幽灵的任务。";
+        }
         if (item is { Cursed: true }) description += "\n\n_这件物品受到了诅咒。_";
         return SpdUiAtlas.FormatSpdMarkupToBbcode(description);
     }
@@ -124,8 +132,9 @@ public partial class DungeonPage
         HeroIntent? remove = hero.EquippedWeapon?.ItemId == id ? HeroIntent.UnequipWeapon()
             : hero.EquippedArmor?.ItemId == id ? HeroIntent.UnequipArmor()
             : hero.EquippedRing1?.ItemId == id ? HeroIntent.UnequipRing(0)
-            : hero.EquippedRing2?.ItemId == id ? HeroIntent.UnequipRing(1) : null;
-        bool movable = remove == null || !item.Cursed;
+            : hero.EquippedRing2?.ItemId == id ? HeroIntent.UnequipRing(1)
+            : IsWornArtifact(hero, item) ? HeroIntent.UnequipArtifact(id) : null;
+        bool movable = remove == null || !item.Cursed || item.Category == ItemCategory.Artifact && CanMoveArtifact(hero, item);
         yield return new("Drop", "放下", () => DispatchHeroIntent(HeroIntent.Drop(id, item.Quantity)), Enabled: movable);
         yield return new("Throw", "扔出", () => EnterThrowAimingMode(item), item.DefaultThrowAction && item.Category != ItemCategory.Bomb, movable);
         if (item.DefinitionId == ItemDefinitionId.MagesStaff)
@@ -134,8 +143,16 @@ public partial class DungeonPage
             if (item.IsWand && item.CurCharges > 0)
                 yield return new("Zap", "施放", () => EnterWandAimingMode(item), true);
         }
+        if (item.Category == ItemCategory.Artifact)
+        {
+            foreach (var action in ArtifactActions(hero, item))
+                yield return action;
+            if (item.QuickSlottable)
+                yield return new("Bind", "设快捷", () => OpenQuickSlotPickerForItem(item.ItemId, item.DisplayNameZh));
+        }
         if (remove is { } intent)
-            yield return new("Unequip", "取下", () => DispatchHeroIntent(intent), Enabled: movable && hero.Backpack.Length < hero.BackpackCapacity);
+            yield return new("Unequip", "取下", () => DispatchHeroIntent(intent), Enabled: item.Category == ItemCategory.Artifact
+                ? CanRemoveArtifact(hero, item) : movable && hero.Backpack.Length < hero.BackpackCapacity);
         else if (item.Equippable)
             yield return new("Equip", "装备", () => DispatchHeroIntent(HeroIntent.Equip(id)));
         else if (item.CanShoot)
@@ -166,10 +183,11 @@ public partial class DungeonPage
         }
     }
 
-    private void AddWandChoice(SpdChromeWindow modal, DungeonViewSnapshot snapshot, string key, string text, Action? select)
+    private void AddSnapshotChoice(SpdChromeWindow modal, DungeonViewSnapshot snapshot, string key, string text, Action? select, bool enabled = true)
     {
         var button = SpdUiAtlas.CreateStyledButton(text, null, SpdChromeType.GreyButtonTr, fontSize: 16, chromeScale: 2);
         button.Name = key;
+        button.Disabled = !enabled;
         button.CustomMinimumSize = new Vector2(0, 44);
         button.Pressed += () =>
         {
@@ -185,9 +203,9 @@ public partial class DungeonPage
         var modal = SpdChromeWindow.Create("遣散哨卫？", SpdIconType.Info, width: 440, maxHeight: 260);
         modal.Name = "WardDismissal";
         modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel($"将释放 {ward.WardTier} 点哨卫能量，不消耗回合。", 16, SpdUiAtlas.BodyWhite));
-        AddWandChoice(modal, snapshot, "ConfirmDismissWard", "遣散", () =>
+        AddSnapshotChoice(modal, snapshot, "ConfirmDismissWard", "遣散", () =>
             DispatchHeroIntent(HeroIntent.DismissWard(ward.ActorId, ward.Cell)));
-        AddWandChoice(modal, snapshot, "CancelDismissWard", "取消", null);
+        AddSnapshotChoice(modal, snapshot, "CancelDismissWard", "取消", null);
         AddChild(modal);
     }
 
@@ -208,7 +226,7 @@ public partial class DungeonPage
         {
             Hint($"将法杖注入{staff.DisplayNameZh}。");
             foreach (var wand in snapshot.Hero.Backpack.Where(i => i.Category == ItemCategory.Wand))
-                AddWandChoice(modal, snapshot, $"ImbueSource{wand.ItemId}", wand.DisplayNameZh, () => OpenStaffPicker(staff, wand));
+                AddSnapshotChoice(modal, snapshot, $"ImbueSource{wand.ItemId}", wand.DisplayNameZh, () => OpenStaffPicker(staff, wand));
             if (modal.Body.GetChildCount() == 1) Hint("背包中没有可用的法杖。");
         }
         else
@@ -218,8 +236,8 @@ public partial class DungeonPage
                 Hint($"注魔后的等级为 +{WandAndRingRules.ImbuedLevel(staff.Level, source.Level)}。");
             if (source.Cursed || !source.Identified)
                 Hint(source.Cursed ? "魔杖也会受到诅咒。" : "未鉴定的法杖可能使魔杖受到诅咒。");
-            AddWandChoice(modal, snapshot, "ConfirmImbue", "确认注魔", () => DispatchHeroIntent(HeroIntent.Imbue(staff.ItemId, source.ItemId)));
-            AddWandChoice(modal, snapshot, "CancelImbue", "取消", null);
+            AddSnapshotChoice(modal, snapshot, "ConfirmImbue", "确认注魔", () => DispatchHeroIntent(HeroIntent.Imbue(staff.ItemId, source.ItemId)));
+            AddSnapshotChoice(modal, snapshot, "CancelImbue", "取消", null);
         }
         AddChild(modal);
     }
@@ -232,6 +250,12 @@ public partial class DungeonPage
         var hero = snapshot.Hero;
         var item = OwnedItem(hero, id);
         if (item == null && id != HeroIntent.WaterskinQuickSlotItemId) return;
+        ShowItemActions(snapshot, item, pointer);
+    }
+
+    private void ShowItemActions(DungeonViewSnapshot snapshot, ItemSnapshot? item, Vector2? pointer = null)
+    {
+        var hero = snapshot.Hero;
         CancelAutoWalk();
         bool quick = pointer.HasValue;
         var layer = MenuLayer.Open(this, "ItemPopupLayer");
