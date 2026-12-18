@@ -73,9 +73,14 @@ func _run() -> void:
 		_fail("Identification was lost or consumed the shard.")
 		return
 	page = await _continue_seed_slot()
-	if page and await _settled(page, 0):
-		print("TRINKET ACTIONS SMOKE PASS")
-		quit(0)
+	if not page or not await _settled(page, 0):
+		return
+	# 按正常流程释放恢复后的地牢会话，再退出引擎。
+	if not await _save_slot(page):
+		return
+	await _wait_frames(10)
+	print("TRINKET ACTIONS SMOKE PASS")
+	quit(0)
 
 
 func _resin_choice(page: Node, slot: String, discard: bool) -> void:
