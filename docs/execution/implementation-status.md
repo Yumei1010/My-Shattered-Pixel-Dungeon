@@ -112,6 +112,8 @@
 
 2026-12-16 · dev@4ace9d6 · [P1-01 复验](../acceptance/reports/P1-01.md) Accepted。Codex 领取 P1-03。
 
+2026-12-16 · dev@e3bc398 · [P1-02 独立复核](../acceptance/reports/P1-02.md) Rework。随机产出和 HolyDart 行为与原版不符。
+
 2026-12-16 · dev@443cb8e · [P1-01 独立复核](../acceptance/reports/P1-01.md) Rework。双 JVM 重放通过，报告路径冲突会覆盖预期样本。
 
 更新至 `feat/fast-004-sewer-parity@b590eeb`。按日期倒序查阅开发记录。测试数量对应各次运行，独立结论见[验收报告](../acceptance/README.md)。
