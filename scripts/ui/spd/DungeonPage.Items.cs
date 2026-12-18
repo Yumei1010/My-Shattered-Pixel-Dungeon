@@ -136,6 +136,8 @@ public partial class DungeonPage
             yield return new("Shoot", "射击", () => EnterBowAimingMode(item), true);
         else if (item.IsWand)
             yield return new("Zap", "施放", () => EnterWandAimingMode(item), true);
+        else if (RunestoneRules.Inventory(item.DefinitionId))
+            yield return new("Use", "使用", () => OpenStonePicker(item), true);
         else if (item.Category == ItemCategory.Seed)
             yield return new("Plant", "种植", () => DispatchHeroIntent(HeroIntent.UseItem(id)));
         else if (item.Category is ItemCategory.Food or ItemCategory.Potion or ItemCategory.Scroll)

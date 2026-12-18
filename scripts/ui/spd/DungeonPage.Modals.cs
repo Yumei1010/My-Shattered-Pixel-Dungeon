@@ -193,7 +193,7 @@ public partial class DungeonPage
             foreach (var item in hero.Backpack)
             {
                 var captured = item;
-                var primaryText = captured.CanShoot ? "射击" : captured.Equippable
+                var primaryText = RunestoneRules.Inventory(captured.DefinitionId) ? "使用" : captured.CanShoot ? "射击" : captured.Equippable
                     ? "装备"
                     : (captured.IsWand
                         ? "施放"
@@ -210,6 +210,7 @@ public partial class DungeonPage
                 var slotTag = captured.BoundQuickSlot >= 0 ? $" [槽{captured.BoundQuickSlot + 1}]" : string.Empty;
                 var extraBtnText = captured.Category switch
                 {
+                    ItemCategory.Runestone when !captured.DefaultThrowAction => "投掷",
                     ItemCategory.Seed => "种植",
                     ItemCategory.Potion => captured.DefaultThrowAction ? "饮用" : "投掷",
                     _ when captured.CanShoot => "扔出",
@@ -254,6 +255,8 @@ public partial class DungeonPage
                             EnterWandAimingMode(captured);
                         else if (captured.DefaultThrowAction)
                             EnterThrowAimingMode(captured);
+                        else if (RunestoneRules.Inventory(captured.DefinitionId))
+                            OpenStonePicker(captured);
                         else if (captured.RequiresTargetToUse)
                             OpenScrollTargetPicker(captured);
                         else

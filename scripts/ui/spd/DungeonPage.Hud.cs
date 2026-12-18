@@ -244,7 +244,8 @@ public partial class DungeonPage
         }
 
         // 快照仍是扁平背包。水袋单独存储，不挤掉满包的最后一件物品。
-        var contents = hero.Backpack.Where(item => item.DefinitionId.StartsWith("seed_", StringComparison.Ordinal) == _pouch).ToList();
+        var contents = hero.Backpack.Where(item => (item.Category == ItemCategory.Runestone
+            ? item.ContainerId != 0 : item.DefinitionId.StartsWith("seed_", StringComparison.Ordinal)) == _pouch).ToList();
         _items[^1].Visible = contents.Count == HeroBelongingsState.BackpackCapacity;
         for (int i = 0; i < _items.Count; i++)
         {

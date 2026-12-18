@@ -42,6 +42,7 @@ public sealed partial class SpdDungeonCanvas : Control
     private Texture2D _mimicSheet = null!;
     private Texture2D _wraithSheet = null!;
     private Texture2D _statueSheet = null!;
+    private Texture2D _sheepSheet = null!;
     private Texture2D _ratKingSheet = null!;
     private readonly Dictionary<string, Texture2D> _heroSheets = [];
 
@@ -134,6 +135,7 @@ public sealed partial class SpdDungeonCanvas : Control
         _mimicSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "mimic.png");
         _wraithSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "wraith.png");
         _statueSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "statue.png");
+        _sheepSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "sheep.png");
         _ratKingSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "ratking.png");
     }
 
@@ -659,7 +661,7 @@ public sealed partial class SpdDungeonCanvas : Control
                 DrawRect(new Rect2(bx, by, barW * Math.Clamp(mob.Hp / (float)Math.Max(1, mob.MaxHp), 0f, 1f), barH), new Color(0.86f, 0.18f, 0.16f, 1f));
             }
 
-            if (!mob.Buffs.IsDefaultOrEmpty)
+            if (mob.Kind != MobKind.Sheep && !mob.Buffs.IsDefaultOrEmpty)
             {
                 var iconSize = 14f;
                 var startX = center.X - (mob.Buffs.Length * (iconSize + 2f) - 2f) * 0.5f;
@@ -860,12 +862,19 @@ public sealed partial class SpdDungeonCanvas : Control
             MobKind.Mimic => (_mimicSheet, 16, 16),
             MobKind.Wraith => (_wraithSheet, 14, 15),
             MobKind.Statue => (_statueSheet, 12, 15),
+            MobKind.Sheep => (_sheepSheet, 16, 15),
             MobKind.RatKing => (_ratKingSheet, 16, 17),
             _ => (_ratSheet, 16, 15)
         };
 
         int frameIdx;
-        if (mob.Kind == MobKind.Mimic)
+        if (mob.Kind == MobKind.Sheep)
+        {
+            // sheep.tres 的 idle，共 16 帧。按实例错开相位，不消耗业务随机数。
+            int phase = ((int)(_animClock * 8f) + mob.ActorId.Value * 7) & 15;
+            frameIdx = phase is >= 12 and <= 14 ? phase - 11 : 0;
+        }
+        else if (mob.Kind == MobKind.Mimic)
         {
             if (mob.IsHiddenMimic)
             {

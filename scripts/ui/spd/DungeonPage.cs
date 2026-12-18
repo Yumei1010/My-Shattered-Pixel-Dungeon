@@ -817,6 +817,8 @@ public partial class DungeonPage : Control
                     EnterBowAimingMode(item);
                 else if (slot.RequiresAim)
                     EnterThrowAimingMode(item);
+                else if (RunestoneRules.Inventory(item.DefinitionId))
+                    OpenStonePicker(item);
                 else if (slot.RequiresItemTarget)
                     OpenScrollTargetPicker(item);
                 else
