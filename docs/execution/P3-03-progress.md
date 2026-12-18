@@ -1,5 +1,62 @@
 # P3-03 消耗品与环境 · 开发记录
 
+## 2026-12-18 · 十二种种子
+
+基线 dev@e7f1aec。Codex 继续实现与自测。业务、存读和托管用例 364ed5f，授权范围 388a714，桌面与验证 5048253。I/D 及本包必要的 S，U 仅限本批种植、投掷、踩踏和对应验证。未改正式生成。合计 35 条食物和 12 条种子已有逐项开发证据，整包仍为 Ready（执行中）。
+
+### P3-03-A · 种植与效果
+
+[种植与踩踏](../../scripts/system/dungeon/DungeonGameplaySystem.PlantsAndEntities.cs)对照 [4.0.3 源码](../provenance.md#p3-03-消耗品与环境)。原地种植和投掷默认各耗时 1，取走一枚。跨层种子在目标层落地时复用放置逻辑。脚下已有角色也保留新株。枯萎先移株，替换不会激活旧效果。普通枯萎保留原版莲花概率为零时的随机消费。种子目录与食物、飞镖共享权重表，楼层已有的整数抽样入口保持不变。
+
+[种子测试](../../tests/managed/items/SeedTests.cs)按 P1-02 逐项核对下表。每行都经过原地种植、等待、读档、换种、再读档，另走投掷、读档、踩踏、效果读档。共同检查无效目标不扣时、不扣物、默认投掷、快捷槽要求瞄准、背包数量、已知植株和地形。
+
+| ID | 触发与验证 |
+| --- | --- |
+| `seed_blindweed` | 失明、残废各 10，排除寒意 |
+| `seed_earthroot` | 获得上限等于最大生命的根甲，离格清除。另测怪物受击扣甲和读档 |
+| `seed_fadeleaf` | 同层传送，封锁区域只选连通落点。验证落到星花继续触发 |
+| `seed_firebloom` | 引燃所在格和可燃地形，检查余烬与燃烧 |
+| `seed_icecap` | 非实心九宫格，普通地面冻结 10，水中 30。首冻抽取主背包普通药剂或生肉，力量药剂豁免 |
+| `seed_mageroyal` | 共用治疗药剂净化清单，清除中毒和失明，保留燃烧 |
+| `seed_rotberry` | 枯萎返还一枚种子，踩踏才释放 100 单位毒气。另测连续替换合堆和火烧返种 |
+| `seed_sorrowmoss` | 中毒时长为 6 加四舍五入的楼层深度乘 2/3，首层起始 7 |
+| `seed_starflower` | 祝福 30，无额外五分之一返种 |
+| `seed_stormvine` | 眩晕追加 10，验证已有眩晕剩 7 时踩踏后余 16 可读档 |
+| `seed_sungrass` | 原地按 (40 + 最大生命) / 150 累积治疗，保存余量和小数进度，重复生效可叠加，离格清除 |
+| `seed_swiftthistle` | 时间气泡含触发动作共 7，余额到 0 仍可读档，下一次超额耗时释放。按格去重并保留先后，释放时读取最新植株，换层解除延迟陷阱 |
+
+### P3-03-B · 交互与续局
+
+- 空地、装饰空地、余烬、高草及犁过的草变为草地。水、井、特殊地板和楼梯保留原地形。陷阱位落下种子并压格。深渊落种中途读档后只交付一次。另测飞行落地、缠绕限制、掉落物压格及怪物脚下种植。
+- [存档校验](../../scripts/persistence/RunSaveCodec.cs)拒绝边界格、重复格、未知植株、重复或越界延迟格及载荷错用。旧档缺新增字段时沿用默认值。时间气泡期间踩烈焰花、换星花、存读两次，释放后只出现一次祝福。
+- [桌面入口](../../scripts/ui/spd/DungeonPage.Items.cs)在种子袋详情和右键菜单同时提供「扔出」「种植」。默认投掷。瞄准时点自己取消，平时点击脚下植物尝试踩踏。等待键保持独立。桌面操作通过异步 HeroIntent 进入同一规则。
+- 首轮 247/248。原有测试要求魔皇草清除燃烧，另有将时间气泡当极速、根甲当祝福、眩晕当麻痹、毒气当中毒的旧断言。按对应 Java activate 和 PotionOfHealing.cure 修改了[原测试](../../tests/managed/entities/PlantsHeapsAndEntitiesTests.cs)，新增独立输入覆盖这些差异。
+
+### 种子复现
+
+
+在 [开发说明](../development.md) 的环境中运行。实验室 24 组用例使用 301004、第一层、空地、数量 2，分别对上表每个 ID 做一次 use 和 throw。逐个读取输出目录中的 sewer.json，验证背包剩 1 枚，use 在 908 格、throw 在 868 格写入对应植株，均耗 1 回合且未提前施加状态。以下脚本另备 3 枚星花种子供[桌面冒烟](../../tests/godot/seed_actions_smoke.gd)使用。
+
+```powershell
+$filter = 'FullyQualifiedName~SeedTests|FullyQualifiedName~FoodTests|FullyQualifiedName~ArmorReactionTests|FullyQualifiedName~EquipmentAndInventoryTests|FullyQualifiedName~GasTests|FullyQualifiedName~IdentificationQuickSlotsAndPersistenceV5Tests|FullyQualifiedName~KeysWellsBarricadeAndStatueTests|FullyQualifiedName~ArmorCurseTests|FullyQualifiedName~B_DisabledProductionRun|FullyQualifiedName~WarriorTests|FullyQualifiedName~ConsumableHeapTests|FullyQualifiedName~PlantsHeapsAndEntitiesTests|FullyQualifiedName~WandAndRingRulesTests|FullyQualifiedName~TrapAndEcologyTests'
+dotnet test tests/managed --no-restore --filter $filter
+dotnet test tests/managed --no-restore
+dotnet test tests/managed --no-restore -c Release --filter $filter
+New-Item -ItemType Directory -Force artifacts | Out-Null
+'{"seed":301004,"depth":1,"id":"seed_starflower","quantity":3,"terrain":"Empty","action":"none"}' | Set-Content -Encoding utf8 artifacts/p303-ui-case.json
+dotnet run --project tests/sewer_lab --no-restore -- artifacts/p303-ui-case.json *> artifacts/p303-ui-case.log
+$fixture = Join-Path (Get-Content artifacts/p303-ui-case.log -Tail 1) 'sewer.json'
+& $godot --headless --editor --path . --import --quit
+& $godot --headless --path . --script res://tests/godot/seed_actions_smoke.gd -- $fixture
+& $godot --resolution 1920x1017 --rendering-method gl_compatibility --path . --script res://tests/godot/seed_actions_smoke.gd -- $fixture --capture
+```
+
+Debug 专项 297、全量 1511，Release 专项 294，全部通过，无跳过。Godot 导入、三条既有无头冒烟、星花专项无头与 GTX 1650 窗口均退出 0。专项通过鼠标事件操作种子袋与地图，点等待后取消一次投掷，挂起并核对种子数和植株，恢复后点脚下触发祝福，向左上格投出一枚，再次保存核对。日志见本机 `artifacts/p303-seed*.log`，截图见 `artifacts/save-seed-*.png`。冒烟退出仍有容器清理警告。
+
+### 此批边界
+
+桌面专项只操作星花，其余 11 种在托管命令和实验室覆盖。当前按项目整数时钟及楼层传送候选规则结算，持续火场、完整生态抗性、子职业、再生法杖莲花保种和禁止草药挑战未闭合。未运行整局 JVM 随机对照、远程 CI 或独立验收。下一批按清单核对 12 种普通药剂及 12 种异域药剂，随后为卷轴、符石、炸弹和其他条目补齐 A/B。
+
 ## 2026-12-18 · 食物、气体与地面物品
 
 状态为 [Ready（执行中）](../work-packages/README.md)。Codex 负责实现与开发自测。基线 dev@72b0911，前置 [P3-01 R1](../acceptance/reports/P3-01.md) Accepted。领取 2c46623，用户授权 b718a94 将 S 限于本包存读、兼容和校验。未改变生成、桌面交互和其他任务的权限。整包尚未交付或独立验收。
