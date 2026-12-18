@@ -156,7 +156,7 @@ public sealed partial class DungeonGameplaySystem
         {
             if (def.HarmfulPotion)
             {
-                BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+                DispelStealth(hero);
                 EndTimeBubble(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
             }
             if (def.Id != ItemDefinitionId.PotionStormClouds)
@@ -363,7 +363,7 @@ public sealed partial class DungeonGameplaySystem
         }
 
         // 命中判定（距离 1 为 0.5x，距离 >= 2 为 1.5x；融合精准/神射/狂怒之戒与隐形突袭）
-        var wasInvisible = BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+        var wasInvisible = DispelStealth(hero);
         EndTimeBubble(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
         var (attack, effectiveMissileLvl) = MissileAttack(hero, thrown, !returning && floor.Size.AreAdjacent(hero.Cell, targetMob.Cell));
         var canSurprise = EquipmentRules.CanMissileSurpriseAttack(def, thrown.EffectiveLevel(hero.Level), hero.EffectiveStrength);
@@ -530,7 +530,7 @@ public sealed partial class DungeonGameplaySystem
     private void HitSelfWithCube(RunId runId, DungeonModel dungeon, HeroState hero,
         ItemInstance cube, int cell, ActorModel actors, SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
-        BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+        DispelStealth(hero);
         var (attack, _) = MissileAttack(hero, cube, adjacent: false);
         var result = ArmorGlyphEffects.RollAgainstHero(rng, hero, null, attack, HeroDefense(hero),
             attackProc: damage => damage / 2, depth: dungeon.CurrentDepth, now: simulation.Now,

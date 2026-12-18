@@ -100,6 +100,13 @@ public sealed partial class DungeonGameplaySystem
 
     private static bool DelayPress(HeroState hero, int cell)
     {
+        if (ActiveHourglass(hero) is { Artifact: { } state } glass)
+        {
+            var cells = state.DelayedPresses;
+            if (cells.IsDefaultOrEmpty || !cells.Contains(cell))
+                glass.Artifact = state with { DelayedPresses = cells.IsDefaultOrEmpty ? [cell] : cells.Add(cell) };
+            return true;
+        }
         if (BuffRules.GetBuff(hero.Buffs, BuffKind.TimeBubble) is not { } bubble) return false;
         var presses = bubble.DelayedPresses ??= [];
         if (!presses.Contains(cell)) presses.Add(cell);
@@ -112,6 +119,13 @@ public sealed partial class DungeonGameplaySystem
         var presses = BuffRules.GetBuff(hero.Buffs, BuffKind.TimeBubble)?.DelayedPresses;
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.TimeBubble);
         if (presses == null) return;
+        TriggerDelayedPresses(runId, dungeon, floor, hero, actors, simulation, rng, feedback, presses);
+    }
+
+    private void TriggerDelayedPresses(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        ActorModel actors, SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback,
+        IEnumerable<int> presses)
+    {
         // 延时的是格子。期间若换种，释放时按当前植株和当前站位结算一次。
         foreach (int cell in presses)
         {
@@ -123,16 +137,30 @@ public sealed partial class DungeonGameplaySystem
 
     private static void DisarmDelayedPresses(FloorRuntimeState floor, HeroState hero)
     {
+        if (ActiveHourglass(hero) is { Artifact: { } state } glass && !state.DelayedPresses.IsDefaultOrEmpty)
+        {
+            foreach (int cell in state.DelayedPresses)
+            {
+                if (floor.Plants.TryGetValue(cell, out var plant) && plant.Kind != PlantKind.Rotberry)
+                    floor.Plants.Remove(cell);
+                Disarm(cell);
+            }
+            glass.Artifact = state with { DelayedPresses = [] };
+        }
         var bubble = BuffRules.GetBuff(hero.Buffs, BuffKind.TimeBubble);
         if (bubble?.DelayedPresses == null) return;
-        foreach (int cell in bubble.DelayedPresses)
+        foreach (int cell in bubble.DelayedPresses) Disarm(cell);
+        bubble.DelayedPresses = null;
+
+        void Disarm(int cell)
+        {
             if (floor.Traps.TryGetValue(cell, out var trap) && trap.Active)
             {
                 trap.Active = false;
                 trap.Visible = true;
                 floor.SetTerrain(cell, TerrainType.InactiveTrap);
             }
-        bubble.DelayedPresses = null;
+        }
     }
 
     private bool ActivatePlant(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
@@ -411,7 +439,7 @@ public sealed partial class DungeonGameplaySystem
         List<DungeonFeedbackEvent> feedback)
     {
         RevealHiddenMimic(runId, dungeon, floor, hero, mimic, feedback);
-        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Invisibility))
+        if (HeroInvisible(hero))
             return;
 
         var rawDmg = 2 + 2 * Math.Max(1, floor.Depth);

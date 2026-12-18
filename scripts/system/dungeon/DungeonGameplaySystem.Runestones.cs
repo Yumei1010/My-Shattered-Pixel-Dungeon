@@ -26,7 +26,7 @@ public sealed partial class DungeonGameplaySystem
     private static void FinishInventoryStone(HeroState hero)
     {
         hero.JustMovedThroughDoor = false;
-        BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+        DispelStealth(hero);
     }
 
     private static (bool, float, bool, string?, string?) UseInventoryStone(RunId runId, DungeonModel dungeon,
@@ -165,7 +165,7 @@ public sealed partial class DungeonGameplaySystem
             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, cell, rng, feedback);
         }
-        BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+        DispelStealth(hero);
         dungeon.TouchMutation(runId);
     }
 

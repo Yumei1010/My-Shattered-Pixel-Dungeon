@@ -64,7 +64,7 @@ public sealed partial class DungeonGameplaySystem
         else if (tgtPt.X > heroPt.X) hero.FacingLeft = false;
 
         hero.JustMovedThroughDoor = false;
-        BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+        DispelStealth(hero);
         EndTimeBubble(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
 
         // 检查魔弹法杖赋予的 MagicCharge 强化（低级法杖临时借用高等级）
