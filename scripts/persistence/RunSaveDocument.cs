@@ -131,6 +131,8 @@ public sealed record HeroSaveDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PendingPotion? PendingPotion { get; init; }
     public WarriorState Warrior { get; init; } = new();
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WealthProgress? Wealth { get; init; }
     public string HeroClassId { get; init; } = string.Empty;
     public string NameZh { get; init; } = string.Empty;
     public int Cell { get; init; }

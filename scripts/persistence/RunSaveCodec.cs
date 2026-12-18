@@ -350,6 +350,9 @@ public static class RunSaveCodec
         if (!TryValidateQuickSlots(heroDto.QuickSlots, slotCandidates, out var restoredQuickSlots, out var qsErr))
             return FailValidation(qsErr);
 
+        if (heroDto.Wealth is { Tries: < 1 or > 20 } or { UntilEquipment: < 0 or > 10 })
+            return FailValidation("Invalid wealth drop counters.");
+
         if (!float.IsFinite(heroDto.HungerLevel) || heroDto.HungerLevel < 0f || heroDto.HungerLevel > HeroHungerState.StarvingThreshold + 0.01f)
             return FailValidation($"Hero HungerLevel '{heroDto.HungerLevel}' is out of valid range.");
         if (!float.IsFinite(heroDto.HungerPartialDamage) || heroDto.HungerPartialDamage < 0f
@@ -387,6 +390,7 @@ public static class RunSaveCodec
         {
             ArmorAbility = heroDto.ArmorAbility,
             Warrior = heroDto.Warrior,
+            Wealth = heroDto.Wealth,
             PendingPotion = heroDto.PendingPotion,
             PendingScroll = heroDto.PendingScroll,
             IntuitionUsed = heroDto.IntuitionUsed,

@@ -246,3 +246,5 @@ R1 [同格物品与火冻结算](../scripts/system/dungeon/DungeonGameplaySystem
 [注魂与腐化](../scripts/system/dungeon/DungeonGameplaySystem.SoulWands.cs)依据同版本 items/wands/{WandOfTransfusion,WandOfCorruption}、actors/buffs/{Barrier,Charm,Corruption,AllyBuff,AscensionChallenge} 和 actors/Char。
 
 [哨卫与大地守卫](../scripts/system/dungeon/DungeonGameplaySystem.WandSummons.cs)、[再生与黄金莲](../scripts/system/dungeon/DungeonGameplaySystem.WandRegrowth.cs)和[实体显示](../scripts/ui/spd/SpdDungeonCanvas.cs)依据同版本 items/wands/{WandOfLivingEarth,WandOfWarding,WandOfRegrowth}、levels/Level、plants/Plant、items/weapon/missiles/darts/TippedDart 和 sprites/{WardSprite,EarthGuardianSprite,LotusSprite}。复用项目已有的 assets/shattered/sprites/{guardian,wards,lotus}.png。
+
+[财富奖励](../scripts/world/items/WealthProgress.cs)依据同版本 items/rings/{Ring,RingOfWealth}、items/{Gold,Generator}、actors/mobs/Mob。复用已有装备与消耗品定义，神器池未接入，炼金物品见 P3-04 开发记录。

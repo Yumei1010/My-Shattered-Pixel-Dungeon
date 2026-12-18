@@ -137,6 +137,7 @@ public sealed class HeroState
     public PendingScroll? PendingScroll { get; set; }
     public PendingPotion? PendingPotion { get; set; }
     public WarriorState Warrior { get; set; } = new();
+    public WealthProgress? Wealth { get; set; }
     public int ShieldLimit => EquippedArmor?.Seal is null ? 0 : 3 + 2 * EquippedArmor.Definition.Tier + Warrior.Rank(WarriorTalent.IronWill);
     public int EffectiveStrength => Math.Max(1, Strength + WarriorRules.StrengthBonus(this) + WandAndRingRules.ComputeMightStrengthBonus(Belongings));
 

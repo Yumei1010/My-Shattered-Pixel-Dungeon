@@ -1008,6 +1008,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         // 普鼠没有基础掉落，但 Mob.rollToDropLoot 仍在升级前比较一次概率。
         if (mob.Kind == MobKind.Rat && hero.Level <= mob.MaxExpLevel + 2) rng.NextFloat();
 
+        if (!wasAlly && hero.Level <= mob.MaxExpLevel + 2 && WandAndRingRules.HasEquippedRing(hero.Belongings, ItemDefinitionId.RingWealth))
+            hero.Wealth = WealthProgress.Advance(hero.Wealth, hero.Belongings, floor.Depth, mob.IsBoss ? 15 : 1,
+                rng, () => dungeon.AllocateItemId(runId), item => PlaceLooseItem(floor, item, mob.Cell));
+
         if (hero.Level <= mob.MaxExpLevel && mob.ExpReward > 0)
         {
             EarnExperience(runId, dungeon, hero, mob.ExpReward, feedback);

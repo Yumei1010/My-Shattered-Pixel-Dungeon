@@ -12,6 +12,53 @@ namespace MyShatteredPixelDungeon.Tests.magic;
 
 public sealed class RingLifecycleTests : EquipmentCommandFixture
 {
+    [Fact]
+    public async Task WealthCountersBelongToHeroAndSecondRingHasEquipmentCap()
+    {
+        var first = await Equip(RingWealth, 6);
+        var second = await Equip(RingWealth, 4);
+        Assert.Equal(12, ComputeCombinedRingBonus(Bag, RingWealth));
+        Assert.Equal(9, WealthProgress.EquipmentBonus(Bag));
+        Hero.Wealth = new(1, 0);
+        var target = Target();
+        target.Hp = 1;
+        await Act(HeroIntent.Zap(Give(WandMagicMissile).ItemId, target.Cell));
+        Assert.False(target.IsAlive);
+        var reward = Assert.Single(Floor.Items, item => item.Cell == target.Cell && item.Level >= 4);
+        Assert.True(reward.CursedKnown && !reward.Cursed);
+        var progress = Hero.Wealth;
+        Assert.NotEqual(new WealthProgress(1, 0), progress);
+        await Act(HeroIntent.UnequipRing(1));
+        await Act(HeroIntent.UnequipRing(0));
+        await Resume();
+        Assert.Equal(progress, Hero.Wealth);
+        Assert.Contains(Floor.Items, i => i.ItemId == reward.ItemId && i.Level == reward.Level);
+        Assert.Same(Hero.Wealth, WealthProgress.Advance(Hero.Wealth, Bag, 1, 15,
+            new JavaRandomStream(1), () => throw new InvalidOperationException(), _ => throw new InvalidOperationException()));
+        await Act(HeroIntent.Equip(second.ItemId));
+        Assert.Equal(progress, Hero.Wealth);
+        Assert.Equal(5, WealthProgress.EquipmentBonus(Bag));
+        Assert.NotNull(Bag.FindInBackpack(first.ItemId));
+    }
+
+    [Fact]
+    public async Task WealthRewardsAlwaysUseValidInstances()
+    {
+        await Equip(RingWealth, 2);
+        var drops = new List<ItemInstance>();
+        var rng = new JavaRandomStream(1024);
+        for (int i = 0; i < 100; i++)
+            Hero.Wealth = WealthProgress.Advance(Hero.Wealth, Bag, 1, 15, rng, () => Dungeon.AllocateItemId(Run), drops.Add);
+        Assert.Contains(drops, i => i.Definition.Category == ItemCategory.Armor);
+        Assert.Contains(drops, i => i.Definition.Category == ItemCategory.Ring);
+        Assert.Contains(drops, i => i.Definition.Category == ItemCategory.Weapon);
+        Assert.All(drops, i =>
+        {
+            Assert.True(i.Quantity >= 1 && (i.Definition.Stackable || i.Quantity == 1));
+            Assert.False(i.Cursed || WeaponModifierRules.IsCurse(i.Modifier) || i.Glyph?.Grade == GlyphGrade.Curse);
+        });
+    }
+
     public static TheoryData<string> Rings => new()
     {
         RingAccuracy, RingArcana, RingElements, RingEnergy, RingEvasion, RingForce,

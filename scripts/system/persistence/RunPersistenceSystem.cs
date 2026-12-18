@@ -488,6 +488,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     ActorId = hero.ActorId.Value,
                     ArmorAbility = hero.ArmorAbility,
                     Warrior = hero.Warrior,
+                    Wealth = hero.Wealth,
                     PendingPotion = hero.PendingPotion,
                     PendingScroll = hero.PendingScroll,
                     PendingResurrection = hero.PendingResurrection,
