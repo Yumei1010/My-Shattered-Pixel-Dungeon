@@ -416,7 +416,7 @@ public sealed class DungeonModel : AbstractModel
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Iron),
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Golden),
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Crystal), Hero.Warrior, Hero.ShieldLimit,
-            Hero.RootArmor, Hero.DeferredDamage, Hero.DeferredAt);
+            Hero.RootArmor, Hero.DeferredDamage, Hero.DeferredAt, Hero.ArmorAbility);
 
         return new DungeonViewSnapshot(
             runId,
@@ -526,6 +526,12 @@ public sealed class DungeonModel : AbstractModel
             statSummary = descriptionZh;
         }
 
+        if (item.ClassArmor is { } armor)
+        {
+            var option = ClassArmorRules.Choices(hero.HeroClassId).FirstOrDefault(o => o.Ability == hero.ArmorAbility);
+            statSummary += $" · 充能 {(int)armor.Charge}% · {option?.NameZh ?? "尚未选择能力"}";
+            if (option?.BaseChargeCost is { } cost) statSummary += $"（基础消耗 {cost}%）";
+        }
         statSummary += item.Augment switch
         {
             EquipmentAugment.Speed => " · 速度强化",
@@ -570,7 +576,7 @@ public sealed class DungeonModel : AbstractModel
             def.Category == ItemCategory.Wand,
             defaultThrow,
             aimFlags,
-            stats, item.Seal, item.VisibleGlyph, item.ContainerId, item.Augment, item.VisibleModifier);
+            stats, item.Seal, item.VisibleGlyph, item.ContainerId, item.Augment, item.VisibleModifier, item.ClassArmor);
     }
 
     private static ImmutableArray<QuickSlotSnapshot> BuildQuickSlotSnapshots(HeroState hero)

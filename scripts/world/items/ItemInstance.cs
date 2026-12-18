@@ -31,6 +31,7 @@ public sealed class ItemInstance
     public int MaxCharges { get; set; }
     public float PartialCharge { get; set; }
     public bool CurChargeKnown { get; set; }
+    public ClassArmorState? ClassArmor { get; internal set; }
     public SealLink? Seal { get; set; }
     public WeaponModifier? Modifier { get; set; }
     public WeaponModifier? VisibleModifier => !CursedKnown && WeaponModifierRules.IsCurse(Modifier) ? null : Modifier;
@@ -41,7 +42,8 @@ public sealed class ItemInstance
 
     public bool CanUpgrade => Definition.Upgradable && (Definition.Category != ItemCategory.Seal || Level == 0);
 
-    public ItemDefinition Definition => ItemCatalog.Get(DefinitionId);
+    public ItemDefinition Definition => ClassArmor is { } armor
+        ? ClassArmorRules.Definition(DefinitionId, armor.Tier) : ItemCatalog.Get(DefinitionId);
 
     public static ItemInstance Create(int itemId, string definitionId, int quantity, int level,
         bool identified, bool cursed)
@@ -51,6 +53,7 @@ public sealed class ItemInstance
             ItemId = itemId, DefinitionId = definitionId, Quantity = quantity,
             Level = level, Identified = identified, Cursed = cursed
         };
+        if (ClassArmorRules.IsClassArmor(definitionId)) item.ClassArmor = new(5, 0);
         item.InitializeMagicState();
         return item;
     }
@@ -227,6 +230,7 @@ public sealed class ItemInstance
         MaxCharges = MaxCharges,
         PartialCharge = PartialCharge,
         CurChargeKnown = CurChargeKnown,
+        ClassArmor = ClassArmor,
         Seal = Seal,
         Modifier = Modifier,
         Glyph = Glyph,

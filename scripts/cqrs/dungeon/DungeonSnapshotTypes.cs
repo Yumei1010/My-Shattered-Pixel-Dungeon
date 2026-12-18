@@ -119,7 +119,8 @@ public sealed record ItemSnapshot(
     EquipmentStatsSnapshot? EquipmentStats = null, SealLink? Seal = null, ArmorGlyph? Glyph = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ContainerId = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] EquipmentAugment Augment = EquipmentAugment.None,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WeaponModifier? Modifier = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WeaponModifier? Modifier = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ClassArmorState? ClassArmor = null)
 {
     [JsonIgnore]
     public bool CanTip => DefinitionId == ItemDefinitionId.Dart;
@@ -179,8 +180,15 @@ public sealed record HeroSnapshot(
     int CrystalKeys = 0, WarriorState? Warrior = null, int ShieldLimit = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int RootArmor = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int DeferredDamage = 0,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] float DeferredAt = 0)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] float DeferredAt = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ArmorAbility? ArmorAbility = null)
 {
+    [JsonIgnore]
+    public ImmutableArray<ArmorAbilityChoice> ArmorAbilityChoices =>
+        ArmorAbility == null && EquippedArmor != null &&
+        (EquippedArmor.ClassArmor != null || Backpack.Any(item => item.DefinitionId == ItemDefinitionId.KingsCrown))
+            ? ClassArmorRules.Choices(HeroClassId) : [];
+
     public int UsedBackpackSlots => Backpack.Count(i => i.ContainerId == 0 && i.Category != ItemCategory.Bag);
 
     public bool Equals(HeroSnapshot? other)
@@ -235,7 +243,8 @@ public sealed record HeroSnapshot(
                && IronKeys == other.IronKeys
                && GoldenKeys == other.GoldenKeys
                && CrystalKeys == other.CrystalKeys && Warrior == other.Warrior && ShieldLimit == other.ShieldLimit
-               && RootArmor == other.RootArmor && DeferredDamage == other.DeferredDamage && DeferredAt == other.DeferredAt;
+               && RootArmor == other.RootArmor && DeferredDamage == other.DeferredDamage && DeferredAt == other.DeferredAt
+               && ArmorAbility == other.ArmorAbility;
     }
 
     public override int GetHashCode() => HashCode.Combine(ActorId, Cell, Hp, MaxHp, Level, Exp, Gold, Backpack.Length);

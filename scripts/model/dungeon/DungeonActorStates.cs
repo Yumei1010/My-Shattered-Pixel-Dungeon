@@ -5,6 +5,7 @@ using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.plants;
+using MyShatteredPixelDungeon.scripts.world.random;
 using MyShatteredPixelDungeon.scripts.world.traps;
 using MyShatteredPixelDungeon.scripts.world.visibility;
 
@@ -39,6 +40,29 @@ public sealed class HeroState
 {
     public required ActorId ActorId { get; init; }
     public required string HeroClassId { get; init; }
+    public ArmorAbility? ArmorAbility { get; internal set; }
+
+    public bool TryChooseArmorAbility(int armorId, int? crownId, ArmorAbility? choice, IRandomStream rng)
+    {
+        if (ArmorAbility != null || EquippedArmor is not { } armor || armor.ItemId != armorId)
+            return false;
+        var options = ClassArmorRules.Choices(HeroClassId);
+        if (options.IsEmpty || choice != null && !options.Any(o => o.Ability == choice)) return false;
+
+        if (crownId is { } id)
+        {
+            if (armor.ClassArmor != null || Belongings.FindInBackpack(id)?.DefinitionId != ItemDefinitionId.KingsCrown)
+                return false;
+            // 所有前置条件通过后才消耗选择随机数。无冠补选不能随机。
+            choice ??= options[rng.NextInt(options.Length)].Ability;
+            if (!Belongings.TryConsumeOneFromBackpack(id, out _)) return false;
+            ClassArmorRules.Upgrade(armor, HeroClassId);
+        }
+        else if (armor.ClassArmor == null || choice == null) return false;
+        ArmorAbility = choice;
+        return true;
+    }
+
     public required string NameZh { get; init; }
     private int _cell;
     public int Cell
@@ -81,7 +105,7 @@ public sealed class HeroState
     public ItemInstance? EquippedRing2 => Belongings.EquippedRing2;
 
     public WarriorState Warrior { get; set; } = new();
-    public int ShieldLimit => EquippedArmor?.Seal is null ? 0 : 3 + 2 * ArmorTier + Warrior.Rank(WarriorTalent.IronWill);
+    public int ShieldLimit => EquippedArmor?.Seal is null ? 0 : 3 + 2 * EquippedArmor.Definition.Tier + Warrior.Rank(WarriorTalent.IronWill);
     public int EffectiveStrength => Math.Max(1, Strength + WarriorRules.StrengthBonus(this) + WandAndRingRules.ComputeMightStrengthBonus(Belongings));
 
     public string WeaponNameZh => EquippedWeapon?.FormatDisplayNameZh(Belongings.Identification)
@@ -384,6 +408,7 @@ public sealed class GroundItemState
     public int MaxCharges { get; set; }
     public float PartialCharge { get; set; }
     public bool CurChargeKnown { get; set; }
+    public ClassArmorState? ClassArmor { get; set; }
     public SealLink? Seal { get; set; }
     public WeaponModifier? Modifier { get; set; }
     public ArmorGlyph? Glyph { get; set; }
@@ -417,6 +442,7 @@ public sealed class GroundItemState
             MaxCharges = MaxCharges,
             PartialCharge = PartialCharge,
             CurChargeKnown = CurChargeKnown,
+            ClassArmor = ClassArmor,
             Seal = Seal,
             Modifier = Modifier,
             Glyph = Glyph,
@@ -447,6 +473,7 @@ public sealed class GroundItemState
         MaxCharges = item.MaxCharges,
         PartialCharge = item.PartialCharge,
         CurChargeKnown = item.CurChargeKnown,
+        ClassArmor = item.ClassArmor,
         Seal = item.Seal,
         Modifier = item.Modifier,
         Glyph = item.Glyph,

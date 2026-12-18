@@ -78,6 +78,8 @@ public sealed record ItemInstanceSaveDto
     public int MaxCharges { get; init; }
     public float PartialCharge { get; init; }
     public bool CurChargeKnown { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ClassArmorState? ClassArmor { get; init; }
     public SealLink? Seal { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public WeaponModifier? Modifier { get; init; }
@@ -106,6 +108,8 @@ public sealed record IdentificationTableSaveDto
 public sealed record HeroSaveDto
 {
     public int ActorId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ArmorAbility? ArmorAbility { get; init; }
     public WarriorState Warrior { get; init; } = new();
     public string HeroClassId { get; init; } = string.Empty;
     public string NameZh { get; init; } = string.Empty;
@@ -211,6 +215,8 @@ public sealed record GroundItemSaveDto
     public int MaxCharges { get; init; }
     public float PartialCharge { get; init; }
     public bool CurChargeKnown { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ClassArmorState? ClassArmor { get; init; }
     public SealLink? Seal { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public WeaponModifier? Modifier { get; init; }

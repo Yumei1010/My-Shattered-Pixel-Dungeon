@@ -18,7 +18,8 @@ public enum ItemCategory
     Seal = 13,
     Bag = 14,
     Runestone = 15,
-    Stylus = 16
+    Stylus = 16,
+    Crown = 17
 }
 
 /// <summary>

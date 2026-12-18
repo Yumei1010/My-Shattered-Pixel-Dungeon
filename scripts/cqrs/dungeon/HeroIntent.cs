@@ -25,7 +25,8 @@ public enum HeroIntentKind
     ClearQuickSlot = 16,
     Rest = 17,
     Attack = 18,
-    TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment
+    TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
+    WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor
 }
 
 public enum QuickItemKind
@@ -52,9 +53,19 @@ public sealed record HeroIntent(
     WarriorTalent Talent = default,
     int ExpectedRank = -1,
     int GlyphChoice = -1,
-    EquipmentAugment Augment = EquipmentAugment.None)
+    EquipmentAugment Augment = EquipmentAugment.None,
+    ArmorAbility? Ability = null)
 {
     public const int WaterskinQuickSlotItemId = -1;
+
+    public static HeroIntent WearCrown(int crownId, int armorId, ArmorAbility ability) =>
+        new(HeroIntentKind.WearCrown, ItemId: crownId, TargetItemId: armorId, Ability: ability);
+    public static HeroIntent WearCrownRandomly(int crownId, int armorId) =>
+        new(HeroIntentKind.WearCrownRandomly, ItemId: crownId, TargetItemId: armorId);
+    public static HeroIntent ChooseArmorAbility(int armorId, ArmorAbility ability) =>
+        new(HeroIntentKind.ChooseArmorAbility, TargetItemId: armorId, Ability: ability);
+    public static HeroIntent TransferArmor(int classArmorId, int donorId) =>
+        new(HeroIntentKind.TransferArmor, ItemId: classArmorId, TargetItemId: donorId);
 
     public static HeroIntent Train(WarriorTalent talent, int expectedRank) =>
         new(HeroIntentKind.TrainTalent, Talent: talent, ExpectedRank: expectedRank);

@@ -32,13 +32,16 @@ public abstract class EquipmentCommandFixture : IAsyncLifetime
 
     protected virtual long RunSeed => 301004L;
 
-    public async Task InitializeAsync()
+    public Task InitializeAsync() => StartHero("warrior");
+
+    protected async Task StartHero(string heroClassId)
     {
+        if (_arch != null) await _arch.DestroyAsync();
         Directory.CreateDirectory(_dir);
         _arch = RunTestArchitecture.CreateWithProductionModule(new AtomicFileRunSaveStore(_dir));
         await _arch.InitializeAsync();
         await _arch.Context.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: RunSeed));
-        await _arch.Context.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+        await _arch.Context.SendCommandAsync(new EnterDungeonCommand(Request(), heroClassId));
         Hero.Strength = 15;
         Hero.AttackSkill = 10000;
         Hero.MaxHp = Hero.Hp = 100;

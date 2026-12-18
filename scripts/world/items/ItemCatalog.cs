@@ -56,6 +56,8 @@ public static class ItemCatalog
     {
         var list = new ItemDefinition[]
         {
+            new(ItemDefinitionId.KingsCrown, "矮人国王的皇冠", "矮人国王的皇冠", "选择一种护甲能力，将穿戴中的护甲转化为职业护甲。",
+                ItemCategory.Crown, false, false, true, 0, new(192, 48, 13, 7)),
             new(ItemDefinitionId.BrokenSeal, "破损纹章", "破损纹章", "可附着在护甲上，在危急时提供护盾。",
                 ItemCategory.Seal, false, true, true, 0, new(32, 48, 13, 13)),
             new(ItemDefinitionId.StoneOfEnchantment, "附魔符石", "附魔符石", "为可升级的武器或护甲赋予不同的附魔或刻印。",
@@ -334,7 +336,7 @@ public static class ItemCatalog
                 ItemCategory.Seed, true, false, true, 0, new(176, 384, 10, 10), QuickSlottable: true)
         };
 
-        Definitions = list.Concat(DartRules.Definitions).ToDictionary(d => d.Id, StringComparer.Ordinal);
+        Definitions = list.Concat(DartRules.Definitions).Concat(ClassArmorRules.Definitions).ToDictionary(d => d.Id, StringComparer.Ordinal);
     }
 
     public static bool TryGet(string? definitionId, out ItemDefinition definition)

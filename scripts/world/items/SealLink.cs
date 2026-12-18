@@ -15,7 +15,7 @@ public static class SealRules
         if (armor.Seal is { Level: 0 } seal) armor.Seal = seal with { Level = 1 };
     }
 
-    private static ArmorGlyph? Transfer(ItemInstance source, int rank) =>
+    internal static ArmorGlyph? Transfer(ItemInstance source, int rank) =>
         rank >= 2 || rank == 1 && source.Glyph?.Grade is GlyphGrade.Common or GlyphGrade.Uncommon
             ? source.Glyph : null;
 

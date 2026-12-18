@@ -436,6 +436,24 @@ public sealed class HeroBelongingsState
         QuickSlots.OnItemRemoved(item, placeholder);
     }
 
+    public bool TryTransferArmor(int classArmorId, int donorId, int transferRank)
+    {
+        if (FindOwnedAnywhere(classArmorId) is not { ClassArmor: not null } receiver
+            || FindOwnedAnywhere(donorId) is not { Definition.Category: ItemCategory.Armor } donor
+            || donor == receiver || donor.Seal != null && receiver.Seal != null) return false;
+
+        // 原版 TRANSFER 会消耗供甲。穿戴中的供甲直接腾出装备栏，不需要额外背包位。
+        if (donor == EquippedArmor)
+        {
+            EquippedArmor = null;
+            donor.Retired = true;
+            QuickSlots.OnItemRemoved(donor, false);
+        }
+        else Consume(donor, 1, false);
+        ClassArmorRules.Absorb(receiver, donor, transferRank);
+        return true;
+    }
+
     public bool TryAugment(int stoneId, int targetId, EquipmentAugment choice)
     {
         var target = FindOwnedAnywhere(targetId);

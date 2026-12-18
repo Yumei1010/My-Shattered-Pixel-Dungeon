@@ -2,6 +2,13 @@ namespace MyShatteredPixelDungeon.scripts.world.items;
 
 public static partial class ItemDefinitionId
 {
+    public const string KingsCrown = "kings_crown";
+    public const string WarriorArmor = "warrior_armor";
+    public const string MageArmor = "mage_armor";
+    public const string RogueArmor = "rogue_armor";
+    public const string HuntressArmor = "huntress_armor";
+    public const string DuelistArmor = "duelist_armor";
+    public const string ClericArmor = "cleric_armor";
     public const string StoneOfEnchantment = "stone_of_enchantment";
     public const string Stylus = "stylus";
     public const string StoneOfAugmentation = "stone_of_augmentation";

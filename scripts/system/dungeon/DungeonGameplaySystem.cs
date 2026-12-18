@@ -373,6 +373,26 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             case HeroIntentKind.UseItem:
                 return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, intent.ItemId, intent.TargetItemId, feedback);
 
+            case HeroIntentKind.WearCrown:
+            case HeroIntentKind.WearCrownRandomly:
+            case HeroIntentKind.ChooseArmorAbility:
+            {
+                int? crownId = intent.Kind == HeroIntentKind.ChooseArmorAbility ? null : intent.ItemId;
+                bool randomChoice = intent.Kind == HeroIntentKind.WearCrownRandomly;
+                if (randomChoice != (intent.Ability == null)
+                    || !hero.TryChooseArmorAbility(intent.TargetItemId, crownId, intent.Ability, rng))
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "请确认穿戴的护甲和可选能力。");
+                dungeon.AppendLog(runId, $"你为 _{hero.ArmorNameZh}_ 选择了护甲能力。");
+                return (true, 1f, false, null, null);
+            }
+
+            case HeroIntentKind.TransferArmor:
+                if (!hero.Belongings.TryTransferArmor(intent.ItemId, intent.TargetItemId,
+                        hero.Warrior.Rank(WarriorTalent.RunicTransference)))
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择另一件可用于转移属性的护甲。");
+                dungeon.AppendLog(runId, "职业护甲吸收了另一件护甲的属性。");
+                return (true, 1f, false, null, null);
+
             case HeroIntentKind.AugmentEquipment:
             {
                 if (!hero.Belongings.TryAugment(intent.ItemId, intent.TargetItemId, intent.Augment))
@@ -1744,6 +1764,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 }
                 PressGround(runId, dungeon, floor, hero, actors, simulation, hero.Cell, rng, feedback);
             }
+            if (hero.IsAlive) ClassArmorRules.Recharge(hero.Belongings, !floor.IsLocked);
             WarriorRules.Tick(hero, floor.Mobs.Values.Any(m => IsEnemy(m)
                 && floor.Visibility.IsVisible(m.Cell) && !BuffRules.HasBuff(m.Buffs, BuffKind.Invisibility)),
                 !floor.IsLocked);

@@ -367,6 +367,9 @@ public static class RunSaveCodec
             heroBuffs.Add(buff);
         }
 
+        if (heroDto.ArmorAbility is { } ability &&
+            !ClassArmorRules.Choices(heroDto.HeroClassId.ToLowerInvariant()).Any(o => o.Ability == ability))
+            return FailValidation("Armor ability does not match the hero class.");
         if (heroDto.Warrior is null || !heroDto.Warrior.Valid(heroDto.Level)
             || !heroDto.HeroClassId.Equals("warrior", StringComparison.OrdinalIgnoreCase)
                 && heroDto.Warrior != (heroDto.Warrior.BarrierFromGlyph
@@ -375,6 +378,7 @@ public static class RunSaveCodec
             return FailValidation("Invalid warrior state.");
         var heroState = new HeroState
         {
+            ArmorAbility = heroDto.ArmorAbility,
             Warrior = heroDto.Warrior,
             ActorId = heroActorId,
             HeroClassId = heroDto.HeroClassId.ToLowerInvariant(),
@@ -734,6 +738,8 @@ public static class RunSaveCodec
                     return FailValidation($"Unknown ground item definition id '{itemDto.DefinitionId}' on {floorId}.");
                 if (itemDto.Quantity <= 0 || (!def.Stackable && itemDto.Quantity != 1) || itemDto.Level < 0 || !size.ContainsCell(itemDto.Cell))
                     return FailValidation($"Ground item {itemDto.ItemId} has invalid quantity, level, or cell on {floorId}.");
+                if (!ClassArmorRules.Valid(def.Id, itemDto.ClassArmor))
+                    return FailValidation($"Invalid class armor state for ground item {itemDto.ItemId}.");
                 if (!EquipmentRules.ValidAugment(def, itemDto.Augment))
                     return FailValidation($"Invalid augment for ground item {itemDto.ItemId} on {floorId}.");
                 if (!float.IsFinite(itemDto.Durability) || itemDto.Durability <= 0f || itemDto.Durability > EquipmentRules.MaxMissileDurability + 0.01f)
@@ -767,6 +773,7 @@ public static class RunSaveCodec
                     MaxCharges = itemDto.MaxCharges,
                     PartialCharge = itemDto.PartialCharge,
                     CurChargeKnown = itemDto.CurChargeKnown,
+                    ClassArmor = itemDto.ClassArmor,
                     Seal = itemDto.Seal,
                     Glyph = glyph,
                     AvailableUsesToId = itemDto.AvailableUsesToId,
@@ -1262,6 +1269,11 @@ public static class RunSaveCodec
             error = $"Invalid level {dto.Level} for '{dto.DefinitionId}'.";
             return false;
         }
+        if (!ClassArmorRules.Valid(def.Id, dto.ClassArmor))
+        {
+            error = $"Invalid class armor state for item {dto.ItemId}.";
+            return false;
+        }
         if (!EquipmentRules.ValidAugment(def, dto.Augment))
         {
             error = $"Invalid augment for item {dto.ItemId}.";
@@ -1307,6 +1319,7 @@ public static class RunSaveCodec
             MaxCharges = dto.MaxCharges,
             PartialCharge = dto.PartialCharge,
             CurChargeKnown = dto.CurChargeKnown,
+            ClassArmor = dto.ClassArmor,
             Seal = dto.Seal,
             Glyph = glyph,
             AvailableUsesToId = dto.AvailableUsesToId,
