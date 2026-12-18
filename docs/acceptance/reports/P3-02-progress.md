@@ -163,3 +163,66 @@ Codex 实现并按用户授权单人复验。基线 0b65f76，原版 4.0.3 @ 0fb
 | dotnet test tests/managed --no-restore --no-build | 退出 0，1012 过，p302-curse-all.log |
 | dotnet test tests/managed --no-restore -c Release --filter "FullyQualifiedName~B_DisabledProductionRun&#124;FullyQualifiedName~ArmorCurseTests" | 退出 0，27 过，p302-curse-release.log |
 | Godot --headless --path . --script res://tests/godot/脚本名.gd | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 退出 0 且 PASS，p302-curse-脚本名.log。仍有 MicrosoftDiContainer 退出清理警告 |
+
+## 2026-12-18 武器修饰器单人复验
+
+基线 dev@77cc23b，产品与测试 61d8b25，固定原版 4.0.3 @ 0fbf411。Codex 实现并按本周授权单人复验，无第二位验收者。仅覆盖当前基础战士与一区的 P3-02-A/B。任务包继续执行。
+
+### 入口和设计
+
+- [修饰器规则](../../../scripts/world/items/WeaponModifierRules.cs)的 27 个 ID 与 [P1-02 清单](../../research/item-catalog.md)的 weapon_enchantment、weapon_curse 两组做集合差，双向均为空。正面按原版 5/8/4 分池，概率 50%/40%/10%。十种诅咒另池等权。附魔符石先校验可升级装备、再消费、按品级排除原效果。祛邪卷轴和治疗之井共用 EquipmentRules.Cleanse。升级前按原等级判定附魔损失，投掷武器若仍带诅咒则保留原绑定。
+- SubmitHeroIntentCommand 接入近战、普通投掷、飞镖借弩、方石对怪和重型回旋镖返程。[命中规则](../../../scripts/simulation/combat/WeaponEffects.cs)只在命中后生成本击结果，[楼层系统](../../../scripts/system/dungeon/DungeonGameplaySystem.WeaponModifiers.cs)处理旁观者、地形和位移。索敌及妄为另在瞄准和命中前参与计算。击杀只由原调度身份结算一次。
+- S 限装备、地面物品、持续状态和校验。魔晶与易爆状态跟随实例，拆堆不复制积热。重附魔时遍历已加载楼层，清理同组旧效果，回收时随母堆合并。没有新增第二份全局附魔登记。旧档缺少 modifier 按无修饰器读取。
+- [专项用例](../../../tests/managed/items/WeaponModifierTests.cs)使用生产架构与临时文件存档，局种 301004。普通概率检查与 +20 奥术之戒强制触发分开。随机池另以 30227 对照 2048 次选择。下表列出实际检查，不代表每个概率都做过统计检验。
+
+### P3-02-A 逐项证据
+
+| 修饰器 | 断言 |
+|---|---|
+| 烈焰 | 命中附着燃烧并跨档。 |
+| 寒霜 | 近战与弩射飞镖施加寒冷，飞镖不带走弩的附魔。 |
+| 恒动 | 2 血承受 10 点，储存 8，首回合衰减到 7.8。连续击杀不重复储存，非致死命中耗尽。 |
+| 电击 | 旁观者受连锁伤害。 |
+| 猛毒 | 首次中毒延迟计数跨档，活体雕像和怨灵免疫。 |
+| 招架 | 保护量可消耗，重复触发只保留一层，常规五回合失效。 |
+| 繁茂 | 优先在命中格生成高草。 |
+| 异质 | 旁观敌人恐惧，主目标排除。 |
+| 弹性 | 近战沿攻击方向击退。 |
+| 幸运 | 击杀巨鼠在原格追加掉落。 |
+| 索敌 | 短剑距离 2 命中，投掷石隔墙命中，落点保留修饰器。 |
+| 紊乱 | 随机池 15 种，排除自身和索敌。消耗恒动储伤，临时魔晶不覆盖紊乱。 |
+| 锋锐 | 6 血受 6 点转为流血，受 7 点直接斩杀。无机物免疫。 |
+| 腐化 | 致死生成新身份、零经验友军，强化时带激素涌动。跨档验证衰减、死亡、拟态怪掉落及雕像武器唯一归属。 |
+| 魔晶 | 10 点伤害追加 4 点，磨损、临界保护、修复、碎裂及投掷耐久最多 30 次。 |
+| 死神 | 伤后按已损生命比例平方判定，击杀 30/200 血目标。 |
+| 血饮 | 验证满血与空血概率、低血量治疗和生命上限。 |
+| 喧闹 | 旁观者目标改为攻击者。 |
+| 转移 | 命中后换位，不与英雄重叠。 |
+| 炫目 | 攻击者与可见目标均致盲，跨档保持。 |
+| 易爆 | 计数跨档，零消耗不提前爆炸。拆分、回收、投掷石、重型回旋镖和方石分别检查热量和磨损。 |
+| 友善 | 双向魅惑，后续攻击被拒且不耗时。 |
+| 极化 | 种子 992 对照 80 次，5 点变为 8 或 0。 |
+| 激流 | 命中格变水，目标位移。 |
+| 血祭 | 攻击者流血并失去生命，跨档保持。 |
+| 妄为 | 攻击系数降至 1/5，命中后解除。 |
+| 奇迹 | 调用现有诅咒法杖入口，检查混沌效果日志。 |
+
+### P3-02-B 反例与修复
+
+- 首轮 53 项中易爆用例失败。计数为 1 时首次抽中零消耗，修正了“下一击必爆”的测试预期。复验先保持 1，再验证下一击爆炸一次。
+- 对照 Char.damage 补上锋锐替代直接伤害和严格过量例外。对照 MissileWeapon.damage 与 decrementDurability 将易爆额外九次磨损从母堆移至飞出件，最低留 1，常规磨损另扣。新增方石落地回写和回旋镖在途读档断言。
+- 验证无效飞镖不耗符石和时间，目标位置失效不磨损，未知诅咒不泄露名称，祛邪可选投掷物，魔晶升级修复与高等级丢失，重附魔后无旧效果复活，伪造地面 ID、魔晶显示耐久及零容量招架盾拒读。
+
+### 已知差异
+
+- 新建普通楼层时沿用当前下水道生成器已有的近战武器绑定标记。已绑定的抽诅咒，未绑定的用楼层种子派生流抽 10% 正面效果。完整生成分布、原版随机流位置、容器与特殊掉落的修饰器生成留待后续。没有对旧档重新抽样。
+- 幸运按现有物品表抽取，中档用双份普通消耗品，高档保留附魔符石、经验药剂、嬗变卷轴及双份中档。未接入异种药卷、炸弹和蜂蜜罐。奇迹复用当前四分支诅咒法杖逻辑，完整效果池留待 P3-04。
+- 腐化使用现有友军寻路和战斗，未逐种复现特殊 AI。激流使用现有可通行地形与推移，爆炸验证角色伤害与耐久，未核对全部物品和地形破坏。方石自伤、镜像或敌方持械的全套附魔组合、跨层随从、专属职业与硬化附魔未验。未执行 JVM 对局重放和专属桌面特效验收。
+
+| 61d8b25 本地复验 | 结果及 artifacts 下日志 |
+|---|---|
+| dotnet test tests/managed --no-restore --filter FullyQualifiedName~WeaponModifierTests | 退出 0，67 过，p302-weapons-trophy.log |
+| dotnet test tests/managed --no-restore --no-build | 退出 0，1079 过，0 跳过，p302-weapons-all-final.log |
+| dotnet test tests/managed --no-restore -c Release --filter "FullyQualifiedName~B_DisabledProductionRun&#124;FullyQualifiedName~WeaponModifierTests" | 退出 0，68 过，p302-weapons-release.log |
+| Godot 4.7.2 Mono --headless --editor --path . --import --quit | 退出 0，p302-weapons-import.log |
+| Godot --headless --path . --script res://tests/godot/各套件.gd | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 各退出 0 且输出 SMOKE PASS，p302-weapons-各套件.log。退出时仍有既有 MicrosoftDiContainer 冻结清理警告。 |
