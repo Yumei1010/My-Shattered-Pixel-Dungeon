@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-18 · dev@46fae63 · [P3-06 饰品 R1](../acceptance/reports/P3-06.md) Accepted。用户授权 Codex 单人验收、修复与复验，无第二位验收人。修复碎片空投加成、头骨基础变体与掉落干扰、香炉跨层和计时校验。日晷按楼层保存再生进度，离包恢复基础速率。新增 15 项，Debug 全量 2117、专项 73、Release 专项 298、9 次 Godot 冒烟和 JVM 探针通过。
+
 2026-12-18 · dev@3b9e66a · [P3-06 饰品](submissions/P3-06.md) Submitted，待独立验收。Codex 从 f4d3d19 实现与自测。2340a6a、e2649ae 接入生成、被动、存读、碎片鉴定及树脂天赋选择。[18 项记录](P3-06-progress.md)含 68 组同种子对照。Debug 全量 2102、Release 专项 198 和 9 次 Godot 冒烟通过。未验证完整 JVM 饰品序列。
 
 2026-12-18 · dev@cc45d64 · [P3-05 神器 R1](../acceptance/reports/P3-05.md) Accepted。用户授权 Codex 单人验收与直接修复，无第二位验收人。新增 16 项，分批复现 8 项失败。修复照明、幽灵配装、临时墙和存读约束。复验 Debug 全量 2044、Debug 专项 113、Release 专项 223 和 15 次 Godot 冒烟通过。

@@ -1,6 +1,6 @@
 # P3-06 饰品逐项开发记录
 
-2026-12-18，dev，Codex 实现与自测。[任务 A/B](../work-packages/phases/p3.md#p3-06) · [来源](../provenance.md#p3-06-饰品) · [清单](../research/item-catalog.md#饰品-trinket-17) · [专项](../../tests/managed/items/TrinketTests.cs) · [隔离重放](../../tests/managed/run/SewerLabTests.cs)。未独立验收。
+2026-12-18，dev，Codex 实现与自测。[任务 A/B](../work-packages/phases/p3.md#p3-06) · [来源](../provenance.md#p3-06-饰品) · [清单](../research/item-catalog.md#饰品-trinket-17) · [专项](../../tests/managed/items/TrinketTests.cs) · [隔离重放](../../tests/managed/run/SewerLabTests.cs)。本页记录交付时行为。后续[单人复验 R1](../acceptance/reports/P3-06.md)修正了碎片投掷计时、头骨变体、香炉跨层与日晷再生，现行结果以复验报告为准。
 
 ## 对照方法
 
