@@ -992,9 +992,11 @@ public static partial class RunSaveCodec
             return FailValidation("Invalid pending resurrection.");
         if (heroState.PendingScroll is { } scroll &&
             (heroState.PendingPotion != null || scroll.ItemId <= 0 || scroll.ItemId >= doc.Dungeon.NextItemId
-             || !scroll.FromBook && seenItemIds.Contains(scroll.ItemId) && heroState.Belongings.FindInBackpack(scroll.ItemId)?.DefinitionId != scroll.DefinitionId
-             || BuffRules.IsParalyzed(heroBuffs) || BuffRules.HasBuff(heroBuffs, BuffKind.Blindness)
-             || BuffRules.HasBuff(heroBuffs, BuffKind.MagicImmune) || !ScrollSelection.Valid(heroState, scroll)))
+             || !scroll.FromResin && (
+                 !scroll.FromBook && seenItemIds.Contains(scroll.ItemId) && heroState.Belongings.FindInBackpack(scroll.ItemId)?.DefinitionId != scroll.DefinitionId
+                 || BuffRules.IsParalyzed(heroBuffs) || BuffRules.HasBuff(heroBuffs, BuffKind.Blindness)
+                 || BuffRules.HasBuff(heroBuffs, BuffKind.MagicImmune))
+             || !ScrollSelection.Valid(heroState, scroll)))
             return FailValidation("Invalid pending scroll choice.");
 
         if (heroState.PendingPotion is { } pending &&

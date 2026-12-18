@@ -27,7 +27,14 @@ func _run() -> void:
 	if not writer:
 		_fail("Cannot create isolated shard slot.")
 		return
-	writer.store_string(raw.left(start) + weapon + raw.substr(end))
+	# 树脂样本从施法后的免费选择开始，施法抽样另由托管测试覆盖。
+	if args.has("--resin"):
+		var pending := {"itemId": int(hero.backpack.back().itemId), "definitionId": "scroll_of_metamorphosis",
+			"targetId": 0, "talentSlot": 0, "options": [], "fromResin": true}
+		raw = raw.replace('"shard_of_oblivion"', '"wondrous_resin"')
+		writer.store_string(raw.replace('"hero": {', '"hero": {"pendingScroll":' + JSON.stringify(pending) + ','))
+	else:
+		writer.store_string(raw.left(start) + weapon + raw.substr(end))
 	writer.close()
 	OS.set_environment("SPD_SAVE_DIR", folder)
 	if change_scene_to_file(TITLE_SCENE_PATH) != OK:
@@ -35,6 +42,9 @@ func _run() -> void:
 		return
 	var page := await _continue_seed_slot()
 	if not page:
+		return
+	if args.has("--resin"):
+		await _resin_choice(page, slot, args.has("--discard"))
 		return
 	for attempt in 2:
 		for key in ["Items3", "ActionIdentify"]:
@@ -66,3 +76,29 @@ func _run() -> void:
 	if page and await _settled(page, 0):
 		print("TRINKET ACTIONS SMOKE PASS")
 		quit(0)
+
+
+func _resin_choice(page: Node, slot: String, discard: bool) -> void:
+	var keys := ["TalentSlot1", "ConfirmDiscard", "DiscardScroll"] if discard else ["TalentSlot1", "ScrollOption0"]
+	for key in keys:
+		var button := _find_button(page, key)
+		if not button or not _check_in_bounds(button, key):
+			return
+		if key == "DiscardScroll" and not button.find_children("*", "Label", true, false).any(func(label): return label.text == "放弃免费蜕变"):
+			_fail("The resin cancellation displayed a scroll time cost.")
+			return
+		await _click_control(button)
+		if not await _settled(page, 0):
+			return
+		await _wait_frames(8)
+	if page.find_child("ScrollChoice", true, false) or page.find_child("ScrollDiscardConfirm", true, false):
+		_fail("The resin choice stayed open.")
+		return
+	if not await _save_slot(page):
+		return
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slot)).dungeon.hero
+	if saved.get("pendingScroll") or saved.backpack.back().definitionId != "wondrous_resin" or saved.warrior.has("replacements") == discard:
+		_fail("Incorrect resin choice after saving.")
+		return
+	print("RESIN ACTIONS SMOKE PASS")
+	quit(0)

@@ -56,6 +56,12 @@ public sealed partial class DungeonGameplaySystem
         DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, ActorModel actors, SimulationModel simulation,
         RandomModel randomModel, IRandomStream rng, PendingScroll pending, HeroIntent intent, List<DungeonFeedbackEvent> feedback)
     {
+        if (pending.FromResin)
+        {
+            if (!ScrollSelection.Valid(hero, pending))
+                return (false, 0, false, RunReasonCodes.InvalidTarget, "树脂的蜕变选择已失效。");
+            return scope.ExecuteInPlace(() => ChooseScroll(runId, dungeon, floor, hero, rng, pending.DefinitionId, intent, feedback));
+        }
         if (!pending.ChooseExotic)
             return scope.ExecuteInPlace(() => ExecuteReadScroll(runId, dungeon, floor, hero, actors, simulation,
                 rng, pending.DefinitionId, intent, feedback));

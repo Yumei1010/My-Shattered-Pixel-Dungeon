@@ -398,6 +398,48 @@ public sealed class TrinketTests : EquipmentCommandFixture
         Assert.Fail("No matching resin roll.");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task P306_ResinFreeMetamorphosis(bool discard)
+    {
+        var source = Give(WondrousResin);
+        source.Level = 3;
+        var wand = Give(WandMagicMissile);
+        int cell = Hero.Cell + 1, charges = wand.CurCharges;
+        Floor.SetTerrain(cell, TerrainType.Empty);
+        var random = _arch.Context.GetModel<RandomModel>()!;
+        for (int i = 0; i < 100000; i++)
+        {
+            var state = random.CaptureForSave(Run);
+            if (random.NextFloat(Run) >= .5f) continue;
+            random.NextFloat(Run);
+            if (random.NextFloat(Run, 100) < 99 || random.NextInt(Run, 8) != 3) continue;
+            random.RestoreForRun(Run, state);
+            var before = Time;
+            bool known = Bag.IsTypeIdentified(ScrollMetamorphosis);
+            await Act(HeroIntent.Zap(wand.ItemId, cell));
+            Assert.True(Hero.PendingScroll?.FromResin);
+            await Resume();
+            var choice = Hero.PendingScroll!;
+            Assert.False(ScrollSelection.Valid(Hero, choice with { ItemId = wand.ItemId }));
+            Assert.False(ScrollSelection.Valid(Hero, choice with { FromBook = true }));
+            Assert.False(ScrollSelection.Valid(Hero, choice with { DefinitionId = ScrollEnchantment }));
+            await Act(HeroIntent.ReadScroll(source.ItemId, slot: 1, pending: true));
+            Assert.NotEmpty(Hero.PendingScroll!.Options);
+            await Resume();
+            await Act(HeroIntent.ReadScroll(source.ItemId, pending: true, discard: discard, option: discard ? -1 : 0));
+            Assert.Null(Hero.PendingScroll);
+            Assert.Equal(discard ? 0 : 1, Hero.Warrior.Replacements?.Count ?? 0);
+            Assert.Equal(before + 1, Time);
+            Assert.Equal(known, Bag.IsTypeIdentified(ScrollMetamorphosis));
+            Assert.Equal(charges - 1, Bag.FindInBackpack(wand.ItemId)!.CurCharges);
+            Assert.NotNull(Bag.FindInBackpack(source.ItemId));
+            return;
+        }
+        Assert.Fail("No matching metamorphosis roll.");
+    }
+
     [Fact]
     public async Task P306_RejectMalformedSave()
     {

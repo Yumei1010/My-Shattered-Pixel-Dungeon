@@ -247,6 +247,15 @@ public sealed partial class DungeonGameplaySystem
                 // 原版非英文界面跳过模拟崩溃的玩笑，仍然消耗本次施法。
                 break;
             case CursedEffect.Transmogrify:
+                if (positive)
+                {
+                    if (hero.HeroClassId == "warrior" && hero.Belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.WondrousResin) is { } source)
+                    {
+                        hero.PendingScroll = new(source.ItemId, ItemDefinitionId.ScrollMetamorphosis, 0, 0, [], FromResin: true);
+                        dungeon.AppendLog(runId, "奇迹树脂触发了免费的天赋蜕变！");
+                    }
+                    break;
+                }
                 if (!hero.Belongings.TryDetachForGround(wand.ItemId, 1, () => dungeon.AllocateItemId(runId), out _))
                     throw new InvalidOperationException("The casting wand changed ownership.");
                 PlaceLooseItem(floor, CursedWandRules.Prize(dungeon.AllocateItemId(runId), floor.Depth, true, rng), hero.Cell);

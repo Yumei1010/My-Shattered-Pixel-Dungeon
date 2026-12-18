@@ -47,6 +47,8 @@ public static class ScrollSelection
     public static bool Valid(HeroState hero, PendingScroll choice)
     {
         if (string.IsNullOrWhiteSpace(choice.DefinitionId)) return false;
+        if (choice.FromResin && (choice.FromBook || choice.DefinitionId != ScrollMetamorphosis ||
+            hero.Belongings.FindInBackpack(choice.ItemId)?.DefinitionId != WondrousResin)) return false;
         if (choice.FromBook)
         {
             if (choice.TargetId != 0 || choice.TalentSlot != 0 || choice.Options.IsDefault || !choice.Options.IsEmpty ||
@@ -61,7 +63,7 @@ public static class ScrollSelection
             return ScrollRules.Selects(choice.DefinitionId)
                 && (choice.DefinitionId == regular || SpellbookRules.Infused(book, regular));
         }
-        if (choice.ChooseExotic || !ScrollRules.Selects(choice.DefinitionId) || !hero.Belongings.IsTypeIdentified(choice.DefinitionId)
+        if (choice.ChooseExotic || !ScrollRules.Selects(choice.DefinitionId) || !choice.FromResin && !hero.Belongings.IsTypeIdentified(choice.DefinitionId)
             || choice.Options.IsDefault || choice.DefinitionId == ScrollMetamorphosis && hero.HeroClassId != "warrior")
             return false;
         if (choice.Options.IsEmpty) return choice.TargetId == 0 && choice.TalentSlot == 0;

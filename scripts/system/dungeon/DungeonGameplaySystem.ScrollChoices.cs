@@ -46,6 +46,8 @@ public sealed partial class DungeonGameplaySystem
     {
         var bag = hero.Belongings;
         var pending = hero.PendingScroll;
+        bool resin = pending?.FromResin == true;
+        float cost = resin ? 0 : EquipmentRules.ScrollReadTime;
         var invalid = (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择有效的卷轴目标。");
         bool noInput = intent.TargetItemId == 0 && intent.TargetCell == -1 && intent.ScrollSlot == 0;
         if (id == ScrollMetamorphosis && hero.HeroClassId != "warrior")
@@ -54,9 +56,9 @@ public sealed partial class DungeonGameplaySystem
         {
             if (!noInput || pending == null || intent.ScrollOption != -1) return invalid;
             hero.PendingScroll = null;
-            dungeon.AppendLog(runId, $"你放弃了 _{ItemCatalog.Get(id).NameZh}_ 的效果。");
+            dungeon.AppendLog(runId, resin ? "你放弃了树脂的蜕变效果。" : $"你放弃了 _{ItemCatalog.Get(id).NameZh}_ 的效果。");
             dungeon.TouchMutation(runId);
-            return (true, EquipmentRules.ScrollReadTime, false, null, null);
+            return (true, cost, false, null, null);
         }
 
         // 已揭示的三选一或天赋列表只能提交原列表下标，不能修改目标或重新抽取。
@@ -91,7 +93,7 @@ public sealed partial class DungeonGameplaySystem
                 next = new(intent.ItemId, id, target.ItemId, 0, ScrollRules.Enchantments(target, rng));
             else if (id == ScrollMetamorphosis && intent.TargetCell == -1 && intent.TargetItemId == 0
                 && ScrollSelection.Candidates(hero.Warrior, intent.ScrollSlot) is { IsEmpty: false } options)
-                next = new(intent.ItemId, id, 0, intent.ScrollSlot, options);
+                next = new(intent.ItemId, id, 0, intent.ScrollSlot, options, FromResin: resin);
             else if (id == ScrollSirensSong && intent.TargetItemId == 0 && intent.ScrollSlot == 0
                 && floor.Size.ContainsCell(intent.TargetCell) && floor.Visibility.IsVisible(intent.TargetCell)
                 && FindAliveMobAt(floor, intent.TargetCell) is { } enemy && IsEnemy(enemy))
@@ -106,9 +108,10 @@ public sealed partial class DungeonGameplaySystem
                 return (true, 0, false, null, null);
             }
         }
-        FinishReading(hero, intent.ItemId, id, feedback);
+        if (resin) hero.PendingScroll = null;
+        else FinishReading(hero, intent.ItemId, id, feedback);
         dungeon.TouchMutation(runId);
-        return (true, EquipmentRules.ScrollReadTime, false, null, null);
+        return (true, cost, false, null, null);
     }
 
     private static void SingToEnemies(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,

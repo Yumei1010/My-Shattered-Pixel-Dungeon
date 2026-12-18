@@ -14,6 +14,7 @@ public partial class DungeonPage
         var hero = snapshot.Hero;
         CancelAutoWalk();
         bool spent = reading != null;
+        bool resin = reading?.FromResin == true;
         var def = ItemCatalog.Get(id);
         if (reading is { FromBook: true, ChooseExotic: true })
         {
@@ -42,7 +43,7 @@ public partial class DungeonPage
             return;
         }
 
-        var modal = SpdChromeWindow.Create(def.NameZh, SpdIconType.Info, width: 650f);
+        var modal = SpdChromeWindow.Create(resin ? "奇迹树脂 · 天赋蜕变" : def.NameZh, SpdIconType.Info, width: 650f);
         modal.Name = confirmDiscard ? "ScrollDiscardConfirm" : "ScrollChoice";
         bool selected = false;
         if (spent && !confirmDiscard)
@@ -52,7 +53,7 @@ public partial class DungeonPage
                     OpenScrollChoice(source, id, reading, confirmDiscard: true);
             };
         var prompt = reading is { Options.IsEmpty: false } ? "请选择一项，候选已固定。" : def.DescriptionZh;
-        if (confirmDiscard) prompt = (reading?.FromBook == true ? "魔典已经消耗充能。" : "卷轴已经消耗。")
+        if (confirmDiscard) prompt = resin ? "放弃本次免费蜕变？不会额外消耗回合。" : (reading?.FromBook == true ? "魔典已经消耗充能。" : "卷轴已经消耗。")
             + "放弃效果会耗时 1 回合，是否继续选择？";
         var hint = SpdUiAtlas.CreatePixelLabel(prompt, 15, SpdUiAtlas.MutedGrey);
         hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -75,7 +76,7 @@ public partial class DungeonPage
         if (confirmDiscard)
         {
             Option("KeepChoosing", "继续选择", () => OpenScrollChoice(source, id, reading));
-            Option("DiscardScroll", "放弃效果（耗时 1 回合）",
+            Option("DiscardScroll", resin ? "放弃免费蜕变" : "放弃效果（耗时 1 回合）",
                 () => DispatchHeroIntent(HeroIntent.ReadScroll(source, pending: true, discard: true)), warning: true);
         }
         else if (reading is { Options.IsEmpty: false })

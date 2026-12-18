@@ -54,9 +54,7 @@ public static class CursedWandRules
         while (true)
         {
             var result = CursedEffect.ForestFire + rng.NextInt(8);
-            // 正向嬗变需要单独的免费天赋选择，不能走销毁法杖的普通分支。
-            if (positive && result == CursedEffect.Transmogrify) continue;
-            if (result == CursedEffect.Transmogrify && origin != CurseOrigin.Wand || result == CursedEffect.SinkHole && !canFall) continue;
+            if (result == CursedEffect.Transmogrify && !positive && origin != CurseOrigin.Wand || result == CursedEffect.SinkHole && !canFall) continue;
             return result;
         }
     }
