@@ -208,7 +208,7 @@ public sealed partial class DungeonGameplaySystem
         bool Attack(MobState mob)
         {
             var hit = RollMissileHit(runId, dungeon, floor, hero, mob, thrown, actors, simulation, parentStack,
-                rng, feedback, false, out bool exploded);
+                rng, feedback, false, wear, out bool exploded);
             if (exploded) thrown.DamageFromExplosion(wear);
             // 方石在攻击前已落地，须回写命中后变化的热量和额外磨损。
             if (def.Id == ItemDefinitionId.ForceCube && hit)
@@ -219,7 +219,9 @@ public sealed partial class DungeonGameplaySystem
                 {
                     if (exploded) landed.Durability = Math.Max(1, landed.Durability - 9 * wear);
                     if (parentStack == null) landed.Modifier = thrown.Modifier;
-                    landed.CursedKnown = true;
+                    var combined = landed.ToItemInstance();
+                    combined.MergeMissileKnowledge(thrown);
+                    landed.CopyKnowledge(combined);
                 }
             }
             return hit;
@@ -259,7 +261,7 @@ public sealed partial class DungeonGameplaySystem
 
     private bool RollMissileHit(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,
         HeroState hero, MobState targetMob, ItemInstance thrown, ActorModel actors, SimulationModel simulation,
-        ItemInstance? parent, IRandomStream rng, List<DungeonFeedbackEvent> feedback, bool returning, out bool exploded)
+        ItemInstance? parent, IRandomStream rng, List<DungeonFeedbackEvent> feedback, bool returning, float wear, out bool exploded)
     {
         exploded = false;
         var def = thrown.Definition;
@@ -324,10 +326,15 @@ public sealed partial class DungeonGameplaySystem
         BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Frost);
         BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Terror);
         BuffRules.RecoverCharm(targetMob.Buffs);
-        var source = WeaponEffects.Source(hero, parent ?? thrown);
+        var stack = parent ?? thrown;
+        stack.CursedKnown = true;
+        // 方石攻击前已经扣过耐久；其余无母堆投掷物的最后一击不推进鉴定。
+        if (parent != null || thrown.Durability > (def.Id == ItemDefinitionId.ForceCube ? 0 : wear))
+            WarriorRules.Identify(hero, stack, true);
+        if (parent != null) thrown.MergeMissileKnowledge(parent);
+        var source = WeaponEffects.Source(hero, stack);
         int dealt = ResolveWeaponHit(runId, dungeon, floor, hero, targetMob, actors, simulation, source,
             outcome.Damage, rng, feedback, out exploded);
-        if (parent != null) thrown.CursedKnown = parent.CursedKnown;
         outcome = outcome with { Damage = dealt };
         if (outcome.Surprise)
         {
@@ -382,15 +389,18 @@ public sealed partial class DungeonGameplaySystem
                     continue;
                 }
             }
-            else if (FindAliveMobAt(floor, cell) is { Kind: not MobKind.RatKing } mob &&
-                     RollMissileHit(runId, dungeon, floor, hero, mob, item, actors, simulation, null, rng, feedback, true, out var exploded))
+            else if (FindAliveMobAt(floor, cell) is { Kind: not MobKind.RatKing } mob)
             {
                 var wear = EquipmentRules.MissileWear(item.Definition, item.Level, hero.Belongings,
                     augment: item.Augment, modifier: item.Modifier);
-                if (exploded) item.DamageFromExplosion(wear);
-                var survived = item.ApplyMissileWear(null, wear);
-                FinishMissileHit(runId, dungeon, floor, hero, mob, actors, tick, rng, feedback);
-                if (!survived) continue;
+                if (RollMissileHit(runId, dungeon, floor, hero, mob, item, actors, simulation, null, rng, feedback,
+                        true, wear, out var exploded))
+                {
+                    if (exploded) item.DamageFromExplosion(wear);
+                    var survived = item.ApplyMissileWear(null, wear);
+                    FinishMissileHit(runId, dungeon, floor, hero, mob, actors, tick, rng, feedback);
+                    if (!survived) continue;
+                }
             }
             PlaceLooseItem(floor, item, cell);
         }

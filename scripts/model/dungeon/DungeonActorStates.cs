@@ -391,6 +391,14 @@ public sealed class GroundItemState
     public float UsesLeftToId { get; set; }
     public required int Cell { get; set; }
 
+    internal void CopyKnowledge(ItemInstance item)
+    {
+        CursedKnown = item.CursedKnown;
+        Identified = item.Identified;
+        AvailableUsesToId = item.AvailableUsesToId;
+        UsesLeftToId = item.UsesLeftToId;
+    }
+
     public ItemInstance ToItemInstance()
     {
         var inst = new ItemInstance

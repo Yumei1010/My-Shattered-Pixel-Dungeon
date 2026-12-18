@@ -1126,7 +1126,8 @@ public static class RunSaveCodec
             error = $"Invalid PartialCharge '{partialCharge}' for '{def.Id}'.";
             return false;
         }
-        if (!float.IsFinite(usesLeftToId) || usesLeftToId < 0f || usesLeftToId > 100f)
+        if (!float.IsFinite(usesLeftToId) || usesLeftToId < 0f || usesLeftToId > 100f
+            || def.Category == ItemCategory.MissileWeapon && usesLeftToId > EquipmentRules.UsesToIdentify(def))
         {
             error = $"Invalid UsesLeftToId '{usesLeftToId}' for '{def.Id}'.";
             return false;
@@ -1149,12 +1150,7 @@ public static class RunSaveCodec
     }
 
     private static bool ValidIdentification(ItemDefinition def, float available) =>
-        float.IsFinite(available) && available >= 0 && available <= (def.Category switch
-        {
-            ItemCategory.Armor => 5,
-            ItemCategory.Weapon => 10,
-            _ => 0
-        });
+        float.IsFinite(available) && available >= 0 && available <= EquipmentRules.UsesToIdentify(def) / 2f;
 
     // 早期纹章用例使用短名 flow，按原版品级恢复。
     private static ArmorGlyph? RestoreGlyph(ArmorGlyph? glyph) =>

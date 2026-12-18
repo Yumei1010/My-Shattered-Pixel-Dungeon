@@ -64,9 +64,15 @@ public sealed class SewerFloorPlan
     internal static SewerFloorPlan PrepareFirst(long rootSeed, FloorCreation floor,
         RunIdentificationTable labels, string heroClassId)
     {
-        var init = new JavaRandomStream(unchecked(rootSeed + 1));
+        return PrepareRegular(floor, null, InitializeRun(rootSeed, labels, heroClassId, out _));
+    }
+
+    internal static RunSpecialRoomDeckState InitializeRun(long rootSeed, RunIdentificationTable labels,
+        string heroClassId, out JavaRandomStream init)
+    {
+        init = new JavaRandomStream(unchecked(rootSeed + 1));
         labels.InitializeDeterministic(init, heroClassId);
-        return PrepareRegular(floor, null, RunSpecialRoomDeckState.CreateInitialized(init));
+        return RunSpecialRoomDeckState.CreateInitialized(init);
     }
 
     public static SewerFloorPlan Prepare(long rootSeed, FloorCreation floor, SewerGenerationState? previous)

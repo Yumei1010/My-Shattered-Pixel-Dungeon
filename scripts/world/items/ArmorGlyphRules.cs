@@ -77,6 +77,12 @@ public static class ArmorGlyphRules
         return new ArmorGlyph(pool[rng.NextInt(pool.Length)].Id, grade);
     }
 
+    public static ArmorGlyph RollCurse(IRandomStream rng)
+    {
+        var pool = Entries.Where(e => e.Grade == GlyphGrade.Curse).ToArray();
+        return new ArmorGlyph(pool[rng.NextInt(pool.Length)].Id, GlyphGrade.Curse);
+    }
+
     public static bool TriggersCurse(string id, float power, IRandomStream rng)
     {
         var denominator = id switch

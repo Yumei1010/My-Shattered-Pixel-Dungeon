@@ -30,8 +30,24 @@ public readonly record struct GroundItemSpec(
     string DefinitionId = "",
     int Level = 0,
     bool Identified = true,
-    bool Cursed = false)
+    bool Cursed = false,
+    bool CursedKnown = false,
+    ArmorGlyph? Glyph = null,
+    WeaponModifier? Modifier = null)
 {
+    public static GroundItemSpec FromEquipment(EquipmentRoll roll, int cell) =>
+        new(GroundItemKind.Equipment, roll.Quantity, cell, roll.DefinitionId, roll.Level, false,
+            roll.Cursed, roll.CursedKnown, roll.Glyph, roll.Modifier);
+
+    public ItemInstance CreateInstance(int itemId)
+    {
+        var item = ItemInstance.Create(itemId, ResolvedDefinitionId, Quantity, Level, Identified, Cursed);
+        item.CursedKnown |= CursedKnown;
+        item.Glyph = Glyph;
+        item.Modifier = Modifier;
+        return item;
+    }
+
     public string ResolvedDefinitionId =>
         !string.IsNullOrWhiteSpace(DefinitionId)
             ? DefinitionId

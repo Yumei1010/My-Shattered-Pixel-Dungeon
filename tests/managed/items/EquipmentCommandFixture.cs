@@ -30,12 +30,14 @@ public abstract class EquipmentCommandFixture : IAsyncLifetime
     protected float Time => _arch.Context.GetModel<SimulationModel>()!.Now;
     protected RunRequestContext Request() => RunRequestContext.Create(Run, RequestId.NewId());
 
+    protected virtual long RunSeed => 301004L;
+
     public async Task InitializeAsync()
     {
         Directory.CreateDirectory(_dir);
         _arch = RunTestArchitecture.CreateWithProductionModule(new AtomicFileRunSaveStore(_dir));
         await _arch.InitializeAsync();
-        await _arch.Context.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 301004L));
+        await _arch.Context.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: RunSeed));
         await _arch.Context.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
         Hero.Strength = 15;
         Hero.AttackSkill = 10000;

@@ -27,22 +27,23 @@ public static class WarriorRules
     public static void GainExperience(ItemInstance? item, float fraction)
     {
         if (item is null || item.Identified || item.UsesLeftToId <= 0) return;
-        int uses = item.Definition.Category == ItemCategory.Armor ? 10 : 20;
+        int uses = EquipmentRules.UsesToIdentify(item.Definition);
         item.AvailableUsesToId = Math.Min(uses / 2f, item.AvailableUsesToId + fraction * uses);
     }
 
     public static void Identify(HeroState hero, ItemInstance? item, bool used, bool passive = true)
     {
         if (!passive || item is null || item.Identified) return;
-        int rank = hero.Warrior.Rank(VeteransIntuition);
+        int uses = EquipmentRules.UsesToIdentify(item.Definition);
+        if (uses == 0) return;
         bool armor = item.Definition.Category == ItemCategory.Armor;
-        if (!armor && item.Definition.Category != ItemCategory.Weapon) return;
+        int rank = item.Definition.Category == ItemCategory.MissileWeapon ? 0 : hero.Warrior.Rank(VeteransIntuition);
         if (!armor || rank < 2)
         {
             if (!used) return;
             if (item.UsesLeftToId <= 0)
             {
-                item.UsesLeftToId = armor ? 10 : 20;
+                item.UsesLeftToId = uses;
                 item.AvailableUsesToId = item.UsesLeftToId / 2;
             }
             float progress = Math.Min(item.AvailableUsesToId, 1 + rank * (armor ? 1f : 0.75f));
@@ -50,7 +51,7 @@ public static class WarriorRules
             item.UsesLeftToId -= progress;
             if (item.UsesLeftToId > 0) return;
         }
-        item.UsesLeftToId = 0;
+        item.UsesLeftToId = item.AvailableUsesToId = 0;
         item.Identified = item.CursedKnown = true;
     }
 

@@ -109,7 +109,7 @@ public static partial class SewerFloorGenerator
         return true;
     }
 
-    private static void PopulateSideContent(RoomContent slot, int depth, IRandomStream rng,
+    private static void PopulateSideContent(RoomContent slot, SewerRoomStyle style, SewerEquipment gear, int depth, IRandomStream rng,
         List<MobSpawnSpec> mobs, List<GroundItemSpec> items, List<PlantSpawnSpec> plants,
         List<GroundHeapSpec> heaps, List<WellSpawnSpec> wells)
     {
@@ -130,7 +130,8 @@ public static partial class SewerFloorGenerator
                 mobs.Add(new(MobKind.Piranha, cell, depth));
                 break;
             case C.AnimatedStatue:
-                mobs.Add(new(MobKind.Statue, cell, depth, CarriedLoot: [Equipment(RollSewerWeaponId(depth, rng))], IsPassiveNpc: true));
+                RollSewerWeaponId(depth, rng);
+                mobs.Add(new(MobKind.Statue, cell, depth, CarriedLoot: [gear.SidePrize(slot, style, ItemCategory.Weapon)], IsPassiveNpc: true));
                 break;
             case C.SkeletonHeap:
             case C.TombPrize:
@@ -145,7 +146,7 @@ public static partial class SewerFloorGenerator
                     C.LockedChest => GroundHeapKind.LockedChest,
                     _ => GroundHeapKind.Skeleton
                 };
-                heaps.Add(new(kind, cell, [RollRoomPrizeItem(cell, depth, rng, false)]));
+                heaps.Add(new(kind, cell, [RollRoomPrizeItem(cell, gear, rng, false, style)]));
                 break;
             case C.GoldenKey: items.Add(new(GroundItemKind.Equipment, 1, cell, Id.GoldenKey)); break;
             case C.Potion: items.Add(Equipment(RollSewerRandomPotionId(rng))); break;
@@ -153,15 +154,22 @@ public static partial class SewerFloorGenerator
             case C.FoodItem: items.Add(new(GroundItemKind.Ration, 1, cell, Id.Ration)); break;
             case C.GoldPile:
                 items.Add(slot.Amount > 0 ? new(GroundItemKind.Gold, slot.Amount, cell, Id.Gold)
-                    : RollRoomPrizeItem(cell, depth, rng, true));
+                    : RollRoomPrizeItem(cell, gear, rng, true));
                 break;
             case C.BlandfruitBush: items.Add(new(GroundItemKind.Ration, 1, cell, Id.Ration)); break;
             case C.DewCatcher: items.Add(new(GroundItemKind.Dewdrop, 1, cell, Id.Dewdrop)); break;
             case C.SeedPod:
                 items.Add(new(GroundItemKind.Equipment, 1, cell, PlantCatalog.ToSeedDefinitionId(PlantCatalog.RollStandardPlant(rng))));
                 break;
-            case C.WeaponOrArmor: items.Add(Equipment(rng.NextInt(2) == 0 ? Id.ArmorLeather : RollSewerWeaponId(depth, rng))); break;
-            case C.MissileItem: items.Add(Equipment(RollSewerMissileId(depth, rng), 3)); break;
+            case C.WeaponOrArmor:
+                bool armor = rng.NextInt(2) == 0;
+                if (!armor) RollSewerWeaponId(depth, rng);
+                items.Add(gear.SidePrize(slot, style, armor ? ItemCategory.Armor : ItemCategory.Weapon));
+                break;
+            case C.MissileItem:
+                RollSewerMissileId(depth, rng);
+                items.Add(gear.SidePrize(slot, style, ItemCategory.MissileWeapon));
+                break;
             case C.DistantWell:
             case C.SacrificeAltar:
             case C.AlchemyPot:

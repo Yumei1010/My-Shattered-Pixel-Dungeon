@@ -1057,6 +1057,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         hero.Exp += amount;
         WarriorRules.GainExperience(hero.EquippedWeapon, amount / (float)threshold);
         WarriorRules.GainExperience(hero.EquippedArmor, amount / (float)threshold);
+        foreach (var item in hero.Belongings.Backpack)
+            if (item.Definition.Category == ItemCategory.MissileWeapon)
+                WarriorRules.GainExperience(item, amount / (float)threshold);
         AdvanceRingPassiveIdentification(runId, dungeon, hero, amount, threshold, feedback);
         while (hero.Exp >= CombatRules.MaxExpForLevel(hero.Level))
         {
@@ -2452,19 +2455,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (!heapSpec.Items.IsDefaultOrEmpty)
                 {
                     foreach (var itemSpec in heapSpec.Items)
-                    {
-                        var inst = new ItemInstance
-                        {
-                            ItemId = AllocFloorItemId(),
-                            DefinitionId = itemSpec.ResolvedDefinitionId,
-                            Quantity = itemSpec.Quantity,
-                            Level = itemSpec.Level,
-                            Identified = itemSpec.Identified,
-                            Cursed = itemSpec.Cursed
-                        };
-                        inst.InitializeMagicState();
-                        heap.Items.Add(inst);
-                    }
+                        heap.Items.Add(itemSpec.CreateInstance(AllocFloorItemId()));
                 }
                 state.Heaps[heapSpec.Cell] = heap;
             }
@@ -2481,35 +2472,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (!mobSpec.CarriedLoot.IsDefaultOrEmpty)
             {
                 foreach (var lootSpec in mobSpec.CarriedLoot)
-                {
-                    var lootInst = new ItemInstance
-                    {
-                        ItemId = AllocFloorItemId(),
-                        DefinitionId = lootSpec.ResolvedDefinitionId,
-                        Quantity = lootSpec.Quantity,
-                        Level = lootSpec.Level,
-                        Identified = lootSpec.Identified,
-                        Cursed = lootSpec.Cursed
-                    };
-                    lootInst.InitializeMagicState();
-                    mob.LootItems.Add(lootInst);
-                }
+                    mob.LootItems.Add(lootSpec.CreateInstance(AllocFloorItemId()));
             }
             state.Mobs[actorId] = mob;
         }
 
-        // 现有下水道生成器已决定绑定诅咒。只在新建楼层时分配效果，不扰动地形和战斗随机流。
-        var weaponRng = new JavaRandomStream(data.FloorSeed);
         foreach (var itemSpec in data.GroundItems)
         {
-            var inst = ItemInstance.Create(AllocFloorItemId(), itemSpec.ResolvedDefinitionId,
-                itemSpec.Quantity, itemSpec.Level, itemSpec.Identified, itemSpec.Cursed);
-            if (inst.Definition.Category == ItemCategory.Weapon && WeaponModifierRules.CanEnchant(inst.Definition))
-            {
-                var effects = new JavaRandomStream(weaponRng.NextLong());
-                if (inst.Cursed || effects.NextFloat() >= 0.9f)
-                    inst.Modifier = WeaponModifierRules.Roll(effects, null, inst.Cursed);
-            }
+            var inst = itemSpec.CreateInstance(AllocFloorItemId());
             state.Items.Add(GroundItemState.FromItemInstance(inst, itemSpec.Cell));
         }
 

@@ -134,28 +134,32 @@ public static partial class SewerFloorGenerator
         }
     }
 
-    internal static IEnumerable<SewerGenerationState> ReplayPlans(long rootSeed, int throughDepth, RuleRandomContext context)
+    internal static IEnumerable<SewerGenerationState> ReplayPlans(long rootSeed, int throughDepth, RuleRandomContext context) =>
+        ReplayFloorPlans(rootSeed, throughDepth, context).Select(p => p.State);
+
+    internal static IEnumerable<SewerFloorPlan> ReplayFloorPlans(long rootSeed, int throughDepth, RuleRandomContext context)
     {
         SewerGenerationState? previous = null;
         for (int depth = 1; depth <= throughDepth; depth++)
         {
-            previous = FloorCreation.Run<SewerFloorPlan, SewerGenerationState>(rootSeed, FloorId.Create(depth), context,
-                floor => SewerFloorPlan.Prepare(rootSeed, floor, previous), (_, plan) => plan.State, 1);
-            yield return previous;
+            var plan = FloorCreation.Run<SewerFloorPlan, SewerFloorPlan>(rootSeed, FloorId.Create(depth), context,
+                floor => SewerFloorPlan.Prepare(rootSeed, floor, previous), (_, selected) => selected, 1);
+            previous = plan.State;
+            yield return plan;
         }
     }
 
     internal static SewerFloorData GenerateFirst(long rootSeed, RunIdentificationTable labels, string heroClassId) =>
         FloorCreation.Run<SewerFloorPlan, SewerFloorData>(rootSeed, FloorId.Create(1), new RuleRandomContext(rootSeed),
-            floor => SewerFloorPlan.PrepareFirst(rootSeed, floor, labels, heroClassId), TryBuildSewer, 32);
+            floor => SewerFloorPlan.PrepareFirst(rootSeed, floor, labels, heroClassId), (floor, plan) => TryBuildSewer(rootSeed, floor, plan), 32);
 
     public static SewerFloorData GenerateNext(long rootSeed, int depth, SewerGenerationState? previous,
         RuleRandomContext? context = null, CancellationToken token = default) =>
         FloorCreation.Run<SewerFloorPlan, SewerFloorData>(rootSeed, FloorId.Create(depth),
             context ?? new RuleRandomContext(rootSeed), floor => SewerFloorPlan.Prepare(rootSeed, floor, previous),
-            TryBuildSewer, 32, token);
+            (floor, plan) => TryBuildSewer(rootSeed, floor, plan), 32, token);
 
-    private static SewerFloorData? TryBuildSewer(FloorCreation creation, SewerFloorPlan plan)
+    private static SewerFloorData? TryBuildSewer(long rootSeed, FloorCreation creation, SewerFloorPlan plan)
     {
         var (id, seed, rng, token) = creation;
         int depth = id.Depth;
@@ -202,13 +206,14 @@ public static partial class SewerFloorGenerator
             or DungeonRoomKind.Standard or DungeonRoomKind.Exit).ToList();
         var mobs = GenerateMobSpawns(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, depth, rng, reserved);
         if (mobs.Count < 4) return null;
-        var items = GenerateGroundItems(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, mobs, depth, rng, reserved, plan);
+        var gear = SewerEquipment.Create(rootSeed, plan);
+        var items = GenerateGroundItems(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, mobs, depth, rng, reserved, plan, gear);
         if (plan.SpawnStrength && !items.Any(i => i.Kind == GroundItemKind.StrengthPotion) ||
             plan.SpawnUpgrade && !items.Any(i => i.Kind == GroundItemKind.UpgradeScroll)) return null;
         var wells = new List<WellSpawnSpec>();
         var plants = new List<PlantSpawnSpec>();
         var heaps = new List<GroundHeapSpec>();
-        PopulateRoomEntitiesAndRewards(floor, terrain, distances, depth, rng, mobs, items, plants, heaps, wells);
+        PopulateRoomEntitiesAndRewards(floor, terrain, distances, depth, rng, gear, mobs, items, plants, heaps, wells);
         if (!TryPlaceFloorBonuses(floor, terrain, distances, reserved, mobs, items, rng)) return null;
         var variance = new byte[size.Length];
         for (int i = 0; i < variance.Length; i++) variance[i] = (byte)rng.NextInt(100);
@@ -226,6 +231,7 @@ public static partial class SewerFloorGenerator
         ImmutableArray<int> distances,
         int depth,
         IRandomStream rng,
+        SewerEquipment gear,
         List<MobSpawnSpec> mobs,
         List<GroundItemSpec> items,
         List<PlantSpawnSpec> plants,
@@ -244,9 +250,10 @@ public static partial class SewerFloorGenerator
                 continue;
 
             var point = floor.Base.Frame.Size.CellToPoint(slot.Cell);
-            if (sides.Any(r => r.Bounds.ContainsInterior(point.X, point.Y)))
+            var side = Array.FindIndex(sides, r => r.Bounds.ContainsInterior(point.X, point.Y));
+            if (side >= 0)
             {
-                PopulateSideContent(slot, depth, rng, mobs, items, plants, heaps, wells);
+                PopulateSideContent(slot, sides[side].Spec.Style, gear, depth, rng, mobs, items, plants, heaps, wells);
                 occupied.Add(slot.Cell);
                 assigned.Add(slot.Cell);
                 continue;
@@ -273,7 +280,7 @@ public static partial class SewerFloorGenerator
                 case RoomContentKind.Chest:
                     if (distances[slot.Cell] != GridPathfinder.UnreachableDistance && heapCells.Add(slot.Cell))
                     {
-                        var prize = RollRoomPrizeItem(slot.Cell, depth, rng, preferGold: false);
+                        var prize = RollRoomPrizeItem(slot.Cell, gear, rng, preferGold: false);
                         heaps.Add(new GroundHeapSpec(GroundHeapKind.Chest, slot.Cell, [prize]));
                         occupied.Add(slot.Cell);
                     }
@@ -282,8 +289,8 @@ public static partial class SewerFloorGenerator
                 case RoomContentKind.Mimic:
                     if (distances[slot.Cell] != GridPathfinder.UnreachableDistance && mobCells.Add(slot.Cell))
                     {
-                        var primaryPrize = RollRoomPrizeItem(slot.Cell, depth, rng, preferGold: false);
-                        var mimicBonus = RollRoomPrizeItem(slot.Cell, depth, rng, preferGold: rng.NextInt(5) == 0);
+                        var primaryPrize = RollRoomPrizeItem(slot.Cell, gear, rng, preferGold: false);
+                        var mimicBonus = RollRoomPrizeItem(slot.Cell, gear, rng, preferGold: rng.NextInt(5) == 0);
                         mobs.Add(new MobSpawnSpec(MobKind.Mimic, slot.Cell, DepthScale: depth, HiddenMimic: true, CarriedLoot: [primaryPrize, mimicBonus]));
                         occupied.Add(slot.Cell);
                     }
@@ -292,7 +299,7 @@ public static partial class SewerFloorGenerator
                 case RoomContentKind.TombPrize:
                     if (distances[slot.Cell] != GridPathfinder.UnreachableDistance && heapCells.Add(slot.Cell))
                     {
-                        var tombPrize = RollRoomPrizeItem(slot.Cell, depth, rng, preferGold: false);
+                        var tombPrize = RollRoomPrizeItem(slot.Cell, gear, rng, preferGold: false);
                         heaps.Add(new GroundHeapSpec(GroundHeapKind.Tomb, slot.Cell, [tombPrize]));
                         occupied.Add(slot.Cell);
                     }
@@ -331,7 +338,8 @@ public static partial class SewerFloorGenerator
         }
     }
 
-    private static GroundItemSpec RollRoomPrizeItem(int cell, int depth, IRandomStream rng, bool preferGold)
+    private static GroundItemSpec RollRoomPrizeItem(int cell, SewerEquipment gear, IRandomStream rng, bool preferGold,
+        SewerRoomStyle? style = null)
     {
         if (preferGold)
             return new GroundItemSpec(GroundItemKind.Gold, rng.NextInt(25, 65), cell, ItemDefinitionId.Gold, 0, true, false);
@@ -343,8 +351,7 @@ public static partial class SewerFloorGenerator
                 ItemCatalog.AllWandIds[rng.NextInt(ItemCatalog.AllWandIds.Count)], rng.NextInt(3) == 0 ? 1 : 0, false, rng.NextInt(5) == 0),
             2 => new GroundItemSpec(GroundItemKind.Equipment, 1, cell,
                 ItemCatalog.AllRingIds[rng.NextInt(ItemCatalog.AllRingIds.Count)], rng.NextInt(3) == 0 ? 1 : 0, false, rng.NextInt(5) == 0),
-            3 => new GroundItemSpec(GroundItemKind.Equipment, 1, cell,
-                rng.NextInt(2) == 0 ? ItemDefinitionId.ArmorLeather : ItemDefinitionId.Shortsword, rng.NextInt(3) == 0 ? 1 : 0, false, rng.NextInt(5) == 0),
+            3 => gear.RoomPrize(cell, style, rng),
             _ => new GroundItemSpec(GroundItemKind.Equipment, 1, cell,
                 ItemCatalog.AllPotionIds[rng.NextInt(ItemCatalog.AllPotionIds.Count)], 0, false, false)
         };
@@ -905,7 +912,7 @@ public static partial class SewerFloorGenerator
         int exitCell,
         List<MobSpawnSpec> mobSpawns,
         int depth,
-        IRandomStream rng, HashSet<int>? reserved = null, SewerFloorPlan? plan = null)
+        IRandomStream rng, HashSet<int>? reserved = null, SewerFloorPlan? plan = null, SewerEquipment? gear = null)
     {
         var used = new HashSet<int> { entranceCell, exitCell };
         if (reserved != null) used.UnionWith(reserved);
@@ -939,21 +946,24 @@ public static partial class SewerFloorGenerator
         if (depth is 2 or 4)
             TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.IdentifyScroll, 1, ItemDefinitionId.ScrollIdentify, 0, true, false, rng, items);
 
-        // 每层生成 1 件近战武器与 1 件护甲（第 1–2 层以 2 阶为主，第 3 层起混入 3 阶），带确定性强化与未鉴定状态。
+        // 后续区域仍使用旧装备表。一区保留旧抽数和落点顺序，实际物品采用独立装备流的完整结果。
         var weaponId = RollSewerWeaponId(depth, rng);
         var weaponLevel = rng.NextInt(5) == 0 ? 1 : 0;
         var weaponCursed = rng.NextInt(10) == 0;
-        TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Equipment, 1, weaponId, weaponLevel, identified: false, weaponCursed, rng, items);
+        PlaceGear(gear?.Weapon, new(GroundItemKind.Equipment, 1, 0, weaponId, weaponLevel, false, weaponCursed));
 
         var armorId = depth >= 3 && rng.NextInt(2) == 0 ? ItemDefinitionId.ArmorMail : ItemDefinitionId.ArmorLeather;
         var armorLevel = rng.NextInt(4) == 0 ? 1 : 0;
         var armorCursed = rng.NextInt(10) == 0;
-        TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Equipment, 1, armorId, armorLevel, identified: false, armorCursed, rng, items);
+        PlaceGear(gear?.Armor, new(GroundItemKind.Equipment, 1, 0, armorId, armorLevel, false, armorCursed));
 
-        // 每层额外投放 1 组投掷武器（下水道以 T1 飞刀/飞镖/铁刺及 T2 鱼叉/投掷棒为主）。
         var missileId = RollSewerMissileId(depth, rng);
         var missileQty = missileId == ItemDefinitionId.Dart ? 2 : rng.NextInt(2, 4);
-        TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Equipment, missileQty, missileId, 0, identified: true, false, rng, items);
+        PlaceGear(gear?.Missiles, new(GroundItemKind.Equipment, missileQty, 0, missileId));
+
+        void PlaceGear(EquipmentRoll? roll, GroundItemSpec legacy) =>
+            TryPlaceItem(size, terrain, normalRooms, used,
+                roll is { } result ? GroundItemSpec.FromEquipment(result, 0) : legacy, rng, items);
 
         // M3-04：每层从完整 12 药剂 / 12 卷轴池额外投放 1 瓶随机未知药剂与 1 张随机未知卷轴（走单局识别表外观）
         var randomPotionId = RollSewerRandomPotionId(rng);
@@ -1058,7 +1068,12 @@ public static partial class SewerFloorGenerator
         bool identified,
         bool cursed,
         IRandomStream rng,
-        List<GroundItemSpec> items)
+        List<GroundItemSpec> items) =>
+        TryPlaceItem(size, terrain, rooms, used,
+            new GroundItemSpec(kind, quantity, 0, definitionId, level, identified, cursed), rng, items);
+
+    private static void TryPlaceItem(GridSize size, TerrainType[] terrain, List<DungeonRoom> rooms,
+        HashSet<int> used, GroundItemSpec item, IRandomStream rng, List<GroundItemSpec> items)
     {
         for (var attempt = 0; attempt < 40; attempt++)
         {
@@ -1072,7 +1087,7 @@ public static partial class SewerFloorGenerator
                 continue;
 
             used.Add(cell);
-            items.Add(new GroundItemSpec(kind, quantity, cell, definitionId, level, identified, cursed));
+            items.Add(item with { Cell = cell });
             return;
         }
     }

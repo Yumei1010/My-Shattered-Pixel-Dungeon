@@ -93,15 +93,36 @@ public sealed class ItemInstance
         return false;
     }
 
+    internal void MergeMissileKnowledge(ItemInstance source)
+    {
+        CursedKnown |= source.CursedKnown;
+        Identified |= source.Identified;
+        if (Identified)
+            UsesLeftToId = AvailableUsesToId = 0;
+        else if (source.UsesLeftToId > 0 && (UsesLeftToId == 0 || source.UsesLeftToId < UsesLeftToId))
+        {
+            // 同组拆出的副本不能重复累加命中数或补充可用次数。
+            UsesLeftToId = source.UsesLeftToId;
+            AvailableUsesToId = source.AvailableUsesToId;
+        }
+        else if (source.UsesLeftToId == UsesLeftToId)
+            AvailableUsesToId = Math.Max(AvailableUsesToId, source.AvailableUsesToId);
+    }
+
     internal void MergeStack(ItemInstance source)
     {
         Quantity = checked(Quantity + source.Quantity);
         CursedKnown |= source.CursedKnown;
         if (Definition.Category == ItemCategory.MissileWeapon)
         {
+            if (MissileSetId != 0) MergeMissileKnowledge(source);
             // 一堆只有首件记录剩余耐久，合并两件残损品时扣除重复的满耐久。
-            if ((Modifier == null || WeaponModifierRules.IsCurse(Modifier)) && !WeaponModifierRules.IsCurse(source.Modifier))
+            if ((Modifier == null && source.Modifier != null || WeaponModifierRules.IsCurse(Modifier))
+                && !WeaponModifierRules.IsCurse(source.Modifier))
+            {
                 Modifier = source.Modifier;
+                Cursed = source.Cursed;
+            }
             if (Modifier?.Id == WeaponModifierRules.Explosive && source.Modifier?.Id == WeaponModifierRules.Explosive)
                 Modifier = Modifier with { Durability = Modifier.Durability + source.Modifier.Durability - 100 };
             Durability -= EquipmentRules.MaxMissileDurability - source.Durability;
@@ -124,6 +145,9 @@ public sealed class ItemInstance
         if (MissileSetId != other.MissileSetId) return false;
         if (Modifier?.Id != other.Modifier?.Id && (MissileSetId == 0 || Modifier != null && other.Modifier != null
             && WeaponModifierRules.IsCurse(Modifier) == WeaponModifierRules.IsCurse(other.Modifier))) return false;
+
+        if (MissileSetId != 0 && def.Category == ItemCategory.MissileWeapon)
+            return Level == other.Level;
 
         // 药剂与卷轴共享类型知识，仍需保留不同的诅咒状态。
         if (def.UsesAppearanceTable)

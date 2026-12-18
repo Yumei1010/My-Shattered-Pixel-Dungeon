@@ -1130,6 +1130,9 @@ public sealed class EquipmentAndInventoryTests : IDisposable
                 if (scenario == "miss") mob.DefenseSkill = 1_000_000;
                 mob.SawHeroLastTurn = false;
             }
+            // 普通装备池也可能生成重型回旋镖，逐组检查，原有掉落必须保持原样。
+            var otherDrops = floor.Items.Where(i => i.DefinitionId == ItemDefinitionId.HeavyBoomerang)
+                .Select(i => (i.ItemId, i.MissileSetId, i.Cell, i.Quantity, i.Durability)).ToArray();
             var item = ItemInstance.Create(dungeon.AllocateItemId(run), ItemDefinitionId.HeavyBoomerang,
                 scenario == "upgrade" ? 2 : 1, 0, true, false);
             if (scenario == "break") item.Durability = 1;
@@ -1223,7 +1226,9 @@ public sealed class EquipmentAndInventoryTests : IDisposable
                 Assert.Equal(scenario == "upgrade" ? 3 : 1, caught.Quantity);
                 Assert.Equal(scenario is "upgrade" or "miss" ? 100f : 79.999f, caught.Durability, 3);
                 Assert.Equal(4, hero.Belongings.QuickSlots.FindSlotForItem(item.ItemId));
-                Assert.DoesNotContain(floor.Items, i => i.DefinitionId == item.DefinitionId);
+                Assert.DoesNotContain(floor.Items, i => i.MissileSetId == item.MissileSetId);
+                Assert.Equal(otherDrops, floor.Items.Where(i => i.DefinitionId == item.DefinitionId)
+                    .Select(i => (i.ItemId, i.MissileSetId, i.Cell, i.Quantity, i.Durability)).ToArray());
             }
         }
         finally { await arch.DestroyAsync(); }

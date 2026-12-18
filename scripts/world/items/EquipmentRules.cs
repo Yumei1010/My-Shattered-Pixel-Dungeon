@@ -22,6 +22,15 @@ public enum EquipmentAugment
 /// </summary>
 public static class EquipmentRules
 {
+    // 命中或受击推进鉴定，经验只补充可用次数，上限为总需求的一半。
+    public static int UsesToIdentify(ItemDefinition def) => def.Category switch
+    {
+        ItemCategory.Weapon => 20,
+        ItemCategory.Armor => 10,
+        ItemCategory.MissileWeapon when def.Upgradable => 10,
+        _ => 0
+    };
+
     public static bool Cleanse(ItemInstance item)
     {
         var curseGlyph = item.Glyph?.Grade == GlyphGrade.Curse && item.Definition.Category == ItemCategory.Armor;
