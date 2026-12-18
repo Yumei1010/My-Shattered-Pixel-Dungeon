@@ -245,7 +245,7 @@ public sealed class MobState
     // 分裂、改写最大生命和死亡移除不经过伤害结算。
     public int TakeDamage(int amount, bool attack = false)
     {
-        if (amount <= 0 || Kind is MobKind.Sheep or MobKind.Lotus) return 0;
+        if (amount <= 0 || Kind is MobKind.Sheep or MobKind.Lotus || BuffRules.HasBuff(Buffs, BuffKind.Invulnerability)) return 0;
         if (attack && BuffRules.HasBuff(Buffs, BuffKind.Vulnerable)) amount = (int)(amount * 1.33f + .5f);
         if (BuffRules.HasBuff(Buffs, BuffKind.Doom)) amount = (int)(amount * 1.67f);
         if (BuffRules.GetBuff(Buffs, BuffKind.Barrier) is { } barrier)
@@ -268,7 +268,12 @@ public sealed class MobState
     public int ExpReward { get; set; }
     public int MaxExpLevel { get; set; }
     public float MoveSpeed { get; set; } = 1.0f;
-    public bool Flying { get; set; }
+    public bool NaturallyFlying { get; private set; }
+    public bool Flying
+    {
+        get => NaturallyFlying || BuffRules.HasBuff(Buffs, BuffKind.Levitation);
+        set => NaturallyFlying = value;
+    }
     public bool IsBoss { get; set; }
     public int PumpedUp { get; set; }
     public int SplitGeneration { get; set; }

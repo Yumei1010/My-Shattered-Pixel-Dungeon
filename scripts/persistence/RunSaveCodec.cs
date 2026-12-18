@@ -674,7 +674,7 @@ public static class RunSaveCodec
                         && (mobBuffs.Any(b => b.Kind == buff.Kind) || buff.Kind == BuffKind.Doom && !mobDto.IsBoss))
                         return FailValidation("Invalid wand effect on mob.");
                     if (buff.Kind is >= BuffKind.MagicImmune and <= BuffKind.Invulnerability &&
-                        (buff.Kind is not (BuffKind.Weakness or BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok or BuffKind.Drowsy or BuffKind.MagicalSleep or BuffKind.Aggression or BuffKind.SheepLife)
+                        (buff.Kind is not (BuffKind.Invulnerability or BuffKind.Weakness or BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok or BuffKind.Drowsy or BuffKind.MagicalSleep or BuffKind.Aggression or BuffKind.SheepLife)
                          || mobBuffs.Any(b => b.Kind == buff.Kind)
                          || buff.Kind is BuffKind.Dread or BuffKind.Drowsy or BuffKind.Aggression && mobDto.IsBoss
                          || buff.Kind == BuffKind.Enthralled && (mobDto.IsBoss || mobDto.IsPassiveNpc || mobDto.ExpReward != 0)))
@@ -1559,7 +1559,7 @@ public static class RunSaveCodec
                     BuffKind.MagicalSleep => 1,
                     BuffKind.Aggression => 20,
                     BuffKind.Light => int.MaxValue / 4,
-                    BuffKind.Invulnerability => 3,
+                    BuffKind.Invulnerability => 10,
                     BuffKind.SheepLife => 202,
                     BuffKind.Stamina => 100,
                     BuffKind.MagicalSight => 50,

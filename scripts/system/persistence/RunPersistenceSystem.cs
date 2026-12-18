@@ -391,7 +391,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         ExpReward = m.ExpReward,
                         MaxExpLevel = m.MaxExpLevel,
                         MoveSpeed = m.MoveSpeed,
-                        Flying = m.Flying,
+                        Flying = m.NaturallyFlying,
                         IsBoss = m.IsBoss,
                         PumpedUp = m.PumpedUp,
                         SplitGeneration = m.SplitGeneration,

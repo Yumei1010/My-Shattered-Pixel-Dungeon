@@ -1,4 +1,6 @@
 using System.Text.Json.Nodes;
+using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
@@ -353,6 +355,53 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Assert.Equal(new RegrowthUsage(22, 2), over);
         Assert.Equal(.6f, over.FurrowedChance(22));
         Assert.Equal(new RegrowthUsage(23, 0), over.Spend(1, 24));
+    }
+
+    public static IEnumerable<object[]> Curses => Enum.GetValues<CursedEffect>().Select(k => new object[] { k });
+
+    [Theory]
+    [MemberData(nameof(Curses))]
+    public async Task EachWildEffectDebitsOnceAndCanResume(CursedEffect expected)
+    {
+        var enemy = At(Lane());
+        var wand = Wand(WandFireblast, 7, known: true, cursed: true);
+        var random = _arch.Context.GetModel<RandomModel>()!;
+        for (int i = 0; ; i++)
+        {
+            Assert.True(i < 2000);
+            var state = random.CaptureForSave(Run);
+            float roll = random.NextFloat(Run, 100);
+            var effect = roll < 60 ? CursedEffect.BurnAndFreeze + random.NextInt(Run, 8)
+                : roll < 90 ? CursedEffect.Plant + random.NextInt(Run, 8)
+                : roll < 99 ? CursedEffect.FireBall + random.NextInt(Run, 3)
+                : CursedEffect.ForestFire;
+            if (effect != expected) continue;
+            random.RestoreForRun(Run, state);
+            break;
+        }
+        await Act(HeroIntent.Zap(wand.ItemId, enemy.Cell));
+        Assert.Equal(8, wand.CurCharges);
+        Assert.True(wand.CursedKnown);
+        switch (expected)
+        {
+            case CursedEffect.Transfer: Assert.True(enemy.Hp < 200 || Hero.Hp < Hero.MaxHp); break;
+            case CursedEffect.Flock: Assert.Contains(Floor.Mobs.Values, m => m.Kind == MobKind.Sheep); break;
+            case CursedEffect.Gas: Assert.NotEmpty(Floor.ConfusionGas.Keys.Concat(Floor.ToxicGas.Keys).Concat(Floor.ParalyticGas.Keys)); break;
+            case CursedEffect.Levitate: Assert.True(enemy.Flying); break;
+            case CursedEffect.Invulnerability: Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Invulnerability)); break;
+            case CursedEffect.ForestFire: Assert.True(Floor.Regrowth.Count > 100); break;
+            case CursedEffect.Plant: Assert.Contains(enemy.Cell, Floor.Plants.Keys); break;
+            case CursedEffect.Lightning: Assert.True(Hero.Hp < Hero.MaxHp); break;
+        }
+        await Resume();
+        Assert.Equal(8, Bag.FindInBackpack(wand.ItemId)!.CurCharges);
+        if (expected == CursedEffect.Levitate)
+        {
+            var restored = Floor.Mobs[enemy.ActorId];
+            Assert.True(restored.Flying);
+            BuffRules.RemoveBuff(restored.Buffs, BuffKind.Levitation);
+            Assert.False(restored.Flying);
+        }
     }
 
     private MobState At(int cell, int index = 0)

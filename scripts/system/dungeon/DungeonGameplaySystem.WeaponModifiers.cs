@@ -244,10 +244,10 @@ public sealed partial class DungeonGameplaySystem
     }
 
     private void SprayGeyser(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
-        MobState target, ActorModel actors, SimulationModel simulation, IRandomStream rng,
-        List<DungeonFeedbackEvent> feedback, bool missile)
+        MobState? target, ActorModel actors, SimulationModel simulation, IRandomStream rng,
+        List<DungeonFeedbackEvent> feedback, bool missile, int? location = null)
     {
-        int center = target.Cell;
+        int center = location ?? target!.Cell;
         int attacker = hero.Cell;
         var mask = floor.GetCachedFlags().ToArray().Select(f => (f & TerrainFlags.Solid) == 0).ToArray();
         var distances = _pathfinder.BuildDistanceMap(floor.Size, center, mask, 2);
@@ -283,7 +283,7 @@ public sealed partial class DungeonGameplaySystem
             else if (FindAliveMobAt(floor, cell) is { Kind: not MobKind.RatKing } adjacent)
                 RepelAttacker(runId, dungeon, floor, hero, adjacent, actors, simulation, 2, rng, feedback, from: center);
         }
-        if (target.IsAlive)
+        if (target?.IsAlive == true)
             RepelAttacker(runId, dungeon, floor, hero, target, actors, simulation, 2, rng, feedback,
                 from: missile ? around[rng.NextInt(around.Length)] : attacker);
     }
@@ -338,7 +338,7 @@ public sealed partial class DungeonGameplaySystem
         ally.DamageMax = original.DamageMax;
         ally.DrMax = original.DrMax;
         ally.ExpReward = 0;
-        ally.Flying = original.Flying;
+        ally.Flying = original.NaturallyFlying;
         ally.MoveSpeed = original.MoveSpeed;
         ally.SplitGeneration = original.SplitGeneration;
         ally.IsPassiveNpc = ally.IsHiddenMimic = false;

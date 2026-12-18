@@ -54,7 +54,7 @@ public sealed partial class DungeonGameplaySystem
             copy.ExpReward = source.ExpReward;
             copy.MaxExpLevel = source.MaxExpLevel;
             copy.MoveSpeed = source.MoveSpeed;
-            copy.Flying = source.Flying;
+            copy.Flying = source.NaturallyFlying;
             copy.SplitGeneration = source.SplitGeneration;
             copy.AiState = source.AiState;
             copy.TargetCell = source.TargetCell;

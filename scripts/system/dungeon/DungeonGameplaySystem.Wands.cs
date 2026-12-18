@@ -532,52 +532,6 @@ public sealed partial class DungeonGameplaySystem
         ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "棱光法杖", rng, feedback);
     }
 
-    private void ResolveCursedWandZap(
-        RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, ActorModel actors, SimulationModel simulation,
-        ItemInstance wand, BallisticaResult bolt, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
-    {
-        var hitCell = bolt.CollisionPos;
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, 1, "cursed_wand"));
-        dungeon.AppendLog(runId, $"_警告！{wand.FormatDisplayNameZh(hero.Belongings.Identification)} 带有诅咒_，触发了失控的混沌魔力！");
-
-        var mob = FindAliveMobAt(floor, hitCell);
-        switch (rng.NextInt(4))
-        {
-            case 0: // 烈焰反噬
-                var ignited = ArmorGlyphEffects.TryIgnite(hero, rng);
-                if (mob is not null) BuffRules.ApplyBurning(mob.Buffs);
-                dungeon.AppendLog(runId, ignited ? "失控火焰在法杖尖端爆开，引燃了你自身！" : "你抵挡了失控的火焰。");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, 0, "诅咒反噬!"));
-                break;
-
-            case 1: // 随机传送英雄
-                TryTeleportHeroOnCurrentFloor(runId, dungeon, floor, hero, rng, feedback);
-                break;
-
-            case 2: // 反向震荡
-                var dmg = rng.NormalIntRange(2, 5 + floor.Depth);
-                dmg = WarriorRules.Absorb(hero, ArmorGlyphEffects.ResistMagic(hero, dmg, rng));
-                hero.Hp = Math.Max(1, hero.Hp - dmg);
-                dungeon.AppendLog(runId, $"诅咒魔力反冲，使你受到了 _{dmg}_ 点伤害！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, dmg, $"反噬 -{dmg}"));
-                break;
-
-            default: // 治疗敌人或哑火
-                if (mob is not null && mob.Hp < mob.MaxHp)
-                {
-                    var heal = Math.Min(mob.MaxHp - mob.Hp, Math.Max(3, mob.MaxHp / 4));
-                    mob.Hp += heal;
-                    dungeon.AppendLog(runId, $"诅咒魔弹竟然替 {mob.NameZh} 回复了 _{heal}_ 点生命！");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobHealed, mob.Cell, mob.Cell, heal, $"+{heal}"));
-                }
-                else
-                {
-                    dungeon.AppendLog(runId, "诅咒法杖喷出一股黑烟后哑火了。");
-                }
-                break;
-        }
-    }
-
     private void ApplyWandDamageToMob(
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, MobState mob,
         ActorModel actors, SimulationModel simulation, int dmg, string wandNameZh, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
