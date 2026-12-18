@@ -162,14 +162,16 @@ public sealed partial class DungeonGameplaySystem
         int baseEvasion = 4 + hero.Level;
         int ringEvasion = (int)(baseEvasion * WandAndRingRules.ComputeEvasionMultiplier(hero.Belongings));
         int evasion = (baseEvasion + ringEvasion) / 2;
-        var result = CombatRules.RollAttack(rng,
-            new AttackRoll(attacker.AttackSkill, attacker.DamageMin, attacker.DamageMax, CombatMultiplier(attacker.Buffs)),
-            image.Kind == MobKind.GhostHero ? GhostDefense(hero, image) :
+        var defense = image.Kind == MobKind.GhostHero ? GhostDefense(hero, image) :
             image.Kind == MobKind.MirrorImage ? new DefenseRoll(evasion, image.IsPrismatic ? hero.ArmorDrMax : 0)
                 : new DefenseRoll(image.DefenseSkill, image.DrMax, CombatMultiplier(image.Buffs),
-                    DrMin: image.Kind == MobKind.EarthGuardian ? image.Summon!.Level : 0));
+                    DrMin: image.Kind == MobKind.EarthGuardian ? image.Summon!.Level : 0);
+        var result = CombatRules.RollAttack(rng,
+            new AttackRoll(attacker.AttackSkill, attacker.DamageMin, attacker.DamageMax, CombatMultiplier(attacker.Buffs)),
+            IgnoresEvasionFromLight(hero, image) ? defense with { Evasion = 0 } : defense);
         if (result.Hit)
         {
+            BuffRules.RemoveBuff(image.Buffs, BuffKind.Illuminated);
             image.TakeDamage(result.Damage, attack: true);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, attacker.Cell, image.Cell,
                 result.Damage, $"-{result.Damage}"));
