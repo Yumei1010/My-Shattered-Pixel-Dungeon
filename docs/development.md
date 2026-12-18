@@ -65,7 +65,14 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 | quantity、level、identified、cursed、charges | 堆叠数量 1–999，可升级物品 0–30，鉴定与诅咒布尔值，饰品为 0–3 级，魔能触媒仅为 0 级。神器使用内部等级（自然之履 0–3、沙漏和锁链 0–5，其余 0–10）。法杖和有硬上限的神器充能为 0 至当前上限，炼金工具箱可储能，锁链可超出自然上限。盗贼自带暗影斗篷，牧师自带神圣法典，不能重复放置。职业已知类型及堆叠遵循正式规则 |
 | bonuses | 可选对象。hardened、mastered、curseInfused 是布尔值，默认均为 false。按硬化、精通、注能的顺序执行装备规则。vault_reward 禁止覆盖奖励属性 |
 | target、terrain | 从 0 开始的行优先格号。省略时从入口邻近空格选取。可把空闲可通行目标格改为 Empty、Grass 或 Water |
+| page | 散页在所属文献中的编号，从 0 起。非零值只允许 ground。guide_page 为 0–6，alchemy_page 为 0–8，五种 region_lore_page 为 0–5。guidebook 固定解锁指南开头七页 |
 | action、targetItem | 一次正式动作，wait（默认）、move、use、equip、throw、shoot（仅灵能弓）、zap、drop 或 none。use 可传目标物品实例号。地面投放可用 move 拾取，或用 wait、none 检查地面状态 |
+
+用以下配置拾取最后一张炼金散页，续玩后可从日志阅读。文献不占背包格。后期任务的专属地点由 [QuestItemTests](../tests/managed/items/QuestItemTests.cs) 构造，实验室仍限 1–5 层。
+
+```json
+{"seed":301004,"depth":1,"id":"alchemy_page","page":8,"placement":"ground","action":"move"}
+```
 
 检查饰品生成修正时使用 `before`，在同种子、同深度下去掉 id、level 和 placement 得到空白对照。以二层 +3 陷阱元件为例，只有原来抽到普通特性时才会覆盖。用 `backpack` 入包不会重绘已生成的楼层。
 
