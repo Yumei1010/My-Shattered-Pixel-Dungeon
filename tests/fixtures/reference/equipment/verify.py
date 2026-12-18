@@ -1,0 +1,45 @@
+"""Rebuild the P3-02 ordinary equipment sample directly from the pinned Java sources."""
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[3]
+sys.path.insert(0, str(ROOT / "tools/reference/items"))
+import verify_catalog as reference
+
+DIGEST = "11c2f10571f4a880ed5647ebd30ed85dcbace0407de00284273aaaaff7b7128a"
+
+
+def check(work: Path) -> None:
+    repo = ROOT.parent / "shattered-pixel-dungeon"
+    rev = reference.verify_upstream_head(repo)
+    cp, _ = reference.classpath(ROOT / "artifacts/map-probe")
+    archive = work / "source.zip"
+    subprocess.run(["git", "-C", repo, "archive", "--format=zip", "-o", archive,
+                    rev, *reference.JAVA_MODULES], check=True)
+    with zipfile.ZipFile(archive) as snapshot:
+        snapshot.extractall(work)
+    sources = sorted(p.relative_to(work).as_posix() for p in work.rglob("*.java"))
+    if reference.hash_source_tree(work, sources) != reference.UPSTREAM_JAVA_TREE_SHA256:
+        raise ValueError("Unexpected upstream Java sources.")
+    (work / "sources.txt").write_text("\n".join(sources), encoding="utf-8")
+    subprocess.run(["javac", "-J-XX:TieredStopAtLevel=1", "-encoding", "UTF-8", "-cp", cp,
+                    "-d", "classes", "@sources.txt", HERE / "EquipmentProbe.java"], cwd=work, check=True)
+    command = ["java", "-cp", "classes" + os.pathsep + cp, "EquipmentProbe"]
+    first, second = (subprocess.check_output(command, cwd=work, timeout=120) for _ in range(2))
+    if first != second:
+        raise ValueError("Equipment results differ between JVM runs.")
+    digest = hashlib.sha256(first).hexdigest()
+    print(f"{rev} | {len(first.splitlines())} items | {digest}")
+    if digest != DIGEST:
+        raise ValueError("Unexpected equipment sample digest.")
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as directory:
+        check(Path(directory))
