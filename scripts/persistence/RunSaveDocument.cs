@@ -90,6 +90,12 @@ public sealed record ItemInstanceSaveDto
     public string? ImbuedWandId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public RegrowthUsage? Regrowth { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ArtifactState? Artifact { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ItemInstanceSaveDto? GhostWeapon { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ItemInstanceSaveDto? GhostArmor { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ClassArmorState? ClassArmor { get; init; }
     public SealLink? Seal { get; init; }
@@ -168,6 +174,18 @@ public sealed record HeroSaveDto
     public ItemInstanceSaveDto? EquippedArmor { get; init; }
     public ItemInstanceSaveDto? EquippedRing1 { get; init; }
     public ItemInstanceSaveDto? EquippedRing2 { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ItemInstanceSaveDto? EquippedArtifact1 { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ItemInstanceSaveDto? EquippedArtifact2 { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public Dictionary<string, int>? ArtifactIds { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int AlchemyEnergy { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ToolkitId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool GhostQuestCompleted { get; init; }
     public List<ItemInstanceSaveDto> Backpack { get; init; } = [];
     public List<string> IdentifiedTypes { get; init; } = [];
     public IdentificationTableSaveDto? Identification { get; init; }
@@ -191,6 +209,10 @@ public sealed record WellSaveDto
 
 public sealed record MobSaveDto
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Theft { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Detected { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int? PotCell { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -259,6 +281,12 @@ public sealed record GroundItemSaveDto
     public string? ImbuedWandId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public RegrowthUsage? Regrowth { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ArtifactState? Artifact { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ItemInstanceSaveDto? GhostWeapon { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ItemInstanceSaveDto? GhostArmor { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ClassArmorState? ClassArmor { get; init; }
     public SealLink? Seal { get; init; }
@@ -295,6 +323,10 @@ public sealed record BoomerangSaveDto(ItemInstanceSaveDto Item, int From, int De
 
 public sealed record FloorSaveDto
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool KeysReplaced { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public Dictionary<int, KeyWall>? KeyWalls { get; init; }
     public int Depth { get; init; }
     public int Branch { get; init; }
     public world.generation.SewerGenerationState? Generation { get; init; }

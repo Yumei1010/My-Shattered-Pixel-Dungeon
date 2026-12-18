@@ -64,7 +64,8 @@ public static class ArtifactRules
 
     internal static void Initialize(ItemInstance item)
     {
-        item.Artifact = new();
+        item.Artifact = item.DefinitionId == UnstableSpellbook
+            ? new(Pages: SpellbookRules.Pages(new random.JavaRandomStream(item.ItemId), item.Level)) : new();
         item.CurChargeKnown = true;
         item.MaxCharges = Capacity(item.DefinitionId, item.Level);
         item.CurCharges = InitialCharge(item.DefinitionId, item.Level);

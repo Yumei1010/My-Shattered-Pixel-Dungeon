@@ -129,7 +129,8 @@ public sealed record ItemSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ArtifactState? Artifact = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? GhostWeapon = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? GhostArmor = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasGhost = false)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasGhost = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool CanOutfitGhost = false)
 {
     [JsonIgnore]
     public bool CanShoot => Category == ItemCategory.SpiritBow;
@@ -249,6 +250,8 @@ public sealed record HeroSnapshot(
                && Equals(EquippedArmor, other.EquippedArmor)
                && Equals(EquippedRing1, other.EquippedRing1)
                && Equals(EquippedRing2, other.EquippedRing2)
+               && Equals(EquippedArtifact1, other.EquippedArtifact1) && Equals(EquippedArtifact2, other.EquippedArtifact2)
+               && AlchemyEnergy == other.AlchemyEnergy && ToolkitId == other.ToolkitId && GhostQuestCompleted == other.GhostQuestCompleted
                && BackpackCapacity == other.BackpackCapacity
                && Backpack.AsSpan().SequenceEqual(other.Backpack.AsSpan())
                && HungerStatus == other.HungerStatus

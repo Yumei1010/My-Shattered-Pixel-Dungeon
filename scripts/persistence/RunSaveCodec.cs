@@ -68,7 +68,7 @@ public sealed record ValidatedRunSaveCandidate(
 /// <summary>
 /// 无 Godot 依赖的存档序列化与严格反序列化校验器（SAVE-01..04）。
 /// </summary>
-public static class RunSaveCodec
+public static partial class RunSaveCodec
 {
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
@@ -291,6 +291,13 @@ public static class RunSaveCodec
                 return FailValidation($"EquippedRing2 '{equippedRing2.DefinitionId}' must be a single Ring item.");
         }
 
+        ItemInstance? artifact1 = null, artifact2 = null;
+        if (heroDto.EquippedArtifact1 is { } a1 && !TryValidateItemInstance(a1, seenItemIds, ref maxItemId, out artifact1, out var firstError))
+            return FailValidation($"Invalid artifact slot: {firstError}");
+        if (heroDto.EquippedArtifact2 is { } a2 && !TryValidateItemInstance(a2, seenItemIds, ref maxItemId, out artifact2, out var secondError))
+            return FailValidation($"Invalid shared slot: {secondError}");
+        if (artifact2 != null && (artifact1 == null || equippedRing2 != null))
+            return FailValidation("Invalid shared artifact slot.");
         var backpackItems = new List<ItemInstance>(heroDto.Backpack.Count);
         var slotCandidates = new Dictionary<int, ItemInstance>(heroDto.Backpack.Count);
         foreach (var bpDto in heroDto.Backpack)
@@ -345,6 +352,13 @@ public static class RunSaveCodec
             identifiedTypes.Add(typeId);
         }
 
+        foreach (var worn in new[] { artifact1, artifact2 })
+        {
+            if (worn == null) continue;
+            if (worn.Artifact == null || !worn.Identified || !worn.CursedKnown)
+                return FailValidation("Expected an identified artifact.");
+            slotCandidates.Add(worn.ItemId, worn);
+        }
         if (equippedWeapon?.ImbuedWandId != null)
             slotCandidates.Add(equippedWeapon.ItemId, equippedWeapon);
         if (!TryValidateQuickSlots(heroDto.QuickSlots, slotCandidates, out var restoredQuickSlots, out var qsErr))
@@ -366,7 +380,7 @@ public static class RunSaveCodec
             if (!TryValidateBuff(bDto, out var buff, out var bErr))
                 return FailValidation($"Invalid Hero buff: {bErr}");
             if (buff!.Kind is BuffKind.Barrier or BuffKind.Hex or BuffKind.Vulnerable or BuffKind.Doom or BuffKind.SheepLife or BuffKind.Corruption or BuffKind.Adrenaline or BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok
-                || (buff.Kind is BuffKind.GravityChaos or BuffKind.HeroDisguise or BuffKind.TimeStasis or BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
+                || (buff.Kind is BuffKind.HolyWeapon or BuffKind.HolyWard or BuffKind.GravityChaos or BuffKind.HeroDisguise or BuffKind.TimeStasis or BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
                     && heroBuffs.Any(b => b.Kind == buff.Kind)))
                 return FailValidation("Invalid hero weapon effect.");
             if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
@@ -393,6 +407,9 @@ public static class RunSaveCodec
             Wealth = heroDto.Wealth,
             PendingPotion = heroDto.PendingPotion,
             PendingScroll = heroDto.PendingScroll,
+            AlchemyEnergy = heroDto.AlchemyEnergy,
+            ToolkitId = heroDto.ToolkitId,
+            GhostQuestCompleted = heroDto.GhostQuestCompleted,
             IntuitionUsed = heroDto.IntuitionUsed,
             ActorId = heroActorId,
             HeroClassId = heroDto.HeroClassId.ToLowerInvariant(),
@@ -433,7 +450,7 @@ public static class RunSaveCodec
             potionLabels,
             scrollLabels,
             ringLabels,
-            restoredQuickSlots, heroDto.MissileUpgrades);
+            restoredQuickSlots, heroDto.MissileUpgrades, artifact1, artifact2, heroDto.ArtifactIds);
 
         var restoredKeys = new List<(int Depth, KeyKind Kind, int Count)>(heroDto.Keys.Count);
         foreach (var kDto in heroDto.Keys)
@@ -552,6 +569,16 @@ public static class RunSaveCodec
                 IsLocked = floorDto.IsLocked,
                 BossDefeated = floorDto.BossDefeated
             };
+
+            floorState.KeysReplaced = floorDto.KeysReplaced;
+            if (floorDto.KeyWalls != null)
+                foreach (var (cell, wall) in floorDto.KeyWalls)
+                {
+                    if (wall == null || !size.IsInteriorCell(cell) || cell == floorState.EntranceCell || cell == floorState.ExitCell
+                        || terrain[cell] != TerrainType.Wall || wall.Turns is < 1 or > 10 || !SkeletonKeyRules.CanCover(wall.Original))
+                        return FailValidation("Invalid temporary key wall.");
+                    floorState.KeyWalls.Add(cell, wall);
+                }
 
             var seenTrapCells = new HashSet<int>();
             foreach (var trapDto in floorDto.Traps)
@@ -673,7 +700,7 @@ public static class RunSaveCodec
                     if (buff.Kind is BuffKind.Barrier or BuffKind.Hex or BuffKind.Vulnerable or BuffKind.Doom or BuffKind.Slow
                         && (mobBuffs.Any(b => b.Kind == buff.Kind) || buff.Kind == BuffKind.Doom && !mobDto.IsBoss))
                         return FailValidation("Invalid wand effect on mob.");
-                    if (buff.Kind is >= BuffKind.MagicImmune and <= BuffKind.Invulnerability &&
+                    if (buff.Kind == BuffKind.Illuminated && mobBuffs.Any(b => b.Kind == buff.Kind) || buff.Kind is >= BuffKind.MagicImmune and <= BuffKind.Invulnerability &&
                         (buff.Kind is not (BuffKind.Invulnerability or BuffKind.Weakness or BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok or BuffKind.Drowsy or BuffKind.MagicalSleep or BuffKind.Aggression or BuffKind.SheepLife)
                          || mobBuffs.Any(b => b.Kind == buff.Kind)
                          || buff.Kind is BuffKind.Dread or BuffKind.Drowsy or BuffKind.Aggression && mobDto.IsBoss
@@ -706,6 +733,8 @@ public static class RunSaveCodec
                 {
                     ActorId = mobId,
                     PotCell = mobDto.PotCell,
+                    Theft = mobDto.Theft,
+                    Detected = mobDto.Detected,
                     Summon = mobDto.Summon,
                     Kind = mobKind,
                     NameZh = string.IsNullOrWhiteSpace(mobDto.NameZh) ? MobState.Create(mobId, mobKind, mobDto.Cell, floorId.Depth).NameZh : mobDto.NameZh,
@@ -735,6 +764,11 @@ public static class RunSaveCodec
                     NextBuffTickTime = mobDto.NextBuffTickTime
                 };
                 mobRuntime.Buffs.AddRange(mobBuffs);
+                if (mobDto.Theft is < 0 or > 2 ||
+                    mobKind == MobKind.GhostHero && (!heroState.GhostQuestCompleted || !mobDto.Flying || !mobDto.IsPassiveNpc ||
+                        mobDto.IsBoss || mobDto.IsHiddenMimic || mobDto.ExpReward != 0 || lootItems.Count != 0 ||
+                        mobDto.MaxHp is < 40 or > 140 || mobDto.MaxHp % 10 != 0))
+                    return FailValidation("Invalid artifact mob state.");
                 if (mobDto.PotCell is { } pot && (mobKind != MobKind.Bee || pot != -1 && !size.IsInteriorCell(pot))
                     || mobKind == MobKind.Bee && (!mobDto.Flying || mobDto.IsBoss || mobDto.IsPassiveNpc || mobDto.IsHiddenMimic
                        || mobDto.ExpReward != 0 || mobDto.MaxHp != 4 * (floorId.Depth + 2) || lootItems.Count != 0))
@@ -823,7 +857,7 @@ public static class RunSaveCodec
             {
                 if (itemDto.ItemId <= 0)
                     return FailValidation($"Ground item on {floorId} has invalid ItemId {itemDto.ItemId}.");
-                if (!seenItemIds.Add(itemDto.ItemId))
+                if (itemDto.ItemId <= 0 || !seenItemIds.Add(itemDto.ItemId))
                     return FailValidation($"Duplicate ItemId {itemDto.ItemId} detected across Hero belongings and floor ground items.");
                 if (!ItemCatalog.TryGet(itemDto.DefinitionId, out var def))
                     return FailValidation($"Unknown ground item definition id '{itemDto.DefinitionId}' on {floorId}.");
@@ -853,6 +887,10 @@ public static class RunSaveCodec
                     itemDto.ImbuedWandId, itemDto.Regrowth, itemDto.Bonuses, itemDto.CurChargeKnown, out var magicErr))
                     return FailValidation($"Ground item {itemDto.ItemId} on {floorId} invalid magic state: {magicErr}");
 
+                if (!ValidateArtifact(def, itemDto.Level, itemDto.CurCharges, itemDto.MaxCharges, itemDto.PartialCharge,
+                        itemDto.Artifact, itemDto.GhostWeapon, itemDto.GhostArmor, seenItemIds, ref maxItemId,
+                        out var ghostWeapon, out var ghostArmor))
+                    return FailValidation("Invalid ground artifact.");
                 maxItemId = Math.Max(maxItemId, itemDto.ItemId);
                 if (itemDto.FellThroughPit && (!itemDto.Falling || !size.IsInteriorCell(itemDto.Cell))
                     || itemDto.Falling && (floorId.Depth >= 5 || !itemDto.FellThroughPit && terrain[itemDto.Cell] != TerrainType.Chasm))
@@ -879,6 +917,9 @@ public static class RunSaveCodec
                     CurChargeKnown = itemDto.CurChargeKnown,
                     ImbuedWandId = itemDto.ImbuedWandId,
                     Regrowth = itemDto.Regrowth,
+                    Artifact = itemDto.Artifact,
+                    GhostWeapon = ghostWeapon,
+                    GhostArmor = ghostArmor,
                     ClassArmor = itemDto.ClassArmor,
                     Bonuses = itemDto.Bonuses,
                     Seal = itemDto.Seal,
@@ -940,7 +981,7 @@ public static class RunSaveCodec
             return FailValidation("Invalid pending resurrection.");
         if (heroState.PendingScroll is { } scroll &&
             (heroState.PendingPotion != null || scroll.ItemId <= 0 || scroll.ItemId >= doc.Dungeon.NextItemId
-             || seenItemIds.Contains(scroll.ItemId) && heroState.Belongings.FindInBackpack(scroll.ItemId)?.DefinitionId != scroll.DefinitionId
+             || !scroll.FromBook && seenItemIds.Contains(scroll.ItemId) && heroState.Belongings.FindInBackpack(scroll.ItemId)?.DefinitionId != scroll.DefinitionId
              || BuffRules.IsParalyzed(heroBuffs) || BuffRules.HasBuff(heroBuffs, BuffKind.Blindness)
              || BuffRules.HasBuff(heroBuffs, BuffKind.MagicImmune) || !ScrollSelection.Valid(heroState, scroll)))
             return FailValidation("Invalid pending scroll choice.");
@@ -953,6 +994,8 @@ public static class RunSaveCodec
              || BuffRules.IsParalyzed(heroBuffs)))
             return FailValidation("Invalid pending potion choice.");
 
+        if (!ValidArtifacts(heroState, floorsBuilder, currentFloorRuntime, doc.Dungeon.NextItemId))
+            return FailValidation("Invalid artifact ownership, references or pending action.");
         if (!ValidMissileSets(heroState.Belongings, floorsBuilder, doc.Dungeon.NextItemId, seenItemIds))
             return FailValidation("Invalid missile set identity, quantity or upgrade history.");
 
@@ -1044,6 +1087,7 @@ public static class RunSaveCodec
         MobKind.Wraith => "wraith",
         MobKind.Statue => "statue",
         MobKind.RatKing => "rat_king",
+        MobKind.GhostHero => "ghost_hero",
         MobKind.MirrorImage => "mirror_image",
         MobKind.Ward => "ward",
         MobKind.Lotus => "lotus",
@@ -1074,6 +1118,7 @@ public static class RunSaveCodec
             case "earth_guardian": kind = MobKind.EarthGuardian; return true;
             case "bee": kind = MobKind.Bee; return true;
             case "sheep": kind = MobKind.Sheep; return true;
+            case "ghost_hero": kind = MobKind.GhostHero; return true;
             case "mirror_image": kind = MobKind.MirrorImage; return true;
             default: kind = default; return false;
         }
@@ -1449,7 +1494,7 @@ public static class RunSaveCodec
             error = $"Invalid quantity {dto.Quantity} for '{dto.DefinitionId}'.";
             return false;
         }
-        if (dto.Level < 0 || (!def.Upgradable && dto.Level != 0))
+        if (dto.Level < 0 || (!def.Upgradable && def.Category != ItemCategory.Artifact && dto.Level != 0))
         {
             error = $"Invalid level {dto.Level} for '{dto.DefinitionId}'.";
             return false;
@@ -1491,6 +1536,12 @@ public static class RunSaveCodec
             return false;
         }
 
+        if (!ValidateArtifact(def, dto.Level, dto.CurCharges, dto.MaxCharges, dto.PartialCharge,
+                dto.Artifact, dto.GhostWeapon, dto.GhostArmor, seenItemIds, ref maxItemId, out var ghostWeapon, out var ghostArmor))
+        {
+            error = "Invalid artifact or ghost outfit.";
+            return false;
+        }
         maxItemId = Math.Max(maxItemId, dto.ItemId);
         instance = new ItemInstance
         {
@@ -1512,6 +1563,9 @@ public static class RunSaveCodec
             CurChargeKnown = dto.CurChargeKnown,
             ImbuedWandId = dto.ImbuedWandId,
             Regrowth = dto.Regrowth,
+            Artifact = dto.Artifact,
+            GhostWeapon = ghostWeapon,
+            GhostArmor = ghostArmor,
             ClassArmor = dto.ClassArmor,
             Bonuses = dto.Bonuses,
             Seal = dto.Seal,
@@ -1566,6 +1620,13 @@ public static class RunSaveCodec
             return false;
         }
 
+        if (kind is BuffKind.HolyWeapon or BuffKind.HolyWard or BuffKind.Illuminated &&
+            (onMob != (kind == BuffKind.Illuminated) || dto.FlatPerTick != 0 || dto.PercentPerTick != 0 ||
+             dto.Acted || dto.Remaining > 1000000 || dto.Remaining != MathF.Truncate(dto.Remaining)))
+        {
+            error = "Invalid holy tome effect.";
+            return false;
+        }
         if (kind is BuffKind.TimeStasis or BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
             or BuffKind.Cleanse or BuffKind.MagicalSight or BuffKind.EarthenArmor or BuffKind.Stamina
             or >= BuffKind.MagicImmune and <= BuffKind.Invulnerability

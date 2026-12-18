@@ -78,12 +78,13 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
         if (Placement == "vault_reward" && (VaultMirrorRules.WeaponReward(Holder) != Id || Bonuses != default ||
                 Level != 0 || Cursed || Identified.HasValue || Charges.HasValue) ||
             Action == "shoot" && Id != ItemDefinitionId.SpiritBow ||
-            Placement == "equipped" && def.Category is not (ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Ring) ||
+            Placement == "equipped" && def.Category is not (ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Ring or ItemCategory.Artifact) ||
             Quantity is < 1 or > 999 || Quantity > 1 && !def.Stackable ||
             def is { Category: ItemCategory.MissileWeapon, Upgradable: true } && Quantity > ItemInstance.MissileSetSize ||
-            Level is < 0 or > 30 || Level != 0 && !def.Upgradable ||
+            Level is < 0 or > 30 || Level != 0 && !def.Upgradable && def.Category != ItemCategory.Artifact ||
+            def.Category == ItemCategory.Artifact && Level > ArtifactRules.LevelCap(def.Id) ||
             def.Category == ItemCategory.Seal && Level > 1 ||
-            Charges is { } count && (count < 0 || !Imbued && (def.Category != ItemCategory.Wand ||
+            Charges is { } count && (count < 0 || def.Category != ItemCategory.Artifact && !Imbued && (def.Category != ItemCategory.Wand ||
                 count > WandAndRingRules.ComputeWandMaxCharges(def, Level))) ||
             Placement == "ground" && Action is not ("wait" or "move" or "none"))
             throw new ArgumentException($"Invalid item state or action for {Id}.");
@@ -103,7 +104,9 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
             var wand = ItemCatalog.Get(ItemDefinitionId.WandMagicMissile);
             item.SetImbuement(wand.Id, WandAndRingRules.StaffCapacity(wand, item.EquipmentLevel));
         }
-        if (Charges > item.MaxCharges) throw new ArgumentException($"Too many charges for {Id}.");
+        if (item.DefinitionId == ItemDefinitionId.UnstableSpellbook)
+            item.Artifact = item.Artifact! with { Pages = SpellbookRules.Pages(new JavaRandomStream(Seed), Level) };
+        if (Charges > item.MaxCharges && RuntimeId is not (ItemDefinitionId.AlchemistsToolkit or ItemDefinitionId.EtherealChains)) throw new ArgumentException($"Too many charges for {Id}.");
         if (Charges.HasValue) item.CurCharges = Charges.Value;
         return item;
     }

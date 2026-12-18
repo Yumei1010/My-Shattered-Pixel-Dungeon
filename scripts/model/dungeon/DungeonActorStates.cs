@@ -132,7 +132,8 @@ public sealed class HeroState
 
     public ItemInstance? EquippedWeapon => Belongings.EquippedWeapon;
     public ItemInstance? EquippedArmor => Belongings.EquippedArmor;
-    public ItemInstance? ActiveGlyphArmor => MagicImmune ? null : EquippedArmor;
+    public ItemInstance? ActiveGlyphArmor => MagicImmune || BuffRules.HasBuff(Buffs, BuffKind.HolyWard) &&
+        EquippedArmor?.Glyph?.Grade != GlyphGrade.Curse ? null : EquippedArmor;
     public ItemInstance? EquippedRing1 => Belongings.EquippedRing1;
     public ItemInstance? EquippedRing2 => Belongings.EquippedRing2;
 
@@ -159,7 +160,7 @@ public sealed class HeroState
             : Math.Max(1, EffectiveStrength - 8));
     public int WeaponStrReq => EquippedWeapon is { } w ? EquipmentRules.ComputeStrReq(w.Definition, w.EquipmentLevel) : 10;
     public int WeaponReach => (EquippedWeapon?.Definition.Reach ?? 1)
-        + (!MagicImmune && EquippedWeapon?.Modifier?.Id == WeaponModifierRules.Projecting
+        + (!MagicImmune && !BuffRules.HasBuff(Buffs, BuffKind.HolyWeapon) && EquippedWeapon?.Modifier?.Id == WeaponModifierRules.Projecting
             ? (int)MathF.Floor(WandAndRingRules.ComputeArcanaPowerMultiplier(Belongings) + 0.5f) : 0);
 
     public string ArmorNameZh => EquippedArmor?.FormatDisplayNameZh(Belongings.Identification) ?? "无护甲";
@@ -568,6 +569,9 @@ public sealed class GroundItemState
     public float AvailableUsesToId { get; set; }
     public float UsesLeftToId { get; set; }
     public required int Cell { get; set; }
+    public ArtifactState? Artifact { get; set; }
+    public ItemInstance? GhostWeapon { get; set; }
+    public ItemInstance? GhostArmor { get; set; }
 
     internal void CopyKnowledge(ItemInstance item)
     {
@@ -597,6 +601,9 @@ public sealed class GroundItemState
             CurChargeKnown = CurChargeKnown,
             ImbuedWandId = ImbuedWandId,
             Regrowth = Regrowth,
+            Artifact = Artifact,
+            GhostWeapon = GhostWeapon?.CloneWithNewId(GhostWeapon.ItemId, 1),
+            GhostArmor = GhostArmor?.CloneWithNewId(GhostArmor.ItemId, 1),
             ClassArmor = ClassArmor,
             Bonuses = Bonuses,
             Seal = Seal,
@@ -631,6 +638,9 @@ public sealed class GroundItemState
         CurChargeKnown = item.CurChargeKnown,
         ImbuedWandId = item.ImbuedWandId,
         Regrowth = item.Regrowth,
+        Artifact = item.Artifact,
+        GhostWeapon = item.GhostWeapon?.CloneWithNewId(item.GhostWeapon.ItemId, 1),
+        GhostArmor = item.GhostArmor?.CloneWithNewId(item.GhostArmor.ItemId, 1),
         ClassArmor = item.ClassArmor,
         Bonuses = item.Bonuses,
         Seal = item.Seal,

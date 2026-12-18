@@ -276,6 +276,13 @@ public sealed class ItemInstance
             return $"{prefix}{baseName}{levelTag}";
         }
 
+        if (def.Category == ItemCategory.Artifact)
+        {
+            string prefix = CursedKnown && Cursed ? "诅咒" : !Identified ? "未鉴定" : string.Empty;
+            string level = Identified && Level > 0 ? $" +{ArtifactRules.DisplayLevel(def.Id, Level)}" : string.Empty;
+            return $"{prefix}{baseName}{level}";
+        }
+
         if (def.Upgradable || def.Category == ItemCategory.SpiritBow)
         {
             var level = EffectiveLevel(heroLevel);

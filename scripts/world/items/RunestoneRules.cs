@@ -51,7 +51,7 @@ public static class RunestoneRules
 
     public static bool CanDetectMagic(ItemDefinition target, bool identified, bool curseKnown) =>
         (!identified || !curseKnown) && target.Category is ItemCategory.Weapon or ItemCategory.Armor
-            or ItemCategory.SpiritBow or ItemCategory.MissileWeapon or ItemCategory.Ring or ItemCategory.Wand;
+            or ItemCategory.SpiritBow or ItemCategory.MissileWeapon or ItemCategory.Ring or ItemCategory.Wand or ItemCategory.Artifact;
 
     public static bool Selectable(string stone, ItemDefinition target, bool detectable, bool typeKnown) =>
         stone switch

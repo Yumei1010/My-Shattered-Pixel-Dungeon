@@ -7,6 +7,7 @@ using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.simulation.combat;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
 using MyShatteredPixelDungeon.scripts.world.plants;
 using MyShatteredPixelDungeon.scripts.world.traps;
@@ -417,7 +418,10 @@ public sealed class DungeonModel : AbstractModel
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Iron),
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Golden),
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Crystal), Hero.Warrior, Hero.ShieldLimit,
-            Hero.RootArmor, Hero.DeferredDamage, Hero.DeferredAt, Hero.ArmorAbility, Hero.PendingPotion, Hero.PendingScroll, Hero.PendingResurrection);
+            Hero.RootArmor, Hero.DeferredDamage, Hero.DeferredAt, Hero.ArmorAbility, Hero.PendingPotion, Hero.PendingScroll, Hero.PendingResurrection,
+            Hero.Belongings.EquippedArtifact1 is { } first ? BuildItemSnapshot(first, Hero, true) : null,
+            Hero.Belongings.EquippedArtifact2 is { } second ? BuildItemSnapshot(second, Hero, true) : null,
+            Hero.AlchemyEnergy, Hero.ToolkitId, Hero.GhostQuestCompleted);
 
         return new DungeonViewSnapshot(
             runId,
@@ -455,7 +459,7 @@ public sealed class DungeonModel : AbstractModel
             ? default : [.. gas.Keys.Where(cell => visible[cell]).Order()];
     }
 
-    private static ItemSnapshot BuildItemSnapshot(ItemInstance item, HeroState hero, bool isEquipped)
+    private ItemSnapshot BuildItemSnapshot(ItemInstance item, HeroState hero, bool isEquipped)
     {
         var belongings = hero.Belongings;
         var idTable = belongings.Identification;
@@ -540,6 +544,13 @@ public sealed class DungeonModel : AbstractModel
                 WandAndRingRules.EffectSummaryZh(wandId, effectiveLevel, item.CurChargeKnown ? item.CurCharges : 1);
             statSummary = (item.ImbuedWandId != null ? "近战" + statSummary + "\n" : "") + $"{chargeText} · {effect}";
         }
+        if (item.Artifact is { } artifact && item.Identified && !item.Cursed)
+        {
+            statSummary = item.MaxCharges > 0 ? $"充能 {item.CurCharges}/{item.MaxCharges}" :
+                def.Id == ItemDefinitionId.AlchemistsToolkit ? $"储能 {item.CurCharges}" : string.Empty;
+            if (artifact.Timer > 0 && def.Id == ItemDefinitionId.AlchemistsToolkit)
+                statSummary += $" · 预热 {Math.Max(0, 100 - (int)artifact.Timer)}%";
+        }
         if (item.ClassArmor is { } armor)
         {
             var option = ClassArmorRules.Choices(hero.HeroClassId).FirstOrDefault(o => o.Ability == hero.ArmorAbility);
@@ -563,7 +574,7 @@ public sealed class DungeonModel : AbstractModel
         var defaultThrow = ConsumableRules.Aim(def) || RunestoneRules.Thrown(def) || def.Category is ItemCategory.MissileWeapon or ItemCategory.Seed || FoodRules.DefaultThrow(def.Id)
                            || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
         var throwable = ConsumableRules.Aim(def) || def.Category == ItemCategory.Runestone || def.Category is ItemCategory.MissileWeapon or ItemCategory.Potion or ItemCategory.SpiritBow or ItemCategory.Seed
-                        || FoodRules.Shatters(def.Id);
+                        || def.Category is ItemCategory.Artifact or ItemCategory.ArtifactMaterial || FoodRules.Shatters(def.Id);
         var aimFlags = item.CastWandId != null
             ? WandAndRingRules.GetWandCollisionFlags(item.CastWandId!, knownCursed || WeaponModifierRules.IsCurse(item.VisibleModifier))
             : BallisticaFlags.Projectile;
@@ -596,7 +607,7 @@ public sealed class DungeonModel : AbstractModel
             strReq,
             statSummary,
             item.CanUpgrade,
-            def.Category is ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Ring,
+            def.Category is ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Ring or ItemCategory.Artifact,
             requiresTarget,
             throwable,
             spriteRect,
@@ -611,7 +622,11 @@ public sealed class DungeonModel : AbstractModel
             aimFlags,
             stats, item.Seal, item.VisibleGlyph, item.ContainerId, item.Augment, item.VisibleModifier, item.ClassArmor,
             def.Category == ItemCategory.SpiritBow ? WeaponModifierRules.ProjectingRange(item, belongings) : 0, bonuses,
-            RunestoneRules.CanDetectMagic(def, item.Identified, item.CursedKnown), aim);
+            RunestoneRules.CanDetectMagic(def, item.Identified, item.CursedKnown), aim, item.Artifact,
+            item.GhostWeapon?.FormatDisplayNameZh(idTable), item.GhostArmor?.FormatDisplayNameZh(idTable),
+            item.DefinitionId == ItemDefinitionId.DriedRose && CurrentFloor.Mobs.Values.Any(m => m.Kind == MobKind.GhostHero && m.IsAlive),
+            (belongings.Artifact(ItemDefinitionId.DriedRose) ?? belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.DriedRose))
+                is { Identified: true, Cursed: false } rose && GhostEquipmentRules.CanWear(item, rose.Level));
     }
 
     private static ImmutableArray<QuickSlotSnapshot> BuildQuickSlotSnapshots(HeroState hero)
@@ -654,7 +669,7 @@ public sealed class DungeonModel : AbstractModel
                     var typeKnown = idTable.IsTypeIdentified(def.Id);
                     var knownCursed = (item.Identified || item.CursedKnown) && item.Cursed;
                     var isWand = item.CastWandId != null;
-                    var badge = isWand
+                    var badge = isWand || item.Artifact != null && item.MaxCharges > 0
                         ? (item.CurChargeKnown ? $"{item.CurCharges}/{item.MaxCharges}" : "?/?")
                         : (def.Stackable ? item.Quantity.ToString() : string.Empty);
                     var available = isWand ? (!item.CurChargeKnown || item.CurCharges > 0) : item.Quantity > 0;

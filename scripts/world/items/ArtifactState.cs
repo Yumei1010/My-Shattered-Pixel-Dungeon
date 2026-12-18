@@ -17,5 +17,4 @@ public sealed record ArtifactState(
     int Exp = 0, float Timer = 0, bool Active = false, bool Warning = false,
     string? Pages = null, string? Seed = null, int FedSeeds = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> DelayedPresses = default,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> DetectedHeaps = default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ArtifactAwareness> Awareness = default);

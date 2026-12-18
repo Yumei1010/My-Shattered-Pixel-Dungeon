@@ -81,6 +81,12 @@ public sealed class HeroBelongingsState
     public ItemInstance? EquippedArmor { get; private set; }
     public ItemInstance? EquippedRing1 { get; private set; }
     public ItemInstance? EquippedRing2 { get; private set; }
+    // 一局中每种神器只分配一次。离包不归还候选，允许原实例从地上或别层拾回。
+    private readonly Dictionary<string, int> _artifactIds = new(StringComparer.Ordinal);
+    public IReadOnlyDictionary<string, int> ArtifactIds => _artifactIds;
+    internal bool CanClaimArtifact(string id, int instanceId) =>
+        !_artifactIds.TryGetValue(id, out int allocated) || allocated == instanceId;
+
     public ItemInstance? EquippedArtifact1 { get; private set; }
     public ItemInstance? EquippedArtifact2 { get; private set; }
     public IEnumerable<ItemInstance> EquippedArtifacts
@@ -117,6 +123,8 @@ public sealed class HeroBelongingsState
         _missileUpgrades.Clear();
         EquippedRing1 = null;
         EquippedRing2 = null;
+        EquippedArtifact1 = EquippedArtifact2 = null;
+        _artifactIds.Clear();
         QuickSlots.Reset();
 
         var starterWeaponId = ItemCatalog.GetStarterWeaponId(heroClassId);
@@ -160,7 +168,14 @@ public sealed class HeroBelongingsState
                 _backpack.Add(bow);
                 QuickSlots.BindItem(0, bow);
             }
-            if (options.QuickWaterskin) QuickSlots.BindWaterskin(huntress ? 3 : 0);
+            if (heroClassId is "rogue" or "cleric")
+            {
+                string id = heroClassId == "rogue" ? ItemDefinitionId.CloakOfShadows : ItemDefinitionId.HolyTome;
+                EquippedArtifact1 = ItemInstance.Create(allocateItemId(), id, 1, 0, true, false);
+                _artifactIds.Add(id, EquippedArtifact1.ItemId);
+                QuickSlots.BindItem(0, EquippedArtifact1);
+            }
+            if (options.QuickWaterskin) QuickSlots.BindWaterskin(huntress || EquippedArtifact1 != null ? 3 : 0);
 
             var starterPotion = new ItemInstance
             {
@@ -216,12 +231,19 @@ public sealed class HeroBelongingsState
         IReadOnlyDictionary<string, string>? scrollLabels = null,
         IReadOnlyDictionary<string, string>? ringLabels = null,
         IReadOnlyList<QuickSlotBinding>? quickSlots = null,
-        IReadOnlyDictionary<int, int>? missileUpgrades = null)
+        IReadOnlyDictionary<int, int>? missileUpgrades = null,
+        ItemInstance? artifact1 = null, ItemInstance? artifact2 = null,
+        IReadOnlyDictionary<string, int>? artifactIds = null)
     {
         EquippedWeapon = equippedWeapon;
         EquippedArmor = equippedArmor;
         EquippedRing1 = equippedRing1;
         EquippedRing2 = equippedRing2;
+        EquippedArtifact1 = artifact1;
+        EquippedArtifact2 = artifact2;
+        _artifactIds.Clear();
+        if (artifactIds != null)
+            foreach (var pair in artifactIds) _artifactIds.Add(pair.Key, pair.Value);
         _backpack.Clear();
         _missileUpgrades.Clear();
         _backpack.AddRange(backpackItems);
@@ -286,7 +308,8 @@ public sealed class HeroBelongingsState
         return true;
     }
 
-    private bool IdAvailable(int id) => id > 0 && !EnumerateAllOwned().Any(i => i.ItemId == id || i.Seal?.ItemId == id);
+    private bool IdAvailable(int id) => id > 0 && !EnumerateAllOwned().Any(i => i.ItemId == id || i.Seal?.ItemId == id ||
+        i.GhostWeapon?.ItemId == id || i.GhostArmor?.ItemId == id);
 
     private bool HasRoom(int id) => id == 0 ? !IsBackpackFull : _backpack.Count(i => i.ContainerId == id) < BagCapacity;
 
@@ -299,6 +322,9 @@ public sealed class HeroBelongingsState
         if (item.Retired || item.ContainerId != 0 || item.Quantity <= 0 || !IdAvailable(item.ItemId) ||
             !ItemCatalog.TryGet(item.DefinitionId, out var def) || IsObsoleteMissile(item) || (!def.Stackable && item.Quantity != 1) ||
             item.Seal is { } seal && (seal.ItemId == item.ItemId || !IdAvailable(seal.ItemId))) return false;
+        if (def.Category == ItemCategory.Artifact &&
+            (!CanClaimArtifact(def.Id, item.ItemId) || Artifact(def.Id) != null || FindFirstInBackpackByDefinition(def.Id) != null))
+            return false;
         if (def.Category == ItemCategory.Bag)
             return FindFirstInBackpackByDefinition(item.DefinitionId) == null;
 
@@ -321,6 +347,11 @@ public sealed class HeroBelongingsState
         collected = null;
         if (!PlanCollection(item, out var container, out var match)) return false;
         collected = match ?? item;
+        if (item.Definition.Category == ItemCategory.Artifact)
+        {
+            if (item.Artifact == null) item.InitializeMagicState();
+            _artifactIds[item.DefinitionId] = item.ItemId;
+        }
         if (item.Definition.Category == ItemCategory.Wand && item.MaxCharges <= 0)
             item.InitializeMagicState();
         if (item.Definition.Category == ItemCategory.Ring)
@@ -328,7 +359,7 @@ public sealed class HeroBelongingsState
             if (item.Identified) MarkTypeIdentified(item.DefinitionId);
             else if (item.UsesLeftToId <= 0) item.UsesLeftToId = WandAndRingRules.RingLevelsToIdentify;
         }
-        if (!item.Definition.Upgradable && IsTypeIdentified(item.DefinitionId))
+        if (item.Definition.Category != ItemCategory.Artifact && !item.Definition.Upgradable && IsTypeIdentified(item.DefinitionId))
             item.Identified = true;
         if (match != null)
         {
@@ -383,6 +414,8 @@ public sealed class HeroBelongingsState
         if (EquippedArmor?.ItemId == itemId) return EquippedArmor;
         if (EquippedRing1?.ItemId == itemId) return EquippedRing1;
         if (EquippedRing2?.ItemId == itemId) return EquippedRing2;
+        if (EquippedArtifact1?.ItemId == itemId) return EquippedArtifact1;
+        if (EquippedArtifact2?.ItemId == itemId) return EquippedArtifact2;
         return FindInBackpack(itemId);
     }
 
@@ -553,7 +586,7 @@ public sealed class HeroBelongingsState
 
         var candidate = _backpack[index];
         var category = candidate.Definition.Category;
-        if (category is not (ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Ring))
+        if (category is not (ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Ring or ItemCategory.Artifact))
         {
             errorZh = $"{candidate.FormatDisplayNameZh(Identification)} 无法装备。";
             return false;
@@ -595,49 +628,69 @@ public sealed class HeroBelongingsState
             return true;
         }
 
-        // 双戒指槽逻辑：优先填入空槽 1 / 空槽 2；若两槽均满，优先替换未诅咒的槽 1，其次槽 2。
-        if (EquippedRing1 is null)
+        // 保留旧存档的双戒槽位。两类各有一个专槽，只有一个可共用的第二槽。
+        bool artifact = category == ItemCategory.Artifact;
+        var first = artifact ? EquippedArtifact1 : EquippedRing1;
+        var second = artifact ? EquippedArtifact2 : EquippedRing2;
+        bool sharedFree = artifact ? EquippedRing1 == null || EquippedRing2 == null : EquippedArtifact2 == null;
+        if (artifact && Artifact(candidate.DefinitionId) != null)
         {
-            _backpack.RemoveAt(index);
-            candidate.CursedKnown = true;
-            EquippedRing1 = candidate;
-            equipped = candidate;
-            return true;
+            errorZh = "无法重复佩戴同种神器。";
+            return false;
         }
-
-        if (EquippedRing2 is null)
+        bool useSecond = first != null && sharedFree && (second == null || first.Cursed);
+        var replaced = useSecond ? second : first;
+        if (replaced is { Cursed: true } && MagicSuppressed?.Invoke() != true)
         {
-            _backpack.RemoveAt(index);
-            candidate.CursedKnown = true;
-            EquippedRing2 = candidate;
-            equipped = candidate;
-            return true;
+            errorZh = "可替换的装备带有诅咒，无法卸下。";
+            return false;
         }
-
-        if (!EquippedRing1.Cursed)
+        _backpack.RemoveAt(index);
+        if (replaced != null)
         {
-            var prev = EquippedRing1;
-            _backpack.RemoveAt(index);
-            candidate.CursedKnown = true;
-            EquippedRing1 = candidate;
-            _backpack.Insert(index, prev);
-            equipped = candidate;
-            return true;
+            Deactivate(replaced);
+            _backpack.Insert(index, replaced);
         }
-
-        if (!EquippedRing2.Cursed)
+        candidate.CursedKnown = true;
+        if (artifact)
         {
-            var prev = EquippedRing2;
-            _backpack.RemoveAt(index);
-            candidate.CursedKnown = true;
-            EquippedRing2 = candidate;
-            _backpack.Insert(index, prev);
-            equipped = candidate;
-            return true;
+            if (useSecond && EquippedRing2 != null)
+            {
+                EquippedRing1 = EquippedRing2;
+                EquippedRing2 = null;
+            }
+            if (useSecond) EquippedArtifact2 = candidate;
+            else EquippedArtifact1 = candidate;
+            candidate.Identified = true;
+            if (candidate.DefinitionId == ItemDefinitionId.AlchemistsToolkit)
+                candidate.Artifact = candidate.Artifact! with { Timer = 101 };
         }
+        else if (useSecond) EquippedRing2 = candidate;
+        else EquippedRing1 = candidate;
+        equipped = candidate;
+        return true;
+    }
 
-        errorZh = "两枚已佩戴的戒指均带有诅咒，无法替换！";
-        return false;
+    private static void Deactivate(ItemInstance item)
+    {
+        if (item.Artifact is { } state)
+            item.Artifact = state with { Timer = 0, Active = false, Warning = false, DelayedPresses = default, Awareness = default };
+    }
+
+    private void RemoveArtifact(ItemInstance item)
+    {
+        Deactivate(item);
+        if (item == EquippedArtifact1) EquippedArtifact1 = EquippedArtifact2;
+        EquippedArtifact2 = null;
+    }
+
+    internal bool TryUnequipArtifact(int id)
+    {
+        var item = EquippedArtifacts.FirstOrDefault(i => i.ItemId == id);
+        if (item == null || IsBackpackFull || item.Cursed && MagicSuppressed?.Invoke() != true) return false;
+        RemoveArtifact(item);
+        _backpack.Add(item);
+        return true;
     }
 
     // 放下和扔出直接转移所有权，背包满时也不需要中间槽位。
@@ -649,13 +702,15 @@ public sealed class HeroBelongingsState
         if (FindInBackpack(itemId) != null)
             return TrySplitOrRemoveFromBackpack(itemId, quantity, allocateItemId, out detached, keepPlaceholder);
 
-        if (quantity != 1 || FindOwnedAnywhere(itemId) is not { Cursed: false, Quantity: 1 } equipped)
+        if (quantity != 1 || FindOwnedAnywhere(itemId) is not { Quantity: 1 } equipped ||
+            equipped.Cursed && (equipped.Artifact == null || MagicSuppressed?.Invoke() != true))
             return false;
 
         if (EquippedWeapon == equipped) EquippedWeapon = null;
         else if (EquippedArmor == equipped) EquippedArmor = null;
         else if (EquippedRing1 == equipped) EquippedRing1 = null;
         else if (EquippedRing2 == equipped) EquippedRing2 = null;
+        else if (equipped.Artifact != null) RemoveArtifact(equipped);
         else return false;
         QuickSlots.OnItemRemoved(equipped, false);
         detached = equipped.ReleaseOwnership();
@@ -757,6 +812,7 @@ public sealed class HeroBelongingsState
             else if (item == EquippedArmor) EquippedArmor = null;
             else if (item == EquippedRing1) EquippedRing1 = null;
             else if (item == EquippedRing2) EquippedRing2 = null;
+            else if (item == EquippedArtifact1 || item == EquippedArtifact2) RemoveArtifact(item);
             else _backpack.Remove(item);
             item.ContainerId = 0;
             QuickSlots.OnItemRemoved(item, true);
@@ -771,6 +827,8 @@ public sealed class HeroBelongingsState
         if (EquippedArmor is not null) yield return EquippedArmor;
         if (EquippedRing1 is not null) yield return EquippedRing1;
         if (EquippedRing2 is not null) yield return EquippedRing2;
+        if (EquippedArtifact1 != null) yield return EquippedArtifact1;
+        if (EquippedArtifact2 != null) yield return EquippedArtifact2;
         foreach (var item in _backpack)
             yield return item;
     }
@@ -778,7 +836,7 @@ public sealed class HeroBelongingsState
     public ImmutableArray<string> CaptureIdentifiedTypes() => [.. Identification.KnownTypes];
 
     private ItemInstance ApplyTypeKnowledgeView(ItemInstance item) =>
-        !item.Definition.Upgradable && IsTypeIdentified(item.DefinitionId) && !item.Identified
+        item.Definition.Category != ItemCategory.Artifact && !item.Definition.Upgradable && IsTypeIdentified(item.DefinitionId) && !item.Identified
             ? new ItemInstance
             {
                 ItemId = item.ItemId,
