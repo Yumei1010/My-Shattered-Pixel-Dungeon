@@ -174,6 +174,16 @@ public sealed class ArtifactAcceptanceTests : EquipmentCommandFixture
     }
 
     [Fact]
+    public async Task B_MissingBookChoiceDefinitionReturnsValidationFailure()
+    {
+        var book = await Wear(UnstableSpellbook, 10);
+        await Act(HeroIntent.Artifact(book.ItemId, ArtifactAction.Read));
+        var hero = await SavedHero();
+        Assert.True(hero["pendingScroll"]!.AsObject().Remove("definitionId"));
+        Assert.False(RunSaveCodec.DeserializeAndValidate(hero.Root.ToJsonString()).Success);
+    }
+
+    [Fact]
     public async Task B_PaidBookChoiceCannotClaimFullCharges()
     {
         var book = await Wear(UnstableSpellbook, 10);
