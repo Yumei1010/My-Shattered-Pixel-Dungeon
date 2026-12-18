@@ -81,6 +81,11 @@ public sealed class EquipmentLifecycleTests : EquipmentCommandFixture
         }
     }
 
+    [Theory]
+    [InlineData(MagesStaff)]
+    [InlineData(Pickaxe)]
+    public Task SecondaryMeleeItem(string id) => Wearable(id);
+
     private async Task Wearable(string id)
     {
         if (ClassArmorRules.IsClassArmor(id)) await StartHero(id.Split('_')[0]);
@@ -172,6 +177,28 @@ public sealed class EquipmentLifecycleTests : EquipmentCommandFixture
         Assert.Equal(recovered, single.DefinitionId);
         Assert.Equal(1, single.Quantity);
         Assert.Equal(100f, single.Durability);
+
+        if (id == HeavyBoomerang)
+        {
+            for (int i = 0; i < ReturningBoomerang.FlightTicks && Floor.ReturningBoomerangs.Count > 0; i++)
+                await Act(HeroIntent.Wait());
+            Assert.Empty(Floor.ReturningBoomerangs);
+        }
+        else
+        {
+            // 位移飞镖会送走敌人。复位到邻格只为构造可击杀的目标，掉落与拾取仍走正式动作。
+            var survivor = Floor.Mobs[mob.ActorId];
+            survivor.Cell = Hero.Cell + 1;
+            survivor.Hp = 1;
+            await Act(HeroIntent.MoveTo(survivor.Cell));
+            var ground = Assert.Single(Floor.Items, i => i.ItemId == next);
+            await Act(HeroIntent.MoveTo(ground.Cell));
+            Assert.DoesNotContain(Floor.Items, i => i.ItemId == next);
+        }
+        Assert.Equal(recovered == id ? 3 : 2, InBag(itemId).Quantity);
+        if (recovered != id) Assert.Equal(1, InBag(next).Quantity);
+        Assert.Equal(itemId, View.QuickSlots[3].ItemId);
+        Assert.Equal(stack.Durability, Bag.FindInBackpack(itemId)!.Durability);
     }
 
     private async Task Seal(bool inscribed)
