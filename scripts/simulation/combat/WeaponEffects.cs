@@ -22,7 +22,7 @@ public static class WeaponEffects
     public static int Round(float value) => (int)MathF.Floor(value + 0.5f);
 
     public static ItemInstance? Source(HeroState hero, ItemInstance? weapon) =>
-        weapon != null && DartRules.IsDart(weapon.DefinitionId)
+        hero.MagicImmune ? null : weapon != null && DartRules.IsDart(weapon.DefinitionId)
         && hero.EquippedWeapon is { DefinitionId: ItemDefinitionId.Crossbow } bow ? bow : weapon;
 
     public static float Accuracy(HeroState hero, ItemInstance? weapon) =>

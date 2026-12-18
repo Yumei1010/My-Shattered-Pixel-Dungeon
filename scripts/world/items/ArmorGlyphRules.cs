@@ -34,7 +34,7 @@ public static class ArmorGlyphRules
     public const string Bulk = "curse_arm_bulk";
 
     // 同品级顺序与 Armor.Glyph 一致，刻笔先抽品级，再排除原刻印。
-    private static readonly (string Id, GlyphGrade Grade, string Name)[] Entries =
+    internal static readonly (string Id, GlyphGrade Grade, string Name)[] Entries =
     [
         (Obfuscation, GlyphGrade.Common, "晦暗"),
         (Swiftness, GlyphGrade.Common, "迅捷"),

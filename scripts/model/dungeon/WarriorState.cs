@@ -16,6 +16,28 @@ public sealed record WarriorState
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int InspiredTiers { get; init; }
     public bool CanInspire(int tier) => tier is >= 1 and <= 4 && (InspiredTiers & (1 << (tier - 1))) == 0;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ImmutableDictionary<WarriorTalent, string>? Replacements { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int FocusDamage { get; init; }
+
+    public int TransformedRank(string id) =>
+        Replacements?.Where(p => p.Value == id).Sum(p => Ranks.GetValueOrDefault(p.Key)) ?? 0;
+
+    public WarriorState Replace(WarriorTalent slot, string id)
+    {
+        var changes = Replacements ?? ImmutableDictionary<WarriorTalent, string>.Empty;
+        changes = id == slot.ToString() ? changes.Remove(slot) : changes.SetItem(slot, id);
+        var state = this with { Replacements = changes.IsEmpty ? null : changes };
+        return state with
+        {
+            Anger = state.Rank(WarriorTalent.ProvokedAnger) == 0 ? 0 : Anger,
+            Protection = state.Rank(WarriorTalent.IronStomach) == 0 ? 0 : Protection,
+            ProjectileCooldown = state.Rank(WarriorTalent.ImprovisedProjectiles) == 0 ? 0 : ProjectileCooldown,
+            ExternalBarrier = ExternalBarrier || Barrier > 0 && state.Rank(WarriorTalent.LiquidWillpower) == 0
+        };
+    }
+
     public bool SealSeen { get; init; }
     public bool PouchGranted { get; init; }
     public int Shield { get; init; }
@@ -38,11 +60,13 @@ public sealed record WarriorState
         && Peace == other.Peace && Barrier == other.Barrier && ExternalBarrier == other.ExternalBarrier
         && Decay == other.Decay && Anger == other.Anger
         && Protection == other.Protection && ProjectileCooldown == other.ProjectileCooldown && RestCell == other.RestCell
-        && Ranks.Count == other.Ranks.Count && Ranks.All(pair => other.Rank(pair.Key) == pair.Value);
+        && FocusDamage == other.FocusDamage && (Replacements?.Count ?? 0) == (other.Replacements?.Count ?? 0)
+        && (Replacements == null || Replacements.All(p => other.Replacements?.GetValueOrDefault(p.Key) == p.Value))
+        && Ranks.Count == other.Ranks.Count && Ranks.All(pair => other.Ranks.GetValueOrDefault(pair.Key) == pair.Value);
 
     public override int GetHashCode() => HashCode.Combine(Shield, Cooldown, Peace, Barrier, Ranks.Count);
 
-    public int Rank(WarriorTalent talent) => Ranks.GetValueOrDefault(talent);
+    public int Rank(WarriorTalent talent) => Replacements?.ContainsKey(talent) == true ? 0 : Ranks.GetValueOrDefault(talent);
     public static int Tier(WarriorTalent talent) => talent < WarriorTalent.IronStomach ? 1 :
         talent < WarriorTalent.HoldFast ? 2 : 3;
 
@@ -56,6 +80,9 @@ public sealed record WarriorState
 
     public bool Valid(int level) => InspiredTiers is >= 0 and <= 15 && Ranks is not null && Ranks.All(pair =>
         Enum.IsDefined(pair.Key) && Tier(pair.Key) <= 2 && pair.Value is 1 or 2)
+        && (Replacements == null || Replacements.Count > 0 && Replacements.All(p => ScrollSelection.Allowed(p.Key, p.Value))
+            && Replacements.Values.Distinct().Count() == Replacements.Count)
+        && FocusDamage is >= 0 and <= 15
         && Available(level, 1) >= 0 && Available(level, 2) >= 0
         && Shield >= 0 && (Shield == 0 || InitialShield > 0) && InitialShield is >= 0 and <= 15
         && Cooldown is >= 0 and <= 150 && Peace is >= 0 and < 5

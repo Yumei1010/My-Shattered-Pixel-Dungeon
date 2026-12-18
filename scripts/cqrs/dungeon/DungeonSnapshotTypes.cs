@@ -186,7 +186,8 @@ public sealed record HeroSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int DeferredDamage = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] float DeferredAt = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ArmorAbility? ArmorAbility = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PendingPotion? PendingPotion = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PendingPotion? PendingPotion = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PendingScroll? PendingScroll = null)
 {
     [JsonIgnore]
     public ImmutableArray<ArmorAbilityChoice> ArmorAbilityChoices =>
@@ -247,7 +248,7 @@ public sealed record HeroSnapshot(
                   .SequenceEqual(other.QuickSlots.IsDefault ? ReadOnlySpan<QuickSlotSnapshot>.Empty : other.QuickSlots.AsSpan())
                && IronKeys == other.IronKeys
                && GoldenKeys == other.GoldenKeys
-               && CrystalKeys == other.CrystalKeys && PendingPotion == other.PendingPotion && Warrior == other.Warrior && ShieldLimit == other.ShieldLimit
+               && CrystalKeys == other.CrystalKeys && PendingScroll == other.PendingScroll && PendingPotion == other.PendingPotion && Warrior == other.Warrior && ShieldLimit == other.ShieldLimit
                && RootArmor == other.RootArmor && DeferredDamage == other.DeferredDamage && DeferredAt == other.DeferredAt
                && ArmorAbility == other.ArmorAbility;
     }

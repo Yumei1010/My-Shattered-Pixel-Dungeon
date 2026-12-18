@@ -135,6 +135,7 @@ public static class WandAndRingRules
     public static int ComputeCombinedRingBonus(HeroBelongingsState belongings, string ringDefinitionId)
     {
         ArgumentNullException.ThrowIfNull(belongings);
+        if (belongings.MagicSuppressed?.Invoke() == true) return 0;
         var total = 0;
         if (belongings.EquippedRing1 is { } r1 && string.Equals(r1.DefinitionId, ringDefinitionId, StringComparison.Ordinal))
             total += ComputeRingSoloBonus(r1);
@@ -144,8 +145,8 @@ public static class WandAndRingRules
     }
 
     public static bool HasEquippedRing(HeroBelongingsState belongings, string ringDefinitionId) =>
-        (belongings.EquippedRing1 is { } r1 && string.Equals(r1.DefinitionId, ringDefinitionId, StringComparison.Ordinal))
-        || (belongings.EquippedRing2 is { } r2 && string.Equals(r2.DefinitionId, ringDefinitionId, StringComparison.Ordinal));
+        belongings.MagicSuppressed?.Invoke() != true && ((belongings.EquippedRing1 is { } r1 && string.Equals(r1.DefinitionId, ringDefinitionId, StringComparison.Ordinal))
+        || (belongings.EquippedRing2 is { } r2 && string.Equals(r2.DefinitionId, ringDefinitionId, StringComparison.Ordinal)));
 
     // 1. 根骨之戒：+1 STR/bonus，1.05^bonus MaxHp
     public static int ComputeMightStrengthBonus(HeroBelongingsState b) => ComputeCombinedRingBonus(b, ItemDefinitionId.RingMight);

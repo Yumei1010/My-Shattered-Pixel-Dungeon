@@ -394,6 +394,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         PumpedUp = m.PumpedUp,
                         SplitGeneration = m.SplitGeneration,
                         IsHiddenMimic = m.IsHiddenMimic,
+                        IsPrismatic = m.IsPrismatic,
                         IsPassiveNpc = m.IsPassiveNpc,
                         AiStateId = RunSaveCodec.ToMobAiStateId(m.AiState),
                         TargetCell = m.TargetCell,
@@ -480,6 +481,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     ArmorAbility = hero.ArmorAbility,
                     Warrior = hero.Warrior,
                     PendingPotion = hero.PendingPotion,
+                    PendingScroll = hero.PendingScroll,
                     HeroClassId = hero.HeroClassId,
                     NameZh = hero.NameZh,
                     Cell = hero.Cell,
@@ -610,6 +612,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         PercentPerTick = buff.PercentPerTick,
         FlatPerTick = buff.FlatPerTick,
         PartialHeal = buff.PartialHeal,
+        ArenaCells = buff.ArenaCells,
         DelayedPresses = buff.DelayedPresses?.ToArray(),
         Acted = buff.Acted
     };

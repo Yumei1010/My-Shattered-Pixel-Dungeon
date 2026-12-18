@@ -416,7 +416,7 @@ public sealed class DungeonModel : AbstractModel
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Iron),
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Golden),
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Crystal), Hero.Warrior, Hero.ShieldLimit,
-            Hero.RootArmor, Hero.DeferredDamage, Hero.DeferredAt, Hero.ArmorAbility, Hero.PendingPotion);
+            Hero.RootArmor, Hero.DeferredDamage, Hero.DeferredAt, Hero.ArmorAbility, Hero.PendingPotion, Hero.PendingScroll);
 
         return new DungeonViewSnapshot(
             runId,
@@ -735,6 +735,12 @@ public sealed class DungeonModel : AbstractModel
             var desc = b.Kind switch
             {
                 BuffKind.Sungrass => $"停留在原地时持续治疗，还能恢复 {turns} 点生命。",
+                BuffKind.MagicImmune => $"压制魔法物品，剩余 {turns} 回合。",
+                BuffKind.Foresight => $"自动揭示周围 8 格，剩余 {turns} 回合。",
+                BuffKind.ArtifactRecharge => $"为神器充能，剩余 {turns} 回合。",
+                BuffKind.ChallengeArena => $"减伤 33% 并暂停饥饿，离开区域失效，剩余 {turns} 回合。",
+                BuffKind.PrismaticGuard => $"附近出现敌人时守卫现身，生命 {turns}。",
+                BuffKind.Weakness => $"物理伤害降低 33%，剩余 {turns} 回合。",
                 BuffKind.Cleanse => $"免疫负面状态，剩余 {turns} 回合。",
                 BuffKind.Stamina => $"移动速度提高 50%，剩余 {turns} 回合。",
                 BuffKind.MagicalSight => $"透视周围 12 格并免疫失明，剩余 {turns} 回合。",

@@ -44,7 +44,7 @@ public static class WeaponModifierRules
     public const string Wayward = "curse_wep_wayward";
     public const string Wondrous = "curse_wep_wondrous";
 
-    private static readonly (string Id, GlyphGrade Grade, string Prefix)[] Entries =
+    internal static readonly (string Id, GlyphGrade Grade, string Prefix)[] Entries =
     [
         (Blazing, GlyphGrade.Common, "烈焰"),
         (Chilling, GlyphGrade.Common, "寒霜"),

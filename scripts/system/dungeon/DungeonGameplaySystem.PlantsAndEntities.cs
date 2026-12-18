@@ -139,6 +139,8 @@ public sealed partial class DungeonGameplaySystem
         List<DungeonFeedbackEvent> feedback)
     {
         var plantName = PlantCatalog.GetNameZh(kind);
+        if (floor.Visibility.IsVisible(cell) && hero.Warrior.TransformedRank("natures_aid") is > 0 and var aid)
+            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Barkskin, 1 + 2 * aid);
         var heroOnCell = hero.IsAlive && hero.Cell == cell;
         var mobOnCell = FindAliveMobAt(floor, cell);
         if (mobOnCell is not null && mobOnCell.IsHiddenMimic)

@@ -360,13 +360,13 @@ public static class RunSaveCodec
         {
             if (!TryValidateBuff(bDto, out var buff, out var bErr))
                 return FailValidation($"Invalid Hero buff: {bErr}");
-            if (buff!.Kind is BuffKind.Corruption or BuffKind.Adrenaline
+            if (buff!.Kind is BuffKind.Corruption or BuffKind.Adrenaline or BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok
                 || (buff.Kind is BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
                     && heroBuffs.Any(b => b.Kind == buff.Kind)))
                 return FailValidation("Invalid hero weapon effect.");
             if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
                 or BuffKind.TimeBubble or BuffKind.Sungrass or BuffKind.Cleanse or BuffKind.Stamina
-                or BuffKind.MagicalSight or BuffKind.EarthenArmor
+                or BuffKind.MagicalSight or BuffKind.EarthenArmor or >= BuffKind.MagicImmune and <= BuffKind.MagicalSleep
                 && heroBuffs.Any(b => b.Kind == buff.Kind))
                 return FailValidation("Duplicate hero consumable effect.");
             heroBuffs.Add(buff);
@@ -386,6 +386,7 @@ public static class RunSaveCodec
             ArmorAbility = heroDto.ArmorAbility,
             Warrior = heroDto.Warrior,
             PendingPotion = heroDto.PendingPotion,
+            PendingScroll = heroDto.PendingScroll,
             ActorId = heroActorId,
             HeroClassId = heroDto.HeroClassId.ToLowerInvariant(),
             NameZh = string.IsNullOrWhiteSpace(heroDto.NameZh) ? HeroClassProfiles.GetOrDefault(heroDto.HeroClassId).NameZh : heroDto.NameZh,
@@ -622,8 +623,12 @@ public static class RunSaveCodec
                     return FailValidation($"Duplicate ActorId {mobId} detected across Hero/Mobs.");
                 if (!TryParseMobKind(mobDto.KindId, out var mobKind))
                     return FailValidation($"Unknown Mob definition id '{mobDto.KindId}' on {floorId}.");
+                if (mobDto.IsPrismatic && (mobKind != MobKind.MirrorImage || floorId != currentFloorId
+                    || BuffRules.HasBuff(heroBuffs, BuffKind.PrismaticGuard)
+                    || floorDto.Mobs.Count(m => m is { IsPrismatic: true }) > 1))
+                    return FailValidation("Invalid prismatic guard identity.");
                 if (mobKind == MobKind.MirrorImage && (!mobDto.IsPassiveNpc || mobDto.IsBoss || mobDto.IsHiddenMimic
-                    || mobDto.MaxHp != 1 || mobDto.ExpReward != 0 || mobDto.LootItems is not { Count: 0 }))
+                    || (mobDto.IsPrismatic ? mobDto.MaxHp is < 12 or > 85 : mobDto.MaxHp != 1) || mobDto.ExpReward != 0 || mobDto.LootItems is not { Count: 0 }))
                     return FailValidation($"Invalid mirror image {mobId}.");
                 if (!TryParseMobAiState(mobDto.AiStateId, out var aiState))
                     return FailValidation($"Unknown Mob AI state '{mobDto.AiStateId}' on {floorId}.");
@@ -657,6 +662,12 @@ public static class RunSaveCodec
                     if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Stamina or BuffKind.Slow
                         or BuffKind.MagicalSight or BuffKind.EarthenArmor)
                         return FailValidation("Unexpected hero food effect on mob.");
+                    if (buff.Kind is >= BuffKind.MagicImmune and <= BuffKind.MagicalSleep &&
+                        (buff.Kind is not (BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok or BuffKind.Drowsy or BuffKind.MagicalSleep)
+                         || mobBuffs.Any(b => b.Kind == buff.Kind)
+                         || buff.Kind is BuffKind.Dread or BuffKind.Drowsy or BuffKind.MagicalSleep && mobDto.IsBoss
+                         || buff.Kind == BuffKind.Enthralled && (mobDto.IsBoss || mobDto.IsPassiveNpc || mobDto.ExpReward != 0)))
+                        return FailValidation("Invalid scroll effect on mob.");
                     if (buff.DelayedPresses != null || (buff.Kind is BuffKind.Roots or BuffKind.Cleanse or BuffKind.Vertigo or BuffKind.TimeBubble or BuffKind.Sungrass
                         && mobBuffs.Any(b => b.Kind == buff.Kind)))
                         return FailValidation("Invalid mob plant effect.");
@@ -703,6 +714,7 @@ public static class RunSaveCodec
                     PumpedUp = mobDto.PumpedUp,
                     SplitGeneration = mobDto.SplitGeneration,
                     IsHiddenMimic = mobDto.IsHiddenMimic,
+                    IsPrismatic = mobDto.IsPrismatic,
                     IsPassiveNpc = mobDto.IsPassiveNpc,
                     AiState = aiState,
                     TargetCell = mobDto.TargetCell,
@@ -816,6 +828,10 @@ public static class RunSaveCodec
 
             if (floorId == currentFloorId)
             {
+                var arena = BuffRules.GetBuff(heroBuffs, BuffKind.ChallengeArena)?.ArenaCells;
+                if (arena != null && (arena.Length is 0 or > 49 || !arena.Contains(heroDto.Cell)
+                    || arena.Distinct().Count() != arena.Length || arena.Any(x => !size.IsInteriorCell(x))))
+                    return FailValidation("Invalid challenge arena.");
                 var presses = BuffRules.GetBuff(heroBuffs, BuffKind.TimeBubble)?.DelayedPresses;
                 if (presses != null && (presses.Count > size.Length || presses.Distinct().Count() != presses.Count
                     || presses.Any(cell => !size.IsInteriorCell(cell))))
@@ -853,6 +869,13 @@ public static class RunSaveCodec
             return FailValidation($"Hero cell {heroState.Cell} is outside CurrentFloor {currentFloorId} bounds.");
         if (doc.Dungeon.NextItemId <= maxItemId)
             return FailValidation($"NextItemId ({doc.Dungeon.NextItemId}) must exceed maximum existing ItemId ({maxItemId}).");
+
+        if (heroState.PendingScroll is { } scroll &&
+            (heroState.PendingPotion != null || scroll.ItemId <= 0 || scroll.ItemId >= doc.Dungeon.NextItemId
+             || seenItemIds.Contains(scroll.ItemId) && heroState.Belongings.FindInBackpack(scroll.ItemId)?.DefinitionId != scroll.DefinitionId
+             || BuffRules.IsParalyzed(heroBuffs) || BuffRules.HasBuff(heroBuffs, BuffKind.Blindness)
+             || BuffRules.HasBuff(heroBuffs, BuffKind.MagicImmune) || !ScrollSelection.Valid(heroState, scroll)))
+            return FailValidation("Invalid pending scroll choice.");
 
         if (heroState.PendingPotion is { } pending &&
             (pending.ItemId <= 0 || pending.ItemId >= doc.Dungeon.NextItemId
@@ -1395,6 +1418,7 @@ public static class RunSaveCodec
         }
         if (!float.IsFinite(dto.PartialHeal) || dto.PartialHeal is < 0 or > 1
             || kind != BuffKind.Sungrass && dto.PartialHeal != 0
+            || (kind == BuffKind.ChallengeArena) != (dto.ArenaCells != null)
             || kind != BuffKind.TimeBubble && dto.DelayedPresses != null
             || kind is BuffKind.Sungrass or BuffKind.TimeBubble && (dto.Acted || dto.FlatPerTick != 0 || dto.PercentPerTick != 0)
             || kind == BuffKind.Sungrass && (dto.Remaining != MathF.Truncate(dto.Remaining) || dto.Remaining > int.MaxValue / 2)
@@ -1416,11 +1440,22 @@ public static class RunSaveCodec
 
         if (kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
             or BuffKind.Cleanse or BuffKind.MagicalSight or BuffKind.EarthenArmor or BuffKind.Stamina
+            or >= BuffKind.MagicImmune and <= BuffKind.MagicalSleep
             && (dto.Remaining != MathF.Truncate(dto.Remaining) || dto.FlatPerTick != 0 || dto.PercentPerTick != 0 || dto.Acted
                 || dto.Remaining > (kind switch
                 {
                     BuffKind.WellFed => HeroHungerState.StarvingThreshold,
                     BuffKind.Barkskin => int.MaxValue / 4,
+                    BuffKind.MagicImmune => 20,
+                    BuffKind.Foresight => 400,
+                    BuffKind.ArtifactRecharge => 30,
+                    BuffKind.ChallengeArena => 100,
+                    BuffKind.Weakness => 100,
+                    BuffKind.Dread => 20,
+                    BuffKind.Enthralled => 1,
+                    BuffKind.PrismaticGuard => 85,
+                    BuffKind.Amok or BuffKind.Drowsy => 5,
+                    BuffKind.MagicalSleep => 1,
                     BuffKind.Stamina => 100,
                     BuffKind.MagicalSight => 50,
                     BuffKind.Cleanse => 5,
@@ -1457,6 +1492,7 @@ public static class RunSaveCodec
             PercentPerTick = dto.PercentPerTick,
             FlatPerTick = dto.FlatPerTick,
             PartialHeal = dto.PartialHeal,
+            ArenaCells = dto.ArenaCells,
             DelayedPresses = dto.DelayedPresses?.ToList(),
             Acted = dto.Acted
         };

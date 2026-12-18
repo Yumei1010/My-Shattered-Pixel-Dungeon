@@ -26,7 +26,7 @@ public enum HeroIntentKind
     Rest = 17,
     Attack = 18,
     TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
-    WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion
+    WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll
 }
 
 public enum QuickItemKind
@@ -56,7 +56,10 @@ public sealed record HeroIntent(
     EquipmentAugment Augment = EquipmentAugment.None,
     ArmorAbility? Ability = null,
     int TalentTier = 0,
-    bool DiscardPotion = false)
+    bool DiscardPotion = false,
+    int ScrollSlot = 0,
+    int ScrollOption = -1,
+    bool DiscardScroll = false)
 {
     public const int WaterskinQuickSlotItemId = -1;
 
@@ -89,6 +92,9 @@ public sealed record HeroIntent(
     public static HeroIntent UnequipArmor() => new(HeroIntentKind.UnequipArmor);
     public static HeroIntent UnequipRing(int ringSlotIndex) => new(HeroIntentKind.UnequipRing, SlotIndex: ringSlotIndex);
     public static HeroIntent UseItem(int itemId, int targetItemId = 0) => new(HeroIntentKind.UseItem, ItemId: itemId, TargetItemId: targetItemId);
+    public static HeroIntent ReadScroll(int itemId, int target = 0, int cell = -1, int slot = 0, bool pending = false,
+        int option = -1, bool discard = false) => new(pending ? HeroIntentKind.ResolveScroll : HeroIntentKind.UseItem,
+            ItemId: itemId, TargetItemId: target, TargetCell: cell, ScrollSlot: slot, ScrollOption: option, DiscardScroll: discard);
     public static HeroIntent DrinkAt(int itemId, int cell) => new(HeroIntentKind.UseItem, ItemId: itemId, TargetCell: cell);
     public static HeroIntent DrinkForTier(int itemId, int tier) => new(HeroIntentKind.UseItem, ItemId: itemId, TalentTier: tier);
     public static HeroIntent ResolvePotion(int itemId, int targetItemId = 0, int cell = -1, int tier = 0, bool discard = false) =>

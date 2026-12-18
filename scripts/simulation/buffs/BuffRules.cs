@@ -248,7 +248,7 @@ public static class BuffRules
             or BuffKind.Blindness or BuffKind.Slow or BuffKind.Vertigo);
 
     public static bool IsParalyzed(IReadOnlyList<ActorBuffState> buffs) =>
-        HasBuff(buffs, BuffKind.Paralysis) || HasBuff(buffs, BuffKind.Frost);
+        HasBuff(buffs, BuffKind.Paralysis) || HasBuff(buffs, BuffKind.Frost) || HasBuff(buffs, BuffKind.MagicalSleep);
 
     public static bool HasBuff(IReadOnlyList<ActorBuffState> buffs, BuffKind kind) =>
         buffs.Any(b => b.Kind == kind && !b.IsExpired);
@@ -262,7 +262,7 @@ public static class BuffRules
     private static bool Negative(BuffKind kind) => kind is BuffKind.Bleeding or BuffKind.Burning or BuffKind.Poison
         or BuffKind.Ooze or BuffKind.Chill or BuffKind.Frost or BuffKind.Paralysis or BuffKind.Blindness or BuffKind.Terror
         or BuffKind.Charm or BuffKind.Cripple or BuffKind.Corrosion or BuffKind.Wayward or BuffKind.Roots or BuffKind.Slow
-        or BuffKind.Vertigo;
+        or BuffKind.Vertigo or BuffKind.Dread or BuffKind.Amok or BuffKind.Weakness;
 
     public static void Cleanse(List<ActorBuffState> buffs)
     {
@@ -481,6 +481,9 @@ public static class BuffRules
                 buff.Remaining -= heal;
                 return new BuffTickResult(buff.Kind, 0, heal, false, buff.IsExpired);
             }
+            case BuffKind.MagicalSleep:
+            case BuffKind.Enthralled:
+            case BuffKind.PrismaticGuard:
             case BuffKind.TimeBubble:
                 // 气泡余额由行动者自己的耗时递减，不依赖世界时钟。
                 return new BuffTickResult(buff.Kind, 0, 0, false, false);
@@ -491,6 +494,14 @@ public static class BuffRules
             case BuffKind.MagicalSight:
             case BuffKind.Stamina:
             case BuffKind.EarthenArmor:
+            case BuffKind.MagicImmune:
+            case BuffKind.Foresight:
+            case BuffKind.ArtifactRecharge:
+            case BuffKind.ChallengeArena:
+            case BuffKind.Weakness:
+            case BuffKind.Dread:
+            case BuffKind.Drowsy:
+            case BuffKind.Amok:
             case BuffKind.Barkskin:
             case BuffKind.Vertigo:
             case BuffKind.Slow:
@@ -534,6 +545,17 @@ public static class BuffRules
         BuffKind.MagicalSight => "magical_sight",
         BuffKind.Stamina => "stamina",
         BuffKind.EarthenArmor => "earthen_armor",
+        BuffKind.MagicImmune => "magic_immune",
+        BuffKind.Foresight => "foresight",
+        BuffKind.ArtifactRecharge => "artifact_recharge",
+        BuffKind.ChallengeArena => "challenge_arena",
+        BuffKind.Weakness => "weakness",
+        BuffKind.Dread => "dread",
+        BuffKind.Enthralled => "enthralled",
+        BuffKind.PrismaticGuard => "prismatic_guard",
+        BuffKind.Amok => "amok",
+        BuffKind.Drowsy => "drowsy",
+        BuffKind.MagicalSleep => "magical_sleep",
         BuffKind.TimeBubble => "time_bubble",
         BuffKind.Vertigo => "vertigo",
         BuffKind.Slow => "slow",
@@ -580,6 +602,17 @@ public static class BuffRules
             case "magical_sight": kind = BuffKind.MagicalSight; return true;
             case "stamina": kind = BuffKind.Stamina; return true;
             case "earthen_armor": kind = BuffKind.EarthenArmor; return true;
+            case "magic_immune": kind = BuffKind.MagicImmune; return true;
+            case "foresight": kind = BuffKind.Foresight; return true;
+            case "artifact_recharge": kind = BuffKind.ArtifactRecharge; return true;
+            case "challenge_arena": kind = BuffKind.ChallengeArena; return true;
+            case "weakness": kind = BuffKind.Weakness; return true;
+            case "dread": kind = BuffKind.Dread; return true;
+            case "enthralled": kind = BuffKind.Enthralled; return true;
+            case "prismatic_guard": kind = BuffKind.PrismaticGuard; return true;
+            case "drowsy": kind = BuffKind.Drowsy; return true;
+            case "magical_sleep": kind = BuffKind.MagicalSleep; return true;
+            case "amok": kind = BuffKind.Amok; return true;
             case "time_bubble": kind = BuffKind.TimeBubble; return true;
             case "vertigo": kind = BuffKind.Vertigo; return true;
             case "slow": kind = BuffKind.Slow; return true;

@@ -11,10 +11,10 @@ public static class WarriorRules
     public static bool Train(HeroState hero, WarriorTalent talent, int expected)
     {
         var state = hero.Warrior;
-        if (hero.HeroClassId != "warrior" || !Enum.IsDefined(talent) || expected != state.Rank(talent)
+        if (hero.HeroClassId != "warrior" || !Enum.IsDefined(talent) || expected != state.Ranks.GetValueOrDefault(talent)
             || expected >= 2 || state.Available(hero.Level, WarriorState.Tier(talent)) <= 0) return false;
         hero.Warrior = state with { Ranks = state.Ranks.SetItem(talent, expected + 1) };
-        if (talent == VeteransIntuition) Identify(hero, hero.EquippedArmor, false);
+        if (talent == VeteransIntuition && state.Replacements?.ContainsKey(talent) != true) Identify(hero, hero.EquippedArmor, false);
         return true;
     }
 
@@ -37,6 +37,8 @@ public static class WarriorRules
         int uses = EquipmentRules.UsesToIdentify(item.Definition);
         if (uses == 0) return;
         bool armor = item.Definition.Category == ItemCategory.Armor;
+        int adventurer = hero.Warrior.TransformedRank("adventurers_intuition");
+        if (adventurer == 2 && item.Definition.Category == ItemCategory.Weapon) used = true;
         int rank = item.Definition.Category == ItemCategory.MissileWeapon ? 0 : hero.Warrior.Rank(VeteransIntuition);
         if (!armor || rank < 2)
         {
@@ -46,7 +48,9 @@ public static class WarriorRules
                 item.UsesLeftToId = uses;
                 item.AvailableUsesToId = item.UsesLeftToId / 2;
             }
-            float progress = Math.Min(item.AvailableUsesToId, 1 + rank * (armor ? 1f : 0.75f));
+            float progress = adventurer == 2 && item.Definition.Category == ItemCategory.Weapon
+                ? item.UsesLeftToId
+                : Math.Min(item.AvailableUsesToId, (1 + rank * (armor ? 1f : 0.75f)) * (1 + adventurer * (armor ? 0.75f : 1.5f)));
             item.AvailableUsesToId -= progress;
             item.UsesLeftToId -= progress;
             if (item.UsesLeftToId > 0) return;
@@ -57,6 +61,22 @@ public static class WarriorRules
 
     public static float Eat(HeroState hero, bool snack = false)
     {
+        var state = hero.Warrior;
+        if (state.Replacements != null)
+        {
+            int charged = state.TransformedRank("energizing_meal");
+            int mystic = state.TransformedRank("mystical_meal");
+            int haste = state.TransformedRank("invigorating_meal");
+            int enlightened = state.TransformedRank("enlightening_meal");
+            int focus = state.TransformedRank("focused_meal");
+            int barrier = state.TransformedRank("satiated_spells");
+            int both = enlightened > 0 ? 1 + enlightened : 0;
+            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Recharging, both + (charged > 0 ? 2 + 3 * charged : 0));
+            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.ArtifactRecharge, both + (mystic > 0 ? 1 + 2 * mystic : 0));
+            if (haste > 0) BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Haste, 0.67f + haste);
+            if (focus > 0) hero.Warrior = state with { FocusDamage = (int)(0.5f + hero.Level / (4f - focus)) };
+            if (barrier > 0) GiveBarrier(hero, 1 + 2 * barrier);
+        }
         int rank = hero.Warrior.Rank(HeartyMeal);
         if (rank > 0 && hero.Hp < hero.MaxHp * 0.334f)
             hero.Hp = Math.Min(hero.MaxHp, hero.Hp + 2 + 2 * rank);
@@ -64,6 +84,12 @@ public static class WarriorRules
         if (snack) return 0;
         hero.Warrior = hero.Warrior with { Protection = 1 };
         return EquipmentRules.FoodEatTime - 2;
+    }
+
+    public static void GiveBarrier(HeroState hero, int amount)
+    {
+        if (amount > hero.Warrior.Barrier)
+            hero.Warrior = hero.Warrior with { Barrier = amount, ExternalBarrier = true, Decay = 0 };
     }
 
     public static void Potion(HeroState hero, float factor = 1)
@@ -94,6 +120,11 @@ public static class WarriorRules
 
     public static int Attack(HeroState hero, int damage)
     {
+        if (hero.Warrior.FocusDamage > 0)
+        {
+            damage += hero.Warrior.FocusDamage;
+            hero.Warrior = hero.Warrior with { FocusDamage = 0 };
+        }
         var w = hero.Warrior;
         if (w.Anger == 0) return damage;
         hero.Warrior = w with { Anger = 0 };
@@ -102,6 +133,8 @@ public static class WarriorRules
 
     public static int Absorb(HeroState hero, int damage)
     {
+        if (BuffRules.HasBuff(hero.Buffs, BuffKind.ChallengeArena))
+            damage = (int)(damage * 0.67f + 0.5f);
         var w = hero.Warrior;
         if (w.Protection > 0) damage = w.Rank(IronStomach) == 2 ? 0 : (damage + 2) / 4;
         if (damage <= 0) return 0;

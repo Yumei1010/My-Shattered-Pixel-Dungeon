@@ -36,6 +36,8 @@ public sealed partial class DungeonGameplaySystem
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "不能以自身为目标施放法杖。");
 
         var wand = hero.Belongings.FindInBackpack(wandItemId);
+        if (BuffRules.HasBuff(hero.Buffs, BuffKind.MagicImmune))
+            return (false, 0, false, RunReasonCodes.InvalidTarget, "驱魔期间无法施放法杖。");
         if (wand is null || wand.Definition.Category != ItemCategory.Wand)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中未找到指定的法杖。");
 
@@ -71,6 +73,8 @@ public sealed partial class DungeonGameplaySystem
         }
 
         wand.CurCharges = Math.Max(0, wand.CurCharges - chargesToSpend);
+        if (wand.CurCharges == 0 && hero.Warrior.TransformedRank("backup_barrier") is > 0 and var barrier)
+            WarriorRules.GiveBarrier(hero, 1 + 2 * barrier);
         wand.CurChargeKnown = true;
         wand.CursedKnown = true;
 

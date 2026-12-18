@@ -60,6 +60,8 @@ public sealed record ActorBuffSaveDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public float PartialHeal { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int[]? ArenaCells { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int[]? DelayedPresses { get; init; }
 }
 
@@ -116,6 +118,8 @@ public sealed record HeroSaveDto
     public int ActorId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArmorAbility? ArmorAbility { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PendingScroll? PendingScroll { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PendingPotion? PendingPotion { get; init; }
     public WarriorState Warrior { get; init; } = new();
@@ -199,6 +203,8 @@ public sealed record MobSaveDto
     public int PumpedUp { get; init; }
     public int SplitGeneration { get; init; }
     public bool IsHiddenMimic { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsPrismatic { get; init; }
     public bool IsPassiveNpc { get; init; }
     public string AiStateId { get; init; } = string.Empty;
     public int TargetCell { get; init; }

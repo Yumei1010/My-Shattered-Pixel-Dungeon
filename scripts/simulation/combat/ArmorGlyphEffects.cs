@@ -18,11 +18,11 @@ public static class ArmorGlyphEffects
         AttackRoll attack, DefenseRoll defense, Func<int, int>? attackProc = null,
         int depth = 1, float now = 0f, Action<int>? repel = null, Action<string>? curse = null)
     {
-        if (hero.EquippedArmor?.Glyph == null && hero.RootArmor == 0)
+        if (hero.ActiveGlyphArmor?.Glyph == null && hero.RootArmor == 0)
             return CombatRules.RollAttack(rng, attack, defense, attackProc: attackProc);
 
         // 磐岩仅在命中判定中令闪避为零。减伤仍使用装备、力量和状态修正后的闪避。
-        var hitDefense = hero.EquippedArmor?.Glyph?.Id == ArmorGlyphRules.Stone
+        var hitDefense = hero.ActiveGlyphArmor?.Glyph?.Id == ArmorGlyphRules.Stone
             ? defense with { Evasion = 0f } : defense;
         return CombatRules.RollAttack(rng, attack, hitDefense,
             raw => OnHit(rng, hero, attacker, attack, defense, raw, depth, repel, curse),
@@ -36,7 +36,7 @@ public static class ArmorGlyphEffects
     public static int OnHit(IRandomStream rng, HeroState hero, MobState? attacker,
         AttackRoll attack, DefenseRoll defense, int raw, int depth = 1, Action<int>? repel = null, Action<string>? curse = null)
     {
-        if (hero.EquippedArmor?.Glyph is { Grade: GlyphGrade.Curse } glyph
+        if (hero.ActiveGlyphArmor?.Glyph is { Grade: GlyphGrade.Curse } glyph
             && ArmorGlyphRules.TriggersCurse(glyph.Id, Power(hero), rng))
         {
             curse?.Invoke(glyph.Id);
@@ -63,7 +63,7 @@ public static class ArmorGlyphEffects
     private static int ApplyGlyph(IRandomStream rng, HeroState hero, MobState? attacker,
         AttackRoll attack, DefenseRoll defense, int raw, Action<int>? repel)
     {
-        var armor = hero.EquippedArmor;
+        var armor = hero.ActiveGlyphArmor;
         if (armor?.Glyph is not { } glyph) return raw;
         int level = Math.Max(0, armor.EquipmentLevel);
         float chance;
@@ -112,7 +112,7 @@ public static class ArmorGlyphEffects
     public static int Defer(HeroState hero, int damage, float now)
     {
         if (damage <= 0 || hero.Warrior.Protection > 0
-            || hero.EquippedArmor is not { Glyph.Id: ArmorGlyphRules.Viscosity } armor) return damage;
+            || hero.ActiveGlyphArmor is not { Glyph.Id: ArmorGlyphRules.Viscosity } armor) return damage;
         float fraction = (armor.EquipmentLevel + 1f) / (armor.EquipmentLevel + 4f) * Power(hero);
         if (fraction > 1f) damage = Round(damage / fraction);
         var amount = fraction > 1f ? damage : (int)MathF.Ceiling(damage * fraction);
@@ -135,7 +135,8 @@ public static class ArmorGlyphEffects
 
     public static int ResistMagic(HeroState hero, int damage, IRandomStream rng)
     {
-        if (hero.EquippedArmor is not { Glyph.Id: ArmorGlyphRules.AntiMagic } armor) return damage;
+        if (hero.MagicImmune) return 0;
+        if (hero.ActiveGlyphArmor is not { Glyph.Id: ArmorGlyphRules.AntiMagic } armor) return damage;
         var power = Power(hero);
         int block = rng.NormalIntRange(Round(armor.EquipmentLevel * power), Round((3f + armor.EquipmentLevel * 1.5f) * power));
         return Math.Max(0, damage - block);
@@ -143,21 +144,21 @@ public static class ArmorGlyphEffects
 
     public static float DetectionChance(HeroState hero, int distance, bool sleeping)
     {
-        var stealth = hero.EquippedArmor is { Glyph.Id: ArmorGlyphRules.Obfuscation } armor
+        var stealth = hero.ActiveGlyphArmor is { Glyph.Id: ArmorGlyphRules.Obfuscation } armor
             ? (1f + armor.EquipmentLevel / 3f) * Power(hero) : 0f;
         return 1f / ((sleeping ? distance : distance / 2f) + stealth);
     }
 
     public static void Trample(HeroState hero)
     {
-        if (hero.EquippedArmor is { Glyph.Id: ArmorGlyphRules.Camouflage } armor)
+        if (hero.ActiveGlyphArmor is { Glyph.Id: ArmorGlyphRules.Camouflage } armor)
             BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Invisibility,
                 Round((3f + armor.EquipmentLevel / 2f) * Power(hero)));
     }
 
     public static bool TryIgnite(HeroState hero, IRandomStream rng, float duration = BuffRules.BurningDuration)
     {
-        if (hero.EquippedArmor?.Glyph?.Id != ArmorGlyphRules.Brimstone)
+        if (hero.ActiveGlyphArmor?.Glyph?.Id != ArmorGlyphRules.Brimstone)
         {
             BuffRules.ApplyBurning(hero.Buffs, duration);
             return BuffRules.HasBuff(hero.Buffs, BuffKind.Burning);

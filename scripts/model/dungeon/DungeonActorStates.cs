@@ -74,6 +74,8 @@ public sealed class HeroState
             {
                 RootArmor = 0;
                 BuffRules.RemoveBuff(Buffs, BuffKind.Sungrass);
+                if (BuffRules.GetBuff(Buffs, BuffKind.ChallengeArena) is { } arena && !arena.ArenaCells!.Contains(value))
+                    Buffs.Remove(arena);
             }
             _cell = value;
         }
@@ -84,7 +86,15 @@ public sealed class HeroState
     public bool FacingLeft { get; set; }
     public float FlowUntil { get; set; }
     public bool JustMovedThroughDoor { get; set; }
-    public int Hp { get; set; } = 20;
+    public int Hp
+    {
+        get;
+        set
+        {
+            if (value < field) BuffRules.RemoveBuff(Buffs, BuffKind.MagicalSleep);
+            field = value;
+        }
+    } = 20;
     public int MaxHp { get; set; } = 20;
     public int Level { get; set; } = 1;
     public int Exp { get; set; }
@@ -98,16 +108,29 @@ public sealed class HeroState
     public HeroHungerState Hunger { get; } = new();
     public List<ActorBuffState> Buffs { get; } = [];
     public float NextBuffTickTime { get; set; } = 1.0f;
-    public HeroBelongingsState Belongings { get; init; } = new();
+    private readonly HeroBelongingsState _belongings = new();
+    public bool MagicImmune => BuffRules.HasBuff(Buffs, BuffKind.MagicImmune);
+    public HeroState() => _belongings.MagicSuppressed = () => MagicImmune;
+    public HeroBelongingsState Belongings
+    {
+        get => _belongings;
+        init
+        {
+            _belongings = value;
+            _belongings.MagicSuppressed = () => MagicImmune;
+        }
+    }
     public HeroKeyRingState KeyRing { get; } = new();
 
     public bool IsAlive => Hp > 0;
 
     public ItemInstance? EquippedWeapon => Belongings.EquippedWeapon;
     public ItemInstance? EquippedArmor => Belongings.EquippedArmor;
+    public ItemInstance? ActiveGlyphArmor => MagicImmune ? null : EquippedArmor;
     public ItemInstance? EquippedRing1 => Belongings.EquippedRing1;
     public ItemInstance? EquippedRing2 => Belongings.EquippedRing2;
 
+    public PendingScroll? PendingScroll { get; set; }
     public PendingPotion? PendingPotion { get; set; }
     public WarriorState Warrior { get; set; } = new();
     public int ShieldLimit => EquippedArmor?.Seal is null ? 0 : 3 + 2 * EquippedArmor.Definition.Tier + Warrior.Rank(WarriorTalent.IronWill);
@@ -127,7 +150,7 @@ public sealed class HeroState
             : Math.Max(4, EffectiveStrength - 6));
     public int WeaponStrReq => EquippedWeapon is { } w ? EquipmentRules.ComputeStrReq(w.Definition, w.EquipmentLevel) : 10;
     public int WeaponReach => (EquippedWeapon?.Definition.Reach ?? 1)
-        + (EquippedWeapon?.Modifier?.Id == WeaponModifierRules.Projecting
+        + (!MagicImmune && EquippedWeapon?.Modifier?.Id == WeaponModifierRules.Projecting
             ? (int)MathF.Floor(WandAndRingRules.ComputeArcanaPowerMultiplier(Belongings) + 0.5f) : 0);
 
     public string ArmorNameZh => EquippedArmor?.FormatDisplayNameZh(Belongings.Identification) ?? "无护甲";
@@ -174,13 +197,23 @@ public sealed class MobState
             {
                 RootArmor = 0;
                 BuffRules.RemoveBuff(Buffs, BuffKind.Sungrass);
+                if (BuffRules.GetBuff(Buffs, BuffKind.ChallengeArena) is { } arena && !arena.ArenaCells!.Contains(value))
+                    Buffs.Remove(arena);
             }
             _cell = value;
         }
     }
     public int RootArmor { get; set; }
     public bool FacingLeft { get; set; }
-    public int Hp { get; set; }
+    public int Hp
+    {
+        get;
+        set
+        {
+            if (value < field) BuffRules.RemoveBuff(Buffs, BuffKind.MagicalSleep);
+            field = value;
+        }
+    }
     public int MaxHp { get; set; }
     public int AttackSkill { get; set; }
     public int DefenseSkill { get; set; }
@@ -209,7 +242,8 @@ public sealed class MobState
     public List<ItemInstance> StuckMissiles { get; } = [];
     public List<ItemInstance> LootItems { get; } = [];
     public bool IsAlive => Hp > 0;
-    public bool IsHeroAlly => Kind == MobKind.MirrorImage || BuffRules.HasBuff(Buffs, BuffKind.Corruption);
+    public bool IsPrismatic { get; internal set; }
+    public bool IsHeroAlly => Kind == MobKind.MirrorImage || BuffRules.HasBuff(Buffs, BuffKind.Enthralled) || BuffRules.HasBuff(Buffs, BuffKind.Corruption);
     public bool IsEnraged => Kind == MobKind.Goo && Hp * 2 <= MaxHp;
 
     public static MobState Create(ActorId actorId, MobKind kind, int cell, int depth = 1) => kind switch

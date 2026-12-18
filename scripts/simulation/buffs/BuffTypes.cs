@@ -54,7 +54,18 @@ public enum BuffKind
     Cleanse = 36,
     MagicalSight = 37,
     Stamina = 38,
-    EarthenArmor = 39
+    EarthenArmor = 39,
+    MagicImmune = 40,
+    Foresight = 41,
+    ArtifactRecharge = 42,
+    ChallengeArena = 43,
+    Weakness = 44,
+    Dread = 45,
+    Enthralled = 46,
+    PrismaticGuard = 47,
+    Amok = 48,
+    Drowsy = 49,
+    MagicalSleep = 50
 }
 
 public enum HungerStatus
@@ -102,6 +113,7 @@ public sealed class ActorBuffState
     public int FlatPerTick { get; set; }
     public bool Acted { get; set; }
     public float PartialHeal { get; set; }
+    public int[]? ArenaCells { get; set; }
     public List<int>? DelayedPresses { get; set; }
 
     public bool IsExpired => Kind switch
@@ -118,6 +130,17 @@ public sealed class ActorBuffState
         BuffKind.MagicalSight => "魔能透视",
         BuffKind.Stamina => "精力回复",
         BuffKind.EarthenArmor => "大地护甲",
+        BuffKind.MagicImmune => "驱魔",
+        BuffKind.Foresight => "先见",
+        BuffKind.ArtifactRecharge => "神器充能",
+        BuffKind.ChallengeArena => "决斗区域",
+        BuffKind.Weakness => "虚弱",
+        BuffKind.Dread => "梦魇",
+        BuffKind.Enthralled => "沉沦",
+        BuffKind.PrismaticGuard => "虹光守卫",
+        BuffKind.Amok => "狂乱",
+        BuffKind.Drowsy => "困倦",
+        BuffKind.MagicalSleep => "魔法睡眠",
         BuffKind.TimeBubble => "时间气泡",
         BuffKind.WellFed => "饱腹",
         BuffKind.Barkskin => "树肤",

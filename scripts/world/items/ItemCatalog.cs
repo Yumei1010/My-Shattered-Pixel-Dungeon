@@ -275,7 +275,7 @@ public static class ItemCatalog
                 ItemCategory.Scroll, true, false, false, 0, new(16, 304, 15, 14), UsesAppearanceTable: true, ScrollRequiresItemTarget: true, QuickSlottable: true),
             new(ItemDefinitionId.ScrollRemoveCurse, "祛邪卷轴", "符文卷轴", "清除一件武器、护甲、法杖或戒指上的诅咒，并揭示其是否受诅咒。",
                 ItemCategory.Scroll, true, false, false, 0, new(32, 304, 15, 14), UsesAppearanceTable: true, ScrollRequiresItemTarget: true, QuickSlottable: true),
-            new(ItemDefinitionId.ScrollMirrorImage, "镜像卷轴", "符文卷轴", "唤出奥术幻影干扰视野内敌人，同时为你施加 20 回合祝福（命中与闪避 +25%）。",
+            new(ItemDefinitionId.ScrollMirrorImage, "镜像卷轴", "符文卷轴", "在身旁最多召唤两个镜像，协助你攻击敌人。",
                 ItemCategory.Scroll, true, false, false, 0, new(48, 304, 15, 14), UsesAppearanceTable: true, QuickSlottable: true),
             new(ItemDefinitionId.ScrollRecharging, "充能卷轴", "符文卷轴", "30 回合内为随身携带的所有法杖大幅加速充能（每回合额外 +0.25 充能）。",
                 ItemCategory.Scroll, true, false, false, 0, new(64, 304, 15, 14), UsesAppearanceTable: true, QuickSlottable: true),
@@ -291,7 +291,7 @@ public static class ItemCatalog
                 ItemCategory.Scroll, true, false, false, 0, new(144, 304, 15, 14), UsesAppearanceTable: true, QuickSlottable: true),
             new(ItemDefinitionId.ScrollTerror, "恐惧卷轴", "符文卷轴", "释放摄魂黑光令视野内所有非 Boss 敌人陷入 20 回合恐惧四散逃窜。",
                 ItemCategory.Scroll, true, false, false, 0, new(160, 304, 15, 14), UsesAppearanceTable: true, QuickSlottable: true),
-            new(ItemDefinitionId.ScrollTransmutation, "嬗变卷轴", "符文卷轴", "将选定装备、法杖、戒指、药剂或卷轴转化为同阶同类的另一种随机物品。",
+            new(ItemDefinitionId.ScrollTransmutation, "嬗变卷轴", "符文卷轴", "将一瓶药剂或一张卷轴在普通与异域形态间转换，也可随机改变装备、法杖、戒指或一粒种子。",
                 ItemCategory.Scroll, true, false, false, 0, new(176, 304, 15, 14), UsesAppearanceTable: true, ScrollRequiresItemTarget: true, QuickSlottable: true),
 
             // --- 基础容器、食物与货币 ---
@@ -341,7 +341,7 @@ public static class ItemCatalog
 
         // 镜中巨剑继承巨剑的全部战斗属性。+3 和附魔只来自金库奖励。
         var mirrorSword = list.Single(d => d.Id == ItemDefinitionId.Greatsword) with { Id = ItemDefinitionId.MirrorSword };
-        Definitions = list.Append(mirrorSword).Concat(FoodRules.Definitions).Concat(PotionRules.Definitions).Concat(DartRules.Definitions).Concat(ClassArmorRules.Definitions).ToDictionary(d => d.Id, StringComparer.Ordinal);
+        Definitions = list.Append(mirrorSword).Concat(FoodRules.Definitions).Concat(PotionRules.Definitions).Concat(ScrollRules.Definitions).Concat(DartRules.Definitions).Concat(ClassArmorRules.Definitions).ToDictionary(d => d.Id, StringComparer.Ordinal);
     }
 
     public static bool TryGet(string? definitionId, out ItemDefinition definition)

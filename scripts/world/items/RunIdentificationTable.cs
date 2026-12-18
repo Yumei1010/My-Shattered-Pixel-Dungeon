@@ -167,22 +167,24 @@ public sealed class RunIdentificationTable
 
         _knownTypes.Clear();
         foreach (var id in knownTypes)
-            _knownTypes.Add(PotionRules.KnowledgeKey(id));
+            _knownTypes.Add(KnowledgeKey(id));
     }
 
+    public static string KnowledgeKey(string id) => ScrollRules.KnowledgeKey(PotionRules.KnowledgeKey(id));
+
     public bool IsTypeIdentified(string definitionId) =>
-        !string.IsNullOrWhiteSpace(definitionId) && _knownTypes.Contains(PotionRules.KnowledgeKey(definitionId));
+        !string.IsNullOrWhiteSpace(definitionId) && _knownTypes.Contains(KnowledgeKey(definitionId));
 
     public bool MarkTypeIdentified(string definitionId)
     {
         if (string.IsNullOrWhiteSpace(definitionId))
             return false;
-        return _knownTypes.Add(PotionRules.KnowledgeKey(definitionId));
+        return _knownTypes.Add(KnowledgeKey(definitionId));
     }
 
     public bool TryGetAppearance(string definitionId, out AppearanceDescriptor descriptor)
     {
-        var key = PotionRules.KnowledgeKey(definitionId);
+        var key = KnowledgeKey(definitionId);
         if (_potionLabels.TryGetValue(key, out var pLabel) && PotionAppearanceByLabel.TryGetValue(pLabel, out descriptor))
         {
             if (key != definitionId)
@@ -193,8 +195,16 @@ public sealed class RunIdentificationTable
                 };
             return true;
         }
-        if (_scrollLabels.TryGetValue(definitionId, out var sLabel) && ScrollAppearanceByLabel.TryGetValue(sLabel, out descriptor))
+        if (_scrollLabels.TryGetValue(key, out var sLabel) && ScrollAppearanceByLabel.TryGetValue(sLabel, out descriptor))
+        {
+            if (key != definitionId)
+                descriptor = descriptor with
+                {
+                    SpriteRect = descriptor.SpriteRect with { Y = descriptor.SpriteRect.Y + 16 },
+                    UnidentifiedNameZh = descriptor.UnidentifiedNameZh.Replace("卷轴", "秘卷")
+                };
             return true;
+        }
         if (_ringLabels.TryGetValue(definitionId, out var rLabel) && RingAppearanceByLabel.TryGetValue(rLabel, out descriptor))
             return true;
 

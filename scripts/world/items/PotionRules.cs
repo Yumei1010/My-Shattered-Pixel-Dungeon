@@ -53,6 +53,12 @@ public static class PotionRules
             new(i * 16, 368, 12, 14), UsesAppearanceTable: true, HarmfulPotion: p.Throw, QuickSlottable: true));
 
     // 外观和知识共享普通药剂的键，堆叠、快捷槽与使用始终保留各自的物品 ID。
+    public static string Counterpart(string id)
+    {
+        var pair = Pairs.First(p => p.Regular == id || p.Exotic == id);
+        return pair.Regular == id ? pair.Exotic : pair.Regular;
+    }
+
     public static string KnowledgeKey(string id) => Exotic.TryGetValue(id, out var pair) ? pair.Regular : id;
     public static bool NeedsChoice(string id) => id is PotionMastery or PotionDragonsBreath or PotionDivineInspiration;
     public static bool CanThrow(ItemDefinition def) => def.HarmfulPotion ||

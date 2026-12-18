@@ -83,7 +83,7 @@ public sealed partial class DungeonGameplaySystem
     private float RunAllyTurn(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         MobState image, ActorModel actors, SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
-        var enemy = floor.Mobs.Values.Where(m => m.IsAlive && !m.IsHeroAlly && !m.IsPassiveNpc && !m.IsHiddenMimic
+        var enemy = floor.Mobs.Values.Where(m => m != image && m.IsAlive && !m.IsHeroAlly && !m.IsPassiveNpc && !m.IsHiddenMimic
                 && floor.Visibility.IsVisible(m.Cell) && !BuffRules.HasBuff(m.Buffs, BuffKind.Invisibility))
             .OrderBy(m => floor.Size.ChebyshevDistance(image.Cell, m.Cell)).ThenBy(m => m.ActorId.Value).FirstOrDefault();
         int target = enemy?.Cell ?? hero.Cell;
@@ -148,7 +148,7 @@ public sealed partial class DungeonGameplaySystem
         int evasion = (baseEvasion + ringEvasion) / 2;
         var result = CombatRules.RollAttack(rng,
             new AttackRoll(attacker.AttackSkill, attacker.DamageMin, attacker.DamageMax, CombatMultiplier(attacker.Buffs)),
-            image.Kind == MobKind.MirrorImage ? new DefenseRoll(evasion, 0)
+            image.Kind == MobKind.MirrorImage ? new DefenseRoll(evasion, image.IsPrismatic ? hero.ArmorDrMax : 0)
                 : new DefenseRoll(image.DefenseSkill, image.DrMax));
         if (result.Hit)
         {

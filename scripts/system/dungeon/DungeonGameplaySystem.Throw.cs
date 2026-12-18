@@ -489,7 +489,7 @@ public sealed partial class DungeonGameplaySystem
         var attack = new AttackRoll(Math.Max(1, MathF.Floor(hero.AttackSkill * accuracy + 0.5f)), min, max,
             CombatMultiplier(hero.Buffs), Hero: true, SurpriseFloor: def.SurpriseDamageFloorRatio,
             ExcessStrength: EquipmentRules.ComputeMissileExcessStrBonusMax(def, baseLevel, hero.EffectiveStrength),
-            DamageFactor: EquipmentRules.DamageFactor(missile.Augment));
+            DamageFactor: EquipmentRules.DamageFactor(missile.Augment) * WeaknessFactor(hero));
         return (attack, level);
     }
 

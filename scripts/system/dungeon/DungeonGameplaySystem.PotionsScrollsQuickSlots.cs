@@ -385,30 +385,43 @@ public sealed partial class DungeonGameplaySystem
         ActorModel actors,
         SimulationModel simulation,
         IRandomStream rng,
-        ItemInstance scroll,
-        int targetItemId,
+        string defId,
+        HeroIntent intent,
         List<DungeonFeedbackEvent> feedback)
     {
-        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Blindness))
-            return (false, 0f, false, RunReasonCodes.InvalidTarget, "你在致盲状态下无法辨认卷轴上的符文！");
+        if (!CanRead(hero))
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "失明或驱魔期间无法阅读卷轴。");
 
-        var defId = scroll.DefinitionId;
+        int targetItemId = intent.TargetItemId;
         var idTable = hero.Belongings.Identification;
-        var wasKnown = hero.Belongings.IsTypeIdentified(defId);
+        if (ScrollRules.Selects(defId))
+        {
+            if (!ScrollRules.Inventory(defId) || intent.DiscardScroll || NoScrollTarget(intent))
+                return ChooseScroll(runId, dungeon, floor, hero, rng, defId, intent, feedback);
+            if (targetItemId <= 0 || targetItemId == intent.ItemId || intent.TargetCell != -1
+                || intent.ScrollOption != -1 || intent.ScrollSlot != 0)
+                return (false, 0, false, RunReasonCodes.InvalidTarget, "请选择有效物品。");
+        }
+        else if (!NoScrollTarget(intent))
+            return (false, 0, false, RunReasonCodes.InvalidTarget, "这张卷轴无需选择目标。");
 
+        void Consume() => FinishReading(hero, intent.ItemId, defId, feedback);
+        if (ScrollRules.Exotic(defId))
+        {
+            Consume();
+            ApplyExoticScroll(runId, dungeon, floor, hero, actors, simulation, rng, defId, feedback);
+            dungeon.TouchMutation(runId);
+            return (true, EquipmentRules.ScrollReadTime, false, null, null);
+        }
         switch (defId)
         {
             case ItemDefinitionId.ScrollUpgrade:
             {
-                var target = targetItemId > 0
-                    ? hero.Belongings.FindOwnedAnywhere(targetItemId)
-                    : (!wasKnown
-                        ? (hero.EquippedWeapon ?? hero.EquippedArmor ?? hero.Belongings.EnumerateAllOwned().FirstOrDefault(i => i.CanUpgrade))
-                        : null);
+                var target = hero.Belongings.FindOwnedAnywhere(targetItemId);
                 if (target is null || !target.CanUpgrade)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件可强化的物品。");
 
-                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                Consume();
                 var oldStr = target.Definition.Category is ItemCategory.Weapon or ItemCategory.Armor
                     ? EquipmentRules.ComputeStrReq(target.Definition, target.EquipmentLevel)
                     : 0;
@@ -448,17 +461,13 @@ public sealed partial class DungeonGameplaySystem
 
             case ItemDefinitionId.ScrollIdentify:
             {
-                var target = targetItemId > 0
-                    ? hero.Belongings.FindOwnedAnywhere(targetItemId)
-                    : (!wasKnown
-                        ? hero.Belongings.EnumerateAllOwned().FirstOrDefault(i => i.ItemId != scroll.ItemId && IsIdentifyCandidate(i, idTable))
-                        : null);
+                var target = hero.Belongings.FindOwnedAnywhere(targetItemId);
                 if (target is null)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件需要鉴定的物品。");
                 if (!IsIdentifyCandidate(target, idTable))
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, $"{target.FormatDisplayNameZh(idTable, heroLevel: hero.Level)} 已经鉴定过了。");
 
-                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                Consume();
                 target.Identified = true;
                 target.CursedKnown = true;
                 target.UsesLeftToId = 0f;
@@ -474,21 +483,11 @@ public sealed partial class DungeonGameplaySystem
 
             case ItemDefinitionId.ScrollRemoveCurse:
             {
-                var target = targetItemId > 0
-                    ? hero.Belongings.FindOwnedAnywhere(targetItemId)
-                    : (!wasKnown
-                        ? hero.Belongings.EnumerateAllOwned().FirstOrDefault(i => i.ItemId != scroll.ItemId && IsRemoveCurseCandidate(i))
-                        : null);
+                var target = hero.Belongings.FindOwnedAnywhere(targetItemId);
                 if (target is null || target.Definition.Category is not (ItemCategory.Weapon or ItemCategory.SpiritBow or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring))
-                {
-                    if (wasKnown)
-                        return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件可祛邪的武器、护甲、法杖或戒指。");
-                    ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
-                    dungeon.AppendLog(runId, "你诵读了 _祛邪卷轴_，但身边没有被诅咒的装备。");
-                    break;
-                }
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件可祛邪的武器、护甲、法杖或戒指。");
 
-                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                Consume();
                 var hadCurse = EquipmentRules.Cleanse(target);
                 target.CursedKnown = true;
                 if (hadCurse && string.Equals(target.DefinitionId, ItemDefinitionId.RingMight, StringComparison.Ordinal)
@@ -504,34 +503,32 @@ public sealed partial class DungeonGameplaySystem
 
             case ItemDefinitionId.ScrollTransmutation:
             {
-                var target = targetItemId > 0
-                    ? hero.Belongings.FindOwnedAnywhere(targetItemId)
-                    : (!wasKnown
-                        ? hero.Belongings.EnumerateAllOwned().FirstOrDefault(i => i.ItemId != scroll.ItemId && CanTransmute(i))
-                        : null);
-                if (target is null || !CanTransmute(target))
-                {
-                    if (wasKnown)
-                        return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件可嬗变的武器、法杖、戒指、药剂或卷轴。");
-                    ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
-                    dungeon.AppendLog(runId, "你诵读了 _嬗变卷轴_，但没有找到可转化的目标物品。");
-                    break;
-                }
+                var target = hero.Belongings.FindOwnedAnywhere(targetItemId);
+                if (target is null || !ScrollRules.CanTransmute(target.Definition))
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择可以嬗变的物品。");
 
-                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                Consume();
                 var oldName = target.FormatDisplayNameZh(idTable, heroLevel: hero.Level);
-                if (DartRules.IsTipped(target.DefinitionId))
+                if (DartRules.IsTipped(target.DefinitionId) || target.Definition.Category is
+                    ItemCategory.Potion or ItemCategory.Scroll or ItemCategory.Seed)
                 {
                     var bag = hero.Belongings;
+                    string resultId = target.Definition.Category switch
+                    {
+                        ItemCategory.Potion => PotionRules.Counterpart(target.DefinitionId),
+                        ItemCategory.Scroll => ScrollRules.Counterpart(target.DefinitionId),
+                        ItemCategory.Seed => DifferentSeed(target.DefinitionId, rng),
+                        _ => DartRules.RollDifferentTip(target.DefinitionId, rng)
+                    };
                     int slot = target.Quantity == 1 ? bag.QuickSlots.FindSlotForItem(target.ItemId) : -1;
                     var result = ItemInstance.Create(dungeon.AllocateItemId(runId),
-                        DartRules.RollDifferentTip(target.DefinitionId, rng), 1, 0, true, false);
+                        resultId, 1, 0, !ItemCatalog.Get(resultId).UsesAppearanceTable || bag.IsTypeIdentified(resultId), false);
                     bag.ConsumeForConversion(target, 1);
                     if (!bag.TryCollect(result, out var collected))
                         PlaceLooseItem(floor, result, hero.Cell);
                     else if (slot >= 0)
                         bag.QuickSlots.BindItem(slot, collected!);
-                    dungeon.AppendLog(runId, $"_嬗变卷轴_ 将一枚 _{target.Definition.NameZh}_ 转化成了 _{result.Definition.NameZh}_！");
+                    dungeon.AppendLog(runId, $"_嬗变卷轴_ 将 _{oldName}_ 转化成了 _{result.FormatDisplayNameZh(idTable, heroLevel: hero.Level)}_！");
                     feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemUpgraded, hero.Cell, hero.Cell, 0, "嬗变!"));
                     break;
                 }
@@ -556,7 +553,7 @@ public sealed partial class DungeonGameplaySystem
             }
 
             case ItemDefinitionId.ScrollRecharging:
-                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                Consume();
                 BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Recharging, BuffRules.RechargingDuration);
                 dungeon.AppendLog(runId, "你诵读了 _充能卷轴_，澎湃魔力在 30 回合内为所有法杖加速充能！");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.RechargingDuration, "充能涌流!"));
@@ -564,22 +561,12 @@ public sealed partial class DungeonGameplaySystem
 
             case ItemDefinitionId.ScrollMagicMapping:
             {
-                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                Consume();
                 var secrets = 0;
                 for (var i = 0; i < floor.Terrain.Length; i++)
                 {
                     floor.Visibility.MarkMapped(i);
-                    if (floor.Terrain[i] == TerrainType.SecretDoor)
-                    {
-                        floor.SetTerrain(i, TerrainType.Door);
-                        secrets++;
-                    }
-                    else if (floor.Terrain[i] == TerrainType.SecretTrap && floor.Traps.TryGetValue(i, out var tr))
-                    {
-                        floor.SetTerrain(i, tr.Active ? TerrainType.Trap : TerrainType.InactiveTrap);
-                        tr.Visible = true;
-                        secrets++;
-                    }
+                    if (RevealSecret(floor, i)) secrets++;
                 }
                 dungeon.AppendLog(runId, secrets > 0
                     ? $"你诵读了 _探地卷轴_，整层地形尽收眼底，并揭示了 _{secrets}_ 处隐藏暗门/陷阱！"
@@ -589,42 +576,38 @@ public sealed partial class DungeonGameplaySystem
             }
 
             case ItemDefinitionId.ScrollTeleportation:
-                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                Consume();
                 TryTeleportHeroOnCurrentFloor(runId, dungeon, floor, hero, rng, feedback);
                 break;
 
             case ItemDefinitionId.ScrollLullaby:
             {
-                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
-                var slept = 0;
+                Consume();
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Drowsy, 5);
                 foreach (var mob in floor.Mobs.Values)
                 {
                     if (!mob.IsAlive || !floor.Visibility.IsVisible(mob.Cell) || mob.IsBoss || mob.Kind == MobKind.RatKing)
                         continue;
-                    mob.AiState = MobAiState.Sleeping;
-                    mob.TargetCell = -1;
-                    slept++;
+                    BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Drowsy, 5);
                 }
-                var heal = Math.Max(4, hero.MaxHp / 5);
-                BuffRules.ApplyHealing(hero.Buffs, heal, 0.25f, 1);
-                dungeon.AppendLog(runId, slept > 0
-                    ? $"_催眠卷轴_ 奏响轻柔乐声，令 _{slept}_ 只敌人陷入沉睡，你也感到身心舒缓。"
-                    : "_催眠卷轴_ 的轻柔旋律让你感到身心舒缓，生命缓慢回复。");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, slept, "催眠曲"));
+                dungeon.AppendLog(runId, "_催眠卷轴_ 奏响轻柔的旋律，令你和周围的生物逐渐困倦。");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, 5, "困倦"));
                 break;
             }
 
             case ItemDefinitionId.ScrollRage:
             {
-                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                Consume();
                 var alerted = 0;
                 foreach (var mob in floor.Mobs.Values)
                 {
-                    if (!mob.IsAlive || mob.Kind == MobKind.RatKing) continue;
+                    if (!mob.IsAlive || mob.IsHeroAlly || mob.Kind == MobKind.RatKing) continue;
                     if (mob.IsPassiveNpc) continue;
                     mob.AiState = MobAiState.Hunting;
                     mob.TargetCell = hero.Cell;
                     if (mob.IsBoss) EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
+                    if (floor.Visibility.IsVisible(mob.Cell) && !mob.IsBoss && !mob.IsHeroAlly)
+                        BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Amok, 5);
                     alerted++;
                 }
                 dungeon.AppendLog(runId, $"_盛怒卷轴_ 发出震耳欲聋的咆哮，惊动了本层 _{alerted}_ 只怪物！");
@@ -634,13 +617,14 @@ public sealed partial class DungeonGameplaySystem
 
             case ItemDefinitionId.ScrollRetribution:
             {
-                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                Consume();
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Weakness, 20);
                 var hpRatio = (hero.MaxHp - hero.Hp) / (float)Math.Max(1, hero.MaxHp);
                 var power = MathF.Min(4f, 4.45f * hpRatio);
                 var targets = floor.Mobs.Values.Where(m => m.IsAlive && floor.Visibility.IsVisible(m.Cell)).OrderBy(m => m.ActorId.Value).ToList();
                 foreach (var mob in targets)
                 {
-                    var dmg = Math.Max(1, (int)MathF.Round(mob.MaxHp / 10f + mob.Hp * power * 0.225f));
+                    var dmg = (int)MathF.Floor(mob.MaxHp / 10f + mob.Hp * power * 0.225f + 0.5f);
                     ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "复仇卷轴", rng, feedback);
                     if (mob.IsAlive)
                         BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Blindness, BuffRules.BlindnessDuration);
@@ -652,11 +636,12 @@ public sealed partial class DungeonGameplaySystem
 
             case ItemDefinitionId.ScrollTerror:
             {
-                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
+                Consume();
                 var feared = 0;
                 foreach (var mob in floor.Mobs.Values)
                 {
-                    if (!mob.IsAlive || !floor.Visibility.IsVisible(mob.Cell) || mob.IsBoss || mob.Kind == MobKind.RatKing)
+                    if (!mob.IsAlive || mob.IsHeroAlly || !floor.Visibility.IsVisible(mob.Cell) || mob.IsBoss || mob.Kind == MobKind.RatKing
+                        || BuffRules.HasBuff(mob.Buffs, BuffKind.Dread))
                         continue;
                     BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Terror, BuffRules.TerrorDuration);
                     feared++;
@@ -670,38 +655,17 @@ public sealed partial class DungeonGameplaySystem
 
             case ItemDefinitionId.ScrollMirrorImage:
             {
-                ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
-                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Bless, BuffRules.BlessDuration);
-                var struck = 0;
-                foreach (var mob in floor.Mobs.Values.Where(m => m.IsAlive && floor.Visibility.IsVisible(m.Cell)).OrderBy(m => ChebyshevDistance(floor.Size, hero.Cell, m.Cell)).Take(2).ToList())
-                {
-                    var dmg = rng.NormalIntRange(2, 4 + floor.Depth);
-                    ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "镜像幻影", rng, feedback);
-                    struck++;
-                }
-                dungeon.AppendLog(runId, struck > 0
-                    ? $"_镜像卷轴_ 唤出奥术幻影突袭了 _{struck}_ 名敌人，并赋予你 20 回合祝福！"
-                    : "_镜像卷轴_ 唤出奥术幻影护身，赋予你 20 回合祝福（命中与闪避 +25%）！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.BlessDuration, "祝福!"));
+                Consume();
+                SpawnImages(runId, dungeon, floor, hero, actors, simulation, rng, feedback, 2);
                 break;
             }
 
             default:
-                return (false, 0f, false, RunReasonCodes.InvalidTarget, $"{scroll.FormatDisplayNameZh(idTable)} 暂时无法阅读。");
+                return (false, 0f, false, RunReasonCodes.InvalidTarget, "该卷轴暂时无法阅读。");
         }
 
         dungeon.TouchMutation(runId);
         return (true, EquipmentRules.ScrollReadTime, false, null, null);
-    }
-
-    private static void ConsumeScrollAndIdentify(HeroState hero, ItemInstance scroll, bool wasKnown, List<DungeonFeedbackEvent> feedback)
-    {
-        hero.Belongings.TryConsumeOneFromBackpack(scroll.ItemId, out _);
-        hero.Belongings.MarkTypeIdentified(scroll.DefinitionId);
-        hero.JustMovedThroughDoor = false;
-        BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
-        if (!wasKnown)
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, 0, scroll.Definition.NameZh));
     }
 
     private void TryTeleportHeroOnCurrentFloor(
@@ -769,13 +733,12 @@ public sealed partial class DungeonGameplaySystem
             ? (!idTable.IsTypeIdentified(item.DefinitionId) || (item.Definition.Category == ItemCategory.Ring && !item.Identified))
             : !item.Identified;
 
-    private static bool IsRemoveCurseCandidate(ItemInstance item) =>
-        item.Definition.Category is ItemCategory.Weapon or ItemCategory.SpiritBow or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring
-        && (item.Cursed || WeaponModifierRules.IsCurse(item.Modifier) || item.Glyph?.Grade == GlyphGrade.Curse || (!item.Identified && !item.CursedKnown));
-
-    private static bool CanTransmute(ItemInstance item) =>
-        item.Definition.Category is ItemCategory.Weapon or ItemCategory.Wand or ItemCategory.Ring or ItemCategory.Potion or ItemCategory.Scroll or ItemCategory.MissileWeapon
-        && item.DefinitionId is not (ItemDefinitionId.MagesStaff or ItemDefinitionId.Dart);
+    private static string DifferentSeed(string current, IRandomStream rng)
+    {
+        string id;
+        do id = SeedRules.RollDefault(rng); while (id == current);
+        return id;
+    }
 
     private static string RollTransmutedDefinitionId(ItemDefinition def, IRandomStream rng)
     {
@@ -783,8 +746,6 @@ public sealed partial class DungeonGameplaySystem
         {
             ItemCategory.Wand => ItemCatalog.AllWandIds,
             ItemCategory.Ring => ItemCatalog.AllRingIds,
-            ItemCategory.Potion => ItemCatalog.AllPotionIds,
-            ItemCategory.Scroll => ItemCatalog.AllScrollIds,
             ItemCategory.MissileWeapon => ItemCatalog.All.Where(d => d.Category == ItemCategory.MissileWeapon && d.Upgradable && d.Tier == def.Tier).Select(d => d.Id).ToList(),
             ItemCategory.Weapon => ItemCatalog.All.Where(d => d.Category == ItemCategory.Weapon && d.Tier == def.Tier && !d.IsUniqueWeapon).Select(d => d.Id).ToList(),
             _ => [def.Id]

@@ -218,7 +218,7 @@ public sealed class IdentificationQuickSlotsAndPersistenceV5Tests : IDisposable
             mob.AiState = MobAiState.Hunting;
             var sLul = AddSimpleItem(dungeon, hero, ItemDefinitionId.ScrollLullaby);
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.UseItem(sLul)));
-            Assert.Equal(MobAiState.Sleeping, mob.AiState);
+            Assert.True(BuffRules.HasBuff(mob.Buffs, BuffKind.Drowsy));
 
             // ScrollRage -> 激怒唤醒敌人
             var sRage = AddSimpleItem(dungeon, hero, ItemDefinitionId.ScrollRage);
@@ -230,10 +230,11 @@ public sealed class IdentificationQuickSlotsAndPersistenceV5Tests : IDisposable
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.UseItem(sTer)));
             Assert.True(BuffRules.HasBuff(mob.Buffs, BuffKind.Terror));
 
-            // ScrollMirrorImage -> 赋予祝福护体
+            // ScrollOfMirrorImage.spawnImages 生成真实盟友
             var sMir = AddSimpleItem(dungeon, hero, ItemDefinitionId.ScrollMirrorImage);
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.UseItem(sMir)));
-            Assert.True(BuffRules.HasBuff(hero.Buffs, BuffKind.Bless));
+            Assert.Contains(floor.Mobs.Values, m => m.Kind == MobKind.MirrorImage && m.IsHeroAlly);
+            Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Bless));
 
             // ScrollRetribution -> 伤害视野内敌人并致盲英雄（致盲期间无法继续诵读卷轴，验证原版规则）
             var mobHpBeforeRet = mob.Hp;

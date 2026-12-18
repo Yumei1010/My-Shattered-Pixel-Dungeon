@@ -10,6 +10,7 @@ public sealed record StarterOptions(bool QuickWaterskin = true, bool AllowArmor 
 /// </summary>
 public sealed class HeroBelongingsState
 {
+    internal Func<bool>? MagicSuppressed { get; set; }
     public const int BackpackCapacity = 20;
 
     private readonly List<ItemInstance> _backpack = [];
@@ -245,7 +246,7 @@ public sealed class HeroBelongingsState
 
         foreach (var item in _backpack)
         {
-            if (PotionRules.KnowledgeKey(item.DefinitionId) == PotionRules.KnowledgeKey(definitionId) && !item.Definition.Upgradable)
+            if (RunIdentificationTable.KnowledgeKey(item.DefinitionId) == RunIdentificationTable.KnowledgeKey(definitionId) && !item.Definition.Upgradable)
                 item.Identified = true;
         }
         return newlyLearned;

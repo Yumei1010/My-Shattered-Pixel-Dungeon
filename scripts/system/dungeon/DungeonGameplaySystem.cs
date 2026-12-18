@@ -275,11 +275,27 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         // 换层在临时对象上装配，提交前失败仍可继续原局。
         var kind = intent.Kind;
+        if (hero.PendingScroll != null || kind == HeroIntentKind.ResolveScroll)
+        {
+            if (hero.PendingScroll is not { } pending || kind != HeroIntentKind.ResolveScroll || intent.ItemId != pending.ItemId)
+                return (false, 0, false, RunReasonCodes.InvalidTarget, "卷轴选择已失效或尚未完成。");
+            return scope.ExecuteInPlace(() => ExecuteReadScroll(runId, dungeon, floor, hero, actors, simulation, rng,
+                pending.DefinitionId, intent, feedback));
+        }
         if (hero.PendingPotion != null || kind == HeroIntentKind.ResolvePotion)
         {
             if (hero.PendingPotion is not { } pending || kind != HeroIntentKind.ResolvePotion || intent.ItemId != pending.ItemId)
                 return (false, 0, false, RunReasonCodes.InvalidTarget, "药剂选择已失效或尚未完成。");
             return ChoosePotion(runId, dungeon, floor, hero, rng, pending.DefinitionId, intent, feedback);
+        }
+        if (kind == HeroIntentKind.UseItem && floor.Depth > 1 && !floor.IsLocked
+            && hero.Belongings.FindInBackpack(intent.ItemId)?.DefinitionId == ItemDefinitionId.ScrollPassage
+            && CanRead(hero) && NoScrollTarget(intent))
+        {
+            var result = TransitionToDepth(scope, runId, 1, true, dungeon, actors, simulation, randomModel, feedback);
+            if (result.Accepted)
+                FinishReading(hero, intent.ItemId, ItemDefinitionId.ScrollPassage, feedback);
+            return result;
         }
         if (kind == HeroIntentKind.MoveToCell && intent.TargetCell == hero.Cell && !floor.Plants.ContainsKey(hero.Cell))
         {
@@ -775,6 +791,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         return MathF.Max(0.15f, moveTime);
     }
 
+    private static float WeaknessFactor(HeroState hero) =>
+        BuffRules.HasBuff(hero.Buffs, BuffKind.Weakness) ? 0.67f : 1f;
+
     private static int MobDefense(MobState mob) =>
         BuffRules.IsParalyzed(mob.Buffs) ? 0 :
         mob.IsEnraged ? (int)(mob.DefenseSkill * 1.5f) : mob.DefenseSkill;
@@ -810,7 +829,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             new AttackRoll(effectiveAtk, hero.WeaponMin, hero.WeaponMax, CombatMultiplier(hero.Buffs),
                 Hero: true, Surprise: isSurprise, Invisible: wasInvisible,
                 ExcessStrength: excessStrMax, SurpriseFloor: surpriseFloor,
-                DamageFactor: EquipmentRules.DamageFactor(weapon?.Augment ?? EquipmentAugment.None)),
+                DamageFactor: EquipmentRules.DamageFactor(weapon?.Augment ?? EquipmentAugment.None) * WeaknessFactor(hero)),
             new DefenseRoll(effectiveMobDef, mob.DrMax, CombatMultiplier(mob.Buffs)),
             defenseProc: damage => ArmorGlyphEffects.ApplyRootArmor(mob, damage, dungeon.CurrentDepth),
             attackProc: damage => WarriorRules.Attack(hero, damage));
@@ -843,6 +862,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Frost);
         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Terror);
+        if (BuffRules.GetBuff(mob.Buffs, BuffKind.Dread) is { } dread && (dread.Remaining -= 5) <= 0)
+            mob.Buffs.Remove(dread);
         if (BuffRules.HasBuff(mob.Buffs, BuffKind.Paralysis) && rng.NextInt(3) == 0)
             BuffRules.RemoveBuff(mob.Buffs, BuffKind.Paralysis);
 
@@ -947,7 +968,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         List<DungeonFeedbackEvent> feedback)
     {
         if (!actors.RemoveActor(runId, mob.ActorId)) return;
-        bool wasCorrupted = BuffRules.HasBuff(mob.Buffs, BuffKind.Corruption);
+        bool wasAlly = mob.IsHeroAlly;
         mob.Buffs.Clear();
         mob.PumpedUp = 0;
         dungeon.AppendLog(runId, $"你击败了 _{mob.NameZh}_！");
@@ -961,7 +982,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             mob.StuckMissiles.Clear();
         }
 
-        if (wasCorrupted && mob.Kind != MobKind.Statue) return;
+        if (wasAlly && mob.Kind != MobKind.Statue) return;
         // 普鼠没有基础掉落，但 Mob.rollToDropLoot 仍在升级前比较一次概率。
         if (mob.Kind == MobKind.Rat && hero.Level <= mob.MaxExpLevel + 2) rng.NextFloat();
 
@@ -1287,6 +1308,15 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         hero.JustMovedThroughDoor = false;
         WarriorRules.Identify(hero, equipped, false);
+        if (equipped.Definition.Category == ItemCategory.Ring && hero.Warrior.TransformedRank("thiefs_intuition") is > 0 and var intuition)
+        {
+            equipped.CursedKnown = true;
+            if (intuition == 2)
+            {
+                equipped.Identified = true;
+                hero.Belongings.MarkTypeIdentified(equipped.DefinitionId);
+            }
+        }
         var def = equipped.Definition;
         var hasMightRingNow = WandAndRingRules.HasEquippedRing(hero.Belongings, ItemDefinitionId.RingMight);
         if (hadMightRing || hasMightRingNow)
@@ -1355,7 +1385,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         if (item.Definition.Category == ItemCategory.Scroll)
-            return ExecuteReadScroll(runId, dungeon, floor, hero, actors, simulation, rng, item, targetItemId, feedback);
+            return ExecuteReadScroll(runId, dungeon, floor, hero, actors, simulation, rng, item.DefinitionId, intent, feedback);
 
         if (item.DefinitionId == ItemDefinitionId.StoneOfEnchantment)
         {
@@ -1493,6 +1523,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         scope.MarkMutated("commit_floor_transition");
         if (creating) dungeon.StoreGeneratedFloor(runId, targetFloor, nextItemId);
         DisarmDelayedPresses(dungeon.CurrentFloor, hero);
+        BuffRules.RemoveBuff(hero.Buffs, BuffKind.ChallengeArena);
+        foreach (var guard in dungeon.CurrentFloor.Mobs.Values.Where(m => m.IsPrismatic && m.IsAlive).ToArray())
+        {
+            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.PrismaticGuard, guard.Hp);
+            dungeon.CurrentFloor.Mobs.Remove(guard.ActorId);
+        }
         dungeon.SetCurrentDepth(runId, targetDepth);
         hero.RootArmor = 0;
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Sungrass);
@@ -1722,6 +1758,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (hero.NextBuffTickTime <= tick)
                 throw new InvalidOperationException("Buff clock did not advance.");
 
+            if (BuffRules.HasBuff(hero.Buffs, BuffKind.Foresight)) RevealNearby(floor, hero.Cell);
             TickGases(runId, dungeon, floor, hero, actors, rng, feedback);
             if (!hero.IsAlive) break;
 
@@ -1748,10 +1785,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 hero.Hp += regen;
 
             // 法杖随回合自然充能（结合能量之戒与充能卷轴 Buff，饿晕时暂停自然充能）
-            TickWandRechargesOneTurn(hero);
+            if (!hero.MagicImmune) TickWandRechargesOneTurn(hero);
 
             // 饥饿度与饿晕扣血（Boss 封锁楼层期间按原版 LockedFloor 暂停饥饿消耗）
-            if (!floor.IsLocked && !BuffRules.HasBuff(hero.Buffs, BuffKind.WellFed))
+            if (!floor.IsLocked && !BuffRules.HasBuff(hero.Buffs, BuffKind.WellFed)
+                && !BuffRules.HasBuff(hero.Buffs, BuffKind.ChallengeArena))
             {
                 var hungerRes = BuffRules.TickHungerOneTurn(hero.Hunger, hero.MaxHp);
                 ApplyHungerTickOutcome(runId, dungeon, hero, hungerRes, feedback);
@@ -1768,7 +1806,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (buff.Kind == BuffKind.Healing)
                     continue;
 
-                if (buff.Kind == BuffKind.Burning && hero.EquippedArmor?.Glyph?.Id == ArmorGlyphRules.Brimstone)
+                if (buff.Kind == BuffKind.Burning && hero.ActiveGlyphArmor?.Glyph?.Id == ArmorGlyphRules.Brimstone)
                 {
                     hero.Buffs.Remove(buff);
                     continue;
@@ -1777,6 +1815,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 {
                     buff.Remaining -= WarriorRules.ShieldDecayFactor(hero);
                     if (buff.IsExpired) hero.Buffs.Remove(buff);
+                    continue;
+                }
+                if (buff.Kind == BuffKind.MagicalSleep && hero.Buffs.Contains(buff))
+                {
+                    if (hero.Hp < hero.MaxHp) hero.Hp++;
+                    if (hero.Hp == hero.MaxHp) hero.Buffs.Remove(buff);
                     continue;
                 }
                 var bRes = BuffRules.TickBuffOneTurn(buff, floor.Depth, onWater, rng, hero.MaxHp);
@@ -1815,6 +1859,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (bRes.Expired)
                 {
                     hero.Buffs.Remove(buff);
+                    if (buff.Kind == BuffKind.MagicImmune)
+                        hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
+                    if (buff.Kind == BuffKind.Drowsy && hero.Hp < hero.MaxHp)
+                        BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.MagicalSleep, 1);
                     if (buff.Kind == BuffKind.Frost && onWater)
                         BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Chill, 5);
                     if (buff.Kind == BuffKind.Levitation && !BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))
@@ -1832,6 +1880,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 }
                 PressGround(runId, dungeon, floor, hero, actors, simulation, hero.Cell, rng, feedback);
             }
+            if (hero.IsAlive && BuffRules.GetBuff(hero.Buffs, BuffKind.PrismaticGuard) is { } guard &&
+                floor.Mobs.Values.Any(m => IsEnemy(m) && floor.Visibility.IsVisible(m.Cell)
+                    && floor.Size.ChebyshevDistance(m.Cell, hero.Cell) < 5)
+                && SpawnImages(runId, dungeon, floor, hero, actors, simulation, rng, feedback, 1, (int)guard.Remaining))
+                hero.Buffs.Remove(guard);
             if (hero.IsAlive) ClassArmorRules.Recharge(hero.Belongings, !floor.IsLocked);
             WarriorRules.Tick(hero, floor.Mobs.Values.Any(m => IsEnemy(m)
                 && floor.Visibility.IsVisible(m.Cell) && !BuffRules.HasBuff(m.Buffs, BuffKind.Invisibility)),
@@ -1863,9 +1916,23 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 mob.NextBuffTickTime += 1.0f;
                 var damagingTicks = 0;
                 var mobOnWater = !mob.Flying && floor.Terrain[mob.Cell] == TerrainType.Water;
-                for (var i = mob.Buffs.Count - 1; i >= 0; i--)
+                // 伤害会唤醒目标并移除睡眠，不能依赖伤害前的列表下标。
+                foreach (var buff in mob.Buffs.AsEnumerable().Reverse())
                 {
-                    var buff = mob.Buffs[i];
+                    if (buff.Kind == BuffKind.MagicalSleep)
+                    {
+                        if (mob.AiState != MobAiState.Sleeping) mob.Buffs.Remove(buff);
+                        else if (mob.IsHeroAlly && mob.Buffs.Contains(buff))
+                        {
+                            mob.Hp = Math.Min(mob.MaxHp, mob.Hp + 1);
+                            if (mob.Hp == mob.MaxHp)
+                            {
+                                mob.Buffs.Remove(buff);
+                                mob.AiState = MobAiState.Wandering;
+                            }
+                        }
+                        continue;
+                    }
                     var bRes = BuffRules.TickBuffOneTurn(buff, floor.Depth, mobOnWater, rng, mob.MaxHp);
                     if (bRes.Healed > 0 && mob.Hp < mob.MaxHp)
                         mob.Hp = Math.Min(mob.MaxHp, mob.Hp + bRes.Healed);
@@ -1885,7 +1952,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
                     if (bRes.Expired)
                     {
-                        mob.Buffs.RemoveAt(i);
+                        mob.Buffs.Remove(buff);
+                        if (buff.Kind == BuffKind.Drowsy && (!mob.IsHeroAlly || mob.Hp < mob.MaxHp))
+                        {
+                            mob.AiState = MobAiState.Sleeping;
+                            mob.TargetCell = -1;
+                            BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.MagicalSleep, 1);
+                        }
                         if (buff.Kind == BuffKind.Frost && mobOnWater)
                             BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Chill, 5);
                     }
@@ -2010,7 +2083,19 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             dungeon.TouchMutation(runId);
         }
 
-        if (mob.IsHeroAlly)
+        if (BuffRules.HasBuff(mob.Buffs, BuffKind.Dread) && !floor.Visibility.IsVisible(mob.Cell)
+            && floor.Size.ChebyshevDistance(hero.Cell, mob.Cell) >= 6)
+        {
+            actors.RemoveActor(runId, mob.ActorId);
+            if (mob.ExpReward >= 2 && hero.Level <= mob.MaxExpLevel)
+                EarnExperience(runId, dungeon, hero, mob.ExpReward / 2, feedback);
+            mob.Hp = 0;
+            floor.Mobs.Remove(mob.ActorId);
+            dungeon.AppendLog(runId, $"_{mob.NameZh}_ 逃离了地牢。");
+            return 1;
+        }
+        if (mob.IsHeroAlly || BuffRules.HasBuff(mob.Buffs, BuffKind.Amok)
+            && floor.Mobs.Values.Any(m => m != mob && IsEnemy(m) && floor.Visibility.IsVisible(m.Cell)))
             return RunAllyTurn(runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback);
         if (mob.AiState == MobAiState.Hunting && mob.TargetCell >= 0 && mob.TargetCell != hero.Cell
             && TryAttackMirror(runId, dungeon, floor, hero, mob, actors, rng, feedback)) return 1f;
@@ -2023,7 +2108,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (BuffRules.HasBuff(mob.Buffs, BuffKind.Cripple)) moveTime *= 2f;
 
         // 恐惧状态：非 Boss 怪物沿远离英雄方向逃窜
-        if (BuffRules.HasBuff(mob.Buffs, BuffKind.Terror) && !mob.IsBoss)
+        if (BuffRules.HasBuff(mob.Buffs, BuffKind.Terror) || BuffRules.HasBuff(mob.Buffs, BuffKind.Dread))
         {
             mob.PumpedUp = 0;
             mob.SawHeroLastTurn = false;
@@ -2069,7 +2154,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         var sleeping = mob.AiState == MobAiState.Sleeping;
-        var obscured = hero.EquippedArmor?.Glyph?.Id == ArmorGlyphRules.Obfuscation;
+        var obscured = hero.ActiveGlyphArmor?.Glyph?.Id == ArmorGlyphRules.Obfuscation;
         if (obscured && canSeeHero && mob.AiState is MobAiState.Sleeping or MobAiState.Wandering)
             canSeeHero = rng.NextFloat() < ArmorGlyphEffects.DetectionChance(hero, distToHero, sleeping);
         if (sleeping)
