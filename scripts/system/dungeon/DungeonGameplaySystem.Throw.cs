@@ -55,7 +55,10 @@ public sealed partial class DungeonGameplaySystem
             ? WeaponModifierRules.ProjectingRange(WeaponEffects.Source(hero, sourceStack), hero.Belongings) : 0;
         var flags = range == 0 ? BallisticaFlags.Projectile : WeaponModifierRules.ProjectileFlags(range,
             floor.Size.ChebyshevDistance(hero.Cell, targetCell), occupied[targetCell], floor.GetCachedFlags()[targetCell]);
-        var hitCell = Ballistica.Cast(floor.Size, floor.Terrain, occupied, hero.Cell, targetCell, flags).CollisionPos;
+        var path = Ballistica.Cast(floor.Size, floor.Terrain, occupied, hero.Cell, targetCell, flags);
+        var hitCell = path.CollisionPos;
+        if (sourceStack.DefinitionId == ItemDefinitionId.StoneOfBlink && path.Distance > 0 && occupied[hitCell])
+            hitCell = path.Path[path.Distance - 1];
 
         void Launch(string projectileId)
         {
@@ -124,6 +127,13 @@ public sealed partial class DungeonGameplaySystem
             PlaceLooseItem(floor, thrown, hitCell);
             dungeon.AppendLog(runId, "投掷物落入了深渊。");
             dungeon.TouchMutation(runId);
+            return (true, throwDelay, false, null, null);
+        }
+
+        if (RunestoneRules.Thrown(def) && !hero.MagicImmune)
+        {
+            ActivateStone(runId, dungeon, floor, hero, actors, simulation, def.Id, hitCell, rng, feedback);
+            WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
             return (true, throwDelay, false, null, null);
         }
 
@@ -230,10 +240,10 @@ public sealed partial class DungeonGameplaySystem
             return (true, throwDelay, false, null, null);
         }
 
-        if (targetMob.Kind == MobKind.RatKing)
+        if (targetMob.Kind is MobKind.RatKing or MobKind.Sheep)
         {
             AddToGroundHeap(floor, thrown, hitCell);
-            dungeon.AppendLog(runId, "鼠王敏捷地侧身避开了投掷物，没有受伤。");
+            dungeon.AppendLog(runId, targetMob.Kind == MobKind.Sheep ? "投掷物落在了魔法绵羊脚边。" : "鼠王敏捷地侧身避开了投掷物，没有受伤。");
             dungeon.TouchMutation(runId);
             return (true, throwDelay, false, null, null);
         }
@@ -321,6 +331,7 @@ public sealed partial class DungeonGameplaySystem
         var def = thrown.Definition;
         if (targetMob.IsHiddenMimic)
             RevealHiddenMimic(runId, dungeon, floor, hero, targetMob, feedback);
+        if (targetMob.Kind == MobKind.Sheep) return false;
         if (targetMob.IsPassiveNpc)
         {
             targetMob.IsPassiveNpc = false;

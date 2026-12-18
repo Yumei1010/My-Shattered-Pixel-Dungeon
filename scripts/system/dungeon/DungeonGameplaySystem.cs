@@ -427,8 +427,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
             case HeroIntentKind.AugmentEquipment:
             {
-                if (!hero.Belongings.TryAugment(intent.ItemId, intent.TargetItemId, intent.Augment))
+                if (hero.MagicImmune || !hero.Belongings.TryAugment(intent.ItemId, intent.TargetItemId, intent.Augment))
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择强化符石和有效的强化方向。");
+                FinishInventoryStone(hero);
                 dungeon.TouchMutation(runId);
                 return (true, 1f, false, null, null);
             }
@@ -572,6 +573,15 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         // 1. 目标格有存活怪物 -> 若为伪装拟态怪则触碰惊醒反击，否则近战攻击！
         var targetMob = FindAliveMobAt(floor, targetCell);
+        if (targetMob?.Kind == MobKind.Sheep)
+        {
+            if (!floor.Size.AreAdjacent(hero.Cell, targetCell))
+                return (false, 0, false, RunReasonCodes.InvalidTarget, null);
+            hero.JustMovedThroughDoor = false;
+            dungeon.AppendLog(runId, "魔法绵羊：“咩！”");
+            dungeon.TouchMutation(runId);
+            return (true, 1, false, null, null);
+        }
         if (targetMob?.IsHeroAlly == true && !floor.Size.AreAdjacent(hero.Cell, targetCell))
             return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
         if (targetMob is not null && !targetMob.IsHeroAlly)
@@ -1387,25 +1397,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (item.Definition.Category == ItemCategory.Scroll)
             return ExecuteReadScroll(runId, dungeon, floor, hero, actors, simulation, rng, item.DefinitionId, intent, feedback);
 
-        if (item.DefinitionId == ItemDefinitionId.StoneOfEnchantment)
-        {
-            var target = hero.Belongings.FindOwnedAnywhere(targetItemId);
-            if (target == null || !(WeaponModifierRules.CanEnchant(target.Definition)
-                || target.Definition is { Category: ItemCategory.Armor, Upgradable: true }))
-                return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择可附魔的武器或护甲。");
-            if (!hero.Belongings.TryConsumeOneFromBackpack(itemId, out _))
-                return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中找不到附魔符石。");
-            if (target.Definition.Category == ItemCategory.Armor)
-                target.Glyph = ArmorGlyphRules.RollInscription(rng, target.Glyph);
-            else
-            {
-                target.Modifier = WeaponModifierRules.Roll(rng, target.Modifier);
-                ClearPreviousMissileModifiers(dungeon, target);
-            }
-            dungeon.AppendLog(runId, $"符石为 _{target.FormatDisplayNameZh()}_ 注入了魔力。");
-            dungeon.TouchMutation(runId);
-            return (true, 1f, false, null, null);
-        }
+        if (item.Definition.Category == ItemCategory.Runestone)
+            return UseInventoryStone(runId, dungeon, hero, item, intent, rng, feedback);
 
         if (item.DefinitionId == ItemDefinitionId.Stylus)
         {
@@ -1595,10 +1588,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         bool[]? blocking = null;
         bool[]? sight = null;
         var terrainVersion = -1;
-        bool SeesHero(MobState observer)
+        // 敌意只在投掷时新增，同一轮只收集一次。行动前仍复查存活、到期和视野。
+        var markedMobs = floor.Mobs.Values.Where(m => BuffRules.HasBuff(m.Buffs, BuffKind.Aggression)).ToArray();
+        bool Sees(MobState observer, int cell)
         {
             var range = BuffRules.HasBuff(observer.Buffs, BuffKind.Blindness) ? 1 : CombatRules.DefaultHeroViewDistance;
-            if (ChebyshevDistance(floor.Size, observer.Cell, hero.Cell) > range) return false;
+            if (ChebyshevDistance(floor.Size, observer.Cell, cell) > range) return false;
             if (blocking is null || terrainVersion != floor.TerrainCacheVersion)
             {
                 blocking = TerrainRules.BuildLosBlockingMask(floor.GetCachedFlags());
@@ -1609,10 +1604,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (!observer.IsHeroAlly && floor.SmokeScreen.Count > 0)
             {
                 mask = (bool[])blocking.Clone();
-                foreach (var cell in floor.SmokeScreen.Keys) mask[cell] = true;
+                foreach (var smoke in floor.SmokeScreen.Keys) mask[smoke] = true;
             }
             ShadowCaster.CastShadow(floor.Size, observer.Cell, mask, range, sight);
-            return sight[hero.Cell];
+            return sight[cell];
         }
 
         void SpendHeroTime(float cost)
@@ -1650,7 +1645,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         return SimulationStepDirective.Continue();
                     }
 
-                    var mobCost = RunMobTurn(attacks, SeesHero, runId, dungeon, floor, hero, actors, simulation, mob, rng, feedback);
+                    var mobCost = RunMobTurn(attacks, Sees, markedMobs, runId, dungeon, floor, hero, actors, simulation, mob, rng, feedback);
                     if (BuffRules.GetBuff(mob.Buffs, BuffKind.TimeBubble) is { } mobBubble)
                     {
                         if (attacks.Pending || !BuffRules.SpendTimeBubble(mobBubble, mobCost))
@@ -1953,6 +1948,23 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     if (bRes.Expired)
                     {
                         mob.Buffs.Remove(buff);
+                        if (buff.Kind == BuffKind.Aggression && IsEnemy(mob))
+                        {
+                            foreach (var observer in floor.Mobs.Values)
+                                if (IsEnemy(observer) && observer.TargetCell == mob.Cell)
+                                {
+                                    observer.TargetCell = -1;
+                                    if (mob.TargetCell == observer.Cell) mob.TargetCell = -1;
+                                }
+                        }
+                        if (buff.Kind == BuffKind.SheepLife)
+                        {
+                            actors.RemoveActor(runId, mob.ActorId);
+                            floor.Mobs.Remove(mob.ActorId);
+                            foreach (var missile in mob.StuckMissiles) PlaceLooseItem(floor, missile, mob.Cell);
+                            mob.Buffs.Clear();
+                            break;
+                        }
                         if (buff.Kind == BuffKind.Drowsy && (!mob.IsHeroAlly || mob.Hp < mob.MaxHp))
                         {
                             mob.AiState = MobAiState.Sleeping;
@@ -2002,7 +2014,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
     private float RunMobTurn(
         AttackGate attacks,
-        Func<MobState, bool> seesHero,
+        Func<MobState, int, bool> sees,
+        MobState[] markedMobs,
         RunId runId,
         DungeonModel dungeon,
         FloorRuntimeState floor,
@@ -2029,7 +2042,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         // 伪装中的拟态怪与待机中的活体雕像保持静止，直到被英雄触碰或攻击才苏醒。
-        if (mob.IsHiddenMimic || (mob.Kind == MobKind.Statue && mob.IsPassiveNpc))
+        if (mob.Kind == MobKind.Sheep || mob.IsHiddenMimic || (mob.Kind == MobKind.Statue && mob.IsPassiveNpc))
             return 1.0f;
 
         // 鼠王：友好无敌 NPC，沉睡时不动，唤醒后只在安全格内四处乱窜，绝不攻击英雄。
@@ -2094,6 +2107,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             dungeon.AppendLog(runId, $"_{mob.NameZh}_ 逃离了地牢。");
             return 1;
         }
+        if (markedMobs.Length != 0 && AggressionTarget(markedMobs, hero, mob, sees) is { } marked)
+        {
+            mob.AiState = MobAiState.Hunting;
+            mob.TargetCell = marked.Cell;
+            return RunAllyTurn(runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback, marked);
+        }
         if (mob.IsHeroAlly || BuffRules.HasBuff(mob.Buffs, BuffKind.Amok)
             && floor.Mobs.Values.Any(m => m != mob && IsEnemy(m) && floor.Visibility.IsVisible(m.Cell)))
             return RunAllyTurn(runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback);
@@ -2102,7 +2121,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         var heroInvisible = BuffRules.HasBuff(hero.Buffs, BuffKind.Invisibility);
         var distToHero = ChebyshevDistance(floor.Size, mob.Cell, hero.Cell);
-        var canSeeHero = !heroInvisible && seesHero(mob);
+        var canSeeHero = !heroInvisible && sees(mob, hero.Cell);
 
         var moveTime = 1.0f / MathF.Max(0.20f, mob.MoveSpeed * BuffRules.ComputeChillSpeedMultiplier(mob.Buffs));
         if (BuffRules.HasBuff(mob.Buffs, BuffKind.Cripple)) moveTime *= 2f;

@@ -65,12 +65,8 @@ public static class ItemCatalog
                 ItemCategory.Crown, false, false, true, 0, new(192, 48, 13, 7)),
             new(ItemDefinitionId.BrokenSeal, "破损纹章", "破损纹章", "可附着在护甲上，在危急时提供护盾。",
                 ItemCategory.Seal, false, true, true, 0, new(32, 48, 13, 13)),
-            new(ItemDefinitionId.StoneOfEnchantment, "附魔符石", "附魔符石", "为可升级的武器或护甲赋予不同的附魔或刻印。",
-                ItemCategory.Runestone, true, false, true, 0, new(128, 336, 14, 12)),
             new(ItemDefinitionId.Stylus, "奥术刻笔", "奥术刻笔", "为已知未受诅咒的护甲刻上一个不同的随机刻印。",
                 ItemCategory.Stylus, true, false, true, 0, new(16, 48, 12, 13)),
-            new(ItemDefinitionId.StoneOfAugmentation, "强化符石", "强化符石", "调整武器的速度与伤害或护甲的闪避与防御，也可解除强化。",
-                ItemCategory.Runestone, true, false, true, 0, new(16, 336, 14, 12)),
             new(ItemDefinitionId.PotionBandolier, "药剂挎带", "药剂挎带", "收纳药剂。",
                 ItemCategory.Bag, false, false, true, 0, new(64, 480, 15, 16)),
             new(ItemDefinitionId.ScrollHolder, "卷轴筒", "卷轴筒", "收纳卷轴。",
@@ -341,7 +337,7 @@ public static class ItemCatalog
 
         // 镜中巨剑继承巨剑的全部战斗属性。+3 和附魔只来自金库奖励。
         var mirrorSword = list.Single(d => d.Id == ItemDefinitionId.Greatsword) with { Id = ItemDefinitionId.MirrorSword };
-        Definitions = list.Append(mirrorSword).Concat(FoodRules.Definitions).Concat(PotionRules.Definitions).Concat(ScrollRules.Definitions).Concat(DartRules.Definitions).Concat(ClassArmorRules.Definitions).ToDictionary(d => d.Id, StringComparer.Ordinal);
+        Definitions = list.Append(mirrorSword).Concat(FoodRules.Definitions).Concat(PotionRules.Definitions).Concat(ScrollRules.Definitions).Concat(RunestoneRules.Definitions).Concat(DartRules.Definitions).Concat(ClassArmorRules.Definitions).ToDictionary(d => d.Id, StringComparer.Ordinal);
     }
 
     public static bool TryGet(string? definitionId, out ItemDefinition definition)

@@ -59,7 +59,8 @@ public sealed record HeroIntent(
     bool DiscardPotion = false,
     int ScrollSlot = 0,
     int ScrollOption = -1,
-    bool DiscardScroll = false)
+    bool DiscardScroll = false,
+    string? Guess = null)
 {
     public const int WaterskinQuickSlotItemId = -1;
 
@@ -99,6 +100,8 @@ public sealed record HeroIntent(
     public static HeroIntent DrinkForTier(int itemId, int tier) => new(HeroIntentKind.UseItem, ItemId: itemId, TalentTier: tier);
     public static HeroIntent ResolvePotion(int itemId, int targetItemId = 0, int cell = -1, int tier = 0, bool discard = false) =>
         new(HeroIntentKind.ResolvePotion, ItemId: itemId, TargetItemId: targetItemId, TargetCell: cell, TalentTier: tier, DiscardPotion: discard);
+    public static HeroIntent GuessType(int stoneId, int targetId, string guess) =>
+        new(HeroIntentKind.UseItem, ItemId: stoneId, TargetItemId: targetId, Guess: guess);
     public static HeroIntent AugmentEquipment(int stoneId, int targetId, EquipmentAugment choice) =>
         new(HeroIntentKind.AugmentEquipment, ItemId: stoneId, TargetItemId: targetId, Augment: choice);
     public static HeroIntent TipDarts(int dartId, int seedId, bool all = false) =>

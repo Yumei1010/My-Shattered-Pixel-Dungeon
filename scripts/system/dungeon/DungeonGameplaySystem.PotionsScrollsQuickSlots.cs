@@ -510,13 +510,14 @@ public sealed partial class DungeonGameplaySystem
                 Consume();
                 var oldName = target.FormatDisplayNameZh(idTable, heroLevel: hero.Level);
                 if (DartRules.IsTipped(target.DefinitionId) || target.Definition.Category is
-                    ItemCategory.Potion or ItemCategory.Scroll or ItemCategory.Seed)
+                    ItemCategory.Potion or ItemCategory.Scroll or ItemCategory.Seed or ItemCategory.Runestone)
                 {
                     var bag = hero.Belongings;
                     string resultId = target.Definition.Category switch
                     {
                         ItemCategory.Potion => PotionRules.Counterpart(target.DefinitionId),
                         ItemCategory.Scroll => ScrollRules.Counterpart(target.DefinitionId),
+                        ItemCategory.Runestone => RunestoneRules.Different(target.DefinitionId, rng),
                         ItemCategory.Seed => DifferentSeed(target.DefinitionId, rng),
                         _ => DartRules.RollDifferentTip(target.DefinitionId, rng)
                     };

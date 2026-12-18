@@ -464,6 +464,8 @@ public sealed class DungeonModel : AbstractModel
         var knownCursed = (item.Identified || item.CursedKnown || isEquipped) && item.Cursed;
         var spriteRect = idTable.ResolveSpriteRect(item.DefinitionId);
         var descriptionZh = idTable.ResolveDescriptionZh(item.DefinitionId);
+        if (def.Id == ItemDefinitionId.StoneOfIntuition)
+            descriptionZh += hero.IntuitionUsed ? " 下一次猜测将消耗符石。" : " 下一次猜测保留符石。";
         var strReq = def.Category switch
         {
             ItemCategory.Weapon or ItemCategory.SpiritBow or ItemCategory.Armor => EquipmentRules.ComputeStrReq(def, effectiveLevel),
@@ -558,11 +560,11 @@ public sealed class DungeonModel : AbstractModel
             EquipmentAugment.Defense => " · 防御强化",
             _ => string.Empty
         };
-        var requiresTarget = def.Id is ItemDefinitionId.StoneOfAugmentation or ItemDefinitionId.StoneOfEnchantment or ItemDefinitionId.Stylus
+        var requiresTarget = RunestoneRules.Inventory(def.Id) || def.Id == ItemDefinitionId.Stylus
                              || (def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget);
-        var defaultThrow = def.Category is ItemCategory.MissileWeapon or ItemCategory.Seed || FoodRules.DefaultThrow(def.Id)
+        var defaultThrow = RunestoneRules.Thrown(def) || def.Category is ItemCategory.MissileWeapon or ItemCategory.Seed || FoodRules.DefaultThrow(def.Id)
                            || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
-        var throwable = def.Category is ItemCategory.MissileWeapon or ItemCategory.Potion or ItemCategory.SpiritBow or ItemCategory.Seed
+        var throwable = def.Category == ItemCategory.Runestone || def.Category is ItemCategory.MissileWeapon or ItemCategory.Potion or ItemCategory.SpiritBow or ItemCategory.Seed
                         || FoodRules.Shatters(def.Id);
         var aimFlags = def.Category == ItemCategory.Wand
             ? WandAndRingRules.GetWandCollisionFlags(def.Id, knownCursed)
@@ -596,7 +598,8 @@ public sealed class DungeonModel : AbstractModel
             defaultThrow,
             aimFlags,
             stats, item.Seal, item.VisibleGlyph, item.ContainerId, item.Augment, item.VisibleModifier, item.ClassArmor,
-            def.Category == ItemCategory.SpiritBow ? WeaponModifierRules.ProjectingRange(item, belongings) : 0, bonuses);
+            def.Category == ItemCategory.SpiritBow ? WeaponModifierRules.ProjectingRange(item, belongings) : 0, bonuses,
+            RunestoneRules.CanDetectMagic(def, item.Identified, item.CursedKnown));
     }
 
     private static ImmutableArray<QuickSlotSnapshot> BuildQuickSlotSnapshots(HeroState hero)
@@ -643,10 +646,10 @@ public sealed class DungeonModel : AbstractModel
                         : (def.Stackable ? item.Quantity.ToString() : string.Empty);
                     var available = def.Category == ItemCategory.Wand ? (!item.CurChargeKnown || item.CurCharges > 0) : item.Quantity > 0;
                     var isWand = def.Category == ItemCategory.Wand;
-                    var requiresAim = isWand || FoodRules.DefaultThrow(def.Id)
+                    var requiresAim = isWand || RunestoneRules.Thrown(def) || FoodRules.DefaultThrow(def.Id)
                                       || def.Category is ItemCategory.MissileWeapon or ItemCategory.SpiritBow or ItemCategory.Seed
                                       || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
-                    var requiresItemTarget = def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget;
+                    var requiresItemTarget = RunestoneRules.Inventory(def.Id) || def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget;
                     var aimFlags = isWand
                         ? WandAndRingRules.GetWandCollisionFlags(def.Id, knownCursed)
                         : BallisticaFlags.Projectile;

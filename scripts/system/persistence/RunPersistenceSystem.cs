@@ -482,6 +482,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     Warrior = hero.Warrior,
                     PendingPotion = hero.PendingPotion,
                     PendingScroll = hero.PendingScroll,
+                    IntuitionUsed = hero.IntuitionUsed,
                     HeroClassId = hero.HeroClassId,
                     NameZh = hero.NameZh,
                     Cell = hero.Cell,

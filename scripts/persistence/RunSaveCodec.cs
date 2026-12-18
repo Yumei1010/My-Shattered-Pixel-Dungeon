@@ -360,13 +360,13 @@ public static class RunSaveCodec
         {
             if (!TryValidateBuff(bDto, out var buff, out var bErr))
                 return FailValidation($"Invalid Hero buff: {bErr}");
-            if (buff!.Kind is BuffKind.Corruption or BuffKind.Adrenaline or BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok
+            if (buff!.Kind is BuffKind.SheepLife or BuffKind.Corruption or BuffKind.Adrenaline or BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok
                 || (buff.Kind is BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
                     && heroBuffs.Any(b => b.Kind == buff.Kind)))
                 return FailValidation("Invalid hero weapon effect.");
             if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
                 or BuffKind.TimeBubble or BuffKind.Sungrass or BuffKind.Cleanse or BuffKind.Stamina
-                or BuffKind.MagicalSight or BuffKind.EarthenArmor or >= BuffKind.MagicImmune and <= BuffKind.MagicalSleep
+                or BuffKind.MagicalSight or BuffKind.EarthenArmor or >= BuffKind.MagicImmune and <= BuffKind.SheepLife
                 && heroBuffs.Any(b => b.Kind == buff.Kind))
                 return FailValidation("Duplicate hero consumable effect.");
             heroBuffs.Add(buff);
@@ -387,6 +387,7 @@ public static class RunSaveCodec
             Warrior = heroDto.Warrior,
             PendingPotion = heroDto.PendingPotion,
             PendingScroll = heroDto.PendingScroll,
+            IntuitionUsed = heroDto.IntuitionUsed,
             ActorId = heroActorId,
             HeroClassId = heroDto.HeroClassId.ToLowerInvariant(),
             NameZh = string.IsNullOrWhiteSpace(heroDto.NameZh) ? HeroClassProfiles.GetOrDefault(heroDto.HeroClassId).NameZh : heroDto.NameZh,
@@ -662,10 +663,10 @@ public static class RunSaveCodec
                     if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Stamina or BuffKind.Slow
                         or BuffKind.MagicalSight or BuffKind.EarthenArmor)
                         return FailValidation("Unexpected hero food effect on mob.");
-                    if (buff.Kind is >= BuffKind.MagicImmune and <= BuffKind.MagicalSleep &&
-                        (buff.Kind is not (BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok or BuffKind.Drowsy or BuffKind.MagicalSleep)
+                    if (buff.Kind is >= BuffKind.MagicImmune and <= BuffKind.SheepLife &&
+                        (buff.Kind is not (BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok or BuffKind.Drowsy or BuffKind.MagicalSleep or BuffKind.Aggression or BuffKind.SheepLife)
                          || mobBuffs.Any(b => b.Kind == buff.Kind)
-                         || buff.Kind is BuffKind.Dread or BuffKind.Drowsy or BuffKind.MagicalSleep && mobDto.IsBoss
+                         || buff.Kind is BuffKind.Dread or BuffKind.Drowsy or BuffKind.Aggression && mobDto.IsBoss
                          || buff.Kind == BuffKind.Enthralled && (mobDto.IsBoss || mobDto.IsPassiveNpc || mobDto.ExpReward != 0)))
                         return FailValidation("Invalid scroll effect on mob.");
                     if (buff.DelayedPresses != null || (buff.Kind is BuffKind.Roots or BuffKind.Cleanse or BuffKind.Vertigo or BuffKind.TimeBubble or BuffKind.Sungrass
@@ -722,6 +723,11 @@ public static class RunSaveCodec
                     NextBuffTickTime = mobDto.NextBuffTickTime
                 };
                 mobRuntime.Buffs.AddRange(mobBuffs);
+                if (BuffRules.HasBuff(mobBuffs, BuffKind.SheepLife) != (mobKind == MobKind.Sheep)
+                    || mobKind == MobKind.Sheep && (!mobDto.IsPassiveNpc || mobDto.IsBoss || mobDto.IsHiddenMimic
+                        || mobDto.MaxHp != 1 || mobDto.Hp != 1 || mobDto.ExpReward != 0 || lootItems.Count != 0
+                        || mobBuffs.Count != 1 || mobDto.AttackSkill != 0 || mobDto.Flying))
+                    return FailValidation("Invalid summoned sheep.");
                 mobRuntime.StuckMissiles.AddRange(stuckMissiles);
                 mobRuntime.LootItems.AddRange(lootItems);
                 floorState.Mobs[mobId] = mobRuntime;
@@ -976,6 +982,7 @@ public static class RunSaveCodec
         MobKind.Statue => "statue",
         MobKind.RatKing => "rat_king",
         MobKind.MirrorImage => "mirror_image",
+        MobKind.Sheep => "sheep",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported MobKind.")
     };
 
@@ -994,6 +1001,7 @@ public static class RunSaveCodec
             case "wraith": kind = MobKind.Wraith; return true;
             case "statue": kind = MobKind.Statue; return true;
             case "rat_king": kind = MobKind.RatKing; return true;
+            case "sheep": kind = MobKind.Sheep; return true;
             case "mirror_image": kind = MobKind.MirrorImage; return true;
             default: kind = default; return false;
         }
@@ -1440,8 +1448,8 @@ public static class RunSaveCodec
 
         if (kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
             or BuffKind.Cleanse or BuffKind.MagicalSight or BuffKind.EarthenArmor or BuffKind.Stamina
-            or >= BuffKind.MagicImmune and <= BuffKind.MagicalSleep
-            && (dto.Remaining != MathF.Truncate(dto.Remaining) || dto.FlatPerTick != 0 || dto.PercentPerTick != 0 || dto.Acted
+            or >= BuffKind.MagicImmune and <= BuffKind.SheepLife
+            && (kind != BuffKind.SheepLife && dto.Remaining != MathF.Truncate(dto.Remaining) || dto.FlatPerTick != 0 || dto.PercentPerTick != 0 || dto.Acted
                 || dto.Remaining > (kind switch
                 {
                     BuffKind.WellFed => HeroHungerState.StarvingThreshold,
@@ -1456,6 +1464,8 @@ public static class RunSaveCodec
                     BuffKind.PrismaticGuard => 85,
                     BuffKind.Amok or BuffKind.Drowsy => 5,
                     BuffKind.MagicalSleep => 1,
+                    BuffKind.Aggression => 20,
+                    BuffKind.SheepLife => 10,
                     BuffKind.Stamina => 100,
                     BuffKind.MagicalSight => 50,
                     BuffKind.Cleanse => 5,

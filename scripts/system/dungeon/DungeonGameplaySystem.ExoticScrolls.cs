@@ -134,9 +134,9 @@ public sealed partial class DungeonGameplaySystem
         return names;
     }
 
-    private static void RevealNearby(FloorRuntimeState floor, int origin)
+    private static void RevealNearby(FloorRuntimeState floor, int origin, int radius = 8)
     {
-        var area = ShadowCaster.CastShadow(floor.Size, origin, new bool[floor.Size.Length], 8);
+        var area = ShadowCaster.CastShadow(floor.Size, origin, new bool[floor.Size.Length], radius);
         for (int i = 0; i < area.Length; i++)
         {
             if (!area[i]) continue;

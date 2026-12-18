@@ -81,9 +81,10 @@ public sealed partial class DungeonGameplaySystem
     };
 
     private float RunAllyTurn(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
-        MobState image, ActorModel actors, SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+        MobState image, ActorModel actors, SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback,
+        MobState? forcedTarget = null)
     {
-        var enemy = floor.Mobs.Values.Where(m => m != image && m.IsAlive && !m.IsHeroAlly && !m.IsPassiveNpc && !m.IsHiddenMimic
+        var enemy = forcedTarget ?? floor.Mobs.Values.Where(m => m != image && m.IsAlive && !m.IsHeroAlly && !m.IsPassiveNpc && !m.IsHiddenMimic
                 && floor.Visibility.IsVisible(m.Cell) && !BuffRules.HasBuff(m.Buffs, BuffKind.Invisibility))
             .OrderBy(m => floor.Size.ChebyshevDistance(image.Cell, m.Cell)).ThenBy(m => m.ActorId.Value).FirstOrDefault();
         int target = enemy?.Cell ?? hero.Cell;

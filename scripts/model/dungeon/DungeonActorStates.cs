@@ -130,6 +130,7 @@ public sealed class HeroState
     public ItemInstance? EquippedRing1 => Belongings.EquippedRing1;
     public ItemInstance? EquippedRing2 => Belongings.EquippedRing2;
 
+    public bool IntuitionUsed { get; set; }
     public PendingScroll? PendingScroll { get; set; }
     public PendingPotion? PendingPotion { get; set; }
     public WarriorState Warrior { get; set; } = new();
@@ -210,6 +211,7 @@ public sealed class MobState
         get;
         set
         {
+            if (Kind == MobKind.Sheep && value < field) return;
             if (value < field) BuffRules.RemoveBuff(Buffs, BuffKind.MagicalSleep);
             field = value;
         }
@@ -231,7 +233,7 @@ public sealed class MobState
     private bool _isPassiveNpc;
     public bool IsPassiveNpc
     {
-        get => Kind == MobKind.MirrorImage || _isPassiveNpc;
+        get => Kind is MobKind.MirrorImage or MobKind.Sheep || _isPassiveNpc;
         set => _isPassiveNpc = value;
     }
     public MobAiState AiState { get; set; } = MobAiState.Sleeping;
@@ -400,6 +402,11 @@ public sealed class MobState
             AiState = MobAiState.Sleeping,
             ExpReward = 0,
             MaxExpLevel = 29
+        },
+        MobKind.Sheep => new()
+        {
+            ActorId = actorId, Kind = kind, NameZh = "魔法绵羊", Cell = cell, Hp = 1, MaxHp = 1,
+            AiState = MobAiState.Wandering, IsPassiveNpc = true
         },
         MobKind.MirrorImage => new()
         {

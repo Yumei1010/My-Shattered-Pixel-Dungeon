@@ -164,7 +164,7 @@ public static class BuffRules
 
     public static void SetBleeding(List<ActorBuffState> buffs, float rolled)
     {
-        if (HasBuff(buffs, BuffKind.Cleanse)) return;
+        if (HasBuff(buffs, BuffKind.Cleanse) || HasBuff(buffs, BuffKind.SheepLife)) return;
         if (rolled <= 0f)
             return;
         var existing = buffs.FirstOrDefault(b => b.Kind == BuffKind.Bleeding);
@@ -205,7 +205,7 @@ public static class BuffRules
         float percentPerTick = PotionHealingPercentPerTick,
         int flatPerTick = 0)
     {
-        if (amount <= 0)
+        if (amount <= 0 || HasBuff(buffs, BuffKind.SheepLife))
             return;
         var existing = buffs.FirstOrDefault(b => b.Kind == BuffKind.Healing);
         if (existing is null)
@@ -262,7 +262,7 @@ public static class BuffRules
     private static bool Negative(BuffKind kind) => kind is BuffKind.Bleeding or BuffKind.Burning or BuffKind.Poison
         or BuffKind.Ooze or BuffKind.Chill or BuffKind.Frost or BuffKind.Paralysis or BuffKind.Blindness or BuffKind.Terror
         or BuffKind.Charm or BuffKind.Cripple or BuffKind.Corrosion or BuffKind.Wayward or BuffKind.Roots or BuffKind.Slow
-        or BuffKind.Vertigo or BuffKind.Dread or BuffKind.Amok or BuffKind.Weakness;
+        or BuffKind.Vertigo or BuffKind.Dread or BuffKind.Amok or BuffKind.Weakness or BuffKind.Aggression;
 
     public static void Cleanse(List<ActorBuffState> buffs)
     {
@@ -271,7 +271,8 @@ public static class BuffRules
     }
 
     public static bool IsImmuneToElementalHazard(IReadOnlyList<ActorBuffState> buffs, BuffKind kind) =>
-        kind == BuffKind.Blindness && HasBuff(buffs, BuffKind.MagicalSight)
+        HasBuff(buffs, BuffKind.SheepLife)
+        || kind == BuffKind.Blindness && HasBuff(buffs, BuffKind.MagicalSight)
         || Negative(kind) && HasBuff(buffs, BuffKind.Cleanse)
         || HasBuff(buffs, BuffKind.BlobImmunity)
         && kind is BuffKind.Poison or BuffKind.Burning or BuffKind.Ooze or BuffKind.Paralysis or BuffKind.Chill or BuffKind.Frost;
@@ -500,6 +501,8 @@ public static class BuffRules
             case BuffKind.ChallengeArena:
             case BuffKind.Weakness:
             case BuffKind.Dread:
+            case BuffKind.SheepLife:
+            case BuffKind.Aggression:
             case BuffKind.Drowsy:
             case BuffKind.Amok:
             case BuffKind.Barkskin:
@@ -553,6 +556,8 @@ public static class BuffRules
         BuffKind.Dread => "dread",
         BuffKind.Enthralled => "enthralled",
         BuffKind.PrismaticGuard => "prismatic_guard",
+        BuffKind.Aggression => "aggression",
+        BuffKind.SheepLife => "sheep_life",
         BuffKind.Amok => "amok",
         BuffKind.Drowsy => "drowsy",
         BuffKind.MagicalSleep => "magical_sleep",
@@ -612,6 +617,8 @@ public static class BuffRules
             case "prismatic_guard": kind = BuffKind.PrismaticGuard; return true;
             case "drowsy": kind = BuffKind.Drowsy; return true;
             case "magical_sleep": kind = BuffKind.MagicalSleep; return true;
+            case "aggression": kind = BuffKind.Aggression; return true;
+            case "sheep_life": kind = BuffKind.SheepLife; return true;
             case "amok": kind = BuffKind.Amok; return true;
             case "time_bubble": kind = BuffKind.TimeBubble; return true;
             case "vertigo": kind = BuffKind.Vertigo; return true;

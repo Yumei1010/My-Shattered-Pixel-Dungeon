@@ -65,7 +65,9 @@ public enum BuffKind
     PrismaticGuard = 47,
     Amok = 48,
     Drowsy = 49,
-    MagicalSleep = 50
+    MagicalSleep = 50,
+    Aggression = 51,
+    SheepLife = 52
 }
 
 public enum HungerStatus
@@ -141,6 +143,8 @@ public sealed class ActorBuffState
         BuffKind.Amok => "狂乱",
         BuffKind.Drowsy => "困倦",
         BuffKind.MagicalSleep => "魔法睡眠",
+        BuffKind.Aggression => "敌意",
+        BuffKind.SheepLife => "羊群",
         BuffKind.TimeBubble => "时间气泡",
         BuffKind.WellFed => "饱腹",
         BuffKind.Barkskin => "树肤",

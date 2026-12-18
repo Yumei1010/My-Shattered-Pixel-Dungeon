@@ -120,6 +120,8 @@ public sealed record HeroSaveDto
     public ArmorAbility? ArmorAbility { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PendingScroll? PendingScroll { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IntuitionUsed { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PendingPotion? PendingPotion { get; init; }
     public WarriorState Warrior { get; init; } = new();

@@ -598,6 +598,7 @@ public sealed partial class DungeonGameplaySystem
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, MobState mob,
         ActorModel actors, SimulationModel simulation, int dmg, string wandNameZh, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
+        if (mob.Kind == MobKind.Sheep) return;
         if (mob.Kind == MobKind.RatKing)
         {
             dungeon.AppendLog(runId, "鼠王敏捷地躲开了魔法攻击，毫发无损！");
