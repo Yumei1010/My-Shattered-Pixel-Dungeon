@@ -1,4 +1,6 @@
 using System.Text.Json.Nodes;
+using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
@@ -322,6 +324,28 @@ public sealed class ArtifactLifecycleTests : EquipmentCommandFixture
         Assert.Equal(0, sandals.CurCharges);
         await Resume();
         Assert.Equal(0, Bag.Artifact(SandalsOfNature)!.CurCharges);
+    }
+
+    [Fact]
+    public async Task P305_B_CursedHourglassRollsOnSecondSearchTickAndNotPerCommand()
+    {
+        var glass = await Equip(TimekeepersHourglass);
+        glass.Cursed = true;
+        foreach (var mob in Floor.Mobs.Values)
+            BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Paralysis, 20);
+        var random = _arch.Context.GetModel<RandomModel>()!;
+        for (int i = 0; i < 1000; i++)
+        {
+            var state = random.CaptureForSave(Run);
+            if (random.NextInt(Run, 10) == 0 || random.NextInt(Run, 10) != 0 || random.NextInt(Run, 10) == 0)
+                continue;
+            random.RestoreForRun(Run, state);
+            float now = Time;
+            await Act(HeroIntent.Search());
+            Assert.Equal(now + 3, Time);
+            return;
+        }
+        Assert.Fail("Missing hourglass delay sequence.");
     }
 
     [Fact]

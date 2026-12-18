@@ -1696,6 +1696,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         var previousHp = hero.Hp;
+        int hourglassDelays = 0;
         SpendHeroTime(heroTimeCost);
 
         while (true)
@@ -1707,7 +1708,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     if (hero.NextBuffTickTime < entry.Time || (hero.DeferredDamage > 0 && hero.DeferredAt < entry.Time))
                     {
                         PumpBuffsAndHungerUpTo(runId, dungeon, floor, hero, actors, simulation,
-                            MathF.BitDecrement(entry.Time), rng, feedback);
+                            MathF.BitDecrement(entry.Time), rng, feedback, ref hourglassDelays);
                         if (!hero.IsAlive) return SimulationStepDirective.StopRun("hero_died");
                         if (IsFalling(floor, hero)) return SimulationStepDirective.AwaitInput();
                     }
@@ -1766,7 +1767,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
             // 按模拟时钟结算，预算切片不能额外触发状态或饥饿。
             if (IsFalling(floor, hero)) return;
-            PumpBuffsAndHungerUpTo(runId, dungeon, floor, hero, actors, simulation, simulation.Now, rng, feedback);
+            PumpBuffsAndHungerUpTo(runId, dungeon, floor, hero, actors, simulation, simulation.Now, rng, feedback, ref hourglassDelays);
             if (IsFalling(floor, hero)) return;
             if (!hero.IsAlive)
             {
@@ -1776,8 +1777,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             // 本次行动新触发的麻痹先随快照展示，下一次输入才进入强制等待。
             var paralyzed = BuffRules.IsParalyzed(hero.Buffs);
             if (hero.PendingResurrection) return;
-            if (hero.Belongings.Artifact(ItemDefinitionId.TimekeepersHourglass) is { Cursed: true } && rng.NextInt(10) == 0)
+            // 每个实际经过的逻辑拍都可触发诅咒。到英雄边界再扣时，避免在遍历调度队列时改写当前候选。
+            if (hourglassDelays > 0)
             {
+                hourglassDelays--;
                 SpendHeroTime(1);
                 continue;
             }
@@ -1804,7 +1807,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         SimulationModel simulation,
         float simNow,
         IRandomStream rng,
-        List<DungeonFeedbackEvent> feedback)
+        List<DungeonFeedbackEvent> feedback,
+        ref int hourglassDelays)
     {
         // 长动作按时刻交错推进双方状态，避免先结算英雄未来的死亡。
         while (hero.IsAlive && (hero.NextBuffTickTime <= simNow
@@ -1860,6 +1864,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
             if (!hero.MagicImmune) TickWandRechargesOneTurn(hero, !floor.IsLocked);
             TickArtifacts(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
+            if (hero.Belongings.Artifact(ItemDefinitionId.TimekeepersHourglass) is { Cursed: true } && rng.NextInt(10) == 0)
+                hourglassDelays++;
             TickTimeArtifacts(hero);
             TickKeyWalls(floor);
 
