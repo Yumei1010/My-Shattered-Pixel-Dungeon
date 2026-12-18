@@ -677,6 +677,7 @@ public sealed class FloorRuntimeState
     public WandCountdown? Sinkhole { get; set; }
     // 只在本次结算内传递坠落结果，换层前清除。
     internal bool PitTriggered { get; set; }
+    internal int? CurseReturnDepth { get; set; }
     public List<GroundItemState> FallingItems { get; } = [];
     public SewerGenerationState? Generation { get; init; }
     public required long FloorSeed { get; init; }

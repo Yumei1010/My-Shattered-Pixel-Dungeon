@@ -18,12 +18,20 @@ public enum CursedEffect
     ForestFire, GoldenMimic, AbortRetryFail, Transmogrify, ShapeShift, SuperNova, SinkHole, GravityChaos
 }
 
+public enum CurseOrigin { Wand, Staff, WeaponProc }
+
 public static class CursedWandRules
 {
-    public static CursedEffect Roll(IRandomStream rng, bool hasTarget, bool canPlant, bool canPolymorph, bool looseWand, bool canFall)
+    public static CursedEffect Roll(IRandomStream rng, bool hasTarget, bool canPlant, bool canPolymorph, CurseOrigin origin, bool canFall)
     {
         float roll = rng.NextFloat(100);
-        if (roll < 60) return (CursedEffect)rng.NextInt(8);
+        if (roll < 60)
+        {
+            CursedEffect result;
+            do result = (CursedEffect)rng.NextInt(8);
+            while (result == CursedEffect.RandomWand && origin == CurseOrigin.WeaponProc);
+            return result;
+        }
         if (roll < 90)
         {
             // 无角色或不能种植时只重抽组内效果。
@@ -45,7 +53,7 @@ public static class CursedWandRules
         while (true)
         {
             var result = CursedEffect.ForestFire + rng.NextInt(8);
-            if (result == CursedEffect.Transmogrify && !looseWand || result == CursedEffect.SinkHole && !canFall) continue;
+            if (result == CursedEffect.Transmogrify && origin != CurseOrigin.Wand || result == CursedEffect.SinkHole && !canFall) continue;
             return result;
         }
     }

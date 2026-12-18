@@ -8,6 +8,7 @@ using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.random;
 using MyShatteredPixelDungeon.Tests.items;
 using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
 
@@ -434,6 +435,24 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         await Act(HeroIntent.Wait());
         await Resume();
         Assert.Equal(101, BuffRules.GetBuff(Floor.Mobs[enemy.ActorId].Buffs, BuffKind.Weakness)!.Remaining);
+    }
+
+    [Fact]
+    public void WildEffectsRespectSourceOwnershipAndBlockedTargets()
+    {
+        var random = new JavaRandomStream(301004);
+        foreach (var origin in Enum.GetValues<CurseOrigin>())
+        {
+            var outcomes = Enumerable.Range(0, 20000)
+                .Select(_ => CursedWandRules.Roll(random, false, false, false, origin, false)).ToHashSet();
+            Assert.Equal(origin == CurseOrigin.Wand, outcomes.Contains(CursedEffect.Transmogrify));
+            Assert.Equal(origin != CurseOrigin.WeaponProc, outcomes.Contains(CursedEffect.RandomWand));
+            Assert.DoesNotContain(CursedEffect.SinkHole, outcomes);
+            Assert.DoesNotContain(CursedEffect.SheepPolymorph, outcomes);
+            Assert.DoesNotContain(CursedEffect.Plant, outcomes);
+            Assert.DoesNotContain(CursedEffect.Transfer, outcomes);
+            Assert.DoesNotContain(CursedEffect.Levitate, outcomes);
+        }
     }
 
     private void SelectCurse(CursedEffect expected)

@@ -116,7 +116,7 @@ public sealed partial class DungeonGameplaySystem
             case Mod.Wondrous:
                 var bolt = Ballistica.Cast(floor.Size, floor.Terrain, BuildOccupiedMobMask(floor),
                     hero.Cell, target.Cell, BallisticaFlags.StopTarget);
-                ResolveCursedWandZap(runId, dungeon, floor, hero, actors, simulation, weapon!, bolt, rng, feedback);
+                ResolveCursedWandZap(runId, dungeon, floor, hero, actors, simulation, weapon!, CurseOrigin.WeaponProc, bolt, rng, feedback);
                 break;
             case Mod.Shocking:
                 foreach (var other in ChainTargets(floor, target))

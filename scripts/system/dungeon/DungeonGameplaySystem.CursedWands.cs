@@ -41,8 +41,8 @@ public sealed partial class DungeonGameplaySystem
         }
     }
 
-    private int ResolveCursedWandZap(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
-        ActorModel actors, SimulationModel simulation, ItemInstance wand, BallisticaResult bolt,
+    private void ResolveCursedWandZap(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        ActorModel actors, SimulationModel simulation, ItemInstance wand, CurseOrigin origin, BallisticaResult bolt,
         IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         int cell = bolt.CollisionPos;
@@ -50,9 +50,9 @@ public sealed partial class DungeonGameplaySystem
         bool canPlant = floor.Terrain[cell] is not (TerrainType.Alchemy or TerrainType.Chasm) && !floor.Traps.ContainsKey(cell);
         bool canPolymorph = target is { IsBoss: false, IsPassiveNpc: false, Kind: not MobKind.RatKing };
         var effect = CursedWandRules.Roll(rng, target != null, canPlant, canPolymorph,
-            wand.ImbuedWandId == null, !floor.IsBossFloor && floor.Depth < 5);
+            origin, !floor.IsBossFloor && floor.Depth < 5);
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, cell, 1, "cursed_wand"));
-        dungeon.AppendLog(runId, $"_{wand.FormatDisplayNameZh(hero.Belongings.Identification)}_ 的魔力失控了！");
+        dungeon.AppendLog(runId, $"_{wand.FormatDisplayNameZh(hero.Belongings.Identification)}_ 释放了失控的混沌魔力！");
 
         switch (effect)
         {
@@ -169,8 +169,8 @@ public sealed partial class DungeonGameplaySystem
                 dungeon.AppendLog(runId, "你的装备受到了诅咒！");
                 break;
             case CursedEffect.InterFloorTeleport:
-                if (floor.Depth > 1 && !floor.IsLocked) return CursedWandRules.ReturnDepth(floor.Depth, rng);
-                TryTeleportHeroOnCurrentFloor(runId, dungeon, floor, hero, rng, feedback);
+                if (floor.Depth > 1 && !floor.IsLocked) floor.CurseReturnDepth = CursedWandRules.ReturnDepth(floor.Depth, rng);
+                else TryTeleportHeroOnCurrentFloor(runId, dungeon, floor, hero, rng, feedback);
                 break;
             case CursedEffect.SummonMonsters:
                 SummonEnemies(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
@@ -265,8 +265,6 @@ public sealed partial class DungeonGameplaySystem
                 break;
         }
         if (!hero.IsAlive && !dungeon.IsGameOver) FatalDamage(runId, dungeon, "你死于失控的魔法。", hero.Cell, feedback);
-
-        return 0;
 
         List<ActorBuffState>? Buffs(int c) => c == hero.Cell ? hero.Buffs : FindAliveMobAt(floor, c)?.Buffs;
 

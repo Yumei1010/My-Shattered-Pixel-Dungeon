@@ -209,6 +209,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (attacks.Pending && !await attacks.CompleteAsync().ConfigureAwait(false))
                     timeCost = 0f;
 
+                // 武器命中可能在表现回调后才触发。先完成攻击和扣费，再由同一操作切层。
+                if (dungeonModel.CurrentFloor.CurseReturnDepth is { } returnDepth)
+                {
+                    dungeonModel.CurrentFloor.CurseReturnDepth = null;
+                    if (hero.IsAlive && !hero.PendingResurrection && !dungeonModel.CurrentFloor.IsLocked)
+                        floorChanged = TransitionToDepth(scope, context.RunId, returnDepth, false,
+                            dungeonModel, actorModel, simModel, randomModel, feedback, teleport: true).FloorChanged;
+                }
                 WarriorRules.Guard(hero);
                 if (!floorChanged && timeCost > 0f && BuffRules.GetBuff(hero.Buffs, BuffKind.TimeBubble) is { } bubble)
                 {
@@ -290,16 +298,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (hero.PendingPotion is not { } pending || kind != HeroIntentKind.ResolvePotion || intent.ItemId != pending.ItemId)
                 return (false, 0, false, RunReasonCodes.InvalidTarget, "药剂选择已失效或尚未完成。");
             return ChoosePotion(runId, dungeon, floor, hero, rng, pending.DefinitionId, intent, feedback);
-        }
-        if (kind == HeroIntentKind.ZapWand)
-        {
-            int returnDepth = 0;
-            var zap = scope.ExecuteInPlace(() => ExecuteZapWand(runId, dungeon, floor, hero, actors,
-                simulation, rng, intent.ItemId, intent.TargetCell, feedback, out returnDepth));
-            if (returnDepth == 0) return zap;
-            // 施放已结算。没有可用落点时保留本次施法，不能把扣过能量的动作退回为拒绝。
-            var travel = TransitionToDepth(scope, runId, returnDepth, false, dungeon, actors, simulation, randomModel, feedback, teleport: true);
-            return travel.Accepted ? (true, zap.TimeCost, true, null, null) : zap;
         }
         if (kind == HeroIntentKind.UseItem && floor.Depth > 1 && !floor.IsLocked
             && hero.Belongings.FindInBackpack(intent.ItemId)?.DefinitionId == ItemDefinitionId.ScrollPassage
@@ -464,6 +462,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             case HeroIntentKind.ThrowItem:
             case HeroIntentKind.Shoot:
                 return ExecuteProjectile(runId, dungeon, floor, hero, actors, simulation, rng, intent, feedback);
+
+            case HeroIntentKind.ZapWand:
+                return ExecuteZapWand(runId, dungeon, floor, hero, actors, simulation, rng, intent.ItemId, intent.TargetCell, feedback);
 
             case HeroIntentKind.DismissWard:
                 if (!floor.Mobs.TryGetValue(intent.TargetActor, out var ward) || ward.Kind != MobKind.Ward
