@@ -114,8 +114,15 @@ public sealed class HeroBelongingsState
         }
         else
         {
-            // 快捷槽 1 默认绑定水袋
-            if (options.QuickWaterskin) QuickSlots.BindWaterskin(0);
+            var huntress = string.Equals(heroClassId, "huntress", StringComparison.OrdinalIgnoreCase);
+            if (huntress)
+            {
+                var bow = ItemInstance.Create(allocateItemId(), ItemDefinitionId.SpiritBow, 1, 0, true, false);
+                bow.CursedKnown = true;
+                _backpack.Add(bow);
+                QuickSlots.BindItem(0, bow);
+            }
+            if (options.QuickWaterskin) QuickSlots.BindWaterskin(huntress ? 3 : 0);
 
             var starterPotion = new ItemInstance
             {

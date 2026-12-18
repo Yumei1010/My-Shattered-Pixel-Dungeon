@@ -25,6 +25,8 @@ public static partial class ItemDefinitionId
     public const string AssassinsBlade = "assassins_blade";
     public const string Crossbow = "crossbow";
     public const string Katana = "katana";
+    public const string SpiritBow = "spirit_bow";
+    public const string MirrorSword = "mirror_sword";
     public const string Greatsword = "greatsword";
     public const string WarHammer = "war_hammer";
     public const string Glaive = "glaive";

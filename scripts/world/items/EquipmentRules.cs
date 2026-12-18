@@ -46,7 +46,7 @@ public static class EquipmentRules
     {
         EquipmentAugment.None => true,
         EquipmentAugment.Speed or EquipmentAugment.Damage =>
-            def.Upgradable && def.Category is ItemCategory.Weapon or ItemCategory.MissileWeapon,
+            WeaponModifierRules.CanEnchant(def),
         EquipmentAugment.Evasion or EquipmentAugment.Defense => def.Upgradable && def.Category == ItemCategory.Armor,
         _ => false
     };
@@ -197,7 +197,7 @@ public static class EquipmentRules
     /// 投掷武器力量需求比同阶近战武器低 1（T1=9, T2=11），同样按 +1/+3/+6/+10 降阶。
     /// </summary>
     public static int ComputeMissileStrReq(ItemDefinition def, int level) =>
-        ComputeStrReq(def.Tier, level) - 1;
+        def.Category == ItemCategory.SpiritBow ? ComputeStrReq(def, level) : ComputeStrReq(def.Tier, level) - 1;
 
     public static int ComputeMissileMin(ItemDefinition def, int level)
     {

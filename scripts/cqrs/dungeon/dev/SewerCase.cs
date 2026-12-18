@@ -53,8 +53,8 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
     {
         if (Depth is < 1 or > 5 || HeroLevel is < 1 or > 30 || Holder != HeroClassProfiles.GetOrDefault(Holder).Id)
             throw new ArgumentException("Invalid sewer depth, hero level or holder.");
-        if (Placement is not ("before" or "equipped" or "backpack" or "ground") ||
-            Action is not ("wait" or "equip" or "use" or "throw" or "zap" or "move" or "drop" or "none") ||
+        if (Placement is not ("before" or "equipped" or "backpack" or "ground" or "vault_reward") ||
+            Action is not ("wait" or "equip" or "use" or "throw" or "shoot" or "zap" or "move" or "drop" or "none") ||
             Target is < 0 || TargetItem is <= 0 || TargetItem.HasValue && Action != "use" ||
             Terrain is not (null or TerrainType.Empty or TerrainType.Grass or TerrainType.Water))
             throw new ArgumentException("Invalid placement, action, target or terrain.");
@@ -69,7 +69,10 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
             throw new ArgumentException($"Unknown catalog ID: {Id}.");
         if (!ItemCatalog.TryGet(Id, out var def))
             throw new NotSupportedException($"Unimplemented catalog ID: {Id}.");
-        if (Placement == "equipped" && def.Category is not (ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Ring) ||
+        if (Placement == "vault_reward" && (VaultMirrorRules.WeaponReward(Holder) != Id ||
+                Level != 0 || Cursed || Identified.HasValue || Charges.HasValue) ||
+            Action == "shoot" && Id != ItemDefinitionId.SpiritBow ||
+            Placement == "equipped" && def.Category is not (ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Ring) ||
             Quantity is < 1 or > 999 || Quantity > 1 && !def.Stackable ||
             def is { Category: ItemCategory.MissileWeapon, Upgradable: true } && Quantity > ItemInstance.MissileSetSize ||
             Level is < 0 or > 30 || Level != 0 && !def.Upgradable ||

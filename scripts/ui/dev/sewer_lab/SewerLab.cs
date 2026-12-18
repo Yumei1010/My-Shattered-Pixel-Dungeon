@@ -80,6 +80,7 @@ public sealed class SewerLab : Architecture
             "use" => HeroIntent.UseItem(item, plan.TargetItem ?? 0),
             "equip" => HeroIntent.Equip(item),
             "throw" => HeroIntent.Throw(item, target),
+            "shoot" => HeroIntent.Shoot(item, target),
             "zap" => HeroIntent.Zap(item, target),
             "drop" => HeroIntent.Drop(item),
             "wait" => HeroIntent.Wait(),

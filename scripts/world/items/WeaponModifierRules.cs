@@ -5,6 +5,8 @@
  * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.mechanics;
 using MyShatteredPixelDungeon.scripts.world.random;
 
 namespace MyShatteredPixelDungeon.scripts.world.items;
@@ -82,7 +84,17 @@ public static class WeaponModifierRules
     public static string RollUnstable(IRandomStream rng) => UnstablePool[rng.NextInt(UnstablePool.Length)];
     public static bool IsCurse(WeaponModifier? mod) => mod != null && Entries.Any(e => e.Id == mod.Id && e.Grade == GlyphGrade.Curse);
     public static string Prefix(WeaponModifier mod) => Entries.First(e => e.Id == mod.Id).Prefix;
+    public static int ProjectingRange(ItemInstance? source, HeroBelongingsState bag) =>
+        source?.Modifier?.Id == Projecting
+            ? (int)MathF.Floor(4 * WandAndRingRules.ComputeArcanaPowerMultiplier(bag) + 0.5f) : 0;
+
+    // 瞄准预览和实射使用同一穿墙条件，预览只传入可见目标。
+    public static BallisticaFlags ProjectileFlags(int range, int distance, bool occupied, TerrainFlags terrain) =>
+        range > 0 && distance <= range && (occupied || (terrain & (TerrainFlags.Passable | TerrainFlags.Avoid)) != 0)
+            ? BallisticaFlags.StopTarget : BallisticaFlags.Projectile;
+
     public static bool CanEnchant(ItemDefinition def) =>
+        def.Category == ItemCategory.SpiritBow ||
         def.Upgradable && def.Category is ItemCategory.Weapon or ItemCategory.MissileWeapon;
 
     public static bool Valid(ItemDefinition def, WeaponModifier? mod)
@@ -91,7 +103,7 @@ public static class WeaponModifierRules
         if (!CanEnchant(def) || !Entries.Any(e => e.Id == mod.Id)) return false;
         return mod.Id switch
         {
-            Crystal when def.Category == ItemCategory.Weapon => mod.Durability is > 0 and <= 100
+            Crystal when def.Category is ItemCategory.Weapon or ItemCategory.SpiritBow => mod.Durability is > 0 and <= 100
                 && mod.Visual is > 0 && mod.Visual <= mod.Durability && mod.Durability - mod.Visual <= 10.001f,
             Explosive => mod.Visual == 100 && mod.Durability <= 100 && float.IsFinite(mod.Durability)
                 && mod.Durability == MathF.Truncate(mod.Durability),

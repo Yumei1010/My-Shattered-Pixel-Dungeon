@@ -104,7 +104,7 @@ public sealed partial class DungeonGameplaySystem
                 break;
             case Mod.Elastic:
                 RepelAttacker(runId, dungeon, floor, hero, target, actors, simulation,
-                    Round(2 * hit.Power), rng, feedback, collisionDamage: weapon!.Definition.Category != ItemCategory.MissileWeapon);
+                    Round(2 * hit.Power), rng, feedback, collisionDamage: weapon!.Definition.Category is not (ItemCategory.MissileWeapon or ItemCategory.SpiritBow));
                 break;
             case Mod.Pressurized:
                 SprayGeyser(runId, dungeon, floor, hero, target, actors, simulation, rng, feedback,

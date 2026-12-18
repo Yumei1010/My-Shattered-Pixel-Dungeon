@@ -40,6 +40,9 @@ public sealed class ItemInstance
     public float AvailableUsesToId { get; set; }
     public float UsesLeftToId { get; set; }
 
+    public int EffectiveLevel(int heroLevel) =>
+        DefinitionId == ItemDefinitionId.SpiritBow ? SpiritBowRules.Level(heroLevel) : Level;
+
     public bool CanUpgrade => Definition.Upgradable && (Definition.Category != ItemCategory.Seal || Level == 0);
 
     public ItemDefinition Definition => ClassArmor is { } armor
@@ -164,7 +167,7 @@ public sealed class ItemInstance
     public string FormatDisplayNameZh(bool typeIdentified = true) =>
         FormatDisplayNameZh(idTable: null, fallbackTypeIdentified: typeIdentified);
 
-    public string FormatDisplayNameZh(RunIdentificationTable? idTable, bool fallbackTypeIdentified = true)
+    public string FormatDisplayNameZh(RunIdentificationTable? idTable, bool fallbackTypeIdentified = true, int heroLevel = 0)
     {
         var def = Definition;
         var typeKnown = idTable is not null
@@ -190,12 +193,13 @@ public sealed class ItemInstance
             return $"{prefix}{baseName}{levelTag}";
         }
 
-        if (def.Upgradable)
+        if (def.Upgradable || def.Category == ItemCategory.SpiritBow)
         {
+            var level = EffectiveLevel(heroLevel);
             var prefix = !Identified
                 ? ((CursedKnown && Cursed) ? "诅咒" : "未鉴定")
                 : (Cursed ? "诅咒" : string.Empty);
-            var levelTag = Identified && Level > 0 ? $" +{Level}" : string.Empty;
+            var levelTag = Identified && level > 0 ? $" +{level}" : string.Empty;
             var qtyTag = def.Stackable && Quantity > 1 ? $" ×{Quantity}" : string.Empty;
             var glyphPrefix = VisibleGlyph is { } glyph ? ArmorGlyphRules.Prefix(glyph) : string.Empty;
             if (VisibleModifier is { } mod) glyphPrefix = WeaponModifierRules.Prefix(mod);

@@ -736,7 +736,8 @@ public static class RunSaveCodec
                     return FailValidation($"Duplicate ItemId {itemDto.ItemId} detected across Hero belongings and floor ground items.");
                 if (!ItemCatalog.TryGet(itemDto.DefinitionId, out var def))
                     return FailValidation($"Unknown ground item definition id '{itemDto.DefinitionId}' on {floorId}.");
-                if (itemDto.Quantity <= 0 || (!def.Stackable && itemDto.Quantity != 1) || itemDto.Level < 0 || !size.ContainsCell(itemDto.Cell))
+                if (itemDto.Quantity <= 0 || (!def.Stackable && itemDto.Quantity != 1) || itemDto.Level < 0 ||
+                    (def.Category == ItemCategory.SpiritBow && itemDto.Level != 0) || !size.ContainsCell(itemDto.Cell))
                     return FailValidation($"Ground item {itemDto.ItemId} has invalid quantity, level, or cell on {floorId}.");
                 if (!ClassArmorRules.Valid(def.Id, itemDto.ClassArmor))
                     return FailValidation($"Invalid class armor state for ground item {itemDto.ItemId}.");

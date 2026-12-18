@@ -24,7 +24,9 @@ public sealed partial class DungeonGameplaySystem
         var before = plan.Placement is "before" or "equipped";
         ItemInstance PrepareItem(HeroBelongingsState bag, int id)
         {
-            var item = plan.Create(id);
+            var item = plan.Placement == "vault_reward"
+                ? VaultMirrorRules.CreateWeapon(plan.Holder, id, new JavaRandomStream(plan.Seed))
+                : plan.Create(id);
             // 外观类物品按类型合并，不能让已有堆静默覆盖配置的诅咒状态。
             if ((plan.Placement != "ground" || plan.Action == "move") &&
                 bag.Backpack.Any(existing => existing.DefinitionId == item.DefinitionId && item.Definition.UsesAppearanceTable &&
@@ -120,7 +122,7 @@ public sealed partial class DungeonGameplaySystem
             .Where(i => floor.Size.AreAdjacent(i, origin) && Free(i)).ToArray();
         if (cells.Length == 0)
         {
-            if (plan.Terrain.HasValue || plan.Placement == "ground" || plan.Action is "throw" or "zap" or "move")
+            if (plan.Terrain.HasValue || plan.Placement == "ground" || plan.Action is "throw" or "shoot" or "zap" or "move")
                 throw new ArgumentException("No free adjacent target. Specify a cell.");
             return origin;
         }

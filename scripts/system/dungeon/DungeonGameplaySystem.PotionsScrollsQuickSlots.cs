@@ -453,7 +453,7 @@ public sealed partial class DungeonGameplaySystem
                     : (!wasKnown
                         ? hero.Belongings.EnumerateAllOwned().FirstOrDefault(i => i.ItemId != scroll.ItemId && IsRemoveCurseCandidate(i))
                         : null);
-                if (target is null || target.Definition.Category is not (ItemCategory.Weapon or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring))
+                if (target is null || target.Definition.Category is not (ItemCategory.Weapon or ItemCategory.SpiritBow or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring))
                 {
                     if (wasKnown)
                         return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件可祛邪的武器、护甲、法杖或戒指。");
@@ -744,7 +744,7 @@ public sealed partial class DungeonGameplaySystem
             : !item.Identified;
 
     private static bool IsRemoveCurseCandidate(ItemInstance item) =>
-        item.Definition.Category is ItemCategory.Weapon or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring
+        item.Definition.Category is ItemCategory.Weapon or ItemCategory.SpiritBow or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring
         && (item.Cursed || WeaponModifierRules.IsCurse(item.Modifier) || item.Glyph?.Grade == GlyphGrade.Curse || (!item.Identified && !item.CursedKnown));
 
     private static bool CanTransmute(ItemInstance item) =>
@@ -760,7 +760,7 @@ public sealed partial class DungeonGameplaySystem
             ItemCategory.Potion => ItemCatalog.AllPotionIds,
             ItemCategory.Scroll => ItemCatalog.AllScrollIds,
             ItemCategory.MissileWeapon => ItemCatalog.All.Where(d => d.Category == ItemCategory.MissileWeapon && d.Upgradable && d.Tier == def.Tier).Select(d => d.Id).ToList(),
-            ItemCategory.Weapon => ItemCatalog.All.Where(d => d.Category == ItemCategory.Weapon && d.Tier == def.Tier && d.Id != ItemDefinitionId.MagesStaff).Select(d => d.Id).ToList(),
+            ItemCategory.Weapon => ItemCatalog.All.Where(d => d.Category == ItemCategory.Weapon && d.Tier == def.Tier && !d.IsUniqueWeapon).Select(d => d.Id).ToList(),
             _ => [def.Id]
         };
 

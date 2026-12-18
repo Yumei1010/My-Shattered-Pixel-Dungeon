@@ -19,7 +19,8 @@ public enum ItemCategory
     Bag = 14,
     Runestone = 15,
     Stylus = 16,
-    Crown = 17
+    Crown = 17,
+    SpiritBow = 18
 }
 
 /// <summary>

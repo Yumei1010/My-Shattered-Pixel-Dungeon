@@ -343,7 +343,7 @@ public sealed class DungeonModel : AbstractModel
                 continue;
 
             var tempInstance = item.ToItemInstance();
-            var displayName = tempInstance.FormatDisplayNameZh(idTable);
+            var displayName = tempInstance.FormatDisplayNameZh(idTable, heroLevel: Hero.Level);
             var spriteRect = idTable.ResolveSpriteRect(item.DefinitionId);
             knownItems.Add(new GroundItemSnapshot(
                 item.ItemId,
@@ -352,7 +352,7 @@ public sealed class DungeonModel : AbstractModel
                 item.Cell,
                 item.DefinitionId,
                 displayName,
-                item.Identified ? item.Level : 0,
+                item.Identified ? tempInstance.EffectiveLevel(Hero.Level) : 0,
                 item.Identified,
                 spriteRect));
         }
@@ -455,13 +455,13 @@ public sealed class DungeonModel : AbstractModel
         var idTable = belongings.Identification;
         var def = item.Definition;
         var typeKnown = !def.UsesAppearanceTable || idTable.IsTypeIdentified(item.DefinitionId);
-        var effectiveLevel = item.Identified ? item.Level : 0;
+        var effectiveLevel = item.Identified ? item.EffectiveLevel(hero.Level) : 0;
         var knownCursed = (item.Identified || item.CursedKnown || isEquipped) && item.Cursed;
         var spriteRect = idTable.ResolveSpriteRect(item.DefinitionId);
         var descriptionZh = idTable.ResolveDescriptionZh(item.DefinitionId);
         var strReq = def.Category switch
         {
-            ItemCategory.Weapon or ItemCategory.Armor => EquipmentRules.ComputeStrReq(def, effectiveLevel),
+            ItemCategory.Weapon or ItemCategory.SpiritBow or ItemCategory.Armor => EquipmentRules.ComputeStrReq(def, effectiveLevel),
             ItemCategory.MissileWeapon => EquipmentRules.ComputeMissileStrReq(def, effectiveLevel),
             _ => 0
         };
@@ -488,6 +488,15 @@ public sealed class DungeonModel : AbstractModel
             statSummary = item.Identified
                 ? $"护甲减伤 {drMin}–{drMax} · 力量需求 {strReq}"
                 : $"未鉴定（基础减伤 {drMin}–{drMax} · 力量需求 {strReq}）";
+        }
+        else if (def.Category == ItemCategory.SpiritBow)
+        {
+            var (min, max) = SpiritBowRules.Damage(hero.Level, WandAndRingRules.ComputeSharpshootingLevelBonus(belongings));
+            min = EquipmentRules.AugmentedDamage(min, item.Augment);
+            max = EquipmentRules.AugmentedDamage(max, item.Augment);
+            stats = new(def.Tier, min, max,
+                EquipmentRules.ComputeWeaponExcessStrBonusMax(def, effectiveLevel, hero.EffectiveStrength));
+            statSummary = $"远程伤害 {min}–{max} · 力量需求 {strReq} · 无限箭矢";
         }
         else if (def.Category == ItemCategory.MissileWeapon)
         {
@@ -544,7 +553,7 @@ public sealed class DungeonModel : AbstractModel
                              || (def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget);
         var defaultThrow = def.Category == ItemCategory.MissileWeapon
                            || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
-        var throwable = def.Category is ItemCategory.MissileWeapon or ItemCategory.Potion;
+        var throwable = def.Category is ItemCategory.MissileWeapon or ItemCategory.Potion or ItemCategory.SpiritBow;
         var aimFlags = def.Category == ItemCategory.Wand
             ? WandAndRingRules.GetWandCollisionFlags(def.Id, knownCursed)
             : BallisticaFlags.Projectile;
@@ -553,7 +562,7 @@ public sealed class DungeonModel : AbstractModel
         return new ItemSnapshot(
             item.ItemId,
             item.DefinitionId,
-            item.FormatDisplayNameZh(idTable),
+            item.FormatDisplayNameZh(idTable, heroLevel: hero.Level),
             descriptionZh,
             def.Category,
             item.Quantity,
@@ -576,7 +585,8 @@ public sealed class DungeonModel : AbstractModel
             def.Category == ItemCategory.Wand,
             defaultThrow,
             aimFlags,
-            stats, item.Seal, item.VisibleGlyph, item.ContainerId, item.Augment, item.VisibleModifier, item.ClassArmor);
+            stats, item.Seal, item.VisibleGlyph, item.ContainerId, item.Augment, item.VisibleModifier, item.ClassArmor,
+            def.Category == ItemCategory.SpiritBow ? WeaponModifierRules.ProjectingRange(item, belongings) : 0);
     }
 
     private static ImmutableArray<QuickSlotSnapshot> BuildQuickSlotSnapshots(HeroState hero)
@@ -624,7 +634,7 @@ public sealed class DungeonModel : AbstractModel
                     var available = def.Category == ItemCategory.Wand ? (!item.CurChargeKnown || item.CurCharges > 0) : item.Quantity > 0;
                     var isWand = def.Category == ItemCategory.Wand;
                     var requiresAim = isWand
-                                      || def.Category == ItemCategory.MissileWeapon
+                                      || def.Category is ItemCategory.MissileWeapon or ItemCategory.SpiritBow
                                       || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
                     var requiresItemTarget = def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget;
                     var aimFlags = isWand
@@ -636,7 +646,7 @@ public sealed class DungeonModel : AbstractModel
                         QuickSlotBindingKind.Item,
                         item.ItemId,
                         item.DefinitionId,
-                        item.FormatDisplayNameZh(idTable),
+                        item.FormatDisplayNameZh(idTable, heroLevel: hero.Level),
                         badge,
                         available,
                         idTable.ResolveSpriteRect(item.DefinitionId),

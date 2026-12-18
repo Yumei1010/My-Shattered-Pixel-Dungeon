@@ -52,7 +52,7 @@ public static class WeaponEffects
         if (source?.Modifier is not { } modifier || modifier.Id == Projecting) return new(damage);
         source.CursedKnown = true;
         var missile = source.Definition.Category == ItemCategory.MissileWeapon;
-        var level = Math.Max(0, source.Level + (missile ? WandAndRingRules.ComputeSharpshootingLevelBonus(hero.Belongings) : 0));
+        var level = Math.Max(0, source.EffectiveLevel(hero.Level) + (missile ? WandAndRingRules.ComputeSharpshootingLevelBonus(hero.Belongings) : 0));
         var arcana = WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings);
         var id = modifier.Id;
         int spent = 0;

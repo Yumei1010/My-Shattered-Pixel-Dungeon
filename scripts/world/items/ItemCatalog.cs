@@ -41,7 +41,11 @@ public sealed record ItemDefinition(
     bool QuickSlottable = false,
     int StrengthOffset = 0,
     int DefensePerLevel = 0,
-    bool PreventsSurprise = false);
+    bool PreventsSurprise = false)
+{
+    // 武器的 unique 限制金库带出和生成结果，不影响作为转化材料。
+    public bool IsUniqueWeapon => Id is ItemDefinitionId.SpiritBow or ItemDefinitionId.MirrorSword or ItemDefinitionId.MagesStaff;
+}
 
 /// <summary>
 /// 无 Godot 依赖的原版 M3-01 武器、护甲与核心消耗品静态定义目录（含经核对的 items.png 裁切坐标）。
@@ -132,6 +136,8 @@ public static class ItemCatalog
                 ItemCategory.Weapon, false, true, false, 4, new(208, 112, 15, 15), CustomMaxBase: 20, CustomMaxPerLevel: 4),
             new(ItemDefinitionId.Katana, "武士刀", "武士刀", "一把在握柄上方带有巨大金属护手的修长刀刃。",
                 ItemCategory.Weapon, false, true, false, 4, new(224, 112, 15, 16), CustomMaxBase: 20, CustomMaxPerLevel: 5, DefenseBonus: 3),
+            new(ItemDefinitionId.SpiritBow, "灵能弓", "灵能弓", "射出灵能箭，伤害随英雄等级提高。无需弹药。",
+                ItemCategory.SpiritBow, false, false, true, 1, new(0, 144, 16, 16), QuickSlottable: true),
             new(ItemDefinitionId.Greatsword, "巨剑", "巨剑", "这把大剑进行的每次沉重挥舞都能造成大量伤害。",
                 ItemCategory.Weapon, false, true, false, 5, new(0, 128, 16, 16)),
             new(ItemDefinitionId.WarHammer, "战锤", "战锤", "很少有生物能抵挡这铅铁巨块的辗压，但也只有最强壮的冒险家才能有效使用它。",
@@ -336,7 +342,9 @@ public static class ItemCatalog
                 ItemCategory.Seed, true, false, true, 0, new(176, 384, 10, 10), QuickSlottable: true)
         };
 
-        Definitions = list.Concat(DartRules.Definitions).Concat(ClassArmorRules.Definitions).ToDictionary(d => d.Id, StringComparer.Ordinal);
+        // 镜中巨剑继承巨剑的全部战斗属性。+3 和附魔只来自金库奖励。
+        var mirrorSword = list.Single(d => d.Id == ItemDefinitionId.Greatsword) with { Id = ItemDefinitionId.MirrorSword };
+        Definitions = list.Append(mirrorSword).Concat(DartRules.Definitions).Concat(ClassArmorRules.Definitions).ToDictionary(d => d.Id, StringComparer.Ordinal);
     }
 
     public static bool TryGet(string? definitionId, out ItemDefinition definition)

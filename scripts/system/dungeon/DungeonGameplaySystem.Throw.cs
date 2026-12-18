@@ -23,7 +23,7 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 public sealed partial class DungeonGameplaySystem
 {
-    private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteThrowItem(
+    private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteProjectile(
         RunId runId,
         DungeonModel dungeon,
         FloorRuntimeState floor,
@@ -31,14 +31,17 @@ public sealed partial class DungeonGameplaySystem
         ActorModel actors,
         SimulationModel simulation,
         IRandomStream rng,
-        int itemId,
-        int targetCell,
+        HeroIntent intent,
         List<DungeonFeedbackEvent> feedback)
     {
+        var shooting = intent.Kind == HeroIntentKind.Shoot;
+        int itemId = intent.ItemId, targetCell = intent.TargetCell;
         if (!floor.Size.ContainsCell(targetCell))
-            return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择英雄周围或视线内的有效投掷目标。");
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择有效目标。");
 
-        var sourceStack = hero.Belongings.FindOwnedAnywhere(itemId);
+        var sourceStack = shooting ? hero.Belongings.FindInBackpack(itemId) : hero.Belongings.FindOwnedAnywhere(itemId);
+        if (shooting && (sourceStack?.DefinitionId != ItemDefinitionId.SpiritBow || targetCell == hero.Cell))
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择背包中的灵能弓和有效射击目标。");
         if (sourceStack is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "未找到指定的投掷物品。");
 
@@ -48,12 +51,46 @@ public sealed partial class DungeonGameplaySystem
         var isMissile = sourceStack.Definition.Category == ItemCategory.MissileWeapon;
         var isPotion = sourceStack.Definition.Category == ItemCategory.Potion;
         var occupied = BuildOccupiedMobMask(floor);
-        var trace = Ballistica.Cast(floor.Size, floor.Terrain, occupied, hero.Cell, targetCell, BallisticaFlags.Projectile);
-        var hitCell = trace.CollisionPos;
-        if (isMissile && WeaponEffects.Source(hero, sourceStack)?.Modifier?.Id == WeaponModifierRules.Projecting
-            && floor.Size.ChebyshevDistance(hero.Cell, targetCell) <= WeaponEffects.Round(4 * WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings))
-            && (occupied[targetCell] || (floor.GetCachedFlags()[targetCell] & (TerrainFlags.Passable | TerrainFlags.Avoid)) != 0))
-            hitCell = targetCell;
+        var range = isMissile || shooting
+            ? WeaponModifierRules.ProjectingRange(WeaponEffects.Source(hero, sourceStack), hero.Belongings) : 0;
+        var flags = range == 0 ? BallisticaFlags.Projectile : WeaponModifierRules.ProjectileFlags(range,
+            floor.Size.ChebyshevDistance(hero.Cell, targetCell), occupied[targetCell], floor.GetCachedFlags()[targetCell]);
+        var hitCell = Ballistica.Cast(floor.Size, floor.Terrain, occupied, hero.Cell, targetCell, flags).CollisionPos;
+
+        void Launch(string projectileId)
+        {
+            int dx = hitCell % floor.Size.Width - hero.Cell % floor.Size.Width;
+            if (dx != 0) hero.FacingLeft = dx < 0;
+            hero.JustMovedThroughDoor = false;
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, hero.Cell, hitCell, 0, projectileId));
+        }
+
+        // 箭只存在于这一击。弓始终由背包持有，空射也不触发地面交互。
+        if (shooting)
+        {
+            Launch(SpiritBowRules.Arrow);
+            float cost = EquipmentRules.ThrowTime;
+            if (FindAliveMobAt(floor, hitCell) is { } target)
+            {
+                var delay = EquipmentRules.ComputeWeaponDelayFactor(sourceStack.Definition,
+                    sourceStack.EffectiveLevel(hero.Level), hero.EffectiveStrength, sourceStack.Augment);
+                cost = AttackDelay(delay);
+                if (RollMissileHit(runId, dungeon, floor, hero, target, sourceStack, actors, simulation,
+                        null, rng, feedback, false, 0, out _))
+                {
+                    FinishMissileHit(runId, dungeon, floor, hero, target, actors, simulation.Now, rng, feedback);
+                    if (!target.IsAlive && WarriorRules.Momentum(hero, rng)) cost = 0;
+                }
+            }
+            dungeon.TouchMutation(runId);
+            return (true, cost, false, null, null);
+        }
+
+        float AttackDelay(float delay)
+        {
+            var speed = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
+            return MathF.Max(0.20f, delay / MathF.Max(0.25f, speed));
+        }
 
         if (floor.Depth >= 5 && floor.Terrain[hitCell] == TerrainType.Chasm && FindAliveMobAt(floor, hitCell) is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "下方区域尚未开放。");
@@ -77,17 +114,10 @@ public sealed partial class DungeonGameplaySystem
         }
         else if (isMissile)
         {
-            var speed = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
             var delay = EquipmentRules.ComputeMissileDelayFactor(def, thrown.Level, hero.EffectiveStrength, thrown.Augment);
-            throwDelay = MathF.Max(0.20f, delay / MathF.Max(0.25f, speed));
+            throwDelay = AttackDelay(delay);
         }
-        var heroPt = floor.Size.CellToPoint(hero.Cell);
-        var hitPt = floor.Size.CellToPoint(hitCell);
-        if (hitPt.X < heroPt.X) hero.FacingLeft = true;
-        else if (hitPt.X > heroPt.X) hero.FacingLeft = false;
-
-        hero.JustMovedThroughDoor = false;
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, hero.Cell, hitCell, 0, def.Id));
+        Launch(def.Id);
 
         if (floor.Terrain[hitCell] == TerrainType.Chasm && FindAliveMobAt(floor, hitCell) is null)
         {
@@ -278,7 +308,7 @@ public sealed partial class DungeonGameplaySystem
         // 命中判定（距离 1 为 0.5x，距离 >= 2 为 1.5x；融合精准/神射/狂怒之戒与隐形突袭）
         var wasInvisible = BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
         var (attack, effectiveMissileLvl) = MissileAttack(hero, thrown, !returning && floor.Size.AreAdjacent(hero.Cell, targetMob.Cell));
-        var canSurprise = EquipmentRules.CanMissileSurpriseAttack(def, thrown.Level, hero.EffectiveStrength);
+        var canSurprise = EquipmentRules.CanMissileSurpriseAttack(def, thrown.EffectiveLevel(hero.Level), hero.EffectiveStrength);
         var isSurprise = canSurprise && (wasInvisible || targetMob.AiState == MobAiState.Sleeping || !targetMob.SawHeroLastTurn);
         var effectiveMobDef = MobDefense(targetMob);
 
@@ -318,7 +348,9 @@ public sealed partial class DungeonGameplaySystem
 
         if (!outcome.Hit)
         {
-            dungeon.AppendLog(runId, $"{targetMob.NameZh} 闪开了你投出的 _{def.NameZh}_。");
+            dungeon.AppendLog(runId, def.Category == ItemCategory.SpiritBow
+                ? $"{targetMob.NameZh} 闪开了灵能箭。"
+                : $"{targetMob.NameZh} 闪开了你投出的 _{def.NameZh}_。");
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, targetMob.Cell, 0, "闪避"));
             return false;
         }
@@ -419,14 +451,18 @@ public sealed partial class DungeonGameplaySystem
     private static (AttackRoll Roll, int Level) MissileAttack(HeroState hero, ItemInstance missile, bool adjacent)
     {
         var def = missile.Definition;
-        var level = Math.Max(0, missile.Level + WandAndRingRules.ComputeSharpshootingLevelBonus(hero.Belongings));
-        var (min, max) = EquipmentRules.MissileDamage(def, level, hero.EquippedWeapon);
-        var accuracy = EquipmentRules.ComputeMissileAccuracyFactor(def, missile.Level, hero.EffectiveStrength, adjacent)
+        var baseLevel = missile.EffectiveLevel(hero.Level);
+        var sharp = WandAndRingRules.ComputeSharpshootingLevelBonus(hero.Belongings);
+        var level = Math.Max(0, baseLevel + sharp);
+        var (min, max) = def.Category == ItemCategory.SpiritBow
+            ? SpiritBowRules.Damage(hero.Level, sharp)
+            : EquipmentRules.MissileDamage(def, level, hero.EquippedWeapon);
+        var accuracy = EquipmentRules.ComputeMissileAccuracyFactor(def, baseLevel, hero.EffectiveStrength, adjacent)
                        * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings);
         accuracy *= WeaponEffects.Accuracy(hero, missile);
         var attack = new AttackRoll(Math.Max(1, MathF.Floor(hero.AttackSkill * accuracy + 0.5f)), min, max,
             CombatMultiplier(hero.Buffs), Hero: true, SurpriseFloor: def.SurpriseDamageFloorRatio,
-            ExcessStrength: EquipmentRules.ComputeMissileExcessStrBonusMax(def, missile.Level, hero.EffectiveStrength),
+            ExcessStrength: EquipmentRules.ComputeMissileExcessStrBonusMax(def, baseLevel, hero.EffectiveStrength),
             DamageFactor: EquipmentRules.DamageFactor(missile.Augment));
         return (attack, level);
     }

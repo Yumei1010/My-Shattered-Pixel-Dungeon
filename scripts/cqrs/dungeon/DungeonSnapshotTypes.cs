@@ -120,8 +120,11 @@ public sealed record ItemSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ContainerId = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] EquipmentAugment Augment = EquipmentAugment.None,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WeaponModifier? Modifier = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ClassArmorState? ClassArmor = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ClassArmorState? ClassArmor = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ProjectingRange = 0)
 {
+    [JsonIgnore]
+    public bool CanShoot => Category == ItemCategory.SpiritBow;
     [JsonIgnore]
     public bool CanTip => DefinitionId == ItemDefinitionId.Dart;
     [JsonIgnore]

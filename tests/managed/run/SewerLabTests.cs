@@ -154,7 +154,7 @@ public sealed class SewerLabTests
     [InlineData(5)]
     public async Task A_AllMappedItemsRoundTrip(int depth)
     {
-        Assert.Equal(145, ItemCatalog.All.Count);
+        Assert.Equal(147, ItemCatalog.All.Count);
         foreach (var def in ItemCatalog.All.OrderBy(d => d.Id))
         {
             var result = await Replay(new(Seed, depth, Id: def.Id, Placement: "ground"));
@@ -196,6 +196,24 @@ public sealed class SewerLabTests
         await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(plan with { Level = 2 }));
     }
 
+    [Theory]
+    [InlineData("huntress", ItemDefinitionId.SpiritBow, "shoot", 4)]
+    [InlineData("duelist", ItemDefinitionId.MirrorSword, "equip", 3)]
+    public async Task MirrorWeaponReward(string holder, string id, string action, int level)
+    {
+        var plan = new SewerCase(456, 1, holder, 20, id, "vault_reward", Action: action);
+        var result = await Replay(plan);
+        var hero = result.Snapshot.Hero;
+        Assert.True(result.Action!.TimeConsumed);
+        var reward = action == "shoot" ? hero.Backpack.Single(i => i.ItemId == result.Item) : hero.EquippedWeapon!;
+        Assert.Equal(result.Item, reward.ItemId);
+        Assert.Equal(level, reward.Level);
+        Assert.True(reward.Identified);
+        Assert.Equal(WeaponModifierRules.Chilling, reward.Modifier?.Id);
+        await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(plan with { Holder = "warrior" }));
+        await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(plan with { Level = 3 }));
+    }
+
     [Fact]
     public async Task B_RejectBeforeSave()
     {
@@ -204,7 +222,7 @@ public sealed class SewerLabTests
         var prior = Cases();
         var plan = new SewerCase(Seed, 1);
         Assert.Throws<JsonException>(() => SewerCase.Parse("""{"seed":1,"depth":1,"garbage":2}"""));
-        await Assert.ThrowsAsync<NotSupportedException>(() => SewerLab.ReplayAsync(plan with { Id = "spirit_bow" }));
+        await Assert.ThrowsAsync<NotSupportedException>(() => SewerLab.ReplayAsync(plan with { Id = "cloak_of_shadows" }));
         foreach (var bad in new[] { plan with { Depth = 6 }, plan with { Holder = "unknown" },
             plan with { HeroLevel = 31 }, plan with { Id = "missing" }, plan with { Id = "armor_plate", Quantity = 2 },
             plan with { Id = "wand_magic_missile", Charges = 99 }, plan with { Terrain = TerrainType.Exit } })

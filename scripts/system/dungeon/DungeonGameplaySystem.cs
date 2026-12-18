@@ -415,7 +415,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 return ExecuteDropItem(runId, dungeon, floor, hero, intent.ItemId, intent.Quantity, feedback);
 
             case HeroIntentKind.ThrowItem:
-                return ExecuteThrowItem(runId, dungeon, floor, hero, actors, simulation, rng, intent.ItemId, intent.TargetCell, feedback);
+            case HeroIntentKind.Shoot:
+                return ExecuteProjectile(runId, dungeon, floor, hero, actors, simulation, rng, intent, feedback);
 
             case HeroIntentKind.ZapWand:
                 return ExecuteZapWand(runId, dungeon, floor, hero, actors, simulation, rng, intent.ItemId, intent.TargetCell, feedback);
@@ -1308,9 +1309,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (item.DefinitionId == ItemDefinitionId.StoneOfEnchantment)
         {
             var target = hero.Belongings.FindOwnedAnywhere(targetItemId);
-            if (target == null || !target.Definition.Upgradable
-                || (target.Definition.Category != ItemCategory.Armor && !WeaponModifierRules.CanEnchant(target.Definition)))
-                return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择可升级的武器或护甲。");
+            if (target == null || !(WeaponModifierRules.CanEnchant(target.Definition)
+                || target.Definition is { Category: ItemCategory.Armor, Upgradable: true }))
+                return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择可附魔的武器或护甲。");
             if (!hero.Belongings.TryConsumeOneFromBackpack(itemId, out _))
                 return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中找不到附魔符石。");
             if (target.Definition.Category == ItemCategory.Armor)
