@@ -628,7 +628,11 @@ public partial class DungeonPage : Control
         if (targetCell == snap.Hero.Cell)
         {
             CancelAutoWalk();
-            TriggerStairsOrWait();
+            // 瞄准时点自己只取消。普通点击才尝试踩踏，等待键与楼梯按钮仍各自独立。
+            if (!snap.KnownPlants.IsDefaultOrEmpty && snap.KnownPlants.Any(p => p.Cell == targetCell))
+                DispatchHeroIntent(HeroIntent.MoveTo(targetCell));
+            else
+                TriggerStairsOrWait();
             return;
         }
 

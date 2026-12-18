@@ -208,10 +208,14 @@ public partial class DungeonPage
                     : (captured.Level > 0 ? new Color(0.56f, 0.96f, 0.62f, 1f) : SpdUiAtlas.BodyWhite);
 
                 var slotTag = captured.BoundQuickSlot >= 0 ? $" [槽{captured.BoundQuickSlot + 1}]" : string.Empty;
-                var extraBtnText = captured.CanShoot ? "扔出" : captured.Category == ItemCategory.Potion
-                    ? (captured.DefaultThrowAction ? "饮用" : "投掷")
-                    : null;
-                Action? extraAction = captured.CanShoot || captured.Category == ItemCategory.Potion
+                var extraBtnText = captured.Category switch
+                {
+                    ItemCategory.Seed => "种植",
+                    ItemCategory.Potion => captured.DefaultThrowAction ? "饮用" : "投掷",
+                    _ when captured.CanShoot => "扔出",
+                    _ => null
+                };
+                Action? extraAction = extraBtnText != null
                     ? () =>
                     {
                         modal.Close();

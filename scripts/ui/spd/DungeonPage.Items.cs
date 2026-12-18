@@ -136,6 +136,8 @@ public partial class DungeonPage
             yield return new("Shoot", "射击", () => EnterBowAimingMode(item), true);
         else if (item.IsWand)
             yield return new("Zap", "施放", () => EnterWandAimingMode(item), true);
+        else if (item.Category == ItemCategory.Seed)
+            yield return new("Plant", "种植", () => DispatchHeroIntent(HeroIntent.UseItem(id)));
         else if (item.Category is ItemCategory.Food or ItemCategory.Potion or ItemCategory.Scroll)
         {
             string caption = item.Category switch { ItemCategory.Food => "食用", ItemCategory.Potion => "饮用", _ => "阅读" };
