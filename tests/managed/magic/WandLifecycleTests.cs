@@ -10,6 +10,7 @@ using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.plants;
 using MyShatteredPixelDungeon.scripts.world.random;
 using MyShatteredPixelDungeon.Tests.items;
 using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
@@ -53,6 +54,62 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         }
         Floor.SetTerrain(Hero.Cell + 5, TerrainType.Wall);
         return Hero.Cell + 3;
+    }
+
+    [Theory]
+    [InlineData(WandMagicMissile)]
+    [InlineData(WandFrost)]
+    [InlineData(WandLivingEarth)]
+    [InlineData(WandCorruption)]
+    public async Task EmptyImpactPressesOnlyTheCollisionCell(string id)
+    {
+        int aim = Lane();
+        int impact = aim + 1;
+        foreach (var cell in new[] { aim, impact })
+            Floor.Plants[cell] = new() { Cell = cell, Kind = PlantKind.Starflower };
+        var wand = Wand(id);
+        int charges = wand.CurCharges;
+        await Act(HeroIntent.Zap(wand.ItemId, aim));
+        Assert.False(Floor.Plants.ContainsKey(impact));
+        Assert.True(Floor.Plants.ContainsKey(aim));
+        Assert.Equal(charges - 1, wand.CurCharges);
+        Assert.Equal(1, Time);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GuardianOccupiesAndPressesItsLandingCell(bool occupied)
+    {
+        int aim = Lane();
+        int impact = aim + 1;
+        int landing = occupied ? aim : impact;
+        var enemy = At(occupied ? impact : impact + Floor.Size.Width);
+        enemy.AiState = MobAiState.Hunting;
+        Floor.Plants[landing] = new() { Cell = landing, Kind = PlantKind.Starflower };
+        Hero.Buffs.Add(new ActorBuffState { Kind = BuffKind.RockArmor, Remaining = 8 });
+        await Act(HeroIntent.Zap(Wand(WandLivingEarth).ItemId, aim));
+        var guardian = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.EarthGuardian);
+        Assert.Equal(landing, guardian.Cell);
+        Assert.False(Floor.Plants.ContainsKey(landing));
+        Assert.True(BuffRules.HasBuff(guardian.Buffs, BuffKind.Bless));
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.RockArmor));
+        await Resume();
+        Assert.True(BuffRules.HasBuff(Floor.Mobs[guardian.ActorId].Buffs, BuffKind.Bless));
+    }
+
+    [Fact]
+    public async Task FullWandRejectsBankedFraction()
+    {
+        var wand = Wand(WandFrost);
+        await Resume();
+        var path = new AtomicFileRunSaveStore(_dir).GetPrimaryPath(SaveFormatConstants.DefaultSlotId);
+        var doc = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
+        var item = doc["dungeon"]!["hero"]!["backpack"]!.AsArray().Single(i => (int)i!["itemId"]! == wand.ItemId)!;
+        item["partialCharge"] = .99f;
+        Assert.Equal(SaveErrorCode.ValidationFailed, RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).ErrorCode);
+        item["curCharges"] = wand.MaxCharges - 1;
+        Assert.True(RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).Success);
     }
 
     [Theory]
