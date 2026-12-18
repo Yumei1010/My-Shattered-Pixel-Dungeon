@@ -47,6 +47,12 @@ public sealed partial class DungeonGameplaySystem
 
         var occupied = BuildOccupiedMobMask(floor);
         var flags = WandAndRingRules.GetWandCollisionFlags(castId, wand.CursedZap);
+        if (!wand.CursedZap && castId == ItemDefinitionId.WandWarding)
+        {
+            if (!HasWardEnergy(floor, hero) && FindAliveMobAt(floor, targetCell)?.Summon is not { Tier: >= 4 })
+                return (false, 0, false, RunReasonCodes.InvalidTarget, "哨卫能量已用尽。");
+            if (!floor.Visibility.IsVisible(targetCell)) flags = BallisticaFlags.Projectile;
+        }
         var bolt = Ballistica.Cast(floor.Size, floor.Terrain, occupied, hero.Cell, targetCell, flags);
 
         if (bolt.CollisionPos == hero.Cell)
@@ -121,6 +127,15 @@ public sealed partial class DungeonGameplaySystem
                 break;
             case ItemDefinitionId.WandFireblast:
                 ZapFireblast(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, chargesUsed, rng, feedback);
+                break;
+            case ItemDefinitionId.WandRegrowth:
+                ZapRegrowth(runId, dungeon, floor, hero, actors, simulation, wand, bolt, effectiveLvl, chargesUsed, rng, feedback);
+                break;
+            case ItemDefinitionId.WandWarding:
+                ZapWard(runId, dungeon, floor, hero, actors, simulation, bolt, effectiveLvl, rng, feedback);
+                break;
+            case ItemDefinitionId.WandLivingEarth:
+                ZapEarth(runId, dungeon, floor, hero, actors, simulation, bolt.CollisionPos, effectiveLvl, rng, feedback);
                 break;
             case ItemDefinitionId.WandCorruption:
             case ItemDefinitionId.WandTransfusion:
@@ -567,7 +582,7 @@ public sealed partial class DungeonGameplaySystem
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, MobState mob,
         ActorModel actors, SimulationModel simulation, int dmg, string wandNameZh, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
-        if (mob.Kind == MobKind.Sheep) return;
+        if (mob.Kind is MobKind.Sheep or MobKind.Lotus) return;
         if (mob.Kind == MobKind.RatKing)
         {
             dungeon.AppendLog(runId, "鼠王敏捷地躲开了魔法攻击，毫发无损！");
@@ -575,7 +590,7 @@ public sealed partial class DungeonGameplaySystem
         }
         if (mob.IsHiddenMimic)
             RevealHiddenMimic(runId, dungeon, floor, hero, mob, feedback);
-        if (mob.IsPassiveNpc)
+        if (mob.IsPassiveNpc && mob.Summon == null)
         {
             mob.IsPassiveNpc = false;
             mob.AiState = MobAiState.Hunting;

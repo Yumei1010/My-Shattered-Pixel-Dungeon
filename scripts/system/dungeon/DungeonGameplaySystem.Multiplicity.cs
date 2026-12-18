@@ -150,7 +150,8 @@ public sealed partial class DungeonGameplaySystem
         var result = CombatRules.RollAttack(rng,
             new AttackRoll(attacker.AttackSkill, attacker.DamageMin, attacker.DamageMax, CombatMultiplier(attacker.Buffs)),
             image.Kind == MobKind.MirrorImage ? new DefenseRoll(evasion, image.IsPrismatic ? hero.ArmorDrMax : 0)
-                : new DefenseRoll(image.DefenseSkill, image.DrMax));
+                : new DefenseRoll(image.DefenseSkill, image.DrMax, CombatMultiplier(image.Buffs),
+                    DrMin: image.Kind == MobKind.EarthGuardian ? image.Summon!.Level : 0));
         if (result.Hit)
         {
             image.TakeDamage(result.Damage, attack: true);

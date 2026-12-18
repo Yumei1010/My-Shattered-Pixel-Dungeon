@@ -4,6 +4,7 @@ using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.Tests.items;
 using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
@@ -15,7 +16,8 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
     public static TheoryData<string> Wands => new()
     {
         WandMagicMissile, WandFrost, WandLightning, WandDisintegration,
-        WandFireblast, WandBlastWave, WandPrismaticLight, WandCorrosion, WandTransfusion, WandCorruption
+        WandFireblast, WandBlastWave, WandPrismaticLight, WandCorrosion, WandTransfusion, WandCorruption,
+        WandLivingEarth, WandWarding, WandRegrowth
     };
 
     private ItemInstance Wand(string id, int level = 0, bool known = false, bool cursed = false)
@@ -55,7 +57,7 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         int target = Lane();
         var wand = Wand(id, 2);
         var starting = id == WandMagicMissile ? 5 : 4;
-        int cost = id == WandFireblast ? 2 : 1;
+        int cost = id is WandFireblast or WandRegrowth ? 2 : 1;
         Assert.Equal(starting, wand.CurCharges);
         await Act(HeroIntent.Zap(wand.ItemId, target));
         Assert.Equal(1, Time);
@@ -242,6 +244,115 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         await Act(HeroIntent.Zap(wand.ItemId, ally.Cell));
         Assert.Single(ally.Buffs, b => b.Kind == BuffKind.Corruption);
         await Resume();
+    }
+
+    [Fact]
+    public async Task WardRefusesOverBudgetAndFiresOnlyAtReachableEnemies()
+    {
+        int cell = Lane() - 2;
+        var wand = Wand(WandWarding, known: true);
+        await Act(HeroIntent.Zap(wand.ItemId, cell));
+        await Act(HeroIntent.Zap(wand.ItemId, cell));
+        var ward = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Ward);
+        Assert.Equal(new WandSummon(0, 2), ward.Summon);
+        wand.CurCharges = 1;
+        await Act(HeroIntent.Zap(wand.ItemId, cell + 1));
+        await Act(HeroIntent.Zap(wand.ItemId, cell));
+        await Act(HeroIntent.MoveTo(cell));
+        Assert.Equal((2f, 1), (Time, wand.CurCharges));
+        var enemy = At(cell + 2);
+        Floor.SetTerrain(cell + 1, TerrainType.Wall);
+        await Act(HeroIntent.Wait());
+        Assert.Equal(200, enemy.Hp);
+        Floor.SetTerrain(cell + 1, TerrainType.Empty);
+        await Act(HeroIntent.Wait());
+        Assert.InRange(enemy.Hp, 192, 198);
+        Assert.Equal(1, ward.Summon!.Shots);
+        await Resume();
+        Assert.Equal(ward.Summon, Floor.Mobs[ward.ActorId].Summon);
+        await Act(HeroIntent.Wait());
+        await Act(HeroIntent.Wait());
+        Assert.False(Floor.Mobs.ContainsKey(ward.ActorId));
+        await Act(HeroIntent.Zap(wand.ItemId, cell));
+        Assert.Equal(1, Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Ward).Summon!.Tier);
+    }
+
+    [Theory]
+    [InlineData(4, 35, 9)]
+    [InlineData(5, 54, 12)]
+    [InlineData(6, 84, 16)]
+    public async Task SentriesRepairAtCapacityAndRejectInvalidSavedTier(int tier, int health, int repair)
+    {
+        int cell = Lane();
+        var wand = Wand(WandWarding, tier - 2);
+        for (int i = 0; i < tier; i++) await Act(HeroIntent.Zap(wand.ItemId, cell));
+        var ward = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Ward);
+        Assert.Equal((tier, health, health), (ward.Summon!.Tier, ward.Hp, ward.MaxHp));
+        ward.Hp = 2;
+        wand.CurCharges = 1;
+        await Act(HeroIntent.Zap(wand.ItemId, cell));
+        Assert.Equal(2 + repair, ward.Hp);
+        await Resume();
+        Assert.Equal((tier, ward.Hp), (Floor.Mobs[ward.ActorId].Summon!.Tier, Floor.Mobs[ward.ActorId].Hp));
+        var path = new AtomicFileRunSaveStore(_dir).GetPrimaryPath(SaveFormatConstants.DefaultSlotId);
+        var doc = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
+        var saved = doc["dungeon"]!["floors"]![0]!["mobs"]!.AsArray().Single(m => (string?)m!["kindId"] == "ward")!;
+        saved["summon"]!["tier"] = 7;
+        Assert.Equal(SaveErrorCode.ValidationFailed, RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).ErrorCode);
+    }
+
+    [Fact]
+    public async Task EarthArmorBecomesOneGuardianAndReturnsOnLosingTarget()
+    {
+        var enemy = At(Lane());
+        var wand = Wand(WandLivingEarth);
+        await Act(HeroIntent.Zap(wand.ItemId, enemy.Cell));
+        var rock = BuffRules.GetBuff(Hero.Buffs, BuffKind.RockArmor)!;
+        Assert.Equal(200 - enemy.Hp, rock.Remaining);
+        await Resume();
+        enemy = Floor.Mobs[enemy.ActorId];
+        await Act(HeroIntent.Zap(wand.ItemId, enemy.Cell));
+        var guardian = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.EarthGuardian);
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.RockArmor));
+        Assert.InRange(guardian.Hp, 8, 12);
+        guardian.Hp = 3;
+        await Act(HeroIntent.Zap(Wand(WandLivingEarth, 2).ItemId, guardian.Cell));
+        Assert.Equal((2, 32), (guardian.Summon!.Level, guardian.MaxHp));
+        Assert.InRange(guardian.Hp, 7, 13);
+        await Resume();
+        Floor.Mobs[enemy.ActorId].Cell = Floor.Size.PointToCell(2, 2);
+        await Act(HeroIntent.Wait());
+        Assert.False(Floor.Mobs.ContainsKey(guardian.ActorId));
+        Assert.Equal(guardian.Hp, BuffRules.GetBuff(Hero.Buffs, BuffKind.RockArmor)!.Remaining);
+        await Resume();
+    }
+
+    [Fact]
+    public async Task RegrowthPreservesLotusRootsAndChargesThroughImbuementAndDrop()
+    {
+        var cell = Lane();
+        var enemy = At(cell - 1);
+        var wand = Wand(WandRegrowth, 5);
+        await Act(HeroIntent.Zap(wand.ItemId, cell));
+        Assert.Equal((4, new RegrowthUsage(3)), (wand.CurCharges, wand.Regrowth));
+        var lotus = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Lotus);
+        Assert.Equal((cell, 40), (lotus.Cell, lotus.MaxHp));
+        Assert.InRange(BuffRules.GetBuff(enemy.Buffs, BuffKind.Roots)!.Remaining, 11, 12);
+        Assert.Contains(TerrainType.HighGrass, Floor.Terrain);
+        await Resume();
+        Assert.Equal(lotus.Hp, Floor.Mobs[lotus.ActorId].Hp);
+        var staff = Give(MagesStaff);
+        await Act(HeroIntent.Imbue(staff.ItemId, wand.ItemId));
+        Assert.Equal(wand.Regrowth, staff.Regrowth);
+        await Act(HeroIntent.Drop(staff.ItemId));
+        await Resume();
+        Assert.Equal(wand.Regrowth, Assert.Single(Floor.Items, i => i.ItemId == staff.ItemId).Regrowth);
+        Assert.True(Floor.Mobs[lotus.ActorId].Hp < lotus.Hp);
+        Assert.Equal(22, RegrowthUsage.Limit(1, 0));
+        var over = new RegrowthUsage(21).Spend(3, 22);
+        Assert.Equal(new RegrowthUsage(22, 2), over);
+        Assert.Equal(.6f, over.FurrowedChance(22));
+        Assert.Equal(new RegrowthUsage(23, 0), over.Spend(1, 24));
     }
 
     private MobState At(int cell, int index = 0)

@@ -506,7 +506,7 @@ public sealed class HeroBelongingsState
             staff.Cursed = staff.CursedKnown = true;
         }
         staff.Level = (int)level;
-        staff.SetImbuement(wand.DefinitionId, charges, wand.PartialCharge);
+        staff.SetImbuement(wand.DefinitionId, charges, wand.PartialCharge, wand.Regrowth);
         Consume(wand, 1, false);
         return true;
     }

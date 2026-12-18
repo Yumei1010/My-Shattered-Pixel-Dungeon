@@ -18,7 +18,7 @@ public static class ArmorGlyphEffects
         AttackRoll attack, DefenseRoll defense, Func<int, int>? attackProc = null,
         int depth = 1, float now = 0f, Action<int>? repel = null, Action<string>? curse = null)
     {
-        if (hero.ActiveGlyphArmor?.Glyph == null && hero.RootArmor == 0)
+        if (hero.ActiveGlyphArmor?.Glyph == null && hero.RootArmor == 0 && !BuffRules.HasBuff(hero.Buffs, BuffKind.RockArmor))
             return CombatRules.RollAttack(rng, attack, defense, attackProc: attackProc);
 
         // 磐岩仅在命中判定中令闪避为零。减伤仍使用装备、力量和状态修正后的闪避。
@@ -46,7 +46,15 @@ public static class ArmorGlyphEffects
         var damage = ApplyGlyph(rng, hero, attacker, attack, defense, raw, repel);
         var block = RootBlock(hero.RootArmor, damage, depth);
         hero.RootArmor = Math.Max(0, hero.RootArmor - block);
-        return damage - block;
+        damage -= block;
+        if (damage > 0 && BuffRules.GetBuff(hero.Buffs, BuffKind.RockArmor) is { } rocks)
+        {
+            int absorb = Math.Min((int)rocks.Remaining, (damage + 1) / 2);
+            damage -= absorb;
+            rocks.Remaining -= absorb;
+            if (rocks.IsExpired) hero.Buffs.Remove(rocks);
+        }
+        return damage;
     }
 
     // 最后一次仍按楼层上限抵挡，随后移除剩余根甲。

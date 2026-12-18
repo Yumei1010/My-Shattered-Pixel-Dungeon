@@ -487,6 +487,7 @@ public static class BuffRules
                 return new BuffTickResult(buff.Kind, 0, heal, false, buff.IsExpired);
             }
             case BuffKind.MagicalSleep:
+            case BuffKind.RockArmor:
             case BuffKind.Doom:
             case BuffKind.Enthralled:
             case BuffKind.PrismaticGuard:
@@ -563,6 +564,7 @@ public static class BuffRules
         BuffKind.ChallengeArena => "challenge_arena",
         BuffKind.Vulnerable => "vulnerable",
         BuffKind.Hex => "hex",
+        BuffKind.RockArmor => "rock_armor",
         BuffKind.Doom => "doom",
         BuffKind.Barrier => "barrier",
         BuffKind.Weakness => "weakness",
@@ -628,6 +630,7 @@ public static class BuffRules
             case "challenge_arena": kind = BuffKind.ChallengeArena; return true;
             case "vulnerable": kind = BuffKind.Vulnerable; return true;
             case "hex": kind = BuffKind.Hex; return true;
+            case "rock_armor": kind = BuffKind.RockArmor; return true;
             case "doom": kind = BuffKind.Doom; return true;
             case "barrier": kind = BuffKind.Barrier; return true;
             case "weakness": kind = BuffKind.Weakness; return true;

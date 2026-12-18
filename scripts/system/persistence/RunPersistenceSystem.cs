@@ -375,6 +375,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     {
                         ActorId = m.ActorId.Value,
                         PotCell = m.PotCell,
+                        Summon = m.Summon,
                         KindId = RunSaveCodec.ToMobKindId(m.Kind),
                         NameZh = m.NameZh,
                         Cell = m.Cell,
@@ -439,6 +440,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         PartialCharge = it.PartialCharge,
                         CurChargeKnown = it.CurChargeKnown,
                         ImbuedWandId = it.ImbuedWandId,
+                        Regrowth = it.Regrowth,
                         ClassArmor = it.ClassArmor,
                         Bonuses = it.Bonuses,
                         Seal = it.Seal,
@@ -605,6 +607,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         PartialCharge = item.PartialCharge,
         CurChargeKnown = item.CurChargeKnown,
         ImbuedWandId = item.ImbuedWandId,
+        Regrowth = item.Regrowth,
         ClassArmor = item.ClassArmor,
         Bonuses = item.Bonuses,
         Seal = item.Seal,

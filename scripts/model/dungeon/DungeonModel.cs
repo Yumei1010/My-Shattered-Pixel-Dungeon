@@ -284,7 +284,7 @@ public sealed class DungeonModel : AbstractModel
                 mob.IsEnraged,
                 mob.PumpedUp,
                 mob.IsHiddenMimic,
-                mob.IsPassiveNpc || mob.IsHeroAlly));
+                mob.IsPassiveNpc || mob.IsHeroAlly, mob.Summon?.Tier ?? 0));
         }
 
         var knownTraps = ImmutableArray.CreateBuilder<TrapSnapshot>();

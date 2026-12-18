@@ -583,6 +583,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         // 1. 目标格有存活怪物 -> 若为伪装拟态怪则触碰惊醒反击，否则近战攻击！
         var targetMob = FindAliveMobAt(floor, targetCell);
+        if (targetMob?.StationarySummon == true)
+            return (false, 0, false, RunReasonCodes.InvalidTarget, "这里已有固定的召唤物。");
         if (targetMob?.Kind == MobKind.Sheep)
         {
             if (!floor.Size.AreAdjacent(hero.Cell, targetCell))
@@ -1609,7 +1611,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var markedMobs = floor.Mobs.Values.Where(m => BuffRules.HasBuff(m.Buffs, BuffKind.Aggression)).ToArray();
         bool Sees(MobState observer, int cell)
         {
-            var range = BuffRules.HasBuff(observer.Buffs, BuffKind.Blindness) ? 1 : observer.Kind == MobKind.Bee ? 4 : CombatRules.DefaultHeroViewDistance;
+            var range = BuffRules.HasBuff(observer.Buffs, BuffKind.Blindness) ? 1 : observer.Kind == MobKind.Bee ? 4
+                : observer.Kind == MobKind.Ward ? observer.Summon!.WardSight : CombatRules.DefaultHeroViewDistance;
             if (ChebyshevDistance(floor.Size, observer.Cell, cell) > range) return false;
             if (blocking is null || terrainVersion != floor.TerrainCacheVersion)
             {
@@ -2054,6 +2057,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             else
                 Hit();
         }
+
+        if (mob.Summon != null)
+            return RunSummon(runId, dungeon, floor, hero, mob, actors, simulation, sees, rng, feedback);
 
         // 伪装中的拟态怪与待机中的活体雕像保持静止，直到被英雄触碰或攻击才苏醒。
         if (mob.Kind == MobKind.Sheep || mob.IsHiddenMimic || (mob.Kind == MobKind.Statue && mob.IsPassiveNpc))
@@ -2532,7 +2538,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         MobState mob, ActorModel actors, SimulationModel simulation, int power, IRandomStream rng,
         List<DungeonFeedbackEvent> feedback, int toward, bool collisionDamage, bool closeDoor)
     {
-        if (mob.Kind is MobKind.Sheep or MobKind.RatKing || BuffRules.HasBuff(mob.Buffs, BuffKind.Roots)) return;
+        if (mob.StationarySummon || mob.Kind is MobKind.Sheep or MobKind.RatKing || BuffRules.HasBuff(mob.Buffs, BuffKind.Roots)) return;
         int origin = mob.Cell;
         var (landing, distance, collision) = Knockback(floor, hero, origin, toward, mob.IsBoss ? (power + 1) / 2 : power);
         if (distance <= 0) return;
@@ -2764,7 +2770,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             if (!mob.IsAlive)
                 continue;
-            actors.RegisterActor(runId, mob.ActorId, now, delay: 1.0f, ActorPriorities.Mob, dungeon.AllocateRegistrationOrder(runId));
+            actors.RegisterActor(runId, mob.ActorId, now, delay: 1.0f, SummonPriority(mob.Kind), dungeon.AllocateRegistrationOrder(runId));
         }
 
         simulation.SetClockAndActor(runId, now, hero.ActorId, SimulationPhase.AwaitingInput);
@@ -2776,14 +2782,23 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     private static System.Collections.Immutable.ImmutableArray<bool> ComputeHeroFov(
         FloorRuntimeState floor, HeroState hero, int cell)
     {
-        if (BuffRules.HasBuff(hero.Buffs, BuffKind.MagicalSight))
-            return ShadowCaster.CastShadow(floor.Size, cell, new bool[floor.Size.Length], 12);
+        bool magicalSight = BuffRules.HasBuff(hero.Buffs, BuffKind.MagicalSight);
         var flags = TerrainRules.BuildFlagMap(floor.Size, floor.Terrain);
         var losBlocking = TerrainRules.BuildLosBlockingMask(flags);
         var viewDist = floor.Generation?.Feeling == SewerFeeling.Dark ? 5 : CombatRules.DefaultHeroViewDistance;
         if (BuffRules.HasBuff(hero.Buffs, BuffKind.Light)) viewDist = Math.Max(6, viewDist);
         if (BuffRules.HasBuff(hero.Buffs, BuffKind.Blindness)) viewDist = 1;
-        return ShadowCaster.CastShadow(floor.Size, cell, losBlocking, viewDist);
+        var view = magicalSight ? ShadowCaster.CastShadow(floor.Size, cell, new bool[floor.Size.Length], 12)
+            : ShadowCaster.CastShadow(floor.Size, cell, losBlocking, viewDist);
+        bool[]? combined = null;
+        foreach (var summon in floor.Mobs.Values.Where(m => m.IsAlive && m.StationarySummon))
+        {
+            combined ??= view.ToArray();
+            var visible = ShadowCaster.CastShadow(floor.Size, summon.Cell, losBlocking,
+                summon.Kind == MobKind.Lotus ? 1 : summon.Summon!.WardSight);
+            for (int c = 0; c < visible.Length; c++) combined[c] |= visible[c];
+        }
+        return combined == null ? view : [.. combined];
     }
 
     private static bool[] BuildHeroPassableMask(FloorRuntimeState floor, int targetCell, bool levitating)

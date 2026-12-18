@@ -551,6 +551,7 @@ public sealed partial class DungeonGameplaySystem
                 {
                     target.MaxCharges = WandAndRingRules.ComputeWandMaxCharges(target.Definition, target.Level);
                     target.CurCharges = Math.Min(target.MaxCharges, target.CurCharges);
+                    target.Regrowth = null;
                     target.PartialCharge = 0;
                     target.UsesLeftToId = target.Identified ? 0 : WandAndRingRules.WandUsesToIdentify;
                     target.AvailableUsesToId = target.UsesLeftToId / 2;

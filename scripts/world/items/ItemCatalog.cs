@@ -201,6 +201,12 @@ public static class ItemCatalog
                 ItemCategory.Wand, false, true, false, 0, new(0, 208, 14, 14), InitialCharges: 3, QuickSlottable: true),
             new(ItemDefinitionId.WandFireblast, "焰浪法杖", "焰浪法杖", "依据剩余充能一次性倾泻 1–3 格魔力喷射扇形烈焰，点燃路径并造成致残或麻痹。",
                 ItemCategory.Wand, false, true, false, 0, new(16, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
+            new(ItemDefinitionId.WandLivingEarth, "灵壤法杖", "灵壤法杖", "击中敌人时积累岩甲，岩甲足够时唤出大地守卫。再次命中可为守卫治疗。",
+                ItemCategory.Wand, false, true, false, 0, new(112, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
+            new(ItemDefinitionId.WandWarding, "哨卫法杖", "哨卫法杖", "在目标位置放置哨卫。对已有哨卫施放可升级或维修，所有哨卫共享能量上限。",
+                ItemCategory.Wand, false, true, false, 0, new(160, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
+            new(ItemDefinitionId.WandRegrowth, "再生法杖", "再生法杖", "在扇形区域内生长草木并缠绕目标。三充能时可召出黄金莲，过度使用会使土壤贫瘠。",
+                ItemCategory.Wand, false, true, false, 0, new(176, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
             new(ItemDefinitionId.WandCorruption, "腐化法杖", "腐化法杖", "削弱敌人，或令虚弱的敌人转而为你战斗。",
                 ItemCategory.Wand, false, true, false, 0, new(144, 208, 14, 14), InitialCharges: 2, QuickSlottable: true),
             new(ItemDefinitionId.WandTransfusion, "注魂法杖", "注魂法杖", "魅惑敌人并获得屏障，对亡灵造成伤害。消耗生命治疗友军或受魅惑的敌人，多余治疗转为屏障。",
@@ -452,7 +458,8 @@ public static class ItemCatalog
 
     public static IReadOnlyList<string> TransmutableWandIds { get; } =
     [
-        .. AllWandIds, ItemDefinitionId.WandCorrosion, ItemDefinitionId.WandTransfusion, ItemDefinitionId.WandCorruption
+        .. AllWandIds, ItemDefinitionId.WandCorrosion, ItemDefinitionId.WandTransfusion, ItemDefinitionId.WandCorruption,
+        ItemDefinitionId.WandLivingEarth, ItemDefinitionId.WandWarding, ItemDefinitionId.WandRegrowth
     ];
 
     public static IReadOnlyList<string> AllSeedIds { get; } =

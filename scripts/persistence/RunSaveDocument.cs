@@ -89,6 +89,8 @@ public sealed record ItemInstanceSaveDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ImbuedWandId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RegrowthUsage? Regrowth { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ClassArmorState? ClassArmor { get; init; }
     public SealLink? Seal { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -189,6 +191,8 @@ public sealed record MobSaveDto
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int? PotCell { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WandSummon? Summon { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int RootArmor { get; init; }
     public int ActorId { get; init; }
@@ -249,6 +253,8 @@ public sealed record GroundItemSaveDto
     public bool CurChargeKnown { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ImbuedWandId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RegrowthUsage? Regrowth { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ClassArmorState? ClassArmor { get; init; }
     public SealLink? Seal { get; init; }

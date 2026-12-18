@@ -244,3 +244,5 @@ R1 [同格物品与火冻结算](../scripts/system/dungeon/DungeonGameplaySystem
 [法师魔杖](../scripts/world/items/HeroBelongingsState.cs)、[注魔交互](../scripts/ui/spd/DungeonPage.Items.cs)与[镜像奖励](../scripts/world/items/VaultMirrorRules.cs)依据同版本 items/weapon/melee/MagesStaff、actors/hero/HeroClass、actors/mobs/npcs/VaultMirror 和 items/scrolls/ScrollOfTransmutation。镜像奖励调用空构造，初始魔杖调用带魔弹法杖的构造。
 
 [注魂与腐化](../scripts/system/dungeon/DungeonGameplaySystem.SoulWands.cs)依据同版本 items/wands/{WandOfTransfusion,WandOfCorruption}、actors/buffs/{Barrier,Charm,Corruption,AllyBuff,AscensionChallenge} 和 actors/Char。
+
+[哨卫与大地守卫](../scripts/system/dungeon/DungeonGameplaySystem.WandSummons.cs)、[再生与黄金莲](../scripts/system/dungeon/DungeonGameplaySystem.WandRegrowth.cs)和[实体显示](../scripts/ui/spd/SpdDungeonCanvas.cs)依据同版本 items/wands/{WandOfLivingEarth,WandOfWarding,WandOfRegrowth}、levels/Level、plants/Plant、items/weapon/missiles/darts/TippedDart 和 sprites/{WardSprite,EarthGuardianSprite,LotusSprite}。复用项目已有的 assets/shattered/sprites/{guardian,wards,lotus}.png。

@@ -32,7 +32,7 @@ public sealed partial class DungeonGameplaySystem
             }
             return;
         }
-        if (mob.Kind is MobKind.RatKing or MobKind.Sheep) return;
+        if (mob.Kind is MobKind.RatKing or MobKind.Sheep or MobKind.Lotus) return;
         if (id == ItemDefinitionId.WandCorruption)
         {
             Corrupt(runId, dungeon, floor, hero, mob, level, rng, feedback);

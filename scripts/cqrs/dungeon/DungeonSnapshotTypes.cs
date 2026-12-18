@@ -302,7 +302,8 @@ public sealed record MobSnapshot(
     bool IsEnraged = false,
     int PumpedUp = 0,
     bool IsHiddenMimic = false,
-    bool IsPassiveNpc = false)
+    bool IsPassiveNpc = false,
+    int WardTier = 0)
 {
     public bool Equals(MobSnapshot? other)
     {
@@ -321,6 +322,7 @@ public sealed record MobSnapshot(
                && PumpedUp == other.PumpedUp
                && IsHiddenMimic == other.IsHiddenMimic
                && IsPassiveNpc == other.IsPassiveNpc
+               && WardTier == other.WardTier
                && (Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : Buffs.AsSpan())
                   .SequenceEqual(other.Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : other.Buffs.AsSpan());
     }

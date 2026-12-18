@@ -186,6 +186,28 @@ public sealed class HeroState
     public string? PrimaryMissileDefinitionId => Belongings.FindFirstInBackpackByCategory(ItemCategory.MissileWeapon)?.DefinitionId;
 }
 
+public sealed record WandSummon(int Level, int Tier = 0, int Shots = 0)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int WardHealth => Tier switch { 4 => 35, 5 => 54, 6 => 84, _ => 1 };
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int WardSight => 3 + Tier;
+    public static int GuardianThreshold(int level) => 8 + 4 * level;
+    public bool ValidFor(MobKind kind, int maxHp, bool alive)
+    {
+        if (Level is < 0 or > 1000000) return false;
+        if (kind == MobKind.Ward)
+            return Tier is >= 1 and <= 6 && Shots >= 0 && (Tier > 3 ? Shots == 0 : Shots < 2 * Tier - 1 || !alive)
+                && maxHp == WardHealth;
+        return Tier == 0 && Shots == 0 && kind switch
+        {
+            MobKind.EarthGuardian => maxHp == 2 * GuardianThreshold(Level),
+            MobKind.Lotus => maxHp == 25 + 3 * Level,
+            _ => false
+        };
+    }
+}
+
 public sealed class MobState
 {
     public required ActorId ActorId { get; init; }
@@ -222,7 +244,7 @@ public sealed class MobState
     // 分裂、改写最大生命和死亡移除不经过伤害结算。
     public int TakeDamage(int amount, bool attack = false)
     {
-        if (amount <= 0 || Kind == MobKind.Sheep) return 0;
+        if (amount <= 0 || Kind is MobKind.Sheep or MobKind.Lotus) return 0;
         if (attack && BuffRules.HasBuff(Buffs, BuffKind.Vulnerable)) amount = (int)(amount * 1.33f + .5f);
         if (BuffRules.HasBuff(Buffs, BuffKind.Doom)) amount = (int)(amount * 1.67f);
         if (BuffRules.GetBuff(Buffs, BuffKind.Barrier) is { } barrier)
@@ -253,12 +275,14 @@ public sealed class MobState
     private bool _isPassiveNpc;
     public bool IsPassiveNpc
     {
-        get => Kind is MobKind.MirrorImage or MobKind.Sheep || _isPassiveNpc;
+        get => Kind is MobKind.MirrorImage or MobKind.Sheep or MobKind.Ward or MobKind.Lotus or MobKind.EarthGuardian || _isPassiveNpc;
         set => _isPassiveNpc = value;
     }
     public MobAiState AiState { get; set; } = MobAiState.Sleeping;
     // null 表示失去目标，-1 表示碎罐在英雄手中。
     public int? PotCell { get; set; }
+    public WandSummon? Summon { get; internal set; }
+    public bool StationarySummon => Kind is MobKind.Ward or MobKind.Lotus;
     public int TargetCell { get; set; } = -1;
     public bool SawHeroLastTurn { get; set; }
     public float NextBuffTickTime { get; set; } = 1.0f;
@@ -267,7 +291,7 @@ public sealed class MobState
     public List<ItemInstance> LootItems { get; } = [];
     public bool IsAlive => Hp > 0;
     public bool IsPrismatic { get; internal set; }
-    public bool IsHeroAlly => Kind == MobKind.MirrorImage || BuffRules.HasBuff(Buffs, BuffKind.Enthralled) || BuffRules.HasBuff(Buffs, BuffKind.Corruption);
+    public bool IsHeroAlly => Kind is MobKind.MirrorImage or MobKind.Ward or MobKind.EarthGuardian || BuffRules.HasBuff(Buffs, BuffKind.Enthralled) || BuffRules.HasBuff(Buffs, BuffKind.Corruption);
     public bool IsEnraged => Kind == MobKind.Goo && Hp * 2 <= MaxHp;
 
     public static MobState Create(ActorId actorId, MobKind kind, int cell, int depth = 1) => kind switch
@@ -425,6 +449,13 @@ public sealed class MobState
             ExpReward = 0,
             MaxExpLevel = 29
         },
+        MobKind.Ward or MobKind.Lotus or MobKind.EarthGuardian => new()
+        {
+            ActorId = actorId, Kind = kind, Cell = cell,
+            NameZh = kind switch { MobKind.Ward => "哨卫", MobKind.Lotus => "黄金莲", _ => "大地守卫" },
+            IsPassiveNpc = true, AiState = MobAiState.Hunting, Flying = kind == MobKind.Ward,
+            Hp = 1, MaxHp = 1
+        },
         MobKind.Bee => new()
         {
             ActorId = actorId, Kind = kind, NameZh = "金色蜜蜂", Cell = cell, Flying = true,
@@ -501,6 +532,7 @@ public sealed class GroundItemState
     public float PartialCharge { get; set; }
     public bool CurChargeKnown { get; set; }
     public string? ImbuedWandId { get; set; }
+    public RegrowthUsage? Regrowth { get; set; }
     public ClassArmorState? ClassArmor { get; set; }
     public EquipmentBonuses Bonuses { get; set; }
     public SealLink? Seal { get; set; }
@@ -537,6 +569,7 @@ public sealed class GroundItemState
             PartialCharge = PartialCharge,
             CurChargeKnown = CurChargeKnown,
             ImbuedWandId = ImbuedWandId,
+            Regrowth = Regrowth,
             ClassArmor = ClassArmor,
             Bonuses = Bonuses,
             Seal = Seal,
@@ -570,6 +603,7 @@ public sealed class GroundItemState
         PartialCharge = item.PartialCharge,
         CurChargeKnown = item.CurChargeKnown,
         ImbuedWandId = item.ImbuedWandId,
+        Regrowth = item.Regrowth,
         ClassArmor = item.ClassArmor,
         Bonuses = item.Bonuses,
         Seal = item.Seal,

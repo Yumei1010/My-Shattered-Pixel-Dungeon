@@ -42,6 +42,9 @@ public sealed partial class SpdDungeonCanvas : Control
     private Texture2D _mimicSheet = null!;
     private Texture2D _wraithSheet = null!;
     private Texture2D _statueSheet = null!;
+    private Texture2D _wardSheet = null!;
+    private Texture2D _lotusSheet = null!;
+    private Texture2D _guardianSheet = null!;
     private Texture2D _beeSheet = null!;
     private Texture2D _sheepSheet = null!;
     private Texture2D _ratKingSheet = null!;
@@ -136,6 +139,9 @@ public sealed partial class SpdDungeonCanvas : Control
         _mimicSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "mimic.png");
         _wraithSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "wraith.png");
         _statueSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "statue.png");
+        _wardSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "wards.png");
+        _guardianSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "guardian.png");
+        _lotusSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "lotus.png");
         _beeSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "bee.png");
         _sheepSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "sheep.png");
         _ratKingSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "ratking.png");
@@ -866,6 +872,9 @@ public sealed partial class SpdDungeonCanvas : Control
             MobKind.Mimic => (_mimicSheet, 16, 16),
             MobKind.Wraith => (_wraithSheet, 14, 15),
             MobKind.Statue => (_statueSheet, 12, 15),
+            MobKind.EarthGuardian => (_guardianSheet, 12, 15),
+            MobKind.Lotus => (_lotusSheet, 19, 16),
+            MobKind.Ward => (_wardSheet, 9, 10),
             MobKind.Bee => (_beeSheet, 16, 16),
             MobKind.Sheep => (_sheepSheet, 16, 15),
             MobKind.RatKing => (_ratKingSheet, 16, 17),
@@ -873,7 +882,9 @@ public sealed partial class SpdDungeonCanvas : Control
         };
 
         int frameIdx;
-        if (mob.Kind == MobKind.Bee)
+        if (mob.Kind is MobKind.Lotus or MobKind.Ward) frameIdx = 0;
+        else if (mob.Kind == MobKind.EarthGuardian) frameIdx = (int)(_animClock * 2) % 7 >= 5 ? 1 : 0;
+        else if (mob.Kind == MobKind.Bee)
         {
             ReadOnlySpan<int> idle = [0, 1, 1, 0, 2, 2];
             frameIdx = idle[((int)(_animClock * 12f) + mob.ActorId.Value) % idle.Length];
@@ -943,7 +954,14 @@ public sealed partial class SpdDungeonCanvas : Control
             frameIdx = idleTick;
         }
 
-        var src = new Rect2(frameIdx * fw, 0, fw, fh);
+        int x = frameIdx * fw;
+        if (mob.Kind == MobKind.Ward)
+            (x, fw, fh) = mob.WardTier switch
+            {
+                2 => (10, 11, 12), 3 => (22, 15, 16), 4 => (38, 6, 13),
+                5 => (45, 6, 15), 6 => (52, 8, 15), _ => (0, 9, 10)
+            };
+        var src = new Rect2(x, 0, fw, fh);
         var scaleBoost = mob.Kind == MobKind.Goo && mob.PumpedUp > 0
             ? 1.0f + 0.08f * mob.PumpedUp + 0.05f * MathF.Sin(_animClock * 16f)
             : 1.0f;

@@ -74,6 +74,8 @@ public static class WandAndRingRules
 
     public static int ComputeWandChargesPerCast(string definitionId, int curCharges)
     {
+        if (definitionId == ItemDefinitionId.WandRegrowth)
+            return Math.Clamp((int)Math.Ceiling(curCharges * .3f), 1, 3);
         if (string.Equals(definitionId, ItemDefinitionId.WandFireblast, StringComparison.Ordinal))
             return Math.Clamp((int)Math.Ceiling(Math.Max(1, curCharges) / 3.0), 1, 3);
         return 1;
@@ -86,8 +88,9 @@ public static class WandAndRingRules
 
         return definitionId switch
         {
-            ItemDefinitionId.WandDisintegration or ItemDefinitionId.WandFireblast => BallisticaFlags.WontStop,
+            ItemDefinitionId.WandDisintegration or ItemDefinitionId.WandFireblast or ItemDefinitionId.WandRegrowth => BallisticaFlags.WontStop,
             ItemDefinitionId.WandBlastWave or ItemDefinitionId.WandTransfusion => BallisticaFlags.Projectile,
+            ItemDefinitionId.WandWarding => BallisticaFlags.StopTarget,
             ItemDefinitionId.WandCorrosion => BallisticaFlags.StopTarget | BallisticaFlags.StopSolid,
             _ => BallisticaFlags.MagicBolt
         };
@@ -98,6 +101,10 @@ public static class WandAndRingRules
 
     public static string EffectSummaryZh(string id, int level, int charges)
     {
+        if (id == ItemDefinitionId.WandWarding)
+            return $"提供 {2 + level} 点哨卫能量 · 攻击 {2 + level}–{8 + 4 * level}";
+        if (id == ItemDefinitionId.WandLivingEarth)
+            return $"伤害 4–{6 + 2 * level} · 召唤需要 {8 + 4 * level} 点岩甲";
         if (id == ItemDefinitionId.WandCorruption)
             return $"腐化强度 {3 + level / 3f:0.##} · 削弱 {6 + 3 * level} 回合";
         if (id == ItemDefinitionId.WandTransfusion)
@@ -108,6 +115,7 @@ public static class WandAndRingRules
             return $"酸雾量 {cloud.Volume} · 初始腐蚀伤害 {cloud.Strength}";
         }
         var cost = ComputeWandChargesPerCast(id, charges);
+        if (id == ItemDefinitionId.WandRegrowth) return $"消耗 {cost} 次充能 · 缠绕 {4 * cost} 回合";
         var (min, max) = ComputeWandDamageRange(id, level, cost);
         return cost == 1 ? $"伤害 {min}–{max}" : $"消耗 {cost} 次充能 · 伤害 {min}–{max}";
     }
@@ -131,6 +139,8 @@ public static class WandAndRingRules
                 2 => (2 * (1 + lvl), 2 * (4 + 2 * lvl)),
                 _ => (3 * (1 + lvl), 3 * (6 + 2 * lvl))
             },
+            ItemDefinitionId.WandLivingEarth => (4, 6 + 2 * lvl),
+            ItemDefinitionId.WandWarding => (2 + lvl, 8 + 4 * lvl),
             ItemDefinitionId.WandTransfusion => (3 + lvl, 6 + 2 * lvl),
             ItemDefinitionId.WandFrost => (2 + lvl, 8 + 5 * lvl),
             ItemDefinitionId.WandLightning => (5 + lvl, 10 + 5 * lvl),

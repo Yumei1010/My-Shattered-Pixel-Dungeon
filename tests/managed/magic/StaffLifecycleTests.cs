@@ -49,7 +49,7 @@ public sealed class StaffLifecycleTests : EquipmentCommandFixture
         var cell = Hero.Cell + 1;
         Floor.SetTerrain(cell, TerrainType.Empty);
         await Act(HeroIntent.Zap(restored.ItemId, cell));
-        int cost = id == WandFireblast ? 2 : 1;
+        int cost = id is WandFireblast or WandRegrowth ? 2 : 1;
         Assert.Equal((1f, 4 - cost), (Time, restored.CurCharges));
         var gain = 1 / (10 + 40 * Math.Pow(.75, restored.MaxCharges - restored.CurCharges));
         Assert.Equal(.25 + gain, restored.PartialCharge, 6);

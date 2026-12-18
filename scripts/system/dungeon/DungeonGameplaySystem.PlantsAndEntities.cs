@@ -34,7 +34,7 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 /// </summary>
 public sealed partial class DungeonGameplaySystem
 {
-    // 主动种植、投掷和跨层落物只负责放置。站在落点的角色要再次压格才会触发。
+    // 黄金莲范围内的植株立即作用于落点角色，其余等待再次压格。
     private void LandSeed(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         ActorModel actors, SimulationModel simulation, ItemInstance seed, PlantKind kind, int cell,
         IRandomStream rng, List<DungeonFeedbackEvent> feedback)
@@ -53,7 +53,7 @@ public sealed partial class DungeonGameplaySystem
         if (terrain is TerrainType.HighGrass or TerrainType.FurrowedGrass or TerrainType.Empty
             or TerrainType.EmptyDeco or TerrainType.Embers)
             floor.SetTerrain(cell, TerrainType.Grass);
-        floor.Plants.Add(cell, new PlantRuntimeState { Cell = cell, Kind = kind });
+        PlantWithLotus(runId, dungeon, floor, hero, actors, simulation, cell, kind, rng, feedback);
         dungeon.AppendLog(runId, $"种下了一株 _{PlantCatalog.GetNameZh(kind)}_。");
     }
 
@@ -65,8 +65,9 @@ public sealed partial class DungeonGameplaySystem
         if (plant.Kind == PlantKind.Rotberry)
             PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
                 ItemDefinitionId.SeedRotberry, 1, 0, true, false), cell);
-        else
-            rng.NextFloat(); // Plant.wither 在莲花保种概率为零时仍抽一次。
+        else if (rng.NextFloat() < SeedPreservation(floor, cell) && plant.Kind is not (PlantKind.Dewcatcher or PlantKind.Seedpod))
+            PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
+                PlantCatalog.ToSeedDefinitionId(plant.Kind), 1, 0, true, false), cell);
         return plant;
     }
 

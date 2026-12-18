@@ -363,7 +363,7 @@ public static class RunSaveCodec
             if (!TryValidateBuff(bDto, out var buff, out var bErr))
                 return FailValidation($"Invalid Hero buff: {bErr}");
             if (buff!.Kind is BuffKind.Barrier or BuffKind.Hex or BuffKind.Vulnerable or BuffKind.Doom or BuffKind.SheepLife or BuffKind.Corruption or BuffKind.Adrenaline or BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok
-                || (buff.Kind is BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
+                || (buff.Kind is BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
                     && heroBuffs.Any(b => b.Kind == buff.Kind)))
                 return FailValidation("Invalid hero weapon effect.");
             if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
@@ -659,7 +659,7 @@ public static class RunSaveCodec
                 {
                     if (!TryValidateBuff(bDto, out var buff, out var bErr))
                         return FailValidation($"Mob {mobId} invalid buff: {bErr}");
-                    if (buff!.Kind is BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
+                    if (buff!.Kind is BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
                         || (buff.Kind == BuffKind.Corruption && (mobDto.IsBoss || mobDto.IsPassiveNpc
                             || mobDto.ExpReward != 0 || mobBuffs.Any(b => b.Kind == buff.Kind))))
                         return FailValidation("Invalid mob weapon effect.");
@@ -702,6 +702,7 @@ public static class RunSaveCodec
                 {
                     ActorId = mobId,
                     PotCell = mobDto.PotCell,
+                    Summon = mobDto.Summon,
                     Kind = mobKind,
                     NameZh = string.IsNullOrWhiteSpace(mobDto.NameZh) ? MobState.Create(mobId, mobKind, mobDto.Cell, floorId.Depth).NameZh : mobDto.NameZh,
                     Cell = mobDto.Cell,
@@ -739,6 +740,13 @@ public static class RunSaveCodec
                         || mobDto.MaxHp != 1 || mobDto.Hp != 1 || mobDto.ExpReward != 0 || lootItems.Count != 0
                         || mobBuffs.Count != 1 || mobDto.AttackSkill != 0 || mobDto.Flying))
                     return FailValidation("Invalid summoned sheep.");
+                if ((mobKind is MobKind.Ward or MobKind.Lotus or MobKind.EarthGuardian) != (mobDto.Summon != null)
+                    || mobDto.Summon is { } summon && (!summon.ValidFor(mobKind, mobDto.MaxHp, mobRuntime.IsAlive)
+                        || mobDto.Flying != (mobKind == MobKind.Ward) || !mobDto.IsPassiveNpc || mobDto.IsHiddenMimic
+                        || mobDto.IsBoss || mobDto.ExpReward != 0 || lootItems.Count != 0
+                        || mobKind == MobKind.EarthGuardian && mobRuntime.IsAlive &&
+                           floorState.Mobs.Values.Any(m => m.IsAlive && m.Kind == mobKind)))
+                    return FailValidation("Invalid summoned wand actor.");
                 mobRuntime.StuckMissiles.AddRange(stuckMissiles);
                 mobRuntime.LootItems.AddRange(lootItems);
                 floorState.Mobs[mobId] = mobRuntime;
@@ -822,7 +830,7 @@ public static class RunSaveCodec
                 if (!ValidIdentification(def, itemDto.AvailableUsesToId) || !ValidateSeal(def, itemDto.Level, itemDto.Seal, glyph, seenItemIds, ref maxItemId))
                     return FailValidation("Invalid ground armor or seal identity.");
                 if (!TryValidateMagicFields(def, itemDto.Level, itemDto.CurCharges, itemDto.MaxCharges, itemDto.PartialCharge, itemDto.UsesLeftToId,
-                    itemDto.ImbuedWandId, itemDto.Bonuses, itemDto.CurChargeKnown, out var magicErr))
+                    itemDto.ImbuedWandId, itemDto.Regrowth, itemDto.Bonuses, itemDto.CurChargeKnown, out var magicErr))
                     return FailValidation($"Ground item {itemDto.ItemId} on {floorId} invalid magic state: {magicErr}");
 
                 maxItemId = Math.Max(maxItemId, itemDto.ItemId);
@@ -848,6 +856,7 @@ public static class RunSaveCodec
                     PartialCharge = itemDto.PartialCharge,
                     CurChargeKnown = itemDto.CurChargeKnown,
                     ImbuedWandId = itemDto.ImbuedWandId,
+                    Regrowth = itemDto.Regrowth,
                     ClassArmor = itemDto.ClassArmor,
                     Bonuses = itemDto.Bonuses,
                     Seal = itemDto.Seal,
@@ -1013,6 +1022,9 @@ public static class RunSaveCodec
         MobKind.Statue => "statue",
         MobKind.RatKing => "rat_king",
         MobKind.MirrorImage => "mirror_image",
+        MobKind.Ward => "ward",
+        MobKind.Lotus => "lotus",
+        MobKind.EarthGuardian => "earth_guardian",
         MobKind.Bee => "bee",
         MobKind.Sheep => "sheep",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported MobKind.")
@@ -1033,6 +1045,9 @@ public static class RunSaveCodec
             case "wraith": kind = MobKind.Wraith; return true;
             case "statue": kind = MobKind.Statue; return true;
             case "rat_king": kind = MobKind.RatKing; return true;
+            case "ward": kind = MobKind.Ward; return true;
+            case "lotus": kind = MobKind.Lotus; return true;
+            case "earth_guardian": kind = MobKind.EarthGuardian; return true;
             case "bee": kind = MobKind.Bee; return true;
             case "sheep": kind = MobKind.Sheep; return true;
             case "mirror_image": kind = MobKind.MirrorImage; return true;
@@ -1237,6 +1252,7 @@ public static class RunSaveCodec
         float partialCharge,
         float usesLeftToId,
         string? imbuedWandId,
+        RegrowthUsage? regrowth,
         EquipmentBonuses bonuses,
         bool curChargeKnown,
         out string error)
@@ -1253,6 +1269,12 @@ public static class RunSaveCodec
             || def.Category == ItemCategory.Wand && usesLeftToId > WandAndRingRules.WandUsesToIdentify)
         {
             error = $"Invalid UsesLeftToId '{usesLeftToId}' for '{def.Id}'.";
+            return false;
+        }
+        if (regrowth != null && ((imbuedWandId ?? def.Id) != ItemDefinitionId.WandRegrowth ||
+            regrowth.Used < 0 || regrowth.Excess < 0 || regrowth.Used < 22 && regrowth.Excess != 0))
+        {
+            error = "Invalid regrowth charge counters.";
             return false;
         }
         if (imbuedWandId != null)
@@ -1440,7 +1462,7 @@ public static class RunSaveCodec
             return false;
         }
         if (!TryValidateMagicFields(def, dto.Level, dto.CurCharges, dto.MaxCharges, dto.PartialCharge, dto.UsesLeftToId,
-            dto.ImbuedWandId, dto.Bonuses, dto.CurChargeKnown, out error))
+            dto.ImbuedWandId, dto.Regrowth, dto.Bonuses, dto.CurChargeKnown, out error))
         {
             return false;
         }
@@ -1465,6 +1487,7 @@ public static class RunSaveCodec
             PartialCharge = dto.PartialCharge,
             CurChargeKnown = dto.CurChargeKnown,
             ImbuedWandId = dto.ImbuedWandId,
+            Regrowth = dto.Regrowth,
             ClassArmor = dto.ClassArmor,
             Bonuses = dto.Bonuses,
             Seal = dto.Seal,
@@ -1516,6 +1539,7 @@ public static class RunSaveCodec
             && (kind != BuffKind.SheepLife && dto.Remaining != MathF.Truncate(dto.Remaining) || dto.FlatPerTick != 0 || dto.PercentPerTick != 0 || dto.Acted
                 || dto.Remaining > (kind switch
                 {
+                    BuffKind.Roots => 12,
                     BuffKind.WellFed => HeroHungerState.StarvingThreshold,
                     BuffKind.Barkskin => int.MaxValue / 4,
                     BuffKind.MagicImmune => 20,
@@ -1545,6 +1569,12 @@ public static class RunSaveCodec
             return false;
         }
 
+        if (kind == BuffKind.RockArmor && (dto.FlatPerTick > 1000000 || dto.Remaining != MathF.Truncate(dto.Remaining)
+            || dto.Remaining > 2 * WandSummon.GuardianThreshold(dto.FlatPerTick) || dto.PercentPerTick != 0 || dto.Acted))
+        {
+            error = "Invalid rock armor.";
+            return false;
+        }
         if (kind is BuffKind.Vulnerable or BuffKind.Hex or BuffKind.Doom or BuffKind.Barrier &&
             (dto.Remaining != MathF.Truncate(dto.Remaining) || dto.Remaining > int.MaxValue / 4 ||
              kind == BuffKind.Doom && dto.Remaining != 1 || dto.FlatPerTick != 0 || dto.Acted ||

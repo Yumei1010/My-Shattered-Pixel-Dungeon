@@ -38,12 +38,14 @@ public sealed class ItemInstance
     public bool CurChargeKnown { get; set; }
     // 注入的法杖不再独立持有 ID，充能、升级和快捷槽都跟随武器。
     public string? ImbuedWandId { get; internal set; }
+    public RegrowthUsage? Regrowth { get; internal set; }
     public string? CastWandId => ImbuedWandId ?? (Definition.Category == ItemCategory.Wand ? DefinitionId : null);
     public bool CursedZap => Cursed || ImbuedWandId != null && WeaponModifierRules.IsCurse(Modifier);
 
-    internal void SetImbuement(string id, int charges, float partial = 0)
+    internal void SetImbuement(string id, int charges, float partial = 0, RegrowthUsage? growth = null)
     {
         ImbuedWandId = id;
+        Regrowth = growth;
         CurChargeKnown = true;
         CurCharges = charges;
         PartialCharge = partial;
@@ -308,6 +310,7 @@ public sealed class ItemInstance
         PartialCharge = PartialCharge,
         CurChargeKnown = CurChargeKnown,
         ImbuedWandId = ImbuedWandId,
+        Regrowth = Regrowth,
         ClassArmor = ClassArmor,
         Bonuses = Bonuses,
         Seal = Seal,
