@@ -558,9 +558,9 @@ public sealed class DungeonModel : AbstractModel
         };
         var requiresTarget = def.Id is ItemDefinitionId.StoneOfAugmentation or ItemDefinitionId.StoneOfEnchantment or ItemDefinitionId.Stylus
                              || (def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget);
-        var defaultThrow = def.Category == ItemCategory.MissileWeapon || FoodRules.DefaultThrow(def.Id)
+        var defaultThrow = def.Category is ItemCategory.MissileWeapon or ItemCategory.Seed || FoodRules.DefaultThrow(def.Id)
                            || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
-        var throwable = def.Category is ItemCategory.MissileWeapon or ItemCategory.Potion or ItemCategory.SpiritBow
+        var throwable = def.Category is ItemCategory.MissileWeapon or ItemCategory.Potion or ItemCategory.SpiritBow or ItemCategory.Seed
                         || FoodRules.Shatters(def.Id);
         var aimFlags = def.Category == ItemCategory.Wand
             ? WandAndRingRules.GetWandCollisionFlags(def.Id, knownCursed)
@@ -642,7 +642,7 @@ public sealed class DungeonModel : AbstractModel
                     var available = def.Category == ItemCategory.Wand ? (!item.CurChargeKnown || item.CurCharges > 0) : item.Quantity > 0;
                     var isWand = def.Category == ItemCategory.Wand;
                     var requiresAim = isWand || FoodRules.DefaultThrow(def.Id)
-                                      || def.Category is ItemCategory.MissileWeapon or ItemCategory.SpiritBow
+                                      || def.Category is ItemCategory.MissileWeapon or ItemCategory.SpiritBow or ItemCategory.Seed
                                       || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
                     var requiresItemTarget = def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget;
                     var aimFlags = isWand
@@ -732,6 +732,8 @@ public sealed class DungeonModel : AbstractModel
             var turns = (int)MathF.Ceiling(b.Remaining);
             var desc = b.Kind switch
             {
+                BuffKind.Sungrass => $"停留在原地时持续治疗，还能恢复 {turns} 点生命。",
+                BuffKind.TimeBubble => $"时间暂停，剩余 {b.Remaining:0.##} 回合，已延迟 {b.DelayedPresses?.Count ?? 0} 次踩踏。",
                 BuffKind.WellFed => $"饥饿暂停，每 18 回合额外恢复 1 点生命，剩余 {turns} 回合。",
                 BuffKind.Barkskin => $"额外抵挡 0 到 {turns} 点物理伤害，每回合上限减少 1。",
                 BuffKind.Roots => $"无法移动，仍可攻击和使用物品，剩余 {turns} 回合。",

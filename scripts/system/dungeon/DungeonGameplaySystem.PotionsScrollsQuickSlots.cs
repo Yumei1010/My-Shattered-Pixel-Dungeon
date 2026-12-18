@@ -289,7 +289,7 @@ public sealed partial class DungeonGameplaySystem
                     if (floor.Terrain[n] is TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass)
                         floor.SetTerrain(n, TerrainType.Embers);
                     if (floor.Terrain[n] == TerrainType.Water) continue;
-                    BurnGroundItems(runId, dungeon, floor, n);
+                    BurnGroundItems(runId, dungeon, floor, n, rng);
 
                     if (hero.IsAlive && hero.Cell == n)
                         ArmorGlyphEffects.TryIgnite(hero, rng, MathF.Max(2f, BuffRules.BurningDuration * elemMult));

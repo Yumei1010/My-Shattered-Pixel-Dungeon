@@ -365,6 +365,7 @@ public static class RunSaveCodec
                     && heroBuffs.Any(b => b.Kind == buff.Kind)))
                 return FailValidation("Invalid hero weapon effect.");
             if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
+                or BuffKind.TimeBubble or BuffKind.Sungrass
                 && heroBuffs.Any(b => b.Kind == buff.Kind))
                 return FailValidation("Duplicate hero consumable effect.");
             heroBuffs.Add(buff);
@@ -563,8 +564,9 @@ public static class RunSaveCodec
             var seenPlantCells = new HashSet<int>();
             foreach (var plantDto in floorDto.Plants)
             {
-                if (!size.ContainsCell(plantDto.Cell))
-                    return FailValidation($"Plant cell {plantDto.Cell} is outside {floorId} bounds.");
+                if (!size.IsInteriorCell(plantDto.Cell) || floorState.Terrain[plantDto.Cell] is TerrainType.Chasm or TerrainType.Alchemy
+                    || floorState.Traps.ContainsKey(plantDto.Cell))
+                    return FailValidation($"Invalid plant placement at {plantDto.Cell} on {floorId}.");
                 if (!seenPlantCells.Add(plantDto.Cell))
                     return FailValidation($"Duplicate plant cell {plantDto.Cell} on {floorId}.");
                 if (!PlantCatalog.TryParseKindId(plantDto.KindId, out var plantKind))
@@ -625,6 +627,8 @@ public static class RunSaveCodec
                     return FailValidation($"Unknown Mob AI state '{mobDto.AiStateId}' on {floorId}.");
                 if (!size.ContainsCell(mobDto.Cell))
                     return FailValidation($"Mob {mobId} cell {mobDto.Cell} is outside {floorId} bounds.");
+                if (mobDto.RootArmor < 0 || mobDto.RootArmor > mobDto.MaxHp)
+                    return FailValidation($"Invalid mob root armor on {mobId}.");
                 if (mobDto.MaxHp < 1 || mobDto.Hp < 0 || mobDto.Hp > mobDto.MaxHp)
                     return FailValidation($"Mob {mobId} HP ({mobDto.Hp}/{mobDto.MaxHp}) is invalid.");
                 if (mobDto.TargetCell != -1 && !size.ContainsCell(mobDto.TargetCell))
@@ -650,8 +654,9 @@ public static class RunSaveCodec
                         return FailValidation("Invalid mob weapon effect.");
                     if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow)
                         return FailValidation("Unexpected hero food effect on mob.");
-                    if (buff.Kind == BuffKind.Vertigo && mobBuffs.Any(b => b.Kind == BuffKind.Vertigo))
-                        return FailValidation("Duplicate mob vertigo.");
+                    if (buff.DelayedPresses != null || (buff.Kind is BuffKind.Vertigo or BuffKind.TimeBubble or BuffKind.Sungrass
+                        && mobBuffs.Any(b => b.Kind == buff.Kind)))
+                        return FailValidation("Invalid mob plant effect.");
                     mobBuffs.Add(buff);
                 }
 
@@ -678,6 +683,7 @@ public static class RunSaveCodec
                     Kind = mobKind,
                     NameZh = string.IsNullOrWhiteSpace(mobDto.NameZh) ? MobState.Create(mobId, mobKind, mobDto.Cell, floorId.Depth).NameZh : mobDto.NameZh,
                     Cell = mobDto.Cell,
+                    RootArmor = mobDto.RootArmor,
                     FacingLeft = mobDto.FacingLeft,
                     Hp = mobDto.Hp,
                     MaxHp = mobDto.MaxHp,
@@ -801,7 +807,13 @@ public static class RunSaveCodec
             }
 
             if (floorId == currentFloorId)
+            {
+                var presses = BuffRules.GetBuff(heroBuffs, BuffKind.TimeBubble)?.DelayedPresses;
+                if (presses != null && (presses.Count > size.Length || presses.Distinct().Count() != presses.Count
+                    || presses.Any(cell => !size.IsInteriorCell(cell))))
+                    return FailValidation("Invalid time bubble pressure cells.");
                 currentFloorRuntime = floorState;
+            }
 
             floorsBuilder.Add(floorState);
         }
@@ -1365,7 +1377,17 @@ public static class RunSaveCodec
             error = $"Unknown buff kind '{dto.KindId}'.";
             return false;
         }
-        if (!float.IsFinite(dto.Remaining) || dto.Remaining <= 0f)
+        if (!float.IsFinite(dto.PartialHeal) || dto.PartialHeal is < 0 or > 1
+            || kind != BuffKind.Sungrass && dto.PartialHeal != 0
+            || kind != BuffKind.TimeBubble && dto.DelayedPresses != null
+            || kind is BuffKind.Sungrass or BuffKind.TimeBubble && (dto.Acted || dto.FlatPerTick != 0 || dto.PercentPerTick != 0)
+            || kind == BuffKind.Sungrass && (dto.Remaining != MathF.Truncate(dto.Remaining) || dto.Remaining > int.MaxValue / 2)
+            || kind == BuffKind.TimeBubble && dto.Remaining > 7)
+        {
+            error = "Invalid plant effect payload.";
+            return false;
+        }
+        if (!float.IsFinite(dto.Remaining) || dto.Remaining < 0 || dto.Remaining == 0 && kind != BuffKind.TimeBubble)
         {
             error = $"Buff '{dto.KindId}' remaining '{dto.Remaining}' must be positive and finite.";
             return false;
@@ -1382,6 +1404,7 @@ public static class RunSaveCodec
                 {
                     BuffKind.WellFed => HeroHungerState.StarvingThreshold,
                     BuffKind.Barkskin => int.MaxValue / 4,
+                    BuffKind.Vertigo => int.MaxValue / 2,
                     _ => 10
                 })))
         {
@@ -1410,6 +1433,8 @@ public static class RunSaveCodec
             Remaining = dto.Remaining,
             PercentPerTick = dto.PercentPerTick,
             FlatPerTick = dto.FlatPerTick,
+            PartialHeal = dto.PartialHeal,
+            DelayedPresses = dto.DelayedPresses?.ToList(),
             Acted = dto.Acted
         };
         return true;

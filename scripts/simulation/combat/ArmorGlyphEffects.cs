@@ -44,10 +44,19 @@ public static class ArmorGlyphEffects
             if (glyph.Id == ArmorGlyphRules.Displacement) return 0;
         }
         var damage = ApplyGlyph(rng, hero, attacker, attack, defense, raw, repel);
-        if (hero.RootArmor <= 0) return damage;
-        // 原版最后一次仍按楼层上限抵挡，随后移除剩余根甲。
-        var block = Math.Min(damage, (depth + 5) / 2);
+        var block = RootBlock(hero.RootArmor, damage, depth);
         hero.RootArmor = Math.Max(0, hero.RootArmor - block);
+        return damage - block;
+    }
+
+    // 最后一次仍按楼层上限抵挡，随后移除剩余根甲。
+    private static int RootBlock(int armor, int damage, int depth) =>
+        armor <= 0 ? 0 : Math.Min(damage, (depth + 5) / 2);
+
+    public static int ApplyRootArmor(MobState mob, int damage, int depth)
+    {
+        int block = RootBlock(mob.RootArmor, damage, depth);
+        mob.RootArmor = Math.Max(0, mob.RootArmor - block);
         return damage - block;
     }
 

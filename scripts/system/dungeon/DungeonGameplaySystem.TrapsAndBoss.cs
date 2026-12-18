@@ -67,10 +67,16 @@ public sealed partial class DungeonGameplaySystem
         ActorModel actors,
         int cell,
         IRandomStream rng,
-        List<DungeonFeedbackEvent> feedback)
+        List<DungeonFeedbackEvent> feedback, bool delayed = false)
     {
         if (!floor.Traps.TryGetValue(cell, out var trap) || !trap.Active)
             return false;
+        if (!delayed && DelayPress(hero, cell))
+        {
+            trap.Visible = true;
+            floor.SetTerrain(cell, TerrainType.Trap);
+            return false;
+        }
 
         trap.Active = false;
         trap.Visible = true;
@@ -326,7 +332,7 @@ public sealed partial class DungeonGameplaySystem
                 if (floor.Terrain[n] == TerrainType.Water)
                     continue;
 
-                BurnGroundItems(runId, dungeon, floor, n);
+                BurnGroundItems(runId, dungeon, floor, n, rng);
                 if (hero.IsAlive && hero.Cell == n && ArmorGlyphEffects.TryIgnite(hero, rng))
                 {
                     affectedAny = true;

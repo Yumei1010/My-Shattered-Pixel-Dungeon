@@ -81,7 +81,7 @@ public sealed partial class DungeonGameplaySystem
     };
 
     private float RunAllyTurn(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
-        MobState image, ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+        MobState image, ActorModel actors, SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var enemy = floor.Mobs.Values.Where(m => m.IsAlive && !m.IsHeroAlly && !m.IsPassiveNpc && !m.IsHiddenMimic
                 && floor.Visibility.IsVisible(m.Cell) && !BuffRules.HasBuff(m.Buffs, BuffKind.Invisibility))
@@ -102,7 +102,7 @@ public sealed partial class DungeonGameplaySystem
             if (!mirror) attack = new AttackRoll(image.AttackSkill, image.DamageMin, image.DamageMax, CombatMultiplier(image.Buffs));
             var result = CombatRules.RollAttack(rng, attack,
                 new DefenseRoll(enemy.DefenseSkill, enemy.DrMax, CombatMultiplier(enemy.Buffs)),
-                defenseProc: raw => mirror ? (raw + 1) / 2 : raw);
+                defenseProc: raw => ArmorGlyphEffects.ApplyRootArmor(enemy, mirror ? (raw + 1) / 2 : raw, floor.Depth));
             if (result.Hit)
             {
                 BuffRules.RemoveBuff(image.Buffs, BuffKind.Invisibility);
@@ -128,7 +128,11 @@ public sealed partial class DungeonGameplaySystem
             if (_pathfinder.GetStep(floor.Size, image.Cell, target, mask) is { } step
                 && step != hero.Cell && FindAliveMobAt(floor, step) == null
                 && TryRedirectStep(floor, hero, image, rng, ref step))
+            {
                 image.Cell = step;
+                if (!image.Flying)
+                    TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, step, rng, feedback);
+            }
         }
         return 1f;
     }

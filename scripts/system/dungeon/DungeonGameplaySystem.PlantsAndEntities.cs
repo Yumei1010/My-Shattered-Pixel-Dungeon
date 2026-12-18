@@ -34,63 +34,104 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 /// </summary>
 public sealed partial class DungeonGameplaySystem
 {
-    private static bool CanPlantAtCell(FloorRuntimeState floor, int cell)
+    // 主动种植、投掷和跨层落物只负责放置。站在落点的角色要再次压格才会触发。
+    private void LandSeed(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        ActorModel actors, SimulationModel simulation, ItemInstance seed, PlantKind kind, int cell,
+        IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
-        if (!floor.Size.ContainsCell(cell))
-            return false;
         var terrain = floor.Terrain[cell];
-        if (terrain is TerrainType.Water or TerrainType.Chasm or TerrainType.Entrance or TerrainType.EntranceSp
-            or TerrainType.Exit or TerrainType.LockedExit or TerrainType.UnlockedExit
-            or TerrainType.Well or TerrainType.EmptyWell or TerrainType.Trap or TerrainType.SecretTrap or TerrainType.InactiveTrap)
-            return false;
-        return (TerrainRules.GetBaseFlags(terrain) & TerrainFlags.Passable) != 0;
-    }
-
-    private void PlantOrTriggerSeed(
-        RunId runId,
-        DungeonModel dungeon,
-        FloorRuntimeState floor,
-        HeroState hero,
-        ActorModel actors,
-        SimulationModel simulation,
-        ItemInstance seedItem,
-        PlantKind kind,
-        int cell,
-        IRandomStream rng,
-        List<DungeonFeedbackEvent> feedback)
-    {
-        if (!CanPlantAtCell(floor, cell))
+        if (terrain is TerrainType.Alchemy or TerrainType.Chasm || floor.Traps.ContainsKey(cell))
         {
-            AddToGroundHeap(floor, seedItem, cell);
-            dungeon.AppendLog(runId, $"_{seedItem.Definition.NameZh}_ 落在无法生根的地面上。");
+            PlaceLooseItem(floor, seed, cell);
+            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
+            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, cell, rng, feedback);
+            dungeon.AppendLog(runId, $"_{seed.Definition.NameZh}_ 落在无法生根的地面上。");
             return;
         }
 
-        floor.Plants[cell] = new PlantRuntimeState { Cell = cell, Kind = kind };
-        dungeon.AppendLog(runId, $"你在前方种下了一株 _{PlantCatalog.GetNameZh(kind)}_。");
-
-        // 若落点已有生物（英雄或怪物），立即触发植物效果（对应原版 Plant.Seed.onThrow）。
-        if (hero.Cell == cell || FindAliveMobAt(floor, cell) is not null)
-            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
+        WitherPlant(runId, dungeon, floor, cell, rng);
+        if (terrain is TerrainType.HighGrass or TerrainType.FurrowedGrass or TerrainType.Empty
+            or TerrainType.EmptyDeco or TerrainType.Embers)
+            floor.SetTerrain(cell, TerrainType.Grass);
+        floor.Plants.Add(cell, new PlantRuntimeState { Cell = cell, Kind = kind });
+        dungeon.AppendLog(runId, $"种下了一株 _{PlantCatalog.GetNameZh(kind)}_。");
     }
 
-    private bool TryTriggerPlantAtCell(
-        RunId runId,
-        DungeonModel dungeon,
-        FloorRuntimeState floor,
-        HeroState hero,
-        ActorModel actors,
-        SimulationModel simulation,
-        int cell,
-        IRandomStream rng,
-        List<DungeonFeedbackEvent> feedback)
+    // 替换和踩踏都会枯萎，但只有踩踏才激活效果。腐莓覆写 wither，必定返种。
+    private static PlantRuntimeState? WitherPlant(RunId runId, DungeonModel dungeon,
+        FloorRuntimeState floor, int cell, IRandomStream rng)
     {
-        if (!floor.Plants.Remove(cell, out var plant))
-            return false;
+        if (!floor.Plants.Remove(cell, out var plant)) return null;
+        if (plant.Kind == PlantKind.Rotberry)
+            PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
+                ItemDefinitionId.SeedRotberry, 1, 0, true, false), cell);
+        else
+            rng.NextFloat(); // Plant.wither 在莲花保种概率为零时仍抽一次。
+        return plant;
+    }
 
-        if (floor.Terrain[cell] is TerrainType.HighGrass or TerrainType.Grass)
-            floor.SetTerrain(cell, TerrainType.FurrowedGrass);
-        return ActivatePlant(runId, dungeon, floor, hero, actors, simulation, cell, plant.Kind, rng, feedback);
+    private bool TryTriggerPlantAtCell(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,
+        HeroState hero, ActorModel actors, SimulationModel simulation, int cell, IRandomStream rng,
+        List<DungeonFeedbackEvent> feedback, bool delayed = false)
+    {
+        if (!floor.Plants.ContainsKey(cell)) return false;
+        if (!delayed && DelayPress(hero, cell)) return false;
+        // 消逝叶可能将同一角色连续送到其他植株。先移株再迭代，避免递归触发。
+        while (WitherPlant(runId, dungeon, floor, cell, rng) is { } plant)
+        {
+            bool heroWasHere = hero.Cell == cell;
+            var mob = heroWasHere ? null : FindAliveMobAt(floor, cell);
+            ActivatePlant(runId, dungeon, floor, hero, actors, simulation, cell, plant.Kind, rng, feedback);
+            if (plant.Kind != PlantKind.Fadeleaf || !hero.IsAlive) break;
+            int destination = mob?.Cell ?? hero.Cell;
+            if (destination == cell || mob == null && !heroWasHere
+                || (mob?.Flying ?? BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))) break;
+            cell = destination;
+            if (mob == null)
+            {
+                CleanseInWater(floor, hero);
+                TryTriggerWellForHero(runId, dungeon, floor, hero, cell, feedback);
+            }
+            if (floor.Plants.ContainsKey(cell) && DelayPress(hero, cell)) break;
+        }
+        return true;
+    }
+
+    private static bool DelayPress(HeroState hero, int cell)
+    {
+        if (BuffRules.GetBuff(hero.Buffs, BuffKind.TimeBubble) is not { } bubble) return false;
+        var presses = bubble.DelayedPresses ??= [];
+        if (!presses.Contains(cell)) presses.Add(cell);
+        return true;
+    }
+
+    private void EndTimeBubble(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        ActorModel actors, SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
+        var presses = BuffRules.GetBuff(hero.Buffs, BuffKind.TimeBubble)?.DelayedPresses;
+        BuffRules.RemoveBuff(hero.Buffs, BuffKind.TimeBubble);
+        if (presses == null) return;
+        // 延时的是格子。期间若换种，释放时按当前植株和当前站位结算一次。
+        foreach (int cell in presses)
+        {
+            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback, delayed: true);
+            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, cell, rng, feedback, delayed: true);
+            if (!hero.IsAlive) break;
+        }
+    }
+
+    private static void DisarmDelayedPresses(FloorRuntimeState floor, HeroState hero)
+    {
+        var bubble = BuffRules.GetBuff(hero.Buffs, BuffKind.TimeBubble);
+        if (bubble?.DelayedPresses == null) return;
+        foreach (int cell in bubble.DelayedPresses)
+            if (floor.Traps.TryGetValue(cell, out var trap) && trap.Active)
+            {
+                trap.Active = false;
+                trap.Visible = true;
+                floor.SetTerrain(cell, TerrainType.InactiveTrap);
+            }
+        bubble.DelayedPresses = null;
     }
 
     private bool ActivatePlant(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
@@ -103,6 +144,8 @@ public sealed partial class DungeonGameplaySystem
         if (mobOnCell is not null && mobOnCell.IsHiddenMimic)
             RevealHiddenMimic(runId, dungeon, floor, hero, mobOnCell, feedback);
 
+        var buffs = heroOnCell ? hero.Buffs : mobOnCell?.Buffs;
+        int maxHp = heroOnCell ? hero.MaxHp : mobOnCell?.MaxHp ?? 0;
         switch (kind)
         {
             case PlantKind.Firebloom:
@@ -121,127 +164,66 @@ public sealed partial class DungeonGameplaySystem
                     if (!floor.Size.ContainsPoint(center.X + dx, center.Y + dy)) continue;
                     var n = floor.Size.PointToCell(center.X + dx, center.Y + dy);
                     if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) != 0) continue;
+                    var target = n == hero.Cell && hero.IsAlive ? hero.Buffs : FindAliveMobAt(floor, n)?.Buffs;
+                    if (target != null && !BuffRules.IsImmuneToElementalHazard(target, BuffKind.Frost))
+                    {
+                        bool fresh = !BuffRules.HasBuff(target, BuffKind.Frost);
+                        BuffRules.RemoveBuff(target, BuffKind.Burning);
+                        BuffRules.RemoveBuff(target, BuffKind.Chill);
+                        int duration = (int)BuffRules.FrostDuration * (floor.Terrain[n] == TerrainType.Water ? 3 : 1);
+                        BuffRules.ApplyDurationBuff(target, BuffKind.Frost, duration);
+                        if (fresh && n == hero.Cell)
+                            FreezeBackpackItem(runId, dungeon, floor, hero, rng, feedback);
+                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, n, duration, "冰冻!"));
+                    }
                     FreezeGroundItems(runId, dungeon, floor, hero, n, rng, feedback);
-                    if (hero.Cell == n && hero.IsAlive)
-                    {
-                        BuffRules.RemoveBuff(hero.Buffs, BuffKind.Burning);
-                        BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Chill, 6f);
-                        BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Frost, 4f);
-                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, hero.Cell, 4, "冰冻!"));
-                    }
-                    var m = FindAliveMobAt(floor, n);
-                    if (m is not null)
-                    {
-                        if (m.IsHiddenMimic) RevealHiddenMimic(runId, dungeon, floor, hero, m, feedback);
-                        BuffRules.RemoveBuff(m.Buffs, BuffKind.Burning);
-                        BuffRules.ApplyDurationBuff(m.Buffs, BuffKind.Chill, 8f);
-                        BuffRules.ApplyDurationBuff(m.Buffs, BuffKind.Frost, 6f);
-                        if (m.AiState == MobAiState.Sleeping) m.AiState = MobAiState.Hunting;
-                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, m.Cell, 6, "冰冻!"));
-                    }
                 }
                 dungeon.AppendLog(runId, $"_{plantName}_ 爆裂出刺骨寒霜，冰封了周围区域！");
                 break;
             }
 
             case PlantKind.Sungrass:
-                if (heroOnCell)
-                {
-                    var healTotal = hero.MaxHp;
-                    BuffRules.ApplyHealing(hero.Buffs, healTotal, percentPerTick: 0.05f, flatPerTick: 1);
-                    dungeon.AppendLog(runId, $"你踩碎 _{plantName}_，柔和的草药生机涌入体内（总计回复约 _{healTotal}_ HP）！");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, hero.Cell, healTotal, "草药回血"));
-                }
-                else if (mobOnCell is not null)
-                {
-                    var heal = Math.Max(4, mobOnCell.MaxHp / 4);
-                    mobOnCell.Hp = Math.Min(mobOnCell.MaxHp, mobOnCell.Hp + heal);
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobHealed, cell, mobOnCell.Cell, heal, $"+{heal}"));
-                }
+                if (buffs != null) BuffRules.AffectDuration(buffs, BuffKind.Sungrass, maxHp);
                 break;
-
             case PlantKind.Sorrowmoss:
-            {
-                var poison = 5 + floor.Depth;
-                if (heroOnCell)
-                {
-                    BuffRules.ApplyPoison(hero.Buffs, poison);
-                    dungeon.AppendLog(runId, $"_{plantName}_ 释放出剧毒孢子，你中毒了！");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, hero.Cell, poison, "中毒!"));
-                }
-                else if (mobOnCell is not null)
-                {
-                    BuffRules.ApplyPoison(mobOnCell.Buffs, poison);
-                    if (mobOnCell.AiState == MobAiState.Sleeping) mobOnCell.AiState = MobAiState.Hunting;
-                    dungeon.AppendLog(runId, $"_{mobOnCell.NameZh}_ 踩中 _{plantName}_ 陷入了剧毒！");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, mobOnCell.Cell, poison, "中毒!"));
-                }
+                if (buffs != null && mobOnCell?.Kind is not (MobKind.RatKing or MobKind.Statue or MobKind.Wraith))
+                    BuffRules.ApplyPoison(buffs, 6 + (2 * floor.Depth + 1) / 3);
                 break;
-            }
-
             case PlantKind.Blindweed:
-                if (heroOnCell)
+                if (buffs != null)
                 {
-                    BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Blindness, 8f);
-                    BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Chill, 6f);
-                    dungeon.AppendLog(runId, $"_{plantName}_ 爆出刺眼强光，你暂时失明并行动迟缓！");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, hero.Cell, 8, "致盲!"));
-                }
-                else if (mobOnCell is not null)
-                {
-                    BuffRules.ApplyDurationBuff(mobOnCell.Buffs, BuffKind.Blindness, 10f);
-                    BuffRules.ApplyDurationBuff(mobOnCell.Buffs, BuffKind.Chill, 8f);
-                    if (mobOnCell.AiState == MobAiState.Hunting) mobOnCell.AiState = MobAiState.Wandering;
-                    dungeon.AppendLog(runId, $"_{mobOnCell.NameZh}_ 被 _{plantName}_ 致盲并陷入迟缓！");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, mobOnCell.Cell, 10, "致盲!"));
+                    BuffRules.ApplyDurationBuff(buffs, BuffKind.Blindness, 10);
+                    BuffRules.ApplyDurationBuff(buffs, BuffKind.Cripple, 10);
+                    if (mobOnCell != null)
+                    {
+                        if (mobOnCell.AiState == MobAiState.Hunting) mobOnCell.AiState = MobAiState.Wandering;
+                        mobOnCell.TargetCell = FindRandomTeleportDestination(floor, hero.Cell, rng);
+                    }
                 }
                 break;
-
             case PlantKind.Stormvine:
-                if (heroOnCell)
-                {
-                    BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Paralysis, 4f);
-                    BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Blindness, 6f);
-                    dungeon.AppendLog(runId, $"_{plantName}_ 卷起静电风暴，你一阵天旋地转！");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, hero.Cell, 4, "眩晕!"));
-                }
-                else if (mobOnCell is not null)
-                {
-                    BuffRules.ApplyDurationBuff(mobOnCell.Buffs, BuffKind.Paralysis, 6f);
-                    BuffRules.ApplyDurationBuff(mobOnCell.Buffs, BuffKind.Blindness, 8f);
-                    dungeon.AppendLog(runId, $"_{mobOnCell.NameZh}_ 陷入 _{plantName}_ 的风暴眩晕！");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, mobOnCell.Cell, 6, "眩晕!"));
-                }
+                if (buffs != null) BuffRules.AffectDuration(buffs, BuffKind.Vertigo, 10);
                 break;
-
             case PlantKind.Swiftthistle:
-                if (heroOnCell)
-                {
-                    BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Haste, 5f);
-                    dungeon.AppendLog(runId, $"_{plantName}_ 触发时间气泡，你获得了短暂极速！");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, hero.Cell, 5, "时间加速!"));
-                }
-                else if (mobOnCell is not null)
-                {
-                    BuffRules.ApplyDurationBuff(mobOnCell.Buffs, BuffKind.Haste, 4f);
-                }
+                if (buffs != null) BuffRules.ResetTimeBubble(buffs);
                 break;
 
             case PlantKind.Fadeleaf:
                 if (heroOnCell)
                 {
-                    var dest = FindRandomTeleportDestination(floor, hero.Cell, rng);
+                    var dest = FindRandomTeleportDestination(floor, hero.Cell, rng, cell);
                     if (dest >= 0)
                     {
                         var oldCell = hero.Cell;
                         hero.Cell = dest;
+                        hero.JustMovedThroughDoor = false;
                         dungeon.AppendLog(runId, $"_{plantName}_ 闪耀微光，你将身影瞬间传送至本层他处！");
                         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroTeleported, oldCell, dest, 0, "消逝传送!"));
                     }
                 }
                 else if (mobOnCell is not null && !mobOnCell.IsBoss)
                 {
-                    var dest = FindRandomTeleportDestination(floor, mobOnCell.Cell, rng);
+                    var dest = FindRandomTeleportDestination(floor, hero.Cell, rng, cell);
                     if (dest >= 0)
                     {
                         mobOnCell.Cell = dest;
@@ -253,80 +235,25 @@ public sealed partial class DungeonGameplaySystem
                 break;
 
             case PlantKind.Mageroyal:
-                if (heroOnCell)
+                if (buffs != null)
                 {
-                    var cleared = ClearNegativeBuffs(hero.Buffs);
-                    dungeon.AppendLog(runId, cleared > 0
-                        ? $"_{plantName}_ 的魔力清除了你身上全部 _{cleared}_ 项负面状态！"
-                        : $"你踩过 _{plantName}_，一阵清凉魔力拂过全身。");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffCleared, cell, hero.Cell, cleared, "魔皇净化"));
-                }
-                else if (mobOnCell is not null)
-                {
-                    ClearNegativeBuffs(mobOnCell.Buffs);
+                    int cleared = BuffRules.CureByHealingPotion(buffs);
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffCleared, cell, cell, cleared, plantName));
                 }
                 break;
-
             case PlantKind.Earthroot:
-                if (heroOnCell)
-                {
-                    BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Bless, 15f);
-                    var shieldHeal = Math.Max(3, hero.MaxHp / 5);
-                    hero.Hp = Math.Min(hero.MaxHp, hero.Hp + shieldHeal);
-                    dungeon.AppendLog(runId, $"_{plantName}_ 根须缠绕护体，为你恢复 _{shieldHeal}_ 生命并施加祝福护佑！");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, cell, hero.Cell, shieldHeal, $"+{shieldHeal}"));
-                }
+                if (heroOnCell) hero.RootArmor = Math.Max(hero.RootArmor, maxHp);
+                else if (mobOnCell != null) mobOnCell.RootArmor = Math.Max(mobOnCell.RootArmor, maxHp);
                 break;
-
             case PlantKind.Starflower:
-                if (heroOnCell)
-                {
-                    BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Bless, 30f);
-                    dungeon.AppendLog(runId, $"_{plantName}_ 洒下璀璨星辉，赋予你 30 回合祝福！");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, hero.Cell, 30, "星辉祝福!"));
-                }
-                else if (mobOnCell is not null)
-                {
-                    BuffRules.ApplyDurationBuff(mobOnCell.Buffs, BuffKind.Bless, 30f);
-                }
-                if (rng.NextInt(5) == 0)
-                {
-                    floor.Items.Add(new GroundItemState
-                    {
-                        ItemId = dungeon.AllocateItemId(runId),
-                        Kind = GroundItemKind.Equipment,
-                        DefinitionId = ItemDefinitionId.SeedStarflower,
-                        Quantity = 1,
-                        Identified = true,
-                        Cell = cell
-                    });
-                }
+                if (buffs != null) BuffRules.ApplyDurationBuff(buffs, BuffKind.Bless, 30);
                 break;
-
             case PlantKind.Rotberry:
-                if (heroOnCell)
-                {
-                    BuffRules.ApplyPoison(hero.Buffs, 6 + floor.Depth);
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, hero.Cell, 6 + floor.Depth, "腐毒!"));
-                }
-                else if (mobOnCell is not null)
-                {
-                    BuffRules.ApplyPoison(mobOnCell.Buffs, 6 + floor.Depth);
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, mobOnCell.Cell, 6 + floor.Depth, "腐毒!"));
-                }
-                // 腐莓触发后必返还腐莓种子（与原版 Rotberry.activate 一致）。
-                floor.Items.Add(new GroundItemState
-                {
-                    ItemId = dungeon.AllocateItemId(runId),
-                    Kind = GroundItemKind.Equipment,
-                    DefinitionId = ItemDefinitionId.SeedRotberry,
-                    Quantity = 1,
-                    Identified = true,
-                    Cell = cell
-                });
-                dungeon.AppendLog(runId, $"_{plantName}_ 散出腐败毒雾并留下一枚 _腐莓种子_！");
+                SeedGas(floor.ToxicGas, cell, 100);
                 break;
         }
+        if (kind is not (PlantKind.Firebloom or PlantKind.Icecap or PlantKind.Fadeleaf))
+            dungeon.AppendLog(runId, $"触发了 _{plantName}_。");
 
         dungeon.TouchMutation(runId);
         return true;
@@ -360,7 +287,7 @@ public sealed partial class DungeonGameplaySystem
                 floor.SetTerrain(n, TerrainType.Embers);
             }
             if (floor.Terrain[n] == TerrainType.Water) continue;
-            BurnGroundItems(runId, dungeon, floor, n);
+            BurnGroundItems(runId, dungeon, floor, n, rng);
 
             if (hero.IsAlive && hero.Cell == n && ArmorGlyphEffects.TryIgnite(hero, rng))
             {
@@ -415,12 +342,15 @@ public sealed partial class DungeonGameplaySystem
         return removed;
     }
 
-    private static int FindRandomTeleportDestination(FloorRuntimeState floor, int excludeCell, IRandomStream rng)
+    private int FindRandomTeleportDestination(FloorRuntimeState floor, int excludeCell, IRandomStream rng, int origin = -1)
     {
+        var distance = floor.IsLocked && origin >= 0
+            ? _pathfinder.BuildDistanceMap(floor.Size, origin, TerrainRules.BuildPassableMask(floor.GetCachedFlags()))
+            : default;
         var candidates = new List<int>();
         for (var i = 0; i < floor.Size.Length; i++)
         {
-            if (i == excludeCell) continue;
+            if (i == excludeCell || (floor.IsLocked && origin >= 0 && distance[i] == int.MaxValue)) continue;
             if ((TerrainRules.GetBaseFlags(floor.Terrain[i]) & TerrainFlags.Passable) == 0) continue;
             if (floor.Terrain[i] is TerrainType.Trap or TerrainType.SecretTrap) continue;
             if (FindAliveMobAt(floor, i) is not null) continue;

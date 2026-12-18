@@ -108,24 +108,23 @@ public sealed class PlantsHeapsAndEntitiesTests : IDisposable
             Assert.False(floor.Plants.ContainsKey(c1));
             Assert.True(BuffRules.HasBuff(hero.Buffs, BuffKind.Burning));
 
-            // 2. 魔皇草清除全部负面状态
+            // 2. 魔皇草按治疗药剂的清单净化，保留燃烧。
             hero.Cell = c0;
             BuffRules.ApplyPoison(hero.Buffs, 6);
             floor.Plants[c1] = new PlantRuntimeState { Cell = c1, Kind = PlantKind.Mageroyal };
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
-            Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Burning));
+            Assert.True(BuffRules.HasBuff(hero.Buffs, BuffKind.Burning));
             Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Poison));
 
-            // 3. 阳草（持续回血）、迅捷蓟（极速）、地根草（祝福+回血）、星花（祝福）
+            // 3. 踩踏后的状态，地根草单独记录护甲值。
             foreach (var (kind, expectedBuff) in new[]
                      {
-                         (PlantKind.Sungrass, BuffKind.Healing),
-                         (PlantKind.Swiftthistle, BuffKind.Haste),
-                         (PlantKind.Earthroot, BuffKind.Bless),
+                         (PlantKind.Sungrass, BuffKind.Sungrass),
+                         (PlantKind.Swiftthistle, BuffKind.TimeBubble),
                          (PlantKind.Starflower, BuffKind.Bless),
                          (PlantKind.Sorrowmoss, BuffKind.Poison),
                          (PlantKind.Blindweed, BuffKind.Blindness),
-                         (PlantKind.Stormvine, BuffKind.Paralysis),
+                         (PlantKind.Stormvine, BuffKind.Vertigo),
                          (PlantKind.Icecap, BuffKind.Frost)
                      })
             {
@@ -138,12 +137,20 @@ public sealed class PlantsHeapsAndEntitiesTests : IDisposable
                 Assert.True(BuffRules.HasBuff(hero.Buffs, expectedBuff), $"Plant {kind} should apply {expectedBuff}");
             }
 
-            // 4. 腐莓触发后必在原地掉落腐莓种子（与原版 Rotberry.activate 一致）
+            hero.Buffs.Clear();
+            hero.Cell = c0;
+            floor.Plants[c1] = new PlantRuntimeState { Cell = c1, Kind = PlantKind.Earthroot };
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
+            Assert.Equal(hero.MaxHp, hero.RootArmor);
+            Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Bless));
+
+            // 4. 腐莓枯萎时返种，激活时释放毒气。
             hero.Buffs.Clear();
             hero.Cell = c0;
             floor.Plants[c1] = new PlantRuntimeState { Cell = c1, Kind = PlantKind.Rotberry };
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
-            Assert.True(BuffRules.HasBuff(hero.Buffs, BuffKind.Poison));
+            Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Poison));
+            Assert.Contains(c1, floor.ToxicGas.Keys);
             Assert.Contains(floor.Items, it => it.DefinitionId == ItemDefinitionId.SeedRotberry && it.Cell == c1);
 
             // 5. 消逝叶触发后传送离开原格

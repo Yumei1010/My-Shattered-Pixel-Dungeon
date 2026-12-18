@@ -57,6 +57,10 @@ public sealed record ActorBuffSaveDto
     public float PercentPerTick { get; init; }
     public int FlatPerTick { get; init; }
     public bool Acted { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float PartialHeal { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int[]? DelayedPresses { get; init; }
 }
 
 public sealed record ItemInstanceSaveDto
@@ -171,6 +175,8 @@ public sealed record WellSaveDto
 
 public sealed record MobSaveDto
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int RootArmor { get; init; }
     public int ActorId { get; init; }
     public string KindId { get; init; } = string.Empty;
     public string NameZh { get; init; } = string.Empty;

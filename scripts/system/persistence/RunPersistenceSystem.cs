@@ -377,6 +377,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         KindId = RunSaveCodec.ToMobKindId(m.Kind),
                         NameZh = m.NameZh,
                         Cell = m.Cell,
+                        RootArmor = m.RootArmor,
                         FacingLeft = m.FacingLeft,
                         Hp = m.Hp,
                         MaxHp = m.MaxHp,
@@ -602,6 +603,8 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         Remaining = buff.Remaining,
         PercentPerTick = buff.PercentPerTick,
         FlatPerTick = buff.FlatPerTick,
+        PartialHeal = buff.PartialHeal,
+        DelayedPresses = buff.DelayedPresses?.ToArray(),
         Acted = buff.Acted
     };
 

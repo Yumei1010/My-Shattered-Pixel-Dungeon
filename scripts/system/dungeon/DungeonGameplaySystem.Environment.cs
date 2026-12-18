@@ -20,9 +20,10 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 public sealed partial class DungeonGameplaySystem
 {
     // 普通地面堆才受火冻影响。未开的箱、墓和遗骸内容由 floor.Heaps 另行持有。
-    private static void BurnGroundItems(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, int cell)
+    private static void BurnGroundItems(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, int cell, IRandomStream rng)
     {
         if (floor.Terrain[cell] == TerrainType.Water) return;
+        WitherPlant(runId, dungeon, floor, cell, rng);
         foreach (var item in floor.Items.Where(i => i.Cell == cell).ToArray())
         {
             if (item.DefinitionId is ItemDefinitionId.MysteryMeat or ItemDefinitionId.FrozenCarpaccio)
@@ -31,6 +32,25 @@ public sealed partial class DungeonGameplaySystem
                 ItemCatalog.Get(item.DefinitionId).Category == ItemCategory.Scroll && item.DefinitionId != ItemDefinitionId.ScrollUpgrade)
                 floor.Items.Remove(item);
         }
+    }
+
+    // 冰冠花首次冻结英雄时，只有主背包中的普通药瓶与生肉参与抽样。
+    private void FreezeBackpackItem(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
+        var bag = hero.Belongings;
+        var candidates = bag.Backpack.Where(i => i.ContainerId == 0 && (i.DefinitionId == ItemDefinitionId.MysteryMeat
+            || i.Definition.Category == ItemCategory.Potion && i.DefinitionId != ItemDefinitionId.PotionStrength)).ToArray();
+        if (candidates.Length == 0) return;
+        var item = candidates[rng.NextInt(candidates.Length)];
+        if (!bag.TryConsumeOneFromBackpack(item.ItemId, out _))
+            throw new InvalidOperationException("Frozen item is missing from the backpack.");
+        if (item.DefinitionId == ItemDefinitionId.MysteryMeat)
+        {
+            var meat = ItemInstance.Create(dungeon.AllocateItemId(runId), ItemDefinitionId.FrozenCarpaccio, 1, 0, true, false);
+            if (!bag.TryCollect(meat)) PlaceLooseItem(floor, meat, hero.Cell);
+        }
+        else ShatterPotionAtCell(runId, dungeon, floor, hero, item.DefinitionId, hero.Cell, rng, feedback);
     }
 
     private static void ReplaceMeat(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, GroundItemState original, string product)

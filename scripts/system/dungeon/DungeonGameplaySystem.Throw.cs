@@ -131,7 +131,10 @@ public sealed partial class DungeonGameplaySystem
         if (isPotion && floor.Terrain[hitCell] is not (TerrainType.Well or TerrainType.Chasm))
         {
             if (def.HarmfulPotion)
+            {
                 BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+                EndTimeBubble(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
+            }
             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
             ShatterPotionAtCell(runId, dungeon, floor, hero, def.Id, hitCell, rng, feedback);
@@ -156,10 +159,10 @@ public sealed partial class DungeonGameplaySystem
             return (true, throwDelay, false, null, null);
         }
 
-        // 投掷种子：在落点种下对应植物（若落点已有生物则立即触发）。
+        // 可生根时不压格，避免先触发待替换的旧株。
         if (def.Category == ItemCategory.Seed && PlantCatalog.TryFromSeedDefinitionId(def.Id, out var thrownPlantKind))
         {
-            PlantOrTriggerSeed(runId, dungeon, floor, hero, actors, simulation, thrown, thrownPlantKind, hitCell, rng, feedback);
+            LandSeed(runId, dungeon, floor, hero, actors, simulation, thrown, thrownPlantKind, hitCell, rng, feedback);
             if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
             dungeon.TouchMutation(runId);
             return (true, throwDelay, false, null, null);
@@ -246,6 +249,7 @@ public sealed partial class DungeonGameplaySystem
         else
         {
             AddToGroundHeap(floor, thrown, hitCell);
+            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
         }
         dungeon.TouchMutation(runId);
@@ -324,6 +328,7 @@ public sealed partial class DungeonGameplaySystem
 
         // 命中判定（距离 1 为 0.5x，距离 >= 2 为 1.5x；融合精准/神射/狂怒之戒与隐形突袭）
         var wasInvisible = BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+        EndTimeBubble(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
         var (attack, effectiveMissileLvl) = MissileAttack(hero, thrown, !returning && floor.Size.AreAdjacent(hero.Cell, targetMob.Cell));
         var canSurprise = EquipmentRules.CanMissileSurpriseAttack(def, thrown.EffectiveLevel(hero.Level), hero.EffectiveStrength);
         var isSurprise = canSurprise && (wasInvisible || targetMob.AiState == MobAiState.Sleeping || !targetMob.SawHeroLastTurn);
@@ -353,6 +358,7 @@ public sealed partial class DungeonGameplaySystem
         var outcome = CombatRules.RollAttack(rng,
             attack with { Surprise = isSurprise, Invisible = wasInvisible },
             new DefenseRoll(effectiveMobDef, targetMob.DrMax, CombatMultiplier(targetMob.Buffs)),
+            defenseProc: damage => ArmorGlyphEffects.ApplyRootArmor(targetMob, damage, dungeon.CurrentDepth),
             attackProc: OnMissileHit);
 
         if (targetMob.AiState == MobAiState.Sleeping)

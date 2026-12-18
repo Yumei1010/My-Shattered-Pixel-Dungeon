@@ -118,48 +118,13 @@ public static class PlantCatalog
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported PlantKind.")
     };
 
-    public static bool TryFromSeedDefinitionId(string? definitionId, out PlantKind kind)
-    {
-        switch (definitionId)
-        {
-            case ItemDefinitionId.SeedRotberry: kind = PlantKind.Rotberry; return true;
-            case ItemDefinitionId.SeedFirebloom: kind = PlantKind.Firebloom; return true;
-            case ItemDefinitionId.SeedSwiftthistle: kind = PlantKind.Swiftthistle; return true;
-            case ItemDefinitionId.SeedSungrass: kind = PlantKind.Sungrass; return true;
-            case ItemDefinitionId.SeedIcecap: kind = PlantKind.Icecap; return true;
-            case ItemDefinitionId.SeedStormvine: kind = PlantKind.Stormvine; return true;
-            case ItemDefinitionId.SeedSorrowmoss: kind = PlantKind.Sorrowmoss; return true;
-            case ItemDefinitionId.SeedMageroyal: kind = PlantKind.Mageroyal; return true;
-            case ItemDefinitionId.SeedEarthroot: kind = PlantKind.Earthroot; return true;
-            case ItemDefinitionId.SeedStarflower: kind = PlantKind.Starflower; return true;
-            case ItemDefinitionId.SeedFadeleaf: kind = PlantKind.Fadeleaf; return true;
-            case ItemDefinitionId.SeedBlindweed: kind = PlantKind.Blindweed; return true;
-            default: kind = default; return false;
-        }
-    }
+    private static readonly Dictionary<string, PlantKind> BySeed =
+        Enum.GetValues<PlantKind>().ToDictionary(ToSeedDefinitionId, StringComparer.Ordinal);
 
-    /// <summary>
-    /// 按原版 Generator.Category.SEED.defaultProbs（10 种常见种子各权重 2，星花权重 1，腐莓权重 0）随机抽取一种标准植物。
-    /// </summary>
-    public static PlantKind RollStandardPlant(IRandomStream rng) => FromWeight(rng.NextInt(21));
+    public static bool TryFromSeedDefinitionId(string? definitionId, out PlantKind kind) =>
+        BySeed.TryGetValue(definitionId ?? string.Empty, out kind);
 
-    internal static PlantKind RollDefaultSeed(IRandomStream rng) => FromWeight((int)rng.NextFloat(21));
+    public static PlantKind RollStandardPlant(IRandomStream rng) => BySeed[SeedRules.RollStandard(rng)];
 
-    private static PlantKind FromWeight(int roll)
-    {
-        return roll switch
-        {
-            < 2 => PlantKind.Sungrass,
-            < 4 => PlantKind.Fadeleaf,
-            < 6 => PlantKind.Icecap,
-            < 8 => PlantKind.Firebloom,
-            < 10 => PlantKind.Sorrowmoss,
-            < 12 => PlantKind.Swiftthistle,
-            < 14 => PlantKind.Blindweed,
-            < 16 => PlantKind.Stormvine,
-            < 18 => PlantKind.Earthroot,
-            < 20 => PlantKind.Mageroyal,
-            _ => PlantKind.Starflower
-        };
-    }
+    internal static PlantKind RollDefaultSeed(IRandomStream rng) => BySeed[SeedRules.RollDefault(rng)];
 }

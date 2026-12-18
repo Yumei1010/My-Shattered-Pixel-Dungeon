@@ -48,7 +48,9 @@ public enum BuffKind
     Barkskin = 30,
     Roots = 31,
     Slow = 32,
-    Vertigo = 33
+    Vertigo = 33,
+    Sungrass = 34,
+    TimeBubble = 35
 }
 
 public enum HungerStatus
@@ -95,15 +97,20 @@ public sealed class ActorBuffState
     public float PercentPerTick { get; set; }
     public int FlatPerTick { get; set; }
     public bool Acted { get; set; }
+    public float PartialHeal { get; set; }
+    public List<int>? DelayedPresses { get; set; }
 
     public bool IsExpired => Kind switch
     {
+        BuffKind.TimeBubble => Remaining < -0.001f,
         BuffKind.Bleeding => (int)MathF.Round(Remaining) <= 0,
         _ => Remaining <= 0f
     };
 
     public string NameZh => Kind switch
     {
+        BuffKind.Sungrass => "阳草治疗",
+        BuffKind.TimeBubble => "时间气泡",
         BuffKind.WellFed => "饱腹",
         BuffKind.Barkskin => "树肤",
         BuffKind.Roots => "缠绕",

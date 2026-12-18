@@ -56,6 +56,7 @@ public sealed partial class DungeonGameplaySystem
 
         hero.JustMovedThroughDoor = false;
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+        EndTimeBubble(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
 
         // 检查魔弹法杖赋予的 MagicCharge 强化（低级法杖临时借用高等级）
         var effectiveLvl = wand.Level;
@@ -217,7 +218,7 @@ public sealed partial class DungeonGameplaySystem
         var hitCount = 0;
         foreach (var cell in affectedCells.OrderBy(c => c))
         {
-            BurnGroundItems(runId, dungeon, floor, cell);
+            BurnGroundItems(runId, dungeon, floor, cell, rng);
             if (floor.Terrain[cell] == TerrainType.Door)
                 floor.SetTerrain(cell, TerrainType.OpenDoor);
             if (floor.Terrain[cell] == TerrainType.Barricade)

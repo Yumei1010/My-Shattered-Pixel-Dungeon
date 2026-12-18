@@ -70,7 +70,11 @@ public sealed class HeroState
         get => _cell;
         set
         {
-            if (_cell != value) RootArmor = 0;
+            if (_cell != value)
+            {
+                RootArmor = 0;
+                BuffRules.RemoveBuff(Buffs, BuffKind.Sungrass);
+            }
             _cell = value;
         }
     }
@@ -159,7 +163,21 @@ public sealed class MobState
     public required ActorId ActorId { get; init; }
     public required MobKind Kind { get; init; }
     public required string NameZh { get; init; }
-    public int Cell { get; set; }
+    private int _cell;
+    public int Cell
+    {
+        get => _cell;
+        set
+        {
+            if (_cell != value)
+            {
+                RootArmor = 0;
+                BuffRules.RemoveBuff(Buffs, BuffKind.Sungrass);
+            }
+            _cell = value;
+        }
+    }
+    public int RootArmor { get; set; }
     public bool FacingLeft { get; set; }
     public int Hp { get; set; }
     public int MaxHp { get; set; }
@@ -548,7 +566,7 @@ public sealed class FloorRuntimeState
         Terrain[cell] = terrain;
         if (!TerrainRules.IsTrapTerrain(terrain))
             Traps.Remove(cell);
-        if (terrain is TerrainType.Water or TerrainType.Chasm || (TerrainRules.GetBaseFlags(terrain) & TerrainFlags.Solid) != 0)
+        if (terrain == TerrainType.Chasm || (TerrainRules.GetBaseFlags(terrain) & TerrainFlags.Solid) != 0)
             Plants.Remove(cell);
 
         if (_discoverableCache is not null)

@@ -299,6 +299,21 @@ public static class BuffRules
         }
     }
 
+    public static void ResetTimeBubble(List<ActorBuffState> buffs)
+    {
+        var bubble = GetBuff(buffs, BuffKind.TimeBubble);
+        if (bubble == null) AppendDuration(buffs, BuffKind.TimeBubble, 7);
+        else bubble.Remaining = 7; // 包括触发动作本身，重置时保留延迟压格。
+    }
+
+    // 余额为零时气泡仍在。只有下一笔耗时超过容差才释放延迟踩踏。
+    public static bool SpendTimeBubble(ActorBuffState bubble, float cost)
+    {
+        if (bubble.Remaining - cost < -0.001f) return false;
+        bubble.Remaining = Math.Max(0, bubble.Remaining - cost);
+        return true;
+    }
+
     public static void RecoverCharm(List<ActorBuffState> buffs, int hits = 1)
     {
         if (GetBuff(buffs, BuffKind.Charm) is not { } charm) return;
@@ -444,6 +459,17 @@ public static class BuffRules
                 return new BuffTickResult(BuffKind.Ooze, dmg, 0, false, buff.Remaining <= 0f);
             }
 
+            case BuffKind.Sungrass:
+            {
+                buff.PartialHeal += (40f + maxHp) / 150f;
+                int heal = buff.PartialHeal > 1 ? (int)buff.PartialHeal : 0;
+                buff.PartialHeal -= heal;
+                buff.Remaining -= heal;
+                return new BuffTickResult(buff.Kind, 0, heal, false, buff.IsExpired);
+            }
+            case BuffKind.TimeBubble:
+                // 气泡余额由行动者自己的耗时递减，不依赖世界时钟。
+                return new BuffTickResult(buff.Kind, 0, 0, false, false);
             case BuffKind.WellFed:
                 buff.Remaining--;
                 return new BuffTickResult(buff.Kind, 0, buff.Remaining % 18 == 0 ? 1 : 0, false, buff.IsExpired);
@@ -485,6 +511,8 @@ public static class BuffRules
     {
         BuffKind.WellFed => "well_fed",
         BuffKind.Barkskin => "barkskin",
+        BuffKind.Sungrass => "sungrass",
+        BuffKind.TimeBubble => "time_bubble",
         BuffKind.Vertigo => "vertigo",
         BuffKind.Slow => "slow",
         BuffKind.Roots => "roots",
@@ -525,6 +553,8 @@ public static class BuffRules
         {
             case "well_fed": kind = BuffKind.WellFed; return true;
             case "barkskin": kind = BuffKind.Barkskin; return true;
+            case "sungrass": kind = BuffKind.Sungrass; return true;
+            case "time_bubble": kind = BuffKind.TimeBubble; return true;
             case "vertigo": kind = BuffKind.Vertigo; return true;
             case "slow": kind = BuffKind.Slow; return true;
             case "roots": kind = BuffKind.Roots; return true;
