@@ -46,7 +46,19 @@ public static class ScrollSelection
 
     public static bool Valid(HeroState hero, PendingScroll choice)
     {
-        if (!ScrollRules.Selects(choice.DefinitionId) || !hero.Belongings.IsTypeIdentified(choice.DefinitionId)
+        if (choice.FromBook)
+        {
+            if (choice.TargetId != 0 || choice.TalentSlot != 0 || choice.Options.IsDefault || !choice.Options.IsEmpty ||
+                hero.Belongings.Artifact(UnstableSpellbook) is not { Cursed: false } book ||
+                book.ItemId != choice.ItemId || hero.MagicImmune) return false;
+            var regular = ScrollRules.KnowledgeKey(choice.DefinitionId);
+            if (!SpellbookRules.CanDraw(regular)) return false;
+            if (choice.ChooseExotic)
+                return regular == choice.DefinitionId && book.CurCharges > 0 && SpellbookRules.Infused(book, regular);
+            return ScrollRules.Selects(choice.DefinitionId)
+                && (choice.DefinitionId == regular || SpellbookRules.Infused(book, regular));
+        }
+        if (choice.ChooseExotic || !ScrollRules.Selects(choice.DefinitionId) || !hero.Belongings.IsTypeIdentified(choice.DefinitionId)
             || choice.Options.IsDefault || choice.DefinitionId == ScrollMetamorphosis && hero.HeroClassId != "warrior")
             return false;
         if (choice.Options.IsEmpty) return choice.TargetId == 0 && choice.TalentSlot == 0;

@@ -28,7 +28,8 @@ public static partial class ItemDefinitionId
 }
 
 // 只保存稳定的候选键。显示文本来自目录，恢复时不再抽样。
-public sealed record PendingScroll(int ItemId, string DefinitionId, int TargetId, int TalentSlot, ImmutableArray<string> Options);
+public sealed record PendingScroll(int ItemId, string DefinitionId, int TargetId, int TalentSlot, ImmutableArray<string> Options,
+    bool FromBook = false, bool ChooseExotic = false);
 
 public static class ScrollRules
 {

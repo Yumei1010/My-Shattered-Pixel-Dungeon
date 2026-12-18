@@ -37,7 +37,7 @@ public sealed partial class DungeonGameplaySystem
         if (hero.PendingScroll == null) TakeScroll(hero, source, id, feedback);
         hero.PendingScroll = null;
         hero.JustMovedThroughDoor = false;
-        BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+        DispelStealth(hero);
     }
 
     private static (bool, float, bool, string?, string?) ChooseScroll(RunId runId, DungeonModel dungeon,
