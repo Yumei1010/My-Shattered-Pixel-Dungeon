@@ -312,3 +312,42 @@ Codex 实现并按用户授权单人复验。基线 0b65f76，原版 4.0.3 @ 0fb
 | `dotnet test tests/managed --no-restore -c Release` 加专项过滤器及 B_DisabledProductionRun | 73 项，p302-class-release.log |
 | `python -X utf8 tests/fixtures/reference/equipment/verify.py` | 双 JVM 普通装备 6,000 条、职业甲转化 60 组均匹配，p302-class-reference.log |
 | Godot 4.7.2 Mono `--headless --editor --path . --import --quit`，随后 `--headless --path . --script res://tests/godot/各套件.gd` | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 各输出 SMOKE PASS。p302-class-import.log、p302-class-各套件.log。退出仍有 MicrosoftDiContainer 冻结清理警告。 |
+
+## 2026-12-18 灵能弓与镜像巨剑单人复验
+
+基线 dev@5087d8b。物品与动作 387f030，桌面交互 aed8049，清单与原版探针 20cfa16。用户指定 Codex 实现并单人复验，无第二位验收者。I/D 负责物品、战斗、快照与受控投放，S 只校验本包弓的原始等级，U 限灵能弓射击交互。未改 G。结论覆盖这批改动，整包仍在执行。
+
+### 开发与自测
+
+- [女猎手开局](../../../scripts/world/items/HeroBelongingsState.cs)保留拳套，第一槽绑定已鉴定的灵能弓。沿用项目的其余开局物品，启用水袋快捷选项时移至第四槽。弓不占武器栏。原版未限制持弓者的射击职业，开局与奖励按职业发放。
+- [射击与投掷](../../../scripts/system/dungeon/DungeonGameplaySystem.Throw.cs)共用弹道、命中和命中后的击杀结算。Shoot 在取出物品前分流，箭仅用作飞行反馈。ThrowItem 才转移弓的归属。弓不产生投掷组、弹药实例或回收物。魔晶损耗留在弓的附魔状态上。索敌预览和实射共享距离及落点规则，预览只使用快照可见信息。
+- [灵能弓规则](../../../scripts/world/items/SpiritBowRules.cs)按当前英雄等级除以 5 向下取整。背包、地面、快捷栏、攻击与附魔都按需取值，原始物品等级保持 0。神射加到伤害，不改变力量需求和附魔等级。允许强化符石改变速度或伤害，拒绝升级卷轴。
+- [镜子奖励](../../../scripts/world/items/VaultMirrorRules.cs)用外层一次长整数抽取建立独立随机流。决斗家获得已鉴定的 +3 附魔镜像巨剑，女猎手获得已鉴定的附魔灵能弓。镜像巨剑继承巨剑属性和外观，可作嬗变材料。专属武器不加入常规装备池和嬗变结果。通过 [Debug 实验室](../../development.md) 的 vault_reward 重放，普通下水道没有金库奖励入口。
+- 首次存读和实验室回归 36 过、1 失败。旧用例仍要求拒绝 spirit_bow，换用未接入的 cloak_of_shadows。随后 10 项中 1 项失败，附魔符石用可升级性拦截灵能弓，实际未附魔。修正命令入口后 10 项全过。补充地面、巨剑和索敌反例后 13 项通过。对应 artifacts/p302-unique-first、focus、focus2、focus3 日志，文件前缀均为 p302-unique-。
+
+### P3-02-A 核对
+
+| 路径 | 复验结果 |
+|---|---|
+| [原版探针](../../../tests/fixtures/reference/equipment/SpiritBowProbe.java)与[灵能弓测试](../../../tests/managed/items/SpiritBowTests.cs) | 固定原版 4.0.3 的 SpiritBow、SpiritArrow 逐级核对 1–30 级，VaultMirror.createReward 两职业各一次。30 级弓 +6、力量 7、伤害 7–18。种子 456 两件奖励均为寒霜附魔，巨剑 +3、力量 16、伤害 8–48。双 JVM 和托管摘要均为 `5da540520bb364c60fa852cdaedd0d6d9a8b3412f83b41d284a7d36cfb11ee88`。 |
+| [镜像巨剑](../../../tests/managed/items/MirrorSwordTests.cs) | 力量 15 超重一级，16 消除惩罚。实战命中、升级至 +4、存读、连续 12 次同阶嬗变，等级保留且无专属产物。另检查外层随机数消耗和错误职业拒绝。 |
+| [桌面冒烟](../../../tests/godot/dungeon_view_session_smoke.gd) | 第二局由选角页进入女猎手。发出背包和快捷槽按钮按下信号，调用画布选格回调。再次点快捷槽或选择自身取消，均不耗回合。两次射击各推进一回合并保留绑定，单独扔出后清槽。 |
+| [清单映射](../../../tests/managed/items/EquipmentCatalogTests.cs) | 从 P1-02 冻结清单核对 74 个主归属条目，含 73 个定义及带刻印纹章变体。核对可堆叠、可升级、非空阶级和专属武器标记。48 个修饰器核对 ID、家族及诅咒属性，护甲另比稀有度。这项只覆盖映射。 |
+
+### P3-02-B 反例与边界
+
+- 拒绝装备弓、用其他物品射击、射自己、越界、扔出后重用旧号、伪造背包或地面弓等级。实射不增加实例号。墙后目标在普通射击时未受伤，索敌可穿墙命中。检查四格内、五格外和空墙落点。神射、附魔、强化、魔晶损耗、快捷绑定与地面显示经保存重建核对。
+- [实验室测试](../../../tests/managed/run/SewerLabTests.cs)覆盖两职业奖励、错误职业和篡改初始等级。每种已登记物品各在五层投放读回，共 147 × 5 例。金库奖励使用受控入口，保留测试角色开局物品。真实金库事件、入场收包和离场筛选未接入，专属标记已可供后续筛选。未实现决斗家武技、狙击手特殊射击和其他高阶天赋。未比较动画像素、音频、历史客户端整局存档或完整 JVM 随机续流。
+
+### 本地复跑
+
+下表最终命令退出码均为 0。日志位于 artifacts，前缀 p302-unique-。关联过滤器取 FullyQualifiedName 包含 SpiritBowTests、MirrorSwordTests、WeaponModifierTests、EquipmentGenerationTests、ClassArmorTests 或 B_DisabledProductionRun，Debug 另含 EquipmentCatalogTests、MirrorWeaponReward 和 B_RejectBeforeSave。
+
+| 命令 | 结果 |
+|---|---|
+| `dotnet test tests/managed --no-restore` 加关联过滤器 | 开发 111 项通过，提交后 dev@20cfa16 复跑 111 项通过。regression.log、review.log |
+| `dotnet test tests/managed --no-restore --no-build` | 全量 1,142 项通过，零跳过。all.log |
+| `dotnet test tests/managed --no-restore -c Release` 加关联过滤器 | 106 项通过，含实验室隔离检查。release.log |
+| `python -X utf8 tests/fixtures/reference/equipment/verify.py` | 原版归档源码校验、双 JVM 32 组专属武器、6,000 条普通装备、60 组职业护甲摘要通过。reference.log |
+| `dotnet run --project tests/sewer_lab --no-restore -- artifacts/p302-unique-职业名.json` | 按开发说明重放 huntress 和 duelist，均为 Item=21、Target=768、Turns=1、Action=Accepted。huntress.log、duelist.log |
+| Godot 4.7.2 Mono `--headless --editor --path . --import --quit` 及 `--headless --path . --script res://tests/godot/各套件.gd` | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 均输出 SMOKE PASS。import.log、各套件.log。退出仍有 MicrosoftDiContainer 冻结清理警告。 |

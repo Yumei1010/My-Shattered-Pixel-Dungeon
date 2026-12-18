@@ -61,12 +61,18 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 | seed、depth | 必填，64 位有符号种子和 1–5 层 |
 | holder、heroLevel | 默认 warrior、1 级。另支持 mage、rogue、huntress、duelist、cleric，等级 1–30 |
 | id | [清单](../tools/reference/items/item-catalog.json) playable_entries 的 id，省略可作空白对照。未知 ID 与未实现 ID 分开报错 |
-| placement | before 生成前入包，equipped 生成前装备，backpack 生成后入包（默认），ground 生成后落地 |
+| placement | before 生成前入包，equipped 生成前装备，backpack 生成后入包（默认），ground 生成后落地，vault_reward 按职业生成镜子武器奖励并入包 |
 | quantity、level、identified、cursed、charges | 堆叠数量 1–999，可升级物品 0–30，鉴定与诅咒布尔值，法杖充能 0 至当前上限。职业已知类型及堆叠遵循正式规则 |
 | target、terrain | 从 0 开始的行优先格号。省略时从入口邻近空格选取。可把空闲可通行目标格改为 Empty、Grass 或 Water |
-| action、targetItem | 一次正式动作，wait（默认）、move、use、equip、throw、zap、drop 或 none。use 可传目标物品实例号。地面投放可用 move 拾取，或用 wait、none 检查地面状态 |
+| action、targetItem | 一次正式动作，wait（默认）、move、use、equip、throw、shoot（仅灵能弓）、zap、drop 或 none。use 可传目标物品实例号。地面投放可用 move 拾取，或用 wait、none 检查地面状态 |
 
-示例在第 5 层投放两瓶力量药剂、设置水格并饮用一瓶。每份配置最多投放一堆。入口独立于桌面游戏，发布构建不编译。地形名称区分大小写。若入包或移动拾取会因合堆丢失诅咒状态，配置会被拒绝。见 [P2-05 复验](acceptance/reports/P2-05.md)。
+用以下配置重放附魔灵能弓射击。改为 `"holder":"duelist"`、`"id":"mirror_sword"`、`"action":"equip"` 可验证 +3 附魔巨剑。两者均由金库奖励规则确定等级、附魔和鉴定状态，不能另配等级、鉴定、诅咒或充能。实验室保留持有者的开局装备，只模拟取得奖励后的操作。
+
+```json
+{"seed":456,"depth":1,"holder":"huntress","heroLevel":20,"id":"spirit_bow","placement":"vault_reward","action":"shoot"}
+```
+
+原有 example.json 在第 5 层投放两瓶力量药剂、设置水格并饮用一瓶。每份配置最多投放一堆。入口独立于桌面游戏，发布构建不编译。地形名称区分大小写。若入包或移动拾取会因合堆丢失诅咒状态，配置会被拒绝。见 [P2-05 复验](acceptance/reports/P2-05.md)。
 
 ## 素材预览与截图
 
