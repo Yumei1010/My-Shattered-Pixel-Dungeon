@@ -265,3 +265,50 @@ Codex 实现并按用户授权单人复验。基线 0b65f76，原版 4.0.3 @ 0fb
 ### 验证边界
 
 双 JVM 对照覆盖指定输入下的普通装备抽样。下水道仍保留本项目的装备槽数、奖励分支与落点规则。条件宝箱和拟态怪装备采用默认权重，墓室、水池和哨卫房仅在既有奖励表抽到装备时套用特殊规则。未验证真实整局的抽取次序和 JVM 续流、所有敌方持械触发、历史客户端存档或专属桌面交互。后续核对六种职业护甲与王冠转化、灵能弓、MirrorSword、跨包变体和整包逐项证据。
+
+## 2026-12-18 职业护甲与皇冠转化单人复验
+
+基线 dev@feacb36。实现与托管测试 6420ab9，原版探针 740c807。用户授权 Codex 实现并单人复验，无第二位验收者。I/D 接入物品、规则、模型、业务命令和快照，S 仅增加职业护甲与能力选择所需的可选字段和校验。未修改 G 或 UI。整包执行中。
+
+### 开发与自测
+
+- [ClassArmorRules](../../../scripts/world/items/ClassArmorRules.cs) 定义六种职业护甲和 18 项能力选择。以英雄保存所选能力，每件护甲独立保存实际阶级和充能。职业甲外观取第六档，实际阶级仍为 1–5。防护、力量需求、超重和纹章护盾使用实际阶级。新取得的职业甲默认五阶、零充能。
+- [HeroIntent](../../../scripts/cqrs/dungeon/HeroIntent.cs) 提供 WearCrown、WearCrownRandomly、ChooseArmorAbility 和 TransferArmor。选定时复核英雄职业、当前护甲实例和皇冠归属。缺选项不会自动随机。转化保留本项目原甲实例号，沿用等级、阶级、强化、刻印、诅咒、纹章和等级已知状态，揭示诅咒状态。成功耗一回合，初始化 50% 充能。
+- [HeroBelongingsState](../../../scripts/world/items/HeroBelongingsState.cs) 负责转移时消耗另一件护甲并清理原归属。职业甲保留自身充能和实例号，继承另一件甲的属性。若另一件甲带纹章，其等级已经包含纹章加成。若仅职业甲带纹章，原章加成重新计入一次，另一件甲有刻印时优先采用，无刻印时按符文转移天赋判断能否保留。两件各带一枚章在正常单章流程不会出现，开发构造下拒绝操作，避免丢章。
+- [地牢状态时钟](../../../scripts/system/dungeon/DungeonGameplaySystem.cs) 每次读取当前装备，穿戴时每个允许恢复的整刻增加 0.2 个百分点并应用能量戒指倍率，最大 100%。没有独立订阅需要读档重建。转化一回合后的常规快照为 50.2%。
+- 首批 19 项命令测试通过，补充诅咒、恢复、落地、拒读和双 JVM 样本后 [ClassArmorTests](../../../tests/managed/items/ClassArmorTests.cs) 共 24 项通过。开发环境登记数从 138 增至 145，沿用全目录地面投放回归。下水道自然掉落表不加入皇冠或职业护甲。
+
+### P3-02-A 逐项核对
+
+| 职业护甲 | 能力选择顺序 |
+|---|---|
+| 英雄板甲 warrior_armor | 英勇之跃、震地冲击、苦痛坚忍 |
+| 英雄法袍 mage_armor | 元素风暴、狂野魔法、空间信标 |
+| 英雄风衣 rogue_armor | 烟幕爆炸、夺命印记、暗影映像 |
+| 英雄披风 huntress_armor | 灵魂飞刃、自然之力、灵能飞鹰 |
+| 英雄胸铠 duelist_armor | 公平决斗、元素打击、虚晃一招 |
+| 英雄祭服 cleric_armor | 超凡升天、三位一体、万物一心 |
+
+[ClassArmorProbe](../../../tests/fixtures/reference/equipment/ClassArmorProbe.java) 在固定原版 4.0.3 直接执行 ClassArmor.upgrade。六职业 × 五阶 × 已知未绑定或未知绑定两种状态，共 60 组。原甲等级为阶级减一，强化防御，刻印涌流，战士带纹章。两次 JVM 输出一致，托管结果 SHA-256 同为 `56ff3c4bc5cc239a6eb43108e2219657362245087a9a69520c6f4ed0a512b0ec`。摘要覆盖物品 ID、能力顺序、实际阶级、外观、等级、力量需求、减伤上下限与已知标记。另在两端断言强化、刻印、纹章、诅咒和初始充能。
+
+六种职业各用种子 301004 正式新局，按顺序复核候选并使用第二项转化，保存、销毁、加载后检查护甲和能力，等待一回合只充能一次。另验明确随机、直接取得职业甲后的无冠补选、能量戒指倍率、封锁暂停、卸甲暂停与充能封顶。没有施放高阶能力。
+
+### P3-02-B 反例与边界
+
+- 裸身、目标已换、错误来源、跨职业选择、漏选、重复提交和补选后再选均拒绝。手动选择不消费选择随机数。原甲等级未知且绑定时仍隐藏等级，绑定阻止换装。
+- 五种普通护甲分别转移到带 +1 纹章的职业甲，拆章后只扣除一级。背包满时，背包中的职业甲可吸收穿戴中的带章护甲，装备位清空，读档再装备只保留一枚章。拒绝自身、非甲、消失目标和双章冲突。
+- 投到地面后保存、重建、拾回和穿戴，阶级、纹章和充能保持。伪造能力、错职业、普通甲附加职业字段、缺失职业甲状态、缺失充能、充能越界、装备栏或地面阶级越界均拒读。无新增字段的普通装备存档仍可加载。
+- 本轮只覆盖皇冠的装备转化，皇冠后期获取与其他任务用途归 P3-08。按路线，高阶能力施放、天赋及其他职业完整成长留到重构后。桌面选项界面与动画归 P5。未接入硬化、诅咒注能和精通药剂额外字段，后续需补转化传递。Boss 封锁复用当前楼层锁定状态，未复刻原版伤害延长恢复窗口。未实测历史客户端整局存档。
+
+### 本地复跑
+
+以下命令均退出 0，日志位于 artifacts。专项过滤器为 `FullyQualifiedName~ClassArmorTests|FullyQualifiedName~SealTransferTests|FullyQualifiedName~WarriorTests`。
+
+| 命令 | 结果 |
+|---|---|
+| `dotnet test tests/managed --no-restore --filter FullyQualifiedName~ClassArmorTests` | 24 项，p302-class-jvm-check.log |
+| `dotnet test tests/managed --no-restore --no-build` 加专项过滤器 | 提交后复验 73 项，p302-class-verify.log |
+| `dotnet test tests/managed --no-restore --no-build` | 1,128 项，0 跳过，p302-class-all.log |
+| `dotnet test tests/managed --no-restore -c Release` 加专项过滤器及 B_DisabledProductionRun | 73 项，p302-class-release.log |
+| `python -X utf8 tests/fixtures/reference/equipment/verify.py` | 双 JVM 普通装备 6,000 条、职业甲转化 60 组均匹配，p302-class-reference.log |
+| Godot 4.7.2 Mono `--headless --editor --path . --import --quit`，随后 `--headless --path . --script res://tests/godot/各套件.gd` | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 各输出 SMOKE PASS。p302-class-import.log、p302-class-各套件.log。退出仍有 MicrosoftDiContainer 冻结清理警告。 |
