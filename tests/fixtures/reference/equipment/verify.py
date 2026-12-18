@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "tools/reference/items"))
 import verify_catalog as reference
 
 SAMPLES = {
+    "SpiritBowProbe": "5da540520bb364c60fa852cdaedd0d6d9a8b3412f83b41d284a7d36cfb11ee88",
     "EquipmentProbe": "11c2f10571f4a880ed5647ebd30ed85dcbace0407de00284273aaaaff7b7128a",
     "ClassArmorProbe": "56ff3c4bc5cc239a6eb43108e2219657362245087a9a69520c6f4ed0a512b0ec",
 }
