@@ -151,8 +151,7 @@ public sealed partial class DungeonGameplaySystem
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, cell, cloud.Volume, ItemDefinitionId.WandCorrosion));
                 if (FindAliveMobAt(floor, cell) == null)
                 {
-                    TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
-                    TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, cell, rng, feedback);
+                    PressWandCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
                 }
                 break;
             }
@@ -176,6 +175,29 @@ public sealed partial class DungeonGameplaySystem
         }
     }
 
+    private void PressWandCell(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        ActorModel actors, SimulationModel simulation, int cell, IRandomStream rng,
+        List<DungeonFeedbackEvent> feedback, bool guardianLanding = false)
+    {
+        switch (floor.Terrain[cell])
+        {
+            case TerrainType.Door:
+                floor.SetTerrain(cell, TerrainType.OpenDoor);
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, cell, cell));
+                break;
+            case TerrainType.HighGrass:
+            case TerrainType.FurrowedGrass:
+                floor.SetTerrain(cell, TerrainType.Grass);
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.GrassTrampled, cell, cell));
+                break;
+        }
+
+        // 法术直接击中会触发隐藏陷阱，守卫占格只踩响可见陷阱。
+        if (!guardianLanding || floor.Traps.TryGetValue(cell, out var trap) && trap.Visible)
+            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, cell, rng, feedback);
+        TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
+    }
+
     private void ZapMagicMissile(
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, ActorModel actors, SimulationModel simulation,
         ItemInstance wand, BallisticaResult bolt, int lvl, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
@@ -186,7 +208,7 @@ public sealed partial class DungeonGameplaySystem
         var mob = FindAliveMobAt(floor, hitCell);
         if (mob is null)
         {
-            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
+            PressWandCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
             dungeon.AppendLog(runId, "奥术魔弹击中了空地。");
             return;
         }
@@ -278,7 +300,7 @@ public sealed partial class DungeonGameplaySystem
         var mob = FindAliveMobAt(floor, hitCell);
         if (mob is null)
         {
-            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
+            PressWandCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
             dungeon.AppendLog(runId, "冰霜魔弹落在了空地上。");
             return;
         }
@@ -425,8 +447,7 @@ public sealed partial class DungeonGameplaySystem
         var cells = CubeCells(floor.Size, hitCell).Order().ToArray();
         foreach (var cell in cells)
         {
-            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, cell, rng, feedback);
-            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
+            PressWandCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
         }
 
         var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandBlastWave, lvl);

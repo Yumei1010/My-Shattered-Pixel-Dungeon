@@ -128,6 +128,13 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Floor.Traps[impact] = new() { Cell = impact, Kind = TrapKind.Alarm, Visible = visible };
         await Act(HeroIntent.Zap(Wand(WandLivingEarth).ItemId, aim));
         Assert.Equal(stillActive, Floor.Traps[impact].Active);
+        if (summon)
+        {
+            var guardian = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.EarthGuardian);
+            Assert.Equal(impact, guardian.Cell);
+            await Resume();
+            Assert.Equal(stillActive, Floor.Traps[impact].Active);
+        }
     }
 
     [Fact]

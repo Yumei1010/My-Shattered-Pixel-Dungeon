@@ -286,8 +286,7 @@ public sealed partial class DungeonGameplaySystem
         void PressEmpty()
         {
             if (target != null) return;
-            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
-            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, cell, rng, feedback);
+            PressWandCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
         }
     }
 }

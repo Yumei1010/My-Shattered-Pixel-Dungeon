@@ -73,8 +73,7 @@ public sealed partial class DungeonGameplaySystem
             if (occupant != null) cell = bolt.CollisionPos;
             dungeon.AppendLog(runId, "此处无法放置哨卫。");
         }
-        TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
-        TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, cell, rng, feedback);
+        PressWandCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
     }
 
     private static bool FreeSummonCell(FloorRuntimeState floor, HeroState hero, int cell) =>
@@ -110,21 +109,30 @@ public sealed partial class DungeonGameplaySystem
         int damage = rng.NormalIntRange(min, max);
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, cell, 0, ItemDefinitionId.WandLivingEarth));
         bool grant = target != null && (target == guardian || IsEnemy(target) || target.IsHiddenMimic);
-        if (target == null)
-        {
-            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
-            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, cell, rng, feedback);
-        }
-        else if (target != guardian)
+        if (target != null && target != guardian)
             ApplyWandDamageToMob(runId, dungeon, floor, hero, target, actors, simulation, damage, "灵壤法杖", rng, feedback);
 
+        bool spawning = guardian == null;
         if (guardian == null)
         {
             var armor = grant ? GiveRockArmor(hero, level, damage) : BuffRules.GetBuff(hero.Buffs, BuffKind.RockArmor);
-            if (armor == null || armor.Remaining < WandSummon.GuardianThreshold(armor.FlatPerTick)) return;
-            var dest = CubeCells(floor.Size, cell).Where(c => FreeSummonCell(floor, hero, c))
-                .OrderBy(c => SquaredDistance(floor.Size, hero.Cell, c)).FirstOrDefault(-1);
-            if (dest == -1) return;
+            if (armor == null || armor.Remaining < WandSummon.GuardianThreshold(armor.FlatPerTick))
+            {
+                if (target == null)
+                    PressWandCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
+                return;
+            }
+
+            // 直接落在空的命中格（包括明陷阱），只有击中角色才搜索可通行的邻格。
+            int dest = cell;
+            if (target != null)
+            {
+                dest = CubeCells(floor.Size, cell).Where(c => FreeSummonCell(floor, hero, c))
+                    .OrderBy(c => SquaredDistance(floor.Size, hero.Cell, c)).FirstOrDefault(-1);
+                if (dest == -1) return;
+            }
+            else if (!FreeSummonCell(floor, hero, cell) && floor.Terrain[cell] != TerrainType.Trap)
+                return;
             level = armor.FlatPerTick;
             guardian = Summon(runId, dungeon, floor, actors, simulation, dest, MobKind.EarthGuardian, new(level));
             guardian.Hp = (int)armor.Remaining;
@@ -132,6 +140,8 @@ public sealed partial class DungeonGameplaySystem
         }
         else
         {
+            if (target == null)
+                PressWandCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
             if (!grant) return;
             level = Math.Max(guardian.Summon!.Level, level);
             guardian.Summon = new(level);
@@ -149,6 +159,8 @@ public sealed partial class DungeonGameplaySystem
             guardian.TargetCell = target.Cell;
             target.TargetCell = guardian.Cell;
         }
+        if (spawning)
+            PressWandCell(runId, dungeon, floor, hero, actors, simulation, guardian.Cell, rng, feedback, guardianLanding: true);
     }
 
     private float RunSummon(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
