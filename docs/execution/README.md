@@ -2,6 +2,12 @@
 
 ## 当前交接
 
+2026-12-18 · dev · [P3-04 法杖与戒指 R1](../acceptance/reports/P3-04.md) Accepted，复验提交 b042e04。用户本次授权 Codex 单人验收和直接修复，无第二位验收人。交付 ed7bf95，fc2084d、52170a9 新增 13 项，首轮 9 项失败。ff10cdc 修复满能存读与升级，b042e04 修复法术落点、守卫占格和陷阱触发。复验新增 13 项、Debug 全量 1932、Debug 专项 255、Release 专项 253 和 17 次 Godot 冒烟通过。退出仍有容器清理警告。
+
+后续包状态不变，按[依赖表](../work-packages/phases/README.md)另行核对。正式生成候选池未变。未推送。保留接手前台账 P1-02 两行、P1-03 交付补充、P1-02 报告及 FloorCreation、SewerFloorPlan 两份 uid。
+
+### 前次交接 · P3-04 交付
+
 2026-12-18 · dev · Codex 从 c14856e 实现并自测 [P3-04 法杖与戒指](submissions/P3-04.md)。产品交付 ed7bf95，Submitted，待独立验收。I/D 及用户授权的 S、G、U 范围见[任务索引](../work-packages/README.md)。[逐项证据](P3-04-progress.md)覆盖 13 种法杖、12 种戒指和魔杖两种形态，81 组独立动作存读，32 个失控分支。最终 Debug 1919、Release 240、3 项基础冒烟、7 组无头和 7 组窗口交互通过。退出仍有容器清理警告。
 
 下一步由未参与实现者在 ed7bf95 复跑 P3-04-A/B。重点检查充能与鉴定、注魔来源回收、双戒卸下、召唤物和跨层重放。正式生成保持原候选池，完整 JVM 随机对照与后续物品池联动未验。后继包状态不变。未推送。保留接手前台账 P1-02 两行、P1-03 交付补充、P1-02 报告及 FloorCreation、SewerFloorPlan 两份 uid。
