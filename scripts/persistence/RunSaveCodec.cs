@@ -400,7 +400,7 @@ public static partial class RunSaveCodec
                     ? new WarriorState { Barrier = heroDto.Warrior.Barrier, Decay = heroDto.Warrior.Decay, ExternalBarrier = true }
                     : new WarriorState()))
             return FailValidation("Invalid warrior state.");
-        if (heroDto.Trinkets == null || !heroDto.Trinkets.Valid()) return FailValidation("Invalid trinket timers.");
+        if (heroDto.Trinkets == null || !heroDto.Trinkets.Valid(currentFloorId.Depth)) return FailValidation("Invalid trinket timers.");
         var heroState = new HeroState
         {
             ArmorAbility = heroDto.ArmorAbility,
@@ -976,10 +976,10 @@ public static partial class RunSaveCodec
             prior = expected;
         }
 
-        if (heroState.Trinkets.Pending is { } shot && !sewers.Any(f => f.Depth == shot.Depth && f.Size.IsInteriorCell(shot.Cell)))
-            return FailValidation("Invalid censer target.");
         if (currentFloorRuntime is null)
             return FailValidation($"CurrentFloor {currentFloorId} was not found in Floors list.");
+        if (heroState.Trinkets.Pending is { } shot && !currentFloorRuntime.Size.IsInteriorCell(shot.Cell))
+            return FailValidation("Invalid censer target.");
         if (!currentFloorRuntime.Size.ContainsCell(heroState.Cell))
             return FailValidation($"Hero cell {heroState.Cell} is outside CurrentFloor {currentFloorId} bounds.");
         if (doc.Dungeon.NextItemId <= maxItemId)

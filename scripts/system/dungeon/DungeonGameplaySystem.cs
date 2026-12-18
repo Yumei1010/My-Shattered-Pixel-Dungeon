@@ -1640,6 +1640,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             dungeon.CurrentFloor.Mobs.Remove(guard.ActorId);
         }
         MoveGhostToFloor(dungeon.CurrentFloor, targetFloor, arrival, simulation.Now);
+        hero.Trinkets.LeaveFloor();
         dungeon.SetCurrentDepth(runId, targetDepth);
         hero.RootArmor = 0;
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Sungrass);
