@@ -25,8 +25,9 @@ public readonly record struct EquipmentBonuses(bool Hardened = false, bool Curse
             ? glyph?.Grade == GlyphGrade.Curse : WeaponModifierRules.IsCurse(modifier);
     }
 
-    private static bool SupportsMastery(ItemDefinition def) =>
-        def.Category is ItemCategory.Weapon or ItemCategory.MissileWeapon or ItemCategory.Armor;
+    private static bool SupportsMastery(ItemDefinition def) => SupportsMastery(def.Category);
+    public static bool SupportsMastery(ItemCategory category) =>
+        category is ItemCategory.Weapon or ItemCategory.MissileWeapon or ItemCategory.Armor;
     private static bool SupportsHardening(ItemDefinition def) => def.Upgradable && SupportsMastery(def);
     private static bool SupportsInfusion(ItemDefinition def) =>
         SupportsHardening(def) || def.Category == ItemCategory.SpiritBow;
@@ -39,9 +40,12 @@ public readonly record struct EquipmentBonuses(bool Hardened = false, bool Curse
         return true;
     }
 
+    public static bool CanApplyMastery(ItemInstance item) =>
+        !item.Retired && !item.Bonuses.Mastered && SupportsMastery(item.Definition);
+
     public static bool TryApplyMastery(ItemInstance item)
     {
-        if (item.Retired || item.Bonuses.Mastered || !SupportsMastery(item.Definition)) return false;
+        if (!CanApplyMastery(item)) return false;
         item.Bonuses = item.Bonuses with { Mastered = true };
         return true;
     }

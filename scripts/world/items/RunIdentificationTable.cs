@@ -167,23 +167,32 @@ public sealed class RunIdentificationTable
 
         _knownTypes.Clear();
         foreach (var id in knownTypes)
-            _knownTypes.Add(id);
+            _knownTypes.Add(PotionRules.KnowledgeKey(id));
     }
 
     public bool IsTypeIdentified(string definitionId) =>
-        !string.IsNullOrWhiteSpace(definitionId) && _knownTypes.Contains(definitionId);
+        !string.IsNullOrWhiteSpace(definitionId) && _knownTypes.Contains(PotionRules.KnowledgeKey(definitionId));
 
     public bool MarkTypeIdentified(string definitionId)
     {
         if (string.IsNullOrWhiteSpace(definitionId))
             return false;
-        return _knownTypes.Add(definitionId);
+        return _knownTypes.Add(PotionRules.KnowledgeKey(definitionId));
     }
 
     public bool TryGetAppearance(string definitionId, out AppearanceDescriptor descriptor)
     {
-        if (_potionLabels.TryGetValue(definitionId, out var pLabel) && PotionAppearanceByLabel.TryGetValue(pLabel, out descriptor))
+        var key = PotionRules.KnowledgeKey(definitionId);
+        if (_potionLabels.TryGetValue(key, out var pLabel) && PotionAppearanceByLabel.TryGetValue(pLabel, out descriptor))
+        {
+            if (key != definitionId)
+                descriptor = descriptor with
+                {
+                    SpriteRect = descriptor.SpriteRect with { Y = descriptor.SpriteRect.Y + 16 },
+                    UnidentifiedNameZh = descriptor.UnidentifiedNameZh.Replace("药剂", "合剂")
+                };
             return true;
+        }
         if (_scrollLabels.TryGetValue(definitionId, out var sLabel) && ScrollAppearanceByLabel.TryGetValue(sLabel, out descriptor))
             return true;
         if (_ringLabels.TryGetValue(definitionId, out var rLabel) && RingAppearanceByLabel.TryGetValue(rLabel, out descriptor))

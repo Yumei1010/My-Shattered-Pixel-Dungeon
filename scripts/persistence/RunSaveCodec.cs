@@ -365,7 +365,8 @@ public static class RunSaveCodec
                     && heroBuffs.Any(b => b.Kind == buff.Kind)))
                 return FailValidation("Invalid hero weapon effect.");
             if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
-                or BuffKind.TimeBubble or BuffKind.Sungrass
+                or BuffKind.TimeBubble or BuffKind.Sungrass or BuffKind.Cleanse or BuffKind.Stamina
+                or BuffKind.MagicalSight or BuffKind.EarthenArmor
                 && heroBuffs.Any(b => b.Kind == buff.Kind))
                 return FailValidation("Duplicate hero consumable effect.");
             heroBuffs.Add(buff);
@@ -376,7 +377,7 @@ public static class RunSaveCodec
             return FailValidation("Armor ability does not match the hero class.");
         if (heroDto.Warrior is null || !heroDto.Warrior.Valid(heroDto.Level)
             || !heroDto.HeroClassId.Equals("warrior", StringComparison.OrdinalIgnoreCase)
-                && heroDto.Warrior != (heroDto.Warrior.ExternalBarrier
+                && (heroDto.Warrior with { InspiredTiers = 0 }) != (heroDto.Warrior.ExternalBarrier
                     ? new WarriorState { Barrier = heroDto.Warrior.Barrier, Decay = heroDto.Warrior.Decay, ExternalBarrier = true }
                     : new WarriorState()))
             return FailValidation("Invalid warrior state.");
@@ -384,6 +385,7 @@ public static class RunSaveCodec
         {
             ArmorAbility = heroDto.ArmorAbility,
             Warrior = heroDto.Warrior,
+            PendingPotion = heroDto.PendingPotion,
             ActorId = heroActorId,
             HeroClassId = heroDto.HeroClassId.ToLowerInvariant(),
             NameZh = string.IsNullOrWhiteSpace(heroDto.NameZh) ? HeroClassProfiles.GetOrDefault(heroDto.HeroClassId).NameZh : heroDto.NameZh,
@@ -652,9 +654,10 @@ public static class RunSaveCodec
                         || (buff.Kind == BuffKind.Corruption && (mobDto.IsBoss || mobDto.IsPassiveNpc
                             || mobDto.ExpReward != 0 || mobBuffs.Any(b => b.Kind == buff.Kind))))
                         return FailValidation("Invalid mob weapon effect.");
-                    if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow)
+                    if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Stamina or BuffKind.Slow
+                        or BuffKind.MagicalSight or BuffKind.EarthenArmor)
                         return FailValidation("Unexpected hero food effect on mob.");
-                    if (buff.DelayedPresses != null || (buff.Kind is BuffKind.Vertigo or BuffKind.TimeBubble or BuffKind.Sungrass
+                    if (buff.DelayedPresses != null || (buff.Kind is BuffKind.Roots or BuffKind.Cleanse or BuffKind.Vertigo or BuffKind.TimeBubble or BuffKind.Sungrass
                         && mobBuffs.Any(b => b.Kind == buff.Kind)))
                         return FailValidation("Invalid mob plant effect.");
                     mobBuffs.Add(buff);
@@ -734,6 +737,11 @@ public static class RunSaveCodec
 
             if (!RestoreGas(floorDto.ToxicGas, floorState.ToxicGas)
                 || !RestoreGas(floorDto.ParalyticGas, floorState.ParalyticGas)
+                || !RestoreGas(floorDto.CorrosiveGas, floorState.CorrosiveGas)
+                || !RestoreGas(floorDto.SmokeScreen, floorState.SmokeScreen)
+                || !RestoreGas(floorDto.LiquidFire, floorState.LiquidFire)
+                || !RestoreGas(floorDto.Freezing, floorState.Freezing)
+                || !RestoreGas(floorDto.StormCloud, floorState.StormCloud)
                 || !RestoreGas(floorDto.ConfusionGas, floorState.ConfusionGas))
                 return FailValidation($"Invalid gas cell or volume on {floorId}.");
             if (floorDto.ReturningBoomerangs is null)
@@ -845,6 +853,14 @@ public static class RunSaveCodec
             return FailValidation($"Hero cell {heroState.Cell} is outside CurrentFloor {currentFloorId} bounds.");
         if (doc.Dungeon.NextItemId <= maxItemId)
             return FailValidation($"NextItemId ({doc.Dungeon.NextItemId}) must exceed maximum existing ItemId ({maxItemId}).");
+
+        if (heroState.PendingPotion is { } pending &&
+            (pending.ItemId <= 0 || pending.ItemId >= doc.Dungeon.NextItemId
+             || !PotionRules.NeedsChoice(pending.DefinitionId) || !heroState.Belongings.IsTypeIdentified(pending.DefinitionId)
+             || seenItemIds.Contains(pending.ItemId) && heroState.Belongings.FindInBackpack(pending.ItemId)?.DefinitionId != pending.DefinitionId
+             || pending.DefinitionId == ItemDefinitionId.PotionDivineInspiration && heroState.Warrior.InspiredTiers == 15
+             || BuffRules.IsParalyzed(heroBuffs)))
+            return FailValidation("Invalid pending potion choice.");
 
         if (!ValidMissileSets(heroState.Belongings, floorsBuilder, doc.Dungeon.NextItemId, seenItemIds))
             return FailValidation("Invalid missile set identity, quantity or upgrade history.");
@@ -1399,11 +1415,16 @@ public static class RunSaveCodec
         }
 
         if (kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
+            or BuffKind.Cleanse or BuffKind.MagicalSight or BuffKind.EarthenArmor or BuffKind.Stamina
             && (dto.Remaining != MathF.Truncate(dto.Remaining) || dto.FlatPerTick != 0 || dto.PercentPerTick != 0 || dto.Acted
                 || dto.Remaining > (kind switch
                 {
                     BuffKind.WellFed => HeroHungerState.StarvingThreshold,
                     BuffKind.Barkskin => int.MaxValue / 4,
+                    BuffKind.Stamina => 100,
+                    BuffKind.MagicalSight => 50,
+                    BuffKind.Cleanse => 5,
+                    BuffKind.EarthenArmor => 600,
                     BuffKind.Vertigo => int.MaxValue / 2,
                     _ => 10
                 })))
@@ -1421,7 +1442,9 @@ public static class RunSaveCodec
             return false;
         }
 
-        if (kind == BuffKind.Corrosion && (dto.Remaining > 10 || dto.FlatPerTick is < 2 or > 32))
+        // 酸雾能连续续期，伤害可超过单枚腐蚀飞镖的上限。
+        if (kind == BuffKind.Corrosion && (dto.Remaining > 10 || dto.FlatPerTick is < 2 or > int.MaxValue - 20
+            || dto.Acted || dto.PercentPerTick != 0))
         {
             error = "Invalid corrosion duration or damage.";
             return false;

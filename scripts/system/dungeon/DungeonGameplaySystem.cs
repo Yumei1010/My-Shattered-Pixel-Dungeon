@@ -275,6 +275,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         // 换层在临时对象上装配，提交前失败仍可继续原局。
         var kind = intent.Kind;
+        if (hero.PendingPotion != null || kind == HeroIntentKind.ResolvePotion)
+        {
+            if (hero.PendingPotion is not { } pending || kind != HeroIntentKind.ResolvePotion || intent.ItemId != pending.ItemId)
+                return (false, 0, false, RunReasonCodes.InvalidTarget, "药剂选择已失效或尚未完成。");
+            return ChoosePotion(runId, dungeon, floor, hero, rng, pending.DefinitionId, intent, feedback);
+        }
         if (kind == HeroIntentKind.MoveToCell && intent.TargetCell == hero.Cell && !floor.Plants.ContainsKey(hero.Cell))
         {
             if (hero.Cell == floor.ExitCell) kind = HeroIntentKind.DescendStairs;
@@ -381,7 +387,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 return ExecuteUnequipRing(runId, dungeon, hero, intent.SlotIndex, feedback);
 
             case HeroIntentKind.UseItem:
-                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, intent.ItemId, intent.TargetItemId, feedback);
+                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, intent, feedback);
 
             case HeroIntentKind.WearCrown:
             case HeroIntentKind.WearCrownRandomly:
@@ -761,6 +767,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var baseMoveTime = EquipmentRules.ComputeArmorMoveDelayMultiplier(armor?.Definition, armor?.EquipmentLevel ?? 0, hero.EffectiveStrength);
         var hasteRingMult = WandAndRingRules.ComputeHasteSpeedMultiplier(hero.Belongings);
         var hasteBuffMult = BuffRules.HasBuff(hero.Buffs, BuffKind.Haste) ? 3.0f : 1.0f;
+        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Stamina)) hasteBuffMult *= 1.5f;
         var moveChillMult = BuffRules.ComputeChillSpeedMultiplier(hero.Buffs);
         var glyphSpeed = ArmorMovementSpeed(floor, hero, now);
         var moveTime = baseMoveTime / (MathF.Max(0.25f, hasteRingMult * hasteBuffMult * moveChillMult) * glyphSpeed);
@@ -1220,7 +1227,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 var pot = hero.Belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.PotionHealing);
                 if (pot is null)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包里没有治疗药剂了。");
-                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, pot.ItemId, targetItemId: 0, feedback);
+                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, HeroIntent.UseItem(pot.ItemId), feedback);
             }
 
             case QuickItemKind.Ration:
@@ -1228,7 +1235,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 var food = hero.Belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.Ration);
                 if (food is null)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包里没有口粮了。");
-                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, food.ItemId, targetItemId: 0, feedback);
+                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, HeroIntent.UseItem(food.ItemId), feedback);
             }
 
             case QuickItemKind.StrengthPotion:
@@ -1236,7 +1243,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 var strPot = hero.Belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.PotionStrength);
                 if (strPot is null)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包里没有力量药剂了。");
-                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, strPot.ItemId, targetItemId: 0, feedback);
+                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, HeroIntent.UseItem(strPot.ItemId), feedback);
             }
 
             case QuickItemKind.UpgradeScroll:
@@ -1247,7 +1254,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 var defaultTarget = hero.EquippedWeapon?.ItemId ?? hero.EquippedArmor?.ItemId ?? 0;
                 if (defaultTarget == 0)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "没有可升级的武器或护甲。");
-                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, scroll.ItemId, defaultTarget, feedback);
+                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, HeroIntent.UseItem(scroll.ItemId, defaultTarget), feedback);
             }
 
             case QuickItemKind.IdentifyScroll:
@@ -1258,7 +1265,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 var defaultTarget = hero.Belongings.EnumerateAllOwned().FirstOrDefault(i => IsIdentifyCandidate(i, hero.Belongings.Identification))?.ItemId ?? 0;
                 if (defaultTarget == 0)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "当前所有随身物品均已鉴定。");
-                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, scroll.ItemId, defaultTarget, feedback);
+                return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, HeroIntent.UseItem(scroll.ItemId, defaultTarget), feedback);
             }
 
             default:
@@ -1330,16 +1337,22 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         ActorModel actors,
         SimulationModel simulation,
         IRandomStream rng,
-        int itemId,
-        int targetItemId,
+        HeroIntent intent,
         List<DungeonFeedbackEvent> feedback)
     {
+        int itemId = intent.ItemId, targetItemId = intent.TargetItemId;
         var item = hero.Belongings.FindInBackpack(itemId);
         if (item is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中找不到指定物品。");
 
         if (item.Definition.Category == ItemCategory.Potion)
+        {
+            if (PotionRules.NeedsChoice(item.DefinitionId))
+                return ChoosePotion(runId, dungeon, floor, hero, rng, item.DefinitionId, intent, feedback);
+            if (intent.TargetItemId != 0 || intent.TargetCell != -1 || intent.TalentTier != 0 || intent.DiscardPotion)
+                return (false, 0, false, RunReasonCodes.InvalidTarget, "这瓶药剂无需选择目标。");
             return ExecuteDrinkPotion(runId, dungeon, floor, hero, rng, item, feedback);
+        }
 
         if (item.Definition.Category == ItemCategory.Scroll)
             return ExecuteReadScroll(runId, dungeon, floor, hero, actors, simulation, rng, item, targetItemId, feedback);
@@ -1556,7 +1569,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 terrainVersion = floor.TerrainCacheVersion;
             }
             sight ??= new bool[floor.Size.Length];
-            ShadowCaster.CastShadow(floor.Size, observer.Cell, blocking, range, sight);
+            var mask = blocking;
+            if (!observer.IsHeroAlly && floor.SmokeScreen.Count > 0)
+            {
+                mask = (bool[])blocking.Clone();
+                foreach (var cell in floor.SmokeScreen.Keys) mask[cell] = true;
+            }
+            ShadowCaster.CastShadow(floor.Size, observer.Cell, mask, range, sight);
             return sight[hero.Cell];
         }
 
@@ -2255,7 +2274,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         return new DefenseRoll(effectiveHeroDef, hero.ArmorDrMax, CombatMultiplier(hero.Buffs),
                 DrMin: hero.ArmorDrMin, ArmorPenalty: armorDrPenalty,
                 WeaponDr: weaponDefBonus, WeaponPenalty: 2 * weaponEnc, Guard: WarriorRules.Guard(hero),
-                HasArmor: armorDef != null, Barkskin: (int)(BuffRules.GetBuff(hero.Buffs, BuffKind.Barkskin)?.Remaining ?? 0));
+                HasArmor: armorDef != null, Barkskin: Math.Max(
+                    (int)(BuffRules.GetBuff(hero.Buffs, BuffKind.Barkskin)?.Remaining ?? 0),
+                    (int)MathF.Ceiling((BuffRules.GetBuff(hero.Buffs, BuffKind.EarthenArmor)?.Remaining ?? 0) / 50)));
     }
 
     private void ResolveMobAttack(
@@ -2595,6 +2616,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     private static System.Collections.Immutable.ImmutableArray<bool> ComputeHeroFov(
         FloorRuntimeState floor, HeroState hero, int cell)
     {
+        if (BuffRules.HasBuff(hero.Buffs, BuffKind.MagicalSight))
+            return ShadowCaster.CastShadow(floor.Size, cell, new bool[floor.Size.Length], 12);
         var flags = TerrainRules.BuildFlagMap(floor.Size, floor.Terrain);
         var losBlocking = TerrainRules.BuildLosBlockingMask(flags);
         var viewDist = BuffRules.HasBuff(hero.Buffs, BuffKind.Blindness) ? 1 : CombatRules.DefaultHeroViewDistance;

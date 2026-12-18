@@ -164,18 +164,7 @@ public sealed partial class DungeonGameplaySystem
                     if (!floor.Size.ContainsPoint(center.X + dx, center.Y + dy)) continue;
                     var n = floor.Size.PointToCell(center.X + dx, center.Y + dy);
                     if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) != 0) continue;
-                    var target = n == hero.Cell && hero.IsAlive ? hero.Buffs : FindAliveMobAt(floor, n)?.Buffs;
-                    if (target != null && !BuffRules.IsImmuneToElementalHazard(target, BuffKind.Frost))
-                    {
-                        bool fresh = !BuffRules.HasBuff(target, BuffKind.Frost);
-                        BuffRules.RemoveBuff(target, BuffKind.Burning);
-                        BuffRules.RemoveBuff(target, BuffKind.Chill);
-                        int duration = (int)BuffRules.FrostDuration * (floor.Terrain[n] == TerrainType.Water ? 3 : 1);
-                        BuffRules.ApplyDurationBuff(target, BuffKind.Frost, duration);
-                        if (fresh && n == hero.Cell)
-                            FreezeBackpackItem(runId, dungeon, floor, hero, rng, feedback);
-                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, n, duration, "冰冻!"));
-                    }
+                    FreezeAt(runId, dungeon, floor, hero, cell, n, rng, feedback, root: false);
                     FreezeGroundItems(runId, dungeon, floor, hero, n, rng, feedback);
                 }
                 dungeon.AppendLog(runId, $"_{plantName}_ 爆裂出刺骨寒霜，冰封了周围区域！");
@@ -259,6 +248,26 @@ public sealed partial class DungeonGameplaySystem
         return true;
     }
 
+    private void FreezeAt(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        int cell, int n, IRandomStream rng, List<DungeonFeedbackEvent> feedback, bool root)
+    {
+        floor.LiquidFire.Remove(n);
+        var target = n == hero.Cell && hero.IsAlive ? hero.Buffs : FindAliveMobAt(floor, n)?.Buffs;
+        if (target != null && !BuffRules.IsImmuneToElementalHazard(target, BuffKind.Frost))
+        {
+            bool fresh = !BuffRules.HasBuff(target, BuffKind.Frost);
+            BuffRules.RemoveBuff(target, BuffKind.Burning);
+            BuffRules.RemoveBuff(target, BuffKind.Chill);
+            int duration = (int)BuffRules.FrostDuration * (floor.Terrain[n] == TerrainType.Water ? 3 : 1);
+            BuffRules.ApplyDurationBuff(target, BuffKind.Frost, duration);
+            if (fresh && n == hero.Cell)
+                FreezeBackpackItem(runId, dungeon, floor, hero, rng, feedback);
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, n, duration, "冰冻!"));
+        }
+        if (root && target != null && !(FindAliveMobAt(floor, n)?.Flying ?? BuffRules.HasBuff(target, BuffKind.Levitation)))
+            BuffRules.ApplyDurationBuff(target, BuffKind.Roots, 10);
+    }
+
     private void IgniteCellAndNeighbors(
         RunId runId,
         DungeonModel dungeon,
@@ -268,7 +277,7 @@ public sealed partial class DungeonGameplaySystem
         int cell,
         IRandomStream rng,
         List<DungeonFeedbackEvent> feedback,
-        int radius)
+        int radius, float heroBurnDuration = BuffRules.BurningDuration)
     {
         var center = floor.Size.CellToPoint(cell);
         for (var dy = -radius; dy <= radius; dy++)
@@ -289,7 +298,7 @@ public sealed partial class DungeonGameplaySystem
             if (floor.Terrain[n] == TerrainType.Water) continue;
             BurnGroundItems(runId, dungeon, floor, n, rng);
 
-            if (hero.IsAlive && hero.Cell == n && ArmorGlyphEffects.TryIgnite(hero, rng))
+            if (hero.IsAlive && hero.Cell == n && ArmorGlyphEffects.TryIgnite(hero, rng, heroBurnDuration))
             {
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, hero.Cell, 8, "着火!"));
             }

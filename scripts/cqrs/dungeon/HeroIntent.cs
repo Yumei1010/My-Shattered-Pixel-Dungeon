@@ -26,7 +26,7 @@ public enum HeroIntentKind
     Rest = 17,
     Attack = 18,
     TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
-    WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot
+    WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion
 }
 
 public enum QuickItemKind
@@ -54,7 +54,9 @@ public sealed record HeroIntent(
     int ExpectedRank = -1,
     int GlyphChoice = -1,
     EquipmentAugment Augment = EquipmentAugment.None,
-    ArmorAbility? Ability = null)
+    ArmorAbility? Ability = null,
+    int TalentTier = 0,
+    bool DiscardPotion = false)
 {
     public const int WaterskinQuickSlotItemId = -1;
 
@@ -87,6 +89,10 @@ public sealed record HeroIntent(
     public static HeroIntent UnequipArmor() => new(HeroIntentKind.UnequipArmor);
     public static HeroIntent UnequipRing(int ringSlotIndex) => new(HeroIntentKind.UnequipRing, SlotIndex: ringSlotIndex);
     public static HeroIntent UseItem(int itemId, int targetItemId = 0) => new(HeroIntentKind.UseItem, ItemId: itemId, TargetItemId: targetItemId);
+    public static HeroIntent DrinkAt(int itemId, int cell) => new(HeroIntentKind.UseItem, ItemId: itemId, TargetCell: cell);
+    public static HeroIntent DrinkForTier(int itemId, int tier) => new(HeroIntentKind.UseItem, ItemId: itemId, TalentTier: tier);
+    public static HeroIntent ResolvePotion(int itemId, int targetItemId = 0, int cell = -1, int tier = 0, bool discard = false) =>
+        new(HeroIntentKind.ResolvePotion, ItemId: itemId, TargetItemId: targetItemId, TargetCell: cell, TalentTier: tier, DiscardPotion: discard);
     public static HeroIntent AugmentEquipment(int stoneId, int targetId, EquipmentAugment choice) =>
         new(HeroIntentKind.AugmentEquipment, ItemId: stoneId, TargetItemId: targetId, Augment: choice);
     public static HeroIntent TipDarts(int dartId, int seedId, bool all = false) =>

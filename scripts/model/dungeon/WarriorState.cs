@@ -13,6 +13,9 @@ public enum WarriorTalent
 public sealed record WarriorState
 {
     public ImmutableDictionary<WarriorTalent, int> Ranks { get; init; } = ImmutableDictionary<WarriorTalent, int>.Empty;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int InspiredTiers { get; init; }
+    public bool CanInspire(int tier) => tier is >= 1 and <= 4 && (InspiredTiers & (1 << (tier - 1))) == 0;
     public bool SealSeen { get; init; }
     public bool PouchGranted { get; init; }
     public int Shield { get; init; }
@@ -30,7 +33,7 @@ public sealed record WarriorState
     public int ProjectileCooldown { get; init; }
     public int RestCell { get; init; } = -1;
     public bool Equals(WarriorState? other) => ReferenceEquals(this, other) || other != null
-        && SealSeen == other.SealSeen && PouchGranted == other.PouchGranted
+        && InspiredTiers == other.InspiredTiers && SealSeen == other.SealSeen && PouchGranted == other.PouchGranted
         && Shield == other.Shield && InitialShield == other.InitialShield && Cooldown == other.Cooldown
         && Peace == other.Peace && Barrier == other.Barrier && ExternalBarrier == other.ExternalBarrier
         && Decay == other.Decay && Anger == other.Anger
@@ -48,9 +51,10 @@ public sealed record WarriorState
         1 => Math.Clamp(level - 1, 0, 5),
         2 => Math.Clamp(level - 6, 0, 6),
         _ => 0
-    }) - Ranks.Where(pair => Tier(pair.Key) == tier).Sum(pair => pair.Value);
+    }) + (tier is 1 or 2 && level >= (tier == 1 ? 1 : 6) && !CanInspire(tier) ? 2 : 0)
+        - Ranks.Where(pair => Tier(pair.Key) == tier).Sum(pair => pair.Value);
 
-    public bool Valid(int level) => Ranks is not null && Ranks.All(pair =>
+    public bool Valid(int level) => InspiredTiers is >= 0 and <= 15 && Ranks is not null && Ranks.All(pair =>
         Enum.IsDefined(pair.Key) && Tier(pair.Key) <= 2 && pair.Value is 1 or 2)
         && Available(level, 1) >= 0 && Available(level, 2) >= 0
         && Shield >= 0 && (Shield == 0 || InitialShield > 0) && InitialShield is >= 0 and <= 15

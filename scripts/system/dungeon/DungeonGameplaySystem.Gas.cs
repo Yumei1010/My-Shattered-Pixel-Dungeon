@@ -22,6 +22,7 @@ public sealed partial class DungeonGameplaySystem
     private static bool TryRedirectStep(FloorRuntimeState floor, HeroState hero, MobState? mob,
         IRandomStream rng, ref int step)
     {
+        if (mob != null && BuffRules.HasBuff(mob.Buffs, BuffKind.Roots)) return false;
         if (!BuffRules.HasBuff(mob?.Buffs ?? hero.Buffs, BuffKind.Vertigo)) return true;
         int origin = mob?.Cell ?? hero.Cell;
         int index = rng.NextInt(8);
@@ -38,17 +39,46 @@ public sealed partial class DungeonGameplaySystem
     private static void SeedGas(Dictionary<int, int> gas, int cell, int amount) =>
         gas[cell] = (int)Math.Min(int.MaxValue, gas.GetValueOrDefault(cell) + (long)amount);
 
+    private static void SeedCloud(FloorRuntimeState floor, Dictionary<int, int> gas, int center, int amount)
+    {
+        var flags = floor.GetCachedFlags();
+        for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++)
+        {
+            int cell = center + y * floor.Size.Width + x;
+            bool open = floor.Size.IsInteriorCell(cell) && (flags[cell] & TerrainFlags.Solid) == 0;
+            SeedGas(gas, open ? cell : center, amount);
+        }
+    }
+
+    private static void Flood(FloorRuntimeState floor, HeroState hero)
+    {
+        foreach (var cell in floor.StormCloud.Keys)
+        {
+            floor.LiquidFire.Remove(cell);
+            if (floor.Terrain[cell] is TerrainType.Empty or TerrainType.EmptyDeco or TerrainType.EmptySp
+                or TerrainType.Grass or TerrainType.HighGrass or TerrainType.FurrowedGrass or TerrainType.Embers
+                or TerrainType.SecretTrap or TerrainType.Trap or TerrainType.InactiveTrap)
+                floor.SetTerrain(cell, TerrainType.Water);
+            if (floor.Terrain[cell] != TerrainType.Water) continue;
+            var buffs = cell == hero.Cell ? hero.Buffs : FindAliveMobAt(floor, cell)?.Buffs;
+            if (buffs != null) BuffRules.RemoveBuff(buffs, BuffKind.Burning);
+        }
+        SpreadGas(floor, floor.StormCloud);
+    }
+
     private void DisperseGas(FloorRuntimeState floor, int hitCell)
     {
         var open = floor.GetCachedFlags().ToArray().Select(f => (f & TerrainFlags.Solid) == 0).ToArray();
         var distance = _pathfinder.BuildDistanceMap(floor.Size, hitCell, open, limit: 3);
-        foreach (var field in new[] { floor.ToxicGas, floor.ParalyticGas, floor.ConfusionGas })
+        foreach (var field in new[] { floor.ToxicGas, floor.ParalyticGas, floor.ConfusionGas,
+                     floor.CorrosiveGas, floor.SmokeScreen, floor.StormCloud, floor.LiquidFire, floor.Freezing })
             foreach (var cell in field.Keys.Where(c => distance[c] <= 3).ToArray())
                 field.Remove(cell);
     }
 
     // 当前浓度先影响同格角色。新扩散到的格子从下一次结算才开始生效。
-    private static void TickGases(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+    private void TickGases(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         if (floor.ToxicGas.Count != 0)
@@ -59,16 +89,22 @@ public sealed partial class DungeonGameplaySystem
         if (floor.ConfusionGas.Count != 0) Expose(floor.ConfusionGas, BuffKind.Vertigo, 2);
         if (floor.ParalyticGas.Count != 0) Expose(floor.ParalyticGas, BuffKind.Paralysis, BuffRules.ParalysisDuration);
 
-        void Expose(Dictionary<int, int> gas, BuffKind kind, float duration)
+        if (floor.SmokeScreen.Count != 0) SpreadGas(floor, floor.SmokeScreen);
+        if (floor.StormCloud.Count != 0) Flood(floor, hero);
+        if (floor.LiquidFire.Count + floor.Freezing.Count > 0)
+            TickHeatAndCold(runId, dungeon, floor, hero, actors, rng, feedback);
+        if (floor.CorrosiveGas.Count != 0) Expose(floor.CorrosiveGas, BuffKind.Corrosion, 2, 2 * (2 + floor.Depth / 5));
+
+        void Expose(Dictionary<int, int> gas, BuffKind kind, float duration, int strength = 0)
         {
             if (gas.ContainsKey(hero.Cell) && !BuffRules.HasBuff(hero.Buffs, BuffKind.BlobImmunity))
-                BuffRules.ApplyDurationBuff(hero.Buffs, kind, duration);
+                BuffRules.ApplyDurationBuff(hero.Buffs, kind, duration, strength);
 
             foreach (var mob in floor.Mobs.Values)
             {
                 if (!mob.IsAlive || mob.Kind is MobKind.RatKing or MobKind.Piranha
                     || !gas.ContainsKey(mob.Cell) || BuffRules.HasBuff(mob.Buffs, BuffKind.BlobImmunity)) continue;
-                BuffRules.ApplyDurationBuff(mob.Buffs, kind, duration);
+                BuffRules.ApplyDurationBuff(mob.Buffs, kind, duration, strength);
             }
             SpreadGas(floor, gas);
         }

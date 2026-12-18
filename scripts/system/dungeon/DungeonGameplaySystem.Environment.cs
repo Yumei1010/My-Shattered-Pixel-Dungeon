@@ -34,13 +34,79 @@ public sealed partial class DungeonGameplaySystem
         }
     }
 
-    // 冰冠花首次冻结英雄时，只有主背包中的普通药瓶与生肉参与抽样。
+    // 只遍历回合开始时已有的格子，蔓延和碎瓶产生的新场从下一回合起结算。
+    private void TickHeatAndCold(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
+        var fire = floor.LiquidFire;
+        var cold = floor.Freezing;
+        int width = floor.Size.Width;
+        var spread = new HashSet<int>();
+        var burning = fire.Keys.ToHashSet();
+        float duration = MathF.Max(2f, BuffRules.BurningDuration * WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings));
+        foreach (int n in burning)
+        {
+            if (cold.Remove(n) || floor.Terrain[n] == TerrainType.Water)
+            {
+                fire.Remove(n);
+                continue;
+            }
+            foreach (int next in new[] { n - 1, n + 1, n - width, n + width })
+                if (floor.Size.IsInteriorCell(next) && !burning.Contains(next) && !cold.ContainsKey(next)
+                    && (TerrainRules.GetBaseFlags(floor.Terrain[next]) & TerrainFlags.Flammable) != 0)
+                    spread.Add(next);
+
+            if (FindAliveMobAt(floor, n) is { } mob) WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
+            IgniteCellAndNeighbors(runId, dungeon, floor, hero, actors, n, rng, feedback, radius: 0,
+                heroBurnDuration: duration);
+            if (--fire[n] == 0)
+            {
+                fire.Remove(n);
+                if (floor.Terrain[n] is TerrainType.Door or TerrainType.OpenDoor)
+                    floor.SetTerrain(n, TerrainType.Embers);
+            }
+        }
+        foreach (int n in spread) fire[n] = 4;
+        var chain = new Queue<(string Id, int Cell)>();
+        foreach (int n in cold.Keys.ToArray())
+        {
+            // 首冻可能打碎背包里的净化药剂，清掉本轮尚未访问的格子。
+            if (!cold.TryGetValue(n, out int turns)) continue;
+            if (turns == 1) cold.Remove(n);
+            else cold[n] = turns - 1;
+            var target = FindAliveMobAt(floor, n);
+            var buffs = n == hero.Cell ? hero.Buffs : target?.Kind == MobKind.RatKing ? null : target?.Buffs;
+            if (buffs != null && !BuffRules.IsImmuneToElementalHazard(buffs, BuffKind.Frost))
+            {
+                if (!BuffRules.HasBuff(buffs, BuffKind.Chill) && !BuffRules.HasBuff(buffs, BuffKind.Frost)
+                    && target != null)
+                    WakeAndLockIfBoss(runId, dungeon, floor, hero, target, feedback);
+                if (BuffRules.HasBuff(buffs, BuffKind.Frost))
+                    BuffRules.AffectDuration(buffs, BuffKind.Frost, 2);
+                else
+                {
+                    BuffRules.RemoveBuff(buffs, BuffKind.Burning);
+                    var chill = BuffRules.AffectDuration(buffs, BuffKind.Chill, floor.Terrain[n] == TerrainType.Water ? 5 : 3);
+                    if (chill?.Remaining >= 10)
+                    {
+                        BuffRules.RemoveBuff(buffs, BuffKind.Chill);
+                        BuffRules.ApplyDurationBuff(buffs, BuffKind.Frost, BuffRules.FrostDuration);
+                        if (n == hero.Cell) FreezeBackpackItem(runId, dungeon, floor, hero, rng, feedback);
+                    }
+                }
+            }
+            FreezeGroundItems(runId, dungeon, floor, n, chain);
+        }
+        ResolveBrokenPotions(runId, dungeon, floor, hero, rng, feedback, chain);
+    }
+
+    // 首次冻结只抽主背包中非唯一药瓶和生肉。
     private void FreezeBackpackItem(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var bag = hero.Belongings;
         var candidates = bag.Backpack.Where(i => i.ContainerId == 0 && (i.DefinitionId == ItemDefinitionId.MysteryMeat
-            || i.Definition.Category == ItemCategory.Potion && i.DefinitionId != ItemDefinitionId.PotionStrength)).ToArray();
+            || i.Definition.Category == ItemCategory.Potion && !PotionRules.Unique(i.DefinitionId))).ToArray();
         if (candidates.Length == 0) return;
         var item = candidates[rng.NextInt(candidates.Length)];
         if (!bag.TryConsumeOneFromBackpack(item.ItemId, out _))
@@ -68,7 +134,7 @@ public sealed partial class DungeonGameplaySystem
         {
             if (item.DefinitionId == ItemDefinitionId.MysteryMeat)
                 ReplaceMeat(runId, dungeon, floor, item, ItemDefinitionId.FrozenCarpaccio);
-            else if (item.DefinitionId != ItemDefinitionId.PotionStrength && ItemCatalog.Get(item.DefinitionId).Category == ItemCategory.Potion)
+            else if (!PotionRules.Unique(item.DefinitionId) && ItemCatalog.Get(item.DefinitionId).Category == ItemCategory.Potion)
             {
                 floor.Items.Remove(item);
                 chain.Enqueue((item.DefinitionId, cell));

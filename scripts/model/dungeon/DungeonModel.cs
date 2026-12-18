@@ -416,7 +416,7 @@ public sealed class DungeonModel : AbstractModel
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Iron),
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Golden),
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Crystal), Hero.Warrior, Hero.ShieldLimit,
-            Hero.RootArmor, Hero.DeferredDamage, Hero.DeferredAt, Hero.ArmorAbility);
+            Hero.RootArmor, Hero.DeferredDamage, Hero.DeferredAt, Hero.ArmorAbility, Hero.PendingPotion);
 
         return new DungeonViewSnapshot(
             runId,
@@ -446,7 +446,9 @@ public sealed class DungeonModel : AbstractModel
             knownPlants.ToImmutable(),
             knownHeaps.ToImmutable(),
             knownWells.ToImmutable(),
-            VisibleGas(floor.ToxicGas), VisibleGas(floor.ParalyticGas), VisibleGas(floor.ConfusionGas));
+            VisibleGas(floor.ToxicGas), VisibleGas(floor.ParalyticGas), VisibleGas(floor.ConfusionGas),
+            VisibleGas(floor.CorrosiveGas), VisibleGas(floor.SmokeScreen), VisibleGas(floor.LiquidFire),
+            VisibleGas(floor.Freezing), VisibleGas(floor.StormCloud));
 
         ImmutableArray<int> VisibleGas(Dictionary<int, int> gas) => gas.Count == 0
             ? default : [.. gas.Keys.Where(cell => visible[cell]).Order()];
@@ -733,6 +735,10 @@ public sealed class DungeonModel : AbstractModel
             var desc = b.Kind switch
             {
                 BuffKind.Sungrass => $"停留在原地时持续治疗，还能恢复 {turns} 点生命。",
+                BuffKind.Cleanse => $"免疫负面状态，剩余 {turns} 回合。",
+                BuffKind.Stamina => $"移动速度提高 50%，剩余 {turns} 回合。",
+                BuffKind.MagicalSight => $"透视周围 12 格并免疫失明，剩余 {turns} 回合。",
+                BuffKind.EarthenArmor => $"额外抵挡 0 到 {MathF.Ceiling(b.Remaining / 50)} 点物理伤害，每 50 回合衰减一层。",
                 BuffKind.TimeBubble => $"时间暂停，剩余 {b.Remaining:0.##} 回合，已延迟 {b.DelayedPresses?.Count ?? 0} 次踩踏。",
                 BuffKind.WellFed => $"饥饿暂停，每 18 回合额外恢复 1 点生命，剩余 {turns} 回合。",
                 BuffKind.Barkskin => $"额外抵挡 0 到 {turns} 点物理伤害，每回合上限减少 1。",

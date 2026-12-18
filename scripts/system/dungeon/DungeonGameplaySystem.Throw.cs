@@ -135,10 +135,13 @@ public sealed partial class DungeonGameplaySystem
                 BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
                 EndTimeBubble(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
             }
-            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
-            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
+            if (def.Id != ItemDefinitionId.PotionStormClouds)
+            {
+                TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
+                TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
+            }
             ShatterPotionAtCell(runId, dungeon, floor, hero, def.Id, hitCell, rng, feedback);
-            if (def.HarmfulPotion || def.Id is ItemDefinitionId.PotionPurity or ItemDefinitionId.PotionLevitation)
+            if (PotionRules.CanThrow(def))
                 ApplyPotionTalent(hero, def.Id, rng);
             if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
             dungeon.TouchMutation(runId);

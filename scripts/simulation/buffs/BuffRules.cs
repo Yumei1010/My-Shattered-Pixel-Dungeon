@@ -164,6 +164,7 @@ public static class BuffRules
 
     public static void SetBleeding(List<ActorBuffState> buffs, float rolled)
     {
+        if (HasBuff(buffs, BuffKind.Cleanse)) return;
         if (rolled <= 0f)
             return;
         var existing = buffs.FirstOrDefault(b => b.Kind == BuffKind.Bleeding);
@@ -258,8 +259,21 @@ public static class BuffRules
     public static bool RemoveBuff(List<ActorBuffState> buffs, BuffKind kind) =>
         buffs.RemoveAll(b => b.Kind == kind) > 0;
 
+    private static bool Negative(BuffKind kind) => kind is BuffKind.Bleeding or BuffKind.Burning or BuffKind.Poison
+        or BuffKind.Ooze or BuffKind.Chill or BuffKind.Frost or BuffKind.Paralysis or BuffKind.Blindness or BuffKind.Terror
+        or BuffKind.Charm or BuffKind.Cripple or BuffKind.Corrosion or BuffKind.Wayward or BuffKind.Roots or BuffKind.Slow
+        or BuffKind.Vertigo;
+
+    public static void Cleanse(List<ActorBuffState> buffs)
+    {
+        buffs.RemoveAll(b => Negative(b.Kind));
+        ApplyDurationBuff(buffs, BuffKind.Cleanse, 5);
+    }
+
     public static bool IsImmuneToElementalHazard(IReadOnlyList<ActorBuffState> buffs, BuffKind kind) =>
-        HasBuff(buffs, BuffKind.BlobImmunity)
+        kind == BuffKind.Blindness && HasBuff(buffs, BuffKind.MagicalSight)
+        || Negative(kind) && HasBuff(buffs, BuffKind.Cleanse)
+        || HasBuff(buffs, BuffKind.BlobImmunity)
         && kind is BuffKind.Poison or BuffKind.Burning or BuffKind.Ooze or BuffKind.Paralysis or BuffKind.Chill or BuffKind.Frost;
 
     public static ActorBuffState? AppendDuration(List<ActorBuffState> buffs, BuffKind kind,
@@ -473,6 +487,10 @@ public static class BuffRules
             case BuffKind.WellFed:
                 buff.Remaining--;
                 return new BuffTickResult(buff.Kind, 0, buff.Remaining % 18 == 0 ? 1 : 0, false, buff.IsExpired);
+            case BuffKind.Cleanse:
+            case BuffKind.MagicalSight:
+            case BuffKind.Stamina:
+            case BuffKind.EarthenArmor:
             case BuffKind.Barkskin:
             case BuffKind.Vertigo:
             case BuffKind.Slow:
@@ -512,6 +530,10 @@ public static class BuffRules
         BuffKind.WellFed => "well_fed",
         BuffKind.Barkskin => "barkskin",
         BuffKind.Sungrass => "sungrass",
+        BuffKind.Cleanse => "cleanse",
+        BuffKind.MagicalSight => "magical_sight",
+        BuffKind.Stamina => "stamina",
+        BuffKind.EarthenArmor => "earthen_armor",
         BuffKind.TimeBubble => "time_bubble",
         BuffKind.Vertigo => "vertigo",
         BuffKind.Slow => "slow",
@@ -554,6 +576,10 @@ public static class BuffRules
             case "well_fed": kind = BuffKind.WellFed; return true;
             case "barkskin": kind = BuffKind.Barkskin; return true;
             case "sungrass": kind = BuffKind.Sungrass; return true;
+            case "cleanse": kind = BuffKind.Cleanse; return true;
+            case "magical_sight": kind = BuffKind.MagicalSight; return true;
+            case "stamina": kind = BuffKind.Stamina; return true;
+            case "earthen_armor": kind = BuffKind.EarthenArmor; return true;
             case "time_bubble": kind = BuffKind.TimeBubble; return true;
             case "vertigo": kind = BuffKind.Vertigo; return true;
             case "slow": kind = BuffKind.Slow; return true;

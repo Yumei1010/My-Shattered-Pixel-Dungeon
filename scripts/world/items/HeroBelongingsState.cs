@@ -245,7 +245,7 @@ public sealed class HeroBelongingsState
 
         foreach (var item in _backpack)
         {
-            if (string.Equals(item.DefinitionId, definitionId, StringComparison.Ordinal) && !item.Definition.Upgradable)
+            if (PotionRules.KnowledgeKey(item.DefinitionId) == PotionRules.KnowledgeKey(definitionId) && !item.Definition.Upgradable)
                 item.Identified = true;
         }
         return newlyLearned;

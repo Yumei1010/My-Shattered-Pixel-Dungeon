@@ -154,7 +154,8 @@ public sealed partial class DungeonGameplaySystem
     {
         // Potion.drink 和 onThrow 在基础药剂的 talentChance 为 1 时仍抽一次。
         rng.NextFloat();
-        WarriorRules.Potion(hero, id is ItemDefinitionId.PotionStrength or ItemDefinitionId.PotionExperience ? 2 : 1);
+        WarriorRules.Potion(hero, id is ItemDefinitionId.PotionStrength or ItemDefinitionId.PotionExperience
+            or ItemDefinitionId.PotionMastery or ItemDefinitionId.PotionDivineInspiration ? 2 : 1);
     }
 
     private void ApplyPotion(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
@@ -162,6 +163,24 @@ public sealed partial class DungeonGameplaySystem
     {
         switch (defId)
         {
+            case ItemDefinitionId.PotionShielding:
+                int shield = (int)(0.6f * hero.MaxHp + 10);
+                if (shield >= hero.Warrior.Barrier)
+                    hero.Warrior = hero.Warrior with { Barrier = shield, ExternalBarrier = true, Decay = 0 };
+                break;
+            case ItemDefinitionId.PotionStamina:
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Stamina, 100);
+                break;
+            case ItemDefinitionId.PotionMagicalSight:
+                BuffRules.RemoveBuff(hero.Buffs, BuffKind.Blindness);
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.MagicalSight, 50);
+                break;
+            case ItemDefinitionId.PotionEarthenArmor:
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.EarthenArmor, 50 * (2 + hero.Level / 3));
+                break;
+            case ItemDefinitionId.PotionCleansing:
+                CleanseAt(hero, floor, hero.Cell);
+                break;
             case ItemDefinitionId.PotionHealing:
             {
                 var cured = BuffRules.CureByHealingPotion(hero.Buffs);
@@ -221,6 +240,10 @@ public sealed partial class DungeonGameplaySystem
             case ItemDefinitionId.PotionFrost:
             case ItemDefinitionId.PotionToxicGas:
             case ItemDefinitionId.PotionParalyticGas:
+            case ItemDefinitionId.PotionSnapFreeze:
+            case ItemDefinitionId.PotionCorrosiveGas:
+            case ItemDefinitionId.PotionShroudingFog:
+            case ItemDefinitionId.PotionStormClouds:
                 dungeon.AppendLog(runId, $"_{ItemCatalog.Get(fruitId ?? defId).NameZh}_ 在你身边释放了！");
                 ShatterPotionAtCell(runId, dungeon, floor, hero, defId, hero.Cell, rng, feedback, alreadyLoggedIntro: true, fruitId: fruitId);
                 break;
@@ -262,47 +285,45 @@ public sealed partial class DungeonGameplaySystem
 
         var def = ItemCatalog.Get(potionDefId);
         if (fruitId == null && floor.Visibility.IsVisible(hitCell)
-            && (def.HarmfulPotion || potionDefId is ItemDefinitionId.PotionPurity or ItemDefinitionId.PotionLevitation)
+            && PotionRules.CanThrow(def)
+            && (potionDefId != ItemDefinitionId.PotionCleansing || hero.Cell == hitCell || FindAliveMobAt(floor, hitCell) != null)
             && hero.Belongings.MarkTypeIdentified(potionDefId))
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hitCell, 0, def.NameZh));
 
         var center = floor.Size.CellToPoint(hitCell);
-        var elemMult = WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings);
 
         switch (potionDefId)
         {
+            case ItemDefinitionId.PotionCleansing:
+                CleanseAt(hero, floor, hitCell);
+                break;
+            case ItemDefinitionId.PotionCorrosiveGas:
+                SeedCloud(floor, floor.CorrosiveGas, hitCell, 25);
+                break;
+            case ItemDefinitionId.PotionShroudingFog:
+                SeedCloud(floor, floor.SmokeScreen, hitCell, 180);
+                break;
+            case ItemDefinitionId.PotionStormClouds:
+                SeedCloud(floor, floor.StormCloud, hitCell, 120);
+                break;
             case ItemDefinitionId.PotionLiquidFlame:
                 for (var dy = -1; dy <= 1; dy++)
                 for (var dx = -1; dx <= 1; dx++)
                 {
                     if (!floor.Size.ContainsPoint(center.X + dx, center.Y + dy)) continue;
                     var n = floor.Size.PointToCell(center.X + dx, center.Y + dy);
-                    if (floor.Terrain[n] is TerrainType.Barricade or TerrainType.Bookshelf)
-                    {
-                        var wasBarricade = floor.Terrain[n] == TerrainType.Barricade;
+                    if (!floor.Size.IsInteriorCell(n)) continue;
+                    if (!floor.Freezing.ContainsKey(n) && floor.Terrain[n] is TerrainType.Barricade or TerrainType.Bookshelf
+                        or TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass)
                         floor.SetTerrain(n, TerrainType.Embers);
-                        if (wasBarricade)
-                            dungeon.AppendLog(runId, "_烈焰烧毁了木质路障！_");
-                        continue;
-                    }
-                    if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) != 0) continue;
-                    if (floor.Terrain[n] is TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass)
-                        floor.SetTerrain(n, TerrainType.Embers);
-                    if (floor.Terrain[n] == TerrainType.Water) continue;
-                    BurnGroundItems(runId, dungeon, floor, n, rng);
-
-                    if (hero.IsAlive && hero.Cell == n)
-                        ArmorGlyphEffects.TryIgnite(hero, rng, MathF.Max(2f, BuffRules.BurningDuration * elemMult));
-                    if (FindAliveMobAt(floor, n) is { } mob && mob.Kind != MobKind.RatKing)
-                    {
-                        WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
-                        BuffRules.ApplyBurning(mob.Buffs);
-                    }
+                    if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) == 0)
+                        SeedGas(floor.LiquidFire, n, 2);
                 }
                 if (!alreadyLoggedIntro && floor.Visibility.IsVisible(hitCell))
                     dungeon.AppendLog(runId, $"_{ItemCatalog.Get(fruitId ?? potionDefId).NameZh}_ 碎裂并燃起熊熊烈火！");
                 break;
 
+            case ItemDefinitionId.PotionSnapFreeze:
             case ItemDefinitionId.PotionFrost:
                 for (var dy = -1; dy <= 1; dy++)
                 for (var dx = -1; dx <= 1; dx++)
@@ -311,18 +332,17 @@ public sealed partial class DungeonGameplaySystem
                     var n = floor.Size.PointToCell(center.X + dx, center.Y + dy);
                     if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) != 0) continue;
 
-                    FreezeGroundItems(runId, dungeon, floor, n, chain);
-                    if (hero.IsAlive && hero.Cell == n)
+                    if (!floor.Size.IsInteriorCell(n)) continue;
+                    if (potionDefId == ItemDefinitionId.PotionSnapFreeze)
                     {
-                        BuffRules.RemoveBuff(hero.Buffs, BuffKind.Burning);
-                        var dur = MathF.Max(2f, (floor.Terrain[n] == TerrainType.Water ? 8f : 5f) * elemMult);
-                        BuffRules.ApplyDurationBuff(hero.Buffs, floor.Terrain[n] == TerrainType.Water ? BuffKind.Frost : BuffKind.Chill, dur);
+                        FreezeAt(runId, dungeon, floor, hero, hitCell, n, rng, feedback, root: true);
+                        FreezeGroundItems(runId, dungeon, floor, n, chain);
                     }
-                    if (FindAliveMobAt(floor, n) is { } mob && mob.Kind != MobKind.RatKing)
+                    else
                     {
-                        WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
-                        BuffRules.RemoveBuff(mob.Buffs, BuffKind.Burning);
-                        BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Frost, BuffRules.FrostDuration);
+                        SeedGas(floor.Freezing, n, 10);
+                        if (!floor.LiquidFire.ContainsKey(n))
+                            FreezeGroundItems(runId, dungeon, floor, n, chain);
                     }
                 }
                 if (!alreadyLoggedIntro && floor.Visibility.IsVisible(hitCell))

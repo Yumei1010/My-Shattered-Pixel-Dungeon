@@ -50,7 +50,11 @@ public enum BuffKind
     Slow = 32,
     Vertigo = 33,
     Sungrass = 34,
-    TimeBubble = 35
+    TimeBubble = 35,
+    Cleanse = 36,
+    MagicalSight = 37,
+    Stamina = 38,
+    EarthenArmor = 39
 }
 
 public enum HungerStatus
@@ -110,6 +114,10 @@ public sealed class ActorBuffState
     public string NameZh => Kind switch
     {
         BuffKind.Sungrass => "阳草治疗",
+        BuffKind.Cleanse => "全面净化",
+        BuffKind.MagicalSight => "魔能透视",
+        BuffKind.Stamina => "精力回复",
+        BuffKind.EarthenArmor => "大地护甲",
         BuffKind.TimeBubble => "时间气泡",
         BuffKind.WellFed => "饱腹",
         BuffKind.Barkskin => "树肤",

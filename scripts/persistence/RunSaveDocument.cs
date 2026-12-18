@@ -116,6 +116,8 @@ public sealed record HeroSaveDto
     public int ActorId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArmorAbility? ArmorAbility { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PendingPotion? PendingPotion { get; init; }
     public WarriorState Warrior { get; init; } = new();
     public string HeroClassId { get; init; } = string.Empty;
     public string NameZh { get; init; } = string.Empty;
@@ -289,6 +291,16 @@ public sealed record FloorSaveDto
     public Dictionary<int, int>? ToxicGas { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<int, int>? ParalyticGas { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<int, int>? CorrosiveGas { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<int, int>? SmokeScreen { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<int, int>? LiquidFire { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<int, int>? Freezing { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<int, int>? StormCloud { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<int, int>? ConfusionGas { get; init; }
     public List<GroundItemSaveDto> Items { get; init; } = [];

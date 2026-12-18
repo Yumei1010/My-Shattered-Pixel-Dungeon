@@ -108,6 +108,7 @@ public sealed class HeroState
     public ItemInstance? EquippedRing1 => Belongings.EquippedRing1;
     public ItemInstance? EquippedRing2 => Belongings.EquippedRing2;
 
+    public PendingPotion? PendingPotion { get; set; }
     public WarriorState Warrior { get; set; } = new();
     public int ShieldLimit => EquippedArmor?.Seal is null ? 0 : 3 + 2 * EquippedArmor.Definition.Tier + Warrior.Rank(WarriorTalent.IronWill);
     public int EffectiveStrength => Math.Max(1, Strength + WarriorRules.StrengthBonus(this) + WandAndRingRules.ComputeMightStrengthBonus(Belongings));
@@ -533,6 +534,11 @@ public sealed class FloorRuntimeState
     public DungeonRoom? PitRoom { get; internal set; }
     public Dictionary<int, int> ToxicGas { get; } = [];
     public Dictionary<int, int> ParalyticGas { get; } = [];
+    public Dictionary<int, int> CorrosiveGas { get; } = [];
+    public Dictionary<int, int> SmokeScreen { get; } = [];
+    public Dictionary<int, int> LiquidFire { get; } = [];
+    public Dictionary<int, int> Freezing { get; } = [];
+    public Dictionary<int, int> StormCloud { get; } = [];
     public Dictionary<int, int> ConfusionGas { get; } = [];
     public List<ReturningBoomerang> ReturningBoomerangs { get; } = [];
     public List<GroundItemState> FallingItems { get; } = [];
