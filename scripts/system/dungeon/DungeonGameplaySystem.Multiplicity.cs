@@ -116,7 +116,7 @@ public sealed partial class DungeonGameplaySystem
                 if (!enemy.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, enemy, actors, rng, feedback);
             }
             if (!mirror) return BuffRules.HasBuff(image.Buffs, BuffKind.Adrenaline) ? 2f / 3 : 1;
-            var delay = EquipmentRules.ComputeWeaponDelayFactor(def, weapon?.Level ?? 0, hero.EffectiveStrength,
+            var delay = EquipmentRules.ComputeWeaponDelayFactor(def, weapon?.EquipmentLevel ?? 0, hero.EffectiveStrength,
                 weapon?.Augment ?? EquipmentAugment.None);
             return Math.Max(0.2f, delay / WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings));
         }

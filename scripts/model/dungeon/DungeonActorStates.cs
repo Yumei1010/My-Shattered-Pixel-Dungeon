@@ -111,25 +111,25 @@ public sealed class HeroState
     public string WeaponNameZh => EquippedWeapon?.FormatDisplayNameZh(Belongings.Identification)
         ?? (WandAndRingRules.HasEquippedRing(Belongings, ItemDefinitionId.RingForce) ? "武力空手" : "徒手");
     public int WeaponMin => EquippedWeapon is { } w
-        ? EquipmentRules.ComputeWeaponMin(w.Definition, w.Level)
+        ? EquipmentRules.ComputeWeaponMin(w.Definition, w.EquipmentLevel)
         : (WandAndRingRules.HasEquippedRing(Belongings, ItemDefinitionId.RingForce)
             ? WandAndRingRules.ComputeForceUnarmedRange(Belongings, EffectiveStrength).Min
             : 1);
     public int WeaponMax => EquippedWeapon is { } w
-        ? EquipmentRules.ComputeWeaponMax(w.Definition, w.Level)
+        ? EquipmentRules.ComputeWeaponMax(w.Definition, w.EquipmentLevel)
         : (WandAndRingRules.HasEquippedRing(Belongings, ItemDefinitionId.RingForce)
             ? WandAndRingRules.ComputeForceUnarmedRange(Belongings, EffectiveStrength).Max
             : Math.Max(4, EffectiveStrength - 6));
-    public int WeaponStrReq => EquippedWeapon is { } w ? EquipmentRules.ComputeStrReq(w.Definition, w.Level) : 10;
+    public int WeaponStrReq => EquippedWeapon is { } w ? EquipmentRules.ComputeStrReq(w.Definition, w.EquipmentLevel) : 10;
     public int WeaponReach => (EquippedWeapon?.Definition.Reach ?? 1)
         + (EquippedWeapon?.Modifier?.Id == WeaponModifierRules.Projecting
             ? (int)MathF.Floor(WandAndRingRules.ComputeArcanaPowerMultiplier(Belongings) + 0.5f) : 0);
 
     public string ArmorNameZh => EquippedArmor?.FormatDisplayNameZh(Belongings.Identification) ?? "无护甲";
     public int ArmorTier => EquippedArmor?.Definition.AppearanceTier ?? 0;
-    public int ArmorDrMin => EquippedArmor is { } a ? EquipmentRules.ComputeArmorDrMin(a.Definition, a.Level, a.Augment) : 0;
-    public int ArmorDrMax => EquippedArmor is { } a ? EquipmentRules.ComputeArmorDrMax(a.Definition, a.Level, a.Augment) : 0;
-    public int ArmorStrReq => EquippedArmor is { } a ? EquipmentRules.ComputeStrReq(a.Definition, a.Level) : 10;
+    public int ArmorDrMin => EquippedArmor is { } a ? EquipmentRules.ComputeArmorDrMin(a.Definition, a.EquipmentLevel, a.Augment) : 0;
+    public int ArmorDrMax => EquippedArmor is { } a ? EquipmentRules.ComputeArmorDrMax(a.Definition, a.EquipmentLevel, a.Augment) : 0;
+    public int ArmorStrReq => EquippedArmor is { } a ? EquipmentRules.ComputeStrReq(a.Definition, a.EquipmentLevel) : 10;
 
     /// <summary>
     /// 按原版 Hero.updateHT 重算最大生命值（基础 20 + 5*(Level-1) 乘以根骨之戒倍率）。
@@ -409,6 +409,7 @@ public sealed class GroundItemState
     public float PartialCharge { get; set; }
     public bool CurChargeKnown { get; set; }
     public ClassArmorState? ClassArmor { get; set; }
+    public EquipmentBonuses Bonuses { get; set; }
     public SealLink? Seal { get; set; }
     public WeaponModifier? Modifier { get; set; }
     public ArmorGlyph? Glyph { get; set; }
@@ -443,6 +444,7 @@ public sealed class GroundItemState
             PartialCharge = PartialCharge,
             CurChargeKnown = CurChargeKnown,
             ClassArmor = ClassArmor,
+            Bonuses = Bonuses,
             Seal = Seal,
             Modifier = Modifier,
             Glyph = Glyph,
@@ -474,6 +476,7 @@ public sealed class GroundItemState
         PartialCharge = item.PartialCharge,
         CurChargeKnown = item.CurChargeKnown,
         ClassArmor = item.ClassArmor,
+        Bonuses = item.Bonuses,
         Seal = item.Seal,
         Modifier = item.Modifier,
         Glyph = item.Glyph,

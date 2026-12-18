@@ -748,6 +748,8 @@ public static class RunSaveCodec
                 if (!WeaponModifierRules.Valid(def, itemDto.Modifier))
                     return FailValidation($"Invalid ground weapon modifier on {floorId}.");
                 var glyph = RestoreGlyph(itemDto.Glyph);
+                if (!itemDto.Bonuses.IsValid(def, itemDto.Level, itemDto.Modifier, glyph))
+                    return FailValidation($"Invalid equipment bonuses on ground item {itemDto.ItemId}.");
                 if (!ValidIdentification(def, itemDto.AvailableUsesToId) || !ValidateSeal(def, itemDto.Level, itemDto.Seal, glyph, seenItemIds, ref maxItemId))
                     return FailValidation("Invalid ground armor or seal identity.");
                 if (!TryValidateMagicFields(def, itemDto.CurCharges, itemDto.MaxCharges, itemDto.PartialCharge, itemDto.UsesLeftToId, out var magicErr))
@@ -775,6 +777,7 @@ public static class RunSaveCodec
                     PartialCharge = itemDto.PartialCharge,
                     CurChargeKnown = itemDto.CurChargeKnown,
                     ClassArmor = itemDto.ClassArmor,
+                    Bonuses = itemDto.Bonuses,
                     Seal = itemDto.Seal,
                     Glyph = glyph,
                     AvailableUsesToId = itemDto.AvailableUsesToId,
@@ -1291,6 +1294,11 @@ public static class RunSaveCodec
             return false;
         }
         var glyph = RestoreGlyph(dto.Glyph);
+        if (!dto.Bonuses.IsValid(def, dto.Level, dto.Modifier, glyph))
+        {
+            error = $"Invalid equipment bonuses on item {dto.ItemId}.";
+            return false;
+        }
         if (!ValidIdentification(def, dto.AvailableUsesToId) || !ValidateSeal(def, dto.Level, dto.Seal, glyph, seenItemIds, ref maxItemId))
         {
             error = "Invalid armor or seal identity.";
@@ -1321,6 +1329,7 @@ public static class RunSaveCodec
             PartialCharge = dto.PartialCharge,
             CurChargeKnown = dto.CurChargeKnown,
             ClassArmor = dto.ClassArmor,
+            Bonuses = dto.Bonuses,
             Seal = dto.Seal,
             Glyph = glyph,
             AvailableUsesToId = dto.AvailableUsesToId,

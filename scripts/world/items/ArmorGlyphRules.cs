@@ -77,9 +77,9 @@ public static class ArmorGlyphRules
         return new ArmorGlyph(pool[rng.NextInt(pool.Length)].Id, grade);
     }
 
-    public static ArmorGlyph RollCurse(IRandomStream rng)
+    public static ArmorGlyph RollCurse(IRandomStream rng, ArmorGlyph? previous = null)
     {
-        var pool = Entries.Where(e => e.Grade == GlyphGrade.Curse).ToArray();
+        var pool = Entries.Where(e => e.Grade == GlyphGrade.Curse && e.Id != previous?.Id).ToArray();
         return new ArmorGlyph(pool[rng.NextInt(pool.Length)].Id, GlyphGrade.Curse);
     }
 
@@ -98,8 +98,6 @@ public static class ArmorGlyphRules
 
     public static bool LostOnUpgrade(ItemInstance armor, IRandomStream rng)
     {
-        if (armor.Glyph == null) return false;
-        if (armor.Glyph.Grade == GlyphGrade.Curse) return rng.NextInt(3) == 0;
-        return armor.Level >= 4 && rng.NextFloat(10f) < Math.Pow(2, armor.Level - 4);
+        return armor.Glyph != null && EquipmentBonuses.LosesModifier(armor, armor.Glyph.Grade == GlyphGrade.Curse, rng);
     }
 }

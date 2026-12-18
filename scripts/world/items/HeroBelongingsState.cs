@@ -19,7 +19,26 @@ public sealed class HeroBelongingsState
     public bool IsObsoleteMissile(ItemInstance item) =>
         _missileUpgrades.TryGetValue(item.MissileSetId, out var minimum) && item.Level < minimum;
 
-    internal void UpgradeMissile(ItemInstance target)
+    public void UpgradeEquipment(ItemInstance target, IRandomStream rng)
+    {
+        var category = target.Definition.Category;
+        if (!target.CanUpgrade || FindOwnedAnywhere(target.ItemId) != target ||
+            category is not (ItemCategory.Armor or ItemCategory.Weapon or ItemCategory.MissileWeapon))
+            throw new InvalidOperationException("Expected an owned, upgradable weapon or armor.");
+
+        if (category == ItemCategory.Armor)
+            SealRules.Upgrade(target, rng);
+        else
+        {
+            WeaponModifierRules.BeforeUpgrade(target, rng);
+            if (category == ItemCategory.MissileWeapon) UpgradeMissile(target);
+            else target.Level++;
+        }
+        // 投掷物仍有诅咒附魔时保留绑定，近战和护甲解除绑定。
+        target.Cursed = target.Cursed && category == ItemCategory.MissileWeapon && WeaponModifierRules.IsCurse(target.Modifier);
+    }
+
+    private void UpgradeMissile(ItemInstance target)
     {
         // 无组别的旧档无法识别散落件，首次升级仅修复耐久，之后按新组追踪。
         if (target.MissileSetId == 0)

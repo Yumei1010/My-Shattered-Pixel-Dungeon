@@ -3,13 +3,15 @@ using System.Text.Json.Serialization;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.random;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.dungeon.dev;
 
 public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", int HeroLevel = 1,
     string? Id = null, string Placement = "backpack", int Quantity = 1, int Level = 0,
     bool? Identified = null, bool Cursed = false, int? Charges = null,
-    int? Target = null, TerrainType? Terrain = null, string Action = "wait", int? TargetItem = null)
+    int? Target = null, TerrainType? Terrain = null, string Action = "wait", int? TargetItem = null,
+    EquipmentBonuses Bonuses = default)
 {
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Strict)
     {
@@ -60,7 +62,7 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
             throw new ArgumentException("Invalid placement, action, target or terrain.");
         if (Id is null)
         {
-            if (Placement != "backpack" || Quantity != 1 || Level != 0 || Identified.HasValue || Cursed ||
+            if (Bonuses != default || Placement != "backpack" || Quantity != 1 || Level != 0 || Identified.HasValue || Cursed ||
                 Charges.HasValue || Action is not ("wait" or "move" or "none"))
                 throw new ArgumentException("Missing item ID.");
             return;
@@ -69,7 +71,7 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
             throw new ArgumentException($"Unknown catalog ID: {Id}.");
         if (!ItemCatalog.TryGet(Id, out var def))
             throw new NotSupportedException($"Unimplemented catalog ID: {Id}.");
-        if (Placement == "vault_reward" && (VaultMirrorRules.WeaponReward(Holder) != Id ||
+        if (Placement == "vault_reward" && (VaultMirrorRules.WeaponReward(Holder) != Id || Bonuses != default ||
                 Level != 0 || Cursed || Identified.HasValue || Charges.HasValue) ||
             Action == "shoot" && Id != ItemDefinitionId.SpiritBow ||
             Placement == "equipped" && def.Category is not (ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Ring) ||
@@ -87,6 +89,11 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
     {
         var item = ItemInstance.Create(instanceId, Id!, Quantity, Level,
             Identified ?? ItemCatalog.Get(Id!).DefaultIdentified, Cursed);
+        // 只在测试准备阶段触发装备规则，不向正式动作增加无消耗的强化入口。
+        if (Bonuses.Hardened && !EquipmentBonuses.TryHarden(item) ||
+            Bonuses.Mastered && !EquipmentBonuses.TryApplyMastery(item) ||
+            Bonuses.CurseInfused && !EquipmentBonuses.TryInfuse(item, new JavaRandomStream(Seed)))
+            throw new ArgumentException($"Invalid equipment bonuses for {Id}.");
         if (Charges.HasValue) item.CurCharges = Charges.Value;
         return item;
     }

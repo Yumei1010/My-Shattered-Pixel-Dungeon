@@ -672,7 +672,7 @@ public sealed partial class DungeonGameplaySystem
                 floor.Wells.Remove(cell);
                 floor.SetTerrain(cell, TerrainType.EmptyWell);
                 dungeon.AppendLog(runId, $"_洞察之井_ 揭示了 _{item.FormatDisplayNameZh(idTable)}_ 的真实属性！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, cell, cell, item.Level, "已鉴定"));
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, cell, cell, item.EffectiveLevel(hero.Level), "已鉴定"));
                 dungeon.TouchMutation(runId);
                 return true;
             }

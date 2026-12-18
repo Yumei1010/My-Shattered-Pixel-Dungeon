@@ -43,6 +43,7 @@ public sealed partial class DungeonGameplaySystem
                 stack.Quantity = merged.Quantity;
                 stack.Durability = merged.Durability;
                 stack.Modifier = merged.Modifier;
+                stack.Bonuses = merged.Bonuses;
                 stack.Cursed = merged.Cursed;
                 stack.CopyKnowledge(merged);
                 return;

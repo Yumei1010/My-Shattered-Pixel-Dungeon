@@ -33,20 +33,54 @@ public sealed class ItemInstance
     public bool CurChargeKnown { get; set; }
     public ClassArmorState? ClassArmor { get; internal set; }
     public SealLink? Seal { get; set; }
-    public WeaponModifier? Modifier { get; set; }
+    public EquipmentBonuses Bonuses { get; internal set; }
+    private WeaponModifier? _modifier;
+    public WeaponModifier? Modifier
+    {
+        get => _modifier;
+        set
+        {
+            if (Bonuses.CurseInfused && _modifier != null && !WeaponModifierRules.IsCurse(value))
+                Bonuses = Bonuses with { CurseInfused = false };
+            _modifier = value;
+        }
+    }
     public WeaponModifier? VisibleModifier => !CursedKnown && WeaponModifierRules.IsCurse(Modifier) ? null : Modifier;
-    public ArmorGlyph? Glyph { get; set; }
+    private ArmorGlyph? _glyph;
+    public ArmorGlyph? Glyph
+    {
+        get => _glyph;
+        set
+        {
+            if (Bonuses.CurseInfused && _glyph != null && value?.Grade != GlyphGrade.Curse)
+                Bonuses = Bonuses with { CurseInfused = false };
+            _glyph = value;
+        }
+    }
     public ArmorGlyph? VisibleGlyph => Glyph?.Grade == GlyphGrade.Curse && !CursedKnown ? null : Glyph;
     public float AvailableUsesToId { get; set; }
     public float UsesLeftToId { get; set; }
 
+    public int EquipmentLevel => Bonuses.ApplyLevel(Level);
     public int EffectiveLevel(int heroLevel) =>
-        DefinitionId == ItemDefinitionId.SpiritBow ? SpiritBowRules.Level(heroLevel) : Level;
+        DefinitionId == ItemDefinitionId.SpiritBow ? Bonuses.ApplyLevel(SpiritBowRules.Level(heroLevel)) : EquipmentLevel;
 
     public bool CanUpgrade => Definition.Upgradable && (Definition.Category != ItemCategory.Seal || Level == 0);
 
-    public ItemDefinition Definition => ClassArmor is { } armor
-        ? ClassArmorRules.Definition(DefinitionId, armor.Tier) : ItemCatalog.Get(DefinitionId);
+    // 精通作用于实例，目录与其他同种装备仍使用原始需求。
+    private ItemDefinition? _masteredDefinition;
+    public ItemDefinition Definition
+    {
+        get
+        {
+            var def = ClassArmor is { } armor
+                ? ClassArmorRules.Definition(DefinitionId, armor.Tier) : ItemCatalog.Get(DefinitionId);
+            if (!Bonuses.Mastered) return def;
+            if (_masteredDefinition?.Id != def.Id || _masteredDefinition.Tier != def.Tier)
+                _masteredDefinition = def with { StrengthOffset = def.StrengthOffset - 2 };
+            return _masteredDefinition;
+        }
+    }
 
     public static ItemInstance Create(int itemId, string definitionId, int quantity, int level,
         bool identified, bool cursed)
@@ -122,15 +156,17 @@ public sealed class ItemInstance
         if (Definition.Category == ItemCategory.MissileWeapon)
         {
             if (MissileSetId != 0) MergeMissileKnowledge(source);
-            // 一堆只有首件记录剩余耐久，合并两件残损品时扣除重复的满耐久。
-            if ((Modifier == null && source.Modifier != null || WeaponModifierRules.IsCurse(Modifier))
-                && !WeaponModifierRules.IsCurse(source.Modifier))
+            var previous = Modifier;
+            if (source.ModifierPriority > ModifierPriority)
             {
                 Modifier = source.Modifier;
-                Cursed = source.Cursed;
+                Cursed = source.Bonuses.CurseInfused ? Cursed || source.Cursed : source.Cursed;
             }
-            if (Modifier?.Id == WeaponModifierRules.Explosive && source.Modifier?.Id == WeaponModifierRules.Explosive)
-                Modifier = Modifier with { Durability = Modifier.Durability + source.Modifier.Durability - 100 };
+            Bonuses = new(Bonuses.Hardened || source.Bonuses.Hardened,
+                Bonuses.CurseInfused || source.Bonuses.CurseInfused, Bonuses.Mastered || source.Bonuses.Mastered);
+            if (previous?.Id == WeaponModifierRules.Explosive && source.Modifier?.Id == WeaponModifierRules.Explosive)
+                Modifier = previous with { Durability = previous.Durability + source.Modifier.Durability - 100 };
+            // 一堆只有首件记录剩余耐久，合并两件残损品时扣除重复的满耐久。
             Durability -= EquipmentRules.MaxMissileDurability - source.Durability;
             if (Durability <= 0)
             {
@@ -141,6 +177,9 @@ public sealed class ItemInstance
         source.Retired = true;
     }
 
+    // 同组同真等级的散件可回收，优先保留注能，其次是正面附魔、空白、普通诅咒。
+    private int ModifierPriority => Bonuses.CurseInfused ? 3 : Modifier == null ? 1 : WeaponModifierRules.IsCurse(Modifier) ? 0 : 2;
+
     public bool CanStackWith(ItemInstance other)
     {
         ArgumentNullException.ThrowIfNull(other);
@@ -149,11 +188,9 @@ public sealed class ItemInstance
             return false;
 
         if (MissileSetId != other.MissileSetId) return false;
-        if (Modifier?.Id != other.Modifier?.Id && (MissileSetId == 0 || Modifier != null && other.Modifier != null
-            && WeaponModifierRules.IsCurse(Modifier) == WeaponModifierRules.IsCurse(other.Modifier))) return false;
-
         if (MissileSetId != 0 && def.Category == ItemCategory.MissileWeapon)
             return Level == other.Level;
+        if (Modifier?.Id != other.Modifier?.Id) return false;
 
         // 药剂与卷轴共享类型知识，仍需保留不同的诅咒状态。
         if (def.UsesAppearanceTable)
@@ -235,6 +272,7 @@ public sealed class ItemInstance
         PartialCharge = PartialCharge,
         CurChargeKnown = CurChargeKnown,
         ClassArmor = ClassArmor,
+        Bonuses = Bonuses,
         Seal = Seal,
         Modifier = Modifier,
         Glyph = Glyph,

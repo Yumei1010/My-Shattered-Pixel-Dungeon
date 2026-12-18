@@ -215,6 +215,22 @@ public sealed class SewerLabTests
     }
 
     [Fact]
+    public async Task EquipmentBonusesSurviveControlledEquipAndRejectIllegalTargets()
+    {
+        var bonuses = new EquipmentBonuses(true, true, true);
+        var plan = new SewerCase(Seed, 2, Id: ItemDefinitionId.Greataxe, Placement: "equipped",
+            Level: 6, Identified: true, Bonuses: bonuses);
+        var result = await Replay(plan);
+        var weapon = result.Snapshot.Hero.EquippedWeapon!;
+        Assert.Equal(bonuses, weapon.Bonuses);
+        Assert.Equal(8, weapon.Level);
+        Assert.Equal(15, weapon.StrReq);
+        Assert.True(weapon.Cursed);
+        await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(plan with { Identified = false }));
+        await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(plan with { Id = ItemDefinitionId.RingMight }));
+    }
+
+    [Fact]
     public async Task B_RejectBeforeSave()
     {
         var lab = Path.Combine(Path.GetTempPath(), "mspd-sewer-lab");

@@ -384,18 +384,17 @@ public sealed partial class DungeonGameplaySystem
 
                 ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
                 var oldStr = target.Definition.Category is ItemCategory.Weapon or ItemCategory.Armor
-                    ? EquipmentRules.ComputeStrReq(target.Definition, target.Level)
+                    ? EquipmentRules.ComputeStrReq(target.Definition, target.EquipmentLevel)
                     : 0;
                 var wasCursed = target.Cursed;
-                WeaponModifierRules.BeforeUpgrade(target, rng);
-                if (target.Definition.Category == ItemCategory.Armor)
-                    SealRules.Upgrade(target, rng);
-                else if (target.Definition.Category == ItemCategory.MissileWeapon)
-                    hero.Belongings.UpgradeMissile(target);
+                var hardened = target.Bonuses.Hardened;
+                if (target.Definition.Category is ItemCategory.Armor or ItemCategory.Weapon or ItemCategory.MissileWeapon)
+                    hero.Belongings.UpgradeEquipment(target, rng);
                 else
+                {
                     target.Level++;
-                target.Cursed = wasCursed && target.Definition.Category == ItemCategory.MissileWeapon
-                    && WeaponModifierRules.IsCurse(target.Modifier);
+                    target.Cursed = false;
+                }
                 target.CursedKnown = true;
                 target.Identified = true;
                 if (target.Definition.Category == ItemCategory.Ring)
@@ -412,11 +411,12 @@ public sealed partial class DungeonGameplaySystem
                     target.CurChargeKnown = true;
                 }
 
-                var newStr = oldStr > 0 ? EquipmentRules.ComputeStrReq(target.Definition, target.Level) : 0;
+                var newStr = oldStr > 0 ? EquipmentRules.ComputeStrReq(target.Definition, target.EquipmentLevel) : 0;
                 var strNote = oldStr > 0 && newStr < oldStr ? $"，力量需求降至 _{newStr}_" : string.Empty;
-                var curseNote = wasCursed && !target.Cursed ? "并清除了诅咒" : string.Empty;
-                dungeon.AppendLog(runId, $"_升级卷轴_ 强化了 _{target.FormatDisplayNameZh(idTable)}_{curseNote}{strNote}！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemUpgraded, hero.Cell, hero.Cell, target.Level, $"+{target.Level}!"));
+                var curseNote = wasCursed && !target.Cursed ? "并解除了绑定" : string.Empty;
+                if (hardened && !target.Bonuses.Hardened) curseNote += "，硬化已失效";
+                dungeon.AppendLog(runId, $"_升级卷轴_ 强化了 _{target.FormatDisplayNameZh(idTable, heroLevel: hero.Level)}_{curseNote}{strNote}！");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemUpgraded, hero.Cell, hero.Cell, target.EquipmentLevel, $"+{target.EquipmentLevel}!"));
                 break;
             }
 
@@ -430,7 +430,7 @@ public sealed partial class DungeonGameplaySystem
                 if (target is null)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件需要鉴定的物品。");
                 if (!IsIdentifyCandidate(target, idTable))
-                    return (false, 0f, false, RunReasonCodes.InvalidTarget, $"{target.FormatDisplayNameZh(idTable)} 已经鉴定过了。");
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, $"{target.FormatDisplayNameZh(idTable, heroLevel: hero.Level)} 已经鉴定过了。");
 
                 ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
                 target.Identified = true;
@@ -441,8 +441,8 @@ public sealed partial class DungeonGameplaySystem
                 if (target.Definition.UsesAppearanceTable)
                     hero.Belongings.MarkTypeIdentified(target.DefinitionId);
 
-                dungeon.AppendLog(runId, $"_鉴定卷轴_ 揭示了 _{target.FormatDisplayNameZh(idTable)}_ 的真实属性。");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, target.Level, "已鉴定"));
+                dungeon.AppendLog(runId, $"_鉴定卷轴_ 揭示了 _{target.FormatDisplayNameZh(idTable, heroLevel: hero.Level)}_ 的真实属性。");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, target.EffectiveLevel(hero.Level), "已鉴定"));
                 break;
             }
 
@@ -470,8 +470,8 @@ public sealed partial class DungeonGameplaySystem
                     hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
 
                 dungeon.AppendLog(runId, hadCurse
-                    ? $"_祛邪卷轴_ 净化了 _{target.FormatDisplayNameZh(idTable)}_ 上的邪恶诅咒！"
-                    : $"_祛邪卷轴_ 查验了 _{target.FormatDisplayNameZh(idTable)}_，确认其并未受诅咒。");
+                    ? $"_祛邪卷轴_ 净化了 _{target.FormatDisplayNameZh(idTable, heroLevel: hero.Level)}_ 上的邪恶诅咒！"
+                    : $"_祛邪卷轴_ 查验了 _{target.FormatDisplayNameZh(idTable, heroLevel: hero.Level)}_，确认其并未受诅咒。");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffCleared, hero.Cell, hero.Cell, 0, hadCurse ? "诅咒解除!" : "未受诅咒"));
                 break;
             }
@@ -493,7 +493,7 @@ public sealed partial class DungeonGameplaySystem
                 }
 
                 ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
-                var oldName = target.FormatDisplayNameZh(idTable);
+                var oldName = target.FormatDisplayNameZh(idTable, heroLevel: hero.Level);
                 if (DartRules.IsTipped(target.DefinitionId))
                 {
                     var bag = hero.Belongings;
@@ -524,7 +524,7 @@ public sealed partial class DungeonGameplaySystem
                 if (wasRingMightEquipped || string.Equals(newDefId, ItemDefinitionId.RingMight, StringComparison.Ordinal))
                     hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
 
-                dungeon.AppendLog(runId, $"_嬗变卷轴_ 将 _{oldName}_ 转化成了 _{target.FormatDisplayNameZh(idTable)}_！");
+                dungeon.AppendLog(runId, $"_嬗变卷轴_ 将 _{oldName}_ 转化成了 _{target.FormatDisplayNameZh(idTable, heroLevel: hero.Level)}_！");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemUpgraded, hero.Cell, hero.Cell, 0, "嬗变!"));
                 break;
             }

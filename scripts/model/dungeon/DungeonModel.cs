@@ -491,7 +491,7 @@ public sealed class DungeonModel : AbstractModel
         }
         else if (def.Category == ItemCategory.SpiritBow)
         {
-            var (min, max) = SpiritBowRules.Damage(hero.Level, WandAndRingRules.ComputeSharpshootingLevelBonus(belongings));
+            var (min, max) = SpiritBowRules.Damage(hero.Level, WandAndRingRules.ComputeSharpshootingLevelBonus(belongings), item.Bonuses.CurseInfused);
             min = EquipmentRules.AugmentedDamage(min, item.Augment);
             max = EquipmentRules.AugmentedDamage(max, item.Augment);
             stats = new(def.Tier, min, max,
@@ -541,6 +541,10 @@ public sealed class DungeonModel : AbstractModel
             statSummary += $" · 充能 {(int)armor.Charge}% · {option?.NameZh ?? "尚未选择能力"}";
             if (option?.BaseChargeCost is { } cost) statSummary += $"（基础消耗 {cost}%）";
         }
+        var bonuses = item.CursedKnown ? item.Bonuses : item.Bonuses with { CurseInfused = false };
+        if (bonuses.Hardened) statSummary += " · 已硬化";
+        if (bonuses.Mastered) statSummary += " · 精通";
+        if (bonuses.CurseInfused) statSummary += " · 诅咒注能";
         statSummary += item.Augment switch
         {
             EquipmentAugment.Speed => " · 速度强化",
@@ -586,7 +590,7 @@ public sealed class DungeonModel : AbstractModel
             defaultThrow,
             aimFlags,
             stats, item.Seal, item.VisibleGlyph, item.ContainerId, item.Augment, item.VisibleModifier, item.ClassArmor,
-            def.Category == ItemCategory.SpiritBow ? WeaponModifierRules.ProjectingRange(item, belongings) : 0);
+            def.Category == ItemCategory.SpiritBow ? WeaponModifierRules.ProjectingRange(item, belongings) : 0, bonuses);
     }
 
     private static ImmutableArray<QuickSlotSnapshot> BuildQuickSlotSnapshots(HeroState hero)

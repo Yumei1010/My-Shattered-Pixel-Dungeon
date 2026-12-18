@@ -73,6 +73,8 @@ public sealed record ItemInstanceSaveDto
     public int MissileSetId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public EquipmentAugment Augment { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public EquipmentBonuses Bonuses { get; init; }
     public float Durability { get; init; } = 100f;
     public int CurCharges { get; init; }
     public int MaxCharges { get; init; }
@@ -210,6 +212,8 @@ public sealed record GroundItemSaveDto
     public int MissileSetId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public EquipmentAugment Augment { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public EquipmentBonuses Bonuses { get; init; }
     public float Durability { get; init; } = 100f;
     public int CurCharges { get; init; }
     public int MaxCharges { get; init; }

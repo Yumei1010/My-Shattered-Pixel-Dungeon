@@ -197,7 +197,7 @@ public static class EquipmentRules
     /// 投掷武器力量需求比同阶近战武器低 1（T1=9, T2=11），同样按 +1/+3/+6/+10 降阶。
     /// </summary>
     public static int ComputeMissileStrReq(ItemDefinition def, int level) =>
-        def.Category == ItemCategory.SpiritBow ? ComputeStrReq(def, level) : ComputeStrReq(def.Tier, level) - 1;
+        ComputeStrReq(def, level) - (def.Category == ItemCategory.SpiritBow ? 0 : 1);
 
     public static int ComputeMissileMin(ItemDefinition def, int level)
     {
@@ -222,7 +222,7 @@ public static class EquipmentRules
     public static (int Min, int Max) MissileDamage(ItemDefinition def, int level, ItemInstance? weapon)
     {
         if (DartRules.IsDart(def.Id) && weapon is { DefinitionId: ItemDefinitionId.Crossbow })
-            return (Math.Max(0, 4 + weapon.Level + level), Math.Max(0, 12 + 3 * weapon.Level + 2 * level));
+            return (Math.Max(0, 4 + weapon.EquipmentLevel + level), Math.Max(0, 12 + 3 * weapon.EquipmentLevel + 2 * level));
         return (ComputeMissileMin(def, level), ComputeMissileMax(def, level));
     }
 

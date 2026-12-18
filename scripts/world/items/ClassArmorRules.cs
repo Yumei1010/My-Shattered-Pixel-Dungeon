@@ -101,6 +101,8 @@ public static class ClassArmorRules
             receiver.Glyph = donor.Glyph ?? SealRules.Transfer(receiver, transferRank);
         }
         else receiver.Glyph = donor.Glyph;
+        // ClassArmor.transfer 保留接收甲的硬化，精通和注能来自供甲。
+        receiver.Bonuses = donor.Bonuses with { Hardened = receiver.Bonuses.Hardened };
         if (receiver.Identified) receiver.UsesLeftToId = receiver.AvailableUsesToId = 0;
     }
 }

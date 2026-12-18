@@ -56,7 +56,7 @@ public static class ArmorGlyphEffects
     {
         var armor = hero.EquippedArmor;
         if (armor?.Glyph is not { } glyph) return raw;
-        int level = Math.Max(0, armor.Level);
+        int level = Math.Max(0, armor.EquipmentLevel);
         float chance;
         switch (glyph.Id)
         {
@@ -104,7 +104,7 @@ public static class ArmorGlyphEffects
     {
         if (damage <= 0 || hero.Warrior.Protection > 0
             || hero.EquippedArmor is not { Glyph.Id: ArmorGlyphRules.Viscosity } armor) return damage;
-        float fraction = (armor.Level + 1f) / (armor.Level + 4f) * Power(hero);
+        float fraction = (armor.EquipmentLevel + 1f) / (armor.EquipmentLevel + 4f) * Power(hero);
         if (fraction > 1f) damage = Round(damage / fraction);
         var amount = fraction > 1f ? damage : (int)MathF.Ceiling(damage * fraction);
         if (amount > 0)
@@ -128,14 +128,14 @@ public static class ArmorGlyphEffects
     {
         if (hero.EquippedArmor is not { Glyph.Id: ArmorGlyphRules.AntiMagic } armor) return damage;
         var power = Power(hero);
-        int block = rng.NormalIntRange(Round(armor.Level * power), Round((3f + armor.Level * 1.5f) * power));
+        int block = rng.NormalIntRange(Round(armor.EquipmentLevel * power), Round((3f + armor.EquipmentLevel * 1.5f) * power));
         return Math.Max(0, damage - block);
     }
 
     public static float DetectionChance(HeroState hero, int distance, bool sleeping)
     {
         var stealth = hero.EquippedArmor is { Glyph.Id: ArmorGlyphRules.Obfuscation } armor
-            ? (1f + armor.Level / 3f) * Power(hero) : 0f;
+            ? (1f + armor.EquipmentLevel / 3f) * Power(hero) : 0f;
         return 1f / ((sleeping ? distance : distance / 2f) + stealth);
     }
 
@@ -143,7 +143,7 @@ public static class ArmorGlyphEffects
     {
         if (hero.EquippedArmor is { Glyph.Id: ArmorGlyphRules.Camouflage } armor)
             BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Invisibility,
-                Round((3f + armor.Level / 2f) * Power(hero)));
+                Round((3f + armor.EquipmentLevel / 2f) * Power(hero)));
     }
 
     public static bool TryIgnite(HeroState hero, IRandomStream rng, float duration = BuffRules.BurningDuration)

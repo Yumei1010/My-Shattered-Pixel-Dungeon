@@ -126,8 +126,7 @@ public static class WeaponModifierRules
     public static void BeforeUpgrade(ItemInstance item, IRandomStream rng)
     {
         if (item.Modifier == null) return;
-        if (IsCurse(item.Modifier) ? rng.NextInt(3) == 0
-            : item.Level >= 4 && rng.NextFloat(10) < Math.Pow(2, item.Level - 4))
+        if (EquipmentBonuses.LosesModifier(item, IsCurse(item.Modifier), rng))
             item.Modifier = null;
         else if (item.Modifier.Id == Crystal)
             item.Modifier = new(Crystal);

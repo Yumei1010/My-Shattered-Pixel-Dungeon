@@ -497,7 +497,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             case ArmorGlyphRules.Flow:
                 if (terrain == TerrainType.Water)
                 {
-                    var duration = (armor.Level + 2f) / 4f * WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings);
+                    var duration = (armor.EquipmentLevel + 2f) / 4f * WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings);
                     if (duration > 0.5f) hero.FlowUntil = Math.Max(hero.FlowUntil, now + duration - 0.5f);
                     return 2f;
                 }
@@ -509,7 +509,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (floor.Mobs.Values.Any(mob => IsEnemy(mob)
                     && distances[mob.Cell] != GridPathfinder.UnreachableDistance))
                     return 1f;
-                return (1.2f + 0.04f * armor.Level) * WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings);
+                return (1.2f + 0.04f * armor.EquipmentLevel) * WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings);
             default:
                 return 1f;
         }
@@ -577,7 +577,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
             var equippedWeapon = hero.EquippedWeapon;
             var wasInvisible = BuffRules.HasBuff(hero.Buffs, BuffKind.Invisibility);
-            var canSurprise = EquipmentRules.CanWeaponSurpriseAttack(equippedWeapon?.Definition, equippedWeapon?.Level ?? 0, hero.EffectiveStrength);
+            var canSurprise = EquipmentRules.CanWeaponSurpriseAttack(equippedWeapon?.Definition, equippedWeapon?.EquipmentLevel ?? 0, hero.EffectiveStrength);
             var isSurprise = canSurprise
                              && (wasInvisible
                                  || wasPassiveStatue
@@ -593,7 +593,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
                 return targetMob.IsAlive || !WarriorRules.Momentum(hero, rng);
             });
-            var baseAttackDelay = EquipmentRules.ComputeWeaponDelayFactor(equippedWeapon?.Definition, equippedWeapon?.Level ?? 0,
+            var baseAttackDelay = EquipmentRules.ComputeWeaponDelayFactor(equippedWeapon?.Definition, equippedWeapon?.EquipmentLevel ?? 0,
                 hero.EffectiveStrength, equippedWeapon?.Augment ?? EquipmentAugment.None);
             var furorMult = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
             var chillMult = BuffRules.ComputeChillSpeedMultiplier(hero.Buffs);
@@ -721,7 +721,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         dungeon.TouchMutation(runId);
         var armor = hero.EquippedArmor;
-        var baseMoveTime = EquipmentRules.ComputeArmorMoveDelayMultiplier(armor?.Definition, armor?.Level ?? 0, hero.EffectiveStrength);
+        var baseMoveTime = EquipmentRules.ComputeArmorMoveDelayMultiplier(armor?.Definition, armor?.EquipmentLevel ?? 0, hero.EffectiveStrength);
         var hasteRingMult = WandAndRingRules.ComputeHasteSpeedMultiplier(hero.Belongings);
         var hasteBuffMult = BuffRules.HasBuff(hero.Buffs, BuffKind.Haste) ? 3.0f : 1.0f;
         var moveChillMult = BuffRules.ComputeChillSpeedMultiplier(hero.Buffs);
@@ -753,7 +753,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     {
         var weapon = hero.EquippedWeapon;
         var weaponDef = weapon?.Definition;
-        var weaponLvl = weapon?.Level ?? 0;
+        var weaponLvl = weapon?.EquipmentLevel ?? 0;
         var accMult = EquipmentRules.ComputeWeaponAccuracyFactor(weaponDef, weaponLvl, hero.EffectiveStrength)
                       * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings);
         accMult *= WeaponEffects.Accuracy(hero, weapon);
@@ -1250,8 +1250,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var idTable = hero.Belongings.Identification;
         var displayName = equipped.FormatDisplayNameZh(idTable);
         var warning = def.Category is ItemCategory.Weapon or ItemCategory.Armor
-            ? (hero.EffectiveStrength < EquipmentRules.ComputeStrReq(def, equipped.Level)
-                ? $"（力量不足 {hero.EffectiveStrength}/{EquipmentRules.ComputeStrReq(def, equipped.Level)}，将受到超重惩罚！）"
+            ? (hero.EffectiveStrength < EquipmentRules.ComputeStrReq(def, equipped.EquipmentLevel)
+                ? $"（力量不足 {hero.EffectiveStrength}/{EquipmentRules.ComputeStrReq(def, equipped.EquipmentLevel)}，将受到超重惩罚！）"
                 : string.Empty)
             : string.Empty;
         var curseWarning = equipped.Cursed ? " 不好！它带有 _诅咒_，无法直接卸下！" : string.Empty;
@@ -2181,9 +2181,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     {
         var armor = hero.EquippedArmor;
         var armorDef = armor?.Definition;
-        var armorLvl = armor?.Level ?? 0;
+        var armorLvl = armor?.EquipmentLevel ?? 0;
         var weaponDef = hero.EquippedWeapon?.Definition;
-        var weaponLvl = hero.EquippedWeapon?.Level ?? 0;
+        var weaponLvl = hero.EquippedWeapon?.EquipmentLevel ?? 0;
         var weaponEnc = EquipmentRules.ComputeWeaponEncumbrance(weaponDef, weaponLvl, hero.EffectiveStrength);
         var weaponDefBonus = weaponDef is null ? (int?)null : EquipmentRules.ComputeWeaponDefense(weaponDef, weaponLvl);
 
@@ -2221,8 +2221,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             var statueWeapon = mob.LootItems[0];
             if (statueWeapon.Definition.Category == ItemCategory.Weapon)
             {
-                dmgMin = EquipmentRules.ComputeWeaponMin(statueWeapon.Definition, statueWeapon.Level);
-                dmgMax = EquipmentRules.ComputeWeaponMax(statueWeapon.Definition, statueWeapon.Level);
+                dmgMin = EquipmentRules.ComputeWeaponMin(statueWeapon.Definition, statueWeapon.EquipmentLevel);
+                dmgMax = EquipmentRules.ComputeWeaponMax(statueWeapon.Definition, statueWeapon.EquipmentLevel);
             }
         }
         if (isPumpedSlam)

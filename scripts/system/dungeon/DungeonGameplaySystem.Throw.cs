@@ -104,7 +104,7 @@ public sealed partial class DungeonGameplaySystem
 
         var parentStack = isStackedThrow ? sourceStack : null;
         var def = thrown.Definition;
-        var wear = isMissile ? EquipmentRules.MissileWear(def, thrown.Level, hero.Belongings, holstered,
+        var wear = isMissile ? EquipmentRules.MissileWear(def, thrown.EquipmentLevel, hero.Belongings, holstered,
             thrown.Augment, thrown.Modifier) : 0;
         var throwDelay = EquipmentRules.ThrowTime;
         if (def.Id == ItemDefinitionId.Shuriken && !BuffRules.HasBuff(hero.Buffs, BuffKind.ShurikenCooldown))
@@ -114,7 +114,7 @@ public sealed partial class DungeonGameplaySystem
         }
         else if (isMissile)
         {
-            var delay = EquipmentRules.ComputeMissileDelayFactor(def, thrown.Level, hero.EffectiveStrength, thrown.Augment);
+            var delay = EquipmentRules.ComputeMissileDelayFactor(def, thrown.EquipmentLevel, hero.EffectiveStrength, thrown.Augment);
             throwDelay = AttackDelay(delay);
         }
         Launch(def.Id);
@@ -248,7 +248,8 @@ public sealed partial class DungeonGameplaySystem
                 if (landed != null)
                 {
                     if (exploded) landed.Durability = Math.Max(1, landed.Durability - 9 * wear);
-                    if (parentStack == null) landed.Modifier = thrown.Modifier;
+                    if (parentStack == null && landed.Modifier?.Id == thrown.Modifier?.Id)
+                        landed.Modifier = thrown.Modifier;
                     var combined = landed.ToItemInstance();
                     combined.MergeMissileKnowledge(thrown);
                     landed.CopyKnowledge(combined);
@@ -423,7 +424,7 @@ public sealed partial class DungeonGameplaySystem
             }
             else if (FindAliveMobAt(floor, cell) is { Kind: not MobKind.RatKing } mob)
             {
-                var wear = EquipmentRules.MissileWear(item.Definition, item.Level, hero.Belongings,
+                var wear = EquipmentRules.MissileWear(item.Definition, item.EquipmentLevel, hero.Belongings,
                     augment: item.Augment, modifier: item.Modifier);
                 if (RollMissileHit(runId, dungeon, floor, hero, mob, item, actors, simulation, null, rng, feedback,
                         true, wear, out var exploded))
@@ -455,7 +456,7 @@ public sealed partial class DungeonGameplaySystem
         var sharp = WandAndRingRules.ComputeSharpshootingLevelBonus(hero.Belongings);
         var level = Math.Max(0, baseLevel + sharp);
         var (min, max) = def.Category == ItemCategory.SpiritBow
-            ? SpiritBowRules.Damage(hero.Level, sharp)
+            ? SpiritBowRules.Damage(hero.Level, sharp, missile.Bonuses.CurseInfused)
             : EquipmentRules.MissileDamage(def, level, hero.EquippedWeapon);
         var accuracy = EquipmentRules.ComputeMissileAccuracyFactor(def, baseLevel, hero.EffectiveStrength, adjacent)
                        * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings);

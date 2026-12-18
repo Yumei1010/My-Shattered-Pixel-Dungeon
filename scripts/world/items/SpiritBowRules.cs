@@ -14,7 +14,7 @@ public static class SpiritBowRules
     // 等级只由当前持有者决定，不写入物品等级。神射只影响伤害。
     public static int Level(int heroLevel) => heroLevel / 5;
 
-    public static (int Min, int Max) Damage(int heroLevel, int sharpshooting) =>
-        (Math.Max(0, 1 + Level(heroLevel) + sharpshooting),
-         Math.Max(0, 6 + heroLevel * 2 / 5 + 2 * sharpshooting));
+    public static (int Min, int Max) Damage(int heroLevel, int sharpshooting, bool infused = false) =>
+        (Math.Max(0, 1 + Level(heroLevel) + sharpshooting + (infused ? 1 + heroLevel / 30 : 0)),
+         Math.Max(0, 6 + heroLevel * 2 / 5 + 2 * sharpshooting + (infused ? 2 + heroLevel / 15 : 0)));
 }

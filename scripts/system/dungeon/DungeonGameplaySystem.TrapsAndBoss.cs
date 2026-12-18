@@ -395,7 +395,7 @@ public sealed partial class DungeonGameplaySystem
     {
         var armor = hero.EquippedArmor;
         var armorDef = armor?.Definition;
-        var armorLvl = armor?.Level ?? 0;
+        var armorLvl = armor?.EquipmentLevel ?? 0;
         var drPenalty = EquipmentRules.ComputeArmorDrPenalty(armorDef, armorLvl, hero.EffectiveStrength);
         var dr = 0;
         if (armor != null)
@@ -407,7 +407,7 @@ public sealed partial class DungeonGameplaySystem
         }
 
         var weaponDef = hero.EquippedWeapon?.Definition;
-        var weaponLvl = hero.EquippedWeapon?.Level ?? 0;
+        var weaponLvl = hero.EquippedWeapon?.EquipmentLevel ?? 0;
         if (weaponDef is not null && weaponDef.DefenseBonus > 0)
         {
             var enc = EquipmentRules.ComputeWeaponEncumbrance(weaponDef, weaponLvl, hero.EffectiveStrength);

@@ -37,7 +37,10 @@ public sealed partial class DungeonGameplaySystem
         {
             foreach (var ground in floor.Items.Concat(floor.FallingItems))
                 if (ground.MissileSetId == set && ground.Level == target.Level && ground.Modifier?.Id != target.Modifier?.Id)
+                {
                     ground.Modifier = null;
+                    ground.Bonuses = ground.Bonuses with { CurseInfused = false };
+                }
             foreach (var loose in floor.Heaps.Values.SelectMany(h => h.Items)
                 .Concat(floor.ReturningBoomerangs.Select(b => b.Item))
                 .Concat(floor.Mobs.Values.SelectMany(m => m.StuckMissiles.Concat(m.LootItems))))
