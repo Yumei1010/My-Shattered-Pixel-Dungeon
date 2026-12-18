@@ -42,8 +42,9 @@ public static class SealRules
         if (bag.FindOwnedAnywhere(source.ItemId) != source || bag.FindOwnedAnywhere(target.ItemId) != target
             || source == target || target.Definition.Category != ItemCategory.Armor || target.Seal != null
             || !target.CursedKnown || choice is < -1 or > 1 || !loose && source.Seal == null) return false;
+        // 贴附资格先看章上当前的刻印。天赋只决定拆下时刻印是否跟随。
+        if (target.Cursed && source.Glyph?.Grade != GlyphGrade.Curse) return false;
         var glyph = loose ? source.Glyph : Transfer(source, rank);
-        if (target.Cursed && glyph?.Grade != GlyphGrade.Curse) return false;
         if (glyph != null && target.Glyph != null && glyph.Id != target.Glyph.Id && choice < 0) return false;
         if (loose)
         {
