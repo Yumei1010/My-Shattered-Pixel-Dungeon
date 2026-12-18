@@ -1,0 +1,300 @@
+using System.Text.Json.Nodes;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
+using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
+
+namespace MyShatteredPixelDungeon.Tests.items;
+
+public sealed class ArtifactLifecycleTests : EquipmentCommandFixture
+{
+    private async Task<ItemInstance> Equip(string id, int level = 0)
+    {
+        var item = ItemInstance.Create(Dungeon.AllocateItemId(Run), id, 1, level, true, false);
+        Assert.True(Bag.TryCollect(item));
+        await Act(HeroIntent.Equip(item.ItemId));
+        return Assert.IsType<ItemInstance>(Bag.Artifact(id));
+    }
+
+    private Task Use(ItemInstance item, ArtifactAction action, int target = 0, int option = 0, int cell = -1) =>
+        Act(HeroIntent.Artifact(item.ItemId, action, target, cell, option));
+
+    [Theory]
+    [InlineData(AlchemistsToolkit, 0, 0)]
+    [InlineData(ChaliceOfBlood, 0, 0)]
+    [InlineData(CloakOfShadows, 3, 3)]
+    [InlineData(DriedRose, 100, 100)]
+    [InlineData(EtherealChains, 5, 5)]
+    [InlineData(HolyTome, 3, 3)]
+    [InlineData(HornOfPlenty, 0, 5)]
+    [InlineData(MasterThievesArmband, 0, 5)]
+    [InlineData(SandalsOfNature, 0, 100)]
+    [InlineData(SkeletonKey, 3, 3)]
+    [InlineData(TalismanOfForesight, 0, 100)]
+    [InlineData(TimekeepersHourglass, 5, 5)]
+    [InlineData(UnstableSpellbook, 2, 2)]
+    public async Task P305_AB_OneIdentityAcrossFloorsDroppingAndRestart(string id, int initial, int capacity)
+    {
+        var given = Give(id);
+        int key = given.ItemId;
+        Assert.Equal((0, initial, capacity, 0f), (given.Level, given.CurCharges, given.MaxCharges, given.PartialCharge));
+        await Act(HeroIntent.Equip(key));
+        await Act(HeroIntent.BindQuickSlot(2, key));
+        var item = Bag.Artifact(id)!;
+        Assert.Equal(key, item.ItemId);
+        item.Cursed = true;
+        float time = Time;
+        await Act(HeroIntent.UnequipArtifact(key));
+        await Act(HeroIntent.Drop(key));
+        Assert.Equal(time, Time);
+        Assert.Same(item, Bag.Artifact(id));
+        item.Cursed = false;
+        item.CurCharges = 0;
+        await Act(HeroIntent.Wait());
+        Hero.Cell = Floor.ExitCell;
+        await Act(HeroIntent.Descend());
+        Assert.Equal(2, Floor.Depth);
+        var before = (key, item.Level, item.CurCharges, item.PartialCharge, item.Artifact);
+        await Resume();
+        var restored = Bag.Artifact(id)!;
+        Assert.Equal(before, (restored.ItemId, restored.Level, restored.CurCharges, restored.PartialCharge, restored.Artifact));
+        Assert.Equal(2, Bag.QuickSlots.FindSlotForItem(key));
+        await Act(HeroIntent.UnequipArtifact(key));
+        Assert.Null(Bag.Artifact(id));
+        var unequipped = Bag.FindInBackpack(key)!;
+        var charge = (unequipped.CurCharges, unequipped.PartialCharge);
+        Assert.Equal(0, unequipped.Artifact!.Timer);
+        await Act(HeroIntent.Wait());
+        Assert.Equal(charge, (unequipped.CurCharges, unequipped.PartialCharge));
+        await Act(HeroIntent.Drop(key));
+        Assert.Null(Bag.FindOwnedAnywhere(key));
+        await Resume();
+        Assert.False(Bag.TryCollect(ItemInstance.Create(Dungeon.AllocateItemId(Run), id, 1, 0, true, false)));
+        await Act(HeroIntent.Wait());
+        Assert.Equal(key, Bag.FindFirstInBackpackByDefinition(id)!.ItemId);
+        await StartHero("warrior");
+        Assert.Empty(Bag.ArtifactIds);
+        Assert.Empty(Bag.EquippedArtifacts);
+        Assert.NotNull(Give(id));
+    }
+
+    [Fact]
+    public async Task P305_A_ChargeRunsOncePerTickAcrossResumeAndReequip()
+    {
+        var sandals = await Equip(SandalsOfNature);
+        var talisman = await Equip(TalismanOfForesight);
+        await Resume();
+        sandals = Bag.Artifact(SandalsOfNature)!;
+        talisman = Bag.Artifact(TalismanOfForesight)!;
+        await Act(HeroIntent.UnequipArtifact(sandals.ItemId));
+        await Act(HeroIntent.Equip(sandals.ItemId));
+        sandals = Bag.Artifact(SandalsOfNature)!;
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.ArtifactRecharge, 8);
+        float before = talisman.PartialCharge;
+        await Act(HeroIntent.Wait());
+        Assert.Equal((2, 2), (sandals.CurCharges, talisman.CurCharges));
+        Assert.Equal(before + .067f, talisman.PartialCharge, 5);
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.MagicImmune, 3);
+        await Act(HeroIntent.Wait());
+        Assert.Equal((2, 2), (sandals.CurCharges, talisman.CurCharges));
+        Assert.Equal(before + .067f, talisman.PartialCharge, 5);
+    }
+
+    [Fact]
+    public async Task P305_A_ToolkitWarmupEnergyAndPersistentBrew()
+    {
+        var kit = await Equip(AlchemistsToolkit);
+        Assert.Equal(100, kit.Artifact!.Timer);
+        Hero.AlchemyEnergy = 55;
+        float now = Time;
+        await Use(kit, ArtifactAction.Brew);
+        await Use(kit, ArtifactAction.Energize, option: 2);
+        Assert.Equal((0, 55, 0, now), (kit.Level, Hero.AlchemyEnergy, Hero.ToolkitId, Time));
+        await Use(kit, ArtifactAction.Energize, option: 1);
+        await Use(kit, ArtifactAction.Energize, option: 8);
+        Assert.Equal((9, 1, now), (kit.Level, Hero.AlchemyEnergy, Time));
+        await Act(HeroIntent.Wait());
+        Assert.Equal(0, kit.Artifact.Timer);
+        await Act(HeroIntent.UseItem(Give(PotionExperience).ItemId));
+        Assert.Equal(11, kit.CurCharges);
+        await Use(kit, ArtifactAction.Brew);
+        await Resume();
+        now = Time;
+        await Act(HeroIntent.Wait());
+        await Act(HeroIntent.UnequipArtifact(kit.ItemId));
+        Assert.Equal((kit.ItemId, 1, now), (Hero.ToolkitId, Hero.AlchemyEnergy, Time));
+        await Use(kit, ArtifactAction.CloseBrew);
+        Assert.Equal(0, Hero.ToolkitId);
+        await Act(HeroIntent.UnequipArtifact(kit.ItemId));
+        await Act(HeroIntent.Equip(kit.ItemId));
+        Assert.Equal(100, Bag.Artifact(AlchemistsToolkit)!.Artifact!.Timer);
+    }
+
+    [Fact]
+    public async Task P305_AB_ChaliceConfirmationImmunityAndDeath()
+    {
+        var cup = await Equip(ChaliceOfBlood);
+        Assert.Equal((3, 7), ArtifactRules.PrickRange(0));
+        Assert.Equal((206, 290), ArtifactRules.PrickRange(9));
+        int hp = Hero.Hp;
+        float now = Time;
+        await Use(cup, ArtifactAction.Prick);
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Invulnerability, 2);
+        await Use(cup, ArtifactAction.Prick, option: 1);
+        Assert.Equal((0, hp, now), (cup.Level, Hero.Hp, Time));
+        BuffRules.RemoveBuff(Hero.Buffs, BuffKind.Invulnerability);
+        await Use(cup, ArtifactAction.Prick, option: 1);
+        Assert.Equal(1, cup.Level);
+        Assert.Equal(now + 1, Time);
+        Assert.Equal(8.003f, ArtifactRules.RegenerationDelay(Bag, false), 3);
+        cup.Cursed = true;
+        Assert.Equal(15, ArtifactRules.RegenerationDelay(Bag, false));
+        Assert.Equal(10, ArtifactRules.RegenerationDelay(Bag, true));
+        cup.Cursed = false;
+        for (int i = 1; i < 9; i++) ArtifactRules.Upgrade(cup);
+        await Resume();
+        Hero.Hp = 1;
+        await Use(cup, ArtifactAction.Prick, option: 1);
+        Assert.False(Hero.IsAlive);
+        Assert.Equal(9, Bag.Artifact(ChaliceOfBlood)!.Level);
+    }
+
+    [Fact]
+    public async Task P305_AB_HornFoodThresholdExperienceAndMeals()
+    {
+        var horn = await Equip(HornOfPlenty);
+        float now = Time;
+        var fruit = Give(Blandfruit);
+        await Use(horn, ArtifactAction.Eat);
+        await Use(horn, ArtifactAction.Store, fruit.ItemId);
+        Assert.Equal((now, 0, 1), (Time, horn.Level, fruit.Quantity));
+        await Use(horn, ArtifactAction.Store, Give(SmallRation).ItemId);
+        Assert.Equal((now + 3, 0, 150), (Time, horn.Level, horn.Artifact!.Exp));
+        await Resume();
+        horn = Bag.Artifact(HornOfPlenty)!;
+        await Use(horn, ArtifactAction.Store, Give(SmallRation).ItemId);
+        Assert.Equal((1, 0), (horn.Level, horn.Artifact!.Exp));
+        await Use(horn, ArtifactAction.Store, Give(Pasty).ItemId);
+        await Use(horn, ArtifactAction.Store, Give(MeatPie).ItemId);
+        Assert.Equal((7, 8, 0), (horn.Level, horn.MaxCharges, horn.CurCharges));
+        await Act(HeroIntent.UseItem(Give(PotionExperience).ItemId));
+        Assert.Equal((5, .625f), (horn.CurCharges, horn.PartialCharge));
+        Hero.Hunger.Level = 300;
+        await Use(horn, ArtifactAction.Snack);
+        Assert.Equal(4, horn.CurCharges);
+        Assert.InRange(Hero.Hunger.Level, 210, 220);
+        await Use(horn, ArtifactAction.Eat);
+        Assert.Equal(2, horn.CurCharges);
+        Assert.InRange(Hero.Hunger.Level, 30, 50);
+    }
+
+    [Fact]
+    public async Task P305_AB_SandalsDistinctSeedThresholdsAndTrample()
+    {
+        var sandals = await Equip(SandalsOfNature);
+        int next = Hero.Cell + 1;
+        Floor.SetTerrain(next, TerrainType.HighGrass);
+        await Act(HeroIntent.MoveTo(next));
+        Assert.Equal(.5f, sandals.PartialCharge);
+        for (int level = 0; level < 3; level++)
+        {
+            int threshold = 3 + 2 * level;
+            var seed = Give(SeedRotberry, 2);
+            await Use(sandals, ArtifactAction.Feed, seed.ItemId);
+            float now = Time;
+            await Use(sandals, ArtifactAction.Feed, seed.ItemId);
+            Assert.Equal(now, Time);
+            Assert.Equal(1, Bag.FindInBackpack(seed.ItemId)!.Quantity);
+            await Resume();
+            sandals = Bag.Artifact(SandalsOfNature)!;
+            Assert.Equal(ArtifactRules.SeedBit(SeedRotberry), sandals.Artifact!.FedSeeds);
+            foreach (string id in ItemCatalog.AllSeedIds.Where(s => s != SeedRotberry).Take(threshold - 1))
+            {
+                Assert.Equal(level, sandals.Level);
+                await Use(sandals, ArtifactAction.Feed, Give(id).ItemId);
+            }
+            Assert.Equal((level + 1, 0), (sandals.Level, sandals.Artifact!.FedSeeds));
+            await Act(HeroIntent.Drop(seed.ItemId));
+        }
+    }
+
+    [Theory]
+    [InlineData(SeedRotberry, 8)]
+    [InlineData(SeedBlindweed, 12)]
+    [InlineData(SeedFadeleaf, 12)]
+    [InlineData(SeedMageroyal, 12)]
+    [InlineData(SeedEarthroot, 40)]
+    [InlineData(SeedStarflower, 40)]
+    [InlineData(SeedSungrass, 80)]
+    [InlineData(SeedFirebloom, 20)]
+    [InlineData(SeedIcecap, 20)]
+    [InlineData(SeedSorrowmoss, 20)]
+    [InlineData(SeedStormvine, 20)]
+    [InlineData(SeedSwiftthistle, 20)]
+    public async Task P305_AB_SandalsRootCostRangeAndSeedAfterResume(string seed, int cost)
+    {
+        var sandals = await Equip(SandalsOfNature);
+        await Use(sandals, ArtifactAction.Feed, Give(seed).ItemId);
+        await Resume();
+        sandals = Bag.Artifact(SandalsOfNature)!;
+        Assert.Equal(seed, sandals.Artifact!.Seed);
+        float before = Time;
+        sandals.CurCharges = cost - 1;
+        await Use(sandals, ArtifactAction.Root, cell: Hero.Cell);
+        Assert.Equal(before, Time);
+        sandals.CurCharges = cost;
+        await Use(sandals, ArtifactAction.Root, cell: Hero.Cell + 4);
+        Assert.Equal(before, Time);
+        await Use(sandals, ArtifactAction.Root, cell: Hero.Cell);
+        Assert.Equal(0, sandals.CurCharges);
+        await Resume();
+        Assert.Equal(0, Bag.Artifact(SandalsOfNature)!.CurCharges);
+    }
+
+    [Fact]
+    public async Task P305_AB_SandBagNeedsUncursedHourglassAndStopsAtCap()
+    {
+        int cell = Hero.Cell;
+        var sand = ItemInstance.Create(Dungeon.AllocateItemId(Run), HourglassSandBag, 1, 0, true, false);
+        Floor.Items.Add(GroundItemState.FromItemInstance(sand, cell));
+        await Act(HeroIntent.MoveTo(cell));
+        Assert.Contains(Floor.Items, i => i.ItemId == sand.ItemId);
+        var glass = await Equip(TimekeepersHourglass, 4);
+        glass.Cursed = true;
+        await Act(HeroIntent.MoveTo(cell));
+        Assert.Equal(4, glass.Level);
+        Assert.Contains(Floor.Items, i => i.ItemId == sand.ItemId);
+        glass.Cursed = false;
+        await Act(HeroIntent.MoveTo(cell));
+        Assert.Equal((5, 10, 9), (glass.Level, glass.MaxCharges, glass.CurCharges));
+        await Resume();
+        Assert.DoesNotContain(Floor.Items, i => i.ItemId == sand.ItemId);
+        Assert.Equal(5, Bag.Artifact(TimekeepersHourglass)!.Level);
+    }
+
+    [Fact]
+    public async Task P305_B_CorruptArtifactDataCannotEnterTheRun()
+    {
+        await Equip(HornOfPlenty);
+        await Resume();
+        var path = new AtomicFileRunSaveStore(_dir).GetPrimaryPath(SaveFormatConstants.DefaultSlotId);
+        var json = await File.ReadAllTextAsync(path);
+        void Reject(Action<JsonNode> tamper)
+        {
+            var root = JsonNode.Parse(json)!;
+            tamper(root["dungeon"]!["hero"]!["equippedArtifact1"]!);
+            Assert.False(RunSaveCodec.DeserializeAndValidate(root.ToJsonString()).Success);
+        }
+        Reject(item => item["level"] = 11);
+        Reject(item => item["curCharges"] = 6);
+        Reject(item => item["artifact"] = null);
+        Reject(item => item["artifact"]!["exp"] = 300);
+        Reject(item => item["artifact"]!["active"] = true);
+        Reject(item => item["artifact"]!["pages"] = "");
+        Reject(item => item["artifact"]!["timer"] = 1);
+        Reject(item => item["artifact"]!["seed"] = SeedSungrass);
+    }
+}
