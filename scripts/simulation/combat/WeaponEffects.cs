@@ -47,19 +47,20 @@ public static class WeaponEffects
     };
 
     public static WeaponHit OnHit(HeroState hero, MobState target, ItemInstance? source,
-        int damage, int depth, IRandomStream rng)
+        int damage, int depth, IRandomStream rng, MobState? ghost = null)
     {
         if (source?.Modifier is not { } modifier || modifier.Id == Projecting) return new(damage);
         source.CursedKnown = true;
         var missile = source.Definition.Category == ItemCategory.MissileWeapon;
         var level = Math.Max(0, source.EffectiveLevel(hero.Level) + (missile ? WandAndRingRules.ComputeSharpshootingLevelBonus(hero.Belongings) : 0));
-        var arcana = WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings);
+        var arcana = ghost == null ? WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings) : 1f;
+        var buffs = ghost?.Buffs ?? hero.Buffs;
         var id = modifier.Id;
         int spent = 0;
-        if (id is Kinetic or Unstable && BuffRules.GetBuff(hero.Buffs, BuffKind.ConservedDamage) is { } stored)
+        if (id is Kinetic or Unstable && BuffRules.GetBuff(buffs, BuffKind.ConservedDamage) is { } stored)
         {
             spent = (int)MathF.Ceiling(stored.Remaining);
-            hero.Buffs.Remove(stored);
+            buffs.Remove(stored);
         }
         if (id == Unstable) id = RollUnstable(rng);
         if (id == Kinetic) return new(damage + spent, id, arcana, modifier.Id == Unstable ? 0 : spent);
@@ -68,8 +69,9 @@ public static class WeaponEffects
         {
             if (!missile)
             {
-                var delay = EquipmentRules.ComputeWeaponDelayFactor(source.Definition, level, hero.EffectiveStrength, source.Augment)
-                            / WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
+                var delay = EquipmentRules.ComputeWeaponDelayFactor(source.Definition, level,
+                    ghost == null ? hero.EffectiveStrength : int.MaxValue, source.Augment);
+                if (ghost == null) delay /= WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
                 var dur = modifier.Durability - rng.NormalFloat(0.5f, 1.5f) * (100 / (50 - Math.Min(20, 20 * level / 6f))) * delay;
                 var visual = Math.Clamp(modifier.Visual, dur - 10, dur);
                 if (modifier.Visual > 10 && visual <= 10)
@@ -89,10 +91,10 @@ public static class WeaponEffects
             source.Modifier = new(Explosive, explode ? dur + 100 : dur);
             return new(damage, explode ? Explosive : null);
         }
-        if (id == Wayward && BuffRules.RemoveBuff(hero.Buffs, BuffKind.Wayward)) return new(damage);
-        if (id == Friendly && BuffRules.IsCharmedBy(hero.Buffs, target.ActorId.Value)) damage = 0;
+        if (id == Wayward && BuffRules.RemoveBuff(buffs, BuffKind.Wayward)) return new(damage);
+        if (id == Friendly && BuffRules.IsCharmedBy(buffs, target.ActorId.Value)) damage = 0;
         if (id == Vorpal && target.Kind is MobKind.Statue or MobKind.Wraith) return new(damage + spent);
-        var fraction = hero.Hp / (float)hero.MaxHp;
+        var fraction = (ghost?.Hp ?? hero.Hp) / (float)(ghost?.MaxHp ?? hero.MaxHp);
         var chance = Chance(id, level, fraction) * arcana;
         if (rng.NextFloat() >= chance) return new(id == Polarized ? 0 : damage + spent);
         var power = Math.Max(1, chance);
@@ -107,8 +109,8 @@ public static class WeaponEffects
                 if (power > 0) damage += Round(rng.NormalIntRange(1, 3 + depth / 4) * 0.67f * power);
                 break;
             case Blocking:
-                var previous = BuffRules.GetBuff(hero.Buffs, BuffKind.Blocking)?.FlatPerTick ?? 0;
-                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Blocking, 5, Math.Max(previous, Round(power * (2 + level))));
+                var previous = BuffRules.GetBuff(buffs, BuffKind.Blocking)?.FlatPerTick ?? 0;
+                BuffRules.ApplyDurationBuff(buffs, BuffKind.Blocking, 5, Math.Max(previous, Round(power * (2 + level))));
                 break;
             case Chilling:
                 var left = BuffRules.GetBuff(target.Buffs, BuffKind.Chill)?.Remaining ?? 0;
@@ -120,17 +122,19 @@ public static class WeaponEffects
                 if (first && poison != null) poison.FlatPerTick = 3;
                 break;
             case Vampiric when !target.IsHeroAlly && !target.IsPassiveNpc && hero.IsAlive:
-                hero.Hp = Math.Min(hero.MaxHp, hero.Hp + Round(damage * 0.5f * power));
+                int heal = Round(damage * 0.5f * power);
+                if (ghost == null) hero.Hp = Math.Min(hero.MaxHp, hero.Hp + heal);
+                else ghost.Hp = Math.Min(ghost.MaxHp, ghost.Hp + heal);
                 break;
             case Polarized:
                 damage = Round(1.5f * damage);
                 break;
             case Sacrificial:
                 var bleed = fraction * fraction * hero.MaxHp / 8;
-                if (rng.NextFloat() < bleed) BuffRules.ApplyBleeding(hero.Buffs, Math.Max(1, bleed), rng);
+                if (rng.NextFloat() < bleed) BuffRules.ApplyBleeding(buffs, Math.Max(1, bleed), rng);
                 break;
             case Wayward:
-                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Wayward, 10);
+                BuffRules.ApplyDurationBuff(buffs, BuffKind.Wayward, 10);
                 break;
             case Blooming:
                 float plants = (1.5f + 0.1f * level) * power;
@@ -140,7 +144,7 @@ public static class WeaponEffects
         return new(damage + spent, id, power);
     }
 
-    public static int DealDamage(HeroState hero, MobState mob, WeaponHit hit, IRandomStream rng)
+    public static int DealDamage(HeroState hero, MobState mob, WeaponHit hit, IRandomStream rng, MobState? ghost = null)
     {
         int before = mob.Hp;
         // Char.damage 的锋锐分支提前返回。只有严格超过剩余生命时才保留直接斩杀。
@@ -163,7 +167,7 @@ public static class WeaponEffects
         if (hit.Effect == Kinetic && !mob.IsHeroAlly)
         {
             int bonus = Round((applied - before - hit.Spent) * hit.Power);
-            if (bonus > 0) BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.ConservedDamage, bonus);
+            if (bonus > 0) BuffRules.ApplyDurationBuff(ghost?.Buffs ?? hero.Buffs, BuffKind.ConservedDamage, bonus);
         }
         return applied;
     }

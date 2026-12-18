@@ -91,7 +91,11 @@ public sealed partial class DungeonGameplaySystem
         var weapon = hero.EquippedWeapon;
         var def = weapon?.Definition;
         bool mirror = image.Kind == MobKind.MirrorImage;
-        var range = mirror ? hero.WeaponReach : 1;
+        var rose = image.Kind == MobKind.GhostHero ? hero.Belongings.EnumerateAllOwned()
+            .FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.DriedRose) : null;
+        var arm = rose?.GhostWeapon;
+        var range = mirror ? hero.WeaponReach : (arm?.Definition.Reach ?? 1)
+            + (arm?.Modifier?.Id == WeaponModifierRules.Projecting ? 1 : 0);
         if (enemy != null && CanReach(floor, image.Cell, target, range))
         {
             var accuracy = (9 + hero.Level) * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings)
@@ -100,7 +104,10 @@ public sealed partial class DungeonGameplaySystem
             var attack = new AttackRoll((int)accuracy, hero.WeaponMin, hero.WeaponMax, CombatMultiplier(image.Buffs),
                 Surprise: invisible, Invisible: invisible,
                 DamageFactor: EquipmentRules.DamageFactor(weapon?.Augment ?? EquipmentAugment.None));
-            if (!mirror) attack = new AttackRoll(image.AttackSkill, image.DamageMin, image.DamageMax, CombatMultiplier(image.Buffs));
+            if (!mirror) attack = new AttackRoll(image.AttackSkill, image.DamageMin, image.DamageMax, CombatMultiplier(image.Buffs),
+                ExcessStrength: arm == null ? 0 : EquipmentRules.ComputeWeaponExcessStrBonusMax(
+                    arm.Definition, arm.EquipmentLevel, GhostEquipmentRules.Strength(rose!.Level)),
+                DamageFactor: EquipmentRules.DamageFactor(arm?.Augment ?? EquipmentAugment.None));
             var result = CombatRules.RollAttack(rng, attack,
                 new DefenseRoll(enemy.DefenseSkill, enemy.DrMax, CombatMultiplier(enemy.Buffs)),
                 defenseProc: raw => ArmorGlyphEffects.ApplyRootArmor(enemy, mirror ? (raw + 1) / 2 : raw, floor.Depth));
@@ -109,14 +116,21 @@ public sealed partial class DungeonGameplaySystem
                 BuffRules.RemoveBuff(image.Buffs, BuffKind.Invisibility);
                 BuffRules.RemoveBuff(enemy.Buffs, BuffKind.Frost);
                 BuffRules.RecoverCharm(enemy.Buffs);
-                enemy.TakeDamage(result.Damage, attack: true);
+                int dealt = arm == null ? enemy.TakeDamage(result.Damage, attack: true)
+                    : ResolveWeaponHit(runId, dungeon, floor, hero, enemy, actors, simulation, arm, result.Damage, rng, feedback, out _, image);
+                BuffRules.RemoveBuff(enemy.Buffs, BuffKind.Illuminated);
                 enemy.AiState = MobAiState.Hunting;
                 enemy.TargetCell = image.Cell;
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, image.Cell, enemy.Cell,
-                    result.Damage, $"{image.NameZh} -{result.Damage}"));
+                    dealt, $"{image.NameZh} -{dealt}"));
                 if (!enemy.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, enemy, actors, rng, feedback);
             }
-            if (!mirror) return BuffRules.HasBuff(image.Buffs, BuffKind.Adrenaline) ? 2f / 3 : 1;
+            if (!mirror)
+            {
+                float speed = BuffRules.HasBuff(image.Buffs, BuffKind.Adrenaline) ? 2f / 3 : 1;
+                return arm == null ? speed : speed * EquipmentRules.ComputeWeaponDelayFactor(
+                    arm.Definition, arm.EquipmentLevel, GhostEquipmentRules.Strength(rose!.Level), arm.Augment);
+            }
             var delay = EquipmentRules.ComputeWeaponDelayFactor(def, weapon?.EquipmentLevel ?? 0, hero.EffectiveStrength,
                 weapon?.Augment ?? EquipmentAugment.None);
             return Math.Max(0.2f, delay / WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings));
@@ -124,7 +138,7 @@ public sealed partial class DungeonGameplaySystem
 
         if (!floor.Size.AreAdjacent(image.Cell, target))
         {
-            var mask = BuildMobPassableMask(floor, hero.Cell, image.Cell, target);
+            var mask = BuildMobPassableMask(floor, hero.Cell, image.Cell, target, image.Kind == MobKind.GhostHero);
             mask[hero.Cell] = target == hero.Cell;
             if (_pathfinder.GetStep(floor.Size, image.Cell, target, mask) is { } step
                 && step != hero.Cell && FindAliveMobAt(floor, step) == null
@@ -149,6 +163,7 @@ public sealed partial class DungeonGameplaySystem
         int evasion = (baseEvasion + ringEvasion) / 2;
         var result = CombatRules.RollAttack(rng,
             new AttackRoll(attacker.AttackSkill, attacker.DamageMin, attacker.DamageMax, CombatMultiplier(attacker.Buffs)),
+            image.Kind == MobKind.GhostHero ? GhostDefense(hero, image) :
             image.Kind == MobKind.MirrorImage ? new DefenseRoll(evasion, image.IsPrismatic ? hero.ArmorDrMax : 0)
                 : new DefenseRoll(image.DefenseSkill, image.DrMax, CombatMultiplier(image.Buffs),
                     DrMin: image.Kind == MobKind.EarthGuardian ? image.Summon!.Level : 0));

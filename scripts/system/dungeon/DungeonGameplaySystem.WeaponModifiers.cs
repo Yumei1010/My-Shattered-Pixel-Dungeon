@@ -53,13 +53,13 @@ public sealed partial class DungeonGameplaySystem
 
     private int ResolveWeaponHit(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         MobState target, ActorModel actors, SimulationModel simulation, ItemInstance? weapon, int damage,
-        IRandomStream rng, List<DungeonFeedbackEvent> feedback, out bool exploded)
+        IRandomStream rng, List<DungeonFeedbackEvent> feedback, out bool exploded, MobState? ghost = null)
     {
         var previous = weapon?.Modifier;
         BuffRules.RemoveBuff(target.Buffs, BuffKind.Illuminated);
-        bool holy = !hero.MagicImmune && weapon == hero.EquippedWeapon && BuffRules.HasBuff(hero.Buffs, BuffKind.HolyWeapon);
-        var source = hero.MagicImmune || holy && !Mod.IsCurse(previous) ? null : weapon;
-        var hit = OnHit(hero, target, source, damage, floor.Depth, rng);
+        bool holy = ghost == null && !hero.MagicImmune && weapon == hero.EquippedWeapon && BuffRules.HasBuff(hero.Buffs, BuffKind.HolyWeapon);
+        var source = ghost == null && hero.MagicImmune || holy && !Mod.IsCurse(previous) ? null : weapon;
+        var hit = OnHit(hero, target, source, damage, floor.Depth, rng, ghost);
         exploded = hit.Effect == Mod.Explosive;
         if (previous is { Id: Mod.Crystal or Mod.Explosive } && weapon!.Modifier != previous)
         {
@@ -110,7 +110,8 @@ public sealed partial class DungeonGameplaySystem
                 break;
             case Mod.Elastic:
                 RepelAttacker(runId, dungeon, floor, hero, target, actors, simulation,
-                    Round(2 * hit.Power), rng, feedback, collisionDamage: weapon!.Definition.Category is not (ItemCategory.MissileWeapon or ItemCategory.SpiritBow));
+                    Round(2 * hit.Power), rng, feedback, collisionDamage: weapon!.Definition.Category is not (ItemCategory.MissileWeapon or ItemCategory.SpiritBow),
+                    from: ghost?.Cell);
                 break;
             case Mod.Pressurized:
                 SprayGeyser(runId, dungeon, floor, hero, target, actors, simulation, rng, feedback,
@@ -151,7 +152,7 @@ public sealed partial class DungeonGameplaySystem
         }
         if (!target.IsAlive) return 0;
         int applied = holy ? target.TakeDamage(Round(2 * WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings))) : 0;
-        if (target.IsAlive) applied += DealDamage(hero, target, hit, rng);
+        if (target.IsAlive) applied += DealDamage(hero, target, hit, rng, ghost);
         if (!target.IsAlive && !target.IsHeroAlly)
         {
             if (hit.Effect == Mod.Lucky)
