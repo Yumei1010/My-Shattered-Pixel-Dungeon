@@ -71,6 +71,7 @@ public sealed partial class SpdDungeonCanvas : Control
     private int? _hoveredCell;
     private bool _isAiming;
     private bool _aimIsWand;
+    private bool _aimUnexplored;
     private WandAim _wandAim;
     private int _projectingRange;
     private BallisticaFlags _aimCollisionFlags = BallisticaFlags.Projectile;
@@ -111,11 +112,13 @@ public sealed partial class SpdDungeonCanvas : Control
     public int TileZoom => _tileZoom;
     public bool IsAiming => _isAiming;
 
-    public void SetAimingMode(bool aiming, BallisticaFlags collisionFlags = BallisticaFlags.Projectile, bool isWand = false, int projectingRange = 0, WandAim wandAim = default)
+    public void SetAimingMode(bool aiming, BallisticaFlags collisionFlags = BallisticaFlags.Projectile, bool isWand = false,
+        int projectingRange = 0, WandAim wandAim = default, bool allowUnexplored = false)
     {
         _isAiming = aiming;
         _aimCollisionFlags = aiming ? collisionFlags : BallisticaFlags.Projectile;
         _aimIsWand = aiming && isWand;
+        _aimUnexplored = aiming && allowUnexplored;
         _wandAim = _aimIsWand ? wandAim : default;
         _projectingRange = aiming ? projectingRange : 0;
         MouseDefaultCursorShape = aiming ? CursorShape.Cross : CursorShape.Arrow;
@@ -418,7 +421,7 @@ public sealed partial class SpdDungeonCanvas : Control
                 else if (mb.ButtonIndex == MouseButton.Left && mb.Pressed)
                 {
                     var clicked = ScreenToCell(mb.Position);
-                    if (clicked is { } cell && (_snapshot.Visible[cell] || _snapshot.Visited[cell]))
+                    if (clicked is { } cell && (_aimUnexplored || _snapshot.Visible[cell] || _snapshot.Visited[cell]))
                     {
                         AcceptEvent();
                         CellClicked?.Invoke(cell);
@@ -555,7 +558,8 @@ public sealed partial class SpdDungeonCanvas : Control
         }
 
         // 2. 鼠标悬停指示框 / 远程投掷 Ballistica 弹道实时预览
-        if (_isAiming && _hoveredCell is { } aimCell && snap.Size.ContainsCell(aimCell) && aimCell != snap.Hero.Cell && (snap.Visible[aimCell] || snap.Visited[aimCell]))
+        if (_isAiming && _hoveredCell is { } aimCell && snap.Size.ContainsCell(aimCell) && aimCell != snap.Hero.Cell
+            && (_aimUnexplored || snap.Visible[aimCell] || snap.Visited[aimCell]))
         {
             var occupied = new bool[snap.Size.Length];
             foreach (var m in snap.VisibleMobs)

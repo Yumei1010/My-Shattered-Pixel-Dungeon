@@ -159,7 +159,7 @@ public partial class DungeonPage
         _aimingCollisionFlags = action == ArtifactAction.GuidingLight ? BallisticaFlags.MagicBolt : BallisticaFlags.StopTarget;
         _aimBannerLabel.Text = $"{item.DisplayNameZh} · {prompt}（右键 / Esc 取消）";
         _aimBannerPanel.Visible = true;
-        _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags);
+        _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, allowUnexplored: action == ArtifactAction.Scry);
     }
 
     private static void ArtifactHint(SpdChromeWindow modal, string text)
