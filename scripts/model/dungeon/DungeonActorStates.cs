@@ -741,6 +741,7 @@ public sealed class FloorRuntimeState
             throw new ArgumentOutOfRangeException(nameof(cell), cell, $"Cell index must be in [0, {Size.Length - 1}].");
 
         Terrain[cell] = terrain;
+        if (terrain != TerrainType.Wall) KeyWalls.Remove(cell);
         if (!TerrainRules.IsTrapTerrain(terrain))
             Traps.Remove(cell);
         if (terrain == TerrainType.Chasm || (TerrainRules.GetBaseFlags(terrain) & TerrainFlags.Solid) != 0)

@@ -23,7 +23,7 @@ public static partial class RunSaveCodec
             charge == cap && partial != 0 && id is not (EtherealChains or AlchemistsToolkit or SandalsOfNature) ||
             state.Exp != 0 && id is AlchemistsToolkit or ChaliceOfBlood or DriedRose or SandalsOfNature or TimekeepersHourglass or UnstableSpellbook ||
             state.Exp is < 0 or > 1000000 || !float.IsFinite(state.Timer) || state.Timer < 0 ||
-            state.Active && id is not (CloakOfShadows or TimekeepersHourglass) ||
+            state.Active && (id is not (CloakOfShadows or TimekeepersHourglass) || charge == 0 && state.Timer == 0) ||
             state.Timer > (id switch { AlchemistsToolkit => 101, CloakOfShadows => 4, TimekeepersHourglass => 2, _ => 0 }) ||
             !state.Active && state.Timer > 0 && id != AlchemistsToolkit ||
             !state.DelayedPresses.IsDefaultOrEmpty && (!state.Active || id != TimekeepersHourglass) ||

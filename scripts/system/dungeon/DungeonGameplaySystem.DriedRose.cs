@@ -78,7 +78,7 @@ public sealed partial class DungeonGameplaySystem
             return 0;
         }
 
-        if (bag.FindOwnedAnywhere(itemId) is not { } source || !GhostEquipmentRules.CanWear(source, rose.Level))
+        if (option != 0 || bag.FindOwnedAnywhere(itemId) is not { } source || !GhostEquipmentRules.CanWear(source, rose.Level))
             return null;
         bool weapon = source.Definition.Category == ItemCategory.Weapon;
         if ((weapon ? rose.GhostWeapon : rose.GhostArmor) != null) return null;

@@ -52,7 +52,9 @@ public static class ScrollSelection
                 hero.Belongings.Artifact(UnstableSpellbook) is not { Cursed: false } book ||
                 book.ItemId != choice.ItemId || hero.MagicImmune) return false;
             var regular = ScrollRules.KnowledgeKey(choice.DefinitionId);
-            if (!SpellbookRules.CanDraw(regular)) return false;
+            // 选项和目标都在扣费后出现。等待输入期间不能回充或更换神器。
+            int spent = choice.DefinitionId == regular ? 1 : 2;
+            if (!SpellbookRules.CanDraw(regular) || book.CurCharges > book.MaxCharges - spent) return false;
             if (choice.ChooseExotic)
                 return regular == choice.DefinitionId && book.CurCharges > 0 && SpellbookRules.Infused(book, regular);
             return ScrollRules.Selects(choice.DefinitionId)
