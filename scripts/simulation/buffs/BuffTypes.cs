@@ -38,7 +38,12 @@ public enum BuffKind
     Cripple = 20,
     ShurikenCooldown = 21,
     Corrosion = 22,
-    DartAwareness = 23
+    DartAwareness = 23,
+    Wayward = 24,
+    Blocking = 25,
+    ConservedDamage = 26,
+    Corruption = 27,
+    Adrenaline = 28
 }
 
 public enum HungerStatus
@@ -93,6 +98,11 @@ public sealed class ActorBuffState
 
     public string NameZh => Kind switch
     {
+        BuffKind.Wayward => "妄为",
+        BuffKind.Blocking => "招架",
+        BuffKind.ConservedDamage => "恒动",
+        BuffKind.Corruption => "腐化",
+        BuffKind.Adrenaline => "激素涌动",
         BuffKind.Bleeding => "流血",
         BuffKind.Burning => "燃烧",
         BuffKind.Poison => "中毒",

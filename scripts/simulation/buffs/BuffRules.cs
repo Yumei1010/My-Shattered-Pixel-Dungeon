@@ -331,7 +331,7 @@ public static class BuffRules
         ActorBuffState buff,
         int depth,
         bool onWater,
-        IRandomStream rng)
+        IRandomStream rng, int maxHp = 0)
     {
         ArgumentNullException.ThrowIfNull(buff);
         switch (buff.Kind)
@@ -395,8 +395,24 @@ public static class BuffRules
                 buff.Remaining -= 1f;
                 return new BuffTickResult(buff.Kind, damage, 0, false, buff.Remaining <= 0);
             }
+            case BuffKind.ConservedDamage:
+                buff.Remaining -= Math.Max(0.1f, buff.Remaining * 0.025f);
+                return new BuffTickResult(buff.Kind, 0, 0, false, buff.IsExpired);
+            case BuffKind.Corruption:
+            {
+                // 百回合损失一条生命，整数差分避免小生命值随从的累计误差。
+                int elapsed = 100 - (int)buff.Remaining--;
+                int loss = (elapsed + 1) * maxHp / 100 - elapsed * maxHp / 100;
+                if (buff.Remaining <= 0) buff.Remaining = 100;
+                return new BuffTickResult(buff.Kind, loss, 0, false, false);
+            }
             case BuffKind.Poison:
             {
+                if (buff.FlatPerTick > 0)
+                {
+                    buff.FlatPerTick--;
+                    return new BuffTickResult(buff.Kind, 0, 0, false, false);
+                }
                 var dmg = (int)((buff.Remaining - 1f) / 3f) + 1;
                 buff.Remaining -= 1f;
                 return new BuffTickResult(BuffKind.Poison, Math.Max(1, dmg), 0, false, buff.Remaining <= 0f);
@@ -431,6 +447,9 @@ public static class BuffRules
 
             case BuffKind.Haste:
             case BuffKind.Invisibility:
+            case BuffKind.Wayward:
+            case BuffKind.Blocking:
+            case BuffKind.Adrenaline:
             case BuffKind.DartAwareness:
             case BuffKind.ShurikenCooldown:
             case BuffKind.Cripple:
@@ -458,6 +477,11 @@ public static class BuffRules
 
     public static string ToBuffKindId(BuffKind kind) => kind switch
     {
+        BuffKind.Wayward => "wayward",
+        BuffKind.Blocking => "blocking",
+        BuffKind.ConservedDamage => "conserved_damage",
+        BuffKind.Corruption => "corruption",
+        BuffKind.Adrenaline => "adrenaline",
         BuffKind.Bleeding => "bleeding",
         BuffKind.Burning => "burning",
         BuffKind.Poison => "poison",
@@ -488,6 +512,11 @@ public static class BuffRules
     {
         switch (id)
         {
+            case "wayward": kind = BuffKind.Wayward; return true;
+            case "blocking": kind = BuffKind.Blocking; return true;
+            case "conserved_damage": kind = BuffKind.ConservedDamage; return true;
+            case "corruption": kind = BuffKind.Corruption; return true;
+            case "adrenaline": kind = BuffKind.Adrenaline; return true;
             case "bleeding": kind = BuffKind.Bleeding; return true;
             case "burning": kind = BuffKind.Burning; return true;
             case "poison": kind = BuffKind.Poison; return true;

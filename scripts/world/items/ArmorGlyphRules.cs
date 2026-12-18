@@ -96,13 +96,4 @@ public static class ArmorGlyphRules
         if (armor.Glyph.Grade == GlyphGrade.Curse) return rng.NextInt(3) == 0;
         return armor.Level >= 4 && rng.NextFloat(10f) < Math.Pow(2, armor.Level - 4);
     }
-
-    public static bool Cleanse(ItemInstance item)
-    {
-        var curseGlyph = item.Glyph?.Grade == GlyphGrade.Curse && item.Definition.Category == ItemCategory.Armor;
-        if (!item.Cursed && !curseGlyph) return false;
-        if (curseGlyph) item.Glyph = null;
-        item.Cursed = false;
-        return true;
-    }
 }

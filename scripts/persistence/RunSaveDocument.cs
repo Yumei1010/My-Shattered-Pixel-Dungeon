@@ -79,6 +79,8 @@ public sealed record ItemInstanceSaveDto
     public float PartialCharge { get; init; }
     public bool CurChargeKnown { get; init; }
     public SealLink? Seal { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WeaponModifier? Modifier { get; init; }
     public ArmorGlyph? Glyph { get; init; }
     public float AvailableUsesToId { get; init; }
     public float UsesLeftToId { get; init; }
@@ -210,6 +212,8 @@ public sealed record GroundItemSaveDto
     public float PartialCharge { get; init; }
     public bool CurChargeKnown { get; init; }
     public SealLink? Seal { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WeaponModifier? Modifier { get; init; }
     public ArmorGlyph? Glyph { get; init; }
     public float AvailableUsesToId { get; init; }
     public float UsesLeftToId { get; init; }

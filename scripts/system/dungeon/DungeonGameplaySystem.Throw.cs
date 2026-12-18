@@ -50,6 +50,10 @@ public sealed partial class DungeonGameplaySystem
         var occupied = BuildOccupiedMobMask(floor);
         var trace = Ballistica.Cast(floor.Size, floor.Terrain, occupied, hero.Cell, targetCell, BallisticaFlags.Projectile);
         var hitCell = trace.CollisionPos;
+        if (isMissile && WeaponEffects.Source(hero, sourceStack)?.Modifier?.Id == WeaponModifierRules.Projecting
+            && floor.Size.ChebyshevDistance(hero.Cell, targetCell) <= WeaponEffects.Round(4 * WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings))
+            && (occupied[targetCell] || (floor.GetCachedFlags()[targetCell] & (TerrainFlags.Passable | TerrainFlags.Avoid)) != 0))
+            hitCell = targetCell;
 
         if (floor.Depth >= 5 && floor.Terrain[hitCell] == TerrainType.Chasm && FindAliveMobAt(floor, hitCell) is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "下方区域尚未开放。");
@@ -63,6 +67,8 @@ public sealed partial class DungeonGameplaySystem
 
         var parentStack = isStackedThrow ? sourceStack : null;
         var def = thrown.Definition;
+        var wear = isMissile ? EquipmentRules.MissileWear(def, thrown.Level, hero.Belongings, holstered,
+            thrown.Augment, thrown.Modifier) : 0;
         var throwDelay = EquipmentRules.ThrowTime;
         if (def.Id == ItemDefinitionId.Shuriken && !BuffRules.HasBuff(hero.Buffs, BuffKind.ShurikenCooldown))
         {
@@ -150,7 +156,7 @@ public sealed partial class DungeonGameplaySystem
         if (def.Id == ItemDefinitionId.HeavyBoomerang && targetMob is not null)
         {
             var hit = targetMob.Kind != MobKind.RatKing && Attack(targetMob);
-            if (!hit || thrown.ApplyMissileWear(parentStack, EquipmentRules.MissileWear(def, thrown.Level, hero.Belongings, holstered, thrown.Augment)))
+            if (!hit || thrown.ApplyMissileWear(parentStack, wear))
                 floor.ReturningBoomerangs.Add(new(thrown, hitCell, hero.Cell, ReturningBoomerang.FlightTicks));
             else
                 dungeon.AppendLog(runId, $"你投出的 _{def.NameZh}_ 因耐久耗尽而碎裂了。");
@@ -199,12 +205,28 @@ public sealed partial class DungeonGameplaySystem
         dungeon.TouchMutation(runId);
         return (true, throwDelay, false, null, null);
 
-        bool Attack(MobState mob) =>
-            RollMissileHit(runId, dungeon, floor, hero, mob, thrown, rng, feedback, returning: false);
+        bool Attack(MobState mob)
+        {
+            var hit = RollMissileHit(runId, dungeon, floor, hero, mob, thrown, actors, simulation, parentStack,
+                rng, feedback, false, out bool exploded);
+            if (exploded) thrown.DamageFromExplosion(wear);
+            // 方石在攻击前已落地，须回写命中后变化的热量和额外磨损。
+            if (def.Id == ItemDefinitionId.ForceCube && hit)
+            {
+                var landed = floor.Items.FirstOrDefault(i => i.Cell == hitCell && i.DefinitionId == def.Id
+                    && (i.ItemId == thrown.ItemId || i.MissileSetId != 0 && i.MissileSetId == thrown.MissileSetId));
+                if (landed != null)
+                {
+                    if (exploded) landed.Durability = Math.Max(1, landed.Durability - 9 * wear);
+                    if (parentStack == null) landed.Modifier = thrown.Modifier;
+                    landed.CursedKnown = true;
+                }
+            }
+            return hit;
+        }
 
         void SettleHit(MobState? targetMob)
         {
-            var wear = EquipmentRules.MissileWear(def, thrown.Level, hero.Belongings, holstered, thrown.Augment);
             var survived = thrown.ApplyMissileWear(parentStack, wear);
             if (!survived && DartRules.IsTipped(def.Id))
             {
@@ -216,7 +238,7 @@ public sealed partial class DungeonGameplaySystem
                 dungeon.AppendLog(runId, $"你投出的 _{def.NameZh}_ 因耐久耗尽而碎裂了。");
                 return;
             }
-            if (def.Sticky && targetMob is { IsAlive: true })
+            if (def.Sticky && targetMob is { IsAlive: true, IsHeroAlly: false })
             {
                 targetMob.StuckMissiles.Add(thrown);
             }
@@ -236,9 +258,10 @@ public sealed partial class DungeonGameplaySystem
     }
 
     private bool RollMissileHit(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,
-        HeroState hero, MobState targetMob, ItemInstance thrown, IRandomStream rng,
-        List<DungeonFeedbackEvent> feedback, bool returning)
+        HeroState hero, MobState targetMob, ItemInstance thrown, ActorModel actors, SimulationModel simulation,
+        ItemInstance? parent, IRandomStream rng, List<DungeonFeedbackEvent> feedback, bool returning, out bool exploded)
     {
+        exploded = false;
         var def = thrown.Definition;
         if (targetMob.IsHiddenMimic)
             RevealHiddenMimic(runId, dungeon, floor, hero, targetMob, feedback);
@@ -274,6 +297,7 @@ public sealed partial class DungeonGameplaySystem
             }
             if (DartRules.IsTipped(def.Id))
                 damage += ApplyDartHit(def.Id, hero, targetMob, floor, rng);
+            if (def.Id == ItemDefinitionId.ForceCube && targetMob.IsHeroAlly) damage /= 2;
             return WarriorRules.Attack(hero, damage);
         }
 
@@ -300,7 +324,11 @@ public sealed partial class DungeonGameplaySystem
         BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Frost);
         BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Terror);
         BuffRules.RecoverCharm(targetMob.Buffs);
-        targetMob.Hp = Math.Max(0, targetMob.Hp - outcome.Damage);
+        var source = WeaponEffects.Source(hero, parent ?? thrown);
+        int dealt = ResolveWeaponHit(runId, dungeon, floor, hero, targetMob, actors, simulation, source,
+            outcome.Damage, rng, feedback, out exploded);
+        if (parent != null) thrown.CursedKnown = parent.CursedKnown;
+        outcome = outcome with { Damage = dealt };
         if (outcome.Surprise)
         {
             dungeon.AppendLog(runId, $"_远程突袭！_ 你的 _{def.NameZh}_ 击中 {targetMob.NameZh}，造成 _{outcome.Damage}_ 点伤害。");
@@ -325,7 +353,7 @@ public sealed partial class DungeonGameplaySystem
     }
 
     private void AdvanceBoomerangs(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
-        ActorModel actors, float tick, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+        ActorModel actors, SimulationModel simulation, float tick, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         // 只推进当前楼层。到期时重新查出手格，不能沿用出手时的目标。
         var flights = floor.ReturningBoomerangs;
@@ -355,9 +383,12 @@ public sealed partial class DungeonGameplaySystem
                 }
             }
             else if (FindAliveMobAt(floor, cell) is { Kind: not MobKind.RatKing } mob &&
-                     RollMissileHit(runId, dungeon, floor, hero, mob, item, rng, feedback, returning: true))
+                     RollMissileHit(runId, dungeon, floor, hero, mob, item, actors, simulation, null, rng, feedback, true, out var exploded))
             {
-                var survived = item.ApplyMissileWear(null, EquipmentRules.MissileWear(item.Definition, item.Level, hero.Belongings, augment: item.Augment));
+                var wear = EquipmentRules.MissileWear(item.Definition, item.Level, hero.Belongings,
+                    augment: item.Augment, modifier: item.Modifier);
+                if (exploded) item.DamageFromExplosion(wear);
+                var survived = item.ApplyMissileWear(null, wear);
                 FinishMissileHit(runId, dungeon, floor, hero, mob, actors, tick, rng, feedback);
                 if (!survived) continue;
             }
@@ -382,6 +413,7 @@ public sealed partial class DungeonGameplaySystem
         var (min, max) = EquipmentRules.MissileDamage(def, level, hero.EquippedWeapon);
         var accuracy = EquipmentRules.ComputeMissileAccuracyFactor(def, missile.Level, hero.EffectiveStrength, adjacent)
                        * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings);
+        accuracy *= WeaponEffects.Accuracy(hero, missile);
         var attack = new AttackRoll(Math.Max(1, MathF.Floor(hero.AttackSkill * accuracy + 0.5f)), min, max,
             CombatMultiplier(hero.Buffs), Hero: true, SurpriseFloor: def.SurpriseDamageFloorRatio,
             ExcessStrength: EquipmentRules.ComputeMissileExcessStrBonusMax(def, missile.Level, hero.EffectiveStrength),

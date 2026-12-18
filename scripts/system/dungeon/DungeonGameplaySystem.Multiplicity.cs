@@ -80,16 +80,17 @@ public sealed partial class DungeonGameplaySystem
         _ => rng.NextInt(4) switch { 0 => MobKind.Gnoll, 1 => MobKind.Swarm, _ => MobKind.Crab }
     };
 
-    private float RunMirrorTurn(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+    private float RunAllyTurn(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         MobState image, ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
-        var enemy = floor.Mobs.Values.Where(m => m.IsAlive && !m.IsPassiveNpc && !m.IsHiddenMimic
+        var enemy = floor.Mobs.Values.Where(m => m.IsAlive && !m.IsHeroAlly && !m.IsPassiveNpc && !m.IsHiddenMimic
                 && floor.Visibility.IsVisible(m.Cell) && !BuffRules.HasBuff(m.Buffs, BuffKind.Invisibility))
             .OrderBy(m => floor.Size.ChebyshevDistance(image.Cell, m.Cell)).ThenBy(m => m.ActorId.Value).FirstOrDefault();
         int target = enemy?.Cell ?? hero.Cell;
         var weapon = hero.EquippedWeapon;
         var def = weapon?.Definition;
-        var range = def?.Reach ?? 1;
+        bool mirror = image.Kind == MobKind.MirrorImage;
+        var range = mirror ? hero.WeaponReach : 1;
         if (enemy != null && CanReach(floor, image.Cell, target, range))
         {
             var accuracy = (9 + hero.Level) * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings)
@@ -98,9 +99,10 @@ public sealed partial class DungeonGameplaySystem
             var attack = new AttackRoll((int)accuracy, hero.WeaponMin, hero.WeaponMax, CombatMultiplier(image.Buffs),
                 Surprise: invisible, Invisible: invisible,
                 DamageFactor: EquipmentRules.DamageFactor(weapon?.Augment ?? EquipmentAugment.None));
+            if (!mirror) attack = new AttackRoll(image.AttackSkill, image.DamageMin, image.DamageMax, CombatMultiplier(image.Buffs));
             var result = CombatRules.RollAttack(rng, attack,
                 new DefenseRoll(enemy.DefenseSkill, enemy.DrMax, CombatMultiplier(enemy.Buffs)),
-                defenseProc: raw => (raw + 1) / 2);
+                defenseProc: raw => mirror ? (raw + 1) / 2 : raw);
             if (result.Hit)
             {
                 BuffRules.RemoveBuff(image.Buffs, BuffKind.Invisibility);
@@ -110,9 +112,10 @@ public sealed partial class DungeonGameplaySystem
                 enemy.AiState = MobAiState.Hunting;
                 enemy.TargetCell = image.Cell;
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, image.Cell, enemy.Cell,
-                    result.Damage, $"镜像 -{result.Damage}"));
+                    result.Damage, $"{image.NameZh} -{result.Damage}"));
                 if (!enemy.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, enemy, actors, rng, feedback);
             }
+            if (!mirror) return BuffRules.HasBuff(image.Buffs, BuffKind.Adrenaline) ? 2f / 3 : 1;
             var delay = EquipmentRules.ComputeWeaponDelayFactor(def, weapon?.Level ?? 0, hero.EffectiveStrength,
                 weapon?.Augment ?? EquipmentAugment.None);
             return Math.Max(0.2f, delay / WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings));
@@ -133,14 +136,15 @@ public sealed partial class DungeonGameplaySystem
         MobState attacker, ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var image = FindAliveMobAt(floor, attacker.TargetCell);
-        if (image?.Kind != MobKind.MirrorImage || !floor.Size.AreAdjacent(attacker.Cell, image.Cell)
+        if (image?.IsHeroAlly != true || !floor.Size.AreAdjacent(attacker.Cell, image.Cell)
             || BuffRules.HasBuff(image.Buffs, BuffKind.Invisibility)) return false;
         int baseEvasion = 4 + hero.Level;
         int ringEvasion = (int)(baseEvasion * WandAndRingRules.ComputeEvasionMultiplier(hero.Belongings));
         int evasion = (baseEvasion + ringEvasion) / 2;
         var result = CombatRules.RollAttack(rng,
             new AttackRoll(attacker.AttackSkill, attacker.DamageMin, attacker.DamageMax, CombatMultiplier(attacker.Buffs)),
-            new DefenseRoll(evasion, 0));
+            image.Kind == MobKind.MirrorImage ? new DefenseRoll(evasion, 0)
+                : new DefenseRoll(image.DefenseSkill, image.DrMax));
         if (result.Hit)
         {
             image.Hp = Math.Max(0, image.Hp - result.Damage);

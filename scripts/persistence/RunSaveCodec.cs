@@ -360,7 +360,11 @@ public static class RunSaveCodec
         {
             if (!TryValidateBuff(bDto, out var buff, out var bErr))
                 return FailValidation($"Invalid Hero buff: {bErr}");
-            heroBuffs.Add(buff!);
+            if (buff!.Kind is BuffKind.Corruption or BuffKind.Adrenaline
+                || (buff.Kind is BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
+                    && heroBuffs.Any(b => b.Kind == buff.Kind)))
+                return FailValidation("Invalid hero weapon effect.");
+            heroBuffs.Add(buff);
         }
 
         if (heroDto.Warrior is null || !heroDto.Warrior.Valid(heroDto.Level)
@@ -632,7 +636,11 @@ public static class RunSaveCodec
                 {
                     if (!TryValidateBuff(bDto, out var buff, out var bErr))
                         return FailValidation($"Mob {mobId} invalid buff: {bErr}");
-                    mobBuffs.Add(buff!);
+                    if (buff!.Kind is BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
+                        || (buff.Kind == BuffKind.Corruption && (mobDto.IsBoss || mobDto.IsPassiveNpc
+                            || mobDto.ExpReward != 0 || mobBuffs.Any(b => b.Kind == buff.Kind))))
+                        return FailValidation("Invalid mob weapon effect.");
+                    mobBuffs.Add(buff);
                 }
 
                 var stuckMissiles = new List<ItemInstance>(mobDto.StuckMissiles.Count);
@@ -730,6 +738,8 @@ public static class RunSaveCodec
                     return FailValidation($"Invalid augment for ground item {itemDto.ItemId} on {floorId}.");
                 if (!float.IsFinite(itemDto.Durability) || itemDto.Durability <= 0f || itemDto.Durability > EquipmentRules.MaxMissileDurability + 0.01f)
                     return FailValidation($"Ground item {itemDto.ItemId} has invalid durability '{itemDto.Durability}' on {floorId}.");
+                if (!WeaponModifierRules.Valid(def, itemDto.Modifier))
+                    return FailValidation($"Invalid ground weapon modifier on {floorId}.");
                 var glyph = RestoreGlyph(itemDto.Glyph);
                 if (!ValidIdentification(def, itemDto.AvailableUsesToId) || !ValidateSeal(def, itemDto.Level, itemDto.Seal, glyph, seenItemIds, ref maxItemId))
                     return FailValidation("Invalid ground armor or seal identity.");
@@ -750,6 +760,7 @@ public static class RunSaveCodec
                     Cursed = itemDto.Cursed,
                     CursedKnown = itemDto.CursedKnown,
                     MissileSetId = itemDto.MissileSetId,
+                    Modifier = itemDto.Modifier,
                     Augment = itemDto.Augment,
                     Durability = itemDto.Durability,
                     CurCharges = itemDto.CurCharges,
@@ -1265,6 +1276,11 @@ public static class RunSaveCodec
             error = $"Invalid durability {dto.Durability} for '{dto.DefinitionId}'.";
             return false;
         }
+        if (!WeaponModifierRules.Valid(def, dto.Modifier))
+        {
+            error = $"Invalid weapon modifier for item {dto.ItemId}.";
+            return false;
+        }
         var glyph = RestoreGlyph(dto.Glyph);
         if (!ValidIdentification(def, dto.AvailableUsesToId) || !ValidateSeal(def, dto.Level, dto.Seal, glyph, seenItemIds, ref maxItemId))
         {
@@ -1288,6 +1304,7 @@ public static class RunSaveCodec
             CursedKnown = dto.CursedKnown,
             ContainerId = dto.ContainerId,
             MissileSetId = dto.MissileSetId,
+            Modifier = dto.Modifier,
             Augment = dto.Augment,
             Durability = dto.Durability,
             CurCharges = dto.CurCharges,
@@ -1323,6 +1340,15 @@ public static class RunSaveCodec
         if (!float.IsFinite(dto.PercentPerTick) || dto.PercentPerTick < 0f || dto.PercentPerTick > 1f || dto.FlatPerTick < 0)
         {
             error = $"Buff '{dto.KindId}' tick parameters are invalid.";
+            return false;
+        }
+
+        if (kind == BuffKind.Blocking && (dto.Remaining > 5 || dto.FlatPerTick == 0)
+            || kind == BuffKind.Wayward && dto.Remaining > 10
+            || kind == BuffKind.Poison && dto.FlatPerTick > 3
+            || kind == BuffKind.Corruption && (dto.Remaining > 100 || dto.Remaining != MathF.Truncate(dto.Remaining)))
+        {
+            error = "Invalid weapon effect duration or payload.";
             return false;
         }
 

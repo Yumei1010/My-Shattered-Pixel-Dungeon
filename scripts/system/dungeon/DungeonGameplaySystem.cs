@@ -485,7 +485,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             case ArmorGlyphRules.Swiftness:
                 var mask = TerrainRules.BuildPassableMask(floor.GetCachedFlags());
                 var distances = _pathfinder.BuildDistanceMap(floor.Size, hero.Cell, mask, limit: 3);
-                if (floor.Mobs.Values.Any(mob => mob.IsAlive && !mob.IsPassiveNpc && !mob.IsHiddenMimic
+                if (floor.Mobs.Values.Any(mob => IsEnemy(mob)
                     && distances[mob.Cell] != GridPathfinder.UnreachableDistance))
                     return 1f;
                 return (1.2f + 0.04f * armor.Level) * WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings);
@@ -511,9 +511,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         // 1. 目标格有存活怪物 -> 若为伪装拟态怪则触碰惊醒反击，否则近战攻击！
         var targetMob = FindAliveMobAt(floor, targetCell);
-        if (targetMob?.Kind == MobKind.MirrorImage && !floor.Size.AreAdjacent(hero.Cell, targetCell))
+        if (targetMob?.IsHeroAlly == true && !floor.Size.AreAdjacent(hero.Cell, targetCell))
             return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
-        if (targetMob is not null && targetMob.Kind != MobKind.MirrorImage)
+        if (targetMob is not null && !targetMob.IsHeroAlly)
         {
             if (BuffRules.IsCharmedBy(hero.Buffs, targetMob.ActorId.Value)
                 || BuffRules.HasBuff(targetMob.Buffs, BuffKind.Invisibility))
@@ -635,7 +635,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         // 3. 移动成功：处理开门、踩高草、自动拾取与陷阱触发
         var prevCell = hero.Cell;
-        if (targetMob?.Kind == MobKind.MirrorImage) targetMob.Cell = prevCell;
+        if (targetMob?.IsHeroAlly == true) targetMob.Cell = prevCell;
         hero.Cell = targetCell;
         hero.JustMovedThroughDoor = false;
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroMoved, prevCell, targetCell));
@@ -735,6 +735,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var weaponLvl = weapon?.Level ?? 0;
         var accMult = EquipmentRules.ComputeWeaponAccuracyFactor(weaponDef, weaponLvl, hero.EffectiveStrength)
                       * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings);
+        accMult *= WeaponEffects.Accuracy(hero, weapon);
         var effectiveAtk = Math.Max(1, MathF.Floor(hero.AttackSkill * accMult + 0.5f));
         var excessStrMax = EquipmentRules.ComputeWeaponExcessStrBonusMax(weaponDef, weaponLvl, hero.EffectiveStrength);
         var surpriseFloor = weaponDef?.SurpriseDamageFloorRatio ?? 0f;
@@ -780,7 +781,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             BuffRules.RemoveBuff(mob.Buffs, BuffKind.Paralysis);
 
         BuffRules.RecoverCharm(mob.Buffs);
-        mob.Hp = Math.Max(0, mob.Hp - finalDamage);
+        finalDamage = ResolveWeaponHit(runId, dungeon, floor, hero, mob, actors, simulation, weapon,
+            finalDamage, rng, feedback, out _);
         if (outcome.Surprise)
         {
             dungeon.AppendLog(runId, $"_突袭！_ 你对 {mob.NameZh} 造成了 _{finalDamage}_ 点伤害。");
@@ -879,6 +881,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         List<DungeonFeedbackEvent> feedback)
     {
         if (!actors.RemoveActor(runId, mob.ActorId)) return;
+        bool wasCorrupted = BuffRules.HasBuff(mob.Buffs, BuffKind.Corruption);
         mob.Buffs.Clear();
         mob.PumpedUp = 0;
         dungeon.AppendLog(runId, $"你击败了 _{mob.NameZh}_！");
@@ -892,6 +895,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             mob.StuckMissiles.Clear();
         }
 
+        if (wasCorrupted && mob.Kind != MobKind.Statue) return;
         // 普鼠没有基础掉落，但 Mob.rollToDropLoot 仍在升级前比较一次概率。
         if (mob.Kind == MobKind.Rat && hero.Level <= mob.MaxExpLevel + 2) rng.NextFloat();
 
@@ -1278,6 +1282,26 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (item.Definition.Category == ItemCategory.Scroll)
             return ExecuteReadScroll(runId, dungeon, floor, hero, actors, simulation, rng, item, targetItemId, feedback);
 
+        if (item.DefinitionId == ItemDefinitionId.StoneOfEnchantment)
+        {
+            var target = hero.Belongings.FindOwnedAnywhere(targetItemId);
+            if (target == null || !target.Definition.Upgradable
+                || (target.Definition.Category != ItemCategory.Armor && !WeaponModifierRules.CanEnchant(target.Definition)))
+                return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择可升级的武器或护甲。");
+            if (!hero.Belongings.TryConsumeOneFromBackpack(itemId, out _))
+                return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中找不到附魔符石。");
+            if (target.Definition.Category == ItemCategory.Armor)
+                target.Glyph = ArmorGlyphRules.RollInscription(rng, target.Glyph);
+            else
+            {
+                target.Modifier = WeaponModifierRules.Roll(rng, target.Modifier);
+                ClearPreviousMissileModifiers(dungeon, target);
+            }
+            dungeon.AppendLog(runId, $"符石为 _{target.FormatDisplayNameZh()}_ 注入了魔力。");
+            dungeon.TouchMutation(runId);
+            return (true, 1f, false, null, null);
+        }
+
         if (item.DefinitionId == ItemDefinitionId.Stylus)
         {
             var armor = hero.Belongings.FindOwnedAnywhere(targetItemId);
@@ -1567,7 +1591,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             {
                 RecomputeHeroFov(floor, hero);
                 if (paralyzed || hero.Hp < previousHp || hero.Hp >= hero.MaxHp || hero.Hunger.IsStarving
-                    || floor.Mobs.Values.Any(m => m.IsAlive && !m.IsPassiveNpc && !m.IsHiddenMimic
+                    || floor.Mobs.Values.Any(m => IsEnemy(m)
                         && floor.Visibility.IsVisible(m.Cell) && !BuffRules.HasBuff(m.Buffs, BuffKind.Invisibility)))
                     return;
                 previousHp = hero.Hp;
@@ -1635,6 +1659,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
 
             // 自然生命回复（饿晕状态下停止回复）
+            if (!floor.IsLocked) WeaponModifierRules.RepairCrystals(hero.Belongings);
             var regen = BuffRules.TickNaturalRegenOneTurn(hero.Hunger, hero.Hp, hero.MaxHp);
             if (regen > 0)
                 hero.Hp += regen;
@@ -1654,15 +1679,21 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             // 流血 / 燃烧 / 中毒 / 苛性淤泥及持续状态结算（结合元素之戒抗性与踩水熄灭/清洗）
             var onWater = floor.Terrain[hero.Cell] == TerrainType.Water && !BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation);
             var elemResMult = WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings);
-            for (var i = hero.Buffs.Count - 1; i >= 0; i--)
+            // 受伤可能同时耗尽并移除招架盾。
+            foreach (var buff in hero.Buffs.AsEnumerable().Reverse())
             {
-                var buff = hero.Buffs[i];
                 if (buff.Kind == BuffKind.Healing)
                     continue;
 
                 if (buff.Kind == BuffKind.Burning && hero.EquippedArmor?.Glyph?.Id == ArmorGlyphRules.Brimstone)
                 {
-                    hero.Buffs.RemoveAt(i);
+                    hero.Buffs.Remove(buff);
+                    continue;
+                }
+                if (buff.Kind == BuffKind.Blocking)
+                {
+                    buff.Remaining -= WarriorRules.ShieldDecayFactor(hero);
+                    if (buff.IsExpired) hero.Buffs.Remove(buff);
                     continue;
                 }
                 var bRes = BuffRules.TickBuffOneTurn(buff, floor.Depth, onWater, rng);
@@ -1694,7 +1725,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
                 if (bRes.Expired)
                 {
-                    hero.Buffs.RemoveAt(i);
+                    hero.Buffs.Remove(buff);
                     if (buff.Kind == BuffKind.Levitation && !BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))
                         landed = true;
                 }
@@ -1710,11 +1741,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 }
                 PressGround(runId, dungeon, floor, hero, actors, simulation, hero.Cell, rng, feedback);
             }
-            WarriorRules.Tick(hero, floor.Mobs.Values.Any(m => m.IsAlive && !m.IsPassiveNpc && !m.IsHiddenMimic
+            WarriorRules.Tick(hero, floor.Mobs.Values.Any(m => IsEnemy(m)
                 && floor.Visibility.IsVisible(m.Cell) && !BuffRules.HasBuff(m.Buffs, BuffKind.Invisibility)),
                 !floor.IsLocked);
             if (hero.IsAlive && floor.ReturningBoomerangs.Count > 0)
-                AdvanceBoomerangs(runId, dungeon, floor, hero, actors, tick, rng, feedback);
+                AdvanceBoomerangs(runId, dungeon, floor, hero, actors, simulation, tick, rng, feedback);
             if (hero.IsAlive) TickMobBuffs(runId, dungeon, floor, hero, actors, tick, rng, feedback);
         }
 
@@ -1743,7 +1774,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 for (var i = mob.Buffs.Count - 1; i >= 0; i--)
                 {
                     var buff = mob.Buffs[i];
-                    var bRes = BuffRules.TickBuffOneTurn(buff, floor.Depth, mobOnWater, rng);
+                    var bRes = BuffRules.TickBuffOneTurn(buff, floor.Depth, mobOnWater, rng, mob.MaxHp);
                     if (bRes.Healed > 0 && mob.Hp < mob.MaxHp)
                         mob.Hp = Math.Min(mob.MaxHp, mob.Hp + bRes.Healed);
 
@@ -1881,8 +1912,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             dungeon.TouchMutation(runId);
         }
 
-        if (mob.Kind == MobKind.MirrorImage)
-            return RunMirrorTurn(runId, dungeon, floor, hero, mob, actors, rng, feedback);
+        if (mob.IsHeroAlly)
+            return RunAllyTurn(runId, dungeon, floor, hero, mob, actors, rng, feedback);
         if (mob.AiState == MobAiState.Hunting && mob.TargetCell >= 0 && mob.TargetCell != hero.Cell
             && TryAttackMirror(runId, dungeon, floor, hero, mob, actors, rng, feedback)) return 1f;
 
@@ -2235,12 +2266,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
     private void RepelAttacker(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         MobState mob, ActorModel actors, SimulationModel simulation, int power, IRandomStream rng,
-        List<DungeonFeedbackEvent> feedback)
+        List<DungeonFeedbackEvent> feedback, bool collisionDamage = true, int? from = null)
     {
         var origin = mob.Cell;
-        var opposite = origin + (origin - hero.Cell);
-        if (!floor.Size.ContainsCell(opposite) || !floor.Size.AreAdjacent(origin, opposite)) return;
         var occupied = BuildAllCharOccupiedMask(floor, hero);
+        var aim = Ballistica.Cast(floor.Size, floor.Terrain, occupied, from ?? hero.Cell, origin, BallisticaFlags.StopTarget);
+        if (aim.Path.Length <= aim.Distance + 1) return;
+        int opposite = aim.Path[^1];
         var ray = Ballistica.Cast(floor.Size, floor.Terrain, occupied, origin, opposite, BallisticaFlags.MagicBolt);
         int distance = Math.Min(ray.Distance, mob.IsBoss ? (power + 1) / 2 : power);
         bool collision = distance == ray.Distance;
@@ -2252,7 +2284,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (distance <= 0) return;
         var landing = mob.Cell = ray.Path[distance];
         if (floor.Terrain[origin] == TerrainType.OpenDoor) floor.SetTerrain(origin, TerrainType.Door);
-        if (collision)
+        if (collision && collisionDamage)
         {
             int damage = rng.NormalIntRange(distance, distance * 2);
             BuffRules.RecoverCharm(mob.Buffs);
@@ -2466,10 +2498,18 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             state.Mobs[actorId] = mob;
         }
 
+        // 现有下水道生成器已决定绑定诅咒。只在新建楼层时分配效果，不扰动地形和战斗随机流。
+        var weaponRng = new JavaRandomStream(data.FloorSeed);
         foreach (var itemSpec in data.GroundItems)
         {
             var inst = ItemInstance.Create(AllocFloorItemId(), itemSpec.ResolvedDefinitionId,
                 itemSpec.Quantity, itemSpec.Level, itemSpec.Identified, itemSpec.Cursed);
+            if (inst.Definition.Category == ItemCategory.Weapon && WeaponModifierRules.CanEnchant(inst.Definition))
+            {
+                var effects = new JavaRandomStream(weaponRng.NextLong());
+                if (inst.Cursed || effects.NextFloat() >= 0.9f)
+                    inst.Modifier = WeaponModifierRules.Roll(effects, null, inst.Cursed);
+            }
             state.Items.Add(GroundItemState.FromItemInstance(inst, itemSpec.Cell));
         }
 

@@ -22,6 +22,17 @@ public enum EquipmentAugment
 /// </summary>
 public static class EquipmentRules
 {
+    public static bool Cleanse(ItemInstance item)
+    {
+        var curseGlyph = item.Glyph?.Grade == GlyphGrade.Curse && item.Definition.Category == ItemCategory.Armor;
+        var curseWeapon = WeaponModifierRules.IsCurse(item.Modifier);
+        if (!item.Cursed && !curseGlyph && !curseWeapon) return false;
+        if (curseWeapon) item.Modifier = null;
+        if (curseGlyph) item.Glyph = null;
+        item.Cursed = false;
+        return true;
+    }
+
     public static bool ValidAugment(ItemDefinition def, EquipmentAugment augment) => augment switch
     {
         EquipmentAugment.None => true,
@@ -233,14 +244,14 @@ public static class EquipmentRules
     public static bool CanMissileSurpriseAttack(ItemDefinition def, int level, int heroStrength) =>
         ComputeMissileEncumbrance(def, level, heroStrength) == 0;
 
-    public static float MissileWear(ItemDefinition def, int level, HeroBelongingsState belongings, bool holstered = false, EquipmentAugment augment = EquipmentAugment.None) =>
+    public static float MissileWear(ItemDefinition def, int level, HeroBelongingsState belongings, bool holstered = false, EquipmentAugment augment = EquipmentAugment.None, WeaponModifier? modifier = null) =>
         ComputeMissileDurabilityPerUse(def, level, holstered,
-            WandAndRingRules.ComputeSharpshootingDurabilityMultiplier(belongings), augment);
+            WandAndRingRules.ComputeSharpshootingDurabilityMultiplier(belongings), augment, modifier);
 
     /// <summary>
     /// 原版 MissileWeapon.durabilityPerUse：baseUses * 1.5^lvl，>= 100 时为无限耐久（0），否则 100/round(usages) + 0.001f。
     /// </summary>
-    public static float ComputeMissileDurabilityPerUse(ItemDefinition def, int level, bool holstered = false, float ringMultiplier = 1f, EquipmentAugment augment = EquipmentAugment.None)
+    public static float ComputeMissileDurabilityPerUse(ItemDefinition def, int level, bool holstered = false, float ringMultiplier = 1f, EquipmentAugment augment = EquipmentAugment.None, WeaponModifier? modifier = null)
     {
         if (def.Id == ItemDefinitionId.RotDart) return MaxMissileDurability / 5f;
         if (def.BaseUses <= 0)
@@ -248,6 +259,7 @@ public static class EquipmentRules
         var usages = def.BaseUses * (float)Math.Pow(1.5, level) * (holstered ? 1.2f : 1f);
         usages /= DelayFactor(augment);
         usages *= ringMultiplier;
+        if (modifier?.Id == WeaponModifierRules.Crystal) usages = Math.Min(usages / 2, 30);
         if (usages >= MaxMissileDurability)
             return 0f;
         var rounded = MathF.Max(1f, MathF.Floor(usages + 0.5f));

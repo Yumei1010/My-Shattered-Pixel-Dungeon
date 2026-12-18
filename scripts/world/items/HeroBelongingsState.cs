@@ -413,6 +413,8 @@ public sealed class HeroBelongingsState
         detached = existing.CloneWithNewId(id, quantity);
         if (existing.Definition.Category == ItemCategory.MissileWeapon)
             detached.Durability = EquipmentRules.MaxMissileDurability;
+        if (detached.Modifier?.Id == WeaponModifierRules.Explosive)
+            detached.Modifier = new(WeaponModifierRules.Explosive);
         existing.Quantity -= quantity;
         return true;
     }

@@ -97,7 +97,9 @@ public sealed class HeroState
             ? WandAndRingRules.ComputeForceUnarmedRange(Belongings, EffectiveStrength).Max
             : Math.Max(4, EffectiveStrength - 6));
     public int WeaponStrReq => EquippedWeapon is { } w ? EquipmentRules.ComputeStrReq(w.Definition, w.Level) : 10;
-    public int WeaponReach => EquippedWeapon?.Definition.Reach ?? 1;
+    public int WeaponReach => (EquippedWeapon?.Definition.Reach ?? 1)
+        + (EquippedWeapon?.Modifier?.Id == WeaponModifierRules.Projecting
+            ? (int)MathF.Floor(WandAndRingRules.ComputeArcanaPowerMultiplier(Belongings) + 0.5f) : 0);
 
     public string ArmorNameZh => EquippedArmor?.FormatDisplayNameZh(Belongings.Identification) ?? "无护甲";
     public int ArmorTier => EquippedArmor?.Definition.AppearanceTier ?? 0;
@@ -164,6 +166,7 @@ public sealed class MobState
     public List<ItemInstance> StuckMissiles { get; } = [];
     public List<ItemInstance> LootItems { get; } = [];
     public bool IsAlive => Hp > 0;
+    public bool IsHeroAlly => Kind == MobKind.MirrorImage || BuffRules.HasBuff(Buffs, BuffKind.Corruption);
     public bool IsEnraged => Kind == MobKind.Goo && Hp * 2 <= MaxHp;
 
     public static MobState Create(ActorId actorId, MobKind kind, int cell, int depth = 1) => kind switch
@@ -382,6 +385,7 @@ public sealed class GroundItemState
     public float PartialCharge { get; set; }
     public bool CurChargeKnown { get; set; }
     public SealLink? Seal { get; set; }
+    public WeaponModifier? Modifier { get; set; }
     public ArmorGlyph? Glyph { get; set; }
     public float AvailableUsesToId { get; set; }
     public float UsesLeftToId { get; set; }
@@ -406,6 +410,7 @@ public sealed class GroundItemState
             PartialCharge = PartialCharge,
             CurChargeKnown = CurChargeKnown,
             Seal = Seal,
+            Modifier = Modifier,
             Glyph = Glyph,
             AvailableUsesToId = AvailableUsesToId,
             UsesLeftToId = UsesLeftToId
@@ -435,6 +440,7 @@ public sealed class GroundItemState
         PartialCharge = item.PartialCharge,
         CurChargeKnown = item.CurChargeKnown,
         Seal = item.Seal,
+        Modifier = item.Modifier,
         Glyph = item.Glyph,
         AvailableUsesToId = item.AvailableUsesToId,
         UsesLeftToId = item.UsesLeftToId,

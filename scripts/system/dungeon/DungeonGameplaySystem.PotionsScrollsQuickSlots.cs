@@ -387,13 +387,15 @@ public sealed partial class DungeonGameplaySystem
                     ? EquipmentRules.ComputeStrReq(target.Definition, target.Level)
                     : 0;
                 var wasCursed = target.Cursed;
+                WeaponModifierRules.BeforeUpgrade(target, rng);
                 if (target.Definition.Category == ItemCategory.Armor)
                     SealRules.Upgrade(target, rng);
                 else if (target.Definition.Category == ItemCategory.MissileWeapon)
                     hero.Belongings.UpgradeMissile(target);
                 else
                     target.Level++;
-                target.Cursed = false;
+                target.Cursed = wasCursed && target.Definition.Category == ItemCategory.MissileWeapon
+                    && WeaponModifierRules.IsCurse(target.Modifier);
                 target.CursedKnown = true;
                 target.Identified = true;
                 if (target.Definition.Category == ItemCategory.Ring)
@@ -412,7 +414,7 @@ public sealed partial class DungeonGameplaySystem
 
                 var newStr = oldStr > 0 ? EquipmentRules.ComputeStrReq(target.Definition, target.Level) : 0;
                 var strNote = oldStr > 0 && newStr < oldStr ? $"，力量需求降至 _{newStr}_" : string.Empty;
-                var curseNote = wasCursed ? "并清除了诅咒" : string.Empty;
+                var curseNote = wasCursed && !target.Cursed ? "并清除了诅咒" : string.Empty;
                 dungeon.AppendLog(runId, $"_升级卷轴_ 强化了 _{target.FormatDisplayNameZh(idTable)}_{curseNote}{strNote}！");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemUpgraded, hero.Cell, hero.Cell, target.Level, $"+{target.Level}!"));
                 break;
@@ -451,7 +453,7 @@ public sealed partial class DungeonGameplaySystem
                     : (!wasKnown
                         ? hero.Belongings.EnumerateAllOwned().FirstOrDefault(i => i.ItemId != scroll.ItemId && IsRemoveCurseCandidate(i))
                         : null);
-                if (target is null || target.Definition.Category is not (ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring))
+                if (target is null || target.Definition.Category is not (ItemCategory.Weapon or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring))
                 {
                     if (wasKnown)
                         return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件可祛邪的武器、护甲、法杖或戒指。");
@@ -461,7 +463,7 @@ public sealed partial class DungeonGameplaySystem
                 }
 
                 ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
-                var hadCurse = ArmorGlyphRules.Cleanse(target);
+                var hadCurse = EquipmentRules.Cleanse(target);
                 target.CursedKnown = true;
                 if (hadCurse && string.Equals(target.DefinitionId, ItemDefinitionId.RingMight, StringComparison.Ordinal)
                     && (target == hero.EquippedRing1 || target == hero.EquippedRing2))
@@ -742,8 +744,8 @@ public sealed partial class DungeonGameplaySystem
             : !item.Identified;
 
     private static bool IsRemoveCurseCandidate(ItemInstance item) =>
-        item.Definition.Category is ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring
-        && (item.Cursed || item.Glyph?.Grade == GlyphGrade.Curse || (!item.Identified && !item.CursedKnown));
+        item.Definition.Category is ItemCategory.Weapon or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring
+        && (item.Cursed || WeaponModifierRules.IsCurse(item.Modifier) || item.Glyph?.Grade == GlyphGrade.Curse || (!item.Identified && !item.CursedKnown));
 
     private static bool CanTransmute(ItemInstance item) =>
         item.Definition.Category is ItemCategory.Weapon or ItemCategory.Wand or ItemCategory.Ring or ItemCategory.Potion or ItemCategory.Scroll or ItemCategory.MissileWeapon

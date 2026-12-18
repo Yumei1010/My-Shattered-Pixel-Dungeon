@@ -284,7 +284,7 @@ public sealed class DungeonModel : AbstractModel
                 mob.IsEnraged,
                 mob.PumpedUp,
                 mob.IsHiddenMimic,
-                mob.IsPassiveNpc));
+                mob.IsPassiveNpc || mob.IsHeroAlly));
         }
 
         var knownTraps = ImmutableArray.CreateBuilder<TrapSnapshot>();
@@ -473,7 +473,9 @@ public sealed class DungeonModel : AbstractModel
             var min = EquipmentRules.AugmentedDamage(EquipmentRules.ComputeWeaponMin(def, effectiveLevel), item.Augment);
             var max = EquipmentRules.AugmentedDamage(EquipmentRules.ComputeWeaponMax(def, effectiveLevel), item.Augment);
             stats = new(def.Tier, min, max);
-            var extra = def.Reach > 1 ? $" · 射程 {def.Reach}" : (def.DelayFactor < 1f ? " · 极速" : (def.DefenseBonus > 0 ? $" · 防御 +{EquipmentRules.ComputeWeaponDefense(def, effectiveLevel)}" : string.Empty));
+            var reach = def.Reach + (item.Modifier?.Id == WeaponModifierRules.Projecting
+                ? (int)MathF.Floor(WandAndRingRules.ComputeArcanaPowerMultiplier(belongings) + 0.5f) : 0);
+            var extra = reach > 1 ? $" · 射程 {reach}" : (def.DelayFactor < 1f ? " · 极速" : (def.DefenseBonus > 0 ? $" · 防御 +{EquipmentRules.ComputeWeaponDefense(def, effectiveLevel)}" : string.Empty));
             statSummary = item.Identified
                 ? $"伤害 {min}–{max} · 力量需求 {strReq}{extra}"
                 : $"未鉴定（基础伤害 {min}–{max} · 力量需求 {strReq}）";
@@ -494,7 +496,7 @@ public sealed class DungeonModel : AbstractModel
             var (min, max) = EquipmentRules.MissileDamage(def, missileLevel, hero.EquippedWeapon);
             min = EquipmentRules.AugmentedDamage(min, item.Augment);
             max = EquipmentRules.AugmentedDamage(max, item.Augment);
-            float wear = EquipmentRules.MissileWear(def, effectiveLevel, belongings, item.ContainerId != 0, item.Augment);
+            float wear = EquipmentRules.MissileWear(def, effectiveLevel, belongings, item.ContainerId != 0, item.Augment, item.Modifier);
             int Uses(float durability) => wear > 0 ? (int)MathF.Ceiling(durability / wear) : 0;
             stats = new(def.Tier, min, max,
                 EquipmentRules.ComputeMissileExcessStrBonusMax(def, effectiveLevel, hero.EffectiveStrength),
@@ -532,7 +534,7 @@ public sealed class DungeonModel : AbstractModel
             EquipmentAugment.Defense => " · 防御强化",
             _ => string.Empty
         };
-        var requiresTarget = def.Id is ItemDefinitionId.StoneOfAugmentation or ItemDefinitionId.Stylus
+        var requiresTarget = def.Id is ItemDefinitionId.StoneOfAugmentation or ItemDefinitionId.StoneOfEnchantment or ItemDefinitionId.Stylus
                              || (def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget);
         var defaultThrow = def.Category == ItemCategory.MissileWeapon
                            || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
@@ -568,7 +570,7 @@ public sealed class DungeonModel : AbstractModel
             def.Category == ItemCategory.Wand,
             defaultThrow,
             aimFlags,
-            stats, item.Seal, item.VisibleGlyph, item.ContainerId, item.Augment);
+            stats, item.Seal, item.VisibleGlyph, item.ContainerId, item.Augment, item.VisibleModifier);
     }
 
     private static ImmutableArray<QuickSlotSnapshot> BuildQuickSlotSnapshots(HeroState hero)
@@ -706,6 +708,11 @@ public sealed class DungeonModel : AbstractModel
             var turns = (int)MathF.Ceiling(b.Remaining);
             var desc = b.Kind switch
             {
+                BuffKind.Blocking => $"可抵挡 {b.FlatPerTick} 点伤害，剩余 {turns} 回合。",
+                BuffKind.Wayward => $"妄为武器命中率降至五分之一，命中后解除，剩余 {turns} 回合。",
+                BuffKind.ConservedDamage => $"下次恒动或紊乱攻击额外造成 {turns} 点伤害。",
+                BuffKind.Corruption => "为英雄而战，每回合损失最大生命的 1%。",
+                BuffKind.Adrenaline => $"攻击速度提高，剩余 {turns} 回合。",
                 BuffKind.Healing => $"持续治疗中，剩余约 {turns} 点生命回复。",
                 BuffKind.Bleeding => $"流血不止（当前强度 {(int)MathF.Round(b.Remaining)}），每回合持续掉血。",
                 BuffKind.Burning => $"正在燃烧（剩余 {turns} 回合），踩入积水可立即熄灭。",

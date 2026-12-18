@@ -32,6 +32,8 @@ public sealed class ItemInstance
     public float PartialCharge { get; set; }
     public bool CurChargeKnown { get; set; }
     public SealLink? Seal { get; set; }
+    public WeaponModifier? Modifier { get; set; }
+    public WeaponModifier? VisibleModifier => !CursedKnown && WeaponModifierRules.IsCurse(Modifier) ? null : Modifier;
     public ArmorGlyph? Glyph { get; set; }
     public ArmorGlyph? VisibleGlyph => Glyph?.Grade == GlyphGrade.Curse && !CursedKnown ? null : Glyph;
     public float AvailableUsesToId { get; set; }
@@ -76,6 +78,9 @@ public sealed class ItemInstance
         }
     }
 
+    // 易爆额外损耗只作用于飞出的那枚，最低留 1。随后才按常规规则向母堆扣一次。
+    internal void DamageFromExplosion(float wear) => Durability = Math.Max(1, Durability - 9 * wear);
+
     // 每堆只有一枚可以有损耗。拆分投出时消耗母堆的耐久，损坏时销毁飞出的那枚。
     public bool ApplyMissileWear(ItemInstance? parent, float wear)
     {
@@ -95,6 +100,10 @@ public sealed class ItemInstance
         if (Definition.Category == ItemCategory.MissileWeapon)
         {
             // 一堆只有首件记录剩余耐久，合并两件残损品时扣除重复的满耐久。
+            if ((Modifier == null || WeaponModifierRules.IsCurse(Modifier)) && !WeaponModifierRules.IsCurse(source.Modifier))
+                Modifier = source.Modifier;
+            if (Modifier?.Id == WeaponModifierRules.Explosive && source.Modifier?.Id == WeaponModifierRules.Explosive)
+                Modifier = Modifier with { Durability = Modifier.Durability + source.Modifier.Durability - 100 };
             Durability -= EquipmentRules.MaxMissileDurability - source.Durability;
             if (Durability <= 0)
             {
@@ -113,6 +122,8 @@ public sealed class ItemInstance
             return false;
 
         if (MissileSetId != other.MissileSetId) return false;
+        if (Modifier?.Id != other.Modifier?.Id && (MissileSetId == 0 || Modifier != null && other.Modifier != null
+            && WeaponModifierRules.IsCurse(Modifier) == WeaponModifierRules.IsCurse(other.Modifier))) return false;
 
         // 药剂与卷轴共享类型知识，仍需保留不同的诅咒状态。
         if (def.UsesAppearanceTable)
@@ -160,6 +171,7 @@ public sealed class ItemInstance
             var levelTag = Identified && Level > 0 ? $" +{Level}" : string.Empty;
             var qtyTag = def.Stackable && Quantity > 1 ? $" ×{Quantity}" : string.Empty;
             var glyphPrefix = VisibleGlyph is { } glyph ? ArmorGlyphRules.Prefix(glyph) : string.Empty;
+            if (VisibleModifier is { } mod) glyphPrefix = WeaponModifierRules.Prefix(mod);
             return $"{prefix}{glyphPrefix}{baseName}{levelTag}{qtyTag}";
         }
 
@@ -192,6 +204,7 @@ public sealed class ItemInstance
         PartialCharge = PartialCharge,
         CurChargeKnown = CurChargeKnown,
         Seal = Seal,
+        Modifier = Modifier,
         Glyph = Glyph,
         AvailableUsesToId = AvailableUsesToId,
         UsesLeftToId = UsesLeftToId

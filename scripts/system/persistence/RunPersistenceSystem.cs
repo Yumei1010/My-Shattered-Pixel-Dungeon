@@ -425,6 +425,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         PartialCharge = it.PartialCharge,
                         CurChargeKnown = it.CurChargeKnown,
                         Seal = it.Seal,
+                        Modifier = it.Modifier,
                         Glyph = it.Glyph,
                         AvailableUsesToId = it.AvailableUsesToId,
                         UsesLeftToId = it.UsesLeftToId,
@@ -581,6 +582,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         PartialCharge = item.PartialCharge,
         CurChargeKnown = item.CurChargeKnown,
         Seal = item.Seal,
+        Modifier = item.Modifier,
         Glyph = item.Glyph,
         AvailableUsesToId = item.AvailableUsesToId,
         UsesLeftToId = item.UsesLeftToId

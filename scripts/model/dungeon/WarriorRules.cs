@@ -103,9 +103,22 @@ public static class WarriorRules
         var w = hero.Warrior;
         if (w.Protection > 0) damage = w.Rank(IronStomach) == 2 ? 0 : (damage + 2) / 4;
         if (damage <= 0) return 0;
+        var block = BuffRules.GetBuff(hero.Buffs, BuffKind.Blocking);
         int limit = hero.ShieldLimit;
-        if (limit > 0 && w.Cooldown == 0 && Math.Min(hero.Hp, hero.Hp + w.Shield + w.Barrier - damage) <= hero.MaxHp / 2)
+        if (limit > 0 && w.Cooldown == 0 && (hero.Hp <= hero.MaxHp / 2
+            || (long)hero.Hp + w.Shield + w.Barrier + (block?.FlatPerTick ?? 0) - damage <= hero.MaxHp / 2))
+        {
             w = w with { Shield = w.Shield + limit, InitialShield = limit, Peace = 0, Cooldown = 150 };
+            hero.Warrior = w;
+        }
+        if (block != null)
+        {
+            int taken = Math.Min(damage, block.FlatPerTick);
+            block.FlatPerTick -= taken;
+            if (block.FlatPerTick == 0) hero.Buffs.Remove(block);
+            damage -= taken;
+            if (damage == 0) return 0;
+        }
         int seal = Math.Min(w.Shield, damage);
         int barrier = Math.Min(w.Barrier, damage - seal);
         bool broken = (seal > 0 && seal == w.Shield) || (barrier > 0 && barrier == w.Barrier);
@@ -136,9 +149,12 @@ public static class WarriorRules
         return 0;
     }
 
+    public static float ShieldDecayFactor(HeroState hero) =>
+        Guard(hero) switch { 1 => .5f, 2 => .25f, 3 => 0, _ => 1 };
+
     public static void Tick(HeroState hero, bool enemies, bool regen)
     {
-        float factor = Guard(hero) switch { 1 => .5f, 2 => .25f, 3 => 0, _ => 1 };
+        float factor = ShieldDecayFactor(hero);
         var w = hero.Warrior;
         if (w.Cooldown == 0 && w.Shield == 0 && w.Barrier == 0 && w.Anger == 0
             && w.Protection == 0 && w.ProjectileCooldown == 0) return;
