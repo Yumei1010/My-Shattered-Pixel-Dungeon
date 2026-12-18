@@ -514,6 +514,8 @@ public sealed class FloorRuntimeState
     public DungeonRoom? WeakFloor { get; internal set; }
     public DungeonRoom? PitRoom { get; internal set; }
     public Dictionary<int, int> ToxicGas { get; } = [];
+    public Dictionary<int, int> ParalyticGas { get; } = [];
+    public Dictionary<int, int> ConfusionGas { get; } = [];
     public List<ReturningBoomerang> ReturningBoomerangs { get; } = [];
     public List<GroundItemState> FallingItems { get; } = [];
     public SewerGenerationState? Generation { get; init; }

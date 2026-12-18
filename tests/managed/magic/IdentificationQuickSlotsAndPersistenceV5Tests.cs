@@ -171,7 +171,10 @@ public sealed class IdentificationQuickSlotsAndPersistenceV5Tests : IDisposable
                 Assert.True(hero.Belongings.IsTypeIdentified(pId), $"Shattering {pId} should identify its type.");
                 Assert.Contains(latest!.Feedback, f => f.Kind == DungeonFeedbackKind.PotionShattered);
             }
-            Assert.True(BuffRules.HasBuff(mob.Buffs, BuffKind.Poison));
+            Assert.False(BuffRules.HasBuff(mob.Buffs, BuffKind.Poison));
+            Assert.True(floor.ToxicGas.ContainsKey(mob.Cell));
+            Assert.True(mob.Hp < 200);
+            Assert.True(floor.ParalyticGas.ContainsKey(mob.Cell));
             Assert.True(BuffRules.HasBuff(mob.Buffs, BuffKind.Paralysis));
 
             // 3. 12 种卷轴全部实测：准备法杖与诅咒未鉴定戒指作为目标
@@ -244,8 +247,8 @@ public sealed class IdentificationQuickSlotsAndPersistenceV5Tests : IDisposable
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.UseItem(sTra, testWand.ItemId)));
             Assert.NotNull(hero.Belongings.FindInBackpack(sTra));
 
-            // 饮用净化药剂驱散致盲后可继续诵读嬗变与传送卷轴
-            var pCleanse = AddSimpleItem(dungeon, hero, ItemDefinitionId.PotionPurity);
+            // PotionOfHealing.cure 解除致盲。净化药剂只提供环境免疫。
+            var pCleanse = AddSimpleItem(dungeon, hero, ItemDefinitionId.PotionHealing);
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.UseItem(pCleanse)));
             Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Blindness));
 

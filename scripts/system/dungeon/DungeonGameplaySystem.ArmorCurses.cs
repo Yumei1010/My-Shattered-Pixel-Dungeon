@@ -71,7 +71,7 @@ public sealed partial class DungeonGameplaySystem
                 break;
 
             case ArmorGlyphRules.Stench:
-                floor.ToxicGas[center] = (int)Math.Min(int.MaxValue, floor.ToxicGas.GetValueOrDefault(center) + 250L);
+                SeedGas(floor.ToxicGas, center, 250);
                 break;
 
             case ArmorGlyphRules.Multiplicity:
@@ -95,81 +95,5 @@ public sealed partial class DungeonGameplaySystem
         // Ooze.set 覆盖剩余时长，而非延长现有淤泥。
         BuffRules.RemoveBuff(buffs, BuffKind.Ooze);
         BuffRules.ApplyOoze(buffs, BuffRules.OozeDuration / 2f);
-    }
-
-    private static void TickToxicGas(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
-        ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
-    {
-        var gas = floor.ToxicGas;
-        if (gas.Count == 0) return;
-        int damage = 1 + floor.Depth / 5;
-        if (gas.ContainsKey(hero.Cell) && !BuffRules.HasBuff(hero.Buffs, BuffKind.BlobImmunity))
-        {
-            var taken = WarriorRules.Absorb(hero, damage);
-            hero.Hp = Math.Max(0, hero.Hp - taken);
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, taken, $"毒气 -{taken}"));
-            if (!hero.IsAlive)
-            {
-                dungeon.MarkGameOver(runId, "你死于恶臭诅咒释放的毒气。");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroDied, hero.Cell, hero.Cell, 0, "阵亡"));
-                return;
-            }
-        }
-        foreach (var mob in floor.Mobs.Values.Where(m => m.IsAlive && gas.ContainsKey(m.Cell))
-                     .OrderBy(m => m.Cell % floor.Size.Width).ThenBy(m => m.Cell))
-        {
-            if (mob.Kind == MobKind.RatKing || BuffRules.HasBuff(mob.Buffs, BuffKind.BlobImmunity)) continue;
-            BuffRules.RecoverCharm(mob.Buffs);
-            mob.Hp = Math.Max(0, mob.Hp - damage);
-            if (!mob.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
-        }
-        SpreadToxicGas(floor);
-    }
-
-    // Blob.evolve 读取旧浓度，向四邻扩散，固体阻隔，平均后每格衰减一单位。
-    private static void SpreadToxicGas(FloorRuntimeState floor)
-    {
-        var gas = floor.ToxicGas;
-        var size = floor.Size;
-        int left = size.Width, top = size.Height, right = 0, bottom = 0;
-        foreach (var cell in gas.Keys)
-        {
-            var p = size.CellToPoint(cell);
-            left = Math.Min(left, p.X);
-            right = Math.Max(right, p.X + 1);
-            top = Math.Min(top, p.Y);
-            bottom = Math.Max(bottom, p.Y + 1);
-        }
-
-        var next = new Dictionary<int, int>();
-        bool Open(int cell) => (TerrainRules.GetBaseFlags(floor.Terrain[cell]) & TerrainFlags.Solid) == 0;
-        for (int y = top - 1; y <= bottom; y++)
-        for (int x = left - 1; x <= right; x++)
-        {
-            if (!size.IsInterior(x, y)) continue;
-            int cell = size.PointToCell(x, y);
-            if (!Open(cell)) continue;
-            long sum = gas.GetValueOrDefault(cell);
-            int count = 1;
-            void Include(int n)
-            {
-                if (!Open(n)) return;
-                sum += gas.GetValueOrDefault(n);
-                count++;
-            }
-            if (x > left) Include(cell - 1);
-            if (x < right) Include(cell + 1);
-            if (y > top) Include(cell - size.Width);
-            if (y < bottom) Include(cell + size.Width);
-            int value = (int)(sum / count) - 1;
-            if (value <= 0) continue;
-            next[cell] = value;
-            left = Math.Min(left, x);
-            top = Math.Min(top, y);
-            right = Math.Max(right, x + 1);
-            bottom = Math.Max(bottom, y + 1);
-        }
-        gas.Clear();
-        foreach (var pair in next) gas.Add(pair.Key, pair.Value);
     }
 }

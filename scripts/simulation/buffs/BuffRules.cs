@@ -240,22 +240,11 @@ public static class BuffRules
     }
 
     /// <summary>
-    /// 治疗药水净化：按原版 PotionOfHealing.cure 清除中毒、残废、流血、致盲和迟缓（不清除苛性淤泥 Ooze，淤泥需踩水洗去）。
+    /// 治疗药水净化：按原版 PotionOfHealing.cure 清除中毒、残废、流血、致盲、眩晕和迟缓（不清除苛性淤泥 Ooze，淤泥需踩水洗去）。
     /// </summary>
     public static int CureByHealingPotion(List<ActorBuffState> buffs) =>
         buffs.RemoveAll(b => b.Kind is BuffKind.Poison or BuffKind.Bleeding or BuffKind.Cripple
-            or BuffKind.Blindness or BuffKind.Slow);
-
-    /// <summary>
-    /// 净化药剂：清除所有有害异常状态，并赋予 20 回合气体/元素异常免疫。
-    /// </summary>
-    public static int CureByPurityPotion(List<ActorBuffState> buffs)
-    {
-        var removed = buffs.RemoveAll(b => b.Kind is BuffKind.Poison or BuffKind.Bleeding or BuffKind.Burning
-            or BuffKind.Ooze or BuffKind.Chill or BuffKind.Frost or BuffKind.Paralysis or BuffKind.Blindness or BuffKind.Corrosion);
-        ApplyDurationBuff(buffs, BuffKind.BlobImmunity, BlobImmunityDuration);
-        return removed;
-    }
+            or BuffKind.Blindness or BuffKind.Slow or BuffKind.Vertigo);
 
     public static bool IsParalyzed(IReadOnlyList<ActorBuffState> buffs) =>
         HasBuff(buffs, BuffKind.Paralysis) || HasBuff(buffs, BuffKind.Frost);
@@ -459,6 +448,7 @@ public static class BuffRules
                 buff.Remaining--;
                 return new BuffTickResult(buff.Kind, 0, buff.Remaining % 18 == 0 ? 1 : 0, false, buff.IsExpired);
             case BuffKind.Barkskin:
+            case BuffKind.Vertigo:
             case BuffKind.Slow:
             case BuffKind.Roots:
             case BuffKind.Haste:
@@ -495,6 +485,7 @@ public static class BuffRules
     {
         BuffKind.WellFed => "well_fed",
         BuffKind.Barkskin => "barkskin",
+        BuffKind.Vertigo => "vertigo",
         BuffKind.Slow => "slow",
         BuffKind.Roots => "roots",
         BuffKind.Wayward => "wayward",
@@ -534,6 +525,7 @@ public static class BuffRules
         {
             case "well_fed": kind = BuffKind.WellFed; return true;
             case "barkskin": kind = BuffKind.Barkskin; return true;
+            case "vertigo": kind = BuffKind.Vertigo; return true;
             case "slow": kind = BuffKind.Slow; return true;
             case "roots": kind = BuffKind.Roots; return true;
             case "wayward": kind = BuffKind.Wayward; return true;

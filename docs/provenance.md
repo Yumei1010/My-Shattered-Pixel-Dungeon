@@ -218,3 +218,5 @@ P3-02 [硬化、注能、精通](../scripts/world/items/EquipmentBonuses.cs)、[
 ## P3-03 消耗品与环境
 
 [食物定义](../scripts/world/items/FoodRules.cs)、[种子映射与权重](../scripts/world/items/SeedRules.cs)、[进食](../scripts/system/dungeon/DungeonGameplaySystem.Food.cs)与投掷依据 Shattered Pixel Dungeon 4.0.3（`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`）的 items/{food/*,Generator,potions/{Potion,PotionOfHealing}}、actors/{Char,hero/Talent,buffs/{Hunger,WellFed,Barkskin,Roots,Slow}}、sprites/ItemSpriteSheet。沿用现有简中消息与图集。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。
+
+[气体结算](../scripts/system/dungeon/DungeonGameplaySystem.Gas.cs)、投掷识别与净化依据同版本 actors/{blobs/{Blob,ToxicGas,ConfusionGas,ParalyticGas},buffs/{BlobImmunity,Vertigo,Paralysis},Char,mobs/{Piranha,Statue,Wraith}}、items/potions/{Potion,PotionOfToxicGas,PotionOfParalyticGas,PotionOfLevitation,PotionOfPurity} 和 SPD-classes 的 PathFinder.NEIGHBOURS8。楼层气体沿用恶臭诅咒的稀疏存储与整数时钟。

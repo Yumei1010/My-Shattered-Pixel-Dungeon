@@ -126,7 +126,8 @@ public sealed partial class DungeonGameplaySystem
             var mask = BuildMobPassableMask(floor, hero.Cell, image.Cell, target);
             mask[hero.Cell] = target == hero.Cell;
             if (_pathfinder.GetStep(floor.Size, image.Cell, target, mask) is { } step
-                && step != hero.Cell && FindAliveMobAt(floor, step) == null)
+                && step != hero.Cell && FindAliveMobAt(floor, step) == null
+                && TryRedirectStep(floor, hero, image, rng, ref step))
                 image.Cell = step;
         }
         return 1f;

@@ -127,8 +127,8 @@ public sealed partial class DungeonGameplaySystem
             return (true, throwDelay, false, null, null);
         }
 
-        // 投掷药剂：落点玻璃瓶碎裂，触发有害/净化药剂 3x3 区域效果并鉴定有害药剂。
-        if (isPotion)
+        // 坠落和井水交互保留药瓶，其余落点执行碎裂效果。
+        if (isPotion && floor.Terrain[hitCell] is not (TerrainType.Well or TerrainType.Chasm))
         {
             if (def.HarmfulPotion)
                 BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);

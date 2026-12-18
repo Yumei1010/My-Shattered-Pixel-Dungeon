@@ -281,6 +281,10 @@ public sealed record FloorSaveDto
     public List<BoomerangSaveDto> ReturningBoomerangs { get; init; } = [];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<int, int>? ToxicGas { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<int, int>? ParalyticGas { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<int, int>? ConfusionGas { get; init; }
     public List<GroundItemSaveDto> Items { get; init; } = [];
 }
 

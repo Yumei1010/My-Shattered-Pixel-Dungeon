@@ -388,7 +388,9 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             Assert.Null(hero.Belongings.FindOwnedAnywhere(gas));
             Assert.Equal(TerrainType.Embers, floor.Terrain[target + 1]);
             Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Burning));
-            Assert.True(BuffRules.HasBuff(hero.Buffs, BuffKind.Poison));
+            Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Poison));
+            Assert.True(floor.ToxicGas.ContainsKey(target));
+            Assert.True(floor.ToxicGas.ContainsKey(hero.Cell));
         }
         finally { await arch.DestroyAsync(); }
     }

@@ -47,7 +47,8 @@ public enum BuffKind
     WellFed = 29,
     Barkskin = 30,
     Roots = 31,
-    Slow = 32
+    Slow = 32,
+    Vertigo = 33
 }
 
 public enum HungerStatus
@@ -106,6 +107,7 @@ public sealed class ActorBuffState
         BuffKind.WellFed => "饱腹",
         BuffKind.Barkskin => "树肤",
         BuffKind.Roots => "缠绕",
+        BuffKind.Vertigo => "眩晕",
         BuffKind.Slow => "迟缓",
         BuffKind.Wayward => "妄为",
         BuffKind.Blocking => "招架",

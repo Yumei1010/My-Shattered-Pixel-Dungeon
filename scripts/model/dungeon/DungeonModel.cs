@@ -446,7 +446,10 @@ public sealed class DungeonModel : AbstractModel
             knownPlants.ToImmutable(),
             knownHeaps.ToImmutable(),
             knownWells.ToImmutable(),
-            floor.ToxicGas.Count == 0 ? default : [.. floor.ToxicGas.Keys.Where(cell => visible[cell]).Order()]);
+            VisibleGas(floor.ToxicGas), VisibleGas(floor.ParalyticGas), VisibleGas(floor.ConfusionGas));
+
+        ImmutableArray<int> VisibleGas(Dictionary<int, int> gas) => gas.Count == 0
+            ? default : [.. gas.Keys.Where(cell => visible[cell]).Order()];
     }
 
     private static ItemSnapshot BuildItemSnapshot(ItemInstance item, HeroState hero, bool isEquipped)
@@ -732,6 +735,7 @@ public sealed class DungeonModel : AbstractModel
                 BuffKind.WellFed => $"饥饿暂停，每 18 回合额外恢复 1 点生命，剩余 {turns} 回合。",
                 BuffKind.Barkskin => $"额外抵挡 0 到 {turns} 点物理伤害，每回合上限减少 1。",
                 BuffKind.Roots => $"无法移动，仍可攻击和使用物品，剩余 {turns} 回合。",
+                BuffKind.Vertigo => $"移动时会随机转向相邻格，剩余 {turns} 回合。",
                 BuffKind.Slow => $"行动耗时加倍，剩余 {turns} 回合。",
                 BuffKind.Blocking => $"可抵挡 {b.FlatPerTick} 点伤害，剩余 {turns} 回合。",
                 BuffKind.Wayward => $"妄为武器命中率降至五分之一，命中后解除，剩余 {turns} 回合。",

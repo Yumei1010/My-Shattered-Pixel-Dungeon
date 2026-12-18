@@ -364,9 +364,9 @@ public static class RunSaveCodec
                 || (buff.Kind is BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
                     && heroBuffs.Any(b => b.Kind == buff.Kind)))
                 return FailValidation("Invalid hero weapon effect.");
-            if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow
+            if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
                 && heroBuffs.Any(b => b.Kind == buff.Kind))
-                return FailValidation("Duplicate hero food effect.");
+                return FailValidation("Duplicate hero consumable effect.");
             heroBuffs.Add(buff);
         }
 
@@ -650,6 +650,8 @@ public static class RunSaveCodec
                         return FailValidation("Invalid mob weapon effect.");
                     if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow)
                         return FailValidation("Unexpected hero food effect on mob.");
+                    if (buff.Kind == BuffKind.Vertigo && mobBuffs.Any(b => b.Kind == BuffKind.Vertigo))
+                        return FailValidation("Duplicate mob vertigo.");
                     mobBuffs.Add(buff);
                 }
 
@@ -713,15 +715,21 @@ public static class RunSaveCodec
                     return FailValidation($"Floor {floorId} has inconsistent Goo and exit states.");
             }
 
-            if (floorDto.ToxicGas != null)
+            bool RestoreGas(Dictionary<int, int>? source, Dictionary<int, int> target)
             {
-                foreach (var (cell, volume) in floorDto.ToxicGas)
+                if (source == null) return true;
+                foreach (var (cell, volume) in source)
                 {
-                    if (!size.ContainsCell(cell) || volume <= 0)
-                        return FailValidation($"Invalid toxic gas on {floorId}.");
-                    floorState.ToxicGas.Add(cell, volume);
+                    if (!size.IsInteriorCell(cell) || volume <= 0) return false;
+                    target.Add(cell, volume);
                 }
+                return true;
             }
+
+            if (!RestoreGas(floorDto.ToxicGas, floorState.ToxicGas)
+                || !RestoreGas(floorDto.ParalyticGas, floorState.ParalyticGas)
+                || !RestoreGas(floorDto.ConfusionGas, floorState.ConfusionGas))
+                return FailValidation($"Invalid gas cell or volume on {floorId}.");
             if (floorDto.ReturningBoomerangs is null)
                 return FailValidation($"Missing boomerang list on {floorId}.");
             foreach (var flight in floorDto.ReturningBoomerangs)
@@ -1368,7 +1376,7 @@ public static class RunSaveCodec
             return false;
         }
 
-        if (kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow
+        if (kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
             && (dto.Remaining != MathF.Truncate(dto.Remaining) || dto.FlatPerTick != 0 || dto.PercentPerTick != 0 || dto.Acted
                 || dto.Remaining > (kind switch
                 {
@@ -1377,7 +1385,7 @@ public static class RunSaveCodec
                     _ => 10
                 })))
         {
-            error = "Invalid food effect duration or payload.";
+            error = "Invalid consumable effect duration or payload.";
             return false;
         }
 

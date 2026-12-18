@@ -198,10 +198,10 @@ public sealed partial class DungeonGameplaySystem
 
             case ItemDefinitionId.PotionPurity:
             {
-                var cleared = BuffRules.CureByPurityPotion(hero.Buffs);
-                var note = cleared > 0 ? $"清除了 _{cleared}_ 项异常状态，" : string.Empty;
-                dungeon.AppendLog(runId, $"{note}20 回合内免疫毒气、火焰、淤泥与麻痹！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffCleared, hero.Cell, hero.Cell, cleared, "净化免疫"));
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.BlobImmunity, BuffRules.BlobImmunityDuration);
+                dungeon.AppendLog(runId, "20 回合内免疫有害气体。");
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell,
+                    (int)BuffRules.BlobImmunityDuration, "净化免疫"));
                 break;
             }
             case ItemDefinitionId.PotionExperience:
@@ -236,13 +236,22 @@ public sealed partial class DungeonGameplaySystem
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.PotionShattered, hero.Cell, hitCell, 0, fruitId ?? potionDefId));
         TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
 
+        var splashed = hitCell == hero.Cell ? hero.Buffs
+            : FindAliveMobAt(floor, hitCell) is { IsHeroAlly: true } ally ? ally.Buffs : null;
+        splashed?.RemoveAll(b => b.Kind is BuffKind.Burning or BuffKind.Ooze);
+
+        var def = ItemCatalog.Get(potionDefId);
+        if (fruitId == null && floor.Visibility.IsVisible(hitCell)
+            && (def.HarmfulPotion || potionDefId is ItemDefinitionId.PotionPurity or ItemDefinitionId.PotionLevitation)
+            && hero.Belongings.MarkTypeIdentified(potionDefId))
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hitCell, 0, def.NameZh));
+
         var center = floor.Size.CellToPoint(hitCell);
         var elemMult = WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings);
 
         switch (potionDefId)
         {
             case ItemDefinitionId.PotionLiquidFlame:
-                if (fruitId == null) hero.Belongings.MarkTypeIdentified(potionDefId);
                 for (var dy = -1; dy <= 1; dy++)
                 for (var dx = -1; dx <= 1; dx++)
                 {
@@ -269,12 +278,11 @@ public sealed partial class DungeonGameplaySystem
                         BuffRules.ApplyBurning(mob.Buffs);
                     }
                 }
-                if (!alreadyLoggedIntro)
+                if (!alreadyLoggedIntro && floor.Visibility.IsVisible(hitCell))
                     dungeon.AppendLog(runId, "_液火药剂_ 碎裂并燃起熊熊烈火！");
                 break;
 
             case ItemDefinitionId.PotionFrost:
-                if (fruitId == null) hero.Belongings.MarkTypeIdentified(potionDefId);
                 for (var dy = -1; dy <= 1; dy++)
                 for (var dx = -1; dx <= 1; dx++)
                 {
@@ -295,58 +303,28 @@ public sealed partial class DungeonGameplaySystem
                         BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Frost, BuffRules.FrostDuration);
                     }
                 }
-                if (!alreadyLoggedIntro)
+                if (!alreadyLoggedIntro && floor.Visibility.IsVisible(hitCell))
                     dungeon.AppendLog(runId, "_冰霜药剂_ 炸开刺骨寒雾，将周围目标冻结！");
                 break;
 
             case ItemDefinitionId.PotionToxicGas:
-                if (fruitId == null) hero.Belongings.MarkTypeIdentified(potionDefId);
-                var poisonDur = 4 + floor.Depth / 2;
-                for (var dy = -1; dy <= 1; dy++)
-                for (var dx = -1; dx <= 1; dx++)
-                {
-                    if (!floor.Size.ContainsPoint(center.X + dx, center.Y + dy)) continue;
-                    var n = floor.Size.PointToCell(center.X + dx, center.Y + dy);
-                    if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) != 0) continue;
-
-                    if (hero.IsAlive && hero.Cell == n)
-                        BuffRules.ApplyPoison(hero.Buffs, MathF.Max(2f, poisonDur * elemMult));
-                    if (FindAliveMobAt(floor, n) is { } mob && mob.Kind != MobKind.RatKing)
-                    {
-                        WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
-                        BuffRules.ApplyPoison(mob.Buffs, poisonDur);
-                    }
-                }
-                if (!alreadyLoggedIntro)
-                    dungeon.AppendLog(runId, "_毒气药剂_ 碎裂并释放出一片刺鼻毒雾！");
-                break;
-
             case ItemDefinitionId.PotionParalyticGas:
-                if (fruitId == null) hero.Belongings.MarkTypeIdentified(potionDefId);
-                for (var dy = -1; dy <= 1; dy++)
-                for (var dx = -1; dx <= 1; dx++)
+            case ItemDefinitionId.PotionLevitation:
+                var gas = potionDefId switch
                 {
-                    if (!floor.Size.ContainsPoint(center.X + dx, center.Y + dy)) continue;
-                    var n = floor.Size.PointToCell(center.X + dx, center.Y + dy);
-                    if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) != 0) continue;
-
-                    if (hero.IsAlive && hero.Cell == n)
-                        BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Paralysis, MathF.Max(2f, 5f * elemMult));
-                    if (FindAliveMobAt(floor, n) is { } mob && mob.Kind != MobKind.RatKing)
-                    {
-                        WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
-                        BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Paralysis, BuffRules.ParalysisDuration);
-                    }
-                }
-                if (!alreadyLoggedIntro)
-                    dungeon.AppendLog(runId, "_麻痹药剂_ 碎裂并弥漫出黄色麻痹气体！");
+                    ItemDefinitionId.PotionToxicGas => floor.ToxicGas,
+                    ItemDefinitionId.PotionParalyticGas => floor.ParalyticGas,
+                    _ => floor.ConfusionGas
+                };
+                SeedGas(gas, hitCell, 1000);
+                if (!alreadyLoggedIntro && floor.Visibility.IsVisible(hitCell))
+                    dungeon.AppendLog(runId, $"_{ItemCatalog.Get(fruitId ?? potionDefId).NameZh}_ 碎裂，气体开始扩散。");
                 break;
 
             case ItemDefinitionId.PotionPurity:
-                if (fruitId == null) hero.Belongings.MarkTypeIdentified(potionDefId);
-                if (ChebyshevDistance(floor.Size, hitCell, hero.Cell) <= 1)
-                    BuffRules.CureByPurityPotion(hero.Buffs);
-                dungeon.AppendLog(runId, "_净化药剂_ 碎裂，清澈的雾气净化了周围空气。");
+                DisperseGas(floor, hitCell);
+                if (floor.Visibility.IsVisible(hitCell))
+                    dungeon.AppendLog(runId, "周围的空气变得清新了。");
                 break;
 
             default:

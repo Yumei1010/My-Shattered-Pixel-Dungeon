@@ -363,4 +363,6 @@ public sealed record DungeonViewSnapshot(
     ImmutableArray<PlantSnapshot> KnownPlants = default,
     ImmutableArray<GroundHeapSnapshot> KnownHeaps = default,
     ImmutableArray<WellSnapshot> KnownWells = default,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleToxicGas = default);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleToxicGas = default,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleParalyticGas = default,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleConfusionGas = default);

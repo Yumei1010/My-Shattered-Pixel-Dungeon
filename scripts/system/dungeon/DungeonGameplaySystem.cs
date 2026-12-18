@@ -656,6 +656,15 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         if (BuffRules.HasBuff(hero.Buffs, BuffKind.Roots))
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "你被缠绕，无法移动。");
+        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Vertigo))
+        {
+            if (targetMob?.IsHeroAlly == true)
+                return (false, 0f, false, RunReasonCodes.InvalidTarget, "眩晕期间无法与盟友交换位置。");
+            if (!TryRedirectStep(floor, hero, null, rng, ref targetCell))
+                return (true, HeroMovementTime(floor, hero, simulation.Now), false, null, null);
+            toPt = floor.Size.CellToPoint(targetCell);
+            terrain = floor.Terrain[targetCell];
+        }
         if (toPt.X < fromPt.X) hero.FacingLeft = true;
         else if (toPt.X > fromPt.X) hero.FacingLeft = false;
 
@@ -725,15 +734,20 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         dungeon.TouchMutation(runId);
+        return (true, HeroMovementTime(floor, hero, simulation.Now), false, null, null);
+    }
+
+    private float HeroMovementTime(FloorRuntimeState floor, HeroState hero, float now)
+    {
         var armor = hero.EquippedArmor;
         var baseMoveTime = EquipmentRules.ComputeArmorMoveDelayMultiplier(armor?.Definition, armor?.EquipmentLevel ?? 0, hero.EffectiveStrength);
         var hasteRingMult = WandAndRingRules.ComputeHasteSpeedMultiplier(hero.Belongings);
         var hasteBuffMult = BuffRules.HasBuff(hero.Buffs, BuffKind.Haste) ? 3.0f : 1.0f;
         var moveChillMult = BuffRules.ComputeChillSpeedMultiplier(hero.Buffs);
-        var glyphSpeed = ArmorMovementSpeed(floor, hero, simulation.Now);
+        var glyphSpeed = ArmorMovementSpeed(floor, hero, now);
         var moveTime = baseMoveTime / (MathF.Max(0.25f, hasteRingMult * hasteBuffMult * moveChillMult) * glyphSpeed);
         if (BuffRules.HasBuff(hero.Buffs, BuffKind.Cripple)) moveTime *= 2f;
-        return (true, MathF.Max(0.15f, moveTime), false, null, null);
+        return MathF.Max(0.15f, moveTime);
     }
 
     private static int MobDefense(MobState mob) =>
@@ -1658,7 +1672,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (hero.NextBuffTickTime <= tick)
                 throw new InvalidOperationException("Buff clock did not advance.");
 
-            TickToxicGas(runId, dungeon, floor, hero, actors, rng, feedback);
+            TickGases(runId, dungeon, floor, hero, actors, rng, feedback);
             if (!hero.IsAlive) break;
 
             // 持续治疗 Buff（原版优先级 HERO_PRIO - 1，先于减益与饥饿生效）
@@ -1980,6 +1994,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
             if (bestCell >= 0)
             {
+                if (!TryRedirectStep(floor, hero, mob, rng, ref bestCell)) return moveTime;
                 FaceTowards(floor.Size, mob, bestCell);
                 mob.Cell = bestCell;
                 if (floor.Terrain[bestCell] == TerrainType.Door)
@@ -2092,6 +2107,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (nextCell is { } step && step != hero.Cell && FindAliveMobAt(floor, step) is null
                     && (mob.Kind != MobKind.Piranha || floor.Terrain[step] == TerrainType.Water))
                 {
+                    if (!TryRedirectStep(floor, hero, mob, rng, ref step)) return moveTime;
                     FaceTowards(floor.Size, mob, step);
                     mob.Cell = step;
                     if (floor.Terrain[step] == TerrainType.Door)
@@ -2129,6 +2145,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (nextCell is { } step && step != hero.Cell && FindAliveMobAt(floor, step) is null
                     && (mob.Kind != MobKind.Piranha || floor.Terrain[step] == TerrainType.Water))
                 {
+                    if (!TryRedirectStep(floor, hero, mob, rng, ref step)) return moveTime;
                     FaceTowards(floor.Size, mob, step);
                     mob.Cell = step;
                     if (floor.Terrain[step] == TerrainType.Door)
@@ -2159,6 +2176,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         : (nextFlags & TerrainFlags.Passable) != 0 || (mob.Flying && (nextFlags & TerrainFlags.Avoid) != 0);
                     if (next != hero.Cell && FindAliveMobAt(floor, next) is null && stepAllowed)
                     {
+                        if (!TryRedirectStep(floor, hero, mob, rng, ref next)) return moveTime;
                         FaceTowards(floor.Size, mob, next);
                         mob.Cell = next;
                         if (floor.Terrain[next] == TerrainType.Door)
