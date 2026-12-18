@@ -70,7 +70,7 @@ public enum BuffKind
     SheepLife = 52,
     Light = 53,
     Invulnerability = 54,
-    Vulnerable, Hex, Doom, Barrier, RockArmor
+    Vulnerable, Hex, Doom, Barrier, RockArmor, TimeStasis
 }
 
 public enum HungerStatus
@@ -144,6 +144,7 @@ public sealed class ActorBuffState
         BuffKind.Doom => "末日",
         BuffKind.Barrier => "屏障",
         BuffKind.RockArmor => "岩甲",
+        BuffKind.TimeStasis => "时间静止",
         BuffKind.Weakness => "虚弱",
         BuffKind.Dread => "梦魇",
         BuffKind.Enthralled => "沉沦",

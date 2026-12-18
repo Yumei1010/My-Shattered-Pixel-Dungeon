@@ -290,6 +290,16 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 return (false, 0, false, RunReasonCodes.InvalidTarget, "药剂选择已失效或尚未完成。");
             return ChoosePotion(runId, dungeon, floor, hero, rng, pending.DefinitionId, intent, feedback);
         }
+        if (kind == HeroIntentKind.ZapWand)
+        {
+            int returnDepth = 0;
+            var zap = scope.ExecuteInPlace(() => ExecuteZapWand(runId, dungeon, floor, hero, actors,
+                simulation, rng, intent.ItemId, intent.TargetCell, feedback, out returnDepth));
+            if (returnDepth == 0) return zap;
+            // 施放已结算。没有可用落点时保留本次施法，不能把扣过能量的动作退回为拒绝。
+            var travel = TransitionToDepth(scope, runId, returnDepth, false, dungeon, actors, simulation, randomModel, feedback, teleport: true);
+            return travel.Accepted ? (true, zap.TimeCost, true, null, null) : zap;
+        }
         if (kind == HeroIntentKind.UseItem && floor.Depth > 1 && !floor.IsLocked
             && hero.Belongings.FindInBackpack(intent.ItemId)?.DefinitionId == ItemDefinitionId.ScrollPassage
             && CanRead(hero) && NoScrollTarget(intent))
@@ -458,7 +468,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (!floor.Mobs.TryGetValue(intent.TargetActor, out var ward) || ward.Kind != MobKind.Ward
                     || !ward.IsAlive || ward.Cell != intent.TargetCell || !floor.Visibility.IsVisible(ward.Cell))
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "哨卫已不在这里。");
-                DismissSummon(runId, floor, actors, ward);
+                RemoveWithoutRewards(runId, floor, actors, ward);
                 dungeon.AppendLog(runId, "你遣散了哨卫。");
                 dungeon.TouchMutation(runId);
                 return (true, 0f, false, null, null);
@@ -469,9 +479,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 dungeon.AppendLog(runId, $"注魔完成，获得 _{hero.Belongings.FindOwnedAnywhere(intent.ItemId)!.FormatDisplayNameZh()}_。");
                 dungeon.TouchMutation(runId);
                 return (true, 0f, false, null, null);
-
-            case HeroIntentKind.ZapWand:
-                return ExecuteZapWand(runId, dungeon, floor, hero, actors, simulation, rng, intent.ItemId, intent.TargetCell, feedback);
 
             case HeroIntentKind.BindQuickSlot:
                 return ExecuteBindQuickSlot(runId, dungeon, hero, intent.SlotIndex, intent.ItemId, feedback);
@@ -1505,7 +1512,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         SimulationModel simulation,
         RandomModel randomModel,
         List<DungeonFeedbackEvent> feedback,
-        bool falling = false)
+        bool falling = false, bool teleport = false)
     {
         if (targetDepth < 1 || targetDepth > 5)
         {
@@ -1532,7 +1539,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         var rng = new RunBoundRandomStream(randomModel, runId);
         var pending = targetDepth > 1 && dungeon.TryGetFloor(targetDepth - 1, out var above) ? above.FallingItems : null;
-        var relocate = falling || FindAliveMobAt(targetFloor, arrival) != null;
+        var relocate = falling || teleport || FindAliveMobAt(targetFloor, arrival) != null;
         var cells = relocate || pending is { Count: > 0 } ? LandingCells(targetFloor) : null;
         if (cells is { Count: 0 })
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "目标层没有可用落点。");
@@ -1582,6 +1589,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             if (hero.IsAlive) ApplyFall(runId, dungeon, hero, simulation, rng, feedback);
         }
+        else if (teleport) dungeon.AppendLog(runId, $"失控的魔力把你送回了 _下水道第 {targetDepth} 层_。");
         else dungeon.AppendLog(runId, arrivingFromAbove
             ? $"你顺着楼梯深入了 _下水道第 {targetDepth} 层_。"
             : $"你沿楼梯返回了 _下水道第 {targetDepth} 层_。");
@@ -1815,7 +1823,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (!hero.MagicImmune) TickWandRechargesOneTurn(hero, !floor.IsLocked);
 
             // 饥饿度与饿晕扣血（Boss 封锁楼层期间按原版 LockedFloor 暂停饥饿消耗）
-            if (!floor.IsLocked && !BuffRules.HasBuff(hero.Buffs, BuffKind.WellFed)
+            if (!floor.IsLocked && !hero.InStasis && !BuffRules.HasBuff(hero.Buffs, BuffKind.WellFed)
                 && !BuffRules.HasBuff(hero.Buffs, BuffKind.ChallengeArena))
             {
                 var hungerRes = BuffRules.TickHungerOneTurn(hero.Hunger, hero.MaxHp);
@@ -2170,7 +2178,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (mob.AiState == MobAiState.Hunting && mob.TargetCell >= 0 && mob.TargetCell != hero.Cell
             && TryAttackMirror(runId, dungeon, floor, hero, mob, actors, rng, feedback)) return 1f;
 
-        var heroInvisible = BuffRules.HasBuff(hero.Buffs, BuffKind.Invisibility);
+        var heroInvisible = hero.InStasis || BuffRules.HasBuff(hero.Buffs, BuffKind.Invisibility);
         var distToHero = ChebyshevDistance(floor.Size, mob.Cell, hero.Cell);
         var canSeeHero = mob.PotCell == -1 || !heroInvisible && sees(mob, hero.Cell);
 

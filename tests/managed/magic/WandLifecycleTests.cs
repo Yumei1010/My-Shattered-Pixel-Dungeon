@@ -436,14 +436,8 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Assert.Equal(101, BuffRules.GetBuff(Floor.Mobs[enemy.ActorId].Buffs, BuffKind.Weakness)!.Remaining);
     }
 
-    public static IEnumerable<object[]> Curses => Enum.GetValues<CursedEffect>().Select(k => new object[] { k });
-
-    [Theory]
-    [MemberData(nameof(Curses))]
-    public async Task EachWildEffectDebitsOnceAndCanResume(CursedEffect expected)
+    private void SelectCurse(CursedEffect expected)
     {
-        var enemy = At(Lane());
-        var wand = Wand(WandFireblast, 7, known: true, cursed: true);
         var random = _arch.Context.GetModel<RandomModel>()!;
         for (int i = 0; ; i++)
         {
@@ -452,17 +446,56 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
             float roll = random.NextFloat(Run, 100);
             var effect = roll < 60 ? CursedEffect.BurnAndFreeze + random.NextInt(Run, 8)
                 : roll < 90 ? CursedEffect.Plant + random.NextInt(Run, 8)
-                : roll < 99 ? CursedEffect.FireBall + random.NextInt(Run, 3)
+                : roll < 99 ? CursedEffect.SheepPolymorph + random.NextInt(Run, 8)
                 : CursedEffect.ForestFire;
             if (effect != expected) continue;
             random.RestoreForRun(Run, state);
             break;
         }
+    }
+
+    [Fact]
+    public async Task InterFloorCurseReturnsToExistingFloorAndSpendsOnce()
+    {
+        Hero.Cell = Floor.ExitCell;
+        await Act(HeroIntent.Descend());
+        Assert.Equal(2, Dungeon.CurrentDepth);
+        var enemy = At(Lane());
+        var wand = Wand(WandFrost, known: true, cursed: true);
+        SelectCurse(CursedEffect.InterFloorTeleport);
+        await Act(HeroIntent.Zap(wand.ItemId, enemy.Cell));
+        Assert.Equal(1, Dungeon.CurrentDepth);
+        Assert.Equal(1, wand.CurCharges);
+        await Resume();
+        Assert.Equal(1, Dungeon.CurrentDepth);
+        Assert.Equal(1, Bag.FindInBackpack(wand.ItemId)!.CurCharges);
+        var time = Time;
+        await Act(HeroIntent.Wait());
+        Assert.True(Time > time);
+    }
+
+    public static IEnumerable<object[]> Curses => Enum.GetValues<CursedEffect>().Select(k => new object[] { k });
+
+    [Theory]
+    [MemberData(nameof(Curses))]
+    public async Task EachWildEffectDebitsOnceAndCanResume(CursedEffect expected)
+    {
+        var enemy = At(Lane());
+        var wand = Wand(WandFireblast, 7, known: true, cursed: true);
+        SelectCurse(expected);
+        int count = Floor.Mobs.Count;
         await Act(HeroIntent.Zap(wand.ItemId, enemy.Cell));
         Assert.Equal(8, wand.CurCharges);
         Assert.True(wand.CursedKnown);
         switch (expected)
         {
+            case CursedEffect.SheepPolymorph:
+                Assert.DoesNotContain(enemy.ActorId, Floor.Mobs.Keys);
+                Assert.Contains(Floor.Mobs.Values, m => m.Cell == enemy.Cell && m.Kind == MobKind.Sheep);
+                break;
+            case CursedEffect.CurseEquipment: Assert.True(Hero.EquippedWeapon!.Cursed || Hero.EquippedArmor!.Cursed); break;
+            case CursedEffect.SummonMonsters: Assert.InRange(Floor.Mobs.Count - count, 1, 3); break;
+            case CursedEffect.Petrify: Assert.True(Hero.InStasis); break;
             case CursedEffect.Transfer: Assert.True(enemy.Hp < 200 || Hero.Hp < Hero.MaxHp); break;
             case CursedEffect.Flock: Assert.Contains(Floor.Mobs.Values, m => m.Kind == MobKind.Sheep); break;
             case CursedEffect.Gas: Assert.NotEmpty(Floor.ConfusionGas.Keys.Concat(Floor.ToxicGas.Keys).Concat(Floor.ParalyticGas.Keys)); break;

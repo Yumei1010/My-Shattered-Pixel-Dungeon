@@ -366,7 +366,7 @@ public static class RunSaveCodec
             if (!TryValidateBuff(bDto, out var buff, out var bErr))
                 return FailValidation($"Invalid Hero buff: {bErr}");
             if (buff!.Kind is BuffKind.Barrier or BuffKind.Hex or BuffKind.Vulnerable or BuffKind.Doom or BuffKind.SheepLife or BuffKind.Corruption or BuffKind.Adrenaline or BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok
-                || (buff.Kind is BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
+                || (buff.Kind is BuffKind.TimeStasis or BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
                     && heroBuffs.Any(b => b.Kind == buff.Kind)))
                 return FailValidation("Invalid hero weapon effect.");
             if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
@@ -663,7 +663,7 @@ public static class RunSaveCodec
                 {
                     if (!TryValidateBuff(bDto, out var buff, out var bErr, onMob: true))
                         return FailValidation($"Mob {mobId} invalid buff: {bErr}");
-                    if (buff!.Kind is BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
+                    if (buff!.Kind is BuffKind.TimeStasis or BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
                         || (buff.Kind == BuffKind.Corruption && (mobDto.IsBoss || mobDto.IsPassiveNpc
                             || mobDto.ExpReward != 0 || mobBuffs.Any(b => b.Kind == buff.Kind))))
                         return FailValidation("Invalid mob weapon effect.");
@@ -1538,7 +1538,7 @@ public static class RunSaveCodec
             return false;
         }
 
-        if (kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
+        if (kind is BuffKind.TimeStasis or BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
             or BuffKind.Cleanse or BuffKind.MagicalSight or BuffKind.EarthenArmor or BuffKind.Stamina
             or >= BuffKind.MagicImmune and <= BuffKind.Invulnerability
             && (kind != BuffKind.SheepLife && dto.Remaining != MathF.Truncate(dto.Remaining) || dto.FlatPerTick != 0 || dto.PercentPerTick != 0 || dto.Acted
@@ -1550,7 +1550,7 @@ public static class RunSaveCodec
                     BuffKind.MagicImmune => 20,
                     BuffKind.Foresight => 400,
                     BuffKind.ArtifactRecharge => 30,
-                    BuffKind.ChallengeArena => 100,
+                    BuffKind.TimeStasis or BuffKind.ChallengeArena => 100,
                     BuffKind.Weakness => onMob ? 6 + 3 * 1_000_000 : 100,
                     BuffKind.Dread => 20,
                     BuffKind.Enthralled => 1,

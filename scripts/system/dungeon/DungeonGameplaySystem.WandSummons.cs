@@ -21,14 +21,14 @@ public sealed partial class DungeonGameplaySystem
     private static int SummonPriority(MobKind kind) => ActorPriorities.Mob + (kind == MobKind.EarthGuardian ? 1 : 0);
 
     private static MobState Summon(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, ActorModel actors,
-        SimulationModel simulation, int cell, MobKind kind, WandSummon state)
+        SimulationModel simulation, int cell, MobKind kind, WandSummon? state, float delay = 1)
     {
         var id = actors.AllocateActorId(runId);
         var mob = MobState.Create(id, kind, cell, floor.Depth);
         mob.Summon = state;
         mob.NextBuffTickTime = MathF.Floor(simulation.Now) + 1;
         floor.Mobs.Add(id, mob);
-        actors.RegisterActor(runId, id, simulation.Now, 1, SummonPriority(kind), dungeon.AllocateRegistrationOrder(runId));
+        actors.RegisterActor(runId, id, simulation.Now, delay, SummonPriority(kind), dungeon.AllocateRegistrationOrder(runId));
         return mob;
     }
 
@@ -158,7 +158,7 @@ public sealed partial class DungeonGameplaySystem
         var state = mob.Summon!;
         if (mob.Kind == MobKind.Lotus)
         {
-            if (--mob.Hp <= 0) DismissSummon(runId, floor, actors, mob);
+            if (--mob.Hp <= 0) RemoveWithoutRewards(runId, floor, actors, mob);
             return 1;
         }
         if (BuffRules.IsParalyzed(mob.Buffs)) return 1;
@@ -173,7 +173,7 @@ public sealed partial class DungeonGameplaySystem
         {
             if (target != null) return RunAllyTurn(runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback, target);
             GiveRockArmor(hero, state.Level, mob.Hp);
-            DismissSummon(runId, floor, actors, mob);
+            RemoveWithoutRewards(runId, floor, actors, mob);
             return 1;
         }
         if (target == null) return 1;
@@ -189,13 +189,13 @@ public sealed partial class DungeonGameplaySystem
         if (state.Tier <= 3)
         {
             mob.Summon = state with { Shots = state.Shots + 1 };
-            if (state.Shots + 1 >= 2 * state.Tier - 1) DismissSummon(runId, floor, actors, mob);
+            if (state.Shots + 1 >= 2 * state.Tier - 1) RemoveWithoutRewards(runId, floor, actors, mob);
         }
-        else if ((mob.Hp -= state.Tier + 1) <= 0) DismissSummon(runId, floor, actors, mob);
+        else if ((mob.Hp -= state.Tier + 1) <= 0) RemoveWithoutRewards(runId, floor, actors, mob);
         return 1;
     }
 
-    private static void DismissSummon(RunId runId, FloorRuntimeState floor, ActorModel actors, MobState mob)
+    private static void RemoveWithoutRewards(RunId runId, FloorRuntimeState floor, ActorModel actors, MobState mob)
     {
         foreach (var missile in mob.StuckMissiles) PlaceLooseItem(floor, missile, mob.Cell);
         mob.StuckMissiles.Clear();

@@ -18,14 +18,38 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 public sealed partial class DungeonGameplaySystem
 {
-    private void ResolveCursedWandZap(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+    private void SummonEnemies(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        ActorModel actors, SimulationModel simulation, int cell, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
+        int count = rng.NextInt(2) == 0 ? rng.NextInt(2) == 0 ? 3 : 2 : 1;
+        var candidates = CubeCells(floor.Size, cell).Where(c => c != cell && FreeSummonCell(floor, hero, c)).ToList();
+        var appeared = new List<MobState>();
+        while (candidates.Count > 0 && appeared.Count < count)
+        {
+            int index = rng.NextInt(candidates.Count);
+            int dest = candidates[index];
+            candidates.RemoveAt(index);
+            var mob = Summon(runId, dungeon, floor, actors, simulation, dest, CursedWandRules.SummonedMonster(floor.Depth, rng), null, 2);
+            mob.AiState = MobAiState.Wandering;
+            appeared.Add(mob);
+        }
+        foreach (var mob in appeared)
+        {
+            if (!mob.IsAlive) continue;
+            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, mob.Cell, rng, feedback);
+            if (mob.IsAlive) TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, mob.Cell, rng, feedback);
+        }
+    }
+
+    private int ResolveCursedWandZap(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         ActorModel actors, SimulationModel simulation, ItemInstance wand, BallisticaResult bolt,
         IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         int cell = bolt.CollisionPos;
         var target = FindAliveMobAt(floor, cell);
         bool canPlant = floor.Terrain[cell] is not (TerrainType.Alchemy or TerrainType.Chasm) && !floor.Traps.ContainsKey(cell);
-        var effect = CursedWandRules.Roll(rng, target != null, canPlant);
+        bool canPolymorph = target is { IsBoss: false, IsPassiveNpc: false, Kind: not MobKind.RatKing };
+        var effect = CursedWandRules.Roll(rng, target != null, canPlant, canPolymorph);
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, cell, 1, "cursed_wand"));
         dungeon.AppendLog(runId, $"_{wand.FormatDisplayNameZh(hero.Belongings.Identification)}_ 的魔力失控了！");
 
@@ -134,6 +158,26 @@ public sealed partial class DungeonGameplaySystem
                     mob.TargetCell = hero.Cell;
                 }
                 break;
+            case CursedEffect.SheepPolymorph:
+                // 变形移除原角色，不触发击杀奖励。黏附武器仍须归还。
+                RemoveWithoutRewards(runId, floor, actors, target!);
+                SpawnSheep(runId, dungeon, floor, hero, actors, simulation, cell, 0, 10, rng, feedback);
+                break;
+            case CursedEffect.CurseEquipment:
+                CursedWandRules.CurseGear(hero.Belongings, rng);
+                dungeon.AppendLog(runId, "你的装备受到了诅咒！");
+                break;
+            case CursedEffect.InterFloorTeleport:
+                if (floor.Depth > 1 && !floor.IsLocked) return CursedWandRules.ReturnDepth(floor.Depth, rng);
+                TryTeleportHeroOnCurrentFloor(runId, dungeon, floor, hero, rng, feedback);
+                break;
+            case CursedEffect.SummonMonsters:
+                SummonEnemies(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
+                break;
+            case CursedEffect.Petrify:
+                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.TimeStasis, 100);
+                dungeon.AppendLog(runId, "时间在你周围凝固了！");
+                break;
             case CursedEffect.FireBall:
                 foreach (var c in StoneArea(floor, cell, 3))
                 {
@@ -179,6 +223,8 @@ public sealed partial class DungeonGameplaySystem
                 break;
         }
         if (!hero.IsAlive && !dungeon.IsGameOver) FatalDamage(runId, dungeon, "你死于失控的魔法。", hero.Cell, feedback);
+
+        return 0;
 
         List<ActorBuffState>? Buffs(int c) => c == hero.Cell ? hero.Buffs : FindAliveMobAt(floor, c)?.Buffs;
 

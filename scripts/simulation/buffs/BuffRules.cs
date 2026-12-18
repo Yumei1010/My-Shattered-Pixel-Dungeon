@@ -248,7 +248,7 @@ public static class BuffRules
             or BuffKind.Blindness or BuffKind.Slow or BuffKind.Vertigo);
 
     public static bool IsParalyzed(IReadOnlyList<ActorBuffState> buffs) =>
-        HasBuff(buffs, BuffKind.Paralysis) || HasBuff(buffs, BuffKind.Frost) || HasBuff(buffs, BuffKind.MagicalSleep);
+        HasBuff(buffs, BuffKind.Paralysis) || HasBuff(buffs, BuffKind.Frost) || HasBuff(buffs, BuffKind.MagicalSleep) || HasBuff(buffs, BuffKind.TimeStasis);
 
     public static bool HasBuff(IReadOnlyList<ActorBuffState> buffs, BuffKind kind) =>
         buffs.Any(b => b.Kind == kind && !b.IsExpired);
@@ -510,6 +510,7 @@ public static class BuffRules
             case BuffKind.Weakness:
             case BuffKind.Dread:
             case BuffKind.Light:
+            case BuffKind.TimeStasis:
             case BuffKind.Invulnerability:
             case BuffKind.SheepLife:
             case BuffKind.Aggression:
@@ -573,6 +574,7 @@ public static class BuffRules
         BuffKind.PrismaticGuard => "prismatic_guard",
         BuffKind.Aggression => "aggression",
         BuffKind.Light => "light",
+        BuffKind.TimeStasis => "time_stasis",
         BuffKind.Invulnerability => "invulnerability",
         BuffKind.SheepLife => "sheep_life",
         BuffKind.Amok => "amok",
@@ -641,6 +643,7 @@ public static class BuffRules
             case "magical_sleep": kind = BuffKind.MagicalSleep; return true;
             case "aggression": kind = BuffKind.Aggression; return true;
             case "light": kind = BuffKind.Light; return true;
+            case "time_stasis": kind = BuffKind.TimeStasis; return true;
             case "invulnerability": kind = BuffKind.Invulnerability; return true;
             case "sheep_life": kind = BuffKind.SheepLife; return true;
             case "amok": kind = BuffKind.Amok; return true;

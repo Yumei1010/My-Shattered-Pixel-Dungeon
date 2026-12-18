@@ -27,8 +27,10 @@ public sealed partial class DungeonGameplaySystem
         IRandomStream rng,
         int wandItemId,
         int targetCell,
-        List<DungeonFeedbackEvent> feedback)
+        List<DungeonFeedbackEvent> feedback,
+        out int returnDepth)
     {
+        returnDepth = 0;
         if (!floor.Size.ContainsCell(targetCell) || targetCell == hero.Cell)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "不能以自身为目标施放法杖。");
 
@@ -86,7 +88,7 @@ public sealed partial class DungeonGameplaySystem
 
         if (wand.CursedZap)
         {
-            ResolveCursedWandZap(runId, dungeon, floor, hero, actors, simulation, wand, bolt, rng, feedback);
+            returnDepth = ResolveCursedWandZap(runId, dungeon, floor, hero, actors, simulation, wand, bolt, rng, feedback);
         }
         else
         {

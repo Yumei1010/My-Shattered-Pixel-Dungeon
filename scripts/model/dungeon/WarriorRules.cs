@@ -133,7 +133,7 @@ public static class WarriorRules
 
     public static int Absorb(HeroState hero, int damage)
     {
-        if (hero.PendingResurrection || BuffRules.HasBuff(hero.Buffs, BuffKind.Invulnerability)) return 0;
+        if (hero.PendingResurrection || hero.InStasis || BuffRules.HasBuff(hero.Buffs, BuffKind.Invulnerability)) return 0;
         if (BuffRules.HasBuff(hero.Buffs, BuffKind.ChallengeArena))
             damage = (int)(damage * 0.67f + 0.5f);
         var w = hero.Warrior;

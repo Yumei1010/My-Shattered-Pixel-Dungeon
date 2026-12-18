@@ -92,7 +92,7 @@ public sealed class HeroState
         set
         {
             if (PendingResurrection) return;
-            if (value < field && BuffRules.HasBuff(Buffs, BuffKind.Invulnerability)) value = Math.Min(field, MaxHp);
+            if (value < field && (InStasis || BuffRules.HasBuff(Buffs, BuffKind.Invulnerability))) value = Math.Min(field, MaxHp);
             if (value < field) BuffRules.RemoveBuff(Buffs, BuffKind.MagicalSleep);
             field = value;
         }
@@ -111,6 +111,7 @@ public sealed class HeroState
     public List<ActorBuffState> Buffs { get; } = [];
     public float NextBuffTickTime { get; set; } = 1.0f;
     private readonly HeroBelongingsState _belongings = new();
+    public bool InStasis => BuffRules.HasBuff(Buffs, BuffKind.TimeStasis);
     public bool MagicImmune => BuffRules.HasBuff(Buffs, BuffKind.MagicImmune);
     public HeroState() => _belongings.MagicSuppressed = () => MagicImmune;
     public HeroBelongingsState Belongings
