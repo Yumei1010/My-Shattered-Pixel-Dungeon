@@ -55,6 +55,8 @@ public sealed record ActorBuffSaveDto
     public string KindId { get; init; } = string.Empty;
     public float Remaining { get; init; }
     public float PercentPerTick { get; init; }
+    public bool SpareAllies { get; init; }
+    public int VialRank { get; init; }
     public int FlatPerTick { get; init; }
     public bool Acted { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -102,6 +104,7 @@ public sealed record ItemInstanceSaveDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public WeaponModifier? Modifier { get; init; }
     public ArmorGlyph? Glyph { get; init; }
+    public bool IdentificationReady { get; init; }
     public float AvailableUsesToId { get; init; }
     public float UsesLeftToId { get; init; }
 }
@@ -138,6 +141,7 @@ public sealed record HeroSaveDto
     public PendingPotion? PendingPotion { get; init; }
     public WarriorState Warrior { get; init; } = new();
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TrinketTimers Trinkets { get; init; } = new();
     public WealthProgress? Wealth { get; init; }
     public string HeroClassId { get; init; } = string.Empty;
     public string NameZh { get; init; } = string.Empty;
@@ -238,6 +242,7 @@ public sealed record MobSaveDto
     public bool IsBoss { get; init; }
     public int PumpedUp { get; init; }
     public int SplitGeneration { get; init; }
+    public world.generation.MobVariant Variant { get; init; }
     public bool IsHiddenMimic { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsPrismatic { get; init; }
@@ -259,6 +264,7 @@ public sealed record GroundItemSaveDto
     public int? NoiseCountdown { get; init; }
     public bool Falling { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Hidden { get; init; }
     public bool FellThroughPit { get; init; }
     public int ItemId { get; init; }
     public string DefinitionId { get; init; } = string.Empty;
@@ -293,6 +299,7 @@ public sealed record GroundItemSaveDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public WeaponModifier? Modifier { get; init; }
     public ArmorGlyph? Glyph { get; init; }
+    public bool IdentificationReady { get; init; }
     public float AvailableUsesToId { get; init; }
     public float UsesLeftToId { get; init; }
     public int Cell { get; init; }
@@ -368,6 +375,7 @@ public sealed record FloorSaveDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<int, int>? StormCloud { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<int, int>? StenchGas { get; init; }
     public Dictionary<int, int>? ConfusionGas { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<WandCountdown>? Novas { get; init; }

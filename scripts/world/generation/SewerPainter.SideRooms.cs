@@ -55,7 +55,7 @@ public sealed partial class SewerPainter
         Set(a, Pedestal);
         Set(b, Pedestal);
         Reserve(a, C.CrystalChest, vault: first);
-        Reserve(b, C.CrystalChest, vault: second with { Mimic = _random.NextFloat() < 0.1f });
+        Reserve(b, C.CrystalChest, vault: second with { Mimic = _random.NextFloat() < .1f * (1 + .5f * _options.Trinkets.Skull) * (1 + .5f * _options.Trinkets.Tooth) });
     }
 
     private void PaintSideRoom(DungeonRoom r, GridPoint door)

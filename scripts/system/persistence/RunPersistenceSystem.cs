@@ -397,7 +397,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         IsBoss = m.IsBoss,
                         PumpedUp = m.PumpedUp,
                         SplitGeneration = m.SplitGeneration,
-                        IsHiddenMimic = m.IsHiddenMimic,
+                        Variant = m.Variant, IsHiddenMimic = m.IsHiddenMimic,
                         IsPrismatic = m.IsPrismatic,
                         IsPassiveNpc = m.IsPassiveNpc,
                         AiStateId = RunSaveCodec.ToMobAiStateId(m.AiState),
@@ -420,6 +420,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 Regrowth = f.Regrowth.Count == 0 ? null : new(f.Regrowth),
                 Freezing = f.Freezing.Count == 0 ? null : new(f.Freezing),
                 StormCloud = f.StormCloud.Count == 0 ? null : new(f.StormCloud),
+                StenchGas = f.StenchGas.Count == 0 ? null : new(f.StenchGas),
                 ConfusionGas = f.ConfusionGas.Count == 0 ? null : new(f.ConfusionGas),
                 ReturningBoomerangs = f.ReturningBoomerangs.Select(b =>
                     new BoomerangSaveDto(ToItemDto(b.Item), b.From, b.Destination, b.Remaining)).ToList(),
@@ -431,7 +432,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     {
                         FuseTurns = it.FuseTurns, NoiseCountdown = it.NoiseCountdown,
                         Falling = f.FallingItems.Contains(it),
-                        FellThroughPit = it.FellThroughPit,
+                        Hidden = it.Hidden, FellThroughPit = it.FellThroughPit,
                         ItemId = it.ItemId,
                         DefinitionId = it.DefinitionId,
                         Quantity = it.Quantity,
@@ -456,6 +457,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         Seal = it.Seal,
                         Modifier = it.Modifier,
                         Glyph = it.Glyph,
+                        IdentificationReady = it.IdentificationReady,
                         AvailableUsesToId = it.AvailableUsesToId,
                         UsesLeftToId = it.UsesLeftToId,
                         Cell = it.Cell
@@ -498,6 +500,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     ActorId = hero.ActorId.Value,
                     ArmorAbility = hero.ArmorAbility,
                     Warrior = hero.Warrior,
+                    Trinkets = hero.Trinkets with { },
                     Wealth = hero.Wealth,
                     PendingPotion = hero.PendingPotion,
                     PendingScroll = hero.PendingScroll,
@@ -633,6 +636,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         Seal = item.Seal,
         Modifier = item.Modifier,
         Glyph = item.Glyph,
+        IdentificationReady = item.IdentificationReady,
         AvailableUsesToId = item.AvailableUsesToId,
         UsesLeftToId = item.UsesLeftToId
     };
@@ -642,6 +646,8 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         KindId = BuffRules.ToBuffKindId(buff.Kind),
         Remaining = buff.Remaining,
         PercentPerTick = buff.PercentPerTick,
+        SpareAllies = buff.SpareAllies,
+        VialRank = buff.VialRank,
         FlatPerTick = buff.FlatPerTick,
         PartialHeal = buff.PartialHeal,
         ArenaCells = buff.ArenaCells,

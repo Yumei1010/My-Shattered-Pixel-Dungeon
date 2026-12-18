@@ -20,6 +20,28 @@ public partial class DungeonPage
         return button;
     }
 
+    private void OpenShardPicker(ItemSnapshot shard)
+    {
+        if (_latestSnapshot?.Hero is not { } hero) return;
+        CancelAutoWalk();
+        var modal = SpdChromeWindow.Create("遗忘碎片", SpdIconType.Info, width: 620);
+        modal.Name = "ShardChoice";
+        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("选择已充分使用的未鉴定装备。鉴定不消耗回合。", 15, SpdUiAtlas.MutedGrey));
+        foreach (var target in EquipmentSlots(hero).OfType<ItemSnapshot>().Concat(hero.Backpack)
+                     .Where(i => !i.Identified && ItemCatalog.Get(i.DefinitionId).Upgradable))
+        {
+            var button = UtilityButton($"Identify{target.ItemId}", target.DisplayNameZh, out _);
+            button.Pressed += () =>
+            {
+                if (modal.IsQueuedForDeletion()) return;
+                modal.Close();
+                DispatchHeroIntent(HeroIntent.UseItem(shard.ItemId, target.ItemId));
+            };
+            modal.Body.AddChild(button);
+        }
+        AddChild(modal);
+    }
+
     private void OpenStylus(ItemSnapshot stylus)
     {
         if (_latestSnapshot?.Hero is not { } hero) return;

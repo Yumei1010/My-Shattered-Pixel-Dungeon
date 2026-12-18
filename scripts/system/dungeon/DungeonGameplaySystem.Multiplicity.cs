@@ -109,8 +109,7 @@ public sealed partial class DungeonGameplaySystem
                     arm.Definition, arm.EquipmentLevel, GhostEquipmentRules.Strength(rose!.Level)),
                 DamageFactor: EquipmentRules.DamageFactor(arm?.Augment ?? EquipmentAugment.None));
             var result = CombatRules.RollAttack(rng, attack,
-                new DefenseRoll(IgnoresEvasionFromLight(hero, enemy) ? 0 : enemy.DefenseSkill,
-                    enemy.DrMax, CombatMultiplier(enemy.Buffs)),
+                MobDefenseRoll(hero, enemy, IgnoresEvasionFromLight(hero, enemy) ? 0 : enemy.DefenseSkill),
                 defenseProc: raw => ArmorGlyphEffects.ApplyRootArmor(enemy, mirror ? (raw + 1) / 2 : raw, floor.Depth));
             if (result.Hit)
             {
@@ -168,7 +167,8 @@ public sealed partial class DungeonGameplaySystem
                     DrMin: image.Kind == MobKind.EarthGuardian ? image.Summon!.Level : 0);
         var result = CombatRules.RollAttack(rng,
             new AttackRoll(attacker.AttackSkill, attacker.DamageMin, attacker.DamageMax, CombatMultiplier(attacker.Buffs)),
-            IgnoresEvasionFromLight(hero, image) ? defense with { Evasion = 0 } : defense);
+            IgnoresEvasionFromLight(hero, image) ? defense with { Evasion = 0 }
+                : defense with { Multiplier = defense.Multiplier * EvasionFactor(hero) });
         if (result.Hit)
         {
             BuffRules.RemoveBuff(image.Buffs, BuffKind.Illuminated);

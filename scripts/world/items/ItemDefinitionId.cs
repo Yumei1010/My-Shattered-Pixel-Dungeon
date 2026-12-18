@@ -24,7 +24,9 @@ public enum ItemCategory
     Bomb = 19,
     Utility = 20,
     Artifact = 21,
-    ArtifactMaterial = 22
+    ArtifactMaterial = 22,
+    Trinket = 23,
+    Catalyst = 24
 }
 
 /// <summary>

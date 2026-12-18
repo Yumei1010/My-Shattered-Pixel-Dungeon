@@ -357,7 +357,7 @@ public sealed class HeroBelongingsState
         if (item.Definition.Category == ItemCategory.Ring)
         {
             if (item.Identified) MarkTypeIdentified(item.DefinitionId);
-            else if (item.UsesLeftToId <= 0) item.UsesLeftToId = WandAndRingRules.RingLevelsToIdentify;
+            else if (!item.IdentificationReady && item.UsesLeftToId <= 0) item.UsesLeftToId = WandAndRingRules.RingLevelsToIdentify;
         }
         if (item.Definition.Category != ItemCategory.Artifact && !item.Definition.Upgradable && IsTypeIdentified(item.DefinitionId))
             item.Identified = true;

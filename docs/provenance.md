@@ -260,3 +260,11 @@ Shattered Pixel Dungeon v4.0.3，提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f
 - [定义与成长](../scripts/world/items/ArtifactRules.cs)、[充能](../scripts/world/items/ArtifactRules.Charge.cs)和[动作](../scripts/system/dungeon/DungeonGameplaySystem.Artifacts.cs)依据 items/artifacts 下的 Artifact、AlchemistsToolkit、ChaliceOfBlood、CloakOfShadows、DriedRose（含 Petal）、EtherealChains、HolyTome、HornOfPlenty、MasterThievesArmband、SandalsOfNature、SkeletonKey、TalismanOfForesight、TimekeepersHourglass（含 sandBag）和 UnstableSpellbook。
 - 佩戴、经验、诅咒、延迟触发、施法、召唤及嬗变另对照 items/{Generator,KindofMisc}、items/scrolls/ScrollOfTransmutation、actors/{Char,hero/Hero,hero/HeroClass}、actors/buffs/{ArtifactRecharge,Regeneration,Invisibility,Hunger}、actors/hero/spells/{GuidingLight,HolyWeapon,HolyWard}、actors/mobs/{Mob,npcs/DirectableAlly}、levels/Level。逐件机制和适用范围见[开发记录](execution/P3-05-progress.md)。
 - [界面](../scripts/ui/spd/DungeonPage.Artifacts.cs)和[实体显示](../scripts/ui/spd/SpdDungeonCanvas.cs)对照 sprites/{ItemSpriteSheet,GhostSprite}，复用仓库已有的 assets/shattered/sprites/{items,ghost}.png。没有新增或替换素材。
+
+## P3-06 饰品
+
+Shattered Pixel Dungeon v4.0.3，提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，GPL-3.0-or-later。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham。以下路径相对 `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/`。
+
+- [定义与等级](../scripts/world/items/TrinketRules.cs)、[计时](../scripts/world/items/TrinketTimers.cs)及[结算](../scripts/system/dungeon/DungeonGameplaySystem.Trinkets.cs)对照 items/trinkets 下的 Trinket、TrinketCatalyst 和 [17 个具体类](research/item-catalog.md#饰品-trinket-17)。持有查询、战斗、消耗与鉴定另对照 actors/{Char,hero/Hero,hero/Belongings,hero/Talent}、actors/buffs/{Hunger,Regeneration,Healing}、actors/blobs/StenchGas、items/{Dewdrop,Waterskin,armor/Armor,weapon/Weapon,rings/Ring,wands/Wand,wands/CursedWand}。
+- [生成输入](../scripts/world/generation/FloorTrinkets.cs)和[附加奖励](../scripts/world/generation/SewerFloorGenerator.Trinkets.cs)对照 levels/{Level,RegularLevel,features/HighGrass,painters/RegularPainter,rooms/special/CrystalVaultRoom}、actors/mobs/{Mob,MobSpawner,Mimic,EbonyMimic,Albino,GnollExile,HermitCrab,Piranha}。
+- 裁片对照 sprites/{ItemSpriteSheet,AlbinoSprite,GnollExileSprite,HermitCrabSprite,PhantomPiranhaSprite,MimicSprite}，复用已有图集和 resource/localization/zhs/items.json 中的中文名称。未替换资源。抽样与行为差异见[逐项记录](execution/P3-06-progress.md)。

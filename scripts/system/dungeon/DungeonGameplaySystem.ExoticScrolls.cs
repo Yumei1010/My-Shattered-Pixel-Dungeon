@@ -75,14 +75,7 @@ public sealed partial class DungeonGameplaySystem
                     mob.AiState = MobAiState.Hunting;
                     mob.TargetCell = hero.Cell;
                 }
-                int visible = ShadowCaster.CastShadow(floor.Size, hero.Cell,
-                    TerrainRules.BuildLosBlockingMask(floor.GetCachedFlags()), 8).Count(b => b);
-                int limit = floor.IsBossFloor || visible < 30 ? 1 : visible >= 100 ? 3 : 2;
-                var distance = _pathfinder.BuildDistanceMap(floor.Size, hero.Cell,
-                    TerrainRules.BuildPassableMask(floor.GetCachedFlags(), allowAvoid: true), limit: limit);
-                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.ChallengeArena, 100);
-                BuffRules.GetBuff(hero.Buffs, BuffKind.ChallengeArena)!.ArenaCells =
-                    [.. Enumerable.Range(0, floor.Size.Length).Where(i => distance[i] <= limit && floor.Size.IsInteriorCell(i))];
+                BeginChallenge(floor, hero);
                 break;
             case ScrollPsionicBlast:
                 var targets = floor.Mobs.Values.Where(m => m.IsAlive && floor.Visibility.IsVisible(m.Cell)).ToArray();
@@ -157,11 +150,23 @@ public sealed partial class DungeonGameplaySystem
         return true;
     }
 
+    private void BeginChallenge(FloorRuntimeState floor, HeroState hero)
+    {
+        int visible = ShadowCaster.CastShadow(floor.Size, hero.Cell,
+            TerrainRules.BuildLosBlockingMask(floor.GetCachedFlags()), 8).Count(b => b);
+        int limit = floor.IsBossFloor || visible < 30 ? 1 : visible >= 100 ? 3 : 2;
+        var distance = _pathfinder.BuildDistanceMap(floor.Size, hero.Cell,
+            TerrainRules.BuildPassableMask(floor.GetCachedFlags(), allowAvoid: true), limit: limit);
+        BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.ChallengeArena, 100);
+        BuffRules.GetBuff(hero.Buffs, BuffKind.ChallengeArena)!.ArenaCells =
+            [.. Enumerable.Range(0, floor.Size.Length).Where(i => distance[i] <= limit && floor.Size.IsInteriorCell(i))];
+    }
+
     private static bool SpawnImages(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         ActorModel actors, SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback,
-        int count, int guardHp = 0)
+        int count, int guardHp = 0, int? center = null)
     {
-        var points = Neighbors(floor.Size, hero.Cell).Where(cell => FindAliveMobAt(floor, cell) == null
+        var points = Neighbors(floor.Size, center ?? hero.Cell).Where(cell => cell != hero.Cell && FindAliveMobAt(floor, cell) == null
             && (TerrainRules.GetBaseFlags(floor.Terrain[cell]) & TerrainFlags.Passable) != 0).ToList();
         if (points.Count == 0) return false;
         while (count-- > 0 && points.Count > 0)

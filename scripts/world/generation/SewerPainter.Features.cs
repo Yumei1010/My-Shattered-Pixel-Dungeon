@@ -69,7 +69,7 @@ public sealed partial class SewerPainter
         while (fish.Count < count)
         {
             // Piranha.random 在选格前决定变体，重选位置不重抽。
-            var kind = _random.NextFloat() < 1f / 50 ? RoomContentKind.PhantomPiranha : RoomContentKind.Piranha;
+            var kind = _random.NextFloat() < (1f / 50) * (1 + _options.Trinkets.Skull) ? RoomContentKind.PhantomPiranha : RoomContentKind.Piranha;
             GridPoint p;
             int attempts = 0;
             do

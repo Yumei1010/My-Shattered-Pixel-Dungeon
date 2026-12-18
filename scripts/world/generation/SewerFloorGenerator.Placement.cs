@@ -200,7 +200,7 @@ public static partial class SewerFloorGenerator
         var batch = new List<SewerEnemy>();
         while (batch.Count < count)
         {
-            foreach (var kind in Rotation(depth, rng))
+            foreach (var kind in Rotation(depth, rng, options.Trinkets.Skull))
             {
                 if (kind is SewerEnemy.Thief or SewerEnemy.Bandit) rng.NextInt(2);
                 rng.NextInt(6); // 无冠军挑战仍抽取
@@ -235,7 +235,7 @@ public static partial class SewerFloorGenerator
         return true;
     }
 
-    private static List<SewerEnemy> Rotation(int depth, IRandomStream rng)
+    private static List<SewerEnemy> Rotation(int depth, IRandomStream rng, int skull)
     {
         List<SewerEnemy> cards = depth switch
         {
@@ -246,7 +246,7 @@ public static partial class SewerFloorGenerator
         };
         if (depth == 4 && rng.NextFloat() < .025f) cards.Add(SewerEnemy.Thief);
         for (int i = 0; i < cards.Count; i++)
-            if (rng.NextFloat() < .02f)
+            if (rng.NextFloat() < .02f * (1 + skull))
                 cards[i] = cards[i] switch
                 {
                     SewerEnemy.Rat => SewerEnemy.Albino, SewerEnemy.Gnoll => SewerEnemy.GnollExile,

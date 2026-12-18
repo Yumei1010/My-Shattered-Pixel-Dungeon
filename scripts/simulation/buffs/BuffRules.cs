@@ -13,6 +13,7 @@
  * Licensed under GNU General Public License v3.0 or later (GPL-3.0-or-later).
  */
 
+using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.random;
 
 namespace MyShatteredPixelDungeon.scripts.simulation.buffs;
@@ -56,7 +57,7 @@ public static class BuffRules
     /// <summary>
     /// 推进 1 回合（TICK=1f）饥饿度：遵循 HUNGRY=300 / STARVING=450 与 partialDamage += maxHp/1000f (>1 扣血)。
     /// </summary>
-    public static HungerTickResult TickHungerOneTurn(HeroHungerState hunger, int maxHp)
+    public static HungerTickResult TickHungerOneTurn(HeroHungerState hunger, int maxHp, float rate = 1)
     {
         ArgumentNullException.ThrowIfNull(hunger);
         var wasHungry = hunger.Level >= HeroHungerState.HungryThreshold;
@@ -64,7 +65,7 @@ public static class BuffRules
 
         if (!wasStarving)
         {
-            hunger.Level += 1f;
+            hunger.Level += rate;
             if (hunger.Level >= HeroHungerState.StarvingThreshold)
             {
                 hunger.Level = HeroHungerState.StarvingThreshold;
@@ -75,7 +76,7 @@ public static class BuffRules
             return new HungerTickResult(StarvationDamage: 0, BecameHungry: becameHungry, BecameStarving: false);
         }
 
-        hunger.PartialDamage += maxHp / 1000f;
+        hunger.PartialDamage += maxHp / 1000f * rate;
         var dmg = 0;
         if (hunger.PartialDamage > 1f)
         {
@@ -203,8 +204,9 @@ public static class BuffRules
         List<ActorBuffState> buffs,
         int amount,
         float percentPerTick = PotionHealingPercentPerTick,
-        int flatPerTick = 0)
+        int flatPerTick = 0, int vialRank = 0)
     {
+        amount = (int)(amount * (1 + .125f * vialRank) + .5f);
         if (amount <= 0 || HasBuff(buffs, BuffKind.SheepLife))
             return;
         var existing = buffs.FirstOrDefault(b => b.Kind == BuffKind.Healing);
@@ -215,7 +217,7 @@ public static class BuffRules
                 Kind = BuffKind.Healing,
                 Remaining = amount,
                 PercentPerTick = percentPerTick,
-                FlatPerTick = flatPerTick
+                FlatPerTick = flatPerTick, VialRank = vialRank
             });
         }
         else
@@ -223,6 +225,7 @@ public static class BuffRules
             existing.Remaining = MathF.Max(existing.Remaining, amount);
             existing.PercentPerTick = MathF.Max(existing.PercentPerTick, percentPerTick);
             existing.FlatPerTick = Math.Max(existing.FlatPerTick, flatPerTick);
+            existing.VialRank = vialRank;
         }
     }
 
@@ -376,6 +379,7 @@ public static class BuffRules
 
                 var raw = (int)MathF.Round(left * buff.PercentPerTick) + buff.FlatPerTick;
                 var heal = Math.Clamp(raw, 1, left);
+                if (buff.VialRank > 0) heal = Math.Min(heal, TrinketRules.HealCap(buff.VialRank, maxHp));
                 buff.Remaining = left - heal;
                 return new BuffTickResult(BuffKind.Healing, 0, heal, false, buff.Remaining <= 0f);
             }

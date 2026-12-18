@@ -317,7 +317,9 @@ public sealed record MobSnapshot(
     int PumpedUp = 0,
     bool IsHiddenMimic = false,
     bool IsPassiveNpc = false,
-    int WardTier = 0)
+    int WardTier = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] MobVariant Variant = MobVariant.None,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Stealthy = false)
 {
     public bool Equals(MobSnapshot? other)
     {
@@ -336,7 +338,7 @@ public sealed record MobSnapshot(
                && PumpedUp == other.PumpedUp
                && IsHiddenMimic == other.IsHiddenMimic
                && IsPassiveNpc == other.IsPassiveNpc
-               && WardTier == other.WardTier
+               && WardTier == other.WardTier && Variant == other.Variant && Stealthy == other.Stealthy
                && (Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : Buffs.AsSpan())
                   .SequenceEqual(other.Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : other.Buffs.AsSpan());
     }
@@ -354,7 +356,8 @@ public sealed record GroundItemSnapshot(
     int Level,
     bool Identified,
     ItemSpriteRect SpriteRect = default,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsLit = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsLit = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Hidden = false);
 
 public sealed record DungeonViewSnapshot(
     RunId RunId,

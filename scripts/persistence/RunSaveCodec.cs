@@ -400,10 +400,12 @@ public static partial class RunSaveCodec
                     ? new WarriorState { Barrier = heroDto.Warrior.Barrier, Decay = heroDto.Warrior.Decay, ExternalBarrier = true }
                     : new WarriorState()))
             return FailValidation("Invalid warrior state.");
+        if (heroDto.Trinkets == null || !heroDto.Trinkets.Valid()) return FailValidation("Invalid trinket timers.");
         var heroState = new HeroState
         {
             ArmorAbility = heroDto.ArmorAbility,
             Warrior = heroDto.Warrior,
+            Trinkets = heroDto.Trinkets with { },
             Wealth = heroDto.Wealth,
             PendingPotion = heroDto.PendingPotion,
             PendingScroll = heroDto.PendingScroll,
@@ -662,6 +664,7 @@ public static partial class RunSaveCodec
                     || BuffRules.HasBuff(heroBuffs, BuffKind.PrismaticGuard)
                     || floorDto.Mobs.Count(m => m is { IsPrismatic: true }) > 1))
                     return FailValidation("Invalid prismatic guard identity.");
+                if (!MobState.VariantMatches(mobKind, mobDto.Variant)) return FailValidation("Invalid mob variant.");
                 if (mobKind == MobKind.MirrorImage && (!mobDto.IsPassiveNpc || mobDto.IsBoss || mobDto.IsHiddenMimic
                     || (mobDto.IsPrismatic ? mobDto.MaxHp is < 12 or > 85 : mobDto.MaxHp != 1) || mobDto.ExpReward != 0 || mobDto.LootItems is not { Count: 0 }))
                     return FailValidation($"Invalid mirror image {mobId}.");
@@ -755,7 +758,7 @@ public static partial class RunSaveCodec
                     IsBoss = mobDto.IsBoss,
                     PumpedUp = mobDto.PumpedUp,
                     SplitGeneration = mobDto.SplitGeneration,
-                    IsHiddenMimic = mobDto.IsHiddenMimic,
+                    Variant = mobDto.Variant, IsHiddenMimic = mobDto.IsHiddenMimic,
                     IsPrismatic = mobDto.IsPrismatic,
                     IsPassiveNpc = mobDto.IsPassiveNpc,
                     AiState = aiState,
@@ -819,6 +822,7 @@ public static partial class RunSaveCodec
                 || !RestoreGas(floorDto.Regrowth, floorState.Regrowth)
                 || !RestoreGas(floorDto.Freezing, floorState.Freezing)
                 || !RestoreGas(floorDto.StormCloud, floorState.StormCloud)
+                || !RestoreGas(floorDto.StenchGas, floorState.StenchGas)
                 || !RestoreGas(floorDto.ConfusionGas, floorState.ConfusionGas))
                 return FailValidation($"Invalid gas cell or volume on {floorId}.");
             if (floorDto.CorrosiveGasStrength is { } strength &&
@@ -868,6 +872,8 @@ public static partial class RunSaveCodec
                         || itemDto.Quantity != 1 || !size.IsInteriorCell(itemDto.Cell) || floorState.Terrain[itemDto.Cell] == TerrainType.Chasm))
                     return FailValidation($"Invalid bomb fuse for item {itemDto.ItemId}.");
                 if (itemDto.Quantity <= 0 || (!def.Stackable && itemDto.Quantity != 1) || itemDto.Level < 0 ||
+                    def.Category == ItemCategory.Trinket && itemDto.Level > TrinketRules.MaxLevel ||
+                    def.Category == ItemCategory.Catalyst && itemDto.Level != 0 ||
                     (def.Category == ItemCategory.SpiritBow && itemDto.Level != 0) || !size.ContainsCell(itemDto.Cell))
                     return FailValidation($"Ground item {itemDto.ItemId} has invalid quantity, level, or cell on {floorId}.");
                 if (!ClassArmorRules.Valid(def.Id, itemDto.ClassArmor))
@@ -881,7 +887,8 @@ public static partial class RunSaveCodec
                 var glyph = RestoreGlyph(itemDto.Glyph);
                 if (!itemDto.Bonuses.IsValid(def, itemDto.Level, itemDto.Modifier, glyph))
                     return FailValidation($"Invalid equipment bonuses on ground item {itemDto.ItemId}.");
-                if (!ValidIdentification(def, itemDto.AvailableUsesToId) || !ValidateSeal(def, itemDto.Level, itemDto.Seal, glyph, seenItemIds, ref maxItemId))
+                if (itemDto.IdentificationReady && (itemDto.Identified || itemDto.UsesLeftToId != 0 || !def.Upgradable)
+                    || !ValidIdentification(def, itemDto.AvailableUsesToId) || !ValidateSeal(def, itemDto.Level, itemDto.Seal, glyph, seenItemIds, ref maxItemId))
                     return FailValidation("Invalid ground armor or seal identity.");
                 if (!TryValidateMagicFields(def, itemDto.Level, itemDto.CurCharges, itemDto.MaxCharges, itemDto.PartialCharge, itemDto.UsesLeftToId,
                     itemDto.ImbuedWandId, itemDto.Regrowth, itemDto.Bonuses, itemDto.CurChargeKnown, out var magicErr))
@@ -898,7 +905,7 @@ public static partial class RunSaveCodec
                 (itemDto.Falling ? floorState.FallingItems : floorState.Items).Add(new GroundItemState
                 {
                     ItemId = itemDto.ItemId,
-                    FellThroughPit = itemDto.FellThroughPit,
+                    Hidden = itemDto.Hidden, FellThroughPit = itemDto.FellThroughPit,
                     FuseTurns = itemDto.FuseTurns, NoiseCountdown = itemDto.NoiseCountdown,
                     Kind = GroundItemState.InferGroundKind(itemDto.DefinitionId),
                     DefinitionId = itemDto.DefinitionId,
@@ -924,6 +931,7 @@ public static partial class RunSaveCodec
                     Bonuses = itemDto.Bonuses,
                     Seal = itemDto.Seal,
                     Glyph = glyph,
+                    IdentificationReady = itemDto.IdentificationReady,
                     AvailableUsesToId = RestoreIdentificationBudget(def, itemDto.UsesLeftToId, itemDto.AvailableUsesToId),
                     UsesLeftToId = itemDto.UsesLeftToId,
                     Cell = itemDto.Cell
@@ -951,7 +959,8 @@ public static partial class RunSaveCodec
             .OrderBy(f => f.Depth).ToArray();
         long rootSeed = Convert.ToInt64(randomState.RootSeedHex, 16);
         SewerGenerationState? prior = null;
-        foreach (var expected in SewerFloorGenerator.ReplayPlans(rootSeed, sewers.Length, new RuleRandomContext(rootSeed)))
+        foreach (var expected in SewerFloorGenerator.ReplayPlans(rootSeed, sewers.Length, new RuleRandomContext(rootSeed),
+                     sewers.Select(f => f.Generation!.Trinkets).ToArray()))
         {
             var saved = sewers[expected.Depth - 1];
             if (saved.Generation?.Matches(expected) != true)
@@ -959,7 +968,7 @@ public static partial class RunSaveCodec
             // Room identity comes from the immutable plan, never from mutable saved terrain.
             if (expected.Deck.PitNeededDepth == expected.Depth + 1 || prior?.Deck.PitNeededDepth == expected.Depth)
             {
-                var layout = SewerFloorGenerator.GenerateNext(rootSeed, expected.Depth, prior);
+                var layout = SewerFloorGenerator.GenerateNext(rootSeed, expected.Depth, prior, trinkets: expected.Trinkets);
                 if (layout.Size != saved.Size) return FailValidation($"Invalid room layout on {saved.FloorId}.");
                 saved.WeakFloor = layout.WeakFloor;
                 saved.PitRoom = layout.PitRoom;
@@ -967,6 +976,8 @@ public static partial class RunSaveCodec
             prior = expected;
         }
 
+        if (heroState.Trinkets.Pending is { } shot && !sewers.Any(f => f.Depth == shot.Depth && f.Size.IsInteriorCell(shot.Cell)))
+            return FailValidation("Invalid censer target.");
         if (currentFloorRuntime is null)
             return FailValidation($"CurrentFloor {currentFloorId} was not found in Floors list.");
         if (!currentFloorRuntime.Size.ContainsCell(heroState.Cell))
@@ -1499,7 +1510,8 @@ public static partial class RunSaveCodec
             error = $"Invalid quantity {dto.Quantity} for '{dto.DefinitionId}'.";
             return false;
         }
-        if (dto.Level < 0 || (!def.Upgradable && def.Category != ItemCategory.Artifact && dto.Level != 0))
+        if (dto.Level < 0 || (def.Category == ItemCategory.Trinket ? dto.Level > TrinketRules.MaxLevel :
+            !def.Upgradable && def.Category != ItemCategory.Artifact && dto.Level != 0))
         {
             error = $"Invalid level {dto.Level} for '{dto.DefinitionId}'.";
             return false;
@@ -1530,7 +1542,8 @@ public static partial class RunSaveCodec
             error = $"Invalid equipment bonuses on item {dto.ItemId}.";
             return false;
         }
-        if (!ValidIdentification(def, dto.AvailableUsesToId) || !ValidateSeal(def, dto.Level, dto.Seal, glyph, seenItemIds, ref maxItemId))
+        if (dto.IdentificationReady && (dto.Identified || dto.UsesLeftToId != 0 || !def.Upgradable)
+            || !ValidIdentification(def, dto.AvailableUsesToId) || !ValidateSeal(def, dto.Level, dto.Seal, glyph, seenItemIds, ref maxItemId))
         {
             error = "Invalid armor or seal identity.";
             return false;
@@ -1575,6 +1588,7 @@ public static partial class RunSaveCodec
             Bonuses = dto.Bonuses,
             Seal = dto.Seal,
             Glyph = glyph,
+            IdentificationReady = dto.IdentificationReady,
             AvailableUsesToId = RestoreIdentificationBudget(def, dto.UsesLeftToId, dto.AvailableUsesToId),
             UsesLeftToId = dto.UsesLeftToId
         };
@@ -1594,7 +1608,8 @@ public static partial class RunSaveCodec
             error = $"Unknown buff kind '{dto.KindId}'.";
             return false;
         }
-        if (!float.IsFinite(dto.PartialHeal) || dto.PartialHeal is < 0 or > 1
+        if (dto.SpareAllies && kind != BuffKind.GravityChaos || dto.VialRank is < 0 or > 4 || dto.VialRank != 0 && (kind != BuffKind.Healing || onMob)
+            || !float.IsFinite(dto.PartialHeal) || dto.PartialHeal is < 0 or > 1
             || kind != BuffKind.Sungrass && dto.PartialHeal != 0
             || (kind == BuffKind.ChallengeArena) != (dto.ArenaCells != null)
             || kind != BuffKind.TimeBubble && dto.DelayedPresses != null
@@ -1704,6 +1719,8 @@ public static partial class RunSaveCodec
             Kind = kind,
             Remaining = dto.Remaining,
             PercentPerTick = dto.PercentPerTick,
+            SpareAllies = dto.SpareAllies,
+            VialRank = dto.VialRank,
             FlatPerTick = dto.FlatPerTick,
             PartialHeal = dto.PartialHeal,
             ArenaCells = dto.ArenaCells,

@@ -109,6 +109,7 @@ public sealed partial class DungeonGameplaySystem
         if (thrown.DefinitionId == ItemDefinitionId.RingMight)
             hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
 
+        if (isMissile && !thrown.Identified && hero.Belongings.Rank(ItemDefinitionId.ShardOfOblivion) > 0) hero.Trinkets.Thrown = 50;
         var parentStack = isStackedThrow ? sourceStack : null;
         var def = thrown.Definition;
         var wear = isMissile ? EquipmentRules.MissileWear(def, thrown.EquipmentLevel, hero.Belongings, holstered,
@@ -394,7 +395,7 @@ public sealed partial class DungeonGameplaySystem
 
         var outcome = CombatRules.RollAttack(rng,
             attack with { Surprise = isSurprise, Invisible = wasInvisible },
-            new DefenseRoll(effectiveMobDef, targetMob.DrMax, CombatMultiplier(targetMob.Buffs)),
+            MobDefenseRoll(hero, targetMob, effectiveMobDef),
             defenseProc: damage => ArmorGlyphEffects.ApplyRootArmor(targetMob, damage, dungeon.CurrentDepth),
             attackProc: OnMissileHit);
 
@@ -521,7 +522,7 @@ public sealed partial class DungeonGameplaySystem
                        * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings);
         accuracy *= WeaponEffects.Accuracy(hero, missile);
         var attack = new AttackRoll(Math.Max(1, MathF.Floor(hero.AttackSkill * accuracy + 0.5f)), min, max,
-            CombatMultiplier(hero.Buffs), Hero: true, SurpriseFloor: def.SurpriseDamageFloorRatio,
+            CombatMultiplier(hero.Buffs), Hero: true, CloverRank: hero.Belongings.Rank(ItemDefinitionId.ThirteenLeafClover), SurpriseFloor: def.SurpriseDamageFloorRatio,
             ExcessStrength: EquipmentRules.ComputeMissileExcessStrBonusMax(def, baseLevel, hero.EffectiveStrength),
             DamageFactor: EquipmentRules.DamageFactor(missile.Augment) * WeaknessFactor(hero),
             Force: WandAndRingRules.ComputeForceArmedBonusRange(hero.Belongings, def.Tier));

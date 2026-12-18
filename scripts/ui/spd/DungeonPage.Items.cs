@@ -161,6 +161,8 @@ public partial class DungeonPage
             yield return new("Zap", "施放", () => EnterWandAimingMode(item), true);
         else if (item.Category == ItemCategory.Bomb && item.DefinitionId != ItemDefinitionId.DoubleBomb)
             yield return new("LightThrow", "点燃投掷", () => EnterAimingMode(item, HeroIntentKind.LightThrow), true);
+        else if (item.DefinitionId == ItemDefinitionId.ShardOfOblivion)
+            yield return new("Identify", "鉴定", () => OpenShardPicker(item));
         else if (item.DefinitionId == ItemDefinitionId.Stylus)
             yield return new("Inscribe", "刻印", () => OpenStylus(item), true);
         else if (item.DefinitionId == ItemDefinitionId.Ankh)

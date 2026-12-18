@@ -90,11 +90,17 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 var profile = HeroClassProfiles.GetOrDefault(heroClassId);
                 var belongings = new HeroBelongingsState();
                 int firstFloorItemId = prepareLoadout?.Invoke(belongings) ?? 1;
-                var data = SewerFloorGenerator.GenerateFirst(randomModel.RootSeed!.Value, belongings.Identification, profile.Id);
+                var data = SewerFloorGenerator.GenerateFirst(randomModel.RootSeed!.Value, belongings.Identification,
+                    profile.Id, FloorTrinkets.Capture(belongings));
+                // 触媒追加在开局装备之后分配 ID，避免已有快捷槽和开发重放的实例编号整体偏移。
+                var catalyst = data.GroundItems.FirstOrDefault(s => s.DefinitionId == ItemDefinitionId.TrinketCatalyst);
+                if (catalyst.Quantity > 0) data = data with { GroundItems = data.GroundItems.Remove(catalyst) };
                 var (floor, nextStarterItemId, nextActorId) = BuildFloorRuntimeState(
                     data, simModel.Now, firstFloorItemId, actorModel.NextActorIdValue);
                 if (prepareLoadout is null)
                     belongings.InitializeStarterEquipment(profile.Id, () => checked(nextStarterItemId++), options);
+                if (catalyst.Quantity > 0)
+                    floor.Items.Add(GroundItemState.FromItemInstance(catalyst.CreateInstance(nextStarterItemId), catalyst.Cell));
                 var hero = new HeroState
                 {
                     ActorId = ActorId.Create(nextActorId),
@@ -787,8 +793,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             floor.SetTerrain(targetCell, TerrainType.FurrowedGrass);
             ArmorGlyphEffects.Trample(hero);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.GrassTrampled, targetCell, targetCell));
-            if (hero.Belongings.Artifact(ItemDefinitionId.SandalsOfNature) is { } sandals)
-                TrampleWithSandals(runId, dungeon, floor, hero, sandals, targetCell, rng);
+            var sandals = hero.Belongings.Artifact(ItemDefinitionId.SandalsOfNature);
+            if (sandals != null || hero.Belongings.Rank(ItemDefinitionId.PetrifiedSeed) > 0)
+                RollGrassLoot(runId, dungeon, floor, hero, sandals, targetCell, rng);
             else if (rng.NextInt(5) == 0)
             {
                 AddToGroundHeap(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
@@ -858,6 +865,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         BuffRules.IsParalyzed(mob.Buffs) || canWield && IgnoresEvasionFromLight(hero, mob) ? 0 :
         mob.IsEnraged ? (int)(mob.DefenseSkill * 1.5f) : mob.DefenseSkill;
 
+    private static DefenseRoll MobDefenseRoll(HeroState hero, MobState mob, float defense) =>
+        new(defense, mob.DrMax, CombatMultiplier(mob.Buffs) * EvasionFactor(hero),
+            FlatReduction: mob.Variant == MobVariant.HermitCrab ? 2 : 0);
+
+    private static float EvasionFactor(HeroState hero) => 1 + .125f * hero.Belongings.Rank(ItemDefinitionId.FerretTuft);
+
     private static float CombatMultiplier(List<ActorBuffState> buffs) =>
         (BuffRules.HasBuff(buffs, BuffKind.Bless) ? 1.25f : 1f) *
         (BuffRules.HasBuff(buffs, BuffKind.Hex) ? .8f : 1f);
@@ -889,12 +902,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         var outcome = CombatRules.RollAttack(rng,
             new AttackRoll(effectiveAtk, hero.WeaponMin, hero.WeaponMax, CombatMultiplier(hero.Buffs),
-                Hero: true, Surprise: isSurprise, Invisible: wasInvisible,
+                Hero: true, CloverRank: hero.Belongings.Rank(ItemDefinitionId.ThirteenLeafClover), Surprise: isSurprise, Invisible: wasInvisible,
                 ExcessStrength: excessStrMax, SurpriseFloor: surpriseFloor,
                 DamageFactor: EquipmentRules.DamageFactor(weapon?.Augment ?? EquipmentAugment.None) * WeaknessFactor(hero),
                 Force: weaponDef == null ? default : WandAndRingRules.ComputeForceArmedBonusRange(hero.Belongings, weaponDef.Tier),
                 ForceFactor: EquipmentRules.DamageFactor(weapon?.Augment ?? EquipmentAugment.None)),
-            new DefenseRoll(effectiveMobDef, mob.DrMax, CombatMultiplier(mob.Buffs)),
+            MobDefenseRoll(hero, mob, effectiveMobDef),
             defenseProc: damage => ArmorGlyphEffects.ApplyRootArmor(mob, damage, dungeon.CurrentDepth),
             attackProc: damage => WarriorRules.Attack(hero, damage));
 
@@ -1165,18 +1178,22 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (mob.Kind is MobKind.Wraith or MobKind.Rat)
             return;
 
-        var wealthMult = WandAndRingRules.ComputeWealthDropMultiplier(hero.Belongings);
+        var wealth = WandAndRingRules.ComputeWealthDropMultiplier(hero.Belongings);
+        var wealthMult = wealth + ShardBonus(hero);
 
         // 苍蝇群按代数衰减概率掉落治疗药水（1 / (6 * (generation + 1))）
         if (mob.Kind == MobKind.Swarm && rng.NextFloat() < wealthMult / (6f * (mob.SplitGeneration + 1)))
         {
+            int crystals = hero.Belongings.Rank(ItemDefinitionId.ExoticCrystals);
+            var potion = crystals > 0 && rng.NextFloat() < crystals * .2f
+                ? PotionRules.Counterpart(ItemDefinitionId.PotionHealing) : ItemDefinitionId.PotionHealing;
             floor.Items.Add(new GroundItemState
             {
                 ItemId = dungeon.AllocateItemId(runId),
-                Kind = GroundItemKind.HealingPotion,
-                DefinitionId = ItemDefinitionId.PotionHealing,
+                Kind = GroundItemState.InferGroundKind(potion),
+                DefinitionId = potion,
                 Quantity = 1,
-                Identified = hero.Belongings.IsTypeIdentified(ItemDefinitionId.PotionHealing),
+                Identified = hero.Belongings.IsTypeIdentified(potion),
                 Cell = mob.Cell
             });
         }
@@ -1198,7 +1215,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         // 概率掉落金币（受财富之戒倍率影响）
         if (mob.Kind == MobKind.Gnoll || rng.NextFloat() < MathF.Min(0.95f, wealthMult / 3f))
         {
-            var goldAmt = (int)MathF.Round((rng.NextInt(5, 16) + floor.Depth * 3) * MathF.Max(1f, MathF.Sqrt(wealthMult)));
+            var goldAmt = (int)MathF.Round((rng.NextInt(5, 16) + floor.Depth * 3) * MathF.Max(1f, MathF.Sqrt(wealth)));
             floor.Items.Add(new GroundItemState
             {
                 ItemId = dungeon.AllocateItemId(runId),
@@ -1313,8 +1330,17 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "水袋目前是空的。");
                 hero.JustMovedThroughDoor = false;
                 int usedDrops = ConsumableRules.DropsNeeded(hero.Hp, hero.MaxHp, hero.DewCharges);
+                int vial = hero.Belongings.Rank(ItemDefinitionId.VialOfBlood);
+                if (vial > 0 && usedDrops > 1)
+                    usedDrops = Math.Clamp((int)MathF.Ceiling((hero.MaxHp - hero.Hp) * 20f / hero.MaxHp / (1 + .125f * vial) - .01f), 1, hero.DewCharges);
                 int dewHeal = ConsumableRules.DewHealing(hero.Hp, hero.MaxHp, usedDrops);
                 hero.DewCharges -= usedDrops;
+                if (vial > 0 && usedDrops > 1)
+                {
+                    BuffRules.ApplyHealing(hero.Buffs, dewHeal, 0, TrinketRules.HealCap(vial, hero.MaxHp), vial);
+                    dungeon.AppendLog(runId, "你饮下水袋中的露珠，凝血试管将逐步恢复生命。");
+                    return (true, 1f, false, null, null);
+                }
                 hero.Hp += dewHeal;
                 dungeon.AppendLog(runId, $"你饮下水袋中的露珠，恢复了 _{dewHeal}_ 点生命。");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, hero.Cell, hero.Cell, dewHeal, $"+{dewHeal} HP"));
@@ -1385,7 +1411,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         hero.JustMovedThroughDoor = false;
         WarriorRules.Identify(hero, equipped, false);
-        if (equipped.Definition.Category == ItemCategory.Ring && hero.Warrior.TransformedRank("thiefs_intuition") is > 0 and var intuition)
+        if (equipped.Definition.Category == ItemCategory.Ring && hero.Belongings.Rank(ItemDefinitionId.ShardOfOblivion) == 0
+            && hero.Warrior.TransformedRank("thiefs_intuition") is > 0 and var intuition)
         {
             hero.Belongings.MarkTypeIdentified(equipped.DefinitionId);
             if (intuition == 2)
@@ -1451,6 +1478,22 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var item = hero.Belongings.FindInBackpack(itemId);
         if (item is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中找不到指定物品。");
+
+        if (item.DefinitionId == ItemDefinitionId.ShardOfOblivion)
+        {
+            var target = hero.Belongings.FindOwnedAnywhere(targetItemId);
+            bool intuition = target != null && (target == hero.EquippedRing1 || target == hero.EquippedRing2)
+                && hero.Warrior.TransformedRank("thiefs_intuition") == 2;
+            if (target is not { Identified: false, Definition.Upgradable: true } ||
+                !target.IdentificationReady && !intuition)
+                return (false, 0, false, RunReasonCodes.InvalidTarget, "还没有充分掌握这件装备。");
+            target.Identified = target.CursedKnown = target.CurChargeKnown = true;
+            target.UsesLeftToId = target.AvailableUsesToId = 0;
+            if (target.Definition.UsesAppearanceTable) hero.Belongings.MarkTypeIdentified(target.DefinitionId);
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, target.Level, "已鉴定"));
+            dungeon.TouchMutation(runId);
+            return (true, 0, false, null, null);
+        }
 
         if (item.Definition.Category == ItemCategory.Potion)
         {
@@ -1560,7 +1603,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (creating)
         {
             var previous = targetDepth > 1 && dungeon.TryGetFloor(targetDepth - 1, out var prior) ? prior.Generation : null;
-            var data = SewerFloorGenerator.GenerateNext(randomModel.RootSeed!.Value, targetDepth, previous);
+            var data = SewerFloorGenerator.GenerateNext(randomModel.RootSeed!.Value, targetDepth, previous,
+                trinkets: FloorTrinkets.Capture(dungeon.Hero!.Belongings));
             (targetFloor, nextItemId, _) = BuildFloorRuntimeState(data, simulation.Now, nextItemId, actors.NextActorIdValue);
         }
 
@@ -1841,6 +1885,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 throw new InvalidOperationException("Buff clock did not advance.");
 
             if (BuffRules.HasBuff(hero.Buffs, BuffKind.Foresight)) RevealNearby(floor, hero.Cell);
+            TickTrinkets(runId, dungeon, floor, hero, actors, simulation, rng);
             TickGases(runId, dungeon, floor, hero, actors, rng, feedback);
             if (!hero.IsAlive) break;
 
@@ -1849,7 +1894,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             {
                 var healingBuff = hero.Buffs[index++];
                 if (healingBuff.Kind != BuffKind.Healing) continue;
-                var hRes = BuffRules.TickBuffOneTurn(healingBuff, floor.Depth, onWater: false, rng);
+                var hRes = BuffRules.TickBuffOneTurn(healingBuff, floor.Depth, onWater: false, rng, maxHp: hero.MaxHp);
                 if (hRes.Healed > 0 && hero.Hp < hero.MaxHp)
                 {
                     var applied = Math.Min(hero.MaxHp - hero.Hp, hRes.Healed);
@@ -1863,7 +1908,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             // 自然生命回复（饿晕状态下停止回复）
             if (!floor.IsLocked) WeaponModifierRules.RepairCrystals(hero.Belongings);
             var regen = BuffRules.TickNaturalRegenOneTurn(hero.Hunger, hero.Hp, hero.MaxHp,
-                ArtifactRules.RegenerationDelay(hero.Belongings, hero.MagicImmune));
+                ArtifactRules.RegenerationDelay(hero.Belongings, hero.MagicImmune) /
+                TrinketRules.RegenFactor(hero.Belongings.Rank(ItemDefinitionId.SaltCube)));
             if (regen > 0)
                 hero.Hp += regen;
 
@@ -1878,7 +1924,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (!floor.IsLocked && !hero.InStasis && !BuffRules.HasBuff(hero.Buffs, BuffKind.WellFed)
                 && !BuffRules.HasBuff(hero.Buffs, BuffKind.ChallengeArena))
             {
-                var hungerRes = BuffRules.TickHungerOneTurn(hero.Hunger, hero.MaxHp);
+                var hungerRes = BuffRules.TickHungerOneTurn(hero.Hunger, hero.MaxHp,
+                    1 / (1 + .25f * hero.Belongings.Rank(ItemDefinitionId.SaltCube)));
                 ApplyHungerTickOutcome(runId, dungeon, hero, hungerRes, feedback);
                 if (!hero.IsAlive)
                     break;
@@ -2491,7 +2538,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var effectiveHeroDef = Math.Max(1, MathF.Floor(hero.DefenseSkill * evasionMult + evasionBonus + 0.5f));
         var armorDrPenalty = EquipmentRules.ComputeArmorDrPenalty(armorDef, armorLvl, hero.EffectiveStrength);
 
-        return new DefenseRoll(effectiveHeroDef, hero.ArmorDrMax, CombatMultiplier(hero.Buffs),
+        return new DefenseRoll(effectiveHeroDef, hero.ArmorDrMax, CombatMultiplier(hero.Buffs) * EvasionFactor(hero),
                 DrMin: hero.ArmorDrMin, ArmorPenalty: armorDrPenalty,
                 WeaponDr: weaponDefBonus, WeaponPenalty: 2 * weaponEnc, Guard: WarriorRules.Guard(hero),
                 HasArmor: armorDef != null, Barkskin: Math.Max(
@@ -2556,6 +2603,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Frost);
 
         WarriorRules.Identify(hero, hero.EquippedArmor, true);
+        if (mob.Variant == MobVariant.Albino && finalDamage > 0 && rng.NextInt(2) == 0)
+            BuffRules.SetBleeding(hero.Buffs, rng.NormalFloat(2, 3));
         finalDamage = WarriorRules.Absorb(hero, finalDamage);
         hero.Hp = Math.Max(0, hero.Hp - finalDamage);
         dungeon.AppendLog(runId, isPumpedSlam
@@ -2662,6 +2711,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             var item = floor.Items[i];
             if (item.Cell != cell)
                 continue;
+            item.Hidden = false;
 
             if (HeroKeyRingState.TryFromDefinitionId(item.DefinitionId, out var keyKind))
             {
@@ -2723,7 +2773,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     }
                     if (hero.Belongings.TryCollect(instance))
                     {
-                        if (instance.Definition.Category == ItemCategory.Ring && hero.Warrior.TransformedRank("thiefs_intuition") == 2)
+                        if (instance.Definition.Category == ItemCategory.Ring && hero.Belongings.Rank(ItemDefinitionId.ShardOfOblivion) == 0
+                            && hero.Warrior.TransformedRank("thiefs_intuition") == 2)
                             hero.Belongings.MarkTypeIdentified(instance.DefinitionId);
                         if (item.DefinitionId == ItemDefinitionId.ShatteredPot) MoveBees(floor, cell, -1, item.Quantity);
                         var label = instance.FormatDisplayNameZh(hero.Belongings.Identification);
@@ -2818,6 +2869,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             var actorId = ActorId.Create(checked(nextActorId++));
             var mob = MobState.Create(actorId, mobSpec.Kind, mobSpec.Cell, mobSpec.DepthScale > 0 ? mobSpec.DepthScale : depth);
+            mob.InitializeVariant(mobSpec.Variant);
             mob.IsHiddenMimic = mobSpec.HiddenMimic;
             mob.IsPassiveNpc = mobSpec.IsPassiveNpc || mob.IsPassiveNpc;
             mob.NextBuffTickTime = initialBuffTick;
@@ -2832,7 +2884,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         foreach (var itemSpec in data.GroundItems)
         {
             var inst = itemSpec.CreateInstance(AllocFloorItemId());
-            state.Items.Add(GroundItemState.FromItemInstance(inst, itemSpec.Cell));
+            var ground = GroundItemState.FromItemInstance(inst, itemSpec.Cell);
+            ground.Hidden = itemSpec.Hidden;
+            state.Items.Add(ground);
         }
 
         return (state, nextItemId, nextActorId);
@@ -2874,6 +2928,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var flags = TerrainRules.BuildFlagMap(floor.Size, floor.Terrain);
         var losBlocking = TerrainRules.BuildLosBlockingMask(flags);
         var viewDist = floor.Generation?.Feeling == SewerFeeling.Dark ? 5 : CombatRules.DefaultHeroViewDistance;
+        viewDist = (int)(viewDist * (1 - .125f * hero.Belongings.Rank(ItemDefinitionId.EyeOfNewt)));
         if (BuffRules.HasBuff(hero.Buffs, BuffKind.Light)) viewDist = Math.Max(6, viewDist);
         if (BuffRules.HasBuff(hero.Buffs, BuffKind.Blindness)) viewDist = 1;
         var view = magicalSight ? ShadowCaster.CastShadow(floor.Size, cell, new bool[floor.Size.Length], 12)

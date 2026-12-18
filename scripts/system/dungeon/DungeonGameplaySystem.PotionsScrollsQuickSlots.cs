@@ -110,6 +110,11 @@ public sealed partial class DungeonGameplaySystem
             if (ring.UsesLeftToId <= 0f)
             {
                 ring.UsesLeftToId = 0f;
+                if (hero.Belongings.Rank(ItemDefinitionId.ShardOfOblivion) > 0)
+                {
+                    ring.IdentificationReady = true;
+                    return;
+                }
                 ring.Identified = true;
                 ring.CursedKnown = true;
                 hero.Belongings.MarkTypeIdentified(ring.DefinitionId);
@@ -185,7 +190,7 @@ public sealed partial class DungeonGameplaySystem
             {
                 var cured = BuffRules.CureByHealingPotion(hero.Buffs);
                 var healTotal = BuffRules.ComputePotionHealingTotal(hero.MaxHp);
-                BuffRules.ApplyHealing(hero.Buffs, healTotal, BuffRules.PotionHealingPercentPerTick, 0);
+                BuffRules.ApplyHealing(hero.Buffs, healTotal, vialRank: hero.Belongings.Rank(ItemDefinitionId.VialOfBlood));
                 var cureNote = cured > 0 ? "清除了异常状态，" : string.Empty;
                 dungeon.AppendLog(runId, $"{cureNote}生命开始迅速恢复（总计约 _{healTotal}_ 点）！");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, healTotal, "持续治疗"));

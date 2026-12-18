@@ -65,6 +65,7 @@ public sealed class EquipmentGenerator
         }
     }
 
+    internal int ParchmentRank { get; set; }
     private readonly TierDeck[] _weapons;
     private readonly TierDeck[] _missiles;
 
@@ -101,14 +102,14 @@ public sealed class EquipmentGenerator
         int level = rng.NextInt(4) == 0 ? rng.NextInt(5) == 0 ? 2 : 1 : 0;
         var effects = new JavaRandomStream(rng.NextLong());
         float roll = effects.NextFloat();
-        var result = new EquipmentRoll(id, level, roll < 0.3f);
+        var result = new EquipmentRoll(id, level, roll < 0.3f * TrinketRules.CurseFactor(ParchmentRank));
         if (category == ItemCategory.Armor)
         {
             var glyph = result.Cursed ? ArmorGlyphRules.RollCurse(effects)
-                : roll >= 0.85f ? ArmorGlyphRules.RollInscription(effects, null) : null;
+                : roll >= 1f - .15f * TrinketRules.EnchantFactor(ParchmentRank) ? ArmorGlyphRules.RollInscription(effects, null) : null;
             return result with { Glyph = glyph };
         }
-        return result.Cursed || roll >= 0.9f
+        return result.Cursed || roll >= 1f - .1f * TrinketRules.EnchantFactor(ParchmentRank)
             ? result with { Modifier = WeaponModifierRules.Roll(effects, null, result.Cursed) }
             : result;
     }

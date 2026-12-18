@@ -646,6 +646,7 @@ public sealed partial class SpdDungeonCanvas : Control
 
             var vis = snap.Visible[item.Cell];
             var tint = vis ? Colors.White : FogMemoryModulate;
+            if (item.Hidden) tint.A *= .15f;
             var (src, w, h) = GetGroundItemRect(item);
             var drawW = w * (_tileZoom * 0.78f);
             var drawH = h * (_tileZoom * 0.78f);
@@ -925,7 +926,7 @@ public sealed partial class SpdDungeonCanvas : Control
             if (mob.IsHiddenMimic)
             {
                 ReadOnlySpan<int> mimicHide = [1, 1, 1, 1, 1, 2];
-                frameIdx = mimicHide[((int)(_animClock * 1.2f)) % mimicHide.Length];
+                frameIdx = mob.Stealthy ? 0 : mimicHide[((int)(_animClock * 1.2f)) % mimicHide.Length];
             }
             else
             {
@@ -986,7 +987,14 @@ public sealed partial class SpdDungeonCanvas : Control
                 2 => (10, 11, 12), 3 => (22, 15, 16), 4 => (38, 6, 13),
                 5 => (45, 6, 15), 6 => (52, 8, 15), _ => (0, 9, 10)
             };
-        var src = new Rect2(x, mob.Kind == MobKind.GoldenMimic ? 16 : 0, fw, fh);
+        if (mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic) return;
+        int row = mob.Variant switch
+        {
+            MobVariant.CrystalMimic => 2, MobVariant.EbonyMimic => 3,
+            MobVariant.Albino or MobVariant.GnollExile or MobVariant.HermitCrab or MobVariant.PhantomPiranha => 1,
+            _ => mob.Kind == MobKind.GoldenMimic ? 1 : 0
+        };
+        var src = new Rect2(x, row * fh, fw, fh);
         var scaleBoost = mob.Kind == MobKind.Goo && mob.PumpedUp > 0
             ? 1.0f + 0.08f * mob.PumpedUp + 0.05f * MathF.Sin(_animClock * 16f)
             : 1.0f;

@@ -75,17 +75,19 @@ public sealed partial class DungeonGameplaySystem
         }
     }
 
-    private static void TrampleWithSandals(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
-        ItemInstance sandals, int cell, IRandomStream rng)
+    private static void RollGrassLoot(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        ItemInstance? sandals, int cell, IRandomStream rng)
     {
-        if (sandals.Cursed) return;
-        int level = sandals.Level + 1;
-        if (!hero.MagicImmune)
+        if (sandals?.Cursed == true) return;
+        int level = sandals?.Level + 1 ?? 0;
+        int rank = hero.Belongings.Rank(PetrifiedSeed);
+        if (sandals != null && !hero.MagicImmune)
             ArtifactRules.Trample(sandals, WandAndRingRules.ComputeEnergyRechargeMultiplier(hero.Belongings));
-        if (rng.NextFloat() < 1 / (25f - level * 4))
+        if (rng.NextFloat() < 1 / (25f - level * 4) * (1 + .25f * Math.Max(0, rank - 1) / 3))
             AddToGroundHeap(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
-                SeedRules.RollStandard(rng), 1, 0, true, false), cell);
-        if (rng.NextFloat() < 1 / (6f - level / 2f))
+                rank > 0 && rng.NextFloat() < TrinketRules.StoneChance(rank)
+                    ? RunestoneRules.RollDefault(rng) : SeedRules.RollStandard(rng), 1, 0, true, false), cell);
+        if (rng.NextFloat() < 1 / (6f - level / 2f) * (floor.Generation?.Feeling == SewerFeeling.Grass ? .5f : 1f))
             AddToGroundHeap(floor, ItemInstance.Create(dungeon.AllocateItemId(runId), Dewdrop, 1, 0, true, false), cell);
     }
 

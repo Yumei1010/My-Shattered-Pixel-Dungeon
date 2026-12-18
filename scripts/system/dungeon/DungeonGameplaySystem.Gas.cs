@@ -71,7 +71,7 @@ public sealed partial class DungeonGameplaySystem
     {
         var open = floor.GetCachedFlags().ToArray().Select(f => (f & TerrainFlags.Solid) == 0).ToArray();
         var distance = _pathfinder.BuildDistanceMap(floor.Size, hitCell, open, limit: 3);
-        foreach (var field in new[] { floor.ToxicGas, floor.ParalyticGas, floor.ConfusionGas,
+        foreach (var field in new[] { floor.ToxicGas, floor.ParalyticGas, floor.ConfusionGas, floor.StenchGas,
                      floor.CorrosiveGas, floor.SmokeScreen, floor.StormCloud, floor.LiquidFire, floor.Freezing, floor.Regrowth })
             foreach (var cell in field.Keys.Where(c => distance[c] <= 3).ToArray())
                 field.Remove(cell);
@@ -88,6 +88,7 @@ public sealed partial class DungeonGameplaySystem
             if (!hero.IsAlive) return;
         }
         if (floor.ConfusionGas.Count != 0) Expose(floor.ConfusionGas, BuffKind.Vertigo, 2);
+        if (floor.StenchGas.Count != 0) Expose(floor.StenchGas, BuffKind.Paralysis, BuffRules.ParalysisDuration / 5);
         if (floor.ParalyticGas.Count != 0) Expose(floor.ParalyticGas, BuffKind.Paralysis, BuffRules.ParalysisDuration);
 
         if (floor.Regrowth.Count != 0) TickRegrowth(floor, hero);

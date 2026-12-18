@@ -18,11 +18,11 @@ public readonly record struct CombatAttackOutcome(bool Hit, bool Surprise, int D
 public readonly record struct AttackRoll(float Accuracy, int Min, int Max,
     float Multiplier = 1, bool Hero = false, bool Surprise = false, bool Invisible = false,
     int ExcessStrength = 0, float SurpriseFloor = 0f, float DamageFactor = 1f,
-    (int Min, int Max) Force = default, float ForceFactor = 1f);
+    (int Min, int Max) Force = default, float ForceFactor = 1f, int CloverRank = 0);
 
 public readonly record struct DefenseRoll(float Evasion, int DrMax,
     float Multiplier = 1, int DrMin = 0, int ArmorPenalty = 0,
-    int? WeaponDr = null, int WeaponPenalty = 0, int Guard = 0, bool HasArmor = false, int Barkskin = 0);
+    int? WeaponDr = null, int WeaponPenalty = 0, int Guard = 0, bool HasArmor = false, int Barkskin = 0, int FlatReduction = 0);
 
 /// <summary>
 /// 原版命中/闪避/突袭/额外力量加成/护甲减伤与超重惩罚/升级经验曲线纯规则函数（无 Godot 依赖）。
@@ -63,7 +63,7 @@ public static class CombatRules
 
         if (defense.Guard > 0) dr += rng.NormalIntRange(defense.Guard, 2 * defense.Guard);
 
-        return dr;
+        return dr + defense.FlatReduction;
     }
 
     public static CombatAttackOutcome RollAttack(IRandomStream rng, AttackRoll attack, DefenseRoll defense,
@@ -80,7 +80,8 @@ public static class CombatRules
         int DamageRoll(int min, int max)
         {
             // Hero.heroDamageIntRange 在无四叶草时仍进行概率检查。
-            if (attack.Hero) rng.NextFloat();
+            if (attack.Hero && rng.NextFloat() < .25f * attack.CloverRank)
+                return rng.NextFloat() < .6f ? max : min;
             return rng.NormalIntRange(min, max);
         }
 

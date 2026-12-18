@@ -44,7 +44,7 @@ public static class WandAndRingRules
                 wand.AvailableUsesToId + levelFraction * WandIdentificationLimit);
     }
 
-    public static bool IdentifyOnZap(ItemInstance wand)
+    public static bool IdentifyOnZap(ItemInstance wand, bool defer = false)
     {
         if (wand.Identified) return false;
         var progress = Math.Min(wand.AvailableUsesToId, 1f);
@@ -52,6 +52,11 @@ public static class WandAndRingRules
         wand.UsesLeftToId -= progress;
         if (wand.UsesLeftToId > 0) return false;
         wand.UsesLeftToId = wand.AvailableUsesToId = 0;
+        if (defer)
+        {
+            wand.IdentificationReady = true;
+            return false;
+        }
         wand.Identified = wand.CurChargeKnown = wand.CursedKnown = true;
         return true;
     }

@@ -22,14 +22,15 @@ public enum CurseOrigin { Wand, Staff, WeaponProc }
 
 public static class CursedWandRules
 {
-    public static CursedEffect Roll(IRandomStream rng, bool hasTarget, bool canPlant, bool canPolymorph, CurseOrigin origin, bool canFall)
+    public static CursedEffect Roll(IRandomStream rng, bool hasTarget, bool canPlant, bool canPolymorph, CurseOrigin origin, bool canFall, bool positive = false)
     {
         float roll = rng.NextFloat(100);
         if (roll < 60)
         {
             CursedEffect result;
             do result = (CursedEffect)rng.NextInt(8);
-            while (result == CursedEffect.RandomWand && origin == CurseOrigin.WeaponProc);
+            while (result == CursedEffect.RandomWand && origin == CurseOrigin.WeaponProc ||
+                positive && result == CursedEffect.Teleport && !hasTarget);
             return result;
         }
         if (roll < 90)
@@ -39,7 +40,7 @@ public static class CursedWandRules
             {
                 var result = CursedEffect.Plant + rng.NextInt(8);
                 if (result == CursedEffect.Plant && !canPlant) continue;
-                if (result is CursedEffect.Transfer or CursedEffect.Levitate && !hasTarget) continue;
+                if (!hasTarget && (result == CursedEffect.Transfer || !positive && result == CursedEffect.Levitate)) continue;
                 return result;
             }
         }
@@ -53,6 +54,8 @@ public static class CursedWandRules
         while (true)
         {
             var result = CursedEffect.ForestFire + rng.NextInt(8);
+            // 正向嬗变需要单独的免费天赋选择，不能走销毁法杖的普通分支。
+            if (positive && result == CursedEffect.Transmogrify) continue;
             if (result == CursedEffect.Transmogrify && origin != CurseOrigin.Wand || result == CursedEffect.SinkHole && !canFall) continue;
             return result;
         }

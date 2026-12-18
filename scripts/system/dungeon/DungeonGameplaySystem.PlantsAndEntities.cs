@@ -443,6 +443,7 @@ public sealed partial class DungeonGameplaySystem
             return;
 
         var rawDmg = 2 + 2 * Math.Max(1, floor.Depth);
+        if (mimic.Variant == MobVariant.EbonyMimic) rawDmg *= 2;
         var dr = hero.ArmorDrMax > hero.ArmorDrMin
             ? rng.NormalIntRange(hero.ArmorDrMin, hero.ArmorDrMax)
             : hero.ArmorDrMin;

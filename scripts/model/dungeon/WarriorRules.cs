@@ -40,7 +40,7 @@ public static class WarriorRules
         int adventurer = hero.Warrior.TransformedRank("adventurers_intuition");
         if (adventurer == 2 && item.Definition.Category == ItemCategory.Weapon) used = true;
         int rank = item.Definition.Category == ItemCategory.MissileWeapon ? 0 : hero.Warrior.Rank(VeteransIntuition);
-        if (!armor || rank < 2)
+        if (!item.IdentificationReady && (!armor || rank < 2))
         {
             if (!used) return;
             if (item.UsesLeftToId <= 0)
@@ -56,6 +56,11 @@ public static class WarriorRules
             if (item.UsesLeftToId > 0) return;
         }
         item.UsesLeftToId = item.AvailableUsesToId = 0;
+        if (hero.Belongings.Rank(ItemDefinitionId.ShardOfOblivion) > 0)
+        {
+            item.IdentificationReady = true;
+            return;
+        }
         item.Identified = item.CursedKnown = true;
     }
 

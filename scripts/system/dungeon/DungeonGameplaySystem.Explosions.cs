@@ -59,7 +59,7 @@ public sealed partial class DungeonGameplaySystem
 
     // 先从地面摘除引爆物，再压入待处理栈。连锁先于外层伤害结算，避免深递归和重复触发。
     private void ExplodeAt(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
-        ActorModel actors, int cell, IRandomStream rng, List<DungeonFeedbackEvent> feedback, string id = Bomb, bool conjured = false)
+        ActorModel actors, int cell, IRandomStream rng, List<DungeonFeedbackEvent> feedback, string id = Bomb, bool conjured = false, bool spareAllies = false)
     {
         var pending = new Stack<(string Id, int Cell, (int Cell, MobState? Mob, bool Hero)[]? Targets)>();
         pending.Push((id, cell, null));
@@ -79,7 +79,7 @@ public sealed partial class DungeonGameplaySystem
             if (!conjured) dungeon.AppendLog(runId, $"_{ItemCatalog.Get(blast.Id).NameZh}_ 爆炸了！");
             conjured = false;
             var targets = blast.Id == RegrowthBomb ? [] : area.Select(n =>
-                (Cell: n, Mob: FindAliveMobAt(floor, n), Hero: n == hero.Cell)).Where(t => t.Hero || t.Mob != null).ToArray();
+                (Cell: n, Mob: FindAliveMobAt(floor, n), Hero: n == hero.Cell)).Where(t => spareAllies ? t.Mob is { IsHeroAlly: false } : t.Hero || t.Mob != null).ToArray();
             pending.Push((blast.Id, blast.Cell, targets));
             if (!destructive) continue;
             var chain = new Queue<(string Id, int Cell)>();
@@ -103,6 +103,7 @@ public sealed partial class DungeonGameplaySystem
                 {
                     var def = ItemCatalog.Get(item.DefinitionId);
                     if (def.Upgradable || def.Category is ItemCategory.MissileWeapon or ItemCategory.SpiritBow
+                        or ItemCategory.Trinket or ItemCategory.Catalyst
                         or ItemCategory.Bag or ItemCategory.Waterskin or ItemCategory.Key or ItemCategory.Crown
                         || def.Id is StoneOfEnchantment or ScrollUpgrade or ScrollEnchantment or SeedRotberry
                         || PotionRules.Unique(def.Id)) continue;

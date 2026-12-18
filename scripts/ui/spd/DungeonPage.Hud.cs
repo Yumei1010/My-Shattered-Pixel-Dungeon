@@ -272,6 +272,7 @@ public partial class DungeonPage
         {
             id = item.ItemId;
             badge = item.Category == ItemCategory.Artifact ? ArtifactBadge(item)
+                : item.Category == ItemCategory.Trinket && item.Level > 0 ? $"+{item.Level}"
                 : item.Quantity > 1 ? item.Quantity.ToString() : item.StrReq > 0 ? $":{item.StrReq}" : "";
         }
         if (id.HasValue) _itemIds.Add(slot, id.Value);

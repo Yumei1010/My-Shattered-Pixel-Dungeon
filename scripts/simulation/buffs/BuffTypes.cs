@@ -115,6 +115,8 @@ public sealed class ActorBuffState
     public required BuffKind Kind { get; init; }
     public float Remaining { get; set; }
     public float PercentPerTick { get; set; }
+    public bool SpareAllies { get; set; }
+    public int VialRank { get; set; }
     public int FlatPerTick { get; set; }
     public bool Acted { get; set; }
     public float PartialHeal { get; set; }

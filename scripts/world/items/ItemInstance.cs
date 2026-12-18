@@ -95,6 +95,12 @@ public sealed class ItemInstance
         }
     }
     public ArmorGlyph? VisibleGlyph => Glyph?.Grade == GlyphGrade.Curse && !CursedKnown ? null : Glyph;
+    private bool _identificationReady;
+    public bool IdentificationReady
+    {
+        get => _identificationReady && !Identified && UsesLeftToId == 0;
+        set => _identificationReady = value;
+    }
     public float AvailableUsesToId { get; set; }
     public float UsesLeftToId { get; set; }
 
@@ -135,6 +141,8 @@ public sealed class ItemInstance
     public void InitializeMagicState(random.IRandomStream? artifactRandom = null)
     {
         var def = Definition;
+        if (def.Category == ItemCategory.Trinket && Level is < 0 or > TrinketRules.MaxLevel)
+            throw new ArgumentOutOfRangeException(nameof(Level));
         if (def.Category == ItemCategory.Artifact)
         {
             if (Artifact == null) ArtifactRules.Initialize(this, artifactRandom);
@@ -180,6 +188,12 @@ public sealed class ItemInstance
     {
         CursedKnown |= source.CursedKnown;
         Identified |= source.Identified;
+        if (!Identified && (IdentificationReady || source.IdentificationReady))
+        {
+            UsesLeftToId = AvailableUsesToId = 0;
+            IdentificationReady = true;
+            return;
+        }
         if (Identified)
             UsesLeftToId = AvailableUsesToId = 0;
         else if (source.UsesLeftToId > 0 && (UsesLeftToId == 0 || source.UsesLeftToId < UsesLeftToId))
@@ -276,6 +290,8 @@ public sealed class ItemInstance
             return $"{prefix}{baseName}{levelTag}";
         }
 
+        if (def.Category == ItemCategory.Trinket) return Level > 0 ? $"{baseName} +{Level}" : baseName;
+
         if (def.Category == ItemCategory.Artifact)
         {
             string prefix = CursedKnown && Cursed ? "诅咒" : !Identified ? "未鉴定" : string.Empty;
@@ -334,6 +350,7 @@ public sealed class ItemInstance
         Seal = Seal,
         Modifier = Modifier,
         Glyph = Glyph,
+        IdentificationReady = IdentificationReady,
         AvailableUsesToId = AvailableUsesToId,
         UsesLeftToId = UsesLeftToId
     };

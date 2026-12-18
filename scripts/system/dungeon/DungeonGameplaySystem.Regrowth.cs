@@ -48,10 +48,10 @@ public sealed partial class DungeonGameplaySystem
             floor.Plants.Add(cell, new() { Cell = cell, Kind = kind });
         }
 
-        static void Heal(List<ActorBuffState> buffs, int hp)
+        void Heal(List<ActorBuffState> buffs, int hp)
         {
             BuffRules.CureByHealingPotion(buffs);
-            BuffRules.ApplyHealing(buffs, BuffRules.ComputePotionHealingTotal(hp), BuffRules.PotionHealingPercentPerTick, 0);
+            BuffRules.ApplyHealing(buffs, BuffRules.ComputePotionHealingTotal(hp), vialRank: buffs == hero.Buffs ? hero.Belongings.Rank(ItemDefinitionId.VialOfBlood) : 0);
         }
     }
 

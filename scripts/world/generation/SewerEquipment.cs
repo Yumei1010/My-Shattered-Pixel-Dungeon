@@ -30,6 +30,7 @@ internal sealed class SewerEquipment
         // 仅重放之前至多三层的计划，读旧档无需猜测哪些投掷物已被消耗。
         foreach (var prior in SewerFloorGenerator.ReplayFloorPlans(rootSeed, plan.State.Depth - 1, new RuleRandomContext(rootSeed)))
             _ = new SewerEquipment(rootSeed, prior, generator);
+        generator.ParchmentRank = plan.State.Trinkets.Scrap;
         return new SewerEquipment(rootSeed, plan, generator);
     }
 

@@ -82,10 +82,12 @@ public static class RunestoneRules
     private static readonly string[] Defaults = [StoneOfIntuition, StoneOfDetectMagic, StoneOfFlock, StoneOfShock,
         StoneOfBlink, StoneOfDeepSleep, StoneOfClairvoyance, StoneOfAggression, StoneOfBlast, StoneOfFear];
 
+    internal static string RollDefault(IRandomStream rng) => Defaults[(int)rng.NextFloat(Defaults.Length)];
+
     internal static string Different(string current, IRandomStream rng)
     {
         string id;
-        do id = Defaults[(int)rng.NextFloat(Defaults.Length)]; while (id == current);
+        do id = RollDefault(rng); while (id == current);
         return id;
     }
 }

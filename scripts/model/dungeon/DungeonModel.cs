@@ -248,7 +248,9 @@ public sealed class DungeonModel : AbstractModel
         for (var i = 0; i < rawVisited.Length; i++)
             visitedBuilder.Add(rawVisited[i] || mapped[i]);
         var visited = visitedBuilder.MoveToImmutable();
+        int eye = Hero.Belongings.Rank(ItemDefinitionId.EyeOfNewt);
         var hasMindVision = BuffRules.HasBuff(Hero.Buffs, BuffKind.MindVision);
+        bool stealthyMimics = Hero.Belongings.Rank(ItemDefinitionId.MimicTooth) > 0;
 
         var visibleMobs = ImmutableArray.CreateBuilder<MobSnapshot>();
         BossSnapshot? activeBoss = null;
@@ -268,7 +270,8 @@ public sealed class DungeonModel : AbstractModel
                     mob.PumpedUp);
             }
 
-            if (!visible[mob.Cell] && !hasMindVision && !BuffRules.HasBuff(mob.Buffs, BuffKind.DartAwareness))
+            bool sensed = eye > 0 && floor.Size.ChebyshevDistance(Hero.Cell, mob.Cell) <= eye + 1;
+            if (!visible[mob.Cell] && !sensed && !hasMindVision && !BuffRules.HasBuff(mob.Buffs, BuffKind.DartAwareness))
                 continue;
 
             visibleMobs.Add(new MobSnapshot(
@@ -285,7 +288,8 @@ public sealed class DungeonModel : AbstractModel
                 mob.IsEnraged,
                 mob.PumpedUp,
                 mob.IsHiddenMimic,
-                mob.IsPassiveNpc || mob.IsHeroAlly, mob.Summon?.Tier ?? 0));
+                mob.IsPassiveNpc || mob.IsHeroAlly, mob.Summon?.Tier ?? 0, mob.Variant,
+                mob.IsHiddenMimic && (mob.Variant == MobVariant.EbonyMimic || stealthyMimics)));
         }
 
         var knownTraps = ImmutableArray.CreateBuilder<TrapSnapshot>();
@@ -354,9 +358,9 @@ public sealed class DungeonModel : AbstractModel
                 item.Cell,
                 item.DefinitionId,
                 displayName,
-                item.Identified ? tempInstance.EffectiveLevel(Hero.Level) : 0,
+                item.Identified || tempInstance.Definition.Category == ItemCategory.Trinket ? tempInstance.EffectiveLevel(Hero.Level) : 0,
                 item.Identified,
-                spriteRect, item.IsLit));
+                spriteRect, item.IsLit, item.Hidden));
         }
 
         var equippedWeaponSnap = Hero.EquippedWeapon is { } ew ? BuildItemSnapshot(ew, Hero, isEquipped: true) : null;
@@ -451,7 +455,8 @@ public sealed class DungeonModel : AbstractModel
             knownPlants.ToImmutable(),
             knownHeaps.ToImmutable(),
             knownWells.ToImmutable(),
-            VisibleGas(floor.ToxicGas), VisibleGas(floor.ParalyticGas), VisibleGas(floor.ConfusionGas),
+            VisibleGas(floor.ToxicGas), floor.StenchGas.Count == 0 ? VisibleGas(floor.ParalyticGas)
+                : [.. floor.ParalyticGas.Keys.Union(floor.StenchGas.Keys).Where(cell => visible[cell]).Order()], VisibleGas(floor.ConfusionGas),
             VisibleGas(floor.CorrosiveGas), VisibleGas(floor.SmokeScreen), VisibleGas(floor.LiquidFire),
             VisibleGas(floor.Freezing), VisibleGas(floor.StormCloud));
 
@@ -465,10 +470,12 @@ public sealed class DungeonModel : AbstractModel
         var idTable = belongings.Identification;
         var def = item.Definition;
         var typeKnown = !def.UsesAppearanceTable || idTable.IsTypeIdentified(item.DefinitionId);
-        var effectiveLevel = item.Identified ? item.EffectiveLevel(hero.Level) : 0;
+        var effectiveLevel = item.Identified || def.Category == ItemCategory.Trinket ? item.EffectiveLevel(hero.Level) : 0;
         var knownCursed = (item.Identified || item.CursedKnown || isEquipped) && item.Cursed;
         var spriteRect = idTable.ResolveSpriteRect(item);
         var descriptionZh = idTable.ResolveDescriptionZh(item.DefinitionId);
+        if (def.Category == ItemCategory.Trinket)
+            descriptionZh += TrinketRules.UpgradeCost(item) is { } cost ? $" 炼金升级需要 {cost} 点能量。" : " 已达到最高等级。";
         if (def.Id == ItemDefinitionId.StoneOfIntuition)
             descriptionZh += hero.IntuitionUsed ? " 下一次猜测将消耗符石。" : " 下一次猜测保留符石。";
         var strReq = def.Category switch

@@ -100,6 +100,16 @@ public sealed class HeroState
     public int MaxHp { get; set; } = 20;
     public int Level { get; set; } = 1;
     public int AlchemyEnergy { get; set; }
+    // 由炼金流程在确认配方后调用。旧报价、旧实例及重复提交均不能继续扣能。
+    public bool TryUpgradeTrinket(ItemInstance item, int expectedLevel)
+    {
+        if (Belongings.FindInBackpack(item.ItemId) != item || item.Level != expectedLevel ||
+            TrinketRules.UpgradeCost(item) is not { } cost || AlchemyEnergy < cost) return false;
+        AlchemyEnergy -= cost;
+        item.Level++;
+        return true;
+    }
+
     public int ToolkitId { get; set; }
     public bool GhostQuestCompleted { get; set; }
     public int Exp { get; set; }
@@ -142,6 +152,7 @@ public sealed class HeroState
     public PendingScroll? PendingScroll { get; set; }
     public PendingPotion? PendingPotion { get; set; }
     public WarriorState Warrior { get; set; } = new();
+    public TrinketTimers Trinkets { get; init; } = new();
     public WealthProgress? Wealth { get; set; }
     public int ShieldLimit => EquippedArmor?.Seal is null ? 0 : 3 + 2 * EquippedArmor.Definition.Tier + Warrior.Rank(WarriorTalent.IronWill);
     public int EffectiveStrength => Math.Max(1, Strength + WarriorRules.StrengthBonus(this) + WandAndRingRules.ComputeMightStrengthBonus(Belongings));
@@ -222,7 +233,42 @@ public sealed class MobState
     public bool Detected { get; set; }
     public required ActorId ActorId { get; init; }
     public required MobKind Kind { get; init; }
-    public required string NameZh { get; init; }
+    public required string NameZh { get; set; }
+    public MobVariant Variant { get; internal set; }
+
+    public static bool VariantMatches(MobKind kind, MobVariant variant) => variant switch
+    {
+        MobVariant.None => true,
+        MobVariant.Albino => kind == MobKind.Rat,
+        MobVariant.GnollExile => kind == MobKind.Gnoll,
+        MobVariant.HermitCrab => kind == MobKind.Crab,
+        MobVariant.PhantomPiranha => kind == MobKind.Piranha,
+        MobVariant.CrystalMimic or MobVariant.EbonyMimic => kind == MobKind.Mimic,
+        _ => false
+    };
+
+    internal void InitializeVariant(MobVariant variant)
+    {
+        if (!VariantMatches(Kind, variant)) throw new ArgumentException("Incompatible mob variant.", nameof(variant));
+        Variant = variant;
+        switch (variant)
+        {
+            case MobVariant.Albino: NameZh = "白化老鼠"; Hp = MaxHp = 12; break;
+            case MobVariant.GnollExile:
+                NameZh = "豺狼人流寇";
+                Hp = MaxHp = 24;
+                DefenseSkill = 6;
+                AttackSkill = 15;
+                DamageMin = 1;
+                DamageMax = 10;
+                DrMax = 1;
+                break;
+            case MobVariant.HermitCrab: NameZh = "寄居蟹"; Hp = MaxHp = 25; MoveSpeed = 1; break;
+            case MobVariant.PhantomPiranha: NameZh = "幻影食人鱼"; break;
+            case MobVariant.CrystalMimic: NameZh = "水晶拟态怪"; break;
+            case MobVariant.EbonyMimic: NameZh = "黑檀拟态怪"; break;
+        }
+    }
     private int _cell;
     public int Cell
     {
@@ -539,6 +585,7 @@ public sealed class MobState
 
 public sealed class GroundItemState
 {
+    public bool Hidden { get; set; }
     public bool FellThroughPit { get; set; }
     public int FuseTurns { get; set; }
     public int? NoiseCountdown { get; set; }
@@ -566,6 +613,7 @@ public sealed class GroundItemState
     public SealLink? Seal { get; set; }
     public WeaponModifier? Modifier { get; set; }
     public ArmorGlyph? Glyph { get; set; }
+    public bool IdentificationReady { get; set; }
     public float AvailableUsesToId { get; set; }
     public float UsesLeftToId { get; set; }
     public required int Cell { get; set; }
@@ -577,6 +625,7 @@ public sealed class GroundItemState
     {
         CursedKnown = item.CursedKnown;
         Identified = item.Identified;
+        IdentificationReady = item.IdentificationReady;
         AvailableUsesToId = item.AvailableUsesToId;
         UsesLeftToId = item.UsesLeftToId;
     }
@@ -609,12 +658,13 @@ public sealed class GroundItemState
             Seal = Seal,
             Modifier = Modifier,
             Glyph = Glyph,
+            IdentificationReady = IdentificationReady,
             AvailableUsesToId = AvailableUsesToId,
             UsesLeftToId = UsesLeftToId
         };
         if (inst.Definition.Category == ItemCategory.Wand && inst.MaxCharges <= 0)
             inst.InitializeMagicState();
-        else if (inst.Definition.Category == ItemCategory.Ring && !inst.Identified && inst.UsesLeftToId <= 0f)
+        else if (inst.Definition.Category == ItemCategory.Ring && !inst.Identified && !inst.IdentificationReady && inst.UsesLeftToId <= 0f)
             inst.UsesLeftToId = WandAndRingRules.RingLevelsToIdentify;
         return inst;
     }
@@ -646,6 +696,7 @@ public sealed class GroundItemState
         Seal = item.Seal,
         Modifier = item.Modifier,
         Glyph = item.Glyph,
+        IdentificationReady = item.IdentificationReady,
         AvailableUsesToId = item.AvailableUsesToId,
         UsesLeftToId = item.UsesLeftToId,
         Cell = cell
@@ -669,7 +720,7 @@ public sealed record ReturningBoomerang(ItemInstance Item, int From, int Destina
     public const int FlightTicks = 5;
 }
 
-public sealed record WandCountdown(int Cell, int Remaining);
+public sealed record WandCountdown(int Cell, int Remaining, bool SpareAllies = false);
 
 public sealed record KeyWall(TerrainType Original, int Turns);
 
@@ -704,6 +755,7 @@ public sealed class FloorRuntimeState
     public Dictionary<int, int> Regrowth { get; } = [];
     public Dictionary<int, int> Freezing { get; } = [];
     public Dictionary<int, int> StormCloud { get; } = [];
+    public Dictionary<int, int> StenchGas { get; } = [];
     public Dictionary<int, int> ConfusionGas { get; } = [];
     public List<ReturningBoomerang> ReturningBoomerangs { get; } = [];
     public List<WandCountdown> Novas { get; } = [];

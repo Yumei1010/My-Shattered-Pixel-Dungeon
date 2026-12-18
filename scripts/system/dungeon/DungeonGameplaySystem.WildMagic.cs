@@ -25,7 +25,7 @@ public sealed partial class DungeonGameplaySystem
         {
             if (--gravity.FlatPerTick <= 0) hero.Buffs.Remove(gravity);
             else gravity.Remaining = rng.IntRange(1, 3);
-            ShiftGravity(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
+            ShiftGravity(runId, dungeon, floor, hero, actors, simulation, rng, feedback, gravity.SpareAllies);
             if (IsFalling(floor, hero) || !hero.IsAlive || hero.PendingResurrection) return;
         }
 
@@ -46,7 +46,7 @@ public sealed partial class DungeonGameplaySystem
             for (int cell = 0; cell < visible.Length; cell++)
             {
                 if (!visible[cell] || walls[cell] || !floor.Size.IsInteriorCell(cell)) continue;
-                ExplodeAt(runId, dungeon, floor, hero, actors, cell, rng, feedback, conjured: true);
+                ExplodeAt(runId, dungeon, floor, hero, actors, cell, rng, feedback, conjured: true, spareAllies: nova.SpareAllies);
                 if (!hero.IsAlive || hero.PendingResurrection) return;
             }
         }
@@ -61,7 +61,7 @@ public sealed partial class DungeonGameplaySystem
         var cells = StoneArea(floor, pit.Cell, 5).ToHashSet();
         foreach (var mob in floor.Mobs.Values.ToArray())
         {
-            if (!mob.IsAlive || !cells.Contains(mob.Cell) || mob.Flying || mob.StationarySummon ||
+            if (!mob.IsAlive || pit.SpareAllies && mob.IsHeroAlly || !cells.Contains(mob.Cell) || mob.Flying || mob.StationarySummon ||
                 mob.Kind is MobKind.Sheep or MobKind.RatKing) continue;
             mob.Hp = 0;
             HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
@@ -78,7 +78,7 @@ public sealed partial class DungeonGameplaySystem
             floor.Items.Remove(item);
             Drop(item);
         }
-        floor.PitTriggered = cells.Contains(hero.Cell) && !BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation);
+        floor.PitTriggered = !pit.SpareAllies && cells.Contains(hero.Cell) && !BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation);
 
         void Drop(GroundItemState item)
         {
@@ -92,7 +92,7 @@ public sealed partial class DungeonGameplaySystem
     }
 
     private void ShiftGravity(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
-        ActorModel actors, SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+        ActorModel actors, SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback, bool spareAllies)
     {
         // 从最靠近移动方向的一端开始，先腾空前排，再移动原本被挡住的角色。
         int direction = rng.NextInt(8);
@@ -102,6 +102,7 @@ public sealed partial class DungeonGameplaySystem
         int Order(int cell) => cell % floor.Size.Width * dx + cell / floor.Size.Width * dy;
         var movers = floor.Mobs.Values.Where(m => m.IsAlive && !m.StationarySummon && m.Kind is not (MobKind.Sheep or MobKind.RatKing))
             .Select(m => (m.Cell, Mob: (MobState?)m)).Append((Cell: hero.Cell, Mob: (MobState?)null))
+            .Where(pair => !spareAllies || pair.Mob is { IsHeroAlly: false })
             .OrderByDescending(pair => Order(pair.Cell)).ToArray();
         foreach (var (cell, mob) in movers)
         {

@@ -20,7 +20,8 @@ public sealed record RoomDeckSnapshot(ImmutableArray<SewerRoomStyle> Specials, I
 }
 
 public sealed record SewerGenerationState(int Depth, SewerFeeling Feeling, int Strength, int Upgrades,
-    int Styli, bool Intuition, bool Catalyst, RoomDeckSnapshot Deck)
+    int Styli, bool Intuition, bool Catalyst, RoomDeckSnapshot Deck, FloorTrinkets Trinkets = default,
+    int MossDraws = 0, int TrapDraws = 0)
 {
     internal bool Matches(SewerGenerationState expected) =>
         (this with { Deck = expected.Deck }) == expected &&
@@ -29,7 +30,8 @@ public sealed record SewerGenerationState(int Depth, SewerFeeling Feeling, int S
         Deck.Remaining.SequenceEqual(expected.Deck.Remaining);
 
     public bool IsValid(int depth) => Depth == depth && depth is >= 1 and <= 5 &&
-        Enum.IsDefined(Feeling) && (depth is not (1 or 5) || Feeling == SewerFeeling.Normal) &&
+        Trinkets.Valid() && MossDraws is >= 0 and <= 3 && TrapDraws is >= 0 and <= 3 &&
+        MossDraws + TrapDraws <= Math.Min(depth - 1, 3) && Enum.IsDefined(Feeling) && (depth is not (1 or 5) || Feeling == SewerFeeling.Normal) &&
         Strength >= Math.Min(depth / 2, 2) && Strength <= Math.Min((depth + 1) / 2, 2) &&
         Upgrades >= Math.Min(depth - 1, 3) && Upgrades <= Math.Min(depth, 3) &&
         Styli >= (depth >= 4 ? 1 : 0) && Styli <= 1 && (depth < 3 || Intuition && Catalyst) &&
@@ -40,6 +42,7 @@ public sealed class SewerFloorPlan
 {
     public SewerGenerationState State { get; }
     public ImmutableArray<SewerRoomSpec> Rooms { get; }
+    public bool SpawnCatalyst { get; private init; }
     public bool SpawnStrength { get; private init; }
     public bool SpawnUpgrade { get; private init; }
     private SewerLayoutBuilder.Shape Shape { get; }
@@ -62,9 +65,9 @@ public sealed class SewerFloorPlan
         SewerLayoutBuilder.Shape shape) => (State, Rooms, Shape) = (state, rooms, shape);
 
     internal static SewerFloorPlan PrepareFirst(long rootSeed, FloorCreation floor,
-        RunIdentificationTable labels, string heroClassId)
+        RunIdentificationTable labels, string heroClassId, FloorTrinkets trinkets = default)
     {
-        return PrepareRegular(floor, null, InitializeRun(rootSeed, labels, heroClassId, out _));
+        return PrepareRegular(floor, null, InitializeRun(rootSeed, labels, heroClassId, out _), rootSeed, trinkets);
     }
 
     internal static RunSpecialRoomDeckState InitializeRun(long rootSeed, RunIdentificationTable labels,
@@ -75,22 +78,22 @@ public sealed class SewerFloorPlan
         return RunSpecialRoomDeckState.CreateInitialized(init);
     }
 
-    public static SewerFloorPlan Prepare(long rootSeed, FloorCreation floor, SewerGenerationState? previous)
+    public static SewerFloorPlan Prepare(long rootSeed, FloorCreation floor, SewerGenerationState? previous, FloorTrinkets trinkets = default)
     {
         int depth = floor.Id.Depth;
-        if (floor.Id.Branch != 0 || depth is < 1 or > 5 ||
+        if (!trinkets.Valid() || floor.Id.Branch != 0 || depth is < 1 or > 5 ||
             !(depth == 1 ? previous is null : previous?.IsValid(depth - 1) == true))
             throw new ArgumentException($"Invalid sewer predecessor for {floor.Id}.");
         if (depth == 5)
-            return new(previous! with { Depth = depth, Feeling = SewerFeeling.Normal }, [], default);
+            return new(previous! with { Depth = depth, Feeling = SewerFeeling.Normal, Trinkets = default }, [], default);
 
         return previous is null
-            ? PrepareFirst(rootSeed, floor, new RunIdentificationTable(), "warrior")
-            : PrepareRegular(floor, previous, RunSpecialRoomDeckState.Restore(previous.Deck));
+            ? PrepareFirst(rootSeed, floor, new RunIdentificationTable(), "warrior", trinkets)
+            : PrepareRegular(floor, previous, RunSpecialRoomDeckState.Restore(previous.Deck), rootSeed, trinkets);
     }
 
     private static SewerFloorPlan PrepareRegular(FloorCreation floor, SewerGenerationState? previous,
-        RunSpecialRoomDeckState deck)
+        RunSpecialRoomDeckState deck, long rootSeed, FloorTrinkets trinkets)
     {
         int depth = floor.Id.Depth;
         var rng = floor.Random;
@@ -104,14 +107,18 @@ public sealed class SewerFloorPlan
         if (styli == 0 && rng.NextInt(5 - depth) == 0) styli++;
         intuition = intuition || rng.NextInt(4 - depth) == 0;
         catalyst = catalyst || rng.NextInt(4 - depth) == 0;
+        int moss = previous?.MossDraws ?? 0, trap = previous?.TrapDraws ?? 0;
         var feeling = depth == 1 ? SewerFeeling.Normal : RollFeeling(rng);
+        if (depth != 1 && feeling == SewerFeeling.Normal)
+            feeling = trinkets.Override(rootSeed, rng, ref moss, ref trap);
         var shape = SewerLayoutBuilder.Shape.Roll(rng);
         bool large = feeling == SewerFeeling.Large;
         var rooms = new SewerRoomFactory(depth, large).Create(rng)
             .AddRange(deck.RollSpecialsForFloor(depth, large, rng))
             .AddRange(deck.RollSecretsForFloor(depth, feeling == SewerFeeling.Secrets, rng));
-        return new(new(depth, feeling, strength, upgrades, styli, intuition, catalyst, deck.Capture()), rooms, shape)
+        return new(new(depth, feeling, strength, upgrades, styli, intuition, catalyst, deck.Capture(), trinkets, moss, trap), rooms, shape)
         {
+            SpawnCatalyst = catalyst && previous?.Catalyst != true,
             SpawnStrength = strength > (previous?.Strength ?? 0),
             SpawnUpgrade = upgrades > (previous?.Upgrades ?? 0)
         };
@@ -125,11 +132,6 @@ public sealed class SewerFloorPlan
             3 => SewerFeeling.Dark, 4 => SewerFeeling.Large, 5 => SewerFeeling.Traps,
             6 => SewerFeeling.Secrets, _ => SewerFeeling.Normal
         };
-        if (feeling == SewerFeeling.Normal)
-        {
-            rng.NextFloat(); // MossyClump
-            rng.NextFloat(); // TrapMechanism
-        }
         return feeling;
     }
 }

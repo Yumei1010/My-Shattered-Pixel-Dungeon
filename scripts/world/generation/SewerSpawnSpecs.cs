@@ -6,13 +6,15 @@ using MyShatteredPixelDungeon.scripts.world.traps;
 
 namespace MyShatteredPixelDungeon.scripts.world.generation;
 
+public enum MobVariant { None, Albino, GnollExile, HermitCrab, PhantomPiranha, CrystalMimic, EbonyMimic }
+
 public readonly record struct MobSpawnSpec(
     MobKind Kind,
     int Cell,
     int DepthScale = 0,
     bool HiddenMimic = false,
     ImmutableArray<GroundItemSpec> CarriedLoot = default,
-    bool IsPassiveNpc = false);
+    bool IsPassiveNpc = false, MobVariant Variant = MobVariant.None);
 
 public readonly record struct PlantSpawnSpec(PlantKind Kind, int Cell);
 
@@ -33,7 +35,7 @@ public readonly record struct GroundItemSpec(
     bool Cursed = false,
     bool CursedKnown = false,
     ArmorGlyph? Glyph = null,
-    WeaponModifier? Modifier = null)
+    WeaponModifier? Modifier = null, bool Hidden = false)
 {
     public static GroundItemSpec FromEquipment(EquipmentRoll roll, int cell) =>
         new(GroundItemKind.Equipment, roll.Quantity, cell, roll.DefinitionId, roll.Level, false,

@@ -146,7 +146,10 @@ public static partial class SewerFloorGenerator
                     C.LockedChest => GroundHeapKind.LockedChest,
                     _ => GroundHeapKind.Skeleton
                 };
-                heaps.Add(new(kind, cell, [RollRoomPrizeItem(cell, gear, rng, false, style)]));
+                var prize = RollRoomPrizeItem(cell, gear, rng, false, style);
+                if (slot.Vault?.Mimic == true)
+                    mobs.Add(new(MobKind.Mimic, cell, depth, HiddenMimic: true, CarriedLoot: [prize], Variant: MobVariant.CrystalMimic));
+                else heaps.Add(new(kind, cell, [prize]));
                 break;
             case C.GoldenKey: items.Add(new(GroundItemKind.Equipment, 1, cell, Id.GoldenKey)); break;
             case C.Potion: items.Add(Equipment(RollSewerRandomPotionId(rng))); break;

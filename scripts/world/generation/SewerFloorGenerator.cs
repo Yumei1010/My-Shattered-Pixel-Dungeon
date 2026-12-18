@@ -134,29 +134,31 @@ public static partial class SewerFloorGenerator
         }
     }
 
-    internal static IEnumerable<SewerGenerationState> ReplayPlans(long rootSeed, int throughDepth, RuleRandomContext context) =>
-        ReplayFloorPlans(rootSeed, throughDepth, context).Select(p => p.State);
+    internal static IEnumerable<SewerGenerationState> ReplayPlans(long rootSeed, int throughDepth, RuleRandomContext context,
+        IReadOnlyList<FloorTrinkets>? inputs = null) =>
+        ReplayFloorPlans(rootSeed, throughDepth, context, inputs).Select(p => p.State);
 
-    internal static IEnumerable<SewerFloorPlan> ReplayFloorPlans(long rootSeed, int throughDepth, RuleRandomContext context)
+    internal static IEnumerable<SewerFloorPlan> ReplayFloorPlans(long rootSeed, int throughDepth, RuleRandomContext context,
+        IReadOnlyList<FloorTrinkets>? inputs = null)
     {
         SewerGenerationState? previous = null;
         for (int depth = 1; depth <= throughDepth; depth++)
         {
             var plan = FloorCreation.Run<SewerFloorPlan, SewerFloorPlan>(rootSeed, FloorId.Create(depth), context,
-                floor => SewerFloorPlan.Prepare(rootSeed, floor, previous), (_, selected) => selected, 1);
+                floor => SewerFloorPlan.Prepare(rootSeed, floor, previous, inputs?[depth - 1] ?? default), (_, selected) => selected, 1);
             previous = plan.State;
             yield return plan;
         }
     }
 
-    internal static SewerFloorData GenerateFirst(long rootSeed, RunIdentificationTable labels, string heroClassId) =>
+    internal static SewerFloorData GenerateFirst(long rootSeed, RunIdentificationTable labels, string heroClassId, FloorTrinkets trinkets = default) =>
         FloorCreation.Run<SewerFloorPlan, SewerFloorData>(rootSeed, FloorId.Create(1), new RuleRandomContext(rootSeed),
-            floor => SewerFloorPlan.PrepareFirst(rootSeed, floor, labels, heroClassId), (floor, plan) => TryBuildSewer(rootSeed, floor, plan), 32);
+            floor => SewerFloorPlan.PrepareFirst(rootSeed, floor, labels, heroClassId, trinkets), (floor, plan) => TryBuildSewer(rootSeed, floor, plan), 32);
 
     public static SewerFloorData GenerateNext(long rootSeed, int depth, SewerGenerationState? previous,
-        RuleRandomContext? context = null, CancellationToken token = default) =>
+        RuleRandomContext? context = null, CancellationToken token = default, FloorTrinkets trinkets = default) =>
         FloorCreation.Run<SewerFloorPlan, SewerFloorData>(rootSeed, FloorId.Create(depth),
-            context ?? new RuleRandomContext(rootSeed), floor => SewerFloorPlan.Prepare(rootSeed, floor, previous),
+            context ?? new RuleRandomContext(rootSeed), floor => SewerFloorPlan.Prepare(rootSeed, floor, previous, trinkets),
             (floor, plan) => TryBuildSewer(rootSeed, floor, plan), 32, token);
 
     private static SewerFloorData? TryBuildSewer(long rootSeed, FloorCreation creation, SewerFloorPlan plan)
@@ -168,7 +170,8 @@ public static partial class SewerFloorGenerator
 
         var layout = plan.BuildLayout(creation).Layout!;
         token.ThrowIfCancellationRequested();
-        var floor = SewerPainter.PaintFloor(layout, rng, new(depth, plan.State.Feeling));
+        var floor = SewerPainter.PaintFloor(layout, rng, new(depth, plan.State.Feeling,
+            TrapRevealChance: .1f * plan.State.Trinkets.Mechanism, Trinkets: plan.State.Trinkets));
         var finder = new GridPathfinder();
         var map = floor.Base;
         var size = map.Frame.Size;
@@ -206,6 +209,18 @@ public static partial class SewerFloorGenerator
             or DungeonRoomKind.Standard or DungeonRoomKind.Exit).ToList();
         var mobs = GenerateMobSpawns(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, depth, rng, reserved);
         if (mobs.Count < 4) return null;
+        if (plan.State.Trinkets.Skull > 0)
+        {
+            // 在普通敌人列表上逐一掷骰，无稀有变体的物种也消耗一次。
+            var variants = new JavaRandomStream(rng.NextLong());
+            for (int index = 0; index < mobs.Count; index++)
+                if (variants.NextFloat() < .02f * (1 + plan.State.Trinkets.Skull))
+                    mobs[index] = mobs[index] with { Variant = mobs[index].Kind switch
+                    {
+                        MobKind.Rat => MobVariant.Albino, MobKind.Gnoll => MobVariant.GnollExile,
+                        MobKind.Crab => MobVariant.HermitCrab, _ => MobVariant.None
+                    } };
+        }
         var gear = SewerEquipment.Create(rootSeed, plan);
         var items = GenerateGroundItems(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, mobs, depth, rng, reserved, plan, gear);
         if (plan.SpawnStrength && !items.Any(i => i.Kind == GroundItemKind.StrengthPotion) ||
@@ -217,6 +232,8 @@ public static partial class SewerFloorGenerator
         if (!TryPlaceFloorBonuses(floor, terrain, distances, reserved, mobs, items, rng)) return null;
         var variance = new byte[size.Length];
         for (int i = 0; i < variance.Length; i++) variance[i] = (byte)rng.NextInt(100);
+        if (!AddTrinketRewards(plan, size, terrain, spawnRooms, reserved, mobs, items, heaps, rng,
+                map.EntranceCell, map.ExitCell, gear)) return null;
         DungeonRoom? Bounds(SewerRoomStyle style) =>
             floor.Rooms.Where(r => r.Spec.Style == style).Select(r => (DungeonRoom?)r.Bounds).SingleOrDefault();
         return new(depth, seed, size, [.. terrain], [.. variance], map.EntranceCell, map.ExitCell,
@@ -269,11 +286,12 @@ public static partial class SewerFloorGenerator
                     }
                     break;
 
-                case RoomContentKind.PhantomPiranha: // P1-06 接入变体前沿用食人鱼实体。
+                case RoomContentKind.PhantomPiranha:
                 case RoomContentKind.Piranha:
                     if (terrain[slot.Cell] == TerrainType.Water && mobCells.Add(slot.Cell))
                     {
-                        mobs.Add(new MobSpawnSpec(MobKind.Piranha, slot.Cell, DepthScale: depth));
+                        mobs.Add(new MobSpawnSpec(MobKind.Piranha, slot.Cell, DepthScale: depth,
+                            Variant: slot.Kind == RoomContentKind.PhantomPiranha ? MobVariant.PhantomPiranha : MobVariant.None));
                     }
                     break;
 
@@ -967,9 +985,13 @@ public static partial class SewerFloorGenerator
 
         // M3-04：每层从完整 12 药剂 / 12 卷轴池额外投放 1 瓶随机未知药剂与 1 张随机未知卷轴（走单局识别表外观）
         var randomPotionId = RollSewerRandomPotionId(rng);
+        if (plan?.State.Trinkets.Crystals > 0 && rng.NextFloat() < .2f * plan.State.Trinkets.Crystals)
+            randomPotionId = PotionRules.Counterpart(randomPotionId);
         TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Equipment, 1, randomPotionId, 0, identified: false, false, rng, items);
 
         var randomScrollId = RollSewerRandomScrollId(rng);
+        if (plan?.State.Trinkets.Crystals > 0 && rng.NextFloat() < .2f * plan.State.Trinkets.Crystals)
+            randomScrollId = ScrollRules.Counterpart(randomScrollId);
         TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Equipment, 1, randomScrollId, 0, identified: false, false, rng, items);
 
         // M3-04：奇数层投放 1 根随机法杖，偶数层投放 1 枚随机戒指（沿用原版 +0/+1/+2 等级分布与 30% 诅咒率）

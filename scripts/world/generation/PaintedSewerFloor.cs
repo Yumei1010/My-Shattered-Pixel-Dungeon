@@ -53,7 +53,8 @@ public sealed record SewerPaintOptions(
     bool HideEntranceDoors = false,
     float TrapRevealChance = 0,
     Action<RoomContent, IRandomStream>? OnRoomContent = null,
-    Action<PaintStage, ReadOnlySpan<TerrainType>>? ObserveStage = null)
+    Action<PaintStage, ReadOnlySpan<TerrainType>>? ObserveStage = null,
+    FloorTrinkets Trinkets = default)
 {
     internal void Validate(bool allowBossDepth = false)
     {

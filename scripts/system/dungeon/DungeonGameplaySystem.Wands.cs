@@ -82,6 +82,7 @@ public sealed partial class DungeonGameplaySystem
         if (wand.CurCharges == 0 && hero.Warrior.TransformedRank("backup_barrier") is > 0 and var barrier
             && !hero.Belongings.EnumerateAllOwned().Any(i => i.CastWandId != null && i.EquipmentLevel > wand.EquipmentLevel))
             WarriorRules.GiveBarrier(hero, 1 + 2 * barrier);
+        if (!wand.Identified && hero.Belongings.Rank(ItemDefinitionId.ShardOfOblivion) > 0) hero.Trinkets.Wand = 50;
         wand.CursedKnown = true;
 
         if (wand.CursedZap)
@@ -92,12 +93,20 @@ public sealed partial class DungeonGameplaySystem
         else
         {
             ResolveNormalWandZap(runId, dungeon, floor, hero, actors, simulation, wand, bolt, effectiveLvl, chargesToSpend, rng, feedback);
+            int resin = hero.Belongings.Rank(ItemDefinitionId.WondrousResin);
+            if (resin > 0 && hero.IsAlive && rng.NextFloat() < .125f * resin)
+            {
+                var extra = Ballistica.Cast(floor.Size, floor.Terrain, BuildOccupiedMobMask(floor),
+                    hero.Cell, targetCell, BallisticaFlags.MagicBolt);
+                ResolveCursedWandZap(runId, dungeon, floor, hero, actors, simulation, wand,
+                    wand.ImbuedWandId == null ? CurseOrigin.Wand : CurseOrigin.Staff, extra, rng, feedback, true);
+            }
         }
 
         if (consumedMagicCharge)
             BuffRules.RemoveBuff(hero.Buffs, BuffKind.MagicCharge);
 
-        if (wand.ImbuedWandId == null && hero.Belongings.FindInBackpack(wand.ItemId) == wand && WandAndRingRules.IdentifyOnZap(wand))
+        if (wand.ImbuedWandId == null && hero.Belongings.FindInBackpack(wand.ItemId) == wand && WandAndRingRules.IdentifyOnZap(wand, hero.Belongings.Rank(ItemDefinitionId.ShardOfOblivion) > 0))
         {
             dungeon.AppendLog(runId, $"通过反复施法，你彻底摸清了 _{wand.FormatDisplayNameZh(hero.Belongings.Identification)}_ 的特性！");
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, wand.Level, "法杖已鉴定"));

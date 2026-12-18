@@ -101,7 +101,7 @@ public sealed partial class SewerPainter
             case StyleId.SuspiciousChest:
                 var center = PickCenter(room);
                 Set(center, Pedestal);
-                Reserve(center, _random.NextFloat() < 1f / 3 ? RoomContentKind.Mimic : RoomContentKind.Chest);
+                Reserve(center, _random.NextFloat() < 1f / 3 * (1 + .5f * _options.Trinkets.Tooth) ? RoomContentKind.Mimic : RoomContentKind.Chest);
                 break;
             case StyleId.Minefield: PaintMinefield(room, category); break;
             default: throw new NotSupportedException($"Unsupported room style {style}.");
