@@ -60,6 +60,9 @@ public sealed class ItemInstance
         if (CurCharges == MaxCharges) PartialCharge = 0;
     }
 
+    public ArtifactState? Artifact { get; internal set; }
+    public ItemInstance? GhostWeapon { get; internal set; }
+    public ItemInstance? GhostArmor { get; internal set; }
     public ClassArmorState? ClassArmor { get; internal set; }
     public SealLink? Seal { get; set; }
     private EquipmentBonuses _bonuses;
@@ -132,7 +135,12 @@ public sealed class ItemInstance
     public void InitializeMagicState()
     {
         var def = Definition;
-        if (def.Category == ItemCategory.Wand)
+        if (def.Category == ItemCategory.Artifact)
+        {
+            if (Artifact == null) ArtifactRules.Initialize(this);
+            CursedKnown = Identified;
+        }
+        else if (def.Category == ItemCategory.Wand)
         {
             MaxCharges = WandAndRingRules.ComputeWandMaxCharges(def, Level);
             if (CurCharges <= 0 || CurCharges > MaxCharges)
@@ -311,6 +319,9 @@ public sealed class ItemInstance
         CurChargeKnown = CurChargeKnown,
         ImbuedWandId = ImbuedWandId,
         Regrowth = Regrowth,
+        Artifact = Artifact,
+        GhostWeapon = GhostWeapon?.CloneWithNewId(GhostWeapon.ItemId, 1),
+        GhostArmor = GhostArmor?.CloneWithNewId(GhostArmor.ItemId, 1),
         ClassArmor = ClassArmor,
         Bonuses = Bonuses,
         Seal = Seal,

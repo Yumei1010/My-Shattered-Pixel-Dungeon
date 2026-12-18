@@ -125,7 +125,11 @@ public sealed record ItemSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ProjectingRange = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] EquipmentBonuses Bonuses = default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool CanDetectMagic = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] WandAim Aim = default)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] WandAim Aim = default,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ArtifactState? Artifact = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? GhostWeapon = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? GhostArmor = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasGhost = false)
 {
     [JsonIgnore]
     public bool CanShoot => Category == ItemCategory.SpiritBow;
@@ -191,7 +195,12 @@ public sealed record HeroSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ArmorAbility? ArmorAbility = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PendingPotion? PendingPotion = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PendingScroll? PendingScroll = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool PendingResurrection = false)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool PendingResurrection = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ItemSnapshot? EquippedArtifact1 = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ItemSnapshot? EquippedArtifact2 = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int AlchemyEnergy = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ToolkitId = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool GhostQuestCompleted = false)
 {
     [JsonIgnore]
     public ImmutableArray<ArmorAbilityChoice> ArmorAbilityChoices =>

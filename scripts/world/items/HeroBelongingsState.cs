@@ -81,6 +81,20 @@ public sealed class HeroBelongingsState
     public ItemInstance? EquippedArmor { get; private set; }
     public ItemInstance? EquippedRing1 { get; private set; }
     public ItemInstance? EquippedRing2 { get; private set; }
+    public ItemInstance? EquippedArtifact1 { get; private set; }
+    public ItemInstance? EquippedArtifact2 { get; private set; }
+    public IEnumerable<ItemInstance> EquippedArtifacts
+    {
+        get
+        {
+            if (EquippedArtifact1 != null) yield return EquippedArtifact1;
+            if (EquippedArtifact2 != null) yield return EquippedArtifact2;
+        }
+    }
+
+    public ItemInstance? Artifact(string id) => EquippedArtifact1?.DefinitionId == id ? EquippedArtifact1 :
+        EquippedArtifact2?.DefinitionId == id ? EquippedArtifact2 : null;
+
     public RunIdentificationTable Identification { get; } = new();
     public HeroQuickSlotsState QuickSlots { get; } = new();
     public IReadOnlyList<ItemInstance> Backpack => _backpack;

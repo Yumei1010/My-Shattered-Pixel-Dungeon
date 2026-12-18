@@ -26,7 +26,7 @@ public enum HeroIntentKind
     Rest = 17,
     Attack = 18,
     TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
-    WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect, ImbueStaff, DismissWard
+    WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect, ImbueStaff, DismissWard, UseArtifact, UnequipArtifact
 }
 
 public enum QuickItemKind
@@ -60,7 +60,7 @@ public sealed record HeroIntent(
     int ScrollSlot = 0,
     int ScrollOption = -1,
     bool DiscardScroll = false,
-    string? Guess = null)
+    string? Guess = null, ArtifactAction Action = default)
 {
     public const int WaterskinQuickSlotItemId = -1;
 
@@ -90,6 +90,9 @@ public sealed record HeroIntent(
     public static HeroIntent Descend() => new(HeroIntentKind.DescendStairs);
     public static HeroIntent Ascend() => new(HeroIntentKind.AscendStairs);
     public static HeroIntent Use(QuickItemKind item) => new(HeroIntentKind.UseQuickItem, QuickItem: item);
+    public static HeroIntent Artifact(int itemId, ArtifactAction action, int targetItemId = 0, int cell = -1, int option = 0) =>
+        new(HeroIntentKind.UseArtifact, ItemId: itemId, Action: action, TargetItemId: targetItemId, TargetCell: cell, ScrollOption: option);
+    public static HeroIntent UnequipArtifact(int itemId) => new(HeroIntentKind.UnequipArtifact, ItemId: itemId);
     public static HeroIntent Equip(int itemId) => new(HeroIntentKind.EquipItem, ItemId: itemId);
     public static HeroIntent UnequipWeapon() => new(HeroIntentKind.UnequipWeapon);
     public static HeroIntent UnequipArmor() => new(HeroIntentKind.UnequipArmor);

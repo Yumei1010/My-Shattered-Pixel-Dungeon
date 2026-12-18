@@ -99,6 +99,9 @@ public sealed class HeroState
     } = 20;
     public int MaxHp { get; set; } = 20;
     public int Level { get; set; } = 1;
+    public int AlchemyEnergy { get; set; }
+    public int ToolkitId { get; set; }
+    public bool GhostQuestCompleted { get; set; }
     public int Exp { get; set; }
     public int Strength { get; set; } = 10;
     public int AttackSkill { get; set; } = 10;
@@ -214,6 +217,8 @@ public sealed record WandSummon(int Level, int Tier = 0, int Shots = 0)
 
 public sealed class MobState
 {
+    public int Theft { get; set; }
+    public bool Detected { get; set; }
     public required ActorId ActorId { get; init; }
     public required MobKind Kind { get; init; }
     public required string NameZh { get; init; }
@@ -284,7 +289,7 @@ public sealed class MobState
     private bool _isPassiveNpc;
     public bool IsPassiveNpc
     {
-        get => Kind is MobKind.MirrorImage or MobKind.Sheep or MobKind.Ward or MobKind.Lotus or MobKind.EarthGuardian || _isPassiveNpc;
+        get => Kind is MobKind.MirrorImage or MobKind.GhostHero or MobKind.Sheep or MobKind.Ward or MobKind.Lotus or MobKind.EarthGuardian || _isPassiveNpc;
         set => _isPassiveNpc = value;
     }
     public MobAiState AiState { get; set; } = MobAiState.Sleeping;
@@ -300,7 +305,7 @@ public sealed class MobState
     public List<ItemInstance> LootItems { get; } = [];
     public bool IsAlive => Hp > 0;
     public bool IsPrismatic { get; internal set; }
-    public bool IsHeroAlly => Kind is MobKind.MirrorImage or MobKind.Ward or MobKind.EarthGuardian || BuffRules.HasBuff(Buffs, BuffKind.Enthralled) || BuffRules.HasBuff(Buffs, BuffKind.Corruption);
+    public bool IsHeroAlly => Kind is MobKind.MirrorImage or MobKind.GhostHero or MobKind.Ward or MobKind.EarthGuardian || BuffRules.HasBuff(Buffs, BuffKind.Enthralled) || BuffRules.HasBuff(Buffs, BuffKind.Corruption);
     public bool IsEnraged => Kind == MobKind.Goo && Hp * 2 <= MaxHp;
 
     private static MobState CreateMimic(ActorId actorId, MobKind kind, int cell, int depth)
@@ -483,6 +488,11 @@ public sealed class MobState
             ActorId = actorId, Kind = kind, NameZh = "魔法绵羊", Cell = cell, Hp = 1, MaxHp = 1,
             AiState = MobAiState.Wandering, IsPassiveNpc = true
         },
+        MobKind.GhostHero => new()
+        {
+            ActorId = actorId, Kind = kind, NameZh = "悲伤幽灵", Cell = cell, Hp = 40, MaxHp = 40,
+            Flying = true, IsPassiveNpc = true, AiState = MobAiState.Wandering, TargetCell = -1
+        },
         MobKind.MirrorImage => new()
         {
             ActorId = actorId, Kind = kind, NameZh = "镜像", Cell = cell, Hp = 1, MaxHp = 1,
@@ -651,8 +661,12 @@ public sealed record ReturningBoomerang(ItemInstance Item, int From, int Destina
 
 public sealed record WandCountdown(int Cell, int Remaining);
 
+public sealed record KeyWall(TerrainType Original, int Turns);
+
 public sealed class FloorRuntimeState
 {
+    public bool KeysReplaced { get; set; }
+    public Dictionary<int, KeyWall> KeyWalls { get; } = [];
     private TerrainFlags[]? _flagsCache;
     private bool[]? _discoverableCache;
     private bool[]? _openSpaceCache;

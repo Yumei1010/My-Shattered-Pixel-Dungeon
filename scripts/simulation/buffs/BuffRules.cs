@@ -503,6 +503,9 @@ public static class BuffRules
             case BuffKind.EarthenArmor:
             case BuffKind.MagicImmune:
             case BuffKind.Foresight:
+            case BuffKind.HolyWeapon:
+            case BuffKind.HolyWard:
+            case BuffKind.Illuminated:
             case BuffKind.ArtifactRecharge:
             case BuffKind.ChallengeArena:
             case BuffKind.Vulnerable:
@@ -563,6 +566,9 @@ public static class BuffRules
         BuffKind.EarthenArmor => "earthen_armor",
         BuffKind.MagicImmune => "magic_immune",
         BuffKind.Foresight => "foresight",
+        BuffKind.HolyWeapon => "holy_weapon",
+        BuffKind.HolyWard => "holy_ward",
+        BuffKind.Illuminated => "illuminated",
         BuffKind.ArtifactRecharge => "artifact_recharge",
         BuffKind.ChallengeArena => "challenge_arena",
         BuffKind.Vulnerable => "vulnerable",
@@ -632,6 +638,9 @@ public static class BuffRules
             case "earthen_armor": kind = BuffKind.EarthenArmor; return true;
             case "magic_immune": kind = BuffKind.MagicImmune; return true;
             case "foresight": kind = BuffKind.Foresight; return true;
+            case "holy_weapon": kind = BuffKind.HolyWeapon; return true;
+            case "holy_ward": kind = BuffKind.HolyWard; return true;
+            case "illuminated": kind = BuffKind.Illuminated; return true;
             case "artifact_recharge": kind = BuffKind.ArtifactRecharge; return true;
             case "challenge_arena": kind = BuffKind.ChallengeArena; return true;
             case "vulnerable": kind = BuffKind.Vulnerable; return true;

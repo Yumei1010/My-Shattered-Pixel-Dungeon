@@ -22,7 +22,9 @@ public enum ItemCategory
     Crown = 17,
     SpiritBow = 18,
     Bomb = 19,
-    Utility = 20
+    Utility = 20,
+    Artifact = 21,
+    ArtifactMaterial = 22
 }
 
 /// <summary>

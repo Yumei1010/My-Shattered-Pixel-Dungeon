@@ -70,7 +70,7 @@ public enum BuffKind
     SheepLife = 52,
     Light = 53,
     Invulnerability = 54,
-    Vulnerable, Hex, Doom, Barrier, RockArmor, TimeStasis, HeroDisguise, GravityChaos
+    Vulnerable, Hex, Doom, Barrier, RockArmor, TimeStasis, HeroDisguise, GravityChaos, HolyWeapon, HolyWard, Illuminated
 }
 
 public enum HungerStatus
@@ -137,6 +137,9 @@ public sealed class ActorBuffState
         BuffKind.EarthenArmor => "大地护甲",
         BuffKind.MagicImmune => "驱魔",
         BuffKind.Foresight => "先见",
+        BuffKind.HolyWeapon => "神圣武器",
+        BuffKind.HolyWard => "神圣护甲",
+        BuffKind.Illuminated => "照明",
         BuffKind.ArtifactRecharge => "神器充能",
         BuffKind.ChallengeArena => "决斗区域",
         BuffKind.Vulnerable => "易伤",
