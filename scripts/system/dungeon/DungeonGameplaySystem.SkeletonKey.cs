@@ -101,7 +101,8 @@ public sealed partial class DungeonGameplaySystem
 
         // 不用 SetTerrain 覆盖出入口、陷阱和植物的独立状态。
         bool WallAllowed(int c) => floor.Size.IsInteriorCell(c) && c != floor.EntranceCell && c != floor.ExitCell &&
-            !floor.Plants.ContainsKey(c) && !floor.Wells.ContainsKey(c) && !TerrainRules.IsTrapTerrain(floor.Terrain[c]);
+            !floor.Plants.ContainsKey(c) && !floor.Wells.ContainsKey(c) &&
+            (floor.KeyWalls.ContainsKey(c) || SkeletonKeyRules.CanCover(floor.Terrain[c]));
 
         void PlaceWall(int c)
         {
