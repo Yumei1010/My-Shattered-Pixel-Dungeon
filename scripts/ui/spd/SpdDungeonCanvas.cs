@@ -42,6 +42,7 @@ public sealed partial class SpdDungeonCanvas : Control
     private Texture2D _mimicSheet = null!;
     private Texture2D _wraithSheet = null!;
     private Texture2D _statueSheet = null!;
+    private Texture2D _beeSheet = null!;
     private Texture2D _sheepSheet = null!;
     private Texture2D _ratKingSheet = null!;
     private readonly Dictionary<string, Texture2D> _heroSheets = [];
@@ -135,6 +136,7 @@ public sealed partial class SpdDungeonCanvas : Control
         _mimicSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "mimic.png");
         _wraithSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "wraith.png");
         _statueSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "statue.png");
+        _beeSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "bee.png");
         _sheepSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "sheep.png");
         _ratKingSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "ratking.png");
     }
@@ -623,6 +625,8 @@ public sealed partial class SpdDungeonCanvas : Control
             var drawH = h * (_tileZoom * 0.78f);
             var cx = origin.X + (ix + 0.5f) * tilePx;
             var cy = origin.Y + (iy + 0.55f) * tilePx + (vis ? itemBob : 0f);
+            if (vis && item.IsLit)
+                DrawCircle(new Vector2(cx, cy), tilePx * 0.4f, new Color(1, 0.18f, 0.02f, 0.45f + 0.2f * MathF.Sin(_animClock * 9)));
             DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, new Rect2(cx - drawW * 0.5f, cy - drawH * 0.5f, drawW, drawH), src, tint);
         }
 
@@ -862,13 +866,19 @@ public sealed partial class SpdDungeonCanvas : Control
             MobKind.Mimic => (_mimicSheet, 16, 16),
             MobKind.Wraith => (_wraithSheet, 14, 15),
             MobKind.Statue => (_statueSheet, 12, 15),
+            MobKind.Bee => (_beeSheet, 16, 16),
             MobKind.Sheep => (_sheepSheet, 16, 15),
             MobKind.RatKing => (_ratKingSheet, 16, 17),
             _ => (_ratSheet, 16, 15)
         };
 
         int frameIdx;
-        if (mob.Kind == MobKind.Sheep)
+        if (mob.Kind == MobKind.Bee)
+        {
+            ReadOnlySpan<int> idle = [0, 1, 1, 0, 2, 2];
+            frameIdx = idle[((int)(_animClock * 12f) + mob.ActorId.Value) % idle.Length];
+        }
+        else if (mob.Kind == MobKind.Sheep)
         {
             // sheep.tres 的 idle，共 16 帧。按实例错开相位，不消耗业务随机数。
             int phase = ((int)(_animClock * 8f) + mob.ActorId.Value * 7) & 15;

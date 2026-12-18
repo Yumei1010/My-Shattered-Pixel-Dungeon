@@ -301,6 +301,14 @@ public partial class DungeonPage : Control
     public override void _Process(double delta)
     {
         UpdateItemHint(delta);
+        if (_initialized && !_inFlightIntentRequestId.HasValue &&
+            _latestSnapshot is { IsGameOver: false, Hero.PendingResurrection: true } pending && !HasModalOpen())
+        {
+            CancelAutoWalk();
+            CancelAimingMode();
+            OpenResurrection(pending.Hero);
+            return;
+        }
         if (_initialized && !_inFlightIntentRequestId.HasValue && !IsAimingMode &&
             _latestSnapshot is { IsGameOver: false, Hero.PendingScroll: { } reading } && !HasModalOpen())
         {
@@ -635,6 +643,7 @@ public partial class DungeonPage : Control
                 HeroIntentKind.ResolvePotion => HeroIntent.ResolvePotion(aimingItemId, cell: targetCell),
                 HeroIntentKind.Shoot => HeroIntent.Shoot(aimingItemId, targetCell),
                 HeroIntentKind.ZapWand => HeroIntent.Zap(aimingItemId, targetCell),
+                HeroIntentKind.LightThrow => HeroIntent.LightThrow(aimingItemId, targetCell),
                 HeroIntentKind.ThrowItem => HeroIntent.Throw(aimingItemId, targetCell),
                 _ => throw new InvalidOperationException("Invalid aiming action.")
             });
@@ -726,6 +735,7 @@ public partial class DungeonPage : Control
         _aimingCollisionFlags = wand ? item.AimCollisionFlags : BallisticaFlags.Projectile;
         var verb = action switch
         {
+            HeroIntentKind.LightThrow => "点燃投掷",
             HeroIntentKind.Shoot => "射击",
             HeroIntentKind.ZapWand => "施放",
             _ => "投掷"
@@ -777,7 +787,7 @@ public partial class DungeonPage : Control
             return;
         }
 
-        EnterThrowAimingMode(missile);
+        EnterAimingMode(missile, missile.Category == ItemCategory.Bomb ? HeroIntentKind.LightThrow : HeroIntentKind.ThrowItem);
     }
 
     private void ActivateQuickSlot(int slotIndex)
@@ -815,6 +825,10 @@ public partial class DungeonPage : Control
                     EnterWandAimingMode(item);
                 else if (item.CanShoot)
                     EnterBowAimingMode(item);
+                else if (item.Category == ItemCategory.Bomb)
+                    EnterAimingMode(item, HeroIntentKind.LightThrow);
+                else if (item.DefinitionId == ItemDefinitionId.Stylus)
+                    OpenStylus(item);
                 else if (slot.RequiresAim)
                     EnterThrowAimingMode(item);
                 else if (RunestoneRules.Inventory(item.DefinitionId))

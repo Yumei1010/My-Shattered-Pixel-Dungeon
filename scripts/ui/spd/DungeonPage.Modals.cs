@@ -203,6 +203,15 @@ public partial class DungeonPage
                                 ? "食用"
                                 : (captured.Category == ItemCategory.Scroll ? "阅读" : "饮用"))));
 
+                primaryText = captured.DefinitionId switch
+                {
+                    ItemDefinitionId.Ankh => "祝福",
+                    ItemDefinitionId.BlessedAnkh => "投掷",
+                    ItemDefinitionId.Stylus => "刻印",
+                    ItemDefinitionId.Torch => "点燃",
+                    _ when captured.Category == ItemCategory.Bomb => "点燃投掷",
+                    _ => primaryText
+                };
                 var nameColor = captured.Cursed
                     ? new Color(1.0f, 0.42f, 0.42f, 1f)
                     : (captured.Level > 0 ? new Color(0.56f, 0.96f, 0.62f, 1f) : SpdUiAtlas.BodyWhite);
@@ -210,6 +219,9 @@ public partial class DungeonPage
                 var slotTag = captured.BoundQuickSlot >= 0 ? $" [槽{captured.BoundQuickSlot + 1}]" : string.Empty;
                 var extraBtnText = captured.Category switch
                 {
+                    ItemCategory.Bomb => "扔出",
+                    ItemCategory.Utility when captured.DefinitionId == ItemDefinitionId.Honeypot => "打碎",
+                    ItemCategory.Utility when captured.DefinitionId == ItemDefinitionId.Ankh => "扔出",
                     ItemCategory.Runestone when !captured.DefaultThrowAction => "投掷",
                     ItemCategory.Seed => "种植",
                     ItemCategory.Potion => captured.DefaultThrowAction ? "饮用" : "投掷",
@@ -220,7 +232,7 @@ public partial class DungeonPage
                     ? () =>
                     {
                         modal.Close();
-                        if (captured.DefaultThrowAction)
+                        if (captured.DefaultThrowAction && captured.Category != ItemCategory.Bomb)
                             UseOrChoose(captured);
                         else
                             EnterThrowAimingMode(captured);
@@ -243,7 +255,7 @@ public partial class DungeonPage
                     captured.StatSummaryZh,
                     nameColor,
                     primaryText,
-                    enabled: true,
+                    enabled: captured.DefinitionId != ItemDefinitionId.Ankh || hero.DewCharges == hero.MaxDewCharges,
                     onPrimary: () =>
                     {
                         modal.Close();
@@ -253,6 +265,12 @@ public partial class DungeonPage
                             EnterBowAimingMode(captured);
                         else if (captured.IsWand)
                             EnterWandAimingMode(captured);
+                        else if (captured.Category == ItemCategory.Bomb)
+                            EnterAimingMode(captured, HeroIntentKind.LightThrow);
+                        else if (captured.DefinitionId == ItemDefinitionId.Stylus)
+                            OpenStylus(captured);
+                        else if (captured.DefinitionId == ItemDefinitionId.BlessedAnkh)
+                            EnterThrowAimingMode(captured);
                         else if (captured.DefaultThrowAction)
                             EnterThrowAimingMode(captured);
                         else if (RunestoneRules.Inventory(captured.DefinitionId))

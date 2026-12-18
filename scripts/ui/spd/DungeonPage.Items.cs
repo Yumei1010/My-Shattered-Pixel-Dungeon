@@ -127,7 +127,7 @@ public partial class DungeonPage
             : hero.EquippedRing2?.ItemId == id ? HeroIntent.UnequipRing(1) : null;
         bool movable = remove == null || !item.Cursed;
         yield return new("Drop", "放下", () => DispatchHeroIntent(HeroIntent.Drop(id, item.Quantity)), Enabled: movable);
-        yield return new("Throw", "扔出", () => EnterThrowAimingMode(item), item.DefaultThrowAction, movable);
+        yield return new("Throw", "扔出", () => EnterThrowAimingMode(item), item.DefaultThrowAction && item.Category != ItemCategory.Bomb, movable);
         if (remove is { } intent)
             yield return new("Unequip", "取下", () => DispatchHeroIntent(intent), Enabled: movable && hero.Backpack.Length < hero.BackpackCapacity);
         else if (item.Equippable)
@@ -136,6 +136,15 @@ public partial class DungeonPage
             yield return new("Shoot", "射击", () => EnterBowAimingMode(item), true);
         else if (item.IsWand)
             yield return new("Zap", "施放", () => EnterWandAimingMode(item), true);
+        else if (item.Category == ItemCategory.Bomb && item.DefinitionId != ItemDefinitionId.DoubleBomb)
+            yield return new("LightThrow", "点燃投掷", () => EnterAimingMode(item, HeroIntentKind.LightThrow), true);
+        else if (item.DefinitionId == ItemDefinitionId.Stylus)
+            yield return new("Inscribe", "刻印", () => OpenStylus(item), true);
+        else if (item.DefinitionId == ItemDefinitionId.Ankh)
+            yield return new("Bless", "祝福", () => DispatchHeroIntent(HeroIntent.UseItem(id)), true, hero.DewCharges == hero.MaxDewCharges);
+        else if (item.DefinitionId is ItemDefinitionId.Torch or ItemDefinitionId.Honeypot)
+            yield return new("Use", item.DefinitionId == ItemDefinitionId.Torch ? "点燃" : "打碎",
+                () => DispatchHeroIntent(HeroIntent.UseItem(id)), item.DefinitionId == ItemDefinitionId.Torch);
         else if (RunestoneRules.Inventory(item.DefinitionId))
             yield return new("Use", "使用", () => OpenStonePicker(item), true);
         else if (item.Category == ItemCategory.Seed)
