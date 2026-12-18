@@ -392,7 +392,7 @@ public static partial class RunSaveCodec
         }
 
         if (heroDto.Quests == null || !heroDto.Quests.Valid(heroDto.HeroClassId.ToLowerInvariant(), heroDto.Level)
-            || heroDto.Quests.Amulet is AmuletStage.Choosing or AmuletStage.Ascending or AmuletStage.Won
+            || heroDto.Quests.Amulet is AmuletStage.Choosing or AmuletStage.Won
                 && !heroDto.Backpack.Any(i => i.DefinitionId == ItemDefinitionId.Amulet)
             || heroDto.Quests.Amulet == AmuletStage.Won && !doc.Dungeon.IsGameOver)
             return FailValidation("Invalid hero quest progress.");
@@ -468,7 +468,6 @@ public static partial class RunSaveCodec
         if (heroDto.Deposit is { } deposit)
         {
             if (currentFloorId is not { Branch: 1, Depth: >= 16 and <= 19 } || heroState.Quests.VaultScore != null ||
-                heroState.Belongings.CountByDefinition(ItemDefinitionId.EscapeCrystal) != 1 ||
                 deposit.Gold < 0 || deposit.Energy < 0 || deposit.Equipped is not { Length: 6 } || deposit.Pack == null ||
                 deposit.Slots == null || deposit.Slots.Contains(null!) || deposit.MissileUpgrades == null || deposit.ArtifactIds == null)
                 return FailValidation("Invalid vault deposit.");
@@ -1057,10 +1056,21 @@ public static partial class RunSaveCodec
 
         if (currentFloorRuntime is null)
             return FailValidation($"CurrentFloor {currentFloorId} was not found in Floors list.");
+        // 复活后物品可暂存在遗包，取回时满包则按既有规则落在遗包所在格。
+        int RecoverableCount(FloorRuntimeState floor, string id) =>
+            floor.Heaps.Values.Where(h => h.Kind == GroundHeapKind.LostBackpack)
+                .Sum(h => h.Items.Count(i => i.DefinitionId == id)) +
+            floor.Items.Count(i => !i.Hidden && i.DefinitionId == id);
+        if (heroState.Quests.Amulet == AmuletStage.Ascending &&
+            heroState.Belongings.CountByDefinition(ItemDefinitionId.Amulet) +
+                floorsBuilder.Sum(f => RecoverableCount(f, ItemDefinitionId.Amulet)) != 1)
+            return FailValidation("Missing or duplicate ascension amulet.");
         if (heroState.Quests.MirrorUsed && heroState.Quests.VaultScore == null &&
             (heroState.Deposit == null || currentFloorRuntime.Vault?.Mirror == null))
             return FailValidation("Missing active vault mirror.");
         if (heroState.Deposit != null && (currentFloorRuntime.Vault is not { } vault ||
+            heroState.Belongings.CountByDefinition(ItemDefinitionId.EscapeCrystal) +
+                RecoverableCount(currentFloorRuntime, ItemDefinitionId.EscapeCrystal) != 1 ||
             !floorsBuilder.Any(f => f.Depth == currentFloorId.Depth && f.FloorId.Branch == 0 && f.Size.IsInteriorCell(vault.ReturnCell))))
             return FailValidation("Missing vault return point.");
         if (heroState.Trinkets.Pending is { } shot && !currentFloorRuntime.Size.IsInteriorCell(shot.Cell))

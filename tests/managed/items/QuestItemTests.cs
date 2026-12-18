@@ -315,6 +315,60 @@ public sealed class QuestItemTests : EquipmentCommandFixture
         Assert.Equal(0, Time);
     }
 
+    [Theory]
+    [InlineData(Amulet)]
+    [InlineData(EscapeCrystal)]
+    public async Task P308_ResurrectionKeepsQuestOwnership(string id)
+    {
+        int item;
+        if (id == Amulet)
+        {
+            Enter(24);
+            Enter(25);
+            Hero.Cell = Floor.EntranceCell;
+            item = Ground(id);
+            await Act(HeroIntent.Wait());
+            await Act(new(HeroIntentKind.KeepAmulet, ItemId: item));
+            await Act(new(HeroIntentKind.BeginAscent, ItemId: item));
+            Assert.Equal(AmuletStage.Ascending, Hero.Quests.Amulet);
+        }
+        else
+        {
+            Enter(17);
+            Enter(17, 1);
+            Floor.AssignSite(vault: new(113, false, .5f, null, 112));
+            var temporary = new HeroBelongingsState();
+            item = Dungeon.AllocateItemId(Run);
+            Assert.True(temporary.TryCollect(ItemInstance.Create(item, id, 1, 0, true, false)));
+            Assert.True(Hero.StoreForVault(Floor, temporary));
+        }
+
+        int death = Hero.Cell;
+        Give(Ankh);
+        Hero.PendingResurrection = true;
+        Hero.Hp = 1;
+        await Act(HeroIntent.Resurrect());
+        Assert.Contains(Floor.Heaps[death].Items, i => i.ItemId == item);
+        Assert.Equal(0, Bag.CountByDefinition(id));
+        await Resume();
+        Hero.Cell = death + 1;
+        await Act(HeroIntent.Step(-1, 0));
+        Assert.Equal(item, Bag.FindFirstInBackpackByDefinition(id)!.ItemId);
+        await Resume();
+        if (id == EscapeCrystal)
+        {
+            await Act(new(HeroIntentKind.EscapeVault, ItemId: item));
+            Assert.Null(Hero.Deposit);
+        }
+        else
+        {
+            Assert.Equal(AmuletStage.Ascending, Hero.Quests.Amulet);
+            Hero.Cell = Floor.EntranceCell;
+            await Act(HeroIntent.Ascend());
+            Assert.Equal(24, Dungeon.CurrentDepth);
+        }
+    }
+
     [Fact]
     public async Task P308_Malformed()
     {
