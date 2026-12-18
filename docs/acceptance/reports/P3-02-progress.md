@@ -85,3 +85,20 @@ Codex 实现并按用户授权单人复验。基线 0b65f76，原版 4.0.3 @ 0fb
 | Godot --headless --path . --script res://tests/godot/脚本名.gd | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 均退出 0 且 PASS，p302-aug-脚本名.log。仍有 MicrosoftDiContainer 退出清理警告 |
 
 初次增补测试时并发构建遇到 Debug 测试宿主占用 DLL，待其结束后串行重建并复跑通过。
+
+## 2026-12-18 护甲刻印与移动 · dev@c55a3dc
+
+基线 4ca2c6e，原版 4.0.3 @ 0fbf411。Codex 实现并按本周授权单人复验。种子 301004，见 [ArmorGlyphTests](../../../tests/managed/items/ArmorGlyphTests.cs)。本节只计入迅捷、涌流、臃肿三种效果。
+
+- P3-02-A 通过 UseItem 对已知无诅咒、等级未鉴定的背包护甲连续使用奥术刻笔。每次消耗一支和两回合，排除原刻印。种子 30202 连续 512 次用独立数组核对 50/40/10 分档与档内顺序，覆盖 13 种正面刻印。另核对 8 种诅咒 ID 与品级。
+- P3-02-A 迅捷按落脚点三步可达范围判断，睡眠敌人阻断，墙后敌人与隐藏宝箱怪不阻断。涌流在水中耗时 0.5，+0、+1、+2 跨文件读档后首个陆地步分别耗时 1、1、0.5，随后恢复。臃肿通过门耗时 3，奥术之戒修正为 3/1.175，换甲或祛邪后恢复。
+- P3-02-A/B 升级前 +3、+4、+7、+8 检查刻印消失、诅咒三分之一移除和后续随机数。纹章转移 1 级携带涌流、保留原甲荆棘与臃肿，2 级可携带臃肿。跨读档确认归属唯一，冲突未选时不消费纹章。
+- P3-02-B 错误目标、未知诅咒状态、绑定、诅咒刻印均拒绝刻写，不消耗时间与刻笔。未揭示诅咒不进入物品名称及快照。错品级、未知 ID 与负数涌流到期时间拒读。兼容旧测试短名 flow，统一恢复为 glyph_flow 与 Uncommon。原战士存读测试的虚构 ID a 改为真实迅捷，任意占位 ID 不再接受。
+- 边界为当前战士与已有一区系统。其余 18 种护甲修饰器仅登记身份和品级，刻笔可抽到尚未接入效果的正面刻印。未完成装备随机生成、刻笔来源、硬化及诅咒注能，未逐条验证治疗之井、未重放 JVM 或测试桌面选甲界面。Godot 冒烟覆盖通用运行流程。
+
+| c55a3dc 验证命令 | 结果及 artifacts 下日志 |
+|---|---|
+| dotnet test tests/managed --no-restore --filter FullyQualifiedName~ArmorGlyphTests | 退出 0，20 过，p302-glyph.log |
+| dotnet test tests/managed --no-restore --no-build | 退出 0，953 过，p302-glyph-all.log |
+| dotnet test tests/managed --no-restore -c Release --filter "FullyQualifiedName~B_DisabledProductionRun&#124;FullyQualifiedName~ArmorGlyphTests" | 退出 0，21 过，p302-glyph-release.log |
+| Godot --headless --path . --script res://tests/godot/脚本名.gd | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 均 PASS，p302-glyph-脚本名.log。仍有 MicrosoftDiContainer 退出清理警告 |
