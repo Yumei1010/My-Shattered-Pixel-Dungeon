@@ -41,6 +41,8 @@ public sealed class HeroQuickSlotsState
 {
     public const int SlotCount = 7;
 
+    public HeroQuickSlotsState() => Reset();
+
     private readonly QuickSlotBinding[] _slots = new QuickSlotBinding[SlotCount];
 
     public IReadOnlyList<QuickSlotBinding> Slots => _slots;

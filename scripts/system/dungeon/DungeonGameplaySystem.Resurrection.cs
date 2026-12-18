@@ -112,7 +112,7 @@ public sealed partial class DungeonGameplaySystem
         int destination = cells.Length == 0 ? deathCell : cells[rng.NextInt(Math.Max(1, cells.Length / 5))];
         bag.TryConsumeOneFromBackpack(ankh.ItemId, out _);
         var heap = new GroundHeapState { Cell = drop, Kind = GroundHeapKind.LostBackpack };
-        bag.LeaveBackpack(heap, first, second);
+        bag.LeaveBackpack(heap, first, second, floor.FloorId is { Branch: 1, Depth: >= 11 and <= 14 });
         foreach (var item in heap.Items.Where(i => i.DefinitionId == ShatteredPot))
             MoveBees(floor, -1, drop, item.Quantity);
         floor.Heaps.Add(drop, heap);

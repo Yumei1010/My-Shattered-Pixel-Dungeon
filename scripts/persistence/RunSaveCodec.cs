@@ -391,12 +391,17 @@ public static partial class RunSaveCodec
             heroBuffs.Add(buff);
         }
 
+        if (heroDto.Quests == null || !heroDto.Quests.Valid(heroDto.HeroClassId.ToLowerInvariant(), heroDto.Level)
+            || heroDto.Quests.Amulet is AmuletStage.Choosing or AmuletStage.Ascending or AmuletStage.Won
+                && !heroDto.Backpack.Any(i => i.DefinitionId == ItemDefinitionId.Amulet)
+            || heroDto.Quests.Amulet == AmuletStage.Won && !doc.Dungeon.IsGameOver)
+            return FailValidation("Invalid hero quest progress.");
         if (heroDto.ArmorAbility is { } ability &&
             !ClassArmorRules.Choices(heroDto.HeroClassId.ToLowerInvariant()).Any(o => o.Ability == ability))
             return FailValidation("Armor ability does not match the hero class.");
         if (heroDto.Warrior is null || !heroDto.Warrior.Valid(heroDto.Level)
             || !heroDto.HeroClassId.Equals("warrior", StringComparison.OrdinalIgnoreCase)
-                && (heroDto.Warrior with { InspiredTiers = 0 }) != (heroDto.Warrior.ExternalBarrier
+                && (heroDto.Warrior with { InspiredTiers = 0, EmpowerDamage = 0, EmpowerHits = 0 }) != (heroDto.Warrior.ExternalBarrier
                     ? new WarriorState { Barrier = heroDto.Warrior.Barrier, Decay = heroDto.Warrior.Decay, ExternalBarrier = true }
                     : new WarriorState()))
             return FailValidation("Invalid warrior state.");
@@ -408,6 +413,7 @@ public static partial class RunSaveCodec
             return FailValidation("Invalid legacy respawn timer.");
         var heroState = new HeroState
         {
+            Quests = heroDto.Quests,
             ArmorAbility = heroDto.ArmorAbility,
             Warrior = heroDto.Warrior,
             Trinkets = timers,
@@ -458,6 +464,47 @@ public static partial class RunSaveCodec
             scrollLabels,
             ringLabels,
             restoredQuickSlots, heroDto.MissileUpgrades, artifact1, artifact2, heroDto.ArtifactIds);
+
+        if (heroDto.Deposit is { } deposit)
+        {
+            if (currentFloorId is not { Branch: 1, Depth: >= 16 and <= 19 } || heroState.Quests.VaultScore != null ||
+                heroState.Belongings.CountByDefinition(ItemDefinitionId.EscapeCrystal) != 1 ||
+                deposit.Gold < 0 || deposit.Energy < 0 || deposit.Equipped is not { Length: 6 } || deposit.Pack == null ||
+                deposit.Slots == null || deposit.Slots.Contains(null!) || deposit.MissileUpgrades == null || deposit.ArtifactIds == null)
+                return FailValidation("Invalid vault deposit.");
+            ItemCategory[] slots = [ItemCategory.Weapon, ItemCategory.Armor, ItemCategory.Ring, ItemCategory.Ring,
+                ItemCategory.Artifact, ItemCategory.Artifact];
+            var gear = new ItemInstance?[slots.Length];
+            var pack = new List<ItemInstance>();
+            var live = new Dictionary<int, ItemInstance>();
+            for (int i = 0; i < gear.Length; i++)
+            {
+                if (deposit.Equipped[i] is not { } equipment) continue;
+                if (!TryValidateItemInstance(equipment, seenItemIds, ref maxItemId, out var it, out _) ||
+                    it!.Definition.Category != slots[i] || it.Quantity != 1)
+                    return FailValidation("Invalid equipment in vault deposit.");
+                gear[i] = it;
+                if (it.Artifact != null || it.ImbuedWandId != null) live.Add(it.ItemId, it);
+            }
+            foreach (var entry in deposit.Pack)
+            {
+                if (entry == null || !TryValidateItemInstance(entry, seenItemIds, ref maxItemId, out var it, out _, inBackpack: true))
+                    return FailValidation("Invalid pack in vault deposit.");
+                pack.Add(it!);
+                live.Add(it!.ItemId, it);
+            }
+            if (gear[5] != null && (gear[4] == null || gear[3] != null) || !HeroBelongingsState.ValidLayout(pack) ||
+                !TryValidateQuickSlots(deposit.Slots, live, out var bindings, out _))
+                return FailValidation("Invalid vault slot layout.");
+            var stored = new HeroBelongingsState();
+            stored.Restore(gear[0], gear[1], pack, identifiedTypes, gear[2], gear[3], potionLabels, scrollLabels, ringLabels,
+                bindings, deposit.MissileUpgrades, gear[4], gear[5], deposit.ArtifactIds);
+            if (!ValidMissileSets(stored, [], doc.Dungeon.NextItemId, seenItemIds) ||
+                stored.EnumerateAllOwned().Any(i => i.DefinitionId == ItemDefinitionId.EscapeCrystal ||
+                    i.Artifact != null && deposit.ArtifactIds.GetValueOrDefault(i.DefinitionId) != i.ItemId))
+                return FailValidation("Invalid reserved equipment.");
+            heroState.Deposit = new(stored, deposit.Gold, deposit.Energy);
+        }
 
         var restoredKeys = new List<(int Depth, KeyKind Kind, int Count)>(heroDto.Keys.Count);
         foreach (var kDto in heroDto.Keys)
@@ -582,6 +629,19 @@ public static partial class RunSaveCodec
                 BossDefeated = floorDto.BossDefeated
             };
 
+            if (floorDto.Wandmaker?.Valid(floorId, size) == false || floorDto.Smith?.Valid(floorId, size) == false ||
+                floorDto.Vault?.Valid(floorId, size) == false)
+                return FailValidation("Invalid quest location.");
+            floorState.Wandmaker = floorDto.Wandmaker;
+            floorState.Smith = floorDto.Smith;
+            if (floorDto.SmithPickaxe is { } tool)
+            {
+                if (floorState.Smith == null || heroState.Quests.SmithFavor == null || tool.DefinitionId != ItemDefinitionId.Pickaxe ||
+                    !TryValidateItemInstance(tool, seenItemIds, ref maxItemId, out var pick, out _))
+                    return FailValidation("Invalid blacksmith deposit.");
+                floorState.SmithPickaxe = pick;
+            }
+            floorState.Vault = floorDto.Vault;
             floorState.KeysReplaced = floorDto.KeysReplaced;
             if (floorDto.KeyWalls != null)
                 foreach (var (cell, wall) in floorDto.KeyWalls)
@@ -745,6 +805,7 @@ public static partial class RunSaveCodec
                 var mobRuntime = new MobState
                 {
                     ActorId = mobId,
+                    DustAttacks = mobDto.DustAttacks,
                     PotCell = mobDto.PotCell,
                     Theft = mobDto.Theft,
                     Detected = mobDto.Detected,
@@ -782,6 +843,9 @@ public static partial class RunSaveCodec
                         mobDto.IsBoss || mobDto.IsHiddenMimic || mobDto.ExpReward != 0 || lootItems.Count != 0 ||
                         mobDto.MaxHp is < 40 or > 140 || mobDto.MaxHp % 10 != 0))
                     return FailValidation("Invalid artifact mob state.");
+                if (mobDto.DustAttacks is int attacks && (mobKind != MobKind.Wraith || attacks is < 0 or > 3)
+                    || mobKind == MobKind.NewbornFireElemental && floorState.Wandmaker is not { Summoned: true })
+                    return FailValidation("Invalid quest creature.");
                 if (mobDto.PotCell is { } pot && (mobKind != MobKind.Bee || pot != -1 && !size.IsInteriorCell(pot))
                     || mobKind == MobKind.Bee && (!mobDto.Flying || mobDto.IsBoss || mobDto.IsPassiveNpc || mobDto.IsHiddenMimic
                        || mobDto.ExpReward != 0 || mobDto.MaxHp != 4 * (floorId.Depth + 2) || lootItems.Count != 0))
@@ -875,6 +939,10 @@ public static partial class RunSaveCodec
                     return FailValidation($"Duplicate ItemId {itemDto.ItemId} detected across Hero belongings and floor ground items.");
                 if (!ItemCatalog.TryGet(itemDto.DefinitionId, out var def))
                     return FailValidation($"Unknown ground item definition id '{itemDto.DefinitionId}' on {floorId}.");
+                if (!JournalPages.Valid(def.Id, itemDto.Page) || itemDto.Aflame &&
+                    (def.Id != ItemDefinitionId.CeremonialCandle || floorState.Wandmaker?.IsCandleCell(size, itemDto.Cell) != true)
+                    || def.Id == ItemDefinitionId.CorpseDust && (!itemDto.Cursed || !itemDto.CursedKnown))
+                    return FailValidation("Invalid ground quest item.");
                 if (itemDto.FuseTurns is < 0 or > 2 || itemDto.NoiseCountdown is < 0 or > 6
                     || itemDto.NoiseCountdown != null && (def.Id != ItemDefinitionId.Noisemaker || itemDto.FuseTurns != 0)
                     || (itemDto.FuseTurns > 0 || itemDto.NoiseCountdown.HasValue) &&
@@ -916,6 +984,7 @@ public static partial class RunSaveCodec
                 {
                     ItemId = itemDto.ItemId,
                     Hidden = itemDto.Hidden, FellThroughPit = itemDto.FellThroughPit,
+                    Page = itemDto.Page, Aflame = itemDto.Aflame,
                     FuseTurns = itemDto.FuseTurns, NoiseCountdown = itemDto.NoiseCountdown,
                     Kind = GroundItemState.InferGroundKind(itemDto.DefinitionId),
                     DefinitionId = itemDto.DefinitionId,
@@ -988,6 +1057,12 @@ public static partial class RunSaveCodec
 
         if (currentFloorRuntime is null)
             return FailValidation($"CurrentFloor {currentFloorId} was not found in Floors list.");
+        if (heroState.Quests.MirrorUsed && heroState.Quests.VaultScore == null &&
+            (heroState.Deposit == null || currentFloorRuntime.Vault?.Mirror == null))
+            return FailValidation("Missing active vault mirror.");
+        if (heroState.Deposit != null && (currentFloorRuntime.Vault is not { } vault ||
+            !floorsBuilder.Any(f => f.Depth == currentFloorId.Depth && f.FloorId.Branch == 0 && f.Size.IsInteriorCell(vault.ReturnCell))))
+            return FailValidation("Missing vault return point.");
         if (heroState.Trinkets.Pending is { } shot && !currentFloorRuntime.Size.IsInteriorCell(shot.Cell))
             return FailValidation("Invalid censer target.");
         if (!currentFloorRuntime.Size.ContainsCell(heroState.Cell))
@@ -1107,6 +1182,7 @@ public static partial class RunSaveCodec
         MobKind.Piranha => "piranha",
         MobKind.Mimic => "mimic",
         MobKind.GoldenMimic => "golden_mimic",
+        MobKind.NewbornFireElemental => "newborn_fire",
         MobKind.Wraith => "wraith",
         MobKind.Statue => "statue",
         MobKind.RatKing => "rat_king",
@@ -1133,6 +1209,7 @@ public static partial class RunSaveCodec
             case "piranha": kind = MobKind.Piranha; return true;
             case "mimic": kind = MobKind.Mimic; return true;
             case "golden_mimic": kind = MobKind.GoldenMimic; return true;
+            case "newborn_fire": kind = MobKind.NewbornFireElemental; return true;
             case "wraith": kind = MobKind.Wraith; return true;
             case "statue": kind = MobKind.Statue; return true;
             case "rat_king": kind = MobKind.RatKing; return true;
@@ -1520,6 +1597,12 @@ public static partial class RunSaveCodec
         if (dto.Quantity <= 0 || (!def.Stackable && dto.Quantity != 1))
         {
             error = $"Invalid quantity {dto.Quantity} for '{dto.DefinitionId}'.";
+            return false;
+        }
+        if (inBackpack && def.Category == ItemCategory.Document ||
+            def.Id == ItemDefinitionId.CorpseDust && (!dto.Cursed || !dto.CursedKnown))
+        {
+            error = "Invalid quest inventory item.";
             return false;
         }
         if (dto.Level < 0 || (def.Category == ItemCategory.Trinket ? dto.Level > TrinketRules.MaxLevel :

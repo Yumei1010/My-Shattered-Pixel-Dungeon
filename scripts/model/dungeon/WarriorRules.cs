@@ -125,6 +125,12 @@ public static class WarriorRules
 
     public static int Attack(HeroState hero, int damage)
     {
+        if (hero.Warrior is { EmpowerHits: > 0 } boost)
+        {
+            damage += boost.EmpowerDamage;
+            hero.Warrior = boost with { EmpowerHits = boost.EmpowerHits - 1,
+                EmpowerDamage = boost.EmpowerHits == 1 ? 0 : boost.EmpowerDamage };
+        }
         if (hero.Warrior.FocusDamage > 0)
         {
             damage += hero.Warrior.FocusDamage;

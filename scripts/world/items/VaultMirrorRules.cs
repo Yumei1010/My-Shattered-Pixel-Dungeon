@@ -19,6 +19,24 @@ public static class VaultMirrorRules
         _ => null
     };
 
+    public static ItemInstance CreateReward(string holder, int itemId, IRandomStream rng)
+    {
+        if (WeaponReward(holder) != null) return CreateWeapon(holder, itemId, rng);
+        var draw = new JavaRandomStream(rng.NextLong());
+        var id = holder switch
+        {
+            "warrior" => ItemDefinitionId.BrokenSeal,
+            "rogue" => ItemDefinitionId.CloakOfShadows,
+            "cleric" => ItemDefinitionId.HolyTome,
+            _ => throw new ArgumentException("Unknown mirror holder.", nameof(holder))
+        };
+        var reward = ItemInstance.Create(itemId, id, 1, holder == "warrior" ? 1 : 8, true, false, draw);
+        if (holder == "warrior") reward.Glyph = ArmorGlyphRules.RollInscription(draw, null);
+        else reward.CurCharges = 8;
+        reward.CursedKnown = true;
+        return reward;
+    }
+
     public static ItemInstance CreateWeapon(string heroClass, int itemId, IRandomStream rng)
     {
         var id = WeaponReward(heroClass) ?? throw new ArgumentException("No mirror weapon for this class.", nameof(heroClass));

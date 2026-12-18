@@ -308,6 +308,11 @@ public sealed class HeroBelongingsState
         return true;
     }
 
+    internal bool SharesItemIdWith(HeroBelongingsState other) => EnumerateAllOwned().Any(i =>
+        !other.IdAvailable(i.ItemId) || i.Seal is { } seal && !other.IdAvailable(seal.ItemId) ||
+        i.GhostWeapon is { } weapon && !other.IdAvailable(weapon.ItemId) ||
+        i.GhostArmor is { } armor && !other.IdAvailable(armor.ItemId));
+
     private bool IdAvailable(int id) => id > 0 && !EnumerateAllOwned().Any(i => i.ItemId == id || i.Seal?.ItemId == id ||
         i.GhostWeapon?.ItemId == id || i.GhostArmor?.ItemId == id);
 
@@ -320,7 +325,7 @@ public sealed class HeroBelongingsState
         container = 0;
         match = null;
         if (item.Retired || item.ContainerId != 0 || item.Quantity <= 0 || !IdAvailable(item.ItemId) ||
-            !ItemCatalog.TryGet(item.DefinitionId, out var def) || IsObsoleteMissile(item) || (!def.Stackable && item.Quantity != 1) ||
+            !ItemCatalog.TryGet(item.DefinitionId, out var def) || def.Category == ItemCategory.Document || IsObsoleteMissile(item) || (!def.Stackable && item.Quantity != 1) ||
             item.Seal is { } seal && (seal.ItemId == item.ItemId || !IdAvailable(seal.ItemId))) return false;
         if (def.Category == ItemCategory.Artifact &&
             (!CanClaimArtifact(def.Id, item.ItemId) || Artifact(def.Id) != null || FindFirstInBackpackByDefinition(def.Id) != null))
@@ -726,7 +731,8 @@ public sealed class HeroBelongingsState
         out ItemInstance? detached, bool keepPlaceholder = false)
     {
         detached = null;
-        if (FindInBackpack(itemId)?.Definition.Category == ItemCategory.Bag) return false;
+        if (FindInBackpack(itemId) is { Definition.Category: ItemCategory.Bag } or
+            { DefinitionId: ItemDefinitionId.CorpseDust or ItemDefinitionId.EscapeCrystal }) return false;
         if (FindInBackpack(itemId) != null)
             return TrySplitOrRemoveFromBackpack(itemId, quantity, allocateItemId, out detached, keepPlaceholder);
 
@@ -831,11 +837,11 @@ public sealed class HeroBelongingsState
         return true;
     }
 
-    internal void LeaveBackpack(GroundHeapState heap, int first, int second)
+    internal void LeaveBackpack(GroundHeapState heap, int first, int second, bool mining = false)
     {
         foreach (var item in EnumerateAllOwned().ToArray())
         {
-            if (item.ItemId == first || item.ItemId == second) continue;
+            if (item.ItemId == first || item.ItemId == second || mining && item.DefinitionId == ItemDefinitionId.Pickaxe) continue;
             if (item == EquippedWeapon) EquippedWeapon = null;
             else if (item == EquippedArmor) EquippedArmor = null;
             else if (item == EquippedRing1) EquippedRing1 = null;

@@ -359,6 +359,7 @@ public static class ItemCatalog
             .Concat(ClassArmorRules.Definitions)
             .Concat(ArtifactRules.Definitions)
             .Concat(TrinketRules.Definitions)
+            .Concat(QuestItemRules.Definitions)
             .ToDictionary(d => d.Id, StringComparer.Ordinal);
     }
 

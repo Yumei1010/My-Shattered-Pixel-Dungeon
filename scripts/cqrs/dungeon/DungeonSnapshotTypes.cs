@@ -201,7 +201,9 @@ public sealed record HeroSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ItemSnapshot? EquippedArtifact2 = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int AlchemyEnergy = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ToolkitId = 0,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool GhostQuestCompleted = false)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool GhostQuestCompleted = false,
+    QuestProgress? Quests = null,
+    int WornKeys = 0)
 {
     [JsonIgnore]
     public ImmutableArray<ArmorAbilityChoice> ArmorAbilityChoices =>
@@ -266,7 +268,7 @@ public sealed record HeroSnapshot(
                && GoldenKeys == other.GoldenKeys
                && CrystalKeys == other.CrystalKeys && PendingResurrection == other.PendingResurrection && PendingScroll == other.PendingScroll && PendingPotion == other.PendingPotion && Warrior == other.Warrior && ShieldLimit == other.ShieldLimit
                && RootArmor == other.RootArmor && DeferredDamage == other.DeferredDamage && DeferredAt == other.DeferredAt
-               && ArmorAbility == other.ArmorAbility;
+               && ArmorAbility == other.ArmorAbility && Quests == other.Quests && WornKeys == other.WornKeys;
     }
 
     public override int GetHashCode() => HashCode.Combine(ActorId, Cell, Hp, MaxHp, Level, Exp, Gold, Backpack.Length);
@@ -359,6 +361,8 @@ public sealed record GroundItemSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsLit = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Hidden = false);
 
+public sealed record QuestOption(string Key, string Caption, HeroIntent Intent);
+
 public sealed record DungeonViewSnapshot(
     RunId RunId,
     FloorId FloorId,
@@ -394,4 +398,5 @@ public sealed record DungeonViewSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleSmokeScreen = default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleLiquidFire = default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleFreezing = default,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleStormCloud = default);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleStormCloud = default,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<QuestOption> QuestOptions = default);

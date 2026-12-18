@@ -11,7 +11,7 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
     string? Id = null, string Placement = "backpack", int Quantity = 1, int Level = 0,
     bool? Identified = null, bool Cursed = false, int? Charges = null,
     int? Target = null, TerrainType? Terrain = null, string Action = "wait", int? TargetItem = null,
-    EquipmentBonuses Bonuses = default)
+    EquipmentBonuses Bonuses = default, int Page = 0)
 {
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Strict)
     {
@@ -57,6 +57,7 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
 
     internal void Validate()
     {
+        if (Page != 0 && (Placement != "ground" || Id == null || !JournalPages.Valid(Id, Page))) throw new ArgumentException("Invalid document page.");
         if (Depth is < 1 or > 5 || HeroLevel is < 1 or > 30 || Holder != HeroClassProfiles.GetOrDefault(Holder).Id)
             throw new ArgumentException("Invalid sewer depth, hero level or holder.");
         if (Placement is not ("before" or "equipped" or "backpack" or "ground" or "vault_reward") ||
@@ -75,7 +76,7 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
             throw new ArgumentException($"Unknown catalog ID: {Id}.");
         if (!ItemCatalog.TryGet(RuntimeId, out var def))
             throw new NotSupportedException($"Unimplemented catalog ID: {Id}.");
-        if (Placement == "vault_reward" && (VaultMirrorRules.WeaponReward(Holder) != Id || Bonuses != default ||
+        if (def.Category == ItemCategory.Document && Placement != "ground" || Placement == "vault_reward" && (VaultMirrorRules.WeaponReward(Holder) != Id || Bonuses != default ||
                 Level != 0 || Cursed || Identified.HasValue || Charges.HasValue) ||
             Action == "shoot" && Id != ItemDefinitionId.SpiritBow ||
             Placement == "equipped" && def.Category is not (ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Ring or ItemCategory.Artifact) ||

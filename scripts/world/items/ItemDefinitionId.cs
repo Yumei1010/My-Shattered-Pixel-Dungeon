@@ -26,7 +26,10 @@ public enum ItemCategory
     Artifact = 21,
     ArtifactMaterial = 22,
     Trinket = 23,
-    Catalyst = 24
+    Catalyst = 24,
+    Remains = 25,
+    Document = 26,
+    Quest = 27
 }
 
 /// <summary>

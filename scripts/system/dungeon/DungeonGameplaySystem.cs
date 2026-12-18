@@ -224,6 +224,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         floorChanged = TransitionToDepth(scope, context.RunId, returnDepth, false,
                             dungeonModel, actorModel, simModel, randomModel, feedback, teleport: true).FloorChanged;
                 }
+                if (hero.Quests.Amulet == AmuletStage.Choosing) timeCost = 0;
                 WarriorRules.Guard(hero);
                 if (!floorChanged)
                     SettleFreeze(context.RunId, dungeonModel, hero, actorModel, simModel, rng, feedback, frozen, ref timeCost);
@@ -311,6 +312,17 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 return (false, 0, false, RunReasonCodes.InvalidTarget, "药剂选择已失效或尚未完成。");
             return ChoosePotion(runId, dungeon, floor, hero, rng, pending.DefinitionId, intent, feedback);
         }
+        if (hero.Quests.Amulet == AmuletStage.Choosing && kind is not (HeroIntentKind.EndWithAmulet or HeroIntentKind.KeepAmulet))
+            return (false, 0, false, RunReasonCodes.InvalidTarget, "请先决定是否带着护符离开。");
+        if (floor.FloorId is { Branch: 1, Depth: >= 11 and <= 14 } && kind is HeroIntentKind.DropItem or HeroIntentKind.ThrowItem &&
+            hero.Belongings.FindOwnedAnywhere(intent.ItemId)?.DefinitionId == ItemDefinitionId.Pickaxe)
+            return (false, 0, false, RunReasonCodes.InvalidTarget, "矿洞中不能丢下镐子。");
+        if (hero.Quests.Amulet == AmuletStage.Ascending && kind is HeroIntentKind.DropItem or HeroIntentKind.ThrowItem
+            && hero.Belongings.FindInBackpack(intent.ItemId)?.DefinitionId == ItemDefinitionId.Amulet)
+            return (false, 0, false, RunReasonCodes.InvalidTarget, "返程期间不能放下护符。");
+        if (hero.Deposit != null && kind == HeroIntentKind.UseItem &&
+            hero.Belongings.FindInBackpack(intent.ItemId)?.DefinitionId == ItemDefinitionId.ScrollPassage)
+            return (false, 0, false, RunReasonCodes.InvalidTarget, "请使用逃脱水晶离开金库。");
         if (kind == HeroIntentKind.UseItem && floor.Depth > 1 && !floor.IsLocked
             && hero.Belongings.FindInBackpack(intent.ItemId)?.DefinitionId == ItemDefinitionId.ScrollPassage
             && hero.Belongings.Artifact(ItemDefinitionId.UnstableSpellbook) is not { Cursed: true }
@@ -344,6 +356,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "需要站在向上楼梯上才能返回上一层。");
                 if (floor.IsLocked)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "Boss 战进行中，入口楼梯已被封锁！击败粘咕后方可解除。");
+                if (floor.Depth == 1 && hero.Belongings.CountByDefinition(ItemDefinitionId.Amulet) > 0)
+                    return WinWithAmulet(runId, dungeon, hero);
                 if (floor.Depth <= 1)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "没有拿到 _Yendor 护符_ 之前无法离开地牢。");
                 return TransitionToDepth(scope, runId, floor.Depth - 1, arrivingFromAbove: false, dungeon, actors, simulation, randomModel, feedback);
@@ -362,6 +376,37 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var floor = dungeon.CurrentFloor;
         switch (intent.Kind)
         {
+            case HeroIntentKind.PickaxeStrike:
+                if (hero.HeroClassId != "duelist" || hero.Quests.WeaponCharge < 1 ||
+                    hero.EquippedWeapon is not { DefinitionId: ItemDefinitionId.Pickaxe } pick || pick.ItemId != intent.ItemId ||
+                    !floor.Mobs.TryGetValue(intent.TargetActor, out var enemy) || enemy.Cell != intent.TargetCell ||
+                    !IsEnemy(enemy) || !floor.Visibility.IsVisible(enemy.Cell) || !floor.Size.AreAdjacent(hero.Cell, enemy.Cell) ||
+                    BuffRules.IsCharmedBy(hero.Buffs, enemy.ActorId.Value) || BuffRules.HasBuff(enemy.Buffs, BuffKind.Invisibility))
+                    return (false, 0, false, RunReasonCodes.InvalidTarget, "镐击需要装备镐子、充能和相邻的可见敌人。");
+                return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng,
+                    intent.TargetCell, feedback, pickaxeStrike: true);
+            case HeroIntentKind.ClaimMirror:
+                if (floor.Vault is not { Mirror: int mirror } || mirror != intent.TargetCell || hero.Deposit == null ||
+                    hero.Quests.MirrorUsed || !floor.Size.AreAdjacent(hero.Cell, mirror) ||
+                    hero.Belongings.FindInBackpack(intent.ItemId)?.DefinitionId != ItemDefinitionId.EscapeCrystal)
+                    return (false, 0, false, RunReasonCodes.InvalidTarget, "无法领取镜中奖励。");
+                var gift = VaultMirrorRules.CreateReward(hero.HeroClassId, dungeon.AllocateItemId(runId), rng);
+                if (!hero.Belongings.TryCollect(gift)) PlaceLooseItem(floor, gift, hero.Cell);
+                hero.Quests = hero.Quests with { MirrorUsed = true };
+                dungeon.AppendLog(runId, $"你从镜中取出 _{gift.Definition.NameZh}_。");
+                return (true, 1, false, null, null);
+            case HeroIntentKind.EscapeVault:
+                return EscapeVault(runId, dungeon, hero, floor, actors, simulation, intent, feedback);
+            case HeroIntentKind.GiveWandmaker:
+            case HeroIntentKind.Mine:
+            case HeroIntentKind.GiveSmith:
+            case HeroIntentKind.OpenTokenDoor:
+                return QuestAction(runId, dungeon, hero, floor, actors, intent);
+            case HeroIntentKind.WearMask:
+            case HeroIntentKind.EndWithAmulet:
+            case HeroIntentKind.KeepAmulet:
+            case HeroIntentKind.BeginAscent:
+                return UseMilestone(runId, dungeon, hero, floor, intent);
             case HeroIntentKind.TrainTalent:
             case HeroIntentKind.DetachSeal:
             case HeroIntentKind.AffixSeal:
@@ -612,7 +657,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         SimulationModel simulation,
         IRandomStream rng,
         int targetCell,
-        List<DungeonFeedbackEvent> feedback)
+        List<DungeonFeedbackEvent> feedback, bool pickaxeStrike = false)
     {
         var fromPt = floor.Size.CellToPoint(hero.Cell);
         var toPt = floor.Size.CellToPoint(targetCell);
@@ -687,7 +732,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             {
                 if (!targetMob.IsAlive || targetMob.Cell != targetCell ||
                     floor.Mobs.GetValueOrDefault(targetMob.ActorId) != targetMob) return false;
-                ResolveHeroAttack(runId, dungeon, floor, hero, targetMob, actors, simulation, rng, isSurprise, wasInvisible, feedback);
+                if (pickaxeStrike) hero.Quests = hero.Quests with { WeaponCharge = hero.Quests.WeaponCharge - 1 };
+                ResolveHeroAttack(runId, dungeon, floor, hero, targetMob, actors, simulation, rng, isSurprise, wasInvisible, feedback, pickaxeStrike);
                 DispelStealth(hero);
                 EndTimeBubble(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
                 return targetMob.IsAlive || !WarriorRules.Momentum(hero, rng);
@@ -886,7 +932,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         IRandomStream rng,
         bool isSurprise,
         bool wasInvisible,
-        List<DungeonFeedbackEvent> feedback)
+        List<DungeonFeedbackEvent> feedback, bool pickaxeStrike)
     {
         var weapon = hero.EquippedWeapon;
         var weaponDef = weapon?.Definition;
@@ -900,6 +946,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var effectiveMobDef = MobDefense(hero, mob,
             EquipmentRules.ComputeWeaponEncumbrance(weaponDef, weaponLvl, hero.EffectiveStrength) == 0);
 
+        int bonus = 0;
+        if (pickaxeStrike)
+        {
+            effectiveAtk = CombatRules.InfiniteSkill;
+            if (mob.Kind is MobKind.Swarm or MobKind.Bee or MobKind.Crab or MobKind.Statue or MobKind.EarthGuardian or MobKind.Wraith)
+                bonus = EquipmentRules.AugmentedDamage(8 + 2 * weaponLvl, weapon!.Augment);
+        }
         var outcome = CombatRules.RollAttack(rng,
             new AttackRoll(effectiveAtk, hero.WeaponMin, hero.WeaponMax, CombatMultiplier(hero.Buffs),
                 Hero: true, CloverRank: hero.Belongings.Rank(ItemDefinitionId.ThirteenLeafClover), Surprise: isSurprise, Invisible: wasInvisible,
@@ -908,7 +961,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 Force: weaponDef == null ? default : WandAndRingRules.ComputeForceArmedBonusRange(hero.Belongings, weaponDef.Tier),
                 ForceFactor: EquipmentRules.DamageFactor(weapon?.Augment ?? EquipmentAugment.None)),
             MobDefenseRoll(hero, mob, effectiveMobDef),
-            defenseProc: damage => ArmorGlyphEffects.ApplyRootArmor(mob, damage, dungeon.CurrentDepth),
+            defenseProc: damage => ArmorGlyphEffects.ApplyRootArmor(mob, damage + bonus, dungeon.CurrentDepth),
             attackProc: damage => WarriorRules.Attack(hero, damage));
 
         if (!mob.IsAlive) return;
@@ -942,6 +995,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         BuffRules.RecoverCharm(mob.Buffs);
         finalDamage = ResolveWeaponHit(runId, dungeon, floor, hero, mob, actors, simulation, weapon,
             finalDamage, rng, feedback, out _);
+        if (pickaxeStrike && mob.IsAlive) BuffRules.AffectDuration(mob.Buffs, BuffKind.Vulnerable, 3);
         if (outcome.Surprise)
         {
             dungeon.AppendLog(runId, $"_突袭！_ 你对 {mob.NameZh} 造成了 _{finalDamage}_ 点伤害。");
@@ -1063,6 +1117,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (mob.Kind == MobKind.GhostHero && hero.Belongings.EnumerateAllOwned()
             .FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.DriedRose) is { } rose)
             rose.PartialCharge = 0;
+        if (mob.Kind == MobKind.NewbornFireElemental && !converted)
+            PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId), ItemDefinitionId.Embers, 1, 0, true, false), mob.Cell);
         if (wasAlly && mob.Kind != MobKind.Statue) return;
         // 普鼠没有基础掉落，但 Mob.rollToDropLoot 仍在升级前比较一次概率。
         if (mob.Kind == MobKind.Rat && hero.Level <= mob.MaxExpLevel + 2) rng.NextFloat();
@@ -1479,6 +1535,26 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (item is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中找不到指定物品。");
 
+        if (item.DefinitionId == ItemDefinitionId.VaultBeacon)
+        {
+            int entrance = floor.EntranceCell;
+            var passable = TerrainRules.BuildPassableMask(floor.GetCachedFlags(), allowAvoid: true);
+            if (intent != HeroIntent.UseItem(itemId) || !floor.Size.IsInteriorCell(entrance) || !passable[entrance] ||
+                FindAliveMobAt(floor, entrance) != null || _pathfinder.BuildDistanceMap(floor.Size, entrance, passable)[hero.Cell] == int.MaxValue ||
+                !hero.Belongings.TryConsumeOneFromBackpack(itemId, out _))
+                return (false, 0, false, RunReasonCodes.InvalidTarget, "无法传送至入口。");
+            feedback.Add(new(DungeonFeedbackKind.HeroTeleported, hero.Cell, entrance, 0, "返回入口"));
+            hero.Cell = entrance;
+            PressGround(runId, dungeon, floor, hero, actors, simulation, entrance, rng, feedback);
+            BuffRules.RemoveBuff(hero.Buffs, BuffKind.Roots);
+            hero.JustMovedThroughDoor = false;
+            dungeon.TouchMutation(runId);
+            return (true, 1, false, null, null);
+        }
+
+        if (item.Definition.Category == ItemCategory.Remains)
+            return UseRemains(runId, dungeon, floor, hero, item, intent, rng);
+
         if (item.DefinitionId == ItemDefinitionId.ShardOfOblivion)
         {
             var target = hero.Belongings.FindOwnedAnywhere(targetItemId);
@@ -1570,6 +1646,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (dropped.DefinitionId == ItemDefinitionId.ShatteredPot)
             MoveBees(floor, -1, floor.Terrain[hero.Cell] == TerrainType.Chasm ? null : hero.Cell, dropped.Quantity);
         PlaceLooseItem(floor, dropped, hero.Cell);
+        if (dropped.DefinitionId == ItemDefinitionId.CeremonialCandle)
+            CheckCandles(runId, dungeon, floor, hero, actors, simulation, rng);
         TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hero.Cell, rng, feedback);
         var name = dropped.FormatDisplayNameZh(hero.Belongings.Identification);
         dungeon.AppendLog(runId, $"你将 _{name}_ 放到了脚下地面。");
@@ -1590,7 +1668,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         List<DungeonFeedbackEvent> feedback,
         bool falling = false, bool teleport = false)
     {
-        if (targetDepth < 1 || targetDepth > 5)
+        if (targetDepth < 1 || targetDepth > 5 && !(dungeon.Hero!.Quests.Amulet == AmuletStage.Ascending &&
+            targetDepth == dungeon.CurrentDepth - 1 && dungeon.TryGetFloor(targetDepth, out _)))
         {
             var msg = dungeon.CurrentFloor.BossDefeated
                 ? "下水道章节已征服！监狱区域（第 6 层起）将在 M4 章节开放。"
@@ -1887,6 +1966,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 throw new InvalidOperationException("Buff clock did not advance.");
 
             if (BuffRules.HasBuff(hero.Buffs, BuffKind.Foresight)) RevealNearby(floor, hero.Cell);
+            if (hero.HeroClassId == "duelist" && !floor.IsLocked && hero.Quests.WeaponCharge < hero.Quests.WeaponCap(hero.Level))
+            {
+                int cap = hero.Quests.WeaponCap(hero.Level);
+                float rate = (hero.Quests.Subclass == "champion" ? 1.5f : 1f) / (60f - 1.5f * (cap - (int)hero.Quests.WeaponCharge));
+                hero.Quests = hero.Quests with { WeaponCharge = Math.Min(cap, hero.Quests.WeaponCharge + rate) };
+            }
+            TickDust(runId, dungeon, floor, hero, actors, simulation, rng);
             TickTrinkets(runId, dungeon, floor, hero, actors, simulation, rng);
             TickGases(runId, dungeon, floor, hero, actors, rng, feedback);
             if (!hero.IsAlive) break;
@@ -2559,6 +2645,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         List<DungeonFeedbackEvent> feedback,
         bool isPumpedSlam = false)
     {
+        if (mob.DustAttacks is int hits && hits < 3)
+        {
+            mob.DustAttacks = hits + 1;
+            if (hits >= 1) hero.Quests = hero.Quests with { DustPenalty = hero.Quests.DustPenalty + 100 };
+        }
         var mobAtkSkill = mob.Kind == MobKind.Goo
             ? (mob.IsEnraged ? 15 : 10) * (isPumpedSlam ? 2 : 1)
             : mob.AttackSkill;
@@ -2715,6 +2806,23 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 continue;
             item.Hidden = false;
 
+            if (ItemCatalog.Get(item.DefinitionId).Category == ItemCategory.Document)
+            {
+                ulong pages = JournalPages.Unlock(item.DefinitionId, item.Page);
+                hero.Quests = hero.Quests with { Pages = hero.Quests.Pages | pages };
+                var title = ItemCatalog.Get(item.DefinitionId).NameZh;
+                if (item.DefinitionId != ItemDefinitionId.Guidebook) title += $"（第 {item.Page + 1} 页）";
+                dungeon.AppendLog(runId, $"_【{title}】_ 已记入日志。");
+                feedback.Add(new(DungeonFeedbackKind.ItemPickedUp, cell, cell, 1, title));
+                floor.Items.RemoveAt(i);
+                continue;
+            }
+            if (item.DefinitionId == ItemDefinitionId.DwarfToken && hero.Quests.MirrorUsed)
+            {
+                floor.Items.RemoveAt(i);
+                dungeon.AppendLog(runId, "使用镜子后，矮人徽记已失去作用。");
+                continue;
+            }
             if (HeroKeyRingState.TryFromDefinitionId(item.DefinitionId, out var keyKind))
             {
                 hero.KeyRing.AddKey(floor.Depth, keyKind, item.Quantity);
@@ -2775,6 +2883,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     }
                     if (hero.Belongings.TryCollect(instance))
                     {
+                        if (instance.DefinitionId == ItemDefinitionId.Amulet && hero.Quests.Amulet == AmuletStage.Unseen)
+                            hero.Quests = hero.Quests with { Amulet = AmuletStage.Choosing };
                         if (instance.Definition.Category == ItemCategory.Ring && hero.Belongings.Rank(ItemDefinitionId.ShardOfOblivion) == 0
                             && hero.Warrior.TransformedRank("thiefs_intuition") == 2)
                             hero.Belongings.MarkTypeIdentified(instance.DefinitionId);
@@ -2917,6 +3027,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         simulation.SetClockAndActor(runId, now, hero.ActorId, SimulationPhase.AwaitingInput);
     }
 
+    private static int SightDistance(FloorRuntimeState floor, HeroState hero)
+    {
+        var viewDist = floor.Generation?.Feeling == SewerFeeling.Dark ? 5 : CombatRules.DefaultHeroViewDistance;
+        viewDist = (int)(viewDist * (1 - .125f * hero.Belongings.Rank(ItemDefinitionId.EyeOfNewt)));
+        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Light)) viewDist = Math.Max(6, viewDist);
+        return BuffRules.HasBuff(hero.Buffs, BuffKind.Blindness) ? 1 : viewDist;
+    }
+
     private static void RecomputeHeroFov(FloorRuntimeState floor, HeroState hero)
     {
         floor.Visibility.ApplyCurrentFov(ComputeHeroFov(floor, hero, hero.Cell).AsSpan());
@@ -2929,10 +3047,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         bool magicalSight = BuffRules.HasBuff(hero.Buffs, BuffKind.MagicalSight);
         var flags = TerrainRules.BuildFlagMap(floor.Size, floor.Terrain);
         var losBlocking = TerrainRules.BuildLosBlockingMask(flags);
-        var viewDist = floor.Generation?.Feeling == SewerFeeling.Dark ? 5 : CombatRules.DefaultHeroViewDistance;
-        viewDist = (int)(viewDist * (1 - .125f * hero.Belongings.Rank(ItemDefinitionId.EyeOfNewt)));
-        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Light)) viewDist = Math.Max(6, viewDist);
-        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Blindness)) viewDist = 1;
+        var viewDist = SightDistance(floor, hero);
         var view = magicalSight ? ShadowCaster.CastShadow(floor.Size, cell, new bool[floor.Size.Length], 12)
             : ShadowCaster.CastShadow(floor.Size, cell, losBlocking, viewDist);
         bool[]? combined = null;

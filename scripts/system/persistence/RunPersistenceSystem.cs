@@ -321,6 +321,8 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 Depth = f.FloorId.Depth,
                 Branch = f.FloorId.Branch,
                 FloorSeed = f.FloorSeed,
+                SmithPickaxe = f.SmithPickaxe == null ? null : ToItemDto(f.SmithPickaxe),
+                Wandmaker = f.Wandmaker, Smith = f.Smith, Vault = f.Vault,
                 KeysReplaced = f.KeysReplaced,
                 KeyWalls = f.KeyWalls.Count > 0 ? new(f.KeyWalls) : null,
                 Generation = f.Generation,
@@ -377,6 +379,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     .Select(m => new MobSaveDto
                     {
                         ActorId = m.ActorId.Value,
+                        DustAttacks = m.DustAttacks,
                         PotCell = m.PotCell,
                         Summon = m.Summon,
                         KindId = RunSaveCodec.ToMobKindId(m.Kind),
@@ -431,6 +434,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 Items = f.Items.Concat(f.FallingItems)
                     .Select(it => new GroundItemSaveDto
                     {
+                        Page = it.Page, Aflame = it.Aflame,
                         FuseTurns = it.FuseTurns, NoiseCountdown = it.NoiseCountdown,
                         Falling = f.FallingItems.Contains(it),
                         Hidden = it.Hidden, FellThroughPit = it.FellThroughPit,
@@ -499,6 +503,8 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 Hero = new HeroSaveDto
                 {
                     ActorId = hero.ActorId.Value,
+                    Deposit = hero.Deposit is { } deposit ? CaptureDeposit(deposit) : null,
+                    Quests = hero.Quests,
                     ArmorAbility = hero.ArmorAbility,
                     Warrior = hero.Warrior,
                     Trinkets = TrinketTimersSaveDto.Capture(hero.Trinkets),
@@ -608,6 +614,19 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
             Convert.ToInt64(randomState.RootSeedHex, 16));
 
         return (doc, summary);
+    }
+
+    private static VaultDepositDto CaptureDeposit(VaultDeposit deposit)
+    {
+        var gear = deposit.Gear;
+        ItemInstance?[] worn = [gear.EquippedWeapon, gear.EquippedArmor, gear.EquippedRing1, gear.EquippedRing2,
+            gear.EquippedArtifact1, gear.EquippedArtifact2];
+        return new(deposit.Gold, deposit.Energy, worn.Select(i => i == null ? null : ToItemDto(i)).ToArray(),
+            gear.Backpack.Select(ToItemDto).ToList(), gear.QuickSlots.Slots.Select((slot, i) => new QuickSlotSaveDto
+            {
+                SlotIndex = i, KindId = RunSaveCodec.ToQuickSlotKindId(slot.Kind), ItemId = slot.ItemId,
+                MissileSetId = slot.MissileSetId, DefinitionId = slot.DefinitionId
+            }).ToList(), new(gear.MissileUpgrades), new(gear.ArtifactIds));
     }
 
     private static ItemInstanceSaveDto ToItemDto(MyShatteredPixelDungeon.scripts.world.items.ItemInstance item) => new()

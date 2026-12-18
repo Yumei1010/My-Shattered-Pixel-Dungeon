@@ -105,6 +105,7 @@ public sealed partial class DungeonGameplaySystem
                     if (def.Upgradable || def.Category is ItemCategory.MissileWeapon or ItemCategory.SpiritBow
                         or ItemCategory.Trinket or ItemCategory.Catalyst
                         or ItemCategory.Bag or ItemCategory.Waterskin or ItemCategory.Key or ItemCategory.Crown
+                        || def.Category == ItemCategory.Quest && def.Id is not (GooBlob or MetalShard)
                         || def.Id is StoneOfEnchantment or ScrollUpgrade or ScrollEnchantment or SeedRotberry
                         || PotionRules.Unique(def.Id)) continue;
                     floor.Items.Remove(item);

@@ -21,6 +21,11 @@ public sealed record WarriorState
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int FocusDamage { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int EmpowerHits { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int EmpowerDamage { get; init; }
+
     public int TransformedRank(string id) =>
         Replacements?.Where(p => p.Value == id).Sum(p => Ranks.GetValueOrDefault(p.Key)) ?? 0;
 
@@ -60,6 +65,7 @@ public sealed record WarriorState
         && Peace == other.Peace && Barrier == other.Barrier && ExternalBarrier == other.ExternalBarrier
         && Decay == other.Decay && Anger == other.Anger
         && Protection == other.Protection && ProjectileCooldown == other.ProjectileCooldown && RestCell == other.RestCell
+        && EmpowerHits == other.EmpowerHits && EmpowerDamage == other.EmpowerDamage
         && FocusDamage == other.FocusDamage && (Replacements?.Count ?? 0) == (other.Replacements?.Count ?? 0)
         && (Replacements == null || Replacements.All(p => other.Replacements?.GetValueOrDefault(p.Key) == p.Value))
         && Ranks.Count == other.Ranks.Count && Ranks.All(pair => other.Ranks.GetValueOrDefault(pair.Key) == pair.Value);
@@ -82,6 +88,7 @@ public sealed record WarriorState
         Enum.IsDefined(pair.Key) && Tier(pair.Key) <= 2 && pair.Value is 1 or 2)
         && (Replacements == null || Replacements.Count > 0 && Replacements.All(p => ScrollSelection.Allowed(p.Key, p.Value))
             && Replacements.Values.Distinct().Count() == Replacements.Count)
+        && (EmpowerHits == 0 && EmpowerDamage == 0 || EmpowerHits is 1 or 2 && EmpowerDamage is >= 2 and <= 10)
         && FocusDamage is >= 0 and <= 15
         && Available(level, 1) >= 0 && Available(level, 2) >= 0
         && Shield >= 0 && (Shield == 0 || InitialShield > 0) && InitialShield is >= 0 and <= 15

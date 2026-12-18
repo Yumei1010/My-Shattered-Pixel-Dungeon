@@ -87,7 +87,7 @@ public sealed partial class DungeonGameplaySystem
                 if (plan.Placement == "ground")
                 {
                     itemId = dungeon.AllocateItemId(runId);
-                    floor.Items.Add(GroundItemState.FromItemInstance(PrepareItem(bag, itemId), target));
+                    floor.Items.Add(GroundItemState.FromItemInstance(PrepareItem(bag, itemId), target, plan.Page));
                 }
                 else if (!before) Collect(bag, dungeon.AllocateItemId(runId));
                 if (plan.Identified == true && ItemCatalog.Get(plan.RuntimeId).UsesAppearanceTable)

@@ -349,6 +349,9 @@ public sealed class DungeonModel : AbstractModel
 
             var tempInstance = item.ToItemInstance();
             var displayName = tempInstance.FormatDisplayNameZh(idTable, heroLevel: Hero.Level);
+            if (item.Aflame) displayName += "（已点燃）";
+            if (tempInstance.Definition.Category == ItemCategory.Document && item.DefinitionId != ItemDefinitionId.Guidebook)
+                displayName += $"（第 {item.Page + 1} 页）";
             if (item.IsLit) displayName += item.NoiseCountdown.HasValue ? "（已启动）" : $"（引信 {item.FuseTurns}）";
             var spriteRect = idTable.ResolveSpriteRect(tempInstance);
             knownItems.Add(new GroundItemSnapshot(
@@ -425,7 +428,8 @@ public sealed class DungeonModel : AbstractModel
             Hero.RootArmor, Hero.DeferredDamage, Hero.DeferredAt, Hero.ArmorAbility, Hero.PendingPotion, Hero.PendingScroll, Hero.PendingResurrection,
             Hero.Belongings.EquippedArtifact1 is { } first ? BuildItemSnapshot(first, Hero, true) : null,
             Hero.Belongings.EquippedArtifact2 is { } second ? BuildItemSnapshot(second, Hero, true) : null,
-            Hero.AlchemyEnergy, Hero.ToolkitId, Hero.GhostQuestCompleted);
+            Hero.AlchemyEnergy, Hero.ToolkitId, Hero.GhostQuestCompleted, Hero.Quests,
+            Hero.KeyRing.GetCount(floor.Depth, KeyKind.Worn));
 
         return new DungeonViewSnapshot(
             runId,
@@ -458,7 +462,7 @@ public sealed class DungeonModel : AbstractModel
             VisibleGas(floor.ToxicGas), floor.StenchGas.Count == 0 ? VisibleGas(floor.ParalyticGas)
                 : [.. floor.ParalyticGas.Keys.Union(floor.StenchGas.Keys).Where(cell => visible[cell]).Order()], VisibleGas(floor.ConfusionGas),
             VisibleGas(floor.CorrosiveGas), VisibleGas(floor.SmokeScreen), VisibleGas(floor.LiquidFire),
-            VisibleGas(floor.Freezing), VisibleGas(floor.StormCloud));
+            VisibleGas(floor.Freezing), VisibleGas(floor.StormCloud), QuestOptions.Capture(Hero, floor));
 
         ImmutableArray<int> VisibleGas(Dictionary<int, int> gas) => gas.Count == 0
             ? default : [.. gas.Keys.Where(cell => visible[cell]).Order()];
@@ -580,7 +584,10 @@ public sealed class DungeonModel : AbstractModel
                              || (def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget);
         var defaultThrow = ConsumableRules.Aim(def) || RunestoneRules.Thrown(def) || def.Category is ItemCategory.MissileWeapon or ItemCategory.Seed || FoodRules.DefaultThrow(def.Id)
                            || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
-        var throwable = ConsumableRules.Aim(def) || def.Category == ItemCategory.Runestone || def.Category is ItemCategory.MissileWeapon or ItemCategory.Potion or ItemCategory.SpiritBow or ItemCategory.Seed
+        var throwable = def.Category is ItemCategory.Remains or ItemCategory.Crown
+                        || def.Category == ItemCategory.Quest && def.Id is not (ItemDefinitionId.CorpseDust or ItemDefinitionId.EscapeCrystal)
+                            && !(def.Id == ItemDefinitionId.Amulet && hero.Quests.Amulet == AmuletStage.Ascending)
+                        || ConsumableRules.Aim(def) || def.Category == ItemCategory.Runestone || def.Category is ItemCategory.MissileWeapon or ItemCategory.Potion or ItemCategory.SpiritBow or ItemCategory.Seed
                         || def.Category is ItemCategory.Artifact or ItemCategory.ArtifactMaterial || FoodRules.Shatters(def.Id);
         var aimFlags = item.CastWandId != null
             ? WandAndRingRules.GetWandCollisionFlags(item.CastWandId!, knownCursed || WeaponModifierRules.IsCurse(item.VisibleModifier))

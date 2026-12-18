@@ -96,8 +96,12 @@ public static partial class ArtifactRules
             if (rate > 0) Add(item, rate * multiplier, strict: id == DriedRose);
         }
         if (id == EtherealChains && item.PartialCharge >= 1) Add(item, 0);
-        if (!magic) return;
-        float bonus = id switch
+        if (magic) ChargeMagic(item, 1);
+    }
+
+    internal static void ChargeMagic(ItemInstance item, int turns)
+    {
+        float bonus = item.DefinitionId switch
         {
             AlchemistsToolkit or CloakOfShadows or HolyTome or HornOfPlenty or TimekeepersHourglass => .25f,
             DriedRose => 4,
@@ -107,6 +111,6 @@ public static partial class ArtifactRules
             SkeletonKey => .133f,
             _ => 0
         };
-        if (bonus > 0) Add(item, bonus);
+        if (bonus > 0) Add(item, bonus * turns);
     }
 }

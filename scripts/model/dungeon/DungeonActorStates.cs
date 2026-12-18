@@ -36,10 +36,13 @@ public static class HeroClassProfiles
     };
 }
 
+public sealed record VaultDeposit(HeroBelongingsState Gear, int Gold, int Energy);
+
 public sealed class HeroState
 {
     public required ActorId ActorId { get; init; }
     public required string HeroClassId { get; init; }
+    public QuestProgress Quests { get; internal set; } = new();
     public ArmorAbility? ArmorAbility { get; internal set; }
 
     public bool TryChooseArmorAbility(int armorId, int? crownId, ArmorAbility? choice, IRandomStream rng)
@@ -123,7 +126,30 @@ public sealed class HeroState
     public HeroHungerState Hunger { get; } = new();
     public List<ActorBuffState> Buffs { get; } = [];
     public float NextBuffTickTime { get; set; } = 1.0f;
-    private readonly HeroBelongingsState _belongings = new();
+    public VaultDeposit? Deposit { get; internal set; }
+
+    public bool StoreForVault(FloorRuntimeState destination, HeroBelongingsState temporary)
+    {
+        if (destination.Vault?.Valid(destination.FloorId, destination.Size) != true ||
+            Deposit != null || Quests.VaultScore != null || temporary.SharesItemIdWith(Belongings) ||
+            Belongings.CountByDefinition(ItemDefinitionId.EscapeCrystal) != 0 ||
+            temporary.CountByDefinition(ItemDefinitionId.EscapeCrystal) != 1) return false;
+        Deposit = new(Belongings, Gold, AlchemyEnergy);
+        Gold = AlchemyEnergy = 0;
+        SwitchEquipment(temporary);
+        return true;
+    }
+
+    internal void SwitchEquipment(HeroBelongingsState bag)
+    {
+        var knowledge = _belongings.Identification;
+        bag.Identification.Restore(knowledge.PotionLabels, knowledge.ScrollLabels, knowledge.RingLabels, knowledge.KnownTypes);
+        _belongings.MagicSuppressed = null;
+        _belongings = bag;
+        bag.MagicSuppressed = () => MagicImmune;
+    }
+
+    private HeroBelongingsState _belongings = new();
     public bool InStasis => BuffRules.HasBuff(Buffs, BuffKind.TimeStasis);
     public bool MagicImmune => BuffRules.HasBuff(Buffs, BuffKind.MagicImmune);
     public HeroState() => _belongings.MagicSuppressed = () => MagicImmune;
@@ -341,6 +367,7 @@ public sealed class MobState
     }
     public MobAiState AiState { get; set; } = MobAiState.Sleeping;
     // null 表示失去目标，-1 表示碎罐在英雄手中。
+    public int? DustAttacks { get; set; }
     public int? PotCell { get; set; }
     public WandSummon? Summon { get; internal set; }
     public bool StationarySummon => Kind is MobKind.Ward or MobKind.Lotus;
@@ -481,6 +508,12 @@ public sealed class MobState
             MaxExpLevel = 29
         },
         MobKind.Mimic or MobKind.GoldenMimic => CreateMimic(actorId, kind, cell, depth),
+        MobKind.NewbornFireElemental => new()
+        {
+            ActorId = actorId, Kind = kind, Cell = cell, NameZh = "新生火元素", Flying = true,
+            Hp = 60, MaxHp = 60, AttackSkill = 15, DefenseSkill = 12, DamageMin = 10, DamageMax = 12,
+            DrMax = 5, AiState = MobAiState.Hunting, ExpReward = 10, MaxExpLevel = 12
+        },
         MobKind.Wraith => new()
         {
             ActorId = actorId,
@@ -588,6 +621,8 @@ public sealed class GroundItemState
     public bool Hidden { get; set; }
     public bool FellThroughPit { get; set; }
     public int FuseTurns { get; set; }
+    public int Page { get; init; }
+    public bool Aflame { get; set; }
     public int? NoiseCountdown { get; set; }
     public bool IsLit => FuseTurns > 0 || NoiseCountdown.HasValue;
 
@@ -669,8 +704,9 @@ public sealed class GroundItemState
         return inst;
     }
 
-    public static GroundItemState FromItemInstance(ItemInstance item, int cell) => new()
+    public static GroundItemState FromItemInstance(ItemInstance item, int cell, int page = 0) => new()
     {
+        Page = page,
         ItemId = item.ItemId,
         Kind = InferGroundKind(item.DefinitionId),
         DefinitionId = item.DefinitionId,
@@ -735,6 +771,21 @@ public sealed class FloorRuntimeState
             if (item.Artifact is { } state) yield return (item.DefinitionId, item.ItemId, state);
     }
 
+    public void AssignSite(WandmakerSite? maker = null, SmithSite? smith = null, VaultSite? vault = null)
+    {
+        if (Wandmaker != null || Smith != null || Vault != null ||
+            maker?.Valid(FloorId, Size) == false || smith?.Valid(FloorId, Size) == false ||
+            vault?.Valid(FloorId, Size) == false || maker == null && smith == null && vault == null)
+            throw new ArgumentException("Incompatible or duplicate quest location.");
+        Wandmaker = maker;
+        Smith = smith;
+        Vault = vault;
+    }
+
+    public WandmakerSite? Wandmaker { get; internal set; }
+    public ItemInstance? SmithPickaxe { get; internal set; }
+    public SmithSite? Smith { get; internal set; }
+    public VaultSite? Vault { get; internal set; }
     public bool KeysReplaced { get; set; }
     public Dictionary<int, KeyWall> KeyWalls { get; } = [];
     private TerrainFlags[]? _flagsCache;

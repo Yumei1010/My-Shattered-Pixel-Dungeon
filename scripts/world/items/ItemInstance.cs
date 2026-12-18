@@ -133,6 +133,7 @@ public sealed class ItemInstance
             ItemId = itemId, DefinitionId = definitionId, Quantity = quantity,
             Level = level, Identified = identified, Cursed = cursed
         };
+        if (definitionId == ItemDefinitionId.CorpseDust) item.Cursed = item.CursedKnown = true;
         if (ClassArmorRules.IsClassArmor(definitionId)) item.ClassArmor = new(5, 0);
         item.InitializeMagicState(artifactRandom);
         return item;

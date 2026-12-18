@@ -268,3 +268,11 @@ Shattered Pixel Dungeon v4.0.3，提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f
 - [定义与等级](../scripts/world/items/TrinketRules.cs)、[计时](../scripts/world/items/TrinketTimers.cs)及[结算](../scripts/system/dungeon/DungeonGameplaySystem.Trinkets.cs)对照 items/trinkets 下的 Trinket、TrinketCatalyst 和 [17 个具体类](research/item-catalog.md#饰品-trinket-17)。持有查询、战斗、消耗与鉴定另对照 actors/{Char,hero/Hero,hero/Belongings,hero/Talent}、actors/buffs/{Hunger,Regeneration,Healing}、actors/blobs/StenchGas、items/{Dewdrop,Waterskin,armor/Armor,weapon/Weapon,rings/Ring,wands/Wand,wands/CursedWand}。
 - [生成输入](../scripts/world/generation/FloorTrinkets.cs)和[附加奖励](../scripts/world/generation/SewerFloorGenerator.Trinkets.cs)对照 levels/{Level,RegularLevel,features/HighGrass,painters/RegularPainter,rooms/special/CrystalVaultRoom}、actors/mobs/{Mob,MobSpawner,Mimic,EbonyMimic,Albino,GnollExile,HermitCrab,Piranha}。
 - 裁片对照 sprites/{ItemSpriteSheet,AlbinoSprite,GnollExileSprite,HermitCrabSprite,PhantomPiranhaSprite,MimicSprite}，复用已有图集和 resource/localization/zhs/items.json 中的中文名称。未替换资源。抽样与行为差异见[逐项记录](execution/P3-06-progress.md)。
+
+## P3-08 任务与专属物品
+
+Shattered Pixel Dungeon v4.0.3，提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，GPL-3.0-or-later。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham。下列路径相对 `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/`。
+
+- [定义](../scripts/world/items/QuestItemRules.cs)、[日志和职业选项](../scripts/world/items/QuestProgress.cs)、[遗物](../scripts/system/dungeon/DungeonGameplaySystem.Remains.cs)与[护符](../scripts/system/dungeon/DungeonGameplaySystem.Milestones.cs)对照 items/{keys,remains,journal,quest,Gold,LostBackpack,TengusMask,KingsCrown,Amulet}、journal/Document、actors/hero/{Hero,HeroClass,HeroSubClass,Talent,Belongings} 和 Dungeon。
+- [交付与仪式](../scripts/system/dungeon/DungeonGameplaySystem.QuestItems.cs)和[金库](../scripts/system/dungeon/DungeonGameplaySystem.Vault.cs)另对照 actors/mobs/{Wraith,Elemental,npcs/Wandmaker,npcs/Blacksmith,npcs/VaultMirror,npcs/VaultTokenDoor}、levels/VaultLevel、windows/{WndWandmaker,WndBlacksmith}。任务地点和计分输入见[开发记录](execution/P3-08-progress.md)。
+- 对照 sprites/{ItemSpriteSheet,NewbornElementalSprite,ElementalSprite}，复用现有 items.png、elemental.png 和 resource/localization/zhs/{journal,actors}.json。未新增或替换素材。

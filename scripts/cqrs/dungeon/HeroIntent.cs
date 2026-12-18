@@ -26,7 +26,8 @@ public enum HeroIntentKind
     Rest = 17,
     Attack = 18,
     TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
-    WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect, ImbueStaff, DismissWard, UseArtifact, UnequipArtifact
+    WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect, ImbueStaff, DismissWard, UseArtifact, UnequipArtifact,
+    WearMask, EndWithAmulet, KeepAmulet, BeginAscent, GiveWandmaker, Mine, GiveSmith, OpenTokenDoor, EscapeVault, PickaxeStrike, ClaimMirror
 }
 
 public enum QuickItemKind
@@ -60,9 +61,12 @@ public sealed record HeroIntent(
     int ScrollSlot = 0,
     int ScrollOption = -1,
     bool DiscardScroll = false,
-    string? Guess = null, ArtifactAction Action = default)
+    string? Guess = null, ArtifactAction Action = default, string? Subclass = null)
 {
     public const int WaterskinQuickSlotItemId = -1;
+
+    public static HeroIntent WearMask(int id, string subclass) =>
+        new(HeroIntentKind.WearMask, ItemId: id, Subclass: subclass);
 
     public static HeroIntent WearCrown(int crownId, int armorId, ArmorAbility ability) =>
         new(HeroIntentKind.WearCrown, ItemId: crownId, TargetItemId: armorId, Ability: ability);

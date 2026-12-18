@@ -160,7 +160,7 @@ public sealed class SewerLabTests
     [InlineData(5)]
     public async Task A_AllMappedItemsRoundTrip(int depth)
     {
-        Assert.Equal(270, ItemCatalog.All.Count);
+        Assert.Equal(296, ItemCatalog.All.Count);
         foreach (var def in ItemCatalog.All.OrderBy(d => d.Id))
         {
             var result = await Replay(new(Seed, depth, Id: def.Id, Placement: "ground"));
@@ -387,11 +387,12 @@ public sealed class SewerLabTests
         var prior = Cases();
         var plan = new SewerCase(Seed, 1);
         Assert.Throws<JsonException>(() => SewerCase.Parse("""{"seed":1,"depth":1,"garbage":2}"""));
-        await Assert.ThrowsAsync<NotSupportedException>(() => SewerLab.ReplayAsync(plan with { Id = "alchemy_page" }));
+        await Assert.ThrowsAsync<NotSupportedException>(() => SewerLab.ReplayAsync(plan with { Id = "alchemize" }));
         foreach (var bad in new[] { plan with { Depth = 6 }, plan with { Holder = "unknown" },
             plan with { HeroLevel = 31 }, plan with { Id = "missing" }, plan with { Id = "armor_plate", Quantity = 2 },
             plan with { Holder = "rogue", Id = "cloak_of_shadows", Placement = "ground", Action = "none" },
             plan with { Holder = "cleric", Id = "holy_tome", Placement = "backpack" },
+            plan with { Id = "guide_page", Page = 2 }, plan with { Id = "guide_page", Placement = "ground", Page = 7 },
             plan with { Id = "ethereal_chains", Charges = 1000001 },
             plan with { Id = "timekeepers_hourglass", Level = 6 }, plan with { Id = "horn_of_plenty", Charges = 6 },
             plan with { Id = "wand_magic_missile", Charges = 99 }, plan with { Terrain = TerrainType.Exit } })

@@ -152,10 +152,18 @@ public sealed record TrinketTimersSaveDto
     };
 }
 
+public sealed record VaultDepositDto(int Gold, int Energy, ItemInstanceSaveDto?[] Equipped,
+    List<ItemInstanceSaveDto> Pack, List<QuickSlotSaveDto> Slots,
+    Dictionary<int, int> MissileUpgrades, Dictionary<string, int> ArtifactIds);
+
 public sealed record HeroSaveDto
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public VaultDepositDto? Deposit { get; init; }
     public int ActorId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public QuestProgress Quests { get; init; } = new();
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public ArmorAbility? ArmorAbility { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PendingScroll? PendingScroll { get; init; }
@@ -244,6 +252,8 @@ public sealed record MobSaveDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Detected { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int? DustAttacks { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int? PotCell { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public WandSummon? Summon { get; init; }
@@ -286,6 +296,10 @@ public sealed record GroundItemSaveDto
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int FuseTurns { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Page { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Aflame { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int? NoiseCountdown { get; init; }
     public bool Falling { get; init; }
@@ -356,6 +370,14 @@ public sealed record BoomerangSaveDto(ItemInstanceSaveDto Item, int From, int De
 
 public sealed record FloorSaveDto
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public WandmakerSite? Wandmaker { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ItemInstanceSaveDto? SmithPickaxe { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public SmithSite? Smith { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public VaultSite? Vault { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool KeysReplaced { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
