@@ -397,6 +397,28 @@ public sealed class ArtifactLifecycleTests : EquipmentCommandFixture
         Assert.Same(item, Bag.Artifact(id));
     }
 
+    [Theory]
+    [InlineData(SandalsOfNature, 2, 0, 32, 256, 9)]
+    [InlineData(SandalsOfNature, 3, 0, 48, 256, 14)]
+    [InlineData(HornOfPlenty, 6, 8, 192, 240, 15)]
+    [InlineData(ChaliceOfBlood, 7, 0, 240, 240, 15)]
+    [InlineData(DriedRose, 5, 100, 80, 256, 14)]
+    public async Task SpriteReflectsInstanceForBagEquipmentShortcutsAndGround(string id, int level, int charges, int x, int y, int height)
+    {
+        var item = await Equip(id, level);
+        item.CurCharges = charges;
+        await Act(HeroIntent.BindQuickSlot(2, item.ItemId));
+        await Resume();
+        var view = Dungeon.BuildViewSnapshot();
+        var sprite = view.Hero.EquippedArtifact1!.SpriteRect;
+        Assert.Equal((x, y, height), (sprite.X, sprite.Y, sprite.Height));
+        Assert.Equal(sprite, view.Hero.QuickSlots[2].SpriteRect);
+        await Act(HeroIntent.UnequipArtifact(item.ItemId));
+        Assert.Equal(sprite, Dungeon.BuildViewSnapshot().Hero.Backpack.Single(i => i.ItemId == item.ItemId).SpriteRect);
+        await Act(HeroIntent.Drop(item.ItemId));
+        Assert.Equal(sprite, Dungeon.BuildViewSnapshot().KnownItems.Single(i => i.ItemId == item.ItemId).SpriteRect);
+    }
+
     [Fact]
     public async Task P305_B_CorruptArtifactDataCannotEnterTheRun()
     {

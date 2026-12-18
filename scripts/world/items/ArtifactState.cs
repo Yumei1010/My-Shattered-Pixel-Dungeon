@@ -17,4 +17,20 @@ public sealed record ArtifactState(
     int Exp = 0, float Timer = 0, bool Active = false, bool Warning = false,
     string? Pages = null, string? Seed = null, int FedSeeds = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> DelayedPresses = default,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ArtifactAwareness> Awareness = default);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ArtifactAwareness> Awareness = default)
+{
+    public bool Equals(ArtifactState? other) => ReferenceEquals(this, other) ||
+        other != null && Exp == other.Exp && Timer.Equals(other.Timer) && Active == other.Active &&
+        Warning == other.Warning && Pages == other.Pages && Seed == other.Seed && FedSeeds == other.FedSeeds &&
+        DelayedPresses.AsSpan().SequenceEqual(other.DelayedPresses.AsSpan()) &&
+        Awareness.AsSpan().SequenceEqual(other.Awareness.AsSpan());
+
+    public override int GetHashCode()
+    {
+        HashCode hash = new();
+        hash.Add(HashCode.Combine(Exp, Timer, Active, Warning, Pages, Seed, FedSeeds));
+        foreach (int cell in DelayedPresses.AsSpan()) hash.Add(cell);
+        foreach (var entry in Awareness.AsSpan()) hash.Add(entry);
+        return hash.ToHashCode();
+    }
+}

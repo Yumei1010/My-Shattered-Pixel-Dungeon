@@ -33,6 +33,22 @@ public static partial class ArtifactRules
         new(HourglassSandBag, "流沙包", "流沙包", "拾取时为未受诅咒的时光沙漏补充沙子。", ItemCategory.ArtifactMaterial, false, false, true, 0, new(112, 16, 10, 10))
     ];
 
+    internal static ItemSpriteRect Sprite(ItemInstance item)
+    {
+        var basis = item.Definition.SpriteRect;
+        int offset = item.DefinitionId switch
+        {
+            ChaliceOfBlood => item.Level switch { >= 7 => 2, >= 3 => 1, _ => 0 },
+            DriedRose => item.Level switch { >= 10 => 2, >= 5 => 1, _ => 0 },
+            HornOfPlenty => item.CurCharges switch { >= 8 => 3, >= 5 => 2, >= 2 => 1, _ => 0 },
+            SandalsOfNature => item.Level,
+            _ => 0
+        };
+        int height = item.DefinitionId == SandalsOfNature
+            ? item.Level switch { 3 => 14, 2 => 9, _ => 6 } : basis.Height;
+        return basis with { X = basis.X + 16 * offset, Height = height };
+    }
+
     public static int LevelCap(string id) => id switch
     {
         SandalsOfNature => 3,

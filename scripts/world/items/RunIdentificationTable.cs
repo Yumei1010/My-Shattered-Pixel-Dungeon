@@ -212,6 +212,9 @@ public sealed class RunIdentificationTable
         return false;
     }
 
+    public ItemSpriteRect ResolveSpriteRect(ItemInstance item) => item.Artifact == null
+        ? ResolveSpriteRect(item.DefinitionId) : ArtifactRules.Sprite(item);
+
     public ItemSpriteRect ResolveSpriteRect(string definitionId)
     {
         if (TryGetAppearance(definitionId, out var appearance))

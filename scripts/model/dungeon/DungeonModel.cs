@@ -346,7 +346,7 @@ public sealed class DungeonModel : AbstractModel
             var tempInstance = item.ToItemInstance();
             var displayName = tempInstance.FormatDisplayNameZh(idTable, heroLevel: Hero.Level);
             if (item.IsLit) displayName += item.NoiseCountdown.HasValue ? "（已启动）" : $"（引信 {item.FuseTurns}）";
-            var spriteRect = idTable.ResolveSpriteRect(item.DefinitionId);
+            var spriteRect = idTable.ResolveSpriteRect(tempInstance);
             knownItems.Add(new GroundItemSnapshot(
                 item.ItemId,
                 item.Kind,
@@ -467,7 +467,7 @@ public sealed class DungeonModel : AbstractModel
         var typeKnown = !def.UsesAppearanceTable || idTable.IsTypeIdentified(item.DefinitionId);
         var effectiveLevel = item.Identified ? item.EffectiveLevel(hero.Level) : 0;
         var knownCursed = (item.Identified || item.CursedKnown || isEquipped) && item.Cursed;
-        var spriteRect = idTable.ResolveSpriteRect(item.DefinitionId);
+        var spriteRect = idTable.ResolveSpriteRect(item);
         var descriptionZh = idTable.ResolveDescriptionZh(item.DefinitionId);
         if (def.Id == ItemDefinitionId.StoneOfIntuition)
             descriptionZh += hero.IntuitionUsed ? " 下一次猜测将消耗符石。" : " 下一次猜测保留符石。";
@@ -689,7 +689,7 @@ public sealed class DungeonModel : AbstractModel
                         item.FormatDisplayNameZh(idTable, heroLevel: hero.Level),
                         badge,
                         available,
-                        idTable.ResolveSpriteRect(item.DefinitionId),
+                        idTable.ResolveSpriteRect(item),
                         requiresAim,
                         requiresItemTarget,
                         isWand,
