@@ -1243,11 +1243,7 @@ public partial class DungeonPage : Control
 
         var quitBtn = SpdUiAtlas.CreateStyledButton("退出游戏", SpdIconType.Close, SpdChromeType.GreyButtonTr, fontSize: 18);
         quitBtn.CustomMinimumSize = new Vector2(0f, 44f);
-        quitBtn.Pressed += () =>
-        {
-            SpdUiAudio.PlayClick(this);
-            GetTree().Quit();
-        };
+        quitBtn.Pressed += () => GetTree().Quit();
         modal.Body.AddChild(quitBtn);
 
         AddChild(modal);

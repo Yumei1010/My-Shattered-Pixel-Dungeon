@@ -57,11 +57,7 @@ public partial class TitlePage
         LayoutTitleUi();
     }
 
-    private void OnExitPressed()
-    {
-        SpdUiAudio.PlayClick(this);
-        GetTree().Quit();
-    }
+    private void OnExitPressed() => GetTree().Quit();
 
     private void OnFadePressed()
     {
