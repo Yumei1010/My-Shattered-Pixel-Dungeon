@@ -11,6 +11,7 @@ using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.plants;
+using MyShatteredPixelDungeon.scripts.world.traps;
 using MyShatteredPixelDungeon.scripts.world.random;
 using MyShatteredPixelDungeon.Tests.items;
 using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
@@ -96,6 +97,37 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.RockArmor));
         await Resume();
         Assert.True(BuffRules.HasBuff(Floor.Mobs[guardian.ActorId].Buffs, BuffKind.Bless));
+    }
+
+    [Theory]
+    [InlineData(TerrainType.HighGrass, TerrainType.Grass)]
+    [InlineData(TerrainType.FurrowedGrass, TerrainType.Grass)]
+    [InlineData(TerrainType.Door, TerrainType.OpenDoor)]
+    public async Task EmptyImpactChangesTerrain(TerrainType before, TerrainType after)
+    {
+        int aim = Lane();
+        Floor.SetTerrain(aim + 1, before);
+        await Act(HeroIntent.Zap(Wand(WandMagicMissile).ItemId, aim));
+        Assert.Equal(after, Floor.Terrain[aim + 1]);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    public async Task OnlyGuardianFootstepsIgnoreHiddenTraps(bool summon, bool visible, bool stillActive)
+    {
+        int aim = Lane();
+        int impact = aim + 1;
+        if (summon)
+        {
+            At(impact + Floor.Size.Width).AiState = MobAiState.Hunting;
+            Hero.Buffs.Add(new ActorBuffState { Kind = BuffKind.RockArmor, Remaining = 8 });
+        }
+        Floor.SetTerrain(impact, visible ? TerrainType.Trap : TerrainType.SecretTrap);
+        Floor.Traps[impact] = new() { Cell = impact, Kind = TrapKind.Alarm, Visible = visible };
+        await Act(HeroIntent.Zap(Wand(WandLivingEarth).ItemId, aim));
+        Assert.Equal(stillActive, Floor.Traps[impact].Active);
     }
 
     [Fact]
