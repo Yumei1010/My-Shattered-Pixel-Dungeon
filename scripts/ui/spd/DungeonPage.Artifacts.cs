@@ -78,8 +78,18 @@ public partial class DungeonPage
     {
         bool worn = IsWornArtifact(hero, item);
         int id = item.ItemId;
-        if (item.DefinitionId == DriedRose && hero.GhostQuestCompleted && item.Identified && !item.Cursed)
-            yield return new("Outfit", "配装", () => OpenArtifactPicker(item, ArtifactAction.Outfit));
+        if (item.DefinitionId == DriedRose)
+        {
+            if (!hero.GhostQuestCompleted) yield break;
+            if (item.Identified && !item.Cursed)
+                yield return new("Outfit", "配装", () => OpenArtifactPicker(item, ArtifactAction.Outfit));
+            // 召唤要求装备玫瑰，已经在场的幽灵可直接指挥。
+            if (item.HasGhost)
+            {
+                yield return new("Direct", "指引", () => AimArtifact(item, ArtifactAction.Direct, "选择敌人、驻点或自己"), true);
+                yield break;
+            }
+        }
         if (!worn || hero.Buffs.Any(b => b.Kind == BuffKind.MagicImmune)) yield break;
 
         bool charged = item.CurCharges > 0;
@@ -101,19 +111,16 @@ public partial class DungeonPage
                     true, item.Artifact is not { Timer: > 0 });
                 if (canGrow) yield return new("Energize", "供能", () => OpenArtifactChoice(item));
                 break;
-            case ChaliceOfBlood when canGrow:
+            case ChaliceOfBlood when canGrow && !hero.Buffs.Any(b => b.Kind == BuffKind.Invulnerability):
                 yield return new("Prick", "血祭", () => OpenArtifactChoice(item), true);
                 break;
             case CloakOfShadows:
                 yield return new("Stealth", active ? "显形" : "潜行",
                     () => DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Stealth)), true, active || charged);
                 break;
-            case DriedRose when hero.GhostQuestCompleted:
-                if (item.HasGhost)
-                    yield return new("Direct", "指引", () => AimArtifact(item, ArtifactAction.Direct, "选择敌人、驻点或自己"), true);
-                else
-                    yield return new("Summon", "召唤", () => DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Summon)),
-                        true, item.CurCharges == item.MaxCharges);
+            case DriedRose:
+                yield return new("Summon", "召唤", () => DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Summon)),
+                    true, item.CurCharges == item.MaxCharges);
                 break;
             case EtherealChains:
                 yield return new("Chains", "施放", () => AimArtifact(item, ArtifactAction.Chains, "选择探索过的格子"), true, charged);
