@@ -302,6 +302,12 @@ public partial class DungeonPage : Control
     {
         UpdateItemHint(delta);
         if (_initialized && !_inFlightIntentRequestId.HasValue && !IsAimingMode &&
+            _latestSnapshot is { IsGameOver: false, Hero.PendingScroll: { } reading } && !HasModalOpen())
+        {
+            OpenScrollChoice(reading.ItemId, reading.DefinitionId, reading);
+            return;
+        }
+        if (_initialized && !_inFlightIntentRequestId.HasValue && !IsAimingMode &&
             _latestSnapshot is { IsGameOver: false, Hero.PendingPotion: { } choice } && !HasModalOpen())
         {
             OpenPotionChoice(choice.ItemId, choice.DefinitionId, pending: true);
@@ -623,6 +629,8 @@ public partial class DungeonPage : Control
             CancelAimingMode();
             DispatchHeroIntent(action switch
             {
+                HeroIntentKind.ResolveScroll => HeroIntent.ReadScroll(aimingItemId, cell: targetCell,
+                    pending: snap.Hero.PendingScroll != null),
                 HeroIntentKind.UseItem => HeroIntent.DrinkAt(aimingItemId, targetCell),
                 HeroIntentKind.ResolvePotion => HeroIntent.ResolvePotion(aimingItemId, cell: targetCell),
                 HeroIntentKind.Shoot => HeroIntent.Shoot(aimingItemId, targetCell),

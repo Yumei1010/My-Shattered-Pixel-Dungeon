@@ -9,7 +9,9 @@ public partial class DungeonPage
 {
     private void UseOrChoose(ItemSnapshot item)
     {
-        if (item.TypeIdentified && PotionRules.NeedsChoice(item.DefinitionId))
+        if (item.TypeIdentified && ScrollRules.Selects(item.DefinitionId))
+            OpenScrollTargetPicker(item);
+        else if (item.TypeIdentified && PotionRules.NeedsChoice(item.DefinitionId))
             OpenPotionChoice(item.ItemId, item.DefinitionId, pending: false);
         else
             DispatchHeroIntent(HeroIntent.UseItem(item.ItemId));

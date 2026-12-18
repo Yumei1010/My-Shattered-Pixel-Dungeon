@@ -298,69 +298,20 @@ public partial class DungeonPage
             });
     }
 
-    private void OpenScrollTargetPicker(ItemSnapshot scroll)
-    {
-        if (_latestSnapshot?.Hero is not { } hero)
-            return;
+    private void OpenScrollTargetPicker(ItemSnapshot scroll) =>
+        OpenScrollChoice(scroll.ItemId, scroll.DefinitionId);
 
-        var scrollId = scroll.DefinitionId;
-        var candidates = CollectScrollTargetCandidates(hero, scroll);
-        if (candidates.Count == 0)
-        {
-            var emptyHint = scrollId switch
-            {
-                ItemDefinitionId.ScrollUpgrade => "没有可强化的武器、护甲、法杖或戒指。",
-                ItemDefinitionId.ScrollIdentify => "当前没有未鉴定的物品。",
-                ItemDefinitionId.ScrollRemoveCurse => "当前没有可净化的装备、法杖或戒指。",
-                ItemDefinitionId.ScrollTransmutation => "没有可嬗变的武器、法杖、戒指、药剂或卷轴。",
-                _ => "没有可用的目标物品。"
-            };
-            AppendLocalHint(emptyHint);
-            return;
-        }
-
-        var (windowTitle, promptText, actionLabel) = scrollId switch
-        {
-            ItemDefinitionId.ScrollUpgrade => ("升级卷轴 · 选择强化目标", "选择一件武器、护甲、法杖或戒指强化 +1（解除诅咒）：", "升级 +1"),
-            ItemDefinitionId.ScrollIdentify => ("鉴定卷轴 · 选择待鉴定物品", "选择一件未鉴定物品揭示真实类型、等级与诅咒：", "鉴定"),
-            ItemDefinitionId.ScrollRemoveCurse => ("祛邪卷轴 · 选择净化目标", "选择一件装备、法杖或戒指解除诅咒并削弱负面状态：", "祛邪"),
-            ItemDefinitionId.ScrollTransmutation => ("嬗变卷轴 · 选择嬗变目标", "选择一件物品转化为同类别随机新物品（保留强化等级）：", "嬗变"),
-            _ => ($"{scroll.DisplayNameZh} · 选择目标", "选择目标物品：", "使用")
-        };
-
-        var modal = SpdChromeWindow.Create(windowTitle, SpdIconType.Info, width: 580f, maxHeight: 420f);
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel(promptText, 14, SpdUiAtlas.MutedGrey));
-
-        foreach (var (prefix, target) in candidates)
-        {
-            var capturedTarget = target;
-            AddItemActionRow(
-                modal.Body,
-                capturedTarget.SpriteRect,
-                $"{prefix}{capturedTarget.DisplayNameZh}",
-                capturedTarget.StatSummaryZh,
-                SpdUiAtlas.TitleGold,
-                actionLabel,
-                enabled: true,
-                onPrimary: () =>
-                {
-                    modal.Close();
-                    DispatchHeroIntent(HeroIntent.UseItem(scroll.ItemId, capturedTarget.ItemId));
-                });
-        }
-
-        AddChild(modal);
-    }
-
-    private static List<(string Prefix, ItemSnapshot Item)> CollectScrollTargetCandidates(HeroSnapshot hero, ItemSnapshot scroll)
+    private static List<(string Prefix, ItemSnapshot Item)> CollectScrollTargetCandidates(HeroSnapshot hero, int source, string id)
     {
         var result = new List<(string Prefix, ItemSnapshot Item)>();
-        bool Matches(ItemSnapshot candidate) => scroll.DefinitionId switch
+        bool Matches(ItemSnapshot candidate) => id switch
         {
+            ItemDefinitionId.ScrollEnchantment => ScrollRules.CanEnchant(ItemCatalog.Get(candidate.DefinitionId)),
             ItemDefinitionId.ScrollUpgrade => candidate.Upgradable,
             ItemDefinitionId.ScrollIdentify => !candidate.Identified || !candidate.TypeIdentified,
-            ItemDefinitionId.ScrollRemoveCurse => candidate.Upgradable || candidate.Cursed,
-            ItemDefinitionId.ScrollTransmutation => candidate.Category is ItemCategory.Weapon or ItemCategory.Wand or ItemCategory.Ring or ItemCategory.Potion or ItemCategory.Scroll or ItemCategory.MissileWeapon,
+            ItemDefinitionId.ScrollRemoveCurse => candidate.Category is ItemCategory.Weapon or ItemCategory.SpiritBow
+                or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring,
+            ItemDefinitionId.ScrollTransmutation => ScrollRules.CanTransmute(ItemCatalog.Get(candidate.DefinitionId)),
             _ => false
         };
 
@@ -375,7 +326,7 @@ public partial class DungeonPage
 
         foreach (var bp in hero.Backpack)
         {
-            if (bp.ItemId == scroll.ItemId)
+            if (bp.ItemId == source)
                 continue;
             if (Matches(bp))
                 result.Add(("[背包] ", bp));
