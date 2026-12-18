@@ -33,6 +33,7 @@ public sealed class ItemInstance
     public bool CurChargeKnown { get; set; }
     public SealLink? Seal { get; set; }
     public ArmorGlyph? Glyph { get; set; }
+    public ArmorGlyph? VisibleGlyph => Glyph?.Grade == GlyphGrade.Curse && !CursedKnown ? null : Glyph;
     public float AvailableUsesToId { get; set; }
     public float UsesLeftToId { get; set; }
 
@@ -158,7 +159,8 @@ public sealed class ItemInstance
                 : (Cursed ? "诅咒" : string.Empty);
             var levelTag = Identified && Level > 0 ? $" +{Level}" : string.Empty;
             var qtyTag = def.Stackable && Quantity > 1 ? $" ×{Quantity}" : string.Empty;
-            return $"{prefix}{baseName}{levelTag}{qtyTag}";
+            var glyphPrefix = VisibleGlyph is { } glyph ? ArmorGlyphRules.Prefix(glyph) : string.Empty;
+            return $"{prefix}{glyphPrefix}{baseName}{levelTag}{qtyTag}";
         }
 
         return Quantity > 1 ? $"{baseName} ×{Quantity}" : baseName;

@@ -388,7 +388,7 @@ public sealed partial class DungeonGameplaySystem
                     : 0;
                 var wasCursed = target.Cursed;
                 if (target.Definition.Category == ItemCategory.Armor)
-                    SealRules.Upgrade(target);
+                    SealRules.Upgrade(target, rng);
                 else if (target.Definition.Category == ItemCategory.MissileWeapon)
                     hero.Belongings.UpgradeMissile(target);
                 else
@@ -461,8 +461,7 @@ public sealed partial class DungeonGameplaySystem
                 }
 
                 ConsumeScrollAndIdentify(hero, scroll, wasKnown, feedback);
-                var hadCurse = target.Cursed;
-                target.Cursed = false;
+                var hadCurse = ArmorGlyphRules.Cleanse(target);
                 target.CursedKnown = true;
                 if (hadCurse && string.Equals(target.DefinitionId, ItemDefinitionId.RingMight, StringComparison.Ordinal)
                     && (target == hero.EquippedRing1 || target == hero.EquippedRing2))
@@ -740,7 +739,7 @@ public sealed partial class DungeonGameplaySystem
 
     private static bool IsRemoveCurseCandidate(ItemInstance item) =>
         item.Definition.Category is ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring
-        && (item.Cursed || (!item.Identified && !item.CursedKnown));
+        && (item.Cursed || item.Glyph?.Grade == GlyphGrade.Curse || (!item.Identified && !item.CursedKnown));
 
     private static bool CanTransmute(ItemInstance item) =>
         item.Definition.Category is ItemCategory.Weapon or ItemCategory.Wand or ItemCategory.Ring or ItemCategory.Potion or ItemCategory.Scroll or ItemCategory.MissileWeapon

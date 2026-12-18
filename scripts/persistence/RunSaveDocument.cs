@@ -109,6 +109,8 @@ public sealed record HeroSaveDto
     public string NameZh { get; init; } = string.Empty;
     public int Cell { get; init; }
     public bool FacingLeft { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float FlowUntil { get; init; }
     public bool JustMovedThroughDoor { get; init; }
     public int Hp { get; init; }
     public int MaxHp { get; init; }

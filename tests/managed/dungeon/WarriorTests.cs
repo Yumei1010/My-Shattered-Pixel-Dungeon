@@ -428,7 +428,7 @@ public sealed class WarriorTests : IAsyncLifetime
         for (int n = 0; n < 4; n++) WarriorRules.Tick(Hero, false, true);
         var before = Hero.Warrior;
         var armor = Hero.EquippedArmor!;
-        armor.Glyph = new("a", GlyphGrade.Common);
+        armor.Glyph = new(ArmorGlyphRules.Swiftness, GlyphGrade.Common);
         await _arch.Context.SendCommandAsync(new SaveActiveRunCommand(Request(), "warrior"));
         await _arch.DestroyAsync();
         await Open(false);

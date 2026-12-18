@@ -42,6 +42,7 @@ public sealed class HeroState
     public required string NameZh { get; init; }
     public int Cell { get; set; }
     public bool FacingLeft { get; set; }
+    public float FlowUntil { get; set; }
     public bool JustMovedThroughDoor { get; set; }
     public int Hp { get; set; } = 20;
     public int MaxHp { get; set; } = 20;

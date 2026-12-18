@@ -228,6 +228,8 @@ public static class RunSaveCodec
         if (heroDto.Backpack.Contains(null!) || heroDto.Buffs.Contains(null!) || heroDto.Keys.Contains(null!)
             || heroDto.QuickSlots.Contains(null!) || heroDto.MissileUpgrades is null)
             return FailValidation("Hero contains a null item, buff, key or quick slot.");
+        if (!float.IsFinite(heroDto.FlowUntil) || heroDto.FlowUntil < 0f)
+            return FailValidation("Invalid flow expiry.");
         if (heroDto.ActorId <= 0)
             return FailValidation($"Hero ActorId {heroDto.ActorId} must be positive.");
         var heroActorId = ActorId.Create(heroDto.ActorId);
@@ -368,6 +370,7 @@ public static class RunSaveCodec
             NameZh = string.IsNullOrWhiteSpace(heroDto.NameZh) ? HeroClassProfiles.GetOrDefault(heroDto.HeroClassId).NameZh : heroDto.NameZh,
             Cell = heroDto.Cell,
             FacingLeft = heroDto.FacingLeft,
+            FlowUntil = heroDto.FlowUntil,
             JustMovedThroughDoor = heroDto.JustMovedThroughDoor,
             Hp = heroDto.Hp,
             MaxHp = heroDto.MaxHp,
@@ -705,7 +708,8 @@ public static class RunSaveCodec
                     return FailValidation($"Invalid augment for ground item {itemDto.ItemId} on {floorId}.");
                 if (!float.IsFinite(itemDto.Durability) || itemDto.Durability <= 0f || itemDto.Durability > EquipmentRules.MaxMissileDurability + 0.01f)
                     return FailValidation($"Ground item {itemDto.ItemId} has invalid durability '{itemDto.Durability}' on {floorId}.");
-                if (!ValidIdentification(def, itemDto.AvailableUsesToId) || !ValidateSeal(def, itemDto.Level, itemDto.Seal, itemDto.Glyph, seenItemIds, ref maxItemId))
+                var glyph = RestoreGlyph(itemDto.Glyph);
+                if (!ValidIdentification(def, itemDto.AvailableUsesToId) || !ValidateSeal(def, itemDto.Level, itemDto.Seal, glyph, seenItemIds, ref maxItemId))
                     return FailValidation("Invalid ground armor or seal identity.");
                 if (!TryValidateMagicFields(def, itemDto.CurCharges, itemDto.MaxCharges, itemDto.PartialCharge, itemDto.UsesLeftToId, out var magicErr))
                     return FailValidation($"Ground item {itemDto.ItemId} on {floorId} invalid magic state: {magicErr}");
@@ -731,7 +735,7 @@ public static class RunSaveCodec
                     PartialCharge = itemDto.PartialCharge,
                     CurChargeKnown = itemDto.CurChargeKnown,
                     Seal = itemDto.Seal,
-                    Glyph = itemDto.Glyph,
+                    Glyph = glyph,
                     AvailableUsesToId = itemDto.AvailableUsesToId,
                     UsesLeftToId = itemDto.UsesLeftToId,
                     Cell = itemDto.Cell
@@ -1117,10 +1121,15 @@ public static class RunSaveCodec
             _ => 0
         });
 
+    // 早期纹章用例使用短名 flow，按原版品级恢复。
+    private static ArmorGlyph? RestoreGlyph(ArmorGlyph? glyph) =>
+        glyph is { Id: "flow", Grade: GlyphGrade.Common or GlyphGrade.Uncommon }
+            ? new ArmorGlyph(ArmorGlyphRules.Flow, GlyphGrade.Uncommon) : glyph;
+
     private static bool ValidateSeal(ItemDefinition def, int level, SealLink? seal, ArmorGlyph? glyph,
         HashSet<int> ids, ref int maximum)
     {
-        if (glyph != null && (string.IsNullOrWhiteSpace(glyph.Id) || !Enum.IsDefined(glyph.Grade)
+        if (glyph != null && (!ArmorGlyphRules.IsValid(glyph)
             || def.Category is not (ItemCategory.Armor or ItemCategory.Seal))) return false;
         if (def.Category == ItemCategory.Seal && level is < 0 or > 1) return false;
         if (seal == null) return true;
@@ -1232,7 +1241,8 @@ public static class RunSaveCodec
             error = $"Invalid durability {dto.Durability} for '{dto.DefinitionId}'.";
             return false;
         }
-        if (!ValidIdentification(def, dto.AvailableUsesToId) || !ValidateSeal(def, dto.Level, dto.Seal, dto.Glyph, seenItemIds, ref maxItemId))
+        var glyph = RestoreGlyph(dto.Glyph);
+        if (!ValidIdentification(def, dto.AvailableUsesToId) || !ValidateSeal(def, dto.Level, dto.Seal, glyph, seenItemIds, ref maxItemId))
         {
             error = "Invalid armor or seal identity.";
             return false;
@@ -1261,7 +1271,7 @@ public static class RunSaveCodec
             PartialCharge = dto.PartialCharge,
             CurChargeKnown = dto.CurChargeKnown,
             Seal = dto.Seal,
-            Glyph = dto.Glyph,
+            Glyph = glyph,
             AvailableUsesToId = dto.AvailableUsesToId,
             UsesLeftToId = dto.UsesLeftToId
         };

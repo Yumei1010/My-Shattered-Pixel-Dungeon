@@ -1,3 +1,5 @@
+using MyShatteredPixelDungeon.scripts.world.random;
+
 namespace MyShatteredPixelDungeon.scripts.world.items;
 
 public enum GlyphGrade { Common, Uncommon, Rare, Curse }
@@ -6,8 +8,9 @@ public sealed record SealLink(int ItemId, int Level);
 
 public static class SealRules
 {
-    public static void Upgrade(ItemInstance armor)
+    public static void Upgrade(ItemInstance armor, IRandomStream rng)
     {
+        if (ArmorGlyphRules.LostOnUpgrade(armor, rng)) armor.Glyph = null;
         armor.Level++;
         if (armor.Seal is { Level: 0 } seal) armor.Seal = seal with { Level = 1 };
     }

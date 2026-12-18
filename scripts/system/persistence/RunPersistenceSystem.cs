@@ -470,6 +470,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     NameZh = hero.NameZh,
                     Cell = hero.Cell,
                     FacingLeft = hero.FacingLeft,
+                    FlowUntil = hero.FlowUntil,
                     JustMovedThroughDoor = hero.JustMovedThroughDoor,
                     Hp = hero.Hp,
                     MaxHp = hero.MaxHp,

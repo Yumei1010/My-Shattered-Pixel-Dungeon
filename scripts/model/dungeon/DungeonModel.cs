@@ -530,7 +530,7 @@ public sealed class DungeonModel : AbstractModel
             EquipmentAugment.Defense => " · 防御强化",
             _ => string.Empty
         };
-        var requiresTarget = def.Id == ItemDefinitionId.StoneOfAugmentation
+        var requiresTarget = def.Id is ItemDefinitionId.StoneOfAugmentation or ItemDefinitionId.Stylus
                              || (def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget);
         var defaultThrow = def.Category == ItemCategory.MissileWeapon
                            || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
@@ -566,7 +566,7 @@ public sealed class DungeonModel : AbstractModel
             def.Category == ItemCategory.Wand,
             defaultThrow,
             aimFlags,
-            stats, item.Seal, item.Glyph, item.ContainerId, item.Augment);
+            stats, item.Seal, item.VisibleGlyph, item.ContainerId, item.Augment);
     }
 
     private static ImmutableArray<QuickSlotSnapshot> BuildQuickSlotSnapshots(HeroState hero)

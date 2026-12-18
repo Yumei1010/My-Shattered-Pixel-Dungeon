@@ -464,6 +464,36 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
     }
 
+    private float ArmorMovementSpeed(FloorRuntimeState floor, HeroState hero, float now)
+    {
+        var armor = hero.EquippedArmor;
+        if (armor?.Glyph is not { } glyph) return 1f;
+        var terrain = floor.Terrain[hero.Cell];
+        switch (glyph.Id)
+        {
+            case ArmorGlyphRules.Bulk when terrain is TerrainType.Door or TerrainType.OpenDoor:
+                return WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings) / 3f;
+            case ArmorGlyphRules.Flow:
+                if (terrain == TerrainType.Water)
+                {
+                    var duration = (armor.Level + 2f) / 4f * WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings);
+                    if (duration > 0.5f) hero.FlowUntil = Math.Max(hero.FlowUntil, now + duration - 0.5f);
+                    return 2f;
+                }
+                // 同一时刻英雄先于 FlavourBuff 行动，0 代表从未触发。
+                return hero.FlowUntil > 0f && now <= hero.FlowUntil ? 2f : 1f;
+            case ArmorGlyphRules.Swiftness:
+                var mask = TerrainRules.BuildPassableMask(floor.GetCachedFlags());
+                var distances = _pathfinder.BuildDistanceMap(floor.Size, hero.Cell, mask, limit: 3);
+                if (floor.Mobs.Values.Any(mob => mob.IsAlive && !mob.IsPassiveNpc && !mob.IsHiddenMimic
+                    && distances[mob.Cell] != GridPathfinder.UnreachableDistance))
+                    return 1f;
+                return (1.2f + 0.04f * armor.Level) * WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings);
+            default:
+                return 1f;
+        }
+    }
+
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteHeroStepIntoCell(
         AttackGate attacks,
         RunId runId,
@@ -670,7 +700,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var hasteRingMult = WandAndRingRules.ComputeHasteSpeedMultiplier(hero.Belongings);
         var hasteBuffMult = BuffRules.HasBuff(hero.Buffs, BuffKind.Haste) ? 3.0f : 1.0f;
         var moveChillMult = BuffRules.ComputeChillSpeedMultiplier(hero.Buffs);
-        var moveTime = baseMoveTime / MathF.Max(0.25f, hasteRingMult * hasteBuffMult * moveChillMult);
+        var glyphSpeed = ArmorMovementSpeed(floor, hero, simulation.Now);
+        var moveTime = baseMoveTime / (MathF.Max(0.25f, hasteRingMult * hasteBuffMult * moveChillMult) * glyphSpeed);
         if (BuffRules.HasBuff(hero.Buffs, BuffKind.Cripple)) moveTime *= 2f;
         return (true, MathF.Max(0.15f, moveTime), false, null, null);
     }
@@ -1241,6 +1272,21 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         if (item.Definition.Category == ItemCategory.Scroll)
             return ExecuteReadScroll(runId, dungeon, floor, hero, actors, simulation, rng, item, targetItemId, feedback);
+
+        if (item.DefinitionId == ItemDefinitionId.Stylus)
+        {
+            var armor = hero.Belongings.FindOwnedAnywhere(targetItemId);
+            if (armor == null || armor.Definition.Category != ItemCategory.Armor || !armor.CursedKnown
+                || armor.Cursed || armor.Glyph?.Grade == GlyphGrade.Curse)
+                return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择已确认无诅咒的护甲。");
+
+            if (!hero.Belongings.TryConsumeOneFromBackpack(itemId, out _))
+                return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中找不到奥术刻笔。");
+            armor.Glyph = ArmorGlyphRules.RollInscription(rng, armor.Glyph);
+            dungeon.AppendLog(runId, $"你用奥术刻笔刻下了 _{ArmorGlyphRules.Prefix(armor.Glyph)}_ 刻印。");
+            dungeon.TouchMutation(runId);
+            return (true, 2f, false, null, null);
+        }
 
         if (item.DefinitionId == ItemDefinitionId.Ration)
         {

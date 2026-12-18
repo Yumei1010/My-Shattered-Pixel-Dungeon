@@ -541,9 +541,8 @@ public sealed partial class DungeonGameplaySystem
                 foreach (var eq in new[] { hero.EquippedWeapon, hero.EquippedArmor, hero.EquippedRing1, hero.EquippedRing2 })
                 {
                     if (eq is null) continue;
-                    if (eq.Cursed)
+                    if (ArmorGlyphRules.Cleanse(eq))
                     {
-                        eq.Cursed = false;
                         uncursed++;
                     }
                     eq.CursedKnown = true;
@@ -615,9 +614,8 @@ public sealed partial class DungeonGameplaySystem
         switch (kind)
         {
             case WellKind.Health:
-                if (item.Cursed)
+                if (ArmorGlyphRules.Cleanse(item))
                 {
-                    item.Cursed = false;
                     item.CursedKnown = true;
                     floor.Wells.Remove(cell);
                     floor.SetTerrain(cell, TerrainType.EmptyWell);
