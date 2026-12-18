@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-18 · dev@7edfa5c · [P3-05 神器](submissions/P3-05.md) Submitted，待独立验收。Codex 从 45ccb27 实现与自测。[15 项记录](P3-05-progress.md)覆盖 13 件神器、花瓣和流沙包。正式运行时 d658da2，实验室校验 7edfa5c。Debug 全量 2028、Release 专项 207、最终专项 97 及 15 次 Godot 冒烟通过。生成目录只追加幽灵实体枚举。
+
 2026-12-18 · dev@b042e04 · [P3-04 法杖与戒指 R1](../acceptance/reports/P3-04.md) Accepted。用户授权 Codex 单人验收、修复与复验，无第二位验收人。新增 13 项，首轮 9 项失败。ff10cdc、b042e04 修复满能读档、升级、法术落点和守卫触发。复验 13 项、Debug 全量 1932、Debug 专项 255、Release 专项 253 及 17 次 Godot 冒烟通过。
 
 2026-12-18 · dev@ed7bf95 · [P3-04 法杖与戒指](submissions/P3-04.md) Submitted，待独立验收。Codex 从 c14856e 实现与自测，[27 项记录](P3-04-progress.md)覆盖 13 种法杖、12 种戒指、2 种魔杖形态。81 组动作与存读、32 个失控分支、Debug 全量 1919、Release 专项 240、基础冒烟 3 项、无头及窗口各 7 组通过。生成算法与抽样池未改。

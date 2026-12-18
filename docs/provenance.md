@@ -252,3 +252,11 @@ R1 [同格物品与火冻结算](../scripts/system/dungeon/DungeonGameplaySystem
 [财富奖励](../scripts/world/items/WealthProgress.cs)依据同版本 items/rings/{Ring,RingOfWealth}、items/{Gold,Generator}、actors/mobs/Mob。复用已有装备与消耗品定义，神器池未接入，炼金物品见 P3-04 开发记录。
 
 [诅咒施放分组](../scripts/world/items/CursedWandRules.cs)与[失控效果](../scripts/system/dungeon/DungeonGameplaySystem.CursedWands.cs)依据同版本 items/wands/CursedWand、levels/traps/{CursingTrap,SummoningTrap,PitfallTrap}、actors/Char、actors/mobs/{MobSpawner,GoldenMimic,Mimic}、actors/buffs/{TimeStasis,HeroDisguise,SuperNovaTracker,GravityChaosTracker} 和 sprites/MimicSprite。金色拟态怪使用现有 mimic.png 第二行，伪装使用现有职业图集。效果范围和差异见 [P3-04 开发记录](execution/P3-04-progress.md)。
+
+## P3-05 神器
+
+Shattered Pixel Dungeon v4.0.3，提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，GPL-3.0-or-later。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham。以下路径相对 `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/`。
+
+- [定义与成长](../scripts/world/items/ArtifactRules.cs)、[充能](../scripts/world/items/ArtifactRules.Charge.cs)和[动作](../scripts/system/dungeon/DungeonGameplaySystem.Artifacts.cs)依据 items/artifacts 下的 Artifact、AlchemistsToolkit、ChaliceOfBlood、CloakOfShadows、DriedRose（含 Petal）、EtherealChains、HolyTome、HornOfPlenty、MasterThievesArmband、SandalsOfNature、SkeletonKey、TalismanOfForesight、TimekeepersHourglass（含 sandBag）和 UnstableSpellbook。
+- 佩戴、经验、诅咒、延迟触发、施法、召唤及嬗变另对照 items/{Generator,KindofMisc}、items/scrolls/ScrollOfTransmutation、actors/{Char,hero/Hero,hero/HeroClass}、actors/buffs/{ArtifactRecharge,Regeneration,Invisibility,Hunger}、actors/hero/spells/{GuidingLight,HolyWeapon,HolyWard}、actors/mobs/{Mob,npcs/DirectableAlly}、levels/Level。逐件机制和适用范围见[开发记录](execution/P3-05-progress.md)。
+- [界面](../scripts/ui/spd/DungeonPage.Artifacts.cs)和[实体显示](../scripts/ui/spd/SpdDungeonCanvas.cs)对照 sprites/{ItemSpriteSheet,GhostSprite}，复用仓库已有的 assets/shattered/sprites/{items,ghost}.png。没有新增或替换素材。

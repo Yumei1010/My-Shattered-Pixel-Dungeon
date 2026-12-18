@@ -62,7 +62,7 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 | holder、heroLevel | 默认 warrior、1 级。另支持 mage、rogue、huntress、duelist、cleric，等级 1–30 |
 | id | [清单](../tools/reference/items/item-catalog.json) playable_entries 的 id，省略可作空白对照。未知 ID 与未实现 ID 分开报错 |
 | placement | before 生成前入包，equipped 生成前装备，backpack 生成后入包（默认），ground 生成后落地，vault_reward 按职业生成镜子武器奖励并入包 |
-| quantity、level、identified、cursed、charges | 堆叠数量 1–999，可升级物品 0–30，鉴定与诅咒布尔值，法杖充能 0 至当前上限。职业已知类型及堆叠遵循正式规则 |
+| quantity、level、identified、cursed、charges | 堆叠数量 1–999，可升级物品 0–30，鉴定与诅咒布尔值，神器使用内部等级（自然之履 0–3、沙漏和锁链 0–5，其余 0–10）。法杖和有硬上限的神器充能为 0 至当前上限，炼金工具箱可储能，锁链可超出自然上限。盗贼自带暗影斗篷，牧师自带神圣法典，不能重复放置。职业已知类型及堆叠遵循正式规则 |
 | bonuses | 可选对象。hardened、mastered、curseInfused 是布尔值，默认均为 false。按硬化、精通、注能的顺序执行装备规则。vault_reward 禁止覆盖奖励属性 |
 | target、terrain | 从 0 开始的行优先格号。省略时从入口邻近空格选取。可把空闲可通行目标格改为 Empty、Grass 或 Water |
 | action、targetItem | 一次正式动作，wait（默认）、move、use、equip、throw、shoot（仅灵能弓）、zap、drop 或 none。use 可传目标物品实例号。地面投放可用 move 拾取，或用 wait、none 检查地面状态 |

@@ -57,4 +57,4 @@
 - **A/B** 初始页序按权重无放回抽取并剔除嬗变。只能加入前两页对应的已鉴定普通卷轴，每次消耗一张、2 拍，升一级。`SpellbookOnlyConsumesIdentifiedFrontPairAndPreservesPageOrder` 拒绝第三页，向第二页交一叠中的一张，恢复后核对余量和页序。`PageValidationRejectsDuplicatesAndUnsupportedScrolls` 拒绝重复、升级和嬗变页，满级允许空表。
 - **A/B** [阅读](../../scripts/system/dungeon/DungeonGameplaySystem.Spellbook.cs)要求非失明且有充能。抽到嬗变重抽，鉴定、祛邪和地图各有一半概率重抽。先扣 1 格，若已加入该卷且还有充能，可再花 1 格选异域效果。两种效果都不消耗背包卷轴，也不解锁卷轴知识。
 - **A/B** `EmpoweredReadingCannotRerollLearnOrConsumeTwice` 定位单局随机流的充能卷抽样区间，等待和非法选项均不得改变抽取结果。恢复后普通与异域分支分别剩 7 格、6 格，重复提交无效。`AnonymousRemoveCurseHasNoSecondCostOrKnowledgeLeakWhenCancelled` 在祛邪选物时恢复再取消，结算 1 拍，保留第一次扣费。`CursedBookBlocksOrdinaryScrollButCanBeCleansed` 检查诅咒阻止普通读卷且允许祛邪。
-- **边界** 初始页序使用实例编号播种的独立 Java 随机流，阅读使用单局流，未对齐原版整局抽样顺序。原版退出选择时转为普通效果，项目保存已付费的待选结果，恢复后可继续选择。专项用例覆盖充能和祛邪的代表路径，未遍历所有普通、异域卷轴及跨层分支。
+- **边界** 初始页序在实验室用样本种子，直接创建时默认用实例编号，嬗变生成和阅读使用单局流，未对齐原版整局抽样顺序。原版退出选择时转为普通效果，项目保存已付费的待选结果，恢复后可继续选择。专项用例覆盖充能和祛邪的代表路径，未遍历所有普通、异域卷轴及跨层分支。

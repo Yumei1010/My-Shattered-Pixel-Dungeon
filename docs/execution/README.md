@@ -2,6 +2,12 @@
 
 ## 当前交接
 
+2026-12-18 · dev · [P3-05 神器](submissions/P3-05.md) Submitted，待独立验收。Codex 从 45ccb27 实现并自测，正式运行时 d658da2，交付 7edfa5c。用户增补 U、G，仅限神器交互、显示、验证和必要实体声明，生成规则未改。[15 项记录](P3-05-progress.md)包含 13 件神器和 2 种拾取材料。Debug 全量 2028、Release 专项 207、最终专项 97 和 15 次 Godot 冒烟通过。退出有既有容器清理警告。
+
+下一步由未参与实现者在 7edfa5c 复核 A/B，重点检查跨层唯一性、延迟踩踏、幽灵配装、付费选择和嬗变。工具箱制作链、玫瑰正式任务和正式生成尚未串通。后继包状态不变，未推送。保留接手前台账 P1-02 两行、P1-03 交付补充、P1-02 报告及 FloorCreation、SewerFloorPlan 两份 uid。
+
+### 前次交接 · P3-04 R1
+
 2026-12-18 · dev · [P3-04 法杖与戒指 R1](../acceptance/reports/P3-04.md) Accepted，复验提交 b042e04。用户本次授权 Codex 单人验收和直接修复，无第二位验收人。交付 ed7bf95，fc2084d、52170a9 新增 13 项，首轮 9 项失败。ff10cdc 修复满能存读与升级，b042e04 修复法术落点、守卫占格和陷阱触发。复验新增 13 项、Debug 全量 1932、Debug 专项 255、Release 专项 253 和 17 次 Godot 冒烟通过。退出仍有容器清理警告。
 
 后续包状态不变，按[依赖表](../work-packages/phases/README.md)另行核对。正式生成候选池未变。未推送。保留接手前台账 P1-02 两行、P1-03 交付补充、P1-02 报告及 FloorCreation、SewerFloorPlan 两份 uid。
@@ -291,6 +297,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 | 单局基础与随机 | [M1-01 共享契约](submissions/M1-01.md) · [M1-02A 随机内核](submissions/M1-02A.md) |
 | 原版对照 | [R-001 参考数据](submissions/R-001.md) |
 | 标题页 | [UI-001 隐藏与恢复](submissions/UI-001-title-preview.md) · [UI-002 视觉对齐](submissions/UI-002-title-parity.md) |
+| 神器 | [P3-05](submissions/P3-05.md) · [逐项记录](P3-05-progress.md) |
 | 装备及投掷物 | [P3-02](submissions/P3-02.md) · [逐项表](submissions/P3-02-items.md) |
 | 物品实例与容器 | [P3-01](submissions/P3-01.md) |
 | 环境与跨层交互 | [P2-04](submissions/P2-04.md) |
