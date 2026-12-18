@@ -116,6 +116,12 @@ public partial class DungeonPage
             if (item.DefinitionId == ItemDefinitionId.DriedRose && !hero.GhostQuestCompleted)
                 description += "\n尚未完成悲伤幽灵的任务。";
         }
+        if (item != null && QuestItemRules.MaterialValue(item.DefinitionId, item.Quantity) is { } value)
+        {
+            description += $"\n\n价值 _{value.Gold}_ 金币";
+            if (value.Energy > 0) description += $"，可转化为 _{value.Energy}_ 点能量";
+            description += "。";
+        }
         if (item is { Cursed: true }) description += "\n\n_这件物品受到了诅咒。_";
         return SpdUiAtlas.FormatSpdMarkupToBbcode(description);
     }
@@ -129,14 +135,23 @@ public partial class DungeonPage
         }
 
         int id = item.ItemId;
+        if (HasQuestChoices(id))
+            yield return new("Quest", QuestCaption(item), () => OpenQuestChoice(item), true);
+        if (item.DefinitionId is ItemDefinitionId.CorpseDust or ItemDefinitionId.EscapeCrystal ||
+            item.DefinitionId == ItemDefinitionId.Amulet && hero.Quests?.Amulet == AmuletStage.Ascending) yield break;
+        if (item.Category == ItemCategory.Remains || item.DefinitionId == ItemDefinitionId.VaultBeacon)
+            yield return new("Use", "使用", () => DispatchHeroIntent(HeroIntent.UseItem(id)), true);
         HeroIntent? remove = hero.EquippedWeapon?.ItemId == id ? HeroIntent.UnequipWeapon()
             : hero.EquippedArmor?.ItemId == id ? HeroIntent.UnequipArmor()
             : hero.EquippedRing1?.ItemId == id ? HeroIntent.UnequipRing(0)
             : hero.EquippedRing2?.ItemId == id ? HeroIntent.UnequipRing(1)
             : IsWornArtifact(hero, item) ? HeroIntent.UnequipArtifact(id) : null;
         bool movable = remove == null || !item.Cursed || item.Category == ItemCategory.Artifact && CanMoveArtifact(hero, item);
-        yield return new("Drop", "放下", () => DispatchHeroIntent(HeroIntent.Drop(id, item.Quantity)), Enabled: movable);
-        yield return new("Throw", "扔出", () => EnterThrowAimingMode(item), item.DefaultThrowAction && item.Category != ItemCategory.Bomb, movable);
+        if (item.DefinitionId != ItemDefinitionId.Pickaxe || _latestSnapshot?.FloorId is not { Branch: 1, Depth: >= 11 and <= 14 })
+        {
+            yield return new("Drop", "放下", () => DispatchHeroIntent(HeroIntent.Drop(id, item.Quantity)), Enabled: movable);
+            yield return new("Throw", "扔出", () => EnterThrowAimingMode(item), item.DefaultThrowAction && item.Category != ItemCategory.Bomb, movable);
+        }
         if (item.DefinitionId == ItemDefinitionId.MagesStaff)
         {
             yield return new("Imbue", "注魔", () => OpenStaffPicker(item));

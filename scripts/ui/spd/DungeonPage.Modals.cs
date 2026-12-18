@@ -29,6 +29,7 @@ public partial class DungeonPage
                 $"_单局随机识别进度_：_{knownCount}/{totalCount}_（右键底部快捷槽 1–7 可随时自定义绑定法杖、药剂、卷轴与投掷武器）",
                 14));
 
+            AddJournalPages(modal, snap);
             if (!catalog.IsDefaultOrEmpty)
             {
                 AddIdentificationCatalogSection(modal.Body, "药剂识别表（12 色）", catalog, ItemCategory.Potion);
@@ -86,7 +87,8 @@ public partial class DungeonPage
     private void OpenBackpackModal()
     {
         SpdUiAudio.PlayClick(this);
-        var hero = _latestSnapshot?.Hero;
+        var inventorySnapshot = _latestSnapshot;
+        var hero = inventorySnapshot?.Hero;
         var title = hero is not null
             ? $"背包与装备（{hero.Backpack.Length}/{hero.BackpackCapacity}）"
             : "背包与装备";
@@ -202,6 +204,14 @@ public partial class DungeonPage
                 if (item.Category == ItemCategory.Artifact)
                 {
                     AddArtifactRow(modal, hero, item, "背包");
+                    continue;
+                }
+                if (item.Category is ItemCategory.Quest or ItemCategory.Crown or ItemCategory.Remains || HasQuestChoices(item.ItemId))
+                {
+                    var actions = ItemActions(hero, item).OrderByDescending(a => a.Primary).ToArray();
+                    AddItemActionRow(modal.Body, item.SpriteRect, item.DisplayNameZh, item.StatSummaryZh,
+                        SpdUiAtlas.BodyWhite, actions.FirstOrDefault()?.Caption ?? "携带中", actions.Length > 0,
+                        () => { modal.Close(); if (ReferenceEquals(inventorySnapshot, _latestSnapshot)) ShowItemActions(inventorySnapshot!, item); });
                     continue;
                 }
                 var captured = item;

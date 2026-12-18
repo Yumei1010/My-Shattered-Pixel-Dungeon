@@ -41,6 +41,7 @@ public sealed partial class SpdDungeonCanvas : Control
     private Texture2D _piranhaSheet = null!;
     private Texture2D _mimicSheet = null!;
     private Texture2D _wraithSheet = null!;
+    private Texture2D _elementalSheet = null!;
     private Texture2D _ghostSheet = null!;
     private Texture2D _statueSheet = null!;
     private Texture2D _wardSheet = null!;
@@ -144,6 +145,7 @@ public sealed partial class SpdDungeonCanvas : Control
         _piranhaSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "piranha.png");
         _mimicSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "mimic.png");
         _wraithSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "wraith.png");
+        _elementalSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "elemental.png");
         _ghostSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "ghost.png");
         _statueSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "statue.png");
         _wardSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "wards.png");
@@ -894,6 +896,7 @@ public sealed partial class SpdDungeonCanvas : Control
             MobKind.Goo => (_gooSheet, 20, 14),
             MobKind.Piranha => (_piranhaSheet, 12, 16),
             MobKind.Mimic or MobKind.GoldenMimic => (_mimicSheet, 16, 16),
+            MobKind.NewbornFireElemental => (_elementalSheet, 12, 14),
             MobKind.Wraith => (_wraithSheet, 14, 15),
             MobKind.GhostHero => (_ghostSheet, 14, 15),
             MobKind.Statue => (_statueSheet, 12, 15),
@@ -908,6 +911,7 @@ public sealed partial class SpdDungeonCanvas : Control
 
         int frameIdx;
         if (mob.Kind is MobKind.Lotus or MobKind.Ward) frameIdx = 0;
+        else if (mob.Kind == MobKind.NewbornFireElemental) frameIdx = (int)(_animClock * 5f) % 3;
         else if (mob.Kind == MobKind.GhostHero) frameIdx = (int)(_animClock * 5f) % 2;
         else if (mob.Kind == MobKind.EarthGuardian) frameIdx = (int)(_animClock * 2) % 7 >= 5 ? 1 : 0;
         else if (mob.Kind == MobKind.Bee)
@@ -992,7 +996,7 @@ public sealed partial class SpdDungeonCanvas : Control
         {
             MobVariant.CrystalMimic => 2, MobVariant.EbonyMimic => 3,
             MobVariant.Albino or MobVariant.GnollExile or MobVariant.HermitCrab or MobVariant.PhantomPiranha => 1,
-            _ => mob.Kind == MobKind.GoldenMimic ? 1 : 0
+            _ => mob.Kind is MobKind.GoldenMimic or MobKind.NewbornFireElemental ? 1 : 0
         };
         var src = new Rect2(x, row * fh, fw, fh);
         var scaleBoost = mob.Kind == MobKind.Goo && mob.PumpedUp > 0

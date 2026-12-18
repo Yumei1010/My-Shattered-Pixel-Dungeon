@@ -302,6 +302,13 @@ public partial class DungeonPage : Control
     public override void _Process(double delta)
     {
         UpdateItemHint(delta);
+        if (_initialized && !_inFlightIntentRequestId.HasValue && !HasModalOpen() &&
+            _latestSnapshot is { IsGameOver: false, Hero.Quests.Amulet: AmuletStage.Choosing } choosing &&
+            choosing.Hero.Backpack.FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.Amulet) is { } amulet)
+        {
+            OpenQuestChoice(amulet);
+            return;
+        }
         if (_initialized && !_inFlightIntentRequestId.HasValue &&
             _latestSnapshot is { IsGameOver: false, Hero.PendingResurrection: true } pending && !HasModalOpen())
         {
@@ -708,7 +715,7 @@ public partial class DungeonPage : Control
             return;
         }
 
-        if (snap.Hero.Cell == snap.EntranceCell && snap.Depth > 1)
+        if (snap.Hero.Cell == snap.EntranceCell && (snap.Depth > 1 || snap.Hero.Backpack.Any(i => i.DefinitionId == ItemDefinitionId.Amulet)))
         {
             DispatchHeroIntent(HeroIntent.Ascend());
             return;
@@ -928,10 +935,10 @@ public partial class DungeonPage : Control
                 : (snap.Depth == 5 && snap.BossDefeated ? "下水道已征服 (E)" : $"下楼至第 {snap.Depth + 1} 层 (E)");
             UpdateStyledButtonLabel(_stairActionButton, exitText);
         }
-        else if (!snap.IsGameOver && hero.Cell == snap.EntranceCell && snap.Depth > 1)
+        else if (!snap.IsGameOver && hero.Cell == snap.EntranceCell && (snap.Depth > 1 || snap.Hero.Backpack.Any(i => i.DefinitionId == ItemDefinitionId.Amulet)))
         {
             _stairActionButton.Visible = true;
-            var entText = snap.IsFloorLocked ? "入口已封锁 (击败粘咕)" : $"返回第 {snap.Depth - 1} 层 (E)";
+            var entText = snap.Depth == 1 ? "离开地牢 (E)" : snap.IsFloorLocked ? "入口已封锁 (击败粘咕)" : $"返回第 {snap.Depth - 1} 层 (E)";
             UpdateStyledButtonLabel(_stairActionButton, entText);
         }
         else
@@ -1334,7 +1341,8 @@ public partial class DungeonPage : Control
 
     private void OpenGameOverModal(DungeonViewSnapshot snap)
     {
-        var modal = SpdChromeWindow.Create("冒险终结", SpdIconType.Badges, width: 480f, maxHeight: 400f);
+        bool won = snap.Hero.Quests?.Amulet == AmuletStage.Won;
+        var modal = SpdChromeWindow.Create(won ? "冒险胜利" : "冒险终结", SpdIconType.Badges, width: 480f, maxHeight: 400f);
 
         var bannerCenter = new CenterContainer();
         bannerCenter.AddChild(new TextureRect
@@ -1345,7 +1353,8 @@ public partial class DungeonPage : Control
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             CustomMinimumSize = new Vector2(256f, 70f)
         });
-        modal.Body.AddChild(bannerCenter);
+        if (won) bannerCenter.Free();
+        else modal.Body.AddChild(bannerCenter);
 
         modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
             $"_{snap.DeathCauseZh ?? "你倒在了地牢深处。" }_\n\n" +
