@@ -102,3 +102,20 @@ Codex 实现并按用户授权单人复验。基线 0b65f76，原版 4.0.3 @ 0fb
 | dotnet test tests/managed --no-restore --no-build | 退出 0，953 过，p302-glyph-all.log |
 | dotnet test tests/managed --no-restore -c Release --filter "FullyQualifiedName~B_DisabledProductionRun&#124;FullyQualifiedName~ArmorGlyphTests" | 退出 0，21 过，p302-glyph-release.log |
 | Godot --headless --path . --script res://tests/godot/脚本名.gd | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 均 PASS，p302-glyph-脚本名.log。仍有 MicrosoftDiContainer 退出清理警告 |
+
+## 2026-12-18 六种正面护甲刻印 · dev@885fb4c
+
+基线 42e796e，原版 4.0.3 @ 0fbf411。用户授权 Codex 实现并单人复验。见 [ArmorReactionTests](../../../tests/managed/items/ArmorReactionTests.cs)，命令用种子 301004，概率对照用 30207。
+
+- P3-02-A 电势、魅惑、荆棘各按 +0、+2、+8 每档 128 次固定序列对照，检查是否触发及末尾随机数。电势共用法杖充能逻辑，验证多杖、满充上限、小数及读档。魅惑和荆棘经敌人攻击触发，读档保留来源或流血强度。英雄再命中时魅惑缩短五回合。
+- P3-02-A 磐岩在命中判定时将闪避置零，减伤时保留真实值。固定基础伤害 20、闪避 20、减伤 3，命中技能 0、10、20、40 时分别受伤 2、6、10、14。另验祝福倍率、未命中不抽取刻印概率。
+- P3-02-A 迷彩 +1 踩高草按 3.5 向上取整，步末隐形剩余 3，已有较长隐形不缩短。狱火用同一目标格投掷液火药剂，验证穿戴时免燃、撤去后燃烧，以及既有燃烧在伤害前解除。
+- P3-02-B 初测 13 过 1 失败。未学习液态意志时，狱火加奥术之戒获得屏障，原存档校验拒绝，重载报无文件。修复后显式记录刻印来源，屏障吸收完毕或自然衰减至零时清除。旧档缺字段按原天赋逻辑校验，未标来源且无天赋的屏障仍拒绝。共用测试夹具增加保存结果断言，先报告保存错误。R1 原 14 项通过，再补充衰减及解除测试。
+- 范围限现有一区系统。概率、磐岩和充能边界含规则级对照，未逐一复跑拟态怪初击、震爆方石自伤、各类点燃来源及非战士存档，未做 JVM 重放。尚余晦暗、粘稠、缠绕、反斥、敌法五种正面刻印，刻笔仍可抽取这些条目。
+
+| 885fb4c 验证命令 | 结果及 artifacts 下日志 |
+|---|---|
+| dotnet test tests/managed --no-restore --filter FullyQualifiedName~ArmorReactionTests | 初测退出 1，p302-glyph2.log。R1 退出 0，p302-glyph2-r1.log。最终 15 过，退出 0，p302-glyph2-final.log |
+| dotnet test tests/managed --no-restore --no-build | 退出 0，968 过，p302-glyph2-all.log |
+| dotnet test tests/managed --no-restore -c Release --filter "FullyQualifiedName~B_DisabledProductionRun&#124;FullyQualifiedName~ArmorReactionTests" | 退出 0，16 过，p302-glyph2-release.log |
+| Godot --headless --path . --script res://tests/godot/脚本名.gd | desktop_ui_smoke、application_cqrs_smoke、dungeon_view_session_smoke 均退出 0 且 PASS，p302-glyph2-脚本名.log。仍有 MicrosoftDiContainer 退出清理警告 |
