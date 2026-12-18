@@ -10,11 +10,11 @@ namespace MyShatteredPixelDungeon.Tests.items;
 
 public sealed partial class QuestItemTests
 {
-    private HeroIntent EnterAuditVault(float exploration = .5f)
+    private HeroIntent EnterAuditVault(float exploration = .5f, float? remaining = null)
     {
         Enter(17);
         Enter(17, 1);
-        Floor.AssignSite(vault: new(113, false, exploration, null, 112, 111));
+        Floor.AssignSite(vault: new(113, false, exploration, remaining, 112, 111));
         int id = Dungeon.AllocateItemId(Run);
         var temporary = new HeroBelongingsState();
         Assert.True(temporary.TryCollect(ItemInstance.Create(id, EscapeCrystal, 1, 0, true, false)));
@@ -63,7 +63,8 @@ public sealed partial class QuestItemTests
         Assert.Equal(0, Dungeon.CurrentBranch);
         await Resume();
         Assert.Equal(original, Bag.Artifact(definition)!.ItemId);
-        Assert.Equal(1, Bag.CountByDefinition(definition));
+        Assert.Equal(original, Assert.Single(Bag.EnumerateAllOwned(), i => i.DefinitionId == definition).ItemId);
+        Assert.DoesNotContain(Dungeon.CaptureFloors(), f => f.Vault != null);
         await Act(leave);
         Assert.Equal(original, Bag.Artifact(definition)!.ItemId);
     }
@@ -129,6 +130,36 @@ public sealed partial class QuestItemTests
         if (key == "smithFavor") quests[key] = 2000;
         else quests[key] = true;
         Assert.False(RunSaveCodec.DeserializeAndValidate(dungeon.Root.ToJsonString()).Success);
+    }
+
+    [Fact]
+    public async Task P308_AuditAlreadyReservedArtifactIsNotOffered()
+    {
+        int original = Give(TalismanOfForesight).ItemId;
+        var leave = EnterAuditVault();
+        var second = Give(TalismanOfForesight);
+        var claim = leave with { TargetItemId = second.ItemId };
+        await Act(claim);
+        Assert.Equal(1, Dungeon.CurrentBranch);
+        Assert.DoesNotContain(Dungeon.BuildViewSnapshot().QuestOptions, o => o.Intent == claim);
+        await Act(leave);
+        await Resume();
+        Assert.Equal(original, Bag.FindFirstInBackpackByDefinition(TalismanOfForesight)!.ItemId);
+    }
+
+    [Theory]
+    [InlineData(.049f, null, 0)]
+    [InlineData(.05f, null, 50)]
+    [InlineData(.25f, .3f, 450)]
+    [InlineData(.25f, 0f, 1000)]
+    public async Task P308_AuditScoreBoundary(float exploration, float? remaining, int score)
+    {
+        var leave = EnterAuditVault(exploration, remaining);
+        Assert.Equal(score, Floor.Vault!.Score(Bag));
+        await Act(leave);
+        Assert.Equal(score >= 50 ? 0 : 1, Dungeon.CurrentBranch);
+        await Resume();
+        Assert.Equal(score >= 50 ? (int?)score : null, Hero.Quests.VaultScore);
     }
 
     [Fact]
