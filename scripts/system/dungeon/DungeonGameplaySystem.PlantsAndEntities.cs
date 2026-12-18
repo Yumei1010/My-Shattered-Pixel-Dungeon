@@ -24,6 +24,8 @@ using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.plants;
 using MyShatteredPixelDungeon.scripts.world.random;
 
+using MyShatteredPixelDungeon.scripts.simulation.combat;
+
 namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 /// <summary>
@@ -352,9 +354,8 @@ public sealed partial class DungeonGameplaySystem
             }
             if (floor.Terrain[n] == TerrainType.Water) continue;
 
-            if (hero.IsAlive && hero.Cell == n && !BuffRules.HasBuff(hero.Buffs, BuffKind.BlobImmunity))
+            if (hero.IsAlive && hero.Cell == n && ArmorGlyphEffects.TryIgnite(hero, rng))
             {
-                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Burning, 8f);
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, hero.Cell, 8, "着火!"));
             }
             var m = FindAliveMobAt(floor, n);
@@ -461,6 +462,8 @@ public sealed partial class DungeonGameplaySystem
         var dr = hero.ArmorDrMax > hero.ArmorDrMin
             ? rng.NormalIntRange(hero.ArmorDrMin, hero.ArmorDrMax)
             : hero.ArmorDrMin;
+        rawDmg = ArmorGlyphEffects.OnHit(rng, hero, mimic,
+            new AttackRoll(mimic.AttackSkill, rawDmg, rawDmg, CombatMultiplier(mimic.Buffs)), HeroDefense(hero), rawDmg);
         var finalDmg = Math.Max(0, rawDmg - dr);
         finalDmg = WarriorRules.Absorb(hero, finalDmg);
         hero.Hp = Math.Max(0, hero.Hp - finalDmg);
@@ -782,7 +785,7 @@ public sealed partial class DungeonGameplaySystem
         switch (rng.NextInt(5))
         {
             case 0:
-                BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Burning, 6f);
+                if (!ArmorGlyphEffects.TryIgnite(hero, rng, 6f)) break;
                 dungeon.AppendLog(runId, "你吃下 _神秘生肉_——好辣！全身燃起了火焰！");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, 6, "着火!"));
                 break;

@@ -11,6 +11,8 @@ using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
 using MyShatteredPixelDungeon.scripts.world.random;
 
+using MyShatteredPixelDungeon.scripts.simulation.combat;
+
 namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 /// <summary>
@@ -470,6 +472,7 @@ public sealed partial class DungeonGameplaySystem
             if (collidedWall && mob.IsAlive)
             {
                 var wallDmg = rng.NormalIntRange(power, power * 2);
+                BuffRules.RecoverCharm(mob.Buffs);
                 mob.Hp = Math.Max(0, mob.Hp - wallDmg);
                 dungeon.AppendLog(runId, $"{mob.NameZh} 被冲击波狠狠撞在墙上，额外受到 _{wallDmg}_ 点撞击伤害并陷入麻痹！");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hitCell, mob.Cell, wallDmg, $"撞墙 -{wallDmg}!"));
@@ -550,9 +553,9 @@ public sealed partial class DungeonGameplaySystem
         switch (rng.NextInt(4))
         {
             case 0: // 烈焰反噬
-                BuffRules.ApplyBurning(hero.Buffs);
+                var ignited = ArmorGlyphEffects.TryIgnite(hero, rng);
                 if (mob is not null) BuffRules.ApplyBurning(mob.Buffs);
-                dungeon.AppendLog(runId, "失控火焰在法杖尖端爆开，引燃了你自身！");
+                dungeon.AppendLog(runId, ignited ? "失控火焰在法杖尖端爆开，引燃了你自身！" : "你抵挡了失控的火焰。");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, 0, "诅咒反噬!"));
                 break;
 
@@ -613,6 +616,7 @@ public sealed partial class DungeonGameplaySystem
         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Frost);
         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Terror);
 
+        BuffRules.RecoverCharm(mob.Buffs);
         mob.Hp = Math.Max(0, mob.Hp - dmg);
         dungeon.AppendLog(runId, $"你的 _{wandNameZh}_ 击中了 {mob.NameZh}，造成 _{dmg}_ 点魔法伤害。");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, mob.Cell, dmg, $"-{dmg}"));
@@ -663,14 +667,7 @@ public sealed partial class DungeonGameplaySystem
 
             var gain = WandAndRingRules.ComputeWandChargeGainPerTurn(
                 item.CurCharges, item.MaxCharges, canNaturalRegen, energyMult, hasRecharging, item.ContainerId != 0);
-            item.PartialCharge += gain;
-            while (item.PartialCharge >= 1f && item.CurCharges < item.MaxCharges)
-            {
-                item.PartialCharge -= 1f;
-                item.CurCharges++;
-            }
-            if (item.CurCharges >= item.MaxCharges)
-                item.PartialCharge = 0f;
+            WandAndRingRules.AddWandCharge(item, gain);
         }
     }
 }

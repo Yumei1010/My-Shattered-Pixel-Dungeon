@@ -70,7 +70,7 @@ public static class WarriorRules
         int rank = w.Rank(LiquidWillpower);
         if (rank == 0) return;
         int amount = (int)(factor * hero.MaxHp * (0.030f + 0.035f * rank) + 0.5f);
-        if (amount >= w.Barrier) hero.Warrior = w with { Barrier = amount, Decay = 0 };
+        if (amount >= w.Barrier) hero.Warrior = w with { Barrier = amount, BarrierFromGlyph = false, Decay = 0 };
     }
 
     public static void Throw(HeroState hero, MobState? mob)
@@ -114,6 +114,8 @@ public static class WarriorRules
             {
                 Shield = w.Shield - seal,
                 Barrier = w.Barrier - barrier,
+                BarrierFromGlyph = w.BarrierFromGlyph && barrier < w.Barrier,
+                Decay = barrier == w.Barrier ? 0 : w.Decay,
                 InitialShield = seal == w.Shield ? 0 : w.InitialShield,
                 Peace = seal == w.Shield ? 0 : w.Peace,
                 Anger = broken && w.Rank(ProvokedAnger) > 0 ? 5 : w.Anger
@@ -154,7 +156,8 @@ public static class WarriorRules
             Peace = peace,
             Cooldown = cooldown,
             Barrier = w.Barrier - (int)decay,
-            Decay = decay - (int)decay,
+            BarrierFromGlyph = w.BarrierFromGlyph && w.Barrier > (int)decay,
+            Decay = w.Barrier == (int)decay ? 0 : decay - (int)decay,
             Protection = 0,
             Anger = Math.Max(0, w.Anger - 1),
             ProjectileCooldown = Math.Max(0, w.ProjectileCooldown - 1)

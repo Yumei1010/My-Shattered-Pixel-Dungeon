@@ -50,7 +50,10 @@ public abstract class EquipmentCommandFixture : IAsyncLifetime
 
     protected async Task Resume()
     {
+        RunSaveCompletedEvent? saved = null;
+        _arch.Context.RegisterEvent<RunSaveCompletedEvent>(e => saved = e);
         await _arch.Context.SendCommandAsync(new SaveActiveRunCommand(Request()));
+        Assert.True(saved!.Success, saved.DiagnosticMessage);
         await _arch.DestroyAsync();
         _arch = RunTestArchitecture.CreateWithProductionModule(new AtomicFileRunSaveStore(_dir));
         await _arch.InitializeAsync();

@@ -11,6 +11,12 @@ namespace MyShatteredPixelDungeon.scripts.world.items;
 
 public static class ArmorGlyphRules
 {
+    public const string Potential = "glyph_potential";
+    public const string Affection = "glyph_affection";
+    public const string Thorns = "glyph_thorns";
+    public const string Stone = "glyph_stone";
+    public const string Camouflage = "glyph_camouflage";
+    public const string Brimstone = "glyph_brimstone";
     public const string Swiftness = "glyph_swiftness";
     public const string Flow = "glyph_flow";
     public const string Bulk = "curse_arm_bulk";
@@ -21,16 +27,16 @@ public static class ArmorGlyphRules
         ("glyph_obfuscation", GlyphGrade.Common, "晦暗"),
         (Swiftness, GlyphGrade.Common, "迅捷"),
         ("glyph_viscosity", GlyphGrade.Common, "粘稠"),
-        ("glyph_potential", GlyphGrade.Common, "电势"),
-        ("glyph_brimstone", GlyphGrade.Uncommon, "狱火"),
-        ("glyph_stone", GlyphGrade.Uncommon, "磐岩"),
+        (Potential, GlyphGrade.Common, "电势"),
+        (Brimstone, GlyphGrade.Uncommon, "狱火"),
+        (Stone, GlyphGrade.Uncommon, "磐岩"),
         ("glyph_entanglement", GlyphGrade.Uncommon, "缠绕"),
         ("glyph_repulsion", GlyphGrade.Uncommon, "反斥"),
-        ("glyph_camouflage", GlyphGrade.Uncommon, "迷彩"),
+        (Camouflage, GlyphGrade.Uncommon, "迷彩"),
         (Flow, GlyphGrade.Uncommon, "涌流"),
-        ("glyph_affection", GlyphGrade.Rare, "魅惑"),
+        (Affection, GlyphGrade.Rare, "魅惑"),
         ("glyph_anti_magic", GlyphGrade.Rare, "敌法"),
-        ("glyph_thorns", GlyphGrade.Rare, "荆棘"),
+        (Thorns, GlyphGrade.Rare, "荆棘"),
         ("curse_arm_anti_entropy", GlyphGrade.Curse, "反熵"),
         ("curse_arm_corrosion", GlyphGrade.Curse, "腐蚀"),
         ("curse_arm_displacement", GlyphGrade.Curse, "定相"),

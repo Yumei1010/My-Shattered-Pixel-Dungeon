@@ -91,7 +91,7 @@ public sealed partial class DungeonGameplaySystem
                 break;
 
             case TrapKind.Burning:
-                ActivateBurningTrap(runId, dungeon, floor, hero, cell, feedback);
+                ActivateBurningTrap(runId, dungeon, floor, hero, cell, rng, feedback);
                 break;
 
             case TrapKind.Alarm:
@@ -219,6 +219,7 @@ public sealed partial class DungeonGameplaySystem
             if (hitMob.IsBoss)
                 EnsureBossFloorLocked(runId, dungeon, floor, hitMob, feedback);
 
+            BuffRules.RecoverCharm(hitMob.Buffs);
             hitMob.Hp = Math.Max(0, hitMob.Hp - dmg);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, trapCell, hitMob.Cell, 0, projTag));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, trapCell, hitMob.Cell, dmg, $"-{dmg}"));
@@ -293,6 +294,7 @@ public sealed partial class DungeonGameplaySystem
         FloorRuntimeState floor,
         HeroState hero,
         int trapCell,
+        IRandomStream rng,
         List<DungeonFeedbackEvent> feedback)
     {
         var center = floor.Size.CellToPoint(trapCell);
@@ -324,9 +326,8 @@ public sealed partial class DungeonGameplaySystem
                 if (floor.Terrain[n] == TerrainType.Water)
                     continue;
 
-                if (hero.IsAlive && hero.Cell == n)
+                if (hero.IsAlive && hero.Cell == n && ArmorGlyphEffects.TryIgnite(hero, rng))
                 {
-                    BuffRules.ApplyBurning(hero.Buffs);
                     affectedAny = true;
                     dungeon.AppendLog(runId, "_火焰陷阱引燃了烈火！_ 你陷入燃烧状态（踩水可熄灭）！");
                     feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, trapCell, hero.Cell, 0, "燃烧!"));

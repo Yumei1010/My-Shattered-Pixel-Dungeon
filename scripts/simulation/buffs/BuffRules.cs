@@ -298,8 +298,15 @@ public static class BuffRules
         {
             existing.Remaining = MathF.Max(existing.Remaining, duration);
             if (flatPayload > 0)
-                existing.FlatPerTick = Math.Max(existing.FlatPerTick, flatPayload);
+                existing.FlatPerTick = kind == BuffKind.Charm ? flatPayload : Math.Max(existing.FlatPerTick, flatPayload);
         }
+    }
+
+    public static void RecoverCharm(List<ActorBuffState> buffs, int hits = 1)
+    {
+        if (GetBuff(buffs, BuffKind.Charm) is not { } charm) return;
+        charm.Remaining -= 5f * hits;
+        if (charm.IsExpired) buffs.Remove(charm);
     }
 
     public static bool IsCharmedBy(IReadOnlyList<ActorBuffState> buffs, int actorId) =>

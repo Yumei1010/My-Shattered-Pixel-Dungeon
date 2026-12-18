@@ -360,7 +360,10 @@ public static class RunSaveCodec
         }
 
         if (heroDto.Warrior is null || !heroDto.Warrior.Valid(heroDto.Level)
-            || !heroDto.HeroClassId.Equals("warrior", StringComparison.OrdinalIgnoreCase) && heroDto.Warrior != new WarriorState())
+            || !heroDto.HeroClassId.Equals("warrior", StringComparison.OrdinalIgnoreCase)
+                && heroDto.Warrior != (heroDto.Warrior.BarrierFromGlyph
+                    ? new WarriorState { Barrier = heroDto.Warrior.Barrier, Decay = heroDto.Warrior.Decay, BarrierFromGlyph = true }
+                    : new WarriorState()))
             return FailValidation("Invalid warrior state.");
         var heroState = new HeroState
         {

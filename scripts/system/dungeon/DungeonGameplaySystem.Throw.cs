@@ -299,6 +299,7 @@ public sealed partial class DungeonGameplaySystem
 
         BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Frost);
         BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Terror);
+        BuffRules.RecoverCharm(targetMob.Buffs);
         targetMob.Hp = Math.Max(0, targetMob.Hp - outcome.Damage);
         if (outcome.Surprise)
         {
@@ -393,7 +394,7 @@ public sealed partial class DungeonGameplaySystem
     {
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
         var (attack, _) = MissileAttack(hero, cube, adjacent: false);
-        var result = CombatRules.RollAttack(rng, attack, HeroDefense(hero), attackProc: damage => damage / 2);
+        var result = ArmorGlyphEffects.RollAgainstHero(rng, hero, null, attack, HeroDefense(hero), attackProc: damage => damage / 2);
         if (!result.Hit) return;
         var tenacity = WandAndRingRules.ComputeTenacityDamageMultiplier(hero.Belongings, hero.Hp, hero.MaxHp);
         var damage = WarriorRules.Absorb(hero, (int)MathF.Round(result.Damage * tenacity));

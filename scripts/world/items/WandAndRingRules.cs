@@ -17,6 +17,17 @@ namespace MyShatteredPixelDungeon.scripts.world.items;
 /// </summary>
 public static class WandAndRingRules
 {
+    public static void AddWandCharge(ItemInstance wand, float amount)
+    {
+        wand.PartialCharge += amount;
+        while (wand.PartialCharge >= 1f && wand.CurCharges < wand.MaxCharges)
+        {
+            wand.PartialCharge -= 1f;
+            wand.CurCharges++;
+        }
+        if (wand.CurCharges >= wand.MaxCharges) wand.PartialCharge = 0f;
+    }
+
     public const float WandZapTime = 1.0f;
     public const int MaxWandChargesCap = 10;
     public const float WandBaseChargeDelay = 10f;

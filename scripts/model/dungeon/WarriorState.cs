@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 
 namespace MyShatteredPixelDungeon.scripts.model.dungeon;
 
@@ -19,6 +20,8 @@ public sealed record WarriorState
     public int Cooldown { get; init; }
     public float Peace { get; init; }
     public int Barrier { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BarrierFromGlyph { get; init; }
     public float Decay { get; init; }
     public int Anger { get; init; }
     public int Protection { get; init; }
@@ -27,7 +30,8 @@ public sealed record WarriorState
     public bool Equals(WarriorState? other) => ReferenceEquals(this, other) || other != null
         && SealSeen == other.SealSeen && PouchGranted == other.PouchGranted
         && Shield == other.Shield && InitialShield == other.InitialShield && Cooldown == other.Cooldown
-        && Peace == other.Peace && Barrier == other.Barrier && Decay == other.Decay && Anger == other.Anger
+        && Peace == other.Peace && Barrier == other.Barrier && BarrierFromGlyph == other.BarrierFromGlyph
+        && Decay == other.Decay && Anger == other.Anger
         && Protection == other.Protection && ProjectileCooldown == other.ProjectileCooldown && RestCell == other.RestCell
         && Ranks.Count == other.Ranks.Count && Ranks.All(pair => other.Rank(pair.Key) == pair.Value);
 
@@ -52,7 +56,7 @@ public sealed record WarriorState
         && (Anger == 0 || Rank(WarriorTalent.ProvokedAnger) > 0)
         && (Protection == 0 || Rank(WarriorTalent.IronStomach) > 0)
         && (ProjectileCooldown == 0 || Rank(WarriorTalent.ImprovisedProjectiles) > 0)
-        && Barrier >= 0 && (Barrier == 0 || Rank(WarriorTalent.LiquidWillpower) > 0)
+        && Barrier >= 0 && (BarrierFromGlyph ? Barrier > 0 : Barrier == 0 || Rank(WarriorTalent.LiquidWillpower) > 0)
         && Decay is >= 0 and < 1 && Anger is >= 0 and <= 5
         && Protection is 0 or 1 && ProjectileCooldown is >= 0 and <= 50 && RestCell == -1;
 }

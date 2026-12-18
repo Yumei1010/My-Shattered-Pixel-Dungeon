@@ -256,7 +256,7 @@ public sealed partial class DungeonGameplaySystem
                     if (floor.Terrain[n] == TerrainType.Water) continue;
 
                     if (hero.IsAlive && hero.Cell == n)
-                        BuffRules.ApplyBurning(hero.Buffs, MathF.Max(2f, BuffRules.BurningDuration * elemMult));
+                        ArmorGlyphEffects.TryIgnite(hero, rng, MathF.Max(2f, BuffRules.BurningDuration * elemMult));
                     if (FindAliveMobAt(floor, n) is { } mob && mob.Kind != MobKind.RatKing)
                     {
                         WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);

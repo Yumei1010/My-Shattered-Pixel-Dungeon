@@ -650,6 +650,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         else if (terrain == TerrainType.HighGrass)
         {
             floor.SetTerrain(targetCell, TerrainType.FurrowedGrass);
+            ArmorGlyphEffects.Trample(hero);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.GrassTrampled, targetCell, targetCell));
             if (rng.NextInt(5) == 0)
             {
@@ -775,6 +776,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (BuffRules.HasBuff(mob.Buffs, BuffKind.Paralysis) && rng.NextInt(3) == 0)
             BuffRules.RemoveBuff(mob.Buffs, BuffKind.Paralysis);
 
+        BuffRules.RecoverCharm(mob.Buffs);
         mob.Hp = Math.Max(0, mob.Hp - finalDamage);
         if (outcome.Surprise)
         {
@@ -1633,6 +1635,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (buff.Kind == BuffKind.Healing)
                     continue;
 
+                if (buff.Kind == BuffKind.Burning && hero.EquippedArmor?.Glyph?.Id == ArmorGlyphRules.Brimstone)
+                {
+                    hero.Buffs.RemoveAt(i);
+                    continue;
+                }
                 var bRes = BuffRules.TickBuffOneTurn(buff, floor.Depth, onWater, rng);
                 var effectiveBuffDmg = bRes.Damage;
                 if (effectiveBuffDmg > 0 && buff.Kind is BuffKind.Burning or BuffKind.Poison or BuffKind.Ooze)
@@ -1706,6 +1713,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             while (mob.IsAlive && mob.Buffs.Count > 0 && mob.NextBuffTickTime <= simNow)
             {
                 mob.NextBuffTickTime += 1.0f;
+                var damagingTicks = 0;
                 var mobOnWater = !mob.Flying && floor.Terrain[mob.Cell] == TerrainType.Water;
                 for (var i = mob.Buffs.Count - 1; i >= 0; i--)
                 {
@@ -1716,6 +1724,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
                     if (bRes.Damage > 0)
                     {
+                        damagingTicks++;
                         mob.Hp = Math.Max(0, mob.Hp - bRes.Damage);
                         if (floor.Visibility.IsVisible(mob.Cell))
                             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, mob.Cell, mob.Cell, bRes.Damage, $"{buff.NameZh} -{bRes.Damage}"));
@@ -1729,6 +1738,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     if (bRes.Expired)
                         mob.Buffs.RemoveAt(i);
                 }
+                // 迭代完成后再移除魅惑，避免改变当前增益索引。
+                if (damagingTicks > 0) BuffRules.RecoverCharm(mob.Buffs, damagingTicks);
             }
         }
     }
@@ -2129,7 +2140,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             mob.PumpedUp = 0;
         }
 
-        var outcome = CombatRules.RollAttack(rng,
+        var outcome = ArmorGlyphEffects.RollAgainstHero(rng, hero, mob,
             new AttackRoll(mobAtkSkill, dmgMin, dmgMax, CombatMultiplier(mob.Buffs)),
             HeroDefense(hero));
         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Invisibility);
