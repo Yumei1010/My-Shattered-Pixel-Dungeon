@@ -46,6 +46,7 @@ public static class ScrollSelection
 
     public static bool Valid(HeroState hero, PendingScroll choice)
     {
+        if (string.IsNullOrWhiteSpace(choice.DefinitionId)) return false;
         if (choice.FromBook)
         {
             if (choice.TargetId != 0 || choice.TalentSlot != 0 || choice.Options.IsDefault || !choice.Options.IsEmpty ||
