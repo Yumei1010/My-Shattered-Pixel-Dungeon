@@ -71,26 +71,25 @@ public sealed partial class DungeonGameplaySystem
             timers.CenserLeft = Math.Max(left - timers.CheckDelay, -average / 3);
         }
 
+        if (floor.Depth is < 2 or > 4 || floor.FloorId.Branch != 0) return;
         int dial = hero.Belongings.Rank(ItemDefinitionId.DimensionalSundial);
-        if (dial == 0 || floor.Depth is < 2 or > 4)
-        {
-            timers.SpawnDepth = 0;
-            timers.SpawnProgress = 0;
-            return;
-        }
-        if (floor.Depth != timers.SpawnDepth) timers.SpawnProgress = 0;
-        timers.SpawnDepth = floor.Depth;
         float delay = floor.Generation?.Feeling == SewerFeeling.Dark ? 100f / 3 : 50;
-        timers.SpawnProgress += TrinketRules.SpawnFactor(dial, DateTime.Now.Hour) / delay;
-        if (timers.SpawnProgress < .999999f) return;
-        timers.SpawnProgress = Math.Max(0, timers.SpawnProgress - 1);
+        float rate = dial == 0 ? 1 : TrinketRules.SpawnFactor(dial, DateTime.Now.Hour);
+        floor.RespawnProgress += rate / delay;
+        if (floor.RespawnProgress < .999999f) return;
+        floor.RespawnProgress = Math.Max(0, floor.RespawnProgress - 1);
         int limit = 3 + floor.Depth + rng.NextInt(3);
         if (floor.Generation?.Feeling == SewerFeeling.Large) limit = (int)MathF.Ceiling(limit * 1.33f);
         if (floor.Mobs.Values.Count(m => m.IsAlive && !m.IsHeroAlly && !m.IsPassiveNpc) >= limit) return;
-        var cells = Enumerable.Range(0, floor.Size.Length).Where(c => floor.Size.IsInteriorCell(c)
-            && !floor.Visibility.IsVisible(c) && floor.Size.ChebyshevDistance(c, hero.Cell) >= 12
-            && FreeSummonCell(floor, hero, c)).ToArray();
-        if (cells.Length == 0) return;
+        var mask = TerrainRules.BuildPassableMask(floor.GetCachedFlags(), allowAvoid: true);
+        var paths = new GridPathfinder().BuildDistanceMap(floor.Size, hero.Cell, mask);
+        var cells = Enumerable.Range(0, floor.Size.Length).Where(c => paths[c] is >= 12 and < GridPathfinder.UnreachableDistance
+            && !floor.Visibility.IsVisible(c) && FreeSummonCell(floor, hero, c)).ToArray();
+        if (cells.Length == 0)
+        {
+            floor.RespawnProgress = 1; // 暂无合法位置，下一回合重试。
+            return;
+        }
         var mob = Summon(runId, dungeon, floor, actors, simulation, cells[rng.NextInt(cells.Length)],
             CursedWandRules.SummonedMonster(floor.Depth, rng), null);
         mob.AiState = MobAiState.Wandering;

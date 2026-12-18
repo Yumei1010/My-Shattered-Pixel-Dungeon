@@ -57,7 +57,7 @@ public sealed class TrinketAcceptanceTests : EquipmentCommandFixture
         Hero.Cell = Floor.ExitCell;
         await Act(HeroIntent.Descend());
         await Act(HeroIntent.Wait());
-        var progress = Hero.Trinkets.SpawnProgress;
+        var progress = Floor.RespawnProgress;
         Assert.True(progress > 0);
         Hero.Cell = Floor.ExitCell;
         await Act(HeroIntent.Descend());
@@ -68,7 +68,7 @@ public sealed class TrinketAcceptanceTests : EquipmentCommandFixture
         Hero.Cell = Floor.EntranceCell;
         await Act(HeroIntent.Ascend());
         Assert.Equal(2, Floor.Depth);
-        Assert.Equal(progress, Hero.Trinkets.SpawnProgress);
+        Assert.Equal(progress, Floor.RespawnProgress);
     }
 
     [Fact]
@@ -78,7 +78,55 @@ public sealed class TrinketAcceptanceTests : EquipmentCommandFixture
         await Act(HeroIntent.Descend());
         await Act(HeroIntent.Wait());
         float rate = Floor.Generation!.Feeling == SewerFeeling.Dark ? .03f : .02f;
-        Assert.Equal(rate, Hero.Trinkets.SpawnProgress, 6);
+        Assert.Equal(rate, Floor.RespawnProgress, 6);
+    }
+
+    [Fact]
+    public async Task P306Review_RespawnTimerRestoresExactlyOnce()
+    {
+        Hero.Cell = Floor.ExitCell;
+        await Act(HeroIntent.Descend());
+        await Resume();
+        var path = new AtomicFileRunSaveStore(_dir).GetPrimaryPath(SaveFormatConstants.DefaultSlotId);
+        var root = JsonNode.Parse(File.ReadAllText(path))!;
+        var dungeon = root["dungeon"]!;
+        var timers = dungeon["hero"]!["trinkets"]!;
+        var floor = dungeon["floors"]!.AsArray().Single(f => f!["depth"]!.GetValue<int>() == 2)!;
+        Assert.Null(timers["spawnDepth"]);
+        timers["spawnDepth"] = 2;
+        timers["spawnProgress"] = .25f;
+        var candidate = RunSaveCodec.DeserializeAndValidate(root.ToJsonString()).Value!;
+        Assert.Equal(.25f, candidate.Floors.Single(f => f.Depth == 2).RespawnProgress);
+        Assert.Equal(0f, candidate.Floors.Single(f => f.Depth == 1).RespawnProgress);
+        floor["respawnProgress"] = .5f;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(root.ToJsonString()).Success);
+        timers.AsObject().Remove("spawnDepth");
+        timers.AsObject().Remove("spawnProgress");
+        floor["respawnProgress"] = 1.01f;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(root.ToJsonString()).Success);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task P306Review_RespawnCreatesOneScheduledMob(bool dial)
+    {
+        if (dial) Give(DimensionalSundial).Level = 3;
+        Hero.Cell = Floor.ExitCell;
+        await Act(HeroIntent.Descend());
+        Floor.RespawnProgress = .99f;
+        await Resume();
+        var old = Floor.Mobs.Values.ToDictionary(m => m.ActorId, m => m.IsPassiveNpc);
+        foreach (var mob in Floor.Mobs.Values) mob.IsPassiveNpc = true;
+        await Act(HeroIntent.Wait());
+        foreach (var pair in old) Floor.Mobs[pair.Key].IsPassiveNpc = pair.Value;
+        var spawned = Assert.Single(Floor.Mobs.Values, m => !old.ContainsKey(m.ActorId));
+        Assert.False(Floor.Visibility.IsVisible(spawned.Cell));
+        Assert.True(Floor.RespawnProgress < .06f);
+        await Resume();
+        Assert.True(Floor.Mobs.ContainsKey(spawned.ActorId));
+        await Act(HeroIntent.Wait());
+        Assert.Single(Floor.Mobs.Values, m => !old.ContainsKey(m.ActorId));
     }
 
     [Theory]

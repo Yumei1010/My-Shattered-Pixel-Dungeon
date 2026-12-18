@@ -126,6 +126,32 @@ public sealed record IdentificationTableSaveDto
     public List<string> KnownTypes { get; init; } = [];
 }
 
+public sealed record TrinketTimersSaveDto
+{
+    public int Wand { get; init; }
+    public int Thrown { get; init; }
+    public int? CenserLeft { get; init; }
+    public int CheckDelay { get; init; }
+    public CenserShot? Pending { get; init; }
+
+    // 旧版把当前层进度挂在英雄上。只读旧字段，新存档一律写入对应楼层。
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int SpawnDepth { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float SpawnProgress { get; init; }
+
+    public static TrinketTimersSaveDto Capture(TrinketTimers timers) => new()
+    {
+        Wand = timers.Wand, Thrown = timers.Thrown, CenserLeft = timers.CenserLeft,
+        CheckDelay = timers.CheckDelay, Pending = timers.Pending
+    };
+
+    public TrinketTimers Restore() => new()
+    {
+        Wand = Wand, Thrown = Thrown, CenserLeft = CenserLeft, CheckDelay = CheckDelay, Pending = Pending
+    };
+}
+
 public sealed record HeroSaveDto
 {
     public int ActorId { get; init; }
@@ -141,7 +167,7 @@ public sealed record HeroSaveDto
     public PendingPotion? PendingPotion { get; init; }
     public WarriorState Warrior { get; init; } = new();
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public TrinketTimers Trinkets { get; init; } = new();
+    public TrinketTimersSaveDto Trinkets { get; init; } = new();
     public WealthProgress? Wealth { get; init; }
     public string HeroClassId { get; init; } = string.Empty;
     public string NameZh { get; init; } = string.Empty;
@@ -337,6 +363,8 @@ public sealed record FloorSaveDto
     public int Depth { get; init; }
     public int Branch { get; init; }
     public world.generation.SewerGenerationState? Generation { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float RespawnProgress { get; init; }
     public long FloorSeed { get; init; }
     public int Width { get; init; }
     public int Height { get; init; }

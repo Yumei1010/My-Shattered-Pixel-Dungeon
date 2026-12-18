@@ -400,12 +400,17 @@ public static partial class RunSaveCodec
                     ? new WarriorState { Barrier = heroDto.Warrior.Barrier, Decay = heroDto.Warrior.Decay, ExternalBarrier = true }
                     : new WarriorState()))
             return FailValidation("Invalid warrior state.");
-        if (heroDto.Trinkets == null || !heroDto.Trinkets.Valid(currentFloorId.Depth)) return FailValidation("Invalid trinket timers.");
+        var timers = heroDto.Trinkets?.Restore();
+        if (timers == null || !timers.Valid(currentFloorId.Depth)) return FailValidation("Invalid trinket timers.");
+        var legacy = heroDto.Trinkets!;
+        if (legacy.SpawnProgress is < 0 or >= 1 || (legacy.SpawnDepth == 0 ? legacy.SpawnProgress != 0 :
+            legacy.SpawnDepth is < 2 or > 4 || legacy.SpawnDepth != currentFloorId.Depth))
+            return FailValidation("Invalid legacy respawn timer.");
         var heroState = new HeroState
         {
             ArmorAbility = heroDto.ArmorAbility,
             Warrior = heroDto.Warrior,
-            Trinkets = heroDto.Trinkets with { },
+            Trinkets = timers,
             Wealth = heroDto.Wealth,
             PendingPotion = heroDto.PendingPotion,
             PendingScroll = heroDto.PendingScroll,
@@ -502,6 +507,10 @@ public static partial class RunSaveCodec
             else if (floorDto.Generation is not null)
                 return FailValidation($"Unexpected sewer generation state for floor {floorId}.");
 
+            if (!float.IsFinite(floorDto.RespawnProgress) || floorDto.RespawnProgress is < 0 or > 1 ||
+                floorDto.RespawnProgress != 0 && (floorId.Branch != 0 || floorId.Depth is < 2 or > 4 || legacy.SpawnDepth != 0))
+                return FailValidation("Invalid floor respawn timer.");
+
             if (floorDto.Width is <= 0 or > 256 || floorDto.Height is <= 0 or > 256)
                 return FailValidation($"Floor {floorId} has invalid GridSize ({floorDto.Width}x{floorDto.Height}).");
 
@@ -561,6 +570,7 @@ public static partial class RunSaveCodec
                 Depth = floorId.Depth,
                 FloorSeed = floorDto.FloorSeed,
                 Generation = floorDto.Generation,
+                RespawnProgress = legacy.SpawnDepth == floorId.Depth ? legacy.SpawnProgress : floorDto.RespawnProgress,
                 Size = size,
                 Terrain = terrain,
                 TileVariance = [.. floorDto.TileVariance],

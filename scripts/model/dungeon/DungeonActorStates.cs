@@ -765,6 +765,7 @@ public sealed class FloorRuntimeState
     internal int? CurseReturnDepth { get; set; }
     public List<GroundItemState> FallingItems { get; } = [];
     public SewerGenerationState? Generation { get; init; }
+    public float RespawnProgress { get; set; }
     public required long FloorSeed { get; init; }
     public required GridSize Size { get; init; }
     public required TerrainType[] Terrain { get; init; }

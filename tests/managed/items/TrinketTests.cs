@@ -290,21 +290,21 @@ public sealed class TrinketTests : EquipmentCommandFixture
     }
 
     [Fact]
-    public async Task P306_NightOrDayProgressPersistsOnlyOnCurrentFloor()
+    public async Task P306_DialRemovalRestoresBaseRate()
     {
         var dial = Give(DimensionalSundial);
         dial.Level = 3;
         await Act(HeroIntent.Wait());
-        Assert.Equal(0f, Hero.Trinkets.SpawnProgress);
+        Assert.Equal(0f, Floor.RespawnProgress);
         Hero.Cell = Floor.ExitCell;
         await Act(HeroIntent.Descend());
         await Act(HeroIntent.Wait());
-        float progress = Hero.Trinkets.SpawnProgress;
+        float progress = Floor.RespawnProgress;
         Assert.InRange(progress, .015f, .061f);
         await Resume();
-        Assert.Equal(progress, Hero.Trinkets.SpawnProgress);
+        Assert.Equal(progress, Floor.RespawnProgress);
         await Act(HeroIntent.Drop(dial.ItemId));
-        Assert.Equal(0f, Hero.Trinkets.SpawnProgress);
+        Assert.Equal(progress + (Floor.Generation!.Feeling == SewerFeeling.Dark ? .03f : .02f), Floor.RespawnProgress, 6);
     }
 
     [Fact]

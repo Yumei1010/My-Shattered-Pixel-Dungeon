@@ -1640,7 +1640,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             dungeon.CurrentFloor.Mobs.Remove(guard.ActorId);
         }
         MoveGhostToFloor(dungeon.CurrentFloor, targetFloor, arrival, simulation.Now);
-        hero.Trinkets.LeaveFloor();
+        // 楼梯不推进回合。立即撤销旧层目标，保留香炉冷却。
+        hero.Trinkets.Pending = null;
         dungeon.SetCurrentDepth(runId, targetDepth);
         hero.RootArmor = 0;
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Sungrass);
