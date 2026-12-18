@@ -61,6 +61,33 @@ public sealed class ArtifactAcceptanceTests : EquipmentCommandFixture
         Assert.Equal(before, enemy.Hp);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_LightAppliesWhenGhostAttacksOrDefends(bool ghostAttacks)
+    {
+        await StartHero("cleric");
+        Hero.GhostQuestCompleted = true;
+        var rose = await Wear(DriedRose);
+        await Act(HeroIntent.Artifact(rose.ItemId, ArtifactAction.Summon));
+        var ghost = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.GhostHero);
+        ghost.Cell = Hero.Cell + Floor.Size.Width;
+        Floor.SetTerrain(ghost.Cell, TerrainType.Empty);
+        var enemy = Target();
+        enemy.AttackSkill = 1;
+        enemy.DamageMin = enemy.DamageMax = 2;
+        enemy.AiState = MobAiState.Hunting;
+        enemy.SawHeroLastTurn = true;
+        enemy.TargetCell = ghost.Cell;
+        var defender = ghostAttacks ? enemy : ghost;
+        defender.DefenseSkill = CombatRules.InfiniteSkill;
+        BuffRules.ApplyDurationBuff(defender.Buffs, BuffKind.Illuminated, 100);
+        int before = defender.Hp;
+        await Act(HeroIntent.Wait());
+        Assert.True(defender.Hp < before);
+        Assert.False(BuffRules.HasBuff(defender.Buffs, BuffKind.Illuminated));
+    }
+
     [Fact]
     public async Task B_InvalidOutfitSlotDoesNotTransferWeapon()
     {
@@ -163,14 +190,7 @@ public sealed class ArtifactAcceptanceTests : EquipmentCommandFixture
         var book = await Wear(UnstableSpellbook, 10);
         Hero.Cell = Floor.ExitCell;
         await Act(HeroIntent.Descend());
-        var random = _arch.Context.GetModel<RandomModel>()!;
-        for (int i = 0; i < 1000; i++)
-        {
-            var saved = random.CaptureForSave(Run);
-            if (random.NextFloat(Run) * 30 is not (>= 16 and < 19)) continue;
-            random.RestoreForRun(Run, saved);
-            break;
-        }
+        SeekDraw(16, 19);
         await Act(HeroIntent.Artifact(book.ItemId, ArtifactAction.Read));
         Assert.Equal(ScrollTeleportation, Hero.PendingScroll!.DefinitionId);
         await Resume();
@@ -181,5 +201,38 @@ public sealed class ArtifactAcceptanceTests : EquipmentCommandFixture
         Assert.Equal(1, Floor.Depth);
         Assert.Null(Hero.PendingScroll);
         Assert.Equal(6, Bag.Artifact(UnstableSpellbook)!.CurCharges);
+    }
+
+    [Fact]
+    public async Task B_ExoticBookTargetMustHavePaidTwice()
+    {
+        var book = await Wear(UnstableSpellbook, 10);
+        SeekDraw(19, 21);
+        await Act(HeroIntent.Artifact(book.ItemId, ArtifactAction.Read));
+        Assert.Equal(ScrollLullaby, Hero.PendingScroll!.DefinitionId);
+        await Act(HeroIntent.ReadScroll(book.ItemId, pending: true, option: 1));
+        var hero = await SavedHero();
+        Assert.Equal(ScrollSirensSong, Hero.PendingScroll!.DefinitionId);
+        Assert.Equal(6, Bag.Artifact(UnstableSpellbook)!.CurCharges);
+        hero["equippedArtifact1"]!["curCharges"] = 7;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(hero.Root.ToJsonString()).Success);
+        await Act(HeroIntent.ReadScroll(book.ItemId, pending: true, discard: true));
+        await Resume();
+        Assert.Null(Hero.PendingScroll);
+        Assert.Equal(6, Bag.Artifact(UnstableSpellbook)!.CurCharges);
+    }
+
+    private void SeekDraw(int start, int end)
+    {
+        var random = _arch.Context.GetModel<RandomModel>()!;
+        for (int i = 0; i < 1000; i++)
+        {
+            var saved = random.CaptureForSave(Run);
+            float roll = random.NextFloat(Run) * 30;
+            if (roll < start || roll >= end) continue;
+            random.RestoreForRun(Run, saved);
+            return;
+        }
+        Assert.Fail("Failed to locate the requested draw.");
     }
 }
