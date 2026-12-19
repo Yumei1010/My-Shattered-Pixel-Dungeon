@@ -314,6 +314,12 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
             await run.Act(HeroIntent.Wait());
             Assert.Equal(4, run.Dungeon.TurnCount);
             Assert.Equal(6, BuffRules.GetBuff(returned.Buffs, BuffKind.Paralysis)!.Remaining);
+
+            // 一条输入仍可跨过多个本层逻辑拍。
+            BuffRules.ApplyDurationBuff(run.Dungeon.Hero!.Buffs, BuffKind.Slow, 3);
+            await run.Act(HeroIntent.Wait());
+            Assert.Equal(6, run.Host.Context.GetModel<SimulationModel>()!.Now);
+            Assert.Equal(4, BuffRules.GetBuff(returned.Buffs, BuffKind.Paralysis)!.Remaining);
         }
         finally { dir.Delete(true); }
     }
