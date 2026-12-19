@@ -636,9 +636,12 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
         ctx.RegisterEvent<DungeonStateUpdatedEvent>(updates.Add);
         // 搜索先清除过门标记，再逐格揭示暗门。用下一个非法读取隔断日志与版本推进。
         hero.JustMovedThroughDoor = !floorWrite;
-        hero.Cell = floorWrite ? 0 : -1;
+        hero.Cell = floorWrite ? floor.Size.Width + 1 : -1;
         if (floorWrite)
         {
+            var visible = new bool[floor.Size.Length];
+            visible[0] = visible[1] = true;
+            floor.Visibility.ApplyCurrentFov(visible);
             floor.SetTerrain(0, TerrainType.SecretDoor);
             floor.SetTerrain(1, TerrainType.SecretTrap);
             floor.Traps[1] = null!;
