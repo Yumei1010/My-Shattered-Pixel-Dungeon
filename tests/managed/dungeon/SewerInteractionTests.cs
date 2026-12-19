@@ -408,24 +408,49 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.Single(Floor.Items, i => i.Cell == prize.Cell && i.DefinitionId == prize.DefinitionId && i.Cursed);
     }
 
-    [Fact]
-    public async Task P402_PitKeyOpensExit()
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(66, true)]
+    public async Task P402_PitKeyOpensExit(int seed, bool usePotion)
     {
-        await Enter(2, 1);
+        await Enter(seed, 1);
         Assert.NotNull(Floor.WeakFloor);
-        var chasm = Cells(SewerRoomStyle.WeakFloor).First(c => Floor.Terrain[c] == TerrainType.Chasm);
-        Hero.Cell = chasm;
-        await Act(HeroIntent.Wait());
+        var cellsAbove = Cells(SewerRoomStyle.WeakFloor).ToArray();
+        var chasm = cellsAbove.First(c => Floor.Terrain[c] == TerrainType.Chasm &&
+            cellsAbove.Any(n => Floor.Size.AreAdjacent(n, c) && Floor.Terrain[n] == TerrainType.EmptySp));
+        if (usePotion)
+        {
+            await Pick(PotionLevitation);
+            Hero.Cell = Beside(chasm);
+            int edge = Hero.Cell;
+            await Act(HeroIntent.MoveTo(chasm));
+            Assert.Equal(edge, Hero.Cell);
+            await Act(HeroIntent.UseItem(Bag.FindFirstInBackpackByDefinition(PotionLevitation)!.ItemId));
+            await Act(HeroIntent.MoveTo(chasm));
+            Assert.Equal(chasm, Hero.Cell);
+            await Resume();
+            Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Levitation));
+            for (int i = 0; i < 40 && Floor.Depth == 1; i++) await Act(HeroIntent.Wait());
+        }
+        else
+        {
+            Hero.Cell = chasm;
+            await Act(HeroIntent.Wait());
+        }
         Assert.Equal(2, Floor.Depth);
         var cells = Cells(SewerRoomStyle.Pit).ToHashSet();
         Assert.Contains(Hero.Cell, cells);
-        await StepOn(cells.First(Floor.Heaps.ContainsKey));
+        int bones = cells.First(Floor.Heaps.ContainsKey);
+        for (int i = 0; i < cells.Count && Floor.Heaps.ContainsKey(bones); i++)
+            await Act(Hero.Cell == bones ? HeroIntent.Wait() : HeroIntent.MoveTo(bones));
         Assert.Equal(1, Hero.KeyRing.GetCount(2, KeyKind.Crystal));
         await Resume();
         int door = Enumerable.Range(0, Floor.Size.Length).First(c => Floor.Terrain[c] == TerrainType.CrystalDoor &&
             cells.Any(n => Floor.Size.AreAdjacent(n, c)));
-        await StepOn(door);
+        for (int i = 0; i < cells.Count && Floor.Terrain[door] == TerrainType.CrystalDoor; i++)
+            await Act(HeroIntent.MoveTo(door));
         Assert.Equal(TerrainType.Empty, Floor.Terrain[door]);
+        Assert.Equal(0, Hero.KeyRing.GetCount(2, KeyKind.Crystal));
     }
 
     [Fact]
@@ -577,5 +602,33 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.Contains(Dungeon.BuildViewSnapshot().RecentLogs, line => line.Contains("抵抗了沉沦"));
         await Resume();
         Assert.Equal(rat.ActorId.Value, Hero.Quests.Hunt!.ActorId);
+    }
+
+    [Fact]
+    public async Task P402_HasteCrossesSentryRoomBeforeItFires()
+    {
+        await Enter(7, 3);
+        await Pick(PotionHaste);
+        var cells = Cells(SewerRoomStyle.Sentry).ToHashSet();
+        int chest = cells.Single(Floor.Heaps.ContainsKey);
+        Assert.Equal(1607, chest);
+        int prize = Assert.Single(Floor.Heaps[chest].Items).ItemId;
+        Hero.Cell = 1525;
+        await Act(HeroIntent.UseItem(Bag.FindFirstInBackpackByDefinition(PotionHaste)!.ItemId));
+        int hp = Hero.Hp;
+        // 从入口一侧绕过雕像，进入安全地板再开箱。
+        foreach (int step in new[] { 1524, 1523, 1522, 1521, 1561, 1603, 1604, 1605, 1606 })
+        {
+            await Act(HeroIntent.MoveTo(step));
+            Assert.Equal(step, Hero.Cell);
+            Assert.Equal(hp, Hero.Hp);
+            if (step == 1561) await Resume();
+        }
+        await Act(HeroIntent.MoveTo(chest));
+        Assert.False(Floor.Heaps.ContainsKey(chest));
+        Assert.Equal(0, Floor.Mobs.Values.Single(m => m.Kind == MobKind.Sentry).SentryCharge);
+        await Resume();
+        Assert.False(Floor.Heaps.ContainsKey(chest));
+        Assert.NotNull(Bag.FindInBackpack(prize));
     }
 }
