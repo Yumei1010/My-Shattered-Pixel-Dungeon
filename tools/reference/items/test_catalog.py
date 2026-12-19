@@ -41,6 +41,7 @@ PROTECTED_BASELINE_FILES: tuple[Path, ...] = (
     HERE / "probe-snapshot.json",
     HERE / "item-catalog.json",
     ROOT / "scripts/world/items/ItemDefinitionId.cs",
+    HERE / "p1-02-ids.cs.txt",
 )
 
 TIMESTAMP_RE = re.compile(r"\b20\d{2}-\d{2}-\d{2}[T ]\d{2}:\d{2}")
@@ -74,7 +75,7 @@ def _extract_blobs_from_catalog(catalog: dict[str, object]) -> dict[str, str]:
 def _load_committed() -> tuple[dict[str, object], dict[str, object], dict[str, str], dict[str, str]]:
     catalog = json.loads((HERE / "item-catalog.json").read_text(encoding="utf-8"))
     snapshot = json.loads((HERE / "probe-snapshot.json").read_text(encoding="utf-8"))
-    csharp_parsed = parse_csharp_definition_ids(ROOT / "scripts/world/items/ItemDefinitionId.cs")
+    csharp_parsed = parse_csharp_definition_ids(HERE / "p1-02-ids.cs.txt")
     blobs = _extract_blobs_from_catalog(catalog)
     return catalog, snapshot, blobs, csharp_parsed
 
@@ -362,6 +363,7 @@ class CatalogBaselineAndDeterminismTests(_BaselineIntegrityMixin, unittest.TestC
                 ("probe-snapshot.json", HERE / "probe-snapshot.json"),
                 ("ItemCatalogProbe.java", HERE / "ItemCatalogProbe.java"),
                 ("ItemDefinitionId.cs", ROOT / "scripts/world/items/ItemDefinitionId.cs"),
+                ("p1-02-ids.cs.txt", HERE / "p1-02-ids.cs.txt"),
                 ("catalog_metadata.py", HERE / "catalog_metadata.py"),
                 ("catalog_builder.py", HERE / "catalog_builder.py"),
                 ("verify_catalog.py", HERE / "verify_catalog.py"),
@@ -875,6 +877,7 @@ class ReportPathProtectionTests(_BaselineIntegrityMixin, unittest.TestCase):
                 HERE / "ItemCatalogProbe.java",
                 HERE / "item-catalog.json",
                 ROOT / "scripts/world/items/ItemDefinitionId.cs",
+                HERE / "p1-02-ids.cs.txt",
                 custom_snap,
                 custom_cat,
                 custom_cs,

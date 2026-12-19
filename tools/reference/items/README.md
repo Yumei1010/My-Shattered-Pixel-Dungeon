@@ -4,6 +4,10 @@
 
 完整物品与配方研究文档见 [item-catalog.md](../../../docs/research/item-catalog.md)。
 
+## 历史映射
+
+P1-02 的 90 项常量由 `c06babd:scripts/world/items/ItemDefinitionId.cs` 逐行提取到 [p1-02-ids.cs.txt](p1-02-ids.cs.txt)。构建器、验证器和离线测试都默认读取这一份。自定义对照仍可传 `--csharp-ids`。历史声明与当前 C# 源文件均受输出路径保护。现行定义、工厂、动态注册和状态宿主见 [P3-09](../../verify/items/README.md)。
+
 ## 文件清单
 
 | 路径 | 职责 |

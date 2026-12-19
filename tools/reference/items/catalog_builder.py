@@ -107,6 +107,7 @@ def validate_out_path(out_path: Path, snapshot_path: Path, csharp_ids_path: Path
         HERE / "verify_catalog.py",
         HERE / "test_catalog.py",
         ROOT / "scripts/world/items/ItemDefinitionId.cs",
+        HERE / "p1-02-ids.cs.txt",
         snapshot_path,
         csharp_ids_path,
     ]
@@ -758,7 +759,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, default=HERE / "probe-snapshot.json")
     parser.add_argument("--source", type=Path, default=ROOT.parent / "shattered-pixel-dungeon")
-    parser.add_argument("--csharp-ids", type=Path, default=ROOT / "scripts/world/items/ItemDefinitionId.cs")
+    parser.add_argument("--csharp-ids", type=Path, default=HERE / "p1-02-ids.cs.txt")
     parser.add_argument("--out", type=Path, default=HERE / "item-catalog.json")
     parser.add_argument("--check", action="store_true", help="Verify existing --out matches newly built bytes")
     args = parser.parse_args(argv)

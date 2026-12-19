@@ -261,7 +261,7 @@ def protected_catalog_paths(
     *,
     snapshot_path: Path = HERE / "probe-snapshot.json",
     catalog_path: Path = HERE / "item-catalog.json",
-    csharp_ids_path: Path = ROOT / "scripts/world/items/ItemDefinitionId.cs",
+    csharp_ids_path: Path = HERE / "p1-02-ids.cs.txt",
     probe_source_path: Path = HERE / "ItemCatalogProbe.java",
 ) -> list[Path]:
     candidates = [
@@ -269,6 +269,7 @@ def protected_catalog_paths(
         HERE / "ItemCatalogProbe.java",
         HERE / "item-catalog.json",
         ROOT / "scripts/world/items/ItemDefinitionId.cs",
+        HERE / "p1-02-ids.cs.txt",
         snapshot_path,
         catalog_path,
         csharp_ids_path,
@@ -286,7 +287,7 @@ def validate_report_path(
     *,
     snapshot_path: Path = HERE / "probe-snapshot.json",
     catalog_path: Path = HERE / "item-catalog.json",
-    csharp_ids_path: Path = ROOT / "scripts/world/items/ItemDefinitionId.cs",
+    csharp_ids_path: Path = HERE / "p1-02-ids.cs.txt",
     probe_source_path: Path = HERE / "ItemCatalogProbe.java",
 ) -> Path | None:
     if report_path is None:
@@ -312,7 +313,7 @@ def _write_report(
     *,
     snapshot_path: Path = HERE / "probe-snapshot.json",
     catalog_path: Path = HERE / "item-catalog.json",
-    csharp_ids_path: Path = ROOT / "scripts/world/items/ItemDefinitionId.cs",
+    csharp_ids_path: Path = HERE / "p1-02-ids.cs.txt",
     probe_source_path: Path = HERE / "ItemCatalogProbe.java",
 ) -> None:
     if path is None:
@@ -1389,7 +1390,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cache", type=Path, default=ROOT / "artifacts/map-probe")
     parser.add_argument("--snapshot", type=Path, default=HERE / "probe-snapshot.json")
     parser.add_argument("--catalog", type=Path, default=HERE / "item-catalog.json")
-    parser.add_argument("--csharp-ids", type=Path, default=ROOT / "scripts/world/items/ItemDefinitionId.cs")
+    parser.add_argument("--csharp-ids", type=Path, default=HERE / "p1-02-ids.cs.txt")
     parser.add_argument("--skip-jvm", action="store_true", help="Skip javac/java double-JVM probe execution")
     parser.add_argument("--print-hashes", action="store_true", help="Print input, probe, and catalog SHA-256 digests")
     parser.add_argument("--report-json", type=Path, help="Write deterministic verification report as JSON")
