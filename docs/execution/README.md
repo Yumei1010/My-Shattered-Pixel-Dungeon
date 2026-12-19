@@ -2,6 +2,14 @@
 
 ## 当前交接
 
+2026-12-19 · dev · [P4-02 任务与特殊房交互](../work-packages/phases/p4.md#p4-02) [R1 Accepted](../acceptance/reports/P4-02.md)。用户授权 Codex 单人验收、直接修复与复验，无第二位独立验收人。[交付 cb58a37](submissions/P4-02.md)，初审 d1350fc，反例 4dafe3c、fa41d15，房间路线 3f846b7，D/I/S 修复 53e2af4、30cf934、a54dbc8。无遗留未提交路径，未推送。
+
+分身不再复制任务怪，海妖之歌抵抗提示与实际效果一致，未领取的奖励按初生装备核验，任务怪按小型首领结算财富之戒。未迁移已损坏档。最终 Release 全量 2765 项、Debug 相关 1215 项、45 层生成对照、34 组差分反例、Godot 五项无头和一次窗口通过。种子 51 实战到回谈并续玩，业务命令另验两种奖励。按用户决定，后续 UI 包需接入 QuestOptions 的 ClaimGhostReward。
+
+[P4-03 第五层战斗与出口](../work-packages/phases/p4.md#p4-03) 保持 Planned，领取前核对基线、D/S 及 A/B。P4-04 尚待 P4-03 通过。
+
+### 前次交接 · P4-02 交付
+
 2026-12-19 · dev · [P4-02 任务与特殊房交互](submissions/P4-02.md) Submitted。Codex 从 f6ee91d 接续 D/I/S 实现与自测，领取 494116f，产品 87a9ea4，交付 cb58a37。无遗留未提交路径，未推送。待未参与实现者复跑 A/B。
 
 战士种子 51 从标题输入 98 步，回谈提示选奖，保存返回后续局。业务回放分别确认武器、护甲和重复拒绝。用户指定 U 留待后续，地牢页需按 QuestOptions 的 ClaimGhostReward 展示非背包选项。33 类房间和其余任务分支另有受控用例。Release 全量 2756 项、Debug 扩展 1458 项、两配置专项各 40 项、45 层生成、34 组反例、无头导入和五项场景通过。P4-03 仍为 Planned，P4-04 等待两包验收。
