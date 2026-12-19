@@ -112,6 +112,9 @@ public partial class TitlePage
         _list.GetNode<Button>("%NewAdventureButton").Visible = _slots.Count < SlotIds.Length;
         var sort = _list.GetNode<Button>("%SortButton");
         sort.Visible = _slots.Count >= 2;
+        // 单槽按画布居中，多槽给标题和底部排序留出空间。删除后也重新计算。
+        _list.GetNode<CenterContainer>("ListCenter").OffsetTop = sort.Visible ? 16 : 0;
+        _list.GetNode<VBoxContainer>("%Entries").AddThemeConstantOverride("separation", sort.Visible ? 4 : 8);
         sort.Text = T(_byLevel ? "scenes.startscene.sort_level" : "scenes.startscene.sort_recent");
     }
 
