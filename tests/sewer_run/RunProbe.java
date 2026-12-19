@@ -70,11 +70,29 @@ public final class RunProbe {
                 }
             }
         }
+        if (!Boolean.getBoolean("scan")) {
+            order("SecretLibraryRoom", "scrollChances");
+            order("SecretLaboratoryRoom", "potionChances");
+        }
+    }
+
+    static void order(String name, String key) throws Exception {
+        Class<?> cls = Class.forName("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret." + name);
+        Map<?,?> weights = (Map<?,?>)field(cls, key, null);
+        System.err.println(name + " " + new HashMap<>(weights).keySet().stream().map(k -> ((Class<?>)k).getSimpleName()).toList());
     }
 
     static final Map<String, Long> next = new LinkedHashMap<>();
+    static int painted;
+    public static void room(Room r) {
+        mark("draw " + painted++ + " " + name(r));
+    }
     public static void mark(String stage) {
         if (Boolean.getBoolean("scan")) return;
+        if (stage.equals("attempts")) {
+            if (Dungeon.depth < 5) next.merge(stage, 1L, Long::sum);
+            return;
+        }
         try {
             var stack = (Deque<?>)field(com.watabou.utils.Random.class, "generators", null);
             var bytes = new ByteArrayOutputStream();
@@ -89,13 +107,14 @@ public final class RunProbe {
     static String item(Item i) {
         Object effect = i instanceof Armor a ? a.glyph : i instanceof Weapon w ? w.enchantment : null;
         return i.getClass().getName().replaceAll("^.*[.]", "") + ":" + i.quantity() + ":" + i.level()
-            + ":" + i.cursed + ":" + i.cursedKnown + ":" + i.levelKnown + ":" + name(effect);
+            + ":" + i.cursed + ":" + i.cursedKnown + ":" + i.isIdentified() + ":" + name(effect);
     }
     static void output(RegularLevel l) throws Exception {
         System.out.println("floor " + Dungeon.seed + " " + Dungeon.depth + " " + l.feeling + " "
             + l.width() + " " + l.height() + " " + l.entrance() + " " + l.exit());
         next.forEach((k,v) -> System.out.println(k + " " + v));
         next.clear();
+        painted = 0;
         System.out.println("special " + names(SpecialRoom.runSpecials));
         System.out.println("secret " + names(SecretRoom.runSecrets));
         System.out.println("remaining " + Arrays.toString((int[])field(SecretRoom.class,"regionSecretsThisRun",null))
@@ -107,9 +126,25 @@ public final class RunProbe {
             for (var door : r.connected.values()) doors.add(l.pointToCell(door));
         }
         for (int pos : doors) rows.add("door " + pos + " " + l.map[pos]);
-        for (var m : l.mobs) rows.add("mob " + name(m) + " " + m.pos);
+        for (var m : l.mobs) {
+            rows.add("mob " + name(m) + " " + m.pos);
+            if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic mimic && mimic.items != null)
+                for (var i : mimic.items) rows.add("carry " + m.pos + " " + item(i));
+            if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue statue)
+                rows.add("carry " + m.pos + " " + item(statue.weapon()));
+            if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ArmoredStatue statue)
+                rows.add("carry " + m.pos + " " + item(statue.armor()));
+        }
         for (var t : l.traps.valueList()) rows.add("trap " + name(t) + " " + t.pos + " " + t.visible + " " + t.active);
         for (var p : l.plants.valueList()) rows.add("plant " + name(p) + " " + p.pos);
+        var fire = l.blobs.get(com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SacrificialFire.class);
+        if (fire != null) {
+            var prize = fire.getClass().getDeclaredField("prize");
+            prize.setAccessible(true);
+            for (int cell = 0; cell < fire.cur.length; ++cell)
+                if (fire.cur[cell] > 0)
+                    rows.add("altar " + cell + " " + fire.cur[cell] + " " + item((Item)prize.get(fire)));
+        }
         for (var h : l.heaps.valueList())
             for (var i : h.items) rows.add("item " + h.pos + " " + h.type + " " + item(i));
         if (l.mobs.stream().anyMatch(m -> m instanceof Ghost))

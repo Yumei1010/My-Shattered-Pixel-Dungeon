@@ -35,9 +35,16 @@ def run(work):
         snapshot.extractall(work)
     levels = work / "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels"
     instrument(levels / "RegularLevel.java", {"ArrayList<Room> initRooms = initRooms();": "selection",
+                                             "rooms = builder.build((ArrayList<Room>)initRooms.clone());": "attempts",
                                              "} while (rooms == null);": "layout"})
     instrument(levels / "Level.java", {"} while (!build());": "paint", "cleanWalls();\n\t\t\n\t\tcreateMobs();": "mobs",
                                        "\t\tcreateItems();": "next"})
+    painter = levels / "painters/RegularPainter.java"
+    anchor = "r.paint( level );"
+    text = painter.read_text(encoding="utf-8")
+    if text.count(anchor) != 1:
+        raise ValueError("Missing room boundary")
+    painter.write_text(text.replace(anchor, anchor + " " + MAIN + ".room(r);"), encoding="utf-8")
     sources = sorted(p.relative_to(work).as_posix() for p in work.rglob("*.java"))
     (work / "sources.txt").write_text("\n".join(sources), encoding="utf-8")
     subprocess.run(["javac", "-J-XX:TieredStopAtLevel=1", "-encoding", "UTF-8", "-cp", cp, "-d",

@@ -514,13 +514,24 @@ public sealed class RunPersistenceTests : IDisposable
         }
 
         Assert.True(RunSaveCodec.DeserializeAndValidate(baseJson).Success);
-        foreach (var change in new[] { "strength", "pit", "order", "intuition" })
+        var legacy = JsonNode.Parse(baseJson)!;
+        legacy["dungeon"]!["floors"]![0]!["generation"]!.AsObject().Remove("loot");
+        Assert.True(RunSaveCodec.DeserializeAndValidate(legacy.ToJsonString()).Success);
+        foreach (var change in new[] { "strength", "pit", "order", "intuition", "draw", "remaining", "ghost" })
         {
             var copy = JsonNode.Parse(baseJson)!;
             var generation = copy["dungeon"]!["floors"]![0]!["generation"]!;
             var deck = generation["deck"]!;
             switch (change)
             {
+                case "draw":
+                    var draws = generation["loot"]!["draws"]!;
+                    draws[0] = draws[0]!.GetValue<int>() + 1;
+                    break;
+                case "remaining":
+                    generation["loot"]!["remaining"]![0] = 9;
+                    break;
+                case "ghost": generation["loot"]!["ghostDepth"] = 4; break;
                 case "strength": generation["strength"] = 1 - generation["strength"]!.GetValue<int>(); break;
                 case "pit": deck["pitNeededDepth"] = deck["pitNeededDepth"]!.GetValue<int>() == -1 ? 2 : -1; break;
                 case "intuition": generation["intuition"] = !generation["intuition"]!.GetValue<bool>(); break;
