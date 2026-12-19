@@ -4,7 +4,9 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P4-01 一区生物与探索](phases/p4.md#p4-01) [Accepted（R1，单人验收）](../acceptance/reports/P4-01.md) · 2026-12-19 · [交付 2bbd9cf](../execution/submissions/P4-01.md)，复验 50641c6。用户授权 Codex 实现、修复与单人验收。D/G 及必要 S 兼容旧档，返层存删共用单局串行门。U 仅含另行授权的标题页退出清理。逐类核对 12 种生物和变体，战士从标题开局、续玩、进入第四层后返层。P4-02、P4-03 仍为 Planned。
+[P4-02 任务与特殊房交互](phases/p4.md#p4-02) Ready，Codex 领取实现与自测。dev@f6ee91d，前置 P4-01 R1 已通过。D/I/S 限 scripts/system/dungeon、model/dungeon、cqrs/dungeon、world 下相关实体与物品规则、persistence 和 system/persistence，串行修改存档、测试和文档。A 覆盖幽灵三分支和特殊房资源，B 覆盖拒绝、返层、存读和防重。
+
+[P4-01 一区生物与探索](phases/p4.md#p4-01) [Accepted（R1，单人验收）](../acceptance/reports/P4-01.md) · 2026-12-19 · [交付 2bbd9cf](../execution/submissions/P4-01.md)，复验 50641c6。用户授权 Codex 实现、修复与单人验收。D/G 及必要 S 兼容旧档，返层存删共用单局串行门。U 仅含另行授权的标题页退出清理。逐类核对 12 种生物和变体，战士从标题开局、续玩、进入第四层后返层。P4-03 仍为 Planned。
 
 [P3-10 正式生成与整局随机续流](phases/p3.md#p3-10) [Accepted（R1，单人验收）](../acceptance/reports/P3-10.md) · 2026-12-19 · [交付 22f567d](../execution/submissions/P3-10.md)，复验 0c20dec。用户授权 Codex 实现、修复并单人验收。战士无挑战 9 局 45 层逐字段一致，P3 共 10/10 包通过。
 
