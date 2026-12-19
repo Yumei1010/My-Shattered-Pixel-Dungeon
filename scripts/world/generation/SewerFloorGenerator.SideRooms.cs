@@ -89,33 +89,35 @@ public static partial class SewerFloorGenerator
         if (candidates.Count < floor.FloorSpawns.Length) return false;
         foreach (var bonus in floor.FloorSpawns)
         {
-            var id = bonus switch
-            {
-                B.IronKey => Id.IronKey,
-                B.CrystalKey => Id.CrystalKey,
-                B.PotionLiquidFlame => Id.PotionLiquidFlame,
-                B.PotionHaste => Id.PotionHaste,
-                B.PotionPurity => Id.PotionPurity,
-                B.PotionFrost => Id.PotionFrost,
-                B.PotionInvisibility => Id.PotionInvisibility,
-                B.PotionLevitation => Id.PotionLevitation,
-                _ => throw new ArgumentOutOfRangeException(nameof(bonus))
-            };
             int index = rng.NextInt(candidates.Count);
-            items.Add(new(GroundItemKind.Equipment, 1, candidates[index], id,
-                Identified: bonus is B.IronKey or B.CrystalKey));
+            items.Add(Bonus(bonus) with { Cell = candidates[index] });
             candidates.RemoveAt(index);
         }
         return true;
     }
 
-    private static void PopulateSideContent(RoomContent slot, SewerRoomStyle style, SewerEquipment gear, int depth, IRandomStream rng,
+    internal static GroundItemSpec Bonus(B bonus)
+    {
+        var id = bonus switch
+        {
+            B.IronKey => Id.IronKey,
+            B.CrystalKey => Id.CrystalKey,
+            B.PotionLiquidFlame => Id.PotionLiquidFlame,
+            B.PotionHaste => Id.PotionHaste,
+            B.PotionPurity => Id.PotionPurity,
+            B.PotionFrost => Id.PotionFrost,
+            B.PotionInvisibility => Id.PotionInvisibility,
+            B.PotionLevitation => Id.PotionLevitation,
+            _ => throw new ArgumentOutOfRangeException(nameof(bonus))
+        };
+        return new(GroundItemKind.Equipment, 1, 0, id, Identified: bonus is B.IronKey or B.CrystalKey);
+    }
+
+    private static void PopulateRoomFeature(RoomContent slot, int depth,
         List<MobSpawnSpec> mobs, List<GroundItemSpec> items, List<PlantSpawnSpec> plants,
         List<GroundHeapSpec> heaps, List<WellSpawnSpec> wells)
     {
         int cell = slot.Cell;
-        GroundItemSpec Equipment(string id, int count = 1) =>
-            new(GroundItemKind.Equipment, count, cell, id, Identified: false);
         switch (slot.Kind)
         {
             case C.WellHealth:
@@ -126,62 +128,29 @@ public static partial class SewerFloorGenerator
             case C.StarflowerPlant:
                 plants.Add(new(slot.Kind == C.SungrassPlant ? PlantKind.Sungrass : PlantKind.Starflower, cell));
                 break;
+            case C.PhantomPiranha:
             case C.Piranha:
-                mobs.Add(new(MobKind.Piranha, cell, depth));
+                mobs.Add(new(MobKind.Piranha, cell, depth, Variant: slot.Kind == C.PhantomPiranha
+                    ? MobVariant.PhantomPiranha : MobVariant.None));
                 break;
-            case C.AnimatedStatue:
-                RollSewerWeaponId(depth, rng);
-                mobs.Add(new(MobKind.Statue, cell, depth, CarriedLoot: [gear.SidePrize(slot, style, ItemCategory.Weapon)], IsPassiveNpc: true));
+            case C.Plant:
+                plants.Add(new(slot.Seed ?? throw new InvalidOperationException("Missing plant seed."), cell));
                 break;
-            case C.SkeletonHeap:
-            case C.TombPrize:
-            case C.CrystalChest:
-            case C.Chest:
-            case C.LockedChest:
-                var kind = slot.Kind switch
-                {
-                    C.Chest => GroundHeapKind.Chest,
-                    C.TombPrize => GroundHeapKind.Tomb,
-                    C.CrystalChest => GroundHeapKind.CrystalChest,
-                    C.LockedChest => GroundHeapKind.LockedChest,
-                    _ => GroundHeapKind.Skeleton
-                };
-                var prize = style switch
-                {
-                    SewerRoomStyle.SecretRunestone => new GroundItemSpec(GroundItemKind.Equipment, 1, cell, Id.StoneOfEnchantment),
-                    SewerRoomStyle.SecretHoneypot => new GroundItemSpec(GroundItemKind.Equipment, 1, cell, Id.Honeypot),
-                    _ => RollRoomPrizeItem(cell, gear, rng, false, style)
-                };
-                if (slot.Vault?.Mimic == true)
-                    mobs.Add(new(MobKind.Mimic, cell, depth, HiddenMimic: true, CarriedLoot: [prize], Variant: MobVariant.CrystalMimic));
-                else heaps.Add(new(kind, cell, [prize]));
+            case C.TombGold:
+                heaps.Add(new(GroundHeapKind.Tomb, cell, [new(GroundItemKind.Gold, slot.Amount, cell, Id.Gold)]));
                 break;
             case C.GoldenKey: items.Add(new(GroundItemKind.Equipment, 1, cell, Id.GoldenKey)); break;
-            case C.Potion: items.Add(Equipment(RollSewerRandomPotionId(rng))); break;
-            case C.Scroll: items.Add(Equipment(RollSewerRandomScrollId(rng))); break;
-            case C.FoodItem: items.Add(new(GroundItemKind.Ration, 1, cell, ItemLoot.Food(gear.FoodRandom))); break;
-            case C.GoldPile:
-                items.Add(slot.Amount > 0 ? new(GroundItemKind.Gold, slot.Amount, cell, Id.Gold)
-                    : RollRoomPrizeItem(cell, gear, rng, true));
+            case C.GoldPile when slot.Amount > 0:
+                items.Add(new(GroundItemKind.Gold, slot.Amount, cell, Id.Gold));
                 break;
-            case C.BlandfruitBush: items.Add(new(GroundItemKind.Ration, 1, cell, Id.Blandfruit)); break;
-            case C.DewCatcher: items.Add(new(GroundItemKind.Dewdrop, 1, cell, Id.Dewdrop)); break;
-            case C.SeedPod:
-                items.Add(new(GroundItemKind.Equipment, 1, cell, PlantCatalog.ToSeedDefinitionId(PlantCatalog.RollStandardPlant(rng))));
-                break;
-            case C.WeaponOrArmor:
-                bool armor = rng.NextInt(2) == 0;
-                if (!armor) RollSewerWeaponId(depth, rng);
-                items.Add(gear.SidePrize(slot, style, armor ? ItemCategory.Armor : ItemCategory.Weapon));
-                break;
-            case C.MissileItem:
-                RollSewerMissileId(depth, rng);
-                items.Add(gear.SidePrize(slot, style, ItemCategory.MissileWeapon));
+            case C.BlandfruitBush: plants.Add(new(PlantKind.BlandfruitBush, cell)); break;
+            case C.DewCatcher: plants.Add(new(PlantKind.Dewcatcher, cell)); break;
+            case C.SeedPod: plants.Add(new(PlantKind.Seedpod, cell)); break;
+            case C.SentryTurret:
+                mobs.Add(new(MobKind.Sentry, cell, depth, IsPassiveNpc: true));
                 break;
             case C.DistantWell:
-            case C.SacrificeAltar:
             case C.AlchemyPot:
-            case C.SentryTurret:
                 // 当前仅绘制地形，交互另行接入。
                 break;
             default: throw new NotSupportedException($"Unsupported side room content: {slot.Kind}.");

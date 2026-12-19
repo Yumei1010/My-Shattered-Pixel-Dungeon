@@ -14,7 +14,7 @@ public static partial class SewerFloorGenerator
 {
     private static bool AddTrinketRewards(SewerFloorPlan plan, GridSize size, TerrainType[] terrain,
         List<DungeonRoom> rooms, HashSet<int> reserved, List<MobSpawnSpec> mobs, List<GroundItemSpec> items,
-        List<GroundHeapSpec> heaps, IRandomStream floor, int entrance, int exit, SewerEquipment gear)
+        List<GroundHeapSpec> heaps, IRandomStream floor, int entrance, int exit, long rootSeed)
     {
         var ranks = plan.State.Trinkets;
         var used = new HashSet<int>(reserved) { entrance, exit };
@@ -32,11 +32,11 @@ public static partial class SewerFloorGenerator
         }
 
         // 每项单独取子流，关闭一种奖励不能改变另一种奖励的概率骰。
+        // 黑暗挑战、遗骸、玫瑰、天赋、指南和区域文献即使没有产物也各自建立子流。
+        for (int n = 0; n < 6; n++) floor.NextLong();
         var ebony = new JavaRandomStream(floor.NextLong());
         var glass = new JavaRandomStream(floor.NextLong());
         var crystals = new JavaRandomStream(floor.NextLong());
-        if (plan.SpawnCatalyst && !Place(new(GroundItemKind.Equipment, 1, 0, ItemDefinitionId.TrinketCatalyst), floor))
-            return false;
         if (ebony.NextFloat() < .125f * ranks.Tooth)
         {
             var cells = ebony.NextInt(2) == 0 ? items.Where(i => rooms.Any(r => r.Kind == DungeonRoomKind.Standard &&
@@ -52,13 +52,14 @@ public static partial class SewerFloorGenerator
                 int cell = cells[ebony.NextInt(cells.Count)];
                 used.Add(cell);
                 mobs.Add(new(MobKind.Mimic, cell, plan.State.Depth, HiddenMimic: true,
-                    CarriedLoot: [RollRoomPrizeItem(cell, gear, ebony, false)], Variant: MobVariant.EbonyMimic));
+                    CarriedLoot: [new SewerLoot(rootSeed, plan, ebony).DefaultDrop() with { Cell = cell }], Variant: MobVariant.EbonyMimic));
             }
         }
         int extra = (int)(glass.NextFloat() + .375f * ranks.Glass);
+        var bonus = extra > 0 ? new SewerLoot(rootSeed, plan, glass) : null;
         for (int i = 0; i < extra; i++)
         {
-            var loot = RollRoomPrizeItem(0, gear, glass, false);
+            var loot = bonus!.DefaultDrop();
             if (!Place(loot with { Hidden = true }, glass)) return false;
         }
         if (crystals.NextFloat() < Math.Max(0, ranks.Crystals - 1) / 3f)
@@ -66,8 +67,6 @@ public static partial class SewerFloorGenerator
             string id = crystals.NextInt(2) == 0 ? RollSewerRandomPotionId(crystals) : RollSewerRandomScrollId(crystals);
             if (!Place(new(GroundItemKind.Equipment, 1, 0, id, Identified: false), crystals)) return false;
         }
-        if (plan.SpawnStylus && !Place(new(GroundItemKind.Equipment, 1, 0, ItemDefinitionId.Stylus), floor))
-            return false;
         return true;
     }
 }

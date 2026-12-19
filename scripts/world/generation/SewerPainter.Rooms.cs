@@ -99,9 +99,12 @@ public sealed partial class SewerPainter
             case StyleId.Striped: PaintStripes(room, category); break;
             case StyleId.Study: PaintStudy(room, doors, category); break;
             case StyleId.SuspiciousChest:
+                var prize = _options.Loot?.Take() ?? _options.Loot?.GoldPile();
                 var center = PickCenter(room);
                 Set(center, Pedestal);
-                Reserve(center, _random.NextFloat() < 1f / 3 * (1 + .5f * _options.Trinkets.Tooth) ? RoomContentKind.Mimic : RoomContentKind.Chest);
+                bool mimic = _random.NextFloat() < 1f / 3 * (1 + .5f * _options.Trinkets.Tooth);
+                Reserve(center, mimic ? RoomContentKind.Mimic : RoomContentKind.Chest, prize: prize,
+                    extra: mimic ? _options.Loot?.MimicPrize() : null);
                 break;
             case StyleId.Minefield: PaintMinefield(room, category); break;
             default: throw new NotSupportedException($"Unsupported room style {style}.");
@@ -189,7 +192,11 @@ public sealed partial class SewerPainter
         if (!horizontal) step *= Width;
         int cell = Cell(center);
         _map[cell] = EmptySp;
-        if (!stairs) Reserve(center, RoomContentKind.RingPrize);
+        if (!stairs)
+        {
+            if (_options.Loot == null) Reserve(center, RoomContentKind.RingPrize);
+            else if (_options.Loot.Take() is { } item) Reserve(center, RoomContentKind.LooseItem, prize: item);
+        }
         cell += step;
         while (_map[cell] != Wall)
         {

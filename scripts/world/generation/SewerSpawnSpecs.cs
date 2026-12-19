@@ -6,7 +6,7 @@ using MyShatteredPixelDungeon.scripts.world.traps;
 
 namespace MyShatteredPixelDungeon.scripts.world.generation;
 
-public enum MobVariant { None, Albino, GnollExile, HermitCrab, PhantomPiranha, CrystalMimic, EbonyMimic }
+public enum MobVariant { None, Albino, GnollExile, HermitCrab, PhantomPiranha, CrystalMimic, EbonyMimic, CausticSlime, Bandit }
 
 public readonly record struct MobSpawnSpec(
     MobKind Kind,
@@ -14,7 +14,7 @@ public readonly record struct MobSpawnSpec(
     int DepthScale = 0,
     bool HiddenMimic = false,
     ImmutableArray<GroundItemSpec> CarriedLoot = default,
-    bool IsPassiveNpc = false, MobVariant Variant = MobVariant.None);
+    bool IsPassiveNpc = false, MobVariant Variant = MobVariant.None, bool ThiefArtifact = false);
 
 public readonly record struct PlantSpawnSpec(PlantKind Kind, int Cell);
 
@@ -88,9 +88,12 @@ public sealed record SewerFloorData(
     SewerGenerationState? Generation = null,
     DungeonRoom? WeakFloor = null, DungeonRoom? PitRoom = null)
 {
+    public GroundItemSpec? SacrificePrize { get; init; }
     public SewerGenerationTrace? Trace { get; init; }
 }
 
 // 只保留候选生成结果中的阶段边界，不把诊断数据写进存档。
 public sealed record SewerGenerationTrace(long Selection, long Layout, long Paint, long Mobs, long Next,
-    ImmutableArray<PaintedRoom> Rooms, ImmutableArray<PaintedPassage> Passages);
+    ImmutableArray<PaintedRoom> Rooms, ImmutableArray<PaintedPassage> Passages,
+    ImmutableArray<(int Room, long Next)> PaintTrace = default, int LayoutAttempts = 1,
+    ImmutableArray<int> RoomRewards = default);

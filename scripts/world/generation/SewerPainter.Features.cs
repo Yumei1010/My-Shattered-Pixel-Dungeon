@@ -8,9 +8,9 @@ namespace MyShatteredPixelDungeon.scripts.world.generation;
 public sealed partial class SewerPainter
 {
     private void Reserve(GridPoint position, RoomContentKind kind, int amount = 0,
-        VaultPrize? vault = null, plants.PlantKind? seed = null)
+        VaultPrize? vault = null, plants.PlantKind? seed = null, GroundItemSpec? prize = null, GroundItemSpec? extra = null)
     {
-        var request = new RoomContent(Cell(position), kind, amount, vault, seed);
+        var request = new RoomContent(Cell(position), kind, amount, vault, seed, prize, extra);
         _content.Add(request);
         _options.OnRoomContent?.Invoke(request, _random);
     }
@@ -93,7 +93,7 @@ public sealed partial class SewerPainter
             int other = 2 + _random.NextInt(Math.Min(w, h) - 2);
             var position = w > h ? new GridPoint(r.Left + along, r.Top + other)
                                  : new GridPoint(r.Left + other, r.Top + along);
-            if (i == prize) Reserve(position, RoomContentKind.TombPrize);
+            if (i == prize) Reserve(position, RoomContentKind.TombPrize, prize: _options.Loot?.Draw());
             else Reserve(position, RoomContentKind.TombGold,
                 _random.IntRange(30 + 10 * _options.Depth, 60 + 20 * _options.Depth));
         }
@@ -120,7 +120,18 @@ public sealed partial class SewerPainter
         Set(center, Pedestal);
         var kind = _random.NextInt(2) == 0 ? RoomContentKind.StudyPrize :
             _random.NextInt(2) == 0 ? RoomContentKind.Potion : RoomContentKind.Scroll;
-        Reserve(center, kind);
+        if (_options.Loot is not { } loot) Reserve(center, kind);
+        else
+        {
+            var prize = kind == RoomContentKind.StudyPrize ? loot.Take() : null;
+            if (prize == null)
+            {
+                if (kind == RoomContentKind.StudyPrize)
+                    kind = _random.NextInt(2) == 0 ? RoomContentKind.Potion : RoomContentKind.Scroll;
+                prize = loot.Roll(kind == RoomContentKind.Potion ? items.ItemCategory.Potion : items.ItemCategory.Scroll);
+            }
+            Reserve(center, RoomContentKind.LooseItem, prize: prize);
+        }
     }
 
     private void PaintStripes(DungeonRoom r, RoomSizeCategory size)

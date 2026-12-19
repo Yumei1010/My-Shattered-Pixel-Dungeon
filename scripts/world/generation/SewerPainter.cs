@@ -59,7 +59,8 @@ public sealed partial class SewerPainter
         var painter = Create(layout, random, options, allowBossDepth: options.Depth == 5);
         var rooms = painter.PaintRooms();
         painter.PaintEnvironment(new JavaRandomStream(rooms.EnvironmentSeed), rooms.TrapBudget);
-        var geometry = layout.RoomIds.Order().Select(id => new PaintedRoom(painter._rooms[id], layout.Spec(id)));
+        var geometry = layout.RoomIds.Order().Select(id => new PaintedRoom(painter._rooms[id], layout.Spec(id),
+            painter._bridgeSpace.TryGetValue(id, out var space) ? space : null));
         return new(rooms, [.. geometry], [.. painter._map],
             [.. painter._traps.Values.OrderBy(t => t.Cell)], [.. painter._content], [.. painter._bonuses]);
     }
@@ -109,6 +110,8 @@ public sealed partial class SewerPainter
                 if (room.Kind == DungeonRoomKind.Entrance) entrance = stairs;
                 if (room.Kind == DungeonRoomKind.Exit) exit = stairs;
             }
+            if (_options.Loot is { } loot && _random is RuleRandomContext stream)
+                loot.PaintTrace.Add((id, stream.PeekLong()));
             Observe(PaintStage.Room);
         }
 
@@ -200,7 +203,8 @@ public sealed partial class SewerPainter
             foreach (int next in _layout.Connections(id))
             {
                 if (id == source && next == target) continue;
-                if (_passages[Key(id, next)].Kind is PassageKind.SecretDoor or PassageKind.Water || !visited.Add(next)) continue;
+                if (_passages[Key(id, next)].Kind is not (PassageKind.Door or PassageKind.Empty or PassageKind.Tunnel or PassageKind.Merged)
+                    || !visited.Add(next)) continue;
                 if (allowSeparateRegions)
                 {
                     if (!IsConnector(_rooms[next]) && ++standard >= 2) return true;

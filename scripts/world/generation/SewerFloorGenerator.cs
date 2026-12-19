@@ -80,8 +80,10 @@ public static partial class SewerFloorGenerator
         var context = randomContext ?? new RuleRandomContext(rootSeed);
         if (depth <= 5)
         {
-            // 单层预览仅重放前序计划。实际换层直接读取上一层提交的状态。
-            var previous = ReplayPlans(rootSeed, depth - 1, context).LastOrDefault();
+            // 房内取奖影响后续牌组。单层预览需要重放先前成功的楼层。
+            SewerGenerationState? previous = null;
+            for (int d = 1; d < depth; d++)
+                previous = GenerateNext(rootSeed, d, previous, context).Generation;
             return GenerateNext(rootSeed, depth, previous, context);
         }
         var floorSeed = FloorSeedRules.ForFloor(rootSeed, FloorId.Create(depth));
@@ -170,11 +172,14 @@ public static partial class SewerFloorGenerator
 
         var stream = (RuleRandomContext)rng;
         long selection = stream.PeekLong();
-        var layout = plan.BuildLayout(creation).Layout!;
+        var result = plan.BuildLayout(creation);
+        var layout = result.Layout!;
         long built = stream.PeekLong();
         token.ThrowIfCancellationRequested();
-        var floor = SewerPainter.PaintFloor(layout, rng, new(depth, plan.State.Feeling,
-            TrapRevealChance: .1f * plan.State.Trinkets.Mechanism, Trinkets: plan.State.Trinkets));
+        var loot = new SewerLoot(rootSeed, plan, rng);
+        var options = new SewerPaintOptions(depth, plan.State.Feeling,
+            TrapRevealChance: .1f * plan.State.Trinkets.Mechanism, Trinkets: plan.State.Trinkets) { Loot = loot };
+        var floor = SewerPainter.PaintFloor(layout, rng, options);
         long painted = stream.PeekLong();
         var finder = new GridPathfinder();
         var map = floor.Base;
@@ -183,202 +188,127 @@ public static partial class SewerFloorGenerator
         var traps = new List<TrapSpawnSpec>();
         foreach (var trap in floor.Traps)
         {
-            TrapKind? kind = trap.Kind switch
+            TrapKind kind = trap.Kind switch
             {
                 SewerTrapType.Alarm => TrapKind.Alarm,
                 SewerTrapType.Burning => TrapKind.Burning,
                 SewerTrapType.Ooze => TrapKind.Ooze,
                 SewerTrapType.PoisonDart => TrapKind.PoisonDart,
                 SewerTrapType.WornDart => TrapKind.WornDart,
-                _ => null
+                SewerTrapType.Chilling => TrapKind.Chilling,
+                SewerTrapType.Shocking => TrapKind.Shocking,
+                SewerTrapType.Toxic => TrapKind.Toxic,
+                SewerTrapType.Confusion => TrapKind.Confusion,
+                SewerTrapType.Flock => TrapKind.Flock,
+                SewerTrapType.Summoning => TrapKind.Summoning,
+                SewerTrapType.Teleportation => TrapKind.Teleportation,
+                SewerTrapType.Gateway => TrapKind.Gateway,
+                SewerTrapType.Gripping => TrapKind.Gripping,
+                SewerTrapType.Rockfall => TrapKind.Rockfall,
+                SewerTrapType.Explosive => TrapKind.Explosive,
+                SewerTrapType.ToxicVent => TrapKind.ToxicVent,
+                _ => throw new InvalidOperationException($"Unsupported sewer trap {trap.Kind}.")
             };
-            if (trap.Active && kind.HasValue)
-                traps.Add(new(kind.Value, trap.Cell, trap.Visible));
-            else
-                terrain[trap.Cell] = TerrainType.InactiveTrap;
+            traps.Add(new(kind, trap.Cell, trap.Visible, trap.Active));
         }
 
         var passable = TerrainRules.BuildPassableMask(TerrainRules.BuildFlagMap(terrain));
+        if (plan.State.Feeling == SewerFeeling.Secrets)
+            for (int i = 0; i < terrain.Length; i++)
+                passable[i] |= terrain[i] == TerrainType.SecretDoor;
         var distances = finder.BuildDistanceMap(size, map.EntranceCell, passable);
         if (distances[map.ExitCell] == GridPathfinder.UnreachableDistance) return null;
         if (!SideRoomsAccessible(floor, terrain, finder)) return null;
 
-        var reserved = floor.Content.Select(c => c.Cell).ToHashSet();
-        foreach (var trap in traps) reserved.Add(trap.Cell);
+        var reserved = floor.Content.Where(c => SewerPlacement.IsActor(c) ||
+            c.Kind is RoomContentKind.Plant or RoomContentKind.Bee).Select(c => c.Cell).ToHashSet();
+        foreach (var trap in floor.Traps) reserved.Add(trap.Cell);
         for (int i = 0; i < distances.Length; i++)
             if (passable[i] && distances[i] == GridPathfinder.UnreachableDistance) reserved.Add(i);
 
         var rooms = floor.Rooms.Select(r => r.Bounds).ToList();
         var spawnRooms = rooms.Where(r => r.Kind is DungeonRoomKind.Entrance
             or DungeonRoomKind.Standard or DungeonRoomKind.Exit).ToList();
-        var mobs = GenerateMobSpawns(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, depth, rng, reserved);
-        if (mobs.Count < 4) return null;
-        int regularMobCount = mobs.Count;
-        long spawned = stream.PeekLong();
-        var gear = SewerEquipment.Create(rootSeed, plan);
-        var items = GenerateGroundItems(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, mobs, depth, rng, reserved, plan, gear);
-        if (plan.SpawnStrength && !items.Any(i => i.Kind == GroundItemKind.StrengthPotion) ||
-            plan.SpawnUpgrade && !items.Any(i => i.Kind == GroundItemKind.UpgradeScroll)) return null;
+        var mobs = new List<MobSpawnSpec>();
+        var items = new List<GroundItemSpec>();
         var wells = new List<WellSpawnSpec>();
         var plants = new List<PlantSpawnSpec>();
         var heaps = new List<GroundHeapSpec>();
-        PopulateRoomEntitiesAndRewards(floor, terrain, distances, depth, rng, gear, mobs, items, plants, heaps, wells);
-        if (!TryPlaceFloorBonuses(floor, terrain, distances, reserved, mobs, items, rng)) return null;
+        PopulateRoomEntitiesAndRewards(floor, depth, mobs, items, plants, heaps, wells);
+        if (!SpawnPopulation(floor, options, loot, terrain, mobs, reserved, rng)) return null;
+        long spawned = stream.PeekLong();
+        // 生怪排除所有陷阱，物品允许落在不会破坏物品的隐形陷阱上。
+        foreach (var trap in traps)
+            if (!trap.Visible && trap.Kind is not (TrapKind.Burning or TrapKind.Chilling or TrapKind.Explosive)
+                && distances[trap.Cell] != GridPathfinder.UnreachableDistance) reserved.Remove(trap.Cell);
+        reserved.UnionWith(floor.Content.Select(c => c.Cell));
+        if (!PlaceLoot(floor, options, loot, terrain, mobs, items, heaps, reserved, rng)) return null;
         var variance = new byte[size.Length];
-        for (int i = 0; i < variance.Length; i++) variance[i] = (byte)rng.NextInt(100);
+        var visual = new JavaRandomStream(seed);
+        for (int i = 0; i < variance.Length; i++) variance[i] = (byte)visual.NextInt(100);
         if (!AddTrinketRewards(plan, size, terrain, spawnRooms, reserved, mobs, items, heaps, rng,
-                map.EntranceCell, map.ExitCell, gear)) return null;
-        // 普通敌人始终有 2% 变体率。待其他落点固定后再按原顺序替换，不碰特殊房或拟态怪。
-        var variants = new JavaRandomStream(rng.NextLong());
-        for (int index = 0; index < regularMobCount; index++)
-            if (variants.NextFloat() < .02f * (1 + plan.State.Trinkets.Skull))
-                mobs[index] = mobs[index] with { Variant = mobs[index].Kind switch
-                {
-                    MobKind.Rat => MobVariant.Albino, MobKind.Gnoll => MobVariant.GnollExile,
-                    MobKind.Crab => MobVariant.HermitCrab, _ => MobVariant.None
-                } };
+                map.EntranceCell, map.ExitCell, rootSeed)) return null;
         DungeonRoom? Bounds(SewerRoomStyle style) =>
             floor.Rooms.Where(r => r.Spec.Style == style).Select(r => (DungeonRoom?)r.Bounds).SingleOrDefault();
         return new(depth, seed, size, [.. terrain], [.. variance], map.EntranceCell, map.ExitCell,
-            [.. rooms], [.. mobs], [.. items], [.. traps], IsBossFloor: false, [.. plants], [.. heaps], [.. wells], plan.State,
+            [.. rooms], [.. mobs], [.. items], [.. traps], IsBossFloor: false, [.. plants], [.. heaps], [.. wells], plan.State with { Loot = loot.Capture() },
             Bounds(SewerRoomStyle.WeakFloor), Bounds(SewerRoomStyle.Pit))
         {
-            Trace = new(selection, built, painted, spawned, stream.PeekLong(), floor.Rooms, map.Passages)
+            SacrificePrize = floor.Content.SingleOrDefault(c => c.Kind == RoomContentKind.SacrificeAltar).Prize,
+            Trace = new(selection, built, painted, spawned, stream.PeekLong(), floor.Rooms, map.Passages, [.. loot.PaintTrace],
+                result.Attempts, [.. floor.Content.Where(c => c.Prize != null || c.Kind is RoomContentKind.GoldPile or RoomContentKind.TombGold)
+                    .Select(c => c.Cell)])
         };
     }
 
     // 将 PaintedSewerFloor.Content 落地为真实植物、食人鱼、宝箱、墓碑、拟态怪及房间奖励。
     private static void PopulateRoomEntitiesAndRewards(
         PaintedSewerFloor floor,
-        TerrainType[] terrain,
-        ImmutableArray<int> distances,
         int depth,
-        IRandomStream rng,
-        SewerEquipment gear,
         List<MobSpawnSpec> mobs,
         List<GroundItemSpec> items,
         List<PlantSpawnSpec> plants,
         List<GroundHeapSpec> heaps, List<WellSpawnSpec> wells)
     {
-        var assigned = new HashSet<int>();
-        var occupied = floor.Traps.Select(t => t.Cell).ToHashSet();
-        var mobCells = mobs.Select(m => m.Cell).ToHashSet();
-        var heapCells = new HashSet<int>();
-        var plantCells = new HashSet<int>();
-
-        var sides = floor.Rooms.Where(r => r.Spec.Kind is DungeonRoomKind.Special or DungeonRoomKind.Secret).ToArray();
-        foreach (var slot in floor.Content.OrderBy(c => c.Kind is RoomContentKind.StudyPrize or RoomContentKind.RingPrize))
+        foreach (var slot in floor.Content)
         {
-            if (occupied.Contains(slot.Cell) && slot.Kind is not (RoomContentKind.SkeletonHeap or RoomContentKind.GoldPile))
-                continue;
-
-            var point = floor.Base.Frame.Size.CellToPoint(slot.Cell);
-            var side = Array.FindIndex(sides, r => r.Bounds.ContainsInterior(point.X, point.Y));
-            if (side >= 0)
+            if (slot.Prize is { } reward)
             {
-                PopulateSideContent(slot, sides[side].Spec.Style, gear, depth, rng, mobs, items, plants, heaps, wells);
-                occupied.Add(slot.Cell);
-                assigned.Add(slot.Cell);
-                continue;
-            }
-            switch (slot.Kind)
-            {
-                case RoomContentKind.Plant:
-                    if (terrain[slot.Cell] is not (TerrainType.Water or TerrainType.Chasm)
-                        && (TerrainRules.GetBaseFlags(terrain[slot.Cell]) & TerrainFlags.Passable) != 0
-                        && plantCells.Add(slot.Cell))
-                    {
-                        plants.Add(new PlantSpawnSpec(slot.Seed ?? throw new InvalidOperationException("Missing plant seed."), slot.Cell));
-                    }
-                    break;
-
-                case RoomContentKind.PhantomPiranha:
-                case RoomContentKind.Piranha:
-                    if (terrain[slot.Cell] == TerrainType.Water && mobCells.Add(slot.Cell))
-                    {
-                        mobs.Add(new MobSpawnSpec(MobKind.Piranha, slot.Cell, DepthScale: depth,
-                            Variant: slot.Kind == RoomContentKind.PhantomPiranha ? MobVariant.PhantomPiranha : MobVariant.None));
-                    }
-                    break;
-
-                case RoomContentKind.Chest:
-                    if (distances[slot.Cell] != GridPathfinder.UnreachableDistance && heapCells.Add(slot.Cell))
-                    {
-                        var prize = RollRoomPrizeItem(slot.Cell, gear, rng, preferGold: false);
-                        heaps.Add(new GroundHeapSpec(GroundHeapKind.Chest, slot.Cell, [prize]));
-                        occupied.Add(slot.Cell);
-                    }
-                    break;
-
-                case RoomContentKind.Mimic:
-                    if (distances[slot.Cell] != GridPathfinder.UnreachableDistance && mobCells.Add(slot.Cell))
-                    {
-                        var primaryPrize = RollRoomPrizeItem(slot.Cell, gear, rng, preferGold: false);
-                        var mimicBonus = RollRoomPrizeItem(slot.Cell, gear, rng, preferGold: rng.NextInt(5) == 0);
-                        mobs.Add(new MobSpawnSpec(MobKind.Mimic, slot.Cell, DepthScale: depth, HiddenMimic: true, CarriedLoot: [primaryPrize, mimicBonus]));
-                        occupied.Add(slot.Cell);
-                    }
-                    break;
-
-                case RoomContentKind.TombPrize:
-                    if (distances[slot.Cell] != GridPathfinder.UnreachableDistance && heapCells.Add(slot.Cell))
-                    {
-                        var tombPrize = RollRoomPrizeItem(slot.Cell, gear, rng, preferGold: false);
-                        heaps.Add(new GroundHeapSpec(GroundHeapKind.Tomb, slot.Cell, [tombPrize]));
-                        occupied.Add(slot.Cell);
-                    }
-                    break;
-
-                case RoomContentKind.TombGold:
-                    if (distances[slot.Cell] != GridPathfinder.UnreachableDistance && heapCells.Add(slot.Cell))
-                    {
-                        var tombGold = new GroundItemSpec(GroundItemKind.Gold, slot.Amount, slot.Cell, ItemDefinitionId.Gold, 0, true, false);
-                        heaps.Add(new GroundHeapSpec(GroundHeapKind.Tomb, slot.Cell, [tombGold]));
-                        occupied.Add(slot.Cell);
-                    }
-                    break;
-
-                case RoomContentKind.Potion:
-                case RoomContentKind.Scroll:
-                case RoomContentKind.StudyPrize:
-                case RoomContentKind.RingPrize:
+                var item = reward with { Cell = slot.Cell };
+                if (slot.Kind == RoomContentKind.SacrificeAltar) continue;
+                if (slot.Kind == RoomContentKind.Bee)
                 {
-                    if (distances[slot.Cell] == GridPathfinder.UnreachableDistance)
-                        break;
-                    int index = items.FindIndex(item => !assigned.Contains(item.Cell) && (slot.Kind switch
-                    {
-                        RoomContentKind.Potion => ItemCatalog.Get(item.ResolvedDefinitionId).Category == ItemCategory.Potion,
-                        RoomContentKind.Scroll => ItemCatalog.Get(item.ResolvedDefinitionId).Category == ItemCategory.Scroll,
-                        RoomContentKind.StudyPrize or RoomContentKind.RingPrize => item.Kind == GroundItemKind.Equipment,
-                        _ => false
-                    }));
-                    if (index < 0) break;
-                    items[index] = items[index] with { Cell = slot.Cell };
-                    assigned.Add(slot.Cell);
-                    occupied.Add(slot.Cell);
-                    break;
+                    mobs.Add(new(MobKind.Bee, slot.Cell, depth));
+                    items.Add(item);
                 }
+                else if (slot.Vault?.Mimic == true)
+                    mobs.Add(new(MobKind.Mimic, slot.Cell, depth, HiddenMimic: true, CarriedLoot: [item], Variant: MobVariant.CrystalMimic));
+                else if (slot.Kind == RoomContentKind.LooseItem) items.Add(item);
+                else if (slot.Kind == RoomContentKind.Mimic)
+                    mobs.Add(new(MobKind.Mimic, slot.Cell, depth, HiddenMimic: true, CarriedLoot: [item, slot.Extra!.Value with { Cell = slot.Cell }]));
+                else if (slot.Kind == RoomContentKind.AnimatedStatue)
+                    mobs.Add(new(MobKind.Statue, slot.Cell, depth, CarriedLoot: slot.Extra is { } armor
+                        ? [item, armor with { Cell = slot.Cell }] : [item], IsPassiveNpc: true));
+                else
+                {
+                    var kind = slot.Kind switch
+                    {
+                        RoomContentKind.Chest => GroundHeapKind.Chest,
+                        RoomContentKind.TombPrize => GroundHeapKind.Tomb,
+                        RoomContentKind.LockedChest => GroundHeapKind.LockedChest,
+                        RoomContentKind.CrystalChest => GroundHeapKind.CrystalChest,
+                        RoomContentKind.SkeletonHeap => GroundHeapKind.Skeleton,
+                        _ => throw new InvalidOperationException($"Unexpected reward host {slot.Kind}.")
+                    };
+                    if (kind == GroundHeapKind.Skeleton && item.Cursed) item = item with { CursedKnown = true };
+                    int same = heaps.FindIndex(h => h.Cell == slot.Cell && h.Kind == kind);
+                    if (same < 0) heaps.Add(new(kind, slot.Cell, [item]));
+                    else heaps[same] = heaps[same] with { Items = heaps[same].Items.Add(item) };
+                }
+                continue;
             }
+            PopulateRoomFeature(slot, depth, mobs, items, plants, heaps, wells);
         }
-    }
-
-    private static GroundItemSpec RollRoomPrizeItem(int cell, SewerEquipment gear, IRandomStream rng, bool preferGold,
-        SewerRoomStyle? style = null)
-    {
-        if (preferGold)
-            return new GroundItemSpec(GroundItemKind.Gold, rng.NextInt(25, 65), cell, ItemDefinitionId.Gold, 0, true, false);
-
-        return rng.NextInt(5) switch
-        {
-            0 => new GroundItemSpec(GroundItemKind.Gold, rng.NextInt(30, 75), cell, ItemDefinitionId.Gold, 0, true, false),
-            1 => new GroundItemSpec(GroundItemKind.Equipment, 1, cell,
-                ItemCatalog.AllWandIds[rng.NextInt(ItemCatalog.AllWandIds.Count)], rng.NextInt(3) == 0 ? 1 : 0, false, rng.NextInt(5) == 0),
-            2 => new GroundItemSpec(GroundItemKind.Equipment, 1, cell,
-                ItemCatalog.AllRingIds[rng.NextInt(ItemCatalog.AllRingIds.Count)], rng.NextInt(3) == 0 ? 1 : 0, false, rng.NextInt(5) == 0),
-            3 => gear.RoomPrize(cell, style, rng),
-            _ => new GroundItemSpec(GroundItemKind.Equipment, 1, cell,
-                ItemCatalog.AllPotionIds[rng.NextInt(ItemCatalog.AllPotionIds.Count)], 0, false, false)
-        };
     }
 
     /// <summary>
@@ -947,10 +877,9 @@ public static partial class SewerFloorGenerator
         int exitCell,
         List<MobSpawnSpec> mobSpawns,
         int depth,
-        IRandomStream rng, HashSet<int>? reserved = null, SewerFloorPlan? plan = null, SewerEquipment? gear = null)
+        IRandomStream rng)
     {
         var used = new HashSet<int> { entranceCell, exitCell };
-        if (reserved != null) used.UnionWith(reserved);
         foreach (var mob in mobSpawns)
             used.Add(mob.Cell);
 
@@ -972,43 +901,29 @@ public static partial class SewerFloorGenerator
         TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Ration, 1, ItemDefinitionId.Ration, 0, true, false, rng, items);
         TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.HealingPotion, 1, ItemDefinitionId.PotionHealing, 0, true, false, rng, items);
 
-        if (plan?.State.Feeling == SewerFeeling.Large)
-            TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Ration, 1, ItemDefinitionId.Ration, 0, true, false, rng, items);
-        if (plan?.SpawnStrength == true)
-            TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.StrengthPotion, 1, ItemDefinitionId.PotionStrength, 0, true, false, rng, items);
-        if (plan?.SpawnUpgrade == true)
-            TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.UpgradeScroll, 1, ItemDefinitionId.ScrollUpgrade, 0, true, false, rng, items);
-        if (depth is 2 or 4)
-            TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.IdentifyScroll, 1, ItemDefinitionId.ScrollIdentify, 0, true, false, rng, items);
-
-        // 后续区域仍使用旧装备表。一区保留旧抽数和落点顺序，实际物品采用独立装备流的完整结果。
+        // 后续区域仍使用旧装备表。
         var weaponId = RollSewerWeaponId(depth, rng);
         var weaponLevel = rng.NextInt(5) == 0 ? 1 : 0;
         var weaponCursed = rng.NextInt(10) == 0;
-        PlaceGear(gear?.Weapon, new(GroundItemKind.Equipment, 1, 0, weaponId, weaponLevel, false, weaponCursed));
+        PlaceGear(new(GroundItemKind.Equipment, 1, 0, weaponId, weaponLevel, false, weaponCursed));
 
         var armorId = depth >= 3 && rng.NextInt(2) == 0 ? ItemDefinitionId.ArmorMail : ItemDefinitionId.ArmorLeather;
         var armorLevel = rng.NextInt(4) == 0 ? 1 : 0;
         var armorCursed = rng.NextInt(10) == 0;
-        PlaceGear(gear?.Armor, new(GroundItemKind.Equipment, 1, 0, armorId, armorLevel, false, armorCursed));
+        PlaceGear(new(GroundItemKind.Equipment, 1, 0, armorId, armorLevel, false, armorCursed));
 
         var missileId = RollSewerMissileId(depth, rng);
         var missileQty = missileId == ItemDefinitionId.Dart ? 2 : rng.NextInt(2, 4);
-        PlaceGear(gear?.Missiles, new(GroundItemKind.Equipment, missileQty, 0, missileId));
+        PlaceGear(new(GroundItemKind.Equipment, missileQty, 0, missileId));
 
-        void PlaceGear(EquipmentRoll? roll, GroundItemSpec legacy) =>
-            TryPlaceItem(size, terrain, normalRooms, used,
-                roll is { } result ? GroundItemSpec.FromEquipment(result, 0) : legacy, rng, items);
+        void PlaceGear(GroundItemSpec item) =>
+            TryPlaceItem(size, terrain, normalRooms, used, item, rng, items);
 
         // M3-04：每层从完整 12 药剂 / 12 卷轴池额外投放 1 瓶随机未知药剂与 1 张随机未知卷轴（走单局识别表外观）
         var randomPotionId = RollSewerRandomPotionId(rng);
-        if (plan?.State.Trinkets.Crystals > 0 && rng.NextFloat() < .2f * plan.State.Trinkets.Crystals)
-            randomPotionId = PotionRules.Counterpart(randomPotionId);
         TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Equipment, 1, randomPotionId, 0, identified: false, false, rng, items);
 
         var randomScrollId = RollSewerRandomScrollId(rng);
-        if (plan?.State.Trinkets.Crystals > 0 && rng.NextFloat() < .2f * plan.State.Trinkets.Crystals)
-            randomScrollId = ScrollRules.Counterpart(randomScrollId);
         TryPlaceItem(size, terrain, normalRooms, used, GroundItemKind.Equipment, 1, randomScrollId, 0, identified: false, false, rng, items);
 
         // M3-04：奇数层投放 1 根随机法杖，偶数层投放 1 枚随机戒指（沿用原版 +0/+1/+2 等级分布与 30% 诅咒率）

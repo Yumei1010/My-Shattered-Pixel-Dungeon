@@ -7,6 +7,9 @@ namespace MyShatteredPixelDungeon.scripts.world.generation;
 
 public sealed partial class SewerPainter
 {
+    // 楼梯附近可能将水改为空地，仍需按原始水道边界排除生成位置。
+    private readonly Dictionary<int, DungeonRoom> _bridgeSpace = [];
+
     private GridPoint? PaintWaterBridge(DungeonRoom room, GridPoint[] doors, bool stairs)
     {
         int balance = (room.Width - room.Height) / 2;
@@ -35,6 +38,9 @@ public sealed partial class SewerPainter
             if (_random.NextInt(2) == 0) start++;
             else end--;
         }
+        if (end > start + 1)
+            _bridgeSpace[room.Id] = across ? room with { Left = start, Right = end }
+                : room with { Top = start, Bottom = end };
         int bridge = _random.NormalIntRange(low + 1, high - 1);
         for (int u = start + 1; u < end; u++)
         for (int v = low; v <= high; v++)

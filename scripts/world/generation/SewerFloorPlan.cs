@@ -23,14 +23,16 @@ public sealed record SewerGenerationState(int Depth, SewerFeeling Feeling, int S
     int Styli, bool Intuition, bool Catalyst, RoomDeckSnapshot Deck, FloorTrinkets Trinkets = default,
     int MossDraws = 0, int TrapDraws = 0)
 {
+    public SewerLootState? Loot { get; init; }
+
     internal bool Matches(SewerGenerationState expected) =>
-        (this with { Deck = expected.Deck }) == expected &&
+        (this with { Deck = expected.Deck, Loot = expected.Loot }) == expected &&
         Deck.PitNeededDepth == expected.Deck.PitNeededDepth && Deck.Labs == expected.Deck.Labs &&
         Deck.Specials.SequenceEqual(expected.Deck.Specials) && Deck.Secrets.SequenceEqual(expected.Deck.Secrets) &&
         Deck.Remaining.SequenceEqual(expected.Deck.Remaining);
 
     public bool IsValid(int depth) => Depth == depth && depth is >= 1 and <= 5 &&
-        Trinkets.Valid() && MossDraws is >= 0 and <= 3 && TrapDraws is >= 0 and <= 3 &&
+        (Loot is null || Loot.IsValid(depth)) && Trinkets.Valid() && MossDraws is >= 0 and <= 3 && TrapDraws is >= 0 and <= 3 &&
         MossDraws + TrapDraws <= Math.Min(depth - 1, 3) && Enum.IsDefined(Feeling) && (depth is not (1 or 5) || Feeling == SewerFeeling.Normal) &&
         Strength >= Math.Min(depth / 2, 2) && Strength <= Math.Min((depth + 1) / 2, 2) &&
         Upgrades >= Math.Min(depth - 1, 3) && Upgrades <= Math.Min(depth, 3) &&
@@ -42,6 +44,8 @@ public sealed class SewerFloorPlan
 {
     public SewerGenerationState State { get; }
     public ImmutableArray<SewerRoomSpec> Rooms { get; }
+    internal SewerLootState? PreviousLoot { get; private init; }
+    internal bool SpawnIntuition { get; private init; }
     public bool SpawnStylus { get; private init; }
     public bool SpawnCatalyst { get; private init; }
     public bool SpawnStrength { get; private init; }
@@ -119,6 +123,8 @@ public sealed class SewerFloorPlan
             .AddRange(deck.RollSecretsForFloor(depth, feeling == SewerFeeling.Secrets, rng));
         return new(new(depth, feeling, strength, upgrades, styli, intuition, catalyst, deck.Capture(), trinkets, moss, trap), rooms, shape)
         {
+            PreviousLoot = previous?.Loot,
+            SpawnIntuition = intuition && previous?.Intuition != true,
             SpawnStylus = styli > (previous?.Styli ?? 0),
             SpawnCatalyst = catalyst && previous?.Catalyst != true,
             SpawnStrength = strength > (previous?.Strength ?? 0),

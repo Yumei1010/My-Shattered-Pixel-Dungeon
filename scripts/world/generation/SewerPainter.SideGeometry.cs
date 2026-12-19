@@ -49,9 +49,17 @@ public sealed partial class SewerPainter
         }
     }
 
+    // 原版临时 EmptyRoom 构造时仍从尺寸分布抽样，随后才覆盖边界。
+    private void InitializeSubrooms(int count)
+    {
+        if (_options.Loot == null) return;
+        for (int i = 0; i < count; i++) _random.NextFloat();
+    }
+
     private void PaintCrystalChoice(DungeonRoom r, DoorAxis axis)
     {
         Inset(r, 1, Wall);
+        InitializeSubrooms(3);
         int split = axis.Along(PickCenter(r));
         int a = (split + 1) / 2, b = (split + axis.Span - 1) / 2;
         for (int i = 1; i <= 2; i++) Line(axis.At(i, 1), axis.At(i, axis.Span - 2), Empty);
@@ -62,6 +70,33 @@ public sealed partial class SewerPainter
         }
         Set(axis.At(3, a), CrystalDoor);
         Set(axis.At(3, b), CrystalDoor);
+        if (_options.Loot is { } loot)
+        {
+            DungeonRoom Area(int lo, int hi)
+            {
+                var p = axis.At(4, lo);
+                var q = axis.At(axis.Depth - 2, hi);
+                return r with { Left = Math.Min(p.X, q.X), Top = Math.Min(p.Y, q.Y),
+                    Right = Math.Max(p.X, q.X), Bottom = Math.Max(p.Y, q.Y) };
+            }
+            var first = Area(1, split - 1);
+            var second = Area(split + 1, axis.Span - 2);
+            if (_random.NextInt(2) == 0) (first, second) = (second, first);
+            int count = _random.NormalIntRange(3, 4);
+            for (int i = 0; i < count; i++)
+            {
+                var reward = loot.Roll(_random.NextInt(2) == 0 ? items.ItemCategory.Potion : items.ItemCategory.Scroll);
+                var p = SampleFree(first, first.Width * first.Height >= 16 ? 1 : 0,
+                    point => !_content.Any(c => c.Cell == Cell(point)));
+                Reserve(p, C.LooseItem, prize: reward);
+            }
+            var magic = loot.Roll(_random.NextInt(3) switch { 0 => items.ItemCategory.Wand,
+                1 => items.ItemCategory.Ring, _ => items.ItemCategory.Artifact });
+            Reserve(PickCenter(second), C.Chest, prize: magic);
+            _bonuses.Add(FloorBonusSpawnKind.CrystalKey);
+            _bonuses.Add(FloorBonusSpawnKind.IronKey);
+            return;
+        }
         if (_random.NextInt(2) == 0) (a, b) = (b, a);
         Reserve(axis.At(axis.Depth - 2, a), C.SkeletonHeap);
         Reserve(axis.At(axis.Depth - 2, b), C.WeaponOrArmor);
@@ -82,7 +117,15 @@ public sealed partial class SewerPainter
             if (r.ContainsInterior(point.X, point.Y)) Set(point, Statue);
         Fill(center.X - 1, center.Y - 1, center.X + 1, center.Y + 1, Embers);
         Set(center, Pedestal);
-        Reserve(center, C.SacrificeAltar);
+        if (_options.Loot is { } loot)
+        {
+            var weapon = loot.Equipment.Roll(items.ItemCategory.Weapon, 1, _random);
+            var curse = items.WeaponModifierRules.Roll(_random, null, true);
+            var reward = weapon with { Cursed = true, CursedKnown = true,
+                Level = weapon.Level + (weapon.Cursed ? 0 : 1), Modifier = weapon.Modifier ?? curse };
+            Reserve(center, C.SacrificeAltar, prize: GroundItemSpec.FromEquipment(reward, Cell(center)));
+        }
+        else Reserve(center, C.SacrificeAltar);
     }
 
     private void PaintSentry(DungeonRoom r, DoorAxis axis)
@@ -106,13 +149,18 @@ public sealed partial class SewerPainter
         var prize = axis.At(1, target);
         Set(sentry, Pedestal);
         Set(prize, Pedestal);
+        InitializeSubrooms(1);
         Reserve(sentry, C.SentryTurret);
-        Reserve(prize, C.Chest);
+        GroundItemSpec? reward = _options.Loot is not { } loot ? null :
+            (_random.NextInt(2) == 0 ? loot.Take() : null)
+            ?? GroundItemSpec.FromEquipment(loot.Equipment.GuardedPrize(0, _random, false), 0);
+        Reserve(prize, C.Chest, prize: reward);
     }
 
     private void PaintCrystalPath(DungeonRoom r, DoorAxis axis)
     {
         Inset(r, 1, Wall);
+        InitializeSubrooms(6);
         int length = axis.Depth >= 9 ? 2 : 1;
         int width = axis.Span >= 9 ? 2 : 1;
         int last = 2 * length + 3;
@@ -129,9 +177,27 @@ public sealed partial class SewerPainter
                     Line(axis.At(i, inner), axis.At(i, side + sign * width), EmptySp);
                 Set(row == 2 ? axis.At(last - 1, side + sign) : axis.At(start, side), CrystalDoor);
                 if (row == 2) Set(axis.At(start, inner), Pedestal);
-                Reserve(axis.At(start, inner), sign < 0 ? C.Potion : C.Scroll);
+                if (_options.Loot == null) Reserve(axis.At(start, inner), sign < 0 ? C.Potion : C.Scroll);
             }
             _bonuses.Add(FloorBonusSpawnKind.CrystalKey);
+        }
+        if (_options.Loot is not { } loot) return;
+        var (potions, scrolls) = loot.CrystalPath();
+        int potionSide = _random.NextInt(2) == 1 ? -1 : 1;
+        GridPoint Position(int row, int sign)
+        {
+            int start = 1 + row * (length + 1);
+            if (row == 2) return axis.At(start, axis.Offset + sign);
+            var p = axis.At(start, axis.Offset + 2 * sign);
+            var q = axis.At(start + length - 1, axis.Offset + (1 + width) * sign);
+            return PickCenter(r with { Left = Math.Min(p.X, q.X), Right = Math.Max(p.X, q.X),
+                Top = Math.Min(p.Y, q.Y), Bottom = Math.Max(p.Y, q.Y) });
+        }
+        int index = 0;
+        foreach (int row in new[] { 1, 0, 2 })
+        {
+            Reserve(Position(row, potionSide), C.LooseItem, prize: potions[index]);
+            Reserve(Position(row, -potionSide), C.LooseItem, prize: scrolls[index++]);
         }
     }
 

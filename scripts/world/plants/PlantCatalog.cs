@@ -32,7 +32,8 @@ public enum PlantKind
     Fadeleaf = 10,
     Blindweed = 11,
     Dewcatcher = 13,
-    Seedpod = 14
+    Seedpod = 14,
+    BlandfruitBush = 15
 }
 
 public sealed class PlantRuntimeState
@@ -53,6 +54,7 @@ public static class PlantCatalog
     {
         PlantKind.Dewcatcher => "集露草",
         PlantKind.Seedpod => "种子荚",
+        PlantKind.BlandfruitBush => "无味果树",
         PlantKind.Rotberry => "腐莓灌木",
         PlantKind.Firebloom => "烈焰花",
         PlantKind.Swiftthistle => "迅捷蓟",
@@ -72,6 +74,7 @@ public static class PlantCatalog
     {
         PlantKind.Dewcatcher => "dewcatcher",
         PlantKind.Seedpod => "seedpod",
+        PlantKind.BlandfruitBush => "blandfruit_bush",
         PlantKind.Rotberry => "rotberry",
         PlantKind.Firebloom => "firebloom",
         PlantKind.Swiftthistle => "swiftthistle",
@@ -92,6 +95,7 @@ public static class PlantCatalog
         switch (id)
         {
             case "dewcatcher": kind = PlantKind.Dewcatcher; return true;
+            case "blandfruit_bush": kind = PlantKind.BlandfruitBush; return true;
             case "seedpod": kind = PlantKind.Seedpod; return true;
             case "rotberry": kind = PlantKind.Rotberry; return true;
             case "firebloom": kind = PlantKind.Firebloom; return true;
@@ -127,7 +131,7 @@ public static class PlantCatalog
     };
 
     public static IEnumerable<PlantKind> SeedPlants =>
-        Enum.GetValues<PlantKind>().Where(k => k is not (PlantKind.Dewcatcher or PlantKind.Seedpod));
+        Enum.GetValues<PlantKind>().Where(k => k is not (PlantKind.Dewcatcher or PlantKind.Seedpod or PlantKind.BlandfruitBush));
 
     private static readonly Dictionary<string, PlantKind> BySeed =
         SeedPlants.ToDictionary(ToSeedDefinitionId, StringComparer.Ordinal);

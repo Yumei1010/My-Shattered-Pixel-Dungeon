@@ -21,7 +21,8 @@ public enum TrapKind
     PoisonDart = 1,
     Ooze = 2,
     Burning = 3,
-    Alarm = 4
+    Alarm = 4,
+    Chilling, Shocking, Toxic, Confusion, Flock, Summoning, Teleportation, Gateway, Gripping, Rockfall, Explosive, ToxicVent
 }
 
 public enum TrapColor
@@ -61,7 +62,8 @@ public sealed record TrapDefinition(
 public readonly record struct TrapSpawnSpec(
     TrapKind Kind,
     int Cell,
-    bool Visible);
+    bool Visible,
+    bool Active = true);
 
 public sealed class TrapRuntimeState
 {
@@ -90,6 +92,18 @@ public static class TrapCatalog
         [TrapKind.Burning] = new(
             TrapKind.Burning, "burning", "火焰陷阱", "在周围 3×3 范围内引燃烈火，使目标陷入 8 回合燃烧（踩水可熄灭）。",
             TrapColor.Orange, TrapShape.Dots, CanBeHidden: true, AvoidsClosedSpaces: false),
+        [TrapKind.Chilling] = new(TrapKind.Chilling, "chilling", "寒霜陷阱", "寒霜陷阱", TrapColor.White, TrapShape.Dots, true, false),
+        [TrapKind.Shocking] = new(TrapKind.Shocking, "shocking", "电击陷阱", "电击陷阱", TrapColor.Yellow, TrapShape.Dots, true, false),
+        [TrapKind.Toxic] = new(TrapKind.Toxic, "toxic", "毒气陷阱", "毒气陷阱", TrapColor.Green, TrapShape.Grill, true, false),
+        [TrapKind.Confusion] = new(TrapKind.Confusion, "confusion", "混乱陷阱", "混乱陷阱", TrapColor.Teal, TrapShape.Grill, true, false),
+        [TrapKind.Flock] = new(TrapKind.Flock, "flock", "羊群陷阱", "羊群陷阱", TrapColor.White, TrapShape.Waves, true, false),
+        [TrapKind.Summoning] = new(TrapKind.Summoning, "summoning", "召唤陷阱", "召唤陷阱", TrapColor.Teal, TrapShape.Waves, true, false),
+        [TrapKind.Teleportation] = new(TrapKind.Teleportation, "teleportation", "传送陷阱", "传送陷阱", TrapColor.Teal, TrapShape.Dots, true, false),
+        [TrapKind.Gateway] = new(TrapKind.Gateway, "gateway", "扭曲陷阱", "扭曲陷阱", TrapColor.Teal, TrapShape.Crosshair, true, true),
+        [TrapKind.Gripping] = new(TrapKind.Gripping, "gripping", "捕兽陷阱", "捕兽陷阱", TrapColor.Grey, TrapShape.Dots, true, true),
+        [TrapKind.Rockfall] = new(TrapKind.Rockfall, "rockfall", "落石陷阱", "落石陷阱", TrapColor.Grey, TrapShape.Diamond, true, false),
+        [TrapKind.ToxicVent] = new(TrapKind.ToxicVent, "toxic_vent", "毒气喷口", "已经停止喷出毒气的地板喷口。", TrapColor.Grey, TrapShape.Diamond, true, false),
+        [TrapKind.Explosive] = new(TrapKind.Explosive, "explosive", "爆炸陷阱", "爆炸陷阱", TrapColor.Orange, TrapShape.Diamond, true, false),
         [TrapKind.Alarm] = new(
             TrapKind.Alarm, "alarm", "警报陷阱", "发出刺耳警报，惊醒并吸引全层怪物向陷阱位置集结！",
             TrapColor.Red, TrapShape.Dots, CanBeHidden: true, AvoidsClosedSpaces: false)

@@ -17,9 +17,14 @@ public sealed partial class SewerPainter
         var maze = room.Kind == DungeonRoomKind.MazeTunnel
             ? MazeGenerator.GenerateConnection(room, doors, _random)
             : MazeGenerator.Generate(room, doors, _random);
-        for (int x = 1; x < room.Width - 1; x++)
-        for (int y = 1; y < room.Height - 1; y++)
-            Set(new(room.Left + x, room.Top + y), maze[x, y] ? Wall : Empty);
+        int inset = room.Kind == DungeonRoomKind.MazeTunnel ? 0 : 1;
+        for (int x = inset; x < room.Width - inset; x++)
+        for (int y = inset; y < room.Height - inset; y++)
+        {
+            if (maze[x, y]) Set(new(room.Left + x, room.Top + y), Wall);
+            else if (x > 0 && y > 0 && x < room.Width - 1 && y < room.Height - 1)
+                Set(new(room.Left + x, room.Top + y), Empty);
+        }
         return maze;
     }
 
@@ -40,8 +45,15 @@ public sealed partial class SewerPainter
             int j = _random.NextInt(i + 1);
             (categories[i], categories[j]) = (categories[j], categories[i]);
         }
-        var first = Roll(categories[0]);
-        var second = Roll(categories[1]);
+        GroundItemSpec? Draw(VaultCategory category) => _options.Loot?.Roll(category switch
+        {
+            VaultCategory.Wand => items.ItemCategory.Wand, VaultCategory.Ring => items.ItemCategory.Ring,
+            _ => items.ItemCategory.Artifact
+        });
+        var prize1 = Draw(categories[0]);
+        var prize2 = Draw(categories[1]);
+        var first = prize1 == null ? Roll(categories[0]) : new(categories[0], prize1.Value.Level, prize1.Value.Cursed, false);
+        var second = prize2 == null ? Roll(categories[1]) : new(categories[1], prize2.Value.Level, prize2.Value.Cursed, false);
         ReadOnlySpan<GridPoint> offsets = [new(-1, -1), new(0, -1), new(1, -1), new(1, 0),
             new(1, 1), new(0, 1), new(-1, 1), new(-1, 0)];
         bool NearDoor(GridPoint p) => Math.Abs(p.X - door.X) <= 1 && Math.Abs(p.Y - door.Y) <= 1;
@@ -54,8 +66,8 @@ public sealed partial class SewerPainter
         } while (NearDoor(a) || NearDoor(b));
         Set(a, Pedestal);
         Set(b, Pedestal);
-        Reserve(a, C.CrystalChest, vault: first);
-        Reserve(b, C.CrystalChest, vault: second with { Mimic = _random.NextFloat() < .1f * (1 + .5f * _options.Trinkets.Skull) * (1 + .5f * _options.Trinkets.Tooth) });
+        Reserve(a, C.CrystalChest, vault: first, prize: prize1);
+        Reserve(b, C.CrystalChest, vault: second with { Mimic = _random.NextFloat() < .1f * (1 + .5f * _options.Trinkets.Skull) * (1 + .5f * _options.Trinkets.Tooth) }, prize: prize2);
     }
 
     private void PaintSideRoom(DungeonRoom r, GridPoint door)
@@ -63,6 +75,7 @@ public sealed partial class SewerPainter
         var style = Style(r.Id);
         var parent = _layout.Connections(r.Id).Single();
         var key = Key(parent, r.Id);
+        int start = _bonuses.Count;
         var gate = style switch
         {
             _ when r.Kind == DungeonRoomKind.Secret => PassageKind.SecretDoor,
@@ -70,12 +83,13 @@ public sealed partial class SewerPainter
                 or S.Library or S.MagicWell or S.Runestone or S.Statue or S.Treasury => PassageKind.LockedDoor,
             S.Pit => PassageKind.CrystalDoor,
             S.Storage => PassageKind.Barricade,
-            S.Sacrifice => PassageKind.Empty,
+            S.Sacrifice => _options.Loot == null ? PassageKind.Empty
+                : IsConnector(_rooms[parent]) ? PassageKind.Tunnel : PassageKind.Door,
             _ => PassageKind.Door
         };
         _passages[key] = _passages[key] with { Kind = gate };
-        if (gate == PassageKind.LockedDoor && style != S.CrystalVault) _bonuses.Add(B.IronKey);
-        if (gate == PassageKind.CrystalDoor) _bonuses.Add(B.CrystalKey);
+        if (gate == PassageKind.LockedDoor && style != S.CrystalVault && (style != S.CrystalChoice || _options.Loot == null)) _bonuses.Add(B.IronKey);
+        if (gate == PassageKind.CrystalDoor && _options.Loot == null) _bonuses.Add(B.CrystalKey);
         if (gate == PassageKind.Barricade) _bonuses.Add(B.PotionLiquidFlame);
 
         Inset(r, 0, Wall);
@@ -91,6 +105,7 @@ public sealed partial class SewerPainter
             Reserve(p, kind);
         }
 
+        if (_options.Loot is not { } loot || !PaintRewardRoom(loot, style, r, axis))
         switch (style)
         {
             case S.WeakFloor:
@@ -196,12 +211,11 @@ public sealed partial class SewerPainter
             case S.SecretMaze:
                 var maze = PaintMaze(r, [door]);
                 var target = MazeGenerator.FarthestCell(maze, new(door.X - r.Left, door.Y - r.Top));
-                Reserve(new(target.X + r.Left, target.Y + r.Top), C.Chest);
+                Reserve(new(target.X + r.Left, target.Y + r.Top), C.Chest, prize: _options.Loot?.Guarded(true));
                 break;
             case S.SecretChestChasm:
                 Inset(r, 1, Chasm);
-                foreach (var x in new[] { r.Left, r.Right })
-                foreach (var y in new[] { r.Top, r.Bottom })
+                foreach (var (x, y) in new[] { (r.Left, r.Top), (r.Right, r.Top), (r.Right, r.Bottom), (r.Left, r.Bottom) })
                 {
                     int dx = x == r.Left ? 1 : -1, dy = y == r.Top ? 1 : -1;
                     var keyPoint = new GridPoint(x + dx, y + dy);
@@ -209,7 +223,7 @@ public sealed partial class SewerPainter
                     Set(keyPoint, EmptySp);
                     Set(chest, EmptySp);
                     Reserve(keyPoint, C.GoldenKey);
-                    Reserve(chest, C.LockedChest);
+                    Reserve(chest, C.LockedChest, prize: _options.Loot?.DefaultDrop());
                 }
                 _bonuses.Add(B.PotionLevitation);
                 break;
@@ -233,15 +247,28 @@ public sealed partial class SewerPainter
                     Line(axis.At(i, 1), axis.At(i, axis.Span - 2),
                         style == S.SecretRunestone && i == divide ? Bookshelf : EmptySp);
                 _bonuses.Add(style == S.MagicalFire ? B.PotionFrost : B.PotionLiquidFlame);
-                if (style == S.SecretRunestone) Reserve(entry, C.Scroll);
-                Reserve(far, C.SkeletonHeap);
+                if (_options.Loot is { } stoneDeck && style == S.SecretRunestone)
+                {
+                    for (int i = 0; i < 2; i++)
+                    {
+                        var p = SampleFree(r, 1, p => _map[Cell(p)] == Empty && !_content.Any(c => c.Cell == Cell(p)));
+                        Reserve(p, C.LooseItem, prize: stoneDeck.DefaultStone());
+                    }
+                    Reserve(SampleFree(r, 1, p => _map[Cell(p)] == EmptySp), C.LooseItem,
+                        prize: SewerLoot.Item(items.ItemDefinitionId.StoneOfEnchantment));
+                }
+                else
+                {
+                    if (style == S.SecretRunestone) Reserve(entry, C.Scroll);
+                    Reserve(far, C.SkeletonHeap);
+                }
                 break;
             case S.SecretSummoning:
                 float reveal = 0;
                 for (int y = r.InnerTop; y <= r.InnerBottom; y++)
                 for (int x = r.InnerLeft; x <= r.InnerRight; x++)
                     AddTrap(Cell(new(x, y)), SewerTrapType.Summoning, RevealNext(ref reveal));
-                Reserve(PickCenter(r), C.SkeletonHeap);
+                Reserve(PickCenter(r), C.SkeletonHeap, prize: _options.Loot?.Draw());
                 break;
             case S.ToxicGas:
                 Inset(r, 1, Empty);
@@ -268,7 +295,9 @@ public sealed partial class SewerPainter
                     Line(axis.At(axis.Depth - 2, 1), axis.At(axis.Depth - 2, axis.Span - 2), Empty);
                 }
                 Set(far, _random.NextInt(3) == 0 ? Empty : Pedestal);
-                Reserve(far, C.Chest);
+                GroundItemSpec? trapsPrize = _options.Loot is not { } trapDeck ? null :
+                    (_random.NextInt(3) != 0 ? trapDeck.Take() : null) ?? trapDeck.Guarded(false);
+                Reserve(far, C.Chest, prize: trapsPrize);
                 _bonuses.Add(B.PotionLevitation);
                 break;
             case S.Runestone:
@@ -284,5 +313,8 @@ public sealed partial class SewerPainter
             default:
                 throw new NotSupportedException($"No sewer side-room painter for {style}.");
         }
+        if (_options.Loot is { } deck)
+            for (int i = start; i < _bonuses.Count; i++)
+                deck.Pending.Add(SewerFloorGenerator.Bonus(_bonuses[i]));
     }
 }

@@ -16,7 +16,10 @@ public enum SewerEnemy
     Albino, GnollExile, HermitCrab, CausticSlime, Bandit
 }
 
-public readonly record struct EnemyPlacement(SewerEnemy Kind, int Cell);
+public readonly record struct EnemyPlacement(SewerEnemy Kind, int Cell)
+{
+    public bool ThiefArtifact { get; init; }
+}
 public readonly record struct PrizeRequest(int Depth, int Cell, string Source, VaultPrize? Vault = null);
 public sealed record PrizeResponse(PrizeRequest Request, string DefinitionId, int Quantity = 1);
 
@@ -176,13 +179,17 @@ public static partial class SewerFloorGenerator
         !(room.Spec.Style == SewerRoomStyle.Aquarium && terrain == TerrainType.Water) &&
         !(room.Spec.Style == SewerRoomStyle.WaterBridge && terrain is TerrainType.Water or TerrainType.EmptySp);
 
+    private static bool OutsideBridge(PaintedRoom room, int cell, int width) =>
+        room.BridgeSpace is not { } bridge || !bridge.ContainsInterior(cell % width, cell / width);
+
     private static bool PlaceBatch(PaintedSewerFloor floor, SewerPaintOptions options, IRandomStream rng,
         TerrainFlags[] flags, HashSet<int> blocked, List<EnemyPlacement> result)
     {
         int depth = options.Depth;
         int count = depth == 1 ? 8 : 3 + depth + rng.NextInt(3);
         if (options.Feeling == SewerFeeling.Large && depth > 1) count = (int)Math.Ceiling(count * 1.33);
-        var rooms = floor.Rooms.Where(Standard).SelectMany(r => Enumerable.Repeat(r,
+        IEnumerable<PaintedRoom> order = options.Loot == null ? floor.Rooms : floor.Base.PaintOrder.Select(id => floor.Rooms[id]);
+        var rooms = order.Where(Standard).SelectMany(r => Enumerable.Repeat(r,
             r.Bounds.Kind == DungeonRoomKind.Entrance ? 1 : 1 + (int)r.Spec.Category)).ToList();
         ShufflePlacement(rooms, rng);
         var map = floor.Base;
@@ -197,14 +204,14 @@ public static partial class SewerFloorGenerator
             walk[cell] |= flags[cell].HasFlag(TerrainFlags.Passable);
         }
         var distance = new GridPathfinder().BuildDistanceMap(size, map.EntranceCell, walk, 8);
-        var batch = new List<SewerEnemy>();
+        var batch = new List<(SewerEnemy Kind, bool Artifact)>();
         while (batch.Count < count)
         {
             foreach (var kind in Rotation(depth, rng, options.Trinkets.Skull))
             {
-                if (kind is SewerEnemy.Thief or SewerEnemy.Bandit) rng.NextInt(2);
+                bool artifact = kind is SewerEnemy.Thief or SewerEnemy.Bandit && rng.NextInt(2) == 1;
                 rng.NextInt(6); // 无冠军挑战仍抽取
-                batch.Add(kind);
+                batch.Add((kind, artifact));
                 if (batch.Count == count) break;
             }
         }
@@ -214,8 +221,9 @@ public static partial class SewerFloorGenerator
             {
                 int cell = PickCell(room.Bounds, size, rng);
                 if (i == 30 || visible[cell] || distance[cell] <= 8 || cell == map.ExitCell ||
-                    !AllowsActor(room, floor.Terrain[cell], flags[cell]) || !blocked.Add(cell)) continue;
-                result.Add(new(batch[result.Count], cell));
+                    !OutsideBridge(room, cell, size.Width) || !AllowsActor(room, floor.Terrain[cell], flags[cell]) || !blocked.Add(cell)) continue;
+                var enemy = batch[result.Count];
+                result.Add(new(enemy.Kind, cell) { ThiefArtifact = enemy.Artifact });
                 return true;
             }
             return false;

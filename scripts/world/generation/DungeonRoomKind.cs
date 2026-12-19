@@ -35,7 +35,7 @@ public enum MobKind
     MirrorImage = 11,
     Sheep = 12,
     Bee = 13,
-    EarthGuardian, Ward, Lotus, GoldenMimic, GhostHero, NewbornFireElemental
+    EarthGuardian, Ward, Lotus, GoldenMimic, GhostHero, NewbornFireElemental, Slime, Thief, SadGhost, Sentry
 }
 
 public enum GroundItemKind

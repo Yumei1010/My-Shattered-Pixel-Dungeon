@@ -53,6 +53,8 @@ public sealed class EquipmentGenerator
         private readonly JavaRandomStream _random = new(seed);
         private readonly int[] _remaining = new int[pool.Length];
 
+        public int Draws { get; private set; }
+
         public string Draw(IRandomStream? defaults)
         {
             if (defaults != null)
@@ -60,19 +62,33 @@ public sealed class EquipmentGenerator
             if (_remaining.Sum() == 0) Array.Fill(_remaining, copies);
             int index = Choose(_remaining, _random);
             _random.NextInt();
+            Draws++;
             _remaining[index]--;
             return pool[index];
         }
     }
 
+    internal IEnumerable<int> Counts => _weapons.Concat(_missiles).Select(d => d.Draws);
+
+    internal void Resume(ReadOnlySpan<int> counts)
+    {
+        int index = 0;
+        foreach (var deck in _weapons.Concat(_missiles))
+        {
+            int draws = counts[index++];
+            for (int n = 0; n < draws; n++) deck.Draw(null);
+        }
+    }
+
     internal int ParchmentRank { get; set; }
+    internal bool FirstDeck { get; }
     private readonly TierDeck[] _weapons;
     private readonly TierDeck[] _missiles;
 
     // 调用者已完成 Dungeon.init 的标签与房间池初始化。只消费到最后一个装备类别。
     public EquipmentGenerator(IRandomStream initialization)
     {
-        initialization.NextInt(2);
+        FirstDeck = initialization.NextInt(2) == 0;
         initialization.NextLong(); // TRINKET
         _weapons = Weapons.Select(pool => new TierDeck(pool, 2, initialization.NextLong())).ToArray();
         _missiles = Missiles.Select(pool => new TierDeck(pool, 3, initialization.NextLong())).ToArray();
@@ -135,7 +151,7 @@ public sealed class EquipmentGenerator
             Level = armor.Cursed ? armor.Level : armor.Level + 1 };
     }
 
-    public EquipmentRoll GuardedPrize(int floorSet, IRandomStream rng)
+    public EquipmentRoll GuardedPrize(int floorSet, IRandomStream rng, bool useDefaults = true)
     {
         var category = rng.NextInt(5) switch
         {
@@ -143,7 +159,7 @@ public sealed class EquipmentGenerator
             2 => ItemCategory.MissileWeapon,
             _ => ItemCategory.Armor
         };
-        var prize = Roll(category, floorSet + 1, rng, useDefaults: true);
+        var prize = Roll(category, floorSet + 1, rng, useDefaults);
         if (prize.Cursed) prize = prize with { Cursed = false, Glyph = null, Modifier = null };
         return prize with { CursedKnown = true, Level = prize.Level + (rng.NextInt(3) == 0 ? 1 : 0) };
     }

@@ -16,8 +16,14 @@ public sealed partial class SewerPainter
         foreach (int id in _order)
         {
             var room = _rooms[id];
-            if (room.Kind is DungeonRoomKind.Special or DungeonRoomKind.Secret or DungeonRoomKind.MazeTunnel) continue;
             var style = Style(id);
+            if (room.Kind is DungeonRoomKind.Special or DungeonRoomKind.Secret or DungeonRoomKind.MazeTunnel)
+            {
+                if (_options.Loot == null || style is SewerRoomStyle.CrystalPath or SewerRoomStyle.RatKing) continue;
+                if (layer == Trap && style is SewerRoomStyle.Pit or SewerRoomStyle.ToxicGas or SewerRoomStyle.SecretHoard) continue;
+                if (layer == Grass && style is SewerRoomStyle.Pit or SewerRoomStyle.MagicalFire) continue;
+                if (layer != Trap && style == SewerRoomStyle.SecretRunestone) continue;
+            }
             if (layer == Water && style is SewerRoomStyle.WaterBridge or SewerRoomStyle.SewerPipe
                 or SewerRoomStyle.DiamondGoo or SewerRoomStyle.WalledGoo or SewerRoomStyle.RatKing) continue;
             if (layer == Grass && style == SewerRoomStyle.RatKing) continue;

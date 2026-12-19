@@ -22,7 +22,7 @@ public enum RoomContentKind
     LockedChest, CrystalChest, SkeletonHeap, WellHealth, WellAwareness, AnimatedStatue,
     WeaponOrArmor, MissileItem, FoodItem, GoldPile, GoldenKey, CrystalKey,
     AlchemyPot, SacrificeAltar, SentryTurret, DistantWell, SungrassPlant, StarflowerPlant, SeedPod, DewCatcher, BlandfruitBush,
-    PhantomPiranha
+    PhantomPiranha, LooseItem, Bee
 }
 
 public enum FloorBonusSpawnKind
@@ -42,7 +42,7 @@ public enum VaultCategory { Wand, Ring, Artifact }
 public readonly record struct VaultPrize(VaultCategory Category, int Level, bool Cursed, bool Mimic);
 
 public readonly record struct RoomContent(int Cell, RoomContentKind Kind, int Amount = 0,
-    VaultPrize? Vault = null, plants.PlantKind? Seed = null);
+    VaultPrize? Vault = null, plants.PlantKind? Seed = null, GroundItemSpec? Prize = null, GroundItemSpec? Extra = null);
 
 public enum PaintStage { Room, Passages, Water, Grass, Traps, Decoration }
 
@@ -56,6 +56,8 @@ public sealed record SewerPaintOptions(
     Action<PaintStage, ReadOnlySpan<TerrainType>>? ObserveStage = null,
     FloorTrinkets Trinkets = default)
 {
+    internal SewerLoot? Loot { get; init; }
+
     internal void Validate(bool allowBossDepth = false)
     {
         var maxDepth = allowBossDepth ? 5 : 4;
@@ -70,7 +72,7 @@ public sealed record SewerPaintOptions(
     }
 }
 
-public readonly record struct PaintedRoom(DungeonRoom Bounds, SewerRoomSpec Spec);
+public readonly record struct PaintedRoom(DungeonRoom Bounds, SewerRoomSpec Spec, DungeonRoom? BridgeSpace = null);
 
 public sealed record PaintedSewerFloor(
     SewerBaseMap Base,
