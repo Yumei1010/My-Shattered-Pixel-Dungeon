@@ -4,6 +4,8 @@
 
 2026-12-19 · dev@8f0c6e6 · [FAST-003](../work-packages/phases/p4.md#fast-003) Ready，Codex 领取 V 与自测。前置 P4-04 已通过，eb864c5 以来仅文档，接手工作区干净。工具限 tools/verify/fast_003、tests/godot 与相关文档，产品冻结。A 核对种子 295 连续与重启、51 任务、11 返层、坠落与死亡重开。B 从已提交源码隔离导出 Godot 4.7.2 .NET Windows Release，核对开发入口缺席、存档与逐步结果。Codex 参与过上游产品，独立复核待安排。
 
+用户授权本次由 Codex 单人验收并记录同一人复验。V 另含 tests/managed/persistence/SewerCheckpointTests.cs，沿用真实保存命令输出对照摘要，增加自然拾取药剂后坠落的业务回放。未授权产品改动。
+
 ### 前次交接 · P4-04 R1
 
 2026-12-19 · dev · [P4-04 存档、换层与死亡](../work-packages/phases/p4.md#p4-04) [R1 Accepted](../acceptance/reports/P4-04.md)。用户授权 Codex 单人验收、直接修复和复验，无独立第二验收人。[交付 6ac48e4](submissions/P4-04.md)，初验 f43736c，反例 01077be、17eef03，产品 151593c、2552101，样本修正 397f94a，追加慢速断言并复验 eb864c5。无遗留未提交路径，未推送。

@@ -90,6 +90,54 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
         }
     }
 
+    // FAST-003 跨进程比较同种子的不同新局。保留版本、调度、随机栈和所有模拟数据。
+    private void WriteReference(long seed, int step, RunSaveDocument document)
+    {
+        var normalized = document with { SavedAtUtc = "", Run = document.Run! with { RunId = "" } };
+        string json = RunSaveCodec.Serialize(normalized).ReplaceLineEndings("\n");
+        var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json));
+        output.WriteLine($"FAST003 seed={seed} step={step} sha256={Convert.ToHexString(hash)}");
+    }
+
+    [Fact]
+    public async Task FAST003_WarriorDrinksFoundPotionAndFallsOnExpiry()
+    {
+        var dir = Directory.CreateTempSubdirectory("fall_route_");
+        try
+        {
+            await using var run = new Probe(new AtomicFileRunSaveStore(dir.FullName));
+            await run.Start(138);
+            var dungeon = run.Dungeon;
+            var hero = dungeon.Hero!;
+            const string walk = "21221221412";
+            WriteReference(138, 0, await run.Capture(false));
+            foreach (char key in walk)
+                await run.Act(HeroIntent.Step((key - '1') % 3 - 1, 1 - (key - '1') / 3));
+            Assert.Equal(625, hero.Cell);
+            var potion = Assert.IsType<ItemInstance>(
+                hero.Belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.PotionLevitation));
+            WriteReference(138, 11, await run.Capture(false));
+            await run.Act(HeroIntent.UseItem(potion.ItemId));
+            await run.Act(HeroIntent.Step(0, 1));
+            Assert.True(BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation));
+            Assert.Equal(647, hero.Cell);
+            Assert.Equal(TerrainType.Chasm, dungeon.CurrentFloor.Terrain[hero.Cell]);
+            WriteReference(138, 13, await run.Capture(false));
+            for (int step = 14; step <= 31; step++)
+            {
+                Assert.Equal(1, dungeon.CurrentDepth);
+                await run.Act(HeroIntent.Wait());
+            }
+            Assert.Equal((2, 31, 1037, 3), (dungeon.CurrentDepth, dungeon.TurnCount, hero.Cell, hero.Hp));
+            Assert.True(hero.IsAlive);
+            Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation));
+            Assert.True(BuffRules.HasBuff(hero.Buffs, BuffKind.Cripple));
+            Assert.True(BuffRules.HasBuff(hero.Buffs, BuffKind.Bleeding));
+            WriteReference(138, 31, await run.Capture(false));
+        }
+        finally { dir.Delete(true); }
+    }
+
     [Theory]
     [InlineData(11, "return", 104)]
     [InlineData(51, "ghost", 98)]
@@ -114,10 +162,16 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
             async Task Record(HeroIntent intent, bool save)
             {
                 await run.Act(intent);
-                trace.Add((intent, save, run.NextLong(), Fingerprint(await run.Capture(false), 0)));
+                var next = run.NextLong();
+                var document = await run.Capture(false);
+                trace.Add((intent, save, next, Fingerprint(document, 0)));
+                if (save || trace.Count == 1 || seed == 295 && trace.Count == 296)
+                    WriteReference(seed, trace.Count, document);
             }
 
-            var initial = Fingerprint(await run.Capture(true), 0);
+            var start = await run.Capture(true);
+            var initial = Fingerprint(start, 0);
+            WriteReference(seed, 0, start);
             if (seed == 11)
             {
                 await Record(HeroIntent.Wait(), false);
