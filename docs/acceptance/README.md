@@ -33,6 +33,7 @@
 | 素材 | [A-001](reports/A-001-5f08974.md)、[A-002](reports/A-002-d0f8cfd.md) |
 | 单局共享基础 | [Accepted · 81083e3](reports/M1-01-81083e3.md)；[首轮返工](reports/M1-01-88a88cd.md)、[R1 返工](reports/M1-01-f5de233.md) |
 | 原版参考数据 | [Accepted · 7e00113](reports/R-001-7e00113.md)；[首轮返工](reports/R-001-4652453.md) |
+| 第五层战斗与出口 | [P4-03 · Accepted（R1，单人验收）](reports/P4-03.md) |
 | 任务与特殊房交互 | [P4-02 · Accepted（R1，单人验收）](reports/P4-02.md) |
 | 一区生物与探索 | [P4-01 · Accepted（R1，单人验收）](reports/P4-01.md) |
 | 正式生成与整局随机续流 | [P3-10 · Accepted（R1，单人验收）](reports/P3-10.md) |
