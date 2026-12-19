@@ -56,17 +56,15 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
             result.DiagnosticMessage));
     }
 
-    public async Task DeleteSaveSlotAsync(RequestId requestId, string slotId = SaveFormatConstants.DefaultSlotId, CancellationToken cancellationToken = default)
-    {
-        if (!requestId.IsValid)
-            throw new ArgumentException("A valid RequestId is required.", nameof(requestId));
-
-        var deleted = await _store.DeleteSlotAsync(slotId, cancellationToken).ConfigureAwait(false);
-        this.SendEvent(new SaveSlotSummaryReadyEvent(
-            requestId, slotId, HasSave: false,
-            deleted ? SaveErrorCode.NotFound : SaveErrorCode.IoFailure, Summary: null,
-            DiagnosticMessage: deleted ? $"Save slot '{slotId}' cleared." : $"Failed to clear save slot '{slotId}'."));
-    }
+    public Task DeleteSaveSlotAsync(RequestId requestId, string slotId = SaveFormatConstants.DefaultSlotId,
+        CancellationToken cancellationToken = default) =>
+        RequireSession().ExecuteSlotDeletionAsync(requestId,
+            () => _store.DeleteSlotAsync(slotId, cancellationToken),
+            deleted => this.SendEvent(new SaveSlotSummaryReadyEvent(
+                requestId, slotId, HasSave: false,
+                deleted ? SaveErrorCode.NotFound : SaveErrorCode.IoFailure, Summary: null,
+                DiagnosticMessage: deleted ? $"Save slot '{slotId}' cleared." : $"Failed to clear save slot '{slotId}'.")),
+            cancellationToken);
 
     public async Task SaveActiveRunAsync(
         RunRequestContext context,

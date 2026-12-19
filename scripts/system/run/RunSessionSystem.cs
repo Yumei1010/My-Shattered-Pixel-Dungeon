@@ -51,6 +51,20 @@ public sealed partial class RunSessionSystem : AbstractSystem
         }, CancellationToken.None, _ => this.SendEvent(projection!));
     }
 
+    // 标题页也能删档，无需活动 RunId。与换层自动保存、结束本局共用串行门。
+    internal Task ExecuteSlotDeletionAsync(RequestId requestId, Func<Task<bool>> delete,
+        Action<bool> publish, CancellationToken cancellationToken)
+    {
+        RequireValidRequestId(requestId);
+        return ExecuteRootOperationAsync(requestId, "DeleteSaveSlot", null, async scope =>
+        {
+            scope.EnterStage("delete_save_slot");
+            return RootExecutionResult.FromOutcome(await delete().ConfigureAwait(false)
+                ? RunOperationOutcome.Accepted(stateChanged: false)
+                : RunOperationOutcome.Rejected(RunReasonCodes.PersistenceFailed, "Failed to clear save slot."));
+        }, cancellationToken, result => publish(result.Status == RunRequestStatus.Accepted));
+    }
+
     public Task RequestSnapshotAsync(RequestId requestId, CancellationToken cancellationToken = default)
     {
         RequireValidRequestId(requestId);
