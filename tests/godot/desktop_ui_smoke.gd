@@ -706,6 +706,17 @@ func _verify_sewer_restart(page: Node, folder: String) -> Node:
 		_fail("P4-04 defeat left an active save or backup")
 		return null
 	print("P4-04 defeat turn=", page.get("LiveTurnCount"))
+	await _sewer_key(KEY_ESCAPE)
+	await _wait_frames(3)
+	if page.find_child("RestartRunButton", true, false) != null:
+		_fail("P5-01 could not dismiss defeat")
+		return null
+	await _sewer_key(KEY_ESCAPE)
+	await _wait_frames(3)
+	restart = _find_button(page, "RestartRunButton")
+	if restart == null or not page.find_child("GameOverTitleButton", true, false):
+		_fail("P5-01 could not reopen defeat")
+		return null
 	restart.emit_signal("pressed")
 	var select := await _wait_for_scene_name("HeroSelectPage", 300)
 	if select == null:
