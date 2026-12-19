@@ -537,8 +537,23 @@ func _music_focus_counts() -> Vector2i:
 func _check_bow_aim(page: Node) -> bool:
 	var turn := int(page.get("LiveTurnCount"))
 	var slot := _find_button(page, "QuickSlotButton_1")
-	var bag := _find_button(page, "Items0")
-	if not slot or not bag:
+	if not slot or not _assert_eq("bow initial binding", page.call("LiveQuickSlotDefinitionAt", 0), "spirit_bow"):
+		return false
+	# Match the actual bow icon. The starting pouch also occupies a backpack slot.
+	var bow := slot.get_node("Glyph").texture as AtlasTexture
+	var bag: Button
+	for button in page.find_children("Items*", "Button", true, false):
+		var glyph := button.get_node_or_null("Glyph") as TextureRect
+		if glyph == null or button.disabled:
+			continue
+		var icon := glyph.texture as AtlasTexture
+		if bow and icon and icon.atlas == bow.atlas and icon.region == bow.region:
+			if bag:
+				_fail("Multiple backpack slots match the bound bow.")
+				return false
+			bag = button
+	if not bag:
+		_fail("Bound bow is missing from the backpack.")
 		return false
 	var cell := int(page.get("LiveHeroCell"))
 	slot.emit_signal("pressed")
