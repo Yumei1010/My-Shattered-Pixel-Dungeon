@@ -393,10 +393,29 @@ public sealed class MobState
         get => Kind is MobKind.MirrorImage or MobKind.GhostHero or MobKind.Sheep or MobKind.Ward or MobKind.Lotus or MobKind.EarthGuardian || _isPassiveNpc;
         set => _isPassiveNpc = value;
     }
-    public MobAiState AiState { get; set; } = MobAiState.Sleeping;
-    // null 表示失去目标，-1 表示碎罐在英雄手中。
+    public MobAiState AiState
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value != MobAiState.Passive) ExileAlerted = false;
+        }
+    } = MobAiState.Sleeping;
+    public bool ExileAlerted { get; internal set; }
+
+    internal void AlertToHero(int cell)
+    {
+        if (AiState is MobAiState.Fleeing or MobAiState.Hunting) return;
+        TargetCell = cell;
+        if (AiState == MobAiState.Passive) ExileAlerted = true;
+        else AiState = MobAiState.Hunting;
+    }
+
     public int? DustAttacks { get; set; }
+    // PotCell 为 -1 表示英雄持罐。被盗时仅 PotHolder 有值，失去目标时两者均为空。
     public int? PotCell { get; set; }
+    public ActorId? PotHolder { get; internal set; }
     public WandSummon? Summon { get; internal set; }
     public bool StationarySummon => Kind is MobKind.Ward or MobKind.Lotus;
     public int TargetCell { get; set; } = -1;

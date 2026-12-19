@@ -381,6 +381,8 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         ActorId = m.ActorId.Value,
                         DustAttacks = m.DustAttacks,
                         PotCell = m.PotCell,
+                        PotHolderId = m.PotHolder?.Value,
+                        ExileAlerted = m.ExileAlerted,
                         Summon = m.Summon,
                         KindId = RunSaveCodec.ToMobKindId(m.Kind),
                         NameZh = m.NameZh,

@@ -131,8 +131,11 @@ public sealed partial class DungeonGameplaySystem
                     }
                 }
                 BuffRules.RemoveBuff(enemy.Buffs, BuffKind.Illuminated);
-                enemy.AiState = MobAiState.Hunting;
-                enemy.TargetCell = image.Cell;
+                if (enemy.AiState != MobAiState.Fleeing)
+                {
+                    enemy.AiState = MobAiState.Hunting;
+                    enemy.TargetCell = image.Cell;
+                }
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, image.Cell, enemy.Cell,
                     dealt, $"{image.NameZh} -{dealt}"));
                 if (!enemy.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, enemy, actors, rng, feedback);

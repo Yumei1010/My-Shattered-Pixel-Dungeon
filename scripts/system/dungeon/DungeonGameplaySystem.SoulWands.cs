@@ -106,6 +106,11 @@ public sealed partial class DungeonGameplaySystem
         }
         if (mob.IsHiddenMimic) RevealHiddenMimic(runId, dungeon, floor, hero, mob, feedback);
         mob.IsPassiveNpc = false;
+        if (mob.Kind == MobKind.Bee)
+        {
+            mob.PotCell = null;
+            mob.PotHolder = null;
+        }
         mob.Hp = mob.MaxHp;
         mob.Buffs.RemoveAll(b => BuffRules.Negative(b.Kind) || b.Kind is BuffKind.Drowsy or BuffKind.MagicalSleep);
         BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Corruption, 100);

@@ -111,6 +111,7 @@ public sealed partial class DungeonGameplaySystem
                     {
                         recipient.ExpReward = 0;
                         recipient.PotCell = null;
+                        recipient.PotHolder = null;
                         BuffRules.ApplyDurationBuff(recipient.Buffs, BuffKind.Enthralled, 1);
                     }
                 }

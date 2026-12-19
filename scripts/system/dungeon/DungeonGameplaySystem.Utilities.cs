@@ -70,7 +70,19 @@ public sealed partial class DungeonGameplaySystem
             bee.PotCell = to;
     }
 
-    private static void ShatterHoney(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+    // 地面按格号、英雄按 -1 锚定。被盗后按 ActorId 跟随，避免移动或换层重建时误认同格角色。
+    private static void ReleaseStolenPot(FloorRuntimeState floor, MobState holder, int? cell)
+    {
+        if (holder.Kind != MobKind.Thief) return;
+        foreach (var bee in floor.Mobs.Values)
+        {
+            if (bee.PotHolder != holder.ActorId) continue;
+            bee.PotHolder = null;
+            bee.PotCell = cell;
+        }
+    }
+
+    private static MobState? ShatterHoney(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         ActorModel actors, SimulationModel simulation, ItemInstance pot, int cell, bool carried, IRandomStream rng)
     {
         int spawn = cell;
@@ -80,7 +92,7 @@ public sealed partial class DungeonGameplaySystem
             var open = new[] { cell - width, cell + 1, cell + width, cell - 1 }
                 .Where(n => floor.Size.IsInteriorCell(n) && n != hero.Cell && FindAliveMobAt(floor, n) == null
                     && (floor.GetCachedFlags()[n] & TerrainFlags.Solid) == 0).ToArray();
-            if (open.Length == 0) return;
+            if (open.Length == 0) return null;
             spawn = open[rng.NextInt(open.Length)];
         }
         var actor = actors.AllocateActorId(runId);
@@ -91,5 +103,6 @@ public sealed partial class DungeonGameplaySystem
         actors.RegisterActor(runId, actor, simulation.Now, 1f, ActorPriorities.Mob, dungeon.AllocateRegistrationOrder(runId));
         pot.DefinitionId = ShatteredPot;
         dungeon.AppendLog(runId, "蜂蜜罐碎裂了，一只金色蜜蜂飞了出来！");
+        return bee;
     }
 }

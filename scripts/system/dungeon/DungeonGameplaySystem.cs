@@ -1013,12 +1013,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             attackProc: damage => WarriorRules.Attack(hero, damage));
 
         if (!mob.IsAlive) return;
-        // 任何攻击都会惊醒沉睡怪物（若为 Boss 则立即锁定楼层）
-        if (mob.AiState is MobAiState.Sleeping or MobAiState.Passive or MobAiState.Wandering)
-        {
-            mob.AiState = MobAiState.Hunting;
-            mob.TargetCell = hero.Cell;
-        }
+        if (outcome.Hit) mob.AlertToHero(hero.Cell);
         if (mob.IsBoss)
             EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
 
@@ -1151,6 +1146,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     {
         if (mob.IsAlive || floor.Mobs.GetValueOrDefault(mob.ActorId) != mob ||
             !actors.RemoveActor(runId, mob.ActorId)) return;
+        mob.ExileAlerted = false;
+        mob.PotHolder = null;
         bool wasAlly = mob.IsHeroAlly;
         if (!wasAlly && floor.SacrificeRemaining > 0 && floor.SacrificePrize is { } prize &&
             floor.Size.ChebyshevDistance(prize.Cell, mob.Cell) <= 1)
@@ -1189,6 +1186,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId), ItemDefinitionId.Embers, 1, 0, true, false), mob.Cell);
         if (mob.Kind == MobKind.Thief)
         {
+            ReleaseStolenPot(floor, mob, mob.Cell);
             foreach (var stolen in mob.LootItems) PlaceLooseItem(floor, stolen, mob.Cell);
             mob.LootItems.Clear();
             if (mob.AiState == MobAiState.Fleeing) mob.AiState = MobAiState.Wandering;
@@ -2366,6 +2364,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return 1.0f;
         }
 
+        bool alerted = mob.ExileAlerted;
+        mob.ExileAlerted = false;
         // 冰冻或麻痹状态下的怪物本回合无法行动（等待状态自然衰减或受击破冰）
         if (BuffRules.IsParalyzed(mob.Buffs))
         {
@@ -2388,12 +2388,23 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             actors.RemoveActor(runId, mob.ActorId);
             if (mob.ExpReward >= 2 && hero.Level <= mob.MaxExpLevel)
                 EarnExperience(runId, dungeon, hero, mob.ExpReward / 2, feedback);
+            ReleaseStolenPot(floor, mob, null);
             mob.Hp = 0;
             floor.Mobs.Remove(mob.ActorId);
             dungeon.AppendLog(runId, $"_{mob.NameZh}_ 逃离了地牢。");
             return 1;
         }
-        if (mob.Kind == MobKind.Bee && mob.IsHeroAlly) mob.PotCell = null;
+        if (mob.Kind == MobKind.Bee && mob.IsHeroAlly)
+        {
+            mob.PotHolder = null;
+            mob.PotCell = null;
+        }
+        if (mob.PotHolder is { } holder && !BuffRules.HasBuff(mob.Buffs, BuffKind.Terror))
+        {
+            if (floor.Mobs.GetValueOrDefault(holder) is { IsAlive: true } thief)
+                return RunAllyTurn(runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback, thief);
+            mob.PotHolder = null;
+        }
         if (mob.PotCell is int anchor && anchor >= 0 && !BuffRules.HasBuff(mob.Buffs, BuffKind.Terror))
         {
             var rival = floor.Mobs.Values.Where(m => m != mob && m.IsAlive && !m.IsPassiveNpc && !m.IsHiddenMimic
@@ -2492,9 +2503,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         if (mob.AiState == MobAiState.Passive && mob.Buffs.Any(b => BuffRules.Negative(b.Kind)))
             mob.AiState = MobAiState.Wandering;
-        if (mob.AiState == MobAiState.Passive || mob.AiState == MobAiState.Wandering && canSeeHero
+        if (!alerted && (mob.AiState == MobAiState.Passive || mob.AiState == MobAiState.Wandering && canSeeHero
             && (sewer || hero.ActiveGlyphArmor?.Glyph?.Id == ArmorGlyphRules.Obfuscation)
-            && rng.NextFloat() >= ArmorGlyphEffects.DetectionChance(hero, distToHero, false))
+            && rng.NextFloat() >= ArmorGlyphEffects.DetectionChance(hero, distToHero, false)))
             canSeeHero = false;
 
         mob.SawHeroLastTurn = canSeeHero;
@@ -2720,6 +2731,20 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (mob.Kind == MobKind.Thief && mob.IsAlive && !mob.IsHeroAlly && mob.LootItems.Count == 0
             && SewerTheft.Take(hero.Belongings, rng, () => dungeon.AllocateItemId(runId)) is { } stolen)
         {
+            MobState? bee = stolen.DefinitionId switch
+            {
+                ItemDefinitionId.Honeypot => ShatterHoney(runId, dungeon, floor, hero, actors, simulation,
+                    stolen, mob.Cell, false, rng),
+                ItemDefinitionId.ShatteredPot => floor.Mobs.Values
+                    .Where(b => b.Kind == MobKind.Bee && b.IsAlive && !b.IsHeroAlly && b.PotCell == -1)
+                    .MinBy(b => b.ActorId.Value),
+                _ => null
+            };
+            if (bee != null)
+            {
+                bee.PotCell = null;
+                bee.PotHolder = mob.ActorId;
+            }
             mob.LootItems.Add(stolen);
             mob.AiState = MobAiState.Fleeing;
             mob.TargetCell = hero.Cell;

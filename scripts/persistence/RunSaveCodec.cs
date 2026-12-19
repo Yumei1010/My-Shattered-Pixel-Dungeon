@@ -815,7 +815,8 @@ public static partial class RunSaveCodec
                     lootItems.Add(lootItem!);
                 }
 
-                if (aiState == MobAiState.Passive && mobDto.Variant != MobVariant.GnollExile ||
+                if (mobDto.ExileAlerted && (aiState != MobAiState.Passive || mobDto.TargetCell < 0 || mobDto.Hp <= 0) ||
+                    aiState == MobAiState.Passive && mobDto.Variant != MobVariant.GnollExile ||
                     aiState == MobAiState.Fleeing && (mobKind != MobKind.Thief || lootItems.Count != 1) ||
                     mobKind == MobKind.Thief && (lootItems.Count > 1 || lootItems.Any(item =>
                         mobDto.Hp <= 0 || item.Quantity != 1 || !SewerTheft.CanSteal(item))))
@@ -827,6 +828,7 @@ public static partial class RunSaveCodec
                     ActorId = mobId,
                     DustAttacks = mobDto.DustAttacks,
                     PotCell = mobDto.PotCell,
+                    PotHolder = mobDto.PotHolderId is int holder ? new ActorId(holder) : null,
                     Theft = mobDto.Theft,
                     Detected = mobDto.Detected,
                     Summon = mobDto.Summon,
@@ -853,6 +855,7 @@ public static partial class RunSaveCodec
                     IsPrismatic = mobDto.IsPrismatic,
                     IsPassiveNpc = mobDto.IsPassiveNpc,
                     AiState = aiState,
+                    ExileAlerted = mobDto.ExileAlerted,
                     TargetCell = mobDto.TargetCell,
                     SawHeroLastTurn = mobDto.SawHeroLastTurn,
                     NextBuffTickTime = mobDto.NextBuffTickTime
@@ -896,6 +899,17 @@ public static partial class RunSaveCodec
                 }
                 mobRuntime.LootItems.AddRange(lootItems);
                 floorState.Mobs[mobId] = mobRuntime;
+            }
+
+            // 所有同层角色恢复后再校验，持罐者可以排在蜜蜂之后。
+            var guardedThieves = new HashSet<ActorId>();
+            foreach (var bee in floorState.Mobs.Values)
+            {
+                if (bee.PotHolder is not { } carrier) continue;
+                if (bee.Kind != MobKind.Bee || !bee.IsAlive || bee.IsHeroAlly || bee.PotCell != null || !guardedThieves.Add(carrier)
+                    || floorState.Mobs.GetValueOrDefault(carrier) is not { Kind: MobKind.Thief, IsAlive: true,
+                        LootItems: [{ DefinitionId: ItemDefinitionId.ShatteredPot }] })
+                    return FailValidation($"Invalid stolen honeypot holder on {floorId}.");
             }
 
             if (sewerBoss)

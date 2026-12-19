@@ -52,6 +52,7 @@ public sealed partial class DungeonGameplaySystem
                     mob.Cell = cell;
                     break;
                 }
+                ReleaseStolenPot(floor, mob, null);
                 mob.LootItems.Clear();
             }
             mob.AiState = MobAiState.Wandering;

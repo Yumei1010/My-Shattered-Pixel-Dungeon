@@ -407,11 +407,7 @@ public sealed partial class DungeonGameplaySystem
                     damage, rng, feedback),
             attackProc: OnMissileHit);
 
-        if (targetMob.AiState is MobAiState.Sleeping or MobAiState.Passive or MobAiState.Wandering)
-        {
-            targetMob.AiState = MobAiState.Hunting;
-            targetMob.TargetCell = hero.Cell;
-        }
+        if (outcome.Hit) targetMob.AlertToHero(hero.Cell);
         if (targetMob.IsBoss)
             EnsureBossFloorLocked(runId, dungeon, floor, targetMob, feedback);
 

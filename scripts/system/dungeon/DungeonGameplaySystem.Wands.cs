@@ -580,11 +580,7 @@ public sealed partial class DungeonGameplaySystem
             mob.TargetCell = hero.Cell;
             dungeon.AppendLog(runId, "_活体雕像_ 受到魔法攻击而苏醒了！");
         }
-        if (mob.AiState is MobAiState.Sleeping or MobAiState.Passive or MobAiState.Wandering)
-        {
-            mob.AiState = MobAiState.Hunting;
-            mob.TargetCell = hero.Cell;
-        }
+        mob.AlertToHero(hero.Cell);
         if (mob.IsBoss)
             EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
 

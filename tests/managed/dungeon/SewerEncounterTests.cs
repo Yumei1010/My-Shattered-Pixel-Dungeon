@@ -488,6 +488,10 @@ public sealed class SewerEncounterTests(ITestOutputHelper output) : EquipmentCom
         Assert.False(exile.SawHeroLastTurn);
         Assert.Equal(MobAiState.Passive, exile.AiState);
         Assert.Equal(Hero.Cell + 3, exile.Cell);
+        Floor.SetTerrain(Hero.Cell + 2, TerrainType.Empty);
+        await Turn(exile, HeroIntent.Wait());
+        Assert.False(exile.ExileAlerted);
+        Assert.Equal(MobAiState.Passive, exile.AiState);
     }
 
     [Fact]
@@ -542,20 +546,81 @@ public sealed class SewerEncounterTests(ITestOutputHelper output) : EquipmentCom
         Assert.Equal(pot, stolen.ItemId);
         Assert.Equal(ShatteredPot, stolen.DefinitionId);
         var bee = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Bee);
-        Assert.NotEqual(-1, bee.PotCell);
-        await Resume();
+        Assert.Null(bee.PotCell);
+        // 新生成的蜜蜂占据唯一退路。已有蜜蜂在更远处，窃贼能先退一格。
+        var expected = alreadyBroken ? MobAiState.Fleeing : MobAiState.Hunting;
+        Assert.Equal(expected, thief.AiState);
+        Assert.Equal(thief.ActorId, bee.PotHolder);
+        var root = (await SavedMob()).Root;
+        var saved = root["dungeon"]!["floors"]![0]!["mobs"]!.AsArray();
+        var guardDto = saved.Single(n => (string?)n!["kindId"] == "bee")!;
+        Assert.Equal(thief.ActorId.Value, (int)guardDto["potHolderId"]!);
+        guardDto["potHolderId"] = Hero.ActorId.Value;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(root.ToJsonString()).Success);
+        guardDto["potHolderId"] = thief.ActorId.Value;
+        guardDto["potCell"] = -1;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(root.ToJsonString()).Success);
         thief = Floor.Mobs[thief.ActorId];
         bee = Floor.Mobs[bee.ActorId];
         Assert.Equal(pot, Assert.Single(thief.LootItems).ItemId);
+        Assert.Equal(thief.ActorId, bee.PotHolder);
+        bee.AttackSkill = 10000;
+        // 只检查蜜蜂出手的影响，避免窃贼在单格走廊被堵住后自行转为反击。
+        bee.Cell = thief.Cell + 1;
+        Actors.UpdateTime(Run, thief.ActorId, Time + 1);
+        await Turn(thief, HeroIntent.Wait());
+        Assert.True(thief.Hp < thief.MaxHp);
+        Assert.Equal(expected, thief.AiState);
         thief.Cell = Hero.Cell + 1;
         bee.Cell = Hero.Cell + 4;
         thief.Hp = 1;
         Hero.EquippedWeapon!.Level = 10;
         await Turn(thief, HeroIntent.Step(1, 0));
         Assert.False(thief.IsAlive);
+        Assert.Null(bee.PotHolder);
         Assert.Equal(thief.Cell, bee.PotCell);
         Assert.Single(Floor.Items, i => i.ItemId == pot && i.DefinitionId == ShatteredPot);
         await Resume();
         Assert.Equal(thief.Cell, Floor.Mobs[bee.ActorId].PotCell);
+    }
+
+    [Fact]
+    public async Task P401_R1_ExileAlertSurvivesResumeUntilNextAction()
+    {
+        Corridor();
+        var exile = Spawn(MobKind.Gnoll, 2, MobVariant.GnollExile);
+        Actors.UpdateTime(Run, exile.ActorId, 1);
+        var stone = Bag.FindFirstInBackpackByDefinition(ThrowingStone)!;
+        await Turn(exile, HeroIntent.Throw(stone.ItemId, exile.Cell));
+        Assert.True(exile.ExileAlerted);
+        Assert.Equal(MobAiState.Passive, exile.AiState);
+        var doc = await SavedMob();
+        Assert.True((bool)doc["exileAlerted"]!);
+        doc["targetCell"] = -1;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(doc.Root.ToJsonString()).Success);
+        exile = Floor.Mobs[exile.ActorId];
+        Assert.True(exile.ExileAlerted);
+        await Turn(exile, HeroIntent.Wait());
+        Assert.Equal(MobAiState.Hunting, exile.AiState);
+        Assert.False(exile.ExileAlerted);
+        Assert.True(exile.SawHeroLastTurn);
+        Assert.Equal(Hero.Cell + 2, exile.Cell);
+    }
+
+    [Fact]
+    public async Task P401_R1_CorneredThiefKeepsUnbrokenPotWhenBeeCannotSpawn()
+    {
+        Corridor();
+        Floor.SetTerrain(Hero.Cell + 2, TerrainType.Wall);
+        OnlyItem(Honeypot, 0, 1);
+        var thief = Spawn(MobKind.Thief, 1);
+        thief.AiState = MobAiState.Hunting;
+        thief.AttackSkill = 10000;
+        await Turn(thief, HeroIntent.Wait());
+        Assert.Equal(Honeypot, Assert.Single(thief.LootItems).DefinitionId);
+        Assert.Equal(MobAiState.Hunting, thief.AiState);
+        Assert.Single(Floor.Mobs);
+        await Resume();
+        Assert.Equal(Honeypot, Assert.Single(Floor.Mobs[thief.ActorId].LootItems).DefinitionId);
     }
 }
