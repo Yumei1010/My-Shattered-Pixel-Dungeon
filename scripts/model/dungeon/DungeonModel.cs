@@ -175,6 +175,9 @@ public sealed class DungeonModel : AbstractModel
         if (vault.Vault == null || city.Branch != 0 || city.Depth != vault.Depth)
             throw new InvalidOperationException("Invalid vault return floor.");
         SetCurrentFloor(runId, city);
+        // 一次性楼层被移除时同步失效其锚点，主线返回位置仍然有效。
+        if (Hero?.Alchemy.Beacon is { } mark && mark.Depth == vault.Depth && mark.Branch == vault.FloorId.Branch)
+            Hero.Alchemy = Hero.Alchemy with { Beacon = null };
         _floors.Remove(vault.FloorId);
     }
 
