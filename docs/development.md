@@ -36,6 +36,8 @@ dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj
 | 脚本 | 检查内容 | 成功标记 |
 | --- | --- | --- |
 | `tests/godot/desktop_ui_smoke.gd` | 标题、选英雄、地牢行动、保存挂起、续局与结束 | `DESKTOP UI SMOKE PASS` |
+| 同脚本加 `-- --sewer-death --death-title` | 死亡结算重开、返回标题、空档选人 | `P5-01 DEATH TITLE PASS` |
+| 同脚本图形模式加 `--verbose`，分别传 `-- --quit-dungeon`、`-- --close-dungeon` | 地牢菜单与窗口重复退出。需启用音乐，可用 Dummy 驱动。核对完整进程输出 | `P5-01 DUNGEON STOP PASS` 且无资源或实例泄漏 |
 | `tests/godot/dungeon_view_session_smoke.gd` | 地牢视图会话令牌、状态头/内容分离计版、请求匹配、去重与退出重入 | `DUNGEON VIEW SESSION SMOKE PASS` |
 | `tests/godot/application_cqrs_smoke.gd` | 基础 CQRS、请求关联、页面重入和退出 | `SMOKE PASS` |
 | `tests/godot/asset_preview_smoke.gd` | 角色动画、图集、整数缩放、音频与页面重入 | `ASSET PREVIEW SMOKE PASS` |

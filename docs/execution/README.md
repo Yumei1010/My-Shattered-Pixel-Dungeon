@@ -2,6 +2,12 @@
 
 ## 当前交接
 
+2026-12-19 · dev · [P5-01 R1](../acceptance/reports/P5-01.md) Accepted。用户授权 Codex 单人验收、修复与复验，无第二位复核者。交付 3883b38，接手 75a442a。c9f30ff 修复选人淡入连击误开局，95eeb6e 补测死亡回标题，912c2e4 统一窗口和菜单退出停播。U、测试与记录均已提交，未推送。
+
+Steam 4.0.4 和 Windows Release 实测。3,327 项托管通过，最终修复后复跑 75 项相关测试、11 次无头和 3 次图形测试。正式包同档 Alt+F4 退出无资源泄漏。证据 artifacts/p5/P5-01-R1.zip，正式包 artifacts/p5win/r1ok。P5-02 前置满足，保持 Planned，领取前核对现行基线、U 范围和 A/B。
+
+### 前次交接 · P5-01 交付
+
 2026-12-19 · dev · [P5-01 界面清单与局外导航](submissions/P5-01.md) Submitted。Codex 基于 d882d88 领取 U，bda6b23 登记，6c720a4、c28402f、f5cd49d、fff6fa3 实现，388a2a2 测试，26dd7f4、3883b38 修正实机布局和六槽回归。无遗留未提交路径，未推送。待未参与实现者复核 3883b38 的 A/B。P5-02 保持 Planned。
 
 Steam 4.0.4 隔离实例和 Godot 4.7.2 正式包按 960×600、2× 复跑。正式包跨进程续玩保持局号和存档哈希。75 项托管、十次无头及图形自测通过。证据 artifacts/p5/P5-01-evidence.zip，Windows 包 artifacts/p5win/delivery。首次教程、平台服务、新闻内容、解锁、设置与退出提示见交付差异。

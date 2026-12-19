@@ -4,7 +4,7 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P5-01 界面清单与局外导航](phases/p5.md#p5-01) [Submitted](../execution/submissions/P5-01.md) · 2026-12-19 · Codex 从 dev@d882d88 领取 U，交付 3883b38。待独立复核 A/B，P5-02 保持 Planned。
+[P5-01 界面清单与局外导航](phases/p5.md#p5-01) [Accepted（R1，单人验收）](../acceptance/reports/P5-01.md) · 2026-12-19 · [交付 3883b38](../execution/submissions/P5-01.md)，复验 912c2e4。修复恢复界面误开局和退出音频泄漏。P5 1/5，P5-02 保持 Planned。
 
 [FAST-003 战士一区流程](phases/p4.md#fast-003) [Accepted（R1，单人验收）](../acceptance/reports/FAST-003.md) · 2026-12-19 · [交付](../execution/submissions/FAST-003.md)与复验 cdab1da。Windows Release 六条路线，连续与退出进程续玩均通关。P4 5/5 通过。
 

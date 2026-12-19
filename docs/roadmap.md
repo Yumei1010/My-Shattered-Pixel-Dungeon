@@ -35,7 +35,7 @@
 ## 现有任务衔接
 
 - [FAST-001 地牢视图一致性](work-packages/FAST-001-view-consistency.md) [已验收](acceptance/reports/FAST-001.md)，覆盖请求、版本、页面会话和延迟回调。
-- [FAST-002 业务一致性](acceptance/reports/FAST-002.md) 已通过单人复验，前置 FAST-001 已通过。[FAST-003](acceptance/reports/FAST-003.md) 已通过单人验收，P4 的 5 个任务全部通过。下一阶段从 [P5-01 界面清单与局外导航](work-packages/phases/p5.md#p5-01) 开始。
+- [FAST-002 业务一致性](acceptance/reports/FAST-002.md) 已通过单人复验，前置 FAST-001 已通过。[FAST-003](acceptance/reports/FAST-003.md) 已通过单人验收，P4 的 5 个任务全部通过。[P5-01 界面清单与局外导航](acceptance/reports/P5-01.md) 已通过单人验收，下一包为 [P5-02 地牢输入与 HUD](work-packages/phases/p5.md#p5-02)。
 - FAST-004 已有手动开发与对照结果，剩余工作按上述第 1、3、4 阶段收口。FAST-005 监狱 6–10 层移至重构后再排期。
 - 重构前保持现行[架构约定](architecture/README.md)。重构时再评估 GFramework、CQRS 与场景职责的分界。
 
