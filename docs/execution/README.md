@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-19 · dev@7bf9f38 · P4-04 Ready 已领取。P4-02、P4-03 R1 已通过，f611894 后仅文档变化，工作区干净。Codex 实现与自测，另行独立复核。串行维护 scripts/persistence、scripts/system/{persistence,run,dungeon}、scripts/{model,cqrs,simulation} 中相关状态、存读和换层死亡链，附 tests/managed、tests/godot 用例与交付文档。A 比较战士 11、51、295 连续与重建后逐步状态和随机续值。B 覆盖普通层、往返、坠落、任务、封层与战后、复活、坏档、终局重开。FAST-003 待验收。
+
+### 前次交接 · P4-03 R1
+
 2026-12-19 · dev · [P4-03 第五层战斗与出口](../work-packages/phases/p4.md#p4-03) [R1 Accepted](../acceptance/reports/P4-03.md)。用户授权 Codex 单人验收、直接修复和复验，无第二位独立验收人。[交付 fa628b4](submissions/P4-03.md)，初审 f7e040e，反例 9dd38d8，D/S 修复 8c489a3、f611894。无遗留未提交路径，未推送。
 
 七个反例修复后通过。恢复关闭时保留小数进度，封层停用盐晶减速，死亡结算和存读共用钥匙计数，拒绝普通层的首领封锁或击杀标记。Debug 3290 项、Release 2786 项、45 层对照、34 组差分反例、六次 Godot 无头和一次窗口通过。种子 295 两次场景路线均匹配 413/413。窗口有 NVAPI 驱动配置权限提示，退出有既有容器警告。
