@@ -281,6 +281,44 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task P404_ReturningMobDoesNotSpendBuffTimeOnAnotherFloor(bool reload)
+    {
+        var dir = Directory.CreateTempSubdirectory("return_clock_");
+        try
+        {
+            await using var run = new Probe(new AtomicFileRunSaveStore(dir.FullName));
+            await run.Start(11);
+            var mob = run.Dungeon.CurrentFloor.Mobs.Values.First(m => m.IsAlive && !m.IsPassiveNpc);
+            var id = mob.ActorId;
+            BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Paralysis, 7);
+            run.Dungeon.Hero!.Cell = run.Dungeon.CurrentFloor.ExitCell;
+            await run.Act(HeroIntent.Descend());
+            Assert.Equal(2, run.Dungeon.CurrentDepth);
+            for (int t = 0; t < 3; t++) await run.Act(HeroIntent.Wait());
+            if (reload)
+            {
+                await run.Capture(true);
+                await run.Load();
+            }
+            await run.Act(HeroIntent.Ascend());
+            Assert.Equal(1, run.Dungeon.CurrentDepth);
+            if (reload)
+            {
+                await run.Capture(true);
+                await run.Load();
+            }
+            var returned = run.Dungeon.CurrentFloor.Mobs[id];
+            Assert.Equal(7, BuffRules.GetBuff(returned.Buffs, BuffKind.Paralysis)!.Remaining);
+            await run.Act(HeroIntent.Wait());
+            Assert.Equal(4, run.Dungeon.TurnCount);
+            Assert.Equal(6, BuffRules.GetBuff(returned.Buffs, BuffKind.Paralysis)!.Remaining);
+        }
+        finally { dir.Delete(true); }
+    }
+
+    [Theory]
     [InlineData(ItemDefinitionId.Ankh)]
     [InlineData(ItemDefinitionId.BlessedAnkh)]
     public async Task P404_OnlyFullResurrectionResetsHungerAndRegeneration(string charm)
