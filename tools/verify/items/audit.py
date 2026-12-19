@@ -391,7 +391,12 @@ def audit(catalog, debug, release, out):
         runtime = HOSTS.get(item, "mages_staff" if item == "mages_staff__imbued" else item)
         items.append([item, entry["p3_owner"], entry["category"], "mapped" if item in frozen else "added",
                       runtime, lab, case,
-                      ",".join(entry["behavior"]["actions"]), ",".join(acq["recipes_producing"]), ",".join(missing)])
+                      ",".join(entry["behavior"]["actions"]), ",".join(acq["recipes_producing"]), ",".join(missing),
+                      "backpack" if item == "backpack" else "ground",
+                      entry["class_name"].removeprefix("com.shatteredpixel.shatteredpixeldungeon."),
+                      entry["variant_condition"] or "", entry["behavior"]["turn_cost"],
+                      entry["behavior"]["failure_or_cancel"], entry["lifecycle"]["persistence_notes"],
+                      f"../../acceptance/reports/{entry['p3_owner']}.md"])
     require(len(sources) == 599, "source count changed")
     require(set(RECLASSIFIED) <= {(i, k) for i, k, _ in sources}, "stale correction")
     extra = []
@@ -403,7 +408,8 @@ def audit(catalog, debug, release, out):
     require({tx for _, tx, _ in transforms} == {x["id"] for x in catalog["non_alchemy_transformations"]},
             "unlinked transformation")
     out.mkdir(parents=True, exist_ok=True)
-    write_table(out / "items.tsv", "id owner family p1_mapping runtime lab behavior actions recipes open_sources", items)
+    write_table(out / "items.tsv", "id owner family p1_mapping runtime lab behavior actions recipes open_sources "
+                "placement java_class variant original_cost original_failure original_persistence upstream_report", items)
     write_table(out / "sources.tsv", "id source evidence", sources)
     write_table(out / "additional.tsv", "id source evidence", extra)
     write_table(out / "transforms.tsv", "id transformation evidence", transforms)
