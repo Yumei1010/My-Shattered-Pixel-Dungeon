@@ -168,10 +168,14 @@ public static partial class SewerFloorGenerator
         if (depth == 5)
             return TryBuildGooBossFloor(creation, plan.State);
 
+        var stream = (RuleRandomContext)rng;
+        long selection = stream.PeekLong();
         var layout = plan.BuildLayout(creation).Layout!;
+        long built = stream.PeekLong();
         token.ThrowIfCancellationRequested();
         var floor = SewerPainter.PaintFloor(layout, rng, new(depth, plan.State.Feeling,
             TrapRevealChance: .1f * plan.State.Trinkets.Mechanism, Trinkets: plan.State.Trinkets));
+        long painted = stream.PeekLong();
         var finder = new GridPathfinder();
         var map = floor.Base;
         var size = map.Frame.Size;
@@ -210,6 +214,7 @@ public static partial class SewerFloorGenerator
         var mobs = GenerateMobSpawns(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, depth, rng, reserved);
         if (mobs.Count < 4) return null;
         int regularMobCount = mobs.Count;
+        long spawned = stream.PeekLong();
         var gear = SewerEquipment.Create(rootSeed, plan);
         var items = GenerateGroundItems(size, terrain, spawnRooms, map.EntranceCell, map.ExitCell, mobs, depth, rng, reserved, plan, gear);
         if (plan.SpawnStrength && !items.Any(i => i.Kind == GroundItemKind.StrengthPotion) ||
@@ -236,7 +241,10 @@ public static partial class SewerFloorGenerator
             floor.Rooms.Where(r => r.Spec.Style == style).Select(r => (DungeonRoom?)r.Bounds).SingleOrDefault();
         return new(depth, seed, size, [.. terrain], [.. variance], map.EntranceCell, map.ExitCell,
             [.. rooms], [.. mobs], [.. items], [.. traps], IsBossFloor: false, [.. plants], [.. heaps], [.. wells], plan.State,
-            Bounds(SewerRoomStyle.WeakFloor), Bounds(SewerRoomStyle.Pit));
+            Bounds(SewerRoomStyle.WeakFloor), Bounds(SewerRoomStyle.Pit))
+        {
+            Trace = new(selection, built, painted, spawned, stream.PeekLong(), floor.Rooms, map.Passages)
+        };
     }
 
     // 将 PaintedSewerFloor.Content 落地为真实植物、食人鱼、宝箱、墓碑、拟态怪及房间奖励。
@@ -380,7 +388,15 @@ public static partial class SewerFloorGenerator
     private static SewerFloorData? TryBuildGooBossFloor(FloorCreation creation, SewerGenerationState state)
     {
         var (_, floorSeed, rng, token) = creation;
-        var floor = GenerateBossTerrain(rng, cancellationToken: token);
+        var stream = (RuleRandomContext)rng;
+        var shape = SewerLayoutBuilder.Shape.Roll(rng, SewerLayoutKind.FigureEight);
+        var input = SewerRoomFactory.CreateBossRooms(rng);
+        long selection = stream.PeekLong();
+        var layout = SewerLayoutBuilder.BuildSelected(rng, shape, input, SewerLayoutOptions.SewerBoss, 256, token);
+        if (layout.Layout is null) throw new InvalidOperationException("Sewer boss layout attempts exhausted.");
+        long built = stream.PeekLong();
+        var floor = SewerPainter.PaintFloor(layout.Layout, rng, new(5));
+        long painted = stream.PeekLong();
         var map = floor.Base;
         var size = map.Frame.Size;
         var terrain = floor.Terrain;
@@ -421,7 +437,10 @@ public static partial class SewerFloorGenerator
             [new(MobKind.Goo, gooContent.Cell), new(MobKind.RatKing, king.Cell, DepthScale: 5, IsPassiveNpc: true)],
             [.. gold],
             [],
-            IsBossFloor: true, Generation: state);
+            IsBossFloor: true, Generation: state)
+        {
+            Trace = new(selection, built, painted, painted, stream.PeekLong(), floor.Rooms, map.Passages)
+        };
     }
 
     private static List<DungeonRoom> PlaceRooms(GridSize size, IRandomStream rng)

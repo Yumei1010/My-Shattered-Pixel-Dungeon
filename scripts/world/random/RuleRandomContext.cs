@@ -72,6 +72,7 @@ public sealed class RuleRandomContext : IRandomStream
     public int NextInt(int min, int exclusiveMax) => CurrentStream.NextInt(min, exclusiveMax);
     public int IntRange(int min, int inclusiveMax) => CurrentStream.IntRange(min, inclusiveMax);
     public int NormalIntRange(int min, int inclusiveMax) => CurrentStream.NormalIntRange(min, inclusiveMax);
+    internal long PeekLong() => CurrentStream.PeekLong();
     public long NextLong() => CurrentStream.NextLong();
     public float NextFloat() => CurrentStream.NextFloat();
     public float NextFloat(float max) => CurrentStream.NextFloat(max);

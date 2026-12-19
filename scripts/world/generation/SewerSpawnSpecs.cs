@@ -86,4 +86,11 @@ public sealed record SewerFloorData(
     ImmutableArray<GroundHeapSpec> HeapSpawns = default,
     ImmutableArray<WellSpawnSpec> WellSpawns = default,
     SewerGenerationState? Generation = null,
-    DungeonRoom? WeakFloor = null, DungeonRoom? PitRoom = null);
+    DungeonRoom? WeakFloor = null, DungeonRoom? PitRoom = null)
+{
+    public SewerGenerationTrace? Trace { get; init; }
+}
+
+// 只保留候选生成结果中的阶段边界，不把诊断数据写进存档。
+public sealed record SewerGenerationTrace(long Selection, long Layout, long Paint, long Mobs, long Next,
+    ImmutableArray<PaintedRoom> Rooms, ImmutableArray<PaintedPassage> Passages);

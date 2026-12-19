@@ -29,6 +29,8 @@ public sealed class JavaRandomStream : IRandomStream
         _advanceCount = advanceCount;
     }
 
+    internal long PeekLong() => new JavaRandomStream(_state, _advanceCount).NextLong();
+
     public RandomStreamState Capture() =>
         new(
             Java48RandomCore.AlgorithmId,
