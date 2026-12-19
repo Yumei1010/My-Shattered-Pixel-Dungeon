@@ -152,6 +152,8 @@ public static class ArmorGlyphEffects
     public static int ResistMagic(HeroState hero, int damage, IRandomStream rng)
     {
         if (hero.MagicImmune) return 0;
+        if (BuffRules.GetBuff(hero.Buffs, BuffKind.ArcaneArmor) is { } arcane)
+            damage = Math.Max(0, damage - rng.IntRange(0, (int)MathF.Ceiling(arcane.Remaining / 80)));
         if (hero.ActiveGlyphArmor is not { Glyph.Id: ArmorGlyphRules.AntiMagic } armor) return damage;
         var power = Power(hero);
         int block = rng.NormalIntRange(Round(armor.EquipmentLevel * power), Round((3f + armor.EquipmentLevel * 1.5f) * power));

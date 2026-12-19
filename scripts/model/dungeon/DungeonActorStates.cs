@@ -107,13 +107,25 @@ public sealed class HeroState
     public int MaxHp { get; set; } = 20;
     public int Level { get; set; } = 1;
     public int AlchemyEnergy { get; set; }
+    public AlchemyState Alchemy { get; set; }
     // 由炼金流程在确认配方后调用。旧报价、旧实例及重复提交均不能继续扣能。
     public bool TryUpgradeTrinket(ItemInstance item, int expectedLevel)
     {
         if (Belongings.FindInBackpack(item.ItemId) != item || item.Level != expectedLevel ||
-            TrinketRules.UpgradeCost(item) is not { } cost || AlchemyEnergy < cost) return false;
-        AlchemyEnergy -= cost;
+            TrinketRules.UpgradeCost(item) is not { } cost || !TryPayAlchemy(cost)) return false;
         item.Level++;
+        return true;
+    }
+
+    internal bool TryPayAlchemy(int cost)
+    {
+        var kit = ToolkitId == 0 ? null : Belongings.Artifact(ItemDefinitionId.AlchemistsToolkit);
+        if (cost < 0 || ToolkitId != 0 && (kit?.ItemId != ToolkitId || kit.Cursed || kit.Artifact?.Timer != 0 || MagicImmune))
+            return false;
+        int charge = Math.Min(kit?.CurCharges ?? 0, cost);
+        if (AlchemyEnergy < cost - charge) return false;
+        if (kit != null) kit.CurCharges -= charge;
+        AlchemyEnergy -= cost - charge;
         return true;
     }
 
@@ -218,7 +230,8 @@ public sealed class HeroState
         var oldMax = MaxHp;
         var baseMax = 20 + 5 * Math.Max(0, Level - 1);
         var mult = WandAndRingRules.ComputeMightHtMultiplier(Belongings);
-        MaxHp = Math.Max(1, (int)MathF.Floor(baseMax * mult + 0.5f));
+        var boost = (int)(4 + baseMax / 20f + .5f);
+        MaxHp = Math.Max(1, (int)MathF.Floor(baseMax * mult + 0.5f)) + (int)(Alchemy.MightLevels * boost / 5f + .5f);
         if (boostHp)
             Hp += Math.Max(0, MaxHp - oldMax);
         Hp = Math.Min(Hp, MaxHp);
@@ -264,6 +277,7 @@ public sealed class MobState
     public required ActorId ActorId { get; init; }
     public required MobKind Kind { get; init; }
     public required string NameZh { get; set; }
+    public string? ElementalSpell { get; internal set; }
     public MobVariant Variant { get; internal set; }
 
     public static bool VariantMatches(MobKind kind, MobVariant variant) => variant switch
@@ -383,7 +397,7 @@ public sealed class MobState
     public List<ItemInstance> LootItems { get; } = [];
     public bool IsAlive => Hp > 0;
     public bool IsPrismatic { get; internal set; }
-    public bool IsHeroAlly => Kind is MobKind.MirrorImage or MobKind.GhostHero or MobKind.Ward or MobKind.EarthGuardian || BuffRules.HasBuff(Buffs, BuffKind.Enthralled) || BuffRules.HasBuff(Buffs, BuffKind.Corruption);
+    public bool IsHeroAlly => ElementalSpell != null || Kind is MobKind.MirrorImage or MobKind.GhostHero or MobKind.Ward or MobKind.EarthGuardian || BuffRules.HasBuff(Buffs, BuffKind.Enthralled) || BuffRules.HasBuff(Buffs, BuffKind.Corruption);
     public bool IsEnraged => Kind == MobKind.Goo && Hp * 2 <= MaxHp;
 
     private static MobState CreateMimic(ActorId actorId, MobKind kind, int cell, int depth)
@@ -647,6 +661,7 @@ public sealed class GroundItemState
     public bool CurChargeKnown { get; set; }
     public string? ImbuedWandId { get; set; }
     public RegrowthUsage? Regrowth { get; set; }
+    public int ResinBonus { get; set; }
     public ClassArmorState? ClassArmor { get; set; }
     public EquipmentBonuses Bonuses { get; set; }
     public SealLink? Seal { get; set; }
@@ -689,6 +704,7 @@ public sealed class GroundItemState
             CurChargeKnown = CurChargeKnown,
             ImbuedWandId = ImbuedWandId,
             Regrowth = Regrowth,
+            ResinBonus = ResinBonus,
             Artifact = Artifact,
             GhostWeapon = GhostWeapon?.CloneWithNewId(GhostWeapon.ItemId, 1),
             GhostArmor = GhostArmor?.CloneWithNewId(GhostArmor.ItemId, 1),
@@ -728,6 +744,7 @@ public sealed class GroundItemState
         CurChargeKnown = item.CurChargeKnown,
         ImbuedWandId = item.ImbuedWandId,
         Regrowth = item.Regrowth,
+        ResinBonus = item.ResinBonus,
         Artifact = item.Artifact,
         GhostWeapon = item.GhostWeapon?.CloneWithNewId(item.GhostWeapon.ItemId, 1),
         GhostArmor = item.GhostArmor?.CloneWithNewId(item.GhostArmor.ItemId, 1),
@@ -810,6 +827,9 @@ public sealed class FloorRuntimeState
     public Dictionary<int, int> Regrowth { get; } = [];
     public Dictionary<int, int> Freezing { get; } = [];
     public Dictionary<int, int> StormCloud { get; } = [];
+    public Dictionary<int, int> Electricity { get; } = [];
+    public Dictionary<int, int> Blizzard { get; } = [];
+    public Dictionary<int, int> Inferno { get; } = [];
     public Dictionary<int, int> StenchGas { get; } = [];
     public Dictionary<int, int> ConfusionGas { get; } = [];
     public List<ReturningBoomerang> ReturningBoomerangs { get; } = [];

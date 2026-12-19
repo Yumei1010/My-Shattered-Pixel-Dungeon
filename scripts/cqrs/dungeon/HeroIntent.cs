@@ -27,7 +27,7 @@ public enum HeroIntentKind
     Attack = 18,
     TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
     WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect, ImbueStaff, DismissWard, UseArtifact, UnequipArtifact,
-    WearMask, EndWithAmulet, KeepAmulet, BeginAscent, GiveWandmaker, Mine, GiveSmith, OpenTokenDoor, EscapeVault, PickaxeStrike, ClaimMirror
+    WearMask, EndWithAmulet, KeepAmulet, BeginAscent, GiveWandmaker, Mine, GiveSmith, OpenTokenDoor, EscapeVault, PickaxeStrike, ClaimMirror, Brew, EnergizeItem, ChooseTrinket, CancelAlchemy
 }
 
 public enum QuickItemKind
@@ -61,9 +61,23 @@ public sealed record HeroIntent(
     int ScrollSlot = 0,
     int ScrollOption = -1,
     bool DiscardScroll = false,
-    string? Guess = null, ArtifactAction Action = default, string? Subclass = null)
+    string? Guess = null, ArtifactAction Action = default, string? Subclass = null,
+    long AlchemySequence = -1, string? Recipe = null, int ThirdItemId = 0)
 {
     public const int WaterskinQuickSlotItemId = -1;
+
+    public static HeroIntent AlchemizeItem(int spell, int target, int quantity = 1, bool sell = false) =>
+        new(HeroIntentKind.UseItem, ItemId: spell, TargetItemId: target, Quantity: quantity, SlotIndex: sell ? 1 : 0);
+    public static HeroIntent ReturnToBeacon(int itemId) => new(HeroIntentKind.UseItem, ItemId: itemId, SlotIndex: 1);
+    public static HeroIntent CastAt(int itemId, int cell) => new(HeroIntentKind.UseItem, ItemId: itemId, TargetCell: cell);
+    public static HeroIntent Brew(long sequence, string recipe, int first, int second = 0, int third = 0, int pot = -1) =>
+        new(HeroIntentKind.Brew, ItemId: first, TargetItemId: second, ThirdItemId: third, TargetCell: pot,
+            AlchemySequence: sequence, Recipe: recipe);
+    public static HeroIntent Energize(long sequence, int id, int count, int pot = -1) =>
+        new(HeroIntentKind.EnergizeItem, ItemId: id, Quantity: count, TargetCell: pot, AlchemySequence: sequence);
+    public static HeroIntent ChooseTrinket(long sequence, int catalyst, int index) =>
+        new(HeroIntentKind.ChooseTrinket, ItemId: catalyst, SlotIndex: index, AlchemySequence: sequence);
+    public static HeroIntent CancelAlchemy(long sequence) => new(HeroIntentKind.CancelAlchemy, AlchemySequence: sequence);
 
     public static HeroIntent WearMask(int id, string subclass) =>
         new(HeroIntentKind.WearMask, ItemId: id, Subclass: subclass);

@@ -39,6 +39,7 @@ public sealed class ItemInstance
     // 注入的法杖不再独立持有 ID，充能、升级和快捷槽都跟随武器。
     public string? ImbuedWandId { get; internal set; }
     public RegrowthUsage? Regrowth { get; internal set; }
+    public int ResinBonus { get; internal set; }
     public string? CastWandId => ImbuedWandId ?? (Definition.Category == ItemCategory.Wand ? DefinitionId : null);
     public bool CursedZap => Cursed || ImbuedWandId != null && WeaponModifierRules.IsCurse(Modifier);
 
@@ -104,7 +105,21 @@ public sealed class ItemInstance
     public float AvailableUsesToId { get; set; }
     public float UsesLeftToId { get; set; }
 
-    public int EquipmentLevel => Bonuses.ApplyLevel(Level);
+    public int EquipmentLevel => Bonuses.ApplyLevel(Level - ResinBonus) + ResinBonus;
+
+    // 树脂提供临时等级。正式升级先把一层临时等级转正，不能重复叠加。
+    internal void UpgradeLevel()
+    {
+        if (ResinBonus > 0) ResinBonus--;
+        else Level++;
+    }
+
+    internal void RefreshWandCapacity()
+    {
+        MaxCharges = WandAndRingRules.ComputeWandMaxCharges(Definition, EquipmentLevel);
+        CurCharges = Math.Min(CurCharges, MaxCharges);
+        if (CurCharges == MaxCharges) PartialCharge = 0;
+    }
     public int EffectiveLevel(int heroLevel) =>
         DefinitionId == ItemDefinitionId.SpiritBow ? Bonuses.ApplyLevel(SpiritBowRules.Level(heroLevel)) : EquipmentLevel;
 
@@ -151,7 +166,7 @@ public sealed class ItemInstance
         }
         else if (def.Category == ItemCategory.Wand)
         {
-            MaxCharges = WandAndRingRules.ComputeWandMaxCharges(def, Level);
+            MaxCharges = WandAndRingRules.ComputeWandMaxCharges(def, EquipmentLevel);
             if (CurCharges <= 0 || CurCharges > MaxCharges)
                 CurCharges = MaxCharges;
             CurChargeKnown = Identified;
@@ -343,6 +358,7 @@ public sealed class ItemInstance
         CurChargeKnown = CurChargeKnown,
         ImbuedWandId = ImbuedWandId,
         Regrowth = Regrowth,
+        ResinBonus = ResinBonus,
         Artifact = Artifact,
         GhostWeapon = GhostWeapon?.CloneWithNewId(GhostWeapon.ItemId, 1),
         GhostArmor = GhostArmor?.CloneWithNewId(GhostArmor.ItemId, 1),

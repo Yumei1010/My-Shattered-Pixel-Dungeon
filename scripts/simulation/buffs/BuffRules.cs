@@ -275,6 +275,9 @@ public static class BuffRules
 
     public static bool IsImmuneToElementalHazard(IReadOnlyList<ActorBuffState> buffs, BuffKind kind) =>
         HasBuff(buffs, BuffKind.SheepLife)
+        || kind == BuffKind.Burning && HasBuff(buffs, BuffKind.FireImbue)
+        || kind is BuffKind.Frost or BuffKind.Chill && HasBuff(buffs, BuffKind.FrostImbue)
+        || kind == BuffKind.Poison && HasBuff(buffs, BuffKind.ToxicImbue)
         || kind == BuffKind.Blindness && HasBuff(buffs, BuffKind.MagicalSight)
         || Negative(kind) && (HasBuff(buffs, BuffKind.Cleanse) || HasBuff(buffs, BuffKind.TimeStasis))
         || HasBuff(buffs, BuffKind.BlobImmunity)
@@ -510,6 +513,12 @@ public static class BuffRules
             case BuffKind.HolyWeapon:
             case BuffKind.HolyWard:
             case BuffKind.Illuminated:
+            case BuffKind.FeatherFall:
+            case BuffKind.ArcaneArmor:
+            case BuffKind.AquaHealing:
+            case BuffKind.FireImbue:
+            case BuffKind.FrostImbue:
+            case BuffKind.ToxicImbue:
             case BuffKind.ArtifactRecharge:
             case BuffKind.ChallengeArena:
             case BuffKind.Vulnerable:
@@ -573,6 +582,12 @@ public static class BuffRules
         BuffKind.HolyWeapon => "holy_weapon",
         BuffKind.HolyWard => "holy_ward",
         BuffKind.Illuminated => "illuminated",
+        BuffKind.FeatherFall => "feather_fall",
+        BuffKind.ArcaneArmor => "arcane_armor",
+        BuffKind.AquaHealing => "aqua_healing",
+        BuffKind.FireImbue => "fire_imbue",
+        BuffKind.FrostImbue => "frost_imbue",
+        BuffKind.ToxicImbue => "toxic_imbue",
         BuffKind.ArtifactRecharge => "artifact_recharge",
         BuffKind.ChallengeArena => "challenge_arena",
         BuffKind.Vulnerable => "vulnerable",
@@ -645,6 +660,12 @@ public static class BuffRules
             case "holy_weapon": kind = BuffKind.HolyWeapon; return true;
             case "holy_ward": kind = BuffKind.HolyWard; return true;
             case "illuminated": kind = BuffKind.Illuminated; return true;
+            case "feather_fall": kind = BuffKind.FeatherFall; return true;
+            case "arcane_armor": kind = BuffKind.ArcaneArmor; return true;
+            case "aqua_healing": kind = BuffKind.AquaHealing; return true;
+            case "fire_imbue": kind = BuffKind.FireImbue; return true;
+            case "frost_imbue": kind = BuffKind.FrostImbue; return true;
+            case "toxic_imbue": kind = BuffKind.ToxicImbue; return true;
             case "artifact_recharge": kind = BuffKind.ArtifactRecharge; return true;
             case "challenge_arena": kind = BuffKind.ChallengeArena; return true;
             case "vulnerable": kind = BuffKind.Vulnerable; return true;

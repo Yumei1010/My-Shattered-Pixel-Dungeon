@@ -118,6 +118,16 @@ public sealed partial class DungeonGameplaySystem
                 BuffRules.RecoverCharm(enemy.Buffs);
                 int dealt = arm == null ? enemy.TakeDamage(result.Damage, attack: true)
                     : ResolveWeaponHit(runId, dungeon, floor, hero, enemy, actors, simulation, arm, result.Damage, rng, feedback, out _, image);
+                if (enemy.IsAlive && image.ElementalSpell != null)
+                {
+                    switch (image.ElementalSpell)
+                    {
+                        case ItemDefinitionId.SummonElementalFire: BuffRules.ApplyBurning(enemy.Buffs); break;
+                        case ItemDefinitionId.SummonElementalFrost: BuffRules.ApplyDurationBuff(enemy.Buffs, BuffKind.Chill, 3); break;
+                        case ItemDefinitionId.SummonElementalShock: BuffRules.ApplyDurationBuff(enemy.Buffs, BuffKind.Paralysis, 2); break;
+                        case ItemDefinitionId.SummonElementalChaos: BuffRules.ApplyDurationBuff(enemy.Buffs, BuffKind.Vertigo, 3); break;
+                    }
+                }
                 BuffRules.RemoveBuff(enemy.Buffs, BuffKind.Illuminated);
                 enemy.AiState = MobAiState.Hunting;
                 enemy.TargetCell = image.Cell;

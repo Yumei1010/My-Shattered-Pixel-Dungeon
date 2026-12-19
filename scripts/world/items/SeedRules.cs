@@ -33,6 +33,7 @@ public static class SeedRules
     // 楼层生成已使用整数抽样，保留其随机流消费方式。
     internal static string RollStandard(IRandomStream rng) => WeightedSeeds[rng.NextInt(WeightedSeeds.Length)];
     public static string RollDefault(IRandomStream rng) => WeightedSeeds[(int)rng.NextFloat(WeightedSeeds.Length)];
+    public static string? PotionFor(string seed) => Entries.FirstOrDefault(e => e.Seed == seed).Potion;
     public static string? CookedFruit(string seed) => Entries.FirstOrDefault(e => e.Seed == seed).Fruit;
     public static string? PotionInFruit(string fruit) => Entries.FirstOrDefault(e => e.Fruit == fruit).Potion;
 }

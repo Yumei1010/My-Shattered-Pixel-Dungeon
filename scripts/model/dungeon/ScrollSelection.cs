@@ -47,6 +47,10 @@ public static class ScrollSelection
     public static bool Valid(HeroState hero, PendingScroll choice)
     {
         if (string.IsNullOrWhiteSpace(choice.DefinitionId)) return false;
+        if (choice.FromSpell)
+            return !choice.FromBook && !choice.FromResin && !choice.ChooseExotic && choice.TargetId == 0 &&
+                choice.TalentSlot == 0 && !choice.Options.IsDefault && choice.Options.IsEmpty &&
+                choice.DefinitionId is ScrollIdentify or ScrollRemoveCurse or ScrollTransmutation;
         if (choice.FromResin && (choice.FromBook || choice.DefinitionId != ScrollMetamorphosis ||
             hero.Belongings.FindInBackpack(choice.ItemId)?.DefinitionId != WondrousResin)) return false;
         if (choice.FromBook)

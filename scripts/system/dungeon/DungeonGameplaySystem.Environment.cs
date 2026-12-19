@@ -254,6 +254,11 @@ public sealed partial class DungeonGameplaySystem
     private static void ApplyFall(RunId runId, DungeonModel dungeon, HeroState hero,
         SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
+        if (BuffRules.HasBuff(hero.Buffs, BuffKind.FeatherFall))
+        {
+            BuffRules.RemoveBuff(hero.Buffs, BuffKind.FeatherFall);
+            return;
+        }
         CleanseInWater(dungeon.CurrentFloor, hero);
         var bleed = MathF.Round(hero.MaxHp / (6f + 6f * hero.Hp / hero.MaxHp), MidpointRounding.AwayFromZero);
         BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Cripple, 10f);

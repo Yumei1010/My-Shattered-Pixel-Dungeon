@@ -93,6 +93,8 @@ public sealed record ItemInstanceSaveDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public RegrowthUsage? Regrowth { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ResinBonus { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public ArtifactState? Artifact { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public ItemInstanceSaveDto? GhostWeapon { get; init; }
@@ -221,6 +223,8 @@ public sealed record HeroSaveDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int AlchemyEnergy { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public AlchemyState Alchemy { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int ToolkitId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool GhostQuestCompleted { get; init; }
@@ -279,6 +283,8 @@ public sealed record MobSaveDto
     public int PumpedUp { get; init; }
     public int SplitGeneration { get; init; }
     public world.generation.MobVariant Variant { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ElementalSpell { get; init; }
     public bool IsHiddenMimic { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsPrismatic { get; init; }
@@ -327,6 +333,8 @@ public sealed record GroundItemSaveDto
     public string? ImbuedWandId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public RegrowthUsage? Regrowth { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ResinBonus { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public ArtifactState? Artifact { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -424,6 +432,12 @@ public sealed record FloorSaveDto
     public Dictionary<int, int>? Freezing { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<int, int>? StormCloud { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<int, int>? Electricity { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<int, int>? Blizzard { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<int, int>? Inferno { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<int, int>? StenchGas { get; init; }
     public Dictionary<int, int>? ConfusionGas { get; init; }

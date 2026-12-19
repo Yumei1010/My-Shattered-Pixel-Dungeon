@@ -57,6 +57,11 @@ public sealed partial class DungeonGameplaySystem
     {
         var previous = weapon?.Modifier;
         BuffRules.RemoveBuff(target.Buffs, BuffKind.Illuminated);
+        if (ghost == null)
+        {
+            if (BuffRules.HasBuff(hero.Buffs, BuffKind.FireImbue) && rng.NextInt(2) == 0) BuffRules.ApplyBurning(target.Buffs);
+            if (BuffRules.HasBuff(hero.Buffs, BuffKind.FrostImbue)) BuffRules.ApplyDurationBuff(target.Buffs, BuffKind.Chill, 3);
+        }
         bool holy = ghost == null && !hero.MagicImmune && weapon == hero.EquippedWeapon && BuffRules.HasBuff(hero.Buffs, BuffKind.HolyWeapon);
         var source = ghost == null && hero.MagicImmune || holy && !Mod.IsCurse(previous) ? null : weapon;
         var hit = OnHit(hero, target, source, damage, floor.Depth, rng, ghost);

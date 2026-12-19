@@ -92,6 +92,7 @@ public sealed partial class DungeonGameplaySystem
                 return 0;
             case (AlchemistsToolkit, ArtifactAction.CloseBrew) when hero.ToolkitId == item.ItemId:
                 hero.ToolkitId = 0;
+                hero.Alchemy = hero.Alchemy with { Sequence = hero.Alchemy.Sequence + 1 };
                 return 0;
             case (AlchemistsToolkit, ArtifactAction.Energize):
                 int levels = intent.ScrollOption;

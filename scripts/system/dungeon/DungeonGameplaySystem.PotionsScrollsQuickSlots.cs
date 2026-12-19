@@ -440,8 +440,10 @@ public sealed partial class DungeonGameplaySystem
                     hero.Belongings.UpgradeEquipment(target, rng);
                 else
                 {
-                    target.Level++;
+                    target.UpgradeLevel();
                     target.Cursed = false;
+                    if (target.Definition.Category == ItemCategory.Wand)
+                        target.Bonuses = target.Bonuses with { CurseInfused = false };
                 }
                 target.CursedKnown = true;
                 target.Identified = true;
@@ -454,7 +456,7 @@ public sealed partial class DungeonGameplaySystem
                 }
                 else if (target.Definition.Category == ItemCategory.Wand)
                 {
-                    target.MaxCharges = WandAndRingRules.ComputeWandMaxCharges(target.Definition, target.Level);
+                    target.RefreshWandCapacity();
                     WandAndRingRules.AddWandCharge(target, 1);
                     target.CurChargeKnown = true;
                     target.UsesLeftToId = target.AvailableUsesToId = 0;
@@ -571,7 +573,7 @@ public sealed partial class DungeonGameplaySystem
                 target.DefinitionId = newDefId;
                 if (target.Definition.Category == ItemCategory.Wand)
                 {
-                    target.MaxCharges = WandAndRingRules.ComputeWandMaxCharges(target.Definition, target.Level);
+                    target.RefreshWandCapacity();
                     target.CurCharges = Math.Min(target.MaxCharges, target.CurCharges);
                     target.Regrowth = null;
                     target.PartialCharge = 0;

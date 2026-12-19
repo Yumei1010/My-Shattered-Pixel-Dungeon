@@ -43,7 +43,7 @@ public sealed class HeroBelongingsState
         target.Cursed = target.Cursed && category == ItemCategory.MissileWeapon && WeaponModifierRules.IsCurse(target.Modifier);
     }
 
-    private void UpgradeMissile(ItemInstance target)
+    internal void UpgradeMissile(ItemInstance target)
     {
         // 无组别的旧档无法识别散落件，首次升级仅修复耐久，之后按新组追踪。
         if (target.MissileSetId == 0)
@@ -65,7 +65,7 @@ public sealed class HeroBelongingsState
         if (previous != 0) InvalidateOlderMissiles(previous, int.MaxValue);
     }
 
-    private void InvalidateOlderMissiles(int set, int level)
+    internal void InvalidateOlderMissiles(int set, int level)
     {
         _missileUpgrades[set] = level;
         // 同组还可能被分放在主包和枪套。
@@ -286,8 +286,8 @@ public sealed class HeroBelongingsState
     private static bool Fits(string bag, ItemCategory category) => bag switch
     {
         ItemDefinitionId.VelvetPouch => category is ItemCategory.Seed or ItemCategory.Runestone,
-        ItemDefinitionId.PotionBandolier => category is ItemCategory.Potion or ItemCategory.Waterskin,
-        ItemDefinitionId.ScrollHolder => category == ItemCategory.Scroll,
+        ItemDefinitionId.PotionBandolier => category is ItemCategory.Potion or ItemCategory.Waterskin or ItemCategory.Brew or ItemCategory.Elixir,
+        ItemDefinitionId.ScrollHolder => category is ItemCategory.Scroll or ItemCategory.Spell,
         ItemDefinitionId.MagicalHolster => category is ItemCategory.Wand or ItemCategory.MissileWeapon,
         _ => false
     };

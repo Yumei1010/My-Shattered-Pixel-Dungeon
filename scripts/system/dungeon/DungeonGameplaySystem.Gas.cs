@@ -72,7 +72,7 @@ public sealed partial class DungeonGameplaySystem
         var open = floor.GetCachedFlags().ToArray().Select(f => (f & TerrainFlags.Solid) == 0).ToArray();
         var distance = _pathfinder.BuildDistanceMap(floor.Size, hitCell, open, limit: 3);
         foreach (var field in new[] { floor.ToxicGas, floor.ParalyticGas, floor.ConfusionGas, floor.StenchGas,
-                     floor.CorrosiveGas, floor.SmokeScreen, floor.StormCloud, floor.LiquidFire, floor.Freezing, floor.Regrowth })
+                     floor.CorrosiveGas, floor.SmokeScreen, floor.StormCloud, floor.LiquidFire, floor.Freezing, floor.Blizzard, floor.Inferno, floor.Electricity, floor.Regrowth })
             foreach (var cell in field.Keys.Where(c => distance[c] <= 3).ToArray())
                 field.Remove(cell);
         if (floor.CorrosiveGas.Count == 0) floor.CorrosiveGasStrength = 0;
@@ -82,6 +82,11 @@ public sealed partial class DungeonGameplaySystem
     private void TickGases(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
+        if (floor.Blizzard.Count + floor.Inferno.Count + floor.Electricity.Count != 0)
+        {
+            TickBrewFields(runId, dungeon, floor, hero, actors, rng, feedback);
+            if (!hero.IsAlive) return;
+        }
         if (floor.ToxicGas.Count != 0)
         {
             TickToxicGas(runId, dungeon, floor, hero, actors, rng, feedback);
@@ -123,7 +128,7 @@ public sealed partial class DungeonGameplaySystem
     {
         var gas = floor.ToxicGas;
         int damage = 1 + floor.Depth / 5;
-        if (gas.ContainsKey(hero.Cell) && !BuffRules.HasBuff(hero.Buffs, BuffKind.BlobImmunity))
+        if (gas.ContainsKey(hero.Cell) && !BuffRules.HasBuff(hero.Buffs, BuffKind.BlobImmunity) && !BuffRules.HasBuff(hero.Buffs, BuffKind.ToxicImbue))
         {
             var taken = WarriorRules.Absorb(hero, damage);
             hero.Hp = Math.Max(0, hero.Hp - taken);

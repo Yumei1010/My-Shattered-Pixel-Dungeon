@@ -131,6 +131,8 @@ public sealed partial class DungeonGameplaySystem
             throwDelay = AttackDelay(delay);
         }
         Launch(def.Id);
+        if (def.Id == ItemDefinitionId.BeaconOfReturning && hero.Belongings.CountByDefinition(def.Id) == 0)
+            hero.Alchemy = hero.Alchemy with { Beacon = null };
 
         if (def.Id == ItemDefinitionId.ShatteredPot)
             MoveBees(floor, -1, floor.Terrain[hitCell] == TerrainType.Chasm ? null : hitCell, 1);
@@ -152,6 +154,11 @@ public sealed partial class DungeonGameplaySystem
         }
 
         // 坠落和井水交互保留药瓶，其余落点执行碎裂效果。
+        if (def.Category is ItemCategory.Brew or ItemCategory.Elixir && floor.Terrain[hitCell] is not (TerrainType.Well or TerrainType.Chasm))
+        {
+            SplashBrew(runId, dungeon, hero, floor, actors, simulation, rng, def.Id, hitCell, feedback);
+            return (true, throwDelay, false, null, null);
+        }
         if (isPotion && floor.Terrain[hitCell] is not (TerrainType.Well or TerrainType.Chasm))
         {
             if (def.HarmfulPotion)

@@ -439,7 +439,7 @@ public sealed class DungeonModel : AbstractModel
             Hero.Belongings.EquippedArtifact1 is { } first ? BuildItemSnapshot(first, Hero, true) : null,
             Hero.Belongings.EquippedArtifact2 is { } second ? BuildItemSnapshot(second, Hero, true) : null,
             Hero.AlchemyEnergy, Hero.ToolkitId, Hero.GhostQuestCompleted, Hero.Quests,
-            Hero.KeyRing.GetCount(floor.Depth, KeyKind.Worn));
+            Hero.KeyRing.GetCount(floor.Depth, KeyKind.Worn), Hero.Alchemy);
 
         return new DungeonViewSnapshot(
             runId,
@@ -472,7 +472,8 @@ public sealed class DungeonModel : AbstractModel
             VisibleGas(floor.ToxicGas), floor.StenchGas.Count == 0 ? VisibleGas(floor.ParalyticGas)
                 : [.. floor.ParalyticGas.Keys.Union(floor.StenchGas.Keys).Where(cell => visible[cell]).Order()], VisibleGas(floor.ConfusionGas),
             VisibleGas(floor.CorrosiveGas), VisibleGas(floor.SmokeScreen), VisibleGas(floor.LiquidFire),
-            VisibleGas(floor.Freezing), VisibleGas(floor.StormCloud), QuestOptions.Capture(Hero, floor));
+            VisibleGas(floor.Freezing), VisibleGas(floor.StormCloud), QuestOptions.Capture(Hero, floor),
+            VisibleGas(floor.Electricity), VisibleGas(floor.Blizzard), VisibleGas(floor.Inferno));
 
         ImmutableArray<int> VisibleGas(Dictionary<int, int> gas) => gas.Count == 0
             ? default : [.. gas.Keys.Where(cell => visible[cell]).Order()];
@@ -490,6 +491,10 @@ public sealed class DungeonModel : AbstractModel
         var descriptionZh = idTable.ResolveDescriptionZh(item.DefinitionId);
         if (def.Category == ItemCategory.Trinket)
             descriptionZh += TrinketRules.UpgradeCost(item) is { } cost ? $" 炼金升级需要 {cost} 点能量。" : " 已达到最高等级。";
+        if (def.Id == ItemDefinitionId.BeaconOfReturning && hero.Alchemy.Beacon is { } mark)
+            descriptionZh += $" 信标位于第 {mark.Depth} 层，格号 {mark.Cell}。";
+        if (def.Id == ItemDefinitionId.ReclaimTrap && hero.Alchemy.Trap is { } trap)
+            descriptionZh += $" 已回收{TrapCatalog.Get(trap).NameZh}。";
         if (def.Id == ItemDefinitionId.StoneOfIntuition)
             descriptionZh += hero.IntuitionUsed ? " 下一次猜测将消耗符石。" : " 下一次猜测保留符石。";
         var strReq = def.Category switch
@@ -590,11 +595,13 @@ public sealed class DungeonModel : AbstractModel
             EquipmentAugment.Defense => " · 防御强化",
             _ => string.Empty
         };
-        var requiresTarget = RunestoneRules.Inventory(def.Id) || def.Id == ItemDefinitionId.Stylus
+        var requiresTarget = def.Id is ItemDefinitionId.Alchemize or ItemDefinitionId.CurseInfusion or ItemDefinitionId.ArcaneResin
+                             or ItemDefinitionId.LiquidMetal or ItemDefinitionId.Recycle or ItemDefinitionId.MagicalInfusion
+                             || RunestoneRules.Inventory(def.Id) || def.Id == ItemDefinitionId.Stylus
                              || (def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget);
-        var defaultThrow = ConsumableRules.Aim(def) || RunestoneRules.Thrown(def) || def.Category is ItemCategory.MissileWeapon or ItemCategory.Seed || FoodRules.DefaultThrow(def.Id)
+        var defaultThrow = def.Category == ItemCategory.Brew && def.Id != ItemDefinitionId.UnstableBrew || ConsumableRules.Aim(def) || RunestoneRules.Thrown(def) || def.Category is ItemCategory.MissileWeapon or ItemCategory.Seed || FoodRules.DefaultThrow(def.Id)
                            || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
-        var throwable = def.Category is ItemCategory.Remains or ItemCategory.Crown
+        var throwable = def.Category is ItemCategory.Brew or ItemCategory.Elixir or ItemCategory.Remains or ItemCategory.Crown
                         || def.Category == ItemCategory.Quest && def.Id is not (ItemDefinitionId.CorpseDust or ItemDefinitionId.EscapeCrystal)
                             && !(def.Id == ItemDefinitionId.Amulet && hero.Quests.Amulet == AmuletStage.Ascending)
                         || ConsumableRules.Aim(def) || def.Category == ItemCategory.Runestone || def.Category is ItemCategory.MissileWeapon or ItemCategory.Potion or ItemCategory.SpiritBow or ItemCategory.Seed

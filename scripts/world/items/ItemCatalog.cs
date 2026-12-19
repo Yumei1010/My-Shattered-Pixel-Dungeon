@@ -360,6 +360,7 @@ public static class ItemCatalog
             .Concat(ArtifactRules.Definitions)
             .Concat(TrinketRules.Definitions)
             .Concat(QuestItemRules.Definitions)
+            .Concat(AlchemyItems.Definitions)
             .ToDictionary(d => d.Id, StringComparer.Ordinal);
     }
 

@@ -294,7 +294,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         // 换层在临时对象上装配，提交前失败仍可继续原局。
         var kind = intent.Kind;
-        if (hero.ToolkitId != 0 && (kind != HeroIntentKind.UseArtifact || intent.ItemId != hero.ToolkitId ||
+        bool alchemy = kind is HeroIntentKind.Brew or HeroIntentKind.EnergizeItem or HeroIntentKind.CancelAlchemy or HeroIntentKind.ChooseTrinket;
+        if (hero.Alchemy.Choice != null && kind != HeroIntentKind.ChooseTrinket)
+            return (false, 0, false, RunReasonCodes.InvalidTarget, "请先选择饰品。");
+        if (!alchemy && hero.ToolkitId != 0 && (kind != HeroIntentKind.UseArtifact || intent.ItemId != hero.ToolkitId ||
             intent.Action != ArtifactAction.CloseBrew))
             return (false, 0, false, RunReasonCodes.InvalidTarget, "请先关闭炼金工具箱。");
         if (hero.PendingResurrection || kind == HeroIntentKind.Resurrect)
@@ -332,6 +335,28 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (result.Accepted)
                 FinishReading(hero, intent.ItemId, ItemDefinitionId.ScrollPassage, feedback);
             return result;
+        }
+        if (kind == HeroIntentKind.UseItem && intent.SlotIndex == 1 &&
+            hero.Belongings.FindInBackpack(intent.ItemId) is { DefinitionId: ItemDefinitionId.BeaconOfReturning } beacon)
+        {
+            if (hero.Alchemy.Beacon is not { } dest || hero.MagicImmune || intent.TargetItemId != 0 ||
+                intent.TargetCell != -1 || dest.Branch != floor.FloorId.Branch ||
+                dest.Depth != floor.Depth && (floor.IsLocked || dest.Branch != 0) ||
+                !dungeon.TryGetFloor(new model.world.FloorId(dest.Depth, dest.Branch), out var arrivalFloor) ||
+                !arrivalFloor.Size.IsInteriorCell(dest.Cell) || (arrivalFloor.GetCachedFlags()[dest.Cell] & TerrainFlags.Passable) == 0 ||
+                FindAliveMobAt(arrivalFloor, dest.Cell) != null)
+                return (false, 0, false, RunReasonCodes.InvalidTarget, "信标位置不可到达。");
+            bool change = dest.Depth != floor.Depth;
+            if (change)
+            {
+                var result = TransitionToDepth(scope, runId, dest.Depth, false, dungeon, actors, simulation, randomModel,
+                    feedback, beaconCell: dest.Cell);
+                if (!result.Accepted) return result;
+            }
+            hero.Cell = dest.Cell;
+            if (beacon.Quantity == 1) hero.Alchemy = hero.Alchemy with { Beacon = null };
+            hero.Belongings.ConsumeForConversion(beacon, 1);
+            return (true, change ? 0 : 1, change, null, null);
         }
         if (kind == HeroIntentKind.MoveToCell && intent.TargetCell == hero.Cell && !floor.Plants.ContainsKey(hero.Cell))
         {
@@ -376,6 +401,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var floor = dungeon.CurrentFloor;
         switch (intent.Kind)
         {
+            case HeroIntentKind.Brew:
+            case HeroIntentKind.EnergizeItem:
+            case HeroIntentKind.CancelAlchemy:
+            case HeroIntentKind.ChooseTrinket:
+                return ExecuteAlchemy(runId, dungeon, hero, floor, intent, rng);
             case HeroIntentKind.PickaxeStrike:
                 if (hero.HeroClassId != "duelist" || hero.Quests.WeaponCharge < 1 ||
                     hero.EquippedWeapon is not { DefinitionId: ItemDefinitionId.Pickaxe } pick || pick.ItemId != intent.ItemId ||
@@ -477,6 +507,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 return ExecuteUnequipRing(runId, dungeon, hero, intent.SlotIndex, feedback);
 
             case HeroIntentKind.UseItem:
+                if (hero.Belongings.FindInBackpack(intent.ItemId) is { Definition.Category:
+                    ItemCategory.Elixir or ItemCategory.Brew or ItemCategory.Spell or ItemCategory.AlchemyMaterial } product)
+                    return UseAlchemyProduct(runId, dungeon, hero, floor, actors, simulation, rng, product, intent, feedback);
                 return ExecuteUseInventoryItem(runId, dungeon, floor, hero, actors, simulation, rng, intent, feedback);
 
             case HeroIntentKind.WearCrown:
@@ -1117,7 +1150,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (mob.Kind == MobKind.GhostHero && hero.Belongings.EnumerateAllOwned()
             .FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.DriedRose) is { } rose)
             rose.PartialCharge = 0;
-        if (mob.Kind == MobKind.NewbornFireElemental && !converted)
+        if (mob.Kind == MobKind.NewbornFireElemental && mob.ElementalSpell == null && !converted)
             PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId), ItemDefinitionId.Embers, 1, 0, true, false), mob.Cell);
         if (wasAlly && mob.Kind != MobKind.Statue) return;
         // 普鼠没有基础掉落，但 Mob.rollToDropLoot 仍在升级前比较一次概率。
@@ -1310,6 +1343,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
             hero.Exp -= CombatRules.MaxExpForLevel(hero.Level);
             hero.Level++;
+            if (hero.Alchemy.MightLevels > 0) hero.Alchemy = hero.Alchemy with { MightLevels = hero.Alchemy.MightLevels - 1 };
             hero.UpdateMaxHpForRingsAndLevel(boostHp: true);
             hero.AttackSkill++;
             hero.DefenseSkill++;
@@ -1639,6 +1673,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (!hero.Belongings.TryDetachForGround(itemId, quantity, () => dungeon.AllocateItemId(runId), out var dropped, keepPlaceholder: false) || dropped is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "无法放下该物品。");
 
+        if (dropped.DefinitionId == ItemDefinitionId.BeaconOfReturning && hero.Belongings.CountByDefinition(dropped.DefinitionId) == 0)
+            hero.Alchemy = hero.Alchemy with { Beacon = null };
         if (dropped.DefinitionId == ItemDefinitionId.RingMight)
             hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
 
@@ -1666,7 +1702,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         SimulationModel simulation,
         RandomModel randomModel,
         List<DungeonFeedbackEvent> feedback,
-        bool falling = false, bool teleport = false)
+        bool falling = false, bool teleport = false, int? beaconCell = null)
     {
         if (targetDepth < 1 || targetDepth > 5 && !(dungeon.Hero!.Quests.Amulet == AmuletStage.Ascending &&
             targetDepth == dungeon.CurrentDepth - 1 && dungeon.TryGetFloor(targetDepth, out _)))
@@ -1688,7 +1724,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         var hero = dungeon.Hero!;
-        int arrival = arrivingFromAbove ? targetFloor.EntranceCell : targetFloor.ExitCell;
+        int arrival = beaconCell ?? (arrivingFromAbove ? targetFloor.EntranceCell : targetFloor.ExitCell);
         if (actors.BoundRunId != runId || simulation.BoundRunId != runId || simulation.Phase == SimulationPhase.Faulted)
             throw new InvalidOperationException("Floor transition requires an active simulation and actor schedule.");
         _ = checked(dungeon.NextRegistrationOrder + 1 + targetFloor.Mobs.Values.Count(m => m.IsAlive));
@@ -2045,6 +2081,19 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     if (hero.Hp == hero.MaxHp) hero.Buffs.Remove(buff);
                     continue;
                 }
+                if (buff.Kind == BuffKind.AquaHealing)
+                {
+                    if (onWater && hero.Hp < hero.MaxHp && !BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))
+                    {
+                        float amount = Math.Min(buff.Remaining, Math.Min(hero.MaxHp - hero.Hp, Math.Max(1, hero.MaxHp / 50f)));
+                        int healed = (int)amount + (rng.NextFloat() < amount % 1 ? 1 : 0);
+                        hero.Hp += healed;
+                        buff.Remaining -= healed;
+                        if (buff.IsExpired) hero.Buffs.Remove(buff);
+                    }
+                    continue;
+                }
+                if (buff.Kind == BuffKind.ToxicImbue) SeedCloud(floor, floor.ToxicGas, hero.Cell, 60);
                 var bRes = BuffRules.TickBuffOneTurn(buff, floor.Depth, onWater, rng, hero.MaxHp);
                 if (bRes.Healed > 0 && hero.Hp < hero.MaxHp)
                 {
@@ -2797,12 +2846,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         FloorRuntimeState floor,
         HeroState hero,
         int cell,
-        List<DungeonFeedbackEvent> feedback)
+        List<DungeonFeedbackEvent> feedback, bool visibleOnly = false)
     {
         for (var i = floor.Items.Count - 1; i >= 0; i--)
         {
             var item = floor.Items[i];
-            if (item.Cell != cell)
+            if (item.Cell != cell || visibleOnly && item.Hidden)
                 continue;
             item.Hidden = false;
 
@@ -2841,6 +2890,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     if (!CollectArtifactMaterial(hero, floor, item.DefinitionId)) break;
                     floor.Items.RemoveAt(i);
                     feedback.Add(new(DungeonFeedbackKind.ItemPickedUp, cell, cell, 1, ItemCatalog.Get(item.DefinitionId).NameZh));
+                    break;
+                case ItemDefinitionId.EnergyCrystal:
+                    if (hero.AlchemyEnergy > int.MaxValue - item.Quantity) continue;
+                    hero.AlchemyEnergy += item.Quantity;
+                    floor.Items.RemoveAt(i);
+                    feedback.Add(new(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, "能量晶体"));
                     break;
                 case ItemDefinitionId.Gold:
                     if (hero.Gold > int.MaxValue - item.Quantity) continue;

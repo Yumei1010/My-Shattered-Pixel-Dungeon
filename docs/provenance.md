@@ -276,3 +276,11 @@ Shattered Pixel Dungeon v4.0.3，提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f
 - [定义](../scripts/world/items/QuestItemRules.cs)、[日志和职业选项](../scripts/world/items/QuestProgress.cs)、[遗物](../scripts/system/dungeon/DungeonGameplaySystem.Remains.cs)与[护符](../scripts/system/dungeon/DungeonGameplaySystem.Milestones.cs)对照 items/{keys,remains,journal,quest,Gold,LostBackpack,TengusMask,KingsCrown,Amulet}、journal/Document、actors/hero/{Hero,HeroClass,HeroSubClass,Talent,Belongings} 和 Dungeon。
 - [交付与仪式](../scripts/system/dungeon/DungeonGameplaySystem.QuestItems.cs)和[金库](../scripts/system/dungeon/DungeonGameplaySystem.Vault.cs)另对照 actors/mobs/{Wraith,Elemental,npcs/Wandmaker,npcs/Blacksmith,npcs/VaultMirror,npcs/VaultTokenDoor}、levels/VaultLevel、windows/{WndWandmaker,WndBlacksmith}。任务地点和计分输入见[开发记录](execution/P3-08-progress.md)。
 - 对照 sprites/{ItemSpriteSheet,NewbornElementalSprite,ElementalSprite}，复用现有 items.png、elemental.png 和 resource/localization/zhs/{journal,actors}.json。未新增或替换素材。
+
+## P3-07 炼金与转化
+
+Shattered Pixel Dungeon v4.0.3，提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，GPL-3.0-or-later。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham。下列路径相对 `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/`。
+
+- [配方](../scripts/world/items/AlchemyRecipes.cs)、[能量和选择](../scripts/world/items/AlchemyState.cs)、[估价](../scripts/world/items/AlchemySale.cs)与[制作命令](../scripts/system/dungeon/DungeonGameplaySystem.Alchemy.cs)对照 scenes/AlchemyScene、items/{Recipe,Generator,EnergyCrystal,ArcaneResin,LiquidMetal,food,bombs/Bomb,artifacts/AlchemistsToolkit,trinkets,scrolls,potions}、actors/mobs/npcs/Shopkeeper。配方标识与映射来自 [P1-02 冻结清单](../tools/reference/items/item-catalog.json)。
+- [产物使用](../scripts/system/dungeon/DungeonGameplaySystem.AlchemyProducts.cs)、[魔药与秘药](../scripts/system/dungeon/DungeonGameplaySystem.Brews.cs)、[电流与冰火](../scripts/system/dungeon/DungeonGameplaySystem.BrewFields.cs)及相关模型与存读对照 items/{spells,potions/brews,potions/elixirs,wands/Wand,weapon/missiles/MissileWeapon}、actors/{buffs,blobs,mobs/Elemental}。实际覆盖与差异见[开发记录](execution/P3-07-progress.md)。
+- [物品定义](../scripts/world/items/AlchemyItems.cs)使用现有 resource/art/items 的裁片坐标与 resource/localization/zhs/items.json 的物品名，说明按已实现行为编写。未修改资源和生成池。

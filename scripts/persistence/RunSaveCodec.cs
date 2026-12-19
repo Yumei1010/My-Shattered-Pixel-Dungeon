@@ -380,7 +380,7 @@ public static partial class RunSaveCodec
             if (!TryValidateBuff(bDto, out var buff, out var bErr))
                 return FailValidation($"Invalid Hero buff: {bErr}");
             if (buff!.Kind is BuffKind.Barrier or BuffKind.Hex or BuffKind.Vulnerable or BuffKind.Doom or BuffKind.SheepLife or BuffKind.Corruption or BuffKind.Adrenaline or BuffKind.Enthralled or BuffKind.Dread or BuffKind.Amok
-                || (buff.Kind is BuffKind.HolyWeapon or BuffKind.HolyWard or BuffKind.GravityChaos or BuffKind.HeroDisguise or BuffKind.TimeStasis or BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
+                || (buff.Kind is >= BuffKind.FeatherFall and <= BuffKind.ToxicImbue or BuffKind.HolyWeapon or BuffKind.HolyWard or BuffKind.GravityChaos or BuffKind.HeroDisguise or BuffKind.TimeStasis or BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
                     && heroBuffs.Any(b => b.Kind == buff.Kind)))
                 return FailValidation("Invalid hero weapon effect.");
             if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
@@ -421,6 +421,7 @@ public static partial class RunSaveCodec
             PendingPotion = heroDto.PendingPotion,
             PendingScroll = heroDto.PendingScroll,
             AlchemyEnergy = heroDto.AlchemyEnergy,
+            Alchemy = heroDto.Alchemy,
             ToolkitId = heroDto.ToolkitId,
             GhostQuestCompleted = heroDto.GhostQuestCompleted,
             IntuitionUsed = heroDto.IntuitionUsed,
@@ -831,7 +832,7 @@ public static partial class RunSaveCodec
                     IsBoss = mobDto.IsBoss,
                     PumpedUp = mobDto.PumpedUp,
                     SplitGeneration = mobDto.SplitGeneration,
-                    Variant = mobDto.Variant, IsHiddenMimic = mobDto.IsHiddenMimic,
+                    ElementalSpell = mobDto.ElementalSpell, Variant = mobDto.Variant, IsHiddenMimic = mobDto.IsHiddenMimic,
                     IsPrismatic = mobDto.IsPrismatic,
                     IsPassiveNpc = mobDto.IsPassiveNpc,
                     AiState = aiState,
@@ -846,7 +847,10 @@ public static partial class RunSaveCodec
                         mobDto.MaxHp is < 40 or > 140 || mobDto.MaxHp % 10 != 0))
                     return FailValidation("Invalid artifact mob state.");
                 if (mobDto.DustAttacks is int attacks && (mobKind != MobKind.Wraith || attacks is < 0 or > 3)
-                    || mobKind == MobKind.NewbornFireElemental && floorState.Wandmaker is not { Summoned: true })
+                    || mobDto.ElementalSpell != null && (mobKind != MobKind.NewbornFireElemental ||
+                        !AlchemyItems.Elemental(mobDto.ElementalSpell) || mobDto.ExpReward != 0 || !mobDto.Flying ||
+                        mobDto.IsBoss || mobDto.IsPassiveNpc || lootItems.Count != 0)
+                    || mobKind == MobKind.NewbornFireElemental && mobDto.ElementalSpell == null && floorState.Wandmaker is not { Summoned: true })
                     return FailValidation("Invalid quest creature.");
                 if (mobDto.PotCell is { } pot && (mobKind != MobKind.Bee || pot != -1 && !size.IsInteriorCell(pot))
                     || mobKind == MobKind.Bee && (!mobDto.Flying || mobDto.IsBoss || mobDto.IsPassiveNpc || mobDto.IsHiddenMimic
@@ -898,6 +902,9 @@ public static partial class RunSaveCodec
                 || !RestoreGas(floorDto.Regrowth, floorState.Regrowth)
                 || !RestoreGas(floorDto.Freezing, floorState.Freezing)
                 || !RestoreGas(floorDto.StormCloud, floorState.StormCloud)
+                || !RestoreGas(floorDto.Electricity, floorState.Electricity) || floorState.Electricity.Values.Any(t => t > 20)
+                || !RestoreGas(floorDto.Blizzard, floorState.Blizzard)
+                || !RestoreGas(floorDto.Inferno, floorState.Inferno)
                 || !RestoreGas(floorDto.StenchGas, floorState.StenchGas)
                 || !RestoreGas(floorDto.ConfusionGas, floorState.ConfusionGas))
                 return FailValidation($"Invalid gas cell or volume on {floorId}.");
@@ -965,13 +972,14 @@ public static partial class RunSaveCodec
                 if (!WeaponModifierRules.Valid(def, itemDto.Modifier))
                     return FailValidation($"Invalid ground weapon modifier on {floorId}.");
                 var glyph = RestoreGlyph(itemDto.Glyph);
-                if (!itemDto.Bonuses.IsValid(def, itemDto.Level, itemDto.Modifier, glyph))
+                if (def.Category == ItemCategory.Wand && itemDto.Bonuses.CurseInfused && !itemDto.Cursed
+                    || !itemDto.Bonuses.IsValid(def, itemDto.Level, itemDto.Modifier, glyph))
                     return FailValidation($"Invalid equipment bonuses on ground item {itemDto.ItemId}.");
                 if (itemDto.IdentificationReady && (itemDto.Identified || itemDto.UsesLeftToId != 0 || !def.Upgradable)
                     || !ValidIdentification(def, itemDto.AvailableUsesToId) || !ValidateSeal(def, itemDto.Level, itemDto.Seal, glyph, seenItemIds, ref maxItemId))
                     return FailValidation("Invalid ground armor or seal identity.");
                 if (!TryValidateMagicFields(def, itemDto.Level, itemDto.CurCharges, itemDto.MaxCharges, itemDto.PartialCharge, itemDto.UsesLeftToId,
-                    itemDto.ImbuedWandId, itemDto.Regrowth, itemDto.Bonuses, itemDto.CurChargeKnown, out var magicErr))
+                    itemDto.ImbuedWandId, itemDto.Regrowth, itemDto.Bonuses, itemDto.ResinBonus, itemDto.CurChargeKnown, out var magicErr))
                     return FailValidation($"Ground item {itemDto.ItemId} on {floorId} invalid magic state: {magicErr}");
 
                 if (!ValidateArtifact(def, itemDto.Level, itemDto.CurCharges, itemDto.MaxCharges, itemDto.PartialCharge,
@@ -1005,6 +1013,7 @@ public static partial class RunSaveCodec
                     CurChargeKnown = itemDto.CurChargeKnown,
                     ImbuedWandId = itemDto.ImbuedWandId,
                     Regrowth = itemDto.Regrowth,
+                    ResinBonus = itemDto.ResinBonus,
                     Artifact = itemDto.Artifact,
                     GhostWeapon = ghostWeapon,
                     GhostArmor = ghostArmor,
@@ -1094,7 +1103,7 @@ public static partial class RunSaveCodec
         if (heroState.PendingScroll is { } scroll &&
             (heroState.PendingPotion != null || scroll.ItemId <= 0 || scroll.ItemId >= doc.Dungeon.NextItemId
              || !scroll.FromResin && (
-                 !scroll.FromBook && seenItemIds.Contains(scroll.ItemId) && heroState.Belongings.FindInBackpack(scroll.ItemId)?.DefinitionId != scroll.DefinitionId
+                 !scroll.FromBook && seenItemIds.Contains(scroll.ItemId) && heroState.Belongings.FindInBackpack(scroll.ItemId)?.DefinitionId != (scroll.FromSpell ? ItemDefinitionId.UnstableSpell : scroll.DefinitionId)
                  || BuffRules.IsParalyzed(heroBuffs) || BuffRules.HasBuff(heroBuffs, BuffKind.Blindness)
                  || BuffRules.HasBuff(heroBuffs, BuffKind.MagicImmune))
              || !ScrollSelection.Valid(heroState, scroll)))
@@ -1108,6 +1117,12 @@ public static partial class RunSaveCodec
              || BuffRules.IsParalyzed(heroBuffs)))
             return FailValidation("Invalid pending potion choice.");
 
+        if (!heroState.Alchemy.Valid(heroState.Belongings) ||
+            heroState.Alchemy.Beacon is { } beacon && !floorsBuilder.Any(f => f.Depth == beacon.Depth &&
+                f.FloorId.Branch == beacon.Branch && f.Size.IsInteriorCell(beacon.Cell)) ||
+            heroState.Alchemy.Choice != null && (heroState.PendingPotion != null || heroState.PendingScroll != null ||
+                heroState.PendingResurrection || BuffRules.IsParalyzed(heroBuffs) || heroState.Quests.Amulet == AmuletStage.Choosing))
+            return FailValidation("Invalid alchemy state.");
         if (heroState.AlchemyEnergy < 0 || heroState.ToolkitId != 0 && (heroState.PendingPotion != null || heroState.PendingScroll != null ||
             heroState.PendingResurrection || heroState.MagicImmune ||
             heroState.Belongings.Artifact(ItemDefinitionId.AlchemistsToolkit) is not { Cursed: false, Artifact.Timer: 0 } toolkit ||
@@ -1454,6 +1469,7 @@ public static partial class RunSaveCodec
         string? imbuedWandId,
         RegrowthUsage? regrowth,
         EquipmentBonuses bonuses,
+        int resinBonus,
         bool curChargeKnown,
         out string error)
     {
@@ -1469,6 +1485,11 @@ public static partial class RunSaveCodec
             || def.Category == ItemCategory.Wand && usesLeftToId > WandAndRingRules.WandUsesToIdentify)
         {
             error = $"Invalid UsesLeftToId '{usesLeftToId}' for '{def.Id}'.";
+            return false;
+        }
+        if (resinBonus != 0 && (def.Category != ItemCategory.Wand || resinBonus is < 0 or > 3 || resinBonus > level))
+        {
+            error = "Invalid arcane resin bonus.";
             return false;
         }
         if (regrowth != null && ((imbuedWandId ?? def.Id) != ItemDefinitionId.WandRegrowth ||
@@ -1502,7 +1523,7 @@ public static partial class RunSaveCodec
         }
         else if (def.Category == ItemCategory.Wand)
         {
-            if (maxCharges != WandAndRingRules.ComputeWandMaxCharges(def, level) || !validCharge)
+            if (maxCharges != WandAndRingRules.ComputeWandMaxCharges(def, bonuses.ApplyLevel(level - resinBonus) + resinBonus) || !validCharge)
             {
                 error = $"Invalid wand charges ({curCharges}/{maxCharges}) for '{def.Id}'.";
                 return false;
@@ -1663,7 +1684,8 @@ public static partial class RunSaveCodec
             return false;
         }
         var glyph = RestoreGlyph(dto.Glyph);
-        if (!dto.Bonuses.IsValid(def, dto.Level, dto.Modifier, glyph))
+        if (def.Category == ItemCategory.Wand && dto.Bonuses.CurseInfused && !dto.Cursed
+            || !dto.Bonuses.IsValid(def, dto.Level, dto.Modifier, glyph))
         {
             error = $"Invalid equipment bonuses on item {dto.ItemId}.";
             return false;
@@ -1675,7 +1697,7 @@ public static partial class RunSaveCodec
             return false;
         }
         if (!TryValidateMagicFields(def, dto.Level, dto.CurCharges, dto.MaxCharges, dto.PartialCharge, dto.UsesLeftToId,
-            dto.ImbuedWandId, dto.Regrowth, dto.Bonuses, dto.CurChargeKnown, out error))
+            dto.ImbuedWandId, dto.Regrowth, dto.Bonuses, dto.ResinBonus, dto.CurChargeKnown, out error))
         {
             return false;
         }
@@ -1707,6 +1729,7 @@ public static partial class RunSaveCodec
             CurChargeKnown = dto.CurChargeKnown,
             ImbuedWandId = dto.ImbuedWandId,
             Regrowth = dto.Regrowth,
+            ResinBonus = dto.ResinBonus,
             Artifact = dto.Artifact,
             GhostWeapon = ghostWeapon,
             GhostArmor = ghostArmor,
@@ -1766,6 +1789,16 @@ public static partial class RunSaveCodec
             return false;
         }
 
+        if (kind is >= BuffKind.FeatherFall and <= BuffKind.ToxicImbue &&
+            (onMob || dto.FlatPerTick != 0 || dto.PercentPerTick != 0 || dto.Acted ||
+             dto.Remaining != MathF.Truncate(dto.Remaining) || dto.Remaining > (kind switch
+             {
+                 BuffKind.ArcaneArmor => 1600, BuffKind.AquaHealing => 1000000, _ => 50
+             })))
+        {
+            error = "Invalid elixir effect.";
+            return false;
+        }
         if (kind is BuffKind.HolyWeapon or BuffKind.HolyWard or BuffKind.Illuminated &&
             (onMob != (kind == BuffKind.Illuminated) || dto.FlatPerTick != 0 || dto.PercentPerTick != 0 ||
              dto.Acted || dto.Remaining > 1000000 || dto.Remaining != MathF.Truncate(dto.Remaining)))

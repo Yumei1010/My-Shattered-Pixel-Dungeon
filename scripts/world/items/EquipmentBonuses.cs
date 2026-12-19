@@ -20,6 +20,7 @@ public readonly record struct EquipmentBonuses(bool Hardened = false, bool Curse
         if (Hardened && !SupportsHardening(def)) return false;
         if (Mastered && !SupportsMastery(def)) return false;
         if (!CurseInfused) return true;
+        if (def.Category == ItemCategory.Wand) return level <= int.MaxValue - 1 - level / 6;
         if (!SupportsInfusion(def) || (long)level + 1 + level / 6 > int.MaxValue) return false;
         return def.Category == ItemCategory.Armor
             ? glyph?.Grade == GlyphGrade.Curse : WeaponModifierRules.IsCurse(modifier);

@@ -39,6 +39,11 @@ public static class EquipmentRules
         if (curseWeapon) item.Modifier = null;
         if (curseGlyph) item.Glyph = null;
         item.Cursed = false;
+        if (item.Definition.Category == ItemCategory.Wand && item.Bonuses.CurseInfused)
+        {
+            item.Bonuses = item.Bonuses with { CurseInfused = false };
+            item.RefreshWandCapacity();
+        }
         return true;
     }
 

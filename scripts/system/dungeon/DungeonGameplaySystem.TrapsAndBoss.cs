@@ -82,14 +82,22 @@ public sealed partial class DungeonGameplaySystem
         trap.Visible = true;
         floor.SetTerrain(cell, TerrainType.InactiveTrap);
 
-        var def = TrapCatalog.Get(trap.Kind);
+        ActivateTrapEffect(runId, dungeon, floor, hero, actors, cell, trap.Kind, rng, feedback);
+        dungeon.TouchMutation(runId);
+        return true;
+    }
+
+    private void ActivateTrapEffect(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        ActorModel actors, int cell, TrapKind kind, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
+        var def = TrapCatalog.Get(kind);
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.TrapTriggered, cell, cell, 0, def.NameZh));
 
-        switch (trap.Kind)
+        switch (kind)
         {
             case TrapKind.WornDart:
             case TrapKind.PoisonDart:
-                ActivateDartTrap(runId, dungeon, floor, hero, actors, cell, trap.Kind, def, rng, feedback);
+                ActivateDartTrap(runId, dungeon, floor, hero, actors, cell, kind, def, rng, feedback);
                 break;
 
             case TrapKind.Ooze:
@@ -105,8 +113,6 @@ public sealed partial class DungeonGameplaySystem
                 break;
         }
 
-        dungeon.TouchMutation(runId);
-        return true;
     }
 
     private static void ActivateDartTrap(

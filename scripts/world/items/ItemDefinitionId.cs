@@ -29,7 +29,7 @@ public enum ItemCategory
     Catalyst = 24,
     Remains = 25,
     Document = 26,
-    Quest = 27
+    Quest = 27, Spell, Brew, Elixir, AlchemyMaterial
 }
 
 /// <summary>
