@@ -8,14 +8,19 @@ using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
 namespace MyShatteredPixelDungeon.scripts.world.generation;
 
 // 总牌堆使用楼层流，需要记录各类别余量。类别子流只需抽取次数，可从局种子恢复。
-public sealed record SewerLootState(bool First, ImmutableArray<int> Remaining, ImmutableArray<int> Draws, int GhostDepth)
+public sealed record SewerLootState(bool First, ImmutableArray<int> Remaining, ImmutableArray<int> Draws, int GhostDepth,
+    int AdditionalArtifacts = 0, int? UsedArtifacts = null)
 {
     internal bool IsValid(int depth) => !Remaining.IsDefault && Remaining.Length == 11
         && Remaining.All(n => n is >= 0 and <= 10) && !Draws.IsDefault && Draws.Length == 18
+        && SewerLoot.ValidArtifactMask(AdditionalArtifacts) && (depth > 1 || AdditionalArtifacts == 0)
+        && (UsedArtifacts is int used ? SewerLoot.ValidArtifactMask(used) && (used & AdditionalArtifacts) == AdditionalArtifacts
+            : AdditionalArtifacts == 0)
         && Draws.All(n => n is >= 0 and <= 512)
         && (GhostDepth == 0 && depth < 4 || GhostDepth is >= 2 and <= 4 && GhostDepth <= depth);
 
     internal bool Matches(SewerLootState other) => First == other.First && GhostDepth == other.GhostDepth
+        && AdditionalArtifacts == other.AdditionalArtifacts && (UsedArtifacts == null || UsedArtifacts == other.UsedArtifacts)
         && Remaining.SequenceEqual(other.Remaining) && Draws.SequenceEqual(other.Draws);
 }
 
@@ -39,6 +44,17 @@ internal sealed class SewerLoot
             _left = [.. _packs[_pack]];
         }
 
+        // 神器不补牌。跨层恢复时，外部取得的神器改变余量，但不消耗分类子流。
+        public void RestoreArtifacts(int used, int draws)
+        {
+            for (int i = 0; i < _left.Length; i++) _left[i] = (used & (1 << i)) == 0 ? 1 : 0;
+            while (Draws < draws)
+            {
+                _stream.NextLong();
+                Draws++;
+            }
+        }
+
         public string Draw()
         {
             if (_left.Sum() == 0)
@@ -59,9 +75,25 @@ internal sealed class SewerLoot
         ItemCategory.Potion, ItemCategory.Seed, ItemCategory.Scroll, ItemCategory.Runestone, ItemCategory.Currency];
     private static readonly int[] First = [2, 2, 1, 1, 1, 0, 8, 1, 8, 1, 10];
     private static readonly int[] Second = [2, 1, 2, 1, 0, 1, 8, 1, 8, 1, 10];
+    // 位序是存档契约，按原版正权重神器顺序排列。
     private static readonly string[] Artifacts = [AlchemistsToolkit, ChaliceOfBlood, DriedRose, EtherealChains,
         HornOfPlenty, MasterThievesArmband, SandalsOfNature, SkeletonKey, TalismanOfForesight,
         TimekeepersHourglass, UnstableSpellbook];
+    internal static bool ValidArtifactMask(int mask) => mask >= 0 && mask < 1 << Artifacts.Length;
+
+    internal static int ArtifactMask(IEnumerable<string> allocated)
+    {
+        int mask = 0;
+        foreach (string id in allocated)
+        {
+            int index = Array.IndexOf(Artifacts, id);
+            if (index >= 0) mask |= 1 << index;
+        }
+        return mask;
+    }
+
+    private int _usedArtifacts;
+    private readonly int _additionalArtifacts;
     private static readonly string[] Seeds = [SeedSungrass, SeedFadeleaf, SeedIcecap, SeedFirebloom, SeedSorrowmoss,
         SeedSwiftthistle, SeedBlindweed, SeedStormvine, SeedEarthroot, SeedMageroyal, SeedStarflower];
     private static readonly string[] Stones = [StoneOfIntuition, StoneOfDetectMagic, StoneOfFlock, StoneOfShock,
@@ -86,9 +118,16 @@ internal sealed class SewerLoot
         [ItemCategory.Wand, ItemCategory.Ring, ItemCategory.Artifact, ItemCategory.Food,
          ItemCategory.Potion, ItemCategory.Seed, ItemCategory.Scroll, ItemCategory.Runestone];
 
-    internal SewerLoot(long seed, SewerFloorPlan plan, IRandomStream random)
+    internal SewerLoot(long seed, SewerFloorPlan plan, IRandomStream random, int allocated = 0)
         : this(seed, plan.State.Depth, plan.State.Trinkets, random, plan.PreviousLoot)
     {
+        _additionalArtifacts = allocated & ~_usedArtifacts;
+        if (_additionalArtifacts != 0)
+        {
+            _usedArtifacts |= _additionalArtifacts;
+            var deck = _decks[ItemCategory.Artifact];
+            deck.RestoreArtifacts(_usedArtifacts, deck.Draws);
+        }
         Pending.Add(Roll(ItemCategory.Food));
         if (plan.SpawnStrength) Pending.Add(new(GroundItemKind.StrengthPotion, 1, 0, PotionStrength, Identified: false));
         if (plan.SpawnUpgrade) Pending.Add(new(GroundItemKind.UpgradeScroll, 1, 0, ScrollUpgrade, Identified: false));
@@ -130,13 +169,24 @@ internal sealed class SewerLoot
             {
                 var deck = _decks[category];
                 int count = saved.Draws[i++];
-                for (int n = 0; n < count; n++) deck.Draw();
+                if (category == ItemCategory.Artifact && saved.UsedArtifacts is int used)
+                {
+                    _usedArtifacts = used;
+                    deck.RestoreArtifacts(used, count);
+                    continue;
+                }
+                for (int n = 0; n < count; n++)
+                {
+                    string id = deck.Draw();
+                    if (category == ItemCategory.Artifact) _usedArtifacts |= 1 << Array.IndexOf(Artifacts, id);
+                }
             }
         }
     }
 
     internal SewerLootState Capture() =>
-        new(_first, [.. _remaining], [.. Equipment.Counts, .. SaveOrder.Select(category => _decks[category].Draws)], GhostDepth);
+        new(_first, [.. _remaining], [.. Equipment.Counts, .. SaveOrder.Select(category => _decks[category].Draws)],
+            GhostDepth, _additionalArtifacts, _usedArtifacts);
 
     internal static int Choose(int[] weights, IRandomStream rng)
     {
@@ -200,22 +250,35 @@ internal sealed class SewerLoot
         return (Sort(potions, ItemCatalog.AllPotionIds), Sort(scrolls, ItemCatalog.AllScrollIds));
     }
 
-    internal GroundItemSpec DefaultDrop(ItemCategory? requested = null, HashSet<string>? allocated = null)
+    internal GroundItemSpec DefaultDrop(ItemCategory? requested = null, HashSet<string>? allocated = null,
+        IRandomStream? stream = null)
     {
-        var category = requested ?? Categories[Choose([4, 3, 3, 2, 1, 1, 16, 2, 16, 2, 20], _random)];
+        // 饰品奖励使用各自的子流，神器余量与房间、楼层奖励共享。
+        var rng = stream ?? _random;
+        var category = requested ?? Categories[Choose([4, 3, 3, 2, 1, 1, 16, 2, 16, 2, 20], rng)];
         return category switch
         {
-            ItemCategory.Weapon or ItemCategory.MissileWeapon =>
-                GroundItemSpec.FromEquipment(Equipment.Roll(category, 0, _random, true), 0),
+            ItemCategory.Weapon or ItemCategory.MissileWeapon or ItemCategory.Armor =>
+                GroundItemSpec.FromEquipment(Equipment.Roll(category, 0, rng, true), 0),
             ItemCategory.Potion or ItemCategory.Scroll => Item(ItemLoot.DefaultConsumable(category == ItemCategory.Potion
-                ? ItemCatalog.AllPotionIds : ItemCatalog.AllScrollIds, _random)) with { Identified = false },
-            ItemCategory.Wand => Magic(ItemCatalog.AllWandIds[(int)_random.NextFloat(13)], false),
-            ItemCategory.Ring => Magic(ItemCatalog.AllRingIds[(int)_random.NextFloat(12)], false),
-            ItemCategory.Runestone => DefaultStone(),
-            ItemCategory.Artifact when allocated != null => ItemLoot.DrawArtifact(allocated, _random) is { } artifact
-                ? Magic(artifact, true) : DefaultDrop(ItemCategory.Ring),
-            _ => Roll(category)
+                ? ItemCatalog.AllPotionIds : ItemCatalog.AllScrollIds, rng)) with { Identified = false },
+            ItemCategory.Wand => Magic(ItemCatalog.AllWandIds[(int)rng.NextFloat(13)], false, rng),
+            ItemCategory.Ring => Magic(ItemCatalog.AllRingIds[(int)rng.NextFloat(12)], false, rng),
+            ItemCategory.Runestone => Item(Stones[(int)rng.NextFloat(Stones.Length)]),
+            ItemCategory.Seed => Item(Seeds[Choose(SeedWeights, rng)]),
+            ItemCategory.Food => Item(rng.NextFloat(5) < 4 ? Ration : Pasty),
+            ItemCategory.Artifact when allocated != null => ItemLoot.DrawArtifact(allocated, rng) is { } artifact
+                ? Magic(artifact, true, rng) : DefaultDrop(ItemCategory.Ring, stream: rng),
+            ItemCategory.Artifact => DrawArtifact(rng),
+            ItemCategory.Currency => Currency(rng),
+            _ => throw new ArgumentOutOfRangeException(nameof(requested))
         };
+    }
+
+    private GroundItemSpec Currency(IRandomStream random)
+    {
+        random.NextFloat(); // GOLD 只有一种类型，仍抽一次
+        return GoldPile(random);
     }
 
     internal GroundItemSpec DefaultStone() => Item(Stones[(int)_random.NextFloat(Stones.Length)]);
@@ -242,29 +305,30 @@ internal sealed class SewerLoot
 
     internal static GroundItemSpec Item(string id) => new(GroundItemKind.Equipment, 1, 0, id);
 
-    internal GroundItemSpec GoldPile() =>
-        new(GroundItemKind.Gold, _random.IntRange(30 + 10 * _depth, 60 + 20 * _depth), 0, Gold);
+    internal GroundItemSpec GoldPile() => GoldPile(_random);
+
+    private GroundItemSpec GoldPile(IRandomStream rng) =>
+        new(GroundItemKind.Gold, rng.IntRange(30 + 10 * _depth, 60 + 20 * _depth), 0, Gold);
 
     internal GroundItemSpec Roll(ItemCategory category)
     {
         switch (category)
         {
             case ItemCategory.Currency:
-                _random.NextFloat(); // GOLD 只有一种类型，仍抽一次
-                return GoldPile();
+                return Currency(_random);
             case ItemCategory.Armor or ItemCategory.MissileWeapon or ItemCategory.Weapon:
                 return GroundItemSpec.FromEquipment(Equipment.Roll(category, 0, _random), 0);
             case ItemCategory.Seed:
                 return Item(Seeds[Choose(SeedWeights, _random)]);
             case ItemCategory.Food:
                 return new(GroundItemKind.Ration, 1, 0, _decks[category].Draw());
-            case ItemCategory.Artifact when _decks[category].Draws >= Artifacts.Length:
-                return Magic(ItemCatalog.AllRingIds[(int)_random.NextFloat(12)], false);
+            case ItemCategory.Artifact:
+                return DrawArtifact(_random);
         }
 
         var id = _decks[category].Draw();
-        if (category is ItemCategory.Wand or ItemCategory.Ring or ItemCategory.Artifact)
-            return Magic(id, category == ItemCategory.Artifact);
+        if (category is ItemCategory.Wand or ItemCategory.Ring)
+            return Magic(id, false, _random);
         if (category is ItemCategory.Potion or ItemCategory.Scroll)
         {
             if (_random.NextFloat() < .2f * _trinkets.Crystals)
@@ -274,13 +338,22 @@ internal sealed class SewerLoot
         return Item(id);
     }
 
-    private GroundItemSpec Magic(string id, bool artifact)
+    private GroundItemSpec DrawArtifact(IRandomStream random)
+    {
+        if (_usedArtifacts == (1 << Artifacts.Length) - 1)
+            return DefaultDrop(ItemCategory.Ring, stream: random);
+        string id = _decks[ItemCategory.Artifact].Draw();
+        _usedArtifacts |= 1 << Array.IndexOf(Artifacts, id);
+        return Magic(id, true, random);
+    }
+
+    private static GroundItemSpec Magic(string id, bool artifact, IRandomStream random)
     {
         // UnstableSpellbook.setupScrolls 按权重无放回抽完整个非零卷轴池。
         if (id == UnstableSpellbook)
-            for (int i = 1; i < PackA.Length; i++) _random.NextFloat();
-        int level = !artifact && _random.NextInt(3) == 0 ? _random.NextInt(5) == 0 ? 2 : 1 : 0;
-        return new(GroundItemKind.Equipment, 1, 0, id, level, false, _random.NextFloat() < .3f);
+            for (int i = 1; i < PackA.Length; i++) random.NextFloat();
+        int level = !artifact && random.NextInt(3) == 0 ? random.NextInt(5) == 0 ? 2 : 1 : 0;
+        return new(GroundItemKind.Equipment, 1, 0, id, level, false, random.NextFloat() < .3f);
     }
 
     internal GroundItemSpec MimicPrize() => _random.NextInt(5) switch

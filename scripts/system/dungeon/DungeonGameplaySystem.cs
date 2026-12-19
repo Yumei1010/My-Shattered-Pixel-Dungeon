@@ -1702,6 +1702,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             var previous = targetDepth > 1 && dungeon.TryGetFloor(targetDepth - 1, out var prior) ? prior.Generation : null;
             var data = SewerFloorGenerator.GenerateNext(randomModel.RootSeed!.Value, targetDepth, previous,
+                SewerLoot.ArtifactMask(AllocatedArtifacts(dungeon.Hero!, dungeon.CaptureFloors())),
                 trinkets: FloorTrinkets.Capture(dungeon.Hero!.Belongings));
             (targetFloor, nextItemId, _) = BuildFloorRuntimeState(data, simulation.Now, nextItemId, actors.NextActorIdValue);
             PlaceDocuments(data, targetFloor, dungeon.Hero.Quests.Pages, ref nextItemId);

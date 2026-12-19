@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.Tests.items;
@@ -167,6 +168,47 @@ public sealed class SewerContinuationTests : EquipmentCommandFixture
         var reward = Assert.Single(Floor.Items, i => i.Cell == prize.Cell && i.DefinitionId == prize.DefinitionId);
         Assert.True(reward.Cursed && reward.CursedKnown);
         Assert.Equal(prize.Level, reward.Level);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NewlyCreatedFloorsRespectArtifactsObtainedBetweenFloors(bool exhausted)
+    {
+        static IEnumerable<string> Artifacts(FloorRuntimeState f) =>
+            f.Items.Concat(f.FallingItems).Where(i => i.Artifact != null).Select(i => i.DefinitionId)
+                .Concat(f.Heaps.Values.SelectMany(h => h.Items).Concat(f.Mobs.Values.SelectMany(m => m.LootItems))
+                    .Where(i => i.Artifact != null).Select(i => i.DefinitionId));
+        _seed = 20260505;
+        await StartHero("warrior");
+        var original = SewerFloorGenerator.Generate(_seed, 3);
+        var natural = original.GroundItems.Concat(original.HeapSpawns.SelectMany(h => h.Items))
+            .Concat(original.MobSpawns.Where(m => !m.CarriedLoot.IsDefault).SelectMany(m => m.CarriedLoot))
+            .Where(i => ItemCatalog.Get(i.ResolvedDefinitionId).Category == ItemCategory.Artifact)
+            .Select(i => i.ResolvedDefinitionId).ToArray();
+        Assert.Equal(2, natural.Length);
+        for (int depth = 2; depth <= 5; depth++)
+        {
+            if (depth == 3)
+            {
+                var reserved = exhausted ? ItemCatalog.All.Where(d => d.Category == ItemCategory.Artifact &&
+                    ScrollRules.CanTransmute(d)).Select(d => d.Id).ToArray() : natural;
+                foreach (string id in reserved) Give(id);
+                await Resume();
+            }
+            Hero.Cell = Floor.ExitCell;
+            await Act(HeroIntent.Descend());
+            Assert.Equal(depth, Floor.Depth);
+            var ids = Dungeon.CaptureFloors().SelectMany(Artifacts)
+                .Concat(Bag.ArtifactIds.Keys).ToArray();
+            Assert.Equal(ids.Length, ids.Distinct().Count());
+            if (depth == 3)
+            {
+                Assert.Equal(exhausted ? 0 : 2, Artifacts(Floor).Count());
+                Assert.NotEqual(0, Floor.Generation!.Loot!.AdditionalArtifacts);
+            }
+            await Resume();
+        }
     }
 
     private void CheckRuntime(SewerFloorData expected)

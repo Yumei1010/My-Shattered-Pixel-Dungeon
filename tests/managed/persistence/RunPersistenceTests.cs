@@ -515,9 +515,13 @@ public sealed class RunPersistenceTests : IDisposable
 
         Assert.True(RunSaveCodec.DeserializeAndValidate(baseJson).Success);
         var legacy = JsonNode.Parse(baseJson)!;
-        legacy["dungeon"]!["floors"]![0]!["generation"]!.AsObject().Remove("loot");
+        var legacyGeneration = legacy["dungeon"]!["floors"]![0]!["generation"]!.AsObject();
+        legacyGeneration["loot"]!.AsObject().Remove("usedArtifacts");
+        legacyGeneration["loot"]!.AsObject().Remove("additionalArtifacts");
         Assert.True(RunSaveCodec.DeserializeAndValidate(legacy.ToJsonString()).Success);
-        foreach (var change in new[] { "strength", "pit", "order", "intuition", "draw", "remaining", "ghost" })
+        legacyGeneration.Remove("loot");
+        Assert.True(RunSaveCodec.DeserializeAndValidate(legacy.ToJsonString()).Success);
+        foreach (var change in new[] { "strength", "pit", "order", "intuition", "draw", "remaining", "ghost", "artifactMask", "reserved" })
         {
             var copy = JsonNode.Parse(baseJson)!;
             var generation = copy["dungeon"]!["floors"]![0]!["generation"]!;
@@ -531,6 +535,11 @@ public sealed class RunPersistenceTests : IDisposable
                 case "remaining":
                     generation["loot"]!["remaining"]![0] = 9;
                     break;
+                case "artifactMask":
+                    var loot = generation["loot"]!;
+                    loot["usedArtifacts"] = (loot["usedArtifacts"]?.GetValue<int>() ?? 0) ^ 1;
+                    break;
+                case "reserved": generation["loot"]!["additionalArtifacts"] = 1 << 11; break;
                 case "ghost": generation["loot"]!["ghostDepth"] = 4; break;
                 case "strength": generation["strength"] = 1 - generation["strength"]!.GetValue<int>(); break;
                 case "pit": deck["pitNeededDepth"] = deck["pitNeededDepth"]!.GetValue<int>() == -1 ? 2 : -1; break;

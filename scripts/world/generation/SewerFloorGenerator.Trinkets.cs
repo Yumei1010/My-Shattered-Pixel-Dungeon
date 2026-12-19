@@ -14,7 +14,7 @@ public static partial class SewerFloorGenerator
 {
     private static bool AddTrinketRewards(SewerFloorPlan plan, GridSize size, TerrainType[] terrain,
         List<DungeonRoom> rooms, HashSet<int> reserved, List<MobSpawnSpec> mobs, List<GroundItemSpec> items,
-        List<GroundHeapSpec> heaps, IRandomStream floor, int entrance, int exit, long rootSeed)
+        List<GroundHeapSpec> heaps, IRandomStream floor, int entrance, int exit, SewerLoot rewards)
     {
         var ranks = plan.State.Trinkets;
         var used = new HashSet<int>(reserved) { entrance, exit };
@@ -52,14 +52,13 @@ public static partial class SewerFloorGenerator
                 int cell = cells[ebony.NextInt(cells.Count)];
                 used.Add(cell);
                 mobs.Add(new(MobKind.Mimic, cell, plan.State.Depth, HiddenMimic: true,
-                    CarriedLoot: [new SewerLoot(rootSeed, plan, ebony).DefaultDrop() with { Cell = cell }], Variant: MobVariant.EbonyMimic));
+                    CarriedLoot: [rewards.DefaultDrop(stream: ebony) with { Cell = cell }], Variant: MobVariant.EbonyMimic));
             }
         }
         int extra = (int)(glass.NextFloat() + .375f * ranks.Glass);
-        var bonus = extra > 0 ? new SewerLoot(rootSeed, plan, glass) : null;
         for (int i = 0; i < extra; i++)
         {
-            var loot = bonus!.DefaultDrop();
+            var loot = rewards.DefaultDrop(stream: glass);
             if (!Place(loot with { Hidden = true }, glass)) return false;
         }
         if (crystals.NextFloat() < Math.Max(0, ranks.Crystals - 1) / 3f)

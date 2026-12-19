@@ -11,6 +11,9 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 public sealed partial class DungeonGameplaySystem
 {
+    private static IEnumerable<string> AllocatedArtifacts(HeroState hero, IEnumerable<FloorRuntimeState> floors) =>
+        hero.Belongings.ArtifactIds.Keys.Concat(floors.SelectMany(f => f.EnumerateArtifacts()).Select(a => a.Id));
+
     private static void DropSewerRewards(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,
         HeroState hero, MobState mob, float multiplier, IRandomStream rng)
     {
@@ -25,9 +28,7 @@ public sealed partial class DungeonGameplaySystem
         if (!success && variant is not (MobVariant.GnollExile or MobVariant.HermitCrab or MobVariant.CausticSlime)) return;
         var ranks = FloorTrinkets.Capture(hero.Belongings);
         var loot = new SewerLoot(floor.FloorSeed, floor.Depth, ranks, rng);
-        var allocated = floors.SelectMany(f => f.EnumerateArtifacts()).Select(a => a.Id)
-            .Concat(hero.Belongings.EnumerateAllOwned().Where(i => i.Artifact != null).Select(i => i.DefinitionId))
-            .ToHashSet();
+        var allocated = AllocatedArtifacts(hero, floors).ToHashSet(StringComparer.Ordinal);
         void Drop(GroundItemSpec spec, int cell) =>
             PlaceLooseItem(floor, spec.CreateInstance(dungeon.AllocateItemId(runId)), cell);
 

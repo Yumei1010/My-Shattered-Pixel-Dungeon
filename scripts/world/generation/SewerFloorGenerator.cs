@@ -159,11 +159,15 @@ public static partial class SewerFloorGenerator
 
     public static SewerFloorData GenerateNext(long rootSeed, int depth, SewerGenerationState? previous,
         RuleRandomContext? context = null, CancellationToken token = default, FloorTrinkets trinkets = default) =>
+        GenerateNext(rootSeed, depth, previous, 0, context, token, trinkets);
+
+    internal static SewerFloorData GenerateNext(long rootSeed, int depth, SewerGenerationState? previous,
+        int allocatedArtifacts, RuleRandomContext? context = null, CancellationToken token = default, FloorTrinkets trinkets = default) =>
         FloorCreation.Run<SewerFloorPlan, SewerFloorData>(rootSeed, FloorId.Create(depth),
             context ?? new RuleRandomContext(rootSeed), floor => SewerFloorPlan.Prepare(rootSeed, floor, previous, trinkets),
-            (floor, plan) => TryBuildSewer(rootSeed, floor, plan), 32, token);
+            (floor, plan) => TryBuildSewer(rootSeed, floor, plan, allocatedArtifacts), 32, token);
 
-    private static SewerFloorData? TryBuildSewer(long rootSeed, FloorCreation creation, SewerFloorPlan plan)
+    private static SewerFloorData? TryBuildSewer(long rootSeed, FloorCreation creation, SewerFloorPlan plan, int allocatedArtifacts = 0)
     {
         var (id, seed, rng, token) = creation;
         int depth = id.Depth;
@@ -176,7 +180,7 @@ public static partial class SewerFloorGenerator
         var layout = result.Layout!;
         long built = stream.PeekLong();
         token.ThrowIfCancellationRequested();
-        var loot = new SewerLoot(rootSeed, plan, rng);
+        var loot = new SewerLoot(rootSeed, plan, rng, allocatedArtifacts);
         var options = new SewerPaintOptions(depth, plan.State.Feeling,
             TrapRevealChance: .1f * plan.State.Trinkets.Mechanism, Trinkets: plan.State.Trinkets) { Loot = loot };
         var floor = SewerPainter.PaintFloor(layout, rng, options);
@@ -247,7 +251,7 @@ public static partial class SewerFloorGenerator
         var visual = new JavaRandomStream(seed);
         for (int i = 0; i < variance.Length; i++) variance[i] = (byte)visual.NextInt(100);
         if (!AddTrinketRewards(plan, size, terrain, spawnRooms, reserved, mobs, items, heaps, rng,
-                map.EntranceCell, map.ExitCell, rootSeed)) return null;
+                map.EntranceCell, map.ExitCell, loot)) return null;
         DungeonRoom? Bounds(SewerRoomStyle style) =>
             floor.Rooms.Where(r => r.Spec.Style == style).Select(r => (DungeonRoom?)r.Bounds).SingleOrDefault();
         return new(depth, seed, size, [.. terrain], [.. variance], map.EntranceCell, map.ExitCell,

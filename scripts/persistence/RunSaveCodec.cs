@@ -1066,7 +1066,7 @@ public static partial class RunSaveCodec
             var saved = sewers[index];
             if (saved.Depth != index + 1 || saved.Generation is null)
                 return FailValidation($"Non-contiguous sewer history at {saved.FloorId}.");
-            var layout = SewerFloorGenerator.GenerateNext(rootSeed, saved.Depth, prior, context,
+            var layout = SewerFloorGenerator.GenerateNext(rootSeed, saved.Depth, prior, saved.Generation.Loot?.AdditionalArtifacts ?? 0, context,
                 trinkets: saved.Generation.Trinkets);
             var expected = layout.Generation!;
             if (!saved.Generation.Matches(expected))
@@ -1086,7 +1086,7 @@ public static partial class RunSaveCodec
             }
             saved.WeakFloor = layout.WeakFloor;
             saved.PitRoom = layout.PitRoom;
-            if (saved.Generation.Loot == null) saved.RestoreLootHistory(layout.Generation!);
+            if (saved.Generation.Loot?.UsedArtifacts == null) saved.RestoreLootHistory(expected);
             prior = layout.Generation;
         }
 
