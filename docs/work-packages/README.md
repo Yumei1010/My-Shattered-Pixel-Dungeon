@@ -4,11 +4,11 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P4-03 第五层战斗与出口](phases/p4.md#p4-03) Ready（已领取） · 2026-12-19 · P4-01 R1 已通过，Codex 从 dev@9d989e5 接续 D/S 与 A/B 自测。
+[P4-03 第五层战斗与出口](phases/p4.md#p4-03) [Submitted](../execution/submissions/P4-03.md) · 2026-12-19 · Codex 交付 dev@fa628b4。战士种子 295 从标题开局，蓄力中保存续玩，击杀 Goo 后取钥匙、开门并走到第五层出口。待独立复核 A/B。
 
 [P4-02 任务与特殊房交互](phases/p4.md#p4-02) [Accepted（R1，单人验收）](../acceptance/reports/P4-02.md) · 2026-12-19 · [交付 cb58a37](../execution/submissions/P4-02.md)，复验 a54dbc8。用户授权 Codex 单人验收。D/I/S 修复分身重复任务怪、沉沦反馈、候选校验及财富计数。三分支与 33 类房间，种子 51 共用 98 条实战输入，桌面选奖按用户决定留给后续 UI 包。
 
-[P4-01 一区生物与探索](phases/p4.md#p4-01) [Accepted（R1，单人验收）](../acceptance/reports/P4-01.md) · 2026-12-19 · [交付 2bbd9cf](../execution/submissions/P4-01.md)，复验 50641c6。用户授权 Codex 实现、修复与单人验收。D/G 及必要 S 兼容旧档，返层存删共用单局串行门。U 仅含另行授权的标题页退出清理。逐类核对 12 种生物和变体，战士从标题开局、续玩、进入第四层后返层。P4-03 仍为 Planned。
+[P4-01 一区生物与探索](phases/p4.md#p4-01) [Accepted（R1，单人验收）](../acceptance/reports/P4-01.md) · 2026-12-19 · [交付 2bbd9cf](../execution/submissions/P4-01.md)，复验 50641c6。用户授权 Codex 实现、修复与单人验收。D/G 及必要 S 兼容旧档，返层存删共用单局串行门。U 仅含另行授权的标题页退出清理。逐类核对 12 种生物和变体，战士从标题开局、续玩、进入第四层后返层。
 
 [P3-10 正式生成与整局随机续流](phases/p3.md#p3-10) [Accepted（R1，单人验收）](../acceptance/reports/P3-10.md) · 2026-12-19 · [交付 22f567d](../execution/submissions/P3-10.md)，复验 0c20dec。用户授权 Codex 实现、修复并单人验收。战士无挑战 9 局 45 层逐字段一致，P3 共 10/10 包通过。
 

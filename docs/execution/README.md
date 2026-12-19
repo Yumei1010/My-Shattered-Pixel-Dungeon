@@ -2,7 +2,9 @@
 
 ## 当前交接
 
-2026-12-19 · dev@9d989e5 · P4-03 Ready 已领取。P4-01 R1 Accepted，P4-02 已集成，交接后仅文档变化，工作区干净。Codex 负责实现和自测，待另行独立复核。串行维护 scripts/system/dungeon、scripts/model/dungeon、scripts/simulation、scripts/cqrs/dungeon、scripts/persistence、scripts/system/persistence 的相关战斗、投影与存档，附 tests/managed、tests/godot 用例和文档。A 核对 A-G1 至 G5 与战后实际出口，B 核对取消、蓄力存读、败后重开、重复死亡和返层。B-G3 为延后挑战。
+2026-12-19 · dev · [P4-03 第五层战斗与出口](submissions/P4-03.md) Submitted。Codex 从 9d989e5 接续 D/S 实现与自测，e9ee3da 领取，7761eff 产品，87cc6c0 路线与测试，fa628b4 修复战前钥匙存档回归并补验战后数量。无遗留未提交路径，未推送。
+
+战士种子 295 共 413 条输入，第 296 回合蓄力中存读，第 387 回合击杀，第 409 回合站上出口。Debug 3283 项、Release 2779 项、45 层生成对照与 34 组反例通过。Godot 无头与窗口复跑通过，退出仍有 MicrosoftDiContainer 冻结清理警告。待未参与实现者在 fa628b4 独立复核 A/B。P4-04 与 FAST-003 保持 Planned。
 
 ### 前次交接 · P4-02 R1
 
@@ -391,6 +393,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| 第五层战斗与出口 | [P4-03](submissions/P4-03.md) |
 | 任务与特殊房交互 | [P4-02](submissions/P4-02.md) |
 | 一区生物与探索 | [P4-01](submissions/P4-01.md) |
 | 素材 | [A-001 定义](submissions/A-001.md) · [A-002 预览](submissions/A-002.md) |
