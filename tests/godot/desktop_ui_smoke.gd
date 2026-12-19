@@ -122,7 +122,11 @@ func _run() -> void:
 		_fail("Resumed LiveHeroCell mismatch: expected %d, got %d." % [saved_state["cell"], int(resumed_dungeon.get("LiveHeroCell"))])
 		return
 
-	if "--sewer-goo" in OS.get_cmdline_user_args():
+	if "--sewer-death" in OS.get_cmdline_user_args():
+		resumed_dungeon = await _verify_sewer_restart(resumed_dungeon, smoke_save_dir)
+		if resumed_dungeon == null:
+			return
+	elif "--sewer-goo" in OS.get_cmdline_user_args():
 		if not _check_goo_bar(resumed_dungeon, 97, 1, true) or not await _play_sewer_route(resumed_dungeon, true, 301, 413):
 			return
 		print("P4-03 GOO EXIT PASS")
@@ -275,7 +279,7 @@ func _verify_hero_select_and_start(page: Node) -> bool:
 	var smoke_seed := "11" if "--sewer-return" in OS.get_cmdline_user_args() else "20260401"
 	if "--sewer-ghost" in OS.get_cmdline_user_args():
 		smoke_seed = "51"
-	elif "--sewer-goo" in OS.get_cmdline_user_args():
+	elif "--sewer-goo" in OS.get_cmdline_user_args() or "--sewer-death" in OS.get_cmdline_user_args():
 		smoke_seed = "295"
 	seed_edit.text = smoke_seed
 	_find_button(opt_modal, "ApplySeedButton").emit_signal("pressed")
@@ -331,7 +335,7 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		return {}
 	if "--sewer-ghost" in OS.get_cmdline_user_args():
 		return await _save_sewer_route(page, false)
-	if "--sewer-goo" in OS.get_cmdline_user_args():
+	if "--sewer-goo" in OS.get_cmdline_user_args() or "--sewer-death" in OS.get_cmdline_user_args():
 		return await _save_sewer_route(page, true)
 	await _capture_save("hud")
 	await _click_control(_find_button(page, "SeedPouch"))
@@ -669,6 +673,66 @@ func _play_sewer_route(page: Node, goo: bool, first: int, last: int) -> bool:
 			_fail(task + " row %d missing quest result: %s" % [i, log_label.text])
 			return false
 	return true
+
+
+func _verify_sewer_restart(page: Node, folder: String) -> Node:
+	if not _check_goo_bar(page, 97, 1, true) or not await _play_sewer_route(page, true, 301, 301):
+		return null
+	var path := folder.path_join("slot_1.json")
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	for i in 40:
+		var revision := int(page.get("LiveHeaderRevision"))
+		await _sewer_key(KEY_KP_5)
+		for frame in 300:
+			await process_frame
+			if page.get("LiveHeaderRevision") > revision:
+				break
+		if page.find_child("RestartRunButton", true, false) != null:
+			break
+		if page.get("LiveHeaderRevision") <= revision:
+			_fail("P4-04 no response to wait")
+			return null
+	var restart := _find_button(page, "RestartRunButton")
+	if restart == null:
+		return null
+	if page.get("LiveTurnCount") != 305:
+		_fail("P4-04 defeat turn differs from the command replay")
+		return null
+	for frame in 300:
+		await process_frame
+		if DirAccess.get_files_at(folder).is_empty():
+			break
+	if not DirAccess.get_files_at(folder).is_empty():
+		_fail("P4-04 defeat left an active save or backup")
+		return null
+	print("P4-04 defeat turn=", page.get("LiveTurnCount"))
+	restart.emit_signal("pressed")
+	var select := await _wait_for_scene_name("HeroSelectPage", 300)
+	if select == null:
+		return null
+	await _wait_frames(5)
+	if not await _verify_hero_select_and_start(select):
+		return null
+	var fresh := await _wait_for_scene_name("DungeonPage", 300)
+	if fresh == null:
+		return null
+	for frame in 300:
+		await process_frame
+		if fresh.get("HasLiveDungeonSnapshot") and FileAccess.file_exists(path):
+			break
+	if not FileAccess.file_exists(path) or fresh.get("LiveDepth") != 1 or fresh.get("LiveTurnCount") != 0:
+		_fail("P4-04 missing new run or incorrect starting floor")
+		return null
+	var new_save: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if new_save.run.runId == saved.run.runId or new_save.dungeon.floors.size() != 1 or new_save.dungeon.hero.hp != 20:
+		_fail("P4-04 new run retained the previous identity, floors or health")
+		return null
+	await _click_control(_find_button(fresh.get_node("Interlevel"), "Continue"))
+	await create_timer(.32).timeout
+	if not await _play_sewer_route(fresh, true, 1, 1):
+		return null
+	print("P4-04 DEATH RESTART PASS")
+	return fresh
 
 
 func _verify_sewer_return(page: Node) -> bool:

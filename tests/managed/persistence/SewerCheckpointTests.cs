@@ -1,9 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using MyShatteredPixelDungeon.scripts.model.simulation;
-using MyShatteredPixelDungeon.scripts.simulation.buffs;
-using MyShatteredPixelDungeon.scripts.world.grid;
-using MyShatteredPixelDungeon.scripts.world.items;
 using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
@@ -14,7 +10,11 @@ using MyShatteredPixelDungeon.scripts.cqrs.run.command;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.random;
 using MyShatteredPixelDungeon.Tests.run;
 using Xunit;
@@ -71,10 +71,13 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
             return copy.NextLong();
         }
 
-        public Task<SaveWriteResult> WriteSlotAsync(string slotId, RunSaveDocument document, SaveSlotSummary summary, CancellationToken token)
+        public async Task<SaveWriteResult> WriteSlotAsync(string slotId, RunSaveDocument document, SaveSlotSummary summary, CancellationToken token)
         {
+            var result = slotId == "probe" ? SaveWriteResult.Ok(summary) :
+                await disk.WriteSlotAsync(slotId, document, summary, token);
+            Assert.True(result.Success, result.DiagnosticMessage);
             _sample = document;
-            return slotId == "probe" ? Task.FromResult(SaveWriteResult.Ok(summary)) : disk.WriteSlotAsync(slotId, document, summary, token);
+            return result;
         }
 
         public Task<SaveReadResult<ValidatedRunSaveCandidate>> ReadSlotAsync(string slotId, CancellationToken token) => disk.ReadSlotAsync(slotId, token);
@@ -97,41 +100,31 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
         try
         {
             var disk = new AtomicFileRunSaveStore(dir.FullName);
-            await using var live = new Probe(disk);
-            await using var branch = new Probe(disk);
-            await live.Start(seed);
-            if (seed == 11)
+            await using var run = new Probe(disk);
+            await run.Start(seed);
+            var trace = new List<(HeroIntent Intent, bool Save, long Next, string State)>();
+            static string Fingerprint(RunSaveDocument doc, int loads)
             {
-                await live.Act(HeroIntent.Wait());
-                await live.Act(HeroIntent.Search());
-                await live.Act(HeroIntent.Step(1, 0));
-                await live.Act(HeroIntent.Use(QuickItemKind.Waterskin));
-            }
-            int loads = 0;
-            async Task Check(int step, bool reload)
-            {
-                output.WriteLine($"seed={seed} step={step} reload={reload}");
-                var expected = await live.Capture(loads == 0);
-                if (reload)
-                {
-                    if (loads > 0) await branch.Capture(true);
-                    await branch.Load();
-                    loads++;
-                }
-                var actual = await branch.Capture(false);
-                Assert.Equal(live.NextLong(), branch.NextLong());
                 // 每次恢复激活单独增加一次版本，写盘时间不参与模拟。
-                Assert.Equal(JsonSerializer.Serialize(expected with { SavedAtUtc = "", Run = expected.Run! with
-                    { StateRevision = expected.Run.StateRevision + loads } }),
-                    JsonSerializer.Serialize(actual with { SavedAtUtc = "" }));
+                var normal = doc with { SavedAtUtc = "", Run = doc.Run! with
+                    { StateRevision = doc.Run.StateRevision - loads } };
+                return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(normal)));
             }
 
-            await Check(0, true);
+            async Task Record(HeroIntent intent, bool save)
+            {
+                await run.Act(intent);
+                trace.Add((intent, save, run.NextLong(), Fingerprint(await run.Capture(false), 0)));
+            }
+
+            var initial = Fingerprint(await run.Capture(true), 0);
             if (seed == 11)
             {
-                await live.Act(HeroIntent.Wait());
-                await branch.Act(HeroIntent.Wait());
-                await Check(-1, false);
+                await Record(HeroIntent.Wait(), false);
+                await Record(HeroIntent.Search(), false);
+                await Record(HeroIntent.Step(1, 0), false);
+                await Record(HeroIntent.Use(QuickItemKind.Waterskin), true);
+                await Record(HeroIntent.Wait(), false);
             }
             string[] rows = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "fixtures", $"sewer_{route}.tsv"));
             Assert.Equal(count + 1, rows.Length);
@@ -141,27 +134,42 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
                 int key = row[0][0] - '1';
                 var intent = row[0] switch
                 {
-                    "E" => live.Dungeon.Hero!.Cell == live.Dungeon.CurrentFloor.ExitCell ? HeroIntent.Descend() : HeroIntent.Ascend(),
+                    "E" => run.Dungeon.Hero!.Cell == run.Dungeon.CurrentFloor.ExitCell ? HeroIntent.Descend() : HeroIntent.Ascend(),
                     "F" => HeroIntent.Search(),
                     "5" => HeroIntent.Wait(),
                     _ => HeroIntent.Step(key % 3 - 1, 1 - key / 3)
                 };
-                await live.Act(intent);
-                await branch.Act(intent);
-                Assert.Equal(int.Parse(row[1]), live.Dungeon.CurrentDepth);
-                Assert.Equal(int.Parse(row[2]), live.Dungeon.TurnCount);
-                Assert.Equal(int.Parse(row[3]), live.Dungeon.Hero!.Cell);
                 bool stairs = row[0] == "E" || i < count && rows[i + 1][0] == 'E';
-                await Check(i, stairs || i == 10 || seed == 51 && i is 67 or 85 or 98
+                await Record(intent, stairs || i == 10 || seed == 51 && i is 67 or 85 or 98
                     || seed == 295 && i is 300 or 301 or 390 or 391 or 392 or 412 or 413);
+                Assert.Equal(int.Parse(row[1]), run.Dungeon.CurrentDepth);
+                Assert.Equal(int.Parse(row[2]), run.Dungeon.TurnCount);
+                Assert.Equal(int.Parse(row[3]), run.Dungeon.Hero!.Cell);
             }
             if (seed == 51)
             {
-                var claim = live.Dungeon.BuildViewSnapshot().QuestOptions.First().Intent;
-                await live.Act(claim);
-                await branch.Act(claim);
-                await Check(count + 1, true);
-                Assert.True(branch.Dungeon.Hero!.GhostQuestCompleted);
+                await Record(run.Dungeon.BuildViewSnapshot().QuestOptions.First().Intent, true);
+                Assert.True(run.Dungeon.Hero!.GhostQuestCompleted);
+            }
+
+            // GFramework 同一时刻只能有一个活动宿主。回放沿用原命令，禁止按读档后的状态重选。
+            await run.Load();
+            int loads = 1;
+            Assert.Equal(initial, Fingerprint(await run.Capture(false), loads));
+            foreach (var (index, step) in trace.Index())
+            {
+                await run.Act(step.Intent);
+                if (step.Save)
+                {
+                    Assert.Equal(step.State, Fingerprint(await run.Capture(true), loads));
+                    await run.Load();
+                    loads++;
+                }
+                var state = Fingerprint(await run.Capture(false), loads);
+                var next = run.NextLong();
+                output.WriteLine($"seed={seed} step={index + 1} input={step.Intent.Kind} reload={step.Save} next={next} state={state}");
+                Assert.Equal(step.Next, next);
+                Assert.Equal(step.State, state);
             }
         }
         finally { dir.Delete(true); }
@@ -173,6 +181,8 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
     [InlineData("missingVisit")]
     [InlineData("duplicateVisit")]
     [InlineData("phantomVisit")]
+    [InlineData("lostReturn")]
+    [InlineData("reorderedReturn")]
     [InlineData("heroPriority")]
     [InlineData("mobPriority")]
     [InlineData("registration")]
@@ -180,6 +190,10 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
     [InlineData("actor")]
     [InlineData("item")]
     [InlineData("clock")]
+    [InlineData("turn")]
+    [InlineData("heroTick")]
+    [InlineData("mobTick")]
+    [InlineData("mobTime")]
     public async Task P404_InvalidBoundaryNeverActivates(string fault)
     {
         var dir = Directory.CreateTempSubdirectory("invalid_checkpoint_");
@@ -188,6 +202,14 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
             var disk = new AtomicFileRunSaveStore(dir.FullName);
             await using var run = new Probe(disk);
             await run.Start(11);
+            if (fault is "lostReturn" or "reorderedReturn")
+            {
+                run.Dungeon.Hero!.Cell = run.Dungeon.CurrentFloor.ExitCell;
+                await run.Act(HeroIntent.Descend());
+                await run.Act(HeroIntent.Ascend());
+                Assert.Equal(1, run.Dungeon.CurrentDepth);
+                Assert.Equal(2, run.Dungeon.CaptureFloors().Length);
+            }
             var saved = await run.Capture(true);
             await run.Host.Context.SendCommandAsync(new SuspendRunCommand(run.Request));
             var bad = JsonNode.Parse(RunSaveCodec.Serialize(saved))!;
@@ -203,12 +225,21 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
                 case "missingVisit": visits.Clear(); break;
                 case "duplicateVisit": visits.Add(visits[0]!.DeepClone()); break;
                 case "phantomVisit": visits.Add(new JsonObject { ["depth"] = 5, ["branch"] = 0 }); break;
+                case "lostReturn": visits.RemoveAt(1); break;
+                case "reorderedReturn":
+                    visits.Insert(0, visits[1]!.DeepClone());
+                    visits.RemoveAt(2);
+                    break;
                 case "heroPriority": entries[0]!["priority"] = -20; break;
                 case "mobPriority": entries[1]!["priority"] = 100; break;
                 case "registration": dungeon["nextRegistrationOrder"] = long.MaxValue; break;
                 case "action": header["nextActionSequence"] = long.MaxValue; break;
                 case "actor": actors["nextActorIdValue"] = int.MaxValue; break;
                 case "item": dungeon["nextItemId"] = int.MaxValue; break;
+                case "turn": dungeon["turnCount"] = int.MaxValue; break;
+                case "heroTick": dungeon["hero"]!["nextBuffTickTime"] = 1 << 24; break;
+                case "mobTick": dungeon["floors"]![0]!["mobs"]![0]!["nextBuffTickTime"] = 1 << 24; break;
+                case "mobTime": entries[1]!["time"] = 1 << 24; break;
                 case "clock":
                     header["simulationNow"] = float.MaxValue;
                     foreach (var e in entries.AsArray()) e!["time"] = float.MaxValue;

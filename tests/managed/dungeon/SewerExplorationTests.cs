@@ -131,6 +131,7 @@ public sealed class SewerExplorationTests(ITestOutputHelper output)
                 var lost = Request().RunId;
                 for (int i = 0; i < 40 && !State().IsGameOver; i++) await Act(HeroIntent.Wait());
                 Assert.True(State().IsGameOver);
+                Assert.Equal(305, State().TurnCount);
                 Assert.True(State().CurrentFloor.IsLocked);
                 Assert.False(State().CurrentFloor.BossDefeated);
                 Assert.DoesNotContain(State().CurrentFloor.Items, it => it.DefinitionId == ItemDefinitionId.WornKey);
