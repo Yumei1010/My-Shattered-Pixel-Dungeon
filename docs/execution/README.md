@@ -2,6 +2,12 @@
 
 ## 当前交接
 
+2026-12-19 · dev · [P3-07 炼金与转化](submissions/P3-07.md) Submitted。Codex 从干净基线 3424262 领取，e3c00da 核对前置，25cfa7a 接入配方、能量、产物动作和存读，4adb94b 补齐[逐方测试](P3-07-progress.md)。Debug 全量 2324、专项 130、Release 物品与实验室 1170 和三次 Godot 冒烟通过。退出仍有既有容器清理警告。无遗留未提交路径，未推送。
+
+下一步由未参与实现者在 4adb94b 独立复核 A/B，重点核对未知类型投影、同堆扣料、工具箱分摊、触媒四选一存读、跨层返回与产物效果。元素远程 AI 与环境效果差异见交付报告。用户指定保持 I/D/S，桌面操作留到 P5。正式投放归 P3-10，P3-09 仍待前置验收。
+
+### 前次交接 · P3-08 R1
+
 2026-12-18 · dev · [P3-08 任务、专属与其他物品 R1](../acceptance/reports/P3-08.md) Accepted。交付 4186b34，验收用例 f8d2b8f、7565b12，返工和复验 ef4e3dd。用户授权 Codex 单人验收、直接修复与复验，无第二位验收人。金库临时包与主线寄存包按各自楼层校验，保留全局实例唯一性。补齐带出条件、任务进度、钥匙和拾取上限校验。Debug 全量 2194、专项 77、Release 专项 381 和 13 次 Godot 冒烟通过。退出仍有既有容器清理警告。
 
 双次 JVM 探针与快照一致。旧验证器按冻结的 90 项映射复跑通过，默认读取当前单文件 99 项仍失败，开工基线已有同样差异。后期区域和正式生成另验。[P3-07](../work-packages/phases/p3.md#p3-07) 的直接前置已通过，领取前另核基线、路径与用例。保留接手前台账 P1-02 两行、P1-03 交付补充、P1-02 报告及 FloorCreation、SewerFloorPlan 两份 uid。未推送。
@@ -327,6 +333,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 | 单局基础与随机 | [M1-01 共享契约](submissions/M1-01.md) · [M1-02A 随机内核](submissions/M1-02A.md) |
 | 原版对照 | [R-001 参考数据](submissions/R-001.md) |
 | 标题页 | [UI-001 隐藏与恢复](submissions/UI-001-title-preview.md) · [UI-002 视觉对齐](submissions/UI-002-title-parity.md) |
+| 炼金与转化 | [P3-07](submissions/P3-07.md) · [逐项记录](P3-07-progress.md) |
 | 饰品 | [P3-06](submissions/P3-06.md) · [逐项记录](P3-06-progress.md) |
 | 神器 | [P3-05](submissions/P3-05.md) · [逐项记录](P3-05-progress.md) |
 | 装备及投掷物 | [P3-02](submissions/P3-02.md) · [逐项表](submissions/P3-02-items.md) |
