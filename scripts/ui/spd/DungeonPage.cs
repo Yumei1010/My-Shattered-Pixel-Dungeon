@@ -1265,6 +1265,8 @@ public partial class DungeonPage : Control
         }
         var modal = SpdChromeWindow.Create("游戏菜单", SpdIconType.Prefs, width: 440f, maxHeight: 430f);
 
+        modal.Body.SizeFlagsVertical = SizeFlags.ExpandFill;
+        modal.Body.Alignment = BoxContainer.AlignmentMode.Center;
         var resumeBtn = SpdUiAtlas.CreateStyledButton("继续冒险", SpdIconType.Enter, SpdChromeType.GreyButtonTr, fontSize: 18);
         resumeBtn.Name = "ResumeGameButton";
         resumeBtn.CustomMinimumSize = new Vector2(0f, 44f);

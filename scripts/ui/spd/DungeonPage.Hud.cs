@@ -72,6 +72,10 @@ public partial class DungeonPage
         _itemHint = _hud.GetNode<Control>("ItemHint");
         _entry = GetNode<Control>("Interlevel");
         MoveChild(_entry, -1);
+        // 导出场景中也要覆盖整个视口，只有 Overlay 使用逻辑像素。
+        _entry.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _entry.GetNode<ColorRect>("Black").SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _entry.GetNode<TextureRect>("Sewers").SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         if (Size.X >= 1500) _dungeonCanvas.AdjustZoom(1);
         _entry.Show();
         var story = _entry.GetNode<Control>("Overlay/Story");

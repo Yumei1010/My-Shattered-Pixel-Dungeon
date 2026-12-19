@@ -65,6 +65,10 @@ func _run() -> void:
 
 	_find_button(title_with_save, "PlayButton").emit_signal("pressed")
 	await _wait_frames(3)
+	if title_with_save.size == Vector2(960, 600) and int(title_with_save.get_node("UiLayer").scale.x) == 2:
+		if not _find_button(title_with_save, "SavedRun_slot_1").get_global_rect().has_point(Vector2(444, 267)):
+			_fail("P5-01 saved run misses reference click")
+			return
 	await _capture_save("list")
 	if title_with_save.find_child("SortButton", true, false).visible:
 		_fail("Single save should not offer sorting")
@@ -321,6 +325,10 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	await _wait_frames(4)
 	if not _find_button(entry, "Continue").is_visible_in_tree():
 		_fail("New run missing interlevel story")
+		return {}
+	var backdrop := entry.get_node("Sewers") as TextureRect
+	if backdrop.texture == null or not backdrop.is_visible_in_tree() or backdrop.get_global_rect() != page.get_global_rect():
+		_fail("Interlevel backdrop %s must cover %s" % [backdrop.get_global_rect(), page.get_global_rect()])
 		return {}
 	await _capture_save("entry")
 	await _click_control(_find_button(entry, "Fold"))
@@ -592,6 +600,9 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	await _wait_frames(2)
 	var save_return_btn := _find_button(page, "SaveAndReturnButton")
 	if save_return_btn == null:
+		return {}
+	if page.size == Vector2(960, 600) and not save_return_btn.get_global_rect().has_point(Vector2(488, 320)):
+		_fail("P5-01 main menu misses reference click " + str(save_return_btn.get_global_rect()))
 		return {}
 	save_return_btn.emit_signal("pressed")
 	return snapshot_before_save
