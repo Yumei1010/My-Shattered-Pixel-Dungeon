@@ -194,6 +194,14 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
     [InlineData("heroTick")]
     [InlineData("mobTick")]
     [InlineData("mobTime")]
+    [InlineData("heroBorder")]
+    [InlineData("mobBorder")]
+    [InlineData("stairsOverlap")]
+    [InlineData("missingExit")]
+    [InlineData("awayEntrance")]
+    [InlineData("damageCarry")]
+    [InlineData("regenCarry")]
+    [InlineData("delayedTick")]
     public async Task P404_InvalidBoundaryNeverActivates(string fault)
     {
         var dir = Directory.CreateTempSubdirectory("invalid_checkpoint_");
@@ -202,7 +210,7 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
             var disk = new AtomicFileRunSaveStore(dir.FullName);
             await using var run = new Probe(disk);
             await run.Start(11);
-            if (fault is "lostReturn" or "reorderedReturn")
+            if (fault is "lostReturn" or "reorderedReturn" or "awayEntrance")
             {
                 run.Dungeon.Hero!.Cell = run.Dungeon.CurrentFloor.ExitCell;
                 await run.Act(HeroIntent.Descend());
@@ -218,8 +226,17 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
             var visits = header["visitedFloors"]!.AsArray();
             var actors = bad["actors"]!;
             var entries = actors["entries"]!;
+            var floor = dungeon["floors"]![0]!;
             switch (fault)
             {
+                case "heroBorder": dungeon["hero"]!["cell"] = 0; break;
+                case "mobBorder": floor["mobs"]![0]!["cell"] = 0; break;
+                case "stairsOverlap": floor["exitCell"] = floor["entranceCell"]!.GetValue<int>(); break;
+                case "missingExit": floor["terrain"]![floor["exitCell"]!.GetValue<int>()] = (int)TerrainType.Wall; break;
+                case "awayEntrance": dungeon["floors"]![1]!["entranceCell"] = 0; break;
+                case "damageCarry": dungeon["hero"]!["hungerPartialDamage"] = 1.01f; break;
+                case "regenCarry": dungeon["hero"]!["hungerPartialRegen"] = 1f; break;
+                case "delayedTick": dungeon["hero"]!["nextBuffTickTime"] = 100f; break;
                 case "terminal": dungeon["isGameOver"] = true; break;
                 case "deathCause": dungeon["deathCauseZh"] = "defeat"; break;
                 case "missingVisit": visits.Clear(); break;
@@ -259,6 +276,51 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
             Assert.Equal(saved.Run!.RunId, run.Request.RunId.Value.ToString());
             await run.Act(HeroIntent.Wait());
             Assert.Equal(1, run.Dungeon.TurnCount);
+        }
+        finally { dir.Delete(true); }
+    }
+
+    [Theory]
+    [InlineData(ItemDefinitionId.Ankh)]
+    [InlineData(ItemDefinitionId.BlessedAnkh)]
+    public async Task P404_OnlyFullResurrectionResetsHungerAndRegeneration(string charm)
+    {
+        var dir = Directory.CreateTempSubdirectory("revival_");
+        try
+        {
+            await using var run = new Probe(new AtomicFileRunSaveStore(dir.FullName));
+            await run.Start(2);
+            var hero = run.Dungeon.Hero!;
+            hero.Hp = 1;
+            hero.Warrior = hero.Warrior with { Cooldown = 100, Shield = 0, Barrier = 0 };
+            hero.Hunger.Level = HeroHungerState.StarvingThreshold;
+            hero.Hunger.PartialDamage = 1;
+            hero.Hunger.PartialRegen = .75f;
+            hero.Hunger.BerrySeedPending = true;
+            Assert.True(hero.Belongings.TryCollect(ItemInstance.Create(
+                run.Dungeon.AllocateItemId(run.Request.RunId), charm, 1, 0, true, false)));
+            await run.Capture(true);
+            await run.Load();
+            await run.Act(HeroIntent.Wait());
+            hero = run.Dungeon.Hero!;
+            Assert.Equal(.75f, hero.Hunger.PartialRegen);
+            Assert.InRange(hero.Hunger.PartialDamage, .019f, .021f);
+            bool full = charm == ItemDefinitionId.Ankh;
+            Assert.Equal(full, hero.PendingResurrection);
+            if (full)
+            {
+                await run.Capture(true);
+                await run.Load();
+                await run.Act(HeroIntent.Resurrect());
+            }
+            await run.Capture(true);
+            await run.Load();
+            hero = run.Dungeon.Hero!;
+            Assert.Equal(full ? 20 : 5, hero.Hp);
+            Assert.True(hero.Hunger.BerrySeedPending);
+            Assert.Equal(full ? 0 : HeroHungerState.StarvingThreshold, hero.Hunger.Level);
+            Assert.Equal(full ? 0 : .75f, hero.Hunger.PartialRegen);
+            Assert.Equal(full ? 0 : .02f, hero.Hunger.PartialDamage, 5);
         }
         finally { dir.Delete(true); }
     }
