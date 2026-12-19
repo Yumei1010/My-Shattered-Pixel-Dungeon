@@ -152,10 +152,10 @@ public sealed class HeroBelongingsState
         };
 
         bool warrior = heroClassId == "warrior";
+        if (warrior && EquippedArmor != null) EquippedArmor.Seal = new SealLink(allocateItemId(), 0);
+        _backpack.Add(new ItemInstance { ItemId = allocateItemId(), DefinitionId = ItemDefinitionId.VelvetPouch });
         if (warrior)
         {
-            if (EquippedArmor != null) EquippedArmor.Seal = new SealLink(allocateItemId(), 0);
-            _backpack.Add(new ItemInstance { ItemId = allocateItemId(), DefinitionId = ItemDefinitionId.VelvetPouch });
             if (options.QuickWaterskin) QuickSlots.BindWaterskin(1);
         }
         else

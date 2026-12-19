@@ -787,6 +787,13 @@ public sealed partial class DungeonGameplaySystem
 
     private static string RollTransmutedDefinitionId(ItemDefinition def, IRandomStream rng)
     {
+        if (def.Category == ItemCategory.Trinket)
+        {
+            var trinkets = ItemCatalog.All.Where(d => d.Category == ItemCategory.Trinket).ToArray();
+            string next;
+            do next = trinkets[(int)rng.NextFloat(trinkets.Length)].Id; while (next == def.Id);
+            return next;
+        }
         IReadOnlyList<string> pool = def.Category switch
         {
             ItemCategory.Wand => ItemCatalog.TransmutableWandIds,

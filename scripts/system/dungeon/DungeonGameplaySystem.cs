@@ -1165,64 +1165,27 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             EarnExperience(runId, dungeon, hero, mob.ExpReward, feedback);
         }
 
-        // Boss 粘咕阵亡：解除第 5 层封印、恢复入口并解锁出口、奖励丰厚战利品并触发 BossSlain！
         if (mob.IsBoss)
         {
             floor.IsLocked = false;
             floor.BossDefeated = true;
-            if (floor.IsBossFloor && floor.Depth == 5)
+            if (floor.Terrain[floor.EntranceCell] == TerrainType.Water)
+                floor.SetTerrain(floor.EntranceCell, TerrainType.Entrance);
+            dungeon.AppendLog(runId, "你击败了下水道之王粘咕！拾取磨损钥匙开启出口。");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossSlain, hero.Cell, mob.Cell, 0, "Boss 击败！"));
+            PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
+                ItemDefinitionId.WornKey, 1, 0, true, false), mob.Cell);
+            int count = rng.NextFloat(10) switch { < 6 => 2, < 9 => 3, _ => 4 };
+            int width = floor.Size.Width;
+            int[] offsets = [-width-1, -width, -width+1, -1, 1, width-1, width, width+1];
+            var cells = offsets.Select(o => mob.Cell + o).Where(c => floor.Size.IsInteriorCell(c) &&
+                TerrainRules.GetBaseFlags(floor.Terrain[c]).HasFlag(TerrainFlags.Passable)).ToArray();
+            for (int i = 0; i < count; i++)
             {
-                if (floor.Terrain[floor.EntranceCell] == TerrainType.Water)
-                    floor.SetTerrain(floor.EntranceCell, TerrainType.Entrance);
-                if (floor.Terrain[floor.ExitCell] == TerrainType.LockedExit)
-                    floor.SetTerrain(floor.ExitCell, TerrainType.UnlockedExit);
+                int cell = cells.Length == 0 ? mob.Cell : cells[rng.NextInt(cells.Length)];
+                PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
+                    ItemDefinitionId.GooBlob, 1, 0, true, false), cell);
             }
-            dungeon.AppendLog(runId, "_你击败了下水道之王 粘咕！_ 楼梯封印已彻底解除，下水道章节征服达成！");
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossSlain, hero.Cell, mob.Cell, 0, "BOSS 击败!"));
-
-            floor.Items.Add(new GroundItemState
-            {
-                ItemId = dungeon.AllocateItemId(runId),
-                Kind = GroundItemKind.UpgradeScroll,
-                DefinitionId = ItemDefinitionId.ScrollUpgrade,
-                Quantity = 1,
-                Identified = hero.Belongings.IsTypeIdentified(ItemDefinitionId.ScrollUpgrade),
-                Cell = mob.Cell
-            });
-            floor.Items.Add(new GroundItemState
-            {
-                ItemId = dungeon.AllocateItemId(runId),
-                Kind = GroundItemKind.HealingPotion,
-                DefinitionId = ItemDefinitionId.PotionHealing,
-                Quantity = 1,
-                Identified = hero.Belongings.IsTypeIdentified(ItemDefinitionId.PotionHealing),
-                Cell = mob.Cell
-            });
-            floor.Items.Add(new GroundItemState
-            {
-                ItemId = dungeon.AllocateItemId(runId),
-                Kind = GroundItemKind.Gold,
-                DefinitionId = ItemDefinitionId.Gold,
-                Quantity = 100,
-                Identified = true,
-                Cell = mob.Cell
-            });
-            // Boss 额外奖励一枚未鉴定法杖或戒指
-            var rewardWand = rng.NextInt(2) == 0;
-            var rewardId = rewardWand
-                ? ItemCatalog.AllWandIds[rng.NextInt(ItemCatalog.AllWandIds.Count)]
-                : ItemCatalog.AllRingIds[rng.NextInt(ItemCatalog.AllRingIds.Count)];
-            var rewardInst = new ItemInstance
-            {
-                ItemId = dungeon.AllocateItemId(runId),
-                DefinitionId = rewardId,
-                Quantity = 1,
-                Level = 1,
-                Identified = false,
-                Cursed = false
-            };
-            rewardInst.InitializeMagicState();
-            floor.Items.Add(GroundItemState.FromItemInstance(rewardInst, mob.Cell));
             return;
         }
 

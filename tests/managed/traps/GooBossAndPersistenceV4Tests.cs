@@ -277,7 +277,7 @@ public sealed class GooBossAndPersistenceV4Tests : IDisposable
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Wait()));
             Assert.Equal(0, goo.PumpedUp);
 
-            // 5. 击杀粘咕 -> 解锁楼梯（恢复 Entrance、解锁 UnlockedExit）、BossDefeated=true、ActiveBoss=null、掉落战利品并可返回第 4 层！
+            // 击杀后可以返回四层，出口仍需钥匙。
             Assert.True(hero.IsAlive);
             goo.Hp = 1;
             goo.DrMax = 0; // 固定致死前提，避免护甲完全挡下这次攻击。
@@ -289,12 +289,11 @@ public sealed class GooBossAndPersistenceV4Tests : IDisposable
             Assert.False(bossFloor.IsLocked);
             Assert.True(bossFloor.BossDefeated);
             Assert.Equal(TerrainType.Entrance, bossFloor.Terrain[bossFloor.EntranceCell]);
-            Assert.Equal(TerrainType.UnlockedExit, bossFloor.Terrain[bossFloor.ExitCell]);
+            Assert.Equal(TerrainType.LockedExit, bossFloor.Terrain[bossFloor.ExitCell]);
             Assert.Null(latest.ActiveBoss);
             Assert.Contains(latest.Feedback, f => f.Kind == DungeonFeedbackKind.BossSlain);
-            Assert.Contains(bossFloor.Items, it => it.DefinitionId == ItemDefinitionId.ScrollUpgrade);
-            Assert.Contains(bossFloor.Items, it => it.DefinitionId == ItemDefinitionId.PotionHealing);
-            Assert.Contains(bossFloor.Items, it => it.DefinitionId == ItemDefinitionId.Gold && it.Quantity == 100);
+            Assert.Contains(bossFloor.Items, it => it.DefinitionId == ItemDefinitionId.WornKey);
+            Assert.InRange(bossFloor.Items.Where(it => it.DefinitionId == ItemDefinitionId.GooBlob).Sum(it => it.Quantity), 2, 4);
 
             await ctx.SendCommandAsync(new SaveActiveRunCommand(
                 RunRequestContext.Create(runId, RequestId.NewId()), "after_goo"));

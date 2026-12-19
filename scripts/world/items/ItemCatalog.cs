@@ -456,23 +456,16 @@ public static class ItemCatalog
         ItemDefinitionId.RingWealth
     ];
 
-    // 下水道生成和 Boss 掉落按此顺序抽样。保留既有入口，新增施法类型不改变种子结果。
     public static IReadOnlyList<string> AllWandIds { get; } =
     [
-        ItemDefinitionId.WandMagicMissile,
-        ItemDefinitionId.WandFireblast,
-        ItemDefinitionId.WandFrost,
-        ItemDefinitionId.WandLightning,
-        ItemDefinitionId.WandDisintegration,
-        ItemDefinitionId.WandBlastWave,
-        ItemDefinitionId.WandPrismaticLight
+        ItemDefinitionId.WandMagicMissile, ItemDefinitionId.WandLightning, ItemDefinitionId.WandDisintegration,
+        ItemDefinitionId.WandFireblast, ItemDefinitionId.WandCorrosion, ItemDefinitionId.WandBlastWave,
+        ItemDefinitionId.WandLivingEarth, ItemDefinitionId.WandFrost, ItemDefinitionId.WandPrismaticLight,
+        ItemDefinitionId.WandWarding, ItemDefinitionId.WandTransfusion, ItemDefinitionId.WandCorruption,
+        ItemDefinitionId.WandRegrowth
     ];
 
-    public static IReadOnlyList<string> TransmutableWandIds { get; } =
-    [
-        .. AllWandIds, ItemDefinitionId.WandCorrosion, ItemDefinitionId.WandTransfusion, ItemDefinitionId.WandCorruption,
-        ItemDefinitionId.WandLivingEarth, ItemDefinitionId.WandWarding, ItemDefinitionId.WandRegrowth
-    ];
+    public static IReadOnlyList<string> TransmutableWandIds => AllWandIds;
 
     public static IReadOnlyList<string> AllSeedIds { get; } =
     [

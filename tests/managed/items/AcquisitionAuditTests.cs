@@ -105,8 +105,23 @@ public sealed class AcquisitionAuditTests(ITestOutputHelper output) : EquipmentC
         Assert.False(goo.IsAlive);
         // 原版黏咕球落在相邻可通行格，不能只看死亡格。
         var drops = Floor.Items.Where(i => i.ItemId >= next).ToArray();
-        Assert.NotEmpty(drops);
+        int cell = goo.Cell;
+        Assert.Single(drops, x => x.DefinitionId == WornKey && x.Cell == cell);
+        var blobs = drops.Where(x => x.DefinitionId == GooBlob).ToArray();
+        Assert.InRange(blobs.Sum(i => i.Quantity), 2, 4);
+        Assert.All(blobs, x => Assert.True(Floor.Size.AreAdjacent(x.Cell, cell)));
+        Assert.Equal(TerrainType.LockedExit, Floor.Terrain[Floor.ExitCell]);
         foreach (var item in drops) Observed("goo", item.DefinitionId, $"{item.Quantity}/{item.Cell}");
+        await Resume();
+        await Act(HeroIntent.MoveTo(cell));
+        Assert.Equal(1, Hero.KeyRing.GetCount(5, KeyKind.Worn));
+        await Resume();
+        Hero.Cell = Floor.ExitCell + Floor.Size.Width;
+        await Act(HeroIntent.MoveTo(Floor.ExitCell));
+        Assert.Equal(0, Hero.KeyRing.GetCount(5, KeyKind.Worn));
+        Assert.Equal(TerrainType.UnlockedExit, Floor.Terrain[Floor.ExitCell]);
+        await Resume();
+        Assert.Equal(TerrainType.UnlockedExit, Floor.Terrain[Floor.ExitCell]);
     }
 
     [Fact]
@@ -209,13 +224,25 @@ public sealed class AcquisitionAuditTests(ITestOutputHelper output) : EquipmentC
     [Fact]
     public async Task TrinketScroll()
     {
-        int token = Give(SaltCube).ItemId;
-        int scroll = Give(ScrollTransmutation).ItemId;
-        await Act(HeroIntent.UseItem(scroll, token));
-        var result = Assert.Single(Bag.Backpack, i => i.Definition.Category == ItemCategory.Trinket);
-        bool consumed = Bag.FindInBackpack(scroll) == null;
-        Assert.Equal(consumed, result.DefinitionId != SaltCube);
-        Observed("trinket_scroll", result.DefinitionId, consumed ? "changed" : "rejected");
+        var target = Give(SaltCube);
+        target.Level = 3;
+        target.Cursed = target.CursedKnown = true;
+        var seen = new HashSet<string>();
+        int scroll = Give(ScrollTransmutation, 160).ItemId;
+        for (int i = 0; i < 160 && seen.Count < 17; i++)
+        {
+            string prior = target.DefinitionId;
+            await Act(HeroIntent.UseItem(scroll, target.ItemId));
+            Assert.NotEqual(prior, target.DefinitionId);
+            Assert.Equal(0, Bag.Rank(prior));
+            Assert.Equal(4, Bag.Rank(target.DefinitionId));
+            Assert.True(target.Cursed && target.CursedKnown && target.Identified);
+            Assert.Equal(159 - i, Bag.CountByDefinition(ScrollTransmutation));
+            if (seen.Add(target.DefinitionId)) Observed("trinket_scroll", target.DefinitionId, i.ToString());
+        }
+        Assert.Equal(17, seen.Count);
+        await Resume();
+        Assert.Equal(target.DefinitionId, Bag.FindInBackpack(target.ItemId)!.DefinitionId);
     }
 
     [Theory]

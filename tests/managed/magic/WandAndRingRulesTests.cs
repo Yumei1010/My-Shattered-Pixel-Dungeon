@@ -24,7 +24,7 @@ public sealed class WandAndRingRulesTests
     [Fact]
     public void Wand01_CatalogChargeCapDamageAndRechargeFormulas_MatchUpstreamV403()
     {
-        Assert.Equal(7, ItemCatalog.AllWandIds.Count);
+        Assert.Equal(13, ItemCatalog.AllWandIds.Count);
         Assert.Equal(ItemCatalog.All.Where(i => i.Category == ItemCategory.Wand).Select(i => i.Id).Order(),
             ItemCatalog.TransmutableWandIds.Order());
         Assert.Equal(12, ItemCatalog.AllRingIds.Count);

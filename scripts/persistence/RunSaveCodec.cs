@@ -598,10 +598,12 @@ public static partial class RunSaveCodec
             if (sewerBoss)
             {
                 var entrance = floorDto.IsLocked ? TerrainType.Water : TerrainType.Entrance;
-                var exit = floorDto.BossDefeated ? TerrainType.UnlockedExit : TerrainType.LockedExit;
+                // 击杀先恢复入口，之后消耗磨损钥匙才开出口。旧档可已开启。
+                bool ValidExit(TerrainType tile) => tile == TerrainType.LockedExit ||
+                    floorDto.BossDefeated && tile == TerrainType.UnlockedExit;
                 if ((floorDto.IsLocked && floorDto.BossDefeated)
                     || !size.IsInteriorCell(floorDto.EntranceCell) || !size.IsInteriorCell(floorDto.ExitCell)
-                    || terrain[floorDto.EntranceCell] != entrance || terrain[floorDto.ExitCell] != exit
+                    || terrain[floorDto.EntranceCell] != entrance || !ValidExit(terrain[floorDto.ExitCell])
                     || terrain.Count(t => t == TerrainType.Entrance) != (floorDto.IsLocked ? 0 : 1)
                     || terrain.Count(t => t is TerrainType.LockedExit or TerrainType.UnlockedExit) != 1
                     || floorDto.TileVariance.Any(value => value >= 100))
@@ -1073,6 +1075,10 @@ public static partial class RunSaveCodec
             floor.Heaps.Values.Where(h => h.Kind == GroundHeapKind.LostBackpack)
                 .Sum(h => h.Items.Count(i => i.DefinitionId == id)) +
             floor.Items.Count(i => !i.Hidden && i.DefinitionId == id);
+        foreach (var boss in floorsBuilder.Where(f => f.IsBossFloor && f.Depth == 5 && f.BossDefeated &&
+                     f.Terrain[f.ExitCell] == TerrainType.LockedExit))
+            if (heroState.KeyRing.GetCount(5, KeyKind.Worn) == 0 && RecoverableCount(boss, ItemDefinitionId.WornKey) == 0)
+                return FailValidation("Locked sewer exit has no recoverable worn key.");
         if (heroState.Quests.Amulet == AmuletStage.Ascending &&
             heroState.Belongings.CountByDefinition(ItemDefinitionId.Amulet) +
                 floorsBuilder.Sum(f => RecoverableCount(f, ItemDefinitionId.Amulet)) != 1)
