@@ -278,11 +278,14 @@ public sealed class MobState
     public required MobKind Kind { get; init; }
     public required string NameZh { get; set; }
     public string? ElementalSpell { get; internal set; }
+    public bool ThiefArtifact { get; internal set; }
     public MobVariant Variant { get; internal set; }
 
     public static bool VariantMatches(MobKind kind, MobVariant variant) => variant switch
     {
         MobVariant.None => true,
+        MobVariant.CausticSlime => kind == MobKind.Slime,
+        MobVariant.Bandit => kind == MobKind.Thief,
         MobVariant.Albino => kind == MobKind.Rat,
         MobVariant.GnollExile => kind == MobKind.Gnoll,
         MobVariant.HermitCrab => kind == MobKind.Crab,
@@ -297,6 +300,8 @@ public sealed class MobState
         Variant = variant;
         switch (variant)
         {
+            case MobVariant.CausticSlime: NameZh = "酸液史莱姆"; break;
+            case MobVariant.Bandit: NameZh = "强盗"; break;
             case MobVariant.Albino: NameZh = "白化老鼠"; Hp = MaxHp = 12; break;
             case MobVariant.GnollExile:
                 NameZh = "豺狼人流寇";
@@ -344,7 +349,9 @@ public sealed class MobState
     // 分裂、改写最大生命和死亡移除不经过伤害结算。
     public int TakeDamage(int amount, bool attack = false)
     {
-        if (amount <= 0 || Kind is MobKind.Sheep or MobKind.Lotus || BuffRules.HasBuff(Buffs, BuffKind.Invulnerability)) return 0;
+        if (amount <= 0 || Kind is MobKind.Sheep or MobKind.Lotus or MobKind.SadGhost or MobKind.Sentry || BuffRules.HasBuff(Buffs, BuffKind.Invulnerability)) return 0;
+        if (Kind == MobKind.Slime && amount >= 5)
+            amount = (int)(4 + (Math.Sqrt(8d * (amount - 4) + 1) - 1) / 2);
         if (attack && BuffRules.HasBuff(Buffs, BuffKind.Vulnerable)) amount = (int)(amount * 1.33f + .5f);
         if (BuffRules.HasBuff(Buffs, BuffKind.Doom)) amount = (int)(amount * 1.67f);
         if (BuffRules.GetBuff(Buffs, BuffKind.Barrier) is { } barrier)
@@ -473,6 +480,28 @@ public sealed class MobState
             MoveSpeed = 2.0f,
             ExpReward = 4,
             MaxExpLevel = 9
+        },
+        MobKind.Sentry => new()
+        {
+            ActorId = actorId, Kind = kind, NameZh = "红色哨卫", Cell = cell,
+            Hp = 1, MaxHp = 1, IsPassiveNpc = true, AiState = MobAiState.Sleeping
+        },
+        MobKind.SadGhost => new()
+        {
+            ActorId = actorId, Kind = kind, NameZh = "悲伤幽灵", Cell = cell,
+            Hp = 1, MaxHp = 1, Flying = true, IsPassiveNpc = true, AiState = MobAiState.Wandering
+        },
+        MobKind.Slime => new()
+        {
+            ActorId = actorId, Kind = kind, NameZh = "史莱姆", Cell = cell,
+            Hp = 20, MaxHp = 20, AttackSkill = 12, DefenseSkill = 5, DamageMin = 2,
+            DamageMax = 5, ExpReward = 4, MaxExpLevel = 9
+        },
+        MobKind.Thief => new()
+        {
+            ActorId = actorId, Kind = kind, NameZh = "小偷", Cell = cell,
+            Hp = 20, MaxHp = 20, AttackSkill = 12, DefenseSkill = 12, DamageMin = 1,
+            DamageMax = 10, DrMax = 3, ExpReward = 5, MaxExpLevel = 11
         },
         MobKind.Swarm => new()
         {
@@ -815,6 +844,9 @@ public sealed class FloorRuntimeState
 
     public required FloorId FloorId { get; init; }
     public required int Depth { get; init; }
+    public GroundItemSpec? SacrificePrize { get; internal set; }
+    public int SacrificeRemaining { get; internal set; }
+    public SewerDropCounts Drops { get; internal set; }
     public DungeonRoom? WeakFloor { get; internal set; }
     public DungeonRoom? PitRoom { get; internal set; }
     public Dictionary<int, int> ToxicGas { get; } = [];
@@ -839,7 +871,9 @@ public sealed class FloorRuntimeState
     internal bool PitTriggered { get; set; }
     internal int? CurseReturnDepth { get; set; }
     public List<GroundItemState> FallingItems { get; } = [];
-    public SewerGenerationState? Generation { get; init; }
+    private SewerGenerationState? _generation;
+    public SewerGenerationState? Generation { get => _generation; init => _generation = value; }
+    internal void RestoreLootHistory(SewerGenerationState history) => _generation = history;
     public float RespawnProgress { get; set; }
     public required long FloorSeed { get; init; }
     public required GridSize Size { get; init; }

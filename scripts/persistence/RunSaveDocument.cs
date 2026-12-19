@@ -282,6 +282,7 @@ public sealed record MobSaveDto
     public bool IsBoss { get; init; }
     public int PumpedUp { get; init; }
     public int SplitGeneration { get; init; }
+    public bool ThiefArtifact { get; init; }
     public world.generation.MobVariant Variant { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ElementalSpell { get; init; }
@@ -392,6 +393,8 @@ public sealed record FloorSaveDto
     public Dictionary<int, KeyWall>? KeyWalls { get; init; }
     public int Depth { get; init; }
     public int Branch { get; init; }
+    public int SacrificeRemaining { get; init; }
+    public world.generation.SewerDropCounts Drops { get; init; }
     public world.generation.SewerGenerationState? Generation { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public float RespawnProgress { get; init; }

@@ -2,6 +2,7 @@ using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.simulation.combat;
 using MyShatteredPixelDungeon.scripts.world.generation;
@@ -110,6 +111,51 @@ public sealed partial class DungeonGameplaySystem
 
             case TrapKind.Alarm:
                 ActivateAlarmTrap(runId, dungeon, floor, cell, feedback);
+                break;
+            case TrapKind.Flock:
+                SpawnSheep(runId, dungeon, floor, hero, actors, RequireModel<SimulationModel>(), cell, 2, 8, rng, feedback);
+                break;
+            case TrapKind.Summoning:
+                SummonEnemies(runId, dungeon, floor, hero, actors, RequireModel<SimulationModel>(), cell, rng, feedback);
+                break;
+            case TrapKind.Teleportation or TrapKind.Gateway:
+                if (hero.Cell == cell) TryTeleportHeroOnCurrentFloor(runId, dungeon, floor, hero, rng, feedback);
+                else if (floor.Mobs.Values.FirstOrDefault(m => m.IsAlive && m.Cell == cell && !m.StationarySummon) is { } subject)
+                {
+                    int dest = FindRandomTeleportDestination(floor, hero.Cell, rng, cell);
+                    if (dest >= 0) subject.Cell = dest;
+                }
+                break;
+            default:
+                var victim = floor.Mobs.Values.FirstOrDefault(m => m.IsAlive && m.Cell == cell);
+                var buffs = hero.Cell == cell ? hero.Buffs : victim?.Buffs;
+                if (buffs == null) break;
+                switch (kind)
+                {
+                    case TrapKind.Chilling: BuffRules.ApplyDurationBuff(buffs, BuffKind.Chill, 5); break;
+                    case TrapKind.Shocking: BuffRules.ApplyDurationBuff(buffs, BuffKind.Paralysis, 3); break;
+                    case TrapKind.Toxic: BuffRules.ApplyPoison(buffs, 3 + floor.Depth); break;
+                    case TrapKind.Confusion: BuffRules.ApplyDurationBuff(buffs, BuffKind.Vertigo, 5); break;
+                    case TrapKind.Gripping:
+                        int dr = victim == null ? RollHeroArmorDr(hero, rng) : rng.NormalIntRange(0, victim.DrMax);
+                        BuffRules.SetBleeding(buffs, Math.Max(0, 2 + floor.Depth / 2 - dr / 2));
+                        BuffRules.ApplyDurationBuff(buffs, BuffKind.Cripple, 10);
+                        break;
+                    case TrapKind.Explosive or TrapKind.Rockfall:
+                        int damage = rng.NormalIntRange(3 + floor.Depth, 6 + 2 * floor.Depth);
+                        if (victim == null)
+                        {
+                            hero.Hp = Math.Max(0, hero.Hp - WarriorRules.Absorb(hero, damage));
+                            if (!hero.IsAlive) FatalDamage(runId, dungeon, def.NameZh, cell, feedback);
+                        }
+                        else
+                        {
+                            victim.TakeDamage(damage);
+                            if (!victim.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, victim, actors, rng, feedback);
+                        }
+                        break;
+                    default: throw new ArgumentOutOfRangeException(nameof(kind));
+                }
                 break;
         }
 

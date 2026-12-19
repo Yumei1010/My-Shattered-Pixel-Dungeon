@@ -727,6 +727,16 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 return (true, 1.0f, false, null, null);
             }
 
+            if (targetMob.Kind == MobKind.Sentry)
+            {
+                dungeon.AppendLog(runId, "哨卫固定在基座上。");
+                return (true, 0f, false, null, null);
+            }
+            if (targetMob.Kind == MobKind.SadGhost)
+            {
+                dungeon.AppendLog(runId, "悲伤幽灵在出口附近徘徊。");
+                return (true, 0f, false, null, null);
+            }
             if (targetMob.Kind == MobKind.RatKing)
             {
                 hero.JustMovedThroughDoor = false;
@@ -1129,6 +1139,17 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     {
         if (!actors.RemoveActor(runId, mob.ActorId)) return;
         bool wasAlly = mob.IsHeroAlly;
+        if (!wasAlly && floor.SacrificeRemaining > 0 && floor.SacrificePrize is { } prize &&
+            floor.Size.ChebyshevDistance(prize.Cell, mob.Cell) <= 1)
+        {
+            int offered = SewerDropRules.SacrificeValue(mob.Kind, mob.ExpReward, floor.Depth) * rng.IntRange(2, 3);
+            floor.SacrificeRemaining = Math.Max(0, floor.SacrificeRemaining - offered);
+            if (floor.SacrificeRemaining == 0)
+            {
+                PlaceLooseItem(floor, prize.CreateInstance(dungeon.AllocateItemId(runId)), prize.Cell);
+                floor.SacrificePrize = null;
+            }
+        }
         mob.Buffs.Clear();
         mob.PumpedUp = 0;
         dungeon.AppendLog(runId, $"你击败了 _{mob.NameZh}_！");
@@ -1237,6 +1258,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         var wealth = WandAndRingRules.ComputeWealthDropMultiplier(hero.Belongings);
         var wealthMult = wealth + ShardBonus(hero);
+
+        if (floor.Generation != null)
+        {
+            if (eligible) DropSewerRewards(runId, dungeon, floor, hero, mob, wealthMult, rng);
+            return;
+        }
 
         // 苍蝇群按代数衰减概率掉落治疗药水（1 / (6 * (generation + 1))）
         if (mob.Kind == MobKind.Swarm && rng.NextFloat() < wealthMult / (6f * (mob.SplitGeneration + 1)))
@@ -2281,11 +2308,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return RunSummon(runId, dungeon, floor, hero, mob, actors, simulation, sees, rng, feedback);
 
         // 伪装中的拟态怪与待机中的活体雕像保持静止，直到被英雄触碰或攻击才苏醒。
-        if (mob.Kind == MobKind.Sheep || mob.IsHiddenMimic || (mob.Kind == MobKind.Statue && mob.IsPassiveNpc))
+        if (mob.Kind is MobKind.Sheep or MobKind.Sentry || mob.IsHiddenMimic || (mob.Kind == MobKind.Statue && mob.IsPassiveNpc))
             return 1.0f;
 
         // 鼠王：友好无敌 NPC，沉睡时不动，唤醒后只在安全格内四处乱窜，绝不攻击英雄。
-        if (mob.Kind == MobKind.RatKing)
+        if (mob.Kind is MobKind.RatKing or MobKind.SadGhost)
         {
             if (mob.AiState == MobAiState.Sleeping)
                 return 1.0f;
@@ -2954,7 +2981,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             for (int x = room.InnerLeft; x <= room.InnerRight; x++)
                 lab |= data.Terrain[data.Size.PointToCell(x, y)] == TerrainType.Alchemy;
             if (lab)
-                foreach (var drop in RegionalLoot.Laboratory(data.Depth, pages)) Place(drop, room);
+                foreach (var drop in RegionalLoot.Laboratory(data.Depth, pages))
+                    if (drop.Id != ItemDefinitionId.EnergyCrystal || !data.GroundItems.Any(i => i.DefinitionId == drop.Id))
+                        Place(drop, room);
         }
         nextItemId = next;
     }
@@ -2968,7 +2997,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             FloorId = FloorId.Create(depth, branch: 0),
             Depth = depth,
             FloorSeed = data.FloorSeed,
-            Generation = data.Generation,
+            Generation = data.Generation, SacrificePrize = data.SacrificePrize,
+            SacrificeRemaining = data.SacrificePrize.HasValue ? 6 + 4 * depth : 0,
             WeakFloor = data.WeakFloor,
             PitRoom = data.PitRoom,
             Size = data.Size,
@@ -2989,7 +3019,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     Cell = trapSpec.Cell,
                     Kind = trapSpec.Kind,
                     Visible = trapSpec.Visible,
-                    Active = true
+                    Active = trapSpec.Active
                 };
             }
         }
@@ -3036,6 +3066,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             var actorId = ActorId.Create(checked(nextActorId++));
             var mob = MobState.Create(actorId, mobSpec.Kind, mobSpec.Cell, mobSpec.DepthScale > 0 ? mobSpec.DepthScale : depth);
             mob.InitializeVariant(mobSpec.Variant);
+            mob.ThiefArtifact = mobSpec.ThiefArtifact;
+            if (mob.Kind == MobKind.Bee) mob.PotCell = mob.Cell;
             mob.IsHiddenMimic = mobSpec.HiddenMimic;
             mob.IsPassiveNpc = mobSpec.IsPassiveNpc || mob.IsPassiveNpc;
             mob.NextBuffTickTime = initialBuffTick;

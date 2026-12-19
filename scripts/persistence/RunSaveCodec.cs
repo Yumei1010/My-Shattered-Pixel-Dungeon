@@ -545,6 +545,9 @@ public static partial class RunSaveCodec
                 return FailValidation($"Floor has invalid (depth={floorDto.Depth}, branch={floorDto.Branch}): {ex.Message}");
             }
 
+            if (!floorDto.Drops.IsValid() || floorDto.SacrificeRemaining < 0 ||
+                floorDto.SacrificeRemaining > 0 && (floorDto.Generation == null || floorId.Depth >= 5))
+                return FailValidation($"Invalid sewer reward data on {floorId}.");
             if (!seenFloors.Add(floorId))
                 return FailValidation($"Duplicate floor entry detected for {floorId}.");
 
@@ -621,7 +624,8 @@ public static partial class RunSaveCodec
                 FloorId = floorId,
                 Depth = floorId.Depth,
                 FloorSeed = floorDto.FloorSeed,
-                Generation = floorDto.Generation,
+                Generation = floorDto.Generation, Drops = floorDto.Drops,
+                SacrificeRemaining = floorDto.SacrificeRemaining,
                 RespawnProgress = legacy.SpawnDepth == floorId.Depth ? legacy.SpawnProgress : floorDto.RespawnProgress,
                 Size = size,
                 Terrain = terrain,
@@ -739,6 +743,11 @@ public static partial class RunSaveCodec
                     || BuffRules.HasBuff(heroBuffs, BuffKind.PrismaticGuard)
                     || floorDto.Mobs.Count(m => m is { IsPrismatic: true }) > 1))
                     return FailValidation("Invalid prismatic guard identity.");
+                if (mobDto.ThiefArtifact && mobKind != MobKind.Thief ||
+                    mobKind is MobKind.Sentry or MobKind.SadGhost && (!mobDto.IsPassiveNpc ||
+                        mobDto.IsBoss || mobDto.IsHiddenMimic || mobDto.Flying != (mobKind == MobKind.SadGhost) ||
+                        mobDto.LootItems.Count != (mobKind == MobKind.SadGhost ? 2 : 0)))
+                    return FailValidation($"Invalid sewer mob data on {mobId}.");
                 if (!MobState.VariantMatches(mobKind, mobDto.Variant)) return FailValidation("Invalid mob variant.");
                 if (mobKind == MobKind.MirrorImage && (!mobDto.IsPassiveNpc || mobDto.IsBoss || mobDto.IsHiddenMimic
                     || (mobDto.IsPrismatic ? mobDto.MaxHp is < 12 or > 85 : mobDto.MaxHp != 1) || mobDto.ExpReward != 0 || mobDto.LootItems is not { Count: 0 }))
@@ -834,7 +843,7 @@ public static partial class RunSaveCodec
                     IsBoss = mobDto.IsBoss,
                     PumpedUp = mobDto.PumpedUp,
                     SplitGeneration = mobDto.SplitGeneration,
-                    ElementalSpell = mobDto.ElementalSpell, Variant = mobDto.Variant, IsHiddenMimic = mobDto.IsHiddenMimic,
+                    ElementalSpell = mobDto.ElementalSpell, Variant = mobDto.Variant, ThiefArtifact = mobDto.ThiefArtifact, IsHiddenMimic = mobDto.IsHiddenMimic,
                     IsPrismatic = mobDto.IsPrismatic,
                     IsPassiveNpc = mobDto.IsPassiveNpc,
                     AiState = aiState,
@@ -1046,26 +1055,39 @@ public static partial class RunSaveCodec
             floorsBuilder.Add(floorState);
         }
 
-        // 只重放受控计划，按深度比对。不能用待验证房池作为下一层的真值。
+        // 从种子重放成功候选，不能用待验证存档的牌组作为下一层的真值。
         var sewers = floorsBuilder.Where(f => f.FloorId.Branch == 0 && f.Depth <= 5)
             .OrderBy(f => f.Depth).ToArray();
         long rootSeed = Convert.ToInt64(randomState.RootSeedHex, 16);
         SewerGenerationState? prior = null;
-        foreach (var expected in SewerFloorGenerator.ReplayPlans(rootSeed, sewers.Length, new RuleRandomContext(rootSeed),
-                     sewers.Select(f => f.Generation!.Trinkets).ToArray()))
+        var context = new RuleRandomContext(rootSeed);
+        for (int index = 0; index < sewers.Length; index++)
         {
-            var saved = sewers[expected.Depth - 1];
-            if (saved.Generation?.Matches(expected) != true)
+            var saved = sewers[index];
+            if (saved.Depth != index + 1 || saved.Generation is null)
+                return FailValidation($"Non-contiguous sewer history at {saved.FloorId}.");
+            var layout = SewerFloorGenerator.GenerateNext(rootSeed, saved.Depth, prior, context,
+                trinkets: saved.Generation.Trinkets);
+            var expected = layout.Generation!;
+            if (!saved.Generation.Matches(expected))
                 return FailValidation($"Floor {saved.FloorId} does not match generation history at depth {expected.Depth}.");
-            // Room identity comes from the immutable plan, never from mutable saved terrain.
-            if (expected.Deck.PitNeededDepth == expected.Depth + 1 || prior?.Deck.PitNeededDepth == expected.Depth)
+            if (saved.Generation.Loot is { } persisted &&
+                (layout.Generation?.Loot is not { } replayed || !persisted.Matches(replayed)))
+                return FailValidation($"Invalid loot history on {saved.FloorId}.");
+            if (layout.Size != saved.Size && (expected.Deck.PitNeededDepth == expected.Depth + 1 ||
+                prior?.Deck.PitNeededDepth == expected.Depth))
+                return FailValidation($"Invalid room layout on {saved.FloorId}.");
+            if (saved.SacrificeRemaining > 0)
             {
-                var layout = SewerFloorGenerator.GenerateNext(rootSeed, expected.Depth, prior, trinkets: expected.Trinkets);
-                if (layout.Size != saved.Size) return FailValidation($"Invalid room layout on {saved.FloorId}.");
-                saved.WeakFloor = layout.WeakFloor;
-                saved.PitRoom = layout.PitRoom;
+                if (layout.SacrificePrize is not { } prize || layout.Size != saved.Size ||
+                    saved.SacrificeRemaining > 6 + 4 * expected.Depth)
+                    return FailValidation($"Invalid sacrifice on {saved.FloorId}.");
+                saved.SacrificePrize = prize;
             }
-            prior = expected;
+            saved.WeakFloor = layout.WeakFloor;
+            saved.PitRoom = layout.PitRoom;
+            if (saved.Generation.Loot == null) saved.RestoreLootHistory(layout.Generation!);
+            prior = layout.Generation;
         }
 
         if (currentFloorRuntime is null)
@@ -1230,6 +1252,10 @@ public static partial class RunSaveCodec
         MobKind.Gnoll => "gnoll",
         MobKind.Crab => "crab",
         MobKind.Swarm => "swarm",
+        MobKind.Slime => "slime",
+        MobKind.Thief => "thief",
+        MobKind.Sentry => "sentry",
+        MobKind.SadGhost => "sad_ghost",
         MobKind.Goo => "goo",
         MobKind.Piranha => "piranha",
         MobKind.Mimic => "mimic",
@@ -1256,6 +1282,10 @@ public static partial class RunSaveCodec
             case "snake": kind = MobKind.Snake; return true;
             case "gnoll": kind = MobKind.Gnoll; return true;
             case "crab": kind = MobKind.Crab; return true;
+            case "slime": kind = MobKind.Slime; return true;
+            case "thief": kind = MobKind.Thief; return true;
+            case "sentry": kind = MobKind.Sentry; return true;
+            case "sad_ghost": kind = MobKind.SadGhost; return true;
             case "swarm": kind = MobKind.Swarm; return true;
             case "goo": kind = MobKind.Goo; return true;
             case "piranha": kind = MobKind.Piranha; return true;
