@@ -33,6 +33,7 @@ public sealed partial class DungeonGameplaySystem
         var id = item.DefinitionId;
         if (item.Definition.Category == ItemCategory.Spell && hero.MagicImmune || item == target ||
             intent.TargetItemId != 0 && target == null) return reject;
+        string? recycled = null;
         int cost = 1;
         float time = 1;
         if (item.Definition.Category == ItemCategory.Elixir)
@@ -96,7 +97,6 @@ public sealed partial class DungeonGameplaySystem
             ally.ElementalSpell = id;
             ally.NameZh = item.Definition.NameZh;
             ally.AiState = MobAiState.Hunting;
-            DispelStealth(hero);
         }
         else if (id == BeaconOfReturning)
         {
@@ -145,6 +145,7 @@ public sealed partial class DungeonGameplaySystem
                     trap.Active = false;
                     floor.SetTerrain(cell, TerrainType.InactiveTrap);
                     hero.Alchemy = hero.Alchemy with { Trap = trap.Kind };
+                    DispelStealth(hero);
                     return (true, 1, false, null, null);
                 }
                 hero.Alchemy = hero.Alchemy with { Trap = null };
@@ -177,9 +178,9 @@ public sealed partial class DungeonGameplaySystem
                     time = 0;
                     break;
                 case Recycle when bag.FindInBackpack(target.ItemId) != null:
-                    if (RecycleTo(target, rng) is not { } replacement) return reject;
+                    recycled = RecycleTo(target, rng);
+                    if (recycled == null) return reject;
                     bag.ConsumeForConversion(target, 1);
-                    DeliverProduct(runId, dungeon, hero, replacement, 1);
                     break;
                 case MagicalInfusion when target.CanUpgrade:
                     if (target.Definition.Category == ItemCategory.MissileWeapon) bag.UpgradeMissile(target);
@@ -232,6 +233,9 @@ public sealed partial class DungeonGameplaySystem
             }
         }
         bag.ConsumeForConversion(item, cost);
+        // 最后一枚回收结晶腾出的格子也能接收产物。
+        if (recycled != null) DeliverProduct(runId, dungeon, hero, recycled, 1);
+        if (item.Definition.Category == ItemCategory.Spell && id != Alchemize) DispelStealth(hero);
         return (true, time, false, null, null);
     }
 

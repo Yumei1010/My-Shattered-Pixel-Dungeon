@@ -105,7 +105,9 @@ public sealed class ItemInstance
     public float AvailableUsesToId { get; set; }
     public float UsesLeftToId { get; set; }
 
-    public int EquipmentLevel => Bonuses.ApplyLevel(Level - ResinBonus) + ResinBonus;
+    // 注入魔杖和分解只转移永久等级，估价与施法使用实际等级。
+    internal int PermanentLevel => Level - ResinBonus;
+    public int EquipmentLevel => Bonuses.ApplyLevel(PermanentLevel) + ResinBonus;
 
     // 树脂提供临时等级。正式升级先把一层临时等级转正，不能重复叠加。
     internal void UpgradeLevel()

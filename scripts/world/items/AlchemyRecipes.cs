@@ -128,7 +128,7 @@ public static class AlchemyRecipes
         }
     }
 
-    internal static int Resin(ItemInstance wand) => 2 * (wand.Level - wand.ResinBonus + 1);
+    internal static int Resin(ItemInstance wand) => 2 * (wand.PermanentLevel + 1);
     internal static int Metal(ItemInstance missile) => (int)((missile.Quantity - .75f + .0075f * missile.Durability)
         * (5 * (missile.Definition.Tier + 1) * MathF.Pow(1.35f, Math.Min(5, missile.EquipmentLevel))) + .5f);
 

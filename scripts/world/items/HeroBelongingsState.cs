@@ -549,7 +549,7 @@ public sealed class HeroBelongingsState
             FindInBackpack(wandId) is not { Definition.Category: ItemCategory.Wand, Quantity: 1 } wand)
             return false;
 
-        long level = WandAndRingRules.ImbuedLevel(staff.Level, wand.Level);
+        long level = WandAndRingRules.ImbuedLevel(staff.PermanentLevel, wand.PermanentLevel);
         if (level + (staff.Bonuses.CurseInfused ? 1 + level / 6 : 0) > int.MaxValue) return false;
         var charges = staff.CurCharges + wand.CurCharges;
         if (wand.Cursed && (!staff.Cursed || !WeaponModifierRules.IsCurse(staff.Modifier)))

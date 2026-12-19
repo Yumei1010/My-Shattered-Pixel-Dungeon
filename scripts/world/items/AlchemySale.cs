@@ -14,7 +14,8 @@ public static class AlchemySale
 {
     public static int Price(ItemInstance item, int count)
     {
-        if (item.Seal != null || item.ClassArmor != null || count < 1 || count > item.Quantity ||
+        if (item.Seal != null || item.ClassArmor != null || item.GhostWeapon != null || item.GhostArmor != null ||
+            count < 1 || count > item.Quantity ||
             count != 1 && count != item.Quantity || item.Definition.Category == ItemCategory.MissileWeapon &&
             item.CanUpgrade && count != item.Quantity) return 0;
         string id = item.DefinitionId;
@@ -22,7 +23,7 @@ public static class AlchemySale
         long unit = id switch
         {
             Berry or MysteryMeat or ShatteredPot or Dart => 5,
-            ChargrilledMeat or StewedMeat or Torch or ThrowingStone => 8,
+            ChargrilledMeat or StewedMeat or Torch => 8,
             Ration or SmallRation or SupplyRation or FishLeftover or FrozenCarpaccio or BlandfruitChunks => 10,
             PhantomMeat or SeedRotberry or SeedStarflower or GooBlob or StoneOfAugmentation or StoneOfEnchantment
                 or Stylus or HourglassSandBag or Honeypot or ArcaneResin => 30,
@@ -58,6 +59,7 @@ public static class AlchemySale
             if (price > int.MaxValue) return 0;
             price *= 1L + item.EquipmentLevel;
         }
+        if (id == ThrowingStone) price = (price + 1) / 2;
         return price is > 0 and <= int.MaxValue ? (int)price : 0;
     }
 }

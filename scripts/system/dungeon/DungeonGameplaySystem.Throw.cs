@@ -154,12 +154,8 @@ public sealed partial class DungeonGameplaySystem
         }
 
         // 坠落和井水交互保留药瓶，其余落点执行碎裂效果。
-        if (def.Category is ItemCategory.Brew or ItemCategory.Elixir && floor.Terrain[hitCell] is not (TerrainType.Well or TerrainType.Chasm))
-        {
-            SplashBrew(runId, dungeon, hero, floor, actors, simulation, rng, def.Id, hitCell, feedback);
-            return (true, throwDelay, false, null, null);
-        }
-        if (isPotion && floor.Terrain[hitCell] is not (TerrainType.Well or TerrainType.Chasm))
+        if ((isPotion || def.Id == ItemDefinitionId.LiquidMetal || def.Category is ItemCategory.Brew or ItemCategory.Elixir)
+            && floor.Terrain[hitCell] is not (TerrainType.Well or TerrainType.Chasm))
         {
             if (def.HarmfulPotion)
             {
@@ -171,9 +167,13 @@ public sealed partial class DungeonGameplaySystem
                 TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
                 TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
             }
-            ShatterPotionAtCell(runId, dungeon, floor, hero, def.Id, hitCell, rng, feedback);
-            if (PotionRules.CanThrow(def))
-                ApplyPotionTalent(hero, def.Id, rng);
+            if (def.Category is ItemCategory.Brew or ItemCategory.Elixir)
+                SplashBrew(runId, dungeon, hero, floor, actors, simulation, rng, def.Id, hitCell, feedback);
+            else if (isPotion)
+            {
+                ShatterPotionAtCell(runId, dungeon, floor, hero, def.Id, hitCell, rng, feedback);
+                if (PotionRules.CanThrow(def)) ApplyPotionTalent(hero, def.Id, rng);
+            }
             if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
             dungeon.TouchMutation(runId);
             return (true, throwDelay, false, null, null);
