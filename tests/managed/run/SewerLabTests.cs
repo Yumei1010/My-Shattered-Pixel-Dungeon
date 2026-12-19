@@ -65,7 +65,7 @@ public sealed class SewerLabTests
 #endif
             Assert.Equal(normal, AtomicFileRunSaveStore.CreateDefault().RootDirectory);
             var hash = Convert.ToHexString(SHA256.HashData(bytes));
-            Assert.Equal("3B2E1B74CAA1EED9E88834B91089D9D5874294FDBE0A91572B520DBC2A386B73", hash);
+            Assert.True(hash == "153AC3FD7429B425E10567E05F88A69F4D3B16733A271D4A8013E195040BF1B4", $"checksum {hash}");
         }
         finally { await arch.DestroyAsync(); }
     }

@@ -66,6 +66,8 @@ public static partial class SewerFloorGenerator
             string id = crystals.NextInt(2) == 0 ? RollSewerRandomPotionId(crystals) : RollSewerRandomScrollId(crystals);
             if (!Place(new(GroundItemKind.Equipment, 1, 0, id, Identified: false), crystals)) return false;
         }
+        if (plan.SpawnStylus && !Place(new(GroundItemKind.Equipment, 1, 0, ItemDefinitionId.Stylus), floor))
+            return false;
         return true;
     }
 }

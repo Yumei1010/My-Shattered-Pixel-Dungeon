@@ -608,9 +608,10 @@ public sealed class EquipmentAndInventoryTests : IDisposable
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(savedRunId, RequestId.NewId()), HeroIntent.Equip(expectedArmorId)));
 
             expectedStrength = hero.Strength;
-            bagId = dungeon.AllocateItemId(savedRunId);
+            bagId = Assert.Single(hero.Belongings.Backpack, i => i.DefinitionId == ItemDefinitionId.VelvetPouch).ItemId;
             seedId = dungeon.AllocateItemId(savedRunId);
-            Assert.True(hero.Belongings.TryCollect(new ItemInstance { ItemId = bagId, DefinitionId = ItemDefinitionId.VelvetPouch }));
+            Assert.False(hero.Belongings.TryCollect(ItemInstance.Create(dungeon.AllocateItemId(savedRunId),
+                ItemDefinitionId.VelvetPouch, 1, 0, true, false)));
             Assert.True(hero.Belongings.TryCollect(new ItemInstance { ItemId = seedId, DefinitionId = ItemDefinitionId.SeedFirebloom }));
             async Task Transfer(int to) => await ctx.SendCommandAsync(new SubmitHeroIntentCommand(
                 RunRequestContext.Create(savedRunId, RequestId.NewId()), HeroIntent.Transfer(seedId, to)));

@@ -299,6 +299,13 @@ public sealed class GooBossAndPersistenceV4Tests : IDisposable
                 RunRequestContext.Create(runId, RequestId.NewId()), "after_goo"));
             var afterGoo = await File.ReadAllTextAsync(store.GetPrimaryPath("after_goo"));
             Assert.Equal(SaveErrorCode.None, RunSaveCodec.DeserializeAndValidate(afterGoo).ErrorCode);
+            var missingKey = JsonNode.Parse(afterGoo)!;
+            var arena = missingKey["dungeon"]!["floors"]!.AsArray().Single(f => (int?)f!["depth"] == 5)!;
+            var items = arena["items"]!.AsArray();
+            items.Remove(items.Single(i => (string?)i!["definitionId"] == ItemDefinitionId.WornKey));
+            Assert.Equal(SaveErrorCode.ValidationFailed, RunSaveCodec.DeserializeAndValidate(missingKey.ToJsonString()).ErrorCode);
+            arena["terrain"]![bossFloor.ExitCell] = (int)TerrainType.UnlockedExit;
+            Assert.Equal(SaveErrorCode.None, RunSaveCodec.DeserializeAndValidate(missingKey.ToJsonString()).ErrorCode);
 
             // 解锁后可正常沿入口楼梯返回第 4 层
             hero.Cell = bossFloor.EntranceCell;

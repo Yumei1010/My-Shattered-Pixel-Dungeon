@@ -42,6 +42,7 @@ public sealed class SewerFloorPlan
 {
     public SewerGenerationState State { get; }
     public ImmutableArray<SewerRoomSpec> Rooms { get; }
+    public bool SpawnStylus { get; private init; }
     public bool SpawnCatalyst { get; private init; }
     public bool SpawnStrength { get; private init; }
     public bool SpawnUpgrade { get; private init; }
@@ -118,6 +119,7 @@ public sealed class SewerFloorPlan
             .AddRange(deck.RollSecretsForFloor(depth, feeling == SewerFeeling.Secrets, rng));
         return new(new(depth, feeling, strength, upgrades, styli, intuition, catalyst, deck.Capture(), trinkets, moss, trap), rooms, shape)
         {
+            SpawnStylus = styli > (previous?.Styli ?? 0),
             SpawnCatalyst = catalyst && previous?.Catalyst != true,
             SpawnStrength = strength > (previous?.Strength ?? 0),
             SpawnUpgrade = upgrades > (previous?.Upgrades ?? 0)

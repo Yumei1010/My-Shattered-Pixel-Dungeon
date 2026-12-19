@@ -8,11 +8,11 @@ namespace MyShatteredPixelDungeon.Tests.generation;
 
 public sealed class EquipmentPlacementTests
 {
-    // 61d8b25 的非装备结果。忽略装备内容，仍检查其落点和归属。
+    // P3-09 补齐法杖、刻笔与房间掉落后的非装备结果。忽略装备内容，仍检查其落点和归属。
     [Theory]
-    [InlineData(0L, "7062A274ED37EE54394809D4CEEC8222736153555AA0F1132FFC67187DA68FE7")]
-    [InlineData(301004L, "A68EA8A890084DFAD8C256F1B93B6AA2B4452D89AE3A1285C2EFA728EDDECA09")]
-    [InlineData(20260401L, "B00A8EBC890D49D0F2AAD51A21BF504ABE4B4EDE7D813EAD1EA35777A4638C51")]
+    [InlineData(0L, "D88F1F901C4BA9C279F3A7C57D445E9F30751BEA2666D7A1C7171744346D96BF")]
+    [InlineData(301004L, "DBEBDE05EA0924FFFB06AD2B22835AE279F3DA825B95E90B52CFE8C512E69060")]
+    [InlineData(20260401L, "5B325588984A03ED10A941B5DF3ED06D29672A9255B5178F49E659188962309C")]
     public void EquipmentDoesNotMoveRoomsActorsOrOtherLoot(long seed, string expected)
     {
         static string Item(GroundItemSpec item) => ItemCatalog.Get(item.ResolvedDefinitionId).Category

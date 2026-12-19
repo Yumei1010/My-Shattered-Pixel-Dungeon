@@ -146,7 +146,12 @@ public static partial class SewerFloorGenerator
                     C.LockedChest => GroundHeapKind.LockedChest,
                     _ => GroundHeapKind.Skeleton
                 };
-                var prize = RollRoomPrizeItem(cell, gear, rng, false, style);
+                var prize = style switch
+                {
+                    SewerRoomStyle.SecretRunestone => new GroundItemSpec(GroundItemKind.Equipment, 1, cell, Id.StoneOfEnchantment),
+                    SewerRoomStyle.SecretHoneypot => new GroundItemSpec(GroundItemKind.Equipment, 1, cell, Id.Honeypot),
+                    _ => RollRoomPrizeItem(cell, gear, rng, false, style)
+                };
                 if (slot.Vault?.Mimic == true)
                     mobs.Add(new(MobKind.Mimic, cell, depth, HiddenMimic: true, CarriedLoot: [prize], Variant: MobVariant.CrystalMimic));
                 else heaps.Add(new(kind, cell, [prize]));
@@ -154,12 +159,12 @@ public static partial class SewerFloorGenerator
             case C.GoldenKey: items.Add(new(GroundItemKind.Equipment, 1, cell, Id.GoldenKey)); break;
             case C.Potion: items.Add(Equipment(RollSewerRandomPotionId(rng))); break;
             case C.Scroll: items.Add(Equipment(RollSewerRandomScrollId(rng))); break;
-            case C.FoodItem: items.Add(new(GroundItemKind.Ration, 1, cell, Id.Ration)); break;
+            case C.FoodItem: items.Add(new(GroundItemKind.Ration, 1, cell, ItemLoot.Food(gear.FoodRandom))); break;
             case C.GoldPile:
                 items.Add(slot.Amount > 0 ? new(GroundItemKind.Gold, slot.Amount, cell, Id.Gold)
                     : RollRoomPrizeItem(cell, gear, rng, true));
                 break;
-            case C.BlandfruitBush: items.Add(new(GroundItemKind.Ration, 1, cell, Id.Ration)); break;
+            case C.BlandfruitBush: items.Add(new(GroundItemKind.Ration, 1, cell, Id.Blandfruit)); break;
             case C.DewCatcher: items.Add(new(GroundItemKind.Dewdrop, 1, cell, Id.Dewdrop)); break;
             case C.SeedPod:
                 items.Add(new(GroundItemKind.Equipment, 1, cell, PlantCatalog.ToSeedDefinitionId(PlantCatalog.RollStandardPlant(rng))));

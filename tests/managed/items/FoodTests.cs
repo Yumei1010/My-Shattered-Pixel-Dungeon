@@ -106,13 +106,14 @@ public sealed class FoodTests : EquipmentCommandFixture
         Assert.Equal(potion, SeedRules.PotionInFruit(fruit));
         var cell = Hero.Cell + 1;
         Floor.SetTerrain(cell, TerrainType.Grass);
+        var prior = Floor.Items.Where(i => i.Cell == cell).Select(i => i.ItemId).ToHashSet();
         var item = Give(fruit, 2);
         var known = Bag.IsTypeIdentified(potion);
         var start = Time;
         await Act(HeroIntent.Throw(item.ItemId, cell));
         Assert.True(Time > start);
         Assert.Equal(1, item.Quantity);
-        var result = Assert.Single(Floor.Items, i => i.Cell == cell);
+        var result = Assert.Single(Floor.Items, i => i.Cell == cell && !prior.Contains(i.ItemId));
         Assert.Equal(shatters ? BlandfruitChunks : fruit, result.DefinitionId);
         Assert.NotEqual(item.ItemId, result.ItemId);
         Assert.Equal(known, Bag.IsTypeIdentified(potion));
@@ -120,7 +121,8 @@ public sealed class FoodTests : EquipmentCommandFixture
         if (fruit == Firefruit) Assert.Equal(TerrainType.Embers, Floor.Terrain[cell]);
         await Resume();
         Assert.Equal(known, Bag.IsTypeIdentified(potion));
-        Assert.Equal(result.ItemId, Assert.Single(Floor.Items, i => i.Cell == cell).ItemId);
+        Assert.All(prior, id => Assert.Contains(Floor.Items, i => i.Cell == cell && i.ItemId == id));
+        Assert.Equal(result.ItemId, Assert.Single(Floor.Items, i => i.Cell == cell && !prior.Contains(i.ItemId)).ItemId);
     }
 
     [Fact]

@@ -100,7 +100,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (prepareLoadout is null)
                     belongings.InitializeStarterEquipment(profile.Id, () => checked(nextStarterItemId++), options);
                 if (catalyst.Quantity > 0)
-                    floor.Items.Add(GroundItemState.FromItemInstance(catalyst.CreateInstance(nextStarterItemId), catalyst.Cell));
+                    floor.Items.Add(GroundItemState.FromItemInstance(catalyst.CreateInstance(nextStarterItemId++), catalyst.Cell));
                 var hero = new HeroState
                 {
                     ActorId = ActorId.Create(nextActorId),
@@ -111,6 +111,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     Cell = floor.EntranceCell
                 };
 
+                PlaceDocuments(data, floor, hero.Quests.Pages, ref nextStarterItemId);
                 scope.EnterStage("initialize_dungeon_model");
                 dungeonModel.InitializeForRun(context.RunId, hero, floor);
                 scope.MarkMutated();
@@ -1154,11 +1155,24 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId), ItemDefinitionId.Embers, 1, 0, true, false), mob.Cell);
         if (wasAlly && mob.Kind != MobKind.Statue) return;
         // 普鼠没有基础掉落，但 Mob.rollToDropLoot 仍在升级前比较一次概率。
-        if (mob.Kind == MobKind.Rat && hero.Level <= mob.MaxExpLevel + 2) rng.NextFloat();
+        bool eligible = hero.Level <= mob.MaxExpLevel + 2;
+        if (mob.Kind == MobKind.Rat && eligible)
+        {
+            if (mob.Variant == MobVariant.Albino) DropMeat(MeatSource.Albino);
+            else rng.NextFloat();
+        }
+
+        void DropMeat(MeatSource source, float multiplier = 1)
+        {
+            if (ItemLoot.Meat(source, multiplier, rng) is { } meat)
+                PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
+                    meat.Id, meat.Quantity, 0, true, false), mob.Cell);
+        }
 
         if (!wasAlly && hero.Level <= mob.MaxExpLevel + 2 && WandAndRingRules.HasEquippedRing(hero.Belongings, ItemDefinitionId.RingWealth))
             hero.Wealth = WealthProgress.Advance(hero.Wealth, hero.Belongings, floor.Depth, mob.IsBoss ? 15 : 1,
-                rng, () => dungeon.AllocateItemId(runId), item => PlaceLooseItem(floor, item, mob.Cell));
+                rng, () => dungeon.AllocateItemId(runId), item => PlaceLooseItem(floor, item, mob.Cell),
+                dungeon.CaptureFloors().SelectMany(level => level.EnumerateArtifacts()).Select(a => a.Id));
 
         if (hero.Level <= mob.MaxExpLevel && mob.ExpReward > 0)
         {
@@ -1175,7 +1189,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossSlain, hero.Cell, mob.Cell, 0, "Boss 击败！"));
             PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
                 ItemDefinitionId.WornKey, 1, 0, true, false), mob.Cell);
-            int count = rng.NextFloat(10) switch { < 6 => 2, < 9 => 3, _ => 4 };
+            int count = ItemLoot.BossMaterialCount(rng);
             int width = floor.Size.Width;
             int[] offsets = [-width-1, -width, -width+1, -1, 1, width-1, width, width+1];
             var cells = offsets.Select(o => mob.Cell + o).Where(c => floor.Size.IsInteriorCell(c) &&
@@ -1190,18 +1204,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         if (mob.Theft == 2) return;
-        // 食人鱼必掉神秘生肉；拟态怪掉落全部携带战利品。
         if (mob.Kind == MobKind.Piranha)
         {
-            floor.Items.Add(new GroundItemState
-            {
-                ItemId = dungeon.AllocateItemId(runId),
-                Kind = GroundItemKind.Ration,
-                DefinitionId = ItemDefinitionId.MysteryMeat,
-                Quantity = 1,
-                Identified = true,
-                Cell = mob.Cell
-            });
+            DropMeat(mob.Variant == MobVariant.PhantomPiranha ? MeatSource.PhantomPiranha : MeatSource.Piranha);
             return;
         }
 
@@ -1250,19 +1255,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             });
         }
 
-        // 巨蟹按原版 1/6 概率掉落食物补给
-        if (mob.Kind == MobKind.Crab && hero.Level <= mob.MaxExpLevel + 2 && rng.NextFloat() < wealthMult / 6f)
-        {
-            floor.Items.Add(new GroundItemState
-            {
-                ItemId = dungeon.AllocateItemId(runId),
-                Kind = GroundItemKind.Ration,
-                DefinitionId = ItemDefinitionId.Ration,
-                Quantity = 1,
-                Identified = true,
-                Cell = mob.Cell
-            });
-        }
+        if (mob.Kind == MobKind.Crab && eligible) DropMeat(MeatSource.Crab, wealthMult);
 
         // 概率掉落金币（受财富之戒倍率影响）
         if (mob.Kind == MobKind.Gnoll || rng.NextFloat() < MathF.Min(0.95f, wealthMult / 3f))
@@ -1684,6 +1677,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             var data = SewerFloorGenerator.GenerateNext(randomModel.RootSeed!.Value, targetDepth, previous,
                 trinkets: FloorTrinkets.Capture(dungeon.Hero!.Belongings));
             (targetFloor, nextItemId, _) = BuildFloorRuntimeState(data, simulation.Now, nextItemId, actors.NextActorIdValue);
+            PlaceDocuments(data, targetFloor, dungeon.Hero.Quests.Pages, ref nextItemId);
         }
 
         var hero = dungeon.Hero!;
@@ -2922,6 +2916,47 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 }
             }
         }
+    }
+
+    // 只在首次创建楼层时分配实例。读档和重访沿用地面记录的页号。
+    private static void PlaceDocuments(SewerFloorData data, FloorRuntimeState floor, ulong pages, ref int nextItemId)
+    {
+        if (data.IsBossFloor) return;
+        var random = new JavaRandomStream(data.FloorSeed);
+        int next = nextItemId;
+        var used = floor.Items.Select(i => i.Cell).Concat(data.MobSpawns.Select(m => m.Cell)).ToHashSet();
+        if (!data.HeapSpawns.IsDefault) used.UnionWith(data.HeapSpawns.Select(h => h.Cell));
+        void Place(LootDrop? drop, DungeonRoom room)
+        {
+            if (drop == null) return;
+            var cells = new List<int>();
+            for (int y = room.InnerTop; y <= room.InnerBottom; y++)
+            for (int x = room.InnerLeft; x <= room.InnerRight; x++)
+            {
+                int cell = data.Size.PointToCell(x, y);
+                if (!used.Contains(cell) && data.Terrain[cell] is TerrainType.Empty or TerrainType.Grass or TerrainType.EmptySp or TerrainType.EmptyDeco)
+                    cells.Add(cell);
+            }
+            if (cells.Count == 0) return;
+            int chosen = cells[random.NextInt(cells.Count)];
+            used.Add(chosen);
+            var item = ItemInstance.Create(checked(next++), drop.Value.Id, drop.Value.Quantity, 0, true, false);
+            floor.Items.Add(GroundItemState.FromItemInstance(item, chosen, drop.Value.Page));
+        }
+
+        var entrance = data.Rooms.FirstOrDefault(r => r.Kind == DungeonRoomKind.Entrance);
+        Place(RegionalLoot.Entrance(data.Depth, pages, false), entrance);
+        Place(RegionalLoot.Guide(data.Depth, pages, random), data.Rooms.FirstOrDefault(r => r.Kind == DungeonRoomKind.Standard));
+        foreach (var room in data.Rooms.Where(r => r.Kind == DungeonRoomKind.Special))
+        {
+            bool lab = false;
+            for (int y = room.InnerTop; y <= room.InnerBottom; y++)
+            for (int x = room.InnerLeft; x <= room.InnerRight; x++)
+                lab |= data.Terrain[data.Size.PointToCell(x, y)] == TerrainType.Alchemy;
+            if (lab)
+                foreach (var drop in RegionalLoot.Laboratory(data.Depth, pages)) Place(drop, room);
+        }
+        nextItemId = next;
     }
 
     private static (FloorRuntimeState Floor, int NextItemId, int NextActorId) BuildFloorRuntimeState(

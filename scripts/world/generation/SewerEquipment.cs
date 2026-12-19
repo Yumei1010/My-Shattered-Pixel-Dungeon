@@ -16,6 +16,7 @@ internal sealed class SewerEquipment
 {
     private readonly EquipmentGenerator _generator;
     private readonly IRandomStream _rng;
+    public IRandomStream FoodRandom { get; }
     private readonly int _floorSet;
     private readonly Dictionary<(SewerRoomStyle, RoomContentKind), EquipmentRoll> _reserved = [];
 
@@ -40,6 +41,7 @@ internal sealed class SewerEquipment
         _floorSet = plan.State.Depth / 5;
         var floor = new JavaRandomStream(FloorSeedRules.ForFloor(rootSeed, FloorId.Create(plan.State.Depth)));
         _rng = new JavaRandomStream(floor.NextLong());
+        FoodRandom = new JavaRandomStream(floor.NextLong());
         Weapon = generator.Roll(ItemCategory.Weapon, _floorSet, _rng);
         Armor = generator.Roll(ItemCategory.Armor, _floorSet, _rng);
         Missiles = generator.Roll(ItemCategory.MissileWeapon, _floorSet, _rng);

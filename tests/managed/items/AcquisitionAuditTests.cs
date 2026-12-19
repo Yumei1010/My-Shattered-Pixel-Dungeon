@@ -40,6 +40,39 @@ public sealed class AcquisitionAuditTests(ITestOutputHelper output) : EquipmentC
     }
 
     [Fact]
+    public async Task WealthSources()
+    {
+        await Act(HeroIntent.Equip(Give(RingWealth).ItemId));
+        var rng = new JavaRandomStream(305);
+        var results = new List<ItemInstance>();
+        for (int i = 0; i < 600; i++)
+            Hero.Wealth = WealthProgress.Advance(Hero.Wealth, Bag, 2, 15, rng,
+                () => Dungeon.AllocateItemId(Run), results.Add, results.Select(i => i.DefinitionId));
+        Assert.Contains(results, i => i.DefinitionId == StoneOfEnchantment);
+        var artifacts = results.Where(i => i.Definition.Category == ItemCategory.Artifact).ToArray();
+        Assert.Equal(11, artifacts.Length);
+        Assert.Equal(11, artifacts.Select(i => i.DefinitionId).Distinct().Count());
+        Assert.All(artifacts, i => Assert.True(!i.Cursed && i.CursedKnown && i.Artifact != null));
+    }
+
+    [Fact]
+    public async Task EntranceAndVariants()
+    {
+        var book = Assert.Single(Floor.Items, i => i.DefinitionId == Guidebook);
+        await Resume();
+        Assert.Contains(Floor.Items, i => i.ItemId == book.ItemId && i.DefinitionId == Guidebook);
+        Assert.NotNull(Bag.EquippedArmor!.Seal);
+        Assert.Null(Bag.EquippedArmor.Glyph);
+        var staff = VaultMirrorRules.CreateReward("mage", 500, new JavaRandomStream(19));
+        Assert.Equal(MagesStaff, staff.DefinitionId);
+        Assert.Equal(3, staff.Level);
+        Assert.Null(staff.ImbuedWandId);
+        Hero.Cell = Floor.ExitCell;
+        await Act(HeroIntent.Descend());
+        Assert.Contains(Floor.Items, i => i.DefinitionId == GuidePage && i.Page == 0);
+    }
+
+    [Fact]
     public void FloorSources()
     {
         var seen = new HashSet<string>();
@@ -47,6 +80,15 @@ public sealed class AcquisitionAuditTests(ITestOutputHelper output) : EquipmentC
         for (int depth = 1; depth <= 4; depth++)
         {
             var floor = SewerFloorGenerator.Generate(seed, depth);
+            if (!floor.HeapSpawns.IsDefault)
+                foreach (var heap in floor.HeapSpawns)
+                foreach (var prize in heap.Items)
+                    if (prize.DefinitionId is StoneOfEnchantment or Honeypot && seen.Add("secret/" + prize.DefinitionId))
+                    {
+                        Assert.Equal(GroundHeapKind.Skeleton, heap.Kind);
+                        Assert.Equal(1, prize.Quantity);
+                        Observed("secret", prize.DefinitionId, $"{seed}/{depth}/{heap.Cell}");
+                    }
             foreach (var spec in floor.GroundItems)
             {
                 var id = spec.ResolvedDefinitionId;
@@ -62,6 +104,11 @@ public sealed class AcquisitionAuditTests(ITestOutputHelper output) : EquipmentC
         Assert.Contains(ScrollUpgrade, seen);
         Assert.Contains(PotionStrength, seen);
         Assert.Contains(TrinketCatalyst, seen);
+        Assert.Contains(Blandfruit, seen);
+        Assert.Contains(Stylus, seen);
+        Assert.Contains("secret/" + StoneOfEnchantment, seen);
+        Assert.Contains("secret/" + Honeypot, seen);
+        Assert.All(ItemCatalog.AllWandIds, id => Assert.Contains(id, seen));
     }
 
     [Theory]
