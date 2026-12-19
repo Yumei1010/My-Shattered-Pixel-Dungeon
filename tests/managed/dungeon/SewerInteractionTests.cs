@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.model.actor;
+using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
@@ -519,5 +520,62 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         for (int i = 0; i < 12 && Hero.Quests.Hunt.Score == 0; i++) await Act(HeroIntent.Wait());
         Assert.Equal(-50, Hero.Quests.Hunt.Score);
         Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Ooze));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task P402_MultiplicityKeepsOnlyTheRegisteredQuarry(bool mirror)
+    {
+        await Enter(3, 2);
+        var ring = Give(RingArcana);
+        ring.Level = 20;
+        await Act(HeroIntent.Equip(ring.ItemId));
+        await Talk();
+        var rat = Quarry;
+        Hero.Cell = Beside(rat.Cell);
+        rat.AiState = MobAiState.Hunting;
+        rat.TargetCell = Hero.Cell;
+        rat.AttackSkill = 10000;
+        Hero.EquippedArmor!.Glyph = new(ArmorGlyphRules.Multiplicity, GlyphGrade.Curse);
+        foreach (var other in Floor.Mobs.Values.Where(m => m != rat && !m.IsPassiveNpc))
+            BuffRules.ApplyDurationBuff(other.Buffs, BuffKind.Paralysis, 5);
+        if (!mirror) _arch.Context.GetModel<RandomModel>()!.NextFloat(Run);
+        var before = Floor.Mobs.Keys.ToHashSet();
+        await Act(HeroIntent.Wait());
+        if (Floor.Mobs.Count == before.Count) await Act(HeroIntent.Wait());
+        var spawned = Floor.Mobs.Values.Where(m => !before.Contains(m.ActorId)).ToArray();
+        Assert.Equal(mirror, Assert.Single(spawned).Kind == MobKind.MirrorImage);
+        await Resume();
+        Assert.Equal(rat.ActorId, Quarry.ActorId);
+        Assert.False(Floor.Mobs[spawned[0].ActorId].IsGhostTarget);
+    }
+
+    [Fact]
+    public async Task P402_UnclaimedRewardCannotGainMasteryInSave()
+    {
+        await Enter(3, 2);
+        await Resume();
+        var doc = await Saved();
+        var mobs = doc["dungeon"]!["floors"]!.AsArray().SelectMany(f => f!["mobs"]!.AsArray());
+        var ghost = mobs.Single(m => m!["kindId"]!.GetValue<string>() == "sad_ghost");
+        ghost!["lootItems"]![0]!["bonuses"] = new JsonObject { ["mastered"] = true };
+        Assert.False(RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).Success);
+    }
+
+    [Fact]
+    public async Task P402_SirensSongReportsResistanceForQuarry()
+    {
+        await Enter(3, 2);
+        await Talk();
+        var rat = Quarry;
+        Hero.Cell = Beside(rat.Cell);
+        await Act(HeroIntent.Wait());
+        await Act(HeroIntent.ReadScroll(Give(ScrollSirensSong).ItemId, cell: rat.Cell));
+        Assert.True(BuffRules.HasBuff(rat.Buffs, BuffKind.Charm));
+        Assert.False(rat.IsHeroAlly);
+        Assert.Contains(Dungeon.BuildViewSnapshot().RecentLogs, line => line.Contains("抵抗了沉沦"));
+        await Resume();
+        Assert.Equal(rat.ActorId.Value, Hero.Quests.Hunt!.ActorId);
     }
 }
