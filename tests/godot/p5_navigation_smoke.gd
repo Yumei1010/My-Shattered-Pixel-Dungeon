@@ -107,6 +107,12 @@ func _run() -> void:
 	if not await _until("HeroSelectPage"): return
 	if not _check(not _find("StartButton").is_visible_in_tree(), "Preselected hero"): return
 	await _click("HeroBtn_warrior")
+	await _click("HideHeroUi")
+	await create_timer(.55).timeout
+	await _click("StartButton")
+	await _click("StartButton")
+	await create_timer(.55).timeout
+	if not _check(current_scene.name == "HeroSelectPage" and not FileAccess.file_exists(broken), "Double click during hero UI restore started a run"): return
 	await _key(KEY_H)
 	if not _check(_find("SpdChromeWindow") != null, "Missing hero detail"): return
 	await _back()

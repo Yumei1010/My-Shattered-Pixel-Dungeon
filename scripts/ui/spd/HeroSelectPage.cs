@@ -97,7 +97,8 @@ public partial class HeroSelectPage : Control
 
     public override void _Input(InputEvent e)
     {
-        if (_pendingStartRequestId.HasValue)
+        // 恢复时控件已经可命中，淡入完成前吞掉双击的第二次输入。
+        if (_pendingStartRequestId.HasValue || (!_uiHidden && _fade?.IsRunning() == true))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -105,6 +106,7 @@ public partial class HeroSelectPage : Control
         if (!_uiHidden) return;
         GetViewport().SetInputAsHandled();
         if (e is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left or MouseButton.Right }
+            or InputEventScreenTouch { Pressed: false }
             or InputEventKey { Pressed: true, Echo: false }) SetUiHidden(false);
     }
 
