@@ -2060,13 +2060,15 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     hero.Buffs.RemoveAt(--index);
             }
 
-            // 自然生命回复（饿晕状态下停止回复）
-            if (floor.RegenOn) WeaponModifierRules.RepairCrystals(hero.Belongings);
-            var regen = BuffRules.TickNaturalRegenOneTurn(hero.Hunger, hero.Hp, hero.MaxHp,
-                ArtifactRules.RegenerationDelay(hero.Belongings, hero.MagicImmune) /
-                TrinketRules.RegenFactor(hero.Belongings.Rank(ItemDefinitionId.SaltCube)));
-            if (floor.RegenOn && regen > 0)
-                hero.Hp += regen;
+            // Regeneration.act 在恢复关闭时保留小数进度，封层期间不应用盐晶立方。
+            if (floor.RegenOn)
+            {
+                WeaponModifierRules.RepairCrystals(hero.Belongings);
+                float delay = ArtifactRules.RegenerationDelay(hero.Belongings, hero.MagicImmune);
+                if (!floor.IsLocked) delay /= TrinketRules.RegenFactor(hero.Belongings.Rank(ItemDefinitionId.SaltCube));
+                int regen = BuffRules.TickNaturalRegenOneTurn(hero.Hunger, hero.Hp, hero.MaxHp, delay);
+                if (regen > 0) hero.Hp += regen;
+            }
 
             if (!hero.MagicImmune) TickWandRechargesOneTurn(hero, floor.RegenOn);
             TickArtifacts(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
