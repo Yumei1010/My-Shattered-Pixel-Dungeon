@@ -1220,7 +1220,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         if (!wasAlly && hero.Level <= mob.MaxExpLevel + 2 && WandAndRingRules.HasEquippedRing(hero.Belongings, ItemDefinitionId.RingWealth))
-            hero.Wealth = WealthProgress.Advance(hero.Wealth, hero.Belongings, floor.Depth, mob.IsBoss ? 15 : 1,
+            hero.Wealth = WealthProgress.Advance(hero.Wealth, hero.Belongings, floor.Depth, mob.IsBoss ? 15 : mob.IsMiniboss ? 5 : 1,
                 rng, () => dungeon.AllocateItemId(runId), item => PlaceLooseItem(floor, item, mob.Cell),
                 dungeon.CaptureFloors().SelectMany(level => level.EnumerateArtifacts()).Select(a => a.Id));
 

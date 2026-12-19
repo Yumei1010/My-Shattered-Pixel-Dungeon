@@ -416,6 +416,9 @@ public sealed class MobState
     public int CrabSteps { get; internal set; }
     public float SentryCharge { get; internal set; }
     public bool IsGhostTarget => Kind is MobKind.FetidRat or MobKind.GnollTrickster or MobKind.GreatCrab;
+    // 一区的三种任务怪按小型首领结算，只有正式首领触发封层。
+    public bool IsMiniboss => IsGhostTarget;
+    public bool IsBossOrMiniboss => IsBoss || IsMiniboss;
     public int? DustAttacks { get; set; }
     // PotCell 为 -1 表示英雄持罐。被盗时仅 PotHolder 有值，失去目标时两者均为空。
     public int? PotCell { get; set; }

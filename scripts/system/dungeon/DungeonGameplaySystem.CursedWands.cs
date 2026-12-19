@@ -51,7 +51,7 @@ public sealed partial class DungeonGameplaySystem
         var target = FindAliveMobAt(floor, cell);
         if (positive && target?.IsHeroAlly == true) target = null;
         bool canPlant = floor.Terrain[cell] is not (TerrainType.Alchemy or TerrainType.Chasm) && !floor.Traps.ContainsKey(cell);
-        bool canPolymorph = target is { IsGhostTarget: false, IsBoss: false, IsPassiveNpc: false, Kind: not MobKind.RatKing };
+        bool canPolymorph = target is { IsBossOrMiniboss: false, IsPassiveNpc: false, Kind: not MobKind.RatKing };
         var effect = CursedWandRules.Roll(rng, target != null, canPlant, canPolymorph,
             origin, !floor.IsBossFloor && floor.Depth < 5, positive);
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, cell, 1, "cursed_wand"));

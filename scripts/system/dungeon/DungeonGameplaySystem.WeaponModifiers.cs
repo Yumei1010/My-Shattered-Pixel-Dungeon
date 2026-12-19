@@ -162,7 +162,7 @@ public sealed partial class DungeonGameplaySystem
         {
             if (hit.Effect == Mod.Lucky)
                 DropLuckyLoot(runId, dungeon, floor, hero, target.Cell, hit.Power, rng);
-            if (hit.Effect == Mod.Corrupting && !target.IsBoss && !target.IsGhostTarget && !target.IsPassiveNpc)
+            if (hit.Effect == Mod.Corrupting && !target.IsBossOrMiniboss && !target.IsPassiveNpc)
                 SpawnCorrupted(runId, dungeon, floor, target, actors, simulation.Now, hit.Power, feedback);
         }
         return applied;

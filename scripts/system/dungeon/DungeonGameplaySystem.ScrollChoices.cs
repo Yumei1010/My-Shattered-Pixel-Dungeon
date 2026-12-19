@@ -117,7 +117,7 @@ public sealed partial class DungeonGameplaySystem
     private static void SingToEnemies(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,
         HeroState hero, MobState target, List<DungeonFeedbackEvent> feedback)
     {
-        bool resisted = target.IsBoss || target.IsGhostTarget;
+        bool resisted = target.IsBossOrMiniboss;
         foreach (var mob in floor.Mobs.Values.Where(m => IsEnemy(m) && floor.Visibility.IsVisible(m.Cell)))
         {
             if (mob != target || resisted)

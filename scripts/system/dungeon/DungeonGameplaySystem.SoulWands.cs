@@ -99,7 +99,7 @@ public sealed partial class DungeonGameplaySystem
             if (!major && Weaken(MinorDebuffs) || Weaken(MajorDebuffs)) return;
         }
         if (converted) return;
-        if (mob.IsBoss || mob.IsGhostTarget)
+        if (mob.IsBossOrMiniboss)
         {
             BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Doom, 1);
             return;

@@ -32,7 +32,7 @@ public sealed partial class DungeonGameplaySystem
         if (cells.Length == 0) return;
 
         bool mirror = rng.NextInt(2) == 0;
-        var source = !mirror && attacker is { IsBoss: false, IsGhostTarget: false, IsPassiveNpc: false,
+        var source = !mirror && attacker is { IsBossOrMiniboss: false, IsPassiveNpc: false,
             Kind: not (MobKind.Mimic or MobKind.GoldenMimic or MobKind.Statue or MobKind.RatKing or MobKind.MirrorImage) } ? attacker : null;
         var kind = mirror ? MobKind.MirrorImage : source?.Kind ?? ReplacementMob(floor.Depth, rng);
         int cell = cells[rng.NextInt(cells.Length)];
