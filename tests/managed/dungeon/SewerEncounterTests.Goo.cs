@@ -288,4 +288,76 @@ public sealed partial class SewerEncounterTests
         var pile = Assert.Single(Floor.Items, i => i.DefinitionId == GooBlob);
         Assert.Equal((goo.Cell + 1, count), (pile.Cell, pile.Quantity));
     }
+
+    [Theory]
+    [InlineData(0, .95f, .95f)]
+    [InlineData(49, 0f, .1f)]
+    public async Task P403_R1_LockedRegenerationClock(int turns, float before, float after)
+    {
+        var goo = await Arena();
+        BuffRules.ApplyDurationBuff(goo.Buffs, BuffKind.Paralysis, 60);
+        if (turns > 0) Give(SaltCube).Level = 3;
+        else for (int i = 0; i < 49; i++) await Act(HeroIntent.Wait());
+        Assert.Equal(turns, Floor.Battle!.Value.RegenTurns);
+        Hero.Hp -= 5;
+        Hero.Hunger.PartialRegen = before;
+        int hp = Hero.Hp;
+        await Act(HeroIntent.Wait());
+        Assert.Equal(hp, Hero.Hp);
+        Assert.Equal(after, Hero.Hunger.PartialRegen, 5);
+        await Resume();
+        Assert.Equal(after, Hero.Hunger.PartialRegen, 5);
+        Assert.Equal(Math.Max(turns - 1, 0), Floor.Battle!.Value.RegenTurns);
+    }
+
+    [Fact]
+    public async Task P403_R1_DuplicatePreexistingKeyRejectedBeforeSettlement()
+    {
+        await Arena();
+        Assert.True(Hero.KeyRing.AddKey(5, KeyKind.Worn));
+        await Resume();
+        var file = new AtomicFileRunSaveStore(_dir).GetPrimaryPath(SaveFormatConstants.DefaultSlotId);
+        var doc = JsonNode.Parse(await File.ReadAllTextAsync(file))!;
+        var key = doc["dungeon"]!["hero"]!["keys"]!.AsArray().Single(i => (int?)i!["depth"] == 5)!;
+        key["count"] = 2;
+        Assert.Equal(SaveErrorCode.ValidationFailed, RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).ErrorCode);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task P403_R1_PreexistingKeySurvivesKillSaveAndUnlock(bool onRing)
+    {
+        var goo = await Arena();
+        if (onRing) Assert.True(Hero.KeyRing.AddKey(5, KeyKind.Worn));
+        else Floor.Items.Add(GroundItemState.FromItemInstance(
+            ItemInstance.Create(Dungeon.AllocateItemId(Run), WornKey, 1, 0, true, false), goo.Cell));
+        goo.Hp = 1;
+        goo.DrMax = 0;
+        goo.SawHeroLastTurn = false;
+        await Resume();
+        await Act(HeroIntent.Step(-1, 0));
+        Assert.True(Floor.BossDefeated);
+        await Resume();
+        if (!onRing) await Act(HeroIntent.Step(-1, 0));
+        Assert.Equal(1, Hero.KeyRing.GetCount(5, KeyKind.Worn));
+        Hero.Cell = Floor.ExitCell + Floor.Size.Width;
+        await Act(HeroIntent.Step(0, -1));
+        Assert.Equal(TerrainType.UnlockedExit, Floor.Terrain[Floor.ExitCell]);
+        await Resume();
+        Assert.Equal(0, Hero.KeyRing.GetCount(5, KeyKind.Worn));
+        Assert.DoesNotContain(Floor.Items, i => i.DefinitionId == WornKey);
+    }
+
+    [Theory]
+    [InlineData("isLocked")]
+    [InlineData("bossDefeated")]
+    public async Task P403_R1_OrdinaryFloorCannotInheritBossState(string flag)
+    {
+        await Resume();
+        var file = new AtomicFileRunSaveStore(_dir).GetPrimaryPath(SaveFormatConstants.DefaultSlotId);
+        var doc = JsonNode.Parse(await File.ReadAllTextAsync(file))!;
+        doc["dungeon"]!["floors"]![0]![flag] = true;
+        Assert.Equal(SaveErrorCode.ValidationFailed, RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).ErrorCode);
+    }
 }
