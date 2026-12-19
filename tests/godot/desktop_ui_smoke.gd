@@ -35,6 +35,9 @@ func _run() -> void:
 	var hero_page := await _wait_for_scene_name("HeroSelectPage")
 	if hero_page == null:
 		return
+	if not auto_accept_quit:
+		_fail("Title page kept the close handler after leaving the tree")
+		return
 	await _wait_frames(5)
 
 	if not await _verify_hero_select_and_start(hero_page):
@@ -126,7 +129,29 @@ func _run() -> void:
 		_fail("Resumed LiveHeroCell mismatch: expected %d, got %d." % [saved_state["cell"], int(resumed_dungeon.get("LiveHeroCell"))])
 		return
 
-	if "--sewer-death" in OS.get_cmdline_user_args():
+	var args := OS.get_cmdline_user_args()
+	if "--quit-dungeon" in args or "--close-dungeon" in args:
+		var player := resumed_dungeon.get_node("DungeonMusicPlayer") as AudioStreamPlayer
+		if auto_accept_quit or not player.playing:
+			_fail("Exit regression requires a graphical dungeon with active music")
+			return
+		if "--quit-dungeon" in args:
+			_find_button(resumed_dungeon, "PauseMenuButton").pressed.emit()
+			await _wait_frames(2)
+			_find_button(resumed_dungeon, "QuitDungeonButton").pressed.emit()
+		else:
+			root.close_requested.emit()
+		for audio in resumed_dungeon.find_children("*", "AudioStreamPlayer", true, false):
+			if audio.playing:
+				_fail("Dungeon audio still playing after quit")
+				return
+		root.close_requested.emit()
+		print("P5-01 DUNGEON STOP PASS")
+		await create_timer(1.0).timeout
+		_fail("Dungeon exit timed out")
+		return
+
+	if "--sewer-death" in args:
 		var destination := await _verify_sewer_defeat(resumed_dungeon, smoke_save_dir)
 		if destination == null:
 			return

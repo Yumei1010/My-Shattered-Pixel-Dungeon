@@ -45,6 +45,7 @@ public partial class DungeonPage : Control
 
     private SpdDungeonCanvas _dungeonCanvas = null!;
     private AudioStreamPlayer _musicPlayer = null!;
+    private DesktopExit _exit = null!;
 
     // 实时 HUD 控件引用
     private TextureRect _hpBar = null!;
@@ -214,6 +215,7 @@ public partial class DungeonPage : Control
                 Stream = GD.Load<AudioStream>(SpdUiAtlas.MusicRoot + "sewers_1.ogg")
             };
             AddChild(_musicPlayer);
+            _exit = new DesktopExit(this);
             SpdUiAudio.ApplyMusicState(_musicPlayer);
 
             // 3. 桌面端 HUD 浮层
@@ -1325,7 +1327,8 @@ public partial class DungeonPage : Control
 
         var quitBtn = SpdUiAtlas.CreateStyledButton("退出游戏", SpdIconType.Close, SpdChromeType.GreyButtonTr, fontSize: 18);
         quitBtn.CustomMinimumSize = new Vector2(0f, 44f);
-        quitBtn.Pressed += () => GetTree().Quit();
+        quitBtn.Name = "QuitDungeonButton";
+        quitBtn.Pressed += _exit.Request;
         modal.Body.AddChild(quitBtn);
 
         AddChild(modal);
