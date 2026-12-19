@@ -10,11 +10,11 @@ import sys
 from replay_run import ROOT, SEEDS
 
 DATA = ROOT / "artifacts/p310"
-PIN = "4a2dd9538c94a86212820ea525acff4b832002620c7b26e0202281a6df3e92e2"
+PIN = "3c2ef62258e2ca3a28aa20fea46f72b17bc7aa35bc47884ff8a3fc0c0ae2db04"
 CATALOG = json.loads((ROOT / "tools/reference/items/item-catalog.json").read_text(encoding="utf-8"))
 IDS = {e["id"]: e["class_name"].split(".")[-1] for e in CATALOG["playable_entries"] if not e.get("is_variant")}
 FIELDS = ("floor", "special", "secret", "remaining", "selection", "attempts", "layout", "room",
-          "draw", "paint", "door", "plant", "trap", "mobs", "mob", "ghost", "carry", "altar", "item", "map", "next")
+          "draw", "paint", "door", "plant", "trap", "mobs", "mob", "ghost", "carry", "altar", "item", "book", "map", "next")
 
 
 def effect(value):
@@ -51,6 +51,8 @@ def read(path, managed):
             parts[-1] = item(parts[-1], managed)
             if key == "item":
                 parts[1] = parts[1].replace("_", "").upper()
+        if key == "book" and managed:
+            parts[1] = ",".join(IDS[page] for page in parts[1].split(","))
         if key == "ghost":
             parts = [item(v, managed) for v in parts[:2]] + [effect(v) for v in parts[2:]]
         if key == "map":

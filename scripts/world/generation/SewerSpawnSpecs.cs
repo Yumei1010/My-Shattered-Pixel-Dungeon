@@ -37,13 +37,16 @@ public readonly record struct GroundItemSpec(
     ArmorGlyph? Glyph = null,
     WeaponModifier? Modifier = null, bool Hidden = false)
 {
+    public string? SpellbookPages { get; init; }
+
     public static GroundItemSpec FromEquipment(EquipmentRoll roll, int cell) =>
         new(GroundItemKind.Equipment, roll.Quantity, cell, roll.DefinitionId, roll.Level, false,
             roll.Cursed, roll.CursedKnown, roll.Glyph, roll.Modifier);
 
     public ItemInstance CreateInstance(int itemId)
     {
-        var item = ItemInstance.Create(itemId, ResolvedDefinitionId, Quantity, Level, Identified, Cursed);
+        var item = ItemInstance.Create(itemId, ResolvedDefinitionId, Quantity, Level, Identified, Cursed,
+            spellbookPages: SpellbookPages);
         item.CursedKnown |= CursedKnown;
         item.Glyph = Glyph;
         item.Modifier = Modifier;

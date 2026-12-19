@@ -349,11 +349,9 @@ internal sealed class SewerLoot
 
     private static GroundItemSpec Magic(string id, bool artifact, IRandomStream random)
     {
-        // UnstableSpellbook.setupScrolls 按权重无放回抽完整个非零卷轴池。
-        if (id == UnstableSpellbook)
-            for (int i = 1; i < PackA.Length; i++) random.NextFloat();
+        string? pages = id == UnstableSpellbook ? SpellbookRules.Pages(random) : null;
         int level = !artifact && random.NextInt(3) == 0 ? random.NextInt(5) == 0 ? 2 : 1 : 0;
-        return new(GroundItemKind.Equipment, 1, 0, id, level, false, random.NextFloat() < .3f);
+        return new(GroundItemKind.Equipment, 1, 0, id, level, false, random.NextFloat() < .3f) { SpellbookPages = pages };
     }
 
     internal GroundItemSpec MimicPrize() => _random.NextInt(5) switch

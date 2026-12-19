@@ -58,6 +58,8 @@ def verify(folder):
         else:
             attrs[part] = str(attrs[part] != "true").lower()
         check("item", [f"item {cell} {host} " + ":".join(attrs)])
+    _, cell, pages = original[first["book"][0]].split()
+    check("book", [f"book {cell} " + ",".join(reversed(pages.split(",")))])
     terrain = original[first["map"][0]]
     check("map", [terrain[:-1] + ("1" if terrain.endswith("0") else "0")])
     for bad in (original + [original[0]], original[:first["floor"][0] + 1]):

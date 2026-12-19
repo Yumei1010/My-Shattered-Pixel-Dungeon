@@ -109,6 +109,13 @@ public final class RunProbe {
         return i.getClass().getName().replaceAll("^.*[.]", "") + ":" + i.quantity() + ":" + i.level()
             + ":" + i.cursed + ":" + i.cursedKnown + ":" + i.isIdentified() + ":" + name(effect);
     }
+    @SuppressWarnings("unchecked")
+    static void book(List<String> rows, int cell, Item item) throws Exception {
+        if (!(item instanceof com.shatteredpixel.shatteredpixeldungeon.items.artifacts.UnstableSpellbook)) return;
+        var scrolls = item.getClass().getDeclaredField("scrolls");
+        scrolls.setAccessible(true);
+        rows.add("book " + cell + " " + names((List<Class<?>>)scrolls.get(item)));
+    }
     static void output(RegularLevel l) throws Exception {
         System.out.println("floor " + Dungeon.seed + " " + Dungeon.depth + " " + l.feeling + " "
             + l.width() + " " + l.height() + " " + l.entrance() + " " + l.exit());
@@ -129,7 +136,10 @@ public final class RunProbe {
         for (var m : l.mobs) {
             rows.add("mob " + name(m) + " " + m.pos);
             if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic mimic && mimic.items != null)
-                for (var i : mimic.items) rows.add("carry " + m.pos + " " + item(i));
+                for (var i : mimic.items) {
+                    rows.add("carry " + m.pos + " " + item(i));
+                    book(rows, m.pos, i);
+                }
             if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue statue)
                 rows.add("carry " + m.pos + " " + item(statue.weapon()));
             if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ArmoredStatue statue)
@@ -146,7 +156,10 @@ public final class RunProbe {
                     rows.add("altar " + cell + " " + fire.cur[cell] + " " + item((Item)prize.get(fire)));
         }
         for (var h : l.heaps.valueList())
-            for (var i : h.items) rows.add("item " + h.pos + " " + h.type + " " + item(i));
+            for (var i : h.items) {
+                rows.add("item " + h.pos + " " + h.type + " " + item(i));
+                book(rows, h.pos, i);
+            }
         if (l.mobs.stream().anyMatch(m -> m instanceof Ghost))
             rows.add("ghost " + item(Ghost.Quest.weapon) + " " + item(Ghost.Quest.armor)
                 + " " + name(Ghost.Quest.enchant) + " " + name(Ghost.Quest.glyph));

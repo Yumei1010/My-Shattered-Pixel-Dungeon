@@ -108,6 +108,10 @@ public sealed class SewerRunTests
             foreach (var heap in floor.HeapSpawns)
             foreach (var item in heap.Items)
                 yield return $"item {heap.Cell} {heap.Kind} {Describe(item)}";
+        foreach (var item in floor.GroundItems
+                     .Concat(floor.HeapSpawns.IsDefault ? [] : floor.HeapSpawns.SelectMany(h => h.Items))
+                     .Concat(floor.MobSpawns.Where(m => !m.CarriedLoot.IsDefault).SelectMany(m => m.CarriedLoot)))
+            if (item.SpellbookPages != null) yield return $"book {item.Cell} {item.SpellbookPages}";
         yield return "map " + new string(floor.Terrain.Select(v => "0123456789abcdefghijklmnopqrstuvwxyzABCD"[(int)v]).ToArray());
     }
 
@@ -215,6 +219,11 @@ public sealed class SewerContinuationTests : EquipmentCommandFixture
     {
         static void CheckItem(GroundItemSpec spec, ItemInstance item)
         {
+            if (spec.ResolvedDefinitionId == ItemDefinitionId.UnstableSpellbook)
+            {
+                Assert.True(SpellbookRules.ValidPages(spec.SpellbookPages, spec.Level));
+                Assert.Equal(spec.SpellbookPages, item.Artifact!.Pages);
+            }
             Assert.Equal((spec.ResolvedDefinitionId, spec.Quantity, spec.Level, spec.Cursed, spec.Identified,
                 spec.CursedKnown || spec.Identified, spec.Glyph, spec.Modifier),
                 (item.DefinitionId, item.Quantity, item.Level, item.Cursed, item.Identified,

@@ -78,10 +78,10 @@ public static partial class ArtifactRules
         _ => 0
     };
 
-    internal static void Initialize(ItemInstance item, random.IRandomStream? rng)
+    internal static void Initialize(ItemInstance item, random.IRandomStream? rng, string? pages = null)
     {
         item.Artifact = item.DefinitionId == UnstableSpellbook
-            ? new(Pages: SpellbookRules.Pages(rng ?? new random.JavaRandomStream(item.ItemId), item.Level)) : new();
+            ? new(Pages: pages ?? SpellbookRules.Pages(rng ?? new random.JavaRandomStream(item.ItemId), item.Level)) : new();
         item.CurChargeKnown = true;
         item.MaxCharges = Capacity(item.DefinitionId, item.Level);
         item.CurCharges = InitialCharge(item.DefinitionId, item.Level);

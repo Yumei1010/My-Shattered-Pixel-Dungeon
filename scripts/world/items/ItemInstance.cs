@@ -143,7 +143,7 @@ public sealed class ItemInstance
     }
 
     public static ItemInstance Create(int itemId, string definitionId, int quantity, int level,
-        bool identified, bool cursed, random.IRandomStream? artifactRandom = null)
+        bool identified, bool cursed, random.IRandomStream? artifactRandom = null, string? spellbookPages = null)
     {
         var item = new ItemInstance
         {
@@ -152,6 +152,12 @@ public sealed class ItemInstance
         };
         if (definitionId == ItemDefinitionId.CorpseDust) item.Cursed = item.CursedKnown = true;
         if (ClassArmorRules.IsClassArmor(definitionId)) item.ClassArmor = new(5, 0);
+        if (spellbookPages != null)
+        {
+            if (definitionId != ItemDefinitionId.UnstableSpellbook || !SpellbookRules.ValidPages(spellbookPages, level))
+                throw new ArgumentException("Invalid generated spellbook pages.", nameof(spellbookPages));
+            ArtifactRules.Initialize(item, null, spellbookPages);
+        }
         item.InitializeMagicState(artifactRandom);
         return item;
     }
