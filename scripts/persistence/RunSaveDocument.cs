@@ -69,6 +69,39 @@ public sealed record ActorBuffSaveDto
 
 public sealed record ItemInstanceSaveDto
 {
+    internal static ItemInstanceSaveDto FromItem(ItemInstance item) => new()
+    {
+        ItemId = item.ItemId,
+        DefinitionId = item.DefinitionId,
+        Quantity = item.Quantity,
+        Level = item.Level,
+        Identified = item.Identified,
+        Cursed = item.Cursed,
+        CursedKnown = item.CursedKnown,
+        ContainerId = item.ContainerId,
+        MissileSetId = item.MissileSetId,
+        Augment = item.Augment,
+        Durability = item.Durability,
+        CurCharges = item.CurCharges,
+        MaxCharges = item.MaxCharges,
+        PartialCharge = item.PartialCharge,
+        CurChargeKnown = item.CurChargeKnown,
+        ImbuedWandId = item.ImbuedWandId,
+        Regrowth = item.Regrowth,
+        ResinBonus = item.ResinBonus,
+        Artifact = item.Artifact,
+        GhostWeapon = item.GhostWeapon is { } weapon ? FromItem(weapon) : null,
+        GhostArmor = item.GhostArmor is { } armor ? FromItem(armor) : null,
+        ClassArmor = item.ClassArmor,
+        Bonuses = item.Bonuses,
+        Seal = item.Seal,
+        Modifier = item.Modifier,
+        Glyph = item.Glyph,
+        IdentificationReady = item.IdentificationReady,
+        AvailableUsesToId = item.AvailableUsesToId,
+        UsesLeftToId = item.UsesLeftToId
+    };
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int ContainerId { get; init; }
     public int ItemId { get; init; }

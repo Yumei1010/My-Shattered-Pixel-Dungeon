@@ -1327,9 +1327,9 @@ public static partial class RunSaveCodec
         for (int i = 0; i < 2; i++)
         {
             var actual = ghosts[0].LootItems[i];
-            var prize = original.CarriedLoot[i];
-            if (actual.DefinitionId != prize.DefinitionId || actual.Level != prize.Level || actual.Quantity != 1 ||
-                actual.Cursed || actual.Identified || actual.Modifier != prize.Modifier || actual.Glyph != prize.Glyph)
+            // 交付前保持初生装备的全部持久字段，实例编号由本局分配。
+            var expected = original.CarriedLoot[i].CreateInstance(actual.ItemId);
+            if (ItemInstanceSaveDto.FromItem(actual) != ItemInstanceSaveDto.FromItem(expected))
                 return false;
         }
         return true;

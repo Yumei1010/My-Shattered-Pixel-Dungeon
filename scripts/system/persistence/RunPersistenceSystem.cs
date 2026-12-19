@@ -319,7 +319,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 Depth = f.FloorId.Depth,
                 Branch = f.FloorId.Branch,
                 FloorSeed = f.FloorSeed,
-                SmithPickaxe = f.SmithPickaxe == null ? null : ToItemDto(f.SmithPickaxe),
+                SmithPickaxe = f.SmithPickaxe == null ? null : ItemInstanceSaveDto.FromItem(f.SmithPickaxe),
                 Wandmaker = f.Wandmaker, Smith = f.Smith, Vault = f.Vault,
                 KeysReplaced = f.KeysReplaced,
                 KeyWalls = f.KeyWalls.Count > 0 ? new(f.KeyWalls) : null,
@@ -362,7 +362,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     {
                         Cell = hp.Cell,
                         KindId = GroundHeapCatalog.ToKindId(hp.Kind),
-                        Items = hp.Items.Select(ToItemDto).ToList()
+                        Items = hp.Items.Select(ItemInstanceSaveDto.FromItem).ToList()
                     })
                     .ToList(),
                 Wells = f.Wells
@@ -415,8 +415,8 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         Theft = m.Theft,
                         Detected = m.Detected,
                         Buffs = m.Buffs.Select(ToBuffDto).ToList(),
-                        StuckMissiles = m.StuckMissiles.Select(ToItemDto).ToList(),
-                        LootItems = m.LootItems.Select(ToItemDto).ToList()
+                        StuckMissiles = m.StuckMissiles.Select(ItemInstanceSaveDto.FromItem).ToList(),
+                        LootItems = m.LootItems.Select(ItemInstanceSaveDto.FromItem).ToList()
                     })
                     .ToList(),
                 ToxicGas = f.ToxicGas.Count == 0 ? null : new(f.ToxicGas),
@@ -434,7 +434,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 StenchGas = f.StenchGas.Count == 0 ? null : new(f.StenchGas),
                 ConfusionGas = f.ConfusionGas.Count == 0 ? null : new(f.ConfusionGas),
                 ReturningBoomerangs = f.ReturningBoomerangs.Select(b =>
-                    new BoomerangSaveDto(ToItemDto(b.Item), b.From, b.Destination, b.Remaining)).ToList(),
+                    new BoomerangSaveDto(ItemInstanceSaveDto.FromItem(b.Item), b.From, b.Destination, b.Remaining)).ToList(),
                 // 同格物品的顺序决定拾取与连锁效果，不能按实例编号重排。
                 Novas = f.Novas.Count > 0 ? [.. f.Novas] : null,
                 Sinkhole = f.Sinkhole,
@@ -463,8 +463,8 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                         Regrowth = it.Regrowth,
                         ResinBonus = it.ResinBonus,
                         Artifact = it.Artifact,
-                        GhostWeapon = it.GhostWeapon is { } weapon ? ToItemDto(weapon) : null,
-                        GhostArmor = it.GhostArmor is { } armor ? ToItemDto(armor) : null,
+                        GhostWeapon = it.GhostWeapon is { } weapon ? ItemInstanceSaveDto.FromItem(weapon) : null,
+                        GhostArmor = it.GhostArmor is { } armor ? ItemInstanceSaveDto.FromItem(armor) : null,
                         ClassArmor = it.ClassArmor,
                         Bonuses = it.Bonuses,
                         Seal = it.Seal,
@@ -547,19 +547,19 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     BerrySeedPending = hero.Hunger.BerrySeedPending,
                     NextBuffTickTime = hero.NextBuffTickTime,
                     Buffs = hero.Buffs.Select(ToBuffDto).ToList(),
-                    EquippedWeapon = hero.EquippedWeapon is { } ew ? ToItemDto(ew) : null,
-                    EquippedArmor = hero.EquippedArmor is { } ea ? ToItemDto(ea) : null,
-                    EquippedArtifact1 = hero.Belongings.EquippedArtifact1 is { } a1 ? ToItemDto(a1) : null,
-                    EquippedArtifact2 = hero.Belongings.EquippedArtifact2 is { } a2 ? ToItemDto(a2) : null,
+                    EquippedWeapon = hero.EquippedWeapon is { } ew ? ItemInstanceSaveDto.FromItem(ew) : null,
+                    EquippedArmor = hero.EquippedArmor is { } ea ? ItemInstanceSaveDto.FromItem(ea) : null,
+                    EquippedArtifact1 = hero.Belongings.EquippedArtifact1 is { } a1 ? ItemInstanceSaveDto.FromItem(a1) : null,
+                    EquippedArtifact2 = hero.Belongings.EquippedArtifact2 is { } a2 ? ItemInstanceSaveDto.FromItem(a2) : null,
                     ArtifactIds = hero.Belongings.ArtifactIds.Count > 0 ? new(hero.Belongings.ArtifactIds) : null,
                     AlchemyEnergy = hero.AlchemyEnergy,
                     Alchemy = hero.Alchemy,
                     ToolkitId = hero.ToolkitId,
                     GhostQuestCompleted = hero.GhostQuestCompleted,
-                    EquippedRing1 = hero.EquippedRing1 is { } er1 ? ToItemDto(er1) : null,
-                    EquippedRing2 = hero.EquippedRing2 is { } er2 ? ToItemDto(er2) : null,
+                    EquippedRing1 = hero.EquippedRing1 is { } er1 ? ItemInstanceSaveDto.FromItem(er1) : null,
+                    EquippedRing2 = hero.EquippedRing2 is { } er2 ? ItemInstanceSaveDto.FromItem(er2) : null,
                     MissileUpgrades = new(hero.Belongings.MissileUpgrades),
-                    Backpack = hero.Belongings.Backpack.Select(ToItemDto).ToList(),
+                    Backpack = hero.Belongings.Backpack.Select(ItemInstanceSaveDto.FromItem).ToList(),
                     IdentifiedTypes = [.. hero.Belongings.CaptureIdentifiedTypes()],
                     Identification = new IdentificationTableSaveDto
                     {
@@ -630,46 +630,13 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         var gear = deposit.Gear;
         ItemInstance?[] worn = [gear.EquippedWeapon, gear.EquippedArmor, gear.EquippedRing1, gear.EquippedRing2,
             gear.EquippedArtifact1, gear.EquippedArtifact2];
-        return new(deposit.Gold, deposit.Energy, worn.Select(i => i == null ? null : ToItemDto(i)).ToArray(),
-            gear.Backpack.Select(ToItemDto).ToList(), gear.QuickSlots.Slots.Select((slot, i) => new QuickSlotSaveDto
+        return new(deposit.Gold, deposit.Energy, worn.Select(i => i == null ? null : ItemInstanceSaveDto.FromItem(i)).ToArray(),
+            gear.Backpack.Select(ItemInstanceSaveDto.FromItem).ToList(), gear.QuickSlots.Slots.Select((slot, i) => new QuickSlotSaveDto
             {
                 SlotIndex = i, KindId = RunSaveCodec.ToQuickSlotKindId(slot.Kind), ItemId = slot.ItemId,
                 MissileSetId = slot.MissileSetId, DefinitionId = slot.DefinitionId
             }).ToList(), new(gear.MissileUpgrades), new(gear.ArtifactIds));
     }
-
-    private static ItemInstanceSaveDto ToItemDto(MyShatteredPixelDungeon.scripts.world.items.ItemInstance item) => new()
-    {
-        ItemId = item.ItemId,
-        DefinitionId = item.DefinitionId,
-        Quantity = item.Quantity,
-        Level = item.Level,
-        Identified = item.Identified,
-        Cursed = item.Cursed,
-        CursedKnown = item.CursedKnown,
-        ContainerId = item.ContainerId,
-        MissileSetId = item.MissileSetId,
-        Augment = item.Augment,
-        Durability = item.Durability,
-        CurCharges = item.CurCharges,
-        MaxCharges = item.MaxCharges,
-        PartialCharge = item.PartialCharge,
-        CurChargeKnown = item.CurChargeKnown,
-        ImbuedWandId = item.ImbuedWandId,
-        Regrowth = item.Regrowth,
-        ResinBonus = item.ResinBonus,
-        Artifact = item.Artifact,
-        GhostWeapon = item.GhostWeapon is { } weapon ? ToItemDto(weapon) : null,
-        GhostArmor = item.GhostArmor is { } armor ? ToItemDto(armor) : null,
-        ClassArmor = item.ClassArmor,
-        Bonuses = item.Bonuses,
-        Seal = item.Seal,
-        Modifier = item.Modifier,
-        Glyph = item.Glyph,
-        IdentificationReady = item.IdentificationReady,
-        AvailableUsesToId = item.AvailableUsesToId,
-        UsesLeftToId = item.UsesLeftToId
-    };
 
     private static ActorBuffSaveDto ToBuffDto(ActorBuffState buff) => new()
     {
