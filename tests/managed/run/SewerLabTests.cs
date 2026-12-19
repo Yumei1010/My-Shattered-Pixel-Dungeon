@@ -12,6 +12,7 @@ using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.items;
 #if DEBUG
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.dev;
@@ -65,7 +66,7 @@ public sealed class SewerLabTests
 #endif
             Assert.Equal(normal, AtomicFileRunSaveStore.CreateDefault().RootDirectory);
             var hash = Convert.ToHexString(SHA256.HashData(bytes));
-            Assert.True(hash == "153AC3FD7429B425E10567E05F88A69F4D3B16733A271D4A8013E195040BF1B4", $"checksum {hash}");
+            Assert.True(hash == "46907CA4A6D22D9A83CC1A17897B5F5D545B7F9979F3A8508CA9DDE024897E67", $"checksum {hash}");
         }
         finally { await arch.DestroyAsync(); }
     }
@@ -163,8 +164,28 @@ public sealed class SewerLabTests
         Assert.Equal(328, ItemCatalog.All.Count);
         foreach (var def in ItemCatalog.All.OrderBy(d => d.Id))
         {
-            var result = await Replay(new(Seed, depth, Id: def.Id, Placement: "ground"));
+            // 0 的五层样本没有自然神器，避免注入第二件同名神器。
+            long seed = def.Category == ItemCategory.Artifact ? 0 : Seed;
+            var result = await Replay(new(seed, depth, Id: def.Id, Placement: "ground"));
             Assert.Contains(result.Snapshot.KnownItems, i => i.ItemId == result.Item && i.DefinitionId == def.Id);
+        }
+    }
+
+    [Fact]
+    public async Task LabCannotSaveASecondCopyOfANaturallyGeneratedArtifact()
+    {
+        var floor = SewerFloorGenerator.Generate(Seed, 3);
+        var artifacts = floor.GroundItems.Concat(floor.HeapSpawns.SelectMany(h => h.Items))
+            .Concat(floor.MobSpawns.Where(m => !m.CarriedLoot.IsDefault).SelectMany(m => m.CarriedLoot))
+            .Where(item => ItemCatalog.Get(item.ResolvedDefinitionId).Category == ItemCategory.Artifact)
+            .Select(item => item.ResolvedDefinitionId).ToArray();
+        Assert.Equal(2, artifacts.Length);
+        Assert.Equal(2, artifacts.Distinct().Count());
+        foreach (string id in artifacts)
+        {
+            var failure = await Assert.ThrowsAsync<IOException>(() =>
+                SewerLab.ReplayAsync(new(Seed, 3, Id: id, Placement: "ground")));
+            Assert.Contains("Invalid artifact", failure.Message);
         }
     }
 

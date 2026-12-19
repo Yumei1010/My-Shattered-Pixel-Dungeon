@@ -821,7 +821,7 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
         var dungeonModel = ctx.GetModel<DungeonModel>()!;
         var floor = dungeonModel.CurrentFloor;
         var hero = dungeonModel.Hero!;
-        var mob = floor.Mobs.Values.First();
+        var mob = floor.Mobs.Values.First(m => !m.IsPassiveNpc && !m.IsHiddenMimic && !m.Flying);
         var heroPt = floor.Size.CellToPoint(hero.Cell);
         var adjCell = floor.Size.PointToCell(heroPt.X + 1, heroPt.Y);
         floor.Terrain[adjCell] = TerrainType.Empty;

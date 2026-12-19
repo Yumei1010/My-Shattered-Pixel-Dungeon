@@ -387,10 +387,13 @@ public sealed class TimeArtifactTests : EquipmentCommandFixture
     {
         var charm = await Wear(TalismanOfForesight);
         int start = Hero.Cell, w = Floor.Size.Width;
-        int target = start - w * 4;
+        // 入口指南会单独被标记，避开它及周围八格。
+        int target = start - w * 4 + 1;
         var enemy = Target();
         enemy.Cell = target;
-        Floor.SetTerrain(start - w, TerrainType.Wall);
+        // 确保发现暗门前后都无法从两侧看到目标。
+        for (int dx = -3; dx <= 3; dx++)
+            Floor.SetTerrain(start - w + dx, TerrainType.Wall);
         Floor.SetTerrain(start - 2 * w, TerrainType.SecretDoor);
         Floor.SetTerrain(target, TerrainType.Empty);
         BuffRules.ApplyDurationBuff(enemy.Buffs, BuffKind.Paralysis, 20);
@@ -413,7 +416,7 @@ public sealed class TimeArtifactTests : EquipmentCommandFixture
         Floor.SetTerrain(enemy.Cell, TerrainType.Empty);
         await Act(HeroIntent.Wait());
         Assert.True(Floor.Visibility.IsVisible(enemy.Cell));
-        Assert.False(Floor.Visibility.IsVisible(target));
+        Assert.False(Floor.Visibility.IsVisible(target), $"target {target} hero {Hero.Cell} enemy {enemy.Cell} remembered {string.Join(",", Bag.Artifact(TalismanOfForesight)!.Artifact!.Awareness)}");
         for (int i = 0; i < 3; i++) await Act(HeroIntent.Wait());
         Assert.False(Floor.Visibility.IsVisible(enemy.Cell));
     }

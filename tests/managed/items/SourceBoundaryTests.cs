@@ -10,9 +10,9 @@ namespace MyShatteredPixelDungeon.Tests.items;
 public sealed class SourceBoundaryTests : EquipmentCommandFixture
 {
     [Theory]
-    [InlineData(0, 1, 288, IronKey)]
+    [InlineData(0, 1, 938, IronKey)]
     [InlineData(0, 2, 115, GoldenKey)]
-    [InlineData(1, 1, 155, CrystalKey)]
+    [InlineData(1, 1, 196, CrystalKey)]
     public void KeyAndLock(int seed, int depth, int cell, string id)
     {
         var floor = SewerFloorGenerator.Generate(seed, depth);

@@ -20,8 +20,9 @@ public sealed class MissileIdentificationTests : EquipmentCommandFixture
     [Fact]
     public async Task GroundPickupDoesNotRevealTheSetOnSightOrOnAnEmptyThrow()
     {
-        var slot = Floor.Items.First(i => ItemCatalog.Get(i.DefinitionId).Category == ItemCategory.MissileWeapon);
-        Assert.Equal(HeavyBoomerang, slot.DefinitionId);
+        var drop = ItemInstance.Create(Dungeon.AllocateItemId(Run), HeavyBoomerang, 3, 1, false, false);
+        var slot = GroundItemState.FromItemInstance(drop, Hero.Cell + 1);
+        Floor.Items.Add(slot);
         int id = slot.ItemId;
         var cell = Hero.Cell + 1;
         Floor.SetTerrain(cell, TerrainType.Empty);

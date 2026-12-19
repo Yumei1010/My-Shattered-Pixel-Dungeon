@@ -69,6 +69,10 @@ public sealed class TrinketTests : EquipmentCommandFixture
             {
                 var plain = SewerFloorGenerator.GenerateNext(seed, depth, prior);
                 count += plain.GroundItems.Count(s => s.DefinitionId == TrinketCatalyst);
+                if (!plain.HeapSpawns.IsDefault)
+                    count += plain.HeapSpawns.Sum(h => h.Items.Count(s => s.DefinitionId == TrinketCatalyst));
+                count += plain.MobSpawns.Where(m => !m.CarriedLoot.IsDefault)
+                    .Sum(m => m.CarriedLoot.Count(s => s.DefinitionId == TrinketCatalyst));
                 if (depth is >= 2 and <= 4)
                 {
                     bool normal = plain.Generation!.Feeling == SewerFeeling.Normal;

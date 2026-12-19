@@ -69,6 +69,7 @@ public sealed class RunestoneTests : EquipmentCommandFixture
         Assert.Equal(RunestoneRules.Inventory(id), slot.RequiresItemTarget);
         BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Invisibility, 10);
         int hp = Hero.Hp;
+        var existing = Floor.Items.Where(i => i.DefinitionId == id).Select(i => i.ItemId).ToArray();
         await Act(id switch
         {
             StoneOfAugmentation => HeroIntent.AugmentEquipment(source, weapon, EquipmentAugment.Speed),
@@ -81,7 +82,7 @@ public sealed class RunestoneTests : EquipmentCommandFixture
         await Resume();
         Assert.Equal(id == StoneOfIntuition ? 2 : 1, Bag.FindInBackpack(source)!.Quantity);
         Assert.Equal(4, Bag.QuickSlots.FindSlotForItem(source));
-        Assert.DoesNotContain(Floor.Items, i => i.DefinitionId == id);
+        Assert.Equal(existing, Floor.Items.Where(i => i.DefinitionId == id).Select(i => i.ItemId));
         bool Has(BuffKind kind) => BuffRules.HasBuff(Floor.Mobs[mob!.ActorId].Buffs, kind);
         Assert.True(id switch
         {

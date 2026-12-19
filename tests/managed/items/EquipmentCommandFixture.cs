@@ -80,7 +80,7 @@ public abstract class EquipmentCommandFixture : IAsyncLifetime
 
     protected MobState Target()
     {
-        var mob = Floor.Mobs.Values.First(m => m.IsAlive);
+        var mob = Floor.Mobs.Values.First(m => m.IsAlive && !m.IsPassiveNpc && !m.IsHiddenMimic && !m.IsHeroAlly);
         mob.Cell = Hero.Cell + 1;
         Floor.SetTerrain(mob.Cell, TerrainType.Empty);
         mob.AiState = MobAiState.Sleeping;

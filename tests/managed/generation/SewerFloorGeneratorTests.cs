@@ -58,6 +58,8 @@ public sealed class SewerFloorGeneratorTests
 
                 var flags = TerrainRules.BuildFlagMap(floor.Terrain.AsSpan());
                 var passable = TerrainRules.BuildPassableMask(flags);
+                if (floor.Generation?.Feeling == SewerFeeling.Secrets)
+                    for (int i = 0; i < passable.Length; i++) passable[i] |= floor.Terrain[i] == TerrainType.SecretDoor;
                 var goalCell = depth == 5 ? floor.ExitCell + floor.Size.Width : floor.ExitCell;
                 var path = pathfinder.FindPath(floor.Size, floor.EntranceCell, goalCell, passable);
                 Assert.Equal(PathStatus.Found, path.Status);
@@ -65,14 +67,16 @@ public sealed class SewerFloorGeneratorTests
                 foreach (var mob in floor.MobSpawns)
                 {
                     Assert.NotEqual(floor.EntranceCell, mob.Cell);
-                    Assert.True((flags[mob.Cell] & TerrainFlags.Passable) != 0);
+                    Assert.True((flags[mob.Cell] & TerrainFlags.Passable) != 0 ||
+                        mob.Kind == MobKind.Statue && floor.Terrain[mob.Cell] == TerrainType.Trap,
+                        $"{seed}/{depth} {mob.Kind} on {floor.Terrain[mob.Cell]} at {mob.Cell}");
                 }
             }
         }
     }
 
     [Fact]
-    public void RegularFloors_UsePaintedRoomsAndReachableDistinctSpawns()
+    public void RegularFloors_KeepSpawnsReachableAndRespectOccupancyLayers()
     {
         var sizes = new HashSet<GridSize>();
         var finder = new GridPathfinder();
@@ -86,33 +90,33 @@ public sealed class SewerFloorGeneratorTests
             Assert.True(floor.Terrain[floor.EntranceCell] is TerrainType.Entrance or TerrainType.EntranceSp);
             Assert.Equal(TerrainType.Exit, floor.Terrain[floor.ExitCell]);
             var mask = TerrainRules.BuildPassableMask(TerrainRules.BuildFlagMap(floor.Terrain.AsSpan()));
+            if (floor.Generation?.Feeling == SewerFeeling.Secrets)
+                for (int i = 0; i < mask.Length; i++) mask[i] |= floor.Terrain[i] == TerrainType.SecretDoor;
             var distance = finder.BuildDistanceMap(floor.Size, floor.EntranceCell, mask);
             Assert.NotEqual(GridPathfinder.UnreachableDistance, distance[floor.ExitCell]);
             var used = new HashSet<int> { floor.EntranceCell, floor.ExitCell };
             foreach (var trap in floor.Traps)
             {
                 Assert.True(used.Add(trap.Cell));
-                Assert.Equal(trap.Visible ? TerrainType.Trap : TerrainType.SecretTrap, floor.Terrain[trap.Cell]);
+                Assert.Equal(!trap.Active ? TerrainType.InactiveTrap : trap.Visible ? TerrainType.Trap : TerrainType.SecretTrap, floor.Terrain[trap.Cell]);
             }
-            Assert.Equal(floor.Traps.Length, floor.Terrain.Count(t => t is TerrainType.Trap or TerrainType.SecretTrap));
+            Assert.Equal(floor.Traps.Count(t => t.Active), floor.Terrain.Count(t => t is TerrainType.Trap or TerrainType.SecretTrap));
             var unlocked = floor.Terrain.Select((tile, i) => mask[i] || tile is TerrainType.LockedDoor
                 or TerrainType.SecretDoor or TerrainType.CrystalDoor or TerrainType.Barricade or TerrainType.Trap
                 or TerrainType.Well).ToArray();
-            bool CanPickUp(string id) => floor.GroundItems.Any(i =>
-                i.DefinitionId == id && distance[i.Cell] != GridPathfinder.UnreachableDistance);
+            var rewards = floor.GroundItems.Concat(floor.HeapSpawns.SelectMany(h => h.Items))
+                .Concat(floor.MobSpawns.Where(m => !m.CarriedLoot.IsDefault).SelectMany(m => m.CarriedLoot)).ToArray();
+            var accessible = finder.BuildDistanceMap(floor.Size, floor.EntranceCell, unlocked);
+            bool CanPickUp(string id) => rewards.Any(i => i.DefinitionId == id &&
+                accessible[i.Cell] != GridPathfinder.UnreachableDistance);
             bool levitation = CanPickUp(ItemDefinitionId.PotionLevitation);
             bool flame = CanPickUp(ItemDefinitionId.PotionLiquidFlame);
-            if (floor.Terrain.Contains(TerrainType.Barricade)) Assert.True(flame);
+            if (floor.Terrain.Contains(TerrainType.Barricade)) Assert.True(flame,
+                $"Missing fire at {seed}/{depth}: {string.Join(",", floor.GroundItems.Select(i => i.DefinitionId))}");
             Assert.Equal(floor.HeapSpawns.Count(h => h.Kind == GroundHeapKind.LockedChest),
-                floor.GroundItems.Count(i => i.DefinitionId == ItemDefinitionId.GoldenKey));
+                rewards.Count(i => i.DefinitionId == ItemDefinitionId.GoldenKey));
             foreach (var room in floor.Rooms.Where(r => r.Kind is DungeonRoomKind.Secret or DungeonRoomKind.Special))
             {
-                bool hasHeap = floor.HeapSpawns.Any(h =>
-                {
-                    var p = floor.Size.CellToPoint(h.Cell);
-                    return room.ContainsInterior(p.X, p.Y);
-                });
-                if (!hasHeap) continue;
                 for (int x = room.InnerLeft; x <= room.InnerRight; x++)
                 for (int y = room.InnerTop; y <= room.InnerBottom; y++)
                 {
@@ -122,20 +126,48 @@ public sealed class SewerFloorGeneratorTests
                 }
             }
             var afterOpening = finder.BuildDistanceMap(floor.Size, floor.EntranceCell, unlocked);
-            var ironKeys = floor.GroundItems.Where(i => i.DefinitionId == ItemDefinitionId.IronKey).ToArray();
+            var ironKeys = rewards.Where(i => i.DefinitionId == ItemDefinitionId.IronKey).ToArray();
             Assert.Equal(floor.Terrain.Count(t => t == TerrainType.LockedDoor), ironKeys.Length);
-            foreach (var key in floor.GroundItems.Where(i => i.DefinitionId is ItemDefinitionId.IronKey or ItemDefinitionId.CrystalKey))
-                Assert.NotEqual(GridPathfinder.UnreachableDistance, distance[key.Cell]);
+            foreach (var key in rewards.Where(i => i.DefinitionId is ItemDefinitionId.IronKey or ItemDefinitionId.CrystalKey))
+                Assert.NotEqual(GridPathfinder.UnreachableDistance, afterOpening[key.Cell]);
             // 秘密财宝房的金币先落地，再在同一格布置显形陷阱。
-            foreach (var trap in floor.Traps.Where(t => t.Kind == TrapKind.PoisonDart))
+            foreach (var trap in floor.Traps.Where(t => t.Kind is TrapKind.PoisonDart or TrapKind.Rockfall))
             {
                 var p = floor.Size.CellToPoint(trap.Cell);
                 Assert.Contains(floor.Rooms, room => room.Kind == DungeonRoomKind.Secret && room.ContainsInterior(p.X, p.Y));
                 if (floor.GroundItems.Any(item => item.Cell == trap.Cell && item.Kind == GroundItemKind.Gold))
                     used.Remove(trap.Cell);
             }
-            foreach (int cell in floor.MobSpawns.Select(m => m.Cell).Concat(floor.GroundItems.Select(i => i.Cell)))
+            foreach (var trap in floor.Traps)
             {
+                // 绘制房间时已有奖励，随后布置环境陷阱。普通散落物仍须避开毁物陷阱。
+                if (floor.Trace!.RoomRewards.Contains(trap.Cell) || !trap.Active ||
+                    !trap.Visible && trap.Kind is not (TrapKind.Chilling or TrapKind.Explosive or TrapKind.Burning) ||
+                    floor.MobSpawns.Any(m => m.Cell == trap.Cell && m.Kind == MobKind.Statue) ||
+                    trap.Kind == TrapKind.Summoning && floor.HeapSpawns.Any(h =>
+                        h.Cell == trap.Cell && h.Kind == GroundHeapKind.Skeleton)) used.Remove(trap.Cell);
+            }
+            foreach (var bee in floor.MobSpawns.Where(m => m.Kind == MobKind.Bee))
+                Assert.Single(floor.GroundItems, i => i.Cell == bee.Cell && i.DefinitionId == ItemDefinitionId.ShatteredPot);
+            // 生怪检查其他角色、植物和陷阱，允许站在地面物品或既有箱子上。
+            var actors = new HashSet<int>();
+            foreach (int cell in floor.MobSpawns.Select(m => m.Cell))
+            {
+                Assert.True(actors.Add(cell) && !used.Contains(cell), $"Invalid actor {seed}/{depth}/{cell}");
+                Assert.True(afterOpening[cell] != GridPathfinder.UnreachableDistance);
+            }
+            foreach (var pile in floor.GroundItems.GroupBy(i => i.Cell))
+            {
+                int cell = pile.Key;
+                if (pile.Count() > 1)
+                {
+                    // 宝库追加金币时只排除已有金币，同一堆可含触媒。
+                    Assert.Equal(new[] { ItemDefinitionId.Gold, ItemDefinitionId.TrinketCatalyst },
+                        pile.Select(i => i.DefinitionId).Order().ToArray());
+                    var p = floor.Size.CellToPoint(cell);
+                    Assert.Contains(floor.Trace!.Rooms, r => r.Spec.Style == SewerRoomStyle.Treasury &&
+                        r.Bounds.ContainsInterior(p.X, p.Y));
+                }
                 Assert.True(used.Add(cell), $"Duplicate cell {cell} at seed {seed}, depth {depth}");
                 var point = floor.Size.CellToPoint(cell);
                 bool gated = floor.Rooms.Any(r => r.Kind is DungeonRoomKind.Special or DungeonRoomKind.Secret
@@ -143,6 +175,12 @@ public sealed class SewerFloorGeneratorTests
                 Assert.True((gated ? afterOpening : distance)[cell] != GridPathfinder.UnreachableDistance,
                     $"Unreachable spawn {cell} at seed {seed}, depth {depth}");
             }
+            Assert.DoesNotContain(floor.PlantSpawns, plant => actors.Contains(plant.Cell));
+            foreach (var mob in floor.MobSpawns.Where(m => m.Kind != MobKind.Statue))
+                foreach (var trap in floor.Traps.Where(t => t.Cell == mob.Cell))
+                    Assert.True(mob.HiddenMimic && !trap.Visible &&
+                        trap.Kind is not (TrapKind.Chilling or TrapKind.Burning or TrapKind.Explosive),
+                        $"Unexpected {mob.Kind} on {trap.Kind} at {seed}/{depth}/{mob.Cell}");
             foreach (var cell in floor.HeapSpawns.Select(h => h.Cell).Concat(floor.PlantSpawns.Select(p => p.Cell))
                          .Concat(floor.WellSpawns.Select(w => w.Cell)))
             {

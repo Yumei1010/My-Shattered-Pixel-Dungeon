@@ -197,7 +197,7 @@ public sealed class HungerBuffsAndBallisticaTests : IDisposable
             Assert.True(latest.Hero.Hp > 6, "Healing buff should heal on first tick after drinking potion.");
 
             // 给怪物挂高额毒伤并黏附一把飞刀，验证怪物被 DoT 毒死后掉落黏附飞刀且获得经验！
-            var mob = floor.Mobs.Values.First(m => m.IsAlive);
+            var mob = floor.Mobs.Values.First(m => m.IsAlive && !m.IsPassiveNpc && !m.IsHiddenMimic && !m.Flying && m.ExpReward > 0);
             mob.Hp = 2;
             mob.Buffs.Add(new ActorBuffState { Kind = BuffKind.Poison, Remaining = 9f });
             var stuckKnifeId = dungeon.AllocateItemId(runId);

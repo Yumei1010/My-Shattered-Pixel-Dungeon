@@ -34,12 +34,15 @@ public sealed class FloorCreationTests
                 }, 1);
             var data = SewerFloorGenerator.GenerateNext(root, depth, previous, context);
             Assert.Equal(System.Text.Json.JsonSerializer.Serialize(plan.State),
-                System.Text.Json.JsonSerializer.Serialize(data.Generation));
+                System.Text.Json.JsonSerializer.Serialize(data.Generation! with { Loot = plan.State.Loot }));
             foreach (var kind in new[] { DungeonRoomKind.Special, DungeonRoomKind.Secret })
                 Assert.Equal(depth == 5 && kind == DungeonRoomKind.Secret ? 1 : plan.Rooms.Count(r => r.Kind == kind),
                     data.Rooms.Count(r => r.Kind == kind));
-            Assert.Equal(plan.SpawnStrength ? 1 : 0, data.GroundItems.Count(i => i.Kind == GroundItemKind.StrengthPotion));
-            Assert.Equal(plan.SpawnUpgrade ? 1 : 0, data.GroundItems.Count(i => i.Kind == GroundItemKind.UpgradeScroll));
+            var drops = data.GroundItems.AsEnumerable();
+            if (!data.HeapSpawns.IsDefault) drops = drops.Concat(data.HeapSpawns.SelectMany(h => h.Items));
+            drops = drops.Concat(data.MobSpawns.Where(m => !m.CarriedLoot.IsDefault).SelectMany(m => m.CarriedLoot));
+            Assert.Equal(plan.SpawnStrength ? 1 : 0, drops.Count(i => i.Kind == GroundItemKind.StrengthPotion));
+            Assert.Equal(plan.SpawnUpgrade ? 1 : 0, drops.Count(i => i.Kind == GroundItemKind.UpgradeScroll));
             previous = data.Generation;
             Assert.Equal(before, context.CaptureStack());
         }

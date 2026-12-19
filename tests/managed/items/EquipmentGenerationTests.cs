@@ -9,7 +9,7 @@ namespace MyShatteredPixelDungeon.Tests.items;
 
 public sealed class EquipmentGenerationTests : EquipmentCommandFixture
 {
-    protected override long RunSeed => 20260401L;
+    protected override long RunSeed => 1L;
 
     [Fact]
     public void DeckRefillsLevelsAndEffectsMatchJavaSample()
@@ -124,20 +124,21 @@ public sealed class EquipmentGenerationTests : EquipmentCommandFixture
 
     private void Check(SewerFloorData data)
     {
+        // 取自 P3-10 的 JVM 整局样本。第 3 层没有武器、防具或投掷物。
         if (data.Depth == 1)
         {
-            Assert.Contains(data.GroundItems, i => i.Cursed && i.Modifier?.Id == WeaponModifierRules.Polarized);
-            Assert.Contains(data.HeapSpawns.SelectMany(h => h.Items), i => i.Modifier?.Id == WeaponModifierRules.Kinetic);
+            Assert.Contains(data.GroundItems, i => i.Cell == 591 && i.Glyph?.Id == ArmorGlyphRules.Corrosion && i.Cursed);
+            Assert.Contains(data.GroundItems, i => i.Cell == 589 && i.Quantity == 3 && i.Level == 1);
         }
         if (data.Depth == 2)
-            Assert.Contains(data.GroundItems, i => i.Glyph?.Id == ArmorGlyphRules.Corrosion);
+            Assert.Contains(data.HeapSpawns.SelectMany(h => h.Items), i => i.Cell == 617 && i.Cursed && i.CursedKnown);
         if (data.Depth == 4)
-            Assert.Contains(Loot(data), i => i.Modifier?.Id == WeaponModifierRules.Corrupting);
+            Assert.Contains(Loot(data), i => i.Modifier?.Id == WeaponModifierRules.Unstable);
         var expected = data.GroundItems.Concat(data.HeapSpawns.SelectMany(h => h.Items)).Concat(Loot(data))
             .Where(s => ItemCatalog.Get(s.ResolvedDefinitionId).Category is
                 ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.MissileWeapon)
             .ToArray();
-        Assert.True(expected.Length >= 3);
+        Assert.Equal(new[] { 2, 1, 0, 3 }[data.Depth - 1], expected.Length);
         var items = Floor.Items.Select(i => (i.Cell, Item: i.ToItemInstance()))
             .Concat(Floor.Heaps.Values.SelectMany(h => h.Items.Select(i => (h.Cell, Item: i))))
             .Concat(Floor.Mobs.Values.SelectMany(m => m.LootItems.Select(i => (m.Cell, Item: i))));

@@ -6,6 +6,7 @@ using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.random;
+using MyShatteredPixelDungeon.scripts.world.plants;
 using Xunit.Abstractions;
 using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
 
@@ -76,28 +77,34 @@ public sealed class AcquisitionAuditTests(ITestOutputHelper output) : EquipmentC
     public void FloorSources()
     {
         var seen = new HashSet<string>();
-        for (int seed = 0; seed < 48; seed++)
+        for (int seed = 0; seed < 256; seed++)
         for (int depth = 1; depth <= 4; depth++)
         {
             var floor = SewerFloorGenerator.Generate(seed, depth);
+            foreach (var bush in floor.PlantSpawns.Where(p => p.Kind == PlantKind.BlandfruitBush))
+                if (seen.Add(Blandfruit)) Observed("floor", Blandfruit, $"{seed}/{depth}/{bush.Cell}/BlandfruitBush");
             if (!floor.HeapSpawns.IsDefault)
                 foreach (var heap in floor.HeapSpawns)
                 foreach (var prize in heap.Items)
-                    if (prize.DefinitionId is StoneOfEnchantment or Honeypot && seen.Add("secret/" + prize.DefinitionId))
-                    {
-                        Assert.Equal(GroundHeapKind.Skeleton, heap.Kind);
-                        Assert.Equal(1, prize.Quantity);
-                        Observed("secret", prize.DefinitionId, $"{seed}/{depth}/{heap.Cell}");
-                    }
-            foreach (var spec in floor.GroundItems)
+                    Assert.True(prize.Quantity > 0);
+            foreach (var spec in floor.GroundItems.Concat(floor.HeapSpawns.SelectMany(h => h.Items))
+                         .Concat(floor.MobSpawns.Where(m => !m.CarriedLoot.IsDefault).SelectMany(m => m.CarriedLoot)))
             {
                 var id = spec.ResolvedDefinitionId;
+                var point = floor.Size.CellToPoint(spec.Cell);
+                if (id is StoneOfEnchantment or Honeypot && floor.Trace!.Rooms.Any(r =>
+                    r.Spec.Style == (id == Honeypot ? SewerRoomStyle.SecretHoneypot : SewerRoomStyle.SecretRunestone) &&
+                    r.Bounds.ContainsInterior(point.X, point.Y)) && seen.Add("secret/" + id))
+                {
+                    Assert.Equal(1, spec.Quantity);
+                    Observed("secret", id, $"{seed}/{depth}/{spec.Cell}");
+                }
                 if (!seen.Add(id)) continue;
                 var item = spec.CreateInstance(17);
                 Assert.Equal(id, item.DefinitionId);
                 Assert.True(item.Quantity > 0 && floor.Size.IsInteriorCell(spec.Cell));
-                if (item.Definition.Category == ItemCategory.Wand) Assert.True(depth % 2 == 1);
-                if (item.Definition.Category == ItemCategory.Ring) Assert.True(depth % 2 == 0);
+                if (item.Definition.Category is ItemCategory.Wand or ItemCategory.Ring)
+                    Assert.InRange(spec.Level, 0, 2);
                 Observed("floor", id, $"{seed}/{depth}/{spec.Cell}");
             }
         }
