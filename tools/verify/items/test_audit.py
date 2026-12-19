@@ -1,0 +1,50 @@
+import tempfile
+import unittest
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+from audit import Run, source
+
+
+class AuditTests(unittest.TestCase):
+    def results(self, outcome="Passed"):
+        doc = ET.Element("TestRun")
+        for method, body in [
+            ("run.SewerLabTests.B_DisabledProductionRun", ""),
+            ("items.SourceBoundaryTests.KeyAndLock", ""),
+            ('items.ItemAuditTests.LabLoadAndPickup(id: "wand_frost")', "P309 floor wand_frost 1/1/1"),
+            ("items.AcquisitionAuditTests.FloorSources", "P309 floor wand_fireblast 1/1/2"),
+            ("items.AcquisitionAuditTests.Starter", "P309 starter velvet_pouch warrior"),
+            ("items.AcquisitionAuditTests.TransmutePool", "P309 transmute wand_frost wand_fireblast/1"),
+        ]:
+            case = ET.SubElement(doc, "UnitTestResult", testName="Tests." + method, outcome=outcome)
+            ET.SubElement(ET.SubElement(case, "Output"), "StdOut").text = body
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cases.trx"
+            ET.ElementTree(doc).write(path)
+            return Run(path)
+
+    def test_failed_or_skipped_run_is_not_evidence(self):
+        for outcome in ("Failed", "NotExecuted"):
+            with self.assertRaises(ValueError):
+                self.results(outcome)
+
+    def test_parameter_must_match_exactly(self):
+        run = self.results()
+        self.assertTrue(run.has("LabLoadAndPickup", ("id", "wand_frost")))
+        self.assertFalse(run.has("LabLoadAndPickup", ("id", "wand")))
+
+    def test_dev_and_conversion_do_not_prove_floor_source(self):
+        run = self.results()
+        row = {"id": "wand_frost", "acquisition": {"transformations_producing": ["tx__transmute_wand"]}}
+        self.assertTrue(source(run, row, "item_transformation"))
+        self.assertIsNone(source(run, row, "generator:WAND"))
+        self.assertTrue(source(run, dict(row, id="wand_fireblast"), "generator:WAND"))
+
+    def test_warrior_alone_does_not_prove_universal_start(self):
+        run = self.results()
+        row = {"id": "velvet_pouch", "acquisition": {}}
+        self.assertTrue(source(run, row, "starting_inventory:WARRIOR"))
+        self.assertIsNone(source(run, row, "starting_inventory:all_heroes"))
+        self.assertIsNone(source(run, row, "shop:backup_if_missing"))
+
