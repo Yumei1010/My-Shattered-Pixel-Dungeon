@@ -2,6 +2,12 @@
 
 ## 当前交接
 
+2026-12-19 · dev · [P5-01 界面清单与局外导航](submissions/P5-01.md) Submitted。Codex 基于 d882d88 领取 U，bda6b23 登记，6c720a4、c28402f、f5cd49d、fff6fa3 实现，388a2a2 测试，26dd7f4、3883b38 修正实机布局和六槽回归。无遗留未提交路径，未推送。待未参与实现者复核 3883b38 的 A/B。P5-02 保持 Planned。
+
+Steam 4.0.4 隔离实例和 Godot 4.7.2 正式包按 960×600、2× 复跑。正式包跨进程续玩保持局号和存档哈希。75 项托管、十次无头及图形自测通过。证据 artifacts/p5/P5-01-evidence.zip，Windows 包 artifacts/p5win/delivery。首次教程、平台服务、新闻内容、解锁、设置与退出提示见交付差异。
+
+### 前次交接 · P5-01 领取
+
 2026-12-19 · dev@d882d88 · Codex 领取 [P5-01](../work-packages/phases/p5.md#p5-01) Ready，实现与自测。FAST-003 R1 已通过，19f1abd 之后仅实机验收约定，工作区干净。U 限 scripts/ui、scenes/ui、scripts/presentation 相关局外导航与设置、tests/godot 和文档，共享页面串行集成。P5-01-A-01 双端开局、返回和续玩，A 另测新闻发布隔离、设置重启、快捷键与死亡返回。B 覆盖初启、空档、坏档、取消和快速切页。独立复核待安排。
 
 ### 前次交接 · FAST-003 R1

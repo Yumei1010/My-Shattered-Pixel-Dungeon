@@ -40,6 +40,7 @@ dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj
 | `tests/godot/application_cqrs_smoke.gd` | 基础 CQRS、请求关联、页面重入和退出 | `SMOKE PASS` |
 | `tests/godot/asset_preview_smoke.gd` | 角色动画、图集、整数缩放、音频与页面重入 | `ASSET PREVIEW SMOKE PASS` |
 | `tests/godot/title_background_preview_smoke.gd` | 标题淡隐、恢复点击隔离、缩放与退出重入 | `TITLE BACKGROUND PREVIEW SMOKE PASS` |
+| `tests/godot/p5_navigation_smoke.gd` | 局外切页、开发预览、取消新建。紧接着另起进程加 `-- --cold` 验证设置恢复和坏档取消。只用 artifacts/p5/nav-test | `P5-01 RAPID NAVIGATION PASS`、`P5-01 COLD CORRUPT PASS` |
 | `tests/godot/menu_layers_smoke.gd` | 局外设置与语言、日志、职业页签、二级弹窗逐层返回 | `MENU LAYERS SMOKE PASS` |
 | `tools/assets/verify_shattered_slice.gd` | 原图、音频和 SpriteFrames 帧序列 | `SLICE PASS` |
 | `tools/assets/verify_actor_frames.gd` | 完整生物 SpriteFrames、每槽位裁片与基础时序 | `ACTOR FRAMES LOAD PASS` |
@@ -127,7 +128,7 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 
 菜单按逻辑像素编辑。页面运行时接管 UiLayer 的尺寸和整数缩放，行内按钮由容器分配宽度。调整行距时改对应行的上下锚点或偏移。场景里的中文是预览值，运行时由本地化表填充。火焰播放、发光和视差背景在运行时检查。
 
-保留脚本引用的场景唯一名称，允许在同一场景内重新分组。信号随页面绑定和解绑，业务命令与事件订阅留在页面。后续迁移列表时把条目外观做成可预览子场景，由脚本按数据实例化和填充。标题页的新闻、改动、关于弹窗及日志等仍待迁移。
+保留脚本引用的场景唯一名称，允许在同一场景内重新分组。信号随页面绑定和解绑，业务命令与事件订阅留在页面。后续迁移列表时把条目外观做成可预览子场景，由脚本按数据实例化和填充。新闻与日志使用 MenuLayer，改动和关于仍用 SpdChromeWindow。Debug 新闻页可进入素材验收台和工程状态页，Esc 返回标题。正式包不编译这两个入口。
 
 `title_background_preview_smoke.gd` 在加入场景树前检查菜单和按钮实例，再验证运行时缩放、淡隐和输入隔离。
 
@@ -164,7 +165,7 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 
 [通用控件](../scenes/ui/component/settings/) 包含图标标签、按钮、复选框、滑条和共享 Theme。统一调样式时修改原场景或 Theme。单独调整时在 Panel 中编辑实例及其可编辑子节点。复选框只有内部 Toggle 使用从右向左的布局，以保持外层双栏位置。语言格子由 GridContainer 分配宽度。
 
-[SettingsMenu 脚本](../scripts/ui/menu/settings_menu/) 按信号与生命周期、选项绑定、本地化拆分。保留各 Panel 的场景唯一名称，滑条与复选框的实例名对应本地化键。面板切换保留节点实例。上次页签和设置值只在当前进程内保留。按 Tab 轮换页签，Esc 或点击窗外关闭当前层。
+[SettingsMenu 脚本](../scripts/ui/menu/settings_menu/) 按信号与生命周期、选项绑定、本地化拆分。保留各 Panel 的场景唯一名称，滑条与复选框的实例名对应本地化键。面板切换保留节点实例。上次页签只在当前进程内保留。已接入的桌面设置由 [DesktopPreferences](../scripts/ui/spd/DesktopPreferences.cs) 写入 user://desktop.json，指定 SPD_SAVE_DIR 时改存该隔离目录。首次进入标题时恢复，损坏配置记录警告并回退，删除存档不会重置设置。按 Tab 轮换页签，Esc 或点击窗外关闭当前层。
 
 ## 工具、日志与生成文件
 
