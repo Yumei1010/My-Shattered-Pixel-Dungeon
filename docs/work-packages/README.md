@@ -4,7 +4,9 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[FAST-003 战士一区流程](phases/p4.md#fast-003) [Accepted（R1，单人验收）](../acceptance/reports/FAST-003.md) · 2026-12-19 · [交付](../execution/submissions/FAST-003.md)与复验 cdab1da。Windows Release 六条路线，连续与退出进程续玩均通关。P4 5/5 通过，[P5-01](phases/p5.md#p5-01) 保持 Planned。
+[P5-01 界面清单与局外导航](phases/p5.md#p5-01) Ready · 2026-12-19 · Codex 从 dev@d882d88 领取 U 实现与自测。前置 FAST-003 已验收，范围和样本见[当前交接](../execution/README.md#当前交接)。
+
+[FAST-003 战士一区流程](phases/p4.md#fast-003) [Accepted（R1，单人验收）](../acceptance/reports/FAST-003.md) · 2026-12-19 · [交付](../execution/submissions/FAST-003.md)与复验 cdab1da。Windows Release 六条路线，连续与退出进程续玩均通关。P4 5/5 通过。
 
 [P4-04 存档、换层与死亡](phases/p4.md#p4-04) [Accepted（R1，单人验收）](../acceptance/reports/P4-04.md) · 2026-12-19 · [交付 6ac48e4](../execution/submissions/P4-04.md)，复验 eb864c5。用户授权 Codex 单人验收。修复离层计时、普通复活余量和八种坏档误载。三条战士路线 621 步、33 次中途存读通过。
 

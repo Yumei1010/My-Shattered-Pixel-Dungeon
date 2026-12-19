@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-19 · dev@d882d88 · Codex 领取 [P5-01](../work-packages/phases/p5.md#p5-01) Ready，实现与自测。FAST-003 R1 已通过，19f1abd 之后仅实机验收约定，工作区干净。U 限 scripts/ui、scenes/ui、scripts/presentation 相关局外导航与设置、tests/godot 和文档，共享页面串行集成。P5-01-A-01 双端开局、返回和续玩，A 另测新闻发布隔离、设置重启、快捷键与死亡返回。B 覆盖初启、空档、坏档、取消和快速切页。独立复核待安排。
+
+### 前次交接 · FAST-003 R1
+
 2026-12-19 · dev · [FAST-003 战士一区流程](../acceptance/reports/FAST-003.md) R1 Accepted，P4 已通过 5/5。用户授权 Codex 单人验收，无独立第二验收人。基线 8f0c6e6，领取 7c7f1ed，托管对照 eed99df，正式包回放与复验 cdab1da，[交付记录](submissions/FAST-003.md) cb523e7，标题问题登记 346e99a。仅 V 和文档，无产品改动，未推送。
 
 Windows x64 Release 六条路线，七进程退出 0。连续和跨进程续玩均抵达第五层出口。共 1,374 次输入，[40 份存档](../acceptance/reports/FAST-003-states.tsv)与正式命令对照一致。Debug 3,327 项、Release 2,823 项通过。[复跑说明](../../tools/verify/fast_003/README.md)，本机正式包和证据在 artifacts/fast003-r1。
