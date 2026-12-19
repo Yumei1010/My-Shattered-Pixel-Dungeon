@@ -51,3 +51,38 @@ class AuditTests(unittest.TestCase):
     def test_no_double_counting_supplementary_results(self):
         with self.assertRaisesRegex(ValueError, "already included"):
             self.results(split_boundary=True)
+
+    def test_mob_group_requires_every_enemy(self):
+        run = self.results()
+        row = {"id": "mystery_meat", "acquisition": {}}
+        run.tests["MeatDrop"].append('MeatDrop(source: Piranha, id: "mystery_meat")')
+        with self.assertRaisesRegex(ValueError, "Crab"):
+            source(run, row, "mob_drop:Piranha_Crab")
+
+    def test_partial_shop_or_unrelated_source_cannot_pass(self):
+        run = self.results()
+        row = {"id": "velvet_pouch", "acquisition": {}}
+        run.samples["stock", "velvet_pouch"].add("11/0")
+        self.assertIsNone(source(run, row, "shop:backup_if_missing"))
+        run.samples["stock", "velvet_pouch"].update(["6/0", "16/0", "20/0", "21/0"])
+        self.assertTrue(source(run, row, "shop:backup_if_missing"))
+        self.assertIsNone(source(run, row, "unknown"))
+
+    def test_blessed_variant_needs_a_purchase_and_blessing(self):
+        run = self.results()
+        row = {"id": "ankh__blessed", "acquisition": {}}
+        key = "shop:depths_6_11_16_20"
+        self.assertIsNone(source(run, row, key))
+        run.samples["stock", "ankh"].update(["6/0", "11/0", "16/0", "20/0", "21/0"])
+        with self.assertRaisesRegex(ValueError, "Bless"):
+            source(run, row, key)
+        run.tests["P303_WaterskinCollectHealAndBless"].append("Bless")
+        self.assertIn("RECLASSIFIED", source(run, row, key))
+
+    def test_catalyst_cannot_prove_scroll(self):
+        run = self.results()
+        row = {"id": "salt_cube", "acquisition": {"transformations_producing": ["tx__transmute_trinket"]}}
+        run.samples["catalyst", "salt_cube"].add("0/0")
+        self.assertIsNone(source(run, row, "item_transformation"))
+        run.samples["trinket_scroll", "salt_cube"].add("1")
+        self.assertTrue(source(run, row, "item_transformation"))

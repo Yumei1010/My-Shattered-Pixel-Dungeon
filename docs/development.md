@@ -68,6 +68,8 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 | page | 散页在所属文献中的编号，从 0 起。非零值只允许 ground。guide_page 为 0–6，alchemy_page 为 0–8，五种 region_lore_page 为 0–5。guidebook 固定解锁指南开头七页 |
 | action、targetItem | 一次正式动作，wait（默认）、move、use、equip、throw、shoot（仅灵能弓）、zap、drop 或 none。use 可传目标物品实例号。地面投放可用 move 拾取，或用 wait、none 检查地面状态 |
 
+五个状态 ID 使用正式宿主。backpack 仅允许 backpack，复用角色的根背包。lost_backpack 仅允许 ground，把真实背包内容放进遗包。两者使用默认数量与等级，只允许 none、wait、move。broken_seal__glyph 在纹章上生成刻印。beacon_of_returning__set 和 reclaim_trap__stored 允许 ground 或 backpack，分别记住当前英雄位置和警报陷阱。复现命令和逐项断言见 [P3-09](../tools/verify/items/README.md)。
+
 用以下配置拾取最后一张炼金散页，续玩后可从日志阅读。文献不占背包格。后期任务的专属地点由 [QuestItemTests](../tests/managed/items/QuestItemTests.cs) 构造，实验室仍限 1–5 层。
 
 ```json
