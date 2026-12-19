@@ -92,6 +92,13 @@ public sealed class EquipmentGenerator
     public EquipmentRoll Roll(ItemCategory category, int floorSet, IRandomStream rng, bool useDefaults = false)
     {
         var tier = Choose(TierWeights[Math.Clamp(floorSet, 0, TierWeights.Length - 1)], rng);
+        return RollTier(category, tier + 1, rng, useDefaults);
+    }
+
+    public EquipmentRoll RollTier(ItemCategory category, int equipmentTier, IRandomStream rng, bool useDefaults = false)
+    {
+        if (equipmentTier is < 1 or > 5) throw new ArgumentOutOfRangeException(nameof(equipmentTier));
+        int tier = equipmentTier - 1;
         var id = category switch
         {
             ItemCategory.Weapon => _weapons[tier].Draw(useDefaults ? rng : null),

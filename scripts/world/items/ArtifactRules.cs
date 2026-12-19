@@ -150,10 +150,13 @@ public static partial class ArtifactRules
         return bit != 0 && (level == 3 ? state.Seed != id : (state.FedSeeds & bit) == 0);
     }
 
+    internal static string[] Available(IReadOnlySet<string> allocated) =>
+        ItemCatalog.All.Where(def => def.Category == ItemCategory.Artifact &&
+            ScrollRules.CanTransmute(def) && !allocated.Contains(def.Id)).Select(def => def.Id).Order(StringComparer.Ordinal).ToArray();
+
     internal static ItemInstance Transmute(ItemInstance source, int newId, HashSet<string> allocated, random.IRandomStream rng)
     {
-        var pool = ItemCatalog.All.Where(def => def.Category == ItemCategory.Artifact &&
-            ScrollRules.CanTransmute(def) && !allocated.Contains(def.Id)).Select(def => def.Id).Order(StringComparer.Ordinal).ToArray();
+        var pool = Available(allocated);
         int visible = source.Identified ? DisplayLevel(source.DefinitionId, source.Level) : 0;
         ItemInstance result;
         if (pool.Length == 0)

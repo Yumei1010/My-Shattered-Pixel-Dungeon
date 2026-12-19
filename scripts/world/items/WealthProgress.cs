@@ -14,17 +14,19 @@ namespace MyShatteredPixelDungeon.scripts.world.items;
 public sealed record WealthProgress(int Tries, int UntilEquipment)
 {
     public static WealthProgress? Advance(WealthProgress? prior, HeroBelongingsState bag, int depth, int tries,
-        IRandomStream rng, Func<int> allocate, Action<ItemInstance> drop)
+        IRandomStream rng, Func<int> allocate, Action<ItemInstance> drop, IEnumerable<string>? floorArtifacts = null)
     {
         int bonus = WandAndRingRules.ComputeCombinedRingBonus(bag, RingWealth);
         if (bonus <= 0) return prior;
         int remaining = (prior?.Tries ?? rng.NormalIntRange(0, 20)) - tries;
         int equipment = prior?.UntilEquipment ?? rng.NormalIntRange(5, 10);
+        HashSet<string>? allocated = null;
         while (remaining <= 0)
         {
             if (equipment == 0)
             {
-                drop(Equipment(allocate(), depth, EquipmentBonus(bag) - 1, rng));
+                allocated ??= bag.ArtifactIds.Keys.Concat(floorArtifacts ?? []).ToHashSet(StringComparer.Ordinal);
+                drop(Equipment(allocate(), depth, EquipmentBonus(bag) - 1, rng, allocated));
                 equipment = rng.NormalIntRange(5, 10);
             }
             else
@@ -49,13 +51,18 @@ public sealed record WealthProgress(int Tries, int UntilEquipment)
     // 仅使用默认权重，不读取或推进楼层的装备牌堆。
     private static readonly EquipmentGenerator DefaultEquipment = new(new JavaRandomStream(0));
 
-    private static ItemInstance Equipment(int id, int depth, int level, IRandomStream rng)
+    private static ItemInstance Equipment(int id, int depth, int level, IRandomStream rng, HashSet<string> allocated)
     {
         int roll = rng.NextInt(5);
         int minimum = (level + 1) / 2;
         if (roll >= 3)
         {
-            // 当前神器池为空，Generator.random(ARTIFACT) 回落到戒指。
+            if (roll == 4 && ItemLoot.DrawArtifact(allocated, rng) is { } artifact)
+            {
+                var relic = ItemInstance.Create(id, artifact, 1, 0, false, false, rng);
+                relic.CursedKnown = true;
+                return relic;
+            }
             var ring = ItemCatalog.AllRingIds[(int)rng.NextFloat(ItemCatalog.AllRingIds.Count)];
             var rolled = rng.NextInt(3) == 0 ? rng.NextInt(5) == 0 ? 2 : 1 : 0;
             var result = ItemInstance.Create(id, ring, 1, Math.Max(minimum, rolled), false, false);
@@ -91,15 +98,7 @@ public sealed record WealthProgress(int Tries, int UntilEquipment)
         static (string, int) Twice((string Id, int Count) item) =>
             item.Id == Bomb ? (DoubleBomb, 1) : (item.Id, item.Count * 2);
 
-        string Default(IReadOnlyList<string> pool)
-        {
-            // Generator 的两套常规药剂和卷轴权重之和。
-            ReadOnlySpan<int> weights = [0, 6, 4, 3, 3, 3, 2, 2, 2, 2, 2, 1];
-            float pick = rng.NextFloat(30);
-            for (int i = 1; i < weights.Length; i++)
-                if ((pick -= weights[i]) < 0) return pool[i];
-            return pool[^1];
-        }
+        string Default(IReadOnlyList<string> pool) => ItemLoot.DefaultConsumable(pool, rng);
 
         (string, int) Low() => rng.NextInt(4) switch
         {

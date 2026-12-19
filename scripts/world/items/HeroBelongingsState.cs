@@ -283,7 +283,7 @@ public sealed class HeroBelongingsState
 
     public const int BagCapacity = 19;
 
-    private static bool Fits(string bag, ItemCategory category) => bag switch
+    internal static bool Fits(string bag, ItemCategory category) => bag switch
     {
         ItemDefinitionId.VelvetPouch => category is ItemCategory.Seed or ItemCategory.Runestone,
         ItemDefinitionId.PotionBandolier => category is ItemCategory.Potion or ItemCategory.Waterskin or ItemCategory.Brew or ItemCategory.Elixir,
