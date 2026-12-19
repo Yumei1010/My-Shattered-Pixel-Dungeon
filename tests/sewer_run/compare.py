@@ -68,14 +68,14 @@ def first(values):
     return " ".join(map(str, min(values))) if values else "-"
 
 
-def compare():
-    ref = DATA / "jvm.txt"
+def compare(data=DATA):
+    ref = data / "jvm.txt"
     if hashlib.sha256(ref.read_bytes()).hexdigest() != PIN:
         raise ValueError("JVM trace changed. Check probe and version before updating the pin.")
-    left, right = read(ref, False), read(DATA / "managed.txt", True)
+    left, right = read(ref, False), read(data / "managed.txt", True)
     counts, totals = Counter(), Counter()
     complete = 0
-    with (DATA / "diff.tsv").open("w", newline="", encoding="utf-8") as output:
+    with (data / "diff.tsv").open("w", newline="", encoding="utf-8") as output:
         writer = csv.writer(output, delimiter="\t")
         writer.writerow(("seed", "depth", "field", "missing", "extra", "first JVM", "first managed"))
         for floor, rows in left.items():
