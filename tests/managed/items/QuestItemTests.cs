@@ -413,8 +413,19 @@ public sealed partial class QuestItemTests : EquipmentCommandFixture
         Assert.Equal((50, 0), QuestItemRules.MaterialValue(id, 1)!.Value);
         var item = Give(id);
         if (id == BowFragment)
+        {
+            // 九宫格全部铺空地，避开入口和出口，保留可往返的楼梯。
+            Hero.Cell = Enumerable.Range(0, Floor.Size.Length).First(c =>
+            {
+                var p = Floor.Size.CellToPoint(c);
+                return Floor.Size.ChebyshevDistance(c, Floor.EntranceCell) == 2 &&
+                    Floor.Size.ChebyshevDistance(c, Floor.ExitCell) > 1 &&
+                    Floor.Size.IsInterior(p.X - 1, p.Y - 1) && Floor.Size.IsInterior(p.X + 1, p.Y + 1) &&
+                    !Floor.Mobs.Values.Any(m => m.Cell == c);
+            });
             foreach (int c in Enumerable.Range(0, Floor.Size.Length).Where(c => Floor.Size.ChebyshevDistance(c, Hero.Cell) <= 1))
                 Floor.SetTerrain(c, TerrainType.Empty);
+        }
         await Act(HeroIntent.UseItem(item.ItemId, wand.ItemId));
         Assert.Equal(0, Time);
         Assert.Equal(1, Bag.CountByDefinition(id));

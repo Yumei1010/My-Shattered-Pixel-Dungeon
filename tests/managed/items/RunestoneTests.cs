@@ -286,8 +286,9 @@ public sealed class RunestoneTests : EquipmentCommandFixture
         await Act(HeroIntent.Throw(Give(StoneOfBlink).ItemId, mob.Cell));
         Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Roots));
         Assert.Equal(start + 1, Hero.Cell);
-        Floor.SetTerrain(start, TerrainType.Chasm);
-        await Act(HeroIntent.Throw(Give(StoneOfBlast).ItemId, start));
+        int pit = Hero.Cell + Floor.Size.Width;
+        Floor.SetTerrain(pit, TerrainType.Chasm);
+        await Act(HeroIntent.Throw(Give(StoneOfBlast).ItemId, pit));
         await Resume();
         Assert.Contains(Floor.FallingItems, item => item.DefinitionId == StoneOfBlast);
     }
