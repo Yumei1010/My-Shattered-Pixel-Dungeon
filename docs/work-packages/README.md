@@ -4,9 +4,9 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P4-03 第五层战斗与出口](phases/p4.md#p4-03) [Accepted（R1，单人验收）](../acceptance/reports/P4-03.md) · 2026-12-19 · [交付 fa628b4](../execution/submissions/P4-03.md)，复验 f611894。用户授权 Codex 单人验收。修复封层回血、重复钥匙和普通层误锁。战士种子 295 从标题经蓄力存读、击杀、开门走到出口。
+[P4-04 存档、换层与死亡](phases/p4.md#p4-04) [Submitted](../execution/submissions/P4-04.md) · 2026-12-19 · dev@6ac48e4。Codex 完成实现与自测，待独立复核 S/D 和 P4-04-A/B。621 条战士输入、33 次中途存读，覆盖返层、任务、封层、战后、坏档、坠落复活和死亡重开。
 
-[P4-04 存档、换层与死亡](phases/p4.md#p4-04) Ready · Codex 已领取，基线 dev@7bf9f38，S/D，P4-04-A/B。
+[P4-03 第五层战斗与出口](phases/p4.md#p4-03) [Accepted（R1，单人验收）](../acceptance/reports/P4-03.md) · 2026-12-19 · [交付 fa628b4](../execution/submissions/P4-03.md)，复验 f611894。用户授权 Codex 单人验收。修复封层回血、重复钥匙和普通层误锁。战士种子 295 从标题经蓄力存读、击杀、开门走到出口。
 
 [P4-02 任务与特殊房交互](phases/p4.md#p4-02) [Accepted（R1，单人验收）](../acceptance/reports/P4-02.md) · 2026-12-19 · [交付 cb58a37](../execution/submissions/P4-02.md)，复验 a54dbc8。用户授权 Codex 单人验收。D/I/S 修复分身重复任务怪、沉沦反馈、候选校验及财富计数。三分支与 33 类房间，种子 51 共用 98 条实战输入，桌面选奖按用户决定留给后续 UI 包。
 

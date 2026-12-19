@@ -135,6 +135,10 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 
 在 `desktop_ui_smoke.gd` 命令后加 `-- --sewer-goo`，从标题输入种子 295，按[路线表](../tests/godot/sewer_goo.tsv)推进战士。第 300 条输入后在第一拍蓄力时保存返回，续玩至第 413 条输入，检查 `P4-03 GOO EXIT PASS` 和 `DESKTOP UI SMOKE PASS`。数字对应小键盘方向，5 为等待，E 为下楼。托管端执行 `dotnet test tests/managed -c Release --filter FullyQualifiedName~P403`，另跑连续路线、返层、死亡重开和受控分支。
 
+改用 `-- --sewer-death` 复跑同一存档路线。续玩到第 301 条输入后连续等待，第 305 回合阵亡。场景会检查死亡时主档与备份消失，点击“重新选择英雄”，用同一种子开局并走出第一步。检查 `P4-04 DEATH RESTART PASS` 和 `DESKTOP UI SMOKE PASS`。各桌面冒烟共用隔离目录，依次执行。
+
+执行 `dotnet test tests/managed -c Release --filter FullyQualifiedName~P404 --logger trx`，按[保存点清单](execution/submissions/P4-04.md)复查逐步状态、随机续值、坏档拒绝和坠落复活。TRX 的 step 从 1 开始，种子 11 在路线表之前多 5 条输入。state 含本局 RunId，只在同一次分叉内比较。
+
 局内固定布局从 [DungeonHud](../scenes/ui/panel/dungeon/dungeon_hud.tscn)、[开局介绍](../scenes/ui/panel/dungeon/interlevel.tscn) 和 [HeroMenu](../scenes/ui/menu/hero_menu/hero_menu.tscn) 调整。工具栏和背包共用右下角 VBoxContainer。重复物品格和状态行的模板在 `scenes/ui/component/dungeon/`。业务快照由 `DungeonPage.ApplyLiveSnapshot` 接收，`DungeonPage.Hud.cs` 和 `DungeonPage.Hero.cs` 负责绑定。背包切换与人物页签只改显示，物品操作沿用 HeroIntent。
 
 图形模式运行 `desktop_ui_smoke.gd -- --multi-test --capture` 可在 `artifacts/save-*.png` 检查八个界面。测试把持续治疗写入隔离目录的第三槽，复用真实读档和鼠标点击路径。
