@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+[P4-01 一区生物与探索](phases/p4.md#p4-01) Ready 已领取 · 2026-12-19 · 用户指定 Codex 执行与自测，dev@36a57ff。已核实 [P3-10 R1](../acceptance/reports/P3-10.md)。D/G 限 scripts/system/dungeon、scripts/model/dungeon、scripts/simulation/combat、scripts/world 下相关视野、路径与生怪规则，附 tests/managed 和本包文档。共享战斗与调度入口由 Codex 串行集成。A 逐类核对 A-M0–8 与 A-P1–4，B 覆盖 B-M0、5、8、暗门、阻塞、中断、返层和重复结算。待未参与实现者复核。
+
 [P3-10 正式生成与整局随机续流](phases/p3.md#p3-10) [Accepted（R1，单人验收）](../acceptance/reports/P3-10.md) · 2026-12-19 · [交付 22f567d](../execution/submissions/P3-10.md)，复验 0c20dec。用户授权 Codex 实现、修复并单人验收。战士无挑战 9 局 45 层逐字段一致，P3 共 10/10 包通过。
 
 [P3-09 逐项覆盖审计](phases/p3.md#p3-09) [Accepted（R1，单人验收）](../acceptance/reports/P3-09.md) · 2026-12-19 复验 5d87951 · [交付 85f8078](../execution/submissions/P3-09.md)。用户授权 Codex 从 2453fba 接续修复、补证和单人验收。V 增补 T/I/D/G/S/R，限宿主、获取、行为、存读、历史映射、相关测试与文档。334 ID，26 族，599 行来源含 8 行订正，另补 3 行，296 条转化，无未决项。
