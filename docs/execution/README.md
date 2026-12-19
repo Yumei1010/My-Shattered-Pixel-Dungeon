@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-19 · dev@9d989e5 · P4-03 Ready 已领取。P4-01 R1 Accepted，P4-02 已集成，交接后仅文档变化，工作区干净。Codex 负责实现和自测，待另行独立复核。串行维护 scripts/system/dungeon、scripts/model/dungeon、scripts/simulation、scripts/cqrs/dungeon、scripts/persistence、scripts/system/persistence 的相关战斗、投影与存档，附 tests/managed、tests/godot 用例和文档。A 核对 A-G1 至 G5 与战后实际出口，B 核对取消、蓄力存读、败后重开、重复死亡和返层。B-G3 为延后挑战。
+
+### 前次交接 · P4-02 R1
+
 2026-12-19 · dev · [P4-02 任务与特殊房交互](../work-packages/phases/p4.md#p4-02) [R1 Accepted](../acceptance/reports/P4-02.md)。用户授权 Codex 单人验收、直接修复与复验，无第二位独立验收人。[交付 cb58a37](submissions/P4-02.md)，初审 d1350fc，反例 4dafe3c、fa41d15，房间路线 3f846b7，D/I/S 修复 53e2af4、30cf934、a54dbc8。无遗留未提交路径，未推送。
 
 分身不再复制任务怪，海妖之歌抵抗提示与实际效果一致，未领取的奖励按初生装备核验，任务怪按小型首领结算财富之戒。未迁移已损坏档。最终 Release 全量 2765 项、Debug 相关 1215 项、45 层生成对照、34 组差分反例、Godot 五项无头和一次窗口通过。种子 51 实战到回谈并续玩，业务命令另验两种奖励。按用户决定，后续 UI 包需接入 QuestOptions 的 ClaimGhostReward。
