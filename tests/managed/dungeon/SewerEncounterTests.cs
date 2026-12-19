@@ -22,7 +22,7 @@ using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
 
 namespace MyShatteredPixelDungeon.Tests.dungeon;
 
-public sealed class SewerEncounterTests(ITestOutputHelper output) : EquipmentCommandFixture
+public sealed partial class SewerEncounterTests(ITestOutputHelper output) : EquipmentCommandFixture
 {
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "InitializeVariant")]
     private static extern void InitializeVariant(MobState mob, MobVariant variant);

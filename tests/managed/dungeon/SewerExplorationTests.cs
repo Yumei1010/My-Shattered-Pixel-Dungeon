@@ -6,6 +6,11 @@ using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.cqrs.run.command;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.model.random;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.pathfinding;
+using MyShatteredPixelDungeon.scripts.world.random;
 using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.Tests.run;
 using Xunit;
@@ -15,6 +20,135 @@ namespace MyShatteredPixelDungeon.Tests.dungeon;
 
 public sealed class SewerExplorationTests(ITestOutputHelper output)
 {
+    [Fact]
+    public async Task P403_WarriorExitContinuousAndResumedThenReturnAndRestart()
+    {
+        var rows = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "fixtures", "sewer_goo.tsv"));
+        Assert.Equal(414, rows.Length);
+        var baseline = new Dictionary<int, (GooBattle? Battle, RandomStackState Rng, TerrainType Exit, int Items)>();
+        foreach (bool resume in new[] { false, true })
+        {
+            string dir = Path.Combine(Path.GetTempPath(), $"sewer_goo_{Guid.NewGuid():N}");
+            var store = new AtomicFileRunSaveStore(dir);
+            var host = RunTestArchitecture.CreateWithProductionModule(store);
+            RunRequestContext Request() => RunRequestContext.Create(
+                host.Context.GetModel<RunModel>()!.CurrentRunId!.Value, RequestId.NewId());
+            DungeonModel State() => host.Context.GetModel<DungeonModel>()!;
+            Task Act(HeroIntent intent) => host.Context.SendCommandAsync(new SubmitHeroIntentCommand(Request(), intent));
+            async Task Start()
+            {
+                await host.Context.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 295));
+                await host.Context.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+                Assert.Equal(20, State().Hero!.Hp);
+                Assert.Single(State().CaptureFloors());
+            }
+            async Task Reload()
+            {
+                var run = Request().RunId;
+                await host.Context.SendCommandAsync(new SaveActiveRunCommand(Request()));
+                await host.DestroyAsync();
+                host = RunTestArchitecture.CreateWithProductionModule(store);
+                await host.InitializeAsync();
+                await host.Context.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId()));
+                Assert.Equal(run, Request().RunId);
+            }
+            async Task Replay(int last, bool compare)
+            {
+                for (int i = 1; i <= last; i++)
+                {
+                    string[] row = rows[i].Split('\t');
+                    int key = row[0][0] - '1';
+                    await Act(row[0] switch
+                    {
+                        "E" => HeroIntent.Descend(),
+                        "5" => HeroIntent.Wait(),
+                        _ => HeroIntent.Step(key % 3 - 1, 1 - key / 3)
+                    });
+                    if (compare && i is 300 or 301 or 391 or 392 or 412 or 413) await Reload();
+                    var d = State();
+                    var h = d.Hero!;
+                    var f = d.CurrentFloor;
+                    var goo = f.Mobs.Values.SingleOrDefault(m => m.IsBoss);
+                    Assert.Equal(row.Skip(1).Select(int.Parse), new[] { d.CurrentDepth, d.TurnCount, h.Cell,
+                        h.Hp, (int)h.Hunger.Level, h.Exp, h.Level, goo?.Cell ?? -1, goo?.Hp ?? -1,
+                        goo?.PumpedUp ?? 0, f.IsLocked ? 1 : 0, h.KeyRing.GetCount(5, KeyKind.Worn) });
+                    if (goo == null) continue;
+                    var view = d.BuildViewSnapshot();
+                    Assert.Equal(f.IsLocked, view.ActiveBoss != null);
+                    Assert.Equal(f.Battle, view.Battle);
+                    Assert.Equal(i == 413, view.AtSewerExit);
+                    Assert.Equal(i >= 391, view.BossDefeated);
+                    Assert.Equal(f.IsLocked ? TerrainType.Water : TerrainType.Entrance, f.Terrain[f.EntranceCell]);
+                    Assert.Equal(i >= 412 ? TerrainType.UnlockedExit : TerrainType.LockedExit, f.Terrain[f.ExitCell]);
+                    Assert.Equal(i == 391 ? 1 : 0, f.Items.Count(it => it.DefinitionId == ItemDefinitionId.WornKey));
+                    var actual = (f.Battle, host.Context.GetModel<RandomModel>()!.CaptureForSave(Request().RunId),
+                        f.Terrain[f.ExitCell], d.NextItemId);
+                    if (compare) Assert.Equal(baseline[i], actual);
+                    else baseline[i] = actual;
+                    if (i is 296 or 300 or 301 or 391 or 392 or 412 or 413)
+                        output.WriteLine($"row={i} {rows[i]} battle={f.Battle} exit={view.AtSewerExit}");
+                }
+            }
+            try
+            {
+                await host.InitializeAsync();
+                await Start();
+                await Replay(413, resume);
+                var floor = State().CurrentFloor;
+                var hero = State().Hero!;
+                var battle = floor.Battle!.Value;
+                int items = State().NextItemId;
+                Assert.False(battle.Qualified);
+                Assert.Equal(1000 - 100 * battle.SlamsAtHero, battle.Score(true));
+                await Act(HeroIntent.Descend());
+                Assert.False(State().TryGetFloor(6, out _));
+                Assert.Equal(409, State().TurnCount);
+                Assert.True(State().BuildViewSnapshot().AtSewerExit);
+                var path = new GridPathfinder();
+                var mask = TerrainRules.BuildPassableMask(floor.GetCachedFlags(), allowAvoid: false);
+                for (int n = 0; n < mask.Length && hero.Cell != floor.EntranceCell; n++)
+                {
+                    int cell = path.GetStep(floor.Size, hero.Cell, floor.EntranceCell, mask)!.Value;
+                    await Act(HeroIntent.MoveTo(cell));
+                    Assert.Equal(cell, hero.Cell);
+                }
+                Assert.Equal(floor.EntranceCell, hero.Cell);
+                await Act(HeroIntent.Ascend());
+                Assert.Equal(4, State().CurrentDepth);
+                if (resume) await Reload();
+                await Act(HeroIntent.Descend());
+                Assert.Equal(5, State().CurrentDepth);
+                Assert.Equal(battle, State().CurrentFloor.Battle);
+                Assert.Equal(items, State().NextItemId);
+                Assert.True(State().CurrentFloor.BossDefeated);
+                Assert.False(State().CurrentFloor.IsLocked);
+                Assert.Equal(TerrainType.UnlockedExit, State().CurrentFloor.Terrain[floor.ExitCell]);
+                if (!resume) continue;
+
+                await host.Context.SendCommandAsync(new EndRunCommand(Request(), "exit_reached"));
+                await Start();
+                await Replay(301, true);
+                var lost = Request().RunId;
+                for (int i = 0; i < 40 && !State().IsGameOver; i++) await Act(HeroIntent.Wait());
+                Assert.True(State().IsGameOver);
+                Assert.True(State().CurrentFloor.IsLocked);
+                Assert.False(State().CurrentFloor.BossDefeated);
+                Assert.DoesNotContain(State().CurrentFloor.Items, it => it.DefinitionId == ItemDefinitionId.WornKey);
+                await host.Context.SendCommandAsync(new EndRunCommand(Request(), "defeat"));
+                await Start();
+                Assert.NotEqual(lost, Request().RunId);
+                await Replay(182, true);
+                Assert.Null(State().CurrentFloor.Battle);
+                Assert.False(State().CurrentFloor.IsLocked);
+            }
+            finally
+            {
+                await host.DestroyAsync();
+                if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            }
+        }
+    }
+
     [Theory]
     [InlineData(false, 0)]
     [InlineData(true, 1)]

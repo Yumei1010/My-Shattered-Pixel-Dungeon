@@ -1,0 +1,272 @@
+using System.Text.Json.Nodes;
+using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.simulation;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
+using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.mechanics;
+using MyShatteredPixelDungeon.scripts.world.random;
+using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
+
+namespace MyShatteredPixelDungeon.Tests.dungeon;
+
+public sealed partial class SewerEncounterTests
+{
+    // 受控局只替换战斗格和输入条件，正式开局与出口路线见 SewerExplorationTests。
+    private async Task<MobState> Arena()
+    {
+        for (int depth = 2; depth <= 5; depth++)
+        {
+            Hero.Cell = Floor.ExitCell;
+            await Act(HeroIntent.Descend());
+            Assert.Equal(depth, Floor.Depth);
+        }
+        var goo = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Goo);
+        int w = Floor.Size.Width;
+        for (int dy = -1; dy <= 1; dy++)
+        for (int dx = -1; dx <= 3; dx++)
+            Floor.SetTerrain(goo.Cell + dx + dy * w, TerrainType.Empty);
+        Hero.Cell = goo.Cell + 1;
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => _events = [.. e.Snapshot.Feedback]);
+        await Act(HeroIntent.Wait());
+        Assert.Null(Dungeon.BuildViewSnapshot().ActiveBoss);
+        Assert.Null(Floor.Battle);
+        await Act(HeroIntent.Wait());
+        Assert.Equal(new GooBattle(49, 0, true), Floor.Battle);
+        Assert.Equal(MobAiState.Hunting, goo.AiState);
+        Assert.Single(_events, e => e.Kind == DungeonFeedbackKind.BossLocked);
+        Assert.Equal(TerrainType.Water, Floor.Terrain[Floor.EntranceCell]);
+        return goo;
+    }
+
+    [Theory]
+    [InlineData(51, 5, 10, 8)]
+    [InlineData(50, 2, 15, 12)]
+    public async Task P403_A_NormalHitOozeAndWaterCleanse(int hp, int branch, int skill, int max)
+    {
+        var goo = await Arena();
+        Hero.DefenseSkill = 5;
+        goo.Hp = hp;
+        int damage = 0;
+        int seed = Enumerable.Range(0, 500).First(s =>
+        {
+            var rng = new JavaRandomStream(s);
+            if (rng.NextInt(branch) == 0 || rng.NextFloat(skill) < rng.NextFloat(5)) return false;
+            rng.NormalIntRange(0, 0);
+            int armor = rng.NormalIntRange(Hero.ArmorDrMin, Hero.ArmorDrMax);
+            rng.NormalIntRange(0, 0);
+            damage = rng.NormalIntRange(1, max) - armor;
+            return damage >= 2 && rng.NextInt(3) == 0;
+        });
+        int before = Hero.Hp;
+        using (Random.PushSeed(Run, seed)) await Act(HeroIntent.Wait());
+        var hit = Assert.Single(_events, e => e.Kind == DungeonFeedbackKind.MobAttackHit);
+        Assert.Equal(damage, hit.Amount);
+        Assert.Equal(before - damage - 1, Hero.Hp);
+        Assert.Equal(19, BuffRules.GetBuff(Hero.Buffs, BuffKind.Ooze)!.Remaining);
+        Assert.True(Floor.Battle!.Value.Qualified);
+        Floor.SetTerrain(Hero.Cell + 1, TerrainType.Water);
+        await Act(HeroIntent.Step(1, 0));
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Ooze));
+        Assert.Equal(before - damage - 1, Hero.Hp);
+    }
+
+    [Fact]
+    public async Task P403_A_SlamAgainstMirrorDoesNotPenalizeHero()
+    {
+        var goo = await Arena();
+        int cell = goo.Cell + Floor.Size.Width;
+        var id = Actors.AllocateActorId(Run);
+        var image = MobState.Create(id, MobKind.MirrorImage, cell);
+        Floor.Mobs.Add(id, image);
+        Actors.RegisterActor(Run, id, Time, 2, ActorPriorities.Mob,
+            Dungeon.AllocateRegistrationOrder(Run));
+        goo.PumpedUp = 2;
+        goo.TargetCell = cell;
+        using (Random.PushSeed(Run, 0)) await Act(HeroIntent.Wait());
+        Assert.Equal(0, goo.PumpedUp);
+        Assert.Equal(Hero.MaxHp, Hero.Hp);
+        Assert.Contains(_events, e => e.Kind == DungeonFeedbackKind.MobAttackHit && e.TargetCell == cell);
+        Assert.Equal(new GooBattle(48, 0, true), Floor.Battle);
+    }
+
+    [Theory]
+    [InlineData(51, false)]
+    [InlineData(50, false)]
+    [InlineData(51, true)]
+    [InlineData(50, true)]
+    public async Task P403_A_ChargeThenSlamAtCurrentCellEvenOnMiss(int hp, bool miss)
+    {
+        var goo = await Arena();
+        goo.Hp = hp;
+        int seed = Enumerable.Range(0, 100).First(s => new JavaRandomStream(s).NextInt(hp == 50 ? 2 : 5) == 0);
+        float start = Time;
+        using (Random.PushSeed(Run, seed)) await Act(HeroIntent.Wait());
+        Assert.Equal(1, goo.PumpedUp);
+        Assert.Contains(_events, e => e.Kind == DungeonFeedbackKind.BossPumpUp && e.Amount == 1);
+        await Act(HeroIntent.Step(1, 0));
+        Assert.Equal(goo.Cell + 2, Hero.Cell);
+        Assert.Equal(2, goo.PumpedUp);
+        Assert.Contains(_events, e => e.Kind == DungeonFeedbackKind.BossPumpUp && e.Amount == 2);
+        int before = Hero.Hp;
+        Hero.DefenseSkill = 5;
+        int skill = hp == 50 ? 30 : 20;
+        int last = Enumerable.Range(0, 10000).First(s =>
+        {
+            var stream = new JavaRandomStream(s);
+            return (stream.NextFloat(skill) < stream.NextFloat(5)) == miss;
+        });
+        using (Random.PushSeed(Run, last)) await Act(HeroIntent.Wait());
+        Assert.Equal(start + 3, Time);
+        Assert.Equal(0, goo.PumpedUp);
+        Assert.Equal(new GooBattle(46, 1, false), Floor.Battle);
+        Assert.Equal(-100, Floor.Battle!.Value.Score(false));
+        var hit = Assert.Single(_events, e => e.Kind == (miss ? DungeonFeedbackKind.MobAttackMiss : DungeonFeedbackKind.MobAttackHit));
+        Assert.Equal((goo.Cell, Hero.Cell), (hit.SourceCell, hit.TargetCell));
+        Assert.InRange(hit.Amount, 0, miss ? 0 : hp == 50 ? 36 : 24);
+        Assert.InRange(before - Hero.Hp, hit.Amount, hit.Amount + 1);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task P403_B_OneWayWallRangeAndLossOfHuntingCancelWithoutScore(int phase)
+    {
+        var goo = await Arena();
+        int w = Floor.Size.Width;
+        int origin = goo.Cell;
+        Hero.Cell = origin + w + 2;
+        Floor.SetTerrain(origin + 1, TerrainType.Wall);
+        const BallisticaFlags flags = BallisticaFlags.StopTarget | BallisticaFlags.StopSolid | BallisticaFlags.IgnoreSoftSolid;
+        bool Clear(int a, int b) => Ballistica.Cast(Floor.Size, Floor.Terrain, [], a, b, flags).CollisionPos == b;
+        Assert.True(Clear(origin, Hero.Cell));
+        Assert.False(Clear(Hero.Cell, origin));
+        goo.PumpedUp = phase;
+        await Act(HeroIntent.Wait());
+        Assert.Equal(0, goo.PumpedUp);
+        Floor.SetTerrain(origin + 1, TerrainType.Empty);
+        goo.Cell = origin;
+        Hero.Cell = origin + 3;
+        goo.PumpedUp = phase;
+        await Act(HeroIntent.Wait());
+        Assert.Equal(0, goo.PumpedUp);
+        goo.PumpedUp = phase;
+        goo.AiState = MobAiState.Wandering;
+        BuffRules.ApplyDurationBuff(goo.Buffs, BuffKind.Paralysis, 2);
+        await Act(HeroIntent.Wait());
+        Assert.Equal(0, goo.PumpedUp);
+        Assert.Equal(new GooBattle(46, 0, true), Floor.Battle);
+        Assert.Equal(Hero.MaxHp, Hero.Hp);
+    }
+
+    [Fact]
+    public async Task P403_A_WaterHealingWhileParalyzedAndRegenTimeout()
+    {
+        var goo = await Arena();
+        float hunger = Hero.Hunger.Level;
+        goo.Hp = 51;
+        BuffRules.ApplyDurationBuff(goo.Buffs, BuffKind.Paralysis, 100);
+        BuffRules.ApplyDurationBuff(goo.Buffs, BuffKind.Corrosion, 1, 6);
+        await Act(HeroIntent.Wait());
+        Assert.Equal(50, goo.Hp);
+        Assert.True(Dungeon.BuildViewSnapshot().ActiveBoss!.IsEnraged);
+        Assert.Single(_events, e => e.Kind == DungeonFeedbackKind.BossEnraged);
+        Assert.Equal(new GooBattle(50, 0, true), Floor.Battle);
+        Floor.SetTerrain(goo.Cell, TerrainType.Water);
+        goo.Flying = true;
+        await Act(HeroIntent.Wait());
+        Assert.Equal(50, goo.Hp);
+        goo.Flying = false;
+        await Act(HeroIntent.Wait());
+        Assert.Equal(51, goo.Hp);
+        Assert.False(Dungeon.BuildViewSnapshot().ActiveBoss!.IsEnraged);
+        Assert.Equal(new GooBattle(46.5f, 0, false), Floor.Battle);
+        for (int i = 0; i < 20; i++) await Act(HeroIntent.Wait());
+        Assert.True(Floor.Battle!.Value.RegenTurns < 0);
+        Assert.False(Floor.RegenOn);
+        Floor.SetTerrain(goo.Cell, TerrainType.Empty);
+        Hero.Hp -= 5;
+        int before = Hero.Hp;
+        for (int i = 0; i < 12; i++) await Act(HeroIntent.Wait());
+        Assert.Equal(before, Hero.Hp);
+        Assert.Equal(hunger, Hero.Hunger.Level);
+        float left = Floor.Battle.Value.RegenTurns;
+        BuffRules.ApplyDurationBuff(goo.Buffs, BuffKind.Corrosion, 1, 20);
+        await Act(HeroIntent.Wait());
+        Assert.Equal(left + 15, Floor.Battle.Value.RegenTurns);
+        Assert.True(Floor.RegenOn);
+        for (int i = 0; i < 10; i++) await Act(HeroIntent.Wait());
+        Assert.Equal(before + 1, Hero.Hp);
+        Assert.True(Floor.IsLocked);
+    }
+
+    [Fact]
+    public async Task P403_B_BattleValidationAndLegacyLock()
+    {
+        var goo = await Arena();
+        goo.PumpedUp = 1;
+        await Resume();
+        var file = new AtomicFileRunSaveStore(_dir).GetPrimaryPath(SaveFormatConstants.DefaultSlotId);
+        var doc = JsonNode.Parse(await File.ReadAllTextAsync(file))!;
+        var floor = doc["dungeon"]!["floors"]![4]!;
+        var battle = floor["battle"]!;
+        foreach (var value in new[] { 51f, .25f })
+        {
+            battle["regenTurns"] = value;
+            Assert.False(RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).Success);
+        }
+        battle["regenTurns"] = 49f;
+        battle["slamsAtHero"] = 1;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).Success);
+        battle.AsObject().Remove("slamsAtHero");
+        Assert.False(RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).Success);
+        floor.AsObject().Remove("battle");
+        Assert.True(RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).Success);
+        floor["isLocked"] = false;
+        floor["terrain"]![Floor.EntranceCell] = (int)TerrainType.Entrance;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).Success);
+    }
+
+    [Fact]
+    public async Task P403_AB_DeathRetriesBlockedNeighborAndCanStackWithoutRepeatingRewards()
+    {
+        var goo = await Arena();
+        int w = Floor.Size.Width;
+        int[] offsets = [-w-1, -w, -w+1, -1, 1, w-1, w, w+1];
+        foreach (int offset in offsets) Floor.SetTerrain(goo.Cell + offset, offset == 1 ? TerrainType.Empty : TerrainType.Wall);
+        var expected = new JavaRandomStream(0);
+        expected.NextFloat();
+        int count = expected.NextFloat(10) switch { < 6 => 2, < 9 => 3, _ => 4 };
+        Assert.Equal(3, count);
+        int draws = 0;
+        for (int i = 0; i < count; i++)
+        {
+            int direction;
+            do
+            {
+                direction = expected.NextInt(8);
+                if (draws++ == 0) Assert.NotEqual(1, offsets[direction]);
+            } while (offsets[direction] != 1);
+        }
+        Assert.True(draws > count);
+        var actual = new JavaRandomStream(0);
+        var feedback = new List<DungeonFeedbackEvent>();
+        goo.Hp = 0;
+        for (int i = 0; i < 2; i++)
+            NotifyDeath(null, Run, Dungeon, Floor, Hero, goo, Actors, actual, feedback);
+        Assert.Equal(expected.Capture(), actual.Capture());
+        Assert.Single(feedback, e => e.Kind == DungeonFeedbackKind.BossSlain);
+        Assert.Equal(2, Hero.Level);
+        Assert.Equal(0, Hero.Exp);
+        Assert.Equal(1000, Floor.Battle!.Value.Score(Floor.BossDefeated));
+        Assert.True(Floor.Battle.Value.Qualified);
+        Assert.False(Floor.IsLocked);
+        Assert.Single(Floor.Items, i => i.DefinitionId == WornKey && i.Cell == goo.Cell);
+        var pile = Assert.Single(Floor.Items, i => i.DefinitionId == GooBlob);
+        Assert.Equal((goo.Cell + 1, count), (pile.Cell, pile.Quantity));
+    }
+}
