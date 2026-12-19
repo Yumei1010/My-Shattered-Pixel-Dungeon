@@ -1,0 +1,70 @@
+using System.Text.Json;
+using Godot;
+using MyShatteredPixelDungeon.scripts.persistence;
+
+namespace MyShatteredPixelDungeon.scripts.ui.spd;
+
+// 桌面偏好独立于六个游戏槽。仅在进入标题时首次读取，不持久化窗口、焦点或选中页。
+internal sealed record DesktopPreferences
+{
+    public string Language { get; init; } = MenuWidgets.Language;
+    public bool SystemFont { get; init; } = MenuWidgets.SystemFont;
+    public int Zoom { get; init; } = MenuWidgets.PreferredZoom;
+    public bool Fullscreen { get; init; } = DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen;
+    public int Brightness { get; init; } = MenuDisplay.Brightness;
+    public int Grid { get; init; } = MenuDisplay.GridLevel;
+    public int Follow { get; init; } = MenuDisplay.FollowLevel;
+    public bool MusicMuted { get; init; } = SpdUiAudio.MusicMuted;
+    public bool EffectsMuted { get; init; } = SpdUiAudio.SfxMuted;
+    public bool BackgroundMusic { get; init; } = SpdUiAudio.BackgroundMusic;
+    public float Music { get; init; } = SpdUiAudio.MusicVolumeLinear;
+    public float Effects { get; init; } = SpdUiAudio.SfxVolumeLinear;
+
+    private static string? _file;
+
+    internal static void LoadOnce()
+    {
+        if (_file != null) return;
+        var folder = OS.GetEnvironment(SaveFormatConstants.SaveDirectoryEnvVar);
+        _file = Path.Combine(string.IsNullOrWhiteSpace(folder) ? OS.GetUserDataDir() : folder, "desktop.json");
+        if (!File.Exists(_file)) return;
+        try
+        {
+            var settings = JsonSerializer.Deserialize<DesktopPreferences>(File.ReadAllText(_file))
+                ?? throw new JsonException("Expected desktop settings.");
+            if (settings.Language is "zhs" or "zht" or "eng") MenuWidgets.Language = settings.Language;
+            MenuWidgets.SystemFont = settings.SystemFont;
+            MenuWidgets.PreferredZoom = Math.Clamp(settings.Zoom, 2, 32);
+            MenuDisplay.Brightness = Math.Clamp(settings.Brightness, -2, 2);
+            MenuDisplay.GridLevel = Math.Clamp(settings.Grid, 0, 3);
+            MenuDisplay.FollowLevel = Math.Clamp(settings.Follow, 1, 4);
+            SpdUiAudio.MusicMuted = settings.MusicMuted;
+            SpdUiAudio.SfxMuted = settings.EffectsMuted;
+            SpdUiAudio.BackgroundMusic = settings.BackgroundMusic;
+            SpdUiAudio.MusicVolumeLinear = Math.Clamp(settings.Music, 0, 1);
+            SpdUiAudio.SfxVolumeLinear = Math.Clamp(settings.Effects, 0, 1);
+            if (!SpdUiAudio.IsHeadless && settings.Fullscreen)
+                DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            GD.PushWarning($"Cannot read desktop settings: {e.Message}");
+        }
+    }
+
+    internal static void Save()
+    {
+        if (_file == null) return;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
+            var temp = _file + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(new DesktopPreferences()));
+            File.Move(temp, _file, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning($"Cannot save desktop settings: {e.Message}");
+        }
+    }
+}

@@ -11,14 +11,18 @@ public partial class SettingsMenu
     {
         var button = Panel(panel).GetNode("%" + name).GetNode<CheckBox>("%Toggle");
         button.SetPressedNoSignal(value);
-        OnPress(button, () => change(button.ButtonPressed));
+        OnPress(button, () => { change(button.ButtonPressed); DesktopPreferences.Save(); });
     }
 
     private void Slider(Tab panel, string name, int value, Action<int> change)
     {
         var track = Panel(panel).GetNode("%" + name).GetNode<HSlider>("%Track");
         track.SetValueNoSignal(value);
-        void Changed(double next) => change((int)next);
+        void Changed(double next)
+        {
+            change((int)next);
+            DesktopPreferences.Save();
+        }
         track.ValueChanged += Changed;
         _disconnect.Add(() => track.ValueChanged -= Changed);
     }
@@ -66,7 +70,7 @@ public partial class SettingsMenu
         Toggle(Tab.Audio, "music_bg", SpdUiAudio.BackgroundMusic, v => SpdUiAudio.BackgroundMusic = v);
         foreach (var button in Panel(Tab.Language).GetNode("%Languages").GetChildren().OfType<Button>())
         {
-            if (!button.Disabled) OnPress(button, () => { Language = button.Name; Refresh(); });
+            if (!button.Disabled) OnPress(button, () => { Language = button.Name; Refresh(); DesktopPreferences.Save(); });
         }
         OnPress(Panel(Tab.Language).GetNode<Button>("%Credits"), ShowCredits);
     }
