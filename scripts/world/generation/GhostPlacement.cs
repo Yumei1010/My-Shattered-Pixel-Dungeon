@@ -26,23 +26,38 @@ public sealed class GhostPlacement
         ReadOnlySpan<bool> visible, IRandomStream rng)
     {
         if (depth != Depth || TargetCell.HasValue || Processed) return false;
-        var size = floor.Base.Frame.Size;
+        TargetCell = FindTargetCell(floor.Base.Frame.Size, floor.Base.ExitCell, floor.Rooms,
+            floor.Terrain.AsSpan(), visible, cell => cell == Cell || occupied.Contains(cell), rng);
+        return TargetCell.HasValue;
+    }
+
+    internal static MobKind KindForDepth(int depth) => depth switch
+    {
+        2 => MobKind.FetidRat,
+        3 => MobKind.GnollTrickster,
+        4 => MobKind.GreatCrab,
+        _ => throw new ArgumentOutOfRangeException(nameof(depth))
+    };
+
+    internal static int? FindTargetCell(GridSize size, int exit, IEnumerable<PaintedRoom> source,
+        ReadOnlySpan<TerrainType> terrain, ReadOnlySpan<bool> visible, Func<int, bool> occupied, IRandomStream rng)
+    {
         if (visible.Length != size.Length) throw new ArgumentException("Invalid visibility size.", nameof(visible));
-        var flags = TerrainRules.BuildFlagMap(size, floor.Terrain.AsSpan());
+        var rooms = source.ToList();
+        if (!rooms.Any(Standard)) return null;
+        var flags = TerrainRules.BuildFlagMap(size, terrain);
         var open = TerrainRules.BuildOpenSpaceMask(size, flags);
-        var rooms = floor.Rooms.ToList();
         for (int i = 0; i < 30; i++)
         {
             ShufflePlacement(rooms, rng);
             var room = rooms.First(Standard);
             if (room.Bounds.Kind == DungeonRoomKind.Entrance) continue;
             int cell = PickCell(room.Bounds, size, rng);
-            if (cell == Cell || cell == floor.Base.ExitCell || visible[cell] || occupied.Contains(cell) ||
-                !open[cell] || !AllowsActor(room, floor.Terrain[cell], flags[cell])) continue;
-            TargetCell = cell;
-            return true;
+            if (cell == exit || visible[cell] || occupied(cell) || !open[cell] ||
+                !AllowsActor(room, terrain[cell], flags[cell])) continue;
+            return cell;
         }
-        return false;
+        return null;
     }
 
     public bool Process(int depth, GhostTarget target)

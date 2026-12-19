@@ -27,7 +27,7 @@ public enum HeroIntentKind
     Attack = 18,
     TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
     WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect, ImbueStaff, DismissWard, UseArtifact, UnequipArtifact,
-    WearMask, EndWithAmulet, KeepAmulet, BeginAscent, GiveWandmaker, Mine, GiveSmith, OpenTokenDoor, EscapeVault, PickaxeStrike, ClaimMirror, Brew, EnergizeItem, ChooseTrinket, CancelAlchemy
+    WearMask, EndWithAmulet, KeepAmulet, BeginAscent, GiveWandmaker, Mine, GiveSmith, OpenTokenDoor, EscapeVault, PickaxeStrike, ClaimMirror, Brew, EnergizeItem, ChooseTrinket, CancelAlchemy, ClaimGhostReward
 }
 
 public enum QuickItemKind

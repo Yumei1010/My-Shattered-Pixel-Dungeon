@@ -10,7 +10,7 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 public sealed partial class DungeonGameplaySystem
 {
-    private static bool IsSewerHunter(MobState mob) => mob.Kind is MobKind.Rat or MobKind.Snake
+    private static bool IsSewerHunter(MobState mob) => mob.IsGhostTarget || mob.Kind is MobKind.Rat or MobKind.Snake
         or MobKind.Gnoll or MobKind.Swarm or MobKind.Crab or MobKind.Slime or MobKind.Thief;
 
     private static bool CanEnter(FloorRuntimeState floor, HeroState hero, MobState mob, int cell)
@@ -21,7 +21,7 @@ public sealed partial class DungeonGameplaySystem
         return (flags & TerrainFlags.Passable) != 0 || mob.Flying && (flags & TerrainFlags.Avoid) != 0;
     }
 
-    // 运行时楼层没有完整的生成房间列表。以当前地形抽取，失败时下一拍再试。
+    // 巡游按当前地形抽取，失败时下一拍再试。
     private static int PatrolDestination(FloorRuntimeState floor, MobState mob, IRandomStream rng)
     {
         var flags = floor.GetCachedFlags();
@@ -32,6 +32,23 @@ public sealed partial class DungeonGameplaySystem
                 return cell;
         }
         return -1;
+    }
+
+    private int RetreatStep(FloorRuntimeState floor, HeroState hero, MobState mob)
+    {
+        var mask = BuildMobPassableMask(floor, hero.Cell, mob.Cell, mob.TargetCell);
+        var distance = _pathfinder.BuildDistanceMap(floor.Size, mob.TargetCell, mask);
+        int best = mob.Cell;
+        int w = floor.Size.Width;
+        ReadOnlySpan<int> offsets = [-w, -1, 1, w, -w-1, -w+1, w-1, w+1];
+        foreach (int offset in offsets)
+        {
+            int cell = mob.Cell + offset;
+            if (floor.Size.IsInteriorCell(cell) && distance[cell] != GridPathfinder.UnreachableDistance
+                && distance[cell] > distance[best] && CanEnter(floor, hero, mob, cell))
+                best = cell;
+        }
+        return best == mob.Cell ? -1 : best;
     }
 
     private float FleeWithLoot(FloorRuntimeState floor, HeroState hero, MobState mob,
@@ -60,19 +77,8 @@ public sealed partial class DungeonGameplaySystem
             return 1;
         }
 
-        var mask = BuildMobPassableMask(floor, hero.Cell, mob.Cell, mob.TargetCell);
-        var distance = _pathfinder.BuildDistanceMap(size, mob.TargetCell, mask);
-        int best = mob.Cell;
-        int w = size.Width;
-        ReadOnlySpan<int> offsets = [-w, -1, 1, w, -w-1, -w+1, w-1, w+1];
-        foreach (int offset in offsets)
-        {
-            int cell = mob.Cell + offset;
-            if (size.IsInteriorCell(cell) && distance[cell] != GridPathfinder.UnreachableDistance
-                && distance[cell] > distance[best] && CanEnter(floor, hero, mob, cell))
-                best = cell;
-        }
-        if (best != mob.Cell) return move(best);
+        int step = RetreatStep(floor, hero, mob);
+        if (step >= 0) return move(step);
         mob.AiState = seesHero ? MobAiState.Hunting : MobAiState.Wandering;
         return 1;
     }

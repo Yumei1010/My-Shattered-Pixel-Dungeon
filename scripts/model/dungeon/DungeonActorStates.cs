@@ -344,7 +344,7 @@ public sealed class MobState
         get;
         set
         {
-            if (Kind == MobKind.Sheep && value < field) return;
+            if (Kind is MobKind.Sheep or MobKind.SadGhost or MobKind.Sentry && value < field) return;
             if (value < field) BuffRules.RemoveBuff(Buffs, BuffKind.MagicalSleep);
             field = value;
         }
@@ -412,11 +412,16 @@ public sealed class MobState
         else AiState = MobAiState.Hunting;
     }
 
+    public int TricksterCombo { get; internal set; }
+    public int CrabSteps { get; internal set; }
+    public float SentryCharge { get; internal set; }
+    public bool IsGhostTarget => Kind is MobKind.FetidRat or MobKind.GnollTrickster or MobKind.GreatCrab;
     public int? DustAttacks { get; set; }
     // PotCell 为 -1 表示英雄持罐。被盗时仅 PotHolder 有值，失去目标时两者均为空。
     public int? PotCell { get; set; }
     public ActorId? PotHolder { get; internal set; }
     public WandSummon? Summon { get; internal set; }
+    public bool Immovable => StationarySummon || Kind == MobKind.Sentry;
     public bool StationarySummon => Kind is MobKind.Ward or MobKind.Lotus;
     public int TargetCell { get; set; } = -1;
     public bool SawHeroLastTurn { get; set; }
@@ -428,6 +433,23 @@ public sealed class MobState
     public bool IsPrismatic { get; internal set; }
     public bool IsHeroAlly => ElementalSpell != null || Kind is MobKind.MirrorImage or MobKind.GhostHero or MobKind.Ward or MobKind.EarthGuardian || BuffRules.HasBuff(Buffs, BuffKind.Enthralled) || BuffRules.HasBuff(Buffs, BuffKind.Corruption);
     public bool IsEnraged => Kind == MobKind.Goo && Hp * 2 <= MaxHp;
+
+    private static MobState CreateGhostTarget(ActorId id, MobKind kind, int cell)
+    {
+        var (name, hp, attack, defense, damage, dr, exp, cap) = kind switch
+        {
+            MobKind.FetidRat => ("腐臭老鼠", 20, 12, 5, 4, 1, 4, 5),
+            MobKind.GnollTrickster => ("豺狼诡术师", 20, 16, 5, 6, 2, 5, 8),
+            MobKind.GreatCrab => ("巨大螃蟹", 25, 12, 0, 7, 4, 6, 9),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
+        return new MobState
+        {
+            ActorId = id, Kind = kind, Cell = cell, NameZh = name, AiState = MobAiState.Wandering,
+            Hp = hp, MaxHp = hp, AttackSkill = attack, DefenseSkill = defense, DamageMin = 1,
+            DamageMax = damage, DrMax = dr, ExpReward = exp, MaxExpLevel = cap
+        };
+    }
 
     private static MobState CreateMimic(ActorId actorId, MobKind kind, int cell, int depth)
     {
@@ -503,6 +525,7 @@ public sealed class MobState
             ExpReward = 4,
             MaxExpLevel = 9
         },
+        MobKind.FetidRat or MobKind.GnollTrickster or MobKind.GreatCrab => CreateGhostTarget(actorId, kind, cell),
         MobKind.Sentry => new()
         {
             ActorId = actorId, Kind = kind, NameZh = "红色哨卫", Cell = cell,
@@ -832,7 +855,7 @@ public sealed record WandCountdown(int Cell, int Remaining, bool SpareAllies = f
 
 public sealed record KeyWall(TerrainType Original, int Turns);
 
-public sealed class FloorRuntimeState
+public sealed partial class FloorRuntimeState
 {
     internal IEnumerable<(string Id, int InstanceId, ArtifactState State)> EnumerateArtifacts()
     {

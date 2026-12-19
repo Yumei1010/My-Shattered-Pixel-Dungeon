@@ -14,8 +14,12 @@ public sealed record SubclassChoice(string Holder, string Id, string NameZh, Imm
 
 public enum AmuletStage { Unseen, Choosing, Staying, Ascending, Won }
 
+public sealed record GhostHunt(int Depth, int ActorId, int Score = 0, bool Processed = false);
+
 public sealed record QuestProgress
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public GhostHunt? Hunt { get; init; }
     public ulong Pages { get; init; }
     public string? Subclass { get; init; }
     public AmuletStage Amulet { get; init; }
@@ -31,6 +35,8 @@ public sealed record QuestProgress
 
     public bool Valid(string holder, int level) =>
         (holder == "duelist" ? WeaponCharge >= 0 && WeaponCharge <= WeaponCap(level) : WeaponCharge == 2) &&
+        (Hunt == null || Hunt.Depth is >= 2 and <= 4 && Hunt.ActorId > 0 && Hunt.Score % 50 == 0
+            && Hunt.Score <= (Hunt.Processed ? 1000 : 0)) &&
         Pages < (1UL << 53) && Enum.IsDefined(Amulet) && DustPower is >= 0 and <= 48 &&
         DustPenalty >= 0 && DustPenalty % 100 == 0 &&
         (SmithFavor == null || SmithFavor is >= 0 and <= 3000 && SmithFavor % 50 == 0) &&

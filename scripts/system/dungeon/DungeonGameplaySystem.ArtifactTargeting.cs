@@ -37,7 +37,7 @@ public sealed partial class DungeonGameplaySystem
         int landing;
         if (mob != null)
         {
-            if (mob.StationarySummon) return null;
+            if (mob.Immovable) return null;
             var ray = Ballistica.Cast(floor.Size, floor.Terrain, [], origin, target, BallisticaFlags.StopTarget);
             landing = -1;
             foreach (int cell in ray.SubPathToCollision()[1..])

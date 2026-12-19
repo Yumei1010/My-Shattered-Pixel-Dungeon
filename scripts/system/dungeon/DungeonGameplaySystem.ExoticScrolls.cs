@@ -66,7 +66,7 @@ public sealed partial class DungeonGameplaySystem
                 {
                     mob.AiState = MobAiState.Hunting;
                     if (!mob.IsBoss) BuffRules.RemoveBuff(mob.Buffs, BuffKind.Terror);
-                    BuffRules.ApplyDurationBuff(mob.Buffs, mob.IsBoss ? BuffKind.Terror : BuffKind.Dread, 20);
+                    BuffRules.ApplyDurationBuff(mob.Buffs, mob.IsBoss || mob.IsGhostTarget ? BuffKind.Terror : BuffKind.Dread, 20);
                 }
                 break;
             case ScrollChallenge:

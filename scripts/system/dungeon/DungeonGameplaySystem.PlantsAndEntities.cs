@@ -249,7 +249,7 @@ public sealed partial class DungeonGameplaySystem
                         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroTeleported, oldCell, dest, 0, "消逝传送!"));
                     }
                 }
-                else if (mobOnCell is { IsBoss: false, StationarySummon: false })
+                else if (mobOnCell is { IsBoss: false, Immovable: false })
                 {
                     var dest = FindRandomTeleportDestination(floor, hero.Cell, rng, cell);
                     if (dest >= 0)
@@ -290,6 +290,7 @@ public sealed partial class DungeonGameplaySystem
     private void FreezeAt(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         int cell, int n, IRandomStream rng, List<DungeonFeedbackEvent> feedback, bool root)
     {
+        if (floor.EternalFire.Contains(n)) floor.ExtinguishBarrier();
         floor.LiquidFire.Remove(n);
         var target = n == hero.Cell && hero.IsAlive ? hero.Buffs : FindAliveMobAt(floor, n)?.Buffs;
         if (target != null && !BuffRules.IsImmuneToElementalHazard(target, BuffKind.Frost))

@@ -51,7 +51,7 @@ public sealed partial class DungeonGameplaySystem
         var target = FindAliveMobAt(floor, cell);
         if (positive && target?.IsHeroAlly == true) target = null;
         bool canPlant = floor.Terrain[cell] is not (TerrainType.Alchemy or TerrainType.Chasm) && !floor.Traps.ContainsKey(cell);
-        bool canPolymorph = target is { IsBoss: false, IsPassiveNpc: false, Kind: not MobKind.RatKing };
+        bool canPolymorph = target is { IsGhostTarget: false, IsBoss: false, IsPassiveNpc: false, Kind: not MobKind.RatKing };
         var effect = CursedWandRules.Roll(rng, target != null, canPlant, canPolymorph,
             origin, !floor.IsBossFloor && floor.Depth < 5, positive);
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, cell, 1, "cursed_wand"));
@@ -76,7 +76,7 @@ public sealed partial class DungeonGameplaySystem
                 SeedGas(floor.Regrowth, cell, 30);
                 break;
             case CursedEffect.Teleport:
-                if (target != null && !target.StationarySummon && target.Kind != MobKind.Sheep && (positive || rng.NextInt(2) == 0))
+                if (target != null && !target.Immovable && target.Kind != MobKind.Sheep && (positive || rng.NextInt(2) == 0))
                 {
                     int dest = FindRandomTeleportDestination(floor, hero.Cell, rng);
                     if (dest >= 0)
@@ -152,7 +152,7 @@ public sealed partial class DungeonGameplaySystem
                 SpawnSheep(runId, dungeon, floor, hero, actors, simulation, cell, 2, 8, rng, feedback);
                 break;
             case CursedEffect.Levitate:
-                var airborne = (!positive || target?.Kind == MobKind.Piranha) && target is { Flying: false, StationarySummon: false, Kind: not MobKind.Sheep } ? target.Buffs : hero.Buffs;
+                var airborne = (!positive || target?.Kind == MobKind.Piranha) && target is { Flying: false, Immovable: false, Kind: not MobKind.Sheep } ? target.Buffs : hero.Buffs;
                 BuffRules.ApplyDurationBuff(airborne, BuffKind.Levitation, BuffRules.LevitationDuration);
                 break;
             case CursedEffect.Alarm:

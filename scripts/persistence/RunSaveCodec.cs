@@ -546,6 +546,7 @@ public static partial class RunSaveCodec
             }
 
             if (!floorDto.Drops.IsValid() || floorDto.SacrificeRemaining < 0 ||
+                floorDto.FireExtinguished && floorId is not { Branch: 0, Depth: <= 4 } ||
                 floorDto.SacrificeRemaining > 0 && (floorDto.Generation == null || floorId.Depth >= 5))
                 return FailValidation($"Invalid sewer reward data on {floorId}.");
             if (!seenFloors.Add(floorId))
@@ -625,7 +626,7 @@ public static partial class RunSaveCodec
                 Depth = floorId.Depth,
                 FloorSeed = floorDto.FloorSeed,
                 Generation = floorDto.Generation, Drops = floorDto.Drops,
-                SacrificeRemaining = floorDto.SacrificeRemaining,
+                SacrificeRemaining = floorDto.SacrificeRemaining, FireExtinguished = floorDto.FireExtinguished,
                 RespawnProgress = legacy.SpawnDepth == floorId.Depth ? legacy.SpawnProgress : floorDto.RespawnProgress,
                 Size = size,
                 Terrain = terrain,
@@ -743,6 +744,10 @@ public static partial class RunSaveCodec
                     || BuffRules.HasBuff(heroBuffs, BuffKind.PrismaticGuard)
                     || floorDto.Mobs.Count(m => m is { IsPrismatic: true }) > 1))
                     return FailValidation("Invalid prismatic guard identity.");
+                if (mobDto.TricksterCombo is < 0 or > 1000000 || mobDto.TricksterCombo != 0 && mobKind != MobKind.GnollTrickster ||
+                    mobDto.CrabSteps is < 0 or > 2 || mobDto.CrabSteps != 0 && mobKind != MobKind.GreatCrab ||
+                    !float.IsFinite(mobDto.SentryCharge) || mobDto.SentryCharge < 0 || mobDto.SentryCharge > 0 && mobKind != MobKind.Sentry)
+                    return FailValidation($"Invalid sewer action state on {mobId}.");
                 if (mobDto.ThiefArtifact && mobKind != MobKind.Thief ||
                     mobKind is MobKind.Sentry or MobKind.SadGhost && (!mobDto.IsPassiveNpc ||
                         mobDto.IsBoss || mobDto.IsHiddenMimic || mobDto.Flying != (mobKind == MobKind.SadGhost) ||
@@ -826,6 +831,9 @@ public static partial class RunSaveCodec
                 var mobRuntime = new MobState
                 {
                     ActorId = mobId,
+                    TricksterCombo = mobDto.TricksterCombo,
+                    CrabSteps = mobDto.CrabSteps,
+                    SentryCharge = mobDto.SentryCharge,
                     DustAttacks = mobDto.DustAttacks,
                     PotCell = mobDto.PotCell,
                     PotHolder = mobDto.PotHolderId is int holder ? new ActorId(holder) : null,
@@ -1111,12 +1119,29 @@ public static partial class RunSaveCodec
                     return FailValidation($"Invalid sacrifice on {saved.FloorId}.");
                 saved.SacrificePrize = prize;
             }
+            saved.BindRooms(layout, restoring: true);
+            if (saved.FireExtinguished && !saved.Rooms.Any(r => r.Spec.Style == SewerRoomStyle.MagicalFire))
+                return FailValidation($"Invalid fire barrier on {saved.FloorId}.");
+            var sentries = saved.Mobs.Values.Where(m => m.Kind == MobKind.Sentry).ToArray();
+            if (sentries.Length != layout.MobSpawns.Count(m => m.Kind == MobKind.Sentry))
+                return FailValidation($"Missing or duplicate sentry on {saved.FloorId}.");
+            foreach (var sentry in sentries)
+                if (!sentry.IsAlive || saved.SentryZone(sentry.Cell) is not { } zone ||
+                    sentry.SentryCharge > Math.Max(1, zone.Delay) ||
+                    !layout.MobSpawns.Any(m => m.Kind == MobKind.Sentry && m.Cell == sentry.Cell))
+                    return FailValidation($"Invalid sentry on {saved.FloorId}.");
+            if (!ValidGhostHunt(saved, layout, heroState))
+                return FailValidation($"Invalid sad ghost or quest target on {saved.FloorId}.");
             saved.WeakFloor = layout.WeakFloor;
             saved.PitRoom = layout.PitRoom;
             if (saved.Generation.Loot?.UsedArtifacts == null) saved.RestoreLootHistory(expected);
             prior = layout.Generation;
         }
 
+        if (heroState.Quests.Hunt is { } mission && mission.Depth > sewers.Length ||
+            floorsBuilder.Any(f => (f.FloorId.Branch != 0 || f.Depth > 5) &&
+                f.Mobs.Values.Any(m => m.IsGhostTarget || m.Kind is MobKind.SadGhost or MobKind.Sentry)))
+            return FailValidation("Invalid ghost quest floor.");
         if (currentFloorRuntime is null)
             return FailValidation($"CurrentFloor {currentFloorId} was not found in Floors list.");
         // 复活后物品可暂存在遗包，取回时满包则按既有规则落在遗包所在格。
@@ -1272,6 +1297,44 @@ public static partial class RunSaveCodec
             doc.SavedAtUtc));
     }
 
+    private static bool ValidGhostHunt(FloorRuntimeState floor, SewerFloorData layout, HeroState hero)
+    {
+        var ghosts = floor.Mobs.Values.Where(m => m.Kind == MobKind.SadGhost).ToArray();
+        var targets = floor.Mobs.Values.Where(m => m.IsGhostTarget).ToArray();
+        var mission = hero.Quests.Hunt;
+        var original = layout.MobSpawns.FirstOrDefault(m => m.Kind == MobKind.SadGhost);
+        if (original.Kind != MobKind.SadGhost)
+            return ghosts.Length == 0 && targets.Length == 0 && mission?.Depth != floor.Depth;
+
+        if (floor.Size != layout.Size) return false;
+        if (mission == null)
+        {
+            if (targets.Length != 0 || hero.GhostQuestCompleted) return false;
+        }
+        else
+        {
+            if (mission.Depth != floor.Depth || targets.Length != 1 || hero.GhostQuestCompleted && !mission.Processed)
+                return false;
+            var target = targets[0];
+            if (target.ActorId.Value != mission.ActorId || target.Kind != GhostPlacement.KindForDepth(floor.Depth)
+                || target.IsAlive == mission.Processed || target.IsPassiveNpc || target.IsHiddenMimic || target.IsBoss
+                || target.IsHeroAlly || target.LootItems.Count != 0 || target.NaturallyFlying)
+                return false;
+            if (hero.GhostQuestCompleted) return ghosts.Length == 0;
+        }
+
+        if (ghosts.Length != 1 || !ghosts[0].IsAlive) return false;
+        for (int i = 0; i < 2; i++)
+        {
+            var actual = ghosts[0].LootItems[i];
+            var prize = original.CarriedLoot[i];
+            if (actual.DefinitionId != prize.DefinitionId || actual.Level != prize.Level || actual.Quantity != 1 ||
+                actual.Cursed || actual.Identified || actual.Modifier != prize.Modifier || actual.Glyph != prize.Glyph)
+                return false;
+        }
+        return true;
+    }
+
     public static string ToMobKindId(MobKind kind) => kind switch
     {
         MobKind.Rat => "rat",
@@ -1282,6 +1345,9 @@ public static partial class RunSaveCodec
         MobKind.Slime => "slime",
         MobKind.Thief => "thief",
         MobKind.Sentry => "sentry",
+        MobKind.FetidRat => "fetid_rat",
+        MobKind.GnollTrickster => "gnoll_trickster",
+        MobKind.GreatCrab => "great_crab",
         MobKind.SadGhost => "sad_ghost",
         MobKind.Goo => "goo",
         MobKind.Piranha => "piranha",
@@ -1312,6 +1378,9 @@ public static partial class RunSaveCodec
             case "slime": kind = MobKind.Slime; return true;
             case "thief": kind = MobKind.Thief; return true;
             case "sentry": kind = MobKind.Sentry; return true;
+            case "fetid_rat": kind = MobKind.FetidRat; return true;
+            case "gnoll_trickster": kind = MobKind.GnollTrickster; return true;
+            case "great_crab": kind = MobKind.GreatCrab; return true;
             case "sad_ghost": kind = MobKind.SadGhost; return true;
             case "swarm": kind = MobKind.Swarm; return true;
             case "goo": kind = MobKind.Goo; return true;

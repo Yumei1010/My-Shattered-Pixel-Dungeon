@@ -256,6 +256,12 @@ public sealed record MobSaveDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Detected { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int TricksterCombo { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int CrabSteps { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float SentryCharge { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int? DustAttacks { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int? PotCell { get; init; }
@@ -397,6 +403,8 @@ public sealed record FloorSaveDto
     public Dictionary<int, KeyWall>? KeyWalls { get; init; }
     public int Depth { get; init; }
     public int Branch { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FireExtinguished { get; init; }
     public int SacrificeRemaining { get; init; }
     public world.generation.SewerDropCounts Drops { get; init; }
     public world.generation.SewerGenerationState? Generation { get; init; }

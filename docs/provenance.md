@@ -308,3 +308,10 @@ Shattered Pixel Dungeon 4.0.3，固定提交 `0fbf411d7e785c4cd99e2459d5361e2c53
 - [追击、搜索与防御](../scripts/system/dungeon/DungeonGameplaySystem.cs)和[巡游逃跑](../scripts/system/dungeon/DungeonGameplaySystem.SewerAi.cs)对照 actors/mobs/Mob 的 Sleeping、Wandering、Hunting、Fleeing、rollToDropLoot，GnollExile、Swarm、Albino、CausticSlime、Thief、Bandit 及 actors/hero/Hero.search。再生沿用 [MobSpawner 轮换](../scripts/world/generation/SewerFloorGenerator.Placement.cs)与[初生映射](../scripts/world/generation/SewerFloorGenerator.Population.cs)。
 - [偷取资格和拆堆](../scripts/model/dungeon/SewerTheft.cs)依据 actors/hero/Belongings.randomUnequipped、Thief.steal 和 items 下各类型 unique 声明。使用项目物品实例、背包与调度模型。[交付记录](execution/submissions/P4-01.md)列出巡游选格、再生抽样和战斗覆盖边界。
 - R1 隔草受击依据 Mob.defenseProc、aggro、act 与 GnollExile.Passive.act；被盗蜂蜜罐依据 Thief.steal、rollToDropLoot、items/Honeypot.shatter、ShatteredPot.pickupPot/dropPot 和 actors/mobs/Bee.chooseEnemy、setPotInfo。见[破罐和持有者移交](../scripts/system/dungeon/DungeonGameplaySystem.Utilities.cs)与[存档校验](../scripts/persistence/RunSaveCodec.cs)。
+
+## P4-02 任务与特殊房交互
+
+Shattered Pixel Dungeon 4.0.3，固定提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。未引入新素材。
+
+- [幽灵接取与奖励](../scripts/system/dungeon/DungeonGameplaySystem.SadGhost.cs)、[取格](../scripts/world/generation/GhostPlacement.cs)和[任务状态](../scripts/world/items/QuestProgress.cs)对照 actors/mobs/npcs/Ghost、windows/WndSadGhost、levels/RegularLevel.randomRespawnCell。行为、计分和掉落对照 actors/mobs/{FetidRat,GnollTrickster,GreatCrab} 与 actors/Char.Property.MINIBOSS。
+- [房间状态](../scripts/model/dungeon/FloorRuntimeState.Rooms.cs)、[哨卫](../scripts/system/dungeon/DungeonGameplaySystem.Sentry.cs)及[火线与喷口](../scripts/system/dungeon/DungeonGameplaySystem.Gas.cs)对照 levels/rooms/special/{SentryRoom.Sentry,MagicalFireRoom.EternalFire,ToxicGasRoom.ToxicGasSeed}。复用项目既有场效果、伤害结算和楼层重放。

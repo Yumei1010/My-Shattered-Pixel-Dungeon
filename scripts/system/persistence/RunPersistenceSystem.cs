@@ -323,6 +323,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 Wandmaker = f.Wandmaker, Smith = f.Smith, Vault = f.Vault,
                 KeysReplaced = f.KeysReplaced,
                 KeyWalls = f.KeyWalls.Count > 0 ? new(f.KeyWalls) : null,
+                FireExtinguished = f.FireExtinguished,
                 Generation = f.Generation, Drops = f.Drops, SacrificeRemaining = f.SacrificeRemaining,
                 RespawnProgress = f.RespawnProgress,
                 Width = f.Size.Width,
@@ -377,6 +378,9 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                     .Select(m => new MobSaveDto
                     {
                         ActorId = m.ActorId.Value,
+                        TricksterCombo = m.TricksterCombo,
+                        CrabSteps = m.CrabSteps,
+                        SentryCharge = m.SentryCharge,
                         DustAttacks = m.DustAttacks,
                         PotCell = m.PotCell,
                         PotHolderId = m.PotHolder?.Value,

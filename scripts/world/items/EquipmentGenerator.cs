@@ -105,6 +105,12 @@ public sealed class EquipmentGenerator
         throw new InvalidOperationException("Empty equipment pool.");
     }
 
+    internal static ItemInstance TricksterDrop(int id, IRandomStream rng)
+    {
+        var pool = Missiles[Choose(TierWeights[0], rng)];
+        return ItemInstance.Create(id, pool[rng.NextInt(pool.Length)], (ItemInstance.MissileSetSize + 1) / 2, 0, true, false);
+    }
+
     public EquipmentRoll Roll(ItemCategory category, int floorSet, IRandomStream rng, bool useDefaults = false)
     {
         var tier = Choose(TierWeights[Math.Clamp(floorSet, 0, TierWeights.Length - 1)], rng);

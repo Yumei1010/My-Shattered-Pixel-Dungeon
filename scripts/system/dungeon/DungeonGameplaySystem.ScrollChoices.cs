@@ -119,7 +119,7 @@ public sealed partial class DungeonGameplaySystem
     {
         foreach (var mob in floor.Mobs.Values.Where(m => IsEnemy(m) && floor.Visibility.IsVisible(m.Cell)))
         {
-            if (mob != target || mob.IsBoss)
+            if (mob != target || mob.IsBoss || mob.IsGhostTarget)
             {
                 BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Charm, 10, hero.ActorId.Value);
                 continue;

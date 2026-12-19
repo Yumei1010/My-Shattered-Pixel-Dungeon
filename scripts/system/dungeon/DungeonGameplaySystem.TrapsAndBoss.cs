@@ -120,7 +120,7 @@ public sealed partial class DungeonGameplaySystem
                 break;
             case TrapKind.Teleportation or TrapKind.Gateway:
                 if (hero.Cell == cell) TryTeleportHeroOnCurrentFloor(runId, dungeon, floor, hero, rng, feedback);
-                else if (floor.Mobs.Values.FirstOrDefault(m => m.IsAlive && m.Cell == cell && !m.StationarySummon) is { } subject)
+                else if (floor.Mobs.Values.FirstOrDefault(m => m.IsAlive && m.Cell == cell && !m.Immovable) is { } subject)
                 {
                     int dest = FindRandomTeleportDestination(floor, hero.Cell, rng, cell);
                     if (dest >= 0) subject.Cell = dest;

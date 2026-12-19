@@ -117,7 +117,7 @@ public sealed partial class DungeonGameplaySystem
 
     private void DisplaceWithDart(FloorRuntimeState floor, HeroState hero, MobState mob)
     {
-        if (mob.StationarySummon) return;
+        if (mob.Immovable) return;
         var flags = floor.GetCachedFlags();
         var passable = new bool[floor.Size.Length];
         for (int i = 0; i < passable.Length; i++)

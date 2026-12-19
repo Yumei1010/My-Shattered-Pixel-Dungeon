@@ -61,7 +61,7 @@ public sealed partial class DungeonGameplaySystem
         var cells = StoneArea(floor, pit.Cell, 5).ToHashSet();
         foreach (var mob in floor.Mobs.Values.ToArray())
         {
-            if (!mob.IsAlive || pit.SpareAllies && mob.IsHeroAlly || !cells.Contains(mob.Cell) || mob.Flying || mob.StationarySummon ||
+            if (!mob.IsAlive || pit.SpareAllies && mob.IsHeroAlly || !cells.Contains(mob.Cell) || mob.Flying || mob.Immovable ||
                 mob.Kind is MobKind.Sheep or MobKind.RatKing) continue;
             mob.Hp = 0;
             HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
@@ -100,7 +100,7 @@ public sealed partial class DungeonGameplaySystem
         int dx = direction % 3 - 1, dy = direction / 3 - 1;
         int delta = dx + dy * floor.Size.Width;
         int Order(int cell) => cell % floor.Size.Width * dx + cell / floor.Size.Width * dy;
-        var movers = floor.Mobs.Values.Where(m => m.IsAlive && !m.StationarySummon && m.Kind is not (MobKind.Sheep or MobKind.RatKing))
+        var movers = floor.Mobs.Values.Where(m => m.IsAlive && !m.Immovable && m.Kind is not (MobKind.Sheep or MobKind.RatKing))
             .Select(m => (m.Cell, Mob: (MobState?)m)).Append((Cell: hero.Cell, Mob: (MobState?)null))
             .Where(pair => !spareAllies || pair.Mob is { IsHeroAlly: false })
             .OrderByDescending(pair => Order(pair.Cell)).ToArray();

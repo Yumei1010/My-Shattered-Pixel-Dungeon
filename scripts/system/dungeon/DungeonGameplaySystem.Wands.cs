@@ -304,6 +304,7 @@ public sealed partial class DungeonGameplaySystem
         var hitCell = bolt.CollisionPos;
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, 0, ItemDefinitionId.WandFrost));
         FreezeGroundItems(runId, dungeon, floor, hero, hitCell, rng, feedback);
+        if (floor.EternalFire.Contains(hitCell)) floor.ExtinguishBarrier();
         floor.LiquidFire.Remove(hitCell);
 
         var mob = FindAliveMobAt(floor, hitCell);
@@ -565,7 +566,12 @@ public sealed partial class DungeonGameplaySystem
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, MobState mob,
         ActorModel actors, SimulationModel simulation, int dmg, string wandNameZh, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
-        if (mob.Kind is MobKind.Sheep or MobKind.Lotus) return;
+        if (mob.Kind is MobKind.Sheep or MobKind.Lotus or MobKind.SadGhost or MobKind.Sentry) return;
+        if (CrabBlocks(hero, mob, HeroInvisible(hero)))
+        {
+            dungeon.AppendLog(runId, "巨大螃蟹挡住了法杖的攻击。");
+            return;
+        }
         if (mob.Kind == MobKind.RatKing)
         {
             dungeon.AppendLog(runId, "鼠王敏捷地躲开了魔法攻击，毫发无损！");

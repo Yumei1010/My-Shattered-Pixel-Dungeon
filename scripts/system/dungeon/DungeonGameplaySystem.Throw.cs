@@ -361,7 +361,7 @@ public sealed partial class DungeonGameplaySystem
         var def = thrown.Definition;
         if (targetMob.IsHiddenMimic)
             RevealHiddenMimic(runId, dungeon, floor, hero, targetMob, feedback);
-        if (targetMob.Kind is MobKind.Sheep or MobKind.Lotus) return false;
+        if (targetMob.Kind is MobKind.Sheep or MobKind.Lotus or MobKind.SadGhost or MobKind.Sentry) return false;
         if (targetMob.Kind == MobKind.Statue && targetMob.IsPassiveNpc)
         {
             targetMob.IsPassiveNpc = false;
@@ -378,6 +378,8 @@ public sealed partial class DungeonGameplaySystem
         var isSurprise = canSurprise && (wasInvisible || targetMob.AiState == MobAiState.Sleeping || !targetMob.SawHeroLastTurn);
         var effectiveMobDef = MobDefense(hero, targetMob,
             EquipmentRules.ComputeMissileEncumbrance(def, thrown.EffectiveLevel(hero.Level), hero.EffectiveStrength) == 0);
+
+        if (CrabBlocks(hero, targetMob, wasInvisible || isSurprise)) effectiveMobDef = CombatRules.InfiniteSkill;
 
         int OnMissileHit(int damage)
         {

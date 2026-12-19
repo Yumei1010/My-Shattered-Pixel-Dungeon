@@ -102,7 +102,7 @@ public static class TrapCatalog
         [TrapKind.Gateway] = new(TrapKind.Gateway, "gateway", "扭曲陷阱", "扭曲陷阱", TrapColor.Teal, TrapShape.Crosshair, true, true),
         [TrapKind.Gripping] = new(TrapKind.Gripping, "gripping", "捕兽陷阱", "捕兽陷阱", TrapColor.Grey, TrapShape.Dots, true, true),
         [TrapKind.Rockfall] = new(TrapKind.Rockfall, "rockfall", "落石陷阱", "落石陷阱", TrapColor.Grey, TrapShape.Diamond, true, false),
-        [TrapKind.ToxicVent] = new(TrapKind.ToxicVent, "toxic_vent", "毒气喷口", "已经停止喷出毒气的地板喷口。", TrapColor.Grey, TrapShape.Diamond, true, false),
+        [TrapKind.ToxicVent] = new(TrapKind.ToxicVent, "toxic_vent", "毒气喷口", "持续向房间释放毒气的地板喷口。", TrapColor.Grey, TrapShape.Diamond, true, false),
         [TrapKind.Explosive] = new(TrapKind.Explosive, "explosive", "爆炸陷阱", "爆炸陷阱", TrapColor.Orange, TrapShape.Diamond, true, false),
         [TrapKind.Alarm] = new(
             TrapKind.Alarm, "alarm", "警报陷阱", "发出刺耳警报，惊醒并吸引全层怪物向陷阱位置集结！",

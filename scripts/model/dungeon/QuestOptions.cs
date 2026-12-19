@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
@@ -13,6 +14,15 @@ internal static class QuestOptions
         var bag = hero.Belongings;
         var options = ImmutableArray.CreateBuilder<QuestOption>();
         bool Adjacent(int c) => floor.Size.ChebyshevDistance(hero.Cell, c) == 1;
+        if (!hero.GhostQuestCompleted && hero.Quests.Hunt is { Processed: true } hunt && hunt.Depth == floor.Depth &&
+            floor.FloorId.Branch == 0 && floor.Mobs.Values.FirstOrDefault(m => m.Kind == MobKind.SadGhost
+                && m.IsAlive && Adjacent(m.Cell)) is { } ghost)
+        {
+            foreach (var prize in ghost.LootItems)
+                options.Add(new("Ghost" + prize.ItemId, prize.Definition.NameZh,
+                    new(HeroIntentKind.ClaimGhostReward, TargetCell: ghost.Cell, TargetActor: ghost.ActorId,
+                        TargetItemId: prize.ItemId)));
+        }
         foreach (var item in bag.EnumerateAllOwned())
         {
             int id = item.ItemId;

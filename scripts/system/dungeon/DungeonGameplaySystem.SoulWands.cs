@@ -31,7 +31,7 @@ public sealed partial class DungeonGameplaySystem
             }
             return;
         }
-        if (mob.Kind is MobKind.RatKing or MobKind.Sheep or MobKind.Lotus) return;
+        if (mob.Kind is MobKind.RatKing or MobKind.Sheep or MobKind.Lotus or MobKind.SadGhost or MobKind.Sentry) return;
         if (id == ItemDefinitionId.WandCorruption)
         {
             Corrupt(runId, dungeon, floor, hero, mob, level, rng, feedback);
@@ -99,7 +99,7 @@ public sealed partial class DungeonGameplaySystem
             if (!major && Weaken(MinorDebuffs) || Weaken(MajorDebuffs)) return;
         }
         if (converted) return;
-        if (mob.IsBoss)
+        if (mob.IsBoss || mob.IsGhostTarget)
         {
             BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Doom, 1);
             return;

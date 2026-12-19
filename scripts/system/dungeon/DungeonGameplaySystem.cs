@@ -416,6 +416,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     return (false, 0, false, RunReasonCodes.InvalidTarget, "镐击需要装备镐子、充能和相邻的可见敌人。");
                 return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng,
                     intent.TargetCell, feedback, pickaxeStrike: true);
+            case HeroIntentKind.ClaimGhostReward:
+                return ClaimGhostReward(runId, dungeon, floor, hero, actors, intent);
             case HeroIntentKind.ClaimMirror:
                 if (floor.Vault is not { Mirror: int mirror } || mirror != intent.TargetCell || hero.Deposit == null ||
                     hero.Quests.MirrorUsed || !floor.Size.AreAdjacent(hero.Cell, mirror) ||
@@ -734,7 +736,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
             if (targetMob.Kind == MobKind.SadGhost)
             {
-                dungeon.AppendLog(runId, "悲伤幽灵在出口附近徘徊。");
+                if (!floor.Size.AreAdjacent(hero.Cell, targetCell))
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
+                TalkToGhost(runId, dungeon, floor, hero, actors, simulation, rng);
                 return (true, 0f, false, null, null);
             }
             if (targetMob.Kind == MobKind.RatKing)
@@ -959,7 +963,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
     private static DefenseRoll MobDefenseRoll(HeroState hero, MobState mob, float defense) =>
         new(defense, mob.DrMax, CombatMultiplier(mob.Buffs) * EvasionFactor(hero),
-            WeaponDr: mob.Variant == MobVariant.GnollExile ? 1 : null,
+            WeaponDr: mob.Kind == MobKind.FetidRat ? 2 : mob.Variant == MobVariant.GnollExile ? 1 : null,
             FlatReduction: mob.Variant == MobVariant.HermitCrab ? 2 : 0);
 
     private static float EvasionFactor(HeroState hero) => 1 + .125f * hero.Belongings.Rank(ItemDefinitionId.FerretTuft);
@@ -993,6 +997,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var effectiveMobDef = MobDefense(hero, mob,
             EquipmentRules.ComputeWeaponEncumbrance(weaponDef, weaponLvl, hero.EffectiveStrength) == 0);
 
+        if (CrabBlocks(hero, mob, wasInvisible || isSurprise)) effectiveMobDef = CombatRules.InfiniteSkill;
         int bonus = 0;
         if (pickaxeStrike)
         {
@@ -1061,6 +1066,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     private static int DefendMob(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, MobState mob,
         ActorModel actors, float now, int raw, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
+        if (mob.Kind == MobKind.FetidRat) SeedGas(floor.StenchGas, mob.Cell, 20);
         if (mob.Kind == MobKind.Swarm && mob.Hp - raw >= 2)
             TrySplitSwarm(runId, dungeon, floor, mob, actors, now, raw, rng, feedback);
         if (mob.AiState == MobAiState.Fleeing && mob.Kind == MobKind.Thief)
@@ -1148,6 +1154,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             !actors.RemoveActor(runId, mob.ActorId)) return;
         mob.ExileAlerted = false;
         mob.PotHolder = null;
+        if (mob.IsGhostTarget && hero.Quests.Hunt is { Processed: false } hunt &&
+            hunt.Depth == floor.Depth && hunt.ActorId == mob.ActorId.Value)
+        {
+            hero.Quests = hero.Quests with { Hunt = hunt with { Processed = true, Score = hunt.Score + 1000 } };
+            dungeon.AppendLog(runId, "悲伤幽灵呼唤你回去领取奖励。");
+        }
         bool wasAlly = mob.IsHeroAlly;
         if (!wasAlly && floor.SacrificeRemaining > 0 && floor.SacrificePrize is { } prize &&
             floor.Size.ChebyshevDistance(prize.Cell, mob.Cell) <= 1)
@@ -1242,6 +1254,13 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
 
         if (mob.Theft == 2 && mob.Variant is not (MobVariant.GnollExile or MobVariant.HermitCrab or MobVariant.CausticSlime)) return;
+        if (mob.IsGhostTarget)
+        {
+            if (eligible && mob.Kind == MobKind.GreatCrab) DropMeat(MeatSource.GreatCrab);
+            if (eligible && mob.Kind == MobKind.GnollTrickster)
+                PlaceLooseItem(floor, EquipmentGenerator.TricksterDrop(dungeon.AllocateItemId(runId), rng), mob.Cell);
+            return;
+        }
         if (mob.Kind == MobKind.Piranha)
         {
             DropMeat(mob.Variant == MobVariant.PhantomPiranha ? MeatSource.PhantomPiranha : MeatSource.Piranha);
@@ -1857,6 +1876,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (next <= entry.Time)
                 throw new InvalidOperationException("Hero action did not advance simulation time.");
             actors.UpdateTime(runId, hero.ActorId, next);
+            foreach (var sentry in floor.Mobs.Values)
+                if (sentry.Kind == MobKind.Sentry && sentry.IsAlive)
+                    ChargeSentry(runId, dungeon, floor, hero, sentry, cost, Sees, rng, feedback);
             dungeon.IncrementTurn(runId);
         }
 
@@ -1866,6 +1888,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         while (true)
         {
+            if (!hero.IsAlive)
+            {
+                simulation.MarkTerminated(runId, SimulationPhase.Stopped);
+                return;
+            }
             var outcome = _scheduler.Pump(runId, simulation, actors,
                 entry =>
                 {
@@ -2341,18 +2368,22 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     var rnext = floor.Size.PointToCell(rpt.X + rdx, rpt.Y + rdy);
                     var rTerrain = floor.Terrain[rnext];
                     if (rnext != hero.Cell
+                        && (mob.Kind != MobKind.SadGhost || rnext != floor.ExitCell &&
+                            !floor.Heaps.ContainsKey(rnext) && !floor.Items.Any(i => i.Cell == rnext)
+                            && floor.GetCachedOpenSpace()[rnext])
                         && FindAliveMobAt(floor, rnext) is null
                         && rTerrain is not (TerrainType.Door or TerrainType.OpenDoor or TerrainType.SecretDoor)
                         && (TerrainRules.GetBaseFlags(rTerrain) & TerrainFlags.Passable) != 0)
                     {
                         FaceTowards(floor.Size, mob, rnext);
                         mob.Cell = rnext;
-                        TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, rnext, rng, feedback);
+                        if (!mob.Flying)
+                            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, rnext, rng, feedback);
                         dungeon.TouchMutation(runId);
                     }
                 }
             }
-            return 1.0f;
+            return mob.Kind == MobKind.SadGhost ? 2f : 1f;
         }
 
         // 原版 Piranha.act：离水或浮空立即暴毙并掉落神秘生肉。
@@ -2382,7 +2413,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             dungeon.TouchMutation(runId);
         }
 
-        if (BuffRules.HasBuff(mob.Buffs, BuffKind.Dread) && !floor.Visibility.IsVisible(mob.Cell)
+        if (!mob.IsGhostTarget && BuffRules.HasBuff(mob.Buffs, BuffKind.Dread) && !floor.Visibility.IsVisible(mob.Cell)
             && floor.Size.ChebyshevDistance(hero.Cell, mob.Cell) >= 6)
         {
             actors.RemoveActor(runId, mob.ActorId);
@@ -2492,7 +2523,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             {
                 mob.SawHeroLastTurn = canSeeHero;
                 mob.AiState = canSeeHero ? MobAiState.Hunting : MobAiState.Wandering;
-                mob.TargetCell = canSeeHero ? hero.Cell : PatrolDestination(floor, mob, rng);
+                mob.TargetCell = canSeeHero ? hero.Cell : HuntDestination(floor, hero, mob, rng);
                 if (mob.IsBoss) EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
             }
             return 1f;
@@ -2570,6 +2601,19 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     dungeon.TouchMutation(runId);
                 }
             }
+            else if (mob.Kind == MobKind.GnollTrickster && canSeeHero)
+            {
+                if (canEngage && distToHero > 1 && Ballistica.Cast(floor.Size, floor.Terrain,
+                    BuildOccupiedMobMask(floor), mob.Cell, hero.Cell, BallisticaFlags.Projectile).CollisionPos == hero.Cell)
+                {
+                    FaceTowards(floor.Size, mob, hero.Cell);
+                    Attack(slam: false);
+                    return 1f;
+                }
+                mob.TricksterCombo = 0;
+                int retreat = RetreatStep(floor, hero, mob);
+                return retreat < 0 ? 1 : Move(retreat);
+            }
             else if (canEngage && (IsAdjacent(floor.Size, mob.Cell, hero.Cell)
                 || mob.Variant == MobVariant.GnollExile && distToHero == 2 && CanReach(floor, mob.Cell, hero.Cell, 2)))
             {
@@ -2578,11 +2622,17 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 return mob.Kind == MobKind.Thief ? .5f : 1f;
             }
 
+            if (mob.Kind == MobKind.GreatCrab && ++mob.CrabSteps == 3)
+            {
+                mob.CrabSteps = 0;
+                return moveTime;
+            }
+            mob.TricksterCombo = 0;
             if (StepTowardsTarget() is int next) return Move(next);
             if (!canSeeHero)
             {
                 mob.AiState = MobAiState.Wandering;
-                mob.TargetCell = sewer ? PatrolDestination(floor, mob, rng) : -1;
+                mob.TargetCell = sewer ? HuntDestination(floor, hero, mob, rng) : -1;
             }
             return 1f;
         }
@@ -2590,7 +2640,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (mob.AiState is MobAiState.Wandering or MobAiState.Passive)
         {
             if (StepTowardsTarget() is int next) return Move(next);
-            if (sewer) mob.TargetCell = PatrolDestination(floor, mob, rng);
+            if (sewer) mob.TargetCell = HuntDestination(floor, hero, mob, rng);
             else if (mob.TargetCell >= 0) mob.TargetCell = -1;
             else if (rng.NextInt(2) == 0)
             {
@@ -2724,6 +2774,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Frost);
 
         WarriorRules.Identify(hero, hero.EquippedArmor, true);
+        QuestAttack(floor, hero, mob, rng);
         if (mob.Variant == MobVariant.Albino && finalDamage > 0 && rng.NextInt(2) == 0)
             BuffRules.SetBleeding(hero.Buffs, rng.NormalFloat(2, 3));
         if (mob.Variant == MobVariant.CausticSlime && rng.NextInt(2) == 0)
@@ -2816,7 +2867,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         MobState mob, ActorModel actors, SimulationModel simulation, int power, IRandomStream rng,
         List<DungeonFeedbackEvent> feedback, int toward, bool collisionDamage, bool closeDoor)
     {
-        if (mob.StationarySummon || mob.Kind is MobKind.Sheep or MobKind.RatKing || BuffRules.HasBuff(mob.Buffs, BuffKind.Roots)) return;
+        if (mob.Immovable || mob.Kind is MobKind.Sheep or MobKind.RatKing || BuffRules.HasBuff(mob.Buffs, BuffKind.Roots)) return;
         int origin = mob.Cell;
         var (landing, distance, collision) = Knockback(floor, hero, origin, toward, mob.IsBoss ? (power + 1) / 2 : power);
         if (distance <= 0) return;
@@ -3035,6 +3086,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             IsBossFloor = data.IsBossFloor
         };
 
+        state.BindRooms(data, restoring: false);
         if (!data.Traps.IsDefaultOrEmpty)
         {
             foreach (var trapSpec in data.Traps)

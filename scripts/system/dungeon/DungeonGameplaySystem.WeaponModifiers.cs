@@ -103,7 +103,7 @@ public sealed partial class DungeonGameplaySystem
             case Mod.Blooming:
                 GrowGrass(floor, hero, target.Cell, (int)hit.Power, rng);
                 break;
-            case Mod.Displacing when !floor.IsLocked && !target.StationarySummon:
+            case Mod.Displacing when !floor.IsLocked && !target.Immovable:
                 int dest = FindRandomTeleportDestination(floor, hero.Cell, rng);
                 if (dest >= 0)
                 {
@@ -162,7 +162,7 @@ public sealed partial class DungeonGameplaySystem
         {
             if (hit.Effect == Mod.Lucky)
                 DropLuckyLoot(runId, dungeon, floor, hero, target.Cell, hit.Power, rng);
-            if (hit.Effect == Mod.Corrupting && !target.IsBoss && !target.IsPassiveNpc)
+            if (hit.Effect == Mod.Corrupting && !target.IsBoss && !target.IsGhostTarget && !target.IsPassiveNpc)
                 SpawnCorrupted(runId, dungeon, floor, target, actors, simulation.Now, hit.Power, feedback);
         }
         return applied;

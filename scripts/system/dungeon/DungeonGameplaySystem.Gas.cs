@@ -87,6 +87,9 @@ public sealed partial class DungeonGameplaySystem
             TickBrewFields(runId, dungeon, floor, hero, actors, rng, feedback);
             if (!hero.IsAlive) return;
         }
+        foreach (int vent in floor.GasVents)
+            if (floor.Terrain[vent] == TerrainType.InactiveTrap && floor.ToxicGas.GetValueOrDefault(vent) <= 108)
+                SeedGas(floor.ToxicGas, vent, 12);
         if (floor.ToxicGas.Count != 0)
         {
             TickToxicGas(runId, dungeon, floor, hero, actors, rng, feedback);
@@ -99,6 +102,14 @@ public sealed partial class DungeonGameplaySystem
         if (floor.Regrowth.Count != 0) TickRegrowth(floor, hero);
         if (floor.SmokeScreen.Count != 0) SpreadGas(floor, floor.SmokeScreen);
         if (floor.StormCloud.Count != 0) Flood(floor, hero);
+        if (floor.EternalFire.Count != 0)
+        {
+            if (floor.EternalFire.Any(c => floor.Terrain[c] == TerrainType.Water ||
+                floor.Freezing.Keys.Any(n => floor.Size.ChebyshevDistance(c, n) <= 1)))
+                floor.ExtinguishBarrier();
+            else
+                foreach (int cell in floor.EternalFire) floor.LiquidFire[cell] = 4;
+        }
         if (floor.LiquidFire.Count + floor.Freezing.Count > 0)
             TickHeatAndCold(runId, dungeon, floor, hero, actors, rng, feedback);
         if (floor.CorrosiveGas.Count != 0)
@@ -116,6 +127,7 @@ public sealed partial class DungeonGameplaySystem
             foreach (var mob in floor.Mobs.Values)
             {
                 if (!mob.IsAlive || mob.Kind is MobKind.RatKing or MobKind.Piranha
+                    || mob.Kind == MobKind.FetidRat && gas == floor.StenchGas
                     || !gas.ContainsKey(mob.Cell) || BuffRules.HasBuff(mob.Buffs, BuffKind.BlobImmunity)) continue;
                 BuffRules.ApplyDurationBuff(mob.Buffs, kind, duration, strength);
             }

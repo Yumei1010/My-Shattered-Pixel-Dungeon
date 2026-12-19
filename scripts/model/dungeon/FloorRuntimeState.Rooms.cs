@@ -1,0 +1,66 @@
+// GPL-3.0-or-later. SPD 4.0.3 (0fbf411d), MagicalFireRoom, ToxicGasRoom, SentryRoom.
+// Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
+using System.Collections.Immutable;
+using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.traps;
+
+namespace MyShatteredPixelDungeon.scripts.model.dungeon;
+
+public sealed partial class FloorRuntimeState
+{
+    internal ImmutableArray<PaintedRoom> Rooms { get; private set; } = [];
+    internal HashSet<int> EternalFire { get; } = [];
+    internal bool FireExtinguished { get; set; }
+    internal int[] GasVents { get; private set; } = [];
+
+    // 静态房间和火线来自初生布局。读档只恢复已改变的状态，不能用当前地形重新推断火线。
+    internal void BindRooms(SewerFloorData layout, bool restoring)
+    {
+        if (layout.Size != Size || layout.Trace == null) return;
+        Rooms = layout.Trace.Rooms;
+        GasVents = layout.Traps.IsDefault ? [] : layout.Traps.Where(t => t.Kind == TrapKind.ToxicVent).Select(t => t.Cell).ToArray();
+        foreach (var painted in Rooms)
+        {
+            var r = painted.Bounds;
+            bool toxic = painted.Spec.Style == SewerRoomStyle.ToxicGas;
+            if (!toxic && (painted.Spec.Style != SewerRoomStyle.MagicalFire || FireExtinguished)) continue;
+            for (int y = r.InnerTop; y <= r.InnerBottom; y++)
+            for (int x = r.InnerLeft; x <= r.InnerRight; x++)
+            {
+                int cell = Size.PointToCell(x, y);
+                if (toxic)
+                {
+                    if (!restoring) ToxicGas[cell] = 30;
+                    continue;
+                }
+                if (layout.Terrain[cell] != TerrainType.EmptySp) continue;
+                bool Front(int dx, int dy) => r.ContainsInterior(x + dx, y + dy) &&
+                    layout.Terrain[cell + dx + dy * Size.Width] != TerrainType.EmptySp;
+                if (!Front(0, 1) && !Front(0, -1) && !Front(1, 0) && !Front(-1, 0)) continue;
+                EternalFire.Add(cell);
+                LiquidFire.TryAdd(cell, 4);
+            }
+        }
+    }
+
+    internal void ExtinguishBarrier()
+    {
+        foreach (int cell in EternalFire) LiquidFire.Remove(cell);
+        EternalFire.Clear();
+        FireExtinguished = true;
+    }
+
+    internal (DungeonRoom Room, float Delay)? SentryZone(int cell)
+    {
+        var point = Size.CellToPoint(cell);
+        foreach (var painted in Rooms)
+        {
+            var room = painted.Bounds;
+            if (painted.Spec.Style != SewerRoomStyle.Sentry || !room.ContainsInterior(point.X, point.Y)) continue;
+            int length = point.X == room.InnerLeft || point.X == room.InnerRight ? room.Width : room.Height;
+            return (room, 2 * (length - 5) / 3f + .1f);
+        }
+        return null;
+    }
+}
