@@ -41,4 +41,4 @@
 | python tools/verify/fast_003/replay.py artifacts/fast003/bin artifacts/fast003/route.trx artifacts/fast003/a --only fall cold death straight ghost return | 0，a.log、a/ 下逐局输入、快照、原始档和日志，七进程退出 0 | A、B |
 | dotnet test tests/managed -c Release --no-restore --logger 'trx;LogFileName=full-Release.trx' --results-directory artifacts/fast003 | 0，2,823 项通过，full-Release.trx | A、B |
 
-用户授权 Codex 单人验收。首轮回放在工具完善期间执行，最终结论由指定提交重新导出、重新生成业务对照和复跑的结果决定。无第二位独立复核者。
+用户授权 Codex 单人验收。首轮回放在工具完善期间执行。[R1 复验报告](../../acceptance/reports/FAST-003.md)记录指定提交重新导出、重新生成业务对照和复跑的结论。无第二位独立复核者。

@@ -2,6 +2,14 @@
 
 ## 当前交接
 
+2026-12-19 · dev · [FAST-003 战士一区流程](../acceptance/reports/FAST-003.md) R1 Accepted，P4 已通过 5/5。用户授权 Codex 单人验收，无独立第二验收人。基线 8f0c6e6，领取 7c7f1ed，托管对照 eed99df，正式包回放与复验 cdab1da，[交付记录](submissions/FAST-003.md) cb523e7，标题问题登记 346e99a。仅 V 和文档，无产品改动，未推送。
+
+Windows x64 Release 六条路线，七进程退出 0。连续和跨进程续玩均抵达第五层出口。共 1,374 次输入，[40 份存档](../acceptance/reports/FAST-003-states.tsv)与正式命令对照一致。Debug 3,327 项、Release 2,823 项通过。[复跑说明](../../tools/verify/fast_003/README.md)，本机正式包和证据在 artifacts/fast003-r1。
+
+[P5-01](../work-packages/phases/p5.md#p5-01) 直接前置已满足，保持 Planned。领取前核对基线、U 和 A/B。用户指定标题新闻的两个开发按钮交该包处理，幽灵回谈的实际选奖 UI 仍待后续接入。
+
+### 前次交接 · FAST-003 交付
+
 2026-12-19 · dev · [FAST-003 战士一区正式构建回放](submissions/FAST-003.md) Submitted。Codex 基于 8f0c6e6 领取 V，7c7f1ed 登记，eed99df 业务对照，cdab1da Windows 复跑。无产品改动，未推送。
 
 六条路线初跑 1,374 次输入，40 份存档与业务摘要一致。两局到同一出口，另含自然浮空坠落、任务、往返和死亡重开。下一步按用户授权单人验收 cdab1da，复查最终导出预设和全套输入。
