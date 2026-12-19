@@ -47,6 +47,78 @@ public sealed class RunPersistenceTests : IDisposable
     }
 
     [Fact]
+    public async Task P401_R1_AbandonQueuesDeletionBehindFloorAutosave()
+    {
+        var writing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var store = new AtomicFileRunSaveStore(_tempDir, async (path, payload, token) =>
+        {
+            writing.SetResult();
+            await resume.Task.WaitAsync(token);
+            await File.WriteAllTextAsync(path, payload, token);
+        });
+        var host = RunTestArchitecture.CreateWithProductionModule(store);
+        await host.InitializeAsync();
+        try
+        {
+            var ctx = host.Context;
+            var events = new List<string>();
+            ctx.RegisterEvent<RunSaveCompletedEvent>(e => events.Add($"save:{e.ErrorCode}"));
+            ctx.RegisterEvent<SaveSlotSummaryReadyEvent>(e => events.Add($"delete:{e.ErrorCode}"));
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 11));
+            var run = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(run, RequestId.NewId());
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+
+            var save = ctx.SendCommandAsync(new SaveActiveRunCommand(Request()));
+            await writing.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            var delete = ctx.SendCommandAsync(new DeleteSaveSlotCommand(RequestId.NewId()));
+            var end = ctx.SendCommandAsync(new EndRunCommand(Request(), "abandoned_from_menu"));
+            resume.SetResult();
+            await save;
+            await delete;
+            await end;
+
+            Assert.Equal(new[] { "save:None", "delete:NotFound" }, events);
+            Assert.Equal(RunLifecycle.Ended, ctx.GetModel<RunModel>()!.Lifecycle);
+            Assert.Empty(Directory.EnumerateFiles(_tempDir));
+        }
+        finally
+        {
+            resume.TrySetResult();
+            await host.DestroyAsync();
+        }
+    }
+
+    [Fact]
+    public async Task P401_R1_TitleCanDeleteWithoutAnActiveRunAndReportsFailure()
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        var host = RunTestArchitecture.CreateWithProductionModule(store);
+        await host.InitializeAsync();
+        try
+        {
+            var ctx = host.Context;
+            var events = new List<SaveSlotSummaryReadyEvent>();
+            ctx.RegisterEvent<SaveSlotSummaryReadyEvent>(events.Add);
+            await File.WriteAllTextAsync(store.GetPrimaryPath("slot_1"), "saved run");
+            Directory.CreateDirectory(store.GetBackupPath("slot_1"));
+            await ctx.SendCommandAsync(new DeleteSaveSlotCommand(RequestId.NewId()));
+            Assert.Equal(SaveErrorCode.IoFailure, Assert.Single(events).ErrorCode);
+            Assert.True(File.Exists(store.GetPrimaryPath("slot_1")));
+            Directory.Delete(store.GetBackupPath("slot_1"));
+            await ctx.SendCommandAsync(new DeleteSaveSlotCommand(RequestId.NewId()));
+            Assert.Equal(2, events.Count);
+            Assert.Equal(SaveErrorCode.NotFound, events[1].ErrorCode);
+            Assert.Empty(Directory.EnumerateFiles(_tempDir));
+        }
+        finally
+        {
+            await host.DestroyAsync();
+        }
+    }
+
+    [Fact]
     public async Task DeleteSlot_ReportsBackupFailureAndPreservesPrimary()
     {
         var store = new AtomicFileRunSaveStore(_tempDir);

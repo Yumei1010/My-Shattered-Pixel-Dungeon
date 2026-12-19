@@ -15,8 +15,10 @@ namespace MyShatteredPixelDungeon.Tests.dungeon;
 
 public sealed class SewerExplorationTests(ITestOutputHelper output)
 {
-    [Fact]
-    public async Task P401_A_DesktopSeedThroughFirstVictory()
+    [Theory]
+    [InlineData(20260401, 1037)]
+    [InlineData(11, 486)]
+    public async Task P401_DesktopSeedThroughCombatAndResume(long seed, int startCell)
     {
         string dir = Path.Combine(Path.GetTempPath(), $"sewer_explore_{Guid.NewGuid():N}");
         var store = new AtomicFileRunSaveStore(dir);
@@ -37,13 +39,13 @@ public sealed class SewerExplorationTests(ITestOutputHelper output)
         try
         {
             await host.InitializeAsync();
-            await host.Context.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 20260401));
+            await host.Context.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: seed));
             await host.Context.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
             int start = State().Hero!.Cell;
             Assert.Equal(20, State().Hero!.Hp);
             await Act(HeroIntent.Wait());
             await Act(HeroIntent.Search());
-            Assert.Equal(1037, start);
+            Assert.Equal(startCell, start);
             await Act(HeroIntent.Step(1, 0));
             await Act(HeroIntent.Use(QuickItemKind.Waterskin));
             Assert.Equal(3, State().TurnCount);
@@ -53,9 +55,34 @@ public sealed class SewerExplorationTests(ITestOutputHelper output)
             host = RunTestArchitecture.CreateWithProductionModule(store);
             await host.InitializeAsync();
             await host.Context.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId()));
-            Assert.Equal(1038, State().Hero!.Cell);
+            Assert.Equal(startCell + 1, State().Hero!.Cell);
             Assert.Equal(3, State().TurnCount);
             await Act(HeroIntent.Wait());
+
+            if (seed == 11)
+            {
+                var path = Path.Combine(AppContext.BaseDirectory, "fixtures", "sewer_return.tsv");
+                foreach (string line in File.ReadLines(path).Skip(1))
+                {
+                    string[] row = line.Split('\t');
+                    int[] values = row.Skip(1).Select(int.Parse).ToArray();
+                    var state = State();
+                    var hero = state.Hero!;
+                    await Act(row[0] switch
+                    {
+                        "E" => hero.Cell == state.CurrentFloor.ExitCell ? HeroIntent.Descend() : HeroIntent.Ascend(),
+                        "F" => HeroIntent.Search(),
+                        _ => HeroIntent.Step((row[0][0] - '1') % 3 - 1, 1 - (row[0][0] - '1') / 3)
+                    });
+                    Assert.Equal(values, new[] { state.CurrentDepth, state.TurnCount, hero.Cell, hero.Hp,
+                        (int)hero.Hunger.Level, hero.Exp, hero.Level });
+                }
+                Assert.Equal(3, State().CurrentDepth);
+                Assert.Equal(105, State().TurnCount);
+                Assert.True(State().TryGetFloor(4, out _));
+                Assert.Equal(2, State().CaptureFloors().SelectMany(f => f.Mobs.Values).Count(m => !m.IsAlive));
+                return;
+            }
 
             // 固定桌面冒烟续局后的输入，最后靠近可见的老鼠并近战。
             int[] targets = [874, 874, 874, 874, 874, 967, 967, 967, 967, 967, 967, 866, 866, 866, 866];

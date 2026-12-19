@@ -129,7 +129,10 @@ func _run() -> void:
 		_fail("Resumed run failed to advance turn after loading from save.")
 		return
 
-	if "--sewer-encounter" in OS.get_cmdline_user_args():
+	if "--sewer-return" in OS.get_cmdline_user_args():
+		if not await _verify_sewer_return(resumed_dungeon):
+			return
+	elif "--sewer-encounter" in OS.get_cmdline_user_args():
 		if not await _verify_sewer_encounter(resumed_dungeon):
 			return
 
@@ -141,6 +144,9 @@ func _run() -> void:
 	if returned_title == null:
 		return
 	await _wait_frames(10)
+	if not DirAccess.get_files_at(smoke_save_dir).is_empty():
+		_fail("Abandoned run left save files on disk.")
+		return
 	if returned_title.get("HasCachedSave") == true:
 		_fail("Abandoned run should have cleared save slot on TitlePage.")
 		return
@@ -252,12 +258,13 @@ func _verify_hero_select_and_start(page: Node) -> bool:
 	if seed_edit == null:
 		_fail("Custom seed modal missing CustomSeedEdit.")
 		return false
-	seed_edit.text = "20260401"
+	var smoke_seed := "11" if "--sewer-return" in OS.get_cmdline_user_args() else "20260401"
+	seed_edit.text = smoke_seed
 	_find_button(opt_modal, "ApplySeedButton").emit_signal("pressed")
 	await _wait_frames(2)
 
 	var seed_hint := page.find_child("SeedHintLabel", true, false) as Label
-	if seed_hint == null or not seed_hint.text.contains("20260401"):
+	if seed_hint == null or not seed_hint.text.contains(smoke_seed):
 		_fail("SeedHintLabel did not update after applying custom seed.")
 		return false
 
@@ -579,6 +586,38 @@ func _clear_directory(abs_dir: String) -> void:
 	dir.list_dir_end()
 
 
+func _verify_sewer_return(page: Node) -> bool:
+	var keys := {"1":KEY_KP_1, "2":KEY_S, "3":KEY_KP_3, "4":KEY_A, "6":KEY_D,
+		"7":KEY_KP_7, "8":KEY_W, "9":KEY_KP_9, "F":KEY_F, "E":KEY_E}
+	var rows := FileAccess.get_file_as_string("res://tests/godot/sewer_return.tsv").split("\n", false)
+	if rows.size() != 105 or page.get("LiveHeroCell") != 487 or page.get("LiveTurnCount") != 4:
+		_fail("P4-01 invalid route or resume checkpoint")
+		return false
+	for i in range(1, rows.size()):
+		var row := rows[i].strip_edges().split("\t")
+		await _sewer_key(keys[row[0]])
+		for frame in 300:
+			await process_frame
+			if page.get("LiveDepth") == int(row[1]) and page.get("LiveTurnCount") == int(row[2]):
+				break
+		var actual := [page.get("LiveDepth"), page.get("LiveTurnCount"), page.get("LiveHeroCell"), page.get("LiveHeroHungerLevel")]
+		if actual != [int(row[1]), int(row[2]), int(row[3]), int(row[5])]:
+			_fail("P4-01 row %d expected %s, got %s" % [i, row, actual])
+			return false
+		print("P4-01 row=%d key=%s state=%s" % [i, row[0], actual])
+	print("P4-01 SEWER RETURN PASS")
+	return true
+
+
+func _sewer_key(keycode: int) -> void:
+	await _wait_frames(3)
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = keycode
+		event.pressed = pressed
+		root.push_input(event)
+
+
 # P4-01 同 SewerExplorationTests，从战士续局后的第 4 回合开始。
 func _verify_sewer_encounter(page: Node) -> bool:
 	var keys := [KEY_W, KEY_W, KEY_W, KEY_W, KEY_KP_9, KEY_KP_1, KEY_A, KEY_A,
@@ -588,12 +627,7 @@ func _verify_sewer_encounter(page: Node) -> bool:
 		_fail("P4-01 unexpected resume checkpoint")
 		return false
 	for i in keys.size():
-		await _wait_frames(3)
-		for pressed in [true, false]:
-			var event := InputEventKey.new()
-			event.keycode = keys[i]
-			event.pressed = pressed
-			root.push_input(event)
+		await _sewer_key(keys[i])
 		if not await _wait_for_turn_at_least(page, i + 5, 300):
 			_fail("P4-01 input stalled at step %d" % i)
 			return false
