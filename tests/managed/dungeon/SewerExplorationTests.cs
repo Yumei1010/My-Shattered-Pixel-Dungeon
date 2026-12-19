@@ -16,6 +16,70 @@ namespace MyShatteredPixelDungeon.Tests.dungeon;
 public sealed class SewerExplorationTests(ITestOutputHelper output)
 {
     [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task P402_WarriorGhostRoute(bool resume, int choice)
+    {
+        string dir = Path.Combine(Path.GetTempPath(), $"sewer_ghost_{Guid.NewGuid():N}");
+        var store = new AtomicFileRunSaveStore(dir);
+        var host = RunTestArchitecture.CreateWithProductionModule(store);
+        RunRequestContext Request() => RunRequestContext.Create(
+            host.Context.GetModel<RunModel>()!.CurrentRunId!.Value, RequestId.NewId());
+        DungeonModel State() => host.Context.GetModel<DungeonModel>()!;
+        async Task Reload()
+        {
+            await host.Context.SendCommandAsync(new SaveActiveRunCommand(Request()));
+            await host.DestroyAsync();
+            host = RunTestArchitecture.CreateWithProductionModule(store);
+            await host.InitializeAsync();
+            await host.Context.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId()));
+        }
+        try
+        {
+            await host.InitializeAsync();
+            await host.Context.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 51));
+            await host.Context.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+            Assert.Equal(20, State().Hero!.Hp);
+            string path = Path.Combine(AppContext.BaseDirectory, "fixtures", "sewer_ghost.tsv");
+            int step = 0;
+            foreach (string line in File.ReadLines(path).Skip(1))
+            {
+                step++;
+                var row = line.Split('\t');
+                int key = row[0][0] - '1';
+                var intent = row[0] == "E" ? HeroIntent.Descend() : HeroIntent.Step(key % 3 - 1, 1 - key / 3);
+                await host.Context.SendCommandAsync(new SubmitHeroIntentCommand(Request(), intent));
+                if (resume && step is 67 or 85 or 98) await Reload();
+                var state = State();
+                var hero = state.Hero!;
+                int stage = hero.Quests.Hunt == null ? 0 : hero.Quests.Hunt.Processed ? 2 : 1;
+                float[] actual = [state.CurrentDepth, state.TurnCount, hero.Cell, hero.Hp, hero.Hunger.Level, stage];
+                output.WriteLine($"step={step} input={row[0]} state={string.Join(',', actual)}");
+                Assert.Equal(row.Skip(1).Select(v => (float)int.Parse(v)), actual);
+            }
+            Assert.Equal(98, step);
+            Assert.Equal(950, State().Hero!.Quests.Hunt!.Score);
+            var offers = State().BuildViewSnapshot().QuestOptions;
+            Assert.Equal(2, offers.Length);
+            var claim = offers[choice].Intent;
+            Assert.Equal(HeroIntentKind.ClaimGhostReward, claim.Kind);
+            await host.Context.SendCommandAsync(new SubmitHeroIntentCommand(Request(), claim));
+            await Reload();
+            await host.Context.SendCommandAsync(new SubmitHeroIntentCommand(Request(), offers[1 - choice].Intent));
+            var result = State().Hero!;
+            Assert.True(result.GhostQuestCompleted);
+            Assert.True(result.Belongings.FindInBackpack(claim.TargetItemId)!.Identified);
+            Assert.Null(result.Belongings.FindInBackpack(offers[1 - choice].Intent.TargetItemId));
+            Assert.Equal(99, State().TurnCount);
+        }
+        finally
+        {
+            await host.DestroyAsync();
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+    }
+
+    [Theory]
     [InlineData(20260401, 1037)]
     [InlineData(11, 486)]
     public async Task P401_DesktopSeedThroughCombatAndResume(long seed, int startCell)

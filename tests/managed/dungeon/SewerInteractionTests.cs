@@ -1,0 +1,523 @@
+using System.Text.Json.Nodes;
+using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.model.actor;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
+using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.Tests.items;
+using Xunit;
+using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
+
+namespace MyShatteredPixelDungeon.Tests.dungeon;
+
+public sealed class SewerInteractionTests : EquipmentCommandFixture
+{
+    private long _seed;
+    protected override long RunSeed => _seed;
+
+    private async Task Enter(int seed, int depth)
+    {
+        _seed = seed;
+        await StartHero("warrior");
+        for (int i = 1; i < depth; i++)
+        {
+            Hero.Cell = Floor.ExitCell;
+            await Act(HeroIntent.Descend());
+            Assert.Equal(i + 1, Floor.Depth);
+        }
+    }
+
+    private int Beside(int cell)
+    {
+        return Enumerable.Range(0, Floor.Size.Length).First(c => Floor.Size.AreAdjacent(c, cell) &&
+            Floor.GetCachedFlags()[c].HasFlag(TerrainFlags.Passable) &&
+            !Floor.Mobs.Values.Any(m => m.IsAlive && m.Cell == c));
+    }
+
+    private MobState Ghost => Floor.Mobs.Values.Single(m => m.Kind == MobKind.SadGhost);
+    private MobState Quarry => Floor.Mobs.Values.Single(m => m.IsGhostTarget);
+
+    private async Task Talk()
+    {
+        Hero.Cell = Beside(Ghost.Cell);
+        float time = Time;
+        await Act(HeroIntent.MoveTo(Ghost.Cell));
+        Assert.Equal(time, Time);
+    }
+
+    private async Task<JsonNode> Saved()
+    {
+        var file = new AtomicFileRunSaveStore(_dir).GetPrimaryPath(SaveFormatConstants.DefaultSlotId);
+        return JsonNode.Parse(await File.ReadAllTextAsync(file))!;
+    }
+
+    [Theory]
+    [InlineData(3, 2, MobKind.FetidRat, 0, false)]
+    [InlineData(0, 3, MobKind.GnollTrickster, 1, false)]
+    [InlineData(1, 4, MobKind.GreatCrab, 0, true)]
+    public async Task P402_HuntReturnPreviewAndClaim(int seed, int depth, MobKind kind, int choice, bool full)
+    {
+        await Enter(seed, depth);
+        var prizes = Ghost.LootItems.Select(i => i.ItemId).ToArray();
+        await Resume();
+        Floor.Visibility.ApplyCurrentFov(Enumerable.Repeat(true, Floor.Size.Length).ToArray());
+        await Talk();
+        Assert.Null(Hero.Quests.Hunt);
+        Floor.Visibility.ApplyCurrentFov(new bool[Floor.Size.Length]);
+        await Talk();
+        Assert.Equal(kind, Quarry.Kind);
+        var id = Quarry.ActorId;
+        Assert.Equal(new GhostHunt(depth, id.Value), Hero.Quests.Hunt);
+        await Talk();
+        Assert.Equal(id, Quarry.ActorId);
+        var early = new HeroIntent(HeroIntentKind.ClaimGhostReward, TargetCell: Ghost.Cell,
+            TargetActor: Ghost.ActorId, TargetItemId: prizes[choice]);
+        await Act(early);
+        Assert.False(Hero.GhostQuestCompleted);
+        Hero.Cell = Floor.EntranceCell;
+        await Act(HeroIntent.Ascend());
+        Assert.Equal(depth - 1, Floor.Depth);
+        await Resume();
+        var doc = await Saved();
+        doc["dungeon"]!["hero"]!["quests"]!["hunt"]!["processed"] = true;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).Success);
+        Hero.Cell = Floor.ExitCell;
+        await Act(HeroIntent.Descend());
+        Assert.Equal(id, Quarry.ActorId);
+        Assert.Equal(prizes, Ghost.LootItems.Select(i => i.ItemId));
+        Hero.Cell = Beside(Quarry.Cell);
+        Quarry.Hp = 1;
+        Quarry.DrMax = 0;
+        Quarry.AiState = MobAiState.Sleeping;
+        var cell = Quarry.Cell;
+        await Act(HeroIntent.MoveTo(cell));
+        Assert.False(Quarry.IsAlive);
+        Assert.Equal(new GhostHunt(depth, id.Value, 1000, true), Hero.Quests.Hunt);
+        if (kind == MobKind.GreatCrab) Assert.Contains(Floor.Items, i => i.DefinitionId == MysteryMeat && i.Quantity == 2);
+        if (kind == MobKind.GnollTrickster) Assert.Contains(Floor.Items, i => i.Cell == cell && i.Level == 0 &&
+            !i.Cursed && ItemCatalog.Get(i.DefinitionId).Category == ItemCategory.MissileWeapon);
+        if (kind == MobKind.FetidRat) Assert.NotEmpty(Floor.StenchGas);
+        await Resume();
+        for (int i = 0; i < 10 && BuffRules.IsParalyzed(Hero.Buffs); i++) await Act(HeroIntent.Wait());
+        Assert.False(BuffRules.IsParalyzed(Hero.Buffs));
+        await Talk();
+        var options = Dungeon.BuildViewSnapshot().QuestOptions;
+        Assert.Equal(prizes, options.Select(o => o.Intent.TargetItemId));
+        await Talk();
+        Assert.Equal(options.ToArray(), Dungeon.BuildViewSnapshot().QuestOptions.ToArray());
+        await Resume();
+        var intent = options[choice].Intent;
+        await Act(intent with { TargetItemId = int.MaxValue });
+        Assert.False(Hero.GhostQuestCompleted);
+        if (full)
+            for (int i = 0; i < HeroBelongingsState.BackpackCapacity && !Bag.IsBackpackFull; i++) Give(ArmorLeather);
+        float time = Time;
+        await Act(intent);
+        Assert.Equal(time + (full ? 0 : 1), Time);
+        Assert.True(Hero.GhostQuestCompleted);
+        Assert.DoesNotContain(Floor.Mobs.Values, m => m.Kind == MobKind.SadGhost);
+        await Resume();
+        await Act(options[1 - choice].Intent);
+        Assert.True(Hero.GhostQuestCompleted);
+        Assert.Equal(time + (full ? 0 : 1), Time);
+        if (full) Assert.Contains(Floor.Items, i => i.ItemId == prizes[choice] && i.Cell == intent.TargetCell && i.Identified);
+        else Assert.True(Bag.FindInBackpack(prizes[choice])!.Identified);
+        Assert.Null(Bag.FindInBackpack(prizes[1 - choice]));
+        Assert.DoesNotContain(Floor.Items, i => i.ItemId == prizes[1 - choice]);
+    }
+
+    private IEnumerable<int> Cells(SewerRoomStyle style)
+    {
+        SewerGenerationState? prior = null;
+        for (int depth = 1; depth < Floor.Depth; depth++)
+            prior = SewerFloorGenerator.GenerateNext(_seed, depth, prior).Generation;
+        var r = SewerFloorGenerator.GenerateNext(_seed, Floor.Depth, prior).Trace!.Rooms.Single(room => room.Spec.Style == style).Bounds;
+        for (int y = r.InnerTop; y <= r.InnerBottom; y++)
+        for (int x = r.InnerLeft; x <= r.InnerRight; x++)
+            yield return Floor.Size.PointToCell(x, y);
+    }
+
+    private async Task StepOn(int cell)
+    {
+        Hero.Cell = Beside(cell);
+        await Act(HeroIntent.MoveTo(cell));
+    }
+
+    private async Task Pick(string id)
+    {
+        var item = Floor.Items.First(i => i.DefinitionId == id);
+        Hero.Cell = item.Cell;
+        await Act(HeroIntent.MoveTo(item.Cell));
+        Assert.DoesNotContain(item, Floor.Items);
+    }
+
+    [Fact]
+    public async Task P402_FrostClearsEntireBarrierOnce()
+    {
+        await Enter(0, 2);
+        await Pick(PotionFrost);
+        int[] cells = Cells(SewerRoomStyle.MagicalFire).Where(Floor.LiquidFire.ContainsKey).ToArray();
+        Assert.True(cells.Length >= 3);
+        await Resume();
+        Assert.All(cells, c => Assert.True(Floor.LiquidFire.ContainsKey(c)));
+        int cell = cells[0];
+        Hero.Cell = Beside(cell);
+        await Act(HeroIntent.Throw(Bag.FindFirstInBackpackByDefinition(PotionFrost)!.ItemId, cell));
+        Assert.DoesNotContain(cells, Floor.LiquidFire.ContainsKey);
+        await Resume();
+        await Act(HeroIntent.Wait());
+        Assert.DoesNotContain(cells, Floor.LiquidFire.ContainsKey);
+    }
+
+    [Fact]
+    public async Task P402_VentsRefillAfterDispersal()
+    {
+        await Enter(2, 2);
+        Assert.NotEmpty(Floor.ToxicGas);
+        await Pick(PotionPurity);
+        int cell = Floor.Traps.Values.First(t => t.Kind == scripts.world.traps.TrapKind.ToxicVent).Cell;
+        Hero.Cell = Beside(cell);
+        await Act(HeroIntent.Throw(Bag.FindFirstInBackpackByDefinition(PotionPurity)!.ItemId, cell));
+        Assert.InRange(Floor.ToxicGas.GetValueOrDefault(cell), 1, 12);
+        await Resume();
+        await Act(HeroIntent.Wait());
+        Assert.True(Floor.ToxicGas.ContainsKey(cell));
+    }
+
+    [Theory]
+    [InlineData(2, 1, SewerRoomStyle.MagicWell)]
+    [InlineData(3, 4, SewerRoomStyle.SecretWell)]
+    public async Task P402_WellSpentOnce(int seed, int depth, SewerRoomStyle style)
+    {
+        await Enter(seed, depth);
+        int well = Cells(style).Single(Floor.Wells.ContainsKey);
+        await StepOn(well);
+        Assert.Equal(TerrainType.EmptyWell, Floor.Terrain[well]);
+        await Resume();
+        Assert.False(Floor.Wells.ContainsKey(well));
+        await StepOn(well);
+        Assert.Equal(TerrainType.EmptyWell, Floor.Terrain[well]);
+    }
+
+    [Theory]
+    [InlineData(0, 4, SewerRoomStyle.Laboratory)]
+    [InlineData(5, 2, SewerRoomStyle.SecretLaboratory)]
+    public async Task P402_LabEnergyAndRecipe(int seed, int depth, SewerRoomStyle style)
+    {
+        await Enter(seed, depth);
+        var cells = Cells(style).ToHashSet();
+        int pot = cells.Single(c => Floor.Terrain[c] == TerrainType.Alchemy);
+        var crystal = Floor.Items.First(i => cells.Contains(i.Cell) && i.DefinitionId == EnergyCrystal);
+        await StepOn(crystal.Cell);
+        Assert.True(Hero.AlchemyEnergy >= crystal.Quantity);
+        var scroll = Floor.Items.First(i => i.DefinitionId == ScrollUpgrade);
+        await Pick(scroll.DefinitionId);
+        Hero.Cell = Beside(pot);
+        var item = Bag.FindFirstInBackpackByDefinition(ScrollUpgrade)!;
+        var recipe = HeroIntent.Brew(0, "scroll_to_stone", item.ItemId, pot: pot);
+        await Act(recipe with { TargetCell = -1 });
+        Assert.Equal(0, Hero.Alchemy.Sequence);
+        await Act(recipe);
+        Assert.Equal(1, Hero.Alchemy.Sequence);
+        Assert.NotNull(Bag.FindFirstInBackpackByDefinition(StoneOfEnchantment));
+        await Resume();
+        await Act(recipe);
+        Assert.Equal(1, Hero.Alchemy.Sequence);
+    }
+
+    [Theory]
+    [InlineData(1, 4, SewerRoomStyle.CrystalVault)]
+    [InlineData(8, 1, SewerRoomStyle.CrystalChoice)]
+    [InlineData(1, 1, SewerRoomStyle.CrystalPath)]
+    public async Task P402_CrystalChoiceConsumesExactlyOneKey(int seed, int depth, SewerRoomStyle style)
+    {
+        await Enter(seed, depth);
+        bool vault = style == SewerRoomStyle.CrystalVault;
+        bool Locked(int c) => vault ? Floor.Heaps.GetValueOrDefault(c)?.Kind == GroundHeapKind.CrystalChest
+            : Floor.Terrain[c] == TerrainType.CrystalDoor;
+        var locks = Cells(style).Where(Locked).ToArray();
+        Assert.NotEmpty(locks);
+        await StepOn(locks[0]);
+        Assert.True(Locked(locks[0]));
+        await Pick(CrystalKey);
+        int keys = Hero.KeyRing.GetCount(depth, KeyKind.Crystal);
+        Assert.True(keys > 0);
+        await StepOn(locks[0]);
+        Assert.False(Locked(locks[0]));
+        Assert.Equal(keys - 1, Hero.KeyRing.GetCount(depth, KeyKind.Crystal));
+        await Resume();
+        Assert.False(Locked(locks[0]));
+        Assert.All(locks.Skip(1), c => Assert.True(Locked(c)));
+    }
+
+    [Fact]
+    public async Task P402_SentryChargesResumesAndResets()
+    {
+        await Enter(7, 3);
+        await Pick(PotionHaste);
+        var sentry = Floor.Mobs.Values.Single(m => m.Kind == MobKind.Sentry);
+        var cells = Cells(SewerRoomStyle.Sentry).ToArray();
+        Hero.Cell = cells.First(c => Floor.Terrain[c] == TerrainType.EmptySp && Floor.Size.AreAdjacent(c, sentry.Cell));
+        await Act(HeroIntent.Wait());
+        float charge = sentry.SentryCharge;
+        Assert.True(charge > 0);
+        await Resume();
+        sentry = Floor.Mobs[sentry.ActorId];
+        Assert.Equal(charge, sentry.SentryCharge);
+        await Act(HeroIntent.Wait());
+        Assert.True(sentry.SentryCharge < charge);
+        int hp = Hero.Hp;
+        for (int n = 0; n < 5 && hp == Hero.Hp; n++) await Act(HeroIntent.Wait());
+        Assert.True(Hero.Hp < hp);
+        Hero.Cell = cells.First(c => Floor.Terrain[c] == TerrainType.Empty);
+        await Act(HeroIntent.UseItem(Bag.FindFirstInBackpackByDefinition(PotionHaste)!.ItemId));
+        Assert.Equal(0, sentry.SentryCharge);
+        Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Haste));
+        Hero.Cell = cells.First(c => Floor.Terrain[c] == TerrainType.EmptySp && Floor.Size.AreAdjacent(c, sentry.Cell));
+        await Act(HeroIntent.Step(0, 0));
+        Assert.True(sentry.SentryCharge > 0);
+    }
+
+    [Theory]
+    [InlineData(0, 1, SewerRoomStyle.Runestone)]
+    [InlineData(1, 3, SewerRoomStyle.Library)]
+    [InlineData(1, 3, SewerRoomStyle.SecretHoard)]
+    [InlineData(2, 3, SewerRoomStyle.SecretHoneypot)]
+    [InlineData(3, 2, SewerRoomStyle.Treasury)]
+    [InlineData(3, 2, SewerRoomStyle.SecretRunestone)]
+    [InlineData(6, 2, SewerRoomStyle.SecretArtillery)]
+    [InlineData(6, 4, SewerRoomStyle.SecretLarder)]
+    [InlineData(7, 1, SewerRoomStyle.Armory)]
+    [InlineData(7, 4, SewerRoomStyle.SecretLibrary)]
+    [InlineData(0, 4, SewerRoomStyle.Storage)]
+    public async Task P402_RoomLootLeavesFloorOnce(int seed, int depth, SewerRoomStyle style)
+    {
+        await Enter(seed, depth);
+        var cells = Cells(style).ToHashSet();
+        if (style is SewerRoomStyle.Storage or SewerRoomStyle.SecretRunestone)
+        {
+            await Pick(PotionLiquidFlame);
+            int wall = style == SewerRoomStyle.Storage ? Array.IndexOf(Floor.Terrain, TerrainType.Barricade)
+                : cells.First(c => Floor.Terrain[c] == TerrainType.Bookshelf);
+            Hero.Cell = Beside(wall);
+            await Act(HeroIntent.Throw(Bag.FindFirstInBackpackByDefinition(PotionLiquidFlame)!.ItemId, wall));
+            Assert.DoesNotContain(Floor.Terrain[wall], new[] { TerrainType.Barricade, TerrainType.Bookshelf });
+        }
+        if (style == SewerRoomStyle.SecretHoneypot)
+            Assert.Contains(Floor.Mobs.Values, m => m.Kind == MobKind.Bee && cells.Contains(m.Cell));
+        var item = Floor.Items.FirstOrDefault(i => cells.Contains(i.Cell) &&
+            (style != SewerRoomStyle.SecretHoneypot || i.DefinitionId == Honeypot));
+        if (item == null)
+        {
+            Assert.Equal(SewerRoomStyle.Treasury, style);
+            int chest = cells.First(Floor.Heaps.ContainsKey);
+            await StepOn(chest);
+            Assert.False(Floor.Heaps.ContainsKey(chest));
+            return;
+        }
+        int before = Hero.Gold;
+        await StepOn(item.Cell);
+        Assert.DoesNotContain(item, Floor.Items);
+        if (item.DefinitionId == Gold) Assert.True(Hero.Gold > before);
+        else if (item.DefinitionId == DoubleBomb) Assert.Equal(2, Bag.CountByDefinition(Bomb));
+        else Assert.True(Bag.CountByDefinition(item.DefinitionId) >= item.Quantity);
+        await Resume();
+        Assert.DoesNotContain(Floor.Items, i => i.ItemId == item.ItemId);
+    }
+
+    [Theory]
+    [InlineData(0, 1, SewerRoomStyle.Pool, PotionInvisibility)]
+    [InlineData(0, 2, SewerRoomStyle.Crypt, null)]
+    [InlineData(0, 3, SewerRoomStyle.Traps, PotionLevitation)]
+    [InlineData(2, 4, SewerRoomStyle.SecretSummoning, null)]
+    [InlineData(7, 3, SewerRoomStyle.SecretMaze, null)]
+    public async Task P402_OpenGeneratedHeap(int seed, int depth, SewerRoomStyle style, string? aid)
+    {
+        await Enter(seed, depth);
+        var cells = Cells(style).ToHashSet();
+        if (aid != null)
+        {
+            await Pick(aid);
+            await Act(HeroIntent.UseItem(Bag.FindFirstInBackpackByDefinition(aid)!.ItemId));
+            Assert.True(BuffRules.HasBuff(Hero.Buffs, aid == PotionInvisibility ? BuffKind.Invisibility : BuffKind.Levitation));
+        }
+        int chest = cells.First(Floor.Heaps.ContainsKey);
+        Assert.NotEmpty(Floor.Heaps[chest].Items);
+        await StepOn(chest);
+        Assert.False(Floor.Heaps.ContainsKey(chest));
+        if (style == SewerRoomStyle.Crypt) Assert.Contains(Floor.Mobs.Values, m => m.Kind == MobKind.Wraith);
+        await Resume();
+        Assert.False(Floor.Heaps.ContainsKey(chest));
+    }
+
+    [Theory]
+    [InlineData(3, 1, SewerRoomStyle.Garden)]
+    [InlineData(0, 4, SewerRoomStyle.SecretGarden)]
+    public async Task P402_TrampleGarden(int seed, int depth, SewerRoomStyle style)
+    {
+        await Enter(seed, depth);
+        int cell = Cells(style).First(c => Floor.Plants.ContainsKey(c) || Floor.Terrain[c] == TerrainType.HighGrass);
+        await StepOn(cell);
+        Assert.False(Floor.Plants.ContainsKey(cell));
+        Assert.NotEqual(TerrainType.HighGrass, Floor.Terrain[cell]);
+    }
+
+    [Fact]
+    public async Task P402_StatueKeepsItsOwnEquipmentUntilDeath()
+    {
+        await Enter(2, 2);
+        var statue = Floor.Mobs.Values.Single(m => m.Kind == MobKind.Statue);
+        int prize = statue.LootItems.First().ItemId;
+        Assert.True(statue.IsPassiveNpc);
+        statue.Hp = 1;
+        statue.DrMax = 0;
+        await StepOn(statue.Cell);
+        Assert.False(statue.IsAlive);
+        Assert.Empty(statue.LootItems);
+        await Resume();
+        Assert.Single(Floor.Items, i => i.ItemId == prize && i.Identified);
+    }
+
+    [Fact]
+    public async Task P402_SacrificeSurvivesReloadAndPaysOnce()
+    {
+        await Enter(0, 3);
+        var prize = Floor.SacrificePrize!.Value;
+        Assert.Equal(18, Floor.SacrificeRemaining);
+        int cell = prize.Cell + 1;
+        for (int i = 0; i < 5 && Floor.SacrificeRemaining > 0; i++)
+        {
+            var mob = Floor.Mobs.Values.First(m => !m.IsPassiveNpc && m.IsAlive && m.ExpReward >= 2 && !m.IsHiddenMimic);
+            mob.Cell = cell;
+            mob.Hp = 1;
+            mob.DrMax = 0;
+            mob.AiState = MobAiState.Sleeping;
+            Hero.Cell = prize.Cell;
+            await Act(HeroIntent.MoveTo(cell));
+            Assert.False(mob.IsAlive);
+            int remaining = Floor.SacrificeRemaining;
+            await Resume();
+            Assert.Equal(remaining, Floor.SacrificeRemaining);
+        }
+        Assert.Null(Floor.SacrificePrize);
+        Assert.Single(Floor.Items, i => i.Cell == prize.Cell && i.DefinitionId == prize.DefinitionId && i.Cursed);
+    }
+
+    [Fact]
+    public async Task P402_PitKeyOpensExit()
+    {
+        await Enter(2, 1);
+        Assert.NotNull(Floor.WeakFloor);
+        var chasm = Cells(SewerRoomStyle.WeakFloor).First(c => Floor.Terrain[c] == TerrainType.Chasm);
+        Hero.Cell = chasm;
+        await Act(HeroIntent.Wait());
+        Assert.Equal(2, Floor.Depth);
+        var cells = Cells(SewerRoomStyle.Pit).ToHashSet();
+        Assert.Contains(Hero.Cell, cells);
+        await StepOn(cells.First(Floor.Heaps.ContainsKey));
+        Assert.Equal(1, Hero.KeyRing.GetCount(2, KeyKind.Crystal));
+        await Resume();
+        int door = Enumerable.Range(0, Floor.Size.Length).First(c => Floor.Terrain[c] == TerrainType.CrystalDoor &&
+            cells.Any(n => Floor.Size.AreAdjacent(n, c)));
+        await StepOn(door);
+        Assert.Equal(TerrainType.Empty, Floor.Terrain[door]);
+    }
+
+    [Fact]
+    public async Task P402_SecretChestChasm()
+    {
+        await Enter(0, 2);
+        await Pick(PotionLevitation);
+        await Act(HeroIntent.UseItem(Bag.FindFirstInBackpackByDefinition(PotionLevitation)!.ItemId));
+        var cells = Cells(SewerRoomStyle.SecretChestChasm).ToHashSet();
+        var key = Floor.Items.First(i => cells.Contains(i.Cell) && i.DefinitionId == GoldenKey);
+        var chest = cells.First(c => Floor.Heaps.ContainsKey(c));
+        Hero.Cell = key.Cell;
+        await Act(HeroIntent.MoveTo(key.Cell));
+        Assert.Equal(1, Hero.KeyRing.GetCount(2, KeyKind.Golden));
+        Hero.Cell = cells.First(c => Floor.Size.AreAdjacent(c, chest) && Floor.Terrain[c] == TerrainType.Chasm);
+        await Act(HeroIntent.MoveTo(chest));
+        Assert.False(Floor.Heaps.ContainsKey(chest));
+        Assert.Equal(0, Hero.KeyRing.GetCount(2, KeyKind.Golden));
+        Assert.Equal(2, Floor.Depth);
+    }
+
+    // 任务从正式对话创建。用无障碍走廊分别约束视线、退路和追击距离。
+    private async Task Encounter(int seed, int depth, int distance)
+    {
+        await Enter(seed, depth);
+        await Talk();
+        int start = Floor.Size.PointToCell(4, Floor.Size.Height / 2);
+        for (int x = -1; x <= 8; x++)
+        for (int y = -1; y <= 1; y++)
+        {
+            int cell = start + x + y * Floor.Size.Width;
+            Floor.SetTerrain(cell, y == 0 ? TerrainType.Empty : TerrainType.Wall);
+            Floor.Plants.Remove(cell);
+            Floor.Traps.Remove(cell);
+        }
+        Hero.Cell = start;
+        Quarry.Cell = start + distance;
+        Quarry.AiState = MobAiState.Hunting;
+        Quarry.TargetCell = Hero.Cell;
+        Quarry.SawHeroLastTurn = true;
+        Quarry.AttackSkill = 1000000;
+        _arch.Context.GetModel<ActorModel>()!.UpdateTime(Run, Quarry.ActorId, Time);
+    }
+
+    [Fact]
+    public async Task P402_CrabPausesBlocksAndLosesGuard()
+    {
+        await Encounter(1, 4, 5);
+        await Act(HeroIntent.Wait());
+        Assert.Equal(Hero.Cell + 4, Quarry.Cell);
+        await Act(HeroIntent.Wait());
+        Assert.Equal(2, Quarry.CrabSteps);
+        await Resume();
+        await Act(HeroIntent.Wait());
+        Assert.Equal(Hero.Cell + 3, Quarry.Cell);
+        Assert.Equal(0, Quarry.CrabSteps);
+        Quarry.Cell = Hero.Cell + 1;
+        await Act(HeroIntent.Step(1, 0));
+        Assert.Equal(25, Quarry.Hp);
+        Assert.Equal(-50, Hero.Quests.Hunt!.Score);
+        BuffRules.ApplyDurationBuff(Quarry.Buffs, BuffKind.Paralysis, 3);
+        Quarry.DrMax = 0;
+        await Act(HeroIntent.Step(1, 0));
+        Assert.True(Quarry.Hp < 25);
+        Assert.Equal(-50, Hero.Quests.Hunt.Score);
+    }
+
+    [Fact]
+    public async Task P402_TricksterResumesComboAndRetreats()
+    {
+        await Encounter(0, 3, 3);
+        await Act(HeroIntent.Wait());
+        Assert.Equal(1, Quarry.TricksterCombo);
+        await Resume();
+        await Act(HeroIntent.Wait());
+        Assert.Equal(2, Quarry.TricksterCombo);
+        Assert.Equal(-50, Hero.Quests.Hunt!.Score);
+        Quarry.Cell = Hero.Cell + 1;
+        await Act(HeroIntent.Wait());
+        Assert.Equal(0, Quarry.TricksterCombo);
+        Assert.Equal(Hero.Cell + 2, Quarry.Cell);
+    }
+
+    [Fact]
+    public async Task P402_RatOozeCostsPointsOnlyOutOfWater()
+    {
+        await Encounter(3, 2, 1);
+        Floor.SetTerrain(Hero.Cell, TerrainType.Water);
+        for (int i = 0; i < 5; i++) await Act(HeroIntent.Wait());
+        Assert.Equal(0, Hero.Quests.Hunt!.Score);
+        Floor.SetTerrain(Hero.Cell, TerrainType.Empty);
+        for (int i = 0; i < 12 && Hero.Quests.Hunt.Score == 0; i++) await Act(HeroIntent.Wait());
+        Assert.Equal(-50, Hero.Quests.Hunt.Score);
+        Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Ooze));
+    }
+}

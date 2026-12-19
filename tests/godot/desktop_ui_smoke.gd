@@ -268,6 +268,8 @@ func _verify_hero_select_and_start(page: Node) -> bool:
 		_fail("Custom seed modal missing CustomSeedEdit.")
 		return false
 	var smoke_seed := "11" if "--sewer-return" in OS.get_cmdline_user_args() else "20260401"
+	if "--sewer-ghost" in OS.get_cmdline_user_args():
+		smoke_seed = "51"
 	seed_edit.text = smoke_seed
 	_find_button(opt_modal, "ApplySeedButton").emit_signal("pressed")
 	await _wait_frames(2)
@@ -320,6 +322,8 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	if entry.visible:
 		_fail("Entry still blocks dungeon input")
 		return {}
+	if "--sewer-ghost" in OS.get_cmdline_user_args():
+		return await _verify_ghost_hunt(page)
 	await _capture_save("hud")
 	await _click_control(_find_button(page, "SeedPouch"))
 	if page.find_child("Items0", true, false).tooltip_text != "种子袋":
@@ -593,6 +597,39 @@ func _clear_directory(abs_dir: String) -> void:
 			dir.remove(name)
 		name = dir.get_next()
 	dir.list_dir_end()
+
+
+func _verify_ghost_hunt(page: Node) -> Dictionary:
+	var keys := {"1":KEY_KP_1, "2":KEY_S, "3":KEY_KP_3, "4":KEY_A, "6":KEY_D,
+		"7":KEY_KP_7, "8":KEY_W, "9":KEY_KP_9, "E":KEY_E}
+	var rows := FileAccess.get_file_as_string("res://tests/godot/sewer_ghost.tsv").split("\n", false)
+	var log_label := page.find_child("GameLogLabel", true, false) as RichTextLabel
+	if rows.size() != 99 or log_label == null:
+		_fail("P4-02 missing route or log")
+		return {}
+	for i in range(1, rows.size()):
+		var row := rows[i].strip_edges().split("\t")
+		var revision := int(page.get("LiveHeaderRevision"))
+		await _sewer_key(keys[row[0]])
+		for frame in 300:
+			await process_frame
+			if page.get("LiveHeaderRevision") > revision and page.get("LiveDepth") == int(row[1]) and page.get("LiveTurnCount") == int(row[2]):
+				break
+		var actual := [page.get("LiveDepth"), page.get("LiveTurnCount"), page.get("LiveHeroCell"), page.get("LiveHeroHungerLevel")]
+		if actual != [int(row[1]), int(row[2]), int(row[3]), int(row[5])] or page.get("LiveHeaderRevision") <= revision:
+			_fail("P4-02 row %d expected %s, got %s" % [i, row, actual])
+			return {}
+		print("P4-02 row=%d key=%s state=%s" % [i, row[0], actual])
+		var message: String = {67:"腐臭老鼠", 85:"呼唤你", 98:"请选择一件装备"}.get(i, "")
+		if message != "" and not log_label.text.contains(message):
+			_fail("P4-02 row %d missing quest result: %s" % [i, log_label.text])
+			return {}
+	var saved := {"turn":page.get("LiveTurnCount"), "cell":page.get("LiveHeroCell")}
+	_find_button(page, "PauseMenuButton").emit_signal("pressed")
+	await _wait_frames(2)
+	_find_button(page, "SaveAndReturnButton").emit_signal("pressed")
+	print("P4-02 GHOST PREVIEW PASS")
+	return saved
 
 
 func _verify_sewer_return(page: Node) -> bool:

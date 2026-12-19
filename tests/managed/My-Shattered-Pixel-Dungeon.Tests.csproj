@@ -17,6 +17,7 @@
   <ItemGroup>
     <Content Include="../../tools/reference/items/item-catalog.json" Link="fixtures/items/catalog.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../fixtures/reference/equipment/stats.tsv" Link="fixtures/equipment/stats.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../godot/sewer_ghost.tsv" Link="fixtures/sewer_ghost.tsv" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../godot/sewer_return.tsv" Link="fixtures/sewer_return.tsv" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="generation/paint-checks.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="generation/planned-layouts.txt" CopyToOutputDirectory="PreserveNewest" />
