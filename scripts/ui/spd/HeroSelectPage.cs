@@ -199,7 +199,7 @@ public partial class HeroSelectPage : Control
         for (int i = 0; i < _heroButtons.Count; i++)
             _heroButtons[i].Button.Position = new(Mathf.Round(cx - 52 + i % 3 * 36), Mathf.Round(y + i / 3 * 31));
         _selection.Position = new(cx - 60, y + 63);
-        float bottom = s.Y - Math.Clamp((s.Y - 305) / 2, 3, 60) - 22 - _selection.Position.Y;
+        float bottom = s.Y - Math.Clamp((s.Y - 305) / 2, 9, 60) - 22 - _selection.Position.Y;
         foreach (var b in new[] { _startButton, _optionsButton, _selection.GetNode<Button>("HideHeroUi") })
             b.Position = new(b.Position.X, bottom);
         _options.Position = new(104, bottom - 87);

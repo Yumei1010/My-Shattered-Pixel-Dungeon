@@ -243,13 +243,26 @@ public partial class TitlePage : Control
         var body = new VBoxContainer { CustomMinimumSize = new(200, 0) };
         page.Surface.AddChild(body);
         body.AddThemeConstantOverride("separation", 6);
-        string news = MenuWidgets.Language switch
+        void Article(string id, string icon, string title, string description)
         {
-            "eng" => "Warrior · Sewers\nExplore floors 1–5. Return to the title from the game menu to save and continue later.",
-            "zht" => "戰士 · 下水道\n可探索第 1–5 層。從遊戲選單儲存並返回標題後，可在「進入地牢」繼續冒險。",
-            _ => "战士 · 下水道\n可探索第 1–5 层。从游戏菜单保存并返回标题后，可在“进入地牢”继续冒险。"
+            var button = MenuWidgets.Btn(body, id, "", 0, 0, 200, 24,
+                () => MenuLayer.Open(this, "NewsDetail").Detail(title, icon, description));
+            button.CustomMinimumSize = new(200, 24);
+            MenuWidgets.Art(button, icon, 5, 4, 16);
+            MenuWidgets.Text(button, title, 26, 0, 165, 24, 8, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        }
+
+        var (sewers, journey, slots, resume) = MenuWidgets.Language switch
+        {
+            "eng" => ("Warrior · Sewers", "Explore floors 1–5 as the Warrior. Defeat Goo to unlock the exit on floor 5.",
+                "Saved games", "Save and return to the title from the game menu. Choose Enter the Dungeon and select your hero to continue. You can keep up to six runs."),
+            "zht" => ("戰士 · 下水道", "選擇戰士，探索下水道的五層地下城。擊敗第 5 層的黏咕，開啟出口。",
+                "六個存檔欄位", "從遊戲選單儲存並返回標題。點「進入地下城」，選擇戰士存檔即可繼續。新遊戲會使用空欄位。"),
+            _ => ("战士 · 下水道", "选择战士，探索下水道的五层地牢。击败第 5 层的粘咕，开启出口。",
+                "六个存档槽位", "从游戏菜单保存并返回标题。点“进入地牢”，选择战士存档即可继续。新游戏会使用空槽位。")
         };
-        MenuWidgets.Rich(body, news);
+        Article("SewersNews", "changes", sewers, journey);
+        Article("SavesNews", "enter", slots, resume);
 #if DEBUG
         void Tool(string name, string text, string path)
         {
