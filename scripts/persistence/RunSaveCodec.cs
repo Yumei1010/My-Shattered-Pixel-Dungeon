@@ -159,10 +159,14 @@ public static partial class RunSaveCodec
 
         if (doc.Run.StateRevision < 1 || doc.Run.StateRevision > RunModel.MaxRestorableRevision)
             return FailValidation($"StateRevision {doc.Run.StateRevision} is outside restorable range [1, {RunModel.MaxRestorableRevision}].");
-        if (doc.Run.NextActionSequence < 1)
-            return FailValidation($"NextActionSequence {doc.Run.NextActionSequence} must be >= 1.");
-        if (!float.IsFinite(doc.Run.SimulationNow) || doc.Run.SimulationNow < 0f)
-            return FailValidation($"SimulationNow '{doc.Run.SimulationNow}' must be finite and non-negative.");
+        if (doc.Dungeon.IsGameOver || doc.Dungeon.DeathCauseZh != null)
+            return FailValidation("A terminal run cannot be resumed at an input boundary.");
+        if (doc.Run.NextActionSequence is < 1 or long.MaxValue ||
+            doc.Dungeon.NextRegistrationOrder == long.MaxValue ||
+            doc.Dungeon.NextItemId == int.MaxValue || doc.Actors.NextActorIdValue == int.MaxValue)
+            return FailValidation("Run identity counters must allow the next allocation without overflow.");
+        if (!CanAdvanceClock(doc.Run.SimulationNow))
+            return FailValidation($"Invalid or exhausted simulation clock '{doc.Run.SimulationNow}'.");
 
         if (doc.Run.CurrentFloor is null || doc.Dungeon.CurrentFloor is null)
             return FailValidation("CurrentFloor is missing in save document.");
@@ -194,12 +198,13 @@ public static partial class RunSaveCodec
                 return FailValidation($"Invalid VisitedFloor entry: {ex.Message}");
             }
 
-            if (visitedFloorSet.Add(floorId))
-                visitedFloorsBuilder.Add(floorId);
+            if (!visitedFloorSet.Add(floorId))
+                return FailValidation($"Duplicate visit record for {floorId}.");
+            visitedFloorsBuilder.Add(floorId);
         }
 
-        if (visitedFloorSet.Add(currentFloorId))
-            visitedFloorsBuilder.Add(currentFloorId);
+        if (!visitedFloorSet.Contains(currentFloorId))
+            return FailValidation($"Current floor {currentFloorId} has no visit record.");
 
         ActorId? currentActorId = null;
         if (doc.Run.CurrentActorId is { } rawCurrentActor)
@@ -242,15 +247,15 @@ public static partial class RunSaveCodec
             return FailValidation($"Unknown HeroClassId definition '{heroDto.HeroClassId}'.");
         if (heroDto.MaxHp < 1 || heroDto.Hp < 0 || heroDto.Hp > heroDto.MaxHp)
             return FailValidation($"Hero HP ({heroDto.Hp}/{heroDto.MaxHp}) is invalid.");
-        if (!doc.Dungeon.IsGameOver && heroDto.Hp <= 0)
+        if (heroDto.Hp <= 0)
             return FailValidation("Alive save cannot have Hero HP <= 0.");
         if (heroDto.Level < 1 || heroDto.Level > 30 || heroDto.Exp < 0)
             return FailValidation($"Hero level/exp ({heroDto.Level}/{heroDto.Exp}) is invalid.");
         if (heroDto.Gold < 0 || heroDto.DewCharges < 0 || heroDto.MaxDewCharges < 1 || heroDto.DewCharges > heroDto.MaxDewCharges)
             return FailValidation("Hero gold or waterskin charges are out of range.");
 
-        if (doc.Dungeon.TurnCount < 0)
-            return FailValidation($"TurnCount {doc.Dungeon.TurnCount} cannot be negative.");
+        if (doc.Dungeon.TurnCount is < 0 or int.MaxValue)
+            return FailValidation($"TurnCount {doc.Dungeon.TurnCount} is outside the playable range.");
 
         var seenItemIds = new HashSet<int>();
         var maxItemId = 0;
@@ -371,7 +376,7 @@ public static partial class RunSaveCodec
             return FailValidation($"Hero HungerLevel '{heroDto.HungerLevel}' is out of valid range.");
         if (!float.IsFinite(heroDto.HungerPartialDamage) || heroDto.HungerPartialDamage < 0f
             || !float.IsFinite(heroDto.HungerPartialRegen) || heroDto.HungerPartialRegen < 0f
-            || !float.IsFinite(heroDto.NextBuffTickTime) || heroDto.NextBuffTickTime < 0f)
+            || !CanAdvanceClock(heroDto.NextBuffTickTime))
             return FailValidation("Hero hunger partial counters or NextBuffTickTime are invalid.");
 
         var heroBuffs = new List<ActorBuffState>(heroDto.Buffs.Count);
@@ -392,9 +397,9 @@ public static partial class RunSaveCodec
         }
 
         if (heroDto.Quests == null || !heroDto.Quests.Valid(heroDto.HeroClassId.ToLowerInvariant(), heroDto.Level)
-            || heroDto.Quests.Amulet is AmuletStage.Choosing or AmuletStage.Won
+            || heroDto.Quests.Amulet == AmuletStage.Choosing
                 && !heroDto.Backpack.Any(i => i.DefinitionId == ItemDefinitionId.Amulet)
-            || heroDto.Quests.Amulet == AmuletStage.Won && !doc.Dungeon.IsGameOver)
+            || heroDto.Quests.Amulet == AmuletStage.Won)
             return FailValidation("Invalid hero quest progress.");
         if (heroDto.ArmorAbility is { } ability &&
             !ClassArmorRules.Choices(heroDto.HeroClassId.ToLowerInvariant()).Any(o => o.Ability == ability))
@@ -784,7 +789,7 @@ public static partial class RunSaveCodec
                 if (mobDto.TargetCell != -1 && !size.ContainsCell(mobDto.TargetCell))
                     return FailValidation($"Mob {mobId} TargetCell {mobDto.TargetCell} is outside {floorId} bounds.");
 
-                if (!float.IsFinite(mobDto.NextBuffTickTime) || mobDto.NextBuffTickTime < 0f)
+                if (!CanAdvanceClock(mobDto.NextBuffTickTime))
                     return FailValidation($"Mob {mobId} NextBuffTickTime '{mobDto.NextBuffTickTime}' is invalid.");
                 if (!float.IsFinite(mobDto.MoveSpeed) || mobDto.MoveSpeed <= 0f)
                     return FailValidation($"Mob {mobId} MoveSpeed '{mobDto.MoveSpeed}' is invalid.");
@@ -1109,9 +1114,19 @@ public static partial class RunSaveCodec
             floorsBuilder.Add(floorState);
         }
 
+        // 允许预建未访问的分支。一次性金库结算后销毁楼层，保留访问记录。
+        foreach (var visited in visitedFloorSet)
+            if (!seenFloors.Contains(visited) &&
+                !(visited is { Branch: 1, Depth: >= 16 and <= 19 } && heroState.Quests.VaultScore != null))
+                return FailValidation($"Visited floor {visited} is missing from the dungeon.");
+
         // 从种子重放成功候选，不能用待验证存档的牌组作为下一层的真值。
         var sewers = floorsBuilder.Where(f => f.FloorId.Branch == 0 && f.Depth <= 5)
             .OrderBy(f => f.Depth).ToArray();
+        // 下水道首次进入时才创建。返层不会删层，也不会改写首次访问顺序。
+        if (!visitedFloorsBuilder.Where(id => id is { Branch: 0, Depth: <= 5 })
+            .SequenceEqual(sewers.Select(f => f.FloorId)))
+            return FailValidation("Sewer visit history does not match the generated floors in order.");
         long rootSeed = Convert.ToInt64(randomState.RootSeedHex, 16);
         SewerGenerationState? prior = null;
         var context = new RuleRandomContext(rootSeed);
@@ -1200,7 +1215,7 @@ public static partial class RunSaveCodec
         if (doc.Dungeon.NextItemId <= maxItemId)
             return FailValidation($"NextItemId ({doc.Dungeon.NextItemId}) must exceed maximum existing ItemId ({maxItemId}).");
 
-        if (heroState.PendingResurrection && (heroState.Hp != 1 || doc.Dungeon.IsGameOver
+        if (heroState.PendingResurrection && (heroState.Hp != 1
             || heroState.PendingScroll != null || heroState.PendingPotion != null
             || heroState.Belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.Ankh) == null
             || heroState.Belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.BlessedAnkh) != null))
@@ -1269,20 +1284,25 @@ public static partial class RunSaveCodec
             var id = ActorId.Create(entryDto.ActorId);
             if (!scheduledIds.Add(id))
                 return FailValidation($"Duplicate scheduled ActorId {id} in actor schedule.");
-            if (!entryDto.Active || !float.IsFinite(entryDto.Time) || entryDto.Time < doc.Run.SimulationNow)
-                return FailValidation($"Scheduled actor {id} must be active and cannot precede the simulation clock.");
+            if (!entryDto.Active || !CanAdvanceClock(entryDto.Time) || entryDto.Time < doc.Run.SimulationNow)
+                return FailValidation($"Inactive actor or invalid scheduled time {entryDto.Time} for actor {id} at {doc.Run.SimulationNow}.");
             if (entryDto.RegistrationOrder <= 0)
                 return FailValidation($"Scheduled actor {id} has non-positive RegistrationOrder {entryDto.RegistrationOrder}.");
 
             if (id == heroActorId)
             {
-                if (entryDto.Time != doc.Run.SimulationNow || currentActorId != id)
-                    return FailValidation("AwaitingInput requires the hero at the current simulation time.");
+                if (entryDto.Priority != ActorPriorities.Hero || entryDto.Time != doc.Run.SimulationNow || currentActorId != id)
+                    return FailValidation("AwaitingInput requires the hero at the current time with hero priority.");
                 heroScheduled = true;
             }
             else if (!currentFloorRuntime.Mobs.TryGetValue(id, out var mob) || !mob.IsAlive)
             {
                 return FailValidation($"Scheduled ActorId {id} does not reference an alive mob on CurrentFloor {currentFloorId}.");
+            }
+            else if (entryDto.Priority != ActorPriorities.Mob &&
+                !(entryDto.Priority == ActorPriorities.Mob + 1 && mob.Kind is MobKind.MirrorImage or MobKind.EarthGuardian))
+            {
+                return FailValidation($"Invalid scheduling priority {entryDto.Priority} for {mob.Kind} {id}.");
             }
 
             maxRegOrder = Math.Max(maxRegOrder, entryDto.RegistrationOrder);
@@ -2049,6 +2069,9 @@ public static partial class RunSaveCodec
         };
         return true;
     }
+
+    // 单精度时钟达到 2^24 后无法逐拍加一。
+    private static bool CanAdvanceClock(float time) => time is >= 0 and < (1 << 24);
 
     private static SaveReadResult<ValidatedRunSaveCandidate> FailValidation(string message) =>
         SaveReadResult<ValidatedRunSaveCandidate>.Fail(SaveErrorCode.ValidationFailed, message);
