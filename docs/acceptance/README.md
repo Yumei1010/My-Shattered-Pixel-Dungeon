@@ -33,6 +33,7 @@
 | 素材 | [A-001](reports/A-001-5f08974.md)、[A-002](reports/A-002-d0f8cfd.md) |
 | 单局共享基础 | [Accepted · 81083e3](reports/M1-01-81083e3.md)；[首轮返工](reports/M1-01-88a88cd.md)、[R1 返工](reports/M1-01-f5de233.md) |
 | 原版参考数据 | [Accepted · 7e00113](reports/R-001-7e00113.md)；[首轮返工](reports/R-001-4652453.md) |
+| 逐项覆盖审计 | [P3-09 · Accepted（R1，单人验收）](reports/P3-09.md) |
 | 炼金与转化 | [P3-07 · Accepted（R1，单人复验）](reports/P3-07.md) |
 | 任务、专属与其他物品 | [P3-08 · Accepted（R1，单人复验）](reports/P3-08.md) |
 | 饰品 | [P3-06 · Accepted（R1，单人复验）](reports/P3-06.md) |

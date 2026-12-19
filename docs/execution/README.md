@@ -2,6 +2,12 @@
 
 ## 当前交接
 
+2026-12-19 · dev · [P3-09 R1](../acceptance/reports/P3-09.md) Accepted。用户授权 Codex 接续产品修复、补证及单人验收，无第二位验收人。[交付 85f8078](submissions/P3-09.md)，复验 5d87951。Debug 全量 3163、Release 全量 2660，复跑 138、133，Godot 三项冒烟通过。首轮视图脚本误选猎手绒布袋，已修复。退出时有既有容器警告。无遗留未提交路径，未推送。
+
+[逐项表](p3_09/items.tsv) 334 ID 和 26 族，[来源表](p3_09/sources.tsv) 599 行含 8 行订正，[增补表](p3_09/additional.tsv) 3 行，[转化表](p3_09/transforms.tsv) 296 行，未决均为 0。后区验证使用受控输入。下一步核对 [P3-10](../work-packages/phases/p3.md#p3-10) 的实际基线、范围与 1–5 层对照种子，状态仍为 Planned。
+
+### 前次交接 · P3-09 交付
+
 2026-12-19 · dev · [P3-09 交付](submissions/P3-09.md) Submitted。Codex 从 2453fba 接续修复，产品及用例 96e3607，工具 918b80b。Debug 3163、Release 2660 通过，六表已生成。下一步按用户授权单人复验。
 
 ### 前次交接 · P3-09 首轮审计

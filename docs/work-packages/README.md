@@ -4,7 +4,7 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P3-09 逐项覆盖审计](phases/p3.md#p3-09) [Submitted](../execution/submissions/P3-09.md) · 2026-12-19 用户授权 Codex 在首轮 2453fba 后修复、补证与单人验收。V 增补 T/I/D/G/S/R，限物品宿主、行为、获取来源、存读、历史映射验证、测试和本包文档。产品与托管用例 96e3607，验证器 918b80b。P3-10 保持 Planned。
+[P3-09 逐项覆盖审计](phases/p3.md#p3-09) [Accepted（R1，单人验收）](../acceptance/reports/P3-09.md) · 2026-12-19 复验 5d87951 · [交付 85f8078](../execution/submissions/P3-09.md)。用户授权 Codex 从 2453fba 接续修复、补证和单人验收。V 增补 T/I/D/G/S/R，限宿主、获取、行为、存读、历史映射、相关测试与文档。334 ID，26 族，599 行来源含 8 行订正，另补 3 行，296 条转化，无未决项。P3-10 仍为 Planned，待核对基线、范围与种子。
 
 [P3-07 炼金与转化](phases/p3.md#p3-07) [Accepted（R1，单人复验）](../acceptance/reports/P3-07.md) · 复验 fb9b2d1 · [交付 4adb94b](../execution/submissions/P3-07.md) · [逐项记录](../execution/P3-07-progress.md)。2026-12-19 用户指定 Codex 从 dev@3424262 领取实现和自测。已核实 P3-02、03、04、05、06、08 报告均 Accepted，核对 [P1-02 清单](../research/item-catalog.md)。I/D/S 限 scripts/world/items、scripts/model/dungeon、scripts/simulation、scripts/system/dungeon、scripts/cqrs/dungeon、scripts/persistence、scripts/system/persistence 的炼金规则、交互、物品效果与存读，附 tests/managed 和本包文档。共享注册、存档与宿主串行集成。用户指定桌面操作留到 P5。A 逐方覆盖 39 个具体配方、34 条物品与变体、回收转化，检查消耗、产出和使用。B 覆盖缺料、能量不足、满包、取消、重复提交与存读。
 
