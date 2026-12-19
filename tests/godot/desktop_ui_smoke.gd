@@ -129,6 +129,10 @@ func _run() -> void:
 		_fail("Resumed run failed to advance turn after loading from save.")
 		return
 
+	if "--sewer-encounter" in OS.get_cmdline_user_args():
+		if not await _verify_sewer_encounter(resumed_dungeon):
+			return
+
 	_find_button(resumed_dungeon, "PauseMenuButton").emit_signal("pressed")
 	await _wait_frames(2)
 	_find_button(resumed_dungeon, "EndRunReturnButton").emit_signal("pressed")
@@ -573,6 +577,36 @@ func _clear_directory(abs_dir: String) -> void:
 			dir.remove(name)
 		name = dir.get_next()
 	dir.list_dir_end()
+
+
+# P4-01 同 SewerExplorationTests，从战士续局后的第 4 回合开始。
+func _verify_sewer_encounter(page: Node) -> bool:
+	var keys := [KEY_W, KEY_W, KEY_W, KEY_W, KEY_KP_9, KEY_KP_1, KEY_A, KEY_A,
+		KEY_A, KEY_KP_1, KEY_KP_1, KEY_KP_7, KEY_W, KEY_KP_7, KEY_KP_7]
+	var cells := [1005, 972, 939, 906, 874, 906, 905, 904, 903, 935, 967, 933, 900, 900, 900]
+	if page.get("LiveHeroCell") != 1038 or page.get("LiveTurnCount") != 4:
+		_fail("P4-01 unexpected resume checkpoint")
+		return false
+	for i in keys.size():
+		await _wait_frames(3)
+		for pressed in [true, false]:
+			var event := InputEventKey.new()
+			event.keycode = keys[i]
+			event.pressed = pressed
+			root.push_input(event)
+		if not await _wait_for_turn_at_least(page, i + 5, 300):
+			_fail("P4-01 input stalled at step %d" % i)
+			return false
+		if page.get("LiveTurnCount") != i + 5 or page.get("LiveHeroCell") != cells[i]:
+			_fail("P4-01 step %d landed at %s, expected %d" % [i, page.get("LiveHeroCell"), cells[i]])
+			return false
+		print("P4-01 turn=%d cell=%d visible=%d hunger=%d" % [i+5, cells[i], page.get("LiveVisibleTileCount"), page.get("LiveHeroHungerLevel")])
+	var log_label := page.find_child("GameLogLabel", true, false) as RichTextLabel
+	if page.get("LiveHeroHungerLevel") != 24 or log_label == null or log_label.text.count("击败了") != 1:
+		_fail("P4-01 missing unique defeat or incorrect hunger")
+		return false
+	print("P4-01 SEWER ENCOUNTER PASS")
+	return true
 
 
 func _wait_for_turn_at_least(page: Node, target_turn: int, max_frames: int = 120) -> bool:

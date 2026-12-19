@@ -475,4 +475,87 @@ public sealed class SewerEncounterTests(ITestOutputHelper output) : EquipmentCom
         Assert.Contains(MobKind.Gnoll, seen);
         Assert.Contains(MobKind.Crab, seen);
     }
+
+    [Fact]
+    public async Task P401_R1_HitBehindGrassDoesNotGiveExileSight()
+    {
+        Corridor();
+        var exile = Spawn(MobKind.Gnoll, 4, MobVariant.GnollExile);
+        Floor.SetTerrain(Hero.Cell + 2, TerrainType.HighGrass);
+        var stone = Bag.FindFirstInBackpackByDefinition(ThrowingStone)!;
+        await Turn(exile, HeroIntent.Throw(stone.ItemId, exile.Cell));
+        Assert.True(exile.Hp < exile.MaxHp);
+        Assert.False(exile.SawHeroLastTurn);
+        Assert.Equal(MobAiState.Passive, exile.AiState);
+        Assert.Equal(Hero.Cell + 3, exile.Cell);
+    }
+
+    [Fact]
+    public async Task P401_R1_HunterFollowsLastSeenCellAcrossResumeWithoutTrackingInvisibleHero()
+    {
+        Corridor();
+        var mob = Spawn(MobKind.Gnoll, 4);
+        mob.AiState = MobAiState.Hunting;
+        int lastSeen = Hero.Cell;
+        await Turn(mob, HeroIntent.Wait());
+        Assert.Equal(lastSeen + 3, mob.Cell);
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Invisibility, 10);
+        await Turn(mob, HeroIntent.Step(-1, 0));
+        Assert.Equal(lastSeen - 1, Hero.Cell);
+        Assert.Equal(lastSeen, mob.TargetCell);
+        Assert.False(mob.SawHeroLastTurn);
+        await Resume();
+        mob = Floor.Mobs[mob.ActorId];
+        for (int dx = 1; dx >= 0; dx--)
+        {
+            await Turn(mob, HeroIntent.Wait());
+            Assert.Equal(lastSeen + dx, mob.Cell);
+            Assert.Equal(lastSeen, mob.TargetCell);
+            Assert.False(mob.SawHeroLastTurn);
+        }
+        await Turn(mob, HeroIntent.Wait());
+        Assert.Equal(MobAiState.Wandering, mob.AiState);
+        Assert.Equal(Hero.MaxHp, Hero.Hp);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task P401_R1_StolenHoneypotBeeFollowsThiefAndGuardsRecoveredPot(bool alreadyBroken)
+    {
+        Corridor();
+        OnlyItem(Honeypot, 0, 1);
+        int pot = Bag.Backpack.Single().ItemId;
+        if (alreadyBroken)
+        {
+            await Act(HeroIntent.UseItem(pot));
+            var guard = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Bee);
+            guard.Cell = Hero.Cell + 4;
+            Assert.Equal(-1, guard.PotCell);
+        }
+        var thief = Spawn(MobKind.Thief, 1);
+        thief.AiState = MobAiState.Hunting;
+        thief.AttackSkill = 10000;
+        await Turn(thief, HeroIntent.Wait());
+        Assert.Empty(Bag.Backpack);
+        var stolen = Assert.Single(thief.LootItems);
+        Assert.Equal(pot, stolen.ItemId);
+        Assert.Equal(ShatteredPot, stolen.DefinitionId);
+        var bee = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Bee);
+        Assert.NotEqual(-1, bee.PotCell);
+        await Resume();
+        thief = Floor.Mobs[thief.ActorId];
+        bee = Floor.Mobs[bee.ActorId];
+        Assert.Equal(pot, Assert.Single(thief.LootItems).ItemId);
+        thief.Cell = Hero.Cell + 1;
+        bee.Cell = Hero.Cell + 4;
+        thief.Hp = 1;
+        Hero.EquippedWeapon!.Level = 10;
+        await Turn(thief, HeroIntent.Step(1, 0));
+        Assert.False(thief.IsAlive);
+        Assert.Equal(thief.Cell, bee.PotCell);
+        Assert.Single(Floor.Items, i => i.ItemId == pot && i.DefinitionId == ShatteredPot);
+        await Resume();
+        Assert.Equal(thief.Cell, Floor.Mobs[bee.ActorId].PotCell);
+    }
 }
