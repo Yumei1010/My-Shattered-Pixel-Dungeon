@@ -631,4 +631,27 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.False(Floor.Heaps.ContainsKey(chest));
         Assert.NotNull(Bag.FindInBackpack(prize));
     }
+
+    [Theory]
+    [InlineData(3, 2)]
+    [InlineData(0, 3)]
+    [InlineData(1, 4)]
+    public async Task P402_WealthCountsFiveTriesForEachQuestMiniboss(int seed, int depth)
+    {
+        await Enter(seed, depth);
+        await Act(HeroIntent.Equip(Give(RingWealth).ItemId));
+        await Talk();
+        var target = Quarry;
+        Hero.Cell = Beside(target.Cell);
+        target.Hp = 1;
+        target.DrMax = 0;
+        target.AiState = MobAiState.Sleeping;
+        Hero.Wealth = new(10, 5);
+        await Act(HeroIntent.MoveTo(target.Cell));
+        Assert.False(target.IsAlive);
+        Assert.Equal(new WealthProgress(5, 5), Hero.Wealth);
+        await Resume();
+        Assert.Equal(new WealthProgress(5, 5), Hero.Wealth);
+        Assert.True(Hero.Quests.Hunt!.Processed);
+    }
 }
