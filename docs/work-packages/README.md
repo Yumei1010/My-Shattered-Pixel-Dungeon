@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+[P3-09 逐项覆盖审计](phases/p3.md#p3-09) Ready · 2026-12-19 用户指定 Codex 领取并自测。dev@bd1a07d 工作区干净，核对 [P3-07 R1](../acceptance/reports/P3-07.md) 已通过，较 fb9b2d1 仅文档变更。V 限 tools/verify/items、tests/managed 的审计用例和本包交付、台账与索引，测试宿主串行使用。A 按 [P1-02 R2](../acceptance/reports/P1-02-R2.md) 的 334 条记录、68 项排除及关联规则逐 ID 核对投放、行为和正式来源。B 逐族复跑，关闭开发入口核对，区分受控深度和完整区域。
+
 [P3-07 炼金与转化](phases/p3.md#p3-07) [Accepted（R1，单人复验）](../acceptance/reports/P3-07.md) · 复验 fb9b2d1 · [交付 4adb94b](../execution/submissions/P3-07.md) · [逐项记录](../execution/P3-07-progress.md)。2026-12-19 用户指定 Codex 从 dev@3424262 领取实现和自测。已核实 P3-02、03、04、05、06、08 报告均 Accepted，核对 [P1-02 清单](../research/item-catalog.md)。I/D/S 限 scripts/world/items、scripts/model/dungeon、scripts/simulation、scripts/system/dungeon、scripts/cqrs/dungeon、scripts/persistence、scripts/system/persistence 的炼金规则、交互、物品效果与存读，附 tests/managed 和本包文档。共享注册、存档与宿主串行集成。用户指定桌面操作留到 P5。A 逐方覆盖 39 个具体配方、34 条物品与变体、回收转化，检查消耗、产出和使用。B 覆盖缺料、能量不足、满包、取消、重复提交与存读。
 
 [P3-08 任务、专属与其他物品](phases/p3.md#p3-08) [Accepted（R1，单人复验）](../acceptance/reports/P3-08.md) · 复验 ef4e3dd · [交付 4186b34](../execution/submissions/P3-08.md) · [逐项记录](../execution/P3-08-progress.md)。2026-12-18 用户指定 Codex 从 dev@43172dc 实现与自测。已核实 [P3-01 R1](../acceptance/reports/P3-01.md) 和 [P1-02 清单](../research/item-catalog.md) 34 条主归属、17 条关联。I/D 限 scripts/world/items、scripts/simulation、scripts/model/dungeon、scripts/system/dungeon、scripts/cqrs/dungeon 的物品规则、任务条件、动作与快照。用户增补 S/U 和必要的 G 实体声明，仅限 scripts/persistence、scripts/system/persistence、scripts/ui/spd、tests/godot 和 scripts/world/generation/DungeonRoomKind.cs 的本包存读、交互、验证和实体枚举，不改正式生成，附 tests/managed 及交付材料。注册表与测试宿主由 Codex 串行集成。A 验证拾取、交付、遗物、职业选择及受控区域。B 验证错误持有者、错误楼层、任务结束及重复使用。正式生成和配方另包。
