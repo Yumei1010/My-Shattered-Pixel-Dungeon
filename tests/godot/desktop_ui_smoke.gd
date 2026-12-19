@@ -127,9 +127,21 @@ func _run() -> void:
 		return
 
 	if "--sewer-death" in OS.get_cmdline_user_args():
-		resumed_dungeon = await _verify_sewer_restart(resumed_dungeon, smoke_save_dir)
-		if resumed_dungeon == null:
+		var destination := await _verify_sewer_defeat(resumed_dungeon, smoke_save_dir)
+		if destination == null:
 			return
+		if "--death-title" in OS.get_cmdline_user_args():
+			await _wait_frames(10)
+			if destination.get("HasCachedSave") or not DirAccess.get_files_at(smoke_save_dir).is_empty():
+				_fail("Defeat left a resumable run on the title page")
+				return
+			await _click_control(_find_button(destination, "PlayButton"))
+			if await _wait_for_scene_name("HeroSelectPage", 300) == null:
+				return
+			print("P5-01 DEATH TITLE PASS")
+			quit()
+			return
+		resumed_dungeon = destination
 	elif "--sewer-goo" in OS.get_cmdline_user_args():
 		if not _check_goo_bar(resumed_dungeon, 97, 1, true) or not await _play_sewer_route(resumed_dungeon, true, 301, 413):
 			return
@@ -686,7 +698,7 @@ func _play_sewer_route(page: Node, goo: bool, first: int, last: int) -> bool:
 	return true
 
 
-func _verify_sewer_restart(page: Node, folder: String) -> Node:
+func _verify_sewer_defeat(page: Node, folder: String) -> Node:
 	if not _check_goo_bar(page, 97, 1, true) or not await _play_sewer_route(page, true, 301, 301):
 		return null
 	var path := folder.path_join("slot_1.json")
@@ -728,6 +740,9 @@ func _verify_sewer_restart(page: Node, folder: String) -> Node:
 	if restart == null or not page.find_child("GameOverTitleButton", true, false):
 		_fail("P5-01 could not reopen defeat")
 		return null
+	if "--death-title" in OS.get_cmdline_user_args():
+		await _click_control(_find_button(page, "GameOverTitleButton"))
+		return await _wait_for_scene_name("TitlePage", 300)
 	restart.emit_signal("pressed")
 	var select := await _wait_for_scene_name("HeroSelectPage", 300)
 	if select == null:
