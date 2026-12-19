@@ -156,8 +156,10 @@ public sealed partial class DungeonGameplaySystem
             FatalDamage(runId, dungeon, "你被武器诅咒击败了。", hero.Cell, feedback);
         }
         if (!target.IsAlive) return 0;
-        int applied = holy ? target.TakeDamage(Round(2 * WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings))) : 0;
-        if (target.IsAlive) applied += DealDamage(hero, target, hit, rng, ghost);
+        int applied = holy ? DamageMob(runId, dungeon, floor, target, Round(2 * WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings)), feedback) : 0;
+        if (target.IsAlive)
+            applied += DealDamage(hero, target, hit, rng, ghost,
+                amount => DamageMob(runId, dungeon, floor, target, amount, feedback, attack: true));
         if (!target.IsAlive && !target.IsHeroAlly)
         {
             if (hit.Effect == Mod.Lucky)
@@ -172,7 +174,7 @@ public sealed partial class DungeonGameplaySystem
             if (amount <= 0) return;
             BuffRules.RecoverCharm(mob.Buffs);
             BuffRules.RemoveBuff(mob.Buffs, BuffKind.Frost);
-            mob.TakeDamage(amount);
+            DamageMob(runId, dungeon, floor, mob, amount, feedback);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, target.Cell, mob.Cell, amount, $"-{amount}"));
             if (!mob.IsAlive && mob != target) HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
         }

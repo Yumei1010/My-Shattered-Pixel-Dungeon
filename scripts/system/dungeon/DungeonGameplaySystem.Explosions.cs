@@ -150,7 +150,7 @@ public sealed partial class DungeonGameplaySystem
             {
                 if (mob.IsHiddenMimic) RevealHiddenMimic(runId, dungeon, floor, hero, mob, feedback);
                 WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
-                mob.TakeDamage(damage);
+                DamageMob(runId, dungeon, floor, mob, damage, feedback);
                 feedback.Add(new(DungeonFeedbackKind.HeroAttackHit, cell, position, damage, "爆炸"));
                 if (!mob.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
             }

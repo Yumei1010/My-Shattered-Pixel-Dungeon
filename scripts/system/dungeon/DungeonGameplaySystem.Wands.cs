@@ -587,14 +587,12 @@ public sealed partial class DungeonGameplaySystem
             dungeon.AppendLog(runId, "_活体雕像_ 受到魔法攻击而苏醒了！");
         }
         mob.AlertToHero(hero.Cell);
-        if (mob.IsBoss)
-            EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
 
         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Frost);
         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Terror);
 
         BuffRules.RecoverCharm(mob.Buffs);
-        dmg = mob.TakeDamage(dmg);
+        dmg = DamageMob(runId, dungeon, floor, mob, dmg, feedback);
         dungeon.AppendLog(runId, $"你的 _{wandNameZh}_ 击中了 {mob.NameZh}，造成 _{dmg}_ 点魔法伤害。");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, mob.Cell, dmg, $"-{dmg}"));
 

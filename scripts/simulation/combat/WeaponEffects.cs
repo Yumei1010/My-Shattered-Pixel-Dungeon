@@ -144,7 +144,8 @@ public static class WeaponEffects
         return new(damage + spent, id, power);
     }
 
-    public static int DealDamage(HeroState hero, MobState mob, WeaponHit hit, IRandomStream rng, MobState? ghost = null)
+    public static int DealDamage(HeroState hero, MobState mob, WeaponHit hit, IRandomStream rng, MobState? ghost = null,
+        Func<int, int>? applyAttack = null)
     {
         int before = mob.Hp;
         // Char.damage 的锋锐分支提前返回。只有严格超过剩余生命时才保留直接斩杀。
@@ -153,7 +154,7 @@ public static class WeaponEffects
             BuffRules.ApplyBleeding(mob.Buffs, hit.Power * (2 + hit.Damage / 2f), rng);
             return 0;
         }
-        int applied = mob.TakeDamage(hit.Damage, attack: true);
+        int applied = applyAttack?.Invoke(hit.Damage) ?? mob.TakeDamage(hit.Damage, attack: true);
         if (hit.Effect == Grim && mob.IsAlive)
         {
             float missing = 1f - mob.Hp / (float)mob.MaxHp;

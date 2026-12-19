@@ -316,3 +316,10 @@ Shattered Pixel Dungeon 4.0.3，固定提交 `0fbf411d7e785c4cd99e2459d5361e2c53
 - [幽灵接取与奖励](../scripts/system/dungeon/DungeonGameplaySystem.SadGhost.cs)、[取格](../scripts/world/generation/GhostPlacement.cs)和[任务状态](../scripts/world/items/QuestProgress.cs)对照 actors/mobs/npcs/Ghost、windows/WndSadGhost、levels/RegularLevel.randomRespawnCell。行为、计分和掉落对照 actors/mobs/{FetidRat,GnollTrickster,GreatCrab} 与 actors/Char.Property.MINIBOSS。
 - [房间状态](../scripts/model/dungeon/FloorRuntimeState.Rooms.cs)、[哨卫](../scripts/system/dungeon/DungeonGameplaySystem.Sentry.cs)及[火线与喷口](../scripts/system/dungeon/DungeonGameplaySystem.Gas.cs)对照 levels/rooms/special/{SentryRoom.Sentry,MagicalFireRoom.EternalFire,ToxicGasRoom.ToxicGasSeed}。复用项目既有场效果、伤害结算和楼层重放。
 - R1 的[分身替代](../scripts/system/dungeon/DungeonGameplaySystem.Multiplicity.cs)、[海妖之歌](../scripts/system/dungeon/DungeonGameplaySystem.ScrollChoices.cs)和[财富计数](../scripts/system/dungeon/DungeonGameplaySystem.cs)对照 items/armor/curses/Multiplicity.proc、items/scrolls/exotic/ScrollOfSirensSong.Enthralled、actors/Char.Property.MINIBOSS 及 actors/mobs/Mob.rollToDropLoot。
+
+## P4-03 第五层战斗与出口
+
+Shattered Pixel Dungeon 4.0.3，固定提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。未引入新素材。
+
+- [封层、受伤与蓄力](../scripts/system/dungeon/DungeonGameplaySystem.TrapsAndBoss.cs)对照 actors/mobs/Goo、Mob.Sleeping、actors/Char.Property.ACIDIC、mechanics/Ballistica 和 levels/SewerBossLevel。英雄与镜像共用蓄力判定，猛击英雄时结算挑战扣分。
+- [战斗记录](../scripts/model/dungeon/DungeonActorStates.cs)及[逐拍结算与掉落](../scripts/system/dungeon/DungeonGameplaySystem.cs)对照 actors/buffs/{LockedFloor,Regeneration,Hunger,Ooze}、Goo.act/damage/die、Mob.rollToDropLoot 及 SPD-classes 的 PathFinder.NEIGHBOURS8。出口终点按[项目路线](roadmap.md)定义。

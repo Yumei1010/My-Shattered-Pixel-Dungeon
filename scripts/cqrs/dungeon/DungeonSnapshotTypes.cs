@@ -48,7 +48,9 @@ public enum DungeonFeedbackKind
     RingIdentified = 29,
     PotionShattered = 30,
     HeroTeleported = 31,
-    QuickSlotChanged = 32
+    QuickSlotChanged = 32,
+    BossLocked = 33,
+    BossEnraged = 34
 }
 
 public readonly record struct DungeonFeedbackEvent(
@@ -403,4 +405,6 @@ public sealed record DungeonViewSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<QuestOption> QuestOptions = default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleElectricity = default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleBlizzard = default,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleInferno = default);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleInferno = default,
+    GooBattle? Battle = null,
+    bool AtSewerExit = false);

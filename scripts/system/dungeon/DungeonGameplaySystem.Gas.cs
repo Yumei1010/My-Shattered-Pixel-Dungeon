@@ -157,7 +157,7 @@ public sealed partial class DungeonGameplaySystem
             if (mob.Kind is MobKind.RatKing or MobKind.Statue or MobKind.Wraith or MobKind.Piranha
                 || BuffRules.HasBuff(mob.Buffs, BuffKind.BlobImmunity)) continue;
             BuffRules.RecoverCharm(mob.Buffs);
-            mob.TakeDamage(damage);
+            DamageMob(runId, dungeon, floor, mob, damage, feedback);
             if (!mob.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
         }
         SpreadGas(floor, gas);

@@ -410,8 +410,6 @@ public sealed partial class DungeonGameplaySystem
             attackProc: OnMissileHit);
 
         if (outcome.Hit) targetMob.AlertToHero(hero.Cell);
-        if (targetMob.IsBoss)
-            EnsureBossFloorLocked(runId, dungeon, floor, targetMob, feedback);
 
         if (!outcome.Hit)
         {

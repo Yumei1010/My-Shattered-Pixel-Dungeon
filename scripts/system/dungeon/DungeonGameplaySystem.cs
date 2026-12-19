@@ -922,7 +922,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             if (hero.Cell == targetCell && !IsFalling(floor, hero))
                 PerformSearch(runId, dungeon, floor, hero, rng, feedback, intentional: false);
-            if (targetCell == floor.ExitCell)
+            if (floor.AtSewerExit(hero.Cell))
+                dungeon.AppendLog(runId, "你已抵达_下水道出口_。本区域探索完成，可以原路返回。");
+            else if (targetCell == floor.ExitCell)
                 dungeon.AppendLog(runId, floor.IsLocked
                     ? "Boss 战进行中，出口楼梯目前被封印，击败 _粘咕_ 即可解除。"
                     : "你来到了通往下一层的楼梯，点击脚下或按 _E_ 下楼。");
@@ -1019,8 +1021,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         if (!mob.IsAlive) return;
         if (outcome.Hit) mob.AlertToHero(hero.Cell);
-        if (mob.IsBoss)
-            EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
 
         if (!outcome.Hit)
         {
@@ -1204,9 +1204,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (mob.AiState == MobAiState.Fleeing) mob.AiState = MobAiState.Wandering;
         }
         if (wasAlly && mob.Kind != MobKind.Statue) return;
-        // 普鼠没有基础掉落，但 Mob.rollToDropLoot 仍在升级前比较一次概率。
+        // 普鼠和粘咕没有基础掉落，Mob.rollToDropLoot 仍在财富与经验结算前比较一次概率。
         bool eligible = hero.Level <= mob.MaxExpLevel + 2;
-        if (mob.Kind == MobKind.Rat && eligible && mob.Theft != 2)
+        if (mob.Kind is MobKind.Rat or MobKind.Goo && eligible && mob.Theft != 2)
         {
             if (mob.Variant == MobVariant.Albino) DropMeat(MeatSource.Albino);
             else rng.NextFloat();
@@ -1233,7 +1233,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             floor.IsLocked = false;
             floor.BossDefeated = true;
-            if (floor.Terrain[floor.EntranceCell] == TerrainType.Water)
+            floor.Battle ??= GooBattle.Start;
+            if (floor.IsBossFloor && floor.Depth == 5)
                 floor.SetTerrain(floor.EntranceCell, TerrainType.Entrance);
             dungeon.AppendLog(runId, "你击败了下水道之王粘咕！拾取磨损钥匙开启出口。");
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossSlain, hero.Cell, mob.Cell, 0, "Boss 击败！"));
@@ -1242,11 +1243,15 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             int count = ItemLoot.BossMaterialCount(rng);
             int width = floor.Size.Width;
             int[] offsets = [-width-1, -width, -width+1, -1, 1, width-1, width, width+1];
-            var cells = offsets.Select(o => mob.Cell + o).Where(c => floor.Size.IsInteriorCell(c) &&
-                TerrainRules.GetBaseFlags(floor.Terrain[c]).HasFlag(TerrainFlags.Passable)).ToArray();
+            bool Passable(int c) => floor.Size.IsInteriorCell(c) && (floor.GetCachedFlags()[c] & TerrainFlags.Passable) != 0;
+            bool hasNeighbor = offsets.Any(o => Passable(mob.Cell + o));
             for (int i = 0; i < count; i++)
             {
-                int cell = cells.Length == 0 ? mob.Cell : cells[rng.NextInt(cells.Length)];
+                int cell = mob.Cell;
+                if (hasNeighbor)
+                {
+                    do cell = mob.Cell + offsets[rng.NextInt(8)]; while (!Passable(cell));
+                }
                 PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
                     ItemDefinitionId.GooBlob, 1, 0, true, false), cell);
             }
@@ -1724,7 +1729,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             targetDepth == dungeon.CurrentDepth - 1 && dungeon.TryGetFloor(targetDepth, out _)))
         {
             var msg = dungeon.CurrentFloor.BossDefeated
-                ? "下水道章节已征服！监狱区域（第 6 层起）将在 M4 章节开放。"
+                ? "你已抵达下水道出口。下一片区域尚未开放。"
                 : "下水道 5 层更深处的区域将在后续章节解锁！";
             return (false, 0f, false, RunReasonCodes.InvalidTarget, msg);
         }
@@ -2028,7 +2033,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 throw new InvalidOperationException("Buff clock did not advance.");
 
             if (BuffRules.HasBuff(hero.Buffs, BuffKind.Foresight)) RevealNearby(floor, hero.Cell);
-            if (hero.HeroClassId == "duelist" && !floor.IsLocked && hero.Quests.WeaponCharge < hero.Quests.WeaponCap(hero.Level))
+            if (hero.HeroClassId == "duelist" && floor.RegenOn && hero.Quests.WeaponCharge < hero.Quests.WeaponCap(hero.Level))
             {
                 int cap = hero.Quests.WeaponCap(hero.Level);
                 float rate = (hero.Quests.Subclass == "champion" ? 1.5f : 1f) / (60f - 1.5f * (cap - (int)hero.Quests.WeaponCharge));
@@ -2056,14 +2061,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
 
             // 自然生命回复（饿晕状态下停止回复）
-            if (!floor.IsLocked) WeaponModifierRules.RepairCrystals(hero.Belongings);
+            if (floor.RegenOn) WeaponModifierRules.RepairCrystals(hero.Belongings);
             var regen = BuffRules.TickNaturalRegenOneTurn(hero.Hunger, hero.Hp, hero.MaxHp,
                 ArtifactRules.RegenerationDelay(hero.Belongings, hero.MagicImmune) /
                 TrinketRules.RegenFactor(hero.Belongings.Rank(ItemDefinitionId.SaltCube)));
-            if (regen > 0)
+            if (floor.RegenOn && regen > 0)
                 hero.Hp += regen;
 
-            if (!hero.MagicImmune) TickWandRechargesOneTurn(hero, !floor.IsLocked);
+            if (!hero.MagicImmune) TickWandRechargesOneTurn(hero, floor.RegenOn);
             TickArtifacts(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
             if (hero.Belongings.Artifact(ItemDefinitionId.TimekeepersHourglass) is { Cursed: true } && rng.NextInt(10) == 0)
                 hourglassDelays++;
@@ -2181,10 +2186,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     && floor.Size.ChebyshevDistance(m.Cell, hero.Cell) < 5)
                 && SpawnImages(runId, dungeon, floor, hero, actors, simulation, rng, feedback, 1, (int)guard.Remaining))
                 hero.Buffs.Remove(guard);
-            if (hero.IsAlive) ClassArmorRules.Recharge(hero.Belongings, !floor.IsLocked);
+            if (hero.IsAlive) ClassArmorRules.Recharge(hero.Belongings, floor.RegenOn);
             WarriorRules.Tick(hero, floor.Mobs.Values.Any(m => IsEnemy(m)
                 && floor.Visibility.IsVisible(m.Cell) && !BuffRules.HasBuff(m.Buffs, BuffKind.Invisibility)),
-                !floor.IsLocked);
+                floor.RegenOn);
+            if (floor.IsLocked) floor.Battle = floor.Battle?.Tick();
             if (hero.IsAlive && floor.ReturningBoomerangs.Count > 0)
                 AdvanceBoomerangs(runId, dungeon, floor, hero, actors, simulation, tick, rng, feedback);
             if (hero.IsAlive && !hero.PendingResurrection)
@@ -2240,9 +2246,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     if (bRes.Damage > 0)
                     {
                         damagingTicks++;
-                        mob.TakeDamage(bRes.Damage);
+                        int applied = DamageMob(runId, dungeon, floor, mob, bRes.Damage, feedback, source: buff.Kind);
                         if (floor.Visibility.IsVisible(mob.Cell))
-                            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, mob.Cell, mob.Cell, bRes.Damage, $"{buff.NameZh} -{bRes.Damage}"));
+                            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, mob.Cell, mob.Cell, applied, $"{buff.NameZh} -{applied}"));
                         if (!mob.IsAlive)
                         {
                             HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
@@ -2395,6 +2401,22 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return 1.0f;
         }
 
+        // Goo.act 的水疗与封层先于 Mob.act 的麻痹检查。
+        if (mob.Kind == MobKind.Goo)
+        {
+            if (mob.AiState != MobAiState.Hunting) mob.PumpedUp = 0;
+            if (!mob.Flying && floor.Terrain[mob.Cell] == TerrainType.Water && mob.Hp < mob.MaxHp)
+            {
+                mob.Hp++;
+                floor.Battle = floor.Battle?.Heal();
+                if (floor.Visibility.IsVisible(mob.Cell))
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobHealed, mob.Cell, mob.Cell, 1, "+1"));
+                dungeon.TouchMutation(runId);
+            }
+            if (mob.AiState != MobAiState.Sleeping)
+                EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
+        }
+
         bool alerted = mob.ExileAlerted;
         mob.ExileAlerted = false;
         // 冰冻或麻痹状态下的怪物本回合无法行动（等待状态自然衰减或受击破冰）
@@ -2404,16 +2426,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return 1.0f;
         }
 
-        // 原版 Goo.act：非飞行状态下站在积水格上每回合回复 1 点生命。
-        if (mob.Kind == MobKind.Goo && !mob.Flying && floor.Terrain[mob.Cell] == TerrainType.Water && mob.Hp < mob.MaxHp)
-        {
-            mob.Hp = Math.Min(mob.MaxHp, mob.Hp + 1);
-            if (floor.Visibility.IsVisible(mob.Cell))
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobHealed, mob.Cell, mob.Cell, 1, "+1"));
-            dungeon.TouchMutation(runId);
-        }
-
-        if (!mob.IsGhostTarget && BuffRules.HasBuff(mob.Buffs, BuffKind.Dread) && !floor.Visibility.IsVisible(mob.Cell)
+        if (!mob.IsBossOrMiniboss && BuffRules.HasBuff(mob.Buffs, BuffKind.Dread) && !floor.Visibility.IsVisible(mob.Cell)
             && floor.Size.ChebyshevDistance(hero.Cell, mob.Cell) >= 6)
         {
             actors.RemoveActor(runId, mob.ActorId);
@@ -2529,9 +2542,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             return 1f;
         }
 
-        if (mob.IsBoss)
-            EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
-
         if (mob.AiState == MobAiState.Passive && mob.Buffs.Any(b => BuffRules.Negative(b.Kind)))
             mob.AiState = MobAiState.Wandering;
         if (!alerted && (mob.AiState == MobAiState.Passive || mob.AiState == MobAiState.Wandering && canSeeHero
@@ -2551,47 +2561,17 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             mob.TargetCell = hero.Cell;
         }
 
-        if (mob.AiState != MobAiState.Hunting && mob.PumpedUp > 0)
-            mob.PumpedUp = 0;
-
         if (mob.AiState == MobAiState.Hunting)
         {
             var canEngage = canSeeHero && !BuffRules.IsCharmedBy(mob.Buffs, hero.ActorId.Value);
             if (mob.Kind == MobKind.Goo)
             {
-                var canAttack = mob.PumpedUp > 0
-                    ? CanGooPumpedAttack(floor, mob.Cell, hero.Cell)
-                    : IsAdjacent(floor.Size, mob.Cell, hero.Cell);
-
-                if (canEngage && canAttack)
+                if (canEngage && CanGooAttack(floor, mob, hero.Cell))
                 {
                     FaceTowards(floor.Size, mob, hero.Cell);
-                    if (mob.PumpedUp == 0)
-                    {
-                        if (rng.NextInt(mob.IsEnraged ? 2 : 5) == 0)
-                        {
-                            mob.PumpedUp = 1;
-                            dungeon.AppendLog(runId, "_粘咕开始剧烈膨胀蓄力！_ 快离开它的 2 格范围或躲到石柱后打断视线！");
-                            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossPumpUp, mob.Cell, mob.Cell, 1, "蓄力!!!"));
-                            dungeon.TouchMutation(runId);
-                            return 1.0f;
-                        }
-
-                        Attack(slam: false);
-                        return 1.0f;
-                    }
-
-                    if (mob.PumpedUp == 1)
-                    {
-                        mob.PumpedUp = 2;
-                        dungeon.AppendLog(runId, "_粘咕蓄力已达顶点（2/2）！_ 立刻撤出 2 格或绕柱阻挡视线！");
-                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossPumpUp, mob.Cell, mob.Cell, 2, "即将爆发!!!"));
-                        dungeon.TouchMutation(runId);
-                        return 1.0f;
-                    }
-
-                    Attack(slam: true);
-                    return 1.0f;
+                    if (!ChargeGoo(runId, dungeon, mob, hero.Cell, rng, feedback))
+                        Attack(slam: mob.PumpedUp == 2);
+                    return 1f;
                 }
 
                 if (mob.PumpedUp > 0)
@@ -2728,11 +2708,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             mob.DustAttacks = hits + 1;
             if (hits >= 1) hero.Quests = hero.Quests with { DustPenalty = hero.Quests.DustPenalty + 100 };
         }
-        var mobAtkSkill = mob.Kind == MobKind.Goo
-            ? (mob.IsEnraged ? 15 : 10) * (isPumpedSlam ? 2 : 1)
-            : mob.AttackSkill;
-        var dmgMin = mob.Kind == MobKind.Goo ? 1 : mob.DamageMin;
-        var dmgMax = mob.Kind == MobKind.Goo ? (mob.IsEnraged ? 12 : 8) : mob.DamageMax;
+        var floor = dungeon.CurrentFloor;
+        int dmgMin = mob.DamageMin, dmgMax = mob.DamageMax;
         if (mob.Kind == MobKind.Statue && mob.LootItems.Count > 0)
         {
             var statueWeapon = mob.LootItems[0];
@@ -2742,18 +2719,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 dmgMax = EquipmentRules.ComputeWeaponMax(statueWeapon.Definition, statueWeapon.EquipmentLevel);
             }
         }
-        if (isPumpedSlam)
-        {
-            dmgMin *= 3;
-            dmgMax *= 3;
-            mob.PumpedUp = 0;
-        }
-
-        var floor = dungeon.CurrentFloor;
+        var attack = mob.Kind == MobKind.Goo ? GooStrike(floor, mob, againstHero: true)
+            : new AttackRoll(mob.AttackSkill, dmgMin, dmgMax, CombatMultiplier(mob.Buffs),
+                DamageFactor: BuffRules.HasBuff(mob.Buffs, BuffKind.Weakness) ? .67f : 1);
         int push = 0;
-        var outcome = ArmorGlyphEffects.RollAgainstHero(rng, hero, mob,
-            new AttackRoll(mobAtkSkill, dmgMin, dmgMax, CombatMultiplier(mob.Buffs),
-                DamageFactor: BuffRules.HasBuff(mob.Buffs, BuffKind.Weakness) ? .67f : 1),
+        var outcome = ArmorGlyphEffects.RollAgainstHero(rng, hero, mob, attack,
             HeroDefense(hero), depth: floor.Depth, now: simulation.Now,
             repel: floor.Size.AreAdjacent(hero.Cell, mob.Cell) ? power => push = power : null,
             curse: id => TriggerArmorCurse(id, runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback));
@@ -2767,6 +2737,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 : $"你闪避了 {mob.NameZh} 的攻击。");
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackMiss, mob.Cell, hero.Cell, 0, "闪避"));
             return;
+        }
+
+        // 原版 Goo.attackProc：命中时 1/3 概率附加 20 回合苛性淤泥（踩水洗净）。
+        if (mob.Kind == MobKind.Goo && rng.NextInt(3) == 0 && !BuffRules.IsImmuneToElementalHazard(hero.Buffs, BuffKind.Ooze))
+        {
+            BuffRules.ApplyOoze(hero.Buffs);
+            dungeon.AppendLog(runId, "_粘咕将苛性淤泥溅到了你身上！_ 快踩入积水中洗净！");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, mob.Cell, hero.Cell, 0, "淤泥!"));
         }
 
         var tenacityMult = WandAndRingRules.ComputeTenacityDamageMultiplier(hero.Belongings, hero.Hp, hero.MaxHp);
@@ -2819,14 +2797,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             finalDamage,
             isPumpedSlam ? $"猛击 -{finalDamage}!" : $"-{finalDamage}"));
 
-        // 原版 Goo.attackProc：命中时 1/3 概率附加 20 回合苛性淤泥（踩水洗净）。
-        if (mob.Kind == MobKind.Goo && hero.IsAlive && rng.NextInt(3) == 0)
-        {
-            BuffRules.ApplyOoze(hero.Buffs);
-            dungeon.AppendLog(runId, "_粘咕将苛性淤泥溅到了你身上！_ 快踩入积水中洗净！");
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, mob.Cell, hero.Cell, 0, "淤泥!"));
-        }
-
         if (push > 0 && hero.IsAlive)
             RepelAttacker(runId, dungeon, floor, hero, mob, actors, simulation, push, rng, feedback);
         else if (!hero.IsAlive)
@@ -2877,7 +2847,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             int damage = rng.NormalIntRange(distance, distance * 2);
             BuffRules.RecoverCharm(mob.Buffs);
-            mob.TakeDamage(damage);
+            DamageMob(runId, dungeon, floor, mob, damage, feedback);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, origin, landing, damage, $"撞击 -{damage}"));
             if (!mob.IsAlive)
             {

@@ -11,7 +11,7 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 public sealed partial class DungeonGameplaySystem
 {
     private static bool IsSewerHunter(MobState mob) => mob.IsGhostTarget || mob.Kind is MobKind.Rat or MobKind.Snake
-        or MobKind.Gnoll or MobKind.Swarm or MobKind.Crab or MobKind.Slime or MobKind.Thief;
+        or MobKind.Gnoll or MobKind.Swarm or MobKind.Crab or MobKind.Slime or MobKind.Thief or MobKind.Goo;
 
     private static bool CanEnter(FloorRuntimeState floor, HeroState hero, MobState mob, int cell)
     {

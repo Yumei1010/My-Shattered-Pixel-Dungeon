@@ -118,7 +118,11 @@ public sealed partial class DungeonGameplaySystem
                 break;
             case CursedEffect.Ooze:
                 foreach (int c in StoneArea(floor, hero.Cell, 2))
-                    if ((!positive || c != hero.Cell && FindAliveMobAt(floor, c)?.IsHeroAlly != true) && Buffs(c) is { } buffs) BuffRules.ApplyOoze(buffs);
+                {
+                    var victim = FindAliveMobAt(floor, c);
+                    if (victim?.OozeImmune == true || positive && (c == hero.Cell || victim?.IsHeroAlly == true)) continue;
+                    if (Buffs(c) is { } buffs) BuffRules.ApplyOoze(buffs);
+                }
                 break;
             case CursedEffect.Plant:
                 WitherPlant(runId, dungeon, floor, cell, rng);
@@ -214,7 +218,9 @@ public sealed partial class DungeonGameplaySystem
                         case 0: BuffRules.ApplyBurning(buffs); break;
                         case 1: BuffRules.ApplyDurationBuff(buffs, BuffKind.Frost, BuffRules.FrostDuration); break;
                         case 2: BuffRules.ApplyPoison(buffs, 4 + floor.Depth / 2); break;
-                        case 3: BuffRules.ApplyOoze(buffs); break;
+                        case 3:
+                            if (FindAliveMobAt(floor, c)?.OozeImmune != true) BuffRules.ApplyOoze(buffs);
+                            break;
                         default: BuffRules.ApplyDurationBuff(buffs, BuffKind.Paralysis, BuffRules.ParalysisDuration); break;
                     }
                 }

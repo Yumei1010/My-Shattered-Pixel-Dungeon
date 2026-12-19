@@ -97,20 +97,23 @@ public sealed partial class DungeonGameplaySystem
         var arm = rose?.GhostWeapon;
         var range = mirror ? hero.WeaponReach : (arm?.Definition.Reach ?? 1)
             + (arm?.Modifier?.Id == WeaponModifierRules.Projecting ? 1 : 0);
-        if (enemy != null && CanReach(floor, image.Cell, target, range))
+        if (enemy != null && (image.Kind == MobKind.Goo
+            ? CanGooAttack(floor, image, target) : CanReach(floor, image.Cell, target, range)))
         {
+            if (image.Kind == MobKind.Goo && ChargeGoo(runId, dungeon, image, target, rng, feedback)) return 1f;
             var accuracy = (9 + hero.Level) * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings)
                 * (def?.AccuracyFactor ?? 1f);
             var invisible = BuffRules.HasBuff(image.Buffs, BuffKind.Invisibility);
             var attack = new AttackRoll((int)accuracy, hero.WeaponMin, hero.WeaponMax, CombatMultiplier(image.Buffs),
                 Surprise: invisible, Invisible: invisible,
                 DamageFactor: EquipmentRules.DamageFactor(weapon?.Augment ?? EquipmentAugment.None));
-            if (!mirror) attack = new AttackRoll(image.AttackSkill, image.DamageMin, image.DamageMax, CombatMultiplier(image.Buffs),
+            if (image.Kind == MobKind.Goo) attack = GooStrike(floor, image, againstHero: false);
+            else if (!mirror) attack = new AttackRoll(image.AttackSkill, image.DamageMin, image.DamageMax, CombatMultiplier(image.Buffs),
                 ExcessStrength: arm == null ? 0 : EquipmentRules.ComputeWeaponExcessStrBonusMax(
                     arm.Definition, arm.EquipmentLevel, GhostEquipmentRules.Strength(rose!.Level)),
                 DamageFactor: EquipmentRules.DamageFactor(arm?.Augment ?? EquipmentAugment.None));
             var result = CombatRules.RollAttack(rng, attack,
-                MobDefenseRoll(hero, enemy, IgnoresEvasionFromLight(hero, enemy) ? 0 : enemy.DefenseSkill),
+                MobDefenseRoll(hero, enemy, MobDefense(hero, enemy, canWield: true)),
                 defenseProc: raw => DefendMob(runId, dungeon, floor, enemy, actors, simulation.Now,
                     mirror ? (raw + 1) / 2 : raw, rng, feedback));
             if (result.Hit)
@@ -118,7 +121,8 @@ public sealed partial class DungeonGameplaySystem
                 BuffRules.RemoveBuff(image.Buffs, BuffKind.Invisibility);
                 BuffRules.RemoveBuff(enemy.Buffs, BuffKind.Frost);
                 BuffRules.RecoverCharm(enemy.Buffs);
-                int dealt = arm == null ? enemy.TakeDamage(result.Damage, attack: true)
+                if (image.Kind == MobKind.Goo && rng.NextInt(3) == 0 && !enemy.OozeImmune) BuffRules.ApplyOoze(enemy.Buffs);
+                int dealt = arm == null ? DamageMob(runId, dungeon, floor, enemy, result.Damage, feedback, attack: true)
                     : ResolveWeaponHit(runId, dungeon, floor, hero, enemy, actors, simulation, arm, result.Damage, rng, feedback, out _, image);
                 if (enemy.IsAlive && image.ElementalSpell != null)
                 {
@@ -151,6 +155,7 @@ public sealed partial class DungeonGameplaySystem
             return Math.Max(0.2f, delay / WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings));
         }
 
+        if (image.Kind == MobKind.Goo) image.PumpedUp = 0;
         if (!floor.Size.AreAdjacent(image.Cell, target))
         {
             var mask = BuildMobPassableMask(floor, hero.Cell, image.Cell, target, image.Kind == MobKind.GhostHero);
@@ -171,8 +176,10 @@ public sealed partial class DungeonGameplaySystem
         MobState attacker, ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var image = FindAliveMobAt(floor, attacker.TargetCell);
-        if (image?.IsHeroAlly != true || !floor.Size.AreAdjacent(attacker.Cell, image.Cell)
-            || BuffRules.HasBuff(image.Buffs, BuffKind.Invisibility)) return false;
+        if (image?.IsHeroAlly != true || BuffRules.HasBuff(image.Buffs, BuffKind.Invisibility)) return false;
+        bool goo = attacker.Kind == MobKind.Goo;
+        if (!(goo ? CanGooAttack(floor, attacker, image.Cell) : floor.Size.AreAdjacent(attacker.Cell, image.Cell))) return false;
+        if (goo && ChargeGoo(runId, dungeon, attacker, image.Cell, rng, feedback)) return true;
         int baseEvasion = 4 + hero.Level;
         int ringEvasion = (int)(baseEvasion * WandAndRingRules.ComputeEvasionMultiplier(hero.Belongings));
         int evasion = (baseEvasion + ringEvasion) / 2;
@@ -181,12 +188,13 @@ public sealed partial class DungeonGameplaySystem
                 : new DefenseRoll(image.DefenseSkill, image.DrMax, CombatMultiplier(image.Buffs),
                     DrMin: image.Kind == MobKind.EarthGuardian ? image.Summon!.Level : 0);
         var result = CombatRules.RollAttack(rng,
-            new AttackRoll(attacker.AttackSkill, attacker.DamageMin, attacker.DamageMax, CombatMultiplier(attacker.Buffs)),
+            goo ? GooStrike(floor, attacker, againstHero: false) : new AttackRoll(attacker.AttackSkill, attacker.DamageMin, attacker.DamageMax, CombatMultiplier(attacker.Buffs)),
             IgnoresEvasionFromLight(hero, image) ? defense with { Evasion = 0 }
                 : defense with { Multiplier = defense.Multiplier * EvasionFactor(hero) });
         if (result.Hit)
         {
             BuffRules.RemoveBuff(image.Buffs, BuffKind.Illuminated);
+            if (goo && rng.NextInt(3) == 0) BuffRules.ApplyOoze(image.Buffs);
             image.TakeDamage(result.Damage, attack: true);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, attacker.Cell, image.Cell,
                 result.Damage, $"-{result.Damage}"));

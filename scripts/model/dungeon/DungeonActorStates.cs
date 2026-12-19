@@ -11,6 +11,18 @@ using MyShatteredPixelDungeon.scripts.world.visibility;
 
 namespace MyShatteredPixelDungeon.scripts.model.dungeon;
 
+// Goo / LockedFloor，Shattered Pixel Dungeon 4.0.3 (0fbf411d)，GPL-3.0-or-later。
+// Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham。
+public readonly record struct GooBattle(float RegenTurns, int SlamsAtHero, bool Qualified)
+{
+    public static GooBattle Start => new(50, 0, true);
+    public GooBattle Tick() => RegenTurns >= 1 ? this with { RegenTurns = RegenTurns - 1 } : this;
+    public GooBattle Hit(int damage) => this with { RegenTurns = Math.Min(50, RegenTurns + 1.5f * damage) };
+    public GooBattle Heal() => this with { RegenTurns = RegenTurns - 1.5f, Qualified = false };
+    public GooBattle Slam() => this with { SlamsAtHero = SlamsAtHero + 1, Qualified = false };
+    public int Score(bool defeated) => (defeated ? 1000 : 0) - 100 * SlamsAtHero;
+}
+
 public enum MobAiState
 {
     Sleeping = 0,
@@ -435,6 +447,7 @@ public sealed class MobState
     public bool IsAlive => Hp > 0;
     public bool IsPrismatic { get; internal set; }
     public bool IsHeroAlly => ElementalSpell != null || Kind is MobKind.MirrorImage or MobKind.GhostHero or MobKind.Ward or MobKind.EarthGuardian || BuffRules.HasBuff(Buffs, BuffKind.Enthralled) || BuffRules.HasBuff(Buffs, BuffKind.Corruption);
+    public bool OozeImmune => Kind == MobKind.Goo;
     public bool IsEnraged => Kind == MobKind.Goo && Hp * 2 <= MaxHp;
 
     private static MobState CreateGhostTarget(ActorId id, MobKind kind, int cell)
@@ -933,6 +946,10 @@ public sealed partial class FloorRuntimeState
     public bool IsBossFloor { get; set; }
     public bool IsLocked { get; set; }
     public bool BossDefeated { get; set; }
+    public GooBattle? Battle { get; internal set; }
+    public bool RegenOn => !IsLocked || Battle is { RegenTurns: >= 1 };
+    public bool AtSewerExit(int cell) => FloorId is { Depth: 5, Branch: 0 } && BossDefeated && !IsLocked
+        && cell == ExitCell && Terrain[cell] == TerrainType.UnlockedExit;
     public Dictionary<int, TrapRuntimeState> Traps { get; } = [];
     public Dictionary<int, PlantRuntimeState> Plants { get; } = [];
     public Dictionary<int, GroundHeapState> Heaps { get; } = [];

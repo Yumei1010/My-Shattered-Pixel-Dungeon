@@ -420,6 +420,13 @@ public sealed record GroundHeapSaveDto
 
 public sealed record BoomerangSaveDto(ItemInstanceSaveDto Item, int From, int Destination, int Remaining);
 
+public sealed record GooBattleSaveDto
+{
+    public required float RegenTurns { get; init; }
+    public required int SlamsAtHero { get; init; }
+    public required bool Qualified { get; init; }
+}
+
 public sealed record FloorSaveDto
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -451,6 +458,8 @@ public sealed record FloorSaveDto
     public bool IsBossFloor { get; init; }
     public bool IsLocked { get; init; }
     public bool BossDefeated { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GooBattleSaveDto? Battle { get; init; }
     public List<int>? Terrain { get; init; } = [];
     public List<byte>? TileVariance { get; init; } = [];
     public List<bool>? Visible { get; init; } = [];

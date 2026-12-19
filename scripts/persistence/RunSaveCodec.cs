@@ -599,8 +599,20 @@ public static partial class RunSaveCodec
             if (floorId.Branch == 0 && floorId.Depth <= 5 && floorDto.IsBossFloor != (floorId.Depth == 5))
                 return FailValidation($"Floor {floorId} has an inconsistent boss marker.");
 
+            GooBattle? battle = floorDto.Battle is { } saved
+                ? new GooBattle(saved.RegenTurns, saved.SlamsAtHero, saved.Qualified) : null;
+            if (battle is { } fight && (!sewerBoss || !floorDto.IsLocked && !floorDto.BossDefeated
+                || !float.IsFinite(fight.RegenTurns) || fight.RegenTurns > 50 || fight.RegenTurns % .5f != 0
+                || fight.SlamsAtHero < 0 || fight.SlamsAtHero > int.MaxValue / 100 || fight.Qualified && fight.SlamsAtHero != 0))
+                return FailValidation($"Invalid Goo battle on {floorId}.");
+
             if (sewerBoss)
             {
+                if (floorDto.IsLocked && floorId != currentFloorId)
+                    return FailValidation($"Cannot leave sealed floor {floorId}.");
+                // 旧档未记录剩余恢复时间与挑战过程，不补授资格。
+                if (floorDto.IsLocked || floorDto.BossDefeated)
+                    battle ??= new GooBattle(0, 0, false);
                 var entrance = floorDto.IsLocked ? TerrainType.Water : TerrainType.Entrance;
                 // 击杀先恢复入口，之后消耗磨损钥匙才开出口。旧档可已开启。
                 bool ValidExit(TerrainType tile) => tile == TerrainType.LockedExit ||
@@ -636,6 +648,7 @@ public static partial class RunSaveCodec
                 Visibility = visibility,
                 IsBossFloor = floorDto.IsBossFloor,
                 IsLocked = floorDto.IsLocked,
+                Battle = battle,
                 BossDefeated = floorDto.BossDefeated
             };
 
@@ -772,7 +785,11 @@ public static partial class RunSaveCodec
                     return FailValidation($"Mob {mobId} NextBuffTickTime '{mobDto.NextBuffTickTime}' is invalid.");
                 if (!float.IsFinite(mobDto.MoveSpeed) || mobDto.MoveSpeed <= 0f)
                     return FailValidation($"Mob {mobId} MoveSpeed '{mobDto.MoveSpeed}' is invalid.");
-                if (mobDto.PumpedUp < 0 || mobDto.PumpedUp > 2)
+                if (mobDto.IsBoss != (mobKind == MobKind.Goo) || mobKind == MobKind.Goo &&
+                    (!sewerBoss || mobDto.IsPassiveNpc || mobDto.IsHiddenMimic || mobDto.MaxHp != 100 || mobDto.ExpReward != 10))
+                    return FailValidation($"Invalid Goo identity on {floorId}.");
+                if (mobDto.PumpedUp is < 0 or > 2 || mobDto.PumpedUp != 0 &&
+                    (mobKind != MobKind.Goo || !sewerBoss || !floorDto.IsLocked || mobDto.Hp == 0))
                     return FailValidation($"Mob {mobId} PumpedUp '{mobDto.PumpedUp}' is invalid.");
                 if (mobDto.SplitGeneration < 0)
                     return FailValidation($"Mob {mobId} SplitGeneration '{mobDto.SplitGeneration}' is invalid.");
@@ -923,8 +940,7 @@ public static partial class RunSaveCodec
             if (sewerBoss)
             {
                 var mobs = floorState.Mobs.Values;
-                if (mobs.Any(m => m.IsBoss != (m.Kind == MobKind.Goo))
-                    || mobs.Count(m => m.IsBoss) != 1
+                if (mobs.Count(m => m.IsBoss) != 1
                     || mobs.Single(m => m.IsBoss).IsAlive == floorDto.BossDefeated)
                     return FailValidation($"Floor {floorId} has inconsistent Goo and exit states.");
             }
@@ -1149,10 +1165,16 @@ public static partial class RunSaveCodec
             floor.Heaps.Values.Where(h => h.Kind == GroundHeapKind.LostBackpack)
                 .Sum(h => h.Items.Count(i => i.DefinitionId == id)) +
             floor.Items.Count(i => !i.Hidden && i.DefinitionId == id);
-        foreach (var boss in floorsBuilder.Where(f => f.IsBossFloor && f.Depth == 5 && f.BossDefeated &&
-                     f.Terrain[f.ExitCell] == TerrainType.LockedExit))
-            if (heroState.KeyRing.GetCount(5, KeyKind.Worn) == 0 && RecoverableCount(boss, ItemDefinitionId.WornKey) == 0)
-                return FailValidation("Locked sewer exit has no recoverable worn key.");
+        foreach (var boss in floorsBuilder.Where(f => f.FloorId is { Depth: 5, Branch: 0 }))
+        {
+            int required = boss.BossDefeated && boss.Terrain[boss.ExitCell] == TerrainType.LockedExit ? 1 : 0;
+            long keys = heroState.KeyRing.GetCount(5, KeyKind.Worn)
+                + boss.Items.Where(i => i.DefinitionId == ItemDefinitionId.WornKey).Sum(i => (long)i.Quantity)
+                + boss.Heaps.Values.SelectMany(h => h.Items).Where(i => i.DefinitionId == ItemDefinitionId.WornKey).Sum(i => (long)i.Quantity);
+            if (keys != required || required == 1 && heroState.KeyRing.GetCount(5, KeyKind.Worn) == 0
+                && RecoverableCount(boss, ItemDefinitionId.WornKey) != 1)
+                return FailValidation("Inconsistent sewer exit and worn key count.");
+        }
         if (heroState.Quests.Amulet == AmuletStage.Ascending &&
             heroState.Belongings.CountByDefinition(ItemDefinitionId.Amulet) +
                 floorsBuilder.Sum(f => RecoverableCount(f, ItemDefinitionId.Amulet)) != 1)

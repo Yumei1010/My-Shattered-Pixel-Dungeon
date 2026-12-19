@@ -50,7 +50,7 @@ public sealed partial class DungeonGameplaySystem
             case ArmorGlyphRules.Corrosion:
                 SplashOoze(hero.Buffs);
                 foreach (var cell in Neighbors(floor.Size, center))
-                    if (FindAliveMobAt(floor, cell) is { } mob) SplashOoze(mob.Buffs);
+                    if (FindAliveMobAt(floor, cell) is { OozeImmune: false } mob) SplashOoze(mob.Buffs);
                 break;
 
             case ArmorGlyphRules.Displacement:

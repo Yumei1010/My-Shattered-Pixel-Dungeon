@@ -52,7 +52,7 @@ public sealed partial class DungeonGameplaySystem
             if (hero.MagicImmune) continue;
             if (item.DefinitionId == DriedRose && floor.Mobs.Values.FirstOrDefault(m => m.IsAlive && m.Kind == MobKind.GhostHero) is { } ghost)
             {
-                if (!floor.IsLocked && ghost.Hp < ghost.MaxHp)
+                if (floor.RegenOn && ghost.Hp < ghost.MaxHp)
                 {
                     item.PartialCharge += ghost.MaxHp / 500f * speed;
                     while (item.PartialCharge > 1 && ghost.Hp < ghost.MaxHp)
@@ -71,7 +71,7 @@ public sealed partial class DungeonGameplaySystem
                 float heal = 5 / ArtifactRules.ChaliceDelay(item);
                 hero.Hp = Math.Min(hero.MaxHp, hero.Hp + (int)heal + (rng.NextFloat() < heal % 1 ? 1 : 0));
             }
-            ArtifactRules.Recharge(item, !floor.IsLocked, speed, magic);
+            ArtifactRules.Recharge(item, floor.RegenOn, speed, magic);
         }
     }
 

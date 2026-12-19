@@ -272,7 +272,7 @@ public sealed class DungeonModel : AbstractModel
             if (!mob.IsAlive)
                 continue;
 
-            if (mob.IsBoss && (floor.IsLocked || visible[mob.Cell] || hasMindVision))
+            if (mob.IsBoss && floor.IsLocked)
             {
                 activeBoss = new BossSnapshot(
                     mob.ActorId,
@@ -476,7 +476,8 @@ public sealed class DungeonModel : AbstractModel
                 : [.. floor.ParalyticGas.Keys.Union(floor.StenchGas.Keys).Where(cell => visible[cell]).Order()], VisibleGas(floor.ConfusionGas),
             VisibleGas(floor.CorrosiveGas), VisibleGas(floor.SmokeScreen), VisibleGas(floor.LiquidFire),
             VisibleGas(floor.Freezing), VisibleGas(floor.StormCloud), QuestOptions.Capture(Hero, floor),
-            VisibleGas(floor.Electricity), VisibleGas(floor.Blizzard), VisibleGas(floor.Inferno));
+            VisibleGas(floor.Electricity), VisibleGas(floor.Blizzard), VisibleGas(floor.Inferno),
+            floor.Battle, floor.AtSewerExit(Hero.Cell));
 
         ImmutableArray<int> VisibleGas(Dictionary<int, int> gas) => gas.Count == 0
             ? default : [.. gas.Keys.Where(cell => visible[cell]).Order()];

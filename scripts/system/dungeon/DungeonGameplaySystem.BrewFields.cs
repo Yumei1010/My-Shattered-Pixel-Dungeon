@@ -83,7 +83,7 @@ public sealed partial class DungeonGameplaySystem
             }
             else if (mob != null)
             {
-                mob.TakeDamage(damage);
+                DamageMob(runId, dungeon, floor, mob, damage, feedback);
                 if (!mob.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
             }
         }

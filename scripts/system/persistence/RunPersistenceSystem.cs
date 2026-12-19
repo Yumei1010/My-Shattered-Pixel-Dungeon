@@ -333,6 +333,12 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 IsBossFloor = f.IsBossFloor,
                 IsLocked = f.IsLocked,
                 BossDefeated = f.BossDefeated,
+                Battle = f.Battle is { } fight ? new GooBattleSaveDto
+                {
+                    RegenTurns = fight.RegenTurns,
+                    SlamsAtHero = fight.SlamsAtHero,
+                    Qualified = fight.Qualified
+                } : null,
                 Terrain = f.Terrain.Select(t => (int)t).ToList(),
                 TileVariance = [.. f.TileVariance],
                 Visible = [.. f.Visibility.CaptureVisible()],

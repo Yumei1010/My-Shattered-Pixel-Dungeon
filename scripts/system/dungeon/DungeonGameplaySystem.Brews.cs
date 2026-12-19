@@ -98,9 +98,8 @@ public sealed partial class DungeonGameplaySystem
             case CausticBrew:
                 foreach (int n in StoneArea(floor, cell, 3))
                 {
-                    var buffs = n == hero.Cell ? hero.Buffs : FindAliveMobAt(floor, n)?.Buffs;
-                    if (buffs == null) continue;
-                    BuffRules.ApplyOoze(buffs);
+                    if (n == hero.Cell) BuffRules.ApplyOoze(hero.Buffs);
+                    else if (FindAliveMobAt(floor, n) is { OozeImmune: false } mob) BuffRules.ApplyOoze(mob.Buffs);
                 }
                 break;
             case ElixirHoneyedHealing:

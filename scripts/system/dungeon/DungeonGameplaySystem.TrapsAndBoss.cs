@@ -30,12 +30,60 @@ public sealed partial class DungeonGameplaySystem
             return;
 
         floor.IsLocked = true;
+        floor.Battle = GooBattle.Start;
         // 与原版 SewerBossLevel.seal() 一致：开战时入口楼梯被积水淹没。
         if (floor.IsBossFloor && floor.Depth == 5 && floor.Terrain[floor.EntranceCell] == TerrainType.Entrance)
             floor.SetTerrain(floor.EntranceCell, TerrainType.Water);
         dungeon.AppendLog(runId, "_粘咕发现了你！_ 楼梯已被神秘力量封锁，必须击败下水道之王才能脱身！");
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossPumpUp, boss.Cell, boss.Cell, 0, "区域封锁!"));
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossLocked, boss.Cell, floor.EntranceCell, 0, "区域封锁!"));
         dungeon.TouchMutation(runId);
+    }
+
+    // 所有伤害来源在吸收和扣血前按传入量补时，死亡仍由原调用方统一结算。
+    private static int DamageMob(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, MobState mob,
+        int amount, List<DungeonFeedbackEvent> feedback, bool attack = false, BuffKind? source = null)
+    {
+        if (mob.Kind != MobKind.Goo || !mob.IsAlive) return mob.TakeDamage(amount, attack);
+        if (source == BuffKind.Ooze) return 0;
+        EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
+        if (amount > 0 && !BuffRules.HasBuff(mob.Buffs, BuffKind.Invulnerability))
+            floor.Battle = floor.Battle?.Hit(amount);
+        bool enraged = mob.IsEnraged;
+        int damage = mob.TakeDamage(source == BuffKind.Corrosion ? amount / 2 : amount, attack);
+        if (!enraged && mob.IsAlive && mob.IsEnraged)
+        {
+            dungeon.AppendLog(runId, "_粘咕进入了狂暴状态！_");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossEnraged, mob.Cell, mob.Cell, mob.Hp, "狂暴！"));
+        }
+        return damage;
+    }
+
+    private static bool CanGooAttack(FloorRuntimeState floor, MobState goo, int target) =>
+        goo.PumpedUp == 0 ? floor.Size.AreAdjacent(goo.Cell, target) : CanGooPumpedAttack(floor, goo.Cell, target);
+
+    // 预告只占用一次行动，第二拍与出手不再抽取攻击分支。
+    private static bool ChargeGoo(RunId runId, DungeonModel dungeon, MobState goo, int target,
+        IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
+        if (goo.PumpedUp == 2 || goo.PumpedUp == 0 && rng.NextInt(goo.IsEnraged ? 2 : 5) != 0) return false;
+        bool first = ++goo.PumpedUp == 1;
+        dungeon.AppendLog(runId, first
+            ? "_粘咕开始膨胀蓄力！_ 快离开它的 2 格范围或躲到石柱后！"
+            : "_粘咕蓄力已达顶点（2/2）！_ 立刻撤出 2 格或绕柱阻挡视线！");
+        feedback.Add(new(DungeonFeedbackKind.BossPumpUp, goo.Cell, target, goo.PumpedUp, first ? "蓄力！" : "即将爆发！"));
+        dungeon.TouchMutation(runId);
+        return true;
+    }
+
+    private static AttackRoll GooStrike(FloorRuntimeState floor, MobState goo, bool againstHero)
+    {
+        bool slam = goo.PumpedUp == 2;
+        // 按实际出手对象扣分，命中与落空都算一次，绕柱取消不计。
+        if (slam && againstHero) floor.Battle = floor.Battle?.Slam();
+        goo.PumpedUp = 0;
+        int scale = slam ? 3 : 1;
+        return new AttackRoll((goo.IsEnraged ? 15 : 10) * (slam ? 2 : 1), scale, scale * (goo.IsEnraged ? 12 : 8),
+            CombatMultiplier(goo.Buffs), DamageFactor: BuffRules.HasBuff(goo.Buffs, BuffKind.Weakness) ? .67f : 1);
     }
 
     /// <summary>
@@ -47,13 +95,12 @@ public sealed partial class DungeonGameplaySystem
         if (ChebyshevDistance(floor.Size, gooCell, heroCell) > 2)
             return false;
 
-        var emptyOccupied = new bool[floor.Size.Length];
         const BallisticaFlags flags = BallisticaFlags.StopTarget | BallisticaFlags.StopSolid | BallisticaFlags.IgnoreSoftSolid;
-        var forward = Ballistica.Cast(floor.Size, floor.Terrain, emptyOccupied, gooCell, heroCell, flags);
+        var forward = Ballistica.Cast(floor.Size, floor.Terrain, [], gooCell, heroCell, flags);
         if (forward.CollisionPos != heroCell)
             return false;
 
-        var backward = Ballistica.Cast(floor.Size, floor.Terrain, emptyOccupied, heroCell, gooCell, flags);
+        var backward = Ballistica.Cast(floor.Size, floor.Terrain, [], heroCell, gooCell, flags);
         return backward.CollisionPos == gooCell;
     }
 
@@ -150,7 +197,7 @@ public sealed partial class DungeonGameplaySystem
                         }
                         else
                         {
-                            victim.TakeDamage(damage);
+                            DamageMob(runId, dungeon, floor, victim, damage, feedback);
                             if (!victim.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, victim, actors, rng, feedback);
                         }
                         break;
@@ -272,11 +319,8 @@ public sealed partial class DungeonGameplaySystem
                 hitMob.AiState = MobAiState.Hunting;
                 hitMob.TargetCell = hero.Cell;
             }
-            if (hitMob.IsBoss)
-                EnsureBossFloorLocked(runId, dungeon, floor, hitMob, feedback);
-
             BuffRules.RecoverCharm(hitMob.Buffs);
-            hitMob.TakeDamage(dmg);
+            DamageMob(runId, dungeon, floor, hitMob, dmg, feedback);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, trapCell, hitMob.Cell, 0, projTag));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, trapCell, hitMob.Cell, dmg, $"-{dmg}"));
             dungeon.AppendLog(runId, $"{def.NameZh} 发射飞镖击中了 {hitMob.NameZh}，造成 _{dmg}_ 点伤害。");
@@ -323,7 +367,7 @@ public sealed partial class DungeonGameplaySystem
                     feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, trapCell, hero.Cell, 0, "淤泥!"));
                 }
 
-                if (FindAliveMobAt(floor, n) is { } mob && !mob.Flying)
+                if (FindAliveMobAt(floor, n) is { OozeImmune: false } mob && !mob.Flying)
                 {
                     BuffRules.ApplyOoze(mob.Buffs);
                     affectedAny = true;
