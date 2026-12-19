@@ -374,9 +374,10 @@ public static partial class RunSaveCodec
 
         if (!float.IsFinite(heroDto.HungerLevel) || heroDto.HungerLevel < 0f || heroDto.HungerLevel > HeroHungerState.StarvingThreshold + 0.01f)
             return FailValidation($"Hero HungerLevel '{heroDto.HungerLevel}' is out of valid range.");
-        if (!float.IsFinite(heroDto.HungerPartialDamage) || heroDto.HungerPartialDamage < 0f
-            || !float.IsFinite(heroDto.HungerPartialRegen) || heroDto.HungerPartialRegen < 0f
-            || !CanAdvanceClock(heroDto.NextBuffTickTime))
+        // 饥饿伤害严格大于 1 才结算，回血达到 1 就结算。
+        if (heroDto.HungerPartialDamage is not (>= 0 and <= 1)
+            || heroDto.HungerPartialRegen is not (>= 0 and < 1)
+            || !CanAdvanceClock(heroDto.NextBuffTickTime) || heroDto.NextBuffTickTime > doc.Run.SimulationNow + 1f)
             return FailValidation("Hero hunger partial counters or NextBuffTickTime are invalid.");
 
         var heroBuffs = new List<ActorBuffState>(heroDto.Buffs.Count);
@@ -614,6 +615,14 @@ public static partial class RunSaveCodec
                 || fight.SlamsAtHero < 0 || fight.SlamsAtHero > int.MaxValue / 100 || fight.Qualified && fight.SlamsAtHero != 0))
                 return FailValidation($"Invalid Goo battle on {floorId}.");
 
+            if (floorId is { Branch: 0, Depth: <= 4 } &&
+                (!size.IsInteriorCell(floorDto.EntranceCell) || !size.IsInteriorCell(floorDto.ExitCell)
+                 || terrain[floorDto.EntranceCell] is not (TerrainType.Entrance or TerrainType.EntranceSp)
+                 || terrain[floorDto.ExitCell] != TerrainType.Exit
+                 || terrain.Count(t => t is TerrainType.Entrance or TerrainType.EntranceSp) != 1
+                 || terrain.Count(t => t == TerrainType.Exit) != 1))
+                return FailValidation($"Invalid stairs on sewer floor {floorId}.");
+
             if (sewerBoss)
             {
                 if (floorDto.IsLocked && floorId != currentFloorId)
@@ -780,8 +789,8 @@ public static partial class RunSaveCodec
                     return FailValidation($"Invalid mirror image {mobId}.");
                 if (!TryParseMobAiState(mobDto.AiStateId, out var aiState))
                     return FailValidation($"Unknown Mob AI state '{mobDto.AiStateId}' on {floorId}.");
-                if (!size.ContainsCell(mobDto.Cell))
-                    return FailValidation($"Mob {mobId} cell {mobDto.Cell} is outside {floorId} bounds.");
+                if (!size.IsInteriorCell(mobDto.Cell))
+                    return FailValidation($"Mob {mobId} cell {mobDto.Cell} is outside the interior of {floorId}.");
                 if (mobDto.RootArmor < 0 || mobDto.RootArmor > mobDto.MaxHp)
                     return FailValidation($"Invalid mob root armor on {mobId}.");
                 if (mobDto.MaxHp < 1 || mobDto.Hp < 0 || mobDto.Hp > mobDto.MaxHp)
@@ -1210,8 +1219,8 @@ public static partial class RunSaveCodec
             return FailValidation("Missing vault return point.");
         if (heroState.Trinkets.Pending is { } shot && !currentFloorRuntime.Size.IsInteriorCell(shot.Cell))
             return FailValidation("Invalid censer target.");
-        if (!currentFloorRuntime.Size.ContainsCell(heroState.Cell))
-            return FailValidation($"Hero cell {heroState.Cell} is outside CurrentFloor {currentFloorId} bounds.");
+        if (!currentFloorRuntime.Size.IsInteriorCell(heroState.Cell))
+            return FailValidation($"Hero cell {heroState.Cell} is outside the interior of {currentFloorId}.");
         if (doc.Dungeon.NextItemId <= maxItemId)
             return FailValidation($"NextItemId ({doc.Dungeon.NextItemId}) must exceed maximum existing ItemId ({maxItemId}).");
 
