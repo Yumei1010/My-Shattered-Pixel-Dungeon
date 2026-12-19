@@ -815,6 +815,12 @@ public static partial class RunSaveCodec
                     lootItems.Add(lootItem!);
                 }
 
+                if (aiState == MobAiState.Passive && mobDto.Variant != MobVariant.GnollExile ||
+                    aiState == MobAiState.Fleeing && (mobKind != MobKind.Thief || lootItems.Count != 1) ||
+                    mobKind == MobKind.Thief && (lootItems.Count > 1 || lootItems.Any(item =>
+                        mobDto.Hp <= 0 || item.Quantity != 1 || !SewerTheft.CanSteal(item))))
+                    return FailValidation($"Invalid patrol or stolen item on mob {mobId}.");
+
                 maxActorId = Math.Max(maxActorId, mobId.Value);
                 var mobRuntime = new MobState
                 {
@@ -881,6 +887,13 @@ public static partial class RunSaveCodec
                             || mobRuntime.IsAlive && floorState.Mobs.Values.Any(m => m.IsAlive && m.Kind == mobKind))))
                     return FailValidation("Invalid summoned wand actor.");
                 mobRuntime.StuckMissiles.AddRange(stuckMissiles);
+                // Earlier saves created passive exiles as sleeping scouts with only the bonus DR.
+                if (mobRuntime.Variant == MobVariant.GnollExile && mobRuntime.DrMax == 1)
+                {
+                    mobRuntime.DrMax = 2;
+                    if (aiState == MobAiState.Sleeping && !BuffRules.HasBuff(mobBuffs, BuffKind.MagicalSleep))
+                        mobRuntime.AiState = MobAiState.Passive;
+                }
                 mobRuntime.LootItems.AddRange(lootItems);
                 floorState.Mobs[mobId] = mobRuntime;
             }
@@ -1311,6 +1324,8 @@ public static partial class RunSaveCodec
         MobAiState.Sleeping => "sleeping",
         MobAiState.Wandering => "wandering",
         MobAiState.Hunting => "hunting",
+        MobAiState.Passive => "passive",
+        MobAiState.Fleeing => "fleeing",
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "Unsupported MobAiState.")
     };
 
@@ -1321,6 +1336,8 @@ public static partial class RunSaveCodec
             case "sleeping": state = MobAiState.Sleeping; return true;
             case "wandering": state = MobAiState.Wandering; return true;
             case "hunting": state = MobAiState.Hunting; return true;
+            case "passive": state = MobAiState.Passive; return true;
+            case "fleeing": state = MobAiState.Fleeing; return true;
             default: state = default; return false;
         }
     }

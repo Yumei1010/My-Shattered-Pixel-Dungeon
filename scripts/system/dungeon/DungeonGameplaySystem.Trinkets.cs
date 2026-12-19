@@ -90,9 +90,12 @@ public sealed partial class DungeonGameplaySystem
             floor.RespawnProgress = 1; // 暂无合法位置，下一回合重试。
             return;
         }
-        var mob = Summon(runId, dungeon, floor, actors, simulation, cells[rng.NextInt(cells.Length)],
-            CursedWandRules.SummonedMonster(floor.Depth, rng), null);
-        mob.AiState = MobAiState.Wandering;
+        int cell = cells[rng.NextInt(cells.Length)];
+        var spec = SewerFloorGenerator.RollRespawn(floor.Depth, cell, FloorTrinkets.Capture(hero.Belongings).Skull, rng);
+        var mob = Summon(runId, dungeon, floor, actors, simulation, cell, spec.Kind, null);
+        mob.InitializeVariant(spec.Variant);
+        mob.ThiefArtifact = spec.ThiefArtifact;
+        if (mob.AiState != MobAiState.Passive) mob.AiState = MobAiState.Wandering;
     }
 
     private static CenserShot? AimCenser(FloorRuntimeState floor, HeroState hero, int rank, IRandomStream rng)

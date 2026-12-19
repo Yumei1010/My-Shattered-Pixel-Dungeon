@@ -45,6 +45,7 @@ public sealed partial class DungeonGameplaySystem
         else if (source != null)
         {
             // 只复制战斗状态。黏附投掷物、掉落物及调度身份仍归原角色。
+            copy.InitializeVariant(source.Variant);
             copy.Hp = copy.MaxHp = source.MaxHp;
             copy.AttackSkill = source.AttackSkill;
             copy.DefenseSkill = source.DefenseSkill;
@@ -56,7 +57,7 @@ public sealed partial class DungeonGameplaySystem
             copy.MoveSpeed = source.MoveSpeed;
             copy.Flying = source.NaturallyFlying;
             copy.SplitGeneration = source.SplitGeneration;
-            copy.AiState = source.AiState;
+            copy.AiState = source.AiState == MobAiState.Fleeing ? MobAiState.Hunting : source.AiState;
             copy.TargetCell = source.TargetCell;
             copy.SawHeroLastTurn = source.SawHeroLastTurn;
             foreach (var buff in source.Buffs)
@@ -110,7 +111,8 @@ public sealed partial class DungeonGameplaySystem
                 DamageFactor: EquipmentRules.DamageFactor(arm?.Augment ?? EquipmentAugment.None));
             var result = CombatRules.RollAttack(rng, attack,
                 MobDefenseRoll(hero, enemy, IgnoresEvasionFromLight(hero, enemy) ? 0 : enemy.DefenseSkill),
-                defenseProc: raw => ArmorGlyphEffects.ApplyRootArmor(enemy, mirror ? (raw + 1) / 2 : raw, floor.Depth));
+                defenseProc: raw => DefendMob(runId, dungeon, floor, enemy, actors, simulation.Now,
+                    mirror ? (raw + 1) / 2 : raw, rng, feedback));
             if (result.Hit)
             {
                 BuffRules.RemoveBuff(image.Buffs, BuffKind.Invisibility);

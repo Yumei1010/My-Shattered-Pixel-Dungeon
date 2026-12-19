@@ -23,7 +23,7 @@ public sealed partial class DungeonGameplaySystem
         var total = new SewerDropCounts(floors.Sum(f => f.Drops.Healing),
             floors.Sum(f => f.Drops.Weapons), floors.Sum(f => f.Drops.Misc));
         var variant = mob.Variant;
-        bool success = variant != MobVariant.GnollExile &&
+        bool success = mob.Theft != 2 &&
             rng.NextFloat() < SewerDropRules.Chance(mob.Kind, variant, mob.SplitGeneration, total) * multiplier;
         if (!success && variant is not (MobVariant.GnollExile or MobVariant.HermitCrab or MobVariant.CausticSlime)) return;
         var ranks = FloorTrinkets.Capture(hero.Belongings);

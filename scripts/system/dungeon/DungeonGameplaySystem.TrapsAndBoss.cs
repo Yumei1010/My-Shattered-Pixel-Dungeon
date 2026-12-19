@@ -428,9 +428,9 @@ public sealed partial class DungeonGameplaySystem
         {
             if (!mob.IsAlive || mob.Kind == MobKind.RatKing || mob.IsPassiveNpc)
                 continue;
-            if (mob.AiState != MobAiState.Hunting)
+            if (mob.AiState is not (MobAiState.Hunting or MobAiState.Fleeing))
             {
-                mob.AiState = MobAiState.Wandering;
+                if (mob.AiState != MobAiState.Passive) mob.AiState = MobAiState.Wandering;
                 mob.TargetCell = trapCell;
             }
             if (mob.IsBoss)

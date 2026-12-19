@@ -35,28 +35,38 @@ public static partial class SewerFloorGenerator
         }
         var enemies = new List<EnemyPlacement>();
         if (!PlaceBatch(floor, options, random, flags, blocked, enemies)) return false;
-        foreach (var enemy in enemies)
-        {
-            var (kind, variant) = enemy.Kind switch
-            {
-                SewerEnemy.Rat => (MobKind.Rat, MobVariant.None),
-                SewerEnemy.Snake => (MobKind.Snake, MobVariant.None),
-                SewerEnemy.Gnoll => (MobKind.Gnoll, MobVariant.None),
-                SewerEnemy.Crab => (MobKind.Crab, MobVariant.None),
-                SewerEnemy.Swarm => (MobKind.Swarm, MobVariant.None),
-                SewerEnemy.Slime => (MobKind.Slime, MobVariant.None),
-                SewerEnemy.Thief => (MobKind.Thief, MobVariant.None),
-                SewerEnemy.Albino => (MobKind.Rat, MobVariant.Albino),
-                SewerEnemy.GnollExile => (MobKind.Gnoll, MobVariant.GnollExile),
-                SewerEnemy.HermitCrab => (MobKind.Crab, MobVariant.HermitCrab),
-                SewerEnemy.CausticSlime => (MobKind.Slime, MobVariant.CausticSlime),
-                SewerEnemy.Bandit => (MobKind.Thief, MobVariant.Bandit),
-                _ => throw new ArgumentOutOfRangeException(nameof(enemy))
-            };
-            mobs.Add(new(kind, enemy.Cell, depth, Variant: variant, ThiefArtifact: enemy.ThiefArtifact));
-        }
+        foreach (var enemy in enemies) mobs.Add(SpawnSpec(enemy, depth));
         foreach (var mob in mobs) FlattenGrass(terrain, mob.Cell);
         return true;
+    }
+
+    internal static MobSpawnSpec RollRespawn(int depth, int cell, int skull, IRandomStream rng)
+    {
+        var kind = Rotation(depth, rng, skull)[0];
+        bool artifact = kind is SewerEnemy.Thief or SewerEnemy.Bandit && rng.NextInt(2) == 1;
+        rng.NextInt(6);
+        return SpawnSpec(new EnemyPlacement(kind, cell) { ThiefArtifact = artifact }, depth);
+    }
+
+    private static MobSpawnSpec SpawnSpec(EnemyPlacement enemy, int depth)
+    {
+        var (kind, variant) = enemy.Kind switch
+        {
+            SewerEnemy.Rat => (MobKind.Rat, MobVariant.None),
+            SewerEnemy.Snake => (MobKind.Snake, MobVariant.None),
+            SewerEnemy.Gnoll => (MobKind.Gnoll, MobVariant.None),
+            SewerEnemy.Crab => (MobKind.Crab, MobVariant.None),
+            SewerEnemy.Swarm => (MobKind.Swarm, MobVariant.None),
+            SewerEnemy.Slime => (MobKind.Slime, MobVariant.None),
+            SewerEnemy.Thief => (MobKind.Thief, MobVariant.None),
+            SewerEnemy.Albino => (MobKind.Rat, MobVariant.Albino),
+            SewerEnemy.GnollExile => (MobKind.Gnoll, MobVariant.GnollExile),
+            SewerEnemy.HermitCrab => (MobKind.Crab, MobVariant.HermitCrab),
+            SewerEnemy.CausticSlime => (MobKind.Slime, MobVariant.CausticSlime),
+            SewerEnemy.Bandit => (MobKind.Thief, MobVariant.Bandit),
+            _ => throw new ArgumentOutOfRangeException(nameof(enemy))
+        };
+        return new(kind, enemy.Cell, depth, Variant: variant, ThiefArtifact: enemy.ThiefArtifact);
     }
 
     private static System.Collections.Immutable.ImmutableArray<GroundItemSpec> GhostRewards(

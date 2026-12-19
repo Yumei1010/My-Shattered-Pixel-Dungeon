@@ -300,3 +300,10 @@ Shattered Pixel Dungeon v4.0.3，提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f
 - [物品牌组](../scripts/world/generation/SewerLoot.cs)、[房间奖励](../scripts/world/generation/SewerPainter.Rewards.cs)与[楼层填充](../scripts/world/generation/SewerFloorGenerator.Population.cs)依据 Dungeon.init、Level.create、RegularLevel.build/createMobs/createItems/randomDropCell、RegularPainter、levels/rooms、Generator.randomArtifact/removeArtifact/randomUsingDefaults、UnstableSpellbook.setupScrolls、Mimic、Ghost.Quest、MobSpawner 和 SPD-classes 的 Random。秘密图书馆和实验室的概率表遍历顺序取自 [RunProbe.order](../tests/sewer_run/RunProbe.java) 在 Temurin 21.0.13.1 的观测。
 - [掉落规则](../scripts/world/generation/SewerDropRules.cs)、[击杀结算](../scripts/system/dungeon/DungeonGameplaySystem.SewerDrops.cs)及祭坛依据 actors/mobs 下的 Rat、Albino、Snake、Gnoll、Swarm、Crab、Slime、Thief 与变体、SacrificeRoom.prize 和 actors/blobs/SacrificialFire.sacrifice。植物与陷阱沿用项目现有运行模型。未引入新素材。
 - [复跑方法](../tests/sewer_run/README.md)从只读 Git 对象生成临时 JVM 源树。探针只在临时树插入观察点，托管侧使用正式入口。范围与差异见[交付记录](execution/submissions/P3-10.md)。
+
+## P4-01 一区生物与探索
+
+Shattered Pixel Dungeon 4.0.3，固定提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。未引入新素材。
+
+- [追击、搜索与防御](../scripts/system/dungeon/DungeonGameplaySystem.cs)和[巡游逃跑](../scripts/system/dungeon/DungeonGameplaySystem.SewerAi.cs)对照 actors/mobs/Mob 的 Sleeping、Wandering、Hunting、Fleeing、rollToDropLoot，GnollExile、Swarm、Albino、CausticSlime、Thief、Bandit 及 actors/hero/Hero.search。再生沿用 [MobSpawner 轮换](../scripts/world/generation/SewerFloorGenerator.Placement.cs)与[初生映射](../scripts/world/generation/SewerFloorGenerator.Population.cs)。
+- [偷取资格和拆堆](../scripts/model/dungeon/SewerTheft.cs)依据 actors/hero/Belongings.randomUnequipped、Thief.steal 和 items 下各类型 unique 声明。使用项目物品实例、背包与调度模型。[交付记录](execution/submissions/P4-01.md)列出巡游选格、再生抽样和战斗覆盖边界。

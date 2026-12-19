@@ -15,7 +15,9 @@ public enum MobAiState
 {
     Sleeping = 0,
     Wandering = 1,
-    Hunting = 2
+    Hunting = 2,
+    Passive = 3,
+    Fleeing = 4
 }
 
 public sealed record HeroClassProfile(
@@ -310,7 +312,8 @@ public sealed class MobState
                 AttackSkill = 15;
                 DamageMin = 1;
                 DamageMax = 10;
-                DrMax = 1;
+                DrMax = 2;
+                AiState = MobAiState.Passive;
                 break;
             case MobVariant.HermitCrab: NameZh = "寄居蟹"; Hp = MaxHp = 25; MoveSpeed = 1; break;
             case MobVariant.PhantomPiranha: NameZh = "幻影食人鱼"; break;

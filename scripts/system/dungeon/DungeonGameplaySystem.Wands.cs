@@ -580,7 +580,7 @@ public sealed partial class DungeonGameplaySystem
             mob.TargetCell = hero.Cell;
             dungeon.AppendLog(runId, "_活体雕像_ 受到魔法攻击而苏醒了！");
         }
-        if (mob.AiState == MobAiState.Sleeping)
+        if (mob.AiState is MobAiState.Sleeping or MobAiState.Passive or MobAiState.Wandering)
         {
             mob.AiState = MobAiState.Hunting;
             mob.TargetCell = hero.Cell;
@@ -598,8 +598,6 @@ public sealed partial class DungeonGameplaySystem
 
         if (!mob.IsAlive)
             HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
-        else if (mob.Kind == MobKind.Swarm && mob.Hp >= 2)
-            TrySplitSwarm(runId, dungeon, floor, mob, actors, simulation.Now, rng, feedback);
     }
 
     private static void TickWandRechargesOneTurn(HeroState hero, bool canNaturalRegen)

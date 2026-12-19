@@ -85,7 +85,7 @@ public sealed partial class DungeonGameplaySystem
                 if (RollMissileHit(runId, dungeon, floor, hero, target, sourceStack, actors, simulation,
                         null, rng, feedback, false, 0, out _))
                 {
-                    FinishMissileHit(runId, dungeon, floor, hero, target, actors, simulation.Now, rng, feedback);
+                    FinishMissileHit(runId, dungeon, floor, hero, target, actors, rng, feedback);
                     if (!target.IsAlive && WarriorRules.Momentum(hero, rng)) cost = 0;
                 }
             }
@@ -348,7 +348,7 @@ public sealed partial class DungeonGameplaySystem
 
         void FinishHit(MobState mob)
         {
-            FinishMissileHit(runId, dungeon, floor, hero, mob, actors, simulation.Now, rng, feedback);
+            FinishMissileHit(runId, dungeon, floor, hero, mob, actors, rng, feedback);
             if (!mob.IsAlive && WarriorRules.Momentum(hero, rng)) throwDelay = 0f;
         }
     }
@@ -403,10 +403,11 @@ public sealed partial class DungeonGameplaySystem
         var outcome = CombatRules.RollAttack(rng,
             attack with { Surprise = isSurprise, Invisible = wasInvisible },
             MobDefenseRoll(hero, targetMob, effectiveMobDef),
-            defenseProc: damage => ArmorGlyphEffects.ApplyRootArmor(targetMob, damage, dungeon.CurrentDepth),
+            defenseProc: damage => DefendMob(runId, dungeon, floor, targetMob, actors, simulation.Now,
+                    damage, rng, feedback),
             attackProc: OnMissileHit);
 
-        if (targetMob.AiState == MobAiState.Sleeping)
+        if (targetMob.AiState is MobAiState.Sleeping or MobAiState.Passive or MobAiState.Wandering)
         {
             targetMob.AiState = MobAiState.Hunting;
             targetMob.TargetCell = hero.Cell;
@@ -454,12 +455,10 @@ public sealed partial class DungeonGameplaySystem
     }
 
     private void FinishMissileHit(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
-        MobState mob, ActorModel actors, float time, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+        MobState mob, ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         if (!mob.IsAlive)
             HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
-        else if (mob.Kind == MobKind.Swarm && mob.Hp >= 2)
-            TrySplitSwarm(runId, dungeon, floor, mob, actors, time, rng, feedback);
     }
 
     private void AdvanceBoomerangs(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
@@ -501,7 +500,7 @@ public sealed partial class DungeonGameplaySystem
                 {
                     if (exploded) item.DamageFromExplosion(wear);
                     var survived = item.ApplyMissileWear(null, wear);
-                    FinishMissileHit(runId, dungeon, floor, hero, mob, actors, tick, rng, feedback);
+                    FinishMissileHit(runId, dungeon, floor, hero, mob, actors, rng, feedback);
                     if (!survived) continue;
                 }
             }
