@@ -1,0 +1,350 @@
+using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.model.random;
+using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.random;
+using Xunit.Abstractions;
+using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
+
+namespace MyShatteredPixelDungeon.Tests.items;
+
+// TRX 只输出实际取得的 ID。期望集合由离线审计器从 P1-02 独立读取。
+public sealed class AcquisitionAuditTests(ITestOutputHelper output) : EquipmentCommandFixture
+{
+    private void Observed(string route, string id, string sample) =>
+        output.WriteLine($"P309 {route} {id} {sample}");
+
+    [Theory]
+    [InlineData("warrior")]
+    [InlineData("mage")]
+    [InlineData("rogue")]
+    [InlineData("huntress")]
+    [InlineData("duelist")]
+    [InlineData("cleric")]
+    public async Task Starter(string holder)
+    {
+        await StartHero(holder);
+        await Resume();
+        Assert.NotEmpty(Bag.Backpack);
+        Assert.Contains(Bag.QuickSlots.Slots, s => s.Kind == QuickSlotBindingKind.Waterskin);
+        Assert.Equal(ArmorCloth, Bag.EquippedArmor!.DefinitionId);
+        Assert.Equal(1, Bag.CountByDefinition(Ration));
+        var ids = Bag.EnumerateAllOwned().Select(i => i.DefinitionId).ToHashSet();
+        ids.UnionWith(["backpack", Waterskin]);
+        if (Bag.EquippedArmor.Seal != null) ids.Add(BrokenSeal);
+        if (Bag.EquippedWeapon?.ImbuedWandId == WandMagicMissile) ids.Add("mages_staff__imbued");
+        foreach (var id in ids.Order()) Observed("starter", id, holder);
+    }
+
+    [Fact]
+    public void FloorSources()
+    {
+        var seen = new HashSet<string>();
+        for (int seed = 0; seed < 48; seed++)
+        for (int depth = 1; depth <= 4; depth++)
+        {
+            var floor = SewerFloorGenerator.Generate(seed, depth);
+            foreach (var spec in floor.GroundItems)
+            {
+                var id = spec.ResolvedDefinitionId;
+                if (!seen.Add(id)) continue;
+                var item = spec.CreateInstance(17);
+                Assert.Equal(id, item.DefinitionId);
+                Assert.True(item.Quantity > 0 && floor.Size.IsInteriorCell(spec.Cell));
+                if (item.Definition.Category == ItemCategory.Wand) Assert.True(depth % 2 == 1);
+                if (item.Definition.Category == ItemCategory.Ring) Assert.True(depth % 2 == 0);
+                Observed("floor", id, $"{seed}/{depth}/{spec.Cell}");
+            }
+        }
+        Assert.Contains(ScrollUpgrade, seen);
+        Assert.Contains(PotionStrength, seen);
+        Assert.Contains(TrinketCatalyst, seen);
+    }
+
+    [Theory]
+    [InlineData(6)]
+    [InlineData(10)]
+    [InlineData(11)]
+    [InlineData(15)]
+    [InlineData(16)]
+    [InlineData(20)]
+    [InlineData(21)]
+    [InlineData(26)]
+    public void LaterFloor(int depth)
+    {
+        var floor = SewerFloorGenerator.Generate(301004, depth);
+        Assert.Equal(depth, floor.Depth);
+        Assert.NotEmpty(floor.GroundItems);
+        foreach (var spec in floor.GroundItems)
+        {
+            var item = spec.CreateInstance(17);
+            Assert.True(item.Quantity > 0);
+            Observed("later", item.DefinitionId, $"{depth}/{spec.Cell}");
+        }
+    }
+
+    [Fact]
+    public async Task GooLoot()
+    {
+        for (int depth = 2; depth <= 5; depth++)
+        {
+            Hero.Cell = Floor.ExitCell;
+            await Act(HeroIntent.Descend());
+            Assert.Equal(depth, Floor.Depth);
+        }
+        var goo = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Goo);
+        goo.Cell = Hero.Cell + 1;
+        Floor.SetTerrain(goo.Cell, TerrainType.Empty);
+        goo.Hp = 1;
+        goo.DrMax = goo.DefenseSkill = 0;
+        int next = Dungeon.NextItemId;
+        await Act(HeroIntent.MoveTo(goo.Cell));
+        Assert.False(goo.IsAlive);
+        // 原版黏咕球落在相邻可通行格，不能只看死亡格。
+        var drops = Floor.Items.Where(i => i.ItemId >= next).ToArray();
+        Assert.NotEmpty(drops);
+        foreach (var item in drops) Observed("goo", item.DefinitionId, $"{item.Quantity}/{item.Cell}");
+    }
+
+    [Fact]
+    public async Task ArtifactExhaustion()
+    {
+        var first = Give(TimekeepersHourglass);
+        var item = first;
+        for (int i = 0; i < 11; i++)
+        {
+            int scroll = Give(ScrollTransmutation).ItemId;
+            int next = Dungeon.NextItemId;
+            await Act(HeroIntent.UseItem(scroll, item.ItemId));
+            Assert.Null(Bag.FindInBackpack(scroll));
+            Assert.Null(Bag.FindInBackpack(item.ItemId));
+            item = Bag.FindInBackpack(next)!;
+            Assert.NotNull(item);
+            Assert.Equal(i < 10 ? ItemCategory.Artifact : ItemCategory.Ring, item.Definition.Category);
+            Observed("artifact", item.DefinitionId, $"{first.DefinitionId}/{i}");
+        }
+        await StartHero("warrior");
+        var other = Give(DriedRose);
+        foreach (var def in ItemCatalog.All.Where(d => d.Category == ItemCategory.Artifact &&
+                     d.Id is not (TimekeepersHourglass or DriedRose or CloakOfShadows or HolyTome)))
+            Floor.Items.Add(GroundItemState.FromItemInstance(
+                ItemInstance.Create(Dungeon.AllocateItemId(Run), def.Id, 1, 0, true, false), Hero.Cell));
+        await Act(HeroIntent.UseItem(Give(ScrollTransmutation).ItemId, other.ItemId));
+        Assert.NotNull(Bag.FindFirstInBackpackByDefinition(TimekeepersHourglass));
+        Observed("artifact", TimekeepersHourglass, DriedRose);
+    }
+
+    [Fact]
+    public async Task TrampleGrass()
+    {
+        int origin = Hero.Cell;
+        int target = origin + 1;
+        for (int i = 0; i < 64; i++)
+        {
+            Floor.SetTerrain(target, TerrainType.HighGrass);
+            int next = Dungeon.NextItemId;
+            await Act(HeroIntent.MoveTo(target));
+            Assert.Equal(target, Hero.Cell);
+            Assert.Equal(TerrainType.FurrowedGrass, Floor.Terrain[target]);
+            if (Floor.Items.Any(x => x.Cell == target && x.ItemId >= next && x.DefinitionId == Dewdrop)
+                || Hero.DewCharges > 0)
+            {
+                Observed("grass", Dewdrop, i.ToString());
+                return;
+            }
+            (origin, target) = (target, origin);
+        }
+        Assert.Fail("No dewdrop from grass.");
+    }
+
+    [Fact]
+    public async Task PetrifiedSeedPool()
+    {
+        Give(PetrifiedSeed).Level = 3;
+        var random = _arch.Context.GetModel<RandomModel>()!;
+        var seen = new HashSet<string>();
+        int dx = 1;
+        for (int i = 0; i < 10000 && seen.Count < 10; i++)
+        {
+            var state = random.CaptureForSave(Run);
+            if (random.NextFloat(Run) >= .05f || random.NextFloat(Run) >= .8f) continue;
+            random.RestoreForRun(Run, state);
+            var before = Bag.Backpack.Where(x => x.Definition.Category == ItemCategory.Runestone)
+                .ToDictionary(x => x.DefinitionId, x => x.Quantity);
+            Floor.SetTerrain(Hero.Cell + dx, TerrainType.HighGrass);
+            await Act(HeroIntent.Step(dx, 0));
+            dx = -dx;
+            var stone = Assert.Single(Bag.Backpack, x => x.Definition.Category == ItemCategory.Runestone &&
+                x.Quantity == before.GetValueOrDefault(x.DefinitionId) + 1);
+            if (seen.Add(stone.DefinitionId)) Observed("stone", stone.DefinitionId, i.ToString());
+        }
+        Assert.Equal(10, seen.Count);
+    }
+
+    [Fact]
+    public async Task ExhaustedArtifactsGiveRings()
+    {
+        var seen = new HashSet<string>();
+        for (int i = 0; i < 96 && seen.Count < 12; i++)
+        {
+            await StartHero("warrior");
+            var source = Give(DriedRose);
+            foreach (var def in ItemCatalog.All.Where(d => d.Category == ItemCategory.Artifact &&
+                         d.Id is not (DriedRose or CloakOfShadows or HolyTome)))
+                Floor.Items.Add(GroundItemState.FromItemInstance(
+                    ItemInstance.Create(Dungeon.AllocateItemId(Run), def.Id, 1, 0, true, false), Hero.Cell));
+            var random = _arch.Context.GetModel<RandomModel>()!;
+            for (int skip = 0; skip < i; skip++) random.NextInt(Run);
+            await Act(HeroIntent.UseItem(Give(ScrollTransmutation).ItemId, source.ItemId));
+            Assert.Null(Bag.FindInBackpack(source.ItemId));
+            var ring = Assert.Single(Bag.Backpack, x => x.Definition.Category == ItemCategory.Ring);
+            if (seen.Add(ring.DefinitionId)) Observed("artifact", ring.DefinitionId, $"skip/{i}");
+        }
+        Assert.Equal(12, seen.Count);
+    }
+
+    [Fact]
+    public async Task TrinketScroll()
+    {
+        int token = Give(SaltCube).ItemId;
+        int scroll = Give(ScrollTransmutation).ItemId;
+        await Act(HeroIntent.UseItem(scroll, token));
+        var result = Assert.Single(Bag.Backpack, i => i.Definition.Category == ItemCategory.Trinket);
+        bool consumed = Bag.FindInBackpack(scroll) == null;
+        Assert.Equal(consumed, result.DefinitionId != SaltCube);
+        Observed("trinket_scroll", result.DefinitionId, consumed ? "changed" : "rejected");
+    }
+
+    [Theory]
+    [InlineData(PotionHaste)]
+    [InlineData(PotionStamina)]
+    [InlineData(ScrollRage)]
+    [InlineData(ScrollForesight)]
+    [InlineData(StoneOfShock)]
+    [InlineData(ChillingDart)]
+    [InlineData(SeedIcecap)]
+    public async Task RecyclePool(string first)
+    {
+        var target = Give(first);
+        var seen = new HashSet<string>();
+        int spell = Give(Recycle, 160).ItemId;
+        for (int i = 0; i < 160; i++)
+        {
+            int next = Dungeon.NextItemId;
+            await Act(HeroIntent.UseItem(spell, target.ItemId));
+            Assert.Null(Bag.FindInBackpack(target.ItemId));
+            var result = Bag.FindInBackpack(next)!;
+            Assert.NotNull(result);
+            Assert.NotEqual(target.DefinitionId, result.DefinitionId);
+            Assert.Equal(target.Definition.Category, result.Definition.Category);
+            if (seen.Add(result.DefinitionId)) Observed("recycle", result.DefinitionId, $"{first}/{i}");
+            target = result;
+        }
+        Assert.Null(Bag.FindInBackpack(spell));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(6)]
+    [InlineData(11)]
+    [InlineData(16)]
+    [InlineData(21)]
+    public void RegionalEquipment(int depth)
+    {
+        var deck = new EquipmentGenerator(new JavaRandomStream(123));
+        var rng = new JavaRandomStream(456);
+        var seen = new HashSet<string>();
+        int region = (depth - 1) / 5;
+        for (int i = 0; i < 2000; i++)
+        foreach (var category in new[] { ItemCategory.Weapon, ItemCategory.Armor, ItemCategory.MissileWeapon })
+        {
+            var roll = deck.Roll(category, region, rng);
+            var def = ItemCatalog.Get(roll.DefinitionId);
+            Assert.Equal(category, def.Category);
+            Assert.InRange(def.Tier, region switch { 4 => 4, >= 2 => 3, _ => 2 }, 5);
+            if (seen.Add(def.Id)) Observed("gear", def.Id, $"{depth}/{i}");
+        }
+    }
+
+    [Fact]
+    public void StandardSeeds()
+    {
+        var rng = new JavaRandomStream(456);
+        var seen = new HashSet<string>();
+        for (int i = 0; i < 512; i++)
+        {
+            var id = SeedRules.RollDefault(rng);
+            Assert.NotEqual(SeedRotberry, id);
+            if (seen.Add(id)) Observed("seed", id, i.ToString());
+        }
+        Assert.Equal(11, seen.Count);
+    }
+
+    [Fact]
+    public async Task CatalystChoices()
+    {
+        var seen = new HashSet<string>();
+        for (int i = 0; i < 96 && seen.Count < 17; i++)
+        {
+            int pot = Hero.Cell - 1;
+            Floor.SetTerrain(pot, TerrainType.Alchemy);
+            Hero.AlchemyEnergy = 6;
+            int token = Give(TrinketCatalyst).ItemId;
+            var seq = Hero.Alchemy.Sequence;
+            await Act(HeroIntent.Brew(seq, "trinket_catalyst", token, pot: pot));
+            var options = Hero.Alchemy.Choice!.Options;
+            Assert.Equal(4, options.Distinct().Count());
+            int index = Math.Max(0, Array.FindIndex(options, id => !seen.Contains(id)));
+            await Act(HeroIntent.ChooseTrinket(seq + 1, token, index));
+            string id = options[index];
+            var item = Assert.Single(Bag.Backpack, x => x.DefinitionId == id);
+            Assert.Equal(0, Hero.AlchemyEnergy);
+            Assert.Null(Bag.FindInBackpack(token));
+            if (seen.Add(id)) Observed("catalyst", id, $"{i}/{index}");
+            Assert.True(Bag.TryConsumeOneFromBackpack(item.ItemId, out _));
+        }
+        Assert.Equal(17, seen.Count);
+    }
+
+    [Theory]
+    [InlineData(Shortsword)]
+    [InlineData(Sword)]
+    [InlineData(Longsword)]
+    [InlineData(Greatsword)]
+    [InlineData(Dagger)]
+    [InlineData(ThrowingKnife)]
+    [InlineData(FishingSpear)]
+    [InlineData(ThrowingSpear)]
+    [InlineData(Javelin)]
+    [InlineData(Trident)]
+    [InlineData(WandFrost)]
+    [InlineData(RingAccuracy)]
+    [InlineData(SeedIcecap)]
+    [InlineData(StoneOfShock)]
+    [InlineData(ChillingDart)]
+    public async Task TransmutePool(string first)
+    {
+        var target = Give(first);
+        var def = target.Definition;
+        var seen = new HashSet<string>();
+        int scroll = Give(ScrollTransmutation, 110).ItemId;
+        for (int i = 0; i < 110; i++)
+        {
+            var old = target.DefinitionId;
+            int next = Dungeon.NextItemId;
+            await Act(HeroIntent.UseItem(scroll, target.ItemId));
+            if (Bag.FindInBackpack(target.ItemId) == null)
+                target = Bag.FindInBackpack(next)!;
+            Assert.NotNull(target);
+            Assert.NotEqual(old, target.DefinitionId);
+            Assert.Equal(def.Category, target.Definition.Category);
+            if (def.Category is ItemCategory.Weapon or ItemCategory.MissileWeapon)
+                Assert.Equal(def.Tier, target.Definition.Tier);
+            if (seen.Add(target.DefinitionId)) Observed("transmute", target.DefinitionId, $"{first}/{i}");
+        }
+        Assert.Null(Bag.FindInBackpack(scroll));
+    }
+}
