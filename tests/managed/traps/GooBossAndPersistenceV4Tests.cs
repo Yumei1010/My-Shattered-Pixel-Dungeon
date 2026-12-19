@@ -302,7 +302,14 @@ public sealed class GooBossAndPersistenceV4Tests : IDisposable
             var missingKey = JsonNode.Parse(afterGoo)!;
             var arena = missingKey["dungeon"]!["floors"]!.AsArray().Single(f => (int?)f!["depth"] == 5)!;
             var items = arena["items"]!.AsArray();
-            items.Remove(items.Single(i => (string?)i!["definitionId"] == ItemDefinitionId.WornKey));
+            var key = items.Single(i => (string?)i!["definitionId"] == ItemDefinitionId.WornKey)!;
+            key["quantity"] = 2;
+            Assert.Equal(SaveErrorCode.ValidationFailed, RunSaveCodec.DeserializeAndValidate(missingKey.ToJsonString()).ErrorCode);
+            key["quantity"] = 1;
+            arena["terrain"]![bossFloor.ExitCell] = (int)TerrainType.UnlockedExit;
+            Assert.Equal(SaveErrorCode.ValidationFailed, RunSaveCodec.DeserializeAndValidate(missingKey.ToJsonString()).ErrorCode);
+            arena["terrain"]![bossFloor.ExitCell] = (int)TerrainType.LockedExit;
+            items.Remove(key);
             Assert.Equal(SaveErrorCode.ValidationFailed, RunSaveCodec.DeserializeAndValidate(missingKey.ToJsonString()).ErrorCode);
             arena["terrain"]![bossFloor.ExitCell] = (int)TerrainType.UnlockedExit;
             Assert.Equal(SaveErrorCode.None, RunSaveCodec.DeserializeAndValidate(missingKey.ToJsonString()).ErrorCode);

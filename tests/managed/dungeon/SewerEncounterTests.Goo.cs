@@ -8,6 +8,7 @@ using MyShatteredPixelDungeon.scripts.simulation;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
 using MyShatteredPixelDungeon.scripts.world.random;
 using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
@@ -202,6 +203,24 @@ public sealed partial class SewerEncounterTests
         for (int i = 0; i < 10; i++) await Act(HeroIntent.Wait());
         Assert.Equal(before + 1, Hero.Hp);
         Assert.True(Floor.IsLocked);
+    }
+
+    [Fact]
+    public async Task P403_B_EarlyKeyDoesNotOpenExitOrConsumeTurn()
+    {
+        for (int depth = 2; depth <= 5; depth++)
+        {
+            Hero.Cell = Floor.ExitCell;
+            await Act(HeroIntent.Descend());
+        }
+        Hero.Cell = Floor.ExitCell + Floor.Size.Width;
+        Assert.True(Hero.KeyRing.AddKey(5, KeyKind.Worn));
+        await Resume();
+        float before = Time;
+        await Act(HeroIntent.Step(0, -1));
+        Assert.Equal(before, Time);
+        Assert.Equal(TerrainType.LockedExit, Floor.Terrain[Floor.ExitCell]);
+        Assert.Equal(1, Dungeon.BuildViewSnapshot().Hero.WornKeys);
     }
 
     [Fact]

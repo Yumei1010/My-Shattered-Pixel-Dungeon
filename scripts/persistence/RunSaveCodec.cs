@@ -1165,9 +1165,10 @@ public static partial class RunSaveCodec
             floor.Heaps.Values.Where(h => h.Kind == GroundHeapKind.LostBackpack)
                 .Sum(h => h.Items.Count(i => i.DefinitionId == id)) +
             floor.Items.Count(i => !i.Hidden && i.DefinitionId == id);
-        foreach (var boss in floorsBuilder.Where(f => f.FloorId is { Depth: 5, Branch: 0 }))
+        // 战前的独立物品样本不代表击杀奖励。开门仍要求 BossDefeated，战后才校验唯一奖励。
+        foreach (var boss in floorsBuilder.Where(f => f.BossDefeated && f.FloorId is { Depth: 5, Branch: 0 }))
         {
-            int required = boss.BossDefeated && boss.Terrain[boss.ExitCell] == TerrainType.LockedExit ? 1 : 0;
+            int required = boss.Terrain[boss.ExitCell] == TerrainType.LockedExit ? 1 : 0;
             long keys = heroState.KeyRing.GetCount(5, KeyKind.Worn)
                 + boss.Items.Where(i => i.DefinitionId == ItemDefinitionId.WornKey).Sum(i => (long)i.Quantity)
                 + boss.Heaps.Values.SelectMany(h => h.Items).Where(i => i.DefinitionId == ItemDefinitionId.WornKey).Sum(i => (long)i.Quantity);
