@@ -156,7 +156,16 @@ func _run() -> void:
 	var exit_btn := _find_button(returned_title, "ExitButton")
 	if exit_btn == null:
 		return
+	var music := returned_title.get_node("TitleMusicPlayer") as AudioStreamPlayer
+	var was_playing := music.playing
 	exit_btn.emit_signal("pressed")
+	if music.playing:
+		_fail("Title music did not stop on exit request.")
+		return
+	if was_playing:
+		exit_btn.emit_signal("pressed")
+		await create_timer(1.0).timeout
+		_fail("Title exit timed out after stopping music.")
 
 
 func _verify_title_page(page: Node) -> bool:

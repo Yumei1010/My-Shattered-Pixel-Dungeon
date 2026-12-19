@@ -4,6 +4,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public partial class TitlePage
 {
+    private SceneTreeTimer? _exitTimer;
     private Control _libraryRow = null!;
     private readonly List<(Button Button, Action Handler)> _bindings = [];
     private readonly List<(Label Caption, string Key, Font? LocalFont)> _captions = [];
@@ -37,6 +38,11 @@ public partial class TitlePage
 
     private void UnbindMenu()
     {
+        if (_exitTimer != null)
+        {
+            _exitTimer.Timeout -= FinishExit;
+            _exitTimer = null;
+        }
         foreach (var (button, handler) in _bindings)
             button.Pressed -= handler;
         _bindings.Clear();
@@ -57,7 +63,24 @@ public partial class TitlePage
         LayoutTitleUi();
     }
 
-    private void OnExitPressed() => GetTree().Quit();
+    private void OnExitPressed()
+    {
+        if (_exitTimer != null) return;
+        if (!_musicPlayer.Playing)
+        {
+            FinishExit();
+            return;
+        }
+
+        _uiLayer.ProcessMode = ProcessModeEnum.Disabled;
+        _musicPlayer.Stop();
+        // Stop 由混音线程消费。为停止和释放各留一轮混音，驱动挂起时也能退出。
+        double period = AudioServer.GetTimeSinceLastMix() + AudioServer.GetTimeToNextMix();
+        _exitTimer = GetTree().CreateTimer(Math.Clamp(2 * period, 0.05, 0.25), ignoreTimeScale: true);
+        _exitTimer.Timeout += FinishExit;
+    }
+
+    private void FinishExit() => GetTree().Quit();
 
     private void OnFadePressed()
     {
