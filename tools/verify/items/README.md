@@ -21,9 +21,13 @@ foreach ($config in 'Debug','Release') {
     if ($LASTEXITCODE) { throw "$config tests failed" }
 }
 python tools/verify/items/audit.py $dir
+if ($LASTEXITCODE) { throw 'Incomplete audit' }
+python tools/verify/items/challenge.py $dir
 ```
 
 `audit.py` 要求 JVM 双跑与本地快照、清单哈希匹配。测试失败、缺行或构建间观测不一致时抛错，旧输出不可用。输出完整后退出 1 表示仍有 OPEN。五种宿主状态分别核对 LabHostedState 的 ID，要求 Debug 有投放用例，Release 无开发入口。使用同一提交的新结果，禁止拼接不同产品版本。
+
+[反例复验](challenge.py)使用全量或上述过滤器产生的单对 TRX。先要求基线通过，再在内存分别移除一条宿主测试、大螃蟹掉落、单构建盐块嬗变、双构建盐块嬗变。最后一组保留触媒抽取，要求嬗变表明确留下 OPEN。原始报告不变。
 
 ## 输出
 
