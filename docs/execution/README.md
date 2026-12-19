@@ -2,6 +2,12 @@
 
 ## 当前交接
 
+2026-12-19 · dev · [FAST-003 战士一区正式构建回放](submissions/FAST-003.md) Submitted。Codex 基于 8f0c6e6 领取 V，7c7f1ed 登记，eed99df 业务对照，cdab1da Windows 复跑。无产品改动，未推送。
+
+六条路线初跑 1,374 次输入，40 份存档与业务摘要一致。两局到同一出口，另含自然浮空坠落、任务、往返和死亡重开。下一步按用户授权单人验收 cdab1da，复查最终导出预设和全套输入。
+
+### 前次交接 · FAST-003 领取
+
 2026-12-19 · dev@8f0c6e6 · [FAST-003](../work-packages/phases/p4.md#fast-003) Ready，Codex 领取 V 与自测。前置 P4-04 已通过，eb864c5 以来仅文档，接手工作区干净。工具限 tools/verify/fast_003、tests/godot 与相关文档，产品冻结。A 核对种子 295 连续与重启、51 任务、11 返层、坠落与死亡重开。B 从已提交源码隔离导出 Godot 4.7.2 .NET Windows Release，核对开发入口缺席、存档与逐步结果。Codex 参与过上游产品，独立复核待安排。
 
 用户授权本次由 Codex 单人验收并记录同一人复验。V 另含 tests/managed/persistence/SewerCheckpointTests.cs，沿用真实保存命令输出对照摘要，增加自然拾取药剂后坠落的业务回放。未授权产品改动。
@@ -421,6 +427,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| 战士一区正式构建回放 | [FAST-003](submissions/FAST-003.md) |
 | 存档、换层与死亡 | [P4-04](submissions/P4-04.md) |
 | 第五层战斗与出口 | [P4-03](submissions/P4-03.md) |
 | 任务与特殊房交互 | [P4-02](submissions/P4-02.md) |

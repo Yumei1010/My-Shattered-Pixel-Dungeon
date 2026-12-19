@@ -48,6 +48,10 @@ dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj
 
 CI 在 main / dev 的推送与拉取请求中运行素材哈希、托管测试、随机内核编译、Godot 导入和五套场景冒烟（含 `dungeon_view_session_smoke.gd` 地牢投影负向脚本）。每项检查进程退出码、成功标记及引擎错误。
 
+## 正式构建通关回放
+
+Windows 下执行 `python tools/verify/fast_003/verify.py artifacts/fast003-check`。使用新的输出目录，按[回放说明](../tools/verify/fast_003/README.md)安装官方模板。工具从提交导出独立 Release，向窗口发送键鼠输入，核对六条路线与业务存档摘要。未提交的修改不参与构建。
+
 ## 一区物品重放
 
 在仓库根目录运行 Debug 命令行入口。输出末行是本次独立目录，包含 case.json 和 sewer.json。将命令末尾的示例路径换为输出的 case.json 即可重放。每次运行使用新的临时目录，忽略 SPD_SAVE_DIR。

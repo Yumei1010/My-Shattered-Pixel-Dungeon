@@ -56,7 +56,7 @@
 | --- | --- | --- |
 | [FAST-001 地牢视图一致性](FAST-001-view-consistency.md) | [Accepted](../acceptance/reports/FAST-001.md) | FV-01 至 FV-06，视图接收与页面生命周期 |
 | [FAST-002 业务一致性](phases/p2.md#fast-002) | [Accepted（R1）](../acceptance/reports/FAST-002.md) | 用户指定 Codex 单人复验，36c5ada，A/B 通过 |
-| [FAST-003 战士一区流程](phases/p4.md#fast-003) | Ready（已领取） | Codex · dev@8f0c6e6 · P4-04 已通过。V 限 tools/verify/fast_003、tests/godot 与本包文档。A 从标题连续通关及退出重启续玩，补验任务、返层、坠落、死亡重开。B 干净导出 Windows Release 验证隔离与无重复结算，独立复核待定 |
+| [FAST-003 战士一区流程](phases/p4.md#fast-003) | [Submitted](../execution/submissions/FAST-003.md) | cdab1da · 六条正式包路线自测通过。待 Codex 按用户授权单人复验 |
 | [FAST-004 下水道生成对照](FAST-004-sewer-generation.md) | 手动开发，待独立复核 | 已有分段对照和桌面接入记录，完整随机消费和交互仍有缺口 |
 | [全物品与一区开发环境](item-coverage.md) | Planned | 清单由 P1-02 建立，开发入口见 P2-05，逐项实现见 P3 |
 | FAST-005 监狱 | 延后 | Godot 重构后再排期 |
