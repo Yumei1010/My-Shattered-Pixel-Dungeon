@@ -1,0 +1,600 @@
+id	source	evidence
+adrenaline_dart	tip_dart:Dart+Seed	TipCleanHitAndResume
+adrenaline_dart	shop:2_random_tipped_darts	OPEN
+adrenaline_dart	item_transformation	recycle=chilling_dart/1 + TipCleanHitAndResume + transmute=chilling_dart/1
+alchemists_toolkit	generator:ARTIFACT	OPEN
+alchemists_toolkit	item_transformation	artifact=timekeepers_hourglass/0
+alchemize	alchemy_recipe	P307_FromIngredientsThroughUse
+alchemy_page	room:LaboratoryRoom	OPEN
+amulet	boss_room:YogDzewa_depth26	OPEN
+ankh	shop:depths_6_11_16_20	OPEN
+ankh	secret_room	OPEN
+ankh__blessed	shop:depths_6_11_16_20	OPEN
+ankh__blessed	secret_room	OPEN
+aqua_brew	alchemy_recipe	P307_FromIngredientsThroughUse
+arcane_bomb	alchemy_recipe	BombVariants
+arcane_resin	alchemy:ArcaneResin_Recipe	P307_FromIngredientsThroughUse
+armor_cloth	starting_inventory:WARRIOR,MAGE,ROGUE,HUNTRESS,DUELIST,CLERIC	starter=cleric,duelist,huntress,mage,rogue,warrior
+armor_cloth	generator:ARMOR	OPEN
+armor_leather	generator:ARMOR	gear=1/0,6/9
+armor_mail	generator:ARMOR	gear=1/1,11/9,16/15,6/0
+armor_plate	generator:ARMOR	gear=1/59,11/1,16/0,21/0,6/12
+armor_scale	generator:ARMOR	gear=1/12,11/0,16/2,21/15,6/1
+assassins_blade	generator:WEP_T4	gear=1/144,11/7,16/11,21/44,6/59
+assassins_blade	item_transformation	transmute=longsword/2
+backpack	starting_inventory:all_heroes	starter=cleric,duelist,huntress,mage,rogue,warrior
+battle_axe	generator:WEP_T4	gear=1/226,11/9,16/13,21/50,6/77
+battle_axe	item_transformation	transmute=longsword/0
+beacon_of_returning	alchemy_recipe	P307_FromIngredientsThroughUse
+beacon_of_returning__set	alchemy_recipe	P307_FromIngredientsThroughUse
+berry	talent:HUNTRESS_NATURES_BOUNTY	OPEN
+blandfruit	alchemy_recipe	OPEN
+blandfruit__blindfruit	alchemy_recipe	MappedOutputs
+blandfruit__dreamfruit	alchemy_recipe	MappedOutputs
+blandfruit__earthfruit	alchemy_recipe	MappedOutputs
+blandfruit__fadefruit	alchemy_recipe	MappedOutputs
+blandfruit__firefruit	alchemy_recipe	MappedOutputs
+blandfruit__icefruit	alchemy_recipe	MappedOutputs
+blandfruit__rotfruit	alchemy_recipe	MappedOutputs
+blandfruit__sorrowfruit	alchemy_recipe	MappedOutputs
+blandfruit__starfruit	alchemy_recipe	MappedOutputs
+blandfruit__stormfruit	alchemy_recipe	MappedOutputs
+blandfruit__sunfruit	alchemy_recipe	MappedOutputs
+blandfruit__swiftfruit	alchemy_recipe	MappedOutputs
+blandfruit_chunks	world_event:cooked_blandfruit_throw	P303_ThrowFruitWithoutLearningPotion
+blinding_dart	tip_dart:Dart+Seed	TipCleanHitAndResume
+blinding_dart	shop:2_random_tipped_darts	OPEN
+blinding_dart	item_transformation	recycle=chilling_dart/0 + TipCleanHitAndResume + transmute=chilling_dart/0
+blizzard_brew	alchemy_recipe	P307_FromIngredientsThroughUse
+bolas	generator:MIS_T3	gear=1/22,11/7,16/7,6/8
+bolas	item_transformation	transmute=throwing_spear/0
+bomb	item_transformation	P303_DoublePickupAndSnuffBeforeDetonation
+bow_fragment	bones_remains:HUNTRESS	OPEN
+broken_hilt	bones_remains:DUELIST	OPEN
+broken_seal	starting_inventory:WARRIOR	starter=warrior
+broken_seal	quest_reward:VaultMirror:WARRIOR	P308_Mirror
+broken_seal__glyph	starting_inventory:WARRIOR	OPEN
+broken_seal__glyph	quest_reward:VaultMirror:WARRIOR	WarriorMirrorInscription
+broken_staff	bones_remains:MAGE	OPEN
+caustic_brew	alchemy_recipe	P307_FromIngredientsThroughUse
+ceremonial_candle	quest_item:Wandmaker_CorpseDust_or_Ritual	OPEN
+chalice_of_blood	generator:ARTIFACT	OPEN
+chalice_of_blood	item_transformation	artifact=timekeepers_hourglass/7
+chaotic_censer	generator:TRINKET	catalyst=16/2
+chaotic_censer	alchemy_recipe	CatalystChoices
+chaotic_censer	item_transformation	OPEN
+chargrilled_meat	world_element:Fire_on_MysteryMeat	P303_HeatAndColdMergeOnlyLooseFood
+chilling_dart	tip_dart:Dart+Seed	TipCleanHitAndResume
+chilling_dart	shop:2_random_tipped_darts	OPEN
+chilling_dart	item_transformation	recycle=chilling_dart/4 + TipCleanHitAndResume + transmute=chilling_dart/4
+cleansing_dart	tip_dart:Dart+Seed	TipCleanHitAndResume
+cleansing_dart	shop:2_random_tipped_darts	OPEN
+cleansing_dart	item_transformation	recycle=chilling_dart/3 + TipCleanHitAndResume + transmute=chilling_dart/3
+cleric_armor	class_upgrade:KingsCrown	CrownKeepsStatsAndClassChoicesThroughSave
+cloak_of_shadows	starting_inventory:ROGUE	starter=rogue
+cloak_of_shadows	quest_reward:VaultMirror:ROGUE	P308_Mirror
+cloak_scrap	bones_remains:ROGUE	OPEN
+corpse_dust	quest_item:Wandmaker_CorpseDust	OPEN
+cracked_spyglass	generator:TRINKET	catalyst=9/0
+cracked_spyglass	alchemy_recipe	CatalystChoices
+cracked_spyglass	item_transformation	OPEN
+crossbow	generator:WEP_T4	gear=1/84,11/4,16/2,21/28,6/21
+crossbow	item_transformation	transmute=longsword/15
+crystal_key	room_lock:crystal_door_or_chest	KeyAndLock
+cudgel	starting_inventory:CLERIC	starter=cleric
+cudgel	generator:WEP_T1	OPEN
+cudgel	item_transformation	transmute=dagger/4
+curse_infusion	alchemy_recipe	P307_FromIngredientsThroughUse
+dagger	starting_inventory:ROGUE	starter=rogue
+dagger	generator:WEP_T1	OPEN
+dagger	item_transformation	transmute=dagger/2
+dark_gold	quest_item:Blacksmith_MiningLevel	P308_MineAndSmith
+dart	level_spawn:VaultLevel	OPEN
+dart	item_transformation	TipCleanHitAndResume
+dewdrop	terrain:HighGrass_trample	grass=0
+dimensional_sundial	generator:TRINKET	catalyst=11/1
+dimensional_sundial	alchemy_recipe	CatalystChoices
+dimensional_sundial	item_transformation	OPEN
+dirk	generator:WEP_T2	gear=1/3,6/24
+dirk	item_transformation	transmute=shortsword/1
+displacing_dart	tip_dart:Dart+Seed	TipCleanHitAndResume
+displacing_dart	shop:2_random_tipped_darts	OPEN
+displacing_dart	item_transformation	recycle=chilling_dart/7 + TipCleanHitAndResume + transmute=chilling_dart/7
+double_bomb	generator_or_room:Bomb_random	OPEN
+dried_rose	generator:ARTIFACT	OPEN
+dried_rose	item_transformation	artifact=timekeepers_hourglass/8
+duelist_armor	class_upgrade:KingsCrown	CrownKeepsStatsAndClassChoicesThroughSave
+dwarf_token	quest_item:Imp_VaultLevel	OPEN
+elixir_of_aquatic_rejuvenation	alchemy_recipe	P307_FromIngredientsThroughUse
+elixir_of_arcane_armor	alchemy_recipe	P307_FromIngredientsThroughUse
+elixir_of_dragons_blood	alchemy_recipe	P307_FromIngredientsThroughUse
+elixir_of_feather_fall	alchemy_recipe	P307_FromIngredientsThroughUse
+elixir_of_honeyed_healing	alchemy_recipe	P307_FromIngredientsThroughUse
+elixir_of_icy_touch	alchemy_recipe	P307_FromIngredientsThroughUse
+elixir_of_might	alchemy_recipe	P307_FromIngredientsThroughUse
+elixir_of_toxic_essence	alchemy_recipe	P307_FromIngredientsThroughUse
+embers	quest_item:Wandmaker_NewbornElemental	P308_Ritual
+energy_crystal	room:LaboratoryRoom	OPEN
+energy_crystal	alchemy_energize	EnergyCrystalThenEnergyConversion
+escape_crystal	quest_item:Imp_VaultLevel	OPEN
+ethereal_chains	generator:ARTIFACT	OPEN
+ethereal_chains	item_transformation	artifact=timekeepers_hourglass/1
+exotic_crystals	generator:TRINKET	catalyst=5/2
+exotic_crystals	alchemy_recipe	CatalystChoices
+exotic_crystals	item_transformation	OPEN
+eye_of_newt	generator:TRINKET	catalyst=26/2
+eye_of_newt	alchemy_recipe	CatalystChoices
+eye_of_newt	item_transformation	OPEN
+ferret_tuft	generator:TRINKET	catalyst=1/0
+ferret_tuft	alchemy_recipe	CatalystChoices
+ferret_tuft	item_transformation	OPEN
+firebomb	alchemy_recipe	BombVariants
+fish_leftover	holiday_event:LUNAR_NEW_YEAR_Pasty_eat	P303_FishCreatesOneLeftoverAfterDetachment
+fishing_spear	generator:MIS_T2	gear=1/2,6/7
+fishing_spear	item_transformation	transmute=fishing_spear/2
+flail	generator:WEP_T4	gear=1/31,11/0,16/0,21/18,6/4
+flail	item_transformation	transmute=longsword/6
+flash_bang_bomb	alchemy_recipe	BombVariants
+force_cube	generator:MIS_T5	gear=1/82,11/17,16/4,21/2,6/17
+force_cube	item_transformation	transmute=trident/0
+frost_bomb	alchemy_recipe	BombVariants
+frozen_carpaccio	world_element:Frost_on_MysteryMeat	P303_HeatAndColdMergeOnlyLooseFood
+gauntlet	generator:WEP_T5	gear=1/713,11/111,16/19,21/6,6/124
+gauntlet	item_transformation	transmute=greatsword/15
+glaive	generator:WEP_T5	gear=1/370,11/84,16/9,21/4,6/111
+glaive	item_transformation	transmute=greatsword/6
+gloves	starting_inventory:HUNTRESS	starter=huntress
+gloves	generator:WEP_T1	OPEN
+gloves	item_transformation	transmute=dagger/1
+gold	generator:GOLD	floor=0/1/855
+gold	dungeon_loot	floor=0/1/855
+gold	shop_sell	OPEN
+golden_key	room_lock:locked_chest	KeyAndLock
+goo_blob	boss_drop:Goo_depth5	OPEN
+greataxe	generator:WEP_T5	gear=1/111,11/31,16/6,21/1,6/31
+greataxe	item_transformation	transmute=greatsword/4
+greatshield	generator:WEP_T5	gear=1/1057,11/199,16/40,21/11,6/231
+greatshield	item_transformation	transmute=greatsword/2
+greatsword	generator:WEP_T5	gear=1/249,11/42,16/8,21/3,6/84
+greatsword	item_transformation	transmute=greatsword/7
+guide_page	dungeon_drop:EntranceRoom_and_RegularLevel	OPEN
+guidebook	room:Sewers_depth1_entrance	OPEN
+hand_axe	generator:WEP_T2	gear=1/11,6/47
+hand_axe	item_transformation	transmute=shortsword/0
+healing_dart	tip_dart:Dart+Seed	TipCleanHitAndResume
+healing_dart	shop:2_random_tipped_darts	OPEN
+healing_dart	item_transformation	recycle=chilling_dart/8 + TipCleanHitAndResume + transmute=chilling_dart/8
+heavy_boomerang	generator:MIS_T4	gear=1/17,11/0,16/0,21/1,6/3
+heavy_boomerang	item_transformation	transmute=javelin/0
+holy_bomb	alchemy_recipe	BombVariants
+holy_dart	tip_dart:Dart+Seed	TipCleanHitAndResume
+holy_dart	shop:2_random_tipped_darts	OPEN
+holy_dart	item_transformation	recycle=chilling_dart/32 + TipCleanHitAndResume + transmute=chilling_dart/32
+holy_tome	starting_inventory:CLERIC	starter=cleric
+holy_tome	quest_reward:VaultMirror:CLERIC	P308_Mirror
+honeypot	dungeon_loot	OPEN
+honeypot	shop	OPEN
+horn_of_plenty	generator:ARTIFACT	OPEN
+horn_of_plenty	item_transformation	artifact=timekeepers_hourglass/3
+hourglass_sand_bag	shop:TimekeepersHourglass_owned	OPEN
+huntress_armor	class_upgrade:KingsCrown	CrownKeepsStatsAndClassChoicesThroughSave
+imp_statue	quest_item:Imp_VaultLevel	OPEN
+incendiary_dart	tip_dart:Dart+Seed	TipCleanHitAndResume
+incendiary_dart	shop:2_random_tipped_darts	OPEN
+incendiary_dart	item_transformation	recycle=chilling_dart/14 + TipCleanHitAndResume + transmute=chilling_dart/14
+infernal_brew	alchemy_recipe	P307_FromIngredientsThroughUse
+iron_key	room_lock:regular_locked_door	KeyAndLock
+javelin	generator:MIS_T4	gear=1/73,11/3,16/8,21/7,6/22
+javelin	item_transformation	transmute=javelin/2
+katana	generator:WEP_T4	gear=1/229,11/11,16/14,21/51,6/80
+katana	item_transformation	transmute=longsword/1
+kings_crown	boss_drop:DwarfKing_depth20	OPEN
+kunai	generator:MIS_T3	gear=1/23,11/8,16/11,6/9
+kunai	item_transformation	transmute=throwing_spear/1
+liquid_metal	alchemy:LiquidMetal_Recipe	P307_FromIngredientsThroughUse
+longsword	generator:WEP_T4	gear=1/115,11/5,16/3,21/30,6/37
+longsword	item_transformation	transmute=longsword/7
+lost_backpack	resurrection:unblessed_ankh	P303_ResurrectionSelectionAndBagRecovery
+mace	generator:WEP_T3	gear=1/77,11/26,16/50,6/11
+mace	item_transformation	transmute=sword/0
+mage_armor	class_upgrade:KingsCrown	CrownKeepsStatsAndClassChoicesThroughSave
+mages_staff	starting_inventory:MAGE	starter=mage
+mages_staff	quest_reward:VaultMirror:MAGE	P308_Mirror
+mages_staff	item_transformation	TransmutationReplacesSpellNotWeaponAndKeepsSlot
+mages_staff__imbued	starting_inventory:MAGE	starter=mage
+mages_staff__imbued	quest_reward:VaultMirror:MAGE	OPEN
+mages_staff__imbued	item_transformation	TransmutationReplacesSpellNotWeaponAndKeepsSlot
+magical_holster	shop:depths_6_11_16_20	OPEN
+magical_infusion	alchemy_recipe	P307_FromIngredientsThroughUse
+master_thieves_armband	generator:ARTIFACT	OPEN
+master_thieves_armband	item_transformation	artifact=timekeepers_hourglass/2
+meat_pie	alchemy:MeatPie_Recipe	P307_FromIngredientsThroughUse
+metal_shard	boss_drop:DM300_depth15	OPEN
+mimic_tooth	generator:TRINKET	catalyst=8/0
+mimic_tooth	alchemy_recipe	CatalystChoices
+mimic_tooth	item_transformation	OPEN
+mirror_sword	quest_reward:VaultMirror:DUELIST	P308_Mirror
+mossy_clump	generator:TRINKET	catalyst=6/0
+mossy_clump	alchemy_recipe	CatalystChoices
+mossy_clump	item_transformation	OPEN
+mystery_meat	mob_drop:Crab_Piranha_Albino_Spinner_GreatCrab	OPEN
+noisemaker	alchemy_recipe	BombVariants
+paralytic_dart	tip_dart:Dart+Seed	TipCleanHitAndResume
+paralytic_dart	shop:2_random_tipped_darts	OPEN
+paralytic_dart	item_transformation	recycle=chilling_dart/31 + TipCleanHitAndResume + transmute=chilling_dart/31
+parchment_scrap	generator:TRINKET	catalyst=4/0
+parchment_scrap	alchemy_recipe	CatalystChoices
+parchment_scrap	item_transformation	OPEN
+pasty	generator:FOOD	OPEN
+pasty__april_fools	generator:FOOD	OPEN
+pasty__easter	generator:FOOD	OPEN
+pasty__halloween	generator:FOOD	OPEN
+pasty__lunar_new_year	generator:FOOD	OPEN
+pasty__new_years	generator:FOOD	OPEN
+pasty__pd_birthday	generator:FOOD	OPEN
+pasty__pride	generator:FOOD	OPEN
+pasty__shatteredpd_birthday	generator:FOOD	OPEN
+pasty__winter_holidays	generator:FOOD	OPEN
+petrified_seed	generator:TRINKET	catalyst=2/0
+petrified_seed	alchemy_recipe	CatalystChoices
+petrified_seed	item_transformation	OPEN
+phantom_meat	mob_drop:PhantomPiranha	OPEN
+phase_shift	alchemy_recipe	P307_FromIngredientsThroughUse
+pickaxe	quest_giver:Troll_Blacksmith	OPEN
+poison_dart	tip_dart:Dart+Seed	TipCleanHitAndResume
+poison_dart	shop:2_random_tipped_darts	OPEN
+poison_dart	item_transformation	recycle=chilling_dart/55 + TipCleanHitAndResume + transmute=chilling_dart/55
+potion_bandolier	shop:depths_6_11_16_20	OPEN
+potion_experience	generator:POTION	floor=6/1/504
+potion_experience	alchemy_recipe	MappedOutputs
+potion_experience	item_transformation	recycle=potion_haste/31 + CounterpartPairs
+potion_frost	generator:POTION	floor=0/2/653
+potion_frost	alchemy_recipe	MappedOutputs
+potion_frost	item_transformation	recycle=potion_haste/12 + CounterpartPairs
+potion_haste	generator:POTION	floor=0/2/795
+potion_haste	alchemy_recipe	MappedOutputs
+potion_haste	item_transformation	recycle=potion_haste/1 + CounterpartPairs
+potion_healing	generator:POTION	floor=0/1/501
+potion_healing	alchemy_recipe	MappedOutputs
+potion_healing	item_transformation	recycle=potion_haste/8 + CounterpartPairs
+potion_invisibility	generator:POTION	floor=0/1/819
+potion_invisibility	alchemy_recipe	MappedOutputs
+potion_invisibility	item_transformation	recycle=potion_haste/6 + CounterpartPairs
+potion_levitation	generator:POTION	floor=0/2/1137
+potion_levitation	alchemy_recipe	MappedOutputs
+potion_levitation	item_transformation	recycle=potion_haste/30 + CounterpartPairs
+potion_liquid_flame	generator:POTION	floor=0/4/1404
+potion_liquid_flame	alchemy_recipe	MappedOutputs
+potion_liquid_flame	item_transformation	recycle=potion_haste/2 + CounterpartPairs
+potion_mind_vision	generator:POTION	floor=1/4/598
+potion_mind_vision	alchemy_recipe	MappedOutputs
+potion_mind_vision	item_transformation	recycle=potion_haste/5 + CounterpartPairs
+potion_of_cleansing	alchemy_recipe	MappedOutputs
+potion_of_cleansing	item_transformation	recycle=potion_of_stamina/26 + CounterpartPairs
+potion_of_corrosive_gas	alchemy_recipe	MappedOutputs
+potion_of_corrosive_gas	item_transformation	recycle=potion_of_stamina/0 + CounterpartPairs
+potion_of_divine_inspiration	alchemy_recipe	MappedOutputs
+potion_of_divine_inspiration	item_transformation	recycle=potion_of_stamina/31 + CounterpartPairs
+potion_of_dragons_breath	alchemy_recipe	MappedOutputs
+potion_of_dragons_breath	item_transformation	recycle=potion_of_stamina/2 + CounterpartPairs
+potion_of_earthen_armor	alchemy_recipe	MappedOutputs
+potion_of_earthen_armor	item_transformation	recycle=potion_of_stamina/4 + CounterpartPairs
+potion_of_magical_sight	alchemy_recipe	MappedOutputs
+potion_of_magical_sight	item_transformation	recycle=potion_of_stamina/5 + CounterpartPairs
+potion_of_mastery	alchemy_recipe	MappedOutputs
+potion_of_mastery	item_transformation	CounterpartPairs
+potion_of_shielding	alchemy_recipe	MappedOutputs
+potion_of_shielding	item_transformation	recycle=potion_of_stamina/8 + CounterpartPairs
+potion_of_shrouding_fog	alchemy_recipe	MappedOutputs
+potion_of_shrouding_fog	item_transformation	recycle=potion_of_stamina/6 + CounterpartPairs
+potion_of_snap_freeze	alchemy_recipe	MappedOutputs
+potion_of_snap_freeze	item_transformation	recycle=potion_of_stamina/12 + CounterpartPairs
+potion_of_stamina	alchemy_recipe	MappedOutputs
+potion_of_stamina	item_transformation	recycle=potion_of_stamina/1 + CounterpartPairs
+potion_of_storm_clouds	alchemy_recipe	MappedOutputs
+potion_of_storm_clouds	item_transformation	recycle=potion_of_stamina/30 + CounterpartPairs
+potion_paralytic_gas	generator:POTION	floor=0/3/282
+potion_paralytic_gas	alchemy_recipe	MappedOutputs
+potion_paralytic_gas	item_transformation	recycle=potion_haste/4 + CounterpartPairs
+potion_purity	generator:POTION	floor=2/2/479
+potion_purity	alchemy_recipe	MappedOutputs
+potion_purity	item_transformation	recycle=potion_haste/26 + CounterpartPairs
+potion_strength	level_guaranteed:LimitedDrops.STRENGTH_POTIONS	CreationMatchesJvmBeforeLayout
+potion_strength	alchemy_recipe	MappedOutputs
+potion_strength	item_transformation	CounterpartPairs
+potion_toxic_gas	generator:POTION	floor=2/2/1456
+potion_toxic_gas	alchemy_recipe	MappedOutputs
+potion_toxic_gas	item_transformation	recycle=potion_haste/0 + CounterpartPairs
+quarterstaff	generator:WEP_T2	gear=1/0,6/3
+quarterstaff	item_transformation	transmute=shortsword/2
+rapier	starting_inventory:DUELIST	starter=duelist
+rapier	generator:WEP_T1	OPEN
+rapier	item_transformation	transmute=dagger/0
+rat_skull	generator:TRINKET	catalyst=3/0
+rat_skull	alchemy_recipe	CatalystChoices
+rat_skull	item_transformation	OPEN
+ration	starting_inventory:WARRIOR,MAGE,ROGUE,HUNTRESS,DUELIST,CLERIC	starter=cleric,duelist,huntress,mage,rogue,warrior
+ration	generator:FOOD	OPEN
+reclaim_trap	alchemy_recipe	P307_FromIngredientsThroughUse
+reclaim_trap__stored	alchemy_recipe	P307_FromIngredientsThroughUse
+recycle	alchemy_recipe	P307_FromIngredientsThroughUse
+region_lore_page_caves	dungeon_drop:Caves_floors	OPEN
+region_lore_page_city	dungeon_drop:City_floors	OPEN
+region_lore_page_halls	dungeon_drop:Halls_floors	OPEN
+region_lore_page_prison	dungeon_drop:Prison_floors	OPEN
+region_lore_page_sewers	dungeon_drop:Sewers_floors	OPEN
+regrowth_bomb	alchemy_recipe	BombVariants
+ring_accuracy	generator:RING	floor=11/2/194
+ring_accuracy	item_transformation	artifact=skip/0 + transmute=ring_accuracy/1
+ring_arcana	generator:RING	floor=0/4/734
+ring_arcana	item_transformation	artifact=skip/16 + transmute=ring_accuracy/12
+ring_elements	generator:RING	floor=5/4/209
+ring_elements	item_transformation	artifact=skip/6 + transmute=ring_accuracy/6
+ring_energy	generator:RING	floor=5/2/392
+ring_energy	item_transformation	artifact=skip/4 + transmute=ring_accuracy/4
+ring_evasion	generator:RING	floor=1/2/184
+ring_evasion	item_transformation	artifact=skip/15,timekeepers_hourglass/10 + transmute=ring_accuracy/3
+ring_force	generator:RING	floor=4/2/167
+ring_force	item_transformation	artifact=skip/1 + transmute=ring_accuracy/0
+ring_furor	generator:RING	floor=2/2/765
+ring_furor	item_transformation	artifact=skip/7 + transmute=ring_accuracy/19
+ring_haste	generator:RING	floor=27/4/962
+ring_haste	item_transformation	artifact=skip/10 + transmute=ring_accuracy/5
+ring_might	generator:RING	floor=3/2/750
+ring_might	item_transformation	artifact=skip/19 + transmute=ring_accuracy/15
+ring_sharpshooting	generator:RING	floor=10/4/944
+ring_sharpshooting	item_transformation	artifact=skip/14 + transmute=ring_accuracy/2
+ring_tenacity	generator:RING	floor=0/2/619
+ring_tenacity	item_transformation	artifact=skip/2 + transmute=ring_accuracy/9
+ring_wealth	generator:RING	floor=14/2/855
+ring_wealth	item_transformation	artifact=skip/3 + transmute=ring_accuracy/28
+rogue_armor	class_upgrade:KingsCrown	CrownKeepsStatsAndClassChoicesThroughSave
+rose_petal	dungeon_drop:DriedRose_owned	OPEN
+rot_dart	tip_dart:Dart+Rotberry$Seed	TipCleanHitAndResume
+rot_dart	item_transformation	TipCleanHitAndResume
+round_shield	generator:WEP_T3	gear=1/42,11/20,16/41,6/6
+round_shield	item_transformation	transmute=sword/2
+runic_blade	generator:WEP_T4	gear=1/124,11/6,16/5,21/41,6/42
+runic_blade	item_transformation	transmute=longsword/4
+sai	generator:WEP_T3	gear=1/21,11/17,16/28,6/2
+sai	item_transformation	transmute=sword/1
+salt_cube	generator:TRINKET	catalyst=12/1
+salt_cube	alchemy_recipe	CatalystChoices
+salt_cube	item_transformation	OPEN
+sandals_of_nature	generator:ARTIFACT	OPEN
+sandals_of_nature	item_transformation	artifact=timekeepers_hourglass/6
+scimitar	generator:WEP_T3	gear=1/37,11/18,16/30,6/5
+scimitar	item_transformation	transmute=sword/8
+scroll_holder	shop:depths_6_11_16_20	OPEN
+scroll_identify	generator:SCROLL	floor=0/2/1107
+scroll_identify	item_transformation	recycle=scroll_rage/8 + CounterpartPairs
+scroll_lullaby	generator:SCROLL	floor=1/1/603
+scroll_lullaby	item_transformation	recycle=scroll_rage/1 + CounterpartPairs
+scroll_magic_mapping	generator:SCROLL	floor=0/4/1008
+scroll_magic_mapping	item_transformation	recycle=scroll_rage/6 + CounterpartPairs
+scroll_mirror_image	generator:SCROLL	floor=2/2/1275
+scroll_mirror_image	item_transformation	recycle=scroll_rage/12 + CounterpartPairs
+scroll_of_anti_magic	alchemy_recipe	MappedOutputs
+scroll_of_anti_magic	item_transformation	recycle=scroll_of_foresight/5 + CounterpartPairs
+scroll_of_challenge	alchemy_recipe	MappedOutputs
+scroll_of_challenge	item_transformation	recycle=scroll_of_foresight/30 + CounterpartPairs
+scroll_of_divination	alchemy_recipe	MappedOutputs
+scroll_of_divination	item_transformation	recycle=scroll_of_foresight/8 + CounterpartPairs
+scroll_of_dread	alchemy_recipe	MappedOutputs
+scroll_of_dread	item_transformation	recycle=scroll_of_foresight/26 + CounterpartPairs
+scroll_of_enchantment	alchemy_recipe	MappedOutputs
+scroll_of_enchantment	item_transformation	CounterpartPairs
+scroll_of_foresight	alchemy_recipe	MappedOutputs
+scroll_of_foresight	item_transformation	recycle=scroll_of_foresight/6 + CounterpartPairs
+scroll_of_metamorphosis	alchemy_recipe	MappedOutputs
+scroll_of_metamorphosis	item_transformation	recycle=scroll_of_foresight/31 + CounterpartPairs
+scroll_of_mystical_energy	alchemy_recipe	MappedOutputs
+scroll_of_mystical_energy	item_transformation	recycle=scroll_of_foresight/2 + CounterpartPairs
+scroll_of_passage	alchemy_recipe	MappedOutputs
+scroll_of_passage	item_transformation	recycle=scroll_of_foresight/0 + CounterpartPairs
+scroll_of_prismatic_image	alchemy_recipe	MappedOutputs
+scroll_of_prismatic_image	item_transformation	recycle=scroll_of_foresight/12 + CounterpartPairs
+scroll_of_psionic_blast	alchemy_recipe	MappedOutputs
+scroll_of_psionic_blast	item_transformation	recycle=scroll_of_foresight/4 + CounterpartPairs
+scroll_of_sirens_song	alchemy_recipe	MappedOutputs
+scroll_of_sirens_song	item_transformation	recycle=scroll_of_foresight/1 + CounterpartPairs
+scroll_rage	generator:SCROLL	floor=6/2/1033
+scroll_rage	item_transformation	recycle=scroll_rage/30 + CounterpartPairs
+scroll_recharging	generator:SCROLL	floor=1/3/1037
+scroll_recharging	item_transformation	recycle=scroll_rage/2 + CounterpartPairs
+scroll_remove_curse	generator:SCROLL	floor=2/3/1622
+scroll_remove_curse	item_transformation	recycle=scroll_rage/5 + CounterpartPairs
+scroll_retribution	generator:SCROLL	floor=0/2/1241
+scroll_retribution	item_transformation	recycle=scroll_rage/4 + CounterpartPairs
+scroll_teleportation	generator:SCROLL	floor=0/3/462
+scroll_teleportation	item_transformation	recycle=scroll_rage/0 + CounterpartPairs
+scroll_terror	generator:SCROLL	floor=0/1/854
+scroll_terror	item_transformation	recycle=scroll_rage/26 + CounterpartPairs
+scroll_transmutation	generator:SCROLL	floor=1/1/546
+scroll_transmutation	item_transformation	recycle=scroll_rage/31 + CounterpartPairs
+scroll_upgrade	level_guaranteed:LimitedDrops.UPGRADE_SCROLLS	CreationMatchesJvmBeforeLayout
+scroll_upgrade	item_transformation	CounterpartPairs
+seal_shard	bones_remains:WARRIOR	OPEN
+seed_blindweed	generator:SEED	seed=0
+seed_blindweed	item_transformation	recycle=seed_icecap/0 + transmute=seed_icecap/0
+seed_earthroot	generator:SEED	seed=2
+seed_earthroot	item_transformation	recycle=seed_icecap/31 + transmute=seed_icecap/31
+seed_fadeleaf	generator:SEED	seed=6
+seed_fadeleaf	item_transformation	recycle=seed_icecap/7 + transmute=seed_icecap/7
+seed_firebloom	generator:SEED	seed=24
+seed_firebloom	item_transformation	recycle=seed_icecap/14 + transmute=seed_icecap/14
+seed_icecap	generator:SEED	seed=7
+seed_icecap	item_transformation	recycle=seed_icecap/4 + transmute=seed_icecap/4
+seed_mageroyal	generator:SEED	seed=17
+seed_mageroyal	item_transformation	recycle=seed_icecap/3 + transmute=seed_icecap/3
+seed_rotberry	quest_item:Wandmaker_Rotberry	OPEN
+seed_sorrowmoss	generator:SEED	seed=5
+seed_sorrowmoss	item_transformation	recycle=seed_icecap/55 + transmute=seed_icecap/55
+seed_starflower	generator:SEED	seed=12
+seed_starflower	item_transformation	recycle=seed_icecap/32 + transmute=seed_icecap/32
+seed_stormvine	generator:SEED	seed=4
+seed_stormvine	item_transformation	recycle=seed_icecap/5 + transmute=seed_icecap/5
+seed_sungrass	generator:SEED	seed=3
+seed_sungrass	item_transformation	recycle=seed_icecap/8 + transmute=seed_icecap/8
+seed_swiftthistle	generator:SEED	seed=1
+seed_swiftthistle	item_transformation	recycle=seed_icecap/1 + transmute=seed_icecap/1
+shard_of_oblivion	generator:TRINKET	catalyst=10/3
+shard_of_oblivion	alchemy_recipe	CatalystChoices
+shard_of_oblivion	item_transformation	OPEN
+shattered_pot	world_event:Honeypot_shatter	P303_PotPickupThrowAndBrokenAnchorValidation
+shocking_brew	alchemy_recipe	P307_FromIngredientsThroughUse
+shocking_dart	tip_dart:Dart+Seed	TipCleanHitAndResume
+shocking_dart	shop:2_random_tipped_darts	OPEN
+shocking_dart	item_transformation	recycle=chilling_dart/5 + TipCleanHitAndResume + transmute=chilling_dart/5
+shortsword	generator:WEP_T2	gear=1/2,6/18
+shortsword	item_transformation	transmute=shortsword/7
+shrapnel_bomb	alchemy_recipe	BombVariants
+shuriken	generator:MIS_T2	gear=1/0,6/1
+shuriken	item_transformation	transmute=fishing_spear/0
+sickle	generator:WEP_T2	gear=1/1,6/17
+sickle	item_transformation	transmute=shortsword/13
+skeleton_key	generator:ARTIFACT	OPEN
+skeleton_key	item_transformation	artifact=timekeepers_hourglass/4
+small_ration	dungeon_loot	OPEN
+small_ration	shop	OPEN
+smoke_bomb	alchemy_recipe	BombVariants
+spear	generator:WEP_T2	gear=1/7,6/41
+spear	item_transformation	transmute=shortsword/8
+spirit_bow	starting_inventory:HUNTRESS	starter=huntress
+spirit_bow	quest_reward:VaultMirror:HUNTRESS	P308_Mirror
+stewed_meat	alchemy:StewedMeat_one_two_three	P307_FromIngredientsThroughUse
+stone_of_aggression	generator:STONE	stone=47
+stone_of_aggression	alchemy_recipe	MappedOutputs
+stone_of_aggression	item_transformation	recycle=stone_of_shock/6 + transmute=stone_of_shock/6
+stone_of_augmentation	shop:ShopRoom	OPEN
+stone_of_augmentation	alchemy_recipe	MappedOutputs
+stone_of_blast	generator:STONE	stone=340
+stone_of_blast	alchemy_recipe	MappedOutputs
+stone_of_blast	item_transformation	recycle=stone_of_shock/4 + transmute=stone_of_shock/4
+stone_of_blink	generator:STONE	stone=560
+stone_of_blink	alchemy_recipe	MappedOutputs
+stone_of_blink	item_transformation	recycle=stone_of_shock/2 + transmute=stone_of_shock/2
+stone_of_clairvoyance	generator:STONE	stone=986
+stone_of_clairvoyance	alchemy_recipe	MappedOutputs
+stone_of_clairvoyance	item_transformation	recycle=stone_of_shock/1 + transmute=stone_of_shock/1
+stone_of_deep_sleep	generator:STONE	stone=9
+stone_of_deep_sleep	alchemy_recipe	MappedOutputs
+stone_of_deep_sleep	item_transformation	recycle=stone_of_shock/0 + transmute=stone_of_shock/0
+stone_of_detect_magic	generator:STONE	stone=120
+stone_of_detect_magic	alchemy_recipe	MappedOutputs
+stone_of_detect_magic	item_transformation	recycle=stone_of_shock/8 + transmute=stone_of_shock/8
+stone_of_enchantment	level_guaranteed:LimitedDrops.ENCH_STONE	OPEN
+stone_of_enchantment	room:SecretRunestoneRoom	OPEN
+stone_of_enchantment	mob_or_wealth_drop:RingOfWealth	OPEN
+stone_of_enchantment	alchemy_recipe	MappedOutputs
+stone_of_fear	generator:STONE	stone=147
+stone_of_fear	alchemy_recipe	MappedOutputs
+stone_of_fear	item_transformation	recycle=stone_of_shock/28 + transmute=stone_of_shock/28
+stone_of_flock	generator:STONE	stone=166
+stone_of_flock	alchemy_recipe	MappedOutputs
+stone_of_flock	item_transformation	recycle=stone_of_shock/5 + transmute=stone_of_shock/5
+stone_of_intuition	generator:STONE	stone=191
+stone_of_intuition	alchemy_recipe	MappedOutputs
+stone_of_intuition	item_transformation	recycle=stone_of_shock/9 + transmute=stone_of_shock/9
+stone_of_shock	generator:STONE	stone=44
+stone_of_shock	alchemy_recipe	MappedOutputs
+stone_of_shock	item_transformation	recycle=stone_of_shock/14 + transmute=stone_of_shock/14
+stylus	dungeon_loot	OPEN
+stylus	shop	OPEN
+summon_elemental	alchemy_recipe	P307_FromIngredientsThroughUse
+summon_elemental__chaos	alchemy_recipe	InfuseAndRecall
+summon_elemental__fire	alchemy_recipe	InfuseAndRecall
+summon_elemental__frost	alchemy_recipe	InfuseAndRecall
+summon_elemental__shock	alchemy_recipe	InfuseAndRecall
+supply_ration	talent:ROGUE_MYSTICAL_MEAL_OR_CACHE	OPEN
+sword	generator:WEP_T3	gear=1/4,11/2,16/18,6/0
+sword	item_transformation	transmute=sword/7
+talisman_of_foresight	generator:ARTIFACT	OPEN
+talisman_of_foresight	item_transformation	artifact=timekeepers_hourglass/5
+telekinetic_grab	alchemy_recipe	P307_FromIngredientsThroughUse
+tengus_mask	boss_drop:Tengu_depth10	OPEN
+thirteen_leaf_clover	generator:TRINKET	catalyst=7/1
+thirteen_leaf_clover	alchemy_recipe	CatalystChoices
+thirteen_leaf_clover	item_transformation	OPEN
+throwing_club	generator:MIS_T2	gear=1/1,6/6
+throwing_club	item_transformation	transmute=fishing_spear/1
+throwing_hammer	generator:MIS_T5	gear=1/4,11/4,16/3,21/0,6/4
+throwing_hammer	item_transformation	transmute=trident/1
+throwing_knife	starting_inventory:ROGUE	starter=rogue
+throwing_knife	generator:MIS_T1	OPEN
+throwing_knife	item_transformation	transmute=throwing_knife/1
+throwing_spear	generator:MIS_T3	gear=1/3,11/1,16/1,6/0
+throwing_spear	item_transformation	transmute=throwing_spear/2
+throwing_spike	starting_inventory:DUELIST	starter=duelist
+throwing_spike	generator:MIS_T1	OPEN
+throwing_spike	item_transformation	transmute=throwing_knife/0
+throwing_stone	starting_inventory:WARRIOR	starter=warrior
+throwing_stone	generator:MIS_T1	OPEN
+throwing_stone	item_transformation	transmute=throwing_knife/2
+timekeepers_hourglass	generator:ARTIFACT	OPEN
+timekeepers_hourglass	item_transformation	artifact=dried_rose
+tomahawk	generator:MIS_T4	gear=1/51,11/2,16/2,21/6,6/5
+tomahawk	item_transformation	transmute=javelin/1
+torch	dungeon_loot:DemonHalls	OPEN
+torch	shop	OPEN
+torch	challenge:IntoDarkness	OPEN
+torn_page	bones_remains:CLERIC	OPEN
+trap_mechanism	generator:TRINKET	catalyst=15/2
+trap_mechanism	alchemy_recipe	CatalystChoices
+trap_mechanism	item_transformation	OPEN
+trident	generator:MIS_T5	gear=1/534,11/51,16/20,21/8,6/114
+trident	item_transformation	transmute=trident/2
+trinket_catalyst	dungeon_drop:Sewers_depth1_to_4	P306_CatalystOnceAndPairedPlans
+unstable_brew	alchemy_recipe	P307_FromIngredientsThroughUse
+unstable_spell	alchemy_recipe	P307_FromIngredientsThroughUse
+unstable_spellbook	generator:ARTIFACT	OPEN
+unstable_spellbook	item_transformation	artifact=timekeepers_hourglass/9
+vault_beacon	quest_item:Imp_VaultLevel	OPEN
+velvet_pouch	starting_inventory:all_heroes	OPEN
+velvet_pouch	shop:backup_if_missing	OPEN
+vial_of_blood	generator:TRINKET	catalyst=14/0
+vial_of_blood	alchemy_recipe	CatalystChoices
+vial_of_blood	item_transformation	OPEN
+wand_blast_wave	generator:WAND	floor=3/3/482
+wand_blast_wave	item_transformation	transmute=wand_frost/20
+wand_disintegration	generator:WAND	floor=4/3/609
+wand_disintegration	item_transformation	transmute=wand_frost/5
+wand_fireblast	generator:WAND	floor=6/1/648
+wand_fireblast	item_transformation	transmute=wand_frost/16
+wand_frost	generator:WAND	floor=1/1/413
+wand_frost	item_transformation	transmute=wand_frost/6
+wand_lightning	generator:WAND	floor=0/3/319
+wand_lightning	item_transformation	transmute=wand_frost/4
+wand_magic_missile	generator:WAND	floor=0/1/1089
+wand_magic_missile	item_transformation	transmute=wand_frost/0
+wand_of_corrosion	generator:WAND	OPEN
+wand_of_corrosion	item_transformation	transmute=wand_frost/7
+wand_of_corruption	generator:WAND	OPEN
+wand_of_corruption	item_transformation	transmute=wand_frost/19
+wand_of_living_earth	generator:WAND	OPEN
+wand_of_living_earth	item_transformation	transmute=wand_frost/14
+wand_of_regrowth	generator:WAND	OPEN
+wand_of_regrowth	item_transformation	transmute=wand_frost/3
+wand_of_transfusion	generator:WAND	OPEN
+wand_of_transfusion	item_transformation	transmute=wand_frost/13
+wand_of_warding	generator:WAND	OPEN
+wand_of_warding	item_transformation	transmute=wand_frost/2
+wand_prismatic_light	generator:WAND	floor=1/3/618
+wand_prismatic_light	item_transformation	transmute=wand_frost/1
+war_hammer	generator:WEP_T5	gear=1/821,11/124,16/31,21/8,6/217
+war_hammer	item_transformation	transmute=greatsword/0
+war_scythe	generator:WEP_T5	gear=1/10,11/10,16/4,21/0,6/10
+war_scythe	item_transformation	transmute=greatsword/1
+warrior_armor	class_upgrade:KingsCrown	CrownKeepsStatsAndClassChoicesThroughSave
+waterskin	starting_inventory:all_heroes	starter=cleric,duelist,huntress,mage,rogue,warrior
+whip	generator:WEP_T3	gear=1/8,11/3,16/24,6/1
+whip	item_transformation	transmute=sword/13
+wild_energy	alchemy_recipe	P307_FromIngredientsThroughUse
+wondrous_resin	generator:TRINKET	catalyst=0/0
+wondrous_resin	alchemy_recipe	CatalystChoices
+wondrous_resin	item_transformation	OPEN
+woolly_bomb	alchemy_recipe	BombVariants
+worn_key	room_lock:special_vault_or_prison_door	OPEN
+worn_shortsword	starting_inventory:WARRIOR	starter=warrior
+worn_shortsword	generator:WEP_T1	OPEN
+worn_shortsword	item_transformation	transmute=dagger/5

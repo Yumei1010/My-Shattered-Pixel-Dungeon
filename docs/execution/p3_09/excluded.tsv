@@ -1,0 +1,69 @@
+class	category	rationale	blob
+com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric.Trinity$WndItemtypeSelect$1	anonymous_ui_or_recipe_stub	Anonymous WornShortsword display item used as weapon-type button icon in Cleric Trinity UI.	fdc682b8250357c7ecd5ffdc822b9e791452eb9d
+com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric.Trinity$WndItemtypeSelect$2	anonymous_ui_or_recipe_stub	Anonymous ClothArmor display item used as armor-type button icon in Cleric Trinity UI.	fdc682b8250357c7ecd5ffdc822b9e791452eb9d
+com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyLance$HolyLanceVFX	internal_transient_or_vfx_helper	Transient Item sprite carrier used solely for HolyLance missile animation.	06ba8fd00b2638737e23bab8a597f808309aee15
+com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer$Boulder	internal_transient_or_vfx_helper	Internal enemy projectile Item carrier used by GnollGeomancer boulder attack.	f67207331aff8613f4acf55fe868ba85602331e7
+com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu$BombAbility$BombItem	internal_transient_or_vfx_helper	Internal boss ability projectile/hazard Item carrier for Tengu bomb toss.	b152fc3bbfe72a2632ae989c52e6419536f3970b
+com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu$ShockerAbility$ShockerItem	internal_transient_or_vfx_helper	Internal boss ability hazard Item carrier for Tengu shocker trap.	b152fc3bbfe72a2632ae989c52e6419536f3970b
+com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor	non_abstract_base_class	Non-abstract armor hierarchy base used for type/reflection checks; concrete armors are Cloth..Plate and ClassArmor subclasses.	32c627a6335001ef6e77ad178faffc663e0f3196
+com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor	abstract_class	Abstract hero-specific armor base; instantiated via the 6 concrete subclass armors.	13994acb3ee01dd30b92176827eac4c88438c97a
+com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact	non_abstract_base_class	Non-abstract artifact hierarchy base; concrete artifacts are subclasses.	c6ec5985421ae5b178610708c107000717bd06d9
+com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CapeOfThorns	legacy_unobtainable_artifact	Legacy artifact omitted from Generator.Category.ARTIFACT and Catalog.ARTIFACTS with zero spawn/drop/craft paths in v4.0.3.	2e87703a14803f03d8cb11f24457b10bfc13a0cf
+com.shatteredpixel.shatteredpixeldungeon.items.artifacts.LloydsBeacon	legacy_unobtainable_artifact	Legacy artifact omitted from Generator.Category.ARTIFACT and Catalog.ARTIFACTS with zero spawn/drop/craft paths in v4.0.3.	02ca6f038e6b00e5b12f7c412ecada07810ca113
+com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag	non_abstract_base_class	Non-abstract container base class; concrete bags are Backpack, VelvetPouch, PotionBandolier, ScrollHolder, MagicalHolster.	76acaa8fe1131ff9e56fd6ac3e646ecd01f0ec83
+com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb$ConjuredBomb	internal_transient_or_vfx_helper	Transient non-inventory bomb subclass spawned purely to trigger magical explosion effects.	81ac961f10361a073b2cb91095cc04e78c065b79
+com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem	abstract_class	Abstract base class for equipable items (weapons, armor, rings, artifacts).	a462e0ea4da7b64bf048d1db53041070d7015ef1
+com.shatteredpixel.shatteredpixeldungeon.items.food.MysteryMeat$PlaceHolder	placeholder_stub	UI/quickrecipe placeholder matching any MysteryMeat/StewedMeat/ChargrilledMeat/FrozenCarpaccio.	0305261080f1a67c00cdfd22731b6a8567e1cfc0
+com.shatteredpixel.shatteredpixeldungeon.items.Item	non_abstract_base_class	Root Item base class; never spawned directly as a playable item.	36efda17a669f444f02f3fe0bbd695e713d2fdee
+com.shatteredpixel.shatteredpixeldungeon.items.journal.DocumentPage	abstract_class	Abstract journal pickup base; concrete pickups are GuidePage, AlchemyPage, and RegionLorePage$.	0bf3db3ba2b1484448fc9fbcc8fc3042f906e410
+com.shatteredpixel.shatteredpixeldungeon.items.keys.Key	abstract_class	Abstract dungeon key base; concrete keys are IronKey, GoldenKey, CrystalKey, WornKey.	9dde0fe5976e102d4c04143b7bfbf752d657a02b
+com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon	abstract_class	Abstract base class for melee and missile weapons.	c731f0f2fb27991a29a20930672e8dda9310056c
+com.shatteredpixel.shatteredpixeldungeon.items.KindofMisc	abstract_class	Abstract base class for miscellaneous equipment slots (rings, artifacts).	2787b6175a8775af0364469939eacee23995fc62
+com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.Brew	abstract_class	Abstract brew base class extending Potion.	951c3ce26474ce954c082c2bf4960f934910ff4e
+com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.Elixir	abstract_class	Abstract elixir base class extending Potion.	005f85e386a81f1ed206afdb9baadfe1a927fe40
+com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion	non_abstract_base_class	Non-abstract exotic potion base class hosting regToExo/exoToReg maps; never spawned directly.	eeabfc3be19d46ddc35a9134730a032a3d81c09c
+com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion	non_abstract_base_class	Non-abstract potion base class hosting static color/alchemy handlers; never spawned directly.	c75a26d7ba0bd92cd87b68bde0455a36f35b9833
+com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion$PlaceHolder	placeholder_stub	UI/catalog placeholder matching regular and exotic potions.	c75a26d7ba0bd92cd87b68bde0455a36f35b9833
+com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion$SeedToPotion$1	anonymous_ui_or_recipe_stub	Anonymous WndBag.Placeholder returned by SeedToPotion.sampleOutput() in Alchemy UI.	c75a26d7ba0bd92cd87b68bde0455a36f35b9833
+com.shatteredpixel.shatteredpixeldungeon.items.remains.RemainsItem	abstract_class	Abstract hero remains pickup base; concrete items are the 6 class remains.	d9c028fcb9439ba10d2775f7f41e4d2c2176dcb9
+com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring	non_abstract_base_class	Non-abstract ring base class hosting gem icon/handler state; concrete rings are subclasses.	4c11fa6a963d22bb16c3a017de6737eaf0c87925
+com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll	abstract_class	Abstract exotic scroll base class.	fb22913fcb04eca08c956d0f7ada7a609af71764
+com.shatteredpixel.shatteredpixeldungeon.items.scrolls.InventoryScroll	abstract_class	Abstract scroll base requiring backpack item selection.	93be1b12dc80d135d191b6fcadc7178be3d55e54
+com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll	abstract_class	Abstract scroll base class.	8124559f05329369849fdf6b64a4e21fad7f8621
+com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll$PlaceHolder	placeholder_stub	UI/catalog placeholder matching regular and exotic scrolls.	8124559f05329369849fdf6b64a4e21fad7f8621
+com.shatteredpixel.shatteredpixeldungeon.items.spells.InventorySpell	abstract_class	Abstract spell base requiring backpack item selection.	4941efae8d4301ab1aa58f8bf80f6b8712ad59ed
+com.shatteredpixel.shatteredpixeldungeon.items.spells.Spell	abstract_class	Abstract alchemy spell base class.	a37a13e13dac276fd830673b23adb95705630360
+com.shatteredpixel.shatteredpixeldungeon.items.spells.TargetedSpell	abstract_class	Abstract spell base requiring cell targeting.	aff7c21e81ed3d358aff65b9e6415ceda7b30da2
+com.shatteredpixel.shatteredpixeldungeon.items.stones.InventoryStone	abstract_class	Abstract runestone base requiring backpack item selection.	12bcca485eda79208e068057d553c927dbc553ac
+com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone	abstract_class	Abstract runestone base class.	33fe7aed4dd6b9a2b66bf9b6d7b627fb1a365480
+com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone$PlaceHolder	placeholder_stub	UI/quickrecipe placeholder matching any Runestone.	33fe7aed4dd6b9a2b66bf9b6d7b627fb1a365480
+com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket	abstract_class	Abstract trinket base class.	c764f176de1f5c6f58ffd8dcbb165995daf98ba8
+com.shatteredpixel.shatteredpixeldungeon.items.trinkets.TrinketCatalyst$RandomTrinket	placeholder_stub	UI choice-window placeholder icon representing an unrevealed 4th random trinket option.	e8596860f284245e5d06a79c27f85663adf6ce77
+com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket$PlaceHolder	placeholder_stub	UI/quickrecipe placeholder matching any Trinket.	c764f176de1f5c6f58ffd8dcbb165995daf98ba8
+com.shatteredpixel.shatteredpixeldungeon.items.wands.DamageWand	abstract_class	Abstract damaging wand base class.	843a7bf96f7c07e00434dbbc38fc393357775b01
+com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand	abstract_class	Abstract wand base class.	fada9c5d4468bdaec0a50f8de6c9512f13ce9021
+com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth$Dewcatcher$Seed	internal_transient_or_vfx_helper	Internal plant seed class for WandOfRegrowth Dewcatcher plant; never spawned as inventory item.	9c8e245936a2925aa7fe8a30506c42cf6c89c57c
+com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth$Seedpod$Seed	internal_transient_or_vfx_helper	Internal plant seed class for WandOfRegrowth Seedpod plant; never spawned as inventory item.	9c8e245936a2925aa7fe8a30506c42cf6c89c57c
+com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand$PlaceHolder	placeholder_stub	UI/quickrecipe placeholder matching any Wand.	fada9c5d4468bdaec0a50f8de6c9512f13ce9021
+com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Explosive$ExplosiveCurseBomb	internal_transient_or_vfx_helper	Transient ConjuredBomb subclass spawned by the Explosive weapon curse proc.	a7a5ae52a42b93dd5457e0e7788c7f048d5ef329
+com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon	non_abstract_base_class	Non-abstract melee weapon base class; concrete weapons are subclasses.	8ab9ffac8c7d5970e1ed52ece9cbdf3f6df716a8
+com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.TippedDart	abstract_class	Abstract tipped dart base class.	158f57ffe72fca2af0fc2a38f64ad62469487895
+com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon	abstract_class	Abstract thrown/missile weapon base class.	8c63593e38fb6ac38bf1b3aa33171de007cf7290
+com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon$PlaceHolder	placeholder_stub	UI/quickrecipe placeholder matching any MissileWeapon.	8c63593e38fb6ac38bf1b3aa33171de007cf7290
+com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow$SpiritArrow	internal_transient_or_vfx_helper	Non-static inner projectile wrapper created per SpiritBow shot; never enters inventory.	0697b7329fa5edccd45ce621e8bd5bbe079c4a81
+com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon	abstract_class	Abstract weapon base class defining enchantments, accuracy, and speed.	3c29d162e1cc97134cab8dc116dcfbe3c07f1540
+com.shatteredpixel.shatteredpixeldungeon.plants.BlandfruitBush$Seed	internal_transient_or_vfx_helper	Internal seed class for BlandfruitBush plant; Dungeon drops Blandfruit directly instead of seeds.	b640acf01a3308f93ba532b7800f4af133f7246e
+com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed	non_abstract_base_class	Non-abstract plant seed base class; concrete seeds are Plant subclasses.	bd630ba455bc17458e2a8547685c0770393df5a7
+com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed$PlaceHolder	placeholder_stub	UI/quickrecipe placeholder matching any Plant.Seed.	bd630ba455bc17458e2a8547685c0770393df5a7
+com.shatteredpixel.shatteredpixeldungeon.sprites.ScorpioSprite$ScorpioShot	internal_transient_or_vfx_helper	Internal sprite-only projectile carrier for Scorpio attack animation.	0440c1bc86e68831f9d00a7a9fcd8df1142dfbe7
+com.shatteredpixel.shatteredpixeldungeon.sprites.TenguSprite$TenguShuriken	internal_transient_or_vfx_helper	Internal sprite-only projectile carrier for Tengu shuriken attack animation.	64f3a6be91e8bc6998159b6c00b48878c0034487
+com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot$1	anonymous_ui_or_recipe_stub	Anonymous static Item sentinel for ItemSlot UI empty/blocked states.	982cd2f4331251677f2b4f8e7a154047d692ff73
+com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot$2	anonymous_ui_or_recipe_stub	Anonymous static Item sentinel for ItemSlot UI states.	982cd2f4331251677f2b4f8e7a154047d692ff73
+com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot$3	anonymous_ui_or_recipe_stub	Anonymous static Item sentinel for ItemSlot UI states.	982cd2f4331251677f2b4f8e7a154047d692ff73
+com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot$4	anonymous_ui_or_recipe_stub	Anonymous static Item sentinel for ItemSlot UI states.	982cd2f4331251677f2b4f8e7a154047d692ff73
+com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot$5	anonymous_ui_or_recipe_stub	Anonymous static Item sentinel for ItemSlot UI states.	982cd2f4331251677f2b4f8e7a154047d692ff73
+com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot$6	anonymous_ui_or_recipe_stub	Anonymous static Item sentinel for ItemSlot UI states.	982cd2f4331251677f2b4f8e7a154047d692ff73
+com.shatteredpixel.shatteredpixeldungeon.ui.QuickRecipe$3	anonymous_ui_or_recipe_stub	Anonymous WndBag.Placeholder icon for QuickRecipe alchemical preview.	1c7aca6926e14ad06aaecd030a5102277cf5db33
+com.shatteredpixel.shatteredpixeldungeon.ui.QuickRecipe$4	anonymous_ui_or_recipe_stub	Anonymous Blandfruit icon for QuickRecipe CookFruit preview.	1c7aca6926e14ad06aaecd030a5102277cf5db33
+com.shatteredpixel.shatteredpixeldungeon.windows.WndBag$Placeholder	placeholder_stub	Inventory bag-slot UI placeholder widget subclassing Item.	f4803d674b28205eecacd7cd56427403367a535e
+com.shatteredpixel.shatteredpixeldungeon.windows.WndCombo$1	anonymous_ui_or_recipe_stub	Anonymous Item icon stub used in Duelist/Gladiator combo UI.	e8873c6f742511e03f433324c7f86c4724f4b252
