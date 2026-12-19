@@ -2220,9 +2220,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 continue;
             }
 
-            while (mob.IsAlive && mob.Buffs.Count > 0 && mob.NextBuffTickTime <= simNow)
+            // 外层已按当前层的每一拍调用。返层或恢复旧档时，不能把离层时间补算给怪物。
+            if (mob.NextBuffTickTime <= simNow)
             {
-                mob.NextBuffTickTime += 1.0f;
+                mob.NextBuffTickTime = simNow + 1.0f;
                 var damagingTicks = 0;
                 var mobOnWater = !mob.Flying && floor.Terrain[mob.Cell] == TerrainType.Water;
                 // 伤害会唤醒目标并移除睡眠，不能依赖伤害前的列表下标。

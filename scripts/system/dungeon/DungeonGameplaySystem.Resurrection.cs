@@ -121,7 +121,8 @@ public sealed partial class DungeonGameplaySystem
         hero.DeferredDamage = hero.RootArmor = 0;
         hero.DeferredAt = 0;
         hero.Warrior = hero.Warrior with { Shield = 0, InitialShield = 0, Barrier = 0, Decay = 0, ExternalBarrier = false };
-        hero.Hunger.Level = 0;
+        // 普通复活重建 Hunger 和 Regeneration，浆果的 SeedCounter 跨复活保留。
+        hero.Hunger.Level = hero.Hunger.PartialDamage = hero.Hunger.PartialRegen = 0;
         if (heap.Items.Any(i => i.DefinitionId == RingMight) || WandAndRingRules.HasEquippedRing(bag, RingMight))
             hero.UpdateMaxHpForRingsAndLevel(false);
         hero.Hp = hero.MaxHp;
