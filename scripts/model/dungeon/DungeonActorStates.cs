@@ -302,7 +302,7 @@ public sealed class MobState
         {
             case MobVariant.CausticSlime: NameZh = "酸液史莱姆"; break;
             case MobVariant.Bandit: NameZh = "强盗"; break;
-            case MobVariant.Albino: NameZh = "白化老鼠"; Hp = MaxHp = 12; break;
+            case MobVariant.Albino: NameZh = "白化老鼠"; Hp = MaxHp = 12; ExpReward = 2; break;
             case MobVariant.GnollExile:
                 NameZh = "豺狼人流寇";
                 Hp = MaxHp = 24;

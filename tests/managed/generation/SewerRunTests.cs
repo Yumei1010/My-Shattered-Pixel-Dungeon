@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.Tests.items;
 using MyShatteredPixelDungeon.scripts.world.generation;
@@ -168,6 +169,60 @@ public sealed class SewerContinuationTests : EquipmentCommandFixture
         Assert.Equal(prize.Level, reward.Level);
     }
 
+    private void CheckRuntime(SewerFloorData expected)
+    {
+        static void CheckItem(GroundItemSpec spec, ItemInstance item)
+        {
+            Assert.Equal((spec.ResolvedDefinitionId, spec.Quantity, spec.Level, spec.Cursed, spec.Identified,
+                spec.CursedKnown || spec.Identified, spec.Glyph, spec.Modifier),
+                (item.DefinitionId, item.Quantity, item.Level, item.Cursed, item.Identified,
+                item.CursedKnown, item.Glyph, item.Modifier));
+        }
+        // 指南与文献在生成后追加，原版对照环境已解锁文献。
+        var ground = Floor.Items.Where(i => i.DefinitionId is not
+            (ItemDefinitionId.Guidebook or ItemDefinitionId.GuidePage or ItemDefinitionId.AlchemyPage))
+            .OrderBy(i => i.Cell).ThenBy(i => i.ItemId).ToArray();
+        Assert.Equal(expected.GroundItems.Length, ground.Length);
+        foreach (var (spec, item) in expected.GroundItems.OrderBy(i => i.Cell).Zip(ground))
+        {
+            Assert.Equal((spec.Cell, spec.Hidden), (item.Cell, item.Hidden));
+            CheckItem(spec, item.ToItemInstance());
+        }
+        Assert.Equal(expected.HeapSpawns.IsDefault ? 0 : expected.HeapSpawns.Length, Floor.Heaps.Count);
+        foreach (var spec in expected.HeapSpawns.IsDefault ? [] : expected.HeapSpawns)
+        {
+            var heap = Floor.Heaps[spec.Cell];
+            Assert.Equal(spec.Kind, heap.Kind);
+            Assert.Equal(spec.Items.Length, heap.Items.Count);
+            foreach (var (prize, item) in spec.Items.Zip(heap.Items)) CheckItem(prize, item);
+        }
+        var actors = Floor.Mobs.Values.OrderBy(m => m.ActorId.Value).ToArray();
+        Assert.Equal(expected.MobSpawns.Length, actors.Length);
+        foreach (var (spec, actor) in expected.MobSpawns.Zip(actors))
+        {
+            Assert.Equal((spec.Kind, spec.Variant, spec.ThiefArtifact), (actor.Kind, actor.Variant, actor.ThiefArtifact));
+            // P2-01 A-M1 至 A-M8。检查实例化属性，防止变体沿用基础怪的经验或等级上限。
+            (int, int, int, int, int)? stats = spec.Kind switch
+            {
+                MobKind.Rat when spec.Variant == MobVariant.Albino => (12, 8, 2, 2, 5),
+                MobKind.Rat => (8, 8, 2, 1, 5),
+                MobKind.Snake => (4, 10, 25, 2, 7),
+                MobKind.Gnoll when spec.Variant == MobVariant.GnollExile => (24, 15, 6, 2, 8),
+                MobKind.Gnoll => (12, 10, 4, 2, 8),
+                MobKind.Swarm => (50, 10, 5, 3, 9),
+                MobKind.Crab => (spec.Variant == MobVariant.HermitCrab ? 25 : 15, 12, 5, 4, 9),
+                MobKind.Slime => (20, 12, 5, 4, 9),
+                MobKind.Thief => (20, 12, 12, 5, 11),
+                _ => null
+            };
+            if (stats.HasValue)
+                Assert.Equal(stats.Value, (actor.MaxHp, actor.AttackSkill, actor.DefenseSkill, actor.ExpReward, actor.MaxExpLevel));
+            Assert.Equal(spec.CarriedLoot.IsDefault ? 0 : spec.CarriedLoot.Length, actor.LootItems.Count);
+            if (!spec.CarriedLoot.IsDefault)
+                foreach (var (prize, item) in spec.CarriedLoot.Zip(actor.LootItems)) CheckItem(prize, item);
+        }
+    }
+
     public static IEnumerable<object[]> Cases => SewerRunTests.Seeds.Select(seed => new object[] { seed });
 
     [Theory]
@@ -188,6 +243,7 @@ public sealed class SewerContinuationTests : EquipmentCommandFixture
             Assert.Equal((depth, expected.FloorSeed, expected.EntranceCell, expected.ExitCell),
                 (Floor.Depth, Floor.FloorSeed, Floor.EntranceCell, Floor.ExitCell));
             Assert.Equal(expected.SacrificePrize, Floor.SacrificePrize);
+            CheckRuntime(expected);
             string history = JsonSerializer.Serialize(expected.Generation);
             Assert.Equal(history, JsonSerializer.Serialize(Floor.Generation));
             var terrain = Floor.Terrain.ToArray();
@@ -195,6 +251,7 @@ public sealed class SewerContinuationTests : EquipmentCommandFixture
             await Resume();
             Assert.Equal(terrain, Floor.Terrain);
             Assert.Equal(expected.SacrificePrize, Floor.SacrificePrize);
+            CheckRuntime(expected);
             Assert.Equal(history, JsonSerializer.Serialize(Floor.Generation));
             Assert.Equal(nextItem, Dungeon.NextItemId);
             if (depth is > 1 and < 5)
