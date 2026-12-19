@@ -4,7 +4,7 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P3-09 逐项覆盖审计](phases/p3.md#p3-09) Ready · 已领取，[首轮审计](../execution/P3-09-progress.md) A 未通过。329 条可直接投放，5 条依赖宿主，128/599 条来源待补，P3-10 保持 Planned。 2026-12-19 用户指定 Codex 领取并自测。dev@bd1a07d 工作区干净，核对 [P3-07 R1](../acceptance/reports/P3-07.md) 已通过，较 fb9b2d1 仅文档变更。V 限 tools/verify/items、tests/managed 的审计用例和本包交付、台账与索引，测试宿主串行使用。A 按 [P1-02 R2](../acceptance/reports/P1-02-R2.md) 的 334 条记录、68 项排除及关联规则逐 ID 核对投放、行为和正式来源。B 逐族复跑，关闭开发入口核对，区分受控深度和完整区域。
+[P3-09 逐项覆盖审计](phases/p3.md#p3-09) Ready · 2026-12-19 接续 2453fba，用户授权 Codex 直接修复、补证并单人验收。V 增补 T/I/D/G/S/R，仅限 scripts 下 SewerLab、物品来源、生成、行为与相关存读，tools/verify/items、tests/managed 和配套文档，宿主与存档串行集成。[首轮审计](../execution/P3-09-progress.md) A 未通过。329 条可直接投放，5 条依赖宿主，128/599 条来源待补，P3-10 保持 Planned。 2026-12-19 用户指定 Codex 领取并自测。dev@bd1a07d 工作区干净，核对 [P3-07 R1](../acceptance/reports/P3-07.md) 已通过，较 fb9b2d1 仅文档变更。V 限 tools/verify/items、tests/managed 的审计用例和本包交付、台账与索引，测试宿主串行使用。A 按 [P1-02 R2](../acceptance/reports/P1-02-R2.md) 的 334 条记录、68 项排除及关联规则逐 ID 核对投放、行为和正式来源。B 逐族复跑，关闭开发入口核对，区分受控深度和完整区域。
 
 [P3-07 炼金与转化](phases/p3.md#p3-07) [Accepted（R1，单人复验）](../acceptance/reports/P3-07.md) · 复验 fb9b2d1 · [交付 4adb94b](../execution/submissions/P3-07.md) · [逐项记录](../execution/P3-07-progress.md)。2026-12-19 用户指定 Codex 从 dev@3424262 领取实现和自测。已核实 P3-02、03、04、05、06、08 报告均 Accepted，核对 [P1-02 清单](../research/item-catalog.md)。I/D/S 限 scripts/world/items、scripts/model/dungeon、scripts/simulation、scripts/system/dungeon、scripts/cqrs/dungeon、scripts/persistence、scripts/system/persistence 的炼金规则、交互、物品效果与存读，附 tests/managed 和本包文档。共享注册、存档与宿主串行集成。用户指定桌面操作留到 P5。A 逐方覆盖 39 个具体配方、34 条物品与变体、回收转化，检查消耗、产出和使用。B 覆盖缺料、能量不足、满包、取消、重复提交与存读。
 
