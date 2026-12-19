@@ -4,7 +4,7 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P4-04 存档、换层与死亡](phases/p4.md#p4-04) [Submitted](../execution/submissions/P4-04.md) · 2026-12-19 · dev@6ac48e4。Codex 完成实现与自测，待独立复核 S/D 和 P4-04-A/B。621 条战士输入、33 次中途存读，覆盖返层、任务、封层、战后、坏档、坠落复活和死亡重开。
+[P4-04 存档、换层与死亡](phases/p4.md#p4-04) [Accepted（R1，单人验收）](../acceptance/reports/P4-04.md) · 2026-12-19 · [交付 6ac48e4](../execution/submissions/P4-04.md)，复验 eb864c5。用户授权 Codex 单人验收。修复离层计时、普通复活余量和八种坏档误载。三条战士路线 621 步、33 次中途存读通过。
 
 [P4-03 第五层战斗与出口](phases/p4.md#p4-03) [Accepted（R1，单人验收）](../acceptance/reports/P4-03.md) · 2026-12-19 · [交付 fa628b4](../execution/submissions/P4-03.md)，复验 f611894。用户授权 Codex 单人验收。修复封层回血、重复钥匙和普通层误锁。战士种子 295 从标题经蓄力存读、击杀、开门走到出口。
 
@@ -56,7 +56,7 @@
 | --- | --- | --- |
 | [FAST-001 地牢视图一致性](FAST-001-view-consistency.md) | [Accepted](../acceptance/reports/FAST-001.md) | FV-01 至 FV-06，视图接收与页面生命周期 |
 | [FAST-002 业务一致性](phases/p2.md#fast-002) | [Accepted（R1）](../acceptance/reports/FAST-002.md) | 用户指定 Codex 单人复验，36c5ada，A/B 通过 |
-| [FAST-003 战士一区流程](phases/p4.md#fast-003) | Planned | 经 P4-04 汇合战士、物品、任务及 Boss 路径 |
+| [FAST-003 战士一区流程](phases/p4.md#fast-003) | Planned | P4-04 已通过，领取前核对正式构建、V 范围及 A/B |
 | [FAST-004 下水道生成对照](FAST-004-sewer-generation.md) | 手动开发，待独立复核 | 已有分段对照和桌面接入记录，完整随机消费和交互仍有缺口 |
 | [全物品与一区开发环境](item-coverage.md) | Planned | 清单由 P1-02 建立，开发入口见 P2-05，逐项实现见 P3 |
 | FAST-005 监狱 | 延后 | Godot 重构后再排期 |
