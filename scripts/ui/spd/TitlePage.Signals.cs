@@ -32,8 +32,16 @@ public partial class TitlePage
             var localFont = caption.HasThemeFontOverride("font") ? caption.GetThemeFont("font") : null;
             _captions.Add((caption, "scenes.titlescene." + key, localFont));
         }
-        button.Pressed += handler;
-        _bindings.Add((button, handler));
+        void Press()
+        {
+            if (_exitTimer != null || !_uiLayer.IsVisibleInTree() || _uiState != TitleUiState.Visible ||
+                GetChildren().Any(c => c is MenuLayer or SpdChromeWindow && ((Control)c).Visible)) return;
+            // 查询期间以最后一次标题操作为准，避免迟到的摘要把玩家带离设置页。
+            _playPending = false;
+            handler();
+        }
+        button.Pressed += Press;
+        _bindings.Add((button, Press));
     }
 
     private void UnbindMenu()

@@ -52,6 +52,7 @@ public partial class TitlePage : Control
     {
         try
         {
+            DesktopPreferences.LoadOnce();
             MenuDisplay.ApplyBrightness(this);
             _musicPlayer = GetNode<AudioStreamPlayer>("TitleMusicPlayer");
             _uiLayer = GetNode<Control>("UiLayer");
@@ -84,7 +85,14 @@ public partial class TitlePage : Control
     public override void _Input(InputEvent @event)
     {
         if (_uiState == TitleUiState.Visible)
+        {
+            if (_playPending && @event is InputEventKey { Keycode: Key.Escape, Pressed: true })
+            {
+                _playPending = false;
+                GetViewport().SetInputAsHandled();
+            }
             return;
+        }
 
         // 在 GUI 分发前消费整个恢复手势；透明按钮不能接收这次点击。
         GetViewport().SetInputAsHandled();
@@ -98,6 +106,9 @@ public partial class TitlePage : Control
 
     public override void _ExitTree()
     {
+        _playPending = false;
+        _initialized = false;
+        _pendingSlots.Clear();
         _uiFadeTween?.Kill();
         _uiFadeTween = null;
         UnbindMenu();
@@ -226,38 +237,35 @@ public partial class TitlePage : Control
     private void OnNewsPressed()
     {
         SpdUiAudio.PlayClick(this);
-        var modal = SpdChromeWindow.Create("开发动态与内置工具", SpdIconType.News, width: 580f, maxHeight: 430f);
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-            "_M1 核心内核 + M2 首个可玩下水道闭环已上线_\n" +
-            "- 纯规则内核：Java48+MX3 兼容随机、反向 BFS 寻路、八象限阴影投射 FOV、Actor 时间线调度、单局串行会话与确定性下水道 1–5 层生成。\n" +
-            "- 桌面端实景玩法：双层 `tiles_sewers.png` 地形/墙顶遮挡与动态积水、战争迷雾、鼠/蛇/豺狼 AI 与突袭战斗、露珠水袋/治疗药水/口粮拾取与使用、上下楼往返与阵亡重开。",
-            15));
-
-        var toolsRow = new HBoxContainer();
-        toolsRow.AddThemeConstantOverride("separation", 10);
-        modal.Body.AddChild(toolsRow);
-
-        var previewBtn = SpdUiAtlas.CreateStyledButton("打开 A-002 素材验收台", SpdIconType.Magnify, SpdChromeType.GreyButtonTr, fontSize: 16);
-        previewBtn.CustomMinimumSize = new Vector2(0f, 44f);
-        previewBtn.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        previewBtn.Pressed += () =>
+        _uiLayer.Hide();
+        var page = MenuLayer.Open(this, "NewsPage");
+        page.Dismissed = _uiLayer.Show;
+        var body = new VBoxContainer { CustomMinimumSize = new(200, 0) };
+        page.Surface.AddChild(body);
+        body.AddThemeConstantOverride("separation", 6);
+        string news = MenuWidgets.Language switch
         {
-            SpdUiAudio.PlayClick(this);
-            GetTree().ChangeSceneToFile(SpdSessionNavigation.AssetPreviewPagePath);
+            "eng" => "Warrior · Sewers\nExplore floors 1–5. Return to the title from the game menu to save and continue later.",
+            "zht" => "戰士 · 下水道\n可探索第 1–5 層。從遊戲選單儲存並返回標題後，可在「進入地牢」繼續冒險。",
+            _ => "战士 · 下水道\n可探索第 1–5 层。从游戏菜单保存并返回标题后，可在“进入地牢”继续冒险。"
         };
-        toolsRow.AddChild(previewBtn);
-
-        var m0Btn = SpdUiAtlas.CreateStyledButton("打开 M0 工程状态页", SpdIconType.Data, SpdChromeType.GreyButtonTr, fontSize: 16);
-        m0Btn.CustomMinimumSize = new Vector2(0f, 44f);
-        m0Btn.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        m0Btn.Pressed += () =>
+        MenuWidgets.Rich(body, news);
+#if DEBUG
+        void Tool(string name, string text, string path)
         {
-            SpdUiAudio.PlayClick(this);
-            GetTree().ChangeSceneToFile(SpdSessionNavigation.ProjectPagePath);
-        };
-        toolsRow.AddChild(m0Btn);
-
-        AddChild(modal);
+            if (!ResourceLoader.Exists(path, "PackedScene")) return;
+            var button = MenuWidgets.Btn(body, name, text, 0, 0, 200, 20, () =>
+            {
+                var error = GetTree().ChangeSceneToFile(path);
+                if (error != Error.Ok) GD.PushError($"Cannot open {path}: {error}");
+            });
+            button.CustomMinimumSize = new(200, 20);
+        }
+        Tool("AssetPreviewButton", "打开 A-002 素材验收台", SpdSessionNavigation.AssetPreviewPagePath);
+        Tool("ProjectStatusButton", "打开 M0 工程状态页", SpdSessionNavigation.ProjectPagePath);
+#endif
+        page.Page(MenuWidgets.T("scenes.newsscene.title"), "news",
+            size => body.Position = new(Mathf.Round((size.X - 200) / 2), 32));
     }
 
     private void OnChangesPressed()

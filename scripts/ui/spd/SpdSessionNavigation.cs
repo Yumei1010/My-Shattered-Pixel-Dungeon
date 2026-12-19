@@ -8,9 +8,11 @@ public static class SpdSessionNavigation
     public const string TitlePagePath = "res://scenes/ui/spd/title_page.tscn";
     public const string HeroSelectPagePath = "res://scenes/ui/spd/hero_select_page.tscn";
     public const string DungeonPagePath = "res://scenes/ui/spd/dungeon_page.tscn";
+#if DEBUG
     public const string AssetPreviewPagePath = "res://scenes/ui/dev/asset_preview/asset_preview_page.tscn";
     public const string ProjectPagePath = "res://scenes/ui/page/project_page/project_page.tscn";
 
+#endif
     public static string SlotId { get; set; } = persistence.SaveFormatConstants.DefaultSlotId;
     public static SpdHeroDefinition SelectedHero { get; set; } = SpdHeroCatalog.Default;
     public static string CustomSeedInput { get; set; } = string.Empty;
