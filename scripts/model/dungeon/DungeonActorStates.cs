@@ -948,6 +948,11 @@ public sealed partial class FloorRuntimeState
     public bool BossDefeated { get; set; }
     public GooBattle? Battle { get; internal set; }
     public bool RegenOn => !IsLocked || Battle is { RegenTurns: >= 1 };
+    // 战利品结算与存读共用同一份本层钥匙计数。
+    public long WornKeyCount(HeroKeyRingState ring) => ring.GetCount(Depth, KeyKind.Worn)
+        + Items.Where(i => i.DefinitionId == ItemDefinitionId.WornKey).Sum(i => (long)i.Quantity)
+        + Heaps.Values.SelectMany(h => h.Items).Where(i => i.DefinitionId == ItemDefinitionId.WornKey).Sum(i => (long)i.Quantity);
+
     public bool AtSewerExit(int cell) => FloorId is { Depth: 5, Branch: 0 } && BossDefeated && !IsLocked
         && cell == ExitCell && Terrain[cell] == TerrainType.UnlockedExit;
     public Dictionary<int, TrapRuntimeState> Traps { get; } = [];

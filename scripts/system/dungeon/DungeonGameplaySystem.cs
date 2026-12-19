@@ -1236,10 +1236,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             floor.Battle ??= GooBattle.Start;
             if (floor.IsBossFloor && floor.Depth == 5)
                 floor.SetTerrain(floor.EntranceCell, TerrainType.Entrance);
-            dungeon.AppendLog(runId, "你击败了下水道之王粘咕！拾取磨损钥匙开启出口。");
+            dungeon.AppendLog(runId, "你击败了下水道之王粘咕！用磨损钥匙开启出口。");
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossSlain, hero.Cell, mob.Cell, 0, "Boss 击败！"));
-            PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
-                ItemDefinitionId.WornKey, 1, 0, true, false), mob.Cell);
+            if (floor.WornKeyCount(hero.KeyRing) == 0)
+                PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
+                    ItemDefinitionId.WornKey, 1, 0, true, false), mob.Cell);
             int count = ItemLoot.BossMaterialCount(rng);
             int width = floor.Size.Width;
             int[] offsets = [-width-1, -width, -width+1, -1, 1, width-1, width, width+1];
