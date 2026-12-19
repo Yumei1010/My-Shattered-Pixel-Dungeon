@@ -1,0 +1,4 @@
+id	source	evidence
+alchemize	shop	stock=11/0,16/0,20/0,21/0,6/0
+blandfruit	bush	floor=3/1/727
+worn_key	boss_drop:Goo_depth5	goo=1/489

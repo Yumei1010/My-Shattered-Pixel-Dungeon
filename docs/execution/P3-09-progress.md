@@ -1,5 +1,7 @@
 # P3-09 逐项覆盖审计 · 首轮自测
 
+首轮五表按 `git show 2453fba:docs/execution/p3_09/文件名.tsv` 查看。文中同名表链接随修复更新，最终结果见[交付](submissions/P3-09.md)和[单人复验](../acceptance/reports/P3-09.md)。
+
 2026-12-19 · dev · Codex · **A 未通过，B 完成受控复跑。** 保持 Ready 已领取，未提交验收。P3-10 仍为 Planned。
 
 接手 bd1a07d，工作区干净。[P3-07 R1](../acceptance/reports/P3-07.md) 的复验基线 fb9b2d1 到接手点只有文档变化。7d04769 领取，72ca875 新增用例，bb4ab42、5886056 实现审计工具与自测。V 限 tests/managed、tools/verify/items 和本包文档。未改产品、原版或冻结清单。以下为执行者自测，无独立验收结论。
