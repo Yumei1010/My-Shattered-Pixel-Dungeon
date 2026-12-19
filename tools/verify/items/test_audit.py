@@ -7,7 +7,7 @@ from audit import Run, source
 
 
 class AuditTests(unittest.TestCase):
-    def results(self, outcome="Passed"):
+    def results(self, outcome="Passed", split_boundary=False):
         doc = ET.Element("TestRun")
         for method, body in [
             ("run.SewerLabTests.B_DisabledProductionRun", ""),
@@ -22,7 +22,7 @@ class AuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "cases.trx"
             ET.ElementTree(doc).write(path)
-            return Run(path)
+            return Run(path, split_boundary)
 
     def test_failed_or_skipped_run_is_not_evidence(self):
         for outcome in ("Failed", "NotExecuted"):
@@ -48,3 +48,6 @@ class AuditTests(unittest.TestCase):
         self.assertIsNone(source(run, row, "starting_inventory:all_heroes"))
         self.assertIsNone(source(run, row, "shop:backup_if_missing"))
 
+    def test_no_double_counting_supplementary_results(self):
+        with self.assertRaisesRegex(ValueError, "already included"):
+            self.results(split_boundary=True)
