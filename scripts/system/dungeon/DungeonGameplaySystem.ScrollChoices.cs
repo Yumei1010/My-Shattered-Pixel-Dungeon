@@ -117,9 +117,10 @@ public sealed partial class DungeonGameplaySystem
     private static void SingToEnemies(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,
         HeroState hero, MobState target, List<DungeonFeedbackEvent> feedback)
     {
+        bool resisted = target.IsBoss || target.IsGhostTarget;
         foreach (var mob in floor.Mobs.Values.Where(m => IsEnemy(m) && floor.Visibility.IsVisible(m.Cell)))
         {
-            if (mob != target || mob.IsBoss || mob.IsGhostTarget)
+            if (mob != target || resisted)
             {
                 BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Charm, 10, hero.ActorId.Value);
                 continue;
@@ -132,6 +133,6 @@ public sealed partial class DungeonGameplaySystem
                 EarnExperience(runId, dungeon, hero, mob.ExpReward, feedback);
             mob.ExpReward = 0;
         }
-        dungeon.AppendLog(runId, target.IsBoss ? "目标抵抗了沉沦，但仍受到魅惑。" : $"_{target.NameZh}_ 成为了你的盟友。");
+        dungeon.AppendLog(runId, resisted ? "目标抵抗了沉沦，但仍受到魅惑。" : $"_{target.NameZh}_ 成为了你的盟友。");
     }
 }
