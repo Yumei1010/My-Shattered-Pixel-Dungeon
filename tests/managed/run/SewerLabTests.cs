@@ -387,7 +387,7 @@ public sealed class SewerLabTests
         var prior = Cases();
         var plan = new SewerCase(Seed, 1);
         Assert.Throws<JsonException>(() => SewerCase.Parse("""{"seed":1,"depth":1,"garbage":2}"""));
-        await Assert.ThrowsAsync<NotSupportedException>(() => SewerLab.ReplayAsync(plan with { Id = "reclaim_trap__stored" }));
+        await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(plan with { Id = "reclaim_trap__stored", Placement = "before" }));
         foreach (var bad in new[] { plan with { Depth = 6 }, plan with { Holder = "unknown" },
             plan with { HeroLevel = 31 }, plan with { Id = "missing" }, plan with { Id = "armor_plate", Quantity = 2 },
             plan with { Holder = "rogue", Id = "cloak_of_shadows", Placement = "ground", Action = "none" },

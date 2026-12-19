@@ -82,7 +82,13 @@ public sealed partial class DungeonGameplaySystem
             var floor = dungeon.CurrentFloor;
             target = ResolveTarget(floor, hero.Cell, plan);
             if (plan.Terrain.HasValue) floor.SetTerrain(target, plan.Terrain.Value);
-            if (plan.Id is not null)
+            if (plan.Id == "lost_backpack")
+            {
+                var heap = new GroundHeapState { Cell = target, Kind = GroundHeapKind.LostBackpack };
+                bag.LeaveBackpack(heap, bag.EquippedWeapon?.ItemId ?? 0, bag.EquippedArmor?.ItemId ?? 0);
+                floor.Heaps.Add(target, heap);
+            }
+            else if (plan.Id is not (null or "backpack"))
             {
                 if (plan.Placement == "ground")
                 {
@@ -90,6 +96,10 @@ public sealed partial class DungeonGameplaySystem
                     floor.Items.Add(GroundItemState.FromItemInstance(PrepareItem(bag, itemId), target, plan.Page));
                 }
                 else if (!before) Collect(bag, dungeon.AllocateItemId(runId));
+                if (plan.Id == ItemDefinitionId.BeaconOfReturningSet)
+                    hero.Alchemy = hero.Alchemy with { Beacon = new(floor.Depth, floor.FloorId.Branch, hero.Cell) };
+                if (plan.Id == ItemDefinitionId.ReclaimTrapStored)
+                    hero.Alchemy = hero.Alchemy with { Trap = world.traps.TrapKind.Alarm };
                 if (plan.Identified == true && ItemCatalog.Get(plan.RuntimeId).UsesAppearanceTable)
                     bag.MarkTypeIdentified(plan.RuntimeId);
             }

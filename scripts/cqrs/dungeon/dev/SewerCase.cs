@@ -46,14 +46,19 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
         using var stream = typeof(SewerCase).Assembly.GetManifestResourceStream("SewerLab.Catalog")
             ?? throw new InvalidOperationException("Missing P1-02 catalog.");
         using var catalog = JsonDocument.Parse(stream);
-        // P1-02 的映射只记录冻结时点，当前支持范围取清单与运行时定义的交集。
         return catalog.RootElement.GetProperty("playable_entries").EnumerateArray()
             .Select(row => row.GetProperty("id").GetString()!).ToHashSet(StringComparer.Ordinal);
     });
 
-    // P1-02 用两个清单 ID 表示同一件武器的两种状态。
     private bool Imbued => Id == "mages_staff__imbued";
-    internal string RuntimeId => Imbued ? ItemDefinitionId.MagesStaff : Id!;
+    internal string RuntimeId => Id switch
+    {
+        "mages_staff__imbued" => ItemDefinitionId.MagesStaff,
+        "broken_seal__glyph" => ItemDefinitionId.BrokenSeal,
+        ItemDefinitionId.BeaconOfReturningSet => ItemDefinitionId.BeaconOfReturning,
+        ItemDefinitionId.ReclaimTrapStored => ItemDefinitionId.ReclaimTrap,
+        _ => Id!
+    };
 
     internal void Validate()
     {
@@ -74,6 +79,17 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
         }
         if (!Catalog.Value.Contains(Id))
             throw new ArgumentException($"Unknown catalog ID: {Id}.");
+        if (Id is "backpack" or "lost_backpack")
+        {
+            if (Placement != (Id == "backpack" ? "backpack" : "ground") ||
+                Action is not ("none" or "wait" or "move") || Quantity != 1 || Level != 0 ||
+                Bonuses != default || Identified.HasValue || Cursed || Charges.HasValue || TargetItem.HasValue)
+                throw new ArgumentException("Invalid container setup.");
+            return;
+        }
+        if (Id is ItemDefinitionId.BeaconOfReturningSet or ItemDefinitionId.ReclaimTrapStored &&
+            Placement is not ("ground" or "backpack"))
+            throw new ArgumentException("Stored spells need a current floor.");
         if (!ItemCatalog.TryGet(RuntimeId, out var def))
             throw new NotSupportedException($"Unimplemented catalog ID: {Id}.");
         if (def.Category == ItemCategory.Document && Placement != "ground" || Placement == "vault_reward" && (VaultMirrorRules.WeaponReward(Holder) != Id || Bonuses != default ||
@@ -101,6 +117,8 @@ public sealed record SewerCase(long Seed, int Depth, string Holder = "warrior", 
             Bonuses.Mastered && !EquipmentBonuses.TryApplyMastery(item) ||
             Bonuses.CurseInfused && !EquipmentBonuses.TryInfuse(item, new JavaRandomStream(Seed)))
             throw new ArgumentException($"Invalid equipment bonuses for {Id}.");
+        if (Id == "broken_seal__glyph")
+            item.Glyph = ArmorGlyphRules.RollInscription(new JavaRandomStream(Seed), null);
         if (Imbued)
         {
             var wand = ItemCatalog.Get(ItemDefinitionId.WandMagicMissile);

@@ -96,12 +96,70 @@ public sealed class ItemAuditTests
     [InlineData("broken_seal__glyph")]
     [InlineData("beacon_of_returning__set")]
     [InlineData("reclaim_trap__stored")]
-    public async Task StateRequiresHost(string id)
+    public async Task LabHostedState(string id)
     {
         Assert.False(Direct(id));
-        var error = await Assert.ThrowsAsync<NotSupportedException>(() =>
-            SewerLab.ReplayAsync(new SewerCase(301004, 1, Id: id, Placement: "ground", Action: "none")));
-        Assert.Contains(id, error.Message);
+        var plan = new SewerCase(301004, 1, Id: id, Placement: id == "backpack" ? "backpack" : "ground", Action: "none");
+        var result = await SewerLab.ReplayAsync(plan);
+        var host = RunTestArchitecture.CreateWithProductionModule(new AtomicFileRunSaveStore(result.Directory));
+        await host.InitializeAsync();
+        try
+        {
+            var ctx = host.Context;
+            RunLoadCompletedEvent? loaded = null;
+            ctx.RegisterEvent<RunLoadCompletedEvent>(e => loaded = e);
+            await ctx.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId(), "sewer"));
+            Assert.True(loaded!.Success, loaded.DiagnosticMessage);
+            var model = ctx.GetModel<DungeonModel>()!;
+            var hero = model.Hero!;
+            var bag = hero.Belongings;
+            async Task Act(HeroIntent intent) => await ctx.SendCommandAsync(new SubmitHeroIntentCommand(
+                RunRequestContext.Create(loaded.RunId!.Value, RequestId.NewId()), intent));
+            if (id == "backpack")
+            {
+                var ration = bag.FindFirstInBackpackByDefinition(ItemDefinitionId.Ration)!;
+                await Act(HeroIntent.Drop(ration.ItemId));
+                Assert.Equal(0, bag.CountByDefinition(ItemDefinitionId.Ration));
+                return;
+            }
+            if (id == "lost_backpack")
+            {
+                var heap = model.CurrentFloor.Heaps[result.Target];
+                Assert.Equal(GroundHeapKind.LostBackpack, heap.Kind);
+                Assert.Equal(0, bag.CountByDefinition(ItemDefinitionId.Ration));
+                await Act(HeroIntent.MoveTo(result.Target));
+                Assert.False(model.CurrentFloor.Heaps.ContainsKey(result.Target));
+                Assert.Equal(1, bag.CountByDefinition(ItemDefinitionId.Ration));
+                return;
+            }
+            int start = hero.Cell;
+            await Act(HeroIntent.MoveTo(result.Target));
+            var item = bag.FindInBackpack(result.Item)!;
+            Assert.NotNull(item);
+            if (id == "broken_seal__glyph")
+            {
+                Assert.Equal(ItemDefinitionId.BrokenSeal, item.DefinitionId);
+                Assert.NotNull(item.Glyph);
+            }
+            else if (id == ItemDefinitionId.BeaconOfReturningSet)
+            {
+                Assert.Equal(start, hero.Alchemy.Beacon!.Cell);
+                await Act(HeroIntent.ReturnToBeacon(result.Item));
+                Assert.Equal(start, hero.Cell);
+                Assert.Null(hero.Alchemy.Beacon);
+            }
+            else
+            {
+                Assert.NotNull(hero.Alchemy.Trap);
+                await Act(HeroIntent.CastAt(result.Item, start));
+                Assert.Null(hero.Alchemy.Trap);
+            }
+        }
+        finally
+        {
+            await host.DestroyAsync();
+            Directory.Delete(result.Directory, true);
+        }
     }
 
     [Theory, MemberData(nameof(Items))]
