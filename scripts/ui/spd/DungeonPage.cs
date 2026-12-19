@@ -1258,6 +1258,11 @@ public partial class DungeonPage : Control
     {
         SpdUiAudio.PlayClick(this);
         CancelAutoWalk();
+        if (_latestSnapshot is { IsGameOver: true } finished)
+        {
+            OpenGameOverModal(finished);
+            return;
+        }
         var modal = SpdChromeWindow.Create("游戏菜单", SpdIconType.Prefs, width: 440f, maxHeight: 430f);
 
         var resumeBtn = SpdUiAtlas.CreateStyledButton("继续冒险", SpdIconType.Enter, SpdChromeType.GreyButtonTr, fontSize: 18);

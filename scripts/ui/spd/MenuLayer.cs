@@ -16,6 +16,7 @@ public partial class MenuLayer : Control
     public static MenuLayer Open(Control host, string name = "SpdChromeWindow")
     {
         var layer = new MenuLayer { Name = name, TextureFilter = TextureFilterEnum.Nearest };
+        host.GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
         host.AddChild(layer);
         layer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         layer.AddChild(layer.Surface);
@@ -42,6 +43,7 @@ public partial class MenuLayer : Control
     public void Close()
     {
         if (Busy || IsQueuedForDeletion()) return;
+        SetProcessInput(false);
         Hide();
         Dismissed?.Invoke();
         QueueFree();
@@ -67,9 +69,10 @@ public partial class MenuLayer : Control
             return;
         }
         if (e is not InputEventKey { Pressed: true, Echo: false } k) return;
+        if (Busy) { GetViewport().SetInputAsHandled(); return; }
         if (k.Keycode == Key.Escape) Close();
         else if (k.Keycode == Key.Tab && _cycle != null) _cycle();
-        else return;
+        else if (k.Keycode != Key.Tab) return;
         GetViewport().SetInputAsHandled();
     }
 

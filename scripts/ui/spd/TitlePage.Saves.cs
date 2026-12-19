@@ -63,6 +63,7 @@ public partial class TitlePage
     {
         var free = SlotIds.FirstOrDefault(id => !_slots.ContainsKey(id));
         if (free == null) return;
+        SpdSessionNavigation.CustomSeedInput = string.Empty;
         SpdSessionNavigation.SlotId = free;
         GetTree().ChangeSceneToFile(SpdSessionNavigation.HeroSelectPagePath);
     }

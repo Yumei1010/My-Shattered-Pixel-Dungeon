@@ -97,6 +97,11 @@ public partial class HeroSelectPage : Control
 
     public override void _Input(InputEvent e)
     {
+        if (_pendingStartRequestId.HasValue)
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (!_uiHidden) return;
         GetViewport().SetInputAsHandled();
         if (e is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left or MouseButton.Right }
@@ -105,7 +110,15 @@ public partial class HeroSelectPage : Control
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (e is not InputEventKey { Pressed: true, Keycode: Key.Escape }) return;
+        if (e is not InputEventKey { Pressed: true, Echo: false } key ||
+            GetChildren().Any(c => c is MenuLayer or SpdChromeWindow)) return;
+        if (key.Keycode == Key.H && _hasSelection)
+        {
+            GetViewport().SetInputAsHandled();
+            OnInfoPressed();
+            return;
+        }
+        if (key.Keycode != Key.Escape) return;
         GetViewport().SetInputAsHandled();
         if (_options.Visible) _options.Hide();
         else Back();
@@ -286,10 +299,12 @@ public partial class HeroSelectPage : Control
 
     private void OnStartPressed()
     {
-        if (!_hasSelection || !_initialized || _pendingStartRequestId.HasValue)
+        if (!_hasSelection || !_initialized || _pendingStartRequestId.HasValue || _uiHidden ||
+            GetChildren().Any(c => c is MenuLayer or SpdChromeWindow))
             return;
 
         SpdUiAudio.PlayClick(this);
+        _options.Hide();
         _startButton.Disabled = true;
         _seedHintLabel.Text = "正在初始化单局会话...";
 

@@ -115,9 +115,12 @@ public sealed partial class SpdChromeWindow : Control
         scroll.AddChild(_bodyContainer);
     }
 
-    public override void _UnhandledKeyInput(InputEvent @event)
+    public override void _EnterTree() => GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
+
+    // 先于下层 MenuLayer 处理返回键，坏档提示只关闭自身。
+    public override void _Input(InputEvent @event)
     {
-        if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape })
+        if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
         {
             GetViewport().SetInputAsHandled();
             Close();
@@ -126,7 +129,10 @@ public sealed partial class SpdChromeWindow : Control
 
     public void Close()
     {
-        Closed?.Invoke();
+        if (IsQueuedForDeletion()) return;
+        SetProcessInput(false);
+        Hide();
         QueueFree();
+        Closed?.Invoke();
     }
 }
