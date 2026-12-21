@@ -282,6 +282,19 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
     }
 
     [Fact]
+    public void CombatVisualsScaleToActualLossAndVictimHealth()
+    {
+        Assert.Equal(0f, CombatVisualRules.FlashIntensity(40, 39, 40));
+        Assert.Equal(.05625f, CombatVisualRules.FlashIntensity(40, 25, 40), 5);
+        Assert.Equal(1 / 3f, CombatVisualRules.FlashIntensity(10, 2, 40));
+        Assert.Equal(1 / 3f, CombatVisualRules.FlashIntensity(2, 0, 40));
+        Assert.Equal(0f, CombatVisualRules.FlashIntensity(0, 0, 40));
+        Assert.Equal(0, CombatVisualRules.SplashCount(0, 20));
+        Assert.Equal(4, CombatVisualRules.SplashCount(5, 20));
+        Assert.Equal(9, CombatVisualRules.SplashCount(40, 20));
+    }
+
+    [Fact]
     public void FieldProjectionSharesFirePriorityAndDropsOutOfSightDescriptions()
     {
         var snap = Dungeon.BuildViewSnapshot();

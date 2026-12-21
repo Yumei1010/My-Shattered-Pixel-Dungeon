@@ -166,6 +166,14 @@ func _run() -> void:
 			return
 		resumed_dungeon = destination
 	elif "--sewer-goo" in OS.get_cmdline_user_args():
+		if "--export-charge" in args:
+			var dest := ProjectSettings.globalize_path("res://artifacts/p5/P5-07-R6/slam")
+			if not _check_goo_bar(resumed_dungeon, 97, 1, true): return
+			if DirAccess.make_dir_recursive_absolute(dest) != OK or DirAccess.copy_absolute(
+					smoke_save_dir.path_join("slot_1.json"), dest.path_join("slot_1.json")) != OK:
+				_fail("Could not export the first Goo charge")
+				return
+			print("P507 CHARGE EXPORT PASS")
 		if not _check_goo_bar(resumed_dungeon, 97, 1, true) or not await _play_sewer_route(resumed_dungeon, true, 301, 413):
 			return
 		print("P4-03 GOO EXIT PASS")

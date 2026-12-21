@@ -48,6 +48,23 @@ func _run() -> void:
 		return
 	await _tap(canvas.CellCenter(cell))
 	turn += 1
+	if mine:
+		var layer := canvas.get_node("EnvironmentFields")
+		var seen := false
+		for i in 180:
+			await process_frame
+			var blast := layer.get_node_or_null("blast_1204")
+			if not blast or blast.particle_snapshot().is_empty(): continue
+			var flash := page.get_node_or_null("DamageFlash") as ColorRect
+			if not flash or not flash.visible or layer.find_children("smoke_*", "Node2D", false, false).is_empty():
+				_fail("Missing blast smoke or damage flash")
+				return
+			await _capture("burst")
+			seen = true
+			break
+		if not seen:
+			_fail("No explosion during throw")
+			return
 	if not await _check_state(page, turn, hero): return
 	await _capture("triggered")
 	print("P507 TRIGGER ", variant, " hp ", before, " -> ", hp.text, " mobs ", page.get("LiveVisibleMobCount"))
@@ -57,6 +74,10 @@ func _run() -> void:
 			return
 		if not await _inspect(page, canvas, 1257, "爆炸陷阱", "survivor"): return
 		if not await _inspect(page, canvas, 1151, "余烬", "door"): return
+		await create_timer(1.05).timeout
+		if page.get_node("DamageFlash").visible or canvas.has_node("EnvironmentFields/blast_1204"):
+			_fail("Transient blast effects did not expire")
+			return
 	else:
 		var count: int = page.get("LiveVisibleMobCount")
 		if count < 2:
