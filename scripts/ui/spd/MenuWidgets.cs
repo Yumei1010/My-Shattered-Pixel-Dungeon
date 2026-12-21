@@ -21,6 +21,15 @@ internal static class MenuWidgets
     public static bool SystemFont = true;
     public static int Zoom(Vector2 size) => Math.Clamp(PreferredZoom, 1, Math.Max(1, (int)Math.Min(size.X / 320, size.Y / 190)));
     public static string Language = "zhs";
+
+    // 项目专属文案。原版消息仍用 T 读取本地化表。
+    public static string Local(string zhs, string zht, string eng) => Language switch
+    {
+        "eng" => eng,
+        "zht" => zht,
+        _ => zhs
+    };
+
     private static readonly Dictionary<string, Dictionary<string, string>> Tables = [];
     public static Dictionary<string, string> Table(string module)
     {
