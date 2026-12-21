@@ -1,0 +1,279 @@
+using Godot;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
+using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.plants;
+using MyShatteredPixelDungeon.scripts.world.tiles;
+using MyShatteredPixelDungeon.scripts.world.traps;
+
+namespace MyShatteredPixelDungeon.scripts.ui.spd;
+
+public partial class DungeonPage
+{
+    private sealed record CellSubject(string Title, Texture2D Icon, string ActionKey, string Description,
+        MobSnapshot? Mob = null);
+
+    private static string SceneText(string key) => MenuWidgets.T($"scenes.gamescene.{key}");
+
+    private void ShowCellInfo(DungeonViewSnapshot snap, int cell) => InspectCell(snap, cell, false);
+    private void ShowCellMenu(DungeonViewSnapshot snap, int cell) => InspectCell(snap, cell, true);
+
+    private void InspectCell(DungeonViewSnapshot snap, int cell, bool context)
+    {
+        long session = ViewSessionToken;
+        bool Current() => IsSessionCallbackValid(session) && ReferenceEquals(_latestSnapshot, snap)
+            && CanAcceptMapInput() && !IsAimingMode;
+
+        if (!Current() || !snap.Size.ContainsCell(cell)) return;
+        if (!snap.Visited[cell] && !snap.Visible[cell])
+        {
+            if (!context) AppendLocalHint(SceneText("dont_know"));
+            return;
+        }
+
+        CancelAutoWalk();
+        var subjects = CellSubjects(snap, cell).ToArray();
+        if (!context && subjects.Length == 1)
+        {
+            Examine(subjects[0]);
+            return;
+        }
+
+        var first = subjects[0];
+        bool multiple = subjects.Length > 1;
+        var layer = MenuLayer.Open(this, context ? "CellMenu" : "CellInfo");
+        layer.DismissOnPointerExit = context;
+        var title = !context ? SceneText("choose_examine") : multiple ? SceneText("multiple") : first.Title;
+        var panel = InspectPanel(context, title, multiple ? SpdUiAtlas.GetIcon(SpdIconType.Info) : first.Icon);
+        if (context)
+        {
+            var verb = SceneText(first.ActionKey);
+            AddChoice("CellPrimary", multiple ? $"{verb} {first.Title}" : verb, () =>
+            {
+                if (first.ActionKey != "cancel") OnCanvasCellClicked(cell);
+            });
+        }
+        else
+            panel.GetNode<RichTextLabel>("Body/Description").Text = SceneText("multiple_examine");
+
+        int index = 0;
+        foreach (var subject in subjects)
+        {
+            string label = context ? SceneText("examine") + (multiple ? $" {subject.Title}" : "") : subject.Title;
+            AddChoice($"CellExamine{index++}", label, () => Examine(subject));
+        }
+        MountInspectPanel(layer, panel, context ? GetLocalMousePosition() : null);
+
+        void AddChoice(string name, string caption, Action select)
+        {
+            var button = GD.Load<PackedScene>("res://scenes/ui/component/dungeon/item_action.tscn").Instantiate<Button>();
+            button.Name = name;
+            button.Text = caption;
+            if (context)
+            {
+                button.CustomMinimumSize = new(0, 12);
+                button.AddThemeFontSizeOverride("font_size", 6);
+                foreach (string color in new[] { "font_color", "font_hover_color", "font_pressed_color" })
+                    button.AddThemeColorOverride(color, SpdUiAtlas.TitleGold);
+            }
+            button.Pressed += () =>
+            {
+                if (!IsInstanceValid(layer) || !layer.IsVisibleInTree() || layer.IsQueuedForDeletion()) return;
+                layer.Close();
+                // 先让旧菜单退出输入链，再核对会话、投影和上层弹窗。
+                if (!Current()) return;
+                SpdUiAudio.PlayClick(this);
+                select();
+            };
+            panel.GetNode<VBoxContainer>("Body/Actions").AddChild(button);
+        }
+
+        void Examine(CellSubject subject)
+        {
+            if (subject.ActionKey == "cancel")
+            {
+                OpenHudHero();
+                return;
+            }
+            var details = InspectPanel(false, subject.Title, subject.Icon);
+            var text = details.GetNode<RichTextLabel>("Body/Description");
+            text.Text = SpdUiAtlas.FormatSpdMarkupToBbcode(subject.Description);
+            if (subject.Mob is { } mob)
+            {
+                var header = details.GetNode<Control>("Body/Header");
+                var track = MenuWidgets.Put(header.GetNode<Label>("Title"), new ColorRect
+                {
+                    MouseFilter = MouseFilterEnum.Ignore, Color = new Color(.27f, .04f, .03f)
+                }, 0, 0, 0, 2);
+                track.AnchorRight = track.AnchorTop = track.AnchorBottom = 1;
+                track.OffsetTop = -2;
+                var hp = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, Color = Colors.LimeGreen };
+                track.AddChild(hp);
+                hp.AnchorRight = Math.Clamp((float)mob.Hp / Math.Max(1, mob.MaxHp), 0, 1);
+                hp.AnchorBottom = 1;
+            }
+            MountInspectPanel(MenuLayer.Open(this, "CellInfo"), details, null);
+        }
+    }
+
+    private static PanelContainer InspectPanel(bool context, string title, Texture2D icon)
+    {
+        string template = context ? "item_context" : "item_detail";
+        var panel = GD.Load<PackedScene>($"res://scenes/ui/panel/dungeon/{template}.tscn").Instantiate<PanelContainer>();
+        panel.GetNode<Control>("Body/Header/Journal").Hide();
+        panel.GetNode<TextureRect>("Body/Header/Icon").Texture = icon;
+        panel.GetNode<Label>("Body/Header/Title").Text = title;
+        return panel;
+    }
+
+    private static void MountInspectPanel(MenuLayer layer, PanelContainer panel, Vector2? pointer)
+    {
+        void Place()
+        {
+            var space = layer.Surface.Size - panel.Size;
+            var origin = pointer is { } mouse ? mouse / layer.Surface.Scale - Vector2.One * 3 : space / 2;
+            panel.Position = origin.Clamp(Vector2.Zero, space.Max(Vector2.Zero)).Round();
+        }
+        panel.MinimumSizeChanged += panel.ResetSize;
+        panel.Resized += Place;
+        layer.Resized += Place;
+        layer.Mount(panel);
+        Place();
+    }
+
+    private IEnumerable<CellSubject> CellSubjects(DungeonViewSnapshot snap, int cell)
+    {
+        bool hasObject = false;
+        if (snap.Visible[cell] && snap.VisibleMobs.FirstOrDefault(m => m.Cell == cell && m.Hp > 0) is { } mob
+            && !(mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic)
+            && (mob.Buffs.IsDefaultOrEmpty || !mob.Buffs.Any(b => b.Kind == BuffKind.Invisibility)))
+        {
+            // 拟态的名称、贴图、主操作和血条均须与伪装一致。
+            if (mob.IsHiddenMimic)
+                yield return DescribeHeap(GroundHeapKind.Chest, "");
+            else
+                yield return DescribeMob(mob);
+            hasObject = true;
+        }
+
+        if (!snap.KnownHeaps.IsDefaultOrEmpty && snap.KnownHeaps.FirstOrDefault(h => h.Cell == cell) is { } heap)
+        {
+            yield return DescribeHeap(heap.Kind, heap.HintZh);
+            hasObject = true;
+        }
+        else if (snap.KnownItems.LastOrDefault(i => !i.Hidden && i.Cell == cell) is { } item)
+        {
+            yield return new(item.DisplayNameZh, SpdUiAtlas.GetItemSprite(item.SpriteRect), "pick_up", GroundDescription(snap, item));
+            hasObject = true;
+        }
+
+        if (!snap.KnownPlants.IsDefaultOrEmpty && snap.KnownPlants.FirstOrDefault(p => p.Cell == cell) is { } plant)
+        {
+            var key = $"plants.{plant.Kind.ToString().ToLowerInvariant()}";
+            yield return new(Local(key + ".name", plant.NameZh), Feature(PlantCatalog.GetAtlasTileCoords(plant.Kind)),
+                "trample", Local(key + ".desc", MenuWidgets.T("windows.wndinfocell.nothing")));
+            hasObject = true;
+        }
+
+        if (snap.Hero.Cell == cell)
+        {
+            yield return new(snap.Hero.NameZh, _avatarRect.Texture, "cancel", "");
+            hasObject = true;
+        }
+
+        if (!snap.KnownTraps.IsDefaultOrEmpty && snap.KnownTraps.FirstOrDefault(t => t.Cell == cell && t.Active) is { } trap)
+        {
+            var key = $"levels.traps.{trap.Kind.ToString().ToLowerInvariant()}trap";
+            yield return new(Local(key + ".name", trap.NameZh), Feature(TrapCatalog.GetAtlasTileCoords(trap.Kind, true)),
+                "interact", Local(key + ".desc", TrapCatalog.Get(trap.Kind).DescriptionZh));
+            hasObject = true;
+        }
+
+        if (!hasObject) yield return DescribeTerrain(snap, cell);
+    }
+
+    private static Texture2D Feature((int Col, int Row) tile) => SpdUiAtlas.CreateAtlas(
+        GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "terrain_features.png"), tile.Col * 16, tile.Row * 16, 16, 16);
+
+    private static string Local(string key, string fallback) =>
+        MenuWidgets.Table(key.Split('.')[0]).TryGetValue(key, out var text) && !text.Contains('%') ? text : fallback;
+
+    private static CellSubject DescribeMob(MobSnapshot mob)
+    {
+        var key = mob.Kind switch
+        {
+            MobKind.SadGhost => "actors.mobs.npcs.ghost",
+            MobKind.RatKing => "actors.mobs.npcs.ratking",
+            MobKind.Sentry => "levels.rooms.special.sentryroom$sentry",
+            _ => $"actors.mobs.{mob.Kind.ToString().ToLowerInvariant()}"
+        };
+        if (mob.Variant != MobVariant.None) key = $"actors.mobs.{mob.Variant.ToString().ToLowerInvariant()}";
+        var stem = mob.Kind switch
+        {
+            MobKind.SadGhost or MobKind.GhostHero => "ghost",
+            MobKind.RatKing => "rat_king_normal",
+            MobKind.Sentry => "sentry_red",
+            MobKind.Ward => $"ward_tier_{Math.Clamp(mob.WardTier, 1, 6)}",
+            _ => ActorArt(mob)
+        };
+        string path = $"res://resource/animation/actors/{stem}.tres";
+        var frames = ResourceLoader.Exists(path) ? GD.Load<SpriteFrames>(path) : null;
+        var icon = frames != null && frames.HasAnimation("idle") ? frames.GetFrameTexture("idle", 0) : SpdUiAtlas.GetIcon(SpdIconType.Info);
+        return new(Local(key + ".name", mob.NameZh), icon, IsContextEnemy(mob) ? "attack" : "interact",
+            Local(key + ".desc", MenuWidgets.T("windows.wndinfocell.nothing")), mob);
+    }
+
+    private static CellSubject DescribeHeap(GroundHeapKind kind, string hint)
+    {
+        var key = "items.heap." + ActorStem(kind);
+        var fallback = string.IsNullOrEmpty(hint) ? MenuWidgets.T("items.heap.chest_desc") : hint;
+        return new(Local(key, GroundHeapCatalog.GetNameZh(kind)), SpdUiAtlas.GetItemSprite(GroundHeapCatalog.GetSpriteRect(kind)),
+            "interact", Local(key + "_desc", fallback));
+    }
+
+    private static string GroundDescription(DungeonViewSnapshot snap, GroundItemSnapshot item)
+    {
+        if (item.DefinitionId == ItemDefinitionId.Ration) return MenuWidgets.T("items.food.food.desc");
+        var definition = ItemCatalog.Get(item.DefinitionId);
+        if (!definition.UsesAppearanceTable || !snap.IdentificationCatalog.IsDefaultOrEmpty &&
+            snap.IdentificationCatalog.Any(i => i.DefinitionId == item.DefinitionId && i.IsKnown))
+            return definition.DescriptionZh;
+        return definition.Category switch
+        {
+            ItemCategory.Potion => MenuWidgets.T("items.potions.potion.unknown_desc"),
+            ItemCategory.Ring => MenuWidgets.T("items.rings.ring.unknown_desc"),
+            ItemCategory.Scroll => MenuWidgets.T("items.scrolls.scroll.unknown_desc"),
+            _ => definition.DescriptionZh
+        };
+    }
+
+    private static CellSubject DescribeTerrain(DungeonViewSnapshot snap, int cell)
+    {
+        var terrain = snap.Terrain[cell];
+        string key = terrain switch
+        {
+            TerrainType.SecretDoor or TerrainType.WallDeco => "wall",
+            TerrainType.SecretTrap or TerrainType.Trap or TerrainType.Empty or TerrainType.EmptySp
+                or TerrainType.EmptyDeco or TerrainType.CustomDecoEmpty => "floor",
+            TerrainType.Door => "closed_door",
+            TerrainType.HeroLockedDoor => "locked_door",
+            TerrainType.EntranceSp => "entrance",
+            TerrainType.StatueSp => "statue",
+            TerrainType.CustomDecoWater => "water",
+            _ => ActorStem(terrain)
+        };
+        string name = key == "entrance" ? "entrace" : key;
+        string detail = terrain == TerrainType.EmptyDeco ? "empty_deco" : key;
+        var levels = MenuWidgets.Table("levels");
+        string Read(string suffix, string fallback) => levels.GetValueOrDefault("levels.sewerlevel." + suffix,
+            levels.GetValueOrDefault("levels.level." + suffix, fallback));
+        var tile = DungeonTileSheetRules.ResolveFlatTile(snap.Size, snap.Terrain.AsSpan(), snap.TileVariance.AsSpan(), cell, snap.Depth);
+        var (x, y) = DungeonTileSheetRules.IndexToAtlasCoords(tile == DungeonTileSheetRules.NullTile ? DungeonTileSheetRules.Floor : tile);
+        var icon = key == "water" ? SpdUiAtlas.CreateAtlas(GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "water0.png"), 0, 0, 16, 16)
+            : SpdUiAtlas.CreateAtlas(GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "tiles_sewers.png"), x * 16, y * 16, 16, 16);
+        return new(Read(name + "_name", levels["levels.level.default_name"]), icon, "go_here",
+            Read(detail + "_desc", MenuWidgets.T("windows.wndinfocell.nothing")));
+    }
+}
