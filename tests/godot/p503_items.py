@@ -15,12 +15,12 @@ rat.update(cell=1041, hp=1)
 for item in floor["items"]:
     if item["cell"] in (1039, 1045):
         item["cell"] += 10
-output = root / "P5-03/test"
-output.mkdir(parents=True, exist_ok=True)
-(output / "slot_1.json").write_text(json.dumps(data), encoding="utf8")
-(output / "desktop.json").write_text('{"Zoom":2,"Grid":1,"Follow":4}', encoding="utf8")
 
-# Separate slots exercise full root capacity, real bag IDs and one-use conversion targets.
+def write_slot(name, state):
+    folder = root / "P5-03" / name
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "slot_1.json").write_text(json.dumps(state), encoding="utf8")
+    (folder / "desktop.json").write_text('{"Zoom":2,"Grid":1,"Follow":4}', encoding="utf8")
 
 
 def save_variant(name, items):
@@ -32,12 +32,16 @@ def save_variant(name, items):
         state["nextItemId"] += 1
         player["backpack"].append(dict(player["backpack"][1], itemId=item_id, definitionId=definition,
                                        quantity=quantity, containerId=container))
-    folder = output.parent / name
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "slot_1.json").write_text(json.dumps(variant), encoding="utf8")
-    (folder / "desktop.json").write_text('{"Zoom":2,"Grid":1,"Follow":4}', encoding="utf8")
+    write_slot(name, variant)
 
 
+write_slot("test", data)
 save_variant("full", [(name, 1, 0) for name in ("potion_bandolier", "scroll_holder", "magical_holster")]
              + [("worn_shortsword", 1, 0)] * 18 + [("seed_sungrass", 2, 15)])
 save_variant("convert", [("magical_infusion", 1, 0), ("seed_sungrass", 2, 15), ("dart", 4, 0)])
+
+# A farther rat survives a manual hit. The closer rat must not steal the next quick shot.
+multiple = deepcopy(data)
+mobs = multiple["dungeon"]["floors"][0]["mobs"]
+next(m for m in mobs if m["kindId"] == "rat" and m["cell"] != 1041).update(cell=1075, hp=8)
+write_slot("multiple", multiple)

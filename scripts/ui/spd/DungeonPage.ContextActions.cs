@@ -1,4 +1,6 @@
+using System.Collections.Immutable;
 using Godot;
+using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
@@ -13,6 +15,7 @@ public partial class DungeonPage
     private Button _attackTag = null!, _lootTag = null!, _dangerTag = null!;
     private TextureRect _shieldBar = null!;
     private MobSnapshot? _attackTarget;
+    private ActorId? _lastAimTarget;
     private int _enemyIndex;
     private DungeonViewSnapshot? _pressedProjection;
 
@@ -92,11 +95,34 @@ public partial class DungeonPage
     private void ResetContextActions()
     {
         _attackTarget = null;
+        _lastAimTarget = null;
         _pressedProjection = null;
         _enemyIndex = 0;
         _dangerTag?.Hide();
         _attackTag?.Hide();
         _lootTag?.Hide();
+    }
+
+    private void RefreshAimTarget(DungeonViewSnapshot? previous, DungeonViewSnapshot snap,
+        ImmutableArray<DungeonFeedbackEvent> feedback)
+    {
+        if (previous == null || previous.RunId != snap.RunId || previous.FloorId != snap.FloorId)
+        {
+            _lastAimTarget = null;
+            return;
+        }
+
+        // 命中格属于行动前的投影。敌人行动后可能换格，只按身份在新投影中追踪。
+        foreach (var hit in feedback)
+        {
+            if (hit.SourceCell != previous.Hero.Cell || hit.Kind is not (DungeonFeedbackKind.HeroAttackHit
+                    or DungeonFeedbackKind.HeroAttackMiss or DungeonFeedbackKind.HeroSurpriseHit)) continue;
+            _lastAimTarget = previous.VisibleMobs.FirstOrDefault(m => m.Cell == hit.TargetCell && IsContextEnemy(m))?.ActorId;
+            break;
+        }
+        if (_lastAimTarget is { } id && !snap.VisibleMobs.Any(m =>
+                m.ActorId == id && snap.Visible[m.Cell] && IsContextEnemy(m)))
+            _lastAimTarget = null;
     }
 
     private void RefreshContextActions(DungeonViewSnapshot snap)

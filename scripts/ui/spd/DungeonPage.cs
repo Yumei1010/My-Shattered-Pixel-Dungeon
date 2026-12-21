@@ -386,6 +386,12 @@ public partial class DungeonPage : Control
             GetViewport().SetInputAsHandled();
             return;
         }
+        if (keyEvent.Keycode is >= Key.Key1 and <= Key.Key7)
+        {
+            GetViewport().SetInputAsHandled();
+            ActivateQuickSlot((int)keyEvent.Keycode - (int)Key.Key1);
+            return;
+        }
         if (keyEvent.Keycode is not (Key.E or Key.Space or Key.Kp5 or Key.Z)) EndExamine();
 
         switch (keyEvent.Keycode)
@@ -437,35 +443,6 @@ public partial class DungeonPage : Control
                 if (!TryContextAction(false) && _stairActionButton.Visible) TriggerStairsOrWait();
                 break;
 
-            // 自定义快捷槽 1–7（由权威 QuickSlots 快照驱动，左键施放/使用，右键绑定/清空）
-            case Key.Key1:
-                GetViewport().SetInputAsHandled();
-                ActivateQuickSlot(0);
-                break;
-            case Key.Key2:
-                GetViewport().SetInputAsHandled();
-                ActivateQuickSlot(1);
-                break;
-            case Key.Key3:
-                GetViewport().SetInputAsHandled();
-                ActivateQuickSlot(2);
-                break;
-            case Key.Key4:
-                GetViewport().SetInputAsHandled();
-                ActivateQuickSlot(3);
-                break;
-            case Key.Key5:
-                GetViewport().SetInputAsHandled();
-                ActivateQuickSlot(4);
-                break;
-            case Key.Key6:
-                GetViewport().SetInputAsHandled();
-                ActivateQuickSlot(5);
-                break;
-            case Key.Key7:
-                GetViewport().SetInputAsHandled();
-                ActivateQuickSlot(6);
-                break;
             case Key.T:
                 GetViewport().SetInputAsHandled();
                 TogglePrimaryRangedAim();
@@ -791,7 +768,8 @@ public partial class DungeonPage : Control
         foreach (var mob in snap.VisibleMobs) occupied[mob.Cell] = true;
         // 只在进入瞄准时选定目标。快照一旦变化，确认键不能转投另一只敌人。
         foreach (var mob in snap.VisibleMobs.Where(m => IsContextEnemy(m) && snap.Visible[m.Cell])
-                     .OrderByDescending(m => m.ActorId == _attackTarget?.ActorId)
+                     .OrderByDescending(m => m.ActorId == _lastAimTarget)
+                     .ThenByDescending(m => m.ActorId == _attackTarget?.ActorId)
                      .ThenBy(m => snap.Size.ChebyshevDistance(snap.Hero.Cell, m.Cell)))
         {
             var flags = _aimingAction == HeroIntentKind.Shoot && item.ProjectingRange > 0
@@ -874,22 +852,17 @@ public partial class DungeonPage : Control
     private void ActivateQuickSlot(int slotIndex)
     {
         if (!CanAcceptMapInput() || _latestSnapshot?.Hero is not { } hero) return;
-        EndExamine();
         if (hero.QuickSlots.IsDefaultOrEmpty || slotIndex < 0 || slotIndex >= hero.QuickSlots.Length)
             return;
 
         var slot = hero.QuickSlots[slotIndex];
-        if (IsAimingMode)
+        // 只有原快捷槽能确认黄框。其余选格中的首次操作只取消，不能同时消耗新物品。
+        if (_aimSlot == slotIndex && _aimingItemId == slot.ItemId && _aimEnemy is { } target)
         {
-            if (_aimingItemId == slot.ItemId)
-            {
-                if (_aimSlot == slotIndex && _aimEnemy is { } target)
-                    OnCanvasCellClicked(target.Cell);
-                else CancelAimingMode();
-                return;
-            }
-            CancelAimingMode();
+            OnCanvasCellClicked(target.Cell);
+            return;
         }
+        if (CancelSelection()) return;
         switch (slot.Kind)
         {
             case QuickSlotBindingKind.Empty:
@@ -971,6 +944,7 @@ public partial class DungeonPage : Control
         _goldLabel.Text = hero.Gold.ToString();
         _deepest = Math.Max(_deepest, snap.Depth);
         RefreshInventory(hero);
+        RefreshAimTarget(previous, snap, effectiveFeedback);
         RefreshContextActions(snap);
         if (previous == null) PresentEntry();
 
