@@ -140,9 +140,9 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 
 [选人页](../scenes/ui/spd/hero_select_page.tscn) 的 HeroShade 覆盖最右列头像后开始渐隐，立绘单独按窗口裁切。详情页签按各状态九宫格边距计算图标可用区域。调整皮肤后运行 `menu_layers_smoke.gd` 检查边界。给 `desktop_ui_smoke.gd` 加 `-- --delete-test` 可验证确认删除路径，默认路径验证取消删除和续玩。加 `-- --multi-test` 验证第二局分配、六槽排序、指定槽删除和重存。三种模式共用隔离目录，需依次运行。
 
-在 `desktop_ui_smoke.gd` 命令后加 `-- --sewer-goo`，从标题输入种子 295，按[路线表](../tests/godot/sewer_goo.tsv)推进战士。第 300 条输入后在第一拍蓄力时保存返回，续玩至第 413 条输入，检查 `P4-03 GOO EXIT PASS` 和 `DESKTOP UI SMOKE PASS`。数字对应小键盘方向，5 表示点击时钟等待。表内 E 表示点击脚下楼梯，F 表示按两次 E 搜索。托管端执行 `dotnet test tests/managed -c Release --filter FullyQualifiedName~P403`，另跑连续路线、返层、死亡重开和受控分支。
+在 `desktop_ui_smoke.gd` 命令后加 `-- --sewer-goo`，从标题输入种子 295，按[路线表](../tests/godot/sewer_goo_r7.tsv)推进战士。第 274 条输入后在第一拍蓄力时保存返回，续玩至第 364 条输入，检查 `P4-03 GOO EXIT PASS` 和 `DESKTOP UI SMOKE PASS`。数字对应小键盘方向，5 表示点击时钟等待。表内 E 表示点击脚下楼梯，F 表示按两次 E 搜索。托管端执行 `dotnet test tests/managed -c Release --filter FullyQualifiedName~P403`，另跑连续路线、返层、死亡重开和受控分支。
 
-改用 `-- --sewer-death` 复跑同一存档路线。续玩到第 301 条输入后连续等待，第 305 回合阵亡。场景会检查死亡时主档与备份消失，点击“重新选择英雄”，用同一种子开局并走出第一步。检查 `P4-04 DEATH RESTART PASS` 和 `DESKTOP UI SMOKE PASS`。各桌面冒烟共用隔离目录，依次执行。
+改用 `-- --sewer-death` 复跑同一存档路线。续玩到第 275 条输入后连续等待，第 275 回合阵亡。场景会检查死亡时主档与备份消失，点击“重新选择英雄”，用同一种子开局并走出第一步。检查 `P4-04 DEATH RESTART PASS` 和 `DESKTOP UI SMOKE PASS`。各桌面冒烟共用隔离目录，依次执行。
 
 执行 `dotnet test tests/managed -c Release --filter FullyQualifiedName~P404 --logger trx`，按[保存点清单](execution/submissions/P4-04.md)复查逐步状态、随机续值、坏档拒绝和坠落复活。TRX 的 step 从 1 开始，种子 11 在路线表之前多 5 条输入。state 含本局 RunId，只在同一次分叉内比较。
 
@@ -245,10 +245,11 @@ dotnet build My-Shattered-Pixel-Dungeon.csproj --no-restore
 if ($LASTEXITCODE -ne 0) { throw 'Game build failed' }
 dotnet test tests/managed -c Release --no-restore
 if ($LASTEXITCODE -ne 0) { throw 'Managed tests failed' }
-$r = Join-Path $PWD 'artifacts/p5/P5-07-R6'
+$r = Join-Path $PWD 'artifacts/p5/P5-07-R7'
+New-Item -ItemType Directory -Path $r -Force | Out-Null
 $oldTrap, $oldPool = $env:SPD_P507_TRAP_FIXTURES, $env:SPD_P507_POOL
 try {
-    $env:SPD_P507_TRAP_FIXTURES = Join-Path $r 'traps'
+    $env:SPD_P507_TRAP_FIXTURES = Join-Path $PWD 'artifacts/p5/P5-07-R6/traps'
     $env:SPD_P507_POOL = Join-Path $PWD 'artifacts/p5/P5-07-Pool'
     dotnet test tests/managed -c Release --no-build --filter 'FullyQualifiedName~MinefieldTests|FullyQualifiedName~PiranhaPoolTests|FullyQualifiedName~MindVisionProjectionTests'
     if ($LASTEXITCODE -ne 0) { throw 'Room export failed' }
@@ -257,7 +258,7 @@ try {
     $env:SPD_P507_POOL = $oldPool
 }
 & $godot --headless --path . --quit-after 62000 --script res://tests/godot/desktop_ui_smoke.gd -- --sewer-goo --export-charge *> "$r/charge.log"
-if ($LASTEXITCODE -ne 0 -or !(Select-String "$r/charge.log" -Pattern '^P507 CHARGE EXPORT PASS') -or !(Select-String "$r/charge.log" -Pattern '^DESKTOP UI SMOKE PASS')) { throw 'Goo route failed' }
+if ($LASTEXITCODE -ne 0 -or !(Select-String -Path "$r/charge.log" -Pattern '^P507 CHARGE EXPORT PASS') -or !(Select-String -Path "$r/charge.log" -Pattern '^DESKTOP UI SMOKE PASS')) { throw 'Goo route failed' }
 
 $cases=@('visual examine','traps mine','traps flock','pool visible','pool memory','pool attack','mind','combat slam','combat pickup','combat surprise')
 foreach ($case in $cases) {
@@ -272,7 +273,32 @@ foreach ($case in $cases) {
 }
 ```
 
-查看检查按钮、已选中、地图按住与重排四个时点。检查 visual-examine.log 无 WalkToCell。雷区按检查、搜索、投矛顺序截图。鱼池目录有三份同种子状态，mind 另查灵视与镜头。战斗使用第 300 步导出的首拍槽，原路线绕柱，slam 分支原地等猛击。图形窗口必须看到对应 PASS 和截图，达到帧上限自动退出不能作成功判据。
+查看检查按钮、已选中、地图按住与重排四个时点。检查 visual-examine.log 无 WalkToCell。雷区按检查、搜索、投矛顺序截图。鱼池目录有三份同种子状态，mind 另查灵视与镜头。战斗使用第 274 步导出的首拍槽，原路线撤离，slam 分支原地等猛击。图形窗口必须看到对应 PASS 和截图，达到帧上限自动退出不能作成功判据。
+
+### P5-07 视野输入复验
+
+使用上述 Debug 游戏和 Release 测试程序集。以下命令从托管用例导出独立存档，图形脚本会将副本放在 R7/view 下。首次检查门、草、火把、灵视及到期重载都要读取真实雾图并生成截图。每个被测格检查四个采样点，正常亮度下可见、记忆和未知的 alpha 分别为 0、153 和 255。
+
+```powershell
+$r = Join-Path $PWD 'artifacts/p5/P5-07-R7'
+$oldPool, $oldGrass, $oldSight = $env:SPD_P507_POOL, $env:SPD_P507_GRASS, $env:SPD_P507_SIGHT
+try {
+    $env:SPD_P507_POOL = "$r/samples"
+    $env:SPD_P507_GRASS = "$r/samples/grass"
+    $env:SPD_P507_SIGHT = "$r/samples/sight"
+    dotnet test tests/managed -c Release --no-build --filter 'FullyQualifiedName~GrassFootsteps|FullyQualifiedName~MindVisionProjectionTests|FullyQualifiedName~HeroSightDistanceTests|FullyQualifiedName~PiranhaPoolTests'
+    if ($LASTEXITCODE -ne 0) { throw 'Sight export failed' }
+} finally {
+    $env:SPD_P507_POOL, $env:SPD_P507_GRASS, $env:SPD_P507_SIGHT = $oldPool, $oldGrass, $oldSight
+}
+foreach ($case in 'door','grass','sight','mind','expired') {
+    $log = "$r/sight-$case.log"
+    & $godot --path . --resolution 960x600 --max-fps 120 --rendering-method gl_compatibility --audio-driver Dummy --quit-after 5000 --script res://tests/godot/p507_sight_smoke.gd -- "--$case" *> $log
+    if ($LASTEXITCODE -ne 0 -or !(Select-String -Path $log -SimpleMatch "P507 SIGHT PASS $case") -or (Select-String -Path $log -Pattern '^(SCRIPT ERROR|ERROR)')) { throw "Sight failed, see $log" }
+}
+```
+
+种子 11 返程使用 [R7 表](../tests/godot/sewer_return_r7.tsv)，种子 51 幽灵继续使用旧表，种子 295 使用 [R7 表](../tests/godot/sewer_goo_r7.tsv)。原始表保留给历史报告。托管项目将当前表复制到 fixtures 下的稳定名称，切换历史版本复测请重新构建。运行 `desktop_ui_smoke.gd` 分别传 `--sewer-return`、`--sewer-ghost`、`--sewer-goo --export-charge` 和 `--sewer-death`，独立检查四组成功标记和退出码。
 
 ### P5-07 雾边与地格说明复验
 
