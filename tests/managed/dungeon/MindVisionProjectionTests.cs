@@ -54,6 +54,39 @@ public sealed class MindVisionProjectionTests : EquipmentCommandFixture
     }
 
     [Fact]
+    public async Task AdjacentSleepingFishRevealBothEdgesOfTheirOverlappingSquares()
+    {
+        // 同一水潭中，395 先于 394 枚举。不能用前一条鱼刚点亮的区域过滤下一条鱼。
+        var first = Floor.Mobs.Values.Single(m => m.Cell == 505);
+        first.Cell = 395;
+        Assert.Equal(TerrainType.Water, Floor.Terrain[first.Cell]);
+        await Act(HeroIntent.UseItem(Give(ItemDefinitionId.PotionMindVision).ItemId));
+        Assert.Equal(395, first.Cell);
+        Assert.True(Floor.Visibility.IsVisible(393));
+        Assert.True(Floor.Visibility.IsVisible(396));
+        Assert.False(Floor.Visibility.IsVisible(397));
+    }
+
+    [Fact]
+    public async Task LoadingAnOlderActivePotionRestoresObservationBeforeInput()
+    {
+        var visible = Floor.Visibility.CaptureVisible();
+        var visited = Floor.Visibility.CaptureVisited();
+        var mapped = Floor.Visibility.CaptureMapped();
+        await Act(HeroIntent.UseItem(Give(ItemDefinitionId.PotionMindVision).ItemId));
+        // R6 仅在查询时叠加感知。模拟该版存档未写入的九格。
+        Floor.Visibility.RestoreState(visible.AsSpan(), visited.AsSpan(), mapped.AsSpan());
+        Assert.False(Floor.Visibility.IsVisited(394));
+        await Resume();
+        Assert.True(Floor.Visibility.IsVisible(394));
+        Assert.True(Floor.Visibility.IsVisited(394));
+        Assert.Equal(1, Dungeon.TurnCount);
+        var restored = Floor.Visibility.CaptureVisible();
+        await Resume();
+        Assert.Equal(restored.AsSpan(), Floor.Visibility.CaptureVisible().AsSpan());
+    }
+
+    [Fact]
     public async Task MindVisionReachesThroughWallsButSkipsTheFourOuterCorners()
     {
         int center = Hero.Cell, width = Floor.Size.Width;

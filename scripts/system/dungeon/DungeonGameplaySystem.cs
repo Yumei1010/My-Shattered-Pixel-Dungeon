@@ -3230,7 +3230,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     private static System.Collections.Immutable.ImmutableArray<bool> ComputeHeroFov(
         FloorRuntimeState floor, HeroState hero, int cell)
     {
-        var losBlocking = TerrainRules.BuildLosBlockingMask(floor.GetCachedFlags());
+        var flags = TerrainRules.BuildFlagMap(floor.Size, floor.Terrain);
+        var losBlocking = TerrainRules.BuildLosBlockingMask(flags);
         var viewDist = SightDistance(floor, hero);
         var view = HeroPerception.Combine(floor, hero, cell,
             ShadowCaster.CastShadow(floor.Size, cell, losBlocking, viewDist));
