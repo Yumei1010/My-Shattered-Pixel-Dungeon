@@ -4,7 +4,7 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P5-02 地牢输入与 HUD](phases/p5.md#p5-02) Ready · 2026-12-21 · Codex 领取 U，基线 dev@fbd2e7f，前置 P5-01 R1 已通过。
+[P5-02 地牢输入与 HUD](phases/p5.md#p5-02) [Submitted](../execution/submissions/P5-02.md) · 2026-12-21 · dev@81c3ff2，U 及用户授权的最小 D 扩展。双端自测完成，待独立复核。
 
 [P5-01 界面清单与局外导航](phases/p5.md#p5-01) [Accepted（R1，单人验收）](../acceptance/reports/P5-01.md) · 2026-12-19 · [交付 3883b38](../execution/submissions/P5-01.md)，复验 912c2e4。修复恢复界面误开局和退出音频泄漏。P5 1/5。
 

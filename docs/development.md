@@ -152,6 +152,25 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 
 职业预览使用[天赋按钮](../scenes/ui/component/talent/talent_button.tscn)。各层共用 20 × 26 的按钮外框和 16 × 16 的图标区，按最大点数选用对应底图。护甲技能详情展示基础充能消耗、三个专属天赋和职业对应的英勇能量，均为只读预览。
 
+## P5-02 地牢输入回归
+
+[交付证据及坐标](execution/submissions/P5-02.md)。在仓库根目录使用本文开头的 Godot 变量。先从标题创建种子 20260401 的战士局，画布测试留下第 0 回合的隔离档。紧接着运行造样脚本，其他桌面测试会复用并清理 smoke-saves。脚本只写 artifacts/p5/P5-02-A-01/test-saves。
+
+```powershell
+& $godot --headless --path . --resolution 960x600 --script res://tests/godot/p502_canvas_smoke.gd
+python tests/godot/p502_room.py
+& $godot --headless --path . --resolution 960x600 --script res://tests/godot/p502_hud_smoke.gd
+& $godot --headless --path . --resolution 960x600 --script res://tests/godot/p502_hud_smoke.gd -- --wounded
+foreach ($test in 'desktop_ui_smoke','dungeon_view_session_smoke','asset_preview_smoke') {
+    & $godot --headless --path . --resolution 960x600 --script "res://tests/godot/$test.gd"
+}
+foreach ($route in '--sewer-goo','--sewer-death') {
+    & $godot --headless --path . --resolution 960x600 --script res://tests/godot/desktop_ui_smoke.gd -- $route
+}
+```
+
+实机复查时，复制 test-saves 下的 slot_1.json 和 desktop.json 到单独的空目录。仅为测试进程设置 SPD_SAVE_DIR 到该目录，以 `--path . --resolution 960x600 --rendering-method gl_compatibility --audio-driver Dummy --verbose` 启动。进入地牢、首槽、继续。点第一份口粮，再点远处口粮，看到睡鼠停步后重新点口粮。站上去时数量为 2，蓝色按钮拾取后为 3。放大镜单击后选格查看，再按或长按搜索。时钟短按等待，长按休息，Esc 中断。快捷槽右键或长按改绑。
+
 ## 设置窗口
 
 从 [SettingsMenu](../scenes/ui/menu/settings_menu/settings_menu.tscn) 调整外框和底部标签栏。标题页和地牢共用此场景。单独打开下列场景即可预览对应内容，横屏内容区为 223 × 86 逻辑像素。

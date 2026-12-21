@@ -2,6 +2,12 @@
 
 ## 当前交接
 
+2026-12-21 · dev · [P5-02 地牢输入与 HUD](submissions/P5-02.md) Submitted，交付 81c3ff2，基线 fbd2e7f。Codex 与两个子代理参与实现，自测完成，未推送，无遗留未提交路径。U 及用户授权的最小 D 变更已集成。P5-03、04 保持 Planned。
+
+Steam 4.0.4 和 Godot 4.7.2 .NET Debug 在 960×600、2× 下按相同坐标复跑。无敌自动入包、见敌中断、重选后脚下拾取均通过。修复等待推进至满血、结算窗不能重开及查看提示偏差。托管 3,330 项通过，最终复跑 111 项、8 次无头和图形窗口。证据 artifacts/p5/P5-02-evidence.zip。下一步由未参与实现者在 81c3ff2 按 A/B 独立复核，留意键盘旧命令、整堆拾取及显示差异。
+
+### 前次交接 · P5-02 领取
+
 2026-12-21 · dev@fbd2e7f · 用户指定 Codex 领取 [P5-02](../work-packages/phases/p5.md#p5-02) Ready，负责实现与自测，最多两个子代理辅助。P5-01 R1 已通过，912c2e4 以来仅文档，接手工作区干净。U 限 scripts/ui、scenes/ui、scripts/presentation 及对应资源、tests/godot 与记录。A 复跑 UI-01 至 04、ACT-01 至 02 和三类点地拾取，B 复跑窗口、边缘、模态、旧回调、长按中断和双击。共享入口由主工作树集成，独立复核待安排。
 
 用户另授权最小扩展 D 至 HeroIntent、DungeonGameplaySystem、对应托管测试，保留旧命令行为并单独回归。
@@ -457,6 +463,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| 地牢输入与 HUD | [P5-02](submissions/P5-02.md) |
 | 战士一区正式构建回放 | [FAST-003](submissions/FAST-003.md) |
 | 存档、换层与死亡 | [P4-04](submissions/P4-04.md) |
 | 第五层战斗与出口 | [P4-03](submissions/P4-03.md) |

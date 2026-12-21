@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-21 · dev@81c3ff2 · [P5-02 地牢输入与 HUD](submissions/P5-02.md) Submitted。统一地图绘制与命中、可中断寻路、检视和情境按钮。按授权新增 WalkToCell、RestStep 并保留旧命令。Steam 与 Godot 受控局复跑，托管 3,330 项通过，最终提交复跑 111 项、8 次无头和图形窗口。P5 仍为 1/5 通过。
+
 2026-12-19 · dev@912c2e4 · [P5-01 R1](../acceptance/reports/P5-01.md) Accepted。用户授权 Codex 单人验收。修复选人恢复误开局与退出停播，新增死亡回标题测试。双端实测、同档重启及退出复验通过。P5 1/5。
 
 2026-12-19 · dev@3883b38 · [P5-01 局外导航](submissions/P5-01.md) Submitted。Codex 实现 U，新闻开发入口隔离、桌面偏好、逐层返回、开局背景、六槽布局与死亡结算重开。75 项托管、十次无头、图形窗口与两进程 Windows Release 自测通过。Steam 4.0.4 及项目保留差异见交付。
