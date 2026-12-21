@@ -92,7 +92,7 @@ public sealed partial class SewerEncounterTests
         using (Random.PushSeed(Run, 0)) await Act(HeroIntent.Wait());
         Assert.Equal(0, goo.PumpedUp);
         Assert.Equal(Hero.MaxHp, Hero.Hp);
-        Assert.Contains(_events, e => e.Kind == DungeonFeedbackKind.MobAttackHit && e.TargetCell == cell);
+        Assert.Contains(_events, e => e.Kind == DungeonFeedbackKind.MobAttackHit && e.TargetCell == cell && e.IsGooSlam);
         Assert.Equal(new GooBattle(48, 0, true), Floor.Battle);
     }
 

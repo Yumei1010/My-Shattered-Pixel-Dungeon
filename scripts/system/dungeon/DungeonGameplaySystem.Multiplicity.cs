@@ -101,6 +101,7 @@ public sealed partial class DungeonGameplaySystem
             ? CanGooAttack(floor, image, target) : CanReach(floor, image.Cell, target, range)))
         {
             if (image.Kind == MobKind.Goo && ChargeGoo(runId, dungeon, image, target, rng, feedback)) return 1f;
+            bool slam = image.Kind == MobKind.Goo && image.PumpedUp == 2;
             var accuracy = (9 + hero.Level) * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings)
                 * (def?.AccuracyFactor ?? 1f);
             var invisible = BuffRules.HasBuff(image.Buffs, BuffKind.Invisibility);
@@ -141,9 +142,12 @@ public sealed partial class DungeonGameplaySystem
                     enemy.TargetCell = image.Cell;
                 }
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, image.Cell, enemy.Cell,
-                    dealt, $"{image.NameZh} -{dealt}"));
+                    dealt, $"{image.NameZh} -{dealt}") { IsGooSlam = slam });
                 if (!enemy.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, enemy, actors, rng, feedback);
             }
+            else if (slam)
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackMiss, image.Cell, enemy.Cell)
+                    { IsGooSlam = true });
             if (!mirror)
             {
                 float speed = BuffRules.HasBuff(image.Buffs, BuffKind.Adrenaline) ? 2f / 3 : 1;
@@ -180,6 +184,7 @@ public sealed partial class DungeonGameplaySystem
         bool goo = attacker.Kind == MobKind.Goo;
         if (!(goo ? CanGooAttack(floor, attacker, image.Cell) : floor.Size.AreAdjacent(attacker.Cell, image.Cell))) return false;
         if (goo && ChargeGoo(runId, dungeon, attacker, image.Cell, rng, feedback)) return true;
+        bool slam = goo && attacker.PumpedUp == 2;
         int baseEvasion = 4 + hero.Level;
         int ringEvasion = (int)(baseEvasion * WandAndRingRules.ComputeEvasionMultiplier(hero.Belongings));
         int evasion = (baseEvasion + ringEvasion) / 2;
@@ -197,9 +202,12 @@ public sealed partial class DungeonGameplaySystem
             if (goo && rng.NextInt(3) == 0) BuffRules.ApplyOoze(image.Buffs);
             image.TakeDamage(result.Damage, attack: true);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, attacker.Cell, image.Cell,
-                result.Damage, $"-{result.Damage}"));
+                result.Damage, $"-{result.Damage}") { IsGooSlam = slam });
             if (!image.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, image, actors, rng, feedback);
         }
+        else if (slam)
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackMiss, attacker.Cell, image.Cell)
+                { IsGooSlam = true });
         return true;
     }
 }
