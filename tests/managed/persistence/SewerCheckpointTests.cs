@@ -141,7 +141,7 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
     [Theory]
     [InlineData(11, "return", 104)]
     [InlineData(51, "ghost", 98)]
-    [InlineData(295, "goo", 413)]
+    [InlineData(295, "goo", 364)]
     public async Task P404_SameRunAtEveryInput(long seed, string route, int count)
     {
         var dir = Directory.CreateTempSubdirectory("checkpoint_");
@@ -165,7 +165,7 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
                 var next = run.NextLong();
                 var document = await run.Capture(false);
                 trace.Add((intent, save, next, Fingerprint(document, 0)));
-                if (save || trace.Count == 1 || seed == 295 && trace.Count == 296)
+                if (save || trace.Count == 1 || seed == 295 && trace.Count == 258)
                     WriteReference(seed, trace.Count, document);
             }
 
@@ -195,7 +195,7 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
                 };
                 bool stairs = row[0] == "E" || i < count && rows[i + 1][0] == 'E';
                 await Record(intent, stairs || i == 10 || seed == 51 && i is 67 or 85 or 98
-                    || seed == 295 && i is 300 or 301 or 390 or 391 or 392 or 412 or 413);
+                    || seed == 295 && i is 274 or 275 or 337 or 338 or 339 or 363 or 364);
                 Assert.Equal(int.Parse(row[1]), run.Dungeon.CurrentDepth);
                 Assert.Equal(int.Parse(row[2]), run.Dungeon.TurnCount);
                 Assert.Equal(int.Parse(row[3]), run.Dungeon.Hero!.Cell);

@@ -24,7 +24,7 @@ public sealed class SewerExplorationTests(ITestOutputHelper output)
     public async Task P403_WarriorExitContinuousAndResumedThenReturnAndRestart()
     {
         var rows = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "fixtures", "sewer_goo.tsv"));
-        Assert.Equal(414, rows.Length);
+        Assert.Equal(365, rows.Length);
         var baseline = new Dictionary<int, (GooBattle? Battle, RandomStackState Rng, TerrainType Exit, int Items)>();
         foreach (bool resume in new[] { false, true })
         {
@@ -64,7 +64,7 @@ public sealed class SewerExplorationTests(ITestOutputHelper output)
                         "5" => HeroIntent.Wait(),
                         _ => HeroIntent.Step(key % 3 - 1, 1 - key / 3)
                     });
-                    if (compare && i is 300 or 301 or 391 or 392 or 412 or 413) await Reload();
+                    if (compare && i is 274 or 275 or 338 or 339 or 363 or 364) await Reload();
                     var d = State();
                     var h = d.Hero!;
                     var f = d.CurrentFloor;
@@ -81,16 +81,16 @@ public sealed class SewerExplorationTests(ITestOutputHelper output)
                         Assert.Null(Underfoot.StairAction(view, f.ExitCell));
                     }
                     Assert.Equal(f.Battle, view.Battle);
-                    Assert.Equal(i == 413, view.AtSewerExit);
-                    Assert.Equal(i >= 391, view.BossDefeated);
+                    Assert.Equal(i == 364, view.AtSewerExit);
+                    Assert.Equal(i >= 338, view.BossDefeated);
                     Assert.Equal(f.IsLocked ? TerrainType.Water : TerrainType.Entrance, f.Terrain[f.EntranceCell]);
-                    Assert.Equal(i >= 412 ? TerrainType.UnlockedExit : TerrainType.LockedExit, f.Terrain[f.ExitCell]);
-                    Assert.Equal(i == 391 ? 1 : 0, f.Items.Count(it => it.DefinitionId == ItemDefinitionId.WornKey));
+                    Assert.Equal(i >= 363 ? TerrainType.UnlockedExit : TerrainType.LockedExit, f.Terrain[f.ExitCell]);
+                    Assert.Equal(i == 338 ? 1 : 0, f.Items.Count(it => it.DefinitionId == ItemDefinitionId.WornKey));
                     var actual = (f.Battle, host.Context.GetModel<RandomModel>()!.CaptureForSave(Request().RunId),
                         f.Terrain[f.ExitCell], d.NextItemId);
                     if (compare) Assert.Equal(baseline[i], actual);
                     else baseline[i] = actual;
-                    if (i is 296 or 300 or 301 or 391 or 392 or 412 or 413)
+                    if (i is 258 or 274 or 275 or 338 or 339 or 363 or 364)
                         output.WriteLine($"row={i} {rows[i]} battle={f.Battle} exit={view.AtSewerExit}");
                 }
             }
@@ -98,7 +98,7 @@ public sealed class SewerExplorationTests(ITestOutputHelper output)
             {
                 await host.InitializeAsync();
                 await Start();
-                await Replay(413, resume);
+                await Replay(364, resume);
                 var floor = State().CurrentFloor;
                 var hero = State().Hero!;
                 var battle = floor.Battle!.Value;
@@ -107,7 +107,7 @@ public sealed class SewerExplorationTests(ITestOutputHelper output)
                 Assert.Equal(1000 - 100 * battle.SlamsAtHero, battle.Score(true));
                 await Act(HeroIntent.Descend());
                 Assert.False(State().TryGetFloor(6, out _));
-                Assert.Equal(409, State().TurnCount);
+                Assert.Equal(360, State().TurnCount);
                 Assert.True(State().BuildViewSnapshot().AtSewerExit);
                 var path = new GridPathfinder();
                 var mask = TerrainRules.BuildPassableMask(floor.GetCachedFlags(), allowAvoid: false);
@@ -132,18 +132,18 @@ public sealed class SewerExplorationTests(ITestOutputHelper output)
 
                 await host.Context.SendCommandAsync(new EndRunCommand(Request(), "exit_reached"));
                 await Start();
-                await Replay(301, true);
+                await Replay(275, true);
                 var lost = Request().RunId;
                 for (int i = 0; i < 40 && !State().IsGameOver; i++) await Act(HeroIntent.Wait());
                 Assert.True(State().IsGameOver);
-                Assert.Equal(305, State().TurnCount);
+                Assert.Equal(275, State().TurnCount);
                 Assert.True(State().CurrentFloor.IsLocked);
                 Assert.False(State().CurrentFloor.BossDefeated);
                 Assert.DoesNotContain(State().CurrentFloor.Items, it => it.DefinitionId == ItemDefinitionId.WornKey);
                 await host.Context.SendCommandAsync(new EndRunCommand(Request(), "defeat"));
                 await Start();
                 Assert.NotEqual(lost, Request().RunId);
-                await Replay(182, true);
+                await Replay(198, true);
                 Assert.Null(State().CurrentFloor.Battle);
                 Assert.False(State().CurrentFloor.IsLocked);
             }

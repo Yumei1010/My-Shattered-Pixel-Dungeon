@@ -5,11 +5,11 @@ var output: String
 
 func _run() -> void:
 	var variant := OS.get_cmdline_user_args()[0].trim_prefix("--")
-	var slots := {"slam": "P5-07-R6/slam", "pickup": "P5-06/pickup", "surprise": "P5-04/near"}
+	var slots := {"slam": "P5-07-R7/slam", "pickup": "P5-06/pickup", "surprise": "P5-04/near"}
 	if not slots.has(variant):
 		_fail("Expected --slam, --pickup or --surprise")
 		return
-	output = ProjectSettings.globalize_path("res://artifacts/p5/P5-07-R6/check-" + variant)
+	output = ProjectSettings.globalize_path("res://artifacts/p5/P5-07-R7/check-" + variant)
 	var source := ProjectSettings.globalize_path("res://artifacts/p5/" + str(slots[variant]) + "/slot_1.json")
 	if DirAccess.make_dir_recursive_absolute(output) != OK or DirAccess.copy_absolute(source, output.path_join("slot_1.json")) != OK:
 		_fail("Cannot prepare combat slot " + source)
@@ -27,19 +27,19 @@ func _run() -> void:
 	match variant:
 		"slam":
 			var layer := canvas.get_node("EnvironmentFields")
-			if not _check_goo_bar(page, 97, 1, true): return
-			if layer.find_children("goo_*", "Node2D", false, false).size() != 9:
+			if not _check_goo_bar(page, GOO_CHARGE_HP, 1, true): return
+			if layer.find_children("goo_*", "Node2D", false, false).size() != 6:
 				_fail("Incorrect first warning area on resume")
 				return
 			if not await _shot("first"): return
-			if not await _play_sewer_route(page, true, 301, 301): return
+			if not await _play_sewer_route(page, true, GOO_CHARGE + 1, GOO_CHARGE + 1): return
 			await create_timer(.25).timeout
 			var warned := layer.find_children("goo_*", "Node2D", false, false).map(func(f): return f.position)
-			if warned.size() != 20:
+			if warned.size() != 13:
 				_fail("Incorrect second warning area near the pillar")
 				return
 			if not await _shot("second"): return
-			# 与绕柱的第 302 步相反，在原地等猛击落下。
+			# 与撤离的第 276 步相反，在原地等猛击落下。
 			await _sewer_key(KEY_KP_5)
 			var released := false
 			for frame in 300:

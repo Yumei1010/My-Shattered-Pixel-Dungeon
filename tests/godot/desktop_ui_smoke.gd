@@ -1,5 +1,9 @@
 extends SceneTree
 
+# 战士 295 的 R7 路线在第二次蓄力的首拍保存，次拍后可分支等待或撤离。
+const GOO_CHARGE := 274
+const GOO_CHARGE_HP := 78
+const GOO_EXIT := 364
 const TITLE_SCENE_PATH = "res://scenes/ui/spd/title_page.tscn"
 
 
@@ -167,14 +171,14 @@ func _run() -> void:
 		resumed_dungeon = destination
 	elif "--sewer-goo" in OS.get_cmdline_user_args():
 		if "--export-charge" in args:
-			var dest := ProjectSettings.globalize_path("res://artifacts/p5/P5-07-R6/slam")
-			if not _check_goo_bar(resumed_dungeon, 97, 1, true): return
+			var dest := ProjectSettings.globalize_path("res://artifacts/p5/P5-07-R7/slam")
+			if not _check_goo_bar(resumed_dungeon, GOO_CHARGE_HP, 1, true): return
 			if DirAccess.make_dir_recursive_absolute(dest) != OK or DirAccess.copy_absolute(
 					smoke_save_dir.path_join("slot_1.json"), dest.path_join("slot_1.json")) != OK:
 				_fail("Could not export the first Goo charge")
 				return
 			print("P507 CHARGE EXPORT PASS")
-		if not _check_goo_bar(resumed_dungeon, 97, 1, true) or not await _play_sewer_route(resumed_dungeon, true, 301, 413):
+		if not _check_goo_bar(resumed_dungeon, GOO_CHARGE_HP, 1, true) or not await _play_sewer_route(resumed_dungeon, true, GOO_CHARGE + 1, GOO_EXIT):
 			return
 		print("P4-03 GOO EXIT PASS")
 	else:
@@ -692,8 +696,8 @@ func _clear_directory(abs_dir: String) -> void:
 
 
 func _save_sewer_route(page: Node, goo: bool) -> Dictionary:
-	# 种子 295 在第 300 条输入后处于第一拍蓄力。
-	if not await _play_sewer_route(page, goo, 1, 300 if goo else 98):
+	# 种子 295 在第 274 条输入后处于第一拍蓄力。
+	if not await _play_sewer_route(page, goo, 1, GOO_CHARGE if goo else 98):
 		return {}
 	var saved := {"turn":page.get("LiveTurnCount"), "cell":page.get("LiveHeroCell")}
 	_find_button(page, "PauseMenuButton").emit_signal("pressed")
@@ -733,12 +737,12 @@ func _check_goo_bar(page: Node, hp: int, pump: int, locked: bool) -> bool:
 
 func _play_sewer_route(page: Node, goo: bool, first: int, last: int) -> bool:
 	var task := "P4-03" if goo else "P4-02"
-	var file := "sewer_goo.tsv" if goo else "sewer_ghost.tsv"
+	var file := "sewer_goo_r7.tsv" if goo else "sewer_ghost.tsv"
 	var keys := {"1":KEY_KP_1, "2":KEY_S, "3":KEY_KP_3, "4":KEY_A, "6":KEY_D,
 		"7":KEY_KP_7, "8":KEY_W, "9":KEY_KP_9}
 	var rows := FileAccess.get_file_as_string("res://tests/godot/" + file).split("\n", false)
 	var log_label := page.find_child("GameLogLabel", true, false) as RichTextLabel
-	if rows.size() != (414 if goo else 99) or log_label == null:
+	if rows.size() != (GOO_EXIT + 1 if goo else 99) or log_label == null:
 		_fail(task + " missing route or log")
 		return false
 	for i in range(first, last + 1):
@@ -760,7 +764,7 @@ func _play_sewer_route(page: Node, goo: bool, first: int, last: int) -> bool:
 		if goo:
 			if not _check_goo_bar(page, int(row[9]), int(row[10]), row[11] == "1"):
 				return false
-			if i == 413 and not log_label.text.contains("下水道出口"):
+			if i == GOO_EXIT and not log_label.text.contains("下水道出口"):
 				_fail("P4-03 exit was not reached")
 				return false
 			continue
@@ -772,7 +776,7 @@ func _play_sewer_route(page: Node, goo: bool, first: int, last: int) -> bool:
 
 
 func _verify_sewer_defeat(page: Node, folder: String) -> Node:
-	if not _check_goo_bar(page, 97, 1, true) or not await _play_sewer_route(page, true, 301, 301):
+	if not _check_goo_bar(page, GOO_CHARGE_HP, 1, true) or not await _play_sewer_route(page, true, GOO_CHARGE + 1, GOO_CHARGE + 1):
 		return null
 	var path := folder.path_join("slot_1.json")
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -791,7 +795,7 @@ func _verify_sewer_defeat(page: Node, folder: String) -> Node:
 	var restart := _find_button(page, "RestartRunButton")
 	if restart == null:
 		return null
-	if page.get("LiveTurnCount") != 305:
+	if page.get("LiveTurnCount") != 275:
 		_fail("P4-04 defeat turn differs from the command replay")
 		return null
 	for frame in 300:
@@ -848,7 +852,7 @@ func _verify_sewer_defeat(page: Node, folder: String) -> Node:
 func _verify_sewer_return(page: Node) -> bool:
 	var keys := {"1":KEY_KP_1, "2":KEY_S, "3":KEY_KP_3, "4":KEY_A, "6":KEY_D,
 		"7":KEY_KP_7, "8":KEY_W, "9":KEY_KP_9}
-	var rows := FileAccess.get_file_as_string("res://tests/godot/sewer_return.tsv").split("\n", false)
+	var rows := FileAccess.get_file_as_string("res://tests/godot/sewer_return_r7.tsv").split("\n", false)
 	if rows.size() != 105 or page.get("LiveHeroCell") != 487 or page.get("LiveTurnCount") != 4:
 		_fail("P4-01 invalid route or resume checkpoint")
 		return false
