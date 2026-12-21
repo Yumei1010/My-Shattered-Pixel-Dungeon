@@ -28,9 +28,16 @@ func _run() -> void:
 		"slam":
 			var layer := canvas.get_node("EnvironmentFields")
 			if not _check_goo_bar(page, 97, 1, true): return
+			if layer.find_children("goo_*", "Node2D", false, false).size() != 9:
+				_fail("Incorrect first warning area on resume")
+				return
 			if not await _shot("first"): return
 			if not await _play_sewer_route(page, true, 301, 301): return
 			await create_timer(.25).timeout
+			var warned := layer.find_children("goo_*", "Node2D", false, false).map(func(f): return f.position)
+			if warned.size() != 20:
+				_fail("Incorrect second warning area near the pillar")
+				return
 			if not await _shot("second"): return
 			# 与绕柱的第 302 步相反，在原地等猛击落下。
 			await _sewer_key(KEY_KP_5)
@@ -41,6 +48,9 @@ func _run() -> void:
 				if bursts.is_empty() or bursts[0].particle_snapshot().is_empty(): continue
 				if not layer.find_children("goo_*", "Node2D", false, false).is_empty():
 					_fail("Goo warning still active during impact")
+					return
+				if bursts.size() != warned.size() or not bursts.all(func(f): return f.position in warned and f.preset.burst_count == 10):
+					_fail("Goo slam did not match the warned area")
 					return
 				print("P507 slam bursts ", bursts.size())
 				if not await _shot("release"): return
@@ -79,11 +89,31 @@ func _run() -> void:
 				if page.get("DisplayedTurn") == 1: break
 			await create_timer(.08).timeout
 			if not await _shot("hit"): return
+			if DisplayServer.get_name() != "headless":
+				var center := Vector2i(canvas.CellCenter(1039))
+				if _surprise_pixels(center) < 40:
+					_fail("Missing surprise mark over the struck rat")
+					return
+				await create_timer(1.1).timeout
+				if _surprise_pixels(center) >= 40:
+					_fail("Surprise mark did not fade")
+					return
 			if not await _check_state(page, 1, 1037): return
 	current_scene.queue_free()
 	await _wait_frames(12)
 	print("P507 COMBAT PASS ", variant)
 	quit(0)
+
+
+func _surprise_pixels(center: Vector2i) -> int:
+	RenderingServer.force_draw(false)
+	var frame := root.get_texture().get_image()
+	var yellow := 0
+	for y in range(-37, 16):
+		for x in range(-16, 16):
+			var color := frame.get_pixelv(center + Vector2i(x, y))
+			if color.r8 > 180 and color.g8 > 170 and color.b8 < 65: yellow += 1
+	return yellow
 
 
 func _shot(label: String) -> bool:

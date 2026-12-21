@@ -708,13 +708,16 @@ func _check_goo_bar(page: Node, hp: int, pump: int, locked: bool) -> bool:
 		_fail("P4-03 inconsistent lock or boss bar")
 		return false
 	if locked:
-		var title := page.find_child("BossTitleLabel", true, false) as Label
+		var bar := page.find_child("BossHealthBarPanel", true, false) as TextureRect
 		var health := page.find_child("BossHpLabel", true, false) as Label
-		var status := "狂暴" if hp <= 50 else "楼层封锁"
-		if page.get("LiveBossPump") != pump or title == null or health == null or not title.text.contains(status) or title.text.contains("蓄力") or health.text != "%d/100" % hp:
-			_fail("P4-03 turn %d expected %s %d/100, got %s %s (presenting=%s)" % [
-				page.get("LiveTurnCount"), status, hp, title.text if title else "missing",
-				health.text if health else "missing", page.get("IsPresenting")])
+		if page.get("LiveBossPump") != pump or bar == null or bar.size != Vector2(128, 30) or health == null or health.text != "%d/100" % hp:
+			_fail("P4-03 turn %d expected boss bar %d/100 pump %d" % [page.get("LiveTurnCount"), hp, pump])
+			return false
+		if health.get_rect() != Rect2(30, 2, 96, 9) or absf(bar.get_node("BossHpFill").size.x - 96.0 * hp / 100) > 0.5 or health.get_theme_font("font").fixed_size != 8:
+			_fail("P4-03 incorrect health fill or digit font")
+			return false
+		if not bar.get_node("BossPortrait").is_playing() or bar.get_node("BossBleeding").playing != (hp <= 50):
+			_fail("P4-03 incorrect boss animation at %d/100" % hp)
 			return false
 		var layer := page.get_node("DungeonCanvas/EnvironmentFields")
 		var warnings := layer.find_children("goo_*", "Node2D", false, false)
