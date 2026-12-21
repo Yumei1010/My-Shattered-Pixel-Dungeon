@@ -378,7 +378,7 @@ public sealed partial class DungeonGameplaySystem
         foreach (var mob in affectedMobs)
         {
             var dmg = (int)MathF.Floor(rng.NormalIntRange(min, max) * mult + 0.5f);
-            ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "雷霆法杖", rng, feedback);
+            ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, dmg, "雷霆法杖", rng, feedback, DungeonDamageSource.Lightning);
         }
 
         if (hitHero && hero.IsAlive)
@@ -562,7 +562,8 @@ public sealed partial class DungeonGameplaySystem
 
     private void ApplyWandDamageToMob(
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, MobState mob,
-        ActorModel actors, SimulationModel simulation, int dmg, string wandNameZh, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+        ActorModel actors, SimulationModel simulation, int dmg, string wandNameZh, IRandomStream rng, List<DungeonFeedbackEvent> feedback,
+        DungeonDamageSource source = DungeonDamageSource.Magic)
     {
         if (mob.Kind is MobKind.Sheep or MobKind.Lotus or MobKind.SadGhost or MobKind.Sentry) return;
         if (CrabBlocks(hero, mob, HeroInvisible(hero)))
@@ -592,7 +593,8 @@ public sealed partial class DungeonGameplaySystem
         BuffRules.RecoverCharm(mob.Buffs);
         dmg = DamageMob(runId, dungeon, floor, mob, dmg, feedback);
         dungeon.AppendLog(runId, $"你的 _{wandNameZh}_ 击中了 {mob.NameZh}，造成 _{dmg}_ 点魔法伤害。");
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, mob.Cell, dmg, $"-{dmg}"));
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, mob.Cell, dmg, $"-{dmg}")
+            { DamageSource = source });
 
         if (!mob.IsAlive)
             HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);

@@ -129,7 +129,7 @@ public sealed partial class DungeonGameplaySystem
                 break;
             case Mod.Shocking:
                 foreach (var other in ChainTargets(floor, target))
-                    DamageOther(other, Round(damage * 0.5f * hit.Power));
+                    DamageOther(other, Round(damage * 0.5f * hit.Power), DungeonDamageSource.Magic);
                 break;
             case Mod.Explosive:
                 var center = Neighbors(floor.Size, target.Cell)
@@ -145,7 +145,7 @@ public sealed partial class DungeonGameplaySystem
                         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, center, hero.Cell, blast, $"爆炸 -{blast}") { HeroDamage = damageBeat, DamageSource = DungeonDamageSource.Blast });
                     }
                     else if (FindAliveMobAt(floor, cell) is { Kind: not MobKind.RatKing } mob)
-                        DamageOther(mob, BombDamage(rng.NormalIntRange(0, mob.DrMax)));
+                        DamageOther(mob, BombDamage(rng.NormalIntRange(0, mob.DrMax)), DungeonDamageSource.Blast);
                 }
                 break;
         }
@@ -168,13 +168,14 @@ public sealed partial class DungeonGameplaySystem
         }
         return applied;
 
-        void DamageOther(MobState mob, int amount)
+        void DamageOther(MobState mob, int amount, DungeonDamageSource source)
         {
             if (amount <= 0) return;
             BuffRules.RecoverCharm(mob.Buffs);
             BuffRules.RemoveBuff(mob.Buffs, BuffKind.Frost);
             DamageMob(runId, dungeon, floor, mob, amount, feedback);
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, target.Cell, mob.Cell, amount, $"-{amount}"));
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, target.Cell, mob.Cell, amount, $"-{amount}")
+                { DamageSource = source });
             if (!mob.IsAlive && mob != target) HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
         }
     }

@@ -82,7 +82,7 @@ public sealed partial class DungeonGameplaySystem
                 foreach (var mob in targets)
                 {
                     int damage = (int)MathF.Floor((mob.MaxHp + (float)mob.Hp) / 2f + 0.5f);
-                    ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, damage, "灵爆秘卷", rng, feedback);
+                    ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation, damage, "灵爆秘卷", rng, feedback, DungeonDamageSource.PsionicBlast);
                     if (mob.IsAlive) BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Blindness, BuffRules.BlindnessDuration);
                 }
                 int backlash = (int)(hero.MaxHp * 0.5f * Math.Pow(0.9, targets.Length) + 0.5);

@@ -122,6 +122,7 @@ public sealed partial class DungeonGameplaySystem
         ActorModel actors, int cell, IRandomStream rng, List<DungeonFeedbackEvent> feedback, string id,
         (int Cell, MobState? Mob, bool Hero)[] targets)
     {
+        var source = id == ArcaneBomb ? DungeonDamageSource.Magic : DungeonDamageSource.Blast;
         foreach (var (position, mob, player) in targets)
         {
             if (player ? !hero.IsAlive : mob is not { IsAlive: true }) continue;
@@ -139,7 +140,7 @@ public sealed partial class DungeonGameplaySystem
             if (player)
             {
                 int taken = ApplyHeroDamage(hero, damage, out var damageBeat);
-                feedback.Add(new(DungeonFeedbackKind.BuffDamage, cell, position, taken, "爆炸") { HeroDamage = damageBeat, DamageSource = DungeonDamageSource.Blast });
+                feedback.Add(new(DungeonFeedbackKind.BuffDamage, cell, position, taken, "爆炸") { HeroDamage = damageBeat, DamageSource = source });
                 if (!hero.IsAlive)
                 {
                     FatalDamage(runId, dungeon, "你被爆炸波及而死。", cell, feedback);
@@ -150,7 +151,7 @@ public sealed partial class DungeonGameplaySystem
                 if (mob.IsHiddenMimic) RevealHiddenMimic(runId, dungeon, floor, hero, mob, feedback);
                 WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
                 DamageMob(runId, dungeon, floor, mob, damage, feedback);
-                feedback.Add(new(DungeonFeedbackKind.HeroAttackHit, cell, position, damage, "爆炸"));
+                feedback.Add(new(DungeonFeedbackKind.HeroAttackHit, cell, position, damage, "爆炸") { DamageSource = source });
                 if (!mob.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
             }
         }

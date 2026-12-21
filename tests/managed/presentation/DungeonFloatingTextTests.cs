@@ -40,6 +40,10 @@ public sealed class DungeonFloatingTextTests
         Assert.Equal("ooze", Icon(cue with { EffectBuff = BuffKind.Ooze }));
         Assert.Equal("burning", Icon(cue with { EffectBuff = BuffKind.Burning }));
         Assert.Equal("magic_dmg", Icon(cue with { DamageSource = DungeonDamageSource.Lightning }));
+        Assert.Equal("magic_dmg", Icon(cue with { DamageSource = DungeonDamageSource.Magic }));
+        Assert.Equal("phys_dmg", Icon(cue with { DamageSource = DungeonDamageSource.Rockfall }));
+        Assert.Equal("burning", Icon(cue with { DamageSource = DungeonDamageSource.Burning }));
+        Assert.Equal("shocking", Icon(cue with { DamageSource = DungeonDamageSource.Electricity }));
         Assert.Equal("toxic", Icon(cue with { DamageSource = DungeonDamageSource.ToxicGas }));
         Assert.Equal("phys_dmg_no_block", Icon(cue with { DamageSource = DungeonDamageSource.Fall }));
     }

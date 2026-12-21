@@ -93,7 +93,8 @@ public sealed partial class DungeonGameplaySystem
                 int damage = Math.Max(1, raw - CombatRules.RollDefense(rng, HeroDefense(hero)));
                 damage = ApplyHeroDamage(hero, (int)MathF.Ceiling(damage *
                     WandAndRingRules.ComputeTenacityDamageMultiplier(bag, hero.Hp, hero.MaxHp)), out var damageBeat);
-                feedback.Add(new(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, damage, $"献祭 -{damage}") { HeroDamage = damageBeat });
+                feedback.Add(new(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, damage, $"献祭 -{damage}")
+                    { HeroDamage = damageBeat, DamageSource = DungeonDamageSource.Magic });
                 if (!hero.IsAlive) FatalDamage(runId, dungeon, "你在鲜血圣杯的献祭中失去了生命。", hero.Cell, feedback);
                 else ArtifactRules.Upgrade(item);
                 return 1;

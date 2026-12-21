@@ -210,6 +210,12 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         await Act(HeroIntent.Zap(wand.ItemId, target));
         var zap = Assert.Single(after!.Feedback, f => f.Kind == DungeonFeedbackKind.WandZapped && f.Label == id);
         Assert.Equal((origin, id == WandRegrowth ? target : origin + range), (zap.SourceCell, zap.TargetCell));
+        if (id is WandMagicMissile or WandFrost or WandFireblast or WandDisintegration or WandLightning
+            or WandPrismaticLight or WandLivingEarth or WandBlastWave)
+        {
+            var hit = Assert.Single(after.Feedback, f => f.Kind == DungeonFeedbackKind.HeroAttackHit && f.TargetCell == origin + 2);
+            Assert.Equal(id == WandLightning ? DungeonDamageSource.Lightning : DungeonDamageSource.Magic, hit.DamageSource);
+        }
         Assert.Equal(2, Time);
     }
 
@@ -346,9 +352,13 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         await Act(HeroIntent.Zap(wand.ItemId, mob.Cell));
         Assert.True(BuffRules.IsCharmedBy(mob.Buffs, Hero.ActorId.Value));
         Assert.Equal(7, Hero.Warrior.Barrier);
+        DungeonViewSnapshot? snapshot = null;
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => snapshot = e.Snapshot);
         mob.Hp -= 4;
         await Act(HeroIntent.Zap(wand.ItemId, mob.Cell));
         Assert.Equal(2, Hero.Warrior.Barrier);
+        var cost = Assert.Single(snapshot!.Feedback, f => f.HeroDamage != null);
+        Assert.Equal(DungeonDamageSource.Magic, cost.DamageSource);
         Assert.Equal(mob.MaxHp, mob.Hp);
         var barrier = BuffRules.GetBuff(mob.Buffs, BuffKind.Barrier)!;
         Assert.Equal(7, barrier.Remaining);
@@ -400,9 +410,13 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Floor.SetTerrain(cell + 1, TerrainType.Wall);
         await Act(HeroIntent.Wait());
         Assert.Equal(200, enemy.Hp);
+        DungeonViewSnapshot? snapshot = null;
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => snapshot = e.Snapshot);
         Floor.SetTerrain(cell + 1, TerrainType.Empty);
         await Act(HeroIntent.Wait());
         Assert.InRange(enemy.Hp, 192, 198);
+        var shot = Assert.Single(snapshot!.Feedback, f => f.Kind == DungeonFeedbackKind.MobAttackHit && f.SourceCell == ward.Cell);
+        Assert.Equal((enemy.Cell, DungeonDamageSource.Magic), (shot.TargetCell, shot.DamageSource));
         Assert.Equal(1, ward.Summon!.Shots);
         await Resume();
         Assert.Equal(ward.Summon, Floor.Mobs[ward.ActorId].Summon);
@@ -604,6 +618,22 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
             random.RestoreForRun(Run, state);
             break;
         }
+    }
+
+    [Theory]
+    [InlineData(CursedEffect.Lightning, DungeonDamageSource.Electricity)]
+    [InlineData(CursedEffect.FireBall, DungeonDamageSource.Burning)]
+    public async Task CursedWandCarriesTheActualElementOnImpact(CursedEffect effect, DungeonDamageSource expected)
+    {
+        var enemy = At(Lane());
+        var wand = Wand(WandFrost, known: true, cursed: true);
+        DungeonViewSnapshot? snapshot = null;
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => snapshot = e.Snapshot);
+        SelectCurse(effect);
+        await Act(HeroIntent.Zap(wand.ItemId, enemy.Cell));
+        var hit = Assert.Single(snapshot!.Feedback, f => f.Kind == DungeonFeedbackKind.HeroAttackHit && f.TargetCell == enemy.Cell);
+        Assert.Equal(expected, hit.DamageSource);
+        Assert.Equal(1, Time);
     }
 
     [Fact]

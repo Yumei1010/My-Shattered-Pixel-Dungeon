@@ -205,9 +205,13 @@ public sealed class BombAndUtilityTests : EquipmentCommandFixture
     public async Task P303_ArcaneBlastDoesNotChainAndSealProtectsGround()
     {
         int near = Nearby();
+        DungeonViewSnapshot? snapshot = null;
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => snapshot = e.Snapshot);
         var safe = Ground(Bomb, near);
         await Act(HeroIntent.LightThrow(Give(ArcaneBomb).ItemId, near));
         await Act(HeroIntent.Wait());
+        var blast = Assert.Single(snapshot!.Feedback, f => f.SourceCell == near && f.HeroDamage != null);
+        Assert.Equal(DungeonDamageSource.Magic, blast.DamageSource);
         Assert.Contains(safe, Floor.Items);
         Assert.False(safe.IsLit);
         Assert.True(Hero.Hp < Hero.MaxHp);

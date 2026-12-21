@@ -40,7 +40,8 @@ public sealed partial class DungeonGameplaySystem
         }
         int damage = ApplyHeroDamage(hero, rng.NormalIntRange(2 + floor.Depth / 2, 4 + floor.Depth), out var damageBeat);
         dungeon.AppendLog(runId, $"红色哨卫的射线击中了你，造成 {damage} 点伤害。");
-        feedback.Add(new(DungeonFeedbackKind.MobAttackHit, sentry.Cell, hero.Cell, damage, $"-{damage}") { HeroDamage = damageBeat });
+        feedback.Add(new(DungeonFeedbackKind.MobAttackHit, sentry.Cell, hero.Cell, damage, $"-{damage}")
+            { HeroDamage = damageBeat, DamageSource = DungeonDamageSource.Magic });
         if (!hero.IsAlive) FatalDamage(runId, dungeon, "红色哨卫", sentry.Cell, feedback);
     }
 }

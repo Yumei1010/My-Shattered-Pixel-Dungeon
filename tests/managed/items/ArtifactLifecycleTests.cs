@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
@@ -208,6 +209,8 @@ public sealed class ArtifactLifecycleTests : EquipmentCommandFixture
     [Fact]
     public async Task P305_AB_ChaliceConfirmationImmunityAndDeath()
     {
+        DungeonViewSnapshot? snapshot = null;
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => snapshot = e.Snapshot);
         var cup = await Equip(ChaliceOfBlood);
         Assert.Equal((3, 7), ArtifactRules.PrickRange(0));
         Assert.Equal((206, 290), ArtifactRules.PrickRange(9));
@@ -220,6 +223,8 @@ public sealed class ArtifactLifecycleTests : EquipmentCommandFixture
         BuffRules.RemoveBuff(Hero.Buffs, BuffKind.Invulnerability);
         await Use(cup, ArtifactAction.Prick, option: 1);
         Assert.Equal(1, cup.Level);
+        var prick = Assert.Single(snapshot!.Feedback, f => f.HeroDamage != null);
+        Assert.Equal(DungeonDamageSource.Magic, prick.DamageSource);
         Assert.Equal(now + 1, Time);
         Assert.Equal(8.003f, ArtifactRules.RegenerationDelay(Bag, false), 3);
         cup.Cursed = true;

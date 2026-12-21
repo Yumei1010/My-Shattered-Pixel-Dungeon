@@ -197,7 +197,7 @@ public sealed partial class DungeonGameplaySystem
                         int damage = rng.NormalIntRange(3 + floor.Depth, 6 + 2 * floor.Depth);
                         if (victim == null)
                         {
-                            ApplyIndirectDamage(hero, damage, cell, feedback);
+                            ApplyIndirectDamage(hero, damage, cell, feedback, DungeonDamageSource.Rockfall);
                             if (!hero.IsAlive) FatalDamage(runId, dungeon, def.NameZh, cell, feedback);
                         }
                         else

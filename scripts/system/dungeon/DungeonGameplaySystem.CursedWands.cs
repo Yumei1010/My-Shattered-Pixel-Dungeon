@@ -202,7 +202,7 @@ public sealed partial class DungeonGameplaySystem
                     if (positive && (c == hero.Cell || FindAliveMobAt(floor, c)?.IsHeroAlly == true)) continue;
                     if (Buffs(c) is not { } buffs) continue;
                     BuffRules.ApplyBurning(buffs);
-                    Damage(c, rng.NormalIntRange(5 + floor.Depth, 10 + 2 * floor.Depth));
+                    Damage(c, rng.NormalIntRange(5 + floor.Depth, 10 + 2 * floor.Depth), DungeonDamageSource.Burning);
                 }
                 break;
             case CursedEffect.Colors:
@@ -300,19 +300,19 @@ public sealed partial class DungeonGameplaySystem
 
         List<ActorBuffState>? Buffs(int c) => c == hero.Cell ? hero.Buffs : FindAliveMobAt(floor, c)?.Buffs;
 
-        void Damage(int c, int amount)
+        void Damage(int c, int amount, DungeonDamageSource source = DungeonDamageSource.Magic)
         {
             if (c == hero.Cell)
-                ApplyIndirectDamage(hero, ArmorGlyphEffects.ResistMagic(hero, amount, rng), c, feedback);
+                ApplyIndirectDamage(hero, ArmorGlyphEffects.ResistMagic(hero, amount, rng), c, feedback, source);
             else if (FindAliveMobAt(floor, c) is { } victim)
-                ApplyWandDamageToMob(runId, dungeon, floor, hero, victim, actors, simulation, amount, "失控魔法", rng, feedback);
+                ApplyWandDamageToMob(runId, dungeon, floor, hero, victim, actors, simulation, amount, "失控魔法", rng, feedback, source);
         }
 
         void Shock(int c)
         {
             if (positive && (c == hero.Cell || FindAliveMobAt(floor, c)?.IsHeroAlly == true)) return;
             if (Buffs(c) is not { } buffs) return;
-            Damage(c, rng.NormalIntRange(5 + floor.Depth / 4, 10 + floor.Depth / 4));
+            Damage(c, rng.NormalIntRange(5 + floor.Depth / 4, 10 + floor.Depth / 4), DungeonDamageSource.Electricity);
             if (Buffs(c) != null) BuffRules.ApplyDurationBuff(buffs, BuffKind.Paralysis, BuffRules.ParalysisDuration / 2);
         }
 

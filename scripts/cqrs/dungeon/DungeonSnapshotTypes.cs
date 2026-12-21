@@ -70,7 +70,7 @@ public sealed record HeroDamageBeat(HeroVitals Before, HeroVitals After, int Abs
 
 public enum DungeonDamageSource
 {
-    Unknown, Blast, Fall, Collision, Lightning, PsionicBlast, ToxicGas, Electricity, Deferred
+    Unknown, Blast, Fall, Collision, Lightning, PsionicBlast, ToxicGas, Electricity, Deferred, Magic, Rockfall, Burning
 }
 
 public readonly record struct DungeonFeedbackEvent(

@@ -191,7 +191,8 @@ public sealed partial class DungeonGameplaySystem
         if (target == null) return 1;
         var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandWarding, state.Level);
         var damage = DamageMob(runId, dungeon, floor, target, rng.NormalIntRange(min, max), feedback);
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, mob.Cell, target.Cell, damage, "哨卫"));
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, mob.Cell, target.Cell, damage, "哨卫")
+            { DamageSource = DungeonDamageSource.Magic });
         if (!target.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, target, actors, rng, feedback);
         else
         {
