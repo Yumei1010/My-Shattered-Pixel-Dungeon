@@ -1,0 +1,100 @@
+extends "res://tests/godot/p502_hud_smoke.gd"
+
+var output: String
+
+
+func _run() -> void:
+	var variant := OS.get_cmdline_user_args()[0].trim_prefix("--")
+	if variant not in ["mine", "flock"]:
+		_fail("Expected --mine or --flock")
+		return
+	output = ProjectSettings.globalize_path("res://artifacts/p5/P5-07-R6/traps/" + variant)
+	var settings := FileAccess.open(output.path_join("desktop.json"), FileAccess.WRITE)
+	if not settings:
+		_fail("Export MinefieldTests fixtures first")
+		return
+	settings.store_string(JSON.stringify({"Language": "zhs", "Zoom": 2, "Follow": 4, "MusicMuted": true}))
+	settings.close()
+	var page := await _open_test_slot(output)
+	if not page: return
+	var canvas := page.get_node("DungeonCanvas")
+	var hp := page.find_child("HpLabel", true, false) as Label
+	var mine := variant == "mine"
+	var cell := 1204 if mine else 975
+	var hero := 1205 if mine else 1015
+	if not await _check_state(page, 1, hero): return
+	await _capture("start")
+	var turn := 1
+	if mine:
+		var known: int = page.get("LiveKnownTrapCount")
+		if not await _inspect(page, canvas, 1258, "余烬", "embers"): return
+		if not await _inspect(page, canvas, 1204, "地板", "hidden"): return
+		await _sewer_key(KEY_E)
+		await _sewer_key(KEY_E)
+		turn += 1
+		if not await _check_state(page, turn, hero): return
+		await _capture("search")
+		if page.get("LiveKnownTrapCount") != known + 2:
+			_fail("Expected exactly two discovered traps")
+			return
+		if not await _inspect(page, canvas, 1204, "爆炸陷阱", "revealed"): return
+	var before := hp.text
+	await _click_control(_find_button(page, "Items3" if mine else "Items2"))
+	await _wait_frames(12)
+	await _click_control(_find_button(page, "ActionThrow"))
+	await _wait_frames(12)
+	if not page.get("IsAimingMode"):
+		_fail("Expected throw targeting")
+		return
+	await _tap(canvas.CellCenter(cell))
+	turn += 1
+	if not await _check_state(page, turn, hero): return
+	await _capture("triggered")
+	print("P507 TRIGGER ", variant, " hp ", before, " -> ", hp.text, " mobs ", page.get("LiveVisibleMobCount"))
+	if mine:
+		if hp.text == before:
+			_fail("Adjacent explosion caused no damage")
+			return
+		if not await _inspect(page, canvas, 1257, "爆炸陷阱", "survivor"): return
+		if not await _inspect(page, canvas, 1151, "余烬", "door"): return
+	else:
+		var count: int = page.get("LiveVisibleMobCount")
+		if count < 2:
+			_fail("No flock appeared")
+			return
+		for i in 9:
+			await _sewer_key(KEY_SPACE)
+			turn += 1
+			if not await _check_state(page, turn, hero): return
+		await _capture("expired")
+		if page.get("LiveVisibleMobCount") >= count:
+			_fail("Flock never expired")
+			return
+	current_scene.queue_free()
+	await _wait_frames(12)
+	print("P507 TRAPS PASS ", variant)
+	quit(0)
+
+
+func _inspect(page: Node, canvas: Node, cell: int, title: String, label: String) -> bool:
+	await _click_control(_find_button(page, "SearchToolButton"))
+	if not page.get("IsExamining"):
+		_fail("Search toolbar did not enter examine mode")
+		return false
+	await _tap(canvas.CellCenter(cell))
+	await _wait_frames(12)
+	await _capture(label)
+	var details := page.find_child("ItemDetail", true, false)
+	if not details or details.get_node("Body/Header/Title").text != title:
+		_fail("Expected %s at cell %d" % [title, cell])
+		return false
+	await _sewer_key(KEY_ESCAPE)
+	await _wait_frames(12)
+	return true
+
+
+func _capture(label: String) -> void:
+	if DisplayServer.get_name() == "headless": return
+	await RenderingServer.frame_post_draw
+	if root.get_texture().get_image().save_png(output.path_join(label + ".png")) != OK:
+		_fail("Cannot capture trap evidence")
