@@ -220,12 +220,18 @@ func _check_state(page: Node, turn: int, cell: int) -> bool:
 
 func _open_test_slot(slot_dir: String) -> Node:
 	OS.set_environment("SPD_SAVE_DIR", slot_dir)
-	change_scene_to_file(TITLE_SCENE_PATH)
+	if change_scene_to_file(TITLE_SCENE_PATH) != OK:
+		_fail("Cannot open title for test slot: " + slot_dir)
+		return null
 	var title := await _wait_for_scene_name("TitlePage")
-	for i in 300:
+	if not title: return null
+	# 存档摘要来自异步查询，帧数随渲染后端和限帧变化。
+	var deadline := Time.get_ticks_msec() + 10000
+	while not title.get("HasCachedSave"):
+		if Time.get_ticks_msec() >= deadline:
+			_fail("Timed out waiting for cached save: " + slot_dir)
+			return null
 		await process_frame
-		if title.get("HasCachedSave"):
-			break
 	for action in ["PlayButton", "SavedRun_slot_1", "ContinueSavedRunButton"]:
 		var btn := _find_button(title, action)
 		if not btn: return null
