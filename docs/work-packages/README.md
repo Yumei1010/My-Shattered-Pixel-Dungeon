@@ -4,7 +4,7 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P5-05 桌面组合回归](phases/p5.md#p5-05) [Submitted（8a971f8）](../execution/submissions/P5-05.md) · 2026-12-21 · 九组双端自测完成，待独立验收。P5 已通过 4/5。
+[P5-05 桌面组合回归](phases/p5.md#p5-05) [Accepted（R1，单人验收）](../acceptance/reports/P5-05.md) · 2026-12-21 · [交付 8a971f8](../execution/submissions/P5-05.md)，修复 b039306，复验 b48d147。P5 已通过 5/5。P6-01 保持 Planned。
 
 [P5-04 反馈与演出时序](phases/p5.md#p5-04) [Accepted（R1，单人验收）](../acceptance/reports/P5-04.md) · 2026-12-21 · [交付 c3df660](../execution/submissions/P5-04.md)，修复 5da8893，复验 f931bfe。P5 已通过 4/5。
 

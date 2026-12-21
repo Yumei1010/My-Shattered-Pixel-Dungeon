@@ -54,6 +54,7 @@ Steam 无对应入口的项目专属分支按项目契约核验，注明原因�
 
 | 范围 | 报告 |
 | --- | --- |
+| 桌面组合回归 | [P5-05 · Accepted（R1，单人验收）](reports/P5-05.md) |
 | 反馈与演出时序 | [P5-04 · Accepted（R1，单人验收）](reports/P5-04.md) |
 | 物品、天赋与目标选择 | [P5-03 · Accepted（R1，单人验收）](reports/P5-03.md) |
 | 地牢输入与 HUD | [P5-02 · Accepted（R1，单人验收）](reports/P5-02.md) |
