@@ -95,6 +95,7 @@ internal static class DungeonFeedbackAudio
             PotionShattered => new("shatter.mp3"),
             HeroTeleported => new("teleport.mp3"),
             QuickSlotChanged => new("click.mp3", 0.7f),
+            BuffDamage when label.Length == 0 => null,
             BuffDamage when label.Contains("燃烧") => new("burning.mp3"),
             BuffDamage => new("debuff.mp3", 0.75f),
             BuffApplied when label is "持续治疗" or "灵视!" or "极速!" or "隐形!" or "浮空!" => new("drink.mp3"),

@@ -843,10 +843,7 @@ public partial class DungeonPage : Control
 
         // 实时刷新底部 StatusPane
         var hero = snap.Hero;
-        var hpRatio = Math.Clamp(hero.Hp / (float)Math.Max(1, hero.MaxHp), 0f, 1f);
         var expRatio = Math.Clamp(hero.Exp / (float)Math.Max(1, hero.MaxExp), 0f, 1f);
-        _hpBar.Size = new Vector2(StatusBarFullWidth * hpRatio, 9f);
-        _hpLabel.Text = $"{hero.Hp}/{hero.MaxHp}";
         _expBar.Size = new Vector2(StatusBarFullWidth * expRatio, 7f);
         _expLabel.Text = $"{hero.Exp}/{hero.MaxExp}";
         _levelBadge.Text = $"lv. {hero.Level}";
@@ -879,7 +876,7 @@ public partial class DungeonPage : Control
         // 刷新战斗与探索日志（清掉过期本地提示）
         if (snap.RecentLogs.Length > 0)
             _localHints.Clear();
-        RefreshLogDisplay();
+        if (!IsPresenting) RefreshLogDisplay();
     }
 
     private void ShowResultIfNeeded(DungeonViewSnapshot snap)

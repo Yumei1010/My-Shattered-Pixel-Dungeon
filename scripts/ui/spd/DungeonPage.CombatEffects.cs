@@ -13,10 +13,9 @@ public partial class DungeonPage
     private Vector2 _pickupFrom, _pickupTo;
     private float _pickupZoom;
 
-    private void ShowDamageFlash(HeroSnapshot oldHero, HeroSnapshot hero)
+    private void ShowDamageFlash(HeroDamageBeat beat)
     {
-        static float Health(HeroSnapshot h) => (float)h.Hp + (h.Warrior?.Shield ?? 0) + (h.Warrior?.Barrier ?? 0);
-        float intensity = CombatVisualRules.FlashIntensity(Health(oldHero), Health(hero), hero.MaxHp);
+        float intensity = CombatVisualRules.FlashIntensity(beat);
         if (intensity == 0) return;
         if (_damageFlash == null)
         {
@@ -28,11 +27,12 @@ public partial class DungeonPage
             AddChild(_damageFlash);
             _damageFlash.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         }
-        _flashStrength = intensity;
+        // PixelScene.Fader 仅保留最新一次闪光，颜色先按 8 位红色通道截断。
+        _flashStrength = (int)(255 * intensity) / 255f;
         _flashLeft = 1;
-        _damageFlash.Color = new Color(intensity, 0, 0);
+        _damageFlash.Color = new Color(_flashStrength, 0, 0);
         _damageFlash.Show();
-        if (!hero.IsAlive) return;
+        if (beat.After.Hp <= 0) return;
         bool critical = intensity >= 1 / 6f;
         SpdUiAudio.PlaySfx(this, critical ? "health_critical.mp3" : "health_warn.mp3",
             1 / 3f + intensity * (critical ? 2 : 4));

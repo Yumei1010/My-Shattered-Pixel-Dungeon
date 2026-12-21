@@ -73,6 +73,7 @@ public partial class DungeonPage
         _hud.GetNode<Control>("Dock").Modulate = Colors.White;
         if (_latestSnapshot is not { } snapshot) return;
         RefreshContextActions(snapshot);
+        RefreshLogDisplay();
         ShowResultIfNeeded(snapshot);
         TraceCue(snapshot, "end", reason);
     }
@@ -106,13 +107,15 @@ public partial class DungeonPage
         var magic = false;
         var moved = feedback.Any(f => f.Kind == HeroMoved);
         var projected = false;
-        var flashed = false;
+        var hasDamage = feedback.Any(f => f.HeroDamage != null);
         var movementTime = 0f;
         void Project()
         {
             if (projected) return;
             projected = true;
             ShowProjection(before, after, feedback, false);
+            // 地图可在移动时投影，生命与护盾要等各次受击，不能提前泄露整回合结果。
+            if (!hasDamage) RefreshHealth(after.Hero.Vitals);
             _dungeonCanvas.StartMobMovement(before, after);
             if (_dungeonCanvas.HasMobMovement || moved)
             {
@@ -129,7 +132,7 @@ public partial class DungeonPage
                 missile = magic ? null : cue.Label;
                 _dungeonCanvas.StartActorFeedback(cue, before, after);
                 var duration = magic ? .24f : FlightTime(before, cue);
-                PlayCue(after, cue, i, null, duration);
+                PlayCue(after, cue, i, null, duration, before: before);
                 if (duration > 0) yield return duration;
                 continue;
             }
@@ -158,10 +161,10 @@ public partial class DungeonPage
                 ? _dungeonCanvas.StartActorFeedback(cue, before, after) : 0;
             var grass = cue.Kind == HeroMoved && feedback.Any(f => f.Kind == GrassTrampled && f.TargetCell == cue.TargetCell);
             PlayCue(after, cue, i, heroAttack ? missile : null, silent: grass, before: before);
-            if (!flashed && cue.TargetCell == after.Hero.Cell && cue.Kind is MobAttackHit or BuffDamage)
+            if (cue.HeroDamage is { } damage)
             {
-                flashed = true;
-                ShowDamageFlash(before.Hero, after.Hero);
+                RefreshHealth(damage.After);
+                ShowDamageFlash(damage);
             }
             if (heroAttack || enemyAttack) missile = null;
             if (cue.Kind == HeroDied && action > 0) yield return action;

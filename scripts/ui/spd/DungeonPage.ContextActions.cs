@@ -131,7 +131,7 @@ public partial class DungeonPage
 
     private void RefreshContextActions(DungeonViewSnapshot snap)
     {
-        RefreshShield(snap.Hero);
+        RefreshHealth(snap.Hero.Vitals);
         if (snap.IsGameOver || !snap.Hero.IsAlive)
         {
             ResetContextActions();
@@ -203,15 +203,14 @@ public partial class DungeonPage
         _lootTag.TooltipText = $"{MenuWidgets.T("windows.wndkeybindings.tag_loot")} {heap?.NameZh ?? ItemName(item!.DefinitionId, item.DisplayNameZh)} (C / Enter)";
     }
 
-    private void RefreshShield(HeroSnapshot hero)
+    private void RefreshHealth(HeroVitals hero)
     {
-        long shield = hero.Warrior is { } w ? (long)w.Shield + w.Barrier : 0;
+        long shield = hero.Shield;
         _shieldBar.Visible = shield > 0;
-        if (shield <= 0) return;
-        float unit = StatusBarFullWidth / (float)Math.Max(hero.MaxHp, hero.Hp + shield);
+        float unit = StatusBarFullWidth / (float)Math.Max(1, Math.Max(hero.MaxHp, hero.Hp + shield));
         _shieldBar.Size = new((hero.Hp + shield) * unit, 9);
         _hpBar.Size = new(hero.Hp * unit, 9);
-        _hpLabel.Text = $"{hero.Hp}+{shield}/{hero.MaxHp}";
+        _hpLabel.Text = shield > 0 ? $"{hero.Hp}+{shield}/{hero.MaxHp}" : $"{hero.Hp}/{hero.MaxHp}";
     }
 
     private static bool IsContextEnemy(MobSnapshot mob) =>
