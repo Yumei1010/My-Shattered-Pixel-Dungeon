@@ -12,6 +12,17 @@
 
 [ext_resource type="PackedScene" path="res://scenes/ui/component/dungeon/item_hint.tscn" id="hint"]
 
+[ext_resource type="StyleBoxTexture" path="res://resource/art/chrome/tag.tres" id="tag"]
+
+[ext_resource type="Texture2D" path="res://assets/shattered/interfaces/status_pane.png" id="status"]
+
+[ext_resource type="Texture2D" path="res://resource/art/icons/skull.tres" id="skull"]
+
+[sub_resource type="AtlasTexture" id="shield"]
+atlas = ExtResource("status")
+region = Rect2(0, 112, 128, 9)
+filter_clip = true
+
 [node name="DungeonHud" type="Control"]
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -31,15 +42,34 @@ offset_top = -39
 offset_right = 160
 offset_bottom = 0
 
+[node name="ShieldBar" type="TextureRect" parent="StatusPane"]
+visible = false
+offset_left = 30.0
+offset_top = 19.0
+offset_bottom = 28.0
+texture = SubResource("shield")
+expand_mode = 1
+mouse_filter = 2
+
+[node name="HeroBarsButton" type="Button" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_top = -20.0
+offset_right = 160.0
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
 [node name="GameLogPanel" parent="." type="Control"]
 anchor_left = 0
 anchor_top = 1
 anchor_right = 0
 anchor_bottom = 1
-offset_left = 1
-offset_top = -91
-offset_right = 171
-offset_bottom = -40
+offset_left = 0
+offset_top = -92
+offset_right = 160
+offset_bottom = -41
 mouse_filter = 2
 
 [node name="GameLogLabel" parent="GameLogPanel" type="RichTextLabel"]
@@ -50,6 +80,7 @@ grow_vertical = 2
 mouse_filter = 2
 bbcode_enabled = true
 scroll_active = false
+theme_override_constants/line_separation = 2
 scroll_following = true
 vertical_alignment = 2
 
@@ -62,6 +93,35 @@ offset_left = -38
 offset_top = 0
 offset_right = 0
 offset_bottom = 21
+
+[node name="DangerButton" type="Button" parent="."]
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -24.0
+offset_top = 22.0
+offset_bottom = 38.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+self_modulate = Color(0.752941, 0.219608, 0.219608, 1)
+theme_override_styles/normal = ExtResource("tag")
+theme_override_styles/hover = ExtResource("tag")
+theme_override_styles/pressed = ExtResource("tag")
+
+[node name="Count" type="Label" parent="DangerButton"]
+offset_right = 13.0
+offset_bottom = 16.0
+mouse_filter = 2
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Skull" type="TextureRect" parent="DangerButton"]
+offset_left = 14.0
+offset_top = 4.0
+offset_right = 22.0
+offset_bottom = 12.0
+mouse_filter = 2
+texture = ExtResource("skull")
 
 [node name="Dock" parent="." type="VBoxContainer"]
 anchor_left = 1
@@ -76,6 +136,57 @@ grow_horizontal = 0
 grow_vertical = 0
 theme_override_constants/separation = 0
 mouse_filter = 2
+
+[node name="ContextActions" type="VBoxContainer" parent="Dock"]
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="LootButton" type="Button" parent="Dock/ContextActions"]
+visible = false
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+self_modulate = Color(0.094118, 0.345098, 0.596078, 1)
+theme_override_styles/normal = ExtResource("tag")
+theme_override_styles/hover = ExtResource("tag")
+theme_override_styles/pressed = ExtResource("tag")
+
+[node name="Glyph" type="TextureRect" parent="Dock/ContextActions/LootButton"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 3
+
+[node name="Quantity" type="Label" parent="Dock/ContextActions/LootButton"]
+offset_left = 3.0
+offset_top = 1.0
+offset_right = 24.0
+offset_bottom = 9.0
+mouse_filter = 2
+
+[node name="AttackButton" type="Button" parent="Dock/ContextActions"]
+visible = false
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+self_modulate = Color(0.752941, 0.219608, 0.219608, 1)
+theme_override_styles/normal = ExtResource("tag")
+theme_override_styles/hover = ExtResource("tag")
+theme_override_styles/pressed = ExtResource("tag")
+
+[node name="Glyph" type="TextureRect" parent="Dock/ContextActions/AttackButton"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 3
 
 [node name="DesktopToolbar" parent="Dock" instance=ExtResource("4")]
 layout_mode = 2

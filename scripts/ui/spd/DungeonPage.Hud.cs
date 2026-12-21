@@ -46,6 +46,7 @@ public partial class DungeonPage
     {
         _entryFadeTween?.Kill();
         _entryFadeTween = null;
+        ResetContextActions();
         InvalidateViewSession();
         Resized -= LayoutHud;
         if (GetWindow() is { } window)
@@ -109,8 +110,7 @@ public partial class DungeonPage
         _depthLabel = _hud.GetNode<Label>("MenuPane/DepthLabel");
         _inventory = _hud.GetNode<Control>("Dock/InventoryPane");
         _goldLabel = _inventory.GetNode<Label>("GoldLabel");
-        status.GetNode<Button>("HeroStatusButton").Pressed += OpenHeroStatusModal;
-        _hud.GetNode<Button>("MenuPane/HudJournalButton").Pressed += OpenJournalModal;
+        BindContextActions();
         _hud.GetNode<Button>("MenuPane/PauseMenuButton").Pressed += OpenPauseMenu;
         var toolbar = _hud.GetNode<Control>("Dock/DesktopToolbar");
         toolbar.GetNode<Button>("BackpackToolButton").Pressed += ToggleInventory;
