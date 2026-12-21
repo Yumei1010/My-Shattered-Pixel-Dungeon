@@ -331,3 +331,11 @@ Shattered Pixel Dungeon 4.0.3，固定提交 `0fbf411d7e785c4cd99e2459d5361e2c53
 - [动作时序](../scripts/ui/spd/DungeonPage.Feedback.cs)与[地牢画布](../scripts/ui/spd/SpdDungeonCanvas.cs)依据 Item.cast、MissileSprite.setup、CharSprite.move、Surprise.update，复用在库物品、感叹号与角色资源。受击碎点由画布按局部时间绘制。
 - [角色动作](../scripts/ui/spd/SpdDungeonCanvas.Actors.cs)与[资源选择](../scripts/ui/spd/ActorArt.cs)依据 CharSprite.worldToCamera、turnTo、HeroSprite、RatSprite、GooSprite 和 WardSprite。沿用 resource/animation/actors 的 SpriteFrames。
 - [音效](../scripts/ui/spd/DungeonFeedbackAudio.cs)依据 Hero.move、Item.throwSound、KindOfWeapon.hitSound、ThrowingStone、Mob.defenseProc、GooSprite.pumpUp、GameScene.bossSlain，沿用 assets/shattered/sounds。音高采用基准值，未移植随机音高扰动。
+
+## P5-07 地牢显示
+
+依据 Shattered Pixel Dungeon 4.0.3，提交 0fbf411d7e785c4cd99e2459d5361e2c534d65f6。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。本次复用仓内素材，无新增外部文件。
+
+- DesktopPlatformSupport.setupFontGenerators、PixelScene.pixelFont、StatusPane、MenuPane、TitleScene 和 ItemSlot 对应 SpdTypography 的正文字体与位图字形。使用 assets/shattered/fonts 下 pixel_font.png、pixel_font.ttf 和 resource/art/pixel_font 字形切片。桌面字体见 [Droid Sans 声明](../assets/fonts/DROID_SANS_NOTICE.md)。
+- tiles/FogOfWar、WallBlockingTilemap 的半格遮挡与亮度对应 DungeonFog。EmoIcon.Sleep、CharHealthIndicator 和 TargetHealthIndicator 对应画布状态层。
+- levels/rooms/special/MagicalFireRoom.EternalFire.use、effects/BlobEmitter、ElmoParticle、SnowParticle、Speck 及各环境场的 use 对应环境快照、持续发射与可见性过滤。表现随机数独立于地牢回合。

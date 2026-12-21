@@ -213,7 +213,7 @@ if ($LASTEXITCODE -ne 0) { throw "Unexpected P5-07 production commands" }
 
 ### P5-07 火墙与显示复查
 
-使用已构建的 Debug 测试程序集和上面的 P5-02 隔离槽。先通过战士下水道用例生成真实火墙房的灭火前后存档，再准备混合场和走廊样本。以下四次运行需要图形窗口。检查各目录的 room.png 和 zoom.png，确认迷雾、墙缘及粒子随地图缩放。移动日志改存到其他目录时，给 p507_evidence.py 传入 --logs 目录。
+使用已构建的 Debug 测试程序集和上面的 P5-02 隔离槽。先通过战士下水道用例生成真实火墙房的灭火前后存档，再准备混合场和走廊样本。以下四次运行需要图形窗口。检查各目录的 room.png 和 burning/zoom.png，确认迷雾、墙缘及粒子随地图缩放。移动日志改存到其他目录时，给 p507_evidence.py 传入 --logs 目录。
 
 ```powershell
 $dir = Join-Path $PWD 'artifacts/p5/P5-07-R2'
