@@ -721,8 +721,18 @@ public sealed partial class SpdDungeonCanvas : Control
     {
         if (_snapshot is not { } snap) return;
         DrawCellEffects(true);
-        var origin = MapOrigin;
-        int tilePx = TileBaseSize * _tileZoom;
+        // GameScene 分整层绘制，邻格飘字也在血条下方。目标条覆盖普通条，表情最后绘制。
+        DrawPopups(MapOrigin, snap.Size);
+        MobSnapshot? target = null;
+        foreach (var mob in snap.VisibleMobs)
+        {
+            if (mob.IsHiddenMimic || !snap.Visible[mob.Cell]) continue;
+            if (mob.ActorId == HealthTarget) target = mob;
+            else if (mob.Hp < mob.MaxHp || !mob.Buffs.IsDefaultOrEmpty)
+                DrawMobHealth(mob, snap.Depth, false);
+        }
+        if (target != null) DrawMobHealth(target, snap.Depth, true);
+
         foreach (var mob in snap.VisibleMobs)
         {
             if (mob.IsHiddenMimic || !snap.Visible[mob.Cell]) continue;
@@ -743,34 +753,23 @@ public sealed partial class SpdDungeonCanvas : Control
                 var anchor = new Vector2(bounds.End.X, bounds.Position.Y - 4 * _tileZoom);
                 _statusLayer.DrawTextureRect(_sleepIcon, new Rect2((anchor - size / 2).Round(), size.Round()), false);
             }
-
-            bool target = mob.ActorId == HealthTarget;
-            if (target || mob.Hp < mob.MaxHp)
-            {
-                var rect = MobRect(mob, center, MobTexture(mob));
-                float width = target ? rect.Size.X : rect.Size.X * 2 / 3;
-                var pos = new Vector2(center.X - width / 2, rect.Position.Y - (target ? 3 : 2) * _tileZoom).Round();
-                float height = (target ? 2 : 1) * _tileZoom;
-                _statusLayer.DrawRect(new Rect2(pos, new Vector2(width, height)), new Color("aa0000"));
-                float hp = MathF.Ceiling(width * mob.Hp / Math.Max(1, mob.MaxHp));
-                _statusLayer.DrawRect(new Rect2(pos, new Vector2(hp, height)), new Color("00ee00"));
-            }
-
-            if (mob.Kind != MobKind.Sheep && !mob.Buffs.IsDefaultOrEmpty)
-            {
-                var iconSize = 14f;
-                var startX = center.X - (mob.Buffs.Length * (iconSize + 2f) - 2f) * 0.5f;
-                var iconY = center.Y - tilePx * 0.92f;
-                for (var bi = 0; bi < mob.Buffs.Length; bi++)
-                {
-                    var b = mob.Buffs[bi];
-                    var atlas = SpdUiAtlas.GetBuffIcon(b.Kind);
-                    _statusLayer.DrawTextureRectRegion(SpdUiAtlas.LargeBuffsTexture, new Rect2(startX + bi * (iconSize + 2f), iconY, iconSize, iconSize), atlas.Region, SpdUiAtlas.GetBuffTint(b.Kind));
-                }
-            }
         }
+    }
 
-        DrawPopups(origin, snap.Size);
+    private void DrawMobHealth(MobSnapshot mob, int depth, bool target)
+    {
+        var bounds = MobRect(mob, MobCenter(mob), MobTexture(mob));
+        if (MobHealthBar.Project(mob, depth, target, bounds.Size.X, _tileZoom) is not { } bar) return;
+        var pos = bounds.Position + new Vector2(bar.Inset, -bar.Rise);
+        _statusLayer.DrawRect(new Rect2(pos, new Vector2(bar.Width, bar.Height)), new Color("aa0000"));
+        if (bar.ProtectedWidth > bar.HealthWidth)
+            _statusLayer.DrawRect(new Rect2(pos, new Vector2(bar.ProtectedWidth, bar.Height)), Colors.White);
+        _statusLayer.DrawRect(new Rect2(pos, new Vector2(bar.HealthWidth, bar.Height)), new Color("00ee00"));
+        if (bar.DotWidth > 0)
+        {
+            var start = pos + Vector2.Right * (bar.ProtectedWidth - bar.DotWidth);
+            _statusLayer.DrawRect(new Rect2(start, new Vector2(bar.DotWidth, bar.Height)), new Color(0, 0, 0, .4f));
+        }
     }
 
     private void DrawActorShadow(Vector2 center, float tilePx)
