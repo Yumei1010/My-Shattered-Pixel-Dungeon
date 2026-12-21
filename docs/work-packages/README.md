@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-21 · dev@220ddb6 · [P5-07 字体与数字复查](../execution/submissions/P5-07.md) Submitted。简中 2× 字体抽样通过。B-04 视野部分待复查，整包未签收。P5 已通过 6/10，P5-08 至 10 保持 Planned。
+
 2026-12-21 · dev@c9a972b · [P5-07 追加交付](../execution/submissions/P5-07.md) Submitted。Codex 实现与自测。补充双键持续斜移、桌面正文与位图、半墙迷雾和 13 种持续环境效果。托管 3,342 项、23 组输入、4 组图形检查通过。本轮沿用首轮 Steam 对照，证据 artifacts/p5/P5-07-R2.zip。待独立复核，P5 已通过 6/10，P5-08 至 10 保持 Planned。
 
 2026-12-21 · dev@0380557 · [P5-07 连续移动、手势与打断](../execution/submissions/P5-07.md) Submitted。Codex 实现与自测。法典 e65c866，画布 7fa8cf0，输入、设置与 HUD c12b44f。双端中键与 R 均为 7 回合、20 HP，20 组输入、17 组上游回归、四条旧路线和托管 3,340 项通过。待独立复核，P5 已通过 6/10，P5-08 至 10 保持 Planned。

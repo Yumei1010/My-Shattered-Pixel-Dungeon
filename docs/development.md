@@ -236,6 +236,19 @@ foreach ($case in 'burning','extinguished','fields','corridor') {
 }
 ```
 
+### P5-07 字体截图复验
+
+使用 Python 3、Pillow、NumPy 和[一区审计](research/p5-sewers-audit.md)的本地对照图册。上一节 burning 运行会生成 hero、details、aim 三张图。再用 960×600、简中、系统字体、2× 跑开局。测试宿主使用隔离槽，串行执行。
+
+```powershell
+& $godot --path . --resolution 960x600 --max-fps 120 --rendering-method gl_compatibility --audio-driver Dummy --quit-after 3200 --script res://tests/godot/p505_desktop_smoke.gd -- --lang=zhs --size=960x600 --capture
+if ($LASTEXITCODE -ne 0) { throw "Desktop capture failed" }
+python tests/godot/p507_typography.py
+if ($LASTEXITCODE -ne 0) { throw "Typography comparison failed" }
+```
+
+核对日志中的 `P5-05 DESKTOP PASS 960x600-zhs`、`P507 VISUAL PASS burning` 和 `P507 TYPOGRAPHY PASS`。输出在 `artifacts/p5/P5-07-R3/review`。目录不同可传 `--reference` 指定图册根目录、`--room` 指定三张房间样图目录、`--hud` 指定开局 PNG、`--out` 指定输出目录。只复查存档证据时，解压 P5-07-R3.zip 后在解压目录运行 README.txt 中的命令。
+
 ## 设置窗口
 
 从 [SettingsMenu](../scenes/ui/menu/settings_menu/settings_menu.tscn) 调整外框和底部标签栏。标题页和地牢共用此场景。单独打开下列场景即可预览对应内容，横屏内容区为 223 × 86 逻辑像素。
