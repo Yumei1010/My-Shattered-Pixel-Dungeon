@@ -75,6 +75,11 @@ public sealed class SewerExplorationTests(ITestOutputHelper output)
                     if (goo == null) continue;
                     var view = d.BuildViewSnapshot();
                     Assert.Equal(f.IsLocked, view.ActiveBoss != null);
+                    if (f.IsLocked)
+                    {
+                        Assert.Null(Underfoot.StairAction(view, f.EntranceCell));
+                        Assert.Null(Underfoot.StairAction(view, f.ExitCell));
+                    }
                     Assert.Equal(f.Battle, view.Battle);
                     Assert.Equal(i == 413, view.AtSewerExit);
                     Assert.Equal(i >= 391, view.BossDefeated);

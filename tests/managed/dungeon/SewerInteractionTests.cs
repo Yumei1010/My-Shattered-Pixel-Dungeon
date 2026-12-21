@@ -17,6 +17,20 @@ namespace MyShatteredPixelDungeon.Tests.dungeon;
 
 public sealed class SewerInteractionTests : EquipmentCommandFixture
 {
+    [Theory]
+    [InlineData(TerrainType.HighGrass)]
+    [InlineData(TerrainType.FurrowedGrass)]
+    public async Task SelfTrampleClearsGrassWithoutMoving(TerrainType terrain)
+    {
+        var cell = Hero.Cell;
+        Floor.SetTerrain(cell, terrain);
+        var before = Time;
+        await Act(HeroIntent.MoveTo(cell));
+        Assert.Equal(cell, Hero.Cell);
+        Assert.Equal(TerrainType.Grass, Floor.Terrain[cell]);
+        Assert.Equal(before + 1, Time);
+    }
+
     private long _seed;
     protected override long RunSeed => _seed;
 

@@ -37,7 +37,7 @@ dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj
 | --- | --- | --- |
 | `tests/godot/desktop_ui_smoke.gd` | 标题、选英雄、地牢行动、保存挂起、续局与结束 | `DESKTOP UI SMOKE PASS` |
 | 同脚本加 `-- --sewer-death --death-title` | 死亡结算重开、返回标题、空档选人 | `P5-01 DEATH TITLE PASS` |
-| 同脚本图形模式加 `--verbose`，分别传 `-- --quit-dungeon`、`-- --close-dungeon` | 地牢菜单与窗口重复退出。需启用音乐，可用 Dummy 驱动。核对完整进程输出 | `P5-01 DUNGEON STOP PASS` 且无资源或实例泄漏 |
+| 同脚本图形模式加 `--verbose`，分别传 `-- --quit-dungeon`、`-- --close-dungeon` | 地牢菜单打开和关闭两种状态下重复请求关闭窗口。需启用音乐，可用 Dummy 驱动。核对完整进程输出 | `P5-01 DUNGEON STOP PASS` 且无资源或实例泄漏 |
 | `tests/godot/dungeon_view_session_smoke.gd` | 地牢视图会话令牌、状态头/内容分离计版、请求匹配、去重与退出重入 | `DUNGEON VIEW SESSION SMOKE PASS` |
 | `tests/godot/application_cqrs_smoke.gd` | 基础 CQRS、请求关联、页面重入和退出 | `SMOKE PASS` |
 | `tests/godot/asset_preview_smoke.gd` | 角色动画、图集、整数缩放、音频与页面重入 | `ASSET PREVIEW SMOKE PASS` |
@@ -140,7 +140,7 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 
 [选人页](../scenes/ui/spd/hero_select_page.tscn) 的 HeroShade 覆盖最右列头像后开始渐隐，立绘单独按窗口裁切。详情页签按各状态九宫格边距计算图标可用区域。调整皮肤后运行 `menu_layers_smoke.gd` 检查边界。给 `desktop_ui_smoke.gd` 加 `-- --delete-test` 可验证确认删除路径，默认路径验证取消删除和续玩。加 `-- --multi-test` 验证第二局分配、六槽排序、指定槽删除和重存。三种模式共用隔离目录，需依次运行。
 
-在 `desktop_ui_smoke.gd` 命令后加 `-- --sewer-goo`，从标题输入种子 295，按[路线表](../tests/godot/sewer_goo.tsv)推进战士。第 300 条输入后在第一拍蓄力时保存返回，续玩至第 413 条输入，检查 `P4-03 GOO EXIT PASS` 和 `DESKTOP UI SMOKE PASS`。数字对应小键盘方向，5 为等待，E 为下楼。托管端执行 `dotnet test tests/managed -c Release --filter FullyQualifiedName~P403`，另跑连续路线、返层、死亡重开和受控分支。
+在 `desktop_ui_smoke.gd` 命令后加 `-- --sewer-goo`，从标题输入种子 295，按[路线表](../tests/godot/sewer_goo.tsv)推进战士。第 300 条输入后在第一拍蓄力时保存返回，续玩至第 413 条输入，检查 `P4-03 GOO EXIT PASS` 和 `DESKTOP UI SMOKE PASS`。数字对应小键盘方向，5 表示点击时钟等待。表内 E 表示点击脚下楼梯，F 表示按两次 E 搜索。托管端执行 `dotnet test tests/managed -c Release --filter FullyQualifiedName~P403`，另跑连续路线、返层、死亡重开和受控分支。
 
 改用 `-- --sewer-death` 复跑同一存档路线。续玩到第 301 条输入后连续等待，第 305 回合阵亡。场景会检查死亡时主档与备份消失，点击“重新选择英雄”，用同一种子开局并走出第一步。检查 `P4-04 DEATH RESTART PASS` 和 `DESKTOP UI SMOKE PASS`。各桌面冒烟共用隔离目录，依次执行。
 
@@ -174,6 +174,24 @@ foreach ($route in '--sewer-goo','--sewer-death') {
 --selection 验查看与投石瞄准时方向键只取消选格，第二次才入门。--keypad 验遇敌后走到口粮上。--stack 和 --auto-stack 分别把治疗药剂置于第二份和第一份口粮下方，检查手动与自动拾取都只取顶层。造样仅使用画布测试的原始档，重复加工会被拒绝。
 
 实机复查时，复制 test-saves 下的 slot_1.json 和 desktop.json 到单独的空目录。R1 双件堆对照改用 stack.json，在副本目录命名为 slot_1.json。仅为测试进程设置 SPD_SAVE_DIR 到该目录，以 `--path . --resolution 960x600 --rendering-method gl_compatibility --audio-driver Dummy --verbose` 启动。进入地牢、首槽、继续。点第一份口粮，再点远处口粮，看到睡鼠停步后重新点口粮。站上去时数量为 2，蓝色按钮拾取后为 3。放大镜单击后选格查看，再按或长按搜索。时钟短按等待，长按休息，Esc 中断。快捷槽右键或长按改绑。
+
+## P5-06 输入与回合
+
+先执行 P5-02 的画布测试和造样脚本。测试逐个启动新进程，resume 必须紧接 menu，验证跨进程续玩。重复运行前重建各自的隔离档。
+
+```powershell
+python tests/godot/p506_room.py
+foreach ($case in 'self','damage','menu','resume','stairs','keys','cancel','occupied','danger','hold','modal','plant','space','pickup','enter','grass','replay') {
+    $log = "artifacts/p5/P5-06/check-p506_input--$case.log"
+    & $godot --headless --path . --resolution 960x600 --max-fps 120 --quit-after 22000 --script res://tests/godot/p506_input_smoke.gd -- "--$case" *> $log
+    if ($LASTEXITCODE -ne 0) { throw "P5-06 failed for $case" }
+}
+python tests/godot/p506_evidence.py
+```
+
+每组应输出 `P506 PASS` 与样本名。按下、松开、自动重复和失焦分开送入。点空地上的英雄时立即检查有无请求和行走目标，再等回合稳定。鼠标点击时钟只等待。短按 Space 或小键盘 5 先拾取或踩踏，无可交互对象时等待。普通局从设置返回地牢，从主菜单保存返回标题。删除存档需从标题打开存档详情并确认。
+
+实机运行 `python tests/godot/p506_room.py --interactive`，将测试进程的 SPD_SAVE_DIR 指向 `artifacts/p5/P5-06/godot/saves`。按 P5-02 的图形参数启动，继续第 1 槽。按 F、I 后向右点一格，点自己，再点右方两格外的楼梯。在二层按 E、Esc、Esc、设置、Esc、Esc、主菜单。存档应为二层、第 3 回合。P5-05 桌面脚本传入 `--p506` 把截图和测试槽另存到 P5-06 目录。
 
 ## 设置窗口
 

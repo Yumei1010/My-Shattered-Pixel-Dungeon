@@ -1,0 +1,220 @@
+extends "res://tests/godot/p502_hud_smoke.gd"
+
+
+func _send(code: int, down: bool, echo := false) -> void:
+	var k := InputEventKey.new()
+	k.keycode = code
+	k.pressed = down
+	k.echo = echo
+	root.push_input(k)
+
+
+func _run() -> void:
+	var variant := OS.get_cmdline_user_args()[0].trim_prefix("--")
+	var slot := "menu" if variant == "resume" else variant
+	var folder := ProjectSettings.globalize_path("res://artifacts/p5/P5-06/" + slot)
+	var page := await _open_test_slot(folder)
+	if not page: return
+	var canvas := page.get_node("DungeonCanvas")
+	var bag := page.get_node("DungeonHud/Dock/InventoryPane") as Control
+	var revision: int = page.get("LiveHeaderRevision")
+	match variant:
+		"keys":
+			_send(KEY_F, true)
+			if not bag.visible or page.get("HasPendingIntentRequest"):
+				_fail("F down must not search or toggle")
+				return
+			_send(KEY_F, false)
+			if bag.visible:
+				_fail("F release must collapse inventory")
+				return
+			await _sewer_key(KEY_I)
+			await _sewer_key(KEY_TAB)
+			if not bag.visible or page.get("LiveHeaderRevision") != revision:
+				_fail("I/Tab changed the wrong state")
+				return
+			await _sewer_key(KEY_E)
+			if not page.get("IsExamining"):
+				_fail("E did not examine")
+				return
+			await _sewer_key(KEY_E)
+			if not await _check_state(page, 1, 1037): return
+			await _sewer_key(KEY_ESCAPE)
+			await _wait_frames(4)
+			await _click_control(_find_button(page, "SaveAndReturnButton"))
+			if not await _wait_for_scene_name("TitlePage", 400): return
+			var saved = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("slot_1.json")))
+			if saved.run.simulationNow != 2 or saved.dungeon.turnCount != 1:
+				_fail("Single intentional search must cost two time units")
+				return
+		"hold":
+			_send(KEY_E, true)
+			page.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+			_send(KEY_E, false)
+			if page.get("IsExamining"):
+				_fail("Lost focus retained E")
+				return
+			for key in [KEY_E, KEY_SPACE, KEY_KP_5]:
+				_send(key, true)
+				_send(key, true, true)
+				await create_timer(.62).timeout
+				if page.get("LiveTurnCount") != [KEY_E, KEY_SPACE, KEY_KP_5].find(key) + 1:
+					_fail("Hold did not fire exactly once before release")
+					return
+				_send(key, false)
+				await _wait_frames(5)
+			if page.get("IsExamining"):
+				_fail("Hold also started examination")
+				return
+			if not await _check_state(page, 3, 1037): return
+		"plant", "space", "grass", "pickup", "enter":
+			var turns := 1
+			if variant == "grass":
+				await _click_control(_find_button(page, "WaitToolButton"))
+				if not await _check_state(page, 1, 1038): return
+				turns += 1
+			if variant in ["plant", "grass"]:
+				await _tap(canvas.CellCenter(1038))
+			else:
+				await _sewer_key({"space": KEY_SPACE, "pickup": KEY_C, "enter": KEY_ENTER}[variant])
+			if not await _check_state(page, turns, 1038): return
+			# 踩踏或拾取后再点自己，不能再消耗时间。
+			await _tap(canvas.CellCenter(1038))
+			if not await _check_state(page, turns, 1038): return
+		"modal":
+			_send(KEY_SPACE, true)
+			await _sewer_key(KEY_ESCAPE)
+			_send(KEY_SPACE, false)
+			await _sewer_key(KEY_E)
+			await _wait_frames(4)
+			if not page.find_child("GameMenu", true, false) or page.get("IsExamining"):
+				_fail("Key leaked through menu")
+				return
+			await _sewer_key(KEY_ESCAPE)
+			await _wait_frames(4)
+			_send(KEY_SPACE, false)
+			if not await _check_state(page, 0, 1037): return
+		"self":
+			await _sewer_key(KEY_D)
+			if not await _check_state(page, 1, 1038): return
+			revision = page.get("LiveHeaderRevision")
+			var point: Vector2 = canvas.CellCenter(1038)
+			_move(point)
+			_button(point, true)
+			_button(point, false)
+			if page.get("HasPendingIntentRequest") or page.get("HasAutoWalkTarget"):
+				_fail("Empty self click dispatched an intent")
+				return
+			if not await _check_state(page, 1, 1038): return
+			if page.get("LiveHeaderRevision") != revision:
+				_fail("Self click sent a command")
+				return
+			await _click_control(_find_button(page, "WaitToolButton"))
+			if not await _check_state(page, 2, 1038): return
+		"replay":
+			await _sewer_key(KEY_F)
+			await _sewer_key(KEY_I)
+			await _tap(canvas.CellCenter(1038))
+			if not await _check_state(page, 1, 1038): return
+			await _tap(canvas.CellCenter(1038))
+			await _tap(canvas.CellCenter(1040))
+			for i in 500:
+				await process_frame
+				if page.get("LiveDepth") == 2 and not page.get("IsPresenting"): break
+			if page.get("LiveDepth") != 2:
+				_fail("Replay failed to descend")
+				return
+			await _sewer_key(KEY_E)
+			await _sewer_key(KEY_ESCAPE)
+			await _sewer_key(KEY_ESCAPE)
+			await _wait_frames(4)
+			await _click_control(_find_button(page, "DungeonSettingsButton"))
+			await _wait_frames(4)
+			await _sewer_key(KEY_ESCAPE)
+			await _wait_frames(4)
+			if page.find_child("GameMenu", true, false):
+				_fail("Settings returned to pause instead of the dungeon")
+				return
+			await _sewer_key(KEY_ESCAPE)
+			await _wait_frames(4)
+			await _click_control(_find_button(page, "SaveAndReturnButton"))
+			if not await _wait_for_scene_name("TitlePage", 400): return
+			var result = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("slot_1.json")))
+			if result.run.simulationNow != 3 or result.dungeon.turnCount != 3 or str(result.dungeon.logs).contains("点击脚下"):
+				_fail("Replay time or stairs log differs")
+				return
+		"stairs":
+			await _tap(canvas.CellCenter(1039))
+			for i in 400:
+				await process_frame
+				if page.get("LiveDepth") == 2 and not page.get("IsPresenting"): break
+			if page.get("LiveDepth") != 2 or page.get("LiveTurnCount") != 2:
+				_fail("Single click should walk and descend without another turn")
+				return
+			await _sewer_key(KEY_ENTER)
+			await _sewer_key(KEY_E)
+			if not page.get("IsExamining") or page.get("LiveDepth") != 2:
+				_fail("E or Enter used the stairs")
+				return
+			await _sewer_key(KEY_BACKSPACE)
+			if page.get("IsExamining") or page.find_child("SaveAndReturnButton", true, false):
+				_fail("Backspace did not cancel exactly one layer")
+				return
+			await _tap(canvas.CellCenter(page.get("LiveHeroCell")))
+			if not await _check_state(page, 2, 1039): return
+			if page.get("LiveDepth") != 1:
+				_fail("Explicit click did not ascend")
+				return
+		"cancel":
+			await _tap(canvas.CellCenter(1039))
+			await _sewer_key(KEY_ESCAPE)
+			if not await _check_state(page, 1, 1038): return
+			await _sewer_key(KEY_D)
+			if not await _check_state(page, 2, 1039): return
+			await _sewer_key(KEY_E)
+			if not page.get("IsExamining") or page.get("LiveDepth") != 1:
+				_fail("Cancelled stair target survived")
+				return
+		"occupied":
+			await _tap(canvas.CellCenter(1039))
+			if not await _check_state(page, 3, 1039): return
+			if page.get("LiveDepth") != 1:
+				_fail("Loot click also descended")
+				return
+		"danger":
+			await _tap(canvas.CellCenter(1043))
+			if not await _check_state(page, 5, 1042): return
+			await _tap(canvas.CellCenter(1043))
+			if not await _check_state(page, 6, 1043): return
+			if page.get("LiveDepth") != 1:
+				_fail("Enemy in sight should prevent automatic descent")
+				return
+		"damage":
+			await _tap(canvas.CellCenter(1039))
+			if not await _check_state(page, 1, 1038): return
+			if page.get("LiveDepth") != 1:
+				_fail("Damage did not interrupt stairs")
+				return
+		"resume":
+			if not await _check_state(page, 1, 1038): return
+			await _sewer_key(KEY_SPACE)
+			if not await _check_state(page, 2, 1038): return
+		"menu":
+			await _sewer_key(KEY_D)
+			if not await _check_state(page, 1, 1038): return
+			await _sewer_key(KEY_ESCAPE)
+			await _wait_frames(4)
+			var menu := page.find_child("GameMenu", true, false)
+			if not menu or menu.find_children("*", "Button", true, false).size() != 2 or page.find_child("EndRunReturnButton", true, false):
+				_fail("Expected only settings and main menu")
+				return
+			await _click_control(_find_button(menu, "SaveAndReturnButton"))
+			if not await _wait_for_scene_name("TitlePage", 400): return
+			if not FileAccess.file_exists(folder.path_join("slot_1.json")):
+				_fail("Main menu lost the save")
+				return
+		_:
+			_fail("Unknown P506 variant")
+			return
+	print("P506 PASS ", variant)
+	quit(0)

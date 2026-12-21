@@ -35,6 +35,7 @@ func _run() -> void:
 		return
 	var sample := "%dx%d-%s" % [size.x, size.y, language]
 	var folder := "P5-05-R1" if "--review" in OS.get_cmdline_user_args() else "P5-05-A-01"
+	if "--p506" in OS.get_cmdline_user_args(): folder = "P5-06"
 	output = ProjectSettings.globalize_path("res://artifacts/p5/" + folder + "/godot/" + sample)
 	var saves := output.path_join("saves")
 	if DirAccess.make_dir_recursive_absolute(saves) != OK:
@@ -58,11 +59,16 @@ func _run() -> void:
 	var saved := _identity(page)
 	if not await _press("PauseMenuButton"): return
 	if not await _record("09-pause"): return
-	var quit_button := _find_button(page, "QuitDungeonButton")
-	if not quit_button or not _check_in_bounds(quit_button, "QuitDungeonButton"): return
-	var body := quit_button.get_parent().get_parent() as ScrollContainer
-	if not body or not body.get_global_rect().encloses(quit_button.get_global_rect()):
-		layout_errors.append("Last pause action clipped")
+	var menu := page.find_child("GameMenu", true, false)
+	if not menu or menu.find_children("*", "Button", true, false).size() != 2:
+		_fail("Expected settings and main menu only")
+		return
+	for action in ["DungeonSettingsButton", "SaveAndReturnButton"]:
+		var button := _find_button(menu, action)
+		if not button or not _check_in_bounds(button, action): return
+		var expected: Vector2 = page.size / 2 + Vector2(0, -22 if action == "DungeonSettingsButton" else 22)
+		if not button.get_global_rect().has_point(expected):
+			layout_errors.append("Pause action missed reference point: " + action)
 	if not await _press("SaveAndReturnButton"): return
 	var title := await _wait_for_scene_name("TitlePage", 600)
 	if not title: return

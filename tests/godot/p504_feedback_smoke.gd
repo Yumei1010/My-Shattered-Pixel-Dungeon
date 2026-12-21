@@ -92,7 +92,7 @@ func _run() -> void:
 			return
 	elif "--menu" in args or "--early-menu" in args:
 		if "--menu" in args: _press_now(KEY_ESCAPE)
-		if not page.find_child("ResumeGameButton", true, false) or not page.get("IsPresenting"):
+		if not page.find_child("DungeonSettingsButton", true, false) or not page.get("IsPresenting"):
 			_fail("Escape should show the menu while flight continues")
 			return
 	for frame in 240:

@@ -468,8 +468,8 @@ func _verify_fv04_lifecycle_and_new_run(
 	_probe.call("CompleteDelayedInitGate", gate2)
 	await _wait_frames(5)
 
-	# FV-04D: 结束 Run 1 并启动真实 Run 2，旧 Run 1 回调（含更高版本号及后台线程投递）不得污染 Run 2。
-	if not await _end_run_from_page(live_page):
+	# FV-04D: 挂起 Run 1 并启动真实 Run 2，旧 Run 1 回调（含更高版本号及后台线程投递）不得污染 Run 2。
+	if not await _suspend_run_from_page(live_page):
 		return false
 	var page_run2 := await _start_real_run("20260402", "huntress")
 	if page_run2 == null:
@@ -512,8 +512,20 @@ func _verify_fv04_lifecycle_and_new_run(
 	if not _assert_eq("FV-04D Run2 zero Run1 feedback", int(page_run2.get("FeedbackItemConsumedCount")), run2_fb):
 		return false
 
-	# 结束 Run 2 后验证无 active RunId 时拒绝无请求的地牢推送与状态头推送。
-	if not await _end_run_from_page(page_run2):
+	# 只有当前局自己的请求完成后才能打开菜单，避免把上一帧存入磁盘。
+	_find_button(page_run2, "PauseMenuButton").emit_signal("pressed")
+	await _wait_frames(2)
+	if page_run2.find_child("GameMenu", true, false):
+		_fail("FV-04D: Pause opened before Run 2's pending intent resolved.")
+		return false
+	_probe.call("InjectRunRequestResult", "FV-04D-current-rejection", run2_id, false, run2_pending, false, run2_rev, "invalid_target", false)
+	await _wait_frames(5)
+	if page_run2.get("HasPendingIntentRequest") or not page_run2.find_child("GameMenu", true, false):
+		_fail("FV-04D: Current rejection did not release the queued pause.")
+		return false
+
+	# 挂起 Run 2 后验证无 active RunId 时拒绝无请求的地牢推送与状态头推送。
+	if not await _suspend_run_from_page(page_run2):
 		return false
 	var page_norun := _instantiate_dungeon_page()
 	root.add_child(page_norun)
@@ -640,6 +652,13 @@ func _start_real_run(seed_text: String, hero_id := "warrior") -> Node:
 	if play_btn == null:
 		return null
 	play_btn.emit_signal("pressed")
+	for i in 180:
+		await process_frame
+		if current_scene != title_page: break
+		var new_run := title_page.find_child("NewAdventureButton", true, false) as Button
+		if new_run and new_run.is_visible_in_tree():
+			new_run.pressed.emit()
+			break
 
 	var hero_page := await _wait_for_scene_name("HeroSelectPage", 180)
 	if hero_page == null:
@@ -693,13 +712,14 @@ func _step_hero_real(page: Node, expected_min_turn: int) -> bool:
 	return false
 
 
-func _end_run_from_page(page: Node) -> bool:
-	var pause_btn := _find_button(page, "PauseMenuButton")
-	if pause_btn == null:
-		return false
-	pause_btn.emit_signal("pressed")
-	await _wait_frames(2)
-	var end_btn := _find_button(page, "EndRunReturnButton")
+func _suspend_run_from_page(page: Node) -> bool:
+	if not page.find_child("GameMenu", true, false):
+		var pause_btn := _find_button(page, "PauseMenuButton")
+		if pause_btn == null:
+			return false
+		pause_btn.emit_signal("pressed")
+		await _wait_frames(2)
+	var end_btn := _find_button(page, "SaveAndReturnButton")
 	if end_btn == null:
 		return false
 	end_btn.emit_signal("pressed")

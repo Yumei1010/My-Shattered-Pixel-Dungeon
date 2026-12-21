@@ -138,9 +138,7 @@ func _run() -> void:
 		if "--quit-dungeon" in args:
 			_find_button(resumed_dungeon, "PauseMenuButton").pressed.emit()
 			await _wait_frames(2)
-			_find_button(resumed_dungeon, "QuitDungeonButton").pressed.emit()
-		else:
-			root.close_requested.emit()
+		root.close_requested.emit()
 		for audio in resumed_dungeon.find_children("*", "AudioStreamPlayer", true, false):
 			if audio.playing:
 				_fail("Dungeon audio still playing after quit")
@@ -172,7 +170,7 @@ func _run() -> void:
 			return
 		print("P4-03 GOO EXIT PASS")
 	else:
-		# 读档后继续走 1 回合等待，再放弃本局回到标题页并清理存档。
+		# 读档后继续走 1 回合等待，再保存返回并经标题确认删除隔离存档。
 		var turn_after_resume := int(resumed_dungeon.get("LiveTurnCount"))
 		_find_button(resumed_dungeon, "WaitToolButton").emit_signal("pressed")
 		if not await _wait_for_turn_at_least(resumed_dungeon, turn_after_resume + 1):
@@ -188,21 +186,40 @@ func _run() -> void:
 
 	_find_button(resumed_dungeon, "PauseMenuButton").emit_signal("pressed")
 	await _wait_frames(2)
-	_find_button(resumed_dungeon, "EndRunReturnButton").emit_signal("pressed")
+	if resumed_dungeon.find_child("EndRunReturnButton", true, false):
+		_fail("Direct abandonment must not be available from pause")
+		return
+	_find_button(resumed_dungeon, "SaveAndReturnButton").emit_signal("pressed")
 
 	var returned_title := await _wait_for_scene_name("TitlePage", 300)
 	if returned_title == null:
 		return
-	await _wait_frames(10)
+	for i in 300:
+		if returned_title.get("HasCachedSave"): break
+		await process_frame
+	if not returned_title.get("HasCachedSave"):
+		_fail("Second save was not resumable")
+		return
+	for name in ["PlayButton", "SavedRun_slot_1", "DeleteSavedRunButton", "CancelButton", "DeleteSavedRunButton", "ConfirmButton"]:
+		var button := _find_button(returned_title, name)
+		if not button: return
+		await _click_control(button)
+		await _wait_frames(4)
+		if name == "CancelButton" and (not returned_title.get("HasCachedSave") or not FileAccess.file_exists(smoke_save_dir.path_join("slot_1.json"))):
+			_fail("Cancelling deletion lost the suspended run")
+			return
+	for i in 300:
+		if not returned_title.get("HasCachedSave"): break
+		await process_frame
 	if not DirAccess.get_files_at(smoke_save_dir).is_empty():
-		_fail("Abandoned run left save files on disk.")
+		_fail("Confirmed deletion left save files on disk.")
 		return
 	if returned_title.get("HasCachedSave") == true:
-		_fail("Abandoned run should have cleared save slot on TitlePage.")
+		_fail("Confirmed deletion should have cleared save slot on TitlePage.")
 		return
 
 	_clear_directory(smoke_save_dir)
-	print("DESKTOP UI SMOKE PASS: TitlePage -> HeroSelectPage -> Live Sewer Floor -> Save & Suspend -> Continue Saved Run -> Resume & Advance -> EndRun -> TitlePage.")
+	print("DESKTOP UI SMOKE PASS: TitlePage -> HeroSelectPage -> Live Sewer Floor -> Save & Suspend -> Continue Saved Run -> Resume & Advance -> Save & Suspend -> Confirm Deletion.")
 	var exit_btn := _find_button(returned_title, "ExitButton")
 	if exit_btn == null:
 		return
@@ -687,7 +704,9 @@ func _check_goo_bar(page: Node, hp: int, pump: int, locked: bool) -> bool:
 		var health := page.find_child("BossHpLabel", true, false) as Label
 		var status := "蓄力 %d/2" % pump if pump > 0 else ("狂暴" if hp <= 50 else "楼层封锁")
 		if title == null or health == null or not title.text.contains(status) or health.text != "%d/100" % hp:
-			_fail("P4-03 boss display mismatch at turn %d" % page.get("LiveTurnCount"))
+			_fail("P4-03 turn %d expected %s %d/100, got %s %s (presenting=%s)" % [
+				page.get("LiveTurnCount"), status, hp, title.text if title else "missing",
+				health.text if health else "missing", page.get("IsPresenting")])
 			return false
 	return true
 
@@ -696,7 +715,7 @@ func _play_sewer_route(page: Node, goo: bool, first: int, last: int) -> bool:
 	var task := "P4-03" if goo else "P4-02"
 	var file := "sewer_goo.tsv" if goo else "sewer_ghost.tsv"
 	var keys := {"1":KEY_KP_1, "2":KEY_S, "3":KEY_KP_3, "4":KEY_A, "6":KEY_D,
-		"7":KEY_KP_7, "8":KEY_W, "9":KEY_KP_9, "E":KEY_E, "5":KEY_KP_5}
+		"7":KEY_KP_7, "8":KEY_W, "9":KEY_KP_9}
 	var rows := FileAccess.get_file_as_string("res://tests/godot/" + file).split("\n", false)
 	var log_label := page.find_child("GameLogLabel", true, false) as RichTextLabel
 	if rows.size() != (414 if goo else 99) or log_label == null:
@@ -705,11 +724,14 @@ func _play_sewer_route(page: Node, goo: bool, first: int, last: int) -> bool:
 	for i in range(first, last + 1):
 		var row := rows[i].strip_edges().split("\t")
 		var revision := int(page.get("LiveHeaderRevision"))
-		await _sewer_key(keys[row[0]])
+		await _sewer_action(page, row[0], keys)
 		for frame in 300:
 			await process_frame
 			if not page.get("IsPresenting") and page.get("LiveHeaderRevision") > revision and page.get("LiveDepth") == int(row[1]) and page.get("LiveTurnCount") == int(row[2]):
 				break
+		if page.get("IsPresenting") or page.get("HasPendingIntentRequest"):
+			_fail(task + " row %d did not finish presenting the action" % i)
+			return false
 		var actual := [page.get("LiveDepth"), page.get("LiveTurnCount"), page.get("LiveHeroCell"), page.get("LiveHeroHungerLevel")]
 		if actual != [int(row[1]), int(row[2]), int(row[3]), int(row[5])] or page.get("LiveHeaderRevision") <= revision:
 			_fail(task + " row %d expected %s, got %s" % [i, row, actual])
@@ -805,14 +827,14 @@ func _verify_sewer_defeat(page: Node, folder: String) -> Node:
 
 func _verify_sewer_return(page: Node) -> bool:
 	var keys := {"1":KEY_KP_1, "2":KEY_S, "3":KEY_KP_3, "4":KEY_A, "6":KEY_D,
-		"7":KEY_KP_7, "8":KEY_W, "9":KEY_KP_9, "F":KEY_F, "E":KEY_E}
+		"7":KEY_KP_7, "8":KEY_W, "9":KEY_KP_9}
 	var rows := FileAccess.get_file_as_string("res://tests/godot/sewer_return.tsv").split("\n", false)
 	if rows.size() != 105 or page.get("LiveHeroCell") != 487 or page.get("LiveTurnCount") != 4:
 		_fail("P4-01 invalid route or resume checkpoint")
 		return false
 	for i in range(1, rows.size()):
 		var row := rows[i].strip_edges().split("\t")
-		await _sewer_key(keys[row[0]])
+		await _sewer_action(page, row[0], keys)
 		for frame in 300:
 			await process_frame
 			if not page.get("IsPresenting") and page.get("LiveDepth") == int(row[1]) and page.get("LiveTurnCount") == int(row[2]):
@@ -824,6 +846,34 @@ func _verify_sewer_return(page: Node) -> bool:
 		print("P4-01 row=%d key=%s state=%s" % [i, row[0], actual])
 	print("P4-01 SEWER RETURN PASS")
 	return true
+
+
+# 历史路线表记录动作。E 表示使用当前楼梯，F 表示主动搜索。
+func _sewer_action(page: Node, action: String, keys: Dictionary) -> void:
+	match action:
+		"5":
+			# 路线表指定原地等待。小键盘 5 会优先拾取或踩踏，改变后续战斗。
+			await _click_control(_find_button(page, "WaitToolButton"))
+		"E":
+			await _wait_frames(3)
+			var point: Vector2 = page.get_node("DungeonCanvas").CellCenter(page.get("LiveHeroCell"))
+			var move := InputEventMouseMotion.new()
+			move.position = point
+			move.global_position = point
+			move.relative = point - root.get_mouse_position()
+			root.push_input(move, true)
+			for down in [true, false]:
+				var click := InputEventMouseButton.new()
+				click.position = point
+				click.global_position = point
+				click.button_index = MOUSE_BUTTON_LEFT
+				click.pressed = down
+				root.push_input(click, true)
+		"F":
+			await _sewer_key(KEY_E)
+			await _sewer_key(KEY_E)
+		_:
+			await _sewer_key(keys[action])
 
 
 func _sewer_key(keycode: int) -> void:
