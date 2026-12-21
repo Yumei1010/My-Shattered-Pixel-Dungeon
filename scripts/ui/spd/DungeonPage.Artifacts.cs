@@ -103,7 +103,7 @@ public partial class DungeonPage
                 yield return new("Chains", "施放", () => AimArtifact(item, ArtifactAction.Chains, "选择探索过的格子"), true, charged);
                 break;
             case HolyTome:
-                yield return new("Cast", "施放", () => OpenArtifactChoice(item), true, charged);
+                yield return new("Cast", "施放", () => OpenArtifactChoice(item), true);
                 break;
             case MasterThievesArmband:
                 yield return new("Steal", "窃取", () => AimArtifact(item, ArtifactAction.Steal, "选择相邻敌人"), true, charged);
@@ -153,6 +153,36 @@ public partial class DungeonPage
         modal.Body.AddChild(label);
     }
 
+    private static string SpellName(ArtifactAction spell) =>
+        MenuWidgets.T($"actors.hero.spells.{spell.ToString().ToLowerInvariant()}.name");
+
+    private void CastTomeSpell(ItemSnapshot item, ArtifactAction spell)
+    {
+        if (item.CurCharges < ArtifactState.SpellCost(spell))
+        {
+            AppendLocalHint(MenuWidgets.T("items.artifacts.holytome.no_spell"));
+            return;
+        }
+        if (spell == ArtifactAction.GuidingLight) AimArtifact(item, spell, MenuWidgets.Local("选择目标", "選擇目標", "Select a target"));
+        else DispatchHeroIntent(HeroIntent.Artifact(item.ItemId, spell));
+    }
+
+    private static ItemSnapshot? QuickTome(HeroSnapshot hero)
+    {
+        var tome = hero.EquippedArtifact1?.DefinitionId == HolyTome ? hero.EquippedArtifact1 : hero.EquippedArtifact2;
+        return tome is { DefinitionId: HolyTome, Artifact: { } state } && ArtifactState.IsTomeSpell(state.QuickSpell)
+            ? tome : null;
+    }
+
+    private bool TryQuickAction()
+    {
+        if (!CanUseTag() || _latestSnapshot is not { } snap || QuickTome(snap.Hero) is not { } tome ||
+            tome.Cursed || snap.Hero.Buffs.Any(b => b.Kind == BuffKind.MagicImmune)) return false;
+        var spell = tome.Artifact!.QuickSpell;
+        CastTomeSpell(tome, spell);
+        return true;
+    }
+
     private void OpenArtifactChoice(ItemSnapshot item)
     {
         if (_latestSnapshot is not { } snapshot) return;
@@ -183,11 +213,20 @@ public partial class DungeonPage
                 Offer(ArtifactAction.Freeze, "冻结周围时间");
                 break;
             case HolyTome:
-                ArtifactHint(modal, $"选择神圣法术。剩余充能 {item.CurCharges}/{item.MaxCharges}。");
-                AddSnapshotChoice(modal, snapshot, "ChooseGuidingLight", "神导之光 · 1 点充能 · 瞄准敌人",
-                    () => AimArtifact(item, ArtifactAction.GuidingLight, "选择目标"));
-                Offer(ArtifactAction.HolyWard, "神圣护甲 · 1 点充能");
-                Offer(ArtifactAction.HolyWeapon, "神圣武器 · 2 点充能", enabled: item.CurCharges >= 2);
+                ArtifactHint(modal, MenuWidgets.Local("长按法术绑定或取消快捷施放", "長按法術綁定或取消快捷施放",
+                    "Hold a spell to bind or unbind it") + $" (X) · {item.CurCharges}/{item.MaxCharges}");
+                void Spell(ArtifactAction spell, string name)
+                {
+                    int cost = ArtifactState.SpellCost(spell);
+                    var caption = $"{SpellName(spell)} · {cost} " + MenuWidgets.Local("点充能", "點充能", cost == 1 ? "charge" : "charges");
+                    if (item.Artifact?.QuickSpell == spell) caption = "[X] " + caption;
+                    AddSnapshotChoice(modal, snapshot, name, caption, () => CastTomeSpell(item, spell),
+                        hold: () => DispatchHeroIntent(HeroIntent.Artifact(item.ItemId,
+                            ArtifactAction.BindQuickSpell, option: (int)spell)));
+                }
+                Spell(ArtifactAction.GuidingLight, "ChooseGuidingLight");
+                Spell(ArtifactAction.HolyWard, "ChooseHolyWard0");
+                Spell(ArtifactAction.HolyWeapon, "ChooseHolyWeapon0");
                 break;
         }
         AddSnapshotChoice(modal, snapshot, "CancelArtifact", "取消", null);

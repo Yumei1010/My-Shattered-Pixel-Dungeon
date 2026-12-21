@@ -309,7 +309,7 @@ public partial class DungeonPage : Control
     public override void _Process(double delta)
     {
         if (_uiBuilt) TickPresentation((float)delta);
-        if (IsPresenting) return;
+        if (IsPresenting) { TickDirections(delta); return; }
         UpdateItemHint(delta);
         UpdateToolbarInput(delta);
         if (IsAimingMode && HasModalOpen()) CancelAimingMode();
@@ -343,6 +343,7 @@ public partial class DungeonPage : Control
         if (_initialized && !_inFlightIntentRequestId.HasValue &&
             _latestSnapshot is { IsGameOver: false } brewing && !HasModalOpen() && TryResumeAlchemy(brewing))
             return;
+        TickDirections(delta);
         ContinueWalk(delta);
     }
 
@@ -370,7 +371,8 @@ public partial class DungeonPage : Control
             }
             return;
         }
-        bool interrupted = _resting || HasAutoWalkTarget;
+        bool interrupted = _resting || HasAutoWalkTarget || _directions.Count > 0;
+        StopDirections();
         CancelAutoWalk();
         CancelPress();
         _dungeonCanvas.CancelGesture();
@@ -387,8 +389,9 @@ public partial class DungeonPage : Control
             return;
         }
         if (!CanAcceptMapInput()) return;
-        if (TryMoveWithKey(key))
+        if (Direction(key) != Vector2I.Zero)
         {
+            PressDirection(key);
             GetViewport().SetInputAsHandled();
             return;
         }
@@ -410,6 +413,14 @@ public partial class DungeonPage : Control
                     OpenPauseMenu();
                 break;
 
+            case Key.X:
+                GetViewport().SetInputAsHandled();
+                TryQuickAction();
+                break;
+            case Key.R:
+                GetViewport().SetInputAsHandled();
+                ResumeTravel();
+                break;
             case Key.Z:
                 GetViewport().SetInputAsHandled();
                 BeginRest();
@@ -856,7 +867,7 @@ public partial class DungeonPage : Control
         if (!feedback.IsDefaultOrEmpty) RecordConsumedFeedback(feedback);
         if (IsAimingMode) CancelAimingMode();
         if (floorChanged || snap.IsGameOver) InterruptInput();
-        else if (_resting || HasAutoWalkTarget) CheckWalkProgress(previous, snap, tookDamage);
+        else if (_resting || HasAutoWalkTarget || _directions.Count > 0) CheckWalkProgress(previous, snap, tookDamage);
 
         // 保存和死亡清档只服从已接收的业务状态，跳过演出不影响它们。
         if (snap.IsGameOver && !_gameOverDialogShown && _initialized)
@@ -1066,6 +1077,7 @@ public partial class DungeonPage : Control
 
     private void OpenPauseMenu()
     {
+        StopDirections();
         CancelAutoWalk();
         CancelPress();
         // 鼠标与键盘都等待本次请求返回，避免保存旧快照或盖住死亡结算。

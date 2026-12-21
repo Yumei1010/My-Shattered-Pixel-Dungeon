@@ -88,7 +88,6 @@ offset_left = 113
 offset_top = 31
 offset_right = 223
 offset_bottom = 52
-modulate = Color(0.72,0.72,0.72,1)
 
 [node name="Caption" parent="movement_sensitivity" index="0"]
 text = "控制器移动灵敏度"
@@ -105,7 +104,7 @@ min_value = 0
 max_value = 4
 value = 3
 tick_count = 5
-editable = false
+editable = true
 
 [editable path="controller_sensitivity"]
 [editable path="movement_sensitivity"]

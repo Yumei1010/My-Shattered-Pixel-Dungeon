@@ -12,6 +12,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public partial class DungeonPage
 {
+    private Button _actionTag = null!;
     private Button _attackTag = null!, _lootTag = null!, _dangerTag = null!;
     private TextureRect _shieldBar = null!;
     private MobSnapshot? _attackTarget;
@@ -33,6 +34,10 @@ public partial class DungeonPage
 
         _attackTag = BindTag("Dock/ContextActions/AttackButton", () => TryContextAction(true));
         _lootTag = BindTag("Dock/ContextActions/LootButton", () => TryContextAction(false));
+        _resumeTag = BindTag("Dock/ContextActions/ResumeButton", ResumeTravel);
+        _resumeTag.TooltipText = $"{MenuWidgets.T("windows.wndkeybindings.tag_resume")} (R)";
+        MenuWidgets.Art(_resumeTag, "icons/arrow", 7, 6, 11);
+        _actionTag = BindTag("Dock/ContextActions/ActionButton", TryQuickAction);
         _dangerTag = BindTag("DangerButton", CycleVisibleEnemy);
     }
 
@@ -98,6 +103,8 @@ public partial class DungeonPage
         _dangerTag?.Hide();
         _attackTag?.Hide();
         _lootTag?.Hide();
+        _actionTag?.Hide();
+        ClearResume();
     }
 
     private void RefreshAimTarget(DungeonViewSnapshot? previous, DungeonViewSnapshot snap,
@@ -137,6 +144,22 @@ public partial class DungeonPage
         if (count == 0) _enemyIndex = 0;
         SetAttackTarget(FindAttackTarget(snap));
         RefreshLootTag(snap);
+        _resumeTag.Visible = _resumeCell.HasValue;
+        var tome = QuickTome(snap.Hero);
+        _actionTag.Visible = tome != null;
+        if (tome != null)
+        {
+            var spell = tome.Artifact!.QuickSpell;
+            var icon = spell switch
+            {
+                ArtifactAction.HolyWeapon => "holy_weapon",
+                ArtifactAction.HolyWard => "holy_ward",
+                _ => "guiding_light"
+            };
+            _actionTag.GetNode<TextureRect>("Glyph").Texture =
+                GD.Load<Texture2D>($"res://resource/art/hero_icons/{icon}_action.tres");
+            _actionTag.TooltipText = $"{SpellName(spell)} (X)";
+        }
     }
 
     private bool CycleVisibleEnemy()

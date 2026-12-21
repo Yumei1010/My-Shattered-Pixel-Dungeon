@@ -44,11 +44,21 @@ public partial class DungeonPage
             HandleEntryKey(key);
             return;
         }
+        if (input is InputEventKey move && Direction(move.Keycode) != Vector2I.Zero)
+        {
+            if (!move.Pressed) { ReleaseDirection(move.Keycode); return; }
+            if (_directions.Count > 0 && !HasModalOpen())
+            {
+                if (!move.Echo) PressDirection(move.Keycode);
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+        }
         if (IsPresenting && !HasModalOpen() && input is InputEventKey or InputEventMouseButton)
         {
             GetViewport().SetInputAsHandled();
             if (!input.IsPressed() || input.IsEcho()) return;
-            var travelling = _resting || HasAutoWalkTarget;
+            var travelling = _resting || HasAutoWalkTarget || _directions.Count > 0;
             InterruptInput();
             if (input is InputEventKey { Keycode: Key.Space })
                 SkipPresentation();
@@ -69,6 +79,7 @@ public partial class DungeonPage
         }
         if (mouse.ButtonIndex is MouseButton.Left or MouseButton.Right or MouseButton.Middle)
         {
+            StopDirections();
             CancelPress();
             bool resting = _resting;
             CancelAutoWalk();
@@ -78,6 +89,8 @@ public partial class DungeonPage
 
     private void InterruptInput()
     {
+        StopDirections();
+        ClearResume();
         CancelPress();
         CancelAutoWalk();
         EndExamine();
@@ -90,35 +103,6 @@ public partial class DungeonPage
         if (!CanAcceptMapInput() || _latestSnapshot is not { } snap) return;
         if (IsExamining) EndExamine();
         else ShowCellMenu(snap, cell);
-    }
-
-    private bool TryMoveWithKey(Key key)
-    {
-        var (dx, dy) = key switch
-        {
-            Key.W or Key.Up or Key.Kp8 => (0, -1),
-            Key.S or Key.Down or Key.Kp2 => (0, 1),
-            Key.A or Key.Left or Key.Kp4 => (-1, 0),
-            Key.D or Key.Right or Key.Kp6 => (1, 0),
-            Key.Kp7 => (-1, -1),
-            Key.Kp9 => (1, -1),
-            Key.Kp1 => (-1, 1),
-            Key.Kp3 => (1, 1),
-            _ => (0, 0)
-        };
-        if (dx == 0 && dy == 0) return false;
-        if (CancelSelection() || _latestSnapshot is not { } snap) return true;
-
-        var origin = snap.Size.CellToPoint(snap.Hero.Cell);
-        if (!snap.Size.ContainsPoint(origin.X + dx, origin.Y + dy)) return true;
-        int cell = snap.Size.PointToCell(origin.X + dx, origin.Y + dy);
-        // 安全的单件落格保留单步结算。遇敌或同格多件时，不能让 Step 连带收走整堆。
-        if (TopItem(snap, cell) is { } top && (snap.VisibleMobs.Any(IsContextEnemy) ||
-            snap.KnownItems.Any(i => i.Cell == cell && i.ItemId != top.ItemId)))
-            BeginWalk(snap, cell);
-        else
-            DispatchHeroIntent(HeroIntent.Step(dx, dy));
-        return true;
     }
 
     private static GroundItemSnapshot? TopItem(DungeonViewSnapshot snap, int cell) =>
@@ -137,6 +121,7 @@ public partial class DungeonPage
 
     private void BeginWalk(DungeonViewSnapshot snap, int target)
     {
+        ClearResume();
         var mob = snap.VisibleMobs.FirstOrDefault(m => m.Cell == target);
         if (mob != null && IsContextEnemy(mob))
         {
@@ -165,6 +150,14 @@ public partial class DungeonPage
             snap.VisibleMobs.Any(m => IsContextEnemy(m) &&
                 !previous.VisibleMobs.Any(p => p.ActorId == m.ActorId && IsContextEnemy(p))))
         {
+            StopDirections();
+            if (previous != null && !snap.Hero.PendingResurrection && _walkEnemy == null &&
+                _walkPickupId == null && _autoWalkTargetCell is { } target &&
+                (target != snap.Hero.Cell || _walkStairs))
+            {
+                _resumeCell = target;
+                _resumeStairs = _walkStairs;
+            }
             CancelAutoWalk();
             return;
         }
@@ -209,8 +202,8 @@ public partial class DungeonPage
         }
         if (target == snap.Hero.Cell)
         {
-            // 只有起步时选中的楼梯可自动换层。到达时再检查占用和敌情。
-            var stairs = _walkStairs && !snap.VisibleMobs.Any(IsContextEnemy) ? Underfoot.StairAction(snap, target) : null;
+            // 选定动作时判断敌情。恢复原换层动作后只复核楼梯是否合法。
+            var stairs = _walkStairs ? Underfoot.StairAction(snap, target) : null;
             var selected = _walkPickupId;
             CancelAutoWalk();
             if (selected is { } id && TopItem(snap, target)?.ItemId == id)

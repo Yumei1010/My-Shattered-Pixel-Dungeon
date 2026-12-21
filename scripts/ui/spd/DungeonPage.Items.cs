@@ -225,12 +225,30 @@ public partial class DungeonPage
         }
     }
 
-    private void AddSnapshotChoice(SpdChromeWindow modal, DungeonViewSnapshot snapshot, string key, string text, Action? select, bool enabled = true)
+    private void AddSnapshotChoice(SpdChromeWindow modal, DungeonViewSnapshot snapshot, string key, string text, Action? select, bool enabled = true, Action? hold = null)
     {
         var button = SpdUiAtlas.CreateStyledButton(text, null, SpdChromeType.GreyButtonTr, fontSize: 16, chromeScale: 2);
         button.Name = key;
         button.Disabled = !enabled;
         button.CustomMinimumSize = new Vector2(0, 44);
+        if (hold != null)
+        {
+            var timer = new Godot.Timer { WaitTime = HoldSeconds, OneShot = true };
+            button.AddChild(timer);
+            button.ButtonDown += () => timer.Start();
+            button.ButtonUp += timer.Stop;
+            button.MouseExited += timer.Stop;
+            var window = GetWindow();
+            window.FocusExited += timer.Stop;
+            button.TreeExiting += () => window.FocusExited -= timer.Stop;
+            timer.Timeout += () =>
+            {
+                if (modal.IsQueuedForDeletion() || !modal.IsVisibleInTree() || !button.ButtonPressed ||
+                    !ReferenceEquals(_latestSnapshot, snapshot)) return;
+                modal.Close();
+                hold();
+            };
+        }
         button.Pressed += () =>
         {
             if (modal.IsQueuedForDeletion()) return;

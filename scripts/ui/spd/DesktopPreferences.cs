@@ -13,6 +13,7 @@ internal sealed record DesktopPreferences
     public bool Fullscreen { get; init; } = DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen;
     public int Brightness { get; init; } = MenuDisplay.Brightness;
     public int Grid { get; init; } = MenuDisplay.GridLevel;
+    public int MovementSensitivity { get; init; } = MenuDisplay.MovementSensitivity;
     public int Follow { get; init; } = MenuDisplay.FollowLevel;
     public bool MusicMuted { get; init; } = SpdUiAudio.MusicMuted;
     public bool EffectsMuted { get; init; } = SpdUiAudio.SfxMuted;
@@ -37,6 +38,7 @@ internal sealed record DesktopPreferences
             MenuWidgets.PreferredZoom = Math.Clamp(settings.Zoom, 2, 32);
             MenuDisplay.Brightness = Math.Clamp(settings.Brightness, -2, 2);
             MenuDisplay.GridLevel = Math.Clamp(settings.Grid, 0, 3);
+            MenuDisplay.MovementSensitivity = Math.Clamp(settings.MovementSensitivity, 0, 4);
             MenuDisplay.FollowLevel = Math.Clamp(settings.Follow, 1, 4);
             SpdUiAudio.MusicMuted = settings.MusicMuted;
             SpdUiAudio.SfxMuted = settings.EffectsMuted;
