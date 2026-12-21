@@ -76,8 +76,7 @@ func _run() -> void:
 		if page.get("LiveHeroMissileCount") != 2 or page.get("FlyingProjectiles") or page.get("FeedbackItemConsumedCount"):
 			_fail("Flight save lost the turn or replayed its feedback")
 			return
-		print("P504 FLIGHT SAVE PASS")
-		quit(0)
+		await _finish_feedback("P504 FLIGHT SAVE PASS")
 		return
 	if "--skip" in args:
 		if canvas.CellCenter(1037) != origin:
@@ -110,8 +109,13 @@ func _run() -> void:
 		_press_now(KEY_ESCAPE)
 		await _wait_frames(3)
 	await create_timer(.35).timeout
-	if page.get("LiveContentRevision") != revision or page.get("FeedbackItemConsumedCount") != consumed or consumed != 3:
+	# 投石、命中、巨鼠死亡、获得经验。跳过只缩短画面时间，四条反馈均只消费一次。
+	var xp := page.find_child("ExpLabel", true, false) as Label
+	if page.get("LiveContentRevision") != revision or page.get("FeedbackItemConsumedCount") != consumed or consumed != 4:
 		_fail("Repeated input submitted an extra operation or replayed feedback")
+		return
+	if not xp or xp.text != "1/10":
+		_fail("Expected one experience point for the defeated rat")
 		return
 	if page.get("LiveHeroMissileCount") != 2 or page.get("IsAimingMode") or page.get("LiveVisibleMobCount") != 0:
 		_fail("Wrong throw result or stale target")
@@ -120,7 +124,13 @@ func _run() -> void:
 	if not await _wait_for_turn_at_least(page, 2, 300) or page.get("LiveTurnCount") != 2:
 		_fail("First wait after release did not resolve once")
 		return
-	print("P504 FEEDBACK PASS ", args)
+	await _finish_feedback("P504 FEEDBACK PASS " + str(args))
+
+
+func _finish_feedback(message: String) -> void:
+	current_scene.queue_free()
+	await _wait_frames(12)
+	print(message)
 	quit(0)
 
 
@@ -165,5 +175,4 @@ func _verify_approach(page: Node) -> void:
 	if not await _wait_for_turn_at_least(page, 2, 300) or page.get("LiveTurnCount") != 2:
 		_fail("The restored attack button did not submit exactly one action")
 		return
-	print("P504 APPROACH PASS")
-	quit(0)
+	await _finish_feedback("P504 APPROACH PASS")
