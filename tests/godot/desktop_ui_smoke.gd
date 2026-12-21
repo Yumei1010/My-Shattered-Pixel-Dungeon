@@ -466,7 +466,11 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		return {}
 
 	var turn1 := int(page.get("LiveTurnCount"))
-	_find_button(page, "SearchToolButton").emit_signal("pressed")
+	await _click_control(_find_button(page, "SearchToolButton"))
+	if not page.get("IsExamining") or page.get("LiveTurnCount") != turn1 or page.get("HasPendingIntentRequest"):
+		_fail("Examining should be free and must not submit Search.")
+		return {}
+	await _click_control(_find_button(page, "SearchToolButton"))
 	if not await _wait_for_turn_at_least(page, turn1 + 1):
 		_fail("SearchToolButton did not advance real LiveTurnCount.")
 		return {}

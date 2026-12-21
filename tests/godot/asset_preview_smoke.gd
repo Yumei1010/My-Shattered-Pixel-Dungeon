@@ -149,6 +149,9 @@ func _verify_actors_and_animations(page: Node) -> bool:
 		_fail("Metadata label missing Warrior tier 0 zap details: %s" % meta.text)
 		return false
 
+	if not await _verify_attack(page, sprite, [13, 14, 15, 0], 12):
+		return false
+
 	var tier1_btn: Button = page.get_node("%ActorButtonsContainer").get_node_or_null("ActorBtn_animation_hero_warrior_tier_1")
 	if tier1_btn == null:
 		_fail("Warrior tier 1 actor button not found.")
@@ -189,6 +192,30 @@ func _verify_actors_and_animations(page: Node) -> bool:
 		_fail("Metadata label missing Rat details: %s" % meta.text)
 		return false
 
+	return await _verify_attack(page, sprite, [2, 3, 4, 5, 0], 16)
+
+
+func _verify_attack(page: Node, sprite: AnimatedSprite2D, frames: Array, width: int) -> bool:
+	var sheet := sprite.sprite_frames
+	if sheet.get_frame_count(&"attack") != frames.size() or sheet.get_animation_loop(&"attack"):
+		_fail("Invalid attack length or loop flag")
+		return false
+	for i in frames.size():
+		var tex := sheet.get_frame_texture(&"attack", i) as AtlasTexture
+		if not tex or tex.region != Rect2(frames[i] * width, 0, width, 15):
+			_fail("Wrong attack region at frame %d" % i)
+			return false
+	var ends := [0]
+	var count_end := func(): ends[0] += 1
+	sprite.animation_finished.connect(count_end)
+	page.get_node("%AnimationButtonsContainer/AnimBtn_attack").emit_signal("pressed")
+	await create_timer(.65).timeout
+	sprite.animation_finished.disconnect(count_end)
+	if sprite.animation != &"attack" or ends[0] != 1 or sprite.is_playing():
+		_fail("Attack must finish exactly once")
+		return false
+	page.get_node("%AnimationButtonsContainer/AnimBtn_idle").emit_signal("pressed")
+	await _wait_frames(1)
 	return true
 
 

@@ -1,0 +1,158 @@
+extends "res://tests/godot/p502_canvas_smoke.gd"
+
+const FOLDER = "res://artifacts/p5/P5-02-A-01/test-saves"
+
+
+func _run() -> void:
+	if not FileAccess.file_exists(FOLDER + "/slot_1.json"):
+		_fail("Prepare the test slot with p502_room.py first.")
+		return
+	var wounded := "--wounded" in OS.get_cmdline_user_args()
+	var slot_dir := ProjectSettings.globalize_path(FOLDER)
+	if wounded:
+		slot_dir = slot_dir.path_join("wounded")
+		DirAccess.make_dir_recursive_absolute(slot_dir)
+		if DirAccess.copy_absolute(ProjectSettings.globalize_path(FOLDER + "/wounded.json"), slot_dir.path_join("slot_1.json")) != OK:
+			_fail("Could not prepare the wounded test slot")
+			return
+	OS.set_environment("SPD_SAVE_DIR", slot_dir)
+	change_scene_to_file(TITLE_SCENE_PATH)
+	var title := await _wait_for_scene_name("TitlePage")
+	for i in 300:
+		await process_frame
+		if title.get("HasCachedSave"):
+			break
+	for action in ["PlayButton", "SavedRun_slot_1", "ContinueSavedRunButton"]:
+		var btn := _find_button(title, action)
+		if not btn: return
+		await _click_control(btn)
+		await _wait_frames(5)
+	var page := await _wait_for_scene_name("DungeonPage", 300)
+	if not page: return
+	for i in 300:
+		await process_frame
+		if not page.get_node("Interlevel").visible:
+			break
+	var search := _find_button(page, "SearchToolButton")
+	var wait := _find_button(page, "WaitToolButton")
+	var loot := _find_button(page, "LootButton")
+	var danger := _find_button(page, "DangerButton")
+	var badge := page.get_node("DungeonHud/Dock/InventoryPane/Items/Items1/Badge") as Label
+	if not badge:
+		_fail("Missing ration badge")
+		return
+	if not await _check_state(page, 0, 1037): return
+	if wounded:
+		await _check_interrupt(page, wait)
+		return
+	# No enemies. Two walking turns and one distinct collection.
+	await _tap(Vector2(544,306))
+	if not await _check_state(page, 3, 1039): return
+	if badge.text != "2" or danger.visible or loot.visible:
+		_fail("Expected two rations without danger or loot tags. Badge " + badge.text)
+		return
+	await _tap(Vector2(672,306))
+	if not await _check_state(page, 6, 1042): return
+	if not danger.visible or loot.visible or badge.text != "2":
+		_fail("Walk did not stop on discovering the rat")
+		return
+	await _tap(Vector2(576,306))
+	if not await _check_state(page, 9, 1045): return
+	if not loot.visible or badge.text != "2" or not loot.get_global_rect().has_point(Vector2(937,360)):
+		_fail("Visible enemy must leave the ration for explicit pickup " + str(loot.get_global_rect()))
+		return
+	await _tap(Vector2(937,360))
+	if not await _check_state(page, 10, 1045): return
+	if loot.visible or badge.text != "3":
+		_fail("The blue loot tag failed to collect exactly once")
+		return
+	print("P5-02 PICKUP PASS")
+	await _click_control(search)
+	await _tap(Vector2(640,303))
+	if not page.find_child("CellInfo",true, false) or page.get("IsExamining"):
+		_fail("Examining the rat did not open its detail")
+		return
+	await _sewer_key(KEY_KP_6)
+	_close_top()
+	await _wait_frames(5)
+	await _tap(Vector2(640,303), MOUSE_BUTTON_RIGHT)
+	if not page.find_child("CellPrimary",true, false):
+		_fail("Rat right-click menu missing")
+		return
+	_close_top()
+	await _wait_frames(5)
+	if not await _check_state(page, 10, 1045): return
+	await _click_control(wait)
+	if not await _check_state(page, 11, 1045): return
+	await _hold(search)
+	if not await _check_state(page, 12, 1045): return
+	await _hold(_find_button(page, "QuickSlotButton_1"))
+	if page.get("IsAimingMode") or not page.find_child("QuickSlotBinderModal", true, false):
+		_fail("Long-press did not isolate the quickslot binder")
+		return
+	_close_top()
+	await _wait_frames(4)
+	var pos := wait.get_global_rect().get_center()
+	_move(pos)
+	_button(pos, true)
+	page.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_button(pos, false)
+	if not await _check_state(page, 12, 1045): return
+	await _hold(wait)
+	if not await _check_state(page, 13, 1045) or page.get("IsResting"):
+		_fail("Visible enemy did not interrupt rest")
+		return
+	print("P5-02 HUD PASS")
+	quit(0)
+
+
+func _check_interrupt(page: Node, wait: Button) -> void:
+	await _sewer_key(KEY_KP_4)
+	if not await _check_state(page, 1, 1036): return
+	await _click_control(wait)
+	if not await _check_state(page, 2, 1036): return
+	await _hold(wait)
+	if not page.get("IsResting") or page.get("LiveTurnCount") < 3:
+		_fail("Holding Wait did not start interruptible rest")
+		return
+	_close_top()
+	await _wait_frames(10)
+	var stopped := int(page.get("LiveTurnCount"))
+	if page.get("IsResting") or page.find_child("SaveAndReturnButton",true, false) or stopped >= 10:
+		_fail("Esc leaked through continuous rest or rest ran to completion")
+		return
+	if not await _check_state(page, stopped, 1036): return
+	await _sewer_key(KEY_KP_6)
+	if not await _check_state(page, stopped + 1, 1037): return
+	print("P5-02 REST INTERRUPT PASS")
+	quit(0)
+
+
+func _tap(pos: Vector2, key := MOUSE_BUTTON_LEFT) -> void:
+	_move(pos)
+	_button(pos, true, key)
+	_button(pos, false, key)
+	await _wait_frames(5)
+
+
+func _hold(button: Button) -> void:
+	var pos := button.get_global_rect().get_center()
+	_move(pos)
+	_button(pos, true)
+	await create_timer(.62).timeout
+	_button(pos, false)
+	await _wait_frames(5)
+
+
+func _check_state(page: Node, turn: int, cell: int) -> bool:
+	for i in 300:
+		await process_frame
+		if not page.get("HasPendingIntentRequest") and not page.get("HasAutoWalkTarget"):
+			break
+	await create_timer(.32).timeout
+	var state := [page.get("LiveTurnCount"), page.get("LiveHeroCell")]
+	print("P502 state ", state, " expected ", [turn, cell])
+	if state != [turn, cell] or page.get("HasAutoWalkTarget") or page.get("HasPendingIntentRequest"):
+		_fail("Wrong action count or landing cell")
+		return false
+	return true
