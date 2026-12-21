@@ -4,9 +4,9 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P5-03 物品、天赋与目标选择](phases/p5.md#p5-03) [Submitted](../execution/submissions/P5-03.md) · 2026-12-21 · 产品 dfff471，交付 ac15a70。双端开发自测完成，待独立复核。
+[P5-03 物品、天赋与目标选择](phases/p5.md#p5-03) [Accepted（R1，单人验收）](../acceptance/reports/P5-03.md) · 2026-12-21 · [交付 ac15a70](../execution/submissions/P5-03.md)，复验 3a7e012。P5 已通过 3/5，P5-04 仍为 Planned。
 
-[P5-02 地牢输入与 HUD](phases/p5.md#p5-02) [Accepted（R1，单人验收）](../acceptance/reports/P5-02.md) · 2026-12-21 · [交付 81c3ff2](../execution/submissions/P5-02.md)，复验 63f82c2。P5 已通过 2/5，P5-04 仍为 Planned。
+[P5-02 地牢输入与 HUD](phases/p5.md#p5-02) [Accepted（R1，单人验收）](../acceptance/reports/P5-02.md) · 2026-12-21 · [交付 81c3ff2](../execution/submissions/P5-02.md)，复验 63f82c2。
 
 [P5-01 界面清单与局外导航](phases/p5.md#p5-01) [Accepted（R1，单人验收）](../acceptance/reports/P5-01.md) · 2026-12-19 · [交付 3883b38](../execution/submissions/P5-01.md)，复验 912c2e4。修复恢复界面误开局和退出音频泄漏。P5 1/5。
 

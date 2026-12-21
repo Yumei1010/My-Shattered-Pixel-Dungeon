@@ -54,6 +54,7 @@ Steam 无对应入口的项目专属分支按项目契约核验，注明原因�
 
 | 范围 | 报告 |
 | --- | --- |
+| 物品、天赋与目标选择 | [P5-03 · Accepted（R1，单人验收）](reports/P5-03.md) |
 | 地牢输入与 HUD | [P5-02 · Accepted（R1，单人验收）](reports/P5-02.md) |
 | 局外导航与界面清单 | [P5-01 · Accepted（R1，单人验收）](reports/P5-01.md) |
 | 素材 | [A-001](reports/A-001-5f08974.md)、[A-002](reports/A-002-d0f8cfd.md) |
