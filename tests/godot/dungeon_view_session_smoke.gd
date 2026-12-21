@@ -602,7 +602,7 @@ func _check_bow_aim(page: Node) -> bool:
 		page.call("OnCanvasCellClicked", cell + 1)
 		for _i in range(180):
 			await process_frame
-			if int(page.get("LiveTurnCount")) > turn and not bool(page.get("HasPendingIntentRequest")):
+			if int(page.get("LiveTurnCount")) > turn and not bool(page.get("HasPendingIntentRequest")) and not page.get("IsPresenting"):
 				break
 		turn += 1
 		if not _assert_eq("bow " + source + " fires once", page.get("LiveTurnCount"), turn):
@@ -616,7 +616,7 @@ func _check_bow_aim(page: Node) -> bool:
 	page.call("OnCanvasCellClicked", cell + 1)
 	for _i in range(180):
 		await process_frame
-		if int(page.get("LiveTurnCount")) > turn and not bool(page.get("HasPendingIntentRequest")):
+		if int(page.get("LiveTurnCount")) > turn and not bool(page.get("HasPendingIntentRequest")) and not page.get("IsPresenting"):
 			break
 	if not _assert_eq("bow explicit throw", page.get("LiveTurnCount"), turn + 1):
 		return false
@@ -686,7 +686,7 @@ func _step_hero_real(page: Node, expected_min_turn: int) -> bool:
 		return false
 	for _i in range(180):
 		await process_frame
-		if int(page.get("LiveTurnCount")) >= expected_min_turn and not bool(page.get("HasPendingIntentRequest")):
+		if int(page.get("LiveTurnCount")) >= expected_min_turn and not bool(page.get("HasPendingIntentRequest")) and not page.get("IsPresenting"):
 			await _wait_frames(2)
 			return true
 	_fail("Timed out waiting for hero step to reach turn %d (current=%d)." % [expected_min_turn, int(page.get("LiveTurnCount"))])

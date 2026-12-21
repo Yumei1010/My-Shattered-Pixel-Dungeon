@@ -87,7 +87,7 @@ func _press_control(key: String) -> bool:
 	await _click_control(button)
 	await _wait_frames(6)
 	for i in 300:
-		if not page.get("HasPendingIntentRequest"): return true
+		if not page.get("IsPresenting") and not page.get("HasPendingIntentRequest"): return true
 		await process_frame
 	_fail("Timed out waiting for " + key)
 	return false

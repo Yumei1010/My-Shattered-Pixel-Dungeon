@@ -105,7 +105,7 @@ func _continue_seed_slot() -> Node:
 func _settled(page: Node, turn: int) -> bool:
 	for i in 240:
 		await process_frame
-		if page.get("LiveTurnCount") == turn and not page.get("HasPendingIntentRequest"):
+		if page.get("LiveTurnCount") == turn and not page.get("IsPresenting") and not page.get("HasPendingIntentRequest"):
 			await _wait_frames(5)
 			return true
 	_fail("Seed action expected turn %d, got %s." % [turn, page.get("LiveTurnCount")])

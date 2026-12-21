@@ -207,7 +207,7 @@ func _hold(button: Button) -> void:
 func _check_state(page: Node, turn: int, cell: int) -> bool:
 	for i in 300:
 		await process_frame
-		if not page.get("HasPendingIntentRequest") and not page.get("HasAutoWalkTarget"):
+		if not page.get("IsPresenting") and not page.get("HasPendingIntentRequest") and not page.get("HasAutoWalkTarget"):
 			break
 	await create_timer(.32).timeout
 	var state := [page.get("LiveTurnCount"), page.get("LiveHeroCell")]

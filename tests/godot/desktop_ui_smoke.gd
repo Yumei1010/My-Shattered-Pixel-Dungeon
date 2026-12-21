@@ -706,7 +706,7 @@ func _play_sewer_route(page: Node, goo: bool, first: int, last: int) -> bool:
 		await _sewer_key(keys[row[0]])
 		for frame in 300:
 			await process_frame
-			if page.get("LiveHeaderRevision") > revision and page.get("LiveDepth") == int(row[1]) and page.get("LiveTurnCount") == int(row[2]):
+			if not page.get("IsPresenting") and page.get("LiveHeaderRevision") > revision and page.get("LiveDepth") == int(row[1]) and page.get("LiveTurnCount") == int(row[2]):
 				break
 		var actual := [page.get("LiveDepth"), page.get("LiveTurnCount"), page.get("LiveHeroCell"), page.get("LiveHeroHungerLevel")]
 		if actual != [int(row[1]), int(row[2]), int(row[3]), int(row[5])] or page.get("LiveHeaderRevision") <= revision:
@@ -737,7 +737,7 @@ func _verify_sewer_defeat(page: Node, folder: String) -> Node:
 		await _sewer_key(KEY_KP_5)
 		for frame in 300:
 			await process_frame
-			if page.get("LiveHeaderRevision") > revision:
+			if not page.get("IsPresenting") and page.get("LiveHeaderRevision") > revision:
 				break
 		if page.find_child("RestartRunButton", true, false) != null:
 			break
@@ -813,7 +813,7 @@ func _verify_sewer_return(page: Node) -> bool:
 		await _sewer_key(keys[row[0]])
 		for frame in 300:
 			await process_frame
-			if page.get("LiveDepth") == int(row[1]) and page.get("LiveTurnCount") == int(row[2]):
+			if not page.get("IsPresenting") and page.get("LiveDepth") == int(row[1]) and page.get("LiveTurnCount") == int(row[2]):
 				break
 		var actual := [page.get("LiveDepth"), page.get("LiveTurnCount"), page.get("LiveHeroCell"), page.get("LiveHeroHungerLevel")]
 		if actual != [int(row[1]), int(row[2]), int(row[3]), int(row[5])]:
@@ -861,7 +861,7 @@ func _verify_sewer_encounter(page: Node) -> bool:
 func _wait_for_turn_at_least(page: Node, target_turn: int, max_frames: int = 120) -> bool:
 	for _i in range(max_frames):
 		await process_frame
-		if int(page.get("LiveTurnCount")) >= target_turn:
+		if int(page.get("LiveTurnCount")) >= target_turn and not page.get("IsPresenting"):
 			return true
 	return false
 
