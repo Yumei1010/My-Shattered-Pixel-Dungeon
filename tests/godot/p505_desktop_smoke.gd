@@ -172,7 +172,20 @@ func _dungeon(fresh: bool) -> Node:
 			_fail("Story lines clipped or overlapping Continue")
 			return null
 		if not await _record("03-story"): return null
-		if not await _press("Continue"): return null
+		var next := _find_button(page, "Continue")
+		if not next or not _check_in_bounds(next, "Continue"): return
+		# 实测继续按钮的位置随三语介绍的换行数变化。
+		var clicks := {
+			Vector2(720, 400): {"eng": Vector2(358, 306), "zhs": Vector2(354, 295), "zht": Vector2(360, 287)},
+			Vector2(1152, 720): {"eng": Vector2(579, 465), "zhs": Vector2(582, 448), "zht": Vector2(575, 445)},
+			Vector2(1280, 720): {"eng": Vector2(635, 465), "zhs": Vector2(641, 453), "zht": Vector2(639, 442)}
+		}
+		var reference: Vector2 = clicks.get(root.get_visible_rect().size, {}).get(language, next.get_global_rect().get_center())
+		print("P505 Continue ", next.get_global_rect(), " reference=", reference)
+		if not next.get_global_rect().has_point(reference):
+			_fail("Steam Continue click outside button")
+			return
+		_tap_point(reference) null
 		await create_timer(.35).timeout
 		if entry.visible:
 			_fail("Story blocked floor input")
@@ -275,6 +288,11 @@ func _tap_cell(page: Node, cell: int) -> bool:
 			_fail("Steam pointer %s missed cell %d" % [point, cell])
 			return false
 	print("P505 tap cell=", cell, " at=", point)
+	_tap_point(point)
+	return true
+
+
+func _tap_point(point: Vector2) -> void:
 	for down in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
@@ -282,7 +300,6 @@ func _tap_cell(page: Node, cell: int) -> bool:
 		event.global_position = point
 		event.pressed = down
 		root.push_input(event, true)
-	return true
 
 
 func _press(key: String) -> bool:
