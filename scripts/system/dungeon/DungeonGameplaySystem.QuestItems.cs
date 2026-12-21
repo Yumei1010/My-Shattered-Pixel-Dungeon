@@ -144,7 +144,8 @@ public sealed partial class DungeonGameplaySystem
         int cost = Math.Min(49, count * count);
         if (power >= cost)
         {
-            int radius = (int)(SightDistance(floor, hero) / 3f + .5f);
+            // CorpseDust 使用照明后的基础距离。魔眼和失明只影响可选格，不缩短召唤间距。
+            int radius = (int)(HeroBaseSightDistance(floor, hero) / 3f + .5f);
             var visible = ComputeHeroFov(floor, hero, hero.Cell);
             var cells = Enumerable.Range(0, floor.Size.Length).Where(c => visible[c] &&
                 (floor.GetCachedFlags()[c] & TerrainFlags.Solid) == 0 &&

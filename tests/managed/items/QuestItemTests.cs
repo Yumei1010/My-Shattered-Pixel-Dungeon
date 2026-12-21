@@ -126,6 +126,22 @@ public sealed partial class QuestItemTests : EquipmentCommandFixture
     }
 
     [Fact]
+    public async Task EyeNarrowsVisionWithoutMovingDustSpawnsCloser()
+    {
+        Enter(7);
+        Give(EyeOfNewt).Level = 3;
+        Floor.AssignSite(new(113, CorpseDust, WandFrost, WandFireblast));
+        Ground(CorpseDust);
+        // 基础视距 8，允许召唤的最近格距为 4。把可见空格限制在 3 以内。
+        for (int c = 0; c < Floor.Size.Length; c++)
+            if (Floor.Size.ChebyshevDistance(Hero.Cell, c) >= 4) Floor.SetTerrain(c, TerrainType.Wall);
+        await Act(HeroIntent.Wait());
+        Assert.True(Floor.Visibility.IsVisible(Hero.Cell + 3));
+        Assert.Equal(1, Hero.Quests.DustPower);
+        Assert.Empty(Floor.Mobs);
+    }
+
+    [Fact]
     public async Task P308_DustAndDelivery()
     {
         Enter(7);
