@@ -3219,12 +3219,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
     private static System.Collections.Immutable.ImmutableArray<bool> ComputeHeroFov(
         FloorRuntimeState floor, HeroState hero, int cell)
     {
-        bool magicalSight = BuffRules.HasBuff(hero.Buffs, BuffKind.MagicalSight);
-        var flags = TerrainRules.BuildFlagMap(floor.Size, floor.Terrain);
-        var losBlocking = TerrainRules.BuildLosBlockingMask(flags);
+        var losBlocking = TerrainRules.BuildLosBlockingMask(floor.GetCachedFlags());
         var viewDist = SightDistance(floor, hero);
-        var view = magicalSight ? ShadowCaster.CastShadow(floor.Size, cell, new bool[floor.Size.Length], 12)
-            : ShadowCaster.CastShadow(floor.Size, cell, losBlocking, viewDist);
+        var view = HeroPerception.Combine(floor, hero, cell,
+            ShadowCaster.CastShadow(floor.Size, cell, losBlocking, viewDist));
         bool[]? combined = null;
         foreach (var summon in floor.Mobs.Values.Where(m => m.IsAlive && m.StationarySummon))
         {
