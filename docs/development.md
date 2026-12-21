@@ -227,14 +227,31 @@ try {
 }
 python tests/godot/p507_visual.py
 if ($LASTEXITCODE -ne 0) { throw "Visual fixture setup failed" }
-foreach ($case in 'burning','extinguished','fields','corridor') {
+foreach ($case in 'burning','extinguished','fields','corridor','fog-normal','fog-bright') {
     $log = "$dir/p507_visual--$case.log"
-    & $godot --path . --resolution 960x600 --max-fps 120 --rendering-method gl_compatibility --audio-driver Dummy --quit-after 1450 --script res://tests/godot/p507_visual_smoke.gd -- "--$case" *> $log
+    & $godot --path . --resolution 960x600 --max-fps 120 --rendering-method gl_compatibility --audio-driver Dummy --quit-after 4500 --script res://tests/godot/p507_visual_smoke.gd -- "--$case" *> $log
     if ($LASTEXITCODE -ne 0 -or (Select-String -Path $log -Pattern 'ERROR:|SCRIPT ERROR') -or !(Select-String -Path $log -SimpleMatch "P507 VISUAL PASS $case")) {
         throw "Visual smoke failed for $case"
     }
 }
 ```
+
+### P5-07 雾边与地格说明复验
+
+上面的六组窗口检查中，fog-normal 和 fog-bright 使用同一张二层存档副本，在 1099、1100、1101 放置未知、仅访问、仅映射的地板，1425 保持可见。逐像素检查每格四个 RGBA 样本。burning、extinguished 和 fields 还从查看按钮进入地格说明，核对魔焰、熄灭后的空地、毒气及关闭后的回合。
+
+下列脚本独立新建战士，使用与 Steam 一区第 8 组相同的种子。只清理 P5-07-R4/verify/saves 内的测试档。窗口检查无需历史图片，对照表另需本地 Steam-Sewers-01/frames/0008-3.jpg、P5-07-R4/before 和 Python 的 Pillow、NumPy。
+
+```powershell
+$dir = 'artifacts/p5/P5-07-R4'
+New-Item -ItemType Directory -Force -Path $dir | Out-Null
+& $godot --path . --resolution 960x600 --max-fps 120 --rendering-method gl_compatibility --audio-driver Dummy --quit-after 3000 --script res://tests/godot/p507_fog_smoke.gd *> "$dir/fog.log"
+if ($LASTEXITCODE -ne 0 -or !(Select-String -Path "$dir/fog.log" -SimpleMatch 'P507 FOG PASS')) { throw 'Fog smoke failed' }
+python tests/godot/p507_fog.py
+if ($LASTEXITCODE -ne 0) { throw 'Fog comparison failed' }
+```
+
+对照脚本先比两份 Godot 存档的地形、变化索引、可见、已访问、映射及整张雾图。再按上方砖墙统一配准 Steam 客户区，输出 compare.png 和 fog.csv。三栏图下排是 2× 窗口截图局部放大，实际 3× 窗口另看 verify/zoom.png。水面随时间移动，表中亮度误差只作观察，回归断言使用实际窗口中雾边衰减与全黑位置。
 
 ### P5-07 字体截图复验
 

@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-21 · dev@26bf6f0 · [P5-07 雾边与环境说明](../execution/submissions/P5-07.md) Submitted。B-04 入口画布和 B-03 魔焰、毒气说明已自测。雷区、鱼池、战斗演出与独立复核未完成。P5 已通过 6/10，后续三包保持 Planned。
+
 2026-12-21 · dev@220ddb6 · [P5-07 字体与数字复查](../execution/submissions/P5-07.md) Submitted。简中 2× 字体抽样通过。B-04 视野部分待复查，整包未签收。P5 已通过 6/10，P5-08 至 10 保持 Planned。
 
 2026-12-21 · dev@c9a972b · [P5-07 追加交付](../execution/submissions/P5-07.md) Submitted。Codex 实现与自测。补充双键持续斜移、桌面正文与位图、半墙迷雾和 13 种持续环境效果。托管 3,342 项、23 组输入、4 组图形检查通过。本轮沿用首轮 Steam 对照，证据 artifacts/p5/P5-07-R2.zip。待独立复核，P5 已通过 6/10，P5-08 至 10 保持 Planned。
