@@ -290,6 +290,8 @@ public partial class DungeonPage : Control
         UnregisterSessionEvents();
         InterruptInput();
         ResetContextActions();
+        _alchemyReturn = null;
+        _bagId = 0;
         CancelAimingMode();
         HideItemHint();
         _localHints.Clear();
@@ -654,7 +656,7 @@ public partial class DungeonPage : Control
                 HeroIntentKind.UseArtifact => HeroIntent.Artifact(aimingItemId, artifact, cell: targetCell),
                 HeroIntentKind.ResolveScroll => HeroIntent.ReadScroll(aimingItemId, cell: targetCell,
                     pending: snap.Hero.PendingScroll != null),
-                HeroIntentKind.UseItem => HeroIntent.DrinkAt(aimingItemId, targetCell),
+                HeroIntentKind.UseItem => HeroIntent.CastAt(aimingItemId, targetCell),
                 HeroIntentKind.ResolvePotion => HeroIntent.ResolvePotion(aimingItemId, cell: targetCell),
                 HeroIntentKind.Shoot => HeroIntent.Shoot(aimingItemId, targetCell),
                 HeroIntentKind.ZapWand => HeroIntent.Zap(aimingItemId, targetCell),
@@ -750,6 +752,7 @@ public partial class DungeonPage : Control
         _aimingCollisionFlags = wand ? item.AimCollisionFlags : BallisticaFlags.Projectile;
         var verb = action switch
         {
+            HeroIntentKind.UseItem => "施放",
             HeroIntentKind.LightThrow => "点燃投掷",
             HeroIntentKind.Shoot => "射击",
             HeroIntentKind.ZapWand => "施放",
@@ -1514,6 +1517,8 @@ public partial class DungeonPage : Control
     {
         InterruptInput();
         ResetContextActions();
+        _alchemyReturn = null;
+        _bagId = 0;
         CancelAimingMode();
         HideItemHint();
         _localHints.Clear();

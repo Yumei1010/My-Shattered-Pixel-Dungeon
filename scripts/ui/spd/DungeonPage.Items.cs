@@ -205,6 +205,7 @@ public partial class DungeonPage
                 else UseOrChoose(item);
             }, !item.DefaultThrowAction);
         }
+        foreach (var action in ConversionActions(hero, item)) yield return action;
         foreach (var action in SealActions(hero, item)) yield return action;
         if (hero.Backpack.Contains(item))
         {

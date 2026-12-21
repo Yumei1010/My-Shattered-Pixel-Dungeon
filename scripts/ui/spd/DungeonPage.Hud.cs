@@ -256,7 +256,10 @@ public partial class DungeonPage
         pouch.Modulate = active?.DefinitionId == ItemDefinitionId.VelvetPouch ? Colors.White : Colors.Gray;
         foreach (var tab in _inventory.GetChildren().OfType<Button>().Where(b => b.Name.ToString().StartsWith("ExtraBag")))
             tab.Hide();
-        int x = 130;
+        bool compact = bags.Length == 4 && active == null && hero.UsedBackpackSlots == hero.BackpackCapacity;
+        int tabWidth = compact ? 13 : 17;
+        pouch.Size = new(tabWidth, 14);
+        int x = 112 + tabWidth;
         foreach (var bag in bags.Where(i => i.DefinitionId != ItemDefinitionId.VelvetPouch))
         {
             string key = "ExtraBag" + bag.ItemId;
@@ -268,7 +271,8 @@ public partial class DungeonPage
                 _inventory.AddChild(tab);
             }
             tab.Position = new Vector2(x, 14);
-            x += 17;
+            tab.Size = new(tabWidth, 14);
+            x += tabWidth;
             tab.GetNode<TextureRect>("Glyph").Texture = SpdUiAtlas.GetItemSprite(bag.SpriteRect);
             tab.Modulate = active == bag ? Colors.White : Colors.Gray;
             tab.TooltipText = bag.DisplayNameZh;
@@ -283,25 +287,57 @@ public partial class DungeonPage
         }
 
         var contents = hero.Backpack.Where(i => i.ContainerId == _bagId && i.Category != ItemCategory.Bag).ToList();
-        // 保留起始绒布袋的入口。满包时只用袋页按钮，最后一格仍然可达。
-        if (active != null) contents.Insert(0, active);
-        else if (contents.Count < hero.BackpackCapacity && bags.FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.VelvetPouch) is { } seedBag)
-            contents.Insert(0, seedBag);
-        _items[^1].Visible = active == null && contents.Count == hero.BackpackCapacity;
+        // 每个袋页的首个控件留给容器本身。主包对应水袋，满包时才移到顶栏。
+        bool full = active == null && contents.Count == hero.BackpackCapacity;
+        _items[^1].Visible = full;
+        var order = new List<(Button Slot, int Priority)>();
         for (int i = 0; i < _items.Count; i++)
         {
             var slot = _items[i];
-            if (i < contents.Count)
+            int priority = int.MaxValue;
+            if (active != null && i == 0)
             {
-                SetSlot(slot, contents[i]);
-                if (active != null && i == 0)
-                    slot.TooltipText = active.DefinitionId == ItemDefinitionId.VelvetPouch ? "种子袋" : active.DisplayNameZh;
+                SetSlot(slot, active);
+                slot.TooltipText = active.DefinitionId == ItemDefinitionId.VelvetPouch ? "种子袋" : active.DisplayNameZh;
+                priority = -1;
             }
-            else if (active == null && i == contents.Count)
+            else if (active == null && i == (full ? _items.Count - 1 : 0))
+            {
                 SetSlot(slot, null, "waterskin", HeroIntent.WaterskinQuickSlotItemId, $"{hero.DewCharges}/{hero.MaxDewCharges}");
+                priority = 100;
+            }
+            else if (i < _items.Count - 1 && i - (full ? 0 : 1) < contents.Count)
+            {
+                var item = contents[i - (full ? 0 : 1)];
+                SetSlot(slot, item);
+                priority = DisplayOrder(item.Category);
+            }
             else SetSlot(slot, null);
+            if (i < _items.Count - 1) order.Add((slot, priority));
         }
+
+        // 仅调整网格子节点顺序，同类物品保持快照顺序，回调仍按实例号绑定。
+        var grid = _inventory.GetNode("Items");
+        foreach (var (index, entry) in order.OrderBy(pair => pair.Priority).Index())
+            if (entry.Slot.GetIndex() != index) grid.MoveChild(entry.Slot, index);
     }
+
+    private static int DisplayOrder(ItemCategory category) => category switch
+    {
+        ItemCategory.Trinket => 0,
+        ItemCategory.Weapon => 1,
+        ItemCategory.Armor => 2,
+        ItemCategory.MissileWeapon or ItemCategory.SpiritBow => 3,
+        ItemCategory.Wand => 4,
+        ItemCategory.Ring => 5,
+        ItemCategory.Artifact => 6,
+        ItemCategory.Food => 7,
+        ItemCategory.Potion or ItemCategory.Brew or ItemCategory.Elixir => 8,
+        ItemCategory.Seed => 9,
+        ItemCategory.Scroll => 10,
+        ItemCategory.Runestone => 11,
+        _ => 12
+    };
 
     private void SetSlot(Button slot, ItemSnapshot? item, string? fallback = null, int? id = null, string badge = "")
     {
@@ -319,7 +355,7 @@ public partial class DungeonPage
         }
         if (id.HasValue) _itemIds.Add(slot, id.Value);
         slot.Disabled = !id.HasValue;
-        slot.TooltipText = fallback == "pouch" ? "种子袋" : "";
+        slot.TooltipText = "";
         slot.GetNode<Label>("Badge").Text = badge;
     }
 }
