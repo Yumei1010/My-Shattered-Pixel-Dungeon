@@ -2,6 +2,7 @@
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using System.Globalization;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
@@ -36,11 +37,24 @@ public sealed class DungeonFloatingText(int cell, float bottom, int defaultZoom,
         }
 
         // 未投影具体伤害来源的持续效果不从中文标签猜图标。
-        string? icon = cue.Kind switch
+        string? icon = cue switch
         {
-            DungeonFeedbackKind.HeroSurpriseHit => "hit_supr",
-            DungeonFeedbackKind.BuffDamage when cue.HeroDamage is { IsHunger: true } => "hunger",
-            DungeonFeedbackKind.BuffDamage => null,
+            { HeroDamage.IsHunger: true } => "hunger",
+            { DamageBuff: BuffKind.Bleeding } => "bleeding",
+            { DamageBuff: BuffKind.Burning } => "burning",
+            { DamageBuff: BuffKind.Ooze } => "ooze",
+            { DamageBuff: BuffKind.Poison } => "poison",
+            { DamageBuff: BuffKind.Corrosion } => "corrosion",
+            { DamageBuff: BuffKind.Corruption } => "corruption",
+            { DamageBuff: BuffKind.Chill or BuffKind.Frost } => "frost",
+            { DamageSource: DungeonDamageSource.Deferred } => "deferred",
+            { DamageSource: DungeonDamageSource.ToxicGas } => "toxic",
+            { DamageSource: DungeonDamageSource.Electricity } => "shocking",
+            { DamageSource: DungeonDamageSource.Blast } => "phys_dmg",
+            { DamageSource: DungeonDamageSource.Collision or DungeonDamageSource.Fall } => "phys_dmg_no_block",
+            { DamageSource: DungeonDamageSource.Lightning or DungeonDamageSource.PsionicBlast } => "magic_dmg",
+            { Kind: DungeonFeedbackKind.HeroSurpriseHit } => "hit_supr",
+            { Kind: DungeonFeedbackKind.BuffDamage } => null,
             _ => "phys_dmg"
         };
         return new(cue.TargetCell, bottom, defaultZoom,

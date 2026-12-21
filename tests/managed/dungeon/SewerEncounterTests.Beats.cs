@@ -71,5 +71,7 @@ public sealed partial class SewerEncounterTests
         Assert.Equal(new HeroVitals(finalHp, 20, 0), last.After);
         Assert.Equal(4 - firstDamage, first.Absorbed);
         Assert.Equal(5 - lastDamage, last.Absorbed);
+        Assert.Equal(cooldown == 0 ? 5L : 0L, first.ShieldGranted);
+        Assert.Equal(0L, last.ShieldGranted);
     }
 }

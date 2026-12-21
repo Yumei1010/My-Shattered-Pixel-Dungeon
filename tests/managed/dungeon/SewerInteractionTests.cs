@@ -285,7 +285,7 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
     public void FlashResolvesEachHitSeparatelyAndHungerIgnoresShields()
     {
         var first = new HeroDamageBeat(new(20, 20, 0), new(16, 20, 0), 0, false);
-        var next = new HeroDamageBeat(first.After, new(13, 20, 0), 0, false);
+        var next = new HeroDamageBeat(first.After, new(12, 20, 0), 0, false);
         Assert.Equal(0f, CombatVisualRules.FlashIntensity(first));
         Assert.Equal(0f, CombatVisualRules.FlashIntensity(next));
         Assert.True(CombatVisualRules.FlashIntensity(first with { After = next.After }) > 0);

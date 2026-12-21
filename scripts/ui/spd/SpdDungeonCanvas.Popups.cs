@@ -22,6 +22,9 @@ public sealed partial class SpdDungeonCanvas
             ?? snapshot.VisibleMobs.FirstOrDefault(m => m.Cell == cell);
         if (mob is { IsHiddenMimic: true, Variant: MobVariant.EbonyMimic }) return;
         var bottom = StatusAnchor(snapshot.Size, cell, snapshot, mob);
+        if (cue.HeroDamage is { ShieldGranted: > 0 } beat)
+            new DungeonFloatingText(cell, bottom, _defaultZoom, beat.ShieldGranted.ToString(), 0x00ff00ff, "shielding")
+                .Push(_popups);
         DungeonFloatingText.Combat(cue, bottom, _defaultZoom, mob?.Kind, mob?.Variant ?? MobVariant.None,
             MenuWidgets.T).Push(_popups);
     }

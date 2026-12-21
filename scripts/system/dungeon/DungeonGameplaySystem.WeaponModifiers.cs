@@ -142,7 +142,7 @@ public sealed partial class DungeonGameplaySystem
                     if (cell == hero.Cell)
                     {
                         int blast = ApplyHeroDamage(hero, BombDamage(rng.NormalIntRange(hero.ArmorDrMin, hero.ArmorDrMax)), out var damageBeat);
-                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, center, hero.Cell, blast, $"爆炸 -{blast}") { HeroDamage = damageBeat });
+                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, center, hero.Cell, blast, $"爆炸 -{blast}") { HeroDamage = damageBeat, DamageSource = DungeonDamageSource.Blast });
                     }
                     else if (FindAliveMobAt(floor, cell) is { Kind: not MobKind.RatKing } mob)
                         DamageOther(mob, BombDamage(rng.NormalIntRange(0, mob.DrMax)));

@@ -2058,7 +2058,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 var damage = ArmorGlyphEffects.TickDeferred(hero);
                 ApplyHeroDamage(hero, damage, out var damageBeat, DamageMode.Deferred);
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell,
-                    damage, $"延迟伤害 -{damage}") { HeroDamage = damageBeat });
+                    damage, $"延迟伤害 -{damage}") { HeroDamage = damageBeat, DamageSource = DungeonDamageSource.Deferred });
                 if (!hero.IsAlive)
                 {
                     var cause = $"你在下水道第 {floor.Depth} 层因延迟伤害而倒下。";
@@ -2182,7 +2182,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (effectiveBuffDmg > 0)
                 {
                     effectiveBuffDmg = ApplyHeroDamage(hero, effectiveBuffDmg, out var damageBeat);
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, effectiveBuffDmg, $"{buff.NameZh} -{effectiveBuffDmg}") { HeroDamage = damageBeat });
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, effectiveBuffDmg, $"{buff.NameZh} -{effectiveBuffDmg}") { HeroDamage = damageBeat, DamageBuff = buff.Kind });
                     if (!hero.IsAlive)
                     {
                         var cause = $"你在下水道第 {dungeon.CurrentDepth} 层因{buff.NameZh}而倒下。";
@@ -2291,7 +2291,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         damagingTicks++;
                         int applied = DamageMob(runId, dungeon, floor, mob, bRes.Damage, feedback, source: buff.Kind);
                         if (floor.Visibility.IsVisible(mob.Cell))
-                            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, mob.Cell, mob.Cell, applied, $"{buff.NameZh} -{applied}"));
+                            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, mob.Cell, mob.Cell, applied, $"{buff.NameZh} -{applied}") { DamageBuff = buff.Kind });
                         if (!mob.IsAlive)
                         {
                             HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
@@ -2891,7 +2891,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             int damage = rng.NormalIntRange(distance, distance * 2);
             BuffRules.RecoverCharm(mob.Buffs);
             DamageMob(runId, dungeon, floor, mob, damage, feedback);
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, origin, landing, damage, $"撞击 -{damage}"));
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, origin, landing, damage, $"撞击 -{damage}") { DamageSource = DungeonDamageSource.Collision });
             if (!mob.IsAlive)
             {
                 HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);

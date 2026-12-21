@@ -74,7 +74,8 @@ public sealed partial class DungeonGameplaySystem
             int damage = (int)(rng.NextFloat(2 + floor.Depth / 5f) + .5f);
             if (cell == hero.Cell)
             {
-                ApplyIndirectDamage(hero, ArmorGlyphEffects.ResistMagic(hero, damage, rng), cell, feedback);
+                ApplyIndirectDamage(hero, ArmorGlyphEffects.ResistMagic(hero, damage, rng), cell, feedback,
+                    DungeonDamageSource.Electricity);
                 if (!hero.IsAlive)
                 {
                     FatalDamage(runId, dungeon, "你死于电击。", cell, feedback);

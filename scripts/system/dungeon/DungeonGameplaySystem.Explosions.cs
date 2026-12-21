@@ -139,7 +139,7 @@ public sealed partial class DungeonGameplaySystem
             if (player)
             {
                 int taken = ApplyHeroDamage(hero, damage, out var damageBeat);
-                feedback.Add(new(DungeonFeedbackKind.BuffDamage, cell, position, taken, "爆炸") { HeroDamage = damageBeat });
+                feedback.Add(new(DungeonFeedbackKind.BuffDamage, cell, position, taken, "爆炸") { HeroDamage = damageBeat, DamageSource = DungeonDamageSource.Blast });
                 if (!hero.IsAlive)
                 {
                     FatalDamage(runId, dungeon, "你被爆炸波及而死。", cell, feedback);

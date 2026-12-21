@@ -1,4 +1,5 @@
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.ui.spd;
 using MyShatteredPixelDungeon.scripts.world.generation;
 
@@ -18,6 +19,19 @@ public sealed class DungeonFloatingTextTests
         Assert.Equal("12", popup.Text);
         Assert.Equal(0xff0000ffu, popup.Rgba);
         Assert.Equal(icon, popup.Icon);
+    }
+
+    [Fact]
+    public void DamageIconsFollowTypedCausesEvenWithIdenticalLabels()
+    {
+        var cue = new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, 1, 2, 3, "中毒");
+        string? Icon(DungeonFeedbackEvent e) => DungeonFloatingText.Combat(e, 32, 2, null, MobVariant.None, key => key).Icon;
+        Assert.Null(Icon(cue));
+        Assert.Equal("ooze", Icon(cue with { DamageBuff = BuffKind.Ooze }));
+        Assert.Equal("burning", Icon(cue with { DamageBuff = BuffKind.Burning }));
+        Assert.Equal("magic_dmg", Icon(cue with { DamageSource = DungeonDamageSource.Lightning }));
+        Assert.Equal("toxic", Icon(cue with { DamageSource = DungeonDamageSource.ToxicGas }));
+        Assert.Equal("phys_dmg_no_block", Icon(cue with { DamageSource = DungeonDamageSource.Fall }));
     }
 
     [Fact]

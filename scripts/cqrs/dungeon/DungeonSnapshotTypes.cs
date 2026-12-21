@@ -61,7 +61,16 @@ public readonly record struct HeroVitals(int Hp, int MaxHp, long Shield)
 }
 
 // 同一击可以激活纹章再消耗护盾，吸收量无法从前后净差推导。
-public sealed record HeroDamageBeat(HeroVitals Before, HeroVitals After, int Absorbed, bool IsHunger);
+public sealed record HeroDamageBeat(HeroVitals Before, HeroVitals After, int Absorbed, bool IsHunger)
+{
+    [JsonIgnore]
+    public long ShieldGranted => After.Shield + Absorbed - Before.Shield;
+}
+
+public enum DungeonDamageSource
+{
+    Unknown, Blast, Fall, Collision, Lightning, PsionicBlast, ToxicGas, Electricity, Deferred
+}
 
 public readonly record struct DungeonFeedbackEvent(
     DungeonFeedbackKind Kind,
@@ -76,6 +85,12 @@ public readonly record struct DungeonFeedbackEvent(
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public HeroDamageBeat? HeroDamage { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public DungeonDamageSource DamageSource { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BuffKind? DamageBuff { get; init; }
 
     [JsonIgnore]
     public int DisplayAmount => Amount + (HeroDamage?.Absorbed ?? 0);

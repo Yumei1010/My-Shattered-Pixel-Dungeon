@@ -7,10 +7,11 @@ public sealed partial class DungeonGameplaySystem
 {
     private enum DamageMode { Normal, Deferred, Hunger }
 
-    private static void ApplyIndirectDamage(HeroState hero, int damage, int source, List<DungeonFeedbackEvent> feedback)
+    private static void ApplyIndirectDamage(HeroState hero, int damage, int source, List<DungeonFeedbackEvent> feedback,
+        DungeonDamageSource origin = DungeonDamageSource.Unknown)
     {
         int taken = ApplyHeroDamage(hero, damage, out var beat);
-        feedback.Add(new(DungeonFeedbackKind.BuffDamage, source, hero.Cell, taken) { HeroDamage = beat });
+        feedback.Add(new(DungeonFeedbackKind.BuffDamage, source, hero.Cell, taken) { HeroDamage = beat, DamageSource = origin });
     }
 
     // 先结算本次伤害，记录触发护盾和扣血后的值。复活、回血、下一次攻击不回写这一拍。

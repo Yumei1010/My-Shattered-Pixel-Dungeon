@@ -268,7 +268,7 @@ public sealed partial class DungeonGameplaySystem
         var half = hero.Hp / 2;
         var damage = ApplyHeroDamage(hero, rng.NormalIntRange(half, Math.Max(half, hero.MaxHp / 4)), out var damageBeat);
         dungeon.AppendLog(runId, $"你坠入了下水道第 {dungeon.CurrentDepth} 层，受到 {damage} 点伤害。");
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, damage, $"坠落 -{damage}") { HeroDamage = damageBeat });
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, damage, $"坠落 -{damage}") { HeroDamage = damageBeat, DamageSource = DungeonDamageSource.Fall });
         if (hero.IsAlive) return;
         FatalDamage(runId, dungeon, "你在坠落中丧生。", hero.Cell, feedback);
         if (!hero.IsAlive) simulation.MarkTerminated(runId, SimulationPhase.Stopped);

@@ -388,7 +388,7 @@ public sealed partial class DungeonGameplaySystem
             selfDmg = (int)MathF.Floor(selfDmg * WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings) + .5f);
             selfDmg = ApplyHeroDamage(hero, ArmorGlyphEffects.ResistMagic(hero, selfDmg, rng), out var damageBeat);
             dungeon.AppendLog(runId, $"连锁闪电反噬到了你自身，造成 _{selfDmg}_ 点电击伤害！");
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, hitCell, hero.Cell, selfDmg, $"-{selfDmg}") { HeroDamage = damageBeat });
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, hitCell, hero.Cell, selfDmg, $"-{selfDmg}") { HeroDamage = damageBeat, DamageSource = DungeonDamageSource.Lightning });
             if (!hero.IsAlive)
             {
                 var cause = $"你在下水道第 {dungeon.CurrentDepth} 层被自己的雷霆法杖电击倒下。";
@@ -474,7 +474,7 @@ public sealed partial class DungeonGameplaySystem
                 if (collision)
                 {
                     var damage = ApplyHeroDamage(hero, rng.NormalIntRange(distance, 2 * distance), out var damageBeat);
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, cell, landing, damage, $"撞击 -{damage}") { HeroDamage = damageBeat });
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, cell, landing, damage, $"撞击 -{damage}") { HeroDamage = damageBeat, DamageSource = DungeonDamageSource.Collision });
                     if (!hero.IsAlive)
                     {
                         FatalDamage(runId, dungeon, "你被冲击波击退后撞伤倒下。", landing, feedback);

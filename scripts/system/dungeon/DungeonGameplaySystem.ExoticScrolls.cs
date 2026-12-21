@@ -87,7 +87,7 @@ public sealed partial class DungeonGameplaySystem
                 }
                 int backlash = (int)(hero.MaxHp * 0.5f * Math.Pow(0.9, targets.Length) + 0.5);
                 int taken = ApplyHeroDamage(hero, backlash, out var damageBeat);
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, taken, "灵爆反噬") { HeroDamage = damageBeat });
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, taken, "灵爆反噬") { HeroDamage = damageBeat, DamageSource = DungeonDamageSource.PsionicBlast });
                 if (!hero.IsAlive)
                 {
                     FatalDamage(runId, dungeon, "你死于灵爆秘卷的反噬。", hero.Cell, feedback);

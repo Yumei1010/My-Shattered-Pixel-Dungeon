@@ -240,7 +240,7 @@ public sealed partial class SpdDungeonCanvas : Control
             ActorId? victim = before == null ? null : hero ? snapshot.Hero.ActorId : mob?.ActorId;
             float angle = (CellCenter(fb.TargetCell) - CellCenter(fb.SourceCell)).Angle();
             var color = !hero && mob?.Kind == MobKind.Goo ? Colors.Black : new Color("bb0000");
-            int count = CombatVisualRules.SplashCount(fb.Amount, hero ? snapshot.Hero.MaxHp : mob?.MaxHp ?? 0);
+            int count = CombatVisualRules.SplashCount(fb.DisplayAmount, hero ? snapshot.Hero.MaxHp : mob?.MaxHp ?? 0);
             _impacts.Add(new Impact(fb.TargetCell, victim, fb.Kind == DungeonFeedbackKind.HeroSurpriseHit, count, angle, color));
         }
         switch (fb.Kind)
