@@ -11,7 +11,7 @@ public partial class DungeonPage
     private Control? _entryStory, _itemHint;
     private Label? _entryLoading;
     private Tween? _entryFadeTween;
-    private bool _pouch;
+    private int _bagId;
     private long? _seed;
     private int _deepest;
     private readonly List<Button> _gear = [], _items = [];
@@ -124,8 +124,8 @@ public partial class DungeonPage
         var wait = toolbar.GetNode<Button>("WaitToolButton");
         wait.TooltipText = "等待 · 长按休息 (Z)";
         BindHold(wait, WaitOnce, BeginRest);
-        _inventory.GetNode<Button>("MainBag").Pressed += () => SelectBag(false);
-        _inventory.GetNode<Button>("SeedPouch").Pressed += () => SelectBag(true);
+        _inventory.GetNode<Button>("MainBag").Pressed += () => SelectBag(0);
+        _inventory.GetNode<Button>("SeedPouch").Pressed += () => SelectBag(_latestSnapshot?.Hero.Backpack.FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.VelvetPouch)?.ItemId ?? 0);
         var template = GD.Load<PackedScene>("res://scenes/ui/component/dungeon/item_slot.tscn");
         for (int i = 0; i < HeroQuickSlotsState.SlotCount; i++)
         {
@@ -232,12 +232,13 @@ public partial class DungeonPage
         _hud.GetNode<TextureRect>("Dock/DesktopToolbar/BackpackToolButton/Arrow").FlipV = _inventory.Visible;
     }
 
-    private void SelectBag(bool pouch)
+    private void SelectBag(int id)
     {
         CancelAutoWalk();
         SpdUiAudio.PlayClick(this);
         CancelSelection();
-        _pouch = pouch;
+        _bagId = id;
+        if (!_inventory.Visible) ToggleInventory();
         if (_latestSnapshot != null) RefreshInventory(_latestSnapshot.Hero);
     }
 
@@ -246,8 +247,33 @@ public partial class DungeonPage
         HideItemHint();
         _itemIds.Clear();
         _inventory.GetNode<Control>("Coin").Position = new(95 + _goldLabel.GetThemeFont("font").GetStringSize(_goldLabel.Text, fontSize: 6).X, 5);
-        _inventory.GetNode<Button>("MainBag").Modulate = _pouch ? Colors.Gray : Colors.White;
-        _inventory.GetNode<Button>("SeedPouch").Modulate = _pouch ? Colors.White : Colors.Gray;
+        var bags = hero.Backpack.Where(i => i.Category == ItemCategory.Bag).ToArray();
+        var active = bags.FirstOrDefault(i => i.ItemId == _bagId);
+        _bagId = active?.ItemId ?? 0;
+        _inventory.GetNode<Button>("MainBag").Modulate = active != null ? Colors.Gray : Colors.White;
+        var pouch = _inventory.GetNode<Button>("SeedPouch");
+        pouch.Visible = bags.Any(i => i.DefinitionId == ItemDefinitionId.VelvetPouch);
+        pouch.Modulate = active?.DefinitionId == ItemDefinitionId.VelvetPouch ? Colors.White : Colors.Gray;
+        foreach (var tab in _inventory.GetChildren().OfType<Button>().Where(b => b.Name.ToString().StartsWith("ExtraBag")))
+            tab.Hide();
+        int x = 130;
+        foreach (var bag in bags.Where(i => i.DefinitionId != ItemDefinitionId.VelvetPouch))
+        {
+            string key = "ExtraBag" + bag.ItemId;
+            if (_inventory.GetNodeOrNull<Button>(key) is not { } tab)
+            {
+                tab = (Button)pouch.Duplicate(0);
+                tab.Name = key;
+                tab.Pressed += () => SelectBag(bag.ItemId);
+                _inventory.AddChild(tab);
+            }
+            tab.Position = new Vector2(x, 14);
+            x += 17;
+            tab.GetNode<TextureRect>("Glyph").Texture = SpdUiAtlas.GetItemSprite(bag.SpriteRect);
+            tab.Modulate = active == bag ? Colors.White : Colors.Gray;
+            tab.TooltipText = bag.DisplayNameZh;
+            tab.Show();
+        }
         var equipped = EquipmentSlots(hero);
         string[] placeholders = ["weapon_holder", "armor_holder", "artifact_holder", "something", "ring_holder"];
         for (int i = 0; i < _gear.Count; i++)
@@ -256,22 +282,24 @@ public partial class DungeonPage
             _gear[i].GetNode<ColorRect>("Background").Color = new(.42f,.43f,.4f);
         }
 
-        // 快照仍是扁平背包。水袋单独存储，不挤掉满包的最后一件物品。
-        var contents = hero.Backpack.Where(item => (item.Category == ItemCategory.Runestone
-            ? item.ContainerId != 0 : item.DefinitionId.StartsWith("seed_", StringComparison.Ordinal)) == _pouch).ToList();
-        _items[^1].Visible = contents.Count == HeroBelongingsState.BackpackCapacity;
+        var contents = hero.Backpack.Where(i => i.ContainerId == _bagId && i.Category != ItemCategory.Bag).ToList();
+        // 保留起始绒布袋的入口。满包时只用袋页按钮，最后一格仍然可达。
+        if (active != null) contents.Insert(0, active);
+        else if (contents.Count < hero.BackpackCapacity && bags.FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.VelvetPouch) is { } seedBag)
+            contents.Insert(0, seedBag);
+        _items[^1].Visible = active == null && contents.Count == hero.BackpackCapacity;
         for (int i = 0; i < _items.Count; i++)
         {
-            int index = _pouch ? i - 1 : i;
             var slot = _items[i];
-            if (_pouch && i == 0)
-                SetSlot(slot, null, "pouch");
-            else if (index < contents.Count)
-                SetSlot(slot, contents[index]);
-            else if (!_pouch && index == contents.Count)
+            if (i < contents.Count)
+            {
+                SetSlot(slot, contents[i]);
+                if (active != null && i == 0)
+                    slot.TooltipText = active.DefinitionId == ItemDefinitionId.VelvetPouch ? "种子袋" : active.DisplayNameZh;
+            }
+            else if (active == null && i == contents.Count)
                 SetSlot(slot, null, "waterskin", HeroIntent.WaterskinQuickSlotItemId, $"{hero.DewCharges}/{hero.MaxDewCharges}");
-            else
-                SetSlot(slot, null);
+            else SetSlot(slot, null);
         }
     }
 
@@ -285,6 +313,7 @@ public partial class DungeonPage
         {
             id = item.ItemId;
             badge = item.Category == ItemCategory.Artifact ? ArtifactBadge(item)
+                : item.IsWand ? (item.CurChargeKnown ? $"{item.CurCharges}/{item.MaxCharges}" : "?/?")
                 : item.Category == ItemCategory.Trinket && item.Level > 0 ? $"+{item.Level}"
                 : item.Quantity > 1 ? item.Quantity.ToString() : item.StrReq > 0 ? $":{item.StrReq}" : "";
         }

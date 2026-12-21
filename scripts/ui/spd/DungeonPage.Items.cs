@@ -69,6 +69,7 @@ public partial class DungeonPage
         ItemDefinitionId.ThrowingStone => "items.weapon.missiles.throwingstone",
         ItemDefinitionId.WornShortsword => "items.weapon.melee.wornshortsword",
         ItemDefinitionId.ArmorCloth => "items.armor.clotharmor",
+        ItemDefinitionId.BrokenSeal => "items.brokenseal",
         ItemDefinitionId.Ration => "items.food.food",
         _ => ""
     };
@@ -123,6 +124,7 @@ public partial class DungeonPage
             description += "。";
         }
         if (item is { Cursed: true }) description += "\n\n_这件物品受到了诅咒。_";
+        if (item != null) description += SealDescription(hero, item);
         return SpdUiAtlas.FormatSpdMarkupToBbcode(description);
     }
 
@@ -135,6 +137,11 @@ public partial class DungeonPage
         }
 
         int id = item.ItemId;
+        if (item.Category == ItemCategory.Bag)
+        {
+            yield return new("OpenBag", "打开", () => SelectBag(id), true);
+            yield break;
+        }
         if (HasQuestChoices(id))
             yield return new("Quest", QuestCaption(item), () => OpenQuestChoice(item), true);
         if (item.DefinitionId is ItemDefinitionId.CorpseDust or ItemDefinitionId.EscapeCrystal ||
@@ -167,13 +174,13 @@ public partial class DungeonPage
         }
         if (remove is { } intent)
             yield return new("Unequip", "取下", () => DispatchHeroIntent(intent), Enabled: item.Category == ItemCategory.Artifact
-                ? CanRemoveArtifact(hero, item) : movable && hero.Backpack.Length < hero.BackpackCapacity);
+                ? CanRemoveArtifact(hero, item) : movable && hero.UsedBackpackSlots < hero.BackpackCapacity);
         else if (item.Equippable)
             yield return new("Equip", "装备", () => DispatchHeroIntent(HeroIntent.Equip(id)));
         else if (item.CanShoot)
             yield return new("Shoot", "射击", () => EnterBowAimingMode(item), true);
         else if (item.IsWand)
-            yield return new("Zap", "施放", () => EnterWandAimingMode(item), true);
+            yield return new("Zap", "施放", () => EnterWandAimingMode(item), true, !item.CurChargeKnown || item.CurCharges > 0);
         else if (item.Category == ItemCategory.Bomb && item.DefinitionId != ItemDefinitionId.DoubleBomb)
             yield return new("LightThrow", "点燃投掷", () => EnterAimingMode(item, HeroIntentKind.LightThrow), true);
         else if (item.DefinitionId == ItemDefinitionId.ShardOfOblivion)
@@ -197,6 +204,15 @@ public partial class DungeonPage
                 if (item.RequiresTargetToUse) OpenScrollTargetPicker(item);
                 else UseOrChoose(item);
             }, !item.DefaultThrowAction);
+        }
+        foreach (var action in SealActions(hero, item)) yield return action;
+        if (hero.Backpack.Contains(item))
+        {
+            if (item.ContainerId != 0)
+                yield return new("Unpack", "移回背包", () => DispatchHeroIntent(HeroIntent.Transfer(id, 0)));
+            foreach (var bag in hero.Backpack.Where(i => i.Category == ItemCategory.Bag && i.ItemId != item.ContainerId &&
+                         HeroBelongingsState.Fits(i.DefinitionId, item.Category)))
+                yield return new("Pack", "收纳", () => DispatchHeroIntent(HeroIntent.Transfer(id, bag.ItemId)));
         }
     }
 

@@ -981,6 +981,7 @@ public partial class DungeonPage : Control
 
         // 实时刷新桌面状态栏 Buff 与饥饿图标
         RefreshHeroBuffBar(hero);
+        RefreshOpenTalents(snap);
 
         if (IsAimingMode)
             CancelAimingMode();

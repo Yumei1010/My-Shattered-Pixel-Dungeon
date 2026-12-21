@@ -540,7 +540,7 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		["Items2", "stone", ["Drop", "Throw"], ["Throw", "Drop"]],
 		["Items1", "food", ["Drop", "Throw", "Use"], ["Use", "Drop", "Throw"]],
 		["Equipment0", "sword", ["Drop", "Throw", "Unequip"], ["Drop", "Throw", "Unequip"]],
-		["Equipment1", "armor", ["Drop", "Throw", "Unequip"], ["Drop", "Throw", "Unequip"]]
+		["Equipment1", "armor", ["Drop", "Throw", "Unequip", "DetachSeal"], ["Drop", "Throw", "Unequip", "DetachSeal"]]
 	]:
 		for quick in [false, true]:
 			await _click_control(_find_button(page, sample[0]), MOUSE_BUTTON_RIGHT if quick else MOUSE_BUTTON_LEFT)

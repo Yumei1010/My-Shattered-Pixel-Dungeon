@@ -90,7 +90,7 @@ public partial class DungeonPage
         var inventorySnapshot = _latestSnapshot;
         var hero = inventorySnapshot?.Hero;
         var title = hero is not null
-            ? $"背包与装备（{hero.Backpack.Length}/{hero.BackpackCapacity}）"
+            ? $"背包与装备（{hero.UsedBackpackSlots}/{hero.BackpackCapacity}）"
             : "背包与装备";
         var modal = SpdChromeWindow.Create(title, SpdIconType.BackpackLarge, width: 650f, maxHeight: 490f);
 
@@ -115,60 +115,32 @@ public partial class DungeonPage
             hero.HungerStatus == HungerStatus.Starving ? new Color(1.0f, 0.42f, 0.42f, 1f) : SpdUiAtlas.TitleGold));
 
         modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("已装备（武器 / 护甲 / 神器 / 共享槽 / 戒指）", 14, SpdUiAtlas.MutedGrey));
-        if (hero.EquippedWeapon is { } wep)
+        void AddInventoryRow(ItemSnapshot item, string prefix = "")
         {
-            var underStr = hero.EffectiveStrength < wep.StrReq;
-            AddItemActionRow(
-                modal.Body,
-                wep.SpriteRect,
-                $"[武器] {wep.DisplayNameZh}",
-                underStr ? $"{wep.StatSummaryZh}（力量不足！）" : wep.StatSummaryZh,
-                underStr ? new Color(1.0f, 0.45f, 0.42f, 1f) : SpdUiAtlas.TitleGold,
-                "卸下",
-                !wep.Cursed && hero.Backpack.Length < hero.BackpackCapacity,
-                () =>
-                {
-                    modal.Close();
-                    DispatchHeroIntent(HeroIntent.UnequipWeapon());
-                },
-                secondaryText: wep.DefinitionId == ItemDefinitionId.MagesStaff ? "注魔" : null,
-                onSecondary: () => { modal.Close(); OpenStaffPicker(wep); },
-                tertiaryText: wep.IsWand && wep.CurCharges > 0 ? "施放" : null,
-                onTertiary: () => { modal.Close(); EnterWandAimingMode(wep); });
-        }
-        else
-        {
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("  [武器] 空（徒手）", 13, SpdUiAtlas.DimGrey));
+            void Choose(Action action)
+            {
+                if (modal.IsQueuedForDeletion()) return;
+                modal.Close();
+                if (ReferenceEquals(inventorySnapshot, _latestSnapshot)) action();
+            }
+
+            // 详情、右键和 I 共用一份可用动作，防止三个入口各自判断消耗条件。
+            var actions = ItemActions(hero, item).ToArray();
+            var primary = actions.FirstOrDefault(a => a.Primary) ??
+                actions.FirstOrDefault(a => a.Key is "Equip" or "Unequip");
+            var bind = item.QuickSlottable ? item.BoundQuickSlot >= 0 ? $"改槽{item.BoundQuickSlot + 1}" : "设快捷" : null;
+            AddItemActionRow(modal.Body, item.SpriteRect, prefix + item.DisplayNameZh, item.StatSummaryZh,
+                item.Cursed ? Colors.Salmon : SpdUiAtlas.BodyWhite,
+                primary?.Caption ?? "详情", primary?.Enabled ?? true,
+                () => Choose(primary?.Execute ?? (() => ShowItemActions(inventorySnapshot!, item))),
+                bind, () => Choose(() => OpenQuickSlotPickerForItem(item.ItemId, item.DisplayNameZh)),
+                primary == null ? null : "详情", () => Choose(() => ShowItemActions(inventorySnapshot!, item)));
         }
 
-        if (hero.EquippedArmor is { } arm)
-        {
-            var underStr = hero.EffectiveStrength < arm.StrReq;
-            AddItemActionRow(
-                modal.Body,
-                arm.SpriteRect,
-                $"[护甲] {arm.DisplayNameZh}",
-                underStr ? $"{arm.StatSummaryZh}（力量不足！）" : arm.StatSummaryZh,
-                underStr ? new Color(1.0f, 0.45f, 0.42f, 1f) : SpdUiAtlas.TitleGold,
-                "卸下",
-                !arm.Cursed && hero.Backpack.Length < hero.BackpackCapacity,
-                () =>
-                {
-                    modal.Close();
-                    DispatchHeroIntent(HeroIntent.UnequipArmor());
-                });
-        }
-        else
-        {
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("  [护甲] 空（无护甲）", 13, SpdUiAtlas.DimGrey));
-        }
-
-        AddArtifactRow(modal, hero, hero.EquippedArtifact1, "神器");
-        if (hero.EquippedRing2 != null)
-            AddEquippedRingRow(modal, hero, hero.EquippedRing2, slotIndex: 1);
-        else
-            AddArtifactRow(modal, hero, hero.EquippedArtifact2, "共享槽");
-        AddEquippedRingRow(modal, hero, hero.EquippedRing1, slotIndex: 0);
+        string[] labels = ["武器", "护甲", "神器", "共享槽", "戒指"];
+        foreach (var (index, item) in EquipmentSlots(hero).Index())
+            if (item != null) AddInventoryRow(item, $"[{labels[index]}] ");
+            else modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel($"  [{labels[index]}] 空", 13, SpdUiAtlas.DimGrey));
 
         // 2. 水袋独立槽
         AddItemActionRow(
@@ -178,7 +150,7 @@ public partial class DungeonPage
             "消耗露珠按 5% 最大生命比例回复生命",
             SpdUiAtlas.BodyWhite,
             "饮用",
-            hero.DewCharges > 0 && hero.Hp < hero.MaxHp,
+            hero.DewCharges > 0,
             () =>
             {
                 modal.Close();
@@ -191,158 +163,9 @@ public partial class DungeonPage
                 OpenQuickSlotPickerForItem(HeroIntent.WaterskinQuickSlotItemId, "水袋");
             });
 
-        // 3. 20 格真实背包物品列表
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel($"背包物品（{hero.Backpack.Length}/{hero.BackpackCapacity}）", 14, SpdUiAtlas.MutedGrey));
-        if (hero.Backpack.Length == 0)
-        {
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("  背包目前为空。", 13, SpdUiAtlas.DimGrey));
-        }
-        else
-        {
-            foreach (var item in hero.Backpack)
-            {
-                if (item.Category == ItemCategory.Artifact)
-                {
-                    AddArtifactRow(modal, hero, item, "背包");
-                    continue;
-                }
-                if (item.Category is ItemCategory.Quest or ItemCategory.Crown or ItemCategory.Remains || HasQuestChoices(item.ItemId))
-                {
-                    var actions = ItemActions(hero, item).OrderByDescending(a => a.Primary).ToArray();
-                    AddItemActionRow(modal.Body, item.SpriteRect, item.DisplayNameZh, item.StatSummaryZh,
-                        SpdUiAtlas.BodyWhite, actions.FirstOrDefault()?.Caption ?? "携带中", actions.Length > 0,
-                        () => { modal.Close(); if (ReferenceEquals(inventorySnapshot, _latestSnapshot)) ShowItemActions(inventorySnapshot!, item); });
-                    continue;
-                }
-                var captured = item;
-                var primaryText = RunestoneRules.Inventory(captured.DefinitionId) ? "使用" : captured.CanShoot ? "射击" : captured.Equippable
-                    ? "装备"
-                    : (captured.IsWand
-                        ? "施放"
-                        : (captured.DefaultThrowAction
-                            ? "投掷"
-                            : (captured.Category == ItemCategory.Food
-                                ? "食用"
-                                : (captured.Category == ItemCategory.Scroll ? "阅读" : "饮用"))));
-
-                primaryText = captured.DefinitionId switch
-                {
-                    ItemDefinitionId.Ankh => "祝福",
-                    ItemDefinitionId.BlessedAnkh => "投掷",
-                    ItemDefinitionId.Stylus => "刻印",
-                    ItemDefinitionId.Torch => "点燃",
-                    ItemDefinitionId.RosePetal or ItemDefinitionId.HourglassSandBag => "投掷",
-                    _ when captured.Category == ItemCategory.Bomb => "点燃投掷",
-                    _ => primaryText
-                };
-                var nameColor = captured.Cursed
-                    ? new Color(1.0f, 0.42f, 0.42f, 1f)
-                    : (captured.Level > 0 ? new Color(0.56f, 0.96f, 0.62f, 1f) : SpdUiAtlas.BodyWhite);
-
-                var slotTag = captured.BoundQuickSlot >= 0 ? $" [槽{captured.BoundQuickSlot + 1}]" : string.Empty;
-                var extraBtnText = captured.Category switch
-                {
-                    ItemCategory.Bomb => "扔出",
-                    ItemCategory.Utility when captured.DefinitionId == ItemDefinitionId.Honeypot => "打碎",
-                    ItemCategory.Utility when captured.DefinitionId == ItemDefinitionId.Ankh => "扔出",
-                    ItemCategory.Runestone when !captured.DefaultThrowAction => "投掷",
-                    ItemCategory.Seed => "种植",
-                    ItemCategory.Potion => captured.DefaultThrowAction ? "饮用" : "投掷",
-                    _ when captured.CanShoot => "扔出",
-                    _ when captured.DefinitionId == ItemDefinitionId.MagesStaff => "注魔",
-                    _ => null
-                };
-                Action? extraAction = extraBtnText != null
-                    ? () =>
-                    {
-                        modal.Close();
-                        if (captured.DefinitionId == ItemDefinitionId.MagesStaff)
-                            OpenStaffPicker(captured);
-                        else if (captured.DefaultThrowAction && captured.Category != ItemCategory.Bomb)
-                            UseOrChoose(captured);
-                        else
-                            EnterThrowAimingMode(captured);
-                    }
-                    : null;
-
-                var bindText = captured.QuickSlottable ? (captured.BoundQuickSlot >= 0 ? $"改槽{captured.BoundQuickSlot + 1}" : "设快捷") : null;
-                Action? bindAction = captured.QuickSlottable
-                    ? () =>
-                    {
-                        modal.Close();
-                        OpenQuickSlotPickerForItem(captured.ItemId, captured.DisplayNameZh);
-                    }
-                    : null;
-
-                AddItemActionRow(
-                    modal.Body,
-                    captured.SpriteRect,
-                    $"{captured.DisplayNameZh}{slotTag}",
-                    captured.StatSummaryZh,
-                    nameColor,
-                    primaryText,
-                    enabled: captured.DefinitionId != ItemDefinitionId.Ankh || hero.DewCharges == hero.MaxDewCharges,
-                    onPrimary: () =>
-                    {
-                        modal.Close();
-                        if (captured.Equippable)
-                            DispatchHeroIntent(HeroIntent.Equip(captured.ItemId));
-                        else if (captured.CanShoot)
-                            EnterBowAimingMode(captured);
-                        else if (captured.IsWand)
-                            EnterWandAimingMode(captured);
-                        else if (captured.Category == ItemCategory.Bomb)
-                            EnterAimingMode(captured, HeroIntentKind.LightThrow);
-                        else if (captured.DefinitionId == ItemDefinitionId.Stylus)
-                            OpenStylus(captured);
-                        else if (captured.DefinitionId is ItemDefinitionId.BlessedAnkh or ItemDefinitionId.RosePetal or ItemDefinitionId.HourglassSandBag)
-                            EnterThrowAimingMode(captured);
-                        else if (captured.DefaultThrowAction)
-                            EnterThrowAimingMode(captured);
-                        else if (RunestoneRules.Inventory(captured.DefinitionId))
-                            OpenStonePicker(captured);
-                        else if (captured.RequiresTargetToUse)
-                            OpenScrollTargetPicker(captured);
-                        else
-                            UseOrChoose(captured);
-                    },
-                    secondaryText: bindText,
-                    onSecondary: bindAction,
-                    tertiaryText: extraBtnText,
-                    onTertiary: extraAction,
-                    dropAction: () =>
-                    {
-                        modal.Close();
-                        DispatchHeroIntent(HeroIntent.Drop(captured.ItemId, 1));
-                    });
-            }
-        }
-
+        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel($"背包物品（{hero.UsedBackpackSlots}/{hero.BackpackCapacity}）", 14, SpdUiAtlas.MutedGrey));
+        foreach (var item in hero.Backpack) AddInventoryRow(item);
         AddChild(modal);
-    }
-
-    private void AddEquippedRingRow(SpdChromeWindow modal, HeroSnapshot hero, ItemSnapshot? ring, int slotIndex)
-    {
-        if (ring is null)
-        {
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel($"  [戒指 {slotIndex + 1}] 空", 13, SpdUiAtlas.DimGrey));
-            return;
-        }
-
-        var color = ring.Cursed ? new Color(1.0f, 0.42f, 0.42f, 1f) : new Color(0.68f, 0.90f, 1.0f, 1f);
-        AddItemActionRow(
-            modal.Body,
-            ring.SpriteRect,
-            $"[戒指 {slotIndex + 1}] {ring.DisplayNameZh}",
-            ring.StatSummaryZh,
-            color,
-            "摘下",
-            !ring.Cursed && hero.Backpack.Length < hero.BackpackCapacity,
-            () =>
-            {
-                modal.Close();
-                DispatchHeroIntent(HeroIntent.UnequipRing(slotIndex));
-            });
     }
 
     private void OpenScrollTargetPicker(ItemSnapshot scroll) =>
