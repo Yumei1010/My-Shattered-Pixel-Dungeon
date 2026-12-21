@@ -36,17 +36,21 @@ public sealed class DungeonFloatingText(int cell, float bottom, int defaultZoom,
             return new(cue.TargetCell, bottom, defaultZoom, translate(key), 0xffff00ff);
         }
 
+        if (cue.Kind is DungeonFeedbackKind.HeroHealed or DungeonFeedbackKind.MobHealed or DungeonFeedbackKind.ExperienceGained)
+            return new(cue.TargetCell, bottom, defaultZoom, cue.Amount.ToString(CultureInfo.InvariantCulture),
+                0x00ff00ff, cue.Kind == DungeonFeedbackKind.ExperienceGained ? "experience" : "healing");
+
         // 未投影具体伤害来源的持续效果不从中文标签猜图标。
         string? icon = cue switch
         {
             { HeroDamage.IsHunger: true } => "hunger",
-            { DamageBuff: BuffKind.Bleeding } => "bleeding",
-            { DamageBuff: BuffKind.Burning } => "burning",
-            { DamageBuff: BuffKind.Ooze } => "ooze",
-            { DamageBuff: BuffKind.Poison } => "poison",
-            { DamageBuff: BuffKind.Corrosion } => "corrosion",
-            { DamageBuff: BuffKind.Corruption } => "corruption",
-            { DamageBuff: BuffKind.Chill or BuffKind.Frost } => "frost",
+            { EffectBuff: BuffKind.Bleeding } => "bleeding",
+            { EffectBuff: BuffKind.Burning } => "burning",
+            { EffectBuff: BuffKind.Ooze } => "ooze",
+            { EffectBuff: BuffKind.Poison } => "poison",
+            { EffectBuff: BuffKind.Corrosion } => "corrosion",
+            { EffectBuff: BuffKind.Corruption } => "corruption",
+            { EffectBuff: BuffKind.Chill or BuffKind.Frost } => "frost",
             { DamageSource: DungeonDamageSource.Deferred } => "deferred",
             { DamageSource: DungeonDamageSource.ToxicGas } => "toxic",
             { DamageSource: DungeonDamageSource.Electricity } => "shocking",

@@ -8,6 +8,16 @@ namespace MyShatteredPixelDungeon.Tests.presentation;
 public sealed class DungeonFloatingTextTests
 {
     [Theory]
+    [InlineData(DungeonFeedbackKind.HeroHealed, "healing")]
+    [InlineData(DungeonFeedbackKind.MobHealed, "healing")]
+    [InlineData(DungeonFeedbackKind.ExperienceGained, "experience")]
+    public void PositiveAmountsUseIconsWithoutPlusSigns(DungeonFeedbackKind kind, string icon)
+    {
+        var popup = DungeonFloatingText.Combat(new(kind, 1, 2, 4), 32, 2, null, MobVariant.None, key => key);
+        Assert.Equal(("4", 0x00ff00ffu, icon), (popup.Text, popup.Rgba, popup.Icon));
+    }
+
+    [Theory]
     [InlineData(DungeonFeedbackKind.HeroAttackHit, "phys_dmg")]
     [InlineData(DungeonFeedbackKind.HeroSurpriseHit, "hit_supr")]
     [InlineData(DungeonFeedbackKind.MobAttackHit, "phys_dmg")]
@@ -27,8 +37,8 @@ public sealed class DungeonFloatingTextTests
         var cue = new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, 1, 2, 3, "中毒");
         string? Icon(DungeonFeedbackEvent e) => DungeonFloatingText.Combat(e, 32, 2, null, MobVariant.None, key => key).Icon;
         Assert.Null(Icon(cue));
-        Assert.Equal("ooze", Icon(cue with { DamageBuff = BuffKind.Ooze }));
-        Assert.Equal("burning", Icon(cue with { DamageBuff = BuffKind.Burning }));
+        Assert.Equal("ooze", Icon(cue with { EffectBuff = BuffKind.Ooze }));
+        Assert.Equal("burning", Icon(cue with { EffectBuff = BuffKind.Burning }));
         Assert.Equal("magic_dmg", Icon(cue with { DamageSource = DungeonDamageSource.Lightning }));
         Assert.Equal("toxic", Icon(cue with { DamageSource = DungeonDamageSource.ToxicGas }));
         Assert.Equal("phys_dmg_no_block", Icon(cue with { DamageSource = DungeonDamageSource.Fall }));

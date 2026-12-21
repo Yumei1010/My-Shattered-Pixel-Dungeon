@@ -1261,6 +1261,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         if (hero.Level <= mob.MaxExpLevel && mob.ExpReward > 0)
         {
+            feedback.Add(new(DungeonFeedbackKind.ExperienceGained, mob.Cell, hero.Cell, mob.ExpReward));
             EarnExperience(runId, dungeon, hero, mob.ExpReward, feedback);
         }
 
@@ -2182,7 +2183,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (effectiveBuffDmg > 0)
                 {
                     effectiveBuffDmg = ApplyHeroDamage(hero, effectiveBuffDmg, out var damageBeat);
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, effectiveBuffDmg, $"{buff.NameZh} -{effectiveBuffDmg}") { HeroDamage = damageBeat, DamageBuff = buff.Kind });
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, effectiveBuffDmg, $"{buff.NameZh} -{effectiveBuffDmg}") { HeroDamage = damageBeat, EffectBuff = buff.Kind });
                     if (!hero.IsAlive)
                     {
                         var cause = $"你在下水道第 {dungeon.CurrentDepth} 层因{buff.NameZh}而倒下。";
@@ -2291,7 +2292,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         damagingTicks++;
                         int applied = DamageMob(runId, dungeon, floor, mob, bRes.Damage, feedback, source: buff.Kind);
                         if (floor.Visibility.IsVisible(mob.Cell))
-                            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, mob.Cell, mob.Cell, applied, $"{buff.NameZh} -{applied}") { DamageBuff = buff.Kind });
+                            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, mob.Cell, mob.Cell, applied, $"{buff.NameZh} -{applied}") { EffectBuff = buff.Kind });
                         if (!mob.IsAlive)
                         {
                             HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
@@ -2788,7 +2789,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             BuffRules.ApplyOoze(hero.Buffs);
             dungeon.AppendLog(runId, "_粘咕将苛性淤泥溅到了你身上！_ 快踩入积水中洗净！");
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, mob.Cell, hero.Cell, 0, "淤泥!"));
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, mob.Cell, hero.Cell, 0, "淤泥!")
+                { EffectBuff = BuffKind.Ooze });
         }
 
         var tenacityMult = WandAndRingRules.ComputeTenacityDamageMultiplier(hero.Belongings, hero.Hp, hero.MaxHp);

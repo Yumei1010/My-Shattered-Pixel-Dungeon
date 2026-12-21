@@ -1,6 +1,7 @@
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.actor;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
@@ -67,7 +68,8 @@ public sealed partial class SpdDungeonCanvas : Control
     private Texture2D _surpriseIcon = null!;
     private Texture2D _alertIcon = null!;
     private readonly Dictionary<ActorId, float> _alerts = [];
-    private sealed record Impact(int Cell, ActorId? Victim, bool Surprise, int Count, float Direction, Color Blood)
+    private sealed record Impact(int Cell, ActorId? Victim, bool Surprise, int Count, float Direction, Color Blood,
+        float Cone = MathF.PI / 2)
     {
         public float Elapsed;
     }
@@ -90,7 +92,7 @@ public sealed partial class SpdDungeonCanvas : Control
             {
                 float life = .5f + (i * .31f + .19f) % .5f;
                 if (t >= life) continue;
-                var angle = hit.Direction + ((i + .5f) / hit.Count - .5f) * MathF.PI / 2;
+                var angle = hit.Direction + ((i + .5f) / hit.Count - .5f) * hit.Cone;
                 var velocity = Vector2.FromAngle(angle) * (40 + (i * 23 + 12) % 40);
                 var offset = (velocity * t + Vector2.Down * (50 * t * t)) * _tileZoom;
                 var size = Vector2.One * (4 * (1 - t / life) * _tileZoom);
@@ -254,10 +256,9 @@ public sealed partial class SpdDungeonCanvas : Control
                 SpawnCombatPopup(snapshot, fb, before);
                 break;
             case DungeonFeedbackKind.HeroHealed:
-                SpawnPopup(snapshot.Size, fb.TargetCell, $"+{fb.Amount}", new Color(0.36f, 0.95f, 0.46f, 1f));
-                break;
             case DungeonFeedbackKind.MobHealed:
-                SpawnPopup(snapshot.Size, fb.TargetCell, $"+{fb.Amount}", new Color(0.32f, 0.92f, 0.58f, 1f));
+            case DungeonFeedbackKind.ExperienceGained:
+                SpawnCombatPopup(snapshot, fb, before);
                 break;
             case DungeonFeedbackKind.LevelUp:
                 SpawnPopup(snapshot.Size, fb.TargetCell, $"LV.{fb.Amount}!", SpdUiAtlas.TitleGold);
@@ -306,6 +307,13 @@ public sealed partial class SpdDungeonCanvas : Control
                         ToWorld = CellToCenter(snapshot.Size, fb.TargetCell) + Vector2.Up * 6,
                         DefinitionId = string.IsNullOrEmpty(fb.Label) ? ItemDefinitionId.ThrowingStone : fb.Label
                     });
+                }
+                break;
+            case DungeonFeedbackKind.BuffApplied when fb.EffectBuff == BuffKind.Ooze:
+                if (snapshot.Size.ContainsCell(fb.TargetCell) && snapshot.Visible[fb.TargetCell])
+                {
+                    SpawnPopup(snapshot.Size, fb.TargetCell, MenuWidgets.T("actors.buffs.ooze.name"), Color.FromHtml("ff8800"));
+                    _impacts.Add(new Impact(fb.TargetCell, null, false, 5, -MathF.PI / 2, Colors.Black, MathF.PI));
                 }
                 break;
             case DungeonFeedbackKind.BuffApplied:

@@ -51,7 +51,8 @@ public enum DungeonFeedbackKind
     QuickSlotChanged = 32,
     BossLocked = 33,
     BossEnraged = 34,
-    SearchPulse = 35
+    SearchPulse = 35,
+    ExperienceGained = 36
 }
 
 public readonly record struct HeroVitals(int Hp, int MaxHp, long Shield)
@@ -90,7 +91,7 @@ public readonly record struct DungeonFeedbackEvent(
     public DungeonDamageSource DamageSource { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public BuffKind? DamageBuff { get; init; }
+    public BuffKind? EffectBuff { get; init; }
 
     [JsonIgnore]
     public int DisplayAmount => Amount + (HeroDamage?.Absorbed ?? 0);

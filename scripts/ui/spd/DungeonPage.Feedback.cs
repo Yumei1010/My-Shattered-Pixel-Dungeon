@@ -126,6 +126,11 @@ public partial class DungeonPage
         for (var i = 0; i < feedback.Length; i++)
         {
             var cue = feedback[i];
+            // attackProc 的附加效果先于扣血结算，但与命中共享同一次攻击前摇。
+            var contact = cue.Kind == BuffApplied && cue.EffectBuff != null && i + 1 < feedback.Length &&
+                feedback[i + 1] is { Kind: MobAttackHit } hit &&
+                hit.SourceCell == cue.SourceCell && hit.TargetCell == cue.TargetCell;
+            if (contact) cue = feedback[++i];
             if (cue.Kind is ProjectileThrown or WandZapped)
             {
                 magic = cue.Kind == WandZapped;
@@ -160,6 +165,7 @@ public partial class DungeonPage
             var action = cue.Kind is MobDied or HeroDied
                 ? _dungeonCanvas.StartActorFeedback(cue, before, after) : 0;
             var grass = cue.Kind == HeroMoved && feedback.Any(f => f.Kind == GrassTrampled && f.TargetCell == cue.TargetCell);
+            if (contact) PlayCue(after, feedback[i - 1], i - 1, null, before: before);
             PlayCue(after, cue, i, heroAttack ? missile : null, silent: grass, before: before);
             if (cue.HeroDamage is { } damage)
             {
