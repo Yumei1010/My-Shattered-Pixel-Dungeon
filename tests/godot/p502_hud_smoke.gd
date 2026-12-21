@@ -7,13 +7,18 @@ func _run() -> void:
 	if not FileAccess.file_exists(FOLDER + "/slot_1.json"):
 		_fail("Prepare the test slot with p502_room.py first.")
 		return
+	var auto_stack := "--auto-stack" in OS.get_cmdline_user_args()
+	var stacked := "--stack" in OS.get_cmdline_user_args()
+	var keypad := "--keypad" in OS.get_cmdline_user_args()
+	var selection := "--selection" in OS.get_cmdline_user_args()
 	var wounded := "--wounded" in OS.get_cmdline_user_args()
 	var slot_dir := ProjectSettings.globalize_path(FOLDER)
-	if wounded:
-		slot_dir = slot_dir.path_join("wounded")
+	if wounded or stacked or auto_stack:
+		var variant := "wounded" if wounded else ("auto" if auto_stack else "stack")
+		slot_dir = slot_dir.path_join(variant)
 		DirAccess.make_dir_recursive_absolute(slot_dir)
-		if DirAccess.copy_absolute(ProjectSettings.globalize_path(FOLDER + "/wounded.json"), slot_dir.path_join("slot_1.json")) != OK:
-			_fail("Could not prepare the wounded test slot")
+		if DirAccess.copy_absolute(ProjectSettings.globalize_path(FOLDER + "/" + variant + ".json"), slot_dir.path_join("slot_1.json")) != OK:
+			_fail("Could not prepare the test slot")
 			return
 	OS.set_environment("SPD_SAVE_DIR", slot_dir)
 	change_scene_to_file(TITLE_SCENE_PATH)
@@ -45,9 +50,40 @@ func _run() -> void:
 	if wounded:
 		await _check_interrupt(page, wait)
 		return
+	if selection:
+		await _click_control(search)
+		await _sewer_key(KEY_KP_6)
+		if page.get("IsExamining") or not await _check_state(page, 0, 1037):
+			_fail("Direction key should only cancel examination")
+			return
+		await _click_control(_find_button(page, "QuickSlotButton_1"))
+		if not page.get("IsAimingMode"):
+			_fail("Expected the throwing stone to start aiming")
+			return
+		await _sewer_key(KEY_KP_4)
+		if page.get("IsAimingMode") or not await _check_state(page, 0, 1037):
+			_fail("Direction key should only cancel aiming")
+			return
+		await _sewer_key(KEY_KP_4)
+		if not await _check_state(page, 1, 1036): return
+		print("P5-02 SELECTION PASS")
+		quit(0)
+		return
 	# No enemies. Two walking turns and one distinct collection.
 	await _tap(Vector2(544, 306))
 	if not await _check_state(page, 3, 1039): return
+	if auto_stack:
+		if badge.text != "2" or danger.visible or not loot.visible:
+			_fail("Automatic pickup should leave the lower potion")
+			return
+		await _tap(Vector2(937, 360))
+		if not await _check_state(page, 4, 1039): return
+		if loot.visible:
+			_fail("Explicit pickup should clear the remaining potion")
+			return
+		print("P5-02 AUTO STACK PASS")
+		quit(0)
+		return
 	if badge.text != "2" or danger.visible or loot.visible:
 		_fail("Expected two rations without danger or loot tags. Badge " + badge.text)
 		return
@@ -56,13 +92,38 @@ func _run() -> void:
 	if not danger.visible or loot.visible or badge.text != "2":
 		_fail("Walk did not stop on discovering the rat")
 		return
-	await _tap(Vector2(576, 306))
+	if keypad:
+		for i in 3:
+			await _sewer_key(KEY_KP_6)
+			if not await _check_state(page, 7 + i, 1043 + i): return
+	else:
+		await _tap(Vector2(576, 306))
 	if not await _check_state(page, 9, 1045): return
 	if not loot.visible or badge.text != "2" or not loot.get_global_rect().has_point(Vector2(937, 360)):
 		_fail("Visible enemy must leave the ration for explicit pickup " + str(loot.get_global_rect()))
 		return
 	await _tap(Vector2(937, 360))
 	if not await _check_state(page, 10, 1045): return
+	if stacked:
+		if not loot.visible or badge.text != "3":
+			_fail("Expected the lower potion to remain after picking up the ration")
+			return
+		var food := (badge.get_node("../Glyph").texture as AtlasTexture).region
+		var potion := (loot.get_node("Glyph").texture as AtlasTexture).region
+		await _sewer_key(KEY_ENTER)
+		if not await _check_state(page, 11, 1045): return
+		# The inventory is sorted again after picking up the potion.
+		var contents := {}
+		for slot in badge.get_parent().get_parent().get_children():
+			var icon := slot.get_node("Glyph").texture as AtlasTexture
+			if icon: contents[icon.region] = slot.get_node("Badge").text
+		print("P502 stack loot=", loot.visible, " food=", contents.get(food), " potion=", contents.has(potion))
+		if loot.visible or contents.get(food) != "3" or not contents.has(potion):
+			_fail("The second pickup should clear the tag and preserve both inventory entries")
+			return
+		print("P5-02 STACK PASS")
+		quit(0)
+		return
 	if loot.visible or badge.text != "3":
 		_fail("The blue loot tag failed to collect exactly once")
 		return

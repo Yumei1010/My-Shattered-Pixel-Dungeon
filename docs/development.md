@@ -154,13 +154,15 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 
 ## P5-02 地牢输入回归
 
-[交付证据及坐标](execution/submissions/P5-02.md)。在仓库根目录使用本文开头的 Godot 变量。先从标题创建种子 20260401 的战士局，画布测试留下第 0 回合的隔离档。紧接着运行造样脚本，其他桌面测试会复用并清理 smoke-saves。脚本只写 artifacts/p5/P5-02-A-01/test-saves。
+[交付证据及坐标](execution/submissions/P5-02.md) · [R1 反例与复验](acceptance/reports/P5-02.md)。在仓库根目录使用本文开头的 Godot 变量。先从标题创建种子 20260401 的战士局，画布测试留下第 0 回合的隔离档。紧接着运行造样脚本，其他桌面测试会复用并清理 smoke-saves。脚本只写 artifacts/p5/P5-02-A-01/test-saves。
 
 ```powershell
 & $godot --headless --path . --resolution 960x600 --script res://tests/godot/p502_canvas_smoke.gd
 python tests/godot/p502_room.py
 & $godot --headless --path . --resolution 960x600 --script res://tests/godot/p502_hud_smoke.gd
-& $godot --headless --path . --resolution 960x600 --script res://tests/godot/p502_hud_smoke.gd -- --wounded
+foreach ($variant in '--wounded','--selection','--keypad','--stack','--auto-stack') {
+    & $godot --headless --path . --resolution 960x600 --script res://tests/godot/p502_hud_smoke.gd -- $variant
+}
 foreach ($test in 'desktop_ui_smoke','dungeon_view_session_smoke','asset_preview_smoke') {
     & $godot --headless --path . --resolution 960x600 --script "res://tests/godot/$test.gd"
 }
@@ -169,7 +171,9 @@ foreach ($route in '--sewer-goo','--sewer-death') {
 }
 ```
 
-实机复查时，复制 test-saves 下的 slot_1.json 和 desktop.json 到单独的空目录。仅为测试进程设置 SPD_SAVE_DIR 到该目录，以 `--path . --resolution 960x600 --rendering-method gl_compatibility --audio-driver Dummy --verbose` 启动。进入地牢、首槽、继续。点第一份口粮，再点远处口粮，看到睡鼠停步后重新点口粮。站上去时数量为 2，蓝色按钮拾取后为 3。放大镜单击后选格查看，再按或长按搜索。时钟短按等待，长按休息，Esc 中断。快捷槽右键或长按改绑。
+--selection 验查看与投石瞄准时方向键只取消选格，第二次才入门。--keypad 验遇敌后走到口粮上。--stack 和 --auto-stack 分别把治疗药剂置于第二份和第一份口粮下方，检查手动与自动拾取都只取顶层。造样仅使用画布测试的原始档，重复加工会被拒绝。
+
+实机复查时，复制 test-saves 下的 slot_1.json 和 desktop.json 到单独的空目录。R1 双件堆对照改用 stack.json，在副本目录命名为 slot_1.json。仅为测试进程设置 SPD_SAVE_DIR 到该目录，以 `--path . --resolution 960x600 --rendering-method gl_compatibility --audio-driver Dummy --verbose` 启动。进入地牢、首槽、继续。点第一份口粮，再点远处口粮，看到睡鼠停步后重新点口粮。站上去时数量为 2，蓝色按钮拾取后为 3。放大镜单击后选格查看，再按或长按搜索。时钟短按等待，长按休息，Esc 中断。快捷槽右键或长按改绑。
 
 ## 设置窗口
 
