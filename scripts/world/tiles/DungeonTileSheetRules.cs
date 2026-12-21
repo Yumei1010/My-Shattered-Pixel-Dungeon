@@ -3,6 +3,7 @@
  *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTileSheet.java
  *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTerrainTilemap.java
  *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonWallsTilemap.java
+ *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/tiles/GridTileMap.java
  *
  * Pixel Dungeon Copyright (C) 2012-2015 Oleg Dolya
  * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
@@ -166,6 +167,19 @@ public static class DungeonTileSheetRules
 
     public static bool IsDoorTile(TerrainType? tile) => tile is
         TerrainType.Door or TerrainType.OpenDoor or TerrainType.LockedDoor or TerrainType.HeroLockedDoor or TerrainType.CrystalDoor;
+
+    public static int ResolveGridTile(int width, ReadOnlySpan<TerrainType> terrain, int cell, int level)
+    {
+        // 桌面滑块 0..3 对应原版 -1（关闭）..2。
+        if (level <= 0 || (cell % width & 1) != (cell / width & 1)) return NullTile;
+        var tile = terrain[cell];
+        int direct = GetDirectVisual(tile);
+        if (tile is TerrainType.Water or TerrainType.HighGrass or TerrainType.FurrowedGrass ||
+            direct >= 0 && direct < Chasm) return level - 1;
+        if (!IsDoorTile(tile)) return NullTile;
+        int row = cell >= width && IsWallStitchable(terrain[cell - width]) ? 3 : tile == TerrainType.OpenDoor ? 2 : 1;
+        return row * 4 + level - 1;
+    }
 
     public static bool IsWaterStitchable(TerrainType? tile, int depth = 1)
     {

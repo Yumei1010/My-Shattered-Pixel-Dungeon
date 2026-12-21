@@ -12,15 +12,22 @@ public sealed partial class SpdDungeonCanvas
     private readonly Dictionary<string, PackedScene> _fieldScenes = [];
     private Node2D _fieldLayer = null!;
     private Sprite2D _fog = null!;
+    private DungeonFog _fogLayout = null!;
     private bool _brightFog;
+    private Texture2D _occlusionTexture = null!;
+    private Texture2D _gridTexture = null!;
+    private int[] _occlusion = [];
     private Texture2D _blockTexture = null!;
     private readonly List<(int Cell, int Tile)> _blockers = [];
 
     private void CreateEnvironmentLayers()
     {
         _blockTexture = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "wall_blocking.png");
+        _occlusionTexture = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "occlusion_shadows.png");
+        _gridTexture = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "visual_grid.png");
         _fieldLayer = new Node2D { Name = "EnvironmentFields" };
-        _fog = new Sprite2D { Name = "FogOfWar", Centered = false, TextureFilter = TextureFilterEnum.Linear };
+        _fog = new Sprite2D { Name = "FogOfWar", Centered = false, TextureFilter = TextureFilterEnum.Linear,
+            TextureRepeat = TextureRepeatEnum.Disabled };
         AddChild(_fieldLayer);
         AddChild(_fog);
     }
@@ -30,7 +37,7 @@ public sealed partial class SpdDungeonCanvas
         _brightFog = MenuDisplay.Brightness > 0;
         int width = 2 * snap.Size.Width, height = 2 * snap.Size.Height;
         using var image = Image.CreateFromData(width, height, false, Image.Format.Rgba8,
-            DungeonFog.Rasterize(snap, _brightFog));
+            _fogLayout.Rasterize(_brightFog));
         if (_fog.Texture is ImageTexture old && old.GetWidth() == width && old.GetHeight() == height)
             old.Update(image);
         else
@@ -47,11 +54,14 @@ public sealed partial class SpdDungeonCanvas
 
     private void UpdateEnvironment(DungeonViewSnapshot snap, bool floorChanged)
     {
+        _fogLayout = new DungeonFog(snap);
         RefreshFog(snap);
+        if (_occlusion.Length != snap.Size.Length) _occlusion = new int[snap.Size.Length];
         _blockers.Clear();
         for (int cell = 0; cell < snap.Size.Length; cell++)
         {
-            int tile = DungeonFog.WallBlock(snap, cell);
+            _occlusion[cell] = _fogLayout.Occlusion(cell);
+            int tile = _fogLayout.WallBlock(cell);
             if (tile >= 0) _blockers.Add((cell, tile));
         }
         // 只按投影增删，移动镜头和原地等待都不应重置同格粒子年龄。

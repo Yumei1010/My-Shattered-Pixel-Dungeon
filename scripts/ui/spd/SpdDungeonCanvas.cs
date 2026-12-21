@@ -140,6 +140,7 @@ public sealed partial class SpdDungeonCanvas : Control
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         TextureFilter = TextureFilterEnum.Nearest;
+        TextureRepeat = TextureRepeatEnum.Enabled;
         ClipContents = true;
         MouseFilter = MouseFilterEnum.Stop;
         MouseExited += ClearHover;
@@ -375,6 +376,9 @@ public sealed partial class SpdDungeonCanvas : Control
         QueueRedraw();
     }
 
+    private static Rect2 TileSource(int index, int columns) => new(
+        index % columns * TileBaseSize, index / columns * TileBaseSize, TileBaseSize, TileBaseSize);
+
     public override void _Draw()
     {
         var viewSize = Size;
@@ -396,41 +400,30 @@ public sealed partial class SpdDungeonCanvas : Control
         AlignEnvironment(origin);
         var terrainSpan = snap.Terrain.AsSpan();
         var varianceSpan = snap.TileVariance.AsSpan();
-        var waterScroll = (_animClock * 5.0f) % 16f;
+        // GameScene 的水面是一整张循环底图，桥边和炼金锅的透明像素也能透出水面。
+        var waterScroll = -(_animClock * 5f % _waterTexture.GetHeight());
+        var mapSize = new Vector2(mapW, mapH);
+        DrawTextureRectRegion(_waterTexture, new Rect2(origin, mapSize * tilePx),
+            new Rect2(new Vector2(0, waterScroll), mapSize * TileBaseSize), clipUV: false);
 
-        // 1. 下层地形与动态积水
+        // 线性雾层在格界两侧各混合 1/4 格。静态地形和墙檐按视口绘制，不能在未知格边界硬裁切。
         for (var y = minY; y <= maxY; y++)
         {
             for (var x = minX; x <= maxX; x++)
             {
                 var pos = y * mapW + x;
-                var isVisible = snap.Visible[pos];
-                var isVisited = snap.Visited[pos];
-                if (!isVisible && !isVisited)
-                    continue;
-
                 var dst = new Rect2(origin.X + x * tilePx, origin.Y + y * tilePx, tilePx, tilePx);
-
-                if (terrainSpan[pos] is TerrainType.Water or TerrainType.CustomDecoWater)
-                {
-                    var u = ((x * 8 + waterScroll) % 16f);
-                    var v = ((y * 8 + waterScroll * 0.7f) % 16f);
-                    DrawTextureRectRegion(_waterTexture, dst, new Rect2(u, v, 16f, 16f));
-                }
 
                 var tileIdx = DungeonTileSheetRules.ResolveTerrainTile(snap.Size, terrainSpan, varianceSpan, pos, snap.Depth);
                 if (tileIdx != DungeonTileSheetRules.NullTile && tileIdx != DungeonTileSheetRules.Water)
                 {
-                    var (col, row) = DungeonTileSheetRules.IndexToAtlasCoords(tileIdx);
-                    var src = new Rect2(col * TileBaseSize, row * TileBaseSize, TileBaseSize, TileBaseSize);
-                    DrawTextureRectRegion(_sewerTiles, dst, src);
+                    DrawTextureRectRegion(_sewerTiles, dst, TileSource(tileIdx, DungeonTileSheetRules.SheetColumns));
                 }
 
-                // 轻微暗格线（仅可见区域，贴近原版桌面轻网格质感）
-                if (MenuDisplay.GridLevel > 0 && isVisible && (TerrainRules.GetBaseFlags(terrainSpan[pos]) & TerrainFlags.Passable) != 0)
-                {
-                    DrawRect(dst, new Color(0f, 0f, 0f, 0.03f * MenuDisplay.GridLevel), filled: false, width: 1f);
-                }
+                int grid = DungeonTileSheetRules.ResolveGridTile(mapW, terrainSpan, pos, MenuDisplay.GridLevel);
+                if (grid >= 0) DrawTextureRectRegion(_gridTexture, dst, TileSource(grid, 4));
+                int shadow = _occlusion[pos];
+                if (shadow > 0) DrawTextureRectRegion(_occlusionTexture, dst, TileSource(shadow, 8));
             }
         }
 
@@ -617,19 +610,12 @@ public sealed partial class SpdDungeonCanvas : Control
             for (var x = minX; x <= maxX; x++)
             {
                 var pos = y * mapW + x;
-                var isVisible = snap.Visible[pos];
-                var isVisited = snap.Visited[pos];
-                if (!isVisible && !isVisited)
-                    continue;
-
                 var overhangIdx = DungeonTileSheetRules.ResolveWallOverhangTile(snap.Size, terrainSpan, varianceSpan, pos);
                 if (overhangIdx == DungeonTileSheetRules.NullTile)
                     continue;
 
                 var dst = new Rect2(origin.X + x * tilePx, origin.Y + y * tilePx, tilePx, tilePx);
-                var (col, row) = DungeonTileSheetRules.IndexToAtlasCoords(overhangIdx);
-                var src = new Rect2(col * TileBaseSize, row * TileBaseSize, TileBaseSize, TileBaseSize);
-                DrawTextureRectRegion(_sewerTiles, dst, src);
+                DrawTextureRectRegion(_sewerTiles, dst, TileSource(overhangIdx, DungeonTileSheetRules.SheetColumns));
             }
         }
 
