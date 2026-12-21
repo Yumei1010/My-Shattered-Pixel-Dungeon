@@ -364,7 +364,11 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
         Assert.False(actors.TryGetEntry(rat.ActorId, out _));
         Assert.Equal(1, dungeon.Hero.Exp);
         Assert.Equal(new[] { DungeonFeedbackKind.HeroAttackMiss, DungeonFeedbackKind.BuffDamage,
-            DungeonFeedbackKind.MobDied }, latest!.Feedback.Select(e => e.Kind));
+            DungeonFeedbackKind.MobDied, DungeonFeedbackKind.ExperienceGained }, latest!.Feedback.Select(e => e.Kind));
+        Assert.Equal(BuffKind.Poison, latest.Feedback[1].EffectBuff);
+        Assert.Null(latest.Feedback[1].HeroDamage);
+        Assert.Equal(new DungeonFeedbackEvent(DungeonFeedbackKind.ExperienceGained, rat.Cell, dungeon.Hero.Cell, 1),
+            latest.Feedback[3]);
     }
 
     [Theory]
