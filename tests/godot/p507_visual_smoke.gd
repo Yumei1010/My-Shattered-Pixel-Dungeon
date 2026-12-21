@@ -3,7 +3,7 @@ extends "res://tests/godot/p502_hud_smoke.gd"
 
 func _run() -> void:
 	var variant := OS.get_cmdline_user_args()[0].trim_prefix("--")
-	var folder := ProjectSettings.globalize_path("res://artifacts/p5/P5-07-R2/" + variant)
+	var folder := ProjectSettings.globalize_path("res://artifacts/p5/P5-07-R2/" + ("burning" if variant == "examine" else variant))
 	var page := await _open_test_slot(folder)
 	if not page: return
 	var canvas := page.get_node("DungeonCanvas")
@@ -13,6 +13,9 @@ func _run() -> void:
 		_fail("Missing filtered fog")
 		return
 	await create_timer(1.3).timeout
+	if variant == "examine":
+		await _examine_after_focus(page, canvas)
+		return
 	if variant.begins_with("fog-"):
 		var bright := variant == "fog-bright"
 		var mask := fog.texture.get_image()
@@ -146,6 +149,63 @@ func _run() -> void:
 	current_scene.queue_free()
 	await _wait_frames(12)
 	print("P507 VISUAL PASS ", variant)
+	quit(0)
+
+
+func _examine_after_focus(page: Node, canvas: Node) -> void:
+	var search := _find_button(page, "SearchToolButton")
+	var turn: int = page.get("LiveTurnCount")
+	var hero: int = page.get("LiveHeroCell")
+	var target: Vector2 = canvas.CellCenter(1462)
+	for phase in ["button", "selected", "map", "resize"]:
+		var at := search.get_global_rect().get_center()
+		_move(at)
+		_button(at, true)
+		if phase == "button":
+			page.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+			page.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+			_button(at, false)
+			if page.get("IsExamining"):
+				_fail("Stale search button release entered examine mode")
+				return
+			continue
+		_button(at, false)
+		await _wait_frames(3)
+		if not page.get("IsExamining"):
+			_fail("Search click not accepted before " + phase)
+			return
+		if phase == "map":
+			_move(target)
+			_button(target, true)
+		if phase == "resize":
+			page.resized.emit()
+		else:
+			page.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+			page.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+		if phase == "map":
+			_button(target, false)
+			if page.find_child("CellInfo", true, false):
+				_fail("Stale map release selected a cell")
+				return
+		await _tap(target)
+		await _wait_frames(10)
+		var info := page.find_child("ItemDetail", true, false)
+		if not info or not info.get_node("Body/Description").get_parsed_text().contains("亮绿色致密火墙") or page.get("IsExamining"):
+			_fail("Expected fire inspection after " + phase)
+			return
+		if page.get("LiveTurnCount") != turn or page.get("LiveHeroCell") != hero or page.get("HasAutoWalkTarget") or page.get("HasPendingIntentRequest"):
+			_fail("Inspection sent a movement request")
+			return
+		await _sewer_key(KEY_ESCAPE)
+		await _wait_frames(12)
+	await _click_control(search)
+	await _sewer_key(KEY_ESCAPE)
+	if page.get("IsExamining") or page.get("LiveTurnCount") != turn:
+		_fail("Explicit cancel failed after focus changes")
+		return
+	current_scene.queue_free()
+	await _wait_frames(12)
+	print("P507 VISUAL PASS examine")
 	quit(0)
 
 

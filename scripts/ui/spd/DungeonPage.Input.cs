@@ -31,7 +31,7 @@ public partial class DungeonPage
         if (_uiBuilt && (long)what is (NotificationWMWindowFocusOut or NotificationApplicationFocusOut))
         {
             _entryKey = null;
-            InterruptInput();
+            CancelGestures();
         }
     }
 
@@ -89,11 +89,17 @@ public partial class DungeonPage
 
     private void InterruptInput()
     {
+        CancelGestures();
+        EndExamine();
+    }
+
+    // 失焦和重排只废弃尚未完成的手势。已确认的查看模式仍消费下一次选格。
+    private void CancelGestures()
+    {
         StopDirections();
         ClearResume();
         CancelPress();
         CancelAutoWalk();
-        EndExamine();
         _pressedProjection = null;
         if (IsInstanceValid(_dungeonCanvas)) _dungeonCanvas.CancelGesture();
     }

@@ -65,7 +65,7 @@ public partial class DungeonPage
         int zoom = Math.Min(MenuWidgets.Zoom(Size), Math.Max(1, (int)Math.Min(Size.X / 360, Size.Y / 200)));
         _dungeonCanvas.SetDefaultZoom(zoom);
         SpdTypography.SetTextZoom(zoom);
-        InterruptInput();
+        CancelGestures();
         foreach (var layer in new[] { _hud, _entry.GetNode<Control>("Overlay") })
         {
             layer.SetAnchorsPreset(LayoutPreset.TopLeft);
