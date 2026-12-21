@@ -8,7 +8,7 @@ import re
 ROOT = Path(__file__).resolve().parents[2] / "artifacts/p5/P5-07"
 STEP, WALK, USE = "StepOrAttack", "WalkToCell", "UseArtifact"
 EXPECTED = {
-    "roll": [STEP] * 4, "diagonal": [STEP] * 5, "chord": [STEP], "repeat": [STEP] * 3, "off": [STEP], "held": [STEP] * 5,
+    "roll": [STEP] * 4, "diagonal": [STEP] * 5, "arrows": [STEP] * 5, "chord": [STEP], "repeat": [STEP] * 3, "off": [STEP], "held": [STEP] * 5,
     "blocked": [STEP, STEP], "focus": [], "cancel": [WALK], "pointer": [WALK], "threshold": [WALK] * 2,
     "resume": [WALK] * 7, "mapped": [WALK] * 5, "stale": [WALK] * 5,
     "stack": [], "heap": [], "mimic": [], "ebony": [],

@@ -9,7 +9,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--interactive", action="store_true", help="Reset the isolated Godot interactive slot")
 args = parser.parse_args()
 cases = ("chord", "repeat", "off", "focus", "blocked", "resume", "cancel", "pointer",
-         "mapped", "stack", "tome", "stairs", "transition", "mimic", "ebony", "heap", "held", "stale", "threshold", "diagonal", "roll")
+         "mapped", "stack", "tome", "stairs", "transition", "mimic", "ebony", "heap", "held", "stale", "threshold", "diagonal", "arrows", "roll")
 for case in (("godot/saves",) if args.interactive else cases):
     data = json.loads(base)
     dungeon = data["dungeon"]
@@ -17,7 +17,7 @@ for case in (("godot/saves",) if args.interactive else cases):
     origin = floor["entranceCell"]
     assert (origin, dungeon["turnCount"], floor["width"]) == (1037, 0, 33)
     floor["items"] = [i for i in floor["items"] if i["cell"] not in (origin + 2, origin + 8)]
-    if case in ("diagonal", "roll"):
+    if case in ("diagonal", "arrows", "roll"):
         for y in range(4):
             for x in range(1, 7):
                 floor["terrain"][origin - y * floor["width"] + x] = 1

@@ -31,21 +31,23 @@ func _run() -> void:
 				_fail("Second direction ignored during movement")
 				return
 			if not await _check_state(page, 4, 942): return
-		"diagonal":
-			_send(KEY_W, true)
+		"diagonal", "arrows":
+			var north := KEY_UP if variant == "arrows" else KEY_W
+			var east := KEY_RIGHT if variant == "arrows" else KEY_D
+			_send(north, true)
 			await process_frame
-			_send(KEY_D, true)
+			_send(east, true)
 			var path := [1037]
 			for frame in 500:
 				await process_frame
 				var cell: int = page.get("LiveHeroCell")
 				if cell == path.back(): continue
 				path.append(cell)
-				if path.size() == 2: _send(KEY_D, true, true)
-				if path.size() == 4: _send(KEY_W, false)
+				if path.size() == 2: _send(east, true, true)
+				if path.size() == 4: _send(north, false)
 				if path.size() == 6: break
-			_send(KEY_D, false)
-			print("Held W+D then D: ", path)
+			_send(east, false)
+			print(variant, " held diagonal then east: ", path)
 			if path != [1037, 1005, 973, 941, 942, 943]:
 				_fail("Incorrect held diagonal or release")
 				return

@@ -200,7 +200,7 @@ python tests/godot/p506_evidence.py
 ```powershell
 python tests/godot/p507_room.py
 if ($LASTEXITCODE -ne 0) { throw "Failed to prepare P5-07 slots" }
-foreach ($case in 'chord','repeat','off','focus','held','blocked','resume','stale','cancel','pointer','threshold','mapped','stack','heap','mimic','ebony','stairs','transition','tome','reload') {
+foreach ($case in 'diagonal','arrows','roll','chord','repeat','off','focus','held','blocked','resume','stale','cancel','pointer','threshold','mapped','stack','heap','mimic','ebony','stairs','transition','tome','reload') {
     $log = "artifacts/p5/P5-07/p507_movement--$case.log"
     & $godot --headless --path . --resolution 960x600 --max-fps 120 --quit-after 1800 --script res://tests/godot/p507_movement_smoke.gd -- "--$case" *> $log
     if ($LASTEXITCODE -ne 0) { throw "P5-07 failed for $case" }
@@ -210,6 +210,31 @@ if ($LASTEXITCODE -ne 0) { throw "Unexpected P5-07 production commands" }
 ```
 
 实机用 python tests/godot/p507_room.py --interactive 单独生成 Godot 槽，将测试进程的 SPD_SAVE_DIR 指向 artifacts/p5/P5-07/godot/saves。Steam 使用 P5-02 配对房的独立副本，移除入口东侧第 2、8 格的物堆。两端中键点东一格，左键点东六格，首次见敌后按 R，回主菜单。保留两端存档后加 --paired 校验时间、生命、楼层与相对格位。详见[交付记录](execution/submissions/P5-07.md)。
+
+### P5-07 火墙与显示复查
+
+使用已构建的 Debug 测试程序集和上面的 P5-02 隔离槽。先通过战士下水道用例生成真实火墙房的灭火前后存档，再准备混合场和走廊样本。以下四次运行需要图形窗口。检查各目录的 room.png 和 zoom.png，确认迷雾、墙缘及粒子随地图缩放。移动日志改存到其他目录时，给 p507_evidence.py 传入 --logs 目录。
+
+```powershell
+$dir = Join-Path $PWD 'artifacts/p5/P5-07-R2'
+$previous = $env:SPD_P507_FIXTURES
+try {
+    $env:SPD_P507_FIXTURES = $dir
+    dotnet test tests/managed --no-build --filter 'FullyQualifiedName~FireWallProjection'
+    if ($LASTEXITCODE -ne 0) { throw "Fire room export failed" }
+} finally {
+    $env:SPD_P507_FIXTURES = $previous
+}
+python tests/godot/p507_visual.py
+if ($LASTEXITCODE -ne 0) { throw "Visual fixture setup failed" }
+foreach ($case in 'burning','extinguished','fields','corridor') {
+    $log = "$dir/p507_visual--$case.log"
+    & $godot --path . --resolution 960x600 --max-fps 120 --rendering-method gl_compatibility --audio-driver Dummy --quit-after 1450 --script res://tests/godot/p507_visual_smoke.gd -- "--$case" *> $log
+    if ($LASTEXITCODE -ne 0 -or (Select-String -Path $log -Pattern 'ERROR:|SCRIPT ERROR') -or !(Select-String -Path $log -SimpleMatch "P507 VISUAL PASS $case")) {
+        throw "Visual smoke failed for $case"
+    }
+}
+```
 
 ## 设置窗口
 
