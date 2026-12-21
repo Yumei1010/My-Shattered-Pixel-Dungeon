@@ -170,7 +170,10 @@ public sealed partial class DungeonGameplaySystem
             {
                 MoveMobThroughDoor(floor, hero, image, step, feedback);
                 if (!image.Flying)
+                {
+                    TrampleGrass(runId, dungeon, floor, hero, step, rng, feedback);
                     TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, step, rng, feedback);
+                }
             }
         }
         return 1f;

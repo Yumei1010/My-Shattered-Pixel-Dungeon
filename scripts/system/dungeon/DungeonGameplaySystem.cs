@@ -888,7 +888,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         hero.Cell = targetCell;
         LeaveDoor(floor, hero, prevCell);
         if (targetMob is { IsHeroAlly: true, Flying: false })
+        {
+            TrampleGrass(runId, dungeon, floor, hero, prevCell, rng, feedback);
             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, prevCell, rng, feedback);
+        }
         hero.JustMovedThroughDoor = false;
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroMoved, prevCell, targetCell));
 
@@ -2425,7 +2428,10 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         FaceTowards(floor.Size, mob, rnext);
                         MoveMobThroughDoor(floor, hero, mob, rnext, feedback);
                         if (!mob.Flying)
+                        {
+                            TrampleGrass(runId, dungeon, floor, hero, rnext, rng, feedback);
                             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, rnext, rng, feedback);
+                        }
                         dungeon.TouchMutation(runId);
                     }
                 }
@@ -2694,6 +2700,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             MoveMobThroughDoor(floor, hero, mob, step, feedback);
             if (!mob.Flying)
             {
+                TrampleGrass(runId, dungeon, floor, hero, step, rng, feedback);
                 TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, step, rng, feedback);
                 // Level.occupyCell：普通怪物移动只触发明雷，羊与英雄会踩中暗雷。
                 if (mob.Kind == MobKind.Sheep || floor.Terrain[step] != TerrainType.SecretTrap)
@@ -2903,6 +2910,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
                 return;
             }
+            TrampleGrass(runId, dungeon, floor, hero, landing, rng, feedback);
             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, landing, rng, feedback);
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, landing, rng, feedback);
         }
