@@ -1,0 +1,80 @@
+extends "res://tests/godot/p502_hud_smoke.gd"
+
+
+func _run() -> void:
+	var variant := OS.get_cmdline_user_args()[0].trim_prefix("--")
+	var folder := ProjectSettings.globalize_path("res://artifacts/p5/P5-07-R2/" + variant)
+	var page := await _open_test_slot(folder)
+	if not page: return
+	var canvas := page.get_node("DungeonCanvas")
+	var layer := canvas.get_node("EnvironmentFields")
+	var fog := canvas.get_node("FogOfWar") as Sprite2D
+	if not fog.texture or fog.texture_filter != CanvasItem.TEXTURE_FILTER_LINEAR:
+		_fail("Missing filtered fog")
+		return
+	await create_timer(1.3).timeout
+	var hp := page.find_child("HpLabel", true, false) as Label
+	var badge := page.find_child("Badge", true, false) as Label
+	var log_text := page.find_child("GameLogLabel", true, false) as RichTextLabel
+	if not hp or not badge or not log_text or hp.get_theme_font("font") != badge.get_theme_font("font") or hp.get_theme_font("font").fixed_size != 8:
+		_fail("HUD is missing the original bitmap font")
+		return
+	if not log_text.get_theme_font("normal_font").resource_path.ends_with("droid_sans_fallback.ttf"):
+		_fail("Chinese log did not use the desktop text font")
+		return
+	if variant == "corridor":
+		await _tap(canvas.CellCenter(1038), MOUSE_BUTTON_MIDDLE)
+		if not await _check_state(page, 1, 1038): return
+		await _tap(canvas.CellCenter(1044))
+		if not await _check_state(page, 5, 1042): return
+	if variant == "fields":
+		for profile in ["toxic", "paralysis_gas", "corrosion_gas", "stench", "confusion", "storm", "smokescreen", "blizzard", "inferno", "snow", "spark", "flame"]:
+			var active := layer.find_children(profile + "_*", "Node2D", false, false)
+			if active.size() != 1 or not active[0].playing or active[0].particle_snapshot().is_empty():
+				_fail("Broken environmental effect: " + profile)
+				return
+	var flames := layer.find_children("elmo_*", "Node2D", false, false)
+	print("Flame emitters ", flames.size(), " / ", layer.get_child_count())
+	if (variant in ["burning", "fields"] and flames.size() != 7) or (variant == "extinguished" and not flames.is_empty()):
+		_fail("Fire wall mismatch")
+		return
+	for flame in flames:
+		var cell := String(flame.name).get_slice("_", 1).to_int()
+		if layer.has_node("flame_" + str(cell)) or not flame.playing or flame.particle_snapshot().is_empty():
+			_fail("Missing, stopped or duplicated fire")
+			return
+	await _capture_room(folder, "room")
+	if variant == "burning":
+		var turn_before: int = page.get("LiveTurnCount")
+		var first_id := flames[0].get_instance_id()
+		var age: float = flames[0].elapsed_seconds
+		await _sewer_key(KEY_SPACE)
+		if not await _check_state(page, 1 + turn_before, 1425): return
+		var current := layer.find_children("elmo_*", "Node2D", false, false)
+		if current.size() != 7 or current[0].get_instance_id() != first_id or current[0].elapsed_seconds <= age:
+			_fail("New snapshot restarted an unchanged fire wall")
+			return
+		canvas.AdjustZoom(1)
+		await _wait_frames(4)
+		for flame in flames:
+			var cell := String(flame.name).get_slice("_", 1).to_int()
+			if flame.to_global(Vector2(8, 8)).distance_to(canvas.CellCenter(cell)) > 1 or fog.position != layer.position:
+				_fail("Environment detached on zoom")
+				return
+		await _capture_room(folder, "zoom")
+		await _sewer_key(KEY_H)
+		await _wait_frames(12)
+		await _capture_room(folder, "hero")
+		await _sewer_key(KEY_ESCAPE)
+		await _wait_frames(20)
+	current_scene.queue_free()
+	await _wait_frames(12)
+	print("P507 VISUAL PASS ", variant)
+	quit(0)
+
+
+func _capture_room(folder: String, label: String) -> void:
+	if DisplayServer.get_name() == "headless": return
+	await RenderingServer.frame_post_draw
+	if root.get_texture().get_image().save_png(folder.path_join(label + ".png")) != OK:
+		_fail("Cannot save visual evidence")
