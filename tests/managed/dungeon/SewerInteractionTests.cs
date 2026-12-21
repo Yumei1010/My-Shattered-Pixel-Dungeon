@@ -9,6 +9,7 @@ using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.tiles;
 using MyShatteredPixelDungeon.Tests.items;
 using MyShatteredPixelDungeon.scripts.ui.spd;
 using Xunit;
@@ -187,7 +188,7 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         };
         byte[] Pixel(int cell, int half = 0, bool bright = false)
         {
-            var image = DungeonFog.Rasterize(Snapshot(), bright);
+            var image = new DungeonFog(Snapshot()).Rasterize(bright);
             int offset = ((cell / size.Width * 2 * size.Width + cell % size.Width) * 2 + half) * 4;
             return image[offset..(offset + 4)];
         }
@@ -203,7 +204,81 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.Equal(Pixel(c + 1), Pixel(c, 1));
         known[c + 1] = mapped[c + 1] = false;
         Assert.Equal(255, Pixel(c, 1)[3]);
-        Assert.Equal(0, DungeonFog.WallBlock(Snapshot(), c));
+        Assert.Equal(0, new DungeonFog(Snapshot()).WallBlock(c));
+    }
+
+    [Fact]
+    public void FogClearsSolidInteriorsButKeepsTheInwardHalfAtMapEdges()
+    {
+        var size = new GridSize(7, 7);
+        int Block(int floor, int seen, int wall)
+        {
+            var terrain = Enumerable.Repeat(TerrainType.Wall, size.Length).ToArray();
+            terrain[floor] = TerrainType.Empty;
+            var known = new bool[size.Length];
+            known[seen] = true;
+            var fog = new DungeonFog(Dungeon.BuildViewSnapshot() with
+            {
+                Size = size, Terrain = [.. terrain], Visible = [.. known], Visited = [.. known], MappedOnly = []
+            });
+            return fog.WallBlock(wall);
+        }
+
+        Assert.Equal(-1, Block(11, 18, 24));
+        Assert.Equal(0, Block(15, 15, 21));
+        Assert.Equal(1, Block(19, 19, 27));
+        Assert.Equal(1, Block(33, 33, 41));
+    }
+
+    [Fact]
+    public void WallShadowsDistinguishCornersPitsAlchemyAndRegionalDoors()
+    {
+        var size = new GridSize(7, 7);
+        var terrain = Enumerable.Repeat(TerrainType.Empty, size.Length).ToArray();
+        const int c = 24;
+        int Shadow(TerrainType tile, int depth = 1)
+        {
+            terrain[c] = tile;
+            return new DungeonFog(Dungeon.BuildViewSnapshot() with
+            {
+                Size = size, Terrain = [.. terrain], Depth = depth
+            }).Occlusion(c);
+        }
+
+        Assert.Equal(0, Shadow(TerrainType.Empty));
+        terrain[c - 8] = terrain[c + 6] = terrain[c - 6] = TerrainType.Wall;
+        Assert.Equal(4 + 8 * 3, Shadow(TerrainType.Water));
+        terrain[c - 7] = TerrainType.Wall;
+        Assert.Equal(40 + 1, Shadow(TerrainType.Grass));
+        Assert.Equal(4 + 8 * 3, Shadow(TerrainType.Alchemy));
+        Assert.Equal(0, Shadow(TerrainType.Chasm));
+        Assert.Equal(14, Shadow(TerrainType.Door));
+        terrain[c - 1] = terrain[c + 1] = TerrainType.Wall;
+        Assert.Equal(40 + 2 + 16, Shadow(TerrainType.Empty));
+        Assert.Equal(47, Shadow(TerrainType.OpenDoor, 5));
+        Assert.Equal(15, Shadow(TerrainType.LockedDoor, 6));
+    }
+
+    [Fact]
+    public void VisualGridAlternatesTilesAndUsesDoorOrientation()
+    {
+        var terrain = Enumerable.Repeat(TerrainType.Empty, 49).ToArray();
+        int Tile(int level = 1, int cell = 24) => DungeonTileSheetRules.ResolveGridTile(7, terrain, cell, level);
+        Assert.Equal(-1, Tile(0));
+        Assert.Equal(-1, Tile(cell: 23));
+        Assert.Equal(0, Tile());
+        terrain[24] = TerrainType.HighGrass;
+        Assert.Equal(2, Tile(3));
+        terrain[24] = TerrainType.Water;
+        Assert.Equal(1, Tile(2));
+        terrain[24] = TerrainType.Wall;
+        Assert.Equal(-1, Tile());
+        terrain[24] = TerrainType.Door;
+        Assert.Equal(4, Tile());
+        terrain[24] = TerrainType.OpenDoor;
+        Assert.Equal(8, Tile());
+        terrain[17] = TerrainType.Wall;
+        Assert.Equal(12, Tile());
     }
 
     [Fact]

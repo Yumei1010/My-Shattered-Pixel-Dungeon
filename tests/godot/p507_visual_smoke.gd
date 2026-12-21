@@ -13,6 +13,27 @@ func _run() -> void:
 		_fail("Missing filtered fog")
 		return
 	await create_timer(1.3).timeout
+	if variant.begins_with("fog-"):
+		var bright := variant == "fog-bright"
+		var mask := fog.texture.get_image()
+		var expected := {1099: 0x000000ff, 1100: 0x00000077 if bright else 0x00000099,
+			1101: 0x19338877 if bright else 0x19336699, 1425: 0}
+		for cell: int in expected:
+			@warning_ignore("integer_division")
+			var pixel := Vector2i(cell % 35, cell / 35) * 2
+			for offset in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
+				if mask.get_pixelv(pixel + offset).to_rgba32() != expected[cell]:
+					_fail("Incorrect fog RGBA at cell %d, offset %s" % [cell, offset])
+					return
+		if mask.save_png(folder.path_join("mask.png")) != OK:
+			_fail("Cannot save fog mask")
+			return
+		await _capture_room(folder, "room")
+		current_scene.queue_free()
+		await _wait_frames(12)
+		print("P507 VISUAL PASS ", variant)
+		quit(0)
+		return
 	var hp := page.find_child("HpLabel", true, false) as Label
 	var badge := page.find_child("Badge", true, false) as Label
 	var log_text := page.find_child("GameLogLabel", true, false) as RichTextLabel

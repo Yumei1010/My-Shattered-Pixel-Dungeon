@@ -107,7 +107,7 @@ func _run() -> void:
 	_fail("Window close timed out")
 
 
-func _new_warrior() -> bool:
+func _new_warrior(seed_text: String = SEED) -> bool:
 	var title := await _wait_for_scene_name("TitlePage", 600)
 	if not title: return false
 	await _wait_frames(6)
@@ -139,11 +139,11 @@ func _new_warrior() -> bool:
 	if not edit or not edit.is_visible_in_tree():
 		_fail("Custom seed dialog did not open")
 		return false
-	edit.text = SEED
+	edit.text = seed_text
 	if not await _press("ApplySeedButton"): return false
 	if not await _record("02-seeded"): return false
 	var hint := hero.find_child("SeedHintLabel", true, false) as Label
-	if not hint or not hint.text.contains(SEED):
+	if not hint or not hint.text.contains(seed_text):
 		_fail("Seed did not apply")
 		return false
 	var descriptions := hint.get_parent().find_children("*", "RichTextLabel", true, false)
