@@ -9,42 +9,92 @@ public static class SpdUiAudio
 {
     private static readonly Dictionary<string, AudioStream?> StreamCache = [];
 
+    // 主线程跟踪仍在树中的一次性音效。设置变更立即生效，独立于背景音乐。
+    private static readonly Dictionary<AudioStreamPlayer, float> ActiveSfx = [];
+
     public static bool BackgroundMusic { get; set; } = true;
     public static bool MusicMuted { get; set; }
-    public static bool SfxMuted { get; set; }
+    public static bool SfxMuted
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value) RefreshSfx();
+        }
+    }
     public static float MusicVolumeLinear { get; set; } = 0.65f;
-    public static float SfxVolumeLinear { get; set; } = 0.80f;
+    public static float SfxVolumeLinear
+    {
+        get;
+        set
+        {
+            field = Math.Clamp(value, 0f, 1f);
+            RefreshSfx();
+        }
+    } = 0.80f;
 
     public static bool IsHeadless =>
         string.Equals(DisplayServer.GetName(), "headless", StringComparison.OrdinalIgnoreCase);
 
     public static void PlayClick(Node host) => PlaySfx(host, "click.mp3");
 
-    public static void PlaySfx(Node host, string fileName, float volumeScale = 1.0f)
+    public static bool PlaySfx(Node host, string fileName, float volumeScale = 1.0f, float pitch = 1.0f)
     {
-        if (IsHeadless || SfxMuted || SfxVolumeLinear <= 0.001f || !GodotObject.IsInstanceValid(host))
-            return;
+        if (IsHeadless || SfxMuted || SfxVolumeLinear <= 0.001f || volumeScale <= 0f ||
+            !GodotObject.IsInstanceValid(host) || !host.IsInsideTree() || host.IsQueuedForDeletion())
+            return false;
 
         if (!StreamCache.TryGetValue(fileName, out var stream))
         {
-            stream = GD.Load<AudioStream>(SpdUiAtlas.SoundsRoot + fileName);
+            var path = SpdUiAtlas.SoundsRoot + fileName;
+            stream = ResourceLoader.Exists(path) ? GD.Load<AudioStream>(path) : null;
+            if (stream is null)
+                GD.PushError($"Missing or invalid sound effect: {path}");
             StreamCache[fileName] = stream;
         }
         if (stream is null)
-            return;
+            return false;
 
         var player = new AudioStreamPlayer
         {
             Stream = stream,
-            VolumeDb = Mathf.LinearToDb(Mathf.Clamp(SfxVolumeLinear * volumeScale, 0.001f, 1f))
+            VolumeLinear = SfxVolumeLinear * volumeScale,
+            PitchScale = pitch
         };
-        player.Finished += () =>
-        {
-            if (GodotObject.IsInstanceValid(player))
-                player.QueueFree();
-        };
+        player.Finished += () => Release(player);
+        player.TreeExiting += () => Release(player);
         host.AddChild(player);
+        ActiveSfx.Add(player, volumeScale);
         player.Play();
+        if (player.Playing) return true;
+        Release(player);
+        return false;
+    }
+
+    public static void StopSfx(Node host)
+    {
+        if (!GodotObject.IsInstanceValid(host)) return;
+        foreach (var player in ActiveSfx.Keys.ToArray())
+            if (host.IsAncestorOf(player)) Release(player);
+    }
+
+    private static void RefreshSfx()
+    {
+        foreach (var (player, scale) in ActiveSfx.ToArray())
+        {
+            if (SfxMuted || SfxVolumeLinear <= 0.001f)
+                Release(player);
+            else
+                player.VolumeLinear = SfxVolumeLinear * scale;
+        }
+    }
+
+    private static void Release(AudioStreamPlayer player)
+    {
+        if (!ActiveSfx.Remove(player)) return;
+        player.Stop();
+        player.QueueFree();
     }
 
     public static void ApplyMusicState(AudioStreamPlayer? musicPlayer)
