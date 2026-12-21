@@ -298,6 +298,29 @@ foreach ($case in 'multi','shield','shake','still') {
 
 前两组只改变纹章冷却，等待一次核对两次命中和中间闪避。后两组从蓄力首拍续玩，只有 still 在偏好中写入 `ScreenShake=0`。对照生命、闪红、飘字数、状态栏位置、地图偏移峰值及归零。随机震动只检查范围。音频为 Dummy，人工另核实机警告音。
 
+### P5-07 打断与追击复验
+
+先构建 Debug。R9 的样本由托管测试生成，启动窗口时复制到各自的 check 目录。请使用图形窗口，才能运行血条像素和魔法飞弹落点检查。
+
+```powershell
+$r = Join-Path $PWD 'artifacts/p5/P5-07-R9'
+$oldBeats = $env:SPD_P507_BEATS
+try {
+    $env:SPD_P507_BEATS = Join-Path $r 'samples'
+    dotnet test tests/managed -c Release --no-restore --filter 'FullyQualifiedName~OneWaitKeeps|FullyQualifiedName~ShieldAbsorbsFirstStep|FullyQualifiedName~SavedMagicMissile|FullyQualifiedName~TravelInterruptionTests'
+    if ($LASTEXITCODE -ne 0) { throw 'Failed to export interrupt samples' }
+} finally {
+    $env:SPD_P507_BEATS = $oldBeats
+}
+foreach ($case in 'magic','overlap','walk','hold','focus','drag','menu','skip','save') {
+    $log = Join-Path $r "interrupt-$case.log"
+    & $godot --path . --resolution 960x600 --max-fps 120 --rendering-method gl_compatibility --audio-driver Dummy --quit-after 2600 --script res://tests/godot/p507_interrupt_smoke.gd -- "--$case" *> $log
+    if ($LASTEXITCODE -ne 0 -or !(Select-String -Path $log -SimpleMatch "P507 INTERRUPT PASS $case") -or (Select-String -Path $log -Pattern '^(SCRIPT ERROR|ERROR)')) { throw "Interrupt failed, see $log" }
+}
+```
+
+连击用例在首击时用鼠标按下与释放，focus 由引擎通知模拟失焦和恢复。菜单期间检查演出结束，save 再从标题续玩，核对第 1 回合、生命 2/20 和零历史反馈。walk 与 hold 的第一步都必须停在 707。另跑上方 23 组移动及请求审计，检查其他继续行走与快捷键分支。
+
 ### P5-07 视野输入复验
 
 使用上述 Debug 游戏和 Release 测试程序集。以下命令从托管用例导出独立存档，图形脚本会将副本放在 R7/view 下。首次检查门、草、火把、灵视及到期重载都要读取真实雾图并生成截图。每个被测格检查四个采样点，正常亮度下可见、记忆和未知的 alpha 分别为 0、153 和 255。

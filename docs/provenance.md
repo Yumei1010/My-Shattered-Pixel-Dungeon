@@ -334,6 +334,8 @@ Shattered Pixel Dungeon 4.0.3，固定提交 `0fbf411d7e785c4cd99e2459d5361e2c53
 
 ## P5-07 地牢显示
 
+R9 依据下述固定版与许可。MenuPane、GameScene、DesktopWindowListener 与 Hero.damage/interrupt/resume/ready 对应菜单和行走中断。CharSprite.move、CharHealthIndicator、TargetHealthIndicator、HealthBar、Char.incomingDOT 及 Poison、Bleeding、Ooze、Corruption 对应移动和血条分层。Char.damage、AntiMagic.RESISTS、SentryRoom.Sentry、WandOfWarding.Ward、CursedWand、ArcaneBomb、ChaliceOfBlood 和 Shocking 用于核对伤害图标。复用仓内资源，未新增外部素材。
+
 R8 沿用下述固定版与许可。Char.attack/damage、Hero.damage、Mob.die、Healing、Goo.attackProc、CharSprite、FloatingText、RenderedText 与 Splash 对应命中、护盾、经验、状态提示和喷溅。PixelScene.Fader、GameScene.flash、PixelScene.shake、Camera.update、SPDSettings、RockfallTrap 与 WandOfLightning 对应闪红、震屏与设置。复用仓内 text_icons、语言表、字体和音效。Steam 4.0.4 既有样本 23、345、541 仅用于本地对照，未引入新素材。
 
 R7 使用下述同一版源码与许可。Char.move、Door.enter/leave、Level.occupyCell、HighGrass.trample 对应占格与地形变化。Level.updateFieldOfView、Dungeon.observe、MindVision、MagicalSight、Light、EyeOfNewt、CorpseDust 对应感知区域、距离取整、记忆及召唤间距。复用仓内 ShadowCaster 的圆形裁剪表。返程和粘咕 R7 路线从本项目正式命令生成，无新增外部素材。

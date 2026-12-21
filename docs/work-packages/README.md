@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-21 · dev@623d5b9 · [P5-07 R9](../execution/submissions/P5-07.md) Submitted。07-A-01、A-03、B-01 补充盾吸收停步、连击菜单、血条与快怪追击样本。独立验收未完成。
+
 2026-12-21 · dev@df4b507 · [P5-07 R8](../execution/submissions/P5-07.md) Submitted。07-A-03 追加连击、闪避、吸收与震屏样本。独立验收未完成。
 
 2026-12-21 · dev@e924ee6 · [P5-07 R7](../execution/submissions/P5-07.md) Submitted。B-04 视野输入四项已做开发复验，门草引起的旧路线分叉已记录。整包待独立复核，P5 已通过 6/10，P5-08 至 10 保持 Planned。
