@@ -629,11 +629,17 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 // 种在脚下后可主动踩踏。拾取优先，等待不会压格。
                 if (intent.TargetCell == hero.Cell)
                 {
-                    if (floor.Plants.ContainsKey(hero.Cell) && !floor.Items.Any(i => i.Cell == hero.Cell))
+                    var ground = floor.Terrain[hero.Cell];
+                    if (Underfoot.CanTrample(ground, floor.Plants.ContainsKey(hero.Cell), hero.HeroClassId)
+                        && !floor.Items.Any(i => i.Cell == hero.Cell))
                     {
                         if (BuffRules.HasBuff(hero.Buffs, BuffKind.Roots) || BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))
-                            return (false, 0f, false, RunReasonCodes.InvalidTarget, "当前无法踩踏植物。");
+                            return (false, 0f, false, RunReasonCodes.InvalidTarget, "当前无法踩踏。");
                         hero.JustMovedThroughDoor = false;
+                        if (ground == TerrainType.HighGrass)
+                            TrampleHighGrass(runId, dungeon, floor, hero, hero.Cell, rng, feedback);
+                        if (ground is TerrainType.HighGrass or TerrainType.FurrowedGrass)
+                            floor.SetTerrain(hero.Cell, hero.HeroClassId == "huntress" ? TerrainType.FurrowedGrass : TerrainType.Grass);
                         PressGround(runId, dungeon, floor, hero, actors, simulation, hero.Cell, rng, feedback);
                         return (true, HeroMovementTime(floor, hero, simulation.Now), false, null, null);
                     }
@@ -902,29 +908,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         else if (terrain == TerrainType.HighGrass)
         {
             floor.SetTerrain(targetCell, TerrainType.FurrowedGrass);
-            ArmorGlyphEffects.Trample(hero);
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.GrassTrampled, targetCell, targetCell));
-            var sandals = hero.Belongings.Artifact(ItemDefinitionId.SandalsOfNature);
-            if (sandals != null || hero.Belongings.Rank(ItemDefinitionId.PetrifiedSeed) > 0)
-                RollGrassLoot(runId, dungeon, floor, hero, sandals, targetCell, rng);
-            else if (rng.NextInt(5) == 0)
-            {
-                AddToGroundHeap(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
-                    ItemDefinitionId.Dewdrop, 1, 0, true, false), targetCell);
-            }
-            else if (rng.NextInt(12) == 0)
-            {
-                var seedKind = PlantCatalog.RollStandardPlant(rng);
-                floor.Items.Add(new GroundItemState
-                {
-                    ItemId = dungeon.AllocateItemId(runId),
-                    Kind = GroundItemKind.Equipment,
-                    DefinitionId = PlantCatalog.ToSeedDefinitionId(seedKind),
-                    Quantity = 1,
-                    Identified = true,
-                    Cell = targetCell
-                });
-            }
+            TrampleHighGrass(runId, dungeon, floor, hero, targetCell, rng, feedback);
         }
 
         bool interrupted = ChestInterference(hero, floor, targetCell, rng);
@@ -945,15 +929,43 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             else if (targetCell == floor.ExitCell)
                 dungeon.AppendLog(runId, floor.IsLocked
                     ? "Boss 战进行中，出口楼梯目前被封印，击败 _粘咕_ 即可解除。"
-                    : "你来到了通往下一层的楼梯，点击脚下或按 _E_ 下楼。");
+                    : "你来到了通往下一层的楼梯。");
             else if (targetCell == floor.EntranceCell && floor.Depth > 1)
                 dungeon.AppendLog(runId, floor.IsLocked
                     ? "Boss 战进行中，入口楼梯目前被封印！"
-                    : "你来到了返回上一层的楼梯，点击脚下或按 _E_ 上楼。");
+                    : "你来到了返回上一层的楼梯。");
         }
 
         dungeon.TouchMutation(runId);
         return (true, interrupted ? 2f : HeroMovementTime(floor, hero, simulation.Now), false, null, null);
+    }
+
+    private static void TrampleHighGrass(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,
+        HeroState hero, int targetCell, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
+        ArmorGlyphEffects.Trample(hero);
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.GrassTrampled, targetCell, targetCell));
+        var sandals = hero.Belongings.Artifact(ItemDefinitionId.SandalsOfNature);
+        if (sandals != null || hero.Belongings.Rank(ItemDefinitionId.PetrifiedSeed) > 0)
+            RollGrassLoot(runId, dungeon, floor, hero, sandals, targetCell, rng);
+        else if (rng.NextInt(5) == 0)
+        {
+            AddToGroundHeap(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
+                ItemDefinitionId.Dewdrop, 1, 0, true, false), targetCell);
+        }
+        else if (rng.NextInt(12) == 0)
+        {
+            var seedKind = PlantCatalog.RollStandardPlant(rng);
+            floor.Items.Add(new GroundItemState
+            {
+                ItemId = dungeon.AllocateItemId(runId),
+                Kind = GroundItemKind.Equipment,
+                DefinitionId = PlantCatalog.ToSeedDefinitionId(seedKind),
+                Quantity = 1,
+                Identified = true,
+                Cell = targetCell
+            });
+        }
     }
 
     private float HeroMovementTime(FloorRuntimeState floor, HeroState hero, float now)

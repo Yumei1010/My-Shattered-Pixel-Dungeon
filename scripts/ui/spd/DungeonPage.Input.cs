@@ -8,6 +8,8 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 public partial class DungeonPage
 {
     private int? _walkPickupId;
+    private bool _walkStairs;
+    private Key? _heldKey;
     private ActorId? _walkEnemy;
     private bool _resting;
     private Control _examinePrompt = null!;
@@ -50,7 +52,7 @@ public partial class DungeonPage
             InterruptInput();
             if (input is InputEventKey { Keycode: Key.Space })
                 SkipPresentation();
-            else if (!travelling && input is InputEventKey { Keycode: Key.Escape } &&
+            else if (!travelling && input is InputEventKey { Keycode: Key.Escape or Key.Backspace } &&
                      _latestSnapshot is { IsGameOver: false })
                 OpenPauseMenu();
             return;
@@ -123,6 +125,16 @@ public partial class DungeonPage
         !snap.KnownHeaps.IsDefaultOrEmpty && snap.KnownHeaps.Any(h => h.Cell == cell)
             ? null : snap.KnownItems.LastOrDefault(i => i.Cell == cell && !i.Hidden);
 
+    private bool TryTrample(DungeonViewSnapshot snap)
+    {
+        var cell = snap.Hero.Cell;
+        if (!Underfoot.CanTrample(snap.Terrain[cell], Underfoot.HasPlant(snap, cell), snap.Hero.HeroClassId)
+            || snap.Hero.Buffs.Any(b => b.Kind is BuffKind.Roots or BuffKind.Levitation))
+            return false;
+        DispatchHeroIntent(HeroIntent.MoveTo(snap.Hero.Cell));
+        return true;
+    }
+
     private void BeginWalk(DungeonViewSnapshot snap, int target)
     {
         var mob = snap.VisibleMobs.FirstOrDefault(m => m.Cell == target);
@@ -139,7 +151,10 @@ public partial class DungeonPage
 
         // 只记住点击时选定的物品。途中生成的掉落和脚下其他堆不能成为新目标。
         if (mob == null && !snap.VisibleMobs.Any(IsContextEnemy))
+        {
             _walkPickupId = TopItem(snap, target)?.ItemId;
+            _walkStairs = Underfoot.StairAction(snap, target) != null;
+        }
         _autoWalkTargetCell = target;
         DispatchHeroIntent(HeroIntent.WalkTo(target), keepAutoWalk: true);
     }
@@ -161,7 +176,7 @@ public partial class DungeonPage
                 CancelAutoWalk();
         }
         else if (snap.Hero.Cell == previous.Hero.Cell ||
-                 snap.Hero.Cell == _autoWalkTargetCell && _walkPickupId == null ||
+                 snap.Hero.Cell == _autoWalkTargetCell && _walkPickupId == null && !_walkStairs ||
                  _walkEnemy.HasValue && !snap.VisibleMobs.Any(m =>
                      m.ActorId == _walkEnemy && m.Cell == _autoWalkTargetCell && IsContextEnemy(m)))
         {
@@ -194,16 +209,55 @@ public partial class DungeonPage
         }
         if (target == snap.Hero.Cell)
         {
+            // 只有起步时选中的楼梯可自动换层。到达时再检查占用和敌情。
+            var stairs = _walkStairs && !snap.VisibleMobs.Any(IsContextEnemy) ? Underfoot.StairAction(snap, target) : null;
             var selected = _walkPickupId;
             CancelAutoWalk();
             if (selected is { } id && TopItem(snap, target)?.ItemId == id)
                 DispatchHeroIntent(HeroIntent.PickUp(target, id));
+            else if (stairs != null)
+                DispatchHeroIntent(stairs);
         }
         else if (_walkEnemy is { } id)
         {
             DispatchHeroIntent(HeroIntent.Attack(id, target), keepAutoWalk: !InAttackReach(snap, target));
         }
         else DispatchHeroIntent(HeroIntent.WalkTo(target), keepAutoWalk: true);
+    }
+
+    private bool BeginToolbarKey(Key key)
+    {
+        if (key is not (Key.Space or Key.Kp5 or Key.E or Key.F or Key.I)) return false;
+        GetViewport().SetInputAsHandled();
+        _heldKey = key;
+        _holdTime = 0;
+        _heldAction = key switch
+        {
+            Key.E => SearchNow,
+            Key.Space or Key.Kp5 => BeginRest,
+            _ => null
+        };
+        return true;
+    }
+
+    private void ReleaseToolbarKey(Key key)
+    {
+        if (_heldKey != key) return;
+        GetViewport().SetInputAsHandled();
+        CancelPress();
+        if (!CanAcceptMapInput() || _latestSnapshot is not { } snap) return;
+        switch (key)
+        {
+            case Key.F or Key.I:
+                ToggleInventory();
+                break;
+            case Key.E:
+                ExamineOrSearch();
+                break;
+            case Key.Space or Key.Kp5:
+                if (!CancelSelection() && !TryContextAction(false) && !TryTrample(snap)) WaitOnce();
+                break;
+        }
     }
 
     private void BindHold(Button button, Action click, Action hold)
@@ -241,11 +295,12 @@ public partial class DungeonPage
         _suppressRelease = null;
         _heldAction = null;
         _heldButton = null;
+        _heldKey = null;
     }
 
     private void UpdateToolbarInput(double delta)
     {
-        if (_heldButton == null && !IsExamining && !_resting && !HasAutoWalkTarget && _pressedProjection == null) return;
+        if (_heldButton == null && _heldKey == null && !IsExamining && !_resting && !HasAutoWalkTarget && _pressedProjection == null) return;
         if (HasModalOpen())
         {
             InterruptInput();

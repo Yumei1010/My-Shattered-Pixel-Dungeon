@@ -67,7 +67,6 @@ public partial class DungeonPage : Control
     private Label _bossHpLabel = null!;
     private PanelContainer _aimBannerPanel = null!;
     private Label _aimBannerLabel = null!;
-    private Button _stairActionButton = null!;
     private string _currentMusicTrack = "sewers_1.ogg";
 
     private readonly DungeonViewSessionState _viewSession = new();
@@ -224,7 +223,6 @@ public partial class DungeonPage : Control
             // 3. 桌面端 HUD 浮层
             BuildBossHealthBar();
             BuildAimBanner();
-            BuildContextualStairButton();
             BindHud();
 
             _uiBuilt = true;
@@ -350,16 +348,22 @@ public partial class DungeonPage : Control
 
     public override void _UnhandledKeyInput(InputEvent @event)
     {
-        if (@event is not InputEventKey { Pressed: true } keyEvent)
+        if (@event is not InputEventKey keyEvent || keyEvent.Echo || !_initialized || _latestSnapshot == null)
             return;
-
         if (HasModalOpen())
+        {
+            CancelPress();
             return;
-
-        if (keyEvent.Echo || !_initialized || _latestSnapshot == null) return;
+        }
+        var key = keyEvent.Keycode == Key.Backspace ? Key.Escape : keyEvent.Keycode;
+        if (!keyEvent.Pressed)
+        {
+            ReleaseToolbarKey(key);
+            return;
+        }
         if (_latestSnapshot.IsGameOver)
         {
-            if (keyEvent.Keycode == Key.Escape)
+            if (key == Key.Escape)
             {
                 GetViewport().SetInputAsHandled();
                 OpenPauseMenu();
@@ -370,34 +374,33 @@ public partial class DungeonPage : Control
         CancelAutoWalk();
         CancelPress();
         _dungeonCanvas.CancelGesture();
-        if (keyEvent.Keycode == Key.Escape && (interrupted || IsExamining))
+        if (key == Key.Escape && (interrupted || IsExamining))
         {
             EndExamine();
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (keyEvent.Keycode == Key.Escape && _inFlightIntentRequestId is { } request)
+        if (key == Key.Escape && _inFlightIntentRequestId.HasValue)
         {
-            // 等本次操作返回后再打开菜单，避免保存旧快照或盖住死亡结算。
-            _pauseOnIntent = request;
+            OpenPauseMenu();
             GetViewport().SetInputAsHandled();
             return;
         }
         if (!CanAcceptMapInput()) return;
-        if (TryMoveWithKey(keyEvent.Keycode))
+        if (TryMoveWithKey(key))
         {
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (keyEvent.Keycode is >= Key.Key1 and <= Key.Key7)
+        if (key is >= Key.Key1 and <= Key.Key7)
         {
             GetViewport().SetInputAsHandled();
-            ActivateQuickSlot((int)keyEvent.Keycode - (int)Key.Key1);
+            ActivateQuickSlot((int)key - (int)Key.Key1);
             return;
         }
-        if (keyEvent.Keycode is not (Key.E or Key.Space or Key.Kp5 or Key.Z)) EndExamine();
+        if (BeginToolbarKey(key)) return;
 
-        switch (keyEvent.Keycode)
+        switch (key)
         {
             case Key.Escape:
                 GetViewport().SetInputAsHandled();
@@ -407,11 +410,6 @@ public partial class DungeonPage : Control
                     OpenPauseMenu();
                 break;
 
-            // 等待 / 拾取
-            case Key.Space or Key.Kp5:
-                GetViewport().SetInputAsHandled();
-                if (!TryContextAction(false)) WaitOnce();
-                break;
             case Key.Z:
                 GetViewport().SetInputAsHandled();
                 BeginRest();
@@ -429,40 +427,18 @@ public partial class DungeonPage : Control
                 OpenHudJournal();
                 break;
 
-            // 搜索暗门
-            case Key.F:
+            case Key.C or Key.Enter or Key.KpEnter:
                 GetViewport().SetInputAsHandled();
-                DispatchHeroIntent(HeroIntent.Search());
+                TryContextAction(false);
                 break;
-
-            // 保留旧路线的 E 上下楼，在其他格按原版 E 查看。
-            case Key.E:
-                GetViewport().SetInputAsHandled();
-                if (_stairActionButton.Visible && !IsExamining) TriggerStairsOrWait();
-                else ExamineOrSearch();
-                break;
-            case Key.Enter or Key.KpEnter:
-                GetViewport().SetInputAsHandled();
-                if (!TryContextAction(false) && _stairActionButton.Visible) TriggerStairsOrWait();
-                break;
-
             case Key.T:
                 GetViewport().SetInputAsHandled();
                 TogglePrimaryRangedAim();
                 break;
 
-            // 背包 / 镜头复位 / 缩放
             case Key.Tab:
                 GetViewport().SetInputAsHandled();
-                if (!CycleVisibleEnemy()) ToggleInventory();
-                break;
-            case Key.I:
-                GetViewport().SetInputAsHandled();
-                OpenBackpackModal();
-                break;
-            case Key.C:
-                GetViewport().SetInputAsHandled();
-                if (!TryContextAction(false)) _dungeonCanvas.RecenterOnHero();
+                CycleVisibleEnemy();
                 break;
             case Key.Equal or Key.KpAdd:
                 GetViewport().SetInputAsHandled();
@@ -582,34 +558,6 @@ public partial class DungeonPage : Control
         _aimBannerPanel.AddChild(_aimBannerLabel);
     }
 
-    private void BuildContextualStairButton()
-    {
-        _stairActionButton = SpdUiAtlas.CreateStyledButton(
-            "下楼至第 2 层 (E)",
-            SpdIconType.Stairs,
-            SpdChromeType.GreyButtonTr,
-            SpdUiAtlas.TitleGold,
-            fontSize: 16,
-            iconScale: 2,
-            chromeScale: 2);
-        _stairActionButton.Name = "StairActionButton";
-
-        _stairActionButton.Size = new Vector2(216f, 44f);
-        _stairActionButton.Visible = false;
-        _stairActionButton.Pressed += () =>
-        {
-            CancelAutoWalk();
-            SpdUiAudio.PlayClick(this);
-            TriggerStairsOrWait();
-        };
-        AddChild(_stairActionButton);
-        _stairActionButton.SetAnchorsPreset(LayoutPreset.CenterBottom);
-        _stairActionButton.OffsetLeft = -108;
-        _stairActionButton.OffsetRight = 108;
-        _stairActionButton.OffsetTop = -52;
-        _stairActionButton.OffsetBottom = -8;
-    }
-
     private void OnCanvasCellClicked(int targetCell)
     {
         if (!CanAcceptMapInput() || _latestSnapshot is not { } snap || !snap.Size.ContainsCell(targetCell)) return;
@@ -649,12 +597,8 @@ public partial class DungeonPage : Control
 
         if (targetCell == snap.Hero.Cell)
         {
-            CancelAutoWalk();
-            if (TryContextAction(false)) return;
-            if (!snap.KnownPlants.IsDefaultOrEmpty && snap.KnownPlants.Any(p => p.Cell == targetCell))
-                DispatchHeroIntent(HeroIntent.MoveTo(targetCell));
-            else
-                TriggerStairsOrWait();
+            if (!TryContextAction(false) && !TryTrample(snap) && Underfoot.StairAction(snap, targetCell) is { } stairs)
+                DispatchHeroIntent(stairs);
             return;
         }
 
@@ -667,26 +611,6 @@ public partial class DungeonPage : Control
 
         if (TryOpenAlchemyPot(snap, targetCell) || TryClaimGhostReward(snap, targetCell)) return;
         BeginWalk(snap, targetCell);
-    }
-
-    private void TriggerStairsOrWait()
-    {
-        if (_latestSnapshot is not { } snap)
-            return;
-
-        if (snap.Hero.Cell == snap.ExitCell)
-        {
-            DispatchHeroIntent(HeroIntent.Descend());
-            return;
-        }
-
-        if (snap.Hero.Cell == snap.EntranceCell && (snap.Depth > 1 || snap.Hero.Backpack.Any(i => i.DefinitionId == ItemDefinitionId.Amulet)))
-        {
-            DispatchHeroIntent(HeroIntent.Ascend());
-            return;
-        }
-
-        DispatchHeroIntent(HeroIntent.Wait());
     }
 
     private void DispatchHeroIntent(HeroIntent intent, bool keepAutoWalk = false)
@@ -711,6 +635,7 @@ public partial class DungeonPage : Control
     private void CancelAutoWalk()
     {
         _resting = false;
+        _walkStairs = false;
         _walkPickupId = null;
         _walkEnemy = null;
         _autoWalkTargetCell = null;
@@ -994,26 +919,6 @@ public partial class DungeonPage : Control
         if (IsAimingMode)
             CancelAimingMode();
 
-        // 上下楼梯情境操作按钮
-        if (!snap.IsGameOver && hero.Cell == snap.ExitCell)
-        {
-            _stairActionButton.Visible = true;
-            var exitText = snap.IsFloorLocked
-                ? "出口已封锁 (击败粘咕)"
-                : (snap.Depth == 5 && snap.BossDefeated ? "下水道已征服 (E)" : $"下楼至第 {snap.Depth + 1} 层 (E)");
-            UpdateStyledButtonLabel(_stairActionButton, exitText);
-        }
-        else if (!snap.IsGameOver && hero.Cell == snap.EntranceCell && (snap.Depth > 1 || snap.Hero.Backpack.Any(i => i.DefinitionId == ItemDefinitionId.Amulet)))
-        {
-            _stairActionButton.Visible = true;
-            var entText = snap.Depth == 1 ? "离开地牢 (E)" : snap.IsFloorLocked ? "入口已封锁 (击败粘咕)" : $"返回第 {snap.Depth - 1} 层 (E)";
-            UpdateStyledButtonLabel(_stairActionButton, entText);
-        }
-        else
-        {
-            _stairActionButton.Visible = false;
-        }
-
         // 刷新战斗与探索日志（清掉过期本地提示）
         if (snap.RecentLogs.Length > 0)
             _localHints.Clear();
@@ -1161,82 +1066,46 @@ public partial class DungeonPage : Control
 
     private void OpenPauseMenu()
     {
-        SpdUiAudio.PlayClick(this);
         CancelAutoWalk();
+        CancelPress();
+        // 鼠标与键盘都等待本次请求返回，避免保存旧快照或盖住死亡结算。
+        if (_inFlightIntentRequestId is { } request)
+        {
+            _pauseOnIntent = request;
+            return;
+        }
+        SpdUiAudio.PlayClick(this);
         if (_latestSnapshot is { IsGameOver: true } finished)
         {
             OpenGameOverModal(finished);
             return;
         }
-        var modal = SpdChromeWindow.Create(MenuWidgets.Local("游戏菜单", "遊戲選單", "Game Menu"), SpdIconType.Prefs, width: 440f, maxHeight: 430f);
+        if (HasModalOpen()) return;
+        CancelSelection();
+        var menu = MenuLayer.Open(this, "GameMenu");
+        var panel = new Panel { Size = new Vector2(132, 54), AnchorLeft = .5f, AnchorRight = .5f,
+            AnchorTop = .5f, AnchorBottom = .5f, OffsetLeft = -66, OffsetRight = 66, OffsetTop = -27, OffsetBottom = 27 };
+        panel.AddThemeStyleboxOverride("panel", GD.Load<StyleBox>("res://resource/art/chrome/window.tres"));
+        menu.Mount(panel);
 
-        modal.Body.SizeFlagsVertical = SizeFlags.ExpandFill;
-        modal.Body.Alignment = BoxContainer.AlignmentMode.Center;
-        // 最小客户区仍保留六个完整的按钮命中区。
-        modal.Body.AddThemeConstantOverride("separation", 4);
-        var resumeBtn = SpdUiAtlas.CreateStyledButton(MenuWidgets.T("windows.wndgame.return"), SpdIconType.Enter, SpdChromeType.GreyButtonTr, fontSize: 18);
-        resumeBtn.Name = "ResumeGameButton";
-        resumeBtn.CustomMinimumSize = new Vector2(0f, 44f);
-        resumeBtn.Pressed += () =>
+        void AddAction(int y, string name, string key, string icon, Action action)
         {
-            SpdUiAudio.PlayClick(this);
-            modal.Close();
-        };
-        modal.Body.AddChild(resumeBtn);
-
-        var saveBtn = SpdUiAtlas.CreateStyledButton(MenuWidgets.Local("保存进度", "儲存進度", "Save Game"), SpdIconType.Data, SpdChromeType.GreyButtonTr, SpdUiAtlas.TitleGold, fontSize: 18);
-        saveBtn.Name = "SaveProgressButton";
-        saveBtn.CustomMinimumSize = new Vector2(0f, 44f);
-        saveBtn.Disabled = _latestSnapshot is null or { IsGameOver: true };
-        saveBtn.Pressed += () =>
-        {
-            SpdUiAudio.PlayClick(this);
-            modal.Close();
-            TriggerSaveProgress(suspendToTitleAfterSave: false, silent: false);
-        };
-        modal.Body.AddChild(saveBtn);
-
-        var saveReturnBtn = SpdUiAtlas.CreateStyledButton(MenuWidgets.Local("保存并返回标题", "儲存並返回標題", "Save and Return to Title"), SpdIconType.Exit, SpdChromeType.GreyButtonTr, fontSize: 18);
-        saveReturnBtn.Name = "SaveAndReturnButton";
-        saveReturnBtn.CustomMinimumSize = new Vector2(0f, 44f);
-        saveReturnBtn.Disabled = _latestSnapshot is null or { IsGameOver: true };
-        saveReturnBtn.Pressed += () =>
-        {
-            SpdUiAudio.PlayClick(this);
-            modal.Close();
-            TriggerSaveProgress(suspendToTitleAfterSave: true, silent: false);
-        };
-        modal.Body.AddChild(saveReturnBtn);
-
-        var settingsBtn = SpdUiAtlas.CreateStyledButton(MenuWidgets.T("windows.wndgame.settings"), SpdIconType.Prefs, SpdChromeType.GreyButtonTr, fontSize: 18);
-        settingsBtn.Name = "DungeonSettingsButton";
-        settingsBtn.CustomMinimumSize = new Vector2(0f, 44f);
-        settingsBtn.Pressed += () =>
-        {
-            SpdUiAudio.PlayClick(this);
-            modal.Close();
-            SettingsMenu.Open(this, _musicPlayer, RefreshHudText);
-        };
-        modal.Body.AddChild(settingsBtn);
-
-        var endRunBtn = SpdUiAtlas.CreateStyledButton(MenuWidgets.Local("放弃本局并返回标题", "放棄本局並返回標題", "Abandon Run and Return to Title"), SpdIconType.Close, SpdChromeType.RedButton, SpdUiAtlas.BodyWhite, fontSize: 18);
-        endRunBtn.Name = "EndRunReturnButton";
-        endRunBtn.CustomMinimumSize = new Vector2(0f, 44f);
-        endRunBtn.Pressed += () =>
-        {
-            SpdUiAudio.PlayClick(this);
-            modal.Close();
-            EndCurrentRunAndNavigate(SpdSessionNavigation.TitlePagePath, "abandoned_from_menu");
-        };
-        modal.Body.AddChild(endRunBtn);
-
-        var quitBtn = SpdUiAtlas.CreateStyledButton(MenuWidgets.T("windows.wndgame.exit"), SpdIconType.Close, SpdChromeType.GreyButtonTr, fontSize: 18);
-        quitBtn.CustomMinimumSize = new Vector2(0f, 44f);
-        quitBtn.Name = "QuitDungeonButton";
-        quitBtn.Pressed += _exit.Request;
-        modal.Body.AddChild(quitBtn);
-
-        AddChild(modal);
+            var caption = MenuWidgets.T("windows.wndgame." + key);
+            var button = MenuWidgets.Btn(panel, name, "", 6, y, 120, 20, () =>
+            {
+                if (menu.IsQueuedForDeletion()) return;
+                menu.Close();
+                action();
+            }, "red_button");
+            float width = Math.Min(100, Mathf.Ceil(MenuWidgets.Font.GetStringSize(caption, fontSize: 9).X) + 2);
+            float left = (120 - 18 - width) / 2;
+            MenuWidgets.Art(button, icon, left, 2, 16);
+            MenuWidgets.Text(button, caption, left + 18, 0, width, 20);
+        }
+        AddAction(6, "DungeonSettingsButton", "settings", "prefs",
+            () => SettingsMenu.Open(this, _musicPlayer, RefreshHudText));
+        AddAction(28, "SaveAndReturnButton", "menu", "display_land",
+            () => TriggerSaveProgress(suspendToTitleAfterSave: true, silent: false));
     }
 
     private void TriggerSaveProgress(bool suspendToTitleAfterSave, bool silent)
@@ -1435,7 +1304,7 @@ public partial class DungeonPage : Control
             {
                 case DungeonStateUpdateReceptionKind.Ignored:
                 case DungeonStateUpdateReceptionKind.CompletedOrNoOp:
-                    return;
+                    break;
 
                 case DungeonStateUpdateReceptionKind.ApplyProjection:
                     _cueRequest = message.RequestId;
@@ -1445,14 +1314,14 @@ public partial class DungeonPage : Control
                         decision.Snapshot!,
                         isInitial: false,
                         decision.UnconsumedFeedback);
-                    if (pause && _latestSnapshot is { IsGameOver: false } && !HasModalOpen())
-                        OpenPauseMenu();
-                    return;
+                    break;
 
                 case DungeonStateUpdateReceptionKind.ConsumeFeedbackOnly:
                     PlayLateFeedback(message, decision.UnconsumedFeedback);
-                    return;
+                    break;
             }
+            if (pause && _latestSnapshot is { IsGameOver: false } && !HasModalOpen())
+                OpenPauseMenu();
         }).CallDeferred();
     }
 
@@ -1540,6 +1409,11 @@ public partial class DungeonPage : Control
                     if (!string.IsNullOrWhiteSpace(decision.DiagnosticMessage)
                         && !decision.DiagnosticMessage.StartsWith("Hero intent", StringComparison.Ordinal))
                         AppendLocalHint(decision.DiagnosticMessage);
+                    if (_pauseOnIntent == message.RequestId)
+                    {
+                        _pauseOnIntent = null;
+                        OpenPauseMenu();
+                    }
                     return;
 
                 case RunRequestResultReceptionKind.EnterDungeonFailed:
@@ -1555,23 +1429,5 @@ public partial class DungeonPage : Control
                     return;
             }
         }).CallDeferred();
-    }
-
-    private static void UpdateStyledButtonLabel(Button button, string text)
-    {
-        foreach (var child in button.GetChildren())
-        {
-            if (child is HBoxContainer hbox)
-            {
-                foreach (var inner in hbox.GetChildren())
-                {
-                    if (inner is Label label)
-                    {
-                        label.Text = text;
-                        return;
-                    }
-                }
-            }
-        }
     }
 }
