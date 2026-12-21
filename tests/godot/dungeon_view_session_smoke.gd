@@ -158,9 +158,25 @@ func _verify_fv01_fv02_fv05_fresh_page(
 	# 4) 再次到达 N+3 -> 不重应用也不重播反馈
 	var rev_n := rev_latest + 3
 	var rev_n_minus_1 := rev_latest + 2
+	# P5-03-B：新投影使旧选格失效，即使两版中的物品和坐标相同。
+	var entry := page.get_node("Interlevel") as Control
+	var next := _find_button(entry, "Continue")
+	if next and next.is_visible_in_tree():
+		next.emit_signal("pressed")
+	for frame in 180:
+		if not entry.visible:
+			break
+		await process_frame
+	var source := _find_button(page, "QuickSlotButton_1")
+	var prompt := page.get_node("DungeonHud/ThrowPrompt") as Control
+	source.emit_signal("pressed")
+	if not _assert_eq("P5-03-B aim entered", page.get("IsAimingMode") and prompt.visible, true):
+		return false
 	var apply_before_n := int(page.get("SnapshotApplyCount"))
 	var req_n := str(_probe.call("InjectCapturedUpdate", "FV-01-apply-N", run1_id, idx_latest, "new", "", rev_n, false))
 	await _wait_frames(3)
+	if not _assert_eq("P5-03-B aim invalidated", page.get("IsAimingMode") or prompt.visible or source.get_node("AimSource").visible, false):
+		return false
 	if not _assert_eq("FV-01 apply N rev", int(page.get("LiveContentRevision")), rev_n):
 		return false
 	if not _assert_eq("FV-01 apply N applyCount", int(page.get("SnapshotApplyCount")), apply_before_n + 1):

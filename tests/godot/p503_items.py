@@ -1,5 +1,6 @@
 """Build the one-hit rat sample from p502_room.py's disposable starting slot."""
 import json
+from copy import deepcopy
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2] / "artifacts/p5"
@@ -20,7 +21,6 @@ output.mkdir(parents=True, exist_ok=True)
 (output / "desktop.json").write_text('{"Zoom":2,"Grid":1,"Follow":4}', encoding="utf8")
 
 # Separate slots exercise full root capacity, real bag IDs and one-use conversion targets.
-from copy import deepcopy
 
 
 def save_variant(name, items):
