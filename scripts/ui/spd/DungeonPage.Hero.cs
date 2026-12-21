@@ -1,4 +1,5 @@
 using Godot;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 
@@ -112,15 +113,84 @@ public partial class DungeonPage
         stats.GetNode<Button>("Info").Pressed += () => HeroPreview.Open(this, definition.Id);
         stats.GetNode<Button>("Scroll").Pressed += () => MenuLayer.Open(this).Detail("冒险记录", "icons/scroll_grey",
             string.Join("\n", snapshot.RecentLogs), story: true);
-        HeroPreview.BindHeroTier(this, talents.GetNode<Control>("Line1"), definition.Id, 1);
-        bool second = hero.Level >= 6;
-        talents.GetNode<Control>("Tier2").Visible = talents.GetNode<Control>("Line2").Visible = second;
-        if (second)
+        _openTalents = talents;
+        talents.TreeExiting += () =>
         {
-            HeroPreview.BindHeroTier(this, talents.GetNode<Control>("Line2"), definition.Id, 2);
-            talents.GetNode<Label>("Lock/Hint").Text = "击败第二个Boss以解锁更多天赋";
-        }
+            if (_openTalents == talents) _openTalents = null;
+        };
+        RefreshOpenTalents(snapshot);
         PopulateEffects(effects.GetNode<Control>("Rows"), hero, false);
         Select(0);
+    }
+
+    private Control? _openTalents;
+
+    private void RefreshOpenTalents(DungeonViewSnapshot snapshot)
+    {
+        if (_openTalents is not { } panel) return;
+        var hero = snapshot.Hero;
+        bool second = hero.Level >= 6;
+        panel.GetNode<Control>("Tier2").Visible = panel.GetNode<Control>("Line2").Visible = second;
+        if (second) panel.GetNode<Label>("Lock/Hint").Text = "击败第二个Boss以解锁更多天赋";
+        for (int tier = 1; tier <= (second ? 2 : 1); tier++)
+        {
+            var line = panel.GetNode<Control>($"Line{tier}");
+            foreach (var old in line.GetChildren())
+            {
+                line.RemoveChild(old);
+                old.QueueFree();
+            }
+            if (hero.HeroClassId != "warrior" || hero.Warrior is not { } state)
+            {
+                HeroPreview.BindHeroTier(this, line, hero.HeroClassId, tier);
+                continue;
+            }
+
+            int points = state.Available(hero.Level, tier);
+            var stars = panel.GetNode<Label>($"Tier{tier}/Stars");
+            stars.Text = $"★ × {points}";
+            stars.AddThemeColorOverride("font_color", points > 0 ? SpdUiAtlas.TitleGold : Colors.Gray);
+            var slots = Enum.GetValues<WarriorTalent>().Where(t => WarriorState.Tier(t) == tier).ToArray();
+            for (int i = 0; i < slots.Length; i++)
+            {
+                var talent = slots[i];
+                int rank = state.Ranks.GetValueOrDefault(talent);
+                string? replacement = state.Replacements?.GetValueOrDefault(talent);
+                var id = replacement ?? System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(talent.ToString());
+                var button = HeroPreview.AddTalentButton(line, i, slots.Length, tier, id, "talents/" + id);
+                for (int pip = 0; pip < rank; pip++)
+                    MenuWidgets.Put(button, new ColorRect { MouseFilter = MouseFilterEnum.Ignore, Color = SpdUiAtlas.TitleGold },
+                        2 + 8 * pip, 20, 7, 4);
+                var key = "actors.hero.talent." + id;
+                var title = MenuWidgets.T(key + ".title") + (rank > 0 ? $" +{rank}" : "");
+                button.TooltipText = title;
+                button.Pressed += () =>
+                {
+                    if (_inFlightIntentRequestId.HasValue || !ReferenceEquals(snapshot, _latestSnapshot)) return;
+                    SpdUiAudio.PlayClick(button);
+                    var description = MenuWidgets.T(key + ".desc");
+                    if (replacement != null && MenuWidgets.Table("actors").TryGetValue(key + ".meta_desc", out var extra))
+                        description += "\n\n" + extra;
+                    HeroIntent? train = rank < 2 && points > 0 ? HeroIntent.Train(talent, rank) : null;
+                    OpenTalentDetail(snapshot, title, id, description, train);
+                };
+            }
+        }
+    }
+
+    private void OpenTalentDetail(DungeonViewSnapshot snapshot, string title, string id, string description, HeroIntent? train)
+    {
+        var detail = MenuLayer.Open(this, "TalentDetail");
+        detail.Detail(title, "talents/" + id, description, footer: rows =>
+        {
+            if (train is not { } intent) return;
+            MenuWidgets.Btn(MenuWidgets.Row(rows, 19), "TrainTalent", MenuWidgets.T("windows.wndinfotalent.upgrade"),
+                0, 0, 116, 18, () =>
+                {
+                    if (detail.IsQueuedForDeletion()) return;
+                    detail.Close();
+                    if (ReferenceEquals(snapshot, _latestSnapshot)) DispatchHeroIntent(intent);
+                });
+        });
     }
 }

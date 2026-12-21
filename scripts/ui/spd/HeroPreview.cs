@@ -130,26 +130,30 @@ internal static class HeroPreview
     private static void BindTalentLine(Control host, Control line, string list, int tier, string? hero)
     {
         string[] ids = list.Split(' ');
-        var template = GD.Load<PackedScene>("res://scenes/ui/component/talent/talent_button.tscn");
-        var frame = GD.Load<Texture2D>($"res://resource/art/talent_button/max_points_{Math.Max(2, tier)}.tres");
         for (int i = 0; i < ids.Length; i++)
         {
             string id = ids[i];
             string key = "actors.hero.talent." + id;
             string icon = "talents/" + (id == "heroic_energy" ? $"{id}_{hero}" : id);
-            var button = template.Instantiate<TextureButton>();
-            button.Name = "Talent_" + id;
-            button.TextureNormal = frame;
-            button.GetNode<TextureRect>("%Glyph").Texture = GD.Load<Texture2D>($"res://resource/art/{icon}.tres");
-            line.AddChild(button);
-            button.AnchorLeft = button.AnchorRight = (i + .5f) / ids.Length;
-            button.OffsetLeft = -10;
-            button.OffsetRight = 10;
+            var button = AddTalentButton(line, i, ids.Length, tier, id, icon);
             button.Pressed += () =>
             {
                 SpdUiAudio.PlayClick(button);
                 MenuLayer.Open(host, "TalentDetail").Detail(T(key + ".title"), icon, T(key + ".desc"));
             };
         }
+    }
+
+    internal static TextureButton AddTalentButton(Control line, int index, int count, int tier, string id, string icon)
+    {
+        var button = GD.Load<PackedScene>("res://scenes/ui/component/talent/talent_button.tscn").Instantiate<TextureButton>();
+        button.Name = "Talent_" + id;
+        button.TextureNormal = GD.Load<Texture2D>($"res://resource/art/talent_button/max_points_{Math.Max(2, tier)}.tres");
+        button.GetNode<TextureRect>("%Glyph").Texture = GD.Load<Texture2D>($"res://resource/art/{icon}.tres");
+        line.AddChild(button);
+        button.AnchorLeft = button.AnchorRight = (index + .5f) / count;
+        button.OffsetLeft = -10;
+        button.OffsetRight = 10;
+        return button;
     }
 }
