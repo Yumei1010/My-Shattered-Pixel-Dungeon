@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-21 · dev@0380557 · [P5-07 连续移动、手势与打断](../execution/submissions/P5-07.md) Submitted。Codex 实现与自测。法典 e65c866，画布 7fa8cf0，输入、设置与 HUD c12b44f。双端中键与 R 均为 7 回合、20 HP，20 组输入、17 组上游回归、四条旧路线和托管 3,340 项通过。待独立复核，P5 已通过 6/10，P5-08 至 10 保持 Planned。
+
 2026-12-21 · dev@02031ee · [P5-07 连续移动、手势与打断](../work-packages/phases/p5.md#p5-07) Ready。P5-06 单人复验通过，用户指定 Codex 实现与自测，接手工作区干净。U 限 scripts/ui、scenes/ui、scripts/presentation，D 限确需的地牢快照与命令，V 限 tests/godot、tests/managed 和记录。按 P5-07-A-01、B-01 串行集成，P5-08 至 10 保持 Planned。
 
 2026-12-21 · dev@572b5ac · [P5-06 默认键位与回合语义](../acceptance/reports/P5-06.md) Accepted（R1，用户授权单人验收）。复验修复退格返回，双端存档、17 组输入、四条旧路线、全量托管 3,337 项通过。P5 已通过 6/10。
