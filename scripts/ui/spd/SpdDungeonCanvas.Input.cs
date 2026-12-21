@@ -17,6 +17,7 @@ public sealed partial class SpdDungeonCanvas
     private int _tileZoom = 2;
     private float _wheelZoom = 2;
     private Vector2 _cameraWorld;
+    private readonly DungeonCameraShake _shake = new();
     private float _cameraLift;
     private bool _manualCamera;
     private MobSnapshot? _followEnemy;
@@ -34,8 +35,10 @@ public sealed partial class SpdDungeonCanvas
 
     private Vector2 HeroVisualCenter => _heroVisualPos;
 
-    // 先将镜头原点对齐像素。绘制、悬停和松开选格共用这一次取整。
-    private Vector2 MapOrigin => (Size * 0.5f - Vector2.Down * _cameraLift - _cameraWorld * _tileZoom).Round();
+    // 震动只加入地图投影。绘制、悬停和松开选格共用取整后的原点。
+    private Vector2 BaseOrigin => Size * 0.5f - Vector2.Down * _cameraLift - _cameraWorld * _tileZoom;
+    private Vector2 MapOrigin => (BaseOrigin - new Vector2(_shake.Offset.X, _shake.Offset.Y) * _tileZoom).Round();
+    public Vector2 ShakeOffset => MapOrigin - BaseOrigin.Round();
 
     internal void SetCameraLift(float pixels)
     {
@@ -181,6 +184,7 @@ public sealed partial class SpdDungeonCanvas
             float intensity = FollowingEnemy ? 5f : 20f;
             _cameraWorld += (delta - delta.Clamp(-radius, radius)) * Math.Min(1f, dt * intensity);
         }
+        _shake.Advance(dt);
         RefreshHover();
     }
 
@@ -208,6 +212,7 @@ public sealed partial class SpdDungeonCanvas
     {
         if ((long)what is NotificationWMWindowFocusOut or NotificationApplicationFocusOut or NotificationExitTree)
         {
+            _shake.Clear();
             if (FollowingEnemy && (long)what != NotificationExitTree) RecenterOnHero();
             CancelGesture();
         }

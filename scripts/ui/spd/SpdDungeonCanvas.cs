@@ -192,6 +192,7 @@ public sealed partial class SpdDungeonCanvas : Control
         }
         if (floorChanged || snapCamera)
         {
+            _shake.Clear();
             _heroVisualPos = newHeroTile;
             _heroFromPos = newHeroTile;
             _heroToPos = newHeroTile;
@@ -214,6 +215,7 @@ public sealed partial class SpdDungeonCanvas : Control
 
     internal void ClearFeedback()
     {
+        _shake.Clear();
         _wandBeams.Clear();
         _projectiles.Clear();
         _popups.Clear();
@@ -230,8 +232,14 @@ public sealed partial class SpdDungeonCanvas : Control
     internal void ShowFeedback(DungeonViewSnapshot snapshot, DungeonFeedbackEvent fb, float flight = 0,
         DungeonViewSnapshot? before = null)
     {
-        if (fb.IsGooSlam && before?.FloorId == snapshot.FloorId)
-            ShowGooSlam(snapshot, fb.SourceCell);
+        if (before?.FloorId == snapshot.FloorId && before.RunId == snapshot.RunId)
+        {
+            if (fb.IsGooSlam) ShowGooSlam(snapshot, fb.SourceCell);
+            var trap = fb.Kind == DungeonFeedbackKind.TrapTriggered && before.Size.ContainsCell(fb.TargetCell) &&
+                before.Visible[fb.TargetCell] && !snapshot.KnownTraps.IsDefaultOrEmpty
+                ? snapshot.KnownTraps.FirstOrDefault(t => t.Cell == fb.TargetCell)?.Kind : null;
+            _shake.Observe(fb, before.Hero.Cell, trap, MenuDisplay.ScreenShake);
+        }
         if (fb.Kind is DungeonFeedbackKind.HeroAttackHit or DungeonFeedbackKind.HeroSurpriseHit or DungeonFeedbackKind.MobAttackHit
             && snapshot.Size.ContainsCell(fb.TargetCell) && snapshot.Visible[fb.TargetCell])
         {
