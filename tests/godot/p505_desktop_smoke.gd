@@ -57,6 +57,11 @@ func _run() -> void:
 	var saved := _identity(page)
 	if not await _press("PauseMenuButton"): return
 	if not await _record("09-pause"): return
+	var quit_button := _find_button(page, "QuitDungeonButton")
+	if not quit_button or not _check_in_bounds(quit_button, "QuitDungeonButton"): return
+	var body := quit_button.get_parent().get_parent() as ScrollContainer
+	if not body or not body.get_global_rect().encloses(quit_button.get_global_rect()):
+		layout_errors.append("Last pause action clipped")
 	if not await _press("SaveAndReturnButton"): return
 	var title := await _wait_for_scene_name("TitlePage", 600)
 	if not title: return
@@ -82,8 +87,17 @@ func _run() -> void:
 	if not layout_errors.is_empty():
 		_fail("Layout mismatches: " + ", ".join(layout_errors))
 		return
+	if auto_accept_quit:
+		_fail("Missing page exit handler")
+		return
+	root.close_requested.emit()
+	for player in page.find_children("*", "AudioStreamPlayer", true, false):
+		if player.playing:
+			_fail("Playback survived window close")
+			return
 	print("P5-05 DESKTOP PASS ", sample)
-	quit(0)
+	await create_timer(1.0).timeout
+	_fail("Window close timed out")
 
 
 func _new_warrior() -> bool:
@@ -170,6 +184,23 @@ func _dungeon(fresh: bool) -> Node:
 func _explore(page: Node) -> bool:
 	if not await _state(page, 0, 1037, 3): return false
 	if not await _record("04-start"): return false
+	var hud := page.get_node("DungeonHud") as Control
+	var canvas := page.get_node("DungeonCanvas") as Control
+	var bag := hud.get_node("Dock/InventoryPane") as Control
+	if hud.scale != Vector2(2, 2) or canvas.get("TileZoom") != 2 or not _check_in_bounds(bag, "InventoryPane"):
+		_fail("Expected a 2x desktop HUD and map")
+		return false
+	if bag.get_global_rect().intersects(hud.get_node("StatusPane").get_global_rect()):
+		layout_errors.append("Inventory overlaps status")
+	if root.get_visible_rect().size == Vector2(720, 400):
+		if not await _press("BackpackToolButton"): return false
+		if bag.visible or canvas.call("CellCenter", 1037) != Vector2(360, 211):
+			_fail("Camera did not return to the center after folding the bag")
+			return false
+		if not await _press("BackpackToolButton"): return false
+		if not bag.visible or canvas.call("CellCenter", 1037) != Vector2(360, 111):
+			_fail("Reopening inventory did not restore the camera")
+			return false
 	if not _tap_cell(page, 1038) or not await _state(page, 1, 1038, 3): return false
 	if not await _press("QuickSlotButton_1"): return false
 	if not page.get("IsAimingMode") or not page.get_node("DungeonHud/ThrowPrompt").is_visible_in_tree():
@@ -178,6 +209,10 @@ func _explore(page: Node) -> bool:
 	var prompt := page.get_node("DungeonHud/ThrowPrompt/Prompt") as Label
 	print("P505 prompt=", prompt.get_global_rect(), " text=", prompt.text, " visible lines=", prompt.get_visible_line_count(), " lines=", prompt.get_line_count())
 	if not await _record("05-aim"): return false
+	var prompt_box := hud.get_node("ThrowPrompt").get_global_rect() as Rect2
+	for other in [bag, hud.get_node("StatusPane"), hud.get_node("GameLogPanel/GameLogLabel")]:
+		if prompt_box.intersects(other.get_global_rect()):
+			layout_errors.append("Throw prompt overlaps " + str(other.name))
 	var cancel := _find_button(page, "CancelThrow")
 	if not cancel or not _check_in_bounds(cancel, "CancelThrow"): return false
 	if prompt.get_line_count() > prompt.get_visible_line_count() or prompt.get_global_rect().intersects(cancel.get_global_rect()):
@@ -227,6 +262,18 @@ func _tap_cell(page: Node, cell: int) -> bool:
 		_fail("Canvas projection mismatch")
 		return false
 	var point := canvas.get_global_transform() * center
+	# 用 Steam 实机点击位置独立验格，防止绘制和逆变换一起漂移。
+	var samples := {
+		Vector2(720, 400): [Vector2(392, 113), Vector2(360, 74)],
+		Vector2(1152, 720): [Vector2(608, 372), Vector2(576, 336)],
+		Vector2(1280, 720): [Vector2(672, 371), Vector2(640, 338)]
+	}
+	var size := root.get_visible_rect().size
+	if samples.has(size):
+		point = samples[size][0 if cell == 1038 else 1]
+		if canvas.call("CellAtPoint", canvas.get_global_transform().affine_inverse() * point) != cell:
+			_fail("Steam pointer %s missed cell %d" % [point, cell])
+			return false
 	print("P505 tap cell=", cell, " at=", point)
 	for down in [true, false]:
 		var event := InputEventMouseButton.new()
