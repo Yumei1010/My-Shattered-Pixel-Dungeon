@@ -1,0 +1,110 @@
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
+using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.traps;
+using MyShatteredPixelDungeon.Tests.items;
+using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
+
+namespace MyShatteredPixelDungeon.Tests.traps;
+
+public sealed class MinefieldTests : EquipmentCommandFixture
+{
+    // Steam 一区 CJN-SKV-JPY。入口夹具调整英雄位置、生命和背包，地形与陷阱由正式楼层生成。
+    protected override long RunSeed => 494175135946;
+
+    private async Task Enter(int depth, int position, string? sample = null)
+    {
+        for (var i = 1; i < depth; i++)
+        {
+            Hero.Cell = Floor.ExitCell;
+            await Act(HeroIntent.Descend());
+            Assert.Equal(i + 1, Floor.Depth);
+        }
+        Hero.Cell = position;
+        Hero.MaxHp = Hero.Hp = 40;
+        if (depth == 4) Give(ThrowingSpear);
+        await Act(HeroIntent.Wait());
+        await Resume();
+        if (sample == null || Environment.GetEnvironmentVariable("SPD_P507_TRAP_FIXTURES") is not { Length: > 0 } root) return;
+        var save = new AtomicFileRunSaveStore(_dir).GetPrimaryPath(SaveFormatConstants.DefaultSlotId);
+        var dest = Directory.CreateDirectory(Path.Combine(root, sample));
+        File.Copy(save, Path.Combine(dest.FullName, "slot_1.json"), overwrite: true);
+    }
+
+    [Fact]
+    public async Task ThrownSpearExplodesOneMineAndBurnsTheDoorWithoutBreakingWalls()
+    {
+        await Enter(4, 1205, "mine");
+        const int mine = 1204, other = 1257, hidden = 1310, door = 1151;
+        Assert.Equal(TerrainType.Embers, Floor.Terrain[1258]);
+        Assert.Equal(TerrainType.Door, Floor.Terrain[door]);
+        Assert.Equal(TerrainType.SecretTrap, Floor.Terrain[mine]);
+        Assert.DoesNotContain(Dungeon.BuildViewSnapshot().KnownTraps, t => t.Cell is mine or other or hidden);
+
+        await Act(HeroIntent.Search());
+        var known = Dungeon.BuildViewSnapshot().KnownTraps;
+        Assert.Contains(known, t => t.Cell == mine && t.Kind == TrapKind.Explosive && t.Active);
+        Assert.Contains(known, t => t.Cell == other && t.Active);
+        Assert.DoesNotContain(known, t => t.Cell == hidden);
+
+        int hp = Hero.Hp;
+        Assert.False(Floor.Visibility.IsVisible(door - Floor.Size.Width));
+        await Act(HeroIntent.Throw(Bag.FindFirstInBackpackByDefinition(ThrowingSpear)!.ItemId, mine));
+        Assert.Equal(TerrainType.InactiveTrap, Floor.Terrain[mine]);
+        Assert.InRange(Hero.Hp, 1, hp - 1);
+        Assert.Equal(TerrainType.Embers, Floor.Terrain[door]);
+        Assert.True(Floor.Visibility.IsVisible(door - Floor.Size.Width));
+        // 搜索后，豺狼从 1362 走到第三枚暗雷。仅英雄、羊或物品落地会触发暗雷。
+        Assert.Contains(Floor.Mobs.Values, m => m.IsAlive && m.Kind == MobKind.Gnoll && m.Cell == hidden);
+        Assert.Equal(TerrainType.Wall, Floor.Terrain[door - 1]);
+        Assert.Equal(TerrainType.Wall, Floor.Terrain[door + 1]);
+        Assert.Contains(Floor.Items, i => i.Cell == mine && i.DefinitionId == ThrowingSpear);
+        await Resume();
+        Assert.False(Floor.Traps[mine].Active);
+        Assert.Equal(TerrainType.Trap, Floor.Terrain[other]);
+        Assert.True(Floor.Traps[other].Active);
+        Assert.Equal(TerrainType.SecretTrap, Floor.Terrain[hidden]);
+        var remaining = Dungeon.BuildViewSnapshot().KnownTraps;
+        Assert.Contains(remaining, t => t.Cell == mine && !t.Active);
+        Assert.Contains(remaining, t => t.Cell == other && t.Active);
+        Assert.DoesNotContain(remaining, t => t.Cell == hidden);
+    }
+
+    [Fact]
+    public async Task SpawnedSheepTriggersHiddenMineWithoutDying()
+    {
+        await Enter(2, 1015);
+        const int trap = 975, mine = 935;
+        Floor.SetTerrain(mine, TerrainType.SecretTrap);
+        Floor.Traps[mine] = new TrapRuntimeState { Cell = mine, Kind = TrapKind.Explosive };
+        await Act(HeroIntent.Throw(Bag.FindFirstInBackpackByDefinition(ThrowingStone)!.ItemId, trap));
+        Assert.Equal(TerrainType.InactiveTrap, Floor.Terrain[mine]);
+        Assert.Contains(Floor.Mobs.Values, m => m.IsAlive && m.Cell == mine && m.Kind == MobKind.Sheep);
+    }
+
+    [Fact]
+    public async Task StoneTriggersFlockAndSheepExpireAfterResume()
+    {
+        const int trap = 975;
+        await Enter(2, 1015, "flock");
+        Assert.Equal(TrapKind.Flock, Floor.Traps[trap].Kind);
+        await Act(HeroIntent.Throw(Bag.FindFirstInBackpackByDefinition(ThrowingStone)!.ItemId, trap));
+        Assert.False(Floor.Traps[trap].Active);
+        await Resume();
+        var sheep = Floor.Mobs.Values.Where(m => m.Kind == MobKind.Sheep).ToArray();
+        Assert.Contains(sheep, m => m.Cell == trap);
+        Assert.All(sheep, m =>
+        {
+            Assert.NotEqual(Hero.Cell, m.Cell);
+            Assert.InRange(Floor.Size.ChebyshevDistance(m.Cell, trap), 0, 2);
+            var timer = Assert.Single(m.Buffs, b => b.Kind == BuffKind.SheepLife);
+            Assert.InRange(timer.Remaining, 3f, 7f);
+        });
+        await Act(HeroIntent.MoveTo(trap));
+        Assert.Equal(1015, Hero.Cell);
+        for (var i = 0; i < 7; i++) await Act(HeroIntent.Wait());
+        Assert.DoesNotContain(Floor.Mobs.Values, m => m.Kind == MobKind.Sheep);
+    }
+}
