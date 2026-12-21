@@ -1,3 +1,5 @@
+// SPD 4.0.3 (0fbf411d), levels/traps/{ExplosiveTrap,FlockTrap}.java. GPL-3.0-or-later.
+// Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
@@ -159,8 +161,12 @@ public sealed partial class DungeonGameplaySystem
             case TrapKind.Alarm:
                 ActivateAlarmTrap(runId, dungeon, floor, cell, feedback);
                 break;
+            case TrapKind.Explosive:
+                // 投掷物也会引爆空格上的地雷，伤害和地形变化共用普通炸弹规则。
+                ExplodeAt(runId, dungeon, floor, hero, actors, cell, rng, feedback);
+                break;
             case TrapKind.Flock:
-                SpawnSheep(runId, dungeon, floor, hero, actors, RequireModel<SimulationModel>(), cell, 2, 8, rng, feedback);
+                SpawnSheep(runId, dungeon, floor, hero, actors, RequireModel<SimulationModel>(), cell, 2, 6, rng, feedback);
                 break;
             case TrapKind.Summoning:
                 SummonEnemies(runId, dungeon, floor, hero, actors, RequireModel<SimulationModel>(), cell, rng, feedback);
@@ -188,7 +194,7 @@ public sealed partial class DungeonGameplaySystem
                         BuffRules.SetBleeding(buffs, Math.Max(0, 2 + floor.Depth / 2 - dr / 2));
                         BuffRules.ApplyDurationBuff(buffs, BuffKind.Cripple, 10);
                         break;
-                    case TrapKind.Explosive or TrapKind.Rockfall:
+                    case TrapKind.Rockfall:
                         int damage = rng.NormalIntRange(3 + floor.Depth, 6 + 2 * floor.Depth);
                         if (victim == null)
                         {

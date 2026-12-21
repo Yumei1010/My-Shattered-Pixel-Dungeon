@@ -2697,7 +2697,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (!mob.Flying)
             {
                 TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, step, rng, feedback);
-                TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, step, rng, feedback);
+                // Level.occupyCell：普通怪物移动只触发明雷，羊与英雄会踩中暗雷。
+                if (mob.Kind == MobKind.Sheep || floor.Terrain[step] != TerrainType.SecretTrap)
+                    TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, step, rng, feedback);
             }
             dungeon.TouchMutation(runId);
             return moveTime;
