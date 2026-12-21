@@ -173,7 +173,7 @@ func _dungeon(fresh: bool) -> Node:
 			return null
 		if not await _record("03-story"): return null
 		var next := _find_button(page, "Continue")
-		if not next or not _check_in_bounds(next, "Continue"): return
+		if not next or not _check_in_bounds(next, "Continue"): return null
 		# 实测继续按钮的位置随三语介绍的换行数变化。
 		var clicks := {
 			Vector2(720, 400): {"eng": Vector2(358, 306), "zhs": Vector2(354, 295), "zht": Vector2(360, 287)},
@@ -184,8 +184,8 @@ func _dungeon(fresh: bool) -> Node:
 		print("P505 Continue ", next.get_global_rect(), " reference=", reference)
 		if not next.get_global_rect().has_point(reference):
 			_fail("Steam Continue click outside button")
-			return
-		_tap_point(reference) null
+			return null
+		_tap_point(reference)
 		await create_timer(.35).timeout
 		if entry.visible:
 			_fail("Story blocked floor input")
