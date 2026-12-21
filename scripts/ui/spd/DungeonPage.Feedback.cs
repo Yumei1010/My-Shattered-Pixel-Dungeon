@@ -17,6 +17,7 @@ public partial class DungeonPage
     private float _delay;
     private ulong _lastPresentationTick;
     private RequestId _cueRequest;
+    private RequestId? _pauseOnIntent;
     private long _cueRevision;
     public bool IsPresenting => _presentation != null;
     public int DisplayedTurn => _dungeonCanvas?.CurrentSnapshot?.TurnCount ?? -1;
@@ -77,6 +78,7 @@ public partial class DungeonPage
 
     private void StopPresentation()
     {
+        _pauseOnIntent = null;
         _presentation?.Dispose();
         _presentation = null;
         if (IsInstanceValid(_hud)) _hud.GetNode<Control>("Dock").Modulate = Colors.White;
@@ -89,7 +91,7 @@ public partial class DungeonPage
         var displayed = _dungeonCanvas.CurrentSnapshot;
         StopPresentation();
         if (_latestSnapshot is { } snapshot && !ReferenceEquals(displayed, snapshot))
-            ShowProjection(displayed, snapshot, snapshot.Feedback, true);
+            ShowProjection(displayed, snapshot, snapshot.Feedback, displayed?.Hero.Cell != snapshot.Hero.Cell);
         EndPresentation("skip");
     }
 
@@ -151,7 +153,7 @@ public partial class DungeonPage
             var action = cue.Kind is MobDied or HeroDied
                 ? _dungeonCanvas.StartActorFeedback(cue, before, after) : 0;
             var grass = cue.Kind == HeroMoved && feedback.Any(f => f.Kind == GrassTrampled && f.TargetCell == cue.TargetCell);
-            PlayCue(after, cue, i, heroAttack ? missile : null, silent: grass);
+            PlayCue(after, cue, i, heroAttack ? missile : null, silent: grass, before: before);
             if (heroAttack || enemyAttack) missile = null;
             if (cue.Kind == HeroDied && action > 0) yield return action;
         }
@@ -187,9 +189,9 @@ public partial class DungeonPage
     }
 
     private void PlayCue(DungeonViewSnapshot snapshot, DungeonFeedbackEvent cue, int index, string? missile,
-        float duration = 0, bool silent = false)
+        float duration = 0, bool silent = false, DungeonViewSnapshot? before = null)
     {
-        _dungeonCanvas.ShowFeedback(snapshot, cue, duration);
+        _dungeonCanvas.ShowFeedback(snapshot, cue, duration, before);
         var sound = silent ? null : DungeonFeedbackAudio.Play(this, snapshot, cue, missile);
         TraceCue(snapshot, index.ToString(), $"{cue.Kind} {cue.SourceCell}->{cue.TargetCell} {sound ?? "-"}");
     }

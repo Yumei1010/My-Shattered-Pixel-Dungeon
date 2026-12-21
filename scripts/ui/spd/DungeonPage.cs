@@ -384,6 +384,13 @@ public partial class DungeonPage : Control
             GetViewport().SetInputAsHandled();
             return;
         }
+        if (keyEvent.Keycode == Key.Escape && _inFlightIntentRequestId is { } request)
+        {
+            // 等本次操作返回后再打开菜单，避免保存旧快照或盖住死亡结算。
+            _pauseOnIntent = request;
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (!CanAcceptMapInput()) return;
         if (TryMoveWithKey(keyEvent.Keycode))
         {
@@ -1416,6 +1423,8 @@ public partial class DungeonPage : Control
                 return;
 
             var decision = _viewSession.ProcessDungeonStateUpdated(sessionToken, message);
+            var pause = decision.ClearedInFlightIntent && _pauseOnIntent == message.RequestId;
+            if (decision.ClearedInFlightIntent) _pauseOnIntent = null;
             switch (decision.Kind)
             {
                 case DungeonStateUpdateReceptionKind.Ignored:
@@ -1430,6 +1439,8 @@ public partial class DungeonPage : Control
                         decision.Snapshot!,
                         isInitial: false,
                         decision.UnconsumedFeedback);
+                    if (pause && _latestSnapshot is { IsGameOver: false } && !HasModalOpen())
+                        OpenPauseMenu();
                     return;
 
                 case DungeonStateUpdateReceptionKind.ConsumeFeedbackOnly:

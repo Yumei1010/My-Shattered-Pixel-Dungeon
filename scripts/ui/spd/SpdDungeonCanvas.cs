@@ -1,5 +1,6 @@
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
@@ -65,7 +66,7 @@ public sealed partial class SpdDungeonCanvas : Control
     }
 
     private Texture2D _surpriseIcon = null!;
-    private sealed record Impact(int Cell, bool Surprise, int Damage)
+    private sealed record Impact(int Cell, ActorId? Victim, bool Surprise, int Damage)
     {
         public float Elapsed;
     }
@@ -192,11 +193,20 @@ public sealed partial class SpdDungeonCanvas : Control
         QueueRedraw();
     }
 
-    internal void ShowFeedback(DungeonViewSnapshot snapshot, DungeonFeedbackEvent fb, float flight = 0)
+    internal void ShowFeedback(DungeonViewSnapshot snapshot, DungeonFeedbackEvent fb, float flight = 0,
+        DungeonViewSnapshot? before = null)
     {
         if (fb.Kind is DungeonFeedbackKind.HeroAttackHit or DungeonFeedbackKind.HeroSurpriseHit or DungeonFeedbackKind.MobAttackHit
             && snapshot.Size.ContainsCell(fb.TargetCell) && snapshot.Visible[fb.TargetCell])
-            _impacts.Add(new Impact(fb.TargetCell, fb.Kind == DungeonFeedbackKind.HeroSurpriseHit, fb.Amount));
+        {
+            // 粒子在命中格，闪白跟随受击者。迟到事件无法确认旧格归属，不能闪到后来者。
+            ActorId? victim = null;
+            if (before != null)
+                victim = snapshot.Hero.Cell == fb.TargetCell ? snapshot.Hero.ActorId
+                    : before.VisibleMobs.FirstOrDefault(m => m.Cell == fb.TargetCell)?.ActorId
+                      ?? snapshot.VisibleMobs.FirstOrDefault(m => m.Cell == fb.TargetCell)?.ActorId;
+            _impacts.Add(new Impact(fb.TargetCell, victim, fb.Kind == DungeonFeedbackKind.HeroSurpriseHit, fb.Amount));
+        }
         switch (fb.Kind)
         {
             case DungeonFeedbackKind.HeroAttackHit:
