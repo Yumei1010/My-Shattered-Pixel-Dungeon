@@ -4,7 +4,9 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P5-02 地牢输入与 HUD](phases/p5.md#p5-02) [Accepted（R1，单人验收）](../acceptance/reports/P5-02.md) · 2026-12-21 · [交付 81c3ff2](../execution/submissions/P5-02.md)，复验 63f82c2。P5 已通过 2/5，P5-03、04 仍为 Planned。
+2026-12-21 · dev@78d1edc · [P5-03 物品、天赋与目标选择](phases/p5.md#p5-03) Ready，Codex 领取实现与自测，最多两个子代理分工作树辅助。P5-02 R1 已通过，63f82c2 以来仅文档，接手干净。U 限 scripts/ui、scenes/ui、scripts/presentation 与对应资源、tests/godot 和本包记录。主树串行集成共享页面。A 按 P3 清单、投石确认与回收、满血饮水核对业务结果，B 覆盖取消、失效、受限物品和读档。独立复核待安排。
+
+[P5-02 地牢输入与 HUD](phases/p5.md#p5-02) [Accepted（R1，单人验收）](../acceptance/reports/P5-02.md) · 2026-12-21 · [交付 81c3ff2](../execution/submissions/P5-02.md)，复验 63f82c2。P5 已通过 2/5，P5-04 仍为 Planned。
 
 [P5-01 界面清单与局外导航](phases/p5.md#p5-01) [Accepted（R1，单人验收）](../acceptance/reports/P5-01.md) · 2026-12-19 · [交付 3883b38](../execution/submissions/P5-01.md)，复验 912c2e4。修复恢复界面误开局和退出音频泄漏。P5 1/5。
 
