@@ -42,7 +42,7 @@ theme_override_font_sizes/normal_font_size = 6
 theme_override_constants/line_separation = -2
 bbcode_enabled = true
 fit_content = true
-scroll_active = false
+scroll_active = true
 
 [node name="Actions" type="VBoxContainer" parent="Body"]
 theme_override_constants/separation = 1

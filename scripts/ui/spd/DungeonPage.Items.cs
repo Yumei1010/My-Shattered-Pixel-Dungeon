@@ -63,9 +63,9 @@ public partial class DungeonPage
         hint.Position = above.Clamp(Vector2.Zero, (_hud.Size - hint.Size).Max(Vector2.Zero)).Round();
     }
 
-    private static string ItemKey(ItemSnapshot? item) => item?.DefinitionId switch
+    private static string ItemKey(string? definition) => definition switch
     {
-        null => "items.waterskin",
+        null or ItemDefinitionId.Waterskin => "items.waterskin",
         ItemDefinitionId.ThrowingStone => "items.weapon.missiles.throwingstone",
         ItemDefinitionId.WornShortsword => "items.weapon.melee.wornshortsword",
         ItemDefinitionId.ArmorCloth => "items.armor.clotharmor",
@@ -74,9 +74,12 @@ public partial class DungeonPage
         _ => ""
     };
 
+    private static string ItemName(string definition, string fallback) =>
+        MenuWidgets.Table("items").GetValueOrDefault(ItemKey(definition) + ".name", fallback);
+
     private static string ItemTitle(ItemSnapshot? item)
     {
-        if (!MenuWidgets.Table("items").TryGetValue(ItemKey(item) + ".name", out string? title))
+        if (!MenuWidgets.Table("items").TryGetValue(ItemKey(item?.DefinitionId) + ".name", out string? title))
             return item?.DisplayNameZh.Split(" ×")[0] ?? "水袋";
         if (item is { Identified: true, Level: not 0 }) title += $" {item.Level:+0;-0}";
         return title;
@@ -84,9 +87,9 @@ public partial class DungeonPage
 
     private static string ItemDescription(HeroSnapshot hero, ItemSnapshot? item)
     {
-        var description = MenuWidgets.Table("items").GetValueOrDefault(ItemKey(item) + ".desc", item?.DescriptionZh ?? "");
-        if (item == null) description += $"\n\n露珠：_{hero.DewCharges}/{hero.MaxDewCharges}_";
-        else if (item.EquipmentStats is { } stats && ItemKey(item).Length > 0)
+        var description = MenuWidgets.Table("items").GetValueOrDefault(ItemKey(item?.DefinitionId) + ".desc", item?.DescriptionZh ?? "");
+        if (item == null) description += $"\n\n{MenuWidgets.T("items.dewdrop.name")} _{hero.DewCharges}/{hero.MaxDewCharges}_";
+        else if (item.EquipmentStats is { } stats && ItemKey(item.DefinitionId).Length > 0)
         {
             var text = MenuWidgets.Table("items");
             const string missile = "items.weapon.missiles.missileweapon.";
@@ -101,7 +104,7 @@ public partial class DungeonPage
             if (item.Category == ItemCategory.MissileWeapon)
             {
                 if (stats.ExcessStrengthBonus > 0)
-                    description += $"你的额外力量会使你在使用这件武器时造成_0~{stats.ExcessStrengthBonus}点额外伤害_。";
+                    description += text["items.weapon.weapon.excess_str"].Replace("%d", stats.ExcessStrengthBonus.ToString());
                 description += "\n\n" + text[missile + "distance"] + "\n\n";
                 description += stats.MaxUses == 0 ? text[missile + "unlimited_uses"]
                     : text[missile + "uses_left"].Replace("%d/%d", $"{stats.RemainingUses}/{stats.MaxUses}");
@@ -132,7 +135,7 @@ public partial class DungeonPage
     {
         if (item == null)
         {
-            yield return new("Drink", "饮用", () => DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Waterskin)), true, hero.DewCharges > 0);
+            yield return new("Drink", MenuWidgets.T("items.waterskin.ac_drink"), () => DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Waterskin)), true, hero.DewCharges > 0);
             yield break;
         }
 
@@ -156,14 +159,14 @@ public partial class DungeonPage
         bool movable = remove == null || !item.Cursed || item.Category == ItemCategory.Artifact && CanMoveArtifact(hero, item);
         if (item.DefinitionId != ItemDefinitionId.Pickaxe || _latestSnapshot?.FloorId is not { Branch: 1, Depth: >= 11 and <= 14 })
         {
-            yield return new("Drop", "放下", () => DispatchHeroIntent(HeroIntent.Drop(id, item.Quantity)), Enabled: movable);
-            yield return new("Throw", "扔出", () => EnterThrowAimingMode(item), item.DefaultThrowAction && item.Category != ItemCategory.Bomb, movable);
+            yield return new("Drop", MenuWidgets.T("items.item.ac_drop"), () => DispatchHeroIntent(HeroIntent.Drop(id, item.Quantity)), Enabled: movable);
+            yield return new("Throw", MenuWidgets.T("items.item.ac_throw"), () => EnterThrowAimingMode(item), item.DefaultThrowAction && item.Category != ItemCategory.Bomb, movable);
         }
         if (item.DefinitionId == ItemDefinitionId.MagesStaff)
         {
-            yield return new("Imbue", "注魔", () => OpenStaffPicker(item));
+            yield return new("Imbue", MenuWidgets.T("items.weapon.melee.magesstaff.ac_imbue"), () => OpenStaffPicker(item));
             if (item.IsWand && item.CurCharges > 0)
-                yield return new("Zap", "施放", () => EnterWandAimingMode(item), true);
+                yield return new("Zap", MenuWidgets.T("items.wands.wand.ac_zap"), () => EnterWandAimingMode(item), true);
         }
         if (item.Category == ItemCategory.Artifact)
         {
@@ -173,16 +176,16 @@ public partial class DungeonPage
                 yield return new("Bind", "设快捷", () => OpenQuickSlotPickerForItem(item.ItemId, item.DisplayNameZh));
         }
         if (remove is { } intent)
-            yield return new("Unequip", "取下", () => DispatchHeroIntent(intent), Enabled: item.Category == ItemCategory.Artifact
+            yield return new("Unequip", MenuWidgets.T("items.equipableitem.ac_unequip"), () => DispatchHeroIntent(intent), Enabled: item.Category == ItemCategory.Artifact
                 ? CanRemoveArtifact(hero, item) : movable && hero.UsedBackpackSlots < hero.BackpackCapacity);
         else if (item.Equippable)
-            yield return new("Equip", "装备", () => DispatchHeroIntent(HeroIntent.Equip(id)));
+            yield return new("Equip", MenuWidgets.T("items.equipableitem.ac_equip"), () => DispatchHeroIntent(HeroIntent.Equip(id)));
         else if (item.CanShoot)
-            yield return new("Shoot", "射击", () => EnterBowAimingMode(item), true);
+            yield return new("Shoot", MenuWidgets.T("items.weapon.spiritbow.ac_shoot"), () => EnterBowAimingMode(item), true);
         else if (item.IsWand)
-            yield return new("Zap", "施放", () => EnterWandAimingMode(item), true, !item.CurChargeKnown || item.CurCharges > 0);
+            yield return new("Zap", MenuWidgets.T("items.wands.wand.ac_zap"), () => EnterWandAimingMode(item), true, !item.CurChargeKnown || item.CurCharges > 0);
         else if (item.Category == ItemCategory.Bomb && item.DefinitionId != ItemDefinitionId.DoubleBomb)
-            yield return new("LightThrow", "点燃投掷", () => EnterAimingMode(item, HeroIntentKind.LightThrow), true);
+            yield return new("LightThrow", MenuWidgets.T("items.bombs.bomb.ac_lightthrow"), () => EnterAimingMode(item, HeroIntentKind.LightThrow), true);
         else if (item.DefinitionId == ItemDefinitionId.ShardOfOblivion)
             yield return new("Identify", "鉴定", () => OpenShardPicker(item));
         else if (item.DefinitionId == ItemDefinitionId.Stylus)
@@ -198,7 +201,12 @@ public partial class DungeonPage
             yield return new("Plant", "种植", () => DispatchHeroIntent(HeroIntent.UseItem(id)));
         else if (item.Category is ItemCategory.Food or ItemCategory.Potion or ItemCategory.Scroll)
         {
-            string caption = item.Category switch { ItemCategory.Food => "食用", ItemCategory.Potion => "饮用", _ => "阅读" };
+            string caption = MenuWidgets.T(item.Category switch
+            {
+                ItemCategory.Food => "items.food.food.ac_eat",
+                ItemCategory.Potion => "items.potions.potion.ac_drink",
+                _ => "items.scrolls.scroll.ac_read"
+            });
             yield return new("Use", caption, () =>
             {
                 if (item.RequiresTargetToUse) OpenScrollTargetPicker(item);
@@ -299,7 +307,8 @@ public partial class DungeonPage
         panel.GetNode<TextureRect>("Body/Header/Icon").Texture = item == null ? SpdUiAtlas.GetItemWaterskin() : SpdUiAtlas.GetItemSprite(item.SpriteRect);
         panel.GetNode<Label>("Body/Header/Title").Text = ItemTitle(item) + (!quick && item is { Quantity: > 1 } ? $" x{item.Quantity}" : "");
         panel.GetNode<TextureButton>("Body/Header/Journal").Pressed += () => { layer.Close(); OpenJournalModal(); };
-        if (!quick) panel.GetNode<RichTextLabel>("Body/Description").Text = ItemDescription(hero, item);
+        var description = panel.GetNodeOrNull<RichTextLabel>("Body/Description");
+        if (description != null) description.Text = ItemDescription(hero, item);
 
         var actions = ItemActions(hero, item);
         if (quick) actions = actions.OrderByDescending(a => a.Primary);
@@ -338,6 +347,16 @@ public partial class DungeonPage
 
         void Place()
         {
+            if (description != null)
+            {
+                // 仅滚动长说明；标题和动作随时可见。
+                var body = panel.GetNode<VBoxContainer>("Body");
+                var reserved = panel.GetThemeStylebox("panel").GetMinimumSize().Y + 10
+                    + body.GetNode<Control>("Header").GetCombinedMinimumSize().Y
+                    + body.GetNode<Control>("Actions").GetCombinedMinimumSize().Y
+                    + 2 * body.GetThemeConstant("separation");
+                description.CustomMaximumSize = new(120, Mathf.Max(1, layer.Surface.Size.Y - reserved));
+            }
             var origin = pointer is { } mouse ? mouse / layer.Surface.Scale - Vector2.One * 3
                 : _inventory.GetGlobalRect().GetCenter() / layer.Surface.Scale - panel.Size / 2;
             var margin = quick ? Vector2.Zero : Vector2.One * 5;

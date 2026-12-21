@@ -26,17 +26,14 @@ public partial class DungeonPage
         status.MoveChild(_shieldBar, _hpBar.GetIndex());
         foreach (var button in new[] { status.GetNode<Button>("HeroStatusButton"), _hud.GetNode<Button>("HeroBarsButton") })
         {
-            button.TooltipText = MenuWidgets.T("windows.wndkeybindings.hero_info") + " (H)";
             button.Pressed += OpenHudHero;
         }
         var journal = _hud.GetNode<Button>("MenuPane/HudJournalButton");
-        journal.TooltipText = MenuWidgets.T("windows.wndkeybindings.journal") + " (J)";
         journal.Pressed += OpenHudJournal;
 
         _attackTag = BindTag("Dock/ContextActions/AttackButton", () => TryContextAction(true));
         _lootTag = BindTag("Dock/ContextActions/LootButton", () => TryContextAction(false));
         _dangerTag = BindTag("DangerButton", CycleVisibleEnemy);
-        _dangerTag.TooltipText = MenuWidgets.T("windows.wndkeybindings.tag_danger") + " (Tab)";
     }
 
     private Button BindTag(string path, Func<bool> activate)
@@ -178,7 +175,7 @@ public partial class DungeonPage
         _lootTag.GetNode<TextureRect>("Glyph").Texture = SpdUiAtlas.GetItemSprite(
             heap != null ? GroundHeapCatalog.GetSpriteRect(heap.Kind) : item!.SpriteRect);
         _lootTag.GetNode<Label>("Quantity").Text = item is { Quantity: > 1 } ? item.Quantity.ToString() : "";
-        _lootTag.TooltipText = $"{MenuWidgets.T("windows.wndkeybindings.tag_loot")} {heap?.NameZh ?? item!.DisplayNameZh} (C / Enter)";
+        _lootTag.TooltipText = $"{MenuWidgets.T("windows.wndkeybindings.tag_loot")} {heap?.NameZh ?? ItemName(item!.DefinitionId, item.DisplayNameZh)} (C / Enter)";
     }
 
     private void RefreshShield(HeroSnapshot hero)

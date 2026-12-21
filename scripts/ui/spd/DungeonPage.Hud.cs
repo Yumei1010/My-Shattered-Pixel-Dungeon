@@ -55,7 +55,7 @@ public partial class DungeonPage
     private void LayoutHud()
     {
         // 两侧都按原始图素缩放，窄窗口确保状态和背包之间留出间距。
-        int zoom = Math.Min(MenuWidgets.Zoom(Size), Math.Max(1, (int)(Size.X / 460)));
+        int zoom = Math.Min(MenuWidgets.Zoom(Size), Math.Max(1, (int)Math.Min(Size.X / 360, Size.Y / 200)));
         _dungeonCanvas.SetDefaultZoom(zoom);
         InterruptInput();
         foreach (var layer in new[] { _hud, _entry.GetNode<Control>("Overlay") })
@@ -64,8 +64,64 @@ public partial class DungeonPage
             layer.Scale = Vector2.One * zoom;
             layer.Size = Size / zoom;
         }
+        LayoutMapOverlay();
         _bossBarPanel.Position = new((Size.X - 396) / 2, 6);
         _aimBannerPanel.Position = new((Size.X - 480) / 2, _bossBarPanel.Visible ? 54 : 46);
+    }
+
+    private void LayoutMapOverlay()
+    {
+        // GameScene 在背包占据地图中心时上移视野，偏移按物理像素计算。
+        var space = _hud.Size;
+        var shift = _inventory.Visible ? Mathf.Max(0, Mathf.Min(300 - space.Y, 460 - space.X)) : 0;
+        _dungeonCanvas.SetCameraLift(shift);
+        var right = _inventory.Visible ? space.X - _inventory.Size.X - 10 : space.X;
+        LayoutPrompt(_throwPrompt, "CancelThrow", right);
+        LayoutPrompt(_examinePrompt, "CancelExamine", right);
+        LayoutPromptLog();
+    }
+
+    private void LayoutPrompt(Control panel, string cancelName, float right)
+    {
+        var prompt = panel.GetNode<Label>("Prompt");
+        var cancel = panel.GetNode<Button>(cancelName);
+        float width = prompt.GetCombinedMinimumSize().X + 8 + cancel.Size.X + 3;
+        var left = Mathf.Max(0, Mathf.Min((_hud.Size.X - width) / 2, right - width));
+        panel.Size = new(width, panel.Size.Y);
+        var bottom = _hud.Size.Y - _hud.GetNode<Control>("StatusPane").Size.Y - 2;
+        panel.Position = new(Mathf.Round(left), Mathf.Min(_hud.Size.Y - 60, bottom - panel.Size.Y));
+        prompt.Size = new(width - cancel.Size.X - 11, prompt.Size.Y);
+        cancel.Position = new(width - 3 - cancel.Size.X, cancel.Position.Y);
+    }
+
+    private void LayoutPromptLog()
+    {
+        var prompt = _throwPrompt.Visible ? _throwPrompt : _examinePrompt;
+        var log = _gameLogLabel.GetParent<Control>();
+        // 小窗口并排空间不足时整块上移，避免将日志挤成单字列。
+        var lift = prompt.Visible && prompt.Position.X < log.Size.X ? Mathf.Min(0, prompt.Position.Y - 2 - log.Position.Y - log.Size.Y) : 0;
+        _gameLogLabel.OffsetTop = _gameLogLabel.OffsetBottom = lift;
+    }
+
+    private void RefreshHudText()
+    {
+        _throwPrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("items.item.prompt");
+        _examinePrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("ui.toolbar.examine_prompt");
+        _searchButton.TooltipText = MenuWidgets.Local("查看 (E) · 再按或长按搜索", "查看 (E) · 再按或按住搜尋", "Examine (E) · Press again or hold to search");
+        _hud.GetNode<Button>("Dock/DesktopToolbar/WaitToolButton").TooltipText =
+            MenuWidgets.Local("等待 · 长按休息 (Z)", "等待 · 按住休息 (Z)", "Wait · Hold to rest (Z)");
+        var heroHint = MenuWidgets.T("windows.wndkeybindings.hero_info") + " (H)";
+        _hud.GetNode<Button>("StatusPane/HeroStatusButton").TooltipText = heroHint;
+        _hud.GetNode<Button>("HeroBarsButton").TooltipText = heroHint;
+        _hud.GetNode<Button>("MenuPane/HudJournalButton").TooltipText = MenuWidgets.T("windows.wndkeybindings.journal") + " (J)";
+        _dangerTag.TooltipText = MenuWidgets.T("windows.wndkeybindings.tag_danger") + " (Tab)";
+        if (_latestSnapshot != null)
+        {
+            RefreshQuickSlotsUi(_latestSnapshot.Hero);
+            SetAttackTarget(_attackTarget);
+            RefreshLootTag(_latestSnapshot);
+        }
+        LayoutHud();
     }
 
     private void BindHud()
@@ -86,9 +142,18 @@ public partial class DungeonPage
         var text = story.GetNode<Label>("StoryText");
         text.Text = MenuWidgets.T("journal.document.intros.sewers.body");
         var next = text.GetNode<Button>("Actions/Continue");
+        var caption = next.GetNode<Label>("Caption");
+        caption.Text = MenuWidgets.T("scenes.interlevelscene.continue");
+        var actions = next.GetParent<Control>();
+        var width = Mathf.Max(actions.Size.X, caption.Position.X + caption.GetCombinedMinimumSize().X + 4);
+        actions.OffsetLeft = -width / 2;
+        actions.OffsetRight = width / 2;
+        caption.OffsetRight = width - 4;
+        _entryLoading.Text = MenuWidgets.T("scenes.interlevelscene$mode.descend") + "…";
         MenuWidgets.Skin(next, "grey_button_tr");
         next.Pressed += ContinueEntry;
         var fold = text.GetNode<Button>("Actions/Fold");
+        fold.Position = new(width + 3, fold.Position.Y);
         fold.GetNode<TextureRect>("Glyph").FlipV = true;
         fold.Pressed += () =>
         {
@@ -113,16 +178,13 @@ public partial class DungeonPage
         BindContextActions();
         BindThrowPrompt();
         _examinePrompt = _hud.GetNode<Control>("ExaminePrompt");
-        _examinePrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("ui.toolbar.examine_prompt");
         _examinePrompt.GetNode<Button>("CancelExamine").Pressed += EndExamine;
         _searchButton = _hud.GetNode<Button>("Dock/DesktopToolbar/SearchToolButton");
         _hud.GetNode<Button>("MenuPane/PauseMenuButton").Pressed += OpenPauseMenu;
         var toolbar = _hud.GetNode<Control>("Dock/DesktopToolbar");
         toolbar.GetNode<Button>("BackpackToolButton").Pressed += ToggleInventory;
-        _searchButton.TooltipText = "查看 (E) · 再按或长按搜索";
         BindHold(_searchButton, ExamineOrSearch, SearchNow);
         var wait = toolbar.GetNode<Button>("WaitToolButton");
-        wait.TooltipText = "等待 · 长按休息 (Z)";
         BindHold(wait, WaitOnce, BeginRest);
         _inventory.GetNode<Button>("MainBag").Pressed += () => SelectBag(0);
         _inventory.GetNode<Button>("SeedPouch").Pressed += () => SelectBag(_latestSnapshot?.Hero.Backpack.FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.VelvetPouch)?.ItemId ?? 0);
@@ -175,7 +237,7 @@ public partial class DungeonPage
         BindSlot(overflow);
         _items.Add(overflow);
         Resized += LayoutHud;
-        LayoutHud();
+        RefreshHudText();
     }
 
     private void Act(HeroIntent intent)
@@ -194,7 +256,7 @@ public partial class DungeonPage
         else
         {
             if (IsInstanceValid(_entryLoading))
-                _entryLoading!.Text = "载入中…";
+                _entryLoading!.Text = MenuWidgets.T("scenes.interlevelscene$mode.continue") + "…";
             FadeEntry();
         }
     }
@@ -229,6 +291,7 @@ public partial class DungeonPage
         CancelSelection();
         SpdUiAudio.PlayClick(this);
         _inventory.Visible = !_inventory.Visible;
+        LayoutMapOverlay();
         _hud.GetNode<TextureRect>("Dock/DesktopToolbar/BackpackToolButton/Arrow").FlipV = _inventory.Visible;
     }
 
@@ -298,7 +361,7 @@ public partial class DungeonPage
             if (active != null && i == 0)
             {
                 SetSlot(slot, active);
-                slot.TooltipText = active.DefinitionId == ItemDefinitionId.VelvetPouch ? "种子袋" : active.DisplayNameZh;
+                slot.TooltipText = active.DefinitionId == ItemDefinitionId.VelvetPouch ? MenuWidgets.Local("种子袋", "種子袋", "Seed pouch") : active.DisplayNameZh;
                 priority = -1;
             }
             else if (active == null && i == (full ? _items.Count - 1 : 0))

@@ -253,7 +253,7 @@ public partial class DungeonPage
         if (!IsExamining) return;
         IsExamining = false;
         _examinePrompt.Hide();
-        _gameLogLabel.OffsetRight = 0;
+        LayoutPromptLog();
     }
 
     private void ExamineOrSearch()
@@ -265,7 +265,7 @@ public partial class DungeonPage
         SpdUiAudio.PlayClick(this);
         IsExamining = true;
         _examinePrompt.Show();
-        _gameLogLabel.OffsetRight = Math.Min(0, _examinePrompt.Position.X - 2 - _gameLogLabel.GetParent<Control>().Size.X);
+        LayoutPromptLog();
     }
 
     private void SearchNow()

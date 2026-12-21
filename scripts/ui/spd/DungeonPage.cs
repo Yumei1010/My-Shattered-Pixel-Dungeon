@@ -763,7 +763,6 @@ public partial class DungeonPage : Control
     private void BindThrowPrompt()
     {
         _throwPrompt = _hud.GetNode<Control>("ThrowPrompt");
-        _throwPrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("items.item.prompt");
         _throwPrompt.GetNode<Button>("CancelThrow").Pressed += CancelAimingMode;
     }
 
@@ -773,6 +772,7 @@ public partial class DungeonPage : Control
         {
             _aimBannerPanel.Hide();
             _throwPrompt.Show();
+            LayoutPromptLog();
         }
         if (_latestSnapshot is not { } snap) return;
         var occupied = new bool[snap.Size.Length];
@@ -805,7 +805,11 @@ public partial class DungeonPage : Control
 
     private void ClearAimTarget()
     {
-        if (IsInstanceValid(_throwPrompt)) _throwPrompt.Hide();
+        if (IsInstanceValid(_throwPrompt) && _throwPrompt.Visible)
+        {
+            _throwPrompt.Hide();
+            LayoutPromptLog();
+        }
         if (IsInstanceValid(_sourceMarker)) _sourceMarker!.Hide();
         _sourceMarker = null;
         _aimEnemy = null;
@@ -1118,11 +1122,13 @@ public partial class DungeonPage : Control
                 icon.Visible = false;
                 badge.Text = "";
                 badge.AddThemeColorOverride("font_color", SpdUiAtlas.DimGrey);
-                btn.TooltipText = $"快捷槽 {i + 1}（空槽位：点击或右键绑定物品）";
+                btn.TooltipText = MenuWidgets.Local($"快捷槽 {i + 1}（空槽位：点击或右键绑定物品）",
+                    $"快捷欄 {i + 1}（空欄位：點擊或右鍵指定物品）", $"Quickslot {i + 1} · Click or right-click to assign an item");
                 continue;
             }
 
             var slot = slots[i];
+            var name = ItemName(slot.DefinitionId, slot.DisplayNameZh);
             var artifact = slot.Kind == QuickSlotBindingKind.Item && OwnedItem(hero, slot.ItemId) is { Category: ItemCategory.Artifact } item
                 ? item : null;
             var shortcut = artifact == null ? null : ArtifactActions(hero, artifact).FirstOrDefault(a => a.Primary);
@@ -1135,7 +1141,9 @@ public partial class DungeonPage : Control
             {
                 icon.Modulate = new Color(0.42f, 0.42f, 0.46f, 0.58f);
                 badge.AddThemeColorOverride("font_color", SpdUiAtlas.DimGrey);
-                btn.TooltipText = $"快捷槽 {i + 1}：{slot.DisplayNameZh}（已耗尽，拾取同类自动回填 · 右键改绑）";
+                btn.TooltipText = MenuWidgets.Local($"快捷槽 {i + 1}：{name}（已耗尽，拾取同类自动回填 · 右键改绑）",
+                    $"快捷欄 {i + 1}：{name}（已耗盡，拾取同類自動補充 · 右鍵更換）",
+                    $"Quickslot {i + 1}: {name} · Empty, refills on pickup · Right-click to reassign");
             }
             else
             {
@@ -1146,11 +1154,15 @@ public partial class DungeonPage : Control
                     : (available ? Colors.White : SpdUiAtlas.DimGrey);
                 badge.AddThemeColorOverride("font_color", badgeColor);
                 var actionHint = artifact != null
-                    ? shortcut is { Enabled: true } ? shortcut.Caption : "查看神器"
-                    : slot.DefinitionId == ItemDefinitionId.SpiritBow ? "射击瞄准" : slot.IsWand
-                    ? "施放"
-                    : (slot.RequiresAim ? "投掷瞄准" : (slot.RequiresItemTarget ? "选择目标" : "使用"));
-                btn.TooltipText = $"快捷槽 {i + 1}：{slot.DisplayNameZh}（快捷键 {i + 1} {actionHint} · 右键改绑）";
+                    ? shortcut is { Enabled: true } ? shortcut.Caption : MenuWidgets.Local("查看神器", "查看神器", "Inspect artifact")
+                    : slot.DefinitionId == ItemDefinitionId.SpiritBow ? MenuWidgets.Local("射击瞄准", "射擊瞄準", "Aim bow")
+                    : slot.IsWand ? MenuWidgets.T("items.wands.wand.ac_zap")
+                    : slot.RequiresAim ? MenuWidgets.Local("投掷瞄准", "投擲瞄準", "Aim throw")
+                    : slot.RequiresItemTarget ? MenuWidgets.Local("选择目标", "選擇目標", "Select target")
+                    : MenuWidgets.Local("使用", "使用", "Use");
+                btn.TooltipText = MenuWidgets.Local($"快捷槽 {i + 1}：{name}（快捷键 {i + 1} {actionHint} · 右键改绑）",
+                    $"快捷欄 {i + 1}：{name}（快捷鍵 {i + 1} {actionHint} · 右鍵更換）",
+                    $"Quickslot {i + 1}: {name} · {i + 1} {actionHint} · Right-click to reassign");
             }
         }
     }
@@ -1164,11 +1176,11 @@ public partial class DungeonPage : Control
             OpenGameOverModal(finished);
             return;
         }
-        var modal = SpdChromeWindow.Create("游戏菜单", SpdIconType.Prefs, width: 440f, maxHeight: 430f);
+        var modal = SpdChromeWindow.Create(MenuWidgets.Local("游戏菜单", "遊戲選單", "Game Menu"), SpdIconType.Prefs, width: 440f, maxHeight: 430f);
 
         modal.Body.SizeFlagsVertical = SizeFlags.ExpandFill;
         modal.Body.Alignment = BoxContainer.AlignmentMode.Center;
-        var resumeBtn = SpdUiAtlas.CreateStyledButton("继续冒险", SpdIconType.Enter, SpdChromeType.GreyButtonTr, fontSize: 18);
+        var resumeBtn = SpdUiAtlas.CreateStyledButton(MenuWidgets.T("windows.wndgame.return"), SpdIconType.Enter, SpdChromeType.GreyButtonTr, fontSize: 18);
         resumeBtn.Name = "ResumeGameButton";
         resumeBtn.CustomMinimumSize = new Vector2(0f, 44f);
         resumeBtn.Pressed += () =>
@@ -1178,7 +1190,7 @@ public partial class DungeonPage : Control
         };
         modal.Body.AddChild(resumeBtn);
 
-        var saveBtn = SpdUiAtlas.CreateStyledButton("保存进度", SpdIconType.Data, SpdChromeType.GreyButtonTr, SpdUiAtlas.TitleGold, fontSize: 18);
+        var saveBtn = SpdUiAtlas.CreateStyledButton(MenuWidgets.Local("保存进度", "儲存進度", "Save Game"), SpdIconType.Data, SpdChromeType.GreyButtonTr, SpdUiAtlas.TitleGold, fontSize: 18);
         saveBtn.Name = "SaveProgressButton";
         saveBtn.CustomMinimumSize = new Vector2(0f, 44f);
         saveBtn.Disabled = _latestSnapshot is null or { IsGameOver: true };
@@ -1190,7 +1202,7 @@ public partial class DungeonPage : Control
         };
         modal.Body.AddChild(saveBtn);
 
-        var saveReturnBtn = SpdUiAtlas.CreateStyledButton("保存并返回标题", SpdIconType.Exit, SpdChromeType.GreyButtonTr, fontSize: 18);
+        var saveReturnBtn = SpdUiAtlas.CreateStyledButton(MenuWidgets.Local("保存并返回标题", "儲存並返回標題", "Save and Return to Title"), SpdIconType.Exit, SpdChromeType.GreyButtonTr, fontSize: 18);
         saveReturnBtn.Name = "SaveAndReturnButton";
         saveReturnBtn.CustomMinimumSize = new Vector2(0f, 44f);
         saveReturnBtn.Disabled = _latestSnapshot is null or { IsGameOver: true };
@@ -1202,18 +1214,18 @@ public partial class DungeonPage : Control
         };
         modal.Body.AddChild(saveReturnBtn);
 
-        var settingsBtn = SpdUiAtlas.CreateStyledButton("设置", SpdIconType.Prefs, SpdChromeType.GreyButtonTr, fontSize: 18);
+        var settingsBtn = SpdUiAtlas.CreateStyledButton(MenuWidgets.T("windows.wndgame.settings"), SpdIconType.Prefs, SpdChromeType.GreyButtonTr, fontSize: 18);
         settingsBtn.Name = "DungeonSettingsButton";
         settingsBtn.CustomMinimumSize = new Vector2(0f, 44f);
         settingsBtn.Pressed += () =>
         {
             SpdUiAudio.PlayClick(this);
             modal.Close();
-            SettingsMenu.Open(this, _musicPlayer);
+            SettingsMenu.Open(this, _musicPlayer, RefreshHudText);
         };
         modal.Body.AddChild(settingsBtn);
 
-        var endRunBtn = SpdUiAtlas.CreateStyledButton("放弃本局并返回标题", SpdIconType.Close, SpdChromeType.RedButton, SpdUiAtlas.BodyWhite, fontSize: 18);
+        var endRunBtn = SpdUiAtlas.CreateStyledButton(MenuWidgets.Local("放弃本局并返回标题", "放棄本局並返回標題", "Abandon Run and Return to Title"), SpdIconType.Close, SpdChromeType.RedButton, SpdUiAtlas.BodyWhite, fontSize: 18);
         endRunBtn.Name = "EndRunReturnButton";
         endRunBtn.CustomMinimumSize = new Vector2(0f, 44f);
         endRunBtn.Pressed += () =>
@@ -1224,7 +1236,7 @@ public partial class DungeonPage : Control
         };
         modal.Body.AddChild(endRunBtn);
 
-        var quitBtn = SpdUiAtlas.CreateStyledButton("退出游戏", SpdIconType.Close, SpdChromeType.GreyButtonTr, fontSize: 18);
+        var quitBtn = SpdUiAtlas.CreateStyledButton(MenuWidgets.T("windows.wndgame.exit"), SpdIconType.Close, SpdChromeType.GreyButtonTr, fontSize: 18);
         quitBtn.CustomMinimumSize = new Vector2(0f, 44f);
         quitBtn.Name = "QuitDungeonButton";
         quitBtn.Pressed += _exit.Request;
@@ -1468,6 +1480,7 @@ public partial class DungeonPage : Control
             if (!IsSessionCallbackValid(sessionToken))
                 return;
 
+            string SaveError() => $"{MenuWidgets.Local("保存失败", "儲存失敗", "Save failed")} ({message.ErrorCode}) {message.DiagnosticMessage}";
             var decision = _viewSession.ProcessRunSaveCompleted(sessionToken, message);
             switch (decision.Kind)
             {
@@ -1481,13 +1494,13 @@ public partial class DungeonPage : Control
                     return;
 
                 case RunSaveReceptionKind.SuspendAfterSaveFailed:
-                    AppendLocalHint($"保存失败（{message.ErrorCode}）：{message.DiagnosticMessage}");
+                    AppendLocalHint(SaveError());
                     return;
 
                 case RunSaveReceptionKind.ManualSaveCompleted:
                     AppendLocalHint(message.Success
-                        ? "_进度已安全保存至本地存档。_"
-                        : $"保存失败（{message.ErrorCode}）：{message.DiagnosticMessage}");
+                        ? MenuWidgets.Local("_进度已安全保存至本地存档。_", "_進度已儲存在本機。_", "_Game saved locally._")
+                        : SaveError());
                     return;
             }
         }).CallDeferred();

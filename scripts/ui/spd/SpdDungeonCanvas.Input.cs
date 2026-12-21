@@ -15,6 +15,7 @@ public sealed partial class SpdDungeonCanvas
     private int _tileZoom = 2;
     private float _wheelZoom = 2;
     private Vector2 _cameraWorld;
+    private float _cameraLift;
     private bool _manualCamera;
     private MouseButton _pressed;
     private Vector2 _startPoint;
@@ -30,7 +31,16 @@ public sealed partial class SpdDungeonCanvas
     private Vector2 HeroVisualCenter => _heroVisualPos;
 
     // 先将镜头原点对齐像素。绘制、悬停和松开选格共用这一次取整。
-    private Vector2 MapOrigin => (Size * 0.5f - _cameraWorld * _tileZoom).Round();
+    private Vector2 MapOrigin => (Size * 0.5f - Vector2.Down * _cameraLift - _cameraWorld * _tileZoom).Round();
+
+    internal void SetCameraLift(float pixels)
+    {
+        if (_cameraLift == pixels) return;
+        CancelGesture();
+        _cameraLift = pixels;
+        RefreshHover();
+        QueueRedraw();
+    }
 
     private Rect2 ActorRect(Vector2 center, int width, int height) =>
         new((center + new Vector2(-width / 2f, FeetOffset - height) * _tileZoom).Round(),
