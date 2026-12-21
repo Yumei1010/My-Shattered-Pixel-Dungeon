@@ -360,7 +360,16 @@ public partial class DungeonPage : Control
         if (HasModalOpen())
             return;
 
-        if (keyEvent.Echo || !_initialized || _latestSnapshot is not { IsGameOver: false }) return;
+        if (keyEvent.Echo || !_initialized || _latestSnapshot == null) return;
+        if (_latestSnapshot.IsGameOver)
+        {
+            if (keyEvent.Keycode == Key.Escape)
+            {
+                GetViewport().SetInputAsHandled();
+                OpenPauseMenu();
+            }
+            return;
+        }
         bool interrupted = _resting || HasAutoWalkTarget;
         CancelAutoWalk();
         CancelPress();
