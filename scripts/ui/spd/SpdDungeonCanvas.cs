@@ -66,7 +66,9 @@ public sealed partial class SpdDungeonCanvas : Control
 
     private Texture2D _sleepIcon = null!;
     private Texture2D _surpriseIcon = null!;
-    private sealed record Impact(int Cell, ActorId? Victim, bool Surprise, int Damage)
+    private Texture2D _alertIcon = null!;
+    private readonly Dictionary<ActorId, float> _alerts = [];
+    private sealed record Impact(int Cell, ActorId? Victim, bool Surprise, int Count, float Direction, Color Blood)
     {
         public float Elapsed;
     }
@@ -84,14 +86,16 @@ public sealed partial class SpdDungeonCanvas : Control
                 var size = _surpriseIcon.GetSize() * _tileZoom * new Vector2(1 + remaining / 4, 1 + remaining);
                 DrawTextureRect(_surpriseIcon, new Rect2(center - size / 2, size), false, new Color(1, 1, 1, MathF.Sqrt(remaining)));
             }
-            if (t >= .45f || hit.Damage <= 0) continue;
-            // 粒子只使用局部时间，不能消耗业务随机流。
-            for (var i = 0; i < Math.Clamp(hit.Damage, 3, 8); i++)
+            // Splash 的扇形沿攻击方向展开。确定性取样只依赖粒子序号，不消耗回合随机流。
+            for (var i = 0; i < hit.Count; i++)
             {
-                var velocity = Vector2.FromAngle(i * 2.4f - 1.2f) * (20 + i * 3);
-                var offset = (velocity * t + Vector2.Down * (80 * t * t)) * _tileZoom;
-                DrawRect(new Rect2((center + offset).Round(), Vector2.One * _tileZoom * 2),
-                    new Color(.85f, .04f, .02f, 1 - t / .45f));
+                float life = .5f + (i * .31f + .19f) % .5f;
+                if (t >= life) continue;
+                var angle = hit.Direction + ((i + .5f) / hit.Count - .5f) * MathF.PI / 2;
+                var velocity = Vector2.FromAngle(angle) * (40 + (i * 23 + 12) % 40);
+                var offset = (velocity * t + Vector2.Down * (50 * t * t)) * _tileZoom;
+                var size = Vector2.One * (4 * (1 - t / life) * _tileZoom);
+                DrawRect(new Rect2((center + offset - size / 2).Round(), size), hit.Blood);
             }
         }
     }
@@ -147,6 +151,7 @@ public sealed partial class SpdDungeonCanvas : Control
         Resized += CancelGesture;
 
         _sleepIcon = GD.Load<Texture2D>("res://resource/art/icons/sleep.tres");
+        _alertIcon = GD.Load<Texture2D>("res://resource/art/icons/alert.tres");
         _rippleTexture = GD.Load<Texture2D>("res://resource/art/effects/ripple.tres");
         _surpriseIcon = GD.Load<Texture2D>("res://resource/art/effects/exclamation.tres");
         _sewerTiles = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "tiles_sewers.png");
@@ -167,6 +172,12 @@ public sealed partial class SpdDungeonCanvas : Control
         var floorChanged = previous is null || previous.FloorId != snapshot.FloorId || previous.RunId != snapshot.RunId;
 
         UpdateEnvironment(snapshot, floorChanged);
+        _alerts.Clear();
+        if (!floorChanged && !snapCamera)
+            foreach (var mob in snapshot.VisibleMobs)
+                if (!mob.IsSleeping && snapshot.Visible[mob.Cell] &&
+                    previous!.VisibleMobs.Any(old => old.ActorId == mob.ActorId && old.IsSleeping && previous.Visible[old.Cell]))
+                    _alerts[mob.ActorId] = _animClock;
         if (floorChanged)
         {
             HealthTarget = null;
@@ -200,7 +211,9 @@ public sealed partial class SpdDungeonCanvas : Control
         _projectiles.Clear();
         _popups.Clear();
         _impacts.Clear();
-        ClearGooBursts();
+        _alerts.Clear();
+        ClearBursts();
+        _cellEffects.Clear();
         _heroVisualPos = _heroToPos;
         _heroMoveT = 1f;
         ClearActorFeedback();
@@ -216,12 +229,14 @@ public sealed partial class SpdDungeonCanvas : Control
             && snapshot.Size.ContainsCell(fb.TargetCell) && snapshot.Visible[fb.TargetCell])
         {
             // 粒子在命中格，闪白跟随受击者。迟到事件无法确认旧格归属，不能闪到后来者。
-            ActorId? victim = null;
-            if (before != null)
-                victim = snapshot.Hero.Cell == fb.TargetCell ? snapshot.Hero.ActorId
-                    : before.VisibleMobs.FirstOrDefault(m => m.Cell == fb.TargetCell)?.ActorId
-                      ?? snapshot.VisibleMobs.FirstOrDefault(m => m.Cell == fb.TargetCell)?.ActorId;
-            _impacts.Add(new Impact(fb.TargetCell, victim, fb.Kind == DungeonFeedbackKind.HeroSurpriseHit, fb.Amount));
+            bool hero = snapshot.Hero.Cell == fb.TargetCell;
+            var mob = before?.VisibleMobs.FirstOrDefault(m => m.Cell == fb.TargetCell)
+                ?? snapshot.VisibleMobs.FirstOrDefault(m => m.Cell == fb.TargetCell);
+            ActorId? victim = before == null ? null : hero ? snapshot.Hero.ActorId : mob?.ActorId;
+            float angle = (CellCenter(fb.TargetCell) - CellCenter(fb.SourceCell)).Angle();
+            var color = !hero && mob?.Kind == MobKind.Goo ? Colors.Black : new Color("bb0000");
+            int count = CombatVisualRules.SplashCount(fb.Amount, hero ? snapshot.Hero.MaxHp : mob?.MaxHp ?? 0);
+            _impacts.Add(new Impact(fb.TargetCell, victim, fb.Kind == DungeonFeedbackKind.HeroSurpriseHit, count, angle, color));
         }
         switch (fb.Kind)
         {
@@ -249,10 +264,15 @@ public sealed partial class SpdDungeonCanvas : Control
             case DungeonFeedbackKind.LevelUp:
                 SpawnPopup(snapshot.Size, fb.TargetCell, $"LV.{fb.Amount}!", SpdUiAtlas.TitleGold);
                 break;
+            case DungeonFeedbackKind.SearchPulse:
+                if (before != null) ShowSearch(before, fb.SourceCell, fb.Amount);
+                break;
             case DungeonFeedbackKind.SecretFound:
-                SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "发现暗门!" : fb.Label, new Color(0.45f, 0.94f, 1.0f, 1f));
+                if (before != null && snapshot.Visible[fb.TargetCell])
+                    _cellEffects.Add(new(fb.TargetCell, CellEffectKind.Discovery));
                 break;
             case DungeonFeedbackKind.TrapTriggered:
+                if (before != null && ShowTrap(snapshot, before, fb.TargetCell)) break;
                 SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "触发陷阱!" : fb.Label, new Color(1.0f, 0.56f, 0.22f, 1f));
                 break;
             case DungeonFeedbackKind.BossPumpUp:
@@ -340,7 +360,9 @@ public sealed partial class SpdDungeonCanvas : Control
 
     internal void AdvancePresentation(float dt)
     {
-        ClearGooBursts(completedOnly: true);
+        ClearBursts(completedOnly: true);
+        for (int i = _cellEffects.Count - 1; i >= 0; i--)
+            if ((_cellEffects[i].Age += dt) >= .8f) _cellEffects.RemoveAt(i);
         AdvanceActors(dt);
         for (int i = _impacts.Count - 1; i >= 0; i--)
             if ((_impacts[i].Elapsed += dt) >= 1) _impacts.RemoveAt(i);
@@ -684,6 +706,7 @@ public sealed partial class SpdDungeonCanvas : Control
             DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
         }
 
+        DrawCellEffects(false);
         DrawImpacts();
 
         _statusLayer.QueueRedraw();
@@ -695,13 +718,22 @@ public sealed partial class SpdDungeonCanvas : Control
     private void DrawStatuses()
     {
         if (_snapshot is not { } snap) return;
+        DrawCellEffects(true);
         var origin = MapOrigin;
         int tilePx = TileBaseSize * _tileZoom;
         foreach (var mob in snap.VisibleMobs)
         {
             if (mob.IsHiddenMimic || !snap.Visible[mob.Cell]) continue;
             var center = MobCenter(mob);
-            if (mob.IsSleeping && (!mob.IsPassiveNpc || mob.Kind == MobKind.RatKing))
+            if (_alerts.TryGetValue(mob.ActorId, out float woke) && _animClock - woke < 1)
+            {
+                var bounds = MobRect(mob, center, MobTexture(mob));
+                var size = _alertIcon.GetSize() * (_tileZoom * (1 + Mathf.PingPong((_animClock - woke) * 2, .3f)));
+                var position = new Vector2(bounds.End.X, bounds.Position.Y) - Vector2.One * (2.5f * _tileZoom)
+                    - size * new Vector2(.25f, .75f);
+                _statusLayer.DrawTextureRect(_alertIcon, new Rect2(position.Round(), size.Round()), false);
+            }
+            else if (mob.IsSleeping && (!mob.IsPassiveNpc || mob.Kind == MobKind.RatKing))
             {
                 var bounds = MobRect(mob, center, MobTexture(mob));
                 float phase = Mathf.PingPong((_animClock + mob.ActorId.Value) * .5f, .2f);

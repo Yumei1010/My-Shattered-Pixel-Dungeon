@@ -1413,6 +1413,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var pt = floor.Size.CellToPoint(hero.Cell);
         int foundDoors = 0, foundTraps = 0;
         int radius = hero.HeroClassId == "rogue" ? 2 : 1;
+        if (intentional)
+            feedback.Add(new(DungeonFeedbackKind.SearchPulse, hero.Cell, hero.Cell, radius));
         bool cursed = !hero.MagicImmune && hero.Belongings.Artifact(ItemDefinitionId.TalismanOfForesight)?.Cursed == true;
         System.Collections.Immutable.ImmutableArray<bool> sight = default;
         for (int y = pt.Y - radius; y <= pt.Y + radius; y++)

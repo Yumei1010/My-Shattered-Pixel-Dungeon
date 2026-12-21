@@ -47,6 +47,7 @@ public partial class DungeonPage
             _lastPresentationTick = now;
         }
         _dungeonCanvas.AdvancePresentation(delta);
+        AdvanceCombatEffects(delta);
         if (IsPresenting) AdvancePresentation(delta);
     }
 
@@ -83,6 +84,8 @@ public partial class DungeonPage
         _presentation = null;
         if (IsInstanceValid(_hud)) _hud.GetNode<Control>("Dock").Modulate = Colors.White;
         if (IsInstanceValid(_dungeonCanvas)) _dungeonCanvas.ClearFeedback();
+        _pickup?.Hide();
+        _damageFlash?.Hide();
         SpdUiAudio.StopSfx(this);
     }
 
@@ -109,6 +112,8 @@ public partial class DungeonPage
             if (projected) return;
             projected = true;
             ShowProjection(before, after, feedback, false);
+            if (feedback.Any(f => f.TargetCell == after.Hero.Cell && f.Kind is MobAttackHit or BuffDamage))
+                ShowDamageFlash(before.Hero, after.Hero);
             _dungeonCanvas.StartMobMovement(before, after);
             if (_dungeonCanvas.HasMobMovement || moved)
             {
@@ -191,6 +196,7 @@ public partial class DungeonPage
     private void PlayCue(DungeonViewSnapshot snapshot, DungeonFeedbackEvent cue, int index, string? missile,
         float duration = 0, bool silent = false, DungeonViewSnapshot? before = null)
     {
+        if (cue.Kind == ItemPickedUp && before != null) ShowPickup(before, snapshot, cue.SourceCell);
         _dungeonCanvas.ShowFeedback(snapshot, cue, duration, before);
         var sound = silent ? null : DungeonFeedbackAudio.Play(this, snapshot, cue, missile);
         TraceCue(snapshot, index.ToString(), $"{cue.Kind} {cue.SourceCell}->{cue.TargetCell} {sound ?? "-"}");

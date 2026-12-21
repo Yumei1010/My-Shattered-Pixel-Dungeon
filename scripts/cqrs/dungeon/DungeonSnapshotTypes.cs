@@ -50,7 +50,8 @@ public enum DungeonFeedbackKind
     HeroTeleported = 31,
     QuickSlotChanged = 32,
     BossLocked = 33,
-    BossEnraged = 34
+    BossEnraged = 34,
+    SearchPulse = 35
 }
 
 public readonly record struct DungeonFeedbackEvent(

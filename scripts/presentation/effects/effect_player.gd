@@ -31,7 +31,7 @@ func configure_field(profile: StringName, interval: float, light: bool, seed_val
 	preset.profile = profile
 	preset.additive = light
 	preset.emission_interval = interval
-	preset.emission_rect = Rect2(0, 0, 16, 16)
+	preset.emission_rect = Rect2(8, 8, 0, 0) if profile == &"blast" else Rect2(0, 0, 16, 16)
 	preset.burst_count = burst_count
 	preview_seed = seed_value
 	_continuous = burst_count == 0

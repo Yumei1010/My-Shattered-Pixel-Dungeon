@@ -8,6 +8,7 @@ using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.traps;
 using static MyShatteredPixelDungeon.scripts.cqrs.dungeon.DungeonFeedbackKind;
 using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
 
@@ -30,6 +31,16 @@ internal static class DungeonFeedbackAudio
 
         if (feedback.Kind == HeroSurpriseHit) Start(new("hit_strong.mp3"));
         if (feedback.IsGooSlam) Start(new("burning.mp3"));
+        if (feedback.Kind == TrapTriggered && !snapshot.KnownTraps.IsDefaultOrEmpty)
+        {
+            var trap = snapshot.KnownTraps.FirstOrDefault(t => t.Cell == feedback.TargetCell);
+            if (trap?.Kind == TrapKind.Explosive) Start(new("blast.mp3"));
+            if (trap?.Kind == TrapKind.Flock)
+            {
+                Start(new("puff.mp3"));
+                Start(new("sheep.mp3"));
+            }
+        }
         if (Resolve(snapshot, feedback, projectileId) is { } cue) Start(cue);
         return played;
     }

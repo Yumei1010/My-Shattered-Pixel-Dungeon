@@ -10,7 +10,7 @@ public sealed partial class SpdDungeonCanvas
 {
     private readonly Dictionary<(string Profile, int Cell), Node2D> _emitters = [];
     private readonly Dictionary<string, PackedScene> _fieldScenes = [];
-    private readonly List<Node2D> _gooBursts = [];
+    private readonly List<Node2D> _bursts = [];
     private Node2D _fieldLayer = null!;
     private Sprite2D _fog = null!;
     private DungeonFog _fogLayout = null!;
@@ -69,7 +69,8 @@ public sealed partial class SpdDungeonCanvas
         var expired = _emitters.Keys.ToHashSet();
         if (floorChanged)
         {
-            ClearGooBursts();
+            ClearBursts();
+            _cellEffects.Clear();
             foreach (var effect in _emitters.Values) Retire(effect);
             _emitters.Clear();
             expired.Clear();
@@ -101,7 +102,7 @@ public sealed partial class SpdDungeonCanvas
         if (!_fieldScenes.TryGetValue(scene, out var packed))
             _fieldScenes[scene] = packed = GD.Load<PackedScene>($"res://resource/effects/scenes/{scene}.tscn");
         var effect = packed.Instantiate<Node2D>();
-        effect.Name = burst > 0 ? $"slam_{cell}" : $"{profile}_{cell}";
+        effect.Name = burst > 0 && profile == "elmo" ? $"slam_{cell}" : $"{profile}_{cell}";
         effect.Position = new Vector2(cell % snap.Size.Width, cell / snap.Size.Width) * TileBaseSize;
         effect.Call("configure_field", profile, interval, light, cell + 403 * snap.Depth, burst);
         _fieldLayer.AddChild(effect);
@@ -111,16 +112,16 @@ public sealed partial class SpdDungeonCanvas
     private void ShowGooSlam(DungeonViewSnapshot snap, int source)
     {
         foreach (int cell in GooTelegraph.Cells(snap, source, 2))
-            _gooBursts.Add(SpawnField(snap, cell, "elmo", "elmo", .04f, true, burst: 10));
+            _bursts.Add(SpawnField(snap, cell, "elmo", "elmo", .04f, true, burst: 10));
     }
 
-    private void ClearGooBursts(bool completedOnly = false)
+    private void ClearBursts(bool completedOnly = false)
     {
-        for (int i = _gooBursts.Count - 1; i >= 0; i--)
+        for (int i = _bursts.Count - 1; i >= 0; i--)
         {
-            if (completedOnly && !_gooBursts[i].Get("completed").AsBool()) continue;
-            Retire(_gooBursts[i]);
-            _gooBursts.RemoveAt(i);
+            if (completedOnly && !_bursts[i].Get("completed").AsBool()) continue;
+            Retire(_bursts[i]);
+            _bursts.RemoveAt(i);
         }
     }
 
