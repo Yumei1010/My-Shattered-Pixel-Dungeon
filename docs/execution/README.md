@@ -2,6 +2,8 @@
 
 ## 当前交接
 
+2026-12-21 · dev@3e23839 · Codex 完成[一区差异审计](../research/p5-sewers-audit.md)，本次只增补研究、任务包与[验收矩阵](../acceptance/matrix.md#一区实录补充样本)，产品未改。603 组实录与 45 组隔离补采中有 39 组指定 Godot 参考图。离线对照在 artifacts/p5/Audit-01/viewer/index.html。P5-07 仍为 Submitted，待独立复核优先复现 B-03 火线格说明、B-04 字体与视野、A-03 蓄力预警。P5-08 至 10 保持 Planned。
+
 2026-12-21 · dev@c9a972b · [P5-07 追加交付](submissions/P5-07.md) Submitted。Codex 实现与自测。补充双键持续斜移、桌面正文与位图、半墙迷雾和 13 种持续环境效果。托管 3,342 项、23 组输入、4 组图形检查通过。本轮沿用首轮 Steam 对照，证据 artifacts/p5/P5-07-R2.zip。待独立复核，P5 已通过 6/10，P5-08 至 10 保持 Planned。
 
 2026-12-21 · dev@d9e5b88 · 用户要求继续修正 P5-07。Codex 接续实现与自测，补入持续双键、地牢字体、战争迷雾与环境特效，详见 P5-07-A-02、B-02。无独立复核结论。
