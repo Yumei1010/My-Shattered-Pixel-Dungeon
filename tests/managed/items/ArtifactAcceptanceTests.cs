@@ -88,6 +88,18 @@ public sealed class ArtifactAcceptanceTests : EquipmentCommandFixture
         Assert.False(BuffRules.HasBuff(defender.Buffs, BuffKind.Illuminated));
     }
 
+    [Theory]
+    [InlineData(HolyTome, ArtifactAction.Steal)]
+    [InlineData(HornOfPlenty, ArtifactAction.HolyWard)]
+    public async Task InvalidQuickSpellOrOwnerIsRejected(string id, ArtifactAction spell)
+    {
+        await Wear(id);
+        var hero = await SavedHero();
+        Assert.True(RunSaveCodec.DeserializeAndValidate(hero.Root.ToJsonString()).Success);
+        hero["equippedArtifact1"]!["artifact"]!["quickSpell"] = (int)spell;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(hero.Root.ToJsonString()).Success);
+    }
+
     [Fact]
     public async Task B_InvalidOutfitSlotDoesNotTransferWeapon()
     {

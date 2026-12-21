@@ -43,6 +43,27 @@ public sealed class SpecialArtifactTests : EquipmentCommandFixture
     }
 
     [Fact]
+    public async Task TomeQuickSpellIsOwnedValidatedAndFreeAcrossResume()
+    {
+        await StartHero("cleric");
+        var tome = Assert.IsType<ItemInstance>(Bag.Artifact(HolyTome));
+        var time = Time;
+        HeroIntent Bind(ArtifactAction spell) => HeroIntent.Artifact(tome.ItemId, ArtifactAction.BindQuickSpell, option: (int)spell);
+        await Act(Bind(ArtifactAction.HolyWard));
+        Assert.Equal(ArtifactAction.HolyWard, tome.Artifact!.QuickSpell);
+        await Act(Bind(ArtifactAction.Steal));
+        Assert.Equal(ArtifactAction.HolyWard, tome.Artifact!.QuickSpell);
+        Assert.Equal(3, tome.CurCharges);
+        Assert.Equal(time, Time);
+        await Resume();
+        tome = Bag.Artifact(HolyTome)!;
+        Assert.Equal(ArtifactAction.HolyWard, tome.Artifact!.QuickSpell);
+        await Act(Bind(ArtifactAction.HolyWard));
+        Assert.Equal(ArtifactAction.None, tome.Artifact!.QuickSpell);
+        Assert.Equal(time, Time);
+    }
+
+    [Fact]
     public async Task TomeSpendsOnlySuccessfulCastsAndCarriesExperienceAcrossResume()
     {
         await StartHero("cleric");

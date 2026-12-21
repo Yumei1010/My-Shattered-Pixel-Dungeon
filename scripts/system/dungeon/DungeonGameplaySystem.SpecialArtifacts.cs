@@ -43,12 +43,12 @@ public sealed partial class DungeonGameplaySystem
                     if (mob.IsAlive) BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Illuminated, short.MaxValue);
                 }
                 else PressWandCell(runId, dungeon, floor, hero, actors, simulation, ray.CollisionPos, rng, feedback);
-                SpendTomeCharge(hero, item, 1);
+                SpendTomeCharge(hero, item, ArtifactState.SpellCost(intent.Action));
                 return 1;
 
             case (HolyTome, ArtifactAction.HolyWeapon or ArtifactAction.HolyWard) when noTarget:
                 bool weapon = intent.Action == ArtifactAction.HolyWeapon;
-                int cost = weapon ? 2 : 1;
+                int cost = ArtifactState.SpellCost(intent.Action);
                 if (item.CurCharges < cost) return null;
                 BuffRules.AffectDuration(hero.Buffs, weapon ? BuffKind.HolyWeapon : BuffKind.HolyWard, 50);
                 SpendTomeCharge(hero, item, cost);

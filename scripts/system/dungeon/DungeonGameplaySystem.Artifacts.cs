@@ -44,8 +44,20 @@ public sealed partial class DungeonGameplaySystem
         bool eat = item.DefinitionId == HornOfPlenty && intent.Action is ArtifactAction.Snack or ArtifactAction.Eat;
         if (!manageGhost && (bag.Artifact(item.DefinitionId) != item || hero.MagicImmune) ||
             item.Cursed && !eat && intent.Action != ArtifactAction.Direct ||
-            intent.ScrollOption != 0 && intent.Action is not (ArtifactAction.Outfit or ArtifactAction.Energize or ArtifactAction.Prick))
+            intent.ScrollOption != 0 && intent.Action is not (ArtifactAction.Outfit or ArtifactAction.Energize or ArtifactAction.Prick or ArtifactAction.BindQuickSpell))
             return (false, 0, false, RunReasonCodes.InvalidTarget, "神器目前无法使用。");
+
+        if (intent.Action == ArtifactAction.BindQuickSpell)
+        {
+            var spell = (ArtifactAction)intent.ScrollOption;
+            if (item.DefinitionId != HolyTome || !ArtifactState.IsTomeSpell(spell) ||
+                intent.TargetCell != -1 || intent.TargetItemId != 0)
+                return (false, 0, false, RunReasonCodes.InvalidTarget, "无效的快捷法术。");
+            var state = item.Artifact;
+            item.Artifact = state with { QuickSpell = state.QuickSpell == spell ? ArtifactAction.None : spell };
+            dungeon.TouchMutation(runId);
+            return (true, 0, false, null, null);
+        }
 
         float? time = item.DefinitionId switch
         {

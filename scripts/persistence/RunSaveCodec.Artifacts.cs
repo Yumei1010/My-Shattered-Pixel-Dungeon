@@ -14,6 +14,8 @@ public static partial class RunSaveCodec
     {
         ghostWeapon = ghostArmor = null;
         string id = def.Id;
+        if (state is { QuickSpell: not ArtifactAction.None } &&
+            (id != HolyTome || !ArtifactState.IsTomeSpell(state.QuickSpell))) return false;
         if (id != DriedRose && (weapon != null || armor != null)) return false;
         if (def.Category != ItemCategory.Artifact)
             return state == null && (def.Category != ItemCategory.ArtifactMaterial || level == 0 && charge == 0 && cap == 0 && partial == 0);
