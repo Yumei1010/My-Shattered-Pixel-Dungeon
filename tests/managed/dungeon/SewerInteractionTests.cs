@@ -282,6 +282,27 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
     }
 
     [Fact]
+    public void FieldProjectionSharesFirePriorityAndDropsOutOfSightDescriptions()
+    {
+        var snap = Dungeon.BuildViewSnapshot();
+        var visible = new bool[snap.Size.Length];
+        visible[1] = visible[2] = true;
+        snap = snap with
+        {
+            Visible = [.. visible], VisibleEternalFire = [1, 3], VisibleLiquidFire = [1, 2, 3],
+            VisibleToxicGas = [2, 3]
+        };
+        var fields = DungeonField.Visible(snap).ToArray();
+        Assert.Equal(3, fields.Length);
+        var fire = Assert.Single(fields, f => f.Cell == 1).Field;
+        Assert.Equal("elmo", fire.Profile);
+        Assert.Equal("levels.rooms.special.magicalfireroom$eternalfire.desc", fire.DescriptionKey);
+        Assert.Equal(new[] { "actors.blobs.fire.desc", "actors.blobs.toxicgas.desc" },
+            fields.Where(f => f.Cell == 2).Select(f => f.Field.DescriptionKey));
+        Assert.DoesNotContain(fields, f => f.Cell == 3);
+    }
+
+    [Fact]
     public async Task FireWallProjectionTracksSightAndRestoredExtinction()
     {
         await Enter(0, 2);
@@ -293,6 +314,7 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Floor.Visibility.MarkMapped(cells[^1]);
         var snapshot = Dungeon.BuildViewSnapshot();
         Assert.Equal(new[] { cells[0] }, snapshot.VisibleEternalFire.ToArray());
+        Assert.Equal("elmo", Assert.Single(DungeonField.Visible(snapshot), p => p.Cell == cells[0]).Field.Profile);
         Assert.True(snapshot.Visited[cells[^1]]);
         Assert.True(snapshot.MappedOnly[cells[^1]]);
         Assert.False(snapshot.MappedOnly[cells[0]]);
@@ -305,6 +327,7 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         await Act(HeroIntent.Throw(Bag.FindFirstInBackpackByDefinition(PotionFrost)!.ItemId, cells[0]));
         await Resume();
         Assert.True(Dungeon.BuildViewSnapshot().VisibleEternalFire.IsDefaultOrEmpty);
+        Assert.DoesNotContain(DungeonField.Visible(Dungeon.BuildViewSnapshot()), p => p.Field.Profile == "elmo");
         await ExportRoom("extinguished");
 
         async Task ExportRoom(string name)

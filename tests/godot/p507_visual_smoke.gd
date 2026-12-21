@@ -69,6 +69,36 @@ func _run() -> void:
 			_fail("Missing, stopped or duplicated fire")
 			return
 	await _capture_room(folder, "room")
+	if variant in ["burning", "extinguished", "fields"]:
+		var cell := 1355 if variant == "fields" else 1462
+		var turn: int = page.get("LiveTurnCount")
+		await _click_control(_find_button(page, "SearchToolButton"))
+		await _wait_frames(16)
+		if not page.get("IsExamining"):
+			_fail("Search button did not enter examine mode")
+			return
+		await _tap(canvas.CellCenter(cell))
+		await _wait_frames(20)
+		var details := page.find_child("ItemDetail", true, false)
+		if not details or details.get_node("Body/Header/Title").text != "地板":
+			_fail("Missing inspected floor at cell %d" % cell)
+			return
+		var body_text: RichTextLabel = details.get_node("Body/Description")
+		var description := body_text.get_parsed_text()
+		var expected := "这里没什么有趣的东西。"
+		if variant == "burning":
+			expected = "这里竖立着一面似乎由魔法生成的亮绿色致密火墙。这面火墙足够致密以至于你无法通过，它还会点燃任何过于靠近的物体。火墙没有任何会自然熄灭的迹象，你得用点什么东西才能熄灭它。"
+		elif variant == "fields":
+			expected = "这里盘绕着一片发绿的毒气。"
+		await _capture_room(folder, "inspect")
+		if description != expected or body_text.get_content_height() > body_text.size.y + 1:
+			_fail("Wrong or clipped cell description: " + description)
+			return
+		await _sewer_key(KEY_ESCAPE)
+		await _wait_frames(20)
+		if page.get("LiveTurnCount") != turn or page.find_child("CellInfo", true, false):
+			_fail("Inspection advanced the turn or remained open")
+			return
 	if variant == "burning":
 		var turn_before: int = page.get("LiveTurnCount")
 		var first_id := flames[0].get_instance_id()
