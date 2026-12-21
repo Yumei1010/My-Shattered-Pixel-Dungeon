@@ -193,6 +193,24 @@ python tests/godot/p506_evidence.py
 
 实机运行 `python tests/godot/p506_room.py --interactive`，将测试进程的 SPD_SAVE_DIR 指向 `artifacts/p5/P5-06/godot/saves`。按 P5-02 的图形参数启动，继续第 1 槽。按 F、I 后向右点一格，点自己，再点右方两格外的楼梯。在二层按 E、Esc、Esc、设置、Esc、Esc、主菜单。存档应为二层、第 3 回合。P5-05 桌面脚本传入 `--p506` 把截图和测试槽另存到 P5-06 目录。
 
+## P5-07 连续移动与手势
+
+使用 Debug 构建，先完成 P5-02 的画布测试及 p502_room.py。每轮只生成一次隔离槽，串行运行。tome 保存已绑定的法典，reload 重新启动游戏读取同一个槽。另开一轮前须等本轮结束，防止换层自动保存覆盖下一轮的入口。
+
+```powershell
+python tests/godot/p507_room.py
+if ($LASTEXITCODE -ne 0) { throw "Failed to prepare P5-07 slots" }
+foreach ($case in 'chord','repeat','off','focus','held','blocked','resume','stale','cancel','pointer','threshold','mapped','stack','heap','mimic','ebony','stairs','transition','tome','reload') {
+    $log = "artifacts/p5/P5-07/p507_movement--$case.log"
+    & $godot --headless --path . --resolution 960x600 --max-fps 120 --quit-after 1800 --script res://tests/godot/p507_movement_smoke.gd -- "--$case" *> $log
+    if ($LASTEXITCODE -ne 0) { throw "P5-07 failed for $case" }
+}
+python tests/godot/p507_evidence.py
+if ($LASTEXITCODE -ne 0) { throw "Unexpected P5-07 production commands" }
+```
+
+实机用 python tests/godot/p507_room.py --interactive 单独生成 Godot 槽，将测试进程的 SPD_SAVE_DIR 指向 artifacts/p5/P5-07/godot/saves。Steam 使用 P5-02 配对房的独立副本，移除入口东侧第 2、8 格的物堆。两端中键点东一格，左键点东六格，首次见敌后按 R，回主菜单。保留两端存档后加 --paired 校验时间、生命、楼层与相对格位。详见[交付记录](execution/submissions/P5-07.md)。
+
 ## 设置窗口
 
 从 [SettingsMenu](../scenes/ui/menu/settings_menu/settings_menu.tscn) 调整外框和底部标签栏。标题页和地牢共用此场景。单独打开下列场景即可预览对应内容，横屏内容区为 223 × 86 逻辑像素。

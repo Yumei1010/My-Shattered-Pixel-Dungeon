@@ -1,0 +1,213 @@
+extends "res://tests/godot/p506_input_smoke.gd"
+
+
+func _run() -> void:
+	var variant := OS.get_cmdline_user_args()[0].trim_prefix("--")
+	var folder := ProjectSettings.globalize_path("res://artifacts/p5/P5-07/" + ("tome" if variant == "reload" else variant))
+	var page := await _open_test_slot(folder)
+	if not page: return
+	if page.get("LiveTurnCount") != 0 or page.get("LiveDepth") != 1 or page.get("LiveHeroCell") != 1037:
+		_fail("Expected the turn-zero room. Regenerate P507 slots before each batch.")
+		return
+	var canvas := page.get_node("DungeonCanvas")
+	var start: Vector2 = canvas.CellCenter(1037)
+	var resume := _find_button(page, "ResumeButton")
+	if not resume: return
+	match variant:
+		"chord":
+			_send(KEY_W, true)
+			_send(KEY_D, true)
+			if page.get("HasPendingIntentRequest"):
+				_fail("First direction did not wait for chord")
+				return
+			_send(KEY_W, false)
+			_send(KEY_D, false)
+			if not await _check_state(page, 1, 1005): return
+			_send(KEY_W, true)
+			_send(KEY_S, true)
+			_send(KEY_W, false)
+			_send(KEY_S, false)
+			if not await _check_state(page, 1, 1005): return
+		"repeat":
+			_send(KEY_D, true)
+			for i in 300:
+				await process_frame
+				if page.get("LiveTurnCount") >= 3: break
+			_send(KEY_D, false)
+			if not await _check_state(page, 3, 1040): return
+		"off":
+			_send(KEY_D, true)
+			await create_timer(.3).timeout
+			if page.get("LiveTurnCount") != 0:
+				_fail("Sensitivity off repeated")
+				return
+			_send(KEY_D, false)
+			if not await _check_state(page, 1, 1038): return
+		"focus":
+			_send(KEY_D, true)
+			page.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+			_send(KEY_D, false)
+			if not await _check_state(page, 0, 1037): return
+			await _sewer_key(KEY_E)
+			await _sewer_key(KEY_D)
+			if page.get("IsExamining"):
+				_fail("Direction did not cancel selection")
+				return
+			if not await _check_state(page, 0, 1037): return
+		"blocked":
+			_send(KEY_W, true)
+			await create_timer(.95).timeout
+			_send(KEY_W, false)
+			if not await _check_state(page, 1, 1004): return
+		"resume":
+			await _tap(canvas.CellCenter(1044))
+			if not await _check_state(page, 5, 1042): return
+			if not resume.visible:
+				_fail("A newly seen enemy did not offer resume")
+				return
+			await _sewer_key(KEY_R)
+			if not await _check_state(page, 7, 1044): return
+			await _sewer_key(KEY_R)
+			if not await _check_state(page, 7, 1044): return
+		"cancel":
+			await _tap(canvas.CellCenter(1044))
+			await _sewer_key(KEY_ESCAPE)
+			await _sewer_key(KEY_R)
+			await _sewer_key(KEY_X)
+			if not await _check_state(page, 1, 1038): return
+			if resume.visible:
+				_fail("Manual cancellation left resume active")
+				return
+		"threshold":
+			for distance in [15, 16]:
+				var pos: Vector2 = canvas.CellCenter(page.get("LiveHeroCell") + 1)
+				_move(pos - Vector2(distance, 0))
+				_button(pos - Vector2(distance, 0), true, MOUSE_BUTTON_MIDDLE)
+				_move(pos)
+				_button(pos, false, MOUSE_BUTTON_MIDDLE)
+				if not await _check_state(page, distance - 14, 1037 + distance - 14): return
+		"pointer":
+			_move(start)
+			_button(start, true, MOUSE_BUTTON_MIDDLE)
+			for x in [15, 16, 17]:
+				_move(start + Vector2(x, 0))
+				if canvas.CellCenter(1037) != start:
+					_fail("Drag jumped at %d" % x)
+					return
+			_move(start + Vector2(37, 0))
+			_button(start + Vector2(37, 0), false, MOUSE_BUTTON_MIDDLE)
+			if canvas.CellCenter(1037) != start + Vector2(20, 0):
+				_fail("Wrong drag origin")
+				return
+			await _tap(canvas.CellCenter(1038), MOUSE_BUTTON_MIDDLE)
+			if not await _check_state(page, 1, 1038): return
+		"mapped":
+			await _tap(canvas.CellCenter(1047))
+			if not await _check_state(page, 5, 1042): return
+		"stack":
+			await _tap(canvas.CellCenter(1038), MOUSE_BUTTON_RIGHT)
+			if not page.find_child("CellExamine1", true, false):
+				_fail("Plant and item should both be inspectable")
+				return
+			await _sewer_key(KEY_ESCAPE)
+			if not await _check_state(page, 0, 1037): return
+		"mimic", "ebony":
+			var edge: Vector2 = canvas.CellCenter(1038) - Vector2(0, 24)
+			if canvas.CellAtPoint(edge) != (1038 if variant == "mimic" else 1005) or canvas.CellAtPoint(edge - Vector2.DOWN) != 1005:
+				_fail("Mimic visibility or four-pixel overlap was ignored")
+				return
+			var table = JSON.parse_string(FileAccess.get_file_as_string("res://resource/localization/zhs/scenes.json"))
+			var action = table["scenes.gamescene.interact" if variant == "mimic" else "scenes.gamescene.go_here"]
+			await _tap(canvas.CellCenter(1038), MOUSE_BUTTON_RIGHT)
+			var primary := _find_button(page, "CellPrimary")
+			if not primary or primary.text != action or page.find_child("CellExamine1", true, false):
+				_fail("Concealed mimic exposed its identity or extra object")
+				return
+			await _sewer_key(KEY_ESCAPE)
+			if not await _check_state(page, 0, 1037): return
+		"heap":
+			var center: Vector2 = canvas.CellCenter(1038)
+			for zoom in [2, 1, 3, 4]:
+				canvas.AdjustZoom(zoom - canvas.get("TileZoom"))
+				center = canvas.CellCenter(1038)
+				if canvas.CellAtPoint(center - Vector2(0, 10 * zoom)) != 1038 or canvas.CellAtPoint(center - Vector2(0, 12 * zoom)) != 1005:
+					_fail("Chest pick rectangle differs from its drawing at %dx" % zoom)
+					return
+			if not await _check_state(page, 0, 1037): return
+		"held":
+			_send(KEY_D, true)
+			for i in 500:
+				await process_frame
+				if page.get("LiveTurnCount") >= 5: break
+			await create_timer(.45).timeout
+			_send(KEY_D, false)
+			if resume.visible or not await _check_state(page, 5, 1042):
+				_fail("Held direction survived interruption or created a route")
+				return
+		"stale":
+			await _tap(canvas.CellCenter(1044))
+			if not await _check_state(page, 5, 1042): return
+			if not resume.visible:
+				_fail("Expected a route before focus loss")
+				return
+			page.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+			await _sewer_key(KEY_R)
+			if not await _check_state(page, 5, 1042): return
+		"stairs", "transition":
+			var turns := 7 if variant == "transition" else 3
+			await _tap(canvas.CellCenter(1037 + turns))
+			if variant == "transition":
+				if not await _check_state(page, 5, 1042): return
+				await _click_control(resume)
+			for i in 400:
+				await process_frame
+				if page.get("LiveDepth") == 2: break
+			_send(KEY_D, false)
+			await _sewer_key(KEY_R)
+			if page.get("LiveDepth") != 2 or page.get("LiveTurnCount") != turns or resume.visible:
+				_fail("Floor change retained an action")
+				return
+		"reload":
+			if not _find_button(page, "ActionButton").visible:
+				_fail("Quick spell did not survive save")
+				return
+			await _sewer_key(KEY_X)
+			if not await _check_state(page, 0, 1037): return
+			if not await _set_spell(page, false): return
+			await _sewer_key(KEY_X)
+			if not await _check_state(page, 0, 1037): return
+		"tome":
+			if not await _set_spell(page, true): return
+			await _sewer_key(KEY_X)
+			if not await _check_state(page, 0, 1037): return
+			await _sewer_key(KEY_X)
+			if not await _check_state(page, 0, 1037): return
+			await _sewer_key(KEY_ESCAPE)
+			await _wait_frames(4)
+			await _click_control(_find_button(page, "SaveAndReturnButton"))
+			if not await _wait_for_scene_name("TitlePage", 400): return
+			var doc = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("slot_1.json")))
+			var tome = doc.dungeon.hero.equippedArtifact1
+			if tome.curCharges != 1 or not tome.artifact.has("quickSpell"):
+				_fail("Quick cast did not charge once and retain binding")
+				return
+		_:
+			_fail("Unknown P507 variant")
+			return
+	print("P507 PASS ", variant)
+	quit(0)
+
+
+func _set_spell(page: Node, expected: bool) -> bool:
+	for key in ["Equipment2", "ActionCast"]:
+		var control := _find_button(page, key)
+		if not control: return false
+		await _click_control(control)
+		await _wait_frames(6)
+	var spell := _find_button(page, "ChooseHolyWeapon0")
+	if not spell: return false
+	await _hold(spell)
+	if _find_button(page, "ActionButton").visible != expected:
+		_fail("Wrong quick spell binding after hold")
+		return false
+	return true
