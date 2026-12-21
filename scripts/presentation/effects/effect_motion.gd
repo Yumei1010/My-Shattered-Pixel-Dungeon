@@ -3,7 +3,7 @@ extends RefCounted
 ## Derived from SPD 4.0.3, commit 0fbf411d. GPL-3.0-or-later.
 ## Copyright (C) 2012-2015 Oleg Dolya; 2014-2026 Evan Debenham.
 
-const PROFILES = ["flame", "elmo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "blast", "blood", "blood_burst", "leaf", "magic", "white", "ward", "ward_up", "healing", "toxic", "corrosion_gas", "paralysis_gas", "steam"]
+const PROFILES = ["flame", "elmo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "blast", "blood", "blood_burst", "leaf", "magic", "white", "ward", "ward_up", "healing", "toxic", "corrosion_gas", "paralysis_gas", "steam", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow"]
 
 
 static func create_particle(profile: StringName, random: Callable) -> Dictionary:
@@ -66,6 +66,30 @@ static func create_particle(profile: StringName, random: Callable) -> Dictionary
 			s.base_size = 8.0
 			if profile == &"ward_up":
 				s.velocity = Vector2(random.call(-8.0, 8.0), random.call(-32.0, -48.0))
+		&"snow":
+			s.life = 1.2
+			s.velocity.y = random.call(5.0, 8.0)
+			s.position.y = -s.velocity.y * s.life
+		&"stench", &"confusion", &"storm", &"inferno", &"blizzard", &"smokescreen":
+			s.textured = true
+			s.size = 7.0
+			s.life = random.call(1.0, 1.5 if profile == &"smokescreen" else 3.0)
+			s.angle = random.call(0.0, 360.0)
+			match profile:
+				&"stench":
+					s.color = Color.html("003300")
+					s.spin = -30.0
+				&"confusion", &"storm":
+					s.color = Color.html("8ad8d8")
+					if profile == &"confusion":
+						s.color = Color.hex(((int(random.call(0.0, 16777216.0)) | 128) << 8) | 255)
+					s.spin = random.call(-20.0, 20.0)
+				&"inferno", &"blizzard":
+					s.color = Color.html("ee7722") if profile == &"inferno" else Color.WHITE
+					s.spin = random.call(200.0, 300.0) * (-1 if random.call(0.0, 1.0) < 0.5 else 1)
+				&"smokescreen":
+					s.color = Color.BLACK
+					s.spin = 30.0
 		&"healing", &"toxic", &"corrosion_gas", &"paralysis_gas", &"steam":
 			s.textured = true
 			s.size = 7.0
@@ -124,7 +148,11 @@ static func step(s: Dictionary, dt: float, random: Callable) -> void:
 			s.size = s.base_size * p
 			s.alpha = t
 		&"healing": s.alpha = 1.0 if t < 0.5 else 2.0 - 2.0 * t
-		&"steam", &"toxic", &"paralysis_gas":
+		&"snow": s.alpha = minf(t, p) * 1.5
+		&"stench", &"smokescreen":
+			s.alpha = sqrt(minf(t, p))
+			s.size = 7.0 * (1.0 + t)
+		&"steam", &"toxic", &"paralysis_gas", &"storm", &"blizzard", &"inferno", &"confusion":
 			s.alpha = sqrt(minf(t, 1.0 - t) * 0.5)
 			s.size = 7.0 * (1.0 + t)
 		&"corrosion_gas":

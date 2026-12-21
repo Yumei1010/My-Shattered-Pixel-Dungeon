@@ -143,6 +143,7 @@ public partial class DungeonPage
         _dangerTag.GetNode<Label>("Count").Text = count.ToString();
         if (count == 0) _enemyIndex = 0;
         SetAttackTarget(FindAttackTarget(snap));
+        _dungeonCanvas.HealthTarget = count > 0 ? FindProjectileTarget(snap)?.ActorId : null;
         RefreshLootTag(snap);
         _resumeTag.Visible = _resumeCell.HasValue;
         var tome = QuickTome(snap.Hero);

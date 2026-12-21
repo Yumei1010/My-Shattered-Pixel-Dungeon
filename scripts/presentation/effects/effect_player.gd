@@ -11,6 +11,7 @@ const STEP := 1.0 / 60.0
 @export var autoplay := true
 @export var preview_seed: int = 403
 
+var _continuous := false
 var playing := false
 var elapsed_seconds := 0.0
 var completed := false
@@ -22,6 +23,17 @@ var _emit_index := 0
 var _age_steps := 0
 var _lightning_mid := Vector2.ZERO
 var _flare_texture: GradientTexture1D
+
+
+# 只修改每个持续发射器的副本，避免改动预览或其它地块的共享资源。
+func configure_field(profile: StringName, interval: float, light: bool, seed_value: int) -> void:
+	preset = preset.duplicate()
+	preset.profile = profile
+	preset.additive = light
+	preset.emission_interval = interval
+	preset.emission_rect = Rect2(0, 0, 16, 16)
+	preview_seed = seed_value
+	_continuous = true
 
 
 func _ready() -> void:
@@ -110,7 +122,7 @@ func _step() -> void:
 	elapsed_seconds = _age_steps * STEP
 	if preset.kind in ["particles", "missile"]:
 		var duration := preset.duration if preset.kind == "particles" else preset.endpoint.length() / preset.travel_speed
-		if before < duration:
+		if _continuous or before < duration:
 			if preset.burst_count > 0 and _emit_index == 0:
 				for index in range(preset.burst_count):
 					if not _emit_particle(before):
@@ -124,7 +136,7 @@ func _step() -> void:
 		for particle in _particles:
 			Motion.step(particle, STEP, _random_range)
 		_particles = _particles.filter(func(p: Dictionary) -> bool: return p.left > 0.0)
-		if (preset.burst_count > 0 or elapsed_seconds >= duration) and _particles.is_empty():
+		if not _continuous and (preset.burst_count > 0 or elapsed_seconds >= duration) and _particles.is_empty():
 			_complete()
 	else:
 		if preset.kind == "lightning":
@@ -142,7 +154,7 @@ func _emit_particle(age: float) -> bool:
 	var point := preset.emission_rect.position + Vector2(_random_range(0.0, preset.emission_rect.size.x), _random_range(0.0, preset.emission_rect.size.y))
 	if preset.kind == "missile" and not preset.endpoint.is_zero_approx():
 		point += preset.endpoint.normalized() * minf(age * preset.travel_speed, preset.endpoint.length())
-	particle.position = point
+	particle.position += point
 	_particles.append(particle)
 	_emit_index += 1
 	return true

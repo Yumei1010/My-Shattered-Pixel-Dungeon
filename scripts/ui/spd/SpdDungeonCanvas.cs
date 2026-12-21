@@ -14,7 +14,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 /// <summary>
 /// 桌面端实时地牢主画布：
 /// 按原版双层地形渲染管线绘制 water0.png 流动积水、tiles_sewers.png 下层地形、地面物品、
-/// 英雄/怪物平滑移动与待机动画、上层墙顶与垂檐遮挡、战争迷雾（未探索全黑/已探索暗蓝记忆）及浮动战斗飘字。
+/// 英雄/怪物平滑移动与待机动画、上层墙顶与垂檐遮挡、分层战争迷雾及浮动战斗飘字。
 /// 纯视图组件，不持有或修改任何业务 Model，仅渲染不可变 DungeonViewSnapshot 并向上发出格点点击信号。
 /// </summary>
 public sealed partial class SpdDungeonCanvas : Control
@@ -24,7 +24,6 @@ public sealed partial class SpdDungeonCanvas : Control
     private const float PopupLifetime = 0.95f;
     private const float WandBeamDuration = 0.24f;
 
-    private static readonly Color FogMemoryModulate = new(0.36f, 0.39f, 0.48f, 1.0f);
     // 与原版 tiles_sewers.png 外墙实心底色一致使用纯黑，消除已探索墙角与虚空边界色差。
     private static readonly Color VoidBackdrop = Colors.Black;
 
@@ -65,6 +64,7 @@ public sealed partial class SpdDungeonCanvas : Control
         public float Elapsed { get; set; }
     }
 
+    private Texture2D _sleepIcon = null!;
     private Texture2D _surpriseIcon = null!;
     private sealed record Impact(int Cell, ActorId? Victim, bool Surprise, int Damage)
     {
@@ -145,10 +145,14 @@ public sealed partial class SpdDungeonCanvas : Control
         MouseExited += ClearHover;
         Resized += CancelGesture;
 
+        _sleepIcon = GD.Load<Texture2D>("res://resource/art/icons/sleep.tres");
         _surpriseIcon = GD.Load<Texture2D>("res://resource/art/effects/exclamation.tres");
         _sewerTiles = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "tiles_sewers.png");
         _terrainFeatures = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "terrain_features.png");
         _waterTexture = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "water0.png");
+        CreateEnvironmentLayers();
+        _statusLayer.Draw += DrawStatuses;
+        AddChild(_statusLayer);
     }
 
     public void ApplySnapshot(DungeonViewSnapshot snapshot, bool snapCamera = false)
@@ -160,6 +164,8 @@ public sealed partial class SpdDungeonCanvas : Control
         var newHeroTile = CellToCenter(snapshot.Size, snapshot.Hero.Cell);
         var floorChanged = previous is null || previous.Depth != snapshot.Depth || previous.RunId != snapshot.RunId;
 
+        UpdateEnvironment(snapshot, floorChanged);
+        if (floorChanged) HealthTarget = null;
         if (floorChanged || snapCamera)
         {
             _heroVisualPos = newHeroTile;
@@ -387,6 +393,7 @@ public sealed partial class SpdDungeonCanvas : Control
         var minY = Math.Clamp((int)MathF.Floor(-origin.Y / tilePx) - 1, 0, mapH - 1);
         var maxY = Math.Clamp((int)MathF.Ceiling((viewSize.Y - origin.Y) / tilePx) + 1, 0, mapH - 1);
 
+        AlignEnvironment(origin);
         var terrainSpan = snap.Terrain.AsSpan();
         var varianceSpan = snap.TileVariance.AsSpan();
         var waterScroll = (_animClock * 5.0f) % 16f;
@@ -402,14 +409,13 @@ public sealed partial class SpdDungeonCanvas : Control
                 if (!isVisible && !isVisited)
                     continue;
 
-                var tint = isVisible ? Colors.White : FogMemoryModulate;
                 var dst = new Rect2(origin.X + x * tilePx, origin.Y + y * tilePx, tilePx, tilePx);
 
                 if (terrainSpan[pos] is TerrainType.Water or TerrainType.CustomDecoWater)
                 {
                     var u = ((x * 8 + waterScroll) % 16f);
                     var v = ((y * 8 + waterScroll * 0.7f) % 16f);
-                    DrawTextureRectRegion(_waterTexture, dst, new Rect2(u, v, 16f, 16f), tint);
+                    DrawTextureRectRegion(_waterTexture, dst, new Rect2(u, v, 16f, 16f));
                 }
 
                 var tileIdx = DungeonTileSheetRules.ResolveTerrainTile(snap.Size, terrainSpan, varianceSpan, pos, snap.Depth);
@@ -417,7 +423,7 @@ public sealed partial class SpdDungeonCanvas : Control
                 {
                     var (col, row) = DungeonTileSheetRules.IndexToAtlasCoords(tileIdx);
                     var src = new Rect2(col * TileBaseSize, row * TileBaseSize, TileBaseSize, TileBaseSize);
-                    DrawTextureRectRegion(_sewerTiles, dst, src, tint);
+                    DrawTextureRectRegion(_sewerTiles, dst, src);
                 }
 
                 // 轻微暗格线（仅可见区域，贴近原版桌面轻网格质感）
@@ -441,8 +447,7 @@ public sealed partial class SpdDungeonCanvas : Control
                 var (tCol, tRow) = TrapCatalog.GetAtlasTileCoords(trap.Kind, trap.Active);
                 var dst = new Rect2(origin.X + tx * tilePx, origin.Y + ty * tilePx, tilePx, tilePx);
                 var src = new Rect2(tCol * TileBaseSize, tRow * TileBaseSize, TileBaseSize, TileBaseSize);
-                var tint = snap.Visible[trap.Cell] ? Colors.White : FogMemoryModulate;
-                DrawTextureRectRegion(_terrainFeatures, dst, src, tint);
+                DrawTextureRectRegion(_terrainFeatures, dst, src);
             }
         }
 
@@ -459,8 +464,7 @@ public sealed partial class SpdDungeonCanvas : Control
                 var (pCol, pRow) = PlantCatalog.GetAtlasTileCoords(plant.Kind);
                 var dst = new Rect2(origin.X + px * tilePx, origin.Y + py * tilePx, tilePx, tilePx);
                 var src = new Rect2(pCol * TileBaseSize, pRow * TileBaseSize, TileBaseSize, TileBaseSize);
-                var tint = snap.Visible[plant.Cell] ? Colors.White : FogMemoryModulate;
-                DrawTextureRectRegion(_terrainFeatures, dst, src, tint);
+                DrawTextureRectRegion(_terrainFeatures, dst, src);
             }
         }
 
@@ -560,11 +564,9 @@ public sealed partial class SpdDungeonCanvas : Control
                 if (hx < minX || hx > maxX || hy < minY || hy > maxY)
                     continue;
 
-                var vis = snap.Visible[heap.Cell];
-                var tint = vis ? Colors.White : FogMemoryModulate;
                 var r = GroundHeapCatalog.GetSpriteRect(heap.Kind);
                 DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, GroundRect(heap.Cell, r.Width, r.Height),
-                    new Rect2(r.X, r.Y, r.Width, r.Height), tint);
+                    new Rect2(r.X, r.Y, r.Width, r.Height));
             }
         }
 
@@ -577,7 +579,7 @@ public sealed partial class SpdDungeonCanvas : Control
                 continue;
 
             var vis = snap.Visible[item.Cell];
-            var tint = vis ? Colors.White : FogMemoryModulate;
+            var tint = Colors.White;
             if (item.Hidden) tint.A *= .15f;
             var (src, w, h) = GetGroundItemRect(item);
             var rect = GroundRect(item.Cell, w, h);
@@ -602,40 +604,6 @@ public sealed partial class SpdDungeonCanvas : Control
             if (_isAiming && mob.Cell == AimTargetCell)
                 DrawTextureRect(SpdUiAtlas.AimTarget, new Rect2(center - Vector2.One * tilePx / 2, Vector2.One * tilePx), false);
 
-            if (mob.PumpedUp > 0)
-            {
-                var warnText = mob.PumpedUp >= 2 ? "!!!" : "!!";
-                var pulseY = MathF.Sin(_animClock * 16f) * 2.5f;
-                DrawString(SpdUiAtlas.PixelFont, center + new Vector2(-10f, -tilePx * 0.78f + pulseY), warnText, HorizontalAlignment.Center, 24f, 16, new Color(1.0f, 0.24f, 0.34f, 1f));
-            }
-            else if (mob.IsSleeping && !mob.IsHiddenMimic && (!mob.IsPassiveNpc || mob.Kind == MobKind.RatKing))
-            {
-                var zOff = MathF.Sin(_animClock * 2.4f + mob.ActorId.Value) * 3f;
-                DrawString(SpdUiAtlas.PixelFont, center + new Vector2(6f, -tilePx * 0.55f + zOff), "z", HorizontalAlignment.Left, -1, 13, new Color(0.75f, 0.88f, 1.0f, 0.85f));
-            }
-
-            if (mob.Hp < mob.MaxHp && !mob.IsHiddenMimic)
-            {
-                var barW = tilePx * 0.78f;
-                var barH = 5f;
-                var bx = center.X - barW * 0.5f;
-                var by = center.Y - tilePx * 0.62f;
-                DrawRect(new Rect2(bx - 1f, by - 1f, barW + 2f, barH + 2f), new Color(0.08f, 0.08f, 0.10f, 0.9f));
-                DrawRect(new Rect2(bx, by, barW * Math.Clamp(mob.Hp / (float)Math.Max(1, mob.MaxHp), 0f, 1f), barH), new Color(0.86f, 0.18f, 0.16f, 1f));
-            }
-
-            if (mob.Kind != MobKind.Sheep && !mob.Buffs.IsDefaultOrEmpty)
-            {
-                var iconSize = 14f;
-                var startX = center.X - (mob.Buffs.Length * (iconSize + 2f) - 2f) * 0.5f;
-                var iconY = center.Y - tilePx * 0.92f;
-                for (var bi = 0; bi < mob.Buffs.Length; bi++)
-                {
-                    var b = mob.Buffs[bi];
-                    var atlas = SpdUiAtlas.GetBuffIcon(b.Kind);
-                    DrawTextureRectRegion(SpdUiAtlas.LargeBuffsTexture, new Rect2(startX + bi * (iconSize + 2f), iconY, iconSize, iconSize), atlas.Region, SpdUiAtlas.GetBuffTint(b.Kind));
-                }
-            }
         }
 
         // 5. 英雄
@@ -658,12 +626,19 @@ public sealed partial class SpdDungeonCanvas : Control
                 if (overhangIdx == DungeonTileSheetRules.NullTile)
                     continue;
 
-                var tint = isVisible ? Colors.White : FogMemoryModulate;
                 var dst = new Rect2(origin.X + x * tilePx, origin.Y + y * tilePx, tilePx, tilePx);
                 var (col, row) = DungeonTileSheetRules.IndexToAtlasCoords(overhangIdx);
                 var src = new Rect2(col * TileBaseSize, row * TileBaseSize, TileBaseSize, TileBaseSize);
-                DrawTextureRectRegion(_sewerTiles, dst, src, tint);
+                DrawTextureRectRegion(_sewerTiles, dst, src);
             }
+        }
+
+        foreach (var (cell, tile) in _blockers)
+        {
+            int x = cell % mapW, y = cell / mapW;
+            if (x < minX || x > maxX || y < minY || y > maxY) continue;
+            DrawTextureRectRegion(_blockTexture, new Rect2(origin + new Vector2(x, y) * tilePx,
+                Vector2.One * tilePx), new Rect2(tile * TileBaseSize, 0, TileBaseSize, TileBaseSize));
         }
 
         // 6a. 法杖魔弹/射线/闪电弧/冲击波特效
@@ -723,6 +698,62 @@ public sealed partial class SpdDungeonCanvas : Control
 
         DrawImpacts();
 
+        _statusLayer.QueueRedraw();
+    }
+
+    internal ActorId? HealthTarget { get; set; }
+    private readonly Node2D _statusLayer = new() { Name = "ActorIndicators" };
+
+    private void DrawStatuses()
+    {
+        if (_snapshot is not { } snap) return;
+        var origin = MapOrigin;
+        int tilePx = TileBaseSize * _tileZoom;
+        foreach (var mob in snap.VisibleMobs)
+        {
+            if (mob.IsHiddenMimic || !snap.Visible[mob.Cell]) continue;
+            var center = MobCenter(mob);
+            if (mob.PumpedUp > 0)
+            {
+                var warnText = mob.PumpedUp >= 2 ? "!!!" : "!!";
+                var pulseY = MathF.Sin(_animClock * 16f) * 2.5f;
+                _statusLayer.DrawString(SpdTypography.Text, center + new Vector2(-10f, -tilePx * 0.78f + pulseY), warnText, HorizontalAlignment.Center, 24f, 16, new Color(1.0f, 0.24f, 0.34f, 1f));
+            }
+            else if (mob.IsSleeping && (!mob.IsPassiveNpc || mob.Kind == MobKind.RatKing))
+            {
+                var bounds = MobRect(mob, center, MobTexture(mob));
+                float phase = Mathf.PingPong((_animClock + mob.ActorId.Value) * .5f, .2f);
+                var size = _sleepIcon.GetSize() * ((1 + phase) * _tileZoom);
+                var anchor = new Vector2(bounds.End.X, bounds.Position.Y - 4 * _tileZoom);
+                _statusLayer.DrawTextureRect(_sleepIcon, new Rect2((anchor - size / 2).Round(), size.Round()), false);
+            }
+
+            bool target = mob.ActorId == HealthTarget;
+            if (target || mob.Hp < mob.MaxHp)
+            {
+                var rect = MobRect(mob, center, MobTexture(mob));
+                float width = target ? rect.Size.X : rect.Size.X * 2 / 3;
+                var pos = new Vector2(center.X - width / 2, rect.Position.Y - (target ? 3 : 2) * _tileZoom).Round();
+                float height = (target ? 2 : 1) * _tileZoom;
+                _statusLayer.DrawRect(new Rect2(pos, new Vector2(width, height)), new Color("aa0000"));
+                float hp = MathF.Ceiling(width * mob.Hp / Math.Max(1, mob.MaxHp));
+                _statusLayer.DrawRect(new Rect2(pos, new Vector2(hp, height)), new Color("00ee00"));
+            }
+
+            if (mob.Kind != MobKind.Sheep && !mob.Buffs.IsDefaultOrEmpty)
+            {
+                var iconSize = 14f;
+                var startX = center.X - (mob.Buffs.Length * (iconSize + 2f) - 2f) * 0.5f;
+                var iconY = center.Y - tilePx * 0.92f;
+                for (var bi = 0; bi < mob.Buffs.Length; bi++)
+                {
+                    var b = mob.Buffs[bi];
+                    var atlas = SpdUiAtlas.GetBuffIcon(b.Kind);
+                    _statusLayer.DrawTextureRectRegion(SpdUiAtlas.LargeBuffsTexture, new Rect2(startX + bi * (iconSize + 2f), iconY, iconSize, iconSize), atlas.Region, SpdUiAtlas.GetBuffTint(b.Kind));
+                }
+            }
+        }
+
         // 7. 浮动战斗/拾取/升级飘字
         foreach (var popup in _popups)
         {
@@ -731,8 +762,8 @@ public sealed partial class SpdDungeonCanvas : Control
             var screenPos = origin + popup.WorldPos * _tileZoom + new Vector2(0f, -tilePx * 0.45f - progress * 28f);
             var shadowCol = new Color(0f, 0f, 0f, alpha * 0.9f);
             var fgCol = new Color(popup.Color.R, popup.Color.G, popup.Color.B, alpha);
-            DrawString(SpdUiAtlas.PixelFont, screenPos + new Vector2(-22f, 2f), popup.Text, HorizontalAlignment.Center, 64f, 15, shadowCol);
-            DrawString(SpdUiAtlas.PixelFont, screenPos + new Vector2(-24f, 0f), popup.Text, HorizontalAlignment.Center, 64f, 15, fgCol);
+            _statusLayer.DrawStringOutline(SpdTypography.Text, screenPos + new Vector2(-24f, 0f), popup.Text, HorizontalAlignment.Center, 64f, 15, 2, shadowCol);
+            _statusLayer.DrawString(SpdTypography.Text, screenPos + new Vector2(-24f, 0f), popup.Text, HorizontalAlignment.Center, 64f, 15, fgCol);
         }
     }
 

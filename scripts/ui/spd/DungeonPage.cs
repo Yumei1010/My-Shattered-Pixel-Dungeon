@@ -703,24 +703,29 @@ public partial class DungeonPage : Control
             LayoutPromptLog();
         }
         if (_latestSnapshot is not { } snap) return;
+        // 快照变化可以刷新血条，但不能让已打开的瞄准器改投新目标。
+        _aimEnemy = FindProjectileTarget(snap, item);
+        if (_aimEnemy != null) _dungeonCanvas.MarkAimTarget(_aimEnemy.Cell);
+    }
+
+    private MobSnapshot? FindProjectileTarget(DungeonViewSnapshot snap, ItemSnapshot? item = null)
+    {
         var occupied = new bool[snap.Size.Length];
         foreach (var mob in snap.VisibleMobs) occupied[mob.Cell] = true;
-        // 只在进入瞄准时选定目标。快照一旦变化，确认键不能转投另一只敌人。
         foreach (var mob in snap.VisibleMobs.Where(m => IsContextEnemy(m) && snap.Visible[m.Cell])
                      .OrderByDescending(m => m.ActorId == _lastAimTarget)
                      .ThenByDescending(m => m.ActorId == _attackTarget?.ActorId)
                      .ThenBy(m => snap.Size.ChebyshevDistance(snap.Hero.Cell, m.Cell)))
         {
-            var flags = _aimingAction == HeroIntentKind.Shoot && item.ProjectingRange > 0
+            var flags = item == null ? BallisticaFlags.Projectile :
+                _aimingAction == HeroIntentKind.Shoot && item.ProjectingRange > 0
                 ? WeaponModifierRules.ProjectileFlags(item.ProjectingRange, snap.Size.ChebyshevDistance(snap.Hero.Cell, mob.Cell),
                     true, TerrainRules.GetCellFlags(snap.Size, snap.Terrain[mob.Cell], mob.Cell))
                 : _aimingCollisionFlags;
             var trace = Ballistica.Cast(snap.Size, snap.Terrain.AsSpan(), occupied, snap.Hero.Cell, mob.Cell, flags);
-            if (trace.CollisionPos != mob.Cell) continue;
-            _aimEnemy = mob;
-            _dungeonCanvas.MarkAimTarget(mob.Cell);
-            break;
+            if (trace.CollisionPos == mob.Cell) return mob;
         }
+        return null;
     }
 
     private void MarkAimSource(Button? source, int? slot = null)
