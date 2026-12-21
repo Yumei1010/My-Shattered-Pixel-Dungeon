@@ -264,22 +264,10 @@ public partial class DungeonPage
         AddChild(modal);
     }
 
-    private void OpenToolkit(DungeonViewSnapshot snapshot)
+    private void OpenToolkit(DungeonViewSnapshot snapshot, ItemSnapshot[]? materials = null)
     {
-        CancelAutoWalk();
-        CancelAimingMode();
-        var hero = snapshot.Hero;
-        var toolkit = OwnedItem(hero, hero.ToolkitId);
-        if (toolkit == null) throw new InvalidOperationException("Toolkit snapshot is missing its source.");
-        var modal = SpdChromeWindow.Create(toolkit.DisplayNameZh, SpdIconType.Info, width: 460, maxHeight: 250);
-        modal.Name = "ToolkitEnergy";
-        ArtifactHint(modal, $"工具箱储能 {toolkit.CurCharges} 点\n炼金能量 {hero.AlchemyEnergy} 点");
-        modal.Closed += () =>
-        {
-            if (!modal.IsQueuedForDeletion() && ReferenceEquals(_latestSnapshot, snapshot))
-                DispatchHeroIntent(HeroIntent.Artifact(toolkit.ItemId, ArtifactAction.CloseBrew));
-        };
-        AddSnapshotChoice(modal, snapshot, "CloseToolkit", "收起", null);
-        AddChild(modal);
+        if (OwnedItem(snapshot.Hero, snapshot.Hero.ToolkitId)?.DefinitionId != AlchemistsToolkit)
+            throw new InvalidOperationException("Toolkit snapshot is missing its source.");
+        OpenAlchemy(snapshot, -1, materials ?? []);
     }
 }
