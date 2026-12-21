@@ -50,6 +50,7 @@ public partial class SettingsMenu
         Slider(Tab.Display, "visual_grid", GridLevel, v => GridLevel = v);
         Slider(Tab.Input, "movement_sensitivity", MovementSensitivity, v => MovementSensitivity = v);
         Slider(Tab.Display, "camera_follow", FollowLevel, v => FollowLevel = v);
+        Slider(Tab.Display, "screenshake", ScreenShake, v => ScreenShake = v);
         SyncScale();
         Slider(Tab.Interface, "scale", Zoom(_host.Size), v => { PreferredZoom = v; Refresh(); });
         Toggle(Tab.Interface, "system_font", MenuWidgets.SystemFont, v => { MenuWidgets.SystemFont = v; Refresh(); });

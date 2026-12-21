@@ -8,6 +8,7 @@ internal static class MenuDisplay
     internal static int GridLevel { get; set; } = 1;
     internal static int MovementSensitivity { get; set; } = 3;
     internal static int FollowLevel { get; set; } = 4;
+    internal static int ScreenShake { get; set; } = 2;
     internal static int Brightness;
     internal static void ApplyBrightness(Control host)
     {

@@ -15,6 +15,7 @@ internal sealed record DesktopPreferences
     public int Grid { get; init; } = MenuDisplay.GridLevel;
     public int MovementSensitivity { get; init; } = MenuDisplay.MovementSensitivity;
     public int Follow { get; init; } = MenuDisplay.FollowLevel;
+    public int ScreenShake { get; init; } = MenuDisplay.ScreenShake;
     public bool MusicMuted { get; init; } = SpdUiAudio.MusicMuted;
     public bool EffectsMuted { get; init; } = SpdUiAudio.SfxMuted;
     public bool BackgroundMusic { get; init; } = SpdUiAudio.BackgroundMusic;
@@ -40,6 +41,7 @@ internal sealed record DesktopPreferences
             MenuDisplay.GridLevel = Math.Clamp(settings.Grid, 0, 3);
             MenuDisplay.MovementSensitivity = Math.Clamp(settings.MovementSensitivity, 0, 4);
             MenuDisplay.FollowLevel = Math.Clamp(settings.Follow, 1, 4);
+            MenuDisplay.ScreenShake = Math.Clamp(settings.ScreenShake, 0, 4);
             SpdUiAudio.MusicMuted = settings.MusicMuted;
             SpdUiAudio.SfxMuted = settings.EffectsMuted;
             SpdUiAudio.BackgroundMusic = settings.BackgroundMusic;
