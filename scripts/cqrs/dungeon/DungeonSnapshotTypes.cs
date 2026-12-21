@@ -407,4 +407,7 @@ public sealed record DungeonViewSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleBlizzard = default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleInferno = default,
     GooBattle? Battle = null,
-    bool AtSewerExit = false);
+    bool AtSewerExit = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<bool> MappedOnly = default,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleEternalFire = default,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleStenchGas = default);

@@ -257,9 +257,14 @@ public sealed class DungeonModel : AbstractModel
         var visible = floor.Visibility.CaptureVisible();
         var rawVisited = floor.Visibility.CaptureVisited();
         var mapped = floor.Visibility.CaptureMapped();
+        // Visited 保留既有可寻路范围，迷雾单独区分尚未踏勘的映射格。
         var visitedBuilder = ImmutableArray.CreateBuilder<bool>(rawVisited.Length);
+        bool[]? mappedOnly = null;
         for (var i = 0; i < rawVisited.Length; i++)
+        {
             visitedBuilder.Add(rawVisited[i] || mapped[i]);
+            if (mapped[i] && !rawVisited[i]) (mappedOnly ??= new bool[rawVisited.Length])[i] = true;
+        }
         var visited = visitedBuilder.MoveToImmutable();
         int eye = Hero.Belongings.Rank(ItemDefinitionId.EyeOfNewt);
         var hasMindVision = BuffRules.HasBuff(Hero.Buffs, BuffKind.MindVision);
@@ -472,12 +477,14 @@ public sealed class DungeonModel : AbstractModel
             knownPlants.ToImmutable(),
             knownHeaps.ToImmutable(),
             knownWells.ToImmutable(),
-            VisibleGas(floor.ToxicGas), floor.StenchGas.Count == 0 ? VisibleGas(floor.ParalyticGas)
-                : [.. floor.ParalyticGas.Keys.Union(floor.StenchGas.Keys).Where(cell => visible[cell]).Order()], VisibleGas(floor.ConfusionGas),
+            VisibleGas(floor.ToxicGas), VisibleGas(floor.ParalyticGas), VisibleGas(floor.ConfusionGas),
             VisibleGas(floor.CorrosiveGas), VisibleGas(floor.SmokeScreen), VisibleGas(floor.LiquidFire),
             VisibleGas(floor.Freezing), VisibleGas(floor.StormCloud), QuestOptions.Capture(Hero, floor),
             VisibleGas(floor.Electricity), VisibleGas(floor.Blizzard), VisibleGas(floor.Inferno),
-            floor.Battle, floor.AtSewerExit(Hero.Cell));
+            floor.Battle, floor.AtSewerExit(Hero.Cell),
+            mappedOnly == null ? default : [.. mappedOnly],
+            floor.EternalFire.Count == 0 ? default : [.. floor.EternalFire.Where(c => visible[c]).Order()],
+            VisibleGas(floor.StenchGas));
 
         ImmutableArray<int> VisibleGas(Dictionary<int, int> gas) => gas.Count == 0
             ? default : [.. gas.Keys.Where(cell => visible[cell]).Order()];

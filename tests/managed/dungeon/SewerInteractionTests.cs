@@ -10,6 +10,7 @@ using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.Tests.items;
+using MyShatteredPixelDungeon.scripts.ui.spd;
 using Xunit;
 using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
 
@@ -168,6 +169,75 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Hero.Cell = item.Cell;
         await Act(HeroIntent.MoveTo(item.Cell));
         Assert.DoesNotContain(item, Floor.Items);
+    }
+
+    [Fact]
+    public void FogDistinguishesMappedMemoryAndBothSidesOfWalls()
+    {
+        var size = new GridSize(7, 7);
+        var terrain = Enumerable.Repeat(TerrainType.Empty, size.Length).ToArray();
+        var visible = new bool[size.Length];
+        var known = new bool[size.Length];
+        var mapped = new bool[size.Length];
+        int c = size.PointToCell(3, 3);
+        visible[c] = known[c] = known[c - 1] = known[c + 1] = mapped[c + 1] = true;
+        DungeonViewSnapshot Snapshot() => Dungeon.BuildViewSnapshot() with
+        {
+            Size = size, Terrain = [.. terrain], Visible = [.. visible], Visited = [.. known], MappedOnly = [.. mapped]
+        };
+        byte[] Pixel(int cell, int half = 0, bool bright = false)
+        {
+            var image = DungeonFog.Rasterize(Snapshot(), bright);
+            int offset = ((cell / size.Width * 2 * size.Width + cell % size.Width) * 2 + half) * 4;
+            return image[offset..(offset + 4)];
+        }
+        Assert.Equal(new byte[] { 0, 0, 0, 0 }, Pixel(c));
+        Assert.Equal(new byte[] { 0, 0, 0, 153 }, Pixel(c - 1));
+        Assert.Equal(new byte[] { 25, 51, 102, 153 }, Pixel(c + 1));
+        Assert.Equal(new byte[] { 25, 51, 136, 119 }, Pixel(c + 1, bright: true));
+        Assert.Equal(new byte[] { 0, 0, 0, 255 }, Pixel(c + 2));
+        terrain[c] = TerrainType.Wall;
+        Assert.Equal(255, Pixel(c)[3]);
+        terrain[c + size.Width] = TerrainType.Wall;
+        Assert.Equal(Pixel(c - 1), Pixel(c));
+        Assert.Equal(Pixel(c + 1), Pixel(c, 1));
+        known[c + 1] = mapped[c + 1] = false;
+        Assert.Equal(255, Pixel(c, 1)[3]);
+        Assert.Equal(0, DungeonFog.WallBlock(Snapshot(), c));
+    }
+
+    [Fact]
+    public async Task FireWallProjectionTracksSightAndRestoredExtinction()
+    {
+        await Enter(0, 2);
+        var cells = Cells(SewerRoomStyle.MagicalFire).Where(Floor.LiquidFire.ContainsKey).Order().ToArray();
+        Assert.True(cells.Length >= 3);
+        var view = new bool[Floor.Size.Length];
+        view[cells[0]] = true;
+        Floor.Visibility.ApplyCurrentFov(view);
+        Floor.Visibility.MarkMapped(cells[^1]);
+        var snapshot = Dungeon.BuildViewSnapshot();
+        Assert.Equal(new[] { cells[0] }, snapshot.VisibleEternalFire.ToArray());
+        Assert.True(snapshot.Visited[cells[^1]]);
+        Assert.True(snapshot.MappedOnly[cells[^1]]);
+        Assert.False(snapshot.MappedOnly[cells[0]]);
+        await Pick(PotionFrost);
+        Hero.Cell = Beside(cells[0]);
+        await Act(HeroIntent.Wait());
+        await Resume();
+        Assert.Contains(cells[0], Dungeon.BuildViewSnapshot().VisibleEternalFire);
+        await ExportRoom("burning");
+        await Act(HeroIntent.Throw(Bag.FindFirstInBackpackByDefinition(PotionFrost)!.ItemId, cells[0]));
+        await Resume();
+        Assert.True(Dungeon.BuildViewSnapshot().VisibleEternalFire.IsDefaultOrEmpty);
+        await ExportRoom("extinguished");
+
+        async Task ExportRoom(string name)
+        {
+            if (Environment.GetEnvironmentVariable("SPD_P507_FIXTURES") is not { Length: > 0 } root) return;
+            var dest = Directory.CreateDirectory(Path.Combine(root, name));
+            await File.WriteAllTextAsync(Path.Combine(dest.FullName, "slot_1.json"), (await Saved()).ToJsonString());
+        }
     }
 
     [Fact]
