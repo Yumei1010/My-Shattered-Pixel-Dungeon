@@ -23,6 +23,8 @@ public partial class DungeonPage
                 buff.DescriptionZh, Math.Ceiling(buff.Remaining).ToString());
     }
 
+    private PackedScene? _effectTemplate;
+
     private void RefreshHeroBuffBar(HeroSnapshot hero) => PopulateEffects(_buffBar, hero, true);
 
     private void PopulateEffects(Control parent, HeroSnapshot hero, bool compact)
@@ -32,7 +34,7 @@ public partial class DungeonPage
             parent.RemoveChild(old);
             old.QueueFree();
         }
-        var template = GD.Load<PackedScene>("res://scenes/ui/component/dungeon/effect.tscn");
+        var template = _effectTemplate ??= GD.Load<PackedScene>("res://scenes/ui/component/dungeon/effect.tscn");
         foreach (var effect in Effects(hero))
         {
             var button = template.Instantiate<Button>();

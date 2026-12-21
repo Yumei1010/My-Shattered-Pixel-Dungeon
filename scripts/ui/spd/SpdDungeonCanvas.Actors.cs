@@ -29,6 +29,7 @@ public sealed partial class SpdDungeonCanvas
         public float Elapsed;
     }
 
+    private readonly Dictionary<ActorArt, SpriteFrames> _actorFrames = [];
     private readonly Dictionary<(ActorArt, string), ActorClip> _actorClips = [];
     private readonly Dictionary<ActorId, ActorAction> _actorActions = [];
     private readonly Dictionary<ActorId, Vector2> _mobOffsets = [];
@@ -37,7 +38,8 @@ public sealed partial class SpdDungeonCanvas
     private ActorClip Clip(ActorArt art, string name)
     {
         if (_actorClips.TryGetValue((art, name), out var clip)) return clip;
-        var frames = art.Load();
+        if (!_actorFrames.TryGetValue(art, out var frames))
+            _actorFrames[art] = frames = art.Load();
         return _actorClips[(art, name)] = new ActorClip(frames, frames.HasAnimation(name) ? name : "idle");
     }
 

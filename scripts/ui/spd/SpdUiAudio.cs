@@ -39,12 +39,14 @@ public static class SpdUiAudio
 
     public static void PlayClick(Node host) => PlaySfx(host, "click.mp3");
 
-    public static bool PlaySfx(Node host, string fileName, float volumeScale = 1.0f, float pitch = 1.0f)
+    internal static void PrepareSfx(params ReadOnlySpan<string> files)
     {
-        if (IsHeadless || SfxMuted || SfxVolumeLinear <= 0.001f || volumeScale <= 0f ||
-            !GodotObject.IsInstanceValid(host) || !host.IsInsideTree() || host.IsQueuedForDeletion())
-            return false;
+        if (IsHeadless || SfxMuted || SfxVolumeLinear <= .001f) return;
+        foreach (var file in files) LoadSfx(file);
+    }
 
+    private static AudioStream? LoadSfx(string fileName)
+    {
         if (!StreamCache.TryGetValue(fileName, out var stream))
         {
             var path = SpdUiAtlas.SoundsRoot + fileName;
@@ -53,6 +55,16 @@ public static class SpdUiAudio
                 GD.PushError($"Missing or invalid sound effect: {path}");
             StreamCache[fileName] = stream;
         }
+        return stream;
+    }
+
+    public static bool PlaySfx(Node host, string fileName, float volumeScale = 1.0f, float pitch = 1.0f)
+    {
+        if (IsHeadless || SfxMuted || SfxVolumeLinear <= 0.001f || volumeScale <= 0f ||
+            !GodotObject.IsInstanceValid(host) || !host.IsInsideTree() || host.IsQueuedForDeletion())
+            return false;
+
+        var stream = LoadSfx(fileName);
         if (stream is null)
             return false;
 

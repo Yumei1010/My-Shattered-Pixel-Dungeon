@@ -219,6 +219,7 @@ public partial class DungeonPage : Control
             AddChild(_musicPlayer);
             _exit = new DesktopExit(this);
             SpdUiAudio.ApplyMusicState(_musicPlayer);
+            SpdUiAudio.PrepareSfx("miss.mp3", "hit.mp3", "hit_strong.mp3", "step.mp3", "water.mp3");
 
             // 3. 桌面端 HUD 浮层
             BuildBossHealthBar();

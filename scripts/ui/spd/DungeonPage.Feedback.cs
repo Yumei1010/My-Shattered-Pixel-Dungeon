@@ -111,7 +111,6 @@ public partial class DungeonPage
             if (_dungeonCanvas.HasMobMovement || moved)
             {
                 movementTime = SpdDungeonCanvas.HeroStepDuration;
-                TraceCue(after, "move", _dungeonCanvas.HasMobMovement ? "mob" : "hero");
             }
         }
 
@@ -135,6 +134,7 @@ public partial class DungeonPage
             {
                 if (movementTime > 0)
                 {
+                    TraceCue(after, "move", _dungeonCanvas.HasMobMovement ? "mob" : "hero");
                     yield return movementTime;
                     movementTime = 0;
                 }
@@ -169,7 +169,11 @@ public partial class DungeonPage
         }
         if (after.Hero.DewCharges < before.Hero.DewCharges && after.Hero.IsAlive)
             TraceCue(after, "dew", SpdUiAudio.PlaySfx(this, "drink.mp3") ? "drink.mp3" : "-");
-        if (movementTime > 0) yield return movementTime;
+        if (movementTime > 0)
+        {
+            TraceCue(after, "move", _dungeonCanvas.HasMobMovement ? "mob" : "hero");
+            yield return movementTime;
+        }
     }
 
     private static float FlightTime(DungeonViewSnapshot before, DungeonFeedbackEvent cue)
