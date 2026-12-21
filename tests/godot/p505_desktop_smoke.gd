@@ -1,0 +1,260 @@
+extends "res://tests/godot/desktop_ui_smoke.gd"
+
+# --resolution WxH --script res://tests/godot/p505_desktop_smoke.gd -- --lang=eng --size=WxH [--capture]
+const TITLES := {"eng": "Enter the Dungeon", "zhs": "进入地牢", "zht": "進入地下城"}
+const SEED := "20260401"
+var output: String
+var language := "zhs"
+var layout_errors: Array[String] = []
+
+
+func _run() -> void:
+	var size := Vector2i(1152, 720) if DisplayServer.get_name() == "headless" else root.size
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--lang="):
+			language = arg.trim_prefix("--lang=")
+		elif arg.begins_with("--size="):
+			var dimensions := arg.trim_prefix("--size=").split("x")
+			if dimensions.size() != 2:
+				_fail("Expected --size=WxH")
+				return
+			size = Vector2i(int(dimensions[0]), int(dimensions[1]))
+	if size.x < 720 or size.y < 400:
+		_fail("Desktop sample is smaller than 720x400")
+		return
+	if not TITLES.has(language):
+		_fail("Unsupported language " + language)
+		return
+	if DisplayServer.get_name() == "headless":
+		if "--capture" in OS.get_cmdline_user_args():
+			_fail("Screenshots require a graphical display")
+			return
+		root.content_scale_size = size
+	elif root.size != size:
+		_fail("Client size mismatch: expected %s, got %s" % [size, root.size])
+		return
+	var sample := "%dx%d-%s" % [size.x, size.y, language]
+	output = ProjectSettings.globalize_path("res://artifacts/p5/P5-05-A-01/godot/" + sample)
+	var saves := output.path_join("saves")
+	if DirAccess.make_dir_recursive_absolute(saves) != OK:
+		_fail("Cannot prepare " + saves)
+		return
+	_clear_directory(saves)
+	OS.set_environment("SPD_SAVE_DIR", saves)
+	var settings := FileAccess.open(saves.path_join("desktop.json"), FileAccess.WRITE)
+	if not settings:
+		_fail("Cannot write test preferences")
+		return
+	settings.store_string(JSON.stringify({"Language": language, "Zoom": 2, "SystemFont": true}))
+	settings.close()
+	print("P505 sample=", sample, " seed=", SEED, " display=", DisplayServer.get_name())
+	if change_scene_to_file(TITLE_SCENE_PATH) != OK:
+		_fail("Cannot load title scene")
+		return
+	if not await _new_warrior(): return
+	var page := await _dungeon(true)
+	if not page or not await _explore(page): return
+	var saved := _identity(page)
+	if not await _press("PauseMenuButton"): return
+	if not await _record("09-pause"): return
+	if not await _press("SaveAndReturnButton"): return
+	var title := await _wait_for_scene_name("TitlePage", 600)
+	if not title: return
+	for i in 600:
+		await process_frame
+		if title.get("HasCachedSave"): break
+	if not title.get("HasCachedSave"):
+		_fail("Saved run not detected")
+		return
+	if not await _press("PlayButton"): return
+	if not await _record("10-list"): return
+	if not await _press("SavedRun_slot_1"): return
+	if not await _record("11-details"): return
+	if not await _press("ContinueSavedRunButton"): return
+	page = await _dungeon(false)
+	if not page or not await _state(page, 4, 1005, 3): return
+	if _identity(page) != saved or page.get("FeedbackItemConsumedCount") != 0:
+		_fail("Resume changed identity or replayed feedback: %s -> %s" % [saved, _identity(page)])
+		return
+	if not await _record("12-resumed"): return
+	if not await _press("WaitToolButton"): return
+	if not await _state(page, 5, 1005, 3): return
+	if not layout_errors.is_empty():
+		_fail("Layout mismatches: " + ", ".join(layout_errors))
+		return
+	print("P5-05 DESKTOP PASS ", sample)
+	quit(0)
+
+
+func _new_warrior() -> bool:
+	var title := await _wait_for_scene_name("TitlePage", 600)
+	if not title: return false
+	await _wait_frames(6)
+	var caption := title.get_node("UiLayer/%PlayButton/%Caption") as Label
+	if not caption or caption.text != TITLES[language]:
+		_fail("Play caption did not match " + language)
+		return false
+	if not await _record("01-title"): return false
+	if not await _press("AboutButton") or not await _record("01-about"): return false
+	var modal := title.find_child("SpdChromeWindow", true, false)
+	if not modal:
+		_fail("About dialog did not open")
+		return false
+	var panels := modal.find_children("*", "PanelContainer", true, false)
+	if panels.is_empty() or not root.get_visible_rect().encloses(panels[0].get_global_rect()):
+		layout_errors.append("About dialog outside viewport")
+	await _sewer_key(KEY_ESCAPE)
+	await _wait_frames(4)
+	if title.find_child("SpdChromeWindow", true, false):
+		_fail("Esc did not dismiss About")
+		return false
+	if not await _press("PlayButton"): return false
+	var hero := await _wait_for_scene_name("HeroSelectPage", 600)
+	if not hero: return false
+	if not await _press("HeroBtn_warrior"): return false
+	if not await _record("02-warrior"): return false
+	if not await _press("OptionsButton") or not await _press("SeedOption"): return false
+	var edit := hero.find_child("CustomSeedEdit", true, false) as LineEdit
+	if not edit or not edit.is_visible_in_tree():
+		_fail("Custom seed dialog did not open")
+		return false
+	edit.text = SEED
+	if not await _press("ApplySeedButton"): return false
+	if not await _record("02-seeded"): return false
+	var hint := hero.find_child("SeedHintLabel", true, false) as Label
+	if not hint or not hint.text.contains(SEED):
+		_fail("Seed did not apply")
+		return false
+	var descriptions := hint.get_parent().find_children("*", "RichTextLabel", true, false)
+	if descriptions.size() != 1:
+		_fail("Expected one warrior description")
+		return false
+	var body := descriptions[0] as RichTextLabel
+	print("P505 warrior=", body.get_global_rect(), " seed=", hint.get_global_rect())
+	if body.get_content_height() > body.size.y or body.get_global_rect().intersects(hint.get_global_rect()):
+		layout_errors.append("Warrior text clipped or overlapping seed")
+	return await _press("StartButton")
+
+
+func _dungeon(fresh: bool) -> Node:
+	var page := await _wait_for_scene_name("DungeonPage", 600)
+	if not page: return null
+	var entry := page.get_node("Interlevel") as Control
+	for i in 600:
+		await process_frame
+		if page.get("HasLiveDungeonSnapshot") and (entry.find_child("Continue", true, false).is_visible_in_tree() if fresh else not entry.visible):
+			break
+	if not page.get("HasLiveDungeonSnapshot") or page.get("LiveDepth") != 1 or entry.visible != fresh:
+		_fail("Unexpected floor or entry state")
+		return null
+	if fresh:
+		await _wait_frames(4)
+		var story := entry.find_child("StoryText", true, false) as Label
+		if not story or not story.is_visible_in_tree() or not _check_in_bounds(story, "StoryText"):
+			_fail("Sewers introduction missing or clipped")
+			return null
+		print("P505 story=", story.get_global_rect(), " lines=", story.get_line_count(), " visible=", story.get_visible_line_count())
+		if story.get_line_count() > story.get_visible_line_count() or story.get_global_rect().intersects(entry.find_child("Continue", true, false).get_global_rect()):
+			_fail("Story lines clipped or overlapping Continue")
+			return null
+		if not await _record("03-story"): return null
+		if not await _press("Continue"): return null
+		await create_timer(.35).timeout
+		if entry.visible:
+			_fail("Story blocked floor input")
+			return null
+	print("P505 HUD scale=", page.get_node("DungeonHud").scale, " tile zoom=", page.get_node("DungeonCanvas").get("TileZoom"))
+	return page
+
+
+func _explore(page: Node) -> bool:
+	if not await _state(page, 0, 1037, 3): return false
+	if not await _record("04-start"): return false
+	if not _tap_cell(page, 1038) or not await _state(page, 1, 1038, 3): return false
+	if not await _press("QuickSlotButton_1"): return false
+	if not page.get("IsAimingMode") or not page.get_node("DungeonHud/ThrowPrompt").is_visible_in_tree():
+		_fail("Quick slot did not open throw targeting")
+		return false
+	var prompt := page.get_node("DungeonHud/ThrowPrompt/Prompt") as Label
+	print("P505 prompt=", prompt.get_global_rect(), " text=", prompt.text, " visible lines=", prompt.get_visible_line_count(), " lines=", prompt.get_line_count())
+	if not await _record("05-aim"): return false
+	var cancel := _find_button(page, "CancelThrow")
+	if not cancel or not _check_in_bounds(cancel, "CancelThrow"): return false
+	if prompt.get_line_count() > prompt.get_visible_line_count() or prompt.get_global_rect().intersects(cancel.get_global_rect()):
+		layout_errors.append("Throw prompt clipped or overlapping CancelThrow")
+	await _sewer_key(KEY_ESCAPE)
+	if not await _state(page, 1, 1038, 3): return false
+	if page.get_node("DungeonHud/ThrowPrompt").visible or page.get("FeedbackItemConsumedCount") != 1:
+		_fail("Cancel left a throw prompt or submitted an action")
+		return false
+	if not await _record("06-cancel"): return false
+	await _sewer_key(KEY_1)
+	if not page.get("IsAimingMode"):
+		_fail("Keyboard could not re-enter targeting")
+		return false
+	if not _tap_cell(page, 1005) or not await _state(page, 2, 1038, 2): return false
+	if not await _record("07-thrown"): return false
+	if not _tap_cell(page, 1005) or not await _state(page, 4, 1005, 3): return false
+	return await _record("08-recovered")
+
+
+func _identity(page: Node) -> Array:
+	return [page.get("ActiveRunIdText"), page.get("LiveDepth"), page.get("LiveHeroHungerLevel"),
+		page.get("LiveVisibleTileCount"), page.get("LiveBoundQuickSlotCount")]
+
+
+func _state(page: Node, turn: int, cell: int, stones: int) -> bool:
+	await _wait_for_turn_at_least(page, turn, 500)
+	await _wait_frames(4)
+	var actual := [page.get("LiveTurnCount"), page.get("LiveHeroCell"), page.get("LiveHeroMissileCount")]
+	print("P505 state=", actual, " identity=", _identity(page), " feedback=", page.get("FeedbackItemConsumedCount"))
+	if (actual != [turn, cell, stones] or page.get("HasAutoWalkTarget") or page.get("IsPresenting")
+			or page.get("HasPendingIntentRequest") or page.get("IsAimingMode")):
+		_fail("Unsettled state or expected %s" % [[turn, cell, stones]])
+		return false
+	for key in ["Items2", "QuickSlotButton_1"]:
+		var button := _find_button(page, key)
+		if not button or not button.is_visible_in_tree() or not _check_in_bounds(button, key) or button.get_node("Badge").text != str(stones):
+			_fail("Incorrect stone badge or hidden slot " + key)
+			return false
+	return true
+
+
+func _tap_cell(page: Node, cell: int) -> bool:
+	var canvas := page.get_node("DungeonCanvas") as Control
+	var center: Vector2 = canvas.call("CellCenter", cell)
+	if canvas.call("CellAtPoint", center) != cell:
+		_fail("Canvas projection mismatch")
+		return false
+	var point := canvas.get_global_transform() * center
+	print("P505 tap cell=", cell, " at=", point)
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = point
+		event.global_position = point
+		event.pressed = down
+		root.push_input(event, true)
+	return true
+
+
+func _press(key: String) -> bool:
+	await _wait_frames(4)
+	var button := _find_button(current_scene, key)
+	if not button or not button.is_visible_in_tree() or button.disabled or not _check_in_bounds(button, key):
+		_fail("Cannot click " + key)
+		return false
+	print("P505 press ", key, " ", button.get_global_rect())
+	await _click_control(button)
+	return true
+
+
+func _record(id: String) -> bool:
+	await _wait_frames(4)
+	if "--capture" in OS.get_cmdline_user_args():
+		await RenderingServer.frame_post_draw
+		var shot := root.get_texture().get_image()
+		if not shot or shot.get_size() != root.size or shot.save_png(output.path_join(id + ".png")) != OK:
+			_fail("Capture failed for " + id)
+			return false
+	return true
