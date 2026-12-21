@@ -4,7 +4,9 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P5-04 反馈与演出时序](phases/p5.md#p5-04) [Accepted（R1，单人验收）](../acceptance/reports/P5-04.md) · 2026-12-21 · [交付 c3df660](../execution/submissions/P5-04.md)，修复 5da8893，复验 f931bfe。P5 已通过 4/5，P5-05 仍为 Planned。
+[P5-05 桌面组合回归](phases/p5.md#p5-05) Ready · 2026-12-21 · dev@789a92b · Codex 领取 U、V，前置 P5-03、04 Accepted。见[当前交接](../execution/README.md#当前交接)。
+
+[P5-04 反馈与演出时序](phases/p5.md#p5-04) [Accepted（R1，单人验收）](../acceptance/reports/P5-04.md) · 2026-12-21 · [交付 c3df660](../execution/submissions/P5-04.md)，修复 5da8893，复验 f931bfe。P5 已通过 4/5，
 
 [P5-03 物品、天赋与目标选择](phases/p5.md#p5-03) [Accepted（R1，单人验收）](../acceptance/reports/P5-03.md) · 2026-12-21 · [交付 ac15a70](../execution/submissions/P5-03.md)，复验 3a7e012。P5 已通过 3/5。
 
