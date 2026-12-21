@@ -12,6 +12,7 @@ public partial class DungeonPage
     private int _lastKeyCell = -1;
     private int? _resumeCell;
     private bool _resumeStairs;
+    private bool _resumingTravel;
     private Button _resumeTag = null!;
 
     private static Vector2I Direction(Key key) => key switch
@@ -118,6 +119,7 @@ public partial class DungeonPage
         }
         _autoWalkTargetCell = target;
         _walkStairs = stairs;
+        _resumingTravel = true;
         DispatchHeroIntent(HeroIntent.WalkTo(target), keepAutoWalk: true);
         return true;
     }

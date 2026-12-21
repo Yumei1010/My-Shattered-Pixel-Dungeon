@@ -14,6 +14,8 @@ public partial class DungeonPage
     private bool _resting;
     private Control _examinePrompt = null!;
     private Button _searchButton = null!;
+    private Button _pauseButton = null!;
+    private bool _cancelPauseClick;
     private Button? _heldButton;
     private Action? _heldAction, _suppressRelease;
     private double _holdTime;
@@ -56,6 +58,16 @@ public partial class DungeonPage
         }
         if (IsPresenting && !HasModalOpen() && input is InputEventKey or InputEventMouseButton)
         {
+            // 只让菜单按钮接收完整手势。拖出时也交给原按钮释放鼠标捕获。
+            if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left } click &&
+                (click.Pressed
+                    ? !click.DoubleClick && _latestSnapshot is { IsGameOver: false } &&
+                      _pauseButton.IsVisibleInTree() && _pauseButton.GetGlobalRect().HasPoint(click.Position)
+                    : _pauseButton.ButtonPressed))
+            {
+                if (click.Pressed) InterruptInput();
+                return;
+            }
             GetViewport().SetInputAsHandled();
             if (!input.IsPressed() || input.IsEcho()) return;
             var travelling = _resting || HasAutoWalkTarget || _directions.Count > 0;
@@ -96,6 +108,7 @@ public partial class DungeonPage
     // 失焦和重排只废弃尚未完成的手势。已确认的查看模式仍消费下一次选格。
     private void CancelGestures()
     {
+        if (_pauseButton is { ButtonPressed: true }) _cancelPauseClick = true;
         StopDirections();
         ClearResume();
         CancelPress();

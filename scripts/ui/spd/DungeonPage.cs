@@ -85,7 +85,6 @@ public partial class DungeonPage : Control
     // 鼠标远点点击连续平滑自动寻路与远程瞄准状态
     private int? _autoWalkTargetCell;
     private float _autoWalkCooldown;
-    private int _lastHeroHp = -1;
     private int? _aimingItemId;
     private HeroIntentKind _aimingAction = HeroIntentKind.ThrowItem;
     private BallisticaFlags _aimingCollisionFlags = BallisticaFlags.Projectile;
@@ -294,7 +293,6 @@ public partial class DungeonPage : Control
         _localHints.Clear();
         _enteredFromFreshRun = false;
         _gameOverDialogShown = false;
-        _lastHeroHp = -1;
         _deepest = 0;
         _seed = null;
         _snapshotApplyCount = 0;
@@ -586,6 +584,7 @@ public partial class DungeonPage : Control
 
     private void CancelAutoWalk()
     {
+        _resumingTravel = false;
         _resting = false;
         _walkStairs = false;
         _walkPickupId = null;
@@ -805,15 +804,15 @@ public partial class DungeonPage : Control
     {
         var isFirstProjection = previous is null;
         var floorChanged = previous is not null && (previous.FloorId != snap.FloorId || previous.RunId != snap.RunId);
-        var tookDamage = _lastHeroHp >= 0 && snap.Hero.Hp < _lastHeroHp;
-        _lastHeroHp = snap.Hero.Hp;
         _snapshotApplyCount++;
 
         var feedback = isInitial ? ImmutableArray<DungeonFeedbackEvent>.Empty : unconsumedFeedback;
         if (!feedback.IsDefaultOrEmpty) RecordConsumedFeedback(feedback);
         if (IsAimingMode) CancelAimingMode();
         if (floorChanged || snap.IsGameOver) InterruptInput();
-        else if (_resting || HasAutoWalkTarget || _directions.Count > 0) CheckWalkProgress(previous, snap, tookDamage);
+        else if (_resting || HasAutoWalkTarget || _directions.Count > 0)
+            CheckWalkProgress(previous, snap, TravelInterruption.FromDamage(feedback, _resumingTravel,
+                previous != null && snap.Hero.Hp < previous.Hero.Hp));
 
         // 保存和死亡清档只服从已接收的业务状态，跳过演出不影响它们。
         if (snap.IsGameOver && !_gameOverDialogShown && _initialized)
@@ -1189,7 +1188,6 @@ public partial class DungeonPage : Control
         _localHints.Clear();
         _enteredFromFreshRun = false;
         _gameOverDialogShown = false;
-        _lastHeroHp = -1;
     }
 
     private void OnDungeonSnapshotReady(long sessionToken, DungeonSnapshotReadyEvent message)

@@ -194,7 +194,12 @@ public partial class DungeonPage
         _examinePrompt = _hud.GetNode<Control>("ExaminePrompt");
         _examinePrompt.GetNode<Button>("CancelExamine").Pressed += EndExamine;
         _searchButton = _hud.GetNode<Button>("Dock/DesktopToolbar/SearchToolButton");
-        _hud.GetNode<Button>("MenuPane/PauseMenuButton").Pressed += OpenPauseMenu;
+        _pauseButton = _hud.GetNode<Button>("MenuPane/PauseMenuButton");
+        _pauseButton.ButtonDown += () => _cancelPauseClick = false;
+        _pauseButton.Pressed += () =>
+        {
+            if (!_cancelPauseClick) OpenPauseMenu();
+        };
         var toolbar = _hud.GetNode<Control>("Dock/DesktopToolbar");
         toolbar.GetNode<Button>("BackpackToolButton").Pressed += ToggleInventory;
         BindHold(_searchButton, ExamineOrSearch, SearchNow);
