@@ -22,11 +22,14 @@ func _run() -> void:
 	if song:
 		# 只移动首只老鼠到左上相邻空格，保留 64 位随机流原文。
 		var raw := FileAccess.get_file_as_string(slot)
-		if raw.count('"cell": 736,') != 1:
+		var floor_data: Dictionary = source.dungeon.floors[0]
+		var rat: Dictionary = floor_data.mobs[0]
+		var original := '"cell": %d,' % rat.cell
+		if rat.kindId != "rat" or raw.count(original) != 1 or floor_data.mobs.any(func(m): return m.cell == 868):
 			_fail("Unexpected rat fixture.")
 			return
 		var writer := FileAccess.open(slot, FileAccess.WRITE)
-		writer.store_string(raw.replace('"cell": 736,', '"cell": 868,'))
+		writer.store_string(raw.replace(original, '"cell": 868,'))
 		writer.close()
 	OS.set_environment("SPD_SAVE_DIR", folder)
 	if change_scene_to_file(TITLE_SCENE_PATH) != OK:

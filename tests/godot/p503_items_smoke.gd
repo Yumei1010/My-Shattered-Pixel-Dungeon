@@ -2,12 +2,23 @@ extends "res://tests/godot/p502_hud_smoke.gd"
 
 
 func _run() -> void:
-	var page := await _open_test_slot(ProjectSettings.globalize_path("res://artifacts/p5/P5-03/test"))
+	var args := OS.get_cmdline_user_args()
+	var variant := "full" if "--full" in args else ("convert" if "--convert" in args else "test")
+	var page := await _open_test_slot(ProjectSettings.globalize_path("res://artifacts/p5/P5-03/" + variant))
 	if not page or not await _check_state(page, 0, 1037): return
+	if variant == "full":
+		await _full(page)
+		return
+	if variant == "convert":
+		await _convert(page)
+		return
 	var quick := _find_button(page, "QuickSlotButton_1")
 	var bag := _find_button(page, "Items2")
 	var prompt := page.get_node("DungeonHud/ThrowPrompt") as Control
 	var canvas := page.get_node("DungeonCanvas")
+	if not bag.get_global_rect().has_point(Vector2(610, 519)):
+		_fail("First backpack slot must match the observed stone position")
+		return
 	if not _counts(page, 3, "5/20"): return
 	await _click_control(bag, MOUSE_BUTTON_RIGHT)
 	await _click_control(_find_button(page, "ActionThrow"))
@@ -42,9 +53,67 @@ func _run() -> void:
 
 func _counts(page: Node, stones: int, water: String) -> bool:
 	var badges := []
-	for name in ["QuickSlotButton_1", "Items2", "QuickSlotButton_2", "Items3"]:
+	for name in ["QuickSlotButton_1", "Items2", "QuickSlotButton_2", "Items0"]:
 		badges.append(_find_button(page, name).get_node("Badge").text)
 	if badges != [str(stones), str(stones), water, water] or page.get("LiveHeroMissileCount") != stones:
 		_fail("Inconsistent item quantities " + str(badges))
 		return false
 	return true
+
+func _actions(page: Node, actions: Array) -> bool:
+	for key in actions:
+		var btn := _find_button(page, key)
+		if not btn or btn.disabled:
+			_fail("Missing or disabled " + key)
+			return false
+		await _click_control(btn)
+		await _wait_frames(5)
+	return true
+
+
+func _full(page: Node) -> void:
+	var water := _find_button(page, "Overflow")
+	if not water.visible or water.get_node("Badge").text != "5/20" or _find_button(page, "Items19").disabled:
+		_fail("Full bag hid an item or waterskin")
+		return
+	for id in [20, 21, 22]:
+		var tab := _find_button(page, "ExtraBag%d" % id)
+		if not tab or not tab.visible or tab.get_global_rect().intersects(water.get_global_rect()):
+			_fail("Extra bag hidden by overflow")
+			return
+	if not await _actions(page, ["Equipment0"]): return
+	if not _find_button(page, "ActionUnequip").disabled:
+		_fail("Full bag allowed unequip")
+		return
+	await _sewer_key(KEY_ESCAPE)
+	if not await _actions(page, ["SeedPouch", "Items1", "ActionUnpack"]): return
+	if not await _check_state(page, 0, 1037): return
+	if _find_button(page, "Items1").get_node("Badge").text != "2":
+		_fail("Rejected transfer lost the seed stack")
+		return
+	if not await _actions(page, ["MainBag", "Items19"]): return
+	if not _find_button(page, "ActionEquip"): return
+	print("P503 FULL PASS")
+	quit(0)
+
+
+func _convert(page: Node) -> void:
+	if not await _actions(page, ["Items3", "ActionConvert", "CancelConversion"]): return
+	if not await _check_state(page, 0, 1037): return
+	if not await _actions(page, ["Items3", "ActionConvert", "Convert12"]): return
+	if not await _check_state(page, 1, 1037): return
+	if not await _actions(page, ["Equipment0"]): return
+	var title: String = page.find_child("ItemDetail", true, false).get_node("Body/Header/Title").text
+	if not "+1" in title:
+		_fail("Infusion did not upgrade weapon " + title)
+		return
+	await _sewer_key(KEY_ESCAPE)
+	if not await _actions(page, ["Items3", "ActionDarts", "TipAll21"]): return
+	if not await _check_state(page, 2, 1037): return
+	if not await _actions(page, ["Items3", "ActionDarts", "CleanAll"]): return
+	if not await _check_state(page, 3, 1037): return
+	if _find_button(page, "Items3").get_node("Badge").text != "4":
+		_fail("Dart quantity changed")
+		return
+	print("P503 CONVERT PASS")
+	quit(0)

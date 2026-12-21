@@ -526,7 +526,7 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	# Inventory and equipped slots share gestures and must not spend turns on inspection.
 	var inspection_turn = page.get("LiveTurnCount")
 	var motion := InputEventMouseMotion.new()
-	motion.position = _find_button(page, "Items3").get_global_rect().get_center()
+	motion.position = _find_button(page, "Items0").get_global_rect().get_center()
 	motion.global_position = motion.position
 	motion.relative = Vector2.ONE
 	root.push_input(motion, true)
