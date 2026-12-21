@@ -309,6 +309,7 @@ public partial class DungeonPage : Control
 
     public override void _Process(double delta)
     {
+        if (_uiBuilt && _dungeonCanvas.FollowingEnemy && HasModalOpen()) _dungeonCanvas.RecenterOnHero();
         if (_uiBuilt) TickPresentation((float)delta);
         if (IsPresenting) { TickDirections(delta); return; }
         UpdateItemHint(delta);

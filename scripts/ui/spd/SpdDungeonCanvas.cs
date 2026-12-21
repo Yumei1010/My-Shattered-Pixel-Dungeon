@@ -167,6 +167,13 @@ public sealed partial class SpdDungeonCanvas : Control
         var previous = _snapshot;
         if (!ReferenceEquals(previous, snapshot)) CancelGesture();
         _snapshot = snapshot;
+        if (_followEnemy is { } followed)
+        {
+            _followEnemy = previous?.Hero.Cell == snapshot.Hero.Cell && !snapshot.IsGameOver
+                ? snapshot.VisibleMobs.FirstOrDefault(m => m.ActorId == followed.ActorId && snapshot.Visible[m.Cell])
+                : null;
+            if (_followEnemy == null) RecenterOnHero();
+        }
 
         var newHeroTile = CellToCenter(snapshot.Size, snapshot.Hero.Cell);
         var floorChanged = previous is null || previous.FloorId != snapshot.FloorId || previous.RunId != snapshot.RunId;

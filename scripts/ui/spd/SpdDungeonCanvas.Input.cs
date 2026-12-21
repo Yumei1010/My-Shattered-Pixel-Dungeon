@@ -1,4 +1,5 @@
 using Godot;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.tiles;
@@ -18,6 +19,8 @@ public sealed partial class SpdDungeonCanvas
     private Vector2 _cameraWorld;
     private float _cameraLift;
     private bool _manualCamera;
+    private MobSnapshot? _followEnemy;
+    internal bool FollowingEnemy => _followEnemy != null;
     private MouseButton _pressed;
     private Vector2 _startPoint;
     private Vector2 _lastDragPoint;
@@ -141,6 +144,7 @@ public sealed partial class SpdDungeonCanvas
     {
         if (_snapshot is not { } snap || !snap.Size.ContainsCell(cell)) return;
         CancelGesture();
+        _followEnemy = null;
         _manualCamera = cell != snap.Hero.Cell;
         _cameraWorld = CellToCenter(snap.Size, cell) + HeroAnchor;
         QueueRedraw();
@@ -151,14 +155,31 @@ public sealed partial class SpdDungeonCanvas
         if (_snapshot is { } snap) FocusCell(snap.Hero.Cell);
     }
 
+    // SPD 4.0.3 (0fbf411d), DangerIndicator.onClick, Camera.panFollow. GPL-3.0-or-later.
+    // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
+    // 只有显式切换目标才启动，持续灵视和重载都不主动移动镜头。
+    internal void FollowEnemy(MobSnapshot target)
+    {
+        CancelGesture();
+        _manualCamera = false;
+        _followEnemy = target;
+    }
+
     private void UpdateCamera(float dt)
     {
         if (!_manualCamera && _pressed == MouseButton.None)
         {
             var zone = MenuDisplay.FollowLevel switch { 1 => 0.9f, 2 => 0.5f, 3 => 0.2f, _ => 0f };
             var radius = Size * (zone * 0.5f / _tileZoom);
-            var delta = _heroVisualPos + HeroAnchor - _cameraWorld;
-            _cameraWorld += (delta - delta.Clamp(-radius, radius)) * Math.Min(1f, dt * 20f);
+            var target = _heroVisualPos + HeroAnchor;
+            if (_followEnemy is { } enemy && _snapshot is { } snap)
+            {
+                var offset = MobRect(enemy, Vector2.Zero, MobTexture(enemy)).GetCenter() / _tileZoom;
+                target = CellToCenter(snap.Size, enemy.Cell) + offset;
+            }
+            var delta = target - _cameraWorld;
+            float intensity = FollowingEnemy ? 5f : 20f;
+            _cameraWorld += (delta - delta.Clamp(-radius, radius)) * Math.Min(1f, dt * intensity);
         }
         RefreshHover();
     }
@@ -186,7 +207,10 @@ public sealed partial class SpdDungeonCanvas
     public override void _Notification(int what)
     {
         if ((long)what is NotificationWMWindowFocusOut or NotificationApplicationFocusOut or NotificationExitTree)
+        {
+            if (FollowingEnemy && (long)what != NotificationExitTree) RecenterOnHero();
             CancelGesture();
+        }
     }
 
     public override void _GuiInput(InputEvent @event)
@@ -204,6 +228,7 @@ public sealed partial class SpdDungeonCanvas
                 {
                     // 第一帧越界只确立拖动原点，之前的距离属于点击容差。
                     _dragging = true;
+                    _followEnemy = null;
                     _lastDragPoint = motion.Position;
                     ClearHover();
                     AcceptEvent();

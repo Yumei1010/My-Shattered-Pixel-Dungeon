@@ -248,6 +248,26 @@ public sealed class DungeonModel : AbstractModel
         RecordMutation();
     }
 
+    // SPD 4.0.3 (0fbf411d), Level.updateFieldOfView. GPL-3.0-or-later.
+    // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
+    // 此处只派生 UI 快照，不能回写楼层探索记忆或改变实际寻路、命中规则。
+    private static ImmutableArray<bool> ProjectMindVision(FloorRuntimeState floor, ImmutableArray<bool> sight,
+        bool stealthyMimics)
+    {
+        bool[]? projection = null;
+        foreach (var mob in floor.Mobs.Values)
+        {
+            if (!mob.IsAlive || sight[mob.Cell] ||
+                mob.IsHiddenMimic && (stealthyMimics || mob.Variant == MobVariant.EbonyMimic)) continue;
+            projection ??= sight.ToArray();
+            var point = floor.Size.CellToPoint(mob.Cell);
+            for (int y = point.Y - 1; y <= point.Y + 1; y++)
+            for (int x = point.X - 1; x <= point.X + 1; x++)
+                if (floor.Size.ContainsPoint(x, y)) projection[floor.Size.PointToCell(x, y)] = true;
+        }
+        return projection == null ? sight : [.. projection];
+    }
+
     public DungeonViewSnapshot BuildViewSnapshot(IReadOnlyList<DungeonFeedbackEvent>? feedback = null)
     {
         if (!HasActiveDungeon || BoundRunId is not { } runId || Hero is null)
@@ -255,6 +275,9 @@ public sealed class DungeonModel : AbstractModel
 
         var floor = CurrentFloor;
         var visible = floor.Visibility.CaptureVisible();
+        bool stealthyMimics = Hero.Belongings.Rank(ItemDefinitionId.MimicTooth) > 0;
+        if (Hero.IsAlive && BuffRules.HasBuff(Hero.Buffs, BuffKind.MindVision))
+            visible = ProjectMindVision(floor, visible, stealthyMimics);
         var rawVisited = floor.Visibility.CaptureVisited();
         var mapped = floor.Visibility.CaptureMapped();
         // Visited 保留既有可寻路范围，迷雾单独区分尚未踏勘的映射格。
@@ -267,8 +290,6 @@ public sealed class DungeonModel : AbstractModel
         }
         var visited = visitedBuilder.MoveToImmutable();
         int eye = Hero.Belongings.Rank(ItemDefinitionId.EyeOfNewt);
-        var hasMindVision = BuffRules.HasBuff(Hero.Buffs, BuffKind.MindVision);
-        bool stealthyMimics = Hero.Belongings.Rank(ItemDefinitionId.MimicTooth) > 0;
 
         var visibleMobs = ImmutableArray.CreateBuilder<MobSnapshot>();
         BossSnapshot? activeBoss = null;
@@ -289,7 +310,7 @@ public sealed class DungeonModel : AbstractModel
             }
 
             bool sensed = eye > 0 && floor.Size.ChebyshevDistance(Hero.Cell, mob.Cell) <= eye + 1;
-            if (!visible[mob.Cell] && !sensed && !hasMindVision && !BuffRules.HasBuff(mob.Buffs, BuffKind.DartAwareness))
+            if (!visible[mob.Cell] && !sensed && !BuffRules.HasBuff(mob.Buffs, BuffKind.DartAwareness))
                 continue;
 
             visibleMobs.Add(new MobSnapshot(

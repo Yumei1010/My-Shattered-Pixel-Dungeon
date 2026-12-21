@@ -143,7 +143,7 @@ public partial class DungeonPage
         _dangerTag.GetNode<Label>("Count").Text = count.ToString();
         if (count == 0) _enemyIndex = 0;
         SetAttackTarget(FindAttackTarget(snap));
-        _dungeonCanvas.HealthTarget = count > 0 ? FindProjectileTarget(snap)?.ActorId : null;
+        _dungeonCanvas.HealthTarget = count > 0 ? _lastAimTarget ?? FindProjectileTarget(snap)?.ActorId : null;
         RefreshLootTag(snap);
         _resumeTag.Visible = _resumeCell.HasValue;
         var tome = QuickTome(snap.Hero);
@@ -171,7 +171,8 @@ public partial class DungeonPage
         CancelAutoWalk();
         _enemyIndex = (_enemyIndex + 1) % enemies.Length;
         var target = enemies[_enemyIndex];
-        _dungeonCanvas.FocusCell(target.Cell);
+        _lastAimTarget = _dungeonCanvas.HealthTarget = target.ActorId;
+        _dungeonCanvas.FollowEnemy(target);
         if (snap.Visible[target.Cell] && InAttackReach(snap, target.Cell)) SetAttackTarget(target);
         return true;
     }
