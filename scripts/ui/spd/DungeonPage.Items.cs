@@ -87,7 +87,9 @@ public partial class DungeonPage
 
     private static string ItemDescription(HeroSnapshot hero, ItemSnapshot? item)
     {
-        var description = MenuWidgets.Table("items").GetValueOrDefault(ItemKey(item?.DefinitionId) + ".desc", item?.DescriptionZh ?? "");
+        var description = item is { TypeIdentified: false }
+            ? UnknownDescription(item.Category, item.DescriptionZh)
+            : MenuWidgets.Table("items").GetValueOrDefault(ItemKey(item?.DefinitionId) + ".desc", item?.DescriptionZh ?? "");
         if (item == null) description += $"\n\n{MenuWidgets.T("items.dewdrop.name")} _{hero.DewCharges}/{hero.MaxDewCharges}_";
         else if (item.EquipmentStats is { } stats && ItemKey(item.DefinitionId).Length > 0)
         {
@@ -326,7 +328,15 @@ public partial class DungeonPage
         panel.GetNode<Label>("Body/Header/Title").Text = ItemTitle(item) + (!quick && item is { Quantity: > 1 } ? $" x{item.Quantity}" : "");
         panel.GetNode<TextureButton>("Body/Header/Journal").Pressed += () => { layer.Close(); OpenJournalModal(); };
         var description = panel.GetNodeOrNull<RichTextLabel>("Body/Description");
-        if (description != null) description.Text = ItemDescription(hero, item);
+        if (description != null)
+        {
+            if (MenuWidgets.Language is "zhs" or "zht")
+            {
+                description.HorizontalAlignment = HorizontalAlignment.Fill;
+                description.JustificationFlags = TextServer.JustificationFlag.WordBound | TextServer.JustificationFlag.SkipLastLine;
+            }
+            description.Text = ItemDescription(hero, item);
+        }
 
         var actions = ItemActions(hero, item);
         if (quick) actions = actions.OrderByDescending(a => a.Primary);
@@ -346,6 +356,7 @@ public partial class DungeonPage
                 {
                     button.CustomMinimumSize = new(0, 12);
                     button.AddThemeFontSizeOverride("font_size", 6);
+                    button.AddThemeConstantOverride("outline_size", SpdTypography.Outline(6));
                 }
                 if (action.Primary)
                     foreach (string color in new[] { "font_color", "font_hover_color", "font_pressed_color" })

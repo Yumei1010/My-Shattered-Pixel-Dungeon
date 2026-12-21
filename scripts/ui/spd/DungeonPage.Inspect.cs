@@ -75,6 +75,7 @@ public partial class DungeonPage
             {
                 button.CustomMinimumSize = new(0, 12);
                 button.AddThemeFontSizeOverride("font_size", 6);
+                button.AddThemeConstantOverride("outline_size", SpdTypography.Outline(6));
                 foreach (string color in new[] { "font_color", "font_hover_color", "font_pressed_color" })
                     button.AddThemeColorOverride(color, SpdUiAtlas.TitleGold);
             }
@@ -232,14 +233,17 @@ public partial class DungeonPage
         if (!definition.UsesAppearanceTable || !snap.IdentificationCatalog.IsDefaultOrEmpty &&
             snap.IdentificationCatalog.Any(i => i.DefinitionId == item.DefinitionId && i.IsKnown))
             return definition.DescriptionZh;
-        return definition.Category switch
+        return UnknownDescription(definition.Category, definition.DescriptionZh);
+    }
+
+    private static string UnknownDescription(ItemCategory category, string fallback) =>
+        category switch
         {
             ItemCategory.Potion => MenuWidgets.T("items.potions.potion.unknown_desc"),
             ItemCategory.Ring => MenuWidgets.T("items.rings.ring.unknown_desc"),
             ItemCategory.Scroll => MenuWidgets.T("items.scrolls.scroll.unknown_desc"),
-            _ => definition.DescriptionZh
+            _ => fallback
         };
-    }
 
     private static CellSubject DescribeTerrain(DungeonViewSnapshot snap, int cell)
     {

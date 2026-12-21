@@ -35,6 +35,7 @@ public partial class TitlePage
         if (Size.X <= 0 || Size.Y <= 0)
             return;
         var zoom = MenuWidgets.Zoom(Size);
+        SpdTypography.SetTextZoom(zoom);
         _uiLayer.Scale = Vector2.One * zoom;
         _uiLayer.Size = Size / zoom;
     }

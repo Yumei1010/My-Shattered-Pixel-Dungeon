@@ -104,6 +104,8 @@ public partial class DungeonPage
         stats.GetNode<Label>("Experience").Text = _expLabel.Text;
         stats.GetNode<Label>("Gold").Text = hero.Gold.ToString();
         stats.GetNode<Label>("Depth").Text = _deepest.ToString();
+        foreach (var titleLabel in stats.GetChildren().OfType<Label>().Where(l => l.Name.ToString().EndsWith("Title", StringComparison.Ordinal)))
+            titleLabel.Size = new(SpdTypography.CaptionWidth(titleLabel), titleLabel.Size.Y);
         var seed = stats.GetNode<Label>("Seed");
         seed.Text = _seed?.ToString() ?? "—";
         seed.TooltipText = seed.Text;

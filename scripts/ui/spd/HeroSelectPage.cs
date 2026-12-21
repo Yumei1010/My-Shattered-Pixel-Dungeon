@@ -191,6 +191,7 @@ public partial class HeroSelectPage : Control
     private void LayoutHero()
     {
         int z = Zoom(Size);
+        SpdTypography.SetTextZoom(z);
         var s = Size / z;
         _uiLayer.Scale = Vector2.One * z;
         _uiLayer.Size = s;

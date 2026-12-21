@@ -81,7 +81,7 @@ internal static class MenuWidgets
         label.AddThemeFontOverride("font", Font);
         label.AddThemeFontSizeOverride("font_size", size);
         label.AddThemeColorOverride("font_color", color ?? Colors.White);
-        label.AddThemeConstantOverride("outline_size", color == Colors.Black ? 0 : 1);
+        label.AddThemeConstantOverride("outline_size", color == Colors.Black ? 0 : SpdTypography.Outline(size));
         return Put(host, label, x, y, w, h);
     }
     public static void Skin(Button b, string style)
@@ -139,7 +139,7 @@ internal static class MenuWidgets
         label.AddThemeFontOverride("normal_font", Font);
         label.AddThemeFontSizeOverride("normal_font_size", 6);
         label.AddThemeColorOverride("default_color", dark ? Colors.Black : Colors.White);
-        label.AddThemeConstantOverride("outline_size", dark ? 0 : 1);
+        label.AddThemeConstantOverride("outline_size", dark ? 0 : SpdTypography.Outline(6));
         label.AddThemeConstantOverride("line_separation", -2);
         host.AddChild(label);
         return label;

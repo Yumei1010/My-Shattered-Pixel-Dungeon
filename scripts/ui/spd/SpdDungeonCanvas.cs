@@ -762,7 +762,7 @@ public sealed partial class SpdDungeonCanvas : Control
             var screenPos = origin + popup.WorldPos * _tileZoom + new Vector2(0f, -tilePx * 0.45f - progress * 28f);
             var shadowCol = new Color(0f, 0f, 0f, alpha * 0.9f);
             var fgCol = new Color(popup.Color.R, popup.Color.G, popup.Color.B, alpha);
-            _statusLayer.DrawStringOutline(SpdTypography.Text, screenPos + new Vector2(-24f, 0f), popup.Text, HorizontalAlignment.Center, 64f, 15, 2, shadowCol);
+            _statusLayer.DrawStringOutline(SpdTypography.Text, screenPos + new Vector2(-24f, 0f), popup.Text, HorizontalAlignment.Center, 64f, 15, SpdTypography.ScreenOutline(15), shadowCol);
             _statusLayer.DrawString(SpdTypography.Text, screenPos + new Vector2(-24f, 0f), popup.Text, HorizontalAlignment.Center, 64f, 15, fgCol);
         }
     }

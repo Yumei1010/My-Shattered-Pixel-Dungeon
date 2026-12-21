@@ -64,6 +64,7 @@ public partial class DungeonPage
         // 两侧都按原始图素缩放，窄窗口确保状态和背包之间留出间距。
         int zoom = Math.Min(MenuWidgets.Zoom(Size), Math.Max(1, (int)Math.Min(Size.X / 360, Size.Y / 200)));
         _dungeonCanvas.SetDefaultZoom(zoom);
+        SpdTypography.SetTextZoom(zoom);
         InterruptInput();
         foreach (var layer in new[] { _hud, _entry.GetNode<Control>("Overlay") })
         {
@@ -92,13 +93,21 @@ public partial class DungeonPage
     {
         var prompt = panel.GetNode<Label>("Prompt");
         var cancel = panel.GetNode<Button>(cancelName);
-        float width = prompt.GetCombinedMinimumSize().X + 8 + cancel.Size.X + 3;
+        // Toast 留两侧内边距及文字到关闭图标的间隙，按钮热区独立于图标宽度。
+        const int inset = 6, gap = 2;
+        float textWidth = SpdTypography.CaptionWidth(prompt);
+        float width = textWidth + inset * 2 + gap + cancel.Icon.GetWidth();
         var left = Mathf.Max(0, Mathf.Min((_hud.Size.X - width) / 2, right - width));
         panel.Size = new(width, panel.Size.Y);
-        var bottom = _hud.Size.Y - _hud.GetNode<Control>("StatusPane").Size.Y - 2;
-        panel.Position = new(Mathf.Round(left), Mathf.Min(_hud.Size.Y - 60, bottom - panel.Size.Y));
-        prompt.Size = new(width - cancel.Size.X - 11, prompt.Size.Y);
-        cancel.Position = new(width - 3 - cancel.Size.X, cancel.Position.Y);
+        var status = _hud.GetNode<Control>("StatusPane");
+        var top = _hud.Size.Y - 60;
+        if (left < status.Size.X)
+            top = Mathf.Min(top, _hud.Size.Y - status.Size.Y - 2 - panel.Size.Y);
+        panel.Position = new(Mathf.Round(left), top);
+        prompt.Position = new(inset, prompt.GetLineCount() == 1 ? 1 : 0);
+        prompt.Size = new(textWidth, panel.Size.Y);
+        cancel.Position = new(Mathf.Max(prompt.Position.X + prompt.Size.X,
+            width - inset - (cancel.Size.X + cancel.Icon.GetWidth()) / 2), (panel.Size.Y - cancel.Size.Y) / 2);
     }
 
     private void LayoutPromptLog()
@@ -228,6 +237,10 @@ public partial class DungeonPage
             _quickSlotButtons[i] = button;
             _quickSlotIcons[i] = button.GetNode<TextureRect>("Glyph");
             _quickSlotBadges[i] = button.GetNode<Label>("Badge");
+            // 原版首格内边距 2，其余为 0。当前工具栏的可点击边界整体右移了一格像素。
+            _quickSlotBadges[i].Position = new(i == 0 ? 1 : -1, 2);
+            var upgrade = button.GetNode<Label>("UpgradeBadge");
+            upgrade.Position -= new Vector2(i == HeroQuickSlotsState.SlotCount - 1 ? 3 : 2, 2);
         }
         void CreateSlot(string parent, List<Button> slots)
         {
@@ -353,7 +366,7 @@ public partial class DungeonPage
     {
         HideItemHint();
         _itemIds.Clear();
-        _inventory.GetNode<Control>("Coin").Position = new(95 + _goldLabel.GetThemeFont("font").GetStringSize(_goldLabel.Text, fontSize: 8).X, 5);
+        _inventory.GetNode<Control>("Coin").Position = _goldLabel.Position + new Vector2(BitmapWidth(_goldLabel) + 1, 0);
         var bags = hero.Backpack.Where(i => i.Category == ItemCategory.Bag).ToArray();
         var active = bags.FirstOrDefault(i => i.ItemId == _bagId);
         _bagId = active?.ItemId ?? 0;
@@ -457,12 +470,32 @@ public partial class DungeonPage
             id = item.ItemId;
             badge = item.Category == ItemCategory.Artifact ? ArtifactBadge(item)
                 : item.IsWand ? (item.CurChargeKnown ? $"{item.CurCharges}/{item.MaxCharges}" : "?/?")
-                : item.Category == ItemCategory.Trinket && item.Level > 0 ? $"+{item.Level}"
-                : item.Quantity > 1 ? item.Quantity.ToString() : item.StrReq > 0 ? $":{item.StrReq}" : "";
+                : item.Quantity > 1 || item.Category == ItemCategory.MissileWeapon ? item.Quantity.ToString() : "";
         }
         if (id.HasValue) _itemIds.Add(slot, id.Value);
         slot.Disabled = !id.HasValue;
         slot.TooltipText = "";
-        slot.GetNode<Label>("Badge").Text = badge;
+        SetSlotBadges(slot, slot.GetNode<Label>("Badge"), item, badge, _latestSnapshot?.Hero.EffectiveStrength);
+    }
+
+    // BitmapText 的字距为 -1，末尾没有下一字与之重叠。
+    private static float BitmapWidth(Label label) => label.Text.Length == 0 ? 0
+        : label.GetThemeFont("font").GetStringSize(label.Text, fontSize: 8).X + 1;
+
+    private static void SetSlotBadges(Button slot, Label status, ItemSnapshot? item, string text, int? strength = null)
+    {
+        status.Text = text;
+        if (strength.HasValue)
+        {
+            var extra = slot.GetNode<Label>("StrengthBadge");
+            extra.Text = item is not { StrReq: > 0 } ? "" : item.Identified ? $":{item.StrReq}" : $"{item.StrReq}?";
+            extra.Modulate = item is { Identified: false } ? new Color("ff8800")
+                : item?.StrReq > strength.Value ? new Color("ff4444") : Colors.White;
+            extra.Visible = BitmapWidth(status) + BitmapWidth(extra) <= slot.Size.X;
+        }
+        var upgrade = slot.GetNode<Label>("UpgradeBadge");
+        int level = item is { Identified: true } or { Category: ItemCategory.Trinket } ? item.Level : 0;
+        upgrade.Text = level == 0 ? "" : level.ToString("+0;-0");
+        upgrade.Modulate = level > 0 ? new Color("44ff44") : new Color("ff4444");
     }
 }

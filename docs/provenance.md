@@ -334,6 +334,8 @@ Shattered Pixel Dungeon 4.0.3，固定提交 `0fbf411d7e785c4cd99e2459d5361e2c53
 
 ## P5-07 地牢显示
 
+字体复查沿用下列版本与许可。以 PlatformSupport.getFont、RenderedText、RenderedTextBlock、Toast、ItemSlot 为依据，复用仓内 Droid、位图字表及本地化消息。Godot 的字重、基线、描边与中文排版系实测校准。Steam 安装版 4.0.4 窗口采样仅作本地比对，未引入另一套字体或打包参照截图。
+
 依据 Shattered Pixel Dungeon 4.0.3，提交 0fbf411d7e785c4cd99e2459d5361e2c534d65f6。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。本次复用仓内素材，无新增外部文件。
 
 - DesktopPlatformSupport.setupFontGenerators、PixelScene.pixelFont、StatusPane、MenuPane、TitleScene 和 ItemSlot 对应 SpdTypography 的正文字体与位图字形。使用 assets/shattered/fonts 下 pixel_font.png、pixel_font.ttf 和 resource/art/pixel_font 字形切片。桌面字体见 [Droid Sans 声明](../assets/fonts/DROID_SANS_NOTICE.md)。

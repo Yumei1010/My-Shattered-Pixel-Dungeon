@@ -1,11 +1,11 @@
 [gd_resource type="Theme" format=3]
 
-[ext_resource type="FontFile" path="res://assets/fonts/droid_sans_fallback.ttf" id="font"]
+[ext_resource type="FontVariation" path="res://scenes/ui/panel/dungeon/desktop_text.tres" id="font"]
 
 [resource]
 default_font = ExtResource("font")
 default_font_size = 6
-Label/constants/outline_size = 1
+Label/constants/outline_size = 3
 Label/colors/font_outline_color = Color(0, 0, 0, 1)
-RichTextLabel/constants/outline_size = 1
+RichTextLabel/constants/outline_size = 2
 RichTextLabel/colors/font_outline_color = Color(0, 0, 0, 1)

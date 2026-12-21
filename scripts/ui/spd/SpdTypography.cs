@@ -7,7 +7,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 internal static class SpdTypography
 {
-    private static readonly FontFile Smooth = GD.Load<FontFile>("res://assets/fonts/droid_sans_fallback.ttf");
+    private static readonly FontVariation Smooth = GD.Load<FontVariation>("res://scenes/ui/panel/dungeon/desktop_text.tres");
     private static readonly FontVariation Pixel = new()
     {
         BaseFont = GD.Load<FontFile>("res://assets/shattered/fonts/pixel_font.ttf"),
@@ -17,13 +17,41 @@ internal static class SpdTypography
 
     public static Font Text => MenuWidgets.SystemFont ? Smooth : Pixel;
 
+    // 原版按实际像素字号无微调栅格化。HUD 在逻辑坐标下布局，按窗口倍率更新字形缓存。
+    public static void SetTextZoom(int zoom)
+    {
+        var font = (FontFile)Smooth.BaseFont;
+        if (font.Hinting != TextServer.Hinting.None) font.Hinting = TextServer.Hinting.None;
+        if (font.Oversampling != zoom) font.Oversampling = zoom;
+    }
+
+    // 逻辑字号 6 / 8 / 9 在 2× 下分别对应 2 / 3 / 3。原生像素控件另按实际字号计算。
+    public static int Outline(int size) => Math.Max(1, Mathf.RoundToInt(size / 3f));
+    public static int ScreenOutline(int pixels) => Math.Max(1, Mathf.RoundToInt(pixels / 5f));
+
+    // RenderedTextBlock 按单个汉字排版，描边后的字距约多 1/3 个逻辑像素。
+    // 让排版器分配小数余量，保留原始字符串和字形宽度。
+    public static float CaptionWidth(Label label)
+    {
+        float width = label.GetCombinedMinimumSize().X;
+        string text = label.Text;
+        if (text.Length < 2 || !text.All(c => c is >= '\u4e00' and <= '\u9fff'))
+        {
+            label.HorizontalAlignment = HorizontalAlignment.Left;
+            return width;
+        }
+        label.HorizontalAlignment = HorizontalAlignment.Fill;
+        label.JustificationFlags = TextServer.JustificationFlag.WordBound;
+        return Mathf.Max(width, Mathf.Round(text.Length * (label.GetThemeFontSize("font_size") + 1f / 3)));
+    }
+
     // 位图已经自带描边。固定字号避免小字号在 HUD 缩放前重新栅格化。
     public static void ApplyHud(Control hud)
     {
         foreach (var node in hud.FindChildren("*", "Label", owned: false))
         {
             var label = (Label)node;
-            if (label.Name.ToString() is not ("Badge" or "HpLabel" or "ExpLabel" or "LevelLabel"
+            if (label.Name.ToString() is not ("Badge" or "StrengthBadge" or "UpgradeBadge" or "HpLabel" or "ExpLabel" or "LevelLabel"
                 or "Count" or "Quantity" or "GoldLabel" or "DepthLabel")) continue;
             ApplyBitmap(label);
         }
@@ -45,7 +73,8 @@ internal static class SpdTypography
 
     private static FontFile BuildBitmap()
     {
-        var font = new FontFile { FixedSize = 8, AllowSystemFallback = false, Fallbacks = [Smooth] };
+        // 仅供 ASCII 数字与版本号使用。正文回退字体的上升部会抬高整行的最小高度。
+        var font = new FontFile { FixedSize = 8, AllowSystemFallback = false };
         var size = new Vector2I(8, 0);
         var sheet = GD.Load<Texture2D>("res://assets/shattered/fonts/pixel_font.png");
         using var image = sheet.GetImage();

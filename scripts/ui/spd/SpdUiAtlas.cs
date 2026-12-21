@@ -418,7 +418,7 @@ public static class SpdUiAtlas
         label.AddThemeFontSizeOverride("font_size", fontSize);
         label.AddThemeColorOverride("font_color", color ?? BodyWhite);
         label.AddThemeColorOverride("font_outline_color", Colors.Black);
-        label.AddThemeConstantOverride("outline_size", Math.Max(1, Mathf.RoundToInt(fontSize / 10f)));
+        label.AddThemeConstantOverride("outline_size", SpdTypography.ScreenOutline(fontSize));
         return label;
     }
 
@@ -437,7 +437,7 @@ public static class SpdUiAtlas
         rtl.AddThemeFontSizeOverride("normal_font_size", fontSize);
         rtl.AddThemeColorOverride("default_color", baseColor ?? BodyWhite);
         rtl.AddThemeColorOverride("font_outline_color", Colors.Black);
-        rtl.AddThemeConstantOverride("outline_size", Math.Max(1, Mathf.RoundToInt(fontSize / 10f)));
+        rtl.AddThemeConstantOverride("outline_size", SpdTypography.ScreenOutline(fontSize));
         return rtl;
     }
 

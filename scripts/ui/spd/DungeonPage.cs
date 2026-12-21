@@ -1033,7 +1033,7 @@ public partial class DungeonPage : Control
             {
                 icon.Texture = null;
                 icon.Visible = false;
-                badge.Text = "";
+                SetSlotBadges(btn, badge, null, "");
                 badge.AddThemeColorOverride("font_color", SpdUiAtlas.DimGrey);
                 btn.TooltipText = MenuWidgets.Local($"快捷槽 {i + 1}（空槽位：点击或右键绑定物品）",
                     $"快捷欄 {i + 1}（空欄位：點擊或右鍵指定物品）", $"Quickslot {i + 1} · Click or right-click to assign an item");
@@ -1042,13 +1042,13 @@ public partial class DungeonPage : Control
 
             var slot = slots[i];
             var name = ItemName(slot.DefinitionId, slot.DisplayNameZh);
-            var artifact = slot.Kind == QuickSlotBindingKind.Item && OwnedItem(hero, slot.ItemId) is { Category: ItemCategory.Artifact } item
-                ? item : null;
+            var bound = slot.Kind == QuickSlotBindingKind.Item ? OwnedItem(hero, slot.ItemId) : null;
+            var artifact = bound is { Category: ItemCategory.Artifact } ? bound : null;
             var shortcut = artifact == null ? null : ArtifactActions(hero, artifact).FirstOrDefault(a => a.Primary);
             icon.Visible = true;
             icon.Texture = SpdUiAtlas.GetItemSprite(slot.SpriteRect);
-            badge.Text = artifact != null ? ArtifactBadge(artifact) : slot.Kind == QuickSlotBindingKind.Waterskin
-                ? $"{hero.DewCharges}/{hero.MaxDewCharges}" : slot.BadgeText;
+            SetSlotBadges(btn, badge, bound, artifact != null ? ArtifactBadge(artifact) : slot.Kind == QuickSlotBindingKind.Waterskin
+                ? $"{hero.DewCharges}/{hero.MaxDewCharges}" : slot.BadgeText);
 
             if (slot.Kind == QuickSlotBindingKind.Placeholder)
             {

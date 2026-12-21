@@ -1,0 +1,8 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/droid_sans_fallback.ttf" id="font"]
+
+[resource]
+base_font = ExtResource("font")
+variation_embolden = 0.11
+baseline_offset = -0.055

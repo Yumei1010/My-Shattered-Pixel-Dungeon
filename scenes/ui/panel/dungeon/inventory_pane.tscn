@@ -43,14 +43,13 @@ anchor_top = 0
 anchor_right = 0
 anchor_bottom = 0
 offset_left = 94
-offset_top = 4
+offset_top = 5.5
 offset_right = 124
-offset_bottom = 13
+offset_bottom = 13.5
 mouse_filter = 2
-theme_override_font_sizes/font_size = 6
+theme_override_font_sizes/font_size = 8
 text = "0"
 horizontal_alignment = 0
-vertical_alignment = 1
 theme_override_colors/font_color = Color(1,1,0,1)
 
 [node name="Coin" parent="." type="TextureRect"]
