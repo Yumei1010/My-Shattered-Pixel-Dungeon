@@ -17,6 +17,7 @@ R-001 已通过最小 JVM 宿主执行原版 Random / PathFinder / ShadowCaster�
 | [标题视觉](title-page-visuals.md) | 标题布局、字体、背景和交互依据 |
 | [局外截图对照](desktop-menu-screens.md) | 2026-12-14 局外页面的原版截图与差异 |
 | [桌面 UI 与交互差异](desktop-ui-gaps.md) | 页面路径、输入结果、截图核对项与业务依赖 |
+| [P5 桌面 UI 与输入源码复查](p5-desktop-source-audit.md) | 90e9e54 的六条优先复测路径、背包和目标选择、窗口返回、九组快捷栏边界测量 |
 | [参考数据清单](fixture-manifest.md) | JVM 案例、输入、哈希和比较范围 |
 | [下水道生成证据与差异清单](sewer-generation-evidence.md) | P1-01 六阶段生成样本、输入/输出哈希、源码符号、未比较字段与首个偏差 |
 | [物品与配方清单](item-catalog.md) | P1-02 全量 372 类分区、17 个 Catalog 外类、68 项排除依据、334 条可游玩条目、41 配方、22 非炼金转化、48 修饰器、88 个 C# ID 映射与 P3 归属（另见 [item-catalog.json](../../tools/reference/items/item-catalog.json)） |
