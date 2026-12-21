@@ -236,6 +236,44 @@ foreach ($case in 'burning','extinguished','fields','corridor','fog-normal','fog
 }
 ```
 
+### P5-07 查看、雷区、鱼池与战斗复验
+
+用空闲测试目录串行运行，先按上节生成 R2/burning 和 P5-06/pickup，并由 P5-03/test 执行 `python tests/godot/p504_room.py` 生成 P5-04/near。桌面长路线会清理 artifacts/smoke-saves 内的测试档。下列导出只写 artifacts，运行前关闭占用这些槽的进程。
+
+```powershell
+dotnet build My-Shattered-Pixel-Dungeon.csproj --no-restore
+if ($LASTEXITCODE -ne 0) { throw 'Game build failed' }
+dotnet test tests/managed -c Release --no-restore
+if ($LASTEXITCODE -ne 0) { throw 'Managed tests failed' }
+$r = Join-Path $PWD 'artifacts/p5/P5-07-R6'
+$oldTrap, $oldPool = $env:SPD_P507_TRAP_FIXTURES, $env:SPD_P507_POOL
+try {
+    $env:SPD_P507_TRAP_FIXTURES = Join-Path $r 'traps'
+    $env:SPD_P507_POOL = Join-Path $PWD 'artifacts/p5/P5-07-Pool'
+    dotnet test tests/managed -c Release --no-build --filter 'FullyQualifiedName~MinefieldTests|FullyQualifiedName~PiranhaPoolTests|FullyQualifiedName~MindVisionProjectionTests'
+    if ($LASTEXITCODE -ne 0) { throw 'Room export failed' }
+} finally {
+    $env:SPD_P507_TRAP_FIXTURES = $oldTrap
+    $env:SPD_P507_POOL = $oldPool
+}
+& $godot --headless --path . --quit-after 62000 --script res://tests/godot/desktop_ui_smoke.gd -- --sewer-goo --export-charge *> "$r/charge.log"
+if ($LASTEXITCODE -ne 0 -or !(Select-String "$r/charge.log" -Pattern '^P507 CHARGE EXPORT PASS') -or !(Select-String "$r/charge.log" -Pattern '^DESKTOP UI SMOKE PASS')) { throw 'Goo route failed' }
+
+$cases=@('visual examine','traps mine','traps flock','pool visible','pool memory','pool attack','mind','combat slam','combat pickup','combat surprise')
+foreach ($case in $cases) {
+    $kind,$variant = $case.Split(' ')
+    $log = "$r/$($case.Replace(' ','-')).log"
+    $options = if ($variant) { @('--',"--$variant") } else { @() }
+    & $godot --path . --resolution 960x600 --max-fps 120 --rendering-method gl_compatibility --audio-driver Dummy --quit-after 5000 --script "res://tests/godot/p507_${kind}_smoke.gd" @options *> $log
+    $rc=$LASTEXITCODE
+    $pass = "P507 $($kind.ToUpperInvariant()) PASS $variant".Trim()
+    if ($rc -ne 0 -or !(Select-String -Path $log -SimpleMatch $pass) -or (Select-String -Path $log -Pattern '^(SCRIPT ERROR|ERROR)')) { throw "Failed $case, see $log" }
+    Write-Output "$case PASS $rc"
+}
+```
+
+查看检查按钮、已选中、地图按住与重排四个时点。检查 visual-examine.log 无 WalkToCell。雷区按检查、搜索、投矛顺序截图。鱼池目录有三份同种子状态，mind 另查灵视与镜头。战斗使用第 300 步导出的首拍槽，原路线绕柱，slam 分支原地等猛击。图形窗口必须看到对应 PASS 和截图，达到帧上限自动退出不能作成功判据。
+
 ### P5-07 雾边与地格说明复验
 
 上面的六组窗口检查中，fog-normal 和 fog-bright 使用同一张二层存档副本，在 1099、1100、1101 放置未知、仅访问、仅映射的地板，1425 保持可见。逐像素检查每格四个 RGBA 样本。burning、extinguished 和 fields 还从查看按钮进入地格说明，核对魔焰、熄灭后的空地、毒气及关闭后的回合。

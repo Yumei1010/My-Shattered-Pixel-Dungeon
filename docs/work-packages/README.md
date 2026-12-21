@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-21 · dev@0bf365a · [P5-07 R6](../execution/submissions/P5-07.md) Submitted。查看误走、雷区、鱼池、灵视、战斗和首领条已做开发复验，陷阱规则及整包待独立复核。P5 已通过 6/10，P5-08 至 10 保持 Planned。
+
 2026-12-21 · dev@26bf6f0 · [P5-07 雾边与环境说明](../execution/submissions/P5-07.md) Submitted。B-04 入口画布和 B-03 魔焰、毒气说明已自测。雷区、鱼池、战斗演出与独立复核未完成。P5 已通过 6/10，后续三包保持 Planned。
 
 2026-12-21 · dev@220ddb6 · [P5-07 字体与数字复查](../execution/submissions/P5-07.md) Submitted。简中 2× 字体抽样通过。B-04 视野部分待复查，整包未签收。P5 已通过 6/10，P5-08 至 10 保持 Planned。

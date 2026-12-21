@@ -334,6 +334,8 @@ Shattered Pixel Dungeon 4.0.3，固定提交 `0fbf411d7e785c4cd99e2459d5361e2c53
 
 ## P5-07 地牢显示
 
+R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、Sheep、PiranhaSprite、Level.updateFieldOfView、DangerIndicator、GooSprite、BossHealthBar、Toolbar.PickedUpItem、Hero.damage 和 GameScene。复用仓内首领条、角色图集、状态图标、位图数字、血滴、火焰及音效资源。新增界面和粒子逻辑沿用同一版权与许可，Steam 样本仅在本地对照。
+
 字体复查沿用下列版本与许可。以 PlatformSupport.getFont、RenderedText、RenderedTextBlock、Toast、ItemSlot 为依据，复用仓内 Droid、位图字表及本地化消息。Godot 的字重、基线、描边与中文排版系实测校准。Steam 安装版 4.0.4 窗口采样仅作本地比对，未引入另一套字体或打包参照截图。
 
 依据 Shattered Pixel Dungeon 4.0.3，提交 0fbf411d7e785c4cd99e2459d5361e2c534d65f6。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。本次复用仓内素材，无新增外部文件。
