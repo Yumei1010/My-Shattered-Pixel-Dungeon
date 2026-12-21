@@ -1,6 +1,7 @@
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
+using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.Tests.items;
 using Xunit;
@@ -12,12 +13,14 @@ public sealed class MindVisionProjectionTests : EquipmentCommandFixture
     protected override long RunSeed => 0;
 
     [Fact]
-    public async Task DrinkingRevealsRemotePoolInProjectionOnly()
+    public async Task DrinkingRevealsRemotePoolAndLeavesMemoryAcrossExpiryAndReload()
     {
         var potion = Give(ItemDefinitionId.PotionMindVision);
         Assert.False(Dungeon.BuildViewSnapshot().Visible[394]);
+        Assert.False(Floor.Visibility.IsVisited(394));
         await Act(HeroIntent.UseItem(potion.ItemId));
         Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.MindVision));
+        Assert.True(Floor.Visibility.IsVisible(394));
         await Resume();
         var original = Floor.Visibility.CaptureVisible();
         var seen = Floor.Visibility.CaptureVisited();
@@ -27,17 +30,49 @@ public sealed class MindVisionProjectionTests : EquipmentCommandFixture
         foreach (int dx in new[] { -1, 0, 1 })
         {
             int cell = 394 + row + dx;
-            Assert.False(original[cell]);
+            Assert.True(original[cell]);
+            Assert.True(seen[cell]);
+            Assert.False(Floor.Visibility.IsMapped(cell));
             Assert.True(snap.Visible[cell]);
         }
         Assert.False(snap.Visible[396]);
         Assert.Equal(original.ToArray(), Floor.Visibility.CaptureVisible().ToArray());
         Assert.Equal(seen.ToArray(), Floor.Visibility.CaptureVisited().ToArray());
-        Hero.Buffs.RemoveAll(b => b.Kind == BuffKind.MindVision);
-        Assert.False(Dungeon.BuildViewSnapshot().Visible[394]);
+        await Export("mind");
+        for (int i = 0; i < 21 && BuffRules.HasBuff(Hero.Buffs, BuffKind.MindVision); i++)
+            await Act(HeroIntent.Wait());
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.MindVision));
+        Assert.False(Floor.Visibility.IsVisible(394));
+        await Resume();
+        var expired = Dungeon.BuildViewSnapshot();
+        Assert.DoesNotContain(expired.VisibleMobs, m => m.Cell == 394);
+        Assert.False(expired.Visible[394]);
+        Assert.True(expired.Visited[394]);
+        Assert.False(Floor.Visibility.IsMapped(394));
+        Assert.False(Floor.Visibility.IsVisited(396));
+        await Export("expired");
+    }
 
+    [Fact]
+    public async Task MindVisionReachesThroughWallsButSkipsTheFourOuterCorners()
+    {
+        int center = Hero.Cell, width = Floor.Size.Width;
+        for (int y = -2; y <= 2; y++)
+        for (int x = -2; x <= 2; x++)
+        {
+            int d = Math.Max(Math.Abs(x), Math.Abs(y));
+            if (d > 0) Floor.SetTerrain(center + x + y * width, d == 1 ? TerrainType.Wall : TerrainType.Empty);
+        }
+        await Act(HeroIntent.UseItem(Give(ItemDefinitionId.PotionMindVision).ItemId));
+        Assert.True(Floor.Visibility.IsVisible(center + 2));
+        Assert.True(Floor.Visibility.IsVisible(center + 2 + width));
+        Assert.False(Floor.Visibility.IsVisible(center + 2 + 2 * width));
+    }
+
+    private async Task Export(string variant)
+    {
         if (Environment.GetEnvironmentVariable("SPD_P507_POOL") is not { Length: > 0 } root) return;
-        var dest = Directory.CreateDirectory(Path.Combine(root, "mind"));
+        var dest = Directory.CreateDirectory(Path.Combine(root, variant));
         File.Copy(new AtomicFileRunSaveStore(_dir).GetPrimaryPath(SaveFormatConstants.DefaultSlotId),
             Path.Combine(dest.FullName, "slot_1.json"), true);
         await File.WriteAllTextAsync(Path.Combine(dest.FullName, "desktop.json"),

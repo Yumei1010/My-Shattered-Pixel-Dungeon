@@ -267,9 +267,12 @@ public sealed class TrinketTests : EquipmentCommandFixture
         var eye = Give(EyeOfNewt);
         await Act(HeroIntent.Wait());
         Assert.Contains(Dungeon.BuildViewSnapshot().VisibleMobs, m => m.ActorId == mob.ActorId);
-        Assert.False(Dungeon.BuildViewSnapshot().Visible[mob.Cell]);
+        Assert.True(Floor.Visibility.IsVisible(mob.Cell));
+        Assert.True(Dungeon.BuildViewSnapshot().Visible[mob.Cell + 1]);
         await Act(HeroIntent.Drop(eye.ItemId));
         Assert.DoesNotContain(Dungeon.BuildViewSnapshot().VisibleMobs, m => m.ActorId == mob.ActorId);
+        Assert.False(Floor.Visibility.IsVisible(mob.Cell));
+        Assert.True(Floor.Visibility.IsVisited(mob.Cell));
     }
 
     [Fact]
