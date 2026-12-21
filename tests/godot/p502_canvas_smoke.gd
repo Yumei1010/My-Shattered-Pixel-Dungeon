@@ -66,8 +66,13 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	for key in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 		_move(center)
 		_button(center, true, key)
-		_move(center + Vector2(64, 0))
-		_button(center + Vector2(64, 0), false, key)
+		for distance in [15, 16, 17]:
+			_move(center + Vector2(distance, 0))
+			if canvas.call("CellCenter", hero) != center:
+				_fail("Camera jumped on the drag threshold at %d" % distance)
+				return {}
+		_move(center + Vector2(81, 0))
+		_button(center + Vector2(81, 0), false, key)
 		await _wait_frames(3)
 		if canvas.call("CellCenter", hero) != center + Vector2(64, 0) or canvas.call("CellAtPoint", center) != hero - 2:
 			_fail("Drag failed for mouse button %d" % key)

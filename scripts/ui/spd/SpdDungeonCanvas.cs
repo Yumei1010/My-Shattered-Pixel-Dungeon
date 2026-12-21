@@ -154,6 +154,7 @@ public sealed partial class SpdDungeonCanvas : Control
     public void ApplySnapshot(DungeonViewSnapshot snapshot, bool snapCamera = false)
     {
         var previous = _snapshot;
+        if (!ReferenceEquals(previous, snapshot)) CancelGesture();
         _snapshot = snapshot;
 
         var newHeroTile = CellToCenter(snapshot.Size, snapshot.Hero.Cell);
@@ -562,16 +563,12 @@ public sealed partial class SpdDungeonCanvas : Control
                 var vis = snap.Visible[heap.Cell];
                 var tint = vis ? Colors.White : FogMemoryModulate;
                 var r = GroundHeapCatalog.GetSpriteRect(heap.Kind);
-                var drawW = r.Width * (_tileZoom * 0.88f);
-                var drawH = r.Height * (_tileZoom * 0.88f);
-                var cx = origin.X + (hx + 0.5f) * tilePx;
-                var cy = origin.Y + (hy + 0.55f) * tilePx;
-                DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, new Rect2(cx - drawW * 0.5f, cy - drawH * 0.5f, drawW, drawH), new Rect2(r.X, r.Y, r.Width, r.Height), tint);
+                DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, GroundRect(heap.Cell, r.Width, r.Height),
+                    new Rect2(r.X, r.Y, r.Width, r.Height), tint);
             }
         }
 
         // 3. 地面物品（金币、露珠、治疗药水、口粮）
-        var itemBob = MathF.Sin(_animClock * 3.2f) * 1.5f;
         foreach (var item in snap.KnownItems)
         {
             var ix = item.Cell % mapW;
@@ -583,13 +580,10 @@ public sealed partial class SpdDungeonCanvas : Control
             var tint = vis ? Colors.White : FogMemoryModulate;
             if (item.Hidden) tint.A *= .15f;
             var (src, w, h) = GetGroundItemRect(item);
-            var drawW = w * (_tileZoom * 0.78f);
-            var drawH = h * (_tileZoom * 0.78f);
-            var cx = origin.X + (ix + 0.5f) * tilePx;
-            var cy = origin.Y + (iy + 0.55f) * tilePx + (vis ? itemBob : 0f);
+            var rect = GroundRect(item.Cell, w, h);
             if (vis && item.IsLit)
-                DrawCircle(new Vector2(cx, cy), tilePx * 0.4f, new Color(1, 0.18f, 0.02f, 0.45f + 0.2f * MathF.Sin(_animClock * 9)));
-            DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, new Rect2(cx - drawW * 0.5f, cy - drawH * 0.5f, drawW, drawH), src, tint);
+                DrawCircle(rect.GetCenter(), tilePx * 0.4f, new Color(1, 0.18f, 0.02f, 0.45f + 0.2f * MathF.Sin(_animClock * 9)));
+            DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, rect, src, tint);
         }
 
         // 4. 可见怪物

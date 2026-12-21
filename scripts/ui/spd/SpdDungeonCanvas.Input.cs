@@ -1,4 +1,5 @@
 using Godot;
+using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.tiles;
 
@@ -19,7 +20,7 @@ public sealed partial class SpdDungeonCanvas
     private bool _manualCamera;
     private MouseButton _pressed;
     private Vector2 _startPoint;
-    private Vector2 _startCamera;
+    private Vector2 _lastDragPoint;
     private bool _dragging;
     private Vector2? _pointer;
 
@@ -53,6 +54,14 @@ public sealed partial class SpdDungeonCanvas
         return MapOrigin + CellToCenter(snap.Size, cell) * _tileZoom;
     }
 
+    // ItemSprite.worldToCamera 以格底上移 5px 为底边，绘制和命中使用同一矩形。
+    private Rect2 GroundRect(int cell, int width, int height)
+    {
+        var size = new Vector2(width, height) * _tileZoom;
+        var topLeft = CellCenter(cell) + new Vector2(-size.X / 2, 3 * _tileZoom - size.Y);
+        return new Rect2(topLeft.Round(), size);
+    }
+
     public int CellAtPoint(Vector2 position)
     {
         if (_snapshot is not { } snap || !new Rect2(Vector2.Zero, Size).HasPoint(position))
@@ -77,6 +86,24 @@ public sealed partial class SpdDungeonCanvas
             if (mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic) continue;
             var center = MobCenter(mob);
             if (Near(center) && MobRect(mob, center, MobTexture(mob)).HasPoint(position)) return mob.Cell;
+        }
+
+        // 地面物品按实际绘制矩形命中。角色始终优先，不能借精灵探测未揭示格。
+        for (int i = snap.KnownItems.Length - 1; i >= 0; i--)
+        {
+            var item = snap.KnownItems[i];
+            if (item.Hidden || !Near(CellCenter(item.Cell))) continue;
+            var (_, w, h) = GetGroundItemRect(item);
+            if (GroundRect(item.Cell, w, h).HasPoint(position)) return item.Cell;
+        }
+        if (!snap.KnownHeaps.IsDefaultOrEmpty)
+        {
+            foreach (var heap in snap.KnownHeaps)
+            {
+                if (!Near(CellCenter(heap.Cell))) continue;
+                var sprite = GroundHeapCatalog.GetSpriteRect(heap.Kind);
+                if (GroundRect(heap.Cell, sprite.Width, sprite.Height).HasPoint(position)) return heap.Cell;
+            }
         }
 
         var cell = snap.Size.PointToCell(x, y);
@@ -173,9 +200,19 @@ public sealed partial class SpdDungeonCanvas
         {
             if (_pressed != MouseButton.None && (_dragging || PastThreshold(motion.Position)))
             {
-                _dragging = _manualCamera = true;
+                if (!_dragging)
+                {
+                    // 第一帧越界只确立拖动原点，之前的距离属于点击容差。
+                    _dragging = true;
+                    _lastDragPoint = motion.Position;
+                    ClearHover();
+                    AcceptEvent();
+                    return;
+                }
+                _manualCamera = true;
                 var bounds = new Vector2(snap.Size.Width, snap.Size.Height) * TileBaseSize;
-                _cameraWorld = (_startCamera - (motion.Position - _startPoint) / _tileZoom).Clamp(Vector2.Zero, bounds);
+                _cameraWorld = (_cameraWorld - (motion.Position - _lastDragPoint) / _tileZoom).Clamp(Vector2.Zero, bounds);
+                _lastDragPoint = motion.Position;
                 ClearHover();
                 AcceptEvent();
             }
@@ -210,7 +247,6 @@ public sealed partial class SpdDungeonCanvas
         {
             _pressed = key;
             _startPoint = button.Position;
-            _startCamera = _cameraWorld;
             return;
         }
 
@@ -218,7 +254,7 @@ public sealed partial class SpdDungeonCanvas
         if (_pressed != key) return;
         var click = !_dragging && !PastThreshold(button.Position);
         CancelGesture();
-        if (!click || key == MouseButton.Middle || GetViewport().GuiGetHoveredControl() != this) return;
+        if (!click || GetViewport().GuiGetHoveredControl() != this) return;
         if (_isAiming && key == MouseButton.Right)
         {
             AimCancelled?.Invoke();
