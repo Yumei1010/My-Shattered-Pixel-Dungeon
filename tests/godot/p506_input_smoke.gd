@@ -90,8 +90,11 @@ func _run() -> void:
 			if not page.find_child("GameMenu", true, false) or page.get("IsExamining"):
 				_fail("Key leaked through menu")
 				return
-			await _sewer_key(KEY_ESCAPE)
+			await _sewer_key(KEY_BACKSPACE)
 			await _wait_frames(4)
+			if page.find_child("GameMenu", true, false):
+				_fail("Backspace did not dismiss game menu")
+				return
 			_send(KEY_SPACE, false)
 			if not await _check_state(page, 0, 1037): return
 		"self":
@@ -130,10 +133,13 @@ func _run() -> void:
 			await _wait_frames(4)
 			await _click_control(_find_button(page, "DungeonSettingsButton"))
 			await _wait_frames(4)
-			await _sewer_key(KEY_ESCAPE)
+			if not page.find_child("SpdChromeWindow", true, false):
+				_fail("Settings layer missing")
+				return
+			await _sewer_key(KEY_BACKSPACE)
 			await _wait_frames(4)
-			if page.find_child("GameMenu", true, false):
-				_fail("Settings returned to pause instead of the dungeon")
+			if page.find_child("SpdChromeWindow", true, false) or page.find_child("GameMenu", true, false):
+				_fail("Backspace did not return from settings to the dungeon")
 				return
 			await _sewer_key(KEY_ESCAPE)
 			await _wait_frames(4)

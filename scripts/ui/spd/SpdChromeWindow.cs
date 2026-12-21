@@ -134,7 +134,7 @@ public sealed partial class SpdChromeWindow : Control
     // 先于下层 MenuLayer 处理返回键，坏档提示只关闭自身。
     public override void _Input(InputEvent @event)
     {
-        if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+        if (@event is InputEventKey { Pressed: true, Echo: false } key && MenuLayer.IsBack(key, GetViewport()))
         {
             GetViewport().SetInputAsHandled();
             Close();

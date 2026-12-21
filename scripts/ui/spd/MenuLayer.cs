@@ -59,6 +59,10 @@ public partial class MenuLayer : Control
         }
     }
 
+    internal static bool IsBack(InputEventKey key, Viewport viewport) =>
+        key.Keycode == Key.Escape ||
+        key.Keycode == Key.Backspace && viewport.GuiGetFocusOwner() is not (LineEdit or TextEdit);
+
     public override void _Input(InputEvent e)
     {
         if (!IsVisibleInTree()) return;
@@ -70,7 +74,7 @@ public partial class MenuLayer : Control
         }
         if (e is not InputEventKey { Pressed: true, Echo: false } k) return;
         if (Busy) { GetViewport().SetInputAsHandled(); return; }
-        if (k.Keycode == Key.Escape) Close();
+        if (IsBack(k, GetViewport())) Close();
         else if (k.Keycode == Key.Tab && _cycle != null) _cycle();
         else if (k.Keycode != Key.Tab) return;
         GetViewport().SetInputAsHandled();
