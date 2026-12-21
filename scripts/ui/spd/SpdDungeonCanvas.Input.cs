@@ -1,0 +1,230 @@
+using Godot;
+using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.tiles;
+
+namespace MyShatteredPixelDungeon.scripts.ui.spd;
+
+public sealed partial class SpdDungeonCanvas
+{
+    private const int HeroWidth = 12;
+    private const int HeroHeight = 15;
+    private const int FeetOffset = TileBaseSize / 2 - 6;
+    private static readonly Vector2 HeroAnchor = new(0, FeetOffset - HeroHeight / 2f);
+
+    private int _defaultZoom = 2;
+    private int _tileZoom = 2;
+    private float _wheelZoom = 2;
+    private Vector2 _cameraWorld;
+    private bool _manualCamera;
+    private MouseButton _pressed;
+    private Vector2 _startPoint;
+    private Vector2 _startCamera;
+    private bool _dragging;
+    private Vector2? _pointer;
+
+    public event Action<int>? CellClicked;
+    public event Action<int>? CellRightClicked;
+    public event Action? AimCancelled;
+    public Func<bool>? CanInteract { get; set; }
+
+    private Vector2 HeroVisualCenter =>
+        _heroVisualPos + (_heroLungeT < 1f ? _heroLungeOffset * MathF.Sin(_heroLungeT * MathF.PI) : Vector2.Zero);
+
+    // 先将镜头原点对齐像素。绘制、悬停和松开选格共用这一次取整。
+    private Vector2 MapOrigin => (Size * 0.5f - _cameraWorld * _tileZoom).Round();
+
+    private Rect2 ActorRect(Vector2 center, int width, int height) =>
+        new((center + new Vector2(-width / 2f, FeetOffset - height) * _tileZoom).Round(),
+            new Vector2(width, height) * _tileZoom);
+
+    public Vector2 CellCenter(int cell)
+    {
+        if (_snapshot is not { } snap || !snap.Size.ContainsCell(cell))
+            return new Vector2(-1, -1);
+        return MapOrigin + CellToCenter(snap.Size, cell) * _tileZoom;
+    }
+
+    public int CellAtPoint(Vector2 position)
+    {
+        if (_snapshot is not { } snap || !new Rect2(Vector2.Zero, Size).HasPoint(position))
+            return -1;
+        var tile = (position - MapOrigin) / (TileBaseSize * _tileZoom);
+        var x = Mathf.FloorToInt(tile.X);
+        var y = Mathf.FloorToInt(tile.Y);
+        if (!snap.Size.ContainsPoint(x, y))
+            return -1;
+
+        // 精灵伸入相邻格最多 4px 的部分仍归原格，避免大型敌人盖住邻格。
+        bool Near(Vector2 center)
+        {
+            var d = (center - position).Abs();
+            return Math.Max(d.X, d.Y) <= 12 * _tileZoom;
+        }
+        if (Near(CellCenter(snap.Hero.Cell))
+            && ActorRect(MapOrigin + HeroVisualCenter * _tileZoom, HeroWidth, HeroHeight).HasPoint(position))
+            return snap.Hero.Cell;
+        foreach (var mob in snap.VisibleMobs)
+        {
+            if (mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic) continue;
+            var center = CellCenter(mob.Cell);
+            if (!Near(center)) continue;
+            var (_, w, h) = MobFrame(mob);
+            if (mob.Kind == MobKind.Ward) (_, w, h) = WardFrame(mob.WardTier);
+            if (MobRect(mob, center, w, h).HasPoint(position)) return mob.Cell;
+        }
+
+        var cell = snap.Size.PointToCell(x, y);
+        var below = cell + snap.Size.Width;
+        if (tile.Y - y >= 0.75f && below < snap.Size.Length
+            && DungeonTileSheetRules.IsWallStitchable(snap.Terrain[cell])
+            && !DungeonTileSheetRules.IsWallStitchable(snap.Terrain[below]))
+            return below;
+        return cell;
+    }
+
+    public void SetDefaultZoom(int zoom)
+    {
+        if (zoom == _defaultZoom) return;
+        var offset = _tileZoom - _defaultZoom;
+        _defaultZoom = Math.Max(1, zoom);
+        SetZoom(_defaultZoom + offset);
+    }
+
+    public void AdjustZoom(int delta) => SetZoom(_tileZoom + delta);
+
+    private void SetZoom(float value)
+    {
+        _wheelZoom = Math.Clamp(value, 1, 2 * _defaultZoom);
+        var next = Mathf.FloorToInt(_wheelZoom + 0.5f);
+        if (next == _tileZoom) return;
+        _tileZoom = next;
+        _pressed = MouseButton.None;
+        _dragging = false;
+        RefreshHover();
+        QueueRedraw();
+    }
+
+    public void FocusCell(int cell)
+    {
+        if (_snapshot is not { } snap || !snap.Size.ContainsCell(cell)) return;
+        CancelGesture();
+        _manualCamera = cell != snap.Hero.Cell;
+        _cameraWorld = CellToCenter(snap.Size, cell) + HeroAnchor;
+        QueueRedraw();
+    }
+
+    public void RecenterOnHero()
+    {
+        if (_snapshot is { } snap) FocusCell(snap.Hero.Cell);
+    }
+
+    private void UpdateCamera(float dt)
+    {
+        if (!_manualCamera && _pressed == MouseButton.None)
+        {
+            var zone = MenuDisplay.FollowLevel switch { 1 => 0.9f, 2 => 0.5f, 3 => 0.2f, _ => 0f };
+            var radius = Size * (zone * 0.5f / _tileZoom);
+            var delta = _heroVisualPos + HeroAnchor - _cameraWorld;
+            _cameraWorld += (delta - delta.Clamp(-radius, radius)) * Math.Min(1f, dt * 20f);
+        }
+        RefreshHover();
+    }
+
+    private void RefreshHover()
+    {
+        if (_pointer is not { } point) return;
+        var cell = CellAtPoint(point);
+        _hoveredCell = cell < 0 ? null : cell;
+    }
+
+    private void ClearHover()
+    {
+        _pointer = null;
+        _hoveredCell = null;
+    }
+
+    public void CancelGesture()
+    {
+        _pressed = MouseButton.None;
+        _dragging = false;
+        ClearHover();
+    }
+
+    public override void _Notification(int what)
+    {
+        if ((long)what is NotificationWMWindowFocusOut or NotificationApplicationFocusOut or NotificationExitTree)
+            CancelGesture();
+    }
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (_snapshot is not { } snap || CanInteract?.Invoke() == false)
+        {
+            CancelGesture();
+            return;
+        }
+        if (@event is InputEventMouseMotion motion)
+        {
+            if (_pressed != MouseButton.None && (_dragging || PastThreshold(motion.Position)))
+            {
+                _dragging = _manualCamera = true;
+                var bounds = new Vector2(snap.Size.Width, snap.Size.Height) * TileBaseSize;
+                _cameraWorld = (_startCamera - (motion.Position - _startPoint) / _tileZoom).Clamp(Vector2.Zero, bounds);
+                ClearHover();
+                AcceptEvent();
+            }
+            else
+            {
+                _pointer = motion.Position;
+                RefreshHover();
+            }
+            return;
+        }
+        if (@event is not InputEventMouseButton button) return;
+        var key = button.ButtonIndex;
+        if (key is MouseButton.WheelUp or MouseButton.WheelDown)
+        {
+            if (button.Pressed)
+            {
+                _pointer = button.Position;
+                var step = (key == MouseButton.WheelUp ? 1 : -1) * button.Factor * _tileZoom / 10f;
+                SetZoom(_wheelZoom + Math.Max(-1, step));
+                AcceptEvent();
+            }
+            return;
+        }
+        if (key is not (MouseButton.Right or MouseButton.Left or MouseButton.Middle)) return;
+        AcceptEvent();
+        if (button.Canceled || button.DoubleClick || (button.Pressed && _pressed != MouseButton.None))
+        {
+            CancelGesture();
+            return;
+        }
+        if (button.Pressed)
+        {
+            _pressed = key;
+            _startPoint = button.Position;
+            _startCamera = _cameraWorld;
+            return;
+        }
+
+        // 先结束手势，再回调页面。模态打开或切场景后不能复用这次按下。
+        if (_pressed != key) return;
+        var click = !_dragging && !PastThreshold(button.Position);
+        CancelGesture();
+        if (!click || key == MouseButton.Middle || GetViewport().GuiGetHoveredControl() != this) return;
+        if (_isAiming && key == MouseButton.Right)
+        {
+            AimCancelled?.Invoke();
+            return;
+        }
+        _pointer = button.Position;
+        RefreshHover();
+        if (_hoveredCell is not { } cell || !(_aimUnexplored || snap.Visible[cell] || snap.Visited[cell])) return;
+        if (key == MouseButton.Right) CellRightClicked?.Invoke(cell);
+        else CellClicked?.Invoke(cell);
+    }
+
+    private bool PastThreshold(Vector2 point) =>
+        _startPoint.DistanceTo(point) > _defaultZoom * (TileBaseSize / 2);
+}

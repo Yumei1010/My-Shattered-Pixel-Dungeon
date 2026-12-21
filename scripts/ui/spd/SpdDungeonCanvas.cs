@@ -53,13 +53,6 @@ public sealed partial class SpdDungeonCanvas : Control
     private readonly Dictionary<string, Texture2D> _heroSheets = [];
 
     private DungeonViewSnapshot? _snapshot;
-    private int _tileZoom = 3; // 3x -> 48x48 logical pixels per tile
-
-    private Vector2 _cameraWorld;
-    private bool _cameraInitialized;
-    private Vector2 _panOffset;
-    private bool _isPanning;
-
     // 英雄视觉平滑插值与攻击突刺
     private Vector2 _heroVisualPos;
     private Vector2 _heroFromPos;
@@ -105,17 +98,15 @@ public sealed partial class SpdDungeonCanvas : Control
     private readonly List<ProjectileFlight> _projectiles = [];
     private readonly List<FloatingPopup> _popups = [];
 
-    public event Action<int>? CellClicked;
-    public event Action? AimCancelled;
-
     public DungeonViewSnapshot? CurrentSnapshot => _snapshot;
-    public int? HoveredCell => _hoveredCell;
+    public int HoveredCell => _hoveredCell ?? -1;
     public int TileZoom => _tileZoom;
     public bool IsAiming => _isAiming;
 
     public void SetAimingMode(bool aiming, BallisticaFlags collisionFlags = BallisticaFlags.Projectile, bool isWand = false,
         int projectingRange = 0, WandAim wandAim = default, bool allowUnexplored = false)
     {
+        CancelGesture();
         _isAiming = aiming;
         _aimCollisionFlags = aiming ? collisionFlags : BallisticaFlags.Projectile;
         _aimIsWand = aiming && isWand;
@@ -132,6 +123,8 @@ public sealed partial class SpdDungeonCanvas : Control
         TextureFilter = TextureFilterEnum.Nearest;
         ClipContents = true;
         MouseFilter = MouseFilterEnum.Stop;
+        MouseExited += ClearHover;
+        Resized += CancelGesture;
 
         _sewerTiles = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "tiles_sewers.png");
         _terrainFeatures = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "terrain_features.png");
@@ -172,9 +165,7 @@ public sealed partial class SpdDungeonCanvas : Control
             _heroMoveT = 1f;
             _heroLungeOffset = Vector2.Zero;
             _heroLungeT = 1f;
-            _cameraWorld = newHeroTile;
-            _cameraInitialized = true;
-            _panOffset = Vector2.Zero;
+            RecenterOnHero();
             _wandBeams.Clear();
             _projectiles.Clear();
             _popups.Clear();
@@ -184,8 +175,7 @@ public sealed partial class SpdDungeonCanvas : Control
             _heroFromPos = _heroVisualPos;
             _heroToPos = newHeroTile;
             _heroMoveT = 0f;
-            // 英雄移动时自然将手动拖偏镜头拉回居中
-            _panOffset *= 0.25f;
+            _manualCamera = false;
         }
 
         // 解析本轮反馈事件，生成飘字与攻击突刺动画
@@ -303,23 +293,6 @@ public sealed partial class SpdDungeonCanvas : Control
         QueueRedraw();
     }
 
-    public void AdjustZoom(int delta)
-    {
-        var next = Math.Clamp(_tileZoom + delta, 2, 4);
-        if (next == _tileZoom)
-            return;
-        _tileZoom = next;
-        QueueRedraw();
-    }
-
-    public void RecenterOnHero()
-    {
-        _panOffset = Vector2.Zero;
-        if (_snapshot is { } snap)
-            _cameraWorld = CellToCenter(snap.Size, snap.Hero.Cell);
-        QueueRedraw();
-    }
-
     public override void _Process(double delta)
     {
         var dt = (float)delta;
@@ -343,11 +316,7 @@ public sealed partial class SpdDungeonCanvas : Control
                 _heroLungeT = MathF.Min(1f, _heroLungeT + dt / 0.14f);
             }
 
-            if (_cameraInitialized)
-            {
-                var target = _heroVisualPos + _panOffset;
-                _cameraWorld = _cameraWorld.Lerp(target, MathF.Min(1f, dt * (3f + 2f * MenuDisplay.FollowLevel)));
-            }
+            UpdateCamera(dt);
         }
 
         for (var i = _wandBeams.Count - 1; i >= 0; i--)
@@ -374,65 +343,6 @@ public sealed partial class SpdDungeonCanvas : Control
         QueueRedraw();
     }
 
-    public override void _GuiInput(InputEvent @event)
-    {
-        if (_snapshot is null)
-            return;
-
-        switch (@event)
-        {
-            case InputEventMouseMotion motion:
-                if (_isPanning)
-                {
-                    _panOffset -= motion.Relative / _tileZoom;
-                    _panOffset = new Vector2(
-                        Math.Clamp(_panOffset.X, -220f, 220f),
-                        Math.Clamp(_panOffset.Y, -180f, 180f));
-                    AcceptEvent();
-                }
-                else
-                {
-                    _hoveredCell = ScreenToCell(motion.Position);
-                }
-                break;
-
-            case InputEventMouseButton mb:
-                if (mb.ButtonIndex == MouseButton.WheelUp && mb.Pressed)
-                {
-                    AdjustZoom(+1);
-                    AcceptEvent();
-                }
-                else if (mb.ButtonIndex == MouseButton.WheelDown && mb.Pressed)
-                {
-                    AdjustZoom(-1);
-                    AcceptEvent();
-                }
-                else if (mb.ButtonIndex is MouseButton.Right or MouseButton.Middle)
-                {
-                    if (_isAiming && mb.ButtonIndex == MouseButton.Right && mb.Pressed)
-                    {
-                        AcceptEvent();
-                        AimCancelled?.Invoke();
-                    }
-                    else
-                    {
-                        _isPanning = mb.Pressed;
-                        AcceptEvent();
-                    }
-                }
-                else if (mb.ButtonIndex == MouseButton.Left && mb.Pressed)
-                {
-                    var clicked = ScreenToCell(mb.Position);
-                    if (clicked is { } cell && (_aimUnexplored || _snapshot.Visible[cell] || _snapshot.Visited[cell]))
-                    {
-                        AcceptEvent();
-                        CellClicked?.Invoke(cell);
-                    }
-                }
-                break;
-        }
-    }
-
     public override void _Draw()
     {
         var viewSize = Size;
@@ -442,9 +352,7 @@ public sealed partial class SpdDungeonCanvas : Control
             return;
 
         var tilePx = TileBaseSize * _tileZoom;
-        var origin = new Vector2(
-            MathF.Round(viewSize.X * 0.5f - _cameraWorld.X * _tileZoom),
-            MathF.Round(viewSize.Y * 0.5f - _cameraWorld.Y * _tileZoom));
+        var origin = MapOrigin;
 
         var mapW = snap.Size.Width;
         var mapH = snap.Size.Height;
@@ -709,10 +617,9 @@ public sealed partial class SpdDungeonCanvas : Control
         }
 
         // 5. 英雄（支持平滑滑步 + 近战攻击突刺 + 左右朝向翻转）
-        var lungeScale = _heroLungeT < 1f ? MathF.Sin(_heroLungeT * MathF.PI) : 0f;
-        var heroScreen = origin + (_heroVisualPos + _heroLungeOffset * lungeScale) * _tileZoom;
+        var heroScreen = origin + HeroVisualCenter * _tileZoom;
         DrawActorShadow(heroScreen, tilePx);
-        DrawHeroSprite(snap.Hero, heroScreen, idleTick);
+        DrawHeroSprite(snap.Hero, heroScreen);
 
         // 6. 上层墙顶、门檐与高草遮挡层（画在角色上方，还原原版 2.5D 遮挡立体感）
         for (var y = minY; y <= maxY; y++)
@@ -811,35 +718,33 @@ public sealed partial class SpdDungeonCanvas : Control
         DrawRect(shadowRect, new Color(0f, 0f, 0f, 0.36f));
     }
 
-    private void DrawHeroSprite(HeroSnapshot hero, Vector2 center, int idleTick)
+    private void DrawHeroSprite(HeroSnapshot hero, Vector2 center)
     {
         var disguise = hero.Buffs.IsDefaultOrEmpty ? null : hero.Buffs.FirstOrDefault(b => b.Kind == BuffKind.HeroDisguise);
         var sheet = GetHeroSheet(disguise?.DisguiseClassId ?? hero.HeroClassId);
-        const int fw = 12;
-        const int fh = 15;
-        var frameCol = hero.IsAlive ? idleTick : 12;
-        var rowY = Math.Clamp(hero.ArmorTier, 0, 6) * fh;
-        var src = new Rect2(frameCol * fw, rowY, fw, fh);
-
-        var drawW = fw * _tileZoom;
-        var drawH = fh * _tileZoom;
+        ReadOnlySpan<int> idle = [0, 0, 0, 1, 0, 0, 1, 1];
+        var frameCol = hero.IsAlive ? idle[(int)_animClock % idle.Length] : 11;
+        var rowY = Math.Clamp(hero.ArmorTier, 0, 6) * HeroHeight;
+        var src = new Rect2(frameCol * HeroWidth, rowY, HeroWidth, HeroHeight);
         var tint = hero.IsAlive ? Colors.White : new Color(0.6f, 0.45f, 0.45f, 0.85f);
         static bool Stealth(ItemSnapshot? item) => item is { DefinitionId: ItemDefinitionId.CloakOfShadows, Artifact.Active: true };
         if (hero.IsAlive && (hero.Buffs.Any(b => b.Kind == BuffKind.Invisibility)
             || Stealth(hero.EquippedArtifact1) || Stealth(hero.EquippedArtifact2)))
             tint = new Color(0.85f, 0.92f, 1.0f, 0.50f);
 
-        if (hero.FacingLeft)
+        DrawActor(sheet, ActorRect(center, HeroWidth, HeroHeight), src, tint, hero.FacingLeft);
+    }
+
+    private void DrawActor(Texture2D sheet, Rect2 rect, Rect2 src, Color tint, bool facingLeft)
+    {
+        if (facingLeft)
         {
-            DrawSetTransform(center, 0f, new Vector2(-1f, 1f));
-            DrawTextureRectRegion(sheet, new Rect2(-drawW * 0.5f, -drawH * 0.5f - _tileZoom * 1.5f, drawW, drawH), src, tint);
+            DrawSetTransform(rect.GetCenter(), 0f, new Vector2(-1f, 1f));
+            DrawTextureRectRegion(sheet, new Rect2(-rect.Size / 2, rect.Size), src, tint);
             DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
         }
         else
-        {
-            var dst = new Rect2(center.X - drawW * 0.5f, center.Y - drawH * 0.5f - _tileZoom * 1.5f, drawW, drawH);
-            DrawTextureRectRegion(sheet, dst, src, tint);
-        }
+            DrawTextureRectRegion(sheet, rect, src, tint);
     }
 
     private void DrawGooPumpTelegraph(
@@ -885,9 +790,8 @@ public sealed partial class SpdDungeonCanvas : Control
         }
     }
 
-    private void DrawMobSprite(MobSnapshot mob, Vector2 center, int idleTick)
-    {
-        var (sheet, fw, fh) = mob.Kind switch
+    private (Texture2D Sheet, int Width, int Height) MobFrame(MobSnapshot mob) =>
+        mob.Kind switch
         {
             MobKind.Snake => (_snakeSheet, 12, 11),
             MobKind.Gnoll => (_gnollSheet, 12, 15),
@@ -909,6 +813,10 @@ public sealed partial class SpdDungeonCanvas : Control
             _ => (_ratSheet, 16, 15)
         };
 
+    private void DrawMobSprite(MobSnapshot mob, Vector2 center, int idleTick)
+    {
+        if (mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic) return;
+        var (sheet, fw, fh) = MobFrame(mob);
         int frameIdx;
         if (mob.Kind is MobKind.Lotus or MobKind.Ward) frameIdx = 0;
         else if (mob.Kind == MobKind.NewbornFireElemental) frameIdx = (int)(_animClock * 5f) % 3;
@@ -957,6 +865,10 @@ public sealed partial class SpdDungeonCanvas : Control
         {
             frameIdx = 0;
         }
+        else if (mob.Kind == MobKind.Rat)
+        {
+            frameIdx = (int)(_animClock * 2) % 4 == 3 ? 1 : 0;
+        }
         else if (mob.Kind == MobKind.Crab)
         {
             ReadOnlySpan<int> crabIdle = [0, 1, 0, 2];
@@ -984,14 +896,9 @@ public sealed partial class SpdDungeonCanvas : Control
             frameIdx = idleTick;
         }
 
-        int x = frameIdx * fw;
+        var x = frameIdx * fw;
         if (mob.Kind == MobKind.Ward)
-            (x, fw, fh) = mob.WardTier switch
-            {
-                2 => (10, 11, 12), 3 => (22, 15, 16), 4 => (38, 6, 13),
-                5 => (45, 6, 15), 6 => (52, 8, 15), _ => (0, 9, 10)
-            };
-        if (mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic) return;
+            (x, fw, fh) = WardFrame(mob.WardTier);
         int row = mob.Variant switch
         {
             MobVariant.CrystalMimic => 2, MobVariant.EbonyMimic => 3,
@@ -999,29 +906,30 @@ public sealed partial class SpdDungeonCanvas : Control
             _ => mob.Kind is MobKind.GoldenMimic or MobKind.NewbornFireElemental ? 1 : 0
         };
         var src = new Rect2(x, row * fh, fw, fh);
-        var scaleBoost = mob.Kind == MobKind.Goo && mob.PumpedUp > 0
-            ? 1.0f + 0.08f * mob.PumpedUp + 0.05f * MathF.Sin(_animClock * 16f)
-            : 1.0f;
-        var drawW = fw * _tileZoom * scaleBoost;
-        var drawH = fh * _tileZoom * scaleBoost;
-        var hoverY = mob.Kind == MobKind.Swarm
-            ? -_tileZoom * 2.2f + MathF.Sin(_animClock * 7f + mob.ActorId.Value) * 2.5f
-            : -_tileZoom * 1.0f;
         var tint = mob.Kind == MobKind.Goo && mob.IsEnraged
             ? new Color(1.0f, 0.74f, 0.78f, 1f)
             : Colors.White;
 
-        if (mob.FacingLeft)
-        {
-            DrawSetTransform(center, 0f, new Vector2(-1f, 1f));
-            DrawTextureRectRegion(sheet, new Rect2(-drawW * 0.5f, -drawH * 0.5f + hoverY, drawW, drawH), src, tint);
-            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
-        }
-        else
-        {
-            var dst = new Rect2(center.X - drawW * 0.5f, center.Y - drawH * 0.5f + hoverY, drawW, drawH);
-            DrawTextureRectRegion(sheet, dst, src, tint);
-        }
+        DrawActor(sheet, MobRect(mob, center, fw, fh), src, tint, mob.FacingLeft);
+    }
+
+    private static (int X, int Width, int Height) WardFrame(int tier) => tier switch
+    {
+        2 => (10, 11, 12), 3 => (22, 15, 16), 4 => (38, 6, 13),
+        5 => (45, 6, 15), 6 => (52, 8, 15), _ => (0, 9, 10)
+    };
+
+    private Rect2 MobRect(MobSnapshot mob, Vector2 center, int width, int height)
+    {
+        if (mob.Kind == MobKind.Rat) return ActorRect(center, width, height);
+        var scale = mob.Kind == MobKind.Goo && mob.PumpedUp > 0
+            ? 1.0f + 0.08f * mob.PumpedUp + 0.05f * MathF.Sin(_animClock * 16f)
+            : 1.0f;
+        var size = new Vector2(width, height) * (_tileZoom * scale);
+        var hoverY = mob.Kind == MobKind.Swarm
+            ? -_tileZoom * 2.2f + MathF.Sin(_animClock * 7f + mob.ActorId.Value) * 2.5f
+            : -_tileZoom;
+        return new Rect2(center + Vector2.Down * hoverY - size * 0.5f, size);
     }
 
     private Texture2D GetHeroSheet(string heroClassId)
@@ -1064,24 +972,6 @@ public sealed partial class SpdDungeonCanvas : Control
         "cursed_wand" => (new Color(0.48f, 0.14f, 0.62f), new Color(0.95f, 0.35f, 0.75f)),
         _ => (new Color(0.38f, 0.80f, 1.0f), Colors.White)
     };
-
-    private int? ScreenToCell(Vector2 screenPos)
-    {
-        if (_snapshot is not { } snap)
-            return null;
-
-        var tilePx = TileBaseSize * _tileZoom;
-        var origin = new Vector2(
-            MathF.Round(Size.X * 0.5f - _cameraWorld.X * _tileZoom),
-            MathF.Round(Size.Y * 0.5f - _cameraWorld.Y * _tileZoom));
-
-        var gx = (int)MathF.Floor((screenPos.X - origin.X) / tilePx);
-        var gy = (int)MathF.Floor((screenPos.Y - origin.Y) / tilePx);
-        if (!snap.Size.ContainsPoint(gx, gy))
-            return null;
-
-        return snap.Size.PointToCell(gx, gy);
-    }
 
     private void TriggerHeroLunge(GridSize size, int fromCell, int toCell)
     {
