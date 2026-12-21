@@ -137,7 +137,7 @@ public partial class HeroSelectPage : Control
         _shade = GetNode<TextureRect>("HeroShade");
         _uiLayer = new Control { Name = "HeroControls" };
         AddChild(_uiLayer);
-        _heading = Text(_uiLayer, T("scenes.heroselectscene.title"), 0, 0, 150, 15, 11, SpdUiAtlas.TitleGold);
+        _heading = Text(_uiLayer, T("scenes.heroselectscene.title"), 0, 0, 120, 15, 11, SpdUiAtlas.TitleGold);
         _exit = Btn(_uiLayer, "ExitButton", "", 0, 0, 20, 20, Back, "");
         Art(_exit, "exit", 2, 2, 16);
         foreach (var hero in SpdHeroCatalog.All)
@@ -153,8 +153,8 @@ public partial class HeroSelectPage : Control
         _infoButton = Btn(_selection, "HeroInfoButton", "", 81, 0, 14, 14, OnInfoPressed, "");
         Art(_infoButton, "info", 1, 1, 12);
         _heroDescLabel = Rich(_selection, "");
-        _heroDescLabel.Position = new(20, 15);
-        _heroDescLabel.Size = new(80, 30);
+        _heroDescLabel.Position = new(5, 15);
+        _heroDescLabel.Size = new(110, 30);
         _startButton = Btn(_selection, "StartButton", "", 36, 0, 48, 21, OnStartPressed);
         Art(_startButton, "enter", 5, 3, 15);
         Text(_startButton, T("scenes.heroselectscene.start"), 21, 0, 26, 21, 9, SpdUiAtlas.TitleGold);
@@ -166,14 +166,14 @@ public partial class HeroSelectPage : Control
         Art(_optionsButton, "prefs", 4, 4, 12);
         _seedHintLabel = Text(_selection, "", 0, 0, 120, 10, 6);
         _seedHintLabel.Name = "SeedHintLabel";
-        _options = Box(_selection, "toast_tr_heavy", 104, 0, 58, 85);
+        _options = Box(_selection, "toast_tr_heavy", 116, 0, 78, 85);
         _options.Hide();
         void Option(int i, string name, string icon, string label, Action? action)
         {
-            var b = Btn(_options, name, "", 4, 3 + i * 16, 50, 15, action, "");
+            var b = Btn(_options, name, "", 4, 3 + i * 16, 70, 15, action, "");
             Art(b, icon, 2, 1, 13);
-            Text(b, label, 17, 0, 33, 15, 6, null, HorizontalAlignment.Left);
-            if (i > 0) Put(_options, new ColorRect { Color = Colors.Black }, 4, 2 + i * 16, 50, 1);
+            Text(b, label, 17, 0, 53, 15, 6, null, HorizontalAlignment.Left);
+            if (i > 0) Put(_options, new ColorRect { Color = Colors.Black }, 4, 2 + i * 16, 70, 1);
         }
         Option(0, "SeedOption", "seed", T("scenes.heroselectscene.custom_seed"), () => { _options.Hide(); OnOptionsPressed(); });
         Option(1, "DailyOption", "calendar", T("scenes.heroselectscene.daily"), null);
@@ -183,7 +183,7 @@ public partial class HeroSelectPage : Control
             _options.Hide();
             SelectHero(SpdHeroCatalog.All[Random.Shared.Next(_heroButtons.Count)], true);
         });
-        Option(4, "RenameOption", "items/scroll_isaz", "重命名英雄", null);
+        Option(4, "RenameOption", "items/scroll_isaz", Local("重命名英雄", "重新命名英雄", "Rename Hero"), null);
         Resized += LayoutHero;
         RefreshSeedHint();
     }
@@ -194,9 +194,9 @@ public partial class HeroSelectPage : Control
         var s = Size / z;
         _uiLayer.Scale = Vector2.One * z;
         _uiLayer.Size = s;
-        float cx = Math.Max(56, s.X / 6);
+        float cx = Math.Max(60, s.X / 6);
         float y = Math.Clamp(s.Y / 2 - 62, 18, Math.Max(18, s.Y - 157));
-        _heading.Position = new(cx - 75, Math.Max(0, (s.Y - 305) / 2));
+        _heading.Position = new(Math.Max(0, cx - 60), Math.Max(0, (s.Y - 305) / 2));
         _exit.Position = new(s.X - 20, 0);
         for (int i = 0; i < _heroButtons.Count; i++)
             _heroButtons[i].Button.Position = new(Mathf.Round(cx - 52 + i % 3 * 36), Mathf.Round(y + i / 3 * 31));
@@ -204,7 +204,7 @@ public partial class HeroSelectPage : Control
         float bottom = s.Y - Math.Clamp((s.Y - 305) / 2, 9, 60) - 22 - _selection.Position.Y;
         foreach (var b in new[] { _startButton, _optionsButton, _selection.GetNode<Button>("HideHeroUi") })
             b.Position = new(b.Position.X, bottom);
-        _options.Position = new(104, bottom - 87);
+        _options.Position = new(116, bottom - 87);
         _seedHintLabel.Position = new(0, bottom - 11);
         // 立绘按画幅裁切，遮罩单独覆盖控件列。
         _splashLeft = Mathf.Max(0, Size.X * 2 / 3 - Size.Y * 8 / 9);
@@ -232,10 +232,11 @@ public partial class HeroSelectPage : Control
         _splashFlash = playFlash ? 1.38f : 1;
         var key = "actors.hero.heroclass." + hero.Id;
         _heroNameLabel.Text = T(key);
-        _heroNameLabel.Position = new(46 - _heroNameLabel.GetThemeFont("font").GetStringSize(T(key), fontSize: 9).X / 2, 0);
-        _heroNameLabel.Size = new(30, 14);
+        var width = MathF.Ceiling(_heroNameLabel.GetThemeFont("font").GetStringSize(_heroNameLabel.Text, fontSize: 9).X) + 2;
+        _heroNameLabel.Position = new(Mathf.Round((120 - width - _infoButton.Size.X) / 2), 0);
+        _heroNameLabel.Size = new(width, 14);
         _heroNameLabel.HorizontalAlignment = HorizontalAlignment.Center;
-        _infoButton.Position = new(_heroNameLabel.Position.X + 30, 0);
+        _infoButton.Position = new(_heroNameLabel.GetRect().End.X, 0);
         _heroDescLabel.Text = "[center]" + SpdUiAtlas.FormatSpdMarkupToBbcode(T(key + "_desc_short")) + "[/center]";
         foreach (var (item, _, portrait) in _heroButtons) portrait.Modulate = item == hero ? Colors.White : Colors.White.Darkened(.52f);
     }
@@ -249,9 +250,11 @@ public partial class HeroSelectPage : Control
     private void OnOptionsPressed()
     {
         SpdUiAudio.PlayClick(this);
-        var modal = SpdChromeWindow.Create("游戏选项 · 自定义种子", SpdIconType.Seed, width: 520f, maxHeight: 330f);
+        var modal = SpdChromeWindow.Create(T("scenes.heroselectscene.custom_seed_title"), SpdIconType.Seed, width: 520f, maxHeight: 330f);
         modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-            "输入自定义种子（支持任意 64 位整数或文本代码）；留空则按单局 _RunId_ 自动派生确定种子。",
+            Local("输入 64 位整数或文本作为种子，留空则自动生成。",
+                "輸入 64 位元整數或文字作為種子，留空則自動產生。",
+                "Enter a 64-bit integer or text. Leave this blank to generate a seed."),
             15,
             SpdUiAtlas.MutedGrey));
 
@@ -259,7 +262,7 @@ public partial class HeroSelectPage : Control
         {
             Name = "CustomSeedEdit",
             Text = SpdSessionNavigation.CustomSeedInput,
-            PlaceholderText = "例如：20250101 或 SPD-SEWER",
+            PlaceholderText = Local("例如：20250101 或 SPD-SEWER", "例如：20250101 或 SPD-SEWER", "Example: 20250101 or SPD-SEWER"),
             CustomMinimumSize = new Vector2(0f, 40f)
         };
         input.AddThemeFontOverride("font", SpdUiAtlas.PixelFont);
@@ -270,7 +273,7 @@ public partial class HeroSelectPage : Control
         row.AddThemeConstantOverride("separation", 10);
         modal.Body.AddChild(row);
 
-        var applyBtn = SpdUiAtlas.CreateStyledButton("设置", SpdIconType.Seed, SpdChromeType.GreyButtonTr, SpdUiAtlas.TitleGold, fontSize: 18);
+        var applyBtn = SpdUiAtlas.CreateStyledButton(T("scenes.heroselectscene.custom_seed_set"), SpdIconType.Seed, SpdChromeType.GreyButtonTr, SpdUiAtlas.TitleGold, fontSize: 18);
         applyBtn.Name = "ApplySeedButton";
         applyBtn.CustomMinimumSize = new Vector2(0f, 44f);
         applyBtn.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -283,7 +286,7 @@ public partial class HeroSelectPage : Control
         };
         row.AddChild(applyBtn);
 
-        var clearBtn = SpdUiAtlas.CreateStyledButton("清除", SpdIconType.Close, SpdChromeType.GreyButtonTr, fontSize: 18);
+        var clearBtn = SpdUiAtlas.CreateStyledButton(T("scenes.heroselectscene.custom_seed_clear"), SpdIconType.Close, SpdChromeType.GreyButtonTr, fontSize: 18);
         clearBtn.Name = "ClearSeedButton";
         clearBtn.CustomMinimumSize = new Vector2(0f, 44f);
         clearBtn.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -308,7 +311,7 @@ public partial class HeroSelectPage : Control
         SpdUiAudio.PlayClick(this);
         _options.Hide();
         _startButton.Disabled = true;
-        _seedHintLabel.Text = "正在初始化单局会话...";
+        _seedHintLabel.Text = Local("正在开始游戏…", "正在開始遊戲…", "Starting…");
 
         var parsedSeed = ParseOptionalSeed(SpdSessionNavigation.CustomSeedInput);
         SpdSessionNavigation.LastStartedSeed = parsedSeed;
@@ -335,7 +338,7 @@ public partial class HeroSelectPage : Control
             }
 
             _startButton.Disabled = false;
-            _seedHintLabel.Text = $"开局请求被拒绝：{message.ReasonCode}";
+            _seedHintLabel.Text = Local("开局请求被拒绝：", "開局請求被拒絕：", "Cannot start: ") + message.ReasonCode;
         }).CallDeferred();
     }
 
@@ -348,7 +351,7 @@ public partial class HeroSelectPage : Control
         }
         else
         {
-            _seedHintLabel.Text = $"自定义种子：{SpdSessionNavigation.CustomSeedInput}";
+            _seedHintLabel.Text = T("scenes.heroselectscene.custom_seed") + " " + SpdSessionNavigation.CustomSeedInput;
             _optionsButton.Modulate = new Color(0.75f, 1.2f, 0.75f, 1f);
         }
     }

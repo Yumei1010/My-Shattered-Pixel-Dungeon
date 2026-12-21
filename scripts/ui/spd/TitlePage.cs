@@ -19,6 +19,7 @@ using MyShatteredPixelDungeon.scripts.framework.command;
 using MyShatteredPixelDungeon.scripts.persistence;
 
 using MyShatteredPixelDungeon.scripts.ui.menu.settings_menu;
+using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
@@ -154,13 +155,13 @@ public partial class TitlePage : Control
 
     private void OpenCorruptSaveModal(string slotId, SaveErrorCode errorCode, string diagnostic)
     {
-        var modal = SpdChromeWindow.Create("存档读取异常", SpdIconType.Info, width: 560f, maxHeight: 360f);
+        var modal = SpdChromeWindow.Create(Local("存档读取异常", "存檔讀取異常", "Save error"), SpdIconType.Info, width: 560f, maxHeight: 360f);
         modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-            $"本地存档无法安全加载（错误码：_{errorCode}_），未静默覆盖现有文件。\n\n" +
-            $"诊断信息：{diagnostic}",
+            Local("本地存档无法安全加载，已保留原文件。", "無法安全載入本地存檔，已保留原檔案。",
+                "Could not safely load this save. Your file is unchanged.") + $"\n\n_{errorCode}_\n{diagnostic}",
             15));
 
-        var clearBtn = SpdUiAtlas.CreateStyledButton("删除此异常存档", SpdIconType.Exit, SpdChromeType.RedButton, SpdUiAtlas.BodyWhite, fontSize: 17);
+        var clearBtn = SpdUiAtlas.CreateStyledButton(Local("删除此异常存档", "刪除此異常存檔", "Delete this save"), SpdIconType.Exit, SpdChromeType.RedButton, SpdUiAtlas.BodyWhite, fontSize: 17);
         clearBtn.Name = "DeleteCorruptSaveButton";
         clearBtn.CustomMinimumSize = new Vector2(0f, 46f);
         clearBtn.Pressed += () =>
@@ -274,8 +275,8 @@ public partial class TitlePage : Control
             });
             button.CustomMinimumSize = new(200, 20);
         }
-        Tool("AssetPreviewButton", "打开 A-002 素材验收台", SpdSessionNavigation.AssetPreviewPagePath);
-        Tool("ProjectStatusButton", "打开 M0 工程状态页", SpdSessionNavigation.ProjectPagePath);
+        Tool("AssetPreviewButton", Local("打开 A-002 素材验收台", "開啟 A-002 素材驗收台", "A-002 Asset Preview"), SpdSessionNavigation.AssetPreviewPagePath);
+        Tool("ProjectStatusButton", Local("打开 M0 工程状态页", "開啟 M0 工程狀態頁", "M0 Project Status"), SpdSessionNavigation.ProjectPagePath);
 #endif
         page.Page(MenuWidgets.T("scenes.newsscene.title"), "news",
             size => body.Position = new(Mathf.Round((size.X - 200) / 2), 32));
@@ -284,15 +285,17 @@ public partial class TitlePage : Control
     private void OnChangesPressed()
     {
         SpdUiAudio.PlayClick(this);
-        var modal = SpdChromeWindow.Create("更新记录", SpdIconType.Changes, width: 580f, maxHeight: 420f);
+        var modal = SpdChromeWindow.Create(T("scenes.titlescene.changes"), SpdIconType.Changes, width: 580f, maxHeight: 420f);
         modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-            "_M2 下水道可玩闭环 + A-003 / M1-06（当前）_\n" +
-            "- 接入 A-003 下水道双层图集规则、M1-06 确定性下水道生成（1–5 层、房间环路、暗门、积水、高草、楼梯与怪物/道具投放）。\n" +
-            "- 接入 `DungeonGameplaySystem` 与 `SpdDungeonCanvas` 实景探索、自动寻路、突袭近战、鼠/蛇/豺狼 AI、消耗品快捷栏与原版音效。\n\n" +
-            "_桌面端 UI 与 M1 核心底座（已验证 66/66 托管测试）_\n" +
-            "- 原版桌面端 TitlePage / HeroSelectPage / DungeonPage HUD 与九宫格\n" +
-            "- M1-01..05 会话契约、兼容随机、网格寻路、Actor 时间线与八象限 FOV\n\n" +
-            "_参考基线_：Shattered Pixel Dungeon v4.0.3 (commit 0fbf411d)。",
+            Local("_战士 · 下水道_\n探索五层地牢，寻找隐藏的门和宝物。战胜粘咕后可从第五层出口离开。\n\n" +
+                  "_桌面操作_\n点击地面自动行走，用小键盘逐格移动。在设置的输入页查看快捷键。\n\n" +
+                  "_存档_\n从游戏菜单保存并返回标题。最多可保留六局进度。",
+                "_戰士 · 下水道_\n探索五層地下城，尋找隱藏的門與寶物。戰勝黏咕後可從第五層出口離開。\n\n" +
+                  "_桌面操作_\n點擊地面自動行走，用小鍵盤逐格移動。在設定的輸入頁查看快速鍵。\n\n" +
+                  "_存檔_\n從遊戲選單儲存並返回標題。最多可保留六局進度。",
+                "_Warrior · Sewers_\nExplore five floors and uncover hidden doors and treasure. Defeat Goo to unlock the exit on floor five.\n\n" +
+                  "_Desktop controls_\nClick to walk or use the numpad to move one step. See the Input tab in Settings for keyboard shortcuts.\n\n" +
+                  "_Saves_\nSave and return to the title from the game menu. You can keep up to six runs at a time."),
             15));
         AddChild(modal);
     }
@@ -300,15 +303,16 @@ public partial class TitlePage : Control
     private void OnAboutPressed()
     {
         SpdUiAudio.PlayClick(this);
-        var modal = SpdChromeWindow.Create("关于", SpdIconType.Shpx, width: 580f, maxHeight: 420f);
+        var modal = SpdChromeWindow.Create(T("scenes.titlescene.about"), SpdIconType.Shpx, width: 580f, maxHeight: 420f);
         modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-            "_My Shattered Pixel Dungeon_（Godot 4.7.2 .NET + GFramework 复刻）\n\n" +
-            "_原版版权与许可_\n" +
+            "_My Shattered Pixel Dungeon_\nGodot 4.7.2 .NET + GFramework\n\n" +
+            Local("_原版版权与许可_", "_原版版權與授權_", "_Original work and license_") + "\n" +
             "- Pixel Dungeon Copyright (C) 2012-2015 Oleg Dolya\n" +
             "- Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham\n" +
-            "- 上游算法与素材依据 GNU GPL v3.0 or later 保留署名与许可。\n\n" +
-            "_字体_\n" +
-            "- Ark Pixel Font 12px（TakWolf，SIL Open Font License 1.1）。",
+            "- Shattered Pixel Dungeon v4.0.3 (0fbf411d) · GNU GPL v3.0 or later\n\n" +
+            Local("_字体_", "_字體_", "_Fonts_") + "\n" +
+            "- Ark Pixel Font 12px (TakWolf, SIL Open Font License 1.1)\n" +
+            "- Droid Sans Fallback (Google, Ascender, Steve Matteson, Apache-2.0)",
             15));
         AddChild(modal);
     }

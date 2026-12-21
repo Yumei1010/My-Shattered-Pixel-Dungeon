@@ -54,7 +54,9 @@ public partial class SettingsMenu
         Toggle(Tab.Interface, "system_font", MenuWidgets.SystemFont, v => { MenuWidgets.SystemFont = v; Refresh(); });
         OnPress(Panel(Tab.Input).GetNode<Button>("%KeyBindings"), () =>
             MenuLayer.Open(_host, "KeyHelp").Detail(Message(Tab.Input, "key_bindings"), "keyboard",
-                "WASD / ↑ ↓ ← →   移动\nSpace / 小键盘 5   拾取或等待\nZ   休息\nE   查看，再按搜索，楼梯上换层\nF   搜索\nQ   攻击\nC / Enter   拾取\n1–7   快捷槽\nI   背包\nTab   切换敌人或背包\nH / J   人物 / 日志\nC   无物品时居中\nEsc   取消 / 菜单"));
+                Local("WASD / ↑ ↓ ← →   移动\nSpace / 小键盘 5   拾取或等待\nZ   休息\nE   查看，再按搜索，楼梯上换层\nF   搜索\nQ   攻击\nC / Enter   拾取\n1–7   快捷槽\nI   背包\nTab   切换敌人或背包\nH / J   人物 / 日志\nC   无物品时居中\nEsc   取消 / 菜单",
+                    "WASD / ↑ ↓ ← →   移動\nSpace / 小鍵盤 5   拾取或等待\nZ   休息\nE   查看，再按搜尋，樓梯上換層\nF   搜尋\nQ   攻擊\nC / Enter   拾取\n1–7   快捷欄\nI   背包\nTab   切換敵人或背包\nH / J   人物 / 日誌\nC   無物品時置中\nEsc   取消 / 選單",
+                    "WASD / ↑ ↓ ← →   Move\nSpace / Numpad 5   Pick up or wait\nZ   Rest\nE   Examine, repeat to search, use stairs\nF   Search\nQ   Attack\nC / Enter   Pick up\n1–7   Quickslots\nI   Inventory\nTab   Cycle targets or bags\nH / J   Hero / Journal\nC   Center if no item\nEsc   Cancel / Menu")));
         Slider(Tab.Audio, "music_vol", Mathf.RoundToInt(SpdUiAudio.MusicVolumeLinear * 10), v =>
         {
             SpdUiAudio.MusicVolumeLinear = v / 10f;

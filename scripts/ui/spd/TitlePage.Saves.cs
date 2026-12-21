@@ -102,7 +102,7 @@ public partial class TitlePage
             }
             else
             {
-                row.GetNode<Label>("%HeroName").Text = "存档异常";
+                row.GetNode<Label>("%HeroName").Text = Local("存档异常", "存檔異常", "Save error");
                 row.GetNode<Label>("%SavedAt").Text = slot.SlotId;
                 row.GetNode<Control>("Summary/DepthBadge").Hide();
                 row.GetNode<Control>("Summary/LevelBadge").Hide();
@@ -123,7 +123,9 @@ public partial class TitlePage
         view.GetNode<TextureRect>("%Avatar").Texture = SpdHeroCatalog.GetHudAvatar(hero);
         view.GetNode<TextureRect>("%LevelIcon").Texture =
             GD.Load<Texture2D>($"res://resource/art/items/{HeroPreview.ClassIcon(hero.Id)}.tres");
-        view.GetNode<Label>("%HeroName").Text = save.HeroNameZh;
+        view.GetNode<Label>("%HeroName").Text = save.HeroNameZh == hero.TitleZh
+            ? T("actors.hero.heroclass." + hero.Id)
+            : save.HeroNameZh;
         view.GetNode<Label>("%SavedAt").Text = SaveAge(save.SavedAtUtc);
         view.GetNode<Label>("%Depth").Text = save.Depth.ToString();
         view.GetNode<Label>("%Level").Text = save.HeroLevel.ToString();
@@ -143,7 +145,7 @@ public partial class TitlePage
         void Stat(string name, string key, string value)
         {
             var label = view.GetNode<Label>("%" + name + "Title");
-            label.Text = key == "gold" ? Language == "eng" ? "Gold" : Language == "zht" ? "金幣" : "金币" : SaveText(key);
+            label.Text = key == "gold" ? Local("金币", "金幣", "Gold") : SaveText(key);
             view.GetNode<Label>("%" + name).Text = value;
         }
         Stat("Strength", "str", save.Strength.ToString());
@@ -191,7 +193,9 @@ public partial class TitlePage
         _confirmation.Close();
         if (result.ErrorCode != SaveErrorCode.NotFound || result.HasSave)
         {
-            MenuLayer.Open(this).Detail("删除失败", "warning", "无法删除存档，请检查文件权限并重试。");
+            MenuLayer.Open(this).Detail(Local("删除失败", "刪除失敗", "Delete failed"), "warning",
+                Local("无法删除存档，请检查文件权限并重试。", "無法刪除存檔，請檢查檔案權限並重試。",
+                    "Could not delete the save. Check file permissions and try again."));
             return;
         }
         _slots.Remove(result.SlotId);
