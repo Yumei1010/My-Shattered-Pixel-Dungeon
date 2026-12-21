@@ -21,7 +21,6 @@ public sealed partial class SpdDungeonCanvas : Control
 {
     private const int TileBaseSize = DungeonTileSheetRules.TilePixelSize; // 16
     internal const float HeroStepDuration = 0.10f;
-    private const float PopupLifetime = 0.95f;
     private const float WandBeamDuration = 0.24f;
 
     // 与原版 tiles_sewers.png 外墙实心底色一致使用纯黑，消除已探索墙角与虚空边界色差。
@@ -100,17 +99,8 @@ public sealed partial class SpdDungeonCanvas : Control
         }
     }
 
-    private sealed class FloatingPopup
-    {
-        public required Vector2 WorldPos { get; init; }
-        public required string Text { get; init; }
-        public required Color Color { get; init; }
-        public float Elapsed { get; set; }
-    }
-
     private readonly List<WandBeamEffect> _wandBeams = [];
     private readonly List<ProjectileFlight> _projectiles = [];
-    private readonly List<FloatingPopup> _popups = [];
 
     public DungeonViewSnapshot? CurrentSnapshot => _snapshot;
     internal int ProjectileCount => _projectiles.Count;
@@ -256,19 +246,12 @@ public sealed partial class SpdDungeonCanvas : Control
         switch (fb.Kind)
         {
             case DungeonFeedbackKind.HeroAttackHit:
-                SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? $"-{fb.Amount}" : fb.Label, new Color(1.0f, 0.82f, 0.45f, 1f));
-                break;
             case DungeonFeedbackKind.HeroSurpriseHit:
-                SpawnPopup(snapshot.Size, fb.TargetCell, $"-{fb.Amount}", new Color(1f, .25f, .12f));
-                break;
             case DungeonFeedbackKind.HeroAttackMiss:
-                SpawnPopup(snapshot.Size, fb.TargetCell, "闪避", SpdUiAtlas.MutedGrey);
-                break;
             case DungeonFeedbackKind.MobAttackHit:
-                SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? $"-{fb.Amount}" : fb.Label, new Color(1.0f, 0.30f, 0.30f, 1f));
-                break;
             case DungeonFeedbackKind.MobAttackMiss:
-                SpawnPopup(snapshot.Size, fb.TargetCell, "闪避", new Color(0.75f, 0.85f, 0.95f, 1f));
+            case DungeonFeedbackKind.BuffDamage:
+                SpawnCombatPopup(snapshot, fb, before);
                 break;
             case DungeonFeedbackKind.HeroHealed:
                 SpawnPopup(snapshot.Size, fb.TargetCell, $"+{fb.Amount}", new Color(0.36f, 0.95f, 0.46f, 1f));
@@ -324,9 +307,6 @@ public sealed partial class SpdDungeonCanvas : Control
                         DefinitionId = string.IsNullOrEmpty(fb.Label) ? ItemDefinitionId.ThrowingStone : fb.Label
                     });
                 }
-                break;
-            case DungeonFeedbackKind.BuffDamage:
-                SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? $"-{fb.Amount}" : fb.Label, new Color(1.0f, 0.44f, 0.24f, 1f));
                 break;
             case DungeonFeedbackKind.BuffApplied:
                 if (!string.IsNullOrEmpty(fb.Label))
@@ -415,8 +395,7 @@ public sealed partial class SpdDungeonCanvas : Control
 
         for (var i = _popups.Count - 1; i >= 0; i--)
         {
-            _popups[i].Elapsed += dt;
-            if (_popups[i].Elapsed >= PopupLifetime)
+            if (!_popups[i].Advance(dt))
                 _popups.RemoveAt(i);
         }
 
@@ -783,17 +762,7 @@ public sealed partial class SpdDungeonCanvas : Control
             }
         }
 
-        // 7. 浮动战斗/拾取/升级飘字
-        foreach (var popup in _popups)
-        {
-            var progress = Math.Clamp(popup.Elapsed / PopupLifetime, 0f, 1f);
-            var alpha = progress < 0.7f ? 1f : 1f - (progress - 0.7f) / 0.3f;
-            var screenPos = origin + popup.WorldPos * _tileZoom + new Vector2(0f, -tilePx * 0.45f - progress * 28f);
-            var shadowCol = new Color(0f, 0f, 0f, alpha * 0.9f);
-            var fgCol = new Color(popup.Color.R, popup.Color.G, popup.Color.B, alpha);
-            _statusLayer.DrawStringOutline(SpdTypography.Text, screenPos + new Vector2(-24f, 0f), popup.Text, HorizontalAlignment.Center, 64f, 15, SpdTypography.ScreenOutline(15), shadowCol);
-            _statusLayer.DrawString(SpdTypography.Text, screenPos + new Vector2(-24f, 0f), popup.Text, HorizontalAlignment.Center, 64f, 15, fgCol);
-        }
+        DrawPopups(origin, snap.Size);
     }
 
     private void DrawActorShadow(Vector2 center, float tilePx)
@@ -830,19 +799,6 @@ public sealed partial class SpdDungeonCanvas : Control
         "cursed_wand" => (new Color(0.48f, 0.14f, 0.62f), new Color(0.95f, 0.35f, 0.75f)),
         _ => (new Color(0.38f, 0.80f, 1.0f), Colors.White)
     };
-
-    internal void SpawnPopup(GridSize size, int cell, string text, Color color)
-    {
-        if (!size.ContainsCell(cell))
-            return;
-
-        _popups.Add(new FloatingPopup
-        {
-            WorldPos = CellToCenter(size, cell),
-            Text = text,
-            Color = color
-        });
-    }
 
     private static Vector2 CellToCenter(GridSize size, int cell)
     {
