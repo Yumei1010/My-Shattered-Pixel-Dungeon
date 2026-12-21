@@ -116,11 +116,8 @@ public partial class DungeonPage
             ShowProjection(before, after, feedback, false);
             // 地图可在移动时投影，生命与护盾要等各次受击，不能提前泄露整回合结果。
             if (!hasDamage) RefreshHealth(after.Hero.Vitals);
-            _dungeonCanvas.StartMobMovement(before, after);
-            if (_dungeonCanvas.HasMobMovement || moved)
-            {
-                movementTime = SpdDungeonCanvas.HeroStepDuration;
-            }
+            movementTime = _dungeonCanvas.StartMobMovement(before, after);
+            if (moved) movementTime = Math.Max(movementTime, SpdDungeonCanvas.HeroStepDuration);
         }
 
         for (var i = 0; i < feedback.Length; i++)
@@ -146,6 +143,8 @@ public partial class DungeonPage
             var heroAttack = cue.Kind is HeroAttackHit or HeroSurpriseHit or HeroAttackMiss;
             if ((enemyAttack || heroAttack) && missile == null && !(magic && heroAttack))
             {
+                if (enemyAttack && !projected && !after.VisibleWalks.IsDefaultOrEmpty &&
+                    after.VisibleWalks.Any(w => w.Cells[^1] == cue.SourceCell)) Project();
                 if (movementTime > 0)
                 {
                     TraceCue(after, "move", _dungeonCanvas.HasMobMovement ? "mob" : "hero");

@@ -196,6 +196,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 IRandomStream rng = new RunBoundRandomStream(randomModel, context.RunId);
 
                 var feedback = new List<DungeonFeedbackEvent>();
+                var walks = new VisibleWalks();
                 scope.EnterStage("execute_hero_intent");
 
                 var attacks = new AttackGate(context.RunId, simModel, presentAttack, cancellationToken);
@@ -240,7 +241,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 {
                     scope.EnterStage("advance_hero_time_and_pump_mobs");
                     await AdvanceHeroAndPumpMobsAsync(attacks, context.RunId, pumpBudget, forcedWait,
-                        intent.Kind == HeroIntentKind.Rest && !forcedWait, timeCost, dungeonModel, simModel, actorModel, rng, feedback).ConfigureAwait(false);
+                        intent.Kind == HeroIntentKind.Rest && !forcedWait, timeCost, dungeonModel, simModel, actorModel, rng, feedback, walks).ConfigureAwait(false);
                     if (hero.IsAlive && !hero.PendingResurrection && IsFalling(dungeonModel.CurrentFloor, hero))
                     {
                         dungeonModel.CurrentFloor.PitTriggered = false;
@@ -268,6 +269,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 }
 
                 updatedSnapshot = dungeonModel.BuildViewSnapshot(feedback);
+                if (!floorChanged) updatedSnapshot = walks.Attach(updatedSnapshot);
                 return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: timeCost > 0f);
             },
             cancellationToken: cancellationToken,
@@ -1873,7 +1875,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         SimulationModel simulation,
         ActorModel actors,
         IRandomStream rng,
-        List<DungeonFeedbackEvent> feedback)
+        List<DungeonFeedbackEvent> feedback,
+        VisibleWalks walks)
     {
         var hero = dungeon.Hero!;
         var floor = dungeon.CurrentFloor;
@@ -1958,7 +1961,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         return SimulationStepDirective.Continue();
                     }
 
-                    var mobCost = RunMobTurn(attacks, Sees, markedMobs, runId, dungeon, floor, hero, actors, simulation, mob, rng, feedback);
+                    var mobCost = RunMobTurn(attacks, Sees, markedMobs, runId, dungeon, floor, hero, actors, simulation, mob, rng, feedback, walks);
                     if (BuffRules.HasBuff(mob.Buffs, BuffKind.Slow)) mobCost *= 2;
                     if (BuffRules.GetBuff(mob.Buffs, BuffKind.TimeBubble) is { } mobBubble)
                     {
@@ -2377,7 +2380,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         SimulationModel simulation,
         MobState mob,
         IRandomStream rng,
-        List<DungeonFeedbackEvent> feedback)
+        List<DungeonFeedbackEvent> feedback,
+        VisibleWalks walks)
     {
         void Attack(bool slam)
         {
@@ -2697,6 +2701,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             if (!TryRedirectStep(floor, hero, mob, rng, ref step)) return 1f;
             FaceTowards(floor.Size, mob, step);
+            walks.Record(floor, mob, step);
             MoveMobThroughDoor(floor, hero, mob, step, feedback);
             if (!mob.Flying)
             {

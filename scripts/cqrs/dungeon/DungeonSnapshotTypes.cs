@@ -408,6 +408,8 @@ public sealed record GroundItemSnapshot(
 
 public sealed record QuestOption(string Key, string Caption, HeroIntent Intent);
 
+public readonly record struct MobWalk(ActorId ActorId, ImmutableArray<int> Cells);
+
 public sealed record DungeonViewSnapshot(
     RunId RunId,
     FloorId FloorId,
@@ -452,4 +454,5 @@ public sealed record DungeonViewSnapshot(
     bool AtSewerExit = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<bool> MappedOnly = default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleEternalFire = default,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleStenchGas = default);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleStenchGas = default,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<MobWalk> VisibleWalks = default);

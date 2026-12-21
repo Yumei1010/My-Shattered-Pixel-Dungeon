@@ -1,5 +1,6 @@
 // SPD 4.0.3 (0fbf411d), PiranhaSprite, PhantomPiranhaSprite, CharSprite and Ripple. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
+using System.Collections.Immutable;
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.actor;
@@ -40,8 +41,8 @@ public sealed partial class SpdDungeonCanvas
     private readonly Dictionary<ActorArt, SpriteFrames> _actorFrames = [];
     private readonly Dictionary<(ActorArt, string), ActorClip> _actorClips = [];
     private readonly Dictionary<ActorId, ActorAction> _actorActions = [];
-    private readonly Dictionary<ActorId, Vector2> _mobOffsets = [];
-    private float _mobStep;
+    private readonly Dictionary<ActorId, ImmutableArray<int>> _mobPaths = [];
+    private float _mobStep, _mobDuration;
 
     private ActorClip Clip(ActorArt art, string name)
     {
@@ -58,7 +59,7 @@ public sealed partial class SpdDungeonCanvas
         return ActorArt.Hero(hero, null);
     }
 
-    internal bool HasMobMovement => _mobOffsets.Count > 0;
+    internal bool HasMobMovement => _mobPaths.Count > 0;
 
     internal float StartActorFeedback(DungeonFeedbackEvent feedback, DungeonViewSnapshot before, DungeonViewSnapshot after)
     {
@@ -114,25 +115,39 @@ public sealed partial class SpdDungeonCanvas
         return 0;
     }
 
-    internal void StartMobMovement(DungeonViewSnapshot before, DungeonViewSnapshot after)
+    internal float StartMobMovement(DungeonViewSnapshot before, DungeonViewSnapshot after)
     {
-        _mobOffsets.Clear();
-        _mobStep = 0;
-        if (before.RunId != after.RunId || before.FloorId != after.FloorId) return;
+        _mobPaths.Clear();
+        _mobStep = _mobDuration = 0;
+        if (before.RunId != after.RunId || before.FloorId != after.FloorId) return 0;
         foreach (var mob in after.VisibleMobs)
         {
             var old = before.VisibleMobs.FirstOrDefault(m => m.ActorId == mob.ActorId);
-            if (old is null || after.Size.ChebyshevDistance(old.Cell, mob.Cell) != 1) continue;
-            _mobOffsets[mob.ActorId] = CellToCenter(after.Size, old.Cell) - CellToCenter(after.Size, mob.Cell);
+            if (old is null || old.IsHiddenMimic || mob.IsHiddenMimic) continue;
+            ImmutableArray<int> path = default;
+            foreach (var walk in after.VisibleWalks.AsSpan())
+                if (walk.ActorId == mob.ActorId && walk.Cells[0] == old.Cell && walk.Cells[^1] == mob.Cell)
+                {
+                    path = walk.Cells;
+                    break;
+                }
+            if (path.IsDefault)
+            {
+                if (!after.Size.AreAdjacent(old.Cell, mob.Cell)) continue;
+                path = [old.Cell, mob.Cell];
+            }
+            _mobPaths[mob.ActorId] = path;
+            _mobDuration = Math.Max(_mobDuration, HeroStepDuration * (path.Length - 1));
         }
+        return _mobDuration;
     }
 
     internal void AdvanceActors(float dt)
     {
-        if (_mobOffsets.Count > 0)
+        if (_mobPaths.Count > 0)
         {
             _mobStep += dt;
-            if (_mobStep >= HeroStepDuration) _mobOffsets.Clear();
+            if (_mobStep >= _mobDuration) _mobPaths.Clear();
         }
         for (int i = _ripples.Count - 1; i >= 0; i--)
         {
@@ -167,16 +182,17 @@ public sealed partial class SpdDungeonCanvas
     {
         _actorActions.Clear();
         _ripples.Clear();
-        _mobOffsets.Clear();
-        _mobStep = 0;
+        _mobPaths.Clear();
+        _mobStep = _mobDuration = 0;
     }
 
     private Vector2 MobCenter(MobSnapshot mob)
     {
-        var center = CellCenter(mob.Cell);
-        if (_mobOffsets.TryGetValue(mob.ActorId, out var offset))
-            center += offset * ((1f - _mobStep / HeroStepDuration) * _tileZoom);
-        return center.Round();
+        if (!_mobPaths.TryGetValue(mob.ActorId, out var path)) return CellCenter(mob.Cell).Round();
+        float progress = _mobStep / HeroStepDuration;
+        int i = (int)progress;
+        if (i >= path.Length - 1) return CellCenter(mob.Cell).Round();
+        return CellCenter(path[i]).Lerp(CellCenter(path[i + 1]), progress - i).Round();
     }
 
     private void DrawHeroSprite(HeroSnapshot hero, Vector2 center)
@@ -207,7 +223,8 @@ public sealed partial class SpdDungeonCanvas
         if (_actorActions.TryGetValue(mob.ActorId, out var action))
             return action.Clip.Sample(action.Elapsed);
         var art = ActorArt.Mob(mob, _snapshot?.Hero);
-        if (_mobOffsets.ContainsKey(mob.ActorId)) return Clip(art, "run").Sample(_mobStep);
+        if (_mobPaths.TryGetValue(mob.ActorId, out var path) && _mobStep < (path.Length - 1) * HeroStepDuration)
+            return Clip(art, "run").Sample(_mobStep);
         if (mob.IsHiddenMimic) return Clip(art, mob.Stealthy ? "advanced_hiding" : "hiding").Sample(_animClock);
         if (mob.Kind == MobKind.Goo && mob.PumpedUp > 0) return Clip(art, "pump").Sample(_animClock);
         // CharSprite.showSleep 每帧调用 idle，但已播放的循环动画不会从头开始。
