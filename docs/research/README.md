@@ -6,6 +6,7 @@ R-001 已通过最小 JVM 宿主执行原版 Random / PathFinder / ShadowCaster�
 
 | 文档 | 内容 |
 | --- | --- |
+| [Steam 一区战士实录](steam-sewers-01.md) | 首次教学至六层入口，603 组输入与观察、1,403 帧图像、幽灵任务与首领战索引 |
 | [战士与下水道行为规格](warrior-sewers.md) | P2-01 开局、天赋、纹章、战斗、轮换、幽灵与粘咕的源码推导样本 |
 | [源码地图](source-map.md) | 源码编号、模块入口和固定链接 |
 | [生命周期与调度](lifecycle-and-turns.md) | 新局、换层、Hero 输入、Actor 时间和动画等待 |
