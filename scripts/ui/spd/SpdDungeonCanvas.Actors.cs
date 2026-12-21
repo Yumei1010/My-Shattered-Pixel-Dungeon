@@ -1,3 +1,5 @@
+// SPD 4.0.3 (0fbf411d), PiranhaSprite, PhantomPiranhaSprite, CharSprite and Ripple. GPL-3.0-or-later.
+// Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.actor;
@@ -21,13 +23,19 @@ public sealed partial class SpdDungeonCanvas
         public Texture2D Sample(float elapsed) => _slots[(int)(elapsed * _fps) % _slots.Length];
     }
 
-    private sealed class ActorAction(ActorClip clip, bool facingLeft, MobSnapshot? dead = null)
+    private sealed class ActorAction(ActorClip clip, bool facingLeft, MobSnapshot? dead = null, int rippleCell = -1)
     {
         public readonly ActorClip Clip = clip;
         public readonly bool FacingLeft = facingLeft;
         public readonly MobSnapshot? Dead = dead;
+        public readonly int RippleCell = rippleCell;
         public float Elapsed;
     }
+
+    private const float RippleDuration = .5f;
+    private readonly List<(int Cell, float Age)> _ripples = [];
+    private Texture2D _rippleTexture = null!;
+    public int RippleCount => _ripples.Count;
 
     private readonly Dictionary<ActorArt, SpriteFrames> _actorFrames = [];
     private readonly Dictionary<(ActorArt, string), ActorClip> _actorClips = [];
@@ -61,9 +69,9 @@ public sealed partial class SpdDungeonCanvas
         int dx = target % before.Size.Width - source % before.Size.Width;
         bool Facing(bool wasLeft) => dx == 0 ? wasLeft : dx < 0;
 
-        float Play(ActorId actorId, ActorClip clip, bool facingLeft, MobSnapshot? dead = null)
+        float Play(ActorId actorId, ActorClip clip, bool facingLeft, MobSnapshot? dead = null, int rippleCell = -1)
         {
-            _actorActions[actorId] = new(clip, facingLeft, dead);
+            _actorActions[actorId] = new(clip, facingLeft, dead, rippleCell);
             return clip.Duration;
         }
 
@@ -94,7 +102,8 @@ public sealed partial class SpdDungeonCanvas
                     MobKind.GnollTrickster => "cast",
                     _ => "attack"
                 };
-                return Play(mob.ActorId, Clip(ActorArt.Mob(mob, hero), strike), Facing(mob.FacingLeft));
+                return Play(mob.ActorId, Clip(ActorArt.Mob(mob, hero), strike), Facing(mob.FacingLeft),
+                    rippleCell: mob.Kind == MobKind.Piranha && after.Visible[source] ? source : -1);
 
             case DungeonFeedbackKind.MobDied:
                 // 只为明确阵亡且前一帧可见的目标保留短暂影像。离开视野不等于死亡。
@@ -125,16 +134,39 @@ public sealed partial class SpdDungeonCanvas
             _mobStep += dt;
             if (_mobStep >= HeroStepDuration) _mobOffsets.Clear();
         }
+        for (int i = _ripples.Count - 1; i >= 0; i--)
+        {
+            var (cell, age) = _ripples[i];
+            if (age + dt >= RippleDuration || _snapshot is null || !_snapshot.Visible[cell])
+                _ripples.RemoveAt(i);
+            else _ripples[i] = (cell, age + dt);
+        }
         foreach (var (id, action) in _actorActions)
         {
             action.Elapsed += dt;
-            if (action.Elapsed >= action.Clip.Duration) _actorActions.Remove(id);
+            if (action.Elapsed < action.Clip.Duration) continue;
+            _actorActions.Remove(id);
+            if (action.RippleCell >= 0) _ripples.Add((action.RippleCell, 0));
+        }
+    }
+
+    // PiranhaSprite.onComplete 在咬击收尾时触发，GameScene 把 Ripple 放在水面与地板之间。
+    private void DrawRipples(float tilePx)
+    {
+        foreach (var (cell, age) in _ripples)
+        {
+            if (_snapshot is null || !_snapshot.Visible[cell]) continue;
+            float t = age / RippleDuration;
+            var size = Vector2.One * (tilePx * t);
+            DrawTextureRect(_rippleTexture, new Rect2(CellCenter(cell) - size / 2, size), false,
+                new Color(1f, 1f, 1f, 1f - t));
         }
     }
 
     internal void ClearActorFeedback()
     {
         _actorActions.Clear();
+        _ripples.Clear();
         _mobOffsets.Clear();
         _mobStep = 0;
     }
@@ -178,7 +210,8 @@ public sealed partial class SpdDungeonCanvas
         if (_mobOffsets.ContainsKey(mob.ActorId)) return Clip(art, "run").Sample(_mobStep);
         if (mob.IsHiddenMimic) return Clip(art, mob.Stealthy ? "advanced_hiding" : "hiding").Sample(_animClock);
         if (mob.Kind == MobKind.Goo && mob.PumpedUp > 0) return Clip(art, "pump").Sample(_animClock);
-        return Clip(art, "idle").Sample(mob.IsSleeping ? 0 : _animClock);
+        // CharSprite.showSleep 每帧调用 idle，但已播放的循环动画不会从头开始。
+        return Clip(art, "idle").Sample(_animClock);
     }
 
     private Rect2 MobRect(MobSnapshot mob, Vector2 center, Texture2D frame)
@@ -201,14 +234,14 @@ public sealed partial class SpdDungeonCanvas
         {
             if (action.Dead is not { } mob || !snap.Size.ContainsCell(mob.Cell) || !snap.Visible[mob.Cell]) continue;
             var center = CellCenter(mob.Cell);
-            DrawActorShadow(center, tilePx);
-            DrawMobSprite(mob, center);
+            DrawMobSprite(mob, center, tilePx);
         }
     }
 
-    private void DrawMobSprite(MobSnapshot mob, Vector2 center)
+    private void DrawMobSprite(MobSnapshot mob, Vector2 center, float tilePx)
     {
         if (mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic) return;
+        if (mob.Kind != MobKind.Piranha) DrawActorShadow(center, tilePx);
         var frame = MobTexture(mob);
         var tint = mob.Kind == MobKind.Goo && mob.IsEnraged ? new Color(1f, 0.74f, 0.78f) : Colors.White;
         if (Flashing(mob.ActorId)) tint = new Color(12, 12, 12);

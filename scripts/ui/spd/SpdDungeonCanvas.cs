@@ -147,6 +147,7 @@ public sealed partial class SpdDungeonCanvas : Control
         Resized += CancelGesture;
 
         _sleepIcon = GD.Load<Texture2D>("res://resource/art/icons/sleep.tres");
+        _rippleTexture = GD.Load<Texture2D>("res://resource/art/effects/ripple.tres");
         _surpriseIcon = GD.Load<Texture2D>("res://resource/art/effects/exclamation.tres");
         _sewerTiles = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "tiles_sewers.png");
         _terrainFeatures = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "terrain_features.png");
@@ -163,10 +164,14 @@ public sealed partial class SpdDungeonCanvas : Control
         _snapshot = snapshot;
 
         var newHeroTile = CellToCenter(snapshot.Size, snapshot.Hero.Cell);
-        var floorChanged = previous is null || previous.Depth != snapshot.Depth || previous.RunId != snapshot.RunId;
+        var floorChanged = previous is null || previous.FloorId != snapshot.FloorId || previous.RunId != snapshot.RunId;
 
         UpdateEnvironment(snapshot, floorChanged);
-        if (floorChanged) HealthTarget = null;
+        if (floorChanged)
+        {
+            HealthTarget = null;
+            ClearActorFeedback();
+        }
         if (floorChanged || snapCamera)
         {
             _heroVisualPos = newHeroTile;
@@ -405,6 +410,7 @@ public sealed partial class SpdDungeonCanvas : Control
         var mapSize = new Vector2(mapW, mapH);
         DrawTextureRectRegion(_waterTexture, new Rect2(origin, mapSize * tilePx),
             new Rect2(new Vector2(0, waterScroll), mapSize * TileBaseSize), clipUV: false);
+        DrawRipples(tilePx);
 
         // 线性雾层在格界两侧各混合 1/4 格。静态地形和墙檐按视口绘制，不能在未知格边界硬裁切。
         for (var y = minY; y <= maxY; y++)
@@ -592,8 +598,7 @@ public sealed partial class SpdDungeonCanvas : Control
                 continue;
 
             var center = MobCenter(mob);
-            DrawActorShadow(center, tilePx);
-            DrawMobSprite(mob, center);
+            DrawMobSprite(mob, center, tilePx);
             if (_isAiming && mob.Cell == AimTargetCell)
                 DrawTextureRect(SpdUiAtlas.AimTarget, new Rect2(center - Vector2.One * tilePx / 2, Vector2.One * tilePx), false);
 
