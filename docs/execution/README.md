@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-21 · dev@6d2f289 · [P5-04](../work-packages/phases/p5.md#p5-04) Ready。用户指定 Codex 实现与自测，最多两名子代理分工作树辅助。P5-02 R1 已通过，3a7e012 以来仅文档，接手干净。U 限 scripts/ui、scenes/ui、scripts/presentation、对应资源、tests/godot 和本包记录。主树集成页面与测试宿主。A 核对各动作反馈编号、投石连续帧和实际录音，B 核对打断、跳过、静音、切页与去重。Windows Audio 已启动，需核验回采。独立复核待安排。
+
+### 前次交接 · P5-03 R1
+
 2026-12-21 · dev · [P5-03 R1](../acceptance/reports/P5-03.md) Accepted，复验 3a7e012。接手 17bb72e，用户授权 Codex 单人验收、直接修复与复验，无第二位复核者。62505a4 修复满血饮水的零治疗反馈，3a7e012 修复换槽误耗和双敌瞄准。U 与最小 D 已集成，未推送，无遗留未提交路径。
 
 Steam 4.0.4 和 Godot 4.7.2 .NET Debug 已重新实测。修复后托管 3,335 项、P3 分组 40 项和 Godot 15 项通过。证据 artifacts/p5/P5-03-R1.zip。P5 已通过 3/5。下一包 P5-04 仍为 Planned，领取前核对基线、允许路径与演出时序及真实音频取证条件。P5-05 还需 P5-04 通过。
