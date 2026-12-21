@@ -41,7 +41,7 @@ internal static class MenuWidgets
         return data;
     }
     public static string T(string key) => Table(key.Split('.')[0])[key];
-    public static Font Font => SystemFont ? GD.Load<FontFile>("res://assets/fonts/droid_sans_fallback.ttf") : SpdUiAtlas.PixelFont;
+    public static Font Font => SpdTypography.Text;
     public static U Put<U>(Node host, U c, float x, float y, float w, float h) where U : Control
     {
         host.AddChild(c);

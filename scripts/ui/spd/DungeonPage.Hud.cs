@@ -112,6 +112,7 @@ public partial class DungeonPage
 
     private void RefreshHudText()
     {
+        _gameLogLabel.AddThemeFontOverride("normal_font", SpdTypography.Text);
         _throwPrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("items.item.prompt");
         _examinePrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("ui.toolbar.examine_prompt");
         _searchButton.TooltipText = MenuWidgets.Local("查看 (E) · 再按或长按搜索", "查看 (E) · 再按或按住搜尋", "Examine (E) · Press again or hold to search");
@@ -241,6 +242,9 @@ public partial class DungeonPage
         var overflow = _inventory.GetNode<Button>("Overflow");
         BindSlot(overflow);
         _items.Add(overflow);
+        SpdTypography.ApplyHud(_hud);
+        _hpLabel.Modulate = new Color(1, 1, 1, .6f);
+        _expLabel.Modulate = new Color(1, 1, .667f, .6f);
         Resized += LayoutHud;
         RefreshHudText();
     }
@@ -349,7 +353,7 @@ public partial class DungeonPage
     {
         HideItemHint();
         _itemIds.Clear();
-        _inventory.GetNode<Control>("Coin").Position = new(95 + _goldLabel.GetThemeFont("font").GetStringSize(_goldLabel.Text, fontSize: 6).X, 5);
+        _inventory.GetNode<Control>("Coin").Position = new(95 + _goldLabel.GetThemeFont("font").GetStringSize(_goldLabel.Text, fontSize: 8).X, 5);
         var bags = hero.Backpack.Where(i => i.Category == ItemCategory.Bag).ToArray();
         var active = bags.FirstOrDefault(i => i.ItemId == _bagId);
         _bagId = active?.ItemId ?? 0;

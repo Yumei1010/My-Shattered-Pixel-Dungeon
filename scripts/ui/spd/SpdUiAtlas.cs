@@ -60,7 +60,6 @@ public static class SpdUiAtlas
     public const string SpritesRoot = "res://assets/shattered/sprites/";
     public const string SoundsRoot = "res://assets/shattered/sounds/";
     public const string MusicRoot = "res://assets/shattered/music/";
-    public const string PixelFontPath = "res://assets/fonts/ark-pixel-12px-proportional-zh_hans.ttf";
 
     public static readonly Color TitleGold = new(1.0f, 1.0f, 0.267f, 1.0f);       // 0xFFFF44
     public static readonly Color ShpxPurple = new(0.702f, 0.502f, 1.0f, 1.0f);     // 0xB380FF
@@ -77,10 +76,8 @@ public static class SpdUiAtlas
     private static Texture2D? _menuButtonTexture;
     private static Texture2D? _itemsTexture;
     private static Texture2D? _largeBuffsTexture;
-    private static Font? _pixelFont;
     private static readonly Dictionary<(SpdChromeType Type, int Scale), ImageTexture> ScaledChromeCache = [];
 
-    public static Font PixelFont => _pixelFont ??= GD.Load<Font>(PixelFontPath);
     private static Texture2D? _aimTarget;
     public static Texture2D AimTarget => _aimTarget ??= GD.Load<Texture2D>("res://resource/art/icons/target.tres");
     public static Texture2D ChromeTexture => _chromeTexture ??= GD.Load<Texture2D>(InterfacesRoot + "chrome.png");
@@ -417,12 +414,11 @@ public static class SpdUiAtlas
             HorizontalAlignment = align,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest
         };
-        label.AddThemeFontOverride("font", PixelFont);
+        label.AddThemeFontOverride("font", SpdTypography.Text);
         label.AddThemeFontSizeOverride("font_size", fontSize);
         label.AddThemeColorOverride("font_color", color ?? BodyWhite);
-        label.AddThemeColorOverride("font_shadow_color", new Color(0f, 0f, 0f, 0.85f));
-        label.AddThemeConstantOverride("shadow_offset_x", 2);
-        label.AddThemeConstantOverride("shadow_offset_y", 2);
+        label.AddThemeColorOverride("font_outline_color", Colors.Black);
+        label.AddThemeConstantOverride("outline_size", Math.Max(1, Mathf.RoundToInt(fontSize / 10f)));
         return label;
     }
 
@@ -437,12 +433,11 @@ public static class SpdUiAtlas
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
             Text = FormatSpdMarkupToBbcode(spdMarkup)
         };
-        rtl.AddThemeFontOverride("normal_font", PixelFont);
+        rtl.AddThemeFontOverride("normal_font", SpdTypography.Text);
         rtl.AddThemeFontSizeOverride("normal_font_size", fontSize);
         rtl.AddThemeColorOverride("default_color", baseColor ?? BodyWhite);
-        rtl.AddThemeColorOverride("font_shadow_color", new Color(0f, 0f, 0f, 0.85f));
-        rtl.AddThemeConstantOverride("shadow_offset_x", 2);
-        rtl.AddThemeConstantOverride("shadow_offset_y", 2);
+        rtl.AddThemeColorOverride("font_outline_color", Colors.Black);
+        rtl.AddThemeConstantOverride("outline_size", Math.Max(1, Mathf.RoundToInt(fontSize / 10f)));
         return rtl;
     }
 

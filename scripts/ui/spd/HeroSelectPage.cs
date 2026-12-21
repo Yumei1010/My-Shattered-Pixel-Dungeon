@@ -265,7 +265,7 @@ public partial class HeroSelectPage : Control
             PlaceholderText = Local("例如：20250101 或 SPD-SEWER", "例如：20250101 或 SPD-SEWER", "Example: 20250101 or SPD-SEWER"),
             CustomMinimumSize = new Vector2(0f, 40f)
         };
-        input.AddThemeFontOverride("font", SpdUiAtlas.PixelFont);
+        input.AddThemeFontOverride("font", SpdTypography.Text);
         input.AddThemeFontSizeOverride("font_size", 18);
         modal.Body.AddChild(input);
 

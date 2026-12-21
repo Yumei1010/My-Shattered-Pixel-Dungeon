@@ -12,6 +12,7 @@ public partial class TitlePage
     private void BindMenu()
     {
         _libraryRow = _uiLayer.GetNode<Control>("%Library");
+        SpdTypography.ApplyBitmap(_uiLayer.GetNode<Label>("VersionLabel"));
         Bind("%PlayButton", OnPlayPressed, "enter");
         Bind("%RankingsButton", OnRankingsPressed, "rankings");
         Bind("%JournalButton", OnJournalPressed, "journal");
