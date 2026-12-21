@@ -4,7 +4,7 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P5-04 反馈与演出时序](phases/p5.md#p5-04) Ready · 2026-12-21 · Codex 领取 U，基线 dev@6d2f289。P5-02 R1 已通过，核对 P5-03 增量及 A/B。详见[交接](../execution/README.md#当前交接)。
+[P5-04 反馈与演出时序](phases/p5.md#p5-04) [Submitted · c3df660](../execution/submissions/P5-04.md) · 2026-12-21 · 已完成双端投石、接近、打断及实播取证，待独立验收。P5 已通过 3/5，P5-05 仍为 Planned。
 
 [P5-03 物品、天赋与目标选择](phases/p5.md#p5-03) [Accepted（R1，单人验收）](../acceptance/reports/P5-03.md) · 2026-12-21 · [交付 ac15a70](../execution/submissions/P5-03.md)，复验 3a7e012。P5 已通过 3/5。
 
