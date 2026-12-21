@@ -73,8 +73,7 @@ public partial class DungeonPage
             layer.Size = Size / zoom;
         }
         LayoutMapOverlay();
-        _bossBarPanel.Position = new((Size.X - 396) / 2, 6);
-        _aimBannerPanel.Position = new((Size.X - 480) / 2, _bossBarPanel.Visible ? 54 : 46);
+        LayoutBossBar();
     }
 
     private void LayoutMapOverlay()

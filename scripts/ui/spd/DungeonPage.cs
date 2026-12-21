@@ -61,10 +61,6 @@ public partial class DungeonPage : Control
     private readonly TextureRect[] _quickSlotIcons = new TextureRect[HeroQuickSlotsState.SlotCount];
     private readonly Label[] _quickSlotBadges = new Label[HeroQuickSlotsState.SlotCount];
     private HBoxContainer _buffBar = null!;
-    private PanelContainer _bossBarPanel = null!;
-    private Label _bossTitleLabel = null!;
-    private ColorRect _bossHpFill = null!;
-    private Label _bossHpLabel = null!;
     private PanelContainer _aimBannerPanel = null!;
     private Label _aimBannerLabel = null!;
     private string _currentMusicTrack = "sewers_1.ogg";
@@ -490,63 +486,6 @@ public partial class DungeonPage : Control
         return false;
     }
 
-    private void BuildBossHealthBar()
-    {
-
-        _bossBarPanel = new PanelContainer
-        {
-            Name = "BossHealthBarPanel",
-            Position = new Vector2(364f, 6f),
-            Size = new Vector2(396f, 44f),
-            Visible = false,
-            TextureFilter = TextureFilterEnum.Nearest,
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        _bossBarPanel.AddThemeStyleboxOverride("panel", SpdUiAtlas.CreateChromeStyle(
-            SpdChromeType.ToastTrHeavy,
-            pixelScale: 2,
-            modulate: new Color(0.92f, 0.36f, 0.42f, 0.94f),
-            contentMarginX: 10f,
-            contentMarginY: 4f));
-        AddChild(_bossBarPanel);
-
-        var vbox = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        vbox.AddThemeConstantOverride("separation", 3);
-        _bossBarPanel.AddChild(vbox);
-
-        var header = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        vbox.AddChild(header);
-
-        _bossTitleLabel = SpdUiAtlas.CreatePixelLabel("粘咕 · 下水道之王", 13, SpdUiAtlas.TitleGold);
-        _bossTitleLabel.Name = "BossTitleLabel";
-        _bossTitleLabel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _bossTitleLabel.MouseFilter = MouseFilterEnum.Ignore;
-        header.AddChild(_bossTitleLabel);
-
-        _bossHpLabel = SpdUiAtlas.CreatePixelLabel("100/100", 12, Colors.White, HorizontalAlignment.Right);
-        _bossHpLabel.Name = "BossHpLabel";
-        _bossHpLabel.MouseFilter = MouseFilterEnum.Ignore;
-        header.AddChild(_bossHpLabel);
-
-        var barTrack = new ColorRect
-        {
-            CustomMinimumSize = new Vector2(372f, 10f),
-            Color = new Color(0.12f, 0.05f, 0.07f, 0.95f),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        vbox.AddChild(barTrack);
-
-        _bossHpFill = new ColorRect
-        {
-            Name = "BossHpFill",
-            Position = new Vector2(1f, 1f),
-            Size = new Vector2(370f, 8f),
-            Color = new Color(0.86f, 0.14f, 0.22f, 1f),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        barTrack.AddChild(_bossHpFill);
-    }
-
     private void BuildAimBanner()
     {
         _aimBannerPanel = new PanelContainer
@@ -960,23 +899,7 @@ public partial class DungeonPage : Control
 
     private void RefreshBossHudAndMusic(DungeonViewSnapshot snap)
     {
-        if (snap.ActiveBoss is { } boss)
-        {
-            _bossBarPanel.Visible = true;
-            var statusSuffix = boss.IsEnraged ? " · 狂暴!" : (snap.IsFloorLocked ? " · 楼层封锁" : string.Empty);
-            _bossTitleLabel.Text = $"{boss.NameZh}{statusSuffix}";
-            _bossTitleLabel.AddThemeColorOverride("font_color", SpdUiAtlas.TitleGold);
-            _bossHpLabel.Text = $"{boss.Hp}/{boss.MaxHp}";
-            var ratio = Math.Clamp(boss.Hp / (float)Math.Max(1, boss.MaxHp), 0f, 1f);
-            _bossHpFill.Size = new Vector2(370f * ratio, 8f);
-            _bossHpFill.Color = boss.IsEnraged ? new Color(0.95f, 0.16f, 0.34f, 1f) : new Color(0.82f, 0.14f, 0.20f, 1f);
-            _aimBannerPanel.Position = new Vector2((Size.X - 480) / 2, 54f);
-        }
-        else
-        {
-            _bossBarPanel.Visible = false;
-            _aimBannerPanel.Position = new Vector2((Size.X - 480) / 2, 46f);
-        }
+        RefreshBossBar(snap);
 
         var desiredTrack = (snap.IsFloorLocked || (snap.Depth == 5 && snap.ActiveBoss is not null))
             ? "sewers_boss.ogg"

@@ -11,6 +11,8 @@ public sealed partial class SpdDungeonCanvas
     private readonly Dictionary<(string Profile, int Cell), Node2D> _emitters = [];
     private readonly Dictionary<string, PackedScene> _fieldScenes = [];
     private readonly List<Node2D> _bursts = [];
+    private Node2D? _rageSpray;
+    private MobSnapshot? _sprayingGoo;
     private Node2D _fieldLayer = null!;
     private Sprite2D _fog = null!;
     private DungeonFog _fogLayout = null!;
@@ -51,6 +53,8 @@ public sealed partial class SpdDungeonCanvas
         _fieldLayer.Position = _fog.Position = origin;
         _fieldLayer.Scale = Vector2.One * _tileZoom;
         _fog.Scale = _fieldLayer.Scale * (TileBaseSize / 2);
+        if (_rageSpray != null && _sprayingGoo != null)
+            _rageSpray.Position = (MobCenter(_sprayingGoo) - origin) / _tileZoom - new Vector2(8, 14);
     }
 
     private void UpdateEnvironment(DungeonViewSnapshot snap, bool floorChanged)
@@ -77,6 +81,15 @@ public sealed partial class SpdDungeonCanvas
         }
         foreach (var (cell, field) in DungeonField.Visible(snap))
             Keep(field.Profile, cell, field.Scene ?? field.Profile, field.Interval, field.Light);
+        // 狂暴喷溅跟随身体，打断蓄力只清除地面预警。
+        _sprayingGoo = snap.VisibleMobs.FirstOrDefault(m => m.Kind == MobKind.Goo && m.IsEnraged && snap.Visible[m.Cell]);
+        if (_rageSpray != null && (floorChanged || _sprayingGoo == null))
+        {
+            Retire(_rageSpray);
+            _rageSpray = null;
+        }
+        if (_sprayingGoo != null)
+            _rageSpray ??= SpawnField(snap, _sprayingGoo.Cell, "elmo", "goo", .04f, false, centered: true);
         foreach (var mob in snap.VisibleMobs)
             if (mob.Kind == MobKind.Goo && mob.PumpedUp > 0)
                 foreach (int cell in GooTelegraph.Cells(snap, mob.Cell, mob.PumpedUp))
@@ -97,14 +110,14 @@ public sealed partial class SpdDungeonCanvas
     }
 
     private Node2D SpawnField(DungeonViewSnapshot snap, int cell, string scene, string profile,
-        float interval, bool light, int burst = 0)
+        float interval, bool light, int burst = 0, bool centered = false)
     {
         if (!_fieldScenes.TryGetValue(scene, out var packed))
             _fieldScenes[scene] = packed = GD.Load<PackedScene>($"res://resource/effects/scenes/{scene}.tscn");
         var effect = packed.Instantiate<Node2D>();
-        effect.Name = burst > 0 && profile == "elmo" ? $"slam_{cell}" : $"{profile}_{cell}";
+        effect.Name = centered ? "RageSpray" : burst > 0 && profile == "elmo" ? $"slam_{cell}" : $"{profile}_{cell}";
         effect.Position = new Vector2(cell % snap.Size.Width, cell / snap.Size.Width) * TileBaseSize;
-        effect.Call("configure_field", profile, interval, light, cell + 403 * snap.Depth, burst);
+        effect.Call("configure_field", profile, interval, light, cell + 403 * snap.Depth, burst, centered);
         _fieldLayer.AddChild(effect);
         return effect;
     }
