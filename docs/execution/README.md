@@ -2,6 +2,10 @@
 
 ## 当前交接
 
+2026-12-21 · dev@3f91ffb · [P5-06 默认键位与回合语义](../work-packages/phases/p5.md#p5-06) Ready。用户指定 Codex 实现与自测。[P5-05 R1](../acceptance/reports/P5-05.md) 已通过，90e9e54 后仅新增研究。范围为 scripts/ui/spd、scripts/ui/menu/settings_menu、scenes/ui、必要的 scripts/system/dungeon 与 scripts/cqrs/dungeon、tests/godot、tests/managed、tools/verify 相关入口及本包记录。共享页面和测试宿主串行。按[矩阵](../acceptance/matrix.md#补充交互样本) A-01 至 03、B-01 至 02 核对，独立复核待安排。P5 5/10，P5-07 至 10、P6-01 保持 Planned。
+
+### 前次交接 · P5-05 R1
+
 2026-12-21 · dev · [P5-05 R1](../acceptance/reports/P5-05.md) Accepted。用户授权 Codex 单人验收、直接修复与复验，未安排第二位复核者。交付 8a971f8，接手 7b01a97，产品修复 b039306，回归 411db0e，证据核验 b48d147。U、V 与记录已提交，无遗留未提交路径，未推送。
 
 三种尺寸与三种语言的双端样本全部重采。英文继续按钮上沿、介绍折叠恢复和证据语言错配已修复。托管 3,335 项、图形矩阵九组、无头 23 次及图形近战通过。证据在 artifacts/p5/P5-05-R1.zip。部分日志和弹窗仍缺译文，未重录音频或重新导出。P5 已通过 5/5。[P6-01 范围与差异审计](../work-packages/phases/p6.md#p6-01) 保持 Planned，领取前核对路线图、实际基线与审计范围。
