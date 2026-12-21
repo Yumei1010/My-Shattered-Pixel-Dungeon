@@ -702,12 +702,21 @@ func _check_goo_bar(page: Node, hp: int, pump: int, locked: bool) -> bool:
 	if locked:
 		var title := page.find_child("BossTitleLabel", true, false) as Label
 		var health := page.find_child("BossHpLabel", true, false) as Label
-		var status := "蓄力 %d/2" % pump if pump > 0 else ("狂暴" if hp <= 50 else "楼层封锁")
-		if title == null or health == null or not title.text.contains(status) or health.text != "%d/100" % hp:
+		var status := "狂暴" if hp <= 50 else "楼层封锁"
+		if page.get("LiveBossPump") != pump or title == null or health == null or not title.text.contains(status) or title.text.contains("蓄力") or health.text != "%d/100" % hp:
 			_fail("P4-03 turn %d expected %s %d/100, got %s %s (presenting=%s)" % [
 				page.get("LiveTurnCount"), status, hp, title.text if title else "missing",
 				health.text if health else "missing", page.get("IsPresenting")])
 			return false
+		var layer := page.get_node("DungeonCanvas/EnvironmentFields")
+		var warnings := layer.find_children("goo_*", "Node2D", false, false)
+		if (pump == 0 and not warnings.is_empty()) or warnings.size() > (pump * 2 + 1) ** 2:
+			_fail("Goo warning survived interruption or exceeded its radius")
+			return false
+		for effect in warnings:
+			if not effect.playing or effect.preset.profile != &"goo" or effect.preset.additive:
+				_fail("Expected a continuous shrinking black Goo warning")
+				return false
 	return true
 
 

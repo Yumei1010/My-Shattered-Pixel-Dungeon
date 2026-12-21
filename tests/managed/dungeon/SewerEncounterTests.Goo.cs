@@ -6,6 +6,7 @@ using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.simulation;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
+using MyShatteredPixelDungeon.scripts.ui.spd;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
@@ -128,8 +129,38 @@ public sealed partial class SewerEncounterTests
         Assert.Equal(-100, Floor.Battle!.Value.Score(false));
         var hit = Assert.Single(_events, e => e.Kind == (miss ? DungeonFeedbackKind.MobAttackMiss : DungeonFeedbackKind.MobAttackHit));
         Assert.Equal((goo.Cell, Hero.Cell), (hit.SourceCell, hit.TargetCell));
+        Assert.True(hit.IsGooSlam);
         Assert.InRange(hit.Amount, 0, miss ? 0 : hp == 50 ? 36 : 24);
         Assert.InRange(before - Hero.Hp, hit.Amount, hit.Amount + 1);
+    }
+
+    [Fact]
+    public void P507_GooTelegraphUsesBothSightAndTwoWayBallistics()
+    {
+        var size = new GridSize(9, 9);
+        var terrain = Enumerable.Repeat(TerrainType.Empty, size.Length).ToArray();
+        var visible = Enumerable.Repeat(true, size.Length).ToArray();
+        int source = size.PointToCell(4, 4);
+        var snapshot = Dungeon.BuildViewSnapshot();
+        int[] Cells(int phase) => GooTelegraph.Cells(snapshot with
+        {
+            Size = size, Terrain = [.. terrain], Visible = [.. visible]
+        }, source, phase).ToArray();
+
+        Assert.Empty(Cells(0));
+        Assert.Equal(9, Cells(1).Length);
+        Assert.Contains(source, Cells(1));
+        Assert.Equal(25, Cells(2).Length);
+        visible[source - 1] = false;
+        Assert.DoesNotContain(source - 1, Cells(1));
+        terrain[source + 1] = TerrainType.Wall;
+        Assert.DoesNotContain(source + 1, Cells(1));
+        Assert.DoesNotContain(source + 2 + size.Width, Cells(2));
+        terrain[source + 1] = TerrainType.HighGrass;
+        Assert.Contains(source + 1, Cells(1));
+        Assert.DoesNotContain(source + 2, Cells(2));
+        visible[source] = false;
+        Assert.Empty(Cells(2));
     }
 
     [Theory]
@@ -149,6 +180,7 @@ public sealed partial class SewerEncounterTests
         goo.PumpedUp = phase;
         await Act(HeroIntent.Wait());
         Assert.Equal(0, goo.PumpedUp);
+        Assert.DoesNotContain(_events, e => e.IsGooSlam);
         Floor.SetTerrain(origin + 1, TerrainType.Empty);
         goo.Cell = origin;
         Hero.Cell = origin + 3;

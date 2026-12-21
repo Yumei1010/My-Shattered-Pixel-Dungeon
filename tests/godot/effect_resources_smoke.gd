@@ -23,6 +23,16 @@ func _run() -> void:
 		_check(absf(particle.color.r - expected.r) <= 1.001 / 255.0 and absf(particle.color.g - expected.g) <= 1.001 / 255.0 and absf(particle.color.b - expected.b) <= 1.001 / 255.0, "Reference particle color: " + sample.profile)
 
 	# Independent source-derived discontinuities and time units.
+	var goo := Motion.create_particle(&"goo", _midpoint)
+	_check(goo.color == Color.BLACK and goo.velocity.is_equal_approx(Vector2(0, -40)), "Goo launch")
+	Motion.step(goo, 0.075, _midpoint)
+	_check(is_equal_approx(goo.size, 3.0) and is_equal_approx(goo.alpha, 0.5) and is_equal_approx(goo.velocity.y, -36.25), "Goo quarter-life")
+	var release = preload("res://resource/effects/scenes/elmo.tscn").instantiate()
+	release.configure_field(&"elmo", 0.04, true, 403, 10)
+	root.add_child(release)
+	_check(release.seek(0.1) and release.particle_snapshot().size() == 10 and release.preset.additive, "Goo slam burst")
+	_check(release.seek(0.7) and release.completed and release.particle_snapshot().is_empty(), "Goo slam drain")
+	release.queue_free()
 	var blast := Motion.create_particle(&"blast", func(_a, _b): return 0.9)
 	Motion.step(blast, 0.05, _midpoint)
 	_check(absf(blast.alpha - 0.75) < 0.00001, "Blast alpha must use absolute remaining seconds")
