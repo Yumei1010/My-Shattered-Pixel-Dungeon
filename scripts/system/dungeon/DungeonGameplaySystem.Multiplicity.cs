@@ -168,7 +168,7 @@ public sealed partial class DungeonGameplaySystem
                 && step != hero.Cell && FindAliveMobAt(floor, step) == null
                 && TryRedirectStep(floor, hero, image, rng, ref step))
             {
-                image.Cell = step;
+                MoveMobThroughDoor(floor, hero, image, step, feedback);
                 if (!image.Flying)
                     TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, step, rng, feedback);
             }

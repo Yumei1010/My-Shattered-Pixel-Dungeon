@@ -164,7 +164,7 @@ public sealed partial class DungeonGameplaySystem
             && step != hero.Cell && FindAliveMobAt(floor, step) == null
             && TryRedirectStep(floor, hero, ghost, rng, ref step))
         {
-            ghost.Cell = step;
+            MoveMobThroughDoor(floor, hero, ghost, step, feedback);
             return defending ? 1 : .5f;
         }
         if (defending) ghost.TargetCell = ghost.Cell;

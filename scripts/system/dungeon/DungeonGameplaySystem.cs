@@ -890,19 +890,15 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var prevCell = hero.Cell;
         if (targetMob?.IsHeroAlly == true) targetMob.Cell = prevCell;
         hero.Cell = targetCell;
+        LeaveDoor(floor, hero, prevCell);
         if (targetMob is { IsHeroAlly: true, Flying: false })
             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, prevCell, rng, feedback);
         hero.JustMovedThroughDoor = false;
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroMoved, prevCell, targetCell));
 
-        if (terrain == TerrainType.Door)
+        if (terrain is TerrainType.Door or TerrainType.OpenDoor)
         {
-            floor.SetTerrain(targetCell, TerrainType.OpenDoor);
-            hero.JustMovedThroughDoor = true;
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, targetCell, targetCell));
-        }
-        else if (terrain == TerrainType.OpenDoor)
-        {
+            EnterDoor(floor, hero, targetCell, feedback);
             hero.JustMovedThroughDoor = true;
         }
         else if (terrain == TerrainType.HighGrass)
@@ -2421,7 +2417,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         && (TerrainRules.GetBaseFlags(rTerrain) & TerrainFlags.Passable) != 0)
                     {
                         FaceTowards(floor.Size, mob, rnext);
-                        mob.Cell = rnext;
+                        MoveMobThroughDoor(floor, hero, mob, rnext, feedback);
                         if (!mob.Flying)
                             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, rnext, rng, feedback);
                         dungeon.TouchMutation(runId);
@@ -2501,7 +2497,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (home != mob.Cell && _pathfinder.GetStep(floor.Size, mob.Cell, home,
                     BuildMobPassableMask(floor, hero.Cell, mob.Cell, home, true)) is { } step
                     && step != hero.Cell && FindAliveMobAt(floor, step) == null && TryRedirectStep(floor, hero, mob, rng, ref step))
-                    mob.Cell = step;
+                    MoveMobThroughDoor(floor, hero, mob, step, feedback);
                 return 1;
             }
         }
@@ -2689,13 +2685,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         {
             if (!TryRedirectStep(floor, hero, mob, rng, ref step)) return 1f;
             FaceTowards(floor.Size, mob, step);
-            mob.Cell = step;
-            if (floor.Terrain[step] == TerrainType.Door)
-            {
-                floor.SetTerrain(step, TerrainType.OpenDoor);
-                if (floor.Visibility.IsVisible(step))
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, step, step));
-            }
+            MoveMobThroughDoor(floor, hero, mob, step, feedback);
             if (!mob.Flying)
             {
                 TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, step, rng, feedback);
@@ -2884,7 +2874,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         var (landing, distance, collision) = Knockback(floor, hero, origin, toward, mob.IsBoss ? (power + 1) / 2 : power);
         if (distance <= 0) return;
         mob.Cell = landing;
-        if (closeDoor && floor.Terrain[origin] == TerrainType.OpenDoor) floor.SetTerrain(origin, TerrainType.Door);
+        if (closeDoor) LeaveDoor(floor, hero, origin);
         if (collision && collisionDamage)
         {
             int damage = rng.NormalIntRange(distance, distance * 2);
@@ -2898,7 +2888,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             }
             BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Paralysis, 1f + distance / 2f);
         }
-        if (floor.Terrain[landing] == TerrainType.Door) floor.SetTerrain(landing, TerrainType.OpenDoor);
+        EnterDoor(floor, hero, landing, feedback);
         if (!mob.Flying)
         {
             if (floor.Terrain[landing] == TerrainType.Chasm)
