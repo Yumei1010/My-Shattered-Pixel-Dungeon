@@ -4,7 +4,7 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-[P5-06 默认键位与回合语义](phases/p5.md#p5-06) [Submitted](../execution/submissions/P5-06.md) · 2026-12-21 · 产品 ea720b4，交付 3248963。待独立复核。P5 5/10，P5-07 至 10、P6-01 保持 Planned。
+2026-12-21 · dev@572b5ac · [P5-06 默认键位与回合语义](../acceptance/reports/P5-06.md) Accepted（R1，用户授权单人验收）。复验修复退格返回，双端存档、17 组输入、四条旧路线、全量托管 3,337 项通过。P5 已通过 6/10。
 
 [P5-05 桌面组合回归](phases/p5.md#p5-05) [Accepted（R1，单人验收）](../acceptance/reports/P5-05.md) · 2026-12-21 · [交付 8a971f8](../execution/submissions/P5-05.md)，修复 b039306，复验 b48d147。原五包均已通过，后续扩展见 P5-06。
 
