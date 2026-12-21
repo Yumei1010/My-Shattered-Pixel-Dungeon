@@ -14,6 +14,42 @@ func _run() -> void:
 	var resume := _find_button(page, "ResumeButton")
 	if not resume: return
 	match variant:
+		"roll":
+			_send(KEY_D, true)
+			var path := [1037]
+			for frame in 500:
+				await process_frame
+				var cell: int = page.get("LiveHeroCell")
+				if cell == path.back(): continue
+				path.append(cell)
+				if path.size() == 2: _send(KEY_W, true)
+				if path.size() == 5: break
+			_send(KEY_W, false)
+			_send(KEY_D, false)
+			print("Held D then W+D: ", path)
+			if path != [1037, 1038, 1006, 974, 942]:
+				_fail("Second direction ignored during movement")
+				return
+			if not await _check_state(page, 4, 942): return
+		"diagonal":
+			_send(KEY_W, true)
+			await process_frame
+			_send(KEY_D, true)
+			var path := [1037]
+			for frame in 500:
+				await process_frame
+				var cell: int = page.get("LiveHeroCell")
+				if cell == path.back(): continue
+				path.append(cell)
+				if path.size() == 2: _send(KEY_D, true, true)
+				if path.size() == 4: _send(KEY_W, false)
+				if path.size() == 6: break
+			_send(KEY_D, false)
+			print("Held W+D then D: ", path)
+			if path != [1037, 1005, 973, 941, 942, 943]:
+				_fail("Incorrect held diagonal or release")
+				return
+			if not await _check_state(page, 5, 943): return
 		"chord":
 			_send(KEY_W, true)
 			_send(KEY_D, true)

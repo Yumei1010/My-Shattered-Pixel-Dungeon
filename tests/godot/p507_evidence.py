@@ -8,7 +8,7 @@ import re
 ROOT = Path(__file__).resolve().parents[2] / "artifacts/p5/P5-07"
 STEP, WALK, USE = "StepOrAttack", "WalkToCell", "UseArtifact"
 EXPECTED = {
-    "chord": [STEP], "repeat": [STEP] * 3, "off": [STEP], "held": [STEP] * 5,
+    "roll": [STEP] * 4, "diagonal": [STEP] * 5, "chord": [STEP], "repeat": [STEP] * 3, "off": [STEP], "held": [STEP] * 5,
     "blocked": [STEP, STEP], "focus": [], "cancel": [WALK], "pointer": [WALK], "threshold": [WALK] * 2,
     "resume": [WALK] * 7, "mapped": [WALK] * 5, "stale": [WALK] * 5,
     "stack": [], "heap": [], "mimic": [], "ebony": [],
@@ -17,8 +17,8 @@ EXPECTED = {
 }
 
 
-def check_log(case, expected):
-    raw = (ROOT / f"p507_movement--{case}.log").read_text(encoding="utf-8-sig")
+def check_log(case, expected, folder):
+    raw = (folder / f"p507_movement--{case}.log").read_text(encoding="utf-8-sig")
     if f"P507 PASS {case}" not in raw or "ERROR:" in raw:
         raise ValueError(f"{case}: missing success or engine error")
     commands = [line for line in raw.splitlines() if "Completed SubmitHeroIntent:" in line]
@@ -51,9 +51,10 @@ def check_pair():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--paired", action="store_true", help="Also check both interactive saves")
+    parser.add_argument("--logs", type=Path, default=ROOT, help="Directory containing the command logs")
     args = parser.parse_args()
     for variant, sequence in EXPECTED.items():
-        check_log(variant, sequence)
+        check_log(variant, sequence, args.logs)
     if args.paired:
         check_pair()
     print("P507 EVIDENCE PASS")
