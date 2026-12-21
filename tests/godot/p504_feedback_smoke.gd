@@ -2,7 +2,9 @@ extends "res://tests/godot/p502_hud_smoke.gd"
 
 
 func _run() -> void:
-	var folder := ProjectSettings.globalize_path("res://artifacts/p5/P5-03/test")
+	var args := OS.get_cmdline_user_args()
+	var near := "--near" in args
+	var folder := ProjectSettings.globalize_path("res://artifacts/p5/" + ("P5-04/near" if near else "P5-03/test"))
 	var page := await _open_test_slot(folder)
 	if not page or not await _check_state(page, 0, 1037): return
 	var dock := page.get_node("DungeonHud/Dock") as Control
@@ -22,7 +24,9 @@ func _run() -> void:
 		return
 	var consumed: int = page.get("FeedbackItemConsumedCount")
 	var revision: int = page.get("LiveContentRevision")
-	var args := OS.get_cmdline_user_args()
+	if near:
+		await _verify_approach(page)
+		return
 	if "--exit" in args:
 		root.remove_child(page)
 		if page.get("IsPresenting") or page.get("FlyingProjectiles") or page.get("RegisteredEventHandlerCount"):
@@ -86,3 +90,25 @@ func _press_now(code: Key) -> void:
 		event.keycode = code
 		event.pressed = down
 		root.push_input(event)
+
+
+func _verify_approach(page: Node) -> void:
+	var attack := _find_button(page, "AttackButton")
+	var moving := false
+	for frame in 240:
+		if not page.get("IsPresenting"): break
+		if attack.is_visible_in_tree():
+			_fail("Attack target exposed before the enemy finished its step")
+			return
+		if page.get("DisplayedTurn") == 1 and not page.get("FlyingProjectiles"):
+			moving = true
+		await process_frame
+	if not moving or not attack.is_visible_in_tree() or page.get("LiveVisibleMobCount") != 1:
+		_fail("Expected the rat to approach and activate the attack button")
+		return
+	await _click_control(attack)
+	if not await _wait_for_turn_at_least(page, 2, 300) or page.get("LiveTurnCount") != 2:
+		_fail("The restored attack button did not submit exactly one action")
+		return
+	print("P504 APPROACH PASS")
+	quit(0)

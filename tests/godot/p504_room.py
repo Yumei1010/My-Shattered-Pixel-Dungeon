@@ -17,3 +17,9 @@ folder = root / "P5-04/aligned"
 folder.mkdir(parents=True, exist_ok=True)
 (folder / "slot_1.json").write_text(json.dumps(slot), encoding="utf8")
 (folder / "desktop.json").write_text('{"Zoom":2,"Grid":1,"Follow":4,"MusicMuted":true}', encoding="utf8")
+# A surviving rat moves into attack range on the same turn.
+rat["cell"] = 1039
+near = folder.parent / "near"
+near.mkdir(parents=True, exist_ok=True)
+(near / "slot_1.json").write_text(json.dumps(slot), encoding="utf8")
+(near / "desktop.json").write_bytes((folder / "desktop.json").read_bytes())
