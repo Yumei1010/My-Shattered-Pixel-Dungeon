@@ -161,7 +161,7 @@ public partial class DungeonPage
         _attackTag.Visible = target != null;
         if (target != null && (_attackTarget?.Kind != target.Kind || _attackTarget.Variant != target.Variant))
         {
-            _attackTag.GetNode<TextureRect>("Glyph").Texture = MobPortrait(target);
+            _attackTag.GetNode<TextureRect>("Glyph").Texture = MobPortrait(target, _latestSnapshot?.Hero);
         }
         _attackTarget = target;
         if (target != null)
@@ -223,20 +223,6 @@ public partial class DungeonPage
         passable[snap.Hero.Cell] = true;
         return new GridPathfinder().BuildDistanceMap(snap.Size, cell, passable, reach)[snap.Hero.Cell] <= reach;
     }
-
-    private static string ActorArt(MobSnapshot mob) => mob.Variant switch
-    {
-        MobVariant.CrystalMimic => "mimic_crystal",
-        MobVariant.EbonyMimic => "mimic_ebony",
-        not MobVariant.None => ActorStem(mob.Variant),
-        _ => mob.Kind switch
-        {
-            MobKind.Statue => "statue_tier_0",
-            MobKind.GoldenMimic => "mimic_golden",
-            MobKind.NewbornFireElemental => "elemental_newborn_fire",
-            _ => ActorStem(mob.Kind)
-        }
-    };
 
     private static string ActorStem<T>(T kind) where T : struct, Enum =>
         System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(kind.ToString());

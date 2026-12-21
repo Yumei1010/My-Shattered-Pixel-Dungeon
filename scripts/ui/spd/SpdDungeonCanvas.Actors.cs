@@ -1,0 +1,226 @@
+using Godot;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.model.actor;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
+using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.items;
+
+namespace MyShatteredPixelDungeon.scripts.ui.spd;
+
+public sealed partial class SpdDungeonCanvas
+{
+    // 生成的 SpriteFrames 每槽时长均为 1，重复帧保留独立时槽。
+    private sealed class ActorClip(SpriteFrames frames, StringName name)
+    {
+        private readonly float _fps = (float)frames.GetAnimationSpeed(name);
+        private readonly Texture2D[] _slots = Enumerable.Range(0, frames.GetFrameCount(name))
+            .Select(i => frames.GetFrameTexture(name, i)).ToArray();
+
+        public float Duration => _fps > 0 ? _slots.Length / _fps : HeroStepDuration;
+        public Texture2D Last => _slots[^1];
+        public Texture2D Sample(float elapsed) => _slots[(int)(elapsed * _fps) % _slots.Length];
+    }
+
+    private sealed class ActorAction(ActorClip clip, bool facingLeft, MobSnapshot? dead = null)
+    {
+        public readonly ActorClip Clip = clip;
+        public readonly bool FacingLeft = facingLeft;
+        public readonly MobSnapshot? Dead = dead;
+        public float Elapsed;
+    }
+
+    private readonly Dictionary<(ActorArt, string), ActorClip> _actorClips = [];
+    private readonly Dictionary<ActorId, ActorAction> _actorActions = [];
+    private readonly Dictionary<ActorId, Vector2> _mobOffsets = [];
+    private float _mobStep;
+
+    private ActorClip Clip(ActorArt art, string name)
+    {
+        if (_actorClips.TryGetValue((art, name), out var clip)) return clip;
+        var frames = art.Load();
+        return _actorClips[(art, name)] = new ActorClip(frames, frames.HasAnimation(name) ? name : "idle");
+    }
+
+    private static ActorArt HeroArt(HeroSnapshot hero)
+    {
+        foreach (var buff in hero.Buffs.AsSpan())
+            if (buff.Kind == BuffKind.HeroDisguise) return ActorArt.Hero(hero, buff.DisguiseClassId);
+        return ActorArt.Hero(hero, null);
+    }
+
+    internal bool HasMobMovement => _mobOffsets.Count > 0;
+
+    internal float StartActorFeedback(DungeonFeedbackEvent feedback, DungeonViewSnapshot before, DungeonViewSnapshot after)
+    {
+        if (before.RunId != after.RunId || before.FloorId != after.FloorId) return 0;
+        var hero = before.Hero;
+        var source = feedback.SourceCell;
+        var target = feedback.TargetCell;
+        int dx = target % before.Size.Width - source % before.Size.Width;
+        bool Facing(bool wasLeft) => dx == 0 ? wasLeft : dx < 0;
+
+        float Play(ActorId actorId, ActorClip clip, bool facingLeft, MobSnapshot? dead = null)
+        {
+            _actorActions[actorId] = new(clip, facingLeft, dead);
+            return clip.Duration;
+        }
+
+        switch (feedback.Kind)
+        {
+            case DungeonFeedbackKind.ProjectileThrown:
+            case DungeonFeedbackKind.WandZapped:
+            case DungeonFeedbackKind.HeroAttackHit:
+            case DungeonFeedbackKind.HeroSurpriseHit:
+            case DungeonFeedbackKind.HeroAttackMiss:
+                if (source != hero.Cell) break;
+                string gesture = feedback.Kind is DungeonFeedbackKind.ProjectileThrown or DungeonFeedbackKind.WandZapped
+                    ? "zap" : "attack";
+                return Play(hero.ActorId, Clip(HeroArt(hero), gesture), Facing(hero.FacingLeft));
+
+            case DungeonFeedbackKind.HeroDied when !after.Hero.IsAlive:
+                return Play(hero.ActorId, Clip(HeroArt(after.Hero), "die"), after.Hero.FacingLeft);
+
+            case DungeonFeedbackKind.MobAttackHit:
+            case DungeonFeedbackKind.MobAttackMiss:
+                var mob = before.VisibleMobs.FirstOrDefault(m => m.Cell == source)
+                    ?? after.VisibleMobs.FirstOrDefault(m => m.Cell == source);
+                if (mob is null) break;
+                var strike = mob.Kind switch
+                {
+                    MobKind.Goo when mob.PumpedUp > 0 => "pump_attack",
+                    MobKind.Sentry => "zap",
+                    MobKind.GnollTrickster => "cast",
+                    _ => "attack"
+                };
+                return Play(mob.ActorId, Clip(ActorArt.Mob(mob, hero), strike), Facing(mob.FacingLeft));
+
+            case DungeonFeedbackKind.MobDied:
+                // 只为明确阵亡且前一帧可见的目标保留短暂影像。离开视野不等于死亡。
+                var victim = before.VisibleMobs.FirstOrDefault(m => m.Cell == target);
+                if (victim is null || after.VisibleMobs.Any(m => m.ActorId == victim.ActorId)) break;
+                return Play(victim.ActorId, Clip(ActorArt.Mob(victim, hero), "die"), victim.FacingLeft, victim);
+        }
+        return 0;
+    }
+
+    internal void StartMobMovement(DungeonViewSnapshot before, DungeonViewSnapshot after)
+    {
+        _mobOffsets.Clear();
+        _mobStep = 0;
+        if (before.RunId != after.RunId || before.FloorId != after.FloorId) return;
+        foreach (var mob in after.VisibleMobs)
+        {
+            var old = before.VisibleMobs.FirstOrDefault(m => m.ActorId == mob.ActorId);
+            if (old is null || after.Size.ChebyshevDistance(old.Cell, mob.Cell) != 1) continue;
+            _mobOffsets[mob.ActorId] = CellToCenter(after.Size, old.Cell) - CellToCenter(after.Size, mob.Cell);
+        }
+    }
+
+    internal void AdvanceActors(float dt)
+    {
+        if (_mobOffsets.Count > 0)
+        {
+            _mobStep += dt;
+            if (_mobStep >= HeroStepDuration) _mobOffsets.Clear();
+        }
+        foreach (var (id, action) in _actorActions)
+        {
+            action.Elapsed += dt;
+            if (action.Elapsed >= action.Clip.Duration) _actorActions.Remove(id);
+        }
+    }
+
+    internal void ClearActorFeedback()
+    {
+        _actorActions.Clear();
+        _mobOffsets.Clear();
+        _mobStep = 0;
+    }
+
+    private Vector2 MobCenter(MobSnapshot mob)
+    {
+        var center = CellCenter(mob.Cell);
+        if (_mobOffsets.TryGetValue(mob.ActorId, out var offset))
+            center += offset * ((1f - _mobStep / HeroStepDuration) * _tileZoom);
+        return center.Round();
+    }
+
+    private void DrawHeroSprite(HeroSnapshot hero, Vector2 center)
+    {
+        var art = HeroArt(hero);
+        bool invisible = false, flying = false;
+        foreach (var buff in hero.Buffs.AsSpan())
+        {
+            invisible |= buff.Kind == BuffKind.Invisibility;
+            flying |= buff.Kind == BuffKind.Levitation;
+        }
+        static bool Stealth(ItemSnapshot? item) => item is { DefinitionId: ItemDefinitionId.CloakOfShadows, Artifact.Active: true };
+        invisible |= Stealth(hero.EquippedArtifact1) || Stealth(hero.EquippedArtifact2);
+        var tint = !hero.IsAlive ? new Color(0.6f, 0.45f, 0.45f, 0.85f)
+            : invisible ? new Color(0.85f, 0.92f, 1f, 0.5f) : Colors.White;
+        var action = _actorActions.GetValueOrDefault(hero.ActorId);
+        var frame = action != null ? action.Clip.Sample(action.Elapsed)
+            : !hero.IsAlive ? Clip(art, "die").Last
+            : flying ? Clip(art, "fly").Sample(_animClock)
+            : _heroMoveT < 1f ? Clip(art, "run").Sample(_heroMoveT * HeroStepDuration)
+            : Clip(art, "idle").Sample(_animClock);
+        DrawActor(frame, ActorRect(center, HeroWidth, HeroHeight), tint, action?.FacingLeft ?? hero.FacingLeft);
+    }
+
+    private Texture2D MobTexture(MobSnapshot mob)
+    {
+        if (_actorActions.TryGetValue(mob.ActorId, out var action))
+            return action.Clip.Sample(action.Elapsed);
+        var art = ActorArt.Mob(mob, _snapshot?.Hero);
+        if (_mobOffsets.ContainsKey(mob.ActorId)) return Clip(art, "run").Sample(_mobStep);
+        if (mob.IsHiddenMimic) return Clip(art, mob.Stealthy ? "advanced_hiding" : "hiding").Sample(_animClock);
+        if (mob.Kind == MobKind.Goo && mob.PumpedUp > 0) return Clip(art, "pump").Sample(_animClock);
+        return Clip(art, "idle").Sample(mob.IsSleeping ? 0 : _animClock);
+    }
+
+    private Rect2 MobRect(MobSnapshot mob, Vector2 center, Texture2D frame)
+    {
+        var size = frame.GetSize();
+        var adjustment = mob.Kind switch
+        {
+            MobKind.Mimic or MobKind.GoldenMimic => 1f,
+            MobKind.Piranha => 6f - TileBaseSize * 0.2f,
+            MobKind.Lotus => 6f,
+            MobKind.Ward when mob.WardTier <= 3 => size.Y / 2f - FeetOffset,
+            _ => 0f
+        };
+        return ActorRect(center + Vector2.Down * (adjustment * _tileZoom), (int)size.X, (int)size.Y);
+    }
+
+    private void DrawDyingMobs(DungeonViewSnapshot snap, int tilePx)
+    {
+        foreach (var action in _actorActions.Values)
+        {
+            if (action.Dead is not { } mob || !snap.Size.ContainsCell(mob.Cell) || !snap.Visible[mob.Cell]) continue;
+            var center = CellCenter(mob.Cell);
+            DrawActorShadow(center, tilePx);
+            DrawMobSprite(mob, center);
+        }
+    }
+
+    private void DrawMobSprite(MobSnapshot mob, Vector2 center)
+    {
+        if (mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic) return;
+        var frame = MobTexture(mob);
+        var tint = mob.Kind == MobKind.Goo && mob.IsEnraged ? new Color(1f, 0.74f, 0.78f) : Colors.White;
+        bool facingLeft = _actorActions.GetValueOrDefault(mob.ActorId)?.FacingLeft ?? mob.FacingLeft;
+        DrawActor(frame, MobRect(mob, center, frame), tint, facingLeft);
+    }
+
+    private void DrawActor(Texture2D frame, Rect2 rect, Color tint, bool facingLeft)
+    {
+        if (facingLeft)
+        {
+            DrawSetTransform(rect.GetCenter(), 0f, new Vector2(-1f, 1f));
+            DrawTextureRect(frame, new Rect2(-rect.Size / 2, rect.Size), false, tint);
+            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+        }
+        else
+            DrawTextureRect(frame, rect, false, tint);
+    }
+}

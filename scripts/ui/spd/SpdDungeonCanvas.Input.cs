@@ -27,8 +27,7 @@ public sealed partial class SpdDungeonCanvas
     public event Action? AimCancelled;
     public Func<bool>? CanInteract { get; set; }
 
-    private Vector2 HeroVisualCenter =>
-        _heroVisualPos + (_heroLungeT < 1f ? _heroLungeOffset * MathF.Sin(_heroLungeT * MathF.PI) : Vector2.Zero);
+    private Vector2 HeroVisualCenter => _heroVisualPos;
 
     // 先将镜头原点对齐像素。绘制、悬停和松开选格共用这一次取整。
     private Vector2 MapOrigin => (Size * 0.5f - _cameraWorld * _tileZoom).Round();
@@ -66,11 +65,8 @@ public sealed partial class SpdDungeonCanvas
         foreach (var mob in snap.VisibleMobs)
         {
             if (mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic) continue;
-            var center = CellCenter(mob.Cell);
-            if (!Near(center)) continue;
-            var (_, w, h) = MobFrame(mob);
-            if (mob.Kind == MobKind.Ward) (_, w, h) = WardFrame(mob.WardTier);
-            if (MobRect(mob, center, w, h).HasPoint(position)) return mob.Cell;
+            var center = MobCenter(mob);
+            if (Near(center) && MobRect(mob, center, MobTexture(mob)).HasPoint(position)) return mob.Cell;
         }
 
         var cell = snap.Size.PointToCell(x, y);

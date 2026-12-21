@@ -1,6 +1,5 @@
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
-using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
@@ -32,25 +31,6 @@ public sealed partial class SpdDungeonCanvas : Control
     private Texture2D _sewerTiles = null!;
     private Texture2D _terrainFeatures = null!;
     private Texture2D _waterTexture = null!;
-    private Texture2D _ratSheet = null!;
-    private Texture2D _snakeSheet = null!;
-    private Texture2D _gnollSheet = null!;
-    private Texture2D _crabSheet = null!;
-    private Texture2D _swarmSheet = null!;
-    private Texture2D _gooSheet = null!;
-    private Texture2D _piranhaSheet = null!;
-    private Texture2D _mimicSheet = null!;
-    private Texture2D _wraithSheet = null!;
-    private Texture2D _elementalSheet = null!;
-    private Texture2D _ghostSheet = null!;
-    private Texture2D _statueSheet = null!;
-    private Texture2D _wardSheet = null!;
-    private Texture2D _lotusSheet = null!;
-    private Texture2D _guardianSheet = null!;
-    private Texture2D _beeSheet = null!;
-    private Texture2D _sheepSheet = null!;
-    private Texture2D _ratKingSheet = null!;
-    private readonly Dictionary<string, Texture2D> _heroSheets = [];
 
     private DungeonViewSnapshot? _snapshot;
     // 英雄视觉平滑插值与攻击突刺
@@ -137,24 +117,6 @@ public sealed partial class SpdDungeonCanvas : Control
         _sewerTiles = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "tiles_sewers.png");
         _terrainFeatures = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "terrain_features.png");
         _waterTexture = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "water0.png");
-        _ratSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "rat.png");
-        _snakeSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "snake.png");
-        _gnollSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "gnoll.png");
-        _crabSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "crab.png");
-        _swarmSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "swarm.png");
-        _gooSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "goo.png");
-        _piranhaSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "piranha.png");
-        _mimicSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "mimic.png");
-        _wraithSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "wraith.png");
-        _elementalSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "elemental.png");
-        _ghostSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "ghost.png");
-        _statueSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "statue.png");
-        _wardSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "wards.png");
-        _guardianSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "guardian.png");
-        _lotusSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "lotus.png");
-        _beeSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "bee.png");
-        _sheepSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "sheep.png");
-        _ratKingSheet = GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "ratking.png");
     }
 
     public void ApplySnapshot(DungeonViewSnapshot snapshot, bool snapCamera = false)
@@ -576,17 +538,18 @@ public sealed partial class SpdDungeonCanvas : Control
         }
 
         // 4. 可见怪物
-        var idleTick = ((int)(_animClock * 2.2f)) % 2;
+        DrawDyingMobs(snap, tilePx);
         foreach (var mob in snap.VisibleMobs)
         {
+            if (mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic) continue;
             var mx = mob.Cell % mapW;
             var my = mob.Cell / mapW;
             if (mx < minX || mx > maxX || my < minY || my > maxY)
                 continue;
 
-            var center = new Vector2(origin.X + (mx + 0.5f) * tilePx, origin.Y + (my + 0.5f) * tilePx);
+            var center = MobCenter(mob);
             DrawActorShadow(center, tilePx);
-            DrawMobSprite(mob, center, idleTick);
+            DrawMobSprite(mob, center);
             if (_isAiming && mob.Cell == AimTargetCell)
                 DrawTextureRect(SpdUiAtlas.AimTarget, new Rect2(center - Vector2.One * tilePx / 2, Vector2.One * tilePx), false);
 
@@ -626,7 +589,7 @@ public sealed partial class SpdDungeonCanvas : Control
             }
         }
 
-        // 5. 英雄（支持平滑滑步 + 近战攻击突刺 + 左右朝向翻转）
+        // 5. 英雄
         var heroScreen = origin + HeroVisualCenter * _tileZoom;
         DrawActorShadow(heroScreen, tilePx);
         DrawHeroSprite(snap.Hero, heroScreen);
@@ -728,35 +691,6 @@ public sealed partial class SpdDungeonCanvas : Control
         DrawRect(shadowRect, new Color(0f, 0f, 0f, 0.36f));
     }
 
-    private void DrawHeroSprite(HeroSnapshot hero, Vector2 center)
-    {
-        var disguise = hero.Buffs.IsDefaultOrEmpty ? null : hero.Buffs.FirstOrDefault(b => b.Kind == BuffKind.HeroDisguise);
-        var sheet = GetHeroSheet(disguise?.DisguiseClassId ?? hero.HeroClassId);
-        ReadOnlySpan<int> idle = [0, 0, 0, 1, 0, 0, 1, 1];
-        var frameCol = hero.IsAlive ? idle[(int)_animClock % idle.Length] : 11;
-        var rowY = Math.Clamp(hero.ArmorTier, 0, 6) * HeroHeight;
-        var src = new Rect2(frameCol * HeroWidth, rowY, HeroWidth, HeroHeight);
-        var tint = hero.IsAlive ? Colors.White : new Color(0.6f, 0.45f, 0.45f, 0.85f);
-        static bool Stealth(ItemSnapshot? item) => item is { DefinitionId: ItemDefinitionId.CloakOfShadows, Artifact.Active: true };
-        if (hero.IsAlive && (hero.Buffs.Any(b => b.Kind == BuffKind.Invisibility)
-            || Stealth(hero.EquippedArtifact1) || Stealth(hero.EquippedArtifact2)))
-            tint = new Color(0.85f, 0.92f, 1.0f, 0.50f);
-
-        DrawActor(sheet, ActorRect(center, HeroWidth, HeroHeight), src, tint, hero.FacingLeft);
-    }
-
-    private void DrawActor(Texture2D sheet, Rect2 rect, Rect2 src, Color tint, bool facingLeft)
-    {
-        if (facingLeft)
-        {
-            DrawSetTransform(rect.GetCenter(), 0f, new Vector2(-1f, 1f));
-            DrawTextureRectRegion(sheet, new Rect2(-rect.Size / 2, rect.Size), src, tint);
-            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
-        }
-        else
-            DrawTextureRectRegion(sheet, rect, src, tint);
-    }
-
     private void DrawGooPumpTelegraph(
         DungeonViewSnapshot snap,
         ReadOnlySpan<TerrainType> terrainSpan,
@@ -798,160 +732,6 @@ public sealed partial class SpdDungeonCanvas : Control
                 DrawRect(rect, border, filled: false, width: 2f);
             }
         }
-    }
-
-    private (Texture2D Sheet, int Width, int Height) MobFrame(MobSnapshot mob) =>
-        mob.Kind switch
-        {
-            MobKind.Snake => (_snakeSheet, 12, 11),
-            MobKind.Gnoll => (_gnollSheet, 12, 15),
-            MobKind.Crab => (_crabSheet, 16, 16),
-            MobKind.Swarm => (_swarmSheet, 16, 16),
-            MobKind.Goo => (_gooSheet, 20, 14),
-            MobKind.Piranha => (_piranhaSheet, 12, 16),
-            MobKind.Mimic or MobKind.GoldenMimic => (_mimicSheet, 16, 16),
-            MobKind.NewbornFireElemental => (_elementalSheet, 12, 14),
-            MobKind.Wraith => (_wraithSheet, 14, 15),
-            MobKind.GhostHero => (_ghostSheet, 14, 15),
-            MobKind.Statue => (_statueSheet, 12, 15),
-            MobKind.EarthGuardian => (_guardianSheet, 12, 15),
-            MobKind.Lotus => (_lotusSheet, 19, 16),
-            MobKind.Ward => (_wardSheet, 9, 10),
-            MobKind.Bee => (_beeSheet, 16, 16),
-            MobKind.Sheep => (_sheepSheet, 16, 15),
-            MobKind.RatKing => (_ratKingSheet, 16, 17),
-            _ => (_ratSheet, 16, 15)
-        };
-
-    private void DrawMobSprite(MobSnapshot mob, Vector2 center, int idleTick)
-    {
-        if (mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic) return;
-        var (sheet, fw, fh) = MobFrame(mob);
-        int frameIdx;
-        if (mob.Kind is MobKind.Lotus or MobKind.Ward) frameIdx = 0;
-        else if (mob.Kind == MobKind.NewbornFireElemental) frameIdx = (int)(_animClock * 5f) % 3;
-        else if (mob.Kind == MobKind.GhostHero) frameIdx = (int)(_animClock * 5f) % 2;
-        else if (mob.Kind == MobKind.EarthGuardian) frameIdx = (int)(_animClock * 2) % 7 >= 5 ? 1 : 0;
-        else if (mob.Kind == MobKind.Bee)
-        {
-            ReadOnlySpan<int> idle = [0, 1, 1, 0, 2, 2];
-            frameIdx = idle[((int)(_animClock * 12f) + mob.ActorId.Value) % idle.Length];
-        }
-        else if (mob.Kind == MobKind.Sheep)
-        {
-            // sheep.tres 的 idle，共 16 帧。按实例错开相位，不消耗业务随机数。
-            int phase = ((int)(_animClock * 8f) + mob.ActorId.Value * 7) & 15;
-            frameIdx = phase is >= 12 and <= 14 ? phase - 11 : 0;
-        }
-        else if (mob.Kind is MobKind.Mimic or MobKind.GoldenMimic)
-        {
-            if (mob.IsHiddenMimic)
-            {
-                ReadOnlySpan<int> mimicHide = [1, 1, 1, 1, 1, 2];
-                frameIdx = mob.Stealthy ? 0 : mimicHide[((int)(_animClock * 1.2f)) % mimicHide.Length];
-            }
-            else
-            {
-                ReadOnlySpan<int> mimicIdle = [3, 3, 3, 4, 4];
-                frameIdx = mimicIdle[((int)(_animClock * 5f)) % mimicIdle.Length];
-            }
-        }
-        else if (mob.Kind == MobKind.Piranha)
-        {
-            ReadOnlySpan<int> piranhaIdle = [0, 1, 2, 1];
-            frameIdx = mob.IsSleeping ? 0 : piranhaIdle[((int)(_animClock * 6f)) % piranhaIdle.Length];
-        }
-        else if (mob.Kind == MobKind.Statue)
-        {
-            ReadOnlySpan<int> statueIdle = [0, 0, 0, 0, 0, 1, 1];
-            frameIdx = mob.IsPassiveNpc ? 0 : statueIdle[((int)(_animClock * 2f)) % statueIdle.Length];
-        }
-        else if (mob.Kind == MobKind.RatKing)
-        {
-            ReadOnlySpan<int> ratKingIdle = [0, 0, 0, 1];
-            frameIdx = mob.IsSleeping ? 0 : ratKingIdle[((int)(_animClock * 2f)) % ratKingIdle.Length];
-        }
-        else if (mob.IsSleeping)
-        {
-            frameIdx = 0;
-        }
-        else if (mob.Kind == MobKind.Rat)
-        {
-            frameIdx = (int)(_animClock * 2) % 4 == 3 ? 1 : 0;
-        }
-        else if (mob.Kind == MobKind.Crab)
-        {
-            ReadOnlySpan<int> crabIdle = [0, 1, 0, 2];
-            frameIdx = crabIdle[((int)(_animClock * 5f)) % crabIdle.Length];
-        }
-        else if (mob.Kind == MobKind.Swarm)
-        {
-            frameIdx = ((int)(_animClock * 12f)) % 6;
-        }
-        else if (mob.Kind == MobKind.Goo)
-        {
-            if (mob.PumpedUp > 0)
-            {
-                ReadOnlySpan<int> pumpFrames = [4, 3, 2, 1, 0];
-                frameIdx = pumpFrames[((int)(_animClock * 14f)) % pumpFrames.Length];
-            }
-            else
-            {
-                ReadOnlySpan<int> gooIdle = [2, 1, 0, 0, 1];
-                frameIdx = gooIdle[((int)(_animClock * 6f)) % gooIdle.Length];
-            }
-        }
-        else
-        {
-            frameIdx = idleTick;
-        }
-
-        var x = frameIdx * fw;
-        if (mob.Kind == MobKind.Ward)
-            (x, fw, fh) = WardFrame(mob.WardTier);
-        int row = mob.Variant switch
-        {
-            MobVariant.CrystalMimic => 2, MobVariant.EbonyMimic => 3,
-            MobVariant.Albino or MobVariant.GnollExile or MobVariant.HermitCrab or MobVariant.PhantomPiranha => 1,
-            _ => mob.Kind is MobKind.GoldenMimic or MobKind.NewbornFireElemental ? 1 : 0
-        };
-        var src = new Rect2(x, row * fh, fw, fh);
-        var tint = mob.Kind == MobKind.Goo && mob.IsEnraged
-            ? new Color(1.0f, 0.74f, 0.78f, 1f)
-            : Colors.White;
-
-        DrawActor(sheet, MobRect(mob, center, fw, fh), src, tint, mob.FacingLeft);
-    }
-
-    private static (int X, int Width, int Height) WardFrame(int tier) => tier switch
-    {
-        2 => (10, 11, 12), 3 => (22, 15, 16), 4 => (38, 6, 13),
-        5 => (45, 6, 15), 6 => (52, 8, 15), _ => (0, 9, 10)
-    };
-
-    private Rect2 MobRect(MobSnapshot mob, Vector2 center, int width, int height)
-    {
-        if (mob.Kind == MobKind.Rat) return ActorRect(center, width, height);
-        var scale = mob.Kind == MobKind.Goo && mob.PumpedUp > 0
-            ? 1.0f + 0.08f * mob.PumpedUp + 0.05f * MathF.Sin(_animClock * 16f)
-            : 1.0f;
-        var size = new Vector2(width, height) * (_tileZoom * scale);
-        var hoverY = mob.Kind == MobKind.Swarm
-            ? -_tileZoom * 2.2f + MathF.Sin(_animClock * 7f + mob.ActorId.Value) * 2.5f
-            : -_tileZoom;
-        return new Rect2(center + Vector2.Down * hoverY - size * 0.5f, size);
-    }
-
-    private Texture2D GetHeroSheet(string heroClassId)
-    {
-        var key = string.IsNullOrWhiteSpace(heroClassId) ? "warrior" : heroClassId.ToLowerInvariant();
-        if (_heroSheets.TryGetValue(key, out var cached))
-            return cached;
-
-        var tex = GD.Load<Texture2D>($"{SpdUiAtlas.SpritesRoot}{key}.png")
-                  ?? GD.Load<Texture2D>(SpdUiAtlas.SpritesRoot + "warrior.png");
-        _heroSheets[key] = tex;
-        return tex;
     }
 
     private static (Rect2 Src, int W, int H) GetGroundItemRect(GroundItemSnapshot item)

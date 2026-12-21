@@ -154,7 +154,7 @@ public partial class DungeonPage
             if (mob.IsHiddenMimic)
                 yield return DescribeHeap(GroundHeapKind.Chest, "");
             else
-                yield return DescribeMob(mob);
+                yield return DescribeMob(mob, snap.Hero);
             hasObject = true;
         }
 
@@ -200,7 +200,7 @@ public partial class DungeonPage
     private static string Local(string key, string fallback) =>
         MenuWidgets.Table(key.Split('.')[0]).TryGetValue(key, out var text) && !text.Contains('%') ? text : fallback;
 
-    private static CellSubject DescribeMob(MobSnapshot mob)
+    private static CellSubject DescribeMob(MobSnapshot mob, HeroSnapshot hero)
     {
         var key = mob.Kind switch
         {
@@ -210,24 +210,12 @@ public partial class DungeonPage
             _ => $"actors.mobs.{mob.Kind.ToString().ToLowerInvariant()}"
         };
         if (mob.Variant != MobVariant.None) key = $"actors.mobs.{mob.Variant.ToString().ToLowerInvariant()}";
-        return new(Local(key + ".name", mob.NameZh), MobPortrait(mob), IsContextEnemy(mob) ? "attack" : "interact",
+        return new(Local(key + ".name", mob.NameZh), MobPortrait(mob, hero), IsContextEnemy(mob) ? "attack" : "interact",
             Local(key + ".desc", MenuWidgets.T("windows.wndinfocell.nothing")), mob);
     }
 
-    private static Texture2D MobPortrait(MobSnapshot mob)
-    {
-        var stem = mob.Kind switch
-        {
-            MobKind.SadGhost or MobKind.GhostHero => "ghost",
-            MobKind.RatKing => "rat_king_normal",
-            MobKind.Sentry => "sentry_red",
-            MobKind.Ward => $"ward_tier_{Math.Clamp(mob.WardTier, 1, 6)}",
-            _ => ActorArt(mob)
-        };
-        string path = $"res://resource/animation/actors/{stem}.tres";
-        var frames = ResourceLoader.Exists(path) ? GD.Load<SpriteFrames>(path) : null;
-        return frames != null && frames.HasAnimation("idle") ? frames.GetFrameTexture("idle", 0) : SpdUiAtlas.GetIcon(SpdIconType.Info);
-    }
+    private static Texture2D MobPortrait(MobSnapshot mob, HeroSnapshot? hero) =>
+        ActorArt.Mob(mob, hero).Load().GetFrameTexture("idle", 0);
 
     private static CellSubject DescribeHeap(GroundHeapKind kind, string hint)
     {
