@@ -56,6 +56,50 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
         return rat;
     }
 
+    [Theory]
+    [InlineData(HeroIntentKind.WalkToCell)]
+    [InlineData(HeroIntentKind.MoveToCell)]
+    [InlineData(HeroIntentKind.StepOrAttack)]
+    public async Task P502_GroundLootIsIndependentOfPointerMovement(HeroIntentKind kind)
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var floor = dungeon.CurrentFloor;
+        var hero = dungeon.Hero!;
+        int cell = hero.Cell + 1;
+        floor.SetTerrain(cell, TerrainType.Empty);
+        var food = ItemInstance.Create(dungeon.AllocateItemId(id), ItemDefinitionId.Ration, 1, 0, true, false);
+        floor.Items.Add(GroundItemState.FromItemInstance(food, cell));
+        int CountFood() => dungeon.BuildViewSnapshot().Hero.Backpack
+            .Where(i => i.DefinitionId == ItemDefinitionId.Ration).Sum(i => i.Quantity);
+        int before = CountFood();
+        Task Submit(HeroIntent action) => ctx.SendCommandAsync(
+            new SubmitHeroIntentCommand(RunRequestContext.Create(id, RequestId.NewId()), action));
+
+        await Submit(kind switch
+        {
+            HeroIntentKind.StepOrAttack => HeroIntent.Step(1, 0),
+            HeroIntentKind.MoveToCell => HeroIntent.MoveTo(cell),
+            _ => HeroIntent.WalkTo(cell)
+        });
+        Assert.Equal(cell, hero.Cell);
+        Assert.Equal(1, dungeon.TurnCount);
+        if (kind == HeroIntentKind.WalkToCell)
+        {
+            Assert.Equal(before, CountFood());
+            Assert.Contains(floor.Items, item => item.ItemId == food.ItemId);
+            await Submit(HeroIntent.WalkTo(cell));
+            Assert.Equal(1, dungeon.TurnCount);
+            await Submit(HeroIntent.Rest());
+            Assert.Equal(before, CountFood());
+            await Submit(HeroIntent.Wait());
+            Assert.Equal(3, dungeon.TurnCount);
+        }
+        Assert.Equal(before + 1, CountFood());
+        Assert.DoesNotContain(floor.Items, item => item.ItemId == food.ItemId);
+    }
+
     [Fact]
     public async Task OccupantPrecedesChestAndLockedDoor_EnclosedMoveCostsNothing()
     {

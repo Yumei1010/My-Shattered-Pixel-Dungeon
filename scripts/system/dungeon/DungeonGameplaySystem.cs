@@ -604,9 +604,11 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng, targetCell, feedback);
             }
 
+            case HeroIntentKind.WalkToCell:
             case HeroIntentKind.MoveToCell:
             {
-                if (!floor.Size.ContainsCell(intent.TargetCell))
+                bool walking = intent.Kind == HeroIntentKind.WalkToCell;
+                if (!floor.Size.ContainsCell(intent.TargetCell) || walking && intent.TargetCell == hero.Cell)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
 
                 // 种在脚下后可主动踩踏。拾取优先，等待不会压格。
@@ -632,12 +634,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     && ChebyshevDistance(floor.Size, hero.Cell, intent.TargetCell) <= hero.WeaponReach)
                 {
                     if (hero.WeaponReach == 1 || CanReach(floor, hero.Cell, intent.TargetCell, hero.WeaponReach))
-                        return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng, intent.TargetCell, feedback);
+                        return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng, intent.TargetCell, feedback, walking: walking);
                 }
 
                 // 若点击相邻格，直接走一步或攻击。
                 if (IsAdjacent(floor.Size, hero.Cell, intent.TargetCell))
-                    return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng, intent.TargetCell, feedback);
+                    return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng, intent.TargetCell, feedback, walking: walking);
 
                 // 远程点击：用 GridPathfinder 沿已探索或当前可达格子走出 1 步。
                 var passable = BuildHeroPassableMask(floor, intent.TargetCell, BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation));
@@ -645,7 +647,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (nextCell is not { } stepCell)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
 
-                return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng, stepCell, feedback);
+                return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng, stepCell, feedback, walking: walking);
             }
 
             default:
@@ -693,7 +695,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         SimulationModel simulation,
         IRandomStream rng,
         int targetCell,
-        List<DungeonFeedbackEvent> feedback, bool pickaxeStrike = false)
+        List<DungeonFeedbackEvent> feedback, bool pickaxeStrike = false, bool walking = false)
     {
         var fromPt = floor.Size.CellToPoint(hero.Cell);
         var toPt = floor.Size.CellToPoint(targetCell);
@@ -912,7 +914,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
         bool interrupted = ChestInterference(hero, floor, targetCell, rng);
         if (!interrupted) TryOpenHeapAtCell(runId, dungeon, floor, hero, actors, simulation, targetCell, rng, feedback);
-        TryPickupAtCell(runId, dungeon, floor, hero, targetCell, feedback);
+        if (!walking)
+            TryPickupAtCell(runId, dungeon, floor, hero, targetCell, feedback);
         if (!BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))
         {
             PressGround(runId, dungeon, floor, hero, actors, simulation, targetCell, rng, feedback);

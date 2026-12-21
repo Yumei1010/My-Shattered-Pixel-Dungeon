@@ -27,7 +27,7 @@ public enum HeroIntentKind
     Attack = 18,
     TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
     WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect, ImbueStaff, DismissWard, UseArtifact, UnequipArtifact,
-    WearMask, EndWithAmulet, KeepAmulet, BeginAscent, GiveWandmaker, Mine, GiveSmith, OpenTokenDoor, EscapeVault, PickaxeStrike, ClaimMirror, Brew, EnergizeItem, ChooseTrinket, CancelAlchemy, ClaimGhostReward
+    WearMask, EndWithAmulet, KeepAmulet, BeginAscent, GiveWandmaker, Mine, GiveSmith, OpenTokenDoor, EscapeVault, PickaxeStrike, ClaimMirror, Brew, EnergizeItem, ChooseTrinket, CancelAlchemy, ClaimGhostReward, WalkToCell
 }
 
 public enum QuickItemKind
@@ -97,6 +97,8 @@ public sealed record HeroIntent(
     public static HeroIntent Affix(int source, int armorId, int choice = -1) =>
         new(HeroIntentKind.AffixSeal, ItemId: source, TargetItemId: armorId, GlyphChoice: choice);
     public static HeroIntent Step(int dx, int dy) => new(HeroIntentKind.StepOrAttack, DeltaX: dx, DeltaY: dy);
+    // 指针路径每次只走一步，普通地面物品由到达后的独立操作拾取。
+    public static HeroIntent WalkTo(int cell) => new(HeroIntentKind.WalkToCell, TargetCell: cell);
     public static HeroIntent MoveTo(int cell) => new(HeroIntentKind.MoveToCell, TargetCell: cell);
     public static HeroIntent DismissWard(ActorId actor, int cell) =>
         new(HeroIntentKind.DismissWard, TargetCell: cell, TargetActor: actor);

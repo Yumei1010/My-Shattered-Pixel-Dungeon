@@ -4,6 +4,8 @@
 
 2026-12-21 · dev@fbd2e7f · 用户指定 Codex 领取 [P5-02](../work-packages/phases/p5.md#p5-02) Ready，负责实现与自测，最多两个子代理辅助。P5-01 R1 已通过，912c2e4 以来仅文档，接手工作区干净。U 限 scripts/ui、scenes/ui、scripts/presentation 及对应资源、tests/godot 与记录。A 复跑 UI-01 至 04、ACT-01 至 02 和三类点地拾取，B 复跑窗口、边缘、模态、旧回调、长按中断和双击。共享入口由主工作树集成，独立复核待安排。
 
+用户另授权最小扩展 D 至 HeroIntent、DungeonGameplaySystem、对应托管测试，保留旧命令行为并单独回归。
+
 ### 前次交接 · P5-01 R1
 
 2026-12-19 · dev · [P5-01 R1](../acceptance/reports/P5-01.md) Accepted。用户授权 Codex 单人验收、修复与复验，无第二位复核者。交付 3883b38，接手 75a442a。c9f30ff 修复选人淡入连击误开局，95eeb6e 补测死亡回标题，912c2e4 统一窗口和菜单退出停播。U、测试与记录均已提交，未推送。
