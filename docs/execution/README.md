@@ -2,6 +2,12 @@
 
 ## 当前交接
 
+2026-12-21 · dev · [P5-03 物品、天赋与目标选择](submissions/P5-03.md) Submitted。接手 78d1edc，产品 dfff471，交付 ac15a70。Codex 与两个辅助工作树分工实现，主树已集成 U，未推送，无遗留未提交路径。业务层与存档格式未改。
+
+Steam 4.0.4 与 Godot 4.7.2 .NET Debug 在 960×600、2× 下复跑取消、键鼠投掷、拾回与满血饮水。托管 3,333 项通过，最终 Godot 专项与 P3 分组 40/40 通过。证据 artifacts/p5/P5-03-evidence.zip。下一步由未参与实现者在 ac15a70 按 A/B 独立复核，留意多敌瞄准、转化和付费续选。P5-04 仍为 Planned。
+
+### 前次交接 · P5-03 领取
+
 2026-12-21 · dev@78d1edc · [P5-03 物品、天赋与目标选择](../work-packages/phases/p5.md#p5-03) Ready，Codex 领取实现与自测，最多两个子代理分工作树辅助。P5-02 R1 已通过，63f82c2 以来仅文档，接手干净。U 限 scripts/ui、scenes/ui、scripts/presentation 与对应资源、tests/godot 和本包记录。主树串行集成共享页面。A 按 P3 清单、投石确认与回收、满血饮水核对业务结果，B 覆盖取消、失效、受限物品和读档。独立复核待安排。
 
 ### 前次交接 · P5-02 R1
@@ -474,6 +480,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 | 主题 | 交付材料 |
 | --- | --- |
 | 地牢输入与 HUD | [P5-02](submissions/P5-02.md) |
+| 物品、天赋与目标选择 | [P5-03](submissions/P5-03.md) |
 | 战士一区正式构建回放 | [FAST-003](submissions/FAST-003.md) |
 | 存档、换层与死亡 | [P4-04](submissions/P4-04.md) |
 | 第五层战斗与出口 | [P4-03](submissions/P4-03.md) |
