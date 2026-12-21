@@ -27,7 +27,7 @@ public enum HeroIntentKind
     Attack = 18,
     TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
     WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect, ImbueStaff, DismissWard, UseArtifact, UnequipArtifact,
-    WearMask, EndWithAmulet, KeepAmulet, BeginAscent, GiveWandmaker, Mine, GiveSmith, OpenTokenDoor, EscapeVault, PickaxeStrike, ClaimMirror, Brew, EnergizeItem, ChooseTrinket, CancelAlchemy, ClaimGhostReward, WalkToCell, RestStep
+    WearMask, EndWithAmulet, KeepAmulet, BeginAscent, GiveWandmaker, Mine, GiveSmith, OpenTokenDoor, EscapeVault, PickaxeStrike, ClaimMirror, Brew, EnergizeItem, ChooseTrinket, CancelAlchemy, ClaimGhostReward, WalkToCell, RestStep, PickUp
 }
 
 public enum QuickItemKind
@@ -106,6 +106,9 @@ public sealed record HeroIntent(
         new(HeroIntentKind.Attack, TargetCell: cell, TargetActor: actor);
     public static HeroIntent RestStep() => new(HeroIntentKind.RestStep);
     public static HeroIntent Rest() => new(HeroIntentKind.Rest);
+    public static HeroIntent PickUp(int cell, int itemId) =>
+        new(HeroIntentKind.PickUp, TargetCell: cell, ItemId: itemId);
+
     public static HeroIntent Wait() => new(HeroIntentKind.WaitTurn);
     public static HeroIntent Search() => new(HeroIntentKind.SearchAround);
     public static HeroIntent Descend() => new(HeroIntentKind.DescendStairs);

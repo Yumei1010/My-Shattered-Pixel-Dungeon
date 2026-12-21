@@ -479,6 +479,20 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
                 goto case HeroIntentKind.MoveToCell;
 
+            case HeroIntentKind.PickUp:
+            {
+                // 与投影的堆顶顺序一致。迟到请求不得改收新掉落或下层物品。
+                if (intent.TargetCell != hero.Cell || floor.Heaps.ContainsKey(hero.Cell) ||
+                    floor.Items.LastOrDefault(i => i.Cell == hero.Cell && !i.Hidden) is not { } top ||
+                    top.ItemId != intent.ItemId)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
+
+                TryPickupAtCell(runId, dungeon, floor, hero, hero.Cell, feedback, selected: top);
+                if (floor.Items.Contains(top)) return (true, 0f, false, null, null);
+                hero.JustMovedThroughDoor = false;
+                return (true, 1f, false, null, null);
+            }
+
             case HeroIntentKind.WaitTurn:
                 hero.JustMovedThroughDoor = false;
                 if (ChestInterference(hero, floor, hero.Cell, rng)) return (true, 2f, false, null, null);
@@ -2884,12 +2898,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         FloorRuntimeState floor,
         HeroState hero,
         int cell,
-        List<DungeonFeedbackEvent> feedback, bool visibleOnly = false)
+        List<DungeonFeedbackEvent> feedback, bool visibleOnly = false, GroundItemState? selected = null)
     {
         for (var i = floor.Items.Count - 1; i >= 0; i--)
         {
             var item = floor.Items[i];
-            if (item.Cell != cell || visibleOnly && item.Hidden)
+            if (item.Cell != cell || visibleOnly && item.Hidden || selected != null && !ReferenceEquals(item, selected))
                 continue;
             item.Hidden = false;
 

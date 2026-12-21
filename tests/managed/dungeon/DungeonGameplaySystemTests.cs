@@ -103,6 +103,82 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
         Assert.DoesNotContain(floor.Items, item => item.ItemId == food.ItemId);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task P502_PickUpTargetsOnlyTheVisibleTop_LegacyWaitStillCollectsAll(bool legacy)
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var floor = dungeon.CurrentFloor;
+        var cell = dungeon.Hero!.Cell;
+        GroundItemState Drop(string kind)
+        {
+            var item = ItemInstance.Create(dungeon.AllocateItemId(id), kind, 1, 0, true, false);
+            var ground = GroundItemState.FromItemInstance(item, cell);
+            floor.Items.Add(ground);
+            return ground;
+        }
+        Task Submit(HeroIntent action) => ctx.SendCommandAsync(
+            new SubmitHeroIntentCommand(RunRequestContext.Create(id, RequestId.NewId()), action));
+        var lower = Drop(ItemDefinitionId.PotionHealing);
+        var top = Drop(ItemDefinitionId.Ration);
+        var hidden = Drop(ItemDefinitionId.Ration);
+        hidden.Hidden = true;
+        if (legacy)
+        {
+            await Submit(HeroIntent.Wait());
+            Assert.Equal(1, dungeon.TurnCount);
+            Assert.DoesNotContain(floor.Items, i => i.Cell == cell);
+            return;
+        }
+
+        var pickup = HeroIntent.PickUp(cell, top.ItemId);
+        await Submit(HeroIntent.PickUp(cell, lower.ItemId));
+        await Submit(HeroIntent.PickUp(cell + 1, top.ItemId));
+        await Submit(HeroIntent.PickUp(cell, hidden.ItemId));
+        floor.Heaps[cell] = new GroundHeapState { Cell = cell, Kind = GroundHeapKind.Chest };
+        await Submit(pickup);
+        floor.Heaps.Remove(cell);
+        Assert.Equal(0, dungeon.TurnCount);
+        Assert.Contains(top, floor.Items);
+        await Submit(pickup);
+        Assert.DoesNotContain(top, floor.Items);
+        await Submit(pickup);
+        Assert.Equal(1, dungeon.TurnCount);
+        Assert.Contains(lower, floor.Items);
+        await Submit(HeroIntent.PickUp(cell, lower.ItemId));
+        Assert.Equal(2, dungeon.TurnCount);
+        Assert.DoesNotContain(lower, floor.Items);
+        Assert.Contains(hidden, floor.Items);
+        Assert.True(hidden.Hidden);
+    }
+
+    [Fact]
+    public async Task P502_FullBagDoesNotSpendATurnOrFallThroughToLowerRation()
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var hero = dungeon.Hero!;
+        var items = dungeon.CurrentFloor.Items;
+        ItemInstance Sword() => ItemInstance.Create(dungeon.AllocateItemId(id), ItemDefinitionId.Shortsword, 1, 0, true, false);
+        while (!hero.Belongings.IsBackpackFull)
+            Assert.True(hero.Belongings.TryCollect(Sword()));
+        var lower = ItemInstance.Create(dungeon.AllocateItemId(id), ItemDefinitionId.Ration, 1, 0, true, false);
+        var top = Sword();
+        items.Add(GroundItemState.FromItemInstance(lower, hero.Cell));
+        items.Add(GroundItemState.FromItemInstance(top, hero.Cell));
+
+        await ctx.SendCommandAsync(new SubmitHeroIntentCommand(
+            RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.PickUp(hero.Cell, top.ItemId)));
+
+        Assert.Equal(0, dungeon.TurnCount);
+        Assert.Contains(items, i => i.ItemId == top.ItemId);
+        Assert.Contains(items, i => i.ItemId == lower.ItemId);
+    }
+
     [Fact]
     public async Task OccupantPrecedesChestAndLockedDoor_EnclosedMoveCostsNothing()
     {
