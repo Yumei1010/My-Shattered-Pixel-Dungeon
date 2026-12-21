@@ -106,14 +106,13 @@ public partial class DungeonPage
         var magic = false;
         var moved = feedback.Any(f => f.Kind == HeroMoved);
         var projected = false;
+        var flashed = false;
         var movementTime = 0f;
         void Project()
         {
             if (projected) return;
             projected = true;
             ShowProjection(before, after, feedback, false);
-            if (feedback.Any(f => f.TargetCell == after.Hero.Cell && f.Kind is MobAttackHit or BuffDamage))
-                ShowDamageFlash(before.Hero, after.Hero);
             _dungeonCanvas.StartMobMovement(before, after);
             if (_dungeonCanvas.HasMobMovement || moved)
             {
@@ -159,6 +158,11 @@ public partial class DungeonPage
                 ? _dungeonCanvas.StartActorFeedback(cue, before, after) : 0;
             var grass = cue.Kind == HeroMoved && feedback.Any(f => f.Kind == GrassTrampled && f.TargetCell == cue.TargetCell);
             PlayCue(after, cue, i, heroAttack ? missile : null, silent: grass, before: before);
+            if (!flashed && cue.TargetCell == after.Hero.Cell && cue.Kind is MobAttackHit or BuffDamage)
+            {
+                flashed = true;
+                ShowDamageFlash(before.Hero, after.Hero);
+            }
             if (heroAttack || enemyAttack) missile = null;
             if (cue.Kind == HeroDied && action > 0) yield return action;
         }
