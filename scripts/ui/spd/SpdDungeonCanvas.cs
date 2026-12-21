@@ -19,9 +19,8 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 public sealed partial class SpdDungeonCanvas : Control
 {
     private const int TileBaseSize = DungeonTileSheetRules.TilePixelSize; // 16
-    private const float HeroStepDuration = 0.10f;
+    internal const float HeroStepDuration = 0.10f;
     private const float PopupLifetime = 0.95f;
-    private const float ProjectileDuration = 0.16f;
     private const float WandBeamDuration = 0.24f;
 
     private static readonly Color FogMemoryModulate = new(0.36f, 0.39f, 0.48f, 1.0f);
@@ -38,8 +37,6 @@ public sealed partial class SpdDungeonCanvas : Control
     private Vector2 _heroFromPos;
     private Vector2 _heroToPos;
     private float _heroMoveT = 1f;
-    private Vector2 _heroLungeOffset;
-    private float _heroLungeT = 1f;
 
     private float _animClock;
     private int? _hoveredCell;
@@ -62,8 +59,40 @@ public sealed partial class SpdDungeonCanvas : Control
     {
         public required Vector2 FromWorld { get; init; }
         public required Vector2 ToWorld { get; init; }
+        public required float Duration { get; init; }
         public required string DefinitionId { get; init; }
         public float Elapsed { get; set; }
+    }
+
+    private Texture2D _surpriseIcon = null!;
+    private sealed record Impact(int Cell, bool Surprise, int Damage)
+    {
+        public float Elapsed;
+    }
+    private readonly List<Impact> _impacts = [];
+
+    private void DrawImpacts()
+    {
+        foreach (var hit in _impacts)
+        {
+            var center = CellCenter(hit.Cell) - new Vector2(0, 6 * _tileZoom);
+            var t = hit.Elapsed;
+            if (hit.Surprise)
+            {
+                var remaining = 1 - t;
+                var size = _surpriseIcon.GetSize() * _tileZoom * new Vector2(1 + remaining / 4, 1 + remaining);
+                DrawTextureRect(_surpriseIcon, new Rect2(center - size / 2, size), false, new Color(1, 1, 1, MathF.Sqrt(remaining)));
+            }
+            if (t >= .45f || hit.Damage <= 0) continue;
+            // 粒子只使用局部时间，不能消耗业务随机流。
+            for (var i = 0; i < Math.Clamp(hit.Damage, 3, 8); i++)
+            {
+                var velocity = Vector2.FromAngle(i * 2.4f - 1.2f) * (20 + i * 3);
+                var offset = (velocity * t + Vector2.Down * (80 * t * t)) * _tileZoom;
+                DrawRect(new Rect2((center + offset).Round(), Vector2.One * _tileZoom * 2),
+                    new Color(.85f, .04f, .02f, 1 - t / .45f));
+            }
+        }
     }
 
     private sealed class FloatingPopup
@@ -79,6 +108,7 @@ public sealed partial class SpdDungeonCanvas : Control
     private readonly List<FloatingPopup> _popups = [];
 
     public DungeonViewSnapshot? CurrentSnapshot => _snapshot;
+    internal int ProjectileCount => _projectiles.Count;
     public int HoveredCell => _hoveredCell ?? -1;
     public int TileZoom => _tileZoom;
     public bool IsAiming => _isAiming;
@@ -114,6 +144,7 @@ public sealed partial class SpdDungeonCanvas : Control
         MouseExited += ClearHover;
         Resized += CancelGesture;
 
+        _surpriseIcon = GD.Load<Texture2D>("res://resource/art/effects/exclamation.tres");
         _sewerTiles = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "tiles_sewers.png");
         _terrainFeatures = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "terrain_features.png");
         _waterTexture = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "water0.png");
@@ -133,8 +164,6 @@ public sealed partial class SpdDungeonCanvas : Control
             _heroFromPos = newHeroTile;
             _heroToPos = newHeroTile;
             _heroMoveT = 1f;
-            _heroLungeOffset = Vector2.Zero;
-            _heroLungeT = 1f;
             RecenterOnHero();
             _wandBeams.Clear();
             _projectiles.Clear();
@@ -148,124 +177,145 @@ public sealed partial class SpdDungeonCanvas : Control
             _manualCamera = false;
         }
 
-        // 解析本轮反馈事件，生成飘字与攻击突刺动画
-        foreach (var fb in snapshot.Feedback)
+        QueueRedraw();
+    }
+
+    internal void ClearFeedback()
+    {
+        _wandBeams.Clear();
+        _projectiles.Clear();
+        _popups.Clear();
+        _impacts.Clear();
+        _heroVisualPos = _heroToPos;
+        _heroMoveT = 1f;
+        ClearActorFeedback();
+        QueueRedraw();
+    }
+
+    internal void ShowFeedback(DungeonViewSnapshot snapshot, DungeonFeedbackEvent fb, float flight = 0)
+    {
+        if (fb.Kind is DungeonFeedbackKind.HeroAttackHit or DungeonFeedbackKind.HeroSurpriseHit or DungeonFeedbackKind.MobAttackHit
+            && snapshot.Size.ContainsCell(fb.TargetCell) && snapshot.Visible[fb.TargetCell])
+            _impacts.Add(new Impact(fb.TargetCell, fb.Kind == DungeonFeedbackKind.HeroSurpriseHit, fb.Amount));
+        switch (fb.Kind)
         {
-            switch (fb.Kind)
-            {
-                case DungeonFeedbackKind.HeroAttackHit:
-                    TriggerHeroLunge(snapshot.Size, fb.SourceCell, fb.TargetCell);
-                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? $"-{fb.Amount}" : fb.Label, new Color(1.0f, 0.82f, 0.45f, 1f));
-                    break;
-                case DungeonFeedbackKind.HeroSurpriseHit:
-                    TriggerHeroLunge(snapshot.Size, fb.SourceCell, fb.TargetCell);
-                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? $"突袭 -{fb.Amount}!" : fb.Label, SpdUiAtlas.TitleGold);
-                    break;
-                case DungeonFeedbackKind.HeroAttackMiss:
-                    TriggerHeroLunge(snapshot.Size, fb.SourceCell, fb.TargetCell);
-                    SpawnPopup(snapshot.Size, fb.TargetCell, "闪避", SpdUiAtlas.MutedGrey);
-                    break;
-                case DungeonFeedbackKind.MobAttackHit:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? $"-{fb.Amount}" : fb.Label, new Color(1.0f, 0.30f, 0.30f, 1f));
-                    break;
-                case DungeonFeedbackKind.MobAttackMiss:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, "闪避", new Color(0.75f, 0.85f, 0.95f, 1f));
-                    break;
-                case DungeonFeedbackKind.HeroHealed:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, $"+{fb.Amount}", new Color(0.36f, 0.95f, 0.46f, 1f));
-                    break;
-                case DungeonFeedbackKind.MobHealed:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, $"+{fb.Amount}", new Color(0.32f, 0.92f, 0.58f, 1f));
-                    break;
-                case DungeonFeedbackKind.LevelUp:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, $"LV.{fb.Amount}!", SpdUiAtlas.TitleGold);
-                    break;
-                case DungeonFeedbackKind.SecretFound:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "发现暗门!" : fb.Label, new Color(0.45f, 0.94f, 1.0f, 1f));
-                    break;
-                case DungeonFeedbackKind.TrapTriggered:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "触发陷阱!" : fb.Label, new Color(1.0f, 0.56f, 0.22f, 1f));
-                    break;
-                case DungeonFeedbackKind.BossPumpUp:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "蓄力!!!" : fb.Label, new Color(1.0f, 0.25f, 0.38f, 1f));
-                    break;
-                case DungeonFeedbackKind.BossSlain:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, "BOSS 击败!", SpdUiAtlas.TitleGold);
-                    break;
-                case DungeonFeedbackKind.MobSplit:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, "分裂!", new Color(0.86f, 0.94f, 0.42f, 1f));
-                    break;
-                case DungeonFeedbackKind.ItemPickedUp:
-                    if (!string.IsNullOrEmpty(fb.Label))
-                        SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.95f, 0.92f, 0.48f, 1f));
-                    break;
-                case DungeonFeedbackKind.ItemUpgraded:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "+1!" : fb.Label, SpdUiAtlas.TitleGold);
-                    break;
-                case DungeonFeedbackKind.ItemIdentified:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, "已鉴定", new Color(0.55f, 0.92f, 1.0f, 1f));
-                    break;
-                case DungeonFeedbackKind.StrengthIncreased:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, "力量 +1!", new Color(0.42f, 1.0f, 0.56f, 1f));
-                    break;
-                case DungeonFeedbackKind.ProjectileThrown:
-                    if (snapshot.Size.ContainsCell(fb.SourceCell) && snapshot.Size.ContainsCell(fb.TargetCell))
+            case DungeonFeedbackKind.HeroAttackHit:
+                SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? $"-{fb.Amount}" : fb.Label, new Color(1.0f, 0.82f, 0.45f, 1f));
+                break;
+            case DungeonFeedbackKind.HeroSurpriseHit:
+                SpawnPopup(snapshot.Size, fb.TargetCell, $"-{fb.Amount}", new Color(1f, .25f, .12f));
+                break;
+            case DungeonFeedbackKind.HeroAttackMiss:
+                SpawnPopup(snapshot.Size, fb.TargetCell, "闪避", SpdUiAtlas.MutedGrey);
+                break;
+            case DungeonFeedbackKind.MobAttackHit:
+                SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? $"-{fb.Amount}" : fb.Label, new Color(1.0f, 0.30f, 0.30f, 1f));
+                break;
+            case DungeonFeedbackKind.MobAttackMiss:
+                SpawnPopup(snapshot.Size, fb.TargetCell, "闪避", new Color(0.75f, 0.85f, 0.95f, 1f));
+                break;
+            case DungeonFeedbackKind.HeroHealed:
+                SpawnPopup(snapshot.Size, fb.TargetCell, $"+{fb.Amount}", new Color(0.36f, 0.95f, 0.46f, 1f));
+                break;
+            case DungeonFeedbackKind.MobHealed:
+                SpawnPopup(snapshot.Size, fb.TargetCell, $"+{fb.Amount}", new Color(0.32f, 0.92f, 0.58f, 1f));
+                break;
+            case DungeonFeedbackKind.LevelUp:
+                SpawnPopup(snapshot.Size, fb.TargetCell, $"LV.{fb.Amount}!", SpdUiAtlas.TitleGold);
+                break;
+            case DungeonFeedbackKind.SecretFound:
+                SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "发现暗门!" : fb.Label, new Color(0.45f, 0.94f, 1.0f, 1f));
+                break;
+            case DungeonFeedbackKind.TrapTriggered:
+                SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "触发陷阱!" : fb.Label, new Color(1.0f, 0.56f, 0.22f, 1f));
+                break;
+            case DungeonFeedbackKind.BossPumpUp:
+                SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "蓄力!!!" : fb.Label, new Color(1.0f, 0.25f, 0.38f, 1f));
+                break;
+            case DungeonFeedbackKind.BossSlain:
+                SpawnPopup(snapshot.Size, fb.TargetCell, "BOSS 击败!", SpdUiAtlas.TitleGold);
+                break;
+            case DungeonFeedbackKind.MobSplit:
+                SpawnPopup(snapshot.Size, fb.TargetCell, "分裂!", new Color(0.86f, 0.94f, 0.42f, 1f));
+                break;
+            case DungeonFeedbackKind.ItemPickedUp:
+                if (!string.IsNullOrEmpty(fb.Label))
+                    SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.95f, 0.92f, 0.48f, 1f));
+                break;
+            case DungeonFeedbackKind.ItemUpgraded:
+                SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "+1!" : fb.Label, SpdUiAtlas.TitleGold);
+                break;
+            case DungeonFeedbackKind.ItemIdentified:
+                SpawnPopup(snapshot.Size, fb.TargetCell, "已鉴定", new Color(0.55f, 0.92f, 1.0f, 1f));
+                break;
+            case DungeonFeedbackKind.StrengthIncreased:
+                SpawnPopup(snapshot.Size, fb.TargetCell, "力量 +1!", new Color(0.42f, 1.0f, 0.56f, 1f));
+                break;
+            case DungeonFeedbackKind.ProjectileThrown:
+                if (flight > 0 && snapshot.Size.ContainsCell(fb.SourceCell) && snapshot.Size.ContainsCell(fb.TargetCell))
+                {
+                    _projectiles.Add(new ProjectileFlight
                     {
-                        _projectiles.Add(new ProjectileFlight
-                        {
-                            FromWorld = CellToCenter(snapshot.Size, fb.SourceCell),
-                            ToWorld = CellToCenter(snapshot.Size, fb.TargetCell),
-                            DefinitionId = string.IsNullOrEmpty(fb.Label) ? ItemDefinitionId.ThrowingStone : fb.Label
-                        });
-                    }
-                    break;
-                case DungeonFeedbackKind.BuffDamage:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? $"-{fb.Amount}" : fb.Label, new Color(1.0f, 0.44f, 0.24f, 1f));
-                    break;
-                case DungeonFeedbackKind.BuffApplied:
-                    if (!string.IsNullOrEmpty(fb.Label))
-                        SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.95f, 0.80f, 0.36f, 1f));
-                    break;
-                case DungeonFeedbackKind.BuffCleared:
-                    if (!string.IsNullOrEmpty(fb.Label))
-                        SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.50f, 0.95f, 1.0f, 1f));
-                    break;
-                case DungeonFeedbackKind.WandZapped:
-                    if (snapshot.Size.ContainsCell(fb.SourceCell) && snapshot.Size.ContainsCell(fb.TargetCell))
+                        Duration = flight,
+                        FromWorld = CellToCenter(snapshot.Size, fb.SourceCell) + Vector2.Up * 6,
+                        ToWorld = CellToCenter(snapshot.Size, fb.TargetCell) + Vector2.Up * 6,
+                        DefinitionId = string.IsNullOrEmpty(fb.Label) ? ItemDefinitionId.ThrowingStone : fb.Label
+                    });
+                }
+                break;
+            case DungeonFeedbackKind.BuffDamage:
+                SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? $"-{fb.Amount}" : fb.Label, new Color(1.0f, 0.44f, 0.24f, 1f));
+                break;
+            case DungeonFeedbackKind.BuffApplied:
+                if (!string.IsNullOrEmpty(fb.Label))
+                    SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.95f, 0.80f, 0.36f, 1f));
+                break;
+            case DungeonFeedbackKind.BuffCleared:
+                if (!string.IsNullOrEmpty(fb.Label))
+                    SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.50f, 0.95f, 1.0f, 1f));
+                break;
+            case DungeonFeedbackKind.WandZapped:
+                if (snapshot.Size.ContainsCell(fb.SourceCell) && snapshot.Size.ContainsCell(fb.TargetCell))
+                {
+                    _wandBeams.Add(new WandBeamEffect
                     {
-                        _wandBeams.Add(new WandBeamEffect
-                        {
-                            FromWorld = CellToCenter(snapshot.Size, fb.SourceCell),
-                            ToWorld = CellToCenter(snapshot.Size, fb.TargetCell),
-                            WandTag = fb.Label ?? string.Empty
-                        });
-                    }
-                    break;
-                case DungeonFeedbackKind.RingIdentified:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "戒指鉴定!" : fb.Label, new Color(0.60f, 0.94f, 1.0f, 1f));
-                    break;
-                case DungeonFeedbackKind.PotionShattered:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "碎裂!" : fb.Label, new Color(0.85f, 0.78f, 1.0f, 1f));
-                    break;
-                case DungeonFeedbackKind.HeroTeleported:
-                    _heroVisualPos = newHeroTile;
-                    _heroFromPos = newHeroTile;
-                    _heroToPos = newHeroTile;
-                    _heroMoveT = 1f;
-                    SpawnPopup(snapshot.Size, fb.TargetCell, "传送!", new Color(0.68f, 0.88f, 1.0f, 1f));
-                    break;
-                case DungeonFeedbackKind.HeroDied:
-                    SpawnPopup(snapshot.Size, fb.TargetCell, "阵亡", new Color(1.0f, 0.22f, 0.22f, 1f));
-                    break;
-            }
+                        FromWorld = CellToCenter(snapshot.Size, fb.SourceCell),
+                        ToWorld = CellToCenter(snapshot.Size, fb.TargetCell),
+                        WandTag = fb.Label ?? string.Empty
+                    });
+                }
+                break;
+            case DungeonFeedbackKind.RingIdentified:
+                SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "戒指鉴定!" : fb.Label, new Color(0.60f, 0.94f, 1.0f, 1f));
+                break;
+            case DungeonFeedbackKind.PotionShattered:
+                SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "碎裂!" : fb.Label, new Color(0.85f, 0.78f, 1.0f, 1f));
+                break;
+            case DungeonFeedbackKind.HeroTeleported:
+                _heroVisualPos = _heroFromPos = _heroToPos = CellToCenter(snapshot.Size, snapshot.Hero.Cell);
+                _heroMoveT = 1f;
+                SpawnPopup(snapshot.Size, fb.TargetCell, "传送!", new Color(0.68f, 0.88f, 1.0f, 1f));
+                break;
+            case DungeonFeedbackKind.BossEnraged:
+            case DungeonFeedbackKind.BossLocked:
+                SpawnPopup(snapshot.Size, fb.SourceCell, fb.Label, new Color(1f, 0.35f, 0.25f));
+                break;
+            case DungeonFeedbackKind.FloorChanged:
+                SpawnPopup(snapshot.Size, snapshot.Hero.Cell, fb.Label, SpdUiAtlas.TitleGold);
+                break;
+            case DungeonFeedbackKind.HeroDied:
+                SpawnPopup(snapshot.Size, fb.TargetCell, "阵亡", new Color(1.0f, 0.22f, 0.22f, 1f));
+                break;
         }
 
         QueueRedraw();
     }
 
-    public override void _Process(double delta)
+    internal void AdvancePresentation(float dt)
     {
-        var dt = (float)delta;
+        AdvanceActors(dt);
+        for (int i = _impacts.Count - 1; i >= 0; i--)
+            if ((_impacts[i].Elapsed += dt) >= 1) _impacts.RemoveAt(i);
         _animClock += dt;
 
         if (_snapshot is not null)
@@ -281,11 +331,6 @@ public sealed partial class SpdDungeonCanvas : Control
                 _heroVisualPos = _heroToPos;
             }
 
-            if (_heroLungeT < 1f)
-            {
-                _heroLungeT = MathF.Min(1f, _heroLungeT + dt / 0.14f);
-            }
-
             UpdateCamera(dt);
         }
 
@@ -299,7 +344,7 @@ public sealed partial class SpdDungeonCanvas : Control
         for (var i = _projectiles.Count - 1; i >= 0; i--)
         {
             _projectiles[i].Elapsed += dt;
-            if (_projectiles[i].Elapsed >= ProjectileDuration)
+            if (_projectiles[i].Elapsed >= _projectiles[i].Duration)
                 _projectiles.RemoveAt(i);
         }
 
@@ -656,21 +701,23 @@ public sealed partial class SpdDungeonCanvas : Control
         // 6b. 远程投掷飞行物动画
         foreach (var proj in _projectiles)
         {
-            var t = Math.Clamp(proj.Elapsed / ProjectileDuration, 0f, 1f);
+            var t = Math.Clamp(proj.Elapsed / proj.Duration, 0f, 1f);
             var worldPos = proj.FromWorld.Lerp(proj.ToWorld, t);
             var screenPos = origin + worldPos * _tileZoom;
             var lookupId = proj.DefinitionId is "dart" or "poison_dart" ? ItemDefinitionId.Dart : proj.DefinitionId;
             var arrow = lookupId == SpiritBowRules.Arrow;
             var rect = arrow ? new ItemSpriteRect(128, 16, 11, 11)
                 : ItemCatalog.TryGet(lookupId, out var pDef) ? pDef.SpriteRect : new ItemSpriteRect(48, 144, 12, 10);
-            var drawW = rect.Width * (_tileZoom * 0.85f);
-            var drawH = rect.Height * (_tileZoom * 0.85f);
-            var angle = (proj.ToWorld - proj.FromWorld).Angle() + MathF.PI * 0.25f + (arrow ? 0 : t * MathF.PI * 2f);
+            var drawW = rect.Width * _tileZoom;
+            var drawH = rect.Height * _tileZoom;
+            var angle = (proj.ToWorld - proj.FromWorld).Angle() + MathF.PI * 0.25f + (arrow || DartRules.IsDart(lookupId) ? 0 : proj.Elapsed * MathF.Tau * 2f);
             var projTint = proj.DefinitionId == "poison_dart" ? new Color(0.55f, 1.0f, 0.55f, 1f) : Colors.White;
             DrawSetTransform(screenPos, angle, Vector2.One);
             DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, new Rect2(-drawW * 0.5f, -drawH * 0.5f, drawW, drawH), new Rect2(rect.X, rect.Y, rect.Width, rect.Height), projTint);
             DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
         }
+
+        DrawImpacts();
 
         // 7. 浮动战斗/拾取/升级飘字
         foreach (var popup in _popups)
@@ -763,18 +810,7 @@ public sealed partial class SpdDungeonCanvas : Control
         _ => (new Color(0.38f, 0.80f, 1.0f), Colors.White)
     };
 
-    private void TriggerHeroLunge(GridSize size, int fromCell, int toCell)
-    {
-        if (!size.ContainsCell(fromCell) || !size.ContainsCell(toCell))
-            return;
-        var from = CellToCenter(size, fromCell);
-        var to = CellToCenter(size, toCell);
-        var dir = (to - from).Normalized();
-        _heroLungeOffset = dir * 6f;
-        _heroLungeT = 0f;
-    }
-
-    private void SpawnPopup(GridSize size, int cell, string text, Color color)
+    internal void SpawnPopup(GridSize size, int cell, string text, Color color)
     {
         if (!size.ContainsCell(cell))
             return;

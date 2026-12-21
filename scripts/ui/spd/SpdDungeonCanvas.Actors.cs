@@ -164,6 +164,7 @@ public sealed partial class SpdDungeonCanvas
             : flying ? Clip(art, "fly").Sample(_animClock)
             : _heroMoveT < 1f ? Clip(art, "run").Sample(_heroMoveT * HeroStepDuration)
             : Clip(art, "idle").Sample(_animClock);
+        if (Flashing(hero.Cell)) tint = new Color(12, 12, 12);
         DrawActor(frame, ActorRect(center, HeroWidth, HeroHeight), tint, action?.FacingLeft ?? hero.FacingLeft);
     }
 
@@ -208,8 +209,16 @@ public sealed partial class SpdDungeonCanvas
         if (mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic) return;
         var frame = MobTexture(mob);
         var tint = mob.Kind == MobKind.Goo && mob.IsEnraged ? new Color(1f, 0.74f, 0.78f) : Colors.White;
+        if (Flashing(mob.Cell)) tint = new Color(12, 12, 12);
         bool facingLeft = _actorActions.GetValueOrDefault(mob.ActorId)?.FacingLeft ?? mob.FacingLeft;
         DrawActor(frame, MobRect(mob, center, frame), tint, facingLeft);
+    }
+
+    private bool Flashing(int cell)
+    {
+        foreach (var hit in _impacts)
+            if (hit.Cell == cell && hit.Elapsed < .05f) return true;
+        return false;
     }
 
     private void DrawActor(Texture2D frame, Rect2 rect, Color tint, bool facingLeft)

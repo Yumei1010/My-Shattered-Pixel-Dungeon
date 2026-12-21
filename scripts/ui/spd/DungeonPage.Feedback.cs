@@ -1,0 +1,217 @@
+// Shattered Pixel Dungeon 4.0.3 (0fbf411d), Item.cast, MissileSprite.setup, CharSprite.move.
+// Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
+// SPDX-License-Identifier: GPL-3.0-or-later
+using System.Collections.Immutable;
+using Godot;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
+using MyShatteredPixelDungeon.scripts.cqrs.run;
+using MyShatteredPixelDungeon.scripts.world.items;
+using static MyShatteredPixelDungeon.scripts.cqrs.dungeon.DungeonFeedbackKind;
+
+namespace MyShatteredPixelDungeon.scripts.ui.spd;
+
+public partial class DungeonPage
+{
+    private IEnumerator<float>? _presentation;
+    private float _delay;
+    private ulong _lastPresentationTick;
+    private RequestId _cueRequest;
+    private long _cueRevision;
+    public bool IsPresenting => _presentation != null;
+    public int DisplayedTurn => _dungeonCanvas?.CurrentSnapshot?.TurnCount ?? -1;
+    public int FlyingProjectiles => _dungeonCanvas?.ProjectileCount ?? 0;
+
+    private void BeginPresentation(DungeonViewSnapshot before, DungeonViewSnapshot after,
+        ImmutableArray<DungeonFeedbackEvent> feedback)
+    {
+        _presentation = PresentTurn(before, after, feedback).GetEnumerator();
+        _delay = 0;
+        AdvancePresentation(0);
+        if (IsPresenting)
+        {
+            _hud.GetNode<Control>("Dock").Modulate = new Color(.62f, .62f, .62f, .65f);
+            _attackTag.Hide();
+            _lootTag.Hide();
+        }
+    }
+
+    private void TickPresentation(float delta)
+    {
+        // 首次加载资源或等待业务命令的耗时不属于新动作，不能在第一帧一并扣除。
+        if (IsPresenting)
+        {
+            var now = Time.GetTicksUsec();
+            delta = Math.Min(.05f, (now - _lastPresentationTick) * .000001f * (float)Engine.TimeScale);
+            _lastPresentationTick = now;
+        }
+        _dungeonCanvas.AdvancePresentation(delta);
+        if (IsPresenting) AdvancePresentation(delta);
+    }
+
+    private void AdvancePresentation(float delta)
+    {
+        if (_presentation == null) return;
+        _delay -= delta;
+        if (_resting || HasAutoWalkTarget) _autoWalkCooldown -= delta;
+        if (_delay > 0) return;
+        if (_presentation.MoveNext())
+        {
+            _delay = _presentation.Current;
+            _lastPresentationTick = Time.GetTicksUsec();
+            return;
+        }
+        EndPresentation("complete");
+    }
+
+    private void EndPresentation(string reason)
+    {
+        _presentation?.Dispose();
+        _presentation = null;
+        _hud.GetNode<Control>("Dock").Modulate = Colors.White;
+        if (_latestSnapshot is not { } snapshot) return;
+        RefreshContextActions(snapshot);
+        ShowResultIfNeeded(snapshot);
+        TraceCue(snapshot, "end", reason);
+    }
+
+    private void StopPresentation()
+    {
+        _presentation?.Dispose();
+        _presentation = null;
+        if (IsInstanceValid(_hud)) _hud.GetNode<Control>("Dock").Modulate = Colors.White;
+        if (IsInstanceValid(_dungeonCanvas)) _dungeonCanvas.ClearFeedback();
+        SpdUiAudio.StopSfx(this);
+    }
+
+    private void SkipPresentation()
+    {
+        var displayed = _dungeonCanvas.CurrentSnapshot;
+        StopPresentation();
+        if (_latestSnapshot is { } snapshot && !ReferenceEquals(displayed, snapshot))
+            ShowProjection(displayed, snapshot, snapshot.Feedback, true);
+        EndPresentation("skip");
+    }
+
+    // 会话已接收整批事实。这里只持有当前页的表现游标，下一拍由主线程推进。
+    private IEnumerable<float> PresentTurn(DungeonViewSnapshot before, DungeonViewSnapshot after,
+        ImmutableArray<DungeonFeedbackEvent> feedback)
+    {
+        string? missile = null;
+        var magic = false;
+        var moved = feedback.Any(f => f.Kind == HeroMoved);
+        var projected = false;
+        var movementTime = 0f;
+        void Project()
+        {
+            if (projected) return;
+            projected = true;
+            ShowProjection(before, after, feedback, false);
+            _dungeonCanvas.StartMobMovement(before, after);
+            if (_dungeonCanvas.HasMobMovement || moved)
+            {
+                movementTime = SpdDungeonCanvas.HeroStepDuration;
+                TraceCue(after, "move", _dungeonCanvas.HasMobMovement ? "mob" : "hero");
+            }
+        }
+
+        for (var i = 0; i < feedback.Length; i++)
+        {
+            var cue = feedback[i];
+            if (cue.Kind is ProjectileThrown or WandZapped)
+            {
+                magic = cue.Kind == WandZapped;
+                missile = magic ? null : cue.Label;
+                _dungeonCanvas.StartActorFeedback(cue, before, after);
+                var duration = magic ? .24f : FlightTime(before, cue);
+                PlayCue(after, cue, i, null, duration);
+                if (duration > 0) yield return duration;
+                continue;
+            }
+
+            var enemyAttack = cue.Kind is MobAttackHit or MobAttackMiss;
+            var heroAttack = cue.Kind is HeroAttackHit or HeroSurpriseHit or HeroAttackMiss;
+            if ((enemyAttack || heroAttack) && missile == null && !(magic && heroAttack))
+            {
+                if (movementTime > 0)
+                {
+                    yield return movementTime;
+                    movementTime = 0;
+                }
+                var windup = _dungeonCanvas.StartActorFeedback(cue, before, after);
+                if (windup > 0)
+                {
+                    TraceCue(after, i.ToString(), "windup");
+                    yield return windup;
+                }
+            }
+
+            if (heroAttack || enemyAttack || cue.Kind is HeroMoved or HeroTeleported or MobDied or HeroDied)
+                Project();
+            var action = cue.Kind is MobDied or HeroDied
+                ? _dungeonCanvas.StartActorFeedback(cue, before, after) : 0;
+            var grass = cue.Kind == HeroMoved && feedback.Any(f => f.Kind == GrassTrampled && f.TargetCell == cue.TargetCell);
+            PlayCue(after, cue, i, heroAttack ? missile : null, silent: grass);
+            if (heroAttack || enemyAttack) missile = null;
+            if (cue.Kind == HeroDied && action > 0) yield return action;
+        }
+
+        Project();
+        if (before.Hero.Quests?.Hunt == null && after.Hero.Quests?.Hunt != null)
+        {
+            _dungeonCanvas.SpawnPopup(after.Size, after.Hero.Cell, "悲伤幽灵", SpdUiAtlas.TitleGold);
+            TraceCue(after, "quest", SpdUiAudio.PlaySfx(this, "ghost.mp3") ? "ghost.mp3" : "-");
+        }
+        if (after.Hero.GhostQuestCompleted && !before.Hero.GhostQuestCompleted)
+        {
+            _dungeonCanvas.SpawnPopup(after.Size, after.Hero.Cell, "任务完成", SpdUiAtlas.TitleGold);
+            TraceCue(after, "reward", SpdUiAudio.PlaySfx(this, "ghost.mp3") ? "ghost.mp3" : "-");
+        }
+        if (after.Hero.DewCharges < before.Hero.DewCharges && after.Hero.IsAlive)
+            TraceCue(after, "dew", SpdUiAudio.PlaySfx(this, "drink.mp3") ? "drink.mp3" : "-");
+        if (movementTime > 0) yield return movementTime;
+    }
+
+    private static float FlightTime(DungeonViewSnapshot before, DungeonFeedbackEvent cue)
+    {
+        if (!before.Size.ContainsCell(cue.SourceCell) || !before.Size.ContainsCell(cue.TargetCell)) return 0;
+        float speed = 240;
+        if (cue.Label == SpiritBowRules.Arrow) speed *= 1.5f;
+        else if (cue.SourceCell == before.Hero.Cell && before.Hero.EquippedWeapon?.DefinitionId == ItemDefinitionId.Crossbow &&
+                 DartRules.IsDart(cue.Label)) speed *= 3;
+        return before.Size.EuclideanDistance(cue.SourceCell, cue.TargetCell) * 16 / speed;
+    }
+
+    private void PlayCue(DungeonViewSnapshot snapshot, DungeonFeedbackEvent cue, int index, string? missile,
+        float duration = 0, bool silent = false)
+    {
+        _dungeonCanvas.ShowFeedback(snapshot, cue, duration);
+        var sound = silent ? null : DungeonFeedbackAudio.Play(this, snapshot, cue, missile);
+        TraceCue(snapshot, index.ToString(), $"{cue.Kind} {cue.SourceCell}->{cue.TargetCell} {sound ?? "-"}");
+    }
+
+    private void PlayLateFeedback(DungeonStateUpdatedEvent message, ImmutableArray<DungeonFeedbackEvent> feedback)
+    {
+        RecordConsumedFeedback(feedback);
+        var source = message.Snapshot;
+        if (_latestSnapshot is not { } current || current.FloorId != source.FloorId || current.Size != source.Size)
+            return;
+        for (var i = 0; i < feedback.Length; i++)
+        {
+            var cue = feedback[i];
+            var sound = DungeonFeedbackAudio.Play(this, source, cue);
+            // 迟到的反馈不能移动当前角色、重置镜头或启动另一轮输入锁。
+            if (cue.Kind != HeroTeleported)
+                _dungeonCanvas.ShowFeedback(current, cue, cue.Kind == ProjectileThrown ? FlightTime(source, cue) : 0);
+            TraceCue(source, i.ToString(), $"late {cue.Kind} {sound ?? "-"}", message);
+        }
+    }
+
+    private void TraceCue(DungeonViewSnapshot snapshot, string index, string detail, DungeonStateUpdatedEvent? source = null)
+    {
+        if (!OS.IsStdOutVerbose()) return;
+        GD.Print($"Feedback {Time.GetTicksUsec()} {snapshot.RunId}/{source?.RequestId ?? _cueRequest}/" +
+            $"{source?.StateRevision ?? _cueRevision}/{index} turn={snapshot.TurnCount} {detail} " +
+            $"input={CanAcceptMapInput()} attack={_attackTag.Visible}");
+    }
+}

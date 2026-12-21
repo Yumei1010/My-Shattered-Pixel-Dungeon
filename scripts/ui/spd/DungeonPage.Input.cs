@@ -21,7 +21,7 @@ public partial class DungeonPage
 
     private bool CanAcceptMapInput() =>
         _initialized && _latestSnapshot is { IsGameOver: false, Hero.IsAlive: true }
-        && !HasPendingIntentRequest && !HasPendingSuspendAfterSaveRequest
+        && !IsPresenting && !HasPendingIntentRequest && !HasPendingSuspendAfterSaveRequest
         && !HasPendingSuspendRunRequest && !HasPendingEndRunRequest && !HasModalOpen();
 
     public override void _Notification(int what)
@@ -32,7 +32,21 @@ public partial class DungeonPage
 
     public override void _Input(InputEvent input)
     {
-        if (!_uiBuilt || input is not InputEventMouseButton { Pressed: true } mouse) return;
+        if (!_uiBuilt) return;
+        if (IsPresenting && !HasModalOpen() && input is InputEventKey or InputEventMouseButton)
+        {
+            GetViewport().SetInputAsHandled();
+            if (!input.IsPressed() || input.IsEcho()) return;
+            var travelling = _resting || HasAutoWalkTarget;
+            InterruptInput();
+            if (input is InputEventKey { Keycode: Key.Space })
+                SkipPresentation();
+            else if (!travelling && input is InputEventKey { Keycode: Key.Escape } &&
+                     _latestSnapshot is { IsGameOver: false })
+                OpenPauseMenu();
+            return;
+        }
+        if (input is not InputEventMouseButton { Pressed: true } mouse) return;
         if (mouse.DoubleClick && mouse.ButtonIndex is MouseButton.Left or MouseButton.Right)
         {
             // 放大镜的第二次点击属于搜索。其余双击不复用第一次的命中结果。

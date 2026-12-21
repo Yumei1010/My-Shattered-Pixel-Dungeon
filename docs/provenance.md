@@ -323,3 +323,11 @@ Shattered Pixel Dungeon 4.0.3，固定提交 `0fbf411d7e785c4cd99e2459d5361e2c53
 
 - [封层、受伤与蓄力](../scripts/system/dungeon/DungeonGameplaySystem.TrapsAndBoss.cs)对照 actors/mobs/Goo、Mob.Sleeping、actors/Char.Property.ACIDIC、mechanics/Ballistica 和 levels/SewerBossLevel。英雄与镜像共用蓄力判定，猛击英雄时结算挑战扣分。
 - [战斗记录](../scripts/model/dungeon/DungeonActorStates.cs)及[逐拍结算与掉落](../scripts/system/dungeon/DungeonGameplaySystem.cs)对照 actors/buffs/{LockedFloor,Regeneration,Hunger,Ooze}、Goo.act/damage/die、Mob.rollToDropLoot 及 SPD-classes 的 PathFinder.NEIGHBOURS8。出口终点按[项目路线](roadmap.md)定义。
+
+## P5-04 地牢演出
+
+固定来源为 Shattered Pixel Dungeon 4.0.3 / 0fbf411d7e785c4cd99e2459d5361e2c534d65f6，GPL-3.0-or-later。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham。
+
+- [动作时序](../scripts/ui/spd/DungeonPage.Feedback.cs)与[地牢画布](../scripts/ui/spd/SpdDungeonCanvas.cs)依据 Item.cast、MissileSprite.setup、CharSprite.move、Surprise.update，复用在库物品、感叹号与角色资源。受击碎点由画布按局部时间绘制。
+- [角色动作](../scripts/ui/spd/SpdDungeonCanvas.Actors.cs)与[资源选择](../scripts/ui/spd/ActorArt.cs)依据 CharSprite.worldToCamera、turnTo、HeroSprite、RatSprite、GooSprite 和 WardSprite。沿用 resource/animation/actors 的 SpriteFrames。
+- [音效](../scripts/ui/spd/DungeonFeedbackAudio.cs)依据 Hero.move、Item.throwSound、KindOfWeapon.hitSound、ThrowingStone、Mob.defenseProc、GooSprite.pumpUp、GameScene.bossSlain，沿用 assets/shattered/sounds。音高采用基准值，未移植随机音高扰动。

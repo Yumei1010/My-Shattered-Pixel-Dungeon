@@ -286,6 +286,7 @@ public partial class DungeonPage : Control
 
     private void InvalidateViewSession()
     {
+        StopPresentation();
         _viewSession.InvalidateSession();
         UnregisterSessionEvents();
         InterruptInput();
@@ -308,6 +309,8 @@ public partial class DungeonPage : Control
 
     public override void _Process(double delta)
     {
+        if (_uiBuilt) TickPresentation((float)delta);
+        if (IsPresenting) return;
         UpdateItemHint(delta);
         UpdateToolbarInput(delta);
         if (IsAimingMode && HasModalOpen()) CancelAimingMode();
@@ -477,7 +480,7 @@ public partial class DungeonPage : Control
     /// </summary>
     public bool TryStepTowardFirstOpenNeighbor()
     {
-        if (_latestSnapshot is not { } snap || snap.IsGameOver)
+        if (IsPresenting || _latestSnapshot is not { } snap || snap.IsGameOver)
             return false;
 
         var pt = snap.Size.CellToPoint(snap.Hero.Cell);
@@ -688,7 +691,7 @@ public partial class DungeonPage : Control
 
     private void DispatchHeroIntent(HeroIntent intent, bool keepAutoWalk = false)
     {
-        if (_activeRunId is not { } runId || HasPendingSuspendAfterSaveRequest || HasPendingSuspendRunRequest)
+        if (IsPresenting || _activeRunId is not { } runId || HasPendingSuspendAfterSaveRequest || HasPendingSuspendRunRequest)
             return;
 
         var requestId = RequestId.NewId();
@@ -915,16 +918,42 @@ public partial class DungeonPage : Control
         ImmutableArray<DungeonFeedbackEvent> unconsumedFeedback)
     {
         var isFirstProjection = previous is null;
-        var floorChanged = previous is not null && (previous.Depth != snap.Depth || previous.RunId != snap.RunId);
+        var floorChanged = previous is not null && (previous.FloorId != snap.FloorId || previous.RunId != snap.RunId);
         var tookDamage = _lastHeroHp >= 0 && snap.Hero.Hp < _lastHeroHp;
         _lastHeroHp = snap.Hero.Hp;
         _snapshotApplyCount++;
 
-        // 首次查询快照不补播历史动作；增量更新只将本次未消费的 feedback 传入画布与音效。
-        var effectiveFeedback = isInitial || unconsumedFeedback.IsDefaultOrEmpty
-            ? ImmutableArray<DungeonFeedbackEvent>.Empty
-            : unconsumedFeedback;
-        _dungeonCanvas.ApplySnapshot(snap with { Feedback = effectiveFeedback }, snapCamera: isInitial || isFirstProjection || floorChanged);
+        var feedback = isInitial ? ImmutableArray<DungeonFeedbackEvent>.Empty : unconsumedFeedback;
+        if (!feedback.IsDefaultOrEmpty) RecordConsumedFeedback(feedback);
+        if (IsAimingMode) CancelAimingMode();
+        if (floorChanged || snap.IsGameOver) InterruptInput();
+        else if (_resting || HasAutoWalkTarget) CheckWalkProgress(previous, snap, tookDamage);
+
+        // 保存和死亡清档只服从已接收的业务状态，跳过演出不影响它们。
+        if (snap.IsGameOver && !_gameOverDialogShown && _initialized)
+            this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId(), _slotId), _log);
+        if (IsPresenting || floorChanged || isInitial) StopPresentation();
+        if (isInitial || isFirstProjection || floorChanged)
+        {
+            ShowProjection(previous, snap, feedback, true);
+            if (!snap.IsGameOver && ((isInitial && _enteredFromFreshRun) || (!isInitial && floorChanged)))
+            {
+                _enteredFromFreshRun = false;
+                TriggerSaveProgress(suspendToTitleAfterSave: false, silent: true);
+            }
+            for (var i = 0; i < feedback.Length; i++)
+                PlayCue(snap, feedback[i], i, null);
+            ShowResultIfNeeded(snap);
+            return;
+        }
+
+        BeginPresentation(previous!, snap, feedback);
+    }
+
+    private void ShowProjection(DungeonViewSnapshot? previous, DungeonViewSnapshot snap,
+        ImmutableArray<DungeonFeedbackEvent> effectiveFeedback, bool snapCamera)
+    {
+        _dungeonCanvas.ApplySnapshot(snap, snapCamera);
 
         // 实时刷新底部 StatusPane
         var hero = snap.Hero;
@@ -945,7 +974,7 @@ public partial class DungeonPage : Control
         _deepest = Math.Max(_deepest, snap.Depth);
         RefreshInventory(hero);
         RefreshAimTarget(previous, snap, effectiveFeedback);
-        RefreshContextActions(snap);
+        if (!IsPresenting) RefreshContextActions(snap);
         if (previous == null) PresentEntry();
 
         // 实时刷新顶部 Boss 血条与 Boss 音乐切换
@@ -985,54 +1014,13 @@ public partial class DungeonPage : Control
         if (snap.RecentLogs.Length > 0)
             _localHints.Clear();
         RefreshLogDisplay();
-
-        // 播放对应的原版音效（仅消费本次未消费的 feedback）
-        if (!effectiveFeedback.IsDefaultOrEmpty)
-        {
-            RecordConsumedFeedback(effectiveFeedback);
-            PlayFeedbackSounds(snap, effectiveFeedback);
-        }
-
-        if (floorChanged || snap.IsGameOver) InterruptInput();
-        else if (_resting || HasAutoWalkTarget) CheckWalkProgress(previous, snap, tookDamage);
-
-        // 英雄阵亡时清除进行中存档（Roguelike 永久死亡）并弹出原版 GAME OVER 结算弹窗
-        if (snap.IsGameOver && !_gameOverDialogShown)
-        {
-            _gameOverDialogShown = true;
-            CancelAutoWalk();
-            if (_initialized)
-                this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId(), _slotId), _log);
-            OpenGameOverModal(snap);
-            return;
-        }
-
-        // 在稳定边界自动写盘（首次入层或换层后），避免意外退出丢失当前楼层进度。
-        if (!snap.IsGameOver && ((isInitial && _enteredFromFreshRun) || (!isInitial && floorChanged)))
-        {
-            _enteredFromFreshRun = false;
-            TriggerSaveProgress(suspendToTitleAfterSave: false, silent: true);
-        }
     }
 
-    private void ApplyUnconsumedFeedbackOnly(
-        DungeonViewSnapshot sourceSnapshot,
-        ImmutableArray<DungeonFeedbackEvent> unconsumedFeedback)
+    private void ShowResultIfNeeded(DungeonViewSnapshot snap)
     {
-        if (unconsumedFeedback.IsDefaultOrEmpty)
-            return;
-
-        RecordConsumedFeedback(unconsumedFeedback);
-        PlayFeedbackSounds(sourceSnapshot, unconsumedFeedback);
-
-        // 在保持当前最新画布快照不倒退的前提下，为同楼层未消费的旧内容反馈补播飘字与特效。
-        if (_latestSnapshot is { } current
-            && current.FloorId == sourceSnapshot.FloorId
-            && current.Size == sourceSnapshot.Size
-            && IsInstanceValid(_dungeonCanvas))
-        {
-            _dungeonCanvas.ApplySnapshot(current with { Feedback = unconsumedFeedback }, snapCamera: false);
-        }
+        if (!snap.IsGameOver || _gameOverDialogShown) return;
+        _gameOverDialogShown = true;
+        OpenGameOverModal(snap);
     }
 
     private void RecordConsumedFeedback(ImmutableArray<DungeonFeedbackEvent> feedback)
@@ -1041,121 +1029,6 @@ public partial class DungeonPage : Control
         _feedbackItemConsumedCount += feedback.Length;
         for (var i = 0; i < feedback.Length; i++)
             _consumedFeedbackHistory.Add(feedback[i]);
-    }
-
-    private void PlayFeedbackSounds(DungeonViewSnapshot snap, ImmutableArray<DungeonFeedbackEvent> feedback)
-    {
-        if (feedback.IsDefaultOrEmpty)
-            return;
-
-        var playedMove = false;
-        foreach (var fb in feedback)
-        {
-            switch (fb.Kind)
-            {
-                case DungeonFeedbackKind.HeroDied:
-                    SpdUiAudio.PlaySfx(this, "death.mp3");
-                    return;
-                case DungeonFeedbackKind.LevelUp:
-                    SpdUiAudio.PlaySfx(this, "levelup.mp3");
-                    break;
-                case DungeonFeedbackKind.FloorChanged:
-                    SpdUiAudio.PlaySfx(this, "descend.mp3");
-                    return;
-                case DungeonFeedbackKind.HeroSurpriseHit:
-                    SpdUiAudio.PlaySfx(this, "hit_strong.mp3");
-                    break;
-                case DungeonFeedbackKind.HeroAttackHit:
-                case DungeonFeedbackKind.MobAttackHit:
-                    SpdUiAudio.PlaySfx(this, "hit.mp3");
-                    break;
-                case DungeonFeedbackKind.HeroAttackMiss:
-                case DungeonFeedbackKind.MobAttackMiss:
-                    SpdUiAudio.PlaySfx(this, "miss.mp3", 0.85f);
-                    break;
-                case DungeonFeedbackKind.DoorOpened:
-                    SpdUiAudio.PlaySfx(this, "door_open.mp3", 0.9f);
-                    break;
-                case DungeonFeedbackKind.GrassTrampled:
-                    SpdUiAudio.PlaySfx(this, "trample.mp3", 0.8f);
-                    break;
-                case DungeonFeedbackKind.SecretFound:
-                    SpdUiAudio.PlaySfx(this, "secret.mp3");
-                    break;
-                case DungeonFeedbackKind.ItemUpgraded:
-                case DungeonFeedbackKind.ItemIdentified:
-                    SpdUiAudio.PlaySfx(this, "read.mp3");
-                    break;
-                case DungeonFeedbackKind.ProjectileThrown:
-                    SpdUiAudio.PlaySfx(this, "hit_arrow.mp3", 0.85f);
-                    break;
-                case DungeonFeedbackKind.WandZapped:
-                    var wandSfx = fb.Label switch
-                    {
-                        ItemDefinitionId.WandLightning => "lightning.mp3",
-                        ItemDefinitionId.WandDisintegration => "ray.mp3",
-                        ItemDefinitionId.WandBlastWave => "blast.mp3",
-                        ItemDefinitionId.WandFireblast => "burning.mp3",
-                        "cursed_wand" => "cursed.mp3",
-                        _ => "zap.mp3"
-                    };
-                    SpdUiAudio.PlaySfx(this, wandSfx, 0.9f);
-                    break;
-                case DungeonFeedbackKind.PotionShattered:
-                    SpdUiAudio.PlaySfx(this, "shatter.mp3", 0.9f);
-                    break;
-                case DungeonFeedbackKind.HeroTeleported:
-                    SpdUiAudio.PlaySfx(this, "teleport.mp3", 0.9f);
-                    break;
-                case DungeonFeedbackKind.RingIdentified:
-                    SpdUiAudio.PlaySfx(this, "badge.mp3", 0.9f);
-                    break;
-                case DungeonFeedbackKind.QuickSlotChanged:
-                    SpdUiAudio.PlaySfx(this, "click.mp3", 0.7f);
-                    break;
-                case DungeonFeedbackKind.BuffDamage:
-                    SpdUiAudio.PlaySfx(this, fb.Label.Contains("燃烧") ? "burning.mp3" : "debuff.mp3", 0.75f);
-                    break;
-                case DungeonFeedbackKind.BuffCleared:
-                    SpdUiAudio.PlaySfx(this, fb.Label.Contains("饱食") ? "eat.mp3" : "water.mp3", 0.85f);
-                    break;
-                case DungeonFeedbackKind.TrapTriggered:
-                    var trapSfx = fb.Label.Contains("警报")
-                        ? "alert.mp3"
-                        : (fb.Label.Contains("火焰") ? "burning.mp3" : "trap.mp3");
-                    SpdUiAudio.PlaySfx(this, trapSfx, 0.9f);
-                    break;
-                case DungeonFeedbackKind.BossPumpUp:
-                    SpdUiAudio.PlaySfx(this, fb.Amount == 0 ? "boss.mp3" : "chargeup.mp3", 0.95f);
-                    break;
-                case DungeonFeedbackKind.BossSlain:
-                    SpdUiAudio.PlaySfx(this, "badge.mp3", 1.0f);
-                    break;
-                case DungeonFeedbackKind.MobSplit:
-                    SpdUiAudio.PlaySfx(this, "bee.mp3", 0.85f);
-                    break;
-                case DungeonFeedbackKind.MobHealed:
-                    SpdUiAudio.PlaySfx(this, "water.mp3", 0.65f);
-                    break;
-                case DungeonFeedbackKind.StrengthIncreased:
-                    SpdUiAudio.PlaySfx(this, "badge.mp3");
-                    break;
-                case DungeonFeedbackKind.EquipmentChanged:
-                    SpdUiAudio.PlaySfx(this, "item.mp3", 0.85f);
-                    break;
-                case DungeonFeedbackKind.HeroHealed:
-                    SpdUiAudio.PlaySfx(this, "drink.mp3", 0.9f);
-                    break;
-                case DungeonFeedbackKind.ItemPickedUp:
-                    SpdUiAudio.PlaySfx(this, fb.Label.EndsWith('G') ? "gold.mp3" : (fb.Label == "露珠" ? "dewdrop.mp3" : "item.mp3"), 0.85f);
-                    break;
-                case DungeonFeedbackKind.HeroMoved when !playedMove:
-                    playedMove = true;
-                    var onWater = snap.Size.ContainsCell(fb.TargetCell) && snap.Terrain[fb.TargetCell] == TerrainType.Water;
-                    SpdUiAudio.PlaySfx(this, onWater ? "water.mp3" : "step.mp3", 0.55f);
-                    break;
-            }
-        }
     }
 
     private void RefreshBossHudAndMusic(DungeonViewSnapshot snap)
@@ -1489,6 +1362,7 @@ public partial class DungeonPage : Control
 
     private void ResetLocalRunPresentationState()
     {
+        StopPresentation();
         InterruptInput();
         ResetContextActions();
         _alchemyReturn = null;
@@ -1548,6 +1422,8 @@ public partial class DungeonPage : Control
                     return;
 
                 case DungeonStateUpdateReceptionKind.ApplyProjection:
+                    _cueRequest = message.RequestId;
+                    _cueRevision = message.StateRevision;
                     ApplyLiveSnapshot(
                         decision.PreviousSnapshot,
                         decision.Snapshot!,
@@ -1556,7 +1432,7 @@ public partial class DungeonPage : Control
                     return;
 
                 case DungeonStateUpdateReceptionKind.ConsumeFeedbackOnly:
-                    ApplyUnconsumedFeedbackOnly(decision.Snapshot!, decision.UnconsumedFeedback);
+                    PlayLateFeedback(message, decision.UnconsumedFeedback);
                     return;
             }
         }).CallDeferred();
