@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-21 · dev@02031ee · [P5-07 连续移动、手势与打断](../work-packages/phases/p5.md#p5-07) Ready。P5-06 单人复验通过，用户指定 Codex 实现与自测，接手工作区干净。U 限 scripts/ui、scenes/ui、scripts/presentation，D 限确需的地牢快照与命令，V 限 tests/godot、tests/managed 和记录。按 P5-07-A-01、B-01 串行集成，P5-08 至 10 保持 Planned。
+
 2026-12-21 · dev@572b5ac · [P5-06 默认键位与回合语义](../acceptance/reports/P5-06.md) Accepted（R1，用户授权单人验收）。复验修复退格返回，双端存档、17 组输入、四条旧路线、全量托管 3,337 项通过。P5 已通过 6/10。
 
 [P5-05 桌面组合回归](phases/p5.md#p5-05) [Accepted（R1，单人验收）](../acceptance/reports/P5-05.md) · 2026-12-21 · [交付 8a971f8](../execution/submissions/P5-05.md)，修复 b039306，复验 b48d147。原五包均已通过，后续扩展见 P5-06。

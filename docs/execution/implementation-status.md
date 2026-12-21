@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-21 · dev@02031ee · [P5-07 连续移动、手势与打断](../work-packages/phases/p5.md#p5-07) Ready。P5-06 单人复验通过，用户指定 Codex 实现与自测，接手工作区干净。U 限 scripts/ui、scenes/ui、scripts/presentation，D 限确需的地牢快照与命令，V 限 tests/godot、tests/managed 和记录。按 P5-07-A-01、B-01 串行集成，P5-08 至 10 保持 Planned。
+
 2026-12-21 · dev@572b5ac · [P5-06 默认键位与回合语义](../acceptance/reports/P5-06.md) Accepted（R1，用户授权单人验收）。复验修复退格返回，双端存档、17 组输入、四条旧路线、全量托管 3,337 项通过。P5 已通过 6/10。
 
 2026-12-21 · dev@3248963 · [P5-06 默认键位与回合语义](submissions/P5-06.md) Submitted。产品 ea720b4，测试 3248963。按键和工具栏统一计时，脚下物品、踩踏和换层按目标分流，普通局菜单保留设置和主菜单。双端三步换层，17 组输入、四条旧路线、会话隔离及最终专项 77 项通过。待独立复核，P5 已通过 5/10。
