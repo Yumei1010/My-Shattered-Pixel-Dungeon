@@ -203,7 +203,9 @@ public partial class DungeonPage : Control
 
             // 1. 底层实时地牢画布
             _dungeonCanvas = new SpdDungeonCanvas { Name = "DungeonCanvas" };
+            _dungeonCanvas.CanInteract = CanAcceptMapInput;
             _dungeonCanvas.CellClicked += OnCanvasCellClicked;
+            _dungeonCanvas.CellRightClicked += OnCellMenu;
             _dungeonCanvas.AimCancelled += CancelAimingMode;
             AddChild(_dungeonCanvas);
             MoveChild(_dungeonCanvas, 0);
@@ -286,7 +288,8 @@ public partial class DungeonPage : Control
     {
         _viewSession.InvalidateSession();
         UnregisterSessionEvents();
-        CancelAutoWalk();
+        InterruptInput();
+        ResetContextActions();
         CancelAimingMode();
         HideItemHint();
         _localHints.Clear();
@@ -304,6 +307,7 @@ public partial class DungeonPage : Control
     public override void _Process(double delta)
     {
         UpdateItemHint(delta);
+        UpdateToolbarInput(delta);
         if (_initialized && !_inFlightIntentRequestId.HasValue && !HasModalOpen() &&
             _latestSnapshot is { IsGameOver: false, Hero.Quests.Amulet: AmuletStage.Choosing } choosing &&
             choosing.Hero.Backpack.FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.Amulet) is { } amulet)
@@ -337,29 +341,7 @@ public partial class DungeonPage : Control
             OpenToolkit(brewing);
             return;
         }
-        if (_autoWalkTargetCell is not { } target)
-            return;
-
-        if (!_initialized || _inFlightIntentRequestId.HasValue || _latestSnapshot is not { } snap || snap.IsGameOver)
-            return;
-
-        if (HasModalOpen())
-        {
-            CancelAutoWalk();
-            return;
-        }
-
-        _autoWalkCooldown -= (float)delta;
-        if (_autoWalkCooldown > 0f)
-            return;
-
-        if (snap.Hero.Cell == target)
-        {
-            CancelAutoWalk();
-            return;
-        }
-
-        DispatchHeroIntent(HeroIntent.MoveTo(target), keepAutoWalk: true);
+        ContinueWalk(delta);
     }
 
     public override void _UnhandledKeyInput(InputEvent @event)
@@ -378,12 +360,23 @@ public partial class DungeonPage : Control
         if (HasModalOpen())
             return;
 
-        // 任何键盘操作立刻中断鼠标自动寻路。
+        if (keyEvent.Echo || !_initialized || _latestSnapshot is not { IsGameOver: false }) return;
+        bool interrupted = _resting || HasAutoWalkTarget;
         CancelAutoWalk();
+        CancelPress();
+        _dungeonCanvas.CancelGesture();
+        if (keyEvent.Keycode == Key.Escape && (interrupted || IsExamining))
+        {
+            EndExamine();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (!CanAcceptMapInput()) return;
+        if (keyEvent.Keycode is not (Key.E or Key.Space or Key.Kp5 or Key.Z)) EndExamine();
 
         switch (keyEvent.Keycode)
         {
-            case Key.Escape when !keyEvent.Echo:
+            case Key.Escape:
                 GetViewport().SetInputAsHandled();
                 if (_aimingItemId.HasValue)
                     CancelAimingMode();
@@ -428,73 +421,94 @@ public partial class DungeonPage : Control
             // 等待 / 拾取
             case Key.Space or Key.Kp5:
                 GetViewport().SetInputAsHandled();
-                DispatchHeroIntent(HeroIntent.Wait());
+                if (!TryContextAction(false)) WaitOnce();
+                break;
+            case Key.Z:
+                GetViewport().SetInputAsHandled();
+                BeginRest();
+                break;
+            case Key.Q:
+                GetViewport().SetInputAsHandled();
+                TryContextAction(true);
+                break;
+            case Key.H:
+                GetViewport().SetInputAsHandled();
+                OpenHudHero();
+                break;
+            case Key.J:
+                GetViewport().SetInputAsHandled();
+                OpenHudJournal();
                 break;
 
             // 搜索暗门
-            case Key.F when !keyEvent.Echo:
+            case Key.F:
                 GetViewport().SetInputAsHandled();
                 DispatchHeroIntent(HeroIntent.Search());
                 break;
 
-            // 上下楼梯（站立于楼梯格时）或原地等待拾取
-            case Key.E or Key.Enter or Key.KpEnter when !keyEvent.Echo:
+            // 保留旧路线的 E 上下楼，在其他格按原版 E 查看。
+            case Key.E:
                 GetViewport().SetInputAsHandled();
-                TriggerStairsOrWait();
+                if (_stairActionButton.Visible && !IsExamining) TriggerStairsOrWait();
+                else ExamineOrSearch();
+                break;
+            case Key.Enter or Key.KpEnter:
+                GetViewport().SetInputAsHandled();
+                if (!TryContextAction(false) && _stairActionButton.Visible) TriggerStairsOrWait();
                 break;
 
             // 自定义快捷槽 1–7（由权威 QuickSlots 快照驱动，左键施放/使用，右键绑定/清空）
-            case Key.Key1 when !keyEvent.Echo:
+            case Key.Key1:
                 GetViewport().SetInputAsHandled();
                 ActivateQuickSlot(0);
                 break;
-            case Key.Key2 when !keyEvent.Echo:
+            case Key.Key2:
                 GetViewport().SetInputAsHandled();
                 ActivateQuickSlot(1);
                 break;
-            case Key.Key3 when !keyEvent.Echo:
+            case Key.Key3:
                 GetViewport().SetInputAsHandled();
                 ActivateQuickSlot(2);
                 break;
-            case Key.Key4 when !keyEvent.Echo:
+            case Key.Key4:
                 GetViewport().SetInputAsHandled();
                 ActivateQuickSlot(3);
                 break;
-            case Key.Key5 when !keyEvent.Echo:
+            case Key.Key5:
                 GetViewport().SetInputAsHandled();
                 ActivateQuickSlot(4);
                 break;
-            case Key.Key6 when !keyEvent.Echo:
+            case Key.Key6:
                 GetViewport().SetInputAsHandled();
                 ActivateQuickSlot(5);
                 break;
-            case Key.Key7 when !keyEvent.Echo:
+            case Key.Key7:
                 GetViewport().SetInputAsHandled();
                 ActivateQuickSlot(6);
                 break;
-            case Key.T when !keyEvent.Echo:
+            case Key.T:
                 GetViewport().SetInputAsHandled();
                 TogglePrimaryRangedAim();
                 break;
 
             // 背包 / 镜头复位 / 缩放
-            case Key.Tab when !keyEvent.Echo:
+            case Key.Tab:
                 GetViewport().SetInputAsHandled();
-                ToggleInventory();
+                if (!CycleVisibleEnemy()) ToggleInventory();
                 break;
-            case Key.I when !keyEvent.Echo:
+            case Key.I:
                 GetViewport().SetInputAsHandled();
                 OpenBackpackModal();
                 break;
-            case Key.C when !keyEvent.Echo:
+            case Key.C:
                 GetViewport().SetInputAsHandled();
-                _dungeonCanvas.RecenterOnHero();
+                if (!TryContextAction(false)) _dungeonCanvas.RecenterOnHero();
                 break;
-            case Key.Equal or Key.KpAdd when !keyEvent.Echo:
+            case Key.Equal or Key.KpAdd:
                 GetViewport().SetInputAsHandled();
                 _dungeonCanvas.AdjustZoom(+1);
                 break;
-            case Key.Minus or Key.KpSubtract when !keyEvent.Echo:
+            case Key.Minus or Key.KpSubtract:
                 GetViewport().SetInputAsHandled();
                 _dungeonCanvas.AdjustZoom(-1);
                 break;
@@ -638,9 +652,14 @@ public partial class DungeonPage : Control
 
     private void OnCanvasCellClicked(int targetCell)
     {
-        if (!_initialized || _latestSnapshot is not { } snap || snap.IsGameOver || HasModalOpen())
+        if (!CanAcceptMapInput() || _latestSnapshot is not { } snap || !snap.Size.ContainsCell(targetCell)) return;
+        CancelAutoWalk();
+        if (IsExamining)
+        {
+            EndExamine();
+            ShowCellInfo(snap, targetCell);
             return;
-
+        }
         if (_aimingItemId is { } aimingItemId)
         {
             var action = _aimingAction;
@@ -671,7 +690,7 @@ public partial class DungeonPage : Control
         if (targetCell == snap.Hero.Cell)
         {
             CancelAutoWalk();
-            // 瞄准时点自己只取消。普通点击才尝试踩踏，等待键与楼梯按钮仍各自独立。
+            if (TryContextAction(false)) return;
             if (!snap.KnownPlants.IsDefaultOrEmpty && snap.KnownPlants.Any(p => p.Cell == targetCell))
                 DispatchHeroIntent(HeroIntent.MoveTo(targetCell));
             else
@@ -686,24 +705,7 @@ public partial class DungeonPage : Control
             return;
         }
 
-        var hp = snap.Size.CellToPoint(snap.Hero.Cell);
-        var tp = snap.Size.CellToPoint(targetCell);
-        var chebyshev = Math.Max(Math.Abs(hp.X - tp.X), Math.Abs(hp.Y - tp.Y));
-        var isAdjacent = chebyshev <= 1;
-        var isMobInReach = chebyshev <= snap.Hero.WeaponReach
-                           && snap.VisibleMobs.Any(m => m.Cell == targetCell);
-
-        if (isAdjacent || isMobInReach)
-        {
-            CancelAutoWalk();
-            DispatchHeroIntent(HeroIntent.MoveTo(targetCell));
-        }
-        else
-        {
-            _autoWalkTargetCell = targetCell;
-            _autoWalkCooldown = 0f;
-            DispatchHeroIntent(HeroIntent.MoveTo(targetCell), keepAutoWalk: true);
-        }
+        BeginWalk(snap, targetCell);
     }
 
     private void TriggerStairsOrWait()
@@ -728,7 +730,7 @@ public partial class DungeonPage : Control
 
     private void DispatchHeroIntent(HeroIntent intent, bool keepAutoWalk = false)
     {
-        if (_activeRunId is not { } runId)
+        if (_activeRunId is not { } runId || HasPendingSuspendAfterSaveRequest || HasPendingSuspendRunRequest)
             return;
 
         var requestId = RequestId.NewId();
@@ -737,12 +739,18 @@ public partial class DungeonPage : Control
 
         if (!keepAutoWalk)
             CancelAutoWalk();
+        CancelPress();
+        EndExamine();
+        _dungeonCanvas.CancelGesture();
 
         this.SendCommandDetached(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, requestId), intent), _log);
     }
 
     private void CancelAutoWalk()
     {
+        _resting = false;
+        _walkPickupId = null;
+        _walkEnemy = null;
         _autoWalkTargetCell = null;
         _autoWalkCooldown = 0f;
     }
@@ -754,6 +762,7 @@ public partial class DungeonPage : Control
     private void EnterAimingMode(ItemSnapshot item, HeroIntentKind action)
     {
         CancelAutoWalk();
+        EndExamine();
         _artifactAim = ArtifactAction.None;
         _aimingItemId = item.ItemId;
         _aimingAction = action;
@@ -822,8 +831,8 @@ public partial class DungeonPage : Control
 
     private void ActivateQuickSlot(int slotIndex)
     {
-        if (_latestSnapshot?.Hero is not { } hero)
-            return;
+        if (!CanAcceptMapInput() || _latestSnapshot?.Hero is not { } hero) return;
+        EndExamine();
         if (hero.QuickSlots.IsDefaultOrEmpty || slotIndex < 0 || slotIndex >= hero.QuickSlots.Length)
             return;
 
@@ -876,7 +885,7 @@ public partial class DungeonPage : Control
         }
     }
 
-    private bool HasModalOpen() => _entry.Visible || GetChildren().Any(c => c is SpdChromeWindow or MenuLayer);
+    private bool HasModalOpen() => _entry.Visible || GetChildren().Any(c => c is (SpdChromeWindow or MenuLayer) && !c.IsQueuedForDeletion());
 
     private void ApplyLiveSnapshot(
         DungeonViewSnapshot? previous,
@@ -914,12 +923,13 @@ public partial class DungeonPage : Control
         _goldLabel.Text = hero.Gold.ToString();
         _deepest = Math.Max(_deepest, snap.Depth);
         RefreshInventory(hero);
+        RefreshContextActions(snap);
         if (previous == null) PresentEntry();
 
         // 实时刷新顶部 Boss 血条与 Boss 音乐切换
         RefreshBossHudAndMusic(snap);
 
-        // 实时刷新动态 7 格快捷栏（水袋 / 法杖 / 药水 / 卷轴 / 投掷武器 / 耗尽占位符 / 空槽）
+        // 实时刷新快捷栏（水袋 / 法杖 / 药水 / 卷轴 / 投掷武器 / 耗尽占位符 / 空槽）
         RefreshQuickSlotsUi(hero);
 
         // 实时刷新桌面状态栏 Buff 与饥饿图标
@@ -960,23 +970,8 @@ public partial class DungeonPage : Control
             PlayFeedbackSounds(snap, effectiveFeedback);
         }
 
-        // 自动寻路中断检查（遇敌、受伤、换层、到站或站上楼梯立即停步）
-        if (_autoWalkTargetCell is { } walkTarget)
-        {
-            if (floorChanged
-                || tookDamage
-                || snap.IsGameOver
-                || snap.VisibleMobs.Length > 0
-                || hero.Cell == walkTarget
-                || hero.Cell == snap.ExitCell)
-            {
-                CancelAutoWalk();
-            }
-            else
-            {
-                _autoWalkCooldown = AutoWalkStepInterval;
-            }
-        }
+        if (floorChanged || snap.IsGameOver) InterruptInput();
+        else if (_resting || HasAutoWalkTarget) CheckWalkProgress(previous, snap, tookDamage);
 
         // 英雄阵亡时清除进行中存档（Roguelike 永久死亡）并弹出原版 GAME OVER 结算弹窗
         if (snap.IsGameOver && !_gameOverDialogShown)
@@ -1205,8 +1200,8 @@ public partial class DungeonPage : Control
     private void RefreshQuickSlotsUi(HeroSnapshot hero)
     {
         var slots = hero.QuickSlots;
-        // 保留第七格远程绑定。第六格有绑定时展开全部七格。
-        _quickSlotButtons[5].Visible = !slots.IsDefaultOrEmpty && slots.Length > 5 && slots[5].Kind != QuickSlotBindingKind.Empty;
+        // 默认六格与键位一一对应，兼容原有第七格绑定及耗尽占位。
+        _quickSlotButtons[6].Visible = !slots.IsDefaultOrEmpty && slots.Length > 6 && slots[6].Kind != QuickSlotBindingKind.Empty;
         for (var i = 0; i < HeroQuickSlotsState.SlotCount; i++)
         {
             var btn = _quickSlotButtons[i];
@@ -1471,7 +1466,8 @@ public partial class DungeonPage : Control
 
     private void ResetLocalRunPresentationState()
     {
-        CancelAutoWalk();
+        InterruptInput();
+        ResetContextActions();
         CancelAimingMode();
         HideItemHint();
         _localHints.Clear();

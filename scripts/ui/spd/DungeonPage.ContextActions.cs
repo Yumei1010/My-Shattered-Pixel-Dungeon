@@ -70,8 +70,7 @@ public partial class DungeonPage
         OpenJournalModal();
     }
 
-    private bool CanUseTag() => _initialized && _latestSnapshot is { IsGameOver: false, Hero.IsAlive: true }
-        && !HasPendingIntentRequest && !HasModalOpen() && !IsExamining && !IsAimingMode;
+    private bool CanUseTag() => CanAcceptMapInput() && !IsExamining && !IsAimingMode;
 
     private bool TryContextAction(bool attack)
     {
@@ -128,8 +127,7 @@ public partial class DungeonPage
         _attackTag.Visible = target != null;
         if (target != null && (_attackTarget?.Kind != target.Kind || _attackTarget.Variant != target.Variant))
         {
-            var frames = GD.Load<SpriteFrames>($"res://resource/animation/actors/{ActorArt(target)}.tres");
-            _attackTag.GetNode<TextureRect>("Glyph").Texture = frames.GetFrameTexture("idle", 0);
+            _attackTag.GetNode<TextureRect>("Glyph").Texture = MobPortrait(target);
         }
         _attackTarget = target;
         if (target != null)

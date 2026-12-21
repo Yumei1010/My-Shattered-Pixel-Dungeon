@@ -46,7 +46,6 @@ public partial class DungeonPage
     {
         _entryFadeTween?.Kill();
         _entryFadeTween = null;
-        ResetContextActions();
         InvalidateViewSession();
         Resized -= LayoutHud;
         if (GetWindow() is { } window)
@@ -57,6 +56,8 @@ public partial class DungeonPage
     {
         // 两侧都按原始图素缩放，窄窗口确保状态和背包之间留出间距。
         int zoom = Math.Min(MenuWidgets.Zoom(Size), Math.Max(1, (int)(Size.X / 460)));
+        _dungeonCanvas.SetDefaultZoom(zoom);
+        InterruptInput();
         foreach (var layer in new[] { _hud, _entry.GetNode<Control>("Overlay") })
         {
             layer.SetAnchorsPreset(LayoutPreset.TopLeft);
@@ -77,7 +78,6 @@ public partial class DungeonPage
         _entry.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _entry.GetNode<ColorRect>("Black").SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _entry.GetNode<TextureRect>("Sewers").SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        if (Size.X >= 1500) _dungeonCanvas.AdjustZoom(1);
         _entry.Show();
         var story = _entry.GetNode<Control>("Overlay/Story");
         _entryStory = story;
@@ -114,8 +114,12 @@ public partial class DungeonPage
         _hud.GetNode<Button>("MenuPane/PauseMenuButton").Pressed += OpenPauseMenu;
         var toolbar = _hud.GetNode<Control>("Dock/DesktopToolbar");
         toolbar.GetNode<Button>("BackpackToolButton").Pressed += ToggleInventory;
-        toolbar.GetNode<Button>("SearchToolButton").Pressed += () => Act(HeroIntent.Search());
-        toolbar.GetNode<Button>("WaitToolButton").Pressed += () => Act(HeroIntent.Wait());
+        var search = toolbar.GetNode<Button>("SearchToolButton");
+        search.TooltipText = "查看 (E) · 再按或长按搜索";
+        BindHold(search, ExamineOrSearch, SearchNow);
+        var wait = toolbar.GetNode<Button>("WaitToolButton");
+        wait.TooltipText = "等待 · 长按休息 (Z)";
+        BindHold(wait, WaitOnce, BeginRest);
         _inventory.GetNode<Button>("MainBag").Pressed += () => SelectBag(false);
         _inventory.GetNode<Button>("SeedPouch").Pressed += () => SelectBag(true);
         var template = GD.Load<PackedScene>("res://scenes/ui/component/dungeon/item_slot.tscn");
@@ -134,19 +138,18 @@ public partial class DungeonPage
             button.Flat = false;
             foreach (var state in new[] { "normal", "hover", "pressed" })
                 button.AddThemeStyleboxOverride(state, frame);
-            button.Pressed += () =>
+            BindHold(button, () =>
             {
-                CancelAutoWalk();
                 SpdUiAudio.PlayClick(this);
                 ActivateQuickSlot(index);
-            };
+            }, () => OpenQuickSlotBinderModal(index));
             button.GuiInput += e =>
             {
                 if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right })
                 {
                     button.AcceptEvent();
                     CancelAutoWalk();
-                    OpenQuickSlotBinderModal(index);
+                    if (CanAcceptMapInput()) OpenQuickSlotBinderModal(index);
                 }
             };
             toolbar.GetNode("QuickSlots").AddChild(button);
@@ -218,7 +221,7 @@ public partial class DungeonPage
 
     private void ToggleInventory()
     {
-        CancelAutoWalk();
+        InterruptInput();
         SpdUiAudio.PlayClick(this);
         _inventory.Visible = !_inventory.Visible;
         _hud.GetNode<TextureRect>("Dock/DesktopToolbar/BackpackToolButton/Arrow").FlipV = _inventory.Visible;
