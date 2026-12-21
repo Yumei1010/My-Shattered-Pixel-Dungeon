@@ -1,6 +1,6 @@
 extends "res://tests/godot/desktop_ui_smoke.gd"
 
-# --resolution WxH --script res://tests/godot/p505_desktop_smoke.gd -- --lang=eng --size=WxH [--capture]
+# --resolution WxH --script res://tests/godot/p505_desktop_smoke.gd -- --lang=eng --size=WxH [--capture] [--review]
 const TITLES := {"eng": "Enter the Dungeon", "zhs": "进入地牢", "zht": "進入地下城"}
 const SEED := "20260401"
 var output: String
@@ -34,7 +34,8 @@ func _run() -> void:
 		_fail("Client size mismatch: expected %s, got %s" % [size, root.size])
 		return
 	var sample := "%dx%d-%s" % [size.x, size.y, language]
-	output = ProjectSettings.globalize_path("res://artifacts/p5/P5-05-A-01/godot/" + sample)
+	var folder := "P5-05-R1" if "--review" in OS.get_cmdline_user_args() else "P5-05-A-01"
+	output = ProjectSettings.globalize_path("res://artifacts/p5/" + folder + "/godot/" + sample)
 	var saves := output.path_join("saves")
 	if DirAccess.make_dir_recursive_absolute(saves) != OK:
 		_fail("Cannot prepare " + saves)
@@ -176,15 +177,17 @@ func _dungeon(fresh: bool) -> Node:
 		if not next or not _check_in_bounds(next, "Continue"): return null
 		# 实测继续按钮的位置随三语介绍的换行数变化。
 		var clicks := {
-			Vector2(720, 400): {"eng": Vector2(358, 306), "zhs": Vector2(354, 295), "zht": Vector2(360, 287)},
+			Vector2(720, 400): {"eng": Vector2(360, 288), "zhs": Vector2(354, 295), "zht": Vector2(360, 287)},
 			Vector2(1152, 720): {"eng": Vector2(579, 465), "zhs": Vector2(582, 448), "zht": Vector2(575, 445)},
 			Vector2(1280, 720): {"eng": Vector2(635, 465), "zhs": Vector2(641, 453), "zht": Vector2(639, 442)}
 		}
 		var reference: Vector2 = clicks.get(root.get_visible_rect().size, {}).get(language, next.get_global_rect().get_center())
 		print("P505 Continue ", next.get_global_rect(), " reference=", reference)
-		if not next.get_global_rect().has_point(reference):
+		var original := Vector2(358, 306) if language == "eng" and root.get_visible_rect().size == Vector2(720, 400) else reference
+		if not next.get_global_rect().has_point(reference) or not next.get_global_rect().has_point(original):
 			_fail("Steam Continue click outside button")
 			return null
+		if not await _check_story_controls(page, entry, next): return null
 		_tap_point(reference)
 		await create_timer(.35).timeout
 		if entry.visible:
@@ -192,6 +195,36 @@ func _dungeon(fresh: bool) -> Node:
 			return null
 	print("P505 HUD scale=", page.get_node("DungeonHud").scale, " tile zoom=", page.get_node("DungeonCanvas").get("TileZoom"))
 	return page
+
+
+func _check_story_controls(page: Node, entry: Control, next: Button) -> bool:
+	var fold := _find_button(entry, "Fold")
+	var overlay := entry.get_node("Overlay") as Control
+	var turn: int = page.get("LiveTurnCount")
+	# 迟到的松开事件没有配对按下，不能消费本次介绍。
+	var stale := InputEventKey.new()
+	stale.keycode = KEY_ENTER
+	root.push_input(stale)
+	for via_key in [false, true]:
+		await _click_control(fold)
+		_tap_point(next.get_global_rect().get_center())
+		await create_timer(.56).timeout
+		if next.is_visible_in_tree() or fold.is_visible_in_tree() or overlay.get_node("Loading").is_visible_in_tree():
+			_fail("Fold left story controls visible")
+			return false
+		if not via_key and not await _record("03-folded"): return false
+		if via_key:
+			await _sewer_key(KEY_ENTER)
+		else:
+			_tap_point(Vector2(96, 78))
+		await create_timer(.56).timeout
+		if not entry.visible or not next.is_visible_in_tree() or not fold.is_visible_in_tree() or not overlay.get_node("Loading").is_visible_in_tree():
+			_fail("Restore skipped the story or failed to show controls")
+			return false
+		if page.get("LiveTurnCount") != turn or page.get("HasPendingIntentRequest") or page.get("IsAimingMode"):
+			_fail("Restoring story leaked input")
+			return false
+	return await _record("03-restored")
 
 
 func _explore(page: Node) -> bool:
@@ -214,6 +247,24 @@ func _explore(page: Node) -> bool:
 		if not bag.visible or canvas.call("CellCenter", 1037) != Vector2(360, 111):
 			_fail("Reopening inventory did not restore the camera")
 			return false
+	if not await _press("SearchToolButton") or not await _record("04-examine"): return false
+	var examine := hud.get_node("ExaminePrompt") as Control
+	var hint := examine.get_node("Prompt") as Label
+	if not examine.is_visible_in_tree():
+		_fail("Examine did not open")
+		return false
+	if not _check_in_bounds(examine, "ExaminePrompt"): return false
+	var box := examine.get_global_rect()
+	print("P505 examine=", box, " lines=", hint.get_line_count(), " visible=", hint.get_visible_line_count())
+	if hint.get_visible_line_count() < hint.get_line_count() or hint.get_global_rect().intersects(examine.get_node("CancelExamine").get_global_rect()):
+		layout_errors.append("Examine prompt clipped or overlapping CancelExamine")
+	for other in [bag, hud.get_node("StatusPane"), hud.get_node("GameLogPanel/GameLogLabel")]:
+		if box.intersects(other.get_global_rect()):
+			layout_errors.append("Examine prompt overlaps " + str(other.name))
+	if not await _press("CancelExamine"): return false
+	if page.get("IsExamining") or page.get("LiveTurnCount") != 0 or page.get("HasPendingIntentRequest"):
+		_fail("Cancel examination consumed an action")
+		return false
 	if not _tap_cell(page, 1038) or not await _state(page, 1, 1038, 3): return false
 	if not await _press("QuickSlotButton_1"): return false
 	if not page.get("IsAimingMode") or not page.get_node("DungeonHud/ThrowPrompt").is_visible_in_tree():
@@ -230,7 +281,14 @@ func _explore(page: Node) -> bool:
 	if not cancel or not _check_in_bounds(cancel, "CancelThrow"): return false
 	if prompt.get_line_count() > prompt.get_visible_line_count() or prompt.get_global_rect().intersects(cancel.get_global_rect()):
 		layout_errors.append("Throw prompt clipped or overlapping CancelThrow")
-	await _sewer_key(KEY_ESCAPE)
+	if root.get_visible_rect().size == Vector2(720, 400):
+		var point := Vector2(303, 303)
+		if not cancel.get_global_rect().has_point(point):
+			_fail("Steam cancel point missed " + str(cancel.get_global_rect()))
+			return false
+		_tap_point(point)
+	else:
+		await _sewer_key(KEY_ESCAPE)
 	if not await _state(page, 1, 1038, 3): return false
 	if page.get_node("DungeonHud/ThrowPrompt").visible or page.get("FeedbackItemConsumedCount") != 1:
 		_fail("Cancel left a throw prompt or submitted an action")

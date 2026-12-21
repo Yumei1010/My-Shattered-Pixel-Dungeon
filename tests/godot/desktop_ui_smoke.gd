@@ -369,10 +369,12 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		return {}
 	await _capture_save("entry")
 	await _click_control(_find_button(entry, "Fold"))
-	if _find_button(entry, "Continue").visible:
+	await create_timer(.56).timeout
+	if _find_button(entry, "Continue").is_visible_in_tree():
 		_fail("Story fold did not hide Continue")
 		return {}
-	await _click_control(_find_button(entry, "Fold"))
+	await _click_control(_find_button(entry, "RestoreStory"))
+	await create_timer(.56).timeout
 	await _click_control(_find_button(entry, "Continue"))
 	await create_timer(.32).timeout
 	if entry.visible:
