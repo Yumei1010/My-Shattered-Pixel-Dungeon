@@ -18,6 +18,21 @@ public partial class DungeonPage
         _ => "交付"
     };
 
+    private bool TryClaimGhostReward(DungeonViewSnapshot snapshot, int cell)
+    {
+        if (snapshot.QuestOptions.IsDefaultOrEmpty) return false;
+        var rewards = snapshot.QuestOptions.Where(o => o.Intent.Kind == HeroIntentKind.ClaimGhostReward &&
+            o.Intent.TargetCell == cell).ToArray();
+        if (rewards.Length == 0) return false;
+        var modal = SpdChromeWindow.Create("悲伤幽灵 · 选择一件装备", SpdIconType.Info, width: 460);
+        modal.Name = "GhostReward";
+        foreach (var reward in rewards)
+            AddSnapshotChoice(modal, snapshot, reward.Key, reward.Caption, () => DispatchHeroIntent(reward.Intent));
+        AddSnapshotChoice(modal, snapshot, "CancelReward", "取消", null);
+        AddChild(modal);
+        return true;
+    }
+
     private void OpenQuestChoice(ItemSnapshot item)
     {
         if (_latestSnapshot is not { } snapshot || !HasQuestChoices(item.ItemId)) return;

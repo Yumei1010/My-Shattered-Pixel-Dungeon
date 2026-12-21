@@ -41,29 +41,6 @@ public partial class DungeonPage
         };
     }
 
-    private void AddArtifactRow(SpdChromeWindow modal, HeroSnapshot hero, ItemSnapshot? item, string slot)
-    {
-        if (item == null)
-        {
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel($"  [{slot}] 空", 13, SpdUiAtlas.DimGrey));
-            return;
-        }
-        void Choose(Action action)
-        {
-            if (modal.IsQueuedForDeletion()) return;
-            modal.Close();
-            if (ReferenceEquals(_latestSnapshot?.Hero, hero)) action();
-        }
-        bool worn = IsWornArtifact(hero, item);
-        AddItemActionRow(modal.Body, item.SpriteRect, $"[{slot}] {item.DisplayNameZh}", item.StatSummaryZh,
-            item.Cursed ? Colors.Salmon : SpdUiAtlas.TitleGold, worn ? "取下" : "装备",
-            !worn || CanRemoveArtifact(hero, item),
-            () => Choose(() => DispatchHeroIntent(worn ? HeroIntent.UnequipArtifact(item.ItemId) : HeroIntent.Equip(item.ItemId))),
-            secondaryText: item.QuickSlottable ? "设快捷" : null,
-            onSecondary: () => Choose(() => OpenQuickSlotPickerForItem(item.ItemId, item.DisplayNameZh)),
-            tertiaryText: "详情", onTertiary: () => Choose(() => ShowItemActions(_latestSnapshot!, item)));
-    }
-
     // 快捷槽与右键、详情菜单使用相同的可用性和选择流程。
     private void ActivateArtifactShortcut(HeroSnapshot hero, ItemSnapshot item)
     {

@@ -12,22 +12,8 @@ func _run() -> void:
 	if DirAccess.copy_absolute(folder.path_join(variant + ".json"), saves.path_join("slot_1.json")) != OK:
 		_fail("Prepare test slots with p503_alchemy.py")
 		return
-	OS.set_environment("SPD_SAVE_DIR", saves)
-	change_scene_to_file(TITLE_SCENE_PATH)
-	var title := await _wait_for_scene_name("TitlePage")
-	for i in 300:
-		await process_frame
-		if title.get("HasCachedSave"): break
-	for action in ["PlayButton", "SavedRun_slot_1", "ContinueSavedRunButton"]:
-		var btn := _find_button(title, action)
-		if not btn: return
-		await _click_control(btn)
-		await _wait_frames(5)
-	dungeon = await _wait_for_scene_name("DungeonPage", 300)
+	dungeon = await _open_test_slot(saves)
 	if not dungeon: return
-	for i in 300:
-		await process_frame
-		if not dungeon.get_node("Interlevel").visible and dungeon.get("HasLiveDungeonSnapshot"): break
 	await _wait_frames(8)
 	var baseline := int(dungeon.get("SnapshotApplyCount"))
 	if variant == "pot":

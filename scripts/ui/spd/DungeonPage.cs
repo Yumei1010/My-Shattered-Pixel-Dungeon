@@ -337,11 +337,8 @@ public partial class DungeonPage : Control
             return;
         }
         if (_initialized && !_inFlightIntentRequestId.HasValue &&
-            _latestSnapshot is { IsGameOver: false, Hero.ToolkitId: > 0 } brewing && !HasModalOpen())
-        {
-            OpenToolkit(brewing);
+            _latestSnapshot is { IsGameOver: false } brewing && !HasModalOpen() && TryResumeAlchemy(brewing))
             return;
-        }
         ContinueWalk(delta);
     }
 
@@ -686,6 +683,7 @@ public partial class DungeonPage : Control
             return;
         }
 
+        if (TryOpenAlchemyPot(snap, targetCell) || TryClaimGhostReward(snap, targetCell)) return;
         BeginWalk(snap, targetCell);
     }
 

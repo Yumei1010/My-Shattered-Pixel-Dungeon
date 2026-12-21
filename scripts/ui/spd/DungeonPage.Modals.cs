@@ -334,8 +334,7 @@ public partial class DungeonPage
         string? secondaryText = null,
         Action? onSecondary = null,
         string? tertiaryText = null,
-        Action? onTertiary = null,
-        Action? dropAction = null)
+        Action? onTertiary = null)
     {
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 6);
@@ -391,19 +390,6 @@ public partial class DungeonPage
                 onSecondary();
             };
             row.AddChild(secBtn);
-        }
-
-        if (dropAction is not null)
-        {
-            var dropBtn = SpdUiAtlas.CreateStyledButton("丢", null, SpdChromeType.GreyButtonTr, new Color(0.85f, 0.58f, 0.58f, 1f), fontSize: 13, chromeScale: 2);
-            dropBtn.CustomMinimumSize = new Vector2(36f, 32f);
-            dropBtn.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            dropBtn.Pressed += () =>
-            {
-                SpdUiAudio.PlayClick(this);
-                dropAction();
-            };
-            row.AddChild(dropBtn);
         }
     }
 }

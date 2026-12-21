@@ -163,6 +163,12 @@ public partial class DungeonPage
             return;
         }
         if (_autoWalkTargetCell is not { } target) return;
+        if (AtAlchemyPot(snap, target))
+        {
+            CancelAutoWalk();
+            TryOpenAlchemyPot(snap, target);
+            return;
+        }
         if (target == snap.Hero.Cell)
         {
             var selected = _walkPickupId;
