@@ -334,6 +334,8 @@ Shattered Pixel Dungeon 4.0.3，固定提交 `0fbf411d7e785c4cd99e2459d5361e2c53
 
 ## P5-07 地牢显示
 
+R8 沿用下述固定版与许可。Char.attack/damage、Hero.damage、Mob.die、Healing、Goo.attackProc、CharSprite、FloatingText、RenderedText 与 Splash 对应命中、护盾、经验、状态提示和喷溅。PixelScene.Fader、GameScene.flash、PixelScene.shake、Camera.update、SPDSettings、RockfallTrap 与 WandOfLightning 对应闪红、震屏与设置。复用仓内 text_icons、语言表、字体和音效。Steam 4.0.4 既有样本 23、345、541 仅用于本地对照，未引入新素材。
+
 R7 使用下述同一版源码与许可。Char.move、Door.enter/leave、Level.occupyCell、HighGrass.trample 对应占格与地形变化。Level.updateFieldOfView、Dungeon.observe、MindVision、MagicalSight、Light、EyeOfNewt、CorpseDust 对应感知区域、距离取整、记忆及召唤间距。复用仓内 ShadowCaster 的圆形裁剪表。返程和粘咕 R7 路线从本项目正式命令生成，无新增外部素材。
 
 R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、Sheep、PiranhaSprite、Level.updateFieldOfView、DangerIndicator、GooSprite、BossHealthBar、Toolbar.PickedUpItem、Hero.damage 和 GameScene。复用仓内首领条、角色图集、状态图标、位图数字、血滴、火焰及音效资源。新增界面和粒子逻辑沿用同一版权与许可，Steam 样本仅在本地对照。

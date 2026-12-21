@@ -275,6 +275,29 @@ foreach ($case in $cases) {
 
 查看检查按钮、已选中、地图按住与重排四个时点。检查 visual-examine.log 无 WalkToCell。雷区按检查、搜索、投矛顺序截图。鱼池目录有三份同种子状态，mind 另查灵视与镜头。战斗使用第 274 步导出的首拍槽，原路线撤离，slam 分支原地等猛击。图形窗口必须看到对应 PASS 和截图，达到帧上限自动退出不能作成功判据。
 
+### P5-07 逐击复验
+
+先按上节构建 Debug 并运行带 `--export-charge` 的种子 295 路线，保留 `artifacts/p5/P5-07-R7/slam/slot_1.json`。以下命令另建两份战士存档。窗口只读样本，在 R8 的 check 目录中操作副本。
+
+```powershell
+$r = Join-Path $PWD 'artifacts/p5/P5-07-R8'
+$oldBeats = $env:SPD_P507_BEATS
+try {
+    $env:SPD_P507_BEATS = Join-Path $r 'samples'
+    dotnet test tests/managed -c Release --no-restore --filter 'FullyQualifiedName~OneWaitKeeps|FullyQualifiedName~DungeonFloatingTextTests|FullyQualifiedName~DungeonCameraShakeTests|FullyQualifiedName~FlashResolves|FullyQualifiedName~SlowAttack_Poison'
+    if ($LASTEXITCODE -ne 0) { throw 'Failed to export combat samples' }
+} finally {
+    $env:SPD_P507_BEATS = $oldBeats
+}
+foreach ($case in 'multi','shield','shake','still') {
+    $log = Join-Path $r "beats-$case.log"
+    & $godot --path . --resolution 960x600 --max-fps 120 --rendering-method gl_compatibility --audio-driver Dummy --quit-after 5000 --script res://tests/godot/p507_beats_smoke.gd -- "--$case" *> $log
+    if ($LASTEXITCODE -ne 0 -or !(Select-String -Path $log -SimpleMatch "P507 BEATS PASS $case") -or (Select-String -Path $log -Pattern '^(SCRIPT ERROR|ERROR)')) { throw "Combat feedback failed, see $log" }
+}
+```
+
+前两组只改变纹章冷却，等待一次核对两次命中和中间闪避。后两组从蓄力首拍续玩，只有 still 在偏好中写入 `ScreenShake=0`。对照生命、闪红、飘字数、状态栏位置、地图偏移峰值及归零。随机震动只检查范围。音频为 Dummy，人工另核实机警告音。
+
 ### P5-07 视野输入复验
 
 使用上述 Debug 游戏和 Release 测试程序集。以下命令从托管用例导出独立存档，图形脚本会将副本放在 R7/view 下。首次检查门、草、火把、灵视及到期重载都要读取真实雾图并生成截图。每个被测格检查四个采样点，正常亮度下可见、记忆和未知的 alpha 分别为 0、153 和 255。
