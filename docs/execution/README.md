@@ -2,6 +2,8 @@
 
 ## 当前交接
 
+2026-12-21 · dev@d9e5b88 · 用户要求继续修正 P5-07。Codex 接续实现与自测，补入持续双键、地牢字体、战争迷雾与环境特效，详见 P5-07-A-02、B-02。无独立复核结论。
+
 2026-12-21 · dev@0380557 · [P5-07 连续移动、手势与打断](submissions/P5-07.md) Submitted。Codex 实现与自测。法典 e65c866，画布 7fa8cf0，输入、设置与 HUD c12b44f。双端中键与 R 均为 7 回合、20 HP，20 组输入、17 组上游回归、四条旧路线和托管 3,340 项通过。待独立复核，P5 已通过 6/10，P5-08 至 10 保持 Planned。 本地证据 artifacts/p5/P5-07.zip。复核从 0380557 开始，先生成独立测试槽，再串行跑命令序列。范围及未覆盖项见交付。
 
 2026-12-21 · dev@02031ee · [P5-07 连续移动、手势与打断](../work-packages/phases/p5.md#p5-07) Ready。P5-06 单人复验通过，用户指定 Codex 实现与自测，接手工作区干净。U 限 scripts/ui、scenes/ui、scripts/presentation，D 限确需的地牢快照与命令，V 限 tests/godot、tests/managed 和记录。按 P5-07-A-01、B-01 串行集成，P5-08 至 10 保持 Planned。
