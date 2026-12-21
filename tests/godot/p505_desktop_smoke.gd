@@ -235,6 +235,18 @@ func _check_story_controls(page: Node, entry: Control, next: Button) -> bool:
 
 func _explore(page: Node) -> bool:
 	if not await _state(page, 0, 1037, 3): return false
+	for slot in ["Equipment0", "Equipment1", "Items2"]:
+		var button := _find_button(page, slot)
+		if not button: return false
+		var strength := button.get_node("StrengthBadge") as Label
+		var amount := button.get_node("Badge") as Label
+		var expected := ":9" if slot == "Items2" else ":10"
+		if strength.text != expected or not strength.is_visible_in_tree() or strength.get_theme_font("font") != amount.get_theme_font("font"):
+			_fail("Missing strength or bitmap font in " + slot)
+			return false
+		if amount.text != ("3" if slot == "Items2" else "") or strength.get_theme_constant("outline_size") != 0:
+			_fail("Stack count or outline overprinted in " + slot)
+			return false
 	if not await _record("04-start"): return false
 	var hud := page.get_node("DungeonHud") as Control
 	var canvas := page.get_node("DungeonCanvas") as Control

@@ -19,8 +19,12 @@ func _run() -> void:
 	if not hp or not badge or not log_text or hp.get_theme_font("font") != badge.get_theme_font("font") or hp.get_theme_font("font").fixed_size != 8:
 		_fail("HUD is missing the original bitmap font")
 		return
-	if not log_text.get_theme_font("normal_font").resource_path.ends_with("droid_sans_fallback.ttf"):
+	var body := log_text.get_theme_font("normal_font") as FontVariation
+	if not body or not body.base_font.resource_path.ends_with("droid_sans_fallback.ttf") or body.variation_embolden <= 0:
 		_fail("Chinese log did not use the desktop text font")
+		return
+	if body.base_font.hinting != TextServer.HINTING_NONE or body.base_font.oversampling != 2.0 or log_text.get_theme_constant("outline_size") != 2:
+		_fail("Incorrect 2x desktop text rasterization")
 		return
 	if variant == "corridor":
 		await _tap(canvas.CellCenter(1038), MOUSE_BUTTON_MIDDLE)
@@ -67,6 +71,27 @@ func _run() -> void:
 		await _capture_room(folder, "hero")
 		await _sewer_key(KEY_ESCAPE)
 		await _wait_frames(20)
+		# 固定 960×600 简中样本，在选点阶段取消投掷。
+		await _tap(Vector2(684, 518))
+		var popup := page.find_child("ItemDetail", true, false)
+		if not popup or not popup.get_node("Body/Description").get_parsed_text().begins_with("瓶子里装着些不断打旋"):
+			_fail("Unexpected unidentified potion description")
+			return
+		await _capture_room(folder, "details")
+		await _click_control(_find_button(page, "ActionThrow"))
+		await _wait_frames(12)
+		if not page.get("IsAimingMode"):
+			_fail("Missing potion aiming prompt")
+			return
+		await _capture_room(folder, "aim")
+		await _sewer_key(KEY_ESCAPE)
+		await _wait_frames(8)
+		if page.get("IsAimingMode"):
+			_fail("Potion target still active after Escape, focus=" + str(root.gui_get_focus_owner()))
+			return
+		if page.get("LiveTurnCount") != turn_before + 1:
+			_fail("Cancelling potion aim changed the turn to " + str(page.get("LiveTurnCount")))
+			return
 	current_scene.queue_free()
 	await _wait_frames(12)
 	print("P507 VISUAL PASS ", variant)
