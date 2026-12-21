@@ -1,5 +1,8 @@
+using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
@@ -23,6 +26,13 @@ public sealed partial class SewerEncounterTests
         Floor.SetTerrain(grass, original);
         await Act(HeroIntent.Wait());
         Assert.False(Floor.Visibility.IsVisible(start + 2));
+        if (heroClass == "warrior" && original == TerrainType.HighGrass &&
+            Environment.GetEnvironmentVariable("SPD_P507_GRASS") is { Length: > 0 } root)
+        {
+            await _arch.Context.SendCommandAsync(new SaveActiveRunCommand(Request()));
+            var source = new AtomicFileRunSaveStore(_dir).GetPrimaryPath(SaveFormatConstants.DefaultSlotId);
+            File.Copy(source, Path.Combine(Directory.CreateDirectory(root).FullName, "slot_1.json"), true);
+        }
         var before = Random.CaptureForSave(Run);
         await Act(HeroIntent.Step(1, 0));
         if (original == TerrainType.FurrowedGrass)
