@@ -1471,9 +1471,12 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                     dungeon.AppendLog(runId, "你饮下水袋中的露珠，凝血试管将逐步恢复生命。");
                     return (true, 1f, false, null, null);
                 }
-                hero.Hp += dewHeal;
-                dungeon.AppendLog(runId, $"你饮下水袋中的露珠，恢复了 _{dewHeal}_ 点生命。");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, hero.Cell, hero.Cell, dewHeal, $"+{dewHeal} HP"));
+                if (dewHeal > 0)
+                {
+                    hero.Hp += dewHeal;
+                    dungeon.AppendLog(runId, $"你饮下水袋中的露珠，恢复了 _{dewHeal}_ 点生命。");
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, hero.Cell, hero.Cell, dewHeal, $"+{dewHeal} HP"));
+                }
                 return (true, 1.0f, false, null, null);
 
             case QuickItemKind.HealingPotion:

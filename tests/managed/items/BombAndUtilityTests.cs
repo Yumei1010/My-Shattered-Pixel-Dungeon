@@ -1,3 +1,5 @@
+using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
 using System.Text.Json.Nodes;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
@@ -398,6 +400,30 @@ public sealed class BombAndUtilityTests : EquipmentCommandFixture
         await Resume();
         Assert.NotNull(Hero.EquippedArmor!.Glyph);
         Assert.Equal(247, BuffRules.GetBuff(Hero.Buffs, BuffKind.Light)!.Remaining);
+    }
+
+    [Theory]
+    [InlineData(100, 0)]
+    [InlineData(97, 3)]
+    public async Task WaterskinOnlyReportsActualHealing(int hp, int expectedHeal)
+    {
+        Hero.Hp = hp;
+        Hero.DewCharges = 5;
+        var updates = new List<DungeonStateUpdatedEvent>();
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(updates.Add);
+        await Act(HeroIntent.Use(QuickItemKind.Waterskin));
+
+        var snapshot = Assert.Single(updates).Snapshot;
+        Assert.Equal(1, Time);
+        Assert.Equal(4, snapshot.Hero.DewCharges);
+        Assert.Equal(100, snapshot.Hero.Hp);
+        var heals = snapshot.Feedback.Where(f => f.Kind == DungeonFeedbackKind.HeroHealed);
+        if (expectedHeal == 0)
+        {
+            Assert.Empty(heals);
+            Assert.DoesNotContain(snapshot.RecentLogs, line => line.Contains("恢复了 _0_"));
+        }
+        else Assert.Equal(expectedHeal, Assert.Single(heals).Amount);
     }
 
     [Fact]
