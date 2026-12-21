@@ -1180,6 +1180,8 @@ public partial class DungeonPage : Control
 
         modal.Body.SizeFlagsVertical = SizeFlags.ExpandFill;
         modal.Body.Alignment = BoxContainer.AlignmentMode.Center;
+        // 最小客户区仍保留六个完整的按钮命中区。
+        modal.Body.AddThemeConstantOverride("separation", 4);
         var resumeBtn = SpdUiAtlas.CreateStyledButton(MenuWidgets.T("windows.wndgame.return"), SpdIconType.Enter, SpdChromeType.GreyButtonTr, fontSize: 18);
         resumeBtn.Name = "ResumeGameButton";
         resumeBtn.CustomMinimumSize = new Vector2(0f, 44f);
