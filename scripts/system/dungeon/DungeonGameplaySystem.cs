@@ -3202,12 +3202,19 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         simulation.SetClockAndActor(runId, now, hero.ActorId, SimulationPhase.AwaitingInput);
     }
 
+    // SPD 4.0.3 (0fbf411d), Level.updateFieldOfView, Light, EyeOfNewt. GPL-3.0-or-later.
+    // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
+    private static int HeroBaseSightDistance(FloorRuntimeState floor, HeroState hero)
+    {
+        int distance = floor.Generation?.Feeling == SewerFeeling.Dark ? 5 : CombatRules.DefaultHeroViewDistance;
+        return BuffRules.HasBuff(hero.Buffs, BuffKind.Light) ? Math.Max(6, distance) : distance;
+    }
+
     private static int SightDistance(FloorRuntimeState floor, HeroState hero)
     {
-        var viewDist = floor.Generation?.Feeling == SewerFeeling.Dark ? 5 : CombatRules.DefaultHeroViewDistance;
-        viewDist = (int)(viewDist * (1 - .125f * hero.Belongings.Rank(ItemDefinitionId.EyeOfNewt)));
-        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Light)) viewDist = Math.Max(6, viewDist);
-        return BuffRules.HasBuff(hero.Buffs, BuffKind.Blindness) ? 1 : viewDist;
+        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Blindness)) return 1;
+        float multiplier = 1f - .125f * hero.Belongings.Rank(ItemDefinitionId.EyeOfNewt);
+        return (int)(HeroBaseSightDistance(floor, hero) * multiplier + .5f);
     }
 
     private static void RecomputeHeroFov(FloorRuntimeState floor, HeroState hero)
