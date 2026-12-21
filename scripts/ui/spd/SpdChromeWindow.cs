@@ -83,11 +83,12 @@ public sealed partial class SpdChromeWindow : Control
         }
 
         var titleLabel = SpdUiAtlas.CreatePixelLabel(title, 22, SpdUiAtlas.TitleGold);
+        titleLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         titleLabel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         titleLabel.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         header.AddChild(titleLabel);
 
-        var closeBtn = SpdUiAtlas.CreateIconOnlyButton(SpdIconType.Close, "关闭 (Esc)", iconScale: 2, chrome: SpdChromeType.GreyButtonTr);
+        var closeBtn = SpdUiAtlas.CreateIconOnlyButton(SpdIconType.Close, MenuWidgets.Local("关闭 (Esc)", "關閉 (Esc)", "Close (Esc)"), iconScale: 2, chrome: SpdChromeType.GreyButtonTr);
         closeBtn.Name = "ModalCloseButton";
         closeBtn.Pressed += () =>
         {
@@ -105,7 +106,7 @@ public sealed partial class SpdChromeWindow : Control
 
         var scroll = new ScrollContainer
         {
-            CustomMinimumSize = new Vector2(width - 48f, MathF.Min(maxHeight - 96f, 340f)),
+            FollowFocus = true,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
         rootVBox.AddChild(scroll);
@@ -113,6 +114,19 @@ public sealed partial class SpdChromeWindow : Control
         _bodyContainer.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _bodyContainer.AddThemeConstantOverride("separation", 10);
         scroll.AddChild(_bodyContainer);
+
+        // 保持标题、关闭按钮与边框可见。正文独立滚动，窗口放大后恢复原始高度。
+        void FitBody()
+        {
+            var frame = _panel.GetThemeStylebox("panel").GetMinimumSize();
+            float fixedHeight = frame.Y + header.GetCombinedMinimumSize().Y +
+                                divider.CustomMinimumSize.Y + 2 * rootVBox.GetThemeConstant("separation");
+            float preferred = MathF.Min(maxHeight - 96f, 340f);
+            scroll.CustomMinimumSize = new Vector2(width - frame.X, Math.Clamp(Size.Y - fixedHeight - 12f, 0, preferred));
+        }
+        Resized += FitBody;
+        header.MinimumSizeChanged += FitBody;
+        FitBody();
     }
 
     public override void _EnterTree() => GetViewport().GuiGetFocusOwner()?.ReleaseFocus();

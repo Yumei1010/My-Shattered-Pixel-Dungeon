@@ -57,5 +57,26 @@ public partial class SettingsMenu
             if (MenuWidgets.SystemFont) control.RemoveThemeFontOverride("font");
             else control.AddThemeFontOverride("font", MenuWidgets.Font);
         }
+
+        foreach (var panel in _panels)
+        foreach (var option in panel.GetChildren().OfType<ColorRect>())
+        {
+            if (option.GetNodeOrNull<Label>("%Caption") is not { } caption) continue;
+            FitSliderCaption(caption, option.GetNode<Label>("%Low"), option.GetNode<Label>("%High"));
+        }
+    }
+
+    // 刻度两端与标题共用一行，按当前字体实测两侧留白。
+    private static void FitSliderCaption(Label caption, Label low, Label high)
+    {
+        static float Width(Label label) => label.GetThemeFont("font")
+            .GetStringSize(label.Text, fontSize: label.GetThemeFontSize("font_size")).X;
+        var margin = Math.Max(Width(low), Width(high)) + 3;
+        var available = Math.Min(caption.Size.X, high.GetRect().End.X - low.Position.X - 2 * margin);
+        for (int size = 9; size >= 6; --size)
+        {
+            caption.AddThemeFontSizeOverride("font_size", size);
+            if (Width(caption) <= available) break;
+        }
     }
 }
