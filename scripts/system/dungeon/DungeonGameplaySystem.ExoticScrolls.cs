@@ -86,9 +86,8 @@ public sealed partial class DungeonGameplaySystem
                     if (mob.IsAlive) BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Blindness, BuffRules.BlindnessDuration);
                 }
                 int backlash = (int)(hero.MaxHp * 0.5f * Math.Pow(0.9, targets.Length) + 0.5);
-                int taken = WarriorRules.Absorb(hero, backlash);
-                hero.Hp = Math.Max(0, hero.Hp - taken);
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, taken, "灵爆反噬"));
+                int taken = ApplyHeroDamage(hero, backlash, out var damageBeat);
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, taken, "灵爆反噬") { HeroDamage = damageBeat });
                 if (!hero.IsAlive)
                 {
                     FatalDamage(runId, dungeon, "你死于灵爆秘卷的反噬。", hero.Cell, feedback);

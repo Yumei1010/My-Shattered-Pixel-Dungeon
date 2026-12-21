@@ -142,8 +142,11 @@ public static class WarriorRules
         return damage + 1 + 2 * w.Rank(ProvokedAnger);
     }
 
-    public static int Absorb(HeroState hero, int damage)
+    public static int Absorb(HeroState hero, int damage) => Absorb(hero, damage, out _);
+
+    public static int Absorb(HeroState hero, int damage, out int absorbed)
     {
+        absorbed = 0;
         if (hero.PendingResurrection || hero.InStasis || BuffRules.HasBuff(hero.Buffs, BuffKind.Invulnerability)) return 0;
         if (BuffRules.HasBuff(hero.Buffs, BuffKind.ChallengeArena))
             damage = (int)(damage * 0.67f + 0.5f);
@@ -161,6 +164,7 @@ public static class WarriorRules
         if (block != null)
         {
             int taken = Math.Min(damage, block.FlatPerTick);
+            absorbed += taken;
             block.FlatPerTick -= taken;
             if (block.FlatPerTick == 0) hero.Buffs.Remove(block);
             damage -= taken;
@@ -168,6 +172,7 @@ public static class WarriorRules
         }
         int seal = Math.Min(w.Shield, damage);
         int barrier = Math.Min(w.Barrier, damage - seal);
+        absorbed += seal + barrier;
         bool broken = (seal > 0 && seal == w.Shield) || (barrier > 0 && barrier == w.Barrier);
         if (seal + barrier > 0)
             hero.Warrior = w with

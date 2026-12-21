@@ -49,7 +49,7 @@ public sealed partial class DungeonGameplaySystem
                 BuffRules.RemoveBuff(mob.Buffs, BuffKind.Barrier);
                 BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Barrier, excess);
             }
-            hero.Hp = Math.Max(0, hero.Hp - WarriorRules.Absorb(hero, cost));
+            ApplyIndirectDamage(hero, cost, hero.Cell, feedback);
             if (!hero.IsAlive) FatalDamage(runId, dungeon, "你因注魂耗尽生命。", hero.Cell, feedback);
             return;
         }

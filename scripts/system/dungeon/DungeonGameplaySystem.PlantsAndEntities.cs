@@ -458,10 +458,9 @@ public sealed partial class DungeonGameplaySystem
             rawDmg, floor.Depth, floor.Size.AreAdjacent(hero.Cell, mimic.Cell) ? power => push = power : null,
             id => TriggerArmorCurse(id, runId, dungeon, floor, hero, mimic, actors, simulation, rng, feedback));
         var finalDmg = ArmorGlyphEffects.Defer(hero, Math.Max(0, rawDmg - dr), simulation.Now);
-        finalDmg = WarriorRules.Absorb(hero, finalDmg);
-        hero.Hp = Math.Max(0, hero.Hp - finalDmg);
+        finalDmg = ApplyHeroDamage(hero, finalDmg, out var damageBeat);
         dungeon.AppendLog(runId, $"_拟态怪_ 突然张开血盆大口突袭了你，造成 _{finalDmg}_ 点伤害！");
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, mimic.Cell, hero.Cell, finalDmg, $"偷袭 -{finalDmg}"));
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, mimic.Cell, hero.Cell, finalDmg, $"偷袭 -{finalDmg}") { HeroDamage = damageBeat });
 
         if (push > 0 && hero.IsAlive)
             RepelAttacker(runId, dungeon, floor, hero, mimic, actors, simulation, push, rng, feedback);

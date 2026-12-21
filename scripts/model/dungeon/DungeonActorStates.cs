@@ -208,6 +208,7 @@ public sealed class HeroState
     public PendingScroll? PendingScroll { get; set; }
     public PendingPotion? PendingPotion { get; set; }
     public WarriorState Warrior { get; set; } = new();
+    public int BlockingShield => BuffRules.GetBuff(Buffs, BuffKind.Blocking)?.FlatPerTick ?? 0;
     public TrinketTimers Trinkets { get; init; } = new();
     public WealthProgress? Wealth { get; set; }
     public int ShieldLimit => EquippedArmor?.Seal is null ? 0 : 3 + 2 * EquippedArmor.Definition.Tier + Warrior.Rank(WarriorTalent.IronWill);

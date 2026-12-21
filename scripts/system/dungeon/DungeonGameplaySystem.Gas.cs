@@ -142,9 +142,8 @@ public sealed partial class DungeonGameplaySystem
         int damage = 1 + floor.Depth / 5;
         if (gas.ContainsKey(hero.Cell) && !BuffRules.HasBuff(hero.Buffs, BuffKind.BlobImmunity) && !BuffRules.HasBuff(hero.Buffs, BuffKind.ToxicImbue))
         {
-            var taken = WarriorRules.Absorb(hero, damage);
-            hero.Hp = Math.Max(0, hero.Hp - taken);
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, taken, $"毒气 -{taken}"));
+            var taken = ApplyHeroDamage(hero, damage, out var damageBeat);
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, taken, $"毒气 -{taken}") { HeroDamage = damageBeat });
             if (!hero.IsAlive)
             {
                 FatalDamage(runId, dungeon, "你死于毒气。", hero.Cell, feedback);

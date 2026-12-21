@@ -54,6 +54,15 @@ public enum DungeonFeedbackKind
     SearchPulse = 35
 }
 
+public readonly record struct HeroVitals(int Hp, int MaxHp, long Shield)
+{
+    public static HeroVitals From(int hp, int maxHp, WarriorState? warrior, int blocking) =>
+        new(hp, maxHp, (long)(warrior?.Shield ?? 0) + (warrior?.Barrier ?? 0) + blocking);
+}
+
+// 同一击可以激活纹章再消耗护盾，吸收量无法从前后净差推导。
+public sealed record HeroDamageBeat(HeroVitals Before, HeroVitals After, int Absorbed, bool IsHunger);
+
 public readonly record struct DungeonFeedbackEvent(
     DungeonFeedbackKind Kind,
     int SourceCell,
@@ -64,6 +73,12 @@ public readonly record struct DungeonFeedbackEvent(
     // 命中和落空都释放猛击，绕柱取消不能仅凭蓄力清零推断出手。
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsGooSlam { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public HeroDamageBeat? HeroDamage { get; init; }
+
+    [JsonIgnore]
+    public int DisplayAmount => Amount + (HeroDamage?.Absorbed ?? 0);
 }
 
 public sealed record BuffSnapshot(
@@ -212,8 +227,12 @@ public sealed record HeroSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool GhostQuestCompleted = false,
     QuestProgress? Quests = null,
     int WornKeys = 0,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] AlchemyState Alchemy = default)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] AlchemyState Alchemy = default,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int BlockingShield = 0)
 {
+    [JsonIgnore]
+    public HeroVitals Vitals => HeroVitals.From(Hp, MaxHp, Warrior, BlockingShield);
+
     [JsonIgnore]
     public ImmutableArray<ArmorAbilityChoice> ArmorAbilityChoices =>
         ArmorAbility == null && EquippedArmor != null &&
@@ -232,6 +251,7 @@ public sealed record HeroSnapshot(
                && Cell == other.Cell
                && FacingLeft == other.FacingLeft
                && Hp == other.Hp
+               && BlockingShield == other.BlockingShield
                && MaxHp == other.MaxHp
                && Level == other.Level
                && Exp == other.Exp

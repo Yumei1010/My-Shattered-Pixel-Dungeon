@@ -91,10 +91,9 @@ public sealed partial class DungeonGameplaySystem
                 var (min, max) = ArtifactRules.PrickRange(item.Level);
                 int raw = ArmorGlyphEffects.AbsorbArmor(hero, rng.NormalIntRange(min, max), floor.Depth);
                 int damage = Math.Max(1, raw - CombatRules.RollDefense(rng, HeroDefense(hero)));
-                damage = WarriorRules.Absorb(hero, (int)MathF.Ceiling(damage *
-                    WandAndRingRules.ComputeTenacityDamageMultiplier(bag, hero.Hp, hero.MaxHp)));
-                hero.Hp = Math.Max(0, hero.Hp - damage);
-                feedback.Add(new(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, damage, $"献祭 -{damage}"));
+                damage = ApplyHeroDamage(hero, (int)MathF.Ceiling(damage *
+                    WandAndRingRules.ComputeTenacityDamageMultiplier(bag, hero.Hp, hero.MaxHp)), out var damageBeat);
+                feedback.Add(new(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, damage, $"献祭 -{damage}") { HeroDamage = damageBeat });
                 if (!hero.IsAlive) FatalDamage(runId, dungeon, "你在鲜血圣杯的献祭中失去了生命。", hero.Cell, feedback);
                 else ArtifactRules.Upgrade(item);
                 return 1;

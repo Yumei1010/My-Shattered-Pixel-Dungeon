@@ -197,7 +197,7 @@ public sealed partial class DungeonGameplaySystem
                         int damage = rng.NormalIntRange(3 + floor.Depth, 6 + 2 * floor.Depth);
                         if (victim == null)
                         {
-                            hero.Hp = Math.Max(0, hero.Hp - WarriorRules.Absorb(hero, damage));
+                            ApplyIndirectDamage(hero, damage, cell, feedback);
                             if (!hero.IsAlive) FatalDamage(runId, dungeon, def.NameZh, cell, feedback);
                         }
                         else
@@ -292,10 +292,9 @@ public sealed partial class DungeonGameplaySystem
                 if (MathF.Abs(tenacityMult - 1f) > 0.0001f)
                     dmg = Math.Max(0, (int)MathF.Ceiling(dmg * tenacityMult));
             }
-            dmg = WarriorRules.Absorb(hero, dmg);
-            hero.Hp = Math.Max(0, hero.Hp - dmg);
+            dmg = ApplyHeroDamage(hero, dmg, out var damageBeat);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, trapCell, hero.Cell, 0, projTag));
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, trapCell, hero.Cell, dmg, $"-{dmg}"));
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, trapCell, hero.Cell, dmg, $"-{dmg}") { HeroDamage = damageBeat });
             dungeon.AppendLog(runId, $"_{def.NameZh}_ 发射飞镖击中了你，造成 _{dmg}_ 点伤害！");
 
             if (kind == TrapKind.PoisonDart && hero.IsAlive)

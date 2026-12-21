@@ -138,9 +138,8 @@ public sealed partial class DungeonGameplaySystem
             if (damage == 0) continue;
             if (player)
             {
-                int taken = WarriorRules.Absorb(hero, damage);
-                hero.Hp = Math.Max(0, hero.Hp - taken);
-                feedback.Add(new(DungeonFeedbackKind.BuffDamage, cell, position, taken, "爆炸"));
+                int taken = ApplyHeroDamage(hero, damage, out var damageBeat);
+                feedback.Add(new(DungeonFeedbackKind.BuffDamage, cell, position, taken, "爆炸") { HeroDamage = damageBeat });
                 if (!hero.IsAlive)
                 {
                     FatalDamage(runId, dungeon, "你被爆炸波及而死。", cell, feedback);

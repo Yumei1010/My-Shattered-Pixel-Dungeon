@@ -60,5 +60,16 @@ public sealed partial class SewerEncounterTests
             (DungeonFeedbackKind.MobAttackMiss, north, center, 0),
             (DungeonFeedbackKind.MobAttackHit, center + 1, center, lastDamage)
         }, strikes);
+        var hits = _events.Where(e => e.Kind is DungeonFeedbackKind.MobAttackHit or DungeonFeedbackKind.MobAttackMiss).ToArray();
+        Assert.Equal(new[] { 4, 0, 5 }, hits.Select(e => e.DisplayAmount));
+        Assert.Null(hits[1].HeroDamage);
+        var first = Assert.IsType<HeroDamageBeat>(hits[0].HeroDamage);
+        var last = Assert.IsType<HeroDamageBeat>(hits[2].HeroDamage);
+        Assert.Equal(new HeroVitals(11, 20, 0), first.Before);
+        Assert.Equal(new HeroVitals(11 - firstDamage, 20, cooldown == 0 ? 1 : 0), first.After);
+        Assert.Equal(first.After, last.Before);
+        Assert.Equal(new HeroVitals(finalHp, 20, 0), last.After);
+        Assert.Equal(4 - firstDamage, first.Absorbed);
+        Assert.Equal(5 - lastDamage, last.Absorbed);
     }
 }

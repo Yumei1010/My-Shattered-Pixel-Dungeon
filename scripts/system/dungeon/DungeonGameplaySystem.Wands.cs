@@ -386,10 +386,9 @@ public sealed partial class DungeonGameplaySystem
             var selfDmg = (int)MathF.Floor(rng.NormalIntRange(min, max) * mult * 0.5f + .5f);
             selfDmg = (int)MathF.Ceiling(selfDmg * WandAndRingRules.ComputeTenacityDamageMultiplier(hero.Belongings, hero.Hp, hero.MaxHp));
             selfDmg = (int)MathF.Floor(selfDmg * WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings) + .5f);
-            selfDmg = WarriorRules.Absorb(hero, ArmorGlyphEffects.ResistMagic(hero, selfDmg, rng));
-            hero.Hp = Math.Max(0, hero.Hp - selfDmg);
+            selfDmg = ApplyHeroDamage(hero, ArmorGlyphEffects.ResistMagic(hero, selfDmg, rng), out var damageBeat);
             dungeon.AppendLog(runId, $"连锁闪电反噬到了你自身，造成 _{selfDmg}_ 点电击伤害！");
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, hitCell, hero.Cell, selfDmg, $"-{selfDmg}"));
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, hitCell, hero.Cell, selfDmg, $"-{selfDmg}") { HeroDamage = damageBeat });
             if (!hero.IsAlive)
             {
                 var cause = $"你在下水道第 {dungeon.CurrentDepth} 层被自己的雷霆法杖电击倒下。";
@@ -474,9 +473,8 @@ public sealed partial class DungeonGameplaySystem
                 hero.Cell = landing;
                 if (collision)
                 {
-                    var damage = WarriorRules.Absorb(hero, rng.NormalIntRange(distance, 2 * distance));
-                    hero.Hp = Math.Max(0, hero.Hp - damage);
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, cell, landing, damage, $"撞击 -{damage}"));
+                    var damage = ApplyHeroDamage(hero, rng.NormalIntRange(distance, 2 * distance), out var damageBeat);
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, cell, landing, damage, $"撞击 -{damage}") { HeroDamage = damageBeat });
                     if (!hero.IsAlive)
                     {
                         FatalDamage(runId, dungeon, "你被冲击波击退后撞伤倒下。", landing, feedback);

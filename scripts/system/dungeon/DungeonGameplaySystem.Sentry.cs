@@ -38,10 +38,9 @@ public sealed partial class DungeonGameplaySystem
             feedback.Add(new(DungeonFeedbackKind.MobAttackMiss, sentry.Cell, hero.Cell, 0, "闪避"));
             return;
         }
-        int damage = WarriorRules.Absorb(hero, rng.NormalIntRange(2 + floor.Depth / 2, 4 + floor.Depth));
-        hero.Hp = Math.Max(0, hero.Hp - damage);
+        int damage = ApplyHeroDamage(hero, rng.NormalIntRange(2 + floor.Depth / 2, 4 + floor.Depth), out var damageBeat);
         dungeon.AppendLog(runId, $"红色哨卫的射线击中了你，造成 {damage} 点伤害。");
-        feedback.Add(new(DungeonFeedbackKind.MobAttackHit, sentry.Cell, hero.Cell, damage, $"-{damage}"));
+        feedback.Add(new(DungeonFeedbackKind.MobAttackHit, sentry.Cell, hero.Cell, damage, $"-{damage}") { HeroDamage = damageBeat });
         if (!hero.IsAlive) FatalDamage(runId, dungeon, "红色哨卫", sentry.Cell, feedback);
     }
 }

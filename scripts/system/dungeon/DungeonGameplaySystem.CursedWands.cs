@@ -303,7 +303,7 @@ public sealed partial class DungeonGameplaySystem
         void Damage(int c, int amount)
         {
             if (c == hero.Cell)
-                hero.Hp = Math.Max(0, hero.Hp - WarriorRules.Absorb(hero, ArmorGlyphEffects.ResistMagic(hero, amount, rng)));
+                ApplyIndirectDamage(hero, ArmorGlyphEffects.ResistMagic(hero, amount, rng), c, feedback);
             else if (FindAliveMobAt(floor, c) is { } victim)
                 ApplyWandDamageToMob(runId, dungeon, floor, hero, victim, actors, simulation, amount, "失控魔法", rng, feedback);
         }

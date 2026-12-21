@@ -544,10 +544,9 @@ public sealed partial class DungeonGameplaySystem
             curse: id => TriggerArmorCurse(id, runId, dungeon, dungeon.CurrentFloor, hero, null, actors, simulation, rng, feedback));
         if (!result.Hit) return;
         var tenacity = WandAndRingRules.ComputeTenacityDamageMultiplier(hero.Belongings, hero.Hp, hero.MaxHp);
-        var damage = WarriorRules.Absorb(hero, (int)MathF.Ceiling(result.Damage * tenacity));
-        hero.Hp = Math.Max(0, hero.Hp - damage);
+        var damage = ApplyHeroDamage(hero, (int)MathF.Ceiling(result.Damage * tenacity), out var damageBeat);
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Frost);
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, cell, hero.Cell, damage, $"-{damage}"));
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, cell, hero.Cell, damage, $"-{damage}") { HeroDamage = damageBeat });
         dungeon.AppendLog(runId, $"震爆方石对你造成了 {damage} 点伤害。");
         if (hero.IsAlive) return;
         FatalDamage(runId, dungeon, "你被自己的震爆方石击倒了。", hero.Cell, feedback);

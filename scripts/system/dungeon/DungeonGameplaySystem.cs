@@ -2056,9 +2056,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             if (hero.DeferredDamage > 0 && hero.DeferredAt < hero.NextBuffTickTime)
             {
                 var damage = ArmorGlyphEffects.TickDeferred(hero);
-                hero.Hp = Math.Max(0, hero.Hp - damage);
+                ApplyHeroDamage(hero, damage, out var damageBeat, DamageMode.Deferred);
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell,
-                    damage, $"延迟伤害 -{damage}"));
+                    damage, $"延迟伤害 -{damage}") { HeroDamage = damageBeat });
                 if (!hero.IsAlive)
                 {
                     var cause = $"你在下水道第 {floor.Depth} 层因延迟伤害而倒下。";
@@ -2181,9 +2181,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
 
                 if (effectiveBuffDmg > 0)
                 {
-                    effectiveBuffDmg = WarriorRules.Absorb(hero, effectiveBuffDmg);
-                    hero.Hp = Math.Max(0, hero.Hp - effectiveBuffDmg);
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, effectiveBuffDmg, $"{buff.NameZh} -{effectiveBuffDmg}"));
+                    effectiveBuffDmg = ApplyHeroDamage(hero, effectiveBuffDmg, out var damageBeat);
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, effectiveBuffDmg, $"{buff.NameZh} -{effectiveBuffDmg}") { HeroDamage = damageBeat });
                     if (!hero.IsAlive)
                     {
                         var cause = $"你在下水道第 {dungeon.CurrentDepth} 层因{buff.NameZh}而倒下。";
@@ -2355,8 +2354,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         }
         if (res.StarvationDamage > 0)
         {
-            hero.Hp = Math.Max(0, hero.Hp - res.StarvationDamage);
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, res.StarvationDamage, $"饥饿 -{res.StarvationDamage}"));
+            ApplyHeroDamage(hero, res.StarvationDamage, out var damageBeat, DamageMode.Hunger);
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, res.StarvationDamage, $"饥饿 -{res.StarvationDamage}") { HeroDamage = damageBeat });
             if (!hero.IsAlive)
             {
                 var cause = $"你在下水道第 {dungeon.CurrentDepth} 层因极度饥饿倒下了。";
@@ -2830,8 +2829,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Cripple, 5);
             }
         }
-        finalDamage = WarriorRules.Absorb(hero, finalDamage);
-        hero.Hp = Math.Max(0, hero.Hp - finalDamage);
+        finalDamage = ApplyHeroDamage(hero, finalDamage, out var damageBeat);
         dungeon.AppendLog(runId, isPumpedSlam
             ? $"_{mob.NameZh}释放蓄力猛击！_ 对你造成了 _{finalDamage}_ 点巨额伤害！"
             : $"{mob.NameZh} 攻击了你，造成 _{finalDamage}_ 点伤害。");
@@ -2840,7 +2838,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             mob.Cell,
             hero.Cell,
             finalDamage,
-            isPumpedSlam ? $"猛击 -{finalDamage}!" : $"-{finalDamage}") { IsGooSlam = isPumpedSlam });
+            isPumpedSlam ? $"猛击 -{finalDamage}!" : $"-{finalDamage}") { IsGooSlam = isPumpedSlam, HeroDamage = damageBeat });
 
         if (push > 0 && hero.IsAlive)
             RepelAttacker(runId, dungeon, floor, hero, mob, actors, simulation, push, rng, feedback);

@@ -141,9 +141,8 @@ public sealed partial class DungeonGameplaySystem
                 {
                     if (cell == hero.Cell)
                     {
-                        int blast = WarriorRules.Absorb(hero, BombDamage(rng.NormalIntRange(hero.ArmorDrMin, hero.ArmorDrMax)));
-                        hero.Hp = Math.Max(0, hero.Hp - blast);
-                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, center, hero.Cell, blast, $"爆炸 -{blast}"));
+                        int blast = ApplyHeroDamage(hero, BombDamage(rng.NormalIntRange(hero.ArmorDrMin, hero.ArmorDrMax)), out var damageBeat);
+                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, center, hero.Cell, blast, $"爆炸 -{blast}") { HeroDamage = damageBeat });
                     }
                     else if (FindAliveMobAt(floor, cell) is { Kind: not MobKind.RatKing } mob)
                         DamageOther(mob, BombDamage(rng.NormalIntRange(0, mob.DrMax)));
@@ -286,8 +285,7 @@ public sealed partial class DungeonGameplaySystem
                 }
                 if (steps == 1)
                 {
-                    int impact = WarriorRules.Absorb(hero, rng.NormalIntRange(1, 2));
-                    hero.Hp = Math.Max(0, hero.Hp - impact);
+                    ApplyIndirectDamage(hero, rng.NormalIntRange(1, 2), center, feedback);
                     BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Paralysis, 1.5f);
                 }
                 if (hero.IsAlive) PressGround(runId, dungeon, floor, hero, actors, simulation, hero.Cell, rng, feedback);
