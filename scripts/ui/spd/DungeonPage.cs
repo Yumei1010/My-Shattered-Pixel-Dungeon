@@ -381,6 +381,11 @@ public partial class DungeonPage : Control
             return;
         }
         if (!CanAcceptMapInput()) return;
+        if (TryMoveWithKey(keyEvent.Keycode))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (keyEvent.Keycode is not (Key.E or Key.Space or Key.Kp5 or Key.Z)) EndExamine();
 
         switch (keyEvent.Keycode)
@@ -391,40 +396,6 @@ public partial class DungeonPage : Control
                     CancelAimingMode();
                 else
                     OpenPauseMenu();
-                break;
-
-            // 八方向移动/攻击（WASD / 方向键 / 小键盘 1-9）
-            case Key.W or Key.Up or Key.Kp8:
-                GetViewport().SetInputAsHandled();
-                DispatchHeroIntent(HeroIntent.Step(0, -1));
-                break;
-            case Key.S or Key.Down or Key.Kp2:
-                GetViewport().SetInputAsHandled();
-                DispatchHeroIntent(HeroIntent.Step(0, 1));
-                break;
-            case Key.A or Key.Left or Key.Kp4:
-                GetViewport().SetInputAsHandled();
-                DispatchHeroIntent(HeroIntent.Step(-1, 0));
-                break;
-            case Key.D or Key.Right or Key.Kp6:
-                GetViewport().SetInputAsHandled();
-                DispatchHeroIntent(HeroIntent.Step(1, 0));
-                break;
-            case Key.Kp7:
-                GetViewport().SetInputAsHandled();
-                DispatchHeroIntent(HeroIntent.Step(-1, -1));
-                break;
-            case Key.Kp9:
-                GetViewport().SetInputAsHandled();
-                DispatchHeroIntent(HeroIntent.Step(1, -1));
-                break;
-            case Key.Kp1:
-                GetViewport().SetInputAsHandled();
-                DispatchHeroIntent(HeroIntent.Step(-1, 1));
-                break;
-            case Key.Kp3:
-                GetViewport().SetInputAsHandled();
-                DispatchHeroIntent(HeroIntent.Step(1, 1));
                 break;
 
             // 等待 / 拾取

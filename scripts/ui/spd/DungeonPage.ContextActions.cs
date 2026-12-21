@@ -75,9 +75,17 @@ public partial class DungeonPage
     private bool TryContextAction(bool attack)
     {
         if (!CanUseTag() || !(attack ? _attackTag : _lootTag).IsVisibleInTree()) return false;
-        if (attack && _attackTarget == null) return false;
-        // WaitTurn 是开堆并拾取的既有入口。MoveTo 在楼梯上可能触发换层。
-        Act(attack ? HeroIntent.Attack(_attackTarget!.ActorId, _attackTarget.Cell) : HeroIntent.Wait());
+        if (_latestSnapshot is not { } snap) return false;
+        if (attack)
+        {
+            if (_attackTarget is not { } target) return false;
+            Act(HeroIntent.Attack(target.ActorId, target.Cell));
+        }
+        else if (TopItem(snap, snap.Hero.Cell) is { } item)
+            Act(HeroIntent.PickUp(item.Cell, item.ItemId));
+        else if (!snap.KnownHeaps.IsDefaultOrEmpty && snap.KnownHeaps.Any(h => h.Cell == snap.Hero.Cell))
+            Act(HeroIntent.Wait());
+        else return false;
         return true;
     }
 
@@ -138,7 +146,7 @@ public partial class DungeonPage
     {
         var cell = snap.Hero.Cell;
         var heap = snap.KnownHeaps.IsDefaultOrEmpty ? null : snap.KnownHeaps.FirstOrDefault(h => h.Cell == cell);
-        var item = heap == null ? snap.KnownItems.LastOrDefault(i => i.Cell == cell && !i.Hidden) : null;
+        var item = TopItem(snap, cell);
         _lootTag.Visible = heap != null || item != null;
         if (!_lootTag.Visible) return;
         _lootTag.GetNode<TextureRect>("Glyph").Texture = SpdUiAtlas.GetItemSprite(

@@ -67,6 +67,39 @@ public partial class DungeonPage
         else ShowCellMenu(snap, cell);
     }
 
+    private bool TryMoveWithKey(Key key)
+    {
+        var (dx, dy) = key switch
+        {
+            Key.W or Key.Up or Key.Kp8 => (0, -1),
+            Key.S or Key.Down or Key.Kp2 => (0, 1),
+            Key.A or Key.Left or Key.Kp4 => (-1, 0),
+            Key.D or Key.Right or Key.Kp6 => (1, 0),
+            Key.Kp7 => (-1, -1),
+            Key.Kp9 => (1, -1),
+            Key.Kp1 => (-1, 1),
+            Key.Kp3 => (1, 1),
+            _ => (0, 0)
+        };
+        if (dx == 0 && dy == 0) return false;
+        if (CancelSelection() || _latestSnapshot is not { } snap) return true;
+
+        var origin = snap.Size.CellToPoint(snap.Hero.Cell);
+        if (!snap.Size.ContainsPoint(origin.X + dx, origin.Y + dy)) return true;
+        int cell = snap.Size.PointToCell(origin.X + dx, origin.Y + dy);
+        // 安全的单件落格保留单步结算。遇敌或同格多件时，不能让 Step 连带收走整堆。
+        if (TopItem(snap, cell) is { } top && (snap.VisibleMobs.Any(IsContextEnemy) ||
+            snap.KnownItems.Any(i => i.Cell == cell && i.ItemId != top.ItemId)))
+            BeginWalk(snap, cell);
+        else
+            DispatchHeroIntent(HeroIntent.Step(dx, dy));
+        return true;
+    }
+
+    private static GroundItemSnapshot? TopItem(DungeonViewSnapshot snap, int cell) =>
+        !snap.KnownHeaps.IsDefaultOrEmpty && snap.KnownHeaps.Any(h => h.Cell == cell)
+            ? null : snap.KnownItems.LastOrDefault(i => i.Cell == cell && !i.Hidden);
+
     private void BeginWalk(DungeonViewSnapshot snap, int target)
     {
         var mob = snap.VisibleMobs.FirstOrDefault(m => m.Cell == target);
@@ -83,7 +116,7 @@ public partial class DungeonPage
 
         // 只记住点击时选定的物品。途中生成的掉落和脚下其他堆不能成为新目标。
         if (mob == null && !snap.VisibleMobs.Any(IsContextEnemy))
-            _walkPickupId = snap.KnownItems.LastOrDefault(i => i.Cell == target && !i.Hidden)?.ItemId;
+            _walkPickupId = TopItem(snap, target)?.ItemId;
         _autoWalkTargetCell = target;
         DispatchHeroIntent(HeroIntent.WalkTo(target), keepAutoWalk: true);
     }
@@ -132,9 +165,10 @@ public partial class DungeonPage
         if (_autoWalkTargetCell is not { } target) return;
         if (target == snap.Hero.Cell)
         {
-            bool collect = snap.KnownItems.Any(i => i.ItemId == _walkPickupId && i.Cell == target && !i.Hidden);
+            var selected = _walkPickupId;
             CancelAutoWalk();
-            if (collect) DispatchHeroIntent(HeroIntent.Wait());
+            if (selected is { } id && TopItem(snap, target)?.ItemId == id)
+                DispatchHeroIntent(HeroIntent.PickUp(target, id));
         }
         else if (_walkEnemy is { } id)
         {
