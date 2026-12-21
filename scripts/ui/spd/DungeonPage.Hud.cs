@@ -111,6 +111,7 @@ public partial class DungeonPage
         _inventory = _hud.GetNode<Control>("Dock/InventoryPane");
         _goldLabel = _inventory.GetNode<Label>("GoldLabel");
         BindContextActions();
+        BindThrowPrompt();
         _examinePrompt = _hud.GetNode<Control>("ExaminePrompt");
         _examinePrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("ui.toolbar.examine_prompt");
         _examinePrompt.GetNode<Button>("CancelExamine").Pressed += EndExamine;
@@ -225,6 +226,7 @@ public partial class DungeonPage
     private void ToggleInventory()
     {
         InterruptInput();
+        CancelSelection();
         SpdUiAudio.PlayClick(this);
         _inventory.Visible = !_inventory.Visible;
         _hud.GetNode<TextureRect>("Dock/DesktopToolbar/BackpackToolButton/Arrow").FlipV = _inventory.Visible;
@@ -234,6 +236,7 @@ public partial class DungeonPage
     {
         CancelAutoWalk();
         SpdUiAudio.PlayClick(this);
+        CancelSelection();
         _pouch = pouch;
         if (_latestSnapshot != null) RefreshInventory(_latestSnapshot.Hero);
     }

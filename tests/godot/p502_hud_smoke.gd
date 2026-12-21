@@ -20,24 +20,8 @@ func _run() -> void:
 		if DirAccess.copy_absolute(ProjectSettings.globalize_path(FOLDER + "/" + variant + ".json"), slot_dir.path_join("slot_1.json")) != OK:
 			_fail("Could not prepare the test slot")
 			return
-	OS.set_environment("SPD_SAVE_DIR", slot_dir)
-	change_scene_to_file(TITLE_SCENE_PATH)
-	var title := await _wait_for_scene_name("TitlePage")
-	for i in 300:
-		await process_frame
-		if title.get("HasCachedSave"):
-			break
-	for action in ["PlayButton", "SavedRun_slot_1", "ContinueSavedRunButton"]:
-		var btn := _find_button(title, action)
-		if not btn: return
-		await _click_control(btn)
-		await _wait_frames(5)
-	var page := await _wait_for_scene_name("DungeonPage", 300)
+	var page := await _open_test_slot(slot_dir)
 	if not page: return
-	for i in 300:
-		await process_frame
-		if not page.get_node("Interlevel").visible:
-			break
 	var search := _find_button(page, "SearchToolButton")
 	var wait := _find_button(page, "WaitToolButton")
 	var loot := _find_button(page, "LootButton")
@@ -232,3 +216,25 @@ func _check_state(page: Node, turn: int, cell: int) -> bool:
 		_fail("Wrong action count or landing cell")
 		return false
 	return true
+
+
+func _open_test_slot(slot_dir: String) -> Node:
+	OS.set_environment("SPD_SAVE_DIR", slot_dir)
+	change_scene_to_file(TITLE_SCENE_PATH)
+	var title := await _wait_for_scene_name("TitlePage")
+	for i in 300:
+		await process_frame
+		if title.get("HasCachedSave"):
+			break
+	for action in ["PlayButton", "SavedRun_slot_1", "ContinueSavedRunButton"]:
+		var btn := _find_button(title, action)
+		if not btn: return null
+		await _click_control(btn)
+		await _wait_frames(5)
+	var page := await _wait_for_scene_name("DungeonPage", 300)
+	if not page: return null
+	for i in 300:
+		await process_frame
+		if not page.get_node("Interlevel").visible:
+			break
+	return page

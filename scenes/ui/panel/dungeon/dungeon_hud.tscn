@@ -232,3 +232,36 @@ flat = true
 icon = ExtResource("close")
 icon_alignment = 1
 mouse_default_cursor_shape = 2
+
+[node name="ThrowPrompt" type="Panel" parent="."]
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -41
+offset_right = 41
+offset_top = -60
+offset_bottom = -37
+theme_override_styles/panel = ExtResource("toast")
+
+[node name="Prompt" type="Label" parent="ThrowPrompt"]
+offset_left = 5
+offset_right = 62
+offset_bottom = 23
+mouse_filter = 2
+theme_override_constants/line_spacing = 0
+theme_override_font_sizes/font_size = 8
+vertical_alignment = 1
+text = "选择丢出的方位"
+
+[node name="CancelThrow" type="Button" parent="ThrowPrompt"]
+offset_left = 62
+offset_top = 4
+offset_right = 79
+offset_bottom = 22
+focus_mode = 0
+flat = true
+icon = ExtResource("close")
+icon_alignment = 1
+mouse_default_cursor_shape = 2

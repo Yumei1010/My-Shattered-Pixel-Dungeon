@@ -102,12 +102,20 @@ public sealed partial class SpdDungeonCanvas : Control
     public int HoveredCell => _hoveredCell ?? -1;
     public int TileZoom => _tileZoom;
     public bool IsAiming => _isAiming;
+    public int AimTargetCell { get; private set; } = -1;
+
+    internal void MarkAimTarget(int cell)
+    {
+        AimTargetCell = cell;
+        QueueRedraw();
+    }
 
     public void SetAimingMode(bool aiming, BallisticaFlags collisionFlags = BallisticaFlags.Projectile, bool isWand = false,
         int projectingRange = 0, WandAim wandAim = default, bool allowUnexplored = false)
     {
         CancelGesture();
         _isAiming = aiming;
+        AimTargetCell = -1;
         _aimCollisionFlags = aiming ? collisionFlags : BallisticaFlags.Projectile;
         _aimIsWand = aiming && isWand;
         _aimUnexplored = aiming && allowUnexplored;
@@ -579,6 +587,8 @@ public sealed partial class SpdDungeonCanvas : Control
             var center = new Vector2(origin.X + (mx + 0.5f) * tilePx, origin.Y + (my + 0.5f) * tilePx);
             DrawActorShadow(center, tilePx);
             DrawMobSprite(mob, center, idleTick);
+            if (_isAiming && mob.Cell == AimTargetCell)
+                DrawTextureRect(SpdUiAtlas.AimTarget, new Rect2(center - Vector2.One * tilePx / 2, Vector2.One * tilePx), false);
 
             if (mob.PumpedUp > 0)
             {

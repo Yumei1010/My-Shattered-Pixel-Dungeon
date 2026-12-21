@@ -81,6 +81,8 @@ public static class SpdUiAtlas
     private static readonly Dictionary<(SpdChromeType Type, int Scale), ImageTexture> ScaledChromeCache = [];
 
     public static Font PixelFont => _pixelFont ??= GD.Load<Font>(PixelFontPath);
+    private static Texture2D? _aimTarget;
+    public static Texture2D AimTarget => _aimTarget ??= GD.Load<Texture2D>("res://resource/art/icons/target.tres");
     public static Texture2D ChromeTexture => _chromeTexture ??= GD.Load<Texture2D>(InterfacesRoot + "chrome.png");
     public static Texture2D IconsTexture => _iconsTexture ??= GD.Load<Texture2D>(InterfacesRoot + "icons.png");
     public static Texture2D BannersTexture => _bannersTexture ??= GD.Load<Texture2D>(InterfacesRoot + "banners.png");

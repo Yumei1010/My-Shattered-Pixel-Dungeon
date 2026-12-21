@@ -308,6 +308,7 @@ public partial class DungeonPage : Control
     {
         UpdateItemHint(delta);
         UpdateToolbarInput(delta);
+        if (IsAimingMode && HasModalOpen()) CancelAimingMode();
         if (_initialized && !_inFlightIntentRequestId.HasValue && !HasModalOpen() &&
             _latestSnapshot is { IsGameOver: false, Hero.Quests.Amulet: AmuletStage.Choosing } choosing &&
             choosing.Hero.Backpack.FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.Amulet) is { } amulet)
@@ -720,6 +721,7 @@ public partial class DungeonPage : Control
         if (!keepAutoWalk)
             CancelAutoWalk();
         CancelPress();
+        if (IsAimingMode) CancelAimingMode();
         EndExamine();
         _dungeonCanvas.CancelGesture();
 
@@ -743,7 +745,7 @@ public partial class DungeonPage : Control
     {
         CancelAutoWalk();
         EndExamine();
-        _artifactAim = ArtifactAction.None;
+        CancelAimingMode();
         _aimingItemId = item.ItemId;
         _aimingAction = action;
         bool wand = action == HeroIntentKind.ZapWand;
@@ -760,11 +762,70 @@ public partial class DungeonPage : Control
         _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: wand,
             projectingRange: action == HeroIntentKind.Shoot ? item.ProjectingRange : 0,
             wandAim: wand ? item.Aim : default);
+        if (action is HeroIntentKind.ThrowItem or HeroIntentKind.Shoot or HeroIntentKind.ZapWand or HeroIntentKind.LightThrow)
+            ShowAimTarget(item);
+    }
+
+    private Control _throwPrompt = null!;
+    private TextureRect? _sourceMarker;
+    private MobSnapshot? _aimEnemy;
+    private int? _aimSlot;
+
+    private void BindThrowPrompt()
+    {
+        _throwPrompt = _hud.GetNode<Control>("ThrowPrompt");
+        _throwPrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("items.item.prompt");
+        _throwPrompt.GetNode<Button>("CancelThrow").Pressed += CancelAimingMode;
+    }
+
+    private void ShowAimTarget(ItemSnapshot item)
+    {
+        if (_aimingAction == HeroIntentKind.ThrowItem)
+        {
+            _aimBannerPanel.Hide();
+            _throwPrompt.Show();
+        }
+        if (_latestSnapshot is not { } snap) return;
+        var occupied = new bool[snap.Size.Length];
+        foreach (var mob in snap.VisibleMobs) occupied[mob.Cell] = true;
+        // 只在进入瞄准时选定目标。快照一旦变化，确认键不能转投另一只敌人。
+        foreach (var mob in snap.VisibleMobs.Where(m => IsContextEnemy(m) && snap.Visible[m.Cell])
+                     .OrderByDescending(m => m.ActorId == _attackTarget?.ActorId)
+                     .ThenBy(m => snap.Size.ChebyshevDistance(snap.Hero.Cell, m.Cell)))
+        {
+            var flags = _aimingAction == HeroIntentKind.Shoot && item.ProjectingRange > 0
+                ? WeaponModifierRules.ProjectileFlags(item.ProjectingRange, snap.Size.ChebyshevDistance(snap.Hero.Cell, mob.Cell),
+                    true, TerrainRules.GetCellFlags(snap.Size, snap.Terrain[mob.Cell], mob.Cell))
+                : _aimingCollisionFlags;
+            var trace = Ballistica.Cast(snap.Size, snap.Terrain.AsSpan(), occupied, snap.Hero.Cell, mob.Cell, flags);
+            if (trace.CollisionPos != mob.Cell) continue;
+            _aimEnemy = mob;
+            _dungeonCanvas.MarkAimTarget(mob.Cell);
+            break;
+        }
+    }
+
+    private void MarkAimSource(Button? source, int? slot = null)
+    {
+        _aimSlot = slot;
+        if (source == null || _aimEnemy == null) return;
+        _sourceMarker = source.GetNode<TextureRect>("AimSource");
+        _sourceMarker.Show();
+    }
+
+    private void ClearAimTarget()
+    {
+        if (IsInstanceValid(_throwPrompt)) _throwPrompt.Hide();
+        if (IsInstanceValid(_sourceMarker)) _sourceMarker!.Hide();
+        _sourceMarker = null;
+        _aimEnemy = null;
+        _aimSlot = null;
     }
 
     private void CancelAimingMode()
     {
         _artifactAim = ArtifactAction.None;
+        ClearAimTarget();
         _aimingItemId = null;
         _aimingAction = HeroIntentKind.ThrowItem;
         _aimingCollisionFlags = BallisticaFlags.Projectile;
@@ -817,7 +878,17 @@ public partial class DungeonPage : Control
             return;
 
         var slot = hero.QuickSlots[slotIndex];
-        if (_artifactAim != ArtifactAction.None && slot.ItemId != _aimingItemId) CancelAimingMode();
+        if (IsAimingMode)
+        {
+            if (_aimingItemId == slot.ItemId)
+            {
+                if (_aimSlot == slotIndex && _aimEnemy is { } target)
+                    OnCanvasCellClicked(target.Cell);
+                else CancelAimingMode();
+                return;
+            }
+            CancelAimingMode();
+        }
         switch (slot.Kind)
         {
             case QuickSlotBindingKind.Empty:
@@ -830,11 +901,6 @@ public partial class DungeonPage : Control
                 DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Waterskin));
                 return;
             case QuickSlotBindingKind.Item:
-                if (_aimingItemId is { } activeAim && activeAim == slot.ItemId)
-                {
-                    CancelAimingMode();
-                    return;
-                }
                 var item = OwnedItem(hero, slot.ItemId);
                 if (item is null)
                 {
@@ -861,6 +927,7 @@ public partial class DungeonPage : Control
                     OpenScrollTargetPicker(item);
                 else
                     UseOrChoose(item);
+                if (IsAimingMode) MarkAimSource(_quickSlotButtons[slotIndex], slotIndex);
                 return;
         }
     }
@@ -915,7 +982,7 @@ public partial class DungeonPage : Control
         // 实时刷新桌面状态栏 Buff 与饥饿图标
         RefreshHeroBuffBar(hero);
 
-        if (_artifactAim != ArtifactAction.None || _aimingItemId is { } activeAimId && OwnedItem(hero, activeAimId) == null)
+        if (IsAimingMode)
             CancelAimingMode();
 
         // 上下楼梯情境操作按钮

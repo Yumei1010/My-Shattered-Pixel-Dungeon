@@ -262,7 +262,7 @@ public partial class DungeonPage
     private void OpenItem(Button slot, Vector2? pointer = null)
     {
         HideItemHint();
-        if (HasModalOpen() || IsAimingMode || _inFlightIntentRequestId.HasValue ||
+        if (CancelSelection() || !CanAcceptMapInput() ||
             _latestSnapshot is not { IsGameOver: false } snapshot || !_itemIds.TryGetValue(slot, out int id)) return;
         var hero = snapshot.Hero;
         var item = OwnedItem(hero, id);
@@ -310,7 +310,10 @@ public partial class DungeonPage
                 {
                     if (layer.IsQueuedForDeletion()) return;
                     layer.Close();
-                    if (ReferenceEquals(_latestSnapshot, snapshot)) action.Execute();
+                    if (!ReferenceEquals(_latestSnapshot, snapshot)) return;
+                    action.Execute();
+                    if (IsAimingMode && item != null)
+                        MarkAimSource(_itemIds.FirstOrDefault(pair => pair.Value == item.ItemId).Key);
                 };
                 row.AddChild(button);
             }
