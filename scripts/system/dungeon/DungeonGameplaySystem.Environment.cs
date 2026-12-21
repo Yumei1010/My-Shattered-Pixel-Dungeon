@@ -213,6 +213,8 @@ public sealed partial class DungeonGameplaySystem
         HeroState hero, ActorModel actors, SimulationModel simulation, int cell,
         IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
+        if (!BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))
+            TrampleGrass(runId, dungeon, floor, hero, cell, rng, feedback);
         CleanseInWater(floor, hero);
         TryTriggerWellForHero(runId, dungeon, floor, hero, cell, feedback);
         TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);

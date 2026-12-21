@@ -217,7 +217,7 @@ public sealed class AcquisitionAuditTests(ITestOutputHelper output) : EquipmentC
             int next = Dungeon.NextItemId;
             await Act(HeroIntent.MoveTo(target));
             Assert.Equal(target, Hero.Cell);
-            Assert.Equal(TerrainType.FurrowedGrass, Floor.Terrain[target]);
+            Assert.Equal(TerrainType.Grass, Floor.Terrain[target]);
             if (Floor.Items.Any(x => x.Cell == target && x.ItemId >= next && x.DefinitionId == Dewdrop)
                 || Hero.DewCharges > 0)
             {

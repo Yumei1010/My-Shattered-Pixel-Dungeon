@@ -636,10 +636,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                         if (BuffRules.HasBuff(hero.Buffs, BuffKind.Roots) || BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))
                             return (false, 0f, false, RunReasonCodes.InvalidTarget, "当前无法踩踏。");
                         hero.JustMovedThroughDoor = false;
-                        if (ground == TerrainType.HighGrass)
-                            TrampleHighGrass(runId, dungeon, floor, hero, hero.Cell, rng, feedback);
-                        if (ground is TerrainType.HighGrass or TerrainType.FurrowedGrass)
-                            floor.SetTerrain(hero.Cell, hero.HeroClassId == "huntress" ? TerrainType.FurrowedGrass : TerrainType.Grass);
                         PressGround(runId, dungeon, floor, hero, actors, simulation, hero.Cell, rng, feedback);
                         return (true, HeroMovementTime(floor, hero, simulation.Now), false, null, null);
                     }
@@ -901,11 +897,9 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             EnterDoor(floor, hero, targetCell, feedback);
             hero.JustMovedThroughDoor = true;
         }
-        else if (terrain == TerrainType.HighGrass)
-        {
-            floor.SetTerrain(targetCell, TerrainType.FurrowedGrass);
-            TrampleHighGrass(runId, dungeon, floor, hero, targetCell, rng, feedback);
-        }
+        // 本步掉落必须先于自动拾取。后续 PressGround 看见已处理的草格时不会再次判定。
+        if (!BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))
+            TrampleGrass(runId, dungeon, floor, hero, targetCell, rng, feedback);
 
         bool interrupted = ChestInterference(hero, floor, targetCell, rng);
         if (!interrupted) TryOpenHeapAtCell(runId, dungeon, floor, hero, actors, simulation, targetCell, rng, feedback);
@@ -936,11 +930,23 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         return (true, interrupted ? 2f : HeroMovementTime(floor, hero, simulation.Now), false, null, null);
     }
 
-    private static void TrampleHighGrass(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,
+    // SPD 4.0.3 (0fbf411d), Level.occupyCell, HighGrass.trample. GPL-3.0-or-later.
+    // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
+    private static void TrampleGrass(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,
         HeroState hero, int targetCell, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
+        var terrain = floor.Terrain[targetCell];
+        if (terrain is not (TerrainType.HighGrass or TerrainType.FurrowedGrass)) return;
+        bool byHero = hero.Cell == targetCell;
+        var next = byHero && hero.HeroClassId == "huntress" ? TerrainType.FurrowedGrass : TerrainType.Grass;
+        if (terrain == next) return;
+        floor.SetTerrain(targetCell, next);
+        if (byHero || floor.Visibility.IsVisible(targetCell))
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.GrassTrampled, targetCell, targetCell));
+
+        // 犁草已经给过掉落。普通怪踩草不消耗英雄装备效果或触发英雄的掉落判定。
+        if (!byHero || terrain != TerrainType.HighGrass) return;
         ArmorGlyphEffects.Trample(hero);
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.GrassTrampled, targetCell, targetCell));
         var sandals = hero.Belongings.Artifact(ItemDefinitionId.SandalsOfNature);
         if (sandals != null || hero.Belongings.Rank(ItemDefinitionId.PetrifiedSeed) > 0)
             RollGrassLoot(runId, dungeon, floor, hero, sandals, targetCell, rng);
