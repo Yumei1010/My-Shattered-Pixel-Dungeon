@@ -465,6 +465,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 dungeon.TouchMutation(runId);
                 return (true, 0f, false, null, null);
 
+            case HeroIntentKind.RestStep:
             case HeroIntentKind.Rest:
                 WarriorRules.Rest(hero);
                 hero.JustMovedThroughDoor = false;

@@ -91,7 +91,10 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
             Assert.Contains(floor.Items, item => item.ItemId == food.ItemId);
             await Submit(HeroIntent.WalkTo(cell));
             Assert.Equal(1, dungeon.TurnCount);
-            await Submit(HeroIntent.Rest());
+            hero.Hp -= 2;
+            await Submit(HeroIntent.RestStep());
+            Assert.Equal(2, dungeon.TurnCount);
+            Assert.Equal(hero.MaxHp - 2, hero.Hp);
             Assert.Equal(before, CountFood());
             await Submit(HeroIntent.Wait());
             Assert.Equal(3, dungeon.TurnCount);
