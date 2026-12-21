@@ -106,6 +106,7 @@ public partial class DungeonPage : Control
     public int LiveKnownTrapCount => _latestSnapshot?.KnownTraps.Length ?? 0;
     public bool LiveIsFloorLocked => _latestSnapshot?.IsFloorLocked ?? false;
     public bool LiveHasActiveBoss => _latestSnapshot?.ActiveBoss is not null;
+    public int LiveBossPump => _latestSnapshot?.ActiveBoss?.PumpedUp ?? 0;
     public bool LiveBossBarVisible => _bossBarPanel is { Visible: true };
     public bool IsAimingMode => _aimingItemId.HasValue;
     public int LiveQuickSlotCount => _latestSnapshot is { Hero.QuickSlots: { IsDefaultOrEmpty: false } qs } ? qs.Length : 0;
@@ -961,18 +962,13 @@ public partial class DungeonPage : Control
         if (snap.ActiveBoss is { } boss)
         {
             _bossBarPanel.Visible = true;
-            var statusSuffix = boss.PumpedUp > 0
-                ? $" · 蓄力 {boss.PumpedUp}/2!"
-                : (boss.IsEnraged ? " · 狂暴!" : (snap.IsFloorLocked ? " · 楼层封锁" : string.Empty));
+            var statusSuffix = boss.IsEnraged ? " · 狂暴!" : (snap.IsFloorLocked ? " · 楼层封锁" : string.Empty);
             _bossTitleLabel.Text = $"{boss.NameZh}{statusSuffix}";
-            _bossTitleLabel.AddThemeColorOverride("font_color",
-                boss.PumpedUp > 0 ? new Color(1.0f, 0.34f, 0.38f, 1f) : SpdUiAtlas.TitleGold);
+            _bossTitleLabel.AddThemeColorOverride("font_color", SpdUiAtlas.TitleGold);
             _bossHpLabel.Text = $"{boss.Hp}/{boss.MaxHp}";
             var ratio = Math.Clamp(boss.Hp / (float)Math.Max(1, boss.MaxHp), 0f, 1f);
             _bossHpFill.Size = new Vector2(370f * ratio, 8f);
-            _bossHpFill.Color = boss.PumpedUp > 0
-                ? new Color(1.0f, 0.22f, 0.28f, 1f)
-                : (boss.IsEnraged ? new Color(0.95f, 0.16f, 0.34f, 1f) : new Color(0.82f, 0.14f, 0.20f, 1f));
+            _bossHpFill.Color = boss.IsEnraged ? new Color(0.95f, 0.16f, 0.34f, 1f) : new Color(0.82f, 0.14f, 0.20f, 1f);
             _aimBannerPanel.Position = new Vector2((Size.X - 480) / 2, 54f);
         }
         else

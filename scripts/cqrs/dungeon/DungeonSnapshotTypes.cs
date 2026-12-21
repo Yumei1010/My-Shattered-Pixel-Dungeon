@@ -58,7 +58,12 @@ public readonly record struct DungeonFeedbackEvent(
     int SourceCell,
     int TargetCell,
     int Amount = 0,
-    string Label = "");
+    string Label = "")
+{
+    // 命中和落空都释放猛击，绕柱取消不能仅凭蓄力清零推断出手。
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsGooSlam { get; init; }
+}
 
 public sealed record BuffSnapshot(
     BuffKind Kind,

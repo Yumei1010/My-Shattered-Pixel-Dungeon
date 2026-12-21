@@ -2774,7 +2774,8 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             dungeon.AppendLog(runId, isPumpedSlam
                 ? $"你惊险闪避了 _{mob.NameZh}_ 的蓄力猛击！"
                 : $"你闪避了 {mob.NameZh} 的攻击。");
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackMiss, mob.Cell, hero.Cell, 0, "闪避"));
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackMiss, mob.Cell, hero.Cell, 0, "闪避")
+                { IsGooSlam = isPumpedSlam });
             return;
         }
 
@@ -2834,7 +2835,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             mob.Cell,
             hero.Cell,
             finalDamage,
-            isPumpedSlam ? $"猛击 -{finalDamage}!" : $"-{finalDamage}"));
+            isPumpedSlam ? $"猛击 -{finalDamage}!" : $"-{finalDamage}") { IsGooSlam = isPumpedSlam });
 
         if (push > 0 && hero.IsAlive)
             RepelAttacker(runId, dungeon, floor, hero, mob, actors, simulation, push, rng, feedback);

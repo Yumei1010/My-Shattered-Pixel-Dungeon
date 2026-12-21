@@ -29,6 +29,7 @@ internal static class DungeonFeedbackAudio
         }
 
         if (feedback.Kind == HeroSurpriseHit) Start(new("hit_strong.mp3"));
+        if (feedback.IsGooSlam) Start(new("burning.mp3"));
         if (Resolve(snapshot, feedback, projectileId) is { } cue) Start(cue);
         return played;
     }

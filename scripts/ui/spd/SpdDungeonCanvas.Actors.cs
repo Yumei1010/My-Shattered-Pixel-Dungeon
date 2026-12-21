@@ -97,7 +97,7 @@ public sealed partial class SpdDungeonCanvas
                 if (mob is null) break;
                 var strike = mob.Kind switch
                 {
-                    MobKind.Goo when mob.PumpedUp > 0 => "pump_attack",
+                    MobKind.Goo when feedback.IsGooSlam => "pump_attack",
                     MobKind.Sentry => "zap",
                     MobKind.GnollTrickster => "cast",
                     _ => "attack"

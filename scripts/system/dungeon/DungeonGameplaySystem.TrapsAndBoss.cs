@@ -69,10 +69,9 @@ public sealed partial class DungeonGameplaySystem
     {
         if (goo.PumpedUp == 2 || goo.PumpedUp == 0 && rng.NextInt(goo.IsEnraged ? 2 : 5) != 0) return false;
         bool first = ++goo.PumpedUp == 1;
-        dungeon.AppendLog(runId, first
-            ? "_粘咕开始膨胀蓄力！_ 快离开它的 2 格范围或躲到石柱后！"
-            : "_粘咕蓄力已达顶点（2/2）！_ 立刻撤出 2 格或绕柱阻挡视线！");
-        feedback.Add(new(DungeonFeedbackKind.BossPumpUp, goo.Cell, target, goo.PumpedUp, first ? "蓄力！" : "即将爆发！"));
+        if (first && dungeon.CurrentFloor.Visibility.IsVisible(goo.Cell))
+            dungeon.AppendLog(runId, "粘咕正在不断地抽动！");
+        feedback.Add(new(DungeonFeedbackKind.BossPumpUp, goo.Cell, target, goo.PumpedUp));
         dungeon.TouchMutation(runId);
         return true;
     }

@@ -200,6 +200,7 @@ public sealed partial class SpdDungeonCanvas : Control
         _projectiles.Clear();
         _popups.Clear();
         _impacts.Clear();
+        ClearGooBursts();
         _heroVisualPos = _heroToPos;
         _heroMoveT = 1f;
         ClearActorFeedback();
@@ -209,6 +210,8 @@ public sealed partial class SpdDungeonCanvas : Control
     internal void ShowFeedback(DungeonViewSnapshot snapshot, DungeonFeedbackEvent fb, float flight = 0,
         DungeonViewSnapshot? before = null)
     {
+        if (fb.IsGooSlam && before?.FloorId == snapshot.FloorId)
+            ShowGooSlam(snapshot, fb.SourceCell);
         if (fb.Kind is DungeonFeedbackKind.HeroAttackHit or DungeonFeedbackKind.HeroSurpriseHit or DungeonFeedbackKind.MobAttackHit
             && snapshot.Size.ContainsCell(fb.TargetCell) && snapshot.Visible[fb.TargetCell])
         {
@@ -253,7 +256,8 @@ public sealed partial class SpdDungeonCanvas : Control
                 SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "触发陷阱!" : fb.Label, new Color(1.0f, 0.56f, 0.22f, 1f));
                 break;
             case DungeonFeedbackKind.BossPumpUp:
-                SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "蓄力!!!" : fb.Label, new Color(1.0f, 0.25f, 0.38f, 1f));
+                if (fb.Amount == 1 && before != null && snapshot.Visible[fb.SourceCell])
+                    SpawnPopup(snapshot.Size, fb.SourceCell, MenuWidgets.T("actors.mobs.goo.!!!"), Color.FromHtml("ff8800"));
                 break;
             case DungeonFeedbackKind.BossSlain:
                 SpawnPopup(snapshot.Size, fb.TargetCell, "BOSS 击败!", SpdUiAtlas.TitleGold);
@@ -336,6 +340,7 @@ public sealed partial class SpdDungeonCanvas : Control
 
     internal void AdvancePresentation(float dt)
     {
+        ClearGooBursts(completedOnly: true);
         AdvanceActors(dt);
         for (int i = _impacts.Count - 1; i >= 0; i--)
             if ((_impacts[i].Elapsed += dt) >= 1) _impacts.RemoveAt(i);
@@ -486,14 +491,6 @@ public sealed partial class SpdDungeonCanvas : Control
                 DrawCircle(wc, tilePx * 0.24f, col);
                 DrawArc(wc, tilePx * 0.30f, 0f, MathF.Tau, 16, new Color(col.R, col.G, col.B, MathF.Min(1f, pulse + 0.2f)), 1.5f, true);
             }
-        }
-
-        // 1c. Boss 粘咕蓄力范围警示格（仅高亮不被石柱阻挡的双向 Ballistica 危险格）
-        foreach (var mob in snap.VisibleMobs)
-        {
-            if (mob.Kind != MobKind.Goo || mob.PumpedUp <= 0)
-                continue;
-            DrawGooPumpTelegraph(snap, terrainSpan, mob, origin, tilePx);
         }
 
         // 2. 鼠标悬停指示框 / 远程投掷 Ballistica 弹道实时预览
@@ -704,13 +701,7 @@ public sealed partial class SpdDungeonCanvas : Control
         {
             if (mob.IsHiddenMimic || !snap.Visible[mob.Cell]) continue;
             var center = MobCenter(mob);
-            if (mob.PumpedUp > 0)
-            {
-                var warnText = mob.PumpedUp >= 2 ? "!!!" : "!!";
-                var pulseY = MathF.Sin(_animClock * 16f) * 2.5f;
-                _statusLayer.DrawString(SpdTypography.Text, center + new Vector2(-10f, -tilePx * 0.78f + pulseY), warnText, HorizontalAlignment.Center, 24f, 16, new Color(1.0f, 0.24f, 0.34f, 1f));
-            }
-            else if (mob.IsSleeping && (!mob.IsPassiveNpc || mob.Kind == MobKind.RatKing))
+            if (mob.IsSleeping && (!mob.IsPassiveNpc || mob.Kind == MobKind.RatKing))
             {
                 var bounds = MobRect(mob, center, MobTexture(mob));
                 float phase = Mathf.PingPong((_animClock + mob.ActorId.Value) * .5f, .2f);
@@ -762,49 +753,6 @@ public sealed partial class SpdDungeonCanvas : Control
     {
         var shadowRect = new Rect2(center.X - tilePx * 0.30f, center.Y + tilePx * 0.24f, tilePx * 0.60f, tilePx * 0.18f);
         DrawRect(shadowRect, new Color(0f, 0f, 0f, 0.36f));
-    }
-
-    private void DrawGooPumpTelegraph(
-        DungeonViewSnapshot snap,
-        ReadOnlySpan<TerrainType> terrainSpan,
-        MobSnapshot goo,
-        Vector2 origin,
-        float tilePx)
-    {
-        var radius = Math.Clamp(goo.PumpedUp, 1, 2);
-        var center = snap.Size.CellToPoint(goo.Cell);
-        var emptyOccupied = new bool[snap.Size.Length];
-        const BallisticaFlags flags = BallisticaFlags.StopTarget | BallisticaFlags.StopSolid | BallisticaFlags.IgnoreSoftSolid;
-        var pulse = 0.24f + 0.14f * MathF.Sin(_animClock * 12f);
-        var fill = new Color(0.82f, 0.10f, 0.24f, pulse);
-        var border = new Color(1.0f, 0.28f, 0.36f, MathF.Min(1f, pulse + 0.45f));
-
-        for (var dy = -radius; dy <= radius; dy++)
-        {
-            for (var dx = -radius; dx <= radius; dx++)
-            {
-                if (dx == 0 && dy == 0)
-                    continue;
-                var nx = center.X + dx;
-                var ny = center.Y + dy;
-                if (!snap.Size.ContainsPoint(nx, ny))
-                    continue;
-                var cell = snap.Size.PointToCell(nx, ny);
-                if (!snap.Visible[cell] || (TerrainRules.GetBaseFlags(terrainSpan[cell]) & TerrainFlags.Solid) != 0)
-                    continue;
-
-                var fwd = Ballistica.Cast(snap.Size, terrainSpan, emptyOccupied, goo.Cell, cell, flags);
-                if (fwd.CollisionPos != cell)
-                    continue;
-                var bwd = Ballistica.Cast(snap.Size, terrainSpan, emptyOccupied, cell, goo.Cell, flags);
-                if (bwd.CollisionPos != goo.Cell)
-                    continue;
-
-                var rect = new Rect2(origin.X + nx * tilePx + 2f, origin.Y + ny * tilePx + 2f, tilePx - 4f, tilePx - 4f);
-                DrawRect(rect, fill, filled: true);
-                DrawRect(rect, border, filled: false, width: 2f);
-            }
-        }
     }
 
     private static (Rect2 Src, int W, int H) GetGroundItemRect(GroundItemSnapshot item)

@@ -3,13 +3,18 @@ extends RefCounted
 ## Derived from SPD 4.0.3, commit 0fbf411d. GPL-3.0-or-later.
 ## Copyright (C) 2012-2015 Oleg Dolya; 2014-2026 Evan Debenham.
 
-const PROFILES = ["flame", "elmo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "blast", "blood", "blood_burst", "leaf", "magic", "white", "ward", "ward_up", "healing", "toxic", "corrosion_gas", "paralysis_gas", "steam", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow"]
+const PROFILES = ["flame", "elmo", "goo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "blast", "blood", "blood_burst", "leaf", "magic", "white", "ward", "ward_up", "healing", "toxic", "corrosion_gas", "paralysis_gas", "steam", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow"]
 
 
 static func create_particle(profile: StringName, random: Callable) -> Dictionary:
 	assert(String(profile) in PROFILES, "Unknown particle profile.")
 	var s := {"profile": profile, "position": Vector2.ZERO, "velocity": Vector2.ZERO, "acceleration": Vector2.ZERO, "life": 0.6, "left": 0.6, "base_size": 4.0, "size": 1.0, "alpha": 1.0, "color": Color.WHITE, "angle": 0.0, "spin": 0.0, "textured": false}
 	match profile:
+		&"goo":
+			s.color = Color.BLACK
+			s.life = 0.3
+			s.acceleration = Vector2(0, 50)
+			s.velocity = _polar(-random.call(0.0, PI), random.call(32.0, 48.0))
 		&"flame", &"elmo":
 			s.color = Color.html("ee7722" if profile == &"flame" else "22ee66")
 			s.acceleration = Vector2(0, -80)
@@ -120,6 +125,9 @@ static func step(s: Dictionary, dt: float, random: Callable) -> void:
 	var p: float = s.left / s.life
 	var t := 1.0 - p
 	match s.profile:
+		&"goo":
+			s.size = s.base_size * p
+			s.alpha = minf(2.0 * t, 1.0)
 		&"flame", &"elmo":
 			s.size = s.base_size * p
 			s.alpha = (1.0 - p) * 5.0 if p > 0.8 else 1.0

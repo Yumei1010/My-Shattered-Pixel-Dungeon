@@ -2,6 +2,7 @@
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.world.generation;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
@@ -9,6 +10,7 @@ public sealed partial class SpdDungeonCanvas
 {
     private readonly Dictionary<(string Profile, int Cell), Node2D> _emitters = [];
     private readonly Dictionary<string, PackedScene> _fieldScenes = [];
+    private readonly List<Node2D> _gooBursts = [];
     private Node2D _fieldLayer = null!;
     private Sprite2D _fog = null!;
     private DungeonFog _fogLayout = null!;
@@ -67,34 +69,64 @@ public sealed partial class SpdDungeonCanvas
         var expired = _emitters.Keys.ToHashSet();
         if (floorChanged)
         {
+            ClearGooBursts();
             foreach (var effect in _emitters.Values) Retire(effect);
             _emitters.Clear();
             expired.Clear();
         }
         foreach (var (cell, field) in DungeonField.Visible(snap))
-        {
-            var profile = field.Profile;
-            if (expired.Remove((profile, cell))) continue;
-            var scene = field.Scene ?? profile;
-            if (!_fieldScenes.TryGetValue(scene, out var packed))
-                _fieldScenes[scene] = packed = GD.Load<PackedScene>($"res://resource/effects/scenes/{scene}.tscn");
-            var effect = packed.Instantiate<Node2D>();
-            effect.Name = $"{profile}_{cell}";
-            effect.Position = new Vector2(cell % snap.Size.Width, cell / snap.Size.Width) * TileBaseSize;
-            effect.Call("configure_field", profile, field.Interval, field.Light, cell + 403 * snap.Depth);
-            _fieldLayer.AddChild(effect);
-            _emitters.Add((profile, cell), effect);
-        }
+            Keep(field.Profile, cell, field.Scene ?? field.Profile, field.Interval, field.Light);
+        foreach (var mob in snap.VisibleMobs)
+            if (mob.Kind == MobKind.Goo && mob.PumpedUp > 0)
+                foreach (int cell in GooTelegraph.Cells(snap, mob.Cell, mob.PumpedUp))
+                    Keep("goo", cell, "elmo", .04f, false);
         foreach (var key in expired)
         {
             Retire(_emitters[key]);
             _emitters.Remove(key);
         }
 
-        static void Retire(Node2D effect)
+        void Keep(string profile, int cell, string scene, float interval, bool light)
         {
-            effect.Hide();
-            effect.QueueFree();
+            var key = (profile, cell);
+            expired.Remove(key);
+            if (!_emitters.ContainsKey(key))
+                _emitters.Add(key, SpawnField(snap, cell, scene, profile, interval, light));
         }
+    }
+
+    private Node2D SpawnField(DungeonViewSnapshot snap, int cell, string scene, string profile,
+        float interval, bool light, int burst = 0)
+    {
+        if (!_fieldScenes.TryGetValue(scene, out var packed))
+            _fieldScenes[scene] = packed = GD.Load<PackedScene>($"res://resource/effects/scenes/{scene}.tscn");
+        var effect = packed.Instantiate<Node2D>();
+        effect.Name = burst > 0 ? $"slam_{cell}" : $"{profile}_{cell}";
+        effect.Position = new Vector2(cell % snap.Size.Width, cell / snap.Size.Width) * TileBaseSize;
+        effect.Call("configure_field", profile, interval, light, cell + 403 * snap.Depth, burst);
+        _fieldLayer.AddChild(effect);
+        return effect;
+    }
+
+    private void ShowGooSlam(DungeonViewSnapshot snap, int source)
+    {
+        foreach (int cell in GooTelegraph.Cells(snap, source, 2))
+            _gooBursts.Add(SpawnField(snap, cell, "elmo", "elmo", .04f, true, burst: 10));
+    }
+
+    private void ClearGooBursts(bool completedOnly = false)
+    {
+        for (int i = _gooBursts.Count - 1; i >= 0; i--)
+        {
+            if (completedOnly && !_gooBursts[i].Get("completed").AsBool()) continue;
+            Retire(_gooBursts[i]);
+            _gooBursts.RemoveAt(i);
+        }
+    }
+
+    private static void Retire(Node2D effect)
+    {
+        effect.Hide();
+        effect.QueueFree();
     }
 }

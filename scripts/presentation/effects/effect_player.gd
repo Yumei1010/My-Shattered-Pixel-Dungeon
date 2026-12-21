@@ -26,14 +26,15 @@ var _flare_texture: GradientTexture1D
 
 
 # 只修改每个持续发射器的副本，避免改动预览或其它地块的共享资源。
-func configure_field(profile: StringName, interval: float, light: bool, seed_value: int) -> void:
+func configure_field(profile: StringName, interval: float, light: bool, seed_value: int, burst_count := 0) -> void:
 	preset = preset.duplicate()
 	preset.profile = profile
 	preset.additive = light
 	preset.emission_interval = interval
 	preset.emission_rect = Rect2(0, 0, 16, 16)
+	preset.burst_count = burst_count
 	preview_seed = seed_value
-	_continuous = true
+	_continuous = burst_count == 0
 
 
 func _ready() -> void:
