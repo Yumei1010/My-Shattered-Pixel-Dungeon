@@ -111,12 +111,15 @@ public partial class DungeonPage
         _inventory = _hud.GetNode<Control>("Dock/InventoryPane");
         _goldLabel = _inventory.GetNode<Label>("GoldLabel");
         BindContextActions();
+        _examinePrompt = _hud.GetNode<Control>("ExaminePrompt");
+        _examinePrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("ui.toolbar.examine_prompt");
+        _examinePrompt.GetNode<Button>("CancelExamine").Pressed += EndExamine;
+        _searchButton = _hud.GetNode<Button>("Dock/DesktopToolbar/SearchToolButton");
         _hud.GetNode<Button>("MenuPane/PauseMenuButton").Pressed += OpenPauseMenu;
         var toolbar = _hud.GetNode<Control>("Dock/DesktopToolbar");
         toolbar.GetNode<Button>("BackpackToolButton").Pressed += ToggleInventory;
-        var search = toolbar.GetNode<Button>("SearchToolButton");
-        search.TooltipText = "查看 (E) · 再按或长按搜索";
-        BindHold(search, ExamineOrSearch, SearchNow);
+        _searchButton.TooltipText = "查看 (E) · 再按或长按搜索";
+        BindHold(_searchButton, ExamineOrSearch, SearchNow);
         var wait = toolbar.GetNode<Button>("WaitToolButton");
         wait.TooltipText = "等待 · 长按休息 (Z)";
         BindHold(wait, WaitOnce, BeginRest);

@@ -46,37 +46,47 @@ func _run() -> void:
 		await _check_interrupt(page, wait)
 		return
 	# No enemies. Two walking turns and one distinct collection.
-	await _tap(Vector2(544,306))
+	await _tap(Vector2(544, 306))
 	if not await _check_state(page, 3, 1039): return
 	if badge.text != "2" or danger.visible or loot.visible:
 		_fail("Expected two rations without danger or loot tags. Badge " + badge.text)
 		return
-	await _tap(Vector2(672,306))
+	await _tap(Vector2(672, 306))
 	if not await _check_state(page, 6, 1042): return
 	if not danger.visible or loot.visible or badge.text != "2":
 		_fail("Walk did not stop on discovering the rat")
 		return
-	await _tap(Vector2(576,306))
+	await _tap(Vector2(576, 306))
 	if not await _check_state(page, 9, 1045): return
-	if not loot.visible or badge.text != "2" or not loot.get_global_rect().has_point(Vector2(937,360)):
+	if not loot.visible or badge.text != "2" or not loot.get_global_rect().has_point(Vector2(937, 360)):
 		_fail("Visible enemy must leave the ration for explicit pickup " + str(loot.get_global_rect()))
 		return
-	await _tap(Vector2(937,360))
+	await _tap(Vector2(937, 360))
 	if not await _check_state(page, 10, 1045): return
 	if loot.visible or badge.text != "3":
 		_fail("The blue loot tag failed to collect exactly once")
 		return
 	print("P5-02 PICKUP PASS")
 	await _click_control(search)
-	await _tap(Vector2(640,303))
-	if not page.find_child("CellInfo",true, false) or page.get("IsExamining"):
+	var cancel := _find_button(page, "CancelExamine")
+	if not cancel or not cancel.get_global_rect().has_point(Vector2(543, 506)):
+		_fail("Examine cancel missed its reference point")
+		return
+	await _click_control(cancel)
+	if page.get("IsExamining"):
+		_fail("Examine cancel was ignored")
+		return
+	if not await _check_state(page, 10, 1045): return
+	await _click_control(search)
+	await _tap(Vector2(640, 303))
+	if not page.find_child("CellInfo", true, false) or page.get("IsExamining"):
 		_fail("Examining the rat did not open its detail")
 		return
 	await _sewer_key(KEY_KP_6)
 	_close_top()
 	await _wait_frames(5)
-	await _tap(Vector2(640,303), MOUSE_BUTTON_RIGHT)
-	if not page.find_child("CellPrimary",true, false):
+	await _tap(Vector2(640, 303), MOUSE_BUTTON_RIGHT)
+	if not page.find_child("CellPrimary", true, false):
 		_fail("Rat right-click menu missing")
 		return
 	_close_top()
@@ -102,6 +112,11 @@ func _run() -> void:
 	if not await _check_state(page, 13, 1045) or page.get("IsResting"):
 		_fail("Visible enemy did not interrupt rest")
 		return
+	await _click_control(search)
+	var lens := search.get_global_rect().get_center()
+	_button(lens, true, MOUSE_BUTTON_LEFT, true)
+	_button(lens, false)
+	if not await _check_state(page, 14, 1045): return
 	print("P5-02 HUD PASS")
 	quit(0)
 
@@ -118,7 +133,7 @@ func _check_interrupt(page: Node, wait: Button) -> void:
 	_close_top()
 	await _wait_frames(10)
 	var stopped := int(page.get("LiveTurnCount"))
-	if page.get("IsResting") or page.find_child("SaveAndReturnButton",true, false) or stopped >= 10:
+	if page.get("IsResting") or page.find_child("SaveAndReturnButton", true, false) or stopped >= 10:
 		_fail("Esc leaked through continuous rest or rest ran to completion")
 		return
 	if not await _check_state(page, stopped, 1036): return

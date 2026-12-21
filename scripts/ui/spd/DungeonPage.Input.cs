@@ -10,6 +10,8 @@ public partial class DungeonPage
     private int? _walkPickupId;
     private ActorId? _walkEnemy;
     private bool _resting;
+    private Control _examinePrompt = null!;
+    private Button _searchButton = null!;
     private Button? _heldButton;
     private Action? _heldAction, _suppressRelease;
     private double _holdTime;
@@ -33,6 +35,9 @@ public partial class DungeonPage
         if (!_uiBuilt || input is not InputEventMouseButton { Pressed: true } mouse) return;
         if (mouse.DoubleClick && mouse.ButtonIndex is MouseButton.Left or MouseButton.Right)
         {
+            // 放大镜的第二次点击属于搜索。其余双击不复用第一次的命中结果。
+            if (mouse.ButtonIndex == MouseButton.Left && IsExamining && !HasModalOpen() &&
+                _searchButton.GetGlobalRect().HasPoint(mouse.Position)) return;
             _dungeonCanvas.CancelGesture();
             GetViewport().SetInputAsHandled();
             return;
@@ -193,7 +198,8 @@ public partial class DungeonPage
     {
         if (!IsExamining) return;
         IsExamining = false;
-        _aimBannerPanel.Hide();
+        _examinePrompt.Hide();
+        _gameLogLabel.OffsetRight = 0;
     }
 
     private void ExamineOrSearch()
@@ -204,8 +210,8 @@ public partial class DungeonPage
         CancelAutoWalk();
         SpdUiAudio.PlayClick(this);
         IsExamining = true;
-        _aimBannerLabel.Text = MenuWidgets.T("ui.toolbar.examine_prompt").Replace('\n', ' ');
-        _aimBannerPanel.Show();
+        _examinePrompt.Show();
+        _gameLogLabel.OffsetRight = Math.Min(0, _examinePrompt.Position.X - 2 - _gameLogLabel.GetParent<Control>().Size.X);
     }
 
     private void SearchNow()
