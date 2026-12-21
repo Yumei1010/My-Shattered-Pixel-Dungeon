@@ -5,12 +5,29 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var near := "--near" in args
 	var folder := ProjectSettings.globalize_path("res://artifacts/p5/" + ("P5-04/near" if near else "P5-03/test"))
+	if "--save" in args:
+		var dest := ProjectSettings.globalize_path("res://artifacts/p5/P5-04/flight-save")
+		DirAccess.make_dir_recursive_absolute(dest)
+		for file in ["slot_1.json", "desktop.json"]:
+			if DirAccess.copy_absolute(folder.path_join(file), dest.path_join(file)) != OK:
+				_fail("Could not prepare isolated flight save")
+				return
+		folder = dest
 	var page := await _open_test_slot(folder)
 	if not page or not await _check_state(page, 0, 1037): return
 	var dock := page.get_node("DungeonHud/Dock") as Control
 	var quick := _find_button(page, "QuickSlotButton_1")
+	var canvas := page.get_node("DungeonCanvas")
+	if "--skip" in args:
+		canvas.FocusCell(1039)
+	var origin: Vector2 = canvas.CellCenter(1037)
 	await _sewer_key(KEY_1)
 	await _sewer_key(KEY_1)
+	if "--early-menu" in args:
+		if not page.get("HasPendingIntentRequest"):
+			_fail("Expected the throw request to be pending")
+			return
+		_press_now(KEY_ESCAPE)
 	for frame in 240:
 		await process_frame
 		if page.get("FlyingProjectiles") == 1: break
@@ -41,17 +58,40 @@ func _run() -> void:
 		print("P504 EXIT PASS")
 		quit(0)
 		return
-	_press_now(KEY_KP_5)
-	var pos := quick.get_global_rect().get_center()
-	_button(pos, true)
-	_button(pos, false)
+	if "--early-menu" not in args:
+		_press_now(KEY_KP_5)
+		var pos := quick.get_global_rect().get_center()
+		_button(pos, true)
+		_button(pos, false)
+	if "--save" in args:
+		_press_now(KEY_ESCAPE)
+		await _wait_frames(2)
+		if not page.get("FlyingProjectiles"):
+			_fail("Save missed the flight window")
+			return
+		await _click_control(_find_button(page, "SaveAndReturnButton"))
+		if not await _wait_for_scene_name("TitlePage", 300): return
+		page = await _open_test_slot(folder)
+		if not page or not await _check_state(page, 1, 1037): return
+		if page.get("LiveHeroMissileCount") != 2 or page.get("FlyingProjectiles") or page.get("FeedbackItemConsumedCount"):
+			_fail("Flight save lost the turn or replayed its feedback")
+			return
+		print("P504 FLIGHT SAVE PASS")
+		quit(0)
+		return
 	if "--skip" in args:
+		if canvas.CellCenter(1037) != origin:
+			_fail("Camera moved before skip")
+			return
 		_press_now(KEY_SPACE)
+		if canvas.CellCenter(1037) != origin:
+			_fail("Skipping a stationary throw recentered the panned camera")
+			return
 		if page.get("IsPresenting") or page.get("FlyingProjectiles") or page.get("DisplayedTurn") != 1:
 			_fail("Skipping must immediately reveal the result")
 			return
-	elif "--menu" in args:
-		_press_now(KEY_ESCAPE)
+	elif "--menu" in args or "--early-menu" in args:
+		if "--menu" in args: _press_now(KEY_ESCAPE)
 		if not page.find_child("ResumeGameButton", true, false) or not page.get("IsPresenting"):
 			_fail("Escape should show the menu while flight continues")
 			return
@@ -66,7 +106,7 @@ func _run() -> void:
 	if page.get("IsPresenting") or page.get("DisplayedTurn") != 1 or page.get("FlyingProjectiles") or dock.modulate != Color.WHITE:
 		_fail("Result, flight cleanup or toolbar release missing")
 		return
-	if "--menu" in args:
+	if "--menu" in args or "--early-menu" in args:
 		_press_now(KEY_ESCAPE)
 		await _wait_frames(3)
 	await create_timer(.35).timeout
@@ -95,12 +135,27 @@ func _press_now(code: Key) -> void:
 func _verify_approach(page: Node) -> void:
 	var attack := _find_button(page, "AttackButton")
 	var moving := false
+	var inspect_frame := DisplayServer.get_name() != "headless"
 	for frame in 240:
 		if not page.get("IsPresenting"): break
 		if attack.is_visible_in_tree():
 			_fail("Attack target exposed before the enemy finished its step")
 			return
 		if page.get("DisplayedTurn") == 1 and not page.get("FlyingProjectiles"):
+			if not moving and inspect_frame:
+				# 受击瞬间鼠已换格。检查画面中的身体白闪，避开上方的伤害数字与血条。
+				var center: Vector2 = page.get_node("DungeonCanvas").CellCenter(1039)
+				await RenderingServer.frame_post_draw
+				var frame_image := root.get_texture().get_image()
+				var white := 0
+				for x in range(int(center.x) - 18, int(center.x) + 12):
+					for y in range(int(center.y) - 10, int(center.y) + 4):
+						var color := frame_image.get_pixel(x, y)
+						if minf(color.r, minf(color.g, color.b)) > .9: white += 1
+				print("P504 impact white pixels=", white, " center=", center)
+				if white < 12:
+					_fail("The approaching rat lost its hit flash")
+					return
 			moving = true
 		await process_frame
 	if not moving or not attack.is_visible_in_tree() or page.get("LiveVisibleMobCount") != 1:
