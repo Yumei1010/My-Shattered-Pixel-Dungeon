@@ -353,14 +353,6 @@ public partial class DungeonPage : Control
         if (@event is not InputEventKey { Pressed: true } keyEvent)
             return;
 
-        if (_entry.Visible)
-        {
-            if (!keyEvent.Echo && keyEvent.Keycode is Key.Enter or Key.Space &&
-                IsInstanceValid(_entryStory) && _entryStory!.Visible)
-                ContinueEntry();
-            GetViewport().SetInputAsHandled();
-            return;
-        }
         if (HasModalOpen())
             return;
 

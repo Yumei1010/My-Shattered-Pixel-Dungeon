@@ -27,12 +27,21 @@ public partial class DungeonPage
     public override void _Notification(int what)
     {
         if (_uiBuilt && (long)what is (NotificationWMWindowFocusOut or NotificationApplicationFocusOut))
+        {
+            _entryKey = null;
             InterruptInput();
+        }
     }
 
     public override void _Input(InputEvent input)
     {
         if (!_uiBuilt) return;
+        if (_entry.Visible && input is InputEventKey key)
+        {
+            GetViewport().SetInputAsHandled();
+            HandleEntryKey(key);
+            return;
+        }
         if (IsPresenting && !HasModalOpen() && input is InputEventKey or InputEventMouseButton)
         {
             GetViewport().SetInputAsHandled();

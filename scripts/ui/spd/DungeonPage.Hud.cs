@@ -11,6 +11,8 @@ public partial class DungeonPage
     private Control? _entryStory, _itemHint;
     private Label? _entryLoading;
     private Tween? _entryFadeTween;
+    private Button _restoreStory = null!;
+    private Key? _entryKey;
     private int _bagId;
     private long? _seed;
     private int _deepest;
@@ -33,6 +35,11 @@ public partial class DungeonPage
         LayoutHud();
         if (IsInstanceValid(_entry))
         {
+            _entryKey = null;
+            _restoreStory.Hide();
+            var overlay = _entry.GetNode<Control>("Overlay");
+            overlay.Show();
+            overlay.Modulate = Colors.White;
             _entry.Modulate = Colors.White;
             _entry.Show();
         }
@@ -141,11 +148,14 @@ public partial class DungeonPage
         story.Hide();
         var text = story.GetNode<Label>("StoryText");
         text.Text = MenuWidgets.T("journal.document.intros.sewers.body");
+        // 英文介绍有十行，按六像素行距排版，保留正文下方十像素间隙。
+        if (MenuWidgets.Language == "eng")
+            text.AddThemeConstantOverride("line_spacing", -3);
         var next = text.GetNode<Button>("Actions/Continue");
         var caption = next.GetNode<Label>("Caption");
         caption.Text = MenuWidgets.T("scenes.interlevelscene.continue");
         var actions = next.GetParent<Control>();
-        var width = Mathf.Max(actions.Size.X, caption.Position.X + caption.GetCombinedMinimumSize().X + 4);
+        var width = Mathf.Max(actions.Size.X, caption.Position.X + caption.GetCombinedMinimumSize().X + 6);
         actions.OffsetLeft = -width / 2;
         actions.OffsetRight = width / 2;
         caption.OffsetRight = width - 4;
@@ -153,16 +163,11 @@ public partial class DungeonPage
         MenuWidgets.Skin(next, "grey_button_tr");
         next.Pressed += ContinueEntry;
         var fold = text.GetNode<Button>("Actions/Fold");
-        fold.Position = new(width + 3, fold.Position.Y);
+        fold.Position = new(width + 2, 0);
         fold.GetNode<TextureRect>("Glyph").FlipV = true;
-        fold.Pressed += () =>
-        {
-            SpdUiAudio.PlayClick(this);
-            var folded = next.Visible;
-            next.Visible = !folded;
-            story.SelfModulate = text.SelfModulate = folded ? Colors.Transparent : Colors.White;
-            fold.GetNode<TextureRect>("Glyph").FlipV = !folded;
-        };
+        _restoreStory = _entry.GetNode<Button>("RestoreStory");
+        fold.Pressed += () => SetStoryFolded(true);
+        _restoreStory.Pressed += () => SetStoryFolded(false);
         var status = _hud.GetNode<Control>("StatusPane");
         _avatarRect = status.GetNode<TextureRect>("HeroAvatar");
         _levelBadge = status.GetNode<Label>("LevelLabel");
@@ -261,9 +266,44 @@ public partial class DungeonPage
         }
     }
 
+    private void SetStoryFolded(bool folded)
+    {
+        if (_entryFadeTween != null || _restoreStory.Visible == folded) return;
+        _entryKey = null;
+        SpdUiAudio.PlayClick(this);
+        var overlay = _entry.GetNode<Control>("Overlay");
+        // 淡入淡出期间由整窗按钮拦截点击，恢复操作不能同时命中继续。
+        _restoreStory.Show();
+        overlay.Show();
+        var fade = _entryFadeTween = CreateTween();
+        fade.TweenProperty(overlay, "modulate:a", folded ? 0f : 1f, .5);
+        fade.TweenCallback(Callable.From(() =>
+        {
+            overlay.Visible = !folded;
+            _restoreStory.Visible = folded;
+            _entryFadeTween = null;
+        }));
+    }
+
+    private void HandleEntryKey(InputEventKey key)
+    {
+        if (key.Echo || _entryFadeTween != null || _entryStory?.Visible != true) return;
+        if (key.Pressed)
+        {
+            _entryKey = key.Keycode;
+            return;
+        }
+        // 仅响应本页收到的完整按键，忽略上一页迟到的松开事件。
+        if (_entryKey != key.Keycode) return;
+        _entryKey = null;
+        if (_restoreStory.Visible) SetStoryFolded(false);
+        else ContinueEntry();
+    }
+
     private void ContinueEntry()
     {
-        if (!IsInstanceValid(_entry) || !_entry.Visible || _latestSnapshot == null) return;
+        if (!_entry.Visible || _entryFadeTween != null || _restoreStory.Visible || _latestSnapshot == null) return;
+        _entryKey = null;
         SpdUiAudio.PlayClick(this);
         FadeEntry();
     }
