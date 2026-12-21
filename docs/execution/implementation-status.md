@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-21 · dev@3248963 · [P5-06 默认键位与回合语义](submissions/P5-06.md) Submitted。产品 ea720b4，测试 3248963。按键和工具栏统一计时，脚下物品、踩踏和换层按目标分流，普通局菜单保留设置和主菜单。双端三步换层，17 组输入、四条旧路线、会话隔离及最终专项 77 项通过。待独立复核，P5 已通过 5/10。
+
 2026-12-21 · dev@3f91ffb · [P5-06 默认键位与回合语义](../work-packages/phases/p5.md#p5-06) Ready。用户指定 Codex 实现与自测。[P5-05 R1](../acceptance/reports/P5-05.md) 已通过，90e9e54 后仅新增研究。范围为 scripts/ui/spd、scripts/ui/menu/settings_menu、scenes/ui、必要的 scripts/system/dungeon 与 scripts/cqrs/dungeon、tests/godot、tests/managed、tools/verify 相关入口及本包记录。共享页面和测试宿主串行。按[矩阵](../acceptance/matrix.md#补充交互样本) A-01 至 03、B-01 至 02 核对，独立复核待安排。P5 5/10，P5-07 至 10、P6-01 保持 Planned。
 
 2026-12-21 · dev@b48d147 · [P5-05 R1](../acceptance/reports/P5-05.md) Accepted。用户授权 Codex 单人验收、修复和复验。b039306 修复介绍页继续按钮边缘命中与折叠后的恢复操作，411db0e、b48d147 补回归和错配核验。双端九组、托管 3,335 项、无头 23 次与图形近战通过。P5 已通过 5/5，P6-01 保持 Planned。

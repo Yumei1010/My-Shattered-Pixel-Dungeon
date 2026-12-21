@@ -4,7 +4,7 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
-2026-12-21 · dev@3f91ffb · [P5-06 默认键位与回合语义](../work-packages/phases/p5.md#p5-06) Ready。用户指定 Codex 实现与自测。[P5-05 R1](../acceptance/reports/P5-05.md) 已通过，90e9e54 后仅新增研究。范围为 scripts/ui/spd、scripts/ui/menu/settings_menu、scenes/ui、必要的 scripts/system/dungeon 与 scripts/cqrs/dungeon、tests/godot、tests/managed、tools/verify 相关入口及本包记录。共享页面和测试宿主串行。按[矩阵](../acceptance/matrix.md#补充交互样本) A-01 至 03、B-01 至 02 核对，独立复核待安排。P5 5/10，P5-07 至 10、P6-01 保持 Planned。
+[P5-06 默认键位与回合语义](phases/p5.md#p5-06) [Submitted](../execution/submissions/P5-06.md) · 2026-12-21 · 产品 ea720b4，交付 3248963。待独立复核。P5 5/10，P5-07 至 10、P6-01 保持 Planned。
 
 [P5-05 桌面组合回归](phases/p5.md#p5-05) [Accepted（R1，单人验收）](../acceptance/reports/P5-05.md) · 2026-12-21 · [交付 8a971f8](../execution/submissions/P5-05.md)，修复 b039306，复验 b48d147。原五包均已通过，后续扩展见 P5-06。
 

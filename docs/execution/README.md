@@ -2,7 +2,11 @@
 
 ## 当前交接
 
-2026-12-21 · dev@3f91ffb · [P5-06 默认键位与回合语义](../work-packages/phases/p5.md#p5-06) Ready。用户指定 Codex 实现与自测。[P5-05 R1](../acceptance/reports/P5-05.md) 已通过，90e9e54 后仅新增研究。范围为 scripts/ui/spd、scripts/ui/menu/settings_menu、scenes/ui、必要的 scripts/system/dungeon 与 scripts/cqrs/dungeon、tests/godot、tests/managed、tools/verify 相关入口及本包记录。共享页面和测试宿主串行。按[矩阵](../acceptance/matrix.md#补充交互样本) A-01 至 03、B-01 至 02 核对，独立复核待安排。P5 5/10，P5-07 至 10、P6-01 保持 Planned。
+2026-12-21 · dev@3248963 · [P5-06 默认键位与回合语义](submissions/P5-06.md) Submitted。Codex 按用户指定实现与自测，待未参与实现者独立复核。接手 90e9e54，研究 3f91ffb，任务和矩阵 f8c85e0，产品 ea720b4，测试与运行说明 3248963。无遗留未提交路径，未推送。
+
+双端实机从首层走三格后下楼、查看、取消、设置、保存返回。两端时间均为 3。17 组输入、四条旧路线和会话隔离通过。开发中全量托管 3,337 项，最终专项 77 项。详见[交付](submissions/P5-06.md)和本地 artifacts/p5/P5-06-evidence.zip。尚未独立验收，未复跑三语九组，平台服务与真实音频未验证。
+
+下一步按[补充矩阵](../acceptance/matrix.md#补充交互样本)独立复核 P5-06-A-01 至 03、B-01 至 02。P5 5/10，P5-07 连续移动、手势与打断待 P5-06 Accepted 后核对基线再领取。P5-07 至 10、P6-01 均为 Planned。
 
 ### 前次交接 · P5-05 R1
 
