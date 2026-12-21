@@ -5,11 +5,12 @@ import json
 from pathlib import Path
 import re
 import sys
+import xml.etree.ElementTree as ET
 
 from PIL import Image
 
 SIZES = ((720, 400), (1152, 720), (1280, 720))
-LANGUAGES = ("zhs", "zht", "eng")
+LANGUAGES = {"zhs": "zh", "zht": "zh-hant", "eng": "en"}
 STEAM = "title select warrior intro entry walk aim cancel reaim throw pickup menu returned slots details continued"
 GODOT = ("01-title 01-about 02-warrior 02-seeded 03-story 04-start 05-aim 06-cancel "
          "07-thrown 08-recovered 09-pause 10-list 11-details 12-resumed")
@@ -30,14 +31,21 @@ def check_frames(folder, steps, extension, size):
 
 def steam(folder, size):
     outer = (size[0] + 2, size[1] + 32)
+    settings, = (folder / "profile").rglob("settings.xml")
+    options = {entry.attrib["key"]: entry.text for entry in ET.parse(settings).findall("entry")}
+    expected = {"language": LANGUAGES[folder.name.rsplit("-", 1)[1]], "system_font": "true",
+                "scale": "2", "window_width": str(size[0]), "window_height": str(size[1])}
+    require(all(options.get(k) == v for k, v in expected.items()), "Steam settings mismatch")
     check_frames(folder, STEAM, "jpg", outer)
     with (folder / "trace.tsv").open(encoding="utf-8") as stream:
         trace = list(csv.reader(stream, delimiter="\t"))
     # Allow extra observations while the screen fades.
     steps = iter(row[0] for row in trace)
     require(all(step in steps for step in STEAM.split()), "Missing or out-of-order Steam step")
+    previous = 0
     for label, action, width, height, start, end, capture in trace:
-        require((int(width), int(height)) == outer and int(start) <= int(end) <= int(capture), label)
+        require((int(width), int(height)) == outer and previous <= int(start) <= int(end) <= int(capture), label)
+        previous = int(capture)
     save, = (folder / "profile").rglob("game.dat")
     with gzip.open(save) as stream:
         game = json.load(stream)
@@ -50,8 +58,13 @@ def steam(folder, size):
 
 def godot(base, sample, size):
     folder = base / "godot" / sample
+    prefs = json.loads((folder / "saves/desktop.json").read_text(encoding="utf-8-sig"))
+    require(prefs["Language"] == sample.rsplit("-", 1)[1] and prefs["SystemFont"] is True
+            and prefs["Zoom"] == 2, "Godot settings mismatch")
     check_frames(folder, GODOT, "png", size)
     log = (base / f"{sample}.log").read_text(encoding="utf-8-sig")
+    if "P505 examine=" in log:
+        check_frames(folder, "03-folded 03-restored 04-examine", "png", size)
     require(f"P505 sample={sample} seed=20260401 display=Windows" in log, "Wrong client")
     require(f"P5-05 DESKTOP PASS {sample}" in log, "Missing pass marker")
     require(not re.search(r"ERROR:|were leaked|still in use at exit", log), "Engine error or leak")
@@ -60,6 +73,8 @@ def godot(base, sample, size):
     require(events == ["HeroMoved", "ProjectileThrown", "HeroMoved", "ItemPickedUp"], str(events))
     data = json.loads((folder / "saves/slot_1.json").read_text(encoding="utf-8-sig"))
     hero = data["dungeon"]["hero"]
+    require(int(data["random"]["rootSeedHex"], 16) == 20260401 and hero["heroClassId"] == "warrior"
+            and data["run"]["currentFloor"]["depth"] == 1, "Wrong Godot run")
     rock, = (i for i in hero["backpack"] if i["definitionId"] == "throwing_stone")
     require((hero["hp"], hero["cell"], data["dungeon"]["turnCount"], rock["quantity"]) ==
             (20, 1005, 4, 3), "Godot save mismatch")
@@ -68,6 +83,9 @@ def godot(base, sample, size):
     snapshots = re.findall(r"^P505 state=(\[.*?\]) identity=(\[.*?\]) feedback=(\d+)", log, re.M)
     require(len(snapshots) == 7 and all(json.loads(row[1])[0] == run for row in snapshots),
             "Inconsistent run IDs")
+    expected = [[0, 1037, 3], [1, 1038, 3], [1, 1038, 3], [2, 1038, 2],
+                [4, 1005, 3], [4, 1005, 3], [5, 1005, 3]]
+    require([json.loads(row[0]) for row in snapshots] == expected, "Wrong turn, cell or stone count")
     require(snapshots[-3][:2] == snapshots[-2][:2] and snapshots[-2][2] == "0", "Resume mismatch")
     return run
 
@@ -79,7 +97,7 @@ def main(base):
             sample = f"{size[0]}x{size[1]}-{lang}"
             try:
                 print(sample, *steam(base / "steam" / sample, size), godot(base, sample, size), sep="\t")
-            except (ValueError, KeyError, OSError, IndexError) as error:
+            except (ValueError, KeyError, OSError, IndexError, ET.ParseError) as error:
                 raise SystemExit(f"{sample}: {error}") from error
 
 
