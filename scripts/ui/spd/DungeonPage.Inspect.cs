@@ -269,7 +269,14 @@ public partial class DungeonPage
         var (x, y) = DungeonTileSheetRules.IndexToAtlasCoords(tile == DungeonTileSheetRules.NullTile ? DungeonTileSheetRules.Floor : tile);
         var icon = key == "water" ? SpdUiAtlas.CreateAtlas(GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "water0.png"), 0, 0, 16, 16)
             : SpdUiAtlas.CreateAtlas(GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "tiles_sewers.png"), x * 16, y * 16, 16, 16);
+        var description = Read(detail + "_desc", "");
+        foreach (var (position, field) in DungeonField.Visible(snap))
+        {
+            if (position != cell) continue;
+            if (description.Length > 0) description += "\n\n";
+            description += MenuWidgets.T(field.DescriptionKey);
+        }
         return new(Read(name + "_name", levels["levels.level.default_name"]), icon, "go_here",
-            Read(detail + "_desc", MenuWidgets.T("windows.wndinfocell.nothing")));
+            description.Length == 0 ? MenuWidgets.T("windows.wndinfocell.nothing") : description);
     }
 }

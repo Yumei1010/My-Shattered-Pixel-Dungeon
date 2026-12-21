@@ -1,6 +1,5 @@
 // SPD 4.0.3 (0fbf411d), BlobEmitter, MagicalFireRoom, actors/blobs. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
-using System.Collections.Immutable;
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 
@@ -72,19 +71,20 @@ public sealed partial class SpdDungeonCanvas
             _emitters.Clear();
             expired.Clear();
         }
-        Add(snap.VisibleEternalFire, "elmo", .02f, true);
-        Add(snap.VisibleLiquidFire, "flame", .03f, true);
-        Add(snap.VisibleToxicGas, "toxic");
-        Add(snap.VisibleParalyticGas, "paralysis_gas");
-        Add(snap.VisibleCorrosiveGas, "corrosion_gas");
-        Add(snap.VisibleStenchGas, "stench", scene: "toxic");
-        Add(snap.VisibleConfusionGas, "confusion", .4f, true, "toxic");
-        Add(snap.VisibleStormCloud, "storm", scene: "toxic");
-        Add(snap.VisibleSmokeScreen, "smokescreen", .1f, false, "toxic");
-        Add(snap.VisibleBlizzard, "blizzard", .4f, true, "toxic");
-        Add(snap.VisibleInferno, "inferno", .4f, true, "toxic");
-        Add(snap.VisibleFreezing, "snow", .05f, false, "spark");
-        Add(snap.VisibleElectricity, "spark", .05f, true);
+        foreach (var (cell, field) in DungeonField.Visible(snap))
+        {
+            var profile = field.Profile;
+            if (expired.Remove((profile, cell))) continue;
+            var scene = field.Scene ?? profile;
+            if (!_fieldScenes.TryGetValue(scene, out var packed))
+                _fieldScenes[scene] = packed = GD.Load<PackedScene>($"res://resource/effects/scenes/{scene}.tscn");
+            var effect = packed.Instantiate<Node2D>();
+            effect.Name = $"{profile}_{cell}";
+            effect.Position = new Vector2(cell % snap.Size.Width, cell / snap.Size.Width) * TileBaseSize;
+            effect.Call("configure_field", profile, field.Interval, field.Light, cell + 403 * snap.Depth);
+            _fieldLayer.AddChild(effect);
+            _emitters.Add((profile, cell), effect);
+        }
         foreach (var key in expired)
         {
             Retire(_emitters[key]);
@@ -95,27 +95,6 @@ public sealed partial class SpdDungeonCanvas
         {
             effect.Hide();
             effect.QueueFree();
-        }
-
-        void Add(ImmutableArray<int> cells, string profile, float interval = .4f, bool light = false, string? scene = null)
-        {
-            if (cells.IsDefaultOrEmpty) return;
-            scene ??= profile;
-            foreach (int cell in cells)
-            {
-                if (!snap.Visible[cell]) continue;
-                if (profile == "flame" && !snap.VisibleEternalFire.IsDefaultOrEmpty &&
-                    snap.VisibleEternalFire.Contains(cell)) continue;
-                if (expired.Remove((profile, cell))) continue;
-                if (!_fieldScenes.TryGetValue(scene, out var packed))
-                    _fieldScenes[scene] = packed = GD.Load<PackedScene>($"res://resource/effects/scenes/{scene}.tscn");
-                var effect = packed.Instantiate<Node2D>();
-                effect.Name = $"{profile}_{cell}";
-                effect.Position = new Vector2(cell % snap.Size.Width, cell / snap.Size.Width) * TileBaseSize;
-                effect.Call("configure_field", profile, interval, light, cell + 403 * snap.Depth);
-                _fieldLayer.AddChild(effect);
-                _emitters.Add((profile, cell), effect);
-            }
         }
     }
 }
