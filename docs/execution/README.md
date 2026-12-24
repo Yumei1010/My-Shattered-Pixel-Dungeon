@@ -2,6 +2,8 @@
 
 ## 当前交接
 
+2026-12-24 · [云端环境与签名恢复](submissions/cloud-environment.md) 已在 `codex/android-device-test` 的 `88d2287` 实现并由 Codex 自测。新任务从该分支或包含它的提交启动，按开发说明重建工具。实际迁移资料待提供，签名材料独立保管，P5-07 保持 Submitted。
+
 2026-12-21 · 换机交接。已将 dev 从 fbd2e7f 快进推送至 e8f0a7f，包含 R9 实现、自测与交付记录。P5-07 仍为 Submitted，R6 至 R9 待独立复验。换机后先核对分支和 [R9 交付记录](submissions/P5-07.md)，再按下条待办接续。固定 Java 源码为 v4.0.3，Steam 实录为 4.0.4。
 
 Git 不含本地采集和验收证据。迁移时将 `artifacts/` 放回项目根目录，检查 [Steam 一区实录](../research/steam-sewers-01.md) 对应的 `artifacts/p5/Steam-Sewers-01/index.html`、[对照图册](../research/p5-sewers-audit.md) 对应的 `artifacts/p5/Audit-01/viewer/index.html` 和 `artifacts/p5/P5-07-R9.zip`。按[开发说明](../development.md)重建 .NET 和 Godot 缓存。

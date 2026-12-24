@@ -4,6 +4,8 @@
 
 Godot **4.8 .NET**、.NET 10 SDK、GFramework 3.8.0；版本由工程文件和 `global.json` 固定。桌面端使用键鼠。手机试装见 [Android ARM64 导出、验证与实机检查](execution/submissions/android-arm64.md)。
 
+Linux x86_64 云端新任务在仓库根目录运行 `bash tools/cloud/dev.sh setup`，然后运行 `bash tools/cloud/dev.sh smoke`。安装 Android 和桌面导出模板、恢复资料、签名及缓存复用见[云端开发环境](execution/submissions/cloud-environment.md)。
+
 ```powershell
 dotnet build My-Shattered-Pixel-Dungeon.sln
 dotnet test My-Shattered-Pixel-Dungeon.sln --no-build --verbosity minimal
@@ -50,7 +52,7 @@ dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj
 | `tools/assets/verify_art_resources.gd` | 全量美术原图、裁片、九宫格、TileSet 与火焰序列 | `ART RESOURCES LOAD PASS` |
 | `tests/godot/effect_resources_smoke.gd` | 粒子 JVM 样本、独立效果生命周期、实例材质；图形模式另验实际 shader 像素 | `EFFECT RESOURCES SMOKE PASS` |
 
-CI 在 main / dev 的推送与拉取请求中运行素材哈希、托管测试、随机内核编译、Godot 导入和六套场景冒烟（含 `dungeon_view_session_smoke.gd` 地牢投影负向脚本）。每项检查进程退出码、成功标记及引擎错误。
+CI 在 main / dev 的推送与拉取请求中运行素材哈希、语言表、云端工具测试、托管测试、随机内核编译、Godot 导入和七套场景冒烟（含 `dungeon_view_session_smoke.gd` 地牢投影负向脚本）。场景验证检查退出码、成功标记及引擎错误。
 
 ## 正式构建通关回放
 
