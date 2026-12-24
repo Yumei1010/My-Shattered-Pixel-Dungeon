@@ -11,4 +11,12 @@ artifacts/
 *.user
 *.csproj.old
 export_credentials.cfg
+# 签名材料只在本机私有目录或独立的签名步骤使用。
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.idsig
+DungeonTest-signing-*.zip
+DungeonTest-recovery-*.txt
 __pycache__/
