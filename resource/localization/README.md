@@ -1,6 +1,6 @@
 # 本地化文案资源
 
-本目录保存 Shattered Pixel Dungeon 的英语原文、简体中文和繁体中文文案，供 GFramework 0.7.1 的 `LocalizationManager` 读取。
+本目录保存 Shattered Pixel Dungeon 的英语原文、简体中文和繁体中文文案，供 GFramework 3.8.0 的 `LocalizationManager` 读取。
 
 ## 存储约定
 
@@ -24,7 +24,7 @@
 }
 ```
 
-框架取值参数为 `GetText("scenes", "scenes.titlescene.enter")`。
+调用 `Initialize()` 加载默认语言 `eng` 后，用 `SetLocale("zhs")` 切换至简体中文，通过 `CurrentLocale` 确认当前语言。重复选择当前语言时，`SetLocale` 返回 `false`。按表读取原始文案时使用 `GetText("scenes", "scenes.titlescene.enter")`。
 
 ## 内容保真与再生成
 

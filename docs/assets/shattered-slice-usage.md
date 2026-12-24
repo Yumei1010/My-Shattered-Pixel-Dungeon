@@ -80,7 +80,7 @@ pwsh -NoProfile -File tools/assets/verify_shattered_assets.ps1
 pwsh -NoProfile -File tools/assets/verify_shattered_assets.ps1 -SourceRoot E:/project/GitHub/shattered-pixel-dungeon
 pwsh -NoProfile -File tools/assets/verify_shattered_slice.ps1
 
-$godot = 'C:/Program Files/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe'
+$godot = 'C:/Program Files/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64_console.exe'
 & $godot --headless --editor --path . --import --quit
 & $godot --headless --path . --script res://tools/assets/verify_shattered_slice.gd
 ```

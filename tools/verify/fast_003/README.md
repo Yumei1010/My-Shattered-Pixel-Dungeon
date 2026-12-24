@@ -1,6 +1,6 @@
 # FAST-003 正式包回放
 
-在 Windows 交互桌面使用 Python 3.11+、Git、tar、.NET 10 SDK、Godot 4.7.2 .NET 和同版官方 Windows 导出模板。Python 只用标准库。以下命令从仓库根目录执行，输出目录须为新路径。
+在 Windows 交互桌面使用 Python 3.11+、Git、tar、.NET 10 SDK、Godot 4.8 .NET 和同版官方 Windows 导出模板。Python 只用标准库。以下命令从仓库根目录执行，输出目录须为新路径。
 
 ```powershell
 python tools/verify/fast_003/verify.py artifacts/fast003-check --revision cdab1da

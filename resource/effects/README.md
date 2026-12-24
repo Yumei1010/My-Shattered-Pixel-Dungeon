@@ -60,7 +60,7 @@ water 的 `surface_size_px` 应等于表面逻辑尺寸，使用完整原图和 
 ## 预览与验证
 
 ```powershell
-$godot = 'C:/Program Files/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe'
+$godot = 'C:/Program Files/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64_console.exe'
 & $godot --path . res://scenes/ui/dev/effect_preview/effect_preview_page.tscn
 
 python tools/assets/generate_effect_resources.py --check --source-root E:/project/GitHub/shattered-pixel-dungeon

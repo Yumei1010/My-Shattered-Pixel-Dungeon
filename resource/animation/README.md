@@ -28,7 +28,7 @@ python tools/assets/generate_actor_frames.py
 python tools/assets/generate_actor_frames.py --check
 python tools/assets/generate_actor_frames.py --check --source-root E:/project/GitHub/shattered-pixel-dungeon
 
-$godot = 'C:/Program Files/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe'
+$godot = 'C:/Program Files/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64_console.exe'
 & $godot --headless --path . --script res://tools/assets/verify_actor_frames.gd
 ```
 

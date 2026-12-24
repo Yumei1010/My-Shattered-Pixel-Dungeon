@@ -2,13 +2,13 @@
 
 ## 环境与运行
 
-Godot **4.7.2 .NET**、.NET 10 SDK、GFramework 0.7.1；版本由工程文件和 `global.json` 固定。桌面端使用键鼠。手机试装见 [Android ARM64 导出、验证与实机检查](execution/submissions/android-arm64.md)。
+Godot **4.8 .NET**、.NET 10 SDK、GFramework 3.8.0；版本由工程文件和 `global.json` 固定。桌面端使用键鼠。手机试装见 [Android ARM64 导出、验证与实机检查](execution/submissions/android-arm64.md)。
 
 ```powershell
 dotnet build My-Shattered-Pixel-Dungeon.sln
 dotnet test My-Shattered-Pixel-Dungeon.sln --no-build --verbosity minimal
 
-$godot = 'C:/Program Files/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe'
+$godot = 'C:/Program Files/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64_console.exe'
 & $godot --headless --editor --path . --import --quit
 & $godot --path .
 ```
@@ -35,6 +35,7 @@ dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj
 
 | 脚本 | 检查内容 | 成功标记 |
 | --- | --- | --- |
+| `tests/godot/android_touch_smoke.gd` | 2400×1080 模拟触摸，单步、拖动、保存与续局 | `PASS android touch:` |
 | `tests/godot/desktop_ui_smoke.gd` | 标题、选英雄、地牢行动、保存挂起、续局与结束 | `DESKTOP UI SMOKE PASS` |
 | 同脚本加 `-- --sewer-death --death-title` | 死亡结算重开、返回标题、空档选人 | `P5-01 DEATH TITLE PASS` |
 | 同脚本图形模式加 `--verbose`，分别传 `-- --quit-dungeon`、`-- --close-dungeon` | 地牢菜单打开和关闭两种状态下重复请求关闭窗口。需启用音乐，可用 Dummy 驱动。核对完整进程输出 | `P5-01 DUNGEON STOP PASS` 且无资源或实例泄漏 |
@@ -49,7 +50,7 @@ dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj
 | `tools/assets/verify_art_resources.gd` | 全量美术原图、裁片、九宫格、TileSet 与火焰序列 | `ART RESOURCES LOAD PASS` |
 | `tests/godot/effect_resources_smoke.gd` | 粒子 JVM 样本、独立效果生命周期、实例材质；图形模式另验实际 shader 像素 | `EFFECT RESOURCES SMOKE PASS` |
 
-CI 在 main / dev 的推送与拉取请求中运行素材哈希、托管测试、随机内核编译、Godot 导入和五套场景冒烟（含 `dungeon_view_session_smoke.gd` 地牢投影负向脚本）。每项检查进程退出码、成功标记及引擎错误。
+CI 在 main / dev 的推送与拉取请求中运行素材哈希、托管测试、随机内核编译、Godot 导入和六套场景冒烟（含 `dungeon_view_session_smoke.gd` 地牢投影负向脚本）。每项检查进程退出码、成功标记及引擎错误。
 
 ## 正式构建通关回放
 

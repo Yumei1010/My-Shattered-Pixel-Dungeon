@@ -57,7 +57,7 @@ python tools/assets/generate_art_resources.py
 python tools/assets/generate_art_resources.py --check --source-root E:/project/GitHub/shattered-pixel-dungeon
 python tools/assets/generate_actor_frames.py --check
 
-$godot = 'C:/Program Files/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe'
+$godot = 'C:/Program Files/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64_console.exe'
 & $godot --headless --editor --path . --import --quit
 & $godot --headless --path . --script res://tools/assets/verify_art_resources.gd
 & $godot --headless --path . --script res://tools/assets/verify_actor_frames.gd

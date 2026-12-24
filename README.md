@@ -1,6 +1,6 @@
 # My Shattered Pixel Dungeon
 
-使用 Godot 4.7.2 .NET、C# / .NET 10 和 GFramework 0.7.1，学习并分阶段复刻 [Shattered Pixel Dungeon（破碎的像素地牢）](https://github.com/00-Evan/shattered-pixel-dungeon)。
+使用 Godot 4.8 .NET、C# / .NET 10 和 GFramework 3.8.0，学习并分阶段复刻 [Shattered Pixel Dungeon（破碎的像素地牢）](https://github.com/00-Evan/shattered-pixel-dungeon)。
 
 本项目采用 [GNU GPL v3.0 或更新版本](LICENSE)（`GPL-3.0-or-later`）。原版代码与资源保留版权和来源声明；第三方许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
@@ -11,7 +11,7 @@
 ```powershell
 dotnet build My-Shattered-Pixel-Dungeon.sln
 dotnet test My-Shattered-Pixel-Dungeon.sln --no-build
-# 使用 Godot 4.7.2 .NET 导入 project.godot 后运行
+# 使用 Godot 4.8 .NET 导入 project.godot 后运行
 ```
 
 - [开发说明](docs/development.md)：环境、运行与验证命令。
