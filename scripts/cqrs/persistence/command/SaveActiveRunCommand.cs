@@ -1,25 +1,29 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.system.persistence;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
 
-[Log]
-public sealed partial class SaveActiveRunCommand(
+public sealed class SaveActiveRunCommand(
     RunRequestContext context,
-    string slotId = SaveFormatConstants.DefaultSlotId) : AbstractAsyncCommand
+    string slotId = SaveFormatConstants.DefaultSlotId) : IRequest<Unit>
 {
-    private readonly RunRequestContext _context = context ?? throw new ArgumentNullException(nameof(context));
-    private readonly string _slotId = slotId;
+    public RunRequestContext Context { get; } = context ?? throw new ArgumentNullException(nameof(context));
+    public string SlotId { get; } = slotId;
+}
 
-    protected override Task OnExecuteAsync()
+internal sealed class SaveActiveRunCommandHandler(
+    RunPersistenceSystem persistence,
+    ILogger<SaveActiveRunCommand> logger)
+    : IRequestHandler<SaveActiveRunCommand, Unit>
+{
+    public async ValueTask<Unit> Handle(SaveActiveRunCommand request, CancellationToken cancellationToken)
     {
-        var persistence = this.GetSystem<RunPersistenceSystem>()
-                          ?? throw new InvalidOperationException("RunPersistenceSystem is not registered.");
-        _log.Debug($"Dispatching SaveActiveRunCommand. RunId={_context.RunId}; RequestId={_context.RequestId}; SlotId={_slotId}.");
-        return persistence.SaveActiveRunAsync(_context, _slotId);
+        logger.LogDebug("Dispatching SaveActiveRunCommand. RunId={RunId}; RequestId={RequestId}; SlotId={SlotId}.",
+            request.Context.RunId, request.Context.RequestId, request.SlotId);
+        await persistence.SaveActiveRunAsync(request.Context, request.SlotId).ConfigureAwait(false);
+        return Unit.Value;
     }
 }

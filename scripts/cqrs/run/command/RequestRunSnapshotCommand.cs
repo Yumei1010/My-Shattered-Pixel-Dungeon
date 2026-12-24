@@ -1,21 +1,27 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.system.run;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 
-[Log]
-public sealed partial class RequestRunSnapshotCommand(
+public sealed class RequestRunSnapshotCommand(
     RequestId requestId,
-    CancellationToken cancellationToken = default) : AbstractAsyncCommand
+    CancellationToken cancellationToken = default) : IRequest<Unit>
 {
-    protected override async Task OnExecuteAsync()
-    {
-        var system = this.GetSystem<RunSessionSystem>()
-            ?? throw new InvalidOperationException("RunSessionSystem is not registered.");
+    public RequestId RequestId { get; } = requestId;
+    public CancellationToken CancellationToken { get; } = cancellationToken;
+}
 
-        _log.Debug($"Dispatching RequestRunSnapshotCommand. RequestId={requestId}.");
-        await system.RequestSnapshotAsync(requestId, cancellationToken).ConfigureAwait(false);
+internal sealed class RequestRunSnapshotCommandHandler(
+    RunSessionSystem system,
+    ILogger<RequestRunSnapshotCommand> logger)
+    : IRequestHandler<RequestRunSnapshotCommand, Unit>
+{
+    public async ValueTask<Unit> Handle(RequestRunSnapshotCommand request, CancellationToken cancellationToken)
+    {
+        logger.LogDebug("Dispatching RequestRunSnapshotCommand. RequestId={RequestId}.",
+            request.RequestId);
+        await system.RequestSnapshotAsync(request.RequestId, request.CancellationToken).ConfigureAwait(false);
+        return Unit.Value;
     }
 }

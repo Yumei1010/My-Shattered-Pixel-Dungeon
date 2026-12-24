@@ -1,19 +1,22 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.model.run;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 
-[Log]
-public sealed partial class CommitRunSuspendCommand(RunId runId) : AbstractAsyncCommand
+public sealed class CommitRunSuspendCommand(RunId runId) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
+    public RunId RunId { get; } = runId;
+}
+
+internal sealed class CommitRunSuspendCommandHandler(RunModel runModel, ILogger<CommitRunSuspendCommand> logger)
+    : IRequestHandler<CommitRunSuspendCommand, Unit>
+{
+    public ValueTask<Unit> Handle(CommitRunSuspendCommand request, CancellationToken cancellationToken)
     {
-        var runModel = this.GetModel<RunModel>()
-                       ?? throw new InvalidOperationException("RunModel is not registered.");
-        runModel.SuspendToMenu(runId);
-        _log.Debug($"Completed CommitRunSuspendCommand. RunId={runId}.");
-        return Task.CompletedTask;
+        runModel.SuspendToMenu(request.RunId);
+        logger.LogDebug("Completed CommitRunSuspendCommand. RunId={RunId}.",
+            request.RunId);
+        return ValueTask.FromResult(Unit.Value);
     }
 }

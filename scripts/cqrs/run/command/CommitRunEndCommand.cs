@@ -1,22 +1,26 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.model.run;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 
-[Log]
-public sealed partial class CommitRunEndCommand(RunId runId, string endReasonCode) : AbstractAsyncCommand
+public sealed class CommitRunEndCommand(RunId runId, string endReasonCode) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
-    {
-        var model = this.GetModel<RunModel>()
-            ?? throw new InvalidOperationException("RunModel is not registered.");
+    public RunId RunId { get; } = runId;
+    public string EndReasonCode { get; } = endReasonCode;
+}
 
+internal sealed class CommitRunEndCommandHandler(RunModel model, ILogger<CommitRunEndCommand> logger)
+    : IRequestHandler<CommitRunEndCommand, Unit>
+{
+    public ValueTask<Unit> Handle(CommitRunEndCommand request, CancellationToken cancellationToken)
+    {
         var beforeRevision = model.StateRevision;
-        _log.Debug($"Executing CommitRunEndCommand. RunId={runId}; EndReason={endReasonCode}; BeforeRevision={beforeRevision}.");
-        model.MarkEnded(runId, endReasonCode);
-        _log.Debug($"Completed CommitRunEndCommand. RunId={runId}; AfterRevision={model.StateRevision}; Lifecycle={model.Lifecycle}.");
-        return Task.CompletedTask;
+        logger.LogDebug("Executing CommitRunEndCommand. RunId={RunId}; EndReason={EndReasonCode}; BeforeRevision={BeforeRevision}.",
+            request.RunId, request.EndReasonCode, beforeRevision);
+        model.MarkEnded(request.RunId, request.EndReasonCode);
+        logger.LogDebug("Completed CommitRunEndCommand. RunId={RunId}; AfterRevision={StateRevision}; Lifecycle={Lifecycle}.",
+            request.RunId, model.StateRevision, model.Lifecycle);
+        return ValueTask.FromResult(Unit.Value);
     }
 }

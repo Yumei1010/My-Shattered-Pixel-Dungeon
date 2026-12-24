@@ -1,6 +1,5 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.model.random;
@@ -8,22 +7,29 @@ using MyShatteredPixelDungeon.scripts.model.run;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 
-[Log]
-public sealed partial class ClearRunAuxModelsForTerminationCommand(RunId runId) : AbstractAsyncCommand
+public sealed class ClearRunAuxModelsForTerminationCommand(RunId runId) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
+    public RunId RunId { get; } = runId;
+}
+
+internal sealed class ClearRunAuxModelsForTerminationCommandHandler(
+    ActorModel actors,
+    RandomModel randomModel,
+    DungeonModel dungeonModel,
+    ILogger<ClearRunAuxModelsForTerminationCommand> logger)
+    : IRequestHandler<ClearRunAuxModelsForTerminationCommand, Unit>
+{
+    public ValueTask<Unit> Handle(ClearRunAuxModelsForTerminationCommand request, CancellationToken cancellationToken)
     {
-        var actors = this.GetModel<ActorModel>();
-        if (actors is not null && actors.BoundRunId == runId)
-            actors.ClearForFloor(runId);
+        if (actors.BoundRunId == request.RunId)
+            actors.ClearForFloor(request.RunId);
 
-        var randomModel = this.GetModel<RandomModel>();
-        randomModel?.ClearForRunTermination(runId);
+        randomModel.ClearForRunTermination(request.RunId);
 
-        var dungeonModel = this.GetModel<DungeonModel>();
-        dungeonModel?.ClearForRunTermination(runId);
+        dungeonModel.ClearForRunTermination(request.RunId);
 
-        _log.Debug($"Completed ClearRunAuxModelsForTerminationCommand. RunId={runId}.");
-        return Task.CompletedTask;
+        logger.LogDebug("Completed ClearRunAuxModelsForTerminationCommand. RunId={RunId}.",
+            request.RunId);
+        return ValueTask.FromResult(Unit.Value);
     }
 }

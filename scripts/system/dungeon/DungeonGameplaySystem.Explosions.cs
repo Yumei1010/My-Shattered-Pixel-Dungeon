@@ -14,7 +14,6 @@ using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.random;
 using MyShatteredPixelDungeon.scripts.world.visibility;
-using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
 
@@ -158,7 +157,7 @@ public sealed partial class DungeonGameplaySystem
         if (id is Bomb or DoubleBomb or ArcaneBomb or HolyBomb or FlashBangBomb or Noisemaker or ShrapnelBomb) return;
         if (id == WoollyBomb)
         {
-            SpawnSheep(runId, dungeon, floor, hero, actors, RequireModel<SimulationModel>(), cell, 4,
+            SpawnSheep(runId, dungeon, floor, hero, actors, simModel, cell, 4,
                 floor.IsBossFloor ? 20 : 200, rng, feedback);
             return;
         }

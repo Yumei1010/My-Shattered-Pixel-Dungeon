@@ -1,7 +1,6 @@
 using System.Text.Json;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
-using GFramework.Core.Systems;
+using GFramework.Core.Abstractions.Events;
+using GFramework.Cqrs.Abstractions.Cqrs;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
@@ -30,16 +29,20 @@ namespace MyShatteredPixelDungeon.scripts.system.persistence;
 /// - 读盘先完整反序列化并校验全部引用/版本/随机/唯一性候选，通过后才原子接入全部权威 Model；
 /// - 损坏、版本不支持、校验失败与 IO 故障均产出确定错误码与诊断文本，绝不伪装为“无存档”。
 /// </summary>
-[Log]
-public sealed partial class RunPersistenceSystem(IRunSaveStore store) : AbstractSystem
+public sealed class RunPersistenceSystem(
+    IRunSaveStore store,
+    RunSessionSystem session,
+    ICqrsRuntime cqrs,
+    IEventBus events,
+    RunModel runModel,
+    SimulationModel simModel,
+    ActorModel actorModel,
+    RandomModel randomModel,
+    DungeonModel dungeonModel)
 {
     private readonly IRunSaveStore _store = store ?? throw new ArgumentNullException(nameof(store));
 
     public IRunSaveStore Store => _store;
-
-    protected override void OnInit()
-    {
-    }
 
     public async Task QuerySaveSlotSummaryAsync(RequestId requestId, string slotId = SaveFormatConstants.DefaultSlotId, CancellationToken cancellationToken = default)
     {
@@ -47,7 +50,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
             throw new ArgumentException("A valid RequestId is required.", nameof(requestId));
 
         var result = await _store.ReadSummaryAsync(slotId, cancellationToken).ConfigureAwait(false);
-        this.SendEvent(new SaveSlotSummaryReadyEvent(
+        events.Publish(new SaveSlotSummaryReadyEvent(
             requestId,
             slotId,
             HasSave: result.Success && result.Value is not null,
@@ -58,9 +61,9 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
 
     public Task DeleteSaveSlotAsync(RequestId requestId, string slotId = SaveFormatConstants.DefaultSlotId,
         CancellationToken cancellationToken = default) =>
-        RequireSession().ExecuteSlotDeletionAsync(requestId,
+        session.ExecuteSlotDeletionAsync(requestId,
             () => _store.DeleteSlotAsync(slotId, cancellationToken),
-            deleted => this.SendEvent(new SaveSlotSummaryReadyEvent(
+            deleted => events.Publish(new SaveSlotSummaryReadyEvent(
                 requestId, slotId, HasSave: false,
                 deleted ? SaveErrorCode.NotFound : SaveErrorCode.IoFailure, Summary: null,
                 DiagnosticMessage: deleted ? $"Save slot '{slotId}' cleared." : $"Failed to clear save slot '{slotId}'.")),
@@ -72,7 +75,6 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var session = RequireSession();
         SaveWriteResult? writeResult = null;
         var saveError = SaveErrorCode.None;
         var saveDiag = string.Empty;
@@ -82,12 +84,6 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
             "SaveActiveRun",
             async scope =>
             {
-                var runModel = RequireModel<RunModel>();
-                var simModel = RequireModel<SimulationModel>();
-                var actorModel = RequireModel<ActorModel>();
-                var randomModel = RequireModel<RandomModel>();
-                var dungeonModel = RequireModel<DungeonModel>();
-
                 if (runModel.Lifecycle != RunLifecycle.Active
                     || simModel.BoundRunId != context.RunId
                     || simModel.Phase != SimulationPhase.AwaitingInput
@@ -146,7 +142,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         {
             if (writeResult is { Success: true })
             {
-                this.SendEvent(new RunSaveCompletedEvent(
+                events.Publish(new RunSaveCompletedEvent(
                     context.RequestId,
                     context.RunId,
                     slotId,
@@ -159,7 +155,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
             {
                 var err = writeResult?.ErrorCode ?? (saveError == SaveErrorCode.None ? SaveErrorCode.UnstableSimulationBoundary : saveError);
                 var diag = writeResult?.DiagnosticMessage ?? (string.IsNullOrEmpty(saveDiag) ? "Save operation was rejected by run session." : saveDiag);
-                this.SendEvent(new RunSaveCompletedEvent(
+                events.Publish(new RunSaveCompletedEvent(
                     context.RequestId,
                     context.RunId,
                     slotId,
@@ -179,10 +175,9 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         if (!requestId.IsValid)
             throw new ArgumentException("A valid RequestId is required.", nameof(requestId));
 
-        var runModel = RequireModel<RunModel>();
         if (runModel.Lifecycle is RunLifecycle.Starting or RunLifecycle.Active or RunLifecycle.Transitioning)
         {
-            this.SendEvent(new RunLoadCompletedEvent(
+            events.Publish(new RunLoadCompletedEvent(
                 requestId,
                 runModel.CurrentRunId,
                 slotId,
@@ -197,7 +192,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         var read = await _store.ReadSlotAsync(slotId, cancellationToken).ConfigureAwait(false);
         if (!read.Success || read.Value is null)
         {
-            this.SendEvent(new RunLoadCompletedEvent(
+            events.Publish(new RunLoadCompletedEvent(
                 requestId,
                 RunId: null,
                 slotId,
@@ -211,7 +206,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         var candidate = read.Value;
         if (runModel.IsClosedRun(candidate.RunId))
         {
-            this.SendEvent(new RunLoadCompletedEvent(
+            events.Publish(new RunLoadCompletedEvent(
                 requestId,
                 candidate.RunId,
                 slotId,
@@ -222,17 +217,12 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
             return;
         }
 
-        var session = RequireSession();
         DungeonViewSnapshot? restoredSnapshot = null;
         await session.ResumeRunInitializationAsync(
             requestId, candidate.RunId, candidate.StateRevision, candidate.CurrentFloorId,
             candidate.VisitedFloors, candidate.NextActionSequence, cancellationToken, candidate.RandomStackState,
             restoreContents: async scope =>
             {
-                var simModel = RequireModel<SimulationModel>();
-                var actorModel = RequireModel<ActorModel>();
-                var dungeonModel = RequireModel<DungeonModel>();
-
                 scope.EnterStage("restore_actor_schedule");
                 actorModel.RestoreForRun(candidate.RunId, candidate.NextActorIdValue);
                 foreach (var entry in candidate.ActorEntries)
@@ -260,7 +250,7 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
                 scope.MarkMutated();
 
                 scope.EnterStage("activate_restored_run");
-                await this.SendCommandAsync(new ActivateRunModelCommand(candidate.RunId, candidate.CurrentFloorId)).ConfigureAwait(false);
+                await cqrs.SendAsync(new ActivateRunModelCommand(candidate.RunId, candidate.CurrentFloorId)).ConfigureAwait(false);
 
                 restoredSnapshot = dungeonModel.BuildViewSnapshot();
             },
@@ -268,13 +258,13 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
             {
                 if (restoredSnapshot is null)
                 {
-                    this.SendEvent(new RunLoadCompletedEvent(requestId, candidate.RunId, slotId, false,
+                    events.Publish(new RunLoadCompletedEvent(requestId, candidate.RunId, slotId, false,
                         SaveErrorCode.RunAlreadyActive, null, result.DiagnosticMessage));
                     return;
                 }
 
-                this.SendEvent(new DungeonSnapshotReadyEvent(requestId, candidate.RunId, result.StateRevision, restoredSnapshot));
-                this.SendEvent(new RunLoadCompletedEvent(requestId, candidate.RunId, slotId, true,
+                events.Publish(new DungeonSnapshotReadyEvent(requestId, candidate.RunId, result.StateRevision, restoredSnapshot));
+                events.Publish(new RunLoadCompletedEvent(requestId, candidate.RunId, slotId, true,
                     SaveErrorCode.None, restoredSnapshot, string.Empty));
             }).ConfigureAwait(false);
     }
@@ -657,12 +647,4 @@ public sealed partial class RunPersistenceSystem(IRunSaveStore store) : Abstract
         DelayedPresses = buff.DelayedPresses?.ToArray(),
         Acted = buff.Acted
     };
-
-    private RunSessionSystem RequireSession() =>
-        this.GetSystem<RunSessionSystem>()
-        ?? throw new InvalidOperationException("RunSessionSystem is not registered in the active architecture.");
-
-    private T RequireModel<T>() where T : class, GFramework.Core.Abstractions.Model.IModel =>
-        this.GetModel<T>()
-        ?? throw new InvalidOperationException($"{typeof(T).Name} is not registered in the active architecture.");
 }

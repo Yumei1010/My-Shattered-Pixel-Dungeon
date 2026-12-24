@@ -1,20 +1,20 @@
-using GFramework.Core.Extensions;
-using GFramework.Core.Query;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.cqrs.application.query.result;
 using MyShatteredPixelDungeon.scripts.model.application;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.application.query;
 
-[Log]
-public sealed partial class GetProjectStatusQuery : AbstractAsyncQuery<ProjectStatusSnapshot>
+public sealed class GetProjectStatusQuery : IRequest<ProjectStatusSnapshot>;
+
+internal sealed class GetProjectStatusQueryHandler(ProjectModel model, ILogger<GetProjectStatusQuery> logger)
+    : IRequestHandler<GetProjectStatusQuery, ProjectStatusSnapshot>
 {
-    protected override Task<ProjectStatusSnapshot> OnDoAsync()
+    public ValueTask<ProjectStatusSnapshot> Handle(GetProjectStatusQuery request, CancellationToken cancellationToken)
     {
-        var model = this.GetModel<ProjectModel>()
-            ?? throw new InvalidOperationException("ProjectModel is not registered.");
         var snapshot = new ProjectStatusSnapshot(model.Milestone, model.GameplayAvailable, model.NextMilestone);
-        _log.Debug($"Read project status. Milestone={snapshot.Milestone}; GameplayAvailable={snapshot.GameplayAvailable}.");
-        return Task.FromResult(snapshot);
+        logger.LogDebug("Read project status. Milestone={Milestone}; GameplayAvailable={GameplayAvailable}.",
+            snapshot.Milestone, snapshot.GameplayAvailable);
+        return ValueTask.FromResult(snapshot);
     }
 }

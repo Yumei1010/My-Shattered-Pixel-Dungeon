@@ -1,23 +1,27 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.world.random;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 
-[Log]
-public sealed partial class RestoreRandomModelForRunCommand(RunId runId, RandomStackState savedState) : AbstractAsyncCommand
+public sealed class RestoreRandomModelForRunCommand(RunId runId, RandomStackState savedState) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
-    {
-        var randomModel = this.GetModel<RandomModel>();
-        if (randomModel is null)
-            return Task.CompletedTask;
+    public RunId RunId { get; } = runId;
+    public RandomStackState SavedState { get; } = savedState;
+}
 
-        randomModel.RestoreForRun(runId, savedState);
-        _log.Debug($"Completed RestoreRandomModelForRunCommand. RunId={runId}; RootSeed={randomModel.RootSeed}.");
-        return Task.CompletedTask;
+internal sealed class RestoreRandomModelForRunCommandHandler(
+    RandomModel randomModel,
+    ILogger<RestoreRandomModelForRunCommand> logger)
+    : IRequestHandler<RestoreRandomModelForRunCommand, Unit>
+{
+    public ValueTask<Unit> Handle(RestoreRandomModelForRunCommand request, CancellationToken cancellationToken)
+    {
+        randomModel.RestoreForRun(request.RunId, request.SavedState);
+        logger.LogDebug("Completed RestoreRandomModelForRunCommand. RunId={RunId}; RootSeed={RootSeed}.",
+            request.RunId, randomModel.RootSeed);
+        return ValueTask.FromResult(Unit.Value);
     }
 }

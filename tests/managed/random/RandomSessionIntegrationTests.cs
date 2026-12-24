@@ -1,5 +1,3 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.cqrs.run.command;
 using MyShatteredPixelDungeon.scripts.cqrs.run.events;
@@ -104,11 +102,11 @@ public sealed class RandomSessionIntegrationTests : IAsyncLifetime
         Assert.True(result.StateChanged);
     }
 
-    private sealed class DrawRandomThenFailCommand(RunId runId) : AbstractAsyncCommand
+    internal sealed class DrawRandomThenFailCommand(RunId runId) : ITestCommand
     {
-        protected override Task OnExecuteAsync()
+        public Task ExecuteAsync(TestServices services)
         {
-            var randomModel = this.GetModel<RandomModel>()!;
+            var randomModel = services.GetModel<RandomModel>()!;
             _ = randomModel.NextInt(runId, 100);
             throw new InvalidOperationException("Failed after consuming rule random.", new IOException("Inner step failure"));
         }

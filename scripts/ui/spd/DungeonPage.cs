@@ -1,8 +1,4 @@
 using System.Collections.Immutable;
-using GFramework.Core.Abstractions.Events;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
-using GFramework.Core.SourceGenerators.Abstractions.Rule;
 using Godot;
 using MyShatteredPixelDungeon.global;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
@@ -32,8 +28,6 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 /// - 顶层叠加桌面端大尺寸 StatusPane（左下）、GameLog（左下浮窗）、MenuPane（右上）与 Toolbar（右下，含水袋/药水/口粮快捷槽）；
 /// - 严格通过 CQRS 命令与事件和 RunSessionSystem / DungeonGameplaySystem 交互，绝不直接读写权威 Model。
 /// </summary>
-[Log]
-[ContextAware]
 public partial class DungeonPage : Control
 {
     private readonly string _slotId = SpdSessionNavigation.SlotId;
@@ -66,7 +60,7 @@ public partial class DungeonPage : Control
     private string _currentMusicTrack = "sewers_1.ogg";
 
     private readonly DungeonViewSessionState _viewSession = new();
-    private readonly List<IUnRegister> _eventUnregisters = [];
+    private readonly List<IDisposable> _eventUnregisters = [];
     private readonly List<DungeonFeedbackEvent> _consumedFeedbackHistory = [];
     private Func<Task> _initializationTaskProvider = static () => GameEntryPoint.InitializationTask;
     private bool _uiBuilt;
@@ -250,7 +244,7 @@ public partial class DungeonPage : Control
                 return;
             }
 
-            this.SendCommandDetached(new RequestRunSnapshotCommand(runSnapshotRequestId), _log);
+            this.SendCommandDetached(new RequestRunSnapshotCommand(runSnapshotRequestId));
         }
         catch (Exception exception)
         {
@@ -264,18 +258,18 @@ public partial class DungeonPage : Control
     private void RegisterSessionEvents(long sessionToken)
     {
         UnregisterSessionEvents();
-        _eventUnregisters.Add(this.RegisterEvent<RunSnapshotReadyEvent>(msg => OnRunSnapshotReady(sessionToken, msg)));
-        _eventUnregisters.Add(this.RegisterEvent<RunStateChangedEvent>(msg => OnRunStateChanged(sessionToken, msg)));
-        _eventUnregisters.Add(this.RegisterEvent<RunRequestResultEvent>(msg => OnRunRequestResult(sessionToken, msg)));
-        _eventUnregisters.Add(this.RegisterEvent<DungeonSnapshotReadyEvent>(msg => OnDungeonSnapshotReady(sessionToken, msg)));
-        _eventUnregisters.Add(this.RegisterEvent<DungeonStateUpdatedEvent>(msg => OnDungeonStateUpdated(sessionToken, msg)));
-        _eventUnregisters.Add(this.RegisterEvent<RunSaveCompletedEvent>(msg => OnRunSaveCompleted(sessionToken, msg)));
+        _eventUnregisters.Add(GameEntryPoint.Architecture.Events.Subscribe<RunSnapshotReadyEvent>(msg => OnRunSnapshotReady(sessionToken, msg)));
+        _eventUnregisters.Add(GameEntryPoint.Architecture.Events.Subscribe<RunStateChangedEvent>(msg => OnRunStateChanged(sessionToken, msg)));
+        _eventUnregisters.Add(GameEntryPoint.Architecture.Events.Subscribe<RunRequestResultEvent>(msg => OnRunRequestResult(sessionToken, msg)));
+        _eventUnregisters.Add(GameEntryPoint.Architecture.Events.Subscribe<DungeonSnapshotReadyEvent>(msg => OnDungeonSnapshotReady(sessionToken, msg)));
+        _eventUnregisters.Add(GameEntryPoint.Architecture.Events.Subscribe<DungeonStateUpdatedEvent>(msg => OnDungeonStateUpdated(sessionToken, msg)));
+        _eventUnregisters.Add(GameEntryPoint.Architecture.Events.Subscribe<RunSaveCompletedEvent>(msg => OnRunSaveCompleted(sessionToken, msg)));
     }
 
     private void UnregisterSessionEvents()
     {
         for (var i = 0; i < _eventUnregisters.Count; i++)
-            _eventUnregisters[i].UnRegister();
+            _eventUnregisters[i].Dispose();
         _eventUnregisters.Clear();
     }
 
@@ -579,7 +573,7 @@ public partial class DungeonPage : Control
         EndExamine();
         _dungeonCanvas.CancelGesture();
 
-        this.SendCommandDetached(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, requestId), intent), _log);
+        this.SendCommandDetached(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, requestId), intent));
     }
 
     private void CancelAutoWalk()
@@ -816,7 +810,7 @@ public partial class DungeonPage : Control
 
         // 保存和死亡清档只服从已接收的业务状态，跳过演出不影响它们。
         if (snap.IsGameOver && !_gameOverDialogShown && _initialized)
-            this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId(), _slotId), _log);
+            this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId(), _slotId));
         if (IsPresenting || floorChanged || isInitial) StopPresentation();
         if (isInitial || isFirstProjection || floorChanged)
         {
@@ -1053,7 +1047,7 @@ public partial class DungeonPage : Control
         if (suspendToTitleAfterSave)
             CancelAutoWalk();
 
-        this.SendCommandDetached(new SaveActiveRunCommand(RunRequestContext.Create(runId, reqId), _slotId), _log);
+        this.SendCommandDetached(new SaveActiveRunCommand(RunRequestContext.Create(runId, reqId), _slotId));
     }
 
     private void OpenGameOverModal(DungeonViewSnapshot snap)
@@ -1119,8 +1113,8 @@ public partial class DungeonPage : Control
             return;
 
         AppendLocalHint("正在安全结束当前单局...");
-        this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId(), _slotId), _log);
-        this.SendCommandDetached(new EndRunCommand(RunRequestContext.Create(runId, requestId), endReason), _log);
+        this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId(), _slotId));
+        this.SendCommandDetached(new EndRunCommand(RunRequestContext.Create(runId, requestId), endReason));
     }
 
     private void OnRunSnapshotReady(long sessionToken, RunSnapshotReadyEvent message)
@@ -1151,8 +1145,7 @@ public partial class DungeonPage : Control
                     _deepest = decision.Header.VisitedFloors.Select(f => f.Depth).DefaultIfEmpty(1).Max();
                     _enteredFromFreshRun = true;
                     this.SendCommandDetached(
-                        new EnterDungeonCommand(RunRequestContext.Create(decision.Header.RunId, decision.FollowUpRequestId!.Value), _hero.Id),
-                        _log);
+                        new EnterDungeonCommand(RunRequestContext.Create(decision.Header.RunId, decision.FollowUpRequestId!.Value), _hero.Id));
                     return;
 
                 case RunSnapshotReceptionKind.RequestDungeonSnapshot:
@@ -1160,7 +1153,7 @@ public partial class DungeonPage : Control
                         ResetLocalRunPresentationState();
                     _seed = decision.Header!.RootSeed;
                     _deepest = decision.Header.VisitedFloors.Select(f => f.Depth).DefaultIfEmpty(1).Max();
-                    this.SendCommandDetached(new RequestDungeonSnapshotCommand(decision.FollowUpRequestId!.Value), _log);
+                    this.SendCommandDetached(new RequestDungeonSnapshotCommand(decision.FollowUpRequestId!.Value));
                     return;
 
                 case RunSnapshotReceptionKind.NonPlayableLifecycle:
@@ -1284,8 +1277,7 @@ public partial class DungeonPage : Control
 
                 case RunSaveReceptionKind.SuspendAfterSaveSucceeded:
                     this.SendCommandDetached(
-                        new SuspendRunCommand(RunRequestContext.Create(decision.RunId!.Value, decision.SuspendRequestId!.Value)),
-                        _log);
+                        new SuspendRunCommand(RunRequestContext.Create(decision.RunId!.Value, decision.SuspendRequestId!.Value)));
                     return;
 
                 case RunSaveReceptionKind.SuspendAfterSaveFailed:

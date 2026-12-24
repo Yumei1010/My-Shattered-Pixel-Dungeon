@@ -1,19 +1,26 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.system.dungeon;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
 
-[Log]
-public sealed partial class SubmitHeroIntentCommand(RunRequestContext context, HeroIntent intent) : AbstractAsyncCommand
+public sealed class SubmitHeroIntentCommand(RunRequestContext context, HeroIntent intent) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
+    public RunRequestContext Context { get; } = context;
+    public HeroIntent Intent { get; } = intent;
+}
+
+internal sealed class SubmitHeroIntentCommandHandler(
+    DungeonGameplaySystem system,
+    ILogger<SubmitHeroIntentCommand> logger)
+    : IRequestHandler<SubmitHeroIntentCommand, Unit>
+{
+    public async ValueTask<Unit> Handle(SubmitHeroIntentCommand request, CancellationToken cancellationToken)
     {
-        var system = this.GetSystem<DungeonGameplaySystem>()
-                     ?? throw new InvalidOperationException("DungeonGameplaySystem is not registered in the active architecture.");
-        _log.Debug($"Dispatching SubmitHeroIntentCommand. RunId={context.RunId}; RequestId={context.RequestId}; Intent={intent.Kind}.");
-        return system.SubmitHeroIntentAsync(context, intent);
+        logger.LogDebug("Dispatching SubmitHeroIntentCommand. RunId={RunId}; RequestId={RequestId}; Intent={Kind}.",
+            request.Context.RunId, request.Context.RequestId, request.Intent.Kind);
+        await system.SubmitHeroIntentAsync(request.Context, request.Intent).ConfigureAwait(false);
+        return Unit.Value;
     }
 }

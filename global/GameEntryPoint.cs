@@ -1,4 +1,4 @@
-using GFramework.Core.Abstractions.Logging;
+using Microsoft.Extensions.Logging;
 using GFramework.Core.Abstractions.Properties;
 using GFramework.Core.Architectures;
 using Godot;
@@ -31,7 +31,7 @@ public partial class GameEntryPoint : Node
             var directory = ProjectSettings.GlobalizePath("user://logs");
             Directory.CreateDirectory(directory);
             var path = Path.Combine(directory, $"{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid():N}.jsonl");
-            _logging = new SessionFileLoggerFactoryProvider(path) { MinLevel = LogLevel.Debug };
+            _logging = new SessionFileLoggerFactoryProvider(path);
             IRunSaveStore? deviceSaves = null;
             if (OS.HasFeature("android"))
             {
@@ -43,10 +43,10 @@ public partial class GameEntryPoint : Node
             }
             Architecture = new GameArchitecture(new ArchitectureConfiguration
             {
-                LoggerProperties = new LoggerProperties { LoggerFactoryProvider = _logging }
+                LoggerProperties = new LoggerProperties { LoggerFactory = _logging.Factory }
             }, deviceSaves);
             await Architecture.InitializeAsync();
-            _logging.CreateLogger(nameof(GameEntryPoint)).Info("Application architecture initialized.");
+            _logging.Factory.CreateLogger(nameof(GameEntryPoint)).LogInformation("Application architecture initialized.");
             GD.Print($"Session log: {path}");
             _ready.TrySetResult();
         }

@@ -1,24 +1,30 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.simulation;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 
-[Log]
-public sealed partial class RestoreSimulationForRunCommand(
+public sealed class RestoreSimulationForRunCommand(
     RunId runId,
     long nextActionSequence = 1,
-    long nextRegistrationOrder = 1) : AbstractAsyncCommand
+    long nextRegistrationOrder = 1) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
-    {
-        var simulation = this.GetModel<SimulationModel>()
-            ?? throw new InvalidOperationException("SimulationModel is not registered.");
+    public RunId RunId { get; } = runId;
+    public long NextActionSequence { get; } = nextActionSequence;
+    public long NextRegistrationOrder { get; } = nextRegistrationOrder;
+}
 
-        simulation.RestoreForRun(runId, nextActionSequence, nextRegistrationOrder);
-        _log.Debug($"Completed RestoreSimulationForRunCommand. RunId={runId}; NextActionSequence={simulation.NextActionSequence}; NextRegistrationOrder={simulation.NextRegistrationOrder}.");
-        return Task.CompletedTask;
+internal sealed class RestoreSimulationForRunCommandHandler(
+    SimulationModel simulation,
+    ILogger<RestoreSimulationForRunCommand> logger)
+    : IRequestHandler<RestoreSimulationForRunCommand, Unit>
+{
+    public ValueTask<Unit> Handle(RestoreSimulationForRunCommand request, CancellationToken cancellationToken)
+    {
+        simulation.RestoreForRun(request.RunId, request.NextActionSequence, request.NextRegistrationOrder);
+        logger.LogDebug("Completed RestoreSimulationForRunCommand. RunId={RunId}; NextActionSequence={NextActionSequence}; NextRegistrationOrder={NextRegistrationOrder}.",
+            request.RunId, simulation.NextActionSequence, simulation.NextRegistrationOrder);
+        return ValueTask.FromResult(Unit.Value);
     }
 }

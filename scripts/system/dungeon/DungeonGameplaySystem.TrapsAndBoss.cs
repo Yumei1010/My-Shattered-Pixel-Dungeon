@@ -4,7 +4,6 @@ using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.model.run;
-using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.simulation.combat;
 using MyShatteredPixelDungeon.scripts.world.generation;
@@ -165,10 +164,10 @@ public sealed partial class DungeonGameplaySystem
                 ExplodeAt(runId, dungeon, floor, hero, actors, cell, rng, feedback);
                 break;
             case TrapKind.Flock:
-                SpawnSheep(runId, dungeon, floor, hero, actors, RequireModel<SimulationModel>(), cell, 2, 6, rng, feedback);
+                SpawnSheep(runId, dungeon, floor, hero, actors, simModel, cell, 2, 6, rng, feedback);
                 break;
             case TrapKind.Summoning:
-                SummonEnemies(runId, dungeon, floor, hero, actors, RequireModel<SimulationModel>(), cell, rng, feedback);
+                SummonEnemies(runId, dungeon, floor, hero, actors, simModel, cell, rng, feedback);
                 break;
             case TrapKind.Teleportation or TrapKind.Gateway:
                 if (hero.Cell == cell) TryTeleportHeroOnCurrentFloor(runId, dungeon, floor, hero, rng, feedback);

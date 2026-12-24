@@ -1,4 +1,3 @@
-using GFramework.Core.Model;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.world.random;
 
@@ -7,7 +6,7 @@ namespace MyShatteredPixelDungeon.scripts.model.random;
 /// <summary>
 /// 单局规则随机上下文的唯一权威拥有者；私有封装 RuleRandomContext，绑定 RunId 并向故障边界暴露统一写入版本。
 /// </summary>
-public sealed class RandomModel : AbstractModel
+public sealed class RandomModel
 {
     private RuleRandomContext? _context;
 
@@ -16,10 +15,6 @@ public sealed class RandomModel : AbstractModel
     public bool HasContext => BoundRunId.HasValue && _context is not null;
     public long? RootSeed => _context?.RootSeed;
     public int Depth => _context?.Depth ?? 0;
-
-    protected override void OnInit()
-    {
-    }
 
     public void ResetForNewRun(RunId runId, long rawRunSeed)
     {

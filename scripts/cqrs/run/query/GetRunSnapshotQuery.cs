@@ -1,31 +1,31 @@
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.model.random;
-using GFramework.Core.Extensions;
-using GFramework.Core.Query;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
 using MyShatteredPixelDungeon.scripts.cqrs.run.query.result;
 using MyShatteredPixelDungeon.scripts.model.run;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.query;
 
-[Log]
-public sealed partial class GetRunSnapshotQuery : AbstractAsyncQuery<RunSnapshotQueryResult>
-{
-    protected override Task<RunSnapshotQueryResult> OnDoAsync()
-    {
-        var model = this.GetModel<RunModel>()
-            ?? throw new InvalidOperationException("RunModel is not registered.");
+public sealed class GetRunSnapshotQuery : IRequest<RunSnapshotQueryResult>;
 
+internal sealed class GetRunSnapshotQueryHandler(
+    RunModel model,
+    RandomModel random,
+    ILogger<GetRunSnapshotQuery> logger)
+    : IRequestHandler<GetRunSnapshotQuery, RunSnapshotQueryResult>
+{
+    public ValueTask<RunSnapshotQueryResult> Handle(GetRunSnapshotQuery request, CancellationToken cancellationToken)
+    {
         if (!model.HasRun || model.CurrentRunId is not { } runId)
         {
-            _log.Debug("Read run snapshot: no active run.");
-            return Task.FromResult(RunSnapshotQueryResult.None());
+            logger.LogDebug("Read run snapshot: no active run.");
+            return ValueTask.FromResult(RunSnapshotQueryResult.None());
         }
 
-        var random = this.GetModel<RandomModel>();
         var header = new RunSnapshotHeader
         {
             RunId = runId,
-            RootSeed = random?.BoundRunId == runId ? random.RootSeed : null,
+            RootSeed = random.BoundRunId == runId ? random.RootSeed : null,
             StateRevision = model.StateRevision,
             Lifecycle = model.Lifecycle,
             CurrentFloorId = model.CurrentFloorId,
@@ -35,7 +35,8 @@ public sealed partial class GetRunSnapshotQuery : AbstractAsyncQuery<RunSnapshot
             FaultStage = model.FaultStage
         };
 
-        _log.Debug($"Read run snapshot. RunId={header.RunId}; Lifecycle={header.Lifecycle}; Revision={header.StateRevision}.");
-        return Task.FromResult(RunSnapshotQueryResult.FromHeader(header));
+        logger.LogDebug("Read run snapshot. RunId={RunId}; Lifecycle={Lifecycle}; Revision={StateRevision}.",
+            header.RunId, header.Lifecycle, header.StateRevision);
+        return ValueTask.FromResult(RunSnapshotQueryResult.FromHeader(header));
     }
 }

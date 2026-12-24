@@ -1,8 +1,6 @@
-<Project Sdk="Godot.NET.Sdk/4.7.2">
+<Project Sdk="Godot.NET.Sdk/4.8.0">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <TargetFramework Condition="'$(GodotTargetPlatform)' == 'android'">net9.0</TargetFramework>
-    <LangVersion Condition="'$(GodotTargetPlatform)' == 'android'">14.0</LangVersion>
     <RootNamespace>MyShatteredPixelDungeon</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -12,11 +10,9 @@
   <ItemGroup>
     <Compile Remove="tests\**;script_templates\**;editor_tools\**" />
     <EmbeddedResource Remove="tests\**;script_templates\**;editor_tools\**" />
-    <PackageReference Include="GeWuYou.GFramework.Core" Version="0.7.1" />
-    <PackageReference Include="GeWuYou.GFramework.Godot" Version="0.7.1" />
-    <!-- Android 预编译模板使用 .NET 9，严格存档校验依赖 JSON 10 的重复属性检查。 -->
-    <PackageReference Include="System.Text.Json" Version="10.0.16" Condition="'$(GodotTargetPlatform)' == 'android'" />
-    <PackageReference Include="GeWuYou.GFramework.Core.SourceGenerators" Version="0.7.1" />
+    <PackageReference Include="GeWuYou.GFramework.Core" Version="3.8.0" />
+    <PackageReference Include="GeWuYou.GFramework.Godot" Version="3.8.0" />
+    <PackageReference Include="GeWuYou.GFramework.Cqrs" Version="3.8.0" />
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
     <EmbeddedResource Include="tools/reference/items/item-catalog.json" LogicalName="SewerLab.Catalog" />

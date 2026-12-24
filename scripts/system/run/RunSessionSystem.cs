@@ -1,6 +1,6 @@
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
-using GFramework.Core.Systems;
+using GFramework.Core.Abstractions.Events;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.cqrs.run.command;
 using MyShatteredPixelDungeon.scripts.cqrs.run.events;
@@ -23,21 +23,21 @@ namespace MyShatteredPixelDungeon.scripts.system.run;
 /// - 外部入口在根操作执行体期间被误嵌套时拒绝并延迟拒绝回包至根操作终结后，不泄漏半提交快照；
 /// - 通知阶段发起的新顶层请求必须等待当前根操作完整发布结果并释放串行门后才执行。
 /// </summary>
-[Log]
-public sealed partial class RunSessionSystem : AbstractSystem
+public sealed class RunSessionSystem(
+    ICqrsRuntime cqrs,
+    IEventBus events,
+    RunModel runModel,
+    SimulationModel simModel,
+    ActorModel actorModel,
+    RandomModel randomModel,
+    DungeonModel dungeonModel,
+    ILogger<RunSessionSystem> logger) : IDisposable
 {
     private readonly RunOperationGate _gate = new();
 
     public bool IsInsideSerializedOperation => _gate.IsExecutingBody;
 
-    protected override void OnInit()
-    {
-    }
-
-    protected override void OnDestroy()
-    {
-        _gate.Dispose();
-    }
+    public void Dispose() => _gate.Dispose();
 
     internal Task RequestProjectionAsync<TEvent>(RequestId requestId, Func<TEvent> capture) where TEvent : class
     {
@@ -48,7 +48,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
             scope.EnterStage("capture_projection");
             projection = capture();
             return Task.FromResult(RootExecutionResult.FromOutcome(RunOperationOutcome.Accepted(false)));
-        }, CancellationToken.None, _ => this.SendEvent(projection!));
+        }, CancellationToken.None, _ => events.Publish(projection!));
     }
 
     // 标题页也能删档，无需活动 RunId。与换层自动保存、结束本局共用串行门。
@@ -76,7 +76,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
             async scope =>
             {
                 scope.EnterStage("read_run_snapshot");
-                var result = await this.SendQueryAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
+                var result = await cqrs.SendAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
                 return RootExecutionResult.AcceptedSnapshot(result);
             },
             cancellationToken);
@@ -96,12 +96,11 @@ public sealed partial class RunSessionSystem : AbstractSystem
             actionId: null,
             async scope =>
             {
-                var model = GetRunModel();
-                if (model.Lifecycle is RunLifecycle.Starting or RunLifecycle.Active or RunLifecycle.Transitioning)
+                if (runModel.Lifecycle is RunLifecycle.Starting or RunLifecycle.Active or RunLifecycle.Transitioning)
                 {
                     return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidLifecyclePhase,
-                        $"Cannot begin a new run while current lifecycle is '{model.Lifecycle}'."));
+                        $"Cannot begin a new run while current lifecycle is '{runModel.Lifecycle}'."));
                 }
 
                 // 仅进入 Starting，不向 UI 暴露“空模型即 Active 开局成功”的入口；由后续 M2 开局协调器推进到 Active。
@@ -109,15 +108,15 @@ public sealed partial class RunSessionSystem : AbstractSystem
                 var effectiveSeed = rawRunSeed ?? DeriveDefaultSeed(newRunId);
 
                 scope.EnterStage("commit_run_initialization");
-                await this.SendCommandAsync(new BeginRunModelInitializationCommand(newRunId)).ConfigureAwait(false);
+                await cqrs.SendAsync(new BeginRunModelInitializationCommand(newRunId)).ConfigureAwait(false);
                 scope.MarkMutated();
 
                 scope.EnterStage("reset_simulation_for_new_run");
-                await this.SendCommandAsync(new ResetSimulationForRunCommand(newRunId)).ConfigureAwait(false);
+                await cqrs.SendAsync(new ResetSimulationForRunCommand(newRunId)).ConfigureAwait(false);
 
                 scope.EnterStage("reset_actor_and_random_for_new_run");
-                await this.SendCommandAsync(new ResetActorModelForRunCommand(newRunId)).ConfigureAwait(false);
-                await this.SendCommandAsync(new ResetRandomModelForRunCommand(newRunId, effectiveSeed)).ConfigureAwait(false);
+                await cqrs.SendAsync(new ResetActorModelForRunCommand(newRunId)).ConfigureAwait(false);
+                await cqrs.SendAsync(new ResetRandomModelForRunCommand(newRunId, effectiveSeed)).ConfigureAwait(false);
 
                 createdRunId = newRunId;
                 return RootExecutionResult.FromOutcome(RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false));
@@ -148,12 +147,11 @@ public sealed partial class RunSessionSystem : AbstractSystem
             actionId: null,
             async scope =>
             {
-                var model = GetRunModel();
-                if (model.Lifecycle is RunLifecycle.Starting or RunLifecycle.Active or RunLifecycle.Transitioning)
+                if (runModel.Lifecycle is RunLifecycle.Starting or RunLifecycle.Active or RunLifecycle.Transitioning)
                 {
                     return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidLifecyclePhase,
-                        $"Cannot resume a run while current lifecycle is '{model.Lifecycle}'."));
+                        $"Cannot resume a run while current lifecycle is '{runModel.Lifecycle}'."));
                 }
 
                 // 恢复进入 Starting 后须同时保留激活与终态（Ended/Faulted）版本余量，拒绝超过 MaxRestorableRevision 的值。
@@ -164,7 +162,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
                         $"Resume request requires a valid RunId, StateRevision in [1, {RunModel.MaxRestorableRevision}], and NextActionSequence >= 1."));
                 }
 
-                if (model.IsClosedRun(restoredRunId))
+                if (runModel.IsClosedRun(restoredRunId))
                 {
                     return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.StaleRun,
@@ -200,7 +198,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
                 }
 
                 scope.EnterStage("commit_run_resume");
-                await this.SendCommandAsync(new ResumeRunModelInitializationCommand(
+                await cqrs.SendAsync(new ResumeRunModelInitializationCommand(
                     restoredRunId,
                     restoredRevision,
                     restoredFloorId,
@@ -208,19 +206,19 @@ public sealed partial class RunSessionSystem : AbstractSystem
                 scope.MarkMutated();
 
                 scope.EnterStage("restore_simulation_for_run");
-                await this.SendCommandAsync(new RestoreSimulationForRunCommand(
+                await cqrs.SendAsync(new RestoreSimulationForRunCommand(
                     restoredRunId,
                     nextActionSequence)).ConfigureAwait(false);
 
                 scope.EnterStage("restore_actor_and_random_for_run");
-                await this.SendCommandAsync(new ResetActorModelForRunCommand(restoredRunId)).ConfigureAwait(false);
+                await cqrs.SendAsync(new ResetActorModelForRunCommand(restoredRunId)).ConfigureAwait(false);
                 if (restoredRandomState is not null)
                 {
-                    await this.SendCommandAsync(new RestoreRandomModelForRunCommand(restoredRunId, restoredRandomState)).ConfigureAwait(false);
+                    await cqrs.SendAsync(new RestoreRandomModelForRunCommand(restoredRunId, restoredRandomState)).ConfigureAwait(false);
                 }
                 else
                 {
-                    await this.SendCommandAsync(new ResetRandomModelForRunCommand(restoredRunId, DeriveDefaultSeed(restoredRunId))).ConfigureAwait(false);
+                    await cqrs.SendAsync(new ResetRandomModelForRunCommand(restoredRunId, DeriveDefaultSeed(restoredRunId))).ConfigureAwait(false);
                 }
 
                 if (restoreContents is not null)
@@ -241,21 +239,20 @@ public sealed partial class RunSessionSystem : AbstractSystem
             "SuspendRunToMenu",
             async scope =>
             {
-                var model = GetRunModel();
-                if (model.Lifecycle != RunLifecycle.Active)
+                if (runModel.Lifecycle != RunLifecycle.Active)
                 {
                     return RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidLifecyclePhase,
-                        $"Cannot suspend run to menu from lifecycle '{model.Lifecycle}'.");
+                        $"Cannot suspend run to menu from lifecycle '{runModel.Lifecycle}'.");
                 }
 
                 scope.EnterStage("suspend_run_model");
-                await this.SendCommandAsync(new CommitRunSuspendCommand(context.RunId)).ConfigureAwait(false);
+                await cqrs.SendAsync(new CommitRunSuspendCommand(context.RunId)).ConfigureAwait(false);
                 scope.MarkMutated();
 
                 scope.EnterStage("clear_simulation_and_aux_for_suspend");
-                await this.SendCommandAsync(new ClearSimulationForRunTerminationCommand(context.RunId, SimulationPhase.Stopped)).ConfigureAwait(false);
-                await this.SendCommandAsync(new ClearRunAuxModelsForTerminationCommand(context.RunId)).ConfigureAwait(false);
+                await cqrs.SendAsync(new ClearSimulationForRunTerminationCommand(context.RunId, SimulationPhase.Stopped)).ConfigureAwait(false);
+                await cqrs.SendAsync(new ClearRunAuxModelsForTerminationCommand(context.RunId)).ConfigureAwait(false);
 
                 return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
             },
@@ -278,15 +275,14 @@ public sealed partial class RunSessionSystem : AbstractSystem
                         "EndRun requires a non-empty English end reason code.");
                 }
 
-                var model = GetRunModel();
-                if (model.Lifecycle is not (RunLifecycle.Starting or RunLifecycle.Active or RunLifecycle.Transitioning))
+                if (runModel.Lifecycle is not (RunLifecycle.Starting or RunLifecycle.Active or RunLifecycle.Transitioning))
                 {
                     return RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidLifecyclePhase,
-                        $"Cannot end run from lifecycle '{model.Lifecycle}'.");
+                        $"Cannot end run from lifecycle '{runModel.Lifecycle}'.");
                 }
 
-                if (model.StateRevision >= RunModel.MaxTerminalRevision)
+                if (runModel.StateRevision >= RunModel.MaxTerminalRevision)
                 {
                     return RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidRequest,
@@ -294,12 +290,12 @@ public sealed partial class RunSessionSystem : AbstractSystem
                 }
 
                 scope.EnterStage("commit_run_end");
-                await this.SendCommandAsync(new CommitRunEndCommand(context.RunId, endReasonCode)).ConfigureAwait(false);
+                await cqrs.SendAsync(new CommitRunEndCommand(context.RunId, endReasonCode)).ConfigureAwait(false);
                 scope.MarkMutated();
 
                 scope.EnterStage("clear_simulation_for_end");
-                await this.SendCommandAsync(new ClearSimulationForRunTerminationCommand(context.RunId, SimulationPhase.Stopped)).ConfigureAwait(false);
-                await this.SendCommandAsync(new ClearRunAuxModelsForTerminationCommand(context.RunId)).ConfigureAwait(false);
+                await cqrs.SendAsync(new ClearSimulationForRunTerminationCommand(context.RunId, SimulationPhase.Stopped)).ConfigureAwait(false);
+                await cqrs.SendAsync(new ClearRunAuxModelsForTerminationCommand(context.RunId)).ConfigureAwait(false);
 
                 return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
             },
@@ -324,7 +320,6 @@ public sealed partial class RunSessionSystem : AbstractSystem
                         "A valid positive ActionId is required.");
                 }
 
-                var runModel = GetRunModel();
                 if (runModel.Lifecycle != RunLifecycle.Active)
                 {
                     return RunOperationOutcome.Rejected(
@@ -332,22 +327,21 @@ public sealed partial class RunSessionSystem : AbstractSystem
                         $"Cannot complete action while lifecycle is '{runModel.Lifecycle}'.");
                 }
 
-                var simulation = GetSimulationModel();
-                if (simulation.BoundRunId != context.RunId)
+                if (simModel.BoundRunId != context.RunId)
                 {
                     return RunOperationOutcome.Rejected(
                         RunReasonCodes.StaleRun,
                         $"SimulationModel is not bound to RunId '{context.RunId}'.");
                 }
 
-                if (simulation.IsActionCompleted(context.ActionId))
+                if (simModel.IsActionCompleted(context.ActionId))
                 {
                     return RunOperationOutcome.Rejected(
                         RunReasonCodes.DuplicateCompletion,
                         $"Action '{context.ActionId}' has already been completed.");
                 }
 
-                if (simulation.PendingActionId != context.ActionId)
+                if (simModel.PendingActionId != context.ActionId)
                 {
                     return RunOperationOutcome.Rejected(
                         RunReasonCodes.UnknownAction,
@@ -362,14 +356,14 @@ public sealed partial class RunSessionSystem : AbstractSystem
                 }
 
                 scope.EnterStage("read_pre_action_snapshot");
-                _ = await this.SendQueryAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
+                _ = await cqrs.SendAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
 
                 scope.EnterStage("commit_action_completion");
-                await this.SendCommandAsync(new CommitRunActionCompletionCommand(context.RunId, context.ActionId)).ConfigureAwait(false);
+                await cqrs.SendAsync(new CommitRunActionCompletionCommand(context.RunId, context.ActionId)).ConfigureAwait(false);
                 scope.MarkMutated();
 
                 scope.EnterStage("advance_run_revision_after_action");
-                await this.SendCommandAsync(new AdvanceRunRevisionCommand(context.RunId)).ConfigureAwait(false);
+                await cqrs.SendAsync(new AdvanceRunRevisionCommand(context.RunId)).ConfigureAwait(false);
 
                 return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
             },
@@ -417,8 +411,6 @@ public sealed partial class RunSessionSystem : AbstractSystem
             actionId,
             async scope =>
             {
-                var model = GetRunModel();
-
                 if (!context.RunId.IsValid)
                 {
                     return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
@@ -426,36 +418,36 @@ public sealed partial class RunSessionSystem : AbstractSystem
                         "A valid RunId is required for existing-run operations."));
                 }
 
-                if (!model.HasRun || model.Lifecycle == RunLifecycle.NoRun)
+                if (!runModel.HasRun || runModel.Lifecycle == RunLifecycle.NoRun)
                 {
                     return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.NoActiveRun,
                         "No run is currently active."));
                 }
 
-                if (model.CurrentRunId != context.RunId)
+                if (runModel.CurrentRunId != context.RunId)
                 {
                     return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.StaleRun,
-                        $"Request RunId '{context.RunId}' does not match current run '{model.CurrentRunId}'."));
+                        $"Request RunId '{context.RunId}' does not match current run '{runModel.CurrentRunId}'."));
                 }
 
-                if (model.Lifecycle == RunLifecycle.Faulted)
+                if (runModel.Lifecycle == RunLifecycle.Faulted)
                 {
                     return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.RunFaulted,
-                        $"Current run '{model.CurrentRunId}' is in Faulted state (stage='{model.FaultStage}', reason='{model.FaultReasonCode}') and cannot accept normal requests."));
+                        $"Current run '{runModel.CurrentRunId}' is in Faulted state (stage='{runModel.FaultStage}', reason='{runModel.FaultReasonCode}') and cannot accept normal requests."));
                 }
 
-                if (model.Lifecycle == RunLifecycle.Ended)
+                if (runModel.Lifecycle == RunLifecycle.Ended)
                 {
                     return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidLifecyclePhase,
-                        $"Current run '{model.CurrentRunId}' has already ended and cannot accept further operations."));
+                        $"Current run '{runModel.CurrentRunId}' has already ended and cannot accept further operations."));
                 }
 
                 // R2-02：正常请求不得在无终态余量时进入执行体，避免部分写入后无法推进版本转入 Faulted。
-                if (!allowAtMaxInProgressRevision && model.StateRevision >= RunModel.MaxInProgressRevision)
+                if (!allowAtMaxInProgressRevision && runModel.StateRevision >= RunModel.MaxInProgressRevision)
                 {
                     return RootExecutionResult.FromOutcome(RunOperationOutcome.Rejected(
                         RunReasonCodes.InvalidRequest,
@@ -480,7 +472,8 @@ public sealed partial class RunSessionSystem : AbstractSystem
         // 内部组合应直接使用只读 Query 与原子 Command。此处记录拒绝并延后至根操作终结后再发布单次 Rejected 回包。
         if (_gate.TryEnqueueIfExecutingBody(() => PublishDeferredNestedRejection(requestId, operationName, actionId)))
         {
-            _log.Debug($"Rejected nested external entry '{operationName}' during active root execution; rejection notice deferred until root completion. RequestId={requestId}.");
+            logger.LogDebug("Rejected nested external entry '{Operation}' during active root execution; rejection notice deferred until root completion. RequestId={RequestId}.",
+                operationName, requestId);
             return;
         }
 
@@ -489,15 +482,11 @@ public sealed partial class RunSessionSystem : AbstractSystem
         {
             await _gate.ExecuteExclusiveRootAsync(async lease =>
             {
-                var runModel = GetRunModel();
-                var simModel = GetSimulationModel();
-                var actorModel = this.GetModel<ActorModel>();
-                var randomModel = this.GetModel<RandomModel>();
-                var dungeonModel = this.GetModel<DungeonModel>();
-                var baseline = CaptureBaseline(runModel, simModel, actorModel, randomModel, dungeonModel);
+                var baseline = CaptureBaseline();
                 var scope = new RunOperationScope();
 
-                _log.Debug($"Starting {operationName}. RequestId={requestId}; ActionId={actionId}; RunId={baseline.RunId}; Lifecycle={baseline.Lifecycle}; BeforeRevision={baseline.StateRevision}.");
+                logger.LogDebug("Starting {Operation}. RequestId={RequestId}; ActionId={ActionId}; RunId={RunId}; Lifecycle={Lifecycle}; BeforeRevision={BeforeRevision}.",
+                    operationName, requestId, actionId.ToString(), baseline.RunId.ToString(), baseline.Lifecycle, baseline.StateRevision);
 
                 try
                 {
@@ -508,13 +497,13 @@ public sealed partial class RunSessionSystem : AbstractSystem
                     // 在切入通知阶段前固定本次提交的身份、版本与不可变事件载荷，防止通知回调期间后续请求污染回包。
                     var committedRunId = runModel.HasRun ? runModel.CurrentRunId : null;
                     var committedRevision = runModel.StateRevision;
-                    var observedMutation = HasObservedMutation(scope, baseline, runModel, simModel, actorModel, randomModel, dungeonModel);
+                    var observedMutation = HasObservedMutation(scope, baseline);
                     var stateChanged = observedMutation || execution.Outcome.StateChanged;
 
                     RunStateChangedEvent? stateChangedEvent = null;
                     if (stateChanged && execution.Outcome.Status == RunRequestStatus.Accepted)
                     {
-                        var postSnapshot = await this.SendQueryAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
+                        var postSnapshot = await cqrs.SendAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
                         if (postSnapshot.Header is { } header)
                         {
                             committedRunId = header.RunId;
@@ -557,26 +546,27 @@ public sealed partial class RunSessionSystem : AbstractSystem
                     if (snapshotReadyEvent is not null)
                     {
                         scope.EnterStage("publish_snapshot_ready");
-                        this.SendEvent(snapshotReadyEvent);
+                        events.Publish(snapshotReadyEvent);
                     }
 
                     if (stateChangedEvent is not null)
                     {
                         scope.EnterStage("publish_state_changed");
-                        this.SendEvent(stateChangedEvent);
+                        events.Publish(stateChangedEvent);
                     }
 
                     scope.EnterStage("publish_request_result");
                     resultEventDispatched = true;
-                    this.SendEvent(resultEvent);
+                    events.Publish(resultEvent);
                     scope.EnterStage("publish_operation_result");
                     onResult?.Invoke(resultEvent);
 
                     FlushDeferredPostRootActions(lease);
 
-                    _log.Debug($"Completed {operationName}. RunId={committedRunId}; RequestId={requestId}; Status={resultEvent.Status}; ReasonCode={resultEvent.ReasonCode}; BeforeRevision={baseline.StateRevision}; AfterRevision={committedRevision}.");
+                    logger.LogDebug("Completed {Operation}. RunId={RunId}; RequestId={RequestId}; Status={Status}; ReasonCode={ReasonCode}; BeforeRevision={BeforeRevision}; AfterRevision={AfterRevision}.",
+                        operationName, committedRunId.ToString(), requestId, resultEvent.Status, resultEvent.ReasonCode, baseline.StateRevision, committedRevision);
                 }
-                catch (OperationCanceledException) when (!resultEventDispatched && !HasObservedMutation(scope, baseline, runModel, simModel, actorModel, randomModel, dungeonModel))
+                catch (OperationCanceledException) when (!resultEventDispatched && !HasObservedMutation(scope, baseline))
                 {
                     lease.EnterPublishingNotifications();
                     resultEventDispatched = true;
@@ -594,21 +584,22 @@ public sealed partial class RunSessionSystem : AbstractSystem
                 {
                     // RunRequestResultEvent 已派发后订阅者抛错：记录通知故障并向上抛出，绝不重复发送第二个终态结果事件。
                     var diagnostic = FormatExceptionDiagnostic(scope.CurrentStage, exception);
-                    _log.Error(
-                        $"Notification subscriber failed after result dispatch began for {operationName}. RequestId={requestId}; ActionId={actionId}; Detail={diagnostic}",
-                        exception);
+                    logger.LogError(exception,
+                        "Notification subscriber failed after result dispatch began for {Operation}. RequestId={RequestId}; ActionId={ActionId}; Detail={Detail}",
+                        operationName, requestId, actionId.ToString(), diagnostic);
                     FlushDeferredPostRootActions(lease);
                     throw;
                 }
                 catch (Exception exception)
                 {
-                    var mutated = HasObservedMutation(scope, baseline, runModel, simModel, actorModel, randomModel, dungeonModel);
+                    var mutated = HasObservedMutation(scope, baseline);
                     var stage = scope.CurrentStage;
                     var diagnostic = FormatExceptionDiagnostic(stage, exception);
 
-                    _log.Error(
-                        $"Faulted {operationName}. RunId={runModel.CurrentRunId}; RequestId={requestId}; ActionId={actionId}; Stage={stage}; Mutated={mutated}; BeforeRevision={baseline.StateRevision}; CurrentRevision={runModel.StateRevision}; Detail={diagnostic}",
-                        exception);
+                    logger.LogError(exception,
+                        "Faulted {Operation}. RunId={RunId}; RequestId={RequestId}; ActionId={ActionId}; Stage={Stage}; Mutated={Mutated}; BeforeRevision={BeforeRevision}; CurrentRevision={CurrentRevision}; Detail={Detail}",
+                        operationName, runModel.CurrentRunId.ToString(), requestId, actionId.ToString(), stage, mutated,
+                        baseline.StateRevision, runModel.StateRevision, diagnostic);
 
                     string reasonCode;
                     RunStateChangedEvent? faultStateEvent = null;
@@ -619,17 +610,17 @@ public sealed partial class RunSessionSystem : AbstractSystem
                         reasonCode = RunReasonCodes.PartialFailure;
                         // 进行中状态保证 StateRevision <= MaxInProgressRevision，绝不跳过故障转换与挂起动作清理。
                         lease.EnterExecutingBody();
-                        await this.SendCommandAsync(new CommitRunFaultCommand(
+                        await cqrs.SendAsync(new CommitRunFaultCommand(
                             faultRunId,
                             RunReasonCodes.PartialFailure,
                             stage,
                             diagnostic)).ConfigureAwait(false);
-                        await this.SendCommandAsync(new ClearSimulationForRunTerminationCommand(
+                        await cqrs.SendAsync(new ClearSimulationForRunTerminationCommand(
                             faultRunId,
                             SimulationPhase.Faulted)).ConfigureAwait(false);
-                        await this.SendCommandAsync(new ClearRunAuxModelsForTerminationCommand(faultRunId)).ConfigureAwait(false);
+                        await cqrs.SendAsync(new ClearRunAuxModelsForTerminationCommand(faultRunId)).ConfigureAwait(false);
 
-                        var faultSnapshot = await this.SendQueryAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
+                        var faultSnapshot = await cqrs.SendAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
                         if (faultSnapshot.Header is { } faultHeader)
                         {
                             faultStateEvent = new RunStateChangedEvent
@@ -684,7 +675,6 @@ public sealed partial class RunSessionSystem : AbstractSystem
         }
         catch (OperationCanceledException) when (!resultEventDispatched)
         {
-            var runModel = GetRunModel();
             var currentRunId = runModel.HasRun ? runModel.CurrentRunId : null;
             PublishCancellationSafely(
                 currentRunId,
@@ -698,7 +688,6 @@ public sealed partial class RunSessionSystem : AbstractSystem
 
     private void PublishDeferredNestedRejection(RequestId requestId, string operationName, ActionId? actionId)
     {
-        var runModel = GetRunModel();
         var currentRunId = runModel.HasRun ? runModel.CurrentRunId : null;
         var resultEvent = new RunRequestResultEvent
         {
@@ -725,7 +714,7 @@ public sealed partial class RunSessionSystem : AbstractSystem
             }
             catch (Exception secondary)
             {
-                _log.Error($"Deferred post-root notification failed: {secondary.Message}", secondary);
+                logger.LogError(secondary, "Deferred post-root notification failed: {Detail}", secondary.Message);
             }
         }
     }
@@ -735,13 +724,12 @@ public sealed partial class RunSessionSystem : AbstractSystem
     {
         try
         {
-            this.SendEvent(message);
+            events.Publish(message);
         }
         catch (Exception secondary)
         {
-            _log.Error(
-                $"Secondary subscriber failure at stage '{stage}' for RequestId={requestId}: {FormatExceptionDiagnostic(stage, secondary)}",
-                secondary);
+            logger.LogError(secondary, "Secondary subscriber failure at stage '{Stage}' for RequestId={RequestId}: {Detail}",
+                stage, requestId, FormatExceptionDiagnostic(stage, secondary));
         }
     }
 
@@ -752,7 +740,8 @@ public sealed partial class RunSessionSystem : AbstractSystem
         ActionId? actionId,
         string diagnosticMessage)
     {
-        _log.Debug($"Cancelled run request before mutation. RunId={runId}; RequestId={requestId}; ActionId={actionId}; Revision={stateRevision}; Message={diagnosticMessage}");
+        logger.LogDebug("Cancelled run request before mutation. RunId={RunId}; RequestId={RequestId}; ActionId={ActionId}; Revision={Revision}; Message={Detail}",
+            runId.ToString(), requestId, actionId.ToString(), stateRevision, diagnosticMessage);
         var cancelledEvent = new RunRequestResultEvent
         {
             RunId = runId,
@@ -767,14 +756,6 @@ public sealed partial class RunSessionSystem : AbstractSystem
         };
         TrySendSecondaryEvent(cancelledEvent, "publish_cancelled_request_result", requestId);
     }
-
-    private RunModel GetRunModel() =>
-        this.GetModel<RunModel>()
-        ?? throw new InvalidOperationException("RunModel is not registered.");
-
-    private SimulationModel GetSimulationModel() =>
-        this.GetModel<SimulationModel>()
-        ?? throw new InvalidOperationException("SimulationModel is not registered.");
 
     private static void RequireValidRequestId(RequestId requestId)
     {
@@ -791,35 +772,23 @@ public sealed partial class RunSessionSystem : AbstractSystem
         return lo ^ hi;
     }
 
-    private static OperationBaseline CaptureBaseline(
-        RunModel runModel,
-        SimulationModel simModel,
-        ActorModel? actorModel,
-        RandomModel? randomModel,
-        DungeonModel? dungeonModel) => new(
+    private OperationBaseline CaptureBaseline() => new(
         runModel.HasRun ? runModel.CurrentRunId : null,
         runModel.StateRevision,
         runModel.Lifecycle,
         runModel.MutationVersion,
         simModel.MutationVersion,
-        actorModel?.MutationVersion ?? 0UL,
-        randomModel?.MutationVersion ?? 0UL,
-        dungeonModel?.MutationVersion ?? 0UL);
+        actorModel.MutationVersion,
+        randomModel.MutationVersion,
+        dungeonModel.MutationVersion);
 
-    private static bool HasObservedMutation(
-        RunOperationScope scope,
-        OperationBaseline baseline,
-        RunModel runModel,
-        SimulationModel simModel,
-        ActorModel? actorModel,
-        RandomModel? randomModel,
-        DungeonModel? dungeonModel) =>
+    private bool HasObservedMutation(RunOperationScope scope, OperationBaseline baseline) =>
         scope.HasMutatedState
         || runModel.MutationVersion != baseline.RunMutationVersion
         || simModel.MutationVersion != baseline.SimulationMutationVersion
-        || (actorModel?.MutationVersion ?? 0UL) != baseline.ActorMutationVersion
-        || (randomModel?.MutationVersion ?? 0UL) != baseline.RandomMutationVersion
-        || (dungeonModel?.MutationVersion ?? 0UL) != baseline.DungeonMutationVersion;
+        || actorModel.MutationVersion != baseline.ActorMutationVersion
+        || randomModel.MutationVersion != baseline.RandomMutationVersion
+        || dungeonModel.MutationVersion != baseline.DungeonMutationVersion;
 
     private static string FormatExceptionDiagnostic(string stage, Exception exception)
     {

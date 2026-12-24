@@ -1,8 +1,5 @@
 using System.Globalization;
 using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
-using GFramework.Core.SourceGenerators.Abstractions.Rule;
 using GFramework.Godot.Extensions;
 using Godot;
 using MyShatteredPixelDungeon.global;
@@ -18,8 +15,6 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 /// 左侧 1/3 为六职业 3×2 像素立绘按钮、名称/详情按钮、高亮短简介与开始/种子选项；
 /// 右侧 2/3 为全幅职业原画与平滑左渐变；点击“开始”走真实 BeginRunInitializationCommand。
 /// </summary>
-[Log]
-[ContextAware]
 public partial class HeroSelectPage : Control
 {
     private TextureRect _splashRect = null!;
@@ -54,7 +49,7 @@ public partial class HeroSelectPage : Control
             if (!IsInstanceValid(this) || !IsInsideTree())
                 return;
 
-            this.RegisterEvent<RunRequestResultEvent>(OnRunRequestResult).UnRegisterWhenNodeExitTree(this);
+            GameEntryPoint.Architecture.Events.Subscribe<RunRequestResultEvent>(OnRunRequestResult).DisposeWhenNodeExits(this);
             _initialized = true;
         }
         catch (Exception exception)
@@ -319,7 +314,7 @@ public partial class HeroSelectPage : Control
 
         var requestId = RequestId.NewId();
         _pendingStartRequestId = requestId;
-        this.SendCommandDetached(new BeginRunInitializationCommand(requestId, rawRunSeed: parsedSeed), _log);
+        this.SendCommandDetached(new BeginRunInitializationCommand(requestId, rawRunSeed: parsedSeed));
     }
 
     private void OnRunRequestResult(RunRequestResultEvent message)

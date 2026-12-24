@@ -1,4 +1,3 @@
-using GFramework.Core.Model;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.run;
 
@@ -7,7 +6,7 @@ namespace MyShatteredPixelDungeon.scripts.model.simulation;
 /// <summary>
 /// 按 shared-api-v1 归属保存最小模拟与动作身份状态；调度器与推进循环留待 M1-04 实现。
 /// </summary>
-public sealed class SimulationModel : AbstractModel
+public sealed class SimulationModel
 {
     private readonly HashSet<ActionId> _completedActionIds = [];
 
@@ -29,10 +28,6 @@ public sealed class SimulationModel : AbstractModel
     public ActionId? PendingActionId { get; private set; }
     public long NextActionSequence { get; private set; } = 1;
     public long NextRegistrationOrder { get; private set; } = 1;
-
-    protected override void OnInit()
-    {
-    }
 
     public bool IsActionCompleted(ActionId actionId) => actionId.IsValid && _completedActionIds.Contains(actionId);
 

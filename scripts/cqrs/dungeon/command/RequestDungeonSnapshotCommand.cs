@@ -1,19 +1,25 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.system.dungeon;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
 
-[Log]
-public sealed partial class RequestDungeonSnapshotCommand(RequestId requestId) : AbstractAsyncCommand
+public sealed class RequestDungeonSnapshotCommand(RequestId requestId) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
+    public RequestId RequestId { get; } = requestId;
+}
+
+internal sealed class RequestDungeonSnapshotCommandHandler(
+    DungeonGameplaySystem system,
+    ILogger<RequestDungeonSnapshotCommand> logger)
+    : IRequestHandler<RequestDungeonSnapshotCommand, Unit>
+{
+    public async ValueTask<Unit> Handle(RequestDungeonSnapshotCommand request, CancellationToken cancellationToken)
     {
-        var system = this.GetSystem<DungeonGameplaySystem>()
-                     ?? throw new InvalidOperationException("DungeonGameplaySystem is not registered in the active architecture.");
-        _log.Debug($"Dispatching RequestDungeonSnapshotCommand. RequestId={requestId}.");
-        return system.RequestDungeonSnapshotAsync(requestId);
+        logger.LogDebug("Dispatching RequestDungeonSnapshotCommand. RequestId={RequestId}.",
+            request.RequestId);
+        await system.RequestDungeonSnapshotAsync(request.RequestId).ConfigureAwait(false);
+        return Unit.Value;
     }
 }

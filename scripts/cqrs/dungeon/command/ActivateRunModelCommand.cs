@@ -1,20 +1,24 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.world;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
 
-[Log]
-public sealed partial class ActivateRunModelCommand(RunId runId, FloorId initialFloorId) : AbstractAsyncCommand
+public sealed class ActivateRunModelCommand(RunId runId, FloorId initialFloorId) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
+    public RunId RunId { get; } = runId;
+    public FloorId InitialFloorId { get; } = initialFloorId;
+}
+
+internal sealed class ActivateRunModelCommandHandler(RunModel model, ILogger<ActivateRunModelCommand> logger)
+    : IRequestHandler<ActivateRunModelCommand, Unit>
+{
+    public ValueTask<Unit> Handle(ActivateRunModelCommand request, CancellationToken cancellationToken)
     {
-        var model = this.GetModel<RunModel>()
-                    ?? throw new InvalidOperationException("RunModel is not registered in the active architecture.");
-        model.MarkActive(runId, initialFloorId);
-        _log.Debug($"Completed ActivateRunModelCommand. RunId={runId}; FloorId={initialFloorId}; AfterRevision={model.StateRevision}.");
-        return Task.CompletedTask;
+        model.MarkActive(request.RunId, request.InitialFloorId);
+        logger.LogDebug("Completed ActivateRunModelCommand. RunId={RunId}; FloorId={InitialFloorId}; AfterRevision={StateRevision}.",
+            request.RunId, request.InitialFloorId, model.StateRevision);
+        return ValueTask.FromResult(Unit.Value);
     }
 }

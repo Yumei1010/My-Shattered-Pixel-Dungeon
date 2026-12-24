@@ -1,7 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.cqrs.run.command;
 using MyShatteredPixelDungeon.scripts.cqrs.run.events;
@@ -121,11 +119,11 @@ public sealed class RunMutationFailureTests(ITestOutputHelper output) : IAsyncLi
         Assert.Equal(RunReasonCodes.RunFaulted, followingResult.ReasonCode);
     }
 
-    private sealed class PartiallyFailingSimulationCommand(RunId runId, bool allocateAction) : AbstractAsyncCommand
+    internal sealed class PartiallyFailingSimulationCommand(RunId runId, bool allocateAction) : ITestCommand
     {
-        protected override Task OnExecuteAsync()
+        public Task ExecuteAsync(TestServices services)
         {
-            var simulation = this.GetModel<SimulationModel>()!;
+            var simulation = services.GetModel<SimulationModel>()!;
             if (allocateAction) simulation.AllocateAction(runId);
             else simulation.AllocateRegistrationOrder(runId);
             throw new InvalidOperationException("Atomic simulation step failed after its first write.", new IOException("Secondary step failed."));

@@ -1,40 +1,51 @@
+using GFramework.Core.Abstractions.Architectures;
 using GFramework.Core.Architectures;
-using GFramework.Core.Environment;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.DependencyInjection;
 using MyShatteredPixelDungeon.scripts.module;
 using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.Tests.random;
 
 namespace MyShatteredPixelDungeon.Tests.run;
 
-// 复用生产 ApplicationModule / RunModule 在 Core 宿主中运行真实 CQRS 分发测试。
-internal sealed class RunTestArchitecture : Architecture
+// 仅在测试宿主注册故障注入命令。每种请求仍经过生产 CQRS 的处理器解析与分发。
+internal interface ITestCommand : IRequest<Unit>
 {
-    private readonly bool _installFullApplicationModule;
-    private readonly IRunSaveStore? _saveStore;
+    Task ExecuteAsync(TestServices services);
+}
 
-    private RunTestArchitecture(ArchitectureServices services, ArchitectureContext context, bool installFullApplicationModule, IRunSaveStore? saveStore = null)
-        : base(new ArchitectureConfiguration(), new DefaultEnvironment(), services, context)
+internal sealed class RunTestArchitecture(IArchitectureModule module) : Architecture
+{
+    public TestServices Context => Services.GetRequiredService<TestServices>();
+
+    protected override void ConfigureServices(IServiceCollection services)
     {
-        _installFullApplicationModule = installFullApplicationModule;
-        _saveStore = saveStore;
+        services.AddModule(module);
+        services.AddSingleton<TestServices>();
+        Register<RunContractDispatcherTests.TestSimulationWriteThenThrowCommand>();
+        Register<RunContractDispatcherTests.TestRecordVisitedFloorCommand>();
+        Register<RunContractDispatcherTests.TestNestedSerializedCommand>();
+        Register<RunContractDispatcherTests.TestPartialFailureCommand>();
+        Register<RunMutationFailureTests.PartiallyFailingSimulationCommand>();
+        Register<RandomSessionIntegrationTests.DrawRandomThenFailCommand>();
+
+        void Register<T>() where T : ITestCommand =>
+            services.AddSingleton<IRequestHandler<T, Unit>, TestCommandHandler<T>>();
     }
 
-    protected override void OnInitialize()
+    private sealed class TestCommandHandler<T>(TestServices services) : IRequestHandler<T, Unit> where T : ITestCommand
     {
-        if (_installFullApplicationModule)
-            new ApplicationModule(_saveStore).Install(this);
-        else
-            new RunModule(_saveStore).Install(this);
+        public async ValueTask<Unit> Handle(T request, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await request.ExecuteAsync(services).ConfigureAwait(false);
+            return Unit.Value;
+        }
     }
 
-    public static RunTestArchitecture CreateWithProductionModule(IRunSaveStore? saveStore = null)
-    {
-        var services = new ArchitectureServices();
-        return new RunTestArchitecture(services, new ArchitectureContext(services.Container), installFullApplicationModule: true, saveStore);
-    }
+    public static RunTestArchitecture CreateWithProductionModule(IRunSaveStore? saveStore = null) =>
+        new(new ApplicationModule(saveStore));
 
-    public static RunTestArchitecture CreateWithRunModuleOnly(IRunSaveStore? saveStore = null)
-    {
-        var services = new ArchitectureServices();
-        return new RunTestArchitecture(services, new ArchitectureContext(services.Container), installFullApplicationModule: false, saveStore);
-    }
+    public static RunTestArchitecture CreateWithRunModuleOnly(IRunSaveStore? saveStore = null) =>
+        new(new RunModule(saveStore));
 }

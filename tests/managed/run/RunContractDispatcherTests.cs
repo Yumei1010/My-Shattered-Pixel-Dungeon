@@ -1,5 +1,3 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.cqrs.run.command;
 using MyShatteredPixelDungeon.scripts.cqrs.run.events;
@@ -1003,22 +1001,22 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
         Assert.Equal(revBefore, model.StateRevision);
     }
 
-    private enum TestSimulationMutationKind
+    internal enum TestSimulationMutationKind
     {
         AllocateRegistrationOrder,
         UpdateNowOnly,
         AllocateAction
     }
 
-    private sealed class TestSimulationWriteThenThrowCommand(
+    internal sealed class TestSimulationWriteThenThrowCommand(
         RunId runId,
         TestSimulationMutationKind mutationKind,
         bool throwCancellation,
-        float newNow = 0f) : AbstractAsyncCommand
+        float newNow = 0f) : ITestCommand
     {
-        protected override Task OnExecuteAsync()
+        public Task ExecuteAsync(TestServices services)
         {
-            var simulation = this.GetModel<SimulationModel>()!;
+            var simulation = services.GetModel<SimulationModel>()!;
             switch (mutationKind)
             {
                 case TestSimulationMutationKind.AllocateRegistrationOrder:
@@ -1048,28 +1046,28 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
         }
     }
 
-    private sealed class TestRecordVisitedFloorCommand(RunId runId, FloorId floorId) : AbstractAsyncCommand
+    internal sealed class TestRecordVisitedFloorCommand(RunId runId, FloorId floorId) : ITestCommand
     {
-        protected override Task OnExecuteAsync()
+        public Task ExecuteAsync(TestServices services)
         {
-            var model = this.GetModel<RunModel>()!;
+            var model = services.GetModel<RunModel>()!;
             model.RecordVisitedFloor(runId, floorId);
             return Task.CompletedTask;
         }
     }
 
-    private sealed class TestNestedSerializedCommand(
+    internal sealed class TestNestedSerializedCommand(
         RunRequestContext context,
         string label,
         FloorId floorToRecord,
         RequestId nestedExternalSnapshotRequestId,
         Action<string> recordStep,
         Action? onEntered,
-        Task? gateToAwait) : AbstractAsyncCommand
+        Task? gateToAwait) : ITestCommand
     {
-        protected override Task OnExecuteAsync()
+        public Task ExecuteAsync(TestServices services)
         {
-            var system = this.GetSystem<RunSessionSystem>()!;
+            var system = services.GetSystem<RunSessionSystem>()!;
             return system.ExecuteSerializedOperationAsync(
                 context,
                 $"TestNested_{label}",
@@ -1081,18 +1079,18 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
                         await gateToAwait.ConfigureAwait(false);
 
                     scope.EnterStage("nested_query");
-                    var before = await this.SendQueryAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
+                    var before = await services.SendQueryAsync(new GetRunSnapshotQuery()).ConfigureAwait(false);
                     Assert.True(before.HasRun);
                     recordStep($"{label}:NestedQuery");
 
                     scope.EnterStage("nested_atomic_write");
-                    await this.SendCommandAsync(new TestRecordVisitedFloorCommand(context.RunId, floorToRecord)).ConfigureAwait(false);
+                    await services.SendCommandAsync(new TestRecordVisitedFloorCommand(context.RunId, floorToRecord)).ConfigureAwait(false);
                     scope.MarkMutated();
                     recordStep($"{label}:NestedAtomicWrite");
 
                     // 嵌套调用外部快照发布入口不得自锁，也不得在根操作提交前发布半成品，而是延后返回拒绝。
                     scope.EnterStage("nested_external_snapshot");
-                    await this.SendCommandAsync(new RequestRunSnapshotCommand(nestedExternalSnapshotRequestId)).ConfigureAwait(false);
+                    await services.SendCommandAsync(new RequestRunSnapshotCommand(nestedExternalSnapshotRequestId)).ConfigureAwait(false);
                     recordStep($"{label}:NestedExternalSnapshotCallReturned");
 
                     recordStep($"{label}:Exit");
@@ -1101,21 +1099,21 @@ public sealed class RunContractDispatcherTests : IAsyncLifetime
         }
     }
 
-    private sealed class TestPartialFailureCommand(
+    internal sealed class TestPartialFailureCommand(
         RunRequestContext context,
         FloorId partialFloor,
-        string failingStage) : AbstractAsyncCommand
+        string failingStage) : ITestCommand
     {
-        protected override Task OnExecuteAsync()
+        public Task ExecuteAsync(TestServices services)
         {
-            var system = this.GetSystem<RunSessionSystem>()!;
+            var system = services.GetSystem<RunSessionSystem>()!;
             return system.ExecuteSerializedOperationAsync(
                 context,
                 "TestPartialFailure",
                 async scope =>
                 {
                     scope.EnterStage("commit_primary_floor");
-                    await this.SendCommandAsync(new TestRecordVisitedFloorCommand(context.RunId, partialFloor)).ConfigureAwait(false);
+                    await services.SendCommandAsync(new TestRecordVisitedFloorCommand(context.RunId, partialFloor)).ConfigureAwait(false);
                     scope.MarkMutated();
 
                     scope.EnterStage(failingStage);

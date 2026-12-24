@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using GFramework.Core.Model;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.world;
@@ -17,7 +16,7 @@ namespace MyShatteredPixelDungeon.scripts.model.dungeon;
 /// <summary>
 /// 单局实时地牢探索、按 (Depth, Branch) 分离的楼层缓存、英雄属性、怪物与地面物品的唯一权威 Model（无 Godot 依赖）。
 /// </summary>
-public sealed class DungeonModel : AbstractModel
+public sealed class DungeonModel
 {
     private const int MaxLogHistory = 40;
 
@@ -42,10 +41,6 @@ public sealed class DungeonModel : AbstractModel
         CurrentFloorId is { } fid && _floors.TryGetValue(fid, out var floor)
             ? floor
             : throw new InvalidOperationException($"Current floor '{CurrentFloorId}' is not loaded in DungeonModel.");
-
-    protected override void OnInit()
-    {
-    }
 
     public void InitializeForRun(RunId runId, HeroState hero, FloorRuntimeState firstFloor)
     {

@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[3]
-GODOT = Path("C:/Program Files/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe")
+GODOT = Path("C:/Program Files/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64_console.exe")
 
 
 def main():
@@ -47,7 +47,7 @@ def main():
     if b"savepack" not in export or any(p in export for p in
             (b"res://tests/", b"res://tools/", b"/dev/", b"SewerLab", b"SewerCase")):
         raise RuntimeError("Incomplete export or development content in export log")
-    template = Path(os.environ["APPDATA"]) / "Godot/export_templates/4.7.2.stable.mono/windows_release_x86_64.exe"
+    template = Path(os.environ["APPDATA"]) / "Godot/export_templates/4.8.stable.mono/windows_release_x86_64.exe"
     if sha256(template.read_bytes()).digest() != sha256((package / "Sewer.exe").read_bytes()).digest():
         raise RuntimeError("Executable differs from installed Release template")
     run("managed", "dotnet", "test", "tests/managed", "-c", "Release",

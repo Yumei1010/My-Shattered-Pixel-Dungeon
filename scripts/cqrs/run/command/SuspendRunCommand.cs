@@ -1,20 +1,22 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.system.run;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 
-[Log]
-public sealed partial class SuspendRunCommand(RunRequestContext context) : AbstractAsyncCommand
+public sealed class SuspendRunCommand(RunRequestContext context) : IRequest<Unit>
 {
-    private readonly RunRequestContext _context = context ?? throw new ArgumentNullException(nameof(context));
+    public RunRequestContext Context { get; } = context ?? throw new ArgumentNullException(nameof(context));
+}
 
-    protected override Task OnExecuteAsync()
+internal sealed class SuspendRunCommandHandler(RunSessionSystem session, ILogger<SuspendRunCommand> logger)
+    : IRequestHandler<SuspendRunCommand, Unit>
+{
+    public async ValueTask<Unit> Handle(SuspendRunCommand request, CancellationToken cancellationToken)
     {
-        var session = this.GetSystem<RunSessionSystem>()
-                      ?? throw new InvalidOperationException("RunSessionSystem is not registered.");
-        _log.Debug($"Dispatching SuspendRunCommand. RunId={_context.RunId}; RequestId={_context.RequestId}.");
-        return session.SuspendRunToMenuAsync(_context);
+        logger.LogDebug("Dispatching SuspendRunCommand. RunId={RunId}; RequestId={RequestId}.",
+            request.Context.RunId, request.Context.RequestId);
+        await session.SuspendRunToMenuAsync(request.Context).ConfigureAwait(false);
+        return Unit.Value;
     }
 }

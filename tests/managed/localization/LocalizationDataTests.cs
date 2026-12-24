@@ -22,14 +22,15 @@ public sealed class LocalizationDataTests
             ValidateOnLoad = false
         });
         manager.Initialize();
-        manager.SetLanguage(language);
-        Assert.Equal(language, manager.CurrentLanguage);
+        Assert.Equal(language != "eng", manager.SetLocale(language));
+        Assert.Equal(language, manager.CurrentLocale);
 
         var files = Directory.GetFiles(Path.Combine(root, language), "*.json");
         Assert.Equal(9, files.Length);
         foreach (var file in files)
         {
             var module = Path.GetFileNameWithoutExtension(file);
+            Assert.Equal(language, manager.GetTable(module).Language);
             using var table = JsonDocument.Parse(File.ReadAllBytes(file));
             foreach (var message in table.RootElement.EnumerateObject())
             {

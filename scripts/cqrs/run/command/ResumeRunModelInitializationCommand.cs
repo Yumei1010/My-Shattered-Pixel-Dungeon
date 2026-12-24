@@ -1,27 +1,35 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.world;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 
-[Log]
-public sealed partial class ResumeRunModelInitializationCommand(
+public sealed class ResumeRunModelInitializationCommand(
     RunId restoredRunId,
     long restoredRevision,
     FloorId? restoredFloorId = null,
-    IReadOnlyList<FloorId>? visitedFloors = null) : AbstractAsyncCommand
+    IReadOnlyList<FloorId>? visitedFloors = null) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
-    {
-        var model = this.GetModel<RunModel>()
-            ?? throw new InvalidOperationException("RunModel is not registered.");
+    public RunId RestoredRunId { get; } = restoredRunId;
+    public long RestoredRevision { get; } = restoredRevision;
+    public FloorId? RestoredFloorId { get; } = restoredFloorId;
+    public IReadOnlyList<FloorId>? VisitedFloors { get; } = visitedFloors;
+}
 
+internal sealed class ResumeRunModelInitializationCommandHandler(
+    RunModel model,
+    ILogger<ResumeRunModelInitializationCommand> logger)
+    : IRequestHandler<ResumeRunModelInitializationCommand, Unit>
+{
+    public ValueTask<Unit> Handle(ResumeRunModelInitializationCommand request, CancellationToken cancellationToken)
+    {
         var beforeRevision = model.StateRevision;
-        _log.Debug($"Executing ResumeRunModelInitializationCommand. RunId={restoredRunId}; BeforeRevision={beforeRevision}.");
-        model.BeginResumeRun(restoredRunId, restoredRevision, restoredFloorId, visitedFloors);
-        _log.Debug($"Completed ResumeRunModelInitializationCommand. RunId={restoredRunId}; AfterRevision={model.StateRevision}; Lifecycle={model.Lifecycle}.");
-        return Task.CompletedTask;
+        logger.LogDebug("Executing ResumeRunModelInitializationCommand. RunId={RestoredRunId}; BeforeRevision={BeforeRevision}.",
+            request.RestoredRunId, beforeRevision);
+        model.BeginResumeRun(request.RestoredRunId, request.RestoredRevision, request.RestoredFloorId, request.VisitedFloors);
+        logger.LogDebug("Completed ResumeRunModelInitializationCommand. RunId={RestoredRunId}; AfterRevision={StateRevision}; Lifecycle={Lifecycle}.",
+            request.RestoredRunId, model.StateRevision, model.Lifecycle);
+        return ValueTask.FromResult(Unit.Value);
     }
 }

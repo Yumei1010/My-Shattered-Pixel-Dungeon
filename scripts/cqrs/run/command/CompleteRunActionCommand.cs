@@ -1,21 +1,27 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.system.run;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 
-[Log]
-public sealed partial class CompleteRunActionCommand(
+public sealed class CompleteRunActionCommand(
     RunActionRequestContext context,
-    CancellationToken cancellationToken = default) : AbstractAsyncCommand
+    CancellationToken cancellationToken = default) : IRequest<Unit>
 {
-    protected override async Task OnExecuteAsync()
-    {
-        var system = this.GetSystem<RunSessionSystem>()
-            ?? throw new InvalidOperationException("RunSessionSystem is not registered.");
+    public RunActionRequestContext Context { get; } = context;
+    public CancellationToken CancellationToken { get; } = cancellationToken;
+}
 
-        _log.Debug($"Dispatching CompleteRunActionCommand. RunId={context?.RunId}; RequestId={context?.RequestId}; ActionId={context?.ActionId}.");
-        await system.CompleteActionAsync(context!, cancellationToken).ConfigureAwait(false);
+internal sealed class CompleteRunActionCommandHandler(
+    RunSessionSystem system,
+    ILogger<CompleteRunActionCommand> logger)
+    : IRequestHandler<CompleteRunActionCommand, Unit>
+{
+    public async ValueTask<Unit> Handle(CompleteRunActionCommand request, CancellationToken cancellationToken)
+    {
+        logger.LogDebug("Dispatching CompleteRunActionCommand. RunId={RunId}; RequestId={RequestId}; ActionId={ActionId}.",
+            request.Context?.RunId, request.Context?.RequestId, request.Context?.ActionId);
+        await system.CompleteActionAsync(request.Context!, request.CancellationToken).ConfigureAwait(false);
+        return Unit.Value;
     }
 }

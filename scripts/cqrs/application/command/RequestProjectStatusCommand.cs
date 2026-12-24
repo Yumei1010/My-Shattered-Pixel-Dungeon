@@ -1,22 +1,29 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.system.application;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.application.command;
 
-[Log]
-public sealed partial class RequestProjectStatusCommand(Guid requestId) : AbstractAsyncCommand
+public sealed class RequestProjectStatusCommand(Guid requestId) : IRequest<Unit>
 {
-    protected override async Task OnExecuteAsync()
-    {
-        if (requestId == Guid.Empty)
-            throw new ArgumentException("A non-empty request ID is required.", nameof(requestId));
+    public Guid RequestId { get; } = requestId;
+}
 
-        var system = this.GetSystem<ProjectStatusSystem>()
-            ?? throw new InvalidOperationException("ProjectStatusSystem is not registered.");
-        _log.Debug($"Requesting project status. RequestId={requestId:N}.");
-        await system.PublishAsync(requestId).ConfigureAwait(false);
-        _log.Debug($"Published project status. RequestId={requestId:N}.");
+internal sealed class RequestProjectStatusCommandHandler(
+    ProjectStatusSystem system,
+    ILogger<RequestProjectStatusCommand> logger)
+    : IRequestHandler<RequestProjectStatusCommand, Unit>
+{
+    public async ValueTask<Unit> Handle(RequestProjectStatusCommand request, CancellationToken cancellationToken)
+    {
+        if (request.RequestId == Guid.Empty)
+            throw new ArgumentException("A non-empty request ID is required.", "requestId");
+
+        logger.LogDebug("Requesting project status. RequestId={RequestId:N}.",
+            request.RequestId);
+        await system.PublishAsync(request.RequestId).ConfigureAwait(false);
+        logger.LogDebug("Published project status. RequestId={RequestId:N}.",
+            request.RequestId);
+        return Unit.Value;
     }
 }

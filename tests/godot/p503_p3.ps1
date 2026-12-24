@@ -3,7 +3,7 @@ param(
     [string]$Only = '',
     [switch]$All,
     [switch]$SkipBuild,
-    [string]$Godot='C:/Program Files/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe'
+    [string]$Godot='C:/Program Files/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64_console.exe'
 )
 # Run serially. Each smoke copies the fixture to a per-family disposable slot.
 $ErrorActionPreference='Stop'

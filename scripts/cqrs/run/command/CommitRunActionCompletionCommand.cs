@@ -1,22 +1,28 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.simulation;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 
-[Log]
-public sealed partial class CommitRunActionCompletionCommand(RunId runId, ActionId actionId) : AbstractAsyncCommand
+public sealed class CommitRunActionCompletionCommand(RunId runId, ActionId actionId) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
-    {
-        var simulation = this.GetModel<SimulationModel>()
-            ?? throw new InvalidOperationException("SimulationModel is not registered.");
+    public RunId RunId { get; } = runId;
+    public ActionId ActionId { get; } = actionId;
+}
 
-        _log.Debug($"Executing CommitRunActionCompletionCommand. RunId={runId}; ActionId={actionId}; Phase={simulation.Phase}.");
-        simulation.CompleteAction(runId, actionId);
-        _log.Debug($"Completed CommitRunActionCompletionCommand. RunId={runId}; ActionId={actionId}; Phase={simulation.Phase}.");
-        return Task.CompletedTask;
+internal sealed class CommitRunActionCompletionCommandHandler(
+    SimulationModel simulation,
+    ILogger<CommitRunActionCompletionCommand> logger)
+    : IRequestHandler<CommitRunActionCompletionCommand, Unit>
+{
+    public ValueTask<Unit> Handle(CommitRunActionCompletionCommand request, CancellationToken cancellationToken)
+    {
+        logger.LogDebug("Executing CommitRunActionCompletionCommand. RunId={RunId}; ActionId={ActionId}; Phase={Phase}.",
+            request.RunId, request.ActionId, simulation.Phase);
+        simulation.CompleteAction(request.RunId, request.ActionId);
+        logger.LogDebug("Completed CommitRunActionCompletionCommand. RunId={RunId}; ActionId={ActionId}; Phase={Phase}.",
+            request.RunId, request.ActionId, simulation.Phase);
+        return ValueTask.FromResult(Unit.Value);
     }
 }

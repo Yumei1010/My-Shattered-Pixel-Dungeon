@@ -1,23 +1,28 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.simulation;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 
-[Log]
-public sealed partial class ClearSimulationForRunTerminationCommand(
+public sealed class ClearSimulationForRunTerminationCommand(
     RunId runId,
-    SimulationPhase terminalPhase) : AbstractAsyncCommand
+    SimulationPhase terminalPhase) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
-    {
-        var simulation = this.GetModel<SimulationModel>()
-            ?? throw new InvalidOperationException("SimulationModel is not registered.");
+    public RunId RunId { get; } = runId;
+    public SimulationPhase TerminalPhase { get; } = terminalPhase;
+}
 
-        simulation.MarkTerminated(runId, terminalPhase);
-        _log.Debug($"Completed ClearSimulationForRunTerminationCommand. RunId={runId}; Phase={simulation.Phase}.");
-        return Task.CompletedTask;
+internal sealed class ClearSimulationForRunTerminationCommandHandler(
+    SimulationModel simulation,
+    ILogger<ClearSimulationForRunTerminationCommand> logger)
+    : IRequestHandler<ClearSimulationForRunTerminationCommand, Unit>
+{
+    public ValueTask<Unit> Handle(ClearSimulationForRunTerminationCommand request, CancellationToken cancellationToken)
+    {
+        simulation.MarkTerminated(request.RunId, request.TerminalPhase);
+        logger.LogDebug("Completed ClearSimulationForRunTerminationCommand. RunId={RunId}; Phase={Phase}.",
+            request.RunId, simulation.Phase);
+        return ValueTask.FromResult(Unit.Value);
     }
 }

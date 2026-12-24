@@ -1,4 +1,5 @@
-using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.global;
+using Microsoft.Extensions.Logging;
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.query;
@@ -263,14 +264,15 @@ public partial class DungeonPage
     {
         if (_activeRunId is not { } run) return;
         var session = _viewSession.SessionToken;
+        var logger = GameEntryPoint.Architecture.Logger<DungeonPage>();
         AlchemyPreview? result = null;
         try
         {
-            result = await this.SendQueryAsync(new GetAlchemyRecipesQuery(run, first, second, third)).ConfigureAwait(false);
+            result = await GameEntryPoint.Architecture.Requests.SendAsync(new GetAlchemyRecipesQuery(run, first, second, third)).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
-            _log.Error("Failed to preview alchemy recipes.", exception);
+            logger.LogError(exception, "Failed to preview alchemy recipes.");
         }
         Callable.From(() =>
         {

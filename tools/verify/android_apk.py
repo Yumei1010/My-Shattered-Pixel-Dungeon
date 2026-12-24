@@ -2,6 +2,7 @@
 import argparse
 import json
 import subprocess
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
@@ -27,13 +28,22 @@ def verify_payload(apk):
             PUBLISH + GAME + ".deps.json",
             PUBLISH + GAME + ".runtimeconfig.json",
         }
-        for assembly in (GAME, "GodotSharp", "GFramework.Core", "GFramework.Godot",
+        for assembly in (GAME, "GodotSharp", "GFramework.Core", "GFramework.Godot", "GFramework.Cqrs",
                          "System.Private.CoreLib", "System.Text.Json"):
             required.add(PUBLISH + assembly + ".dll")
         for name in sorted(required):
             require(name in names and package.getinfo(name).file_size > 0, f"Missing {name}")
         deps = json.loads(package.read(PUBLISH + GAME + ".deps.json"))
-        require(deps["runtimeTarget"]["name"].endswith("/android-arm64"), "Wrong .NET target")
+        runtime = json.loads(package.read(PUBLISH + GAME + ".runtimeconfig.json"))["runtimeOptions"]
+        require(runtime["tfm"] == "net10.0", "Expected .NET 10 on Android")
+        require(deps["runtimeTarget"]["name"] == ".NETCoreApp,Version=v10.0/android-arm64", "Wrong .NET target")
+        project = ET.parse(ROOT / (GAME + ".csproj")).getroot()
+        versions = {"GodotSharp": project.attrib["Sdk"].split("/")[1]}
+        for ref in project.iter("PackageReference"):
+            if ref.attrib["Include"].startswith("GeWuYou.GFramework."):
+                versions[ref.attrib["Include"]] = ref.attrib["Version"]
+        for dependency, version in versions.items():
+            require(f"{dependency}/{version}" in deps["libraries"], f"Expected {dependency} {version}")
         forbidden = ("assets/tests/", "assets/tools/", "assets/artifacts/", "assets/docs/")
         for name in names:
             require(not name.startswith(forbidden) and not name.endswith((".keystore", ".jks", ".pdb")),

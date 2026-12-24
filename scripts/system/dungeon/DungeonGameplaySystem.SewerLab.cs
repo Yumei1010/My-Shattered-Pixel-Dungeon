@@ -1,12 +1,8 @@
-using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.simulation.combat;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
-using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
-using MyShatteredPixelDungeon.scripts.model.random;
-using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.system.run;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.dev;
 using MyShatteredPixelDungeon.scripts.cqrs.run.command;
@@ -58,9 +54,9 @@ public sealed partial class DungeonGameplaySystem
         await EnterDungeonCoreAsync(RunRequestContext.Create(runId, RequestId.NewId()), plan.Holder,
             default, before && plan.Depth == 1 ? PrepareFirst : null).ConfigureAwait(false);
 
-        await RequireSession().ExecuteSerializedOperationAsync(context, "PrepareSewerCase", async scope =>
+        await session.ExecuteSerializedOperationAsync(context, "PrepareSewerCase", async scope =>
         {
-            var dungeon = RequireModel<DungeonModel>();
+            var dungeon = dungeonModel;
             var hero = dungeon.Hero ?? throw new InvalidOperationException("Dungeon initialization failed.");
             var bag = hero.Belongings;
             scope.MarkMutated("prepare_sewer_case");
@@ -72,10 +68,10 @@ public sealed partial class DungeonGameplaySystem
             for (int depth = 2; depth <= plan.Depth; depth++)
             {
                 if (before && depth == plan.Depth) Collect(bag, dungeon.AllocateItemId(runId));
-                var result = TransitionToDepth(scope, runId, depth, true, dungeon, RequireModel<ActorModel>(),
-                    RequireModel<SimulationModel>(), RequireModel<RandomModel>(), []);
+                var result = TransitionToDepth(scope, runId, depth, true, dungeon, actorModel,
+                    simModel, randomModel, []);
                 if (!result.Accepted) throw new InvalidOperationException($"Cannot enter depth {depth}.");
-                await this.SendCommandAsync(new SetRunCurrentFloorCommand(runId, dungeon.CurrentFloor.FloorId))
+                await cqrs.SendAsync(new SetRunCurrentFloorCommand(runId, dungeon.CurrentFloor.FloorId))
                     .ConfigureAwait(false);
             }
 
@@ -109,7 +105,7 @@ public sealed partial class DungeonGameplaySystem
             RecomputeHeroFov(floor, hero);
             dungeon.TouchMutation(runId);
             if (plan.Depth == 1)
-                await this.SendCommandAsync(new AdvanceRunRevisionCommand(runId)).ConfigureAwait(false);
+                await cqrs.SendAsync(new AdvanceRunRevisionCommand(runId)).ConfigureAwait(false);
             return RunOperationOutcome.Accepted(true, false);
         }).ConfigureAwait(false);
         return (itemId, target);

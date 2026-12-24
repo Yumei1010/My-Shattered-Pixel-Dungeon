@@ -1,21 +1,23 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.model.run;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 
-[Log]
-public sealed partial class AdvanceRunRevisionCommand(RunId runId) : AbstractAsyncCommand
+public sealed class AdvanceRunRevisionCommand(RunId runId) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
-    {
-        var model = this.GetModel<RunModel>()
-            ?? throw new InvalidOperationException("RunModel is not registered.");
+    public RunId RunId { get; } = runId;
+}
 
+internal sealed class AdvanceRunRevisionCommandHandler(RunModel model, ILogger<AdvanceRunRevisionCommand> logger)
+    : IRequestHandler<AdvanceRunRevisionCommand, Unit>
+{
+    public ValueTask<Unit> Handle(AdvanceRunRevisionCommand request, CancellationToken cancellationToken)
+    {
         var beforeRevision = model.StateRevision;
-        model.AdvanceRevision(runId);
-        _log.Debug($"Completed AdvanceRunRevisionCommand. RunId={runId}; BeforeRevision={beforeRevision}; AfterRevision={model.StateRevision}.");
-        return Task.CompletedTask;
+        model.AdvanceRevision(request.RunId);
+        logger.LogDebug("Completed AdvanceRunRevisionCommand. RunId={RunId}; BeforeRevision={BeforeRevision}; AfterRevision={StateRevision}.",
+            request.RunId, beforeRevision, model.StateRevision);
+        return ValueTask.FromResult(Unit.Value);
     }
 }

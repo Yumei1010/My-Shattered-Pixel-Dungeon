@@ -161,7 +161,7 @@ public partial class TitlePage
             view.GetNode<Button>("%ContinueSavedRunButton").Disabled = true;
             view.GetNode<Button>("%DeleteSavedRunButton").Disabled = true;
             _loadRequestId = RequestId.NewId();
-            this.SendCommandDetached(new LoadSavedRunCommand(_loadRequestId.Value, save.SlotId), _log);
+            this.SendCommandDetached(new LoadSavedRunCommand(_loadRequestId.Value, save.SlotId));
         }, SaveText("continue"));
         BindAction(view, "DeleteSavedRunButton", () => ConfirmDeletion(save.SlotId), SaveText("erase"));
     }
@@ -180,7 +180,7 @@ public partial class TitlePage
             view.GetNode<Button>("%CancelButton").Disabled = true;
             _deletingSlot = slotId;
             _deleteRequestId = RequestId.NewId();
-            this.SendCommandDetached(new DeleteSaveSlotCommand(_deleteRequestId.Value, slotId), _log);
+            this.SendCommandDetached(new DeleteSaveSlotCommand(_deleteRequestId.Value, slotId));
         }, SaveText("erase_warn_yes"));
     }
 

@@ -1,8 +1,8 @@
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.dev;
 using GFramework.Core.Architectures;
-using GFramework.Core.Command;
-using GFramework.Core.Environment;
-using GFramework.Core.Extensions;
+using GFramework.Core.Abstractions.Events;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.DependencyInjection;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
 using MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
@@ -28,24 +28,27 @@ public sealed class SewerLab : Architecture
 {
     private readonly AtomicFileRunSaveStore _store;
 
-    private SewerLab(ArchitectureServices services, AtomicFileRunSaveStore store)
-        : base(new ArchitectureConfiguration(), new DefaultEnvironment(), services,
-            new ArchitectureContext(services.Container)) => _store = store;
+    private SewerLab(AtomicFileRunSaveStore store) => _store = store;
 
-    protected override void OnInitialize() => new ApplicationModule(_store).Install(this);
-
-    private sealed class PrepareCommand(RunRequestContext request, SewerCase plan) : AbstractAsyncCommand
+    protected override void ConfigureServices(IServiceCollection services)
     {
-        internal (int Item, int Target) Placement { get; private set; }
-        protected override async Task OnExecuteAsync() =>
-            Placement = await this.GetSystem<DungeonGameplaySystem>()!.PrepareSewerCaseAsync(request, plan);
+        services.AddModule(new ApplicationModule(_store));
+        services.AddSingleton<IRequestHandler<PrepareCommand, (int, int)>, PrepareHandler>();
+    }
+
+    private sealed record PrepareCommand(RunRequestContext Context, SewerCase Plan) : IRequest<(int, int)>;
+
+    private sealed class PrepareHandler(DungeonGameplaySystem dungeon) : IRequestHandler<PrepareCommand, (int, int)>
+    {
+        public async ValueTask<(int, int)> Handle(PrepareCommand request, CancellationToken cancellationToken) =>
+            await dungeon.PrepareSewerCaseAsync(request.Context, request.Plan).ConfigureAwait(false);
     }
 
     public static async Task<SewerResult> ReplayAsync(SewerCase plan)
     {
         plan.Validate();
         var directory = Path.Combine(Path.GetTempPath(), "mspd-sewer-lab", Guid.NewGuid().ToString("N"));
-        var lab = new SewerLab(new ArchitectureServices(), new AtomicFileRunSaveStore(directory));
+        var lab = new SewerLab(new AtomicFileRunSaveStore(directory));
         await lab.InitializeAsync();
         try
         {
@@ -59,21 +62,22 @@ public sealed class SewerLab : Architecture
 
     private async Task<SewerResult> RunCaseAsync(SewerCase plan)
     {
+        var requests = Services.GetRequiredService<ICqrsRuntime>();
+        var events = Services.GetRequiredService<IEventBus>();
         RunRequestResultEvent? last = null;
         RunSaveCompletedEvent? saved = null;
-        Context.RegisterEvent<RunRequestResultEvent>(e => last = e);
-        Context.RegisterEvent<RunSaveCompletedEvent>(e => saved = e);
-        await Context.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: plan.Seed));
-        var runId = Context.GetModel<RunModel>()!.CurrentRunId ?? throw new InvalidOperationException("Run failed.");
+        using var results = events.Subscribe<RunRequestResultEvent>(e => last = e);
+        using var saves = events.Subscribe<RunSaveCompletedEvent>(e => saved = e);
+        await requests.SendAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: plan.Seed));
+        var runId = Services.GetRequiredService<RunModel>().CurrentRunId ?? throw new InvalidOperationException("Run failed.");
         RunRequestContext Request() => RunRequestContext.Create(runId, RequestId.NewId());
 
         var request = Request();
         var setup = new PrepareCommand(request, plan);
-        await Context.SendCommandAsync(setup);
+        var (item, target) = await requests.SendAsync(setup);
         if (last?.RequestId != request.RequestId || last.Status != RunRequestStatus.Accepted)
             throw new InvalidOperationException($"Setup failed: {last?.ReasonCode} {last?.DiagnosticMessage}");
 
-        var (item, target) = setup.Placement;
         HeroIntent? action = plan.Action switch
         {
             "move" => HeroIntent.MoveTo(target),
@@ -91,16 +95,16 @@ public sealed class SewerLab : Architecture
         if (action is not null)
         {
             var input = Request();
-            await Context.SendCommandAsync(new SubmitHeroIntentCommand(input, action));
+            await requests.SendAsync(new SubmitHeroIntentCommand(input, action));
             if (last?.RequestId != input.RequestId || last.Status != RunRequestStatus.Accepted)
                 throw new InvalidOperationException($"Action failed: {last?.ReasonCode} {last?.DiagnosticMessage}");
             outcome = last;
         }
 
-        await Context.SendCommandAsync(new SaveActiveRunCommand(Request(), "sewer"));
+        await requests.SendAsync(new SaveActiveRunCommand(Request(), "sewer"));
         if (saved?.Success != true) throw new IOException($"Save failed: {saved?.DiagnosticMessage}");
         await File.WriteAllTextAsync(Path.Combine(_store.RootDirectory, "case.json"), plan.ToJson());
-        return new(_store.RootDirectory, item, target, Context.GetModel<DungeonModel>()!.BuildViewSnapshot(),
-            Context.GetModel<RandomModel>()!.CaptureForSave(runId), outcome);
+        return new(_store.RootDirectory, item, target, Services.GetRequiredService<DungeonModel>().BuildViewSnapshot(),
+            Services.GetRequiredService<RandomModel>().CaptureForSave(runId), outcome);
     }
 }

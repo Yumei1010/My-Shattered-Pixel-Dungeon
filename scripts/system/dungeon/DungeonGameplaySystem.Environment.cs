@@ -36,7 +36,7 @@ public sealed partial class DungeonGameplaySystem
         {
             if (ItemCatalog.Get(item.DefinitionId).Category == ItemCategory.Bomb && floor.Items.Remove(item))
             {
-                ExplodeAt(runId, dungeon, floor, dungeon.Hero!, RequireModel<ActorModel>(), cell, rng, feedback, item.DefinitionId);
+                ExplodeAt(runId, dungeon, floor, dungeon.Hero!, actorModel, cell, rng, feedback, item.DefinitionId);
                 if (ConsumableRules.Destructive(item.DefinitionId)) break;
             }
             else if (item.DefinitionId is ItemDefinitionId.MysteryMeat or ItemDefinitionId.FrozenCarpaccio)

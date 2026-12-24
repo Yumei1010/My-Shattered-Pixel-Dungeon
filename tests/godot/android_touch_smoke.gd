@@ -64,6 +64,12 @@ func _run() -> void:
 		_fail("Missing live dungeon snapshot.")
 		return
 	await create_timer(.5).timeout
+	# 4.8 的双向生长会在重设尺寸时移动缩放层，必须覆盖整个视口。
+	for layer in ["Interlevel/Overlay", "DungeonHud"]:
+		var control := dungeon.get_node(layer) as Control
+		if not control.get_global_rect().is_equal_approx(root.get_visible_rect()):
+			_fail("Misaligned scaled layer: " + layer)
+			return
 	if not await _tap(dungeon.get_node("Interlevel"), "Continue"):
 		return
 	await create_timer(.4).timeout

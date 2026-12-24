@@ -71,6 +71,8 @@ public partial class DungeonPage
             layer.SetAnchorsPreset(LayoutPreset.TopLeft);
             layer.Scale = Vector2.One * zoom;
             layer.Size = Size / zoom;
+            // 4.8 调整尺寸会按双向生长保留中心，缩放层需要与视口左上角对齐。
+            layer.Position = Vector2.Zero;
         }
         LayoutMapOverlay();
         LayoutBossBar();

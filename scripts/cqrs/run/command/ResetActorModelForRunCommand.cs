@@ -1,22 +1,25 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.run;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 
-[Log]
-public sealed partial class ResetActorModelForRunCommand(RunId runId) : AbstractAsyncCommand
+public sealed class ResetActorModelForRunCommand(RunId runId) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
-    {
-        var actors = this.GetModel<ActorModel>();
-        if (actors is null)
-            return Task.CompletedTask;
+    public RunId RunId { get; } = runId;
+}
 
-        actors.ResetForNewRun(runId);
-        _log.Debug($"Completed ResetActorModelForRunCommand. RunId={runId}.");
-        return Task.CompletedTask;
+internal sealed class ResetActorModelForRunCommandHandler(
+    ActorModel actors,
+    ILogger<ResetActorModelForRunCommand> logger)
+    : IRequestHandler<ResetActorModelForRunCommand, Unit>
+{
+    public ValueTask<Unit> Handle(ResetActorModelForRunCommand request, CancellationToken cancellationToken)
+    {
+        actors.ResetForNewRun(request.RunId);
+        logger.LogDebug("Completed ResetActorModelForRunCommand. RunId={RunId}.",
+            request.RunId);
+        return ValueTask.FromResult(Unit.Value);
     }
 }

@@ -6,9 +6,6 @@
  * Licensed under GNU General Public License v3.0 or later (GPL-3.0-or-later).
  */
 
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
-using GFramework.Core.SourceGenerators.Abstractions.Rule;
 using GFramework.Godot.Extensions;
 using Godot;
 using MyShatteredPixelDungeon.global;
@@ -27,8 +24,6 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 /// 按原版桌面截图与 TitleScene 逻辑尺寸布局，前景和背景独立缩放。
 /// 并支持通过 RunPersistenceSystem 查询本地存档摘要、继续冒险或诊断损坏存档。
 /// </summary>
-[Log]
-[ContextAware]
 public partial class TitlePage : Control
 {
     private const double UiFadeDuration = 0.5;
@@ -66,15 +61,15 @@ public partial class TitlePage : Control
             if (!IsInstanceValid(this) || !IsInsideTree())
                 return;
 
-            this.RegisterEvent<SaveSlotSummaryReadyEvent>(OnSaveSlotSummaryReady).UnRegisterWhenNodeExitTree(this);
-            this.RegisterEvent<RunLoadCompletedEvent>(OnRunLoadCompleted).UnRegisterWhenNodeExitTree(this);
+            GameEntryPoint.Architecture.Events.Subscribe<SaveSlotSummaryReadyEvent>(OnSaveSlotSummaryReady).DisposeWhenNodeExits(this);
+            GameEntryPoint.Architecture.Events.Subscribe<RunLoadCompletedEvent>(OnRunLoadCompleted).DisposeWhenNodeExits(this);
 
             _initialized = true;
             foreach (var slot in SlotIds)
             {
                 var id = RequestId.NewId();
                 _pendingSlots.Add(id, slot);
-                this.SendCommandDetached(new QuerySaveSlotSummaryCommand(id, slot), _log);
+                this.SendCommandDetached(new QuerySaveSlotSummaryCommand(id, slot));
             }
         }
         catch (Exception exception)
@@ -316,7 +311,7 @@ public partial class TitlePage : Control
         SpdUiAudio.PlayClick(this);
         var modal = SpdChromeWindow.Create(T("scenes.titlescene.about"), SpdIconType.Shpx, width: 580f, maxHeight: 420f);
         modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-            "_My Shattered Pixel Dungeon_\nGodot 4.7.2 .NET + GFramework\n\n" +
+            "_My Shattered Pixel Dungeon_\nGodot 4.8 .NET + GFramework\n\n" +
             Local("_原版版权与许可_", "_原版版權與授權_", "_Original work and license_") + "\n" +
             "- Pixel Dungeon Copyright (C) 2012-2015 Oleg Dolya\n" +
             "- Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham\n" +

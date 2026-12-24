@@ -1,4 +1,4 @@
-using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.global;
 using GFramework.Godot.Extensions;
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.application.events;
@@ -9,7 +9,7 @@ public partial class ProjectPage
 {
     private void RegisterEvents()
     {
-        this.RegisterEvent<ProjectStatusReadyEvent>(OnStatusReady).UnRegisterWhenNodeExitTree(this);
+        GameEntryPoint.Architecture.Events.Subscribe<ProjectStatusReadyEvent>(OnStatusReady).DisposeWhenNodeExits(this);
     }
 
     private void OnStatusReady(ProjectStatusReadyEvent message)

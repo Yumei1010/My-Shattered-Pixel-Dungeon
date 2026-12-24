@@ -1,5 +1,4 @@
 using System.Text;
-using GFramework.Core.Abstractions.Events;
 using Godot;
 using MyShatteredPixelDungeon.global;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
@@ -21,7 +20,7 @@ namespace MyShatteredPixelDungeon.tools.verify.dungeon_view;
 public partial class DungeonViewSessionProbe : Node
 {
     private readonly object _sync = new();
-    private readonly List<IUnRegister> _unregisters = [];
+    private readonly List<IDisposable> _unregisters = [];
     private readonly List<RunSnapshotReadyEvent> _runSnapshots = [];
     private readonly List<RunStateChangedEvent> _runStateChanges = [];
     private readonly List<DungeonSnapshotReadyEvent> _dungeonSnapshots = [];
@@ -49,33 +48,33 @@ public partial class DungeonViewSessionProbe : Node
         if (!GameEntryPoint.InitializationTask.IsCompletedSuccessfully || GameEntryPoint.Architecture is null)
             return false;
 
-        var ctx = GameEntryPoint.Architecture.Context;
-        _unregisters.Add(ctx.RegisterEvent<RunSnapshotReadyEvent>(e =>
+        var ctx = GameEntryPoint.Architecture.Events;
+        _unregisters.Add(ctx.Subscribe<RunSnapshotReadyEvent>(e =>
         {
             if (Volatile.Read(ref _injectingDepth) > 0) return;
             lock (_sync) _runSnapshots.Add(e);
         }));
-        _unregisters.Add(ctx.RegisterEvent<RunStateChangedEvent>(e =>
+        _unregisters.Add(ctx.Subscribe<RunStateChangedEvent>(e =>
         {
             if (Volatile.Read(ref _injectingDepth) > 0) return;
             lock (_sync) _runStateChanges.Add(e);
         }));
-        _unregisters.Add(ctx.RegisterEvent<DungeonSnapshotReadyEvent>(e =>
+        _unregisters.Add(ctx.Subscribe<DungeonSnapshotReadyEvent>(e =>
         {
             if (Volatile.Read(ref _injectingDepth) > 0) return;
             lock (_sync) _dungeonSnapshots.Add(e);
         }));
-        _unregisters.Add(ctx.RegisterEvent<DungeonStateUpdatedEvent>(e =>
+        _unregisters.Add(ctx.Subscribe<DungeonStateUpdatedEvent>(e =>
         {
             if (Volatile.Read(ref _injectingDepth) > 0) return;
             lock (_sync) _dungeonUpdates.Add(e);
         }));
-        _unregisters.Add(ctx.RegisterEvent<RunRequestResultEvent>(e =>
+        _unregisters.Add(ctx.Subscribe<RunRequestResultEvent>(e =>
         {
             if (Volatile.Read(ref _injectingDepth) > 0) return;
             lock (_sync) _requestResults.Add(e);
         }));
-        _unregisters.Add(ctx.RegisterEvent<RunSaveCompletedEvent>(e =>
+        _unregisters.Add(ctx.Subscribe<RunSaveCompletedEvent>(e =>
         {
             if (Volatile.Read(ref _injectingDepth) > 0) return;
             lock (_sync) _saveResults.Add(e);
@@ -88,7 +87,7 @@ public partial class DungeonViewSessionProbe : Node
     public void StopCapture()
     {
         for (var i = 0; i < _unregisters.Count; i++)
-            _unregisters[i].UnRegister();
+            _unregisters[i].Dispose();
         _unregisters.Clear();
         _capturing = false;
     }
@@ -454,18 +453,18 @@ public partial class DungeonViewSessionProbe : Node
 
     private void DispatchEvent<TEvent>(TEvent evt, bool onBackgroundThread) where TEvent : class
     {
-        var ctx = GameEntryPoint.Architecture.Context;
+        var ctx = GameEntryPoint.Architecture.Events;
         Interlocked.Increment(ref _injectingDepth);
         try
         {
             if (!onBackgroundThread)
             {
-                ctx.SendEvent(evt);
+                ctx.Publish(evt);
                 return;
             }
 
             // 在后台线程发布不可变事件，验证生产订阅通过主线程 deferred 路径安全接收。
-            Task.Run(() => ctx.SendEvent(evt)).GetAwaiter().GetResult();
+            Task.Run(() => ctx.Publish(evt)).GetAwaiter().GetResult();
         }
         finally
         {

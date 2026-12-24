@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using GFramework.Core.Model;
 using MyShatteredPixelDungeon.scripts.model.world;
 
 namespace MyShatteredPixelDungeon.scripts.model.run;
@@ -7,7 +6,7 @@ namespace MyShatteredPixelDungeon.scripts.model.run;
 /// <summary>
 /// 单局权威身份、生命周期与状态版本拥有者；动作挂起状态与序号由 SimulationModel 独占。
 /// </summary>
-public sealed class RunModel : AbstractModel
+public sealed class RunModel
 {
     // 为终态转换（Ended / Faulted）严格预留最后一个版本号 long.MaxValue，
     // 进行中状态最高仅可到达 MaxInProgressRevision，恢复进入 Starting 最高仅可到达 MaxRestorableRevision。
@@ -29,10 +28,6 @@ public sealed class RunModel : AbstractModel
     public string? FaultReasonCode { get; private set; }
     public string? FaultStage { get; private set; }
     public string? FaultDiagnosticMessage { get; private set; }
-
-    protected override void OnInit()
-    {
-    }
 
     public bool IsClosedRun(RunId runId) => runId.IsValid && _closedRunIds.Contains(runId);
 

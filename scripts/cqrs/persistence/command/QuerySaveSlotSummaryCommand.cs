@@ -1,22 +1,29 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.system.persistence;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
 
-[Log]
-public sealed partial class QuerySaveSlotSummaryCommand(
+public sealed class QuerySaveSlotSummaryCommand(
     RequestId requestId,
-    string slotId = SaveFormatConstants.DefaultSlotId) : AbstractAsyncCommand
+    string slotId = SaveFormatConstants.DefaultSlotId) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
+    public RequestId RequestId { get; } = requestId;
+    public string SlotId { get; } = slotId;
+}
+
+internal sealed class QuerySaveSlotSummaryCommandHandler(
+    RunPersistenceSystem persistence,
+    ILogger<QuerySaveSlotSummaryCommand> logger)
+    : IRequestHandler<QuerySaveSlotSummaryCommand, Unit>
+{
+    public async ValueTask<Unit> Handle(QuerySaveSlotSummaryCommand request, CancellationToken cancellationToken)
     {
-        var persistence = this.GetSystem<RunPersistenceSystem>()
-                          ?? throw new InvalidOperationException("RunPersistenceSystem is not registered.");
-        _log.Debug($"Dispatching QuerySaveSlotSummaryCommand. RequestId={requestId}; SlotId={slotId}.");
-        return persistence.QuerySaveSlotSummaryAsync(requestId, slotId);
+        logger.LogDebug("Dispatching QuerySaveSlotSummaryCommand. RequestId={RequestId}; SlotId={SlotId}.",
+            request.RequestId, request.SlotId);
+        await persistence.QuerySaveSlotSummaryAsync(request.RequestId, request.SlotId).ConfigureAwait(false);
+        return Unit.Value;
     }
 }

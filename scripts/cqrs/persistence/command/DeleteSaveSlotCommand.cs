@@ -1,22 +1,29 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.system.persistence;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
 
-[Log]
-public sealed partial class DeleteSaveSlotCommand(
+public sealed class DeleteSaveSlotCommand(
     RequestId requestId,
-    string slotId = SaveFormatConstants.DefaultSlotId) : AbstractAsyncCommand
+    string slotId = SaveFormatConstants.DefaultSlotId) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
+    public RequestId RequestId { get; } = requestId;
+    public string SlotId { get; } = slotId;
+}
+
+internal sealed class DeleteSaveSlotCommandHandler(
+    RunPersistenceSystem persistence,
+    ILogger<DeleteSaveSlotCommand> logger)
+    : IRequestHandler<DeleteSaveSlotCommand, Unit>
+{
+    public async ValueTask<Unit> Handle(DeleteSaveSlotCommand request, CancellationToken cancellationToken)
     {
-        var persistence = this.GetSystem<RunPersistenceSystem>()
-                          ?? throw new InvalidOperationException("RunPersistenceSystem is not registered.");
-        _log.Debug($"Dispatching DeleteSaveSlotCommand. RequestId={requestId}; SlotId={slotId}.");
-        return persistence.DeleteSaveSlotAsync(requestId, slotId);
+        logger.LogDebug("Dispatching DeleteSaveSlotCommand. RequestId={RequestId}; SlotId={SlotId}.",
+            request.RequestId, request.SlotId);
+        await persistence.DeleteSaveSlotAsync(request.RequestId, request.SlotId).ConfigureAwait(false);
+        return Unit.Value;
     }
 }

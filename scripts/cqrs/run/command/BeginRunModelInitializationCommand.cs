@@ -1,22 +1,27 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.model.run;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 
-[Log]
-public sealed partial class BeginRunModelInitializationCommand(RunId newRunId) : AbstractAsyncCommand
+public sealed class BeginRunModelInitializationCommand(RunId newRunId) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
-    {
-        var model = this.GetModel<RunModel>()
-            ?? throw new InvalidOperationException("RunModel is not registered.");
+    public RunId NewRunId { get; } = newRunId;
+}
 
+internal sealed class BeginRunModelInitializationCommandHandler(
+    RunModel model,
+    ILogger<BeginRunModelInitializationCommand> logger)
+    : IRequestHandler<BeginRunModelInitializationCommand, Unit>
+{
+    public ValueTask<Unit> Handle(BeginRunModelInitializationCommand request, CancellationToken cancellationToken)
+    {
         var beforeRevision = model.StateRevision;
-        _log.Debug($"Executing BeginRunModelInitializationCommand. RunId={newRunId}; BeforeRevision={beforeRevision}.");
-        model.BeginNewRun(newRunId);
-        _log.Debug($"Completed BeginRunModelInitializationCommand. RunId={newRunId}; AfterRevision={model.StateRevision}; Lifecycle={model.Lifecycle}.");
-        return Task.CompletedTask;
+        logger.LogDebug("Executing BeginRunModelInitializationCommand. RunId={NewRunId}; BeforeRevision={BeforeRevision}.",
+            request.NewRunId, beforeRevision);
+        model.BeginNewRun(request.NewRunId);
+        logger.LogDebug("Completed BeginRunModelInitializationCommand. RunId={NewRunId}; AfterRevision={StateRevision}; Lifecycle={Lifecycle}.",
+            request.NewRunId, model.StateRevision, model.Lifecycle);
+        return ValueTask.FromResult(Unit.Value);
     }
 }

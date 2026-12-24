@@ -1,7 +1,3 @@
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
-using GFramework.Core.SourceGenerators.Abstractions.Rule;
-using GFramework.Godot.Extensions;
 using Godot;
 using MyShatteredPixelDungeon.global;
 using MyShatteredPixelDungeon.scripts.cqrs.application.command;
@@ -10,8 +6,6 @@ using MyShatteredPixelDungeon.scripts.framework.command;
 
 namespace MyShatteredPixelDungeon.scripts.ui.page.project_page;
 
-[Log]
-[ContextAware]
 public partial class ProjectPage : Control
 {
     private Guid _requestId;
@@ -37,6 +31,6 @@ public partial class ProjectPage : Control
     private void RequestStatus()
     {
         _requestId = Guid.NewGuid();
-        this.SendCommandDetached(new RequestProjectStatusCommand(_requestId), _log);
+        this.SendCommandDetached(new RequestProjectStatusCommand(_requestId));
     }
 }

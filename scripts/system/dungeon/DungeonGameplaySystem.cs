@@ -1,6 +1,5 @@
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
-using GFramework.Core.Systems;
+using GFramework.Core.Abstractions.Events;
+using GFramework.Cqrs.Abstractions.Cqrs;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
@@ -34,15 +33,18 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 /// - 整合 SewerFloorGenerator、GridPathfinder、ShadowCaster、SimulationScheduler、CombatRules 与 RandomModel；
 /// - 执行结束后在串行门内发布不可变 DungeonViewSnapshot 供桌面端视图渲染。
 /// </summary>
-[Log]
-public sealed partial class DungeonGameplaySystem : AbstractSystem
+public sealed partial class DungeonGameplaySystem(
+    RunSessionSystem session,
+    ICqrsRuntime cqrs,
+    IEventBus events,
+    RunModel runModel,
+    SimulationModel simModel,
+    ActorModel actorModel,
+    RandomModel randomModel,
+    DungeonModel dungeonModel)
 {
     private readonly GridPathfinder _pathfinder = new();
     private readonly SimulationScheduler _scheduler = new();
-
-    protected override void OnInit()
-    {
-    }
 
     public Task EnterDungeonAsync(RunRequestContext context, string heroClassId, CancellationToken cancellationToken = default, StarterOptions? options = null) =>
         EnterDungeonCoreAsync(context, heroClassId, cancellationToken, null, options);
@@ -51,7 +53,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         CancellationToken cancellationToken, Func<HeroBelongingsState, int>? prepareLoadout, StarterOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var session = RequireSession();
         DungeonViewSnapshot? snapshotToPublish = null;
 
         await session.ExecuteSerializedOperationAsync(
@@ -59,12 +60,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             "EnterDungeon",
             async scope =>
             {
-                var runModel = RequireModel<RunModel>();
-                var simModel = RequireModel<SimulationModel>();
-                var actorModel = RequireModel<ActorModel>();
-                var randomModel = RequireModel<RandomModel>();
-                var dungeonModel = RequireModel<DungeonModel>();
-
                 // 幂等重入：若该局已处于 Active 且地牢已生成，直接返回当前快照。
                 if (runModel.Lifecycle == RunLifecycle.Active && dungeonModel.BoundRunId == context.RunId && dungeonModel.HasActiveDungeon)
                 {
@@ -123,7 +118,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 RebuildActorScheduleForCurrentFloor(context.RunId, simModel, actorModel, dungeonModel);
 
                 scope.EnterStage("activate_run_model");
-                await this.SendCommandAsync(new ActivateRunModelCommand(context.RunId, floor.FloorId)).ConfigureAwait(false);
+                await cqrs.SendAsync(new ActivateRunModelCommand(context.RunId, floor.FloorId)).ConfigureAwait(false);
 
                 snapshotToPublish = dungeonModel.BuildViewSnapshot();
                 return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
@@ -132,20 +127,18 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             onResult: result =>
             {
                 if (snapshotToPublish is not null)
-                    this.SendEvent(new DungeonSnapshotReadyEvent(context.RequestId, context.RunId, result.StateRevision, snapshotToPublish));
+                    events.Publish(new DungeonSnapshotReadyEvent(context.RequestId, context.RunId, result.StateRevision, snapshotToPublish));
             }).ConfigureAwait(false);
     }
 
     public Task RequestDungeonSnapshotAsync(RequestId requestId) =>
-        RequireSession().RequestProjectionAsync(requestId, () =>
+        session.RequestProjectionAsync(requestId, () =>
         {
-            var run = RequireModel<RunModel>();
-            var dungeon = RequireModel<DungeonModel>();
-            var snapshot = run.Lifecycle == RunLifecycle.Active && run.CurrentRunId is { } id
-                           && dungeon.HasActiveDungeon && dungeon.BoundRunId == id
-                ? dungeon.BuildViewSnapshot()
+            var snapshot = runModel.Lifecycle == RunLifecycle.Active && runModel.CurrentRunId is { } id
+                           && dungeonModel.HasActiveDungeon && dungeonModel.BoundRunId == id
+                ? dungeonModel.BuildViewSnapshot()
                 : null;
-            return new DungeonSnapshotReadyEvent(requestId, run.CurrentRunId, run.StateRevision, snapshot);
+            return new DungeonSnapshotReadyEvent(requestId, runModel.CurrentRunId, runModel.StateRevision, snapshot);
         });
 
     public async Task SubmitHeroIntentAsync(RunRequestContext context, HeroIntent intent, CancellationToken cancellationToken = default, int pumpBudget = 256,
@@ -155,7 +148,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(intent);
 
-        var session = RequireSession();
         DungeonViewSnapshot? updatedSnapshot = null;
 
         await session.ExecuteSerializedOperationAsync(
@@ -163,12 +155,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             $"SubmitHeroIntent:{intent.Kind}",
             async scope =>
             {
-                var runModel = RequireModel<RunModel>();
-                var simModel = RequireModel<SimulationModel>();
-                var actorModel = RequireModel<ActorModel>();
-                var randomModel = RequireModel<RandomModel>();
-                var dungeonModel = RequireModel<DungeonModel>();
-
                 if (runModel.Lifecycle != RunLifecycle.Active)
                 {
                     return RunOperationOutcome.Rejected(
@@ -258,14 +244,14 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
                 if (floorChanged)
                 {
                     scope.EnterStage("record_floor_transition");
-                    await this.SendCommandAsync(new SetRunCurrentFloorCommand(context.RunId, dungeonModel.CurrentFloor.FloorId)).ConfigureAwait(false);
+                    await cqrs.SendAsync(new SetRunCurrentFloorCommand(context.RunId, dungeonModel.CurrentFloor.FloorId)).ConfigureAwait(false);
                 }
                 else
                 {
                     RecomputeHeroFov(dungeonModel.CurrentFloor, hero);
 
                     scope.EnterStage("advance_run_revision");
-                    await this.SendCommandAsync(new AdvanceRunRevisionCommand(context.RunId)).ConfigureAwait(false);
+                    await cqrs.SendAsync(new AdvanceRunRevisionCommand(context.RunId)).ConfigureAwait(false);
                 }
 
                 updatedSnapshot = dungeonModel.BuildViewSnapshot(feedback);
@@ -276,7 +262,7 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
             onResult: result =>
             {
                 if (updatedSnapshot is not null)
-                    this.SendEvent(new DungeonStateUpdatedEvent(context.RequestId, context.RunId, result.StateRevision, updatedSnapshot));
+                    events.Publish(new DungeonStateUpdatedEvent(context.RequestId, context.RunId, result.StateRevision, updatedSnapshot));
             }).ConfigureAwait(false);
     }
 
@@ -3335,14 +3321,6 @@ public sealed partial class DungeonGameplaySystem : AbstractSystem
         if (to.X < from.X) mob.FacingLeft = true;
         else if (to.X > from.X) mob.FacingLeft = false;
     }
-
-    private RunSessionSystem RequireSession() =>
-        this.GetSystem<RunSessionSystem>()
-        ?? throw new InvalidOperationException("RunSessionSystem is not registered in the active architecture.");
-
-    private T RequireModel<T>() where T : class, GFramework.Core.Abstractions.Model.IModel =>
-        this.GetModel<T>()
-        ?? throw new InvalidOperationException($"{typeof(T).Name} is not registered in the active architecture.");
 
     /// <summary>
     /// 绑定当前 RunId 的 RandomModel 适配流，确保每次规则随机采样都通过权威 RandomModel 并登记写入版本。

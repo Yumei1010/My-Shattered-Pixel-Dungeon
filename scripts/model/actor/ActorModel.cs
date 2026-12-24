@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using GFramework.Core.Model;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.simulation;
 
@@ -8,7 +7,7 @@ namespace MyShatteredPixelDungeon.scripts.model.actor;
 /// <summary>
 /// 单局 Actor 调度条目的唯一权威拥有者；区分换层 ClearForFloor（保留单局 NextActorId）与新局 ResetForRun。
 /// </summary>
-public sealed class ActorModel : AbstractModel
+public sealed class ActorModel
 {
     private readonly Dictionary<ActorId, ActorScheduleEntry> _entries = [];
 
@@ -16,10 +15,6 @@ public sealed class ActorModel : AbstractModel
     public RunId? BoundRunId { get; private set; }
     public int NextActorIdValue { get; private set; } = 1;
     public int Count => _entries.Count;
-
-    protected override void OnInit()
-    {
-    }
 
     public void ResetForNewRun(RunId runId)
     {

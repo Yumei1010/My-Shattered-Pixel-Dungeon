@@ -1,21 +1,25 @@
-using GFramework.Core.Command;
-using GFramework.Core.Extensions;
-using GFramework.Core.SourceGenerators.Abstractions.Logging;
+using GFramework.Cqrs.Abstractions.Cqrs;
+using Microsoft.Extensions.Logging;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.simulation;
 
 namespace MyShatteredPixelDungeon.scripts.cqrs.run.command;
 
-[Log]
-public sealed partial class ResetSimulationForRunCommand(RunId runId) : AbstractAsyncCommand
+public sealed class ResetSimulationForRunCommand(RunId runId) : IRequest<Unit>
 {
-    protected override Task OnExecuteAsync()
-    {
-        var simulation = this.GetModel<SimulationModel>()
-            ?? throw new InvalidOperationException("SimulationModel is not registered.");
+    public RunId RunId { get; } = runId;
+}
 
-        simulation.ResetForNewRun(runId);
-        _log.Debug($"Completed ResetSimulationForRunCommand. RunId={runId}; NextActionSequence={simulation.NextActionSequence}.");
-        return Task.CompletedTask;
+internal sealed class ResetSimulationForRunCommandHandler(
+    SimulationModel simulation,
+    ILogger<ResetSimulationForRunCommand> logger)
+    : IRequestHandler<ResetSimulationForRunCommand, Unit>
+{
+    public ValueTask<Unit> Handle(ResetSimulationForRunCommand request, CancellationToken cancellationToken)
+    {
+        simulation.ResetForNewRun(request.RunId);
+        logger.LogDebug("Completed ResetSimulationForRunCommand. RunId={RunId}; NextActionSequence={NextActionSequence}.",
+            request.RunId, simulation.NextActionSequence);
+        return ValueTask.FromResult(Unit.Value);
     }
 }
