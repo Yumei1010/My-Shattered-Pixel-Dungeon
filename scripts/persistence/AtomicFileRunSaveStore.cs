@@ -8,7 +8,7 @@ namespace MyShatteredPixelDungeon.scripts.persistence;
 public sealed class AtomicFileRunSaveStore : IRunSaveStore
 {
     private readonly string _fallbackRootDirectory;
-    private readonly bool _allowEnvOverride;
+    private readonly Func<string, string?>? _readEnvironment;
     private readonly Func<string, string, CancellationToken, Task>? _writeTempHook;
 
     public string RootDirectory => ResolveRootDirectory();
@@ -16,31 +16,33 @@ public sealed class AtomicFileRunSaveStore : IRunSaveStore
     public AtomicFileRunSaveStore(
         string rootDirectory,
         Func<string, string, CancellationToken, Task>? writeTempHook = null,
-        bool allowEnvOverride = false)
+        bool allowEnvOverride = false,
+        Func<string, string?>? readEnvironment = null)
     {
         if (string.IsNullOrWhiteSpace(rootDirectory))
             throw new ArgumentException("Save root directory must not be empty.", nameof(rootDirectory));
 
         _fallbackRootDirectory = Path.GetFullPath(rootDirectory);
-        _allowEnvOverride = allowEnvOverride;
+        if (allowEnvOverride) _readEnvironment = readEnvironment ?? Environment.GetEnvironmentVariable;
         _writeTempHook = writeTempHook;
     }
 
-    public static AtomicFileRunSaveStore CreateDefault()
+    public static AtomicFileRunSaveStore CreateDefault(Func<string, string?>? readEnvironment = null)
     {
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var baseDir = string.IsNullOrWhiteSpace(localAppData) ? AppContext.BaseDirectory : localAppData;
         return new AtomicFileRunSaveStore(
             Path.Combine(baseDir, "MyShatteredPixelDungeon", "saves"),
             writeTempHook: null,
-            allowEnvOverride: true);
+            allowEnvOverride: true,
+            readEnvironment: readEnvironment);
     }
 
     private string ResolveRootDirectory()
     {
-        if (_allowEnvOverride)
+        if (_readEnvironment is not null)
         {
-            var envOverride = Environment.GetEnvironmentVariable(SaveFormatConstants.SaveDirectoryEnvVar);
+            var envOverride = _readEnvironment(SaveFormatConstants.SaveDirectoryEnvVar);
             if (!string.IsNullOrWhiteSpace(envOverride))
                 return Path.GetFullPath(envOverride);
         }

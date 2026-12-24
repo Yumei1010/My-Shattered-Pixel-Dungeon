@@ -47,6 +47,25 @@ public sealed class RunPersistenceTests : IDisposable
     }
 
     [Fact]
+    public void SaveDirectoryOverrideIsLateBoundAndOptIn()
+    {
+        string? value = null;
+        string? Read(string key)
+        {
+            Assert.Equal(SaveFormatConstants.SaveDirectoryEnvVar, key);
+            return value;
+        }
+
+        var store = AtomicFileRunSaveStore.CreateDefault(Read);
+        var fallback = store.RootDirectory;
+        value = Path.Combine(_tempDir, "smoke");
+        Assert.Equal(Path.Combine(value, "slot_1.json"), store.GetPrimaryPath("slot_1"));
+        Assert.Equal(_tempDir, new AtomicFileRunSaveStore(_tempDir, readEnvironment: Read).RootDirectory);
+        value = " ";
+        Assert.Equal(fallback, store.RootDirectory);
+    }
+
+    [Fact]
     public async Task P401_R1_AbandonQueuesDeletionBehindFloorAutosave()
     {
         var writing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
