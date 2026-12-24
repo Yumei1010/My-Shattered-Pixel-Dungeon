@@ -2,6 +2,8 @@
 
 ## 当前交接
 
+2026-12-25 · [云端环境隔离复验](submissions/cloud-environment.md) 在 `codex/android-device-test` 从 `5ff1d30` 接续，工具与 CI 提交 `59eddc9`。Codex 实现与自测，新增发布前的干净检出检查、依赖筛选及隔离复验。下一步在个人环境配置中核对目标分支、SDK 和可见范围，发布后另起任务复验。P5-07 保持 Submitted。
+
 2026-12-21 · 换机交接。已将 dev 从 fbd2e7f 快进推送至 e8f0a7f，包含 R9 实现、自测与交付记录。P5-07 仍为 Submitted，R6 至 R9 待独立复验。换机后先核对分支和 [R9 交付记录](submissions/P5-07.md)，再按下条待办接续。固定 Java 源码为 v4.0.3，Steam 实录为 4.0.4。
 
 Git 不含本地采集和验收证据。迁移时将 `artifacts/` 放回项目根目录，检查 [Steam 一区实录](../research/steam-sewers-01.md) 对应的 `artifacts/p5/Steam-Sewers-01/index.html`、[对照图册](../research/p5-sewers-audit.md) 对应的 `artifacts/p5/Audit-01/viewer/index.html` 和 `artifacts/p5/P5-07-R9.zip`。按[开发说明](../development.md)重建 .NET 和 Godot 缓存。

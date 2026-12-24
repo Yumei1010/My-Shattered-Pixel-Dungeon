@@ -4,7 +4,7 @@
 
 Godot **4.8 .NET**、.NET 10 SDK、GFramework 3.8.0；版本由工程文件和 `global.json` 固定。桌面端使用键鼠。手机试装见 [Android ARM64 导出、验证与实机检查](execution/submissions/android-arm64.md)。
 
-Linux x86_64 云端新任务在仓库根目录运行 `bash tools/cloud/dev.sh setup`，然后运行 `bash tools/cloud/dev.sh smoke`。安装 Android 和桌面导出模板、恢复资料、签名及缓存复用见[云端开发环境](execution/submissions/cloud-environment.md)。
+Linux x86_64 普通开发任务在仓库根目录运行 `bash tools/cloud/dev.sh setup`，然后运行 `bash tools/cloud/dev.sh smoke`。发布可复用环境前，先从干净检出运行 `python3 -B tools/cloud/prepare.py`。Android 和桌面导出、隔离复验、资料恢复及签名见[云端开发环境](execution/submissions/cloud-environment.md)。
 
 ```powershell
 dotnet build My-Shattered-Pixel-Dungeon.sln
