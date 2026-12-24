@@ -27,6 +27,12 @@ internal sealed record DesktopPreferences
     internal static void LoadOnce()
     {
         if (_file != null) return;
+        // 手机首启按实际窗口选择整数倍率，已有设置仍优先。
+        if (OS.HasFeature("android"))
+        {
+            var size = DisplayServer.WindowGetSize();
+            MenuWidgets.PreferredZoom = Math.Clamp(Math.Min(size.X / 360, size.Y / 200), 2, 5);
+        }
         var folder = OS.GetEnvironment(SaveFormatConstants.SaveDirectoryEnvVar);
         _file = Path.Combine(string.IsNullOrWhiteSpace(folder) ? OS.GetUserDataDir() : folder, "desktop.json");
         if (!File.Exists(_file)) return;

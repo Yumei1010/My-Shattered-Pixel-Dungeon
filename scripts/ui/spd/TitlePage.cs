@@ -105,6 +105,17 @@ public partial class TitlePage : Control
             SetUiHidden(false);
     }
 
+    public override void _UnhandledKeyInput(InputEvent @event)
+    {
+        // 弹窗和页面先消费返回手势，只有标题根页沿用退出按钮的清理流程。
+        if (OS.HasFeature("android") && _initialized && _loadRequestId == null &&
+            @event is InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false })
+        {
+            GetViewport().SetInputAsHandled();
+            _exit.Request();
+        }
+    }
+
     public override void _ExitTree()
     {
         _playPending = false;
