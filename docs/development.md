@@ -2,7 +2,7 @@
 
 ## 环境与运行
 
-Godot **4.7.2 .NET**、.NET 10 SDK、GFramework 0.7.1；版本由工程文件和 `global.json` 固定。当前目标为桌面键鼠。
+Godot **4.7.2 .NET**、.NET 10 SDK、GFramework 0.7.1；版本由工程文件和 `global.json` 固定。桌面端使用键鼠。手机试装见 [Android ARM64 导出、验证与实机检查](execution/submissions/android-arm64.md)。
 
 ```powershell
 dotnet build My-Shattered-Pixel-Dungeon.sln
