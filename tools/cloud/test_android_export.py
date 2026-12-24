@@ -23,6 +23,14 @@ class SigningTests(unittest.TestCase):
     def sign(self):
         android.sign(self.work, self.work / "in.apk", self.backup, self.password)
 
+    def test_signing_does_not_use_checkout_or_persistent_cache(self):
+        home = self.work / "tools"
+        for candidate in (self.work, home, home / "subdirectory"):
+            with self.subTest(candidate=candidate), patch.object(tempfile, "gettempdir", return_value=str(candidate)):
+                self.assertFalse(android.temporary_parent(home).is_relative_to(self.work))
+        with patch.object(tempfile, "gettempdir", return_value=str(self.work)), self.assertRaises(SystemExit):
+            android.temporary_parent(Path("/tmp").resolve())
+
     def test_only_expected_entry_is_read(self):
         with zipfile.ZipFile(self.backup, "w") as z:
             z.writestr("DungeonTest.p12", b"invalid" * 10000)

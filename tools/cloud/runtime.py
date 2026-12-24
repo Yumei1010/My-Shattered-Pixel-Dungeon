@@ -27,6 +27,7 @@ TEMPLATE_ARCHIVE = (
     f"{RELEASE}/Godot_v4.8-stable_mono_export_templates.tpz",
     "f2c760514f465d963bd50a213e3f13c8eac1dd225cd2ed1985f854e80ff79cfd",
 )
+TEMPLATE_VERSION = "636c19c9962683a1ca1b48ea2ea0e6820b2579720dba01313b16249382fbc916"
 ANDROID = {
     "android_debug.apk": "07bd6bf607d14340b3b2648770f06cb59da0e8c40ee83dc29cd2f06d62db615f",
     "android_release.apk": "9025e2b68476cc44322bfb484f46d1d8138eec0ef39df5da1be2dc94adb34a34",
@@ -52,6 +53,8 @@ def archive(home, url, expected):
     if target.exists():
         verify(target, expected)
     else:
+        if os.environ.get("CLOUD_OFFLINE") == "1":
+            raise SystemExit(f"Missing prepared tool or template: {target.name}")
         target.parent.mkdir(parents=True, exist_ok=True)
         print(f"Downloading {target.name}", flush=True)
         with tempfile.TemporaryDirectory(dir=target.parent) as temp:
@@ -94,7 +97,7 @@ def install_runtime(home):
 def install_templates(home, files):
     folder = home / "data/godot/export_templates/4.8.stable.mono"
     folder.mkdir(parents=True, exist_ok=True)
-    files["version.txt"] = "636c19c9962683a1ca1b48ea2ea0e6820b2579720dba01313b16249382fbc916"
+    files["version.txt"] = TEMPLATE_VERSION
     missing = []
     for name, expected in files.items():
         if (folder / name).exists():

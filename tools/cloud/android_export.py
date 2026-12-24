@@ -50,6 +50,15 @@ def verify(apk):
     subprocess.run([sys.executable, ROOT / "tools/verify/android_apk.py", apk], check=True)
 
 
+def temporary_parent(home):
+    # 即使进程被强制终止，也不要在仓库或可复用工具目录中留下解包的签名。
+    for candidate in (Path(tempfile.gettempdir()), Path("/tmp")):
+        parent = candidate.resolve()
+        if not parent.is_relative_to(home) and not parent.is_relative_to(ROOT):
+            return parent
+    raise SystemExit("Choose a temporary directory outside the checkout and CLOUD_HOME.")
+
+
 def sign(work, apk, backup, password):
     store = work / "key.p12"
     with zipfile.ZipFile(backup) as archive:
@@ -85,7 +94,7 @@ def main():
         p.is_relative_to(ROOT) or p.is_relative_to(home) or not p.is_file() for p in files
     ):
         parser.error("Keep both private signing files outside the repository and CLOUD_HOME.")
-    with tempfile.TemporaryDirectory(dir=os.environ["CLOUD_HOME"], prefix="android-") as directory:
+    with tempfile.TemporaryDirectory(dir=temporary_parent(home), prefix="dungeon-android-") as directory:
         work = Path(directory)
         apk = work / "export.apk"
         export(work, apk)

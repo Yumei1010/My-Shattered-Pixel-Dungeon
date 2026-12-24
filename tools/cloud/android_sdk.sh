@@ -19,6 +19,7 @@ install_component() {
     local target=$1 url=$2 expected=$3 root=$4
     local file="$cache/${url##*/}" archive checksum
     [[ ! -e $target && ! -L $target ]] || return 0
+    [[ ${CLOUD_OFFLINE:-} != 1 ]] || fail "Missing prepared component: $target"
     if [[ $target == "$JAVA_HOME" ]]; then
         [[ $JAVA_HOME == "$home/jdk17" ]] || fail "Missing external JDK: $JAVA_HOME"
     else
