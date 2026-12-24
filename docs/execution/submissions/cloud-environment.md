@@ -17,7 +17,7 @@ bash tools/cloud/dev.sh smoke
 | `bash tools/cloud/dev.sh setup --desktop` | 额外准备 Linux 和 Windows x64 Release 模板与运行库 |
 | `bash tools/cloud/dev.sh setup --android` | 额外准备 Android 模板、ARM64 Mono 运行库、JDK 和 SDK，前提见下文 |
 | `bash tools/cloud/dev.sh run dotnet --info` | 在同一工具链中运行命令，子进程继承环境变量 |
-| `bash tools/cloud/dev.sh test Release` | 在发布配置下跑托管测试 |
+| `bash tools/cloud/dev.sh test Release` | 直接从托管测试工程构建并测试 Release 游戏程序集 |
 | `bash tools/cloud/dev.sh smoke` | 编译、导入并运行七套无窗口场景，日志在 `artifacts/cloud/` |
 | `python3 -B -m unittest discover -s tools/cloud -p 'test_*.py'` | 验证签名检查和资料恢复的失败路径 |
 
@@ -51,4 +51,6 @@ bash tools/cloud/dev.sh android "$BACKUP_ZIP" "$PASSWORD_FILE"
 
 ## 自测与复验
 
-在独立的 Linux 工程副本中使用已缓存的官方归档和既有 Android SDK，从空 NuGet 目录还原。工具安装、重复运行、随机内核编译、七项 Python 测试和七组场景检查均返回 0。用恢复的密钥导出 ARM64 测试包，旧包与新包的唯一签名证书一致，v2/v3、运行时与 33 个数据文件验证均通过。迁移工具使用合成样本，实际历史归档与手机真机覆盖安装待复验。
+在独立的 Linux 工程副本中使用已缓存的官方归档和既有 Android SDK，从空 NuGet 目录还原。工具安装、重复运行、随机内核编译、七项 Python 测试和七组场景检查均返回 0。分别验证未提供密钥时清理一次性安装包，以及用恢复的密钥导出 ARM64 测试包的流程。旧包与新包的唯一签名证书一致，v2/v3、运行时与 33 个数据文件验证均通过。迁移工具使用合成样本，实际历史归档与手机真机覆盖安装待复验。
+
+Release 检查请使用上表命令。当前解决方案的 Release 配置将主工程映射到 Debug，直接对解决方案运行 Release 测试会在 `SewerLabTests.B_DisabledProductionRun` 发现调试类型。云端入口改为使用托管测试工程的项目引用，构建日志中主工程应来自 `bin/Release/`。Godot 导出仍使用 ExportRelease。

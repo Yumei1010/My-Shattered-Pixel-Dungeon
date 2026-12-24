@@ -2,13 +2,13 @@
 
 ## 当前交接
 
-2026-12-24 · [云端环境与签名恢复](submissions/cloud-environment.md) 已在 `codex/android-device-test` 的 `88d2287` 实现并由 Codex 自测。新任务从该分支或包含它的提交启动，按开发说明重建工具。实际迁移资料待提供，签名材料独立保管，P5-07 保持 Submitted。
-
 2026-12-21 · 换机交接。已将 dev 从 fbd2e7f 快进推送至 e8f0a7f，包含 R9 实现、自测与交付记录。P5-07 仍为 Submitted，R6 至 R9 待独立复验。换机后先核对分支和 [R9 交付记录](submissions/P5-07.md)，再按下条待办接续。固定 Java 源码为 v4.0.3，Steam 实录为 4.0.4。
 
 Git 不含本地采集和验收证据。迁移时将 `artifacts/` 放回项目根目录，检查 [Steam 一区实录](../research/steam-sewers-01.md) 对应的 `artifacts/p5/Steam-Sewers-01/index.html`、[对照图册](../research/p5-sewers-audit.md) 对应的 `artifacts/p5/Audit-01/viewer/index.html` 和 `artifacts/p5/P5-07-R9.zip`。按[开发说明](../development.md)重建 .NET 和 Godot 缓存。
 
 2026-12-24 · [Godot 4.8 与 Android ARM64 试装](submissions/android-arm64.md) 独立分支 `codex/android-device-test`，从 `dev@ca2a665` 接续。Codex 实现与自测。`301b727` 修复 Linux 存档隔离，`fb7ef93` 加入手机试装，`33a5396` 统一桌面与 Android 的 .NET 10、升级 GFramework 3.8.0 并修复缩放层偏移。Linux 导出启动、模拟触摸和 APK 校验通过。下一步用同签名 test.2 覆盖安装 test.1，复验冷启动与存档。P5-07 保持 Submitted。
+
+2026-12-24 · [云端环境与签名恢复](submissions/cloud-environment.md) 已在 `codex/android-device-test` 的 `88d2287` 实现并由 Codex 自测。新任务从该分支或包含它的提交启动，按开发说明重建工具。实际迁移资料待提供，签名材料独立保管，P5-07 保持 Submitted。
 
 2026-12-21 · dev@623d5b9 · [P5-07 R9](submissions/P5-07.md) Submitted。从 46942b7 接续，Codex 实现与自测，两工作树分工血条与图标，另有只读打断核查，主线集成菜单、受击停步和巨蟹追击。Release 2,927 项、24 组实窗、23 组移动与请求审计、364 步通关均通过。证据 artifacts/p5/P5-07-R9.zip。无遗留产品修改，未推送。下一步补怪物持续伤害、格挡及抗性投影，并复核多怪追击、实际失焦和 Steam 同条件表现。R6 至 R9 仍待独立复验，P5-08 至 10 未领取。
 

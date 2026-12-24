@@ -97,7 +97,8 @@ case "$command_name" in
         ;;
     test)
         [[ $# -le 1 && ${1:-Debug} =~ ^(Debug|Release)$ ]] || fail "Choose Debug or Release."
-        dotnet test "$project.sln" -m:1 -c "${1:-Debug}" --verbosity minimal
+        # 直接通过 ProjectReference 传播配置，避免 .sln 的 Release -> Debug 游戏程序集映射。
+        dotnet test "tests/managed/$project.Tests.csproj" -m:1 -c "${1:-Debug}" --verbosity minimal
         ;;
     smoke)
         (( $# == 0 )) || fail "Unexpected argument."
