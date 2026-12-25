@@ -1,5 +1,20 @@
 # 开发说明
 
+## 开发分支
+
+统一在 `codex/integration` 开发。新会话先看[当前交接](execution/README.md#当前交接)，核对工作区和远端分支。已有完整检出且工作区干净时，可按以下步骤同步。
+
+```bash
+git fetch origin refs/heads/codex/integration:refs/remotes/origin/codex/integration
+git switch codex/integration
+git merge --ff-only origin/codex/integration
+git status --short --branch
+```
+
+本地尚无该分支且自动跟踪未生效时，第二步改用 `git switch -c codex/integration origin/codex/integration`。若分支已分叉，先核对两侧提交并保留本地修改。旧记录中的分支名用于追溯历史，复跑时按提交号定位。
+
+当前 CI 自动检查推送到 `main`、`dev` 的提交及以这两个分支为目标的 PR。直接推送 `codex/integration` 时，按改动运行相关测试，在交接中记录实际结果。
+
 ## 环境与运行
 
 Godot **4.8 .NET**、.NET 10 SDK、GFramework 3.8.0；版本由工程文件和 `global.json` 固定。桌面端使用键鼠。手机试装见 [Android ARM64 导出、验证与实机检查](execution/submissions/android-arm64.md)。
