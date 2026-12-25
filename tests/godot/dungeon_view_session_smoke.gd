@@ -3,7 +3,9 @@ extends SceneTree
 const TITLE_SCENE_PATH := "res://scenes/ui/spd/title_page.tscn"
 const DUNGEON_SCENE_PATH := "res://scenes/ui/spd/dungeon_page.tscn"
 const PROBE_SCRIPT_PATH := "res://tools/verify/dungeon_view/DungeonViewSessionProbe.cs"
+const START_MENU_PATH := "res://scenes/ui/menu/start_menu/start_menu.tscn"
 
+var _scene_ids := {}
 var _probe: Node = null
 var _smoke_save_dir: String = ""
 
@@ -27,6 +29,14 @@ func _run() -> void:
 
 	if not await _wait_for_probe_capture():
 		return
+
+	# 首次切入前只记录 ID，不能由测试持有 PackedScene 来掩盖退场后的重新加载。
+	for path in [TITLE_SCENE_PATH, START_MENU_PATH, DUNGEON_SCENE_PATH]:
+		if not ResourceLoader.has_cached(path):
+			_fail("Missing scene before first transition: " + path)
+			return
+		_scene_ids[path] = load(path).get_instance_id()
+	print("Navigation scenes before first transition: ", _scene_ids)
 
 	# Phase 0: 走真实桌面流程创建 Run 1，捕获真实不可变事件与带 feedback 的更新快照。
 	var live_page := await _start_real_run("20260401")
@@ -103,6 +113,10 @@ func _run() -> void:
 	if not await _verify_fv04_lifecycle_and_new_run(live_page, run1_id, idx_latest, rev_latest):
 		return
 
+	for path in _scene_ids:
+		if not ResourceLoader.has_cached(path) or load(path).get_instance_id() != _scene_ids[path]:
+			_fail("Scene changed after second run: " + path)
+			return
 	print("INJECTION TRACE (%d events):\n%s" % [int(_probe.call("GetInjectionLogCount")), str(_probe.call("GetInjectionLogJoined"))])
 	_cleanup_probe()
 	await _wait_frames(2)
@@ -734,6 +748,10 @@ func _instantiate_dungeon_page() -> Node:
 	var packed := load(DUNGEON_SCENE_PATH) as PackedScene
 	if packed == null:
 		_fail("Failed to load DungeonPage PackedScene.")
+		return null
+	print("Dungeon scene on direct load: ", packed.get_instance_id())
+	if packed.get_instance_id() != _scene_ids[DUNGEON_SCENE_PATH]:
+		_fail("Dungeon scene changed during page reentry.")
 		return null
 	return packed.instantiate()
 
