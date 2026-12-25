@@ -23,7 +23,7 @@ def audit(raw, mode, case):
         raise ValueError(f"{case}: unexpected window transitions: {cycles}")
 
 
-def run(engine, mode, case, directory):
+def prepare(engine, mode, case, directory):
     output = directory / case
     output.mkdir()
     sample = "multi" if case == "combo" else "walk"
@@ -38,6 +38,11 @@ def run(engine, mode, case, directory):
     if mode == "simulated":
         command.append("--headless")
     command += ["--script", "res://tests/godot/p507_focus_smoke.gd", "--", mode, case]
+    return command, output
+
+
+def run(engine, mode, case, directory):
+    command, output = prepare(engine, mode, case, directory)
     log = output / "godot.log"
     print(f"{mode} {case}: {log}", flush=True)
     # Set before launching the CLR so managed storage and Godot preferences see the same folder.
