@@ -84,9 +84,10 @@ def install_runtime(home):
 
     editor = home / "godot" / ENGINE
     if not (editor / EXECUTABLE).is_file():
+        package_path = archive(home, *EDITOR_ARCHIVE)
         editor.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=editor.parent) as temp:
-            with zipfile.ZipFile(archive(home, *EDITOR_ARCHIVE)) as package:
+            with zipfile.ZipFile(package_path) as package:
                 package.extractall(temp)
             staged = Path(temp) / ENGINE
             (staged / EXECUTABLE).chmod(0o755)
@@ -98,7 +99,6 @@ def install_runtime(home):
 
 def install_templates(home, files):
     folder = home / "data/godot/export_templates/4.8.stable.mono"
-    folder.mkdir(parents=True, exist_ok=True)
     files["version.txt"] = TEMPLATE_VERSION
     missing = []
     for name, expected in files.items():
@@ -109,7 +109,9 @@ def install_templates(home, files):
     if not missing:
         return
     # 模板全集较大，只解压当前导出目标所用的文件，保留其他平台已有模板。
-    with zipfile.ZipFile(archive(home, *TEMPLATE_ARCHIVE)) as package, tempfile.TemporaryDirectory(dir=folder) as temp:
+    package_path = archive(home, *TEMPLATE_ARCHIVE)
+    folder.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(package_path) as package, tempfile.TemporaryDirectory(dir=folder) as temp:
         for name in missing:
             staged = Path(temp) / name
             with package.open(f"templates/{name}") as source, staged.open("wb") as target:

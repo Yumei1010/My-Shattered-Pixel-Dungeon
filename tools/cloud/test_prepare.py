@@ -64,6 +64,60 @@ class PreparationTests(unittest.TestCase):
                 runtime.archive(self.cache, *runtime.SDK_ARCHIVE)
             run.assert_not_called()
 
+    def test_incomplete_offline_tools_do_not_create_editor_or_template_directories(self):
+        sdk = self.cache / "dotnet"
+        (sdk / "sdk" / runtime.SDK).mkdir(parents=True)
+        (sdk / "sdk" / runtime.SDK / "dotnet.dll").touch()
+        (sdk / "dotnet").touch(mode=0o700)
+        with patch.dict(os.environ, CLOUD_OFFLINE="1"):
+            with self.assertRaisesRegex(SystemExit, "Missing prepared"):
+                runtime.install_runtime(self.cache)
+            with self.assertRaisesRegex(SystemExit, "Missing prepared"):
+                runtime.install_templates(self.cache, dict(runtime.DESKTOP))
+        self.assertEqual(list(self.cache.iterdir()), [sdk])
+
+    def test_check_uses_writable_scratch_and_preserves_read_only_cache(self):
+        scratch = self.base / "scratch"
+        scratch.mkdir()
+        source = self.cache / "nuget"
+        source.mkdir()
+        (source / "fixture").write_text("cached")
+        self.base.chmod(0o500)
+        self.addCleanup(self.base.chmod, 0o700)
+        self.cache.chmod(0o500)
+        self.addCleanup(self.cache.chmod, 0o700)
+
+        def stage(work, options, cache):
+            self.assertEqual(work.parent.parent, scratch)
+            self.assertEqual(cache, self.cache)
+            prepare.transfer(cache, work / "tools", link=True)
+            self.assertTrue((work / "tools/nuget/fixture").samefile(source / "fixture"))
+            if "--android" in options:
+                raise SystemExit("failed in check")
+
+        with patch.dict(os.environ, CLOUD_HOME=str(self.cache), TMPDIR=str(scratch)), \
+                patch.object(subprocess, "check_output", return_value=b""), patch.object(prepare, "run_stage", stage):
+            for args in (["--check"], []):
+                with self.subTest(args=args), patch("sys.argv", ["prepare.py", *args]):
+                    prepare.main()
+                    self.assertEqual(list(scratch.iterdir()), [])
+            with patch("sys.argv", ["prepare.py", "--check", "--android"]):
+                with self.assertRaisesRegex(SystemExit, "failed in check"):
+                    prepare.main()
+        self.assertEqual(list(scratch.iterdir()), [])
+        self.assertEqual(list(self.cache.iterdir()), [source])
+        self.assertEqual((source / "fixture").read_text(), "cached")
+
+    def test_scratch_avoids_checkout_cache_and_unusable_tmpdir(self):
+        alias = self.base / "alias"
+        alias.symlink_to(self.cache, target_is_directory=True)
+        for tmp in (prepare.ROOT, self.cache, alias, self.base / "missing"):
+            with self.subTest(tmp=tmp), patch.dict(os.environ, TMPDIR=str(tmp)):
+                with prepare.verification_directory(self.cache) as folder:
+                    self.assertFalse(Path(folder).is_relative_to(self.cache))
+                    self.assertFalse(Path(folder).is_relative_to(prepare.ROOT))
+                self.assertFalse(Path(folder).exists())
+
     def test_second_checkout_has_no_remote_sources_or_inherited_sdk(self):
         for folder in ("android-sdk", "jdk17", "nuget"):
             (self.cache / folder).mkdir()
@@ -93,6 +147,7 @@ class PreparationTests(unittest.TestCase):
 
     def test_failed_verification_does_not_install_candidate(self):
         def stage(work, options, cache=None):
+            self.assertEqual(work.parent.parent, self.cache.parent)
             if cache is None:
                 (work / "tools/dotnet").mkdir(parents=True)
             else:

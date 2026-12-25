@@ -48,6 +48,21 @@ def transfer(source, dest, *, link):
                 src.rename(dst)
 
 
+def verification_directory(home):
+    # 复验只读已有缓存。先排除仓库和缓存，避免 tempfile 在其中试写探测文件。
+    for location in (os.environ.get("TMPDIR"), "/tmp", "/var/tmp", ROOT.parent):
+        if not location:
+            continue
+        parent = Path(location).resolve()
+        if parent.is_relative_to(ROOT) or parent.is_relative_to(home):
+            continue
+        try:
+            return tempfile.TemporaryDirectory(dir=parent, prefix=".dungeon-prepare-")
+        except OSError:
+            continue
+    raise SystemExit("Set TMPDIR to a writable directory outside the checkout and CLOUD_HOME.")
+
+
 def run_stage(work, options, cache=None):
     repo, tools = work / "repo", work / "tools"
     repo.mkdir(parents=True)
@@ -102,12 +117,17 @@ def main():
         parser.error("Use a clean checkout without local files, ignored artifacts or pending changes.")
     if args.check and not home.is_dir():
         parser.error("No prepared cache. Run without --check first.")
-    home.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=home.parent, prefix=".dungeon-prepare-") as temp:
+    install = not args.check and (not home.exists() or not any(home.iterdir()))
+    if install:
+        # 首次安装保持同盘，复验成功后才能原子移入缓存。
+        home.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        directory = tempfile.TemporaryDirectory(dir=home.parent, prefix=".dungeon-prepare-")
+    else:
+        directory = verification_directory(home)
+    with directory as temp:
         work = Path(temp)
-        fresh = not home.exists() or not any(home.iterdir())
         candidate = home
-        if fresh and not args.check:
+        if install:
             run_stage(work / "install", options)
             candidate = work / "candidate"
             transfer(work / "install/tools", candidate, link=False)
