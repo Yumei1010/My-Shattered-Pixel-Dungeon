@@ -15,7 +15,6 @@ public partial class DungeonPage
     private Control _examinePrompt = null!;
     private Button _searchButton = null!;
     private Button _pauseButton = null!;
-    private bool _cancelPauseClick;
     private Button? _heldButton;
     private Action? _heldAction, _suppressRelease;
     private double _holdTime;
@@ -108,7 +107,12 @@ public partial class DungeonPage
     // 失焦和重排只废弃尚未完成的手势。已确认的查看模式仍消费下一次选格。
     private void CancelGestures()
     {
-        if (_pauseButton is { ButtonPressed: true }) _cancelPauseClick = true;
+        // 失焦后 Viewport 可能丢弃松键。同步清掉原生按钮按压态，避免吞掉回焦后的首次点击。
+        if (_pauseButton is { ButtonPressed: true, Disabled: false })
+        {
+            _pauseButton.Disabled = true;
+            _pauseButton.Disabled = false;
+        }
         StopDirections();
         ClearResume();
         CancelPress();

@@ -53,8 +53,10 @@ func _run() -> void:
 
 
 func _on_edge(focused: bool) -> void:
-	_edges.append(focused)
 	print("P507 window focus=", focused, " ticks=", Time.get_ticks_msec())
+	# X11 还原窗口时可能再次通知失焦。保留原始日志，按状态变化核对完整顺序。
+	if _edges.is_empty() or _edges.back() != focused:
+		_edges.append(focused)
 
 
 func _cycle(page: Node, index := 1) -> bool:
@@ -74,20 +76,22 @@ func _cycle(page: Node, index := 1) -> bool:
 		root.title = "P507 #%d: switch away, release keys, then return" % index
 	else:
 		root.mode = Window.MODE_MINIMIZED
-	while Time.get_ticks_msec() < deadline and (_edges.is_empty() or root.has_focus()):
+	while Time.get_ticks_msec() < deadline and (_edges.is_empty() or root.has_focus() or (not manual and root.mode != Window.MODE_MINIMIZED)):
 		await process_frame
-	if _edges != [false] or root.has_focus():
+	if _edges != [false] or root.has_focus() or (not manual and root.mode != Window.MODE_MINIMIZED):
 		_fail("Did not observe a distinct window focus loss: " + str(_edges))
 		return false
 	if not manual:
 		await _wait_frames(2)
 		root.mode = Window.MODE_WINDOWED
-		root.grab_focus()
+		# 等窗口管理器完成恢复，避免在窗口尚未映射时重抢焦点。
+		await _wait_frames(2)
+		if not root.has_focus(): root.grab_focus()
 	deadline = Time.get_ticks_msec() + (20000 if manual else 5000)
 	while Time.get_ticks_msec() < deadline and (_edges.size() < 2 or not root.has_focus()):
 		await process_frame
 	await _wait_frames(2)
-	if _edges != [false, true] or not root.has_focus():
+	if _edges != [false, true] or not root.has_focus() or root.mode != Window.MODE_WINDOWED:
 		_fail("Expected one ordered focus cycle: " + str(_edges))
 		return false
 	if manual: root.title = "P507: checking..."
@@ -183,6 +187,9 @@ func _combo(page: Node) -> bool:
 		return false
 	if not await _shot("pressed"): return false
 	if not await _cycle(page): return false
+	if button.button_pressed:
+		_fail("Pause button remained pressed after focus loss")
+		return false
 	_button(point, false)
 	Engine.time_scale = 1.0
 	if not await _check_state(page, 1, 706): return false
