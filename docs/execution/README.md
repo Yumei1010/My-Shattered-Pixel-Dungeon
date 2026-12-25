@@ -2,6 +2,8 @@
 
 ## 当前交接
 
+2026-12-25 · [P5-07 双指缩放与脚下灰条](submissions/android-arm64.md#p5-07-双指缩放与脚下灰条)。从 `780163f` 接续，独立分支 `codex/p507-pinch-zoom`，Codex 实现与自测。绘制 `8df4a74`，手势及触屏测试 `5aeea50`。7 项冒烟、3,452 项 Debug 测试和 overlap 实窗对照通过。Android test.5 已用原证书交付，未加载诊断条。无待交接的产品修改。待 Pixel 7a 复测覆盖安装、脚下地面、缩放与松手选格，待未参与者复核。P5-07 维持 Submitted，P5-08 维持 Planned。
+
 2026-12-25 · [P5-07 Android 真机复查](submissions/android-arm64.md#p5-07-手机复查包-test4)。Codex 从 `de41492` 接续，独立分支 `codex/p507-phone-check`。验收工具至 `de260a3`，补进程超时证据及仅在试装副本启用的标题页启动时间、PSS 采样。工具自测 10 + 39 项通过，产品仍为 R11。待在 Pixel 7a 上核对旧档覆盖、前后台触摸、反复读档与冷启动。请保留首次异常与同一进程的初始、返回标题截图。Windows、Steam 同条件输入和 R6–R11 独立复核仍待进行。P5-07 保持 Submitted，P5-08 保持 Planned。
 
 2026-12-25 · [P5-07 R11](submissions/P5-07.md#r11-读档与场景资源生命周期) 从 `24a44f2` 接续，独立分支 `codex/p507-scene-lifetime`，产品至 `7fcbe2f`，冒烟检查至 `539cdfc`。Codex 接续修复与自测。基线读档异常 2/13，最终实现标准读档 30/30、详细日志 3/3 通过。Release 2,948 项和七项冒烟通过。63 项专项首轮 61/63，斜向输入与跨应用失焦独立补测通过。无待交接的产品修改。P5-07 维持 Submitted，P5-08 维持 Planned。下一步由未参与实现者复核 R6–R11，重点为两项首错、Windows 与 Steam 同条件输入、Android 真机启动和常驻内存。
