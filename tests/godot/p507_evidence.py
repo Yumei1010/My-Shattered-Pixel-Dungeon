@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[2] / "artifacts/p5/P5-07"
+IDENTITY = re.compile(r"RunId=([^;]+); RequestId=([^;]+);")
 STEP, WALK, USE = "StepOrAttack", "WalkToCell", "UseArtifact"
 EXPECTED = {
     "roll": [STEP] * 4, "diagonal": [STEP] * 5, "arrows": [STEP] * 5, "chord": [STEP], "repeat": [STEP] * 3, "off": [STEP], "held": [STEP] * 5,
@@ -19,19 +20,23 @@ EXPECTED = {
 
 def check_log(case, expected, folder):
     raw = (folder / f"p507_movement--{case}.log").read_text(encoding="utf-8-sig")
-    if f"P507 PASS {case}" not in raw or "ERROR:" in raw:
-        raise ValueError(f"{case}: missing success or engine error")
-    commands = [line for line in raw.splitlines() if "Completed SubmitHeroIntent:" in line]
-    if len(commands) != len(expected):
-        raise ValueError(f"{case}: expected {expected}, got {commands}")
+    lines = raw.splitlines()
+    markers = [line for line in lines if line.startswith("P507 PASS ")]
+    if markers != [f"P507 PASS {case}"] or "ERROR:" in raw or "Unhandled exception" in raw:
+        raise ValueError(f"{case}: missing unique success marker or engine error")
+    starts = [(i, line) for i, line in enumerate(lines) if "Dispatching SubmitHeroIntentCommand." in line]
+    commands = [(i, line) for i, line in enumerate(lines) if "Completed SubmitHeroIntent:" in line]
+    if len(starts) != len(expected) or len(commands) != len(expected):
+        raise ValueError(f"{case}: expected {expected}, got dispatches {starts} and completions {commands}")
     seen = set()
-    for index, (command, name) in enumerate(zip(commands, expected)):
+    for index, ((start_at, start), (end_at, command), name) in enumerate(zip(starts, commands, expected)):
         status = "Rejected; ReasonCode=invalid_target" if case == "blocked" and index == 1 else "Accepted; ReasonCode=none"
-        request = re.search(r"RequestId=([^;]+);", command)
-        if (not request or request[1] in seen or f"Completed SubmitHeroIntent:{name}." not in command
-                or f"Status={status};" not in command):
-            raise ValueError(f"{case} #{index + 1}: {command}")
-        seen.add(request[1])
+        dispatch, completion = IDENTITY.search(start), IDENTITY.search(command)
+        if (start_at >= end_at or not dispatch or not completion or dispatch.groups() != completion.groups()
+                or dispatch[2] in seen or f"Intent={name}." not in start
+                or f"Completed SubmitHeroIntent:{name}." not in command or f"Status={status};" not in command):
+            raise ValueError(f"{case} #{index + 1}: {start} -> {command}")
+        seen.add(dispatch[2])
     print(case, len(commands), *expected)
 
 

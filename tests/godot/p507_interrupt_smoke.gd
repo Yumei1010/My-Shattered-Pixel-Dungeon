@@ -3,6 +3,9 @@ extends "res://tests/godot/p507_combat_smoke.gd"
 
 func _run() -> void:
 	var mode := OS.get_cmdline_user_args()[0].trim_prefix("--")
+	if mode in ["magic", "overlap"] and DisplayServer.get_name() == "headless":
+		_fail("A graphical window is required for " + mode)
+		return
 	var sample := "multi"
 	if mode in ["walk", "hold"]: sample = "walk"
 	if mode in ["overlap", "magic"]: sample = mode
@@ -35,25 +38,47 @@ func _run() -> void:
 			_fail("Missing magic hit")
 			return
 		if not await _shot("magic"): return
-		if DisplayServer.get_name() != "headless":
-			var impact := Vector2i(canvas.CellCenter(709))
-			var image := root.get_texture().get_image()
-			var blue := 0
-			var white := 0
-			for y in range(-48, 0):
-				for x in range(-16, 16):
-					var pixel := image.get_pixelv(impact + Vector2i(x, y)).to_html(false)
-					if pixel == "3499ff": blue += 1
-					if y > -28 and pixel == "ffffff": white += 1
-			print("P507 magic impact ", impact, " blue=", blue, " white=", white)
-			if blue < 20 or white < 120:
-				_fail("Spell icon or flashing victim missing from the impact cell")
-				return
-			await create_timer(.10).timeout
-			if not await _shot("chase"): return
+		var impact := Vector2i(canvas.CellCenter(709))
+		var image := root.get_texture().get_image()
+		var blue := 0
+		var white := 0
+		for y in range(-48, 0):
+			for x in range(-16, 16):
+				var pixel := image.get_pixelv(impact + Vector2i(x, y)).to_html(false)
+				if pixel == "3499ff": blue += 1
+				if y > -28 and pixel == "ffffff": white += 1
+		print("P507 magic impact ", impact, " blue=", blue, " white=", white)
+		if blue < 20 or white < 120:
+			_fail("Spell icon or flashing victim missing from the impact cell")
+			return
+		# 画布按当前精灵位置命中，返回快照中的终点。用中间格左右两点排除仅擦边的帧。
+		var crossed := false
+		for frame in 180:
+			await process_frame
+			var mid: Vector2 = canvas.CellCenter(708)
+			if canvas.CellAtPoint(mid - Vector2(9, 0)) == 707 and canvas.CellAtPoint(mid + Vector2(9, 0)) == 707:
+				crossed = true
+				break
+			if not page.get("IsPresenting"): break
+		if not crossed:
+			_fail("Crab did not cross 708 on its way to 707")
+			return
+		if not await _shot("chase"): return
 		Engine.time_scale = 1.0
 		if not await _check_state(page, 1, 706): return
 		if not await _shot("arrived"): return
+		# 终点空格也会命中 707，另读受伤巨蟹的红绿血条。2× 下普通条与目标条共用这两行。
+		var arrived := Vector2i(canvas.CellCenter(707))
+		image = root.get_texture().get_image()
+		for y in [-32, -31]:
+			var colors := []
+			for x in range(-16, 16):
+				var color := image.get_pixelv(arrived + Vector2i(x, y)).to_html(false)
+				if color in ["00ee00", "aa0000"]: colors.append(color)
+			if colors.size() < 20 or colors.front() != "00ee00" or colors.back() != "aa0000":
+				_fail("Missing damaged crab health bar at 707")
+				return
+		print("P507 magic chase 709 -> 708 -> 707")
 	elif sample == "walk":
 		if mode == "hold":
 			_key_event(KEY_D, true)
@@ -133,18 +158,20 @@ func _run() -> void:
 				for frame in 300:
 					await process_frame
 					if canvas.get("ActivePopupCount") == 3: break
+				if canvas.get("ActivePopupCount") != 3:
+					_fail("Missing three simultaneous popups above the rat")
+					return
 				if not await _shot("stack"): return
-				if DisplayServer.get_name() != "headless":
-					var center := Vector2i(canvas.CellCenter(667))
-					var frame := root.get_texture().get_image()
-					for y in [-30, -29]:
-						for x in range(-11, 11):
-							var expected_color := "00ee00" if x < 0 else "aa0000"
-							var actual := frame.get_pixelv(center + Vector2i(x, y)).to_html(false)
-							if actual != expected_color:
-								_fail("Rat health bar obscured at %s, got %s" % [center + Vector2i(x, y), actual])
-								return
-					print("P507 rat bar 44 pixels intact ", center)
+				var center := Vector2i(canvas.CellCenter(667))
+				var stack_image := root.get_texture().get_image()
+				for y in [-30, -29]:
+					for x in range(-11, 11):
+						var expected_color := "00ee00" if x < 0 else "aa0000"
+						var actual := stack_image.get_pixelv(center + Vector2i(x, y)).to_html(false)
+						if actual != expected_color:
+							_fail("Rat health bar obscured at %s, got %s" % [center + Vector2i(x, y), actual])
+							return
+				print("P507 rat bar 44 pixels intact ", center)
 			_:
 				_fail("Unknown interrupt mode")
 				return
