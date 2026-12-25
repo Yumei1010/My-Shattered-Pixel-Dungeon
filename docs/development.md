@@ -322,7 +322,7 @@ foreach ($case in 'magic','overlap','walk','hold','focus','drag','menu','skip','
 }
 ```
 
-连击用例在首击时用鼠标按下与释放，focus 由引擎通知模拟失焦和恢复。菜单期间检查演出结束，save 再从标题续玩，核对第 1 回合、生命 2/20 和零历史反馈。walk 与 hold 的第一步都必须停在 707。另跑上方 23 组移动及请求审计，检查其他继续行走与快捷键分支。
+连击用例在首击时用鼠标按下与释放，focus 由引擎通知模拟失焦和恢复。菜单期间检查演出结束，save 再从标题续玩，核对第 1 回合、生命 2/20 和零历史反馈。walk 与 hold 的第一步都必须停在 707。magic 核对 709 命中、708 中间帧和 707 血条。overlap 等待三个飘字后核对 44 个血条像素。二者以无头模式启动时应退出 1。另跑上方 23 组移动及请求审计，按发起和完成顺序核对 RunId、RequestId、动作、状态与唯一通过标记。
 
 ### P5-07 桌面失焦与恢复
 
@@ -337,16 +337,49 @@ python tests/godot/p507_focus.py --godot "$godot" --mode manual --case hold
 - `simulated` 在无窗口环境向页面及子节点发送应用焦点通知，仅验证业务和界面反应。
 - `native` 在独立图形窗口自动最小化、还原并请求焦点，按键和鼠标由脚本送入。运行时让窗口保持前台，避免其他输入。窗口管理器拒绝切换或未观察到失焦时记录失败。
 - `manual` 看到标题提示后切换到其他应用再返回。跑 `hold` 时先按住 D，看到切出提示后切走，在另一应用释放 D，再返回游戏。每一步限时 20 秒。`keys` 按标题计数切换五次。其他手势由脚本送入。Alt 本身可能先打断手势，手动 Alt+Tab 结果与自动最小化分列记录。
-- 两种实窗模式均要求主窗口按顺序发出一次失焦和回焦信号，并分别核对实际焦点状态。每次切换独立计数。可选 `--case keys|hold|drag|combo`，省略时依次跑四组。以进程退出 0、各组 `P507 FOCUS VERIFIED <模式> <场景>` 和对应日志为准。
+- 两种实窗模式均核对主窗口实际失焦后回焦。X11 可能连续通知同一状态，原始信号全部写入日志，按变化后的顺序核对。native 还校验窗口最小化及恢复常规窗口。每次切换独立计数。可选 `--case keys|hold|drag|combo`，省略时依次跑四组。以进程退出 0、各组 `P507 FOCUS VERIFIED <模式> <场景>` 和对应日志为准。
 
 | 场景 | 验收观察 | 完成的玩家意图 |
 | --- | --- | --- |
 | keys | 关闭移动重复，连续五轮失焦、回焦、旧松键后始终第 0 回合 706，版本不变。新按键走到 707 | StepOrAttack × 1 |
 | hold | 开启移动重复，在第一步前切出。回焦后脚本不补旧松键，等待超过首步延时仍在 706。新按键走到 707 | StepOrAttack × 1 |
 | drag | 确认拖动已移动镜头，回焦后旧移动和松开无效，新拖动可回原位 | 0 |
-| combo | 首击 7/20 时按住暂停按钮，回焦松开后菜单保持关闭。第 1 回合 706，生命 2/20，反馈和版本稳定。新点击可保存并返回，读档无历史反馈 | RestStep × 1 |
+| combo | 首击 7/20 时按住暂停按钮，回焦时按钮已经解除按压，旧松键后菜单保持关闭。第 1 回合 706，生命 2/20，反馈和版本稳定。新点击可保存并返回，读档无历史反馈 | RestStep × 1 |
 
 脚本同时核对事件订阅数量、请求与完成日志中的 RequestId、业务接受状态和引擎错误。记录复验结果时写明平台、窗口管理器、模式和实际操作。
+
+### P5-07 在 Linux 复跑打断与失焦
+
+在仓库根目录完成 `bash tools/cloud/dev.sh setup`、`bash tools/cloud/dev.sh smoke` 和 `bash tools/cloud/dev.sh test Release`。以下命令从托管测试导出 R9 存档，默认复跑模拟失焦及七组无头打断。使用带窗口管理器的桌面时，在第一行命令前加 `P507_WINDOW=1`，改跑最小化、九组图形打断和像素检查。实窗使用 960×600、2×、OpenGL 与 Dummy 音频。测试目录由本轮样本覆盖。
+
+```bash
+bash tools/cloud/dev.sh run bash -eu <<'BASH'
+r="$PWD/artifacts/p5/P5-07-R9"
+SPD_P507_BEATS="$r/samples" dotnet test tests/managed -c Release --no-build -m:1 \
+  --filter 'FullyQualifiedName~OneWaitKeeps|FullyQualifiedName~ShieldAbsorbsFirstStep|FullyQualifiedName~SavedMagicMissile|FullyQualifiedName~TravelInterruptionTests'
+cases=(walk hold focus drag menu skip save)
+display=(--headless)
+mode=simulated
+if [[ ${P507_WINDOW:-0} == 1 ]]; then
+  cases+=(magic overlap)
+  display=()
+  mode=native
+fi
+python3 tests/godot/p507_focus.py --godot "$GODOT" --mode "$mode"
+for c in "${cases[@]}"; do
+  log="$r/interrupt-$c.log"
+  SPD_SAVE_DIR="$r/check-$c" "$GODOT" "${display[@]}" --path . --resolution 960x600 \
+    --max-fps 120 --rendering-method gl_compatibility --audio-driver Dummy --quit-after 2600 \
+    --script res://tests/godot/p507_interrupt_smoke.gd -- "--$c" >"$log" 2>&1
+  if [[ $(grep -xc "P507 INTERRUPT PASS $c" "$log") != 1 ]] || grep -Eq 'ERROR:|Unhandled exception' "$log"; then
+    echo "Interrupt check failed, see $log" >&2
+    exit 1
+  fi
+done
+BASH
+```
+
+跨应用检查另跑 `bash tools/cloud/dev.sh run bash -c 'python3 tests/godot/p507_focus.py --godot "$GODOT" --mode manual'`。按标题提示切换，在另一个窗口释放 D。自动化驱动时单独注明切窗工具和接收松键的窗口。
 
 ### P5-07 视野输入复验
 

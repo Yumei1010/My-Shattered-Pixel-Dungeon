@@ -2,6 +2,8 @@
 
 ## 当前交接
 
+2026-12-25 · [P5-07 R10](submissions/P5-07.md#r10-桌面失焦持续伤害预估与追击复验) Submitted。独立分支 `codex/p507-closeout` 汇合 `2c4c9f1` 和 `af6403b`，实现与测试至 `2a5648c`。Codex 修复失焦后首次菜单点击丢失，补持续伤害预估、追兵路径和请求配对检查。Release 2,948 项、7 组场景、63 组专项和 364 步通关自测通过。私有证据包另交，工作树无待提交的产品修改。下一步由未参与实现者复核 R6–R10，补 Windows 实体键盘和 Steam 同条件对照。P5-08 保持 Planned。
+
 2026-12-25 · [云端环境隔离复验](submissions/cloud-environment.md) 在 `codex/android-device-test` 从 `5ff1d30` 接续，工具与 CI 提交 `59eddc9`。Codex 实现与自测，新增发布前的干净检出检查、依赖筛选及隔离复验。下一步在个人环境配置中核对目标分支、SDK 和可见范围，发布后另起任务复验。P5-07 保持 Submitted。
 
 2026-12-24 · 分支 `codex/p507-desktop-focus` 基于 `dev@ca2a665`，Codex 在 `c963af7` 补充 P5-07 失焦验证入口，仅改测试与文档。四组模拟回归及 R9 七组无窗口回归已通过。[运行说明](../development.md#p5-07-桌面失焦与恢复) · [本轮记录](submissions/P5-07.md#桌面失焦验证入口)。下一步在图形环境复跑 native 和 manual，保留两类证据。R6–R9 仍待独立复验，整包保持 Submitted。
