@@ -2,6 +2,8 @@
 
 ## 当前交接
 
+2026-12-25 · `codex/cloud-readonly-p507-audit` 从 `8670649` 接续。[只读缓存](submissions/cloud-environment.md#在只读缓存上复验)修复 `ff81356`，原缓存完整离线复验退出 0。[P5-07 R10 开发侧复验](submissions/P5-07.md#r10-只读环境专项复验)使用 `9007908` 的请求及证据检查，首轮 61/63。无头 save 与 native combo 在读档切场景时出现句柄异常，另有一次 Android 触控冒烟退出崩溃。优先复现读档时的对象生命周期，保留首次失败。Codex 只改验收工具、测试与说明，未改产品。P5-07 维持 Submitted，P5-08 维持 Planned。仍需未参与实现者复核 R6–R10，Windows 实体输入和 Steam 同条件检查待办。
+
 2026-12-25 · [云端桌面对照](submissions/cloud-environment.md#原版桌面对照) 在独立分支 `codex/cloud-reference-404` 从 `df29b27` 接续，工具提交 `c2f2580`。Codex 实现与自测，按需启用 4.0.4 Java 窗口。空目录安装、隔离缓存复验、七组场景与欢迎页到选角页检查通过。个人环境启用时需准备图形依赖并追加 `--reference`。P5-07 保持 Submitted，4.0.3 研究基线沿用。
 
 2026-12-25 · [P5-07 R10](submissions/P5-07.md#r10-桌面失焦持续伤害预估与追击复验) Submitted。独立分支 `codex/p507-closeout` 汇合 `2c4c9f1` 和 `af6403b`，实现与测试至 `2a5648c`。Codex 修复失焦后首次菜单点击丢失，补持续伤害预估、追兵路径和请求配对检查。Release 2,948 项、7 组场景、63 组专项和 364 步通关自测通过。私有证据包另交，工作树无待提交的产品修改。下一步由未参与实现者复核 R6–R10，补 Windows 实体键盘和 Steam 同条件对照。P5-08 保持 Planned。

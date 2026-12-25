@@ -198,6 +198,8 @@ python tests/godot/p506_evidence.py
 
 ## P5-07 连续移动与手势
 
+运行 `python3 -B -m unittest discover -s tests/godot -p 'test_p507_evidence.py'` 可单独复跑合成日志与配对存档反例。移动与失焦检查按同一局的 RunId、唯一 RequestId、意图、结果和成功标记核对。每条派发必须早于对应完成，允许下一条派发与上一条结果的通知交错。使用 `--logs DIR --paired` 时，将本轮 Godot 和 Steam 存档分别放在该目录下的 `godot/saves` 和 `steam/profile` 原有层级，缺失时检查失败。
+
 使用 Debug 构建，先完成 P5-02 的画布测试及 p502_room.py。每轮只生成一次隔离槽，串行运行。tome 保存已绑定的法典，reload 重新启动游戏读取同一个槽。另开一轮前须等本轮结束，防止换层自动保存覆盖下一轮的入口。
 
 ```powershell
