@@ -8,6 +8,9 @@
 | [Bladesmith-2048 架构文档](https://github.com/Yumei1010/Bladesmith-2048/tree/745a54c12052e351619f8cf1af0e3c3af33c9179/docs/framework) | `745a54c12052e351619f8cf1af0e3c3af33c9179`，2026-12-15 引入 | [框架目录与 28 篇专题](framework/README.md)，修改状态、模块装配、并发、恢复、设置、存档、随机、视图与维护约定。[Apache 2.0](../THIRD_PARTY_NOTICES.md#apache-license-20) |
 | 旧 My-Shattered-Pixel-Dungeon | `ed8ac492004ef830c32e27d0d408a43c45a8db34` | 仅作归档；未将旧游戏算法、未完成功能或旧知识库复制为新实现 |
 | [Shattered Pixel Dungeon](https://github.com/00-Evan/shattered-pixel-dungeon) | 本地研究副本 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，版本 4.0.3 / code 932 | 原版研究、素材和 JVM 参考数据来源；已移植模块的路径与符号见下文 |
+| [Shattered Pixel Dungeon 桌面发行版](https://github.com/00-Evan/shattered-pixel-dungeon/releases/tag/v4.0.4) | `ShatteredPD-v4.0.4-Java.jar`，版本 4.0.4 / code 937 | [个人云端桌面对照](execution/submissions/cloud-environment.md#原版桌面对照)，只用于运行时查看。游戏、参考数据和素材基线仍按上一行。 |
+
+[安装器](../tools/cloud/reference.py)固定发行包中两个非音频区间的 SHA-256，仅在私有工具目录生成无音频的 `ShatteredPD-4.0.4-visual.jar`。其 SHA-256 为 `76932ae81dfd9b3382425675948d1358f72a1b3e82d193143720d06cd566d9bc`，对应本地生成的运行包。作品署名 Evan Debenham 和 Oleg Dolya（Watabou），详见[上游 4.0.4 源码与许可](https://github.com/00-Evan/shattered-pixel-dungeon/tree/v4.0.4)。Git 仅记录工具和来源。
 
 Bladesmith 工作区存在尚未提交的 UI / 样式修改。本轮读取其文档与基础设施，复用文件取自上述提交已跟踪且无本地修改的文件，没有改动来源仓库，也没有复制其棋盘业务或未提交样式。
 

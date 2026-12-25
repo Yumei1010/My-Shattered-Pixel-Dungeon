@@ -2,6 +2,8 @@
 
 ## 当前交接
 
+2026-12-25 · [云端桌面对照](submissions/cloud-environment.md#原版桌面对照) 在独立分支 `codex/cloud-reference-404` 从 `df29b27` 接续，工具提交 `c2f2580`。Codex 实现与自测，按需启用 4.0.4 Java 窗口。空目录安装、隔离缓存复验、七组场景与欢迎页到选角页检查通过。个人环境启用时需准备图形依赖并追加 `--reference`。P5-07 保持 Submitted，4.0.3 研究基线沿用。
+
 2026-12-25 · [P5-07 R10](submissions/P5-07.md#r10-桌面失焦持续伤害预估与追击复验) Submitted。独立分支 `codex/p507-closeout` 汇合 `2c4c9f1` 和 `af6403b`，实现与测试至 `2a5648c`。Codex 修复失焦后首次菜单点击丢失，补持续伤害预估、追兵路径和请求配对检查。Release 2,948 项、7 组场景、63 组专项和 364 步通关自测通过。私有证据包另交，工作树无待提交的产品修改。下一步由未参与实现者复核 R6–R10，补 Windows 实体键盘和 Steam 同条件对照。P5-08 保持 Planned。
 
 2026-12-25 · [云端环境隔离复验](submissions/cloud-environment.md) 在 `codex/android-device-test` 从 `5ff1d30` 接续，工具与 CI 提交 `59eddc9`。Codex 实现与自测，新增发布前的干净检出检查、依赖筛选及隔离复验。下一步在个人环境配置中核对目标分支、SDK 和可见范围，发布后另起任务复验。P5-07 保持 Submitted。

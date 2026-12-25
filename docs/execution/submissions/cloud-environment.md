@@ -9,11 +9,12 @@
 | 需求 | 在仓库根目录执行 |
 | --- | --- |
 | 编译、托管测试依赖、Godot 场景检查 | `python3 -B tools/cloud/prepare.py` |
+| 加入原版桌面对照，先准备[图形依赖](#原版桌面对照) | `python3 -B tools/cloud/prepare.py --reference` |
 | 加入 Linux 和 Windows x64 导出 | `python3 -B tools/cloud/prepare.py --desktop` |
 | 桌面及 Android ARM64，已具备下文的 SDK 条件 | `python3 -B tools/cloud/prepare.py --desktop --android` |
 | 检查已准备的双端缓存 | `python3 -B tools/cloud/prepare.py --check --desktop --android` |
 
-1. 首次运行使用空的 `CLOUD_HOME` 或默认新目录。脚本在临时检出中预热，只选取 .NET、Godot、NuGet、导出模板及内置 JDK 和 Android SDK。采用外部 SDK 时，环境需保留输出提示的 `JAVA_HOME` 或 `ANDROID_HOME` 和相应目录。
+1. 首次运行使用空的 `CLOUD_HOME` 或默认新目录。脚本在临时检出中预热，只选取 .NET、Godot、NuGet、导出模板、内置 JDK、Android SDK 和按需启用的桌面对照包。采用外部 SDK 时，环境需保留输出提示的 `JAVA_HOME` 或 `ANDROID_HOME` 和相应目录。
 2. 脚本在第二份临时检出中设置独立的 HOME 和 NuGet HTTP 缓存，清空该副本的 NuGet 包源，禁止安装器补下载。复验按目标还原依赖、编译独立随机内核、导入工程和检查七个场景。启用 Android 后还会用一次性签名导出并验证 APK。原检出和其中的 NuGet 配置保持原样。
 3. 通过后才将新工具目录移到目标位置。已有非空目录只做复验。遇到缺包、目标平台变化、旧缓存含日志或签名文件时，改用新的空目录重新准备。脚本检查已知敏感文件、模板摘要和越界链接。发布前另检查整个环境中的文件、凭据、访问权限和网络配置，见到平台发布成功提示后再从新任务验收。
 4. 新任务使用下文的 `dev.sh`。可先运行 `bash tools/cloud/dev.sh run dotnet --version` 核对 10.0.100。开发任务会产生用户状态和编译产物，需要重新发布时从干净检出重新准备。签名备份与口令仅在独立的签名任务中提供。
@@ -35,7 +36,38 @@ bash tools/cloud/dev.sh smoke
 | `bash tools/cloud/dev.sh run dotnet --info` | 在同一工具链中运行命令，子进程继承环境变量 |
 | `bash tools/cloud/dev.sh test Release` | 直接从托管测试工程构建并测试 Release 游戏程序集 |
 | `bash tools/cloud/dev.sh smoke` | 编译、导入并运行七套无窗口场景，日志在 `artifacts/cloud/` |
-| `python3 -B -m unittest discover -s tools/cloud -p 'test_*.py'` | 验证签名检查和资料恢复的失败路径 |
+| `python3 -B -m unittest discover -s tools/cloud -p 'test_*.py'` | 验证安装、缓存、桌面对照、签名和资料恢复 |
+
+## 原版桌面对照
+
+2026-12-25 · Codex 从 `codex/p507-closeout@df29b27` 接续。工具提交 `c2f2580090a9e09133ae580e61e80a02f68312f9`。对照使用 [Shattered Pixel Dungeon v4.0.4](https://github.com/00-Evan/shattered-pixel-dungeon/releases/tag/v4.0.4) 的 Java 桌面发行版，保留项目现有的 4.0.3 研究基线。仅在个人环境启用，默认构建不下载对照包。
+
+### 首次准备
+
+用包含上述提交的干净检出，选新的空 `CLOUD_HOME`，让后续任务沿用该目录。已有环境可保留原来的 `--desktop`、`--android` 选项，在安装命令末尾加 `--reference`。已有非空缓存只做验证，缺少对照包时请换新目录。保留 **Only me**。
+
+Linux 需可执行的 Java、Mesa 软件渲染、Xvfb、xauth、xdotool 和 ImageMagick 的 `import`。可复用 Android 的 JDK 17，单独启用对照也可使用系统 Java 21。在具备包管理权限的 Debian / Ubuntu 环境，缺少依赖时可在准备阶段执行以下命令。若已有 Java，可省去 `openjdk-17-jre`。
+
+```bash
+apt-get update
+apt-get install -y openjdk-17-jre xvfb xauth xdotool imagemagick libgl1-mesa-dri libglx-mesa0 libxi6 libxcursor1 libxrandr2 libxinerama1
+python3 -B tools/cloud/prepare.py --reference
+```
+
+`prepare.py` 从官方发行包读取两个固定区间，跳过音乐与音效。要求 HTTPS、HTTP 206 和准确的 Content-Range。两个区间各自通过 SHA-256 校验后，按固定时间戳和存储方式写入临时 JAR，最终摘要匹配才移入缓存。若代理返回整包、版本布局变化或摘要错误，安装会停止。源码、版本、摘要见[来源记录](../../provenance.md)与[安装脚本](../../../tools/cloud/reference.py)。
+
+### 复验与启动
+
+| 目标 | 在仓库根目录执行 |
+| --- | --- |
+| 干净检出复验已准备的缓存 | `python3 -B tools/cloud/prepare.py --check --reference` |
+| 已有普通开发工作区，单独补装工具 | `bash tools/cloud/dev.sh setup --reference` |
+| 只做窗口检查 | `bash tools/cloud/dev.sh reference-smoke` |
+| 在已有 X11 桌面手动查看 | `bash tools/cloud/dev.sh reference` |
+
+自动检查默认新建禁用 TCP 的 Xvfb 显示器，按 Java 进程和窗口标题定位，连续两帧确认 960×600 欢迎页，再点击“进入地牢”，检查选角页标题和右侧面板。仅在已经提供隔离测试显示器时设置 `REFERENCE_TEST_DISPLAY`，并提供对应 `XAUTHORITY`。请勿指向个人桌面。手动查看使用当前 `DISPLAY`，可在同一显示器另开 Godot 窗口对照。
+
+每次启动新建临时用户目录，简体中文、2 倍缩放、关闭声音。退出后清理档案和运行状态。画面仅在内存中检查，缓存的 `reference/` 只允许一个已校验 JAR。运行包、存档、截图均留在仓库外。该检查只覆盖两个入口页面，P5-07 的独立验收和 Android 真机测试仍按各自记录推进。
 
 ## 复用与缓存
 
@@ -66,6 +98,13 @@ bash tools/cloud/dev.sh android "$BACKUP_ZIP" "$PASSWORD_FILE"
 有资料时执行 `python3 tools/cloud/restore_artifacts.py "$MIGRATION"`。传入普通 ZIP 或解压后的工程、artifacts、p5 目录。分卷归档需先合并或解压。仅恢复 `artifacts/p5/` 下 Steam-Sewers-01、Audit-01 两个目录及原始 P5-07-R9.zip。先在暂存区检查两个 HTML 入口和 [R9 记录](P5-07.md) 的 SHA-256，再核对已存在文件。遇到冲突会停止，重复执行时跳过相同资料。其他内容留在原始包内，常规开发无需该包。
 
 ## 自测与复验
+
+2026-12-25 · 桌面对照环境。工具实现与自测由 Codex 完成，参见[原版桌面对照](#原版桌面对照)的提交和命令。
+
+- Linux x86_64、Java 21。两份 shell 入口的 `bash -n` 与 23 项 Python 测试均返回 0。覆盖错误分段、损坏或缺失缓存、额外档案、符号链接、环境变量隔离和空白帧。
+- 候选工具从空目录执行 `prepare.py --reference`，随后在实现提交的干净检出执行 `prepare.py --check --reference`，均返回 0。随机内核编译、Godot 导入、七组场景和原版两页窗口检查通过。对照缓存只有一个 90,217,584 字节的 JAR，6,295 个唯一条目，CRC 与固定摘要通过，未发现音频条目。
+- 本次宿主限制 Unix 域套接字，复用单独启动的 Xvfb，设置 `REFERENCE_TEST_DISPLAY`。无窗口管理器时连续三次运行 `reference-smoke` 均返回 0，另用 JWM 复验。手动入口接收 SIGTERM 后返回 143，子进程和临时档案均已清理。
+- 这次未在该宿主跑通默认 `xvfb-run` 启动方式，未重跑桌面和 Android 导出组合，个人环境重新发布与新任务检查另验。
 
 2026-12-25 · Linux x86_64。两份 shell 脚本的 `bash -n` 和 `python3 -B -m unittest discover -s tools/cloud -p 'test_*.py'` 返回 0，14 项通过。开发中从既有工具按上表筛出约 2.6 GiB 依赖，用新工作树运行 `python3 -B tools/cloud/prepare.py --check --desktop --android` 返回 0。三种目标还原、随机内核编译、七组场景及 Android 临时签名导出通过，APK 包含 33 个数据文件，临时目录已清理。GitHub Actions 从新检出运行基础准备流程。远端账号发布、发布后新任务和 Android 真机另验。
 
