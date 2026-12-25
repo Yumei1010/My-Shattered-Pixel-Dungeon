@@ -150,14 +150,39 @@ func _run() -> void:
 	var reopened_ui := current_scene.get_node("UiLayer") as Control
 	if not _check(reopened_ui.visible and is_equal_approx(reopened_ui.modulate.a, 1.0), "Reopened title inherited a hidden UI or stale fade."):
 		return
+	var reopened := current_scene.get_node("TitleBackground") as Control
+	for i in 3:
+		var previous := _layout_refs(reopened)
+		reopened.offset_right += 1
+		if not await _check_release(previous, "resize %d" % i): return
+	var last := _layout_refs(reopened)
 	current_scene.queue_free()
 	current_scene = null
-	await _frames(3)
+	if not await _check_release(last, "exit"): return
 	if not _check(root.content_scale_size == original_content_size, "TitlePage did not restore the next page's viewport scaling."):
 		return
 	await create_timer(0.1).timeout
 	print("TITLE BACKGROUND PREVIEW SMOKE PASS")
 	quit(0)
+
+
+# 只保存弱引用。QueueFree 当帧子节点仍可持有纹理，到第三个 process_frame 再判定。
+func _layout_refs(background: Control) -> Array[WeakRef]:
+	var shading := background.get_node("ArchDarkness").texture as GradientTexture2D
+	var refs: Array[WeakRef] = [weakref(shading), weakref(shading.gradient)]
+	for child in background.get_children():
+		if child is TextureRect and child.texture is AtlasTexture:
+			refs.append(weakref(child.texture))
+	return refs
+
+
+func _check_release(refs: Array[WeakRef], stage: String) -> bool:
+	var live := func(ref: WeakRef) -> bool: return ref.get_ref() != null
+	var queued := refs.filter(live).size()
+	await _frames(3)
+	var retained := refs.filter(live).size()
+	print("Title layout ", stage, " queued=", queued, " frame+3=", retained)
+	return _check(refs.size() > 2 and retained == 0, "Private title resources retained after " + stage)
 
 
 func _click(position: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
