@@ -128,6 +128,35 @@ public sealed partial class SewerEncounterTests
         Assert.True(Dungeon.BuildViewSnapshot().VisibleWalks.IsDefaultOrEmpty);
     }
 
+    [Fact]
+    public async Task P507_TwoPursuersKeepSeparatePathsForOneCommandOnly()
+    {
+        Corridor();
+        // 站在走廊中央，两侧各留一条独立通路，避免前排挡住后排寻路。
+        Hero.Cell += 3;
+        int start = Hero.Cell;
+        var right = Spawn(MobKind.Crab, 3);
+        var left = Spawn(MobKind.Crab, -3);
+        foreach (var crab in new[] { right, left })
+        {
+            crab.AiState = MobAiState.Hunting;
+            crab.TargetCell = start;
+            crab.SawHeroLastTurn = true;
+        }
+
+        DungeonViewSnapshot? turn = null;
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => turn = e.Snapshot);
+        await Act(HeroIntent.Wait());
+        Assert.Equal(2, turn!.VisibleWalks.Length);
+        Assert.Equal(new[] { start + 3, start + 2, start + 1 },
+            Assert.Single(turn.VisibleWalks, w => w.ActorId == right.ActorId).Cells);
+        Assert.Equal(new[] { start - 3, start - 2, start - 1 },
+            Assert.Single(turn.VisibleWalks, w => w.ActorId == left.ActorId).Cells);
+        Assert.True(Dungeon.BuildViewSnapshot().VisibleWalks.IsDefaultOrEmpty);
+        await Resume();
+        Assert.True(Dungeon.BuildViewSnapshot().VisibleWalks.IsDefaultOrEmpty);
+    }
+
     private void ExportCombatStart(string variant)
     {
         if (Environment.GetEnvironmentVariable("SPD_P507_BEATS") is not { Length: > 0 } root) return;
