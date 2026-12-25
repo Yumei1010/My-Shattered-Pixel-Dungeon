@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # 从仓库根目录运行 bash tools/cloud/dev.sh help。所有工具、导出模板和 NuGet 缓存均在仓库外。
 set -euo pipefail
+# 首次调用外部命令之前取消导出。只按名称操作，避免 bash -x 打印凭据。
+export -n DUNGEON_TEST_SIGNING_ZIP_B64 DUNGEON_TEST_SIGNING_PASSWORD
 umask 077
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 cd "$root"
@@ -15,6 +17,7 @@ bash tools/cloud/dev.sh run COMMAND [ARG ...]            Run with the pinned too
 bash tools/cloud/dev.sh test [Debug|Release]             Run managed tests
 bash tools/cloud/dev.sh smoke                            Build, import and run Godot checks
 bash tools/cloud/dev.sh android                          Verify export with a disposable key
+bash tools/cloud/dev.sh android --vault                  Sign using this task's personal vault
 bash tools/cloud/dev.sh android BACKUP.zip PASSWORD_FILE Export with the test signing identity
 EOF
 }
@@ -155,11 +158,20 @@ EOF
         exec "${runner[@]}"
         ;;
     android)
-        (( $# == 0 || $# == 2 )) || fail "Supply both the encrypted backup and password file, or neither."
+        if [[ ${1:-} == --vault ]]; then
+            (( $# == 1 )) || fail "Use --vault without signing files."
+            [[ -v DUNGEON_TEST_SIGNING_ZIP_B64 && -v DUNGEON_TEST_SIGNING_PASSWORD ]] ||
+                fail "Request both personal signing variables for this task."
+        else
+            (( $# == 0 || $# == 2 )) || fail "Supply --vault, both signing files, or neither."
+        fi
         [[ -s "$XDG_DATA_HOME/godot/export_templates/4.8.stable.mono/android_release.apk" ]] ||
             fail "Run setup --android first."
         bash tools/cloud/android_sdk.sh "$CLOUD_HOME"
         build_and_import
-        python3 tools/cloud/android_export.py "$@"
+        if [[ ${1:-} == --vault ]]; then
+            export DUNGEON_TEST_SIGNING_ZIP_B64 DUNGEON_TEST_SIGNING_PASSWORD
+        fi
+        exec python3 -I -B tools/cloud/android_export.py "$@"
         ;;
 esac
