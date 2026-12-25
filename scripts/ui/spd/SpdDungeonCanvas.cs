@@ -609,7 +609,7 @@ public sealed partial class SpdDungeonCanvas : Control
         }
 
         // 4. 可见怪物
-        DrawDyingMobs(snap, tilePx);
+        DrawDyingMobs(snap);
         foreach (var mob in snap.VisibleMobs)
         {
             if (mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic) continue;
@@ -619,7 +619,7 @@ public sealed partial class SpdDungeonCanvas : Control
                 continue;
 
             var center = MobCenter(mob);
-            DrawMobSprite(mob, center, tilePx);
+            DrawMobSprite(mob, center);
             if (_isAiming && mob.Cell == AimTargetCell)
                 DrawTextureRect(SpdUiAtlas.AimTarget, new Rect2(center - Vector2.One * tilePx / 2, Vector2.One * tilePx), false);
 
@@ -627,7 +627,6 @@ public sealed partial class SpdDungeonCanvas : Control
 
         // 5. 英雄
         var heroScreen = origin + HeroVisualCenter * _tileZoom;
-        DrawActorShadow(heroScreen, tilePx);
         DrawHeroSprite(snap.Hero, heroScreen);
 
         // 6. 上层墙顶、门檐与高草遮挡层（画在角色上方，还原原版 2.5D 遮挡立体感）
@@ -770,12 +769,6 @@ public sealed partial class SpdDungeonCanvas : Control
             var start = pos + Vector2.Right * (bar.ProtectedWidth - bar.DotWidth);
             _statusLayer.DrawRect(new Rect2(start, new Vector2(bar.DotWidth, bar.Height)), new Color(0, 0, 0, .4f));
         }
-    }
-
-    private void DrawActorShadow(Vector2 center, float tilePx)
-    {
-        var shadowRect = new Rect2(center.X - tilePx * 0.30f, center.Y + tilePx * 0.24f, tilePx * 0.60f, tilePx * 0.18f);
-        DrawRect(shadowRect, new Color(0f, 0f, 0f, 0.36f));
     }
 
     private static (Rect2 Src, int W, int H) GetGroundItemRect(GroundItemSnapshot item)

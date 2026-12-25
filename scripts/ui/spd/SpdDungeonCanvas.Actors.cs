@@ -245,20 +245,18 @@ public sealed partial class SpdDungeonCanvas
         return ActorRect(center + Vector2.Down * (adjustment * _tileZoom), (int)size.X, (int)size.Y);
     }
 
-    private void DrawDyingMobs(DungeonViewSnapshot snap, int tilePx)
+    private void DrawDyingMobs(DungeonViewSnapshot snap)
     {
         foreach (var action in _actorActions.Values)
         {
             if (action.Dead is not { } mob || !snap.Size.ContainsCell(mob.Cell) || !snap.Visible[mob.Cell]) continue;
-            var center = CellCenter(mob.Cell);
-            DrawMobSprite(mob, center, tilePx);
+            DrawMobSprite(mob, CellCenter(mob.Cell));
         }
     }
 
-    private void DrawMobSprite(MobSnapshot mob, Vector2 center, float tilePx)
+    private void DrawMobSprite(MobSnapshot mob, Vector2 center)
     {
         if (mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic) return;
-        if (mob.Kind != MobKind.Piranha) DrawActorShadow(center, tilePx);
         var frame = MobTexture(mob);
         var tint = mob.Kind == MobKind.Goo && mob.IsEnraged ? new Color(1f, 0.74f, 0.78f) : Colors.White;
         if (Flashing(mob.ActorId)) tint = new Color(12, 12, 12);
