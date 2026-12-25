@@ -84,6 +84,8 @@ func _run() -> void:
 		_fail("Touch advanced more than one turn.")
 		return
 	var canvas := dungeon.get_node("DungeonCanvas") as Control
+	if not await _check_map_pinch(dungeon, canvas, turn + 1):
+		return
 	var point: Vector2 = canvas.get_screen_transform() * canvas.call("CellCenter", 1038)
 	await _touch(point)
 	if not await _wait_for_turn_at_least(dungeon, turn + 2) or dungeon.get("LiveHeroCell") != 1038:
@@ -121,8 +123,51 @@ func _run() -> void:
 	if not await _wait_for_turn_at_least(dungeon, turn + 2) or dungeon.get("LiveHeroCell") != 1038 or dungeon.get("LiveTurnCount") != turn + 2:
 		_fail("Touch resume changed position or turn.")
 		return
-	print("PASS android touch: warrior -> wait -> move -> drag -> save -> resume, viewport=", root.get_visible_rect())
+	print("PASS android touch: warrior -> wait -> pinch -> move -> drag -> save -> resume, viewport=", root.get_visible_rect())
 	quit(0)
+
+
+func _check_map_pinch(dungeon: Node, canvas: Control, turn: int) -> bool:
+	var hud := dungeon.get_node("DungeonHud") as Control
+	var hud_transform := hud.get_screen_transform()
+	# 首指落在可走邻格。双指中点偏离屏幕中心，能识别错误的缩放锚点。
+	var point: Vector2 = canvas.get_screen_transform() * canvas.call("CellCenter", 1038)
+	var center := point + Vector2(100, 0)
+	var radius := Vector2(100, 0)
+	await _screen_touch(0, point, true)
+	await _screen_touch(1, center + radius, true)
+	# 半间距 136 px 对应 6.8 倍取整，依次越过上下限后恢复初始距离。
+	for step: Vector2i in [Vector2i(136, 7), Vector2i(220, 10), Vector2i(12, 1), Vector2i(100, 5)]:
+		var next := Vector2(step.x, 0)
+		await _screen_drag(0, center - next, radius - next)
+		await _screen_drag(1, center + next, next - radius)
+		radius = next
+		var actual: Vector2 = canvas.get_screen_transform() * canvas.call("CellCenter", 1038)
+		var expected := center + (point - center) * (step.y / 5.0)
+		if canvas.get("TileZoom") != step.y or actual.distance_to(expected) > 2:
+			_fail("Pinch zoom or midpoint drift at %dx: %s, expected %s." % [step.y, actual, expected])
+			return false
+		if not hud.get_screen_transform().is_equal_approx(hud_transform):
+			_fail("Pinch changed the HUD transform.")
+			return false
+	await _screen_touch(0, point, false)
+	await _screen_touch(1, center + radius, false)
+	# 反序抬指，余下的首指越过拖动阈值再回到邻格，仍应吞掉这次手势。
+	await _screen_touch(0, point, true)
+	await _screen_touch(1, center + radius, true)
+	await _screen_touch(1, center + radius, false)
+	await _screen_drag(0, point + radius, radius)
+	await _screen_drag(0, point, -radius)
+	await _screen_touch(0, point, false)
+	await create_timer(.35).timeout
+	var after: Vector2 = canvas.get_screen_transform() * canvas.call("CellCenter", 1038)
+	if canvas.get("TileZoom") != 5 or after.distance_to(point) > 2:
+		_fail("A remaining finger moved or zoomed the map.")
+		return false
+	if dungeon.get("LiveHeroCell") != 1037 or dungeon.get("LiveTurnCount") != turn:
+		_fail("Pinch triggered a map action.")
+		return false
+	return true
 
 
 func _tap(page: Node, target: String) -> bool:
@@ -139,21 +184,29 @@ func _tap(page: Node, target: String) -> bool:
 
 
 func _touch(point: Vector2, drag_step := Vector2.ZERO) -> void:
-	for pressed in [true, false]:
-		if not pressed and drag_step != Vector2.ZERO:
-			for i in range(2):
-				point += drag_step
-				var drag := InputEventScreenDrag.new()
-				drag.index = 0
-				drag.position = point
-				drag.relative = drag_step
-				Input.parse_input_event(drag)
-				Input.flush_buffered_events()
-				await process_frame
-		var event := InputEventScreenTouch.new()
-		event.index = 0
-		event.pressed = pressed
-		event.position = point
-		Input.parse_input_event(event)
-		Input.flush_buffered_events()
-		await process_frame
+	await _screen_touch(0, point, true)
+	if drag_step != Vector2.ZERO:
+		for i in range(2):
+			point += drag_step
+			await _screen_drag(0, point, drag_step)
+	await _screen_touch(0, point, false)
+
+
+func _screen_touch(index: int, point: Vector2, pressed: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.pressed = pressed
+	event.position = point
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	await process_frame
+
+
+func _screen_drag(index: int, point: Vector2, relative: Vector2) -> void:
+	var drag := InputEventScreenDrag.new()
+	drag.index = index
+	drag.position = point
+	drag.relative = relative
+	Input.parse_input_event(drag)
+	Input.flush_buffered_events()
+	await process_frame

@@ -27,6 +27,9 @@ public sealed partial class SpdDungeonCanvas
     private Vector2 _lastDragPoint;
     private bool _dragging;
     private Vector2? _pointer;
+    private readonly Dictionary<int, Vector2> _mapTouches = new();
+    private readonly record struct Pinch(int First, int Second, float Span, int Zoom, Vector2 World);
+    private Pinch? _pinch;
 
     public event Action<int>? CellClicked;
     public event Action<int>? CellRightClicked;
@@ -36,8 +39,10 @@ public sealed partial class SpdDungeonCanvas
     private Vector2 HeroVisualCenter => _heroVisualPos;
 
     // 震动只加入地图投影。绘制、悬停和松开选格共用取整后的原点。
-    private Vector2 BaseOrigin => Size * 0.5f - Vector2.Down * _cameraLift - _cameraWorld * _tileZoom;
-    private Vector2 MapOrigin => (BaseOrigin - new Vector2(_shake.Offset.X, _shake.Offset.Y) * _tileZoom).Round();
+    private Vector2 ViewCenter => Size * 0.5f - Vector2.Down * _cameraLift;
+    private Vector2 CameraShake => new(_shake.Offset.X, _shake.Offset.Y);
+    private Vector2 BaseOrigin => ViewCenter - _cameraWorld * _tileZoom;
+    private Vector2 MapOrigin => (BaseOrigin - CameraShake * _tileZoom).Round();
     public Vector2 ShakeOffset => MapOrigin - BaseOrigin.Round();
 
     internal void SetCameraLift(float pixels)
@@ -170,7 +175,7 @@ public sealed partial class SpdDungeonCanvas
 
     private void UpdateCamera(float dt)
     {
-        if (!_manualCamera && _pressed == MouseButton.None)
+        if (!_manualCamera && _pressed == MouseButton.None && _pinch == null)
         {
             var zone = MenuDisplay.FollowLevel switch { 1 => 0.9f, 2 => 0.5f, 3 => 0.2f, _ => 0f };
             var radius = Size * (zone * 0.5f / _tileZoom);
@@ -201,16 +206,70 @@ public sealed partial class SpdDungeonCanvas
         _hoveredCell = null;
     }
 
-    public void CancelGesture()
+    private void CancelPointer()
     {
         _pressed = MouseButton.None;
         _dragging = false;
         ClearHover();
     }
 
+    public void CancelGesture()
+    {
+        CancelPointer();
+        _mapTouches.Clear();
+        _pinch = null;
+    }
+
+    private void PanTo(Vector2 position, DungeonViewSnapshot snap)
+    {
+        _manualCamera = true;
+        _followEnemy = null;
+        var bounds = new Vector2(snap.Size.Width, snap.Size.Height) * TileBaseSize;
+        _cameraWorld = position.Clamp(Vector2.Zero, bounds);
+    }
+
+    // 只登记在地图上按下的手指，HUD 和弹窗仍由各自的 Control 接收。
+    private void TrackTouch(InputEventScreenTouch touch)
+    {
+        if (touch.Canceled || !touch.Pressed)
+        {
+            _mapTouches.Remove(touch.Index);
+            if (_mapTouches.Count == 0 && _pinch != null)
+            {
+                _pinch = null;
+                _wheelZoom = _tileZoom;
+            }
+            return;
+        }
+
+        _mapTouches[touch.Index] = touch.Position;
+        if (_mapTouches.Count != 2) return;
+        CancelPointer();
+        var first = _mapTouches.Keys.First(id => id != touch.Index);
+        var start = _mapTouches[first];
+        var midpoint = (start + touch.Position) * 0.5f;
+        _pinch = new Pinch(first, touch.Index, Math.Max(1f, start.DistanceTo(touch.Position)),
+            _tileZoom, (midpoint - MapOrigin) / _tileZoom);
+    }
+
+    private void DragTouch(InputEventScreenDrag drag, DungeonViewSnapshot snap)
+    {
+        if (!_mapTouches.ContainsKey(drag.Index)) return;
+        _mapTouches[drag.Index] = drag.Position;
+        if (_pinch is not { } pinch || _mapTouches.Count != 2 ||
+            !_mapTouches.TryGetValue(pinch.First, out var a) || !_mapTouches.TryGetValue(pinch.Second, out var b)) return;
+
+        // 两指事件逐个到达。即使倍率取整后相同，也要按最新中点校正投影。
+        SetZoom(pinch.Zoom * a.DistanceTo(b) / pinch.Span);
+        var midpoint = (a + b) * 0.5f;
+        PanTo(pinch.World - (midpoint - ViewCenter) / _tileZoom - CameraShake, snap);
+        QueueRedraw();
+    }
+
     public override void _Notification(int what)
     {
-        if ((long)what is NotificationWMWindowFocusOut or NotificationApplicationFocusOut or NotificationExitTree)
+        if ((long)what is NotificationWMWindowFocusOut or NotificationApplicationFocusOut
+            or NotificationApplicationPaused or NotificationExitTree)
         {
             _shake.Clear();
             if (FollowingEnemy && (long)what != NotificationExitTree) RecenterOnHero();
@@ -223,6 +282,22 @@ public sealed partial class SpdDungeonCanvas
         if (_snapshot is not { } snap || CanInteract?.Invoke() == false)
         {
             CancelGesture();
+            return;
+        }
+        if (@event is InputEventScreenTouch touch)
+        {
+            TrackTouch(touch);
+            return;
+        }
+        if (@event is InputEventScreenDrag drag)
+        {
+            DragTouch(drag, snap);
+            return;
+        }
+        // 首指模拟的鼠标松开可能比触屏松开先到。最后一指离开前都不恢复选格。
+        if (_pinch != null && @event is InputEventMouse)
+        {
+            AcceptEvent();
             return;
         }
         if (@event is InputEventMouseMotion motion)
@@ -239,9 +314,7 @@ public sealed partial class SpdDungeonCanvas
                     AcceptEvent();
                     return;
                 }
-                _manualCamera = true;
-                var bounds = new Vector2(snap.Size.Width, snap.Size.Height) * TileBaseSize;
-                _cameraWorld = (_cameraWorld - (motion.Position - _lastDragPoint) / _tileZoom).Clamp(Vector2.Zero, bounds);
+                PanTo(_cameraWorld - (motion.Position - _lastDragPoint) / _tileZoom, snap);
                 _lastDragPoint = motion.Position;
                 ClearHover();
                 AcceptEvent();
