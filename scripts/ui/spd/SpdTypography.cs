@@ -83,7 +83,9 @@ internal static class SpdTypography
         font.SetCacheDescent(0, 8, 2);
         for (int code = 32; code <= 126; code++)
         {
-            var glyph = GD.Load<AtlasTexture>($"res://resource/art/pixel_font/u{code:x4}.tres");
+            // 只复制区域。单独加载描述资源供本轮释放，外部引用的字体底图仍由引擎共享。
+            using var glyph = ResourceLoader.Load<AtlasTexture>(
+                $"res://resource/art/pixel_font/u{code:x4}.tres", cacheMode: ResourceLoader.CacheMode.Ignore);
             var rect = glyph.Region;
             font.SetGlyphTextureIdx(0, size, code, 0);
             font.SetGlyphUVRect(0, size, code, rect);
