@@ -7,7 +7,10 @@ cd "$root"
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 usage() {
     cat <<'EOF'
-bash tools/cloud/dev.sh setup [--android] [--desktop]   Install tools and restore packages
+bash tools/cloud/dev.sh setup [--android] [--desktop] [--reference]
+                                                         Install tools and restore packages
+bash tools/cloud/dev.sh reference                        Launch the reference on DISPLAY
+bash tools/cloud/dev.sh reference-smoke                  Verify welcome and hero screens in Xvfb
 bash tools/cloud/dev.sh run COMMAND [ARG ...]            Run with the pinned tools on PATH
 bash tools/cloud/dev.sh test [Debug|Release]             Run managed tests
 bash tools/cloud/dev.sh smoke                            Build, import and run Godot checks
@@ -18,7 +21,7 @@ EOF
 command_name=${1:-help}
 case "$command_name" in
     help|-h|--help) usage; exit 0 ;;
-    setup|run|test|smoke|android) shift ;;
+    setup|run|test|smoke|android|reference|reference-smoke) shift ;;
     *) usage >&2; exit 2 ;;
 esac
 
@@ -39,7 +42,7 @@ unset GODOT_ANDROID_KEYSTORE_RELEASE_{PATH,USER,PASSWORD} GODOT_ANDROID_KEYSTORE
 project=My-Shattered-Pixel-Dungeon
 
 if [[ $command_name == setup ]]; then
-    python3 tools/cloud/runtime.py "$CLOUD_HOME" "$@"
+    python3 -B tools/cloud/runtime.py "$CLOUD_HOME" "$@"
     for option in "$@"; do
         if [[ $option == --android ]]; then
             bash tools/cloud/android_sdk.sh "$CLOUD_HOME"
@@ -114,6 +117,27 @@ asset_preview_smoke|ASSET PREVIEW SMOKE PASS
 title_background_preview_smoke|TITLE BACKGROUND PREVIEW SMOKE PASS
 menu_layers_smoke|MENU LAYERS SMOKE PASS
 EOF
+        ;;
+    reference|reference-smoke)
+        (( $# == 0 )) || fail "Unexpected argument."
+        command -v java >/dev/null || fail "Install a Java runtime or configure JAVA_HOME."
+        runner=(python3 -B tools/cloud/reference_window.py)
+        if [[ $command_name == reference-smoke ]]; then
+            for tool in xdotool import; do
+                command -v "$tool" >/dev/null || fail "Install xdotool and ImageMagick for the reference check."
+            done
+            runner+=(--smoke)
+            # 自动点击只允许在独立测试显示器上运行。
+            if [[ -z ${REFERENCE_TEST_DISPLAY:-} ]]; then
+                command -v xvfb-run >/dev/null && command -v xauth >/dev/null ||
+                    fail "Install xvfb and xauth for the private test display."
+                exec xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' \
+                    bash -c 'export REFERENCE_TEST_DISPLAY="$DISPLAY"; exec "$@"' bash "${runner[@]}"
+            fi
+            export DISPLAY="$REFERENCE_TEST_DISPLAY"
+        fi
+        [[ -n ${DISPLAY:-} ]] || fail "Set DISPLAY for interactive use or run reference-smoke."
+        exec "${runner[@]}"
         ;;
     android)
         (( $# == 0 || $# == 2 )) || fail "Supply both the encrypted backup and password file, or neither."

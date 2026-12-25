@@ -5,11 +5,12 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+import reference
 import runtime
 
 ROOT = Path(__file__).resolve().parents[2]
 # 只保留工具及还原依赖。Godot 的 keystores、app_userdata 与模板同级。
-TOOLS = ("dotnet", "godot", "nuget", "data/godot/export_templates", "jdk17", "android-sdk")
+TOOLS = ("dotnet", "godot", "nuget", "data/godot/export_templates", "jdk17", "android-sdk", "reference")
 TEMPLATES = {**runtime.ANDROID, **runtime.DESKTOP, "version.txt": runtime.TEMPLATE_VERSION}
 
 
@@ -22,6 +23,8 @@ def check_cache(home):
             for item in directory.iterdir():
                 if item.name not in allowed or item.is_symlink() or not item.is_dir():
                     raise SystemExit(f"Unexpected cache entry: {item}. Choose a clean CLOUD_HOME.")
+    if (home / "reference").exists():
+        reference.verify(home / "reference")
     for item in home.rglob("*"):
         if item.is_symlink() and (item.readlink().is_absolute() or not item.resolve(strict=True).is_relative_to(home)):
             raise SystemExit(f"Non-portable cache link: {item}")
@@ -59,8 +62,10 @@ def run_stage(work, options, cache=None):
         transfer(cache, tools, link=True)
         env["CLOUD_OFFLINE"] = "1"
         env.pop("ANDROID_SDK_LICENSE_ACCEPTED", None)
-        if "--android" in options:
+        if "--android" in options or "--reference" in options:
             for name, folder in (("JAVA_HOME", "jdk17"), ("ANDROID_HOME", "android-sdk")):
+                if name == "ANDROID_HOME" and "--android" not in options:
+                    continue
                 if (cache / folder).is_dir():
                     env.pop(name, None)
                 elif env.get(name):
@@ -75,6 +80,8 @@ def run_stage(work, options, cache=None):
     if cache is not None:
         dev("run", "dotnet", "build", "tests/random_kernel_compile/RandomKernelCompile.csproj", "--no-restore")
         dev("smoke")
+        if "--reference" in options:
+            dev("reference-smoke")
         if "--android" in options:
             dev("android")
 
@@ -83,9 +90,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--desktop", action="store_true")
     parser.add_argument("--android", action="store_true")
+    parser.add_argument("--reference", action="store_true", help="Include the desktop visual reference and X11 check")
     parser.add_argument("--check", action="store_true", help="Only verify an existing prepared cache")
     args = parser.parse_args()
-    options = (["--desktop"] if args.desktop else []) + (["--android"] if args.android else [])
+    options = [f"--{name}" for name in ("desktop", "android", "reference") if getattr(args, name)]
     os.umask(0o077)
     home = Path(os.environ.get("CLOUD_HOME") or Path.home() / ".local/share/dungeon-dev").resolve()
     if home.is_relative_to(ROOT) or ROOT.is_relative_to(home):

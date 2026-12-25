@@ -10,6 +10,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+import reference
+
 
 SDK = "10.0.100"
 ENGINE = "Godot_v4.8-stable_mono_linux_x86_64"
@@ -123,6 +125,7 @@ def main():
     parser.add_argument("home", type=Path)
     parser.add_argument("--android", action="store_true", help="Install Android debug and release templates")
     parser.add_argument("--desktop", action="store_true", help="Install Linux and Windows x64 release templates")
+    parser.add_argument("--reference", action="store_true", help="Cache the silent v4.0.4 desktop reference")
     args = parser.parse_args()
     if platform.system() != "Linux" or platform.machine() != "x86_64":
         parser.error("This installer requires Linux x86_64.")
@@ -136,6 +139,8 @@ def main():
         files.update(DESKTOP)
     if files:
         install_templates(home, files)
+    if args.reference:
+        reference.install(home)
     print(f"Godot 4.8 .NET and .NET SDK {SDK} ready in {home}")
 
 

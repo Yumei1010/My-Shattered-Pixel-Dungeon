@@ -1,4 +1,5 @@
 """Exercise preparation without connecting to package feeds or touching personal data."""
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -7,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import prepare
+import reference
 import runtime
 
 
@@ -25,8 +27,10 @@ class PreparationTests(unittest.TestCase):
             (source / name).mkdir(parents=True)
         (source / "jdk17/java").touch()
         (source / "jdk17/javac").symlink_to("java")
+        (source / "reference" / reference.NAME).write_bytes(b"fixture")
         prepare.transfer(source, self.cache, link=False)
-        prepare.check_cache(self.cache)
+        with patch.object(reference, "SHA256", hashlib.sha256(b"fixture").hexdigest()):
+            prepare.check_cache(self.cache)
         trial = self.base / "trial"
         prepare.transfer(self.cache, trial, link=True)
         for folder in prepare.TOOLS:
@@ -39,7 +43,8 @@ class PreparationTests(unittest.TestCase):
         for filename in ("data/godot/app_userdata/save", "cli/state", "nuget/secret.p12",
                          "jdk17/DungeonTest-recovery-abc.txt", "nuget/DungeonTest-signing-abc.zip",
                          "data/godot/export_templates/4.8.stable.mono/test.apk",
-                         "data/godot/export_templates/4.8.stable.mono/android_release.apk"):
+                         "data/godot/export_templates/4.8.stable.mono/android_release.apk",
+                         "reference/settings.xml", f"reference/{reference.NAME}"):
             with self.subTest(filename=filename), tempfile.TemporaryDirectory() as folder:
                 path = Path(folder) / filename
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -75,6 +80,16 @@ class PreparationTests(unittest.TestCase):
             self.assertEqual(env["CLOUD_OFFLINE"], "1")
             self.assertEqual(env["HOME"], str(work))
             self.assertTrue(inherited.keys().isdisjoint(env))
+
+    def test_reference_is_opt_in_and_works_without_android(self):
+        for options in ([], ["--reference"], ["--desktop", "--android", "--reference"]):
+            with self.subTest(options=options), tempfile.TemporaryDirectory() as folder, \
+                    patch.object(subprocess, "run") as run:
+                prepare.run_stage(Path(folder), options, self.cache)
+                commands = [call.args[0][2:] for call in run.call_args_list[1:]]
+                self.assertEqual(commands[0], ["setup", *options])
+                self.assertEqual(["reference-smoke"] in commands, "--reference" in options)
+                self.assertEqual(["android"] in commands, "--android" in options)
 
     def test_failed_verification_does_not_install_candidate(self):
         def stage(work, options, cache=None):
