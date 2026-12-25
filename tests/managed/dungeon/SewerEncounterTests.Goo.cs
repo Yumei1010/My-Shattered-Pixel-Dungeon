@@ -204,6 +204,8 @@ public sealed partial class SewerEncounterTests
         goo.Hp = 51;
         BuffRules.ApplyDurationBuff(goo.Buffs, BuffKind.Paralysis, 100);
         BuffRules.ApplyDurationBuff(goo.Buffs, BuffKind.Corrosion, 1, 6);
+        var projected = Dungeon.BuildViewSnapshot().VisibleMobs.Single(m => m.ActorId == goo.ActorId);
+        Assert.Equal(1, MobHealthBar.Project(projected, true, goo.MaxHp, 2)?.DotWidth);
         await Act(HeroIntent.Wait());
         Assert.Equal(50, goo.Hp);
         Assert.True(Dungeon.BuildViewSnapshot().ActiveBoss!.IsEnraged);

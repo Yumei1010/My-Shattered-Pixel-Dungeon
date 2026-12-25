@@ -362,14 +362,21 @@ public sealed class MobState
             field = value;
         }
     }
-    // 分裂、改写最大生命和死亡移除不经过伤害结算。
-    public int TakeDamage(int amount, bool attack = false)
+    internal int DamageBeforeBarrier(int amount, bool attack = false)
     {
         if (amount <= 0 || Kind is MobKind.Sheep or MobKind.Lotus or MobKind.SadGhost or MobKind.Sentry || BuffRules.HasBuff(Buffs, BuffKind.Invulnerability)) return 0;
         if (Kind == MobKind.Slime && amount >= 5)
             amount = (int)(4 + (Math.Sqrt(8d * (amount - 4) + 1) - 1) / 2);
         if (attack && BuffRules.HasBuff(Buffs, BuffKind.Vulnerable)) amount = (int)(amount * 1.33f + .5f);
         if (BuffRules.HasBuff(Buffs, BuffKind.Doom)) amount = (int)(amount * 1.67f);
+        return amount;
+    }
+
+    // 分裂、改写最大生命和死亡移除不经过伤害结算。
+    public int TakeDamage(int amount, bool attack = false)
+    {
+        amount = DamageBeforeBarrier(amount, attack);
+        if (amount == 0) return 0;
         if (BuffRules.GetBuff(Buffs, BuffKind.Barrier) is { } barrier)
         {
             var absorbed = Math.Min(amount, (int)barrier.Remaining);

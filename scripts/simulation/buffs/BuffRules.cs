@@ -359,6 +359,18 @@ public static class BuffRules
         return MathF.Max(0.5f, 1f - 0.05f * turns);
     }
 
+    internal static int PoisonDamage(float remaining) => Math.Max(1, (int)((remaining - 1f) / 3f) + 1);
+
+    internal static int OozeDamage(int depth, float remaining) =>
+        depth > 5 ? 1 + depth / 5 : depth == 5 || (int)remaining % 2 == 0 ? 1 : 0;
+
+    // 腐蚀强度以半点为单位。预测和结算使用相同的阈值和取整顺序。
+    internal static (int Damage, int NextPower) CorrosionTick(int power, int depth)
+    {
+        int damage = power / 2;
+        return (damage, power + (damage < depth / 2 + 2 ? 2 : 1));
+    }
+
     /// <summary>
     /// 执行单个 Buff 的 1 回合结算（TICK=1f），严格复现原版公式与水格熄灭/清洗顺序。
     /// </summary>
@@ -425,9 +437,8 @@ public static class BuffRules
 
             case BuffKind.Corrosion:
             {
-                // 半点为单位，阈值后每两回合增加一点伤害。
-                int damage = buff.FlatPerTick / 2;
-                buff.FlatPerTick += damage < depth / 2 + 2 ? 2 : 1;
+                var (damage, nextPower) = CorrosionTick(buff.FlatPerTick, depth);
+                buff.FlatPerTick = nextPower;
                 buff.Remaining -= 1f;
                 return new BuffTickResult(buff.Kind, damage, 0, false, buff.Remaining <= 0);
             }
@@ -453,9 +464,9 @@ public static class BuffRules
                     buff.FlatPerTick--;
                     return new BuffTickResult(buff.Kind, 0, 0, false, false);
                 }
-                var dmg = (int)((buff.Remaining - 1f) / 3f) + 1;
+                var dmg = PoisonDamage(buff.Remaining);
                 buff.Remaining -= 1f;
-                return new BuffTickResult(BuffKind.Poison, Math.Max(1, dmg), 0, false, buff.Remaining <= 0f);
+                return new BuffTickResult(BuffKind.Poison, dmg, 0, false, buff.Remaining <= 0f);
             }
 
             case BuffKind.Ooze:
@@ -466,13 +477,7 @@ public static class BuffRules
                     return new BuffTickResult(BuffKind.Ooze, 0, 0, WashedOffByWater: true, Expired: true);
                 }
 
-                int dmg;
-                if (depth > 5)
-                    dmg = 1 + depth / 5;
-                else if (depth == 5)
-                    dmg = 1;
-                else
-                    dmg = ((int)buff.Remaining % 2 == 0) ? 1 : 0;
+                int dmg = OozeDamage(depth, buff.Remaining);
 
                 buff.Acted = true;
                 buff.Remaining -= 1f;

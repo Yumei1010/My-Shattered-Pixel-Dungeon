@@ -729,9 +729,9 @@ public sealed partial class SpdDungeonCanvas : Control
             if (mob.IsHiddenMimic || !snap.Visible[mob.Cell]) continue;
             if (mob.ActorId == HealthTarget) target = mob;
             else if (mob.Hp < mob.MaxHp || !mob.Buffs.IsDefaultOrEmpty)
-                DrawMobHealth(mob, snap.Depth, false);
+                DrawMobHealth(mob, false);
         }
-        if (target != null) DrawMobHealth(target, snap.Depth, true);
+        if (target != null) DrawMobHealth(target, true);
 
         foreach (var mob in snap.VisibleMobs)
         {
@@ -756,10 +756,10 @@ public sealed partial class SpdDungeonCanvas : Control
         }
     }
 
-    private void DrawMobHealth(MobSnapshot mob, int depth, bool target)
+    private void DrawMobHealth(MobSnapshot mob, bool target)
     {
         var bounds = MobRect(mob, MobCenter(mob), MobTexture(mob));
-        if (MobHealthBar.Project(mob, depth, target, bounds.Size.X, _tileZoom) is not { } bar) return;
+        if (MobHealthBar.Project(mob, target, bounds.Size.X, _tileZoom) is not { } bar) return;
         var pos = bounds.Position + new Vector2(bar.Inset, -bar.Rise);
         _statusLayer.DrawRect(new Rect2(pos, new Vector2(bar.Width, bar.Height)), new Color("aa0000"));
         if (bar.ProtectedWidth > bar.HealthWidth)

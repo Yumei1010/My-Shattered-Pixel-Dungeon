@@ -102,7 +102,11 @@ public sealed record BuffSnapshot(
     string NameZh,
     float Remaining,
     string DescriptionZh,
-    string? DisguiseClassId = null);
+    string? DisguiseClassId = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int EstimatedDamage { get; init; }
+}
 
 public sealed record QuickSlotSnapshot(
     int SlotIndex,

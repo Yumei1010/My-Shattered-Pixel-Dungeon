@@ -299,7 +299,8 @@ public sealed class DungeonModel
                 mob.Hp,
                 mob.MaxHp,
                 mob.AiState == MobAiState.Sleeping,
-                BuildBuffSnapshots(mob.Buffs),
+                BuildBuffSnapshots(mob.Buffs, mob, floor.Depth,
+                    visible[mob.Cell] && floor.Terrain[mob.Cell] == TerrainType.Water && !mob.Flying),
                 mob.IsBoss,
                 mob.IsEnraged,
                 mob.PumpedUp,
@@ -793,7 +794,8 @@ public sealed class DungeonModel
         return builder.MoveToImmutable();
     }
 
-    private static ImmutableArray<BuffSnapshot> BuildBuffSnapshots(IReadOnlyList<ActorBuffState> buffs)
+    private static ImmutableArray<BuffSnapshot> BuildBuffSnapshots(IReadOnlyList<ActorBuffState> buffs,
+        MobState? mob = null, int depth = 0, bool onWater = false)
     {
         if (buffs.Count == 0)
             return [];
@@ -848,7 +850,10 @@ public sealed class DungeonModel
                 _ => b.NameZh
             };
             builder.Add(new BuffSnapshot(b.Kind, b.NameZh, b.Remaining, desc,
-                b.Kind == BuffKind.HeroDisguise ? CursedWandRules.Disguise(b.FlatPerTick) : null));
+                b.Kind == BuffKind.HeroDisguise ? CursedWandRules.Disguise(b.FlatPerTick) : null)
+            {
+                EstimatedDamage = mob is null ? 0 : MobDamageForecast.Estimate(mob, b, depth, onWater)
+            });
         }
         return builder.MoveToImmutable();
     }

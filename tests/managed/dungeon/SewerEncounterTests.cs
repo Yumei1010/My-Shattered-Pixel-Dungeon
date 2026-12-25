@@ -70,6 +70,29 @@ public sealed partial class SewerEncounterTests(ITestOutputHelper output) : Equi
         return mob;
     }
 
+    [Theory]
+    [InlineData(BuffKind.Burning, false, false, 1)]
+    [InlineData(BuffKind.Burning, true, false, 0)]
+    [InlineData(BuffKind.Burning, true, true, 4)]
+    [InlineData(BuffKind.Ooze, false, false, 1)]
+    [InlineData(BuffKind.Ooze, true, false, 0)]
+    [InlineData(BuffKind.Ooze, true, true, 2)]
+    public void P507_WaterForecastPreservesBuffsAndRandomStream(BuffKind kind, bool acted, bool flying, int expected)
+    {
+        Corridor();
+        var rat = Spawn(MobKind.Rat, 1);
+        Floor.SetTerrain(rat.Cell, TerrainType.Water);
+        rat.Flying = flying;
+        var buff = new ActorBuffState { Kind = kind, Remaining = 4, Acted = acted };
+        rat.Buffs.Add(buff);
+        var random = Random.CaptureStack(Run);
+        var projected = Assert.Single(Dungeon.BuildViewSnapshot().VisibleMobs);
+        Assert.Equal(expected, Assert.Single(projected.Buffs).EstimatedDamage);
+        Assert.Equal(projected, Assert.Single(Dungeon.BuildViewSnapshot().VisibleMobs));
+        Assert.Equal(random, Random.CaptureStack(Run));
+        Assert.Equal((acted, 4f), (buff.Acted, buff.Remaining));
+    }
+
     private async Task Turn(MobState mob, HeroIntent intent)
     {
         await Act(intent);
