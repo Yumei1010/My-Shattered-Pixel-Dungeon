@@ -52,18 +52,33 @@ fi
 [[ -x $GODOT && -x $DOTNET_ROOT/dotnet ]] || fail "Run bash tools/cloud/dev.sh setup first."
 
 godot_check() {
-    local name=$1 marker=$2 log
+    local name=$1 marker=$2 log status=0
     shift 2
     mkdir -p artifacts/cloud
     log="artifacts/cloud/$name.log"
-    if ! timeout 240 "$GODOT" --headless --path . "$@" > "$log" 2>&1 ||
-       grep -Eq 'SCRIPT ERROR:|^ERROR:' "$log" || ! grep -Fq "$marker" "$log"; then
+    timeout 240 "$GODOT" --headless --path . "$@" > "$log" 2>&1 || status=$?
+    # Godot 可能在报错后仍打印 PASS 并返回 0，退出阶段也可能报告泄漏。
+    if ! awk -v marker="$marker" -v status="$status" '
+        index($0, marker) == 1 && substr($0, length(marker) + 1) ~ /^([.:[:space:]]|$)/ {
+            success = $0
+            matches++
+        }
+        /ERROR:|FATAL:|Unhandled exception|[[:alnum:]_]Exception:|Handle is not initialized|!rc_owner/ ||
+        /Leaked unsafe reference|leaked at exit|RID allocations.*leaked|still in use at exit/ {
+            if (++errors <= 8) print NR ": " $0 > "/dev/stderr"
+        }
+        END {
+            if (status || errors || matches != 1) {
+                printf "Exit %d, marker [%s] found %d time(s), errors %d.\n", status, marker, matches, errors > "/dev/stderr"
+                exit 1
+            }
+            print success
+        }
+    ' "$log"; then
         printf 'Godot check failed. See %s\n' "$log" >&2
-        grep -E 'SCRIPT ERROR:|^ERROR:' "$log" | head -n 8 >&2 || true
         tail -n 6 "$log" >&2
         exit 1
     fi
-    grep -Fm1 "$marker" "$log"
     printf '%s OK\n' "$name"
 }
 build_and_import() {
