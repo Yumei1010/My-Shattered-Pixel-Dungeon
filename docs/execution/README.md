@@ -2,6 +2,8 @@
 
 ## 当前交接
 
+2026-12-25 · [P5-07 R11](submissions/P5-07.md#r11-读档与场景资源生命周期) 从 `24a44f2` 接续，独立分支 `codex/p507-scene-lifetime`，产品至 `7fcbe2f`，冒烟检查至 `539cdfc`。Codex 接续修复与自测。基线读档异常 2/13，最终实现标准读档 30/30、详细日志 3/3 通过。Release 2,948 项和七项冒烟通过。63 项专项首轮 61/63，斜向输入与跨应用失焦独立补测通过。无待交接的产品修改。P5-07 维持 Submitted，P5-08 维持 Planned。下一步由未参与实现者复核 R6–R11，重点为两项首错、Windows 与 Steam 同条件输入、Android 真机启动和常驻内存。
+
 2026-12-25 · `codex/cloud-readonly-p507-audit` 从 `8670649` 接续。[只读缓存](submissions/cloud-environment.md#在只读缓存上复验)修复 `ff81356`，原缓存完整离线复验退出 0。[P5-07 R10 开发侧复验](submissions/P5-07.md#r10-只读环境专项复验)使用 `9007908` 的请求及证据检查，首轮 61/63。无头 save 与 native combo 在读档切场景时出现句柄异常，另有一次 Android 触控冒烟退出崩溃。优先复现读档时的对象生命周期，保留首次失败。Codex 只改验收工具、测试与说明，未改产品。P5-07 维持 Submitted，P5-08 维持 Planned。仍需未参与实现者复核 R6–R10，Windows 实体输入和 Steam 同条件检查待办。
 
 2026-12-25 · [云端桌面对照](submissions/cloud-environment.md#原版桌面对照) 在独立分支 `codex/cloud-reference-404` 从 `df29b27` 接续，工具提交 `c2f2580`。Codex 实现与自测，按需启用 4.0.4 Java 窗口。空目录安装、隔离缓存复验、七组场景与欢迎页到选角页检查通过。个人环境启用时需准备图形依赖并追加 `--reference`。P5-07 保持 Submitted，4.0.3 研究基线沿用。

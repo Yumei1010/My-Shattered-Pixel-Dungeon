@@ -383,6 +383,25 @@ BASH
 
 跨应用检查另跑 `bash tools/cloud/dev.sh run bash -c 'python3 tests/godot/p507_focus.py --godot "$GODOT" --mode manual'`。按标题提示切换，在另一个窗口释放 D。自动化驱动时单独注明切窗工具和接收松键的窗口。
 
+### P5-07 读档与场景资源复验
+
+使用隔离检出。先运行上节的 setup、smoke、test Release，再执行以下命令。这里只需要 R9 的样本导出，跳过上节循环。若上次留下 `artifacts/p5/P5-07-R9/check-save`，先归档该目录。存档脚本使用固定路径，复验工具遇到已有目录会停止。不要在同一检出并行运行。
+
+```bash
+bash tools/cloud/dev.sh run bash -eu <<'BASH'
+SPD_P507_BEATS="$PWD/artifacts/p5/P5-07-R9/samples" dotnet test tests/managed -c Release --no-build -m:1 \
+  --filter 'FullyQualifiedName~OneWaitKeeps|FullyQualifiedName~ShieldAbsorbsFirstStep|FullyQualifiedName~SavedMagicMissile|FullyQualifiedName~TravelInterruptionTests'
+python3 -B tests/godot/p507_lifetime.py --case save --rounds 30
+python3 -B tests/godot/p507_lifetime.py --case save --rounds 3 --verbose
+python3 -B tests/godot/p507_lifetime.py --case android_touch --rounds 3
+python3 -B tests/godot/p507_lifetime.py --case dungeon_view_session --rounds 3
+BASH
+```
+
+在具备窗口管理器的独立桌面上追加 `bash tools/cloud/dev.sh run python3 -B tests/godot/p507_lifetime.py --case combo --rounds 3`。窗口管理器须支持最小化与恢复。省略 `--case` 会依次运行全部四组。
+
+每轮启动新进程，在 `artifacts/p5/lifetime-*/` 下按轮次和用例保存合并日志、已退出进程的返回码，以及 save 和 combo 的测试档。触控和视图会话脚本会重建各自的测试目录。逐轮核对退出码、唯一 PASS、异常和泄漏，combo 还核对窗口事件和请求配对。出错时查看首个异常行，保留首次失败与补测结果。详细日志中检查 `Disposing tracked instances` 至 `Finished disposing tracked instances` 之间及其后的输出。仅验证判定规则可运行 `python3 -B -m unittest discover -s tests/godot -p 'test_p507_*.py'`。
+
 ### P5-07 视野输入复验
 
 使用上述 Debug 游戏和 Release 测试程序集。以下命令从托管用例导出独立存档，图形脚本会将副本放在 R7/view 下。首次检查门、草、火把、灵视及到期重载都要读取真实雾图并生成截图。每个被测格检查四个采样点，正常亮度下可见、记忆和未知的 alpha 分别为 0、153 和 255。

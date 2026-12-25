@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-25 · `codex/p507-scene-lifetime@7fcbe2f` · [P5-07 R11](../execution/submissions/P5-07.md#r11-读档与场景资源生命周期) Submitted。读档与标题资源生命周期开发自测已交付。斜向输入和跨应用失焦保留首次失败与补测。P5 通过 6/10，待独立复验，P5-08 至 10 保持 Planned。
+
 2026-12-25 · `codex/p507-closeout@2a5648c` · [P5-07 R10](../execution/submissions/P5-07.md) Submitted。失焦取消、血盾预估、双向追击和 R6–R9 专项复测完成。P5 通过 6/10，整包待独立验收，P5-08 至 10 保持 Planned。
 
 2026-12-21 · dev@623d5b9 · [P5-07 R9](../execution/submissions/P5-07.md) Submitted。07-A-01、A-03、B-01 补充盾吸收停步、连击菜单、血条与快怪追击样本。独立验收未完成。
