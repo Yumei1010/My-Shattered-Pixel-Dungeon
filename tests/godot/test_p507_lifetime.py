@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from p507_lifetime import MARKERS, check, run
+from p507_lifetime import MARKERS, check, main, run
 
 
 class LifetimeTests(unittest.TestCase):
@@ -55,3 +55,24 @@ class LifetimeTests(unittest.TestCase):
             self.assertFalse(slot.exists())
             self.assertTrue((root / "save/slot_1.json").is_file())
             self.assertEqual((root / "exit.txt").read_text().strip(), "7")
+
+    def test_timeout_after_pass_fails_and_preserves_evidence(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            sample = root / "samples/multi/slot_1.json"
+            sample.parent.mkdir(parents=True)
+            sample.touch()
+
+            def hang(command, *, env, stdout, timeout, **kwargs):
+                (Path(env["SPD_SAVE_DIR"]) / "slot_1.json").write_bytes(b"partial save")
+                stdout.write(MARKERS["save"].encode())
+                raise subprocess.TimeoutExpired(command, timeout)
+
+            with patch("p507_lifetime.P5", root), patch("p507_lifetime.R9", root), \
+                    patch("sys.argv", ["p507_lifetime.py", "--godot", "unused", "--case", "save"]), \
+                    patch("p507_lifetime.subprocess.run", hang), patch("builtins.print"):
+                self.assertEqual(main(), 1)
+            folder, = root.glob("lifetime-*/01-save")
+            self.assertEqual((folder / "exit.txt").read_text().strip(), "timeout")
+            self.assertEqual((folder / "godot.log").read_bytes(), MARKERS["save"].encode())
+            self.assertEqual((folder / "save/slot_1.json").read_bytes(), b"partial save")

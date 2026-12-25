@@ -67,6 +67,9 @@ def run(engine, case, folder, *, verbose=False):
         with log.open("wb") as stream:
             result = subprocess.run(command, cwd=PROJECT, env=dict(os.environ, SPD_SAVE_DIR=str(slot)),
                                     stdout=stream, stderr=subprocess.STDOUT, timeout=120)
+    except subprocess.TimeoutExpired:
+        (folder / "exit.txt").write_text("timeout\n", encoding="ascii")
+        raise
     finally:
         if case == "save":
             slot.rename(folder / "save")
