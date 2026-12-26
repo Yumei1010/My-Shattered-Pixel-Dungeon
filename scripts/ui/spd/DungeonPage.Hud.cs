@@ -84,9 +84,11 @@ public partial class DungeonPage
     {
         // GameScene 在背包占据地图中心时上移视野，偏移按物理像素计算。
         var space = _hud.Size;
-        var shift = _inventory.Visible ? Mathf.Max(0, Mathf.Min(300 - space.Y, 460 - space.X)) : 0;
+        // 教学期间隐藏的是整条 Dock，子节点仍保留玩家的背包开关。
+        bool inventoryVisible = _dockHud.Visible && _inventory.Visible;
+        var shift = inventoryVisible ? Mathf.Max(0, Mathf.Min(300 - space.Y, 460 - space.X)) : 0;
         _dungeonCanvas.SetCameraLift(shift);
-        var right = _inventory.Visible ? space.X - _inventory.Size.X - 10 : space.X;
+        var right = inventoryVisible ? space.X - _inventory.Size.X - 10 : space.X;
         LayoutPrompt(_throwPrompt, "CancelThrow", right);
         LayoutPrompt(_examinePrompt, "CancelExamine", right);
         LayoutPromptLog();

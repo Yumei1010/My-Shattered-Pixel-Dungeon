@@ -59,7 +59,11 @@ public partial class DungeonPage
     {
         _statusHud.Visible = _barHud.Visible = _hudReveal > 0;
         _statusHud.Modulate = new Color(Colors.White, Math.Min(1, _hudReveal));
-        _dockHud.Visible = _hudReveal > 1;
+        if (_dockHud.Visible != (_hudReveal > 1))
+        {
+            _dockHud.Visible = _hudReveal > 1;
+            LayoutMapOverlay();
+        }
         _dockHud.Modulate = new Color(Colors.White, Math.Max(0, _hudReveal - 1));
     }
 

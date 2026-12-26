@@ -116,7 +116,7 @@ def check_case(folder, identifier):
     shots = list((folder / "saves").glob("*.png"))
     needed = set()
     if suite == "intro":
-        needed.update(("welcome", "map", "pickup", "story", "read", "guide"))
+        needed.update(("welcome", "locked-talents", "tutorial-menu", "map", "before-pickup", "pickup", "story", "read", "guide"))
     if name.startswith("log-"):
         needed.update(("resume", "messages", "history"))
     if name == "journal":

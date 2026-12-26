@@ -155,7 +155,14 @@ func _collect(game: Node, lang: String) -> void:
 	if book < 0 or _has("Dock"):
 		_fail("Initial state did not survive restart")
 		return
-	var center: Vector2 = game.get_node("DungeonCanvas").call("CellCenter", book)
+	var canvas := game.get_node("DungeonCanvas") as Control
+	var center: Vector2 = canvas.call("CellCenter", book)
+	var hero: Vector2 = canvas.call("CellCenter", game.get("LiveHeroCell"))
+	await _capture_stage("before-pickup")
+	if not Rect2(Vector2.ZERO, canvas.size).has_point(center) or hero.y < canvas.size.y / 2:
+		_fail("Tutorial camera obscures the hero or guide: hero=%s guide=%s size=%s" % [hero, center, canvas.size])
+		return
+	print("P509 VIEWPORT hero=%s guide=%s size=%s" % [hero, center, canvas.size])
 	for pressed in [true, false]:
 		var mouse := InputEventMouseButton.new()
 		mouse.position = center
