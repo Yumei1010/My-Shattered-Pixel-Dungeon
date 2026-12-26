@@ -18,7 +18,14 @@ func _run() -> void:
 		_original_mouse_position = DisplayServer.mouse_get_position()
 	if not _verify_editor_layout():
 		return
-	OS.set_environment("SPD_SAVE_DIR", ProjectSettings.globalize_path(CAPTURE_DIR + "/saves"))
+	# 背景预览检查常规标题。空目录欢迎页由 p509_intro_smoke 单独覆盖。
+	var folder := ProjectSettings.globalize_path(CAPTURE_DIR + "/saves")
+	if not _check(DirAccess.make_dir_recursive_absolute(folder) == OK, "Cannot create title profile."): return
+	OS.set_environment("SPD_SAVE_DIR", folder)
+	var prefs := FileAccess.open(folder.path_join("desktop.json"), FileAccess.WRITE)
+	if not _check(prefs != null, "Cannot set title preview scale."): return
+	prefs.store_string(JSON.stringify({"Version":2, "Zoom":3}))
+	prefs.close()
 	if change_scene_to_file(TITLE_SCENE) != OK:
 		_fail("Failed to load TitlePage.")
 		return
@@ -37,10 +44,10 @@ func _run() -> void:
 		return
 	settings.pressed.connect(func(): _settings_clicks += 1)
 	var play := page.find_child("PlayButton", true, false) as Button
-	var zoom := clampf(floorf(minf(root.get_visible_rect().size.x / 320, root.get_visible_rect().size.y / 190)), 1, 3)
+	var zoom := clampf(floorf(minf(root.get_visible_rect().size.x / 360, root.get_visible_rect().size.y / 200)), 1, 3)
 	if not _check(page.find_child("SupportButton", true, false) == null, "Reference title has one full-width Play button."):
 		return
-	if not _check(absf(play.get_global_rect().size.x - 234.0 * zoom) < 1.0 and absf(play.get_global_rect().size.y - 20.0 * zoom) < 1.0, "Play button does not use reference logical dimensions."):
+	if not _check(absf(play.get_global_rect().size.x - 234.0 * zoom) < 1.0 and absf(play.get_global_rect().size.y - 20.0 * zoom) < 1.0, "Wrong play bounds %s at %sx" % [play.get_global_rect(), zoom]):
 		return
 	var ui_bounds: Rect2 = ui.get_global_transform() * Rect2(Vector2.ZERO, ui.size)
 	if not _check(absf(fade.get_global_rect().get_center().x - ui_bounds.get_center().x) < 1.0, "Fade button is not centered at the bottom: button=%s ui=%s." % [str(fade.get_global_rect()), str(ui_bounds)]):
