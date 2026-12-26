@@ -32,7 +32,7 @@ public sealed partial class DungeonGameplaySystem
         {
             case (HolyTome, ArtifactAction.GuidingLight) when item.CurCharges > 0 && intent.TargetItemId == 0:
                 if (!floor.Size.ContainsCell(intent.TargetCell) || intent.TargetCell == hero.Cell) return null;
-                var ray = Ballistica.Cast(floor.Size, floor.Terrain, BuildOccupiedMobMask(floor), hero.Cell,
+                var ray = TraceProjectile(floor, BuildOccupiedMobMask(floor), hero.Cell,
                     intent.TargetCell, BallisticaFlags.MagicBolt);
                 if (ray.CollisionPos == hero.Cell) return null;
                 if (FindAliveMobAt(floor, ray.CollisionPos) is { } mob)

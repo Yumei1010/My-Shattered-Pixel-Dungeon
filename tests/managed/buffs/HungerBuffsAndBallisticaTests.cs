@@ -75,6 +75,24 @@ public sealed class HungerBuffsAndBallisticaTests : IDisposable
     }
 
     [Fact]
+    public void Ballistica_FireBarrierStopsTerrainChecksButAllowsAnOccupiedTarget()
+    {
+        var size = new GridSize(7, 3);
+        var terrain = Enumerable.Repeat(TerrainType.EmptySp, size.Length).ToArray();
+        var occupied = new bool[size.Length];
+        int from = size.PointToCell(1, 1), barrier = from + 2, to = from + 4;
+        int Hit(BallisticaFlags flags) =>
+            Ballistica.Cast(size, terrain, occupied, from, to, flags, [barrier]).CollisionPos;
+
+        Assert.Equal(barrier - 1, Hit(BallisticaFlags.Projectile));
+        Assert.Equal(barrier - 1, Hit(BallisticaFlags.MagicBolt | BallisticaFlags.IgnoreSoftSolid));
+        Assert.Equal(to, Hit(BallisticaFlags.StopTarget));
+        Assert.Equal(to, Ballistica.Cast(size, terrain, occupied, from, to).CollisionPos);
+        occupied[barrier] = true;
+        Assert.Equal(barrier, Hit(BallisticaFlags.Projectile));
+    }
+
+    [Fact]
     public async Task HungerAndRegeneration_ThresholdsStarvationStopRegenSearchPenaltyAndRation_MatchUpstreamV403()
     {
         // 纯规则单元测试：300 Hungry -> 450 Starving（立即扣 1 HP）-> partialDamage > 1 扣血 + 停止自然回血

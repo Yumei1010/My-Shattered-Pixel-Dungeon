@@ -330,6 +330,161 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.DoesNotContain(fields, f => f.Cell == 3);
     }
 
+    [Theory]
+    [InlineData(1425, true)]  // directly north of 1460
+    [InlineData(1426, true)]  // touches one fire orthogonally and two diagonally
+    [InlineData(1390, false)] // two cells north
+    [InlineData(1424, false)] // diagonal only
+    [InlineData(1495, true)]  // inside the room
+    public async Task P507_EternalFireReachesCardinalNeighbors(int cell, bool burns)
+    {
+        await Enter(0, 2);
+        await Pick(PotionFrost);
+        Assert.Equal(Enumerable.Range(1460, 7), Cells(SewerRoomStyle.MagicalFire).Where(Floor.LiquidFire.ContainsKey).Order());
+        if (cell == 1424) Floor.SetTerrain(cell, TerrainType.Empty);
+        Hero.Cell = cell;
+        await Resume();
+        int hp = Hero.Hp;
+        await Act(HeroIntent.Wait());
+        Assert.Equal(burns, BuffRules.HasBuff(Hero.Buffs, BuffKind.Burning));
+        if (burns)
+        {
+            Assert.InRange(hp - Hero.Hp, 1, 3);
+            Assert.Equal(3f, Assert.Single(Hero.Buffs, b => b.Kind == BuffKind.Burning).Remaining);
+        }
+        else Assert.Equal(hp, Hero.Hp);
+        await Resume();
+        Assert.Equal(burns, BuffRules.HasBuff(Hero.Buffs, BuffKind.Burning));
+        Assert.Equal(cell, Hero.Cell);
+    }
+
+    [Theory]
+    [InlineData(PotionFrost)]
+    [InlineData(PotionPurity)]
+    public async Task P507_EternalFireBlocksStepsAndPathsUntilCleared(string potion)
+    {
+        await Enter(0, 2);
+        await Pick(PotionFrost);
+        if (potion == PotionPurity) Give(potion);
+        Hero.Cell = 1425;
+        await Resume();
+        float time = Time;
+        const TerrainFlags movement = TerrainFlags.Passable | TerrainFlags.Avoid;
+        Assert.Equal(TerrainType.EmptySp, Floor.Terrain[1460]);
+        Assert.All(Enumerable.Range(1460, 7), n => Assert.Equal(TerrainFlags.None, Floor.GetCachedFlags()[n] & movement));
+        Floor.SetTerrain(1460, TerrainType.EmptySp);
+        Assert.Equal(TerrainFlags.None, Floor.GetCachedFlags()[1460] & movement);
+        await Act(HeroIntent.Step(0, 1));
+        await Act(HeroIntent.WalkTo(1460));
+        await Act(HeroIntent.WalkTo(1495));
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Levitation, 5);
+        await Act(HeroIntent.Step(0, 1));
+        await Act(HeroIntent.WalkTo(1495));
+        BuffRules.RemoveBuff(Hero.Buffs, BuffKind.Levitation);
+        Assert.Equal(1425, Hero.Cell);
+        Assert.Equal(time, Time);
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Burning));
+
+        var events = new List<DungeonFeedbackEvent>();
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => events.AddRange(e.Snapshot.Feedback));
+        await Act(HeroIntent.Throw(Bag.FindFirstInBackpackByDefinition(potion)!.ItemId, 1462));
+        Assert.Equal(1425, Assert.Single(events, e => e.Kind == DungeonFeedbackKind.ProjectileThrown).TargetCell);
+        Assert.Equal(time + 1, Time);
+        Assert.All(Enumerable.Range(1460, 7), n => Assert.Equal(TerrainFlags.Passable, Floor.GetCachedFlags()[n] & movement));
+        Assert.Equal(potion == PotionFrost, BuffRules.HasBuff(Hero.Buffs, BuffKind.Burning));
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Chill));
+        if (potion == PotionFrost)
+            Assert.Equal(new[] { 1390, 1391, 1425, 1426 }, Floor.Freezing.Keys.Order());
+        await Resume();
+        Assert.DoesNotContain(Enumerable.Range(1460, 7), Floor.LiquidFire.ContainsKey);
+        await Act(HeroIntent.Step(0, 1));
+        Assert.Equal(1460, Hero.Cell);
+        Assert.Equal(time + 2, Time);
+        if (potion == PotionFrost)
+            Assert.Equal(2f, Assert.Single(Hero.Buffs, b => b.Kind == BuffKind.Burning).Remaining);
+        else Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Burning));
+    }
+
+    [Fact]
+    public async Task P507_EternalFireRespectsBrimstoneAndNormalFireDuration()
+    {
+        await Enter(0, 2);
+        Hero.Cell = 1425;
+        Hero.EquippedArmor!.Glyph = new(ArmorGlyphRules.Brimstone, GlyphGrade.Uncommon);
+        int hp = Hero.Hp;
+        await Act(HeroIntent.Wait());
+        Assert.Equal(hp, Hero.Hp);
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Burning));
+        Hero.EquippedArmor.Glyph = null;
+        Floor.LiquidFire[1425] = 3;
+        await Act(HeroIntent.Wait());
+        Assert.Equal(7f, Assert.Single(Hero.Buffs, b => b.Kind == BuffKind.Burning).Remaining);
+        await Act(HeroIntent.Step(0, -1));
+        Assert.Equal(6f, Assert.Single(Hero.Buffs, b => b.Kind == BuffKind.Burning).Remaining);
+    }
+
+    [Fact]
+    public async Task P507_EternalFireBurnsNeighborOnceAndProtectsInsideLoot()
+    {
+        await Enter(0, 2);
+        Hero.Cell = 1425;
+        var mob = Target();
+        Assert.Equal(1426, mob.Cell);
+        BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Roots, 4);
+        var outside = DropScroll(1427);
+        var inside = DropScroll(1497);
+        Floor.SetTerrain(1428, TerrainType.Water);
+        var water = DropScroll(1428);
+        Floor.SetTerrain(1429, TerrainType.Grass);
+        var events = new List<DungeonFeedbackEvent>();
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => events.AddRange(e.Snapshot.Feedback));
+        await Act(HeroIntent.Wait());
+        Assert.Contains(mob.Buffs, b => b.Kind == BuffKind.Burning);
+        Assert.Single(events, e => e.Kind == DungeonFeedbackKind.BuffApplied && e.TargetCell == mob.Cell && e.Amount == 4);
+        Assert.DoesNotContain(outside, Floor.Items);
+        Assert.Contains(inside, Floor.Items);
+        Assert.Contains(water, Floor.Items);
+        Assert.Equal(4, Floor.LiquidFire[1429]);
+        Assert.Equal(TerrainType.Grass, Floor.Terrain[1429]);
+        await Act(HeroIntent.Wait());
+        Assert.Equal(TerrainType.Embers, Floor.Terrain[1429]);
+        Assert.Equal(3f, Assert.Single(Hero.Buffs, b => b.Kind == BuffKind.Burning).Remaining);
+
+        GroundItemState DropScroll(int cell)
+        {
+            var scroll = ItemInstance.Create(Dungeon.AllocateItemId(Run), ScrollIdentify, 1, 0, true, false);
+            var item = GroundItemState.FromItemInstance(scroll, cell);
+            Floor.Items.Add(item);
+            return item;
+        }
+    }
+
+    [Fact]
+    public async Task P507_EternalFireQuenchesOnDiagonalCold()
+    {
+        await Enter(0, 2);
+        Hero.Cell = 1495;
+        Floor.SetTerrain(1424, TerrainType.Empty);
+        Floor.Freezing[1424] = 1;
+        await Act(HeroIntent.Wait());
+        Assert.DoesNotContain(Enumerable.Range(1460, 7), Floor.LiquidFire.ContainsKey);
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Burning));
+        Assert.True(Floor.GetCachedFlags()[1460].HasFlag(TerrainFlags.Passable));
+    }
+
+    [Fact]
+    public async Task P507_FrostHitsInsideEdgeAfterTheBarrierIsScanned()
+    {
+        await Enter(0, 2);
+        await Pick(PotionFrost);
+        Hero.Cell = 1495;
+        await Act(HeroIntent.Throw(Bag.FindFirstInBackpackByDefinition(PotionFrost)!.ItemId, 1462));
+        Assert.DoesNotContain(Enumerable.Range(1460, 7), Floor.LiquidFire.ContainsKey);
+        Assert.Equal(new[] { 1495, 1496, 1530, 1531 }, Floor.Freezing.Keys.Order());
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Burning));
+        Assert.Equal(2f, Assert.Single(Hero.Buffs, b => b.Kind == BuffKind.Chill).Remaining);
+    }
+
     [Fact]
     public async Task FireWallProjectionTracksSightAndRestoredExtinction()
     {

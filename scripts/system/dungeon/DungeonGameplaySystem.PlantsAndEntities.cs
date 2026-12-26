@@ -338,25 +338,38 @@ public sealed partial class DungeonGameplaySystem
             if (floor.Terrain[n] == TerrainType.Water) continue;
             BurnGroundItems(runId, dungeon, floor, n, rng, feedback);
 
-            if (hero.IsAlive && hero.Cell == n && ArmorGlyphEffects.TryIgnite(hero, rng, heroBurnDuration))
+            IgniteOccupants(runId, dungeon, floor, hero, cell, n, rng, feedback, heroBurnDuration, (int)BuffRules.BurningDuration);
+        }
+    }
+
+    private void IgniteOccupants(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        int source, int cell, IRandomStream rng, List<DungeonFeedbackEvent> feedback, float heroDuration, int duration)
+    {
+        if (hero.IsAlive && hero.Cell == cell)
+        {
+            bool burning = BuffRules.HasBuff(hero.Buffs, BuffKind.Burning);
+            if (ArmorGlyphEffects.TryIgnite(hero, rng, heroDuration))
             {
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, hero.Cell, 8, "着火!"));
-            }
-            var m = FindAliveMobAt(floor, n);
-            if (m is not null && m.Kind != MobKind.Piranha && m.Kind != MobKind.RatKing)
-            {
-                if (m.IsHiddenMimic) RevealHiddenMimic(runId, dungeon, floor, hero, m, feedback);
-                if (m.Kind == MobKind.Statue && m.IsPassiveNpc)
-                {
-                    m.IsPassiveNpc = false;
-                    m.AiState = MobAiState.Hunting;
-                    m.TargetCell = hero.Cell;
-                }
-                BuffRules.ApplyDurationBuff(m.Buffs, BuffKind.Burning, 8f);
-                if (m.AiState == MobAiState.Sleeping) m.AiState = MobAiState.Hunting;
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, cell, m.Cell, 8, "着火!"));
+                BuffRules.RemoveBuff(hero.Buffs, BuffKind.Chill);
+                if (!burning)
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, source, cell, duration, "着火!"));
             }
         }
+        var mob = FindAliveMobAt(floor, cell);
+        if (mob == null || mob.Kind is MobKind.Piranha or MobKind.RatKing ||
+            BuffRules.IsImmuneToElementalHazard(mob.Buffs, BuffKind.Burning)) return;
+        if (mob.IsHiddenMimic) RevealHiddenMimic(runId, dungeon, floor, hero, mob, feedback);
+        if (mob.Kind == MobKind.Statue && mob.IsPassiveNpc)
+        {
+            mob.IsPassiveNpc = false;
+            mob.AiState = MobAiState.Hunting;
+            mob.TargetCell = hero.Cell;
+        }
+        if (!BuffRules.HasBuff(mob.Buffs, BuffKind.Burning))
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, source, cell, duration, "着火!"));
+        BuffRules.RemoveBuff(mob.Buffs, BuffKind.Chill);
+        BuffRules.ApplyBurning(mob.Buffs, duration);
+        if (mob.AiState == MobAiState.Sleeping) mob.AiState = MobAiState.Hunting;
     }
 
     private static void BurnAdjacentBarricades(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, int cell)

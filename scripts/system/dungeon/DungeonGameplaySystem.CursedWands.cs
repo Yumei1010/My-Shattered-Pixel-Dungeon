@@ -206,7 +206,7 @@ public sealed partial class DungeonGameplaySystem
                 }
                 break;
             case CursedEffect.Colors:
-                var ray = Ballistica.Cast(floor.Size, floor.Terrain, [], hero.Cell, cell, BallisticaFlags.StopSolid);
+                var ray = TraceProjectile(floor, [], hero.Cell, cell, BallisticaFlags.StopSolid);
                 foreach (var c in WandCone.Cells(floor.Size, floor.Terrain, ray, 8, 90, BallisticaFlags.StopSolid))
                 {
                     if (positive && (c == hero.Cell || FindAliveMobAt(floor, c)?.IsHeroAlly == true)) continue;

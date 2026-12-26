@@ -482,7 +482,7 @@ public sealed class DungeonModel
             VisibleGas(floor.Electricity), VisibleGas(floor.Blizzard), VisibleGas(floor.Inferno),
             floor.Battle, floor.AtSewerExit(Hero.Cell),
             mappedOnly == null ? default : [.. mappedOnly],
-            floor.EternalFire.Count == 0 ? default : [.. floor.EternalFire.Where(c => visible[c]).Order()],
+            floor.EternalFire.IsEmpty ? default : [.. floor.EternalFire.Where(c => visible[c]).Order()],
             VisibleGas(floor.StenchGas));
 
         ImmutableArray<int> VisibleGas(Dictionary<int, int> gas) => gas.Count == 0

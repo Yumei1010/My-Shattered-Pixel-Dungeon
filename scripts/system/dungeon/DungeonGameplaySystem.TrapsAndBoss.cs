@@ -96,11 +96,11 @@ public sealed partial class DungeonGameplaySystem
             return false;
 
         const BallisticaFlags flags = BallisticaFlags.StopTarget | BallisticaFlags.StopSolid | BallisticaFlags.IgnoreSoftSolid;
-        var forward = Ballistica.Cast(floor.Size, floor.Terrain, [], gooCell, heroCell, flags);
+        var forward = TraceProjectile(floor, [], gooCell, heroCell, flags);
         if (forward.CollisionPos != heroCell)
             return false;
 
-        var backward = Ballistica.Cast(floor.Size, floor.Terrain, [], heroCell, gooCell, flags);
+        var backward = TraceProjectile(floor, [], heroCell, gooCell, flags);
         return backward.CollisionPos == gooCell;
     }
 
@@ -246,7 +246,7 @@ public sealed partial class DungeonGameplaySystem
                 var d = EuclideanDistance(floor.Size, trapCell, hero.Cell);
                 if (d <= range)
                 {
-                    var trace = Ballistica.Cast(floor.Size, floor.Terrain, occupiedAll, trapCell, hero.Cell, BallisticaFlags.Projectile);
+                    var trace = TraceProjectile(floor, occupiedAll, trapCell, hero.Cell, BallisticaFlags.Projectile);
                     if (trace.CollisionPos == hero.Cell)
                     {
                         bestDist = d;
@@ -262,7 +262,7 @@ public sealed partial class DungeonGameplaySystem
                 var d = EuclideanDistance(floor.Size, trapCell, mob.Cell);
                 if (d > range || d >= bestDist)
                     continue;
-                var trace = Ballistica.Cast(floor.Size, floor.Terrain, occupiedAll, trapCell, mob.Cell, BallisticaFlags.Projectile);
+                var trace = TraceProjectile(floor, occupiedAll, trapCell, mob.Cell, BallisticaFlags.Projectile);
                 if (trace.CollisionPos == mob.Cell)
                 {
                     bestDist = d;

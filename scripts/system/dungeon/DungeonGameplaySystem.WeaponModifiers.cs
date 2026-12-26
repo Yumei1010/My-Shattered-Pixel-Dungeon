@@ -123,7 +123,7 @@ public sealed partial class DungeonGameplaySystem
                     weapon!.Definition.Category == ItemCategory.MissileWeapon);
                 break;
             case Mod.Wondrous:
-                var bolt = Ballistica.Cast(floor.Size, floor.Terrain, BuildOccupiedMobMask(floor),
+                var bolt = TraceProjectile(floor, BuildOccupiedMobMask(floor),
                     hero.Cell, target.Cell, BallisticaFlags.StopTarget);
                 ResolveCursedWandZap(runId, dungeon, floor, hero, actors, simulation, weapon!, CurseOrigin.WeaponProc, bolt, rng, feedback);
                 break;
@@ -276,7 +276,7 @@ public sealed partial class DungeonGameplaySystem
             if (cell == attacker)
             {
                 var occupied = BuildAllCharOccupiedMask(floor, hero);
-                var ray = Ballistica.Cast(floor.Size, floor.Terrain, occupied, center, cell, BallisticaFlags.StopTarget);
+                var ray = TraceProjectile(floor, occupied, center, cell, BallisticaFlags.StopTarget);
                 int steps = 0;
                 foreach (int next in ray.Path.Skip(2).Take(2))
                 {

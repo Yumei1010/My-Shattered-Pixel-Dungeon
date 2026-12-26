@@ -656,7 +656,8 @@ public partial class DungeonPage : Control
                 ? WeaponModifierRules.ProjectileFlags(item.ProjectingRange, snap.Size.ChebyshevDistance(snap.Hero.Cell, mob.Cell),
                     true, TerrainRules.GetCellFlags(snap.Size, snap.Terrain[mob.Cell], mob.Cell))
                 : _aimingCollisionFlags;
-            var trace = Ballistica.Cast(snap.Size, snap.Terrain.AsSpan(), occupied, snap.Hero.Cell, mob.Cell, flags);
+            var trace = Ballistica.Cast(snap.Size, snap.Terrain.AsSpan(), occupied, snap.Hero.Cell, mob.Cell, flags,
+                snap.VisibleEternalFire.AsSpan());
             if (trace.CollisionPos == mob.Cell) return mob;
         }
         return null;

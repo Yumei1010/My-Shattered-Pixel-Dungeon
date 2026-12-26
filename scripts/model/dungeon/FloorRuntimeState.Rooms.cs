@@ -10,7 +10,7 @@ namespace MyShatteredPixelDungeon.scripts.model.dungeon;
 public sealed partial class FloorRuntimeState
 {
     internal ImmutableArray<PaintedRoom> Rooms { get; private set; } = [];
-    internal HashSet<int> EternalFire { get; } = [];
+    internal ImmutableArray<int> EternalFire { get; private set; } = [];
     internal bool FireExtinguished { get; set; }
     internal int[] GasVents { get; private set; } = [];
 
@@ -20,6 +20,7 @@ public sealed partial class FloorRuntimeState
         if (layout.Size != Size || layout.Trace == null) return;
         Rooms = layout.Trace.Rooms;
         GasVents = layout.Traps.IsDefault ? [] : layout.Traps.Where(t => t.Kind == TrapKind.ToxicVent).Select(t => t.Cell).ToArray();
+        var barrier = new List<int>();
         foreach (var painted in Rooms)
         {
             var r = painted.Bounds;
@@ -38,17 +39,20 @@ public sealed partial class FloorRuntimeState
                 bool Front(int dx, int dy) => r.ContainsInterior(x + dx, y + dy) &&
                     layout.Terrain[cell + dx + dy * Size.Width] != TerrainType.EmptySp;
                 if (!Front(0, 1) && !Front(0, -1) && !Front(1, 0) && !Front(-1, 0)) continue;
-                EternalFire.Add(cell);
+                barrier.Add(cell);
                 LiquidFire.TryAdd(cell, 4);
             }
         }
+        EternalFire = [.. barrier];
+        if (!EternalFire.IsEmpty) InvalidateTerrainCache();
     }
 
     internal void ExtinguishBarrier()
     {
         foreach (int cell in EternalFire) LiquidFire.Remove(cell);
-        EternalFire.Clear();
+        EternalFire = [];
         FireExtinguished = true;
+        InvalidateTerrainCache();
     }
 
     internal (DungeonRoom Room, float Delay)? SentryZone(int cell)

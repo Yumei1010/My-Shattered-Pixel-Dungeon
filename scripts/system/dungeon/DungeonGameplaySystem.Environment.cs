@@ -1,5 +1,5 @@
 /*
- * Fall and Heap.java rules adapted from Shattered Pixel Dungeon, 0fbf411d7e785c4cd99e2459d5361e2c534d65f6.
+ * Fall, Heap and MagicalFireRoom.EternalFire rules adapted from Shattered Pixel Dungeon, 0fbf411d7e785c4cd99e2459d5361e2c534d65f6.
  * Pixel Dungeon Copyright (C) 2012-2015 Oleg Dolya
  * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -32,6 +32,12 @@ public sealed partial class DungeonGameplaySystem
     {
         if (floor.Terrain[cell] == TerrainType.Water) return;
         WitherPlant(runId, dungeon, floor, cell, rng);
+        BurnGroundHeap(runId, dungeon, floor, cell, rng, feedback);
+    }
+
+    private void BurnGroundHeap(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, int cell,
+        IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
         foreach (var item in SnapshotHeapTopFirst(floor, cell))
         {
             if (ItemCatalog.Get(item.DefinitionId).Category == ItemCategory.Bomb && floor.Items.Remove(item))
@@ -47,6 +53,49 @@ public sealed partial class DungeonGameplaySystem
         }
     }
 
+    // 原版从左到右、从上到下检查火线。检测到冰水时，左邻和上邻已经受热，
+    // 右邻和下邻不再由该格引燃。扫完后才整段熄灭，不改变墙外普通火。
+    private static HashSet<int> UpdateFireBarrier(FloorRuntimeState floor)
+    {
+        var exposed = new HashSet<int>();
+        int width = floor.Size.Width;
+        bool clear = false;
+        foreach (int cell in floor.EternalFire)
+        {
+            exposed.Add(cell - 1);
+            exposed.Add(cell - width);
+            if (floor.Terrain[cell] == TerrainType.Water ||
+                floor.Freezing.Keys.Any(n => floor.Size.ChebyshevDistance(cell, n) <= 1))
+            {
+                floor.Freezing.Remove(cell);
+                clear = true;
+                continue;
+            }
+            floor.LiquidFire[cell] = 4;
+            exposed.Add(cell);
+            exposed.Add(cell + 1);
+            exposed.Add(cell + width);
+        }
+        if (clear) floor.ExtinguishBarrier();
+        return exposed;
+    }
+
+    private void ApplyEternalFire(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        HashSet<int> exposed, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
+        const int duration = 4;
+        foreach (int cell in exposed.Order())
+        {
+            if (!floor.Size.IsInteriorCell(cell)) continue;
+            if ((floor.GetCachedFlags()[cell] & TerrainFlags.Flammable) != 0)
+                floor.LiquidFire.TryAdd(cell, 4);
+            if (FindAliveMobAt(floor, cell) is { } mob) WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
+            IgniteOccupants(runId, dungeon, floor, hero, cell, cell, rng, feedback, duration, duration);
+            if (floor.Terrain[cell] is not (TerrainType.EmptySp or TerrainType.Water) && floor.Items.Any(i => i.Cell == cell))
+                BurnGroundHeap(runId, dungeon, floor, cell, rng, feedback);
+        }
+    }
+
     // 只遍历回合开始时已有的格子，蔓延和碎瓶产生的新场从下一回合起结算。
     private void TickHeatAndCold(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
@@ -55,7 +104,14 @@ public sealed partial class DungeonGameplaySystem
         var cold = floor.Freezing;
         int width = floor.Size.Width;
         var spread = new HashSet<int>();
+        var exposed = floor.EternalFire.IsEmpty ? null : UpdateFireBarrier(floor);
         var burning = fire.Keys.ToHashSet();
+        if (exposed != null)
+        {
+            // LiquidFire 中的火线只用于保存和显示。普通火与魔焰重合时按普通火的时长处理一次。
+            burning.ExceptWith(floor.EternalFire);
+            exposed.ExceptWith(burning);
+        }
         float duration = MathF.Max(2f, BuffRules.BurningDuration * WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings));
         foreach (int n in burning)
         {
@@ -111,6 +167,8 @@ public sealed partial class DungeonGameplaySystem
             FreezeGroundItems(runId, dungeon, floor, n, chain);
         }
         ResolveBrokenPotions(runId, dungeon, floor, hero, rng, feedback, chain);
+        if (exposed != null)
+            ApplyEternalFire(runId, dungeon, floor, hero, exposed, rng, feedback);
     }
 
     // 首次冻结只抽主背包中非唯一药瓶和生肉。

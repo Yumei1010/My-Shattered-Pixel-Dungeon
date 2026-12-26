@@ -4,6 +4,7 @@ extends SceneTree
 const GOO_CHARGE := 274
 const GOO_CHARGE_HP := 78
 const GOO_EXIT := 364
+const GHOST_REWARD := 119
 const TITLE_SCENE_PATH = "res://scenes/ui/spd/title_page.tscn"
 
 
@@ -697,7 +698,7 @@ func _clear_directory(abs_dir: String) -> void:
 
 func _save_sewer_route(page: Node, goo: bool) -> Dictionary:
 	# 种子 295 在第 274 条输入后处于第一拍蓄力。
-	if not await _play_sewer_route(page, goo, 1, GOO_CHARGE if goo else 98):
+	if not await _play_sewer_route(page, goo, 1, GOO_CHARGE if goo else GHOST_REWARD):
 		return {}
 	var saved := {"turn":page.get("LiveTurnCount"), "cell":page.get("LiveHeroCell")}
 	_find_button(page, "PauseMenuButton").emit_signal("pressed")
@@ -737,12 +738,12 @@ func _check_goo_bar(page: Node, hp: int, pump: int, locked: bool) -> bool:
 
 func _play_sewer_route(page: Node, goo: bool, first: int, last: int) -> bool:
 	var task := "P4-03" if goo else "P4-02"
-	var file := "sewer_goo_r7.tsv" if goo else "sewer_ghost.tsv"
+	var file := "sewer_goo_r7.tsv" if goo else "sewer_ghost_r11.tsv"
 	var keys := {"1":KEY_KP_1, "2":KEY_S, "3":KEY_KP_3, "4":KEY_A, "6":KEY_D,
 		"7":KEY_KP_7, "8":KEY_W, "9":KEY_KP_9}
 	var rows := FileAccess.get_file_as_string("res://tests/godot/" + file).split("\n", false)
 	var log_label := page.find_child("GameLogLabel", true, false) as RichTextLabel
-	if rows.size() != (GOO_EXIT + 1 if goo else 99) or log_label == null:
+	if rows.size() != (GOO_EXIT + 1 if goo else GHOST_REWARD + 1) or log_label == null:
 		_fail(task + " missing route or log")
 		return false
 	for i in range(first, last + 1):
@@ -768,7 +769,7 @@ func _play_sewer_route(page: Node, goo: bool, first: int, last: int) -> bool:
 				_fail("P4-03 exit was not reached")
 				return false
 			continue
-		var message: String = {67:"腐臭老鼠", 85:"呼唤你", 98:"请选择一件装备"}.get(i, "")
+		var message: String = {67:"腐臭老鼠", 95:"呼唤你", GHOST_REWARD:"请选择一件装备"}.get(i, "")
 		if message != "" and not log_label.text.contains(message):
 			_fail(task + " row %d missing quest result: %s" % [i, log_label.text])
 			return false

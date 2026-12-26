@@ -526,12 +526,13 @@ public sealed partial class SpdDungeonCanvas : Control
                 if (snap.Size.ContainsCell(m.Cell))
                     occupied[m.Cell] = true;
 
+            var barriers = snap.VisibleEternalFire.AsSpan();
             var aimFlags = _projectingRange == 0 ? _aimCollisionFlags : WeaponModifierRules.ProjectileFlags(
                 _projectingRange, snap.Size.ChebyshevDistance(snap.Hero.Cell, aimCell), occupied[aimCell],
-                TerrainRules.GetCellFlags(snap.Size, terrainSpan[aimCell], aimCell));
+                barriers.Contains(aimCell) ? TerrainFlags.None : TerrainRules.GetCellFlags(snap.Size, terrainSpan[aimCell], aimCell));
             if (_aimIsWand && aimFlags == BallisticaFlags.StopTarget && !snap.Visible[aimCell])
                 aimFlags = BallisticaFlags.Projectile;
-            var trace = Ballistica.Cast(snap.Size, terrainSpan, occupied, snap.Hero.Cell, aimCell, aimFlags);
+            var trace = Ballistica.Cast(snap.Size, terrainSpan, occupied, snap.Hero.Cell, aimCell, aimFlags, barriers);
             var sub = _wandAim.Path(trace);
             var hitMob = occupied[sub[^1]];
             var lineCol = _aimIsWand

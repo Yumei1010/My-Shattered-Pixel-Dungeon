@@ -23,6 +23,10 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 public sealed partial class DungeonGameplaySystem
 {
+    private static BallisticaResult TraceProjectile(FloorRuntimeState floor, ReadOnlySpan<bool> occupied,
+        int from, int to, BallisticaFlags flags) =>
+        Ballistica.Cast(floor.Size, floor.Terrain, occupied, from, to, flags, floor.EternalFire.AsSpan());
+
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteProjectile(
         RunId runId,
         DungeonModel dungeon,
@@ -59,7 +63,7 @@ public sealed partial class DungeonGameplaySystem
             ? WeaponModifierRules.ProjectingRange(WeaponEffects.Source(hero, sourceStack), hero.Belongings) : 0;
         var flags = range == 0 ? BallisticaFlags.Projectile : WeaponModifierRules.ProjectileFlags(range,
             floor.Size.ChebyshevDistance(hero.Cell, targetCell), occupied[targetCell], floor.GetCachedFlags()[targetCell]);
-        var path = Ballistica.Cast(floor.Size, floor.Terrain, occupied, hero.Cell, targetCell, flags);
+        var path = TraceProjectile(floor, occupied, hero.Cell, targetCell, flags);
         var hitCell = path.CollisionPos;
         if (sourceStack.DefinitionId == ItemDefinitionId.StoneOfBlink && path.Distance > 0 && occupied[hitCell])
             hitCell = path.Path[path.Distance - 1];

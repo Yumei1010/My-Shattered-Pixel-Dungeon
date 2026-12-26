@@ -71,6 +71,7 @@ public sealed partial class DungeonGameplaySystem
     {
         var open = floor.GetCachedFlags().ToArray().Select(f => (f & TerrainFlags.Solid) == 0).ToArray();
         var distance = _pathfinder.BuildDistanceMap(floor.Size, hitCell, open, limit: 3);
+        if (floor.EternalFire.Any(cell => distance[cell] <= 3)) floor.ExtinguishBarrier();
         foreach (var field in new[] { floor.ToxicGas, floor.ParalyticGas, floor.ConfusionGas, floor.StenchGas,
                      floor.CorrosiveGas, floor.SmokeScreen, floor.StormCloud, floor.LiquidFire, floor.Freezing, floor.Blizzard, floor.Inferno, floor.Electricity, floor.Regrowth })
             foreach (var cell in field.Keys.Where(c => distance[c] <= 3).ToArray())
@@ -102,15 +103,7 @@ public sealed partial class DungeonGameplaySystem
         if (floor.Regrowth.Count != 0) TickRegrowth(floor, hero);
         if (floor.SmokeScreen.Count != 0) SpreadGas(floor, floor.SmokeScreen);
         if (floor.StormCloud.Count != 0) Flood(floor, hero);
-        if (floor.EternalFire.Count != 0)
-        {
-            if (floor.EternalFire.Any(c => floor.Terrain[c] == TerrainType.Water ||
-                floor.Freezing.Keys.Any(n => floor.Size.ChebyshevDistance(c, n) <= 1)))
-                floor.ExtinguishBarrier();
-            else
-                foreach (int cell in floor.EternalFire) floor.LiquidFire[cell] = 4;
-        }
-        if (floor.LiquidFire.Count + floor.Freezing.Count > 0)
+        if (!floor.EternalFire.IsEmpty || floor.LiquidFire.Count + floor.Freezing.Count > 0)
             TickHeatAndCold(runId, dungeon, floor, hero, actors, rng, feedback);
         if (floor.CorrosiveGas.Count != 0)
         {

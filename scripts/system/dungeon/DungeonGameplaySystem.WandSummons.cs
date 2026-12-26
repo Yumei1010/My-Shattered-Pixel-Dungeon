@@ -179,8 +179,8 @@ public sealed partial class DungeonGameplaySystem
         var target = floor.Mobs.Values.Where(m => IsEnemy(m) && !BuffRules.HasBuff(m.Buffs, BuffKind.Invisibility)
                 && sees(mob, m.Cell) && (ward || m.AiState == MobAiState.Hunting || m.Cell == mob.TargetCell))
             .OrderBy(m => m.Cell != mob.TargetCell).ThenBy(m => floor.Size.ChebyshevDistance(mob.Cell, m.Cell))
-            .ThenBy(m => m.ActorId.Value).FirstOrDefault(m => !ward || Ballistica.Cast(floor.Size, floor.Terrain,
-                occupied!, mob.Cell, m.Cell, BallisticaFlags.MagicBolt).CollisionPos == m.Cell);
+            .ThenBy(m => m.ActorId.Value).FirstOrDefault(m => !ward ||
+                TraceProjectile(floor, occupied!, mob.Cell, m.Cell, BallisticaFlags.MagicBolt).CollisionPos == m.Cell);
         if (!ward)
         {
             if (target != null) return RunAllyTurn(runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback, target);

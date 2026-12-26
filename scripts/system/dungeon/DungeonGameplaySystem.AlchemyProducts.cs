@@ -107,7 +107,7 @@ public sealed partial class DungeonGameplaySystem
         else if (id is PhaseShift or TelekineticGrab or ReclaimTrap or WildEnergy)
         {
             if (target != null || !floor.Size.IsInteriorCell(intent.TargetCell) || intent.TargetCell == hero.Cell) return reject;
-            var ray = Ballistica.Cast(floor.Size, floor.Terrain, BuildOccupiedMobMask(floor), hero.Cell,
+            var ray = TraceProjectile(floor, BuildOccupiedMobMask(floor), hero.Cell,
                 intent.TargetCell, BallisticaFlags.Projectile);
             int cell = ray.CollisionPos;
             if (id == PhaseShift)

@@ -51,7 +51,8 @@ public static class Ballistica
         ReadOnlySpan<bool> occupiedByChar,
         int from,
         int to,
-        BallisticaFlags flags = BallisticaFlags.Projectile)
+        BallisticaFlags flags = BallisticaFlags.Projectile,
+        ReadOnlySpan<int> barriers = default)
     {
         if (!size.IsValid)
             throw new ArgumentException("GridSize must be valid.", nameof(size));
@@ -133,7 +134,8 @@ public static class Ballistica
             var hasChar = !occupiedByChar.IsEmpty && occupiedByChar[cell];
 
             // 1. 进入硬实体格（不可通行、非避障且无角色）前停在上一格（对应原版 collide(path.get(path.size()-1))）。
-            if (collisionPos is null && stopTerrain && cell != from && !passable && !avoid && !hasChar)
+            if (collisionPos is null && stopTerrain && cell != from && !hasChar &&
+                ((!passable && !avoid) || barriers.Contains(cell)))
             {
                 collisionPos = path.Count > 0 ? path[^1] : from;
             }

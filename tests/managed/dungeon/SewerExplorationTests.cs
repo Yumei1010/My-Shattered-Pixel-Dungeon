@@ -189,16 +189,20 @@ public sealed class SewerExplorationTests(ITestOutputHelper output)
                 int key = row[0][0] - '1';
                 var intent = row[0] == "E" ? HeroIntent.Descend() : HeroIntent.Step(key % 3 - 1, 1 - key / 3);
                 await host.Context.SendCommandAsync(new SubmitHeroIntentCommand(Request(), intent));
-                if (resume && step is 67 or 85 or 98) await Reload();
+                if (resume && step is 67 or 95 or 119) await Reload();
                 var state = State();
                 var hero = state.Hero!;
+                // 旧路线此时选中火线后方的 298，六步后才首次改变英雄落点。
+                if (step == 74)
+                    Assert.Equal(1067, state.CurrentFloor.Mobs.Values.Single(m => m.IsGhostTarget).TargetCell);
                 int stage = hero.Quests.Hunt == null ? 0 : hero.Quests.Hunt.Processed ? 2 : 1;
                 float[] actual = [state.CurrentDepth, state.TurnCount, hero.Cell, hero.Hp, hero.Hunger.Level, stage];
                 output.WriteLine($"step={step} input={row[0]} state={string.Join(',', actual)}");
                 Assert.Equal(row.Skip(1).Select(v => (float)int.Parse(v)), actual);
             }
-            Assert.Equal(98, step);
-            Assert.Equal(950, State().Hero!.Quests.Hunt!.Score);
+            Assert.Equal(119, step);
+            // 894 是陆地，两次淤泥各扣 50 分。
+            Assert.Equal(900, State().Hero!.Quests.Hunt!.Score);
             var offers = State().BuildViewSnapshot().QuestOptions;
             Assert.Equal(2, offers.Length);
             var claim = offers[choice].Intent;
@@ -210,7 +214,7 @@ public sealed class SewerExplorationTests(ITestOutputHelper output)
             Assert.True(result.GhostQuestCompleted);
             Assert.True(result.Belongings.FindInBackpack(claim.TargetItemId)!.Identified);
             Assert.Null(result.Belongings.FindInBackpack(offers[1 - choice].Intent.TargetItemId));
-            Assert.Equal(99, State().TurnCount);
+            Assert.Equal(123, State().TurnCount);
         }
         finally
         {

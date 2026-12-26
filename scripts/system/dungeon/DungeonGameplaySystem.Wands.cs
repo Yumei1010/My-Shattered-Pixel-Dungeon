@@ -53,7 +53,7 @@ public sealed partial class DungeonGameplaySystem
                 return (false, 0, false, RunReasonCodes.InvalidTarget, "哨卫能量已用尽。");
             if (!floor.Visibility.IsVisible(targetCell)) flags = BallisticaFlags.Projectile;
         }
-        var bolt = Ballistica.Cast(floor.Size, floor.Terrain, occupied, hero.Cell, targetCell, flags);
+        var bolt = TraceProjectile(floor, occupied, hero.Cell, targetCell, flags);
 
         if (bolt.CollisionPos == hero.Cell)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "弹道被近处的障碍挡住了。");
@@ -96,7 +96,7 @@ public sealed partial class DungeonGameplaySystem
             int resin = hero.Belongings.Rank(ItemDefinitionId.WondrousResin);
             if (resin > 0 && hero.IsAlive && rng.NextFloat() < .125f * resin)
             {
-                var extra = Ballistica.Cast(floor.Size, floor.Terrain, BuildOccupiedMobMask(floor),
+                var extra = TraceProjectile(floor, BuildOccupiedMobMask(floor),
                     hero.Cell, targetCell, BallisticaFlags.MagicBolt);
                 ResolveCursedWandZap(runId, dungeon, floor, hero, actors, simulation, wand,
                     wand.ImbuedWandId == null ? CurseOrigin.Wand : CurseOrigin.Staff, extra, rng, feedback, true);

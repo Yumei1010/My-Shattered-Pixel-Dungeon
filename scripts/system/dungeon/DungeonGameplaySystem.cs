@@ -849,7 +849,7 @@ public sealed partial class DungeonGameplaySystem(
         if (terrain == TerrainType.Barricade)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "厚实的木质路障挡住了去路，可以用火焰或解离射线烧毁它。");
 
-        var tFlags = TerrainRules.GetCellFlags(floor.Size, terrain, targetCell);
+        var tFlags = floor.GetCachedFlags()[targetCell];
         var canStepOn = (tFlags & TerrainFlags.Passable) != 0
                         || ((tFlags & TerrainFlags.Avoid) != 0 && ((tFlags & TerrainFlags.Pit) == 0
                             || BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation)));
@@ -2540,7 +2540,7 @@ public sealed partial class DungeonGameplaySystem(
                 var ny = pt.Y + dy;
                 if (!floor.Size.ContainsPoint(nx, ny)) continue;
                 var cand = floor.Size.PointToCell(nx, ny);
-                var cFlags = TerrainRules.GetBaseFlags(floor.Terrain[cand]);
+                var cFlags = floor.GetCachedFlags()[cand];
                 var allowed = mob.Kind == MobKind.Piranha
                     ? floor.Terrain[cand] == TerrainType.Water
                     : (cFlags & TerrainFlags.Passable) != 0 || (mob.Flying && (cFlags & TerrainFlags.Avoid) != 0);
@@ -2620,8 +2620,8 @@ public sealed partial class DungeonGameplaySystem(
             }
             else if (mob.Kind == MobKind.GnollTrickster && canSeeHero)
             {
-                if (canEngage && distToHero > 1 && Ballistica.Cast(floor.Size, floor.Terrain,
-                    BuildOccupiedMobMask(floor), mob.Cell, hero.Cell, BallisticaFlags.Projectile).CollisionPos == hero.Cell)
+                if (canEngage && distToHero > 1 && TraceProjectile(floor, BuildOccupiedMobMask(floor),
+                    mob.Cell, hero.Cell, BallisticaFlags.Projectile).CollisionPos == hero.Cell)
                 {
                     FaceTowards(floor.Size, mob, hero.Cell);
                     Attack(slam: false);
@@ -2848,7 +2848,7 @@ public sealed partial class DungeonGameplaySystem(
         MobState mob, ActorModel actors, SimulationModel simulation, int power, IRandomStream rng,
         List<DungeonFeedbackEvent> feedback, bool collisionDamage = true, int? from = null)
     {
-        var aim = Ballistica.Cast(floor.Size, floor.Terrain, [], from ?? hero.Cell, mob.Cell, BallisticaFlags.StopTarget);
+        var aim = TraceProjectile(floor, [], from ?? hero.Cell, mob.Cell, BallisticaFlags.StopTarget);
         if (aim.Path.Length <= aim.Distance + 1) return;
         PushMob(runId, dungeon, floor, hero, mob, actors, simulation, power, rng, feedback,
             aim.Path[^1], collisionDamage, closeDoor: true);
@@ -2858,7 +2858,7 @@ public sealed partial class DungeonGameplaySystem(
         int origin, int toward, int power)
     {
         var occupied = BuildAllCharOccupiedMask(floor, hero);
-        var ray = Ballistica.Cast(floor.Size, floor.Terrain, occupied, origin, toward, BallisticaFlags.MagicBolt);
+        var ray = TraceProjectile(floor, occupied, origin, toward, BallisticaFlags.MagicBolt);
         int distance = Math.Min(ray.Distance, power);
         bool collision = distance == ray.Distance;
         if (distance > 0 && occupied[ray.Path[distance]])
@@ -3239,8 +3239,7 @@ public sealed partial class DungeonGameplaySystem(
 
     private static bool[] BuildHeroPassableMask(FloorRuntimeState floor, int targetCell, bool levitating)
     {
-        var flags = TerrainRules.BuildFlagMap(floor.Size, floor.Terrain);
-        var mask = TerrainRules.BuildPassableMask(flags, allowAvoid: levitating);
+        var mask = TerrainRules.BuildPassableMask(floor.GetCachedFlags(), allowAvoid: levitating);
         // 已映射格可用于规划路径，未探索且未映射的格子不能充当捷径。
         for (var i = 0; i < mask.Length; i++)
         {
@@ -3257,8 +3256,7 @@ public sealed partial class DungeonGameplaySystem(
 
     private static bool[] BuildMobPassableMask(FloorRuntimeState floor, int heroCell, int selfCell, int targetCell, bool flying = false)
     {
-        var flags = TerrainRules.BuildFlagMap(floor.Size, floor.Terrain);
-        var mask = TerrainRules.BuildPassableMask(flags, allowAvoid: flying);
+        var mask = TerrainRules.BuildPassableMask(floor.GetCachedFlags(), allowAvoid: flying);
         foreach (var mob in floor.Mobs.Values)
         {
             if (mob.IsAlive && mob.Cell != selfCell && mob.Cell != targetCell)

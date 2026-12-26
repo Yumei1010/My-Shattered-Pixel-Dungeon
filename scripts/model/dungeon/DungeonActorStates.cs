@@ -992,6 +992,7 @@ public sealed partial class FloorRuntimeState
         if (_flagsCache is not null)
         {
             TerrainRules.UpdateCellFlags(Size, Terrain, _flagsCache, cell);
+            if (EternalFire.Contains(cell)) _flagsCache[cell] &= ~(TerrainFlags.Passable | TerrainFlags.Avoid);
             if (_openSpaceCache is not null)
                 TerrainRules.UpdateOpenSpace(Size, _flagsCache, _openSpaceCache, cell);
         }
@@ -1000,14 +1001,19 @@ public sealed partial class FloorRuntimeState
 
     public ReadOnlySpan<TerrainFlags> GetCachedFlags()
     {
-        _flagsCache ??= TerrainRules.BuildFlagMap(Size, Terrain);
+        if (_flagsCache is null)
+        {
+            _flagsCache = TerrainRules.BuildFlagMap(Size, Terrain);
+            // 魔焰挡住步行和漂浮，不额外遮挡视线或改写地形。
+            foreach (int cell in EternalFire)
+                _flagsCache[cell] &= ~(TerrainFlags.Passable | TerrainFlags.Avoid);
+        }
         return _flagsCache;
     }
 
     public ReadOnlySpan<bool> GetCachedOpenSpace()
     {
-        _flagsCache ??= TerrainRules.BuildFlagMap(Size, Terrain);
-        _openSpaceCache ??= TerrainRules.BuildOpenSpaceMask(Size, _flagsCache);
+        _openSpaceCache ??= TerrainRules.BuildOpenSpaceMask(Size, GetCachedFlags());
         return _openSpaceCache;
     }
 
