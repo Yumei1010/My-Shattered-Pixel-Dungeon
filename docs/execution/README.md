@@ -4,7 +4,7 @@
 
 2026-12-26 · [P5-07 R3](../acceptance/reports/P5-07.md) Accepted。用户授权 Codex 接续修复并单人复验，使用原版仓库 4.0.4 build 937 桌面版。`codex/cloud-readonly-p507-audit` 从 `9007908` 接续，产品截至 `809f9ad`，验证截至 `51c4bad`，[R11 交付](submissions/P5-07.md) `b794774`。2,964 项托管、7 个场景、4 条长路线、72 组专项、桌面 HUD 和 P5-03 的 9 组回归通过。双端差异及本机私有证据包见报告。未运行 Windows、Steam 客户端或物理扬声器。无待交付产品改动，未合并或推送。
 
-[P5-08 背包、选物与瞄准](../work-packages/phases/p5.md#p5-08) Ready，已核对唯一前置、上述基线与 U、D、I、S、V。先检查 [D4a、D5b](../research/p5-desktop-source-audit.md) 的两远敌 Tab→1→1 和背包原格二次确认，分开记录目标身份、弹道、数量及提交次数。继续按 [A-01 至 A-04、B-01 和 B-02](../acceptance/matrix.md#补充交互样本) 覆盖快捷键、笔记、炼金、升级、纹章、幽灵奖励及付费取消。P5-09 和 P5-10 仍为 Planned。
+[P5-08 背包、选物与瞄准](../work-packages/phases/p5.md#p5-08) Ready，已核对唯一前置、上述基线与 U、D、I、S、V。[D4a、D5b 交接预查](../research/p5-desktop-source-audit.md#p5-08-投石预查)已复跑 10 组。Tab→1→1 两端都选中远敌。背包同格左键、中键、右键、换物品和先 Tab 再从背包确认共 5 组不同。优先从 BindSlot 与 OpenItem 的取消顺序查起。预查包已验证可复跑，未改 P5-08 产品。继续按 [A-01 至 A-04、B-01 和 B-02](../acceptance/matrix.md#补充交互样本) 覆盖快捷键、笔记、炼金、升级、纹章、幽灵奖励及付费取消。P5-09 和 P5-10 仍为 Planned。
 
 2026-12-26 · [P5-07 R2](../acceptance/reports/P5-07.md#r2-原版发行版对照与返工) Rework。原版发行版与 Godot 同局面对照发现火线可穿越、正邻格不受伤。用户授权 Codex 接续修复并单人复验。从 `3711a40` 复现，先核对 P4-02 通行与结算，再复跑 B-02、B-03 和受影响链路。
 
