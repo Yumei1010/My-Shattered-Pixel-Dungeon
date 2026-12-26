@@ -195,12 +195,18 @@ func _dungeon(fresh: bool) -> Node:
 			return null
 		if not await _check_story_controls(page, entry, next): return null
 		_tap_point(reference)
-		await create_timer(.35).timeout
+		await _after_story_fade(.35)
 		if entry.visible:
 			_fail("Story blocked floor input")
 			return null
 	print("P505 HUD scale=", page.get_node("DungeonHud").scale, " tile zoom=", page.get_node("DungeonCanvas").get("TileZoom"))
 	return page
+
+
+func _after_story_fade(seconds: float) -> void:
+	await create_timer(seconds).timeout
+	# 同一帧内 SceneTreeTimer 先于 Tween 回调。等回调更新可见性与点击遮罩。
+	await process_frame
 
 
 func _check_story_controls(page: Node, entry: Control, next: Button) -> bool:
@@ -214,7 +220,7 @@ func _check_story_controls(page: Node, entry: Control, next: Button) -> bool:
 	for via_key in [false, true]:
 		await _click_control(fold)
 		_tap_point(next.get_global_rect().get_center())
-		await create_timer(.56).timeout
+		await _after_story_fade(.56)
 		if next.is_visible_in_tree() or fold.is_visible_in_tree() or overlay.get_node("Loading").is_visible_in_tree():
 			_fail("Fold left story controls visible")
 			return false
@@ -223,7 +229,7 @@ func _check_story_controls(page: Node, entry: Control, next: Button) -> bool:
 			await _sewer_key(KEY_ENTER)
 		else:
 			_tap_point(Vector2(96, 78))
-		await create_timer(.56).timeout
+		await _after_story_fade(.56)
 		if not entry.visible or not next.is_visible_in_tree() or not fold.is_visible_in_tree() or not overlay.get_node("Loading").is_visible_in_tree():
 			_fail("Restore skipped the story or failed to show controls")
 			return false
