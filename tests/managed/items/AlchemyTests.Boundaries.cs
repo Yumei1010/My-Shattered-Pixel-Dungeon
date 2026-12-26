@@ -175,6 +175,34 @@ public sealed partial class AlchemyTests : EquipmentCommandFixture
     }
 
     [Fact]
+    public async Task P508_EnergizeAllLeavesTheSelectedIngredientForBrewing()
+    {
+        int pot = Pot();
+        var scroll = ItemInstance.Create(Dungeon.AllocateItemId(Run), ScrollRecharging, 3, 0, false, false);
+        Assert.True(Bag.TryCollect(scroll));
+        int id = scroll.ItemId;
+        var all = HeroIntent.Energize(0, id, 2, pot, reserved: 1);
+        foreach (int invalid in new[] { -1, 0, 2, 3, 4, int.MaxValue })
+            await Act(all with { ReservedIngredients = invalid });
+        await Act(all with { Quantity = 3 });
+        Assert.False(Bag.IsTypeIdentified(ScrollRecharging));
+        Assert.Equal(3, Held(ScrollRecharging).Quantity);
+        Assert.Equal(0, Hero.AlchemyEnergy);
+        await Act(all);
+        await Act(all);
+        Assert.Equal(12, Hero.AlchemyEnergy);
+        Assert.Equal(id, Held(ScrollRecharging).ItemId);
+        Assert.Equal(1, Held(ScrollRecharging).Quantity);
+        Assert.True(Bag.IsTypeIdentified(ScrollRecharging));
+        await Act(HeroIntent.Brew(1, "scroll_to_stone", id, pot: pot));
+        await Resume();
+        Assert.Equal(12, Hero.AlchemyEnergy);
+        Assert.Null(Held(ScrollRecharging));
+        Assert.Equal(2, Held(StoneOfShock).Quantity);
+        Assert.Equal(2, Hero.Alchemy.Sequence);
+    }
+
+    [Fact]
     public async Task EnergyCrystalThenEnergyConversion()
     {
         Floor.Items.Add(GroundItemState.FromItemInstance(ItemInstance.Create(Dungeon.AllocateItemId(Run), EnergyCrystal, 5, 0, true, false), Hero.Cell));

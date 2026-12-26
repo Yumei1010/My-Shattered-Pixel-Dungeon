@@ -200,7 +200,7 @@ public partial class DungeonPage
                     slot.Modulate = new Color(1, 1, 1, .35f);
                     continue;
                 }
-                BindHold(slot, () => ChooseItem(snap, item), () => ShowItemActions(snap, item, infoOnly: true), owner: layer);
+                BindHold(slot, () => ChooseItem(snap, item), () => ShowItemActions(snap, display, infoOnly: true), owner: layer);
             }
         }
         int width = 150 / pages.Length;

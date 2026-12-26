@@ -33,7 +33,8 @@ SCROLL = {
 }
 ALCHEMY = {
     "workbench": ["Brew", "EnergizeItem", "Brew", "ChooseTrinket"],
-    "recipes": ["EnergizeItem", "Brew"], "guide": ["Brew"], "catalyst": ["Brew"],
+    "recipes": ["EnergizeItem", "Brew"], "reserved": ["EnergizeItem", "Brew"],
+    "guide": ["Brew"], "catalyst": ["Brew"],
 }
 GHOST = {case: ["ClaimGhostReward"] for case in ("ghost", "ghost-full")}
 NOTES = {"notes": ["WriteItemNote"] * 4}
@@ -79,9 +80,9 @@ def fixture(case):
     if case in ALCHEMY:
         hero = data["dungeon"]["hero"]
         data["dungeon"]["floors"][0]["terrain"][1038] = 28
-        hero["alchemyEnergy"] = 6 if case in ("recipes", "catalyst") else 5
+        hero["alchemyEnergy"] = 6 if case in ("recipes", "reserved", "catalyst") else 5
         add_item(data, "trinket_catalyst")
-        add_item(data, "scroll_recharging", 2, identified=False)
+        add_item(data, "scroll_recharging", 3 if case == "reserved" else 2, identified=False)
         add_item(data, "mystery_meat", 4)
         if case == "guide":
             hero["quests"]["pages"] |= sum(1 << (14 + i) for i in range(9))

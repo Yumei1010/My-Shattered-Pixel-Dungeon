@@ -50,7 +50,7 @@ public sealed partial class DungeonGameplaySystem
                   floor.Size.ChebyshevDistance(hero.Cell, intent.TargetCell) != 1)) return reject;
         if (intent.Kind == HeroIntentKind.EnergizeItem)
         {
-            if (!EnergizeItem(hero, first, intent.Quantity)) return reject;
+            if (!EnergizeItem(hero, first, intent.Quantity, intent.ReservedIngredients)) return reject;
             hero.Alchemy = next;
             return (true, 0, false, null, null);
         }
@@ -105,9 +105,12 @@ public sealed partial class DungeonGameplaySystem
         dungeon.AppendLog(runId, $"获得 _{result.FormatDisplayNameZh(bag.Identification)}_。");
     }
 
-    private static bool EnergizeItem(HeroState hero, ItemInstance item, int count)
+    private static bool EnergizeItem(HeroState hero, ItemInstance item, int count, int reserved = 0)
     {
-        int energy = AlchemyEnergy.Value(item, count);
+        // 工作台只保留引用。原版已从背包取出的那部分不参与“全部转化”。
+        if (reserved is < 0 or > 3 || reserved >= item.Quantity ||
+            reserved > 0 && !AlchemyRecipes.Usable(item)) return false;
+        int energy = AlchemyEnergy.Value(item.Definition, item.Quantity - reserved, count);
         if (energy <= 0 || hero.AlchemyEnergy > int.MaxValue - energy) return false;
         if (item.Definition.UsesAppearanceTable)
             hero.Belongings.MarkTypeIdentified(item.DefinitionId);

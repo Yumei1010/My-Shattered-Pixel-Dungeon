@@ -17,6 +17,7 @@ func _run() -> void:
 	match scenario:
 		"workbench": ok = await _workbench()
 		"recipes": ok = await _recipes()
+		"reserved": ok = await _reserved()
 		"guide": ok = await _guide()
 		"catalyst", "catalyst-reload": ok = await _paid()
 		_: _fail("Missing alchemy scenario")
@@ -192,6 +193,34 @@ func _paid() -> bool:
 					"Paid state saved while candidates open")
 	_fail("No save after payment")
 	return false
+
+
+func _reserved() -> bool:
+	await _key(KEY_F)
+	if not await _select_action("Material21") or not await _wait("Brew_scroll_to_stone"): return false
+	await _key(KEY_X)
+	if not await _wait("EnergySource21"): return false
+	await _hold(_btn("EnergySource21"))
+	if not await _wait("ItemPopupLayer"): return false
+	var title := page.find_child("ItemPopupLayer", true, false).find_child("Title", true, false) as Label
+	if not _check(title.text.contains("x2"), "Details exclude the reserved scroll"): return false
+	await _key(KEY_ESCAPE)
+	if not await _select_action("EnergySource21") or not await _wait("Energize21_2"): return false
+	if not _check(_btn("Energize21_1") != null and not page.find_child("Energize21_3", true, false),
+			"Only one or both unreserved scrolls can be converted"): return false
+	await _capture("options")
+	if not await _select_action("Energize21_2") or not await _energy(18, 1): return false
+	if not await _wait("InventoryWindow"): return false
+	if not _check(not page.find_child("EnergySource21", true, false), "Reserved item hidden after conversion"): return false
+	await _key(KEY_ESCAPE)
+	if not await _select_action("Brew_scroll_to_stone") or not await _energy(18, 2): return false
+	await _capture("crafted")
+	if not await _select_action("CloseToolkit"): return false
+	var data := await _saved()
+	if not data: return false
+	var hero: Dictionary = data.dungeon.hero
+	return _check(_count(hero, "scroll_recharging") == 0 and _count(hero, "stone_of_shock") == 2
+			and hero.alchemy.sequence == 2 and hero.alchemyEnergy == 18, "Reserved scroll crafted exactly once")
 
 
 func _recipes() -> bool:

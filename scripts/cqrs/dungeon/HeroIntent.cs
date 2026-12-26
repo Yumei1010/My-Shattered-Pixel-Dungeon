@@ -66,7 +66,7 @@ public sealed record HeroIntent(
     bool DiscardScroll = false,
     string? Guess = null, ArtifactAction Action = default, string? Subclass = null,
     long AlchemySequence = -1, string? Recipe = null, int ThirdItemId = 0,
-    ItemNoteChange? Note = null)
+    ItemNoteChange? Note = null, int ReservedIngredients = 0)
 {
     public const int WaterskinQuickSlotItemId = -1;
 
@@ -80,8 +80,9 @@ public sealed record HeroIntent(
     public static HeroIntent Brew(long sequence, string recipe, int first, int second = 0, int third = 0, int pot = -1) =>
         new(HeroIntentKind.Brew, ItemId: first, TargetItemId: second, ThirdItemId: third, TargetCell: pot,
             AlchemySequence: sequence, Recipe: recipe);
-    public static HeroIntent Energize(long sequence, int id, int count, int pot = -1) =>
-        new(HeroIntentKind.EnergizeItem, ItemId: id, Quantity: count, TargetCell: pot, AlchemySequence: sequence);
+    public static HeroIntent Energize(long sequence, int id, int count, int pot = -1, int reserved = 0) =>
+        new(HeroIntentKind.EnergizeItem, ItemId: id, Quantity: count, TargetCell: pot, AlchemySequence: sequence,
+            ReservedIngredients: reserved);
     public static HeroIntent ChooseTrinket(long sequence, int catalyst, int index) =>
         new(HeroIntentKind.ChooseTrinket, ItemId: catalyst, SlotIndex: index, AlchemySequence: sequence);
     public static HeroIntent CancelAlchemy(long sequence) => new(HeroIntentKind.CancelAlchemy, AlchemySequence: sequence);

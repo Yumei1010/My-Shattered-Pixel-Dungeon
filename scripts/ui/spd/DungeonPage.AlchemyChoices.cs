@@ -53,8 +53,8 @@ public partial class DungeonPage
     {
         var def = ItemCatalog.Get(item.DefinitionId);
         int available = bench.Available(item);
-        foreach (int count in new[] { 1, item.Quantity }.Distinct())
-            if (count <= available && AlchemyEnergy.Value(def, item.Quantity, count) is > 0 and var value)
+        foreach (int count in new[] { 1, available }.Distinct())
+            if (AlchemyEnergy.Value(def, available, count) is > 0 and var value)
                 yield return (count, value);
     }
 
@@ -70,7 +70,8 @@ public partial class DungeonPage
     {
         var options = EnergyOptions(bench, item).ToArray();
         var layer = MenuLayer.Open(this, "EnergyConfirmation");
-        var title = ItemTitle(item) + (item.Quantity == 1 ? "" : $" x{bench.Available(item)}");
+        int available = bench.Available(item);
+        var title = ItemTitle(item) + (available == 1 ? "" : $" x{available}");
         bool trinket = item.Category == ItemCategory.Trinket;
         var description = trinket ? T(EnergyKey + "trinket_warn") : ItemMarkup(bench.Snapshot.Hero, item);
         var box = RewardPanel(layer, SpdUiAtlas.GetItemSprite(item.SpriteRect), title, description, 18 * options.Length, out int y);
@@ -83,7 +84,8 @@ public partial class DungeonPage
                 if (!Current(bench) || layer.IsQueuedForDeletion() || _picker == null) return;
                 layer.Close();
                 FinishPicker(false);
-                SubmitAlchemy(bench, HeroIntent.Energize(bench.Snapshot.Hero.Alchemy.Sequence, item.ItemId, count, bench.Pot));
+                SubmitAlchemy(bench, HeroIntent.Energize(bench.Snapshot.Hero.Alchemy.Sequence, item.ItemId, count, bench.Pot,
+                    reserved: item.Quantity - available));
             }, "red_button");
             Art(button, "items/energy", 3, 1, 15);
             Text(button, caption, 18, 0, 100, 17, 8);
