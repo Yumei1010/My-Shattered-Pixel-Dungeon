@@ -36,14 +36,31 @@ SIMPLE = {
 }
 
 
+def select_rat(ui, case, delay):
+    ui.steps(f"Tab ~{delay} @1-tab")
+    if not ui.java:
+        return
+    # The stock client cycles a HashSet. If its first target differs from
+    # this fixture, preserve the first frame and explicitly cycle once more.
+    from p508_desktop import tab_far
+    far = not case.endswith("-near")
+    if tab_far(ui.folder, case, "1-tab") != far:
+        (ui.folder / "1-tab.png").rename(ui.folder / "1-first-tab.png")
+        print("Java target order: second Tab needed for", case, flush=True)
+        ui.steps(f"Tab ~{delay} @1-tab")
+        if tab_far(ui.folder, case, "1-tab") != far:
+            raise ValueError("Could not select the requested enemy")
+
+
 def throw(ui, case):
     ui.steps("@0-start")
     if case in ("angle", "angle-near", "angle-bag", "blocked"):
         key, confirm = ("609,517,2", "609,517") if case == "angle-bag" else ("1", "1")
-        ui.steps(f"Tab ~.44 @1-tab {key} ~.10 @2-aim {confirm} ~.8 @3-end")
+        select_rat(ui, case, .44)
+        ui.steps(f"{key} ~.10 @2-aim {confirm} ~.8 @3-end")
         return
     if case in ("tab", "tab-bag", "tab-bag-near"):
-        ui.steps("Tab ~.28 @1-tab")
+        select_rat(ui, case, .28)
     if case in ("tab", "quick", "plain"):
         ui.steps("1 @2-aim 1")
     else:

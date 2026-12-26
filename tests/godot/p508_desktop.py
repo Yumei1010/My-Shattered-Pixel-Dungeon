@@ -61,6 +61,19 @@ def yellow(img):
     return (img[:, :, 0] > 212) & (img[:, :, 1] > 191) & (img[:, :, 2] < 59)
 
 
+def tab_far(folder, case, tag):
+    # The 1/5 HP rat's red bar is either under the reticle or offset by its
+    # known displacement from the other rat. Do not infer selection from damage.
+    r, g, b = frame(folder, tag).transpose(2, 0, 1)
+    red = (r >= 130) & (g < 80) & (b < 80)
+    left = 360 if case.startswith("angle") else 428
+    row = 275 if case == "blocked" else 242
+    offset = red[row:row+15, left:left+43].sum() > 20
+    centered = red[275:287, 465:496].sum() > 40
+    require(offset != centered, f"{folder.name} {tag} ambiguous rat selection")
+    return bool(offset)
+
+
 def markers(folder, case, far_selected):
     aim = yellow(frame(folder, "2-aim"))
     quick = case in QUICK
@@ -70,14 +83,11 @@ def markers(folder, case, far_selected):
     center = 480 if case in FAR or case == "blocked" else 608
     require(len(x) >= 60 and abs(x.mean() + 380 - center) < 3, "Target framing")
     if case in FAR or case == "blocked":
-        # A 1/5 HP rat has a mostly red bar. Check where it is relative to the centered target.
+        if (folder / "1-first-tab.png").exists():
+            require(folder.name == "java" and tab_far(folder, case, "1-first-tab") != far_selected,
+                    "Unexpected extra Tab")
         for tag in ("1-tab", "2-aim"):
-            r, g, b = frame(folder, tag).transpose(2, 0, 1)
-            red = (r >= 130) & (g < 80) & (b < 80)
-            left = 360 if case.startswith("angle") else 428
-            row = 275 if case == "blocked" else 242
-            require((red[row:row+15, left:left+43].sum() > 20) == far_selected
-                    and (red[275:287, 465:496].sum() > 40) != far_selected, f"{tag} selected rat")
+            require(tab_far(folder, case, tag) == far_selected, f"{folder.name} {tag} selected rat")
     end = frame(folder, "3-end")
     require(yellow(end)[500:535, 596:628].sum() == (128 if case in ("empty", "right") else 0),
             "Unexpected selection after confirmation or cancel")
@@ -97,13 +107,13 @@ def aim(case, folder, level, floor, after):
             ("godot", floor["mobs"], "actorId", "cell", "hp", (1, 3))):
         actors = {m[actor]: (m[cell], m[hp]) for m in mobs}
         far_selected = case in FAR and not (side == "java" and variant)
+        if after:
+            markers(folder / side, case, far_selected or case == "blocked")
         first = actors.get(ids[0], (None, 0))
         require(first[1] == 0 if hit and not far_selected else first == near, f"{side} near rat {first}")
         if case in FAR or case in ("plain", "blocked"):
             other = actors[ids[1]]
             require(0 < other[1] < 8 if hit and far_selected else other == far, f"{side} far rat {other}")
-        if after:
-            markers(folder / side, case, far_selected or case == "blocked")
 
 
 def bag_screens(folder):
