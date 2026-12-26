@@ -67,6 +67,7 @@ public partial class DungeonPage
         CancelAimingMode();
         var layer = MenuLayer.Open(this, snap.Hero.ToolkitId == 0 ? "AlchemyPot" : "ToolkitEnergy");
         var bench = _bench = new Workbench(ViewSessionToken, snap, pot, layer);
+        if (snap.Hero.Alchemy.Choice is { } choice) bench.Slots[0] = choice.Catalyst;
         layer.Mount(bench.Frame);
         bench.Frame.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         bench.Frame.AddChild(bench.Background);
@@ -115,7 +116,8 @@ public partial class DungeonPage
         }
         var before = bench.Snapshot.Hero;
         bool converted = request.Intent.Kind == HeroIntentKind.EnergizeItem;
-        if (!converted)
+        // 催化剂先付费，选定饰物才清空台面并播放制成气泡。
+        if (!converted && snap.Hero.Alchemy.Choice == null)
         {
             bench.Last = [.. bench.Slots.Where(id => id != 0).Select(id => OwnedItem(before, id)!)];
             Array.Clear(bench.Slots);
@@ -124,7 +126,7 @@ public partial class DungeonPage
             if (bench.Result != null) bench.Result = bench.Result with { Quantity = request.Offer?.Quantity ?? 1 };
         }
         bench.Snapshot = snap;
-        bench.Background.Burst();
+        if (snap.Hero.Alchemy.Choice == null) bench.Background.Burst();
         DrawWorkbench(bench);
         if (snap.Hero.Alchemy.Choice is { } paid) OpenTrinketChoice(bench, paid);
         else if (converted) OpenEnergyPicker(bench);

@@ -35,6 +35,7 @@ public partial class DungeonPage
         var root = bench.Content = Put(bench.Frame, new Control(), 0, 0, size.X, size.Y);
         int cx = (int)size.X / 2, cy = (int)size.Y / 2;
         bool split = _splitGuide && CanSplitGuide(size);
+        bool paid = bench.Snapshot.Hero.Alchemy.Choice != null;
         int center = cx - (split ? 75 : 0);
         var exit = Btn(root, "CloseToolkit", "", size.X - 20, 0, 20, 20, bench.Layer.Close, "");
         Art(exit, "exit", 2, 2, 16);
@@ -54,7 +55,8 @@ public partial class DungeonPage
             var input = Put(root, new Button { Name = "Ingredient" + i, FocusMode = FocusModeEnum.None },
                 center - 65, cy - 46 + i * 30, 28, 28);
             Skin(input, "red_button");
-            BindHold(input, () => SelectMaterial(bench, slot),
+            if (paid) input.Disabled = true;
+            else BindHold(input, () => SelectMaterial(bench, slot),
                 () => ShowItemActions(bench.Snapshot, item, infoOnly: true), () => item != null, bench.Layer);
             if (item == null) Art(input, "items/something", 6, 6, 16);
             else InventoryIcon(input, item.SpriteRect, 6, 6);
@@ -88,7 +90,9 @@ public partial class DungeonPage
 
         if (split) GuidePanel(bench, root, cx + 16, Math.Max(17, cy - 99), Math.Min(199, bottom - 18));
         var ids = bench.Slots.Where(id => id != 0).ToArray();
-        if (ids.Length == 0 || bench.Snapshot.Hero.Alchemy.Choice != null)
+        if (paid)
+            RenderOffers(bench, root, center, cy, ids, [AlchemyRecipes.Catalyst]);
+        else if (ids.Length == 0)
             RenderOffers(bench, root, center, cy, [], []);
         else PreviewRecipes(bench, root, center, cy, ids);
     }
@@ -121,13 +125,14 @@ public partial class DungeonPage
 
     private void RenderOffers(Workbench bench, Control root, int cx, int cy, int[] ids, IReadOnlyList<RecipeOffer> offers)
     {
+        bool paid = bench.Snapshot.Hero.Alchemy.Choice != null;
         int enabled = offers.Count(o => o.Energy <= bench.Energy);
         int rows = Math.Max(offers.Count, 1);
         for (int i = 0; i < rows; i++)
         {
             int y = cy - 2 + (2 * i - rows + 1) * 18;
             var offer = offers.ElementAtOrDefault(i);
-            bool enough = offer != null && offer.Energy <= bench.Energy;
+            bool enough = !paid && offer != null && offer.Energy <= bench.Energy;
             var result = bench.Result;
             var product = offer?.Product == null ? null : ItemCatalog.Get(offer.Product);
             string title = offer?.Recipe switch
@@ -149,11 +154,12 @@ public partial class DungeonPage
             if (i == 0 && enabled == 1 && enough) bench.Craft = Craft;
             var arrow = Btn(root, "Brew_" + (offer?.Recipe ?? "empty"), "", cx - 15, y - 9, 30, 18, enough ? Craft : null, "red_button");
             var glyph = Art(arrow, "arrow", 7, 1, 16);
-            if (enough) glyph.Material = bench.ArrowTint;
+            if (paid) arrow.Modulate = Colors.White;
+            if (enough || paid) glyph.Material = bench.ArrowTint;
             else glyph.Modulate = Colors.Black;
             arrow.TooltipText = title;
             if (offer is { Energy: > 0 })
-                Text(root, T(AlchKey + "energy") + offer.Energy, cx - 30, y - 15, 60, 8, 6, enough ? EnergyBlue : Colors.Red);
+                Text(root, T(AlchKey + "energy") + offer.Energy, cx - 30, y - 15, 60, 8, 6, enough || paid ? EnergyBlue : Colors.Red);
             var output = Btn(root, "Output" + i, "", cx + 37, y - 14, 28, 28, offer == null && result == null ? null :
                 () => ShowProduct(title, product, result), "toast");
             output.TooltipText = title;

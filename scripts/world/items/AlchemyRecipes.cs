@@ -13,6 +13,8 @@ public sealed record RecipeOffer(string Recipe, int Energy, string? Product, int
 
 public static class AlchemyRecipes
 {
+    public static RecipeOffer Catalyst { get; } = new("trinket_catalyst", 6, null);
+
     internal sealed record Formula(string Recipe, int Cost, string Product, int Count, string First,
         string? Second = null, int Units = 1);
 
@@ -105,7 +107,7 @@ public static class AlchemyRecipes
                 yield return new("arcane_resin", 5, ArcaneResin, first.Identified ? Resin(first) : 0);
             if (first.Definition is { Category: ItemCategory.MissileWeapon, Upgradable: true } && first.CursedKnown)
                 yield return new("liquid_metal", 3, LiquidMetal, first.Identified ? Metal(first) : 0, first.Quantity);
-            if (id == TrinketCatalyst) yield return new("trinket_catalyst", 6, null);
+            if (id == TrinketCatalyst) yield return Catalyst;
             if (TrinketRules.UpgradeCost(first) is int cost) yield return new("upgrade_trinket", cost, id);
         }
         if (items.All(Known))
