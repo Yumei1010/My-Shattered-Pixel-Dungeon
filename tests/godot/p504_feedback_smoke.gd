@@ -1,6 +1,18 @@
 extends "res://tests/godot/p502_hud_smoke.gd"
 
 
+func _toolbar_matches(dock: Control, quick: Button, locked: bool) -> bool:
+	var toolbar := dock.get_node("DesktopToolbar")
+	for tool in ["SearchToolButton", "WaitToolButton", "BackpackToolButton"]:
+		var icon := toolbar.get_node(tool + "/Icon") as TextureRect
+		if not is_equal_approx(icon.self_modulate.a, 0.4 if locked else 1.0) \
+				or toolbar.get_node(tool + "/Base").self_modulate != Color.WHITE:
+			return false
+	return dock.modulate == Color.WHITE and quick.modulate == Color.WHITE \
+			and is_equal_approx(quick.get_node("Glyph").self_modulate.a, 0.3 if locked else 1.0) \
+			and is_equal_approx(quick.get_node("Badge").self_modulate.a, 0.3 if locked else 1.0)
+
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var near := "--near" in args
@@ -33,7 +45,7 @@ func _run() -> void:
 		if page.get("FlyingProjectiles") == 1: break
 	var launch := Time.get_ticks_usec()
 	print("P504 launch=", launch, " displayed=", page.get("DisplayedTurn"), " authoritative=", page.get("LiveTurnCount"))
-	if page.get("FlyingProjectiles") != 1 or not page.get("IsPresenting") or dock.modulate.a >= 1:
+	if page.get("FlyingProjectiles") != 1 or not page.get("IsPresenting") or not _toolbar_matches(dock, quick, true):
 		_fail("Flight missing or toolbar active at launch")
 		return
 	if page.get("LiveTurnCount") != 1 or page.get("DisplayedTurn") != 0 or page.get("IsAimingMode"):
@@ -46,7 +58,8 @@ func _run() -> void:
 		return
 	if "--exit" in args:
 		root.remove_child(page)
-		if page.get("IsPresenting") or page.get("FlyingProjectiles") or page.get("RegisteredEventHandlerCount"):
+		if page.get("IsPresenting") or page.get("FlyingProjectiles") or page.get("RegisteredEventHandlerCount") \
+				or not _toolbar_matches(dock, quick, false):
 			_fail("A detached page retained playback or subscriptions")
 			return
 		for child in page.get_children():
@@ -102,7 +115,8 @@ func _run() -> void:
 	if "--skip" not in args and Engine.time_scale == 1.0 and elapsed < 225000:
 		_fail("Four tiles at 240 px/s arrived early")
 		return
-	if page.get("IsPresenting") or page.get("DisplayedTurn") != 1 or page.get("FlyingProjectiles") or dock.modulate != Color.WHITE:
+	if page.get("IsPresenting") or page.get("DisplayedTurn") != 1 or page.get("FlyingProjectiles") \
+			or not _toolbar_matches(dock, quick, false):
 		_fail("Result, flight cleanup or toolbar release missing")
 		return
 	if "--menu" in args or "--early-menu" in args:

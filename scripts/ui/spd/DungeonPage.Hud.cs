@@ -18,6 +18,8 @@ public partial class DungeonPage
     private int _deepest;
     private readonly List<Button> _gear = [], _items = [];
     private readonly Dictionary<Button, int> _itemIds = [];
+    private readonly List<CanvasItem> _slotForeground = [], _toolIcons = [];
+    private bool _dockDimmed;
 
     public override void _EnterTree()
     {
@@ -280,11 +282,34 @@ public partial class DungeonPage
         var overflow = _inventory.GetNode<Button>("Overflow");
         BindSlot(overflow);
         _items.Add(overflow);
+        foreach (var slot in _gear.Concat(_items).Concat(_quickSlotButtons))
+        {
+            _slotForeground.Add(slot.GetNode<TextureRect>("Glyph"));
+            _slotForeground.Add(slot.GetNode<Label>("Badge"));
+            _slotForeground.Add(slot.GetNode<Label>("StrengthBadge"));
+            _slotForeground.Add(slot.GetNode<Label>("UpgradeBadge"));
+        }
+        _slotForeground.AddRange([_goldLabel, _inventory.GetNode<TextureRect>("Coin"), _energyCount, _energyIcon,
+            _inventory.GetNode<TextureRect>("MainBag/Glyph"), _inventory.GetNode<TextureRect>("SeedPouch/Glyph")]);
+        _toolIcons.AddRange([_searchButton.GetNode<TextureRect>("Icon"), wait.GetNode<TextureRect>("Icon"),
+            toolbar.GetNode<TextureRect>("BackpackToolButton/Icon"), toolbar.GetNode<TextureRect>("BackpackToolButton/Arrow")]);
         SpdTypography.ApplyHud(_hud);
         _hpLabel.Modulate = new Color(1, 1, 1, .6f);
         _expLabel.Modulate = new Color(1, 1, .667f, .6f);
         Resized += LayoutHud;
         RefreshHudText();
+    }
+
+    // ItemSlot.enable、Toolbar.Tool.enable 只淡化前景。保留格底、占位透明度和装备等级颜色。
+    private void SetDockDimmed(bool dimmed)
+    {
+        if (_dockDimmed == dimmed) return;
+        _dockDimmed = dimmed;
+        var faded = new Color(1, 1, 1, .3f);
+        foreach (var item in _slotForeground)
+            item.SelfModulate = dimmed && item.Modulate.A > .3f ? faded : Colors.White;
+        foreach (var tool in _toolIcons)
+            tool.SelfModulate = new Color(tool.SelfModulate, dimmed ? .4f : 1f);
     }
 
     private void Act(HeroIntent intent)
@@ -416,6 +441,7 @@ public partial class DungeonPage
                 tab.Name = key;
                 tab.Pressed += () => SelectBag(bag.ItemId);
                 _inventory.AddChild(tab);
+                _slotForeground.Add(tab.GetNode<TextureRect>("Glyph"));
             }
             tab.Position = new Vector2(x, 14);
             tab.Size = new(tabWidth, 14);

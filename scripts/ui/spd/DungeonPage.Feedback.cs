@@ -31,7 +31,7 @@ public partial class DungeonPage
         AdvancePresentation(0);
         if (IsPresenting)
         {
-            _hud.GetNode<Control>("Dock").Modulate = new Color(.62f, .62f, .62f, .65f);
+            SetDockDimmed(true);
             _attackTag.Hide();
             _lootTag.Hide();
         }
@@ -70,7 +70,7 @@ public partial class DungeonPage
     {
         _presentation?.Dispose();
         _presentation = null;
-        _hud.GetNode<Control>("Dock").Modulate = Colors.White;
+        SetDockDimmed(false);
         if (_latestSnapshot is not { } snapshot) return;
         RefreshContextActions(snapshot);
         RefreshLogDisplay();
@@ -83,7 +83,7 @@ public partial class DungeonPage
         _pauseOnIntent = null;
         _presentation?.Dispose();
         _presentation = null;
-        if (IsInstanceValid(_hud)) _hud.GetNode<Control>("Dock").Modulate = Colors.White;
+        if (IsInstanceValid(_hud)) SetDockDimmed(false);
         if (IsInstanceValid(_dungeonCanvas)) _dungeonCanvas.ClearFeedback();
         _pickup?.Hide();
         _damageFlash?.Hide();

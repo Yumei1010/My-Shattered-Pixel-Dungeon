@@ -175,7 +175,7 @@ func _prompt() -> void:
 		for i in 240:
 			await process_frame
 			if page.get("FlyingProjectiles") == 1: break
-		if page.get("FlyingProjectiles") != 1 or not page.get("IsPresenting") or dock.modulate.a >= 1 \
+		if page.get("FlyingProjectiles") != 1 or not page.get("IsPresenting") or not _bag_matches(dock, button, true) \
 				or prompt.visible or button.get_node("AimSource").visible or button.get_node("Badge").text != "2":
 			_fail("Flight did not preserve the locked pre-impact inventory")
 			return
@@ -185,7 +185,19 @@ func _prompt() -> void:
 		_button(other, false)
 		if not await _check_state(page, 1, 1037): return
 		if page.get("LastProjectileCell") != 1041 or page.get("LiveHeroMissileCount") != 3 \
-				or button.get_node("Badge").text != "" or dock.modulate.a < 1 or page.find_child("ItemPopupLayer", true, false):
+				or button.get_node("Badge").text != "" or not _bag_matches(dock, button, false) \
+				or page.find_child("ItemPopupLayer", true, false):
 			_fail("Flight input reached the bag or committed the wrong item")
 			return
 	await _close_dungeon_sample("P508 PASS " + scenario)
+
+
+func _bag_matches(dock: Control, item: Button, locked: bool) -> bool:
+	var pane := dock.get_node("InventoryPane") as Control
+	var expected := 0.3 if locked else 1.0
+	for icon in [pane.get_node("Coin"), pane.get_node("GoldLabel"), pane.get_node("MainBag/Glyph"),
+			item.get_node("Glyph"), item.get_node("Badge")]:
+		if not is_equal_approx(icon.self_modulate.a, expected):
+			return false
+	return dock.modulate == Color.WHITE and pane.modulate == Color.WHITE and item.modulate == Color.WHITE \
+			and item.get_node("Background").self_modulate == Color.WHITE
