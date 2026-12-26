@@ -515,6 +515,7 @@ public sealed class RunPersistenceSystem(
                     Wealth = hero.Wealth,
                     PendingPotion = hero.PendingPotion,
                     PendingScroll = hero.PendingScroll,
+                    ItemNotes = hero.ItemNotes.IsEmpty ? null : hero.ItemNotes.ToArray(),
                     PendingResurrection = hero.PendingResurrection,
                     IntuitionUsed = hero.IntuitionUsed,
                     HeroClassId = hero.HeroClassId,

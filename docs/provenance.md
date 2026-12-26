@@ -371,3 +371,5 @@ R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、S
 投掷提示布局与命中按同版 ui/Toast.java、scenes/GameScene.java、scenes/CellSelector.java、tiles/DungeonTilemap.java。物品排序和药剂的自由选格按 items/Generator.java、items/Item.java、items/potions/Potion.java、items/potions/PotionOfFrost.java 和 items/weapon/missiles/MissileWeapon.java。
 
 卷轴付款、放弃确认、返回选物与连续升级预览依据同版 items/scrolls/{InventoryScroll,ScrollOfUpgrade}.java、windows/WndUpgrade.java 及 items/armor/Armor.java。纹章的拆贴仍由已有装备命令处理。
+
+本局物品笔记按同版 ui/ItemJournalButton.java、ui/CustomNoteButton.java、journal/Notes.java、items/Item.java 与 windows/WndUseItem.java。沿用实例与类型两种归属、每局五条及标题正文长度上限。实例键使用本项目单局物品编号，存档不依赖 Java 类名。

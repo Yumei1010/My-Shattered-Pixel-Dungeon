@@ -426,6 +426,7 @@ public static partial class RunSaveCodec
             Wealth = heroDto.Wealth,
             PendingPotion = heroDto.PendingPotion,
             PendingScroll = heroDto.PendingScroll,
+            ItemNotes = heroDto.ItemNotes?.ToImmutableArray() ?? [],
             AlchemyEnergy = heroDto.AlchemyEnergy,
             Alchemy = heroDto.Alchemy,
             ToolkitId = heroDto.ToolkitId,
@@ -1223,6 +1224,8 @@ public static partial class RunSaveCodec
             return FailValidation($"Hero cell {heroState.Cell} is outside the interior of {currentFloorId}.");
         if (doc.Dungeon.NextItemId <= maxItemId)
             return FailValidation($"NextItemId ({doc.Dungeon.NextItemId}) must exceed maximum existing ItemId ({maxItemId}).");
+        if (!ItemNote.Valid(heroState.ItemNotes, doc.Dungeon.NextItemId))
+            return FailValidation("Invalid or duplicate item note.");
 
         if (heroState.PendingResurrection && (heroState.Hp != 1
             || heroState.PendingScroll != null || heroState.PendingPotion != null

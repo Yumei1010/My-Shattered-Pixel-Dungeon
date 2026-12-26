@@ -27,7 +27,8 @@ public enum HeroIntentKind
     Attack = 18,
     TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
     WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect, ImbueStaff, DismissWard, UseArtifact, UnequipArtifact,
-    WearMask, EndWithAmulet, KeepAmulet, BeginAscent, GiveWandmaker, Mine, GiveSmith, OpenTokenDoor, EscapeVault, PickaxeStrike, ClaimMirror, Brew, EnergizeItem, ChooseTrinket, CancelAlchemy, ClaimGhostReward, WalkToCell, RestStep, PickUp
+    WearMask, EndWithAmulet, KeepAmulet, BeginAscent, GiveWandmaker, Mine, GiveSmith, OpenTokenDoor, EscapeVault, PickaxeStrike, ClaimMirror, Brew, EnergizeItem, ChooseTrinket, CancelAlchemy, ClaimGhostReward, WalkToCell, RestStep, PickUp,
+    WriteItemNote
 }
 
 public enum QuickItemKind
@@ -39,6 +40,8 @@ public enum QuickItemKind
     UpgradeScroll = 4,
     IdentifyScroll = 5
 }
+
+public sealed record ItemNoteChange(ItemNote? Previous, string? Title, string Body);
 
 public sealed record HeroIntent(
     HeroIntentKind Kind,
@@ -62,9 +65,13 @@ public sealed record HeroIntent(
     int ScrollOption = -1,
     bool DiscardScroll = false,
     string? Guess = null, ArtifactAction Action = default, string? Subclass = null,
-    long AlchemySequence = -1, string? Recipe = null, int ThirdItemId = 0)
+    long AlchemySequence = -1, string? Recipe = null, int ThirdItemId = 0,
+    ItemNoteChange? Note = null)
 {
     public const int WaterskinQuickSlotItemId = -1;
+
+    public static HeroIntent WriteNote(int id, string? title, string body = "", ItemNote? previous = null) =>
+        new(HeroIntentKind.WriteItemNote, ItemId: id, Note: new(previous, title, body));
 
     public static HeroIntent AlchemizeItem(int spell, int target, int quantity = 1, bool sell = false) =>
         new(HeroIntentKind.UseItem, ItemId: spell, TargetItemId: target, Quantity: quantity, SlotIndex: sell ? 1 : 0);

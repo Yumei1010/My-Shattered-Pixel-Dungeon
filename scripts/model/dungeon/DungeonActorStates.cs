@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.world;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
@@ -206,6 +207,7 @@ public sealed class HeroState
     public bool PendingResurrection { get; set; }
     public bool IntuitionUsed { get; set; }
     public PendingScroll? PendingScroll { get; set; }
+    public ImmutableArray<ItemNote> ItemNotes { get; set; } = [];
     public PendingPotion? PendingPotion { get; set; }
     public WarriorState Warrior { get; set; } = new();
     public int BlockingShield => BuffRules.GetBuff(Buffs, BuffKind.Blocking)?.FlatPerTick ?? 0;

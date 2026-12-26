@@ -248,8 +248,12 @@ public sealed record HeroSnapshot(
     QuestProgress? Quests = null,
     int WornKeys = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] AlchemyState Alchemy = default,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int BlockingShield = 0)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int BlockingShield = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ItemNote> ItemNotes = default)
 {
+    public ItemNote? NoteFor(ItemSnapshot? item) => ItemNotes.IsDefaultOrEmpty ? null :
+        ItemNotes.FirstOrDefault(n => n.Matches(item?.ItemId ?? HeroIntent.WaterskinQuickSlotItemId, item?.DefinitionId ?? ItemDefinitionId.Waterskin));
+
     [JsonIgnore]
     public HeroVitals Vitals => HeroVitals.From(Hp, MaxHp, Warrior, BlockingShield);
 
@@ -314,6 +318,7 @@ public sealed record HeroSnapshot(
                && (QuickSlots.IsDefault ? ReadOnlySpan<QuickSlotSnapshot>.Empty : QuickSlots.AsSpan())
                   .SequenceEqual(other.QuickSlots.IsDefault ? ReadOnlySpan<QuickSlotSnapshot>.Empty : other.QuickSlots.AsSpan())
                && IronKeys == other.IronKeys
+               && ItemNotes.AsSpan().SequenceEqual(other.ItemNotes.AsSpan())
                && GoldenKeys == other.GoldenKeys
                && CrystalKeys == other.CrystalKeys && PendingResurrection == other.PendingResurrection && PendingScroll == other.PendingScroll && PendingPotion == other.PendingPotion && Warrior == other.Warrior && ShieldLimit == other.ShieldLimit
                && RootArmor == other.RootArmor && DeferredDamage == other.DeferredDamage && DeferredAt == other.DeferredAt

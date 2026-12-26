@@ -179,6 +179,18 @@ public sealed partial class DungeonGameplaySystem(
                 if (!randomModel.HasContext || randomModel.BoundRunId != context.RunId)
                     throw new InvalidOperationException("RandomModel rule context is unavailable.");
 
+                // 笔记只改变本局记录。即使英雄麻痹也不能借此推进时间或触发战斗。
+                if (intent.Kind == HeroIntentKind.WriteItemNote)
+                {
+                    scope.EnterStage("write_item_note");
+                    if (!TryWriteNote(hero, intent))
+                        return RunOperationOutcome.Rejected(RunReasonCodes.InvalidTarget, "Item note is invalid, stale or full.");
+                    scope.MarkMutated();
+                    await cqrs.SendAsync(new AdvanceRunRevisionCommand(context.RunId)).ConfigureAwait(false);
+                    updatedSnapshot = dungeonModel.BuildViewSnapshot();
+                    return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
+                }
+
                 IRandomStream rng = new RunBoundRandomStream(randomModel, context.RunId);
 
                 var feedback = new List<DungeonFeedbackEvent>();
@@ -264,6 +276,29 @@ public sealed partial class DungeonGameplaySystem(
                 if (updatedSnapshot is not null)
                     events.Publish(new DungeonStateUpdatedEvent(context.RequestId, context.RunId, result.StateRevision, updatedSnapshot));
             }).ConfigureAwait(false);
+    }
+
+    private static bool TryWriteNote(HeroState hero, HeroIntent intent)
+    {
+        if (intent.Note is not { } change || hero.PendingResurrection ||
+            change.Title != null && !ItemNote.ValidText(change.Title, change.Body)) return false;
+        var notes = hero.ItemNotes;
+        if (change.Previous is { } original)
+        {
+            // 日志允许编辑已经消耗的物品。须匹配原记录，过期的编辑不能覆写新内容。
+            int index = notes.IndexOf(original);
+            if (index < 0 || intent.ItemId != original.ItemId) return false;
+            hero.ItemNotes = change.Title == null ? notes.RemoveAt(index) :
+                notes.SetItem(index, original with { Title = change.Title, Body = change.Body });
+            return true;
+        }
+        if (change.Title == null || notes.Length >= ItemNote.Limit) return false;
+        var id = intent.ItemId;
+        var definition = id == HeroIntent.WaterskinQuickSlotItemId ? ItemDefinitionId.Waterskin :
+            hero.Belongings.FindOwnedAnywhere(id)?.DefinitionId;
+        if (!ItemCatalog.TryGet(definition, out var def) || notes.Any(n => n.Matches(id, def.Id))) return false;
+        hero.ItemNotes = notes.Add(ItemNote.Create(id, def, change.Title, change.Body));
+        return true;
     }
 
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteHeroAction(
