@@ -2,6 +2,8 @@
 
 ## 当前交接
 
+2026-12-26 · [P5-07 R2](../acceptance/reports/P5-07.md#r2-原版发行版对照与返工) Rework。原版发行版与 Godot 同局面对照发现火线可穿越、正邻格不受伤。用户授权 Codex 接续修复并单人复验。从 `3711a40` 复现，先核对 P4-02 通行与结算，再复跑 B-02、B-03 和受影响链路。
+
 2026-12-26 · [P5-07 R1](../acceptance/reports/P5-07.md) Blocked。Codex 按用户授权单人复验，`codex/cloud-readonly-p507-audit` 从 `9007908` 接续，验收工具 `a19de97`，无产品修改。Linux 回归与跨进程切窗已复跑，私有证据放在 artifacts/p5。下一轮优先在 Windows 隔离局补双端轨迹、实体键切窗和画面对照，按报告更新结论。P5-08 保持 Planned。
 
 2026-12-25 · [云端桌面对照](submissions/cloud-environment.md#原版桌面对照) 在独立分支 `codex/cloud-reference-404` 从 `df29b27` 接续，工具提交 `c2f2580`。Codex 实现与自测，按需启用 4.0.4 Java 窗口。空目录安装、隔离缓存复验、七组场景与欢迎页到选角页检查通过。个人环境启用时需准备图形依赖并追加 `--reference`。P5-07 保持 Submitted，4.0.3 研究基线沿用。

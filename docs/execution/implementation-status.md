@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-26 · [P5-07 R2](../acceptance/reports/P5-07.md#r2-原版发行版对照与返工) Rework。用户授权以原版发行版对照，火线阻挡与邻格引燃失败。Codex 接续修复和单人复验。
+
 2026-12-26 · [P5-07 R1](../acceptance/reports/P5-07.md) Blocked。用户授权 Codex 单人复验，产品至 `2a5648c`，基线 `9007908`。Release 2,948 项、7 组场景与四条路线通过。`a19de97` 补 X11 切窗和打断请求审计。待补 Windows 与 Steam 实测。
 
 2026-12-25 · `codex/p507-closeout@2a5648c` · [P5-07 R10](submissions/P5-07.md) Submitted。Godot 4.8 实窗最小化和跨进程切换复现并修复首击丢失。持续伤害预估移到只读快照，补逐击取整和双向追兵测试。Release 2,948 项、63 组专项自测通过。独立复验及 Windows 与 Steam 同条件操作待办。
