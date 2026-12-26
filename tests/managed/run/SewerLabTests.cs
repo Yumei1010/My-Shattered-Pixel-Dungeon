@@ -65,8 +65,9 @@ public sealed class SewerLabTests
             Assert.Equal(snapshot.Terrain.ToArray(), injected.Snapshot.Terrain.ToArray());
 #endif
             Assert.Equal(normal, AtomicFileRunSaveStore.CreateDefault().RootDirectory);
+            Assert.True(Assert.Single(snapshot.Hero.Backpack, i => i.DefinitionId == ItemDefinitionId.VelvetPouch).QuickSlottable);
             var hash = Convert.ToHexString(SHA256.HashData(bytes));
-            Assert.True(hash == "46907CA4A6D22D9A83CC1A17897B5F5D545B7F9979F3A8508CA9DDE024897E67", $"checksum {hash}");
+            Assert.True(hash == "493813E3AA950AB39B8914C2D3C44E6808FF14606037FCB52EE97D0EBE3B7F00", $"checksum {hash}");
         }
         finally { await arch.DestroyAsync(); }
     }
