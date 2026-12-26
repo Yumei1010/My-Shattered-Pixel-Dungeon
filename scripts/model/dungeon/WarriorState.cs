@@ -76,12 +76,18 @@ public sealed record WarriorState
     public static int Tier(WarriorTalent talent) => talent < WarriorTalent.IronStomach ? 1 :
         talent < WarriorTalent.HoldFast ? 2 : 3;
 
-    public int Available(int level, int tier) => (tier switch
+    private static int LevelPoints(int level, int tier) => tier switch
     {
         1 => Math.Clamp(level - 1, 0, 5),
         2 => Math.Clamp(level - 6, 0, 6),
         _ => 0
-    }) + (tier is 1 or 2 && level >= (tier == 1 ? 1 : 6) && !CanInspire(tier) ? 2 : 0)
+    };
+
+    public static bool GainsPointAt(int level) => LevelPoints(level, 1) > LevelPoints(level - 1, 1)
+        || LevelPoints(level, 2) > LevelPoints(level - 1, 2);
+
+    public int Available(int level, int tier) => LevelPoints(level, tier)
+        + (tier is 1 or 2 && level >= (tier == 1 ? 1 : 6) && !CanInspire(tier) ? 2 : 0)
         - Ranks.Where(pair => Tier(pair.Key) == tier).Sum(pair => pair.Value);
 
     public bool Valid(int level) => InspiredTiers is >= 0 and <= 15 && Ranks is not null && Ranks.All(pair =>

@@ -151,7 +151,8 @@ public sealed partial class DungeonGameplaySystem
         if (!wasKnown)
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, 0, potion.Definition.NameZh));
 
-        dungeon.AppendLog(runId, $"你饮下了 _{potion.Definition.NameZh}_。");
+        if (defId != ItemDefinitionId.PotionExperience)
+            dungeon.AppendLog(runId, $"你饮下了 _{potion.Definition.NameZh}_。");
         ApplyPotion(runId, dungeon, floor, hero, rng, defId, feedback);
         dungeon.TouchMutation(runId);
         ApplyPotionTalent(hero, defId, rng);
@@ -240,7 +241,7 @@ public sealed partial class DungeonGameplaySystem
             case ItemDefinitionId.PotionExperience:
             {
                 var needed = CombatRules.MaxExpForLevel(hero.Level);
-                dungeon.AppendLog(runId, $"澎湃的战斗记忆瞬间涌入脑海（+{needed} EXP）！");
+                feedback.Add(new(DungeonFeedbackKind.ExperienceGained, hero.Cell, hero.Cell, needed));
                 EarnExperience(runId, dungeon, hero, needed, feedback);
                 break;
             }

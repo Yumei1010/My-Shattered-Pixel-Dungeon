@@ -58,6 +58,26 @@ public sealed class PotionTests : EquipmentCommandFixture
     }
 
     [Theory]
+    [InlineData(1, 1)]
+    [InlineData(6, 1)]
+    [InlineData(11, 1)]
+    [InlineData(12, 0)]
+    [InlineData(29, 0)]
+    public async Task P509_LevelUpOnlyAnnouncesAnEarnedTalentPoint(int level, int earned)
+    {
+        Hero.Level = level;
+        Hero.UpdateMaxHpForRingsAndLevel(boostHp: true);
+        await Act(HeroIntent.UseItem(Give(PotionExperience).ItemId));
+        Assert.Equal(1, Time);
+        await Resume();
+        Assert.Equal(level + 1, Hero.Level);
+        var actions = Dungeon.BuildViewSnapshot().LogMessages.Select(line => line?.Action).ToArray();
+        Assert.Single(actions, action => action == AdventureAction.LevelUp);
+        Assert.Equal(earned, actions.Count(action => action == AdventureAction.TalentPoint));
+        if (earned == 1) Assert.Equal(AdventureAction.TalentPoint, actions[Array.IndexOf(actions, AdventureAction.LevelUp) + 1]);
+    }
+
+    [Theory]
     [MemberData(nameof(Potions))]
     public async Task P303_DrinkAndResume(string id)
     {

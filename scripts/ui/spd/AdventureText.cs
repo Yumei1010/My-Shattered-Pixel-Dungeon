@@ -103,6 +103,7 @@ internal static class AdventureText
                 $"The {Mob()} hits you for {n} damage."), Negative),
             AdventureAction.Defeat => new(T("actors.char.defeat").Replace("%s", Mob())),
             AdventureAction.LevelUp => new(T("actors.hero.hero.new_level"), Positive, true),
+            AdventureAction.TalentPoint => new(T("actors.hero.hero.new_talent"), Positive, true),
             AdventureAction.Hungry => new(T("actors.buffs.hunger.onhungry"), Warning),
             AdventureAction.Starved => new(T("actors.buffs.hunger.ondeath"), Negative, true),
             AdventureAction.Eat => new(Local(fallback, $"你吃下了{Item(name)}。", $"You eat {Item(name)}.")),

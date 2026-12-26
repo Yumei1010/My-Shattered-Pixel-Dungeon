@@ -1466,6 +1466,8 @@ public sealed partial class DungeonGameplaySystem(
             hero.DefenseSkill++;
             dungeon.AppendLog(runId, $"_升级！_ 你升到了第 _{hero.Level}_ 级，最大生命提升至 _{hero.MaxHp}_。",
                 new(AdventureAction.LevelUp, Amount: hero.Level, Extra: hero.MaxHp));
+            if (hero.HeroClassId == "warrior" && WarriorState.GainsPointAt(hero.Level))
+                dungeon.AppendLog(runId, "天赋点+1！", new(AdventureAction.TalentPoint));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.LevelUp, hero.Cell, hero.Cell, hero.Level, $"LV.{hero.Level}!"));
         }
     }
