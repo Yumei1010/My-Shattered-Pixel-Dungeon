@@ -18,6 +18,9 @@ public partial class MenuLayer : Control
     private Control? _frame;
     public static MenuLayer Open(Control host, string name = "SpdChromeWindow")
     {
+        // 确认回调可能在旧窗口排队释放的同帧重开同名窗口。
+        if (host.GetNodeOrNull(name) is MenuLayer { Visible: false } old)
+            old.Name = $"Closing{old.GetInstanceId()}";
         var layer = new MenuLayer { Name = name, TextureFilter = TextureFilterEnum.Nearest };
         host.GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
         host.AddChild(layer);

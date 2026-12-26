@@ -30,7 +30,8 @@ SCROLL = {
     "upgrade": ["UseItem", "ResolveScroll", "UseItem", "DetachSeal", "EquipItem", "AffixSeal"],
     "discard": ["UseItem", "ResolveScroll"], "paid": ["UseItem"], "back": [],
 }
-RELOAD = {"paid": ["ResolveScroll"]}
+NOTES = {"notes": ["WriteItemNote"] * 4}
+RELOAD = {"paid": ["ResolveScroll"], "notes": ["WriteItemNote"] * 2}
 
 
 def add_item(data, name, quantity=1, **attrs):
@@ -57,7 +58,7 @@ def fixture(case):
     if case == "blocked":
         next(m for m in mobs if m["actorId"] == 3)["cell"] = 1042
     slots = data["dungeon"]["hero"]["quickSlots"]
-    if case in SCROLL:
+    if case in SCROLL or case in NOTES:
         scroll = add_item(data, "scroll_upgrade", 2)
         slots[2].update(kindId="item", itemId=scroll["itemId"], definitionId=scroll["definitionId"])
         add_item(data, "armor_cloth", cursedKnown=True)
@@ -122,6 +123,7 @@ def launch(engine, folder, case, script, expected, before):
 if __name__ == "__main__":
     scenarios = {case: ("aim", actions) for case, actions in AIM.items()}
     scenarios.update({case: ("inventory", actions) for case, actions in INVENTORY.items()})
+    scenarios.update({case: ("notes", actions) for case, actions in NOTES.items()})
     scenarios.update({case: ("scroll", actions) for case, actions in SCROLL.items()})
     parser = argparse.ArgumentParser()
     parser.add_argument("--godot", required=True, help="Path to the Godot .NET console executable")

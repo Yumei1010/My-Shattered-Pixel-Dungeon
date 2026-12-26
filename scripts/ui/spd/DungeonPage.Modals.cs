@@ -29,6 +29,14 @@ public partial class DungeonPage
                 $"_单局随机识别进度_：_{knownCount}/{totalCount}_（右键底部快捷槽 1–7 可随时自定义绑定法杖、药剂、卷轴与投掷武器）",
                 14));
 
+            if (!snap.Hero.ItemNotes.IsDefaultOrEmpty)
+            {
+                for (int i = 0; i < snap.Hero.ItemNotes.Length; i++)
+                {
+                    var note = snap.Hero.ItemNotes[i];
+                    AddSnapshotChoice(modal, snap, "JournalItemNote" + i, note.Title, () => OpenNote(snap, note));
+                }
+            }
             AddJournalPages(modal, snap);
             if (!catalog.IsDefaultOrEmpty)
             {

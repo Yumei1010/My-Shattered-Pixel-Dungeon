@@ -347,7 +347,7 @@ public partial class DungeonPage
         ShowItemActions(snapshot, item, button == MouseButton.Right ? pointer : null);
     }
 
-    private void ShowItemActions(DungeonViewSnapshot snapshot, ItemSnapshot? item, Vector2? pointer = null,
+    private MenuLayer ShowItemActions(DungeonViewSnapshot snapshot, ItemSnapshot? item, Vector2? pointer = null,
         bool infoOnly = false, MenuLayer? parentBag = null)
     {
         var hero = snapshot.Hero;
@@ -360,7 +360,9 @@ public partial class DungeonPage
         var panel = GD.Load<PackedScene>($"res://scenes/ui/panel/dungeon/{layout}.tscn").Instantiate<PanelContainer>();
         panel.GetNode<TextureRect>("Body/Header/Icon").Texture = item == null ? SpdUiAtlas.GetItemWaterskin() : SpdUiAtlas.GetItemSprite(item.SpriteRect);
         panel.GetNode<Label>("Body/Header/Title").Text = ItemTitle(item) + (!quick && item is { Quantity: > 1 } ? $" x{item.Quantity}" : "");
-        panel.GetNode<TextureButton>("Body/Header/Journal").Pressed += () => { layer.Close(); OpenJournalModal(); };
+        var journal = panel.GetNode<TextureButton>("Body/Header/Journal");
+        journal.Visible = !infoOnly;
+        journal.Pressed += () => OpenNote(snapshot, hero.NoteFor(item), item, layer, parentBag);
         var description = panel.GetNodeOrNull<RichTextLabel>("Body/Description");
         if (description != null)
         {
@@ -369,7 +371,7 @@ public partial class DungeonPage
                 description.HorizontalAlignment = HorizontalAlignment.Fill;
                 description.JustificationFlags = TextServer.JustificationFlag.WordBound | TextServer.JustificationFlag.SkipLastLine;
             }
-            description.Text = SpdUiAtlas.FormatSpdMarkupToBbcode(ItemMarkup(hero, item));
+            description.Text = NotePrefix(hero.NoteFor(item)) + SpdUiAtlas.FormatSpdMarkupToBbcode(ItemMarkup(hero, item));
         }
 
         var actions = infoOnly ? Enumerable.Empty<ItemAction>() : ItemActions(hero, item);
@@ -433,5 +435,6 @@ public partial class DungeonPage
         panel.Resized += Place;
         layer.Resized += Place;
         Place();
+        return layer;
     }
 }

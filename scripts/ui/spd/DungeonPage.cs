@@ -290,6 +290,7 @@ public partial class DungeonPage : Control
         ResetContextActions();
         _alchemyReturn = null;
         _upgradeReturn = null;
+        _noteReturn = null;
         _windowBag = 0;
         _bagId = 0;
         CancelAimingMode();
@@ -1233,6 +1234,7 @@ public partial class DungeonPage : Control
         ResetContextActions();
         _alchemyReturn = null;
         _upgradeReturn = null;
+        _noteReturn = null;
         _windowBag = 0;
         _bagId = 0;
         CancelAimingMode();
@@ -1298,6 +1300,7 @@ public partial class DungeonPage : Control
                         decision.Snapshot!,
                         isInitial: false,
                         decision.UnconsumedFeedback);
+                    ResumeNote(decision.Snapshot!);
                     break;
 
                 case DungeonStateUpdateReceptionKind.ConsumeFeedbackOnly:
