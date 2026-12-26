@@ -163,7 +163,7 @@ public partial class TitlePage
         Stat("Gold", "gold", RunDetails.Collected(save.GoldCollected, save.IncompleteGoldHistory));
         Stat("Deepest", "depth", save.DeepestDepth.ToString());
         view.GetNode<Label>("%SeedTitle").Text = SaveText(save.CustomSeed == null ? "dungeon_seed" : "custom_seed").Trim('_');
-        RunDetails.Seed(view.GetNode<Label>("%Seed"), save.Seed, save.CustomSeed);
+        RunDetails.Seed(view.GetNode<Label>("%Seed"), save.Seed, save.CustomSeed, view.GetNode<Label>("%SeedTitle"));
         BindAction(view, "ContinueSavedRunButton", () =>
         {
             if (_loadRequestId.HasValue || _deleteRequestId.HasValue) return;

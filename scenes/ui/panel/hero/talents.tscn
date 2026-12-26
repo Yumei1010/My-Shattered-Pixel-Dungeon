@@ -20,11 +20,9 @@ theme_override_font_sizes/font_size = 9
 theme_override_colors/font_color = Color(1,1,0,1)
 text = "1层"
 
-[node name="Stars" parent="Tier1" type="Label"]
-theme_override_font_sizes/font_size = 6
-theme_override_colors/font_color = Color(0.13,0.13,0.08,1)
-theme_override_constants/outline_size = 0
-text = "★★★★★"
+[node name="Stars" parent="Tier1" type="Control"]
+mouse_filter = 2
+size_flags_vertical = 4
 
 [node name="Line1" parent="." type="Control"]
 custom_minimum_size = Vector2(120,26)
@@ -38,11 +36,9 @@ theme_override_font_sizes/font_size = 9
 theme_override_colors/font_color = Color(1,1,0,1)
 text = "2层"
 
-[node name="Stars" parent="Tier2" type="Label"]
-theme_override_font_sizes/font_size = 6
-theme_override_colors/font_color = Color(0.13,0.13,0.08,1)
-theme_override_constants/outline_size = 0
-text = "★★★★★"
+[node name="Stars" parent="Tier2" type="Control"]
+mouse_filter = 2
+size_flags_vertical = 4
 
 [node name="Line2" parent="." type="Control"]
 custom_minimum_size = Vector2(120,26)

@@ -14,12 +14,18 @@ internal static class RunDetails
 
     public static string Collected(long amount, bool partial) => partial ? $"≥{amount}" : amount.ToString();
 
-    public static void Seed(Label field, long? seed, string? text)
+    public static void Seed(Label field, long? seed, string? text, Label? caption = null)
     {
         field.Text = text ?? (seed is { } value ? DungeonSeed.Code(value) : "—");
-        field.TooltipText = field.Text;
+        if (text != null)
+        {
+            field.AddThemeColorOverride("font_color", SpdUiAtlas.TitleGold);
+            caption?.AddThemeColorOverride("font_color", SpdUiAtlas.TitleGold);
+        }
         if (field.Text.Length > 11)
         {
+            field.MouseFilter = Control.MouseFilterEnum.Pass;
+            field.TooltipText = field.Text;
             field.AddThemeFontSizeOverride("font_size", 5);
             field.AutowrapMode = TextServer.AutowrapMode.Arbitrary;
         }

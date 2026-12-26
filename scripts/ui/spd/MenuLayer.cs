@@ -211,9 +211,10 @@ public partial class MenuLayer : Control
         _layout();
     }
 
-    public void Detail(string title, string icon, string description, bool story = false, Action<Control>? footer = null)
+    public void Detail(string title, string icon, string description, bool story = false,
+        Action<Control>? footer = null, float width = 132)
     {
-        float width = story ? 188 : 132;
+        if (story) width = 188;
         var panel = Box(Surface, story ? "scroll" : "window", 0, 0, width, 60);
         _frame = panel;
         var scroll = Put(panel, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, 6, story ? 12 : 6, width - 12, 40);

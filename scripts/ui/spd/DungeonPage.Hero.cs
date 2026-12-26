@@ -7,14 +7,34 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public partial class DungeonPage
 {
-    private sealed record Effect(string Name, Texture2D Icon, Color Tint, string Description, string Value);
+    private sealed record Effect(string Name, Texture2D Icon, Color Tint, string Description, string Value,
+        string? Id = null);
 
     private static IEnumerable<Effect> Effects(DungeonViewSnapshot snapshot)
     {
         var hero = snapshot.Hero;
         if (snapshot.IsFloorLocked)
             yield return new(MenuWidgets.T("actors.buffs.lockedfloor.name"), SpdUiAtlas.GetLargeBuffIconByIndex(35),
-                Colors.White, MenuWidgets.T("actors.buffs.lockedfloor.desc"), "");
+                Colors.White, MenuWidgets.T("actors.buffs.lockedfloor.desc"), "", "LockedFloor");
+        if (!hero.PendingResurrection && hero.Warrior is { } state)
+        {
+            if (state.Shield > 0 || state.Cooldown > 0)
+            {
+                const string seal = "items.brokenseal$warriorshield.";
+                bool active = state.Shield > 0;
+                string description = active
+                    ? MenuWidgets.T(seal + "desc_active").Replace("%1$d", state.Shield.ToString())
+                        .Replace("%2$d", state.Cooldown.ToString()).Replace("%%", "%")
+                    : MenuWidgets.T(seal + "desc_cooldown").Replace("%d", state.Cooldown.ToString());
+                yield return new(MenuWidgets.T(seal + "name"), SpdUiAtlas.GetLargeBuffIconByIndex(84),
+                    active ? Colors.White : new Color(.3f, .3f, .3f), description,
+                    (active ? state.Shield : state.Cooldown).ToString(), "WarriorShield");
+            }
+            if (state.Barrier > 0)
+                yield return new(MenuWidgets.T("actors.buffs.barrier.name"), SpdUiAtlas.GetLargeBuffIconByIndex(20),
+                    Colors.White, MenuWidgets.T("actors.buffs.barrier.desc").Replace("%d", state.Barrier.ToString()),
+                    state.Barrier.ToString(), "Barrier");
+        }
         if (hero.HungerStatus != HungerStatus.Satisfied)
         {
             bool starving = hero.HungerStatus == HungerStatus.Starving;
@@ -41,12 +61,15 @@ public partial class DungeonPage
         foreach (var effect in Effects(snapshot))
         {
             var button = template.Instantiate<Button>();
-            if (snapshot.IsFloorLocked && parent.GetChildCount() == 0) button.Name = "LockedFloor";
+            if (effect.Id != null) button.Name = effect.Id;
             var icon = button.GetNode<TextureRect>("Glyph");
             icon.Texture = effect.Icon;
             icon.Modulate = effect.Tint;
             button.GetNode<Label>("Name").Text = compact ? "" : effect.Name;
-            button.GetNode<Label>("Value").Text = compact ? effect.Value : "";
+            var value = button.GetNode<Label>("Value");
+            value.Text = compact ? effect.Value : "";
+            if (effect.Id is "WarriorShield" or "Barrier")
+                value.AddThemeColorOverride("font_color", new Color(.2f, 1, .2f, .7f));
             button.TooltipText = effect.Name;
             button.Pressed += () =>
             {
@@ -167,7 +190,7 @@ public partial class DungeonPage
         Stat("Gold", "gold", RunDetails.Collected(hero.GoldCollected, hero.IncompleteGoldHistory));
         Stat("Depth", "depth", _deepest.ToString());
         stats.GetNode<Label>("SeedTitle").Text = StatText(hero.CustomSeed == null ? "dungeon_seed" : "custom_seed");
-        RunDetails.Seed(stats.GetNode<Label>("Seed"), _seed, hero.CustomSeed);
+        RunDetails.Seed(stats.GetNode<Label>("Seed"), _seed, hero.CustomSeed, stats.GetNode<Label>("SeedTitle"));
         foreach (var titleLabel in stats.GetChildren().OfType<Label>().Where(l => l.Name.ToString().EndsWith("Title", StringComparison.Ordinal)))
             titleLabel.Size = new(SpdTypography.CaptionWidth(titleLabel), titleLabel.Size.Y);
         stats.GetNode<Button>("Info").Pressed += () => HeroPreview.Open(this, definition.Id);
@@ -210,10 +233,20 @@ public partial class DungeonPage
             }
 
             int points = state.Available(hero.Level, tier);
-            var stars = panel.GetNode<Label>($"Tier{tier}/Stars");
-            stars.Text = $"★ × {points}";
-            stars.AddThemeColorOverride("font_color", points > 0 ? SpdUiAtlas.TitleGold : Colors.Gray);
             var slots = Enum.GetValues<WarriorTalent>().Where(t => WarriorState.Tier(t) == tier).ToArray();
+            int used = slots.Sum(t => state.Ranks.GetValueOrDefault(t));
+            var stars = panel.GetNode<Control>($"Tier{tier}/Stars");
+            ShowPoints(stars, tier == 1 ? 5 : 6, !state.CanInspire(tier), points, used);
+            if (points > 0)
+            {
+                int selected = tier;
+                var shuffle = MenuWidgets.Btn(line, "Shuffle" + tier, "", 104, -15, 16, 14, () =>
+                {
+                    if (CanTrain(snapshot, panel)) OpenRandomTalents(snapshot, panel, selected, points);
+                }, "");
+                MenuWidgets.Art(shuffle, "shuffle", 0, 0, 15);
+                shuffle.TooltipText = MenuWidgets.T("ui.talentspane.random_title");
+            }
             for (int i = 0; i < slots.Length; i++)
             {
                 var talent = slots[i];
@@ -229,31 +262,75 @@ public partial class DungeonPage
                 button.TooltipText = title;
                 button.Pressed += () =>
                 {
-                    if (_inFlightIntentRequestId.HasValue || !ReferenceEquals(snapshot, _latestSnapshot)) return;
+                    if (!CanTrain(snapshot, panel)) return;
                     SpdUiAudio.PlayClick(button);
                     var description = MenuWidgets.T(key + ".desc");
                     if (replacement != null && MenuWidgets.Table("actors").TryGetValue(key + ".meta_desc", out var extra))
                         description += "\n\n" + extra;
                     HeroIntent? train = rank < 2 && points > 0 ? HeroIntent.Train(talent, rank) : null;
-                    OpenTalentDetail(snapshot, title, id, description, train);
+                    OpenTalentDetail(snapshot, panel, title, id, description, train);
                 };
             }
         }
     }
 
-    private void OpenTalentDetail(DungeonViewSnapshot snapshot, string title, string id, string description, HeroIntent? train)
+    private static void ShowPoints(Control stars, int regular, bool inspired, int available, int used)
+    {
+        foreach (var old in stars.GetChildren())
+        {
+            stars.RemoveChild(old);
+            old.QueueFree();
+        }
+        stars.CustomMinimumSize = new(regular * 6, inspired ? 12 : 6);
+        for (int i = 0; i < regular + (inspired ? 2 : 0); i++)
+        {
+            var star = MenuWidgets.Art(stars, "specks/star", i % regular * 6, i / regular * 6, 7);
+            star.Name = "Point" + i;
+            if (i >= available)
+                star.Modulate = i < available + used ? new Color(.75f, .75f, .75f) : new Color(.10f, .10f, .10f);
+        }
+    }
+
+    private bool CanTrain(DungeonViewSnapshot snapshot, Control panel) =>
+        ReferenceEquals(snapshot, _latestSnapshot) && _openTalents == panel && panel.IsVisibleInTree()
+        && !_inFlightIntentRequestId.HasValue;
+
+    private void ConfirmTraining(MenuLayer detail, DungeonViewSnapshot snapshot, Control panel, HeroIntent intent)
+    {
+        if (detail.IsQueuedForDeletion()) return;
+        detail.Close();
+        if (CanTrain(snapshot, panel)) DispatchHeroIntent(intent);
+    }
+
+    private void OpenRandomTalents(DungeonViewSnapshot snapshot, Control panel, int tier, int points)
+    {
+        var detail = MenuLayer.Open(this, "RandomTalents");
+        static string Message(string key) => MenuWidgets.T("ui.talentspane.random_" + key);
+        detail.Detail(Message("title"), "shuffle", Message("sure"), width: 156, footer: rows =>
+        {
+            void Choice(string name, string key, Action press) =>
+                MenuWidgets.Btn(MenuWidgets.Row(rows, 19), name, Message(key), 0, 0, 144, 18, press, "red_button");
+            void Apply(bool all) => ConfirmTraining(detail, snapshot, panel, HeroIntent.TrainRandom(tier, points, all));
+            Choice("ShuffleAll", "yes", () => Apply(true));
+            Choice("ShuffleOne", "one", () => Apply(false));
+            Choice("ShuffleLater", "no", detail.Close);
+        });
+    }
+
+    private void OpenTalentDetail(DungeonViewSnapshot snapshot, Control panel, string title, string id,
+        string description, HeroIntent? train)
     {
         var detail = MenuLayer.Open(this, "TalentDetail");
         detail.Detail(title, "talents/" + id, description, footer: rows =>
         {
             if (train is not { } intent) return;
-            MenuWidgets.Btn(MenuWidgets.Row(rows, 19), "TrainTalent", MenuWidgets.T("windows.wndinfotalent.upgrade"),
-                0, 0, 116, 18, () =>
-                {
-                    if (detail.IsQueuedForDeletion()) return;
-                    detail.Close();
-                    if (ReferenceEquals(snapshot, _latestSnapshot)) DispatchHeroIntent(intent);
-                });
+            var button = MenuWidgets.Btn(MenuWidgets.Row(rows, 19), "TrainTalent", "", 0, 0, 120, 18,
+                () => ConfirmTraining(detail, snapshot, panel, intent), "red_button");
+            string caption = MenuWidgets.T("windows.wndinfotalent.upgrade");
+            int w = Math.Min(102, 2 + Mathf.CeilToInt(MenuWidgets.Font.GetStringSize(caption, fontSize: 9).X));
+            int left = (120 - w - 15) / 2;
+            MenuWidgets.Art(button, "talent", left, 2, 13);
+            MenuWidgets.Text(button, caption, left + 15, 0, w, 18);
         });
     }
 }
