@@ -23,6 +23,8 @@ func _run() -> void:
 			count += 1
 		"log-zhs", "log-zht", "log-eng":
 			if not await _messages(scenario.trim_prefix("log-")): return
+			turn += 2
+			count += 2
 		"toolbar", "seventh":
 			if not await _toolbar(scenario == "seventh"): return
 		_:
@@ -216,11 +218,19 @@ func _capture_window(tag: String) -> void:
 
 func _messages(lang: String) -> bool:
 	var log_view := game.find_child("GameLogLabel", true, false) as RichTextLabel
+	var returned := {"eng":"You return to floor 1 of the dungeon.", "zhs":"你回到了地牢的第1层。", "zht":"你回到了地下城的第1層。"}
+	if log_view.get_parsed_text() != returned[lang]:
+		_fail("Previous session leaked into the HUD: " + log_view.get_parsed_text())
+		return false
+	await _capture_window("resume")
+	for step in 2:
+		await _hit(KEY_SPACE)
+		if not await _check_state(game, step + 1, 1037): return false
 	var text := log_view.get_parsed_text()
 	var pickup := {"eng":"picked up", "zhs":"你获得了", "zht":"你獲得了"}
 	var hungry := {"eng":"starving", "zhs":"饥肠辘辘", "zht":"飢腸轆轆"}
 	if (text.count(pickup[lang]) != 2 or not text.contains(hungry[lang]) or not text.contains("×37")
-			or not text.contains("×12") or text.count("\n") != 5 or not text.begins_with("history-8\n") or not log_view.text.contains("ff0000")
+			or not text.contains("×12") or text.count("\n") != 2 or not text.begins_with(returned[lang] + "\n") or not log_view.text.contains("ff0000")
 			or log_view.get_content_height() > log_view.size.y + 1 or text.contains("unused")):
 		_fail("Incorrectly merged or translated log %s %s" % [lang, log_view.text])
 		return false
@@ -231,7 +241,7 @@ func _messages(lang: String) -> bool:
 	var seen := false
 	for view in game.find_children("*", "RichTextLabel", true, false):
 		if view != log_view and view.is_visible_in_tree() and view.get_parsed_text().contains("history-0"):
-			seen = view.get_parsed_text().contains(hungry[lang]) and view.get_parsed_text().count(pickup[lang]) == 2
+			seen = view.get_parsed_text().count(hungry[lang]) >= 2 and view.get_parsed_text().count(pickup[lang]) == 4
 	if not seen:
 		_fail("Trimmed or untranslated history")
 		return false

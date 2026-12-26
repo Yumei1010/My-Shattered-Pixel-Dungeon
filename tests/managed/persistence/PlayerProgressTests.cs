@@ -345,11 +345,15 @@ public sealed class PlayerProgressTests : IAsyncLifetime
         await _host.Context.SendCommandAsync(new SaveActiveRunCommand(Request()));
         await Reload();
         var snap = Dungeon.BuildViewSnapshot();
+        Assert.Equal(0, snap.LogSequence);
         Assert.Equal(40, snap.LogMessages.Length);
         Assert.Equal("item 3", snap.RecentLogs[0]);
         Assert.Equal(3, snap.LogMessages[0]!.Amount);
         Assert.Equal(41, snap.LogMessages[^2]!.Amount);
         Assert.Null(snap.LogMessages[^1]);
+        Dungeon.AppendLog(Request().RunId, "plain");
+        Assert.Equal(1, Dungeon.BuildViewSnapshot().LogSequence);
+        Assert.Equal(0, snap.LogSequence);
         var json = JsonNode.Parse(await File.ReadAllTextAsync(Store.GetPrimaryPath("slot_1")))!;
         var saved = json["dungeon"]!.AsObject();
         saved["logMessages"]![0]!["amount"] = -1;

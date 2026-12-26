@@ -37,6 +37,8 @@ public partial class DungeonPage : Control
 
     private readonly SpdHeroDefinition _hero = SpdSessionNavigation.SelectedHero;
     private readonly List<string> _localHints = [];
+    private long _clearedThrough;
+    private int _returnDepth;
 
     private SpdDungeonCanvas _dungeonCanvas = null!;
     private AudioStreamPlayer _musicPlayer = null!;
@@ -878,6 +880,11 @@ public partial class DungeonPage : Control
         ImmutableArray<DungeonFeedbackEvent> unconsumedFeedback)
     {
         var isFirstProjection = previous is null;
+        if (isFirstProjection || previous!.RunId != snap.RunId)
+        {
+            _clearedThrough = 0;
+            _returnDepth = _enteredFromFreshRun || snap.Hero.Tutorial || snap.IsGameOver ? 0 : snap.Depth;
+        }
         var floorChanged = previous is not null && (previous.FloorId != snap.FloorId || previous.RunId != snap.RunId);
         _snapshotApplyCount++;
         if (_picker != null) FinishPicker(false);
@@ -993,12 +1000,31 @@ public partial class DungeonPage : Control
         }
     }
 
+    private void ClearHudMessages()
+    {
+        _clearedThrough = _latestSnapshot?.LogSequence ?? 0;
+        _returnDepth = 0;
+        _localHints.Clear();
+        RefreshHudText();
+    }
+
+    // 左下角只显示进场以来的消息。人物页仍可查阅随槽保存的完整历史。
+    private IEnumerable<AdventureLine> HudMessages()
+    {
+        if (_latestSnapshot is not { } snap) yield break;
+        long added = snap.LogSequence - _clearedThrough;
+        if (_returnDepth > 0 && added <= snap.RecentLogs.Length)
+            yield return new(MenuWidgets.T("scenes.gamescene.return").Replace("%d", _returnDepth.ToString()),
+                MessageTone.Highlight, true);
+        int start = snap.RecentLogs.Length - (int)Math.Clamp(added, 0, snap.RecentLogs.Length);
+        foreach (var line in AdventureText.Read(snap, start)) yield return line;
+    }
+
     private void RefreshLogDisplay()
     {
         if (_latestSnapshot is not { } snap || !TutorialLog(snap))
         {
-            var lines = _latestSnapshot is { } recent ? AdventureText.Read(recent) : [];
-            var messages = lines.Concat(_localHints.Select(hint => new AdventureLine(hint, NewLine: true)));
+            var messages = HudMessages().Concat(_localHints.Select(hint => new AdventureLine(hint, NewLine: true)));
             using var paragraph = new TextParagraph();
             paragraph.Width = _gameLogLabel.Size.X;
             paragraph.BreakFlags = TextServer.LineBreakFlag.Mandatory | TextServer.LineBreakFlag.WordBound |
@@ -1154,7 +1180,7 @@ public partial class DungeonPage : Control
             return button;
         }
         AddAction(6, "DungeonSettingsButton", "settings", "prefs",
-            () => SettingsMenu.Open(this, _musicPlayer, RefreshHudText));
+            () => SettingsMenu.Open(this, _musicPlayer, RefreshHudText, ClearHudMessages));
         if (dead)
         {
             AddAction(28, "RestartMenuButton", "start", "enter",

@@ -11,9 +11,9 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 internal static class AdventureText
 {
-    public static IEnumerable<AdventureLine> Read(DungeonViewSnapshot snap)
+    public static IEnumerable<AdventureLine> Read(DungeonViewSnapshot snap, int start = 0)
     {
-        for (int i = 0; i < snap.RecentLogs.Length; i++)
+        for (int i = start; i < snap.RecentLogs.Length; i++)
         {
             string text = snap.RecentLogs[i];
             var detail = snap.LogMessages.IsDefault ? null : snap.LogMessages[i];

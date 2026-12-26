@@ -6,6 +6,17 @@ namespace MyShatteredPixelDungeon.Tests.presentation;
 public sealed class AdventureLogTests
 {
     [Fact]
+    public void P509_KeepOnlyTheLastFiveOldLinesAfterCombiningTwoGoldPickups()
+    {
+        var input = Enumerable.Range(0, 10).Select(i => new AdventureLine("history-" + i, NewLine: true))
+            .Concat([new("floor", Highlight, true), new("gold ×37"), new("gold ×12"), new("starving", Negative),
+                new("king", Negative, true)]);
+        var lines = AdventureLog.Compose(input, _ => 1);
+        Assert.Equal(["history-8", "history-9", "floor", "gold ×37 gold ×12", "starving", "king"],
+            lines.Select(line => line.Text));
+    }
+
+    [Fact]
     public void P509_AdjacentMessagesMergeUntilColourBreakOrFullLine()
     {
         AdventureLine[] input = [new("a"), new("b"), new("c", Warning), new("d", Warning, true),

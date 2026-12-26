@@ -22,6 +22,8 @@ public sealed class DungeonModel
 
     private readonly Dictionary<FloorId, FloorRuntimeState> _floors = [];
     private readonly List<(string Text, AdventureMessage? Message)> _logs = [];
+    // 只计本次载入后的追加数。即使 40 条记录全是相同文字，也能分清新消息与历史。
+    private long _logSequence;
 
     internal ulong MutationVersion { get; private set; }
     public RunId? BoundRunId { get; private set; }
@@ -58,6 +60,7 @@ public sealed class DungeonModel
         IsGameOver = false;
         DeathCauseZh = null;
         _logs.Clear();
+        _logSequence = 0;
         var maxItemId = 0;
         foreach (var flight in firstFloor.ReturningBoomerangs)
             maxItemId = Math.Max(maxItemId, flight.Item.ItemId);
@@ -124,6 +127,7 @@ public sealed class DungeonModel
         NextItemId = nextItemId;
         NextRegistrationOrder = nextRegistrationOrder;
         _logs.Clear();
+        _logSequence = 0;
         var start = Math.Max(0, logs.Count - MaxLogHistory);
         for (var i = start; i < logs.Count; i++)
             _logs.Add((logs[i], messages.IsDefault ? null : messages[i]));
@@ -222,6 +226,7 @@ public sealed class DungeonModel
             return;
 
         _logs.Add((message, detail));
+        _logSequence++;
         if (_logs.Count > MaxLogHistory)
             _logs.RemoveAt(0);
         RecordMutation();
@@ -246,6 +251,7 @@ public sealed class DungeonModel
         IsGameOver = false;
         DeathCauseZh = null;
         _logs.Clear();
+        _logSequence = 0;
         NextItemId = 1;
         NextRegistrationOrder = 1;
         RecordMutation();
@@ -499,7 +505,7 @@ public sealed class DungeonModel
             floor.Battle, floor.AtSewerExit(Hero.Cell),
             mappedOnly == null ? default : [.. mappedOnly],
             floor.EternalFire.IsEmpty ? default : [.. floor.EternalFire.Where(c => visible[c]).Order()],
-            VisibleGas(floor.StenchGas), LogMessages: CaptureMessages());
+            VisibleGas(floor.StenchGas), LogMessages: CaptureMessages(), LogSequence: _logSequence);
 
         ImmutableArray<int> VisibleGas(Dictionary<int, int> gas) => gas.Count == 0
             ? default : [.. gas.Keys.Where(cell => visible[cell]).Order()];

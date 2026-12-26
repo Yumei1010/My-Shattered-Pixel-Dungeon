@@ -142,6 +142,13 @@ def windows(slot, name):
         slots[0], slots[6] = slots[6], slots[0]
         slots[0]["slotIndex"], slots[6]["slotIndex"] = 0, 6
     if name.startswith("log-"):
+        # The same messages exist in history and are emitted again by two actual pickups.
+        hero["hungerLevel"] = 448
+        items = dungeon["floors"][0]["items"]
+        for amount in (12, 37):
+            items.append(dict(items[0], definitionId="gold", itemId=dungeon["nextItemId"],
+                              quantity=amount, cell=hero["cell"]))
+            dungeon["nextItemId"] += 1
         messages = [("Descend", 2), ("Gold", 37), ("Gold", 12), ("Starving", 0), ("RatAwake", 0)]
         dungeon["logs"] = [f"history-{i}" for i in range(10)] + ["unused"] * len(messages)
         dungeon["logMessages"] = [None] * 10 + [dict(action=k, amount=n) for k, n in messages]

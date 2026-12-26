@@ -321,6 +321,11 @@ func _new_seed() -> bool:
 func _language(reloaded: bool) -> bool:
 	if not await _tap("SavedRun_slot_1") or not await _tap("ContinueSavedRunButton") or not await _live(): return false
 	var before := int(game.get("SnapshotApplyCount"))
+	var log_view := _control("GameLogLabel") as RichTextLabel
+	var arrival := "You return to floor 1 of the dungeon." if reloaded else "你回到了地牢的第1层。"
+	if log_view.get_parsed_text() != arrival:
+		_fail("Wrong message on resume: " + log_view.get_parsed_text())
+		return false
 	var bar := _control("BuffBar")
 	if not bar: return false
 	var initial := "Warrior Shield" if reloaded else "战士护盾"
@@ -330,6 +335,9 @@ func _language(reloaded: bool) -> bool:
 	await _sewer_key(KEY_ESCAPE)
 	if not await _tap("DungeonSettingsButton") or not await _tap("Tab5"): return false
 	if not await _tap("zht" if reloaded else "eng"): return false
+	if not log_view.get_parsed_text().is_empty():
+		_fail("Switching language kept prior HUD messages")
+		return false
 	await _shot("languages-2" if reloaded else "languages-1")
 	await _sewer_key(KEY_ESCAPE)
 	if not await _until("SettingsMenu", false): return false
@@ -373,7 +381,8 @@ func _language(reloaded: bool) -> bool:
 	await _sewer_key(KEY_ESCAPE)
 	if not await _until("HeroMenu", false) or not await _save_slot(game): return false
 	var actual: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slot))
-	if actual.run.runId != saved.run.runId or actual.dungeon.turnCount != saved.dungeon.turnCount:
+	if actual.run.runId != saved.run.runId or actual.dungeon.turnCount != saved.dungeon.turnCount \
+			or actual.dungeon.logs != saved.dungeon.logs:
 		_fail("Language switch replaced the active game")
 		return false
 	return true

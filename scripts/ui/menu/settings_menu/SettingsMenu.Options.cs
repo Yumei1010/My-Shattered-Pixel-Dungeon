@@ -70,7 +70,13 @@ public partial class SettingsMenu
         Toggle(Tab.Audio, "music_bg", SpdUiAudio.BackgroundMusic, v => SpdUiAudio.BackgroundMusic = v);
         foreach (var button in Panel(Tab.Language).GetNode("%Languages").GetChildren().OfType<Button>())
         {
-            if (!button.Disabled) OnPress(button, () => { Language = button.Name; Refresh(); DesktopPreferences.Save(); });
+            if (!button.Disabled) OnPress(button, () =>
+            {
+                Language = button.Name;
+                Refresh();
+                _languageSelected?.Invoke();
+                DesktopPreferences.Save();
+            });
         }
         OnPress(Panel(Tab.Language).GetNode<Button>("%Credits"), ShowCredits);
     }

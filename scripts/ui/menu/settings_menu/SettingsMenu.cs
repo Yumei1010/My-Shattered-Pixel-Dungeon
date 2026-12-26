@@ -11,16 +11,19 @@ public partial class SettingsMenu : Control
     private Control _host = null!;
     private MenuLayer _layer = null!;
     private AudioStreamPlayer? _music;
+    private Action? _languageSelected;
     private Button[] _tabs = [];
     private Control[] _panels = [];
     private readonly List<Action> _disconnect = [];
 
-    public static void Open(Control host, AudioStreamPlayer? musicPlayer = null, Action? closed = null)
+    public static void Open(Control host, AudioStreamPlayer? musicPlayer = null, Action? closed = null,
+        Action? languageSelected = null)
     {
         var menu = GD.Load<PackedScene>("res://scenes/ui/menu/settings_menu/settings_menu.tscn")
             .Instantiate<SettingsMenu>();
         menu._host = host;
         menu._music = musicPlayer;
+        menu._languageSelected = languageSelected;
         menu._layer = MenuLayer.Open(host);
         menu._layer.Dismissed = closed;
         menu._layer.Mount(menu, menu.Cycle);
