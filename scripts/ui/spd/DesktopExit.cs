@@ -50,13 +50,22 @@ internal sealed class DesktopExit
         }
         if (!stopped)
         {
-            tree.Quit();
+            Finish(tree);
             return;
         }
 
         _page.ProcessMode = Node.ProcessModeEnum.Disabled;
         // Stop 由混音线程消费。驱动挂起时也要能退出，计时器只依赖树。
         double period = AudioServer.GetTimeSinceLastMix() + AudioServer.GetTimeToNextMix();
-        tree.CreateTimer(Math.Clamp(2 * period, 0.05, 0.25), ignoreTimeScale: true).Timeout += () => tree.Quit();
+        tree.CreateTimer(Math.Clamp(2 * period, 0.05, 0.25), ignoreTimeScale: true).Timeout += () => Finish(tree);
+    }
+
+    private static void Finish(SceneTree tree)
+    {
+        // 频繁换窗会留下待终结的纹理包装。只在退出时排空，避免终结线程在
+        // Godot 4.8 销毁 C# 绑定表期间仍释放 RefCounted 的原生引用。
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        tree.Quit();
     }
 }
