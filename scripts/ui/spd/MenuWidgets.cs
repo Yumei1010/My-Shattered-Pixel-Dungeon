@@ -34,9 +34,9 @@ internal static class MenuWidgets
     };
 
     private static readonly Dictionary<string, Dictionary<string, string>> Tables = [];
-    public static Dictionary<string, string> Table(string module)
+    public static Dictionary<string, string> Table(string module, string? language = null)
     {
-        var path = $"res://resource/localization/{Language}/{module}.json";
+        var path = $"res://resource/localization/{language ?? Language}/{module}.json";
         if (!Tables.TryGetValue(path, out var data))
             Tables[path] = data = JsonSerializer.Deserialize<Dictionary<string, string>>(Godot.FileAccess.GetFileAsString(path))
                 ?? throw new InvalidDataException($"Invalid menu table: {path}");

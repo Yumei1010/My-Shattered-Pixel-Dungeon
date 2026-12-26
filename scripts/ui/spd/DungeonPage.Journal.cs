@@ -73,7 +73,7 @@ public partial class DungeonPage
             key = "tutorial_move";
             if (((snapshot.Hero.Quests?.Pages ?? 0) & 1) != 0)
             {
-                text = MenuWidgets.Local("你获得了", "你獲得了", "You now have ") + T("items.journal.guidebook.name") + ".\n";
+                text = AdventureText.PickedUp(T("items.journal.guidebook.name")) + "\n";
                 key = "tutorial_guidebook";
             }
         }

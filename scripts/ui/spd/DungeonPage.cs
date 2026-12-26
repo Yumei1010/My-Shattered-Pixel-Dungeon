@@ -12,6 +12,7 @@ using MyShatteredPixelDungeon.scripts.cqrs.run.events;
 using MyShatteredPixelDungeon.scripts.framework.command;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.presentation;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
@@ -989,18 +990,41 @@ public partial class DungeonPage : Control
 
     private void RefreshLogDisplay()
     {
-        if (_latestSnapshot is { } current && TutorialLog(current)) return;
-        var lines = new List<string>(24);
-        if (_latestSnapshot is { } snap)
+        if (_latestSnapshot is not { } snap || !TutorialLog(snap))
         {
-            foreach (var entry in snap.RecentLogs)
-                lines.Add(SpdUiAtlas.FormatSpdMarkupToBbcode(entry));
+            var lines = _latestSnapshot is { } recent ? AdventureText.Read(recent) : [];
+            var messages = lines.Concat(_localHints.Select(hint => new AdventureLine(hint, NewLine: true)));
+            using var paragraph = new TextParagraph();
+            paragraph.Width = _gameLogLabel.Size.X;
+            paragraph.BreakFlags = TextServer.LineBreakFlag.Mandatory | TextServer.LineBreakFlag.WordBound |
+                TextServer.LineBreakFlag.Adaptive;
+            var font = _gameLogLabel.GetThemeFont("normal_font");
+            int size = _gameLogLabel.GetThemeFontSize("normal_font_size");
+            int Measure(string line)
+            {
+                paragraph.Clear();
+                paragraph.AddString(line.Replace("_", ""), font, size);
+                return Math.Max(1, paragraph.GetLineCount());
+            }
+
+            var groups = AdventureLog.Compose(messages, Measure);
+            _gameLogLabel.Text = string.Join("\n", groups.Select(FormatLogGroup));
         }
+        LayoutPromptLog();
+    }
 
-        foreach (var hint in _localHints)
-            lines.Add(SpdUiAtlas.FormatSpdMarkupToBbcode(hint));
-
-        _gameLogLabel.Text = string.Join("\n", lines);
+    private static string FormatLogGroup(AdventureLine line)
+    {
+        string text = SpdUiAtlas.FormatSpdMarkupToBbcode(line.Text);
+        string? color = line.Tone switch
+        {
+            MessageTone.Positive => "00ff00",
+            MessageTone.Negative => "ff0000",
+            MessageTone.Warning => "ff8800",
+            MessageTone.Highlight => "ffff00",
+            _ => null
+        };
+        return color == null ? text : $"[color=#{color}]{text}[/color]";
     }
 
     private void AppendLocalHint(string spdMarkupLine)

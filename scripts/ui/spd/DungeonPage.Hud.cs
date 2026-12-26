@@ -132,7 +132,8 @@ public partial class DungeonPage
         // 小窗口并排空间不足时整块上移，避免将日志挤成单字列。
         var at = prompt.GlobalPosition / _hud.Scale;
         var lift = prompt.Visible && at.X < log.Size.X ? Mathf.Min(0, at.Y - 2 - log.Position.Y - log.Size.Y) : 0;
-        _gameLogLabel.OffsetTop = _gameLogLabel.OffsetBottom = lift;
+        _gameLogLabel.OffsetTop = lift + Math.Min(0, log.Size.Y - _gameLogLabel.GetContentHeight());
+        _gameLogLabel.OffsetBottom = lift;
     }
 
     private void RefreshHudText()
@@ -155,6 +156,7 @@ public partial class DungeonPage
             RefreshQuickSlotsUi(_latestSnapshot.Hero);
             SetAttackTarget(_attackTarget);
             RefreshLootTag(_latestSnapshot);
+            RefreshLogDisplay();
         }
         LayoutHud();
     }

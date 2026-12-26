@@ -15,6 +15,8 @@ func _run() -> void:
 	match scenario:
 		"hero", "talents":
 			if not await _hero(scenario == "talents"): return
+		"log-zhs", "log-zht", "log-eng":
+			if not await _messages(scenario.trim_prefix("log-")): return
 		"toolbar", "seventh":
 			if not await _toolbar(scenario == "seventh"): return
 		_:
@@ -133,3 +135,41 @@ func _toolbar(seventh: bool) -> bool:
 			return false
 		await _hit(KEY_ESCAPE)
 	return not game.get("IsAimingMode")
+
+
+func _capture_window(tag: String) -> void:
+	if DisplayServer.get_name() == "headless": return
+	await _wait_frames(3)
+	await RenderingServer.frame_post_draw
+	if root.get_texture().get_image().save_png(output.path_join(tag + ".png")) != OK:
+		_fail("Cannot record " + tag)
+
+
+func _messages(lang: String) -> bool:
+	var log_view := game.find_child("GameLogLabel", true, false) as RichTextLabel
+	var text := log_view.get_parsed_text()
+	var pickup := {"eng":"picked up", "zhs":"你获得了", "zht":"你獲得了"}
+	var hungry := {"eng":"starving", "zhs":"饥肠辘辘", "zht":"飢腸轆轆"}
+	if (text.count(pickup[lang]) != 2 or not text.contains(hungry[lang]) or not text.contains("×37")
+			or not text.contains("×12") or text.count("\n") != 5 or not text.begins_with("history-8\n") or not log_view.text.contains("ff0000")
+			or log_view.get_content_height() > log_view.size.y + 1 or text.contains("unused")):
+		_fail("Incorrectly merged or translated log %s %s" % [lang, log_view.text])
+		return false
+	await _capture_window("messages")
+	await _hit(KEY_H)
+	await _click_control(_find_button(game, "Scroll"))
+	await _wait_frames(4)
+	var seen := false
+	for view in game.find_children("*", "RichTextLabel", true, false):
+		if view != log_view and view.is_visible_in_tree() and view.get_parsed_text().contains("history-0"):
+			seen = view.get_parsed_text().contains(hungry[lang]) and view.get_parsed_text().count(pickup[lang]) == 2
+	if not seen:
+		_fail("Trimmed or untranslated history")
+		return false
+	await _capture_window("history")
+	await _hit(KEY_BACKSPACE)
+	if not _has("HeroMenu"):
+		_fail("Backspace closed history and hero")
+		return false
+	await _hit(KEY_ESCAPE)
+	return not _has("HeroMenu")

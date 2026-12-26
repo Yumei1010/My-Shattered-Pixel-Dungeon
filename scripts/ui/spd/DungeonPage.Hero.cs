@@ -153,8 +153,9 @@ public partial class DungeonPage
         foreach (var titleLabel in stats.GetChildren().OfType<Label>().Where(l => l.Name.ToString().EndsWith("Title", StringComparison.Ordinal)))
             titleLabel.Size = new(SpdTypography.CaptionWidth(titleLabel), titleLabel.Size.Y);
         stats.GetNode<Button>("Info").Pressed += () => HeroPreview.Open(this, definition.Id);
-        stats.GetNode<Button>("Scroll").Pressed += () => MenuLayer.Open(this).Detail("冒险记录", "icons/scroll_grey",
-            string.Join("\n", snapshot.RecentLogs), story: true);
+        stats.GetNode<Button>("Scroll").Pressed += () => MenuLayer.Open(this).Detail(
+            MenuWidgets.Local("冒险记录", "冒險記錄", "Adventure log"), "icons/scroll_grey",
+            string.Join("\n", AdventureText.Read(snapshot).Select(line => line.Text)), story: true);
         _openTalents = talents;
         talents.TreeExiting += () =>
         {

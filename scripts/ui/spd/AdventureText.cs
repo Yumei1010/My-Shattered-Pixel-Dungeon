@@ -1,0 +1,105 @@
+// SPD 4.0.3 (0fbf411d), GameLog and GLog. GPL-3.0-or-later.
+// Pixel Dungeon © 2012–2015 Oleg Dolya, Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.presentation;
+using MyShatteredPixelDungeon.scripts.world.items;
+using static MyShatteredPixelDungeon.scripts.presentation.MessageTone;
+using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
+
+namespace MyShatteredPixelDungeon.scripts.ui.spd;
+
+internal static class AdventureText
+{
+    public static IEnumerable<AdventureLine> Read(DungeonViewSnapshot snap)
+    {
+        for (int i = 0; i < snap.RecentLogs.Length; i++)
+        {
+            string text = snap.RecentLogs[i];
+            var detail = snap.LogMessages.IsDefault ? null : snap.LogMessages[i];
+            // 旧档只保存原文。仅识别无歧义的固定句，不从旧文本反推物品身份。
+            detail ??= text switch
+            {
+                "_你降入了地牢的第1层。_" => new(AdventureAction.Descend, Amount: 1),
+                "你在周围仔细搜索，没有发现隐藏机关。" => new(AdventureAction.Search),
+                _ => null
+            };
+            yield return detail == null ? new(text, NewLine: true) : Format(detail, text);
+        }
+    }
+
+    public static string PickedUp(string name) => T("actors.hero.hero.you_now_have").Replace("%s", name);
+
+    // 未鉴定物品只翻译拾取时已显示的名字，保留当时的数量和等级。
+    private static readonly Lazy<KeyValuePair<string, string>[]> ItemNames = new(() =>
+        Table("items", "zhs").Where(kv => kv.Key.EndsWith(".name", StringComparison.Ordinal) && kv.Value.Length > 0)
+            .OrderByDescending(kv => kv.Value.Length).ToArray());
+
+    private static string Item(string name)
+    {
+        if (Language == "zhs" || name.Length == 0) return name;
+        foreach (var (key, value) in ItemNames.Value)
+            if (name.StartsWith(value, StringComparison.Ordinal) && (value.Length == name.Length ||
+                name[value.Length] is ' ' or '+' or '-' or '×') && Table("items").TryGetValue(key, out var label))
+                return label + name[value.Length..];
+        return name;
+    }
+
+    private static AdventureLine Format(AdventureMessage message, string fallback)
+    {
+        var (action, subject, n, extra) = message;
+        string name = subject ?? "";
+        string Mob() => Table("actors").GetValueOrDefault("actors.mobs." + name.ToLowerInvariant() + ".name", name);
+        string Floor(string verb) => T("scenes.gamescene." + verb).Replace("%d", n.ToString());
+        string Guide() => T("items.journal." + (name switch
+        {
+            ItemDefinitionId.Guidebook => "guidebook",
+            ItemDefinitionId.GuidePage => "guidepage",
+            ItemDefinitionId.AlchemyPage => "alchemypage",
+            ItemDefinitionId.RegionLorePageSewers => "regionlorepage$sewers",
+            _ => "documentpage"
+        }) + ".name");
+        return action switch
+        {
+            AdventureAction.Descend => new(Floor("descend"), Highlight, true),
+            AdventureAction.Return => new(Floor("return"), Highlight, true),
+            AdventureAction.PickUp or AdventureAction.Key => new(PickedUp(Item(name))),
+            AdventureAction.Gold => new(PickedUp(T("items.gold.name") + " ×" + n)),
+            AdventureAction.Dew => new(PickedUp(T("items.dewdrop.name"))),
+            AdventureAction.Drink => new(Local($"你恢复了 {n} 点生命。", $"你恢復了 {n} 點生命。", $"You recover {n} HP."), Positive),
+            AdventureAction.Journal => new(PickedUp(Guide())),
+            AdventureAction.Search => new(Local(fallback, "你在周圍仔細搜索，沒有發現隱藏機關。", "You search the area and find nothing.")),
+            AdventureAction.Discover => new(Local(fallback, $"搜索發現 {n} 扇暗門、{extra} 處陷阱。",
+                $"You search the area. Hidden doors found: {n}. Hidden traps found: {extra}."), Highlight),
+            AdventureAction.Miss => new(Local(fallback, $"{Mob()} 閃避了你的攻擊。", $"The {Mob()} dodges your attack.")),
+            AdventureAction.Hit => new(Local(fallback, $"你擊中了{Mob()}，造成 {n} 點傷害。", $"You hit the {Mob()} for {n} damage.")),
+            AdventureAction.Surprise => new(Local(fallback, $"突襲！你對{Mob()}造成 {n} 點傷害。",
+                $"Surprise! You hit the {Mob()} for {n} damage."), Positive),
+            AdventureAction.Throw => new(Local(fallback, $"{(extra == 1 ? "突襲！" : "")}投擲命中{Mob()}，造成 {n} 點傷害。",
+                $"{(extra == 1 ? "Surprise! " : "")}Your shot hits the {Mob()} for {n} damage."), extra == 1 ? Positive : Normal),
+            AdventureAction.ThrowMiss => new(Local(fallback, $"{Mob()}躲過了你的投擲。", $"The {Mob()} dodges your shot.")),
+            AdventureAction.Shatter => new(Local(fallback, $"{Item(name)}耗盡了耐久。", $"Your {Item(name)} breaks."), Warning),
+            AdventureAction.Dodge => new(Local(fallback, $"你閃避了{Mob()}的攻擊。", $"You dodge the {Mob()}'s attack.")),
+            AdventureAction.Wounded => new(Local(fallback, $"{Mob()}擊中了你，造成 {n} 點傷害。",
+                $"The {Mob()} hits you for {n} damage."), Negative),
+            AdventureAction.Defeat => new(T("actors.char.defeat").Replace("%s", Mob())),
+            AdventureAction.LevelUp => new(T("actors.hero.hero.new_level"), Positive, true),
+            AdventureAction.Hungry => new(T("actors.buffs.hunger.onhungry"), Warning),
+            AdventureAction.Starving => new(T("actors.buffs.hunger.onstarving"), Negative),
+            AdventureAction.RatAwake => new(T("actors.mobs.npcs.ratking.not_sleeping"), Highlight, true),
+            AdventureAction.RatBusy => new(T("actors.mobs.npcs.ratking.what_is_it"), Highlight, true),
+            AdventureAction.GooNotice => new(T("actors.mobs.goo.notice"), Warning, true),
+            AdventureAction.GooCharge => new(T("actors.mobs.goo.pumpup"), Warning),
+            AdventureAction.GooEnraged => new(T("actors.mobs.goo.gluuurp"), Warning),
+            AdventureAction.GooSlain => new(T("actors.mobs.goo.defeated"), Highlight, true),
+            AdventureAction.GooMiss => new(Local(fallback, "你閃避了黏咕的蓄力猛擊！", "You dodge Goo's slam.")),
+            AdventureAction.GooSlam => new(Local(fallback, $"黏咕的猛擊造成了 {n} 點傷害！",
+                $"Goo slams you for {n} damage!"), Negative),
+            AdventureAction.GhostReward => new(Local(fallback, T("actors.mobs.npcs.ghost.find_me"), T("actors.mobs.npcs.ghost.find_me")), Highlight),
+            AdventureAction.Revive => new(T("actors.hero.hero.revive"), Positive, true),
+            AdventureAction.Ankh => new(Local(fallback, "十字架正在生效，請選擇至多兩件保留的物品。",
+                "Your ankh activates. Choose up to two items to keep."), Highlight, true),
+            AdventureAction.Exit => new(Local(fallback, "已抵達下水道出口。", "You reach the sewer exit."), Highlight, true),
+            _ => new(fallback, NewLine: true)
+        };
+    }
+}
