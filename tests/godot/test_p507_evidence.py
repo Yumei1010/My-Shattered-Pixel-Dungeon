@@ -20,6 +20,26 @@ def request(number, intent="StepOrAttack", run="r1", rejected=False):
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_interrupt_log_checks_touch_requests_and_shutdown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            marker = "P507 INTERRUPT PASS touch"
+            rest = request(1, "RestStep")
+
+            def check(rows, case="touch"):
+                (folder / f"interrupt-{case}.log").write_text("\n".join(rows), encoding="utf-8-sig")
+                args = ["audit", "--logs", str(folder), "--interrupt", case]
+                with patch("sys.argv", args), contextlib.redirect_stdout(io.StringIO()):
+                    evidence.main()
+
+            check(rest + [marker])
+            check(["P507 INTERRUPT PASS magic"], "magic")
+            for rows in ([marker], request(1) + [marker], rest + request(2) + [marker],
+                         rest + [marker, "WARNING: ObjectDB instances leaked at exit"],
+                         rest + ["P507 INTERRUPT PASS menu"]):
+                with self.subTest(rows=rows), self.assertRaises(ValueError):
+                    check(rows)
+
     def test_runtime_failures_before_and_after_success(self):
         movement = "P507 PASS focus"
         combo = "\n".join(["P507 focus cycle 1 native", *request(1, "RestStep"),

@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[2] / "artifacts/p5/P5-07"
+INTERRUPTS = ("magic", "overlap", "walk", "hold", "focus", "drag", "menu", "touch", "skip", "save")
 IDENTITY = r"RunId=([^;]+); RequestId=([^;]+); "
 DISPATCH = re.compile(r"Dispatching SubmitHeroIntentCommand\. " + IDENTITY + r"Intent=(\w+)\.")
 COMPLETE = re.compile(r"Completed SubmitHeroIntent:(\w+)\. " + IDENTITY + r"Status=(\w+); ReasonCode=(\w+);")
@@ -85,9 +86,20 @@ def check_pair(folder):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--paired", action="store_true", help="Also check both interactive saves")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--paired", action="store_true", help="Also check both interactive saves")
+    mode.add_argument("--interrupt", choices=INTERRUPTS, help="Check a single R9 interrupt log instead")
     parser.add_argument("--logs", type=Path, default=ROOT, help="Evidence root containing logs and, with --paired, both saves")
     args = parser.parse_args()
+    if args.interrupt:
+        raw = (args.logs / f"interrupt-{args.interrupt}.log").read_text(encoding="utf-8-sig")
+        marker = f"P507 INTERRUPT PASS {args.interrupt}"
+        if args.interrupt == "touch":
+            audit_requests(raw, marker, ["RestStep"])
+        else:
+            audit_output(raw, marker)
+        print(f"P507 INTERRUPT VERIFIED {args.interrupt}")
+        return
     for variant, sequence in EXPECTED.items():
         check_log(variant, sequence, args.logs)
     if args.paired:
