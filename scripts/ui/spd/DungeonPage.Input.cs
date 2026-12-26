@@ -17,10 +17,32 @@ public partial class DungeonPage
     private Button _pauseButton = null!;
     private Button? _heldButton;
     private Action? _heldAction, _suppressRelease;
-    private double _holdTime;
+    private PressDelay _holdDelay;
     private const double HoldSeconds = .5;
     public bool IsExamining { get; private set; }
     public bool IsResting => _resting;
+
+    private struct PressDelay(double seconds)
+    {
+        private double _remaining = seconds;
+        private ulong? _started = Time.GetTicksUsec();
+
+        public readonly bool Pending => _remaining > 0;
+
+        public bool Advance(double delta)
+        {
+            if (!Pending) return true;
+            // 第一帧的 delta 可能包含按下前的卡顿，只累计按下后的游戏时间。
+            if (_started is { } start)
+            {
+                var elapsed = (Time.GetTicksUsec() - start) / 1_000_000d;
+                delta = Math.Min(delta, elapsed * Engine.TimeScale);
+                _started = null;
+            }
+            _remaining -= delta;
+            return !Pending;
+        }
+    }
 
     private bool CanAcceptMapInput() =>
         _initialized && _latestSnapshot is { IsGameOver: false, Hero.IsAlive: true }
@@ -246,7 +268,7 @@ public partial class DungeonPage
         if (key is not (Key.Space or Key.Kp5 or Key.E or Key.F or Key.I)) return false;
         GetViewport().SetInputAsHandled();
         _heldKey = key;
-        _holdTime = 0;
+        _holdDelay = new(HoldSeconds);
         _heldAction = key switch
         {
             Key.E => SearchNow,
@@ -287,7 +309,7 @@ public partial class DungeonPage
             _heldButton = button;
             _heldAction = hold;
             _suppressRelease = () => suppressClick = true;
-            _holdTime = 0;
+            _holdDelay = new(HoldSeconds);
         };
         button.ButtonUp += () =>
         {
@@ -322,7 +344,7 @@ public partial class DungeonPage
             InterruptInput();
             return;
         }
-        if (_heldAction == null || (_holdTime += delta) < HoldSeconds) return;
+        if (_heldAction == null || !_holdDelay.Advance(delta)) return;
         var action = _heldAction;
         CancelPress();
         if (CanAcceptMapInput()) action();
