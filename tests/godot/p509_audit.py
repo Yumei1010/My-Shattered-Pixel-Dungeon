@@ -45,6 +45,24 @@ def picture(path, size):
 def check_save(folder, suite, name):
     output = folder / "saves"
     before = folder / "before"
+    if name in ("menu", "restart"):
+        profile = read(output / "profile" / "progress.json")
+        lost = "slot_3.json" if name == "restart" else "slot_1.json"
+        old_id = read(before / lost)["run"]["runId"]
+        require(profile["Games"] == len(profile["Rankings"]) == 1 and profile["Wins"] == 0,
+                f"{folder}: wrong number of ranked games")
+        entry = profile["Rankings"][0]
+        require(profile["LastGame"] == entry["Id"] == old_id and not entry["Won"]
+                and [entry[k] for k in ("Progress", "Treasure", "Exploration", "Boss", "Quest")] == [65, 68, 0, 0, 0],
+                f"{folder}: incorrect death record or score")
+        require(not (output / lost).exists()
+                and (before / "slot_2.json").read_bytes() == (output / "slot_2.json").read_bytes(),
+                f"{folder}: incorrect slot cleared")
+        if name == "restart":
+            new = read(output / "slot_1.json")
+            require(new["run"]["runId"] != old_id and new["dungeon"]["turnCount"] == 0,
+                    f"{folder}: old run resumed after restart")
+        return
     if name in ("delete", "invalid", "sorting"):
         slots = {path.stem for path in output.glob("slot_*.json")}
         expected = {"slot_1", "slot_2", "slot_3", "slot_4", "slot_6"} if name == "sorting" else set()
@@ -58,7 +76,9 @@ def check_save(folder, suite, name):
     hero = dungeon["hero"]
     if suite == "intro":
         progress = hero["milestones"]
-        require(progress["readPages"] & 1 and "tutorialDoors" not in progress, f"{folder}: tutorial")
+        profile = read(output / "profile" / "progress.json")
+        require(progress["readPages"] == profile["ReadPages"] == 3 and "tutorialDoors" not in progress,
+                f"{folder}: introduction or nested guide not recorded")
         return
     initial = read(before / "slot_1.json")
     require(initial["run"]["runId"] == snapshot["run"]["runId"], f"{folder}: wrong run")
@@ -97,6 +117,60 @@ def check_save(folder, suite, name):
                     and hero["keys"] == [dict(depth=5, kindId="worn", count=1)], f"{folder}: boss or key")
 
 
+def checkpoints(suite, name):
+    # Each replay has its own required frames. A stray screenshot cannot replace a missing step.
+    if suite == "intro":
+        return set(("welcome lock-mage lock-rogue lock-huntress lock-duelist lock-cleric warrior two-tabs "
+                    "locked-talents intro map tutorial-menu before-pickup pickup story status read guide "
+                    "equipment consumables").split())
+    if suite == "update":
+        return {"update", "changes"}
+    if suite == "bindings":
+        return {"same", "conflict", "tip"}
+    if name.startswith("log-"):
+        return {"resume", "messages", "history"}
+    if name.startswith("level-") or name in ("hero", "talents"):
+        required = {"talents", "detail", "remembered"}
+        if name.startswith("level-"):
+            required.add("level-up")
+        if name == "hero":
+            required.add("tab-down")
+        return required
+    if name in ("toolbar", "seventh"):
+        return {"toolbar", "edge-0", "edge-1"} | ({"key-7"} if name == "seventh" else set())
+    if name in ("natural", "custom", "cooldown", "legacy", "barrier", "points", "shuffle", "max"):
+        extras = {"points": {"rank-0", "rank-1", "rank-2"}, "max": {"rank-2"}, "shuffle": {"ShuffleOne", "ShuffleAll"}}
+        return {"details", "stats", "effect", "icon"} | extras.get(name, set())
+    if name in ("duplicate", "long-seed"):
+        extra = {"duplicate-20 260 401", "duplicate-aaa-bsi-taf"} if name == "duplicate" else set()
+        return {"options", "selected", "intro", "custom", "new-details"} | extra
+    if name in ("first", "double", "seeded", "repeat"):
+        extra = {"banner", "clear"} if name == "first" else set()
+        return {"lock", "locked", "earned", "local", "global", "badge-description", "reload"} | extra
+    if name in ("revive", "water", "short"):
+        return {"choice", "picker", "warning", "revived", "resumed"} | (set() if name == "short" else {"selected"})
+    if name in ("invalid", "delete"):
+        return {"initial", "confirm", "empty"}
+    return set({
+        "drag": "drag-out",
+        "journal": ("choose-Floor choose-Type choose-Inventory input-Text input-Floor input-Type input-Inventory "
+                    "where five limit written resumed readback four"),
+        "badges": ("title-badges death_from_hunger unlock_mage catalog-0 catalog-1 catalog-2 catalog-3 "
+                   "catalog-mages_staff catalog-worn_shortsword"),
+        "language": ("language-1 language-2 languages-1 languages-2 shield-1 shield-2 "
+                     "status-1-eng status-2-eng status-1-zht status-2-zht"),
+        "gated": "options locked-ChallengeOption locked-DailyOption locked-SeedOption",
+        "spending": "before-details after-details purse-before purse-after stats-restored",
+        "sorting": "levels recent recent-reload released",
+        "rat": "awake busy again pickup reload",
+        "rage": "locked lock rage reload",
+        "door": "secret found",
+        "blessed": "revived resumed",
+        "menu": "fade death menu ranking record score talents items badges",
+        "restart": "fade death menu selected new",
+    }[name].split())
+
+
 def check_case(folder, identifier):
     suite, name, lang, size, zoom = CASES[identifier]
     plan = runs(suite, name, lang, zoom)
@@ -114,19 +188,15 @@ def check_case(folder, identifier):
         for error in ("ERROR:", "FATAL:", "Unhandled exception", "Leaked unsafe", "ObjectDB instances leaked"):
             require(error not in text, f"{log}: {error}")
     shots = list((folder / "saves").glob("*.png"))
-    needed = set()
-    if suite == "intro":
-        needed.update(("welcome", "locked-talents", "tutorial-menu", "map", "before-pickup", "pickup", "story", "read", "guide"))
-    if name.startswith("log-"):
-        needed.update(("resume", "messages", "history"))
-    if name == "journal":
-        needed.update(("limit", "resumed", "readback", "four"))
-    if name == "language":
-        needed.update(("languages-1", "shield-1", "languages-2", "shield-2"))
-    if name == "spending":
-        needed.update(("purse-before", "purse-after", "stats-restored"))
-    require(shots or name in ("hero", "seventh", "talents", "toolbar"), f"{folder}: missing pictures")
-    require(needed.issubset({s.stem for s in shots}), f"{folder}: missing checkpoint")
+    needed = checkpoints(suite, name)
+    missing = needed.difference(path.stem for path in shots)
+    require(not missing, f"{folder}: missing checkpoints {sorted(missing)}")
+    if suite in ("intro", "update", "bindings"):
+        prefs = read(folder / "saves" / "desktop.json")
+        require((prefs["Language"], prefs["Zoom"], prefs["Version"], prefs["Intro"]) == (lang, zoom, 2, False),
+                f"{folder}: language, zoom or version acknowledgement")
+        if suite == "bindings":
+            require(prefs["Bindings"]["inventory"] == [71, 73], f"{folder}: expected G and I after restart")
     for path in shots:
         picture(path, size)
     check_save(folder, suite, name)

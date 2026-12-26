@@ -132,16 +132,23 @@ func _hero(unspent: bool) -> bool:
 		if not _has("Stats") or _has("Talents"):
 			_fail("Tab advanced before key release")
 			return false
+		await _capture_window("tab-down")
 		await _press(KEY_TAB, false)
 	if not _has("Talents") or avatar.self_modulate != Color.WHITE:
 		_fail("Talent entry, selection or flash reset failed")
 		return false
+	var heading := game.find_child("TierName", true, false) as Label
+	if not heading or ("level-eng" in OS.get_cmdline_user_args() and heading.text != "Tier 1"):
+		_fail("Missing or incorrectly capitalized talent tier")
+		return false
+	await _capture_window("talents")
 	var pick := "Talent_iron_will" if unspent else "Talent_hearty_meal"
 	await _click_control(game.find_child(pick, true, false))
 	await _wait_frames(3)
 	if not _has("TalentDetail") or _has("TrainTalent") != unspent:
 		_fail("Invalid upgrade preview")
 		return false
+	await _capture_window("detail")
 	await _hit(KEY_H)
 	await _hit(KEY_TAB)
 	if not _has("TalentDetail") or not _has("Talents"):
@@ -159,6 +166,7 @@ func _hero(unspent: bool) -> bool:
 	if not _has("Talents"):
 		_fail("Hero page memory lost")
 		return false
+	await _capture_window("remembered")
 	await _hit(KEY_ESCAPE)
 	return not _has("HeroMenu")
 
@@ -183,6 +191,7 @@ func _toolbar(seventh: bool) -> bool:
 			or strength.text != ":9" or not strength.is_visible_in_tree()):
 		_fail("Wrong badges %s %s %s %s" % [status.text, status.modulate, upgrade.text, strength.text])
 		return false
+	await _capture_window("toolbar")
 	var rect := source.get_global_rect()
 	for offset in 2:
 		var x := rect.end.x - 1 - offset if seventh else rect.position.x + offset
@@ -198,12 +207,14 @@ func _toolbar(seventh: bool) -> bool:
 		if not game.get("IsAimingMode"):
 			_fail("Edge did not start aiming at %s" % point)
 			return false
+		await _capture_window("edge-%d" % offset)
 		await _hit(KEY_ESCAPE)
 	if seventh:
 		await _hit(KEY_7)
 		if not game.get("IsAimingMode"):
 			_fail("Seventh shortcut lost")
 			return false
+		await _capture_window("key-7")
 		await _hit(KEY_ESCAPE)
 	return not game.get("IsAimingMode")
 
