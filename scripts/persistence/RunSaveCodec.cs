@@ -463,6 +463,7 @@ public static partial class RunSaveCodec
             GoldCollected = heroDto.GoldCollected ?? heroDto.Gold,
             IncompleteGoldHistory = heroDto.GoldCollected == null || heroDto.IncompleteGoldHistory,
             CustomSeed = heroDto.CustomSeed,
+            Milestones = heroDto.Milestones,
             DewCharges = heroDto.DewCharges,
             MaxDewCharges = heroDto.MaxDewCharges,
             RegenCounter = Math.Max(0, heroDto.RegenCounter),
@@ -1232,6 +1233,9 @@ public static partial class RunSaveCodec
             return FailValidation("Missing vault return point.");
         if (heroState.Trinkets.Pending is { } shot && !currentFloorRuntime.Size.IsInteriorCell(shot.Cell))
             return FailValidation("Invalid censer target.");
+        if (!heroState.Milestones.Valid(heroState.Quests.Pages, currentFloorRuntime) ||
+            heroState.Milestones.TutorialDoors != null && heroState.CustomSeed != null)
+            return FailValidation("Invalid journal progress, tutorial doors or class unlock statistics.");
         if (!currentFloorRuntime.Size.IsInteriorCell(heroState.Cell))
             return FailValidation($"Hero cell {heroState.Cell} is outside the interior of {currentFloorId}.");
         if (doc.Dungeon.NextItemId <= maxItemId)

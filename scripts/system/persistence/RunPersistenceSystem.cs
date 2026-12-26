@@ -29,7 +29,7 @@ namespace MyShatteredPixelDungeon.scripts.system.persistence;
 /// - 读盘先完整反序列化并校验全部引用/版本/随机/唯一性候选，通过后才原子接入全部权威 Model；
 /// - 损坏、版本不支持、校验失败与 IO 故障均产出确定错误码与诊断文本，绝不伪装为“无存档”。
 /// </summary>
-public sealed class RunPersistenceSystem(
+public sealed partial class RunPersistenceSystem(
     IRunSaveStore store,
     RunSessionSystem session,
     ICqrsRuntime cqrs,
@@ -38,6 +38,7 @@ public sealed class RunPersistenceSystem(
     SimulationModel simModel,
     ActorModel actorModel,
     RandomModel randomModel,
+    PlayerProgressModel playerProgress,
     DungeonModel dungeonModel)
 {
     private readonly IRunSaveStore _store = store ?? throw new ArgumentNullException(nameof(store));
@@ -236,6 +237,15 @@ public sealed class RunPersistenceSystem(
                     SimulationPhase.AwaitingInput);
 
                 scope.EnterStage("restore_dungeon_model");
+                // 读回早期存档或另一个槽时，长期日志取并集。不会从另一个槽带入局内命中数。
+                if (playerProgress.Current is { } progress)
+                {
+                    var hero = candidate.Hero;
+                    hero.Quests = hero.Quests with { Pages = hero.Quests.Pages | progress.Pages };
+                    hero.Milestones = hero.Milestones with { ReadPages = hero.Milestones.ReadPages | progress.ReadPages };
+                    if ((hero.Milestones.ReadPages & 1) != 0 && hero.Milestones.TutorialDoors.HasValue)
+                        hero.RevealTutorialDoors(candidate.Floors.Single(f => f.FloorId == candidate.CurrentFloorId));
+                }
                 dungeonModel.RestoreFromSave(
                     candidate.RunId,
                     candidate.Hero,
@@ -252,6 +262,8 @@ public sealed class RunPersistenceSystem(
                 scope.EnterStage("activate_restored_run");
                 await cqrs.SendAsync(new ActivateRunModelCommand(candidate.RunId, candidate.CurrentFloorId)).ConfigureAwait(false);
 
+                if (playerProgress.Current != null)
+                    await RecordProgressAsync(RunRequestContext.Create(candidate.RunId, requestId)).ConfigureAwait(false);
                 restoredSnapshot = dungeonModel.BuildViewSnapshot();
             },
             onResult: result =>
@@ -538,6 +550,7 @@ public sealed class RunPersistenceSystem(
                     GoldCollected = hero.GoldCollected,
                     IncompleteGoldHistory = hero.IncompleteGoldHistory,
                     CustomSeed = hero.CustomSeed,
+                    Milestones = hero.Milestones,
                     DewCharges = hero.DewCharges,
                     MaxDewCharges = hero.MaxDewCharges,
                     RegenCounter = hero.RegenCounter,

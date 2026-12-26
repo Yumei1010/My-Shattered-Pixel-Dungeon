@@ -1,3 +1,4 @@
+using MyShatteredPixelDungeon.scripts.cqrs.persistence;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.model.actor;
@@ -431,6 +432,7 @@ public sealed partial class DungeonGameplaySystem
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择一件可强化的物品。");
 
                 Consume();
+                hero.Milestones = hero.Milestones.Award(PlayerBadges.Mage);
                 var oldStr = target.Definition.Category is ItemCategory.Weapon or ItemCategory.Armor
                     ? EquipmentRules.ComputeStrReq(target.Definition, target.EquipmentLevel)
                     : 0;
@@ -501,6 +503,7 @@ public sealed partial class DungeonGameplaySystem
 
                 Consume();
                 var hadCurse = EquipmentRules.Cleanse(target);
+                if (hadCurse) hero.Milestones = hero.Milestones.Award(PlayerBadges.Cleric);
                 target.CursedKnown = true;
                 if (hadCurse && string.Equals(target.DefinitionId, ItemDefinitionId.RingMight, StringComparison.Ordinal)
                     && (target == hero.EquippedRing1 || target == hero.EquippedRing2))

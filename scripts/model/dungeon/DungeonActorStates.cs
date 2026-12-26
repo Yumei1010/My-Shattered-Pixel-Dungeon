@@ -154,6 +154,15 @@ public sealed class HeroState
     public long GoldCollected { get; internal set; }
     public bool IncompleteGoldHistory { get; internal set; }
     public string? CustomSeed { get; init; }
+    public RunMilestones Milestones { get; internal set; }
+
+    internal void RevealTutorialDoors(FloorRuntimeState floor)
+    {
+        if (Milestones.TutorialDoors is not { } doors) return;
+        foreach (int cell in doors)
+            if (floor.Terrain[cell] == TerrainType.SecretDoor) floor.SetTerrain(cell, TerrainType.Door);
+        Milestones = Milestones with { TutorialDoors = null };
+    }
 
     internal void CollectGold(int amount)
     {

@@ -28,7 +28,7 @@ public enum HeroIntentKind
     TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
     WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect, ImbueStaff, DismissWard, UseArtifact, UnequipArtifact,
     WearMask, EndWithAmulet, KeepAmulet, BeginAscent, GiveWandmaker, Mine, GiveSmith, OpenTokenDoor, EscapeVault, PickaxeStrike, ClaimMirror, Brew, EnergizeItem, ChooseTrinket, CancelAlchemy, ClaimGhostReward, WalkToCell, RestStep, PickUp,
-    WriteItemNote
+    WriteItemNote, ReadJournalPage
 }
 
 public enum QuickItemKind
@@ -70,6 +70,7 @@ public sealed record HeroIntent(
 {
     public const int WaterskinQuickSlotItemId = -1;
 
+    public static HeroIntent ReadJournalPage(int index) => new(HeroIntentKind.ReadJournalPage, SlotIndex: index);
     public static HeroIntent WriteNote(int id, string? title, string body = "", ItemNote? previous = null) =>
         new(HeroIntentKind.WriteItemNote, ItemId: id, Note: new(previous, title, body));
 

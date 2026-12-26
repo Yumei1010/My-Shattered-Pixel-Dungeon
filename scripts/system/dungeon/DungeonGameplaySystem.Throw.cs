@@ -427,6 +427,7 @@ public sealed partial class DungeonGameplaySystem
         BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Frost);
         BuffRules.RemoveBuff(targetMob.Buffs, BuffKind.Terror);
         BuffRules.RecoverCharm(targetMob.Buffs);
+        hero.Milestones = hero.Milestones.Hit(outcome.Surprise, def.Category == ItemCategory.MissileWeapon);
         var stack = parent ?? thrown;
         stack.CursedKnown = true;
         // 方石攻击前已经扣过耐久；其余无母堆投掷物的最后一击不推进鉴定。

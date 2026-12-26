@@ -3,6 +3,7 @@ using GFramework.Cqrs.Abstractions.Cqrs;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.cqrs.run.command;
 using MyShatteredPixelDungeon.scripts.model.actor;
@@ -41,18 +42,19 @@ public sealed partial class DungeonGameplaySystem(
     SimulationModel simModel,
     ActorModel actorModel,
     RandomModel randomModel,
+    PlayerProgressModel playerProgress,
     DungeonModel dungeonModel)
 {
     private readonly GridPathfinder _pathfinder = new();
     private readonly SimulationScheduler _scheduler = new();
 
     public Task EnterDungeonAsync(RunRequestContext context, string heroClassId, CancellationToken cancellationToken = default,
-        StarterOptions? options = null, string? customSeed = null) =>
-        EnterDungeonCoreAsync(context, heroClassId, cancellationToken, null, options, customSeed);
+        StarterOptions? options = null, string? customSeed = null, bool tutorial = false) =>
+        EnterDungeonCoreAsync(context, heroClassId, cancellationToken, null, options, customSeed, tutorial);
 
     private async Task EnterDungeonCoreAsync(RunRequestContext context, string heroClassId,
         CancellationToken cancellationToken, Func<HeroBelongingsState, int>? prepareLoadout, StarterOptions? options = null,
-        string? customSeed = null)
+        string? customSeed = null, bool tutorial = false)
     {
         ArgumentNullException.ThrowIfNull(context);
         DungeonViewSnapshot? snapshotToPublish = null;
@@ -106,12 +108,16 @@ public sealed partial class DungeonGameplaySystem(
                     Belongings = belongings,
                     HeroClassId = profile.Id,
                     CustomSeed = customSeed,
+                    Quests = new() { Pages = playerProgress.Current?.Pages ?? 0 },
+                    Milestones = new() { ReadPages = playerProgress.Current?.ReadPages ?? 0 },
                     Warrior = profile.Id == "warrior" ? new() { SealSeen = options?.AllowArmor ?? true, PouchGranted = true } : new(),
                     NameZh = profile.NameZh,
                     Cell = floor.EntranceCell
                 };
 
                 PlaceDocuments(data, floor, hero.Quests.Pages, ref nextStarterItemId);
+                if (tutorial && customSeed == null && profile.Id == "warrior" && (hero.Milestones.ReadPages & 1) == 0)
+                    BeginTutorial(data, floor, hero);
                 scope.EnterStage("initialize_dungeon_model");
                 dungeonModel.InitializeForRun(context.RunId, hero, floor);
                 scope.MarkMutated();
@@ -184,14 +190,17 @@ public sealed partial class DungeonGameplaySystem(
                 if (!randomModel.HasContext || randomModel.BoundRunId != context.RunId)
                     throw new InvalidOperationException("RandomModel rule context is unavailable.");
 
-                // 笔记只改变本局记录。即使英雄麻痹也不能借此推进时间或触发战斗。
-                if (intent.Kind == HeroIntentKind.WriteItemNote)
+                // 阅读和笔记不推进时间，即使英雄麻痹也不能触发战斗。
+                if (intent.Kind is HeroIntentKind.WriteItemNote or HeroIntentKind.ReadJournalPage)
                 {
-                    scope.EnterStage("write_item_note");
-                    if (!TryWriteNote(hero, intent))
-                        return RunOperationOutcome.Rejected(RunReasonCodes.InvalidTarget, "Item note is invalid, stale or full.");
+                    bool read = intent.Kind == HeroIntentKind.ReadJournalPage;
+                    scope.EnterStage(read ? "read_journal_page" : "write_item_note");
+                    if (read ? !TryReadPage(hero, intent.SlotIndex) : !TryWriteNote(hero, intent))
+                        return RunOperationOutcome.Rejected(RunReasonCodes.InvalidTarget,
+                            read ? "Journal page is unavailable or already read." : "Item note is invalid, stale or full.");
                     scope.MarkMutated();
                     await cqrs.SendAsync(new AdvanceRunRevisionCommand(context.RunId)).ConfigureAwait(false);
+                    if (read) await RecordProgressAsync(context, hero).ConfigureAwait(false);
                     updatedSnapshot = dungeonModel.BuildViewSnapshot();
                     return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
                 }
@@ -271,6 +280,7 @@ public sealed partial class DungeonGameplaySystem(
                     await cqrs.SendAsync(new AdvanceRunRevisionCommand(context.RunId)).ConfigureAwait(false);
                 }
 
+                await RecordProgressAsync(context, hero).ConfigureAwait(false);
                 updatedSnapshot = dungeonModel.BuildViewSnapshot(feedback);
                 if (!floorChanged) updatedSnapshot = walks.Attach(updatedSnapshot);
                 return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: timeCost > 0f);
@@ -1094,6 +1104,7 @@ public sealed partial class DungeonGameplaySystem(
         }
 
         WarriorRules.Identify(hero, hero.EquippedWeapon, true);
+        hero.Milestones = hero.Milestones.Hit(outcome.Surprise, false);
         var finalDamage = outcome.Damage;
 
         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Frost);
@@ -1298,6 +1309,9 @@ public sealed partial class DungeonGameplaySystem(
             floor.IsLocked = false;
             floor.BossDefeated = true;
             floor.Battle ??= GooBattle.Start;
+            if (floor.Depth == 5)
+                hero.Milestones = hero.Milestones.Award(PlayerBadges.Goo |
+                    (floor.Battle.Value.Qualified ? PlayerBadges.GooChallenge : PlayerBadges.None));
             if (floor.IsBossFloor && floor.Depth == 5)
                 floor.SetTerrain(floor.EntranceCell, TerrainType.Entrance);
             dungeon.AppendLog(runId, "你击败了下水道之王粘咕！用磨损钥匙开启出口。");
@@ -1462,6 +1476,7 @@ public sealed partial class DungeonGameplaySystem(
             if (!intentional && sight.IsDefault) sight = ComputeHeroFov(floor, hero, hero.Cell);
             if (intentional ? !floor.Visibility.IsVisible(cell) : !sight[cell]) continue;
             bool door = floor.Terrain[cell] == TerrainType.SecretDoor;
+            if (door && hero.Milestones.TutorialDoors?.Contains(cell) == true) continue;
             float chance = intentional ? 1 : cursed ? 0 : door ? .2f - floor.Depth / 100f : .4f - floor.Depth / 250f;
             if (rng.NextFloat() >= chance || !RevealSecret(floor, cell)) continue;
             if (door) foundDoors++;

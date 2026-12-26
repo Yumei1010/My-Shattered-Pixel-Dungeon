@@ -26,6 +26,7 @@ public sealed class RunModule(IRunSaveStore? saveStore = null) : IArchitectureMo
     {
         services.AddSingleton(saveStore ?? AtomicFileRunSaveStore.CreateDefault());
         services.AddSingleton<RunModel>();
+        services.AddSingleton<PlayerProgressModel>();
         services.AddSingleton<SimulationModel>();
         services.AddSingleton<ActorModel>();
         services.AddSingleton<RandomModel>();
@@ -47,6 +48,8 @@ public sealed class RunModule(IRunSaveStore? saveStore = null) : IArchitectureMo
 
         services.AddSingleton<IRequestHandler<DeleteSaveSlotCommand, Unit>, DeleteSaveSlotCommandHandler>();
         services.AddSingleton<IRequestHandler<LoadSavedRunCommand, Unit>, LoadSavedRunCommandHandler>();
+        services.AddSingleton<IRequestHandler<QueryPlayerProgressCommand, Unit>, QueryPlayerProgressCommandHandler>();
+        services.AddSingleton<IRequestHandler<RecordPlayerProgressCommand, Unit>, RecordPlayerProgressCommandHandler>();
         services.AddSingleton<IRequestHandler<QuerySaveSlotSummaryCommand, Unit>, QuerySaveSlotSummaryCommandHandler>();
         services.AddSingleton<IRequestHandler<SaveActiveRunCommand, Unit>, SaveActiveRunCommandHandler>();
 

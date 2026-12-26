@@ -456,7 +456,8 @@ public sealed class DungeonModel
             Hero.AlchemyEnergy, Hero.ToolkitId, Hero.GhostQuestCompleted, Hero.Quests,
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Worn), Hero.Alchemy, Hero.BlockingShield,
             Hero.ItemNotes.IsEmpty ? default : Hero.ItemNotes,
-            Hero.GoldCollected, Hero.IncompleteGoldHistory, Hero.CustomSeed);
+            Hero.GoldCollected, Hero.IncompleteGoldHistory, Hero.CustomSeed,
+            Hero.Milestones.ReadPages, Hero.Milestones.TutorialDoors.HasValue);
 
         return new DungeonViewSnapshot(
             runId,

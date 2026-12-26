@@ -1,3 +1,4 @@
+using MyShatteredPixelDungeon.scripts.cqrs.persistence;
 /*
  * Ported from Shattered Pixel Dungeon (fixed commit 0fbf411d7e785c4cd99e2459d5361e2c534d65f6):
  *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/plants/*.java
@@ -552,6 +553,7 @@ public sealed partial class DungeonGameplaySystem
                     if (eq is null) continue;
                     if (EquipmentRules.Cleanse(eq))
                     {
+                        hero.Milestones = hero.Milestones.Award(PlayerBadges.Cleric);
                         uncursed++;
                     }
                     eq.CursedKnown = true;
@@ -633,6 +635,7 @@ public sealed partial class DungeonGameplaySystem
                 }
                 if (EquipmentRules.Cleanse(item))
                 {
+                    hero.Milestones = hero.Milestones.Award(PlayerBadges.Cleric);
                     item.CursedKnown = true;
                     floor.Wells.Remove(cell);
                     floor.SetTerrain(cell, TerrainType.EmptyWell);

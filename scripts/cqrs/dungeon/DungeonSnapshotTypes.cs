@@ -254,7 +254,9 @@ public sealed record HeroSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ItemNote> ItemNotes = default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] long GoldCollected = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IncompleteGoldHistory = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CustomSeed = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CustomSeed = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ulong ReadPages = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Tutorial = false)
 {
     public ItemNote? NoteFor(ItemSnapshot? item) => ItemNotes.IsDefaultOrEmpty ? null :
         ItemNotes.FirstOrDefault(n => n.Matches(item?.ItemId ?? HeroIntent.WaterskinQuickSlotItemId, item?.DefinitionId ?? ItemDefinitionId.Waterskin));
@@ -289,6 +291,7 @@ public sealed record HeroSnapshot(
                && EffectiveStrength == other.EffectiveStrength
                && Gold == other.Gold && GoldCollected == other.GoldCollected
                && IncompleteGoldHistory == other.IncompleteGoldHistory && CustomSeed == other.CustomSeed
+               && ReadPages == other.ReadPages && Tutorial == other.Tutorial
                && ArmorTier == other.ArmorTier
                && string.Equals(WeaponNameZh, other.WeaponNameZh, StringComparison.Ordinal)
                && WeaponMin == other.WeaponMin

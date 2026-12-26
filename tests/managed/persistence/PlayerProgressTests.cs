@@ -1,0 +1,199 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.events;
+using MyShatteredPixelDungeon.scripts.cqrs.run;
+using MyShatteredPixelDungeon.scripts.cqrs.run.command;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.model.random;
+using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.Tests.run;
+using Xunit;
+
+namespace MyShatteredPixelDungeon.Tests.persistence;
+
+public sealed class PlayerProgressTests : IAsyncLifetime
+{
+    private readonly string _root = Directory.CreateTempSubdirectory("p509_").FullName;
+    private RunTestArchitecture _host = null!;
+    private string FilePath => Path.Combine(_root, "profile", "progress.json");
+    private AtomicFileRunSaveStore Store => new(_root);
+    private DungeonModel Dungeon => _host.Context.GetModel<DungeonModel>()!;
+    private HeroState Hero => Dungeon.Hero!;
+    private RunRequestContext Request() => RunRequestContext.Create(Dungeon.BoundRunId!.Value, RequestId.NewId());
+    private PlayerProgressReadyEvent? _last;
+    private PlayerProgress Profile => _last!.Progress;
+
+    public async Task InitializeAsync()
+    {
+        _host = RunTestArchitecture.CreateWithProductionModule(Store);
+        await _host.InitializeAsync();
+        _host.Context.RegisterEvent<PlayerProgressReadyEvent>(e => _last = e);
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _host.DestroyAsync();
+        Directory.Delete(_root, true);
+    }
+
+    private async Task Start(int seed = 11, bool custom = false, bool tutorial = true)
+    {
+        var ctx = _host.Context;
+        await ctx.SendCommandAsync(new QueryPlayerProgressCommand(RequestId.NewId()));
+        await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: seed));
+        var run = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+        await ctx.SendCommandAsync(new EnterDungeonCommand(RunRequestContext.Create(run, RequestId.NewId()), "warrior",
+            customSeed: custom ? seed.ToString() : null, tutorial: tutorial));
+        Assert.True(Dungeon.HasActiveDungeon);
+    }
+
+    private async Task Submit(HeroIntent intent) =>
+        await _host.Context.SendCommandAsync(new SubmitHeroIntentCommand(Request(), intent));
+
+    private async Task CollectGuide()
+    {
+        var book = Assert.Single(Dungeon.CurrentFloor.Items.Where(i => i.DefinitionId == ItemDefinitionId.Guidebook));
+        book.Cell = Hero.Cell;
+        await Submit(HeroIntent.PickUp(Hero.Cell, book.ItemId));
+        Assert.Equal(127UL, Hero.Quests.Pages);
+        Assert.Equal(127UL, Profile.Pages);
+    }
+
+    private async Task Reload()
+    {
+        await _host.DestroyAsync();
+        _last = null;
+        await InitializeAsync();
+        await _host.Context.SendCommandAsync(new QueryPlayerProgressCommand(RequestId.NewId()));
+        await _host.Context.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId()));
+        Assert.True(Dungeon.HasActiveDungeon);
+    }
+
+    [Theory]
+    [InlineData(11)]
+    [InlineData(7)]
+    [InlineData(20260401)]
+    [InlineData(335)]
+    [InlineData(5236)]
+    [InlineData(328885)]
+    public async Task P509_TutorialSurvivesSavePickUpReadAndReloadWithoutATurn(int seed)
+    {
+        await Start(seed);
+        Assert.False(File.Exists(FilePath));
+        var doors = Hero.Milestones.TutorialDoors!.Value;
+        Assert.NotEmpty(doors);
+        Assert.All(doors, d => Assert.Equal(TerrainType.SecretDoor, Dungeon.CurrentFloor.Terrain[d]));
+        await Submit(HeroIntent.ReadJournalPage(0));
+        Assert.Equal(0UL, Hero.Milestones.ReadPages);
+        await _host.Context.SendCommandAsync(new SaveActiveRunCommand(Request()));
+        await Reload();
+        Assert.True(Dungeon.BuildViewSnapshot().Hero.Tutorial);
+        await CollectGuide();
+        await _host.Context.SendCommandAsync(new SaveActiveRunCommand(Request()));
+        string before = await File.ReadAllTextAsync(Store.GetPrimaryPath("slot_1"));
+        await Reload();
+        Assert.True(Dungeon.BuildViewSnapshot().Hero.Tutorial);
+        Assert.Equal(0UL, Profile.ReadPages);
+        var rng = _host.Context.GetModel<RandomModel>()!;
+        var initial = rng.CaptureForSave(Request().RunId);
+        int turn = Dungeon.TurnCount;
+        foreach (int page in new[] { -1, 7, 53, 64, 2, 2 })
+            await Submit(HeroIntent.ReadJournalPage(page));
+        Assert.Equal(4UL, Hero.Milestones.ReadPages);
+        Assert.All(doors, d => Assert.Equal(TerrainType.SecretDoor, Dungeon.CurrentFloor.Terrain[d]));
+        await Submit(HeroIntent.ReadJournalPage(0));
+        Assert.Equal(5UL, Profile.ReadPages);
+        Assert.Equal(turn, Dungeon.TurnCount);
+        Assert.Equal(initial.Frames.ToArray(), rng.CaptureForSave(Request().RunId).Frames.ToArray());
+        Assert.False(Dungeon.BuildViewSnapshot().Hero.Tutorial);
+        Assert.All(doors, d => Assert.Equal(TerrainType.Door, Dungeon.CurrentFloor.Terrain[d]));
+        // 旧的局内存档不得覆盖已经读过的长期进度。
+        Assert.Equal(before, await File.ReadAllTextAsync(Store.GetPrimaryPath("slot_1")));
+        await Reload();
+        Assert.Equal(5UL, Hero.Milestones.ReadPages);
+        Assert.False(Dungeon.BuildViewSnapshot().Hero.Tutorial);
+        Assert.All(doors, d => Assert.Equal(TerrainType.Door, Dungeon.CurrentFloor.Terrain[d]));
+        await _host.Context.SendCommandAsync(new DeleteSaveSlotCommand(RequestId.NewId()));
+        Assert.False(File.Exists(Store.GetPrimaryPath("slot_1")));
+        Assert.True(File.Exists(FilePath));
+        await _host.DestroyAsync();
+        await InitializeAsync();
+        await Start(seed + 1);
+        Assert.False(Dungeon.BuildViewSnapshot().Hero.Tutorial);
+        Assert.DoesNotContain(Dungeon.CurrentFloor.Items, i => i.DefinitionId == ItemDefinitionId.Guidebook);
+        Assert.Equal(5UL, Hero.Milestones.ReadPages);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task P509_SeededGameStoresJournalAndRankingButExcludesUnlocksAndGameCount(bool custom)
+    {
+        await Start(custom: custom, tutorial: custom);
+        Assert.False(Dungeon.BuildViewSnapshot().Hero.Tutorial);
+        await CollectGuide();
+        await Submit(HeroIntent.ReadJournalPage(0));
+        var gear = Hero.Belongings;
+        var scroll = ItemInstance.Create(Dungeon.AllocateItemId(Request().RunId), ItemDefinitionId.ScrollUpgrade, 1, 0, true, false);
+        Assert.True(gear.TryCollect(scroll));
+        await Submit(HeroIntent.UseItem(scroll.ItemId, 999999));
+        Assert.False(Profile.Has(PlayerBadges.Mage));
+        await Submit(HeroIntent.UseItem(scroll.ItemId, Hero.EquippedWeapon!.ItemId));
+        Assert.Null(gear.FindOwnedAnywhere(scroll.ItemId));
+        Assert.Equal(!custom, Profile.Has(PlayerBadges.Mage));
+        await _host.Context.SendCommandAsync(new SaveActiveRunCommand(Request()));
+        await Reload();
+        Assert.Equal(!custom, Profile.Has(PlayerBadges.Mage));
+        Hero.Hp = 1;
+        Hero.Hunger.Level = 449;
+        for (int i = 0; i < 20 && !Dungeon.IsGameOver; i++) await Submit(HeroIntent.Wait());
+        Assert.True(Dungeon.IsGameOver);
+        await Submit(HeroIntent.Wait());
+        var data = JsonSerializer.Deserialize<PlayerProgress>(await File.ReadAllTextAsync(FilePath))!;
+        Assert.Equal(custom ? 0 : 1, data.Games);
+        Assert.Equal(1UL, data.ReadPages);
+        var entry = Assert.Single(data.Rankings);
+        Assert.Equal(entry.Id, data.LastGame);
+        Assert.Equal(custom ? "11" : null, entry.CustomSeed);
+        Assert.Equal(65, entry.Progress);
+    }
+
+    [Theory]
+    [InlineData("{")]
+    [InlineData("{\"Version\": 3}")]
+    [InlineData("{\"ReadPages\": 1}")]
+    [InlineData("{\"Rankings\":[null]}")]
+    public async Task P509_BadProfileIsReportedAndNeverOverwritten(string contents)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        await File.WriteAllTextAsync(FilePath, contents);
+        await Start();
+        Assert.Contains("read-only", _last!.Diagnostic);
+        await CollectGuide();
+        await Submit(HeroIntent.ReadJournalPage(0));
+        Assert.Equal(1UL, Profile.ReadPages);
+        Assert.Equal(contents, await File.ReadAllTextAsync(FilePath));
+    }
+
+    [Fact]
+    public async Task P509_RejectsUnownedReadPagesAndOutOfMapTutorialDoors()
+    {
+        await Start();
+        await _host.Context.SendCommandAsync(new SaveActiveRunCommand(Request()));
+        var json = JsonNode.Parse(await File.ReadAllTextAsync(Store.GetPrimaryPath("slot_1")))!;
+        var progress = json["dungeon"]!["hero"]!["milestones"]!;
+        progress["readPages"] = 4;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(json.ToJsonString()).Success);
+        progress["readPages"] = 0;
+        progress["tutorialDoors"]![0] = -1;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(json.ToJsonString()).Success);
+    }
+}

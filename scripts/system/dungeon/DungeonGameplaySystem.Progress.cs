@@ -1,0 +1,59 @@
+// SPD 4.0.3 (0fbf411d), GameScene.endIntro, Badges.validate*Unlock. GPL-3.0-or-later.
+// Pixel Dungeon © 2012–2015 Oleg Dolya, Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
+using MyShatteredPixelDungeon.scripts.cqrs.persistence;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
+using MyShatteredPixelDungeon.scripts.cqrs.run;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
+
+namespace MyShatteredPixelDungeon.scripts.system.dungeon;
+
+public sealed partial class DungeonGameplaySystem
+{
+    private static void BeginTutorial(SewerFloorData data, FloorRuntimeState floor, HeroState hero)
+    {
+        var entrance = data.Rooms.FirstOrDefault(r => r.Kind == DungeonRoomKind.Entrance);
+        if (entrance == default || (hero.Quests.Pages & 1) == 0 &&
+            !floor.Items.Any(i => i.DefinitionId == ItemDefinitionId.Guidebook)) return;
+        var doors = new List<int>();
+        for (int y = entrance.Top; y <= entrance.Bottom; y++)
+        for (int x = entrance.Left; x <= entrance.Right; x++)
+        {
+            if (x > entrance.Left && x < entrance.Right && y > entrance.Top && y < entrance.Bottom) continue;
+            int cell = floor.Size.PointToCell(x, y);
+            if (floor.Terrain[cell] is not (TerrainType.Door or TerrainType.SecretDoor)) continue;
+            floor.SetTerrain(cell, TerrainType.SecretDoor);
+            doors.Add(cell);
+        }
+        hero.Milestones = hero.Milestones with { TutorialDoors = [.. doors] };
+    }
+
+    private bool TryReadPage(HeroState hero, int index)
+    {
+        if (hero.PendingResurrection || index is < 0 or >= 53 || (hero.Quests.Pages & (1UL << index)) == 0 ||
+            (hero.Milestones.ReadPages & (1UL << index)) != 0) return false;
+        hero.Milestones = hero.Milestones with { ReadPages = hero.Milestones.ReadPages | (1UL << index) };
+        if (index == 0 && hero.Milestones.TutorialDoors.HasValue)
+        {
+            hero.RevealTutorialDoors(dungeonModel.CurrentFloor);
+            RecomputeHeroFov(dungeonModel.CurrentFloor, hero);
+        }
+        return true;
+    }
+
+    private async Task RecordProgressAsync(RunRequestContext context, HeroState hero)
+    {
+        if (hero.EquippedWeapon is { Definition.Category: ItemCategory.Weapon, Definition.Tier: >= 2 } weapon &&
+            hero.WeaponStrReq <= hero.EffectiveStrength &&
+            (weapon.Identified || EquipmentRules.ComputeStrReq(weapon.Definition, 0) <= hero.EffectiveStrength))
+            hero.Milestones = hero.Milestones.Award(PlayerBadges.Duelist);
+
+        if (playerProgress.Current is { } progress &&
+            (dungeonModel.IsGameOver || playerProgress.Dirty || (hero.Quests.Pages & ~progress.Pages) != 0 ||
+             (hero.Milestones.ReadPages & ~progress.ReadPages) != 0 ||
+             hero.CustomSeed == null && !progress.Has(hero.Milestones.Badges)))
+            await cqrs.SendAsync(new RecordPlayerProgressCommand(context)).ConfigureAwait(false);
+    }
+}

@@ -240,6 +240,8 @@ public sealed record HeroSaveDto
     public bool IncompleteGoldHistory { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? CustomSeed { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public RunMilestones Milestones { get; init; }
     public int DewCharges { get; init; }
     public int MaxDewCharges { get; init; }
     public int RegenCounter { get; init; }
