@@ -113,8 +113,8 @@ internal static class MenuWidgets
         if (caption != "") Text(b, caption, 0, 0, w, h);
         if (action != null)
         {
-            b.MouseEntered += () => b.Modulate = new Color(1.25f, 1.25f, 1.25f);
-            b.MouseExited += () => b.Modulate = Colors.White;
+            b.MouseEntered += () => { if (!b.Disabled) b.Modulate = new Color(1.25f, 1.25f, 1.25f); };
+            b.MouseExited += () => { if (!b.Disabled) b.Modulate = Colors.White; };
             b.Pressed += () => { SpdUiAudio.PlayClick(b); action(); };
         }
         else b.Modulate = new Color(.65f, .65f, .65f);

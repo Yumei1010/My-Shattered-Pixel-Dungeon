@@ -125,8 +125,20 @@ func _run() -> void:
 	if not disabled.disabled or _has("RestartMenuButton") or not _has("DungeonSettingsButton"):
 		_fail("Unsafe tutorial pause menu")
 		return
+	var dimmed := disabled.modulate
 	await _click_control(disabled)
 	await _wait_frames(4)
+	if disabled.modulate != dimmed or dimmed.a >= 1:
+		_fail("Hovering a disabled save action made it appear available.")
+		return
+	var away := InputEventMouseMotion.new()
+	away.position = Vector2(12, 12)
+	away.global_position = away.position
+	root.push_input(away, true)
+	await _wait_frames(2)
+	if disabled.modulate != dimmed:
+		_fail("Leaving the disabled save action reset its appearance.")
+		return
 	if not _has("GameMenu") or game.get("HasPendingSaveRequest"):
 		_fail("Disabled menu option was activated")
 		return
