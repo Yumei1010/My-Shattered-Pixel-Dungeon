@@ -2,6 +2,12 @@
 
 ## 当前交接
 
+2026-12-26 · [P5-09 窗口、导航与视觉布局](submissions/P5-09.md) Submitted。Codex 在 `codex/p509-windows` 从 `a8f26c6` 接续，产品 `5502b31`，复核脚本 `beb5439`，交付 `32c2f23`。七项自测含 28 组双端键鼠、59 个窗口用例、74 个实际进程、4,097 个首局种子、46 次 P5-08 回归及 Release 3,047 / Debug 3,551 项。工作区 `artifacts/p5/P5-09-R1-review.html` 与 `P5-09-R1-linux.zip` 保存对照和复跑材料。无待交付代码，未合并或推送。
+
+用户已授权 Codex 对本包直接修复和单人复验。按[复跑说明](../development.md#p5-09-窗口复跑)使用全新副本，重新操作仓库发行版和本项目，逐项记录 A-01 至 A-05、B-01 与 B-02。P5 已通过 8/10，P5-10 仍为 Planned。
+
+### 前次交接 · P5-08 R2 与 P5-09 领取
+
 2026-12-26 · [P5-08 R2](../acceptance/reports/P5-08.md) Accepted，报告 `022c17e`，最终产品 `a03e42c`。Codex 按用户授权以原版仓库发行版对照，直接修复并单人复验。31 组双端操作、46 次场景、5 种尺寸、31 个反例、14 次炼金关窗、4 条长路线及 Release / Debug 测试通过。工作区 `artifacts/p5/P5-08-R2-review.html` 和 `P5-08-R2-linux.zip` 保留私有复验材料。无合并或推送。
 
 [P5-09 窗口、导航与视觉布局](../work-packages/phases/p5.md#p5-09) Ready。已核对唯一直接前置 P5-08、U D S V 范围和[七条 A/B 用例](../acceptance/matrix.md#补充交互样本)。由 Codex 接续，先列进度、平台、旧档与战士一区边界，再按原版实测处理。P5 通过 8/10，P5-10 保持 Planned。

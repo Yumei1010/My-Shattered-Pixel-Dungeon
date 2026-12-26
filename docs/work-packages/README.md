@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-26 · [P5-09 窗口、导航与视觉布局](../execution/submissions/P5-09.md) Submitted。前置 P5-08 已通过，U D S V 产品 `5502b31`、复核工具 `beb5439`、交付 `32c2f23`。Codex 完成七条 A/B 开发自测，接续用户授权的单人复验。P5 已通过 8/10，P5-10 Planned。
+
 2026-12-26 · [P5-08 R2](../acceptance/reports/P5-08.md) Accepted。用户授权 Codex 直接修复及单人复验。P5 通过 8/10。[P5-09 窗口、导航与视觉布局](phases/p5.md#p5-09) Ready，唯一前置 P5-08 已签收。基线产品 `a03e42c`、验收 `022c17e`，已核对 U、D、S、V 范围与[五条 A、两条 B](../acceptance/matrix.md#补充交互样本)。P5-10 保持 Planned。
 
 2026-12-26 · `codex/p508-inventory@e86e056` · [P5-08 背包、选物与瞄准](../execution/submissions/P5-08.md) Submitted。产品 `40cd467`、测试 `b0a4643`。Codex 完成 [A-01 至 A-04、B-01 和 B-02](../acceptance/matrix.md#补充交互样本) 实现与自测，附 31 组双端对照及[复跑步骤](../development.md#p5-08-背包与炼金复跑)，等待独立复核。P5 已通过 7/10，P5-09、P5-10 保持 Planned。
