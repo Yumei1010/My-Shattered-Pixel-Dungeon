@@ -630,15 +630,18 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		_fail("Expected Warrior QuickSlot 1 bound to throwing_stone by default.")
 		return {}
 
-	# 点击空快捷槽 4 打开快捷槽绑定器弹窗并关闭
+	# 展开的背包原地选物，Esc 只取消这次选择。
 	_find_button(page, "QuickSlotButton_4").emit_signal("pressed")
 	await _wait_frames(2)
-	var binder_modal := page.find_child("QuickSlotBinderModal", true, false)
-	if binder_modal == null:
-		_fail("Clicking empty QuickSlotButton_4 did not open QuickSlotBinderModal.")
+	var prompt := page.find_child("SelectionPrompt", true, false) as Label
+	if not prompt or not prompt.is_visible_in_tree() or prompt.text.is_empty():
+		_fail("Empty QuickSlotButton_4 did not enter inventory selection.")
 		return {}
-	_find_button(binder_modal, "ModalCloseButton").emit_signal("pressed")
+	_close_top()
 	await _wait_frames(2)
+	if prompt.visible:
+		_fail("Inventory selection survived Esc.")
+		return {}
 
 	# 打开冒险日志与识别图鉴弹窗并关闭
 	_find_button(page, "HudJournalButton").emit_signal("pressed")

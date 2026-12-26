@@ -27,7 +27,9 @@ public partial class DungeonPage
             if (_itemIds.ContainsKey(slot)) _hoverSlot = slot;
         };
         slot.MouseExited += () => { if (_hoverSlot == slot) HideItemHint(); };
-        slot.Pressed += () => OpenItem(slot, MouseButton.Left);
+        BindHold(slot, () => OpenItem(slot, MouseButton.Left), () => HoldItem(slot), () =>
+            _picker != null || _itemIds.TryGetValue(slot, out int id) && _latestSnapshot is { } snap &&
+            (id == HeroIntent.WaterskinQuickSlotItemId || OwnedItem(snap.Hero, id) is { QuickSlottable: true }));
         slot.GuiInput += input =>
         {
             if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Right or MouseButton.Middle, Pressed: true } mouse) return;
@@ -315,6 +317,11 @@ public partial class DungeonPage
         var hero = snapshot.Hero;
         var item = OwnedItem(hero, id);
         if (item == null && id != HeroIntent.WaterskinQuickSlotItemId) return;
+        if (_picker != null)
+        {
+            if (button != MouseButton.Right) ChooseItem(snapshot, item);
+            return;
+        }
         if (_aimSlot == null && _aimEnemy != null && _sourceMarker != null)
         {
             if (button == MouseButton.Right) return;
@@ -340,7 +347,8 @@ public partial class DungeonPage
         ShowItemActions(snapshot, item, button == MouseButton.Right ? pointer : null);
     }
 
-    private void ShowItemActions(DungeonViewSnapshot snapshot, ItemSnapshot? item, Vector2? pointer = null)
+    private void ShowItemActions(DungeonViewSnapshot snapshot, ItemSnapshot? item, Vector2? pointer = null,
+        bool infoOnly = false, MenuLayer? parentBag = null)
     {
         var hero = snapshot.Hero;
         CancelAutoWalk();
@@ -364,7 +372,7 @@ public partial class DungeonPage
             description.Text = SpdUiAtlas.FormatSpdMarkupToBbcode(ItemMarkup(hero, item));
         }
 
-        var actions = ItemActions(hero, item);
+        var actions = infoOnly ? Enumerable.Empty<ItemAction>() : ItemActions(hero, item);
         if (quick) actions = actions.OrderByDescending(a => a.Primary);
         var rowTemplate = GD.Load<PackedScene>("res://scenes/ui/component/dungeon/item_action_row.tscn");
         var buttonTemplate = GD.Load<PackedScene>("res://scenes/ui/component/dungeon/item_action.tscn");
@@ -392,8 +400,10 @@ public partial class DungeonPage
                     if (layer.IsQueuedForDeletion()) return;
                     layer.Close();
                     if (!ReferenceEquals(_latestSnapshot, snapshot)) return;
+                    parentBag?.Close();
                     action.Execute();
-                    if (IsAimingMode && item != null)
+                    if (parentBag != null) AimWithoutSource();
+                    else if (IsAimingMode && item != null)
                         MarkAimSource(_itemIds.FirstOrDefault(pair => pair.Value == item.ItemId).Key);
                 };
                 row.AddChild(button);
@@ -413,6 +423,7 @@ public partial class DungeonPage
                 description.CustomMaximumSize = new(120, Mathf.Max(1, layer.Surface.Size.Y - reserved));
             }
             var origin = pointer is { } mouse ? mouse / layer.Surface.Scale - Vector2.One * 3
+                : parentBag != null || !_inventory.Visible ? (layer.Surface.Size - panel.Size) / 2
                 : _inventory.GetGlobalRect().GetCenter() / layer.Surface.Scale - panel.Size / 2;
             var margin = quick ? Vector2.Zero : Vector2.One * 5;
             panel.Position = origin.Clamp(margin, (layer.Surface.Size - panel.Size - margin).Max(margin)).Round();

@@ -142,7 +142,7 @@ func _run() -> void:
 	await _hold(search)
 	if not await _check_state(page, 12, 1045): return
 	await _hold(_find_button(page, "QuickSlotButton_1"))
-	if page.get("IsAimingMode") or not page.find_child("QuickSlotBinderModal", true, false):
+	if page.get("IsAimingMode") or not page.find_child("SelectionPrompt", true, false).is_visible_in_tree():
 		_fail("Long-press did not isolate the quickslot binder")
 		return
 	_close_top()

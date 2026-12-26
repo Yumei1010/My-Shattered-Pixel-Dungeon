@@ -297,6 +297,7 @@ public partial class DungeonPage : Control
         _gameOverDialogShown = false;
         _deepest = 0;
         _seed = null;
+        _picker = null;
         _snapshotApplyCount = 0;
         _feedbackBatchCount = 0;
         _feedbackItemConsumedCount = 0;
@@ -311,6 +312,7 @@ public partial class DungeonPage : Control
         if (IsPresenting) { TickDirections(delta); return; }
         UpdateItemHint(delta);
         UpdateToolbarInput(delta);
+        if (_picker != null) return;
         if (IsAimingMode && HasModalOpen()) CancelAimingMode();
         if (_initialized && !_inFlightIntentRequestId.HasValue && !HasModalOpen() &&
             _latestSnapshot is { IsGameOver: false, Hero.Quests.Amulet: AmuletStage.Choosing } choosing &&
@@ -350,6 +352,12 @@ public partial class DungeonPage : Control
     {
         if (@event is not InputEventKey keyEvent || keyEvent.Echo || !_initialized || _latestSnapshot == null)
             return;
+        HandleDungeonKey(keyEvent);
+    }
+
+    private void HandleDungeonKey(InputEventKey keyEvent)
+    {
+        if (_latestSnapshot == null) return;
         if (HasModalOpen())
         {
             CancelPress();
@@ -392,6 +400,12 @@ public partial class DungeonPage : Control
         {
             PressDirection(key);
             GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (key is >= Key.F1 and <= Key.F5)
+        {
+            GetViewport().SetInputAsHandled();
+            SwitchBag(key);
             return;
         }
         if (key is >= Key.Key1 and <= Key.Key7)
@@ -762,7 +776,7 @@ public partial class DungeonPage : Control
         switch (slot.Kind)
         {
             case QuickSlotBindingKind.Empty:
-                OpenQuickSlotBinderModal(slotIndex);
+                PickQuickSlotItem(slotIndex);
                 return;
             case QuickSlotBindingKind.Placeholder:
                 AppendLocalHint($"{slot.DisplayNameZh} 已耗尽（拾取同类物品将自动回填，右键可改绑）。");
@@ -815,6 +829,7 @@ public partial class DungeonPage : Control
         var isFirstProjection = previous is null;
         var floorChanged = previous is not null && (previous.FloorId != snap.FloorId || previous.RunId != snap.RunId);
         _snapshotApplyCount++;
+        if (_picker != null) FinishPicker(false);
 
         var feedback = isInitial ? ImmutableArray<DungeonFeedbackEvent>.Empty : unconsumedFeedback;
         if (!feedback.IsDefaultOrEmpty) RecordConsumedFeedback(feedback);
@@ -949,6 +964,15 @@ public partial class DungeonPage : Control
         var slots = hero.QuickSlots;
         // 默认六格与键位一一对应，兼容原有第七格绑定及耗尽占位。
         _quickSlotButtons[6].Visible = !slots.IsDefaultOrEmpty && slots.Length > 6 && slots[6].Kind != QuickSlotBindingKind.Empty;
+        var sixth = _quickSlotButtons[5];
+        bool last = !_quickSlotButtons[6].Visible;
+        if (sixth.CustomMinimumSize.X != (last ? 19 : 18))
+        {
+            sixth.CustomMinimumSize = new(last ? 19 : 18, 24);
+            var frame = (StyleBoxTexture)sixth.GetThemeStylebox("normal");
+            frame.RegionRect = new Rect2(last ? 106 : 88, 0, sixth.CustomMinimumSize.X, 24);
+            sixth.GetNode<Label>("UpgradeBadge").Position += new Vector2(last ? -1 : 1, 0);
+        }
         for (var i = 0; i < HeroQuickSlotsState.SlotCount; i++)
         {
             var btn = _quickSlotButtons[i];

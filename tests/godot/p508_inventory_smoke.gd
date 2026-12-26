@@ -1,0 +1,181 @@
+extends "res://tests/godot/p502_hud_smoke.gd"
+
+var page: Node
+var dest: String
+var scenario: String
+var pane: Control
+var prompt: Label
+
+
+func _run() -> void:
+	scenario = OS.get_cmdline_user_args()[0]
+	dest = OS.get_environment("SPD_SAVE_DIR")
+	page = await _open_test_slot(dest)
+	if not page or not await _check_state(page, 0, 1037): return
+	pane = page.find_child("InventoryPane", true, false)
+	prompt = pane.get_node("SelectionPrompt")
+	var ok: bool
+	match scenario:
+		"select": ok = await _select()
+		"window": ok = await _window()
+		"pages": ok = await _pages()
+		"quick-bag": ok = await _quick_bag()
+		"hold", "filled", "same-bind": ok = await _bind()
+		"legacy", "edge": ok = await _edge()
+		"cancel": ok = await _cancel()
+		_: _fail("Missing inventory scenario")
+	if not ok: return
+	if not await _check_state(page, 0, 1037): return
+	await _capture("done")
+	await _close_dungeon_sample("P508 PASS " + scenario)
+
+
+func _capture(tag: String) -> void:
+	await _wait_frames(4)
+	if root.get_texture().get_image().save_png(dest.path_join(tag + ".png")) != OK:
+		_fail("Cannot save " + tag)
+
+
+func _check(value: bool, label: String) -> bool:
+	print("P508 ", label, " ", value)
+	if not value: _fail(label)
+	return value
+
+
+func _btn(tag: String) -> Button:
+	return _find_button(page, tag)
+
+
+func _key(code: int) -> void:
+	await _sewer_key(code)
+	await _wait_frames(5)
+
+
+func _checking_selection() -> bool:
+	return prompt.is_visible_in_tree() and not prompt.text.is_empty() and not pane.get_node("Coin").visible \
+		and not pane.get_node("GoldLabel").visible and not page.find_child("InventoryWindow", true, false)
+
+
+func _select() -> bool:
+	await _click_control(_btn("QuickSlotButton_4"), MOUSE_BUTTON_RIGHT)
+	await _capture("pick")
+	if not _check(_checking_selection() and _btn("Equipment0").disabled and not _btn("Items2").disabled,
+			"In-place selector and eligibility"): return false
+	await _click_control(_btn("Items2"), MOUSE_BUTTON_RIGHT)
+	if not _check(_checking_selection() and not page.find_child("ItemPopupLayer", true, false), "Ignore right"): return false
+	await _hold(_btn("Items2"))
+	await _capture("info")
+	if not _check(_checking_selection() and page.find_child("ItemPopupLayer", true, false) != null
+			and not page.find_child("ActionThrow", true, false), "Hold to inspect without binding"): return false
+	await _key(KEY_ESCAPE)
+	if not _check(_checking_selection(), "Return to selection"): return false
+	await _click_control(_btn("Items2"))
+	if not await _check_state(page, 0, 1037): return false
+	return _check(not prompt.visible and pane.get_node("Coin").visible and not _btn("Equipment0").disabled
+			and _btn("QuickSlotButton_4").get_node("Badge").text == "3"
+			and not _btn("QuickSlotButton_1").get_node("Glyph").visible, "Unique assignment")
+
+
+func _window() -> bool:
+	await _key(KEY_I)
+	if not _check(not pane.visible, "Panel hidden"): return false
+	await _key(KEY_4)
+	await _capture("window")
+	if not _check(not pane.visible and _btn("BagSlot0").disabled and not _btn("BagSlot5").disabled, "Separate bag window"): return false
+	await _key(KEY_F2)
+	await _capture("window-other")
+	if not _check(_btn("BagSlot6").disabled, "Separate pouch"): return false
+	await _key(KEY_ESCAPE)
+	if not _check(not pane.visible and not page.find_child("InventoryWindow", true, false), "Last panel state"): return false
+	await _key(KEY_F2)
+	if not _check(pane.visible and _btn("Items2").disabled, "Open pouch from hidden panel"): return false
+	await _key(KEY_F1)
+	await _key(KEY_I)
+	await _key(KEY_4)
+	await _key(KEY_F1)
+	await _click_control(_btn("BagSlot5"))
+	if not await _check_state(page, 0, 1037): return false
+	return _check(not pane.visible and not page.find_child("InventoryWindow", true, false)
+			and _btn("QuickSlotButton_4").get_node("Badge").text == "3", "Selection from hidden panel")
+
+
+func _pages() -> bool:
+	await _key(KEY_4)
+	for index in [1, 2, 3, 4, 0]:
+		await _key(KEY_F1 + index)
+		await _capture("page" + str(index + 1))
+		var tab := _btn(["MainBag", "SeedPouch", "ExtraBag20", "ExtraBag21", "ExtraBag22"][index])
+		if not _check(_checking_selection() and tab.modulate == Color.WHITE, "Selected " + tab.name): return false
+	await _key(KEY_ESCAPE)
+	await _key(KEY_1)
+	await _key(KEY_F2)
+	return _check(not prompt.visible and not page.get("IsAimingMode") and _btn("SeedPouch").modulate == Color.WHITE, "Bag change cancels aim")
+
+
+func _quick_bag() -> bool:
+	await _hold(_btn("BackpackToolButton"))
+	await _capture("quick")
+	if not _check(pane.visible and _btn("QuickBagSlot0").get_node("Badge").text == "3"
+			and not page.find_child("QuickBagSlot3", true, false), "Quick bag items"): return false
+	await _hold(_btn("QuickBagSlot0"))
+	await _capture("details")
+	if not _check(page.find_child("ActionThrow", true, false) != null, "Quick bag hold"): return false
+	await _key(KEY_ESCAPE)
+	await _click_control(_btn("QuickBagSlot0"))
+	await _capture("aim")
+	if not _check(page.get("IsAimingMode") and page.get_node("DungeonCanvas").get("AimTargetCell") == -1 and not page.find_child("QuickBag", true, false), "Quick bag primary"): return false
+	await _key(KEY_ESCAPE)
+	for down in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = KEY_I
+		key.pressed = down
+		root.push_input(key)
+		await create_timer(.65 if down else .2).timeout
+	if not _check(pane.visible and page.find_child("QuickBag", true, false) != null, "Long I release"): return false
+	await _key(KEY_ESCAPE)
+	return _check(not page.find_child("QuickBag", true, false), "Dismiss quick bag")
+
+
+func _bind() -> bool:
+	var already := scenario == "same-bind"
+	var target := _btn("Items2" if already else "Items1")
+	var index := 3 if scenario == "hold" else 1
+	var icon := target.get_node("Glyph").texture as AtlasTexture
+	await _hold(target)
+	if not await _check_state(page, 0, 1037): return false
+	var bound := _btn("QuickSlotButton_" + str(index)).get_node("Glyph").texture as AtlasTexture
+	return _check(bound != null and bound.region == icon.region and not _btn("QuickSlotButton_7").visible
+			and not page.find_child("ItemPopupLayer", true, false) and not page.get("IsAimingMode"), "Automatic binding")
+
+
+func _edge() -> bool:
+	var seventh := _btn("QuickSlotButton_7")
+	var first := _btn("QuickSlotButton_1")
+	var legacy := scenario == "legacy"
+	if not _check(seventh.visible == legacy and (seventh if legacy else _btn("QuickSlotButton_6")).size.x == 19, "Last visible frame"): return false
+	if legacy:
+		await _key(KEY_7)
+		if not _check(seventh.get_node("AimSource").visible, "Legacy key 7"): return false
+	else:
+		print("P508 first ", first.get_global_rect())
+		for x in [610, 611]:
+			await _tap(Vector2(x, 410))
+			if not _check(first.get_node("AimSource").visible, "Border x=" + str(x)): return false
+			await create_timer(.65).timeout
+			await _key(KEY_ESCAPE)
+			if not _check(not page.get("IsAimingMode"), "Escape on hover"): return false
+	if legacy: await _key(KEY_ESCAPE)
+	return _check(not page.get("IsAimingMode"), "Return to exploration")
+
+
+func _cancel() -> bool:
+	await _hold(_btn("QuickSlotButton_1"))
+	if not _check(_checking_selection(), "Hold quick slot"): return false
+	await _tap(Vector2(598, 311))
+	if not _check(not prompt.visible, "Outside click"): return false
+	await _key(KEY_4)
+	await _key(KEY_D)
+	if not _check(not prompt.visible, "Movement key consumed"): return false
+	await _key(KEY_4)
+	await _key(KEY_ESCAPE)
+	return _check(not prompt.visible and not page.find_child("PauseMenu", true, false), "Escape consumed")

@@ -15,13 +15,30 @@ P5 = PROJECT / "artifacts/p5"
 THROW = ["ThrowItem"]
 AIM = {
     "plain": THROW, "tab": THROW, "tab-bag": THROW, "quick": THROW, "same": THROW,
+    "refill": THROW + ["WalkToCell"] * 4 + ["PickUp"],
     "angle": THROW, "angle-bag": THROW, "blocked": THROW, "death": THROW,
     "middle": THROW, "right": [], "alt": [], "escape": [], "empty": [], "primary": THROW,
 }
 
 
+INVENTORY = {case: ["BindQuickSlot"] for case in ("select", "window", "hold", "filled", "same-bind")}
+INVENTORY.update({case: [] for case in ("pages", "quick-bag", "legacy", "edge", "cancel")})
+
+
+def add_item(data, name, quantity=1, **attrs):
+    state = data["dungeon"]
+    items = state["hero"]["backpack"]
+    item = dict(items[1], itemId=state["nextItemId"], definitionId=name, quantity=quantity, containerId=0)
+    item.update(attrs)
+    state["nextItemId"] += 1
+    items.append(item)
+    return item
+
+
 def fixture(case):
     name = "multiple" if case in ("plain", "tab", "tab-bag", "angle", "angle-bag", "blocked", "death") else "test"
+    if case == "pages":
+        name = "full"
     source = P5 / "P5-03" / name / "slot_1.json"
     if not source.is_file():
         raise FileNotFoundError(f"Run p502_room.py and p503_items.py first: {source}")
@@ -31,6 +48,15 @@ def fixture(case):
         next(m for m in mobs if m["actorId"] == 1)["cell"] = 1039
     if case == "blocked":
         next(m for m in mobs if m["actorId"] == 3)["cell"] = 1042
+    slots = data["dungeon"]["hero"]["quickSlots"]
+    if case == "refill":
+        data["dungeon"]["hero"]["backpack"][2]["quantity"] = 1
+    if case == "legacy":
+        slots[0], slots[6] = dict(slots[6], slotIndex=0), dict(slots[0], slotIndex=6)
+    if case == "filled":
+        for i, name in enumerate(("potion_healing", "potion_frost", "scroll_upgrade", "scroll_identify"), 2):
+            item = add_item(data, name)
+            slots[i].update(kindId="item", itemId=item["itemId"], definitionId=name)
     return data
 
 
@@ -62,6 +88,7 @@ def run(engine, output, case, script, expected):
 
 if __name__ == "__main__":
     scenarios = {case: ("aim", actions) for case, actions in AIM.items()}
+    scenarios.update({case: ("inventory", actions) for case, actions in INVENTORY.items()})
     parser = argparse.ArgumentParser()
     parser.add_argument("--godot", required=True, help="Path to the Godot .NET console executable")
     parser.add_argument("--case", choices=scenarios, action="append")

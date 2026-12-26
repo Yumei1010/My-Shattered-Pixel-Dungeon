@@ -10,6 +10,9 @@ func _run() -> void:
 	dest = OS.get_environment("SPD_SAVE_DIR")
 	page = await _open_test_slot(dest)
 	if not page or not await _check_state(page, 0, 1037): return
+	if scenario == "refill":
+		await _refill()
+		return
 	var quick := scenario in ["tab", "plain", "quick", "angle", "blocked", "death"]
 	var far := scenario in ["tab", "tab-bag", "angle", "angle-bag", "blocked"]
 	var bag := _find_button(page, "Items2")
@@ -90,3 +93,30 @@ func _observe(phase: String, target: int, quick: bool, turns: int, popup := fals
 		_fail("Cannot capture " + phase)
 		return false
 	return true
+
+
+func _refill() -> void:
+	var slot := _find_button(page, "QuickSlotButton_1")
+	var target: Vector2 = page.get_node("DungeonCanvas").call("CellCenter", 1041)
+	await _sewer_key(KEY_1)
+	await _sewer_key(KEY_1)
+	if not await _check_state(page, 1, 1037): return
+	var icon := slot.get_node("Glyph") as TextureRect
+	if page.get("LiveHeroMissileCount") != 0 or not icon.visible or icon.modulate.a >= 1:
+		_fail("Missing spent stack placeholder")
+		return
+	await _sewer_key(KEY_1)
+	if page.get("IsAimingMode") or page.get("LiveTurnCount") != 1:
+		_fail("Placeholder fired an item")
+		return
+	await _tap(target)
+	if not await _check_state(page, 6, 1041): return
+	if page.get("LiveHeroMissileCount") != 1 or not icon.visible or icon.modulate.a < 1 or slot.get_node("Badge").text != "1":
+		_fail("Pickup did not refill the same shortcut")
+		return
+	await _sewer_key(KEY_1)
+	if not page.get("IsAimingMode") or page.get_node("DungeonCanvas").get("AimTargetCell") != -1:
+		_fail("Reclaimed stone targeted a dead enemy")
+		return
+	await _sewer_key(KEY_ESCAPE)
+	await _close_dungeon_sample("P508 PASS " + scenario)

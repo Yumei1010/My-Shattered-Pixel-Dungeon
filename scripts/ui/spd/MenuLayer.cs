@@ -10,6 +10,7 @@ public partial class MenuLayer : Control
     public Action? Dismissed;
     public bool Busy { get; set; }
     internal bool DismissOnPointerExit { get; set; }
+    internal Func<Key, bool>? HandleKey { get; set; }
     internal bool KeepEnemyInView { get; set; }
     private Action? _cycle;
     private Action? _layout;
@@ -38,7 +39,7 @@ public partial class MenuLayer : Control
     {
         _frame = frame;
         _cycle = cycle;
-        Surface.AddChild(frame);
+        if (frame.GetParent() != Surface) Surface.AddChild(frame);
     }
 
     public void Close()
@@ -75,6 +76,7 @@ public partial class MenuLayer : Control
         }
         if (e is not InputEventKey { Pressed: true, Echo: false } k) return;
         if (Busy) { GetViewport().SetInputAsHandled(); return; }
+        if (HandleKey?.Invoke(k.Keycode) == true) { GetViewport().SetInputAsHandled(); return; }
         if (IsBack(k, GetViewport())) Close();
         else if (k.Keycode == Key.Tab && _cycle != null) _cycle();
         else if (k.Keycode != Key.Tab) return;

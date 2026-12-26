@@ -1,0 +1,272 @@
+// SPD 4.0.3 (0fbf411d), InventoryPane, QuickSlotButton, WndBag, WndQuickBag. GPL-3.0-or-later.
+// Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
+using Godot;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.world.items;
+using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
+
+namespace MyShatteredPixelDungeon.scripts.ui.spd;
+
+public partial class DungeonPage
+{
+    // 水袋不占用背包实例号。空格没有绑定，永远不会进入选择回调。
+    private sealed record InventoryPicker(DungeonViewSnapshot Snapshot, string Prompt,
+        Func<ItemSnapshot?, bool> Allow, Action<ItemSnapshot?> Choose, Action? Cancel, MenuLayer? Window);
+
+    private InventoryPicker? _picker;
+    private Label _bagPrompt = null!;
+    private int _windowBag;
+    private Label _energyCount = null!;
+    private TextureRect _energyIcon = null!;
+
+    private void PickQuickSlotItem(int index)
+    {
+        if (CancelSelection() || !CanAcceptMapInput() || _latestSnapshot is not { } snap) return;
+        PickItem(snap, T("ui.quickslotbutton.select_item"), i => i == null || i.QuickSlottable,
+            i => DispatchHeroIntent(HeroIntent.BindQuickSlot(index, i?.ItemId ?? HeroIntent.WaterskinQuickSlotItemId)));
+    }
+
+    private void HoldItem(Button slot)
+    {
+        HideItemHint();
+        if (slot.Disabled || !_itemIds.TryGetValue(slot, out var id) || _latestSnapshot is not { } snap) return;
+        var item = OwnedItem(snap.Hero, id);
+        if (item == null && id != HeroIntent.WaterskinQuickSlotItemId) return;
+        if (_picker != null)
+        {
+            ShowItemActions(snap, item, infoOnly: true);
+            return;
+        }
+        if (CancelSelection() || item is { QuickSlottable: false }) return;
+        int index = 0;
+        foreach (var quick in snap.Hero.QuickSlots)
+        {
+            if (!_quickSlotButtons[quick.SlotIndex].Visible) continue;
+            if (quick.Kind == QuickSlotBindingKind.Empty ||
+                quick.Kind == QuickSlotBindingKind.Item && quick.ItemId == id ||
+                quick.Kind == QuickSlotBindingKind.Waterskin && item == null)
+            {
+                index = quick.SlotIndex;
+                break;
+            }
+        }
+        DispatchHeroIntent(HeroIntent.BindQuickSlot(index, id));
+    }
+
+    private void SwitchBag(Key key)
+    {
+        if (_latestSnapshot is not { } snap) return;
+        int index = (int)key - (int)Key.F1;
+        var pages = BagPages(snap.Hero);
+        if (index < pages.Length) SelectBag(pages[index]?.ItemId ?? 0);
+    }
+
+    private static ItemSnapshot?[] BagPages(HeroSnapshot hero) =>
+        [null, .. hero.Backpack.Where(i => i.Category == ItemCategory.Bag)
+            .OrderByDescending(i => i.DefinitionId == ItemDefinitionId.VelvetPouch)];
+
+    private bool HandleInventorySelection(InputEvent input)
+    {
+        if (input is InputEventKey k)
+        {
+            GetViewport().SetInputAsHandled();
+            if (!k.Pressed || k.Echo) return true;
+            if (k.Keycode is >= Key.F1 and <= Key.F5) SwitchBag(k.Keycode);
+            else FinishPicker(true);
+            return true;
+        }
+        if (input is not InputEventMouseButton mouse || _inventory.GetGlobalRect().HasPoint(mouse.Position))
+            return false;
+        GetViewport().SetInputAsHandled();
+        if (mouse.Pressed && mouse.ButtonIndex is MouseButton.Left or MouseButton.Right or MouseButton.Middle)
+            FinishPicker(true);
+        return true;
+    }
+
+    private void PickItem(DungeonViewSnapshot snap, string prompt, Func<ItemSnapshot?, bool> allow,
+        Action<ItemSnapshot?> choose, Action? cancel = null, bool mainBag = false)
+    {
+        if (!ReferenceEquals(snap, _latestSnapshot) || _picker != null || !HasActiveViewSession) return;
+        InterruptInput();
+        HideItemHint();
+        if (_inventory.Visible && !HasModalOpen())
+        {
+            _picker = new(snap, prompt, allow, choose, cancel, null);
+            if (mainBag) _bagId = 0;
+            RefreshInventory(snap.Hero);
+        }
+        else
+        {
+            var layer = MenuLayer.Open(this, "InventoryWindow");
+            _picker = new(snap, prompt, allow, choose, cancel, layer);
+            if (mainBag) _windowBag = 0;
+            ShowBagWindow(_picker, layer);
+        }
+    }
+
+    private void UpdatePickerHeader()
+    {
+        bool inline = _picker is { Window: null };
+        _bagPrompt.Visible = inline;
+        _bagPrompt.Text = inline ? _picker!.Prompt : "";
+        _bagPrompt.TooltipText = _bagPrompt.Text;
+        _goldLabel.Visible = !inline;
+        var coin = _inventory.GetNode<Control>("Coin");
+        coin.Visible = !inline;
+        int energy = _latestSnapshot?.Hero.AlchemyEnergy ?? 0;
+        _energyCount.Visible = _energyIcon.Visible = !inline && energy > 0;
+        _energyCount.Text = energy.ToString();
+        _energyCount.Position = new(coin.Position.X + 9, 4);
+        _energyIcon.Position = new(_energyCount.Position.X + BitmapWidth(_energyCount) + 1, 5);
+    }
+
+    private void ChooseItem(DungeonViewSnapshot snap, ItemSnapshot? item)
+    {
+        if (_picker is not { } state || !ReferenceEquals(state.Snapshot, snap) ||
+            !ReferenceEquals(snap, _latestSnapshot) || !state.Allow(item) ||
+            item != null && !ReferenceEquals(OwnedItem(snap.Hero, item.ItemId), item)) return;
+        FinishPicker(false);
+        state.Choose(item);
+    }
+
+    private void FinishPicker(bool cancelled)
+    {
+        if (_picker is not { } state) return;
+        _picker = null;
+        CancelPress();
+        if (state.Window is { } window)
+        {
+            window.Dismissed = null;
+            if (window.Visible) window.Close();
+        }
+        else if (_latestSnapshot is { } live) RefreshInventory(live.Hero);
+        if (cancelled && ReferenceEquals(state.Snapshot, _latestSnapshot)) state.Cancel?.Invoke();
+    }
+
+    private void ShowBagWindow(InventoryPicker state, MenuLayer layer)
+    {
+        var snap = state.Snapshot;
+        var hero = snap.Hero;
+        var pages = BagPages(hero);
+        var panel = Box(layer.Surface, "window", 0, 0, 156, 169);
+        layer.Mount(panel);
+        void Place() => panel.Position = ((layer.Surface.Size - panel.Size) / 2).Round();
+        layer.Resized += Place;
+        Place();
+        Text(panel, state.Prompt, 6, 5, 118, 14, 8, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        Text(panel, hero.Gold.ToString(), 124, 5, 17, 14, 7, align: HorizontalAlignment.Right);
+        Art(panel, "coin_sml", 143, 9, 6);
+        var grid = new Control { Position = new(6, 20), Size = new(144, 144), MouseFilter = MouseFilterEnum.Ignore };
+        panel.AddChild(grid);
+        var tabs = new List<Button>();
+        void Select(int index)
+        {
+            if (index < 0 || index >= pages.Length || !ReferenceEquals(state, _picker)) return;
+            _windowBag = pages[index]?.ItemId ?? 0;
+            CancelPress();
+            foreach (var child in grid.GetChildren()) { grid.RemoveChild(child); child.QueueFree(); }
+            for (int i = 0; i < tabs.Count; i++) Skin(tabs[i], i == index ? "tab_selected" : "tab_unselected");
+            var items = hero.Backpack.Where(i => i.ContainerId == _windowBag && i.Category != ItemCategory.Bag)
+                .OrderBy(i => DisplayOrder(i.Category)).ToList();
+            var equipment = EquipmentSlots(hero);
+            bool water = index == 0 && items.Count < 20;
+            if (index != 0) items.Insert(0, pages[index]!);
+            for (int i = 0; i < 25; i++)
+            {
+                var item = i < 5 ? equipment[i] : items.ElementAtOrDefault(i - 5);
+                bool skin = water && i == 5 + items.Count;
+                var slot = WindowSlot(grid, "BagSlot" + i, item, skin, new(i % 5 * 29, i / 5 * 29), new(28, 28));
+                if (i < 5) slot.GetNode<ColorRect>("Background").Color = new(.42f, .43f, .4f);
+                if (slot.Disabled || !state.Allow(item))
+                {
+                    slot.Disabled = true;
+                    slot.Modulate = new Color(1, 1, 1, .35f);
+                    continue;
+                }
+                BindHold(slot, () => ChooseItem(snap, item), () => ShowItemActions(snap, item, infoOnly: true), owner: layer);
+            }
+        }
+        int width = 150 / pages.Length;
+        foreach (var (index, bag) in pages.Index())
+        {
+            var tab = Btn(panel, "BagTab" + index, "", 3 + index * width, 166, width, 17,
+                () => Select(index), "tab_unselected");
+            tabs.Add(tab);
+            var icon = Art(tab, "backpack", width / 2 - 6, 2, 12);
+            if (bag != null) icon.Texture = SpdUiAtlas.GetItemSprite(bag.SpriteRect);
+        }
+        layer.HandleKey = key =>
+        {
+            if (key is >= Key.F1 and <= Key.F5) Select((int)key - (int)Key.F1);
+            else if (key is Key.I or Key.F) layer.Close();
+            else return false;
+            return true;
+        };
+        layer.Dismissed = () => FinishPicker(true);
+        Select(Math.Max(0, Array.FindIndex(pages, i => i?.ItemId == _windowBag)));
+    }
+
+    private Button WindowSlot(Control host, string name, ItemSnapshot? item, bool water, Vector2 at, Vector2 size)
+    {
+        var slot = GD.Load<PackedScene>("res://scenes/ui/component/dungeon/item_slot.tscn").Instantiate<Button>();
+        slot.Name = name;
+        slot.Theme = _inventory.Theme;
+        slot.CustomMinimumSize = size;
+        slot.Size = size;
+        slot.Position = at;
+        host.AddChild(slot);
+        var hero = _latestSnapshot!.Hero;
+        SetSlot(slot, item, water ? "waterskin" : null, water ? HeroIntent.WaterskinQuickSlotItemId : null,
+            water ? $"{hero.DewCharges}/{hero.MaxDewCharges}" : "", inPane: false);
+        return slot;
+    }
+
+    private void AimWithoutSource()
+    {
+        if (!IsAimingMode) return;
+        _aimEnemy = null;
+        _dungeonCanvas.MarkAimTarget(-1, -1);
+    }
+
+    private void OpenQuickBag()
+    {
+        if (!CanAcceptMapInput() || _latestSnapshot is not { } snap || CancelSelection()) return;
+        InterruptInput();
+        var hero = snap.Hero;
+        var items = EquipmentSlots(hero).OfType<ItemSnapshot>().Where(i => i.QuickSlottable)
+            .OrderBy(i => DisplayOrder(i.Category))
+            .Concat(hero.Backpack.Where(i => i.QuickSlottable && i.Category is not (ItemCategory.Bag or ItemCategory.Artifact))
+                .OrderBy(i => DisplayOrder(i.Category))).Cast<ItemSnapshot?>().Append(null).ToArray();
+        var layer = MenuLayer.Open(this, "QuickBag");
+        string title = T("windows.wndquickbag.title");
+        int cols = Math.Min(items.Length, 14);
+        float width = Math.Max(cols * 17 - 1, MenuWidgets.Font.GetStringSize(title, fontSize: 8).X);
+        int rows = (items.Length + cols - 1) / cols;
+        int slotHeight = Math.Clamp(((int)layer.Surface.Size.Y - 100) / rows - 1, 16, 20);
+        int height = 9 + rows * (slotHeight + 1);
+        var panel = Box(layer.Surface, "window", 0, 0, width + 12, height + 12);
+        layer.Mount(panel);
+        void Place() => panel.Position = new Vector2((layer.Surface.Size.X - panel.Size.X) / 2,
+            layer.Surface.Size.Y - 24 - panel.Size.Y).Round();
+        layer.Resized += Place;
+        Place();
+        Text(panel, title, 6, 4, width, 10, 8, SpdUiAtlas.TitleGold);
+        foreach (var (index, item) in items.Index())
+        {
+            var slot = WindowSlot(panel, "QuickBagSlot" + index, item, item == null,
+                new(6 + index % cols * 17, 16 + index / cols * (slotHeight + 1)), new(16, slotHeight));
+            BindHold(slot, () =>
+            {
+                if (!ReferenceEquals(_latestSnapshot, snap)) return;
+                layer.Close();
+                var primary = ItemActions(hero, item).FirstOrDefault(a => a.Primary);
+                if (primary == null) ShowItemActions(snap, item);
+                else if (primary.Enabled)
+                {
+                    primary.Execute();
+                    AimWithoutSource();
+                }
+            }, () => ShowItemActions(snap, item, parentBag: layer), owner: layer);
+        }
+    }
+}

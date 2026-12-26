@@ -199,7 +199,15 @@ public partial class DungeonPage
         _pauseButton = _hud.GetNode<Button>("MenuPane/PauseMenuButton");
         _pauseButton.Pressed += OpenPauseMenu;
         var toolbar = _hud.GetNode<Control>("Dock/DesktopToolbar");
-        toolbar.GetNode<Button>("BackpackToolButton").Pressed += ToggleInventory;
+        BindHold(toolbar.GetNode<Button>("BackpackToolButton"), ToggleInventory, OpenQuickBag);
+        _bagPrompt = MenuWidgets.Text(_inventory, "", 94, 4, 87, 10, 7, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        _bagPrompt.Name = "SelectionPrompt";
+        _bagPrompt.Hide();
+        _energyCount = MenuWidgets.Text(_inventory, "", 0, 4, 30, 8, 8, align: HorizontalAlignment.Left);
+        _energyCount.Name = "EnergyCount";
+        _energyIcon = MenuWidgets.Art(_inventory, "energy_sml", 0, 5, 6);
+        _energyCount.Hide();
+        _energyIcon.Hide();
         BindHold(_searchButton, ExamineOrSearch, SearchNow);
         var wait = toolbar.GetNode<Button>("WaitToolButton");
         BindHold(wait, WaitOnce, BeginRest);
@@ -225,22 +233,24 @@ public partial class DungeonPage
             {
                 SpdUiAudio.PlayClick(this);
                 ActivateQuickSlot(index);
-            }, () => OpenQuickSlotBinderModal(index));
+            }, () => PickQuickSlotItem(index));
             button.GuiInput += e =>
             {
-                if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right })
+                if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right or MouseButton.Middle } click)
                 {
                     button.AcceptEvent();
                     CancelAutoWalk();
-                    if (CanAcceptMapInput()) OpenQuickSlotBinderModal(index);
+                    if (!CanAcceptMapInput()) return;
+                    if (click.ButtonIndex == MouseButton.Middle) ActivateQuickSlot(index);
+                    else PickQuickSlotItem(index);
                 }
             };
             toolbar.GetNode("QuickSlots").AddChild(button);
             _quickSlotButtons[i] = button;
             _quickSlotIcons[i] = button.GetNode<TextureRect>("Glyph");
             _quickSlotBadges[i] = button.GetNode<Label>("Badge");
-            // 原版首格内边距 2，其余为 0。当前工具栏的可点击边界整体右移了一格像素。
-            _quickSlotBadges[i].Position = new(i == 0 ? 1 : -1, 2);
+            // 首格预留左边框，末框由最后一个可见槽占用。
+            _quickSlotBadges[i].Position = new(i == 0 ? 2 : 0, 2);
             var upgrade = button.GetNode<Label>("UpgradeBadge");
             upgrade.Position -= new Vector2(i == HeroQuickSlotsState.SlotCount - 1 ? 3 : 2, 2);
         }
@@ -359,6 +369,7 @@ public partial class DungeonPage
         CancelAutoWalk();
         SpdUiAudio.PlayClick(this);
         CancelSelection();
+        CancelPress();
         _bagId = id;
         if (!_inventory.Visible) ToggleInventory();
         if (_latestSnapshot != null) RefreshInventory(_latestSnapshot.Hero);
@@ -369,6 +380,7 @@ public partial class DungeonPage
         HideItemHint();
         _itemIds.Clear();
         _inventory.GetNode<Control>("Coin").Position = _goldLabel.Position + new Vector2(BitmapWidth(_goldLabel) + 1, 0);
+        UpdatePickerHeader();
         var bags = hero.Backpack.Where(i => i.Category == ItemCategory.Bag).ToArray();
         var active = bags.FirstOrDefault(i => i.ItemId == _bagId);
         _bagId = active?.ItemId ?? 0;
@@ -461,7 +473,7 @@ public partial class DungeonPage
         _ => 12
     };
 
-    private void SetSlot(Button slot, ItemSnapshot? item, string? fallback = null, int? id = null, string badge = "")
+    private void SetSlot(Button slot, ItemSnapshot? item, string? fallback = null, int? id = null, string badge = "", bool inPane = true)
     {
         var glyph = slot.GetNode<TextureRect>("Glyph");
         glyph.Texture = item != null ? SpdUiAtlas.GetItemSprite(item.SpriteRect)
@@ -474,8 +486,10 @@ public partial class DungeonPage
                 : item.IsWand ? (item.CurChargeKnown ? $"{item.CurCharges}/{item.MaxCharges}" : "?/?")
                 : item.Quantity > 1 || item.Category == ItemCategory.MissileWeapon ? item.Quantity.ToString() : "";
         }
-        if (id.HasValue) _itemIds.Add(slot, id.Value);
-        slot.Disabled = !id.HasValue;
+        if (inPane && id.HasValue) _itemIds.Add(slot, id.Value);
+        bool excluded = inPane && id.HasValue && _picker != null && !_picker.Allow(item);
+        slot.Disabled = !id.HasValue || excluded;
+        slot.Modulate = excluded ? new Color(1, 1, 1, .35f) : Colors.White;
         slot.TooltipText = "";
         SetSlotBadges(slot, slot.GetNode<Label>("Badge"), item, badge, _latestSnapshot?.Hero.EffectiveStrength);
     }

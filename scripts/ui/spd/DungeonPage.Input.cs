@@ -39,10 +39,19 @@ public partial class DungeonPage
     public override void _Input(InputEvent input)
     {
         if (!_uiBuilt) return;
+        if (_picker != null && !HasModalOpen() && HandleInventorySelection(input)) return;
         if (_entry.Visible && input is InputEventKey key)
         {
             GetViewport().SetInputAsHandled();
             HandleEntryKey(key);
+            return;
+        }
+        // 槽位的原生悬停提示可能先消费 ui_cancel，返回键要先交到当前地牢状态。
+        if (input is InputEventKey { Keycode: Key.Escape or Key.Backspace, Pressed: true, Echo: false }
+            && _initialized && _latestSnapshot != null && !HasModalOpen() && !IsPresenting)
+        {
+            HandleDungeonKey((InputEventKey)input);
+            GetViewport().SetInputAsHandled();
             return;
         }
         if (input is InputEventKey move && Direction(move.Keycode) != Vector2I.Zero)
@@ -250,6 +259,7 @@ public partial class DungeonPage
         _heldAction = key switch
         {
             Key.E => SearchNow,
+            Key.I or Key.F => OpenQuickBag,
             Key.Space or Key.Kp5 => BeginRest,
             _ => null
         };
@@ -276,16 +286,19 @@ public partial class DungeonPage
         }
     }
 
-    private void BindHold(Button button, Action click, Action hold)
+    private void BindHold(Button button, Action click, Action hold, Func<bool>? canHold = null, MenuLayer? owner = null)
     {
         bool suppressClick = false;
+        bool Enabled() => owner == null ? CanAcceptMapInput() :
+            owner.IsVisibleInTree() && !owner.IsQueuedForDeletion() && !owner.Busy && !button.Disabled;
         button.ButtonDown += () =>
         {
             CancelAutoWalk();
-            suppressClick = !CanAcceptMapInput();
+            suppressClick = !Enabled();
             if (suppressClick) return;
+            _holdOwner = owner;
             _heldButton = button;
-            _heldAction = hold;
+            _heldAction = canHold == null || canHold() ? hold : null;
             _suppressRelease = () => suppressClick = true;
             _holdTime = 0;
         };
@@ -301,9 +314,11 @@ public partial class DungeonPage
         };
         button.Pressed += () =>
         {
-            if (!suppressClick && CanAcceptMapInput()) click();
+            if (!suppressClick && Enabled()) click();
         };
     }
+
+    private MenuLayer? _holdOwner;
 
     private void CancelPress(bool released = false)
     {
@@ -311,13 +326,21 @@ public partial class DungeonPage
         _suppressRelease = null;
         _heldAction = null;
         _heldButton = null;
+        _holdOwner = null;
         _heldKey = null;
     }
 
     private void UpdateToolbarInput(double delta)
     {
         if (_heldButton == null && _heldKey == null && !IsExamining && !_resting && !HasAutoWalkTarget && _pressedProjection == null) return;
-        if (HasModalOpen())
+        bool modalPress = _holdOwner != null;
+        if (modalPress && (!IsInstanceValid(_holdOwner) || !_holdOwner!.IsVisibleInTree() || _holdOwner.Busy ||
+            GetChildren().LastOrDefault(n => n is (SpdChromeWindow or MenuLayer) && !n.IsQueuedForDeletion()) != _holdOwner))
+        {
+            CancelPress();
+            return;
+        }
+        if (!modalPress && HasModalOpen())
         {
             InterruptInput();
             return;
@@ -325,7 +348,7 @@ public partial class DungeonPage
         if (_heldAction == null || (_holdTime += delta) < HoldSeconds) return;
         var action = _heldAction;
         CancelPress();
-        if (CanAcceptMapInput()) action();
+        if (modalPress || CanAcceptMapInput()) action();
     }
 
     private void EndExamine()
