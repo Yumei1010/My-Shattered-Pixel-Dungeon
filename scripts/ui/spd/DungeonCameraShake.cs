@@ -1,4 +1,4 @@
-// SPD 4.0.3 (0fbf411d), Goo.attackProc, RockfallTrap, WandOfLightning, PixelScene.shake, Camera.update. GPL-3.0-or-later.
+// SPD 4.0.3 (0fbf411d), Goo.damageRoll/attackProc, RockfallTrap, WandOfLightning, PixelScene.shake, Camera.update. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.world.items;
@@ -18,9 +18,7 @@ public sealed class DungeonCameraShake
     {
         switch (cue.Kind)
         {
-            case DungeonFeedbackKind.MobAttackHit when cue.IsGooSlam:
-                Start(3, .2f);
-                break;
+            // Goo.damageRoll 已在 attackProc 前清空蓄力。猛击标记只描述本次攻击，不能据此震屏。
             case DungeonFeedbackKind.TrapTriggered when visibleTrap == TrapKind.Rockfall:
                 Start(3, .7f);
                 break;

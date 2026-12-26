@@ -27,10 +27,35 @@ public sealed class MinefieldTests : EquipmentCommandFixture
         if (depth == 4) Give(ThrowingSpear);
         await Act(HeroIntent.Wait());
         await Resume();
-        if (sample == null || Environment.GetEnvironmentVariable("SPD_P507_TRAP_FIXTURES") is not { Length: > 0 } root) return;
+        if (sample != null) ExportTrapStart(sample);
+    }
+
+    private void ExportTrapStart(string sample)
+    {
+        if (Environment.GetEnvironmentVariable("SPD_P507_TRAP_FIXTURES") is not { Length: > 0 } root) return;
         var save = new AtomicFileRunSaveStore(_dir).GetPrimaryPath(SaveFormatConstants.DefaultSlotId);
         var dest = Directory.CreateDirectory(Path.Combine(root, sample));
         File.Copy(save, Path.Combine(dest.FullName, "slot_1.json"), overwrite: true);
+    }
+
+    [Fact]
+    public async Task DistantVisibleRockfallCanBeTriggeredWithAStone()
+    {
+        await Enter(2, 1015);
+        // 独立震屏正例。在视野内、投掷直线上，距英雄三格，保留 975 的暗羊群陷阱。
+        const int trap = 895;
+        Assert.True(Floor.Visibility.IsVisible(trap));
+        Assert.Equal(TerrainType.Empty, Floor.Terrain[trap]);
+        Floor.SetTerrain(trap, TerrainType.Trap);
+        Floor.Traps.Add(trap, new TrapRuntimeState { Cell = trap, Kind = TrapKind.Rockfall, Visible = true });
+        await Resume();
+        ExportTrapStart("rockfall");
+        await Act(HeroIntent.Throw(Bag.FindFirstInBackpackByDefinition(ThrowingStone)!.ItemId, trap));
+        Assert.Equal(2, Dungeon.TurnCount);
+        Assert.True(Floor.Traps[975].Active);
+        Assert.Equal(TerrainType.InactiveTrap, Floor.Terrain[trap]);
+        Assert.Contains(Dungeon.BuildViewSnapshot().KnownTraps, t => t.Cell == trap && t.Kind == TrapKind.Rockfall && !t.Active);
+        Assert.Equal(40, Hero.Hp);
     }
 
     [Fact]

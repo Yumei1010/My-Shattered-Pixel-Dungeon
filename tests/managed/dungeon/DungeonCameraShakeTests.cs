@@ -15,18 +15,32 @@ public sealed class DungeonCameraShakeTests
     [InlineData(0, 0)]
     [InlineData(2, 6)]
     [InlineData(4, 12)]
-    public void SlamScalesEvenWhenArmorAbsorbsAllDamage(int strength, float magnitude)
+    public void VisibleRockfallScalesWithSettingsAndDecaysOverSevenTenths(int strength, float magnitude)
     {
         var shake = new DungeonCameraShake();
-        shake.Observe(Slam, 6, null, strength);
+        shake.Observe(Trap, 6, TrapKind.Rockfall, strength);
         Assert.Equal(magnitude, shake.Amplitude);
-        shake.Advance(.1f);
+        shake.Advance(.35f);
         Assert.Equal(magnitude / 2, shake.Amplitude);
         Assert.InRange(MathF.Abs(shake.Offset.X), 0f, shake.Amplitude);
         Assert.InRange(MathF.Abs(shake.Offset.Y), 0f, shake.Amplitude);
-        shake.Advance(.1f);
+        shake.Advance(.35f);
         Assert.Equal(0f, shake.Amplitude);
         Assert.Equal((0f, 0f), shake.Offset);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(18)]
+    public void GooConsumesTheChargeBeforeAttackProc(int amount)
+    {
+        var shake = new DungeonCameraShake();
+        shake.Observe(Slam with { Amount = amount }, 6, null, 4);
+        Assert.Equal(0f, shake.Amplitude);
+        shake.Observe(Trap, 6, TrapKind.Rockfall, 2);
+        shake.Advance(.35f);
+        shake.Observe(Slam with { Amount = amount }, 6, null, 2);
+        Assert.Equal(3f, shake.Amplitude);
     }
 
     [Fact]
@@ -54,7 +68,7 @@ public sealed class DungeonCameraShakeTests
         Assert.Equal(2f, shake.Amplitude);
         shake.Advance(.15f);
         Assert.Equal(0f, shake.Amplitude);
-        shake.Observe(Slam, 6, null, 2);
+        shake.Observe(Trap, 6, TrapKind.Rockfall, 2);
         shake.Advance(.025f);
         shake.Clear();
         Assert.Equal(0f, shake.Amplitude);
