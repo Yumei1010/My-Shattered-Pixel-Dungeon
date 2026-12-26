@@ -108,7 +108,7 @@ internal static class MenuLibrary
                 "unlock_huntress" => PlayerBadges.Huntress, "unlock_duelist" => PlayerBadges.Duelist,
                 "unlock_cleric" => PlayerBadges.Cleric, "boss_slain_1" => PlayerBadges.Goo,
                 "boss_challenge_1" => PlayerBadges.GooChallenge, "boss_slain_2" => PlayerBadges.SecondBoss,
-                "boss_slain_4" => PlayerBadges.FourthBoss, "victory" => PlayerBadges.Victory, _ => PlayerBadges.None
+                "death_from_hunger" => PlayerBadges.Starved, "boss_slain_4" => PlayerBadges.FourthBoss, "victory" => PlayerBadges.Victory, _ => PlayerBadges.None
             };
             bool earned = badge != 0 && SpdSessionNavigation.Progress.Has(badge);
             Art(b, icon, 7, 6, 16).Modulate = earned ? Colors.White : Colors.White.Darkened(.5f);

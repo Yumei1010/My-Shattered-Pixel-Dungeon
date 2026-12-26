@@ -211,6 +211,58 @@ public sealed class PlayerProgressTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task P509_FatalHungerMatchesTheFirstFloorScoreAndRetainsDetails()
+    {
+        await Start(tutorial: false);
+        Hero.Hp = 1;
+        Hero.Hunger.Level = 450;
+        Hero.Hunger.PartialDamage = .99f;
+        await Submit(HeroIntent.Wait());
+        Assert.True(Dungeon.IsGameOver);
+        var final = JsonSerializer.Deserialize<PlayerProgress>(await File.ReadAllTextAsync(FilePath))!;
+        Assert.True(final.Has(PlayerBadges.Starved));
+        var entry = Assert.Single(final.Rankings);
+        var details = Assert.IsType<RankingDetails>(entry.Details);
+        Assert.Equal((65, 68, 0, 133), (entry.Progress, entry.Treasure, entry.Exploration, entry.Score));
+        Assert.Equal(10, details.Strength);
+        Assert.Equal(0, details.Kills);
+        Assert.False(details.PartialTotals);
+        Assert.Contains(details.Items, i => i.Definition == ItemDefinitionId.WornShortsword && i.Slot == 0);
+        Assert.Contains(details.Items, i => i.Definition == ItemDefinitionId.ThrowingStone && i.Quantity == 3 && i.Slot == 1);
+        Assert.Contains(details.Items, i => i.Definition == ItemDefinitionId.Waterskin && i.Slot == 2);
+        await _host.DestroyAsync();
+        await InitializeAsync();
+        await _host.Context.SendCommandAsync(new QueryPlayerProgressCommand(RequestId.NewId()));
+        Assert.Equal(133, Assert.Single(Profile.Rankings).Score);
+        Assert.Equal(1, Profile.Games);
+    }
+
+    [Fact]
+    public async Task P509_ExplorationChargesOncePerRoomAndIgnoresLostBackpack()
+    {
+        await Start(tutorial: false);
+        var floor = Dungeon.CurrentFloor;
+        floor.Mobs.Clear();
+        floor.Items.Clear();
+        floor.Heaps.Clear();
+        for (int i = 0; i < floor.Size.Length; i++)
+            if (floor.Terrain[i] is TerrainType.LockedDoor or TerrainType.SecretDoor or TerrainType.Barricade)
+                floor.SetTerrain(i, TerrainType.Empty);
+        int Score() => RankingScore.Exploration(floor, Hero.KeyRing, 2);
+        Assert.Equal(100, Score());
+        void Put(int cell, GroundHeapKind kind = GroundHeapKind.Chest) =>
+            floor.Heaps[cell] = new GroundHeapState { Kind = kind, Cell = cell };
+        Put(floor.EntranceCell);
+        Assert.Equal(50, Score());
+        Put(floor.EntranceCell + 1);
+        Assert.Equal(50, Score());
+        Put(floor.ExitCell);
+        Assert.Equal(20, Score());
+        Put(floor.ExitCell, GroundHeapKind.LostBackpack);
+        Assert.Equal(50, Score());
+    }
+
+    [Fact]
     public async Task P509_LogsStayPairedAcrossTrimReloadAndLegacySave()
     {
         await Start();

@@ -10,11 +10,21 @@ public readonly record struct RunMilestones
     public int SurpriseHits { get; init; }
     public int ThrownHits { get; init; }
     public PlayerBadges Badges { get; init; }
+    public int EnemiesSlain { get; init; }
+    public int FoodEaten { get; init; }
+    public int ItemsCrafted { get; init; }
+    public bool TracksTotals { get; init; }
+
+    public RunMilestones Kill() => this with { EnemiesSlain = Math.Min(int.MaxValue - 1, EnemiesSlain) + 1 };
+    public RunMilestones Eat() => this with { FoodEaten = Math.Min(int.MaxValue - 1, FoodEaten) + 1 };
+    public RunMilestones Craft() => this with { ItemsCrafted = Math.Min(int.MaxValue - 1, ItemsCrafted) + 1 };
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ImmutableArray<int>? TutorialDoors { get; init; }
 
     internal bool Valid(ulong pages, FloorRuntimeState floor) =>
         (ReadPages & ~pages) == 0 && SurpriseHits is >= 0 and <= 10 && ThrownHits is >= 0 and <= 10 &&
+        EnemiesSlain >= 0 && FoodEaten >= 0 && ItemsCrafted >= 0 &&
         (Badges & ~PlayerBadges.All) == 0 &&
         (TutorialDoors is not { } doors || (ReadPages & 1) == 0 && floor.Depth == 1 && floor.FloorId.Branch == 0 &&
             !doors.IsDefault && doors.Length <= 32 && doors.All(floor.Size.IsInteriorCell) &&

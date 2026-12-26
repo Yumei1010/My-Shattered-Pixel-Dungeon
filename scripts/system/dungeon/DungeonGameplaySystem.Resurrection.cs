@@ -7,6 +7,7 @@
  */
 
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
@@ -25,7 +26,7 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 public sealed partial class DungeonGameplaySystem
 {
     private static void FatalDamage(RunId runId, DungeonModel dungeon, string cause, int source,
-        List<DungeonFeedbackEvent> feedback)
+        List<DungeonFeedbackEvent> feedback, bool starved = false)
     {
         var hero = dungeon.Hero!;
         if (hero.IsAlive || dungeon.IsGameOver) return;
@@ -34,7 +35,8 @@ public sealed partial class DungeonGameplaySystem
         if (blessed == null && bag.FindFirstInBackpackByDefinition(Ankh) == null)
         {
             dungeon.MarkGameOver(runId, cause);
-            dungeon.AppendLog(runId, $"_{cause}_");
+            if (starved) hero.Milestones = hero.Milestones.Award(PlayerBadges.Starved);
+            dungeon.AppendLog(runId, $"_{cause}_", starved ? new(AdventureAction.Starved) : null);
             feedback.Add(new(DungeonFeedbackKind.HeroDied, source, hero.Cell, 0, "阵亡"));
             return;
         }

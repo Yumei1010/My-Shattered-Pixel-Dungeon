@@ -30,7 +30,8 @@ public sealed partial class DungeonGameplaySystem
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中找不到这份食物。");
 
         hero.JustMovedThroughDoor = false;
-        dungeon.AppendLog(runId, $"你吃下了 _{food.Definition.NameZh}_。");
+        hero.Milestones = hero.Milestones.Eat();
+        dungeon.AppendLog(runId, $"你吃下了 _{food.Definition.NameZh}_。", new(AdventureAction.Eat, food.Definition.NameZh));
         float energy = FoodRules.Energy(id);
         if (hero.Belongings.Artifact(ItemDefinitionId.HornOfPlenty) is { Cursed: true }) energy *= .67f;
         BuffRules.AffectHunger(hero.Hunger, energy, hero.MaxHp);

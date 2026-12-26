@@ -32,6 +32,7 @@ public sealed partial class DungeonGameplaySystem
             if (intent.Kind != HeroIntentKind.ChooseTrinket || intent.SlotIndex is < 0 or >= 4 ||
                 first?.ItemId != choice.Catalyst || first.DefinitionId != TrinketCatalyst) return reject;
             bag.ConsumeForConversion(first, 1);
+            hero.Milestones = hero.Milestones.Craft();
             DeliverProduct(runId, dungeon, hero, choice.Options[intent.SlotIndex], 1);
             hero.Alchemy = next with { Choice = null };
             return (true, 0, false, null, null);
@@ -62,6 +63,7 @@ public sealed partial class DungeonGameplaySystem
         if (offer.Recipe == "upgrade_trinket")
         {
             if (!hero.TryUpgradeTrinket(first, first.Level)) return reject;
+            hero.Milestones = hero.Milestones.Craft();
             hero.Alchemy = next;
             return (true, 0, false, null, null);
         }
@@ -90,6 +92,7 @@ public sealed partial class DungeonGameplaySystem
                 bag.ConsumeForConversion(bag.FindInBackpack(g.Key)!, g.Count() * offer.Units);
             if (offer.Recipe == "liquid_metal" && first.MissileSetId != 0)
                 bag.InvalidateOlderMissiles(first.MissileSetId, int.MaxValue);
+            hero.Milestones = hero.Milestones.Craft();
             DeliverProduct(runId, dungeon, hero, product, offer.Quantity);
         }
         hero.Alchemy = next;

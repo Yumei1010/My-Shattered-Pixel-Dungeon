@@ -149,33 +149,40 @@ public sealed partial class RunPersistenceSystem
         };
     }
 
+    private static IEnumerable<RankedItem> RankedItems(HeroState hero)
+    {
+        var bag = hero.Belongings;
+        foreach (var equipped in new[] { bag.EquippedWeapon, bag.EquippedArmor, bag.EquippedArtifact1,
+                     bag.EquippedArtifact2, bag.EquippedRing1, bag.EquippedRing2 })
+            if (equipped != null) yield return new(equipped.DefinitionId, equipped.Level, equipped.Quantity, 0);
+        for (int i = 0; i < HeroQuickSlotsState.SlotCount; i++)
+        {
+            var slot = bag.QuickSlots.GetSlot(i);
+            if (slot.Kind == QuickSlotBindingKind.Waterskin && hero.WaterskinBag == null)
+                yield return new(ItemDefinitionId.Waterskin, 0, hero.DewCharges, i + 1);
+            if (slot.Kind == QuickSlotBindingKind.Item && bag.FindOwnedAnywhere(slot.ItemId) is { } item)
+                yield return new(item.DefinitionId, item.Level, item.Quantity, i + 1);
+        }
+    }
+
     private RankingEntry CaptureRanking(RunId id, HeroState hero)
     {
         var floors = dungeonModel.CaptureFloors();
         int depth = floors.Max(f => f.Depth);
         int progress = (int)Math.Min(50000L, hero.Level * 65L * depth);
-        long held = hero.Belongings.EnumerateAllOwned().Sum(i => (long)AlchemySale.Price(i, i.Quantity));
-        int treasure = (int)Math.Min(20000L, Math.Min(20000L, hero.GoldCollected) + held);
+        int treasure = RankingScore.Treasure(hero);
         var regular = floors.Where(f => !f.IsBossFloor && f.FloorId.Branch == 0).ToArray();
-        int exploration = regular.Sum(f => (int)MathF.Round(VisitedFraction(f) * regular.Length * 50, MidpointRounding.AwayFromZero));
+        int exploration = regular.Sum(f => RankingScore.Exploration(f, hero.KeyRing, regular.Length));
         int boss = floors.Sum(f => Math.Max(0, f.Battle?.Score(f.BossDefeated) ?? 0));
         int quest = hero.GhostQuestCompleted ? Math.Max(0, hero.Quests.Hunt?.Score ?? 0) : 0;
+        var m = hero.Milestones;
+        var talents = new WarriorState { Ranks = hero.Warrior.Ranks, Replacements = hero.Warrior.Replacements,
+            InspiredTiers = hero.Warrior.InspiredTiers };
+        var details = new RankingDetails(hero.Strength, hero.EffectiveStrength, (long)simModel.Now,
+            m.EnemiesSlain, m.FoodEaten, m.ItemsCrafted, !m.TracksTotals, hero.IncompleteGoldHistory,
+            m.Badges, talents, [.. RankedItems(hero)]);
         return new(id.Value, DateOnly.FromDateTime(DateTime.Now), hero.HeroClassId, hero.Level, depth,
             hero.GoldCollected, dungeonModel.TurnCount, randomModel.RootSeed!.Value, hero.CustomSeed,
-            dungeonModel.DeathCauseZh ?? "", progress, treasure, exploration, boss, quest, hero.Quests.Amulet == AmuletStage.Won);
-    }
-
-    // 旧档不含生成时的完整房间表，只能按已探索的可发现地格估计。
-    private static float VisitedFraction(FloorRuntimeState floor)
-    {
-        var cells = floor.GetCachedDiscoverable();
-        int seen = 0, total = 0;
-        for (int i = 0; i < cells.Length; i++)
-        {
-            if (!cells[i]) continue;
-            total++;
-            if (floor.Visibility.IsVisited(i)) seen++;
-        }
-        return (float)seen / Math.Max(total, 1);
+            dungeonModel.DeathCauseZh ?? "", progress, treasure, exploration, boss, quest, hero.Quests.Amulet == AmuletStage.Won, details);
     }
 }

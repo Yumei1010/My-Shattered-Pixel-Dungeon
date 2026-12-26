@@ -112,7 +112,7 @@ public sealed partial class DungeonGameplaySystem(
                     HeroClassId = profile.Id,
                     CustomSeed = customSeed,
                     Quests = new() { Pages = playerProgress.Current?.Pages ?? 0 },
-                    Milestones = new() { ReadPages = playerProgress.Current?.ReadPages ?? 0 },
+                    Milestones = new() { ReadPages = playerProgress.Current?.ReadPages ?? 0, TracksTotals = true },
                     Warrior = profile.Id == "warrior" ? new() { SealSeen = options?.AllowArmor ?? true, PouchGranted = true } : new(),
                     NameZh = profile.NameZh,
                     Cell = floor.EntranceCell
@@ -1284,6 +1284,7 @@ public sealed partial class DungeonGameplaySystem(
             if (mob.AiState == MobAiState.Fleeing) mob.AiState = MobAiState.Wandering;
         }
         if (wasAlly && mob.Kind != MobKind.Statue) return;
+        hero.Milestones = hero.Milestones.Kill();
         // 普鼠和粘咕没有基础掉落，Mob.rollToDropLoot 仍在财富与经验结算前比较一次概率。
         bool eligible = hero.Level <= mob.MaxExpLevel + 2;
         if (mob.Kind is MobKind.Rat or MobKind.Goo && eligible && mob.Theft != 2)
@@ -2416,7 +2417,7 @@ public sealed partial class DungeonGameplaySystem(
             if (!hero.IsAlive)
             {
                 var cause = $"你在下水道第 {dungeon.CurrentDepth} 层因极度饥饿倒下了。";
-                FatalDamage(runId, dungeon, cause, hero.Cell, feedback);
+                FatalDamage(runId, dungeon, cause, hero.Cell, feedback, starved: true);
             }
         }
     }

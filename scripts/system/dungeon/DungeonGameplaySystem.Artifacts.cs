@@ -130,6 +130,7 @@ public sealed partial class DungeonGameplaySystem
                     Math.Clamp((int)MathF.Ceiling(hero.Hunger.Level) / 90, 1, item.CurCharges);
                 BuffRules.AffectHunger(hero.Hunger, portions * 90, hero.MaxHp);
                 item.CurCharges -= portions;
+                hero.Milestones = hero.Milestones.Eat();
                 return WarriorRules.Eat(hero);
 
             case (SandalsOfNature, ArtifactAction.Feed):

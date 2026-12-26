@@ -9,7 +9,7 @@ public enum AdventureAction
     Descend, Return, Search, Discover, PickUp, Gold, Dew, Drink, Journal, Key,
     Hit, Surprise, Miss, Dodge, Wounded, Defeat, LevelUp, Hungry, Starving,
     RatAwake, RatBusy, GooNotice, GooCharge, GooEnraged, GooSlain, GooSlam,
-    GooMiss, Throw, ThrowMiss, Shatter, GhostReward, Revive, Ankh, Exit, Resurrected
+    GooMiss, Throw, ThrowMiss, Shatter, GhostReward, Revive, Ankh, Exit, Resurrected, Starved, Eat
 }
 
 public sealed record AdventureMessage(AdventureAction Action, string? Subject = null, int Amount = 0, int Extra = 0);

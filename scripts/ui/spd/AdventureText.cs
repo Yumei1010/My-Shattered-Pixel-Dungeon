@@ -84,6 +84,8 @@ internal static class AdventureText
             AdventureAction.Defeat => new(T("actors.char.defeat").Replace("%s", Mob())),
             AdventureAction.LevelUp => new(T("actors.hero.hero.new_level"), Positive, true),
             AdventureAction.Hungry => new(T("actors.buffs.hunger.onhungry"), Warning),
+            AdventureAction.Starved => new(T("actors.buffs.hunger.ondeath"), Negative, true),
+            AdventureAction.Eat => new(Local(fallback, $"你吃下了{Item(name)}。", $"You eat {Item(name)}.")),
             AdventureAction.Starving => new(T("actors.buffs.hunger.onstarving"), Negative),
             AdventureAction.RatAwake => new(T("actors.mobs.npcs.ratking.not_sleeping"), Highlight, true),
             AdventureAction.RatBusy => new(T("actors.mobs.npcs.ratking.what_is_it"), Highlight, true),
