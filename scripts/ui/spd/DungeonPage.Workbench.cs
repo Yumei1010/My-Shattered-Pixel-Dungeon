@@ -14,6 +14,15 @@ public partial class DungeonPage
 {
     private static readonly Color EnergyBlue = new("44ccff");
 
+    private static ShaderMaterial ReadyArrow()
+    {
+        // 原版 tint 替换图标颜色，直接乘黄色会保留蓝灰底色的低亮度。
+        var tint = new ShaderMaterial { Shader = GD.Load<Shader>("res://resource/shaders/noosa_color.gdshader") };
+        tint.SetShaderParameter("color_mul", new Vector4(0, 0, 0, 1));
+        tint.SetShaderParameter("color_add", new Vector4(1, 1, 0, 0));
+        return tint;
+    }
+
     private void DrawWorkbench(Workbench bench)
     {
         if (bench.Content is { } old)
@@ -139,7 +148,9 @@ public partial class DungeonPage
             }
             if (i == 0 && enabled == 1 && enough) bench.Craft = Craft;
             var arrow = Btn(root, "Brew_" + (offer?.Recipe ?? "empty"), "", cx - 15, y - 9, 30, 18, enough ? Craft : null, "red_button");
-            Art(arrow, "arrow", 7, 1, 16).Modulate = enough ? Colors.Yellow : new Color("393935");
+            var glyph = Art(arrow, "arrow", 7, 1, 16);
+            if (enough) glyph.Material = bench.ArrowTint;
+            else glyph.Modulate = Colors.Black;
             arrow.TooltipText = title;
             if (offer is { Energy: > 0 })
                 Text(root, T(AlchKey + "energy") + offer.Energy, cx - 30, y - 15, 60, 8, 6, enough ? EnergyBlue : Colors.Red);

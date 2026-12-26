@@ -21,6 +21,7 @@ public partial class DungeonPage
         public readonly int Pot = pot;
         public readonly MenuLayer Layer = layer;
         public readonly AlchemyBackdrop Background = new() { Name = "AlchemyBubbles" };
+        public readonly ShaderMaterial ArrowTint = ReadyArrow();
         public readonly Control Frame = new();
         public Control? Content;
         public DungeonViewSnapshot Snapshot = snap;
@@ -163,6 +164,7 @@ public partial class DungeonPage
 
     private void ResetIngredients(Workbench bench)
     {
+        if (!Current(bench)) return;
         Array.Clear(bench.Slots);
         bench.Result = null;
         DrawWorkbench(bench);
