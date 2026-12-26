@@ -725,10 +725,18 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             actors.RegisterActor(runId, ratKingId, sim.Now, 0.5f, ActorPriorities.Mob, dungeon.AllocateRegistrationOrder(runId));
 
             var rkHpBefore = ratKing.Hp;
+            var talkTurn = dungeon.TurnCount;
+            var talkTime = sim.Now;
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
             Assert.True(ratKing.IsAlive);
             Assert.Equal(rkHpBefore, ratKing.Hp);
             Assert.Equal(MobAiState.Wandering, ratKing.AiState);
+            Assert.Equal(AdventureAction.RatAwake, dungeon.CaptureMessages()[^1]!.Action);
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
+            Assert.Equal(AdventureAction.RatBusy, dungeon.CaptureMessages()[^1]!.Action);
+            Assert.Equal(talkTurn, dungeon.TurnCount);
+            Assert.Equal(talkTime, sim.Now);
+            Assert.Equal(c1, ratKing.Cell);
 
             var wandId = dungeon.AllocateItemId(runId);
             var wand = new ItemInstance { ItemId = wandId, DefinitionId = ItemDefinitionId.WandMagicMissile, Quantity = 1, Level = 3, Identified = true };

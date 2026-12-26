@@ -211,6 +211,7 @@ public sealed partial class DungeonGameplaySystem(
                 IRandomStream rng = new RunBoundRandomStream(randomModel, context.RunId);
 
                 var feedback = new List<DungeonFeedbackEvent>();
+                var previousBadges = hero.Milestones.Badges;
                 var walks = new VisibleWalks();
                 scope.EnterStage("execute_hero_intent");
 
@@ -283,7 +284,7 @@ public sealed partial class DungeonGameplaySystem(
                     await cqrs.SendAsync(new AdvanceRunRevisionCommand(context.RunId)).ConfigureAwait(false);
                 }
 
-                await RecordProgressAsync(context, hero).ConfigureAwait(false);
+                await RecordProgressAsync(context, hero, previousBadges, feedback).ConfigureAwait(false);
                 updatedSnapshot = dungeonModel.BuildViewSnapshot(feedback);
                 if (!floorChanged) updatedSnapshot = walks.Attach(updatedSnapshot);
                 return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: timeCost > 0f);
@@ -814,8 +815,9 @@ public sealed partial class DungeonGameplaySystem(
                 {
                     dungeon.AppendLog(runId, "鼠王：“别碰我的宝箱！我可是这片下水道真正的王！”", new(AdventureAction.RatBusy));
                 }
+                // RatKing.interact 只唤醒或回答，不让英雄和周围敌人行动。
                 dungeon.TouchMutation(runId);
-                return (true, 1.0f, false, null, null);
+                return (true, 0f, false, null, null);
             }
 
             var wasPassiveStatue = targetMob.Kind == MobKind.Statue && targetMob.IsPassiveNpc;

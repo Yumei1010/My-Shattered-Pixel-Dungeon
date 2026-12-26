@@ -1,6 +1,7 @@
 // SPD 4.0.3 (0fbf411d), GameLog and GLog. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya, Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence;
 using MyShatteredPixelDungeon.scripts.presentation;
 using MyShatteredPixelDungeon.scripts.world.items;
 using static MyShatteredPixelDungeon.scripts.presentation.MessageTone;
@@ -20,6 +21,7 @@ internal static class AdventureText
             detail ??= text switch
             {
                 "_你降入了地牢的第1层。_" => new(AdventureAction.Descend, Amount: 1),
+                "_【冒险家指南】_ 已记入日志。" => new(AdventureAction.Journal, ItemDefinitionId.Guidebook),
                 "你在周围仔细搜索，没有发现隐藏机关。" => new(AdventureAction.Search),
                 _ => null
             };
@@ -58,8 +60,26 @@ internal static class AdventureText
             ItemDefinitionId.RegionLorePageSewers => "regionlorepage$sewers",
             _ => "documentpage"
         }) + ".name");
+        AdventureLine Yell(string speaker, string line)
+        {
+            string key = "actors.mobs." + speaker + ".";
+            string title = T(key + "name");
+            if (Language == "eng") title = System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(title);
+            return new($"{title}: \"{T(key + line)}\"", Negative, true);
+        }
+        AdventureLine Badge()
+        {
+            string? id = MenuLibrary.BadgeIds.FirstOrDefault(pair => pair.Value == (PlayerBadges)n).Key;
+            if (id == null) return new(fallback, Highlight, true);
+            var table = Table("misc");
+            string key = "badges$badge." + id;
+            string title = table[key + ".title"];
+            if (extra == 1) title += " (" + table[key + ".desc"] + ")";
+            return new(table[extra == 1 ? "badges.new" : "badges.endorsed"].Replace("%s", title), Highlight, true);
+        }
         return action switch
         {
+            AdventureAction.Badge => Badge(),
             AdventureAction.Descend => new(Floor("descend"), Highlight, true),
             AdventureAction.Return => new(Floor("return"), Highlight, true),
             AdventureAction.PickUp or AdventureAction.Key => new(PickedUp(Item(name))),
@@ -87,12 +107,12 @@ internal static class AdventureText
             AdventureAction.Starved => new(T("actors.buffs.hunger.ondeath"), Negative, true),
             AdventureAction.Eat => new(Local(fallback, $"你吃下了{Item(name)}。", $"You eat {Item(name)}.")),
             AdventureAction.Starving => new(T("actors.buffs.hunger.onstarving"), Negative),
-            AdventureAction.RatAwake => new(T("actors.mobs.npcs.ratking.not_sleeping"), Highlight, true),
-            AdventureAction.RatBusy => new(T("actors.mobs.npcs.ratking.what_is_it"), Highlight, true),
-            AdventureAction.GooNotice => new(T("actors.mobs.goo.notice"), Warning, true),
+            AdventureAction.RatAwake => Yell("npcs.ratking", "not_sleeping"),
+            AdventureAction.RatBusy => Yell("npcs.ratking", "what_is_it"),
+            AdventureAction.GooNotice => Yell("goo", "notice"),
             AdventureAction.GooCharge => new(T("actors.mobs.goo.pumpup"), Warning),
-            AdventureAction.GooEnraged => new(T("actors.mobs.goo.gluuurp"), Warning),
-            AdventureAction.GooSlain => new(T("actors.mobs.goo.defeated"), Highlight, true),
+            AdventureAction.GooEnraged => Yell("goo", "gluuurp"),
+            AdventureAction.GooSlain => Yell("goo", "defeated"),
             AdventureAction.GooMiss => new(Local(fallback, "你閃避了黏咕的蓄力猛擊！", "You dodge Goo's slam.")),
             AdventureAction.GooSlam => new(Local(fallback, $"黏咕的猛擊造成了 {n} 點傷害！",
                 $"Goo slams you for {n} damage!"), Negative),

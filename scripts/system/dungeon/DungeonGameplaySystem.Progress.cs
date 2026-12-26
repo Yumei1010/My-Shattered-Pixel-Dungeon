@@ -1,5 +1,6 @@
 // SPD 4.0.3 (0fbf411d), GameScene.endIntro, Badges.validate*Unlock. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya, Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.persistence;
 using MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
@@ -43,12 +44,32 @@ public sealed partial class DungeonGameplaySystem
         return true;
     }
 
-    private async Task RecordProgressAsync(RunRequestContext context, HeroState hero)
+    private async Task RecordProgressAsync(RunRequestContext context, HeroState hero,
+        PlayerBadges previous = PlayerBadges.None, List<DungeonFeedbackEvent>? feedback = null)
     {
         if (hero.EquippedWeapon is { Definition.Category: ItemCategory.Weapon, Definition.Tier: >= 2 } weapon &&
             hero.WeaponStrReq <= hero.EffectiveStrength &&
             (weapon.Identified || EquipmentRules.ComputeStrReq(weapon.Definition, 0) <= hero.EffectiveStrength))
             hero.Milestones = hero.Milestones.Award(PlayerBadges.Duelist);
+
+        // 全局首次解锁才播图标。已解锁的局内成就只记日志，读档和重新查询不触发。
+        if (feedback != null && hero.CustomSeed == null && playerProgress.Current is { } known)
+        {
+            var changed = hero.Milestones.Badges & ~previous;
+            if (changed != 0)
+            {
+                foreach (var badge in Enum.GetValues<PlayerBadges>())
+                {
+                    if (badge is PlayerBadges.None or PlayerBadges.All || (changed & badge) == 0) continue;
+                    bool fresh = !known.Has(badge);
+                    if (fresh)
+                        feedback.Add(new(DungeonFeedbackKind.BadgeEarned, hero.Cell, hero.Cell, (int)badge));
+                    if (fresh || badge is PlayerBadges.Goo or PlayerBadges.GooChallenge or PlayerBadges.Starved)
+                        dungeonModel.AppendLog(context.RunId, fresh ? "解锁徽章" : "取得徽章",
+                            new(AdventureAction.Badge, Amount: (int)badge, Extra: fresh ? 1 : 0));
+                }
+            }
+        }
 
         if (playerProgress.Current is { } progress &&
             (dungeonModel.IsGameOver || playerProgress.Dirty || (hero.Quests.Pages & ~progress.Pages) != 0 ||
