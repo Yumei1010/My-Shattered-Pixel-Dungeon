@@ -26,21 +26,15 @@ public partial class DungeonPage
     private struct PressDelay(double seconds)
     {
         private double _remaining = seconds;
-        private ulong? _started = Time.GetTicksUsec();
+        private bool _firstFrame = true;
 
         public readonly bool Pending => _remaining > 0;
 
         public bool Advance(double delta)
         {
-            if (!Pending) return true;
-            // 第一帧的 delta 可能包含按下前的卡顿，只累计按下后的游戏时间。
-            if (_started is { } start)
-            {
-                var elapsed = (Time.GetTicksUsec() - start) / 1_000_000d;
-                delta = Math.Min(delta, elapsed * Engine.TimeScale);
-                _started = null;
-            }
-            _remaining -= delta;
+            // 按下当帧的 delta 属于上一帧。按下后的耗时由下一次更新统一结算。
+            if (_firstFrame) _firstFrame = false;
+            else _remaining -= delta;
             return !Pending;
         }
     }

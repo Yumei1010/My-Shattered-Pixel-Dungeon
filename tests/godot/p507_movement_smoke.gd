@@ -41,6 +41,10 @@ func _run() -> void:
 			var previous_delta := page.get_process_delta_time()
 			var started := Time.get_ticks_usec()
 			_send(north, true)
+			# 按下到首次更新的时间也会进入下一帧的 delta，验证只累计一次。
+			if variant == "diagonal" and OS.get_cmdline_user_args().has("--split-stall"):
+				OS.delay_msec(35)
+				await process_frame
 			await process_frame
 			var gap := Time.get_ticks_usec() - started
 			_send(east, true)
@@ -58,6 +62,9 @@ func _run() -> void:
 			print(variant, " held diagonal then east: ", path)
 			if path != [1037, 1005, 973, 941, 942, 943]:
 				_fail("Incorrect held diagonal or release")
+				return
+			if variant == "diagonal" and (previous_delta < .06 or gap >= 60000):
+				_fail("Expected a slow frame before W and a W-D gap below 60 ms")
 				return
 			if not await _check_state(page, 5, 943): return
 		"chord":
@@ -99,13 +106,18 @@ func _run() -> void:
 			OS.delay_msec(100)
 			await process_frame
 			var previous_delta := page.get_process_delta_time()
+			var started := Time.get_ticks_usec()
 			_send(KEY_E, true)
 			await process_frame
+			var gap := Time.get_ticks_usec() - started
 			_send(KEY_E, false)
 			Engine.time_scale = 1.0
-			print("Examine first delta=", previous_delta)
+			print("Examine first delta=", previous_delta, " key gap us=", gap)
 			if not page.get("IsExamining"):
 				_fail("A short E press after a slow frame fired a search")
+				return
+			if previous_delta < .5 or gap * 8 >= 500000:
+				_fail("Expected a slow frame before E and a hold below 500 ms of game time")
 				return
 			await _sewer_key(KEY_D)
 			if page.get("IsExamining"):
