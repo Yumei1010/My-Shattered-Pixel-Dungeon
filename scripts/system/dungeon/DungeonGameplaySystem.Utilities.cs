@@ -33,7 +33,7 @@ public sealed partial class DungeonGameplaySystem
         switch (item.DefinitionId)
         {
             case Ankh:
-                if (hero.DewCharges < hero.MaxDewCharges)
+                if (hero.WaterskinBag != null || hero.DewCharges < hero.MaxDewCharges)
                     return (false, 0, false, RunReasonCodes.InvalidTarget, "祝福十字架需要装满水袋。");
                 hero.DewCharges = 0;
                 item.DefinitionId = BlessedAnkh;

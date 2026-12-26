@@ -112,11 +112,17 @@ func _run() -> void:
 			if DisplayServer.get_name() != "headless":
 				await _capture_save("resurrection")
 			var confirm := _find_button(modal, "ConfirmResurrection")
-			if confirm.text != "" or not _find_button(modal, "Keep%d" % hero.backpack[2].itemId).disabled:
-				_fail("Incorrect default selection or duplicate caption.")
+			if confirm.text != "" or not modal.find_child("KeepSlot2", true, false):
+				_fail("Missing resurrection slots or duplicate caption.")
 				return
-			await _click_control(_find_button(modal, "Keep%d" % hero.equippedWeapon.itemId))
-			await _click_control(_find_button(modal, "Keep%d" % hero.backpack[2].itemId))
+			await _click_control(_find_button(modal, "KeepSlot1"))
+			await _wait_frames(4)
+			var picker := page.find_child("InventoryWindow", true, false)
+			if not picker or not _find_button(picker, "Keep%d" % hero.backpack[1].itemId).disabled:
+				_fail("Resurrection must exclude the ankh.")
+				return
+			await _click_control(_find_button(picker, "Keep%d" % hero.backpack[2].itemId))
+			await _wait_frames(4)
 			await _click_control(_find_button(modal, "ConfirmResurrection"))
 			await _wait_frames(12)
 			if not await _settled(page, 2) or not await _save_slot(page):

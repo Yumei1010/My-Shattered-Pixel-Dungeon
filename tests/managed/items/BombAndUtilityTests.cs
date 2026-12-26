@@ -478,6 +478,49 @@ public sealed class BombAndUtilityTests : EquipmentCommandFixture
         Assert.Equal(25, Hero.Hp);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task P509_ResurrectionRemembersWaterskinUntilCorrectBag(bool keep)
+    {
+        int n = Nearby(), death = Hero.Cell;
+        int armor = Hero.EquippedArmor!.ItemId;
+        Give(Ankh);
+        Hero.DewCharges = 7;
+        Hero.Hp = 1;
+        await Act(HeroIntent.LightThrow(Give(ArcaneBomb).ItemId, n));
+        await Act(HeroIntent.Wait());
+        Assert.True(Hero.PendingResurrection);
+        Assert.Equal(0, Dungeon.BuildViewSnapshot().Hero.Vitals.Hp);
+        const int water = HeroIntent.WaterskinQuickSlotItemId;
+        await Act(HeroIntent.Resurrect(water, water));
+        Assert.True(Hero.PendingResurrection);
+        await Act(HeroIntent.Resurrect(armor, keep ? water : 0));
+        Assert.False(Hero.PendingResurrection);
+        await Resume();
+        Assert.Equal(!keep, Dungeon.BuildViewSnapshot().Hero.WaterskinLost);
+        if (!keep)
+        {
+            Hero.Hp = 10;
+            await Act(HeroIntent.Use(QuickItemKind.Waterskin));
+            await Act(HeroIntent.BindQuickSlot(5, water));
+            Assert.Equal(2, Time);
+            Assert.Equal(7, Hero.DewCharges);
+            var doc = await SaveJson();
+            var heaps = doc["dungeon"]!["floors"]![0]!["heaps"]!.AsArray();
+            var pack = Assert.Single(heaps, h => h!["cell"]!.GetValue<int>() == death)!;
+            Assert.True(pack["holdsWaterskin"]!.GetValue<bool>());
+            pack["kindId"] = "chest";
+            Assert.False(RunSaveCodec.DeserializeAndValidate(doc.ToJsonString()).Success);
+        }
+        Hero.Cell = n;
+        await Act(HeroIntent.Step(-1, 0));
+        Assert.False(Floor.Heaps.ContainsKey(death));
+        await Resume();
+        Assert.False(Dungeon.BuildViewSnapshot().Hero.WaterskinLost);
+        Assert.Equal(7, Hero.DewCharges);
+    }
+
     [Fact]
     public async Task P303_ResurrectionSelectionAndBagRecovery()
     {

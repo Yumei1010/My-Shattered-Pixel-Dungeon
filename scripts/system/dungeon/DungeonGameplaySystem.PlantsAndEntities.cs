@@ -644,7 +644,7 @@ public sealed partial class DungeonGameplaySystem
                     dungeon.TouchMutation(runId);
                     return true;
                 }
-                if (item.DefinitionId == ItemDefinitionId.Dewdrop && hero.DewCharges < hero.MaxDewCharges)
+                if (item.DefinitionId == ItemDefinitionId.Dewdrop && hero.WaterskinBag == null && hero.DewCharges < hero.MaxDewCharges)
                 {
                     hero.DewCharges = hero.MaxDewCharges;
                     floor.Wells.Remove(cell);
@@ -703,6 +703,7 @@ public sealed partial class DungeonGameplaySystem
 
         if (heap.Kind == GroundHeapKind.LostBackpack)
         {
+            if (hero.WaterskinBag == heap) hero.WaterskinBag = null;
             foreach (var lost in heap.Items.OrderByDescending(i => i.Definition.Category == ItemCategory.Bag))
             {
                 if (hero.Belongings.TryCollect(lost))

@@ -273,7 +273,7 @@ public partial class DungeonPage
         if (bag != null && !ReferenceEquals(bag, OwnedItem(hero, bag.ItemId))) return;
         var carried = hero.Backpack.Where(i => (bag == null || i.ContainerId == bag.ItemId) && i.QuickSlottable &&
             i.Category is not (ItemCategory.Bag or ItemCategory.Artifact)).Cast<ItemSnapshot?>();
-        if (bag == null || bag.ItemId == WaterskinPage(hero)) carried = carried.Prepend(null);
+        if (!hero.WaterskinLost && (bag == null || bag.ItemId == WaterskinPage(hero))) carried = carried.Prepend(null);
         carried = carried.OrderBy(i => DisplayOrder(i?.Category ?? ItemCategory.Potion));
         if (bag == null)
             carried = EquipmentSlots(hero).OfType<ItemSnapshot>().Where(i => i.QuickSlottable)

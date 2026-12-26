@@ -760,6 +760,12 @@ public static partial class RunSaveCodec
                     return FailValidation($"Unknown heap kind '{heapDto.KindId}' on {floorId}.");
 
                 var heapRuntime = new GroundHeapState { Cell = heapDto.Cell, Kind = heapKind };
+                if (heapDto.HoldsWaterskin)
+                {
+                    if (heapKind != GroundHeapKind.LostBackpack || heroState.WaterskinBag != null)
+                        return FailValidation("Waterskin must belong to a single lost backpack.");
+                    heroState.WaterskinBag = heapRuntime;
+                }
                 foreach (var hItemDto in heapDto.Items)
                 {
                     if (!TryValidateItemInstance(hItemDto, seenItemIds, ref maxItemId, out var hItem, out var hErr))

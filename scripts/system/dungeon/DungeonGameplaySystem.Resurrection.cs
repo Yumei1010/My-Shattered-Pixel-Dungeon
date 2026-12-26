@@ -76,6 +76,7 @@ public sealed partial class DungeonGameplaySystem
             cells.Remove(cell);
             var restored = new GroundHeapState { Cell = cell, Kind = pack.Kind };
             restored.Items.AddRange(pack.Items);
+            if (dungeon.Hero is { } current && current.WaterskinBag == pack) current.WaterskinBag = restored;
             arena.Heaps.Add(cell, restored);
         }
         return arena;
@@ -87,7 +88,8 @@ public sealed partial class DungeonGameplaySystem
     {
         var bag = hero.Belongings;
         int first = intent.ItemId, second = intent.TargetItemId;
-        bool Valid(int id) => id == 0 || bag.FindOwnedAnywhere(id) is { } item
+        bool Valid(int id) => id == HeroIntent.WaterskinQuickSlotItemId ? hero.WaterskinBag == null :
+            id == 0 || bag.FindOwnedAnywhere(id) is { } item
             && ConsumableRules.CanKeep(item.Definition);
         if (!hero.PendingResurrection || intent.Kind != HeroIntentKind.Resurrect
             || first != 0 && first == second || !Valid(first) || !Valid(second)
@@ -115,6 +117,8 @@ public sealed partial class DungeonGameplaySystem
         bag.LeaveBackpack(heap, first, second, floor.FloorId is { Branch: 1, Depth: >= 11 and <= 14 });
         foreach (var item in heap.Items.Where(i => i.DefinitionId == ShatteredPot))
             MoveBees(floor, -1, drop, item.Quantity);
+        if (first != HeroIntent.WaterskinQuickSlotItemId && second != HeroIntent.WaterskinQuickSlotItemId)
+            hero.WaterskinBag ??= heap;
         floor.Heaps.Add(drop, heap);
         hero.PendingResurrection = false;
         hero.Buffs.Clear();
@@ -136,7 +140,7 @@ public sealed partial class DungeonGameplaySystem
             RebuildActorScheduleForCurrentFloor(runId, simulation, actors, dungeon);
         }
         dungeon.AppendLog(runId, sealedFloor ? "你在重置的竞技场复活了。背包遗落在本层。"
-            : "你在本层复活了。回到倒下的位置找回背包。");
+            : "你在本层复活了。回到倒下的位置找回背包。", new(AdventureAction.Resurrected, Amount: floor.Depth));
         dungeon.TouchMutation(runId);
         return (true, 0, false, null, null);
     }

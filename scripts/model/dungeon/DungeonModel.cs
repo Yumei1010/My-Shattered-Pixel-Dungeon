@@ -459,7 +459,7 @@ public sealed class DungeonModel
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Worn), Hero.Alchemy, Hero.BlockingShield,
             Hero.ItemNotes.IsEmpty ? default : Hero.ItemNotes,
             Hero.GoldCollected, Hero.IncompleteGoldHistory, Hero.CustomSeed,
-            Hero.Milestones.ReadPages, Hero.Milestones.TutorialDoors.HasValue);
+            Hero.Milestones.ReadPages, Hero.Milestones.TutorialDoors.HasValue, Hero.WaterskinBag != null);
 
         return new DungeonViewSnapshot(
             runId,
@@ -709,7 +709,7 @@ public sealed class DungeonModel
                         ItemDefinitionId.Waterskin,
                         $"水袋（{hero.DewCharges}/{hero.MaxDewCharges}）",
                         hero.DewCharges.ToString(),
-                        Available: hero.DewCharges > 0,
+                        Available: hero.WaterskinBag == null && hero.DewCharges > 0,
                         ItemCatalog.Get(ItemDefinitionId.Waterskin).SpriteRect,
                         RequiresAim: false,
                         RequiresItemTarget: false,

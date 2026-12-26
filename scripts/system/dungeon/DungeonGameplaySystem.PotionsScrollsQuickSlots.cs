@@ -32,6 +32,8 @@ public sealed partial class DungeonGameplaySystem
 
         if (itemId == HeroIntent.WaterskinQuickSlotItemId)
         {
+            if (hero.WaterskinBag != null)
+                return (false, 0f, false, RunReasonCodes.InvalidTarget, "水袋在遗失的背包中。");
             hero.Belongings.QuickSlots.BindWaterskin(slotIndex);
             dungeon.AppendLog(runId, $"已将 _水袋_ 绑定至快捷槽 _{slotIndex + 1}_。");
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.QuickSlotChanged, hero.Cell, hero.Cell, slotIndex, "水袋"));

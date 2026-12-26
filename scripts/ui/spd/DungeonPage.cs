@@ -348,7 +348,7 @@ public partial class DungeonPage : Control
         {
             CancelAutoWalk();
             CancelAimingMode();
-            OpenResurrection(pending.Hero);
+            OpenResurrection(pending);
             return;
         }
         if (_initialized && !_inFlightIntentRequestId.HasValue && !IsAimingMode &&
@@ -826,6 +826,7 @@ public partial class DungeonPage : Control
                 PickQuickSlotItem(slotIndex);
                 return;
             case QuickSlotBindingKind.Waterskin:
+                if (hero.WaterskinLost) break;
                 DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Waterskin));
                 return;
             case QuickSlotBindingKind.Item:

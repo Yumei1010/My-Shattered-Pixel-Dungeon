@@ -540,6 +540,7 @@ public partial class DungeonPage
         }
         if (inPane && id.HasValue) _itemIds.Add(slot, id.Value);
         bool excluded = inPane && id.HasValue && _picker != null && !_picker.Allow(item);
+        excluded |= id == HeroIntent.WaterskinQuickSlotItemId && _latestSnapshot?.Hero.WaterskinLost == true;
         slot.Disabled = !id.HasValue || excluded;
         slot.Modulate = excluded ? new Color(1, 1, 1, .35f) : Colors.White;
         slot.TooltipText = "";

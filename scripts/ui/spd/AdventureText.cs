@@ -95,6 +95,7 @@ internal static class AdventureText
             AdventureAction.GooSlam => new(Local(fallback, $"黏咕的猛擊造成了 {n} 點傷害！",
                 $"Goo slams you for {n} damage!"), Negative),
             AdventureAction.GhostReward => new(Local(fallback, T("actors.mobs.npcs.ghost.find_me"), T("actors.mobs.npcs.ghost.find_me")), Highlight),
+            AdventureAction.Resurrected => new(Floor("resurrect"), Positive, true),
             AdventureAction.Revive => new(T("actors.hero.hero.revive"), Positive, true),
             AdventureAction.Ankh => new(Local(fallback, "十字架正在生效，請選擇至多兩件保留的物品。",
                 "Your ankh activates. Choose up to two items to keep."), Highlight, true),

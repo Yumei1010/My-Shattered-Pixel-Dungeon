@@ -423,6 +423,8 @@ public sealed record PlantSaveDto
 
 public sealed record GroundHeapSaveDto
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HoldsWaterskin { get; init; }
     public int Cell { get; init; }
     public string KindId { get; init; } = string.Empty;
     public List<ItemInstanceSaveDto> Items { get; init; } = [];

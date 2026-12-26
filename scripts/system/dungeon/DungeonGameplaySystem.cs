@@ -310,7 +310,8 @@ public sealed partial class DungeonGameplaySystem(
                 notes.SetItem(index, original with { Title = change.Title, Body = change.Body });
             return true;
         }
-        if (change.Title == null || notes.Length >= ItemNote.Limit) return false;
+        if (change.Title == null || notes.Length >= ItemNote.Limit ||
+            intent.ItemId == HeroIntent.WaterskinQuickSlotItemId && hero.WaterskinBag != null) return false;
         var id = intent.ItemId;
         var definition = id == HeroIntent.WaterskinQuickSlotItemId ? ItemDefinitionId.Waterskin :
             hero.Belongings.FindOwnedAnywhere(id)?.DefinitionId;
@@ -1526,6 +1527,8 @@ public sealed partial class DungeonGameplaySystem(
         switch (kind)
         {
             case QuickItemKind.Waterskin:
+                if (hero.WaterskinBag != null)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "水袋在遗失的背包中。");
                 if (hero.DewCharges <= 0)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "水袋目前是空的。");
                 hero.JustMovedThroughDoor = false;
@@ -3041,7 +3044,7 @@ public sealed partial class DungeonGameplaySystem(
                     floor.Items.RemoveAt(i);
                     break;
                 case ItemDefinitionId.Dewdrop:
-                    if (hero.DewCharges < hero.MaxDewCharges)
+                    if (hero.WaterskinBag == null && hero.DewCharges < hero.MaxDewCharges)
                     {
                         hero.DewCharges = Math.Min(hero.MaxDewCharges, hero.DewCharges + item.Quantity);
                         dungeon.AppendLog(runId, "拾取了 _露珠_（水袋充能 +1）。", new(AdventureAction.Dew));

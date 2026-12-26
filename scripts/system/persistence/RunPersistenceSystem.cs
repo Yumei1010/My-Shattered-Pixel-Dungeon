@@ -368,6 +368,7 @@ public sealed partial class RunPersistenceSystem(
                     .OrderBy(hp => hp.Cell)
                     .Select(hp => new GroundHeapSaveDto
                     {
+                        HoldsWaterskin = ReferenceEquals(hero.WaterskinBag, hp),
                         Cell = hp.Cell,
                         KindId = GroundHeapCatalog.ToKindId(hp.Kind),
                         Items = hp.Items.Select(ItemInstanceSaveDto.FromItem).ToList()
