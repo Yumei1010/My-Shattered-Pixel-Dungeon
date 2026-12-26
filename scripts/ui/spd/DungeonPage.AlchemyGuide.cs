@@ -172,8 +172,9 @@ public partial class DungeonPage
             bool found = true;
             foreach (string id in group)
             {
+                // 台面占用的份数不再计入手册。当前配方的重复材料也要逐份预留。
                 var item = snap.Hero.Backpack.FirstOrDefault(i => MatchesGuide(i, id)
-                    && Workbench.Available(i, picked) >= recipe.Units);
+                    && bench.Available(i) >= recipe.Units + picked.Count(p => p == i.ItemId));
                 if (item == null) found = false;
                 else picked[slot] = item.ItemId;
                 slot++;

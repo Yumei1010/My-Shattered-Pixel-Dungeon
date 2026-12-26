@@ -271,15 +271,19 @@ func _guide() -> bool:
 		if not _check(_btn("ClearIngredients").disabled, "Inspect without adding ingredients"): return false
 	if not await _select_action("GuideRecipe2") or not await _wait("Brew_stewed_meat_three_meat"): return false
 	await _capture("guide-filled")
+	if not _check(not _btn("GuideRecipe0").disabled and _btn("GuideRecipe1").disabled and _btn("GuideRecipe2").disabled,
+			"Three reserved units leave only one for guide recipes"): return false
 	if not await _energy(5, 0): return false
 	if not await _select_action("Brew_stewed_meat_three_meat") or not await _energy(3, 1): return false
 	if not _check(not _btn("RepeatIngredients").disabled, "Repeat when one of three units remains"): return false
 	await _key(KEY_R)
 	if not await _wait("Brew_stewed_meat_one_meat") or not await _energy(3, 1): return false
-	if not _check(not _btn("ClearIngredients").disabled and _btn("RepeatIngredients").disabled,
+	if not _check(not _btn("ClearIngredients").disabled and _btn("RepeatIngredients").disabled
+			and _btn("GuideRecipe0").disabled,
 			"Repeat fills the remaining unit once"): return false
 	await _capture("guide-partial")
 	await _key(KEY_ESCAPE)
+	if not _check(not _btn("GuideRecipe0").disabled, "Guide sees the cleared unit again"): return false
 	await _key(KEY_J)
 	await _key(KEY_ESCAPE)
 	var data := await _saved()
