@@ -97,7 +97,7 @@ func _run() -> void:
 			if not title_with_save.get("HasCachedSave"):
 				break
 		await _wait_frames(3)
-		if title_with_save.get("HasCachedSave") or title_with_save.find_child("StartMenu", true, false) or not DirAccess.get_files_at(smoke_save_dir).is_empty():
+		if title_with_save.get("HasCachedSave") or not await _verify_empty_list(title_with_save) or not DirAccess.get_files_at(smoke_save_dir).is_empty():
 			_fail("Confirmed deletion did not clear the isolated slot.")
 			return
 		print("SAVE DELETION SMOKE PASS")
@@ -239,6 +239,7 @@ func _run() -> void:
 		_fail("Confirmed deletion should have cleared save slot on TitlePage.")
 		return
 
+	if not await _verify_empty_list(returned_title): return
 	_clear_directory(smoke_save_dir)
 	print("DESKTOP UI SMOKE PASS: TitlePage -> HeroSelectPage -> Live Sewer Floor -> Save & Suspend -> Continue Saved Run -> Resume & Advance -> Save & Suspend -> Confirm Deletion.")
 	var exit_btn := _find_button(returned_title, "ExitButton")
@@ -431,6 +432,10 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	await _click_control(_find_button(page, "MainBag"))
 	await _click_control(_find_button(page, "HeroStatusButton"))
 	await _wait_frames(3)
+	var stats := page.find_child("HeroMenu", true, false).get_node("Stats")
+	if stats.get_node("Seed").text != "20260401" or stats.get_node("SeedTitle").text != "自定义种子":
+		_fail("Hero sheet did not retain custom seed text")
+		return {}
 	await _capture_save("stats")
 	await _click_control(_find_button(page, "TalentsTab"))
 	await _wait_frames(3)
@@ -690,6 +695,21 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		return {}
 	save_return_btn.emit_signal("pressed")
 	return snapshot_before_save
+
+
+func _verify_empty_list(title: Node) -> bool:
+	await _wait_frames(3)
+	var menu := title.find_child("StartMenu", true, false)
+	var play := title.find_child("NewAdventureButton", true, false)
+	if not menu or not play or not play.is_visible_in_tree() or menu.get_node("%Slots").get_child_count() != 0 or menu.get_node("%SortButton").visible:
+		_fail("Deleting the last slot must leave a single new adventure entry")
+		return false
+	_close_top()
+	await _wait_frames(3)
+	if not _find_button(title, "PlayButton").is_visible_in_tree():
+		_fail("Back from empty slot list did not restore title")
+		return false
+	return true
 
 
 func _clear_directory(abs_dir: String) -> void:

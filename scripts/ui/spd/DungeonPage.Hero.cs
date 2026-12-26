@@ -95,25 +95,25 @@ public partial class DungeonPage
             menu.GetNode<Button>(pages[i].Name + "Tab").Pressed += () => Select(index);
         }
         stats.GetNode<TextureRect>("Avatar").Texture = _avatarRect.Texture;
-        var level = $"{hero.Level}级{definition.TitleZh}";
+        string StatText(string key) => MenuWidgets.T("windows.wndhero$statstab." + key).Trim('_');
+        var level = StatText("title").Replace("%1$d", hero.Level.ToString())
+            .Replace("%2$s", MenuWidgets.T("actors.hero.heroclass." + definition.Id));
         var title = stats.GetNode<Label>("Name");
         title.Text = hero.NameZh == definition.TitleZh ? level : $"{hero.NameZh}\n{level}";
-        var delta = hero.EffectiveStrength - hero.Strength;
-        stats.GetNode<Label>("Strength").Text = delta == 0 ? hero.Strength.ToString() : $"{hero.Strength} {delta:+0;-0}";
-        stats.GetNode<Label>("Health").Text = _hpLabel.Text;
-        stats.GetNode<Label>("Experience").Text = _expLabel.Text;
-        stats.GetNode<Label>("Gold").Text = hero.Gold.ToString();
-        stats.GetNode<Label>("Depth").Text = _deepest.ToString();
+        void Stat(string id, string key, string value)
+        {
+            stats.GetNode<Label>(id + "Title").Text = StatText(key);
+            stats.GetNode<Label>(id).Text = value;
+        }
+        Stat("Strength", "str", RunDetails.Strength(hero.Strength, hero.EffectiveStrength));
+        Stat("Health", "health", RunDetails.Health(hero.Hp, hero.MaxHp, hero.Vitals.Shield));
+        Stat("Experience", "exp", _expLabel.Text);
+        Stat("Gold", "gold", RunDetails.Collected(hero.GoldCollected, hero.IncompleteGoldHistory));
+        Stat("Depth", "depth", _deepest.ToString());
+        stats.GetNode<Label>("SeedTitle").Text = StatText(hero.CustomSeed == null ? "dungeon_seed" : "custom_seed");
+        RunDetails.Seed(stats.GetNode<Label>("Seed"), _seed, hero.CustomSeed);
         foreach (var titleLabel in stats.GetChildren().OfType<Label>().Where(l => l.Name.ToString().EndsWith("Title", StringComparison.Ordinal)))
             titleLabel.Size = new(SpdTypography.CaptionWidth(titleLabel), titleLabel.Size.Y);
-        var seed = stats.GetNode<Label>("Seed");
-        seed.Text = _seed?.ToString() ?? "—";
-        seed.TooltipText = seed.Text;
-        if (seed.Text.Length > 11)
-        {
-            seed.AddThemeFontSizeOverride("font_size", 5);
-            seed.AutowrapMode = TextServer.AutowrapMode.Arbitrary;
-        }
         stats.GetNode<Button>("Info").Pressed += () => HeroPreview.Open(this, definition.Id);
         stats.GetNode<Button>("Scroll").Pressed += () => MenuLayer.Open(this).Detail("冒险记录", "icons/scroll_grey",
             string.Join("\n", snapshot.RecentLogs), story: true);

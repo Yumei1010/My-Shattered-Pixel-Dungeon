@@ -1,4 +1,3 @@
-using System.Globalization;
 using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
 using GFramework.Godot.Extensions;
 using Godot;
@@ -257,6 +256,7 @@ public partial class HeroSelectPage : Control
         var input = new LineEdit
         {
             Name = "CustomSeedEdit",
+            MaxLength = DungeonSeed.MaxTextLength,
             Text = SpdSessionNavigation.CustomSeedInput,
             PlaceholderText = Local("例如：20250101 或 SPD-SEWER", "例如：20250101 或 SPD-SEWER", "Example: 20250101 or SPD-SEWER"),
             CustomMinimumSize = new Vector2(0f, 40f)
@@ -276,7 +276,14 @@ public partial class HeroSelectPage : Control
         applyBtn.Pressed += () =>
         {
             SpdUiAudio.PlayClick(this);
-            SpdSessionNavigation.CustomSeedInput = input.Text.Trim();
+            var parsed = DungeonSeed.Parse(input.Text.Trim(), out var formatted);
+            if (parsed is { } value && SpdSessionNavigation.ActiveNaturalSeeds.Contains(value))
+            {
+                MenuLayer.Open(this).Detail(T("scenes.heroselectscene.custom_seed_title"), "warning",
+                    T("scenes.heroselectscene.custom_seed_duplicate"));
+                return;
+            }
+            SpdSessionNavigation.CustomSeedInput = formatted;
             RefreshSeedHint();
             modal.Close();
         };
@@ -309,7 +316,7 @@ public partial class HeroSelectPage : Control
         _startButton.Disabled = true;
         _seedHintLabel.Text = Local("正在开始游戏…", "正在開始遊戲…", "Starting…");
 
-        var parsedSeed = ParseOptionalSeed(SpdSessionNavigation.CustomSeedInput);
+        var parsedSeed = DungeonSeed.Parse(SpdSessionNavigation.CustomSeedInput, out _);
         SpdSessionNavigation.LastStartedSeed = parsedSeed;
 
         var requestId = RequestId.NewId();
@@ -362,26 +369,5 @@ public partial class HeroSelectPage : Control
         _fade.TweenProperty(_shade, "modulate:a", hidden ? 0f : 1f, .5);
         _fade.TweenProperty(_splashRect, "position:x", hidden ? 0f : _splashLeft, .5);
         _fade.TweenProperty(_splashRect, "size:x", hidden ? Size.X : Math.Max(Size.X - _splashLeft, Size.Y * 16 / 9), .5);
-    }
-
-    private static long? ParseOptionalSeed(string raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw))
-            return null;
-
-        if (long.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var numeric))
-            return numeric;
-
-        // 确定性 FNV-1a 64-bit 文本种子哈希（避免 .NET String.GetHashCode 跨进程随机化）。
-        unchecked
-        {
-            var hash = 14695981039346656037UL;
-            foreach (var ch in raw)
-            {
-                hash ^= ch;
-                hash *= 1099511628211UL;
-            }
-            return (long)hash;
-        }
     }
 }

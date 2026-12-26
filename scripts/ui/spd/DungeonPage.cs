@@ -1205,7 +1205,8 @@ public partial class DungeonPage : Control
                     _deepest = decision.Header.VisitedFloors.Select(f => f.Depth).DefaultIfEmpty(1).Max();
                     _enteredFromFreshRun = true;
                     this.SendCommandDetached(
-                        new EnterDungeonCommand(RunRequestContext.Create(decision.Header.RunId, decision.FollowUpRequestId!.Value), _hero.Id));
+                        new EnterDungeonCommand(RunRequestContext.Create(decision.Header.RunId, decision.FollowUpRequestId!.Value),
+                            _hero.Id, customSeed: SpdSessionNavigation.CustomSeedInput is { Length: > 0 } seed ? seed : null));
                     return;
 
                 case RunSnapshotReceptionKind.RequestDungeonSnapshot:

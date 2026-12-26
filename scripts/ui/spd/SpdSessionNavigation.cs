@@ -21,5 +21,6 @@ public static class SpdSessionNavigation
     public static string SlotId { get; set; } = persistence.SaveFormatConstants.DefaultSlotId;
     public static SpdHeroDefinition SelectedHero { get; set; } = SpdHeroCatalog.Default;
     public static string CustomSeedInput { get; set; } = string.Empty;
+    internal static IReadOnlySet<long> ActiveNaturalSeeds { get; set; } = new HashSet<long>();
     public static long? LastStartedSeed { get; set; }
 }

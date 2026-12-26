@@ -13,7 +13,6 @@ public partial class TitlePage
     private bool _playPending;
     private RequestId? _deleteRequestId;
     private static readonly string[] SlotIds = Enumerable.Range(1, 6).Select(i => $"slot_{i}").ToArray();
-    private static bool _byLevel = true;
     private Control _list = null!;
     private string? _deletingSlot;
     private MenuLayer? _startMenu, _details, _confirmation;
@@ -55,7 +54,7 @@ public partial class TitlePage
     }
 
     private IEnumerable<SaveSlotSummaryReadyEvent> OrderedSlots() => _slots.Values
-        .OrderByDescending(slot => _byLevel ? slot.Summary?.HeroLevel ?? 0 : 0)
+        .OrderByDescending(slot => DesktopPreferences.SortByLevel ? slot.Summary?.HeroLevel ?? 0 : 0)
         .ThenByDescending(slot => DateTimeOffset.TryParse(slot.Summary?.SavedAtUtc, out var time) ? time : DateTimeOffset.MinValue)
         .ThenBy(slot => slot.SlotId, StringComparer.Ordinal);
 
@@ -64,6 +63,8 @@ public partial class TitlePage
         var free = SlotIds.FirstOrDefault(id => !_slots.ContainsKey(id));
         if (free == null) return;
         SpdSessionNavigation.CustomSeedInput = string.Empty;
+        SpdSessionNavigation.ActiveNaturalSeeds = _slots.Values.Select(s => s.Summary)
+            .OfType<SaveSlotSummary>().Where(s => s.CustomSeed == null).Select(s => s.Seed).ToHashSet();
         SpdSessionNavigation.SlotId = free;
         GetTree().ChangeSceneToFile(SpdSessionNavigation.HeroSelectPagePath);
     }
@@ -76,7 +77,12 @@ public partial class TitlePage
         _list.GetNode<Label>("%StartTitle").Text = T("scenes.startscene.title");
         BindAction(_list, "BackButton", _startMenu.Close);
         BindAction(_list, "NewAdventureButton", StartNewAdventure, T("scenes.startscene.new"));
-        BindAction(_list, "SortButton", () => { _byLevel = !_byLevel; RefreshSlots(); });
+        BindAction(_list, "SortButton", () =>
+        {
+            DesktopPreferences.SortByLevel = !DesktopPreferences.SortByLevel;
+            DesktopPreferences.Save();
+            RefreshSlots();
+        });
         RefreshSlots();
     }
 
@@ -115,7 +121,7 @@ public partial class TitlePage
         // 单槽按画布居中，多槽给标题和底部排序留出空间。删除后也重新计算。
         _list.GetNode<CenterContainer>("ListCenter").OffsetTop = sort.Visible ? 16 : 0;
         _list.GetNode<VBoxContainer>("%Entries").AddThemeConstantOverride("separation", sort.Visible ? 4 : 8);
-        sort.Text = T(_byLevel ? "scenes.startscene.sort_level" : "scenes.startscene.sort_recent");
+        sort.Text = T(DesktopPreferences.SortByLevel ? "scenes.startscene.sort_level" : "scenes.startscene.sort_recent");
     }
 
     private static void FillSlot(Button view, SaveSlotSummary save, SpdHeroDefinition hero)
@@ -145,15 +151,16 @@ public partial class TitlePage
         void Stat(string name, string key, string value)
         {
             var label = view.GetNode<Label>("%" + name + "Title");
-            label.Text = key == "gold" ? Local("金币", "金幣", "Gold") : SaveText(key);
+            label.Text = SaveText(key).Trim('_');
             view.GetNode<Label>("%" + name).Text = value;
         }
-        Stat("Strength", "str", save.Strength.ToString());
-        Stat("Health", "health", $"{save.Hp}/{save.MaxHp}");
+        Stat("Strength", "str", RunDetails.Strength(save.BaseStrength, save.Strength));
+        Stat("Health", "health", RunDetails.Health(save.Hp, save.MaxHp, save.Shield));
         Stat("Experience", "exp", $"{save.Exp}/{save.MaxExp}");
-        Stat("Gold", "gold", save.Gold.ToString());
+        Stat("Gold", "gold", RunDetails.Collected(save.GoldCollected, save.IncompleteGoldHistory));
         Stat("Deepest", "depth", save.DeepestDepth.ToString());
-        Stat("Seed", "dungeon_seed", save.Seed.ToString());
+        view.GetNode<Label>("%SeedTitle").Text = SaveText(save.CustomSeed == null ? "dungeon_seed" : "custom_seed").Trim('_');
+        RunDetails.Seed(view.GetNode<Label>("%Seed"), save.Seed, save.CustomSeed);
         BindAction(view, "ContinueSavedRunButton", () =>
         {
             if (_loadRequestId.HasValue || _deleteRequestId.HasValue) return;
@@ -201,7 +208,6 @@ public partial class TitlePage
         _slots.Remove(result.SlotId);
         if (IsInstanceValid(_details)) _details!.Close();
         _details = null;
-        if (_slots.Count == 0) _startMenu!.Close();
-        else RefreshSlots();
+        RefreshSlots();
     }
 }
