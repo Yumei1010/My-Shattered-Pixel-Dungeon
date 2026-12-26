@@ -1,30 +1,22 @@
-extends "res://tests/godot/desktop_ui_smoke.gd"
+extends "res://tests/godot/p502_hud_smoke.gd"
 
-const FOLDER = "res://artifacts/p5/P5-03-hero"
+const HERO_FOLDER = "res://artifacts/p5/P5-03-hero"
 var page: Node
 
 
 func _run() -> void:
-	var slot := FileAccess.get_file_as_string(FOLDER + "/slot_1.json")
+	var slot := FileAccess.get_file_as_string(HERO_FOLDER + "/slot_1.json")
 	if slot.is_empty():
 		_fail("Prepare the test slot with p503_hero.py first")
 		return
 	var inventory: Array = JSON.parse_string(slot).dungeon.hero.backpack
 	var target := "SealTarget%d" % inventory[3].itemId
 	var cursed := "SealTarget%d" % inventory[4].itemId
-	OS.set_environment("SPD_SAVE_DIR", ProjectSettings.globalize_path(FOLDER))
-	change_scene_to_file(TITLE_SCENE_PATH)
-	page = await _wait_for_scene_name("TitlePage")
-	for i in 300:
-		await process_frame
-		if page.get("HasCachedSave"): break
-	for action in ["PlayButton", "SavedRun_slot_1", "ContinueSavedRunButton"]:
-		if not await _press_control(action): return
-	page = await _wait_for_scene_name("DungeonPage", 300)
+	page = await _open_test_slot(ProjectSettings.globalize_path(HERO_FOLDER))
 	if not page: return
-	for i in 300:
-		await process_frame
-		if not page.get_node("Interlevel").visible: break
+	if page.get_node("Interlevel").visible:
+		_fail("Hero sample did not finish loading")
+		return
 
 	var before := int(page.get("SnapshotApplyCount"))
 	for action in ["HeroStatusButton", "TalentsTab", "Talent_backup_barrier"]:
@@ -75,8 +67,7 @@ func _run() -> void:
 	if int(page.get("SnapshotApplyCount")) != before + 4 or int(page.get("LiveTurnCount")) != 0:
 		_fail("Expected four mutations without a turn cost")
 		return
-	print("P5-03 HERO PASS")
-	quit(0)
+	await _close_dungeon_sample("P5-03 HERO PASS")
 
 
 func _press_control(key: String) -> bool:

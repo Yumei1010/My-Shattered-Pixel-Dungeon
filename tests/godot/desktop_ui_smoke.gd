@@ -1000,6 +1000,21 @@ func _wait_frames(count: int) -> void:
 		await process_frame
 
 
+func _close_dungeon_sample(marker: String) -> void:
+	# 直接 quit 会绕过 DesktopExit，可能在混音线程仍引用音效时销毁场景。
+	if auto_accept_quit:
+		_fail("Missing dungeon exit handler")
+		return
+	root.close_requested.emit()
+	for audio in current_scene.find_children("*", "AudioStreamPlayer", true, false):
+		if audio.playing:
+			_fail("Dungeon playback survived window close")
+			return
+	print(marker)
+	await create_timer(1.0).timeout
+	_fail("Dungeon exit timed out")
+
+
 func _fail(message: String) -> void:
 	push_error(message)
 	quit(1)

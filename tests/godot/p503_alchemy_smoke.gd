@@ -46,8 +46,7 @@ func _run() -> void:
 	if not await _wait_for_turn_at_least(dungeon, 1):
 		_fail("Alchemy did not restore input")
 		return
-	print("P5-03 ALCHEMY PASS ", variant)
-	quit(0)
+	await _close_dungeon_sample("P5-03 ALCHEMY PASS " + variant)
 
 
 func _pot(baseline: int) -> bool:

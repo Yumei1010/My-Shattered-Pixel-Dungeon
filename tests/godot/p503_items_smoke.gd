@@ -70,8 +70,7 @@ func _run() -> void:
 			return
 		await _sewer_key(KEY_2)
 		if not await _check_cancelled(page, 7, 1041, "4/20"): return
-	print("P503 TARGET PASS mouse=", mouse)
-	quit(0)
+	await _close_dungeon_sample("P503 TARGET PASS mouse=" + str(mouse))
 
 
 func _multiple(page: Node) -> void:
@@ -90,8 +89,7 @@ func _multiple(page: Node) -> void:
 		return
 	await _sewer_key(KEY_1)
 	if not await _check_state(page, 2, 1037): return
-	print("P503 MULTIPLE PASS")
-	quit(0)
+	await _close_dungeon_sample("P503 MULTIPLE PASS")
 
 
 func _check_cancelled(page: Node, turn: int, cell: int, water: String) -> bool:
@@ -147,8 +145,7 @@ func _full(page: Node) -> void:
 		return
 	if not await _actions(page, ["MainBag", "Items19"]): return
 	if not _find_button(page, "ActionEquip"): return
-	print("P503 FULL PASS")
-	quit(0)
+	await _close_dungeon_sample("P503 FULL PASS")
 
 
 func _convert(page: Node) -> void:
@@ -169,5 +166,4 @@ func _convert(page: Node) -> void:
 	if _find_button(page, "Items3").get_node("Badge").text != "4":
 		_fail("Dart quantity changed")
 		return
-	print("P503 CONVERT PASS")
-	quit(0)
+	await _close_dungeon_sample("P503 CONVERT PASS")
