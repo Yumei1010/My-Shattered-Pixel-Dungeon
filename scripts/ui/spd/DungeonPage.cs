@@ -790,10 +790,9 @@ public partial class DungeonPage : Control
         switch (slot.Kind)
         {
             case QuickSlotBindingKind.Empty:
-                PickQuickSlotItem(slotIndex);
-                return;
             case QuickSlotBindingKind.Placeholder:
-                AppendLocalHint($"{slot.DisplayNameZh} 已耗尽（拾取同类物品将自动回填，右键可改绑）。");
+                // 占位槽可重新选物，取消时保留原绑定以便拾取回填。
+                PickQuickSlotItem(slotIndex);
                 return;
             case QuickSlotBindingKind.Waterskin:
                 DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Waterskin));
@@ -1025,9 +1024,9 @@ public partial class DungeonPage : Control
             {
                 icon.Modulate = new Color(0.42f, 0.42f, 0.46f, 0.58f);
                 badge.AddThemeColorOverride("font_color", SpdUiAtlas.DimGrey);
-                btn.TooltipText = MenuWidgets.Local($"快捷槽 {i + 1}：{name}（已耗尽，拾取同类自动回填 · 右键改绑）",
-                    $"快捷欄 {i + 1}：{name}（已耗盡，拾取同類自動補充 · 右鍵更換）",
-                    $"Quickslot {i + 1}: {name} · Empty, refills on pickup · Right-click to reassign");
+                btn.TooltipText = MenuWidgets.Local($"快捷槽 {i + 1}：{name}（已耗尽，拾取同类自动回填 · 点击改绑）",
+                    $"快捷欄 {i + 1}：{name}（已耗盡，拾取同類自動補充 · 點擊更換）",
+                    $"Quickslot {i + 1}: {name} · Empty, refills on pickup · Click to reassign");
             }
             else
             {

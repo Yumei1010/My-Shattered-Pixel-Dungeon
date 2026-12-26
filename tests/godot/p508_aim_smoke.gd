@@ -109,8 +109,15 @@ func _refill() -> void:
 		_fail("Missing spent stack placeholder")
 		return
 	await _sewer_key(KEY_1)
-	if page.get("IsAimingMode") or page.get("LiveTurnCount") != 1:
-		_fail("Placeholder fired an item")
+	await _wait_frames(4)
+	var picker := page.find_child("SelectionPrompt", true, false)
+	if page.get("IsAimingMode") or page.get("LiveTurnCount") != 1 or not picker.is_visible_in_tree():
+		_fail("Spent slot must offer reassignment without firing")
+		return
+	await _tap(target)
+	if not await _check_state(page, 1, 1037): return
+	if picker.visible or not icon.visible or icon.modulate.a >= 1:
+		_fail("Outside click must only close selection and keep the placeholder")
 		return
 	await _tap(target)
 	if not await _check_state(page, 6, 1041): return
