@@ -14,10 +14,15 @@ P5 = PROJECT / "artifacts/p5"
 EXPECTED = {"keys": ["StepOrAttack"], "hold": ["StepOrAttack"], "drag": [], "combo": ["RestStep"]}
 
 
-def audit(raw, mode, case):
+def audit(raw, mode, case, *, code=0):
     marker = f"P507 FOCUS PASS {mode} {case}"
-    audit_requests(raw, marker, EXPECTED[case])
-    cycles = [line for line in raw.splitlines() if line.startswith("P507 focus cycle ")]
+    passed_at = audit_requests(raw, marker, EXPECTED[case], code=code)
+    cycles = []
+    for i, line in enumerate(raw.splitlines()):
+        if line.startswith("P507 focus cycle "):
+            if i >= passed_at:
+                raise ValueError(f"{case}: window transition after success: {line}")
+            cycles.append(line)
     count = 0 if mode == "simulated" else (5 if case == "keys" else 1)
     if cycles != [f"P507 focus cycle {i + 1} {mode}" for i in range(count)]:
         raise ValueError(f"{case}: unexpected window transitions: {cycles}")

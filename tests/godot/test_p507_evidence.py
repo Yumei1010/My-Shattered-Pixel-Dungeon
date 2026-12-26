@@ -20,6 +20,34 @@ def request(number, intent="StepOrAttack", run="r1", rejected=False):
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_runtime_failures_before_and_after_success(self):
+        movement = "P507 PASS focus"
+        combo = "\n".join(["P507 focus cycle 1 native", *request(1, "RestStep"),
+                           "P507 FOCUS PASS native combo"])
+        for raw, audit in [(movement, lambda log: evidence.audit_requests(log, movement, [])),
+                           (combo, lambda log: focus.audit(log, "native", "combo"))]:
+            audit(raw + "\nWARNING: unrelated")
+            for failure in ("System.InvalidOperationException: Handle is not initialized.",
+                            "Handle is not initialized.", "FATAL: interrupted",
+                            "WARNING: ObjectDB instances leaked at exit",
+                            "Leaked unsafe reference", "1 RID allocations of type Texture were leaked",
+                            "resources still in use at exit", 'Condition "!rc_owner" is true'):
+                for log in (f"{failure}\n{raw}", f"{raw}\n{failure}"):
+                    with self.subTest(log=log), self.assertRaises(ValueError):
+                        audit(log)
+
+    def test_focus_requires_the_cycle_before_success(self):
+        marker = "P507 FOCUS PASS native drag"
+        cycle = "P507 focus cycle 1 native"
+        focus.audit(f"{cycle}\n{marker}", "native", "drag")
+        with self.assertRaises(ValueError):
+            focus.audit(f"{marker}\n{cycle}", "native", "drag")
+
+    def test_first_failure_identifies_the_case_and_line(self):
+        with self.assertRaisesRegex(ValueError, "P507 PASS focus.*2: Handle is not initialized"):
+            evidence.audit_requests("Start\nHandle is not initialized.\nP507 PASS focus\nERROR: later",
+                                    "P507 PASS focus", [])
+
     def test_focus_rejects_mismatched_or_incomplete_evidence(self):
         cycle = "P507 focus cycle 1 native"
         marker = "P507 FOCUS PASS native hold"

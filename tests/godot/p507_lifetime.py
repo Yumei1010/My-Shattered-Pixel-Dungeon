@@ -9,10 +9,10 @@ For shutdown diagnostics add --verbose and inspect the combined log between
 import argparse
 import os
 from pathlib import Path
-import re
 import subprocess
 import tempfile
 
+from p507_evidence import audit_output
 from p507_focus import P5, PROJECT, audit, prepare
 
 R9 = P5 / "P5-07-R9"
@@ -22,25 +22,13 @@ MARKERS = {
     "android_touch": "PASS android touch:",
     "dungeon_view_session": "DUNGEON VIEW SESSION SMOKE PASS:",
 }
-FAILURE = re.compile(
-    r"\b(?:ERROR|FATAL|CRITICAL)\b|Unhandled exception|\w+Exception:|Handle is not initialized"
-    r"|!rc_owner|\bleak(?:ed|s|ing)?\b|still in use at exit|crash_handler|signal \d+",
-    re.IGNORECASE,
-)
 
 
 def check(raw, case, code):
-    lines = raw.splitlines()
-    first = next((f"{i}: {line}" for i, line in enumerate(lines, 1) if FAILURE.search(line)), None)
-    if code != 0 or first:
-        raise ValueError(f"exit={code}, first error={first}")
-    markers = [line for line in lines if re.search(r"\bPASS\b", line)]
-    expected = MARKERS[case]
-    pattern = re.escape(expected) + (r" .+" if expected.endswith(":") else "")
-    if len(markers) != 1 or not re.fullmatch(pattern, markers[0]):
-        raise ValueError(f"exit={code}, expected one {expected}, got {markers}")
     if case == "combo":
-        audit(raw, "native", case)
+        audit(raw, "native", case, code=code)
+    else:
+        audit_output(raw, MARKERS[case], code=code)
 
 
 def run(engine, case, folder, *, verbose=False):
