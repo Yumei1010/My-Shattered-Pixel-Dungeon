@@ -32,6 +32,7 @@ func _run() -> void:
 	var folder := ProjectSettings.globalize_path("res://artifacts/p5/nav-test")
 	DirAccess.make_dir_recursive_absolute(folder)
 	OS.set_environment("SPD_SAVE_DIR", folder)
+	preload("res://tests/godot/profile_fixture.gd").unlocked(folder)
 	var cold := "--cold" in OS.get_cmdline_user_args()
 	var broken := folder.path_join("slot_1.json")
 	var config := folder.path_join("desktop.json")

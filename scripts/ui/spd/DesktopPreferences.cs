@@ -7,6 +7,19 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 // 桌面偏好独立于六个游戏槽。仅在进入标题时首次读取，不持久化窗口、焦点或选中页。
 internal sealed record DesktopPreferences
 {
+    internal const int CurrentVersion = 2;
+    internal static int LastVersion { get; private set; }
+    internal static bool TutorialPending { get; private set; }
+    public int Version { get; init; } = CurrentVersion;
+    public bool Intro { get; init; } = TutorialPending;
+
+    internal static void Acknowledge(bool intro)
+    {
+        LastVersion = CurrentVersion;
+        TutorialPending = intro;
+        Save();
+    }
+
     internal static bool SortByLevel { get; set; } = true;
     public bool ByLevel { get; init; } = SortByLevel;
     public string Language { get; init; } = MenuWidgets.Language;
@@ -37,12 +50,21 @@ internal sealed record DesktopPreferences
         }
         var folder = OS.GetEnvironment(SaveFormatConstants.SaveDirectoryEnvVar);
         _file = Path.Combine(string.IsNullOrWhiteSpace(folder) ? OS.GetUserDataDir() : folder, "desktop.json");
-        if (!File.Exists(_file)) return;
+        if (!File.Exists(_file))
+        {
+            MenuWidgets.PreferredZoom = Math.Clamp(Math.Min(DisplayServer.WindowGetSize().X / 360,
+                DisplayServer.WindowGetSize().Y / 200), 2, 5);
+            return;
+        }
+        // 旧版已写入设置且没有 Version，按回访处理。
+        LastVersion = CurrentVersion;
         try
         {
             var settings = JsonSerializer.Deserialize<DesktopPreferences>(File.ReadAllText(_file))
                 ?? throw new JsonException("Expected desktop settings.");
             if (settings.Language is "zhs" or "zht" or "eng") MenuWidgets.Language = settings.Language;
+            LastVersion = settings.Version;
+            TutorialPending = settings.Intro;
             SortByLevel = settings.ByLevel;
             MenuWidgets.SystemFont = settings.SystemFont;
             MenuWidgets.PreferredZoom = Math.Clamp(settings.Zoom, 2, 32);

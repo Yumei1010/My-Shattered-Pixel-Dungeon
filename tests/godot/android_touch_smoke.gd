@@ -16,6 +16,7 @@ func _run() -> void:
 	prefs.store_string(JSON.stringify({"Zoom": 5}))
 	prefs.close()
 	OS.set_environment("SPD_SAVE_DIR", folder)
+	preload("res://tests/godot/profile_fixture.gd").unlocked(folder)
 	Input.emulate_mouse_from_touch = true
 	Input.emulate_touch_from_mouse = false
 	root.content_scale_size = Vector2i.ZERO

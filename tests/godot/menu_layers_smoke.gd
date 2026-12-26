@@ -42,6 +42,7 @@ func _capture(id: String) -> void:
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://artifacts/menu-saves"))
 	OS.set_environment("SPD_SAVE_DIR",ProjectSettings.globalize_path("res://artifacts/menu-saves"))
+	preload("res://tests/godot/profile_fixture.gd").unlocked(ProjectSettings.globalize_path("res://artifacts/menu-saves"), true)
 	change_scene_to_file("res://scenes/ui/spd/title_page.tscn")
 	await _frames(15)
 	await _click("SettingsButton")

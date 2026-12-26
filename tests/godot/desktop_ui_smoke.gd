@@ -17,6 +17,7 @@ func _run() -> void:
 	var smoke_save_dir := ProjectSettings.globalize_path("res://artifacts/smoke-saves")
 	_clear_directory(smoke_save_dir)
 	OS.set_environment("SPD_SAVE_DIR", smoke_save_dir)
+	preload("res://tests/godot/profile_fixture.gd").unlocked(smoke_save_dir)
 
 	var err := change_scene_to_file(TITLE_SCENE_PATH)
 	if err != OK:
@@ -97,7 +98,7 @@ func _run() -> void:
 			if not title_with_save.get("HasCachedSave"):
 				break
 		await _wait_frames(3)
-		if title_with_save.get("HasCachedSave") or not await _verify_empty_list(title_with_save) or not DirAccess.get_files_at(smoke_save_dir).is_empty():
+		if title_with_save.get("HasCachedSave") or not await _verify_empty_list(title_with_save) or not preload("res://tests/godot/profile_fixture.gd").no_slots(smoke_save_dir):
 			_fail("Confirmed deletion did not clear the isolated slot.")
 			return
 		print("SAVE DELETION SMOKE PASS")
@@ -168,7 +169,7 @@ func _run() -> void:
 			return
 		if "--death-title" in OS.get_cmdline_user_args():
 			await _wait_frames(10)
-			if destination.get("HasCachedSave") or not DirAccess.get_files_at(smoke_save_dir).is_empty():
+			if destination.get("HasCachedSave") or not preload("res://tests/godot/profile_fixture.gd").no_slots(smoke_save_dir):
 				_fail("Defeat left a resumable run on the title page")
 				return
 			await _click_control(_find_button(destination, "PlayButton"))
@@ -232,7 +233,7 @@ func _run() -> void:
 	for i in 300:
 		if not returned_title.get("HasCachedSave"): break
 		await process_frame
-	if not DirAccess.get_files_at(smoke_save_dir).is_empty():
+	if not preload("res://tests/godot/profile_fixture.gd").no_slots(smoke_save_dir):
 		_fail("Confirmed deletion left save files on disk.")
 		return
 	if returned_title.get("HasCachedSave") == true:
@@ -841,9 +842,9 @@ func _verify_sewer_defeat(page: Node, folder: String) -> Node:
 		return null
 	for frame in 300:
 		await process_frame
-		if DirAccess.get_files_at(folder).is_empty():
+		if preload("res://tests/godot/profile_fixture.gd").no_slots(folder):
 			break
-	if not DirAccess.get_files_at(folder).is_empty():
+	if not preload("res://tests/godot/profile_fixture.gd").no_slots(folder):
 		_fail("P4-04 defeat left an active save or backup")
 		return null
 	print("P4-04 defeat turn=", page.get("LiveTurnCount"))

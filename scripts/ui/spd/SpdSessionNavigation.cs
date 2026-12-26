@@ -1,4 +1,5 @@
 using Godot;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
@@ -20,6 +21,10 @@ public static class SpdSessionNavigation
 #endif
     public static string SlotId { get; set; } = persistence.SaveFormatConstants.DefaultSlotId;
     public static SpdHeroDefinition SelectedHero { get; set; } = SpdHeroCatalog.Default;
+    internal static PlayerProgress Progress { get; set; } = new();
+    internal static bool Tutorial => DesktopPreferences.TutorialPending && (Progress.ReadPages & 1) == 0 && Progress.Games == 0;
+    internal static bool Unlocked(string hero) => hero == "warrior" ||
+        Enum.TryParse<PlayerBadges>(hero, true, out var badge) && Progress.Has(badge);
     public static string CustomSeedInput { get; set; } = string.Empty;
     internal static IReadOnlySet<long> ActiveNaturalSeeds { get; set; } = new HashSet<long>();
     public static long? LastStartedSeed { get; set; }

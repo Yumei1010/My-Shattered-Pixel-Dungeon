@@ -16,6 +16,7 @@ func _run() -> void:
 	_smoke_save_dir = ProjectSettings.globalize_path("res://artifacts/smoke-saves-view-session")
 	_clear_directory(_smoke_save_dir)
 	OS.set_environment("SPD_SAVE_DIR", _smoke_save_dir)
+	preload("res://tests/godot/profile_fixture.gd").unlocked(_smoke_save_dir)
 
 	var probe_script := load(PROBE_SCRIPT_PATH)
 	if probe_script == null:

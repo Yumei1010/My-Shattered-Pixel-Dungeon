@@ -122,7 +122,7 @@ public partial class HeroSelectPage : Control
 
     private void Back()
     {
-        if (!_pendingStartRequestId.HasValue) GetTree().ChangeSceneToFile(SpdSessionNavigation.TitlePagePath);
+        if (!SpdSessionNavigation.Tutorial && !_pendingStartRequestId.HasValue) GetTree().ChangeSceneToFile(SpdSessionNavigation.TitlePagePath);
     }
 
     private void BuildVisualTree()
@@ -133,12 +133,14 @@ public partial class HeroSelectPage : Control
         AddChild(_uiLayer);
         _heading = Text(_uiLayer, T("scenes.heroselectscene.title"), 0, 0, 120, 15, 11, SpdUiAtlas.TitleGold);
         _exit = Btn(_uiLayer, "ExitButton", "", 0, 0, 20, 20, Back, "");
+        _exit.Visible = !SpdSessionNavigation.Tutorial;
         Art(_exit, "exit", 2, 2, 16);
         foreach (var hero in SpdHeroCatalog.All)
         {
             var b = Btn(_uiLayer, "HeroBtn_" + hero.Id, "", 0, 0, 35, 30, () => OnHeroButtonPressed(hero));
             b.TooltipText = T("actors.hero.heroclass." + hero.Id);
             var portrait = Put(b, new TextureRect { Texture = SpdHeroCatalog.GetSelectPortrait(hero), MouseFilter = MouseFilterEnum.Ignore }, 12, 8, 12, 15);
+            portrait.Modulate = PortraitColor(hero);
             _heroButtons.Add((hero, b, portrait));
         }
         _selection = Put(_uiLayer, new Control { Visible = false, MouseFilter = MouseFilterEnum.Ignore }, 0, 0, 120, 160);
@@ -157,6 +159,7 @@ public partial class HeroSelectPage : Control
         arrow.PivotOffset = new(6, 6);
         arrow.RotationDegrees = -90;
         _optionsButton = Btn(_selection, "OptionsButton", "", 84, 0, 20, 21, () => _options.Visible = !_options.Visible, "");
+        _optionsButton.Visible = !SpdSessionNavigation.Tutorial;
         Art(_optionsButton, "prefs", 4, 4, 12);
         _seedHintLabel = Text(_selection, "", 0, 0, 120, 10, 6);
         _seedHintLabel.Name = "SeedHintLabel";
@@ -175,7 +178,8 @@ public partial class HeroSelectPage : Control
         Option(3, "RandomOption", "shuffle", T("scenes.heroselectscene.randomize"), () =>
         {
             _options.Hide();
-            SelectHero(SpdHeroCatalog.All[Random.Shared.Next(_heroButtons.Count)], true);
+            var available = SpdHeroCatalog.All.Where(h => SpdSessionNavigation.Unlocked(h.Id)).ToArray();
+            SelectHero(available[Random.Shared.Next(available.Length)], true);
         });
         Option(4, "RenameOption", "items/scroll_isaz", Local("重命名英雄", "重新命名英雄", "Rename Hero"), null);
         Resized += LayoutHero;
@@ -211,8 +215,18 @@ public partial class HeroSelectPage : Control
         ((GradientTexture2D)_shade.Texture).FillFrom = new(Math.Min(.98f, edge / width), 0);
     }
 
+    private Color PortraitColor(SpdHeroDefinition hero) => !SpdSessionNavigation.Unlocked(hero.Id)
+        ? Colors.White.Darkened(.76f) : _hasSelection && _selectedHero != hero ? Colors.White.Darkened(.52f) : Colors.White;
+
     private void OnHeroButtonPressed(SpdHeroDefinition hero)
     {
+        if (!SpdSessionNavigation.Unlocked(hero.Id))
+        {
+            _options.Hide();
+            var key = "actors.hero.heroclass." + hero.Id;
+            MenuLayer.Open(this).Message(T(key + "_desc_short") + "\n\n" + T(key + "_unlock"));
+            return;
+        }
         if (_hasSelection && hero.Id == _selectedHero.Id) OnInfoPressed();
         else SelectHero(hero, true);
     }
@@ -233,7 +247,7 @@ public partial class HeroSelectPage : Control
         _heroNameLabel.HorizontalAlignment = HorizontalAlignment.Center;
         _infoButton.Position = new(_heroNameLabel.GetRect().End.X, 0);
         _heroDescLabel.Text = "[center]" + SpdUiAtlas.FormatSpdMarkupToBbcode(T(key + "_desc_short")) + "[/center]";
-        foreach (var (item, _, portrait) in _heroButtons) portrait.Modulate = item == hero ? Colors.White : Colors.White.Darkened(.52f);
+        foreach (var (item, _, portrait) in _heroButtons) portrait.Modulate = PortraitColor(item);
     }
 
     private void OnInfoPressed()
@@ -244,6 +258,12 @@ public partial class HeroSelectPage : Control
 
     private void OnOptionsPressed()
     {
+        if (!SpdSessionNavigation.Progress.Has(cqrs.persistence.PlayerBadges.Victory))
+        {
+            MenuLayer.Open(this).Detail(T("scenes.heroselectscene.custom_seed"), "seed",
+                T("scenes.heroselectscene.custom_seed_nowin"));
+            return;
+        }
         SpdUiAudio.PlayClick(this);
         var modal = SpdChromeWindow.Create(T("scenes.heroselectscene.custom_seed_title"), SpdIconType.Seed, width: 520f, maxHeight: 330f);
         modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(

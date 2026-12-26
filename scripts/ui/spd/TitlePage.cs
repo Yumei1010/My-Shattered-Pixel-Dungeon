@@ -41,7 +41,7 @@ public partial class TitlePage : Control
     private readonly Dictionary<string, SaveSlotSummaryReadyEvent> _slots = [];
     private RequestId? _loadRequestId;
 
-    public bool HasCachedSave => _pendingSlots.Count == 0 && _slots.Values.Any(slot => slot.HasSave);
+    public bool HasCachedSave => _readyForMenu && _slots.Values.Any(slot => slot.HasSave);
     public int CachedSaveDepth => OrderedSlots().FirstOrDefault()?.Summary?.Depth ?? 0;
 
     public override async void _Ready()
@@ -64,7 +64,10 @@ public partial class TitlePage : Control
             GameEntryPoint.Architecture.Events.Subscribe<SaveSlotSummaryReadyEvent>(OnSaveSlotSummaryReady).DisposeWhenNodeExits(this);
             GameEntryPoint.Architecture.Events.Subscribe<RunLoadCompletedEvent>(OnRunLoadCompleted).DisposeWhenNodeExits(this);
 
+            GameEntryPoint.Architecture.Events.Subscribe<PlayerProgressReadyEvent>(OnProgressReady).DisposeWhenNodeExits(this);
             _initialized = true;
+            _profileRequest = RequestId.NewId();
+            this.SendCommandDetached(new QueryPlayerProgressCommand(_profileRequest.Value));
             foreach (var slot in SlotIds)
             {
                 var id = RequestId.NewId();
@@ -116,6 +119,7 @@ public partial class TitlePage : Control
         _playPending = false;
         _initialized = false;
         _pendingSlots.Clear();
+        _profileRequest = null;
         _uiFadeTween?.Kill();
         _uiFadeTween = null;
         UnbindMenu();
@@ -145,7 +149,7 @@ public partial class TitlePage : Control
     {
         SpdUiAudio.PlayClick(this);
 
-        if (!_initialized || _pendingSlots.Count != 0)
+        if (!_initialized || !_readyForMenu)
         {
             _playPending = true;
             return;
@@ -197,11 +201,7 @@ public partial class TitlePage : Control
             _pendingSlots.Remove(message.RequestId);
             if (message.ErrorCode != SaveErrorCode.NotFound)
                 _slots[slot] = message;
-            if (_playPending && _pendingSlots.Count == 0)
-            {
-                _playPending = false;
-                EnterDungeonMenu();
-            }
+            FinishLoading();
         }).CallDeferred();
     }
 

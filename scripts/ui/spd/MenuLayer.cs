@@ -184,6 +184,24 @@ public partial class MenuLayer : Control
         else { _layout = () => PositionPanel(Surface.Size); Reflow(); }
     }
 
+    public void Message(string message)
+    {
+        var panel = Box(Surface, "window", 0, 0, 132, 60);
+        Mount(panel);
+        var scroll = Put(panel, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, 6, 6, 120, 48);
+        var body = Rich(scroll, message);
+        body.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _layout = () =>
+        {
+            float height = Math.Min(Surface.Size.Y - 22, body.GetContentHeight() + 3);
+            panel.Size = new(132, height + 12);
+            panel.Position = ((Surface.Size - panel.Size) / 2).Round();
+            scroll.Size = new(120, height);
+        };
+        body.Resized += _layout;
+        _layout();
+    }
+
     public void Detail(string title, string icon, string description, bool story = false, Action<Control>? footer = null)
     {
         float width = story ? 188 : 132;

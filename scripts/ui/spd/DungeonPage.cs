@@ -271,6 +271,14 @@ public partial class DungeonPage : Control
         _eventUnregisters.Add(GameEntryPoint.Architecture.Events.Subscribe<RunRequestResultEvent>(msg => OnRunRequestResult(sessionToken, msg)));
         _eventUnregisters.Add(GameEntryPoint.Architecture.Events.Subscribe<DungeonSnapshotReadyEvent>(msg => OnDungeonSnapshotReady(sessionToken, msg)));
         _eventUnregisters.Add(GameEntryPoint.Architecture.Events.Subscribe<DungeonStateUpdatedEvent>(msg => OnDungeonStateUpdated(sessionToken, msg)));
+        _eventUnregisters.Add(GameEntryPoint.Architecture.Events.Subscribe<PlayerProgressReadyEvent>(msg =>
+            Callable.From(() =>
+            {
+                if (!IsSessionCallbackValid(sessionToken) || msg.RunId != _activeRunId ||
+                    msg.RequestId != _inFlightIntentRequestId) return;
+                SpdSessionNavigation.Progress = msg.Progress;
+                if (msg.Diagnostic != null) GD.PushWarning(msg.Diagnostic);
+            }).CallDeferred()));
         _eventUnregisters.Add(GameEntryPoint.Architecture.Events.Subscribe<RunSaveCompletedEvent>(msg => OnRunSaveCompleted(sessionToken, msg)));
     }
 
@@ -1211,7 +1219,8 @@ public partial class DungeonPage : Control
                     _enteredFromFreshRun = true;
                     this.SendCommandDetached(
                         new EnterDungeonCommand(RunRequestContext.Create(decision.Header.RunId, decision.FollowUpRequestId!.Value),
-                            _hero.Id, customSeed: SpdSessionNavigation.CustomSeedInput is { Length: > 0 } seed ? seed : null));
+                            _hero.Id, customSeed: SpdSessionNavigation.CustomSeedInput is { Length: > 0 } seed ? seed : null,
+                            tutorial: SpdSessionNavigation.Tutorial));
                     return;
 
                 case RunSnapshotReceptionKind.RequestDungeonSnapshot:

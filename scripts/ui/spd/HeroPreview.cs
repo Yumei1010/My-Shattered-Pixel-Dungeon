@@ -59,7 +59,14 @@ internal static class HeroPreview
         var p = Profiles[id];
         var gear = p.Gear.Split(' ');
         const string prefix = "windows.wndheroinfo.";
-        MenuLayer.Open(host).Tabs(132, 136, ["items/" + gear[0], "talent", "items/mask", "items/crown"], (body, index) =>
+        var tabs = new List<string> { "items/" + gear[0], "talent" };
+        var progress = SpdSessionNavigation.Progress;
+        if (progress.Has(cqrs.persistence.PlayerBadges.SecondBoss))
+        {
+            tabs.Add("items/mask");
+            if (progress.Has(cqrs.persistence.PlayerBadges.FourthBoss)) tabs.Add("items/crown");
+        }
+        MenuLayer.Open(host).Tabs(132, 136, [.. tabs], (body, index) =>
         {
             string[] keys = ["", "talents", "subclasses", "abilities"];
             string key = prefix + keys[index];
