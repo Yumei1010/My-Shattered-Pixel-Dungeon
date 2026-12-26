@@ -254,8 +254,13 @@ func _guide() -> bool:
 	await _capture("guide-filled")
 	if not await _energy(5, 0): return false
 	if not await _select_action("Brew_stewed_meat_three_meat") or not await _energy(3, 1): return false
-	if not _check(_btn("RepeatIngredients").disabled, "Repeat cannot reuse missing units"): return false
+	if not _check(not _btn("RepeatIngredients").disabled, "Repeat when one of three units remains"): return false
 	await _key(KEY_R)
+	if not await _wait("Brew_stewed_meat_one_meat") or not await _energy(3, 1): return false
+	if not _check(not _btn("ClearIngredients").disabled and _btn("RepeatIngredients").disabled,
+			"Repeat fills the remaining unit once"): return false
+	await _capture("guide-partial")
+	await _key(KEY_ESCAPE)
 	await _key(KEY_J)
 	await _key(KEY_ESCAPE)
 	var data := await _saved()

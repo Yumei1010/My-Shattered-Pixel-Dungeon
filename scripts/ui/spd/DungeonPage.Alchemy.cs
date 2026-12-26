@@ -33,9 +33,10 @@ public partial class DungeonPage
         public ItemSnapshot? Kit => Snapshot.Hero.ToolkitId == 0 ? null : OwnedItem(Snapshot.Hero, Snapshot.Hero.ToolkitId);
         public int Energy => Snapshot.Hero.AlchemyEnergy + (Kit?.CurCharges ?? 0);
         public ItemSnapshot? At(int i) => Slots[i] == 0 ? null : OwnedItem(Snapshot.Hero, Slots[i]);
-        public int Available(ItemSnapshot item)
+        public int Available(ItemSnapshot item) => Available(item, Slots);
+        public static int Available(ItemSnapshot item, int[] slots)
         {
-            int used = Slots.Count(id => id == item.ItemId);
+            int used = slots.Count(id => id == item.ItemId);
             return used > 0 && (item.Category == ItemCategory.MissileWeapon || item.DefinitionId == ItemDefinitionId.LiquidMetal)
                 ? 0 : item.Quantity - used;
         }
@@ -174,12 +175,15 @@ public partial class DungeonPage
     {
         if (bench.Last.Length == 0 || bench.Slots.Any(id => id != 0)) return null;
         var result = new int[3];
-        foreach (var (index, last) in bench.Last.Index())
+        int next = 0;
+        // 原版按种类开启重复。重复用到同一堆时，只把还剩下的份数放回台面。
+        foreach (var last in bench.Last)
         {
-            var match = bench.Snapshot.Hero.Backpack.FirstOrDefault(i => i.CanBrew && i.DefinitionId == last.DefinitionId
-                && i.Level == last.Level && i.Quantity > result.Count(n => n == i.ItemId));
-            if (match == null) return null;
-            result[index] = match.ItemId;
+            var similar = bench.Snapshot.Hero.Backpack.Where(i => i.CanBrew && i.DefinitionId == last.DefinitionId
+                && i.Level == last.Level);
+            if (!similar.Any()) return null;
+            if (similar.FirstOrDefault(i => Workbench.Available(i, result) > 0) is { } match)
+                result[next++] = match.ItemId;
         }
         return result;
     }
