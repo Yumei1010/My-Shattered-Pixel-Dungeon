@@ -363,3 +363,5 @@ R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、S
 ## P5-08 背包、选物与瞄准
 
 背包格左、中、右键分流、来源格二次确认和标记依据 [4.0.3](https://github.com/00-Evan/shattered-pixel-dungeon/tree/0fbf411d7e785c4cd99e2459d5361e2c534d65f6) 的 ui/InventoryPane.java、windows/WndUseItem.java 和 ui/QuickSlotButton.java。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。上游仓库桌面发行版 4.0.4 build 937 仅用于本地操作对照，复用本仓库已有资源。
+
+两格内替代瞄点、上次目标失效后的选择与无解时的原格回退依据同版 ui/QuickSlotButton.java、ui/InventoryPane.java、actors/hero/Hero.java 和 mechanics/Ballistica.java。自动瞄准与手动预览共用投影视野中的碰撞信息。

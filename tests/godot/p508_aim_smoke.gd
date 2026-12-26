@@ -10,10 +10,12 @@ func _run() -> void:
 	dest = OS.get_environment("SPD_SAVE_DIR")
 	page = await _open_test_slot(dest)
 	if not page or not await _check_state(page, 0, 1037): return
-	var quick := scenario in ["tab", "plain", "quick"]
-	var far := scenario in ["tab", "tab-bag"]
+	var quick := scenario in ["tab", "plain", "quick", "angle", "blocked", "death"]
+	var far := scenario in ["tab", "tab-bag", "angle", "angle-bag", "blocked"]
 	var bag := _find_button(page, "Items2")
 	var target := 1075 if far else 1041
+	if scenario == "blocked": target = 1042
+	var request := 1110 if scenario in ["angle", "angle-bag"] else target
 	if far: await _sewer_key(KEY_TAB)
 	if quick:
 		await _sewer_key(KEY_1)
@@ -30,8 +32,13 @@ func _run() -> void:
 			if abs(page.get_node("DungeonCanvas").call("CellCenter", target).x - 480) <= 3: break
 			await process_frame
 	if not _observe("aim", target, quick, 0): return
+	var aim := page.get_node("DungeonCanvas")
+	print("P508 target ", target, " requested ", aim.get("AimRequestCell"))
+	if aim.get("AimRequestCell") != request:
+		_fail("Wrong auto-aim request, expected " + str(request))
+		return
 	match scenario:
-		"tab", "plain", "quick": await _sewer_key(KEY_1)
+		"tab", "plain", "quick", "angle", "blocked", "death": await _sewer_key(KEY_1)
 		"alt": await _click_control(_find_button(page, "Items1"))
 		"empty": await _click_control(_find_button(page, "Items3"))
 		"middle": await _click_control(bag, MOUSE_BUTTON_MIDDLE)
@@ -42,6 +49,20 @@ func _run() -> void:
 	var turns := 0 if retained or scenario in ["escape", "alt"] else 1
 	if not await _check_state(page, turns, 1037): return
 	if not _observe("end", target if retained else -1, quick, turns, scenario == "alt"): return
+	var impact := 1041 if scenario == "blocked" else target
+	print("P508 impact ", page.get("LastProjectileCell"))
+	if turns and page.get("LastProjectileCell") != impact:
+		_fail("Unexpected impact, expected " + str(impact))
+		return
+	if scenario == "death":
+		await _sewer_key(KEY_1)
+		if page.get("LiveVisibleMobCount") != 1 or aim.get("AimTargetCell") != 1075:
+			_fail("Dead enemy remained selected")
+			return
+		await _sewer_key(KEY_ESCAPE)
+		if page.get("IsAimingMode") or aim.get("AimRequestCell") != -1:
+			_fail("Aim survived cancellation")
+			return
 	await _close_dungeon_sample("P508 PASS " + scenario)
 
 

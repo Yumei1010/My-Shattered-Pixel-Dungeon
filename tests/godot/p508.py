@@ -15,16 +15,23 @@ P5 = PROJECT / "artifacts/p5"
 THROW = ["ThrowItem"]
 AIM = {
     "plain": THROW, "tab": THROW, "tab-bag": THROW, "quick": THROW, "same": THROW,
+    "angle": THROW, "angle-bag": THROW, "blocked": THROW, "death": THROW,
     "middle": THROW, "right": [], "alt": [], "escape": [], "empty": [], "primary": THROW,
 }
 
 
 def fixture(case):
-    name = "multiple" if case in ("plain", "tab", "tab-bag") else "test"
+    name = "multiple" if case in ("plain", "tab", "tab-bag", "angle", "angle-bag", "blocked", "death") else "test"
     source = P5 / "P5-03" / name / "slot_1.json"
     if not source.is_file():
         raise FileNotFoundError(f"Run p502_room.py and p503_items.py first: {source}")
-    return json.loads(source.read_text(encoding="utf-8-sig"))
+    data = json.loads(source.read_text(encoding="utf-8-sig"))
+    mobs = data["dungeon"]["floors"][0]["mobs"]
+    if case in ("angle", "angle-bag"):
+        next(m for m in mobs if m["actorId"] == 1)["cell"] = 1039
+    if case == "blocked":
+        next(m for m in mobs if m["actorId"] == 3)["cell"] = 1042
+    return data
 
 
 def run(engine, output, case, script, expected):

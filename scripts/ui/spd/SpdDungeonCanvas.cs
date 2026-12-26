@@ -111,9 +111,12 @@ public sealed partial class SpdDungeonCanvas : Control
     public bool IsAiming => _isAiming;
     public int AimTargetCell { get; private set; } = -1;
 
-    internal void MarkAimTarget(int cell)
+    public int AimRequestCell { get; private set; } = -1;
+
+    internal void MarkAimTarget(int cell, int requestCell)
     {
         AimTargetCell = cell;
+        AimRequestCell = requestCell;
         QueueRedraw();
     }
 
@@ -122,7 +125,7 @@ public sealed partial class SpdDungeonCanvas : Control
     {
         CancelGesture();
         _isAiming = aiming;
-        AimTargetCell = -1;
+        AimTargetCell = AimRequestCell = -1;
         _aimCollisionFlags = aiming ? collisionFlags : BallisticaFlags.Projectile;
         _aimIsWand = aiming && isWand;
         _aimUnexplored = aiming && allowUnexplored;
@@ -521,20 +524,10 @@ public sealed partial class SpdDungeonCanvas : Control
         if (_isAiming && _hoveredCell is { } aimCell && snap.Size.ContainsCell(aimCell) && aimCell != snap.Hero.Cell
             && (_aimUnexplored || snap.Visible[aimCell] || snap.Visited[aimCell]))
         {
-            var occupied = new bool[snap.Size.Length];
-            foreach (var m in snap.VisibleMobs)
-                if (snap.Size.ContainsCell(m.Cell))
-                    occupied[m.Cell] = true;
-
-            var barriers = snap.VisibleEternalFire.AsSpan();
-            var aimFlags = _projectingRange == 0 ? _aimCollisionFlags : WeaponModifierRules.ProjectileFlags(
-                _projectingRange, snap.Size.ChebyshevDistance(snap.Hero.Cell, aimCell), occupied[aimCell],
-                barriers.Contains(aimCell) ? TerrainFlags.None : TerrainRules.GetCellFlags(snap.Size, terrainSpan[aimCell], aimCell));
-            if (_aimIsWand && aimFlags == BallisticaFlags.StopTarget && !snap.Visible[aimCell])
-                aimFlags = BallisticaFlags.Projectile;
-            var trace = Ballistica.Cast(snap.Size, terrainSpan, occupied, snap.Hero.Cell, aimCell, aimFlags, barriers);
+            var aim = new ProjectileAim(snap, _aimCollisionFlags, _projectingRange, _aimIsWand);
+            var trace = aim.Trace(aimCell);
             var sub = _wandAim.Path(trace);
-            var hitMob = occupied[sub[^1]];
+            var hitMob = aim.HasActor(sub[^1]);
             var lineCol = _aimIsWand
                 ? (hitMob ? new Color(1.0f, 0.48f, 0.92f, 0.90f) : new Color(0.56f, 0.78f, 1.0f, 0.85f))
                 : (hitMob ? new Color(1.0f, 0.35f, 0.25f, 0.85f) : new Color(0.42f, 0.90f, 1.0f, 0.80f));

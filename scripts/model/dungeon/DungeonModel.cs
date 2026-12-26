@@ -670,7 +670,8 @@ public sealed class DungeonModel
             defaultThrow,
             aimFlags,
             stats, item.Seal, item.VisibleGlyph, item.ContainerId, item.Augment, item.VisibleModifier, item.ClassArmor,
-            def.Category == ItemCategory.SpiritBow ? WeaponModifierRules.ProjectingRange(item, belongings) : 0, bonuses,
+            def.Category is ItemCategory.SpiritBow or ItemCategory.MissileWeapon
+                ? WeaponModifierRules.ProjectingRange(WeaponEffects.Source(hero, item), belongings) : 0, bonuses,
             RunestoneRules.CanDetectMagic(def, item.Identified, item.CursedKnown), aim, item.Artifact,
             item.GhostWeapon?.FormatDisplayNameZh(idTable), item.GhostArmor?.FormatDisplayNameZh(idTable),
             item.DefinitionId == ItemDefinitionId.DriedRose && CurrentFloor.Mobs.Values.Any(m => m.Kind == MobKind.GhostHero && m.IsAlive),

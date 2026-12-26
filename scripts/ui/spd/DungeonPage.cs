@@ -111,6 +111,14 @@ public partial class DungeonPage : Control
     public long LiveHeaderRevision => _viewSession.LastHeaderRevision ?? -1;
     public long LiveContentRevision => _viewSession.LastProjectedContentRevision ?? -1;
     public int SnapshotApplyCount => _snapshotApplyCount;
+    public int LastProjectileCell
+    {
+        get
+        {
+            int i = _consumedFeedbackHistory.FindLastIndex(f => f.Kind == DungeonFeedbackKind.ProjectileThrown);
+            return i < 0 ? -1 : _consumedFeedbackHistory[i].TargetCell;
+        }
+    }
     public int FeedbackBatchCount => _feedbackBatchCount;
     public int FeedbackItemConsumedCount => _feedbackItemConsumedCount;
     public int ConsumedFeedbackKeyCount => _viewSession.ConsumedFeedbackKeyCount;
@@ -612,7 +620,7 @@ public partial class DungeonPage : Control
         _aimBannerLabel.Text = $"{item.DisplayNameZh} · 点击目标格{verb}（右键 / Esc 取消）";
         _aimBannerPanel.Visible = true;
         _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: wand,
-            projectingRange: action == HeroIntentKind.Shoot ? item.ProjectingRange : 0,
+            projectingRange: AimRange(item),
             wandAim: wand ? item.Aim : default);
         if (action is HeroIntentKind.ThrowItem or HeroIntentKind.Shoot or HeroIntentKind.ZapWand or HeroIntentKind.LightThrow)
             ShowAimTarget(item);
@@ -639,29 +647,33 @@ public partial class DungeonPage : Control
         }
         if (_latestSnapshot is not { } snap) return;
         // 快照变化可以刷新血条，但不能让已打开的瞄准器改投新目标。
-        _aimEnemy = FindProjectileTarget(snap, item);
-        if (_aimEnemy != null) _dungeonCanvas.MarkAimTarget(_aimEnemy.Cell);
+        _aimEnemy = snap.VisibleMobs.FirstOrDefault(m => m.ActorId == _dungeonCanvas.HealthTarget &&
+            IsContextEnemy(m) && snap.Visible[m.Cell]);
+        if (_aimEnemy == null) return;
+        var aim = new ProjectileAim(snap, _aimingCollisionFlags, AimRange(item), _aimingAction == HeroIntentKind.ZapWand);
+        int target = _aimEnemy.Cell;
+        _dungeonCanvas.MarkAimTarget(target, aim.Find(target) ?? target);
     }
 
-    private MobSnapshot? FindProjectileTarget(DungeonViewSnapshot snap, ItemSnapshot? item = null)
+    private int AimRange(ItemSnapshot item) =>
+        _aimingAction == HeroIntentKind.Shoot ||
+        _aimingAction == HeroIntentKind.ThrowItem && item.Category == ItemCategory.MissileWeapon
+            ? item.ProjectingRange : 0;
+
+    private static MobSnapshot? FindProjectileTarget(DungeonViewSnapshot snap)
     {
-        var occupied = new bool[snap.Size.Length];
-        foreach (var mob in snap.VisibleMobs) occupied[mob.Cell] = true;
-        foreach (var mob in snap.VisibleMobs.Where(m => IsContextEnemy(m) && snap.Visible[m.Cell])
-                     .OrderByDescending(m => m.ActorId == _lastAimTarget)
-                     .ThenByDescending(m => m.ActorId == _attackTarget?.ActorId)
-                     .ThenBy(m => snap.Size.ChebyshevDistance(snap.Hero.Cell, m.Cell)))
-        {
-            var flags = item == null ? BallisticaFlags.Projectile :
-                _aimingAction == HeroIntentKind.Shoot && item.ProjectingRange > 0
-                ? WeaponModifierRules.ProjectileFlags(item.ProjectingRange, snap.Size.ChebyshevDistance(snap.Hero.Cell, mob.Cell),
-                    true, TerrainRules.GetCellFlags(snap.Size, snap.Terrain[mob.Cell], mob.Cell))
-                : _aimingCollisionFlags;
-            var trace = Ballistica.Cast(snap.Size, snap.Terrain.AsSpan(), occupied, snap.Hero.Cell, mob.Cell, flags,
-                snap.VisibleEternalFire.AsSpan());
-            if (trace.CollisionPos == mob.Cell) return mob;
-        }
-        return null;
+        var aim = new ProjectileAim(snap);
+        return snap.VisibleMobs.Where(m => IsContextEnemy(m) && snap.Visible[m.Cell])
+            .OrderBy(m => snap.Size.ChebyshevDistance(snap.Hero.Cell, m.Cell))
+            .FirstOrDefault(m => aim.Find(m.Cell).HasValue);
+    }
+
+    private void ConfirmAim()
+    {
+        if (_aimEnemy != null && _latestSnapshot is { } snap && snap.Visible[_aimEnemy.Cell] &&
+            snap.VisibleMobs.Any(m => ReferenceEquals(m, _aimEnemy) && IsContextEnemy(m)))
+            OnCanvasCellClicked(_dungeonCanvas.AimRequestCell);
+        else CancelAimingMode();
     }
 
     private void MarkAimSource(Button? source, int? slot = null)
@@ -741,9 +753,9 @@ public partial class DungeonPage : Control
 
         var slot = hero.QuickSlots[slotIndex];
         // 只有原快捷槽能确认黄框。其余选格中的首次操作只取消，不能同时消耗新物品。
-        if (_aimSlot == slotIndex && _aimingItemId == slot.ItemId && _aimEnemy is { } target)
+        if (_aimSlot == slotIndex && _aimingItemId == slot.ItemId && _aimEnemy != null)
         {
-            OnCanvasCellClicked(target.Cell);
+            ConfirmAim();
             return;
         }
         if (CancelSelection()) return;

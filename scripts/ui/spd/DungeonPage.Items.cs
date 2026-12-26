@@ -320,7 +320,7 @@ public partial class DungeonPage
             if (button == MouseButton.Right) return;
             if (_aimingItemId == id && _sourceMarker.GetParent() == slot)
             {
-                OnCanvasCellClicked(_aimEnemy.Cell);
+                ConfirmAim();
                 return;
             }
             if (button == MouseButton.Middle) return;
