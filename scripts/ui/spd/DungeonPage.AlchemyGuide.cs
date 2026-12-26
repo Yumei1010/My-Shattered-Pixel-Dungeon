@@ -42,24 +42,23 @@ public partial class DungeonPage
         var content = Put(panel, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled },
             5, 42, 124, h - 47);
         var rows = Rows(content);
-        var tabs = new List<Button>();
+        var tabs = new List<TextureRect>();
         void ShowPage(int page)
         {
             _guidePage = page;
             foreach (var child in rows.GetChildren()) { rows.RemoveChild(child); child.QueueFree(); }
             for (int n = 0; n < tabs.Count; n++)
-                tabs[n].Modulate = Unlocked(n) && page != n ? Colors.White : new Color(.72f, .72f, .72f);
+                tabs[n].Material = Unlocked(n) && page == n ? bench.ArrowTint : null;
             if (!Unlocked(page)) return;
             string key = JournalPages.Unlocked(JournalPages.Unlock(AlchemyPage, page)).Single().Key;
-            var header = Put(rows, new Control { CustomMinimumSize = new(0, 18) }, 0, 0, 119, 18);
+            var header = Row(rows, 16);
             Art(header, "items/alch_page", 0, 1, 16);
-            Text(header, T(key + ".title"), 18, 0, 100, 18, 8, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+            Text(header, T(key + ".title"), 18, 0, 104, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
             var body = Rich(rows, T(key + ".body"));
             body.Name = "GuideText";
             body.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            int index = 0;
-            foreach (var recipe in GuideRecipes(bench.Snapshot, page))
-                GuideRow(rows, bench, recipe, index++, window);
+            body.AddThemeConstantOverride("line_separation", -3);
+            GuideRows(rows, bench, GuideRecipes(bench.Snapshot, page).ToArray(), window);
             content.ScrollVertical = 0;
         }
         for (int i = 0; i < GuideIcons.Length; i++)
@@ -69,22 +68,24 @@ public partial class DungeonPage
             float width = 126f / (i < 5 ? 5 : 4);
             var tab = Btn(panel, "AlchemyPage" + i, "", 4 + column * width, i < 5 ? 4 : 22, width, 18,
                 Unlocked(page) ? () => ShowPage(page) : null, "red_button");
-            Art(tab, "items/" + (Unlocked(page) ? GuideIcons[i] + "_holder" : "something"), width / 2 - 8, 1, 16);
-            tabs.Add(tab);
+            tabs.Add(Art(tab, "items/" + (Unlocked(page) ? GuideIcons[i] + "_holder" : "something"), width / 2 - 8, 1, 16));
         }
         ShowPage(_guidePage);
         return panel;
     }
 
-    private sealed record GuideRecipe(string[] Inputs, string Product, int Quantity = 1, int Units = 1);
+    private sealed record GuideRecipe(string[] Inputs, string Product, int Energy, int Quantity = 1, int Units = 1)
+    {
+        public int Width => Inputs.Distinct().Count() == 3 ? 78 : 62;
+    }
 
-    // 类别占位图不绑定某个未鉴定的实例。只有能确定具体材料的配方才可一键加料。
+    // 类别配方接受任意同类材料，指定卷轴或药剂的配方仍需先鉴定。
     private static IEnumerable<GuideRecipe> GuideRecipes(DungeonViewSnapshot snap, int page)
     {
         switch (page)
         {
             case 0:
-                yield return new(["seed_holder", "seed_holder", "seed_holder"], "potion_holder");
+                yield return new(["seed_holder", "seed_holder", "seed_holder"], "potion_holder", 0);
                 break;
             case 1 or 3 or 4:
                 var category = page == 3 ? ItemCategory.Potion : ItemCategory.Scroll;
@@ -97,61 +98,121 @@ public partial class DungeonPage
                         _ => ScrollRules.Counterpart(item.DefinitionId)
                     };
                     if (output == null) continue;
-                    yield return new([item.IsKnown ? item.DefinitionId : page == 3 ? "potion_holder" : "scroll_holder"],
-                        item.IsKnown ? output : GuideIcons[page] + "_holder", page == 1 ? 2 : 1);
+                    yield return new([item.DefinitionId], item.IsKnown ? output : GuideIcons[page] + "_holder",
+                        page switch { 1 => 0, 3 => 4, _ => 6 }, page == 1 ? 2 : 1);
                 }
                 break;
             case 2:
-                for (int n = 1; n <= 3; n++) yield return new([.. Enumerable.Repeat(MysteryMeat, n)], StewedMeat, n);
-                yield return new([Ration, Pasty, MysteryMeat], MeatPie);
-                yield return new([Blandfruit, "seed_holder"], "food_holder");
+                for (int n = 1; n <= 3; n++)
+                    yield return new([.. Enumerable.Repeat(MysteryMeat, n)], StewedMeat, Math.Min(n, 2), n);
+                yield return new([Pasty, Ration, "meat_holder"], MeatPie, 6);
+                yield return new([Blandfruit, "seed_holder"], "food_holder", 2);
                 break;
             case 6:
-                yield return new(["missile_holder"], LiquidMetal);
-                yield return new(["wand_holder"], ArcaneResin);
+                yield return new(["missile_holder"], LiquidMetal, 3);
+                yield return new(["wand_holder"], ArcaneResin, 5);
                 break;
-            case 7: yield return new(["potion_holder", "seed_holder"], UnstableBrew); break;
+            case 7: yield return new(["potion_holder", "seed_holder"], UnstableBrew, 1); break;
             case 8:
-                yield return new(["scroll_holder", "stone_holder"], UnstableSpell);
-                yield return new(["seed_holder", "stone_holder"], Alchemize, 8);
+                yield return new(["scroll_holder", "stone_holder"], UnstableSpell, 1);
+                yield return new(["seed_holder", "stone_holder"], Alchemize, 2, 8);
                 break;
         }
         foreach (var f in AlchemyRecipes.GuideFormulas(page))
-            yield return new(f.Second == null ? [f.First] : [f.First, f.Second], f.Product, f.Count, f.Units);
+            yield return new(f.Second == null ? [f.First] : [f.First, f.Second], f.Product, f.Cost, f.Count, f.Units);
     }
 
-    private void GuideRow(Control host, Workbench bench, GuideRecipe entry, int index, MenuLayer? window)
+    private static bool MatchesGuide(ItemSnapshot item, string id) => item.CanBrew && (id switch
+    {
+        "seed_holder" => item.Category == ItemCategory.Seed,
+        "stone_holder" => item.Category == ItemCategory.Runestone,
+        "scroll_holder" => item.Category == ItemCategory.Scroll,
+        "potion_holder" => item.Category == ItemCategory.Potion,
+        "missile_holder" => item.Category == ItemCategory.MissileWeapon && !DartRules.IsDart(item.DefinitionId),
+        "wand_holder" => item.Category == ItemCategory.Wand,
+        "meat_holder" => item.DefinitionId is MysteryMeat or StewedMeat or ChargrilledMeat or FrozenCarpaccio,
+        Pasty => item.DefinitionId is Pasty or PhantomMeat || item.DefinitionId.StartsWith("pasty__", StringComparison.Ordinal),
+        _ => item.TypeIdentified && item.DefinitionId == id
+    });
+
+    private void GuideRows(Control host, Workbench bench, GuideRecipe[] recipes, MenuLayer? window)
+    {
+        const int width = 124;
+        for (int i = 0; i < recipes.Length;)
+        {
+            var row = Row(host, 16);
+            int start = i, used = 0;
+            do { used += recipes[i++].Width; }
+            while (i < recipes.Length && used + recipes[i].Width <= width);
+            int gap = (width - used) / (i - start + 1), x = gap;
+            for (int j = start; j < i; j++)
+            {
+                if (j > start) Divider(x - gap / 2, 0, 1, 16);
+                GuideTile(row, bench, recipes[j], j, x, window);
+                x += recipes[j].Width + gap;
+            }
+            if (i < recipes.Length) Divider(0, 16, width, 1);
+
+            void Divider(int left, int y, int w, int h) => Put(row, new ColorRect
+            {
+                Color = new Color("222222"), MouseFilter = MouseFilterEnum.Ignore
+            }, left, y, w, h);
+        }
+    }
+
+    private void GuideTile(Control row, Workbench bench, GuideRecipe recipe, int index, int x, MenuLayer? window)
     {
         var picked = new int[3];
-        foreach (var (slot, id) in entry.Inputs.Index())
+        var snap = bench.Snapshot;
+        var groups = recipe.Inputs.GroupBy(id => id).ToArray();
+        if (groups.Length == 1) x += 8;
+        int slot = 0;
+        foreach (var (number, group) in groups.Index())
         {
-            int used = entry.Inputs.Count(s => s == id) * entry.Units;
-            var item = bench.Snapshot.Hero.Backpack.FirstOrDefault(i => i.DefinitionId == id && i.TypeIdentified &&
-                i.CanBrew && i.Quantity >= used);
-            if (item == null) break;
-            picked[slot] = item.ItemId;
+            bool found = true;
+            foreach (string id in group)
+            {
+                var item = snap.Hero.Backpack.FirstOrDefault(i => MatchesGuide(i, id)
+                    && Workbench.Available(i, picked) >= recipe.Units);
+                if (item == null) found = false;
+                else picked[slot] = item.ItemId;
+                slot++;
+            }
+            GuideIcon(row, snap, group.Key, x, group.Count() * recipe.Units, found, $"GuideInput{index}_{number}");
+            x += 16;
         }
-        bool enabled = picked[entry.Inputs.Length - 1] != 0;
+        bool enabled = picked.Take(slot).All(id => id != 0);
         void Fill()
         {
-            if (!Current(bench)) return;
+            if (!Current(bench) || !ReferenceEquals(snap, bench.Snapshot)) return;
             window?.Close();
             picked.CopyTo(bench.Slots, 0);
             bench.Result = null;
             DrawWorkbench(bench);
         }
-        var row = Btn(host, "GuideRecipe" + index, "", 0, 0, 118, 20, enabled ? Fill : null, "");
-        row.CustomMinimumSize = new(0, 20);
-        void Icon(string id, int x)
-        {
-            if (id.EndsWith("_holder", StringComparison.Ordinal)) Art(row, "items/" + id, x, 2, 16);
-            else InventoryIcon(row, ItemCatalog.Get(id).SpriteRect, x, 2);
-        }
-        int x = 58 - entry.Inputs.Length * 18;
-        foreach (string input in entry.Inputs) { Icon(input, x); x += 18; }
-        if (entry.Units > 1) Text(row, entry.Units.ToString(), 38, 0, 12, 8, 6);
-        Art(row, "arrow", 61, 2, 16);
-        Icon(entry.Product, 82);
-        if (entry.Quantity > 1) Text(row, entry.Quantity.ToString(), 95, 1, 16, 8, 6);
+        var arrow = Btn(row, "GuideRecipe" + index, "", x, 0, 14, 16, enabled ? Fill : null, "");
+        var glyph = Art(arrow, "arrow", 1, 2, 12);
+        if (enabled) glyph.Material = bench.ArrowTint;
+        else glyph.Modulate = Colors.Black;
+        if (recipe.Energy > 0)
+            Text(row, recipe.Energy.ToString(), x, -1, 14, 8, 6, EnergyBlue, HorizontalAlignment.Left).Name = "GuideCost" + index;
+        GuideIcon(row, snap, recipe.Product, x + 14, recipe.Quantity, enabled, "GuideProduct" + index);
+    }
+
+    private void GuideIcon(Control row, DungeonViewSnapshot snap, string id, int x, int quantity, bool present, string name)
+    {
+        if (id == "meat_holder") id = MysteryMeat;
+        // 未鉴定时不通过图标、说明或提示暴露当前局的颜色、符文映射。
+        string key = PotionRules.KnowledgeKey(ScrollRules.KnowledgeKey(id));
+        var entry = snap.IdentificationCatalog.FirstOrDefault(e => e.DefinitionId == key);
+        if (entry is { IsKnown: false }) id = entry.Category == ItemCategory.Potion ? "potion_holder" : "scroll_holder";
+        var def = id.EndsWith("_holder", StringComparison.Ordinal) ? null : ItemCatalog.Get(id);
+        var button = Btn(row, name, "", x, 0, 16, 16, def == null ? null : () => ShowProduct(def.NameZh, def, null), "");
+        button.Modulate = Colors.White;
+        if (def != null) button.TooltipText = def.NameZh;
+        var icon = def == null ? Art(button, "items/" + id, 0, 0, 16)
+            : InventoryIcon(button, entry?.SpriteRect ?? def.SpriteRect, 0, 0);
+        if (!present) icon.Modulate = new Color(1, 1, 1, .3f);
+        if (quantity > 1) Text(button, quantity.ToString(), 0, -1, 16, 8, 6, align: HorizontalAlignment.Left);
     }
 }

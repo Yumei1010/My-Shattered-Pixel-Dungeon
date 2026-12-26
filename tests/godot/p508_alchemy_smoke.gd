@@ -249,7 +249,26 @@ func _guide() -> bool:
 	for i in [0, 1, 3, 4, 5, 6, 7, 8, 2]:
 		if not await _select_action("AlchemyPage" + str(i)) or not await _wait("GuideText"): return false
 		if not _check(page.find_child("GuideText", true, false).text.length() > 0, "Unlocked guide body"): return false
+		if i == 4:
+			var hidden := 0
+			for j in 12:
+				var slot := _btn("GuideInput%d_0" % j)
+				if slot.disabled and slot.tooltip_text.is_empty() and _btn("GuideProduct" + str(j)).disabled:
+					hidden += 1
+				if not _check(_btn("GuideRecipe" + str(j)).disabled, "No identified scroll available"): return false
+			if not _check(hidden == 10, "Only two known types have identity hints"): return false
+		if i == 6:
+			if not _check(not _btn("GuideRecipe0").disabled and _btn("GuideRecipe1").disabled,
+					"Missile available without a wand"): return false
+	if not _check(_btn("GuideRecipe0").position.y == _btn("GuideRecipe1").position.y
+			and _btn("GuideRecipe0").get_parent() == _btn("GuideRecipe1").get_parent()
+			and _btn("GuideRecipe2").get_parent() != _btn("GuideRecipe1").get_parent()
+			and page.find_child("GuideCost2", true, false).text == "2", "Food layout and cost"): return false
 	await _capture("guide-food")
+	for item in ["GuideInput2_0", "GuideProduct2"]:
+		if not await _select_action(item) or not await _wait("DismissOutput"): return false
+		if not await _select_action("DismissOutput"): return false
+		if not _check(_btn("ClearIngredients").disabled, "Inspect without adding ingredients"): return false
 	if not await _select_action("GuideRecipe2") or not await _wait("Brew_stewed_meat_three_meat"): return false
 	await _capture("guide-filled")
 	if not await _energy(5, 0): return false
