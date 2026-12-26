@@ -105,11 +105,15 @@ def fixture(case):
     return data
 
 
-def run(engine, output, case, script, expected):
+def read_slot(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def run(engine, output, case, script, expected, replay=None):
     folder = output / case
     slot = folder / "saves"
     slot.mkdir(parents=True)
-    before = fixture(case)
+    before = read_slot(replay / case / "before.json") if replay else fixture(case)
     (folder / "before.json").write_text(json.dumps(before), encoding="utf-8")
     shutil.copyfile(folder / "before.json", slot / "slot_1.json")
     prefs = dict(Language="zhs", Zoom=2, Grid=1, Follow=4, MusicMuted=True)
@@ -118,10 +122,28 @@ def run(engine, output, case, script, expected):
     if case in RELOAD:
         saved = slot / "slot_1.json"
         shutil.copyfile(saved, folder / "checkpoint.json")
-        resumed = json.loads(saved.read_text(encoding="utf-8-sig"))
-        if resumed["run"]["runId"] != before["run"]["runId"]:
-            raise ValueError("Run changed across continue")
-        launch(engine, folder, case + "-reload", script, RELOAD[case], resumed)
+        check_resume(folder, before)
+        launch(engine, folder, case + "-reload", script, RELOAD[case], before)
+
+
+def check_resume(folder, before):
+    checkpoint = read_slot(folder / "checkpoint.json")
+    if checkpoint["run"]["runId"] != before["run"]["runId"]:
+        raise ValueError("Run changed across continue")
+
+
+def log_path(folder, case):
+    return folder / ("reload-godot.log" if case.endswith("-reload") else "godot.log")
+
+
+def audit(folder, case, expected, before):
+    raw = log_path(folder, case).read_text(encoding="utf-8", errors="replace")
+    marker = "P508 PASS " + case
+    marks = [(i, line) for i, line in enumerate(raw.splitlines()) if line.startswith("P508 PASS ")]
+    if len(marks) != 1 or marks[0][1] != marker:
+        raise ValueError(f"{case} expected one matching success marker, got {marks}")
+    audit_sequence(raw, marker, expected, marks[0][0], run_id=UUID(before["run"]["runId"]).hex)
+    print(f"P508 VERIFIED {case}", flush=True)
 
 
 def launch(engine, folder, case, script, expected, before):
@@ -129,18 +151,12 @@ def launch(engine, folder, case, script, expected, before):
     command = [engine, "--path", str(PROJECT), "--resolution", "960x600", "--max-fps", "120",
                "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy", "--quit-after", "6000",
                "--script", f"res://tests/godot/p508_{script}_smoke.gd", "--", case]
-    log = folder / ("reload-godot.log" if case.endswith("-reload") else "godot.log")
+    log = log_path(folder, case)
     print(f"{case} {log}", flush=True)
     with log.open("wb") as stream:
         subprocess.run(command, env=dict(os.environ, SPD_SAVE_DIR=str(slot)), check=True,
                        stdout=stream, stderr=subprocess.STDOUT, timeout=110)
-    raw = log.read_text(encoding="utf-8", errors="replace")
-    marker = "P508 PASS " + case
-    marks = [i for i, line in enumerate(raw.splitlines()) if line == marker]
-    if len(marks) != 1:
-        raise ValueError(f"{case} missing or duplicate success marker")
-    audit_sequence(raw, marker, expected, marks[0], run_id=UUID(before["run"]["runId"]).hex)
-    print(f"P508 VERIFIED {case}", flush=True)
+    audit(folder, case, expected, before)
 
 
 if __name__ == "__main__":
@@ -151,11 +167,26 @@ if __name__ == "__main__":
     scenarios.update({case: ("notes", actions) for case, actions in NOTES.items()})
     scenarios.update({case: ("scroll", actions) for case, actions in SCROLL.items()})
     parser = argparse.ArgumentParser()
-    parser.add_argument("--godot", required=True, help="Path to the Godot .NET console executable")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--godot", help="Path to the Godot .NET console executable")
+    mode.add_argument("--audit", type=Path, help="Recheck recorded command logs without starting Godot")
+    parser.add_argument("--replay-from", type=Path, help="Use the before.json slots of an earlier recording")
     parser.add_argument("--case", choices=scenarios, action="append")
     args = parser.parse_args()
-    base = P5 / "P5-08"
-    base.mkdir(parents=True, exist_ok=True)
-    out = Path(tempfile.mkdtemp(prefix="desktop-", dir=base))
-    for scenario in args.case or scenarios:
-        run(args.godot, out, scenario, *scenarios[scenario])
+    selected = args.case or scenarios
+    if args.audit:
+        if args.replay_from:
+            parser.error("--replay-from requires --godot")
+        for scenario in selected:
+            recorded = args.audit / scenario
+            original = read_slot(recorded / "before.json")
+            audit(recorded, scenario, scenarios[scenario][1], original)
+            if scenario in RELOAD:
+                check_resume(recorded, original)
+                audit(recorded, scenario + "-reload", RELOAD[scenario], original)
+    else:
+        base = P5 / "P5-08"
+        base.mkdir(parents=True, exist_ok=True)
+        out = Path(tempfile.mkdtemp(prefix="desktop-", dir=base))
+        for scenario in selected:
+            run(args.godot, out, scenario, *scenarios[scenario], replay=args.replay_from)
