@@ -483,6 +483,11 @@ public sealed partial class DungeonGameplaySystem(
             case HeroIntentKind.KeepAmulet:
             case HeroIntentKind.BeginAscent:
                 return UseMilestone(runId, dungeon, hero, floor, intent);
+            case HeroIntentKind.TrainRandomTalent:
+                if (!WarriorRules.TrainRandom(hero, intent.TalentTier, intent.ExpectedRank, intent.Quantity, rng))
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
+                dungeon.TouchMutation(runId);
+                return (true, 0f, false, null, null);
             case HeroIntentKind.TrainTalent:
             case HeroIntentKind.DetachSeal:
             case HeroIntentKind.AffixSeal:

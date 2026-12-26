@@ -8,6 +8,7 @@ using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.cqrs.run.command;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.Tests.run;
@@ -125,6 +126,47 @@ public sealed class WarriorTests : IAsyncLifetime
         Assert.Equal(second, Hero.Warrior.Available(level, 2));
         Assert.Equal(0, Hero.Warrior.Available(level, 3));
         Assert.Equal(0, Hero.Warrior.Available(level, 4));
+    }
+
+    [Fact]
+    public async Task P509_ShuffleConfirmsOneOrAllWithinOneTierAndRejectsStaleRequestsBeforeDrawing()
+    {
+        await Grow(8);
+        await Send(HeroIntent.Train(IronWill, 0));
+        await Send(HeroIntent.Train(IronWill, 1));
+        int turn = Model.TurnCount;
+        var events = new List<DungeonStateUpdatedEvent>();
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(events.Add);
+        var once = HeroIntent.TrainRandom(1, 3, false);
+        await Send(once);
+        Assert.Single(events);
+        Assert.Equal(2, Hero.Warrior.Available(8, 1));
+        Assert.Equal(2, Hero.Warrior.Available(8, 2));
+        var random = _arch.Context.GetModel<RandomModel>()!;
+        var state = random.CaptureForSave(_run);
+        await Send(once);
+        await Send(HeroIntent.TrainRandom(3, 1, true));
+        await Send(HeroIntent.TrainRandom(1, 2, true) with { Quantity = 3 });
+        await Send(HeroIntent.TrainRandom(2, 2, true) with { Quantity = 0 });
+        Assert.Equal(state, random.CaptureForSave(_run));
+        Assert.Single(events);
+        await Send(HeroIntent.TrainRandom(1, 2, true));
+        await Send(HeroIntent.TrainRandom(1, 0, false));
+        Assert.Equal(2, events.Count);
+        Assert.Equal(0, Hero.Warrior.Available(8, 1));
+        Assert.Equal(2, Hero.Warrior.Rank(IronWill));
+        Assert.Equal(2, Hero.Warrior.Available(8, 2));
+        await Send(HeroIntent.TrainRandom(2, 2, true));
+        Assert.Equal(3, events.Count);
+        Assert.Equal(0, Hero.Warrior.Available(8, 2));
+        Assert.True(Hero.Warrior.Valid(8));
+        Assert.Equal(turn, Model.TurnCount);
+        var trained = Hero.Warrior;
+        await _arch.Context.SendCommandAsync(new SaveActiveRunCommand(Request(), "warrior"));
+        await _arch.DestroyAsync();
+        await Open(start: false);
+        Assert.Equal(trained, Hero.Warrior);
+        Assert.Equal(turn, Model.TurnCount);
     }
 
     [Fact]

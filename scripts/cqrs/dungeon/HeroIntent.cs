@@ -28,7 +28,7 @@ public enum HeroIntentKind
     TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
     WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect, ImbueStaff, DismissWard, UseArtifact, UnequipArtifact,
     WearMask, EndWithAmulet, KeepAmulet, BeginAscent, GiveWandmaker, Mine, GiveSmith, OpenTokenDoor, EscapeVault, PickaxeStrike, ClaimMirror, Brew, EnergizeItem, ChooseTrinket, CancelAlchemy, ClaimGhostReward, WalkToCell, RestStep, PickUp,
-    WriteItemNote, ReadJournalPage
+    WriteItemNote, ReadJournalPage, TrainRandomTalent
 }
 
 public enum QuickItemKind
@@ -102,6 +102,8 @@ public sealed record HeroIntent(
 
     public static HeroIntent Train(WarriorTalent talent, int expectedRank) =>
         new(HeroIntentKind.TrainTalent, Talent: talent, ExpectedRank: expectedRank);
+    public static HeroIntent TrainRandom(int tier, int expectedPoints, bool all) =>
+        new(HeroIntentKind.TrainRandomTalent, TalentTier: tier, ExpectedRank: expectedPoints, Quantity: all ? expectedPoints : 1);
     public static HeroIntent Detach(int armorId) => new(HeroIntentKind.DetachSeal, ItemId: armorId);
     public static HeroIntent Affix(int source, int armorId, int choice = -1) =>
         new(HeroIntentKind.AffixSeal, ItemId: source, TargetItemId: armorId, GlyphChoice: choice);

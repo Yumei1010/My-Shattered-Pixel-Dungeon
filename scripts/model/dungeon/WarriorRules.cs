@@ -18,6 +18,26 @@ public static class WarriorRules
         return true;
     }
 
+    public static bool TrainRandom(HeroState hero, int tier, int expectedPoints, int count, IRandomStream rng)
+    {
+        // 先拒绝过时或伪造的确认，避免消耗随机数或只分配一部分。
+        if (hero.HeroClassId != "warrior" || tier is not (1 or 2) || expectedPoints <= 0
+            || expectedPoints != hero.Warrior.Available(hero.Level, tier)
+            || count != 1 && count != expectedPoints) return false;
+        var slots = Enum.GetValues<WarriorTalent>().Where(t => WarriorState.Tier(t) == tier
+            && hero.Warrior.Ranks.GetValueOrDefault(t) < 2).ToList();
+        if (slots.Sum(t => 2 - hero.Warrior.Ranks.GetValueOrDefault(t)) < count) return false;
+        for (int n = 0; n < count; n++)
+        {
+            int index = rng.NextInt(slots.Count);
+            var talent = slots[index];
+            int rank = hero.Warrior.Ranks.GetValueOrDefault(talent);
+            if (!Train(hero, talent, rank)) throw new InvalidOperationException("Validated talent allocation failed.");
+            if (rank == 1) slots.RemoveAt(index);
+        }
+        return true;
+    }
+
     public static int StrengthBonus(HeroState hero)
     {
         int rank = hero.Warrior.Rank(Strongman);
