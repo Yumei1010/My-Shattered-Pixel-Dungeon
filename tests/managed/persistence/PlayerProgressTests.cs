@@ -78,6 +78,36 @@ public sealed class PlayerProgressTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(4, false, PlayerBadges.None)]
+    [InlineData(5, false, PlayerBadges.Level6)]
+    [InlineData(5, true, PlayerBadges.Level6)]
+    [InlineData(11, false, PlayerBadges.Level12)]
+    [InlineData(17, false, PlayerBadges.Level18)]
+    [InlineData(23, false, PlayerBadges.Level24)]
+    [InlineData(29, false, PlayerBadges.Level30)]
+    public async Task P509_LevelBadgesUnlockPreviewsOnlyForNaturalRuns(int level, bool custom, PlayerBadges highest)
+    {
+        await Start(custom: custom, tutorial: false);
+        Hero.Level = level;
+        Hero.UpdateMaxHpForRingsAndLevel(boostHp: true);
+        var potion = ItemInstance.Create(Dungeon.AllocateItemId(Request().RunId), ItemDefinitionId.PotionExperience, 1, 0, true, false);
+        Assert.True(Hero.Belongings.TryCollect(potion));
+        await Submit(HeroIntent.UseItem(potion.ItemId));
+        Assert.Equal(level + 1, Hero.Level);
+        PlayerBadges[] series = [PlayerBadges.Level6, PlayerBadges.Level12, PlayerBadges.Level18, PlayerBadges.Level24, PlayerBadges.Level30];
+        var earned = series.Take(Array.IndexOf(series, highest) + 1).Aggregate(PlayerBadges.None, (a, b) => a | b);
+        Assert.Equal(earned, Hero.Milestones.Badges);
+        Assert.Equal(custom ? PlayerBadges.None : earned, Profile.Badges);
+        var logs = Dungeon.BuildViewSnapshot().LogMessages.Where(m => m?.Action == AdventureAction.Badge);
+        if (custom || highest == PlayerBadges.None) Assert.Empty(logs);
+        else Assert.Equal((int)highest, Assert.Single(logs)!.Amount);
+        await _host.Context.SendCommandAsync(new SaveActiveRunCommand(Request()));
+        await Reload();
+        Assert.Equal(earned, Hero.Milestones.Badges);
+        Assert.Equal(!custom && level >= 5, Profile.Has(PlayerBadges.Level6));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task P509_OnlyIdentifiedEquipmentEntersTheCatalog(bool custom)

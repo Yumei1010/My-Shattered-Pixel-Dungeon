@@ -41,6 +41,18 @@ public readonly record struct RunMilestones
             doors.Distinct().Count() == doors.Length);
 
     public RunMilestones Award(PlayerBadges badge) => this with { Badges = Badges | badge };
+
+    // Badges.validateLevelReached 会补齐跨过的等级，只有最高一枚产生显示反馈。
+    internal static readonly ImmutableArray<PlayerBadges> LevelBadges =
+        [PlayerBadges.Level6, PlayerBadges.Level12, PlayerBadges.Level18, PlayerBadges.Level24, PlayerBadges.Level30];
+
+    internal RunMilestones ReachLevel(int level)
+    {
+        var badges = Badges;
+        for (int index = 0; index < LevelBadges.Length && level >= (index + 1) * 6; index++)
+            badges |= LevelBadges[index];
+        return this with { Badges = badges };
+    }
     public RunMilestones Hit(bool surprise, bool thrown)
     {
         int sneak = Math.Min(10, SurpriseHits + (surprise ? 1 : 0));

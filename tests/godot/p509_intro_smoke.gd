@@ -84,6 +84,11 @@ func _run() -> void:
 		_fail("First visit must expose exactly two class tabs.")
 		return
 	await _capture_stage("two-tabs")
+	if not await _tap("Tab1"): return
+	await _capture_stage("locked-talents")
+	if not _has("Talent_hearty_meal") or _has("Talent_iron_stomach") or not _has("TierUnlockHint"):
+		_fail("The first warrior preview must hide tier two and explain the level six requirement.")
+		return
 	await _sewer_key(KEY_ESCAPE)
 	await _wait_frames(5)
 	if not await _tap("StartButton"): return

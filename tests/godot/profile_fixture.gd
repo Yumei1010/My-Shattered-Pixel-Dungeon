@@ -7,7 +7,7 @@ static func unlocked(folder: String, library := false) -> void:
 	var file := FileAccess.open(directory.path_join("progress.json"), FileAccess.WRITE)
 	assert(file != null)
 	var pages := 8388607 if library else 0
-	file.store_string(JSON.stringify({"Version":1, "Badges":1023, "Pages":pages, "ReadPages":pages}))
+	file.store_string(JSON.stringify({"Version":1, "Badges":7167, "Pages":pages, "ReadPages":pages}))
 	file.close()
 
 

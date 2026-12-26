@@ -160,6 +160,10 @@ func _run() -> void:
 			quit(1)
 			return
 	await _click("Tab1")
+	if not current_scene.find_child("Talent_iron_stomach", true, false):
+		push_error("Tier two must be visible after earning the level six badge.")
+		quit(1)
+		return
 	await _click("Talent_hearty_meal")
 	await _capture("talent")
 	await _back()

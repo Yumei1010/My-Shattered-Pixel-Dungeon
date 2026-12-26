@@ -1510,6 +1510,7 @@ public sealed partial class DungeonGameplaySystem(
             }
             hero.Exp -= CombatRules.MaxExpForLevel(hero.Level);
             hero.Level++;
+            hero.Milestones = hero.Milestones.ReachLevel(hero.Level);
             if (hero.Alchemy.MightLevels > 0) hero.Alchemy = hero.Alchemy with { MightLevels = hero.Alchemy.MightLevels - 1 };
             hero.UpdateMaxHpForRingsAndLevel(boostHp: true);
             hero.AttackSkill++;

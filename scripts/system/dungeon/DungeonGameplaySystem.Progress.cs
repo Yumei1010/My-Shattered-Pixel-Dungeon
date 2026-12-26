@@ -92,13 +92,15 @@ public sealed partial class DungeonGameplaySystem
             var changed = hero.Milestones.Badges & ~previous;
             if (changed != 0)
             {
+                var highestLevel = RunMilestones.LevelBadges.LastOrDefault(flag => (changed & flag) != 0);
                 foreach (var badge in Enum.GetValues<PlayerBadges>())
                 {
                     if (badge is PlayerBadges.None or PlayerBadges.All || (changed & badge) == 0) continue;
+                    if (RunMilestones.LevelBadges.Contains(badge) && badge != highestLevel) continue;
                     bool fresh = !known.Has(badge);
                     if (fresh)
                         feedback.Add(new(DungeonFeedbackKind.BadgeEarned, hero.Cell, hero.Cell, (int)badge));
-                    if (fresh || badge is PlayerBadges.Goo or PlayerBadges.GooChallenge or PlayerBadges.Starved)
+                    if (fresh || badge == highestLevel || badge is PlayerBadges.Goo or PlayerBadges.GooChallenge or PlayerBadges.Starved)
                         dungeonModel.AppendLog(context.RunId, fresh ? "解锁徽章" : "取得徽章",
                             new(AdventureAction.Badge, Amount: (int)badge, Extra: fresh ? 1 : 0));
                 }

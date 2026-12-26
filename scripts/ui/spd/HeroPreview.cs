@@ -1,6 +1,7 @@
 // Shattered Pixel Dungeon 4.0.3 (0fbf411d), Talent and WndHeroInfo.
 // Copyright (C) 2012-2015 Oleg Dolya, 2014-2026 Evan Debenham. GPL-3.0-or-later.
 using Godot;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence;
 using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
@@ -61,10 +62,10 @@ internal static class HeroPreview
         const string prefix = "windows.wndheroinfo.";
         var tabs = new List<string> { "items/" + gear[0], "talent" };
         var progress = SpdSessionNavigation.Progress;
-        if (progress.Has(cqrs.persistence.PlayerBadges.SecondBoss))
+        if (progress.Has(PlayerBadges.SecondBoss))
         {
             tabs.Add("items/mask");
-            if (progress.Has(cqrs.persistence.PlayerBadges.FourthBoss)) tabs.Add("items/crown");
+            if (progress.Has(PlayerBadges.FourthBoss)) tabs.Add("items/crown");
         }
         MenuLayer.Open(host).Tabs(132, 136, [.. tabs], (body, index) =>
         {
@@ -88,7 +89,14 @@ internal static class HeroPreview
             if (index == 1)
             {
                 Talents(host, rows, p.Tier1, 1);
-                Talents(host, rows, p.Tier2, 2);
+                bool second = progress.Has(PlayerBadges.Level6);
+                if (second) Talents(host, rows, p.Tier2, 2);
+                bool third = second && progress.Has(PlayerBadges.Level12 | PlayerBadges.SecondBoss);
+                if (third && progress.Has(PlayerBadges.FourthBoss)) return;
+                string hint = !second ? "unlock_tier2" : !third ? "unlock_tier3" : "unlock_tier4";
+                var locked = Text(Row(rows, 34), T("ui.talentspane." + hint), 1, 0, 118, 34, 6);
+                locked.Name = "TierUnlockHint";
+                locked.AutowrapMode = TextServer.AutowrapMode.WordSmart;
                 return;
             }
             foreach (var entry in index == 2 ? new[] { p.First, p.Second } : p.Skills.Split(' '))
@@ -126,7 +134,7 @@ internal static class HeroPreview
 
     private static void Talents(Control host, Control rows, string list, int tier, string? hero = null)
     {
-        Text(Row(rows, 12), tier >= 3 ? T("windows.wndheroinfo.talents") : Language == "eng" ? $"Tier {tier}" : $"{tier}层", 0, 0, 118, 12, 9, SpdUiAtlas.TitleGold);
+        Text(Row(rows, 12), tier >= 3 ? T("windows.wndheroinfo.talents") : TitleCase(T("ui.talentspane.tier").Replace("%d", tier.ToString())), 0, 0, 118, 12, 9, SpdUiAtlas.TitleGold);
         BindTalentLine(host, Row(rows, 28), list, tier, hero);
         Put(rows, new ColorRect { Color = Colors.Black, CustomMinimumSize = new(0, 1) }, 0, 0, 118, 1);
     }

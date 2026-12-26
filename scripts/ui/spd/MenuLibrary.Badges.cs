@@ -19,10 +19,13 @@ internal static partial class MenuLibrary
     private static IEnumerable<(string Id, bool Earned)> VisibleBadges(PlayerBadges flags, bool overall)
     {
         bool Has(string key) => BadgeIds.TryGetValue(key, out var flag) && (flags & flag) != 0;
-        // 本项目持久化的分级系列仅有首领。只保留最高已得和下一个未得等级。
-        int boss = Has("boss_slain_4") ? 4 : Has("boss_slain_2") ? 2 : Has("boss_slain_1") ? 1 : 0;
+        // 分级系列只列最高已得和下一枚未得。跨级取得时也只显示一次。
+        int Highest(string series) => Enumerable.Range(1, 5).LastOrDefault(i => Has(series + i));
+        int boss = Highest("boss_slain_");
+        int level = Highest("level_reached_");
+        int Current(string id) => id.StartsWith("boss_slain_") ? boss : id.StartsWith("level_reached_") ? level : 0;
         foreach (var id in BadgeOrder.Value)
-            if (Has(id) && (!id.StartsWith("boss_slain_") || id == $"boss_slain_{boss}")) yield return (id, true);
+            if (Has(id) && (Current(id) == 0 || id[^1] - '0' == Current(id))) yield return (id, true);
         if (!overall) yield break;
 
         foreach (var id in BadgeOrder.Value)
@@ -36,7 +39,7 @@ internal static partial class MenuLibrary
             else if (id == "taking_the_mick" && !Has("victory") || id == "pacifist_ascent") continue;
             else if (id[^2] == '_' && char.IsDigit(id[^1]))
             {
-                if (id[^1] - '0' != (id.StartsWith("boss_slain_") ? boss + 1 : 1)) continue;
+                if (id[^1] - '0' != Current(id) + 1) continue;
             }
             yield return (id, false);
         }
