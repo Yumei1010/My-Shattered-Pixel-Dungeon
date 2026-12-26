@@ -13,8 +13,14 @@ func _run() -> void:
 	var turn := int(game.get("LiveTurnCount"))
 	var count := int(game.get("SnapshotApplyCount"))
 	match scenario:
+		"drag":
+			if not await _drag(): return
 		"hero", "talents":
 			if not await _hero(scenario == "talents"): return
+		"level-zhs", "level-zht", "level-eng":
+			if not await _level(scenario.trim_prefix("level-")): return
+			turn += 1
+			count += 1
 		"log-zhs", "log-zht", "log-eng":
 			if not await _messages(scenario.trim_prefix("log-")): return
 		"toolbar", "seventh":
@@ -44,6 +50,69 @@ func _press(code: int, down: bool) -> void:
 func _hit(code: int) -> void:
 	await _press(code, true)
 	await _press(code, false)
+
+
+func _pointer(point: Vector2, pressed: bool) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = point
+	move.global_position = point
+	move.relative = point - root.get_mouse_position()
+	move.button_mask = 0 if pressed else MOUSE_BUTTON_MASK_LEFT
+	root.push_input(move, true)
+	await _wait_frames(2)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = pressed
+	click.position = point
+	click.global_position = point
+	root.push_input(click, true)
+	await _wait_frames(3)
+
+
+func _drag() -> bool:
+	await _hit(KEY_H)
+	var inside := Vector2(474, 245)
+	var outside := Vector2(725, 211)
+	for pair in [[outside, inside], [Vector2(480, 428), outside], [inside, outside]]:
+		await _pointer(pair[0], true)
+		if not _has("Stats"):
+			_fail("Mouse-down dismissed the window or selected a tab")
+			return false
+		await _pointer(pair[1], false)
+		if _has("Stats") != (pair[0] != inside) or _has("Talents"):
+			_fail("Wrong window state after drag %s" % [pair])
+			return false
+	await _capture_window("drag-out")
+	await _hit(KEY_H)
+	await _pointer(outside, true)
+	await _pointer(outside, false)
+	return not _has("HeroMenu")
+
+
+func _level(lang: String) -> bool:
+	await _hit(KEY_H)
+	if not _has("Stats"):
+		_fail("Initial hero page was not stats")
+		return false
+	await _hit(KEY_H)
+	await _click_control(_find_button(game, "Items1"))
+	await _wait_frames(5)
+	if not _has("ActionUse"):
+		await _capture_window("selected")
+		_fail("No usable potion")
+		return false
+	var turn := int(game.get("LiveTurnCount"))
+	await _click_control(_find_button(game, "ActionUse"))
+	for i in 150:
+		await process_frame
+		if int(game.get("LiveTurnCount")) > turn: break
+	await _capture_window("level-up")
+	var log_view := game.find_child("GameLogLabel", true, false) as RichTextLabel
+	var point := {"zhs":"天赋点+1", "zht":"+1 天賦點", "eng":"+1 Talent Point"}
+	if log_view.get_parsed_text().count(point[lang]) != 1:
+		_fail("Expected one talent message after level up: " + log_view.get_parsed_text())
+		return false
+	return await _hero(true)
 
 
 func _hero(unspent: bool) -> bool:

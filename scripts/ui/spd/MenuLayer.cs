@@ -17,6 +17,7 @@ public partial class MenuLayer : Control
     private Action? _cycle;
     private bool _cycleHeld;
     private bool _pressedOutside;
+    private bool _pressedBackground;
     private Action? _layout;
     private Control? _frame;
     public static MenuLayer Open(Control host, string name = "SpdChromeWindow")
@@ -65,7 +66,7 @@ public partial class MenuLayer : Control
         if (mouse.Pressed) _pressedOutside = outside;
         else
         {
-            if (_pressedOutside && outside && !RequireChoice) Close();
+            if (_pressedOutside && outside && !mouse.Canceled && !RequireChoice) Close();
             _pressedOutside = false;
         }
         AcceptEvent();
@@ -84,9 +85,38 @@ public partial class MenuLayer : Control
         return true;
     }
 
+    public override void _Notification(int what)
+    {
+        if ((long)what is NotificationWMWindowFocusOut or NotificationApplicationFocusOut)
+            _pressedOutside = _pressedBackground = _cycleHeld = false;
+    }
+
+    // Window.blocker 在松开点判定返回。按钮、滚动区等自行接管按下事件。
+    private bool OnBackground()
+    {
+        for (var node = GetViewport().GuiGetHoveredControl(); node != null; node = node.GetParentControl())
+        {
+            if (node is BaseButton or Godot.Range or LineEdit or TextEdit or ScrollContainer or RichTextLabel) return false;
+            if (node == _frame) return true;
+        }
+        return false;
+    }
+
     public override void _Input(InputEvent e)
     {
         if (!IsVisibleInTree() || !IsTop(this)) return;
+        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse && _frame != null)
+        {
+            bool inside = _frame.GetGlobalRect().HasPoint(mouse.Position);
+            bool dismiss = !mouse.Pressed && !mouse.Canceled && _pressedBackground && !inside;
+            _pressedBackground = mouse.Pressed && inside && !Busy && OnBackground();
+            if (dismiss && !RequireChoice)
+            {
+                GetViewport().SetInputAsHandled();
+                Close();
+            }
+            return;
+        }
         if (DismissOnPointerExit && e is InputEventMouseMotion motion && !motion.Relative.IsZeroApprox() && _frame != null &&
             !_frame.GetGlobalRect().HasPoint(motion.Position))
         {
