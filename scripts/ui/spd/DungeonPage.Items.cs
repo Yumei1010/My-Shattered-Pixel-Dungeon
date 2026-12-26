@@ -67,6 +67,7 @@ public partial class DungeonPage
     {
         null or ItemDefinitionId.Waterskin => "items.waterskin",
         ItemDefinitionId.ThrowingStone => "items.weapon.missiles.throwingstone",
+        ItemDefinitionId.ThrowingSpear => "items.weapon.missiles.throwingspear",
         ItemDefinitionId.WornShortsword => "items.weapon.melee.wornshortsword",
         ItemDefinitionId.ArmorCloth => "items.armor.clotharmor",
         ItemDefinitionId.BrokenSeal => "items.brokenseal",
@@ -85,7 +86,7 @@ public partial class DungeonPage
         return title;
     }
 
-    private static string ItemDescription(HeroSnapshot hero, ItemSnapshot? item)
+    private static string ItemMarkup(HeroSnapshot hero, ItemSnapshot? item)
     {
         var description = item is { TypeIdentified: false }
             ? UnknownDescription(item.Category, item.DescriptionZh)
@@ -130,7 +131,7 @@ public partial class DungeonPage
         }
         if (item is { Cursed: true }) description += "\n\n_这件物品受到了诅咒。_";
         if (item != null) description += SealDescription(hero, item);
-        return SpdUiAtlas.FormatSpdMarkupToBbcode(description);
+        return description;
     }
 
     private IEnumerable<ItemAction> ItemActions(HeroSnapshot hero, ItemSnapshot? item)
@@ -335,7 +336,7 @@ public partial class DungeonPage
                 description.HorizontalAlignment = HorizontalAlignment.Fill;
                 description.JustificationFlags = TextServer.JustificationFlag.WordBound | TextServer.JustificationFlag.SkipLastLine;
             }
-            description.Text = ItemDescription(hero, item);
+            description.Text = SpdUiAtlas.FormatSpdMarkupToBbcode(ItemMarkup(hero, item));
         }
 
         var actions = ItemActions(hero, item);

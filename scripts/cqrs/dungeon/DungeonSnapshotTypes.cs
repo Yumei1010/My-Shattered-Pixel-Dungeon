@@ -410,7 +410,8 @@ public sealed record GroundItemSnapshot(
     bool Identified,
     ItemSpriteRect SpriteRect = default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsLit = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Hidden = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Hidden = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ItemSnapshot? MissileDetails = null);
 
 public sealed record QuestOption(string Key, string Caption, HeroIntent Intent);
 

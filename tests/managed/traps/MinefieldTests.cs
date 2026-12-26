@@ -73,6 +73,33 @@ public sealed class MinefieldTests : EquipmentCommandFixture
     }
 
     [Fact]
+    public async Task OnlyVisibleIdentifiedSpearRetainsItsInspectionStatsAfterLandingAndReload()
+    {
+        await Enter(4, 1205);
+        await Act(HeroIntent.Search());
+        var carried = Assert.Single(Dungeon.BuildViewSnapshot().Hero.Backpack, i => i.DefinitionId == ThrowingSpear);
+        Assert.Equal(new EquipmentStatsSnapshot(3, 6, 15, 2, 8, 8), carried.EquipmentStats);
+        Assert.Equal(13, carried.StrReq);
+        await Act(HeroIntent.Throw(carried.ItemId, 1204));
+
+        ItemSnapshot? Missile() => Assert.Single(Dungeon.BuildViewSnapshot().KnownItems,
+            i => i.Cell == 1204 && i.DefinitionId == ThrowingSpear).MissileDetails;
+        Assert.Equal(carried.EquipmentStats, Missile()?.EquipmentStats);
+        await Resume();
+        Assert.Equal(carried.EquipmentStats, Missile()?.EquipmentStats);
+        Assert.Equal(carried.StrReq, Missile()?.StrReq);
+        var spear = Assert.Single(Floor.Items, i => i.Cell == 1204 && i.DefinitionId == ThrowingSpear);
+        spear.Hidden = true;
+        Assert.Null(Missile());
+        spear.Hidden = false;
+        spear.Identified = false;
+        Assert.Null(Missile());
+        spear.Identified = true;
+        Floor.Visibility.ClearCurrentVisibility();
+        Assert.Null(Missile());
+    }
+
+    [Fact]
     public async Task SpawnedSheepTriggersHiddenMineWithoutDying()
     {
         await Enter(2, 1015);

@@ -376,6 +376,9 @@ public sealed class DungeonModel
                 displayName += $"（第 {item.Page + 1} 页）";
             if (item.IsLit) displayName += item.NoiseCountdown.HasValue ? "（已启动）" : $"（引信 {item.FuseTurns}）";
             var spriteRect = idTable.ResolveSpriteRect(tempInstance);
+            var missile = !item.Hidden && visible[item.Cell] && item.Identified
+                && tempInstance.Definition.Category == ItemCategory.MissileWeapon
+                ? BuildItemSnapshot(tempInstance, Hero, isEquipped: false) : null;
             knownItems.Add(new GroundItemSnapshot(
                 item.ItemId,
                 item.Kind,
@@ -385,7 +388,7 @@ public sealed class DungeonModel
                 displayName,
                 item.Identified || tempInstance.Definition.Category == ItemCategory.Trinket ? tempInstance.EffectiveLevel(Hero.Level) : 0,
                 item.Identified,
-                spriteRect, item.IsLit, item.Hidden));
+                spriteRect, item.IsLit, item.Hidden, missile));
         }
 
         var equippedWeaponSnap = Hero.EquippedWeapon is { } ew ? BuildItemSnapshot(ew, Hero, isEquipped: true) : null;

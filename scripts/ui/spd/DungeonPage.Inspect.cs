@@ -257,6 +257,7 @@ public partial class DungeonPage
 
     private static string GroundDescription(DungeonViewSnapshot snap, GroundItemSnapshot item)
     {
+        if (item.MissileDetails is { } missile) return ItemMarkup(snap.Hero, missile);
         if (item.DefinitionId == ItemDefinitionId.Ration) return MenuWidgets.T("items.food.food.desc");
         var definition = ItemCatalog.Get(item.DefinitionId);
         if (!definition.UsesAppearanceTable || !snap.IdentificationCatalog.IsDefaultOrEmpty &&

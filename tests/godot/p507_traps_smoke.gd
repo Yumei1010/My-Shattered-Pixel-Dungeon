@@ -41,6 +41,7 @@ func _run() -> void:
 	var before := hp.text
 	await _click_control(_find_button(page, "Items3" if mine else "Items2"))
 	await _wait_frames(12)
+	if mine and not _check_spear_details(page): return
 	await _click_control(_find_button(page, "ActionThrow"))
 	await _wait_frames(12)
 	if not page.get("IsAimingMode"):
@@ -151,6 +152,28 @@ func _inspect_spent_mine(page: Node, canvas: Node) -> bool:
 		return false
 	await _sewer_key(KEY_ESCAPE)
 	await _wait_frames(12)
+	await _sewer_key(KEY_E)
+	await _tap(canvas.CellCenter(1204))
+	await _wait_frames(12)
+	await _click_control(_find_button(page, "CellExamine0"))
+	await _wait_frames(12)
+	await _capture("spent_spear")
+	if not _check_spear_details(page): return false
+	await _sewer_key(KEY_ESCAPE)
+	await _wait_frames(12)
+	return true
+
+
+func _check_spear_details(page: Node) -> bool:
+	var details := page.find_child("ItemDetail", true, false)
+	if not details:
+		_fail("Expected a spear description")
+		return false
+	var text: String = details.get_node("Body/Description").get_parsed_text()
+	for value in ["3阶", "6~15点伤害", "13点力量", "0~2点额外伤害", "8/8"]:
+		if value not in text:
+			_fail("Missing spear stats %s in %s" % [value, text])
+			return false
 	return true
 
 
