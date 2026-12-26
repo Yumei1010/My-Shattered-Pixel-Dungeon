@@ -62,9 +62,18 @@ public partial class DungeonPage
         if (index < pages.Length) SelectBag(pages[index]?.ItemId ?? 0);
     }
 
-    private static ItemSnapshot?[] BagPages(HeroSnapshot hero) =>
-        [null, .. hero.Backpack.Where(i => i.Category == ItemCategory.Bag)
-            .OrderByDescending(i => i.DefinitionId == ItemDefinitionId.VelvetPouch)];
+    // 原版 Generator.Category.order 对容器按图集编号排序，不能取获得顺序。
+    private static IEnumerable<ItemSnapshot> OrderedBags(HeroSnapshot hero) =>
+        hero.Backpack.Where(i => i.Category == ItemCategory.Bag).OrderBy(i => i.SpriteRect.Y).ThenBy(i => i.SpriteRect.X);
+
+    private static ItemSnapshot?[] BagPages(HeroSnapshot hero) => [null, .. OrderedBags(hero)];
+
+    // 水袋由露珠计数表示，没有可存放 ContainerId 的物品实例。
+    private static int WaterskinPage(HeroSnapshot hero)
+    {
+        var belt = hero.Backpack.FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.PotionBandolier);
+        return belt != null && hero.Backpack.Count(i => i.ContainerId == belt.ItemId) < belt.Capacity ? belt.ItemId : 0;
+    }
 
     private bool HandleInventorySelection(InputEvent input)
     {
@@ -156,10 +165,18 @@ public partial class DungeonPage
         layer.Resized += Place;
         Place();
         Text(panel, state.Prompt, 6, 5, 118, 14, 8, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
-        Text(panel, hero.Gold.ToString(), 124, 4, 17, 7, 6, align: HorizontalAlignment.Right);
-        Art(panel, "coin_sml", 143, 4, 6);
-        Text(panel, hero.AlchemyEnergy.ToString(), 124, 11, 17, 7, 6, align: HorizontalAlignment.Right);
-        Art(panel, "energy_sml", 143, 11, 6);
+        if (hero.AlchemyEnergy == 0)
+        {
+            Text(panel, hero.Gold.ToString(), 119, 5, 16, 14, 8, align: HorizontalAlignment.Right);
+            Art(panel, "items/gold", 135, 4, 16);
+        }
+        else
+        {
+            Text(panel, hero.Gold.ToString(), 124, 4, 17, 7, 6, align: HorizontalAlignment.Right);
+            Art(panel, "coin_sml", 143, 4, 6);
+            Text(panel, hero.AlchemyEnergy.ToString(), 124, 11, 17, 7, 6, align: HorizontalAlignment.Right);
+            Art(panel, "energy_sml", 143, 11, 6);
+        }
         var grid = new Control { Position = new(6, 20), Size = new(144, 144), MouseFilter = MouseFilterEnum.Ignore };
         panel.AddChild(grid);
         var tabs = new List<Button>();
@@ -174,8 +191,9 @@ public partial class DungeonPage
                     (state.Available == null || state.Available(i) > 0))
                 .OrderBy(i => DisplayOrder(i.Category)).ToList();
             var equipment = EquipmentSlots(hero);
-            int waterIndex = index == 0 && items.Count < 20
-                ? items.TakeWhile(i => DisplayOrder(i.Category) < DisplayOrder(ItemCategory.Potion)).Count() : -1;
+            int waterIndex = _windowBag == WaterskinPage(hero) && items.Count < 20
+                ? (index == 0 ? 0 : 1) + items.TakeWhile(i => DisplayOrder(i.Category) < DisplayOrder(ItemCategory.Potion)).Count()
+                : -1;
             if (index != 0) items.Insert(0, pages[index]!);
             for (int i = 0; i < 25; i++)
             {

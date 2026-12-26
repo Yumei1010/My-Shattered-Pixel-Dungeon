@@ -53,8 +53,6 @@ def add_item(data, name, quantity=1, **attrs):
 
 def fixture(case):
     name = "multiple" if case in ("plain", "tab", "tab-bag", "angle", "angle-bag", "blocked", "death") else "test"
-    if case == "pages":
-        name = "full"
     source = P5 / "P5-03" / name / "slot_1.json"
     if case in GHOST:
         source = P5 / "P5-08/ghost-source/slot_1.json"
@@ -69,6 +67,12 @@ def fixture(case):
     if case == "blocked":
         next(m for m in mobs if m["actorId"] == 3)["cell"] = 1042
     slots = data["dungeon"]["hero"]["quickSlots"]
+    if case == "pages":
+        add_item(data, "potion_bandolier")
+        add_item(data, "scroll_holder")
+        holster = add_item(data, "magical_holster")
+        stone, = [i for i in data["dungeon"]["hero"]["backpack"] if i["definitionId"] == "throwing_stone"]
+        stone["containerId"] = holster["itemId"]
     if case in SCROLL or case in NOTES:
         scroll = add_item(data, "scroll_upgrade", 2)
         slots[2].update(kindId="item", itemId=scroll["itemId"], definitionId=scroll["definitionId"])

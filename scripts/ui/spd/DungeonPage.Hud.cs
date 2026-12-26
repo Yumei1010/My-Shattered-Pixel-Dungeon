@@ -394,7 +394,7 @@ public partial class DungeonPage
         _itemIds.Clear();
         _inventory.GetNode<Control>("Coin").Position = _goldLabel.Position + new Vector2(BitmapWidth(_goldLabel) + 1, 0);
         UpdatePickerHeader();
-        var bags = hero.Backpack.Where(i => i.Category == ItemCategory.Bag).ToArray();
+        var bags = OrderedBags(hero).ToArray();
         var active = bags.FirstOrDefault(i => i.ItemId == _bagId);
         _bagId = active?.ItemId ?? 0;
         _inventory.GetNode<Button>("MainBag").Modulate = active != null ? Colors.Gray : Colors.White;
@@ -406,7 +406,7 @@ public partial class DungeonPage
         bool compact = bags.Length == 4 && active == null && hero.UsedBackpackSlots == hero.BackpackCapacity;
         int tabWidth = compact ? 13 : 17;
         pouch.Size = new(tabWidth, 14);
-        int x = 112 + tabWidth;
+        int x = pouch.Visible ? 112 + tabWidth : 112;
         foreach (var bag in bags.Where(i => i.DefinitionId != ItemDefinitionId.VelvetPouch))
         {
             string key = "ExtraBag" + bag.ItemId;
@@ -434,8 +434,12 @@ public partial class DungeonPage
         }
 
         var contents = hero.Backpack.Where(i => i.ContainerId == _bagId && i.Category != ItemCategory.Bag).ToList();
-        // 每个袋页的首个控件留给容器本身。主包对应水袋，满包时才移到顶栏。
+        // 子袋首格表示容器本身。主包满时沿用顶栏水袋入口，避免遮挡第二十件物品。
         bool full = active == null && contents.Count == hero.BackpackCapacity;
+        bool waterHere = _bagId == WaterskinPage(hero);
+        int first = active == null ? 0 : 1;
+        int waterSlot = full ? _items.Count - 1 : waterHere ? first : -1;
+        int offset = first + (waterHere && !full ? 1 : 0);
         _items[^1].Visible = full;
         var order = new List<(Button Slot, int Priority)>();
         for (int i = 0; i < _items.Count; i++)
@@ -448,14 +452,14 @@ public partial class DungeonPage
                 slot.TooltipText = active.DefinitionId == ItemDefinitionId.VelvetPouch ? MenuWidgets.Local("种子袋", "種子袋", "Seed pouch") : active.DisplayNameZh;
                 priority = -1;
             }
-            else if (active == null && i == (full ? _items.Count - 1 : 0))
+            else if (i == waterSlot)
             {
                 SetSlot(slot, null, "waterskin", HeroIntent.WaterskinQuickSlotItemId, $"{hero.DewCharges}/{hero.MaxDewCharges}");
                 priority = DisplayOrder(ItemCategory.Potion);
             }
-            else if (i < _items.Count - 1 && i - (full ? 0 : 1) < contents.Count)
+            else if (i < _items.Count - 1 && i - offset < contents.Count)
             {
-                var item = contents[i - (full ? 0 : 1)];
+                var item = contents[i - offset];
                 SetSlot(slot, item);
                 priority = DisplayOrder(item.Category);
             }

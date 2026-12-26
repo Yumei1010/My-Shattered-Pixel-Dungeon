@@ -101,15 +101,35 @@ func _window() -> bool:
 
 func _pages() -> bool:
 	await _key(KEY_4)
+	var icons: Array = []
 	for index in [1, 2, 3, 4, 0]:
 		await _key(KEY_F1 + index)
 		await _capture("page" + str(index + 1))
-		var tab := _btn(["MainBag", "SeedPouch", "ExtraBag20", "ExtraBag21", "ExtraBag22"][index])
+		var tab := _btn(["MainBag", "SeedPouch", "ExtraBag21", "ExtraBag20", "ExtraBag22"][index])
 		if not _check(_checking_selection() and tab.modulate == Color.WHITE, "Selected " + tab.name): return false
+		if not _page_contents(index, "Items1"): return false
+		icons.append(_btn("Items0").get_node("Glyph").texture.region)
 	await _key(KEY_ESCAPE)
+	await _key(KEY_I)
+	await _key(KEY_4)
+	for index in [1, 2, 3, 4, 0]:
+		await _key(KEY_F1 + index)
+		await _capture("window" + str(index + 1))
+		if not _check(_btn("BagSlot5").get_node("Glyph").texture.region == icons.pop_front(),
+				"Matching first item in bag window"): return false
+		if not _page_contents(index, "BagSlot6"): return false
+	await _key(KEY_ESCAPE)
+	await _key(KEY_F1)
 	await _key(KEY_1)
 	await _key(KEY_F2)
 	return _check(not prompt.visible and not page.get("IsAimingMode") and _btn("SeedPouch").modulate == Color.WHITE, "Bag change cancels aim")
+
+
+func _page_contents(index: int, slot: String) -> bool:
+	var expected := "5/20" if index == 3 else ("3" if index == 4 else "")
+	var button := _btn(slot)
+	return _check(button.get_node("Badge").text == expected and button.disabled == expected.is_empty(),
+			"Waterskin on F4, stones on F5 only")
 
 
 func _quick_bag() -> bool:
