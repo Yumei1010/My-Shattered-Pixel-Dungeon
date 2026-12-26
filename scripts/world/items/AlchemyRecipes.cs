@@ -13,7 +13,7 @@ public sealed record RecipeOffer(string Recipe, int Energy, string? Product, int
 
 public static class AlchemyRecipes
 {
-    private sealed record Formula(string Recipe, int Cost, string Product, int Count, string First,
+    internal sealed record Formula(string Recipe, int Cost, string Product, int Count, string First,
         string? Second = null, int Units = 1);
 
     private static readonly Formula[] Fixed =
@@ -63,6 +63,12 @@ public static class AlchemyRecipes
     };
 
     // 每个槽位引用一个背包实例。相同 ID 可以占多个槽，但不能透支数量。
+    // 手册复用固定配方，玩家加料后仍由 Find 核对实际堆数、鉴定状态和能量。
+    internal static IEnumerable<Formula> GuideFormulas(int page) => Fixed.Where(f => page == (f.Recipe == "enhance_bomb"
+        ? 5 : ItemCatalog.Get(f.Product).Category == ItemCategory.Spell ? 8 : 7));
+
+    internal static string? StoneFor(string scroll) => Stones.GetValueOrDefault(scroll);
+
     public static bool Usable(ItemInstance item) => !item.Cursed && item.Definition.Category switch
     {
         ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Artifact or ItemCategory.SpiritBow

@@ -375,3 +375,5 @@ R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、S
 本局物品笔记按同版 ui/ItemJournalButton.java、ui/CustomNoteButton.java、journal/Notes.java、items/Item.java 与 windows/WndUseItem.java。沿用实例与类型两种归属、每局五条及标题正文长度上限。实例键使用本项目单局物品编号，存档不依赖 Java 类名。
 
 幽灵交差的候选、基础数值与二次确认对照同版 actors/mobs/npcs/Ghost.java 和 windows/WndSadGhost.java。预览保留编号并隐藏领取后才取得的等级、附魔和刻印，沿用 P4-02 的交付与满包掉落规则。
+
+[炼金工作台](../scripts/ui/spd/DungeonPage.Workbench.cs)、[手册](../scripts/ui/spd/DungeonPage.AlchemyGuide.cs)与[提炼及饰物选择](../scripts/ui/spd/DungeonPage.AlchemyChoices.cs)参照同版 scenes/AlchemyScene.java、windows/{WndJournal,WndEnergizeItem}.java、ui/QuickRecipe.java、items/Recipe.java、items/trinkets/TrinketCatalyst.java 与 SPDAction.java。工作台复用仓库已有的 water0、bubble、物品与界面图集，使用现有配方查询、付款序号和候选持久化。提炼后识别同类余量按 WndEnergizeItem.energize。

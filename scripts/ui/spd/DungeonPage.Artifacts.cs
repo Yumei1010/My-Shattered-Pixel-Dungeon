@@ -280,10 +280,10 @@ public partial class DungeonPage
         AddChild(modal);
     }
 
-    private void OpenToolkit(DungeonViewSnapshot snapshot, ItemSnapshot[]? materials = null)
+    private void OpenToolkit(DungeonViewSnapshot snapshot)
     {
         if (OwnedItem(snapshot.Hero, snapshot.Hero.ToolkitId)?.DefinitionId != AlchemistsToolkit)
             throw new InvalidOperationException("Toolkit snapshot is missing its source.");
-        OpenAlchemy(snapshot, -1, materials ?? []);
+        OpenAlchemy(snapshot, -1);
     }
 }

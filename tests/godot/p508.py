@@ -30,9 +30,13 @@ SCROLL = {
     "upgrade": ["UseItem", "ResolveScroll", "UseItem", "DetachSeal", "EquipItem", "AffixSeal"],
     "discard": ["UseItem", "ResolveScroll"], "paid": ["UseItem"], "back": [],
 }
+ALCHEMY = {
+    "workbench": ["Brew", "EnergizeItem", "Brew", "ChooseTrinket"],
+    "recipes": ["EnergizeItem", "Brew"], "guide": ["Brew"], "catalyst": ["Brew"],
+}
 GHOST = {case: ["ClaimGhostReward"] for case in ("ghost", "ghost-full")}
 NOTES = {"notes": ["WriteItemNote"] * 4}
-RELOAD = {"paid": ["ResolveScroll"], "notes": ["WriteItemNote"] * 2}
+RELOAD = {"catalyst": ["ChooseTrinket"], "paid": ["ResolveScroll"], "notes": ["WriteItemNote"] * 2}
 
 
 def add_item(data, name, quantity=1, **attrs):
@@ -71,6 +75,15 @@ def fixture(case):
             hero = data["dungeon"]["hero"]
             hero["identifiedTypes"].append("scroll_upgrade")
             hero["identification"]["knownTypes"].append("scroll_upgrade")
+    if case in ALCHEMY:
+        hero = data["dungeon"]["hero"]
+        data["dungeon"]["floors"][0]["terrain"][1038] = 28
+        hero["alchemyEnergy"] = 6 if case in ("recipes", "catalyst") else 5
+        add_item(data, "trinket_catalyst")
+        add_item(data, "scroll_recharging", 2, identified=False)
+        add_item(data, "mystery_meat", 4)
+        if case == "guide":
+            hero["quests"]["pages"] |= sum(1 << (14 + i) for i in range(9))
     if case == "ghost-full":
         for _ in range(18):
             add_item(data, "armor_cloth", cursedKnown=True)
@@ -131,6 +144,7 @@ def launch(engine, folder, case, script, expected, before):
 if __name__ == "__main__":
     scenarios = {case: ("aim", actions) for case, actions in AIM.items()}
     scenarios.update({case: ("inventory", actions) for case, actions in INVENTORY.items()})
+    scenarios.update({case: ("alchemy", actions) for case, actions in ALCHEMY.items()})
     scenarios.update({case: ("ghost", actions) for case, actions in GHOST.items()})
     scenarios.update({case: ("notes", actions) for case, actions in NOTES.items()})
     scenarios.update({case: ("scroll", actions) for case, actions in SCROLL.items()})

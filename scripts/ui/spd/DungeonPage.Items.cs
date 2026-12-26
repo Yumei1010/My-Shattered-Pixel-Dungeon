@@ -425,7 +425,7 @@ public partial class DungeonPage
                 description.CustomMaximumSize = new(120, Mathf.Max(1, layer.Surface.Size.Y - reserved));
             }
             var origin = pointer is { } mouse ? mouse / layer.Surface.Scale - Vector2.One * 3
-                : parentBag != null || !_inventory.Visible ? (layer.Surface.Size - panel.Size) / 2
+                : _bench != null || parentBag != null || !_inventory.Visible ? (layer.Surface.Size - panel.Size) / 2
                 : _inventory.GetGlobalRect().GetCenter() / layer.Surface.Scale - panel.Size / 2;
             var margin = quick ? Vector2.Zero : Vector2.One * 5;
             panel.Position = origin.Clamp(margin, (layer.Surface.Size - panel.Size - margin).Max(margin)).Round();

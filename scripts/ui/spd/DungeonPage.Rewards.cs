@@ -32,7 +32,7 @@ public partial class DungeonPage
             {
                 if (!ReferenceEquals(snapshot, _latestSnapshot) || layer.IsQueuedForDeletion()) return;
                 var (title, description) = DescribeGhostReward(snapshot.Hero, item);
-                PreviewReward(snapshot, layer, title, description, item.SpriteRect, reward.Intent);
+                PreviewReward(snapshot, layer, title, description, item.SpriteRect, () => DispatchHeroIntent(reward.Intent));
             }, "red_button");
             InventoryIcon(button, item.SpriteRect, 8, 8);
             Text(button, $"{item.StrReq}?", 9, 0, 22, 8, 7, new Color("ff9900"), HorizontalAlignment.Right);
@@ -80,17 +80,17 @@ public partial class DungeonPage
     }
 
     private void PreviewReward(DungeonViewSnapshot snapshot, MenuLayer parent, string title, string description,
-        ItemSpriteRect icon, HeroIntent intent)
+        ItemSpriteRect icon, Action confirm, string confirmKey = "ConfirmReward", string cancelKey = "CancelReward")
     {
         var layer = MenuLayer.Open(this, "RewardPreview");
         var panel = RewardPanel(layer, SpdUiAtlas.GetItemSprite(icon), title, description, 16, out int y);
-        Btn(panel, "ConfirmReward", T(GhostKey + "confirm"), 6, y, 59, 16, () =>
+        Btn(panel, confirmKey, T(GhostKey + "confirm"), 6, y, 59, 16, () =>
         {
             if (layer.IsQueuedForDeletion() || parent.IsQueuedForDeletion() || HasPendingIntentRequest) return;
             layer.Close();
             parent.Close();
-            if (ReferenceEquals(snapshot, _latestSnapshot)) DispatchHeroIntent(intent);
+            if (ReferenceEquals(snapshot, _latestSnapshot)) confirm();
         }, "red_button");
-        Btn(panel, "CancelReward", T(GhostKey + "cancel"), 67, y, 59, 16, layer.Close, "red_button");
+        Btn(panel, cancelKey, T(GhostKey + "cancel"), 67, y, 59, 16, layer.Close, "red_button");
     }
 }

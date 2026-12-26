@@ -471,7 +471,7 @@ public partial class DungeonPage
 
     private static int DisplayOrder(ItemCategory category) => category switch
     {
-        ItemCategory.Trinket => 0,
+        ItemCategory.Trinket or ItemCategory.Catalyst => 0,
         ItemCategory.Weapon => 1,
         ItemCategory.Armor => 2,
         ItemCategory.MissileWeapon or ItemCategory.SpiritBow => 3,

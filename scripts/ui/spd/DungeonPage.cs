@@ -288,7 +288,7 @@ public partial class DungeonPage : Control
         UnregisterSessionEvents();
         InterruptInput();
         ResetContextActions();
-        _alchemyReturn = null;
+        _bench = null;
         _upgradeReturn = null;
         _noteReturn = null;
         _windowBag = 0;
@@ -347,7 +347,7 @@ public partial class DungeonPage : Control
             return;
         }
         if (_initialized && !_inFlightIntentRequestId.HasValue &&
-            _latestSnapshot is { IsGameOver: false } brewing && !HasModalOpen() && TryResumeAlchemy(brewing))
+            _latestSnapshot is { IsGameOver: false } brewing && (_bench?.Pending != null || !HasModalOpen()) && TryResumeAlchemy(brewing))
             return;
         TickDirections(delta);
         ContinueWalk(delta);
@@ -1232,7 +1232,7 @@ public partial class DungeonPage : Control
         StopPresentation();
         InterruptInput();
         ResetContextActions();
-        _alchemyReturn = null;
+        _bench = null;
         _upgradeReturn = null;
         _noteReturn = null;
         _windowBag = 0;
