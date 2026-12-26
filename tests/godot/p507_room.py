@@ -36,6 +36,13 @@ for case in (("godot/saves",) if args.interactive else cases):
     if case in ("mimic", "ebony"):
         floor["mobs"][0].update(kindId="mimic", cell=origin + 1, isHiddenMimic=True,
                                 variant=6 if case == "ebony" else 0)
+    if case == "mimic":
+        floor["mobs"][1].update(kindId="golden_mimic", cell=origin + 2, isHiddenMimic=True)
+        artifact = next(i for i in floor["items"] if i["definitionId"] == "sandals_of_nature")
+        floor["items"].remove(artifact)
+        for field in ("cell", "falling", "fellThroughPit"):
+            artifact.pop(field)
+        floor["mobs"][2].update(kindId="mimic", cell=origin + 3, isHiddenMimic=True, variant=5, lootItems=[artifact])
     if case == "heap":
         next(h for h in floor["heaps"] if h["kindId"] == "chest")["cell"] = origin + 1
     if case in ("stairs", "transition"):

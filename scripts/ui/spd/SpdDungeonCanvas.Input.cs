@@ -89,7 +89,6 @@ public sealed partial class SpdDungeonCanvas
             return snap.Hero.Cell;
         foreach (var mob in snap.VisibleMobs)
         {
-            if (mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic) continue;
             var center = MobCenter(mob);
             if (Near(center) && MobRect(mob, center, MobTexture(mob)).HasPoint(position)) return mob.Cell;
         }

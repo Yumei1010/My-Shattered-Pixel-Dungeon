@@ -17,6 +17,10 @@ internal readonly record struct ActorArt(MobKind? Kind, MobVariant Variant, int 
         _ => new(mob.Kind, mob.Variant, 0, null)
     };
 
+    // MimicSprite.Ebony 隐匿时仍能看到淡淡的轮廓，地图和查看窗口共用同一透明度。
+    public static float Opacity(MobSnapshot? mob) =>
+        mob is { IsHiddenMimic: true, Variant: MobVariant.EbonyMimic } ? .2f : 1f;
+
     public SpriteFrames Load()
     {
         var stem = Variant switch

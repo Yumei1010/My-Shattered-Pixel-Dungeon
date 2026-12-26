@@ -370,7 +370,8 @@ public sealed record MobSnapshot(
     bool IsPassiveNpc = false,
     int WardTier = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] MobVariant Variant = MobVariant.None,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Stealthy = false)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Stealthy = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ItemCategory? CrystalHint = null)
 {
     public bool Equals(MobSnapshot? other)
     {
@@ -390,6 +391,7 @@ public sealed record MobSnapshot(
                && IsHiddenMimic == other.IsHiddenMimic
                && IsPassiveNpc == other.IsPassiveNpc
                && WardTier == other.WardTier && Variant == other.Variant && Stealthy == other.Stealthy
+               && CrystalHint == other.CrystalHint
                && (Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : Buffs.AsSpan())
                   .SequenceEqual(other.Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : other.Buffs.AsSpan());
     }

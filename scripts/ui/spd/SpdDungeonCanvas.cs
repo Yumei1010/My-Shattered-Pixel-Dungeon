@@ -570,7 +570,7 @@ public sealed partial class SpdDungeonCanvas : Control
             var hx = hov % mapW;
             var hy = hov / mapW;
             var hRect = new Rect2(origin.X + hx * tilePx + 1f, origin.Y + hy * tilePx + 1f, tilePx - 2f, tilePx - 2f);
-            var hasMob = snap.VisibleMobs.Any(m => m.Cell == hov);
+            var hasMob = snap.VisibleMobs.Any(m => m.Cell == hov && !m.IsHiddenMimic);
             var hColor = hasMob ? new Color(1.0f, 0.32f, 0.25f, 0.85f) : new Color(1.0f, 0.96f, 0.55f, 0.65f);
             DrawRect(hRect, hColor, filled: false, width: 2f);
         }
@@ -613,7 +613,6 @@ public sealed partial class SpdDungeonCanvas : Control
         DrawDyingMobs(snap, tilePx);
         foreach (var mob in snap.VisibleMobs)
         {
-            if (mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic) continue;
             var mx = mob.Cell % mapW;
             var my = mob.Cell / mapW;
             if (mx < minX || mx > maxX || my < minY || my > maxY)
@@ -773,10 +772,10 @@ public sealed partial class SpdDungeonCanvas : Control
         }
     }
 
-    private void DrawActorShadow(Vector2 center, float tilePx)
+    private void DrawActorShadow(Vector2 center, float tilePx, float opacity = 1f)
     {
         var shadowRect = new Rect2(center.X - tilePx * 0.30f, center.Y + tilePx * 0.24f, tilePx * 0.60f, tilePx * 0.18f);
-        DrawRect(shadowRect, new Color(0f, 0f, 0f, 0.36f));
+        DrawRect(shadowRect, new Color(0f, 0f, 0f, 0.36f * opacity));
     }
 
     private static (Rect2 Src, int W, int H) GetGroundItemRect(GroundItemSnapshot item)

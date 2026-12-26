@@ -290,6 +290,11 @@ public sealed class DungeonModel
             if (!visible[mob.Cell] && !BuffRules.HasBuff(mob.Buffs, BuffKind.DartAwareness))
                 continue;
 
+            ItemCategory? crystalHint = null;
+            if (mob.IsHiddenMimic && mob.Variant == MobVariant.CrystalMimic)
+                crystalHint = mob.LootItems.FirstOrDefault(i =>
+                    i.Definition.Category is ItemCategory.Artifact or ItemCategory.Wand or ItemCategory.Ring)?.Definition.Category;
+
             visibleMobs.Add(new MobSnapshot(
                 mob.ActorId,
                 mob.Kind,
@@ -306,7 +311,7 @@ public sealed class DungeonModel
                 mob.PumpedUp,
                 mob.IsHiddenMimic,
                 mob.IsPassiveNpc || mob.IsHeroAlly, mob.Summon?.Tier ?? 0, mob.Variant,
-                mob.IsHiddenMimic && (mob.Variant == MobVariant.EbonyMimic || stealthyMimics)));
+                mob.IsHiddenMimic && (mob.Variant == MobVariant.EbonyMimic || stealthyMimics), crystalHint));
         }
 
         var knownTraps = ImmutableArray.CreateBuilder<TrapSnapshot>();

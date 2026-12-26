@@ -1,4 +1,4 @@
-// SPD 4.0.3 (0fbf411d), PiranhaSprite, PhantomPiranhaSprite, CharSprite and Ripple. GPL-3.0-or-later.
+// SPD 4.0.3 (0fbf411d), PiranhaSprite, PhantomPiranhaSprite, MimicSprite, CharSprite and Ripple. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using System.Collections.Immutable;
 using Godot;
@@ -257,11 +257,12 @@ public sealed partial class SpdDungeonCanvas
 
     private void DrawMobSprite(MobSnapshot mob, Vector2 center, float tilePx)
     {
-        if (mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic) return;
-        if (mob.Kind != MobKind.Piranha) DrawActorShadow(center, tilePx);
+        float opacity = ActorArt.Opacity(mob);
+        if (mob.Kind != MobKind.Piranha) DrawActorShadow(center, tilePx, opacity);
         var frame = MobTexture(mob);
         var tint = mob.Kind == MobKind.Goo && mob.IsEnraged ? new Color(1f, 0.74f, 0.78f) : Colors.White;
         if (Flashing(mob.ActorId)) tint = new Color(12, 12, 12);
+        tint.A = opacity;
         bool facingLeft = _actorActions.GetValueOrDefault(mob.ActorId)?.FacingLeft ?? mob.FacingLeft;
         DrawActor(frame, MobRect(mob, center, frame), tint, facingLeft);
     }

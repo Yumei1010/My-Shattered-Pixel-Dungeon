@@ -46,7 +46,8 @@ public partial class DungeonPage
         var layer = MenuLayer.Open(this, context ? "CellMenu" : "CellInfo");
         layer.DismissOnPointerExit = context;
         var title = !context ? SceneText("choose_examine") : multiple ? SceneText("multiple") : first.Title;
-        var panel = InspectPanel(context, title, multiple ? SpdUiAtlas.GetIcon(SpdIconType.Info) : first.Icon);
+        var panel = InspectPanel(context, title, multiple ? SpdUiAtlas.GetIcon(SpdIconType.Info) : first.Icon,
+            multiple ? null : first.Mob);
         if (context)
         {
             var verb = SceneText(first.ActionKey);
@@ -98,7 +99,7 @@ public partial class DungeonPage
                 OpenHudHero();
                 return;
             }
-            var details = InspectPanel(false, subject.Title, subject.Icon);
+            var details = InspectPanel(false, subject.Title, subject.Icon, subject.Mob);
             var text = details.GetNode<RichTextLabel>("Body/Description");
             text.Text = SpdUiAtlas.FormatSpdMarkupToBbcode(subject.Description);
             if (subject.Mob is { } mob)
@@ -119,12 +120,14 @@ public partial class DungeonPage
         }
     }
 
-    private static PanelContainer InspectPanel(bool context, string title, Texture2D icon)
+    private static PanelContainer InspectPanel(bool context, string title, Texture2D icon, MobSnapshot? mob)
     {
         string template = context ? "item_context" : "item_detail";
         var panel = GD.Load<PackedScene>($"res://scenes/ui/panel/dungeon/{template}.tscn").Instantiate<PanelContainer>();
         panel.GetNode<Control>("Body/Header/Journal").Hide();
-        panel.GetNode<TextureRect>("Body/Header/Icon").Texture = icon;
+        var image = panel.GetNode<TextureRect>("Body/Header/Icon");
+        image.Texture = icon;
+        image.Modulate = new Color(Colors.White, ActorArt.Opacity(mob));
         panel.GetNode<Label>("Body/Header/Title").Text = title;
         return panel;
     }
@@ -148,14 +151,9 @@ public partial class DungeonPage
     {
         bool hasObject = false;
         if (snap.Visible[cell] && snap.VisibleMobs.FirstOrDefault(m => m.Cell == cell && m.Hp > 0) is { } mob
-            && !(mob.IsHiddenMimic && mob.Variant == MobVariant.EbonyMimic)
             && (mob.Buffs.IsDefaultOrEmpty || !mob.Buffs.Any(b => b.Kind == BuffKind.Invisibility)))
         {
-            // 拟态的名称、贴图、主操作和血条均须与伪装一致。
-            if (mob.IsHiddenMimic)
-                yield return DescribeHeap(GroundHeapKind.Chest, "");
-            else
-                yield return DescribeMob(mob, snap.Hero);
+            yield return mob.IsHiddenMimic ? DescribeDisguise(mob, snap.Hero) : DescribeMob(mob, snap.Hero);
             hasObject = true;
         }
 
@@ -200,6 +198,27 @@ public partial class DungeonPage
 
     private static string Local(string key, string fallback) =>
         MenuWidgets.Table(key.Split('.')[0]).TryGetValue(key, out var text) && !text.Contains('%') ? text : fallback;
+
+    private static CellSubject DescribeDisguise(MobSnapshot mob, HeroSnapshot hero)
+    {
+        var portrait = ActorArt.Mob(mob, hero).Load().GetFrameTexture(mob.Stealthy ? "advanced_hiding" : "hiding", 0);
+        if (mob.Variant == MobVariant.EbonyMimic)
+            return new(MenuWidgets.T("actors.mobs.ebonymimic.hidden_name"), portrait, "interact",
+                MenuWidgets.T("actors.mobs.ebonymimic.hidden_desc"), mob);
+
+        var key = mob.Variant == MobVariant.CrystalMimic ? "items.heap.crystal_chest"
+            : mob.Kind == MobKind.GoldenMimic ? "items.heap.locked_chest" : "items.heap.chest";
+        string title = MenuWidgets.T(key);
+        string description = MenuWidgets.T(key + "_desc");
+        if (mob.Variant == MobVariant.CrystalMimic)
+        {
+            description = mob.CrystalHint is { } category
+                ? description.Replace("%s", MenuWidgets.T("items.heap." + category.ToString().ToLowerInvariant()))
+                : MenuWidgets.T("items.heap.locked_chest_desc");
+        }
+        if (!mob.Stealthy) description += "\n\n" + MenuWidgets.T("actors.mobs.mimic.hidden_hint");
+        return new(title, portrait, "interact", description, mob);
+    }
 
     private static CellSubject DescribeMob(MobSnapshot mob, HeroSnapshot hero)
     {

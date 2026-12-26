@@ -151,17 +151,35 @@ func _run() -> void:
 			if not await _check_state(page, 0, 1037): return
 		"mimic", "ebony":
 			var edge: Vector2 = canvas.CellCenter(1038) - Vector2(0, 24)
-			if canvas.CellAtPoint(edge) != (1038 if variant == "mimic" else 1005) or canvas.CellAtPoint(edge - Vector2.DOWN) != 1005:
-				_fail("Mimic visibility or four-pixel overlap was ignored")
+			if canvas.CellAtPoint(edge) != 1038 or canvas.CellAtPoint(edge - Vector2.DOWN) != 1005:
+				_fail("Mimic four-pixel overlap was ignored")
 				return
 			var table = JSON.parse_string(FileAccess.get_file_as_string("res://resource/localization/zhs/scenes.json"))
-			var action = table["scenes.gamescene.interact" if variant == "mimic" else "scenes.gamescene.go_here"]
-			await _tap(canvas.CellCenter(1038), MOUSE_BUTTON_RIGHT)
-			var primary := _find_button(page, "CellPrimary")
-			if not primary or primary.text != action or page.find_child("CellExamine1", true, false):
-				_fail("Concealed mimic exposed its identity or extra object")
-				return
-			await _sewer_key(KEY_ESCAPE)
+			var titles := ["可疑的轮廓"] if variant == "ebony" else ["宝箱", "上锁的宝箱", "水晶宝箱"]
+			for index in titles.size():
+				var point: Vector2 = edge if index == 0 else canvas.CellCenter(1038 + index)
+				await _tap(point, MOUSE_BUTTON_RIGHT)
+				var primary := _find_button(page, "CellPrimary")
+				var context := page.find_child("ItemContext", true, false)
+				if not primary or primary.text != table["scenes.gamescene.interact"] or page.find_child("CellExamine1", true, false) \
+						or not context or context.get_node("Body/Header/Title").text != titles[index]:
+					_fail("Wrong concealed mimic title, action or object count")
+					return
+				await _click_control(_find_button(page, "CellExamine0"))
+				await _wait_frames(16)
+				var detail := page.find_child("ItemDetail", true, false)
+				if not detail or detail.get_node("Body/Header/Title").text != titles[index]:
+					_fail("Examining a mimic should preserve its disguise")
+					return
+				var body: String = detail.get_node("Body/Description").get_parsed_text()
+				if variant == "ebony":
+					if body != "那里似乎有什么东西，但它几乎是完全透明的。":
+						_fail("Hidden ebony mimic exposed its true description")
+						return
+				elif not "有些不对劲" in body or (index == 2 and (not "一件神器" in body or "凉鞋" in body)):
+					_fail("Missing disguise hint or revealed loot: " + body)
+					return
+				await _sewer_key(KEY_ESCAPE)
 			if not await _check_state(page, 0, 1037): return
 		"heap":
 			var center: Vector2 = canvas.CellCenter(1038)
