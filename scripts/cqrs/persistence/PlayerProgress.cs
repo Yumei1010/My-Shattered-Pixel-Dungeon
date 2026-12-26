@@ -48,6 +48,8 @@ public sealed record PlayerProgress
     public ulong Pages { get; init; }
     public ulong ReadPages { get; init; }
     public PlayerBadges Badges { get; init; }
+    public ImmutableHashSet<string> Discoveries { get; init; } = [];
+    public ulong SlainKinds { get; init; }
     public ImmutableArray<RankingEntry> Rankings { get; init; } = [];
     public Guid LastGame { get; init; }
     public int Games { get; init; }
@@ -56,6 +58,8 @@ public sealed record PlayerProgress
     public bool Has(PlayerBadges badge) => (Badges & badge) == badge;
     internal bool Valid() =>
         Version == 1 && Pages < 1UL << 53 && (ReadPages & ~Pages) == 0 && (Badges & ~PlayerBadges.All) == 0 &&
+        Discoveries is { Count: <= 512 } && Discoveries.All(CatalogDiscovery.Valid) &&
+        (SlainKinds & ~RunMilestones.KnownKinds) == 0 &&
         Games >= 0 && Wins >= 0 && Wins <= Games && !Rankings.IsDefault && Rankings.Length <= TableSize &&
         Rankings.All(r => r != null && r.Valid()) && Rankings.DistinctBy(r => r.Id).Count() == Rankings.Length &&
         (Rankings.Length == 0 ? LastGame == Guid.Empty : Rankings.Any(r => r.Id == LastGame));

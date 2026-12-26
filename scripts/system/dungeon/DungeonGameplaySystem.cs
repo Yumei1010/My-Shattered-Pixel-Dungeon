@@ -134,6 +134,7 @@ public sealed partial class DungeonGameplaySystem(
                 scope.EnterStage("activate_run_model");
                 await cqrs.SendAsync(new ActivateRunModelCommand(context.RunId, floor.FloorId)).ConfigureAwait(false);
 
+                await RecordProgressAsync(context, hero).ConfigureAwait(false);
                 snapshotToPublish = dungeonModel.BuildViewSnapshot();
                 return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
             },
@@ -1291,7 +1292,7 @@ public sealed partial class DungeonGameplaySystem(
             if (mob.AiState == MobAiState.Fleeing) mob.AiState = MobAiState.Wandering;
         }
         if (wasAlly && mob.Kind != MobKind.Statue) return;
-        hero.Milestones = hero.Milestones.Kill();
+        hero.Milestones = hero.Milestones.Kill(mob.Kind);
         // 普鼠和粘咕没有基础掉落，Mob.rollToDropLoot 仍在财富与经验结算前比较一次概率。
         bool eligible = hero.Level <= mob.MaxExpLevel + 2;
         if (mob.Kind is MobKind.Rat or MobKind.Goo && eligible && mob.Theft != 2)

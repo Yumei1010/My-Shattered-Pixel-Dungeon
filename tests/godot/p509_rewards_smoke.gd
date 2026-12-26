@@ -201,9 +201,14 @@ func _fight() -> bool:
 		_fail("Wrong seal, material or key after reload")
 		return false
 	var progress := output.path_join("profile/progress.json")
-	var flags := 0
-	if FileAccess.file_exists(progress):
-		flags = JSON.parse_string(FileAccess.get_file_as_string(progress)).Badges
+	if not FileAccess.file_exists(progress):
+		_fail("Missing journal after killing Goo")
+		return false
+	var profile: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(progress))
+	var flags := int(profile.Badges)
+	if (int(profile.SlainKinds) & 32) == 0 or (int(saved.dungeon.hero.milestones.slainKinds) & 32) == 0 or not "worn_key" in profile.Discoveries:
+		_fail("Goo or the collected key was not recorded in the journal")
+		return false
 	if flags != (96 if scenario == "double" else 0 if scenario == "seeded" else 32):
 		_fail("Wrong persistent boss badges: %d" % flags)
 		return false

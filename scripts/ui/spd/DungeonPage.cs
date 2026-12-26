@@ -275,7 +275,7 @@ public partial class DungeonPage : Control
             Callable.From(() =>
             {
                 if (!IsSessionCallbackValid(sessionToken) || msg.RunId != _activeRunId ||
-                    msg.RequestId != _inFlightIntentRequestId) return;
+                    (msg.RequestId != _inFlightIntentRequestId && msg.RequestId != _viewSession.PendingEnterDungeonRequestId)) return;
                 SpdSessionNavigation.Progress = msg.Progress;
                 if (msg.Diagnostic != null) GD.PushWarning(msg.Diagnostic);
             }).CallDeferred()));

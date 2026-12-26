@@ -74,6 +74,8 @@ public sealed partial class RunPersistenceSystem
             {
                 Pages = old.Pages | hero.Quests.Pages,
                 ReadPages = old.ReadPages | hero.Milestones.ReadPages,
+                Discoveries = old.Discoveries.Union(CatalogDiscovery.Observed(hero)),
+                SlainKinds = old.SlainKinds | hero.Milestones.SlainKinds,
                 Badges = old.Badges | (hero.CustomSeed == null ? hero.Milestones.Badges : PlayerBadges.None)
             };
             if (dungeonModel.IsGameOver && next.Rankings.All(r => r.Id != context.RunId.Value))

@@ -78,6 +78,34 @@ public sealed class PlayerProgressTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task P509_OnlyIdentifiedEquipmentEntersTheCatalog(bool custom)
+    {
+        await Start(custom: custom, tutorial: false);
+        // 4.0.4 空档战士的 journal.dat 记录六种装备和四种消耗品。
+        Assert.Equal(10, Profile.Discoveries.Count);
+        Assert.True(Profile.Discoveries.SetEquals(["worn_shortsword", "armor_cloth", "throwing_stone",
+            "broken_seal", "waterskin", "velvet_pouch", "potion_healing", "scroll_identify", "scroll_rage", "ration"]));
+        Assert.Equal(0UL, Profile.SlainKinds);
+        var before = Profile;
+        var sword = ItemInstance.Create(Dungeon.AllocateItemId(Request().RunId), "sword", 1, 0, false, false);
+        sword.Modifier = new(WeaponModifierRules.Chilling);
+        Assert.True(Hero.Belongings.TryCollect(sword));
+        await Submit(HeroIntent.Wait());
+        Assert.Same(before, Profile);
+        sword.Identified = true;
+        await Submit(HeroIntent.Wait());
+        Assert.Contains("sword", Profile.Discoveries);
+        Assert.Contains(WeaponModifierRules.Chilling, Profile.Discoveries);
+        await _host.Context.SendCommandAsync(new SaveActiveRunCommand(Request()));
+        await Reload();
+        Assert.Equal(12, Profile.Discoveries.Count);
+        Assert.Equal(0UL, Profile.SlainKinds);
+        Assert.False(Hero.Belongings.IsTypeIdentified("potion_experience"));
+    }
+
+    [Theory]
     [InlineData(269831108627L)]
     [InlineData(48L)]
     [InlineData(646L)]
@@ -126,7 +154,8 @@ public sealed class PlayerProgressTests : IAsyncLifetime
     public async Task P509_TutorialSurvivesSavePickUpReadAndReloadWithoutATurn(int seed)
     {
         await Start(seed);
-        Assert.False(File.Exists(FilePath));
+        Assert.True(File.Exists(FilePath));
+        Assert.Equal(0UL, Profile.Pages | Profile.ReadPages);
         var doors = Hero.Milestones.TutorialDoors!.Value;
         Assert.NotEmpty(doors);
         Assert.All(doors, d => Assert.Equal(TerrainType.SecretDoor, Dungeon.CurrentFloor.Terrain[d]));
@@ -210,6 +239,9 @@ public sealed class PlayerProgressTests : IAsyncLifetime
     [InlineData("{\"Version\": 3}")]
     [InlineData("{\"ReadPages\": 1}")]
     [InlineData("{\"Rankings\":[null]}")]
+    [InlineData("{\"Discoveries\":null}")]
+    [InlineData("{\"Discoveries\":[\"unknown_item\"]}")]
+    [InlineData("{\"SlainKinds\":9223372036854775808}")]
     public async Task P509_BadProfileIsReportedAndNeverOverwritten(string contents)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
