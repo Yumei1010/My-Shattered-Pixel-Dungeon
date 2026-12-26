@@ -377,3 +377,7 @@ R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、S
 幽灵交差的候选、基础数值与二次确认对照同版 actors/mobs/npcs/Ghost.java 和 windows/WndSadGhost.java。预览保留编号并隐藏领取后才取得的等级、附魔和刻印，沿用 P4-02 的交付与满包掉落规则。
 
 [炼金工作台](../scripts/ui/spd/DungeonPage.Workbench.cs)、[手册](../scripts/ui/spd/DungeonPage.AlchemyGuide.cs)与[提炼及饰物选择](../scripts/ui/spd/DungeonPage.AlchemyChoices.cs)参照同版 scenes/AlchemyScene.java、windows/{WndJournal,WndEnergizeItem}.java、ui/QuickRecipe.java、items/Recipe.java、items/trinkets/TrinketCatalyst.java 与 SPDAction.java。工作台复用仓库已有的 water0、bubble、物品与界面图集，使用现有配方查询、付款序号和候选持久化。提炼后识别同类余量按 WndEnergizeItem.energize。
+
+袋页和指定容器快捷槽另对照同版 items/bags/Bag.java、ui/QuickSlotButton.java 与 windows/WndQuickBag.java。空槽与耗尽占位共用改绑入口。手册页状态对照 journal/Document.java，按类占位的配方选择对照 items/potions/Potion.java、items/weapon/missiles/MissileWeapon.java 和 actors/hero/Belongings.java。轮换顺序对照 levels/Level.java、actors/hero/Hero.java 与 ui/DangerIndicator.java。发行版实测、两次不同的首选目标及存档对照见 [P5-08 发行版对照](research/p5-desktop-source-audit.md#p5-08-发行版对照)。回放工具使用 tools/cloud/reference.py 校验本机已有的 4.0.4 build 937 无音频缓存。仓库未加入原版可执行文件、存档、截图或新素材。
+
+投掷时物品、金额、能量、袋页与工具图标的淡化范围参照同版 ui/InventoryPane.java、ui/ItemSlot.java、ui/IconButton.java 和 ui/Toolbar.java，见[飞行实测](research/p5-desktop-source-audit.md#投掷期间的背包)。沿用现有图标和格底，输入仍按已有演出状态控制。

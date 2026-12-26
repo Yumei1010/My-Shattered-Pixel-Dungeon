@@ -473,6 +473,44 @@ if ($LASTEXITCODE -ne 0) { throw "Typography comparison failed" }
 
 核对日志中的 `P5-05 DESKTOP PASS 960x600-zhs`、`P507 VISUAL PASS burning` 和 `P507 TYPOGRAPHY PASS`。输出在 `artifacts/p5/P5-07-R3/review`。目录不同可传 `--reference` 指定图册根目录、`--room` 指定三张房间样图目录、`--hud` 指定开局 PNG、`--out` 指定输出目录。只复查存档证据时，解压 P5-07-R3.zip 后在解压目录运行 README.txt 中的命令。
 
+## P5-08 背包与炼金复跑
+
+在项目根目录运行，使用已构建并导入的 Godot 4.8 .NET。下列命令重建测试用的 `artifacts/smoke-saves`、P5-02 与 P5-03 样本。先走幽灵路线，再导出第零回合。每个图形用例在 `artifacts/p5/P5-08/desktop-*` 下持有独立存档和日志。
+
+```bash
+bash tools/cloud/dev.sh run bash -eu <<'BASH'
+export SPD_SAVE_DIR="$PWD/artifacts/smoke-saves"
+mkdir -p "$SPD_SAVE_DIR"
+"$GODOT" --headless --path . --resolution 960x600 --max-fps 120 --audio-driver Dummy \
+  --quit-after 30000 --script res://tests/godot/desktop_ui_smoke.gd -- --sewer-ghost --export-ghost
+"$GODOT" --headless --path . --resolution 960x600 --script res://tests/godot/p502_canvas_smoke.gd
+python3 -B tests/godot/p502_room.py
+python3 -B tests/godot/p503_items.py
+xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' python3 -B tests/godot/p508.py --godot "$GODOT"
+BASH
+```
+
+[桌面脚本](../tests/godot/p508.py)支持多次 `--case`。例如 `--case paid --case catalyst --case notes --case holster` 会运行四组重启，在退出时校验付款、笔记及物品绑定。全量应打印 46 条 `P508 VERIFIED`，包括 4 次新进程继续。即使不消耗回合，也检查请求、命令完成、错误日志和唯一成功标志。
+
+若持有[交付报告](execution/submissions/P5-08.md)中的私有证据包，将 `P508_REVIEW` 设为解压后的绝对路径，可跳过样本生成。前两条只读检查需要 Python 3.11+、Pillow 和 NumPy。第三条重跑指定的 Godot 输入。第四条通过独立 Xvfb 启动原生窗口，直接使用键鼠，默认与包中原版记录比较。
+
+```bash
+python3 -B tests/godot/p508.py --audit "$P508_REVIEW/desktop"
+python3 -B tests/godot/p508_desktop.py "$P508_REVIEW/paired"
+bash tools/cloud/dev.sh run bash -eu -c 'xvfb-run -a python3 -B tests/godot/p508.py \
+  --godot "$GODOT" --replay-from "$1/desktop" --case refill' bash "$P508_REVIEW"
+bash tools/cloud/dev.sh run bash tests/godot/p508_x11.sh "$P508_REVIEW" --case holster --case manual
+```
+
+[原生窗口脚本](../tests/godot/p508_x11.sh)另需 xauth、dbus-run-session、xfwm4、xdotool、xwininfo。采样固定为简中、960×600、2×。清空 `--case` 选项可对照包内的全部 31 组原版记录。已准备 Java 和经过校验的原版桌面发行版缓存时，可在两端实际重放，示例如下。
+
+```bash
+bash tools/cloud/dev.sh run bash -eu -c 'bash tests/godot/p508_x11.sh "$1" \
+  --reference "$CLOUD_HOME/reference" --case final --case manual' bash "$P508_REVIEW"
+```
+
+参考版的怪物轮换顺序可能变化。`tab-bag` 和 `tab-bag-near`、`angle` 和 `angle-near` 各自使用相同输入，记录两种首选目标。若重跑原版时选中另一只老鼠，原记录的身份检查会失败，保留整组截图，按 [Tab 身份检查](research/p5-desktop-source-audit.md#tab-身份检查)复核。`final` 的 `flight.csv` 以松开鼠标为起点，记录抓帧与写入结束的时间，单位为秒。
+
 ## 设置窗口
 
 从 [SettingsMenu](../scenes/ui/menu/settings_menu/settings_menu.tscn) 调整外框和底部标签栏。标题页和地牢共用此场景。单独打开下列场景即可预览对应内容，横屏内容区为 223 × 86 逻辑像素。
