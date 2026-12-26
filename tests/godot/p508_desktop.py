@@ -4,7 +4,8 @@ from pathlib import Path
 
 from p507_desktop import check_game, check_log, read
 
-THROWS = ("plain", "tab", "tab-bag", "quick", "same", "middle", "angle", "angle-bag", "blocked")
+THROWS = ("plain", "tab", "tab-bag", "tab-bag-near", "quick", "same", "middle",
+          "angle", "angle-near", "angle-bag", "blocked")
 NO_SHOT = ("right", "alt", "escape", "empty")
 QUICK = ("plain", "tab", "quick", "angle", "blocked")
 FAR = ("tab", "tab-bag", "angle", "angle-bag")
@@ -12,11 +13,15 @@ SCENARIOS = {
     **{case: ["ThrowItem"] for case in THROWS},
     **{case: [] for case in NO_SHOT},
     "keys": ["BindQuickSlot"], "final": ["ThrowItem"] * 3,
+    "pages": [], "holster": ["BindQuickSlot", "ThrowItem"],
+    "refill": ["ThrowItem"] + ["WalkToCell"] * 4 + ["PickUp"],
+    "discard": ["UseItem", "ResolveScroll"],
     "armor": ["UseItem", "ResolveScroll", "UseItem", "DetachSeal", "EquipItem", "AffixSeal"],
     "check": ["WriteItemNote"] * 3, "reload": [],
-    "ghost": ["ClaimGhostReward"], "full": ["ClaimGhostReward"],
+    "ghost": ["ClaimGhostReward"], "full": ["ClaimGhostReward"], "quiet": ["ClaimGhostReward"],
     "first": ["Brew", "EnergizeItem", "Brew", "ChooseTrinket"],
     "multiple": ["EnergizeItem", "Brew"], "reserved": ["EnergizeItem", "Brew"],
+    "manual": ["Brew"],
 }
 
 
@@ -41,26 +46,37 @@ def quantity(hero, player, java, godot, count):
     require(totals == (count, count), f"Expected {count} {godot}, got {totals}")
 
 
-def markers(folder, case):
+def frame(folder, tag):
     import numpy as np
     from PIL import Image
 
-    def frame(tag):
-        with Image.open(folder / (tag + ".png")) as image:
-            require(image.size == (960, 600), image.filename)
-            return np.array(image.convert("RGB"))
+    with Image.open(folder / (tag + ".png")) as image:
+        require(image.size == (960, 600), image.filename)
+        return np.array(image.convert("RGB"))
 
-    def yellow(img):
-        return (img[:, :, 0] > 212) & (img[:, :, 1] > 191) & (img[:, :, 2] < 59)
 
-    aim = yellow(frame("2-aim"))
+def yellow(img):
+    return (img[:, :, 0] > 212) & (img[:, :, 1] > 191) & (img[:, :, 2] < 59)
+
+
+def markers(folder, case, far_selected):
+    aim = yellow(frame(folder, "2-aim"))
     quick = case in QUICK
     require(aim[500:535, 596:628].sum() == (0 if quick else 128), "Inventory source marker")
     require(aim[391:427, 596:628].sum() == (56 if quick else 0), "Quick slot marker")
-    _, x = np.where(aim[245:377, 380:741])
+    _, x = aim[245:377, 380:741].nonzero()
     center = 480 if case in FAR or case == "blocked" else 608
     require(len(x) >= 60 and abs(x.mean() + 380 - center) < 3, "Target framing")
-    end = frame("3-end")
+    if case in FAR or case == "blocked":
+        # A 1/5 HP rat has a mostly red bar. Check where it is relative to the centered target.
+        for tag in ("1-tab", "2-aim"):
+            r, g, b = frame(folder, tag).transpose(2, 0, 1)
+            red = (r >= 130) & (g < 80) & (b < 80)
+            left = 360 if case.startswith("angle") else 428
+            row = 275 if case == "blocked" else 242
+            require((red[row:row+15, left:left+43].sum() > 20) == far_selected
+                    and (red[275:287, 465:496].sum() > 40) != far_selected, f"{tag} selected rat")
+    end = frame(folder, "3-end")
     require(yellow(end)[500:535, 596:628].sum() == (128 if case in ("empty", "right") else 0),
             "Unexpected selection after confirmation or cancel")
     b = end[540:580, 640:885]
@@ -69,20 +85,94 @@ def markers(folder, case):
 
 
 def aim(case, folder, level, floor, after):
+    hit = after and case in THROWS
+    variant = case.endswith("-near")
+    case = case.removesuffix("-near")
     near = (1039 if case in ("angle", "angle-bag") else 1041, 1)
     far = (1042 if case == "blocked" else 1075, 8)
-    hit = after and case in THROWS
     for side, mobs, actor, cell, hp, ids in (
             ("java", level["mobs"], "id", "pos", "HP", (30, 32)),
             ("godot", floor["mobs"], "actorId", "cell", "hp", (1, 3))):
         actors = {m[actor]: (m[cell], m[hp]) for m in mobs}
+        far_selected = case in FAR and not (side == "java" and variant)
         first = actors.get(ids[0], (None, 0))
-        require(first[1] == 0 if hit and case not in FAR else first == near, f"{side} near rat {first}")
+        require(first[1] == 0 if hit and not far_selected else first == near, f"{side} near rat {first}")
         if case in FAR or case in ("plain", "blocked"):
             other = actors[ids[1]]
-            require(0 < other[1] < 8 if hit and case in FAR else other == far, f"{side} far rat {other}")
+            require(0 < other[1] < 8 if hit and far_selected else other == far, f"{side} far rat {other}")
         if after:
-            markers(folder / side, case)
+            markers(folder / side, case, far_selected or case == "blocked")
+
+
+def bag_screens(folder):
+    # At zoom 2 the bag itself occupies the first cell. Check both selectors and the virtual waterskin.
+    for page, red_pixels in enumerate((344, 20, 288, 72, 20), 1):
+        pane = frame(folder, f"{page+1}-F{page}")
+        dialog = frame(folder, f"{page+8}-W{page}")
+        for icon, contents in ((pane[495:546, 593:629], pane[495:546, 630:666]),
+                               (dialog[213:269, 336:391], dialog[213:269, 389:449])):
+            require((icon[:, :, 0] > 147).sum() == red_pixels, f"Unexpected bag on F{page}")
+            r, g, b = contents.transpose(2, 0, 1).astype(int)
+            water = ((r > 108) & (r - g > 36)).sum() > 250
+            stone = ((r == g) & (r == b) & (r > 69)).sum() > 250
+            require((water, stone) == (page == 4, page == 5), f"Unexpected contents on F{page}")
+
+
+def containers(case, folder, hero, player, after):
+    bag, = [i for i in inventory(hero) if java_name(i) == "MagicalHolster"]
+    missile, = bag["inventory"]
+    linked = after and case == "holster"
+    require(java_name(missile) == "ThrowingStone" and missile["quickslotpos"] == 0
+            and bag.get("quickslotpos") == (3 if linked else None), "Java holster contents or slots")
+    slots = player["quickSlots"]
+    require(slots[0]["itemId"] == 17 and slots[3]["itemId"] == (22 if linked else 0)
+            and [i.get("containerId") for i in player["backpack"] if i["itemId"] == 17] == [22]
+            and [i["itemId"] for i in player["backpack"] if i["definitionId"] == "magical_holster"] == [22],
+            "Godot holster contents or slots")
+    if after:
+        for side in ("java", "godot"):
+            if not linked:
+                bag_screens(folder / side)
+            else:
+                aim = yellow(frame(folder / side, "4-aim"))
+                require(aim[392:427, 596:628].sum() == 0 and aim[392:427, 700:745].sum() == 72
+                        and aim[170:390, 580:637].sum() == 128, "Holster source and target markers")
+
+
+def refill(folder, hero, player, after):
+    stone, = [i for i in inventory(hero) if java_name(i) == "ThrowingStone"]
+    require(stone["quickslotpos"] == 0 and player["quickSlots"][0]["itemId"] == 17
+            and [i["itemId"] for i in player["backpack"] if i["definitionId"] == "throwing_stone"] == [17],
+            "Stone no longer in slot 1")
+    if not after:
+        return
+    for side in ("java", "godot"):
+        for tag in ("2-empty", "3-picker", "4-stayed", "5-restored", "6-aim"):
+            image = frame(folder / side, tag)
+            # The prompt replaces the gold icon. After pickup, free aim must not mark the dead rat.
+            gold = yellow(image)
+            require((gold[444:462, 773:926].sum() < 35) == (tag == "3-picker"), f"{side} picker at {tag}")
+            if tag == "6-aim":
+                r, g, b = image[492:514, 529:551].transpose(2, 0, 1)
+                require(((r > 128) & (g < 80) & (b < 80)).sum() == 352
+                        and gold[235:385, 390:665].sum() == 0, f"{side} aim after pickup")
+
+
+def discard(folder, game, player, after):
+    quantity(game["hero"], player, "ScrollOfUpgrade", "scroll_upgrade", 2 - after)
+    require(game["ScrollOfUpgrade_known"] == ("scroll_upgrade" in player["identifiedTypes"]) == after
+            and not player.get("pendingScroll"), "Scroll knowledge or payment")
+    for equipped, spare in ((game["hero"]["armor"], next(i for i in inventory(game["hero"])
+                             if java_name(i) == "ClothArmor")),
+                            (player["equippedArmor"], next(i for i in player["backpack"] if i["itemId"] == 21))):
+        require(equipped["level"] == spare["level"] == equipped["seal"]["level"] == 0
+                and not spare.get("seal"), "Discard upgraded or moved armor")
+    if after:
+        for side in ("java", "godot"):
+            for tag in ("2-confirm", "3-blocked", "4-outside", "5-discard"):
+                r, g, b = frame(folder / side, tag)[505:572, 639:916].transpose(2, 0, 1)
+                buttons = ((r > 128) & (g < 80) & (b < 80)).sum() > 12000
+                require(buttons == (tag != "5-discard"), f"{side} discard prompt at {tag}")
 
 
 def armor(hero, player, after):
@@ -159,10 +249,32 @@ def alchemy(case, folder, game, player, after):
                 "Expected one Java trinket")
 
 
+def guide(root, game, player, after):
+    journal = read(root / "java/journal.dat")["documents"]["ALCHEMY_GUIDE"]
+    require(len(journal) == 9 and all(value == 2 for value in journal.values())
+            and (player["quests"]["pages"] >> 14) & 511 == 511, "Guide pages")
+    require(game["energy"] == player["alchemyEnergy"] == (3 if after else 5), "Guide recipe energy")
+    quantity(game["hero"], player, "MysteryMeat", "mystery_meat", 1 if after else 4)
+    quantity(game["hero"], player, "StewedMeat", "stewed_meat", 3 if after else 0)
+    if not after:
+        return
+    require(player["alchemy"]["sequence"] == 1, "Repeat should not issue a second brew")
+    for side in ("java", "godot"):
+        for tag, units, arrows in (("2-Food", 0, 3), ("3-recipe", 3, 1), ("4-cook", 0, 1), ("5-repeat", 1, 0)):
+            shot = frame(root / side, tag)
+            r, g, b = shot.transpose(2, 0, 1)
+            meat = (r > 215) & (g > 75) & (g < 185) & (b > 62) & (b < 168)
+            occupied = [meat[y:y+55, 196:258].sum() >= 28 for y in (205, 265, 325)]
+            require(occupied == [i < units for i in range(3)], f"{side} {tag} reserved units")
+            gold = yellow(shot)[273:396, 517:780].sum()
+            require(160 * arrows <= gold <= 240 * arrows, f"{side} {tag} available recipes")
+
+
 def check_pair(case, folder):
-    depth = 2 if case in ("ghost", "full") else 1
+    depth = 2 if case in ("ghost", "full", "quiet") else 1
     start = 122 if depth == 2 else 0
-    cost = {"armor": 4, "ghost": 1, "final": 3}.get(case, int(case in THROWS))
+    cost = {"armor": 4, "ghost": 1, "quiet": 1, "final": 3, "holster": 1,
+            "discard": 1, "refill": 6}.get(case, int(case in THROWS))
     for after in (False, True):
         root = folder if after else folder / "before"
         game = read(root / "java/game.dat")
@@ -179,14 +291,21 @@ def check_pair(case, folder):
                     "Starting terrain differs")
             require(hero["HP"] == player["hp"] == (5 if depth == 2 else 20), "Starting health")
         require(seed == game["seed"] and run == slot["run"]["runId"], "Run changed")
-        require(hero["pos"] == player["cell"] == (427 if depth == 2 else 1037), "Hero position")
+        pos = 427 if depth == 2 else 1041 if case == "refill" and after else 1037
+        require(hero["pos"] == player["cell"] == pos, "Hero position")
         require(game["duration"] == slot["run"]["simulationNow"] == start + cost * after, "Elapsed time")
         require(dungeon["turnCount"] == start + (3 if case == "armor" else cost) * after, "Hero turns")
         if depth == 1:
-            used = 2 if case == "final" else int(case in THROWS)
-            quantity(hero, player, "ThrowingStone", "throwing_stone", 3 - used * after)
+            used = 2 if case == "final" else int(case in THROWS or case == "holster")
+            quantity(hero, player, "ThrowingStone", "throwing_stone", 1 if case == "refill" else 3 - used * after)
         if case in THROWS + NO_SHOT:
             aim(case, folder, level, floor, after)
+        elif case in ("pages", "holster"):
+            containers(case, folder, hero, player, after)
+        elif case == "refill":
+            refill(folder, hero, player, after)
+        elif case == "discard":
+            discard(folder, game, player, after)
         elif case == "keys" and after:
             require([i.get("quickslotpos") for i in inventory(hero) if java_name(i) == "Food"] == [2]
                     and player["quickSlots"][2]["definitionId"] == "ration", "Third quick slot")
@@ -198,6 +317,10 @@ def check_pair(case, folder):
             notes(game, player)
         elif depth == 2:
             ghost(game, player, level, floor, case == "full", after)
+            if case == "quiet":
+                require(hero["HP"] == player["hp"] == 5, "Reward without adjacent attack")
+        elif case == "manual":
+            guide(root, game, player, after)
         elif case in ("first", "multiple", "reserved"):
             alchemy(case, folder, game, player, after)
     check_log((folder / "godot/app.log").read_text(encoding="utf-8"), run, SCENARIOS[case])
@@ -212,4 +335,7 @@ if __name__ == "__main__":
         check_pair(name, args.folder / name)
     for file in ("java/game.dat", "java/depth1.dat", "godot/slot_1.json"):
         require(read(args.folder / "check" / file) == read(args.folder / "reload/before" / file), "Note restart")
+        for test in ("tab-bag", "angle"):
+            require((args.folder / test / "before" / file).read_bytes() ==
+                    (args.folder / (test + "-near") / "before" / file).read_bytes(), "Different starting slots for Tab")
     print(f"P508 DESKTOP PASS ({len(SCENARIOS)} pairs)")
