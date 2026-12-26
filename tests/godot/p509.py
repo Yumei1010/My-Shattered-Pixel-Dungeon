@@ -28,6 +28,7 @@ for language, size, zoom in (("zhs", "960x600", 2), ("zht", "1152x720", 3), ("en
     group("windows", f"log-{language}", language)
     group("windows", f"level-{language}", language)
     CASES[f"badges-{language}"] = ("profile", "badges", language, size, zoom)
+    CASES[f"journal-{language}"] = ("profile", "journal", language, size, zoom)
 group("windows", "hero talents toolbar seventh drag")
 group("endings", "revive restart")
 group("endings", "water menu", "eng", "720x400")
@@ -72,6 +73,8 @@ def profile(slot, name):
         warrior["ranks"] = {"HeartyMeal": 2}
     if name == "cooldown":
         warrior.update(shield=0, cooldown=97)
+    if name == "journal":
+        hero["keys"] = [dict(depth=1, kindId="iron", count=2), dict(depth=1, kindId="crystal", count=1)]
     if name == "language":
         hero["buffs"].extend([dict(kindId="healing", remaining=20, flatPerTick=1),
                               dict(kindId="chill", remaining=4)])
@@ -179,7 +182,7 @@ def prepare(folder, suite, name, lang, zoom):
 
 
 def runs(suite, name, lang, zoom):
-    if name in ("language", "sorting"):
+    if name in ("language", "sorting", "journal"):
         return [(suite, [name], name), (suite, [name, "--reload"], name)]
     if suite == "bindings":
         return [("bindings", ["--" + step], "bindings " + step) for step in ("edit", "reload")]

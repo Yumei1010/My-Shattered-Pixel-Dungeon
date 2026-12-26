@@ -26,6 +26,8 @@ func _run() -> void:
 		return
 	if not await _tap("PlayButton") or not await _until("SavedRun_slot_1"): return
 	match scenario:
+		"journal":
+			if not await _notes("--reload" in OS.get_cmdline_user_args()): return
 		"language":
 			if not await _language("--reload" in OS.get_cmdline_user_args()): return
 		"sorting":
@@ -481,5 +483,140 @@ func _catalog() -> bool:
 				return false
 	if FileAccess.get_sha256(slot) != digest:
 		_fail("Browsing the catalog modified a save")
+		return false
+	return true
+
+
+func _new_note(button: String, target: String, title: String) -> bool:
+	if not await _tap("JournalAdd") or not await _tap("NewNote" + button): return false
+	if not target.is_empty():
+		if not await _until(target): return false
+		if button == "Type":
+			var label := _control(target).tooltip_text
+			if not label in ["猩红药剂", "猩紅藥劑", "Crimson Potion"]:
+				_fail("Unexpected unknown appearance: " + label)
+				return false
+			for i in 36:
+				var icon := _control("NoteType" + str(i))
+				if not icon or not _check_in_bounds(icon, icon.name): return false
+		await _shot("choose-" + button)
+		if not await _tap(target): return false
+	if not await _until("NoteInput"): return false
+	var field := _control("NoteInput") as LineEdit
+	if not field.has_focus() or not _control("NoteConfirm").disabled:
+		_fail("Empty title enabled or missing focus")
+		return false
+	for character in title:
+		var event := InputEventKey.new()
+		event.unicode = character.unicode_at(0)
+		event.keycode = event.unicode
+		event.pressed = true
+		root.push_input(event, true)
+	await _wait_frames(3)
+	if field.text != title or absf(field.get_global_rect().get_center().x - root.get_visible_rect().size.x / 2) > 2:
+		_fail("Unexpected note field content or position")
+		return false
+	await _shot("input-" + button)
+	if not await _tap("NoteConfirm") or not await _until("NoteTitle"): return false
+	if _control("NoteTitle").text != title or not _control("DungeonJournal") or _control("AddJournalNote"):
+		_fail("Unexpected note title or parent after creation")
+		return false
+	await _sewer_key(KEY_ESCAPE)
+	return await _until("ItemNote", false)
+
+
+func _notes(reloaded: bool) -> bool:
+	if not await _tap("SavedRun_slot_1") or not await _tap("ContinueSavedRunButton") or not await _live(): return false
+	var before := int(game.get("SnapshotApplyCount"))
+	await _sewer_key(KEY_J)
+	if not await _until("JournalAdd"): return false
+	var text := "route509"
+	var body := "[b]page5[/b]\n_x_"
+	if not reloaded:
+		if not await _tap("JournalIronKey1") or not await _until("JournalKey"): return false
+		await _shot("where")
+		await _sewer_key(KEY_ESCAPE)
+		if not await _until("JournalKey", false) or not _control("JournalCrystalKey1"): return false
+		if not await _new_note("Text", "", text): return false
+		if not await _new_note("Floor", "NoteFloor1", "one"): return false
+		if not await _new_note("Type", "NoteType0", "red"): return false
+		if not await _tap("JournalAdd") or not await _tap("NewNoteType") or not await _until("NoteType0"): return false
+		if not _control("NoteType0").disabled or _control("NoteType1").disabled:
+			_fail("Incorrect duplicate appearance selection")
+			return false
+		await _sewer_key(KEY_ESCAPE)
+		if not await _tap("NewNoteInventory") or not await _until("InventoryWindow"): return false
+		await _sewer_key(KEY_ESCAPE)
+		if not await _until("InventoryWindow", false) or not await _until("AddJournalNote"): return false
+		await _sewer_key(KEY_ESCAPE)
+		if not await _new_note("Inventory", "BagSlot0", "blade"): return false
+		if not await _new_note("Text", "", "extra"): return false
+		if not await _tap("JournalAdd") or not await _until("ItemNoteFull"): return false
+		await _shot("limit")
+		if not await _tap("NoteDismiss"): return false
+
+	if not await _until("JournalNoteCount"): return false
+	var last_x := -1.0
+	var names := ["JournalNote0", "JournalNote1", "JournalNote2", "JournalItemNote0", "JournalNote3"]
+	var titles := [text, "one", "red", "blade", "extra"]
+	for index in names.size():
+		var b := _control(names[index])
+		if not b or b.tooltip_text != titles[index] or b.global_position.x <= last_x:
+			_fail("Journal creation order or label changed: " + names[index])
+			return false
+		last_x = b.global_position.x
+	await _shot("resumed" if reloaded else "five")
+	if not await _tap("JournalNote0") or not await _until("NoteTitle"): return false
+	if not reloaded:
+		if not await _tap("NoteWrite") or not await _until("NoteInput"): return false
+		var edit := _control("NoteInput") as TextEdit
+		edit.text = "x".repeat(500)
+		await _wait_frames(2)
+		if _control("NoteConfirm").disabled:
+			_fail("500 character body rejected")
+			return false
+		edit.insert_text_at_caret("x")
+		await _wait_frames(2)
+		if not _control("NoteConfirm").disabled:
+			_fail("Confirm button enabled for 501 characters")
+			return false
+		edit.text = "x".repeat(501)
+		await _wait_frames(2)
+		if not _control("NoteConfirm").disabled:
+			_fail("Invalid body enabled after text replacement")
+			return false
+		edit.text = body
+		if not await _tap("NoteConfirm"): return false
+	if not await _until("NoteBody"): return false
+	if _control("NoteBody").text != body or _control("NoteBody").bbcode_enabled or _control("NoteTitle").text != text:
+		_fail("Player text lost or interpreted as markup")
+		return false
+	await _shot("readback" if reloaded else "written")
+	await _sewer_key(KEY_ESCAPE)
+	if reloaded:
+		if not await _tap("JournalNote3") or not await _tap("NoteDelete") or not await _tap("NoteCancel"): return false
+		if not await _until("NoteDelete") or _control("NoteTitle").text != "extra": return false
+		if not await _tap("NoteDelete") or not await _tap("NoteConfirm"): return false
+		if not await _until("JournalNoteCount") or not await _until("ItemNote", false): return false
+		if _control("JournalNote3") or not _control("JournalNoteCount").text.ends_with("(4/5)"):
+			_fail("Incorrect journal after confirmed removal")
+			return false
+		await _shot("four")
+	await _sewer_key(KEY_ESCAPE)
+	if not await _until("DungeonJournal", false): return false
+	if game.get("LiveTurnCount") != saved.dungeon.turnCount or game.get("LiveHeroCell") != saved.dungeon.hero.cell \
+			or int(game.get("SnapshotApplyCount")) - before != (1 if reloaded else 6):
+		_fail("Notes spent time, moved the hero, or duplicated a command")
+		return false
+	if not await _save_slot(game): return false
+	var dungeon: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slot)).dungeon
+	var hero: Dictionary = dungeon.hero
+	var notes: Array = hero.get("journalNotes", [])
+	if dungeon.turnCount != saved.dungeon.turnCount or hero.cell != saved.dungeon.hero.cell \
+			or notes.size() != (3 if reloaded else 4) or notes[0].body != body or notes[1].depth != 1 \
+			or notes[2].definitionId != "potion_experience" or "potion_experience" in hero.identifiedTypes \
+			or hero.itemNotes.size() != 1 or hero.itemNotes[0].itemId != hero.equippedWeapon.itemId \
+			or (not reloaded and notes[3].itemsBefore != 1) or hero.keys != saved.dungeon.hero.keys:
+		_fail("Wrong saved journal, keys, item binding or identified appearance")
 		return false
 	return true

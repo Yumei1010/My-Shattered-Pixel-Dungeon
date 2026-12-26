@@ -32,8 +32,15 @@ internal static class AdventureText
     public static string PickedUp(string name) => T("actors.hero.hero.you_now_have").Replace("%s", name);
 
     // 未鉴定物品只翻译拾取时已显示的名字，保留当时的数量和等级。
+    private static IEnumerable<KeyValuePair<string, string>> AppearanceNames(
+        IReadOnlyList<AppearanceDescriptor> appearances, string prefix) =>
+        appearances.Select(a => new KeyValuePair<string, string>(prefix + a.LabelId.ToLowerInvariant(), a.UnidentifiedNameZh));
+
     private static readonly Lazy<KeyValuePair<string, string>[]> ItemNames = new(() =>
         Table("items", "zhs").Where(kv => kv.Key.EndsWith(".name", StringComparison.Ordinal) && kv.Value.Length > 0)
+            .Concat(AppearanceNames(RunIdentificationTable.PotionAppearances, "items.potions.potion."))
+            .Concat(AppearanceNames(RunIdentificationTable.ScrollAppearances, "items.scrolls.scroll."))
+            .Concat(AppearanceNames(RunIdentificationTable.RingAppearances, "items.rings.ring."))
             .OrderByDescending(kv => kv.Value.Length).ToArray());
 
     internal static string Item(string name)

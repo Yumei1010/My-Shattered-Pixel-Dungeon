@@ -101,7 +101,7 @@ public partial class DungeonPage
     private static string ItemTitle(ItemSnapshot? item)
     {
         if (!MenuWidgets.Table("items").TryGetValue(ItemKey(item?.DefinitionId) + ".name", out string? title))
-            return item?.DisplayNameZh.Split(" ×")[0] ?? "水袋";
+            return AdventureText.Item(item?.DisplayNameZh.Split(" ×")[0] ?? "水袋");
         if (item is { Identified: true, Level: not 0 }) title += $" {item.Level:+0;-0}";
         return title;
     }

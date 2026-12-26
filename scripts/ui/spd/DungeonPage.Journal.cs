@@ -91,7 +91,9 @@ public partial class DungeonPage
         DispatchHeroIntent(HeroIntent.ReadJournalPage(index));
     }
 
-    private void OpenJournalModal()
+    private void OpenJournalModal() => OpenJournalModal(-1);
+
+    private void OpenJournalModal(int notePosition)
     {
         if (_latestSnapshot is not { } snap) return;
         SpdUiAudio.PlayClick(this);
@@ -132,38 +134,8 @@ public partial class DungeonPage
                 },
                 section => { if (tab == 2) _chapter = section; if (tab == 3) _catalogSection = section; });
         }, _journalTab);
-    }
-
-    private void JournalNotes(MenuLayer window, Control rows, DungeonViewSnapshot snap)
-    {
-        const string prefix = "windows.wndjournal$notestab.";
-        Text(Row(rows, 16), T(prefix + "title"), 0, 0, 212, 16, 9, SpdUiAtlas.TitleGold);
-        if (!snap.Hero.ItemNotes.IsDefaultOrEmpty)
-        {
-            Text(Row(rows, 12), T(prefix + "custom_notes"), 0, 0, 212, 12, 8, SpdUiAtlas.TitleGold);
-            for (int i = 0; i < snap.Hero.ItemNotes.Length; i++)
-            {
-                var note = snap.Hero.ItemNotes[i];
-                Btn(Row(rows, 17), "JournalItemNote" + i, note.Title, 0, 0, 212, 17, () =>
-                {
-                    if (_latestSnapshot is not { } live || live.RunId != snap.RunId || !live.Hero.ItemNotes.Contains(note)) return;
-                    window.Close();
-                    OpenNote(live, note);
-                });
-            }
-        }
-        else Rich(rows, T(prefix + "desc"));
-        if (snap.Hero.Quests?.Subclass is { } subclass)
-        {
-            var path = QuestProgress.Choices.Single(c => c.Id == subclass);
-            var talents = path.Talents.Select(id => T($"actors.hero.talent.{id}.title"));
-            Rich(rows, path.NameZh + " · " + string.Join(" / ", talents));
-        }
-        var seen = (int)MathF.Round(snap.Visited.Count(v => v) * 100f / Math.Max(1, snap.Visited.Length));
-        string depth = T(prefix + "floor_header").Replace("%d", snap.Depth.ToString());
-        Rich(rows, $"_{depth}_ · " + MenuWidgets.Local($"回合 {snap.TurnCount} · 已探索 {seen}% · 陷阱 {snap.KnownTraps.Length}",
-            $"回合 {snap.TurnCount} · 已探索 {seen}% · 陷阱 {snap.KnownTraps.Length}",
-            $"Turn {snap.TurnCount} · {seen}% explored · Traps {snap.KnownTraps.Length}"));
+        if (_journalTab == 0 && notePosition >= 0 && notePosition < snap.Hero.NoteCount)
+            ShowJournalRecord(window, snap, notePosition);
     }
 
     private static void IdentificationRows(Control rows, DungeonViewSnapshot snap, int section)
@@ -184,7 +156,7 @@ public partial class DungeonPage
             {
                 var row = Row(rows, 16);
                 Put(row, new TextureRect { Texture = SpdUiAtlas.GetItemSprite(entry.SpriteRect) }, 0, 0, 16, 16);
-                string text = entry.IsKnown ? entry.KnownNameZh : $"??? ({entry.UnidentifiedNameZh})";
+                string text = entry.IsKnown ? AdventureText.Item(entry.KnownNameZh) : $"??? ({AdventureText.Item(entry.UnidentifiedNameZh)})";
                 Text(row, text, 18, 0, 194, 16, 7, entry.IsKnown ? Colors.White : SpdUiAtlas.MutedGrey, HorizontalAlignment.Left);
             }
         }

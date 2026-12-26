@@ -12,7 +12,7 @@ public partial class DungeonPage
 {
     private const string NoteKey = "ui.customnotebutton.";
     private const string EditKey = "ui.customnotebutton$customnotewindow.";
-    private sealed record NoteReturn(long Session, RequestId Request, int? Source, ItemNote? Reopen);
+    private sealed record NoteReturn(long Session, RequestId Request, int? Source, ItemNote? Reopen, int JournalPosition = -1);
     private NoteReturn? _noteReturn;
 
     private static string NotePrefix(ItemNote? note)
@@ -23,24 +23,20 @@ public partial class DungeonPage
         return SpdUiAtlas.FormatSpdMarkupToBbcode(prefix).Replace("%s", note.Title.Replace("[", "[lb]")) + "\n\n";
     }
 
-    private void OpenNote(DungeonViewSnapshot snap, ItemNote? note, ItemSnapshot? item = null,
-        MenuLayer? details = null, MenuLayer? bag = null)
+    private void OpenNote(DungeonViewSnapshot snap, ItemNote? note, ItemSnapshot? item,
+        MenuLayer details, MenuLayer? bag = null)
     {
         if (!ReferenceEquals(_latestSnapshot, snap) || HasPendingIntentRequest) return;
-        int? source = details == null ? null : item?.ItemId ?? HeroIntent.WaterskinQuickSlotItemId;
-        if (details != null) details.DismissOnPointerExit = false;
+        int source = item?.ItemId ?? HeroIntent.WaterskinQuickSlotItemId;
+        details.DismissOnPointerExit = false;
         MenuLayer? view = null;
         void Commit(string? title, string body)
         {
             if (!ReferenceEquals(_latestSnapshot, snap) || HasPendingIntentRequest) return;
-            if (view != null)
-            {
-                view.Dismissed = null;
-                view.Close();
-            }
-            details?.Close();
+            view?.Close();
+            details.Close();
             bag?.Close();
-            DispatchHeroIntent(HeroIntent.WriteNote(note?.ItemId ?? source!.Value, title, body, note));
+            DispatchHeroIntent(HeroIntent.WriteNote(note?.ItemId ?? source, title, body, note));
             if (_inFlightIntentRequestId is { } request)
                 _noteReturn = new(ViewSessionToken, request, source, note != null && title != null ?
                     note with { Title = title, Body = body } : null);
@@ -48,29 +44,45 @@ public partial class DungeonPage
 
         if (note == null)
         {
-            if (!snap.Hero.ItemNotes.IsDefault && snap.Hero.ItemNotes.Length >= ItemNote.Limit)
+            if (snap.Hero.NoteCount >= ItemNote.Limit)
             {
-                var full = MenuLayer.Open(this, "ItemNoteFull");
-                var box = InventoryDialog(full, 160, 66);
-                Text(box, T(NoteKey + "limit_title"), 5, 5, 150, 14, 9, SpdUiAtlas.TitleGold);
-                var limit = Rich(box, T(NoteKey + "limit_text"));
-                limit.Position = new(6, 21);
-                limit.Size = new(148, 22);
-                Btn(box, "NoteDismiss", T(EditKey + "confirm"), 6, 44, 148, 16, full.Close, "red_button");
+                ShowNoteLimit();
                 return;
             }
             NoteInput(T(NoteKey + "new_inv"), T(NoteKey + "new_item_title").Replace("%s", ItemTitle(item)),
-                "", false, title => Commit(title, ""));
+                "", false, title => Commit(title, ""), centered: false);
             return;
         }
 
-        view = MenuLayer.Open(this, "ItemNote");
-        if (source == null) view.Dismissed = OpenJournalModal;
-        int height = note.Body.Length == 0 ? 72 : 136;
-        var panel = InventoryDialog(view, 160, height);
-        var heading = Text(panel, note.Title, 6, 5, 148, 22, 8, SpdUiAtlas.TitleGold);
+        view = NoteEditor(note.Title, note.Body, Commit);
+    }
+
+    private void ShowNoteLimit(bool centered = false)
+    {
+        var full = MenuLayer.Open(this, "ItemNoteFull");
+        int height = Language == "eng" ? 80 : 66;
+        var box = InventoryDialog(full, 160, height, centered);
+        Text(box, T(NoteKey + "limit_title"), 5, 5, 150, 14, 9, SpdUiAtlas.TitleGold);
+        var limit = Rich(box, T(NoteKey + "limit_text"));
+        limit.Position = new(6, 21);
+        limit.Size = new(148, height - 44);
+        Btn(box, "NoteDismiss", T(EditKey + "confirm"), 6, height - 22, 148, 16, full.Close, "red_button");
+    }
+
+    private MenuLayer NoteEditor(string headingTitle, string content, Action<string?, string> commit,
+        Action<Control>? drawIcon = null)
+    {
+        var view = MenuLayer.Open(this, "ItemNote");
+        bool centered = drawIcon != null;
+        int height = content.Length == 0 ? 72 : 136;
+        var panel = InventoryDialog(view, 160, height, centered);
+        drawIcon?.Invoke(Put(panel, new Control { MouseFilter = MouseFilterEnum.Ignore }, 6, 7, 18, 18));
+        int left = centered ? 27 : 6;
+        var heading = Text(panel, headingTitle, left, 5, 154 - left, 22, 8, SpdUiAtlas.TitleGold,
+            centered ? HorizontalAlignment.Left : HorizontalAlignment.Center);
+        heading.Name = "NoteTitle";
         heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        if (note.Body.Length > 0)
+        if (content.Length > 0)
         {
             var body = Rich(panel, "");
             body.Name = "NoteBody";
@@ -80,39 +92,42 @@ public partial class DungeonPage
             body.MouseFilter = MouseFilterEnum.Stop;
             body.Position = new(6, 29);
             body.Size = new(148, 64);
-            body.Text = note.Body;
+            body.Text = content;
         }
         string edit = T(EditKey + "edit_title");
-        string write = T(EditKey + (note.Body.Length == 0 ? "add_text" : "edit_text"));
+        string write = T(EditKey + (content.Length == 0 ? "add_text" : "edit_text"));
         Btn(panel, "NoteEdit", edit, 6, height - 39, 73, 16, () =>
-            NoteInput(edit, "", note.Title, false, title => Commit(title, note.Body)), "red_button");
+            NoteInput(edit, "", headingTitle, false, title => commit(title, content), centered), "red_button");
         Btn(panel, "NoteWrite", write, 81, height - 39, 73, 16, () =>
-            NoteInput(write, "", note.Body, true, text => Commit(note.Title, text)), "red_button");
+            NoteInput(write, "", content, true, text => commit(headingTitle, text), centered), "red_button");
         Btn(panel, "NoteDelete", T(EditKey + "delete"), 6, height - 22, 148, 16, () =>
         {
             var confirm = MenuLayer.Open(this, "DeleteItemNote");
-            var box = InventoryDialog(confirm, 154, 51);
+            var box = InventoryDialog(confirm, 154, 51, centered);
             Text(box, T(EditKey + "delete_warn"), 6, 5, 142, 20, 7);
             Btn(box, "NoteConfirm", T(EditKey + "confirm"), 6, 29, 70, 16, () =>
             {
                 confirm.Close();
-                Commit(null, "");
+                commit(null, "");
             }, "red_button");
             Btn(box, "NoteCancel", T(EditKey + "cancel"), 78, 29, 70, 16, confirm.Close, "red_button");
         }, "red_button");
+        return view;
     }
 
-    private void NoteInput(string title, string prompt, string initial, bool multiline, Action<string> save)
+    private void NoteInput(string title, string prompt, string initial, bool multiline, Action<string> save,
+        bool centered = true)
     {
         var layer = MenuLayer.Open(this, "ItemNoteInput");
-        int y = prompt.Length == 0 ? 20 : 31, bottom = y + (multiline ? 80 : 18);
-        var box = InventoryDialog(layer, 230, bottom + 24);
+        int y = prompt.Length == 0 ? 20 : prompt.Contains('\n') || prompt.Length > 48 ? 40 : 31;
+        int bottom = y + (multiline ? 80 : 18);
+        var box = InventoryDialog(layer, 230, bottom + 24, centered);
         Text(box, title, 5, 4, 220, 14, 9, SpdUiAtlas.TitleGold);
         if (prompt.Length != 0)
         {
             var intro = Rich(box, prompt);
             intro.Position = new(6, 19);
-            intro.Size = new(218, 11);
+            intro.Size = new(218, y - 19);
         }
         Control edit = multiline
             ? new TextEdit { Text = initial, WrapMode = TextEdit.LineWrappingMode.Boundary }
@@ -147,7 +162,11 @@ public partial class DungeonPage
             input.TextChanged += _ => Update();
             input.CaretColumn = input.Text.Length;
         }
-        else ((TextEdit)edit).TextChanged += Update;
+        else if (edit is TextEdit area)
+        {
+            area.TextSet += Update;
+            area.TextChanged += Update;
+        }
         Update();
         edit.GrabFocus();
     }
@@ -164,8 +183,6 @@ public partial class DungeonPage
             var details = ShowItemActions(snap, item);
             if (next.Reopen != null && snap.Hero.NoteFor(item) == next.Reopen) OpenNote(snap, next.Reopen, item, details);
         }
-        else if (next.Reopen != null && !snap.Hero.ItemNotes.IsDefaultOrEmpty && snap.Hero.ItemNotes.Contains(next.Reopen))
-            OpenNote(snap, next.Reopen);
-        else OpenJournalModal();
+        else OpenJournalModal(next.JournalPosition);
     }
 }
