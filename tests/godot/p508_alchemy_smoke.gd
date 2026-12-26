@@ -144,6 +144,7 @@ func _saved() -> Dictionary:
 
 func _choose() -> bool:
 	if not await _wait("TrinketChoice"): return false
+	if not _paid_bench(): return false
 	await _capture(scenario + "-choices")
 	var titles: Array = []
 	for i in 4:
@@ -160,6 +161,13 @@ func _choose() -> bool:
 	if not await _select_action("ConfirmTrinket"): return false
 	if not await _check_state(page, 0, 1037): return false
 	return _check(not page.find_child("TrinketChoice", true, false), "Exactly one trinket confirmed")
+
+
+func _paid_bench() -> bool:
+	var ingredient := _btn("Ingredient0")
+	var arrow := page.find_child("Brew_trinket_catalyst", true, false) as Button
+	return _check(not ingredient.tooltip_text.is_empty() and ingredient.disabled and arrow != null and arrow.disabled
+			and not page.find_child("Brew_empty", true, false), "Paid catalyst is visible but cannot be brewed twice")
 
 
 func _paid() -> bool:
@@ -180,6 +188,7 @@ func _paid() -> bool:
 	await _key(KEY_I)
 	if not await _select_action("Material20") or not await _select_action("Brew_trinket_catalyst"): return false
 	if not await _wait("TrinketChoice"): return false
+	if not _paid_bench(): return false
 	var original := _btn("Trinket0").tooltip_text
 	if not await _select_action("Trinket1"): return false
 	await _key(KEY_ESCAPE)

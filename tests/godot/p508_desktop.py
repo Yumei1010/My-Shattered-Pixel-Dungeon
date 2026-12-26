@@ -269,6 +269,20 @@ def bubbles(folder, *steps):
         require(count > 20 if active else count == 0, f"{folder.name} bubbles at {tag}: {count}")
 
 
+def paid_bench(folder):
+    # On the split bench, neither popup covers the catalyst or the left part
+    # of the ready arrow. Compare to the actual pre-payment slot on this side.
+    initial = frame(folder, "21-esc")[216:255, 208:247]
+    for tag in ("14-low", "21-esc", "22-choices", "23-esc", "25-back", "27-claimed"):
+        shot = frame(folder, tag)
+        retained = (shot[216:255, 208:247] == initial).all()
+        ready = yellow(shot[278:317, 301:346]).sum() > 120
+        require(retained == (tag != "27-claimed"), f"{folder.name} catalyst at {tag}")
+        require(ready == (tag not in ("14-low", "27-claimed")), f"{folder.name} recipe arrow at {tag}")
+    # The previous conversion burst can still be fading as the prompt opens.
+    bubbles(folder, ("23-esc", False), ("25-back", False), ("27-claimed", True))
+
+
 def alchemy(case, folder, game, player, after):
     first, reserved = case == "first", case == "reserved"
     energy = ({"first": 4, "multiple": 17, "reserved": 18}[case] if after else 5 if first else 6)
@@ -288,6 +302,7 @@ def alchemy(case, folder, game, player, after):
             "Conversion failed to identify scroll")
     if first:
         for side in ("java", "godot"):
+            paid_bench(folder / side)
             bubbles(folder / side, ("8-slot", False), ("9-cooked", True), ("10-again", True),
                     ("14-low", False), ("27-claimed", True))
         paid = read(folder / "paid.json")
