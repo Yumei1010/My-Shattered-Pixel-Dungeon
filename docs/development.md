@@ -519,6 +519,22 @@ bash tools/cloud/dev.sh run bash -eu -c 'bash tests/godot/p508_x11.sh "$1" \
 bash tools/cloud/dev.sh run bash -eu -c 'xvfb-run -a bash "$1/verify/exit.sh"' bash "$P508_REVIEW"
 ```
 
+## P5-09 窗口复跑
+
+先在测试副本运行 `bash tools/cloud/dev.sh setup` 和 `bash tools/cloud/dev.sh smoke` 完成构建与资源导入。以下命令使用 Linux、Xvfb、Python 3.11+ 和 Godot 4.8 .NET。每例只修改新建的测试目录，使用[三个起始样本](../tests/fixtures/presentation/p509/README.md)或空白进度。需要重启的步骤沿用该例的存档目录。输出路径已存在时会拒绝执行。
+
+```bash
+bash tools/cloud/dev.sh run bash -eu <<'BASH'
+out="$PWD/artifacts/p5/P5-09-$(date -u +%Y%m%dT%H%M%SZ)"
+python3 -B tests/godot/p509.py --godot "$GODOT" --xvfb --jobs 2 --output "$out"
+python3 -B tests/godot/p509_audit.py "$out"
+BASH
+```
+
+[回放脚本](../tests/godot/p509.py)按进程检查退出码、成功标记和引擎错误。[事后检查](../tests/godot/p509_audit.py)从完整用例表复核 59 例、74 次启动、逐步日志、截图尺寸与完整性，以及关键存档字段。在以上两条 Python 命令末尾都加 `--case journal-zhs --case spending --case language --case log-eng` 即可只测手册、扣款、切语言及历史消息。复核部分结果时需给出原来选取的全部用例。缺省始终要求全量。
+
+原版对照的场景、档位准备和可比范围见[窗口研究记录](research/p5-09-windows.md)。私有包 `P5-09-R1-linux.zip` 解压后可按包内说明离线核对原始操作、存档、前序回归和故障样本。原版 Bundle 与本项目的 JSON 分别由各自的程序读取，不能混用。
+
 ## 设置窗口
 
 从 [SettingsMenu](../scenes/ui/menu/settings_menu/settings_menu.tscn) 调整外框和底部标签栏。标题页和地牢共用此场景。单独打开下列场景即可预览对应内容，横屏内容区为 223 × 86 逻辑像素。

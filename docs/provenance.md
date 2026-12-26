@@ -383,3 +383,18 @@ R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、S
 投掷时物品、金额、能量、袋页与工具图标的淡化范围参照同版 ui/InventoryPane.java、ui/ItemSlot.java、ui/IconButton.java 和 ui/Toolbar.java，见[飞行实测](research/p5-desktop-source-audit.md#投掷期间的背包)。沿用现有图标和格底，输入仍按已有演出状态控制。
 
 [炼金背景](../scripts/ui/spd/AlchemyBackdrop.cs)的两类气泡参照同版 scenes/AlchemyScene.java 的 craftItem 与能量更新，以及 effects/Speck.java 的 BUBBLE 处理。复查步骤见[炼金气泡](research/p5-desktop-source-audit.md#炼金气泡)。
+
+## P5-09 窗口和导航
+
+固定依据沿用 Shattered Pixel Dungeon 4.0.3 code 932，提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`。原版文件均相对 [core 源码目录](https://github.com/00-Evan/shattered-pixel-dungeon/tree/0fbf411d7e785c4cd99e2459d5361e2c534d65f6/core/src/main/java/com/shatteredpixel/shatteredpixeldungeon)。版权归 Oleg Dolya（2012–2015）和 Evan Debenham（2014–2026），沿用 GPL-3.0-or-later。布局、回调、状态投影与保存逻辑接在本项目 Godot / C# 实现上，使用仓库已有图集、词表与动效。未新增原版二进制或音视频资源。
+
+| 规则与项目入口 | 固定版参照 |
+| --- | --- |
+| [欢迎](../scripts/ui/spd/TitlePage.Welcome.cs)、[槽位](../scripts/ui/spd/TitlePage.Saves.cs)、[选人](../scripts/ui/spd/HeroSelectPage.cs)及[种子](../scripts/cqrs/run/DungeonSeed.cs) | scenes 下的 WelcomeScene、TitleScene、StartScene、HeroSelectScene、InterlevelScene，windows 下的 WndGameInProgress、WndHeroInfo，utils/DungeonSeed.java |
+| [改键](../scripts/ui/menu/settings_menu/SettingsMenu.Bindings.cs)、[窗层](../scripts/ui/spd/MenuLayer.cs)、[人物](../scripts/ui/spd/DungeonPage.Hero.cs)、[冒险消息](../scripts/ui/spd/AdventureText.cs) | windows 下的 WndKeyBindings、WndSettings、WndHero、WndInfoTalent、WndGame，ui 下的 TalentButton、GameLog、QuickSlotButton、ItemSlot，actors/hero/Hero.java |
+| [指南与日志](../scripts/ui/spd/DungeonPage.Journal.cs)、[入口](../scripts/system/dungeon/DungeonGameplaySystem.Progress.cs)、[徽章](../scripts/ui/spd/MenuLibrary.Badges.cs)、[图鉴](../scripts/ui/spd/MenuLibrary.Catalog.cs) | levels/rooms/standard/entrance/EntranceRoom.java、levels/painters/RegularPainter.java、GameScene.endIntro、WndJournal、JournalScene、MenuPane、Badges、BadgesList、BadgesGrid、WndBadge、journal 下的 Document、Catalog、Bestiary，Item.collect 和 identify、Mob 的击杀统计，以及 items/Generator.java |
+| [复活](../scripts/ui/spd/DungeonPage.Resurrection.cs)、[死亡](../scripts/ui/spd/DungeonPage.Ending.cs)、[排行](../scripts/ui/spd/RankingsView.cs)与[进度](../scripts/system/persistence/RunPersistenceSystem.Progress.cs) | Hero.die、WndResurrect、GameScene、WndGame、Rankings、RankingsScene、WndRanking、Statistics |
+| [首领常驻信息](../scripts/ui/spd/DungeonPage.Boss.cs)、封层、奖励和交谈 | ui/BossHealthBar.java、actors/mobs/Goo.java、actors/mobs/npcs/RatKing.java、levels/SewerBossLevel.java、scenes/GameScene.java |
+| [手册备注](../scripts/ui/spd/DungeonPage.JournalNotes.cs)、切语言与续局提示、金币扣减对照 | ui/CustomNoteButton、journal/Notes.CustomRecord、WndSettings、GameLog.wipe、GameScene、items/artifacts/MasterThievesArmband |
+
+本次另用原版仓库的 4.0.4 build 937 桌面发行版做运行时对照，关闭音频和在线服务。实际样本与补丁边界见[研究记录](research/p5-09-windows.md)。[三份起始存档](../tests/fixtures/presentation/p509/README.md)由本项目在测试目录生成，配对用的 Java Bundle 留在本地证据包。
