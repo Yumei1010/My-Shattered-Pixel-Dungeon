@@ -244,8 +244,12 @@ func _check_backpack_focus(page: Node, canvas: Control) -> bool:
 		_fail("Stale touch toggled the backpack after focus loss")
 		return false
 	for expected in [not before, before]:
+		# 收起背包会让工具栏贴到屏幕底部。每次点击重新取中心。
+		point = bag.get_screen_transform() * (bag.size * .5)
 		await _finger(0, point, true)
 		await _finger(0, point, false)
+		await _wait_frames(2)
+		print("P507 backpack at ", point, " visible=", pane.visible, " expected=", expected)
 		if pane.visible != expected:
 			_fail("Fresh backpack touch was lost or duplicated")
 			return false
