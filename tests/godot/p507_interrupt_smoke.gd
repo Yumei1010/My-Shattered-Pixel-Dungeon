@@ -110,7 +110,22 @@ func _run() -> void:
 			if not await _check_state(page, 3, 709): return
 	else:
 		Engine.time_scale = .35
-		await _sewer_key(KEY_KP_5)
+		var held_point := Vector2.ZERO
+		var inventory := page.get_node("DungeonHud/Dock/InventoryPane") as Control
+		var before := inventory.visible
+		if mode == "touch":
+			var bag := _find_button(page, "BackpackToolButton")
+			held_point = bag.get_screen_transform() * (bag.size * .5)
+			await _finger(0, held_point, true)
+			if not bag.button_pressed:
+				_fail("First finger did not hold the backpack before waiting")
+				return
+			var clock := _find_button(page, "WaitToolButton")
+			var wait_point := clock.get_screen_transform() * (clock.size * .5)
+			await _finger(1, wait_point, true)
+			await _finger(1, wait_point, false)
+		else:
+			await _sewer_key(KEY_KP_5)
 		var trigger := 2 if mode == "overlap" else 1
 		for frame in 600:
 			await process_frame
@@ -125,6 +140,10 @@ func _run() -> void:
 		match mode:
 			"menu", "save", "touch":
 				if mode == "touch":
+					await _finger(0, held_point, false)
+					if inventory.visible != before or _find_button(page, "BackpackToolButton").button_pressed:
+						_fail("Backpack press survived the second finger's wait action")
+						return
 					if not await _check_combat_touch(page, canvas, pause): return
 				else:
 					await _click_control(pause)

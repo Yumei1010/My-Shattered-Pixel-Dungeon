@@ -568,6 +568,8 @@ public partial class DungeonPage : Control
 
         if (!keepAutoWalk)
             CancelAutoWalk();
+        // 第二指可能已提交行动，第一指的背包按压随旧手势一起作废。
+        CancelButtonPress(_backpackButton);
         CancelPress();
         if (IsAimingMode) CancelAimingMode();
         EndExamine();
