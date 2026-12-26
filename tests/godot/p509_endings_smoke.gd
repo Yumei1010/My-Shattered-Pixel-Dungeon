@@ -251,6 +251,11 @@ func _ranking() -> bool:
 		await _wait_frames(4)
 		await _frame(["record", "talents", "items", "badges"][i])
 		if i == 1:
+			var lock := layer.find_child("TierLock", true, false) as ColorRect
+			var body := layer.find_child("TabBody", true, false) as Control
+			if not lock or not body or lock.size.y < 20 or lock.get_rect().end != body.size:
+				_fail("Missing locked tier background in the read-only record")
+				return false
 			await _click_control(layer.find_child("Talent_hearty_meal", true, false))
 			await _wait_frames(5)
 			if not _visible("RankedTalent") or _visible("TrainTalent"):

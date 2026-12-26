@@ -94,9 +94,8 @@ internal static class HeroPreview
                 bool third = second && progress.Has(PlayerBadges.Level12 | PlayerBadges.SecondBoss);
                 if (third && progress.Has(PlayerBadges.FourthBoss)) return;
                 string hint = !second ? "unlock_tier2" : !third ? "unlock_tier3" : "unlock_tier4";
-                var locked = Text(Row(rows, 34), T("ui.talentspane." + hint), 1, 0, 118, 34, 6);
-                locked.Name = "TierUnlockHint";
-                locked.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                rows.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+                rows.AddChild(TierLock(hint));
                 return;
             }
             foreach (var entry in index == 2 ? new[] { p.First, p.Second } : p.Skills.Split(' '))
@@ -134,9 +133,28 @@ internal static class HeroPreview
 
     private static void Talents(Control host, Control rows, string list, int tier, string? hero = null)
     {
-        Text(Row(rows, 12), tier >= 3 ? T("windows.wndheroinfo.talents") : TitleCase(T("ui.talentspane.tier").Replace("%d", tier.ToString())), 0, 0, 118, 12, 9, SpdUiAtlas.TitleGold);
+        Text(Row(rows, 12), tier >= 3 ? T("windows.wndheroinfo.talents") : TierTitle(tier), 0, 0, 118, 12, 9, SpdUiAtlas.TitleGold);
         BindTalentLine(host, Row(rows, 28), list, tier, hero);
         Put(rows, new ColorRect { Color = Colors.Black, CustomMinimumSize = new(0, 1) }, 0, 0, 118, 1);
+    }
+
+    internal static string TierTitle(int tier) => TitleCase(T("ui.talentspane.tier").Replace("%d", tier.ToString()));
+
+    internal static ColorRect TierLock(string hint)
+    {
+        var block = new ColorRect
+        {
+            Name = "TierLock",
+            Color = new Color(0x222222ff),
+            CustomMinimumSize = new(0, 20),
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        var locked = Text(block, T("ui.talentspane." + hint), 0, 0, 0, 0, 6);
+        locked.Name = "TierUnlockHint";
+        locked.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        locked.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        return block;
     }
 
     internal static void BindHeroTier(Control host, Control line, string id, int tier) =>

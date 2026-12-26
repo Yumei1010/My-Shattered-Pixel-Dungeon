@@ -221,8 +221,7 @@ public partial class DungeonPage
         panel.GetNode<Label>("Lock/Hint").Text = MenuWidgets.T(second ? "ui.talentspane.unlock_tier3" : "ui.talentspane.unlock_tier2");
         for (int tier = 1; tier <= (second ? 2 : 1); tier++)
         {
-            panel.GetNode<Label>($"Tier{tier}/TierName").Text =
-                MenuWidgets.T("ui.talentspane.tier").Replace("%d", tier.ToString());
+            panel.GetNode<Label>($"Tier{tier}/TierName").Text = HeroPreview.TierTitle(tier);
             var line = panel.GetNode<Control>($"Line{tier}");
             foreach (var old in line.GetChildren())
             {

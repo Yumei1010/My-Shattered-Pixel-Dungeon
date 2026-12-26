@@ -90,6 +90,11 @@ func _run() -> void:
 	if not _has("Talent_hearty_meal") or _has("Talent_iron_stomach") or not _has("TierUnlockHint"):
 		_fail("The first warrior preview must hide tier two and explain the level six requirement.")
 		return
+	var blocker := current_scene.find_child("TierLock", true, false) as ColorRect
+	var hint := current_scene.find_child("TierUnlockHint", true, false) as Label
+	if not blocker or blocker.size.y < 20 or blocker.color.to_html(false) != "222222" or not hint or hint.size != blocker.size:
+		_fail("The locked tier must fill the remaining talent preview.")
+		return
 	await _sewer_key(KEY_ESCAPE)
 	await _wait_frames(5)
 	if not await _tap("StartButton"): return

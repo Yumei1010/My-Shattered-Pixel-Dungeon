@@ -206,7 +206,8 @@ internal static class RankingsView
         for (int tier = 1; tier <= tiers; tier++)
         {
             int y = (tier - 1) * 45;
-            Text(body, T("ui.talentspane.tier").Replace("%d", tier.ToString()), 0, y, 115, 13, 8, SpdUiAtlas.TitleGold);
+            Text(body, HeroPreview.TierTitle(tier), 0, y, 115, 13, 9, SpdUiAtlas.TitleGold);
+            Put(body, new ColorRect { Color = Colors.Black }, 0, y + 42, body.Size.X, 1);
             var line = Put(body, new Control(), 2, y + 14, 111, 26);
             if (entry.Hero != "warrior")
             {
@@ -230,9 +231,8 @@ internal static class RankingsView
                 button.Pressed += () => MenuLayer.Open(host, "RankedTalent").Detail(button.TooltipText, icon, T(key + ".desc"));
             }
         }
-        var hint = Text(body, T("ui.talentspane.unlock_tier" + (tiers + 1)), 2, tiers == 1 ? 52 : 92,
-            111, tiers == 1 ? 84 : 52, 7);
-        hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        float top = tiers * 45 - 2;
+        Put(body, HeroPreview.TierLock("unlock_tier" + (tiers + 1)), 0, top, body.Size.X, body.Size.Y - top);
     }
 
     private static void Equipment(Control host, Control body, RankingDetails details)
