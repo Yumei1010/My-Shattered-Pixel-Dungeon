@@ -64,7 +64,7 @@ public partial class DungeonPage
     private void LayoutHud()
     {
         // 两侧都按原始图素缩放，窄窗口确保状态和背包之间留出间距。
-        int zoom = Math.Min(MenuWidgets.Zoom(Size), Math.Max(1, (int)Math.Min(Size.X / 360, Size.Y / 200)));
+        int zoom = MenuWidgets.Zoom(Size);
         _dungeonCanvas.SetDefaultZoom(zoom);
         SpdTypography.SetTextZoom(zoom);
         CancelGestures();
@@ -140,14 +140,16 @@ public partial class DungeonPage
         _gameLogLabel.AddThemeFontOverride("normal_font", SpdTypography.Text);
         _throwPrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("items.item.prompt");
         _examinePrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("ui.toolbar.examine_prompt");
-        _searchButton.TooltipText = MenuWidgets.Local("查看 (E) · 再按或长按搜索", "查看 (E) · 再按或按住搜尋", "Examine (E) · Press again or hold to search");
-        _hud.GetNode<Button>("Dock/DesktopToolbar/WaitToolButton").TooltipText =
-            MenuWidgets.Local("等待 · 长按休息 (Z)", "等待 · 按住休息 (Z)", "Wait · Hold to rest (Z)");
-        var heroHint = MenuWidgets.T("windows.wndkeybindings.hero_info") + " (H)";
-        _hud.GetNode<Button>("StatusPane/HeroStatusButton").TooltipText = heroHint;
-        _hud.GetNode<Button>("HeroBarsButton").TooltipText = heroHint;
-        _hud.GetNode<Button>("MenuPane/HudJournalButton").TooltipText = MenuWidgets.T("windows.wndkeybindings.journal") + " (J)";
-        _dangerTag.TooltipText = MenuWidgets.T("windows.wndkeybindings.tag_danger") + " (Tab)";
+        string Hint(string action) => MenuWidgets.T(DesktopBindings.Prefix + action) + DesktopBindings.Hint(action);
+        SetHudHint(_searchButton, Hint("examine") + MenuWidgets.Local(" · 再按或长按搜索", " · 再按或按住搜尋", " · Press again or hold to search"));
+        SetHudHint(_hud.GetNode<Button>("Dock/DesktopToolbar/WaitToolButton"), Hint("wait_or_pickup") + " · " + Hint("rest"));
+        SetHudHint(_hud.GetNode<Button>("Dock/DesktopToolbar/BackpackToolButton"), Hint("inventory"));
+        SetHudHint(_hud.GetNode<Button>("StatusPane/HeroStatusButton"), Hint("hero_info"));
+        SetHudHint(_hud.GetNode<Button>("HeroBarsButton"), Hint("hero_info"));
+        SetHudHint(_hud.GetNode<Button>("MenuPane/HudJournalButton"), Hint("journal"));
+        SetHudHint(_hud.GetNode<Button>("MenuPane/PauseMenuButton"), MenuWidgets.T(DesktopBindings.Prefix + "menu") + DesktopBindings.Hint("back"));
+        SetHudHint(_resumeTag, Hint("tag_resume"));
+        SetHudHint(_dangerTag, MenuWidgets.T(DesktopBindings.Prefix + "tag_danger") + DesktopBindings.Hint("cycle"));
         if (_latestSnapshot != null)
         {
             RefreshQuickSlotsUi(_latestSnapshot.Hero);
@@ -398,6 +400,7 @@ public partial class DungeonPage
 
     private void ToggleInventory()
     {
+        HideItemHint();
         InterruptInput();
         CancelSelection();
         SpdUiAudio.PlayClick(this);

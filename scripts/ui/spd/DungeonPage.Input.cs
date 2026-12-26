@@ -47,19 +47,20 @@ public partial class DungeonPage
             return;
         }
         // 槽位的原生悬停提示可能先消费 ui_cancel，返回键要先交到当前地牢状态。
-        if (input is InputEventKey { Keycode: Key.Escape or Key.Backspace, Pressed: true, Echo: false }
+        var action = input is InputEventKey stroke ? DesktopBindings.Resolve(stroke.Keycode) : Key.None;
+        if (input is InputEventKey { Pressed: true, Echo: false } && action == Key.Escape
             && _initialized && _latestSnapshot != null && !HasModalOpen() && !IsPresenting)
         {
             HandleDungeonKey((InputEventKey)input);
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (input is InputEventKey move && Direction(move.Keycode) != Vector2I.Zero)
+        if (input is InputEventKey move && Direction(action) != Vector2I.Zero)
         {
-            if (!move.Pressed) { ReleaseDirection(move.Keycode); return; }
+            if (!move.Pressed) { ReleaseDirection(action); return; }
             if (_directions.Count > 0 && !HasModalOpen())
             {
-                if (!move.Echo) PressDirection(move.Keycode);
+                if (!move.Echo) PressDirection(action);
                 GetViewport().SetInputAsHandled();
                 return;
             }
@@ -80,9 +81,9 @@ public partial class DungeonPage
             if (!input.IsPressed() || input.IsEcho()) return;
             var travelling = _resting || HasAutoWalkTarget || _directions.Count > 0;
             InterruptInput();
-            if (input is InputEventKey { Keycode: Key.Space })
+            if (action == Key.Space)
                 SkipPresentation();
-            else if (!travelling && input is InputEventKey { Keycode: Key.Escape or Key.Backspace } &&
+            else if (!travelling && action == Key.Escape &&
                      _latestSnapshot is { IsGameOver: false })
                 OpenPauseMenu();
             return;

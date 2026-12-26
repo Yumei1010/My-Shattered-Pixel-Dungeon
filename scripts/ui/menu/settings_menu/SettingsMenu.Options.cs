@@ -31,7 +31,7 @@ public partial class SettingsMenu
     {
         var option = Panel(Tab.Interface).GetNode<Control>("%scale");
         var track = option.GetNode<HSlider>("%Track");
-        int max = Math.Max(2, (int)Math.Min(_host.Size.X / 320, _host.Size.Y / 190));
+        int max = Math.Max(2, MaximumZoom(_host.Size));
         track.SetBlockSignals(true);
         track.MaxValue = max;
         track.TickCount = max - 1;
@@ -54,11 +54,7 @@ public partial class SettingsMenu
         SyncScale();
         Slider(Tab.Interface, "scale", Zoom(_host.Size), v => { PreferredZoom = v; Refresh(); });
         Toggle(Tab.Interface, "system_font", MenuWidgets.SystemFont, v => { MenuWidgets.SystemFont = v; Refresh(); });
-        OnPress(Panel(Tab.Input).GetNode<Button>("%KeyBindings"), () =>
-            MenuLayer.Open(_host, "KeyHelp").Detail(Message(Tab.Input, "key_bindings"), "keyboard",
-                Local("WASD / ↑ ↓ ← →   移动\nSpace / 小键盘 5   拾取、踩踏或等待，长按休息\nZ   休息\nE   查看，再按或长按搜索\nF / I   背包\nR   恢复行走     X   快捷动作\nQ   攻击\nC / Enter   拾取\n1–7   快捷槽\nTab   切换敌人\nH / J   人物 / 日志\n点击脚下楼梯   换层\nEsc   取消 / 菜单",
-                    "WASD / ↑ ↓ ← →   移動\nSpace / 小鍵盤 5   拾取、踩踏或等待，按住休息\nZ   休息\nE   查看，再按或按住搜尋\nF / I   背包\nR   恢復行走     X   快捷動作\nQ   攻擊\nC / Enter   拾取\n1–7   快捷欄\nTab   切換敵人\nH / J   人物 / 日誌\n點擊腳下樓梯   換層\nEsc   取消 / 選單",
-                    "WASD / ↑ ↓ ← →   Move\nSpace / Numpad 5   Pick up, trample or wait, hold to rest\nZ   Rest\nE   Examine, repeat or hold to search\nF / I   Inventory\nR   Resume     X   Special action\nQ   Attack\nC / Enter   Pick up\n1–7   Quickslots\nTab   Cycle targets\nH / J   Hero / Journal\nClick stairs to change floors\nEsc   Cancel / Menu")));
+        OnPress(Panel(Tab.Input).GetNode<Button>("%KeyBindings"), OpenBindings);
         Slider(Tab.Audio, "music_vol", Mathf.RoundToInt(SpdUiAudio.MusicVolumeLinear * 10), v =>
         {
             SpdUiAudio.MusicVolumeLinear = v / 10f;

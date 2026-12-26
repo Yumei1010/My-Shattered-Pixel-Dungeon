@@ -81,7 +81,8 @@ public partial class DungeonPage
         {
             GetViewport().SetInputAsHandled();
             if (!k.Pressed || k.Echo) return true;
-            if (k.Keycode is >= Key.F1 and <= Key.F5) SwitchBag(k.Keycode);
+            var action = DesktopBindings.Resolve(k.Keycode);
+            if (action is >= Key.F1 and <= Key.F5) SwitchBag(action);
             else FinishPicker(true);
             return true;
         }

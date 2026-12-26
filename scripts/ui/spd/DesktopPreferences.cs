@@ -21,6 +21,7 @@ internal sealed record DesktopPreferences
     }
 
     internal static bool SortByLevel { get; set; } = true;
+    public Dictionary<string, Key[]>? Bindings { get; init; } = DesktopBindings.Copy();
     public bool ByLevel { get; init; } = SortByLevel;
     public string Language { get; init; } = MenuWidgets.Language;
     public bool SystemFont { get; init; } = MenuWidgets.SystemFont;
@@ -63,6 +64,8 @@ internal sealed record DesktopPreferences
             var settings = JsonSerializer.Deserialize<DesktopPreferences>(File.ReadAllText(_file))
                 ?? throw new JsonException("Expected desktop settings.");
             if (settings.Language is "zhs" or "zht" or "eng") MenuWidgets.Language = settings.Language;
+            if (!DesktopBindings.Load(settings.Bindings))
+                GD.PushWarning("Invalid key bindings. Using defaults.");
             LastVersion = settings.Version;
             TutorialPending = settings.Intro;
             SortByLevel = settings.ByLevel;

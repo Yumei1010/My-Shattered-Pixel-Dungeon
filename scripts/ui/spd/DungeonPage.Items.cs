@@ -38,6 +38,19 @@ public partial class DungeonPage
         };
     }
 
+    private readonly Dictionary<Button, string> _hudHints = new();
+
+    private void SetHudHint(Button button, string text)
+    {
+        if (!_hudHints.ContainsKey(button))
+        {
+            button.MouseEntered += () => { HideItemHint(); _hoverSlot = button; };
+            button.MouseExited += () => { if (_hoverSlot == button) HideItemHint(); };
+            button.TooltipText = "";
+        }
+        _hudHints[button] = text;
+    }
+
     private void HideItemHint()
     {
         _hoverSlot = null;
@@ -49,7 +62,8 @@ public partial class DungeonPage
     private void UpdateItemHint(double delta)
     {
         if (_hoverSlot is not { } slot || _latestSnapshot is not { } snapshot) return;
-        if (!slot.IsVisibleInTree() || HasModalOpen() || !_itemIds.TryGetValue(slot, out int id))
+        bool item = _itemIds.TryGetValue(slot, out int id);
+        if (!slot.IsVisibleInTree() || HasModalOpen() || !item && !_hudHints.ContainsKey(slot))
         {
             HideItemHint();
             return;
@@ -57,11 +71,15 @@ public partial class DungeonPage
         _hoverTime += delta;
         if (_hoverTime < .3) return;
         var hint = _hud.GetNode<Control>("ItemHint");
-        if (hint.Visible) return;
-        hint.GetNode<Label>("Caption").Text = ItemTitle(OwnedItem(snapshot.Hero, id));
+        string text = item ? ItemTitle(OwnedItem(snapshot.Hero, id)) : _hudHints[slot];
+        var caption = hint.GetNode<Label>("Caption");
+        if (hint.Visible && caption.Text == text) return;
+        caption.AddThemeFontOverride("font", MenuWidgets.Font);
+        caption.Text = text;
         hint.Show();
         hint.ResetSize();
         var above = slot.GlobalPosition / _hud.Scale - new Vector2(0, hint.Size.Y + 1);
+        if (above.Y < 0) above.Y = slot.GetGlobalRect().End.Y / _hud.Scale.Y + 1;
         hint.Position = above.Clamp(Vector2.Zero, (_hud.Size - hint.Size).Max(Vector2.Zero)).Round();
     }
 

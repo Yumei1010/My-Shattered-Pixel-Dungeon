@@ -384,7 +384,8 @@ public partial class DungeonPage : Control
             CancelPress();
             return;
         }
-        var key = keyEvent.Keycode == Key.Backspace ? Key.Escape : keyEvent.Keycode;
+        var key = DesktopBindings.Resolve(keyEvent.Keycode);
+        if (key == Key.None) return;
         if (!keyEvent.Pressed)
         {
             ReleaseToolbarKey(key);
@@ -460,6 +461,14 @@ public partial class DungeonPage : Control
                 GetViewport().SetInputAsHandled();
                 ResumeTravel();
                 break;
+            case Key.F13:
+                GetViewport().SetInputAsHandled();
+                WaitOnce();
+                break;
+            case Key.F14:
+                GetViewport().SetInputAsHandled();
+                OpenPauseMenu();
+                break;
             case Key.Z:
                 GetViewport().SetInputAsHandled();
                 BeginRest();
@@ -486,7 +495,7 @@ public partial class DungeonPage : Control
                 TogglePrimaryRangedAim();
                 break;
 
-            case Key.Tab:
+            case Key.Tab or Key.F15:
                 GetViewport().SetInputAsHandled();
                 CycleVisibleEnemy();
                 break;
@@ -1031,8 +1040,8 @@ public partial class DungeonPage : Control
                 icon.Visible = false;
                 SetSlotBadges(btn, badge, null, "");
                 badge.AddThemeColorOverride("font_color", SpdUiAtlas.DimGrey);
-                btn.TooltipText = MenuWidgets.Local($"快捷槽 {i + 1}（空槽位：点击或右键绑定物品）",
-                    $"快捷欄 {i + 1}（空欄位：點擊或右鍵指定物品）", $"Quickslot {i + 1} · Click or right-click to assign an item");
+                SetHudHint(btn, MenuWidgets.Local($"快捷槽 {i + 1}（空槽位：点击或右键绑定物品）",
+                    $"快捷欄 {i + 1}（空欄位：點擊或右鍵指定物品）", $"Quickslot {i + 1} · Click or right-click to assign an item"));
                 continue;
             }
 
@@ -1050,9 +1059,9 @@ public partial class DungeonPage : Control
             {
                 icon.Modulate = new Color(0.42f, 0.42f, 0.46f, 0.58f);
                 badge.AddThemeColorOverride("font_color", SpdUiAtlas.DimGrey);
-                btn.TooltipText = MenuWidgets.Local($"快捷槽 {i + 1}：{name}（已耗尽，拾取同类自动回填 · 点击改绑）",
+                SetHudHint(btn, MenuWidgets.Local($"快捷槽 {i + 1}：{name}（已耗尽，拾取同类自动回填 · 点击改绑）",
                     $"快捷欄 {i + 1}：{name}（已耗盡，拾取同類自動補充 · 點擊更換）",
-                    $"Quickslot {i + 1}: {name} · Empty, refills on pickup · Click to reassign");
+                    $"Quickslot {i + 1}: {name} · Empty, refills on pickup · Click to reassign"));
             }
             else
             {
@@ -1069,9 +1078,10 @@ public partial class DungeonPage : Control
                     : slot.RequiresAim ? MenuWidgets.Local("投掷瞄准", "投擲瞄準", "Aim throw")
                     : slot.RequiresItemTarget ? MenuWidgets.Local("选择目标", "選擇目標", "Select target")
                     : MenuWidgets.Local("使用", "使用", "Use");
-                btn.TooltipText = MenuWidgets.Local($"快捷槽 {i + 1}：{name}（快捷键 {i + 1} {actionHint} · 右键改绑）",
-                    $"快捷欄 {i + 1}：{name}（快捷鍵 {i + 1} {actionHint} · 右鍵更換）",
-                    $"Quickslot {i + 1}: {name} · {i + 1} {actionHint} · Right-click to reassign");
+                string hotkey = DesktopBindings.First($"quickslot_{i + 1}");
+                SetHudHint(btn, MenuWidgets.Local($"快捷槽 {i + 1}：{name}（快捷键 {hotkey} {actionHint} · 右键改绑）",
+                    $"快捷欄 {i + 1}：{name}（快捷鍵 {hotkey} {actionHint} · 右鍵更換）",
+                    $"Quickslot {i + 1}: {name} · {hotkey} {actionHint} · Right-click to reassign"));
             }
         }
     }

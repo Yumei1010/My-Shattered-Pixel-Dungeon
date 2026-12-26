@@ -11,6 +11,7 @@ public partial class MenuLayer : Control
     public bool Busy { get; set; }
     internal bool RequireChoice { get; set; }
     internal bool DismissOnPointerExit { get; set; }
+    internal Action<Key>? CaptureKey { get; set; }
     internal Func<Key, bool>? HandleKey { get; set; }
     internal bool KeepEnemyInView { get; set; }
     private Action? _cycle;
@@ -71,8 +72,8 @@ public partial class MenuLayer : Control
     }
 
     internal static bool IsBack(InputEventKey key, Viewport viewport) =>
-        key.Keycode == Key.Escape ||
-        key.Keycode == Key.Backspace && viewport.GuiGetFocusOwner() is not (LineEdit or TextEdit);
+        viewport.GuiGetFocusOwner() is LineEdit or TextEdit ? key.Keycode == Key.Escape :
+            DesktopBindings.Resolve(key.Keycode) == Key.Escape;
 
     internal static bool IsTop(Control layer)
     {
@@ -94,7 +95,15 @@ public partial class MenuLayer : Control
         }
         if (e is not InputEventKey k) return;
         if (Busy) { GetViewport().SetInputAsHandled(); return; }
-        if (k.Keycode == Key.Tab)
+        if (CaptureKey != null)
+        {
+            GetViewport().SetInputAsHandled();
+            if (k.Pressed && !k.Echo) CaptureKey(k.Keycode);
+            return;
+        }
+        if (GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit && k.Keycode != Key.Escape) return;
+        var action = DesktopBindings.Resolve(k.Keycode);
+        if (action == Key.Tab)
         {
             // 仅原窗口收到完整的按下和松开时换页，不把松键交给刚打开的窗口。
             GetViewport().SetInputAsHandled();
@@ -104,7 +113,7 @@ public partial class MenuLayer : Control
             return;
         }
         if (!k.Pressed || k.Echo) return;
-        if (HandleKey?.Invoke(k.Keycode) == true) { GetViewport().SetInputAsHandled(); return; }
+        if (HandleKey?.Invoke(action) == true) { GetViewport().SetInputAsHandled(); return; }
         if (!IsBack(k, GetViewport())) return;
         if (!RequireChoice) Close();
         GetViewport().SetInputAsHandled();

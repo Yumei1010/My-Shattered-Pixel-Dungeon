@@ -108,13 +108,13 @@ public partial class HeroSelectPage : Control
     {
         if (e is not InputEventKey { Pressed: true, Echo: false } key ||
             GetChildren().Any(c => c is MenuLayer or SpdChromeWindow)) return;
-        if (key.Keycode == Key.H && _hasSelection)
+        if (DesktopBindings.Resolve(key.Keycode) == Key.H && _hasSelection)
         {
             GetViewport().SetInputAsHandled();
             OnInfoPressed();
             return;
         }
-        if (key.Keycode != Key.Escape) return;
+        if (!MenuLayer.IsBack(key, GetViewport())) return;
         GetViewport().SetInputAsHandled();
         if (_options.Visible) _options.Hide();
         else Back();

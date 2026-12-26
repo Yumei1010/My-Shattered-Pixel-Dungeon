@@ -21,7 +21,8 @@ internal static class MenuWidgets
 {
     public static int PreferredZoom = 3;
     public static bool SystemFont = true;
-    public static int Zoom(Vector2 size) => Math.Clamp(PreferredZoom, 1, Math.Max(1, (int)Math.Min(size.X / 320, size.Y / 190)));
+    public static int MaximumZoom(Vector2 size) => Math.Max(1, (int)Math.Min(size.X / 360, size.Y / 200));
+    public static int Zoom(Vector2 size) => Math.Clamp(PreferredZoom, 1, MaximumZoom(size));
     public static string Language = "zhs";
 
     // 项目专属文案。原版消息仍用 T 读取本地化表。

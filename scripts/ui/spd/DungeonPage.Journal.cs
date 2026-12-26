@@ -78,7 +78,8 @@ public partial class DungeonPage
             }
         }
         string hint = T("scenes.gamescene." + key + (OS.HasFeature("android") ? "_mobile" : "_desktop"))
-            .Replace("%s", "J").Replace("%1$s", "H").Replace("%2$s", "F");
+            .Replace("%s", DesktopBindings.First("journal")).Replace("%1$s", DesktopBindings.First("hero_info"))
+            .Replace("%2$s", DesktopBindings.First("inventory"));
         _gameLogLabel.Text = text + "[color=#00ff00]" + hint + "[/color]";
         return true;
     }

@@ -35,7 +35,6 @@ public partial class DungeonPage
         _attackTag = BindTag("Dock/ContextActions/AttackButton", () => TryContextAction(true));
         _lootTag = BindTag("Dock/ContextActions/LootButton", () => TryContextAction(false));
         _resumeTag = BindTag("Dock/ContextActions/ResumeButton", ResumeTravel);
-        _resumeTag.TooltipText = $"{MenuWidgets.T("windows.wndkeybindings.tag_resume")} (R)";
         MenuWidgets.Art(_resumeTag, "icons/arrow", 7, 6, 11);
         _actionTag = BindTag("Dock/ContextActions/ActionButton", TryQuickAction);
         _dangerTag = BindTag("DangerButton", CycleVisibleEnemy);
@@ -159,7 +158,7 @@ public partial class DungeonPage
             };
             _actionTag.GetNode<TextureRect>("Glyph").Texture =
                 GD.Load<Texture2D>($"res://resource/art/hero_icons/{icon}_action.tres");
-            _actionTag.TooltipText = $"{SpellName(spell)} (X)";
+            SetHudHint(_actionTag, SpellName(spell) + DesktopBindings.Hint("tag_action"));
         }
     }
 
@@ -187,7 +186,7 @@ public partial class DungeonPage
         }
         _attackTarget = target;
         if (target != null)
-            _attackTag.TooltipText = $"{MenuWidgets.T("windows.wndkeybindings.tag_attack")} {target.NameZh} (Q)";
+            SetHudHint(_attackTag, $"{MenuWidgets.T("windows.wndkeybindings.tag_attack")} {target.NameZh}" + DesktopBindings.Hint("tag_attack"));
     }
 
     private void RefreshLootTag(DungeonViewSnapshot snap)
@@ -200,7 +199,7 @@ public partial class DungeonPage
         _lootTag.GetNode<TextureRect>("Glyph").Texture = SpdUiAtlas.GetItemSprite(
             heap != null ? GroundHeapCatalog.GetSpriteRect(heap.Kind) : item!.SpriteRect);
         _lootTag.GetNode<Label>("Quantity").Text = item is { Quantity: > 1 } ? item.Quantity.ToString() : "";
-        _lootTag.TooltipText = $"{MenuWidgets.T("windows.wndkeybindings.tag_loot")} {heap?.NameZh ?? ItemName(item!.DefinitionId, item.DisplayNameZh)} (C / Enter)";
+        SetHudHint(_lootTag, $"{MenuWidgets.T("windows.wndkeybindings.tag_loot")} {heap?.NameZh ?? ItemName(item!.DefinitionId, item.DisplayNameZh)}" + DesktopBindings.Hint("tag_loot"));
     }
 
     private void RefreshHealth(HeroVitals hero)
