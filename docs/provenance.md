@@ -373,3 +373,5 @@ R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、S
 卷轴付款、放弃确认、返回选物与连续升级预览依据同版 items/scrolls/{InventoryScroll,ScrollOfUpgrade}.java、windows/WndUpgrade.java 及 items/armor/Armor.java。纹章的拆贴仍由已有装备命令处理。
 
 本局物品笔记按同版 ui/ItemJournalButton.java、ui/CustomNoteButton.java、journal/Notes.java、items/Item.java 与 windows/WndUseItem.java。沿用实例与类型两种归属、每局五条及标题正文长度上限。实例键使用本项目单局物品编号，存档不依赖 Java 类名。
+
+幽灵交差的候选、基础数值与二次确认对照同版 actors/mobs/npcs/Ghost.java 和 windows/WndSadGhost.java。预览保留编号并隐藏领取后才取得的等级、附魔和刻印，沿用 P4-02 的交付与满包掉落规则。

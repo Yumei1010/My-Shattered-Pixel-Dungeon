@@ -9,7 +9,8 @@ namespace MyShatteredPixelDungeon.scripts.model.dungeon;
 
 internal static class QuestOptions
 {
-    public static ImmutableArray<QuestOption> Capture(HeroState hero, FloorRuntimeState floor)
+    public static ImmutableArray<QuestOption> Capture(HeroState hero, FloorRuntimeState floor,
+        Func<ItemInstance, ItemSnapshot> preview)
     {
         var bag = hero.Belongings;
         var options = ImmutableArray.CreateBuilder<QuestOption>();
@@ -19,9 +20,13 @@ internal static class QuestOptions
                 && m.IsAlive && Adjacent(m.Cell)) is { } ghost)
         {
             foreach (var prize in ghost.LootItems)
+            {
+                // 原版只在领奖时写入附魔或刻印。投影基础装备，保留真正的领奖实例号。
+                var plain = ItemInstance.Create(prize.ItemId, prize.DefinitionId, 1, 0, false, false);
                 options.Add(new("Ghost" + prize.ItemId, prize.Definition.NameZh,
                     new(HeroIntentKind.ClaimGhostReward, TargetCell: ghost.Cell, TargetActor: ghost.ActorId,
-                        TargetItemId: prize.ItemId)));
+                        TargetItemId: prize.ItemId), preview(plain)));
+            }
         }
         foreach (var item in bag.EnumerateAllOwned())
         {

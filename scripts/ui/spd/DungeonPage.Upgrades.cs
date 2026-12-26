@@ -13,17 +13,18 @@ public partial class DungeonPage
     private sealed record UpgradeReturn(long Session, RequestId Request, int Target, int Scroll);
     private UpgradeReturn? _upgradeReturn;
 
-    private Panel InventoryDialog(MenuLayer layer, int width, int height)
+    private Panel InventoryDialog(MenuLayer layer, int width, int height, bool centerOnScreen = false)
     {
         var panel = Box(layer.Surface, "window", 0, 0, width, height);
         layer.Mount(panel);
         void Place()
         {
             var surface = layer.Surface;
-            var center = _inventory.Visible ? _inventory.GetGlobalRect().GetCenter() / surface.Scale : surface.Size / 2;
+            var center = !centerOnScreen && _inventory.Visible ? _inventory.GetGlobalRect().GetCenter() / surface.Scale : surface.Size / 2;
             var margin = Vector2.One * 5;
             panel.Position = (center - panel.Size / 2).Clamp(margin, (surface.Size - panel.Size - margin).Max(margin)).Round();
         }
+        panel.Resized += Place;
         layer.Resized += Place;
         Place();
         return panel;

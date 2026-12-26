@@ -487,7 +487,7 @@ public sealed class DungeonModel
             knownWells.ToImmutable(),
             VisibleGas(floor.ToxicGas), VisibleGas(floor.ParalyticGas), VisibleGas(floor.ConfusionGas),
             VisibleGas(floor.CorrosiveGas), VisibleGas(floor.SmokeScreen), VisibleGas(floor.LiquidFire),
-            VisibleGas(floor.Freezing), VisibleGas(floor.StormCloud), QuestOptions.Capture(Hero, floor),
+            VisibleGas(floor.Freezing), VisibleGas(floor.StormCloud), QuestOptions.Capture(Hero, floor, prize => BuildItemSnapshot(prize, Hero, false)),
             VisibleGas(floor.Electricity), VisibleGas(floor.Blizzard), VisibleGas(floor.Inferno),
             floor.Battle, floor.AtSewerExit(Hero.Cell),
             mappedOnly == null ? default : [.. mappedOnly],

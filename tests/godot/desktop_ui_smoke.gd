@@ -154,6 +154,14 @@ func _run() -> void:
 		_fail("Dungeon exit timed out")
 		return
 
+	if "--sewer-ghost" in args and "--export-ghost" in args:
+		var ghost_dir := ProjectSettings.globalize_path("res://artifacts/p5/P5-08/ghost-source")
+		if DirAccess.make_dir_recursive_absolute(ghost_dir) != OK or DirAccess.copy_absolute(
+				smoke_save_dir.path_join("slot_1.json"), ghost_dir.path_join("slot_1.json")) != OK:
+			_fail("Could not export the unclaimed ghost reward")
+			return
+		print("P508 GHOST EXPORT PASS")
+
 	if "--sewer-death" in args:
 		var destination := await _verify_sewer_defeat(resumed_dungeon, smoke_save_dir)
 		if destination == null:

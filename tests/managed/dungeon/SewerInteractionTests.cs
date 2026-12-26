@@ -125,6 +125,15 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         await Talk();
         var options = Dungeon.BuildViewSnapshot().QuestOptions;
         Assert.Equal(prizes, options.Select(o => o.Intent.TargetItemId));
+        Assert.Equal(prizes, options.Select(o => o.Reward!.ItemId));
+        Assert.Equal(new[] { ItemCategory.Weapon, ItemCategory.Armor }, options.Select(o => o.Reward!.Category));
+        Assert.All(options, o =>
+        {
+            Assert.False(o.Reward!.Identified);
+            Assert.Equal(0, o.Reward.Level);
+            Assert.Null(o.Reward.Glyph);
+            Assert.Null(o.Reward.Modifier);
+        });
         await Talk();
         Assert.Equal(options.ToArray(), Dungeon.BuildViewSnapshot().QuestOptions.ToArray());
         await Resume();

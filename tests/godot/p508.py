@@ -30,6 +30,7 @@ SCROLL = {
     "upgrade": ["UseItem", "ResolveScroll", "UseItem", "DetachSeal", "EquipItem", "AffixSeal"],
     "discard": ["UseItem", "ResolveScroll"], "paid": ["UseItem"], "back": [],
 }
+GHOST = {case: ["ClaimGhostReward"] for case in ("ghost", "ghost-full")}
 NOTES = {"notes": ["WriteItemNote"] * 4}
 RELOAD = {"paid": ["ResolveScroll"], "notes": ["WriteItemNote"] * 2}
 
@@ -49,6 +50,10 @@ def fixture(case):
     if case == "pages":
         name = "full"
     source = P5 / "P5-03" / name / "slot_1.json"
+    if case in GHOST:
+        source = P5 / "P5-08/ghost-source/slot_1.json"
+        if not source.is_file():
+            raise FileNotFoundError("Run desktop_ui_smoke.gd -- --sewer-ghost --export-ghost first")
     if not source.is_file():
         raise FileNotFoundError(f"Run p502_room.py and p503_items.py first: {source}")
     data = json.loads(source.read_text(encoding="utf-8-sig"))
@@ -66,6 +71,9 @@ def fixture(case):
             hero = data["dungeon"]["hero"]
             hero["identifiedTypes"].append("scroll_upgrade")
             hero["identification"]["knownTypes"].append("scroll_upgrade")
+    if case == "ghost-full":
+        for _ in range(18):
+            add_item(data, "armor_cloth", cursedKnown=True)
     if case == "frost":
         add_item(data, "potion_frost", 2)
         hero = data["dungeon"]["hero"]
@@ -123,6 +131,7 @@ def launch(engine, folder, case, script, expected, before):
 if __name__ == "__main__":
     scenarios = {case: ("aim", actions) for case, actions in AIM.items()}
     scenarios.update({case: ("inventory", actions) for case, actions in INVENTORY.items()})
+    scenarios.update({case: ("ghost", actions) for case, actions in GHOST.items()})
     scenarios.update({case: ("notes", actions) for case, actions in NOTES.items()})
     scenarios.update({case: ("scroll", actions) for case, actions in SCROLL.items()})
     parser = argparse.ArgumentParser()
