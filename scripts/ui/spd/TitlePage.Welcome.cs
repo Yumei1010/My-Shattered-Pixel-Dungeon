@@ -82,38 +82,55 @@ public partial class TitlePage
         string message = _fresh ? T("journal.document.intros.dungeon.body") :
             DesktopPreferences.LastVersion > DesktopPreferences.CurrentVersion ? T(prefix + "what_msg") :
             T(prefix + "patch_intro") + "\n\n" + T(prefix + "patch_bugfixes") + "\n" + T(prefix + "patch_translations");
-        var scroll = Put(_welcome, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, 0, 0, 300, 80);
+        var banner = _uiLayer.GetNode<Control>("Banner");
+        var scroll = Put(_welcome, new ScrollContainer
+        {
+            Name = "WelcomeText",
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        }, 0, 0, 300, 80);
         var text = Rich(scroll, message);
         text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var enter = Btn(_welcome, "WelcomeContinue", "", 0, 0, _fresh ? 232 : 115, 20, () => AcceptWelcome(false));
-        if (_fresh) Art(enter, "enter", 88, 3, 14);
-        Text(enter, T(_fresh ? "scenes.titlescene.enter" : prefix + "continue"), _fresh ? 14 : 0, 0,
-            _fresh ? 218 : 115, 20);
+        float lineWidth = text.GetParsedText().Split('\n').Max(line => MenuWidgets.Font.GetStringSize(line, fontSize: 6).X);
+        float messageWidth = Math.Min(300, Mathf.Ceil(lineWidth) + 2);
+        var enter = Btn(_welcome, "WelcomeContinue", _fresh ? "" : T(prefix + "continue"),
+            0, 0, _fresh ? 232 : 115, 20, () => AcceptWelcome(false));
         Button? changes = null;
-        if (!_fresh)
+        if (_fresh)
+            WelcomeCaption(enter, "enter", T("scenes.titlescene.enter"));
+        else
         {
             changes = Btn(_welcome, "WelcomeChanges", "", 0, 0, 115, 20, () => AcceptWelcome(true));
-            Art(changes, "changes", 24, 3, 14);
-            Text(changes, T("scenes.titlescene.changes"), 14, 0, 101, 20);
+            WelcomeCaption(changes, "changes", T("scenes.titlescene.changes"));
         }
 
         void Layout()
         {
             var size = _welcome.Size;
-            float y = Mathf.Round(size.Y * .683f) - 10;
-            float width = Math.Min(size.X - 20, _fresh ? 300 : 232);
-            float height = Math.Max(28, y - size.Y * .225f - 36);
+            // 横版欢迎页按标题区底部定位入口。窄窗和三倍缩放时不能沿用固定屏高比例。
+            float topRegion = Math.Max(banner.Size.Y - 6, size.Y * .45f);
+            float y = Mathf.Round(Math.Min(topRegion + 60, size.Y - 24));
             enter.Position = new(Mathf.Round(size.X / 2) - 116, y);
-            if (changes != null) changes.Position = enter.Position + new Vector2(117, 0);
+            if (changes != null) changes.Position = enter.Position + new Vector2(116, 0);
+            float width = Math.Min(size.X - 20, messageWidth);
+            float top = Mathf.Ceil(banner.Position.Y + banner.Size.Y) + 2;
+            float space = Math.Max(1, y - top - 2);
+            float height = Math.Min(space, text.GetContentHeight() + 3);
             scroll.Size = new(width, height);
-            scroll.Position = new(Mathf.Round((size.X - width) / 2), y - height);
-            float actual = Math.Min(height, text.GetContentHeight() + 3);
-            scroll.Position += new Vector2(0, Mathf.Floor((height - actual) / 2));
-            scroll.Size = new(width, actual);
+            scroll.Position = new(Mathf.Round((size.X - width) / 2), top + Mathf.Floor((space - height) / 2));
         }
         _welcome.Resized += Layout;
         text.Resized += Layout;
         Layout();
+    }
+
+    private static void WelcomeCaption(Button button, string icon, string caption)
+    {
+        const float gap = 2;
+        const float iconSize = 14;
+        float width = Math.Min(button.Size.X - iconSize - gap, Mathf.Ceil(MenuWidgets.Font.GetStringSize(caption, fontSize: 9).X) + 2);
+        float left = Mathf.Floor((button.Size.X - width - iconSize - gap) / 2);
+        Art(button, icon, left, 3, iconSize);
+        Text(button, caption, left + iconSize + gap, 0, width, button.Size.Y);
     }
 
     private void AcceptWelcome(bool changes)

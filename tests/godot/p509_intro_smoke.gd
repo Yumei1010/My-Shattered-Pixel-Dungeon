@@ -36,8 +36,10 @@ func _run() -> void:
 	change_scene_to_file(TITLE_SCENE_PATH)
 	if not await _wait_for_scene_name("TitlePage", 240): return
 	if not await _eventually("WelcomeContinue"): return
+	await _wait_frames(4)
+	await _capture_stage("update" if update else "welcome")
+	if not _welcome_layout(update): return
 	if update:
-		await _capture_stage("update")
 		if not await _tap("WelcomeChanges") or not await _eventually("SpdChromeWindow"): return
 		await _capture_stage("changes")
 		await _sewer_key(KEY_ESCAPE)
@@ -53,7 +55,6 @@ func _run() -> void:
 	if _has("PlayButton") or _has("WelcomeChanges"):
 		_fail("First launch exposed the returning player menu.")
 		return
-	await _capture_stage("welcome")
 	if not await _tap("WelcomeContinue"): return
 	if not await _wait_for_scene_name("HeroSelectPage", 240): return
 	await _wait_frames(12)
@@ -266,6 +267,36 @@ func _has(name_: String) -> bool:
 	for control in current_scene.find_children(name_, "Control", true, false):
 		if control.is_visible_in_tree(): return true
 	return false
+
+
+func _welcome_layout(update: bool) -> bool:
+	var layer := current_scene.get_node("UiLayer") as Control
+	var zoom := layer.scale.y
+	var expected := roundf(minf(layer.size.y * .45 + 60, layer.size.y - 24)) + 10
+	var names := ["WelcomeContinue", "WelcomeChanges"] if update else ["WelcomeContinue"]
+	for id in names:
+		var button := layer.find_child(id, true, false) as Button
+		if not button or absf(button.get_global_rect().get_center().y - expected * zoom) > 1:
+			_fail("Unexpected %s vertical placement at %s, expected y=%s" % [id,
+					button.get_global_rect() if button else "missing", expected * zoom])
+			return false
+		if update and id == "WelcomeContinue": continue
+		var label: Label
+		var icon: TextureRect
+		for child in button.get_children():
+			if child is TextureRect: icon = child
+			if child is Label: label = child
+		if not label or not icon or (icon.position.x + icon.size.x + 1 > label.position.x
+				or label.position.x + label.size.x > button.size.x or icon.position.x < 0
+				or label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT,
+						-1, label.get_theme_font_size("font_size")).x > label.size.x):
+			_fail("Overlapping or truncated welcome caption on " + id)
+			return false
+	var notice := layer.find_child("WelcomeText", true, false) as ScrollContainer
+	if not notice or notice.get_v_scroll_bar().visible:
+		_fail("Welcome notice was clipped.")
+		return false
+	return true
 
 
 func _eventually(name_: String) -> bool:
