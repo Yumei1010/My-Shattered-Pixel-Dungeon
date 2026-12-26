@@ -155,8 +155,16 @@ public partial class HeroSelectPage : Control
         _infoButton = Btn(_selection, "HeroInfoButton", "", 81, 0, 14, 14, OnInfoPressed, "");
         Art(_infoButton, "info", 1, 1, 12);
         _heroDescLabel = Rich(_selection, "");
-        _heroDescLabel.Position = new(5, 15);
-        _heroDescLabel.Size = new(110, 30);
+        _heroDescLabel.Name = "HeroDescription";
+        _heroDescLabel.FitContent = false;
+        // 英文系统字体的空格比发行版窄，补足词距并让描边留在 80 宽的正文框里。
+        if (Language == "eng" && MenuWidgets.SystemFont)
+        {
+            var text = (FontVariation)MenuWidgets.Font.Duplicate();
+            text.SpacingSpace = 1;
+            _heroDescLabel.AddThemeFontOverride("normal_font", text);
+            _heroDescLabel.AddThemeStyleboxOverride("normal", new StyleBoxEmpty { ContentMarginLeft = 1, ContentMarginRight = 1 });
+        }
         _startButton = Btn(_selection, "StartButton", "", 36, 0, 48, 21, OnStartPressed);
         Art(_startButton, "enter", 5, 3, 15);
         Text(_startButton, T("scenes.heroselectscene.start"), 21, 0, 26, 21, 9, SpdUiAtlas.TitleGold);
@@ -210,17 +218,19 @@ public partial class HeroSelectPage : Control
         _uiLayer.Size = s;
         float cx = Math.Max(60, s.X / 6);
         float y = Math.Clamp(s.Y / 2 - 62, 18, Math.Max(18, s.Y - 157));
-        _heading.Position = new(Math.Max(0, cx - 60), Math.Max(0, (s.Y - 305) / 2));
+        float top = Math.Max(10, (s.Y - 300) / 2);
+        _heading.Position = new(Math.Max(0, cx - 60), Mathf.Round(top - 2));
         _exit.Position = new(s.X - 20, 0);
         for (int i = 0; i < _heroButtons.Count; i++)
             _heroButtons[i].Button.Position = new(Mathf.Round(cx - 52 + i % 3 * 36), Mathf.Round(y + i / 3 * 31));
         _selection.Position = new(cx - 60, y + 63);
-        float bottom = s.Y - Math.Clamp((s.Y - 305) / 2, 9, 60) - 22 - _selection.Position.Y;
+        float bottom = Mathf.Round(s.Y - top - _startButton.Size.Y - _selection.Position.Y);
         foreach (var b in new[] { _startButton, _optionsButton, _selection.GetNode<Button>("HideHeroUi") })
             b.Position = new(b.Position.X, bottom);
         // 窄窗中选项和职业介绍的纵向范围重叠，整列放在描述和长种子右边。
         _options.Position = new(122, bottom - 2 - _options.Size.Y);
         _seedHintLabel.Position = new(0, bottom - 11);
+        LayoutHeroDescription();
         // 立绘按画幅裁切，遮罩单独覆盖控件列。
         _splashLeft = Mathf.Max(0, Size.X * 2 / 3 - Size.Y * 8 / 9);
         _splashRect.Position = new(_uiHidden ? 0 : _splashLeft, 0);
@@ -263,6 +273,7 @@ public partial class HeroSelectPage : Control
         _heroNameLabel.HorizontalAlignment = HorizontalAlignment.Center;
         _infoButton.Position = new(_heroNameLabel.GetRect().End.X, 0);
         _heroDescLabel.Text = "[center]" + SpdUiAtlas.FormatSpdMarkupToBbcode(T(key + "_desc_short")) + "[/center]";
+        LayoutHeroDescription();
         foreach (var (item, _, portrait) in _heroButtons) portrait.Modulate = PortraitColor(item);
     }
 
@@ -444,6 +455,24 @@ public partial class HeroSelectPage : Control
         {
             _seedHintLabel.Text = T("scenes.heroselectscene.custom_seed") + " " + SpdSessionNavigation.CustomSeedInput;
             _optionsIcon.Modulate = _seedIcon.Modulate = new Color(1, 1.5f, .67f);
+        }
+        LayoutHeroDescription();
+    }
+
+    // HeroSelectScene.setSelectedHero 从 80 起排。只有正文挤到按钮或种子提示才加宽。
+    private void LayoutHeroDescription()
+    {
+        if (!_hasSelection) return;
+        const int y = 14;
+        float limit = (_seedHintLabel.Text.Length == 0 ? _startButton : (Control)_seedHintLabel).Position.Y - y;
+        for (int width = 80; width <= 120; width += 10)
+        {
+            _heroDescLabel.Size = new(width, Math.Max(1, limit));
+            int height = _heroDescLabel.GetContentHeight();
+            if (height > limit && width < 120) continue;
+            _heroDescLabel.Size = new(width, height);
+            _heroDescLabel.Position = new((120 - width) / 2, y);
+            break;
         }
     }
 

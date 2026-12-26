@@ -284,6 +284,11 @@ func _new_seed() -> bool:
 	if not _control("SeedHintLabel").text.ends_with(seed):
 		_fail("Custom seed did not survive confirmation")
 		return false
+	var desc := _control("HeroDescription") as RichTextLabel
+	if (not desc or desc.get_content_height() > desc.size.y
+			or desc.get_global_rect().end.y > _control("SeedHintLabel").get_global_rect().position.y):
+		_fail("Hero description covers the custom seed")
+		return false
 	await _shot("selected")
 	if not await _tap("StartButton") or not await _live(): return false
 	await _sewer_key(KEY_H)

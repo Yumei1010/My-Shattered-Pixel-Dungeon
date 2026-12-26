@@ -68,7 +68,18 @@ func _run() -> void:
 		await _capture_stage("lock-" + role)
 		await _sewer_key(KEY_BACKSPACE)
 		await _wait_frames(6)
-	if not await _tap("HeroBtn_warrior") or not await _tap("HeroBtn_warrior"): return
+	if not await _tap("HeroBtn_warrior"): return
+	var desc := current_scene.find_child("HeroDescription", true, false) as RichTextLabel
+	var start := current_scene.find_child("StartButton", true, false) as Button
+	if (not desc or desc.get_content_height() < 1 or desc.get_content_height() > desc.size.y
+			or desc.size.x != 80 or desc.get_global_rect().end.y > start.get_global_rect().position.y):
+		_fail("Wrong hero text layout: %s" % [desc.get_global_rect() if desc else "missing"])
+		return
+	await _capture_stage("warrior")
+	if lang == "eng" and desc.get_line_count() != 7:
+		_fail("English warrior text expected seven lines, got %d" % desc.get_line_count())
+		return
+	if not await _tap("HeroBtn_warrior"): return
 	if not _has("Tab1") or _has("Tab2"):
 		_fail("First visit must expose exactly two class tabs.")
 		return
