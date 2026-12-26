@@ -2,6 +2,12 @@
 
 ## 当前交接
 
+2026-12-26 · [P5-08 背包、选物与瞄准](submissions/P5-08.md) Submitted。Codex 负责实现与开发自测，分支 `codex/p508-inventory` 从 `fb73c17` 接续，产品至 `40cd467`，测试至 `b0a4643`，交付报告 `e86e056`。六条 A/B 用例均完成自测。原版仓库 4.0.4 build 937 与 Godot 的 31 组对照、46 次 Godot 场景、5 组手册布局、Release 2,976 项及 Debug 3,480 项通过。没有待提交的产品改动，未合并或推送。
+
+下一步由未参与实现者按[复跑说明](../development.md#p5-08-背包与炼金复跑)复核六条用例。重点检查同档首次 Tab 选敌顺序、飞行中的背包及恢复、已付款后重启和满包领奖。工作区 `artifacts/p5/P5-08-review.html` 可快速对照，`artifacts/p5/P5-08-linux.zip` 保留原图、存档、输入和日志。P5-07 的单人复验授权限该包。P5 已通过 7/10，P5-09 和 P5-10 保持 Planned。
+
+### 前次交接 · P5-07 R3 与 P5-08 预查
+
 2026-12-26 · [P5-07 R3](../acceptance/reports/P5-07.md) Accepted。用户授权 Codex 接续修复并单人复验，使用原版仓库 4.0.4 build 937 桌面版。`codex/cloud-readonly-p507-audit` 从 `9007908` 接续，产品截至 `809f9ad`，验证截至 `51c4bad`，[R11 交付](submissions/P5-07.md) `b794774`。2,964 项托管、7 个场景、4 条长路线、72 组专项、桌面 HUD 和 P5-03 的 9 组回归通过。双端差异及本机私有证据包见报告。未运行 Windows、Steam 客户端或物理扬声器。无待交付产品改动，未合并或推送。
 
 [P5-08 背包、选物与瞄准](../work-packages/phases/p5.md#p5-08) Ready，已核对唯一前置、上述基线与 U、D、I、S、V。[D4a、D5b 交接预查](../research/p5-desktop-source-audit.md#p5-08-投石预查)已复跑 10 组。Tab→1→1 两端都选中远敌。背包同格左键、中键、右键、换物品和先 Tab 再从背包确认共 5 组不同。优先从 BindSlot 与 OpenItem 的取消顺序查起。预查包已验证可复跑，未改 P5-08 产品。继续按 [A-01 至 A-04、B-01 和 B-02](../acceptance/matrix.md#补充交互样本) 覆盖快捷键、笔记、炼金、升级、纹章、幽灵奖励及付费取消。P5-09 和 P5-10 仍为 Planned。
