@@ -337,6 +337,12 @@ Shattered Pixel Dungeon 4.0.3，固定提交 `0fbf411d7e785c4cd99e2459d5361e2c53
 
 ## P5-07 地牢显示
 
+R11 使用同一份 [4.0.3 源码](https://github.com/00-Evan/shattered-pixel-dungeon/tree/0fbf411d7e785c4cd99e2459d5361e2c534d65f6) 与 GPL-3.0-or-later 许可。P4-02 回查 `MagicalFireRoom.EternalFire`、`Level` 与 `Ballistica`，核对火线通行、投射、相邻引燃和清除顺序。地图查看按 `CellSelector`、`GameScene.getObjectsAtCell`、`MimicSprite`、四种 Mimic、`WndInfoMob`、`WndOptions`、`Trap.desc`、`WndInfoTrap`、`TerrainFeaturesTilemap` 及 `MissileWeapon` 核对。复用仓内图集、物品与窗口语言表、投掷物数值投影。
+
+`BossHealthBar`、`GooSprite` 与 Noosa 着色逻辑用于核对半血头像和地图本体。`Char.attack`、`Goo.damageRoll/attackProc`、`RockfallTrap.activate`、`PixelScene.shake`、`Camera.update` 用于核对震屏触发顺序和位移。
+
+用户授权本包另用[原版仓库桌面发行版 4.0.4](https://github.com/00-Evan/shattered-pixel-dungeon/releases/tag/v4.0.4) build 937 作运行对照。私有测试使用 `tools/cloud/reference.py` 校验的无音频副本。警告音专项只挂载项目已有 `assets/shattered/sounds`，音乐关闭。未将发行包、测试档、录音或新素材提交到仓库。
+
 R9 依据下述固定版与许可。MenuPane、GameScene、DesktopWindowListener 与 Hero.damage/interrupt/resume/ready 对应菜单和行走中断。CharSprite.move、CharHealthIndicator、TargetHealthIndicator、HealthBar、Char.incomingDOT 及 Poison、Bleeding、Ooze、Corruption 对应移动和血条分层。Char.damage、AntiMagic.RESISTS、SentryRoom.Sentry、WandOfWarding.Ward、CursedWand、ArcaneBomb、ChaliceOfBlood 和 Shocking 用于核对伤害图标。复用仓内资源，未新增外部素材。
 
 R8 沿用下述固定版与许可。Char.attack/damage、Hero.damage、Mob.die、Healing、Goo.attackProc、CharSprite、FloatingText、RenderedText 与 Splash 对应命中、护盾、经验、状态提示和喷溅。PixelScene.Fader、GameScene.flash、PixelScene.shake、Camera.update、SPDSettings、RockfallTrap 与 WandOfLightning 对应闪红、震屏与设置。复用仓内 text_icons、语言表、字体和音效。Steam 4.0.4 既有样本 23、345、541 仅用于本地对照，未引入新素材。

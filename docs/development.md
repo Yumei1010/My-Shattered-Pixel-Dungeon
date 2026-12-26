@@ -280,26 +280,29 @@ foreach ($case in $cases) {
 
 ### P5-07 逐击复验
 
-先按上节构建 Debug 并运行带 `--export-charge` 的种子 295 路线，保留 `artifacts/p5/P5-07-R7/slam/slot_1.json`。以下命令另建两份战士存档。窗口只读样本，在 R8 的 check 目录中操作副本。
+先按上节构建 Debug 并运行带 `--export-charge` 的种子 295 路线，保留 `artifacts/p5/P5-07-R7/slam/slot_1.json`。以下命令另建战士连击和落石存档。窗口只读样本，在 R8 的 check 目录中操作副本。
 
 ```powershell
 $r = Join-Path $PWD 'artifacts/p5/P5-07-R8'
 $oldBeats = $env:SPD_P507_BEATS
+$oldTraps = $env:SPD_P507_TRAP_FIXTURES
 try {
     $env:SPD_P507_BEATS = Join-Path $r 'samples'
-    dotnet test tests/managed -c Release --no-restore --filter 'FullyQualifiedName~OneWaitKeeps|FullyQualifiedName~DungeonFloatingTextTests|FullyQualifiedName~DungeonCameraShakeTests|FullyQualifiedName~FlashResolves|FullyQualifiedName~SlowAttack_Poison'
+    $env:SPD_P507_TRAP_FIXTURES = Join-Path $PWD 'artifacts/p5/P5-07-R6/traps'
+    dotnet test tests/managed -c Release --no-restore --filter 'FullyQualifiedName~OneWaitKeeps|FullyQualifiedName~DungeonFloatingTextTests|FullyQualifiedName~DungeonCameraShakeTests|FullyQualifiedName~DistantVisibleRockfall|FullyQualifiedName~FlashResolves|FullyQualifiedName~SlowAttack_Poison'
     if ($LASTEXITCODE -ne 0) { throw 'Failed to export combat samples' }
 } finally {
     $env:SPD_P507_BEATS = $oldBeats
+    $env:SPD_P507_TRAP_FIXTURES = $oldTraps
 }
-foreach ($case in 'multi','shield','shake','still') {
+foreach ($case in 'multi','shield','shake','still','rockfall','rockfall-still') {
     $log = Join-Path $r "beats-$case.log"
     & $godot --path . --resolution 960x600 --max-fps 120 --rendering-method gl_compatibility --audio-driver Dummy --quit-after 5000 --script res://tests/godot/p507_beats_smoke.gd -- "--$case" *> $log
     if ($LASTEXITCODE -ne 0 -or !(Select-String -Path $log -SimpleMatch "P507 BEATS PASS $case") -or (Select-String -Path $log -Pattern '^(SCRIPT ERROR|ERROR)')) { throw "Combat feedback failed, see $log" }
 }
 ```
 
-前两组只改变纹章冷却，等待一次核对两次命中和中间闪避。后两组从蓄力首拍续玩，只有 still 在偏好中写入 `ScreenShake=0`。对照生命、闪红、飘字数、状态栏位置、地图偏移峰值及归零。随机震动只检查范围。音频为 Dummy，人工另核实机警告音。
+前两组只改变纹章冷却，等待一次核对两次命中和中间闪避。`shake` 和 `still` 沿用旧名，从蓄力首拍续玩，核对生命、闪红、飘字和地图静止。原版 `Goo.damageRoll` 在 `attackProc` 前清空蓄力，命中也不震屏。`rockfall` 和 `rockfall-still` 用投石触发三格外的可见落石，检查默认档单轴峰值大于 0 且不超过 12 像素，随后归零。两组带 `still` 的用例写入 `ScreenShake=0`。所有组都检查状态栏固定。冒烟测试使用 Dummy，警告音另测。
 
 ### P5-07 打断与追击复验
 
@@ -393,6 +396,27 @@ bash tools/cloud/dev.sh run bash tests/godot/p507_x11.sh
 python3 -B tests/godot/test_p507_evidence.py
 python3 -B tests/godot/p507_evidence.py --interrupt-logs artifacts/p5/P5-07-R9
 ```
+
+### P5-07 仓库发行版对照
+
+R3 获准在 Linux 使用原版仓库 4.0.4 build 937 和隔离测试槽。其他包沿用[各自的实机要求](acceptance/README.md#p5-实机对照)。按[云端桌面对照](execution/submissions/cloud-environment.md#原版桌面对照)准备 Java 副本。两端均用简中系统字体、960×600 客户区、桌面布局、2×，雾边另测 3×。把测试档与截图留在项目外，或在本地证据目录放 `.gdignore`，以免导入原始帧。Linux 必须在启动 Godot 前设置 `SPD_SAVE_DIR`。
+
+[R3 报告](acceptance/reports/P5-07.md)给出测试局、按键、实际承接版本与证据包校验值。解压后将下方 `e` 指到包内 `paired` 目录。使用 Python 3.10 及以上、Pillow 和 NumPy，生成的图表写到单独目录。
+
+```bash
+set -eu
+e=artifacts/p5/P5-07-R3-linux/paired
+out=$(mktemp -d)
+python3 -B tests/godot/test_p507_evidence.py
+python3 -B tests/godot/p507_desktop.py "$e"
+python3 -B tests/godot/p507_fog.py --desktop "$e" --out "$out/fog"
+python3 -B tests/godot/p507_typography.py --desktop "$e" --out "$out/type"
+```
+
+- `seed` 核对自然开局首个不同格。`views`、`fire`、`combat` 和移动样本分别记录两端 `before`、`after`，另有绑定、保存或恢复的中间档。Java 读 gzip 的 `game.dat` 与 `depthN.dat`，Godot 读 `slot_1.json`，各自核对局标识和时间。每次提交与保存按日志关联。整套脚本只读取证据。
+- 双键样本用 `input.json` 与 `trace.tsv` 核对松键、镜头相对位移和落点。连击读取以相对毫秒命名的 PNG，按血盾条、闪避字样和红色通道分拍检查。另看原图中的攻击来源、图标与遮挡。只对照已配平的局面，不据此判断随机序列或所有帧一致。
+- `DIFFERENCE` 逐项列出实测差异。报告解释失焦、按住与恢复策略，并将含远处怪物的雷区同消除这项干扰后的操作分开。遇到新差异须重新查证。原有 Steam 图册参数及 `p507_evidence.py --paired` 仍然可用。
+- 复跑幽灵时 `--sewer-ghost` 使用 `tests/godot/sewer_ghost_r11.tsv`。旧表仍供 FAST-003 留档对照。第 74 次输入检查火线改变目的地，保存边界及重载由托管回归覆盖。
 
 ### P5-07 视野输入复验
 
