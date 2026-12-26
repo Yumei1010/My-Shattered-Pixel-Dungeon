@@ -298,6 +298,8 @@ public partial class DungeonPage : Control
         _localHints.Clear();
         _enteredFromFreshRun = false;
         _gameOverDialogShown = false;
+        _lastHeroPage = 0;
+        _talentBlink = 0;
         _deepest = 0;
         _seed = null;
         _picker = null;
@@ -309,6 +311,7 @@ public partial class DungeonPage : Control
 
     public override void _Process(double delta)
     {
+        if (_uiBuilt) AnimateTalentHint((float)delta);
         if (_uiBuilt && _dungeonCanvas.FollowingEnemy && HasModalOpen(ignoreItemDetails: true))
             _dungeonCanvas.RecenterOnHero();
         if (_uiBuilt) TickPresentation((float)delta);
@@ -894,6 +897,8 @@ public partial class DungeonPage : Control
 
         var heroDef = SpdHeroCatalog.All.FirstOrDefault(h => h.Id == hero.HeroClassId) ?? _hero;
         _avatarRect.Texture = SpdHeroCatalog.GetHudAvatar(heroDef, hero.ArmorTier);
+        _avatarRect.SelfModulate = Colors.White;
+        UpdateTalentHint(previous, snap, previous == null || previous.FloorId != snap.FloorId);
 
         // 同一快照刷新楼层与背包
         _depthLabel.Text = snap.Depth.ToString();

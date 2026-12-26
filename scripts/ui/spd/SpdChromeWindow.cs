@@ -36,13 +36,16 @@ public sealed partial class SpdChromeWindow : Control
             MouseFilter = MouseFilterEnum.Stop
         };
         dimmer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        bool pressedOutside = false;
         dimmer.GuiInput += ev =>
         {
-            if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            if (ev is not InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse) return;
+            if (!mouse.Pressed && pressedOutside && !_panel.GetGlobalRect().HasPoint(mouse.GlobalPosition))
             {
                 SpdUiAudio.PlayClick(this);
                 Close();
             }
+            pressedOutside = mouse.Pressed;
         };
         AddChild(dimmer);
 
@@ -134,7 +137,8 @@ public sealed partial class SpdChromeWindow : Control
     // 先于下层 MenuLayer 处理返回键，坏档提示只关闭自身。
     public override void _Input(InputEvent @event)
     {
-        if (@event is InputEventKey { Pressed: true, Echo: false } key && MenuLayer.IsBack(key, GetViewport()))
+        if (IsVisibleInTree() && MenuLayer.IsTop(this) &&
+            @event is InputEventKey { Pressed: true, Echo: false } key && MenuLayer.IsBack(key, GetViewport()))
         {
             GetViewport().SetInputAsHandled();
             Close();

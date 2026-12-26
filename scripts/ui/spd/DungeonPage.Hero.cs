@@ -60,6 +60,31 @@ public partial class DungeonPage
         }
     }
 
+    private int _lastHeroPage;
+    private float _talentBlink;
+
+    private void UpdateTalentHint(DungeonViewSnapshot? before, DungeonViewSnapshot after, bool enter)
+    {
+        var hero = after.Hero;
+        if (hero.Warrior is not { } talents || hero.HeroClassId != "warrior" ||
+            talents.Available(hero.Level, 1) + talents.Available(hero.Level, 2) <= 0)
+        {
+            _talentBlink = 0;
+            return;
+        }
+        if (!enter && !(before?.Hero.Level < hero.Level)) return;
+        _lastHeroPage = 1;
+        _talentBlink = 10;
+    }
+
+    private void AnimateTalentHint(float delta)
+    {
+        if (_talentBlink <= 0) return;
+        _talentBlink = Math.Max(0, _talentBlink - delta);
+        float yellow = _talentBlink > .33f ? .5f * Mathf.Abs(Mathf.Cos(_talentBlink * Mathf.Pi * 1.5f)) : 0;
+        _avatarRect.SelfModulate = new Color(1 + yellow, 1 + yellow, 1 - yellow);
+    }
+
     private void OpenHeroStatusModal()
     {
         if (_latestSnapshot is not { } snapshot || HasModalOpen() || _inFlightIntentRequestId.HasValue) return;
@@ -72,10 +97,15 @@ public partial class DungeonPage
         var talents = menu.GetNode<Control>("Talents");
         var effects = menu.GetNode<Control>("Effects");
         Control[] pages = [stats, talents, effects];
-        int current = 0;
+        int current = _lastHeroPage;
         void Select(int index)
         {
-            current = index;
+            _lastHeroPage = current = index;
+            if (index == 1)
+            {
+                _talentBlink = 0;
+                _avatarRect.SelfModulate = Colors.White;
+            }
             for (int i = 0; i < pages.Length; i++)
             {
                 bool selected = index == i;
@@ -88,7 +118,14 @@ public partial class DungeonPage
                 icon.Modulate = selected ? Colors.White : Colors.Gray;
             }
         }
-        MenuLayer.Open(this, "HeroMenuLayer").Mount(menu, () => Select((current + 1) % pages.Length));
+        var layer = MenuLayer.Open(this, "HeroMenuLayer");
+        layer.Mount(menu, () => Select((current + 1) % pages.Length));
+        layer.HandleKey = key =>
+        {
+            if (key != Key.H) return false;
+            layer.Close();
+            return true;
+        };
         for (int i = 0; i < pages.Length; i++)
         {
             int index = i;
@@ -124,7 +161,7 @@ public partial class DungeonPage
         };
         RefreshOpenTalents(snapshot);
         PopulateEffects(effects.GetNode<Control>("Rows"), hero, false);
-        Select(0);
+        Select(_lastHeroPage);
     }
 
     private Control? _openTalents;

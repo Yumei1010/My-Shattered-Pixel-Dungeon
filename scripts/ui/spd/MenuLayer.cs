@@ -14,6 +14,8 @@ public partial class MenuLayer : Control
     internal Func<Key, bool>? HandleKey { get; set; }
     internal bool KeepEnemyInView { get; set; }
     private Action? _cycle;
+    private bool _cycleHeld;
+    private bool _pressedOutside;
     private Action? _layout;
     private Control? _frame;
     public static MenuLayer Open(Control host, string name = "SpdChromeWindow")
@@ -57,33 +59,54 @@ public partial class MenuLayer : Control
 
     public override void _GuiInput(InputEvent e)
     {
-        if (_frame != null && e is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left }
-            && !_frame.GetGlobalRect().HasPoint(GetGlobalMousePosition()))
+        if (_frame == null || e is not InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse) return;
+        bool outside = !_frame.GetGlobalRect().HasPoint(mouse.GlobalPosition);
+        if (mouse.Pressed) _pressedOutside = outside;
+        else
         {
-            AcceptEvent();
-            if (!RequireChoice) Close();
+            if (_pressedOutside && outside && !RequireChoice) Close();
+            _pressedOutside = false;
         }
+        AcceptEvent();
     }
 
     internal static bool IsBack(InputEventKey key, Viewport viewport) =>
         key.Keycode == Key.Escape ||
         key.Keycode == Key.Backspace && viewport.GuiGetFocusOwner() is not (LineEdit or TextEdit);
 
+    internal static bool IsTop(Control layer)
+    {
+        var parent = layer.GetParent();
+        for (int i = parent.GetChildCount() - 1; i > layer.GetIndex(); i--)
+            if (parent.GetChild(i) is (MenuLayer or SpdChromeWindow) and Control { Visible: true } sibling
+                && !sibling.IsQueuedForDeletion()) return false;
+        return true;
+    }
+
     public override void _Input(InputEvent e)
     {
-        if (!IsVisibleInTree()) return;
+        if (!IsVisibleInTree() || !IsTop(this)) return;
         if (DismissOnPointerExit && e is InputEventMouseMotion motion && !motion.Relative.IsZeroApprox() && _frame != null &&
             !_frame.GetGlobalRect().HasPoint(motion.Position))
         {
             Close();
             return;
         }
-        if (e is not InputEventKey { Pressed: true, Echo: false } k) return;
+        if (e is not InputEventKey k) return;
         if (Busy) { GetViewport().SetInputAsHandled(); return; }
+        if (k.Keycode == Key.Tab)
+        {
+            // 仅原窗口收到完整的按下和松开时换页，不把松键交给刚打开的窗口。
+            GetViewport().SetInputAsHandled();
+            if (k.Echo) return;
+            if (!k.Pressed && _cycleHeld) _cycle?.Invoke();
+            _cycleHeld = k.Pressed;
+            return;
+        }
+        if (!k.Pressed || k.Echo) return;
         if (HandleKey?.Invoke(k.Keycode) == true) { GetViewport().SetInputAsHandled(); return; }
-        if (IsBack(k, GetViewport())) { if (!RequireChoice) Close(); }
-        else if (k.Keycode == Key.Tab && _cycle != null) _cycle();
-        else if (k.Keycode != Key.Tab) return;
+        if (!IsBack(k, GetViewport())) return;
+        if (!RequireChoice) Close();
         GetViewport().SetInputAsHandled();
     }
 
