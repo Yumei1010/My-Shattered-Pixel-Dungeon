@@ -15,6 +15,8 @@ func _run() -> void:
 	match scenario:
 		"hero", "talents":
 			if not await _hero(scenario == "talents"): return
+		"toolbar", "seventh":
+			if not await _toolbar(scenario == "seventh"): return
 		_:
 			_fail("Unknown window scenario")
 			return
@@ -86,3 +88,48 @@ func _hero(unspent: bool) -> bool:
 		return false
 	await _hit(KEY_ESCAPE)
 	return not _has("HeroMenu")
+
+
+func _toolbar(seventh: bool) -> bool:
+	var first := _find_button(game, "QuickSlotButton_1")
+	var sixth := _find_button(game, "QuickSlotButton_6")
+	var last := _find_button(game, "QuickSlotButton_7") if seventh else sixth
+	var source := last if seventh else first
+	var zoom := first.get_global_transform().get_scale().x
+	var left := root.size.x - (193 if seventh else 175) * zoom
+	if (first.get_global_rect().position.x != left or first.size.x != 20 or last.size.x != 19
+			or sixth.size.x != (18 if seventh else 19) or _has("QuickSlotButton_7") != seventh):
+		_fail("Unexpected quickslot bounds at %s instead of %s" % [first.get_global_rect(), left])
+		return false
+	var weapon := _find_button(game, "Equipment0")
+	var status := source.get_node("Badge") as Label
+	var upgrade := weapon.get_node("UpgradeBadge") as Label
+	var strength := weapon.get_node("StrengthBadge") as Label
+	if (status.text != "3" or status.modulate != Color("ff8800")
+			or upgrade.text != "+2" or upgrade.modulate != Color("44ff44")
+			or strength.text != ":9" or not strength.is_visible_in_tree()):
+		_fail("Wrong badges %s %s %s %s" % [status.text, status.modulate, upgrade.text, strength.text])
+		return false
+	var rect := source.get_global_rect()
+	for offset in 2:
+		var x := rect.end.x - 1 - offset if seventh else rect.position.x + offset
+		var point := Vector2(x, rect.get_center().y)
+		for down in [true, false]:
+			var event := InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.position = point
+			event.global_position = point
+			event.pressed = down
+			root.push_input(event, true)
+			await process_frame
+		if not game.get("IsAimingMode"):
+			_fail("Edge did not start aiming at %s" % point)
+			return false
+		await _hit(KEY_ESCAPE)
+	if seventh:
+		await _hit(KEY_7)
+		if not game.get("IsAimingMode"):
+			_fail("Seventh shortcut lost")
+			return false
+		await _hit(KEY_ESCAPE)
+	return not game.get("IsAimingMode")

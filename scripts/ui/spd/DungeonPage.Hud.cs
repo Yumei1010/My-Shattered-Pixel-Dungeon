@@ -551,17 +551,23 @@ public partial class DungeonPage
     private static void SetSlotBadges(Button slot, Label status, ItemSnapshot? item, string text, int? strength = null)
     {
         status.Text = text;
+        status.Modulate = item is { LastThrow: true } ? new Color("ff8800") : Colors.White;
+        float width = BitmapWidth(status);
+        float available = Math.Max(1, slot.CustomMinimumSize.X - status.Position.X - 1);
+        status.Scale = width > available ? new Vector2(Math.Min(.8f, available / width), 1) : Vector2.One;
         if (strength.HasValue)
         {
             var extra = slot.GetNode<Label>("StrengthBadge");
             extra.Text = item is not { StrReq: > 0 } ? "" : item.Identified ? $":{item.StrReq}" : $"{item.StrReq}?";
             extra.Modulate = item is { Identified: false } ? new Color("ff8800")
-                : item?.StrReq > strength.Value ? new Color("ff4444") : Colors.White;
-            extra.Visible = BitmapWidth(status) + BitmapWidth(extra) <= slot.Size.X;
+                : item?.StrReq > strength.Value ? new Color("ff4444")
+                : item is { Bonuses.Mastered: true } ? new Color("ffff44") : Colors.White;
+            extra.Visible = width * status.Scale.X + BitmapWidth(extra) <= slot.Size.X;
         }
         var upgrade = slot.GetNode<Label>("UpgradeBadge");
         int level = item is { Identified: true } or { Category: ItemCategory.Trinket } ? item.Level : 0;
         upgrade.Text = level == 0 ? "" : level.ToString("+0;-0");
-        upgrade.Modulate = level > 0 ? new Color("44ff44") : new Color("ff4444");
+        upgrade.Modulate = level <= 0 ? new Color("ff4444") :
+            item is { Bonuses.CurseInfused: true } ? new Color("8800ff") : new Color("44ff44");
     }
 }

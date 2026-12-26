@@ -177,6 +177,9 @@ public sealed record ItemSnapshot(
 {
     [JsonIgnore]
     public bool CanBrew { get; init; }
+
+    [JsonIgnore]
+    public bool LastThrow { get; init; }
     [JsonIgnore]
     public bool CanShoot => Category == ItemCategory.SpiritBow;
     [JsonIgnore]

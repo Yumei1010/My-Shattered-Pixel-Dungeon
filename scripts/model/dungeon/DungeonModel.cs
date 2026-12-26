@@ -525,6 +525,7 @@ public sealed class DungeonModel
             _ => 0
         };
 
+        bool lastThrow = false;
         EquipmentStatsSnapshot? stats = null;
         string statSummary;
         if (def.Category == ItemCategory.Weapon)
@@ -565,6 +566,7 @@ public sealed class DungeonModel
             min = EquipmentRules.AugmentedDamage(min, item.Augment);
             max = EquipmentRules.AugmentedDamage(max, item.Augment);
             float wear = EquipmentRules.MissileWear(def, effectiveLevel, belongings, item.ContainerId != 0, item.Augment, item.Modifier);
+            lastThrow = item.Durability <= 50f && item.Durability <= wear && wear > 0;
             int Uses(float durability) => wear > 0 ? (int)MathF.Ceiling(durability / wear) : 0;
             stats = new(def.Tier, min, max,
                 EquipmentRules.ComputeMissileExcessStrBonusMax(def, effectiveLevel, hero.EffectiveStrength),
@@ -681,7 +683,8 @@ public sealed class DungeonModel
             (belongings.Artifact(ItemDefinitionId.DriedRose) ?? belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.DriedRose))
                 is { Identified: true, Cursed: false } rose && GhostEquipmentRules.CanWear(item, rose.Level))
         {
-            CanBrew = !isEquipped && AlchemyRecipes.Usable(item)
+            CanBrew = !isEquipped && AlchemyRecipes.Usable(item),
+            LastThrow = lastThrow
         };
     }
 

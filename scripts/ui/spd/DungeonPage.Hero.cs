@@ -70,6 +70,7 @@ public partial class DungeonPage
             talents.Available(hero.Level, 1) + talents.Available(hero.Level, 2) <= 0)
         {
             _talentBlink = 0;
+            _avatarRect.SelfModulate = Colors.White;
             return;
         }
         if (!enter && !(before?.Hero.Level < hero.Level)) return;
