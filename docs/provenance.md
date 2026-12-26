@@ -381,3 +381,5 @@ R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、S
 袋页和指定容器快捷槽另对照同版 items/bags/Bag.java、ui/QuickSlotButton.java 与 windows/WndQuickBag.java。空槽与耗尽占位共用改绑入口。手册页状态对照 journal/Document.java，按类占位的配方选择对照 items/potions/Potion.java、items/weapon/missiles/MissileWeapon.java 和 actors/hero/Belongings.java。轮换顺序对照 levels/Level.java、actors/hero/Hero.java 与 ui/DangerIndicator.java。发行版实测、两次不同的首选目标及存档对照见 [P5-08 发行版对照](research/p5-desktop-source-audit.md#p5-08-发行版对照)。回放工具使用 tools/cloud/reference.py 校验本机已有的 4.0.4 build 937 无音频缓存。仓库未加入原版可执行文件、存档、截图或新素材。
 
 投掷时物品、金额、能量、袋页与工具图标的淡化范围参照同版 ui/InventoryPane.java、ui/ItemSlot.java、ui/IconButton.java 和 ui/Toolbar.java，见[飞行实测](research/p5-desktop-source-audit.md#投掷期间的背包)。沿用现有图标和格底，输入仍按已有演出状态控制。
+
+[炼金背景](../scripts/ui/spd/AlchemyBackdrop.cs)的两类气泡参照同版 scenes/AlchemyScene.java 的 craftItem 与能量更新，以及 effects/Speck.java 的 BUBBLE 处理。复查步骤见[炼金气泡](research/p5-desktop-source-audit.md#炼金气泡)。
