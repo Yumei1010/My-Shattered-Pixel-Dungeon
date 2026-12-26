@@ -31,13 +31,15 @@ func _run() -> void:
 	var update := "--update" in args
 	if update or lang != "zhs":
 		var config := FileAccess.open(folder.path_join("desktop.json"), FileAccess.WRITE)
-		config.store_string(JSON.stringify({"Language":lang, "Zoom":2, "Version":1 if update else 0}))
+		config.store_string(JSON.stringify({"Language":lang, "Zoom":3 if "--triple" in args else 2, "Version":1 if update else 0}))
 		config.close()
 	change_scene_to_file(TITLE_SCENE_PATH)
 	if not await _wait_for_scene_name("TitlePage", 240): return
 	if not await _eventually("WelcomeContinue"): return
 	if update:
+		await _capture_stage("update")
 		if not await _tap("WelcomeChanges") or not await _eventually("SpdChromeWindow"): return
+		await _capture_stage("changes")
 		await _sewer_key(KEY_ESCAPE)
 		if not await _eventually("PlayButton"): return
 		if _has("Welcome") or JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("desktop.json"))).Version != 2:
@@ -97,8 +99,8 @@ func _run() -> void:
 		if saved.floors[0].terrain[int(cell)] != 16:
 			_fail("Entrance is not concealed.")
 			return
-	if book < 0:
-		_fail("Missing entrance guide.")
+	if book < 0 or not saved.floors[0].visible[book] or book == saved.hero.cell:
+		_fail("Missing or obscured entrance guide.")
 		return
 	await _capture_stage("map")
 	await _sewer_key(KEY_ESCAPE)

@@ -1,0 +1,408 @@
+extends "res://tests/godot/seed_actions_smoke.gd"
+
+# 只在外层测试脚本为本次用例创建的隔离目录里运行。
+var directory: String
+var scenario: String
+var slot: String
+var game: Node
+var saved: Dictionary
+var digest: String
+
+
+func _run() -> void:
+	directory = OS.get_environment("SPD_SAVE_DIR")
+	scenario = OS.get_cmdline_user_args()[0]
+	slot = directory.path_join("slot_1.json")
+	if directory.is_empty() or not FileAccess.file_exists(directory.path_join(".p509-test")) or not FileAccess.file_exists(slot):
+		_fail("Missing isolated profile input")
+		return
+	digest = FileAccess.get_sha256(slot)
+	saved = JSON.parse_string(FileAccess.get_file_as_string(slot))
+	change_scene_to_file(TITLE_SCENE_PATH)
+	if not await _wait_for_scene_name("TitlePage", 300): return
+	if not await _tap("PlayButton") or not await _until("SavedRun_slot_1"): return
+	match scenario:
+		"language":
+			if not await _language("--reload" in OS.get_cmdline_user_args()): return
+		"sorting":
+			if not await _sorting("--reload" in OS.get_cmdline_user_args()): return
+		"invalid", "delete":
+			if not await _delete(scenario == "invalid"): return
+		"duplicate", "long-seed", "gated":
+			if not await _new_seed(): return
+		"natural", "custom", "cooldown", "legacy", "shuffle", "points", "barrier", "max":
+			if not await _profile(): return
+		_:
+			_fail("Unexpected profile case")
+			return
+	if current_scene.name == "HeroSelectPage":
+		await _sewer_key(KEY_ESCAPE)
+		if not await _wait_for_scene_name("TitlePage", 300): return
+	await _close_dungeon_sample("P509 PASS " + scenario)
+
+
+func _control(control: String, parent: Node = null) -> Control:
+	if not parent: parent = current_scene
+	if not parent: return null
+	for node in parent.find_children(control, "Control", true, false):
+		if node.is_visible_in_tree(): return node
+	return null
+
+
+func _until(control: String, visible := true) -> bool:
+	for i in 320:
+		await process_frame
+		if (_control(control) != null) == visible:
+			await _wait_frames(4)
+			return true
+	_fail("Unexpected visibility: " + control)
+	return false
+
+
+func _tap(control: String, parent: Node = null) -> bool:
+	if not parent and not await _until(control): return false
+	var target := _control(control, parent) as BaseButton
+	if not target or target.disabled or not _check_in_bounds(target, control):
+		_fail("Cannot use " + control)
+		return false
+	await _click_control(target)
+	await _wait_frames(5)
+	return true
+
+
+func _shot(name: String) -> void:
+	if DisplayServer.get_name() == "headless": return
+	await RenderingServer.frame_post_draw
+	if root.get_texture().get_image().save_png(directory.path_join(name + ".png")) != OK:
+		_fail("Cannot record " + name)
+
+
+func _delete(invalid: bool) -> bool:
+	var remove := "DeleteCorruptSaveButton" if invalid else "DeleteSavedRunButton"
+	if not await _tap("SavedRun_slot_1") or not await _until(remove): return false
+	await _shot("initial")
+	if invalid:
+		if _control("ContinueSavedRunButton"):
+			_fail("Invalid summary exposed continue")
+			return false
+		await _sewer_key(KEY_BACKSPACE)
+		if not await _until(remove, false) or not await _tap("SavedRun_slot_1"): return false
+	if not await _tap(remove) or not await _until("ConfirmButton"): return false
+	await _shot("confirm")
+	await _sewer_key(KEY_ESCAPE)
+	if not await _until("ConfirmButton", false): return false
+	if not _control("StartMenu") or FileAccess.get_sha256(slot) != digest or current_scene.name != "TitlePage":
+		_fail("Cancelled deletion escaped or wrote the slot")
+		return false
+	if invalid and not await _tap("SavedRun_slot_1"): return false
+	if not await _tap(remove) or not await _tap("ConfirmButton"): return false
+	if not await _until("SavedRun_slot_1", false): return false
+	if FileAccess.file_exists(slot) or _control("SortButton") or _control("SavedRunPanel"):
+		_fail("Last-slot deletion left a stale row or file")
+		return false
+	await _shot("empty")
+	if not await _tap("NewAdventureButton") or not await _wait_for_scene_name("HeroSelectPage", 240): return false
+	if _control("CustomSeedEdit") or _control("StartButton") or _control("StartMenu"):
+		_fail("Stale selection after deleting final slot")
+		return false
+	return true
+
+
+func _live() -> bool:
+	game = await _wait_for_scene_name("DungeonPage", 600)
+	if not game: return false
+	for i in 600:
+		await process_frame
+		if game.get("HasLiveDungeonSnapshot") and _control("Continue"):
+			await _shot("intro")
+			if not await _tap("Continue"): return false
+			await create_timer(.45).timeout
+		if game.get("HasLiveDungeonSnapshot") and not game.get_node("Interlevel").visible:
+			await create_timer(.3).timeout
+			if _control("Story"):
+				await _sewer_key(KEY_ESCAPE)
+				await _wait_frames(8)
+			return true
+	_fail("Missing live game")
+	return false
+
+
+func _stats(panel: Control, seed: String, life: String, amount: String) -> bool:
+	var expected := {"Strength":"10 + 2", "Health":life, "Gold":amount, "Seed":seed}
+	for key in expected:
+		var field := _control(key, panel) as Label
+		if not field or field.text != expected[key] or not _check_in_bounds(field, key):
+			_fail("Unexpected %s on %s: %s" % [key, panel.name, field.text if field else "missing"])
+			return false
+	for key in ["SeedTitle", "Seed"]:
+		var label := _control(key, panel) as Label
+		if (label.get_theme_color("font_color").b < .4) != (seed != "AAA-BSI-TAF"):
+			_fail("Seed type not distinguished: " + label.text)
+			return false
+	return true
+
+
+func _profile() -> bool:
+	if not await _tap("SavedRun_slot_1") or not await _until("ContinueSavedRunButton"): return false
+	var hero: Dictionary = saved.dungeon.hero
+	var seed := str(hero.get("customSeed")) if hero.get("customSeed") else "AAA-BSI-TAF"
+	var shield := int(hero.warrior.shield) + int(hero.warrior.barrier)
+	var hp := "17" + ("+%d" % shield if shield else "") + "/%d" % hero.maxHp
+	var amount := "≥51" if scenario == "legacy" else "73"
+	if not _stats(_control("SavedRunPanel"), seed, hp, amount): return false
+	await _shot("details")
+	if not await _tap("ContinueSavedRunButton") or not await _live(): return false
+	var turn := int(game.get("LiveTurnCount"))
+	var before := int(game.get("SnapshotApplyCount"))
+	if turn != saved.dungeon.turnCount or hero.gold != 51:
+		_fail("Wrong profile state")
+		return false
+	await _sewer_key(KEY_H)
+	if not await _until("HeroMenu"): return false
+	if scenario in ["shuffle", "points", "max"]:
+		if not await _train(scenario, before): return false
+	if _control("Talents") and not await _tap("StatsTab"): return false
+	if not _stats(_control("Stats"), seed, hp, amount): return false
+	await _shot("stats")
+	await _sewer_key(KEY_H)
+	if not await _until("HeroMenu", false): return false
+	await _sewer_key(KEY_H)
+	if not await _until("Stats") or not await _tap("EffectsTab"): return false
+	var name := "Barrier" if scenario == "barrier" else "WarriorShield"
+	var bar := _control("BuffBar")
+	var icon := _control(name, bar)
+	var value := str(int(hero.warrior.barrier if scenario == "barrier" else (hero.warrior.shield if hero.warrior.shield else hero.warrior.cooldown)))
+	if not icon or icon.get_node("Value").text != value or (icon.get_node("Glyph").modulate.r < .4) != (scenario == "cooldown"):
+		_fail("Wrong shield value or cooldown")
+		return false
+	if not await _tap(name, _control("Effects")) or not await _until("EffectDetail"): return false
+	var body := _control("Body", _control("EffectDetail"))
+	var description := body.get_node("Scroll/Description") as Label
+	if not description.text.contains(value) or description.text.contains("%%") or not _check_in_bounds(body, "Effect"):
+		_fail("Incorrect shield duration, text or placement")
+		return false
+	await _shot("effect")
+	await _sewer_key(KEY_BACKSPACE)
+	if not await _until("EffectDetail", false) or not _control("Effects"): return false
+	await _sewer_key(KEY_H)
+	if not await _until("HeroMenu", false) or not await _tap(name, bar) or not await _until("EffectDetail"): return false
+	await _shot("icon")
+	await _sewer_key(KEY_ESCAPE)
+	if not await _until("EffectDetail", false): return false
+	var trained := scenario in ["shuffle", "points"]
+	if turn != game.get("LiveTurnCount") or int(game.get("SnapshotApplyCount")) != before + (2 if trained else 0):
+		_fail("Unexpected turn or mutation while inspecting the profile")
+		return false
+	if not await _save_slot(game): return false
+	var resume: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slot)).dungeon
+	if resume.turnCount != turn or resume.hero.gold != 51 or (trained and resume.hero.warrior.ranks.values().reduce(func(a, b): return a + b, 0) != 2):
+		_fail("Saved profile changed the turn, purse or talent count")
+		return false
+	return true
+
+
+func _train(test: String, before: int) -> bool:
+	if test == "max":
+		if not _control("Stats") or not await _tap("TalentsTab"): return false
+	if not await _until("Talents"): return false
+	var stars := _control("Stars", _control("Tier1"))
+	if not stars or stars.get_child_count() != 5 or (_control("Shuffle1") == null) != (test == "max"):
+		_fail("Unexpected number of points or shuffle visibility")
+		return false
+	if test == "shuffle":
+		if not await _tap("Shuffle1") or not await _tap("ShuffleLater"): return false
+		if not await _until("RandomTalents", false) or game.get("SnapshotApplyCount") != before:
+			_fail("Cancelling shuffle consumed points")
+			return false
+		for choice in ["ShuffleOne", "ShuffleAll"]:
+			if not await _tap("Shuffle1") or not await _until(choice): return false
+			await _shot(choice)
+			if not await _tap(choice): return false
+			if not await _settled(game, saved.dungeon.turnCount): return false
+	else:
+		for i in (range(2, 3) if test == "max" else range(3)):
+			if not await _tap("Talent_hearty_meal") or not await _until("TalentDetail"): return false
+			await _shot("rank-%d" % i)
+			if (_control("TrainTalent") == null) != (i == 2):
+				_fail("Wrong upgrade action for rank %d" % i)
+				return false
+			if i == 2:
+				await _sewer_key(KEY_ESCAPE)
+				if not await _until("TalentDetail", false): return false
+			else:
+				if not await _tap("TrainTalent") or not await _settled(game, saved.dungeon.turnCount): return false
+	if _control("Shuffle1") or not _control("Talents") or stars.get_child(0).modulate.r >= .9:
+		_fail("Talent view failed to refresh")
+		return false
+	return true
+
+
+func _new_seed() -> bool:
+	if not await _tap("NewAdventureButton") or not await _wait_for_scene_name("HeroSelectPage", 240): return false
+	if not await _tap("HeroBtn_warrior") or not await _tap("OptionsButton"): return false
+	if _control("RenameOption") or (_control("RandomOption") == null) != (scenario == "gated"):
+		_fail("Wrong pre-game option set")
+		return false
+	await _shot("options")
+	if scenario == "gated":
+		for option in ["DailyOption", "ChallengeOption", "SeedOption"]:
+			if not await _tap(option): return false
+			if _control("CustomSeedEdit") or not _control("SpdChromeWindow"):
+				_fail("Unqualified profile bypassed " + option)
+				return false
+			await _shot("locked-" + option)
+			await _sewer_key(KEY_ESCAPE)
+			if not await _until("SpdChromeWindow", false): return false
+		return FileAccess.get_sha256(slot) == digest
+	if not await _tap("RandomOption") or not await _tap("RandomizeCancel"): return false
+	if not await _tap("SeedOption") or not await _until("CustomSeedEdit"): return false
+	var edit := _control("CustomSeedEdit") as LineEdit
+	if scenario == "duplicate":
+		edit.text = "42"
+		if not await _tap("ApplySeedButton") or not await _tap("SeedOption"): return false
+		for code in ["aaa-bsi-taf", "20 260 401"]:
+			edit = _control("CustomSeedEdit") as LineEdit
+			edit.text = code
+			if not await _tap("ApplySeedButton") or not await _until("DuplicateSeed"): return false
+			if _control("CustomSeedEdit") or _control("SeedHintLabel").text != "":
+				_fail("Duplicate seed retained a previous choice")
+				return false
+			await _shot("duplicate-" + code)
+			await _sewer_key(KEY_ESCAPE)
+			if not await _until("DuplicateSeed", false) or not await _tap("SeedOption"): return false
+			edit = _control("CustomSeedEdit") as LineEdit
+			if not edit or edit.text != "":
+				_fail("Duplicate seed persisted")
+				return false
+	var seed := "ABCDEFGHIJKLMNOPQRST" if scenario == "long-seed" else "1 1"
+	edit.text = seed
+	if not await _tap("ApplySeedButton") or not await _until("CustomSeedEdit", false): return false
+	if not _control("SeedHintLabel").text.ends_with(seed):
+		_fail("Custom seed did not survive confirmation")
+		return false
+	await _shot("selected")
+	if not await _tap("StartButton") or not await _live(): return false
+	await _sewer_key(KEY_H)
+	if not await _until("Stats"): return false
+	if _control("Seed", _control("Stats")).text != seed:
+		_fail("New run lost custom seed")
+		return false
+	await _shot("custom")
+	await _sewer_key(KEY_ESCAPE)
+	if not await _until("HeroMenu", false) or not await _save_slot(game): return false
+	var fresh := directory.path_join("slot_2.json")
+	if FileAccess.get_sha256(slot) != digest or not FileAccess.file_exists(fresh):
+		_fail("New custom run overwritten an existing slot")
+		return false
+	if JSON.parse_string(FileAccess.get_file_as_string(fresh)).dungeon.hero.customSeed != seed:
+		_fail("Seed text changed on disk")
+		return false
+	if not await _tap("PlayButton") or not await _tap("SavedRun_slot_2") or not await _until("SavedRunPanel"): return false
+	await _shot("new-details")
+	if _control("Seed", _control("SavedRunPanel")).text != seed:
+		_fail("Incorrect seed in resumed slot")
+		return false
+	return true
+
+
+func _language(reloaded: bool) -> bool:
+	if not await _tap("SavedRun_slot_1") or not await _tap("ContinueSavedRunButton") or not await _live(): return false
+	var before := int(game.get("SnapshotApplyCount"))
+	var bar := _control("BuffBar")
+	if not bar: return false
+	var initial := "Warrior Shield" if reloaded else "战士护盾"
+	if _control("WarriorShield", bar).tooltip_text != initial:
+		_fail("Wrong initial HUD language")
+		return false
+	await _sewer_key(KEY_ESCAPE)
+	if not await _tap("DungeonSettingsButton") or not await _tap("Tab5"): return false
+	if not await _tap("zht" if reloaded else "eng"): return false
+	await _shot("languages-2" if reloaded else "languages-1")
+	await _sewer_key(KEY_ESCAPE)
+	if not await _until("SettingsMenu", false): return false
+	var shield := "意念防護" if reloaded else "Warrior Shield"
+	if _control("WarriorShield", bar).tooltip_text != shield:
+		_fail("Stale effect tooltip after language change")
+		return false
+	if not await _tap("WarriorShield", bar) or not await _until("EffectDetail"): return false
+	if _control("Title", _control("EffectDetail")).text != shield:
+		_fail("Stale effect description after language change")
+		return false
+	await _shot("shield-2" if reloaded else "shield-1")
+	await _sewer_key(KEY_BACKSPACE)
+	if not await _until("EffectDetail", false): return false
+	if bar.get_child_count() != 3:
+		_fail("Missing active status icons")
+		return false
+	for index in [1, 2]:
+		var icon := bar.get_child(index) as Button
+		var expected := ["治療", "凍傷"] if reloaded else ["Healing", "Chilled"]
+		if icon.tooltip_text != expected[index-1]:
+			_fail("Untranslated active status " + icon.tooltip_text)
+			return false
+		await _click_control(icon)
+		if not await _until("EffectDetail"): return false
+		var desc := _control("Description", _control("EffectDetail")) as Label
+		var marker := (["下一回合治療量:1", "20%"] if reloaded else ["Next heal: 1", "20%"])[index-1] as String
+		if not desc or marker not in desc.text or "%d" in desc.text or "%s" in desc.text:
+			_fail("Missing or stale effect values")
+			return false
+		await _shot("status-%d-%s" % [index, "zht" if reloaded else "eng"])
+		await _sewer_key(KEY_BACKSPACE)
+		if not await _until("EffectDetail", false): return false
+	await _sewer_key(KEY_H)
+	if not await _until("Stats"): return false
+	if (_control("HealthTitle", _control("Stats")).text != ("生命值" if reloaded else "Health")
+			or int(game.get("LiveTurnCount")) != saved.dungeon.turnCount or game.get("SnapshotApplyCount") != before):
+		_fail("Language change failed or mutated the game")
+		return false
+	await _shot("language-2" if reloaded else "language-1")
+	await _sewer_key(KEY_ESCAPE)
+	if not await _until("HeroMenu", false) or not await _save_slot(game): return false
+	var actual: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slot))
+	if actual.run.runId != saved.run.runId or actual.dungeon.turnCount != saved.dungeon.turnCount:
+		_fail("Language switch replaced the active game")
+		return false
+	return true
+
+
+func _sorting(reloaded: bool) -> bool:
+	var rows := _control("Slots")
+	if _control("NewAdventureButton") or not rows or rows.get_child_count() != 6 or not _control("SortButton"):
+		_fail("Wrong number of full slots")
+		return false
+	if not reloaded:
+		for i in 6:
+			if rows.get_child(i).name != "SavedRun_slot_%d" % (6 - i):
+				_fail("Initial level ordering")
+				return false
+		await _shot("levels")
+		if not await _tap("SortButton"): return false
+	# 慢机器跨过整分钟时，仍按用例实际保存时间断言。
+	var start := Time.get_unix_time_from_datetime_string(str(saved.savedAtUtc).left(19))
+	var minutes := floori((Time.get_unix_time_from_system() - start) / 60.0)
+	var recent := "1 minute ago" if minutes < 1 else "%d minutes ago" % minutes
+	var times := [recent, "%d minutes ago" % (75 + minutes), "34 hours ago", "39 days ago", "3 months ago", " "]
+	for i in 6:
+		var row := rows.get_child(i)
+		var id := 1 if i == 0 else 7 - i
+		var elapsed := _control("SavedAt", row) as Label
+		if row.name != "SavedRun_slot_%d" % id or not elapsed or elapsed.text != times[i]:
+			_fail("Incorrect recent order or age at %d: %s" % [i, elapsed.text if elapsed else "missing"])
+			return false
+		if (_control("DepthIcon", row).modulate.g > 1) != (id == 3):
+			_fail("Missing or misplaced custom seed marker")
+			return false
+	await _shot("recent-reload" if reloaded else "recent")
+	if not reloaded: return true
+	if not await _tap("SavedRun_slot_5") or not await _tap("DeleteSavedRunButton"): return false
+	if not await _until("ConfirmButton"): return false
+	await _sewer_key(KEY_ESCAPE)
+	if not await _until("ConfirmButton", false) or not _control("SavedRunPanel"): return false
+	if not await _tap("DeleteSavedRunButton") or not await _tap("ConfirmButton"): return false
+	if not await _until("NewAdventureButton") or not await _until("SavedRun_slot_5", false): return false
+	if rows.get_child_count() != 5 or FileAccess.get_sha256(slot) != digest or FileAccess.file_exists(directory.path_join("slot_5.json")):
+		_fail("Deleted wrong row after sorting")
+		return false
+	await _shot("released")
+	return true
