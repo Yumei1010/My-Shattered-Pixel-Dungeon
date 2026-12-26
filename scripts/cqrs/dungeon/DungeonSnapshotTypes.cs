@@ -1,4 +1,5 @@
 using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence;
 using System.Collections.Immutable;
 using System.Text.Json.Serialization;
 using MyShatteredPixelDungeon.scripts.model.actor;
@@ -265,7 +266,8 @@ public sealed record HeroSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CustomSeed = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ulong ReadPages = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Tutorial = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool WaterskinLost = false)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool WaterskinLost = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] PlayerBadges RunBadges = PlayerBadges.None)
 {
     public ItemNote? NoteFor(ItemSnapshot? item) => ItemNotes.IsDefaultOrEmpty ? null :
         ItemNotes.FirstOrDefault(n => n.Matches(item?.ItemId ?? HeroIntent.WaterskinQuickSlotItemId, item?.DefinitionId ?? ItemDefinitionId.Waterskin));
@@ -301,6 +303,7 @@ public sealed record HeroSnapshot(
                && Gold == other.Gold && GoldCollected == other.GoldCollected
                && IncompleteGoldHistory == other.IncompleteGoldHistory && CustomSeed == other.CustomSeed
                && ReadPages == other.ReadPages && Tutorial == other.Tutorial
+               && WaterskinLost == other.WaterskinLost && RunBadges == other.RunBadges
                && ArmorTier == other.ArmorTier
                && string.Equals(WeaponNameZh, other.WeaponNameZh, StringComparison.Ordinal)
                && WeaponMin == other.WeaponMin

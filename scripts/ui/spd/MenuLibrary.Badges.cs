@@ -1,0 +1,131 @@
+// SPD 4.0.3 (0fbf411d), Badges, BadgesGrid, BadgesList, WndBadge, WndJournal. GPL-3.0-or-later.
+// Pixel Dungeon © 2012–2015 Oleg Dolya, Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
+using Godot;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence;
+using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
+
+namespace MyShatteredPixelDungeon.scripts.ui.spd;
+
+internal static partial class MenuLibrary
+{
+    // 资源在图集中的次序就是可见徽章的枚举次序，和本地化表的键顺序无关。
+    private static readonly Lazy<string[]> BadgeOrder = new(() => Table("misc", "eng").Keys
+        .Where(k => k.StartsWith("badges$badge.") && k.EndsWith(".title"))
+        .Select(k => k["badges$badge.".Length..^6])
+        .Where(id => ResourceLoader.Exists($"res://resource/art/badges/{id}.tres"))
+        .Select(id => (Id: id, Rect: GD.Load<AtlasTexture>($"res://resource/art/badges/{id}.tres").Region))
+        .OrderBy(p => p.Rect.Position.Y).ThenBy(p => p.Rect.Position.X).Select(p => p.Id).ToArray());
+
+    private static IEnumerable<(string Id, bool Earned)> VisibleBadges(PlayerBadges flags, bool overall)
+    {
+        bool Has(string key) => BadgeIds.TryGetValue(key, out var flag) && (flags & flag) != 0;
+        // 本项目持久化的分级系列仅有首领。只保留最高已得和下一个未得等级。
+        int boss = Has("boss_slain_4") ? 4 : Has("boss_slain_2") ? 2 : Has("boss_slain_1") ? 1 : 0;
+        foreach (var id in BadgeOrder.Value)
+            if (Has(id) && (!id.StartsWith("boss_slain_") || id == $"boss_slain_{boss}")) yield return (id, true);
+        if (!overall) yield break;
+
+        foreach (var id in BadgeOrder.Value)
+        {
+            if (Has(id)) continue;
+            if (id.StartsWith("boss_challenge_"))
+            {
+                int depth = id[^1] - '0';
+                if (!(depth == 5 ? Has("victory") : boss >= depth)) continue;
+            }
+            else if (id == "taking_the_mick" && !Has("victory") || id == "pacifist_ascent") continue;
+            else if (id[^2] == '_' && char.IsDigit(id[^1]))
+            {
+                if (id[^1] - '0' != (id.StartsWith("boss_slain_") ? boss + 1 : 1)) continue;
+            }
+            yield return (id, false);
+        }
+    }
+
+    internal static void Badges(Control host, Control body, PlayerBadges? run = null, bool overall = true,
+        Action<bool>? selected = null)
+    {
+        const string key = "windows.wndjournal$badgestab.";
+        var local = new List<Label>();
+        float top = run.HasValue ? 20 : 14;
+        var area = Put(body, new Control { Name = "BadgeArea" }, 0, top, body.Size.X, body.Size.Y - top);
+        void Show(bool all)
+        {
+            selected?.Invoke(all);
+            for (int i = 0; i < local.Count; i++)
+                local[i].AddThemeColorOverride("font_color", all == (i == 1) ? SpdUiAtlas.TitleGold : Colors.White);
+            foreach (var old in area.GetChildren()) { area.RemoveChild(old); old.QueueFree(); }
+            var entries = VisibleBadges(all ? SpdSessionNavigation.Progress.Badges : run.GetValueOrDefault(), all).ToArray();
+            if (entries.Length == 0) return;
+            bool list = !all && entries.Length <= 8;
+            var parent = list ? Put(area, new ScrollContainer
+            {
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+            }, 0, 0, area.Size.X, area.Size.Y) : (Control)area;
+            if (list) parent = Put(parent, new Control { CustomMinimumSize = new(area.Size.X - 4, entries.Length * 18) },
+                0, 0, area.Size.X - 4, entries.Length * 18);
+            int cols = Math.Max(1, (int)MathF.Round(MathF.Sqrt(area.Size.X * entries.Length / area.Size.Y)));
+            float w = area.Size.X / cols, h = area.Size.Y / MathF.Ceiling(entries.Length / (float)cols);
+            foreach (var (i, entry) in entries.Index())
+            {
+                var (id, earned) = entry;
+                string title = Table("misc")["badges$badge." + id + ".title"];
+                float x = list ? 0 : (i % cols + .5f) * w - 8;
+                float y = list ? i * 18 : (i / cols + .5f) * h - 8;
+                var button = Btn(parent, id, "", x, y, list ? area.Size.X - 4 : 16, list ? 18 : 16,
+                    () => BadgeDetail(host, id, earned), "");
+                button.TooltipText = title;
+                Art(button, "badges/" + id, 0, list ? 1 : 0, 16).Modulate = earned ? Colors.White : Colors.White.Darkened(.6f);
+                if (list) Text(button, title, 20, 0, area.Size.X - 24, 18, 6, null, HorizontalAlignment.Left);
+            }
+        }
+        if (!run.HasValue) Text(body, T(key + "title_main_menu"), 0, 0, body.Size.X, 12, 9, SpdUiAtlas.TitleGold);
+        else for (int i = 0; i < 2; i++)
+        {
+            bool all = i == 1;
+            float w = body.Size.X / 2;
+            var button = Btn(body, all ? "OverallBadges" : "RunBadges", "", i * w, 0, w, 18, () => Show(all), "red_button");
+            string label = T(key + (all ? "overall" : "this_run"));
+            float start = (w - MenuWidgets.Font.GetStringSize(label, fontSize: 9).X - 18) / 2;
+            Art(button, "badges", start, 1, 16);
+            local.Add(Text(button, label, start + 18, 0, w - start - 20, 18, 9, null, HorizontalAlignment.Left));
+        }
+        Show(overall);
+    }
+
+    internal static void BadgeDetail(Control host, string id, bool earned)
+    {
+        var layer = MenuLayer.Open(host, "BadgeDetail");
+        string key = "badges$badge." + id;
+        var table = Table("misc");
+        string title = table[key + ".title"], desc = table[key + ".desc"];
+        float w = Math.Clamp(MathF.Ceiling(Math.Max(MenuWidgets.Font.GetStringSize(title, fontSize: 9).X,
+            MenuWidgets.Font.GetStringSize(desc, fontSize: 6).X)), 32, 117);
+        var panel = Box(layer.Surface, "window", 0, 0, w + 20, 80);
+        layer.Mount(panel);
+        var icon = Art(panel, "badges/" + id, (panel.Size.X - 32) / 2, 10, 32);
+        if (!earned) icon.Modulate = Colors.White.Darkened(.6f);
+        var header = Text(panel, title, 10, 46, w, 12, 9, earned ? SpdUiAtlas.TitleGold : Color.FromHtml("888822"));
+        header.Name = "BadgeTitle";
+        header.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+        header.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var label = Text(panel, desc, 10, 62, w, 10, 6, earned ? Colors.White : Color.FromHtml("888888"));
+        label.Name = "Description";
+        label.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var close = Btn(panel, "DismissBadge", "", 0, 0, panel.Size.X, panel.Size.Y, layer.Close, "");
+        void SizeDetail()
+        {
+            header.Size = new(w, Math.Max(12, header.GetMinimumSize().Y));
+            label.Position = new(10, header.Position.Y + header.Size.Y + 4);
+            label.Size = new(w, Math.Max(8, label.GetMinimumSize().Y));
+            panel.Size = new(w + 20, label.Position.Y + label.Size.Y + 10);
+            close.Size = panel.Size;
+            panel.Position = ((layer.Surface.Size - panel.Size) / 2).Round();
+        }
+        header.MinimumSizeChanged += SizeDetail;
+        label.MinimumSizeChanged += SizeDetail;
+        layer.Surface.Resized += SizeDetail;
+        SizeDetail();
+    }
+}

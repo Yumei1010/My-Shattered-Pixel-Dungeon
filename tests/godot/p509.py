@@ -27,6 +27,7 @@ for language, size, zoom in (("zhs", "960x600", 2), ("zht", "1152x720", 3), ("en
         group(suite, f"{suite}-{language}", language, size, zoom)
     group("windows", f"log-{language}", language)
     group("windows", f"level-{language}", language)
+    CASES[f"badges-{language}"] = ("profile", "badges", language, size, zoom)
 group("windows", "hero talents toolbar seventh drag")
 group("endings", "revive restart")
 group("endings", "water menu", "eng", "720x400")
@@ -157,6 +158,8 @@ def prepare(folder, suite, name, lang, zoom):
                 if i == 3:
                     other["dungeon"]["hero"]["customSeed"] = "20 260 401"
                 write(folder / f"slot_{i}.json", other)
+        if name == "badges":
+            write(folder / "profile/progress.json", dict(Version=1, Badges=1024, Pages=0, ReadPages=0))
         if name in ("long-seed", "duplicate"):
             write(folder / "profile/progress.json", dict(Version=1, Badges=1023, Pages=8388607, ReadPages=8388607))
     elif suite == "endings":

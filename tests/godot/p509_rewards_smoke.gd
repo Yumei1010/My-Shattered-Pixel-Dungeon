@@ -207,4 +207,49 @@ func _fight() -> bool:
 	if flags != (96 if scenario == "double" else 0 if scenario == "seeded" else 32):
 		_fail("Wrong persistent boss badges: %d" % flags)
 		return false
-	return _check_goo_bar(game, 0, 0, false)
+	if not _check_goo_bar(game, 0, 0, false): return false
+	return await _badges()
+
+
+func _badges() -> bool:
+	var before := int(game.get("LiveTurnCount"))
+	await _sewer_key(KEY_J)
+	var journal := game.find_child("DungeonJournal", true, false)
+	if not journal:
+		_fail("Missing journal after boss reload")
+		return false
+	await _click_control(_find_button(journal, "Tab4"))
+	await _wait_frames(4)
+	var both := scenario in ["double", "seeded"]
+	if (not _has("RunBadges") or not _has("boss_slain_1") or _has("boss_challenge_1") != both
+			or _has("boss_slain_2") or _has("unlock_mage")):
+		_fail("Local badges must match the run")
+		return false
+	await _frame("local")
+	await _click_control(_find_button(journal, "OverallBadges"))
+	await _wait_frames(4)
+	if (not _has("unlock_mage") or _has("boss_slain_2") != (scenario != "seeded")
+			or _has("boss_challenge_1") != (scenario != "seeded") or _has("boss_challenge_2")):
+		_fail("Global badges ignored boss progression or custom seed")
+		return false
+	await _frame("global")
+	await _click_control(_find_button(journal, "boss_slain_1"))
+	await _wait_frames(3)
+	if not _has("BadgeDetail"):
+		_fail("No badge description")
+		return false
+	await _frame("badge-description")
+	await _click_control(_find_button(game, "DismissBadge"))
+	await _wait_frames(3)
+	if not _has("BadgeArea") or _has("BadgeDetail"): return false
+	await _sewer_key(KEY_J)
+	if _has("DungeonJournal"): return false
+	await _sewer_key(KEY_J)
+	if not _has("OverallBadges") or not _has("unlock_mage"):
+		_fail("Journal forgot the selected badges page")
+		return false
+	await _sewer_key(KEY_ESCAPE)
+	if _has("DungeonJournal") or game.get("LiveTurnCount") != before:
+		_fail("Badge pages changed the turn or remained open")
+		return false
+	return true

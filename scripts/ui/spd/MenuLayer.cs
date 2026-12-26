@@ -205,7 +205,7 @@ public partial class MenuLayer : Control
             Art(b, icons[i], (w - 16) / 2, 5, 16);
             tabs.Add(b);
         }
-        _cycle = () => Select((active + 1) % icons.Length);
+        _cycle = journal ? null : () => Select((active + 1) % icons.Length);
         Select(initial);
         void PositionPanel(Vector2 s)
         {

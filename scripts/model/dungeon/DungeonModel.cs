@@ -459,7 +459,8 @@ public sealed class DungeonModel
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Worn), Hero.Alchemy, Hero.BlockingShield,
             Hero.ItemNotes.IsEmpty ? default : Hero.ItemNotes,
             Hero.GoldCollected, Hero.IncompleteGoldHistory, Hero.CustomSeed,
-            Hero.Milestones.ReadPages, Hero.Milestones.TutorialDoors.HasValue, Hero.WaterskinBag != null);
+            Hero.Milestones.ReadPages, Hero.Milestones.TutorialDoors.HasValue, Hero.WaterskinBag != null,
+            Hero.Milestones.Badges);
 
         return new DungeonViewSnapshot(
             runId,

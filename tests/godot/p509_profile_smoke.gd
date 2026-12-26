@@ -20,6 +20,10 @@ func _run() -> void:
 	saved = JSON.parse_string(FileAccess.get_file_as_string(slot))
 	change_scene_to_file(TITLE_SCENE_PATH)
 	if not await _wait_for_scene_name("TitlePage", 300): return
+	if scenario == "badges":
+		if not await _badges(): return
+		await _close_dungeon_sample("P509 PASS badges")
+		return
 	if not await _tap("PlayButton") or not await _until("SavedRun_slot_1"): return
 	match scenario:
 		"language":
@@ -406,3 +410,35 @@ func _sorting(reloaded: bool) -> bool:
 		return false
 	await _shot("released")
 	return true
+
+
+func _badges() -> bool:
+	if not await _tap("JournalButton") or not await _until("BadgeArea"): return false
+	var area := _control("BadgeArea")
+	if (area.get_child_count() != 46 or area.get_child(0).name != "death_from_hunger"
+			or area.get_child(1).name != "unlock_mage" or not _control("boss_slain_1", area)
+			or _control("boss_slain_2", area) or _control("boss_challenge_1", area)):
+		_fail("Wrong badge order or prerequisite filtering, count=%d" % area.get_child_count())
+		return false
+	if root.size.x == 960 and area.get_child(0).get_global_rect().get_center().distance_to(Vector2(300, 106)) > 4:
+		_fail("Wrong position of the first badge")
+		return false
+	await _shot("title-badges")
+	await _sewer_key(KEY_TAB)
+	if _control("BadgeArea") != area:
+		_fail("Title journal cycled like a dungeon window")
+		return false
+	for id in ["death_from_hunger", "unlock_mage"]:
+		if not await _tap(id, area) or not await _until("BadgeDetail"): return false
+		for label in ["BadgeTitle", "Description"]:
+			var text := _control(label, _control("BadgeDetail")) as Label
+			if not text or text.text.is_empty() or text.size.y < text.get_line_height() or not _check_in_bounds(text, label):
+				_fail("Invisible badge text in " + label)
+				return false
+		await _shot(id)
+		if not await _tap("DismissBadge") or not await _until("BadgeDetail", false): return false
+		if _control("BadgeArea") != area:
+			_fail("Badge dismissal also closed the journal")
+			return false
+	await _sewer_key(KEY_ESCAPE)
+	return await _until("JournalPage", false)

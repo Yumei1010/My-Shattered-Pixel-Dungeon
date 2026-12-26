@@ -278,7 +278,7 @@ internal static class RankingsView
             string key = "badges$badge." + id;
             string title = table[key + ".title"];
             var button = Btn(Row(rows, 20), id, "", 0, 0, 111, 20,
-                () => MenuLayer.Open(host, "BadgeDetail").Detail(title, "badges/" + id, table[key + ".desc"]), "");
+                () => MenuLibrary.BadgeDetail(host, id, true), "");
             Art(button, "badges/" + id, 0, 0, 19);
             Text(button, title, 22, 0, 89, 20, 7, null, Left);
         }

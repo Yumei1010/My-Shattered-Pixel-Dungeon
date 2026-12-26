@@ -6,7 +6,7 @@ using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 // 标题与局内日志共用图鉴、指南和徽章，当前页与交互状态各自保留。
-internal static class MenuLibrary
+internal static partial class MenuLibrary
 {
     internal static readonly IReadOnlyDictionary<string, PlayerBadges> BadgeIds = new Dictionary<string, PlayerBadges>
     {
@@ -38,6 +38,11 @@ internal static class MenuLibrary
         page.Tabs(224, page.Surface.Size.Y - 42, ["badges", "catalog", "items/mastery", "alchemy"], (body, index) =>
         {
             _last = index;
+            if (index == 0)
+            {
+                Badges(host, body);
+                return;
+            }
             int[] order = [4, 3, 1, 2];
             Populate(host, body, order[index], SpdSessionNavigation.Progress.Pages,
                 n => ((TitlePage)host).ReadLibraryPage(n));
@@ -64,10 +69,8 @@ internal static class MenuLibrary
                         Alchemy(rows, section);
                         read(14 + section);
                     }
-                    else Heading(rows, T("windows.wndjournal$guidetab.missing"));
                     break;
                 case 3: Catalog(host, rows, section, pages, read); break;
-                case 4: Badges(host, rows); break;
             }
             append?.Invoke(rows, section);
         }
@@ -91,7 +94,7 @@ internal static class MenuLibrary
                     Section(n);
                 }, "red_button");
                 var image = Art(b, "items/" + (Available(i) ? icons[i] : "something"), (w - 16) / 2, 1, 16);
-                image.Modulate = i == initial ? SpdUiAtlas.TitleGold : Colors.Black;
+                image.Modulate = i == initial && Available(i) ? SpdUiAtlas.TitleGold : Colors.Black;
                 buttons.Add(image);
             }
         }
@@ -100,28 +103,6 @@ internal static class MenuLibrary
 
     private static void Heading(Control rows, string title) =>
         Text(Row(rows, 16), title, 0, 0, 212, 16, 9, SpdUiAtlas.TitleGold);
-
-    private static void Badges(Control host, Control rows)
-    {
-        Heading(rows, T(host is TitlePage ? "windows.wndjournal$badgestab.title_main_menu" : "windows.wndjournal$badgestab.title"));
-        var table = Table("misc");
-        var keys = table.Keys.Where(k => k.StartsWith("badges$badge.") && k.EndsWith(".title"))
-            .Select(k => k["badges$badge.".Length..^6]).Where(id => ResourceLoader.Exists($"res://resource/art/badges/{id}.tres"));
-        int i = 0;
-        Control line = null!;
-        foreach (var id in keys)
-        {
-            if (i % 7 == 0) line = Row(rows, 29);
-            var key = "badges$badge." + id;
-            var icon = "badges/" + id;
-            var b = Btn(line, id, "", i % 7 * 30, 0, 30, 29, () => MenuLayer.Open(host, "BadgeDetail")
-                .Detail(table[key + ".title"], icon, table.GetValueOrDefault(key + ".desc", "")), "");
-            PlayerBadges badge = BadgeIds.GetValueOrDefault(id);
-            bool earned = badge != 0 && SpdSessionNavigation.Progress.Has(badge);
-            Art(b, icon, 7, 6, 16).Modulate = earned ? Colors.White : Colors.White.Darkened(.5f);
-            i++;
-        }
-    }
 
     private static readonly string[] PageIcons = ["items/mastery","magnify","snake","items/scroll_isaz","items/ration","items/energy","skull",
         "magnify","items/pickaxe","items/scroll_kaunan","items/iron_key","talent","items/spirit_bow","items/wand_firebolt"];

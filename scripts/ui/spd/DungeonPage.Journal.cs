@@ -11,7 +11,7 @@ public partial class DungeonPage
 {
     private int _journalTab, _chapter, _catalogSection, _flashingPage = -1;
     private float _journalTime, _hudReveal = 2;
-    private bool _tutorialHint;
+    private bool _tutorialHint, _overallBadges;
     private TextureRect _journalGlyph = null!;
     private Control _statusHud = null!, _barHud = null!, _dockHud = null!;
 
@@ -118,6 +118,11 @@ public partial class DungeonPage
         window.Tabs(228, 142, ["journal", "items/mastery", "alchemy", "catalog", "badges"], (body, tab) =>
         {
             _journalTab = tab;
+            if (tab == 4)
+            {
+                MenuLibrary.Badges(this, body, snap.Hero.RunBadges, _overallBadges, overall => _overallBadges = overall);
+                return;
+            }
             MenuLibrary.Populate(this, body, tab, snap.Hero.Quests?.Pages ?? 0, ReadJournalPage,
                 tab == 2 ? _chapter : tab == 3 ? _catalogSection : 0,
                 (rows, section) =>
