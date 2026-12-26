@@ -104,9 +104,21 @@ public partial class DungeonPage
         var top = _hud.Size.Y - 60;
         if (left < status.Size.X)
             top = Mathf.Min(top, _hud.Size.Y - status.Size.Y - 2 - panel.Size.Y);
-        panel.Position = new(Mathf.Round(left), top);
+        // 奇数逻辑宽度在偶数倍率下可能居于半格。投掷提示按屏幕像素取整，图标与实际命中区一致。
+        if (panel == _throwPrompt)
+        {
+            panel.Scale = _hud.Scale;
+            panel.Position = (new Vector2(left, top) * _hud.Scale).Round();
+        }
+        else panel.Position = new(Mathf.Round(left), top);
         prompt.Position = new(inset, prompt.GetLineCount() == 1 ? 1 : 0);
         prompt.Size = new(textWidth, panel.Size.Y);
+        if (panel == _throwPrompt)
+        {
+            cancel.Size = cancel.Icon.GetSize();
+            cancel.Position = new(width - inset - cancel.Size.X, (panel.Size.Y - cancel.Size.Y) / 2);
+            return;
+        }
         cancel.Position = new(Mathf.Max(prompt.Position.X + prompt.Size.X,
             width - inset - (cancel.Size.X + cancel.Icon.GetWidth()) / 2), (panel.Size.Y - cancel.Size.Y) / 2);
     }
@@ -116,7 +128,8 @@ public partial class DungeonPage
         var prompt = _throwPrompt.Visible ? _throwPrompt : _examinePrompt;
         var log = _gameLogLabel.GetParent<Control>();
         // 小窗口并排空间不足时整块上移，避免将日志挤成单字列。
-        var lift = prompt.Visible && prompt.Position.X < log.Size.X ? Mathf.Min(0, prompt.Position.Y - 2 - log.Position.Y - log.Size.Y) : 0;
+        var at = prompt.GlobalPosition / _hud.Scale;
+        var lift = prompt.Visible && at.X < log.Size.X ? Mathf.Min(0, at.Y - 2 - log.Position.Y - log.Size.Y) : 0;
         _gameLogLabel.OffsetTop = _gameLogLabel.OffsetBottom = lift;
     }
 
@@ -438,7 +451,7 @@ public partial class DungeonPage
             else if (active == null && i == (full ? _items.Count - 1 : 0))
             {
                 SetSlot(slot, null, "waterskin", HeroIntent.WaterskinQuickSlotItemId, $"{hero.DewCharges}/{hero.MaxDewCharges}");
-                priority = 100;
+                priority = DisplayOrder(ItemCategory.Potion);
             }
             else if (i < _items.Count - 1 && i - (full ? 0 : 1) < contents.Count)
             {

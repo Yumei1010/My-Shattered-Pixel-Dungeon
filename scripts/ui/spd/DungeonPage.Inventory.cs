@@ -169,12 +169,14 @@ public partial class DungeonPage
             var items = hero.Backpack.Where(i => i.ContainerId == _windowBag && i.Category != ItemCategory.Bag)
                 .OrderBy(i => DisplayOrder(i.Category)).ToList();
             var equipment = EquipmentSlots(hero);
-            bool water = index == 0 && items.Count < 20;
+            int waterIndex = index == 0 && items.Count < 20
+                ? items.TakeWhile(i => DisplayOrder(i.Category) < DisplayOrder(ItemCategory.Potion)).Count() : -1;
             if (index != 0) items.Insert(0, pages[index]!);
             for (int i = 0; i < 25; i++)
             {
-                var item = i < 5 ? equipment[i] : items.ElementAtOrDefault(i - 5);
-                bool skin = water && i == 5 + items.Count;
+                bool skin = waterIndex >= 0 && i == 5 + waterIndex;
+                var item = i < 5 ? equipment[i] : skin ? null :
+                    items.ElementAtOrDefault(i - (waterIndex >= 0 && i > 5 + waterIndex ? 6 : 5));
                 var slot = WindowSlot(grid, "BagSlot" + i, item, skin, new(i % 5 * 29, i / 5 * 29), new(28, 28));
                 if (i < 5) slot.GetNode<ColorRect>("Background").Color = new(.42f, .43f, .4f);
                 if (slot.Disabled || !state.Allow(item))
@@ -233,10 +235,10 @@ public partial class DungeonPage
         if (!CanAcceptMapInput() || _latestSnapshot is not { } snap || CancelSelection()) return;
         InterruptInput();
         var hero = snap.Hero;
+        var carried = hero.Backpack.Where(i => i.QuickSlottable && i.Category is not (ItemCategory.Bag or ItemCategory.Artifact))
+            .Cast<ItemSnapshot?>().Prepend(null).OrderBy(i => DisplayOrder(i?.Category ?? ItemCategory.Potion));
         var items = EquipmentSlots(hero).OfType<ItemSnapshot>().Where(i => i.QuickSlottable)
-            .OrderBy(i => DisplayOrder(i.Category))
-            .Concat(hero.Backpack.Where(i => i.QuickSlottable && i.Category is not (ItemCategory.Bag or ItemCategory.Artifact))
-                .OrderBy(i => DisplayOrder(i.Category))).Cast<ItemSnapshot?>().Append(null).ToArray();
+            .OrderBy(i => DisplayOrder(i.Category)).Cast<ItemSnapshot?>().Concat(carried).ToArray();
         var layer = MenuLayer.Open(this, "QuickBag");
         string title = T("windows.wndquickbag.title");
         int cols = Math.Min(items.Length, 14);

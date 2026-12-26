@@ -635,7 +635,7 @@ public partial class DungeonPage : Control
         _aimBannerPanel.Visible = true;
         _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: wand,
             projectingRange: AimRange(item),
-            wandAim: wand ? item.Aim : default);
+            wandAim: wand ? item.Aim : default, aimAtEdge: action is HeroIntentKind.ThrowItem or HeroIntentKind.LightThrow);
         if (action is HeroIntentKind.ThrowItem or HeroIntentKind.Shoot or HeroIntentKind.ZapWand or HeroIntentKind.LightThrow)
             ShowAimTarget(item);
     }
@@ -648,7 +648,13 @@ public partial class DungeonPage : Control
     private void BindThrowPrompt()
     {
         _throwPrompt = _hud.GetNode<Control>("ThrowPrompt");
-        _throwPrompt.GetNode<Button>("CancelThrow").Pressed += CancelAimingMode;
+        // Toast 只有关闭图标消费点击。文字下的地图仍是合法的投掷方向。
+        _throwPrompt.TopLevel = true;
+        _throwPrompt.SetAnchorsPreset(LayoutPreset.TopLeft);
+        _throwPrompt.MouseFilter = MouseFilterEnum.Ignore;
+        var cancel = _throwPrompt.GetNode<Button>("CancelThrow");
+        MenuWidgets.Skin(cancel, "");
+        cancel.Pressed += CancelAimingMode;
     }
 
     private void ShowAimTarget(ItemSnapshot item)
@@ -658,6 +664,8 @@ public partial class DungeonPage : Control
             _aimBannerPanel.Hide();
             _throwPrompt.Show();
             LayoutPromptLog();
+            // Potion.defaultAction 可以是扔出，但不会开启来源格二次确认。
+            if (item.Category != ItemCategory.MissileWeapon) return;
         }
         if (_latestSnapshot is not { } snap) return;
         // 快照变化可以刷新血条，但不能让已打开的瞄准器改投新目标。

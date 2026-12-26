@@ -43,6 +43,7 @@ public sealed partial class SpdDungeonCanvas : Control
     private bool _isAiming;
     private bool _aimIsWand;
     private bool _aimUnexplored;
+    private bool _aimAtEdge;
     private WandAim _wandAim;
     private int _projectingRange;
     private BallisticaFlags _aimCollisionFlags = BallisticaFlags.Projectile;
@@ -121,7 +122,7 @@ public sealed partial class SpdDungeonCanvas : Control
     }
 
     public void SetAimingMode(bool aiming, BallisticaFlags collisionFlags = BallisticaFlags.Projectile, bool isWand = false,
-        int projectingRange = 0, WandAim wandAim = default, bool allowUnexplored = false)
+        int projectingRange = 0, WandAim wandAim = default, bool allowUnexplored = false, bool aimAtEdge = false)
     {
         CancelGesture();
         _isAiming = aiming;
@@ -129,6 +130,7 @@ public sealed partial class SpdDungeonCanvas : Control
         _aimCollisionFlags = aiming ? collisionFlags : BallisticaFlags.Projectile;
         _aimIsWand = aiming && isWand;
         _aimUnexplored = aiming && allowUnexplored;
+        _aimAtEdge = aiming && aimAtEdge;
         _wandAim = _aimIsWand ? wandAim : default;
         _projectingRange = aiming ? projectingRange : 0;
         MouseDefaultCursorShape = aiming ? CursorShape.Cross : CursorShape.Arrow;

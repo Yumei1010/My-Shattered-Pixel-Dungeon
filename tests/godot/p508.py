@@ -15,6 +15,7 @@ P5 = PROJECT / "artifacts/p5"
 THROW = ["ThrowItem"]
 AIM = {
     "plain": THROW, "tab": THROW, "tab-bag": THROW, "quick": THROW, "same": THROW,
+    "edges": THROW * 2, "frost": THROW,
     "refill": THROW + ["WalkToCell"] * 4 + ["PickUp"],
     "angle": THROW, "angle-bag": THROW, "blocked": THROW, "death": THROW,
     "middle": THROW, "right": [], "alt": [], "escape": [], "empty": [], "primary": THROW,
@@ -49,6 +50,11 @@ def fixture(case):
     if case == "blocked":
         next(m for m in mobs if m["actorId"] == 3)["cell"] = 1042
     slots = data["dungeon"]["hero"]["quickSlots"]
+    if case == "frost":
+        add_item(data, "potion_frost", 2)
+        hero = data["dungeon"]["hero"]
+        hero["identifiedTypes"].append("potion_frost")
+        hero["identification"]["knownTypes"].append("potion_frost")
     if case == "refill":
         data["dungeon"]["hero"]["backpack"][2]["quantity"] = 1
     if case == "legacy":

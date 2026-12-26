@@ -10,6 +10,9 @@ func _run() -> void:
 	dest = OS.get_environment("SPD_SAVE_DIR")
 	page = await _open_test_slot(dest)
 	if not page or not await _check_state(page, 0, 1037): return
+	if scenario in ["frost", "edges"]:
+		await _prompt()
+		return
 	if scenario == "refill":
 		await _refill()
 		return
@@ -119,4 +122,63 @@ func _refill() -> void:
 		_fail("Reclaimed stone targeted a dead enemy")
 		return
 	await _sewer_key(KEY_ESCAPE)
+	await _close_dungeon_sample("P508 PASS " + scenario)
+
+
+func _prompt() -> void:
+	var frost := scenario == "frost"
+	var button := _find_button(page, "Items3" if frost else "Items2")
+	var prompt := page.get_node("DungeonHud/ThrowPrompt")
+	var cancel := _find_button(page, "CancelThrow")
+	var dock := page.get_node("DungeonHud/Dock")
+	var canvas := page.get_node("DungeonCanvas")
+	if frost and not button.get_global_rect().has_point(Vector2(720, 517)):
+		_fail("Frost potion should appear immediately after the waterskin")
+		return
+	for point in [Vector2(529, 492), Vector2(550, 513)]:
+		await _click_control(button, MOUSE_BUTTON_MIDDLE)
+		await _wait_frames(4)
+		print("P508 prompt ", prompt.get_global_rect(), " cancel ", cancel.get_global_rect())
+		if not prompt.visible or button.get_node("AimSource").visible == frost or canvas.get("AimTargetCell") != (-1 if frost else 1041) \
+				or not cancel.get_global_rect().is_equal_approx(Rect2(529, 492, 22, 22)) \
+				or not prompt.get_global_rect().is_equal_approx(Rect2(397, 480, 166, 46)):
+			_fail("Unexpected prompt geometry or targeting")
+			return
+		await _tap(point)
+		if page.get("IsAimingMode") or prompt.visible:
+			_fail("Visible cancel edge retained targeting")
+			return
+		if not await _check_state(page, 0, 1037): return
+	if not frost:
+		var turn := 0
+		for point in [Vector2(528, 499), Vector2(551, 499)]:
+			await _sewer_key(KEY_1)
+			await _tap(point)
+			turn += 1
+			if not await _check_state(page, turn, 1037): return
+			if page.get("LiveHeroMissileCount") != 3 - turn:
+				_fail("Click outside cancel button did not throw")
+				return
+	else:
+		await _click_control(button, MOUSE_BUTTON_MIDDLE)
+		var at: Vector2 = canvas.call("CellCenter", 1041)
+		_move(at)
+		_button(at, true)
+		_button(at, false)
+		for i in 240:
+			await process_frame
+			if page.get("FlyingProjectiles") == 1: break
+		if page.get("FlyingProjectiles") != 1 or not page.get("IsPresenting") or dock.modulate.a >= 1 \
+				or prompt.visible or button.get_node("AimSource").visible or button.get_node("Badge").text != "2":
+			_fail("Flight did not preserve the locked pre-impact inventory")
+			return
+		var other := _find_button(page, "Items1").get_global_rect().get_center()
+		_move(other)
+		_button(other, true)
+		_button(other, false)
+		if not await _check_state(page, 1, 1037): return
+		if page.get("LastProjectileCell") != 1041 or page.get("LiveHeroMissileCount") != 3 \
+				or button.get_node("Badge").text != "" or dock.modulate.a < 1 or page.find_child("ItemPopupLayer", true, false):
+			_fail("Flight input reached the bag or committed the wrong item")
+			return
 	await _close_dungeon_sample("P508 PASS " + scenario)

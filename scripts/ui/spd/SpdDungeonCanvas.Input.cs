@@ -75,6 +75,12 @@ public sealed partial class SpdDungeonCanvas
         var tile = (position - MapOrigin) / (TileBaseSize * _tileZoom);
         var x = Mathf.FloorToInt(tile.X);
         var y = Mathf.FloorToInt(tile.Y);
+        // DungeonTilemap.screenToTile 将屏幕上的投掷方向截到地图边界，普通移动仍拒绝越界。
+        if (_aimAtEdge)
+        {
+            x = Math.Clamp(x, 0, snap.Size.Width - 1);
+            y = Math.Clamp(y, 0, snap.Size.Height - 1);
+        }
         if (!snap.Size.ContainsPoint(x, y))
             return -1;
 
@@ -291,7 +297,7 @@ public sealed partial class SpdDungeonCanvas
         }
         _pointer = button.Position;
         RefreshHover();
-        if (_hoveredCell is not { } cell || !(_aimUnexplored || snap.Visible[cell] || snap.Visited[cell])) return;
+        if (_hoveredCell is not { } cell || !(_aimAtEdge || _aimUnexplored || snap.Visible[cell] || snap.Visited[cell])) return;
         if (key == MouseButton.Right) CellRightClicked?.Invoke(cell);
         else CellClicked?.Invoke(cell);
     }
