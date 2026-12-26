@@ -37,6 +37,8 @@ func _run() -> void:
 		if canvas.get("ActivePopupCount") == 0:
 			_fail("Missing magic hit")
 			return
+		# 读取命中帧并写 PNG 可能占用一次完整的追击步长。只在取样期间放慢演出。
+		Engine.time_scale = .2
 		if not await _shot("magic"): return
 		var impact := Vector2i(canvas.CellCenter(709))
 		var image := root.get_texture().get_image()
@@ -58,6 +60,7 @@ func _run() -> void:
 			var mid: Vector2 = canvas.CellCenter(708)
 			if canvas.CellAtPoint(mid - Vector2(9, 0)) == 707 and canvas.CellAtPoint(mid + Vector2(9, 0)) == 707:
 				crossed = true
+				print("P507 crab crossed 708 on frame ", frame)
 				break
 			if not page.get("IsPresenting"): break
 		if not crossed:
