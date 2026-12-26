@@ -263,15 +263,24 @@ public partial class DungeonPage
         _dungeonCanvas.MarkAimTarget(-1, -1);
     }
 
-    private void OpenQuickBag()
+    private void OpenQuickBag() => OpenQuickBag(null);
+
+    private void OpenQuickBag(ItemSnapshot? bag)
     {
         if (!CanAcceptMapInput() || _latestSnapshot is not { } snap || CancelSelection()) return;
-        InterruptInput();
         var hero = snap.Hero;
-        var carried = hero.Backpack.Where(i => i.QuickSlottable && i.Category is not (ItemCategory.Bag or ItemCategory.Artifact))
-            .Cast<ItemSnapshot?>().Prepend(null).OrderBy(i => DisplayOrder(i?.Category ?? ItemCategory.Potion));
-        var items = EquipmentSlots(hero).OfType<ItemSnapshot>().Where(i => i.QuickSlottable)
-            .OrderBy(i => DisplayOrder(i.Category)).Cast<ItemSnapshot?>().Concat(carried).ToArray();
+        if (bag != null && !ReferenceEquals(bag, OwnedItem(hero, bag.ItemId))) return;
+        var carried = hero.Backpack.Where(i => (bag == null || i.ContainerId == bag.ItemId) && i.QuickSlottable &&
+            i.Category is not (ItemCategory.Bag or ItemCategory.Artifact)).Cast<ItemSnapshot?>();
+        if (bag == null || bag.ItemId == WaterskinPage(hero)) carried = carried.Prepend(null);
+        carried = carried.OrderBy(i => DisplayOrder(i?.Category ?? ItemCategory.Potion));
+        if (bag == null)
+            carried = EquipmentSlots(hero).OfType<ItemSnapshot>().Where(i => i.QuickSlottable)
+                .OrderBy(i => DisplayOrder(i.Category)).Cast<ItemSnapshot?>().Concat(carried);
+        var items = carried.ToArray();
+        if (items.Length == 0) return;
+        InterruptInput();
+        var source = bag != null ? hero.QuickSlots.FirstOrDefault(q => q.ItemId == bag.ItemId) : null;
         var layer = MenuLayer.Open(this, "QuickBag");
         string title = T("windows.wndquickbag.title");
         int cols = Math.Min(items.Length, 14);
@@ -281,8 +290,13 @@ public partial class DungeonPage
         int height = 9 + rows * (slotHeight + 1);
         var panel = Box(layer.Surface, "window", 0, 0, width + 12, height + 12);
         layer.Mount(panel);
-        void Place() => panel.Position = new Vector2((layer.Surface.Size.X - panel.Size.X) / 2,
-            layer.Surface.Size.Y - 24 - panel.Size.Y).Round();
+        void Place()
+        {
+            float center = bag != null && _inventory.Visible
+                ? _inventory.GetGlobalRect().GetCenter().X / layer.Surface.Scale.X : layer.Surface.Size.X / 2;
+            float left = Math.Clamp(center - panel.Size.X / 2, 0, Math.Max(0, layer.Surface.Size.X - panel.Size.X));
+            panel.Position = new Vector2(left, layer.Surface.Size.Y - 24 - panel.Size.Y).Round();
+        }
         layer.Resized += Place;
         Place();
         Text(panel, title, 6, 4, width, 10, 8, SpdUiAtlas.TitleGold);
@@ -299,7 +313,9 @@ public partial class DungeonPage
                 else if (primary.Enabled)
                 {
                     primary.Execute();
-                    AimWithoutSource();
+                    if (IsAimingMode && source != null)
+                        MarkAimSource(_quickSlotButtons[source.SlotIndex], source.SlotIndex);
+                    else AimWithoutSource();
                 }
             }, () => ShowItemActions(snap, item, parentBag: layer), owner: layer);
         }

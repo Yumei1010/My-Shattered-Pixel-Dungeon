@@ -780,7 +780,8 @@ public partial class DungeonPage : Control
 
         var slot = hero.QuickSlots[slotIndex];
         // 只有原快捷槽能确认黄框。其余选格中的首次操作只取消，不能同时消耗新物品。
-        if (_aimSlot == slotIndex && _aimingItemId == slot.ItemId && _aimEnemy != null)
+        if (_aimSlot == slotIndex && _aimEnemy != null && _aimingItemId is int selected &&
+            (selected == slot.ItemId || slot.ItemId > 0 && OwnedItem(hero, selected)?.ContainerId == slot.ItemId))
         {
             ConfirmAim();
             return;
@@ -804,7 +805,9 @@ public partial class DungeonPage : Control
                     AppendLocalHint("已不再持有该快捷槽物品。");
                     return;
                 }
-                if (item.Category == ItemCategory.Artifact)
+                if (item.Category == ItemCategory.Bag)
+                    OpenQuickBag(item);
+                else if (item.Category == ItemCategory.Artifact)
                     ActivateArtifactShortcut(hero, item);
                 else if (slot.IsWand && !slot.Available)
                     AppendLocalHint("充能不足。");

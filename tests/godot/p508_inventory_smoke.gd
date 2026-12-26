@@ -11,7 +11,7 @@ func _run() -> void:
 	scenario = OS.get_cmdline_user_args()[0]
 	dest = OS.get_environment("SPD_SAVE_DIR")
 	page = await _open_test_slot(dest)
-	if not page or not await _check_state(page, 0, 1037): return
+	if not page or not await _check_state(page, 1 if scenario == "holster-reload" else 0, 1037): return
 	pane = page.find_child("InventoryPane", true, false)
 	prompt = pane.get_node("SelectionPrompt")
 	var ok: bool
@@ -19,14 +19,25 @@ func _run() -> void:
 		"select": ok = await _select()
 		"window": ok = await _window()
 		"pages": ok = await _pages()
+		"holster": ok = await _holster()
+		"holster-reload": ok = await _reopen_holster()
 		"quick-bag": ok = await _quick_bag()
 		"hold", "filled", "same-bind": ok = await _bind()
 		"legacy", "edge": ok = await _edge()
 		"cancel": ok = await _cancel()
 		_: _fail("Missing inventory scenario")
 	if not ok: return
-	if not await _check_state(page, 0, 1037): return
-	await _capture("done")
+	if not await _check_state(page, 1 if scenario.begins_with("holster") else 0, 1037): return
+	await _capture("reloaded" if scenario == "holster-reload" else "done")
+	if scenario == "holster":
+		await _click_control(_btn("PauseMenuButton"))
+		await _click_control(_btn("SaveAndReturnButton"))
+		if not await _wait_for_scene_name("TitlePage", 360): return
+		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dest.path_join("slot_1.json")))
+		var hero: Dictionary = data.dungeon.hero
+		var stones: Array = hero.backpack.filter(func(i): return i.itemId == 17)
+		if not _check(hero.quickSlots[3].itemId == 22 and hero.quickSlots[0].itemId == 17 and stones.size() == 1
+				and stones[0].containerId == 22 and stones[0].quantity == 2, "Separate slots and contents saved"): return
 	await _close_dungeon_sample("P508 PASS " + scenario)
 
 
@@ -130,6 +141,37 @@ func _page_contents(index: int, slot: String) -> bool:
 	var button := _btn(slot)
 	return _check(button.get_node("Badge").text == expected and button.disabled == expected.is_empty(),
 			"Waterskin on F4, stones on F5 only")
+
+
+func _holster() -> bool:
+	await _key(KEY_4)
+	await _key(KEY_F5)
+	await _click_control(_btn("Items0"))
+	if not await _check_state(page, 0, 1037): return false
+	await _key(KEY_F1)
+	await _key(KEY_4)
+	if not _check(page.find_child("QuickBag", true, false) != null
+			and not page.find_child("QuickBagSlot1", true, false)
+			and _btn("QuickBagSlot0").get_node("Badge").text == "3", "Only missiles in holster"): return false
+	await _capture("holster")
+	await _click_control(_btn("QuickBagSlot0"))
+	if not _check(page.get("IsAimingMode") and _btn("QuickSlotButton_4").get_node("AimSource").visible
+			and not _btn("QuickSlotButton_1").get_node("AimSource").visible, "Target on holster shortcut"): return false
+	await _capture("marked")
+	await _key(KEY_4)
+	if not await _check_state(page, 1, 1037): return false
+	return _check(page.get("LastProjectileCell") == 1041 and _btn("QuickSlotButton_1").get_node("Badge").text == "2"
+			and not page.get("IsAimingMode"), "Holster confirms just one throw")
+
+
+func _reopen_holster() -> bool:
+	await _key(KEY_4)
+	if not _check(page.find_child("QuickBag", true, false) != null and not page.find_child("QuickBagSlot1", true, false)
+			and _btn("QuickBagSlot0").get_node("Badge").text == "2"
+			and _btn("QuickSlotButton_1").get_node("Badge").text == "2", "Resumed holster and missile slots"): return false
+	await _capture("holster-reload")
+	await _key(KEY_ESCAPE)
+	return _check(not page.find_child("QuickBag", true, false), "Close resumed holster")
 
 
 func _quick_bag() -> bool:

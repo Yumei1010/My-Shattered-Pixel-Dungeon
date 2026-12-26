@@ -24,6 +24,7 @@ AIM = {
 
 INVENTORY = {case: ["BindQuickSlot"] for case in ("select", "window", "hold", "filled", "same-bind")}
 INVENTORY.update({case: [] for case in ("pages", "quick-bag", "legacy", "edge", "cancel")})
+INVENTORY["holster"] = ["BindQuickSlot", "ThrowItem"]
 
 
 SCROLL = {
@@ -38,7 +39,8 @@ ALCHEMY = {
 }
 GHOST = {case: ["ClaimGhostReward"] for case in ("ghost", "ghost-full")}
 NOTES = {"notes": ["WriteItemNote"] * 4}
-RELOAD = {"catalyst": ["ChooseTrinket"], "paid": ["ResolveScroll"], "notes": ["WriteItemNote"] * 2}
+RELOAD = {"catalyst": ["ChooseTrinket"], "paid": ["ResolveScroll"], "notes": ["WriteItemNote"] * 2,
+          "holster": []}
 
 
 def add_item(data, name, quantity=1, **attrs):
@@ -67,7 +69,7 @@ def fixture(case):
     if case == "blocked":
         next(m for m in mobs if m["actorId"] == 3)["cell"] = 1042
     slots = data["dungeon"]["hero"]["quickSlots"]
-    if case == "pages":
+    if case in ("pages", "holster"):
         add_item(data, "potion_bandolier")
         add_item(data, "scroll_holder")
         holster = add_item(data, "magical_holster")
