@@ -511,7 +511,13 @@ bash tools/cloud/dev.sh run bash -eu -c 'bash tests/godot/p508_x11.sh "$1" \
   --reference "$CLOUD_HOME/reference" --case final --case manual' bash "$P508_REVIEW"
 ```
 
-参考版的怪物轮换顺序可能变化。`tab-bag` 和 `tab-bag-near`、`angle` 和 `angle-near` 各自使用相同输入，记录两种首选目标。若重跑原版时选中另一只老鼠，原记录的身份检查会失败，保留整组截图，按 [Tab 身份检查](research/p5-desktop-source-audit.md#tab-身份检查)复核。`final` 的 `flight.csv` 以松开鼠标为起点，记录抓帧与写入结束的时间，单位为秒。
+参考版的怪物轮换顺序可能变化。`tab-bag` 和 `tab-bag-near`、`angle` 和 `angle-near` 各用相同开局。原版第一次 Tab 若选到另一只老鼠，脚本保留 `java/1-first-tab.png` 并补按一次，日志写入 `second Tab needed`。逐组核对 `1-tab`、`2-aim` 和最终受击者。无法确定身份或第二次仍不符时失败，详见 [Tab 身份检查](research/p5-desktop-source-audit.md#tab-身份检查)。`final` 的 `flight.csv` 以松开鼠标为起点，记录抓帧与写入结束的时间，单位为秒。
+
+在复验包 `P5-08-R2-linux.zip` 的解压目录执行 `sha256sum -c SHA256SUMS`，再按包内 README 运行四条检查。`first` 的第 22、23、25 步必须保留已付费的催化剂和配方箭头，第 27 步领取后才清空。要复测密集换窗后的正常退出，将 `regression/p503/` 中三个 JSON 复制到已构建并导入的测试副本 `artifacts/p5/P5-03-alchemy/`，在该项目根目录执行下面的命令。每次使用独立的 Godot 进程，覆盖指定的测试槽。
+
+```bash
+bash tools/cloud/dev.sh run bash -eu -c 'xvfb-run -a bash "$1/verify/exit.sh"' bash "$P508_REVIEW"
+```
 
 ## 设置窗口
 
