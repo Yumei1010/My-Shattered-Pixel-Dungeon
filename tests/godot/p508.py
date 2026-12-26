@@ -130,12 +130,55 @@ def run(engine, output, case, script, expected, replay=None):
         shutil.copyfile(saved, folder / "checkpoint.json")
         check_resume(folder, before)
         launch(engine, folder, case + "-reload", script, RELOAD[case], before)
+        audit_resume(folder, case, before)
 
 
 def check_resume(folder, before):
     checkpoint = read_slot(folder / "checkpoint.json")
     if checkpoint["run"]["runId"] != before["run"]["runId"]:
         raise ValueError("Run changed across continue")
+
+
+def audit_resume(folder, case, before):
+    """Check the actual on-disk bindings and paid choices on both sides of a restart."""
+    for final in (False, True):
+        data = read_slot(folder / ("saves/slot_1.json" if final else "checkpoint.json"))
+        dungeon = data["dungeon"]
+        hero = dungeon["hero"]
+        time = int(case == "holster" or (case == "paid" and final))
+        if data["run"]["runId"] != before["run"]["runId"] or not (
+                dungeon["turnCount"] == data["run"]["simulationNow"] == time):
+            raise ValueError(f"{case} run or time changed across continue")
+        items = {i["itemId"]: i for i in hero["backpack"]}
+        if case == "paid":
+            pending = hero.get("pendingScroll")
+            valid = (items[20]["definitionId"] == "scroll_upgrade" and items[20]["quantity"] == 1
+                     and hero["equippedArmor"]["level"] == 0 and items[21]["level"] == 0
+                     and (pending is None if final else pending and pending["itemId"] == 20))
+        elif case == "notes":
+            expected = [(13, "Worn_7[color=red]甲", ""), (21, "Updated" if final else "Spare", "一行\n二行")]
+            if not final:
+                expected.append((0, "Share", ""))
+            valid = [(n["itemId"], n["title"], n["body"]) for n in hero["itemNotes"]] == expected
+        elif case == "holster":
+            valid = (hero["quickSlots"][3]["itemId"] == 22 and hero["quickSlots"][0]["itemId"] == 17
+                     and items[22]["definitionId"] == "magical_holster" and items[17]["containerId"] == 22
+                     and items[17]["definitionId"] == "throwing_stone" and items[17]["quantity"] == 2)
+        elif case == "catalyst":
+            alchemy = hero["alchemy"]
+            choice = alchemy["choice"]
+            if not final:
+                options = [choice[k] for k in ("first", "second", "third", "fourth")]
+                valid = (len(set(options)) == 4 and choice["catalyst"] == 20
+                         and items[20]["definitionId"] == "trinket_catalyst")
+            else:
+                rewards = [i["definitionId"] for i in items.values() if i["definitionId"] in options]
+                valid = choice is None and 20 not in items and rewards == [options[3]]
+            valid = valid and alchemy["sequence"] == 1 + final and hero.get("alchemyEnergy", 0) == 0
+        else:
+            raise ValueError(f"Missing restart checks for {case}")
+        if not valid:
+            raise ValueError(f"{case} invalid saved state {'after' if final else 'before'} continue")
 
 
 def log_path(folder, case):
@@ -190,6 +233,7 @@ if __name__ == "__main__":
             if scenario in RELOAD:
                 check_resume(recorded, original)
                 audit(recorded, scenario + "-reload", RELOAD[scenario], original)
+                audit_resume(recorded, scenario, original)
     else:
         base = P5 / "P5-08"
         base.mkdir(parents=True, exist_ok=True)
