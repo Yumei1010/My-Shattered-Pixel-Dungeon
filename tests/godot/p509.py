@@ -159,7 +159,10 @@ def prepare(folder, suite, name, lang, zoom):
                     other["dungeon"]["hero"]["customSeed"] = "20 260 401"
                 write(folder / f"slot_{i}.json", other)
         if name == "badges":
-            write(folder / "profile/progress.json", dict(Version=1, Badges=1024, Pages=0, ReadPages=0))
+            # Isolated copy of the observed warrior starter catalog, without the run's shuffled appearances.
+            known = "worn_shortsword armor_cloth throwing_stone broken_seal waterskin velvet_pouch potion_healing scroll_identify scroll_rage ration"
+            write(folder / "profile/progress.json", dict(Version=1, Badges=1024, Pages=0, ReadPages=0,
+                                                         Discoveries=known.split(), EnteredSewers=True))
         if name in ("long-seed", "duplicate"):
             write(folder / "profile/progress.json", dict(Version=1, Badges=1023, Pages=8388607, ReadPages=8388607))
     elif suite == "endings":

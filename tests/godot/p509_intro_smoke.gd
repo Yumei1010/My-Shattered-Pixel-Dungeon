@@ -218,6 +218,21 @@ func _read(game: Node, lang: String) -> void:
 	if _has("Story") or _has("Section8"):
 		_fail("Reload retained a stale guide target or session tab.")
 		return
+	if not await _tap("Tab3") or not await _eventually("CatalogCount"): return
+	var count := game.find_child("CatalogCount", true, false) as Label
+	if not count or not count.text.ends_with("(6/171)"):
+		_fail("Initial equipment discoveries did not survive a fresh launch")
+		return
+	await _capture_stage("equipment")
+	if not await _tap("Section1"): return
+	count = game.find_child("CatalogCount", true, false) as Label
+	var healing := game.find_child("Catalog_potion_healing", true, false)
+	var unknown := game.find_child("Catalog_potion_strength", true, false)
+	if (not count or not count.text.ends_with("(4/164)") or not healing or not unknown
+			or not healing.has_node("TypeIcon") or unknown.has_node("TypeIcon") or game.get("LiveTurnCount") != turn):
+		_fail("Catalog changed the turn, leaked an unidentified potion or lost starter discoveries")
+		return
+	await _capture_stage("consumables")
 	await _sewer_key(KEY_ESCAPE)
 	await _wait_frames(8)
 	await _close_dungeon_sample("P509 PASS intro " + lang)

@@ -106,7 +106,7 @@ public sealed partial class DungeonGameplaySystem
         }
 
         if (playerProgress.Current is { } progress &&
-            (dungeonModel.IsGameOver || playerProgress.Dirty || (hero.Quests.Pages & ~progress.Pages) != 0 ||
+            (dungeonModel.IsGameOver || playerProgress.Dirty || !progress.EnteredSewers || (hero.Quests.Pages & ~progress.Pages) != 0 ||
              (hero.Milestones.ReadPages & ~progress.ReadPages) != 0 ||
              hero.CustomSeed == null && !progress.Has(hero.Milestones.Badges) ||
              (hero.Milestones.SlainKinds & ~progress.SlainKinds) != 0 ||

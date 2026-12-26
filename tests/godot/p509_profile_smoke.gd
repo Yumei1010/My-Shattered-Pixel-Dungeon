@@ -445,5 +445,41 @@ func _badges() -> bool:
 		if _control("BadgeArea") != area:
 			_fail("Badge dismissal also closed the journal")
 			return false
+	if not await _tap("Tab1") or not await _until("CatalogCount"): return false
+	if not await _catalog(): return false
 	await _sewer_key(KEY_ESCAPE)
 	return await _until("JournalPage", false)
+
+
+func _catalog() -> bool:
+	var totals := ["6/171", "4/164", "0/16", "2/36"]
+	var samples := [["worn_shortsword", "mages_staff"], ["potion_healing", "potion_strength"], ["rat"], ["lore_1", "lore_2"]]
+	for section in range(4):
+		if section > 0 and not await _tap("Section" + str(section)): return false
+		var heading := _control("CatalogCount") as Label
+		if not heading or not heading.text.ends_with("(" + totals[section] + ")"):
+			_fail("Incorrect catalog count: " + (heading.text if heading else "missing"))
+			return false
+		await _shot("catalog-" + str(section))
+		for id in samples[section]:
+			var unlocked: bool = id in ["worn_shortsword", "potion_healing", "lore_1"]
+			var button := "Catalog_" + str(id)
+			var sprite := _control("Sprite", _control(button)) as TextureRect
+			if not sprite or not sprite.texture or sprite.modulate != (Color.WHITE if unlocked else Color.BLACK):
+				_fail("Incorrect silhouette for " + str(id))
+				return false
+			var detail := "Story" if id == "lore_1" else "CatalogDetail"
+			if not await _tap(button) or not await _until(detail): return false
+			var labels := _control(detail).find_children("*", "Label", true, false)
+			if labels.is_empty() or labels[0].text.is_empty() or (labels[0].text == "???") == unlocked:
+				_fail("Disclosed hidden catalog entry or missing identified name")
+				return false
+			if section == 0: await _shot("catalog-" + str(id))
+			await _sewer_key(KEY_ESCAPE)
+			if not await _until(detail, false) or _control("CatalogCount") != heading:
+				_fail("Closing a detail discarded the current section")
+				return false
+	if FileAccess.get_sha256(slot) != digest:
+		_fail("Browsing the catalog modified a save")
+		return false
+	return true

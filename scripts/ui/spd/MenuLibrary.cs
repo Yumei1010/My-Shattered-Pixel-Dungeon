@@ -84,19 +84,28 @@ internal static partial class MenuLibrary
             bool Available(int n) => tab == 3 || (pages & (1UL << (14 + n))) != 0;
             if (!Available(initial)) initial = Math.Max(0, Array.FindIndex(Enumerable.Range(0, icons.Length).ToArray(), Available));
             var buttons = new List<TextureRect>();
+            var highlight = SelectedIcon();
+            void FocusSection(int index)
+            {
+                for (int n = 0; n < buttons.Count; n++)
+                {
+                    bool active = index == n && Available(n);
+                    buttons[n].Material = active ? highlight : null;
+                    buttons[n].Modulate = active ? Colors.White : Colors.Black;
+                }
+            }
             for (int i = 0; i < icons.Length; i++)
             {
                 int n = i;
                 var b = Btn(body, $"Section{i}", "", i * w, 0, w, 18, !Available(n) ? null : () =>
                 {
-                    foreach (var img in buttons) img.Modulate = Colors.Black;
-                    buttons[n].Modulate = SpdUiAtlas.TitleGold;
+                    FocusSection(n);
                     Section(n);
                 }, "red_button");
                 var image = Art(b, "items/" + (Available(i) ? icons[i] : "something"), (w - 16) / 2, 1, 16);
-                image.Modulate = i == initial && Available(i) ? SpdUiAtlas.TitleGold : Colors.Black;
                 buttons.Add(image);
             }
+            FocusSection(initial);
         }
         Section(initial);
     }
@@ -143,66 +152,6 @@ internal static partial class MenuLibrary
             }, "");
             Art(b, icon, 1, 0, 16);
             Text(b, title, 18, 0, 192, 16, 7, null, HorizontalAlignment.Left);
-        }
-    }
-
-    private static void Catalog(Control host, Control rows, int group, ulong pages, Action<int> read)
-    {
-        string[] categories = ["equipment", "consumables", "bestiary", "lore"];
-        Heading(rows, T("windows.wndjournal$catalogtab.title_" + categories[group]));
-        if (group == 3)
-        {
-            Guide(host, rows, "intros", pages, read);
-            for (int n = 23; n < 53; n++)
-            {
-                int index = n;
-                if ((pages & (1UL << n)) == 0) continue;
-                string key = JournalPages.Unlocked(1UL << n).Single().Key;
-                Btn(Row(rows, 17), "Lore" + n, T(key + ".title"), 0, 0, 210, 17, () => ShowStory(host, index, read));
-            }
-            return;
-        }
-        if (group == 2)
-        {
-            foreach (var mob in new[] { "rat", "snake", "gnoll", "crab", "swarm", "goo" })
-            {
-                var key = "actors.mobs." + mob;
-                if (Table("actors").TryGetValue(key + ".name", out var name))
-                    Btn(Row(rows, 18), mob, name, 0, 0, 210, 18, () => MenuLayer.Open(host, "MobInfo").Detail(name, "skull", T(key + ".desc")));
-            }
-            return;
-        }
-        var groups = group == 0 ? new Dictionary<string, string>
-        {
-            ["melee_weapons"] = "worn_shortsword mages_staff dagger gloves rapier cudgel shortsword hand_axe spear quarterstaff dirk sickle sword mace scimitar round_shield sai whip runic_blade longsword battle_axe flail katana assassins_blade crossbow greatsword war_hammer glaive greataxe greatshield gauntlets war_scythe",
-            ["armor"] = "armor_cloth armor_leather armor_mail armor_scale armor_plate armor_warrior armor_mage armor_rogue armor_huntress armor_duelist armor_cleric",
-            ["thrown_weapons"] = "throwing_stone throwing_knife throwing_club throwing_spike fishing_spear shuriken bolas kunai javelin tomahawk boomerang throwing_spear throwing_hammer trident force_cube dart",
-            ["wands"] = "wand_",
-            ["rings"] = "ring_",
-            ["artifacts"] = "artifact_"
-        } : new Dictionary<string, string>
-        {
-            ["potions"] = "potion_",
-            ["scrolls"] = "scroll_",
-            ["seeds"] = "seed_",
-            ["stones"] = "stone_",
-            ["food"] = "ration pasty meat steak carpaccio blandfruit meat_pie berry",
-            ["bombs"] = "bomb fire_bomb frost_bomb flashbang regrowth_bomb shrapnel_bomb arcane_bomb holy_bomb"
-        };
-        var files = ResourceLoader.ListDirectory("res://resource/art/items/").Where(f => f.EndsWith(".tres")).Select(f => f[..^5]).Order().ToArray();
-        foreach (var (groupId, list) in groups)
-        {
-            Text(Row(rows, 9), T("journal.catalog." + groupId + ".title"), 0, 0, 210, 9, 7, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
-            var ids = list.EndsWith('_') ? files.Where(f => f.StartsWith(list) && !f.EndsWith("holder")) : list.Split(' ');
-            int i = 0;
-            Control line = null!;
-            foreach (var id in ids)
-            {
-                if (i % 12 == 0) line = Row(rows, 17);
-                var cell = Put(line, new ColorRect { Color = new Color("4b4c43") }, i % 12 * 17.5f, 0, 17, 17);
-                Art(cell, "items/" + id, 0, 0, 16);
-                i++;
-            }
         }
     }
 

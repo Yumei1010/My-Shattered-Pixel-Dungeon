@@ -91,6 +91,15 @@ internal static class MenuWidgets
         label.AddThemeConstantOverride("outline_size", color == Colors.Black ? 0 : SpdTypography.Outline(size));
         return Put(host, label, x, y, w, h);
     }
+    internal static ShaderMaterial SelectedIcon()
+    {
+        // 原版 tint 替换图标颜色，直接乘黄色会保留蓝灰底色的低亮度。
+        var tint = new ShaderMaterial { Shader = GD.Load<Shader>("res://resource/shaders/noosa_color.gdshader") };
+        tint.SetShaderParameter("color_mul", new Vector4(0, 0, 0, 1));
+        tint.SetShaderParameter("color_add", new Vector4(1, 1, 0, 0));
+        return tint;
+    }
+
     public static void Skin(Button b, string style)
     {
         StyleBox normal = style == "" ? new StyleBoxEmpty() : GD.Load<StyleBox>($"res://resource/art/chrome/{style}.tres");

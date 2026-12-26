@@ -21,7 +21,7 @@ public partial class DungeonPage
         public readonly int Pot = pot;
         public readonly MenuLayer Layer = layer;
         public readonly AlchemyBackdrop Background = new() { Name = "AlchemyBubbles" };
-        public readonly ShaderMaterial ArrowTint = ReadyArrow();
+        public readonly ShaderMaterial ArrowTint = SelectedIcon();
         public readonly Control Frame = new();
         public Control? Content;
         public DungeonViewSnapshot Snapshot = snap;

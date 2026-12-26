@@ -50,6 +50,7 @@ public sealed record PlayerProgress
     public PlayerBadges Badges { get; init; }
     public ImmutableHashSet<string> Discoveries { get; init; } = [];
     public ulong SlainKinds { get; init; }
+    public bool EnteredSewers { get; init; }
     public ImmutableArray<RankingEntry> Rankings { get; init; } = [];
     public Guid LastGame { get; init; }
     public int Games { get; init; }

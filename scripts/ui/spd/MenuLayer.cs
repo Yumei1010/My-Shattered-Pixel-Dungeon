@@ -242,7 +242,7 @@ public partial class MenuLayer : Control
     }
 
     public void Detail(string title, string icon, string description, bool story = false,
-        Action<Control>? footer = null, float width = 132)
+        Action<Control>? footer = null, float width = 132, Action<TextureRect>? configureIcon = null)
     {
         if (story) width = 188;
         var panel = Box(Surface, story ? "scroll" : "window", 0, 0, width, 60);
@@ -250,7 +250,8 @@ public partial class MenuLayer : Control
         var scroll = Put(panel, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, 6, story ? 12 : 6, width - 12, 40);
         var rows = Rows(scroll);
         var heading = Row(rows, 20);
-        Art(heading, icon, 0, 2, 16);
+        var image = Art(heading, icon, 0, 2, 16);
+        configureIcon?.Invoke(image);
         Text(heading, title, 18, 0, width - 30, 20, 9, story ? Colors.Black : SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
         Rich(rows, description, story);
         footer?.Invoke(rows);
