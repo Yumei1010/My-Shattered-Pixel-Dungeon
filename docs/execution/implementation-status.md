@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-26 · [P5-07 R3](../acceptance/reports/P5-07.md) Accepted，用户授权 Codex 修复和单人复验。[R11](submissions/P5-07.md) 修复火墙、拟态、图标生命周期、失效陷阱与投矛、粘咕头像和震屏。最终产品 `809f9ad`、测试 `51c4bad`。原版仓库 4.0.4 build 937 双端对照、2,964 项托管、72 组专项、4 条长路线通过。P5 已通过 7/10，[P5-08](../work-packages/phases/p5.md#p5-08) Ready，P5-09、P5-10 Planned。
+
 2026-12-26 · [P5-07 R2](../acceptance/reports/P5-07.md#r2-原版发行版对照与返工) Rework。用户授权以原版发行版对照，火线阻挡与邻格引燃失败。Codex 接续修复和单人复验。
 
 2026-12-26 · [P5-07 R1](../acceptance/reports/P5-07.md) Blocked。用户授权 Codex 单人复验，产品至 `2a5648c`，基线 `9007908`。Release 2,948 项、7 组场景与四条路线通过。`a19de97` 补 X11 切窗和打断请求审计。待补 Windows 与 Steam 实测。

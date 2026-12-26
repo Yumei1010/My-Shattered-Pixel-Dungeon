@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-26 · [P5-07 R3](../acceptance/reports/P5-07.md) Accepted。用户授权直接修复、仓库发行版对照及单人复验。P5 已通过 7/10。[P5-08 背包、选物与瞄准](phases/p5.md#p5-08) Ready。唯一直接前置 P5-07 已通过，基线为产品 `809f9ad`、测试 `51c4bad`，范围 U、D、I、S、V。已核对 [A-01 至 A-04、B-01 和 B-02](../acceptance/matrix.md#补充交互样本)。P5-09、P5-10 保持 Planned。
+
 2026-12-26 · [P5-07 R2](../acceptance/reports/P5-07.md#r2-原版发行版对照与返工) Rework。修复魔焰阻挡与邻格引燃后复验。P5 通过 6/10，P5-08 至 10 保持 Planned。
 
 2026-12-26 · [P5-07 R1](../acceptance/reports/P5-07.md) Blocked。单人复验已覆盖 Linux 移动、失焦和四条长路线，仍缺 Steam 同条件对照。P5 通过 6/10，P5-08 至 10 保持 Planned。
