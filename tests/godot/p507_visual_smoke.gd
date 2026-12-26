@@ -125,8 +125,8 @@ func _run() -> void:
 		await _capture_room(folder, "hero")
 		await _sewer_key(KEY_ESCAPE)
 		await _wait_frames(20)
-		# 固定 960×600 简中样本，在选点阶段取消投掷。
-		await _tap(Vector2(684, 518))
+		# 960×600 简中样本中水袋排在药剂前，点第四格再取消投掷。
+		await _tap(Vector2(720, 518))
 		var popup := page.find_child("ItemDetail", true, false)
 		if not popup or not popup.get_node("Body/Description").get_parsed_text().begins_with("瓶子里装着些不断打旋"):
 			_fail("Unexpected unidentified potion description")
