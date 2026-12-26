@@ -15,6 +15,7 @@ public partial class DungeonPage
     private Control _examinePrompt = null!;
     private Button _searchButton = null!;
     private Button _pauseButton = null!;
+    private Button _backpackButton = null!;
     private Button? _heldButton;
     private Action? _heldAction, _suppressRelease;
     private PressDelay _holdDelay;
@@ -51,7 +52,7 @@ public partial class DungeonPage
 
     public override void _Notification(int what)
     {
-        if (_uiBuilt && (long)what is (NotificationWMWindowFocusOut or NotificationApplicationFocusOut))
+        if (_uiBuilt && (long)what is (NotificationWMWindowFocusOut or NotificationApplicationFocusOut or NotificationApplicationPaused))
         {
             _entryKey = null;
             CancelGestures();
@@ -77,13 +78,19 @@ public partial class DungeonPage
                 return;
             }
         }
-        if (IsPresenting && !HasModalOpen() && input is InputEventKey or InputEventMouseButton)
+        if (IsPresenting && !HasModalOpen() && input is InputEventKey or InputEventMouseButton or InputEventScreenTouch)
         {
+            // 模拟鼠标被拦截后，原始触摸仍会送到按钮。松开和取消交还原控件。
+            if (input is InputEventScreenTouch touch)
+            {
+                if (touch.Pressed && !touch.Canceled && (touch.DoubleTap || !CanPressPause(touch.Position)))
+                    GetViewport().SetInputAsHandled();
+                return;
+            }
             // 只让菜单按钮接收完整手势。拖出时也交给原按钮释放鼠标捕获。
             if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left } click &&
                 (click.Pressed
-                    ? !click.DoubleClick && _latestSnapshot is { IsGameOver: false } &&
-                      _pauseButton.IsVisibleInTree() && _pauseButton.GetGlobalRect().HasPoint(click.Position)
+                    ? !click.DoubleClick && CanPressPause(click.Position)
                     : _pauseButton.ButtonPressed))
             {
                 if (click.Pressed) InterruptInput();
@@ -120,21 +127,29 @@ public partial class DungeonPage
         }
     }
 
+    private bool CanPressPause(Vector2 position) =>
+        _latestSnapshot is { IsGameOver: false } && _pauseButton.IsVisibleInTree() &&
+        _pauseButton.GetGlobalRect().HasPoint(position);
+
     private void InterruptInput()
     {
         CancelGestures();
         EndExamine();
     }
 
+    private static void CancelButtonPress(Button button)
+    {
+        // 失焦后 Viewport 可能丢弃松键。同步清掉原生按钮按压态，避免吞掉回焦后的首次点击。
+        if (button is not { ButtonPressed: true, Disabled: false }) return;
+        button.Disabled = true;
+        button.Disabled = false;
+    }
+
     // 失焦和重排只废弃尚未完成的手势。已确认的查看模式仍消费下一次选格。
     private void CancelGestures()
     {
-        // 失焦后 Viewport 可能丢弃松键。同步清掉原生按钮按压态，避免吞掉回焦后的首次点击。
-        if (_pauseButton is { ButtonPressed: true, Disabled: false })
-        {
-            _pauseButton.Disabled = true;
-            _pauseButton.Disabled = false;
-        }
+        CancelButtonPress(_pauseButton);
+        CancelButtonPress(_backpackButton);
         StopDirections();
         ClearResume();
         CancelPress();

@@ -199,7 +199,8 @@ public partial class DungeonPage
         _pauseButton = _hud.GetNode<Button>("MenuPane/PauseMenuButton");
         _pauseButton.Pressed += OpenPauseMenu;
         var toolbar = _hud.GetNode<Control>("Dock/DesktopToolbar");
-        toolbar.GetNode<Button>("BackpackToolButton").Pressed += ToggleInventory;
+        _backpackButton = toolbar.GetNode<Button>("BackpackToolButton");
+        _backpackButton.Pressed += ToggleInventory;
         BindHold(_searchButton, ExamineOrSearch, SearchNow);
         var wait = toolbar.GetNode<Button>("WaitToolButton");
         BindHold(wait, WaitOnce, BeginRest);
