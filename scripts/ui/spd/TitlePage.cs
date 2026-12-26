@@ -238,7 +238,10 @@ public partial class TitlePage : Control
         SettingsMenu.Open(this, _musicPlayer, _libraryRow.Show);
     }
 
-    private void OnRankingsPressed() => MenuLibrary.Open(this, _uiLayer, false);
+    private void OnRankingsPressed()
+    {
+        if (_readyForMenu) MenuLibrary.Open(this, _uiLayer, false);
+    }
     private void OnJournalPressed() => MenuLibrary.Open(this, _uiLayer, true);
 
     private readonly HashSet<RequestId> _reading = [];

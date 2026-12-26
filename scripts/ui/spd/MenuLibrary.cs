@@ -8,6 +8,21 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 // 标题与局内日志共用图鉴、指南和徽章，当前页与交互状态各自保留。
 internal static class MenuLibrary
 {
+    internal static readonly IReadOnlyDictionary<string, PlayerBadges> BadgeIds = new Dictionary<string, PlayerBadges>
+    {
+        ["unlock_mage"] = PlayerBadges.Mage,
+        ["unlock_rogue"] = PlayerBadges.Rogue,
+        ["unlock_huntress"] = PlayerBadges.Huntress,
+        ["unlock_duelist"] = PlayerBadges.Duelist,
+        ["unlock_cleric"] = PlayerBadges.Cleric,
+        ["boss_slain_1"] = PlayerBadges.Goo,
+        ["boss_challenge_1"] = PlayerBadges.GooChallenge,
+        ["boss_slain_2"] = PlayerBadges.SecondBoss,
+        ["death_from_hunger"] = PlayerBadges.Starved,
+        ["boss_slain_4"] = PlayerBadges.FourthBoss,
+        ["victory"] = PlayerBadges.Victory,
+    };
+
     private static int _last;
     public static void Open(Control host, Control foreground, bool journal)
     {
@@ -17,8 +32,7 @@ internal static class MenuLibrary
         page.Dismissed = foreground.Show;
         if (!journal)
         {
-            var empty = Text(page.Surface, T("scenes.rankingsscene.no_games"), 0, 0, 280, 16, 8, SpdUiAtlas.MutedGrey);
-            page.Page(T("scenes.rankingsscene.title"), "rankings", s => empty.Position = ((s - empty.Size) / 2).Round());
+            RankingsView.Populate((TitlePage)host, page);
             return;
         }
         page.Tabs(224, page.Surface.Size.Y - 42, ["badges", "catalog", "items/mastery", "alchemy"], (body, index) =>
@@ -102,14 +116,7 @@ internal static class MenuLibrary
             var icon = "badges/" + id;
             var b = Btn(line, id, "", i % 7 * 30, 0, 30, 29, () => MenuLayer.Open(host, "BadgeDetail")
                 .Detail(table[key + ".title"], icon, table.GetValueOrDefault(key + ".desc", "")), "");
-            PlayerBadges badge = id switch
-            {
-                "unlock_mage" => PlayerBadges.Mage, "unlock_rogue" => PlayerBadges.Rogue,
-                "unlock_huntress" => PlayerBadges.Huntress, "unlock_duelist" => PlayerBadges.Duelist,
-                "unlock_cleric" => PlayerBadges.Cleric, "boss_slain_1" => PlayerBadges.Goo,
-                "boss_challenge_1" => PlayerBadges.GooChallenge, "boss_slain_2" => PlayerBadges.SecondBoss,
-                "death_from_hunger" => PlayerBadges.Starved, "boss_slain_4" => PlayerBadges.FourthBoss, "victory" => PlayerBadges.Victory, _ => PlayerBadges.None
-            };
+            PlayerBadges badge = BadgeIds.GetValueOrDefault(id);
             bool earned = badge != 0 && SpdSessionNavigation.Progress.Has(badge);
             Art(b, icon, 7, 6, 16).Modulate = earned ? Colors.White : Colors.White.Darkened(.5f);
             i++;

@@ -83,7 +83,7 @@ public partial class DungeonPage
         hint.Position = above.Clamp(Vector2.Zero, (_hud.Size - hint.Size).Max(Vector2.Zero)).Round();
     }
 
-    private static string ItemKey(string? definition) => definition switch
+    internal static string ItemKey(string? definition) => definition switch
     {
         null or ItemDefinitionId.Waterskin => "items.waterskin",
         ItemDefinitionId.ThrowingStone => "items.weapon.missiles.throwingstone",

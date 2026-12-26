@@ -7,12 +7,27 @@ var stage := ""
 
 func _run() -> void:
 	folder = OS.get_environment("SPD_SAVE_DIR")
-	if folder.is_empty() or not DirAccess.dir_exists_absolute(folder) or not DirAccess.get_files_at(folder).is_empty() or not DirAccess.get_directories_at(folder).is_empty():
-		_fail("An empty isolated SPD_SAVE_DIR is required.")
+	if folder.is_empty() or not DirAccess.dir_exists_absolute(folder):
+		_fail("Expected isolated SPD_SAVE_DIR.")
 		return
 	slot = folder.path_join("slot_1.json")
 	var args := OS.get_cmdline_user_args()
 	var lang := args[0] if not args.is_empty() else "zhs"
+	if "--pickup" in args or "--read" in args:
+		if not FileAccess.file_exists(slot):
+			_fail("Missing previous process save")
+			return
+		change_scene_to_file(TITLE_SCENE_PATH)
+		var resumed := await _continue_seed_slot()
+		if not resumed: return
+		if "--pickup" in args:
+			await _collect(resumed, lang)
+		else:
+			await _read(resumed, lang)
+		return
+	if not DirAccess.get_files_at(folder).is_empty() or not DirAccess.get_directories_at(folder).is_empty():
+		_fail("An empty isolated SPD_SAVE_DIR is required.")
+		return
 	var update := "--update" in args
 	if update or lang != "zhs":
 		var config := FileAccess.open(folder.path_join("desktop.json"), FileAccess.WRITE)
@@ -86,9 +101,30 @@ func _run() -> void:
 		_fail("Missing entrance guide.")
 		return
 	await _capture_stage("map")
-	if not await _save_slot(game): return
-	game = await _continue_seed_slot()
-	if not game: return
+	await _sewer_key(KEY_ESCAPE)
+	if not await _eventually("SaveAndReturnButton"): return
+	var disabled := _find_button(game, "SaveAndReturnButton")
+	if not disabled.disabled or _has("RestartMenuButton") or not _has("DungeonSettingsButton"):
+		_fail("Unsafe tutorial pause menu")
+		return
+	await _click_control(disabled)
+	await _wait_frames(4)
+	if not _has("GameMenu") or game.get("HasPendingSaveRequest"):
+		_fail("Disabled menu option was activated")
+		return
+	await _capture_stage("tutorial-menu")
+	await _sewer_key(KEY_ESCAPE)
+	await _wait_frames(5)
+	await _close_dungeon_sample("P509 PASS map " + lang)
+
+
+func _collect(game: Node, lang: String) -> void:
+	var book := -1
+	for item in _dungeon().floors[0].items:
+		if item.definitionId == "guidebook": book = int(item.cell)
+	if book < 0 or _has("Dock"):
+		_fail("Initial state did not survive restart")
+		return
 	var center: Vector2 = game.get_node("DungeonCanvas").call("CellCenter", book)
 	for pressed in [true, false]:
 		var mouse := InputEventMouseButton.new()
@@ -104,9 +140,12 @@ func _run() -> void:
 		_fail("Entrance book was not collected at %d (%s)." % [book, center])
 		return
 	await _capture_stage("pickup")
-	if not await _save_slot(game): return
-	game = await _continue_seed_slot()
-	if not game: return
+	await _close_dungeon_sample("P509 PASS pickup " + lang)
+
+
+func _read(game: Node, lang: String) -> void:
+	var saved := _dungeon()
+	var doors: Array = saved.hero.milestones.tutorialDoors
 	var turn := int(game.get("LiveTurnCount"))
 	var flash := current_scene.find_child("HudJournalButton", true, false).get_node("Journal") as Control
 	var start := flash.modulate.a

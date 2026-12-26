@@ -42,6 +42,11 @@ public partial class HeroSelectPage : Control
             _selectedHero = SpdSessionNavigation.SelectedHero;
 
             BuildVisualTree();
+            if (SpdSessionNavigation.PreselectHero)
+            {
+                SpdSessionNavigation.PreselectHero = false;
+                SelectHero(_selectedHero, false);
+            }
             LayoutHero();
 
             await GameEntryPoint.InitializationTask;
@@ -356,6 +361,11 @@ public partial class HeroSelectPage : Control
             _pendingStartRequestId = null;
             if (message.Status == RunRequestStatus.Accepted)
             {
+                if (DesktopPreferences.RankingSeed.HasValue)
+                {
+                    DesktopPreferences.RankingSeed = null;
+                    DesktopPreferences.Save();
+                }
                 GetTree().ChangeSceneToPacked(SpdSessionNavigation.DungeonScene);
                 return;
             }

@@ -858,19 +858,20 @@ func _verify_sewer_defeat(page: Node, folder: String) -> Node:
 	print("P4-04 defeat turn=", page.get("LiveTurnCount"))
 	await _sewer_key(KEY_ESCAPE)
 	await _wait_frames(3)
-	if page.find_child("RestartRunButton", true, false) != null:
-		_fail("P5-01 could not dismiss defeat")
-		return null
-	await _sewer_key(KEY_ESCAPE)
-	await _wait_frames(3)
-	restart = _find_button(page, "RestartRunButton")
-	if restart == null or not page.find_child("GameOverTitleButton", true, false):
-		_fail("P5-01 could not reopen defeat")
+	var menu := page.find_child("GameMenu", true, false)
+	if not menu or not restart.is_visible_in_tree() or not menu.find_child("GameOverTitleButton", true, false) or not menu.find_child("RestartMenuButton", true, false) or not menu.find_child("GameRankingsButton", true, false):
+		_fail("P5-09 Escape did not open the four-action defeat menu")
 		return null
 	if "--death-title" in OS.get_cmdline_user_args():
-		await _click_control(_find_button(page, "GameOverTitleButton"))
+		await _click_control(_find_button(menu, "GameOverTitleButton"))
 		return await _wait_for_scene_name("TitlePage", 300)
-	restart.emit_signal("pressed")
+	await _sewer_key(KEY_ESCAPE)
+	await _wait_frames(3)
+	if page.find_child("GameMenu", true, false) or not restart.is_visible_in_tree():
+		_fail("P5-09 closing the menu hid the defeat banner")
+		return null
+	await create_timer(.55).timeout
+	await _click_control(restart)
 	var select := await _wait_for_scene_name("HeroSelectPage", 300)
 	if select == null:
 		return null

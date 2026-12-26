@@ -12,6 +12,8 @@ internal sealed record DesktopPreferences
     internal static bool TutorialPending { get; private set; }
     public int Version { get; init; } = CurrentVersion;
     public bool Intro { get; init; } = TutorialPending;
+    internal static long? RankingSeed { get; set; }
+    public long? CopiedSeed { get; init; } = RankingSeed;
 
     internal static void Acknowledge(bool intro)
     {
@@ -69,6 +71,7 @@ internal sealed record DesktopPreferences
             LastVersion = settings.Version;
             TutorialPending = settings.Intro;
             SortByLevel = settings.ByLevel;
+            RankingSeed = settings.CopiedSeed is >= 0 and < cqrs.run.DungeonSeed.Count ? settings.CopiedSeed : null;
             MenuWidgets.SystemFont = settings.SystemFont;
             MenuWidgets.PreferredZoom = Math.Clamp(settings.Zoom, 2, 32);
             MenuDisplay.Brightness = Math.Clamp(settings.Brightness, -2, 2);

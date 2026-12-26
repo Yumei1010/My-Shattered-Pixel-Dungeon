@@ -6,7 +6,7 @@ const PROBE_SCRIPT_PATH := "res://tools/verify/dungeon_view/DungeonViewSessionPr
 
 var _probe: Node = null
 # 运行头、状态、结果，地牢快照与增量，单局存档和跨局进度。
-const SESSION_HANDLERS := 7
+const SESSION_HANDLERS := 8
 var _smoke_save_dir: String = ""
 
 

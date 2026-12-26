@@ -62,9 +62,12 @@ public partial class TitlePage
     {
         var free = SlotIds.FirstOrDefault(id => !_slots.ContainsKey(id));
         if (free == null) return;
-        SpdSessionNavigation.CustomSeedInput = string.Empty;
         SpdSessionNavigation.ActiveNaturalSeeds = _slots.Values.Select(s => s.Summary)
             .OfType<SaveSlotSummary>().Where(s => s.CustomSeed == null).Select(s => s.Seed).ToHashSet();
+        SpdSessionNavigation.CustomSeedInput = string.Empty;
+        if (SpdSessionNavigation.Progress.Has(cqrs.persistence.PlayerBadges.Victory) &&
+            DesktopPreferences.RankingSeed is { } seed && !SpdSessionNavigation.ActiveNaturalSeeds.Contains(seed))
+            SpdSessionNavigation.CustomSeedInput = DungeonSeed.Code(seed);
         SpdSessionNavigation.SlotId = free;
         GetTree().ChangeSceneToFile(SpdSessionNavigation.HeroSelectPagePath);
     }

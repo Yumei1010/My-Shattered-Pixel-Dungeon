@@ -54,6 +54,19 @@ public partial class TitlePage
             return;
         }
         if (DesktopPreferences.LastVersion == 0) DesktopPreferences.Acknowledge(false);
+        var destination = SpdSessionNavigation.AfterRun;
+        SpdSessionNavigation.AfterRun = SpdSessionNavigation.Destination.Title;
+        if (destination == SpdSessionNavigation.Destination.Rankings)
+        {
+            OnRankingsPressed();
+            return;
+        }
+        if (destination == SpdSessionNavigation.Destination.Restart && _slots.Count < SlotIds.Length)
+        {
+            SpdSessionNavigation.PreselectHero = true;
+            StartNewAdventure();
+            return;
+        }
         if (!_playPending) return;
         _playPending = false;
         EnterDungeonMenu();

@@ -8,6 +8,9 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 /// </summary>
 public static class SpdSessionNavigation
 {
+    internal enum Destination { Title, Restart, Rankings }
+    internal static Destination AfterRun { get; set; }
+    internal static bool PreselectHero { get; set; }
     public const string TitlePagePath = "res://scenes/ui/spd/title_page.tscn";
     public const string HeroSelectPagePath = "res://scenes/ui/spd/hero_select_page.tscn";
     public const string DungeonPagePath = "res://scenes/ui/spd/dungeon_page.tscn";

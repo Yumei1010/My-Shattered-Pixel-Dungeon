@@ -73,7 +73,6 @@ public partial class DungeonPage : Control
     private RunId? _activeRunId => _viewSession.ActiveRunId;
     private bool _initialized => _viewSession.IsInitialized;
     private RequestId? _inFlightIntentRequestId => _viewSession.PendingIntentRequestId;
-    private string _postEndTargetScene = SpdSessionNavigation.TitlePagePath;
     private bool _gameOverDialogShown;
     private bool _enteredFromFreshRun;
 
@@ -280,6 +279,8 @@ public partial class DungeonPage : Control
                 SpdSessionNavigation.Progress = msg.Progress;
                 if (msg.Diagnostic != null) GD.PushWarning(msg.Diagnostic);
             }).CallDeferred()));
+        _eventUnregisters.Add(GameEntryPoint.Architecture.Events.Subscribe<SaveSlotSummaryReadyEvent>(
+            msg => Callable.From(() => ReceiveDeathDeletion(sessionToken, msg)).CallDeferred()));
         _eventUnregisters.Add(GameEntryPoint.Architecture.Events.Subscribe<RunSaveCompletedEvent>(msg => OnRunSaveCompleted(sessionToken, msg)));
     }
 
@@ -308,7 +309,7 @@ public partial class DungeonPage : Control
         HideItemHint();
         _localHints.Clear();
         _enteredFromFreshRun = false;
-        _gameOverDialogShown = false;
+        ClearEnding();
         _talentBlink = 0;
         _deepest = 0;
         _seed = null;
@@ -325,6 +326,7 @@ public partial class DungeonPage : Control
         {
             AnimateTalentHint((float)delta);
             AnimateJournal((float)delta);
+            AnimateEnding((float)delta);
         }
         if (_uiBuilt && _dungeonCanvas.FollowingEnemy && HasModalOpen(ignoreItemDetails: true))
             _dungeonCanvas.RecenterOnHero();
@@ -887,8 +889,7 @@ public partial class DungeonPage : Control
                 previous != null && snap.Hero.Hp < previous.Hero.Hp));
 
         // 保存和死亡清档只服从已接收的业务状态，跳过演出不影响它们。
-        if (snap.IsGameOver && !_gameOverDialogShown && _initialized)
-            this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId(), _slotId));
+        if (snap.IsGameOver && !_gameOverDialogShown && _initialized) DeleteFinishedSlot();
         // 已付款选择不能用返回菜单存档。只在进入、固定候选或结清时保存，恢复时不重复提交。
         if (!isInitial && !floorChanged && !snap.IsGameOver && previous != null &&
             (previous.Hero.PendingScroll != snap.Hero.PendingScroll ||
@@ -963,7 +964,7 @@ public partial class DungeonPage : Control
     {
         if (!snap.IsGameOver || _gameOverDialogShown) return;
         _gameOverDialogShown = true;
-        OpenGameOverModal(snap);
+        ShowEnding(snap);
     }
 
     private void RecordConsumedFeedback(ImmutableArray<DungeonFeedbackEvent> feedback)
@@ -1123,20 +1124,18 @@ public partial class DungeonPage : Control
             return;
         }
         SpdUiAudio.PlayClick(this);
-        if (_latestSnapshot is { IsGameOver: true } finished)
-        {
-            OpenGameOverModal(finished);
-            return;
-        }
+        bool dead = _latestSnapshot is { IsGameOver: true };
         if (HasModalOpen()) return;
         CancelSelection();
         var menu = MenuLayer.Open(this, "GameMenu");
-        var panel = new Panel { Size = new Vector2(132, 54), AnchorLeft = .5f, AnchorRight = .5f,
-            AnchorTop = .5f, AnchorBottom = .5f, OffsetLeft = -66, OffsetRight = 66, OffsetTop = -27, OffsetBottom = 27 };
-        panel.AddThemeStyleboxOverride("panel", GD.Load<StyleBox>("res://resource/art/chrome/window.tres"));
+        int height = dead ? 98 : 54;
+        var panel = MenuWidgets.Box(menu.Surface, "window", 0, 0, 132, height);
+        void Center() => panel.Position = ((menu.Surface.Size - panel.Size) / 2).Round();
+        menu.Resized += Center;
+        Center();
         menu.Mount(panel);
 
-        void AddAction(int y, string name, string key, string icon, Action action)
+        Button AddAction(int y, string name, string key, string icon, Action action, Color? color = null)
         {
             var caption = MenuWidgets.T("windows.wndgame." + key);
             var button = MenuWidgets.Btn(panel, name, "", 6, y, 120, 20, () =>
@@ -1148,12 +1147,30 @@ public partial class DungeonPage : Control
             float width = Math.Min(100, Mathf.Ceil(MenuWidgets.Font.GetStringSize(caption, fontSize: 9).X) + 2);
             float left = (120 - 18 - width) / 2;
             MenuWidgets.Art(button, icon, left, 2, 16);
-            MenuWidgets.Text(button, caption, left + 18, 0, width, 20);
+            MenuWidgets.Text(button, caption, left + 18, 0, width, 20, color: color);
+            return button;
         }
         AddAction(6, "DungeonSettingsButton", "settings", "prefs",
             () => SettingsMenu.Open(this, _musicPlayer, RefreshHudText));
-        AddAction(28, "SaveAndReturnButton", "menu", "display_land",
-            () => TriggerSaveProgress(suspendToTitleAfterSave: true, silent: false));
+        if (dead)
+        {
+            AddAction(28, "RestartMenuButton", "start", "enter",
+                () => LeaveFinishedRun(SpdSessionNavigation.Destination.Restart), SpdUiAtlas.TitleGold);
+            AddAction(50, "GameRankingsButton", "rankings", "rankings",
+                () => LeaveFinishedRun(SpdSessionNavigation.Destination.Rankings));
+            AddAction(72, "GameOverTitleButton", "menu", "display_land",
+                () => LeaveFinishedRun(SpdSessionNavigation.Destination.Title));
+        }
+        else
+        {
+            var save = AddAction(28, "SaveAndReturnButton", "menu", "display_land",
+                () => TriggerSaveProgress(suspendToTitleAfterSave: true, silent: false));
+            if (_latestSnapshot?.Hero.Tutorial == true)
+            {
+                save.Disabled = true;
+                save.Modulate = new Color(1, 1, 1, .35f);
+            }
+        }
     }
 
     private void TriggerSaveProgress(bool suspendToTitleAfterSave, bool silent)
@@ -1169,73 +1186,6 @@ public partial class DungeonPage : Control
             CancelAutoWalk();
 
         this.SendCommandDetached(new SaveActiveRunCommand(RunRequestContext.Create(runId, reqId), _slotId));
-    }
-
-    private void OpenGameOverModal(DungeonViewSnapshot snap)
-    {
-        bool won = snap.Hero.Quests?.Amulet == AmuletStage.Won;
-        var modal = SpdChromeWindow.Create(won ? "冒险胜利" : "冒险终结", SpdIconType.Badges, width: 480f, maxHeight: 400f);
-
-        var bannerCenter = new CenterContainer();
-        bannerCenter.AddChild(new TextureRect
-        {
-            Texture = SpdUiAtlas.GetBannerGameOver(),
-            TextureFilter = TextureFilterEnum.Nearest,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            CustomMinimumSize = new Vector2(256f, 70f)
-        });
-        if (won) bannerCenter.Free();
-        else modal.Body.AddChild(bannerCenter);
-
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(
-            $"_{snap.DeathCauseZh ?? "你倒在了地牢深处。" }_\n\n" +
-            $"英雄：{snap.Hero.NameZh}（Lv.{snap.Hero.Level}） · 深度：第 {snap.Depth} 层 · 回合：{snap.TurnCount} · 金币：{snap.Hero.Gold}",
-            15));
-
-        var restartBtn = SpdUiAtlas.CreateStyledButton("重新选择英雄", SpdIconType.Enter, SpdChromeType.GreyButtonTr, SpdUiAtlas.TitleGold, fontSize: 18);
-        restartBtn.Name = "RestartRunButton";
-        restartBtn.CustomMinimumSize = new Vector2(0f, 46f);
-        restartBtn.Pressed += () =>
-        {
-            SpdUiAudio.PlayClick(this);
-            modal.Close();
-            EndCurrentRunAndNavigate(SpdSessionNavigation.HeroSelectPagePath, "hero_died");
-        };
-        modal.Body.AddChild(restartBtn);
-
-        var titleBtn = SpdUiAtlas.CreateStyledButton("返回标题页", SpdIconType.Exit, SpdChromeType.RedButton, SpdUiAtlas.BodyWhite, fontSize: 18);
-        titleBtn.Name = "GameOverTitleButton";
-        titleBtn.CustomMinimumSize = new Vector2(0f, 46f);
-        titleBtn.Pressed += () =>
-        {
-            SpdUiAudio.PlayClick(this);
-            modal.Close();
-            EndCurrentRunAndNavigate(SpdSessionNavigation.TitlePagePath, "hero_died");
-        };
-        modal.Body.AddChild(titleBtn);
-
-        AddChild(modal);
-    }
-
-    private void EndCurrentRunAndNavigate(string targetScenePath, string endReason)
-    {
-        CancelAutoWalk();
-        _postEndTargetScene = targetScenePath;
-
-        if (!_initialized || _activeRunId is not { } runId)
-        {
-            GetTree().ChangeSceneToFile(targetScenePath);
-            return;
-        }
-
-        var requestId = RequestId.NewId();
-        if (!_viewSession.TryBeginEndRunRequest(requestId))
-            return;
-
-        AppendLocalHint("正在安全结束当前单局...");
-        this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId(), _slotId));
-        this.SendCommandDetached(new EndRunCommand(RunRequestContext.Create(runId, requestId), endReason));
     }
 
     private void OnRunSnapshotReady(long sessionToken, RunSnapshotReadyEvent message)
@@ -1308,7 +1258,7 @@ public partial class DungeonPage : Control
         HideItemHint();
         _localHints.Clear();
         _enteredFromFreshRun = false;
-        _gameOverDialogShown = false;
+        ClearEnding();
     }
 
     private void OnDungeonSnapshotReady(long sessionToken, DungeonSnapshotReadyEvent message)
@@ -1450,10 +1400,12 @@ public partial class DungeonPage : Control
                     return;
 
                 case RunRequestResultReceptionKind.EndRunAccepted:
-                    GetTree().ChangeSceneToFile(_postEndTargetScene);
+                    SpdSessionNavigation.AfterRun = _endingRoute ?? SpdSessionNavigation.Destination.Title;
+                    GetTree().ChangeSceneToFile(SpdSessionNavigation.TitlePagePath);
                     return;
 
                 case RunRequestResultReceptionKind.EndRunRejected:
+                    _endingRoute = null;
                     AppendLocalHint($"结束单局未通过：{decision.ReasonCode}");
                     return;
 

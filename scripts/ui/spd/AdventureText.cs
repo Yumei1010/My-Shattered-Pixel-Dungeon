@@ -34,7 +34,7 @@ internal static class AdventureText
         Table("items", "zhs").Where(kv => kv.Key.EndsWith(".name", StringComparison.Ordinal) && kv.Value.Length > 0)
             .OrderByDescending(kv => kv.Value.Length).ToArray());
 
-    private static string Item(string name)
+    internal static string Item(string name)
     {
         if (Language == "zhs" || name.Length == 0) return name;
         foreach (var (key, value) in ItemNames.Value)
