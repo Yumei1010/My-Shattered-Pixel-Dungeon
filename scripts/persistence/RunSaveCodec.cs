@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.run;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using MyShatteredPixelDungeon.scripts.model.actor;
@@ -62,7 +64,10 @@ public sealed record ValidatedRunSaveCandidate(
         Hero.Exp,
         CombatRules.MaxExpForLevel(Hero.Level),
         VisitedFloors.Max(f => f.Depth),
-        Convert.ToInt64(RandomStackState.RootSeedHex, 16));
+        Convert.ToInt64(RandomStackState.RootSeedHex, 16),
+        Hero.Strength,
+        HeroVitals.From(Hero.Hp, Hero.MaxHp, Hero.Warrior, Hero.BlockingShield).Shield,
+        Hero.GoldCollected, Hero.IncompleteGoldHistory, Hero.CustomSeed);
 }
 
 /// <summary>
@@ -251,6 +256,9 @@ public static partial class RunSaveCodec
             return FailValidation("Alive save cannot have Hero HP <= 0.");
         if (heroDto.Level < 1 || heroDto.Level > 30 || heroDto.Exp < 0)
             return FailValidation($"Hero level/exp ({heroDto.Level}/{heroDto.Exp}) is invalid.");
+        if (heroDto.GoldCollected is < 0 ||
+            !DungeonSeed.Matches(heroDto.CustomSeed, Convert.ToInt64(randomState.RootSeedHex, 16)))
+            return FailValidation("Invalid collected gold or custom seed.");
         if (heroDto.Gold < 0 || heroDto.DewCharges < 0 || heroDto.MaxDewCharges < 1 || heroDto.DewCharges > heroDto.MaxDewCharges)
             return FailValidation("Hero gold or waterskin charges are out of range.");
 
@@ -451,6 +459,10 @@ public static partial class RunSaveCodec
             AttackSkill = heroDto.AttackSkill > 0 ? heroDto.AttackSkill : 10,
             DefenseSkill = heroDto.DefenseSkill >= 0 ? heroDto.DefenseSkill : 5,
             Gold = heroDto.Gold,
+            // 旧档没有历史账本，余额仅是已收集量的下界。
+            GoldCollected = heroDto.GoldCollected ?? heroDto.Gold,
+            IncompleteGoldHistory = heroDto.GoldCollected == null || heroDto.IncompleteGoldHistory,
+            CustomSeed = heroDto.CustomSeed,
             DewCharges = heroDto.DewCharges,
             MaxDewCharges = heroDto.MaxDewCharges,
             RegenCounter = Math.Max(0, heroDto.RegenCounter),

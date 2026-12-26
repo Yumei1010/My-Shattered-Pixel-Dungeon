@@ -18,6 +18,7 @@ using MyShatteredPixelDungeon.scripts.model.world;
 using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.pathfinding;
 using MyShatteredPixelDungeon.scripts.world.visibility;
 using MyShatteredPixelDungeon.Tests.run;
@@ -145,6 +146,68 @@ public sealed class RunPersistenceTests : IDisposable
         Directory.CreateDirectory(store.GetBackupPath("slot_1"));
         Assert.False(await store.DeleteSlotAsync("slot_1"));
         Assert.Equal("saved run", await File.ReadAllTextAsync(store.GetPrimaryPath("slot_1")));
+    }
+
+    [Fact]
+    public async Task P509_SaveDetailSeparatesSpendingFromCollectedGoldAndPreservesSeedText()
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        var host = RunTestArchitecture.CreateWithProductionModule(store);
+        await host.InitializeAsync();
+        try
+        {
+            var ctx = host.Context;
+            RunSaveCompletedEvent? result = null;
+            ctx.RegisterEvent<RunSaveCompletedEvent>(e => result = e);
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 11));
+            var run = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(run, RequestId.NewId());
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior", customSeed: "12"));
+            Assert.False(dungeon.HasActiveDungeon);
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior", customSeed: "1 1"));
+            var hero = dungeon.Hero!;
+            int coins = dungeon.AllocateItemId(run);
+            dungeon.CurrentFloor.Items.Add(new GroundItemState
+            {
+                ItemId = coins, Kind = GroundItemKind.Gold, DefinitionId = ItemDefinitionId.Gold,
+                Quantity = 73, Identified = true, Cell = hero.Cell
+            });
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), HeroIntent.PickUp(hero.Cell, coins)));
+            hero.Gold -= 22;
+            hero.Warrior = hero.Warrior with { Shield = 3, InitialShield = 3 };
+            var view = dungeon.BuildViewSnapshot().Hero;
+            Assert.Equal(51, view.Gold);
+            Assert.Equal(73, view.GoldCollected);
+            Assert.Equal("1 1", view.CustomSeed);
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(Request()));
+            var summary = (await store.ReadSummaryAsync("slot_1")).Value;
+            Assert.True(result?.Success, result?.DiagnosticMessage);
+            Assert.Equal(result!.Summary, summary);
+            Assert.Equal(51, summary!.Gold);
+            Assert.Equal(73, summary.GoldCollected);
+            Assert.Equal(3, summary.Shield);
+            Assert.Equal(hero.Strength, summary.BaseStrength);
+            Assert.Equal(hero.EffectiveStrength, summary.Strength);
+            Assert.Equal("1 1", summary.CustomSeed);
+            Assert.Equal(11, summary.Seed);
+            var file = JsonNode.Parse(await File.ReadAllTextAsync(store.GetPrimaryPath("slot_1")))!;
+            var saved = file["dungeon"]!["hero"]!.AsObject();
+            saved["customSeed"] = "12";
+            Assert.False(RunSaveCodec.DeserializeAndValidate(file.ToJsonString()).Success);
+            saved.Remove("customSeed");
+            saved["goldCollected"] = -1;
+            Assert.False(RunSaveCodec.DeserializeAndValidate(file.ToJsonString()).Success);
+            saved.Remove("goldCollected");
+            var legacy = RunSaveCodec.DeserializeAndValidate(file.ToJsonString()).Value!.ToSummary("slot_1");
+            Assert.Null(legacy.CustomSeed);
+            Assert.True(legacy.IncompleteGoldHistory);
+            Assert.Equal(51, legacy.GoldCollected);
+        }
+        finally
+        {
+            await host.DestroyAsync();
+        }
     }
 
     [Fact]

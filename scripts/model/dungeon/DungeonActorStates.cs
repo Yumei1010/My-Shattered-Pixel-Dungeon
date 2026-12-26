@@ -151,6 +151,15 @@ public sealed class HeroState
     public int AttackSkill { get; set; } = 10;
     public int DefenseSkill { get; set; } = 5;
     public int Gold { get; set; }
+    public long GoldCollected { get; internal set; }
+    public bool IncompleteGoldHistory { get; internal set; }
+    public string? CustomSeed { get; init; }
+
+    internal void CollectGold(int amount)
+    {
+        Gold = checked(Gold + amount);
+        GoldCollected += Math.Min(amount, long.MaxValue - GoldCollected);
+    }
     public int DewCharges { get; set; }
     public int MaxDewCharges { get; set; } = 20;
     public int RegenCounter { get; set; }

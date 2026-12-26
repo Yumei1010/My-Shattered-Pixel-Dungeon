@@ -172,7 +172,7 @@ public sealed partial class DungeonGameplaySystem
                         int price = AlchemySale.Price(target, intent.Quantity);
                         if (price == 0 || hero.Gold > int.MaxValue - price) return reject;
                         bag.ConsumeForConversion(target, intent.Quantity);
-                        hero.Gold += price;
+                        hero.CollectGold(price);
                     }
                     else if (intent.SlotIndex != 0 || !EnergizeItem(hero, target, intent.Quantity)) return reject;
                     time = 0;

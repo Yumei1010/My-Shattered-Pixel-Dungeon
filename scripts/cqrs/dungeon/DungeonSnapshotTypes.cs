@@ -251,7 +251,10 @@ public sealed record HeroSnapshot(
     int WornKeys = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] AlchemyState Alchemy = default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int BlockingShield = 0,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ItemNote> ItemNotes = default)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ItemNote> ItemNotes = default,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] long GoldCollected = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IncompleteGoldHistory = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CustomSeed = null)
 {
     public ItemNote? NoteFor(ItemSnapshot? item) => ItemNotes.IsDefaultOrEmpty ? null :
         ItemNotes.FirstOrDefault(n => n.Matches(item?.ItemId ?? HeroIntent.WaterskinQuickSlotItemId, item?.DefinitionId ?? ItemDefinitionId.Waterskin));
@@ -284,7 +287,8 @@ public sealed record HeroSnapshot(
                && MaxExp == other.MaxExp
                && Strength == other.Strength
                && EffectiveStrength == other.EffectiveStrength
-               && Gold == other.Gold
+               && Gold == other.Gold && GoldCollected == other.GoldCollected
+               && IncompleteGoldHistory == other.IncompleteGoldHistory && CustomSeed == other.CustomSeed
                && ArmorTier == other.ArmorTier
                && string.Equals(WeaponNameZh, other.WeaponNameZh, StringComparison.Ordinal)
                && WeaponMin == other.WeaponMin

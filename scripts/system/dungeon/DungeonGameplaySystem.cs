@@ -46,11 +46,13 @@ public sealed partial class DungeonGameplaySystem(
     private readonly GridPathfinder _pathfinder = new();
     private readonly SimulationScheduler _scheduler = new();
 
-    public Task EnterDungeonAsync(RunRequestContext context, string heroClassId, CancellationToken cancellationToken = default, StarterOptions? options = null) =>
-        EnterDungeonCoreAsync(context, heroClassId, cancellationToken, null, options);
+    public Task EnterDungeonAsync(RunRequestContext context, string heroClassId, CancellationToken cancellationToken = default,
+        StarterOptions? options = null, string? customSeed = null) =>
+        EnterDungeonCoreAsync(context, heroClassId, cancellationToken, null, options, customSeed);
 
     private async Task EnterDungeonCoreAsync(RunRequestContext context, string heroClassId,
-        CancellationToken cancellationToken, Func<HeroBelongingsState, int>? prepareLoadout, StarterOptions? options = null)
+        CancellationToken cancellationToken, Func<HeroBelongingsState, int>? prepareLoadout, StarterOptions? options = null,
+        string? customSeed = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         DungeonViewSnapshot? snapshotToPublish = null;
@@ -81,6 +83,8 @@ public sealed partial class DungeonGameplaySystem(
                         "RandomModel is not initialized for this RunId.");
                 }
 
+                if (!DungeonSeed.Matches(customSeed, randomModel.RootSeed!.Value))
+                    return RunOperationOutcome.Rejected(RunReasonCodes.InvalidRequest, "Custom seed does not match the run.");
                 scope.EnterStage("generate_sewer_depth_1");
                 var profile = HeroClassProfiles.GetOrDefault(heroClassId);
                 var belongings = new HeroBelongingsState();
@@ -101,6 +105,7 @@ public sealed partial class DungeonGameplaySystem(
                     ActorId = ActorId.Create(nextActorId),
                     Belongings = belongings,
                     HeroClassId = profile.Id,
+                    CustomSeed = customSeed,
                     Warrior = profile.Id == "warrior" ? new() { SealSeen = options?.AllowArmor ?? true, PouchGranted = true } : new(),
                     NameZh = profile.NameZh,
                     Cell = floor.EntranceCell
@@ -3001,7 +3006,7 @@ public sealed partial class DungeonGameplaySystem(
                     break;
                 case ItemDefinitionId.Gold:
                     if (hero.Gold > int.MaxValue - item.Quantity) continue;
-                    hero.Gold += item.Quantity;
+                    hero.CollectGold(item.Quantity);
                     dungeon.AppendLog(runId, $"拾取了 _{item.Quantity}_ 枚金币。");
                     feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, $"+{item.Quantity}G"));
                     floor.Items.RemoveAt(i);

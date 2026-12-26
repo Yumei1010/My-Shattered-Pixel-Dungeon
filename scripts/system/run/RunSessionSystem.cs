@@ -769,7 +769,7 @@ public sealed class RunSessionSystem(
         runId.Value.TryWriteBytes(bytes);
         var lo = BitConverter.ToInt64(bytes[..8]);
         var hi = BitConverter.ToInt64(bytes[8..]);
-        return lo ^ hi;
+        return DungeonSeed.Natural(unchecked((ulong)(lo ^ hi)));
     }
 
     private OperationBaseline CaptureBaseline() => new(

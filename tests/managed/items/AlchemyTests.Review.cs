@@ -86,12 +86,14 @@ public sealed partial class AlchemyTests
         var stones = Held(ThrowingStone);
         Assert.Equal(3, stones.Quantity);
         int gold = Hero.Gold;
+        long collected = Hero.GoldCollected;
         int spell = Give(Alchemize).ItemId;
         await Act(HeroIntent.AlchemizeItem(spell, stones.ItemId, sell: true));
         Assert.Equal(gold, Hero.Gold);
         await Act(HeroIntent.AlchemizeItem(spell, stones.ItemId, 3, sell: true));
         await Resume();
         Assert.Equal(gold + 8, Hero.Gold);
+        Assert.Equal(collected + 8, Hero.GoldCollected);
         Assert.Null(Held(ThrowingStone));
     }
 

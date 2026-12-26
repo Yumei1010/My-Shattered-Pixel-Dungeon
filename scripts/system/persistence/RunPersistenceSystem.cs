@@ -535,6 +535,9 @@ public sealed class RunPersistenceSystem(
                     AttackSkill = hero.AttackSkill,
                     DefenseSkill = hero.DefenseSkill,
                     Gold = hero.Gold,
+                    GoldCollected = hero.GoldCollected,
+                    IncompleteGoldHistory = hero.IncompleteGoldHistory,
+                    CustomSeed = hero.CustomSeed,
                     DewCharges = hero.DewCharges,
                     MaxDewCharges = hero.MaxDewCharges,
                     RegenCounter = hero.RegenCounter,
@@ -617,7 +620,10 @@ public sealed class RunPersistenceSystem(
             hero.Exp,
             CombatRules.MaxExpForLevel(hero.Level),
             visitedDtos.Max(f => f.Depth),
-            Convert.ToInt64(randomState.RootSeedHex, 16));
+            Convert.ToInt64(randomState.RootSeedHex, 16),
+            hero.Strength,
+            HeroVitals.From(hero.Hp, hero.MaxHp, hero.Warrior, hero.BlockingShield).Shield,
+            hero.GoldCollected, hero.IncompleteGoldHistory, hero.CustomSeed);
 
         return (doc, summary);
     }

@@ -116,7 +116,8 @@ public sealed partial class DungeonGameplaySystem
                 if (mob.Kind == MobKind.Gnoll)
                 {
                     int amount = rng.IntRange(30 + floor.Depth * 10, 60 + floor.Depth * 20);
-                    hero.Gold += amount;
+                    amount = Math.Min(amount, int.MaxValue - hero.Gold);
+                    hero.CollectGold(amount);
                     label = $"{amount} 金币";
                 }
                 else

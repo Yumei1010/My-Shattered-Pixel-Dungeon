@@ -235,6 +235,11 @@ public sealed record HeroSaveDto
     public int AttackSkill { get; init; }
     public int DefenseSkill { get; init; }
     public int Gold { get; init; }
+    public long? GoldCollected { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IncompleteGoldHistory { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CustomSeed { get; init; }
     public int DewCharges { get; init; }
     public int MaxDewCharges { get; init; }
     public int RegenCounter { get; init; }

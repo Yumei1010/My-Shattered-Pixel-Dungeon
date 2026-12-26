@@ -455,7 +455,8 @@ public sealed class DungeonModel
             Hero.Belongings.EquippedArtifact2 is { } second ? BuildItemSnapshot(second, Hero, true) : null,
             Hero.AlchemyEnergy, Hero.ToolkitId, Hero.GhostQuestCompleted, Hero.Quests,
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Worn), Hero.Alchemy, Hero.BlockingShield,
-            Hero.ItemNotes.IsEmpty ? default : Hero.ItemNotes);
+            Hero.ItemNotes.IsEmpty ? default : Hero.ItemNotes,
+            Hero.GoldCollected, Hero.IncompleteGoldHistory, Hero.CustomSeed);
 
         return new DungeonViewSnapshot(
             runId,

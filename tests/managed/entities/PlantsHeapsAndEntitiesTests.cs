@@ -243,10 +243,12 @@ public sealed class PlantsHeapsAndEntitiesTests : IDisposable
             });
             floor.Heaps[c1] = tombHeap;
             var goldBefore = hero.Gold;
+            long collected = hero.GoldCollected;
 
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
             Assert.False(floor.Heaps.ContainsKey(c1));
             Assert.Equal(goldBefore + 40, hero.Gold);
+            Assert.Equal(collected + 40, hero.GoldCollected);
             var wraiths = floor.Mobs.Values.Where(m => m.IsAlive && m.Kind == MobKind.Wraith).ToList();
             Assert.NotEmpty(wraiths);
             Assert.All(wraiths, w =>

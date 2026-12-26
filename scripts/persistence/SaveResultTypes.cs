@@ -32,7 +32,12 @@ public sealed record SaveSlotSummary(
     int Exp,
     int MaxExp,
     int DeepestDepth,
-    long Seed);
+    long Seed,
+    int BaseStrength,
+    long Shield,
+    long GoldCollected,
+    bool IncompleteGoldHistory,
+    string? CustomSeed);
 
 public sealed record SaveReadResult<T>(
     bool Success,
