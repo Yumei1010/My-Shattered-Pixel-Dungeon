@@ -36,7 +36,7 @@ group("endings", "short", "zht")
 group("endings", "blessed")
 group("rewards", "rage double first seeded")
 group("rewards", "repeat rat door", size="720x400")
-group("profile", "natural custom points shuffle invalid delete duplicate gated language")
+group("profile", "natural custom points shuffle invalid delete duplicate gated language spending")
 group("profile", "sorting", "eng", "720x400")
 group("profile", "cooldown legacy barrier long-seed", "eng", "720x400")
 group("profile", "max", "zht", "1152x720", 3)
@@ -73,6 +73,13 @@ def profile(slot, name):
         warrior["ranks"] = {"HeartyMeal": 2}
     if name == "cooldown":
         warrior.update(shield=0, cooldown=97)
+    if name == "spending":
+        hero["gold"] = 73
+        hero["artifactIds"] = {"master_thieves_armband": dungeon["nextItemId"]}
+        hero["equippedArtifact1"] = dict(hero["equippedWeapon"], itemId=dungeon["nextItemId"],
+                                         definitionId="master_thieves_armband", artifact={}, cursed=True,
+                                         curChargeKnown=True, maxCharges=5)
+        dungeon["nextItemId"] += 1
     if name == "journal":
         hero["keys"] = [dict(depth=1, kindId="iron", count=2), dict(depth=1, kindId="crystal", count=1)]
     if name == "language":
@@ -182,7 +189,7 @@ def prepare(folder, suite, name, lang, zoom):
 
 
 def runs(suite, name, lang, zoom):
-    if name in ("language", "sorting", "journal"):
+    if name in ("language", "sorting", "journal", "spending"):
         return [(suite, [name], name), (suite, [name, "--reload"], name)]
     if suite == "bindings":
         return [("bindings", ["--" + step], "bindings " + step) for step in ("edit", "reload")]

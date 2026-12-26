@@ -26,6 +26,8 @@ func _run() -> void:
 		return
 	if not await _tap("PlayButton") or not await _until("SavedRun_slot_1"): return
 	match scenario:
+		"spending":
+			if not await _spending("--reload" in OS.get_cmdline_user_args()): return
 		"journal":
 			if not await _notes("--reload" in OS.get_cmdline_user_args()): return
 		"language":
@@ -618,5 +620,49 @@ func _notes(reloaded: bool) -> bool:
 			or hero.itemNotes.size() != 1 or hero.itemNotes[0].itemId != hero.equippedWeapon.itemId \
 			or (not reloaded and notes[3].itemsBefore != 1) or hero.keys != saved.dungeon.hero.keys:
 		_fail("Wrong saved journal, keys, item binding or identified appearance")
+		return false
+	return true
+
+
+func _spending(reloaded: bool) -> bool:
+	if not await _tap("SavedRun_slot_1") or not await _until("SavedRunPanel"): return false
+	var total := _control("Gold", _control("SavedRunPanel")) as Label
+	if not total or total.text != "73":
+		_fail("Slot total used the purse balance")
+		return false
+	await _shot("after-details" if reloaded else "before-details")
+	if not await _tap("ContinueSavedRunButton") or not await _live(): return false
+	var label := _control("GoldLabel") as Label
+	if not label or label.text != str(int(saved.dungeon.hero.gold)):
+		_fail("Inventory balance does not match the saved purse")
+		return false
+	var turn := int(saved.dungeon.turnCount)
+	if not reloaded:
+		await _shot("purse-before")
+		for i in 20:
+			await _sewer_key(KEY_SPACE)
+			turn += 1
+			for frame in 480:
+				await process_frame
+				if game.get("LiveTurnCount") == turn and not game.get("IsPresenting") and not game.get("HasPendingIntentRequest"):
+					break
+			if game.get("LiveTurnCount") != turn:
+				_fail("Waiting for the armband did not take one turn")
+				return false
+			if label.text != "73": break
+	if label.text != "72":
+		_fail("Expected the first real armband deduction, got " + label.text)
+		return false
+	await _sewer_key(KEY_H)
+	if not await _until("Stats"): return false
+	if _control("Gold", _control("Stats")).text != "73" or label.text != "72":
+		_fail("One lost coin changed the collected total")
+		return false
+	await _shot("stats-restored" if reloaded else "purse-after")
+	await _sewer_key(KEY_H)
+	if not await _until("HeroMenu", false) or not await _save_slot(game): return false
+	var dungeon: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slot)).dungeon
+	if dungeon.turnCount != turn or dungeon.hero.gold != 72 or dungeon.hero.goldCollected != 73:
+		_fail("Saving changed the armband debit, total or turn")
 		return false
 	return true
