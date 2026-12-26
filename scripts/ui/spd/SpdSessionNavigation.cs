@@ -1,3 +1,5 @@
+using Godot;
+
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 /// <summary>
@@ -8,6 +10,9 @@ public static class SpdSessionNavigation
     public const string TitlePagePath = "res://scenes/ui/spd/title_page.tscn";
     public const string HeroSelectPagePath = "res://scenes/ui/spd/hero_select_page.tscn";
     public const string DungeonPagePath = "res://scenes/ui/spd/dungeon_page.tscn";
+    // 连续读档复用场景模板，避免销毁旧 HUD 与重新载入共享资源重叠。每次仍实例化新页面。
+    private static PackedScene? _dungeonScene;
+    internal static PackedScene DungeonScene => _dungeonScene ??= GD.Load<PackedScene>(DungeonPagePath);
 #if DEBUG
     public const string AssetPreviewPagePath = "res://scenes/ui/dev/asset_preview/asset_preview_page.tscn";
     public const string ProjectPagePath = "res://scenes/ui/page/project_page/project_page.tscn";

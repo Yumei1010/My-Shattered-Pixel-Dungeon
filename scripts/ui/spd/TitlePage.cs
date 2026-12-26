@@ -221,7 +221,7 @@ public partial class TitlePage : Control
                 var matchedHero = SpdHeroCatalog.All.FirstOrDefault(h => h.Id == snap.Hero.HeroClassId);
                 if (matchedHero is not null)
                     SpdSessionNavigation.SelectedHero = matchedHero;
-                GetTree().ChangeSceneToFile(SpdSessionNavigation.DungeonPagePath);
+                GetTree().ChangeSceneToPacked(SpdSessionNavigation.DungeonScene);
                 return;
             }
 

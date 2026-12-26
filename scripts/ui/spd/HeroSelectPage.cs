@@ -329,7 +329,7 @@ public partial class HeroSelectPage : Control
             _pendingStartRequestId = null;
             if (message.Status == RunRequestStatus.Accepted)
             {
-                GetTree().ChangeSceneToFile(SpdSessionNavigation.DungeonPagePath);
+                GetTree().ChangeSceneToPacked(SpdSessionNavigation.DungeonScene);
                 return;
             }
 
