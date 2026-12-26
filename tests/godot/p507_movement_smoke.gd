@@ -41,10 +41,17 @@ func _run() -> void:
 			var previous_delta := page.get_process_delta_time()
 			var started := Time.get_ticks_usec()
 			_send(north, true)
+			var press_us := Time.get_ticks_usec() - started
 			# 按下到首次更新的时间也会进入下一帧的 delta，验证只累计一次。
 			if variant == "diagonal" and OS.get_cmdline_user_args().has("--split-stall"):
 				OS.delay_msec(35)
 				await process_frame
+				var second_delta := page.get_process_delta_time()
+				print("Split stall W us=", press_us, " second delta=", second_delta,
+						" elapsed us=", Time.get_ticks_usec() - started)
+				if second_delta >= .06:
+					_fail("Second frame already spent the 60 ms chord window before D")
+					return
 			await process_frame
 			var gap := Time.get_ticks_usec() - started
 			_send(east, true)
