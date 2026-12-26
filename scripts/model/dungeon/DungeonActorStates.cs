@@ -59,6 +59,7 @@ public sealed record VaultDeposit(HeroBelongingsState Gear, int Gold, int Energy
 
 public sealed class HeroState
 {
+    internal int PrismaticMaxHp => 10 + 5 * Level / 2;
     public required ActorId ActorId { get; init; }
     public required string HeroClassId { get; init; }
     public QuestProgress Quests { get; internal set; } = new();

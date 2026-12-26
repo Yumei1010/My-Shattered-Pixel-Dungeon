@@ -48,7 +48,7 @@ public sealed partial class DungeonGameplaySystem
                 BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.ArtifactRecharge, 30);
                 break;
             case ScrollPrismaticImage:
-                int hp = 10 + 5 * hero.Level / 2;
+                int hp = hero.PrismaticMaxHp;
                 if (floor.Mobs.Values.FirstOrDefault(m => m.IsAlive && m.IsPrismatic) is { } guard)
                     guard.Hp = guard.MaxHp;
                 else BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.PrismaticGuard, hp);
@@ -178,7 +178,7 @@ public sealed partial class DungeonGameplaySystem
             if (guardHp > 0)
             {
                 image.IsPrismatic = true;
-                image.MaxHp = 10 + 5 * hero.Level / 2;
+                image.MaxHp = hero.PrismaticMaxHp;
                 image.Hp = Math.Min(guardHp, image.MaxHp);
                 foreach (var enemy in floor.Mobs.Values.Where(m => IsEnemy(m) && floor.Size.AreAdjacent(m.Cell, cell)))
                     enemy.TargetCell = cell;

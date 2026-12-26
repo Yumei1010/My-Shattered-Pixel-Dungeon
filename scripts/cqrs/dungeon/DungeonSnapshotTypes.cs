@@ -107,6 +107,10 @@ public sealed record BuffSnapshot(
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int EstimatedDamage { get; init; }
+
+    // 状态详情中的第二个量，例如下次治疗量、腐蚀伤害或减速百分比。
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int DetailValue { get; init; }
 }
 
 public sealed record QuickSlotSnapshot(

@@ -154,6 +154,7 @@ public partial class DungeonPage
         if (_latestSnapshot != null)
         {
             RefreshQuickSlotsUi(_latestSnapshot.Hero);
+            PopulateEffects(_buffBar, _latestSnapshot, true);
             SetAttackTarget(_attackTarget);
             RefreshLootTag(_latestSnapshot);
             RefreshLogDisplay();

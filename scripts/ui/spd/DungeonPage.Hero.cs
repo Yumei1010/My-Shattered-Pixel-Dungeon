@@ -44,8 +44,11 @@ public partial class DungeonPage
                 Colors.White, MenuWidgets.T(hunger + "desc_intro_" + name) + MenuWidgets.T(hunger + "desc"), "");
         }
         foreach (var buff in hero.Buffs)
-            yield return new(buff.NameZh, SpdUiAtlas.GetBuffIcon(buff.Kind), SpdUiAtlas.GetBuffTint(buff.Kind),
-                buff.DescriptionZh, Math.Ceiling(buff.Remaining).ToString());
+        {
+            var (name, text) = HeroEffectText.Describe(buff);
+            yield return new(name, SpdUiAtlas.GetBuffIcon(buff.Kind), SpdUiAtlas.GetBuffTint(buff.Kind),
+                text, Math.Ceiling(buff.Remaining).ToString());
+        }
     }
 
     private PackedScene? _effectTemplate;

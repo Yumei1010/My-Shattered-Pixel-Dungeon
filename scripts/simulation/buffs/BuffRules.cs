@@ -359,6 +359,15 @@ public static class BuffRules
         return MathF.Max(0.5f, 1f - 0.05f * turns);
     }
 
+    internal static int NextHealingAmount(ActorBuffState buff, int maxHp)
+    {
+        int left = (int)MathF.Round(buff.Remaining);
+        if (left <= 0) return 0;
+        int raw = (int)MathF.Round(left * buff.PercentPerTick) + buff.FlatPerTick;
+        int heal = Math.Clamp(raw, 1, left);
+        return buff.VialRank > 0 ? Math.Min(heal, TrinketRules.HealCap(buff.VialRank, maxHp)) : heal;
+    }
+
     internal static int PoisonDamage(float remaining) => Math.Max(1, (int)((remaining - 1f) / 3f) + 1);
 
     internal static int OozeDamage(int depth, float remaining) =>
@@ -392,9 +401,7 @@ public static class BuffRules
                     return new BuffTickResult(BuffKind.Healing, 0, 0, false, true);
                 }
 
-                var raw = (int)MathF.Round(left * buff.PercentPerTick) + buff.FlatPerTick;
-                var heal = Math.Clamp(raw, 1, left);
-                if (buff.VialRank > 0) heal = Math.Min(heal, TrinketRules.HealCap(buff.VialRank, maxHp));
+                int heal = NextHealingAmount(buff, maxHp);
                 buff.Remaining = left - heal;
                 return new BuffTickResult(BuffKind.Healing, 0, heal, false, buff.Remaining <= 0f);
             }

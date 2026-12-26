@@ -442,7 +442,7 @@ public sealed class DungeonModel
             Hero.Hunger.Status,
             Hero.Hunger.DisplayLevel,
             (int)HeroHungerState.StarvingThreshold,
-            BuildBuffSnapshots(Hero.Buffs),
+            BuildBuffSnapshots(Hero.Buffs, depth: floor.Depth, hero: Hero),
             Hero.MissileCount,
             Hero.PrimaryMissileDefinitionId,
             Hero.EffectiveStrength,
@@ -815,7 +815,7 @@ public sealed class DungeonModel
     }
 
     private static ImmutableArray<BuffSnapshot> BuildBuffSnapshots(IReadOnlyList<ActorBuffState> buffs,
-        MobState? mob = null, int depth = 0, bool onWater = false)
+        MobState? mob = null, int depth = 0, bool onWater = false, HeroState? hero = null)
     {
         if (buffs.Count == 0)
             return [];
@@ -872,7 +872,18 @@ public sealed class DungeonModel
             builder.Add(new BuffSnapshot(b.Kind, b.NameZh, b.Remaining, desc,
                 b.Kind == BuffKind.HeroDisguise ? CursedWandRules.Disguise(b.FlatPerTick) : null)
             {
-                EstimatedDamage = mob is null ? 0 : MobDamageForecast.Estimate(mob, b, depth, onWater)
+                EstimatedDamage = mob is null ? 0 : MobDamageForecast.Estimate(mob, b, depth, onWater),
+                DetailValue = hero == null ? 0 : b.Kind switch
+                {
+                    BuffKind.Healing => BuffRules.NextHealingAmount(b, hero.MaxHp),
+                    BuffKind.Chill => (int)MathF.Round(100 * (1 - BuffRules.ComputeChillSpeedMultiplier(buffs))),
+                    BuffKind.Corrosion => BuffRules.CorrosionTick(b.FlatPerTick, depth).Damage,
+                    BuffKind.RockArmor => WandSummon.GuardianThreshold(b.FlatPerTick),
+                    BuffKind.PrismaticGuard => hero.PrismaticMaxHp,
+                    BuffKind.MagicCharge or BuffKind.Blocking => b.FlatPerTick,
+                    BuffKind.TimeBubble => b.DelayedPresses?.Count ?? 0,
+                    _ => 0
+                }
             });
         }
         return builder.MoveToImmutable();
