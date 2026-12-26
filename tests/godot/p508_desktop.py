@@ -1,5 +1,7 @@
 """Recheck paired P5-08 desktop captures, including the original 4.0.4 game.dat files."""
 import argparse
+import csv
+from math import isfinite
 from pathlib import Path
 
 from p507_desktop import check_game, check_log, read
@@ -158,6 +160,36 @@ def refill(folder, hero, player, after):
                         and gold[235:385, 390:665].sum() == 0, f"{side} aim after pickup")
 
 
+def flight(folder):
+    # The two cancel corners keep three stones. Each click just outside consumes one.
+    badges = []
+    for tag in ("0-aim", "1-aim", "2-aim", "3-aim", "6-frost"):
+        shot = frame(folder, tag)
+        r, g, b = shot[492:514, 529:551].transpose(2, 0, 1)
+        require(((r > 128) & (g < 80) & (b < 80)).sum() == 352, f"{tag} cancel button")
+        require(yellow(shot)[391:427, 596:628].sum() == (0 if tag == "6-frost" else 56),
+                f"{tag} quick slot marker")
+        badges.append(shot[398:406, 614:624].tobytes())
+    result = frame(folder, "8-result")
+    require(badges[0] == badges[1] == badges[2] and len(set(badges)) == 3
+            and badges[-1] == result[398:406, 614:624].tobytes(), "Cancel or throw order")
+    with (folder / "flight.csv").open(encoding="ascii", newline="") as capture:
+        samples = list(csv.DictReader(capture))
+    require(len(samples) == 8, "Incomplete flight capture")
+    end, dimmed = 0, False
+    for i, sample in enumerate(samples):
+        begin, finish = float(sample["before_seconds"]), float(sample["after_seconds"])
+        require(int(sample["frame"]) == i and end <= begin < finish and isfinite(finish), "Flight sampling order")
+        end = finish
+        shot = frame(folder, f"7-flight-{i}")
+        # The empty slot backgrounds stay bright even when the ration and search icons fade.
+        for y, x in ((slice(553, 570), slice(780, 918)), (slice(400, 418), slice(728, 751))):
+            require((shot[y, x] == result[y, x]).all(), f"Slot background faded in frame {i}")
+        dimmed |= 105 <= int(shot[502:530, 638:663].max()) <= 120 and 165 <= int(shot[395:424, 852:877].max()) <= 180
+    require(dimmed and result[502:530, 638:663].max() > 190 and result[395:424, 852:877].max() > 245,
+            "Missing dimmed or restored foreground")
+
+
 def discard(folder, game, player, after):
     quantity(game["hero"], player, "ScrollOfUpgrade", "scroll_upgrade", 2 - after)
     require(game["ScrollOfUpgrade_known"] == ("scroll_upgrade" in player["identifiedTypes"]) == after
@@ -311,6 +343,9 @@ def check_pair(case, folder):
                     and player["quickSlots"][2]["definitionId"] == "ration", "Third quick slot")
         elif case == "final":
             quantity(hero, player, "PotionOfFrost", "potion_frost", 2 - after)
+            if after:
+                for side in ("java", "godot"):
+                    flight(folder / side)
         elif case == "armor":
             armor(hero, player, after)
         elif case == "reload" or (case == "check" and after):

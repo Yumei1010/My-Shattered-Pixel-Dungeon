@@ -29,7 +29,7 @@ class Desktop:
         self.save = save
         self.controls = controls
         title = "^Shattered Pixel Dungeon$" if self.java else "^My.*Dungeon"
-        self.window = self.xd("search", "--sync", "--onlyvisible", "--name", title, timeout=35)
+        self.window = self.find_window(title)
         if not self.window.isdigit():
             raise RuntimeError("Expected a single game window")
         self.xd("windowactivate", "--sync", self.window)
@@ -44,6 +44,20 @@ class Desktop:
         if self.process.poll() is not None:
             raise RuntimeError("Game closed before command " + str(args))
         return subprocess.check_output(["xdotool", *map(str, args)], timeout=timeout, text=True).strip()
+
+    def find_window(self, title):
+        # A transient X window can disappear between XQueryTree and XGetWindowAttributes.
+        # Only repeat this read before playing any input.
+        end = monotonic() + 35
+        while self.process.poll() is None and monotonic() < end:
+            result = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", title],
+                                    text=True, capture_output=True, timeout=5)
+            if result.returncode == 0:
+                return result.stdout.strip()
+            if result.returncode != 1 or (result.stderr and "BadWindow" not in result.stderr):
+                raise RuntimeError("X window search failed: " + result.stderr)
+            sleep(.12)
+        raise RuntimeError("No visible game window for " + title)
 
     def move(self, x, y):
         self.xd("mousemove", "--window", self.window, x, y)
