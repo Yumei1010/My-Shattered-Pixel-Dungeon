@@ -359,3 +359,7 @@ R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、S
 - tiles/FogOfWar、WallBlockingTilemap、WallOcclusionTilemap 的半格遮挡、亮度和墙脚阴影对应 DungeonFog。tiles/GridTileMap、SPDSettings.visualGrid、scenes/GameScene 与 SkinnedBlock 的网格和水面对应 DungeonTileSheetRules、MenuDisplay 和 SpdDungeonCanvas。沿用 assets/shattered/environment 下的 visual_grid.png、occlusion_shadows.png、water0.png 和 wall_blocking.png，未从 Steam 提取资源。EmoIcon.Sleep、CharHealthIndicator 和 TargetHealthIndicator 对应画布状态层。
 - windows/WndInfoCell、MagicalFireRoom.EternalFire 和 actors/blobs 各类 tileDesc 对应 DungeonField 与 DungeonPage.Inspect。沿用 resource/localization 下三语 levels 和 actors 表。
 - levels/rooms/special/MagicalFireRoom.EternalFire.use、effects/BlobEmitter、ElmoParticle、SnowParticle、Speck 及各环境场的 use 对应环境快照、持续发射与可见性过滤。表现随机数独立于地牢回合。
+
+## P5-08 背包、选物与瞄准
+
+背包格左、中、右键分流、来源格二次确认和标记依据 [4.0.3](https://github.com/00-Evan/shattered-pixel-dungeon/tree/0fbf411d7e785c4cd99e2459d5361e2c534d65f6) 的 ui/InventoryPane.java、windows/WndUseItem.java 和 ui/QuickSlotButton.java。Pixel Dungeon © 2012–2015 Oleg Dolya，Shattered Pixel Dungeon © 2014–2026 Evan Debenham，GPL-3.0-or-later。上游仓库桌面发行版 4.0.4 build 937 仅用于本地操作对照，复用本仓库已有资源。

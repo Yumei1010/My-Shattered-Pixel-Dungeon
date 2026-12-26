@@ -27,12 +27,12 @@ public partial class DungeonPage
             if (_itemIds.ContainsKey(slot)) _hoverSlot = slot;
         };
         slot.MouseExited += () => { if (_hoverSlot == slot) HideItemHint(); };
-        slot.Pressed += () => OpenItem(slot);
+        slot.Pressed += () => OpenItem(slot, MouseButton.Left);
         slot.GuiInput += input =>
         {
-            if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } mouse) return;
+            if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Right or MouseButton.Middle, Pressed: true } mouse) return;
             slot.AcceptEvent();
-            OpenItem(slot, slot.GetGlobalTransform() * mouse.Position);
+            OpenItem(slot, mouse.ButtonIndex, slot.GetGlobalTransform() * mouse.Position);
         };
     }
 
@@ -305,15 +305,39 @@ public partial class DungeonPage
         AddChild(modal);
     }
 
-    private void OpenItem(Button slot, Vector2? pointer = null)
+    // SPD 4.0.3 (0fbf411d), InventoryPane.InventoryPaneSlot. GPL-3.0-or-later.
+    // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
+    private void OpenItem(Button slot, MouseButton button, Vector2? pointer = null)
     {
         HideItemHint();
-        if (CancelSelection() || !CanAcceptMapInput() ||
+        if (!CanAcceptMapInput() || slot.Disabled || !slot.IsVisibleInTree() ||
             _latestSnapshot is not { IsGameOver: false } snapshot || !_itemIds.TryGetValue(slot, out int id)) return;
         var hero = snapshot.Hero;
         var item = OwnedItem(hero, id);
         if (item == null && id != HeroIntent.WaterskinQuickSlotItemId) return;
-        ShowItemActions(snapshot, item, pointer);
+        if (_aimSlot == null && _aimEnemy != null && _sourceMarker != null)
+        {
+            if (button == MouseButton.Right) return;
+            if (_aimingItemId == id && _sourceMarker.GetParent() == slot)
+            {
+                OnCanvasCellClicked(_aimEnemy.Cell);
+                return;
+            }
+            if (button == MouseButton.Middle) return;
+            CancelAimingMode();
+        }
+        else if (CancelSelection()) return;
+        if (button == MouseButton.Middle &&
+            ItemActions(hero, item).FirstOrDefault(action => action.Primary) is { } primary)
+        {
+            if (primary.Enabled)
+            {
+                primary.Execute();
+                if (IsAimingMode) MarkAimSource(slot);
+            }
+            return;
+        }
+        ShowItemActions(snapshot, item, button == MouseButton.Right ? pointer : null);
     }
 
     private void ShowItemActions(DungeonViewSnapshot snapshot, ItemSnapshot? item, Vector2? pointer = null)
@@ -322,6 +346,7 @@ public partial class DungeonPage
         CancelAutoWalk();
         bool quick = pointer.HasValue;
         var layer = MenuLayer.Open(this, "ItemPopupLayer");
+        layer.KeepEnemyInView = true;
         layer.DismissOnPointerExit = quick;
         string layout = quick ? "item_context" : "item_detail";
         var panel = GD.Load<PackedScene>($"res://scenes/ui/panel/dungeon/{layout}.tscn").Instantiate<PanelContainer>();

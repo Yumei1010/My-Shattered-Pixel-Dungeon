@@ -10,6 +10,7 @@ public partial class MenuLayer : Control
     public Action? Dismissed;
     public bool Busy { get; set; }
     internal bool DismissOnPointerExit { get; set; }
+    internal bool KeepEnemyInView { get; set; }
     private Action? _cycle;
     private Action? _layout;
     private Control? _frame;

@@ -297,7 +297,8 @@ public partial class DungeonPage : Control
 
     public override void _Process(double delta)
     {
-        if (_uiBuilt && _dungeonCanvas.FollowingEnemy && HasModalOpen()) _dungeonCanvas.RecenterOnHero();
+        if (_uiBuilt && _dungeonCanvas.FollowingEnemy && HasModalOpen(ignoreItemDetails: true))
+            _dungeonCanvas.RecenterOnHero();
         if (_uiBuilt) TickPresentation((float)delta);
         if (IsPresenting) { TickDirections(delta); return; }
         UpdateItemHint(delta);
@@ -789,7 +790,9 @@ public partial class DungeonPage : Control
         }
     }
 
-    private bool HasModalOpen() => _entry.Visible || GetChildren().Any(c => c is (SpdChromeWindow or MenuLayer) && !c.IsQueuedForDeletion());
+    private bool HasModalOpen(bool ignoreItemDetails = false) => _entry.Visible || GetChildren().Any(c =>
+        c is (SpdChromeWindow or MenuLayer) && !c.IsQueuedForDeletion() &&
+        !(ignoreItemDetails && c is MenuLayer { KeepEnemyInView: true }));
 
     private void ApplyLiveSnapshot(
         DungeonViewSnapshot? previous,
