@@ -87,6 +87,28 @@ public sealed partial class RunPersistenceSystem
         events.Publish(message);
     }
 
+    internal async Task ReadLibraryPageAsync(RequestId request, int index, CancellationToken token)
+    {
+        if (!request.IsValid) throw new ArgumentException("Invalid progress request.", nameof(request));
+        await _profileGate.WaitAsync(token).ConfigureAwait(false);
+        PlayerProgressReadyEvent message;
+        try
+        {
+            if (playerProgress.Current is not { } progress || playerProgress.Directory != ProfileRoot ||
+                index is < 0 or >= 53 || (progress.Pages & (1UL << index)) == 0)
+                message = new(request, null, playerProgress.Current ?? new(), "Journal page unavailable.");
+            else
+            {
+                var next = progress with { ReadPages = progress.ReadPages | (1UL << index) };
+                playerProgress.Current = next;
+                playerProgress.Dirty |= next != progress;
+                message = new(request, null, next, await FlushProgressAsync().ConfigureAwait(false));
+            }
+        }
+        finally { _profileGate.Release(); }
+        events.Publish(message);
+    }
+
     private async Task<string?> FlushProgressAsync()
     {
         if (playerProgress.ReadError != null || !playerProgress.Dirty) return playerProgress.ReadError;

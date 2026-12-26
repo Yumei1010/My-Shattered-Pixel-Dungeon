@@ -202,6 +202,10 @@ public partial class DungeonPage
         _expBar = status.GetNode<TextureRect>("ExpBar");
         _expLabel = status.GetNode<Label>("ExpLabel");
         _buffBar = status.GetNode<HBoxContainer>("BuffScroll/BuffBar");
+        _journalGlyph = _hud.GetNode<TextureRect>("MenuPane/HudJournalButton/Journal");
+        _statusHud = status;
+        _barHud = _hud.GetNode<Control>("HeroBarsButton");
+        _dockHud = _hud.GetNode<Control>("Dock");
         _gameLogLabel = _hud.GetNode<RichTextLabel>("GameLogPanel/GameLogLabel");
         _depthLabel = _hud.GetNode<Label>("MenuPane/DepthLabel");
         _inventory = _hud.GetNode<Control>("Dock/InventoryPane");

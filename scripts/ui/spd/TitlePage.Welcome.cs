@@ -26,6 +26,12 @@ public partial class TitlePage
                 if (message.Diagnostic != null) GD.PushWarning(message.Diagnostic);
                 FinishLoading();
             }
+            else if (message.RunId == null && _reading.Remove(message.RequestId))
+            {
+                var previous = SpdSessionNavigation.Progress;
+                SpdSessionNavigation.Progress = message.Progress with { ReadPages = previous.ReadPages | message.Progress.ReadPages };
+                if (message.Diagnostic != null) GD.PushWarning(message.Diagnostic);
+            }
             else if (message.RunId != null && message.RequestId == _loadRequestId)
             {
                 SpdSessionNavigation.Progress = message.Progress;

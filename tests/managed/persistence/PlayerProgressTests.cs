@@ -184,6 +184,33 @@ public sealed class PlayerProgressTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task P509_LibraryRejectsLockedPagesAndMergesIntoEarlierSlot()
+    {
+        await Start();
+        await CollectGuide();
+        await _host.Context.SendCommandAsync(new SaveActiveRunCommand(Request()));
+        await _host.DestroyAsync();
+        await InitializeAsync();
+        var ctx = _host.Context;
+        await ctx.SendCommandAsync(new QueryPlayerProgressCommand(RequestId.NewId()));
+        foreach (int index in new[] { 14, -1, 53, 64 })
+        {
+            await ctx.SendCommandAsync(new ReadLibraryPageCommand(RequestId.NewId(), index));
+            Assert.NotNull(_last!.Diagnostic);
+            Assert.Equal(0UL, Profile.ReadPages);
+        }
+        var request = RequestId.NewId();
+        await ctx.SendCommandAsync(new ReadLibraryPageCommand(request, 0));
+        Assert.Null(_last!.Diagnostic);
+        Assert.Null(_last.RunId);
+        Assert.Equal(request, _last.RequestId);
+        await ctx.SendCommandAsync(new ReadLibraryPageCommand(RequestId.NewId(), 2));
+        await Reload();
+        Assert.Equal(5UL, Hero.Milestones.ReadPages);
+        Assert.False(Dungeon.BuildViewSnapshot().Hero.Tutorial);
+    }
+
+    [Fact]
     public async Task P509_RejectsUnownedReadPagesAndOutOfMapTutorialDoors()
     {
         await Start();

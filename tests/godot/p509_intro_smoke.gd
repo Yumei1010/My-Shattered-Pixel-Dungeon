@@ -1,0 +1,209 @@
+extends "res://tests/godot/seed_actions_smoke.gd"
+
+var folder: String
+var slot: String
+var stage := ""
+
+
+func _run() -> void:
+	folder = OS.get_environment("SPD_SAVE_DIR")
+	if folder.is_empty() or not DirAccess.dir_exists_absolute(folder) or not DirAccess.get_files_at(folder).is_empty() or not DirAccess.get_directories_at(folder).is_empty():
+		_fail("An empty isolated SPD_SAVE_DIR is required.")
+		return
+	slot = folder.path_join("slot_1.json")
+	var args := OS.get_cmdline_user_args()
+	var lang := args[0] if not args.is_empty() else "zhs"
+	var update := "--update" in args
+	if update or lang != "zhs":
+		var config := FileAccess.open(folder.path_join("desktop.json"), FileAccess.WRITE)
+		config.store_string(JSON.stringify({"Language":lang, "Zoom":2, "Version":1 if update else 0}))
+		config.close()
+	change_scene_to_file(TITLE_SCENE_PATH)
+	if not await _wait_for_scene_name("TitlePage", 240): return
+	if not await _eventually("WelcomeContinue"): return
+	if update:
+		if not await _tap("WelcomeChanges") or not await _eventually("SpdChromeWindow"): return
+		await _sewer_key(KEY_ESCAPE)
+		if not await _eventually("PlayButton"): return
+		if _has("Welcome") or JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("desktop.json"))).Version != 2:
+			_fail("Upgrade notice was not acknowledged.")
+			return
+		root.close_requested.emit()
+		print("P509 PASS update " + lang)
+		await create_timer(1.0).timeout
+		_fail("Update screen exit timed out")
+		return
+	if _has("PlayButton") or _has("WelcomeChanges"):
+		_fail("First launch exposed the returning player menu.")
+		return
+	await _capture_stage("welcome")
+	if not await _tap("WelcomeContinue"): return
+	if not await _wait_for_scene_name("HeroSelectPage", 240): return
+	await _wait_frames(12)
+	if _has("ExitButton") or _has("OptionsButton"):
+		_fail("Tutorial can accidentally skip selection.")
+		return
+	for role in ["mage", "rogue", "huntress", "duelist", "cleric"]:
+		if not await _tap("HeroBtn_" + role): return
+		if not _has("SpdChromeWindow") or _has("StartButton"):
+			_fail("Expected locked class " + role)
+			return
+		await _capture_stage("lock-" + role)
+		await _sewer_key(KEY_BACKSPACE)
+		await _wait_frames(6)
+	if not await _tap("HeroBtn_warrior") or not await _tap("HeroBtn_warrior"): return
+	if not _has("Tab1") or _has("Tab2"):
+		_fail("First visit must expose exactly two class tabs.")
+		return
+	await _capture_stage("two-tabs")
+	await _sewer_key(KEY_ESCAPE)
+	await _wait_frames(5)
+	if not await _tap("StartButton"): return
+	var game := await _wait_for_scene_name("DungeonPage", 500)
+	if not game: return
+	for i in 600:
+		await process_frame
+		if game.get("HasLiveDungeonSnapshot") and FileAccess.file_exists(slot) and not game.get("HasPendingSaveRequest"): break
+	if not FileAccess.file_exists(slot):
+		_fail("No fresh autosave.")
+		return
+	await _capture_stage("intro")
+	if not await _tap("Continue"): return
+	await create_timer(.6).timeout
+	var saved := _dungeon()
+	var doors: Array = saved.hero.milestones.tutorialDoors
+	if doors.is_empty() or _has("Dock") or _has("HeroBarsButton") or not _has("HudJournalButton"):
+		_fail("Initial tutorial HUD or entrance doors missing.")
+		return
+	var book := -1
+	for item in saved.floors[0].items:
+		if item.definitionId == "guidebook": book = int(item.cell)
+	for cell in doors:
+		if saved.floors[0].terrain[int(cell)] != 16:
+			_fail("Entrance is not concealed.")
+			return
+	if book < 0:
+		_fail("Missing entrance guide.")
+		return
+	await _capture_stage("map")
+	if not await _save_slot(game): return
+	game = await _continue_seed_slot()
+	if not game: return
+	var center: Vector2 = game.get_node("DungeonCanvas").call("CellCenter", book)
+	for pressed in [true, false]:
+		var mouse := InputEventMouseButton.new()
+		mouse.position = center
+		mouse.global_position = center
+		mouse.pressed = pressed
+		mouse.button_index = MOUSE_BUTTON_LEFT
+		root.push_input(mouse, true)
+	for i in 700:
+		await process_frame
+		if game.get("LiveHeroCell") == book and not game.get("IsPresenting") and not game.get("HasPendingIntentRequest") and not game.get("HasPendingSaveRequest") and _dungeon().hero.quests.pages == 127: break
+	if _dungeon().hero.quests.pages != 127 or _has("Dock"):
+		_fail("Entrance book was not collected at %d (%s)." % [book, center])
+		return
+	await _capture_stage("pickup")
+	if not await _save_slot(game): return
+	game = await _continue_seed_slot()
+	if not game: return
+	var turn := int(game.get("LiveTurnCount"))
+	var flash := current_scene.find_child("HudJournalButton", true, false).get_node("Journal") as Control
+	var start := flash.modulate.a
+	await create_timer(.19).timeout
+	if _has("StatusPane") or abs(flash.modulate.a - start) < .001:
+		_fail("Unread tutorial did not resume with the journal flashing.")
+		return
+	await _sewer_key(KEY_J)
+	if not await _eventually("Story"): return
+	await _capture_stage("story")
+	await _sewer_key(KEY_ESCAPE)
+	if not await _eventually("StatusPane") or not await _settled(game, turn): return
+	if _has("Dock"):
+		_fail("Toolbar was revealed before status.")
+		return
+	await _capture_stage("status")
+	await create_timer(2.1).timeout
+	if not _has("Dock") or _dungeon().hero.milestones.readPages != 1:
+		_fail("Reading did not reveal toolbar or persist page.")
+		return
+	saved = _dungeon()
+	for cell in doors:
+		if saved.floors[0].terrain[int(cell)] != 5:
+			_fail("Entrance door was not revealed.")
+			return
+	await _capture_stage("read")
+	await _sewer_key(KEY_J)
+	if not await _eventually("Pagejournal_document_adventurers_guide_intro"): return
+	await _capture_stage("guide")
+	if not await _tap("Pagejournal_document_adventurers_guide_examining") or not _has("Story"):
+		_fail("Missing nested guide story.")
+		return
+	await _sewer_key(KEY_ESCAPE)
+	if not await _settled(game, turn): return
+	if _has("Story") or not _has("DungeonJournal") or not _has("Tab4") or _has("Tab5"):
+		_fail("Nested guide did not return to the five-tab journal.")
+		return
+	await _sewer_key(KEY_TAB)
+	if not await _eventually("Section8"): return
+	await _sewer_key(KEY_J)
+	await _wait_frames(5)
+	if _has("DungeonJournal"):
+		_fail("Repeated journal key did not dismiss.")
+		return
+	await _sewer_key(KEY_J)
+	if not await _eventually("Section8"): return
+	await _sewer_key(KEY_ESCAPE)
+	await _wait_frames(6)
+	if not await _save_slot(game): return
+	game = await _continue_seed_slot()
+	if not game: return
+	if not _has("Dock") or _dungeon().hero.milestones.readPages != 3 or game.get("LiveTurnCount") != turn:
+		_fail("Read state, turn or toolbar lost after reload.")
+		return
+	await _sewer_key(KEY_J)
+	if not await _eventually("DungeonJournal"): return
+	if _has("Story") or _has("Section8"):
+		_fail("Reload retained a stale guide target or session tab.")
+		return
+	await _sewer_key(KEY_ESCAPE)
+	await _wait_frames(8)
+	await _close_dungeon_sample("P509 PASS intro " + lang)
+
+
+func _has(name_: String) -> bool:
+	for control in current_scene.find_children(name_, "Control", true, false):
+		if control.is_visible_in_tree(): return true
+	return false
+
+
+func _eventually(name_: String) -> bool:
+	for i in 240:
+		await process_frame
+		if _has(name_): return true
+	_fail("Missing " + name_ + " after " + stage)
+	return false
+
+
+func _tap(name_: String) -> bool:
+	if not await _eventually(name_): return false
+	var b := current_scene.find_child(name_, true, false) as Button
+	if b.disabled or not _check_in_bounds(b, name_):
+		_fail("Inaccessible control " + name_)
+		return false
+	await _click_control(b)
+	await _wait_frames(6)
+	return true
+
+
+func _dungeon() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(slot)).dungeon
+
+
+func _capture_stage(tag: String) -> void:
+	stage = tag
+	if DisplayServer.get_name() == "headless": return
+	await _wait_frames(3)
+	await RenderingServer.frame_post_draw
+	if root.get_texture().get_image().save_png(folder.path_join(tag + ".png")) != OK:
+		_fail("Cannot record " + tag)

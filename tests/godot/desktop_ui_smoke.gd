@@ -660,12 +660,20 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	# 打开冒险日志与识别图鉴弹窗并关闭
 	_find_button(page, "HudJournalButton").emit_signal("pressed")
 	await _wait_frames(2)
-	var journal_modal := page.find_child("SpdChromeWindow", true, false)
+	var journal_modal := page.find_child("DungeonJournal", true, false)
 	if journal_modal == null:
 		_fail("HudJournalButton did not open journal & identification catalog modal.")
 		return {}
-	_find_button(journal_modal, "ModalCloseButton").emit_signal("pressed")
+	_find_button(journal_modal, "Tab3").emit_signal("pressed")
 	await _wait_frames(2)
+	if journal_modal.find_child("Section1", true, false) == null:
+		_fail("Journal catalog sections unavailable.")
+		return {}
+	await _sewer_key(KEY_J)
+	await _wait_frames(2)
+	if page.find_child("DungeonJournal", true, false):
+		_fail("Pressing J twice did not return to the floor.")
+		return {}
 
 	var snapshot_before_save := {
 		"turn": int(page.get("LiveTurnCount")),

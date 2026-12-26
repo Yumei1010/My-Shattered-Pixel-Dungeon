@@ -41,27 +41,4 @@ public partial class DungeonPage
             AddSnapshotChoice(modal, snapshot, "QuestCancel", "取消", null);
         AddChild(modal);
     }
-
-    private void AddJournalPages(SpdChromeWindow modal, DungeonViewSnapshot snapshot)
-    {
-        if (snapshot.Hero.Quests is not { } quests) return;
-        if (quests.Subclass != null)
-        {
-            var path = QuestProgress.Choices.Single(c => c.Id == quests.Subclass);
-            var talents = path.Talents.Select(id => MenuWidgets.T($"actors.hero.talent.{id}.title"));
-            modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel($"{path.NameZh} · {string.Join("、", talents)}", 15, SpdUiAtlas.TitleGold));
-        }
-        if (quests.Pages == 0) return;
-        foreach (var (key, title) in JournalPages.Unlocked(quests.Pages))
-        {
-            var caption = MenuWidgets.T(key + ".title");
-            AddSnapshotChoice(modal, snapshot, "Page" + key.Replace(".", "_"), title + " · " + caption, () =>
-            {
-                var page = SpdChromeWindow.Create(caption, SpdIconType.Journal, width: 620, maxHeight: 470);
-                page.Body.AddChild(SpdUiAtlas.CreatePixelRichText(MenuWidgets.T(key + ".body"), 15));
-                AddSnapshotChoice(page, snapshot, "BackToJournal", "返回日志", OpenJournalModal);
-                AddChild(page);
-            });
-        }
-    }
 }

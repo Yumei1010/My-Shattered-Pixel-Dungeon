@@ -299,6 +299,8 @@ public partial class DungeonPage : Control
         _bench = null;
         _upgradeReturn = null;
         _noteReturn = null;
+        _flashingPage = -1;
+        _journalTab = _chapter = _catalogSection = _lastHeroPage = 0;
         _windowBag = 0;
         _bagId = 0;
         CancelAimingMode();
@@ -306,7 +308,6 @@ public partial class DungeonPage : Control
         _localHints.Clear();
         _enteredFromFreshRun = false;
         _gameOverDialogShown = false;
-        _lastHeroPage = 0;
         _talentBlink = 0;
         _deepest = 0;
         _seed = null;
@@ -319,7 +320,11 @@ public partial class DungeonPage : Control
 
     public override void _Process(double delta)
     {
-        if (_uiBuilt) AnimateTalentHint((float)delta);
+        if (_uiBuilt)
+        {
+            AnimateTalentHint((float)delta);
+            AnimateJournal((float)delta);
+        }
         if (_uiBuilt && _dungeonCanvas.FollowingEnemy && HasModalOpen(ignoreItemDetails: true))
             _dungeonCanvas.RecenterOnHero();
         if (_uiBuilt) TickPresentation((float)delta);
@@ -415,6 +420,11 @@ public partial class DungeonPage : Control
         if (Direction(key) != Vector2I.Zero)
         {
             PressDirection(key);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (_latestSnapshot.Hero.Tutorial && key is not (Key.J or Key.Escape or Key.C or Key.Enter or Key.KpEnter))
+        {
             GetViewport().SetInputAsHandled();
             return;
         }
@@ -871,7 +881,8 @@ public partial class DungeonPage : Control
         // 已付款选择不能用返回菜单存档。只在进入、固定候选或结清时保存，恢复时不重复提交。
         if (!isInitial && !floorChanged && !snap.IsGameOver && previous != null &&
             (previous.Hero.PendingScroll != snap.Hero.PendingScroll ||
-             previous.Hero.Alchemy.Choice != snap.Hero.Alchemy.Choice))
+             previous.Hero.Alchemy.Choice != snap.Hero.Alchemy.Choice ||
+             previous.Hero.ReadPages != snap.Hero.ReadPages || previous.Hero.Quests?.Pages != snap.Hero.Quests?.Pages))
             TriggerSaveProgress(suspendToTitleAfterSave: false, silent: true);
         if (IsPresenting || floorChanged || isInitial) StopPresentation();
         if (isInitial || isFirstProjection || floorChanged)
@@ -930,6 +941,7 @@ public partial class DungeonPage : Control
         if (IsAimingMode)
             CancelAimingMode();
 
+        RefreshJournal(previous, snap);
         // 刷新战斗与探索日志（清掉过期本地提示）
         if (snap.RecentLogs.Length > 0)
             _localHints.Clear();
@@ -968,6 +980,7 @@ public partial class DungeonPage : Control
 
     private void RefreshLogDisplay()
     {
+        if (_latestSnapshot is { } current && TutorialLog(current)) return;
         var lines = new List<string>(24);
         if (_latestSnapshot is { } snap)
         {
@@ -1252,6 +1265,8 @@ public partial class DungeonPage : Control
         _bench = null;
         _upgradeReturn = null;
         _noteReturn = null;
+        _flashingPage = -1;
+        _journalTab = _chapter = _catalogSection = _lastHeroPage = 0;
         _windowBag = 0;
         _bagId = 0;
         CancelAimingMode();

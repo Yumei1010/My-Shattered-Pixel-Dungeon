@@ -8,6 +8,7 @@
 - 订阅先于请求。首次 RunSnapshot 只认本会话当前待处理 RequestId，不以“当前没有 pending 请求”放行旧响应。
 - 建立 active RunId 后，只接收明确匹配的地牢事件；无 active RunId 不接收无请求的地牢推送，不能用 null 身份绕过隔离。
 - `DungeonSnapshotReadyEvent` 只认当前待处理的 enter 或 snapshot RequestId。匹配 null Snapshot 只能结束对应请求并呈现诊断，不能清空现有有效投影或推进内容版本。
+- P5-09 的 PlayerProgressReadyEvent 仅投影长期日志、解锁与本地排名。标题核对独立的资料查询、书页或读槽请求。地牢核对页面会话、活动 RunId 与在途意图 RequestId，不推进地牢版本。地牢现有七个订阅，退出全部解除。
 - 实际节点操作在主线程进行，身份 / 令牌检查在 deferred 回调执行时再次成立；退出退订并清除该会话的 pending / 瞄准 / 自动行走状态。
 
 ## 状态头和内容分开计版

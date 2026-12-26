@@ -5,6 +5,8 @@ const DUNGEON_SCENE_PATH := "res://scenes/ui/spd/dungeon_page.tscn"
 const PROBE_SCRIPT_PATH := "res://tools/verify/dungeon_view/DungeonViewSessionProbe.cs"
 
 var _probe: Node = null
+# 运行头、状态、结果，地牢快照与增量，单局存档和跨局进度。
+const SESSION_HANDLERS := 7
 var _smoke_save_dir: String = ""
 
 
@@ -398,7 +400,7 @@ func _verify_fv04_lifecycle_and_new_run(
 		return false
 	if not _assert_eq("FV-04A reentry zero stale feedback", int(page_reentry.get("FeedbackItemConsumedCount")), 0):
 		return false
-	if not _assert_eq("FV-04A reentry single handler set", int(page_reentry.get("RegisteredEventHandlerCount")), 6):
+	if not _assert_eq("FV-04A reentry single handler set", int(page_reentry.get("RegisteredEventHandlerCount")), SESSION_HANDLERS):
 		return false
 	page_reentry.queue_free()
 	await _wait_frames(2)
@@ -451,7 +453,7 @@ func _verify_fv04_lifecycle_and_new_run(
 	await _wait_frames(5)
 	if not _assert_eq("FV-04C stale delayed init kept token2", int(page_delay.get("ViewSessionToken")), delay_token2):
 		return false
-	if not _assert_eq("FV-04C stale delayed init no dup handlers", int(page_delay.get("RegisteredEventHandlerCount")), 6):
+	if not _assert_eq("FV-04C stale delayed init no dup handlers", int(page_delay.get("RegisteredEventHandlerCount")), SESSION_HANDLERS):
 		return false
 	if not _assert_eq("FV-04C stale delayed init no pending run snap", bool(page_delay.get("HasPendingRunSnapshotRequest")), false):
 		return false

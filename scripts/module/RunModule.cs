@@ -48,6 +48,7 @@ public sealed class RunModule(IRunSaveStore? saveStore = null) : IArchitectureMo
 
         services.AddSingleton<IRequestHandler<DeleteSaveSlotCommand, Unit>, DeleteSaveSlotCommandHandler>();
         services.AddSingleton<IRequestHandler<LoadSavedRunCommand, Unit>, LoadSavedRunCommandHandler>();
+        services.AddSingleton<IRequestHandler<ReadLibraryPageCommand, Unit>, ReadLibraryPageCommandHandler>();
         services.AddSingleton<IRequestHandler<QueryPlayerProgressCommand, Unit>, QueryPlayerProgressCommandHandler>();
         services.AddSingleton<IRequestHandler<RecordPlayerProgressCommand, Unit>, RecordPlayerProgressCommandHandler>();
         services.AddSingleton<IRequestHandler<QuerySaveSlotSummaryCommand, Unit>, QuerySaveSlotSummaryCommandHandler>();

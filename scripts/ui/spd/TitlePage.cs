@@ -241,6 +241,15 @@ public partial class TitlePage : Control
     private void OnRankingsPressed() => MenuLibrary.Open(this, _uiLayer, false);
     private void OnJournalPressed() => MenuLibrary.Open(this, _uiLayer, true);
 
+    private readonly HashSet<RequestId> _reading = [];
+    internal void ReadLibraryPage(int index)
+    {
+        if (!_readyForMenu || (SpdSessionNavigation.Progress.ReadPages & (1UL << index)) != 0) return;
+        var request = RequestId.NewId();
+        _reading.Add(request);
+        this.SendCommandDetached(new ReadLibraryPageCommand(request, index));
+    }
+
     private void OnNewsPressed()
     {
         SpdUiAudio.PlayClick(this);

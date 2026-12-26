@@ -24,10 +24,19 @@ func _run() -> void:
 		return
 	var turn := int(page.get("LiveTurnCount"))
 	if args.has("--journal"):
-		for key in ["HudJournalButton", "Pagejournal_document_adventurers_guide_intro", "BackToJournal"]:
+		for key in ["HudJournalButton", "Tab1", "Pagejournal_document_adventurers_guide_intro"]:
 			if not await _press_choice(page, key):
 				return
-		await _close_top()
+		if not page.get_node_or_null("Story") or not page.get_node("Story").is_visible_in_tree():
+			_fail("Guide story did not open")
+			return
+		await _sewer_key(KEY_ESCAPE)
+		await _wait_frames(12)
+		if not page.find_child("DungeonJournal", true, false):
+			_fail("Closing the story lost the journal")
+			return
+		await _sewer_key(KEY_J)
+		await _wait_frames(8)
 	elif id == "amulet":
 		if not await _press_choice(page, "QuestStay"):
 			return
@@ -45,7 +54,7 @@ func _run() -> void:
 		return
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slot)).dungeon.hero
 	if args.has("--journal"):
-		if saved.quests.pages != 127:
+		if saved.quests.pages != 127 or saved.milestones.readPages != 1:
 			_fail("Guide pages lost.")
 			return
 	elif id == "amulet":
