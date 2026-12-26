@@ -16,7 +16,7 @@ xfwm4 --compositor=off >"$out/xfwm.log" 2>&1 &
 sleep 2
 xev -name P507Sink -event keyboard >"$out/xev.log" &
 sink=$(timeout 10 xdotool search --sync --onlyvisible --name '^P507Sink$')
-python3 -B tests/godot/p507_focus.py --godot "$GODOT" --mode manual >"$out/focus.log" &
+python3 -B tests/godot/p507_focus.py --godot "$GODOT" --mode manual --xev "$out/xev.log" >"$out/focus.log" &
 runner=$!
 trap 'kill "$runner" 2>/dev/null || true' EXIT
 for scenario in keys hold drag combo; do
@@ -39,10 +39,5 @@ done
 wait "$runner"
 trap - EXIT
 cat "$out/focus.log"
-# 只认另一窗口收到的一次 D 松键，防止焦点日志单独通过。
-awk '/^KeyRelease / {release=1; next}
-     /^KeyPress / {release=0}
-     release && /keysym 0x64, d\)/ {count++; release=0}
-     END {exit count != 1}' "$out/xev.log"
 echo 'P507 X11 PASS'
 X11

@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import p507_camera as camera
+import p507_desktop as desktop
 import p507_evidence as evidence
 import p507_focus as focus
 
@@ -59,6 +61,23 @@ class EvidenceTests(unittest.TestCase):
                      [start, end, "SCRIPT ERROR: exception"], [start, end, cycle]):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
                 audit(*rows)
+
+    def test_xev_requires_one_final_release_after_only_real_repeat_pairs(self):
+        def event(kind, time, code=40, window="0x600001"):
+            return (f"Key{kind} event, serial 25, synthetic NO, window {window},\n"
+                    f"    root 0x21f, subw 0x0, time {time}, (89,77), root:(800,500),\n"
+                    f"    state 0x0, keycode {code} (keysym 0x64, d), same_screen YES,\n\n")
+
+        first = event("Release", 20)
+        repeat = first + event("Press", 20)
+        last = event("Release", 60)
+        self.assertEqual(focus.audit_xev(last), 0)
+        self.assertEqual(focus.audit_xev(repeat + last), 1)
+        for bad in ("", repeat, first + last, first + event("Press", 21) + last,
+                    first + event("Press", 20, code=41) + last, repeat + event("Release", 60, window="0x4"),
+                    event("Press", 40) + last, last.replace("0x64, d", "0x65, e"), last.replace("NO", "YES")):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                focus.audit_xev(bad)
 
     def test_no_action_still_checks_faults_and_extra_requests(self):
         marker = "P507 FOCUS PASS simulated drag"
@@ -129,6 +148,120 @@ class EvidenceTests(unittest.TestCase):
                 log.write_text("\n".join(rows))
                 with self.subTest(rejected=rejected), (contextlib.nullcontext() if rejected else self.assertRaises(ValueError)):
                     evidence.check_log("blocked", evidence.EXPECTED["blocked"], folder)
+
+
+class DesktopEvidenceTests(unittest.TestCase):
+    def test_only_visible_rockfall_shakes_and_the_hud_never_moves(self):
+        still = [(t, 0, 0, 0, 0) for t in range(0, 1501, 100)]
+        moving = still.copy()
+        for i in range(5, 11):
+            moving[i] = (i * 100, -3, 13 - i, 0, 0)
+        self.assertEqual(0, camera.audit_motion(still, False))
+        self.assertEqual(8, camera.audit_motion(moving, True))
+        for frames, enabled in ((still, True), (moving, False), (moving[:-5], True), (moving[1:], True),
+                                (still[:2] + still[6:], False), (moving + [(1600, 1, 1, 0, 0)], True),
+                                (moving[:6] + still[6:], True), (moving + [(1600, 14, 1, 0, 0)], True),
+                                (moving + [(1600, 0, 0, 1, 0)], True)):
+            with self.subTest(frames=frames, enabled=enabled), self.assertRaises(ValueError):
+                camera.audit_motion(frames, enabled)
+
+    def test_three_hits_require_the_dodge_between_contacts_and_the_right_flash(self):
+        frame = [(0, 11, 0, 0, 0), (400, 11, 1, 0, 0), (700, 11, 1, 156, 0),
+                 (1000, 7, 0, 154, 31), (1500, 7, 0, 0, 10)]
+        self.assertEqual(desktop.check_beats(frame, True), ([400, 700, 1000], [0, 0, 31]))
+        for index, replacement in ((0, (0, 11, 0, 80, 0)), (1, (400, 11, 0, 0, 0)),
+                                   (2, (700, 11, 1, 0, 0)), (2, (400, 11, 1, 156, 0)),
+                                   (2, (700, 11, 0, 156, 0)), (3, (1000, 7, 0, 154, 24))):
+            with self.subTest(replacement=replacement), self.assertRaises(ValueError):
+                desktop.check_beats(frame[:index] + [replacement] + frame[index + 1:], True)
+        with self.assertRaises(ValueError):
+            desktop.check_beats(frame, False)
+
+    def test_desktop_save_binds_to_the_original_run_after_the_last_result(self):
+        run = "1" * 32
+        commit = f"Completed CommitRunSuspendCommand. RunId={run}."
+        start, end = request(1, run=run, rejected=True)
+
+        def audit(*lines):
+            desktop.check_log("\n".join(lines), run, [evidence.STEP], rejected_index=0)
+
+        audit(start, end, commit)
+        for lines in ((start, end), (start, commit, end), (start, end, commit, commit),
+                      (start, end, commit.replace(run, "0" * 32)), (start, end, commit, start),
+                      (*request(1, run="2" * 32, rejected=True), commit),
+                      (*request(1, run=run), commit),
+                      (start, end.replace("invalid_target", "invalid_item"), commit)):
+            with self.subTest(lines=lines), self.assertRaises(ValueError):
+                audit(*lines)
+        desktop.check_log(commit, run, [])
+        with self.assertRaises(ValueError):
+            desktop.check_log("\n".join((start, end, commit)), run, [])
+
+    def test_desktop_chord_requires_ordered_steps_and_an_exact_final_cell(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            inputs = [[1, "w", 1], [10, "d", 1], [340, "w", 0], [560, "d", 0]]
+            (folder / "input.json").write_text(json.dumps(inputs))
+            frames = [(0, 0, 0), (100, 32, 32), (220, 64, 64), (330, 96, 96), (450, 128, 96), (610, 160, 96)]
+
+            def audit(rows):
+                trace = "ms\teast_px\tnorth_px\n" + "".join(f"{t}\t{x}\t{y}\n" for t, x, y in rows)
+                (folder / "trace.tsv").write_text(trace)
+                desktop.check_trace(folder, "diagonal")
+
+            audit(frames)
+            for bad in (frames[:2] + frames[3:], frames[:-1] + [(610, 159, 96)],
+                        frames[:-1] + [(560, 160, 96)], frames[:2] + frames[1:]):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    audit(bad)
+            inputs[0], inputs[1] = inputs[1], inputs[0]
+            (folder / "input.json").write_text(json.dumps(inputs))
+            with self.assertRaisesRegex(ValueError, "input order"):
+                audit(frames)
+
+    def test_entrance_reports_first_map_difference_and_rejects_unrelated_visibility(self):
+        game = {"version": 937, "seed": 494175135946, "depth": 1, "duration": 0,
+                "hero": {"class": "WARRIOR", "pos": 476}}
+        level = {"width": 40, "height": 33, "map": [1] * 1320, "mapped": [False] * 1320,
+                 "visited": [453 <= cell <= 499 for cell in range(1320)]}
+        floor = dict(level, entranceCell=476, terrain=list(level["map"]), visible=list(level["visited"]))
+        slot = {"random": {"rootSeedHex": format(game["seed"], "x")},
+                "run": {"currentFloor": {"depth": 1}, "simulationNow": 0},
+                "dungeon": {"turnCount": 0, "hero": {"heroClassId": "warrior", "cell": 476}, "floors": [floor]}}
+
+        def audit():
+            with patch.object(desktop, "read", side_effect=[game, {"level": level}, slot]), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                desktop.check_entrance(Path("seed"))
+
+        audit()
+        floor["terrain"][9:11] = [2, 2]
+        with self.assertRaisesRegex(ValueError, "terrain differs at 9"):
+            audit()
+        floor["terrain"] = list(level["map"])
+        floor["visible"][453], floor["visible"][500] = False, True
+        with self.assertRaisesRegex(ValueError, "observation"):
+            audit()
+        floor["visible"] = list(level["visited"])
+        for mask in (floor["visible"], floor["visited"]):
+            mask[476], mask[500] = False, True
+        with self.assertRaisesRegex(ValueError, "observation"):
+            audit()
+
+    def test_spent_mine_keeps_the_spear_visible_and_the_neighbor_active(self):
+        traps = [{"pos": 1204, "active": False, "visible": True},
+                 {"pos": 1257, "active": True, "visible": True}]
+        level = {"traps": traps, "heaps": [{"pos": 1204, "seen": True,
+                                            "items": [{"__className": "missiles.ThrowingSpear"}]}]}
+        floor = {"traps": [dict(t, cell=t["pos"]) for t in traps], "visible": [True] * 1300,
+                 "items": [{"cell": 1204, "definitionId": "throwing_spear"}], "terrain": [9] * 1300}
+        desktop.check_spent_mine(level, floor)
+        for target, field, change in ((floor["traps"][0], "visible", False), (traps[0], "active", True),
+                                      (traps[1], "active", False), (level["heaps"][0], "seen", False),
+                                      (floor["items"][0], "cell", 1203), (floor, "items", [])):
+            with self.subTest(field=field, change=change), patch.dict(target, {field: change}), \
+                    self.assertRaises(ValueError):
+                desktop.check_spent_mine(level, floor)
 
 
 if __name__ == "__main__":

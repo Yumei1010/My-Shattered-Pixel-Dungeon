@@ -9,30 +9,37 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2] / "artifacts/p5"
 parser = argparse.ArgumentParser()
-parser.add_argument("--reference", type=Path, default=ROOT / "Audit-01/viewer")
+source = parser.add_mutually_exclusive_group()
+source.add_argument("--reference", type=Path, default=ROOT / "Audit-01/viewer")
+source.add_argument("--desktop", type=Path, help="Paired Java and Godot 960x600 client captures")
 parser.add_argument("--room", type=Path, default=ROOT / "P5-07-R2/burning")
 parser.add_argument("--hud", type=Path, default=ROOT / "P5-05-A-01/godot/960x600-zhs/04-start.png")
 parser.add_argument("--out", type=Path, default=ROOT / "P5-07-R3/review")
 args = parser.parse_args()
 HERE = args.out
 HERE.mkdir(parents=True, exist_ok=True)
-VIEWER = args.reference
-names = ["Steam", "Before", "After"]
-pairs = [
-    ("main/0120-1.jpg", "burning/hero.png"),
-    ("extra/0040-1.jpg", "frost/details.png"),
-    ("extra/0041-1.jpg", "frost/aim.png"),
-    ("main/0015-2.jpg", "seed/04-start.png"),
-]
+if args.desktop:
+    names = ["Java", "Godot"]
+    pairs = [("fire/frost/java/" + f, "fire/frost/godot/" + f) for f in ("hero.png", "details.png", "aim.png")]
+    pairs.append(("seed/java/entry.png", "seed/godot/04-start.png"))
+else:
+    names = ["Steam", "Before", "After"]
+    pairs = [
+        ("main/0120-1.jpg", "burning/hero.png"),
+        ("extra/0040-1.jpg", "frost/details.png"),
+        ("extra/0041-1.jpg", "frost/aim.png"),
+        ("main/0015-2.jpg", "seed/04-start.png"),
+    ]
 images = []
 for sid, gid in pairs:
-    ref = Image.open(VIEWER / sid).convert("RGB")
-    if ref.size != (962, 632):
-        raise ValueError(f"Expected 962x632 Steam window: {sid}")
-    imgs = [ref.crop((1, 31, 961, 631)), Image.open(VIEWER / "godot" / gid).convert("RGB")]
-    imgs.append(
-        Image.open(args.hud if gid.startswith("seed") else args.room / Path(gid).name).convert("RGB")
-    )
+    if args.desktop:
+        imgs = [Image.open(args.desktop / f).convert("RGB") for f in (sid, gid)]
+    else:
+        ref = Image.open(args.reference / sid).convert("RGB")
+        if ref.size != (962, 632):
+            raise ValueError(f"Expected 962x632 Steam window: {sid}")
+        imgs = [ref.crop((1, 31, 961, 631)), Image.open(args.reference / "godot" / gid).convert("RGB")]
+        imgs.append(Image.open(args.hud if gid.startswith("seed") else args.room / Path(gid).name).convert("RGB"))
     if not all(im.size == (960, 600) for im in imgs):
         raise ValueError(f"Expected 960x600 client area: {gid}")
     images.append(imgs)
@@ -180,20 +187,20 @@ sheet.save(HERE / "compare.png")
 # The captured window includes JPEG compression and OS chrome. Compare local
 # bitmap masks, not full frames from unrelated dungeon layouts.
 for label, source, x, y, errors, dx, dy in num_rows[1:]:
-    if source == "After" and (errors or abs(dx) > 1 or abs(dy) > 1):
+    if source == names[-1] and (errors or abs(dx) > 1 or abs(dy) > 1):
         raise SystemExit(f"Bitmap mismatch: {label} at {x},{y}, errors={errors}")
 for row in text_rows[1:]:
     label, source = row[:2]
-    if source == "After" and max(map(abs, row[8:12])) > 3:
+    if source == names[-1] and max(map(abs, row[8:12])) > 3:
         raise SystemExit(f"Text bounds changed: {label} {row[8:12]}")
 for source in names:
     # Same three short labels, same background, no cursor or markup in this crop.
     dark = sum(
         row[7] for row in text_rows[1:] if row[1] == source and row[0] in ("力量", "生命", "经验")
     )
-    if source == "Steam":
+    if source == names[0]:
         reference_dark = dark
     print(source, "stat outline pixels", dark)
-    if source == "After" and abs(dark - reference_dark) > reference_dark * 0.15:
-        raise SystemExit("Stat outline differs from Steam by more than 15%")
+    if source == names[-1] and abs(dark - reference_dark) > reference_dark * 0.15:
+        raise SystemExit(f"Stat outline differs from {names[0]} by more than 15%")
 print("P507 TYPOGRAPHY PASS", len(numbers), "bitmaps,", len(texts), "text regions")

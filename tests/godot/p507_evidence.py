@@ -27,6 +27,12 @@ def audit_requests(raw, marker, expected, *, rejected_index=None):
     markers = [(i, line) for i, line in enumerate(lines) if PASS.match(line)]
     if len(markers) != 1 or markers[0][1] != marker:
         raise ValueError(f"{marker}: expected one success marker, got {markers}")
+    audit_sequence(raw, marker, expected, markers[0][0], rejected_index=rejected_index)
+
+
+def audit_sequence(raw, marker, expected, finish_at, *, rejected_index=None, run_id=None):
+    """Validate intents before a smoke marker or the interactive save commit."""
+    lines = raw.splitlines()
     for error in ("ERROR:", "Unhandled exception", "Faulted SubmitHeroIntent:",
                   "Notification subscriber failed after result dispatch began for SubmitHeroIntent:"):
         if error in raw:
@@ -35,12 +41,11 @@ def audit_requests(raw, marker, expected, *, rejected_index=None):
     ends = [(i, line) for i, line in enumerate(lines) if "Completed SubmitHeroIntent:" in line]
     if len(starts) != len(expected) or len(ends) != len(expected):
         raise ValueError(f"{marker}: expected {expected}, got dispatches {starts} and completions {ends}")
-    run_id = None
     seen = set()
     for index, ((start_at, start), (end_at, end), intent) in enumerate(zip(starts, ends, expected)):
         dispatch, result = DISPATCH.search(start), COMPLETE.search(end)
         status = ("Rejected", "invalid_target") if index == rejected_index else ("Accepted", "none")
-        if (not dispatch or not result or not start_at < end_at < markers[0][0]
+        if (not dispatch or not result or not start_at < end_at < finish_at
                 or not dispatch[1].strip() or not dispatch[2].strip()
                 or run_id not in (None, dispatch[1]) or dispatch[2] in seen or dispatch[3] != intent
                 or result.groups() != (intent, dispatch[1], dispatch[2], *status)):
