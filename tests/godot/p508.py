@@ -26,6 +26,13 @@ INVENTORY = {case: ["BindQuickSlot"] for case in ("select", "window", "hold", "f
 INVENTORY.update({case: [] for case in ("pages", "quick-bag", "legacy", "edge", "cancel")})
 
 
+SCROLL = {
+    "upgrade": ["UseItem", "ResolveScroll", "UseItem", "DetachSeal", "EquipItem", "AffixSeal"],
+    "discard": ["UseItem", "ResolveScroll"], "paid": ["UseItem"], "back": [],
+}
+RELOAD = {"paid": ["ResolveScroll"]}
+
+
 def add_item(data, name, quantity=1, **attrs):
     state = data["dungeon"]
     items = state["hero"]["backpack"]
@@ -50,6 +57,14 @@ def fixture(case):
     if case == "blocked":
         next(m for m in mobs if m["actorId"] == 3)["cell"] = 1042
     slots = data["dungeon"]["hero"]["quickSlots"]
+    if case in SCROLL:
+        scroll = add_item(data, "scroll_upgrade", 2)
+        slots[2].update(kindId="item", itemId=scroll["itemId"], definitionId=scroll["definitionId"])
+        add_item(data, "armor_cloth", cursedKnown=True)
+        if case == "back":
+            hero = data["dungeon"]["hero"]
+            hero["identifiedTypes"].append("scroll_upgrade")
+            hero["identification"]["knownTypes"].append("scroll_upgrade")
     if case == "frost":
         add_item(data, "potion_frost", 2)
         hero = data["dungeon"]["hero"]
@@ -75,10 +90,22 @@ def run(engine, output, case, script, expected):
     shutil.copyfile(folder / "before.json", slot / "slot_1.json")
     prefs = dict(Language="zhs", Zoom=2, Grid=1, Follow=4, MusicMuted=True)
     (slot / "desktop.json").write_text(json.dumps(prefs), encoding="utf-8")
+    launch(engine, folder, case, script, expected, before)
+    if case in RELOAD:
+        saved = slot / "slot_1.json"
+        shutil.copyfile(saved, folder / "checkpoint.json")
+        resumed = json.loads(saved.read_text(encoding="utf-8-sig"))
+        if resumed["run"]["runId"] != before["run"]["runId"]:
+            raise ValueError("Run changed across continue")
+        launch(engine, folder, case + "-reload", script, RELOAD[case], resumed)
+
+
+def launch(engine, folder, case, script, expected, before):
+    slot = folder / "saves"
     command = [engine, "--path", str(PROJECT), "--resolution", "960x600", "--max-fps", "120",
                "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy", "--quit-after", "6000",
                "--script", f"res://tests/godot/p508_{script}_smoke.gd", "--", case]
-    log = folder / "godot.log"
+    log = folder / ("reload-godot.log" if case.endswith("-reload") else "godot.log")
     print(f"{case} {log}", flush=True)
     with log.open("wb") as stream:
         subprocess.run(command, env=dict(os.environ, SPD_SAVE_DIR=str(slot)), check=True,
@@ -95,6 +122,7 @@ def run(engine, output, case, script, expected):
 if __name__ == "__main__":
     scenarios = {case: ("aim", actions) for case, actions in AIM.items()}
     scenarios.update({case: ("inventory", actions) for case, actions in INVENTORY.items()})
+    scenarios.update({case: ("scroll", actions) for case, actions in SCROLL.items()})
     parser = argparse.ArgumentParser()
     parser.add_argument("--godot", required=True, help="Path to the Godot .NET console executable")
     parser.add_argument("--case", choices=scenarios, action="append")

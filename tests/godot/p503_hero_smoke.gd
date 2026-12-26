@@ -9,9 +9,8 @@ func _run() -> void:
 	if slot.is_empty():
 		_fail("Prepare the test slot with p503_hero.py first")
 		return
-	var inventory: Array = JSON.parse_string(slot).dungeon.hero.backpack
-	var target := "SealTarget%d" % inventory[3].itemId
-	var cursed := "SealTarget%d" % inventory[4].itemId
+	var target := "Items3"
+	var cursed := "Items4"
 	page = await _open_test_slot(ProjectSettings.globalize_path(HERO_FOLDER))
 	if not page: return
 	if page.get_node("Interlevel").visible:
@@ -51,7 +50,7 @@ func _run() -> void:
 		_fail("Known cursed armor was selectable")
 		return
 	await _escape_layer()
-	if page.find_child("SealPicker", true, false) or int(page.get("SnapshotApplyCount")) != before + 2:
+	if page.find_child("SelectionPrompt", true, false).visible or int(page.get("SnapshotApplyCount")) != before + 2:
 		_fail("Cancelled transfer mutated the run or left the picker open")
 		return
 

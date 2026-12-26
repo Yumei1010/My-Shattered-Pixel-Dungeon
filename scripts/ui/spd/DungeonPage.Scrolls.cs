@@ -1,3 +1,5 @@
+// SPD 4.0.3 (0fbf411d), InventoryScroll, ScrollOfUpgrade. GPL-3.0-or-later.
+// Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
@@ -43,18 +45,41 @@ public partial class DungeonPage
             return;
         }
 
-        var modal = SpdChromeWindow.Create(resin ? "奇迹树脂 · 天赋蜕变" : def.NameZh, SpdIconType.Info, width: 650f);
-        modal.Name = confirmDiscard ? "ScrollDiscardConfirm" : "ScrollChoice";
-        bool selected = false;
-        if (spent && !confirmDiscard)
-            modal.Closed += () =>
+        void CancelReading()
+        {
+            if (spent && ReferenceEquals(_latestSnapshot, snapshot) && IsInsideTree())
+                OpenScrollChoice(source, id, reading, confirmDiscard: true);
+        }
+        if (confirmDiscard && reading != null)
+        {
+            ConfirmDiscard(snapshot, reading);
+            return;
+        }
+        if ((ScrollRules.Inventory(id) || id == ItemDefinitionId.ScrollEnchantment) &&
+            reading is not { Options.IsEmpty: false })
+        {
+            string key = id switch
             {
-                if (!selected && IsInsideTree() && _latestSnapshot?.Hero.PendingScroll == reading)
-                    OpenScrollChoice(source, id, reading, confirmDiscard: true);
+                ItemDefinitionId.ScrollUpgrade => "scrollofupgrade",
+                ItemDefinitionId.ScrollIdentify => "scrollofidentify",
+                ItemDefinitionId.ScrollRemoveCurse => "scrollofremovecurse",
+                ItemDefinitionId.ScrollTransmutation => "scrolloftransmutation",
+                _ => "exotic.scrollofenchantment"
             };
+            string title = MenuWidgets.Table("items").GetValueOrDefault($"items.scrolls.{key}.inv_title", def.NameZh);
+            PickItem(snapshot, title, i => i != null && i.ItemId != source && IsScrollTarget(id, i), target =>
+            {
+                if (id == ItemDefinitionId.ScrollUpgrade) PreviewUpgrade(snapshot, source, target!, reading);
+                else DispatchHeroIntent(HeroIntent.ReadScroll(source, target: target!.ItemId, pending: spent));
+            }, CancelReading);
+            return;
+        }
+
+        var modal = SpdChromeWindow.Create(resin ? "奇迹树脂 · 天赋蜕变" : def.NameZh, SpdIconType.Info, width: 650f);
+        modal.Name = "ScrollChoice";
+        bool selected = false;
+        modal.Closed += () => { if (!selected) CancelReading(); };
         var prompt = reading is { Options.IsEmpty: false } ? "请选择一项，候选已固定。" : def.DescriptionZh;
-        if (confirmDiscard) prompt = resin ? "放弃本次免费蜕变？不会额外消耗回合。" : (reading?.FromBook == true ? "魔典已经消耗充能。" : "卷轴已经消耗。")
-            + "放弃效果会耗时 1 回合，是否继续选择？";
         var hint = SpdUiAtlas.CreatePixelLabel(prompt, 15, SpdUiAtlas.MutedGrey);
         hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         modal.Body.AddChild(hint);
@@ -73,13 +98,7 @@ public partial class DungeonPage
             };
             modal.Body.AddChild(button);
         }
-        if (confirmDiscard)
-        {
-            Option("KeepChoosing", "继续选择", () => OpenScrollChoice(source, id, reading));
-            Option("DiscardScroll", resin ? "放弃免费蜕变" : "放弃效果（耗时 1 回合）",
-                () => DispatchHeroIntent(HeroIntent.ReadScroll(source, pending: true, discard: true)), warning: true);
-        }
-        else if (reading is { Options.IsEmpty: false })
+        if (reading is { Options.IsEmpty: false })
         {
             bool armor = reading.TargetId != 0 && OwnedItem(hero, reading.TargetId)?.Category == ItemCategory.Armor;
             foreach (int index in Enumerable.Range(0, reading.Options.Length))
@@ -110,16 +129,19 @@ public partial class DungeonPage
             }
             else hint.Text = "此职业尚无可蜕变的天赋。";
         }
-        else
-        {
-            var candidates = CollectScrollTargetCandidates(hero, source, id);
-            if (candidates.Count == 0) hint.Text = "没有可选的目标。";
-            foreach (var (prefix, item) in candidates)
-                Option($"ScrollTarget{item.ItemId}", prefix + item.DisplayNameZh, () =>
-                    DispatchHeroIntent(HeroIntent.ReadScroll(source, target: item.ItemId, pending: spent)));
-        }
-        if (spent && !confirmDiscard)
-            Option("ConfirmDiscard", "放弃效果…", () => OpenScrollChoice(source, id, reading, confirmDiscard: true), warning: true);
+        if (spent)
+            Option("ConfirmDiscard", "放弃效果…", CancelReading, warning: true);
         AddChild(modal);
     }
+
+    private static bool IsScrollTarget(string id, ItemSnapshot candidate) => id switch
+        {
+            ItemDefinitionId.ScrollEnchantment => ScrollRules.CanEnchant(ItemCatalog.Get(candidate.DefinitionId)),
+            ItemDefinitionId.ScrollUpgrade => candidate.Upgradable,
+            ItemDefinitionId.ScrollIdentify => !candidate.Identified || !candidate.TypeIdentified,
+            ItemDefinitionId.ScrollRemoveCurse => candidate.Category is ItemCategory.Weapon or ItemCategory.SpiritBow
+                or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring or ItemCategory.Artifact,
+            ItemDefinitionId.ScrollTransmutation => ScrollRules.CanTransmute(ItemCatalog.Get(candidate.DefinitionId), candidate.IsWand),
+            _ => false
+        };
 }

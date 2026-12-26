@@ -289,6 +289,8 @@ public partial class DungeonPage : Control
         InterruptInput();
         ResetContextActions();
         _alchemyReturn = null;
+        _upgradeReturn = null;
+        _windowBag = 0;
         _bagId = 0;
         CancelAimingMode();
         HideItemHint();
@@ -313,6 +315,8 @@ public partial class DungeonPage : Control
         UpdateItemHint(delta);
         UpdateToolbarInput(delta);
         if (_picker != null) return;
+        if (_upgradeReturn != null && !HasPendingIntentRequest && _latestSnapshot is { } current &&
+            !HasModalOpen() && TryResumeUpgrade(current)) return;
         if (IsAimingMode && HasModalOpen()) CancelAimingMode();
         if (_initialized && !_inFlightIntentRequestId.HasValue && !HasModalOpen() &&
             _latestSnapshot is { IsGameOver: false, Hero.Quests.Amulet: AmuletStage.Choosing } choosing &&
@@ -825,7 +829,7 @@ public partial class DungeonPage : Control
     }
 
     private bool HasModalOpen(bool ignoreItemDetails = false) => _entry.Visible || GetChildren().Any(c =>
-        c is (SpdChromeWindow or MenuLayer) && !c.IsQueuedForDeletion() &&
+        c is (SpdChromeWindow or MenuLayer) and Control { Visible: true } && !c.IsQueuedForDeletion() &&
         !(ignoreItemDetails && c is MenuLayer { KeepEnemyInView: true }));
 
     private void ApplyLiveSnapshot(
@@ -850,6 +854,11 @@ public partial class DungeonPage : Control
         // 保存和死亡清档只服从已接收的业务状态，跳过演出不影响它们。
         if (snap.IsGameOver && !_gameOverDialogShown && _initialized)
             this.SendCommandDetached(new DeleteSaveSlotCommand(RequestId.NewId(), _slotId));
+        // 已付款选择不能用返回菜单存档。只在进入、固定候选或结清时保存，恢复时不重复提交。
+        if (!isInitial && !floorChanged && !snap.IsGameOver && previous != null &&
+            (previous.Hero.PendingScroll != snap.Hero.PendingScroll ||
+             previous.Hero.Alchemy.Choice != snap.Hero.Alchemy.Choice))
+            TriggerSaveProgress(suspendToTitleAfterSave: false, silent: true);
         if (IsPresenting || floorChanged || isInitial) StopPresentation();
         if (isInitial || isFirstProjection || floorChanged)
         {
@@ -1223,6 +1232,8 @@ public partial class DungeonPage : Control
         InterruptInput();
         ResetContextActions();
         _alchemyReturn = null;
+        _upgradeReturn = null;
+        _windowBag = 0;
         _bagId = 0;
         CancelAimingMode();
         HideItemHint();

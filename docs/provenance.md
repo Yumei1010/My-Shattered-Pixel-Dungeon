@@ -369,3 +369,5 @@ R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、S
 选物、长按自动绑定、快速背包与可见末槽对照同版 scenes/GameScene.java、ui/InventoryPane.java、ui/Toolbar.java、ui/QuickSlotButton.java、QuickSlot.java、SPDAction.java、windows/WndBag.java 与 windows/WndQuickBag.java。第七槽沿用本项目存档兼容约定。
 
 投掷提示布局与命中按同版 ui/Toast.java、scenes/GameScene.java、scenes/CellSelector.java、tiles/DungeonTilemap.java。物品排序和药剂的自由选格按 items/Generator.java、items/Item.java、items/potions/Potion.java、items/potions/PotionOfFrost.java 和 items/weapon/missiles/MissileWeapon.java。
+
+卷轴付款、放弃确认、返回选物与连续升级预览依据同版 items/scrolls/{InventoryScroll,ScrollOfUpgrade}.java、windows/WndUpgrade.java 及 items/armor/Armor.java。纹章的拆贴仍由已有装备命令处理。

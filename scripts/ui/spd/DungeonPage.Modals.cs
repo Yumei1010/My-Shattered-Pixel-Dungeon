@@ -87,44 +87,6 @@ public partial class DungeonPage
     private void OpenScrollTargetPicker(ItemSnapshot scroll) =>
         OpenScrollChoice(scroll.ItemId, scroll.DefinitionId);
 
-    private static List<(string Prefix, ItemSnapshot Item)> CollectScrollTargetCandidates(HeroSnapshot hero, int source, string id)
-    {
-        var result = new List<(string Prefix, ItemSnapshot Item)>();
-        bool Matches(ItemSnapshot candidate) => id switch
-        {
-            ItemDefinitionId.ScrollEnchantment => ScrollRules.CanEnchant(ItemCatalog.Get(candidate.DefinitionId)),
-            ItemDefinitionId.ScrollUpgrade => candidate.Upgradable,
-            ItemDefinitionId.ScrollIdentify => !candidate.Identified || !candidate.TypeIdentified,
-            ItemDefinitionId.ScrollRemoveCurse => candidate.Category is ItemCategory.Weapon or ItemCategory.SpiritBow
-                or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring or ItemCategory.Artifact,
-            ItemDefinitionId.ScrollTransmutation => ScrollRules.CanTransmute(ItemCatalog.Get(candidate.DefinitionId), candidate.IsWand),
-            _ => false
-        };
-
-        if (hero.EquippedWeapon is { } ew && Matches(ew))
-            result.Add(("[武器] ", ew));
-        if (hero.EquippedArmor is { } ea && Matches(ea))
-            result.Add(("[护甲] ", ea));
-        if (hero.EquippedArtifact1 is { } a1 && Matches(a1))
-            result.Add(("[神器] ", a1));
-        if (hero.EquippedArtifact2 is { } a2 && Matches(a2))
-            result.Add(("[共享槽] ", a2));
-        if (hero.EquippedRing1 is { } r1 && Matches(r1))
-            result.Add(("[戒指1] ", r1));
-        if (hero.EquippedRing2 is { } r2 && Matches(r2))
-            result.Add(("[戒指2] ", r2));
-
-        foreach (var bp in hero.Backpack)
-        {
-            if (bp.ItemId == source)
-                continue;
-            if (Matches(bp))
-                result.Add(("[背包] ", bp));
-        }
-
-        return result;
-    }
-
     private void OpenQuickSlotPickerForItem(int itemId, string displayNameZh)
     {
         if (_latestSnapshot?.Hero is not { } hero)

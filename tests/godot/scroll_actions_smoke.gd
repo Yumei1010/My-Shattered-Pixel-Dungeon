@@ -40,9 +40,11 @@ func _run() -> void:
 		return
 	await _read_scroll(page)
 	var modal: Node
+	var picker := page.find_child("SelectionPrompt", true, false) as Label
+	var inventory := not song and not morph
 	for i in 300:
 		await process_frame
-		modal = page.find_child("ScrollChoice", true, false)
+		modal = (page if picker.visible else null) if inventory else page.find_child("ScrollChoice", true, false)
 		if modal:
 			break
 	if not modal or page.get("LiveTurnCount") != 0:
@@ -50,7 +52,8 @@ func _run() -> void:
 		return
 	await _wait_frames(5)
 	await _capture_save(id)
-	await _click_control(_find_button(modal, "ModalCloseButton"))
+	if inventory: _close_top()
+	else: await _click_control(_find_button(modal, "ModalCloseButton"))
 	await _wait_frames(5)
 	var confirm := page.find_child("ScrollDiscardConfirm", true, false)
 	if not confirm or page.get("LiveTurnCount") != 0:
@@ -58,16 +61,31 @@ func _run() -> void:
 		return
 	await _click_control(_find_button(confirm, "KeepChoosing"))
 	await _wait_frames(5)
-	modal = page.find_child("ScrollChoice", true, false)
+	modal = (page if picker.visible else null) if inventory else page.find_child("ScrollChoice", true, false)
 	if not modal or page.get("LiveTurnCount") != 0:
 		_fail("Failed to return to pending scroll.")
 		return
-	var key := "TalentSlot1" if morph else ("AimSong" if song else "ScrollTarget%d" % hero.equippedWeapon.itemId)
+	var key := "TalentSlot1" if morph else ("AimSong" if song else "Equipment0")
 	var button := _find_button(modal, key)
 	if not button or not _check_in_bounds(button, key):
 		return
 	await _click_control(button)
 	await _wait_frames(4)
+	if id == "scroll_upgrade":
+		await _click_control(_find_button(page, "ConfirmUpgrade"))
+		if not await _settled(page, 1): return
+		for i in 120:
+			await process_frame
+			if page.find_child("ConfirmUpgrade", true, false): break
+		var back := _find_button(page, "UpgradeBack")
+		if not back: return
+		await _click_control(back)
+		await _wait_frames(5)
+		if not picker.visible:
+			_fail("Returning from the second upgrade did not restore selection")
+			return
+		_close_top()
+		await _wait_frames(5)
 	if song:
 		if not page.get("IsAimingMode"):
 			_fail("Expected a direction picker.")
@@ -103,13 +121,14 @@ func _run() -> void:
 			return
 		await _click_control(page.find_child("DungeonCanvas", true, false))
 	else:
-		modal = page.find_child("ScrollChoice", true, false)
+		modal = (page if picker.visible else null) if inventory else page.find_child("ScrollChoice", true, false)
 		if not modal or not modal.find_child(key, true, false):
 			_fail("Known scroll target selection is missing.")
 			return
-		await _click_control(_find_button(modal, "ModalCloseButton"))
+		if inventory: _close_top()
+		else: await _click_control(_find_button(modal, "ModalCloseButton"))
 	await _wait_frames(5)
-	if page.get("LiveTurnCount") != 1 or page.get("IsAimingMode") or page.find_child("ScrollChoice", true, false):
+	if page.get("LiveTurnCount") != 1 or page.get("IsAimingMode") or picker.visible or page.find_child("ScrollChoice", true, false):
 		_fail("Cancellation left an active picker or consumed a turn.")
 		return
 	if not await _save_slot(page):

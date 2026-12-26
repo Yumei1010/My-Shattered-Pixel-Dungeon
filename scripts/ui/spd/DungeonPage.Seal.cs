@@ -50,29 +50,15 @@ public partial class DungeonPage
     {
         if (_latestSnapshot is not { } snapshot) return;
         var hero = snapshot.Hero;
-        var picker = MenuLayer.Open(this, "SealPicker");
-        var targets = SealTargets(hero).ToArray();
-        string prompt = targets.Length == 0 ? "没有可贴附的护甲。" : T("items.brokenseal.prompt");
-        picker.Detail(T("items.brokenseal.name"), "items/seal", prompt, footer: rows =>
-        {
-            foreach (var target in targets)
-            {
-                string name = (target == hero.EquippedArmor ? "穿戴 · " : "") + target.DisplayNameZh;
-                bool blocked = target.Cursed && source.Glyph?.Grade != GlyphGrade.Curse;
-                var button = Btn(Row(rows, 19), $"SealTarget{target.ItemId}", name, 0, 0, 116, 18,
-                    blocked ? null : () => Choose(target));
-                if (blocked) button.TooltipText = T("items.brokenseal.cursed_armor");
-            }
-        });
+        string prompt = SealTargets(hero).Any() ? T("items.brokenseal.prompt") : "没有可贴附的护甲。";
+        PickItem(snapshot, prompt, item => item is { Category: ItemCategory.Armor, Seal: null } &&
+            (!item.Cursed || source.Glyph?.Grade == GlyphGrade.Curse), item => Choose(item!), mainBag: true);
 
         void Choose(ItemSnapshot target)
         {
-            if (picker.IsQueuedForDeletion() || !ReferenceEquals(snapshot, _latestSnapshot)) return;
             void Submit(int choice)
             {
-                if (picker.IsQueuedForDeletion()) return;
-                picker.Close();
-                if (ReferenceEquals(snapshot, _latestSnapshot))
+                if (ReferenceEquals(snapshot, _latestSnapshot) && !HasPendingIntentRequest)
                     DispatchHeroIntent(HeroIntent.Affix(source.ItemId, target.ItemId, choice));
             }
 
@@ -87,6 +73,10 @@ public partial class DungeonPage
             }
 
             var detail = MenuLayer.Open(this, "SealGlyphChoice");
+            detail.Dismissed = () =>
+            {
+                if (ReferenceEquals(snapshot, _latestSnapshot)) OpenSealPicker(source);
+            };
             string armor = ArmorGlyphRules.Prefix(to);
             string seal = ArmorGlyphRules.Prefix(from);
             detail.Detail(T("items.brokenseal.choose_title"), "items/seal",
@@ -96,6 +86,7 @@ public partial class DungeonPage
                     void Keep(int choice)
                     {
                         if (detail.IsQueuedForDeletion()) return;
+                        detail.Dismissed = null;
                         detail.Close();
                         Submit(choice);
                     }

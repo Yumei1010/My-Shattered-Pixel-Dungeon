@@ -9,6 +9,7 @@ public partial class MenuLayer : Control
     public Control Surface { get; } = new() { MouseFilter = MouseFilterEnum.Ignore };
     public Action? Dismissed;
     public bool Busy { get; set; }
+    internal bool RequireChoice { get; set; }
     internal bool DismissOnPointerExit { get; set; }
     internal Func<Key, bool>? HandleKey { get; set; }
     internal bool KeepEnemyInView { get; set; }
@@ -57,7 +58,7 @@ public partial class MenuLayer : Control
             && !_frame.GetGlobalRect().HasPoint(GetGlobalMousePosition()))
         {
             AcceptEvent();
-            Close();
+            if (!RequireChoice) Close();
         }
     }
 
@@ -77,7 +78,7 @@ public partial class MenuLayer : Control
         if (e is not InputEventKey { Pressed: true, Echo: false } k) return;
         if (Busy) { GetViewport().SetInputAsHandled(); return; }
         if (HandleKey?.Invoke(k.Keycode) == true) { GetViewport().SetInputAsHandled(); return; }
-        if (IsBack(k, GetViewport())) Close();
+        if (IsBack(k, GetViewport())) { if (!RequireChoice) Close(); }
         else if (k.Keycode == Key.Tab && _cycle != null) _cycle();
         else if (k.Keycode != Key.Tab) return;
         GetViewport().SetInputAsHandled();
