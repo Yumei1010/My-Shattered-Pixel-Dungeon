@@ -412,15 +412,27 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		_fail("Interlevel backdrop %s must cover %s" % [backdrop.get_global_rect(), page.get_global_rect()])
 		return {}
 	await _capture_save("entry")
+	# 计时器可能在同帧的 Tween 回调之前结束，必须观察切换完成才点下一层。
+	var restore := _find_button(entry, "RestoreStory")
+	var proceed := _find_button(entry, "Continue")
 	await _click_control(_find_button(entry, "Fold"))
-	await create_timer(.56).timeout
-	if _find_button(entry, "Continue").is_visible_in_tree():
-		_fail("Story fold did not hide Continue")
+	for tick in 120:
+		await process_frame
+		if restore.is_visible_in_tree() and not proceed.is_visible_in_tree(): break
+	if not restore.is_visible_in_tree() or proceed.is_visible_in_tree():
+		_fail("Story fold did not replace Continue with RestoreStory")
 		return {}
-	await _click_control(_find_button(entry, "RestoreStory"))
-	await create_timer(.56).timeout
-	await _click_control(_find_button(entry, "Continue"))
-	await create_timer(.32).timeout
+	await _click_control(restore)
+	for tick in 120:
+		await process_frame
+		if proceed.is_visible_in_tree() and not restore.is_visible_in_tree(): break
+	if restore.is_visible_in_tree() or not proceed.is_visible_in_tree():
+		_fail("Restoring the story did not release Continue")
+		return {}
+	await _click_control(proceed)
+	for tick in 120:
+		await process_frame
+		if not entry.visible: break
 	if entry.visible:
 		_fail("Entry still blocks dungeon input")
 		return {}
