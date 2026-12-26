@@ -178,7 +178,7 @@ public partial class DungeonPage
         var level = StatText("title").Replace("%1$d", hero.Level.ToString())
             .Replace("%2$s", MenuWidgets.T("actors.hero.heroclass." + definition.Id));
         var title = stats.GetNode<Label>("Name");
-        title.Text = hero.NameZh == definition.TitleZh ? level : $"{hero.NameZh}\n{level}";
+        title.Text = (hero.NameZh == definition.TitleZh ? level : $"{hero.NameZh}\n{level}").ToUpperInvariant();
         void Stat(string id, string key, string value)
         {
             stats.GetNode<Label>(id + "Title").Text = StatText(key);

@@ -46,10 +46,11 @@ public partial class TitlePage
     {
         if (!DateTimeOffset.TryParse(stamp, out var saved)) return "—";
         var age = DateTimeOffset.UtcNow - saved;
-        if (age.TotalMinutes < 2) return T("scenes.startscene.one_minute_ago");
-        var (key, value) = age.TotalDays >= 30 ? ("months", age.TotalDays / 30) :
-            age.TotalDays >= 1 ? ("days", age.TotalDays) :
-            age.TotalHours >= 1 ? ("hours", age.TotalHours) : ("minutes", age.TotalMinutes);
+        if (age.TotalDays > 99 * 30) return " ";
+        if (age.TotalMinutes < 1) return T("scenes.startscene.one_minute_ago");
+        var (key, value) = age.TotalDays >= 60 ? ("months", age.TotalDays / 30) :
+            age.TotalDays >= 2 ? ("days", age.TotalDays) :
+            age.TotalHours >= 2 ? ("hours", age.TotalHours) : ("minutes", age.TotalMinutes);
         return T($"scenes.startscene.{key}_ago").Replace("%d", ((int)value).ToString());
     }
 
@@ -133,9 +134,10 @@ public partial class TitlePage
         view.GetNode<TextureRect>("%LevelIcon").Texture =
             GD.Load<Texture2D>($"res://resource/art/items/{HeroPreview.ClassIcon(hero.Id)}.tres");
         view.GetNode<Label>("%HeroName").Text = save.HeroNameZh == hero.TitleZh
-            ? T("actors.hero.heroclass." + hero.Id)
+            ? TitleCase(T("actors.hero.heroclass." + hero.Id))
             : save.HeroNameZh;
         view.GetNode<Label>("%SavedAt").Text = SaveAge(save.SavedAtUtc);
+        if (save.CustomSeed != null) view.GetNode<TextureRect>("%DepthIcon").Modulate = new Color(1, 1.5f, .67f);
         view.GetNode<Label>("%Depth").Text = save.Depth.ToString();
         view.GetNode<Label>("%Level").Text = save.HeroLevel.ToString();
     }
@@ -150,7 +152,7 @@ public partial class TitlePage
         name.Visible = save.HeroNameZh != hero.TitleZh;
         name.Text = save.HeroNameZh;
         view.GetNode<Label>("%ClassLevel").Text = SaveText("title")
-            .Replace("%1$d", save.HeroLevel.ToString()).Replace("%2$s", T("actors.hero.heroclass." + hero.Id));
+            .Replace("%1$d", save.HeroLevel.ToString()).Replace("%2$s", T("actors.hero.heroclass." + hero.Id)).ToUpperInvariant();
         void Stat(string name, string key, string value)
         {
             var label = view.GetNode<Label>("%" + name + "Title");

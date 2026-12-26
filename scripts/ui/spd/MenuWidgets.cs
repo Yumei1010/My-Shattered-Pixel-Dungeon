@@ -43,6 +43,8 @@ internal static class MenuWidgets
         return data;
     }
     public static string T(string key) => Table(key.Split('.')[0])[key];
+    public static string TitleCase(string text) => Language == "eng"
+        ? System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(text) : text;
     public static Font Font => SpdTypography.Text;
     public static U Put<U>(Node host, U c, float x, float y, float w, float h) where U : Control
     {

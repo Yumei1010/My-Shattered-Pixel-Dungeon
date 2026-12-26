@@ -71,7 +71,7 @@ internal static class HeroPreview
             string[] keys = ["", "talents", "subclasses", "abilities"];
             string key = prefix + keys[index];
             var title = index == 0 ? T("actors.hero.heroclass." + id) : T(key);
-            Text(body, title, 0, 0, 120, 12, 9, SpdUiAtlas.TitleGold);
+            Text(body, TitleCase(title), 0, 0, 120, 12, 9, SpdUiAtlas.TitleGold);
             var rows = Rows(Put(body, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, 0, 15, 120, 109));
             if (index == 0)
             {

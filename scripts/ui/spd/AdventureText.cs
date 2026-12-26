@@ -64,7 +64,7 @@ internal static class AdventureText
         {
             string key = "actors.mobs." + speaker + ".";
             string title = T(key + "name");
-            if (Language == "eng") title = System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(title);
+            title = TitleCase(title);
             return new($"{title}: \"{T(key + line)}\"", Negative, true);
         }
         AdventureLine Badge()
