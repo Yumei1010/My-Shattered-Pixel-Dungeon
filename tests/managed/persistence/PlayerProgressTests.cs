@@ -44,7 +44,7 @@ public sealed class PlayerProgressTests : IAsyncLifetime
         Directory.Delete(_root, true);
     }
 
-    private async Task Start(int seed = 11, bool custom = false, bool tutorial = true)
+    private async Task Start(long seed = 11, bool custom = false, bool tutorial = true)
     {
         var ctx = _host.Context;
         await ctx.SendCommandAsync(new QueryPlayerProgressCommand(RequestId.NewId()));
@@ -75,6 +75,45 @@ public sealed class PlayerProgressTests : IAsyncLifetime
         await _host.Context.SendCommandAsync(new QueryPlayerProgressCommand(RequestId.NewId()));
         await _host.Context.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId()));
         Assert.True(Dungeon.HasActiveDungeon);
+    }
+
+    [Theory]
+    [InlineData(269831108627L)]
+    [InlineData(48L)]
+    [InlineData(646L)]
+    [InlineData(791L)]
+    [InlineData(1789L)]
+    [InlineData(3496L)]
+    [InlineData(500L)]
+    [InlineData(696L)]
+    [InlineData(1436L)]
+    [InlineData(1697L)]
+    [InlineData(2615L)]
+    [InlineData(2758L)]
+    [InlineData(3087L)]
+    [InlineData(3398L)]
+    [InlineData(3610L)]
+    public async Task P509_EntranceGuideCanBeReachedInWetAndOvergrownRooms(long seed)
+    {
+        await Start(seed);
+        var floor = Dungeon.CurrentFloor;
+        var book = Assert.Single(floor.Items, i => i.DefinitionId == ItemDefinitionId.Guidebook);
+        Assert.NotNull(Hero.Milestones.TutorialDoors);
+        Assert.NotEqual(Hero.Cell, book.Cell);
+        Assert.True(floor.Visibility.IsVisible(book.Cell));
+        for (int n = 0; n < 16 && Hero.Cell != book.Cell; n++)
+        {
+            int start = Hero.Cell;
+            await Submit(HeroIntent.WalkTo(book.Cell));
+            Assert.NotEqual(start, Hero.Cell);
+        }
+        Assert.Equal(book.Cell, Hero.Cell);
+        if (Hero.Quests.Pages == 0) await Submit(HeroIntent.PickUp(book.Cell, book.ItemId));
+        Assert.Equal(127UL, Hero.Quests.Pages);
+        int picked = Dungeon.TurnCount;
+        await Submit(HeroIntent.ReadJournalPage(0));
+        Assert.Equal(picked, Dungeon.TurnCount);
+        Assert.False(Dungeon.BuildViewSnapshot().Hero.Tutorial);
     }
 
     [Theory]

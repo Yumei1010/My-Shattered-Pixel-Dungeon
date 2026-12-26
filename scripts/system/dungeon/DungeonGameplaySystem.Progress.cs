@@ -13,6 +13,40 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 public sealed partial class DungeonGameplaySystem
 {
+    // EntranceRoom.placeEarlyGuidePages 在水和草之前落书。项目在成图后补放，
+    // 所以水面也可承载指南，首局优先选择入口可见且不被下沿遮住的格子。
+    private List<int> EntranceGuideCells(FloorRuntimeState floor, DungeonRoom room, HashSet<int> used,
+        HeroState? tutorialHero)
+    {
+        var candidates = new List<int>();
+        for (int y = room.InnerTop; y <= room.InnerBottom; y++)
+        for (int x = room.InnerLeft; x <= room.InnerRight; x++)
+        {
+            int cell = floor.Size.PointToCell(x, y);
+            if (cell == floor.EntranceCell || used.Contains(cell)) continue;
+            if (floor.Terrain[cell] is TerrainType.Empty or TerrainType.EmptySp or TerrainType.Grass
+                or TerrainType.EmptyDeco or TerrainType.Water or TerrainType.HighGrass)
+                candidates.Add(cell);
+        }
+        if (tutorialHero != null)
+        {
+            // 桶后能见的格子仍可能需要绕过未探索区。首击自动寻路只使用入场视野。
+            var visible = ComputeHeroFov(floor, tutorialHero, tutorialHero.Cell);
+            var path = TerrainRules.BuildPassableMask(floor.GetCachedFlags());
+            for (int i = 0; i < path.Length; i++)
+                path[i] &= visible[i] && room.ContainsInterior(i % floor.Size.Width, i / floor.Size.Width);
+            foreach (var mob in floor.Mobs.Values) path[mob.Cell] = false;
+            var steps = _pathfinder.BuildDistanceMap(floor.Size, tutorialHero.Cell, path);
+            if (candidates.Any(i => steps[i] != int.MaxValue))
+                candidates.RemoveAll(i => steps[i] == int.MaxValue);
+        }
+        int lastRow = floor.Size.PointToCell(room.InnerLeft, room.InnerBottom);
+        if (candidates.Any(i => i < lastRow)) candidates.RemoveAll(i => i >= lastRow);
+        if (candidates.Any(i => floor.Terrain[i] != TerrainType.HighGrass))
+            candidates.RemoveAll(i => floor.Terrain[i] == TerrainType.HighGrass);
+        return candidates;
+    }
+
     private static void BeginTutorial(SewerFloorData data, FloorRuntimeState floor, HeroState hero)
     {
         var entrance = data.Rooms.FirstOrDefault(r => r.Kind == DungeonRoomKind.Entrance);

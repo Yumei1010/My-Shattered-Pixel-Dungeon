@@ -118,9 +118,9 @@ public sealed partial class DungeonGameplaySystem(
                     Cell = floor.EntranceCell
                 };
 
-                PlaceDocuments(data, floor, hero.Quests.Pages, ref nextStarterItemId);
-                if (tutorial && customSeed == null && profile.Id == "warrior" && (hero.Milestones.ReadPages & 1) == 0)
-                    BeginTutorial(data, floor, hero);
+                bool intro = tutorial && customSeed == null && profile.Id == "warrior" && (hero.Milestones.ReadPages & 1) == 0;
+                PlaceDocuments(data, floor, hero.Quests.Pages, ref nextStarterItemId, intro ? hero : null);
+                if (intro) BeginTutorial(data, floor, hero);
                 scope.EnterStage("initialize_dungeon_model");
                 dungeonModel.InitializeForRun(context.RunId, hero, floor);
                 scope.MarkMutated();
@@ -3110,7 +3110,8 @@ public sealed partial class DungeonGameplaySystem(
     }
 
     // 只在首次创建楼层时分配实例。读档和重访沿用地面记录的页号。
-    private static void PlaceDocuments(SewerFloorData data, FloorRuntimeState floor, ulong pages, ref int nextItemId)
+    private void PlaceDocuments(SewerFloorData data, FloorRuntimeState floor, ulong pages, ref int nextItemId,
+        HeroState? tutorialHero = null)
     {
         if (data.IsBossFloor) return;
         var random = new JavaRandomStream(data.FloorSeed);
@@ -3128,8 +3129,13 @@ public sealed partial class DungeonGameplaySystem(
                 if (!used.Contains(cell) && data.Terrain[cell] is TerrainType.Empty or TerrainType.Grass or TerrainType.EmptySp or TerrainType.EmptyDeco)
                     cells.Add(cell);
             }
+            bool guide = drop.Value.Id == ItemDefinitionId.Guidebook;
+            if (guide && (tutorialHero != null || cells.Count == 0))
+                cells = EntranceGuideCells(floor, room, used, tutorialHero);
             if (cells.Count == 0) return;
             int chosen = cells[random.NextInt(cells.Count)];
+            if (guide && floor.Terrain[chosen] == TerrainType.HighGrass)
+                floor.SetTerrain(chosen, TerrainType.Grass);
             used.Add(chosen);
             var item = ItemInstance.Create(checked(next++), drop.Value.Id, drop.Value.Quantity, 0, true, false);
             floor.Items.Add(GroundItemState.FromItemInstance(item, chosen, drop.Value.Page));
