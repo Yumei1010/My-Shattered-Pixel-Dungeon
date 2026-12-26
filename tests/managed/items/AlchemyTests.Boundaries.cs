@@ -157,6 +157,24 @@ public sealed partial class AlchemyTests : EquipmentCommandFixture
     }
 
     [Fact]
+    public async Task P508_EnergizeIdentifiesTheRemainingScrollOnce()
+    {
+        int pot = Pot();
+        var scroll = ItemInstance.Create(Dungeon.AllocateItemId(Run), ScrollRecharging, 2, 0, false, false);
+        Assert.True(Bag.TryCollect(scroll));
+        int id = scroll.ItemId;
+        Assert.False(Bag.IsTypeIdentified(ScrollRecharging));
+        await Act(HeroIntent.Energize(0, id, 3, pot));
+        Assert.False(Bag.IsTypeIdentified(ScrollRecharging));
+        await Act(HeroIntent.Energize(0, id, 1, pot));
+        await Act(HeroIntent.Energize(0, id, 1, pot));
+        await Resume();
+        Assert.True(Bag.IsTypeIdentified(ScrollRecharging));
+        Assert.Equal(1, Held(ScrollRecharging).Quantity);
+        Assert.Equal(6, Hero.AlchemyEnergy);
+    }
+
+    [Fact]
     public async Task EnergyCrystalThenEnergyConversion()
     {
         Floor.Items.Add(GroundItemState.FromItemInstance(ItemInstance.Create(Dungeon.AllocateItemId(Run), EnergyCrystal, 5, 0, true, false), Hero.Cell));

@@ -63,6 +63,15 @@ public static class AlchemyRecipes
     };
 
     // 每个槽位引用一个背包实例。相同 ID 可以占多个槽，但不能透支数量。
+    public static bool Usable(ItemInstance item) => !item.Cursed && item.Definition.Category switch
+    {
+        ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Artifact or ItemCategory.SpiritBow
+            or ItemCategory.Ring or ItemCategory.Bag or ItemCategory.Waterskin => false,
+        ItemCategory.MissileWeapon => item.CursedKnown && item.CanUpgrade,
+        ItemCategory.Wand => item.CursedKnown,
+        _ => true
+    };
+
     public static IEnumerable<RecipeOffer> Find(HeroBelongingsState bag, params int[] slots)
     {
         if (slots.Length is < 1 or > 3) yield break;

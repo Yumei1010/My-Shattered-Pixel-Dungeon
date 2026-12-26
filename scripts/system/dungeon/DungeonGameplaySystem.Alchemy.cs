@@ -109,6 +109,8 @@ public sealed partial class DungeonGameplaySystem
     {
         int energy = AlchemyEnergy.Value(item, count);
         if (energy <= 0 || hero.AlchemyEnergy > int.MaxValue - energy) return false;
+        if (item.Definition.UsesAppearanceTable)
+            hero.Belongings.MarkTypeIdentified(item.DefinitionId);
         hero.Belongings.ConsumeForConversion(item, count);
         hero.AlchemyEnergy += energy;
         return true;

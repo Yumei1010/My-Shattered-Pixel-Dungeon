@@ -677,7 +677,10 @@ public sealed class DungeonModel
             item.GhostWeapon?.FormatDisplayNameZh(idTable), item.GhostArmor?.FormatDisplayNameZh(idTable),
             item.DefinitionId == ItemDefinitionId.DriedRose && CurrentFloor.Mobs.Values.Any(m => m.Kind == MobKind.GhostHero && m.IsAlive),
             (belongings.Artifact(ItemDefinitionId.DriedRose) ?? belongings.FindFirstInBackpackByDefinition(ItemDefinitionId.DriedRose))
-                is { Identified: true, Cursed: false } rose && GhostEquipmentRules.CanWear(item, rose.Level));
+                is { Identified: true, Cursed: false } rose && GhostEquipmentRules.CanWear(item, rose.Level))
+        {
+            CanBrew = !isEquipped && AlchemyRecipes.Usable(item)
+        };
     }
 
     private static ImmutableArray<QuickSlotSnapshot> BuildQuickSlotSnapshots(HeroState hero)

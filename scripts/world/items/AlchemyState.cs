@@ -45,10 +45,12 @@ public readonly record struct AlchemyState(long Sequence, int HealingCooked, Tri
 
 public static class AlchemyEnergy
 {
-    public static int Value(ItemInstance item, int count)
+    public static int Value(ItemInstance item, int count) => Value(item.Definition, item.Quantity, count);
+
+    public static int Value(ItemDefinition item, int quantity, int count)
     {
-        if (count > int.MaxValue / 12 || count <= 0 || count > item.Quantity || count != 1 && count != item.Quantity) return 0;
-        var id = item.DefinitionId;
+        if (count > int.MaxValue / 12 || count <= 0 || count > quantity || count != 1 && count != quantity) return 0;
+        var id = item.Id;
         return id switch
         {
             GooBlob or MetalShard or SeedRotberry or SeedStarflower => 3 * count,
@@ -62,7 +64,7 @@ public static class AlchemyEnergy
             PhaseShift => 2 * count,
             MagicalInfusion => 12 * count,
             UnstableSpell or UnstableBrew or ElixirHoneyedHealing => 8 * count,
-            _ => item.Definition.Category switch
+            _ => item.Category switch
             {
                 ItemCategory.Potion => (PotionRules.KnowledgeKey(id) == id ? 6 : 10) * count,
                 ItemCategory.Scroll => (ScrollRules.Exotic(id) ? 12 : 6) * count,

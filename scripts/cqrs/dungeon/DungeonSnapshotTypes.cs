@@ -176,6 +176,8 @@ public sealed record ItemSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool CanOutfitGhost = false)
 {
     [JsonIgnore]
+    public bool CanBrew { get; init; }
+    [JsonIgnore]
     public bool CanShoot => Category == ItemCategory.SpiritBow;
     [JsonIgnore]
     public bool CanTip => DefinitionId == ItemDefinitionId.Dart;
