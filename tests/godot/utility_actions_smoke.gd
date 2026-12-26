@@ -134,5 +134,4 @@ func _run() -> void:
 				return
 			if not await _continue_seed_slot():
 				return
-	print("UTILITY ACTIONS SMOKE PASS ", id)
-	quit(0)
+	await _close_dungeon_sample("UTILITY ACTIONS SMOKE PASS " + id)

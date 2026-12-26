@@ -101,8 +101,7 @@ func _run() -> void:
 		if title_with_save.get("HasCachedSave") or not await _verify_empty_list(title_with_save) or not preload("res://tests/godot/profile_fixture.gd").no_slots(smoke_save_dir):
 			_fail("Confirmed deletion did not clear the isolated slot.")
 			return
-		print("SAVE DELETION SMOKE PASS")
-		quit(0)
+		await _close_dungeon_sample("SAVE DELETION SMOKE PASS")
 		return
 	_find_button(title_with_save, "CancelButton").emit_signal("pressed")
 	await _wait_frames(2)
@@ -357,11 +356,7 @@ func _verify_hero_select_and_start(page: Node) -> bool:
 	if seed_edit == null:
 		_fail("Custom seed modal missing CustomSeedEdit.")
 		return false
-	var smoke_seed := "11" if "--sewer-return" in OS.get_cmdline_user_args() else "20260401"
-	if "--sewer-ghost" in OS.get_cmdline_user_args():
-		smoke_seed = "51"
-	elif "--sewer-goo" in OS.get_cmdline_user_args() or "--sewer-death" in OS.get_cmdline_user_args():
-		smoke_seed = "295"
+	var smoke_seed := _route_seed()
 	seed_edit.text = smoke_seed
 	_find_button(opt_modal, "ApplySeedButton").emit_signal("pressed")
 	await _wait_frames(2)
@@ -377,6 +372,15 @@ func _verify_hero_select_and_start(page: Node) -> bool:
 	await _wait_frames(15)
 	start_btn.emit_signal("pressed")
 	return true
+
+
+func _route_seed() -> String:
+	var args := OS.get_cmdline_user_args()
+	if "--sewer-ghost" in args:
+		return "51"
+	if "--sewer-goo" in args or "--sewer-death" in args:
+		return "295"
+	return "11" if "--sewer-return" in args else "20260401"
 
 
 func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
@@ -434,7 +438,7 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	await _click_control(_find_button(page, "HeroStatusButton"))
 	await _wait_frames(3)
 	var stats := page.find_child("HeroMenu", true, false).get_node("Stats")
-	if stats.get_node("Seed").text != "20260401" or stats.get_node("SeedTitle").text != "自定义种子":
+	if stats.get_node("Seed").text != _route_seed() or stats.get_node("SeedTitle").text != "自定义种子":
 		_fail("Hero sheet did not retain custom seed text")
 		return {}
 	await _capture_save("stats")
@@ -1044,16 +1048,16 @@ func _wait_frames(count: int) -> void:
 func _close_dungeon_sample(marker: String) -> void:
 	# 直接 quit 会绕过 DesktopExit，可能在混音线程仍引用音效时销毁场景。
 	if auto_accept_quit:
-		_fail("Missing dungeon exit handler")
+		_fail("Missing desktop exit handler")
 		return
 	root.close_requested.emit()
 	for audio in current_scene.find_children("*", "AudioStreamPlayer", true, false):
 		if audio.playing:
-			_fail("Dungeon playback survived window close")
+			_fail("Playback survived window close")
 			return
 	print(marker)
 	await create_timer(1.0).timeout
-	_fail("Dungeon exit timed out")
+	_fail("Desktop exit timed out")
 
 
 func _fail(message: String) -> void:
@@ -1198,5 +1202,4 @@ func _verify_slots(folder: String) -> void:
 	if FileAccess.get_file_as_string(folder.path_join("slot_1.json")) != original or not resaved.contains('"level": 5') or resaved.contains("2024-01-03"):
 		_fail("Resume or save used the wrong slot")
 		return
-	print("MULTI SLOT SMOKE PASS")
-	quit(0)
+	await _close_dungeon_sample("MULTI SLOT SMOKE PASS")

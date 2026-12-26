@@ -68,8 +68,7 @@ func _run() -> void:
 	if not page or not await _settled(page, turn) or not await _save_slot(page):
 		return
 	await _wait_frames(10)
-	print("QUEST ACTIONS SMOKE PASS")
-	quit(0)
+	await _close_dungeon_sample("QUEST ACTIONS SMOKE PASS")
 
 
 func _press_choice(page: Node, key: String) -> bool:
