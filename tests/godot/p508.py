@@ -115,21 +115,21 @@ def read_slot(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
-def run(engine, output, case, script, expected, replay=None):
+def run(engine, output, case, script, expected, replay=None, *, resolution="960x600", zoom=2):
     folder = output / case
     slot = folder / "saves"
     slot.mkdir(parents=True)
     before = read_slot(replay / case / "before.json") if replay else fixture(case)
     (folder / "before.json").write_text(json.dumps(before), encoding="utf-8")
     shutil.copyfile(folder / "before.json", slot / "slot_1.json")
-    prefs = dict(Language="zhs", Zoom=2, Grid=1, Follow=4, MusicMuted=True)
+    prefs = dict(Language="zhs", Zoom=zoom, Grid=1, Follow=4, MusicMuted=True)
     (slot / "desktop.json").write_text(json.dumps(prefs), encoding="utf-8")
-    launch(engine, folder, case, script, expected, before)
+    launch(engine, folder, case, script, expected, before, resolution)
     if case in RELOAD:
         saved = slot / "slot_1.json"
         shutil.copyfile(saved, folder / "checkpoint.json")
         check_resume(folder, before)
-        launch(engine, folder, case + "-reload", script, RELOAD[case], before)
+        launch(engine, folder, case + "-reload", script, RELOAD[case], before, resolution)
         audit_resume(folder, case, before)
 
 
@@ -198,9 +198,9 @@ def audit(folder, case, expected, before):
     print(f"P508 VERIFIED {case}", flush=True)
 
 
-def launch(engine, folder, case, script, expected, before):
+def launch(engine, folder, case, script, expected, before, resolution):
     slot = folder / "saves"
-    command = [engine, "--path", str(PROJECT), "--resolution", "960x600", "--max-fps", "120",
+    command = [engine, "--path", str(PROJECT), "--resolution", resolution, "--max-fps", "120",
                "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy", "--quit-after", "6000",
                "--script", f"res://tests/godot/p508_{script}_smoke.gd", "--", case]
     log = log_path(folder, case)
@@ -209,6 +209,26 @@ def launch(engine, folder, case, script, expected, before):
         subprocess.run(command, env=dict(os.environ, SPD_SAVE_DIR=str(slot)), check=True,
                        stdout=stream, stderr=subprocess.STDOUT, timeout=110)
     audit(folder, case, expected, before)
+
+
+def guide_sizes(output, engine=None, replay=None):
+    from PIL import Image
+
+    for size, zoom in (("720x400", 2), ("640x380", 2), ("960x600", 3), ("1152x720", 3), ("1280x720", 3)):
+        root = output / f"{size}-{zoom}"
+        case = root / "guide"
+        if engine:
+            run(engine, root, "guide", "alchemy", ALCHEMY["guide"], replay, resolution=size, zoom=zoom)
+        else:
+            audit(case, "guide", ALCHEMY["guide"], read_slot(case / "before.json"))
+        if read_slot(case / "saves/desktop.json")["Zoom"] != zoom:
+            raise ValueError(f"Wrong guide zoom: {root}")
+        for tag in ("bench", "guide-food", "guide-filled", "guide-partial"):
+            with Image.open(case / "saves" / (tag + ".png")) as image:
+                if image.size != tuple(map(int, size.split("x"))):
+                    raise ValueError(f"Wrong viewport: {image.filename}")
+                image.verify()
+        print(f"P508 GUIDE PASS {size} {zoom}x", flush=True)
 
 
 if __name__ == "__main__":
@@ -223,12 +243,26 @@ if __name__ == "__main__":
     mode.add_argument("--godot", help="Path to the Godot .NET console executable")
     mode.add_argument("--audit", type=Path, help="Recheck recorded command logs without starting Godot")
     parser.add_argument("--replay-from", type=Path, help="Use the before.json slots of an earlier recording")
-    parser.add_argument("--case", choices=scenarios, action="append")
+    cases = parser.add_mutually_exclusive_group()
+    cases.add_argument("--case", choices=scenarios, action="append")
+    cases.add_argument("--guide-sizes", action="store_true", help="Run or audit five additional alchemy guide layouts")
     args = parser.parse_args()
+    if args.audit and args.replay_from:
+        parser.error("--replay-from requires --godot")
     selected = args.case or scenarios
-    if args.audit:
-        if args.replay_from:
-            parser.error("--replay-from requires --godot")
+    if args.replay_from:
+        required = ["guide"] if args.guide_sizes else selected
+        missing = [case for case in required if not (args.replay_from / case / "before.json").is_file()]
+        if missing:
+            parser.error(f"Missing before.json in {args.replay_from} for: {', '.join(missing)}")
+    output = args.audit
+    if args.godot:
+        base = P5 / "P5-08"
+        base.mkdir(parents=True, exist_ok=True)
+        output = Path(tempfile.mkdtemp(prefix="sizes-" if args.guide_sizes else "desktop-", dir=base))
+    if args.guide_sizes:
+        guide_sizes(output, args.godot, args.replay_from)
+    elif args.audit:
         for scenario in selected:
             recorded = args.audit / scenario
             original = read_slot(recorded / "before.json")
@@ -238,8 +272,5 @@ if __name__ == "__main__":
                 audit(recorded, scenario + "-reload", RELOAD[scenario], original)
                 audit_resume(recorded, scenario, original)
     else:
-        base = P5 / "P5-08"
-        base.mkdir(parents=True, exist_ok=True)
-        out = Path(tempfile.mkdtemp(prefix="desktop-", dir=base))
         for scenario in selected:
-            run(args.godot, out, scenario, *scenarios[scenario], replay=args.replay_from)
+            run(args.godot, output, scenario, *scenarios[scenario], replay=args.replay_from)

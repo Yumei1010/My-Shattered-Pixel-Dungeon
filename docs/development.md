@@ -492,6 +492,8 @@ BASH
 
 [桌面脚本](../tests/godot/p508.py)支持多次 `--case`。例如 `--case paid --case catalyst --case notes --case holster` 会运行四组重启，在退出时校验付款、笔记及物品绑定。全量应打印 46 条 `P508 VERIFIED`，包括 4 次新进程继续。即使不消耗回合，也检查请求、命令完成、错误日志和唯一成功标志。
 
+在同一条 Godot 测试命令末尾单独加 `--guide-sizes`，可复跑 720×400、640×380 的 2× 界面和 960×600、1152×720、1280×720 的 3× 界面。每组逐页操作手册、核对加料与回填，读取配置缩放并校验四张 PNG 的实际尺寸。成功时有五行 `P508 GUIDE PASS`。用 `python3 -B tests/godot/p508.py --audit "$P508_REVIEW/regression/sizes" --guide-sizes` 可在下述证据包上复核。
+
 若持有[交付报告](execution/submissions/P5-08.md)中的私有证据包，将 `P508_REVIEW` 设为解压后的绝对路径，可跳过样本生成。前两条只读检查需要 Python 3.11+、Pillow 和 NumPy。第三条重跑指定的 Godot 输入。第四条通过独立 Xvfb 启动原生窗口，直接使用键鼠，默认与包中原版记录比较。
 
 ```bash
