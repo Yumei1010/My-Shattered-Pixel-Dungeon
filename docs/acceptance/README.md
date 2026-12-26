@@ -54,6 +54,8 @@ Steam 无对应入口的项目专属分支按项目契约核验，注明原因�
 
 | 范围 | 报告 |
 | --- | --- |
+| 连续移动、手势与打断 | [P5-07 · Blocked（R1，单人复验）](reports/P5-07.md) |
+| 默认键位与回合语义 | [P5-06 · Accepted（单人验收）](reports/P5-06.md) |
 | 桌面组合回归 | [P5-05 · Accepted（R1，单人验收）](reports/P5-05.md) |
 | 反馈与演出时序 | [P5-04 · Accepted（R1，单人验收）](reports/P5-04.md) |
 | 物品、天赋与目标选择 | [P5-03 · Accepted（R1，单人验收）](reports/P5-03.md) |

@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-26 · [P5-07 R1](../acceptance/reports/P5-07.md) Blocked。单人复验已覆盖 Linux 移动、失焦和四条长路线，仍缺 Steam 同条件对照。P5 通过 6/10，P5-08 至 10 保持 Planned。
+
 2026-12-25 · `codex/p507-closeout@2a5648c` · [P5-07 R10](../execution/submissions/P5-07.md) Submitted。失焦取消、血盾预估、双向追击和 R6–R9 专项复测完成。P5 通过 6/10，整包待独立验收，P5-08 至 10 保持 Planned。
 
 2026-12-21 · dev@623d5b9 · [P5-07 R9](../execution/submissions/P5-07.md) Submitted。07-A-01、A-03、B-01 补充盾吸收停步、连击菜单、血条与快怪追击样本。独立验收未完成。
