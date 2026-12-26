@@ -266,7 +266,7 @@ public sealed partial class SpdDungeonCanvas : Control
                 SpawnCombatPopup(snapshot, fb, before);
                 break;
             case DungeonFeedbackKind.LevelUp:
-                SpawnPopup(snapshot.Size, fb.TargetCell, $"LV.{fb.Amount}!", SpdUiAtlas.TitleGold);
+                SpawnPopup(snapshot.Size, fb.TargetCell, MenuWidgets.T("actors.hero.hero.level_up"), Colors.Lime);
                 break;
             case DungeonFeedbackKind.SearchPulse:
                 if (before != null) ShowSearch(before, fb.SourceCell, fb.Amount);
@@ -286,7 +286,7 @@ public sealed partial class SpdDungeonCanvas : Control
             case DungeonFeedbackKind.MobSplit:
                 SpawnPopup(snapshot.Size, fb.TargetCell, "分裂!", new Color(0.86f, 0.94f, 0.42f, 1f));
                 break;
-            case DungeonFeedbackKind.ItemPickedUp:
+            case DungeonFeedbackKind.ItemPickedUp when fb.PickedUpItemId == null:
                 if (!string.IsNullOrEmpty(fb.Label))
                     SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.95f, 0.92f, 0.48f, 1f));
                 break;

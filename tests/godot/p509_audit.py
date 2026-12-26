@@ -121,7 +121,7 @@ def checkpoints(suite, name):
     # Each replay has its own required frames. A stray screenshot cannot replace a missing step.
     if suite == "intro":
         return set(("welcome lock-mage lock-rogue lock-huntress lock-duelist lock-cleric warrior two-tabs "
-                    "locked-talents intro map tutorial-menu before-pickup pickup story status read guide "
+                    "locked-talents intro map tutorial-menu before-pickup flight pickup story status read guide "
                     "equipment consumables").split())
     if suite == "update":
         return {"update", "changes"}
@@ -146,7 +146,7 @@ def checkpoints(suite, name):
         return {"options", "selected", "intro", "custom", "new-details"} | extra
     if name in ("first", "double", "seeded", "repeat"):
         extra = {"banner", "clear"} if name == "first" else set()
-        return {"lock", "locked", "earned", "local", "global", "badge-description", "reload"} | extra
+        return {"lock", "locked", "earned", "flight", "local", "global", "badge-description", "reload"} | extra
     if name in ("revive", "water", "short"):
         return {"choice", "picker", "warning", "revived", "resumed"} | (set() if name == "short" else {"selected"})
     if name in ("invalid", "delete"):
@@ -162,7 +162,7 @@ def checkpoints(suite, name):
         "gated": "options locked-ChallengeOption locked-DailyOption locked-SeedOption",
         "spending": "before-details after-details purse-before purse-after stats-restored",
         "sorting": "levels recent recent-reload released",
-        "rat": "awake busy again pickup reload",
+        "rat": "awake busy again flight pickup reload",
         "rage": "locked lock rage reload",
         "door": "secret found",
         "blessed": "revived resumed",

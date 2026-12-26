@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
 using MyShatteredPixelDungeon.scripts.cqrs.persistence;
 using MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
 using MyShatteredPixelDungeon.scripts.cqrs.persistence.events;
@@ -159,6 +160,9 @@ public sealed class PlayerProgressTests : IAsyncLifetime
         Assert.NotNull(Hero.Milestones.TutorialDoors);
         Assert.NotEqual(Hero.Cell, book.Cell);
         Assert.True(floor.Visibility.IsVisible(book.Cell));
+        var pickups = new List<DungeonFeedbackEvent>();
+        using var watch = _host.Context.RegisterEvent<DungeonStateUpdatedEvent>(message =>
+            pickups.AddRange(message.Snapshot.Feedback.Where(cue => cue.Kind == DungeonFeedbackKind.ItemPickedUp)));
         for (int n = 0; n < 16 && Hero.Cell != book.Cell; n++)
         {
             int start = Hero.Cell;
@@ -168,6 +172,9 @@ public sealed class PlayerProgressTests : IAsyncLifetime
         Assert.Equal(book.Cell, Hero.Cell);
         if (Hero.Quests.Pages == 0) await Submit(HeroIntent.PickUp(book.Cell, book.ItemId));
         Assert.Equal(127UL, Hero.Quests.Pages);
+        var pickup = Assert.Single(pickups);
+        Assert.Equal(book.ItemId, pickup.PickedUpItemId);
+        Assert.Equal(book.Cell, pickup.SourceCell);
         int picked = Dungeon.TurnCount;
         await Submit(HeroIntent.ReadJournalPage(0));
         Assert.Equal(picked, Dungeon.TurnCount);

@@ -1,4 +1,4 @@
-extends "res://tests/godot/seed_actions_smoke.gd"
+extends "res://tests/godot/p509_pickup.gd"
 
 var output: String
 var slot: String
@@ -97,6 +97,7 @@ func _king() -> bool:
 	if not await _talk("我的王国"): return false
 	await _frame("again")
 	await _touch(1199)
+	if not await _verify_flight(game, "BackpackToolButton", true): return false
 	if not await _settled(game, 271): return false
 	await _frame("pickup")
 	if not await _save_slot(game): return false
@@ -173,6 +174,7 @@ func _fight() -> bool:
 
 	# 不等待横幅结束就取钥匙，验证奖励没有截获点击。
 	await _touch(441)
+	if not await _verify_flight(game, "HudJournalButton", false): return false
 	# 点击可见的钥匙，走到目标后自动完成拾取。
 	if not await _settled(game, 273): return false
 	if not _has("BossSlainBanner"):

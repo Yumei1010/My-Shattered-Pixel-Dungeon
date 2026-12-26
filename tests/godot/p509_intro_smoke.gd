@@ -1,4 +1,4 @@
-extends "res://tests/godot/seed_actions_smoke.gd"
+extends "res://tests/godot/p509_pickup.gd"
 
 var folder: String
 var slot: String
@@ -176,11 +176,16 @@ func _collect(game: Node, lang: String) -> void:
 		mouse.pressed = pressed
 		mouse.button_index = MOUSE_BUTTON_LEFT
 		root.push_input(mouse, true)
+	if not await _verify_flight(game, "HudJournalButton", true): return
 	for i in 700:
 		await process_frame
 		if game.get("LiveHeroCell") == book and not game.get("IsPresenting") and not game.get("HasPendingIntentRequest") and not game.get("HasPendingSaveRequest") and _dungeon().hero.quests.pages == 127: break
 	if _dungeon().hero.quests.pages != 127 or _has("Dock"):
 		_fail("Entrance book was not collected at %d (%s)." % [book, center])
+		return
+	var message := game.find_child("GameLogLabel", true, false) as RichTextLabel
+	if lang == "eng" and not message.get_parsed_text().begins_with("You picked up: tome of dungeon mastery."):
+		_fail("Unexpected guidebook pickup text: " + message.get_parsed_text())
 		return
 	await _capture_stage("pickup")
 	await _close_dungeon_sample("P509 PASS pickup " + lang)

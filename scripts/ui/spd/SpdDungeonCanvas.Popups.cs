@@ -29,11 +29,11 @@ public sealed partial class SpdDungeonCanvas
             MenuWidgets.T).Push(_popups);
     }
 
-    internal void SpawnPopup(GridSize size, int cell, string text, Color color)
+    internal void SpawnPopup(GridSize size, int cell, string text, Color color, string? icon = null)
     {
         if (!size.ContainsCell(cell)) return;
         var mob = _snapshot?.VisibleMobs.FirstOrDefault(m => m.Cell == cell);
-        new DungeonFloatingText(cell, StatusAnchor(size, cell, _snapshot, mob), _defaultZoom, text, color.ToRgba32())
+        new DungeonFloatingText(cell, StatusAnchor(size, cell, _snapshot, mob), _defaultZoom, text, color.ToRgba32(), icon)
             .Push(_popups);
     }
 

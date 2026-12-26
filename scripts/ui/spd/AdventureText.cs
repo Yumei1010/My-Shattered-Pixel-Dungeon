@@ -29,7 +29,11 @@ internal static class AdventureText
         }
     }
 
-    public static string PickedUp(string name) => T("actors.hero.hero.you_now_have").Replace("%s", name);
+    public static string PickedUp(string name)
+    {
+        string line = T("actors.hero.hero.you_now_have").Replace("%s", name);
+        return line.Length == 0 ? line : char.ToUpperInvariant(line[0]) + line[1..];
+    }
 
     // 未鉴定物品只翻译拾取时已显示的名字，保留当时的数量和等级。
     private static IEnumerable<KeyValuePair<string, string>> AppearanceNames(

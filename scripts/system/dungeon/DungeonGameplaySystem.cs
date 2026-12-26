@@ -3045,6 +3045,9 @@ public sealed partial class DungeonGameplaySystem(
         int cell,
         List<DungeonFeedbackEvent> feedback, bool visibleOnly = false, GroundItemState? selected = null)
     {
+        void PickedUp(GroundItemState source, int quantity, string label) =>
+            feedback.Add(new(DungeonFeedbackKind.ItemPickedUp, cell, cell, quantity, label) { PickedUpItemId = source.ItemId });
+
         for (var i = floor.Items.Count - 1; i >= 0; i--)
         {
             var item = floor.Items[i];
@@ -3060,7 +3063,7 @@ public sealed partial class DungeonGameplaySystem(
                 if (item.DefinitionId != ItemDefinitionId.Guidebook) title += $"（第 {item.Page + 1} 页）";
                 dungeon.AppendLog(runId, $"_【{title}】_ 已记入日志。",
                     new(AdventureAction.Journal, item.DefinitionId, item.Page + 1));
-                feedback.Add(new(DungeonFeedbackKind.ItemPickedUp, cell, cell, 1, title));
+                PickedUp(item, 1, title);
                 floor.Items.RemoveAt(i);
                 continue;
             }
@@ -3077,7 +3080,7 @@ public sealed partial class DungeonGameplaySystem(
                 var keyName = ItemCatalog.Get(item.DefinitionId).NameZh;
                 dungeon.AppendLog(runId, $"拾取了本层的 _{keyName}_（已挂入钥匙环，不占背包）。",
                     new(AdventureAction.Key, keyName, item.Quantity));
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, keyName));
+                PickedUp(item, item.Quantity, keyName);
                 floor.Items.RemoveAt(i);
                 continue;
             }
@@ -3088,20 +3091,20 @@ public sealed partial class DungeonGameplaySystem(
                 case ItemDefinitionId.HourglassSandBag:
                     if (!CollectArtifactMaterial(hero, floor, item.DefinitionId)) break;
                     floor.Items.RemoveAt(i);
-                    feedback.Add(new(DungeonFeedbackKind.ItemPickedUp, cell, cell, 1, ItemCatalog.Get(item.DefinitionId).NameZh));
+                    PickedUp(item, 1, ItemCatalog.Get(item.DefinitionId).NameZh);
                     break;
                 case ItemDefinitionId.EnergyCrystal:
                     if (hero.AlchemyEnergy > int.MaxValue - item.Quantity) continue;
                     hero.AlchemyEnergy += item.Quantity;
                     floor.Items.RemoveAt(i);
-                    feedback.Add(new(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, "能量晶体"));
+                    PickedUp(item, item.Quantity, "能量晶体");
                     break;
                 case ItemDefinitionId.Gold:
                     if (hero.Gold > int.MaxValue - item.Quantity) continue;
                     hero.CollectGold(item.Quantity);
                     dungeon.AppendLog(runId, $"拾取了 _{item.Quantity}_ 枚金币。",
                         new(AdventureAction.Gold, Amount: item.Quantity));
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, $"+{item.Quantity}G"));
+                    PickedUp(item, item.Quantity, $"+{item.Quantity}G");
                     floor.Items.RemoveAt(i);
                     break;
                 case ItemDefinitionId.Dewdrop:
@@ -3109,7 +3112,7 @@ public sealed partial class DungeonGameplaySystem(
                     {
                         hero.DewCharges = Math.Min(hero.MaxDewCharges, hero.DewCharges + item.Quantity);
                         dungeon.AppendLog(runId, "拾取了 _露珠_（水袋充能 +1）。", new(AdventureAction.Dew));
-                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, "露珠"));
+                        PickedUp(item, item.Quantity, "露珠");
                         floor.Items.RemoveAt(i);
                     }
                     else if (hero.Hp < hero.MaxHp || cell == floor.EntranceCell || cell == floor.ExitCell)
@@ -3148,7 +3151,7 @@ public sealed partial class DungeonGameplaySystem(
                         if (item.DefinitionId == ItemDefinitionId.ShatteredPot) MoveBees(floor, cell, -1, item.Quantity);
                         var label = instance.FormatDisplayNameZh(hero.Belongings.Identification);
                         dungeon.AppendLog(runId, $"拾取了 _{label}_。", new(AdventureAction.PickUp, label));
-                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, instance.Quantity, label));
+                        PickedUp(item, instance.Quantity, label);
                         floor.Items.RemoveAt(i);
                     }
                     else

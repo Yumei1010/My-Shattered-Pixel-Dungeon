@@ -82,6 +82,10 @@ public readonly record struct DungeonFeedbackEvent(
     int Amount = 0,
     string Label = "")
 {
+    // 同格可有多个物品，拾取反馈只引用动作前已可见的地面实例。
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? PickedUpItemId { get; init; }
+
     // 命中和落空都释放猛击，绕柱取消不能仅凭蓄力清零推断出手。
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsGooSlam { get; init; }

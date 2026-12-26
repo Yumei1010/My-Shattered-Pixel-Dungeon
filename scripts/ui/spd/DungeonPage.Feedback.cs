@@ -208,7 +208,7 @@ public partial class DungeonPage
     private void PlayCue(DungeonViewSnapshot snapshot, DungeonFeedbackEvent cue, int index, string? missile,
         float duration = 0, bool silent = false, DungeonViewSnapshot? before = null)
     {
-        if (cue.Kind == ItemPickedUp && before != null) ShowPickup(before, snapshot, cue.SourceCell);
+        if (cue.Kind == ItemPickedUp && before != null) ShowPickup(before, snapshot, cue);
         ShowReward(snapshot, cue);
         _dungeonCanvas.ShowFeedback(snapshot, cue, duration, before);
         var sound = silent ? null : DungeonFeedbackAudio.Play(this, snapshot, cue, missile);

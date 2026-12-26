@@ -1,7 +1,8 @@
-// SPD 4.0.3 (0fbf411d), Toolbar.PickedUpItem, Hero.damage, PixelScene.Fader. GPL-3.0-or-later.
+// SPD 4.0.3 (0fbf411d), Toolbar.PickedUpItem, MenuPane.pickup, GameScene.flashForDocument, Hero.damage, PixelScene.Fader. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.world.items;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
@@ -38,12 +39,25 @@ public partial class DungeonPage
             1 / 3f + intensity * (critical ? 2 : 4));
     }
 
-    private void ShowPickup(DungeonViewSnapshot before, DungeonViewSnapshot after, int cell)
+    private void ShowPickup(DungeonViewSnapshot before, DungeonViewSnapshot after, DungeonFeedbackEvent cue)
     {
+        int cell = cue.SourceCell;
         // 只让实际从地面取走的物品回飞，开箱、地面堆叠和重复投影不得生成替身。
         var item = before.KnownItems.LastOrDefault(i => i.Cell == cell && !i.Hidden &&
+            (cue.PickedUpItemId == null || cue.PickedUpItemId == i.ItemId) &&
             !after.KnownItems.Any(a => a.ItemId == i.ItemId && a.Cell == cell && a.Quantity >= i.Quantity));
         if (item == null || !before.Visible[cell]) return;
+        var category = ItemCatalog.Get(item.DefinitionId).Category;
+        if (category == ItemCategory.Key) _journalTab = 0;
+        if (item.DefinitionId is ItemDefinitionId.Guidebook or ItemDefinitionId.GuidePage)
+            _dungeonCanvas.SpawnPopup(after.Size, after.Hero.Cell, MenuWidgets.T("items.journal.guidebook.hint_status"), Colors.Lime);
+        else if (item.DefinitionId is ItemDefinitionId.Gold or ItemDefinitionId.EnergyCrystal)
+        {
+            bool gold = item.DefinitionId == ItemDefinitionId.Gold;
+            _dungeonCanvas.SpawnPopup(after.Size, after.Hero.Cell, cue.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                gold ? Colors.Yellow : Color.FromHtml("44ccff"), gold ? "gold" : "energy");
+        }
+
         if (_pickup == null)
         {
             _pickup = new Sprite2D { Name = "PickedUpItem", TextureFilter = TextureFilterEnum.Nearest };
@@ -52,8 +66,9 @@ public partial class DungeonPage
         _pickup.Texture = SpdUiAtlas.GetItemSprite(item.SpriteRect);
         _pickupZoom = _dungeonCanvas.TileZoom;
         _pickupFrom = _dungeonCanvas.CellCenter(cell) - Vector2.Down * (6.4f * _pickupZoom);
-        _pickupTo = GetGlobalTransform().AffineInverse() *
-            _hud.GetNode<Button>("Dock/DesktopToolbar/BackpackToolButton").GetGlobalRect().GetCenter();
+        var target = category is ItemCategory.Document or ItemCategory.Key
+            ? "MenuPane/HudJournalButton" : "Dock/DesktopToolbar/BackpackToolButton";
+        _pickupTo = GetGlobalTransform().AffineInverse() * _hud.GetNode<Button>(target).GetGlobalRect().GetCenter();
         _pickup.Position = _pickupFrom;
         _pickup.Scale = Vector2.One * _pickupZoom;
         _pickupLeft = .5f;
