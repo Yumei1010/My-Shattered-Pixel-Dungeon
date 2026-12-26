@@ -80,7 +80,9 @@ public partial class DungeonPage
         LayoutBossBar();
         if (boss == null) { _bossFace.Stop(); return; }
         if (!_bossFace.IsPlaying()) _bossFace.Play("idle");
-        _bossFace.Modulate = bleeding ? new Color(1, .7f, .7f) : Colors.White;
+        // 大血条头像向 0xcc0000 混合 30%，黑色轮廓也要着色。
+        if (bleeding) _bossFace.Material ??= GD.Load<ShaderMaterial>("res://resource/materials/boss_bleeding.tres");
+        else _bossFace.Material = null;
         _bossHpLabel.Text = $"{boss.Hp}/{boss.MaxHp}";
         _bossHpFill.Size = new Vector2(96f * Math.Clamp(boss.Hp / (float)Math.Max(1, boss.MaxHp), 0, 1), 9);
         _bossInfo.TooltipText = boss.NameZh;

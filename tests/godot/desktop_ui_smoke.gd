@@ -721,8 +721,17 @@ func _check_goo_bar(page: Node, hp: int, pump: int, locked: bool) -> bool:
 		if health.get_rect() != Rect2(30, 2, 96, 9) or absf(bar.get_node("BossHpFill").size.x - 96.0 * hp / 100) > 0.5 or health.get_theme_font("font").fixed_size != 8:
 			_fail("P4-03 incorrect health fill or digit font")
 			return false
-		if not bar.get_node("BossPortrait").is_playing() or bar.get_node("BossBleeding").playing != (hp <= 50):
+		var portrait := bar.get_node("BossPortrait") as AnimatedSprite2D
+		if not portrait.is_playing() or bar.get_node("BossBleeding").playing != (hp <= 50):
 			_fail("P4-03 incorrect boss animation at %d/100" % hp)
+			return false
+		var tint := portrait.material as ShaderMaterial
+		if (hp <= 50) != (tint != null) or portrait.modulate != Color.WHITE:
+			_fail("Expected the Goo portrait tint only at half health or below")
+			return false
+		if tint and (tint.get_shader_parameter("color_mul") != Vector4(.7, .7, .7, 1) \
+				or tint.get_shader_parameter("color_add") != Vector4(.24, 0, 0, 0)):
+			_fail("Expected a 30 percent blend toward 0xcc0000 on the large boss portrait")
 			return false
 		var layer := page.get_node("DungeonCanvas/EnvironmentFields")
 		var warnings := layer.find_children("goo_*", "Node2D", false, false)

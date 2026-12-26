@@ -260,8 +260,7 @@ public sealed partial class SpdDungeonCanvas
         float opacity = ActorArt.Opacity(mob);
         if (mob.Kind != MobKind.Piranha) DrawActorShadow(center, tilePx, opacity);
         var frame = MobTexture(mob);
-        var tint = mob.Kind == MobKind.Goo && mob.IsEnraged ? new Color(1f, 0.74f, 0.78f) : Colors.White;
-        if (Flashing(mob.ActorId)) tint = new Color(12, 12, 12);
+        var tint = Flashing(mob.ActorId) ? new Color(12, 12, 12) : Colors.White;
         tint.A = opacity;
         bool facingLeft = _actorActions.GetValueOrDefault(mob.ActorId)?.FacingLeft ?? mob.FacingLeft;
         DrawActor(frame, MobRect(mob, center, frame), tint, facingLeft);
