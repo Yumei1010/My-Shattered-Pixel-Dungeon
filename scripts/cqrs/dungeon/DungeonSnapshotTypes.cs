@@ -196,6 +196,8 @@ public sealed record ItemSnapshot(
     public int Capacity => Category == ItemCategory.Bag ? HeroBelongingsState.BagCapacity : 0;
 }
 
+public readonly record struct JournalKey(int Depth, KeyKind Kind, int Count);
+
 public sealed record HeroSnapshot(
     ActorId ActorId,
     string HeroClassId,
@@ -267,10 +269,21 @@ public sealed record HeroSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ulong ReadPages = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Tutorial = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool WaterskinLost = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] PlayerBadges RunBadges = PlayerBadges.None)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] PlayerBadges RunBadges = PlayerBadges.None,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<JournalNote> JournalNotes = default,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<JournalKey> JournalKeys = default)
 {
-    public ItemNote? NoteFor(ItemSnapshot? item) => ItemNotes.IsDefaultOrEmpty ? null :
-        ItemNotes.FirstOrDefault(n => n.Matches(item?.ItemId ?? HeroIntent.WaterskinQuickSlotItemId, item?.DefinitionId ?? ItemDefinitionId.Waterskin));
+    [JsonIgnore]
+    public int NoteCount => ItemNotes.AsSpan().Length + JournalNotes.AsSpan().Length;
+
+    public ItemNote? NoteFor(ItemSnapshot? item)
+    {
+        int id = item?.ItemId ?? HeroIntent.WaterskinQuickSlotItemId;
+        string type = item?.DefinitionId ?? ItemDefinitionId.Waterskin;
+        if (!ItemNotes.IsDefaultOrEmpty && ItemNotes.FirstOrDefault(n => n.Matches(id, type)) is { } specific)
+            return specific;
+        return JournalNotes.IsDefaultOrEmpty ? null : JournalNotes.FirstOrDefault(n => n.DefinitionId == type)?.ForItem();
+    }
 
     [JsonIgnore]
     public HeroVitals Vitals => PendingResurrection ? new(0, MaxHp, 0) : HeroVitals.From(Hp, MaxHp, Warrior, BlockingShield);
@@ -340,6 +353,8 @@ public sealed record HeroSnapshot(
                   .SequenceEqual(other.QuickSlots.IsDefault ? ReadOnlySpan<QuickSlotSnapshot>.Empty : other.QuickSlots.AsSpan())
                && IronKeys == other.IronKeys
                && ItemNotes.AsSpan().SequenceEqual(other.ItemNotes.AsSpan())
+               && JournalNotes.AsSpan().SequenceEqual(other.JournalNotes.AsSpan())
+               && JournalKeys.AsSpan().SequenceEqual(other.JournalKeys.AsSpan())
                && GoldenKeys == other.GoldenKeys
                && CrystalKeys == other.CrystalKeys && PendingResurrection == other.PendingResurrection && PendingScroll == other.PendingScroll && PendingPotion == other.PendingPotion && Warrior == other.Warrior && ShieldLimit == other.ShieldLimit
                && RootArmor == other.RootArmor && DeferredDamage == other.DeferredDamage && DeferredAt == other.DeferredAt

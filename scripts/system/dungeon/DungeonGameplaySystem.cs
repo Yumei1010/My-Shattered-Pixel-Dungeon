@@ -195,13 +195,19 @@ public sealed partial class DungeonGameplaySystem(
                     throw new InvalidOperationException("RandomModel rule context is unavailable.");
 
                 // 阅读和笔记不推进时间，即使英雄麻痹也不能触发战斗。
-                if (intent.Kind is HeroIntentKind.WriteItemNote or HeroIntentKind.ReadJournalPage)
+                if (intent.Kind is HeroIntentKind.WriteItemNote or HeroIntentKind.WriteJournalNote or HeroIntentKind.ReadJournalPage)
                 {
                     bool read = intent.Kind == HeroIntentKind.ReadJournalPage;
-                    scope.EnterStage(read ? "read_journal_page" : "write_item_note");
-                    if (read ? !TryReadPage(hero, intent.SlotIndex) : !TryWriteNote(hero, intent))
+                    scope.EnterStage(read ? "read_journal_page" : "write_note");
+                    bool noteAccepted = intent.Kind switch
+                    {
+                        HeroIntentKind.ReadJournalPage => TryReadPage(hero, intent.SlotIndex),
+                        HeroIntentKind.WriteJournalNote => TryWriteJournalNote(hero, intent.JournalEdit),
+                        _ => TryWriteNote(hero, intent)
+                    };
+                    if (!noteAccepted)
                         return RunOperationOutcome.Rejected(RunReasonCodes.InvalidTarget,
-                            read ? "Journal page is unavailable or already read." : "Item note is invalid, stale or full.");
+                            read ? "Journal page is unavailable or already read." : "Note is invalid, stale or full.");
                     scope.MarkMutated();
                     await cqrs.SendAsync(new AdvanceRunRevisionCommand(context.RunId)).ConfigureAwait(false);
                     if (read) await RecordProgressAsync(context, hero).ConfigureAwait(false);
@@ -298,7 +304,30 @@ public sealed partial class DungeonGameplaySystem(
             }).ConfigureAwait(false);
     }
 
-    private static bool TryWriteNote(HeroState hero, HeroIntent intent)
+    private bool TryWriteJournalNote(HeroState hero, JournalNoteChange? change)
+    {
+        if (hero.PendingResurrection || change == null) return false;
+        var notes = hero.JournalNotes;
+        int index = change.Index;
+        if (change.Previous is { } old)
+        {
+            if ((uint)index >= notes.Length || notes[index] != old) return false;
+            if (change.Next is { } edited && (edited.Depth != old.Depth || edited.DefinitionId != old.DefinitionId ||
+                edited.ItemsBefore != old.ItemsBefore))
+                return false;
+            notes = change.Next == null ? notes.RemoveAt(index) : notes.SetItem(index, change.Next);
+        }
+        else
+        {
+            if (index != -1 || change.Next is not { ItemsBefore: 0 }) return false;
+            notes = notes.Add(change.Next with { ItemsBefore = hero.ItemNotes.Length });
+        }
+        if (!JournalNote.Valid(notes, hero.ItemNotes, runModel.CaptureVisitedFloors().Max(f => f.Depth))) return false;
+        hero.JournalNotes = notes;
+        return true;
+    }
+
+    private bool TryWriteNote(HeroState hero, HeroIntent intent)
     {
         if (intent.Note is not { } change || hero.PendingResurrection ||
             change.Title != null && !ItemNote.ValidText(change.Title, change.Body)) return false;
@@ -307,17 +336,37 @@ public sealed partial class DungeonGameplaySystem(
         {
             // 日志允许编辑已经消耗的物品。须匹配原记录，过期的编辑不能覆写新内容。
             int index = notes.IndexOf(original);
-            if (index < 0 || intent.ItemId != original.ItemId) return false;
+            if (intent.ItemId != original.ItemId) return false;
+            if (index < 0)
+            {
+                // 背包中也能点开按外观建立的类别笔记，保留原来绑定的类型。
+                if (original.ItemId != 0) return false;
+                var linked = hero.JournalNotes.FirstOrDefault(n => n.ForItem() == original);
+                if (linked == null) return false;
+                int linkIndex = hero.JournalNotes.IndexOf(linked);
+                return TryWriteJournalNote(hero, new(linkIndex, linked, change.Title == null
+                    ? null : linked with { Title = change.Title, Body = change.Body }));
+            }
             hero.ItemNotes = change.Title == null ? notes.RemoveAt(index) :
                 notes.SetItem(index, original with { Title = change.Title, Body = change.Body });
+            if (change.Title == null)
+            {
+                for (int i = 0; i < hero.JournalNotes.Length; i++)
+                {
+                    var entry = hero.JournalNotes[i];
+                    if (entry.ItemsBefore > index)
+                        hero.JournalNotes = hero.JournalNotes.SetItem(i, entry with { ItemsBefore = entry.ItemsBefore - 1 });
+                }
+            }
             return true;
         }
-        if (change.Title == null || notes.Length >= ItemNote.Limit ||
+        if (change.Title == null || notes.Length + hero.JournalNotes.Length >= ItemNote.Limit ||
             intent.ItemId == HeroIntent.WaterskinQuickSlotItemId && hero.WaterskinBag != null) return false;
         var id = intent.ItemId;
         var definition = id == HeroIntent.WaterskinQuickSlotItemId ? ItemDefinitionId.Waterskin :
             hero.Belongings.FindOwnedAnywhere(id)?.DefinitionId;
-        if (!ItemCatalog.TryGet(definition, out var def) || notes.Any(n => n.Matches(id, def.Id))) return false;
+        if (!ItemCatalog.TryGet(definition, out var def) || notes.Any(n => n.Matches(id, def.Id)) ||
+            hero.JournalNotes.Any(n => n.DefinitionId == definition)) return false;
         hero.ItemNotes = notes.Add(ItemNote.Create(id, def, change.Title, change.Body));
         return true;
     }

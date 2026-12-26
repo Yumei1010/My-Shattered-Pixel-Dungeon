@@ -404,6 +404,7 @@ public sealed class DungeonModel
         var quickSlotsSnap = BuildQuickSlotSnapshots(Hero);
         var idCatalogSnap = BuildIdentificationCatalog(idTable);
 
+        var journalKeys = Hero.KeyRing.EnumerateAll().Select(k => new JournalKey(k.Depth, k.Kind, k.Count)).ToImmutableArray();
         var heroSnap = new HeroSnapshot(
             Hero.ActorId,
             Hero.HeroClassId,
@@ -460,7 +461,8 @@ public sealed class DungeonModel
             Hero.ItemNotes.IsEmpty ? default : Hero.ItemNotes,
             Hero.GoldCollected, Hero.IncompleteGoldHistory, Hero.CustomSeed,
             Hero.Milestones.ReadPages, Hero.Milestones.TutorialDoors.HasValue, Hero.WaterskinBag != null,
-            Hero.Milestones.Badges);
+            Hero.Milestones.Badges, Hero.JournalNotes.IsEmpty ? default : Hero.JournalNotes,
+            journalKeys.IsEmpty ? default : journalKeys);
 
         return new DungeonViewSnapshot(
             runId,

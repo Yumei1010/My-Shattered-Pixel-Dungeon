@@ -441,6 +441,7 @@ public static partial class RunSaveCodec
             PendingPotion = heroDto.PendingPotion,
             PendingScroll = heroDto.PendingScroll,
             ItemNotes = heroDto.ItemNotes?.ToImmutableArray() ?? [],
+            JournalNotes = heroDto.JournalNotes?.ToImmutableArray() ?? [],
             AlchemyEnergy = heroDto.AlchemyEnergy,
             Alchemy = heroDto.Alchemy,
             ToolkitId = heroDto.ToolkitId,
@@ -1254,6 +1255,8 @@ public static partial class RunSaveCodec
             return FailValidation($"NextItemId ({doc.Dungeon.NextItemId}) must exceed maximum existing ItemId ({maxItemId}).");
         if (!ItemNote.Valid(heroState.ItemNotes, doc.Dungeon.NextItemId))
             return FailValidation("Invalid or duplicate item note.");
+        if (!JournalNote.Valid(heroState.JournalNotes, heroState.ItemNotes, doc.Run.VisitedFloors.Max(f => f.Depth)))
+            return FailValidation("Invalid or duplicate journal note.");
 
         if (heroState.PendingResurrection && (heroState.Hp != 1
             || heroState.PendingScroll != null || heroState.PendingPotion != null

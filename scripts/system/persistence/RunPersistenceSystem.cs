@@ -529,6 +529,7 @@ public sealed partial class RunPersistenceSystem(
                     PendingPotion = hero.PendingPotion,
                     PendingScroll = hero.PendingScroll,
                     ItemNotes = hero.ItemNotes.IsEmpty ? null : hero.ItemNotes.ToArray(),
+                    JournalNotes = hero.JournalNotes.IsEmpty ? null : hero.JournalNotes.ToArray(),
                     PendingResurrection = hero.PendingResurrection,
                     IntuitionUsed = hero.IntuitionUsed,
                     HeroClassId = hero.HeroClassId,
