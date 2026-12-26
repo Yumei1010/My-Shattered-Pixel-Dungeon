@@ -256,7 +256,7 @@ public sealed partial class RunPersistenceSystem(
                     candidate.DeathCauseZh,
                     candidate.NextItemId,
                     candidate.NextRegistrationOrder,
-                    candidate.Logs);
+                    candidate.Logs, candidate.LogMessages);
                 scope.MarkMutated();
 
                 scope.EnterStage("activate_restored_run");
@@ -611,7 +611,8 @@ public sealed partial class RunPersistenceSystem(
                         .ToList()
                 },
                 Floors = floorDtos,
-                Logs = [.. dungeonModel.CaptureLogs()]
+                Logs = [.. dungeonModel.CaptureLogs()],
+                LogMessages = dungeonModel.CaptureMessages() is { IsDefault: false } messages ? [.. messages] : null
             }
         };
 

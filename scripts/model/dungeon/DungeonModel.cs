@@ -21,7 +21,7 @@ public sealed class DungeonModel
     private const int MaxLogHistory = 40;
 
     private readonly Dictionary<FloorId, FloorRuntimeState> _floors = [];
-    private readonly List<string> _logs = [];
+    private readonly List<(string Text, AdventureMessage? Message)> _logs = [];
 
     internal ulong MutationVersion { get; private set; }
     public RunId? BoundRunId { get; private set; }
@@ -90,7 +90,7 @@ public sealed class DungeonModel
         string? deathCauseZh,
         int nextItemId,
         long nextRegistrationOrder,
-        IReadOnlyList<string> logs)
+        IReadOnlyList<string> logs, ImmutableArray<AdventureMessage?> messages = default)
     {
         if (!runId.IsValid)
             throw new ArgumentException("A valid RunId is required.", nameof(runId));
@@ -126,7 +126,7 @@ public sealed class DungeonModel
         _logs.Clear();
         var start = Math.Max(0, logs.Count - MaxLogHistory);
         for (var i = start; i < logs.Count; i++)
-            _logs.Add(logs[i]);
+            _logs.Add((logs[i], messages.IsDefault ? null : messages[i]));
 
         RecordMutation();
     }
@@ -138,7 +138,9 @@ public sealed class DungeonModel
         _floors.TryGetValue(floorId, out floor!);
 
     public ImmutableArray<FloorRuntimeState> CaptureFloors() => [.. _floors.Values];
-    public ImmutableArray<string> CaptureLogs() => [.. _logs];
+    public ImmutableArray<string> CaptureLogs() => [.. _logs.Select(log => log.Text)];
+    public ImmutableArray<AdventureMessage?> CaptureMessages() =>
+        _logs.Any(entry => entry.Message != null) ? [.. _logs.Select(log => log.Message)] : default;
 
     internal void StoreGeneratedFloor(RunId runId, FloorRuntimeState floor, int nextItemId)
     {
@@ -213,13 +215,13 @@ public sealed class DungeonModel
         RecordMutation();
     }
 
-    public void AppendLog(RunId runId, string message)
+    public void AppendLog(RunId runId, string message, AdventureMessage? detail = null)
     {
         RequireBoundRun(runId);
         if (string.IsNullOrWhiteSpace(message))
             return;
 
-        _logs.Add(message);
+        _logs.Add((message, detail));
         if (_logs.Count > MaxLogHistory)
             _logs.RemoveAt(0);
         RecordMutation();
@@ -477,7 +479,7 @@ public sealed class DungeonModel
             visited,
             visibleMobs.ToImmutable(),
             knownItems.ToImmutable(),
-            [.. _logs],
+            CaptureLogs(),
             feedback is null ? [] : [.. feedback],
             knownTraps.ToImmutable(),
             floor.IsLocked,
@@ -494,7 +496,7 @@ public sealed class DungeonModel
             floor.Battle, floor.AtSewerExit(Hero.Cell),
             mappedOnly == null ? default : [.. mappedOnly],
             floor.EternalFire.IsEmpty ? default : [.. floor.EternalFire.Where(c => visible[c]).Order()],
-            VisibleGas(floor.StenchGas));
+            VisibleGas(floor.StenchGas), LogMessages: CaptureMessages());
 
         ImmutableArray<int> VisibleGas(Dictionary<int, int> gas) => gas.Count == 0
             ? default : [.. gas.Keys.Where(cell => visible[cell]).Order()];

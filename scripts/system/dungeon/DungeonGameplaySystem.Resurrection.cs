@@ -46,14 +46,14 @@ public sealed partial class DungeonGameplaySystem
             hero.Hp = Math.Max(1, hero.MaxHp / 4);
             BuffRules.CureByHealingPotion(hero.Buffs);
             BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Invulnerability, 3);
-            dungeon.AppendLog(runId, "受祝福的十字架让你原地复活了！");
+            dungeon.AppendLog(runId, "受祝福的十字架让你原地复活了！", new(AdventureAction.Revive));
             feedback.Add(new(DungeonFeedbackKind.HeroHealed, hero.Cell, hero.Cell, hero.Hp, "复活"));
             return;
         }
         // 在可保存的输入边界等待选取，期间只允许确认复活。
         hero.Hp = 1;
         hero.PendingResurrection = true;
-        dungeon.AppendLog(runId, "十字架正在生效，请选择至多两件保留的物品。");
+        dungeon.AppendLog(runId, "十字架正在生效，请选择至多两件保留的物品。", new(AdventureAction.Ankh));
     }
 
     // 复用已有五层生成器，只恢复场地和角色。地面财物沿用旧实例，不能重复生成鼠王金币。

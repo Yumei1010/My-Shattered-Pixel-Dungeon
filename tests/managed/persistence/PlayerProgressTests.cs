@@ -60,7 +60,7 @@ public sealed class PlayerProgressTests : IAsyncLifetime
 
     private async Task CollectGuide()
     {
-        var book = Assert.Single(Dungeon.CurrentFloor.Items.Where(i => i.DefinitionId == ItemDefinitionId.Guidebook));
+        var book = Assert.Single(Dungeon.CurrentFloor.Items, i => i.DefinitionId == ItemDefinitionId.Guidebook);
         book.Cell = Hero.Cell;
         await Submit(HeroIntent.PickUp(Hero.Cell, book.ItemId));
         Assert.Equal(127UL, Hero.Quests.Pages);
@@ -208,6 +208,33 @@ public sealed class PlayerProgressTests : IAsyncLifetime
         await Reload();
         Assert.Equal(5UL, Hero.Milestones.ReadPages);
         Assert.False(Dungeon.BuildViewSnapshot().Hero.Tutorial);
+    }
+
+    [Fact]
+    public async Task P509_LogsStayPairedAcrossTrimReloadAndLegacySave()
+    {
+        await Start();
+        await CollectGuide();
+        Assert.Equal(AdventureAction.Journal, Dungeon.BuildViewSnapshot().LogMessages[^1]!.Action);
+        for (int i = 1; i <= 41; i++)
+            Dungeon.AppendLog(Request().RunId, $"item {i}", new(AdventureAction.Gold, Amount: i));
+        Dungeon.AppendLog(Request().RunId, "plain");
+        await _host.Context.SendCommandAsync(new SaveActiveRunCommand(Request()));
+        await Reload();
+        var snap = Dungeon.BuildViewSnapshot();
+        Assert.Equal(40, snap.LogMessages.Length);
+        Assert.Equal("item 3", snap.RecentLogs[0]);
+        Assert.Equal(3, snap.LogMessages[0]!.Amount);
+        Assert.Equal(41, snap.LogMessages[^2]!.Amount);
+        Assert.Null(snap.LogMessages[^1]);
+        var json = JsonNode.Parse(await File.ReadAllTextAsync(Store.GetPrimaryPath("slot_1")))!;
+        var saved = json["dungeon"]!.AsObject();
+        saved["logMessages"]![0]!["amount"] = -1;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(json.ToJsonString()).Success);
+        saved["logMessages"] = new JsonArray();
+        Assert.False(RunSaveCodec.DeserializeAndValidate(json.ToJsonString()).Success);
+        saved.Remove("logMessages");
+        Assert.True(RunSaveCodec.DeserializeAndValidate(json.ToJsonString()).Success);
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.world.items;
 using System.Text.Json;
@@ -525,4 +526,6 @@ public sealed record DungeonSaveDto
     public HeroSaveDto? Hero { get; init; }
     public List<FloorSaveDto> Floors { get; init; } = [];
     public List<string> Logs { get; init; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AdventureMessage?[]? LogMessages { get; init; }
 }

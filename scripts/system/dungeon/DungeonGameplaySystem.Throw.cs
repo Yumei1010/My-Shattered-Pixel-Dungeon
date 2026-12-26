@@ -246,7 +246,7 @@ public sealed partial class DungeonGameplaySystem
             if (!hit || thrown.ApplyMissileWear(parentStack, wear))
                 floor.ReturningBoomerangs.Add(new(thrown, hitCell, hero.Cell, ReturningBoomerang.FlightTicks));
             else
-                dungeon.AppendLog(runId, $"你投出的 _{def.NameZh}_ 因耐久耗尽而碎裂了。");
+                dungeon.AppendLog(runId, $"你投出的 _{def.NameZh}_ 因耐久耗尽而碎裂了。", new(AdventureAction.Shatter, def.NameZh));
             if (hit) FinishHit(targetMob);
             dungeon.TouchMutation(runId);
             return (true, throwDelay, false, null, null);
@@ -335,7 +335,7 @@ public sealed partial class DungeonGameplaySystem
             }
             else if (!survived)
             {
-                dungeon.AppendLog(runId, $"你投出的 _{def.NameZh}_ 因耐久耗尽而碎裂了。");
+                dungeon.AppendLog(runId, $"你投出的 _{def.NameZh}_ 因耐久耗尽而碎裂了。", new(AdventureAction.Shatter, def.NameZh));
                 return;
             }
             if (def.Sticky && targetMob is { IsAlive: true, IsHeroAlly: false })
@@ -419,7 +419,7 @@ public sealed partial class DungeonGameplaySystem
         {
             dungeon.AppendLog(runId, def.Category == ItemCategory.SpiritBow
                 ? $"{targetMob.NameZh} 闪开了灵能箭。"
-                : $"{targetMob.NameZh} 闪开了你投出的 _{def.NameZh}_。");
+                : $"{targetMob.NameZh} 闪开了你投出的 _{def.NameZh}_。", new(AdventureAction.ThrowMiss, LogSubject(targetMob)));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, targetMob.Cell, 0, "闪避"));
             return false;
         }
@@ -443,12 +443,14 @@ public sealed partial class DungeonGameplaySystem
         outcome = outcome with { Damage = dealt };
         if (outcome.Surprise)
         {
-            dungeon.AppendLog(runId, $"_远程突袭！_ 你的 _{def.NameZh}_ 击中 {targetMob.NameZh}，造成 _{outcome.Damage}_ 点伤害。");
+            dungeon.AppendLog(runId, $"_远程突袭！_ 你的 _{def.NameZh}_ 击中 {targetMob.NameZh}，造成 _{outcome.Damage}_ 点伤害。",
+                new(AdventureAction.Throw, LogSubject(targetMob), outcome.Damage, 1));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroSurpriseHit, hero.Cell, targetMob.Cell, outcome.Damage, $"突袭 -{outcome.Damage}!"));
         }
         else
         {
-            dungeon.AppendLog(runId, $"你的 _{def.NameZh}_ 击中了 {targetMob.NameZh}，造成 {outcome.Damage} 点伤害。");
+            dungeon.AppendLog(runId, $"你的 _{def.NameZh}_ 击中了 {targetMob.NameZh}，造成 {outcome.Damage} 点伤害。",
+                new(AdventureAction.Throw, LogSubject(targetMob), outcome.Damage));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, targetMob.Cell, outcome.Damage, $"-{outcome.Damage}"));
         }
 

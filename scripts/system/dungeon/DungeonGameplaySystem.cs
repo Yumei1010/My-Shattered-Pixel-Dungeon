@@ -45,6 +45,9 @@ public sealed partial class DungeonGameplaySystem(
     PlayerProgressModel playerProgress,
     DungeonModel dungeonModel)
 {
+    private static string LogSubject(MobState mob) =>
+        mob.Variant == MobVariant.None ? mob.Kind.ToString() : mob.Variant.ToString();
+
     private readonly GridPathfinder _pathfinder = new();
     private readonly SimulationScheduler _scheduler = new();
 
@@ -122,7 +125,7 @@ public sealed partial class DungeonGameplaySystem(
                 dungeonModel.InitializeForRun(context.RunId, hero, floor);
                 scope.MarkMutated();
 
-                dungeonModel.AppendLog(context.RunId, "_你降入了地牢的第1层。_");
+                dungeonModel.AppendLog(context.RunId, "_你降入了地牢的第1层。_", new(AdventureAction.Descend, Amount: 1));
 
                 scope.EnterStage("schedule_floor_actors_and_fov");
                 RecomputeHeroFov(floor, hero);
@@ -804,11 +807,11 @@ public sealed partial class DungeonGameplaySystem(
                 if (targetMob.AiState == MobAiState.Sleeping)
                 {
                     targetMob.AiState = MobAiState.Wandering;
-                    dungeon.AppendLog(runId, "鼠王：“我没睡！……你是谁？这里全是我的宝贝！”");
+                    dungeon.AppendLog(runId, "鼠王：“我没睡！……你是谁？这里全是我的宝贝！”", new(AdventureAction.RatAwake));
                 }
                 else
                 {
-                    dungeon.AppendLog(runId, "鼠王：“别碰我的宝箱！我可是这片下水道真正的王！”");
+                    dungeon.AppendLog(runId, "鼠王：“别碰我的宝箱！我可是这片下水道真正的王！”", new(AdventureAction.RatBusy));
                 }
                 dungeon.TouchMutation(runId);
                 return (true, 1.0f, false, null, null);
@@ -956,7 +959,7 @@ public sealed partial class DungeonGameplaySystem(
             if (hero.Cell == targetCell && !IsFalling(floor, hero))
                 PerformSearch(runId, dungeon, floor, hero, rng, feedback, intentional: false);
             if (floor.AtSewerExit(hero.Cell))
-                dungeon.AppendLog(runId, "你已抵达_下水道出口_。本区域探索完成，可以原路返回。");
+                dungeon.AppendLog(runId, "你已抵达_下水道出口_。本区域探索完成，可以原路返回。", new(AdventureAction.Exit));
             else if (targetCell == floor.ExitCell)
                 dungeon.AppendLog(runId, floor.IsLocked
                     ? "Boss 战进行中，出口楼梯目前被封印，击败 _粘咕_ 即可解除。"
@@ -1097,7 +1100,7 @@ public sealed partial class DungeonGameplaySystem(
 
         if (!outcome.Hit)
         {
-            dungeon.AppendLog(runId, $"{mob.NameZh} 闪避了你的攻击。");
+            dungeon.AppendLog(runId, $"{mob.NameZh} 闪避了你的攻击。", new(AdventureAction.Miss, LogSubject(mob)));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, mob.Cell, 0, "闪避"));
             dungeon.TouchMutation(runId);
             return;
@@ -1120,12 +1123,14 @@ public sealed partial class DungeonGameplaySystem(
         if (pickaxeStrike && mob.IsAlive) BuffRules.AffectDuration(mob.Buffs, BuffKind.Vulnerable, 3);
         if (outcome.Surprise)
         {
-            dungeon.AppendLog(runId, $"_突袭！_ 你对 {mob.NameZh} 造成了 _{finalDamage}_ 点伤害。");
+            dungeon.AppendLog(runId, $"_突袭！_ 你对 {mob.NameZh} 造成了 _{finalDamage}_ 点伤害。",
+                new(AdventureAction.Surprise, LogSubject(mob), finalDamage));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroSurpriseHit, hero.Cell, mob.Cell, finalDamage, $"突袭 -{finalDamage}!"));
         }
         else
         {
-            dungeon.AppendLog(runId, $"你击中了 {mob.NameZh}，造成 {finalDamage} 点伤害。");
+            dungeon.AppendLog(runId, $"你击中了 {mob.NameZh}，造成 {finalDamage} 点伤害。",
+                new(AdventureAction.Hit, LogSubject(mob), finalDamage));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, mob.Cell, finalDamage, $"-{finalDamage}"));
         }
 
@@ -1232,7 +1237,7 @@ public sealed partial class DungeonGameplaySystem(
             hunt.Depth == floor.Depth && hunt.ActorId == mob.ActorId.Value)
         {
             hero.Quests = hero.Quests with { Hunt = hunt with { Processed = true, Score = hunt.Score + 1000 } };
-            dungeon.AppendLog(runId, "悲伤幽灵呼唤你回去领取奖励。");
+            dungeon.AppendLog(runId, "悲伤幽灵呼唤你回去领取奖励。", new(AdventureAction.GhostReward));
         }
         bool wasAlly = mob.IsHeroAlly;
         if (!wasAlly && floor.SacrificeRemaining > 0 && floor.SacrificePrize is { } prize &&
@@ -1248,7 +1253,7 @@ public sealed partial class DungeonGameplaySystem(
         }
         mob.Buffs.Clear();
         mob.PumpedUp = 0;
-        dungeon.AppendLog(runId, $"你击败了 _{mob.NameZh}_！");
+        dungeon.AppendLog(runId, $"你击败了 _{mob.NameZh}_！", new(AdventureAction.Defeat, LogSubject(mob)));
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobDied, hero.Cell, mob.Cell, 0, mob.NameZh));
 
         ReleaseMobRewards(runId, dungeon, floor, hero, mob, rng, feedback, wasAlly);
@@ -1314,7 +1319,7 @@ public sealed partial class DungeonGameplaySystem(
                     (floor.Battle.Value.Qualified ? PlayerBadges.GooChallenge : PlayerBadges.None));
             if (floor.IsBossFloor && floor.Depth == 5)
                 floor.SetTerrain(floor.EntranceCell, TerrainType.Entrance);
-            dungeon.AppendLog(runId, "你击败了下水道之王粘咕！用磨损钥匙开启出口。");
+            dungeon.AppendLog(runId, "你击败了下水道之王粘咕！用磨损钥匙开启出口。", new(AdventureAction.GooSlain));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossSlain, hero.Cell, mob.Cell, 0, "Boss 击败！"));
             if (floor.WornKeyCount(hero.KeyRing) == 0)
                 PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
@@ -1450,7 +1455,8 @@ public sealed partial class DungeonGameplaySystem(
             hero.UpdateMaxHpForRingsAndLevel(boostHp: true);
             hero.AttackSkill++;
             hero.DefenseSkill++;
-            dungeon.AppendLog(runId, $"_升级！_ 你升到了第 _{hero.Level}_ 级，最大生命提升至 _{hero.MaxHp}_。");
+            dungeon.AppendLog(runId, $"_升级！_ 你升到了第 _{hero.Level}_ 级，最大生命提升至 _{hero.MaxHp}_。",
+                new(AdventureAction.LevelUp, Amount: hero.Level, Extra: hero.MaxHp));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.LevelUp, hero.Cell, hero.Cell, hero.Level, $"LV.{hero.Level}!"));
         }
     }
@@ -1490,11 +1496,12 @@ public sealed partial class DungeonGameplaySystem(
             var parts = new List<string>(2);
             if (foundDoors > 0) parts.Add($"_{foundDoors}_ 扇隐藏暗门");
             if (foundTraps > 0) parts.Add($"_{foundTraps}_ 处隐藏陷阱");
-            dungeon.AppendLog(runId, $"你在周围仔细搜索，发现了 {string.Join("和 ", parts)}！");
+            dungeon.AppendLog(runId, $"你在周围仔细搜索，发现了 {string.Join("和 ", parts)}！",
+                new(AdventureAction.Discover, Amount: foundDoors, Extra: foundTraps));
         }
         else if (intentional)
         {
-            dungeon.AppendLog(runId, "你在周围仔细搜索，没有发现隐藏机关。");
+            dungeon.AppendLog(runId, "你在周围仔细搜索，没有发现隐藏机关。", new(AdventureAction.Search));
         }
 
         // 原版搜索在 2 回合耗时之外额外增加 4 点饥饿度（总计 6 点）。
@@ -1537,7 +1544,8 @@ public sealed partial class DungeonGameplaySystem(
                 if (dewHeal > 0)
                 {
                     hero.Hp += dewHeal;
-                    dungeon.AppendLog(runId, $"你饮下水袋中的露珠，恢复了 _{dewHeal}_ 点生命。");
+                    dungeon.AppendLog(runId, $"你饮下水袋中的露珠，恢复了 _{dewHeal}_ 点生命。",
+                        new(AdventureAction.Drink, Amount: dewHeal));
                     feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, hero.Cell, hero.Cell, dewHeal, $"+{dewHeal} HP"));
                 }
                 return (true, 1.0f, false, null, null);
@@ -1898,7 +1906,8 @@ public sealed partial class DungeonGameplaySystem(
         else if (teleport) dungeon.AppendLog(runId, $"失控的魔力把你送回了 _下水道第 {targetDepth} 层_。");
         else dungeon.AppendLog(runId, arrivingFromAbove
             ? $"你顺着楼梯深入了 _下水道第 {targetDepth} 层_。"
-            : $"你沿楼梯返回了 _下水道第 {targetDepth} 层_。");
+            : $"你沿楼梯返回了 _下水道第 {targetDepth} 层_。",
+            new(arrivingFromAbove ? AdventureAction.Descend : AdventureAction.Return, Amount: targetDepth));
         if (targetDepth == 5 && arrivingFromAbove && !targetFloor.BossDefeated)
             dungeon.AppendLog(runId, "空气中弥漫着刺鼻的淤泥恶臭……下水道之王 _粘咕_ 就潜伏在深处！");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.FloorChanged, hero.Cell, hero.Cell, targetDepth, $"第 {targetDepth} 层"));
@@ -2389,12 +2398,12 @@ public sealed partial class DungeonGameplaySystem(
     {
         if (res.BecameHungry)
         {
-            dungeon.AppendLog(runId, "你感到有些 _饥饿_，记得适时食用口粮。");
+            dungeon.AppendLog(runId, "你感到有些 _饥饿_，记得适时食用口粮。", new(AdventureAction.Hungry));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, 0, "饥饿"));
         }
         if (res.BecameStarving)
         {
-            dungeon.AppendLog(runId, "_你快饿晕了！_ 饥饿状态下无法自然恢复生命并会持续扣血。");
+            dungeon.AppendLog(runId, "_你快饿晕了！_ 饥饿状态下无法自然恢复生命并会持续扣血。", new(AdventureAction.Starving));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, 0, "饿晕!"));
         }
         if (res.StarvationDamage > 0)
@@ -2824,7 +2833,8 @@ public sealed partial class DungeonGameplaySystem(
         {
             dungeon.AppendLog(runId, isPumpedSlam
                 ? $"你惊险闪避了 _{mob.NameZh}_ 的蓄力猛击！"
-                : $"你闪避了 {mob.NameZh} 的攻击。");
+                : $"你闪避了 {mob.NameZh} 的攻击。",
+                new(isPumpedSlam ? AdventureAction.GooMiss : AdventureAction.Dodge, LogSubject(mob)));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackMiss, mob.Cell, hero.Cell, 0, "闪避")
                 { IsGooSlam = isPumpedSlam });
             return;
@@ -2880,7 +2890,8 @@ public sealed partial class DungeonGameplaySystem(
         finalDamage = ApplyHeroDamage(hero, finalDamage, out var damageBeat);
         dungeon.AppendLog(runId, isPumpedSlam
             ? $"_{mob.NameZh}释放蓄力猛击！_ 对你造成了 _{finalDamage}_ 点巨额伤害！"
-            : $"{mob.NameZh} 攻击了你，造成 _{finalDamage}_ 点伤害。");
+            : $"{mob.NameZh} 攻击了你，造成 _{finalDamage}_ 点伤害。",
+            new(isPumpedSlam ? AdventureAction.GooSlam : AdventureAction.Wounded, LogSubject(mob), finalDamage));
         feedback.Add(new DungeonFeedbackEvent(
             DungeonFeedbackKind.MobAttackHit,
             mob.Cell,
@@ -2983,7 +2994,8 @@ public sealed partial class DungeonGameplaySystem(
                 hero.Quests = hero.Quests with { Pages = hero.Quests.Pages | pages };
                 var title = ItemCatalog.Get(item.DefinitionId).NameZh;
                 if (item.DefinitionId != ItemDefinitionId.Guidebook) title += $"（第 {item.Page + 1} 页）";
-                dungeon.AppendLog(runId, $"_【{title}】_ 已记入日志。");
+                dungeon.AppendLog(runId, $"_【{title}】_ 已记入日志。",
+                    new(AdventureAction.Journal, item.DefinitionId, item.Page + 1));
                 feedback.Add(new(DungeonFeedbackKind.ItemPickedUp, cell, cell, 1, title));
                 floor.Items.RemoveAt(i);
                 continue;
@@ -2999,7 +3011,8 @@ public sealed partial class DungeonGameplaySystem(
                 if (!hero.KeyRing.AddKey(floor.Depth, keyKind, item.Quantity)) continue;
                 TrimExcessKeys(floor, hero);
                 var keyName = ItemCatalog.Get(item.DefinitionId).NameZh;
-                dungeon.AppendLog(runId, $"拾取了本层的 _{keyName}_（已挂入钥匙环，不占背包）。");
+                dungeon.AppendLog(runId, $"拾取了本层的 _{keyName}_（已挂入钥匙环，不占背包）。",
+                    new(AdventureAction.Key, keyName, item.Quantity));
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, keyName));
                 floor.Items.RemoveAt(i);
                 continue;
@@ -3022,7 +3035,8 @@ public sealed partial class DungeonGameplaySystem(
                 case ItemDefinitionId.Gold:
                     if (hero.Gold > int.MaxValue - item.Quantity) continue;
                     hero.CollectGold(item.Quantity);
-                    dungeon.AppendLog(runId, $"拾取了 _{item.Quantity}_ 枚金币。");
+                    dungeon.AppendLog(runId, $"拾取了 _{item.Quantity}_ 枚金币。",
+                        new(AdventureAction.Gold, Amount: item.Quantity));
                     feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, $"+{item.Quantity}G"));
                     floor.Items.RemoveAt(i);
                     break;
@@ -3030,7 +3044,7 @@ public sealed partial class DungeonGameplaySystem(
                     if (hero.DewCharges < hero.MaxDewCharges)
                     {
                         hero.DewCharges = Math.Min(hero.MaxDewCharges, hero.DewCharges + item.Quantity);
-                        dungeon.AppendLog(runId, "拾取了 _露珠_（水袋充能 +1）。");
+                        dungeon.AppendLog(runId, "拾取了 _露珠_（水袋充能 +1）。", new(AdventureAction.Dew));
                         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, item.Quantity, "露珠"));
                         floor.Items.RemoveAt(i);
                     }
@@ -3038,7 +3052,8 @@ public sealed partial class DungeonGameplaySystem(
                     {
                         int dewHeal = ConsumableRules.DewHealing(hero.Hp, hero.MaxHp, 1);
                         hero.Hp = Math.Min(hero.MaxHp, hero.Hp + dewHeal);
-                        dungeon.AppendLog(runId, $"水袋已满，你直接饮下露珠回复 _{dewHeal}_ 点生命。");
+                        dungeon.AppendLog(runId, $"水袋已满，你直接饮下露珠回复 _{dewHeal}_ 点生命。",
+                            new(AdventureAction.Drink, Amount: dewHeal));
                         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, cell, cell, dewHeal, $"+{dewHeal} HP"));
                         floor.Items.RemoveAt(i);
                     }
@@ -3068,7 +3083,7 @@ public sealed partial class DungeonGameplaySystem(
                             hero.Belongings.MarkTypeIdentified(instance.DefinitionId);
                         if (item.DefinitionId == ItemDefinitionId.ShatteredPot) MoveBees(floor, cell, -1, item.Quantity);
                         var label = instance.FormatDisplayNameZh(hero.Belongings.Identification);
-                        dungeon.AppendLog(runId, $"拾取了 _{label}_。");
+                        dungeon.AppendLog(runId, $"拾取了 _{label}_。", new(AdventureAction.PickUp, label));
                         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, instance.Quantity, label));
                         floor.Items.RemoveAt(i);
                     }

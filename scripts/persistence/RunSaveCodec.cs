@@ -44,7 +44,8 @@ public sealed record ValidatedRunSaveCandidate(
     int NextItemId,
     long NextRegistrationOrder,
     ImmutableArray<string> Logs,
-    string SavedAtUtc)
+    string SavedAtUtc,
+    ImmutableArray<AdventureMessage?> LogMessages = default)
 {
     public SaveSlotSummary ToSummary(string slotId) => new(
         slotId,
@@ -156,6 +157,11 @@ public static partial class RunSaveCodec
         // System.Text.Json 不会按可空注解校验集合元素。先拒绝空引用，再解析身份。
         if (doc.Run.VisitedFloors.Contains(null!) || doc.Dungeon.Floors.Contains(null!) || doc.Dungeon.Logs.Contains(null!))
             return FailValidation("Run contains a null floor or log entry.");
+
+        if (doc.Dungeon.LogMessages is { } descriptions &&
+            (descriptions.Length != doc.Dungeon.Logs.Count || descriptions.Any(m => m != null &&
+                (!Enum.IsDefined(m.Action) || m.Subject?.Length > 512 || m.Amount < 0 || m.Extra < 0))))
+            return FailValidation("Run contains inconsistent adventure messages.");
 
         // 1. 校验 Run 头部身份、版本余量与模拟时钟
         if (!Guid.TryParse(doc.Run.RunId, out var parsedGuid) || parsedGuid == Guid.Empty)
@@ -1367,7 +1373,8 @@ public static partial class RunSaveCodec
             doc.Dungeon.NextItemId,
             doc.Dungeon.NextRegistrationOrder,
             [.. doc.Dungeon.Logs],
-            doc.SavedAtUtc));
+            doc.SavedAtUtc,
+            doc.Dungeon.LogMessages == null ? default : [.. doc.Dungeon.LogMessages]));
     }
 
     private static bool ValidGhostHunt(FloorRuntimeState floor, SewerFloorData layout, HeroState hero)

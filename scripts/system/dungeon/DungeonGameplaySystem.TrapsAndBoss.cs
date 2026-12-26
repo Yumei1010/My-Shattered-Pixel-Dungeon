@@ -35,7 +35,7 @@ public sealed partial class DungeonGameplaySystem
         // 与原版 SewerBossLevel.seal() 一致：开战时入口楼梯被积水淹没。
         if (floor.IsBossFloor && floor.Depth == 5 && floor.Terrain[floor.EntranceCell] == TerrainType.Entrance)
             floor.SetTerrain(floor.EntranceCell, TerrainType.Water);
-        dungeon.AppendLog(runId, "_粘咕发现了你！_ 楼梯已被神秘力量封锁，必须击败下水道之王才能脱身！");
+        dungeon.AppendLog(runId, "_粘咕发现了你！_ 楼梯已被神秘力量封锁，必须击败下水道之王才能脱身！", new(AdventureAction.GooNotice));
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossLocked, boss.Cell, floor.EntranceCell, 0, "区域封锁!"));
         dungeon.TouchMutation(runId);
     }
@@ -53,7 +53,7 @@ public sealed partial class DungeonGameplaySystem
         int damage = mob.TakeDamage(source == BuffKind.Corrosion ? amount / 2 : amount, attack);
         if (!enraged && mob.IsAlive && mob.IsEnraged)
         {
-            dungeon.AppendLog(runId, "_粘咕进入了狂暴状态！_");
+            dungeon.AppendLog(runId, "_粘咕进入了狂暴状态！_", new(AdventureAction.GooEnraged));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BossEnraged, mob.Cell, mob.Cell, mob.Hp, "狂暴！"));
         }
         return damage;
@@ -69,7 +69,7 @@ public sealed partial class DungeonGameplaySystem
         if (goo.PumpedUp == 2 || goo.PumpedUp == 0 && rng.NextInt(goo.IsEnraged ? 2 : 5) != 0) return false;
         bool first = ++goo.PumpedUp == 1;
         if (first && dungeon.CurrentFloor.Visibility.IsVisible(goo.Cell))
-            dungeon.AppendLog(runId, "粘咕正在不断地抽动！");
+            dungeon.AppendLog(runId, "粘咕正在不断地抽动！", new(AdventureAction.GooCharge));
         feedback.Add(new(DungeonFeedbackKind.BossPumpUp, goo.Cell, target, goo.PumpedUp));
         dungeon.TouchMutation(runId);
         return true;
