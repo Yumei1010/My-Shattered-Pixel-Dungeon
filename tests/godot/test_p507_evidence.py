@@ -20,6 +20,29 @@ def request(number, intent="StepOrAttack", run="r1", rejected=False):
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_interrupts_require_resume_and_no_replay_on_load(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            folder = Path(tmp)
+
+            def write(case, intent, count):
+                rows = [line for i in range(count) for line in request(i, intent)]
+                rows.append(f"P507 INTERRUPT PASS {case}")
+                (folder / f"interrupt-{case}.log").write_text("\n".join(rows))
+
+            write("walk", "WalkToCell", 3)
+            write("hold", "StepOrAttack", 1)
+            write("magic", "ZapWand", 1)
+            for case in ("focus", "drag", "menu", "skip", "save", "overlap"):
+                write(case, "RestStep", 1)
+            evidence.check_interrupts(folder)
+            write("save", "RestStep", 2)
+            with self.assertRaisesRegex(ValueError, "PASS save"):
+                evidence.check_interrupts(folder)
+            write("save", "RestStep", 1)
+            write("walk", "WalkToCell", 1)
+            with self.assertRaisesRegex(ValueError, "PASS walk"):
+                evidence.check_interrupts(folder)
+
     def test_focus_rejects_mismatched_or_incomplete_evidence(self):
         cycle = "P507 focus cycle 1 native"
         marker = "P507 FOCUS PASS native hold"

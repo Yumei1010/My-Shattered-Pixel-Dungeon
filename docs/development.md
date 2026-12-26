@@ -381,6 +381,19 @@ BASH
 
 跨应用检查另跑 `bash tools/cloud/dev.sh run bash -c 'python3 tests/godot/p507_focus.py --godot "$GODOT" --mode manual'`。按标题提示切换，在另一个窗口释放 D。自动化驱动时单独注明切窗工具和接收松键的窗口。
 
+Linux 上已导出 R9 样本后，可用以下命令在专用 Xvfb 显示器自动复跑四组跨进程切换。需要 Xvfb、xvfb-run、xauth、dbus-run-session、xfwm4、xdotool 和 xev。脚本按游戏标题切换，检查八次焦点往返及 xev 收到的一次 D 松键。保留 `P5-07-focus/x11-*/focus.log` 指向的四份游戏日志及同目录的 `xev.log`。成功标记为 `P507 X11 PASS`。这是 X11 自动输入，Windows 实体键盘和真人 Alt+Tab 另记。
+
+```bash
+bash tools/cloud/dev.sh run bash tests/godot/p507_x11.sh
+```
+
+完成 23 组移动和上面的九组**图形**打断后，用同一套请求审计核对两批日志。无头七组缺 magic 和 overlap，不能用于此命令。先核对各进程退出码，日志审计另查 walk 三次行走、hold 一次单步、magic 一次施法及其余六组各一次等待，拒绝读档重放或额外请求。
+
+```bash
+python3 -B tests/godot/test_p507_evidence.py
+python3 -B tests/godot/p507_evidence.py --interrupt-logs artifacts/p5/P5-07-R9
+```
+
 ### P5-07 视野输入复验
 
 使用上述 Debug 游戏和 Release 测试程序集。以下命令从托管用例导出独立存档，图形脚本会将副本放在 R7/view 下。首次检查门、草、火把、灵视及到期重载都要读取真实雾图并生成截图。每个被测格检查四个采样点，正常亮度下可见、记忆和未知的 alpha 分别为 0、153 和 255。

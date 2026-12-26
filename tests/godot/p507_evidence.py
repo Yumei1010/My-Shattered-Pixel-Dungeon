@@ -55,6 +55,16 @@ def check_log(case, expected, folder):
     print(case, len(expected), *expected)
 
 
+def check_interrupts(folder):
+    expected = {"walk": [WALK] * 3, "hold": [STEP], "magic": ["ZapWand"]}
+    for case in ("focus", "drag", "menu", "skip", "save", "overlap"):
+        expected[case] = ["RestStep"]
+    for case, intents in expected.items():
+        raw = (folder / f"interrupt-{case}.log").read_text(encoding="utf-8-sig")
+        audit_requests(raw, f"P507 INTERRUPT PASS {case}", intents)
+        print(case, len(intents), *intents)
+
+
 def check_pair(folder):
     slot = json.loads((folder / "godot/saves/slot_1.json").read_text(encoding="utf-8-sig"))
     run, dungeon = slot["run"], slot["dungeon"]
@@ -72,9 +82,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--paired", action="store_true", help="Also check both interactive saves")
     parser.add_argument("--logs", type=Path, default=ROOT, help="Evidence root containing logs and, with --paired, both saves")
+    parser.add_argument("--interrupt-logs", type=Path, help="Also audit all nine graphical interrupt logs")
     args = parser.parse_args()
     for variant, sequence in EXPECTED.items():
         check_log(variant, sequence, args.logs)
+    if args.interrupt_logs:
+        check_interrupts(args.interrupt_logs)
     if args.paired:
         check_pair(args.logs)
     print("P507 EVIDENCE PASS")
