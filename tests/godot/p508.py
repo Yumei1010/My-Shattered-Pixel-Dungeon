@@ -192,6 +192,9 @@ def audit(folder, case, expected, before):
     if len(marks) != 1 or marks[0][1] != marker:
         raise ValueError(f"{case} expected one matching success marker, got {marks}")
     audit_sequence(raw, marker, expected, marks[0][0], run_id=UUID(before["run"]["runId"]).hex)
+    if case == "workbench":
+        from p508_desktop import bubbles
+        bubbles(folder / "saves", ("manual", False), ("cooked", True), ("settled", False))
     print(f"P508 VERIFIED {case}", flush=True)
 
 

@@ -88,6 +88,8 @@ func _workbench() -> bool:
 			"Cooked output and repeat available"): return false
 	await create_timer(.45).timeout
 	await _capture("cooked")
+	await create_timer(2.3).timeout
+	await _capture("settled")
 	await _key(KEY_R)
 	if not await _wait("Brew_stewed_meat_one_meat"): return false
 	await _capture("repeat")

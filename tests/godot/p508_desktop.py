@@ -251,6 +251,14 @@ def ghost(game, player, level, floor, full, after):
     require(native == ([(23, "armor_leather", 1, cell)] if after else []), f"Godot rewards {native}")
 
 
+def bubbles(folder, *steps):
+    # Sample unobstructed water above and to the sides of the bench, outside ambient bubbles.
+    for tag, active in steps:
+        light = frame(folder, tag).min(axis=2) > 125
+        count = light[60:355, :180].sum() + light[50:150, 180:510].sum() + light[55:370, 820:950].sum()
+        require(count > 20 if active else count == 0, f"{folder.name} bubbles at {tag}: {count}")
+
+
 def alchemy(case, folder, game, player, after):
     first, reserved = case == "first", case == "reserved"
     energy = ({"first": 4, "multiple": 17, "reserved": 18}[case] if after else 5 if first else 6)
@@ -269,6 +277,9 @@ def alchemy(case, folder, game, player, after):
     require(game["ScrollOfRecharging_known"] and "scroll_recharging" in player["identifiedTypes"],
             "Conversion failed to identify scroll")
     if first:
+        for side in ("java", "godot"):
+            bubbles(folder / side, ("8-slot", False), ("9-cooked", True), ("10-again", True),
+                    ("14-low", False), ("27-claimed", True))
         paid = read(folder / "paid.json")
         pending = paid["dungeon"]["hero"]
         require(paid["run"]["runId"] == read(folder / "godot/slot_1.json")["run"]["runId"]
@@ -292,6 +303,7 @@ def guide(root, game, player, after):
         return
     require(player["alchemy"]["sequence"] == 1, "Repeat should not issue a second brew")
     for side in ("java", "godot"):
+        bubbles(root / side, ("3-recipe", False), ("4-cook", True), ("5-repeat", True))
         for tag, units, arrows in (("2-Food", 0, 3), ("3-recipe", 3, 1), ("4-cook", 0, 1), ("5-repeat", 1, 0)):
             shot = frame(root / side, tag)
             r, g, b = shot.transpose(2, 0, 1)

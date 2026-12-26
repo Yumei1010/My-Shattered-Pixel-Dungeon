@@ -31,7 +31,7 @@ SIMPLE = {
     "reserved": MULTIPLE + " x @3-energy 364,298 @4-options 476,350 @5-all Escape @6-return 475,263 @7-crafted Escape ~.95 @8-exit",
     "multiple": MULTIPLE + """ c @3-c Return @4-enter Escape @5-clear x @6-energy 364,298 @7-quantity
                              476,350 @8-both Escape @9-back i @10-select 539,241 @11-only Return ~.45 @12-cook Escape ~.8 @13-end""",
-    "manual": """513,310 ~.9 j @1-guide 645,126 @2-Food 651,340 @3-recipe c @4-cook r @5-repeat
+    "manual": """513,310 ~.9 j @1-guide 645,126 @2-Food 651,340 @3-recipe c ~.35 @4-cook r @5-repeat
                  Escape j Escape ~.9 @6-close""",
 }
 
