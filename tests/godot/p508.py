@@ -29,6 +29,7 @@ INVENTORY.update({case: [] for case in ("pages", "quick-bag", "legacy", "edge", 
 SCROLL = {
     "upgrade": ["UseItem", "ResolveScroll", "UseItem", "DetachSeal", "EquipItem", "AffixSeal"],
     "discard": ["UseItem", "ResolveScroll"], "paid": ["UseItem"], "back": [],
+    "swap": ["DetachSeal", "EquipItem"],
 }
 ALCHEMY = {
     "workbench": ["Brew", "EnergizeItem", "Brew", "ChooseTrinket"],
@@ -71,7 +72,7 @@ def fixture(case):
         scroll = add_item(data, "scroll_upgrade", 2)
         slots[2].update(kindId="item", itemId=scroll["itemId"], definitionId=scroll["definitionId"])
         add_item(data, "armor_cloth", cursedKnown=True)
-        if case == "back":
+        if case in ("back", "swap"):
             hero = data["dungeon"]["hero"]
             hero["identifiedTypes"].append("scroll_upgrade")
             hero["identification"]["knownTypes"].append("scroll_upgrade")

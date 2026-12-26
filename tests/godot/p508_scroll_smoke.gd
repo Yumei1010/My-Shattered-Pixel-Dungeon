@@ -10,14 +10,16 @@ func _run() -> void:
 	prompt = pane.get_node("SelectionPrompt")
 	if scenario != "paid-reload": await _key(KEY_3)
 	if not await _wait_picker(): return
-	if scenario == "back":
+	if scenario in ["back", "swap"]:
 		await _click_control(_btn("Items4"))
 		if not _check(page.find_child("UpgradePreview", true, false) != null, "Spare armor preview"): return
 		await _key(KEY_ESCAPE)
 		if not await _wait_picker(): return
 		await _key(KEY_ESCAPE)
 		if not _check(not prompt.visible and not page.find_child("ScrollDiscardConfirm", true, false), "Known cancel"): return
-		if not await _save_and_check(0, 2): return
+		if scenario == "swap":
+			if not await _swap(): return
+		elif not await _save_and_check(0, 2): return
 	else:
 		await _capture("mask")
 		if not _check(not _btn("Equipment1").disabled and not _btn("Items4").disabled
@@ -116,3 +118,32 @@ func _save_and_check(turn: int, remaining: int) -> bool:
 				and old.size() == 1 and old[0].level == 1 and not old[0].get("seal"), "Two different cloth armors and one seal")
 	return _check(worn.itemId == 13 and worn.level == 0 and worn.seal.itemId == 14 and worn.seal.level == 0,
 			"Cancellation left armor and seal untouched")
+
+
+func _swap() -> bool:
+	await _click_control(_btn("Equipment1"))
+	await _click_control(_btn("ActionDetachSeal"))
+	if not await _check_state(page, 0, 1037): return false
+	await _click_control(_btn("Items5"))
+	await _click_control(_btn("ActionAffixSeal"))
+	if not await _wait_picker(): return false
+	await _key(KEY_ESCAPE)
+	if not _check(not _checking_selection(), "Affix cancelled"): return false
+	await _click_control(_btn("Items4"))
+	await _click_control(_btn("ActionEquip"))
+	if not await _check_state(page, 1, 1037): return false
+	await _capture("swapped")
+	if not _check(not page.find_child("UpgradePreview", true, false) and not _checking_selection(),
+			"Picker closed after equipment moved"): return false
+	await _click_control(_btn("PauseMenuButton"))
+	await _click_control(_btn("SaveAndReturnButton"))
+	if not await _wait_for_scene_name("TitlePage", 360): return false
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dest.path_join("slot_1.json")))
+	var hero: Dictionary = data.dungeon.hero
+	var old: Array = hero.backpack.filter(func(i): return i.itemId == 13)
+	var loose: Array = hero.backpack.filter(func(i): return i.itemId == 14)
+	var stack: Array = hero.backpack.filter(func(i): return i.itemId == 20)
+	return _check(hero.equippedArmor.itemId == 21 and hero.equippedArmor.level == 0 and not hero.equippedArmor.get("seal")
+			and old.size() == 1 and old[0].level == 0 and not old[0].get("seal")
+			and stack.size() == 1 and stack[0].quantity == 2 and loose.size() == 1 and loose[0].level == 0
+			and data.run.simulationNow == 2 and not hero.get("pendingScroll"), "Reordered armor and seal unchanged after cancel")
