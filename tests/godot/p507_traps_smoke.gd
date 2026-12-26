@@ -74,6 +74,8 @@ func _run() -> void:
 			return
 		if not await _inspect(page, canvas, 1257, "爆炸陷阱", "survivor"): return
 		if not await _inspect(page, canvas, 1151, "余烬", "door"): return
+		if not await _inspect_spent_mine(page, canvas): return
+		if not await _check_state(page, turn, hero): return
 		await create_timer(1.05).timeout
 		if page.get_node("DamageFlash").visible or canvas.has_node("EnvironmentFields/blast_1204"):
 			_fail("Transient blast effects did not expire")
@@ -108,6 +110,44 @@ func _inspect(page: Node, canvas: Node, cell: int, title: String, label: String)
 	var details := page.find_child("ItemDetail", true, false)
 	if not details or details.get_node("Body/Header/Title").text != title:
 		_fail("Expected %s at cell %d" % [title, cell])
+		return false
+	if title == "爆炸陷阱" and "失效" in details.get_node("Body/Description").text:
+		_fail("Live mine was labeled inactive")
+		return false
+	await _sewer_key(KEY_ESCAPE)
+	await _wait_frames(12)
+	return true
+
+
+func _inspect_spent_mine(page: Node, canvas: Node) -> bool:
+	await _sewer_key(KEY_E)
+	await _tap(canvas.CellCenter(1204))
+	await _wait_frames(12)
+	await _capture("spent_choices")
+	var spear := page.find_child("CellExamine0", true, false) as Button
+	var mine := page.find_child("CellExamine1", true, false) as Button
+	if not spear or spear.text != "投矛" or not mine or mine.text != "爆炸陷阱" \
+			or page.find_child("CellExamine2", true, false):
+		_fail("Expected the thrown spear and the revealed spent mine, in that order")
+		return false
+	var message := mine.get_node("../../Description") as RichTextLabel
+	if spear.size != Vector2(144, 18) or mine.size != spear.size or message.get_line_count() != 1:
+		_fail("Expected landscape choice buttons and a single line prompt")
+		return false
+	await _click_control(mine)
+	await _wait_frames(12)
+	await _capture("spent_details")
+	var details := page.find_child("ItemDetail", true, false)
+	if not details or details.get_node("Body/Header/Title").text != "爆炸陷阱":
+		_fail("Expected spent mine details")
+		return false
+	var icon := details.get_node("Body/Header/Icon").texture as AtlasTexture
+	if not icon or icon.region != Rect2(128, 64, 16, 16):
+		_fail("Expected the inactive black diamond trap icon")
+		return false
+	var description: String = details.get_node("Body/Description").text
+	if not description.begins_with("这个陷阱已经失效了，且不会被再次触发。\n\n") or "炸药" not in description:
+		_fail("Expected a spent mine warning before the original trap description")
 		return false
 	await _sewer_key(KEY_ESCAPE)
 	await _wait_frames(12)

@@ -57,7 +57,15 @@ public partial class DungeonPage
             });
         }
         else
+        {
+            // 同格多对象使用 WndOptions 的横竖屏内容宽度，保留窗口两侧各 6 像素边框。
+            void SizeChoices() => panel.CustomMinimumSize = new(layer.Surface.Size.X > layer.Surface.Size.Y ? 156 : 132, 0);
+            layer.Resized += SizeChoices;
+            SizeChoices();
+            panel.GetNode<VBoxContainer>("Body").AddThemeConstantOverride("separation", 4);
+            panel.GetNode<VBoxContainer>("Body/Actions").AddThemeConstantOverride("separation", 2);
             panel.GetNode<RichTextLabel>("Body/Description").Text = SceneText("multiple_examine");
+        }
 
         int index = 0;
         foreach (var subject in subjects)
@@ -72,9 +80,9 @@ public partial class DungeonPage
             var button = GD.Load<PackedScene>("res://scenes/ui/component/dungeon/item_action.tscn").Instantiate<Button>();
             button.Name = name;
             button.Text = caption;
+            button.CustomMinimumSize = new(0, context ? 12 : 18);
             if (context)
             {
-                button.CustomMinimumSize = new(0, 12);
                 button.AddThemeFontSizeOverride("font_size", 6);
                 button.AddThemeConstantOverride("outline_size", SpdTypography.Outline(6));
                 foreach (string color in new[] { "font_color", "font_hover_color", "font_pressed_color" })
@@ -182,11 +190,13 @@ public partial class DungeonPage
             hasObject = true;
         }
 
-        if (!snap.KnownTraps.IsDefaultOrEmpty && snap.KnownTraps.FirstOrDefault(t => t.Cell == cell && t.Active) is { } trap)
+        if (!snap.KnownTraps.IsDefaultOrEmpty && snap.KnownTraps.FirstOrDefault(t => t.Cell == cell) is { } trap)
         {
             var key = $"levels.traps.{trap.Kind.ToString().ToLowerInvariant()}trap";
-            yield return new(Local(key + ".name", trap.NameZh), Feature(TrapCatalog.GetAtlasTileCoords(trap.Kind, true)),
-                "interact", Local(key + ".desc", TrapCatalog.Get(trap.Kind).DescriptionZh));
+            var description = Local(key + ".desc", TrapCatalog.Get(trap.Kind).DescriptionZh);
+            if (!trap.Active) description = MenuWidgets.T("windows.wndinfotrap.inactive") + "\n\n" + description;
+            yield return new(Local(key + ".name", trap.NameZh), Feature(TrapCatalog.GetAtlasTileCoords(trap.Kind, trap.Active)),
+                "interact", description);
             hasObject = true;
         }
 
