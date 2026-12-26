@@ -9,14 +9,19 @@ public partial class DungeonPage
 {
     private sealed record Effect(string Name, Texture2D Icon, Color Tint, string Description, string Value);
 
-    private static IEnumerable<Effect> Effects(HeroSnapshot hero)
+    private static IEnumerable<Effect> Effects(DungeonViewSnapshot snapshot)
     {
+        var hero = snapshot.Hero;
+        if (snapshot.IsFloorLocked)
+            yield return new(MenuWidgets.T("actors.buffs.lockedfloor.name"), SpdUiAtlas.GetLargeBuffIconByIndex(35),
+                Colors.White, MenuWidgets.T("actors.buffs.lockedfloor.desc"), "");
         if (hero.HungerStatus != HungerStatus.Satisfied)
         {
             bool starving = hero.HungerStatus == HungerStatus.Starving;
-            yield return new(starving ? "饥肠辘辘" : "饥饿", SpdUiAtlas.GetHungerBuffIcon(hero.HungerStatus),
-                Colors.White, (starving ? "停止自然回血并持续损失生命，请尽快进食。" : "你开始感到饥饿，记得及时进食。")
-                + $"\n\n饥饿值 {hero.HungerLevel}/{hero.HungerStarvingThreshold}", "");
+            string name = starving ? "starving" : "hungry";
+            const string hunger = "actors.buffs.hunger.";
+            yield return new(MenuWidgets.T(hunger + name), SpdUiAtlas.GetHungerBuffIcon(hero.HungerStatus),
+                Colors.White, MenuWidgets.T(hunger + "desc_intro_" + name) + MenuWidgets.T(hunger + "desc"), "");
         }
         foreach (var buff in hero.Buffs)
             yield return new(buff.NameZh, SpdUiAtlas.GetBuffIcon(buff.Kind), SpdUiAtlas.GetBuffTint(buff.Kind),
@@ -25,9 +30,7 @@ public partial class DungeonPage
 
     private PackedScene? _effectTemplate;
 
-    private void RefreshHeroBuffBar(HeroSnapshot hero) => PopulateEffects(_buffBar, hero, true);
-
-    private void PopulateEffects(Control parent, HeroSnapshot hero, bool compact)
+    private void PopulateEffects(Control parent, DungeonViewSnapshot snapshot, bool compact)
     {
         foreach (var old in parent.GetChildren())
         {
@@ -35,9 +38,10 @@ public partial class DungeonPage
             old.QueueFree();
         }
         var template = _effectTemplate ??= GD.Load<PackedScene>("res://scenes/ui/component/dungeon/effect.tscn");
-        foreach (var effect in Effects(hero))
+        foreach (var effect in Effects(snapshot))
         {
             var button = template.Instantiate<Button>();
+            if (snapshot.IsFloorLocked && parent.GetChildCount() == 0) button.Name = "LockedFloor";
             var icon = button.GetNode<TextureRect>("Glyph");
             icon.Texture = effect.Icon;
             icon.Modulate = effect.Tint;
@@ -53,8 +57,22 @@ public partial class DungeonPage
                 glyph.Texture = effect.Icon;
                 glyph.Modulate = effect.Tint;
                 detail.GetNode<Label>("Body/Header/Title").Text = effect.Name;
-                detail.GetNode<Label>("Body/Description").Text = effect.Description;
-                MenuLayer.Open(this, "EffectDetail").Mount(detail);
+                var scroll = detail.GetNode<ScrollContainer>("Body/Scroll");
+                var description = scroll.GetNode<Label>("Description");
+                description.Text = effect.Description;
+                var layer = MenuLayer.Open(this, "EffectDetail");
+                layer.Mount(detail);
+                void Resize()
+                {
+                    float maximum = Math.Max(28, layer.Surface.Size.Y - 48);
+                    scroll.CustomMinimumSize = new(0, Math.Min(maximum, description.GetMinimumSize().Y));
+                    detail.Size = new(132, detail.GetCombinedMinimumSize().Y);
+                    detail.Position = ((layer.Surface.Size - detail.Size) / 2).Round();
+                }
+                detail.MinimumSizeChanged += Resize;
+                description.MinimumSizeChanged += Resize;
+                layer.Surface.Resized += Resize;
+                Resize();
             };
             parent.AddChild(button);
         }
@@ -162,7 +180,7 @@ public partial class DungeonPage
             if (_openTalents == talents) _openTalents = null;
         };
         RefreshOpenTalents(snapshot);
-        PopulateEffects(effects.GetNode<Control>("Rows"), hero, false);
+        PopulateEffects(effects.GetNode<Control>("Rows"), snapshot, false);
         Select(_lastHeroPage);
     }
 
@@ -174,9 +192,11 @@ public partial class DungeonPage
         var hero = snapshot.Hero;
         bool second = hero.Level >= 6;
         panel.GetNode<Control>("Tier2").Visible = panel.GetNode<Control>("Line2").Visible = second;
-        if (second) panel.GetNode<Label>("Lock/Hint").Text = "击败第二个Boss以解锁更多天赋";
+        panel.GetNode<Label>("Lock/Hint").Text = MenuWidgets.T(second ? "ui.talentspane.unlock_tier3" : "ui.talentspane.unlock_tier2");
         for (int tier = 1; tier <= (second ? 2 : 1); tier++)
         {
+            panel.GetNode<Label>($"Tier{tier}/TierName").Text =
+                MenuWidgets.T("ui.talentspane.tier").Replace("%d", tier.ToString());
             var line = panel.GetNode<Control>($"Line{tier}");
             foreach (var old in line.GetChildren())
             {

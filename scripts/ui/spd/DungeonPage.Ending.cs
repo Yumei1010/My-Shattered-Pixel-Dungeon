@@ -63,7 +63,7 @@ public partial class DungeonPage
         if (_ending == null) return;
         _endTime += delta;
         var size = _hud.Size;
-        float lift = _inventory.Visible ? Math.Max(0, Math.Min(300 - size.Y, 460 - size.X)) / _hud.Scale.Y : 0;
+        float lift = BannerOffset();
         _ending.Position = new Vector2(size.X / 2 - 64, size.Y / 2 - 50 - lift).Round();
         if (_endTime - delta >= 2) return;
         float alpha = Math.Min(1, _endTime / 2);

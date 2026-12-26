@@ -41,9 +41,13 @@ horizontal_alignment = 0
 vertical_alignment = 1
 theme_override_colors/font_color = Color(1,1,0,1)
 
-[node name="Description" parent="Body" type="Label"]
+[node name="Scroll" parent="Body" type="ScrollContainer"]
+horizontal_scroll_mode = 0
 
+[node name="Description" parent="Body/Scroll" type="Label"]
+size_flags_horizontal = 3
 mouse_filter = 2
+theme_override_constants/line_spacing = -1
 theme_override_font_sizes/font_size = 6
 text = ""
 horizontal_alignment = 0

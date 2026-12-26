@@ -104,6 +104,7 @@ internal static class DungeonFeedbackAudio
             HeroHealed when label == "复活" => new("teleport.mp3"),
             BossPumpUp when feedback.Amount > 0 => new("chargeup.mp3", Pitch: feedback.Amount == 1 ? 0.8f : 1f),
             BossSlain when hero.IsAlive => new("boss.mp3"),
+            BadgeEarned => new("badge.mp3"),
             MobSplit when label == "分裂!" => new("bee.mp3"),
             MobSplit when label.Contains("幽灵") => new("ghost.mp3"),
             // 持续治疗与饮水共用同一回血事件，不能每次跳字都重播饮水。

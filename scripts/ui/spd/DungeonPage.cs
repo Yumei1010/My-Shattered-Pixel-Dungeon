@@ -310,6 +310,7 @@ public partial class DungeonPage : Control
         _localHints.Clear();
         _enteredFromFreshRun = false;
         ClearEnding();
+        ClearRewards();
         _talentBlink = 0;
         _deepest = 0;
         _seed = null;
@@ -327,6 +328,7 @@ public partial class DungeonPage : Control
             AnimateTalentHint((float)delta);
             AnimateJournal((float)delta);
             AnimateEnding((float)delta);
+            AnimateRewards((float)delta);
         }
         if (_uiBuilt && _dungeonCanvas.FollowingEnemy && HasModalOpen(ignoreItemDetails: true))
             _dungeonCanvas.RecenterOnHero();
@@ -884,6 +886,7 @@ public partial class DungeonPage : Control
         if (!feedback.IsDefaultOrEmpty) RecordConsumedFeedback(feedback);
         if (IsAimingMode) CancelAimingMode();
         if (floorChanged || snap.IsGameOver) InterruptInput();
+        if (floorChanged) ClearRewards();
         else if (_resting || HasAutoWalkTarget || _directions.Count > 0)
             CheckWalkProgress(previous, snap, TravelInterruption.FromDamage(feedback, _resumingTravel,
                 previous != null && snap.Hero.Hp < previous.Hero.Hp));
@@ -947,7 +950,7 @@ public partial class DungeonPage : Control
         RefreshQuickSlotsUi(hero);
 
         // 实时刷新桌面状态栏 Buff 与饥饿图标
-        RefreshHeroBuffBar(hero);
+        PopulateEffects(_buffBar, snap, true);
         RefreshOpenTalents(snap);
 
         if (IsAimingMode)
@@ -1259,6 +1262,7 @@ public partial class DungeonPage : Control
         _localHints.Clear();
         _enteredFromFreshRun = false;
         ClearEnding();
+        ClearRewards();
     }
 
     private void OnDungeonSnapshotReady(long sessionToken, DungeonSnapshotReadyEvent message)

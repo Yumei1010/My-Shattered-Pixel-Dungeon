@@ -283,9 +283,6 @@ public sealed partial class SpdDungeonCanvas : Control
                 if (fb.Amount == 1 && before != null && snapshot.Visible[fb.SourceCell])
                     SpawnPopup(snapshot.Size, fb.SourceCell, MenuWidgets.T("actors.mobs.goo.!!!"), Color.FromHtml("ff8800"));
                 break;
-            case DungeonFeedbackKind.BossSlain:
-                SpawnPopup(snapshot.Size, fb.TargetCell, "BOSS 击败!", SpdUiAtlas.TitleGold);
-                break;
             case DungeonFeedbackKind.MobSplit:
                 SpawnPopup(snapshot.Size, fb.TargetCell, "分裂!", new Color(0.86f, 0.94f, 0.42f, 1f));
                 break;

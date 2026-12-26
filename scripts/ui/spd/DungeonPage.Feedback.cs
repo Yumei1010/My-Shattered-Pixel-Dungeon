@@ -209,6 +209,7 @@ public partial class DungeonPage
         float duration = 0, bool silent = false, DungeonViewSnapshot? before = null)
     {
         if (cue.Kind == ItemPickedUp && before != null) ShowPickup(before, snapshot, cue.SourceCell);
+        ShowReward(snapshot, cue);
         _dungeonCanvas.ShowFeedback(snapshot, cue, duration, before);
         var sound = silent ? null : DungeonFeedbackAudio.Play(this, snapshot, cue, missile);
         TraceCue(snapshot, index.ToString(), $"{cue.Kind} {cue.SourceCell}->{cue.TargetCell} {sound ?? "-"}");
@@ -225,6 +226,7 @@ public partial class DungeonPage
             var cue = feedback[i];
             var sound = DungeonFeedbackAudio.Play(this, source, cue);
             // 迟到的反馈不能移动当前角色、重置镜头或启动另一轮输入锁。
+            if (ReferenceEquals(current, source)) ShowReward(current, cue);
             if (cue.Kind != HeroTeleported)
                 _dungeonCanvas.ShowFeedback(current, cue, cue.Kind == ProjectileThrown ? FlightTime(source, cue) : 0);
             TraceCue(source, i.ToString(), $"late {cue.Kind} {sound ?? "-"}", message);
