@@ -167,9 +167,9 @@ func _verify_approach(page: Node) -> void:
 			return
 		if page.get("DisplayedTurn") == 1 and not page.get("FlyingProjectiles"):
 			if not moving and inspect_frame:
+				# process_frame 时上一帧已绘制命中。多等一帧可能越过 50 ms 白闪。
 				# 受击瞬间鼠已换格。检查画面中的身体白闪，避开上方的伤害数字与血条。
 				var center: Vector2 = page.get_node("DungeonCanvas").CellCenter(1039)
-				await RenderingServer.frame_post_draw
 				var frame_image := root.get_texture().get_image()
 				var white := 0
 				for x in range(int(center.x) - 18, int(center.x) + 12):
