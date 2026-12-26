@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-26 · `codex/integration` · [P5-07 R12](submissions/P5-07.md#r12-慢帧与触摸打断) Submitted。按[基线专项记录](../acceptance/reports/P5-07-1dca5a0.md)修复慢帧组合键与工具栏计时、背包触摸及失焦清理。产品至 `110df97`，测试至 `aeba48c`。待未参与实现者复验，Pixel 7a 上次反馈仅对应 test.5。
+
 2026-12-25 · `codex/integration` · [P5-07 手机复查](submissions/android-arm64.md#pixel-7a-真机反馈) Submitted。移除角色脚下矩形投影 `8df4a74`，加入双指缩放及触屏回归 `5aeea50`。Pixel 7a 试用 test.5 后维护者反馈正常，独立复核待进行。后续开发与返工统一在 `codex/integration` 接续。
 
 2026-12-25 · `codex/p507-scene-lifetime@7fcbe2f` · [P5-07 R11](submissions/P5-07.md#r11-读档与场景资源生命周期) Submitted。固定复用导航场景和标题底图，释放私有渐变、帧与临时字形描述。标准读档 30/30，详细日志 3/3。63 项专项首轮 61/63，斜向输入及跨应用失焦单独补测通过。独立复验与真机成本评估待办。

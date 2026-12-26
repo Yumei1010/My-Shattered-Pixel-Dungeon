@@ -2,13 +2,15 @@
 
 ## 当前交接
 
-**2026-12-25 · 后续开发统一使用 `codex/integration`。** 接手时按[开发说明](../development.md#开发分支)同步最新提交。分支整理前的基线为 `74db5af`，已包含原 PR #1–#9 的全部 40 个提交。9 个 PR 已关闭，对应的远端临时分支已删除。`sprite` 最后指向 `38f3c97`，该提交已在 `dev` 和 `codex/integration` 的历史中，远端分支已删除。`dev`、`main`、`develop` 均保持原样。
+**2026-12-26 · 后续开发统一使用 `codex/integration`。** 接手时按[开发说明](../development.md#开发分支)同步最新提交。分支整理前的基线为 `74db5af`，已包含原 PR #1–#9 的全部 40 个提交。9 个 PR 已关闭，对应的远端临时分支已删除。`sprite` 最后指向 `38f3c97`，该提交已在 `dev` 和 `codex/integration` 的历史中，远端分支已删除。`dev`、`main`、`develop` 均保持原样。
 
-### P5-07 手机反馈与下一步
+### P5-07 输入复查与下一步
 
-- **真机反馈**　Pixel 7a 上，test.4 发现人物与怪物脚下有灰黑条。Codex 在 `8df4a74` 移除矩形投影，在 `5aeea50` 加入双指缩放。维护者试用 test.5 后反馈「没有问题」。本轮灰条和缩放体验复查完成，详见 [Pixel 7a 真机记录](submissions/android-arm64.md#pixel-7a-真机反馈)。
-- **已有证据**　[代码提交的 CI](https://github.com/Yumei1010/My-Shattered-Pixel-Dungeon/actions/runs/51751761815) 通过 7 项 Godot 冒烟和 3,452 项 .NET Debug 测试。双指中点、倍率上下限和松手选格有模拟触控覆盖，另有实窗像素对照。此次仅更新文档和分支，无待交接的产品修改。
-- **后续复核**　P5-07 保持 Submitted。由未参与实现者复核 R6–R11 和本次手机改动，保留 Windows、Steam 同条件输入及同进程多次回标题的内存复测项。P5-08 保持 Planned，待 P5-07 独立验收后核对前置条件。
+- **本轮交付**　从 `1dca5a0` 接续。Codex 依据[输入专项退回项](../acceptance/reports/P5-07-1dca5a0.md)修复慢帧导致的首步偏北、短按误搜索，以及连击和失焦期间的背包误触。产品至 `110df97`，测试至 `aeba48c`。命令、反例及复验范围见 [P5-07 R12](submissions/P5-07.md#r12-慢帧与触摸打断)。
+- **本轮验证**　移动 23 项、场景与失焦 41 项在同一版产品上分批通过。分段卡顿首轮 4/5，新增派发前计时后补测 5/5。最后的跨回合背包修复在无头、图形窗口均通过。最终提交冒烟 7/7、Release 2,948/2,948，日志工具单测 14/14。
+- **真机反馈**　Pixel 7a 上，test.4 发现人物与怪物脚下有灰黑条。Codex 在 `8df4a74` 移除矩形投影，在 `5aeea50` 加入双指缩放。维护者试用 test.5 后反馈「没有问题」。上轮灰条和缩放体验复查完成，详见 [Pixel 7a 真机记录](submissions/android-arm64.md#pixel-7a-真机反馈)。
+- **test.5 记录**　[代码提交的 CI](https://github.com/Yumei1010/My-Shattered-Pixel-Dungeon/actions/runs/51751761815) 通过 7 项 Godot 冒烟和 3,452 项 .NET Debug 测试。双指中点、倍率上下限和松手选格有模拟触控覆盖，另有实窗像素对照。test.5 早于 R12，手机反馈仅覆盖当时的版本。
+- **后续复核**　P5-07 保持 Submitted。由未参与实现者复核 R6–R12 和手机改动。优先检查连续慢帧、按住背包切后台再松手、受击时触摸背包与暂停。保留 Windows、Steam 同条件输入及同进程多次回标题的内存复测项。P5-08 保持 Planned，待 P5-07 独立验收后核对前置条件。
 
 ## 历史交接
 

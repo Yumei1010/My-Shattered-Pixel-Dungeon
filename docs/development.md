@@ -213,7 +213,7 @@ python tests/godot/p506_evidence.py
 
 ## P5-07 连续移动与手势
 
-运行 `python3 -B -m unittest discover -s tests/godot -p 'test_p507_evidence.py'` 可单独复跑合成日志与配对存档反例。移动与失焦检查按同一局的 RunId、唯一 RequestId、意图、结果和成功标记核对。每条派发必须早于对应完成，允许下一条派发与上一条结果的通知交错。使用 `--logs DIR --paired` 时，将本轮 Godot 和 Steam 存档分别放在该目录下的 `godot/saves` 和 `steam/profile` 原有层级，缺失时检查失败。
+运行 `python3 -B -m unittest discover -s tests/godot -p 'test_p507_*.py'` 复跑日志、读档和配对存档反例。移动、失焦、打断和读档都检查完整日志，包括成功标记后的异常、句柄错误和退出泄漏。启动方另核对每次进程退出码。移动与失焦检查按同一局的 RunId、唯一 RequestId、意图、结果和成功标记核对。每条派发必须早于对应完成，允许下一条派发与上一条结果的通知交错。使用 `--logs DIR --paired` 时，将本轮 Godot 和 Steam 存档分别放在该目录下的 `godot/saves` 和 `steam/profile` 原有层级，缺失时检查失败。
 
 使用 Debug 构建，先完成 P5-02 的画布测试及 p502_room.py。每轮只生成一次隔离槽，串行运行。tome 保存已绑定的法典，reload 重新启动游戏读取同一个槽。另开一轮前须等本轮结束，防止换层自动保存覆盖下一轮的入口。
 
@@ -228,6 +228,8 @@ foreach ($case in 'diagonal','arrows','roll','chord','repeat','off','focus','hel
 python tests/godot/p507_evidence.py
 if ($LASTEXITCODE -ne 0) { throw "Unexpected P5-07 production commands" }
 ```
+
+`diagonal` 在 W 按下前阻塞 100 ms，`arrows` 保留正常帧对照。核对 W 所在帧至少 60 ms、两键实际间隔小于 60 ms、首步 1005、末步 943。追加复验时重造槽，沿用上面的启动参数，把末尾改为 `-- --diagonal --split-stall`，另存日志。该组在按下后、首次更新前再阻塞 35 ms，验证两帧之间的时间只计一次。查看 `Split stall` 行的 W 处理耗时、第二帧 delta 和派发前实耗。若该帧已达到 60 ms，按测试条件失败记录，不得用移动命令执行后的两键间隔推断按下时刻。`focus` 用 8 倍时间模拟超过 500 ms 的上一帧，短按一帧 E 应进入查看，接着按 D 取消，第 0 回合仍在 1037，零意图。使用 `--max-fps 120`，固定步长会掩盖慢帧。记录首帧 delta 和按键间隔，注入条件未达到时保留日志重测。
 
 实机用 python tests/godot/p507_room.py --interactive 单独生成 Godot 槽，将测试进程的 SPD_SAVE_DIR 指向 artifacts/p5/P5-07/godot/saves。Steam 使用 P5-02 配对房的独立副本，移除入口东侧第 2、8 格的物堆。两端中键点东一格，左键点东六格，首次见敌后按 R，回主菜单。保留两端存档后加 --paired 校验时间、生命、楼层与相对格位。详见[交付记录](execution/submissions/P5-07.md)。
 
@@ -332,14 +334,18 @@ try {
 } finally {
     $env:SPD_P507_BEATS = $oldBeats
 }
-foreach ($case in 'magic','overlap','walk','hold','focus','drag','menu','skip','save') {
+foreach ($case in 'magic','overlap','walk','hold','focus','drag','menu','touch','skip','save') {
     $log = Join-Path $r "interrupt-$case.log"
     & $godot --path . --resolution 960x600 --max-fps 120 --rendering-method gl_compatibility --audio-driver Dummy --quit-after 2600 --script res://tests/godot/p507_interrupt_smoke.gd -- "--$case" *> $log
-    if ($LASTEXITCODE -ne 0 -or !(Select-String -Path $log -SimpleMatch "P507 INTERRUPT PASS $case") -or (Select-String -Path $log -Pattern '^(SCRIPT ERROR|ERROR)')) { throw "Interrupt failed, see $log" }
+    if ($LASTEXITCODE -ne 0) { throw "Interrupt failed, see $log" }
+    python -B tests/godot/p507_evidence.py --logs "$r" --interrupt "$case"
+    if ($LASTEXITCODE -ne 0) { throw "Interrupt evidence failed, see $log" }
 }
 ```
 
-连击用例在首击时用鼠标按下与释放，focus 由引擎通知模拟失焦和恢复。菜单期间检查演出结束，save 再从标题续玩，核对第 1 回合、生命 2/20 和零历史反馈。walk 与 hold 的第一步都必须停在 707。magic 核对 709 命中、708 中间帧和 707 血条。overlap 等待三个飘字后核对 44 个血条像素。二者以无头模式启动时应退出 1。另跑上方 23 组移动及请求审计，按发起和完成顺序核对 RunId、RequestId、动作、状态与唯一通过标记。
+`touch` 使用 960×600 窗口、原生触摸事件和首指模拟鼠标。第一指按地图，第二指按背包，模拟失焦后再松手，背包应保持原状。重新点两次，按收合后的工具栏位置核对开关。再用首指按住背包，第二指点等待，首击时松开旧指，背包应保持原状。随后单指和第二指分别触摸背包，按压和显隐均应保持原状。触摸暂停应打开菜单。核对结算后仍在 706、生命 2/20，全程只有一次 `RestStep`，无移动或重复结算。
+
+鼠标连击用例在首击时按下与释放，focus 由引擎通知模拟失焦和恢复。菜单期间检查演出结束，save 再从标题续玩，核对第 1 回合、生命 2/20 和零历史反馈。walk 与 hold 的第一步都必须停在 707。magic 核对 709 命中、708 中间帧和 707 血条。overlap 等待三个飘字后核对 44 个血条像素。二者以无头模式启动时应退出 1。另跑上方 23 组移动及请求审计，按发起和完成顺序核对 RunId、RequestId、动作、状态与唯一通过标记。
 
 ### P5-07 桌面失焦与恢复
 
@@ -367,14 +373,14 @@ python tests/godot/p507_focus.py --godot "$godot" --mode manual --case hold
 
 ### P5-07 在 Linux 复跑打断与失焦
 
-在仓库根目录完成 `bash tools/cloud/dev.sh setup`、`bash tools/cloud/dev.sh smoke` 和 `bash tools/cloud/dev.sh test Release`。以下命令从托管测试导出 R9 存档，默认复跑模拟失焦及七组无头打断。使用带窗口管理器的桌面时，在第一行命令前加 `P507_WINDOW=1`，改跑最小化、九组图形打断和像素检查。实窗使用 960×600、2×、OpenGL 与 Dummy 音频。测试目录由本轮样本覆盖。
+在仓库根目录完成 `bash tools/cloud/dev.sh setup`、`bash tools/cloud/dev.sh smoke` 和 `bash tools/cloud/dev.sh test Release`。以下命令从托管测试导出 R9 存档，默认复跑模拟失焦及八组无头打断。使用带窗口管理器的桌面时，在第一行命令前加 `P507_WINDOW=1`，改跑最小化、十组图形打断和像素检查。实窗使用 960×600、2×、OpenGL 与 Dummy 音频。测试目录由本轮样本覆盖。
 
 ```bash
 bash tools/cloud/dev.sh run bash -eu <<'BASH'
 r="$PWD/artifacts/p5/P5-07-R9"
 SPD_P507_BEATS="$r/samples" dotnet test tests/managed -c Release --no-build -m:1 \
   --filter 'FullyQualifiedName~OneWaitKeeps|FullyQualifiedName~ShieldAbsorbsFirstStep|FullyQualifiedName~SavedMagicMissile|FullyQualifiedName~TravelInterruptionTests'
-cases=(walk hold focus drag menu skip save)
+cases=(walk hold focus drag menu touch skip save)
 display=(--headless)
 mode=simulated
 if [[ ${P507_WINDOW:-0} == 1 ]]; then
@@ -388,10 +394,7 @@ for c in "${cases[@]}"; do
   SPD_SAVE_DIR="$r/check-$c" "$GODOT" "${display[@]}" --path . --resolution 960x600 \
     --max-fps 120 --rendering-method gl_compatibility --audio-driver Dummy --quit-after 2600 \
     --script res://tests/godot/p507_interrupt_smoke.gd -- "--$c" >"$log" 2>&1
-  if [[ $(grep -xc "P507 INTERRUPT PASS $c" "$log") != 1 ]] || grep -Eq 'ERROR:|Unhandled exception' "$log"; then
-    echo "Interrupt check failed, see $log" >&2
-    exit 1
-  fi
+  python3 -B tests/godot/p507_evidence.py --logs "$r" --interrupt "$c"
 done
 BASH
 ```
