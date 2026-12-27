@@ -30,29 +30,30 @@ public sealed partial class DungeonGameplaySystem
         List<DungeonFeedbackEvent> feedback)
     {
         if (!floor.Size.ContainsCell(targetCell) || targetCell == hero.Cell)
-            return (false, 0f, false, RunReasonCodes.InvalidTarget, "不能以自身为目标施放法杖。");
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, WandRefusal.Self);
 
         var wand = hero.Belongings.FindOwnedAnywhere(wandItemId);
-        if (BuffRules.HasBuff(hero.Buffs, BuffKind.MagicImmune))
-            return (false, 0, false, RunReasonCodes.InvalidTarget, "驱魔期间无法施放法杖。");
         if (wand?.CastWandId is not { } castId)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "未持有指定的法杖或魔杖尚未注魔。");
+
+        // 哨卫的维持上限与法杖剩余充能是两种独立限制，先检查能否维持目标。
+        if (!wand.CursedZap && castId == ItemDefinitionId.WandWarding && !HasWardEnergy(floor, hero)
+            && FindAliveMobAt(floor, targetCell) is not { Kind: MobKind.Ward, Summon.Tier: >= 4 })
+            return (false, 0, false, RunReasonCodes.InvalidTarget, WandRefusal.WardLimit);
+        if (BuffRules.HasBuff(hero.Buffs, BuffKind.MagicImmune))
+            return (false, 0, false, RunReasonCodes.InvalidTarget, WandRefusal.NoMagic);
 
         var chargesToSpend = wand.CursedZap
             ? 1
             : WandAndRingRules.ComputeWandChargesPerCast(castId, wand.CurCharges);
 
         if (wand.CurCharges < chargesToSpend)
-            return (false, 0f, false, RunReasonCodes.InvalidTarget, $"_{wand.FormatDisplayNameZh(hero.Belongings.Identification)}_ 充能不足，请等待充能恢复。");
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, WandRefusal.Empty);
 
         var occupied = BuildOccupiedMobMask(floor);
         var flags = WandAndRingRules.GetWandCollisionFlags(castId, wand.CursedZap);
-        if (!wand.CursedZap && castId == ItemDefinitionId.WandWarding)
-        {
-            if (!HasWardEnergy(floor, hero) && FindAliveMobAt(floor, targetCell)?.Summon is not { Tier: >= 4 })
-                return (false, 0, false, RunReasonCodes.InvalidTarget, "哨卫能量已用尽。");
-            if (!floor.Visibility.IsVisible(targetCell)) flags = BallisticaFlags.Projectile;
-        }
+        if (!wand.CursedZap && castId == ItemDefinitionId.WandWarding && !floor.Visibility.IsVisible(targetCell))
+            flags = BallisticaFlags.Projectile;
         var bolt = TraceProjectile(floor, occupied, hero.Cell, targetCell, flags);
 
         if (bolt.CollisionPos == hero.Cell)
@@ -83,6 +84,9 @@ public sealed partial class DungeonGameplaySystem
             && !hero.Belongings.EnumerateAllOwned().Any(i => i.CastWandId != null && i.EquipmentLevel > wand.EquipmentLevel))
             WarriorRules.GiveBarrier(hero, 1 + 2 * barrier);
         if (!wand.Identified && hero.Belongings.Rank(ItemDefinitionId.ShardOfOblivion) > 0) hero.Trinkets.Wand = 50;
+        if (wand.CursedZap && !wand.CursedKnown)
+            dungeon.AppendLog(runId, $"这根{wand.Definition.NameZh}是诅咒的！",
+                new(AdventureAction.WandCurse, wand.Definition.NameZh));
         wand.CursedKnown = true;
 
         if (wand.CursedZap)
@@ -108,7 +112,8 @@ public sealed partial class DungeonGameplaySystem
 
         if (wand.ImbuedWandId == null && hero.Belongings.FindInBackpack(wand.ItemId) == wand && WandAndRingRules.IdentifyOnZap(wand, hero.Belongings.Rank(ItemDefinitionId.ShardOfOblivion) > 0))
         {
-            dungeon.AppendLog(runId, $"通过反复施法，你彻底摸清了 _{wand.FormatDisplayNameZh(hero.Belongings.Identification)}_ 的特性！");
+            dungeon.AppendLog(runId, $"通过反复施法，你彻底摸清了 _{wand.FormatDisplayNameZh(hero.Belongings.Identification)}_ 的特性！",
+                new(AdventureAction.WandIdentified));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, wand.Level, "法杖已鉴定"));
         }
 
@@ -218,7 +223,7 @@ public sealed partial class DungeonGameplaySystem
         if (mob is null)
         {
             PressWandCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
-            dungeon.AppendLog(runId, "奥术魔弹击中了空地。");
+            dungeon.AppendLog(runId, "奥术魔弹击中了空地。", new(AdventureAction.HistoryOnly));
             return;
         }
 
@@ -294,7 +299,7 @@ public sealed partial class DungeonGameplaySystem
         }
 
         if (hitCount == 0)
-            dungeon.AppendLog(runId, $"焰浪法杖倾泻 {chargesUsed} 格魔力，灼烧了前方区域。");
+            dungeon.AppendLog(runId, $"焰浪法杖倾泻 {chargesUsed} 格魔力，灼烧了前方区域。", new(AdventureAction.HistoryOnly));
     }
 
     private void ZapFrost(
@@ -311,7 +316,7 @@ public sealed partial class DungeonGameplaySystem
         if (mob is null)
         {
             PressWandCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
-            dungeon.AppendLog(runId, "冰霜魔弹落在了空地上。");
+            dungeon.AppendLog(runId, "冰霜魔弹落在了空地上。", new(AdventureAction.HistoryOnly));
             return;
         }
 
@@ -339,7 +344,7 @@ public sealed partial class DungeonGameplaySystem
         var primary = FindAliveMobAt(floor, hitCell);
         if (primary is null)
         {
-            dungeon.AppendLog(runId, "雷霆电弧在地面噼啪作响。");
+            dungeon.AppendLog(runId, "雷霆电弧在地面噼啪作响。", new(AdventureAction.HistoryOnly));
             return;
         }
 
@@ -387,7 +392,7 @@ public sealed partial class DungeonGameplaySystem
             selfDmg = (int)MathF.Ceiling(selfDmg * WandAndRingRules.ComputeTenacityDamageMultiplier(hero.Belongings, hero.Hp, hero.MaxHp));
             selfDmg = (int)MathF.Floor(selfDmg * WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings) + .5f);
             selfDmg = ApplyHeroDamage(hero, ArmorGlyphEffects.ResistMagic(hero, selfDmg, rng), out var damageBeat);
-            dungeon.AppendLog(runId, $"连锁闪电反噬到了你自身，造成 _{selfDmg}_ 点电击伤害！");
+            dungeon.AppendLog(runId, $"连锁闪电反噬到了你自身，造成 _{selfDmg}_ 点电击伤害！", new(AdventureAction.HistoryOnly));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, hitCell, hero.Cell, selfDmg, $"-{selfDmg}") { HeroDamage = damageBeat, DamageSource = DungeonDamageSource.Lightning });
             if (!hero.IsAlive)
             {
@@ -426,7 +431,7 @@ public sealed partial class DungeonGameplaySystem
             if (floor.Terrain[c] == TerrainType.Barricade)
             {
                 floor.SetTerrain(c, TerrainType.Embers);
-                dungeon.AppendLog(runId, "_解离射线摧毁了木质路障！_");
+                dungeon.AppendLog(runId, "_解离射线摧毁了木质路障！_", new(AdventureAction.HistoryOnly));
             }
             else if (floor.Terrain[c] is TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass or TerrainType.Bookshelf)
             {
@@ -443,7 +448,7 @@ public sealed partial class DungeonGameplaySystem
         }
 
         if (hitMobs.Count == 0)
-            dungeon.AppendLog(runId, "解离射线穿透前方空间，但未命中敌人。");
+            dungeon.AppendLog(runId, "解离射线穿透前方空间，但未命中敌人。", new(AdventureAction.HistoryOnly));
     }
 
     private void ZapBlastWave(
@@ -542,7 +547,7 @@ public sealed partial class DungeonGameplaySystem
         }
 
         if (secretsRevealed > 0)
-            dungeon.AppendLog(runId, $"棱光照亮了沿途区域，揭示了 _{secretsRevealed}_ 处隐藏机关！");
+            dungeon.AppendLog(runId, $"棱光照亮了沿途区域，揭示了 _{secretsRevealed}_ 处隐藏机关！", new(AdventureAction.HistoryOnly));
 
         var mob = FindAliveMobAt(floor, hitCell);
         if (mob is null)
@@ -568,14 +573,14 @@ public sealed partial class DungeonGameplaySystem
         if (mob.Kind is MobKind.Sheep or MobKind.Lotus or MobKind.SadGhost or MobKind.Sentry) return;
         if (CrabBlocks(hero, mob, HeroInvisible(hero)))
         {
-            dungeon.AppendLog(runId, "巨大螃蟹挡住了法杖的攻击。");
+            dungeon.AppendLog(runId, "巨大螃蟹挡住了法杖的攻击。", new(AdventureAction.CrabBlock));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, mob.Cell, 0, "格挡")
                 { IsParried = true, DamageSource = DungeonDamageSource.Magic });
             return;
         }
         if (mob.Kind == MobKind.RatKing)
         {
-            dungeon.AppendLog(runId, "鼠王敏捷地躲开了魔法攻击，毫发无损！");
+            dungeon.AppendLog(runId, "鼠王敏捷地躲开了魔法攻击，毫发无损！", new(AdventureAction.HistoryOnly));
             return;
         }
         if (mob.IsHiddenMimic)
@@ -585,7 +590,7 @@ public sealed partial class DungeonGameplaySystem
             mob.IsPassiveNpc = false;
             mob.AiState = MobAiState.Hunting;
             mob.TargetCell = hero.Cell;
-            dungeon.AppendLog(runId, "_活体雕像_ 受到魔法攻击而苏醒了！");
+            dungeon.AppendLog(runId, "_活体雕像_ 受到魔法攻击而苏醒了！", new(AdventureAction.HistoryOnly));
         }
         mob.AlertToHero(hero.Cell);
 
@@ -594,7 +599,8 @@ public sealed partial class DungeonGameplaySystem
 
         BuffRules.RecoverCharm(mob.Buffs);
         dmg = DamageMob(runId, dungeon, floor, mob, dmg, feedback);
-        dungeon.AppendLog(runId, $"你的 _{wandNameZh}_ 击中了 {mob.NameZh}，造成 _{dmg}_ 点魔法伤害。");
+        if (floor.Visibility.IsVisible(mob.Cell))
+            dungeon.AppendLog(runId, $"你的 _{wandNameZh}_ 击中了 {mob.NameZh}，造成 _{dmg}_ 点伤害。", new(AdventureAction.HistoryOnly));
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, mob.Cell, dmg, $"-{dmg}")
             { DamageSource = source });
 

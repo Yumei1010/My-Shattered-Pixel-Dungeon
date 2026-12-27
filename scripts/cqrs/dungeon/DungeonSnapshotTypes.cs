@@ -171,6 +171,8 @@ public sealed record IdentificationEntrySnapshot(
 public sealed record EquipmentStatsSnapshot(int Tier, int Minimum, int Maximum,
     int ExcessStrengthBonus = 0, int RemainingUses = 0, int MaxUses = 0);
 
+public sealed record WandInfoSnapshot(string DefinitionId, int Power, bool CursedKnown, int ResinBonus, int? RegrowthRemaining);
+
 public sealed record ItemSnapshot(
     int ItemId,
     string DefinitionId,
@@ -212,6 +214,9 @@ public sealed record ItemSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasGhost = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool CanOutfitGhost = false)
 {
+    [JsonIgnore]
+    public WandInfoSnapshot? WandInfo { get; init; }
+
     [JsonIgnore]
     public bool CanBrew { get; init; }
 
@@ -448,6 +453,7 @@ public sealed record MobSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ItemCategory? CrystalHint = null)
 {
     [JsonIgnore] public MobEmote Emote { get; init; }
+    [JsonIgnore] public int WardLevel { get; init; }
     [JsonIgnore] public bool SentryCharging { get; init; }
     [JsonIgnore] public bool Flying { get; init; }
 
@@ -469,7 +475,7 @@ public sealed record MobSnapshot(
                && PumpedUp == other.PumpedUp
                && IsHiddenMimic == other.IsHiddenMimic
                && IsPassiveNpc == other.IsPassiveNpc
-               && WardTier == other.WardTier && Variant == other.Variant && Stealthy == other.Stealthy
+               && WardTier == other.WardTier && WardLevel == other.WardLevel && Variant == other.Variant && Stealthy == other.Stealthy
                && CrystalHint == other.CrystalHint
                && (Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : Buffs.AsSpan())
                   .SequenceEqual(other.Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : other.Buffs.AsSpan());
@@ -492,6 +498,7 @@ public sealed record GroundItemSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Hidden = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ItemSnapshot? MissileDetails = null)
 {
+    [JsonIgnore] public ItemSnapshot? WandDetails { get; init; }
     [JsonIgnore] public WeaponModifier? Modifier { get; init; }
     [JsonIgnore] public ArmorGlyph? Glyph { get; init; }
 }

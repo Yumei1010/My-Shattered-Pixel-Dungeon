@@ -71,7 +71,7 @@ public sealed partial class DungeonGameplaySystem
         else
         {
             if (occupant != null) cell = bolt.CollisionPos;
-            dungeon.AppendLog(runId, "此处无法放置哨卫。");
+            dungeon.AppendLog(runId, "你不能在那里设置一个哨卫。", new(AdventureAction.WardBadLocation));
         }
         PressWandCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
     }

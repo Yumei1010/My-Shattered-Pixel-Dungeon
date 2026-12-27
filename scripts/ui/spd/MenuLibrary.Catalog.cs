@@ -229,6 +229,8 @@ internal static partial class MenuLibrary
                 .Replace("%1$d", def.Tier.ToString()).Replace("%2$d", EquipmentRules.ComputeWeaponMin(def, 0).ToString())
                 .Replace("%3$d", EquipmentRules.ComputeWeaponMax(def, 0).ToString())
                 .Replace("%4$d", EquipmentRules.ComputeStrReq(def, 0).ToString());
+        if (def?.Category == ItemCategory.Wand)
+            desc += "\n\n" + DungeonPage.WandStats(id, 0, def.InitialCharges, 20);
         CatalogDetail(host, title, texture, true, desc);
     }
 }

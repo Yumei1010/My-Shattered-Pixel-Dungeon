@@ -468,7 +468,7 @@ public sealed partial class DungeonGameplaySystem
         MobState mob, ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         if (!mob.IsAlive)
-            HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
+            HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback, heroAttack: true);
     }
 
     private void AdvanceBoomerangs(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,

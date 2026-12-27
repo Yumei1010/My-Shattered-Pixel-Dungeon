@@ -80,7 +80,18 @@ internal static class AdventureText
     {
         var (action, subject, n, extra) = message;
         string name = subject ?? "";
-        string Mob() => Table("actors").GetValueOrDefault("actors.mobs." + name.ToLowerInvariant() + ".name", name);
+        string Mob() => name switch
+        {
+            "RatKing" or "MirrorImage" or "Sheep" => T("actors.mobs.npcs." + name.ToLowerInvariant() + ".name"),
+            "SadGhost" => T("actors.mobs.npcs.ghost.name"),
+            "GhostHero" => T("items.artifacts.driedrose$ghosthero.name"),
+            "EarthGuardian" => T("items.wands.wandoflivingearth$earthguardian.name"),
+            "Ward" => T("items.wands.wandofwarding$ward.name_1"),
+            "Lotus" => T("items.wands.wandofregrowth$lotus.name"),
+            "NewbornFireElemental" => T("actors.mobs.elemental$newbornfireelemental.name"),
+            "Sentry" => T("levels.rooms.special.sentryroom$sentry.name"),
+            _ => Table("actors").GetValueOrDefault("actors.mobs." + name.ToLowerInvariant() + ".name", name)
+        };
         string Floor(string verb) => T("scenes.gamescene." + verb).Replace("%d", n.ToString());
         string Guide() => T("items.journal." + (name switch
         {
@@ -117,6 +128,12 @@ internal static class AdventureText
         return action switch
         {
             AdventureAction.Badge => Badge(),
+            AdventureAction.WandIdentified => new(T("items.wands.wand.identify"), Positive),
+            AdventureAction.WandCurse => new(T("items.wands.wand.curse_discover").Replace("%s", Item(name)), Negative),
+            AdventureAction.WardBadLocation => new(T("items.wands.wandofwarding.bad_location"), Warning),
+            AdventureAction.Alarm => new(T("levels.traps.alarmtrap.alarm"), Warning),
+            AdventureAction.DistantDeath => new(T("actors.mobs.mob.died")),
+            AdventureAction.CrabBlock => new(T("actors.mobs.greatcrab.noticed"), Negative),
             AdventureAction.PotionEffect => name switch
             {
                 ItemDefinitionId.PotionHealing => new(T("items.potions.potionofhealing.heal"), Positive),

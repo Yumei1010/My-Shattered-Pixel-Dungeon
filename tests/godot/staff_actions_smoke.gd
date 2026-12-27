@@ -14,7 +14,7 @@ func _run() -> void:
 		_fail("Cannot copy staff fixture to the isolated slot.")
 		return
 	var initial: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slot)).dungeon.hero
-	var sources: Array = initial.backpack.filter(func(i): return i.definitionId in ["wand_frost", "wand_fireblast", "wand_of_regrowth", "wand_disintegration"])
+	var sources: Array = initial.backpack.filter(func(i): return i.definitionId in ["wand_frost", "wand_fireblast", "wand_of_regrowth", "wand_disintegration", "wand_of_warding"])
 	if sources.size() != 1 or initial.equippedWeapon.get("imbuedWandId") != "wand_magic_missile":
 		_fail("Wrong mage starter or wand.")
 		return
@@ -26,6 +26,9 @@ func _run() -> void:
 		return
 	var page := await _continue_seed_slot()
 	if not page:
+		return
+	if spell == "wand_of_warding":
+		await _check_warding(page, sources[0])
 		return
 	for step in ["picker", "confirm", "apply"]:
 		if not await _press_staff_button(page, "Equipment0") or not await _press_staff_button(page, "ActionImbue"):
@@ -64,6 +67,17 @@ func _run() -> void:
 			if not page:
 				return
 	if not await _press_staff_button(page, "Equipment0"):
+		return
+	var detail := page.find_child("ItemDetail", true, false)
+	var title := detail.get_node("Body/Header/Title") as Label
+	var text := (detail.get_node("Body/Description") as RichTextLabel).get_parsed_text()
+	var effect := {"wand_frost": "4~18", "wand_fireblast": "6~16",
+		"wand_of_regrowth": "2点充能", "wand_disintegration": "4~16"}
+	var wand_name := {"wand_frost": "冰霜", "wand_fireblast": "焰浪",
+		"wand_of_regrowth": "再生", "wand_disintegration": "解离"}
+	if title.text != wand_name[spell] + "魔杖 +2" or not text.contains(wand_name[spell] + "法杖") \
+			or not text.contains(effect[spell]) or not text.contains("近战武器") or text.contains("%"):
+		_fail("Incorrect imbued staff description: " + title.text + " / " + text)
 		return
 	await _capture_save("staff-detail")
 	if not await _press_staff_button(page, "ActionZap"):
@@ -118,3 +132,29 @@ func _press_staff_button(scope: Node, key: String) -> bool:
 	await _click_control(button)
 	await _wait_frames(6)
 	return true
+
+
+# 真实等级 +2，未鉴定时只显示基础维持能量，不泄露等级、实际充能或隐藏诅咒。
+func _check_warding(page: Node, source: Dictionary) -> void:
+	if source.level != 2:
+		_fail("Expected a +2 warding wand fixture.")
+		return
+	var known := bool(source.get("identified", false))
+	var slot := _find_button(page, "Items3")
+	if not known and (slot.get_node("Badge").text != "" or slot.get_node("UpgradeBadge").text != ""):
+		_fail("Unknown wand exposed its charge or level in the inventory.")
+		return
+	if not await _press_staff_button(page, "Items3"):
+		return
+	var detail := page.find_child("ItemDetail", true, false)
+	var title := detail.get_node("Body/Header/Title") as Label
+	var text := (detail.get_node("Body/Description") as RichTextLabel).get_parsed_text()
+	var energy := "4点能量" if known else "2点能量"
+	if title.text != ("哨卫法杖 +2" if known else "哨卫法杖") or not text.contains(energy) \
+			or not text.contains("悬空浮动") or not text.contains("哨卫元素与哨卫结晶") \
+			or text.contains("%") or text.contains("攻击 ") or text.contains("?/?") \
+			or (not known and (text.contains("4点能量") or text.contains("+2"))):
+		_fail("Incorrect warding detail: " + title.text + " / " + text)
+		return
+	await _capture_save("warding-" + ("known" if known else "unknown"))
+	await _close_dungeon_sample("WARDING DETAIL PASS " + title.text + " " + text)

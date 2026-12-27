@@ -88,7 +88,7 @@ internal static class HeroEffectText
     private static string Format(string text, params string[] values)
     {
         int next = 0;
-        return Regex.Replace(text, @"%%|%(?:[1-3]\$)?[ds]", match =>
+        return Regex.Replace(text, @"%%|%(?:[1-9]\$)?[ds]", match =>
         {
             if (match.Value == "%%") return "%";
             int index = match.Length == 4 ? match.Value[1] - '1' : next++;

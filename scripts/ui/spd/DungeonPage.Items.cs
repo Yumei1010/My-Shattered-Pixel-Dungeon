@@ -97,6 +97,9 @@ public partial class DungeonPage
     internal static string ItemKey(string? definition) => definition switch
     {
         null or ItemDefinitionId.Waterskin => "items.waterskin",
+        ItemDefinitionId.MagesStaff => "items.weapon.melee.magesstaff",
+        string id when id.StartsWith("wand_", StringComparison.Ordinal) =>
+            "items.wands.wandof" + id[(id.StartsWith("wand_of_", StringComparison.Ordinal) ? 8 : 5)..].Replace("_", ""),
         ItemDefinitionId.ThrowingStone => "items.weapon.missiles.throwingstone",
         ItemDefinitionId.ThrowingSpear => "items.weapon.missiles.throwingspear",
         ItemDefinitionId.WornShortsword => "items.weapon.melee.wornshortsword",
@@ -133,8 +136,62 @@ public partial class DungeonPage
         };
         if (!MenuWidgets.Table("items").TryGetValue(key + ".name", out string? title))
             return AdventureText.Item(item?.DisplayNameZh.Split(" ×")[0] ?? "水袋");
+        if (item is { DefinitionId: ItemDefinitionId.MagesStaff, WandInfo: { } imbued })
+        {
+            title = MenuWidgets.T(ItemKey(imbued.DefinitionId) + ".staff_name");
+            if (item.Modifier is { } modifier)
+                title = WeaponModifierRules.Prefix(modifier) + title;
+        }
         if (item is { Identified: true, Level: not 0 }) title += $" {item.Level:+0;-0}";
         return title;
+    }
+
+    // SPD 4.0.3 (0fbf411d), Wand.statsDesc、MagesStaff.info。词条参数与施法共用同一套数值规则。
+    internal static string WandStats(string id, int level, int charges, int maxHp)
+    {
+        var template = MenuWidgets.T(ItemKey(id) + ".stats_desc");
+        int cost = WandAndRingRules.ComputeWandChargesPerCast(id, charges);
+        switch (id)
+        {
+            case ItemDefinitionId.WandCorruption: return template;
+            case ItemDefinitionId.WandCorrosion:
+                return HeroEffectText.Format(template, WandAndRingRules.CorrosiveCloud(level).Strength);
+            case ItemDefinitionId.WandWarding: return HeroEffectText.Format(template, 2 + level);
+            case ItemDefinitionId.WandRegrowth: return HeroEffectText.Format(template, cost);
+        }
+        var (min, max) = WandAndRingRules.ComputeWandDamageRange(id, level, cost);
+        if (id == ItemDefinitionId.WandFireblast)
+            return HeroEffectText.Format(template, cost, min, max);
+        if (id == ItemDefinitionId.WandTransfusion)
+        {
+            int hp = (int)MathF.Floor(maxHp * .05f + .5f);
+            return HeroEffectText.Format(template, hp, hp + 3 * level, 5 + level, min, max);
+        }
+        return HeroEffectText.Format(template, min, max);
+    }
+
+    private static string WandMarkup(HeroSnapshot hero, ItemSnapshot item, WandInfoSnapshot wand)
+    {
+        const string staff = "items.weapon.melee.magesstaff.";
+        const string common = "items.wands.wand.";
+        var key = ItemKey(wand.DefinitionId);
+        string text = WandStats(wand.DefinitionId, wand.Power, item.CurChargeKnown ? item.CurCharges : 1, hero.MaxHp);
+        if (wand.RegrowthRemaining is { } remaining)
+            text += " " + HeroEffectText.Format(MenuWidgets.T(key + ".degradation"), remaining);
+        if (item.DefinitionId == ItemDefinitionId.MagesStaff)
+        {
+            if (item.Cursed || WeaponModifierRules.IsCurse(item.Modifier)) text = MenuWidgets.T(staff + "cursed_wand");
+            text = MenuWidgets.T(staff + "has_wand").Replace("%s", MenuWidgets.T(key + ".name")) + " " + text;
+        }
+        else
+        {
+            if (wand.ResinBonus > 0)
+                text += "\n\n" + HeroEffectText.Format(MenuWidgets.T(common + (wand.ResinBonus == 1 ? "resin_one" : "resin_many")), wand.ResinBonus);
+            if (item.Cursed) text += "\n\n" + MenuWidgets.T(common + "cursed");
+            else if (!item.Identified && wand.CursedKnown) text += "\n\n" + MenuWidgets.T(common + "not_cursed");
+        }
+        if (hero.Quests?.Subclass == "battlemage") text += "\n\n" + MenuWidgets.T(key + ".bmage_desc");
+        return text;
     }
 
     private static string ItemMarkup(HeroSnapshot hero, ItemSnapshot? item)
@@ -173,8 +230,12 @@ public partial class DungeonPage
                     : text[missile + "uses_left"].Replace("%d/%d", $"{stats.RemainingUses}/{stats.MaxUses}");
             }
         }
-        else if (item.StatSummaryZh != item.DescriptionZh && !string.IsNullOrWhiteSpace(item.StatSummaryZh))
+        else if (item.WandInfo == null && item.StatSummaryZh != item.DescriptionZh && !string.IsNullOrWhiteSpace(item.StatSummaryZh))
             description += "\n\n" + System.Text.RegularExpressions.Regex.Replace(item.StatSummaryZh, @"\d+(?:[–~-]\d+)?%?", "_$0_");
+        if (item?.WandInfo is { } wand)
+            description += "\n\n" + WandMarkup(hero, item, wand);
+        else if (item?.DefinitionId == ItemDefinitionId.MagesStaff)
+            description += "\n\n" + MenuWidgets.T("items.weapon.melee.magesstaff.no_wand");
         if (item is { Category: ItemCategory.Artifact, Identified: true, Cursed: false, Artifact: { } state })
         {
             if (state.Warning) description += "\n\n_附近可能有隐藏的陷阱。_";
@@ -189,7 +250,7 @@ public partial class DungeonPage
             if (value.Energy > 0) description += $"，可转化为 _{value.Energy}_ 点能量";
             description += "。";
         }
-        if (item is { Cursed: true }) description += "\n\n_这件物品受到了诅咒。_";
+        if (item is { Cursed: true, WandInfo: null }) description += "\n\n_这件物品受到了诅咒。_";
         if (item != null) description += SealDescription(hero, item);
         return description;
     }
@@ -326,12 +387,13 @@ public partial class DungeonPage
 
     private void OpenWardDismissal(DungeonViewSnapshot snapshot, MobSnapshot ward)
     {
-        var modal = SpdChromeWindow.Create("遣散哨卫？", SpdIconType.Info, width: 440, maxHeight: 260);
+        const string key = "items.wands.wandofwarding$ward.dismiss_";
+        var modal = SpdChromeWindow.Create(MenuWidgets.T(key + "title"), SpdIconType.Info, width: 440, maxHeight: 360);
         modal.Name = "WardDismissal";
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel($"将释放 {ward.WardTier} 点哨卫能量，不消耗回合。", 16, SpdUiAtlas.BodyWhite));
-        AddSnapshotChoice(modal, snapshot, "ConfirmDismissWard", "遣散", () =>
+        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(MenuWidgets.T(key + "body"), 16));
+        AddSnapshotChoice(modal, snapshot, "ConfirmDismissWard", MenuWidgets.T(key + "confirm"), () =>
             DispatchHeroIntent(HeroIntent.DismissWard(ward.ActorId, ward.Cell)));
-        AddSnapshotChoice(modal, snapshot, "CancelDismissWard", "取消", null);
+        AddSnapshotChoice(modal, snapshot, "CancelDismissWard", MenuWidgets.T(key + "cancel"), null);
         AddChild(modal);
     }
 
@@ -350,7 +412,7 @@ public partial class DungeonPage
                 message += "\n\n" + MenuWidgets.T(key + (wand.Identified ? "imbue_level" : "imbue_unknown"))
                     .Replace("%d", level.ToString());
             }
-            if (wand.Cursed || !wand.Identified) message += "\n\n" + MenuWidgets.T(key + "imbue_cursed");
+            if (wand.Cursed || wand.WandInfo is not { CursedKnown: true }) message += "\n\n" + MenuWidgets.T(key + "imbue_cursed");
             if (staff.IsWand) message += "\n\n" + MenuWidgets.T(key + "imbue_lost");
             ShowItemOptions(snapshot, "StaffConfirm", ItemTitle(wand), wand.SpriteRect, message,
                 [new("ConfirmImbue", MenuWidgets.T(key + "yes"), () => DispatchHeroIntent(HeroIntent.Imbue(staff.ItemId, wand.ItemId))),

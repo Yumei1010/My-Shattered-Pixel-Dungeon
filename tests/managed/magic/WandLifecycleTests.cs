@@ -3,6 +3,7 @@ using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
+using MyShatteredPixelDungeon.scripts.cqrs.run.events;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
@@ -167,6 +168,9 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Assert.Equal((9f, 4f, true, false), (wand.UsesLeftToId, wand.AvailableUsesToId, wand.CursedKnown, wand.CurChargeKnown));
         var projected = Dungeon.BuildViewSnapshot().Hero.Backpack.Single(i => i.ItemId == wand.ItemId);
         Assert.Equal((0, 0, 0), (projected.CurCharges, projected.MaxCharges, projected.Level));
+        var info = Assert.IsType<WandInfoSnapshot>(projected.WandInfo);
+        Assert.Equal((id, 0, true), (info.DefinitionId, info.Power, info.CursedKnown));
+        Assert.Null(info.RegrowthRemaining);
         Assert.Equal(id switch { WandFireblast => 5, WandRegrowth => 4, WandDisintegration => 6, _ => 0 }, projected.Aim.Range);
         await Resume();
         var restored = Bag.FindInBackpack(wand.ItemId)!;
@@ -239,6 +243,9 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Invisibility));
         await Act(HeroIntent.Drop(wand.ItemId));
         var dropped = Assert.Single(Floor.Items, i => i.ItemId == wand.ItemId);
+        var view = Assert.Single(Dungeon.BuildViewSnapshot().KnownItems, i => i.ItemId == wand.ItemId);
+        Assert.Equal(id, view.WandDetails?.WandInfo?.DefinitionId);
+        Assert.False(view.WandDetails!.CurChargeKnown);
         var time = Time;
         await Act(HeroIntent.Zap(wand.ItemId, target));
         Assert.Equal(time, Time);
@@ -283,6 +290,7 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         WandAndRingRules.AddWandCharge(wand, 5);
         for (int i = 0; i < 5; i++) await Act(HeroIntent.Zap(wand.ItemId, cell));
         Assert.Equal((true, true, 0f, 0f), (wand.Identified, wand.CurChargeKnown, wand.UsesLeftToId, wand.AvailableUsesToId));
+        Assert.Single(Dungeon.BuildViewSnapshot().LogMessages, m => m?.Action == AdventureAction.WandIdentified);
     }
 
     [Fact]
@@ -393,6 +401,32 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
     }
 
     [Fact]
+    public async Task UnknownWardSeparatesBadLocationFromEnergyAndChargeRefusals()
+    {
+        int cell = Lane() - 2;
+        var wand = Wand(WandWarding);
+        var results = new List<RunRequestResultEvent>();
+        _arch.Context.RegisterEvent<RunRequestResultEvent>(results.Add);
+        await Act(HeroIntent.Zap(wand.ItemId, cell));
+        await Act(HeroIntent.Zap(wand.ItemId, cell));
+        Assert.False(wand.Identified);
+        Assert.Equal(0, wand.CurCharges);
+        await Act(HeroIntent.Zap(wand.ItemId, cell + 1));
+        Assert.Equal(WandRefusal.WardLimit, results[^1].DiagnosticMessage);
+        Assert.Equal(2, Time);
+        var ward = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Ward);
+        await Act(HeroIntent.DismissWard(ward.ActorId, cell));
+        await Act(HeroIntent.Zap(wand.ItemId, cell));
+        Assert.Equal(WandRefusal.Empty, results[^1].DiagnosticMessage);
+        Assert.Equal(2, Time);
+        WandAndRingRules.AddWandCharge(wand, 1);
+        At(cell);
+        await Act(HeroIntent.Zap(wand.ItemId, cell));
+        Assert.Equal(3, Time);
+        Assert.Single(Dungeon.BuildViewSnapshot().LogMessages, m => m?.Action == AdventureAction.WardBadLocation);
+    }
+
+    [Fact]
     public async Task WardRefusesOverBudgetAndFiresOnlyAtReachableEnemies()
     {
         int cell = Lane() - 2;
@@ -438,6 +472,8 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         for (int i = 0; i < tier; i++) await Act(HeroIntent.Zap(wand.ItemId, cell));
         var ward = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Ward);
         Assert.Equal((tier, health, health), (ward.Summon!.Tier, ward.Hp, ward.MaxHp));
+        var placed = Assert.Single(Dungeon.BuildViewSnapshot().VisibleMobs, m => m.Kind == MobKind.Ward);
+        Assert.Equal((tier, tier - 2), (placed.WardTier, placed.WardLevel));
         ward.Hp = 2;
         wand.CurCharges = 1;
         await Act(HeroIntent.Zap(wand.ItemId, cell));

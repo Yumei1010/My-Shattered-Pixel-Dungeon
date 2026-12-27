@@ -55,7 +55,7 @@ public sealed partial class DungeonGameplaySystem
         var effect = CursedWandRules.Roll(rng, target != null, canPlant, canPolymorph,
             origin, !floor.IsBossFloor && floor.Depth < 5, positive);
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, cell, 1, "cursed_wand"));
-        dungeon.AppendLog(runId, $"_{wand.FormatDisplayNameZh(hero.Belongings.Identification)}_ 释放了失控的混沌魔力！");
+        dungeon.AppendLog(runId, $"_{wand.FormatDisplayNameZh(hero.Belongings.Identification)}_ 释放了失控的混沌魔力！", new(AdventureAction.HistoryOnly));
 
         switch (effect)
         {

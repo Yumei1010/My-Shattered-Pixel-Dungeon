@@ -1240,7 +1240,7 @@ public sealed partial class DungeonGameplaySystem(
 
         if (!mob.IsAlive)
         {
-            HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback);
+            HandleMobDeath(runId, dungeon, floor, hero, mob, actors, rng, feedback, heroAttack: true);
         }
 
         dungeon.TouchMutation(runId);
@@ -1331,7 +1331,7 @@ public sealed partial class DungeonGameplaySystem(
         MobState mob,
         ActorModel actors,
         IRandomStream rng,
-        List<DungeonFeedbackEvent> feedback)
+        List<DungeonFeedbackEvent> feedback, bool heroAttack = false)
     {
         if (mob.IsAlive || floor.Mobs.GetValueOrDefault(mob.ActorId) != mob ||
             !actors.RemoveActor(runId, mob.ActorId)) return;
@@ -1357,7 +1357,15 @@ public sealed partial class DungeonGameplaySystem(
         }
         mob.Buffs.Clear();
         mob.PumpedUp = 0;
-        dungeon.AppendLog(runId, $"你击败了 _{mob.NameZh}_！", new(AdventureAction.Defeat, LogSubject(mob)));
+        // Char.attack 只在英雄直接击杀时报告战果。陷阱、持续伤害和友军死亡不能冒充英雄击杀。
+        if (!floor.Visibility.IsVisible(mob.Cell))
+        {
+            if (hero.IsAlive) dungeon.AppendLog(runId, "你依稀听到远处有什么东西死掉了。", new(AdventureAction.DistantDeath));
+        }
+        else if (heroAttack && !wasAlly)
+            dungeon.AppendLog(runId, $"你击败了 _{mob.NameZh}_！", new(AdventureAction.Defeat, LogSubject(mob)));
+        else
+            dungeon.AppendLog(runId, $"_{mob.NameZh}_ 死亡。", new(AdventureAction.HistoryOnly));
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobDied, hero.Cell, mob.Cell, 0, mob.NameZh));
 
         ReleaseMobRewards(runId, dungeon, floor, hero, mob, rng, feedback, wasAlly);

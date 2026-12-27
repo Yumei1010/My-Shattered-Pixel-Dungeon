@@ -36,7 +36,7 @@ public partial class DungeonPage : Control
     private const float AutoWalkStepInterval = 0.085f;
 
     private readonly SpdHeroDefinition _hero = SpdSessionNavigation.SelectedHero;
-    private readonly List<string> _localHints = [];
+    private readonly List<AdventureLine> _localHints = [];
     private long _clearedThrough;
     private int _returnDepth;
 
@@ -136,7 +136,7 @@ public partial class DungeonPage : Control
     public bool HasPendingEndRunRequest => _viewSession.PendingEndRunRequestId.HasValue;
     public bool HasAutoWalkTarget => _autoWalkTargetCell.HasValue;
     public int LocalHintCount => _localHints.Count;
-    public string LastLocalHint => _localHints.Count > 0 ? _localHints[^1] : string.Empty;
+    public string LastLocalHint => _localHints.Count > 0 ? _localHints[^1].Text : string.Empty;
     public int CanvasSnapshotTurnCount => _dungeonCanvas?.CurrentSnapshot?.TurnCount ?? -1;
     public int CanvasSnapshotHeroCell => _dungeonCanvas?.CurrentSnapshot?.Hero.Cell ?? -1;
 
@@ -882,7 +882,7 @@ public partial class DungeonPage : Control
                 else if (item.Category == ItemCategory.Artifact)
                     ActivateArtifactShortcut(hero, item);
                 else if (slot.IsWand && !slot.Available)
-                    AppendLocalHint("充能不足。");
+                    AppendLocalHint(WandRefusal.Empty);
                 else if (slot.IsWand)
                     EnterWandAimingMode(item);
                 else if (item.CanShoot)
@@ -1064,7 +1064,7 @@ public partial class DungeonPage : Control
     {
         if (_latestSnapshot is not { } snap || !TutorialLog(snap))
         {
-            var messages = HudMessages().Concat(_localHints.Select(hint => new AdventureLine(hint, NewLine: true)));
+            var messages = HudMessages().Concat(_localHints);
             using var paragraph = new TextParagraph();
             paragraph.Width = _gameLogLabel.Size.X;
             paragraph.BreakFlags = TextServer.LineBreakFlag.Mandatory | TextServer.LineBreakFlag.WordBound |
@@ -1103,7 +1103,16 @@ public partial class DungeonPage : Control
         if (string.IsNullOrWhiteSpace(spdMarkupLine))
             return;
 
-        _localHints.Add(spdMarkupLine);
+        var key = spdMarkupLine switch
+        {
+            WandRefusal.Self => "items.wands.wand.self_target",
+            WandRefusal.Empty => "items.wands.wand.fizzles",
+            WandRefusal.NoMagic => "items.wands.wand.no_magic",
+            WandRefusal.WardLimit => "items.wands.wandofwarding.no_more_wards",
+            _ => null
+        };
+        _localHints.Add(key == null ? new(spdMarkupLine, NewLine: true)
+            : new(MenuWidgets.T(key), MessageTone.Warning, NewLine: true));
         if (_localHints.Count > 6)
             _localHints.RemoveAt(0);
         RefreshLogDisplay();

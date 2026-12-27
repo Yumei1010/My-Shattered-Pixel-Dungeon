@@ -322,6 +322,7 @@ public sealed class DungeonModel
                 mob.IsHiddenMimic && (mob.Variant == MobVariant.EbonyMimic || stealthyMimics), crystalHint)
             {
                 Flying = mob.Flying,
+                WardLevel = mob.Kind == MobKind.Ward ? mob.Summon?.Level ?? 0 : 0,
                 SentryCharging = mob.Kind == MobKind.Sentry && mob.SentryCharge > 0 && visible[mob.Cell],
                 Emote = !visible[mob.Cell] || mob.IsHiddenMimic || mob.IsHeroAlly ||
                     mob.IsPassiveNpc && mob.Kind != MobKind.RatKing ? MobEmote.None :
@@ -391,7 +392,8 @@ public sealed class DungeonModel
                 displayName += $"（第 {item.Page + 1} 页）";
             if (item.IsLit) displayName += item.NoiseCountdown.HasValue ? "（已启动）" : $"（引信 {item.FuseTurns}）";
             var spriteRect = idTable.ResolveSpriteRect(tempInstance);
-            var missile = !item.Hidden && visible[item.Cell] && item.Identified
+            bool canInspect = !item.Hidden && visible[item.Cell];
+            var missile = canInspect && item.Identified
                 && tempInstance.Definition.Category == ItemCategory.MissileWeapon
                 ? BuildItemSnapshot(tempInstance, Hero, isEquipped: false) : null;
             knownItems.Add(new GroundItemSnapshot(
@@ -405,6 +407,8 @@ public sealed class DungeonModel
                 item.Identified,
                 spriteRect, item.IsLit, item.Hidden, missile)
             {
+                WandDetails = canInspect && tempInstance.CastWandId != null
+                    ? BuildItemSnapshot(tempInstance, Hero, isEquipped: false) : null,
                 Modifier = item.Hidden ? null : tempInstance.VisibleModifier,
                 Glyph = item.Hidden ? null : tempInstance.VisibleGlyph
             });
@@ -652,11 +656,23 @@ public sealed class DungeonModel
             statSummary = descriptionZh;
         }
 
+        WandInfoSnapshot? wandInfo = null;
         if (item.CastWandId is { } wandId)
         {
+            // 未鉴定只展示基础值。魔力强化影响本次施法，但不提升维持哨卫的能量上限。
+            int power = item.Identified && wandId != ItemDefinitionId.WandWarding
+                ? Math.Max(effectiveLevel, BuffRules.GetBuff(hero.Buffs, BuffKind.MagicCharge)?.FlatPerTick ?? 0)
+                : effectiveLevel;
+            int? remaining = null;
+            if (wandId == ItemDefinitionId.WandRegrowth && item.Identified && item.CurChargeKnown)
+            {
+                int limit = RegrowthUsage.Limit(hero.Level, effectiveLevel);
+                if (limit < 10000) remaining = Math.Max(0, limit - (item.Regrowth?.Used ?? 0));
+            }
+            wandInfo = new(wandId, power, item.CursedKnown, item.ResinBonus, remaining);
             var chargeText = item.CurChargeKnown ? $"充能 {item.CurCharges}/{item.MaxCharges}" : "充能 ?/?";
             var effect = knownCursed || WeaponModifierRules.IsCurse(item.VisibleModifier) ? "诅咒失控" :
-                WandAndRingRules.EffectSummaryZh(wandId, effectiveLevel, item.CurChargeKnown ? item.CurCharges : 1);
+                WandAndRingRules.EffectSummaryZh(wandId, power, item.CurChargeKnown ? item.CurCharges : 1);
             statSummary = (item.ImbuedWandId != null ? "近战" + statSummary + "\n" : "") + $"{chargeText} · {effect}";
         }
         if (item.Artifact is { } artifact && item.Identified && !item.Cursed)
@@ -751,6 +767,7 @@ public sealed class DungeonModel
         {
             CanBrew = !isEquipped && AlchemyRecipes.Usable(item),
             IntuitionUsed = def.Id == ItemDefinitionId.StoneOfIntuition && hero.IntuitionUsed,
+            WandInfo = wandInfo,
             LastThrow = lastThrow
         };
     }
@@ -796,7 +813,7 @@ public sealed class DungeonModel
                     var knownCursed = (item.Identified || item.CursedKnown) && item.Cursed;
                     var isWand = item.CastWandId != null;
                     var badge = isWand || item.Artifact != null && item.MaxCharges > 0
-                        ? (item.CurChargeKnown ? $"{item.CurCharges}/{item.MaxCharges}" : "?/?")
+                        ? (item.CurChargeKnown ? $"{item.CurCharges}/{item.MaxCharges}" : isWand ? "" : "?/?")
                         : (def.Stackable ? item.Quantity.ToString() : string.Empty);
                     var available = isWand ? (!item.CurChargeKnown || item.CurCharges > 0) : item.Quantity > 0;
                     var requiresAim = isWand || ConsumableRules.Aim(def) || RunestoneRules.Thrown(def) || FoodRules.DefaultThrow(def.Id)

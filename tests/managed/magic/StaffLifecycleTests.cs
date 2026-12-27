@@ -40,6 +40,8 @@ public sealed class StaffLifecycleTests : EquipmentCommandFixture
         var hero = Dungeon.BuildViewSnapshot().Hero;
         var weapon = hero.EquippedWeapon!;
         var slot = hero.QuickSlots[4];
+        var info = Assert.IsType<WandInfoSnapshot>(weapon.WandInfo);
+        Assert.Equal((id, 3), (info.DefinitionId, info.Power));
         Assert.True(weapon.IsWand && weapon.Equippable && weapon.QuickSlottable && slot.IsWand && slot.RequiresAim);
         Assert.Equal((staff.ItemId, 4), (slot.ItemId, weapon.BoundQuickSlot));
         Assert.Equal(QuickSlotBindingKind.Empty, hero.QuickSlots[6].Kind);

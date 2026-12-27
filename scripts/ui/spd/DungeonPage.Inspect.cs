@@ -58,13 +58,26 @@ public partial class DungeonPage
         }
         else
         {
-            // 同格多对象使用 WndOptions 的横竖屏内容宽度，保留窗口两侧各 6 像素边框。
-            void SizeChoices() => panel.CustomMinimumSize = new(layer.Surface.Size.X > layer.Surface.Size.Y ? 156 : 132, 0);
+            // 横屏按实际字体给短提示留出一行，长译文和窄屏仍可换行。
+            var prompt = panel.GetNode<RichTextLabel>("Body/Description");
+            prompt.Text = SceneText("multiple_examine");
+            void SizeChoices()
+            {
+                var space = layer.Surface.Size;
+                var width = 120f;
+                if (space.X > space.Y)
+                {
+                    var font = prompt.GetThemeFont("normal_font");
+                    var size = prompt.GetThemeFontSize("normal_font_size");
+                    width = Math.Clamp(MathF.Ceiling(font.GetStringSize(prompt.Text, fontSize: size).X) + 2, 144, 200);
+                }
+                panel.CustomMinimumSize = new(Math.Min(width + 12, space.X - 12), 0);
+            }
             layer.Resized += SizeChoices;
+            prompt.ThemeChanged += SizeChoices;
             SizeChoices();
             panel.GetNode<VBoxContainer>("Body").AddThemeConstantOverride("separation", 4);
             panel.GetNode<VBoxContainer>("Body/Actions").AddThemeConstantOverride("separation", 2);
-            panel.GetNode<RichTextLabel>("Body/Description").Text = SceneText("multiple_examine");
         }
 
         int index = 0;
@@ -174,7 +187,8 @@ public partial class DungeonPage
         }
         else if (snap.KnownItems.LastOrDefault(i => !i.Hidden && i.Cell == cell) is { } item)
         {
-            yield return new(AdventureText.Item(item.DisplayNameZh), SpdUiAtlas.GetItemSprite(item.SpriteRect), "pick_up", GroundDescription(snap, item));
+            var title = item.WandDetails is { } wand ? ItemTitle(wand) : AdventureText.Item(item.DisplayNameZh);
+            yield return new(title, SpdUiAtlas.GetItemSprite(item.SpriteRect), "pick_up", GroundDescription(snap, item));
             hasObject = true;
         }
 
@@ -234,6 +248,14 @@ public partial class DungeonPage
 
     private static CellSubject DescribeMob(MobSnapshot mob, HeroSnapshot hero)
     {
+        if (mob.Kind == MobKind.Ward)
+        {
+            const string ward = "items.wands.wandofwarding$ward.";
+            var tier = Math.Clamp(mob.WardTier, 1, 6);
+            var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandWarding, mob.WardLevel);
+            var desc = HeroEffectText.Format(MenuWidgets.T(ward + "desc_" + tier), min, max, tier);
+            return new(MenuWidgets.T(ward + "name_" + tier), MobPortrait(mob, hero), "interact", desc, mob);
+        }
         var key = mob.Kind switch
         {
             MobKind.SadGhost => "actors.mobs.npcs.ghost",
@@ -259,7 +281,7 @@ public partial class DungeonPage
 
     private static string GroundDescription(DungeonViewSnapshot snap, GroundItemSnapshot item)
     {
-        if (item.MissileDetails is { } missile) return ItemMarkup(snap.Hero, missile);
+        if ((item.WandDetails ?? item.MissileDetails) is { } detail) return ItemMarkup(snap.Hero, detail);
         var definition = ItemCatalog.Get(item.DefinitionId);
         if (!definition.UsesAppearanceTable || !snap.IdentificationCatalog.IsDefaultOrEmpty &&
             snap.IdentificationCatalog.Any(i => i.DefinitionId == item.DefinitionId && i.IsKnown))
