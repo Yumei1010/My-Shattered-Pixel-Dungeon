@@ -147,10 +147,9 @@ public partial class DungeonPage
     }
 
     // SPD 4.0.3 (0fbf411d), Wand.statsDesc、MagesStaff.info。词条参数与施法共用同一套数值规则。
-    internal static string WandStats(string id, int level, int charges, int maxHp)
+    private static string WandStats(string id, int level, int cost, int maxHp)
     {
         var template = MenuWidgets.T(ItemKey(id) + ".stats_desc");
-        int cost = WandAndRingRules.ComputeWandChargesPerCast(id, charges);
         switch (id)
         {
             case ItemDefinitionId.WandCorruption: return template;
@@ -170,12 +169,23 @@ public partial class DungeonPage
         return HeroEffectText.Format(template, min, max);
     }
 
+    // 图鉴使用一根新法杖，角色的生命上限与专精仍取自当前对局。
+    internal static string CatalogWandMarkup(DungeonPage? page, ItemDefinition def)
+    {
+        var hero = page?._latestSnapshot?.Hero;
+        int cost = WandAndRingRules.ComputeWandChargesPerCast(def.Id, def.InitialCharges);
+        return WandStats(def.Id, 0, cost, hero?.MaxHp ?? 20) + BattlemageNote(hero, ItemKey(def.Id));
+    }
+
+    private static string BattlemageNote(HeroSnapshot? hero, string key) =>
+        hero?.Quests?.Subclass == "battlemage" ? "\n\n" + MenuWidgets.T(key + ".bmage_desc") : "";
+
     private static string WandMarkup(HeroSnapshot hero, ItemSnapshot item, WandInfoSnapshot wand)
     {
         const string staff = "items.weapon.melee.magesstaff.";
         const string common = "items.wands.wand.";
         var key = ItemKey(wand.DefinitionId);
-        string text = WandStats(wand.DefinitionId, wand.Power, item.CurChargeKnown ? item.CurCharges : 1, hero.MaxHp);
+        string text = WandStats(wand.DefinitionId, wand.Power, wand.ChargesPerCast, hero.MaxHp);
         if (wand.RegrowthRemaining is { } remaining)
             text += " " + HeroEffectText.Format(MenuWidgets.T(key + ".degradation"), remaining);
         if (item.DefinitionId == ItemDefinitionId.MagesStaff)
@@ -188,10 +198,9 @@ public partial class DungeonPage
             if (wand.ResinBonus > 0)
                 text += "\n\n" + HeroEffectText.Format(MenuWidgets.T(common + (wand.ResinBonus == 1 ? "resin_one" : "resin_many")), wand.ResinBonus);
             if (item.Cursed) text += "\n\n" + MenuWidgets.T(common + "cursed");
-            else if (!item.Identified && wand.CursedKnown) text += "\n\n" + MenuWidgets.T(common + "not_cursed");
+            else if (!item.FullyIdentified && wand.CursedKnown) text += "\n\n" + MenuWidgets.T(common + "not_cursed");
         }
-        if (hero.Quests?.Subclass == "battlemage") text += "\n\n" + MenuWidgets.T(key + ".bmage_desc");
-        return text;
+        return text + BattlemageNote(hero, key);
     }
 
     private static string ItemMarkup(HeroSnapshot hero, ItemSnapshot? item)
@@ -234,8 +243,6 @@ public partial class DungeonPage
             description += "\n\n" + System.Text.RegularExpressions.Regex.Replace(item.StatSummaryZh, @"\d+(?:[–~-]\d+)?%?", "_$0_");
         if (item?.WandInfo is { } wand)
             description += "\n\n" + WandMarkup(hero, item, wand);
-        else if (item?.DefinitionId == ItemDefinitionId.MagesStaff)
-            description += "\n\n" + MenuWidgets.T("items.weapon.melee.magesstaff.no_wand");
         if (item is { Category: ItemCategory.Artifact, Identified: true, Cursed: false, Artifact: { } state })
         {
             if (state.Warning) description += "\n\n_附近可能有隐藏的陷阱。_";
@@ -404,17 +411,16 @@ public partial class DungeonPage
         PreferPickerBag(snapshot.Hero, ItemDefinitionId.MagicalHolster);
         PickItem(snapshot, MenuWidgets.T(key + "prompt"), item => item?.Category == ItemCategory.Wand, wand =>
         {
-            if (wand == null) return;
+            if (wand?.WandInfo is not { } source) return;
             var message = MenuWidgets.T(key + "imbue_desc");
-            if (staff.Identified && !staff.Bonuses.CurseInfused)
-            {
-                long level = WandAndRingRules.ImbuedLevel(staff.Level, wand.Identified ? wand.Level : 0);
-                message += "\n\n" + MenuWidgets.T(key + (wand.Identified ? "imbue_level" : "imbue_unknown"))
-                    .Replace("%d", level.ToString());
-            }
-            if (wand.Cursed || wand.WandInfo is not { CursedKnown: true }) message += "\n\n" + MenuWidgets.T(key + "imbue_cursed");
+            int staffLevel = staff.WandInfo?.BaseLevel ?? staff.Level;
+            bool known = wand.FullyIdentified;
+            long level = known ? WandAndRingRules.ImbuedLevel(staffLevel, source.BaseLevel) : staffLevel;
+            message += "\n\n" + MenuWidgets.T(key + (known ? "imbue_level" : "imbue_unknown"))
+                .Replace("%d", level.ToString());
+            if (wand.Cursed || !source.CursedKnown) message += "\n\n" + MenuWidgets.T(key + "imbue_cursed");
             if (staff.IsWand) message += "\n\n" + MenuWidgets.T(key + "imbue_lost");
-            ShowItemOptions(snapshot, "StaffConfirm", ItemTitle(wand), wand.SpriteRect, message,
+            ShowItemOptions(snapshot, "StaffConfirm", MenuWidgets.T(ItemKey(source.DefinitionId) + ".name"), wand.SpriteRect, message,
                 [new("ConfirmImbue", MenuWidgets.T(key + "yes"), () => DispatchHeroIntent(HeroIntent.Imbue(staff.ItemId, wand.ItemId))),
                  new("CancelImbue", MenuWidgets.T(key + "no"), () => { })]);
         });

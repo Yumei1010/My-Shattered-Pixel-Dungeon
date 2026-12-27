@@ -43,9 +43,7 @@ public sealed partial class DungeonGameplaySystem
         if (BuffRules.HasBuff(hero.Buffs, BuffKind.MagicImmune))
             return (false, 0, false, RunReasonCodes.InvalidTarget, WandRefusal.NoMagic);
 
-        var chargesToSpend = wand.CursedZap
-            ? 1
-            : WandAndRingRules.ComputeWandChargesPerCast(castId, wand.CurCharges);
+        var chargesToSpend = WandAndRingRules.ComputeWandChargesPerCast(castId, wand.CurCharges, wand.CursedZap);
 
         if (wand.CurCharges < chargesToSpend)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, WandRefusal.Empty);

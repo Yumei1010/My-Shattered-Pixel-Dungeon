@@ -30,6 +30,19 @@ func _run() -> void:
 	if spell == "wand_of_warding":
 		await _check_warding(page, sources[0])
 		return
+	var wand_name := {"wand_frost": "冰霜", "wand_fireblast": "焰浪",
+		"wand_of_regrowth": "再生", "wand_disintegration": "解离"}
+	if cost == 2 and not sources[0].identified:
+		if not await _press_staff_button(page, "Items3"):
+			return
+		var popup := page.find_child("ItemDetail", true, false)
+		var desc := (popup.get_node("Body/Description") as RichTextLabel).get_parsed_text()
+		if popup.get_node("Body/Header/Title").text != wand_name[spell] + "法杖" or not desc.contains("消耗2点充能") \
+				or (spell == "wand_fireblast" and not desc.contains("2~8点伤害")) or desc.contains("24点充能"):
+			_fail("Unknown wand must show the next cost and base effect only: " + desc)
+			return
+		_close_top()
+		await _wait_frames(5)
 	for step in ["picker", "confirm", "apply"]:
 		if not await _press_staff_button(page, "Equipment0") or not await _press_staff_button(page, "ActionImbue"):
 			return
@@ -48,6 +61,11 @@ func _run() -> void:
 				_fail("Missing staff confirmation.")
 				return
 			if step == "confirm":
+				var message := (confirm.find_child("Message", true, false) as RichTextLabel).get_parsed_text()
+				var level_hint := "会变为2级" if sources[0].identified else "至少会变为0级"
+				if confirm.find_child("ItemTitle", true, false).text != wand_name[spell] + "法杖" or not message.contains(level_hint):
+					_fail("Staff confirmation must separate the wand name and the known level: " + message)
+					return
 				await _capture_save("staff-confirm")
 			if not await _press_staff_button(confirm, "CancelImbue" if step == "confirm" else "ConfirmImbue"):
 				return
@@ -73,8 +91,6 @@ func _run() -> void:
 	var text := (detail.get_node("Body/Description") as RichTextLabel).get_parsed_text()
 	var effect := {"wand_frost": "4~18", "wand_fireblast": "6~16",
 		"wand_of_regrowth": "2点充能", "wand_disintegration": "4~16"}
-	var wand_name := {"wand_frost": "冰霜", "wand_fireblast": "焰浪",
-		"wand_of_regrowth": "再生", "wand_disintegration": "解离"}
 	if title.text != wand_name[spell] + "魔杖 +2" or not text.contains(wand_name[spell] + "法杖") \
 			or not text.contains(effect[spell]) or not text.contains("近战武器") or text.contains("%"):
 		_fail("Incorrect imbued staff description: " + title.text + " / " + text)

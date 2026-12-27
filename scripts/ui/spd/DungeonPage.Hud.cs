@@ -459,7 +459,7 @@ public partial class DungeonPage
 
     private static string SlotBadgeText(ItemSnapshot item) =>
         item.Category == ItemCategory.Artifact ? ArtifactBadge(item)
-        : item.IsWand ? (item.CurChargeKnown ? $"{item.CurCharges}/{item.MaxCharges}" : "")
+        : item.IsWand ? WandAndRingRules.WandStatus(item.Identified, item.CurChargeKnown, item.CurCharges, item.MaxCharges)
         : item.Quantity > 1 || item.Category == ItemCategory.MissileWeapon ? item.Quantity.ToString() : "";
 
     private readonly EquipmentGlow _equipmentGlow = new();

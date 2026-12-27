@@ -77,14 +77,13 @@ public static class WandAndRingRules
     public static long ImbuedLevel(int staffLevel, int wandLevel) =>
         Math.Max(staffLevel, wandLevel) + (wandLevel >= staffLevel && staffLevel > 0 ? 1L : 0L);
 
-    public static int ComputeWandChargesPerCast(string definitionId, int curCharges)
-    {
-        if (definitionId == ItemDefinitionId.WandRegrowth)
-            return Math.Clamp((int)Math.Ceiling(curCharges * .3f), 1, 3);
-        if (string.Equals(definitionId, ItemDefinitionId.WandFireblast, StringComparison.Ordinal))
-            return Math.Clamp((int)Math.Ceiling(Math.Max(1, curCharges) / 3.0), 1, 3);
-        return 1;
-    }
+    public static int ComputeWandChargesPerCast(string definitionId, int curCharges, bool cursed = false) =>
+        !cursed && definitionId is ItemDefinitionId.WandRegrowth or ItemDefinitionId.WandFireblast
+            ? Math.Clamp((int)MathF.Ceiling(curCharges * .3f), 1, 3)
+            : 1;
+
+    public static string WandStatus(bool levelKnown, bool chargeKnown, int current, int maximum) =>
+        !levelKnown ? "" : chargeKnown ? $"{current}/{maximum}" : $"?/{maximum}";
 
     public static BallisticaFlags GetWandCollisionFlags(string definitionId, bool cursed)
     {
@@ -104,7 +103,7 @@ public static class WandAndRingRules
     public static (int Volume, int Strength) CorrosiveCloud(int effectiveLevel) =>
         (50 + 10 * effectiveLevel, 2 + effectiveLevel);
 
-    public static string EffectSummaryZh(string id, int level, int charges)
+    public static string EffectSummaryZh(string id, int level, int cost)
     {
         if (id == ItemDefinitionId.WandWarding)
             return $"提供 {2 + level} 点哨卫能量 · 攻击 {2 + level}–{8 + 4 * level}";
@@ -119,7 +118,6 @@ public static class WandAndRingRules
             var cloud = CorrosiveCloud(level);
             return $"酸雾量 {cloud.Volume} · 初始腐蚀伤害 {cloud.Strength}";
         }
-        var cost = ComputeWandChargesPerCast(id, charges);
         if (id == ItemDefinitionId.WandRegrowth) return $"消耗 {cost} 次充能 · 缠绕 {4 * cost} 回合";
         var (min, max) = ComputeWandDamageRange(id, level, cost);
         return cost == 1 ? $"伤害 {min}–{max}" : $"消耗 {cost} 次充能 · 伤害 {min}–{max}";

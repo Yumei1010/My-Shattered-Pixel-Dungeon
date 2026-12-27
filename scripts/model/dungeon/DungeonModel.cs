@@ -577,7 +577,7 @@ public sealed class DungeonModel
         var def = item.Definition;
         var typeKnown = !def.UsesAppearanceTable || idTable.IsTypeIdentified(item.DefinitionId);
         var effectiveLevel = item.Identified || def.Category == ItemCategory.Trinket ? item.EffectiveLevel(hero.Level) : 0;
-        var knownCursed = (item.Identified || item.CursedKnown || isEquipped) && item.Cursed;
+        var knownCursed = item.Cursed && (item.CursedKnown || isEquipped || item.Identified && def.Category != ItemCategory.Wand);
         var spriteRect = idTable.ResolveSpriteRect(item);
         var descriptionZh = idTable.ResolveDescriptionZh(item.DefinitionId);
         if (def.Category == ItemCategory.Trinket)
@@ -664,16 +664,20 @@ public sealed class DungeonModel
                 ? Math.Max(effectiveLevel, BuffRules.GetBuff(hero.Buffs, BuffKind.MagicCharge)?.FlatPerTick ?? 0)
                 : effectiveLevel;
             int? remaining = null;
-            if (wandId == ItemDefinitionId.WandRegrowth && item.Identified && item.CurChargeKnown)
+            if (wandId == ItemDefinitionId.WandRegrowth && item.Identified && item.CurChargeKnown && item.CursedKnown)
             {
                 int limit = RegrowthUsage.Limit(hero.Level, effectiveLevel);
                 if (limit < 10000) remaining = Math.Max(0, limit - (item.Regrowth?.Used ?? 0));
             }
-            wandInfo = new(wandId, power, item.CursedKnown, item.ResinBonus, remaining);
-            var chargeText = item.CurChargeKnown ? $"充能 {item.CurCharges}/{item.MaxCharges}" : "充能 ?/?";
+            // 原版会预告下一次施法的耗能，即使当前充能与等级仍不可见。
+            int cost = WandAndRingRules.ComputeWandChargesPerCast(wandId, item.CurCharges, item.CursedZap);
+            wandInfo = new(wandId, power, item.CursedKnown, item.ResinBonus, remaining, cost,
+                item.Identified ? item.PermanentLevel : 0);
+            var status = WandAndRingRules.WandStatus(item.Identified, item.CurChargeKnown, item.CurCharges, item.MaxCharges);
             var effect = knownCursed || WeaponModifierRules.IsCurse(item.VisibleModifier) ? "诅咒失控" :
-                WandAndRingRules.EffectSummaryZh(wandId, power, item.CurChargeKnown ? item.CurCharges : 1);
-            statSummary = (item.ImbuedWandId != null ? "近战" + statSummary + "\n" : "") + $"{chargeText} · {effect}";
+                WandAndRingRules.EffectSummaryZh(wandId, power, cost);
+            statSummary = (item.ImbuedWandId != null ? "近战" + statSummary + "\n" : "")
+                + (status.Length == 0 ? "" : $"充能 {status} · ") + effect;
         }
         if (item.Artifact is { } artifact && item.Identified && !item.Cursed)
         {
@@ -714,13 +718,13 @@ public sealed class DungeonModel
         var aimFlags = item.CastWandId != null
             ? WandAndRingRules.GetWandCollisionFlags(item.CastWandId!, knownCursed || WeaponModifierRules.IsCurse(item.VisibleModifier))
             : BallisticaFlags.Projectile;
-        // 只按已公开的等级与充能预计范围，不能透过预览读取未鉴定数值。
+        // 范围与详情中已公开的耗能一致，不公开隐藏等级与剩余充能。
         WandAim aim = default;
-        if (aimFlags == BallisticaFlags.WontStop && item.CastWandId is { } spell)
+        if (aimFlags == BallisticaFlags.WontStop && wandInfo != null)
         {
-            int cost = WandAndRingRules.ComputeWandChargesPerCast(spell, item.CurChargeKnown ? item.CurCharges : 1);
+            int cost = wandInfo.ChargesPerCast;
             int level = Math.Max(effectiveLevel, BuffRules.GetBuff(hero.Buffs, BuffKind.MagicCharge)?.FlatPerTick ?? 0);
-            aim = spell switch
+            aim = wandInfo.DefinitionId switch
             {
                 ItemDefinitionId.WandFireblast => WandAim.Fireblast(cost),
                 ItemDefinitionId.WandRegrowth => WandAim.Regrowth(cost),
@@ -749,7 +753,7 @@ public sealed class DungeonModel
             spriteRect,
             typeKnown,
             item.CurChargeKnown ? item.CurCharges : 0,
-            item.CurChargeKnown ? item.MaxCharges : 0,
+            (wandInfo != null ? item.Identified : item.CurChargeKnown) ? item.MaxCharges : 0,
             item.CurChargeKnown,
             HeroQuickSlotsState.IsBindable(item),
             boundSlot,
@@ -810,10 +814,11 @@ public sealed class DungeonModel
 
                     var def = item.Definition;
                     var typeKnown = idTable.IsTypeIdentified(def.Id);
-                    var knownCursed = (item.Identified || item.CursedKnown) && item.Cursed;
+                    var knownCursed = item.Cursed && (item.CursedKnown || item.Identified && def.Category != ItemCategory.Wand);
                     var isWand = item.CastWandId != null;
-                    var badge = isWand || item.Artifact != null && item.MaxCharges > 0
-                        ? (item.CurChargeKnown ? $"{item.CurCharges}/{item.MaxCharges}" : isWand ? "" : "?/?")
+                    var badge = isWand ? WandAndRingRules.WandStatus(item.Identified, item.CurChargeKnown, item.CurCharges, item.MaxCharges)
+                        : item.Artifact != null && item.MaxCharges > 0
+                        ? (item.CurChargeKnown ? $"{item.CurCharges}/{item.MaxCharges}" : "?/?")
                         : (def.Stackable ? item.Quantity.ToString() : string.Empty);
                     var available = isWand ? (!item.CurChargeKnown || item.CurCharges > 0) : item.Quantity > 0;
                     var requiresAim = isWand || ConsumableRules.Aim(def) || RunestoneRules.Thrown(def) || FoodRules.DefaultThrow(def.Id)

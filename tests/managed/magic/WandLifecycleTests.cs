@@ -161,6 +161,13 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         var starting = id == WandMagicMissile ? 5 : 4;
         int cost = id is WandFireblast or WandRegrowth ? 2 : 1;
         Assert.Equal(starting, wand.CurCharges);
+        var unknown = Dungeon.BuildViewSnapshot().Hero.Backpack.Single(i => i.ItemId == wand.ItemId);
+        Assert.Equal(wand.Definition.NameZh, unknown.DisplayNameZh);
+        Assert.Equal((0, 0, 0), (unknown.CurCharges, unknown.MaxCharges, unknown.Level));
+        var details = Assert.IsType<WandInfoSnapshot>(unknown.WandInfo);
+        Assert.Equal((0, 0, cost), (details.Power, details.BaseLevel, details.ChargesPerCast));
+        if (id is WandFireblast or WandRegrowth)
+            Assert.Equal(id == WandFireblast ? 7 : 6, unknown.Aim.Range);
         await Act(HeroIntent.Zap(wand.ItemId, target));
         Assert.Equal(1, Time);
         Assert.Equal(starting - cost, wand.CurCharges);
@@ -171,6 +178,7 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         var info = Assert.IsType<WandInfoSnapshot>(projected.WandInfo);
         Assert.Equal((id, 0, true), (info.DefinitionId, info.Power, info.CursedKnown));
         Assert.Null(info.RegrowthRemaining);
+        Assert.Equal(1, info.ChargesPerCast);
         Assert.Equal(id switch { WandFireblast => 5, WandRegrowth => 4, WandDisintegration => 6, _ => 0 }, projected.Aim.Range);
         await Resume();
         var restored = Bag.FindInBackpack(wand.ItemId)!;
@@ -181,6 +189,66 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Assert.Equal(2, Time);
         Assert.Equal(starting - cost - 1, restored.CurCharges);
         Assert.Equal((8f, 3f), (restored.UsesLeftToId, restored.AvailableUsesToId));
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    public async Task UpgradeKeepsUnknownWandPropertiesAndIdentificationProgress(int roll, bool staysCursed)
+    {
+        var wand = Wand(WandWarding, 2, cursed: true);
+        wand.UsesLeftToId = 7;
+        var scroll = Give(ScrollUpgrade);
+        var random = _arch.Context.GetModel<RandomModel>()!;
+        var state = random.CaptureForSave(Run);
+        for (int i = 0; random.NextInt(Run, 3) != roll; i++)
+        {
+            Assert.True(i < 100);
+            state = random.CaptureForSave(Run);
+        }
+        random.RestoreForRun(Run, state);
+        await Act(HeroIntent.UseItem(scroll.ItemId, wand.ItemId));
+        Assert.Equal((3, 5, 5, staysCursed), (wand.Level, wand.CurCharges, wand.MaxCharges, wand.Cursed));
+        Assert.Equal((false, false, false, 7f), (wand.Identified, wand.CurChargeKnown, wand.CursedKnown, wand.UsesLeftToId));
+        var snap = Dungeon.BuildViewSnapshot();
+        var shown = snap.Hero.Backpack.Single(i => i.ItemId == wand.ItemId);
+        Assert.Equal(("哨卫法杖", 0, 0, false), (shown.DisplayNameZh, shown.Level, shown.MaxCharges, shown.Cursed));
+        var log = Assert.Single(snap.RecentLogs, line => line.Contains("强化了"));
+        Assert.DoesNotContain("+3", log);
+        Assert.DoesNotContain("解除了绑定", log);
+    }
+
+    [Theory]
+    [InlineData(false, false, "")]
+    [InlineData(false, true, "")]
+    [InlineData(true, false, "?/4")]
+    [InlineData(true, true, "4/4")]
+    public async Task WandLevelAndChargeAreShownIndependently(bool level, bool charge, string status)
+    {
+        var wand = Wand(WandRegrowth, 2, known: level);
+        wand.CurChargeKnown = charge;
+        wand.CursedKnown = true;
+        await Act(HeroIntent.BindQuickSlot(4, wand.ItemId));
+        var hero = Dungeon.BuildViewSnapshot().Hero;
+        var shown = hero.Backpack.Single(i => i.ItemId == wand.ItemId);
+        Assert.Equal(status, hero.QuickSlots[4].BadgeText);
+        Assert.Equal(level ? 4 : 0, shown.MaxCharges);
+        Assert.Equal(level && charge, shown.FullyIdentified);
+        Assert.Equal(level && charge ? 24 : (int?)null, shown.WandInfo!.RegrowthRemaining);
+    }
+
+    [Theory]
+    [InlineData(WandFireblast)]
+    [InlineData(WandRegrowth)]
+    public void HiddenCurseOnlyAffectsNextCastCost(string id)
+    {
+        var wand = Wand(id, 5, cursed: true);
+        var item = Dungeon.BuildViewSnapshot().Hero.Backpack.Single(i => i.ItemId == wand.ItemId);
+        Assert.Equal(1, item.WandInfo!.ChargesPerCast);
+        Assert.False(item.WandInfo.CursedKnown);
+        Assert.False(item.Cursed);
+        Assert.Equal(wand.Definition.NameZh, item.DisplayNameZh);
     }
 
     [Theory]

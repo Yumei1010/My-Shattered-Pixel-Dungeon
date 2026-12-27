@@ -441,38 +441,44 @@ public sealed partial class DungeonGameplaySystem
                     : 0;
                 var wasCursed = target.Cursed;
                 var hardened = target.Bonuses.Hardened;
-                if (target.Definition.Category is ItemCategory.Armor or ItemCategory.Weapon or ItemCategory.MissileWeapon)
-                    hero.Belongings.UpgradeEquipment(target, rng);
+                if (target.Definition.Category == ItemCategory.Wand)
+                {
+                    // Wand.upgrade 不鉴定法杖，保留鉴定进度和已经掌握的信息。
+                    target.UpgradeLevel();
+                    if (target.Cursed && rng.NextInt(3) == 0)
+                    {
+                        target.Cursed = false;
+                        target.Bonuses = target.Bonuses with { CurseInfused = false };
+                    }
+                    RechargeUpgrade(target);
+                }
                 else
                 {
-                    target.UpgradeLevel();
-                    target.Cursed = false;
-                    if (target.Definition.Category == ItemCategory.Wand)
-                        target.Bonuses = target.Bonuses with { CurseInfused = false };
-                }
-                target.CursedKnown = true;
-                target.Identified = true;
-                if (target.Definition.Category == ItemCategory.Ring)
-                {
-                    hero.Belongings.MarkTypeIdentified(target.DefinitionId);
-                    if (string.Equals(target.DefinitionId, ItemDefinitionId.RingMight, StringComparison.Ordinal)
-                        && (target == hero.EquippedRing1 || target == hero.EquippedRing2))
-                        hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
-                }
-                else if (target.Definition.Category == ItemCategory.Wand)
-                {
-                    target.RefreshWandCapacity();
-                    WandAndRingRules.AddWandCharge(target, 1);
-                    target.CurChargeKnown = true;
-                    target.UsesLeftToId = target.AvailableUsesToId = 0;
+                    if (target.Definition.Category is ItemCategory.Armor or ItemCategory.Weapon or ItemCategory.MissileWeapon)
+                        hero.Belongings.UpgradeEquipment(target, rng);
+                    else
+                    {
+                        target.UpgradeLevel();
+                        target.Cursed = false;
+                    }
+                    target.CursedKnown = true;
+                    target.Identified = true;
+                    if (target.Definition.Category == ItemCategory.Ring)
+                    {
+                        hero.Belongings.MarkTypeIdentified(target.DefinitionId);
+                        if (string.Equals(target.DefinitionId, ItemDefinitionId.RingMight, StringComparison.Ordinal)
+                            && (target == hero.EquippedRing1 || target == hero.EquippedRing2))
+                            hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
+                    }
                 }
 
                 var newStr = oldStr > 0 ? EquipmentRules.ComputeStrReq(target.Definition, target.EquipmentLevel) : 0;
                 var strNote = oldStr > 0 && newStr < oldStr ? $"，力量需求降至 _{newStr}_" : string.Empty;
-                var curseNote = wasCursed && !target.Cursed ? "并解除了绑定" : string.Empty;
+                var curseNote = wasCursed && target.CursedKnown && !target.Cursed ? "并解除了绑定" : string.Empty;
                 if (hardened && !target.Bonuses.Hardened) curseNote += "，硬化已失效";
                 dungeon.AppendLog(runId, $"_升级卷轴_ 强化了 _{target.FormatDisplayNameZh(idTable, heroLevel: hero.Level)}_{curseNote}{strNote}！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemUpgraded, hero.Cell, hero.Cell, target.EquipmentLevel, $"+{target.EquipmentLevel}!"));
+                int shownLevel = target.Identified ? target.EquipmentLevel : 1;
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemUpgraded, hero.Cell, hero.Cell, shownLevel, $"+{shownLevel}!"));
                 break;
             }
 

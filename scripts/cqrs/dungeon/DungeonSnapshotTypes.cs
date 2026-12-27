@@ -171,7 +171,8 @@ public sealed record IdentificationEntrySnapshot(
 public sealed record EquipmentStatsSnapshot(int Tier, int Minimum, int Maximum,
     int ExcessStrengthBonus = 0, int RemainingUses = 0, int MaxUses = 0);
 
-public sealed record WandInfoSnapshot(string DefinitionId, int Power, bool CursedKnown, int ResinBonus, int? RegrowthRemaining);
+public sealed record WandInfoSnapshot(string DefinitionId, int Power, bool CursedKnown, int ResinBonus,
+    int? RegrowthRemaining, int ChargesPerCast, int BaseLevel);
 
 public sealed record ItemSnapshot(
     int ItemId,
@@ -216,6 +217,9 @@ public sealed record ItemSnapshot(
 {
     [JsonIgnore]
     public WandInfoSnapshot? WandInfo { get; init; }
+
+    [JsonIgnore]
+    public bool FullyIdentified => Identified && (Category != ItemCategory.Wand || CurChargeKnown && WandInfo is { CursedKnown: true });
 
     [JsonIgnore]
     public bool CanBrew { get; init; }
