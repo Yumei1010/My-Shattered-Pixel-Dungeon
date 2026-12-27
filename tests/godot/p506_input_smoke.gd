@@ -55,14 +55,24 @@ func _run() -> void:
 				_fail("Lost focus retained E")
 				return
 			for key in [KEY_E, KEY_SPACE, KEY_KP_5]:
+				var expected := [KEY_E, KEY_SPACE, KEY_KP_5].find(key) + 1
 				_send(key, true)
 				_send(key, true, true)
-				await create_timer(.62).timeout
-				if page.get("LiveTurnCount") != [KEY_E, KEY_SPACE, KEY_KP_5].find(key) + 1:
+				# 满血长休会继续推进。按首个回合检查触发次数，避免把自动休息误算为重复按键。
+				if not await _wait_for_turn_at_least(page, expected) or page.get("LiveTurnCount") != expected:
 					_fail("Hold did not fire exactly once before release")
 					return
 				_send(key, false)
+				if key != KEY_E:
+					if not page.get("IsResting"):
+						_fail("Releasing a held wait key must leave rest active")
+						return
+					_send(KEY_ESCAPE, true)
+					_send(KEY_ESCAPE, false)
 				await _wait_frames(5)
+				if page.get("IsResting") or page.get("LiveTurnCount") != expected:
+					_fail("Release or cancelling continuous rest added a turn")
+					return
 			if page.get("IsExamining"):
 				_fail("Hold also started examination")
 				return

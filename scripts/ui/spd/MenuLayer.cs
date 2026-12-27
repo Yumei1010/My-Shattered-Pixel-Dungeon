@@ -1,3 +1,5 @@
+// SPD 4.0.3 (0fbf411d), Window, ShadowBox. GPL-3.0-or-later.
+// Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
 using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
 
@@ -44,11 +46,45 @@ public partial class MenuLayer : Control
         _layout?.Invoke();
     }
 
+    // ShadowBox 用一像素边缘放大成 16 个界面像素，跟随窗口实际大小，不遮挡点击。
+    internal static NinePatchRect AddWindowShadow(Control host)
+    {
+        var shadow = new NinePatchRect
+        {
+            Name = "WindowShadow", ShowBehindParent = true, MouseFilter = MouseFilterEnum.Ignore,
+            Texture = GD.Load<Texture2D>("res://assets/shattered/interfaces/shadow.png"),
+            TextureFilter = TextureFilterEnum.Linear, SelfModulate = new Color(1, 1, 1, .5f),
+            PatchMarginLeft = 1, PatchMarginTop = 1, PatchMarginRight = 1, PatchMarginBottom = 1
+        };
+        host.AddChild(shadow);
+        return shadow;
+    }
+
+    internal static void FitShadow(NinePatchRect shadow, Control frame, float scale = 1, float margin = 16)
+    {
+        shadow.Visible = frame.Visible && frame.Size.X > 0 && frame.Size.Y > 0;
+        shadow.Position = (frame.Position - Vector2.One * margin) * scale;
+        shadow.Scale = Vector2.One * (margin * scale);
+        shadow.Size = frame.Size / margin + Vector2.One * 2;
+    }
+
     public void Mount(Control frame, Action? cycle = null)
     {
-        _frame = frame;
         _cycle = cycle;
         if (frame.GetParent() != Surface) Surface.AddChild(frame);
+        if (_frame == frame) return;
+        _frame = frame;
+        var shadow = AddWindowShadow(Surface);
+        void UpdateShadow() => FitShadow(shadow, frame);
+        frame.ItemRectChanged += UpdateShadow;
+        frame.VisibilityChanged += UpdateShadow;
+        frame.TreeExiting += () =>
+        {
+            frame.ItemRectChanged -= UpdateShadow;
+            frame.VisibilityChanged -= UpdateShadow;
+            if (IsInstanceValid(shadow)) shadow.QueueFree();
+        };
+        UpdateShadow();
     }
 
     public void Close()
@@ -76,6 +112,11 @@ public partial class MenuLayer : Control
     internal static bool IsBack(InputEventKey key, Viewport viewport) =>
         viewport.GuiGetFocusOwner() is LineEdit or TextEdit ? key.Keycode == Key.Escape :
             DesktopBindings.Resolve(key.Keycode) == Key.Escape;
+
+    // Window 允许独立 WAIT 快捷键返回，默认的“等待或拾取”仍由地图处理。
+    internal static bool WindowBack(InputEventKey key, Viewport viewport) =>
+        IsBack(key, viewport) || viewport.GuiGetFocusOwner() is not (LineEdit or TextEdit) &&
+        DesktopBindings.Resolve(key.Keycode) == Key.F13;
 
     internal static bool IsTop(Control layer)
     {
@@ -145,7 +186,7 @@ public partial class MenuLayer : Control
         }
         if (!k.Pressed || k.Echo) return;
         if (HandleKey?.Invoke(action) == true) { GetViewport().SetInputAsHandled(); return; }
-        if (!IsBack(k, GetViewport())) return;
+        if (!WindowBack(k, GetViewport())) return;
         if (!RequireChoice) Close();
         GetViewport().SetInputAsHandled();
     }
@@ -171,7 +212,7 @@ public partial class MenuLayer : Control
         int initial = 0, bool journal = false, bool right = false)
     {
         var panel = Box(Surface, journal ? "toast" : "tab_set", 0, 0, width, height);
-        if (!journal) _frame = panel;
+        if (!journal) Mount(panel);
         var tabs = new List<Button>();
         Control? body = null;
         int active = initial;
@@ -247,7 +288,7 @@ public partial class MenuLayer : Control
     {
         if (story) width = 188;
         var panel = Box(Surface, story ? "scroll" : "window", 0, 0, width, 60);
-        _frame = panel;
+        Mount(panel);
         var scroll = Put(panel, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, 6, story ? 12 : 6, width - 12, 40);
         var rows = Rows(scroll);
         var heading = Row(rows, 20);

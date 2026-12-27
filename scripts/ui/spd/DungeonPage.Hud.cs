@@ -321,6 +321,18 @@ public partial class DungeonPage
             tool.SelfModulate = new Color(tool.SelfModulate, dimmed ? .4f : 1f);
     }
 
+    private ShaderMaterial? _heldHighlight;
+
+    // QuickSlotButton 和背包格的 lightness(0.7)，在实际抬手或取消时恢复装备光效。
+    private ShaderMaterial HeldHighlight()
+    {
+        if (_heldHighlight != null) return _heldHighlight;
+        _heldHighlight = new ShaderMaterial { Shader = GD.Load<Shader>("res://resource/shaders/noosa_color.gdshader") };
+        _heldHighlight.SetShaderParameter("color_mul", new Vector4(.6f, .6f, .6f, 1));
+        _heldHighlight.SetShaderParameter("color_add", new Vector4(.4f, .4f, .4f, 0));
+        return _heldHighlight;
+    }
+
     private void ToggleInventory()
     {
         HideItemHint();

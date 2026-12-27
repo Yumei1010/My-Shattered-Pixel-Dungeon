@@ -310,6 +310,7 @@ public partial class DungeonPage
             {
                 if (modal.IsQueuedForDeletion() || !modal.IsVisibleInTree() || !button.ButtonPressed ||
                     !ReferenceEquals(_latestSnapshot, snapshot)) return;
+                MenuDisplay.HeldFeedback();
                 modal.Close();
                 hold();
             };

@@ -7,6 +7,13 @@ internal static class MenuDisplay
 {
     internal static int GridLevel { get; set; } = 1;
     internal static int MovementSensitivity { get; set; } = 3;
+    internal static bool Vibration = true;
+    internal static void HeldFeedback()
+    {
+        if (Vibration && (OS.HasFeature("android") || OS.HasFeature("ios")))
+            Input.VibrateHandheld(50);
+    }
+
     internal static int FollowLevel { get; set; } = 4;
     internal static int ScreenShake { get; set; } = 2;
     internal static int Brightness;
@@ -122,6 +129,25 @@ internal static class MenuWidgets
     {
         StyleBox normal = style == "" ? new StyleBoxEmpty() : GD.Load<StyleBox>($"res://resource/art/chrome/{style}.tres");
         foreach (var key in new[] { "normal", "hover", "pressed", "disabled", "focus" }) b.AddThemeStyleboxOverride(key, normal);
+        // StyledButton.onPointerDown 只提亮底板，不让文字和图标一起过曝。切换标签会重复换肤。
+        if (b.HasMeta("press_glow")) return;
+        b.SetMeta("press_glow", true);
+        Color? restore = null;
+        void Release()
+        {
+            if (restore is not { } old) return;
+            b.SelfModulate = old;
+            restore = null;
+        }
+        b.ButtonDown += () =>
+        {
+            if (b.Disabled) return;
+            restore ??= b.SelfModulate;
+            b.SelfModulate = restore.Value * new Color(1.2f, 1.2f, 1.2f);
+        };
+        b.ButtonUp += Release;
+        b.MouseExited += Release;
+        b.VisibilityChanged += Release;
     }
     public static Button Btn(Node host, string name, string caption, float x, float y, float w, float h, Action? action,
         string style = "grey_button_tr", bool highlightOnHover = true)
@@ -147,7 +173,8 @@ internal static class MenuWidgets
                 b.MouseEntered += () => { if (!b.Disabled) b.Modulate = new Color(1.25f, 1.25f, 1.25f); };
                 b.MouseExited += () => { if (!b.Disabled) b.Modulate = Colors.White; };
             }
-            b.Pressed += () => { SpdUiAudio.PlayClick(b); action(); };
+            b.ButtonDown += () => SpdUiAudio.PlayClick(b);
+            b.Pressed += action;
         }
         else b.Modulate = new Color(.65f, .65f, .65f);
         return b;

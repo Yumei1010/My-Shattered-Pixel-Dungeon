@@ -301,6 +301,18 @@ public partial class DungeonPage
     private void BindHold(Button button, Action click, Action hold, Func<bool>? canHold = null, MenuLayer? owner = null)
     {
         bool suppressClick = false;
+        var baseImage = button.GetNodeOrNull<TextureRect>("Base");
+        var glyph = button.GetNodeOrNull<TextureRect>("Glyph");
+        Material? original = null;
+        bool pressed = false;
+        void Release()
+        {
+            if (!pressed) return;
+            pressed = false;
+            if (GodotObject.IsInstanceValid(baseImage)) baseImage!.SelfModulate = Colors.White;
+            if (GodotObject.IsInstanceValid(glyph) && glyph!.Material == _heldHighlight) glyph.Material = original;
+            original = null;
+        }
         bool Enabled() => owner == null ? CanAcceptMapInput() :
             owner.IsVisibleInTree() && !owner.IsQueuedForDeletion() && !owner.Busy && !button.Disabled;
         button.ButtonDown += () =>
@@ -311,12 +323,24 @@ public partial class DungeonPage
             HideItemHint();
             _holdOwner = owner;
             _heldButton = button;
-            _heldAction = canHold == null || canHold() ? hold : null;
-            _suppressRelease = () => suppressClick = true;
+            _heldAction = canHold == null || canHold() ? () =>
+            {
+                MenuDisplay.HeldFeedback();
+                hold();
+            } : null;
+            _suppressRelease = () => { suppressClick = true; Release(); };
+            pressed = true;
+            if (baseImage != null) baseImage.SelfModulate = new(1.4f, 1.4f, 1.4f);
+            if (glyph != null)
+            {
+                original = glyph.Material;
+                glyph.Material = HeldHighlight();
+            }
             _holdTime = 0;
         };
         button.ButtonUp += () =>
         {
+            Release();
             if (_heldButton == button) CancelPress(released: true);
         };
         button.MouseExited += () =>

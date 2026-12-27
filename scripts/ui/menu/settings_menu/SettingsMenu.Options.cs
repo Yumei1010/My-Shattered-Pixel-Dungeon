@@ -82,6 +82,11 @@ public partial class SettingsMenu
         Slider(Tab.Display, "screenshake", ScreenShake, v => ScreenShake = v);
         BindScale();
         Toggle(Tab.Interface, "system_font", MenuWidgets.SystemFont, v => { MenuWidgets.SystemFont = v; Refresh(); });
+        if (OS.HasFeature("android") || OS.HasFeature("ios"))
+        {
+            Panel(Tab.Interface).GetNode("%vibration").GetNode<CheckBox>("%Toggle").Disabled = false;
+            Toggle(Tab.Interface, "vibration", Vibration, v => Vibration = v);
+        }
         OnPress(Panel(Tab.Input).GetNode<Button>("%KeyBindings"), OpenBindings);
         Slider(Tab.Audio, "music_vol", Mathf.RoundToInt(SpdUiAudio.MusicVolumeLinear * 10), v =>
         {
