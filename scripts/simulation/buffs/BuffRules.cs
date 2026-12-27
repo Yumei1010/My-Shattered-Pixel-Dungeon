@@ -364,10 +364,13 @@ public static class BuffRules
     {
         int left = (int)MathF.Round(buff.Remaining);
         if (left <= 0) return 0;
-        int raw = (int)MathF.Round(left * buff.PercentPerTick) + buff.FlatPerTick;
+        int raw = (int)MathF.Round(left * buff.PercentPerTick, MidpointRounding.AwayFromZero) + buff.FlatPerTick;
         int heal = Math.Clamp(raw, 1, left);
         return buff.VialRank > 0 ? Math.Min(heal, TrinketRules.HealCap(buff.VialRank, maxHp)) : heal;
     }
+
+    // SPD Bleeding.act / iconTextDisplay 采用 Java Math.round，半点强度也会造成最后 1 点伤害。
+    internal static int BleedDamage(float level) => (int)MathF.Round(level, MidpointRounding.AwayFromZero);
 
     internal static int PoisonDamage(float remaining) => Math.Max(1, (int)((remaining - 1f) / 3f) + 1);
 
@@ -409,7 +412,7 @@ public static class BuffRules
 
             case BuffKind.Bleeding:
             {
-                var dmg = (int)MathF.Round(buff.Remaining);
+                var dmg = BleedDamage(buff.Remaining);
                 if (dmg <= 0)
                 {
                     buff.Remaining = 0f;
@@ -417,7 +420,7 @@ public static class BuffRules
                 }
 
                 buff.Remaining = rng.NormalFloat(buff.Remaining * 0.5f, buff.Remaining);
-                var expired = (int)MathF.Round(buff.Remaining) <= 0;
+                var expired = buff.IsExpired;
                 if (expired)
                     buff.Remaining = 0f;
                 return new BuffTickResult(BuffKind.Bleeding, dmg, 0, false, expired);

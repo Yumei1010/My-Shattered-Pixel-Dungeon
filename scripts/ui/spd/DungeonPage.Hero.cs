@@ -8,7 +8,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public partial class DungeonPage
 {
-    private sealed record Effect(string Name, BuffIcon Icon, string Description, string Value, string? Id = null);
+    private sealed record Effect(string Name, BuffIcon Icon, string Description, string Value, string? Id = null, Color? CounterTint = null);
 
     private static Effect Status(string key, BuffIcon icon, string value = "", params int[] args)
     {
@@ -33,45 +33,47 @@ public partial class DungeonPage
                 yield return new(MenuWidgets.T(seal + "name"), new("seal_shield", active ? Colors.White : new(.3f, .3f, .3f)),
                     description, (active ? state.Shield : state.Cooldown).ToString(), "WarriorShield");
             }
-            if (state.Barrier > 0)
-                yield return Status("actors.buffs.barrier", BuffIcon.Shield, state.Barrier.ToString(), state.Barrier)
-                    with { Id = "Barrier" };
             if (state.Anger > 0)
                 yield return Status("actors.hero.talent$provokedangertracker", new("weapon", new(1.43f, 1.43f, 1.43f)),
-                    state.Anger.ToString(), state.Anger);
+                    (state.Anger + 1).ToString(), state.Anger + 1) with { CounterTint = Colors.Green };
             if (state.ProjectileCooldown > 0)
                 yield return Status("actors.hero.talent$improvisedprojectilecooldown", new("time", new(.15f, .2f, .5f)),
-                    state.ProjectileCooldown.ToString(), state.ProjectileCooldown);
+                    (state.ProjectileCooldown + 1).ToString(), state.ProjectileCooldown + 1);
             int rank = state.Rank(WarriorTalent.HoldFast);
             if (state.RestCell == hero.Cell && rank > 0)
                 yield return Status("actors.buffs.holdfast", new("armor", new(1.9f, 2.4f, 3.25f)),
                     "", rank, rank * 2, 25 + rank * 25);
             if (state.FocusDamage > 0 || state.EmpowerHits > 0)
-                yield return Status("actors.buffs.physicalempower", new("upgrade", new(1, .5f, 0)), "",
-                    state.FocusDamage + state.EmpowerDamage, state.FocusDamage > 0 ? 1 : state.EmpowerHits);
+            {
+                int hits = state.FocusDamage > 0 ? 1 : state.EmpowerHits;
+                yield return Status("actors.buffs.physicalempower", new("upgrade", new(1, .5f, 0)),
+                    hits.ToString(), state.FocusDamage + state.EmpowerDamage, hits) with { CounterTint = Colors.Green };
+            }
         }
         if (hero.RootArmor > 0)
             yield return Status("plants.earthroot$armor", new("armor"), hero.RootArmor.ToString(),
-                (snapshot.Depth + 5) / 2, hero.RootArmor);
+                (snapshot.Depth + 5) / 2, hero.RootArmor) with { CounterTint = Colors.Green };
         if (hero.DeferredDamage > 0)
             yield return Status("items.armor.glyphs.viscosity$defereddamage", new("deferred"),
-                hero.DeferredDamage.ToString(), hero.DeferredDamage);
+                hero.DeferredDamage.ToString(), hero.DeferredDamage) with { CounterTint = Colors.Red };
         if (hero.HungerStatus != HungerStatus.Satisfied)
         {
             bool starving = hero.HungerStatus == HungerStatus.Starving;
             string name = starving ? "starving" : "hungry";
             const string hunger = "actors.buffs.hunger.";
             yield return new(MenuWidgets.T(hunger + name), new(starving ? "starvation" : "hunger"),
-                MenuWidgets.T(hunger + "desc_intro_" + name) + MenuWidgets.T(hunger + "desc"), "");
+                MenuWidgets.T(hunger + "desc_intro_" + name) + MenuWidgets.T(hunger + "desc"), "", "Hunger");
         }
         foreach (var item in new[] { hero.EquippedArtifact1, hero.EquippedArtifact2 })
         {
             if (item?.Artifact is not { } artifact) continue;
             int turns = (int)Math.Ceiling(artifact.Timer);
             if (artifact.Active && item.DefinitionId == ItemDefinitionId.TimekeepersHourglass)
-                yield return Status("items.artifacts.timekeepershourglass$timefreeze", new("time", new(1, .5f, 0)), "", turns);
+                yield return Status("items.artifacts.timekeepershourglass$timefreeze", new("time", new(1, .5f, 0)),
+                    ((int)(artifact.Timer + .001f)).ToString(), turns) with { CounterTint = Colors.Green };
             if (artifact.Active && item.DefinitionId == ItemDefinitionId.CloakOfShadows)
-                yield return Status("items.artifacts.cloakofshadows$cloakstealth", new("invisible", new(.6f, .6f, .6f)), "", turns);
+                yield return Status("items.artifacts.cloakofshadows$cloakstealth", new("invisible", new(.6f, .6f, .6f)),
+                    turns.ToString(), turns) with { CounterTint = Colors.Green };
             if (artifact.Warning && item.DefinitionId == ItemDefinitionId.TalismanOfForesight)
                 yield return Status("items.artifacts.talismanofforesight$foresight", new("foresight"));
         }
@@ -79,32 +81,71 @@ public partial class DungeonPage
         {
             if (BuffIcon.For(buff) is not { } icon) continue;
             var (name, text) = HeroEffectText.Describe(buff);
-            yield return new(name, icon, text, Math.Ceiling(buff.Remaining).ToString());
+            var tint = buff.Kind switch
+            {
+                BuffKind.Invulnerability or BuffKind.HeroDisguise or BuffKind.ShurikenCooldown => Colors.White,
+                BuffKind.Drowsy or BuffKind.Illuminated or BuffKind.Enthralled => Colors.Red,
+                _ => BuffRules.Negative(buff.Kind) ? Colors.Red : Colors.Green
+            };
+            yield return new(name, icon, text, HeroEffectText.Counter(buff), buff.Kind.ToString(), tint);
         }
+        if (!hero.PendingResurrection && hero.Warrior is { Barrier: > 0 } barrier)
+            yield return Status("actors.buffs.barrier", BuffIcon.Shield, barrier.Barrier.ToString(), barrier.Barrier)
+                with { Id = "Barrier" };
     }
 
     private PackedScene? _effectTemplate;
 
     private void PopulateEffects(Control parent, DungeonViewSnapshot snapshot, bool compact)
     {
+        // BuffIndicator 让后出现的状态排在已有图标右侧，受击触发护盾不会推走手指下的目标。
+        var order = _buffBar.GetChildren().OfType<Button>().Select(b => b.GetMeta("effect_key").AsString()).ToArray();
+        var effects = Effects(snapshot).OrderBy(e =>
+        {
+            int index = Array.IndexOf(order, e.Id ?? e.Name);
+            return index < 0 ? int.MaxValue : index;
+        }).ToArray();
+        int gap = 1;
+        if (compact)
+        {
+            float available = parent.GetParent<Control>().Size.X;
+            gap = Math.Clamp((int)Math.Floor((available - 16 * effects.Length) / Math.Max(1, effects.Length - 1)), -6, 1);
+            parent.AddThemeConstantOverride("separation", gap);
+        }
         foreach (var old in parent.GetChildren())
         {
+            if (compact && old is Button button && button.IsVisibleInTree() &&
+                !effects.Any(e => (e.Id ?? e.Name) == button.GetMeta("effect_key").AsString()))
+                FadeEffect(button.GetNode<TextureRect>("Glyph"));
             parent.RemoveChild(old);
             old.QueueFree();
         }
         var template = _effectTemplate ??= GD.Load<PackedScene>("res://scenes/ui/component/dungeon/effect.tscn");
-        foreach (var effect in Effects(snapshot))
+        foreach (var effect in effects)
         {
             var button = template.Instantiate<Button>();
             if (effect.Id != null) button.Name = effect.Id;
+            if (compact) button.SetMeta("effect_key", effect.Id ?? effect.Name);
             var icon = button.GetNode<TextureRect>("Glyph");
             icon.Texture = effect.Icon.Texture;
             icon.Modulate = effect.Icon.Tint;
             button.GetNode<Label>("Name").Text = compact ? "" : effect.Name;
-            var value = button.GetNode<Label>("Value");
-            value.Text = compact ? effect.Value : "";
-            if (effect.Id is "WarriorShield" or "Barrier")
-                value.AddThemeColorOverride("font_color", new Color(.2f, 1, .2f, .7f));
+            parent.AddChild(button);
+            if (compact && effect.Value.Length > 0)
+            {
+                // 加入树并设置位图字体后再测量，避免默认字体把多位数字挤出滚动区。
+                var value = button.GetNode<Label>("Value");
+                SpdTypography.ApplyBitmap(value);
+                value.Text = effect.Value;
+                var color = effect.CounterTint ?? (effect.Id is "WarriorShield" or "Barrier" ? Colors.Green : Colors.White);
+                value.Modulate = new Color(color, .7f);
+                float width = value.GetThemeFont("font").GetStringSize(effect.Value, fontSize: 8).X;
+                float right = 16 + Math.Min(0, gap);
+                float scale = width > right ? .5f : 1;
+                value.Scale = Vector2.One * scale;
+                value.Size = new(width, 8);
+                value.Position = new(right - width * scale, 16 - 8 * scale);
+            }
             button.TooltipText = effect.Name;
             button.Pressed += () =>
             {
@@ -124,7 +165,8 @@ public partial class DungeonPage
                 {
                     float maximum = Math.Max(28, MenuWidgets.DetailHeight(layer.Surface.Size) - 32);
                     scroll.CustomMinimumSize = new(0, Math.Min(maximum, description.GetMinimumSize().Y));
-                    detail.Size = new(132, detail.GetCombinedMinimumSize().Y);
+                    float width = Mathf.Clamp(Mathf.Round(layer.Surface.Size.X * .35f), 124, 168);
+                    detail.Size = new(Math.Min(width, layer.Surface.Size.X - 8), detail.GetCombinedMinimumSize().Y);
                     detail.Position = ((layer.Surface.Size - detail.Size) / 2).Round();
                 }
                 detail.MinimumSizeChanged += Resize;
@@ -132,8 +174,23 @@ public partial class DungeonPage
                 layer.Surface.Resized += Resize;
                 Resize();
             };
-            parent.AddChild(button);
         }
+    }
+
+    private void FadeEffect(TextureRect glyph)
+    {
+        // 把退场副本放在滚动区外，放大时不被状态栏裁掉，也不挡住下一次点按。
+        var ghost = new TextureRect
+        {
+            Texture = glyph.Texture, Modulate = new Color(glyph.Modulate, .6f),
+            Size = glyph.Size, PivotOffset = glyph.Size / 2, MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        _hud.AddChild(ghost);
+        ghost.GlobalPosition = glyph.GlobalPosition;
+        var tween = ghost.CreateTween().SetParallel();
+        tween.TweenProperty(ghost, "scale", Vector2.One * 6, .6);
+        tween.TweenProperty(ghost, "modulate:a", 0, .6);
+        tween.Chain().TweenCallback(Callable.From(ghost.QueueFree));
     }
 
     private int _lastHeroPage;

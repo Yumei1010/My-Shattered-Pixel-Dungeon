@@ -127,7 +127,7 @@ public sealed class ActorBuffState
     public bool IsExpired => Kind switch
     {
         BuffKind.TimeBubble => Remaining < -0.001f,
-        BuffKind.Bleeding => (int)MathF.Round(Remaining) <= 0,
+        BuffKind.Bleeding => BuffRules.BleedDamage(Remaining) <= 0,
         _ => Remaining <= 0f
     };
 

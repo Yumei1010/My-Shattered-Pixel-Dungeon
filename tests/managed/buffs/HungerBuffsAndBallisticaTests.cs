@@ -159,6 +159,28 @@ public sealed class HungerBuffsAndBallisticaTests : IDisposable
     }
 
     [Fact]
+    public void Healing_RoundsHalfUpAndDeductsTheSameAmount()
+    {
+        var healing = new ActorBuffState { Kind = BuffKind.Healing, Remaining = 10, PercentPerTick = .25f };
+        var tick = BuffRules.TickBuffOneTurn(healing, 1, false, new JavaRandomStream(1));
+        Assert.Equal(3, tick.Healed);
+        Assert.Equal(7f, healing.Remaining);
+    }
+
+    [Theory]
+    [InlineData(0.49f, 0)]
+    [InlineData(0.5f, 1)]
+    [InlineData(2.5f, 3)]
+    public void Bleeding_RoundsHalfUpBeforeDecay(float level, int expected)
+    {
+        var bleeding = new ActorBuffState { Kind = BuffKind.Bleeding, Remaining = level };
+        Assert.Equal(expected == 0, bleeding.IsExpired);
+        var tick = BuffRules.TickBuffOneTurn(bleeding, 1, false, new JavaRandomStream(1));
+        Assert.Equal(expected, tick.Damage);
+        Assert.Equal(bleeding.IsExpired, tick.Expired);
+    }
+
+    [Fact]
     public async Task CoreBuffs_PotionHealingCureRules_WaterWashOff_AndMobDotDeath_WorkDeterministically()
     {
         // 1. Burning & Ooze 踩水清洗时机校验（原版 acted=false 首跳后洗，acted=true 立即洗去不扣血）

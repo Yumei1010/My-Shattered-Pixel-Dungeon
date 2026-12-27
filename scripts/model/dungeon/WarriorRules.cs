@@ -224,14 +224,14 @@ public static class WarriorRules
     public static float ShieldDecayFactor(HeroState hero) =>
         Guard(hero) switch { 1 => .5f, 2 => .25f, 3 => 0, _ => 1 };
 
-    public static void Tick(HeroState hero, bool enemies, bool regen)
+    public static void Tick(HeroState hero, bool enemies, bool regen, bool sealActivated = false)
     {
         float factor = ShieldDecayFactor(hero);
         var w = hero.Warrior;
         if (w.Cooldown == 0 && w.Shield == 0 && w.Barrier == 0 && w.Anger == 0
             && w.Protection == 0 && w.ProjectileCooldown == 0) return;
-        int cooldown = Math.Max(0, w.Cooldown - (regen ? 1 : 0));
-        float peace = enemies || w.Shield == 0 ? 0 : w.Peace + factor;
+        int cooldown = Math.Max(0, w.Cooldown - (regen && !sealActivated ? 1 : 0));
+        float peace = sealActivated || enemies || w.Shield == 0 ? 0 : w.Peace + factor;
         float decay = w.Decay + Math.Min(1, w.Barrier / 20f) * factor;
         if (peace >= 5)
         {

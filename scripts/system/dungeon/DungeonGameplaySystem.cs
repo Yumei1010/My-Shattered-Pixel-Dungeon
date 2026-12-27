@@ -2311,6 +2311,8 @@ public sealed partial class DungeonGameplaySystem(
             // 流血 / 燃烧 / 中毒 / 苛性淤泥及持续状态结算（结合元素之戒抗性与踩水熄灭/清洗）
             var onWater = floor.Terrain[hero.Cell] == TerrainType.Water && !BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation);
             var elemResMult = WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings);
+            // 同次状态结算中新触发的战士护盾，从下一次才开始倒计时。
+            bool sealReady = hero.Warrior.Cooldown == 0;
             // 受伤可能同时耗尽并移除招架盾。
             foreach (var buff in hero.Buffs.AsEnumerable().Reverse())
             {
@@ -2410,7 +2412,7 @@ public sealed partial class DungeonGameplaySystem(
             if (hero.IsAlive) ClassArmorRules.Recharge(hero.Belongings, floor.RegenOn);
             WarriorRules.Tick(hero, floor.Mobs.Values.Any(m => IsEnemy(m)
                 && floor.Visibility.IsVisible(m.Cell) && !BuffRules.HasBuff(m.Buffs, BuffKind.Invisibility)),
-                floor.RegenOn);
+                floor.RegenOn, sealActivated: sealReady && hero.Warrior.Cooldown > 0);
             if (floor.IsLocked) floor.Battle = floor.Battle?.Tick();
             if (hero.IsAlive && floor.ReturningBoomerangs.Count > 0)
                 AdvanceBoomerangs(runId, dungeon, floor, hero, actors, simulation, tick, rng, feedback);

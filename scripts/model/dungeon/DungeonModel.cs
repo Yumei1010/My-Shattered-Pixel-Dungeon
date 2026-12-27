@@ -903,7 +903,7 @@ public sealed class DungeonModel
                 BuffKind.Corruption => "为英雄而战，每回合损失最大生命的 1%。",
                 BuffKind.Adrenaline => $"攻击速度提高，剩余 {turns} 回合。",
                 BuffKind.Healing => $"持续治疗中，剩余约 {turns} 点生命回复。",
-                BuffKind.Bleeding => $"流血不止（当前强度 {(int)MathF.Round(b.Remaining)}），每回合持续掉血。",
+                BuffKind.Bleeding => $"流血不止（当前强度 {BuffRules.BleedDamage(b.Remaining)}），每回合持续掉血。",
                 BuffKind.Burning => $"正在燃烧（剩余 {turns} 回合），踩入积水可立即熄灭。",
                 BuffKind.Poison => $"身中剧毒（剩余 {turns} 回合），可用治疗/净化药剂解除。",
                 BuffKind.Ooze => $"被苛性淤泥腐蚀（剩余 {turns} 回合），踩入积水可洗去。",

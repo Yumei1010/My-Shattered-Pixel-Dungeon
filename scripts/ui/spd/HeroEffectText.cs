@@ -10,6 +10,7 @@ internal static class HeroEffectText
 {
     private static string Key(BuffKind kind) => kind switch
     {
+        BuffKind.EarthenArmor => "actors.buffs.barkskin",
         BuffKind.Sungrass => "plants.sungrass$health",
         BuffKind.TimeBubble => "plants.swiftthistle$timebubble",
         BuffKind.FeatherFall => "items.potions.elixirs.elixiroffeatherfall$featherbuff",
@@ -31,18 +32,33 @@ internal static class HeroEffectText
         _ => "actors.buffs." + kind.ToString().ToLowerInvariant()
     };
 
+    // FlavourBuff 的 visualcooldown 包含本次行动。持续伤害、储量和护甲独立计数。
+    private static float DisplayAmount(BuffSnapshot buff) => buff.Kind switch
+    {
+        BuffKind.EarthenArmor => MathF.Ceiling(buff.Remaining / 50),
+        BuffKind.ArcaneArmor => MathF.Ceiling(buff.Remaining / 80),
+        BuffKind.Bleeding => BuffRules.BleedDamage(buff.Remaining),
+        BuffKind.Burning or BuffKind.Poison or BuffKind.Ooze or BuffKind.Corrosion or BuffKind.Healing
+            or BuffKind.AquaHealing or BuffKind.Sungrass or BuffKind.TimeBubble or BuffKind.Barrier
+            or BuffKind.PrismaticGuard or BuffKind.RockArmor or BuffKind.Barkskin or BuffKind.Blocking
+            or BuffKind.ConservedDamage or BuffKind.FireImbue or BuffKind.ToxicImbue => buff.Remaining,
+        _ => buff.Remaining + 1
+    };
+
+    public static string Counter(BuffSnapshot buff) => buff.Kind switch
+    {
+        BuffKind.MagicalSleep or BuffKind.GravityChaos or BuffKind.Corruption or BuffKind.Doom => "",
+        BuffKind.Corrosion => buff.DetailValue.ToString(),
+        _ => ((int)DisplayAmount(buff)).ToString()
+    };
+
     public static (string Name, string Description) Describe(BuffSnapshot buff)
     {
-        string turns = buff.Remaining.ToString("0.##", CultureInfo.InvariantCulture);
+        string turns = DisplayAmount(buff).ToString("0.##", CultureInfo.InvariantCulture);
         string value = buff.DetailValue.ToString();
         string left = MathF.Ceiling(buff.Remaining).ToString();
-        if (buff.Kind == BuffKind.EarthenArmor)
-        {
-            int block = (int)MathF.Ceiling(buff.Remaining / 50);
-            return (TitleCase(T("items.potions.exotic.potionofearthenarmor.name")),
-                Local(buff.DescriptionZh, $"額外抵擋 0 至 {block} 點物理傷害，每 50 回合衰減一層。",
-                    $"Blocks 0–{block} physical damage. One layer wears off every 50 turns."));
-        }
+        string Decay(int interval) =>
+            ((buff.Remaining - 1) % interval + 1).ToString("0.##", CultureInfo.InvariantCulture);
         string key = Key(buff.Kind);
         var table = Table(key.Split('.')[0]);
         string name = TitleCase(table.GetValueOrDefault(key + ".name", buff.NameZh));
@@ -55,9 +71,8 @@ internal static class HeroEffectText
             BuffKind.Chill or BuffKind.Corrosion => (turns, value),
             BuffKind.PrismaticGuard or BuffKind.RockArmor => (left, value),
             BuffKind.Blocking or BuffKind.MagicCharge => (value, turns),
-            BuffKind.Bleeding => (MathF.Round(buff.Remaining).ToString(), ""),
-            BuffKind.ArcaneArmor => (MathF.Ceiling(buff.Remaining / 80).ToString(),
-                ((buff.Remaining - 1) % 80 + 1).ToString(CultureInfo.InvariantCulture)),
+            BuffKind.EarthenArmor => (turns, Decay(50)),
+            BuffKind.ArcaneArmor => (turns, Decay(80)),
             BuffKind.Barkskin => (left, "1"),
             _ => (turns, "")
         };

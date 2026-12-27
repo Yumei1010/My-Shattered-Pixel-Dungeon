@@ -152,12 +152,21 @@ func _stats(panel: Control, seed: String, life: String, amount: String) -> bool:
 
 func _check_effect_icons(row: Control) -> bool:
 	# BuffIndicator frames in SPD 4.0.3. Haste and stamina share a frame.
-	var frames := [84, 11, 33, 41, 41, 34, 34]
-	var tints := [Color.WHITE, Color.WHITE, Color.WHITE, Color(1, .8, 0), Color(.5, 1, .5), Color.GREEN, Color.YELLOW]
+	var frames := [84, 11, 33, 41, 41, 34, 34, 24, 20, 26, 3]
+	var counts := ["3", "6", "6", "20", "100", "6", "6", "2", "5", "2", "4"]
+	var tints := [Color.WHITE, Color.WHITE, Color.WHITE, Color(1, .8, 0), Color(.5, 1, .5), Color.GREEN, Color.YELLOW,
+			Color.WHITE, Color(1, .5, 2), Color.WHITE, Color(.6, .2, .6)]
 	if row.get_child_count() != frames.size():
 		_fail("Unexpected effect count in " + row.name)
 		return false
 	for i in frames.size():
+		if row.name == "BuffBar":
+			var amount := row.get_child(i).get_node("Value") as Label
+			var tint := Color.RED if i in [1, 2, 9, 10] else Color.GREEN
+			if amount.text != counts[i] or not amount.modulate.is_equal_approx(Color(tint, .7)) \
+					or not row.get_global_rect().encloses(amount.get_global_rect()):
+				_fail("Wrong effect counter at %d: %s %s" % [i, amount.text, amount.modulate])
+				return false
 		var glyph := row.get_child(i).get_node("Glyph") as TextureRect
 		var atlas := glyph.texture as AtlasTexture
 		var origin := Vector2(frames[i] % 16, floori(frames[i] / 16.0)) * 16

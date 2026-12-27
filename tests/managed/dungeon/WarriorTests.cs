@@ -458,6 +458,18 @@ public sealed class WarriorTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task BleedingActivatesShieldBeforeItsFirstCooldownTick()
+    {
+        Hero.Hp = 10;
+        BuffRules.ApplyHealing(Hero.Buffs, 10);
+        BuffRules.SetBleeding(Hero.Buffs, 2.5f);
+        await Send(HeroIntent.Wait());
+        Assert.Equal((13, 2, 150, 0f), (Hero.Hp, Hero.Warrior.Shield, Hero.Warrior.Cooldown, Hero.Warrior.Peace));
+        await Send(HeroIntent.Wait());
+        Assert.Equal(149, Hero.Warrior.Cooldown);
+    }
+
+    [Fact]
     public async Task S2_S3_S4_SaveOneTickBeforeRefund()
     {
         await Grow(2);

@@ -88,8 +88,12 @@ def profile(slot, name):
     if name == "barrier":
         warrior.update(barrier=7, barrierFromGlyph=True)
     if name == "icons":
-        hero["buffs"].extend(dict(kindId=kind, remaining=5) for kind in
+        hero["buffs"].extend(dict(kindId=kind, remaining={"haste": 19, "stamina": 99}.get(kind, 5)) for kind in
                              ("roots", "vertigo", "haste", "stamina", "artifact_recharge", "recharging"))
+        hero["buffs"].extend([dict(kindId="earthen_armor", remaining=99),
+                              dict(kindId="arcane_armor", remaining=399),
+                              dict(kindId="bleeding", remaining=2.25),
+                              dict(kindId="poison", remaining=4)])
 
 
 def rewards(slot, name):
