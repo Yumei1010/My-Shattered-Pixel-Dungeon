@@ -1124,6 +1124,7 @@ public partial class DungeonPage : Control
 
             if (slots.IsDefaultOrEmpty || i >= slots.Length || slots[i].Kind == QuickSlotBindingKind.Empty)
             {
+                icon.Material = null;
                 icon.Texture = null;
                 icon.Visible = false;
                 SetSlotBadges(btn, badge, null, "");
@@ -1140,6 +1141,7 @@ public partial class DungeonPage : Control
             var artifact = bound is { Category: ItemCategory.Artifact } ? bound : null;
             var shortcut = artifact == null ? null : ArtifactActions(hero, artifact).FirstOrDefault(a => a.Primary);
             icon.Visible = true;
+            icon.Material = _equipmentGlow.For(bound);
             icon.Texture = SpdUiAtlas.GetItemSprite(slot.SpriteRect);
             SetSlotBadges(btn, badge, bound, bound != null ? SlotBadgeText(bound) : slot.Kind == QuickSlotBindingKind.Waterskin
                 ? $"{hero.DewCharges}/{hero.MaxDewCharges}" : slot.BadgeText);

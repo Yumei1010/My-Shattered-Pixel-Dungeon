@@ -1,6 +1,7 @@
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.plants;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
@@ -122,6 +123,8 @@ public partial class DungeonPage
 
     private static string ItemTitle(ItemSnapshot? item)
     {
+        if (item != null && PlantCatalog.TryFromSeedDefinitionId(item.DefinitionId, out var plant))
+            return MenuWidgets.T($"plants.{PlantCatalog.ToKindId(plant)}$seed.name");
         string key = item switch
         {
             null => ItemKey(null),
@@ -136,6 +139,9 @@ public partial class DungeonPage
 
     private static string ItemMarkup(HeroSnapshot hero, ItemSnapshot? item)
     {
+        if (item != null && PlantCatalog.TryFromSeedDefinitionId(item.DefinitionId, out var plant))
+            return MenuWidgets.T("plants.plant$seed.info").Replace("%s",
+                MenuWidgets.T($"plants.{PlantCatalog.ToKindId(plant)}.desc"));
         string description = item switch
         {
             null => MenuWidgets.T("items.waterskin.desc"),
@@ -257,7 +263,7 @@ public partial class DungeonPage
         else if (RunestoneRules.Inventory(item.DefinitionId))
             yield return new("Use", MenuWidgets.T("items.stones.inventorystone.ac_use"), () => OpenStonePicker(item), true);
         else if (item.Category == ItemCategory.Seed)
-            yield return new("Plant", "种植", () => DispatchHeroIntent(HeroIntent.UseItem(id)));
+            yield return new("Plant", MenuWidgets.T("plants.plant$seed.ac_plant"), () => DispatchHeroIntent(HeroIntent.UseItem(id)));
         else if (item.Category is ItemCategory.Food or ItemCategory.Potion or ItemCategory.Scroll)
         {
             string caption = MenuWidgets.T(item.Category switch

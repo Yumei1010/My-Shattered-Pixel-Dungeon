@@ -42,15 +42,17 @@ public partial class DungeonPage
     {
         var def = ItemCatalog.Get(reading.DefinitionId);
         const string key = "items.scrolls.inventoryscroll.";
+        bool enchant = reading.DefinitionId == ItemDefinitionId.ScrollEnchantment && !reading.Options.IsEmpty;
+        const string enchantKey = "items.scrolls.exotic.scrollofenchantment.cancel_warn";
         var warning = reading.FromResin ? "放弃本次免费蜕变？不会额外消耗回合。"
             : reading.FromBook ? "魔典已经消耗充能。放弃效果将消耗阅读时间。"
             : reading.FromSpell ? "法术已经消耗。放弃效果将消耗阅读时间。"
-            : reading.DefinitionId == ItemDefinitionId.ScrollEnchantment ? T("items.scrolls.exotic.scrollofenchantment.cancel_warn")
+            : enchant ? T(enchantKey)
             : T(key + "warning");
         ShowItemOptions(snap, "ScrollDiscardConfirm", def.NameZh,
             OwnedItem(snap.Hero, reading.ItemId)?.SpriteRect ?? def.SpriteRect, warning,
-            [new("DiscardScroll", reading.FromResin ? MenuWidgets.Local("放弃免费蜕变", "放棄免費蛻變", "Skip free metamorphosis") : T(key + "yes"), () => DispatchHeroIntent(HeroIntent.ReadScroll(reading.ItemId, pending: true, discard: true))),
-             new("KeepChoosing", T(key + "no"), () => OpenScrollChoice(reading.ItemId, reading.DefinitionId, reading))],
+            [new("DiscardScroll", reading.FromResin ? MenuWidgets.Local("放弃免费蜕变", "放棄免費蛻變", "Skip free metamorphosis") : T(enchant ? enchantKey + "_yes" : key + "yes"), () => DispatchHeroIntent(HeroIntent.ReadScroll(reading.ItemId, pending: true, discard: true))),
+             new("KeepChoosing", T(enchant ? enchantKey + "_no" : key + "no"), () => OpenScrollChoice(reading.ItemId, reading.DefinitionId, reading))],
             requireChoice: true);
     }
 
@@ -74,8 +76,8 @@ public partial class DungeonPage
         bool paid = reading != null;
         int left = (paid ? 1 : 0) + (scroll?.Quantity ?? 0);
         bool hasWeight = target.Category is ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.MissileWeapon;
-        int iconsY = 31 + (left > 1 ? 7 : 0) + (target.Identified ? 0 : 15);
-        int buttonsY = iconsY + (hasWeight ? 43 : 33);
+        int iconsY = 33 + (left > 1 ? 7 : 0) + (target.Identified ? 0 : 15);
+        int buttonsY = iconsY + (hasWeight ? 42 : 32);
         var panel = InventoryDialog(layer, 132, buttonsY + 23);
         var sprite = ItemCatalog.Get(ItemDefinitionId.ScrollUpgrade).SpriteRect;
         InventoryIcon(panel, sprite, 5, 5);
@@ -94,7 +96,7 @@ public partial class DungeonPage
         {
             int level = (target.Identified ? target.Level : 0) + i;
             int x = 66 + i * 30;
-            var tile = new ColorRect { Position = new(x + 6, iconsY), Size = new(18, 18), Color = new(.29f, .3f, .27f) };
+            var tile = new ColorRect { Position = new(x + 6, iconsY), Size = new(18, 18), Color = new Color("53564d99") };
             panel.AddChild(tile);
             InventoryIcon(tile, target.SpriteRect, 1, 1);
             var badge = Text(tile, target.Identified ? (level == 0 ? "" : level.ToString("+0;-0")) : (i == 0 ? "?" : "+1?"),
@@ -117,7 +119,7 @@ public partial class DungeonPage
         {
             if (ReferenceEquals(_latestSnapshot, snap)) OpenScrollChoice(source, ItemDefinitionId.ScrollUpgrade, reading);
         };
-        var offer = Btn(panel, "ConfirmUpgrade", T(key + "upgrade"), 6, buttonsY, 59, 16, () =>
+        var offer = Btn(panel, "ConfirmUpgrade", "", 6, buttonsY, 60, 16, () =>
         {
             if (layer.IsQueuedForDeletion() || HasPendingIntentRequest) return;
             layer.Dismissed = null;
@@ -128,6 +130,17 @@ public partial class DungeonPage
                 _upgradeReturn = new(ViewSessionToken, request, target.ItemId, scroll.ItemId);
         }, "red_button");
         offer.TooltipText = ItemTitle(target);
-        Btn(panel, "UpgradeBack", T(key + "back"), 66, buttonsY, 60, 16, layer.Close, "red_button");
+        var back = Btn(panel, "UpgradeBack", "", 67, buttonsY, 60, 16, layer.Close, "red_button");
+        void Caption(Button button, string text, bool upgrade)
+        {
+            int size = 9;
+            while (size > 6 && MenuWidgets.Font.GetStringSize(text, fontSize: size).X > 40) size--;
+            float x = Mathf.Floor(Math.Max(1, (button.Size.X - 18 - MenuWidgets.Font.GetStringSize(text, fontSize: size).X) / 2));
+            var icon = upgrade ? InventoryIcon(button, sprite, x, 0) : Art(button, "exit", x, 0, 16);
+            icon.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
+            Text(button, text, x + 18, 0, button.Size.X - x - 18, 16, size, align: HorizontalAlignment.Left);
+        }
+        Caption(offer, T(key + "upgrade"), true);
+        Caption(back, T(key + "back"), false);
     }
 }

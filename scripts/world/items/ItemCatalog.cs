@@ -66,7 +66,7 @@ public static class ItemCatalog
             new(ItemDefinitionId.BrokenSeal, "破损纹章", "破损纹章", "可附着在护甲上，在危急时提供护盾。",
                 ItemCategory.Seal, false, true, true, 0, new(32, 48, 13, 13)),
             new(ItemDefinitionId.Stylus, "奥术刻笔", "奥术刻笔", "为已知未受诅咒的护甲刻上一个不同的随机刻印。",
-                ItemCategory.Stylus, true, false, true, 0, new(16, 48, 12, 13)),
+                ItemCategory.Stylus, true, false, true, 0, new(16, 48, 12, 13), QuickSlottable: true),
             new(ItemDefinitionId.PotionBandolier, "药剂挎带", "药剂挎带", "收纳药剂。",
                 ItemCategory.Bag, false, false, true, 0, new(64, 480, 15, 16), QuickSlottable: true),
             new(ItemDefinitionId.ScrollHolder, "卷轴筒", "卷轴筒", "收纳卷轴。",

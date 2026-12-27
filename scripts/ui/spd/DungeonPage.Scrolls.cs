@@ -71,7 +71,8 @@ public partial class DungeonPage
             {
                 if (id == ItemDefinitionId.ScrollUpgrade) PreviewUpgrade(snapshot, source, target!, reading);
                 else DispatchHeroIntent(HeroIntent.ReadScroll(source, target: target!.ItemId, pending: spent));
-            }, CancelReading);
+            }, CancelReading, mainBag: id is ItemDefinitionId.ScrollUpgrade or ItemDefinitionId.ScrollRemoveCurse
+                or ItemDefinitionId.ScrollEnchantment);
             return;
         }
 
@@ -96,7 +97,10 @@ public partial class DungeonPage
                 {
                     var prefix = armor ? "items.armor.glyphs." : "items.weapon.enchantments.";
                     var effect = key[(key.IndexOf('_') + 1)..].Replace("_", "");
-                    info = MenuWidgets.Table("items").GetValueOrDefault(prefix + effect + ".desc");
+                    var table = MenuWidgets.Table("items");
+                    string noun = MenuWidgets.T(armor ? "items.armor.armor$glyph.glyph" : "items.weapon.weapon$enchantment.enchant");
+                    label = table.GetValueOrDefault(prefix + effect + ".name", label).Replace("%s", noun);
+                    info = table.GetValueOrDefault(prefix + effect + ".desc");
                 }
                 options.Add(new($"ScrollOption{index}", label, () =>
                     DispatchHeroIntent(HeroIntent.ReadScroll(source, pending: true, option: index)), Info: info));
@@ -123,8 +127,11 @@ public partial class DungeonPage
         }
         if (spent)
             Option("ConfirmDiscard", MenuWidgets.T("items.scrolls.exotic.scrollofenchantment.cancel"), CancelReading);
-        ShowItemOptions(snapshot, "ScrollChoice", resin ? "奇迹树脂 · 天赋蜕变" : def.NameZh,
-            OwnedItem(hero, source)?.SpriteRect ?? def.SpriteRect, prompt, options, CancelReading);
+        string heading = resin ? "奇迹树脂 · 天赋蜕变" : MenuWidgets.TitleCase(
+            MenuWidgets.Table("items").GetValueOrDefault(MenuLibrary.CatalogItemKey(id) + ".name", def.NameZh));
+        ShowItemOptions(snapshot, "ScrollChoice", heading,
+            OwnedItem(hero, source)?.SpriteRect ?? def.SpriteRect, prompt, options, CancelReading,
+            requireChoice: id == ItemDefinitionId.ScrollEnchantment && spent);
     }
 
     private static bool IsScrollTarget(string id, ItemSnapshot candidate) => id switch

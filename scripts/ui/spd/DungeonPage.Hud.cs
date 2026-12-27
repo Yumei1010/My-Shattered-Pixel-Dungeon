@@ -461,9 +461,12 @@ public partial class DungeonPage
         : item.IsWand ? (item.CurChargeKnown ? $"{item.CurCharges}/{item.MaxCharges}" : "?/?")
         : item.Quantity > 1 || item.Category == ItemCategory.MissileWeapon ? item.Quantity.ToString() : "";
 
+    private readonly EquipmentGlow _equipmentGlow = new();
+
     private void SetSlot(Button slot, ItemSnapshot? item, string? fallback = null, int? id = null, string badge = "", bool inPane = true)
     {
         var glyph = slot.GetNode<TextureRect>("Glyph");
+        glyph.Material = _equipmentGlow.For(item);
         glyph.Texture = item != null ? SpdUiAtlas.GetItemSprite(item.SpriteRect)
             : fallback == null ? null : GD.Load<Texture2D>($"res://resource/art/items/{fallback}.tres");
         glyph.Modulate = item == null && fallback is not ("pouch" or "waterskin") ? new Color(1,1,1,.25f) : Colors.White;

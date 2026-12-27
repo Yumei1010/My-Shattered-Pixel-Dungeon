@@ -55,7 +55,7 @@ public partial class DungeonPage
         {
             var row = Row(rows, 18);
             bool info = !string.IsNullOrWhiteSpace(option.Info);
-            int width = info ? bodyWidth - 20 : bodyWidth;
+            int width = info ? bodyWidth - 18 : bodyWidth;
             int inset = option.Icon != null ? 19 : 2;
             var button = Btn(row, option.Name, "", 0, 0, width, 18,
                 option.Enabled ? () => { if (option.Hold == null) Choose(option.Choose); } : null, "red_button");
@@ -74,9 +74,10 @@ public partial class DungeonPage
             label.Size = new(available, height);
             if (info)
             {
-                Btn(row, option.Name + "Info", "?", width + 2, 0, 18, height, () =>
+                var more = Btn(row, option.Name + "Info", "", width, 0, 18, height, () =>
                     ShowItemOptions(snapshot, "ItemOptionInfo", option.Text, option.Icon ?? icon, option.Info!,
-                        [new("CloseInfo", MenuWidgets.Local("确定", "確定", "OK"), () => { })]));
+                        [new("CloseInfo", MenuWidgets.Local("确定", "確定", "OK"), () => { })]), "");
+                Art(more, "info", 2, (height - 14) / 2, 14);
             }
         }
 
