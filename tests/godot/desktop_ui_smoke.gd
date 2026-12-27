@@ -17,7 +17,12 @@ func _run() -> void:
 	var smoke_save_dir := ProjectSettings.globalize_path("res://artifacts/smoke-saves")
 	_clear_directory(smoke_save_dir)
 	OS.set_environment("SPD_SAVE_DIR", smoke_save_dir)
-	preload("res://tests/godot/profile_fixture.gd").unlocked(smoke_save_dir)
+	# 历史返层、幽灵和首领表走二层入口普通门。未持有搜索页的路线单验。
+	var route := false
+	for flag in ["--sewer-return", "--sewer-ghost", "--sewer-goo", "--sewer-death"]:
+		if flag in OS.get_cmdline_user_args():
+			route = true
+	preload("res://tests/godot/profile_fixture.gd").unlocked(smoke_save_dir, false, route)
 
 	var err := change_scene_to_file(TITLE_SCENE_PATH)
 	if err != OK:
