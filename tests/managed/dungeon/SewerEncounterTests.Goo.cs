@@ -45,6 +45,35 @@ public sealed partial class SewerEncounterTests
         return goo;
     }
 
+    [Fact]
+    public async Task P510_KillingThrowLandsOnTopOfTheBossKey()
+    {
+        var goo = await Arena();
+        int cell = goo.Cell;
+        Hero.Cell = cell + 3;
+        goo.Hp = 2;
+        goo.DefenseSkill = goo.DrMax = 0;
+        var spear = Give(ThrowingSpear);
+        await Turn(goo, HeroIntent.Throw(spear.ItemId, cell));
+        Assert.False(goo.IsAlive);
+        Assert.True(Floor.BossDefeated);
+        Assert.Equal(new[] { WornKey, ThrowingSpear },
+            Floor.Items.Where(i => i.Cell == cell).Select(i => i.DefinitionId));
+        await Resume();
+        var top = Dungeon.BuildViewSnapshot().KnownItems.Last(i => i.Cell == cell);
+        Assert.Equal(ThrowingSpear, top.DefinitionId);
+        Hero.Cell = cell;
+        await Act(HeroIntent.PickUp(cell, top.ItemId));
+        Assert.NotNull(Bag.FindFirstInBackpackByDefinition(ThrowingSpear));
+        Assert.Equal(0, Dungeon.BuildViewSnapshot().Hero.WornKeys);
+        await Resume();
+        var key = Assert.Single(Floor.Items, i => i.Cell == cell);
+        Assert.Equal(WornKey, key.DefinitionId);
+        await Act(HeroIntent.PickUp(cell, key.ItemId));
+        Assert.Equal(1, Dungeon.BuildViewSnapshot().Hero.WornKeys);
+        Assert.DoesNotContain(Floor.Items, i => i.Cell == cell);
+    }
+
     [Theory]
     [InlineData(51, 5, 10, 8)]
     [InlineData(50, 2, 15, 12)]

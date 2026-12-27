@@ -284,8 +284,9 @@ public sealed partial class DungeonGameplaySystem
 
         if (Attack(targetMob))
         {
-            SettleHit(targetMob);
+            // MissileWeapon.onThrow 先完成命中和死亡掉落。可回收的投掷物最后落到堆顶。
             FinishHit(targetMob);
+            SettleHit(targetMob);
             if (def.Id == ItemDefinitionId.DisplacingDart && targetMob.IsAlive && targetMob.Cell != hitCell && !targetMob.Flying)
             {
                 int destination = targetMob.Cell;
