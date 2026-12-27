@@ -19,7 +19,7 @@ public partial class DungeonPage
     private RequestId _cueRequest;
     private RequestId? _pauseOnIntent;
     private long _cueRevision;
-    public bool IsPresenting => _presentation != null;
+    public bool IsPresenting => _presentation != null || _changingFloor;
     public int DisplayedTurn => _dungeonCanvas?.CurrentSnapshot?.TurnCount ?? -1;
     public int FlyingProjectiles => _dungeonCanvas?.ProjectileCount ?? 0;
 
@@ -40,7 +40,7 @@ public partial class DungeonPage
     private void TickPresentation(float delta)
     {
         // 首次加载资源或等待业务命令的耗时不属于新动作，不能在第一帧一并扣除。
-        if (IsPresenting)
+        if (_presentation != null)
         {
             var now = Time.GetTicksUsec();
             delta = Math.Min(.05f, (now - _lastPresentationTick) * .000001f * (float)Engine.TimeScale);
@@ -48,7 +48,7 @@ public partial class DungeonPage
         }
         _dungeonCanvas.AdvancePresentation(delta);
         AdvanceCombatEffects(delta);
-        if (IsPresenting) AdvancePresentation(delta);
+        if (_presentation != null) AdvancePresentation(delta);
     }
 
     private void AdvancePresentation(float delta)

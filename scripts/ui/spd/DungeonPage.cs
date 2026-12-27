@@ -328,6 +328,7 @@ public partial class DungeonPage : Control
     {
         if (_uiBuilt)
         {
+            if (_entry.Visible) AnimateEntry((float)delta);
             AnimateTalentHint((float)delta);
             AnimateJournal((float)delta);
             AnimateEnding((float)delta);
@@ -936,7 +937,10 @@ public partial class DungeonPage : Control
         if (IsPresenting || floorChanged || isInitial) StopPresentation();
         if (isInitial || isFirstProjection || floorChanged)
         {
+            bool newDepth = snap.Depth > _deepest;
             ShowProjection(previous, snap, feedback, true);
+            if (floorChanged && !isInitial && !snap.IsGameOver && !snap.Hero.PendingResurrection)
+                PresentTravel(previous!, snap, intent, feedback, newDepth);
             if (!snap.IsGameOver && ((isInitial && _enteredFromFreshRun) || (!isInitial && floorChanged)))
             {
                 _enteredFromFreshRun = false;
@@ -976,7 +980,7 @@ public partial class DungeonPage : Control
         RefreshInventory(hero);
         RefreshAimTarget(previous, snap, effectiveFeedback);
         if (!IsPresenting) RefreshContextActions(snap);
-        if (previous == null) PresentEntry();
+        if (previous == null) PresentEntry(snap.Depth);
 
         // 实时刷新顶部 Boss 血条与 Boss 音乐切换
         RefreshBossHudAndMusic(snap);
@@ -1261,6 +1265,7 @@ public partial class DungeonPage : Control
                     _seed = decision.Header!.RootSeed;
                     _deepest = decision.Header.VisitedFloors.Select(f => f.Depth).DefaultIfEmpty(1).Max();
                     _enteredFromFreshRun = true;
+                    ConfigureEntry(1, "descend");
                     this.SendCommandDetached(
                         new EnterDungeonCommand(RunRequestContext.Create(decision.Header.RunId, decision.FollowUpRequestId!.Value),
                             _hero.Id, customSeed: SpdSessionNavigation.CustomSeedInput is { Length: > 0 } seed ? seed : null,
@@ -1272,6 +1277,8 @@ public partial class DungeonPage : Control
                         ResetLocalRunPresentationState();
                     _seed = decision.Header!.RootSeed;
                     _deepest = decision.Header.VisitedFloors.Select(f => f.Depth).DefaultIfEmpty(1).Max();
+                    if (!_viewSession.HasProjectedContent)
+                        ConfigureEntry(decision.Header.CurrentFloorId?.Depth ?? 1, "continue");
                     this.SendCommandDetached(new RequestDungeonSnapshotCommand(decision.FollowUpRequestId!.Value));
                     return;
 
