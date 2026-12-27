@@ -1,3 +1,5 @@
+// SPD 4.0.3 (0fbf411d), Document.pageSprite, WndJournal.GuideTab and ScrollingListPane.ListItem. GPL-3.0-or-later.
+// Pixel Dungeon © 2012–2015 Oleg Dolya, Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.persistence;
 using MyShatteredPixelDungeon.scripts.world.items;
@@ -55,7 +57,7 @@ internal static partial class MenuLibrary
     }
 
     internal static void Populate(Control host, Control body, int tab, ulong pages, Action<int> read,
-        int initial = 0, Action<Control, int>? append = null, Action<int>? selected = null)
+        int initial = 0, Action<Control, int>? append = null, Action<int>? selected = null, string? identifyRune = null)
     {
         var scroll = Put(body, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled },
             0, 0, body.Size.X, body.Size.Y);
@@ -67,7 +69,7 @@ internal static partial class MenuLibrary
             selected?.Invoke(section);
             switch (tab)
             {
-                case 1: Guide(host, rows, "adventurers_guide", pages, read); break;
+                case 1: Guide(host, rows, pages, read, identifyRune); break;
                 case 2:
                     if ((pages & (1UL << (14 + section))) != 0)
                     {
@@ -107,6 +109,7 @@ internal static partial class MenuLibrary
                     FocusSection(n);
                     Section(n);
                 }, "red_button");
+                if (b.Disabled) b.Modulate = Colors.White;
                 var image = Art(b, "items/" + (Available(i) ? icons[i] : "something"), (w - 16) / 2, 1, 16);
                 buttons.Add(image);
             }
@@ -118,14 +121,25 @@ internal static partial class MenuLibrary
     private static void Heading(Control rows, string title) =>
         Text(Row(rows, 16), title, 0, 0, 212, 16, 9, SpdUiAtlas.TitleGold);
 
-    private static readonly string[] PageIcons = ["items/mastery","magnify","snake","items/scroll_isaz","items/ration","items/energy","skull",
-        "magnify","items/pickaxe","items/scroll_kaunan","items/iron_key","talent","items/spirit_bow","items/wand_firebolt"];
+    private static readonly string[] PageIcons =
+    [
+        "items/mastery", "magnify", "snake", "items/scroll_kaunan", "items/pasty", "items/trinket_cata", "items/tomb",
+        "magnify", "items/greataxe", "items/ring_emerald", "items/crystal_key", "talent", "items/spirit_bow", "items/wand_firebolt"
+    ];
 
-    internal static void ShowStory(Control host, int index, Action<int> read)
+    private static string StoryIcon(int index, string? identifyRune)
+    {
+        if (index == 3 && !string.IsNullOrEmpty(identifyRune)) return "items/scroll_" + identifyRune.ToLowerInvariant();
+        if (index < PageIcons.Length) return PageIcons[index];
+        return index < 23 ? "items/alch_page" : LoreIcons[1 + (index - 23) / 6];
+    }
+
+    internal static void ShowStory(Control host, int index, Action<int> read, string? identifyRune = null)
     {
         var key = JournalPages.Unlocked(1UL << index).Single().Key;
         var story = MenuLayer.Open(host, "Story");
-        story.Detail(T(key + ".title"), index < 14 ? PageIcons[index] : "journal", T(key + ".body"), true);
+        story.Detail(T(key + ".title"), StoryIcon(index, identifyRune), T(key + ".body"), true,
+            configureIcon: image => image.StretchMode = TextureRect.StretchModeEnum.KeepCentered);
         story.Dismissed = () => read(index);
         if (host is DungeonPage) story.HandleKey = k =>
         {
@@ -135,28 +149,26 @@ internal static partial class MenuLibrary
         };
     }
 
-    private static void Guide(Control host, Control rows, string document, ulong pages, Action<int> read)
+    private static void Guide(Control host, Control rows, ulong pages, Action<int> read, string? identifyRune)
     {
-        string prefix = "journal.document." + document + ".";
-        Heading(rows, T(prefix + "title"));
-        int i = 0;
-        foreach (var key in Table("journal").Keys.Where(k => k.StartsWith(prefix) && k.EndsWith(".body")))
+        Heading(rows, T("journal.document.adventurers_guide.title"));
+        // 以存档位号而非各语言 JSON 的枚举顺序确定页名和读页命令。
+        for (int i = 0; i < PageIcons.Length; i++)
         {
-            bool guide = document == "adventurers_guide";
-            int index = i++;
-            bool owned = !guide || (pages & (1UL << index)) != 0;
-            string title = owned ? T(key[..^4] + "title") : T("windows.wndjournal$guidetab.missing");
-            var icon = guide ? PageIcons[index] : "journal";
+            int index = i;
+            ulong bit = 1UL << index;
+            string key = JournalPages.Unlocked(bit).Single().Key;
+            bool owned = (pages & bit) != 0;
+            string title = owned ? T(key + ".title") : TitleCase(T("windows.wndjournal$guidetab.missing"));
+            string icon = owned ? StoryIcon(index, identifyRune) : "items/guide_page";
             var row = Row(rows, 17);
             Put(row, new ColorRect { Color = new Color("222222") }, 0, 0, 212, 1);
-            string name = host is TitlePage ? "Read" : "Page" + key[..^5].Replace(".", "_");
-            var b = Btn(row, name, "", 0, 1, 212, 16, !owned ? null : () =>
-            {
-                if (guide) ShowStory(host, index, read);
-                else MenuLayer.Open(host, "Story").Detail(title, icon, T(key), true);
-            }, "");
-            Art(b, icon, 1, 0, 16);
-            Text(b, title, 18, 0, 192, 16, 7, null, HorizontalAlignment.Left);
+            string name = host is TitlePage ? "Read" : "Page" + key.Replace(".", "_");
+            var b = Btn(row, name, "", 0, 1, 212, 16,
+                owned ? () => ShowStory(host, index, read, identifyRune) : null, "");
+            if (!owned) b.Modulate = new Color("999999");
+            Art(b, icon, 0, 0, 16).StretchMode = TextureRect.StretchModeEnum.KeepCentered;
+            Text(b, title, 17, 0, 193, 16, 7, null, HorizontalAlignment.Left);
         }
     }
 

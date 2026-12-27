@@ -101,6 +101,9 @@ public partial class DungeonPage
     {
         if (_latestSnapshot is not { } snap) return;
         SpdUiAudio.PlayClick(this);
+        // 标题页使用默认图标。局内只使用玩家已鉴定的符文。
+        var identifyRune = snap.IdentificationCatalog.IsDefaultOrEmpty ? null : snap.IdentificationCatalog
+            .FirstOrDefault(item => item.DefinitionId == ItemDefinitionId.ScrollIdentify && item.IsKnown)?.LabelId;
         var page = _flashingPage;
         if (page >= 0)
         {
@@ -110,7 +113,7 @@ public partial class DungeonPage
             else
             {
                 if (_journalTab == 3) _catalogSection = 3;
-                MenuLibrary.ShowStory(this, page, ReadJournalPage);
+                MenuLibrary.ShowStory(this, page, ReadJournalPage, identifyRune);
                 return;
             }
         }
@@ -136,7 +139,7 @@ public partial class DungeonPage
                     if (tab == 0) JournalNotes(window, rows, snap);
                     if (tab == 3 && section < 2) IdentificationRows(rows, snap, section);
                 },
-                section => { if (tab == 2) _chapter = section; if (tab == 3) _catalogSection = section; });
+                section => { if (tab == 2) _chapter = section; if (tab == 3) _catalogSection = section; }, identifyRune);
         }, _journalTab);
         if (_journalTab == 0 && notePosition >= 0 && notePosition < snap.Hero.NoteCount)
             ShowJournalRecord(window, snap, notePosition);

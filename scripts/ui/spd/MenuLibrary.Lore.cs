@@ -47,11 +47,12 @@ internal static partial class MenuLibrary
         }
     }
 
+    private static readonly string[] LoreIcons = ["icons/stairs", "items/sewer_page", "items/prison_page", "items/caves_page", "items/city_page", "items/halls_page"];
+
     private static void Lore(Control host, Control rows, ulong pages, Action<int> read)
     {
         // 区域故事和随机散页有不同编号。只对已取得的 23–52 位发读页命令。
         string[] books = ["intros", "sewers_guard", "prison_warden", "caves_explorer", "city_warlock", "halls_king"];
-        string[] icons = ["icons/stairs", "items/sewer_page", "items/prison_page", "items/caves_page", "items/city_page", "items/halls_page"];
         string[] intros = ["dungeon", "sewers", "prison", "caves", "city", "halls"];
         int regions = SpdSessionNavigation.Progress.EnteredSewers ? 2 : 1;
         int Count(int book) => book == 0 ? regions :
@@ -70,7 +71,7 @@ internal static partial class MenuLibrary
             int count = Count(book);
             string title = count > 0 ? T(prefix + ".title") : "???";
             Text(heading, $"{title} ({count}/6)", column * 108, 0, 106, 9, 7, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
-            var texture = GD.Load<Texture2D>("res://resource/art/" + icons[book] + ".tres");
+            var texture = GD.Load<Texture2D>("res://resource/art/" + LoreIcons[book] + ".tres");
             for (int n = 0; n < 6; n++)
             {
                 int index = book == 0 ? n - 6 : 23 + (book - 1) * 6 + n;

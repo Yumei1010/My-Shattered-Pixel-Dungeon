@@ -112,6 +112,11 @@ func _run() -> void:
 	for i in 4:
 		await _click("Section%d" % i)
 	await _click("Tab2")
+	var guide_error := preload("res://tests/godot/p509_guide.gd").check(current_scene, false)
+	if not guide_error.is_empty():
+		push_error(guide_error)
+		quit(1)
+		return
 	await _click("Read")
 	await _capture("story")
 	await _back()

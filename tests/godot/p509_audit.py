@@ -121,7 +121,7 @@ def checkpoints(suite, name):
     # Each replay has its own required frames. A stray screenshot cannot replace a missing step.
     if suite == "intro":
         return set(("welcome lock-mage lock-rogue lock-huntress lock-duelist lock-cleric warrior two-tabs "
-                    "locked-talents intro map tutorial-menu before-pickup flight pickup story status read guide "
+                    "locked-talents intro map tutorial-menu before-pickup flight pickup story status read guide missing-page "
                     "equipment consumables").split())
     if suite == "update":
         return {"update", "changes"}

@@ -236,6 +236,26 @@ func _read(game: Node, lang: String) -> void:
 	await _sewer_key(KEY_J)
 	if not await _eventually("Pagejournal_document_adventurers_guide_intro"): return
 	await _capture_stage("guide")
+	var rune := str(saved.hero.identification.scrollLabels.scroll_identify).to_lower()
+	var error := preload("res://tests/godot/p509_guide.gd").check(game, true, rune)
+	if not error.is_empty():
+		_fail(error)
+		return
+	var missing := _find_button(game, "Pagejournal_document_adventurers_guide_searching")
+	var scroll := missing.get_parent().get_parent().get_parent() as ScrollContainer
+	scroll.ensure_control_visible(missing)
+	await _wait_frames(4)
+	if not scroll.get_global_rect().encloses(missing.get_global_rect()):
+		_fail("Missing guide page outside the visible list")
+		return
+	await _click_control(missing)
+	await _wait_frames(4)
+	if _has("Story") or not _has("DungeonJournal") or _dungeon().hero.milestones.readPages != 1:
+		_fail("Unavailable guide page opened a story or changed progress")
+		return
+	await _capture_stage("missing-page")
+	scroll.scroll_vertical = 0
+	await _wait_frames(4)
 	if not await _tap("Pagejournal_document_adventurers_guide_examining") or not _has("Story"):
 		_fail("Missing nested guide story.")
 		return
@@ -246,6 +266,10 @@ func _read(game: Node, lang: String) -> void:
 		return
 	await _sewer_key(KEY_TAB)
 	if not await _eventually("Section8"): return
+	var unavailable := _find_button(game, "Section8")
+	if not unavailable.disabled or unavailable.modulate != Color.WHITE:
+		_fail("Unavailable alchemy chapter should keep its red background.")
+		return
 	await _sewer_key(KEY_J)
 	await _wait_frames(5)
 	if _has("DungeonJournal"):
