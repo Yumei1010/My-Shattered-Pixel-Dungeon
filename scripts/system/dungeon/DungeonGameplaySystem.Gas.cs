@@ -81,7 +81,7 @@ public sealed partial class DungeonGameplaySystem
 
     // 当前浓度先影响同格角色。新扩散到的格子从下一次结算才开始生效。
     private void TickGases(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
-        ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+        ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback, bool tickCold)
     {
         if (floor.Blizzard.Count + floor.Inferno.Count + floor.Electricity.Count != 0)
         {
@@ -104,7 +104,7 @@ public sealed partial class DungeonGameplaySystem
         if (floor.SmokeScreen.Count != 0) SpreadGas(floor, floor.SmokeScreen);
         if (floor.StormCloud.Count != 0) Flood(floor, hero);
         if (!floor.EternalFire.IsEmpty || floor.LiquidFire.Count + floor.Freezing.Count > 0)
-            TickHeatAndCold(runId, dungeon, floor, hero, rng, feedback);
+            TickHeatAndCold(runId, dungeon, floor, hero, rng, feedback, tickCold);
         if (floor.CorrosiveGas.Count != 0)
         {
             if (floor.CorrosiveGasStrength == 0) floor.CorrosiveGasStrength = floor.PotionCorrosionStrength;

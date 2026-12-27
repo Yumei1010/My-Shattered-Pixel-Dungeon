@@ -763,9 +763,21 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Chill));
         await Resume();
         int before = Floor.Freezing[center];
-        Assert.Equal(7, before);
-        await Act(HeroIntent.Wait());
-        Assert.Equal(before - 1, Floor.Freezing[center]);
+        // 结算时刻为 0、1、2、3。3.331 回合已过了第四次寒气作用。
+        Assert.Equal(6, before);
+        for (int i = 1; i <= 5; i++)
+        {
+            await Act(HeroIntent.Wait());
+            Assert.Equal(before - i, Floor.Freezing[center]);
+        }
+        await Act(HeroIntent.Step(-1, 0));
+        Assert.Equal(door, Hero.Cell);
+        Assert.Empty(Floor.Freezing);
+        await Resume();
+        await Act(HeroIntent.Step(-1, 0));
+        Assert.Equal(center, Hero.Cell);
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Chill));
+        Assert.Equal(9.25f + 1f / .925f, Time, 4);
     }
 
     [Fact]

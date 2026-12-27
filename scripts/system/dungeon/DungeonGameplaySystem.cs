@@ -2104,6 +2104,8 @@ public sealed partial class DungeonGameplaySystem(
 
         var previousHp = hero.Hp;
         int hourglassDelays = 0;
+        // 原版寒气在同刻英雄之后作用。英雄恰好到整数拍时仍可先行动，跨过去则不能再延后一拍。
+        float nextColdTick = MathF.Ceiling(simulation.Now);
         SpendHeroTime(heroTimeCost);
 
         while (true)
@@ -2120,7 +2122,7 @@ public sealed partial class DungeonGameplaySystem(
                     if (hero.NextBuffTickTime < entry.Time || (hero.DeferredDamage > 0 && hero.DeferredAt < entry.Time))
                     {
                         PumpBuffsAndHungerUpTo(runId, dungeon, floor, hero, actors, simulation,
-                            MathF.BitDecrement(entry.Time), rng, feedback, ref hourglassDelays);
+                            MathF.BitDecrement(entry.Time), rng, feedback, ref hourglassDelays, ref nextColdTick);
                         if (!hero.IsAlive) return SimulationStepDirective.StopRun("hero_died");
                         if (IsFalling(floor, hero)) return SimulationStepDirective.AwaitInput();
                     }
@@ -2179,7 +2181,7 @@ public sealed partial class DungeonGameplaySystem(
 
             // 按模拟时钟结算，预算切片不能额外触发状态或饥饿。
             if (IsFalling(floor, hero)) return;
-            PumpBuffsAndHungerUpTo(runId, dungeon, floor, hero, actors, simulation, simulation.Now, rng, feedback, ref hourglassDelays);
+            PumpBuffsAndHungerUpTo(runId, dungeon, floor, hero, actors, simulation, simulation.Now, rng, feedback, ref hourglassDelays, ref nextColdTick);
             if (IsFalling(floor, hero)) return;
             if (!hero.IsAlive)
             {
@@ -2220,7 +2222,8 @@ public sealed partial class DungeonGameplaySystem(
         float simNow,
         IRandomStream rng,
         List<DungeonFeedbackEvent> feedback,
-        ref int hourglassDelays)
+        ref int hourglassDelays,
+        ref float nextColdTick)
     {
         // 长动作按时刻交错推进双方状态，避免先结算英雄未来的死亡。
         while (hero.IsAlive && (hero.NextBuffTickTime <= simNow
@@ -2256,7 +2259,8 @@ public sealed partial class DungeonGameplaySystem(
             }
             TickDust(runId, dungeon, floor, hero, actors, simulation, rng);
             TickTrinkets(runId, dungeon, floor, hero, actors, simulation, rng);
-            TickGases(runId, dungeon, floor, hero, actors, rng, feedback);
+            TickGases(runId, dungeon, floor, hero, actors, rng, feedback, tickCold: nextColdTick < tick);
+            nextColdTick = tick;
             if (!hero.IsAlive) break;
 
             // 持续治疗 Buff（原版优先级 HERO_PRIO - 1，先于减益与饥饿生效）
@@ -2416,6 +2420,12 @@ public sealed partial class DungeonGameplaySystem(
             if (hero.IsAlive) TickMobBuffs(runId, dungeon, floor, hero, actors, tick, rng, feedback);
         }
 
+        // 分数回合已经跨过最后一个整点。只补寒气，避免让饥饿、火焰或持续伤害提前。
+        if (hero.IsAlive && nextColdTick < simNow)
+        {
+            if (floor.Freezing.Count > 0) TickFreezing(runId, dungeon, floor, hero, rng, feedback);
+            nextColdTick += 1f;
+        }
         dungeon.TouchMutation(runId);
     }
 

@@ -150,12 +150,21 @@ public sealed partial class DungeonGameplaySystem
     }
 
     private void TickHeatAndCold(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
-        IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+        IRandomStream rng, List<DungeonFeedbackEvent> feedback, bool tickCold)
     {
-        var cold = floor.Freezing;
         var exposed = floor.EternalFire.IsEmpty ? null : UpdateFireBarrier(floor);
         if (floor.LiquidFire.Count > 0)
             EvolveFire(runId, dungeon, floor, hero, exposed, rng, feedback);
+        if (tickCold && floor.Freezing.Count > 0)
+            TickFreezing(runId, dungeon, floor, hero, rng, feedback);
+        if (exposed != null)
+            ApplyEternalFire(runId, dungeon, floor, hero, exposed, rng, feedback);
+    }
+
+    private void TickFreezing(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
+        var cold = floor.Freezing;
         var chain = new Queue<(string Id, int Cell)>();
         foreach (int n in cold.Keys.ToArray())
         {
@@ -187,8 +196,6 @@ public sealed partial class DungeonGameplaySystem
             FreezeGroundItems(runId, dungeon, floor, n, chain);
         }
         ResolveBrokenPotions(runId, dungeon, floor, hero, rng, feedback, chain);
-        if (exposed != null)
-            ApplyEternalFire(runId, dungeon, floor, hero, exposed, rng, feedback);
     }
 
     // 首次冻结只抽主背包中非唯一药瓶和生肉。
