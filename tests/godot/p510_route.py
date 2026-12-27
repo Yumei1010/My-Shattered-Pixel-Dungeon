@@ -71,11 +71,14 @@ def commands(folder, expected, rejected=0, reason_code="invalid_target"):
             == raw.count("Dispatching SubmitHeroIntentCommand.") == sum(expected.values()), f"requests {folder}")
     require(Counter(run for run, _, _ in sent) == expected and len({q for _, q, _ in sent}) == len(sent),
             f"duplicate request or wrong run {folder}")
-    require(sum(status == "Rejected" for _, _, _, status, _ in results) == rejected, f"rejections {folder}")
+    reasons = rejected if isinstance(rejected, dict) else ({reason_code: rejected} if rejected else {})
     for start, (kind, run, token, status, reason), (before, after) in zip(sent, results, revisions, strict=True):
         require(start == (run, token, kind), f"unmatched command {folder} {token}")
-        require((status, reason, int(after) - int(before)) in (
-            ("Accepted", "none", 1), ("Rejected", reason_code, 0)), f"mutation {folder} {token}")
+        delta = int(after) - int(before)
+        require((status, reason, delta) == ("Accepted", "none", 1)
+                or (status == "Rejected" and reason in reasons and delta == 0), f"mutation {folder} {token}")
+    require(Counter(reason for _, _, _, status, reason in results if status == "Rejected") == reasons,
+            f"rejections {folder}")
     return [kind for kind, *_ in results]
 
 

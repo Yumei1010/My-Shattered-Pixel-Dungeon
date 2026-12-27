@@ -9,13 +9,14 @@ from p510_interactions import bees, flames, jump, pickup
 from p510_rejections import reject, replace
 from p510_route import continuous, load
 from p510_search import altar, remains, tutorial
+from p510_secondary import cold, laboratory, later_run, spear, trickster
 
 
 def verify(live, temp):
     for case in ("wood", "water-green", "bee-turn", "jump-land", "floor-gold", "ration", "items-zhs"):
         path = Path("extras") / case
         copytree(live / path, temp / path, ignore=ignore_patterns("home", "after"))
-    for case in ("full-fresh", "origin-five", "natural-route"):
+    for case in ("full-fresh", "origin-five", "natural-route", "sewers11"):
         path = Path(case) / "godot"
         copytree(live / path, temp / path, ignore=ignore_patterns("home", "after"))
 
@@ -114,6 +115,41 @@ def verify(live, temp):
     changed["run"]["simulationNow"] -= 1
     with replace(file, json.dumps(changed).encode()), reject("cost altar-clear/final"):
         altar(room)
+    for case in ("cold-clear", "lab4-zero", "lab4-one", "lab4-four", "lab4-read", "spear-green",
+                 "trick3", "trick-green", "trick-hide", "trick-last"):
+        path = Path("secondary") / case
+        copytree(live / path, temp / path, ignore=ignore_patterns("home", "after", "before", "*.raw"))
+    secondary = temp / "secondary"
+    for case, tag, check, reason, alter in (
+        ("cold-clear", "through", cold, "cold field", lambda f: f["freezing"].update({"1051": 7})),
+        ("lab4-read", "final", laboratory, "journal", lambda f: f["generation"].pop("laboratoryPage")),
+        ("spear-green", "through", spear, "pickup order",
+         lambda f: next(i for i in f["items"] if i["cell"] == 560).update(definitionId="throwing_spear")),
+        ("trick-green", "final", trickster, "trickster retreat",
+         lambda f: next(m for m in f["mobs"] if m["kindId"] == "gnoll_trickster").update(cell=1541)),
+    ):
+        file = secondary / case / "godot" / tag / "slot_1.json"
+        changed = load(file)
+        depth = changed["run"]["currentFloor"]["depth"]
+        alter(next(f for f in changed["dungeon"]["floors"] if f["depth"] == depth))
+        with replace(file, json.dumps(changed).encode()), reject(reason):
+            check(secondary)
+
+    folder = temp / "sewers11/godot"
+    file = folder / "app.log"
+    changed = file.read_bytes().replace(b"jump_confirmation_required", b"invalid_target")
+    with replace(file, changed), reject("rejections"):
+        later_run(temp)
+    file = folder / "gate5/slot_1.json"
+    changed = load(file)
+    changed["run"]["runId"] = "00000000-0000-0000-0000-000000000001"
+    with replace(file, json.dumps(changed).encode()), reject("changed run"):
+        later_run(temp)
+    file = folder / "final/slot_1.json"
+    changed = load(file)
+    changed["run"]["simulationNow"] -= 1
+    with replace(file, json.dumps(changed).encode()), reject("final"):
+        later_run(temp)
     print("P510 TRACE REJECTIONS PASS")
 
 
