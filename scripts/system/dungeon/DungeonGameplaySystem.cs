@@ -891,6 +891,7 @@ public sealed partial class DungeonGameplaySystem(
                 hero.JustMovedThroughDoor = false;
                 if (targetMob.AiState == MobAiState.Sleeping)
                 {
+                    targetMob.Emote = MobEmote.Alert;
                     targetMob.AiState = MobAiState.Wandering;
                     dungeon.AppendLog(runId, "鼠王：“我没睡！……你是谁？这里全是我的宝贝！”", new(AdventureAction.RatAwake));
                 }
@@ -2581,6 +2582,10 @@ public sealed partial class DungeonGameplaySystem(
                 Hit();
         }
 
+        // Mob.act 在该怪物的下一次行动开始时撤掉表情，即使这次行动因麻痹跳过。
+        mob.Emote = mob.AlertOnNextAct || mob.ExileAlerted ? MobEmote.Alert : MobEmote.None;
+        mob.AlertOnNextAct = false;
+
         if (mob.Kind == MobKind.GhostHero)
             return RunGhostTurn(runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback);
         if (mob.Summon != null)
@@ -2782,6 +2787,7 @@ public sealed partial class DungeonGameplaySystem(
                     : distToHero <= 4 || mob.IsBoss || rng.NextInt(3) == 0);
             if (wake)
             {
+                mob.Emote = MobEmote.Alert;
                 mob.SawHeroLastTurn = canSeeHero;
                 mob.AiState = canSeeHero ? MobAiState.Hunting : MobAiState.Wandering;
                 mob.TargetCell = canSeeHero ? hero.Cell : HuntDestination(floor, hero, mob, rng);
@@ -2800,6 +2806,8 @@ public sealed partial class DungeonGameplaySystem(
         mob.SawHeroLastTurn = canSeeHero;
         if (canSeeHero)
         {
+            // Wandering.noticeEnemy 与随后的追击在本实现内合并为一次行动。
+            if (mob.AiState == MobAiState.Wandering) mob.Emote = MobEmote.Alert;
             if (mob.AiState == MobAiState.Wandering && mob.Kind == MobKind.Thief && mob.LootItems.Count > 0)
             {
                 mob.AiState = MobAiState.Fleeing;
@@ -2856,6 +2864,7 @@ public sealed partial class DungeonGameplaySystem(
             if (StepTowardsTarget() is int next) return Move(next);
             if (!canSeeHero)
             {
+                mob.Emote = MobEmote.Lost;
                 mob.AiState = MobAiState.Wandering;
                 mob.TargetCell = sewer ? HuntDestination(floor, hero, mob, rng) : -1;
             }
@@ -3416,6 +3425,7 @@ public sealed partial class DungeonGameplaySystem(
         {
             if (!mob.IsAlive)
                 continue;
+            mob.ResetEmote();
             actors.RegisterActor(runId, mob.ActorId, now, delay: 1.0f, SummonPriority(mob.Kind), dungeon.AllocateRegistrationOrder(runId));
         }
 

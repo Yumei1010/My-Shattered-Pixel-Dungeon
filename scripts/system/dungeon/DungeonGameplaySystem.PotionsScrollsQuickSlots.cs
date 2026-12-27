@@ -654,6 +654,7 @@ public sealed partial class DungeonGameplaySystem
                 {
                     if (!mob.IsAlive || mob.IsHeroAlly || mob.Kind == MobKind.RatKing) continue;
                     if (mob.IsPassiveNpc) continue;
+                    mob.ShowBeckon();
                     mob.AiState = MobAiState.Hunting;
                     mob.TargetCell = hero.Cell;
                     if (mob.IsBoss) EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
@@ -772,6 +773,7 @@ public sealed partial class DungeonGameplaySystem
         }
         if (mob.AiState == MobAiState.Sleeping)
         {
+            mob.AlertOnNextAct = true;
             mob.AiState = MobAiState.Hunting;
             mob.TargetCell = hero.Cell;
         }

@@ -33,6 +33,8 @@ public enum MobAiState
     Fleeing = 4
 }
 
+public enum MobEmote { None, Sleep, Alert, Lost }
+
 public sealed record HeroClassProfile(
     string Id,
     string NameZh,
@@ -401,6 +403,7 @@ public sealed class MobState
     {
         amount = DamageBeforeBarrier(amount, attack);
         if (amount == 0) return 0;
+        if (AiState is not (MobAiState.Hunting or MobAiState.Fleeing)) AlertOnNextAct = true;
         if (BuffRules.GetBuff(Buffs, BuffKind.Barrier) is { } barrier)
         {
             var absorbed = Math.Min(amount, (int)barrier.Remaining);
@@ -444,13 +447,31 @@ public sealed class MobState
         {
             field = value;
             if (value != MobAiState.Passive) ExileAlerted = false;
+            if (value == MobAiState.Sleeping) ResetEmote();
         }
     } = MobAiState.Sleeping;
     public bool ExileAlerted { get; internal set; }
 
+    // Mob.act 的表情只管显示，不参与察觉判定或存档。受击后等自己的下一次行动才亮起。
+    internal MobEmote Emote { get; set; }
+    internal bool AlertOnNextAct { get; set; }
+
+    internal void ResetEmote()
+    {
+        Emote = MobEmote.None;
+        AlertOnNextAct = false;
+    }
+
+    internal void ShowBeckon()
+    {
+        if (AiState != MobAiState.Passive && !IsHiddenMimic && !IsPassiveNpc)
+            Emote = MobEmote.Alert;
+    }
+
     internal void AlertToHero(int cell)
     {
         if (AiState is MobAiState.Fleeing or MobAiState.Hunting) return;
+        AlertOnNextAct = true;
         TargetCell = cell;
         if (AiState == MobAiState.Passive) ExileAlerted = true;
         else AiState = MobAiState.Hunting;

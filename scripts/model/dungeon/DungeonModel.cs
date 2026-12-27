@@ -321,8 +321,9 @@ public sealed class DungeonModel
                 mob.IsPassiveNpc || mob.IsHeroAlly, mob.Summon?.Tier ?? 0, mob.Variant,
                 mob.IsHiddenMimic && (mob.Variant == MobVariant.EbonyMimic || stealthyMimics), crystalHint)
             {
-                IsHunting = visible[mob.Cell] && !mob.IsHiddenMimic && mob.AiState == MobAiState.Hunting,
-                IsWandering = visible[mob.Cell] && !mob.IsHiddenMimic && mob.AiState == MobAiState.Wandering
+                Emote = !visible[mob.Cell] || mob.IsHiddenMimic || mob.IsHeroAlly ||
+                    mob.IsPassiveNpc && mob.Kind != MobKind.RatKing ? MobEmote.None :
+                    mob.AiState == MobAiState.Sleeping ? MobEmote.Sleep : mob.Emote
             });
         }
 

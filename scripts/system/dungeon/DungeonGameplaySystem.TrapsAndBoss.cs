@@ -325,6 +325,7 @@ public sealed partial class DungeonGameplaySystem
             var dmg = Math.Max(0, rawDamage - dr);
             if (hitMob.AiState == MobAiState.Sleeping)
             {
+                hitMob.AlertOnNextAct = true;
                 hitMob.AiState = MobAiState.Hunting;
                 hitMob.TargetCell = hero.Cell;
             }
@@ -382,6 +383,7 @@ public sealed partial class DungeonGameplaySystem
                     affectedAny = true;
                     if (mob.AiState == MobAiState.Sleeping)
                     {
+                        mob.AlertOnNextAct = true;
                         mob.AiState = MobAiState.Hunting;
                         mob.TargetCell = hero.Cell;
                     }
@@ -455,6 +457,7 @@ public sealed partial class DungeonGameplaySystem
                     affectedAny = true;
                     if (mob.AiState == MobAiState.Sleeping)
                     {
+                        mob.AlertOnNextAct = true;
                         mob.AiState = MobAiState.Hunting;
                         mob.TargetCell = hero.Cell;
                     }
@@ -481,6 +484,7 @@ public sealed partial class DungeonGameplaySystem
         {
             if (!mob.IsAlive || mob.Kind == MobKind.RatKing || mob.IsPassiveNpc)
                 continue;
+            mob.ShowBeckon();
             if (mob.AiState is not (MobAiState.Hunting or MobAiState.Fleeing))
             {
                 if (mob.AiState != MobAiState.Passive) mob.AiState = MobAiState.Wandering;

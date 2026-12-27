@@ -163,6 +163,7 @@ public sealed partial class DungeonGameplaySystem
                 if (positive) BeginChallenge(floor, hero);
                 foreach (var mob in floor.Mobs.Values.Where(IsEnemy))
                 {
+                    mob.ShowBeckon();
                     mob.AiState = MobAiState.Hunting;
                     mob.TargetCell = hero.Cell;
                 }

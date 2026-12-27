@@ -1,4 +1,4 @@
-// SPD 4.0.3 (0fbf411d), PiranhaSprite, PhantomPiranhaSprite, MimicSprite, CharSprite, IceBlock and Ripple. GPL-3.0-or-later.
+// SPD 4.0.3 (0fbf411d), PiranhaSprite, PhantomPiranhaSprite, MimicSprite, CharSprite, MobSprite, IceBlock and Ripple. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using System.Collections.Immutable;
 using Godot;
@@ -19,9 +19,14 @@ public sealed partial class SpdDungeonCanvas
         private readonly Texture2D[] _slots = Enumerable.Range(0, frames.GetFrameCount(name))
             .Select(i => frames.GetFrameTexture(name, i)).ToArray();
 
+        public readonly bool Loops = frames.GetAnimationLoopMode(name) != SpriteFrames.LoopMode.None;
         public float Duration => _fps > 0 ? _slots.Length / _fps : HeroStepDuration;
         public Texture2D Last => _slots[^1];
-        public Texture2D Sample(float elapsed) => _slots[(int)(elapsed * _fps) % _slots.Length];
+        public Texture2D Sample(float elapsed)
+        {
+            int frame = Math.Max(0, (int)(elapsed * _fps));
+            return _slots[Loops ? frame % _slots.Length : Math.Min(frame, _slots.Length - 1)];
+        }
     }
 
     private sealed class ActorAction(ActorClip clip, bool facingLeft, MobSnapshot? dead = null, int rippleCell = -1)
@@ -30,6 +35,8 @@ public sealed partial class SpdDungeonCanvas
         public readonly bool FacingLeft = facingLeft;
         public readonly MobSnapshot? Dead = dead;
         public readonly int RippleCell = rippleCell;
+        public float FadeStart => Dead?.Kind == MobKind.Ward ? 0 : Clip.Duration;
+        public float FadeDuration => Dead?.Kind == MobKind.Ward ? 2f : CorpseFade;
         public float Elapsed;
     }
 
@@ -47,6 +54,7 @@ public sealed partial class SpdDungeonCanvas
     private readonly Dictionary<ActorArt, SpriteFrames> _actorFrames = [];
     private readonly Dictionary<(ActorArt, string), ActorClip> _actorClips = [];
     private readonly Dictionary<ActorId, ActorAction> _actorActions = [];
+    private readonly Dictionary<ActorId, float> _idleStarted = [];
     private readonly Dictionary<ActorId, ImmutableArray<int>> _mobPaths = [];
     private float _mobStep, _mobDuration;
     private float _runTime, _lastRunFrame;
@@ -67,6 +75,47 @@ public sealed partial class SpdDungeonCanvas
     }
 
     internal bool HasMobMovement => _mobPaths.Count > 0 || _pushOrigins.Count > 0;
+
+    internal float AttackerMoveTime(MobSnapshot mob) =>
+        _mobPaths.TryGetValue(mob.ActorId, out var path)
+            ? Math.Max(0, (path.Length - 1) * HeroStepDuration - _mobStep) : 0;
+
+    internal static MobSnapshot? Attacker(DungeonFeedbackEvent cue, DungeonViewSnapshot before, DungeonViewSnapshot after)
+    {
+        if (cue.Kind is not (DungeonFeedbackKind.MobAttackHit or DungeonFeedbackKind.MobAttackMiss) ||
+            cue.DamageSource is not (DungeonDamageSource.Unknown or DungeonDamageSource.Magic)) return null;
+        var mob = after.VisibleMobs.FirstOrDefault(m => m.Cell == cue.SourceCell && after.Visible[m.Cell])
+            ?? before.VisibleMobs.FirstOrDefault(m => m.Cell == cue.SourceCell && before.Visible[m.Cell]);
+        return cue.DamageSource == DungeonDamageSource.Magic && mob?.Kind is not (MobKind.Sentry or MobKind.Ward)
+            ? null : mob;
+    }
+
+    // SentrySprite.zap 与 WardSprite.zap 同帧触发回调，射线和闪光不阻塞输入。
+    private void FireSentryRay(MobSnapshot mob, DungeonViewSnapshot before, DungeonViewSnapshot after, int target)
+    {
+        var from = MobRect(mob, CellToCenter(after.Size, mob.Cell) * _tileZoom, MobTexture(mob)).GetCenter() / _tileZoom;
+        var to = SpriteCenter(after.Hero.Cell == target || after.VisibleMobs.Any(m => m.Cell == target)
+            ? after : before, target);
+        CastRay("death_ray", from, to, mob.Cell + target * 31 + after.TurnCount);
+        _impacts.Add(new Impact(mob.Cell, mob.ActorId, false, 0, 0, Colors.White));
+        var sparks = SpawnField(after, mob.Cell, "ward_up", "ward_up", .04f, true, 2, actor: mob.ActorId);
+        TrackActorEmitter(sparks, mob, MapOrigin);
+        _bursts.Add(sparks);
+    }
+
+    // GnollTricksterSprite.attack 让飞镖抵达时结算命中，施法动画独立播放。
+    private float FireTricksterDart(MobSnapshot mob, DungeonViewSnapshot snap, int target)
+    {
+        var from = SpriteCenter(snap, mob.Cell);
+        var to = CellToCenter(snap.Size, target) + Vector2.Up * (.4f * TileBaseSize);
+        float speed = snap.Hero.EquippedWeapon?.DefinitionId == ItemDefinitionId.Crossbow ? 720 : 240;
+        float duration = from.DistanceTo(to) / speed;
+        _projectiles.Add(new ProjectileFlight
+        {
+            FromWorld = from, ToWorld = to, Duration = duration, DefinitionId = ItemDefinitionId.ParalyticDart
+        });
+        return duration;
+    }
 
     internal float StartActorFeedback(DungeonFeedbackEvent feedback, DungeonViewSnapshot before, DungeonViewSnapshot after)
     {
@@ -101,17 +150,24 @@ public sealed partial class SpdDungeonCanvas
 
             case DungeonFeedbackKind.MobAttackHit:
             case DungeonFeedbackKind.MobAttackMiss:
-                var mob = after.VisibleMobs.FirstOrDefault(m => m.Cell == source)
-                    ?? before.VisibleMobs.FirstOrDefault(m => m.Cell == source);
-                if (mob is null) break;
-                var strike = mob.Kind switch
+                var mob = Attacker(feedback, before, after);
+                if (mob == null || !after.Size.ContainsCell(target)) break;
+                SyncEmote(mob);
+                if (mob.Kind is MobKind.Sentry or MobKind.Ward)
                 {
-                    MobKind.Goo when feedback.IsGooSlam => "pump_attack",
-                    MobKind.Sentry => "zap",
-                    MobKind.GnollTrickster => "cast",
-                    _ => "attack"
-                };
-                return Play(mob.ActorId, Clip(ActorArt.Mob(mob, hero), strike), Facing(mob.FacingLeft),
+                    FireSentryRay(mob, before, after, target);
+                    return 0;
+                }
+                var art = ActorArt.Mob(mob, hero);
+                if (mob.Kind == MobKind.GnollTrickster && !after.Size.AreAdjacent(source, target))
+                {
+                    Play(mob.ActorId, Clip(art, "cast"), Facing(mob.FacingLeft));
+                    return FireTricksterDart(mob, after, target);
+                }
+                var strike = Clip(art, mob.Kind == MobKind.Goo && feedback.IsGooSlam ? "pump_attack" : "attack");
+                // 空缺攻击片段回退到循环待机，不能把整个待机周期当成前摇。
+                if (strike.Loops) return 0;
+                return Play(mob.ActorId, strike, Facing(mob.FacingLeft),
                     rippleCell: mob.Kind == MobKind.Piranha && after.Visible[source] ? source : -1);
 
             case DungeonFeedbackKind.MobDied:
@@ -197,8 +253,10 @@ public sealed partial class SpdDungeonCanvas
         foreach (var (id, action) in _actorActions)
         {
             action.Elapsed += dt;
-            if (action.Elapsed < action.Clip.Duration + (action.Dead == null ? 0 : CorpseFade)) continue;
+            if (action.Elapsed < (action.Dead == null ? action.Clip.Duration : action.FadeStart + action.FadeDuration)) continue;
             _actorActions.Remove(id);
+            if (action.Dead != null) _idleStarted.Remove(id);
+            else _idleStarted[id] = _animClock + dt;
             if (action.RippleCell >= 0) _ripples.Add((action.RippleCell, 0));
         }
     }
@@ -226,6 +284,7 @@ public sealed partial class SpdDungeonCanvas
         _landings.Clear();
         _runTime = 0;
         _actorActions.Clear();
+        _idleStarted.Clear();
         _ripples.Clear();
         _pushOrigins.Clear();
         _fatalPushes.Clear();
@@ -346,7 +405,7 @@ public sealed partial class SpdDungeonCanvas
             : interaction != null ? interaction.Frame
             : flying ? Clip(art, "fly").Sample(_animClock)
             : _heroMoveT < 1f && !_heroPushed ? Clip(art, "run").Sample(_runTime)
-            : Clip(art, "idle").Sample(_animClock);
+            : Clip(art, "idle").Sample(_animClock - _idleStarted.GetValueOrDefault(hero.ActorId));
         if (Flashing(hero.ActorId)) tint = new Color(12, 12, 12);
         if (hero.IsAlive) tint.A = ActorAlpha(appearance, _appearTime / .4f);
         if (appearance is { Paused: true }) frame = appearance.Frame ??= frame;
@@ -364,14 +423,14 @@ public sealed partial class SpdDungeonCanvas
     private Texture2D MobFrame(MobSnapshot mob)
     {
         if (_actorActions.TryGetValue(mob.ActorId, out var action))
-            return action.Elapsed >= action.Clip.Duration ? action.Clip.Last : action.Clip.Sample(action.Elapsed);
+            return action.Clip.Sample(action.Elapsed);
         var art = ActorArt.Mob(mob, _snapshot?.Hero);
         if (_mobPaths.TryGetValue(mob.ActorId, out var path) && _mobStep < (path.Length - 1) * HeroStepDuration)
             return Clip(art, "run").Sample(_mobStep);
         if (mob.IsHiddenMimic) return Clip(art, mob.Stealthy ? "advanced_hiding" : "hiding").Sample(_animClock);
         if (mob.Kind == MobKind.Goo && mob.PumpedUp > 0) return Clip(art, "pump").Sample(_animClock);
         // CharSprite.showSleep 每帧调用 idle，但已播放的循环动画不会从头开始。
-        return Clip(art, "idle").Sample(_animClock);
+        return Clip(art, "idle").Sample(_animClock - _idleStarted.GetValueOrDefault(mob.ActorId));
     }
 
     // MagicMissile.boltFromChar 与 MissileSprite 使用角色中心，空地使用抬高的格中心。
@@ -417,7 +476,7 @@ public sealed partial class SpdDungeonCanvas
         tint.A = ActorAlpha(appearance, ActorArt.Opacity(mob));
         var action = _actorActions.GetValueOrDefault(mob.ActorId);
         if (action?.Dead != null)
-            tint.A *= 1 - Mathf.Clamp((action.Elapsed - action.Clip.Duration) / CorpseFade, 0, 1);
+            tint.A *= 1 - Mathf.Clamp((action.Elapsed - action.FadeStart) / action.FadeDuration, 0, 1);
         bool facingLeft = action?.FacingLeft ?? mob.FacingLeft;
         DrawActor(frame, MobRect(mob, center, frame), tint, facingLeft, appearance, mob);
     }

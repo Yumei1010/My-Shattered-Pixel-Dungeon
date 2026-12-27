@@ -9,6 +9,7 @@ using MyShatteredPixelDungeon.scripts.world.mechanics;
 using MyShatteredPixelDungeon.scripts.world.plants;
 using MyShatteredPixelDungeon.scripts.world.tiles;
 using MyShatteredPixelDungeon.scripts.world.traps;
+using MobEmote = MyShatteredPixelDungeon.scripts.model.dungeon.MobEmote;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
@@ -66,7 +67,7 @@ public sealed partial class SpdDungeonCanvas : Control
     private Texture2D _surpriseIcon = null!;
     private Texture2D _alertIcon = null!;
     private Texture2D _lostIcon = null!;
-    private readonly Dictionary<ActorId, (float Start, bool Lost)> _alerts = [];
+    private readonly Dictionary<ActorId, (MobEmote Kind, float Start, float Initial)> _emotes = [];
     private sealed record Impact(int Cell, ActorId? Victim, bool Surprise, int Count, float Direction, Color Blood,
         float Cone = MathF.PI / 2, Vector2? Origin = null)
     {
@@ -184,17 +185,10 @@ public sealed partial class SpdDungeonCanvas : Control
         UpdateEnvironment(snapshot, floorChanged);
         UpdateRoomTiles(snapshot);
         if (floorChanged) _drinkFlares.Clear();
-        // Mob.act 在下一次行动时清除警觉。悬停、打开背包和原地等待输入不消耗表情。
-        if (floorChanged || snapCamera || previous!.TurnCount != snapshot.TurnCount) _alerts.Clear();
-        if (!floorChanged && !snapCamera)
-            foreach (var mob in snapshot.VisibleMobs)
-            {
-                if (mob.IsSleeping || mob.IsHiddenMimic || mob.IsPassiveNpc || !snapshot.Visible[mob.Cell]) continue;
-                var old = previous!.VisibleMobs.FirstOrDefault(m => m.ActorId == mob.ActorId);
-                if (old == null || !previous.Visible[old.Cell]) continue;
-                if (old.IsSleeping || !old.IsHunting && mob.IsHunting) _alerts[mob.ActorId] = (_animClock, false);
-                else if (old.IsHunting && mob.IsWandering) _alerts[mob.ActorId] = (_animClock, true);
-            }
+        if (floorChanged) _emotes.Clear();
+        foreach (var id in _emotes.Keys)
+            if (!snapshot.VisibleMobs.Any(m => m.ActorId == id)) _emotes.Remove(id);
+        foreach (var mob in snapshot.VisibleMobs) SyncEmote(mob);
         if (floorChanged)
         {
             HealthTarget = null;
@@ -228,7 +222,6 @@ public sealed partial class SpdDungeonCanvas : Control
         _projectiles.Clear();
         _popups.Clear();
         _impacts.Clear();
-        _alerts.Clear();
         ClearBursts();
         _cellEffects.Clear();
         _drinkFlares.Clear();
@@ -237,6 +230,23 @@ public sealed partial class SpdDungeonCanvas : Control
         ClearActorFeedback();
         QueueRedraw();
     }
+
+    // CharSprite.blood() 及各怪物精灵的覆盖值，直接受击和持续流血用同一色。
+    private static Color BloodColor(MobKind? kind) => Color.FromHtml(kind switch
+    {
+        MobKind.Crab or MobKind.GreatCrab => "ffea80",
+        MobKind.Swarm => "8ba077",
+        MobKind.Goo => "000000",
+        MobKind.Bee => "ffd500",
+        MobKind.EarthGuardian => "966400",
+        MobKind.NewbornFireElemental => "ff7d13",
+        MobKind.Slime => "88cc44",
+        MobKind.Statue => "cdcdb7",
+        MobKind.Ward => "cc33ff",
+        MobKind.Wraith => "00000088",
+        MobKind.SadGhost => "ffffff",
+        _ => "bb0000"
+    });
 
     internal float ShowFeedback(DungeonViewSnapshot snapshot, DungeonFeedbackEvent fb, float flight = 0,
         DungeonViewSnapshot? before = null)
@@ -262,7 +272,7 @@ public sealed partial class SpdDungeonCanvas : Control
             float angle = snapshot.Size.ContainsCell(fb.SourceCell)
                 ? (center - SpriteCenter(hero ? snapshot : before ?? snapshot, fb.SourceCell)).Angle()
                 : -MathF.PI / 2;
-            var color = !hero && mob?.Kind == MobKind.Goo ? Colors.Black : new Color("bb0000");
+            var color = BloodColor(hero ? null : mob?.Kind);
             int count = CombatVisualRules.SplashCount(fb.DisplayAmount, hero ? snapshot.Hero.MaxHp : mob?.MaxHp ?? 0);
             _impacts.Add(new Impact(fb.TargetCell, victim, fb.Kind == DungeonFeedbackKind.HeroSurpriseHit, count, angle, color, Origin: center));
         }
@@ -290,7 +300,7 @@ public sealed partial class SpdDungeonCanvas : Control
                     int count = maximum > 0 ? Math.Min(10, 10 * fb.Amount / maximum) : 0;
                     if (count > 0)
                         _impacts.Add(new Impact(fb.TargetCell, null, false, count, -MathF.PI / 2,
-                            mob?.Kind == MobKind.Goo ? Colors.Black : new Color("bb0000"),
+                            BloodColor(mob?.Kind),
                             MathF.PI / 6, SpriteCenter(victim, fb.TargetCell)));
                 }
                 SpawnCombatPopup(snapshot, fb, before);
@@ -804,6 +814,14 @@ public sealed partial class SpdDungeonCanvas : Control
     internal ActorId? HealthTarget { get; set; }
     private readonly Node2D _statusLayer = new() { Name = "ActorIndicators" };
 
+    // CharSprite 只在表情切换时新建 EmoIcon。随机起始缩放仅使用视图随机源。
+    private void SyncEmote(MobSnapshot mob)
+    {
+        if (mob.Emote == MobEmote.None) _emotes.Remove(mob.ActorId);
+        else if (!_emotes.TryGetValue(mob.ActorId, out var current) || current.Kind != mob.Emote)
+            _emotes[mob.ActorId] = (mob.Emote, _animClock, Random.Shared.NextSingle());
+    }
+
     private void DrawStatuses()
     {
         if (_snapshot is not { } snap) return;
@@ -823,27 +841,21 @@ public sealed partial class SpdDungeonCanvas : Control
 
         foreach (var mob in snap.VisibleMobs)
         {
-            if (mob.IsHiddenMimic || !snap.Visible[mob.Cell]) continue;
-            var center = MobCenter(mob);
-            if (!mob.IsSleeping && _alerts.TryGetValue(mob.ActorId, out var emote))
+            if (mob.IsHiddenMimic || !snap.Visible[mob.Cell] || !_emotes.TryGetValue(mob.ActorId, out var emote)) continue;
+            var bounds = MobRect(mob, MobCenter(mob), MobTexture(mob));
+            var (icon, speed, amplitude) = emote.Kind switch
             {
-                var bounds = MobRect(mob, center, MobTexture(mob));
-                var icon = emote.Lost ? _lostIcon : _alertIcon;
-                float age = _animClock - emote.Start;
-                float phase = emote.Lost ? Mathf.PingPong(age, .25f) : Mathf.PingPong(age * 2, .3f);
-                var size = icon.GetSize() * (_tileZoom * (1 + phase));
-                var position = new Vector2(bounds.End.X, bounds.Position.Y) - Vector2.One * (2.5f * _tileZoom)
-                    - size * new Vector2(.25f, .75f);
-                _statusLayer.DrawTextureRect(icon, new Rect2(position.Round(), size.Round()), false);
-            }
-            else if (mob.IsSleeping && (!mob.IsPassiveNpc || mob.Kind == MobKind.RatKing))
-            {
-                var bounds = MobRect(mob, center, MobTexture(mob));
-                float phase = Mathf.PingPong((_animClock + mob.ActorId.Value) * .5f, .2f);
-                var size = _sleepIcon.GetSize() * ((1 + phase) * _tileZoom);
-                var anchor = new Vector2(bounds.End.X, bounds.Position.Y - 4 * _tileZoom);
-                _statusLayer.DrawTextureRect(_sleepIcon, new Rect2((anchor - size / 2).Round(), size.Round()), false);
-            }
+                MobEmote.Sleep => (_sleepIcon, .5f, .2f),
+                MobEmote.Lost => (_lostIcon, 1f, .25f),
+                _ => (_alertIcon, 2f, .3f)
+            };
+            float phase = Mathf.PingPong((_animClock - emote.Start) * speed + emote.Initial * amplitude, amplitude);
+            var size = icon.GetSize() * (_tileZoom * (1 + phase));
+            var offset = emote.Kind == MobEmote.Sleep
+                ? Vector2.Down * (4 * _tileZoom) + size / 2
+                : Vector2.One * (2.5f * _tileZoom) + size * new Vector2(.25f, .75f);
+            var position = new Vector2(bounds.End.X, bounds.Position.Y) - offset;
+            _statusLayer.DrawTextureRect(icon, new Rect2(position.Round(), size.Round()), false);
         }
     }
 

@@ -436,8 +436,7 @@ public sealed record MobSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Stealthy = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ItemCategory? CrystalHint = null)
 {
-    [JsonIgnore] public bool IsHunting { get; init; }
-    [JsonIgnore] public bool IsWandering { get; init; }
+    [JsonIgnore] public MobEmote Emote { get; init; }
 
     public bool Equals(MobSnapshot? other)
     {
@@ -451,7 +450,7 @@ public sealed record MobSnapshot(
                && Hp == other.Hp
                && MaxHp == other.MaxHp
                && IsSleeping == other.IsSleeping
-               && IsHunting == other.IsHunting && IsWandering == other.IsWandering
+               && Emote == other.Emote
                && IsBoss == other.IsBoss
                && IsEnraged == other.IsEnraged
                && PumpedUp == other.PumpedUp

@@ -373,7 +373,11 @@ public sealed partial class DungeonGameplaySystem
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, source, cell, duration, "着火!"));
         BuffRules.RemoveBuff(mob.Buffs, BuffKind.Chill);
         BuffRules.ApplyBurning(mob.Buffs, duration);
-        if (mob.AiState == MobAiState.Sleeping) mob.AiState = MobAiState.Hunting;
+        if (mob.AiState == MobAiState.Sleeping)
+        {
+            mob.AlertOnNextAct = true;
+            mob.AiState = MobAiState.Hunting;
+        }
     }
 
     private static void BurnAdjacentBarricades(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, int cell)

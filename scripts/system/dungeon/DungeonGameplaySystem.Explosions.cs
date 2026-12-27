@@ -35,6 +35,7 @@ public sealed partial class DungeonGameplaySystem
                     {
                         foreach (var mob in floor.Mobs.Values.Where(IsEnemy))
                         {
+                            mob.ShowBeckon();
                             mob.AiState = MobAiState.Wandering;
                             mob.TargetCell = bomb.Cell;
                         }

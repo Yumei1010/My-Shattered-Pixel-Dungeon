@@ -362,11 +362,15 @@ public sealed partial class SewerEncounterTests(ITestOutputHelper output) : Equi
         Assert.Equal(noticed, mob.SawHeroLastTurn);
         Assert.Equal(Hero.Cell + 2, mob.Cell);
         Assert.Equal(noticed ? MobAiState.Hunting : MobAiState.Sleeping, mob.AiState);
+        Assert.Equal(noticed ? MobEmote.Alert : MobEmote.Sleep, Assert.Single(Dungeon.BuildViewSnapshot().VisibleMobs).Emote);
         mob.AiState = MobAiState.Wandering;
         await Turn(mob, HeroIntent.Wait());
         Assert.Equal(MobAiState.Hunting, mob.AiState);
         Assert.Equal(Hero.Cell + 1, mob.Cell);
         Assert.Equal(2, Time);
+        Assert.Equal(MobEmote.Alert, Assert.Single(Dungeon.BuildViewSnapshot().VisibleMobs).Emote);
+        await Turn(mob, HeroIntent.Wait());
+        Assert.Equal(MobEmote.None, Assert.Single(Dungeon.BuildViewSnapshot().VisibleMobs).Emote);
     }
 
     [Theory]
@@ -542,6 +546,7 @@ public sealed partial class SewerEncounterTests(ITestOutputHelper output) : Equi
         }
         await Turn(mob, HeroIntent.Wait());
         Assert.Equal(MobAiState.Wandering, mob.AiState);
+        Assert.Equal(MobEmote.Lost, Assert.Single(Dungeon.BuildViewSnapshot().VisibleMobs).Emote);
         Assert.Equal(Hero.MaxHp, Hero.Hp);
     }
 

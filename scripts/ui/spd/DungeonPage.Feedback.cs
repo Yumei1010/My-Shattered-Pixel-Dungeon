@@ -16,6 +16,7 @@ public partial class DungeonPage
     private IEnumerator<float>? _presentation;
     private float _delay;
     private ulong _lastPresentationTick;
+    private bool _playingStrike;
     private RequestId _cueRequest;
     private RequestId? _pauseOnIntent;
     private long _cueRevision;
@@ -44,6 +45,7 @@ public partial class DungeonPage
     private void BeginPresentation(DungeonViewSnapshot before, DungeonViewSnapshot after,
         ImmutableArray<DungeonFeedbackEvent> feedback)
     {
+        _playingStrike = false;
         _presentation = PresentTurn(before, after, feedback).GetEnumerator();
         _delay = 0;
         AdvancePresentation(0);
@@ -61,7 +63,10 @@ public partial class DungeonPage
         if (_presentation != null)
         {
             var now = Time.GetTicksUsec();
-            delta = Math.Min(.05f, (now - _lastPresentationTick) * .000001f * (float)Engine.TimeScale);
+            // Game.update 对战斗帧的上限是 200ms。掉帧时动作和打击仍按同一时钟推进。
+            float elapsed = (now - _lastPresentationTick) * .000001f;
+            float scale = (float)Engine.TimeScale;
+            delta = _playingStrike ? Math.Min(.2f, elapsed) * scale : Math.Min(.05f, elapsed * scale);
             _lastPresentationTick = now;
         }
         _dungeonCanvas.AdvancePresentation(delta);
@@ -192,23 +197,30 @@ public partial class DungeonPage
                 yield return movementTime;
                 movementTime = 0;
             }
-            // 投掷未命中角色时没有英雄命中事件，下一名敌人仍要播放自己的攻击。
-            if ((enemyAttack || heroAttack && missile == null && !magic) &&
+            var attacker = SpdDungeonCanvas.Attacker(cue, before, after);
+            if (attacker != null || heroAttack && missile == null && !magic &&
                 cue.DamageSource == DungeonDamageSource.Unknown)
             {
-                if (enemyAttack && !projected && !after.VisibleWalks.IsDefaultOrEmpty &&
-                    after.VisibleWalks.Any(w => w.Cells[^1] == cue.SourceCell)) Project();
-                if (movementTime > 0)
+                // VisibleWalks 只保存多步路径，一步到位后出手也必须先投影攻击者。
+                if (!projected && attacker != null && before.VisibleMobs.All(m =>
+                        m.ActorId != attacker.ActorId || m.Cell != attacker.Cell)) Project();
+                // Actor.process 只等出手者自身停步，其他怪物可以在前摇时继续移动。
+                float wait = attacker != null && blastCell < 0
+                    ? _dungeonCanvas.AttackerMoveTime(attacker) : movementTime;
+                if (wait > 0)
                 {
                     TraceCue(after, "move", _dungeonCanvas.HasMobMovement ? "mob" : "hero");
-                    yield return movementTime;
-                    movementTime = 0;
+                    yield return wait;
+                    movementTime = Math.Max(0, movementTime - wait);
                 }
                 var windup = _dungeonCanvas.StartActorFeedback(cue, before, after);
                 if (windup > 0)
                 {
                     TraceCue(after, i.ToString(), "windup");
+                    _playingStrike = true;
                     yield return windup;
+                    _playingStrike = false;
+                    movementTime = Math.Max(0, movementTime - windup);
                 }
             }
 
