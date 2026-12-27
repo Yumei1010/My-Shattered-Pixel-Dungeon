@@ -280,6 +280,8 @@ public static partial class SewerFloorGenerator
             Bounds(SewerRoomStyle.WeakFloor), Bounds(SewerRoomStyle.Pit))
         {
             SacrificePrize = floor.Content.SingleOrDefault(c => c.Kind == RoomContentKind.SacrificeAltar).Prize,
+            DistantWellCell = floor.Content.Where(c => c.Kind == RoomContentKind.DistantWell)
+                .Select(c => (int?)c.Cell).SingleOrDefault(),
             Trace = new(selection, built, painted, spawned, stream.PeekLong(), floor.Rooms, map.Passages, [.. loot.PaintTrace],
                 result.Attempts, [.. floor.Content.Where(c => c.Prize != null || c.Kind is RoomContentKind.GoldPile or RoomContentKind.TombGold)
                     .Select(c => c.Cell)])

@@ -1091,6 +1091,29 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.Single(Floor.Items, i => i.Cell == prize.Cell && i.DefinitionId == prize.DefinitionId && i.Cursed);
     }
 
+    [Fact]
+    public async Task DistantWellProjectionRequiresKnownChasm()
+    {
+        await Enter(2, 1);
+        int well = Assert.IsType<int>(Floor.DistantWellCell);
+        var fog = new bool[Floor.Size.Length];
+        Floor.Visibility.RestoreState(fog, fog, fog);
+        Assert.Null(Dungeon.BuildViewSnapshot().DistantWellCell);
+        Floor.Visibility.MarkMapped(well);
+        var mapped = Dungeon.BuildViewSnapshot();
+        Assert.Equal(well, mapped.DistantWellCell);
+        Assert.True(mapped.MappedOnly[well]);
+
+        Floor.Visibility.RestoreState(fog, fog, fog);
+        fog[well] = true;
+        Floor.Visibility.ApplyCurrentFov(fog);
+        Assert.Equal(well, Dungeon.BuildViewSnapshot().DistantWellCell);
+        Floor.Visibility.ClearCurrentVisibility();
+        Assert.Equal(well, Dungeon.BuildViewSnapshot().DistantWellCell);
+        Floor.SetTerrain(well, TerrainType.EmptySp);
+        Assert.Null(Dungeon.BuildViewSnapshot().DistantWellCell);
+    }
+
     [Theory]
     [InlineData(2, false)]
     [InlineData(66, true)]
@@ -1294,7 +1317,12 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         await Pick(PotionHaste);
         var cells = Cells(SewerRoomStyle.Sentry).ToHashSet();
         int chest = cells.Single(Floor.Heaps.ContainsKey);
-        Assert.Equal(1607, chest);
+        // 右侧入门，宝箱在下半区。原版从外墙下一格到哨兵所在行取中点。
+        var sentry = Floor.Size.CellToPoint(Floor.Mobs.Values.Single(m => m.Kind == MobKind.Sentry).Cell);
+        var corner = Floor.Size.CellToPoint(cells.Max());
+        Assert.Equal(Floor.Size.PointToCell(corner.X, (corner.Y + 2 + sentry.Y) / 2), chest);
+        Assert.Equal(1648, chest);
+        Assert.Equal(TerrainType.Pedestal, Floor.Terrain[chest]);
         int prize = Assert.Single(Floor.Heaps[chest].Items).ItemId;
         Hero.Cell = 1525;
         await Act(HeroIntent.UseItem(Bag.FindFirstInBackpackByDefinition(PotionHaste)!.ItemId));
@@ -1307,7 +1335,9 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
             Assert.Equal(hp, Hero.Hp);
             if (step == 1561) await Resume();
         }
+        Assert.True(Floor.Size.AreAdjacent(Hero.Cell, chest));
         await Act(HeroIntent.MoveTo(chest));
+        Assert.Equal(hp, Hero.Hp);
         Assert.False(Floor.Heaps.ContainsKey(chest));
         Assert.Equal(0, Floor.Mobs.Values.Single(m => m.Kind == MobKind.Sentry).SentryCharge);
         await Resume();

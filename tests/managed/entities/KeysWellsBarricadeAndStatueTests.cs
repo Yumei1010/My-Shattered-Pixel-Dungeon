@@ -69,6 +69,7 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
     {
         var store = new AtomicFileRunSaveStore(_tempDir);
         var seed = Enumerable.Range(1, 128).First(n => SewerFloorGenerator.Generate(n, 1).WeakFloor != null);
+        int distantWell;
         var arch = RunTestArchitecture.CreateWithProductionModule(store);
         await arch.InitializeAsync();
         int itemId;
@@ -83,6 +84,10 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             var floor = dungeon.CurrentFloor;
             var hero = dungeon.Hero!;
             var weak = floor.WeakFloor!.Value;
+            distantWell = Assert.IsType<int>(floor.DistantWellCell);
+            var well = floor.Size.CellToPoint(distantWell);
+            Assert.True(weak.ContainsInterior(well.X, well.Y));
+            Assert.Equal(TerrainType.Chasm, floor.Terrain[distantWell]);
             var gap = floor.Size.PointToCell(weak.Center);
             floor.SetTerrain(gap, TerrainType.Chasm);
             hero.Cell = gap - 1;
@@ -121,6 +126,7 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             var dungeon = ctx.GetModel<DungeonModel>()!;
             var source = dungeon.CurrentFloor;
             Assert.NotNull(source.WeakFloor);
+            Assert.Equal(distantWell, source.DistantWellCell);
             var hero = dungeon.Hero!;
             var hp = hero.Hp;
             async Task Act(HeroIntent intent) => await ctx.SendCommandAsync(

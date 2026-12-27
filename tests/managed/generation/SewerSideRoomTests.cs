@@ -208,6 +208,57 @@ public sealed class SewerSideRoomTests
         }
     }
 
+    private static RoomLayout SideRoomLayout(SewerRoomStyle style, int direction, int w, int h)
+    {
+        var kind = RunSpecialRoomDeckState.AllSecrets.Contains(style) ? DungeonRoomKind.Secret : DungeonRoomKind.Special;
+        var graph = new RoomLayout(1);
+        var side = DungeonRoom.FromSize(0, kind, 0, 0, w, h);
+        Assert.True(graph.TryPlace(side, new SewerRoomSpec(kind, Style: style)));
+        int x = direction switch { 0 => -8, 1 => w - 1, _ => 0 };
+        int y = direction switch { 2 => -8, 3 => h - 1, _ => 0 };
+        Assert.True(graph.TryPlace(DungeonRoom.FromSize(1, DungeonRoomKind.Standard, x, y, 9, 9)));
+        Assert.True(graph.TryConnect(0, 1));
+        int offset = style == CrystalPath ? (direction < 2 ? h : w) / 2 : 2;
+        Assert.True(graph.TrySetDoor(0, 1, new(direction < 2 ? Math.Max(0, x) : offset,
+            direction < 2 ? offset : Math.Max(0, y))));
+        for (int i = 2; i <= 3; i++)
+        {
+            int shift = i == 2 ? -5 : 8;
+            var role = i == 2 ? DungeonRoomKind.Entrance : DungeonRoomKind.Exit;
+            Assert.True(graph.TryPlace(DungeonRoom.FromSize(i, role,
+                x + (direction < 2 ? 1 : shift), y + (direction < 2 ? shift : 1), 6, 6)));
+            Assert.True(graph.TryConnect(1, i));
+        }
+        return graph;
+    }
+
+    [Fact]
+    public void Sentry_RightEntranceLeavesAGapBetweenStatuesAndChest()
+    {
+        var graph = SideRoomLayout(Sentry, 1, 7, 7);
+        var floor = SewerPainter.PaintFloor(graph, new JavaRandomStream(1), new(3));
+        var r = floor.Base.Frame.ToGrid(graph[0]);
+        int Cell(int x, int y) => floor.Base.Frame.Size.PointToCell(r.Left + x, r.Top + y);
+        Assert.Equal(TerrainType.Statue, floor.Terrain[Cell(5, 3)]);
+        Assert.Equal(TerrainType.Empty, floor.Base.Terrain[Cell(5, 4)]);
+        Assert.Equal(TerrainType.Pedestal, floor.Terrain[Cell(5, 5)]);
+        Assert.Contains(floor.Content, c => c.Kind == RoomContentKind.Chest && c.Cell == Cell(5, 5));
+    }
+
+    [Fact]
+    public void SecretSummoning_RevealsTrapsDownEachColumn()
+    {
+        var graph = SideRoomLayout(SecretSummoning, 0, 6, 7);
+        var floor = SewerPainter.PaintFloor(graph, new JavaRandomStream(1), new(3, TrapRevealChance: .2f));
+        var r = floor.Base.Frame.ToGrid(graph[0]);
+        for (int x = r.InnerLeft; x <= r.InnerRight; x++)
+        for (int y = r.InnerTop; y <= r.InnerBottom; y++)
+        {
+            var cell = floor.Base.Frame.Size.PointToCell(x, y);
+            Assert.Equal(y == r.InnerBottom ? TerrainType.Trap : TerrainType.SecretTrap, floor.Terrain[cell]);
+        }
+    }
+
     [Fact]
     public void SideRoomInteriorsAndGates_MatchJvmBeforeEnvironment()
     {
@@ -219,25 +270,8 @@ public sealed class SewerSideRoomTests
             var style = Enum.Parse<SewerRoomStyle>(row[1]);
             int direction = int.Parse(row[2]), seed = int.Parse(row[3]);
             int w = int.Parse(row[4]), h = int.Parse(row[5]);
-            var kind = RunSpecialRoomDeckState.AllSecrets.Contains(style) ? DungeonRoomKind.Secret : DungeonRoomKind.Special;
-            var graph = new RoomLayout(1);
-            var side = DungeonRoom.FromSize(0, kind, 0, 0, w, h);
-            Assert.True(graph.TryPlace(side, new SewerRoomSpec(kind, Style: style)));
-            int x = direction switch { 0 => -8, 1 => w - 1, _ => 0 };
-            int y = direction switch { 2 => -8, 3 => h - 1, _ => 0 };
-            Assert.True(graph.TryPlace(DungeonRoom.FromSize(1, DungeonRoomKind.Standard, x, y, 9, 9)));
-            Assert.True(graph.TryConnect(0, 1));
-            int offset = style == CrystalPath ? (direction < 2 ? h : w) / 2 : 2;
-            Assert.True(graph.TrySetDoor(0, 1, new(direction < 2 ? Math.Max(0, x) : offset,
-                direction < 2 ? offset : Math.Max(0, y))));
-            for (int i = 2; i <= 3; i++)
-            {
-                int shift = i == 2 ? -5 : 8;
-                var role = i == 2 ? DungeonRoomKind.Entrance : DungeonRoomKind.Exit;
-                Assert.True(graph.TryPlace(DungeonRoom.FromSize(i, role,
-                    x + (direction < 2 ? 1 : shift), y + (direction < 2 ? shift : 1), 6, 6)));
-                Assert.True(graph.TryConnect(1, i));
-            }
+            var graph = SideRoomLayout(style, direction, w, h);
+            var side = graph[0];
             var painted = SewerPainter.PaintBase(graph, new JavaRandomStream(seed), 3);
             Assert.Equal(0, painted.PaintOrder[0]);
             if (style == CrystalVault)

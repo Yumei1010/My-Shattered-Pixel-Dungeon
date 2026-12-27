@@ -474,6 +474,8 @@ public sealed record QuestOption(string Key, string Caption, HeroIntent Intent,
 
 public readonly record struct MobWalk(ActorId ActorId, ImmutableArray<int> Cells);
 
+public readonly record struct RoomFeatureSnapshot(int Cell, SewerRoomStyle Style, int X, int Y, int Width, int Height);
+
 public sealed record DungeonViewSnapshot(
     RunId RunId,
     FloorId FloorId,
@@ -521,4 +523,8 @@ public sealed record DungeonViewSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<int> VisibleStenchGas = default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<MobWalk> VisibleWalks = default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<AdventureMessage?> LogMessages = default,
-    [property: JsonIgnore] long LogSequence = 0);
+    [property: JsonIgnore] long LogSequence = 0)
+{
+    [JsonIgnore] public int? DistantWellCell { get; init; }
+    [JsonIgnore] public ImmutableArray<RoomFeatureSnapshot> KnownRoomFeatures { get; init; }
+}

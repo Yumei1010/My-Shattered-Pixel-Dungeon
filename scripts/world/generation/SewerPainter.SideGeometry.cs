@@ -137,7 +137,9 @@ public sealed partial class SewerPainter
             center = axis.Along(PickCenter(r));
         }
         bool low = axis.Offset > center;
-        int target = low ? (1 + center) / 2 : (axis.Span - 1 + center) / 2;
+        // 右侧入门、宝箱在下半区时以底边外一格取中点，避免小房间的宝箱紧贴雕像。
+        int farEdge = axis.Door.X == r.Right ? axis.Span : axis.Span - 1;
+        int target = low ? (1 + center) / 2 : (farEdge + center) / 2;
         Line(axis.At(1, 1), axis.At(1, axis.Span - 2), Empty);
         Line(axis.At(2, low ? 1 : center + 1), axis.At(2, low ? center - 1 : axis.Span - 2), Empty);
         for (int i = 1; i <= axis.Depth - 4; i++)

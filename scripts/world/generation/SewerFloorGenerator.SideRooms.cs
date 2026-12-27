@@ -150,6 +150,8 @@ public static partial class SewerFloorGenerator
                 mobs.Add(new(MobKind.Sentry, cell, depth, IsPassiveNpc: true));
                 break;
             case C.DistantWell:
+                // 远井保留在深渊格上方，位置由楼层布局传递，不创建可饮用的井。
+                break;
             case C.AlchemyPot:
                 // 当前仅绘制地形，交互另行接入。
                 break;

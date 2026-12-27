@@ -93,6 +93,7 @@ public sealed record SewerFloorData(
     DungeonRoom? WeakFloor = null, DungeonRoom? PitRoom = null)
 {
     public GroundItemSpec? SacrificePrize { get; init; }
+    public int? DistantWellCell { get; init; }
     public SewerGenerationTrace? Trace { get; init; }
 }
 

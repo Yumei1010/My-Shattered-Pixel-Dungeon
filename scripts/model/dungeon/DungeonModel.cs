@@ -505,7 +505,51 @@ public sealed class DungeonModel
             floor.Battle, floor.AtSewerExit(Hero.Cell),
             mappedOnly == null ? default : [.. mappedOnly],
             floor.EternalFire.IsEmpty ? default : [.. floor.EternalFire.Where(c => visible[c]).Order()],
-            VisibleGas(floor.StenchGas), LogMessages: CaptureMessages(), LogSequence: _logSequence);
+            VisibleGas(floor.StenchGas), LogMessages: CaptureMessages(), LogSequence: _logSequence)
+        {
+            DistantWellCell = floor.DistantWellCell is { } well && Known(well) && floor.Terrain[well] == TerrainType.Chasm
+                ? well : null,
+            KnownRoomFeatures = floor.FloorId is { Depth: 5, Branch: 0 } ? SewerFeatures() : default
+        };
+
+        bool Known(int cell) => floor.Size.ContainsCell(cell) && (visited[cell] || visible[cell]);
+
+        // 只投影已知格。位置来自建层时的房间，不跟随鼠王或粘咕移动，也不依赖它们是否存活。
+        ImmutableArray<RoomFeatureSnapshot> SewerFeatures()
+        {
+            var features = ImmutableArray.CreateBuilder<RoomFeatureSnapshot>();
+            foreach (var room in floor.Rooms)
+            {
+                var r = room.Bounds;
+                var style = room.Spec.Style;
+                switch (style)
+                {
+                    case SewerRoomStyle.RatKing:
+                        Include(r.InnerLeft, r.InnerTop, 5, 5);
+                        break;
+                    case SewerRoomStyle.SewerBossExit when floor.Size.ContainsCell(floor.ExitCell):
+                        var gate = floor.Size.CellToPoint(floor.ExitCell);
+                        Include(gate.X - 1, gate.Y - 2, 3, 5);
+                        break;
+                    case SewerRoomStyle.DiamondGoo or SewerRoomStyle.WalledGoo
+                        or SewerRoomStyle.ThinPillarsGoo or SewerRoomStyle.ThickPillarsGoo:
+                        Include(r.Left + r.Width / 2 - 2, r.Top + r.Height / 2 - 2, 4 + r.Width % 2, 4 + r.Height % 2);
+                        break;
+                }
+
+                void Include(int left, int top, int width, int height)
+                {
+                    for (int y = 0; y < height; y++)
+                    for (int x = 0; x < width; x++)
+                    {
+                        if (!floor.Size.ContainsPoint(left + x, top + y)) continue;
+                        int cell = floor.Size.PointToCell(left + x, top + y);
+                        if (Known(cell)) features.Add(new(cell, style, x, y, width, height));
+                    }
+                }
+            }
+            return features.ToImmutable();
+        }
 
         ImmutableArray<int> VisibleGas(Dictionary<int, int> gas) => gas.Count == 0
             ? default : [.. gas.Keys.Where(cell => visible[cell]).Order()];

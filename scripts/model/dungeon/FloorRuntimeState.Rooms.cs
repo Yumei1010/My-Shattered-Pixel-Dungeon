@@ -10,6 +10,7 @@ namespace MyShatteredPixelDungeon.scripts.model.dungeon;
 public sealed partial class FloorRuntimeState
 {
     internal ImmutableArray<PaintedRoom> Rooms { get; private set; } = [];
+    public int? DistantWellCell { get; private set; }
     internal ImmutableArray<int> EternalFire { get; private set; } = [];
     internal bool FireExtinguished { get; set; }
     internal int[] GasVents { get; private set; } = [];
@@ -19,6 +20,7 @@ public sealed partial class FloorRuntimeState
     {
         if (layout.Size != Size || layout.Trace == null) return;
         Rooms = layout.Trace.Rooms;
+        DistantWellCell = layout.DistantWellCell;
         GasVents = layout.Traps.IsDefault ? [] : layout.Traps.Where(t => t.Kind == TrapKind.ToxicVent).Select(t => t.Cell).ToArray();
         var barrier = new List<int>();
         foreach (var painted in Rooms)

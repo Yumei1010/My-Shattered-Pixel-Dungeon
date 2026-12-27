@@ -264,9 +264,10 @@ public sealed partial class SewerPainter
                 }
                 break;
             case S.SecretSummoning:
+                // Rect.getPoints 逐列累计机关饰物的揭示进度。
                 float reveal = 0;
-                for (int y = r.InnerTop; y <= r.InnerBottom; y++)
                 for (int x = r.InnerLeft; x <= r.InnerRight; x++)
+                for (int y = r.InnerTop; y <= r.InnerBottom; y++)
                     AddTrap(Cell(new(x, y)), SewerTrapType.Summoning, RevealNext(ref reveal));
                 Reserve(PickCenter(r), C.SkeletonHeap, prize: _options.Loot?.Draw());
                 break;
