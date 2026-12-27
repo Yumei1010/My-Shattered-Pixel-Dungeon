@@ -90,8 +90,8 @@ public partial class DungeonPage
         if (cell == _lastKeyCell) return;
         _lastKeyCell = cell;
         ClearResume();
-        // 与点击同样先走到目标，再按出发时的敌情和物品实例决定是否花时间拾取。
-        if (HeapAt(snap, cell) != null || TopItem(snap, cell) != null)
+        // Hero.handle 同样用出发时的敌情选择拾取或换层。抵达后还要复核物品和楼梯。
+        if (HeapAt(snap, cell) != null || TopItem(snap, cell) != null || Underfoot.StairAction(snap, cell) != null)
             BeginWalk(snap, cell);
         else
             DispatchHeroIntent(HeroIntent.Step(dx, dy));

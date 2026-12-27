@@ -274,11 +274,18 @@ func _run() -> void:
 			await _tap(canvas.CellCenter(1039))
 			await _sewer_key(KEY_ESCAPE)
 			if not await _check_state(page, 1, 1038): return
-			await _sewer_key(KEY_D)
-			if not await _check_state(page, 2, 1039): return
 			await _sewer_key(KEY_E)
-			if not page.get("IsExamining") or page.get("LiveDepth") != 1:
+			if not page.get("IsExamining") or page.get("LiveDepth") != 1 or page.get("LiveHeroCell") != 1038:
 				_fail("Cancelled stair target survived")
+				return
+			await _sewer_key(KEY_ESCAPE)
+			# P5-10 — 新按键独立选中相邻楼梯。无敌人时走一步并换层，不再多耗一回合。
+			await _sewer_key(KEY_D)
+			for i in 400:
+				await process_frame
+				if page.get("LiveDepth") == 2 and not page.get("IsPresenting"): break
+			if page.get("LiveDepth") != 2 or page.get("LiveTurnCount") != 2:
+				_fail("New direction did not select the adjacent stairs after cancellation")
 				return
 		"occupied":
 			await _tap(canvas.CellCenter(1039))

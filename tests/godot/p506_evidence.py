@@ -15,7 +15,7 @@ EXPECTED = {
     "resume": ["RestStep"],
     "stairs": ["WalkToCell", "WalkToCell", "DescendStairs", "AscendStairs"],
     "keys": ["SearchAround"],
-    "cancel": ["WalkToCell", "StepOrAttack"],
+    "cancel": ["WalkToCell", "WalkToCell", "DescendStairs"],
     "occupied": ["WalkToCell", "WalkToCell", "PickUp"],
     "danger": ["WalkToCell"] * 6,
     "hold": ["SearchAround", "RestStep", "RestStep"],
