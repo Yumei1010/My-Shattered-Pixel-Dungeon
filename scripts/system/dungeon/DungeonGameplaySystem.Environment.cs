@@ -331,7 +331,7 @@ public sealed partial class DungeonGameplaySystem
         return cells[rng.NextInt(cells.Count)];
     }
 
-    private static void ApplyFall(RunId runId, DungeonModel dungeon, HeroState hero,
+    private void ApplyFall(RunId runId, DungeonModel dungeon, HeroState hero, ActorModel actors,
         SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         if (BuffRules.HasBuff(hero.Buffs, BuffKind.FeatherFall))
@@ -339,13 +339,14 @@ public sealed partial class DungeonGameplaySystem
             BuffRules.RemoveBuff(hero.Buffs, BuffKind.FeatherFall);
             return;
         }
-        CleanseInWater(dungeon.CurrentFloor, hero);
+        // Chasm.heroLand 在落地时立即占格，不能等下一次按键才踩草。
+        PressGround(runId, dungeon, dungeon.CurrentFloor, hero, actors, simulation, hero.Cell, rng, feedback);
+        if (!hero.IsAlive) return;
         var bleed = MathF.Round(hero.MaxHp / (6f + 6f * hero.Hp / hero.MaxHp), MidpointRounding.AwayFromZero);
         BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Cripple, 10f);
-        BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Bleeding, bleed);
+        BuffRules.ApplyBleeding(hero.Buffs, bleed, rng);
         var half = hero.Hp / 2;
         var damage = ApplyHeroDamage(hero, rng.NormalIntRange(half, Math.Max(half, hero.MaxHp / 4)), out var damageBeat);
-        dungeon.AppendLog(runId, $"你坠入了下水道第 {dungeon.CurrentDepth} 层，受到 {damage} 点伤害。");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, damage, $"坠落 -{damage}") { HeroDamage = damageBeat, DamageSource = DungeonDamageSource.Fall });
         if (hero.IsAlive) return;
         FatalDamage(runId, dungeon, "你在坠落中丧生。", hero.Cell, feedback);

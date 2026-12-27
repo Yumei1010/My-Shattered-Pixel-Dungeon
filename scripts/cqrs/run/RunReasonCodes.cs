@@ -11,6 +11,7 @@ public static class RunReasonCodes
     public const string DuplicateCompletion = "duplicate_completion";
     public const string UnknownAction = "unknown_action";
     public const string InvalidTarget = "invalid_target";
+    public const string JumpConfirmationRequired = "jump_confirmation_required";
     public const string RequestCancelled = "request_cancelled";
     public const string NestedExternalRequest = "nested_external_request";
     public const string NotificationFault = "notification_fault";

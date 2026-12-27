@@ -16,7 +16,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 internal static class DungeonFeedbackAudio
 {
-    private readonly record struct Cue(string File, float Volume = 1f, float Pitch = 1f);
+    private readonly record struct Cue(string File, float Volume = 1f, float Pitch = 1f, string? FollowUp = null);
 
     // 页面决定时点和去重。只返回已经启动的播放器，静音与无声反馈不记为实播。
     public static string? Play(Node host, DungeonViewSnapshot snapshot, DungeonFeedbackEvent feedback,
@@ -25,7 +25,7 @@ internal static class DungeonFeedbackAudio
         string? played = null;
         void Start(Cue cue)
         {
-            if (SpdUiAudio.PlaySfx(host, cue.File, cue.Volume, cue.Pitch))
+            if (SpdUiAudio.PlaySfx(host, cue.File, cue.Volume, cue.Pitch, cue.FollowUp))
                 played = played == null ? cue.File : played + "+" + cue.File;
         }
 
@@ -84,6 +84,8 @@ internal static class DungeonFeedbackAudio
             TrapTriggered when label.Contains("警报") => new("alert.mp3"),
             TrapTriggered when label.Contains("火焰") => new("burning.mp3"),
             TrapTriggered => new("trap.mp3"),
+            FloorChanged when feedback.DamageSource == DungeonDamageSource.Fall =>
+                new("falling.mp3", FollowUp: snapshot.IsGameOver ? null : "descend.mp3"),
             FloorChanged => new("descend.mp3"),
             HeroDied => new("death.mp3"),
             LevelUp => new("levelup.mp3"),

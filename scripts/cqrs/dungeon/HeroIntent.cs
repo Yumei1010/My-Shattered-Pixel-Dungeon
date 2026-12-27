@@ -28,7 +28,7 @@ public enum HeroIntentKind
     TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
     WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect, ImbueStaff, DismissWard, UseArtifact, UnequipArtifact,
     WearMask, EndWithAmulet, KeepAmulet, BeginAscent, GiveWandmaker, Mine, GiveSmith, OpenTokenDoor, EscapeVault, PickaxeStrike, ClaimMirror, Brew, EnergizeItem, ChooseTrinket, CancelAlchemy, ClaimGhostReward, WalkToCell, RestStep, PickUp,
-    WriteItemNote, ReadJournalPage, TrainRandomTalent, WriteJournalNote
+    WriteItemNote, ReadJournalPage, TrainRandomTalent, WriteJournalNote, Jump
 }
 
 public enum QuickItemKind
@@ -43,6 +43,8 @@ public enum QuickItemKind
 
 public sealed record ItemNoteChange(ItemNote? Previous, string? Title, string Body);
 public sealed record JournalNoteChange(int Index, JournalNote? Previous, JournalNote? Next);
+
+public sealed record JumpOrigin(int Depth, int Cell);
 
 public sealed record HeroIntent(
     HeroIntentKind Kind,
@@ -111,6 +113,10 @@ public sealed record HeroIntent(
     public static HeroIntent Affix(int source, int armorId, int choice = -1) =>
         new(HeroIntentKind.AffixSeal, ItemId: source, TargetItemId: armorId, GlyphChoice: choice);
     public static HeroIntent Step(int dx, int dy) => new(HeroIntentKind.StepOrAttack, DeltaX: dx, DeltaY: dy);
+    public JumpOrigin? JumpFrom { get; init; }
+    public static HeroIntent Jump(int depth, int from, int target) =>
+        new(HeroIntentKind.Jump, TargetCell: target) { JumpFrom = new(depth, from) };
+
     // 指针路径每次只走一步，普通地面物品由到达后的独立操作拾取。
     public static HeroIntent WalkTo(int cell) => new(HeroIntentKind.WalkToCell, TargetCell: cell);
     public static HeroIntent MoveTo(int cell) => new(HeroIntentKind.MoveToCell, TargetCell: cell);

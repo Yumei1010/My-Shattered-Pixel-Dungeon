@@ -7,7 +7,8 @@ import re
 
 ROOT = Path(__file__).resolve().parents[2] / "artifacts/p5/P5-06"
 EXPECTED = {
-    "frontier": ["WalkToCell"] * 9 + ["StepOrAttack"],
+    "frontier": ["WalkToCell"] * 10 + ["PickUp"],
+    "jump": ["WalkToCell", "StepOrAttack", "StepOrAttack", "Jump"],
     "self": ["StepOrAttack", "RestStep"],
     "damage": ["WalkToCell"],
     "menu": ["StepOrAttack"],
@@ -36,10 +37,16 @@ def check_log(case, text):
         raise ValueError(f"{case}: missing success or engine error")
     commands = [line for line in text.splitlines() if "Completed SubmitHeroIntent:" in line]
     actual = [line.split("Completed SubmitHeroIntent:")[1].split(".")[0] for line in commands]
-    requests = re.findall(r"RequestId=([^;]+); Status=Accepted;", "\n".join(commands))
+    requests = re.findall(r"RequestId=([^;]+); Status=", "\n".join(commands))
     if actual != EXPECTED[case] or len(set(requests)) != len(commands):
         raise ValueError(f"{case}: expected {EXPECTED[case]}, got {commands}")
-    print(f"{case}: {len(commands)} accepted", *actual)
+    for i, line in enumerate(commands):
+        prompt = case == "jump" and i < 3
+        status = "Rejected; ReasonCode=jump_confirmation_required" if prompt else "Accepted; ReasonCode=none"
+        match = re.search(r"BeforeRevision=(\d+); AfterRevision=(\d+)", line)
+        if f"Status={status};" not in line or not match or int(match[2]) - int(match[1]) != int(not prompt):
+            raise ValueError(f"{case}: unexpected result {line}")
+    print(f"{case}: {len(commands)} verified", *actual)
 
 
 def check_godot(path):

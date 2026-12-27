@@ -58,7 +58,7 @@ public static class SpdUiAudio
         return stream;
     }
 
-    public static bool PlaySfx(Node host, string fileName, float volumeScale = 1.0f, float pitch = 1.0f)
+    public static bool PlaySfx(Node host, string fileName, float volumeScale = 1.0f, float pitch = 1.0f, string? followUp = null)
     {
         if (IsHeadless || SfxMuted || SfxVolumeLinear <= 0.001f || volumeScale <= 0f ||
             !GodotObject.IsInstanceValid(host) || !host.IsInsideTree() || host.IsQueuedForDeletion())
@@ -74,7 +74,13 @@ public static class SpdUiAudio
             VolumeLinear = SfxVolumeLinear * volumeScale,
             PitchScale = pitch
         };
-        player.Finished += () => Release(player);
+        // 仅在自然播完后接续。静音、换层或离开页面都会先注销播放器。
+        player.Finished += () =>
+        {
+            if (!ActiveSfx.ContainsKey(player)) return;
+            Release(player);
+            if (followUp != null) PlaySfx(host, followUp);
+        };
         player.TreeExiting += () => Release(player);
         host.AddChild(player);
         ActiveSfx.Add(player, volumeScale);

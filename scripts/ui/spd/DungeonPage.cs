@@ -641,6 +641,15 @@ public partial class DungeonPage : Control
         if (!_viewSession.TryBeginIntentRequest(requestId))
             return;
 
+        // 只有当前请求的拒绝回执可以打开坠落确认，不能把此前的移动意图重放到新会话。
+        _jumpCandidate = null;
+        if (intent.Kind is HeroIntentKind.StepOrAttack or HeroIntentKind.MoveToCell or HeroIntentKind.WalkToCell &&
+            _latestSnapshot is { } snap)
+        {
+            int cell = intent.Kind == HeroIntentKind.StepOrAttack
+                ? snap.Hero.Cell + intent.DeltaX + intent.DeltaY * snap.Size.Width : intent.TargetCell;
+            _jumpCandidate = (requestId, snap, cell);
+        }
         if (!keepAutoWalk)
             CancelAutoWalk();
         CancelPress();
@@ -1331,7 +1340,11 @@ public partial class DungeonPage : Control
 
             var decision = _viewSession.ProcessDungeonStateUpdated(sessionToken, message);
             var pause = decision.ClearedInFlightIntent && _pauseOnIntent == message.RequestId;
-            if (decision.ClearedInFlightIntent) _pauseOnIntent = null;
+            if (decision.ClearedInFlightIntent)
+            {
+                _pauseOnIntent = null;
+                _jumpCandidate = null;
+            }
             switch (decision.Kind)
             {
                 case DungeonStateUpdateReceptionKind.Ignored:
@@ -1440,6 +1453,15 @@ public partial class DungeonPage : Control
 
                 case RunRequestResultReceptionKind.IntentRejected:
                     CancelAutoWalk();
+                    var jump = _jumpCandidate;
+                    _jumpCandidate = null;
+                    if (decision.ReasonCode == RunReasonCodes.JumpConfirmationRequired &&
+                        jump is { } attempt && attempt.Request == message.RequestId &&
+                        _pauseOnIntent == null && ReferenceEquals(attempt.State, _latestSnapshot) && CanAcceptMapInput())
+                    {
+                        ConfirmJump(attempt.State, attempt.Cell);
+                        return;
+                    }
                     if (!string.IsNullOrWhiteSpace(decision.DiagnosticMessage)
                         && !decision.DiagnosticMessage.StartsWith("Hero intent", StringComparison.Ordinal))
                         AppendLocalHint(decision.DiagnosticMessage);

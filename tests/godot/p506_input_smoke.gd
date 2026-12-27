@@ -67,6 +67,42 @@ func _run() -> void:
 				_fail("Hold also started examination")
 				return
 			if not await _check_state(page, 3, 1037): return
+		"jump":
+			await _tap(canvas.CellCenter(1038))
+			if not await _check_state(page, 0, 1037): return
+			if not page.has_node("JumpConfirm") or page.get("LiveHeaderRevision") != revision:
+				_fail("Clicking the chasm must ask before changing the run")
+				return
+			await _sewer_key(KEY_ESCAPE)
+			await _wait_frames(3)
+			if page.has_node("JumpConfirm"):
+				_fail("Back did not dismiss the jump prompt")
+				return
+			await _sewer_key(KEY_D)
+			if not await _check_state(page, 0, 1037): return
+			await _click_control(_find_button(page, "JumpNo"))
+			await _wait_frames(3)
+			if page.has_node("JumpConfirm") or page.get("LiveHeaderRevision") != revision:
+				_fail("Cancel consumed a turn or left a jump pending")
+				return
+			await _sewer_key(KEY_D)
+			if not await _check_state(page, 0, 1037): return
+			await _click_control(_find_button(page, "JumpYes"))
+			for i in 800:
+				if page.get("LiveDepth") == 2 and not page.get("IsPresenting"): break
+				await process_frame
+			if page.get("LiveDepth") != 2 or page.get("LiveTurnCount") != 0 or page.has_node("JumpConfirm"):
+				_fail("Confirmed jump did not land on floor two exactly once")
+				return
+			await _sewer_key(KEY_ESCAPE)
+			await _click_control(_find_button(page, "SaveAndReturnButton"))
+			if not await _wait_for_scene_name("TitlePage", 400): return
+			var saved = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("slot_1.json")))
+			var buffs := []
+			for buff in saved.dungeon.hero.buffs: buffs.append(buff.kindId)
+			if saved.run.simulationNow != 0 or saved.run.currentFloor.depth != 2 or not buffs.has("cripple") or not buffs.has("bleeding"):
+				_fail("Jump lost its landing or advanced the clock")
+				return
 		"gold":
 			await _sewer_key(KEY_D)
 			if not await _check_state(page, 2, 1038): return
@@ -157,8 +193,9 @@ func _run() -> void:
 			if page.get("LiveDepth") != 1:
 				_fail("An unseen staircase was selected before discovery")
 				return
+			# 返回时才选中 1045 的口粮。走到该格与拾取各花一回合。
 			await _sewer_key(KEY_A)
-			if not await _check_state(page, 10, 1045): return
+			if not await _check_state(page, 11, 1045): return
 		"self":
 			await _sewer_key(KEY_D)
 			if not await _check_state(page, 1, 1038): return

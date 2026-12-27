@@ -1,5 +1,7 @@
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.run;
+using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
@@ -93,6 +95,43 @@ public partial class DungeonPage
             BeginWalk(snap, cell);
         else
             DispatchHeroIntent(HeroIntent.Step(dx, dy));
+    }
+
+    private (RequestId Request, DungeonViewSnapshot State, int Cell)? _jumpCandidate;
+
+    // SPD 4.0.3 (0fbf411d) levels/features/Chasm.heroJump. GPL-3.0-or-later.
+    private void ConfirmJump(DungeonViewSnapshot snap, int target)
+    {
+        StopDirections();
+        _resumeCell = target;
+        _resumeStairs = false;
+        _resumeTag.Show();
+        const string key = "levels.features.chasm.";
+        var layer = MenuLayer.Open(this, "JumpConfirm");
+        var panel = InventoryDialog(layer, 152, 86, centerOnScreen: true);
+        Art(panel, "backpack", 6, 6, 16).Texture = SpdUiAtlas.CreateAtlas(
+            GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "tiles_sewers.png"), 176, 16, 16, 16);
+        Text(panel, T(key + "chasm"), 25, 6, 121, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        var body = Rich(panel, T(key + "jump"));
+        body.Position = new(6, 24);
+        body.Size = new(140, 10);
+        int y = 27 + body.GetContentHeight();
+        panel.Size = new(152, y + 45);
+        Btn(panel, "JumpYes", T(key + "yes"), 6, y, 140, 18, () =>
+        {
+            if (layer.Busy || layer.IsQueuedForDeletion() || !MenuLayer.IsTop(layer)) return;
+            layer.Close();
+            if (!ReferenceEquals(snap, _latestSnapshot) || !CanAcceptMapInput()) return;
+            ClearResume();
+            DispatchHeroIntent(HeroIntent.Jump(snap.Depth, snap.Hero.Cell, target));
+        }, "red_button");
+        Btn(panel, "JumpNo", T(key + "no"), 6, y + 20, 140, 18, layer.Close, "red_button");
+        // 防止触发窗口的重复点击或松键立即确认。
+        layer.Busy = true;
+        layer.GetTree().CreateTimer(.2).Timeout += () =>
+        {
+            if (IsInstanceValid(layer) && !layer.IsQueuedForDeletion()) layer.Busy = false;
+        };
     }
 
     private void ClearResume()

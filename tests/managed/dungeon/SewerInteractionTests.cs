@@ -56,6 +56,62 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
             !Floor.Mobs.Values.Any(m => m.IsAlive && m.Cell == c));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task P510_ConfirmChasmWithoutSpendingAnExtraTurn(int levitation)
+    {
+        var start = Hero.Cell;
+        int edge = start + 1;
+        Floor.SetTerrain(edge, TerrainType.Chasm);
+        if (levitation > 0) BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Levitation, levitation);
+        float time = Time;
+        int turn = Dungeon.TurnCount;
+        await Act(HeroIntent.WalkTo(edge));
+        await Act(HeroIntent.Step(1, 0));
+        Assert.Equal((1, start, time, turn), (Floor.Depth, Hero.Cell, Time, Dungeon.TurnCount));
+
+        var jump = HeroIntent.Jump(1, start, edge);
+        await Act(HeroIntent.Jump(2, start, edge));
+        await Act(HeroIntent.Jump(1, start - 1, edge));
+        await Act(HeroIntent.Jump(1, start, start + 2));
+        await Act(HeroIntent.Jump(1, start, -1));
+        Floor.SetTerrain(edge, TerrainType.Empty);
+        await Act(jump);
+        Floor.SetTerrain(edge, TerrainType.Chasm);
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Roots, 3);
+        await Act(jump);
+        BuffRules.RemoveBuff(Hero.Buffs, BuffKind.Roots);
+        Assert.Equal((1, start, time, turn), (Floor.Depth, Hero.Cell, Time, Dungeon.TurnCount));
+        await Act(jump);
+        Assert.Equal(2, Floor.Depth);
+        Assert.Equal(time, Time);
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Levitation));
+        Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Bleeding));
+        Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Cripple));
+        Assert.InRange(Hero.Hp, 1, Hero.MaxHp - 1);
+        var landing = (Hero.Cell, Hero.Hp, Dungeon.TurnCount);
+        await Resume();
+        await Act(jump);
+        Assert.Equal(2, Floor.Depth);
+        Assert.Equal(landing, (Hero.Cell, Hero.Hp, Dungeon.TurnCount));
+        Assert.Equal(time, Time);
+        await Act(HeroIntent.Wait());
+        Assert.Equal(time + 1, Time);
+    }
+
+    [Fact]
+    public async Task P510_LevitationKeepsTheChasmPassableAndBlocksAStaleJump()
+    {
+        int start = Hero.Cell;
+        Floor.SetTerrain(start + 1, TerrainType.Chasm);
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Levitation, 4);
+        await Act(HeroIntent.Jump(1, start, start + 1));
+        Assert.Equal((1, start, 0f), (Floor.Depth, Hero.Cell, Time));
+        await Act(HeroIntent.Step(1, 0));
+        Assert.Equal((1, start + 1, 1f), (Floor.Depth, Hero.Cell, Time));
+    }
+
     private MobState Ghost => Floor.Mobs.Values.Single(m => m.Kind == MobKind.SadGhost);
     private MobState Quarry => Floor.Mobs.Values.Single(m => m.IsGhostTarget);
 

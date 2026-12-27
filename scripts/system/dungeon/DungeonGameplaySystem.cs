@@ -463,6 +463,12 @@ public sealed partial class DungeonGameplaySystem(
 
         switch (kind)
         {
+            case HeroIntentKind.Jump:
+                if (intent.JumpFrom is not { } origin || origin.Depth != floor.Depth || origin.Cell != hero.Cell ||
+                    !RequiresJump(floor, hero, simulation.Now, intent.TargetCell))
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
+                return TransitionToDepth(scope, runId, floor.Depth + 1, true, dungeon, actors, simulation, randomModel,
+                    feedback, falling: true, jumpTarget: intent.TargetCell);
             case HeroIntentKind.DescendStairs:
                 if (hero.Cell != floor.ExitCell)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "需要站在向下楼梯上才能前往下一层。");
@@ -714,6 +720,8 @@ public sealed partial class DungeonGameplaySystem(
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
 
                 var targetCell = floor.Size.PointToCell(nx, ny);
+                if (RequiresJump(floor, hero, simulation.Now, targetCell))
+                    return (false, 0f, false, RunReasonCodes.JumpConfirmationRequired, null);
                 return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng, targetCell, feedback);
             }
 
@@ -752,6 +760,8 @@ public sealed partial class DungeonGameplaySystem(
                         return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng, intent.TargetCell, feedback, walking: walking);
                 }
 
+                if (RequiresJump(floor, hero, simulation.Now, intent.TargetCell))
+                    return (false, 0f, false, RunReasonCodes.JumpConfirmationRequired, null);
                 // 若点击相邻格，直接走一步或攻击。
                 if (IsAdjacent(floor.Size, hero.Cell, intent.TargetCell))
                     return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng, intent.TargetCell, feedback, walking: walking);
@@ -1071,6 +1081,19 @@ public sealed partial class DungeonGameplaySystem(
                 Cell = targetCell
             });
         }
+    }
+
+    private bool RequiresJump(FloorRuntimeState floor, HeroState hero, float now, int target)
+    {
+        if (!floor.Size.ContainsCell(target) || floor.Terrain[target] != TerrainType.Chasm ||
+            !floor.Size.AreAdjacent(hero.Cell, target) || floor.Depth >= 5 || floor.FloorId.Branch != 0 ||
+            floor.IsLocked || FindAliveMobAt(floor, target) != null || BuffRules.HasBuff(hero.Buffs, BuffKind.Roots))
+            return false;
+        if (BuffRules.GetBuff(hero.Buffs, BuffKind.Levitation) is not { } flight) return true;
+        if (FrozenHourglass(hero) != null || BuffRules.HasBuff(hero.Buffs, BuffKind.TimeBubble)) return false;
+        // 本项目的浮空在整刻结算。移动结束前会落地时也必须确认。
+        float arrival = now + HeroMovementTime(floor, hero, now);
+        return hero.NextBuffTickTime + MathF.Ceiling(flight.Remaining) - 1f <= arrival;
     }
 
     private float HeroMovementTime(FloorRuntimeState floor, HeroState hero, float now)
@@ -1882,7 +1905,7 @@ public sealed partial class DungeonGameplaySystem(
         SimulationModel simulation,
         RandomModel randomModel,
         List<DungeonFeedbackEvent> feedback,
-        bool falling = false, bool teleport = false, int? beaconCell = null)
+        bool falling = false, bool teleport = false, int? beaconCell = null, int? jumpTarget = null)
     {
         if (targetDepth < 1 || targetDepth > 5 && !(dungeon.Hero!.Quests.Amulet == AmuletStage.Ascending &&
             targetDepth == dungeon.CurrentDepth - 1 && dungeon.TryGetFloor(targetDepth, out _)))
@@ -1919,7 +1942,7 @@ public sealed partial class DungeonGameplaySystem(
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "目标层没有可用落点。");
         if (relocate)
         {
-            var origin = dungeon.CurrentFloor.Size.CellToPoint(hero.Cell);
+            var origin = dungeon.CurrentFloor.Size.CellToPoint(jumpTarget ?? hero.Cell);
             var pit = falling && dungeon.CurrentFloor.WeakFloor?.ContainsInterior(origin.X, origin.Y) == true
                 ? targetFloor.PitRoom : null;
             arrival = PickLanding(targetFloor, cells!, pit, rng);
@@ -1927,6 +1950,7 @@ public sealed partial class DungeonGameplaySystem(
         var visible = ComputeHeroFov(targetFloor, hero, arrival);
         // 装配与视野计算全部成功后才发布。RegisterActor 在重建队列时推进 ActorId。
         scope.MarkMutated("commit_floor_transition");
+        if (jumpTarget != null) BuffRules.RemoveBuff(hero.Buffs, BuffKind.Levitation);
         if (creating) dungeon.StoreGeneratedFloor(runId, targetFloor, nextItemId);
         DisarmDelayedPresses(dungeon.CurrentFloor, hero);
         dungeon.CurrentFloor.Sinkhole = null;
@@ -1967,7 +1991,13 @@ public sealed partial class DungeonGameplaySystem(
         }
         if (falling)
         {
-            if (hero.IsAlive) ApplyFall(runId, dungeon, hero, simulation, rng, feedback);
+            dungeon.AppendLog(runId, $"你坠入了下水道第 {targetDepth} 层。",
+                new(creating ? AdventureAction.Descend : AdventureAction.Return, Amount: targetDepth));
+            if (hero.IsAlive)
+            {
+                ApplyFall(runId, dungeon, hero, actors, simulation, rng, feedback);
+                RecomputeHeroFov(targetFloor, hero);
+            }
         }
         else if (teleport) dungeon.AppendLog(runId, $"失控的魔力把你送回了 _下水道第 {targetDepth} 层_。");
         else dungeon.AppendLog(runId, arrivingFromAbove
@@ -1976,7 +2006,8 @@ public sealed partial class DungeonGameplaySystem(
             new(arrivingFromAbove ? AdventureAction.Descend : AdventureAction.Return, Amount: targetDepth));
         if (targetDepth == 5 && arrivingFromAbove && !targetFloor.BossDefeated)
             dungeon.AppendLog(runId, "空气中弥漫着刺鼻的淤泥恶臭……下水道之王 _粘咕_ 就潜伏在深处！");
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.FloorChanged, hero.Cell, hero.Cell, targetDepth, $"第 {targetDepth} 层"));
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.FloorChanged, hero.Cell, hero.Cell, targetDepth, $"第 {targetDepth} 层")
+            { DamageSource = falling ? DungeonDamageSource.Fall : default });
         return (true, 0f, true, null, null);
     }
 
