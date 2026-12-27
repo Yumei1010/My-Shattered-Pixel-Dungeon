@@ -74,16 +74,16 @@ offset_bottom = 33
 text = "界面尺寸"
 
 [node name="Low" parent="scale" index="1"]
-text = "2X"
+text = "50%"
 
 [node name="High" parent="scale" index="2"]
-text = "5X"
+text = "100%"
 
 [node name="Track" parent="scale" index="3"]
-min_value = 2
-max_value = 5
-value = 3
-tick_count = 4
+min_value = 50
+max_value = 100
+value = 100
+tick_count = 6
 
 [node name="flip_indicators" parent="." instance=ExtResource("setting_toggle")]
 unique_name_in_owner = true

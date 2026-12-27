@@ -18,11 +18,12 @@ internal static class SpdTypography
     public static Font Text => MenuWidgets.SystemFont ? Smooth : Pixel;
 
     // 原版按实际像素字号无微调栅格化。HUD 在逻辑坐标下布局，按窗口倍率更新字形缓存。
-    public static void SetTextZoom(int zoom)
+    public static void SetTextZoom(float zoom)
     {
         var font = (FontFile)Smooth.BaseFont;
         if (font.Hinting != TextServer.Hinting.None) font.Hinting = TextServer.Hinting.None;
-        if (font.Oversampling != zoom) font.Oversampling = zoom;
+        var pixels = Math.Max(1, Mathf.CeilToInt(zoom));
+        if (font.Oversampling != pixels) font.Oversampling = pixels;
     }
 
     // 逻辑字号 6 / 8 / 9 在 2× 下分别对应 2 / 3 / 3。原生像素控件另按实际字号计算。

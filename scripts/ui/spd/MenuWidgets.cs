@@ -19,10 +19,28 @@ internal static class MenuDisplay
 
 internal static class MenuWidgets
 {
-    public static int PreferredZoom = 3;
+    // 旧版 Zoom 是绝对倍率。新设置按可用空间的比例保存，地图仍按整数像素缩放。
+    public static int? PreferredZoom;
+    public static int? UiScalePercent;
+    public const int MinScalePercent = 50;
     public static bool SystemFont = true;
-    public static int MaximumZoom(Vector2 size) => Math.Max(1, (int)Math.Min(size.X / 360, size.Y / 200));
-    public static int Zoom(Vector2 size) => Math.Clamp(PreferredZoom, 1, MaximumZoom(size));
+    // HUD 左侧状态栏 160、右侧背包 187，预留间距和标题、过场所需的高度。
+    private static float Fit(Vector2 size) => Math.Max(.01f, Math.Min(size.X / 360, size.Y / 200));
+    public static int MapZoom(Vector2 size) => Math.Max(1, Math.Min(PreferredZoom ?? int.MaxValue, (int)Fit(size)));
+
+    public static float Zoom(Vector2 size, Vector2? minimum = null)
+    {
+        float fit = Fit(size);
+        if (UiScalePercent == null && PreferredZoom != null)
+            return Math.Min(fit, MapZoom(size));
+        // 独立弹窗不需要给两侧 HUD 留空，按各自最小画布放大，保留外围点击区。
+        if (minimum is { } bounds && size.X > 0 && size.Y > 0)
+            fit = Math.Min(fit * 1.25f, Math.Min(size.X / bounds.X, size.Y / bounds.Y));
+        return fit * (UiScalePercent ?? 100) / 100f;
+    }
+
+    public static int ScalePercent(Vector2 size) => UiScalePercent ??
+        Math.Clamp(Mathf.RoundToInt(100 * Zoom(size) / Fit(size)), MinScalePercent, 100);
     public static string Language = "zhs";
 
     // 项目专属文案。原版消息仍用 T 读取本地化表。

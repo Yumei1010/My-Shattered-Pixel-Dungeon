@@ -211,11 +211,12 @@ public partial class HeroSelectPage : Control
 
     private void LayoutHero()
     {
-        int z = Zoom(Size);
+        float z = Zoom(Size);
         SpdTypography.SetTextZoom(z);
         var s = Size / z;
         _uiLayer.Scale = Vector2.One * z;
         _uiLayer.Size = s;
+        _uiLayer.Position = Vector2.Zero;
         float cx = Math.Max(60, s.X / 6);
         float y = Math.Clamp(s.Y / 2 - 62, 18, Math.Max(18, s.Y - 157));
         float top = Math.Max(10, (s.Y - 300) / 2);

@@ -61,11 +61,11 @@ public partial class DungeonPage
             window.ContentScaleSize = _previousSize;
     }
 
-    private void LayoutHud()
+    internal void LayoutHud()
     {
-        // 两侧都按原始图素缩放，窄窗口确保状态和背包之间留出间距。
-        int zoom = MenuWidgets.Zoom(Size);
-        _dungeonCanvas.SetDefaultZoom(zoom);
+        if (Size.X <= 0 || Size.Y <= 0) return;
+        float zoom = MenuWidgets.Zoom(Size);
+        _dungeonCanvas.SetDefaultZoom(MenuWidgets.MapZoom(Size));
         SpdTypography.SetTextZoom(zoom);
         CancelGestures();
         foreach (var layer in new[] { _hud, _entry.GetNode<Control>("Overlay") })

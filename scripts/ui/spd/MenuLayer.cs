@@ -20,12 +20,13 @@ public partial class MenuLayer : Control
     private bool _pressedBackground;
     private Action? _layout;
     private Control? _frame;
-    public static MenuLayer Open(Control host, string name = "SpdChromeWindow")
+    private Vector2? _minimum;
+    public static MenuLayer Open(Control host, string name = "SpdChromeWindow", Vector2? minimum = null)
     {
         // 确认回调可能在旧窗口排队释放的同帧重开同名窗口。
         if (host.GetNodeOrNull(name) is MenuLayer { Visible: false } old)
             old.Name = $"Closing{old.GetInstanceId()}";
-        var layer = new MenuLayer { Name = name, TextureFilter = TextureFilterEnum.Nearest };
+        var layer = new MenuLayer { Name = name, TextureFilter = TextureFilterEnum.Nearest, _minimum = minimum };
         host.GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
         host.AddChild(layer);
         layer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -37,9 +38,10 @@ public partial class MenuLayer : Control
 
     public void Reflow()
     {
-        int zoom = Zoom(Size);
+        float zoom = Zoom(Size, _minimum);
         Surface.Scale = Vector2.One * zoom;
         Surface.Size = Size / zoom;
+        Surface.Position = Vector2.Zero;
         _layout?.Invoke();
     }
 
@@ -169,6 +171,7 @@ public partial class MenuLayer : Control
     public void Tabs(float width, float height, string[] icons, Action<Control, int> populate,
         int initial = 0, bool journal = false, bool right = false)
     {
+        if (!journal) _minimum = new(width + 16, height + 30);
         var panel = Box(Surface, journal ? "toast" : "tab_set", 0, 0, width, height);
         if (!journal) _frame = panel;
         var tabs = new List<Button>();
@@ -225,6 +228,7 @@ public partial class MenuLayer : Control
 
     public void Message(string message)
     {
+        _minimum = new(160, 128);
         var panel = Box(Surface, "window", 0, 0, 132, 60);
         Mount(panel);
         var scroll = Put(panel, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, 6, 6, 120, 48);
@@ -238,13 +242,14 @@ public partial class MenuLayer : Control
             scroll.Size = new(120, height);
         };
         body.Resized += _layout;
-        _layout();
+        Reflow();
     }
 
     public void Detail(string title, string icon, string description, bool story = false,
         Action<Control>? footer = null, float width = 132, Action<TextureRect>? configureIcon = null)
     {
         if (story) width = 188;
+        _minimum = new(width + 20, 148);
         var panel = Box(Surface, story ? "scroll" : "window", 0, 0, width, 60);
         _frame = panel;
         var scroll = Put(panel, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, 6, story ? 12 : 6, width - 12, 40);

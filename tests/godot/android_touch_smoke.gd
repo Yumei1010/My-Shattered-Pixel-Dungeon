@@ -8,7 +8,7 @@ func _run() -> void:
 		_fail("Cannot create isolated touch save directory.")
 		return
 	_clear_directory(folder)
-	# 无窗口运行时没有 Android 窗口尺寸，通过同一偏好入口设置 1080p 的 5 倍布局。
+	# 使用旧版 5 倍偏好进入游戏，随后通过局内滑杆切换到自适应布局。
 	var prefs := FileAccess.open(folder.path_join("desktop.json"), FileAccess.WRITE)
 	if prefs == null:
 		_fail("Cannot configure touch layout.")
@@ -28,7 +28,8 @@ func _run() -> void:
 	if title == null:
 		return
 	await create_timer(.65).timeout
-	if title.get_node("UiLayer").scale.x != 5 or root.get_visible_rect().size != Vector2(2400, 1080):
+	var expected_scale := 5.4 if OS.has_feature("android") else 5.0
+	if not is_equal_approx(title.get_node("UiLayer").scale.x, expected_scale) or root.get_visible_rect().size != Vector2(2400, 1080):
 		_fail("Unexpected phone viewport or menu zoom.")
 		return
 	if not await _tap(title, "PlayButton"):
@@ -100,6 +101,8 @@ func _run() -> void:
 	if anchor == after_drag or dungeon.get("LiveTurnCount") != turn + 2:
 		_fail("Drag must pan the camera without advancing a turn.")
 		return
+	if not await _check_ui_scale(dungeon, canvas, folder):
+		return
 	for target in ["PauseMenuButton", "SaveAndReturnButton"]:
 		if not await _tap(dungeon, target):
 			return
@@ -126,8 +129,68 @@ func _run() -> void:
 		return
 	current_scene.queue_free()
 	await _wait_frames(8)
-	print("PASS android touch: warrior -> wait -> pinch -> move -> drag -> save -> resume, viewport=", root.get_visible_rect())
+	print("PASS android touch: warrior -> wait -> pinch -> move -> drag -> UI scale -> save -> resume, viewport=", root.get_visible_rect())
 	quit(0)
+
+
+func _check_ui_scale(page: Control, canvas: Control, folder: String) -> bool:
+	var hud := page.get_node("DungeonHud") as Control
+	var zoom := int(canvas.get("TileZoom"))
+	var initial := hud.scale.x
+	for target in ["PauseMenuButton", "DungeonSettingsButton", "Tab1"]:
+		if not await _tap(page, target): return false
+		await _wait_frames(3)
+	var menu := page.find_child("SettingsMenu", true, false) as Control
+	if not menu:
+		_fail("Settings did not open.")
+		return false
+	var slider := menu.get_node("%InterfacePanel").get_node("%scale").get_node("%Track") as HSlider
+	if not slider.editable or not slider.is_visible_in_tree():
+		_fail("In-game interface scale is unavailable.")
+		return false
+	var rect := slider.get_global_rect()
+	var start := rect.get_center()
+	var end := Vector2(rect.position.x + rect.size.x * .2, start.y)
+	await _finger(0, start, true)
+	await _slide(0, start, end)
+	if hud.scale.x >= initial or not slider.get_global_rect().is_equal_approx(rect):
+		_fail("Preview must resize HUD without moving the active slider.")
+		return false
+	await _finger(0, end, false)
+	await _wait_frames(3)
+	var smaller := menu.get_global_rect().size
+	rect = slider.get_global_rect()
+	await _touch(Vector2(rect.end.x - 1, rect.get_center().y))
+	await _wait_frames(4)
+	var saved = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("desktop.json")))
+	if slider.value != slider.max_value or not saved is Dictionary or saved.get("UiScalePercent") != 100 \
+			or not is_equal_approx(hud.scale.x, 5.4) \
+			or menu.get_global_rect().size.x <= smaller.x or not slider.is_visible_in_tree():
+		_fail("Scale was not applied and saved while settings stayed open.")
+		return false
+	if canvas.get("TileZoom") != zoom or not _check_in_bounds(menu, "SettingsMenu"):
+		_fail("UI scaling changed map zoom or clipped settings.")
+		return false
+	await _touch(Vector2(8, 8))
+	await _wait_frames(3)
+	if not await _tap(page, "Items2"): return false
+	await _wait_frames(5)
+	var detail := page.find_child("ItemDetail", true, false) as Control
+	if not detail or not _check_in_bounds(detail, "ItemDetail"):
+		_fail("Item detail missing or clipped after adjusting the UI.")
+		return false
+	var width := detail.size.x
+	root.size = Vector2i(1280, 800)
+	await _wait_frames(6)
+	var action := detail.find_child("ActionThrow", true, false) as Button
+	if not action or detail.size.x >= width or not hud.get_global_rect().is_equal_approx(root.get_visible_rect()) \
+			or not _check_in_bounds(detail, "ItemDetail") or not _check_in_bounds(action, "ActionThrow"):
+		_fail("Open item details did not reflow after resizing.")
+		return false
+	await _touch(Vector2(8, 8))
+	root.size = Vector2i(2400, 1080)
+	await _wait_frames(4)
+	return true
 
 
 func _check_pinch(canvas: Control, dungeon: Node, turn: int) -> bool:

@@ -405,7 +405,7 @@ public partial class DungeonPage
         var hero = snapshot.Hero;
         CancelAutoWalk();
         bool quick = pointer.HasValue;
-        var layer = MenuLayer.Open(this, "ItemPopupLayer");
+        var layer = MenuLayer.Open(this, "ItemPopupLayer", quick ? null : DetailViewport);
         layer.KeepEnemyInView = true;
         layer.DismissOnPointerExit = quick;
         string layout = quick ? "item_context" : "item_detail";
@@ -466,16 +466,7 @@ public partial class DungeonPage
 
         void Place()
         {
-            if (description != null)
-            {
-                // 仅滚动长说明；标题和动作随时可见。
-                var body = panel.GetNode<VBoxContainer>("Body");
-                var reserved = panel.GetThemeStylebox("panel").GetMinimumSize().Y + 10
-                    + body.GetNode<Control>("Header").GetCombinedMinimumSize().Y
-                    + body.GetNode<Control>("Actions").GetCombinedMinimumSize().Y
-                    + 2 * body.GetThemeConstant("separation");
-                description.CustomMaximumSize = new(120, Mathf.Max(1, layer.Surface.Size.Y - reserved));
-            }
+            if (description != null) FitDescription(layer.Surface.Size, panel, description);
             var origin = pointer is { } mouse ? mouse / layer.Surface.Scale - Vector2.One * 3
                 : _bench != null || parentBag != null || !_inventory.Visible ? (layer.Surface.Size - panel.Size) / 2
                 : _inventory.GetGlobalRect().GetCenter() / layer.Surface.Scale - panel.Size / 2;
@@ -488,5 +479,20 @@ public partial class DungeonPage
         layer.Resized += Place;
         Place();
         return layer;
+    }
+
+    private static readonly Vector2 DetailViewport = new(244, 160);
+
+    // 物品、怪物和地形共用详情模板。仅说明区滚动，标题及动作行留在屏内。
+    private static void FitDescription(Vector2 space, PanelContainer panel, RichTextLabel description)
+    {
+        var body = panel.GetNode<VBoxContainer>("Body");
+        var frame = panel.GetThemeStylebox("panel").GetMinimumSize();
+        float width = Math.Clamp(Mathf.Floor(space.X * .46f), 120, 220);
+        panel.CustomMinimumSize = new(width + frame.X, 0);
+        float reserved = frame.Y + 10 + body.GetNode<Control>("Header").GetCombinedMinimumSize().Y
+            + body.GetNode<Control>("Actions").GetCombinedMinimumSize().Y
+            + 2 * body.GetThemeConstant("separation");
+        description.CustomMaximumSize = new(width, Math.Max(1, space.Y - reserved));
     }
 }

@@ -163,7 +163,7 @@ public partial class DungeonPage
                 icon.Modulate = selected ? Colors.White : Colors.Gray;
             }
         }
-        var layer = MenuLayer.Open(this, "HeroMenuLayer");
+        var layer = MenuLayer.Open(this, "HeroMenuLayer", menu.Size + new Vector2(16, 32));
         layer.Mount(menu, () => Select((current + 1) % pages.Length));
         layer.HandleKey = key =>
         {

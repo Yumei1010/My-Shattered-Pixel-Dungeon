@@ -3,7 +3,7 @@ using Godot;
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 /// <summary>
-/// 复刻原版 Chrome.WINDOW 的桌面端居中模态窗口，支持点击暗幕或按 Esc 关闭。
+/// 复刻原版 Chrome.WINDOW 的居中模态窗口，支持点击暗幕或按 Esc 关闭。
 /// </summary>
 public sealed partial class SpdChromeWindow : Control
 {
@@ -53,7 +53,6 @@ public sealed partial class SpdChromeWindow : Control
         {
             MouseFilter = MouseFilterEnum.Ignore
         };
-        center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(center);
 
         _panel.CustomMinimumSize = new Vector2(width, 0f);
@@ -118,16 +117,25 @@ public sealed partial class SpdChromeWindow : Control
         _bodyContainer.AddThemeConstantOverride("separation", 10);
         scroll.AddChild(_bodyContainer);
 
-        // 保持标题、关闭按钮与边框可见。正文独立滚动，窗口放大后恢复原始高度。
+        // 旧弹窗按 2 倍界面尺寸排版，只缩放居中层，暗幕与触控范围始终覆盖视口。
         void FitBody()
         {
+            if (Size.X <= 0 || Size.Y <= 0) return;
             var frame = _panel.GetThemeStylebox("panel").GetMinimumSize();
             float fixedHeight = frame.Y + header.GetCombinedMinimumSize().Y +
                                 divider.CustomMinimumSize.Y + 2 * rootVBox.GetThemeConstant("separation");
+            // 窄屏保留完整行宽，矮屏至少留出一行可操作的正文，其余内容纵向滚动。
+            const float margin = 12f, minBody = 60f;
+            float scale = MathF.Min(MenuWidgets.Zoom(Size) / 2f, MathF.Min(
+                Size.X / (_panel.GetCombinedMinimumSize().X + margin),
+                Size.Y / (fixedHeight + minBody + margin)));
+            center.Scale = Vector2.One * scale;
+            center.Size = Size / scale;
             float preferred = MathF.Min(maxHeight - 96f, 340f);
-            scroll.CustomMinimumSize = new Vector2(width - frame.X, Math.Clamp(Size.Y - fixedHeight - 12f, 0, preferred));
+            scroll.CustomMinimumSize = new Vector2(width - frame.X, Math.Clamp(Size.Y / scale - fixedHeight - margin, 0, preferred));
         }
         Resized += FitBody;
+        _panel.MinimumSizeChanged += FitBody;
         header.MinimumSizeChanged += FitBody;
         FitBody();
     }

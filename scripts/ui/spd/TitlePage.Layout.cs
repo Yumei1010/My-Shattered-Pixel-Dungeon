@@ -16,7 +16,7 @@ public partial class TitlePage
 
     public override void _EnterTree()
     {
-        // 标题使用物理像素中的整数缩放；离开时恢复其他页面已有的视口约定。
+        // 按实际窗口布局，离开后恢复其他页面的视口约定。
         _titleWindow = GetWindow();
         _previousContentSize = _titleWindow.ContentScaleSize;
         if (!SpdUiAudio.IsHeadless)
@@ -38,5 +38,6 @@ public partial class TitlePage
         SpdTypography.SetTextZoom(zoom);
         _uiLayer.Scale = Vector2.One * zoom;
         _uiLayer.Size = Size / zoom;
+        _uiLayer.Position = Vector2.Zero;
     }
 }

@@ -124,7 +124,7 @@ public partial class DungeonPage
                 hp.AnchorRight = Math.Clamp((float)mob.Hp / Math.Max(1, mob.MaxHp), 0, 1);
                 hp.AnchorBottom = 1;
             }
-            MountInspectPanel(MenuLayer.Open(this, "CellInfo"), details, null);
+            MountInspectPanel(MenuLayer.Open(this, "CellInfo", DetailViewport), details, null, text);
         }
     }
 
@@ -140,10 +140,12 @@ public partial class DungeonPage
         return panel;
     }
 
-    private static void MountInspectPanel(MenuLayer layer, PanelContainer panel, Vector2? pointer)
+    private static void MountInspectPanel(MenuLayer layer, PanelContainer panel, Vector2? pointer,
+        RichTextLabel? description = null)
     {
         void Place()
         {
+            if (description != null) FitDescription(layer.Surface.Size, panel, description);
             var space = layer.Surface.Size - panel.Size;
             var origin = pointer is { } mouse ? mouse / layer.Surface.Scale - Vector2.One * 3 : space / 2;
             panel.Position = origin.Clamp(Vector2.Zero, space.Max(Vector2.Zero)).Round();

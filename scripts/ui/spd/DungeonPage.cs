@@ -548,7 +548,6 @@ public partial class DungeonPage : Control
         _aimBannerPanel = new PanelContainer
         {
             Name = "AimBannerPanel",
-            Position = new Vector2((Size.X - 480) / 2, 46f),
             Size = new Vector2(480f, 34f),
             Visible = false,
             TextureFilter = TextureFilterEnum.Nearest,
@@ -563,6 +562,7 @@ public partial class DungeonPage : Control
         AddChild(_aimBannerPanel);
 
         _aimBannerLabel = SpdUiAtlas.CreatePixelLabel("瞄准中", 14, SpdUiAtlas.TitleGold, HorizontalAlignment.Center);
+        _aimBannerLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _aimBannerLabel.MouseFilter = MouseFilterEnum.Ignore;
         _aimBannerPanel.AddChild(_aimBannerLabel);
     }
@@ -1164,8 +1164,8 @@ public partial class DungeonPage : Control
         bool dead = _latestSnapshot is { IsGameOver: true };
         if (HasModalOpen()) return;
         CancelSelection();
-        var menu = MenuLayer.Open(this, "GameMenu");
         int height = dead ? 98 : 54;
+        var menu = MenuLayer.Open(this, "GameMenu", new Vector2(152, height + 20));
         var panel = MenuWidgets.Box(menu.Surface, "window", 0, 0, 132, height);
         void Center() => panel.Position = ((menu.Surface.Size - panel.Size) / 2).Round();
         menu.Resized += Center;

@@ -67,7 +67,9 @@ public partial class DungeonPage
     {
         _bossBarPanel.Scale = _hud.Scale;
         _bossBarPanel.Position = new Vector2((Size.X - 128 * _hud.Scale.X) / 2, 7 * _hud.Scale.Y).Round();
-        _aimBannerPanel.Position = new((Size.X - 480) / 2, _bossBarPanel.Visible ? 38 * _hud.Scale.Y : 46);
+        _aimBannerPanel.Scale = _hud.Scale / 2;
+        _aimBannerPanel.Position = new Vector2((Size.X - _aimBannerPanel.Size.X * _aimBannerPanel.Scale.X) / 2,
+            (_bossBarPanel.Visible ? 38 : 23) * _hud.Scale.Y).Round();
     }
 
     private void RefreshBossBar(DungeonViewSnapshot snap)

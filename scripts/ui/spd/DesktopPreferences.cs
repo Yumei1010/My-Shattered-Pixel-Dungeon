@@ -27,7 +27,8 @@ internal sealed record DesktopPreferences
     public bool ByLevel { get; init; } = SortByLevel;
     public string Language { get; init; } = MenuWidgets.Language;
     public bool SystemFont { get; init; } = MenuWidgets.SystemFont;
-    public int Zoom { get; init; } = MenuWidgets.PreferredZoom;
+    public int? Zoom { get; init; } = MenuWidgets.PreferredZoom;
+    public int? UiScalePercent { get; init; } = MenuWidgets.UiScalePercent;
     public bool Fullscreen { get; init; } = DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen;
     public int Brightness { get; init; } = MenuDisplay.Brightness;
     public int Grid { get; init; } = MenuDisplay.GridLevel;
@@ -45,20 +46,9 @@ internal sealed record DesktopPreferences
     internal static void LoadOnce()
     {
         if (_file != null) return;
-        // 手机首启按实际窗口选择整数倍率，已有设置仍优先。
-        if (OS.HasFeature("android"))
-        {
-            var size = DisplayServer.WindowGetSize();
-            MenuWidgets.PreferredZoom = Math.Clamp(Math.Min(size.X / 360, size.Y / 200), 2, 5);
-        }
         var folder = OS.GetEnvironment(SaveFormatConstants.SaveDirectoryEnvVar);
         _file = Path.Combine(string.IsNullOrWhiteSpace(folder) ? OS.GetUserDataDir() : folder, "desktop.json");
-        if (!File.Exists(_file))
-        {
-            MenuWidgets.PreferredZoom = Math.Clamp(Math.Min(DisplayServer.WindowGetSize().X / 360,
-                DisplayServer.WindowGetSize().Y / 200), 2, 5);
-            return;
-        }
+        if (!File.Exists(_file)) return;
         // 旧版已写入设置且没有 Version，按回访处理。
         LastVersion = CurrentVersion;
         try
@@ -73,7 +63,16 @@ internal sealed record DesktopPreferences
             SortByLevel = settings.ByLevel;
             RankingSeed = settings.CopiedSeed is >= 0 and < cqrs.run.DungeonSeed.Count ? settings.CopiedSeed : null;
             MenuWidgets.SystemFont = settings.SystemFont;
-            MenuWidgets.PreferredZoom = Math.Clamp(settings.Zoom, 2, 32);
+            if (settings.Zoom is { } zoom) MenuWidgets.PreferredZoom = Math.Clamp(zoom, 2, 32);
+            if (settings.UiScalePercent is { } percent)
+                MenuWidgets.UiScalePercent = Math.Clamp(percent, MenuWidgets.MinScalePercent, 100);
+            else if (OS.HasFeature("android") && MenuWidgets.PreferredZoom is { } old)
+            {
+                // 老安装首启会把当时的整倍数（最高 5 倍）写入设置。保留主动缩小的选择。
+                var size = DisplayServer.WindowGetSize();
+                int previousDefault = Math.Clamp(Math.Min(size.X / 360, size.Y / 200), 2, 5);
+                MenuWidgets.UiScalePercent = old >= previousDefault ? 100 : MenuWidgets.ScalePercent(size);
+            }
             MenuDisplay.Brightness = Math.Clamp(settings.Brightness, -2, 2);
             MenuDisplay.GridLevel = Math.Clamp(settings.Grid, 0, 3);
             MenuDisplay.MovementSensitivity = Math.Clamp(settings.MovementSensitivity, 0, 4);

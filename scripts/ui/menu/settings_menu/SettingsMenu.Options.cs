@@ -29,16 +29,45 @@ public partial class SettingsMenu
 
     private void SyncScale()
     {
-        var option = Panel(Tab.Interface).GetNode<Control>("%scale");
-        var track = option.GetNode<HSlider>("%Track");
-        int max = Math.Max(2, MaximumZoom(_host.Size));
-        track.SetBlockSignals(true);
-        track.MaxValue = max;
-        track.TickCount = max - 1;
-        track.SetValueNoSignal(Zoom(_host.Size));
-        track.SetBlockSignals(false);
-        track.Editable = max > 2 && _host is TitlePage;
-        option.GetNode<Label>("%High").Text = $"{max}X";
+        var track = Panel(Tab.Interface).GetNode("%scale").GetNode<HSlider>("%Track");
+        track.SetValueNoSignal(ScalePercent(_host.Size));
+    }
+
+    private void BindScale()
+    {
+        var track = Panel(Tab.Interface).GetNode("%scale").GetNode<HSlider>("%Track");
+        SyncScale();
+        // 拖动时实时预览底层界面，松手后再调整设置窗，避免滑轨在手指下移动。
+        bool dragging = false;
+        void Start() => dragging = true;
+        void Commit()
+        {
+            if (dragging || !IsInsideTree()) return;
+            _layer.Reflow();
+            DesktopPreferences.Save();
+        }
+        void Finish(bool changed)
+        {
+            dragging = false;
+            Commit();
+        }
+        void Preview(double value)
+        {
+            UiScalePercent = (int)value;
+            if (_host is DungeonPage dungeon) dungeon.LayoutHud();
+            else if (_host is TitlePage title) title.RefreshMenu();
+            // Godot 点击滑轨时可能先发出 ValueChanged，再发出 DragStarted。
+            if (!dragging) Callable.From(Commit).CallDeferred();
+        }
+        track.DragStarted += Start;
+        track.ValueChanged += Preview;
+        track.DragEnded += Finish;
+        _disconnect.Add(() =>
+        {
+            track.DragStarted -= Start;
+            track.ValueChanged -= Preview;
+            track.DragEnded -= Finish;
+        });
     }
 
     private void BindOptions()
@@ -51,8 +80,7 @@ public partial class SettingsMenu
         Slider(Tab.Input, "movement_sensitivity", MovementSensitivity, v => MovementSensitivity = v);
         Slider(Tab.Display, "camera_follow", FollowLevel, v => FollowLevel = v);
         Slider(Tab.Display, "screenshake", ScreenShake, v => ScreenShake = v);
-        SyncScale();
-        Slider(Tab.Interface, "scale", Zoom(_host.Size), v => { PreferredZoom = v; Refresh(); });
+        BindScale();
         Toggle(Tab.Interface, "system_font", MenuWidgets.SystemFont, v => { MenuWidgets.SystemFont = v; Refresh(); });
         OnPress(Panel(Tab.Input).GetNode<Button>("%KeyBindings"), OpenBindings);
         Slider(Tab.Audio, "music_vol", Mathf.RoundToInt(SpdUiAudio.MusicVolumeLinear * 10), v =>
