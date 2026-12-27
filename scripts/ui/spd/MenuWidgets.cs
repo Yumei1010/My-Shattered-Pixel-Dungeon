@@ -127,6 +127,14 @@ internal static class MenuWidgets
         if (host is ScrollContainer sc)
         {
             var bar = sc.GetVScrollBar();
+            // 原版 ScrollPane 每格滚动 10 个逻辑像素。Godot 默认按可视高度滚动。
+            sc.GuiInput += input =>
+            {
+                if (input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown or MouseButton.WheelUp } wheel
+                    || !bar.IsVisibleInTree()) return;
+                bar.Value += (wheel.ButtonIndex == MouseButton.WheelDown ? 10 : -10) * wheel.Factor;
+                sc.AcceptEvent();
+            };
             var thumb = new StyleBoxFlat { BgColor = new Color(1, 1, 1, .18f), ContentMarginLeft = 2 };
             foreach (var key in new[] { "grabber", "grabber_highlight", "grabber_pressed" }) bar.AddThemeStyleboxOverride(key, thumb);
             bar.AddThemeStyleboxOverride("scroll", new StyleBoxEmpty());

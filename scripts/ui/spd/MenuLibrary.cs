@@ -119,7 +119,7 @@ internal static partial class MenuLibrary
     }
 
     private static void Heading(Control rows, string title) =>
-        Text(Row(rows, 16), title, 0, 0, 212, 16, 9, SpdUiAtlas.TitleGold);
+        Text(Row(rows, 17), title, 0, 0, 212, 17, 9, SpdUiAtlas.TitleGold);
 
     private static readonly string[] PageIcons =
     [

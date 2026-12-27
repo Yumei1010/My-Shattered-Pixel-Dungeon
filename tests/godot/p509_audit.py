@@ -206,6 +206,9 @@ def check_case(folder, identifier):
         text = log.read_text(errors="replace")
         markers = [line for line in text.splitlines() if line.startswith("P509 PASS ")]
         require(markers == ["P509 PASS " + expected], f"{log}: missing, duplicate or wrong marker")
+        if suite == "intro" and "--read" in args:
+            steps = [line for line in text.splitlines() if line.startswith("P509 GUIDE ")]
+            require(steps == ["P509 GUIDE 3 wheel steps = 30"], f"{log}: incorrect guide scroll distance")
         if "--pickup" in args or name in ("first", "double", "seeded", "repeat", "rat"):
             check_flight(log, text, "BackpackToolButton" if name == "rat" else "HudJournalButton", size)
         for error in ("ERROR:", "FATAL:", "Unhandled exception", "Leaked unsafe", "ObjectDB instances leaked"):

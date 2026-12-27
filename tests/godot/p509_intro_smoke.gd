@@ -243,19 +243,34 @@ func _read(game: Node, lang: String) -> void:
 		return
 	var missing := _find_button(game, "Pagejournal_document_adventurers_guide_searching")
 	var scroll := missing.get_parent().get_parent().get_parent() as ScrollContainer
-	scroll.ensure_control_visible(missing)
+	for i in 3:
+		await _click_control(scroll, MOUSE_BUTTON_WHEEL_DOWN)
 	await _wait_frames(4)
-	if not scroll.get_global_rect().encloses(missing.get_global_rect()):
-		_fail("Missing guide page outside the visible list")
+	await _capture_stage("missing-page")
+	print("P509 GUIDE 3 wheel steps = %d" % scroll.scroll_vertical)
+	if scroll.scroll_vertical != 30:
+		_fail("Expected 30 logical pixels after three wheel steps")
+		return
+	# 对照原版三格滚动后相同的点击位置。缺页下缘允许被裁切，中心必须可点击。
+	var defeat := _find_button(game, "Pagejournal_document_adventurers_guide_dieing")
+	var target := scroll.get_global_transform() * Vector2(100, 105)
+	if not defeat or not defeat.get_global_rect().has_point(target):
+		_fail("Wrong chapter under the pointer after scrolling the guide")
+		return
+	if not scroll.get_global_rect().has_point(missing.get_global_rect().get_center()):
+		_fail("Missing page click would fall outside the visible list")
 		return
 	await _click_control(missing)
 	await _wait_frames(4)
 	if _has("Story") or not _has("DungeonJournal") or _dungeon().hero.milestones.readPages != 1:
 		_fail("Unavailable guide page opened a story or changed progress")
 		return
-	await _capture_stage("missing-page")
-	scroll.scroll_vertical = 0
+	for i in 3:
+		await _click_control(scroll, MOUSE_BUTTON_WHEEL_UP)
 	await _wait_frames(4)
+	if scroll.scroll_vertical != 0:
+		_fail("Reverse wheel input did not restore the guide")
+		return
 	if not await _tap("Pagejournal_document_adventurers_guide_examining") or not _has("Story"):
 		_fail("Missing nested guide story.")
 		return
