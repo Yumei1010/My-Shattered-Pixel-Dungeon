@@ -44,6 +44,10 @@ internal static class AdventureText
         Table("items", "zhs").Where(kv => kv.Key.EndsWith(".name", StringComparison.Ordinal) && kv.Value.Length > 0)
             .Concat(AppearanceNames(RunIdentificationTable.PotionAppearances, "items.potions.potion."))
             .Concat(AppearanceNames(RunIdentificationTable.ScrollAppearances, "items.scrolls.scroll."))
+            .Concat(AppearanceNames(RunIdentificationTable.PotionAppearances, "items.potions.exotic.exoticpotion.")
+                .Select(a => KeyValuePair.Create(a.Key, a.Value.Replace("药剂", "合剂"))))
+            .Concat(AppearanceNames(RunIdentificationTable.ScrollAppearances, "items.scrolls.exotic.exoticscroll.")
+                .Select(a => KeyValuePair.Create(a.Key, a.Value.Replace("卷轴", "秘卷"))))
             .Concat(AppearanceNames(RunIdentificationTable.RingAppearances, "items.rings.ring."))
             .OrderByDescending(kv => kv.Value.Length).ToArray());
 
@@ -136,6 +140,8 @@ internal static class AdventureText
             AdventureAction.Hungry => new(T("actors.buffs.hunger.onhungry"), Warning),
             AdventureAction.Starved => new(T("actors.buffs.hunger.ondeath"), Negative, true),
             AdventureAction.Inscribe => new(T("items.stylus.inscribed"), Positive),
+            AdventureAction.IntuitionCorrect => new(T("items.stones.stoneofintuition$wndguess.correct"), Positive, true),
+            AdventureAction.IntuitionIncorrect => new(T("items.stones.stoneofintuition$wndguess.incorrect"), Warning, true),
             AdventureAction.Eat => new(Eat()),
             AdventureAction.Starving => new(T("actors.buffs.hunger.onstarving"), Negative),
             AdventureAction.RatAwake => Yell("npcs.ratking", "not_sleeping"),

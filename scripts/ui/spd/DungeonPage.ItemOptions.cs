@@ -1,0 +1,97 @@
+using Godot;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.world.items;
+using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
+
+namespace MyShatteredPixelDungeon.scripts.ui.spd;
+
+public partial class DungeonPage
+{
+    private sealed record ItemOption(string Name, string Text, Action Choose, bool Enabled = true,
+        ItemSpriteRect? Icon = null, string? Info = null, Action? Hold = null);
+
+    // 选物仍由背包处理。确认和效果选择共用物品标题、逻辑倍率和可滚动的选项区。
+    private void ShowItemOptions(DungeonViewSnapshot snapshot, string name, string title, ItemSpriteRect? icon,
+        string message, IEnumerable<ItemOption> options, Action? cancel = null, bool requireChoice = false, int bodyWidth = 144)
+    {
+        if (!ReferenceEquals(_latestSnapshot, snapshot) || !HasActiveViewSession) return;
+        CancelAutoWalk();
+        var layer = MenuLayer.Open(this, name);
+        layer.RequireChoice = requireChoice;
+        var panel = InventoryDialog(layer, bodyWidth + 12, 56);
+        var titleX = icon.HasValue ? 25 : 6;
+        if (icon is { } image) InventoryIcon(panel, image, 6, 6);
+        var heading = Text(panel, title, titleX, 6, bodyWidth + 6 - titleX, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        heading.Name = "ItemTitle";
+        heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        heading.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+        var scroll = Put(panel, new ScrollContainer
+        {
+            Name = "Choices",
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever
+        }, 6, 24, bodyWidth, 26);
+        var rows = Rows(scroll);
+        rows.AddThemeConstantOverride("separation", 2);
+        if (!string.IsNullOrWhiteSpace(message))
+        {
+            var body = Rich(rows, message);
+            body.Name = "Message";
+            body.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        }
+
+        bool chosen = false;
+        bool Current() => ReferenceEquals(_latestSnapshot, snapshot) && HasActiveViewSession && !HasPendingIntentRequest;
+        layer.Dismissed += () => { if (!chosen && Current()) cancel?.Invoke(); };
+        void Choose(Action action)
+        {
+            if (chosen || !layer.IsVisibleInTree() || !MenuLayer.IsTop(layer)) return;
+            chosen = true;
+            layer.Close();
+            if (Current()) action();
+        }
+
+        foreach (var option in options)
+        {
+            var row = Row(rows, 18);
+            bool info = !string.IsNullOrWhiteSpace(option.Info);
+            int width = info ? bodyWidth - 20 : bodyWidth;
+            int inset = option.Icon != null ? 19 : 2;
+            var button = Btn(row, option.Name, "", 0, 0, width, 18,
+                option.Enabled ? () => { if (option.Hold == null) Choose(option.Choose); } : null, "red_button");
+            if (option.Icon is { } symbol) InventoryIcon(button, symbol, 2, 1);
+            if (option.Enabled && option.Hold != null)
+                BindHold(button, () => Choose(option.Choose), () => Choose(option.Hold), owner: layer);
+            int size = 9;
+            int available = width - inset - 2;
+            while (size > 7 && MenuWidgets.Font.GetStringSize(option.Text, fontSize: size).X > available) size--;
+            var label = Text(button, option.Text, inset, 0, available, 18, size);
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            label.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+            float height = Math.Max(18, label.GetMinimumSize().Y + 4);
+            row.CustomMinimumSize = new(0, height);
+            button.Size = new(width, height);
+            label.Size = new(available, height);
+            if (info)
+            {
+                Btn(row, option.Name + "Info", "?", width + 2, 0, 18, height, () =>
+                    ShowItemOptions(snapshot, "ItemOptionInfo", option.Text, option.Icon ?? icon, option.Info!,
+                        [new("CloseInfo", MenuWidgets.Local("确定", "確定", "OK"), () => { })]));
+            }
+        }
+
+        void Fit()
+        {
+            float top = 8 + Math.Max(16, heading.GetMinimumSize().Y);
+            float bodyHeight = Math.Max(18, rows.GetCombinedMinimumSize().Y);
+            float height = Math.Min(bodyHeight, Math.Max(18, DetailHeight(layer.Surface.Size) - top - 6));
+            scroll.Position = new(6, top);
+            scroll.Size = new(bodyWidth, height);
+            panel.Size = new(bodyWidth + 12, top + height + 6);
+        }
+        rows.MinimumSizeChanged += Fit;
+        heading.MinimumSizeChanged += Fit;
+        layer.Resized += Fit;
+        Fit();
+    }
+}

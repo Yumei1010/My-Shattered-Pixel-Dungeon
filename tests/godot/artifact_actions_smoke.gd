@@ -55,11 +55,18 @@ func _run() -> void:
 			_fail("Missing artifact aiming for " + id)
 			return
 		await _click_control(page.find_child("DungeonCanvas", true, false), MOUSE_BUTTON_RIGHT)
+	elif id == "horn_of_plenty":
+		if not page.find_child("SelectionPrompt", true, false).is_visible_in_tree() or not _find_button(page, "Equipment0").disabled:
+			_fail("Horn storage did not start a filtered bag selection.")
+			return
+		await _close_top()
+		await _wait_frames(4)
 	elif not await _press_all(page, ["CancelArtifact"]):
 		return
 	if not await _settled(page, 1):
 		return
-	if page.get("IsAimingMode") or page.find_child("ArtifactChoice", true, false) or page.find_child("ArtifactPicker", true, false):
+	if page.get("IsAimingMode") or page.find_child("ArtifactChoice", true, false) or page.find_child("ArtifactPicker", true, false) \
+			or page.find_child("SelectionPrompt", true, false).is_visible_in_tree():
 		_fail("Cancel did not close the selection for " + id)
 		return
 	if not await _save_slot(page):
@@ -79,8 +86,7 @@ func _run() -> void:
 			if not await _press_all(page, ["ChoosePrick1"]):
 				return
 		"horn_of_plenty":
-			var ration: Dictionary = before.backpack.filter(func(i): return i.definitionId == "ration").front()
-			if not await _press_all(page, ["ActionStore", "ArtifactTarget%d" % ration.itemId]):
+			if not await _press_all(page, ["ActionStore", "Items1"]):
 				return
 		"timekeepers_hourglass":
 			if not await _press_all(page, ["ChooseFreeze0"]):

@@ -30,15 +30,15 @@ func _run() -> void:
 	for step in ["picker", "confirm", "apply"]:
 		if not await _press_staff_button(page, "Equipment0") or not await _press_staff_button(page, "ActionImbue"):
 			return
-		var picker := page.find_child("StaffPicker", true, false)
-		if not picker:
-			_fail("Missing staff picker.")
+		var picker := page.find_child("SelectionPrompt", true, false) as Label
+		if not picker or not picker.is_visible_in_tree() or not _find_button(page, "Items0").disabled:
+			_fail("Missing staff picker or invalid target enabled.")
 			return
 		if step == "picker":
-			if not await _press_staff_button(picker, "ModalCloseButton"):
-				return
+			_close_top()
+			await _wait_frames(5)
 		else:
-			if not await _press_staff_button(picker, "ImbueSource%d" % sources[0].itemId):
+			if not await _press_staff_button(page, "Items3"):
 				return
 			var confirm := page.find_child("StaffConfirm", true, false)
 			if not confirm:
@@ -50,7 +50,7 @@ func _run() -> void:
 				return
 		if not await _settled(page, 0):
 			return
-		if page.find_child("StaffConfirm", true, false) or page.find_child("StaffPicker", true, false) or page.get("IsAimingMode"):
+		if page.find_child("StaffConfirm", true, false) or picker.visible or page.get("IsAimingMode"):
 			_fail("Staff choice did not close cleanly.")
 			return
 		if step == "confirm":

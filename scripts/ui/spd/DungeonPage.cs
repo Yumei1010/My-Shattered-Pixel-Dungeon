@@ -675,7 +675,7 @@ public partial class DungeonPage : Control
         _autoWalkCooldown = 0f;
     }
 
-    private void EnterThrowAimingMode(ItemSnapshot item) => EnterAimingMode(item, HeroIntentKind.ThrowItem);
+    private void EnterThrowAimingMode(ItemSnapshot item) => CheckPotionThrow(item, () => EnterAimingMode(item, HeroIntentKind.ThrowItem));
     private void EnterWandAimingMode(ItemSnapshot item) => EnterAimingMode(item, HeroIntentKind.ZapWand);
     private void EnterBowAimingMode(ItemSnapshot item) => EnterAimingMode(item, HeroIntentKind.Shoot);
 
@@ -776,7 +776,8 @@ public partial class DungeonPage : Control
         if (IsInstanceValid(_throwPrompt) && _throwPrompt.Visible)
         {
             _throwPrompt.Hide();
-            LayoutPromptLog();
+            _throwPrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("items.item.prompt");
+            LayoutMapOverlay();
         }
         if (IsInstanceValid(_sourceMarker)) _sourceMarker!.Hide();
         _sourceMarker = null;
@@ -879,6 +880,8 @@ public partial class DungeonPage : Control
                     EnterAimingMode(item, HeroIntentKind.LightThrow);
                 else if (item.DefinitionId == ItemDefinitionId.Stylus)
                     OpenStylus(item);
+                else if (PotionHasChoice(item))
+                    ShowItemActions(_latestSnapshot!, item);
                 else if (slot.RequiresAim)
                     EnterThrowAimingMode(item);
                 else if (RunestoneRules.Inventory(item.DefinitionId))

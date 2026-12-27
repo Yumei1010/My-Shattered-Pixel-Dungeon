@@ -184,6 +184,7 @@ public sealed partial class SpdDungeonCanvas
     {
         _interaction = null;
         _heroIcon = null;
+        _identificationTime = 2;
         _landings.Clear();
         _runTime = 0;
         _actorActions.Clear();

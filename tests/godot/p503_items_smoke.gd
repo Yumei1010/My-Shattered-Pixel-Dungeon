@@ -149,9 +149,17 @@ func _full(page: Node) -> void:
 
 
 func _convert(page: Node) -> void:
-	if not await _actions(page, ["Items3", "ActionConvert", "CancelConversion"]): return
+	var prompt := page.find_child("SelectionPrompt", true, false) as Label
+	if not await _actions(page, ["Items3", "ActionConvert"]): return
+	if not prompt.is_visible_in_tree() or not _find_button(page, "Items3").disabled or _find_button(page, "Equipment0").disabled:
+		_fail("Infusion did not filter bag targets.")
+		return
+	await _sewer_key(KEY_ESCAPE)
+	if prompt.is_visible_in_tree():
+		_fail("Cancelling infusion left the bag selection active.")
+		return
 	if not await _check_state(page, 0, 1037): return
-	if not await _actions(page, ["Items3", "ActionConvert", "Convert12"]): return
+	if not await _actions(page, ["Items3", "ActionConvert", "Equipment0"]): return
 	if not await _check_state(page, 1, 1037): return
 	if not await _actions(page, ["Equipment0"]): return
 	var title: String = page.find_child("ItemDetail", true, false).get_node("Body/Header/Title").text
@@ -159,9 +167,9 @@ func _convert(page: Node) -> void:
 		_fail("Infusion did not upgrade weapon " + title)
 		return
 	await _sewer_key(KEY_ESCAPE)
-	if not await _actions(page, ["Items3", "ActionDarts", "TipAll21"]): return
+	if not await _actions(page, ["Items3", "ActionDarts", "Items1", "TipAll21"]): return
 	if not await _check_state(page, 2, 1037): return
-	if not await _actions(page, ["Items3", "ActionDarts", "CleanAll"]): return
+	if not await _actions(page, ["MainBag", "Items3", "ActionDarts", "CleanAll"]): return
 	if not await _check_state(page, 3, 1037): return
 	if _find_button(page, "Items3").get_node("Badge").text != "4":
 		_fail("Dart quantity changed")

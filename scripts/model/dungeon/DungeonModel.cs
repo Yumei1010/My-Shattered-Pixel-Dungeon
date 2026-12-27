@@ -695,6 +695,7 @@ public sealed class DungeonModel
                 is { Identified: true, Cursed: false } rose && GhostEquipmentRules.CanWear(item, rose.Level))
         {
             CanBrew = !isEquipped && AlchemyRecipes.Usable(item),
+            IntuitionUsed = def.Id == ItemDefinitionId.StoneOfIntuition && hero.IntuitionUsed,
             LastThrow = lastThrow
         };
     }

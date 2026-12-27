@@ -10,7 +10,7 @@ public enum AdventureAction
     Hit, Surprise, Miss, Dodge, Wounded, Defeat, LevelUp, Hungry, Starving,
     RatAwake, RatBusy, GooNotice, GooCharge, GooEnraged, GooSlain, GooSlam,
     GooMiss, Throw, ThrowMiss, Shatter, GhostReward, Revive, Ankh, Exit, Resurrected, Starved, Eat, Badge,
-    TalentPoint, Inscribe
+    TalentPoint, Inscribe, IntuitionCorrect, IntuitionIncorrect
 }
 
 public sealed record AdventureMessage(AdventureAction Action, string? Subject = null, int Amount = 0, int Extra = 0);

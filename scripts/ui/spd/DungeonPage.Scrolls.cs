@@ -20,14 +20,13 @@ public partial class DungeonPage
         var def = ItemCatalog.Get(id);
         if (reading is { FromBook: true, ChooseExotic: true })
         {
-            var book = SpdChromeWindow.Create("无序魔典", SpdIconType.Info, width: 480, maxHeight: 280);
-            book.Name = "SpellbookChoice";
+            const string key = "items.artifacts.unstablespellbook.";
             var exotic = ItemCatalog.Get(ScrollRules.Counterpart(id));
-            AddSnapshotChoice(book, snapshot, "ReadRegular", def.NameZh,
-                () => DispatchHeroIntent(HeroIntent.ReadScroll(source, pending: true, option: 0)));
-            AddSnapshotChoice(book, snapshot, "ReadExotic", exotic.NameZh + " · 额外消耗 1 点充能",
-                () => DispatchHeroIntent(HeroIntent.ReadScroll(source, pending: true, option: 1)));
-            AddChild(book);
+            var book = ItemCatalog.Get(ItemDefinitionId.UnstableSpellbook);
+            ShowItemOptions(snapshot, "SpellbookChoice", MenuWidgets.T(key + "name"), book.SpriteRect, MenuWidgets.T(key + "read_empowered"),
+                [new("ReadRegular", def.NameZh, () => DispatchHeroIntent(HeroIntent.ReadScroll(source, pending: true, option: 0)), Icon: def.SpriteRect),
+                 new("ReadExotic", exotic.NameZh, () => DispatchHeroIntent(HeroIntent.ReadScroll(source, pending: true, option: 1)), Icon: exotic.SpriteRect)],
+                requireChoice: true);
             return;
         }
         void Aim()
@@ -35,8 +34,9 @@ public partial class DungeonPage
             _aimingItemId = source;
             _aimingAction = HeroIntentKind.ResolveScroll;
             _aimingCollisionFlags = BallisticaFlags.StopTarget;
-            _aimBannerLabel.Text = "魅音秘卷 · 点击可见敌人（右键 / Esc 取消）";
-            _aimBannerPanel.Visible = true;
+            _throwPrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("items.scrolls.exotic.scrollofsirenssong.prompt");
+            _throwPrompt.Show();
+            LayoutMapOverlay();
             _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: false);
         }
         if (!spent && id == ItemDefinitionId.ScrollSirensSong)
@@ -75,46 +75,38 @@ public partial class DungeonPage
             return;
         }
 
-        var modal = SpdChromeWindow.Create(resin ? "奇迹树脂 · 天赋蜕变" : def.NameZh, SpdIconType.Info, width: 650f);
-        modal.Name = "ScrollChoice";
-        bool selected = false;
-        modal.Closed += () => { if (!selected) CancelReading(); };
-        var prompt = reading is { Options.IsEmpty: false } ? "请选择一项，候选已固定。" : def.DescriptionZh;
-        var hint = SpdUiAtlas.CreatePixelLabel(prompt, 15, SpdUiAtlas.MutedGrey);
-        hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        modal.Body.AddChild(hint);
-        void Option(string key, string label, Action action, bool warning = false)
-        {
-            var button = SpdUiAtlas.CreateStyledButton(label, null,
-                warning ? SpdChromeType.RedButton : SpdChromeType.GreyButtonTr, fontSize: 16, chromeScale: 2);
-            button.CustomMinimumSize = new Vector2(0, 44);
-            button.Name = key;
-            button.Pressed += () =>
-            {
-                if (selected) return;
-                selected = true;
-                modal.Close();
-                if (ReferenceEquals(_latestSnapshot, snapshot)) action();
-            };
-            modal.Body.AddChild(button);
-        }
+        var options = new List<ItemOption>();
+        void Option(string key, string label, Action action) => options.Add(new(key, label, action));
+        const string morph = "items.scrolls.exotic.scrollofmetamorphosis.";
+        string prompt = def.DescriptionZh;
         if (reading is { Options.IsEmpty: false })
         {
             bool armor = reading.TargetId != 0 && OwnedItem(hero, reading.TargetId)?.Category == ItemCategory.Armor;
+            prompt = id == ItemDefinitionId.ScrollEnchantment
+                ? MenuWidgets.T("items.scrolls.exotic.scrollofenchantment." + (armor ? "armor" : "weapon"))
+                : MenuWidgets.T(morph + "replace_desc");
             foreach (int index in Enumerable.Range(0, reading.Options.Length))
             {
                 string key = reading.Options[index];
                 var label = id == ItemDefinitionId.ScrollEnchantment ? ScrollRules.EffectName(armor, key)
                     : key == ((WarriorTalent)(reading.TalentSlot - 1)).ToString()
                         ? ScrollSelection.SlotNames[reading.TalentSlot - 1] : ScrollSelection.Name(key);
-                Option($"ScrollOption{index}", label, () =>
-                    DispatchHeroIntent(HeroIntent.ReadScroll(source, pending: true, option: index)));
+                string? info = null;
+                if (id == ItemDefinitionId.ScrollEnchantment)
+                {
+                    var prefix = armor ? "items.armor.glyphs." : "items.weapon.enchantments.";
+                    var effect = key[(key.IndexOf('_') + 1)..].Replace("_", "");
+                    info = MenuWidgets.Table("items").GetValueOrDefault(prefix + effect + ".desc");
+                }
+                options.Add(new($"ScrollOption{index}", label, () =>
+                    DispatchHeroIntent(HeroIntent.ReadScroll(source, pending: true, option: index)), Info: info));
             }
         }
         else if (id == ItemDefinitionId.ScrollSirensSong)
             Option("AimSong", "选择魅惑目标", Aim);
         else if (id == ItemDefinitionId.ScrollMetamorphosis)
         {
+            prompt = MenuWidgets.T(morph + "choose_desc");
             if (hero.HeroClassId == "warrior" && hero.Warrior is { } state)
             {
                 foreach (int slot in Enumerable.Range(1, ScrollSelection.SlotNames.Length))
@@ -127,11 +119,12 @@ public partial class DungeonPage
                         () => DispatchHeroIntent(HeroIntent.ReadScroll(source, slot: slot, pending: spent)));
                 }
             }
-            else hint.Text = "此职业尚无可蜕变的天赋。";
+            else prompt = "此职业尚无可蜕变的天赋。";
         }
         if (spent)
-            Option("ConfirmDiscard", "放弃效果…", CancelReading, warning: true);
-        AddChild(modal);
+            Option("ConfirmDiscard", MenuWidgets.T("items.scrolls.exotic.scrollofenchantment.cancel"), CancelReading);
+        ShowItemOptions(snapshot, "ScrollChoice", resin ? "奇迹树脂 · 天赋蜕变" : def.NameZh,
+            OwnedItem(hero, source)?.SpriteRect ?? def.SpriteRect, prompt, options, CancelReading);
     }
 
     private static bool IsScrollTarget(string id, ItemSnapshot candidate) => id switch

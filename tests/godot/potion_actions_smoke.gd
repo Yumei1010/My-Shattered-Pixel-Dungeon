@@ -26,23 +26,38 @@ func _run() -> void:
 	if page == null:
 		return
 	await _drink(page)
-	var modal: Node
+	var picker := page.find_child("SelectionPrompt", true, false) as Label
 	for i in 300:
 		await process_frame
-		modal = page.find_child("PotionChoice", true, false)
-		if modal:
+		if (mastery and picker.visible) or (dragon and page.get("IsAimingMode")) or page.find_child("PotionChoice", true, false):
 			break
-	if not modal or page.get("LiveTurnCount") != 0:
+	await _wait_frames(5)
+	if page.get("LiveTurnCount") != 0 or (mastery and not picker.visible) or (dragon and not page.get("IsAimingMode")):
 		_fail("Unknown potion failed to open a choice before turn advancement.")
 		return
-	await _wait_frames(5)
 	await _capture_save(id)
-	var key := "Mastery%d" % hero.equippedWeapon.itemId if mastery else ("AimBreath" if dragon else "Inspire1")
-	var button := _find_button(modal, key)
-	if not button or not _check_in_bounds(button, key):
-		return
-	await _click_control(button)
-	await _wait_frames(4)
+	if mastery or dragon:
+		if dragon: await _click_control(_find_button(page, "CancelThrow"))
+		else: _close_top()
+		await _wait_frames(5)
+		var confirm := page.find_child("PotionDiscardConfirm", true, false)
+		if not confirm or page.get("LiveTurnCount") != 0:
+			_fail("Spent potion needs an explicit discard confirmation.")
+			return
+		await _click_control(_find_button(confirm, "KeepPotion"))
+		await _wait_frames(5)
+	var key := "Equipment0" if mastery else "Inspire1"
+	if not dragon:
+		var target := _find_button(page, key)
+		if not target or not _check_in_bounds(target, key): return
+		if target.disabled:
+			_fail("Expected an enabled potion target.")
+			return
+		if mastery and (not picker.visible or not _find_button(page, "Items3").disabled):
+			_fail("Mastery selector failed to exclude the potion.")
+			return
+		await _click_control(target)
+		await _wait_frames(4)
 	if dragon:
 		if not page.get("IsAimingMode"):
 			_fail("Expected a direction picker.")
@@ -59,21 +74,30 @@ func _run() -> void:
 			root.push_input(event, true)
 	if not await _settled(page, 1):
 		return
+	await _click_control(_find_button(page, "Items3"))
+	await _wait_frames(5)
+	await _click_control(_find_button(page, "ActionThrow"))
+	await _wait_frames(5)
+	var warning := page.find_child("PotionConfirm", true, false)
+	if not warning or page.get("IsAimingMode") or page.get("LiveTurnCount") != 1:
+		_fail("Known beneficial potion must warn before targeting.")
+		return
+	await _click_control(_find_button(warning, "CancelPotion"))
+	await _wait_frames(5)
 	await _drink(page)
 	await _wait_frames(5)
 	if dragon:
 		if not page.get("IsAimingMode"):
 			_fail("Known dragon breath skipped aiming.")
 			return
-		await _click_control(page.find_child("DungeonCanvas", true, false))
+		await _click_control(_find_button(page, "CancelThrow"))
 	else:
-		modal = page.find_child("PotionChoice", true, false)
-		if not modal or (mastery and modal.find_child(key, true, false)) or (not mastery and not _find_button(modal, key).disabled):
+		if (mastery and not picker.visible) or (not mastery and not page.find_child("PotionChoice", true, false)) or not _find_button(page, key).disabled:
 			_fail("Repeated mastery or inspiration should be unavailable.")
 			return
-		await _click_control(_find_button(modal, "ModalCloseButton"))
+		_close_top()
 	await _wait_frames(5)
-	if page.get("LiveTurnCount") != 1 or page.get("IsAimingMode") or page.find_child("PotionChoice", true, false):
+	if page.get("LiveTurnCount") != 1 or picker.visible or page.get("IsAimingMode") or page.find_child("PotionChoice", true, false) or page.find_child("PotionDiscardConfirm", true, false):
 		_fail("Cancellation left an active picker or consumed a turn.")
 		return
 	if not await _save_slot(page):

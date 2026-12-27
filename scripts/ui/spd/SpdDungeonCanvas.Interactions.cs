@@ -10,7 +10,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public sealed partial class SpdDungeonCanvas
 {
-    private enum Gesture { Reach, Search, Talk, Eat, Drink, Read }
+    private enum Gesture { Reach, Search, Talk, Eat, Drink, Read, Runestone }
 
     private sealed class Interaction(Gesture kind, ActorClip clip, bool left, int target)
     {
@@ -43,6 +43,8 @@ public sealed partial class SpdDungeonCanvas
 
     private Interaction? _interaction;
     private HeroIcon? _heroIcon;
+    private float _identificationTime = 2;
+    private Vector2 _identificationOrigin;
     private readonly List<ItemLanding> _landings = [];
     public string HeroInteraction => _interaction?.Kind.ToString() ?? "";
 
@@ -61,6 +63,7 @@ public sealed partial class SpdDungeonCanvas
 
     private void AdvanceInteractions(float dt)
     {
+        if (_identificationTime < 2) _identificationTime += dt;
         if (_heroIcon != null && (_heroIcon.Time += dt) >= 1.4f) _heroIcon = null;
         for (int i = _landings.Count - 1; i >= 0; i--)
         {
@@ -77,7 +80,11 @@ public sealed partial class SpdDungeonCanvas
     {
         _interaction = null;
         var hero = after.Hero;
-        if (!hero.IsAlive || hero.PendingResurrection) _heroIcon = null;
+        if (!hero.IsAlive || hero.PendingResurrection)
+        {
+            _heroIcon = null;
+            _identificationTime = 2;
+        }
         if (intent == null || !hero.IsAlive || hero.PendingResurrection || before.Hero.Cell != hero.Cell ||
             feedback.Any(f => f.Kind is HeroMoved or HeroTeleported or HeroDied or HeroAttackHit or HeroSurpriseHit
                 or HeroAttackMiss or ProjectileThrown or WandZapped)) return;
@@ -133,6 +140,14 @@ public sealed partial class SpdDungeonCanvas
 
         var old = before.Hero;
         if (intent.DiscardPotion || intent.DiscardScroll || hero.PendingScroll != null || hero.PendingPotion != null) return;
+        // 首次猜测不会扣除符石，按已经结算的回合播放动作。
+        if (intent.Kind is HeroIntentKind.UseItem or HeroIntentKind.AugmentEquipment &&
+            after.TurnCount > before.TurnCount && old.Backpack.Any(i => i.ItemId == intent.ItemId && RunestoneRules.Inventory(i.DefinitionId)))
+        {
+            Play(Gesture.Runestone);
+            if (!feedback.Any(f => f.Kind == ItemIdentified)) SpdUiAudio.PlaySfx(this, "read.mp3");
+            return;
+        }
         switch (intent.Kind)
         {
             case HeroIntentKind.UseQuickItem when intent.QuickItem == QuickItemKind.Waterskin && hero.DewCharges < old.DewCharges:
@@ -175,8 +190,31 @@ public sealed partial class SpdDungeonCanvas
         };
     }
 
+    // Identification 的蓝色粒子在原地聚成问号再散开，不占用对局随机流。
+    private static readonly Vector2[] QuestionMark =
+    [
+        new(-1, -3), new(0, -3), new(1, -3), new(-1, -2), new(1, -2),
+        new(1, -1), new(0, 0), new(1, 0), new(0, 1), new(0, 3)
+    ];
+
+    private void DrawIdentification()
+    {
+        float t = _identificationTime;
+        float intensity = Mathf.Pow(1 - Mathf.Abs(1 - t), 2);
+        var center = MapOrigin + _identificationOrigin * _tileZoom;
+        var size = Vector2.One * (3 * intensity * _tileZoom);
+        for (int i = 0; i < QuestionMark.Length * 2; i++)
+        {
+            var start = Vector2.FromAngle(i * 2.4f) * 8;
+            var point = start.Lerp(QuestionMark[i / 2] * 3, t * (1 - t / 8));
+            var pos = (center + point * _tileZoom - size / 2).Round();
+            _statusLayer.DrawRect(new Rect2(pos, size), new Color(.27f, .54f, .8f, intensity));
+        }
+    }
+
     private void DrawHeroIcon()
     {
+        if (_identificationTime < 2) DrawIdentification();
         if (_heroIcon is not { } icon) return;
         float scale = Math.Min(1, icon.Time / .2f);
         var center = MapOrigin + (HeroVisualCenter + Vector2.Up * (HeroHeight - FeetOffset + 8)) * _tileZoom;

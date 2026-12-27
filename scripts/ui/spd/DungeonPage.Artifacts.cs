@@ -5,7 +5,6 @@
  * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.items;
@@ -146,13 +145,6 @@ public partial class DungeonPage
         _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, allowUnexplored: action == ArtifactAction.Scry);
     }
 
-    private static void ArtifactHint(SpdChromeWindow modal, string text)
-    {
-        var label = SpdUiAtlas.CreatePixelLabel(text, 16, SpdUiAtlas.BodyWhite);
-        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        modal.Body.AddChild(label);
-    }
-
     private static string SpellName(ArtifactAction spell) =>
         MenuWidgets.T($"actors.hero.spells.{spell.ToString().ToLowerInvariant()}.name");
 
@@ -188,96 +180,119 @@ public partial class DungeonPage
         if (_latestSnapshot is not { } snapshot) return;
         CancelAutoWalk();
         var hero = snapshot.Hero;
-        var modal = SpdChromeWindow.Create(item.DisplayNameZh, SpdIconType.Info, width: 510, maxHeight: 390);
-        modal.Name = "ArtifactChoice";
-        void Offer(ArtifactAction action, string caption, int option = 0, bool enabled = true) =>
-            AddSnapshotChoice(modal, snapshot, $"Choose{action}{option}", caption,
-                () => DispatchHeroIntent(HeroIntent.Artifact(item.ItemId, action, option: option)), enabled);
+        var options = new List<ItemOption>();
+        string message;
+        string cancel = MenuWidgets.Local("取消", "取消", "Cancel");
+        void Offer(ArtifactAction action, string caption, int option = 0) =>
+            options.Add(new($"Choose{action}{option}", caption,
+                () => DispatchHeroIntent(HeroIntent.Artifact(item.ItemId, action, option: option))));
 
         switch (item.DefinitionId)
         {
             case ChaliceOfBlood:
                 var (min, max) = ArtifactRules.PrickRange(item.Level);
-                ArtifactHint(modal, $"血祭将造成 {min}–{max} 点伤害。当前生命 {hero.Hp}/{hero.MaxHp}。血祭可能致命。");
-                Offer(ArtifactAction.Prick, "确认血祭", 1);
+                int hp = hero.Hp;
+                message = MenuWidgets.Local($"血祭将造成 _{min}–{max}_ 点伤害。当前生命 {hp}/{hero.MaxHp}。血祭可能致命。",
+                    $"血祭將造成 _{min}–{max}_ 點傷害。目前生命 {hp}/{hero.MaxHp}。血祭可能致命。",
+                    $"Pricking yourself deals _{min}–{max}_ damage. Current health: {hp}/{hero.MaxHp}. This can kill you.");
+                Offer(ArtifactAction.Prick, MenuWidgets.T("items.artifacts.chaliceofblood.yes"), 1);
+                cancel = MenuWidgets.T("items.artifacts.chaliceofblood.no");
                 break;
             case AlchemistsToolkit:
+                const string kit = "items.artifacts.alchemiststoolkit.";
                 int levels = Math.Min(ArtifactRules.LevelCap(item.DefinitionId) - item.Level, hero.AlchemyEnergy / 6);
-                ArtifactHint(modal, $"持有 {hero.AlchemyEnergy} 点炼金能量。每消耗 6 点能量，工具箱升一级。");
-                if (levels > 0) Offer(ArtifactAction.Energize, "消耗 6 点能量 · 升 1 级", 1);
-                if (levels > 1) Offer(ArtifactAction.Energize, $"消耗 {levels * 6} 点能量 · 升 {levels} 级", levels);
+                if (levels < 1)
+                {
+                    AppendLocalHint(MenuWidgets.T(kit + "need_energy"));
+                    return;
+                }
+                message = MenuWidgets.T(kit + "energize_desc");
+                Offer(ArtifactAction.Energize, MenuWidgets.T(kit + "energize_1"), 1);
+                if (levels > 1) Offer(ArtifactAction.Energize,
+                    HeroEffectText.Format(MenuWidgets.T(kit + "energize_all"), levels * 6, levels), levels);
                 break;
             case TimekeepersHourglass:
-                ArtifactHint(modal, "停滞自身时周围仍会行动。冻结周围时可再次使用沙漏解除冻结。");
-                Offer(ArtifactAction.Stasis, "停滞自身");
-                Offer(ArtifactAction.Freeze, "冻结周围时间");
+                const string glass = "items.artifacts.timekeepershourglass.";
+                message = MenuWidgets.T(glass + "prompt");
+                Offer(ArtifactAction.Stasis, MenuWidgets.T(glass + "stasis"));
+                Offer(ArtifactAction.Freeze, MenuWidgets.T(glass + "freeze"));
                 break;
             case HolyTome:
-                ArtifactHint(modal, MenuWidgets.Local("长按法术绑定或取消快捷施放", "長按法術綁定或取消快捷施放",
-                    "Hold a spell to bind or unbind it") + $" (X) · {item.CurCharges}/{item.MaxCharges}");
+                message = MenuWidgets.Local("长按法术绑定或取消快捷施放", "長按法術綁定或取消快捷施放",
+                    "Hold a spell to bind or unbind it") + $" (X) · {item.CurCharges}/{item.MaxCharges}";
                 void Spell(ArtifactAction spell, string name)
                 {
                     int cost = ArtifactState.SpellCost(spell);
                     var caption = $"{SpellName(spell)} · {cost} " + MenuWidgets.Local("点充能", "點充能", cost == 1 ? "charge" : "charges");
                     if (item.Artifact?.QuickSpell == spell) caption = "[X] " + caption;
-                    AddSnapshotChoice(modal, snapshot, name, caption, () => CastTomeSpell(item, spell),
-                        hold: () => DispatchHeroIntent(HeroIntent.Artifact(item.ItemId,
-                            ArtifactAction.BindQuickSpell, option: (int)spell)));
+                    options.Add(new(name, caption, () => CastTomeSpell(item, spell),
+                        Hold: () => DispatchHeroIntent(HeroIntent.Artifact(item.ItemId,
+                            ArtifactAction.BindQuickSpell, option: (int)spell))));
                 }
                 Spell(ArtifactAction.GuidingLight, "ChooseGuidingLight");
                 Spell(ArtifactAction.HolyWard, "ChooseHolyWard0");
                 Spell(ArtifactAction.HolyWeapon, "ChooseHolyWeapon0");
                 break;
+            default:
+                return;
         }
-        AddSnapshotChoice(modal, snapshot, "CancelArtifact", "取消", null);
-        AddChild(modal);
+        options.Add(new("CancelArtifact", cancel, () => { }));
+        ShowItemOptions(snapshot, "ArtifactChoice", ItemTitle(item), item.SpriteRect, message, options);
     }
 
     private void OpenArtifactPicker(ItemSnapshot item, ArtifactAction action)
     {
         if (_latestSnapshot is not { } snapshot || item.Artifact is not { } state) return;
-        CancelAutoWalk();
-        var modal = SpdChromeWindow.Create(item.DisplayNameZh, SpdIconType.Info, width: 540);
-        modal.Name = "ArtifactPicker";
-        string[] pages = state.Pages?.Split(',', StringSplitOptions.RemoveEmptyEntries).Take(2).ToArray() ?? [];
-        bool Matches(ItemSnapshot candidate) => action switch
-        {
-            ArtifactAction.Store => ArtifactRules.CanStore(candidate.DefinitionId),
-            ArtifactAction.Feed => ArtifactRules.CanFeed(state, item.Level, candidate.DefinitionId),
-            ArtifactAction.Add => candidate.TypeIdentified && pages.Contains(candidate.DefinitionId),
-            ArtifactAction.Outfit => candidate.CanOutfitGhost &&
-                (candidate.Category == ItemCategory.Weapon ? item.GhostWeapon == null : item.GhostArmor == null),
-            _ => false
-        };
-        ArtifactHint(modal, action switch
-        {
-            ArtifactAction.Store => "选择要存入的食物。会消耗一份。",
-            ArtifactAction.Feed => "选择要喂食的种子。会消耗一粒。",
-            ArtifactAction.Add => "选择一张已鉴定卷轴加入魔典。可用卷轴为" + string.Join("、", pages.Select(p => ItemCatalog.Get(p).NameZh)) + "。",
-            ArtifactAction.Outfit => $"幽灵力量 {GhostEquipmentRules.Strength(item.Level)}。选择已确认无诅咒的武器或护甲。",
-            _ => throw new InvalidOperationException("Unsupported artifact item selection.")
-        });
         if (action == ArtifactAction.Outfit)
         {
-            if (item.GhostWeapon != null)
-                AddSnapshotChoice(modal, snapshot, "ReclaimWeapon", $"取回 {item.GhostWeapon}",
-                    () => DispatchHeroIntent(HeroIntent.Artifact(item.ItemId, action)));
-            if (item.GhostArmor != null)
-                AddSnapshotChoice(modal, snapshot, "ReclaimArmor", $"取回 {item.GhostArmor}",
-                    () => DispatchHeroIntent(HeroIntent.Artifact(item.ItemId, action, option: 1)));
+            OpenGhostOutfit(snapshot, item);
+            return;
         }
-        var gear = EquipmentSlots(snapshot.Hero);
-        IEnumerable<ItemSnapshot> candidates = snapshot.Hero.Backpack;
-        if (action == ArtifactAction.Outfit) candidates = gear.OfType<ItemSnapshot>().Concat(candidates);
-        foreach (var target in candidates.Where(Matches))
+
+        string[] pages = state.Pages?.Split(',', StringSplitOptions.RemoveEmptyEntries).Take(2).ToArray() ?? [];
+        bool Matches(ItemSnapshot? candidate) => candidate != null && snapshot.Hero.Backpack.Contains(candidate) &&
+            action switch
+            {
+                ArtifactAction.Store => ArtifactRules.CanStore(candidate.DefinitionId),
+                ArtifactAction.Feed => ArtifactRules.CanFeed(state, item.Level, candidate.DefinitionId),
+                ArtifactAction.Add => candidate.TypeIdentified && pages.Contains(candidate.DefinitionId),
+                _ => false
+            };
+        string title = action switch
         {
-            string prefix = gear.Contains(target) ? "[已装备] " : "";
-            AddSnapshotChoice(modal, snapshot, $"ArtifactTarget{target.ItemId}", prefix + target.DisplayNameZh,
-                () => DispatchHeroIntent(HeroIntent.Artifact(item.ItemId, action, target.ItemId)));
+            ArtifactAction.Store => "hornofplenty",
+            ArtifactAction.Feed => "sandalsofnature",
+            ArtifactAction.Add => "unstablespellbook",
+            _ => throw new InvalidOperationException("Unsupported artifact selection.")
+        };
+        if (action == ArtifactAction.Feed) PreferPickerBag(snapshot.Hero, VelvetPouch);
+        if (action == ArtifactAction.Add) PreferPickerBag(snapshot.Hero, ScrollHolder);
+        PickItem(snapshot, MenuWidgets.T($"items.artifacts.{title}.prompt"), Matches,
+            target => DispatchHeroIntent(HeroIntent.Artifact(item.ItemId, action, target!.ItemId)),
+            mainBag: action == ArtifactAction.Store);
+    }
+
+    private void OpenGhostOutfit(DungeonViewSnapshot snapshot, ItemSnapshot rose)
+    {
+        const string key = "items.artifacts.driedrose$wndghosthero.";
+        ItemOption Slot(bool weapon)
+        {
+            string slot = weapon ? "Weapon" : "Armor";
+            var equipped = weapon ? rose.GhostWeapon : rose.GhostArmor;
+            if (equipped != null)
+                return new("Reclaim" + slot, MenuWidgets.Local("取回 ", "取回 ", "Retrieve ") + AdventureText.Item(equipped),
+                    () => DispatchHeroIntent(HeroIntent.Artifact(rose.ItemId, ArtifactAction.Outfit, option: weapon ? 0 : 1)));
+
+            var prompt = MenuWidgets.T(key + (weapon ? "weapon_prompt" : "armor_prompt"));
+            var category = weapon ? ItemCategory.Weapon : ItemCategory.Armor;
+            return new("Select" + slot, prompt, () => PickItem(snapshot, prompt,
+                target => target is { CanOutfitGhost: true } && target.Category == category,
+                target => DispatchHeroIntent(HeroIntent.Artifact(rose.ItemId, ArtifactAction.Outfit, target!.ItemId)),
+                () => OpenGhostOutfit(snapshot, rose), mainBag: true));
         }
-        if (modal.Body.GetChildCount() == 1) ArtifactHint(modal, "没有符合条件的物品。");
-        AddSnapshotChoice(modal, snapshot, "CancelArtifact", "取消", null);
-        AddChild(modal);
+        ShowItemOptions(snapshot, "ArtifactPicker", MenuWidgets.T(key + "title"), rose.SpriteRect,
+            HeroEffectText.Format(MenuWidgets.T(key + "desc"), GhostEquipmentRules.Strength(rose.Level)),
+            [Slot(true), Slot(false), new("CancelArtifact", MenuWidgets.Local("取消", "取消", "Cancel"), () => { })]);
     }
 
     private void OpenToolkit(DungeonViewSnapshot snapshot)

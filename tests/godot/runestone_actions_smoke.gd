@@ -40,9 +40,9 @@ func _run() -> void:
 	var page := await _continue_seed_slot()
 	if not page:
 		return
-	await _click_control(_find_button(page, "SeedPouch"))
-	await _wait_frames(5)
 	for cancel in [true, false]:
+		await _click_control(_find_button(page, "SeedPouch"))
+		await _wait_frames(5)
 		await _click_control(_find_button(page, "Items1"))
 		await _wait_frames(5)
 		var detail := page.find_child("ItemDetail", true, false)
@@ -68,26 +68,50 @@ func _run() -> void:
 					event.pressed = pressed
 					root.push_input(event, true)
 		else:
-			var modal := page.find_child("StoneChoice", true, false)
-			if not modal:
-				_fail("Missing stone item picker.")
+			var prompt := page.find_child("SelectionPrompt", true, false) as Label
+			if not prompt or not prompt.is_visible_in_tree() or prompt.text.is_empty() or not _find_button(page, "Items0").disabled:
+				_fail("Missing stone bag prompt or invalid waterskin target enabled.")
 				return
-			var key := "StoneTarget%d" % (hero.backpack[1].itemId if intuition else hero.equippedWeapon.itemId)
+			var target := _find_button(page, "Items1" if intuition else "Equipment0")
+			if target.disabled or not _check_in_bounds(target, "Stone target"):
+				_fail("Stone target was unavailable.")
+				return
 			if intuition or augment:
-				await _click_control(_find_button(modal, key))
+				await _click_control(target)
 				await _wait_frames(5)
-				modal = page.find_child("StoneOption", true, false)
-				key = "Guess_potion_strength" if intuition else "AugmentSpeed"
-			if not modal:
-				_fail("Expected a second choice for " + id)
-				return
-			if not _check_in_bounds(_find_button(modal, key), key):
-				return
+				var modal := page.find_child("StoneOption", true, false)
+				if not modal or prompt.visible:
+					_fail("Expected a second choice for " + id)
+					return
+				if intuition:
+					target = _find_button(modal, "ConfirmGuess")
+					if not target.disabled or target.visible or modal.find_child("Guess_potion_healing", true, false):
+						_fail("Premature confirmation or already known warrior healing potion offered.")
+						return
+					var previous := ""
+					for guess in ["potion_frost", "potion_strength"]:
+						var candidate := _find_button(modal, "Guess_" + guess)
+						if not candidate.get_node("TypeIcon").texture or not _check_in_bounds(candidate, guess):
+							_fail("Missing guess icon or offscreen choice.")
+							return
+						await _click_control(candidate)
+						await _wait_frames(3)
+						var label := target.get_node("GuessName") as Label
+						if page.get("LiveTurnCount") != 0 or target.disabled or not target.is_visible_in_tree() or label.text.is_empty() or label.text == previous:
+							_fail("Changing a guess did not update its preview or consumed a turn.")
+							return
+						previous = label.text
+				else:
+					target = _find_button(modal, "AugmentSpeed")
+				if not _check_in_bounds(target, "Stone option"):
+					return
 			if cancel:
 				await _capture_save(id)
-			await _click_control(_find_button(modal, "ModalCloseButton" if cancel else key))
+				await _sewer_key(KEY_ESCAPE)
+			else:
+				await _click_control(target)
 		await _wait_frames(5)
-		if cancel and (page.get("LiveTurnCount") != 0 or page.get("IsAimingMode") or page.find_child("StoneChoice", true, false) or page.find_child("StoneOption", true, false)):
+		if cancel and (page.get("LiveTurnCount") != 0 or page.get("IsAimingMode") or page.find_child("SelectionPrompt", true, false).visible or page.find_child("StoneOption", true, false)):
 			_fail("Cancelling a stone action changed the turn or left the picker open.")
 			return
 	if not await _settled(page, 1) or not await _save_slot(page):
@@ -115,5 +139,4 @@ func _run() -> void:
 			_fail("Flock absent from the visible snapshot.")
 			return
 		await _capture_save(id)
-	print("RUNESTONE ACTIONS SMOKE PASS: ", id, " cancel, apply, save and resume.")
-	quit(0)
+	await _close_dungeon_sample(str("RUNESTONE ACTIONS SMOKE PASS: ", id, " cancel, apply, save and resume."))

@@ -297,6 +297,10 @@ public sealed partial class SpdDungeonCanvas : Control
             case DungeonFeedbackKind.ItemUpgraded:
                 SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "+1!" : fb.Label, SpdUiAtlas.TitleGold);
                 break;
+            case DungeonFeedbackKind.ItemIdentified when _interaction?.Kind == Gesture.Runestone:
+                _identificationOrigin = HeroVisualCenter + HeroAnchor + Vector2.Up * TileBaseSize;
+                _identificationTime = 0;
+                break;
             case DungeonFeedbackKind.ItemIdentified when _interaction?.Kind is not (Gesture.Drink or Gesture.Read):
                 SpawnPopup(snapshot.Size, fb.TargetCell, "已鉴定", new Color(0.55f, 0.92f, 1.0f, 1f));
                 break;

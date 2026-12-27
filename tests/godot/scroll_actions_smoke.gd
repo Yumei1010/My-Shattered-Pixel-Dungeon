@@ -52,8 +52,7 @@ func _run() -> void:
 		return
 	await _wait_frames(5)
 	await _capture_save(id)
-	if inventory: _close_top()
-	else: await _click_control(_find_button(modal, "ModalCloseButton"))
+	_close_top()
 	await _wait_frames(5)
 	var confirm := page.find_child("ScrollDiscardConfirm", true, false)
 	if not confirm or page.get("LiveTurnCount") != 0:
@@ -109,6 +108,20 @@ func _run() -> void:
 		var option := _find_button(page, "ScrollOption0")
 		if not option or not _check_in_bounds(option, "ScrollOption0"):
 			return
+		if enchant:
+			var info := _find_button(page, "ScrollOption0Info")
+			if not info: return
+			await _click_control(info)
+			await _wait_frames(5)
+			var explanation := page.find_child("ItemOptionInfo", true, false)
+			if not explanation or page.get("LiveTurnCount") != 0:
+				_fail("Viewing an enchantment must not select it.")
+				return
+			await _click_control(_find_button(explanation, "CloseInfo"))
+			await _wait_frames(5)
+			if not is_instance_valid(option) or not option.is_visible_in_tree():
+				_fail("Enchantment choices were lost after viewing details.")
+				return
 		await _capture_save(id + "-options")
 		await _click_control(option)
 	if not await _settled(page, 1):
@@ -125,8 +138,7 @@ func _run() -> void:
 		if not modal or not modal.find_child(key, true, false):
 			_fail("Known scroll target selection is missing.")
 			return
-		if inventory: _close_top()
-		else: await _click_control(_find_button(modal, "ModalCloseButton"))
+		_close_top()
 	await _wait_frames(5)
 	if page.get("LiveTurnCount") != 1 or page.get("IsAimingMode") or picker.visible or page.find_child("ScrollChoice", true, false):
 		_fail("Cancellation left an active picker or consumed a turn.")
@@ -149,8 +161,7 @@ func _run() -> void:
 	if not page or page.get("LiveTurnCount") != 1 or page.find_child("ScrollChoice", true, false):
 		_fail("Scroll result did not resume cleanly.")
 		return
-	print("SCROLL ACTIONS SMOKE PASS: ", id, " identify, choose, cancel, save and resume.")
-	quit(0)
+	await _close_dungeon_sample(str("SCROLL ACTIONS SMOKE PASS: ", id, " identify, choose, cancel, save and resume."))
 
 
 func _read_scroll(page: Node) -> void:

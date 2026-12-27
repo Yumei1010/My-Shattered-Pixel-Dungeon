@@ -200,6 +200,8 @@ public sealed record ItemSnapshot(
     [JsonIgnore]
     public bool LastThrow { get; init; }
     [JsonIgnore]
+    public bool IntuitionUsed { get; init; }
+    [JsonIgnore]
     public bool CanShoot => Category == ItemCategory.SpiritBow;
     [JsonIgnore]
     public bool CanTip => DefinitionId == ItemDefinitionId.Dart;

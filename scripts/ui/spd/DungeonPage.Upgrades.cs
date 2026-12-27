@@ -20,8 +20,9 @@ public partial class DungeonPage
         void Place()
         {
             var surface = layer.Surface;
-            var center = !centerOnScreen && _inventory.Visible ? _inventory.GetGlobalRect().GetCenter() / surface.Scale : surface.Size / 2;
-            var margin = Vector2.One * 5;
+            var center = !centerOnScreen && _inventory.IsVisibleInTree()
+                ? surface.GetGlobalTransform().AffineInverse() * _inventory.GetGlobalRect().GetCenter() : surface.Size / 2;
+            var margin = Vector2.One * 3;
             panel.Position = (center - panel.Size / 2).Clamp(margin, (surface.Size - panel.Size - margin).Max(margin)).Round();
         }
         panel.Resized += Place;
@@ -39,29 +40,18 @@ public partial class DungeonPage
 
     private void ConfirmDiscard(DungeonViewSnapshot snap, PendingScroll reading)
     {
-        var layer = MenuLayer.Open(this, "ScrollDiscardConfirm");
-        layer.RequireChoice = true;
         var def = ItemCatalog.Get(reading.DefinitionId);
-        var panel = InventoryDialog(layer, 154, 84);
-        InventoryIcon(panel, def.SpriteRect, 6, 5);
-        Text(panel, def.NameZh, 24, 5, 124, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
         const string key = "items.scrolls.inventoryscroll.";
-        string warning = reading.FromResin ? "放弃本次免费蜕变？不会额外消耗回合。"
+        var warning = reading.FromResin ? "放弃本次免费蜕变？不会额外消耗回合。"
             : reading.FromBook ? "魔典已经消耗充能。放弃效果将消耗阅读时间。"
-            : reading.FromSpell ? "法术已经消耗。放弃效果将消耗阅读时间。" : T(key + "warning");
-        var text = Rich(panel, warning);
-        text.Position = new(6, 22);
-        text.Size = new(142, 19);
-        void Choose(bool discard)
-        {
-            if (layer.IsQueuedForDeletion()) return;
-            layer.Close();
-            if (!ReferenceEquals(snap, _latestSnapshot) || HasPendingIntentRequest) return;
-            if (discard) DispatchHeroIntent(HeroIntent.ReadScroll(reading.ItemId, pending: true, discard: true));
-            else OpenScrollChoice(reading.ItemId, reading.DefinitionId, reading);
-        }
-        Btn(panel, "DiscardScroll", T(key + "yes"), 6, 42, 142, 17, () => Choose(true), "red_button");
-        Btn(panel, "KeepChoosing", T(key + "no"), 6, 60, 142, 17, () => Choose(false), "red_button");
+            : reading.FromSpell ? "法术已经消耗。放弃效果将消耗阅读时间。"
+            : reading.DefinitionId == ItemDefinitionId.ScrollEnchantment ? T("items.scrolls.exotic.scrollofenchantment.cancel_warn")
+            : T(key + "warning");
+        ShowItemOptions(snap, "ScrollDiscardConfirm", def.NameZh,
+            OwnedItem(snap.Hero, reading.ItemId)?.SpriteRect ?? def.SpriteRect, warning,
+            [new("DiscardScroll", reading.FromResin ? MenuWidgets.Local("放弃免费蜕变", "放棄免費蛻變", "Skip free metamorphosis") : T(key + "yes"), () => DispatchHeroIntent(HeroIntent.ReadScroll(reading.ItemId, pending: true, discard: true))),
+             new("KeepChoosing", T(key + "no"), () => OpenScrollChoice(reading.ItemId, reading.DefinitionId, reading))],
+            requireChoice: true);
     }
 
     private bool TryResumeUpgrade(DungeonViewSnapshot snap)

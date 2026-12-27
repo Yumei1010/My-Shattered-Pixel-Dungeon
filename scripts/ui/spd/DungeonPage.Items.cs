@@ -143,6 +143,8 @@ public partial class DungeonPage
             _ => MenuWidgets.Table("items").GetValueOrDefault(KnownItemKey(item.DefinitionId, item.Category) + ".desc", item.DescriptionZh)
         };
         if (item == null) description += $"\n\n{MenuWidgets.T("items.dewdrop.name")} _{hero.DewCharges}/{hero.MaxDewCharges}_";
+        else if (item.DefinitionId == ItemDefinitionId.StoneOfIntuition)
+            description += "\n\n" + MenuWidgets.T("items.stones.stoneofintuition." + (item.IntuitionUsed ? "break_warn" : "break_info"));
         else if (item.EquipmentStats is { } stats && ItemKey(item.DefinitionId).Length > 0)
         {
             var text = MenuWidgets.Table("items");
@@ -268,7 +270,7 @@ public partial class DungeonPage
             {
                 if (item.RequiresTargetToUse) OpenScrollTargetPicker(item);
                 else UseOrChoose(item);
-            }, !item.DefaultThrowAction);
+            }, !item.DefaultThrowAction && !PotionHasChoice(item));
         }
         foreach (var action in ConversionActions(hero, item)) yield return action;
         foreach (var action in SealActions(hero, item)) yield return action;
@@ -326,37 +328,27 @@ public partial class DungeonPage
         AddChild(modal);
     }
 
-    private void OpenStaffPicker(ItemSnapshot staff, ItemSnapshot? source = null)
+    private void OpenStaffPicker(ItemSnapshot staff)
     {
         if (_latestSnapshot is not { } snapshot) return;
-        CancelAutoWalk();
-        var modal = SpdChromeWindow.Create(source == null ? "选择要注入的法杖" : "确认注魔", SpdIconType.Info, width: 520,
-            maxHeight: source == null ? 400 : 290);
-        modal.Name = source == null ? "StaffPicker" : "StaffConfirm";
-        void Hint(string text)
+        const string key = "items.weapon.melee.magesstaff.";
+        PreferPickerBag(snapshot.Hero, ItemDefinitionId.MagicalHolster);
+        PickItem(snapshot, MenuWidgets.T(key + "prompt"), item => item?.Category == ItemCategory.Wand, wand =>
         {
-            var label = SpdUiAtlas.CreatePixelLabel(text, 16, SpdUiAtlas.BodyWhite);
-            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            modal.Body.AddChild(label);
-        }
-        if (source == null)
-        {
-            Hint($"将法杖注入{staff.DisplayNameZh}。");
-            foreach (var wand in snapshot.Hero.Backpack.Where(i => i.Category == ItemCategory.Wand))
-                AddSnapshotChoice(modal, snapshot, $"ImbueSource{wand.ItemId}", wand.DisplayNameZh, () => OpenStaffPicker(staff, wand));
-            if (modal.Body.GetChildCount() == 1) Hint("背包中没有可用的法杖。");
-        }
-        else
-        {
-            Hint($"注魔将消耗{source.DisplayNameZh}。" + (staff.IsWand ? "原有法术将被替换。" : ""));
-            if (staff.Identified && source.Identified && !staff.Bonuses.CurseInfused)
-                Hint($"注魔后的等级为 +{WandAndRingRules.ImbuedLevel(staff.Level, source.Level)}。");
-            if (source.Cursed || !source.Identified)
-                Hint(source.Cursed ? "魔杖也会受到诅咒。" : "未鉴定的法杖可能使魔杖受到诅咒。");
-            AddSnapshotChoice(modal, snapshot, "ConfirmImbue", "确认注魔", () => DispatchHeroIntent(HeroIntent.Imbue(staff.ItemId, source.ItemId)));
-            AddSnapshotChoice(modal, snapshot, "CancelImbue", "取消", null);
-        }
-        AddChild(modal);
+            if (wand == null) return;
+            var message = MenuWidgets.T(key + "imbue_desc");
+            if (staff.Identified && !staff.Bonuses.CurseInfused)
+            {
+                long level = WandAndRingRules.ImbuedLevel(staff.Level, wand.Identified ? wand.Level : 0);
+                message += "\n\n" + MenuWidgets.T(key + (wand.Identified ? "imbue_level" : "imbue_unknown"))
+                    .Replace("%d", level.ToString());
+            }
+            if (wand.Cursed || !wand.Identified) message += "\n\n" + MenuWidgets.T(key + "imbue_cursed");
+            if (staff.IsWand) message += "\n\n" + MenuWidgets.T(key + "imbue_lost");
+            ShowItemOptions(snapshot, "StaffConfirm", ItemTitle(wand), wand.SpriteRect, message,
+                [new("ConfirmImbue", MenuWidgets.T(key + "yes"), () => DispatchHeroIntent(HeroIntent.Imbue(staff.ItemId, wand.ItemId))),
+                 new("CancelImbue", MenuWidgets.T(key + "no"), () => { })]);
+        });
     }
 
     // SPD 4.0.3 (0fbf411d), InventoryPane.InventoryPaneSlot. GPL-3.0-or-later.
@@ -422,13 +414,37 @@ public partial class DungeonPage
             if (MenuWidgets.Language is "zhs" or "zht")
             {
                 description.HorizontalAlignment = HorizontalAlignment.Fill;
+                if (item?.Category == ItemCategory.Runestone)
+                    description.AddThemeConstantOverride("line_separation", -2);
                 description.JustificationFlags = TextServer.JustificationFlag.WordBound | TextServer.JustificationFlag.SkipLastLine;
             }
             description.Text = NotePrefix(hero.NoteFor(item)) + SpdUiAtlas.FormatSpdMarkupToBbcode(ItemMarkup(hero, item));
         }
 
         var actions = infoOnly ? Enumerable.Empty<ItemAction>() : ItemActions(hero, item);
+        void RunAction(ItemAction action)
+        {
+            if (layer.IsQueuedForDeletion()) return;
+            layer.Close();
+            if (!ReferenceEquals(_latestSnapshot, snapshot)) return;
+            parentBag?.Close();
+            action.Execute();
+            if (parentBag != null) AimWithoutSource();
+            else if (IsAimingMode && item != null)
+                MarkAimSource(_itemIds.FirstOrDefault(pair => pair.Value == item.ItemId).Key);
+        }
+
         if (quick) actions = actions.OrderByDescending(a => a.Primary);
+        // 符石底栏只保留放下、扔出、使用。项目额外的转移入口与日志并排，触屏也能点到。
+        else if (item?.Category == ItemCategory.Runestone && actions.FirstOrDefault(a => a.Key is "Pack" or "Unpack") is { } transfer)
+        {
+            var header = journal.GetParent<Control>();
+            var move = MenuWidgets.Btn(header, "Action" + transfer.Key, "", 0, 0, 16, 16, () => RunAction(transfer), "");
+            move.TooltipText = transfer.Caption;
+            MenuWidgets.Art(move, transfer.Key == "Pack" ? "seed_pouch" : "backpack", 0, 0, 16);
+            header.MoveChild(move, journal.GetIndex());
+            actions = actions.Where(a => a.Key != transfer.Key);
+        }
         var rowTemplate = ItemScene("res://scenes/ui/component/dungeon/item_action_row.tscn");
         var buttonTemplate = ItemScene("res://scenes/ui/component/dungeon/item_action.tscn");
         foreach (var group in actions.Chunk(quick ? 1 : 3))
@@ -450,17 +466,7 @@ public partial class DungeonPage
                 if (action.Primary)
                     foreach (string color in new[] { "font_color", "font_hover_color", "font_pressed_color" })
                         button.AddThemeColorOverride(color, SpdUiAtlas.TitleGold);
-                button.Pressed += () =>
-                {
-                    if (layer.IsQueuedForDeletion()) return;
-                    layer.Close();
-                    if (!ReferenceEquals(_latestSnapshot, snapshot)) return;
-                    parentBag?.Close();
-                    action.Execute();
-                    if (parentBag != null) AimWithoutSource();
-                    else if (IsAimingMode && item != null)
-                        MarkAimSource(_itemIds.FirstOrDefault(pair => pair.Value == item.ItemId).Key);
-                };
+                button.Pressed += () => RunAction(action);
                 row.AddChild(button);
             }
         }

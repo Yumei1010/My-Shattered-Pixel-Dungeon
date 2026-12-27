@@ -56,9 +56,9 @@ public sealed partial class DungeonGameplaySystem
                 {
                     bag.MarkTypeIdentified(target.DefinitionId);
                     feedback.Add(new(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, 0, target.Definition.NameZh));
-                    dungeon.AppendLog(runId, $"猜对了！这是 _{target.Definition.NameZh}_。");
+                    dungeon.AppendLog(runId, "猜测正确，此类物品已被鉴定！", new(AdventureAction.IntuitionCorrect));
                 }
-                else dungeon.AppendLog(runId, $"猜错了，它不是 _{ItemCatalog.Get(intent.Guess!).NameZh}_。");
+                else dungeon.AppendLog(runId, "你猜错了。", new(AdventureAction.IntuitionIncorrect));
                 break;
             case StoneOfDetectMagic:
                 target.CursedKnown = true;

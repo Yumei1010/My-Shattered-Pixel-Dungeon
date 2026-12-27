@@ -53,8 +53,12 @@ func _run() -> void:
 				return
 			await _click_control(button)
 			await _wait_frames(6)
-		var choice := _find_button(page, "Identify%d" % hero.equippedWeapon.itemId)
+		var choice := _find_button(page, "Equipment0")
+		var prompt := page.find_child("SelectionPrompt", true, false) as Label
 		if not choice or not _check_in_bounds(choice, "Identify"):
+			return
+		if not prompt.is_visible_in_tree() or choice.disabled or not _find_button(page, "Items3").disabled:
+			_fail("Shard picker did not filter the live bag.")
 			return
 		if attempt == 0:
 			await _capture_save("shard-choice")
@@ -63,7 +67,7 @@ func _run() -> void:
 			await _click_control(choice)
 		if not await _settled(page, 0):
 			return
-		if page.find_child("ShardChoice", true, false):
+		if prompt.is_visible_in_tree():
 			_fail("The shard picker stayed open.")
 			return
 	if not await _save_slot(page):

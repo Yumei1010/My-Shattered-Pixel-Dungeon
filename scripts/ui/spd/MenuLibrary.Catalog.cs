@@ -108,7 +108,7 @@ internal static partial class MenuLibrary
         if (mark != null) Art(cell, "item_icons/" + mark, 10, 0, 7).Name = "TypeIcon";
     }
 
-    private static string? TypeIcon(string group, string id)
+    internal static string? TypeIcon(string group, string id)
     {
         if (group is not ("potions" or "exotic_potions" or "scrolls" or "exotic_scrolls" or "rings")) return null;
         return id switch
