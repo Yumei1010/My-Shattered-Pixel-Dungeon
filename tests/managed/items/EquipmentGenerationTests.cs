@@ -107,6 +107,8 @@ public sealed class EquipmentGenerationTests : EquipmentCommandFixture
     [Fact]
     public async Task FloorMaterializationAndResumeUseTheSampledEquipment()
     {
+        // JVM 样本和下方无档案预览均已收齐炼金页。
+        await StartHero("warrior", laboratoryKnown: true);
         for (int depth = 1; depth <= 4; depth++)
         {
             if (depth > 1)

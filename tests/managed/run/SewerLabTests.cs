@@ -172,20 +172,25 @@ public sealed class SewerLabTests
         }
     }
 
-    [Fact]
-    public async Task LabCannotSaveASecondCopyOfANaturallyGeneratedArtifact()
+    [Theory]
+    [InlineData(20260505L, 1)]
+    [InlineData(20260639L, 2)]
+    public async Task LabCannotSaveASecondCopyOfANaturallyGeneratedArtifact(long seed, int count)
     {
-        var floor = SewerFloorGenerator.Generate(Seed, 3);
+        // 实验宿主使用空档案，首次进入炼金房会放置残页。
+        var first = SewerFloorGenerator.GenerateNext(seed, 1, null, journalPages: 0);
+        var second = SewerFloorGenerator.GenerateNext(seed, 2, first.Generation, journalPages: 0);
+        var floor = SewerFloorGenerator.GenerateNext(seed, 3, second.Generation, journalPages: 0);
         var artifacts = floor.GroundItems.Concat(floor.HeapSpawns.SelectMany(h => h.Items))
             .Concat(floor.MobSpawns.Where(m => !m.CarriedLoot.IsDefault).SelectMany(m => m.CarriedLoot))
             .Where(item => ItemCatalog.Get(item.ResolvedDefinitionId).Category == ItemCategory.Artifact)
             .Select(item => item.ResolvedDefinitionId).ToArray();
-        Assert.Equal(2, artifacts.Length);
-        Assert.Equal(2, artifacts.Distinct().Count());
+        Assert.Equal(count, artifacts.Length);
+        Assert.Equal(count, artifacts.Distinct().Count());
         foreach (string id in artifacts)
         {
             var failure = await Assert.ThrowsAsync<IOException>(() =>
-                SewerLab.ReplayAsync(new(Seed, 3, Id: id, Placement: "ground")));
+                SewerLab.ReplayAsync(new(seed, 3, Id: id, Placement: "ground")));
             Assert.Contains("Invalid artifact", failure.Message);
         }
     }
