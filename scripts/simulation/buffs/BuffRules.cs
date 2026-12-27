@@ -346,17 +346,18 @@ public static class BuffRules
         buffs.Any(b => b.Kind == BuffKind.Charm && !b.IsExpired && b.FlatPerTick == actorId);
 
     /// <summary>
-    /// 原版 Chill 移速/攻速惩罚：每剩余 1 回合降低 5%（最多 10 回合 = 0.5x 速度）。
+    /// SPD 4.0.3 Chill.speedFactor 每剩余 1 回合降低 10%，最低为原速的一半。
     /// </summary>
-    public static float ComputeChillSpeedMultiplier(IReadOnlyList<ActorBuffState> buffs)
+    public static float ComputeChillSpeedMultiplier(IReadOnlyList<ActorBuffState> buffs, float sinceTick = 0f)
     {
         // Slow 在统一行动扣时处处理，与 Chill 互斥。
         if (HasBuff(buffs, BuffKind.Slow)) return 1f;
         var chill = GetBuff(buffs, BuffKind.Chill);
         if (chill is null)
             return 1f;
-        var turns = Math.Clamp(chill.Remaining, 0f, 10f);
-        return MathF.Max(0.5f, 1f - 0.05f * turns);
+        // 状态按整拍递减。跟着小数耗时动作再移动时，用下一次结算前的实际剩余时间。
+        var remaining = MathF.Max(0f, chill.Remaining - Math.Clamp(sinceTick, 0f, 1f));
+        return MathF.Max(0.5f, 1f - 0.1f * remaining);
     }
 
     internal static int NextHealingAmount(ActorBuffState buff, int maxHp)

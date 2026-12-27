@@ -1,4 +1,4 @@
-// SPD 4.0.3 (0fbf411d), levels/traps/{ExplosiveTrap,FlockTrap}.java. GPL-3.0-or-later.
+// SPD 4.0.3 (0fbf411d), levels/traps/{ExplosiveTrap,FlockTrap,ChillingTrap}.java. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.actor;
@@ -152,6 +152,13 @@ public sealed partial class DungeonGameplaySystem
                 ActivateOozeTrap(runId, dungeon, floor, hero, cell, feedback);
                 break;
 
+            case TrapKind.Chilling:
+                // ChillingTrap.activate 在触发格及周围非实体格形成十回合寒雾。关闭的门会挡住寒雾。
+                foreach (int n in CubeCells(floor.Size, cell))
+                    if (floor.Size.IsInteriorCell(n) && (floor.GetCachedFlags()[n] & TerrainFlags.Solid) == 0)
+                        SeedGas(floor.Freezing, n, 10);
+                break;
+
             case TrapKind.Burning:
                 ActivateBurningTrap(runId, dungeon, floor, hero, cell, rng, feedback);
                 break;
@@ -183,7 +190,6 @@ public sealed partial class DungeonGameplaySystem
                 if (buffs == null) break;
                 switch (kind)
                 {
-                    case TrapKind.Chilling: BuffRules.ApplyDurationBuff(buffs, BuffKind.Chill, 5); break;
                     case TrapKind.Shocking: BuffRules.ApplyDurationBuff(buffs, BuffKind.Paralysis, 3); break;
                     case TrapKind.Toxic: BuffRules.ApplyPoison(buffs, 3 + floor.Depth); break;
                     case TrapKind.Confusion: BuffRules.ApplyDurationBuff(buffs, BuffKind.Vertigo, 5); break;

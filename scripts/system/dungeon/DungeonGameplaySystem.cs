@@ -935,7 +935,7 @@ public sealed partial class DungeonGameplaySystem(
             var baseAttackDelay = EquipmentRules.ComputeWeaponDelayFactor(equippedWeapon?.Definition, equippedWeapon?.EquipmentLevel ?? 0,
                 hero.EffectiveStrength, equippedWeapon?.Augment ?? EquipmentAugment.None);
             var furorMult = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
-            var chillMult = BuffRules.ComputeChillSpeedMultiplier(hero.Buffs);
+            var chillMult = BuffRules.ComputeChillSpeedMultiplier(hero.Buffs, simulation.Now - (hero.NextBuffTickTime - 1f));
             var attackDelay = baseAttackDelay / MathF.Max(0.25f, furorMult * chillMult);
             return (true, MathF.Max(0.20f, attackDelay), false, null, null);
         }
@@ -1122,7 +1122,7 @@ public sealed partial class DungeonGameplaySystem(
         var hasteRingMult = WandAndRingRules.ComputeHasteSpeedMultiplier(hero.Belongings);
         var hasteBuffMult = BuffRules.HasBuff(hero.Buffs, BuffKind.Haste) ? 3.0f : 1.0f;
         if (BuffRules.HasBuff(hero.Buffs, BuffKind.Stamina)) hasteBuffMult *= 1.5f;
-        var moveChillMult = BuffRules.ComputeChillSpeedMultiplier(hero.Buffs);
+        var moveChillMult = BuffRules.ComputeChillSpeedMultiplier(hero.Buffs, now - (hero.NextBuffTickTime - 1f));
         var glyphSpeed = ArmorMovementSpeed(floor, hero, now);
         var moveTime = baseMoveTime / (MathF.Max(0.25f, hasteRingMult * hasteBuffMult * moveChillMult) * glyphSpeed);
         if (BuffRules.HasBuff(hero.Buffs, BuffKind.Cripple)) moveTime *= 2f;
@@ -2707,7 +2707,8 @@ public sealed partial class DungeonGameplaySystem(
         var distToHero = ChebyshevDistance(floor.Size, mob.Cell, hero.Cell);
         var canSeeHero = mob.PotCell == -1 || !heroInvisible && sees(mob, hero.Cell);
 
-        var moveTime = 1.0f / MathF.Max(0.20f, mob.MoveSpeed * BuffRules.ComputeChillSpeedMultiplier(mob.Buffs));
+        var chillMult = BuffRules.ComputeChillSpeedMultiplier(mob.Buffs, simulation.Now - (mob.NextBuffTickTime - 1f));
+        var moveTime = 1.0f / MathF.Max(0.20f, mob.MoveSpeed * chillMult);
         if (BuffRules.HasBuff(mob.Buffs, BuffKind.Cripple)) moveTime *= 2f;
 
         if (mob.Kind == MobKind.Thief && mob.LootItems.Count != 0) moveTime *= 6f / 5;

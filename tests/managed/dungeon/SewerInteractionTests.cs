@@ -11,6 +11,7 @@ using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.tiles;
+using MyShatteredPixelDungeon.scripts.world.traps;
 using MyShatteredPixelDungeon.Tests.items;
 using MyShatteredPixelDungeon.scripts.ui.spd;
 using Xunit;
@@ -652,6 +653,59 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.DoesNotContain(Enumerable.Range(1460, 7), Floor.LiquidFire.ContainsKey);
         Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Burning));
         Assert.True(Floor.GetCachedFlags()[1460].HasFlag(TerrainFlags.Passable));
+    }
+
+    [Theory]
+    [InlineData(1, .9f)]
+    [InlineData(2, .8f)]
+    [InlineData(5, .5f)]
+    [InlineData(10, .5f)]
+    public void P510_ChillSpeedIsCappedAndDoesNotStackWithSlow(int turns, float multiplier)
+    {
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Chill, turns);
+        Assert.Equal(multiplier, BuffRules.ComputeChillSpeedMultiplier(Hero.Buffs), 5);
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Slow, 1);
+        Assert.Equal(1f, BuffRules.ComputeChillSpeedMultiplier(Hero.Buffs));
+    }
+
+    [Fact]
+    public async Task P510_ChillingTrapSeedsOnlyOpenCellsAndColdSurvivesTheDoorAndReload()
+    {
+        Hero.Cell++; // 保留原出生梯，便于用正式存档重载这段走廊。
+        int center = Hero.Cell + 1, door = center + 1, width = Floor.Size.Width;
+        foreach (int dy in new[] { -width, 0, width })
+        foreach (int dx in new[] { -1, 0, 1 })
+            Floor.SetTerrain(center + dy + dx, TerrainType.Wall);
+        int[] wet = [center - width - 1, center - width];
+        foreach (int cell in wet) Floor.SetTerrain(cell, TerrainType.Water);
+        Floor.SetTerrain(center - 1, TerrainType.Empty);
+        Floor.SetTerrain(center, TerrainType.SecretTrap);
+        Floor.Traps[center] = new TrapRuntimeState { Kind = TrapKind.Chilling, Cell = center };
+        Floor.SetTerrain(door, TerrainType.Door);
+        Floor.SetTerrain(door + 1, TerrainType.Empty);
+        await Act(HeroIntent.Step(1, 0));
+        Assert.Equal(TerrainType.InactiveTrap, Floor.Terrain[center]);
+        Assert.False(Floor.Traps[center].Active);
+        Assert.Equal(new[] { wet[0], wet[1], center - 1, center }, Floor.Freezing.Keys.Order());
+        Assert.All(Floor.Freezing.Values, v => Assert.Equal(9, v));
+        var chill = Assert.Single(Hero.Buffs, b => b.Kind == BuffKind.Chill);
+        Assert.Equal(2f, chill.Remaining);
+        Assert.Equal(1f, Time);
+        await Resume();
+        await Act(HeroIntent.Step(1, 0));
+        Assert.Equal(door, Hero.Cell);
+        Assert.Equal(TerrainType.OpenDoor, Floor.Terrain[door]);
+        Assert.Equal(2.25f, Time, 4);
+        Assert.False(Floor.Freezing.ContainsKey(door));
+        await Act(HeroIntent.Step(1, 0));
+        Assert.Equal(door + 1, Hero.Cell);
+        Assert.Equal(2.25f + 1f / .925f, Time, 4);
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Chill));
+        await Resume();
+        int before = Floor.Freezing[center];
+        Assert.Equal(7, before);
+        await Act(HeroIntent.Wait());
+        Assert.Equal(before - 1, Floor.Freezing[center]);
     }
 
     [Fact]

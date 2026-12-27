@@ -35,6 +35,7 @@ internal static class DungeonFeedbackAudio
         {
             var trap = snapshot.KnownTraps.FirstOrDefault(t => t.Cell == feedback.TargetCell);
             if (trap?.Kind == TrapKind.Explosive) Start(new("blast.mp3"));
+            if (trap?.Kind == TrapKind.Chilling) Start(new("shatter.mp3"));
             if (trap?.Kind == TrapKind.Flock)
             {
                 Start(new("puff.mp3"));
