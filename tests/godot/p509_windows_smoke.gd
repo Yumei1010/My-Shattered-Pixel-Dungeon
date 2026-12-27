@@ -237,11 +237,14 @@ func _messages(lang: String) -> bool:
 	for step in 2:
 		await _hit(KEY_SPACE)
 		if not await _check_state(game, step + 1, 1037): return false
+		if game.find_child("GoldLabel", true, false).text != ["37", "49"][step]:
+			_fail("Gold pickup was not credited exactly once")
+			return false
 	var text := log_view.get_parsed_text()
-	var pickup := {"eng":"picked up", "zhs":"你获得了", "zht":"你獲得了"}
+	var pickup := {"eng":"You picked up: gold.", "zhs":"你获得了：金币。", "zht":"你獲得了:金幣。"}
 	var hungry := {"eng":"starving", "zhs":"饥肠辘辘", "zht":"飢腸轆轆"}
-	if (text.count(pickup[lang]) != 2 or not text.contains(hungry[lang]) or not text.contains("×37")
-			or not text.contains("×12") or text.count("\n") != 2 or not text.begins_with(returned[lang] + "\n") or not log_view.text.contains("ff0000")
+	if (text.count(pickup[lang]) != 2 or not text.contains(hungry[lang]) or text.contains("×37")
+			or text.contains("×12") or text.count("\n") != 2 or not text.begins_with(returned[lang] + "\n") or not log_view.text.contains("ff0000")
 			or log_view.get_content_height() > log_view.size.y + 1 or text.contains("unused")):
 		_fail("Incorrectly merged or translated log %s %s" % [lang, log_view.text])
 		return false

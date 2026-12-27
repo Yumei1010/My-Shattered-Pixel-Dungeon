@@ -47,15 +47,20 @@ internal static class AdventureText
             .Concat(AppearanceNames(RunIdentificationTable.RingAppearances, "items.rings.ring."))
             .OrderByDescending(kv => kv.Value.Length).ToArray());
 
+    private static readonly string[] AlternateItemNames = [ItemDefinitionId.ThrowingStone, ItemDefinitionId.MysteryMeat];
+
     internal static string Item(string name)
     {
         if (name.Length == 0) return name;
         bool Matches(string value) => name.StartsWith(value, StringComparison.Ordinal) &&
             (value.Length == name.Length || name[value.Length] is ' ' or '+' or '-' or '×');
 
-        // 旧档和拾取投影中用的是目录名“投掷石”，三语界面都沿用物品窗词条。
-        string stone = ItemCatalog.Get(ItemDefinitionId.ThrowingStone).NameZh;
-        if (Matches(stone)) return T(DungeonPage.ItemKey(ItemDefinitionId.ThrowingStone) + ".name") + name[stone.Length..];
+        // 投掷石、神秘生肉的旧存档与拾取投影使用目录名，三语界面都沿用物品窗词条。
+        foreach (string id in AlternateItemNames)
+        {
+            string label = ItemCatalog.Get(id).NameZh;
+            if (Matches(label)) return T(DungeonPage.ItemKey(id) + ".name") + name[label.Length..];
+        }
         if (Language == "zhs") return name;
         foreach (var (key, value) in ItemNames.Value)
             if (Matches(value) && Table("items").TryGetValue(key, out var label))
@@ -84,6 +89,13 @@ internal static class AdventureText
             title = TitleCase(title);
             return new($"{title}: \"{T(key + line)}\"", Negative, true);
         }
+        string Eat()
+        {
+            var food = ItemCatalog.All.FirstOrDefault(d => d.Category == ItemCategory.Food && d.NameZh == name);
+            if (food == null) return fallback;
+            var text = Table("items");
+            return text.GetValueOrDefault(MenuLibrary.CatalogItemKey(food.Id) + ".eat_msg", text["items.food.food.eat_msg"]);
+        }
         AdventureLine Badge()
         {
             string? id = MenuLibrary.BadgeIds.FirstOrDefault(pair => pair.Value == (PlayerBadges)n).Key;
@@ -100,7 +112,7 @@ internal static class AdventureText
             AdventureAction.Descend => new(Floor("descend"), Highlight, true),
             AdventureAction.Return => new(Floor("return"), Highlight, true),
             AdventureAction.PickUp or AdventureAction.Key => new(PickedUp(Item(name))),
-            AdventureAction.Gold => new(PickedUp(T("items.gold.name") + " ×" + n)),
+            AdventureAction.Gold => new(PickedUp(T("items.gold.name"))),
             AdventureAction.Dew => new(PickedUp(T("items.dewdrop.name"))),
             AdventureAction.Drink => new(Local($"你恢复了 {n} 点生命。", $"你恢復了 {n} 點生命。", $"You recover {n} HP."), Positive),
             AdventureAction.Journal => new(PickedUp(Guide())),
@@ -124,7 +136,7 @@ internal static class AdventureText
             AdventureAction.Hungry => new(T("actors.buffs.hunger.onhungry"), Warning),
             AdventureAction.Starved => new(T("actors.buffs.hunger.ondeath"), Negative, true),
             AdventureAction.Inscribe => new(T("items.stylus.inscribed"), Positive),
-            AdventureAction.Eat => new(Local(fallback, $"你吃下了{Item(name)}。", $"You eat {Item(name)}.")),
+            AdventureAction.Eat => new(Eat()),
             AdventureAction.Starving => new(T("actors.buffs.hunger.onstarving"), Negative),
             AdventureAction.RatAwake => Yell("npcs.ratking", "not_sleeping"),
             AdventureAction.RatBusy => Yell("npcs.ratking", "what_is_it"),

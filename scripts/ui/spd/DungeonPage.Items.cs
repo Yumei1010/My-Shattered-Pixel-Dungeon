@@ -93,15 +93,32 @@ public partial class DungeonPage
         ItemDefinitionId.BrokenSeal => "items.brokenseal",
         ItemDefinitionId.Ration => "items.food.food",
         ItemDefinitionId.Stylus => "items.stylus",
+        ItemDefinitionId.Torch => "items.torch",
+        ItemDefinitionId.Honeypot => "items.honeypot",
+        ItemDefinitionId.ShatteredPot => "items.honeypot$shatteredpot",
+        ItemDefinitionId.MysteryMeat => "items.food.mysterymeat",
+        ItemDefinitionId.ChargrilledMeat => "items.food.chargrilledmeat",
+        ItemDefinitionId.StewedMeat => "items.food.stewedmeat",
         _ => ""
     };
 
     private static string ItemName(string definition, string fallback) =>
         MenuWidgets.Table("items").GetValueOrDefault(ItemKey(definition) + ".name", fallback);
 
+    // 图鉴按真实种类索引。未鉴定的外观不能用这个键查名或说明。
+    private static string KnownItemKey(string id, ItemCategory category) =>
+        category is ItemCategory.Potion or ItemCategory.Runestone or ItemCategory.Food
+            ? MenuLibrary.CatalogItemKey(id) : ItemKey(id);
+
     private static string ItemTitle(ItemSnapshot? item)
     {
-        if (!MenuWidgets.Table("items").TryGetValue(ItemKey(item?.DefinitionId) + ".name", out string? title))
+        string key = item switch
+        {
+            null => ItemKey(null),
+            { TypeIdentified: false } => "",
+            _ => KnownItemKey(item.DefinitionId, item.Category)
+        };
+        if (!MenuWidgets.Table("items").TryGetValue(key + ".name", out string? title))
             return AdventureText.Item(item?.DisplayNameZh.Split(" ×")[0] ?? "水袋");
         if (item is { Identified: true, Level: not 0 }) title += $" {item.Level:+0;-0}";
         return title;
@@ -109,9 +126,12 @@ public partial class DungeonPage
 
     private static string ItemMarkup(HeroSnapshot hero, ItemSnapshot? item)
     {
-        var description = item is { TypeIdentified: false }
-            ? UnknownDescription(item.Category, item.DescriptionZh)
-            : MenuWidgets.Table("items").GetValueOrDefault(ItemKey(item?.DefinitionId) + ".desc", item?.DescriptionZh ?? "");
+        string description = item switch
+        {
+            null => MenuWidgets.T("items.waterskin.desc"),
+            { TypeIdentified: false } => UnknownDescription(item.Category, item.DescriptionZh),
+            _ => MenuWidgets.Table("items").GetValueOrDefault(KnownItemKey(item.DefinitionId, item.Category) + ".desc", item.DescriptionZh)
+        };
         if (item == null) description += $"\n\n{MenuWidgets.T("items.dewdrop.name")} _{hero.DewCharges}/{hero.MaxDewCharges}_";
         else if (item.EquipmentStats is { } stats && ItemKey(item.DefinitionId).Length > 0)
         {
@@ -219,10 +239,11 @@ public partial class DungeonPage
         else if (item.DefinitionId == ItemDefinitionId.Ankh)
             yield return new("Bless", "祝福", () => DispatchHeroIntent(HeroIntent.UseItem(id)), true, hero.DewCharges == hero.MaxDewCharges);
         else if (item.DefinitionId is ItemDefinitionId.Torch or ItemDefinitionId.Honeypot)
-            yield return new("Use", item.DefinitionId == ItemDefinitionId.Torch ? "点燃" : "打碎",
+            yield return new("Use", MenuWidgets.T(item.DefinitionId == ItemDefinitionId.Torch
+                    ? "items.torch.ac_light" : "items.honeypot.ac_shatter"),
                 () => DispatchHeroIntent(HeroIntent.UseItem(id)), item.DefinitionId == ItemDefinitionId.Torch);
         else if (RunestoneRules.Inventory(item.DefinitionId))
-            yield return new("Use", "使用", () => OpenStonePicker(item), true);
+            yield return new("Use", MenuWidgets.T("items.stones.inventorystone.ac_use"), () => OpenStonePicker(item), true);
         else if (item.Category == ItemCategory.Seed)
             yield return new("Plant", "种植", () => DispatchHeroIntent(HeroIntent.UseItem(id)));
         else if (item.Category is ItemCategory.Food or ItemCategory.Potion or ItemCategory.Scroll)

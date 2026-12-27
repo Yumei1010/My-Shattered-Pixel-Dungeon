@@ -198,6 +198,8 @@ internal static partial class MenuLibrary
         return result;
     });
 
+    internal static string CatalogItemKey(string id) => CatalogKeys.Value.GetValueOrDefault(id, "");
+
     private static void ItemDetails(Control host, string group, string id, Texture2D texture, bool seen)
     {
         var table = Table("items");
@@ -207,7 +209,7 @@ internal static partial class MenuLibrary
             "glyphs" => id.StartsWith("glyph_") ? "items.armor.glyphs." : "items.armor.curses.",
             _ => ""
         };
-        string key = prefix == "" ? CatalogKeys.Value.GetValueOrDefault(id, "") :
+        string key = prefix == "" ? CatalogItemKey(id) :
             prefix + id[(id.StartsWith("curse_") ? 10 : id.IndexOf('_') + 1)..].Replace("_", "");
         if (!seen)
         {

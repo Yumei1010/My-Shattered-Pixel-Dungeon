@@ -172,7 +172,7 @@ public partial class DungeonPage
         }
         else if (snap.KnownItems.LastOrDefault(i => !i.Hidden && i.Cell == cell) is { } item)
         {
-            yield return new(item.DisplayNameZh, SpdUiAtlas.GetItemSprite(item.SpriteRect), "pick_up", GroundDescription(snap, item));
+            yield return new(AdventureText.Item(item.DisplayNameZh), SpdUiAtlas.GetItemSprite(item.SpriteRect), "pick_up", GroundDescription(snap, item));
             hasObject = true;
         }
 
@@ -258,11 +258,10 @@ public partial class DungeonPage
     private static string GroundDescription(DungeonViewSnapshot snap, GroundItemSnapshot item)
     {
         if (item.MissileDetails is { } missile) return ItemMarkup(snap.Hero, missile);
-        if (item.DefinitionId == ItemDefinitionId.Ration) return MenuWidgets.T("items.food.food.desc");
         var definition = ItemCatalog.Get(item.DefinitionId);
         if (!definition.UsesAppearanceTable || !snap.IdentificationCatalog.IsDefaultOrEmpty &&
             snap.IdentificationCatalog.Any(i => i.DefinitionId == item.DefinitionId && i.IsKnown))
-            return definition.DescriptionZh;
+            return MenuWidgets.Table("items").GetValueOrDefault(KnownItemKey(item.DefinitionId, definition.Category) + ".desc", definition.DescriptionZh);
         return UnknownDescription(definition.Category, definition.DescriptionZh);
     }
 
