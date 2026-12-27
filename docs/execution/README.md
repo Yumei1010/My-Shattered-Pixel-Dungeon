@@ -2,6 +2,13 @@
 
 ## 当前交接
 
+2026-12-27 · [P5-10 R1](../acceptance/reports/P5-10.md) Accepted。按用户授权，Codex 以原版 4.0.4 build 937 对照、直接修复并单人复验。分支 `codex/p510-desktop`，产品 `aff97ff`，[交付](submissions/P5-10.md) `b367413`。未合并、未推送。
+
+- P5 通过 10/10。12 组双端、12 组控件、一区实玩和 648 组证据均已核对。Debug 3,584、Release 3,079、7 项冒烟、61 项关联测试、P5-07 至 P5-09 的复跑和离线核验通过。见[桌面实测](../research/p5-10-desktop.md)和[复跑说明](../development.md#p5-10-桌面组合复跑)。私有材料为 `artifacts/p5/P5-10-R1-linux.zip` 与 `P5-10-R1-review.html`。
+- [P6-01 范围与差异审计](../work-packages/phases/p6.md#p6-01) Ready，尚未领取。已核对唯一前置、V 范围与 A、B 两组。下一步从路线图逐项核对 P1 至 P5 的实现、报告、证据及延期项。历史 Steam 原图缺失、单人复验归属、平台和同类复现边界须继续列明。移动端 test.4 早于 P5-09 R2 和本轮修复。
+
+### 前次交接 · P5-09 R2 与 P5-10 开工前
+
 2026-12-27 · [P5-09 R2](../acceptance/reports/P5-09.md) Accepted。按用户授权，Codex 使用原版 4.0.4 build 937 直接对照、修复并单人复验，覆盖五条 A、两条 B。分支 `codex/p509-windows`，最终产品与测试 `9dcc0ac`、[返工记录](submissions/P5-09.md#r2-返工记录) `efcca65`。未合并或推送。
 
 - 33 组双端、59 个窗口用例、74 次启动、73 个损坏反例、8,194 个入口、46 次 P5-08 回放和 8 组关联双端通过。Release 3,054 项、Debug 3,558 项及 7 项冒烟通过。证据见 `artifacts/p5/P5-09-R2-linux.zip` 及 `P5-09-R2-review.html`。此前的移动端 test.4 早于此次最终修复。

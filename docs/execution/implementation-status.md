@@ -1,5 +1,9 @@
 # 实现与验收台账
 
+2026-12-27 · [P5-10 R1](../acceptance/reports/P5-10.md) Accepted。Codex 获授权直接修复和单人复验。12 组双端、12 组控件、一区连续与死亡重启、648 组索引及 40 项反例通过。Debug 3,584、Release 3,079，P5-07 的 37 组场景与 12 条失焦轨迹、P5-08 的 46 组回放、P5-09 的 59 例全部通过。P5 完成 10/10，[P6-01](../work-packages/phases/p6.md#p6-01) Ready。
+
+2026-12-27 · [P5-10](submissions/P5-10.md) Submitted。`codex/p510-desktop` 从 `9aadf9a` 接手。产品 `aff97ff`，楼梯测试 `b1328d8`、冻伤断言 `c69a0c5`、[逐组证据](../research/p5-10-desktop.md) `9655b9e`、固定版工具 `d41c1f5`，交付 `b367413`。
+
 2026-12-27 · [P5-09 R2](../acceptance/reports/P5-09.md) Accepted。Codex 获授权直接修复并单人复验。以仓库发行版对照，修复欢迎和种子入口、等级徽章、暂停灰显、教程镜头、指南图标与滚轮、拾取去向及语言。最终代码与用例 `9dcc0ac`、[返工记录](submissions/P5-09.md#r2-返工记录) `efcca65`。七项覆盖 33 组双端、59 例 74 进程、8,194 个入口和 46 次 P5-08 回放。Release 3,054、Debug 3,558、7 项冒烟通过。P5 已通过 9/10，P5-10 Ready。
 
 2026-12-26 · [P5-09](submissions/P5-09.md) Submitted。Codex 在 `codex/p509-windows` 实现，产品 `5502b31`，离线核验 `beb5439`，交付 `32c2f23`。七条用例覆盖 28 组双端、59 个 Godot 用例、4,097 个入口和 46 次 P5-08 回归。已获用户授权直接修复及单人复验。P5 已通过 8/10，P5-10 Planned。

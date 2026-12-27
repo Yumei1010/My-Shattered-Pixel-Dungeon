@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-27 · [P5-10 R1](../acceptance/reports/P5-10.md) Accepted。用户授权 Codex 对照仓库发行版、修复并单人复验。产品 `aff97ff`，[交付](../execution/submissions/P5-10.md) `b367413`。P5 通过 10/10。[P6-01 范围与差异审计](phases/p6.md#p6-01) Ready，已核对唯一前置 P5-10、V 范围和 A、B 两组追溯及退回条件。P6-02、P6-03 等待 P6-01。
+
 2026-12-27 · [P5-09 R2](../acceptance/reports/P5-09.md) Accepted。Codex 按用户授权直接修复并单人复验，产品及用例 `9dcc0ac`、返工记录 `efcca65`。P5 通过 9/10。[P5-10 补充组合回归](phases/p5.md#p5-10) Ready，已核对唯一前置 P5-09、U V、[两条原样本](../acceptance/matrix.md#补充交互样本)和[两条新增样本](../acceptance/matrix.md#一区实录补充样本)。P6-01 仍待 P5-10 通过。
 
 2026-12-26 · [P5-09 窗口、导航与视觉布局](../execution/submissions/P5-09.md) Submitted。前置 P5-08 已通过，U D S V 产品 `5502b31`、复核工具 `beb5439`、交付 `32c2f23`。Codex 完成七条 A/B 开发自测，接续用户授权的单人复验。P5 已通过 8/10，P5-10 Planned。

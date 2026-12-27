@@ -4,6 +4,8 @@
 
 ## 规划与交付
 
+[P5-10 单人复验](acceptance/reports/P5-10.md)通过，P5 已完成 10/10。下一项是 [P6-01 范围与差异审计](work-packages/phases/p6.md#p6-01)。[实测记录](research/p5-10-desktop.md)与[离线复跑](development.md#p5-10-桌面组合复跑)列出当前桌面证据和覆盖边界。
+
 | 要查的问题 | 文档 |
 | --- | --- |
 | 本阶段做什么、哪些内容延后 | [开发路线](roadmap.md) |
