@@ -14,7 +14,7 @@ public sealed partial class SpdDungeonCanvas
     private readonly Dictionary<(string Profile, int Cell), Node2D> _emitters = [];
     private readonly Dictionary<string, PackedScene> _fieldScenes = [];
     private readonly List<Node2D> _bursts = [];
-    private readonly Dictionary<(ActorId, BuffKind), (Node2D Effect, MobSnapshot? Mob)> _actorFields = [];
+    private readonly Dictionary<(ActorId Actor, BuffKind Kind), (Node2D Effect, MobSnapshot? Mob)> _actorFields = [];
     private GradientTexture2D? _torchHalo;
     private Node2D? _rageSpray;
     private MobSnapshot? _sprayingGoo;
@@ -60,15 +60,28 @@ public sealed partial class SpdDungeonCanvas
         _fog.Scale = _fieldLayer.Scale * (TileBaseSize / 2);
         if (_rageSpray != null && _sprayingGoo != null)
             _rageSpray.Position = (MobCenter(_sprayingGoo) - origin) / _tileZoom - new Vector2(8, 14);
-        foreach (var (effect, mob) in _actorFields.Values)
+        foreach (var (key, (effect, mob)) in _actorFields)
         {
+            if (key.Kind == BuffKind.Levitation)
+            {
+                TrackJet(effect, mob, origin);
+                continue;
+            }
             var center = mob == null ? HeroVisualCenter + HeroAnchor
                 : (MobRect(mob, MobCenter(mob), MobTexture(mob)).GetCenter() - origin) / _tileZoom;
             effect.Position = center - Vector2.One * (TileBaseSize / 2);
         }
     }
 
-    // 角色身上的火焰、雪和恢复粒子跟随角色，不随地块重建，也不显示视野外的状态。
+    private void TrackJet(Node2D effect, MobSnapshot? mob, Vector2 origin)
+    {
+        var rect = mob == null
+            ? ActorRect(origin + HeroVisualCenter * _tileZoom, HeroWidth, HeroHeight)
+            : MobRect(mob, MobCenter(mob), MobTexture(mob));
+        effect.Call("track_emitter", new Rect2((rect.Position - origin) / _tileZoom, rect.Size / _tileZoom));
+    }
+
+    // 角色身上的粒子跟随角色，不随地块重建，也不显示视野外的状态。
     private void UpdateActorFields(DungeonViewSnapshot snap, bool floorChanged)
     {
         if (floorChanged)
@@ -83,7 +96,14 @@ public sealed partial class SpdDungeonCanvas
                 Keep(mob.ActorId, mob.Cell, mob.Buffs.AsSpan(), mob);
         foreach (var key in expired)
         {
-            Retire(_actorFields[key].Effect);
+            var (effect, mob) = _actorFields[key];
+            if (key.Kind == BuffKind.Levitation && (mob == null ? snap.Hero.IsAlive :
+                snap.VisibleMobs.Any(m => m.ActorId == key.Actor && m.Hp > 0 && !m.IsHiddenMimic && snap.Visible[m.Cell])))
+            {
+                effect.Call("stop_emitting");
+                _bursts.Add(effect);
+            }
+            else Retire(effect);
             _actorFields.Remove(key);
         }
 
@@ -99,11 +119,13 @@ public sealed partial class SpdDungeonCanvas
                         BuffKind.Burning => ("flame", "flame", .06f, true),
                         BuffKind.Chill or BuffKind.Frost => ("spark", "snow", .1f, false),
                         BuffKind.Healing => ("healing", "healing", .5f, false),
+                        BuffKind.Levitation => ("steam", "jet", .02f, false),
                         _ => default
                     };
                     if (emission.Item1 == null) continue;
                     var (scene, profile, interval, light) = emission;
                     current.Effect = SpawnField(snap, cell, scene, profile, interval, light, actor: actor);
+                    if (buff.Kind == BuffKind.Levitation) TrackJet(current.Effect, mob, MapOrigin);
                 }
                 expired.Remove(key);
                 _actorFields[key] = (current.Effect, mob);

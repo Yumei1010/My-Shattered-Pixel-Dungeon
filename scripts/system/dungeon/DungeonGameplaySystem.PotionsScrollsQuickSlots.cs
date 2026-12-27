@@ -225,7 +225,8 @@ public sealed partial class DungeonGameplaySystem
             case ItemDefinitionId.PotionLevitation:
                 BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Levitation, BuffRules.LevitationDuration);
                 dungeon.AppendLog(runId, "双脚缓缓离地，可安然飞越地面陷阱！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.LevitationDuration, "浮空!"));
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.LevitationDuration)
+                    { EffectBuff = BuffKind.Levitation });
                 break;
 
             case ItemDefinitionId.PotionPurity:

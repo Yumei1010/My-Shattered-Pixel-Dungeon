@@ -12,6 +12,7 @@ const STEP := 1.0 / 60.0
 @export var preview_seed: int = 403
 
 var _continuous := false
+var _draining := false
 var playing := false
 var elapsed_seconds := 0.0
 var completed := false
@@ -37,6 +38,15 @@ func configure_field(profile: StringName, interval: float, light: bool, seed_val
 	_continuous = burst_count == 0
 
 
+# 只移动发射范围，已发出的粒子仍停留在地图上的原位置。
+func track_emitter(bounds: Rect2) -> void:
+	preset.emission_rect = Rect2(bounds.position - position, bounds.size)
+
+
+func stop_emitting() -> void:
+	_draining = true
+
+
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if autoplay:
@@ -58,6 +68,7 @@ func play() -> bool:
 	_age_steps = 0
 	elapsed_seconds = 0.0
 	_emit_index = 0
+	_draining = false
 	completed = false
 	playing = true
 	_emission_time = preset.emission_interval - _random_range(0.0, preset.emission_interval)
@@ -123,7 +134,7 @@ func _step() -> void:
 	elapsed_seconds = _age_steps * STEP
 	if preset.kind in ["particles", "missile"]:
 		var duration := preset.duration if preset.kind == "particles" else preset.endpoint.length() / preset.travel_speed
-		if _continuous or before < duration:
+		if not _draining and (_continuous or before < duration):
 			if preset.burst_count > 0 and _emit_index == 0:
 				for index in range(preset.burst_count):
 					if not _emit_particle(before):
@@ -137,7 +148,7 @@ func _step() -> void:
 		for particle in _particles:
 			Motion.step(particle, STEP, _random_range)
 		_particles = _particles.filter(func(p: Dictionary) -> bool: return p.left > 0.0)
-		if not _continuous and (preset.burst_count > 0 or elapsed_seconds >= duration) and _particles.is_empty():
+		if (_draining or (not _continuous and (preset.burst_count > 0 or elapsed_seconds >= duration))) and _particles.is_empty():
 			_complete()
 	else:
 		if preset.kind == "lightning":

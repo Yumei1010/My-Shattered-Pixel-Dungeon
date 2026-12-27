@@ -424,3 +424,4 @@ R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、S
 - [楼层切换](../scripts/ui/spd/DungeonPage.Interlevel.cs)参照 scenes/InterlevelScene 的区域选图、加载提示、首次进入与回访时长。
 - [特殊房布局](../scripts/world/generation/SewerPainter.SideGeometry.cs)和[房间装饰](../scripts/ui/spd/SpdDungeonCanvas.cs)参照 levels/rooms 下 special/SentryRoom、special/WeakFloorRoom、secret/SecretSummoningRoom、secret/RatKingRoom、sewerboss/GooBossRoom、sewerboss/SewerBossExitRoom 及 tiles/custom/Carpet。
 - [魔法与溅射](../scripts/ui/spd/SpdDungeonCanvas.Magic.cs)和[状态与火光](../scripts/ui/spd/SpdDungeonCanvas.Environment.cs)参照 effects/MagicMissile、Beam、Lightning、items/potions/Potion、items/scrolls/ScrollOfTeleportation、levels/SewerBossLevel 与 PrisonLevel.Torch。
+- [浮空气流](../scripts/presentation/effects/effect_motion.gd)与[拖尾消散](../scripts/presentation/effects/effect_player.gd)参照 items/potions/PotionOfLevitation、actors/buffs/Levitation、sprites/CharSprite、effects/Speck.JET 和 noosa/particles/Emitter，复用已有 STEAM 图块。
