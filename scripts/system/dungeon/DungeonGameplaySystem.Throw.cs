@@ -1,5 +1,5 @@
 /*
- * Shattered Pixel Dungeon 4.0.3, MissileWeapon.java, HeavyBoomerang.java and ForceCube.java, 0fbf411d7e785c4cd99e2459d5361e2c534d65f6.
+ * Shattered Pixel Dungeon 4.0.3, Level.drop/pressCell, MissileWeapon.java, HeavyBoomerang.java and ForceCube.java, 0fbf411d7e785c4cd99e2459d5361e2c534d65f6.
  * Pixel Dungeon Copyright (C) 2012-2015 Oleg Dolya
  * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -26,6 +26,15 @@ public sealed partial class DungeonGameplaySystem
     private static BallisticaResult TraceProjectile(FloorRuntimeState floor, ReadOnlySpan<bool> occupied,
         int from, int to, BallisticaFlags flags) =>
         Ballistica.Cast(floor.Size, floor.Terrain, occupied, from, to, flags, floor.EternalFire.AsSpan());
+
+    // Level.pressCell 作用于实际落点。只有触地的物品才压格，不能在弹道经过时提前开门。
+    private void PressThrownCell(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        ActorModel actors, SimulationModel simulation, int cell, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
+        EnterDoor(floor, hero, cell, feedback);
+        TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
+        TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, cell, rng, feedback);
+    }
 
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteProjectile(
         RunId runId,
@@ -166,11 +175,8 @@ public sealed partial class DungeonGameplaySystem
                 DispelStealth(hero);
                 EndTimeBubble(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
             }
-            if (def.Id != ItemDefinitionId.PotionStormClouds)
-            {
-                TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
-                TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
-            }
+            if (def.Id is not (ItemDefinitionId.PotionStormClouds or ItemDefinitionId.AquaBrew))
+                PressThrownCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
             if (def.Category is ItemCategory.Brew or ItemCategory.Elixir)
                 SplashBrew(runId, dungeon, hero, floor, actors, simulation, rng, def.Id, hitCell, feedback);
             else if (isPotion)
@@ -190,8 +196,7 @@ public sealed partial class DungeonGameplaySystem
             ShatterPotionAtCell(runId, dungeon, floor, hero, potion, hitCell, rng, feedback, fruitId: def.Id);
             var chunks = ItemInstance.Create(dungeon.AllocateItemId(runId), ItemDefinitionId.BlandfruitChunks, 1, 0, true, false);
             PlaceLooseItem(floor, chunks, hitCell);
-            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
-            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
+            PressThrownCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
             WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
             dungeon.TouchMutation(runId);
             return (true, throwDelay, false, null, null);
@@ -213,8 +218,7 @@ public sealed partial class DungeonGameplaySystem
             var targets = new List<MobState>();
             foreach (var cell in CubeCells(floor.Size, hitCell))
             {
-                TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
-                TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, cell, rng, feedback);
+                PressThrownCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
                 if (FindAliveMobAt(floor, cell) is { Kind: not MobKind.RatKing } mob && !targets.Contains(mob))
                     targets.Add(mob);
             }
@@ -266,8 +270,7 @@ public sealed partial class DungeonGameplaySystem
             if (def.Id == ItemDefinitionId.CeremonialCandle) CheckCandles(runId, dungeon, floor, hero, actors, simulation, rng);
             if (!isMissile && !wellAffected && !light && def.Id != ItemDefinitionId.Honeypot)
                 dungeon.AppendLog(runId, $"你将 _{thrown.FormatDisplayNameZh(hero.Belongings.Identification)}_ 掷向了远处。");
-            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
-            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
+            PressThrownCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
             if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
             dungeon.TouchMutation(runId);
             return (true, throwDelay, false, null, null);
@@ -276,6 +279,7 @@ public sealed partial class DungeonGameplaySystem
         if (targetMob.Kind is MobKind.RatKing or MobKind.Sheep or MobKind.Lotus)
         {
             AddToGroundHeap(floor, thrown, hitCell);
+            EnterDoor(floor, hero, hitCell, feedback);
             dungeon.AppendLog(runId, targetMob.Kind == MobKind.RatKing
                 ? "鼠王敏捷地侧身避开了投掷物，没有受伤。" : $"投掷物落在了{targetMob.NameZh}旁边。");
             dungeon.TouchMutation(runId);
@@ -297,8 +301,7 @@ public sealed partial class DungeonGameplaySystem
         else
         {
             AddToGroundHeap(floor, thrown, hitCell);
-            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
-            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);
+            PressThrownCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
         }
         dungeon.TouchMutation(runId);
         return (true, throwDelay, false, null, null);
@@ -347,6 +350,7 @@ public sealed partial class DungeonGameplaySystem
             {
                 int landing = targetMob?.Cell ?? hitCell;
                 AddToGroundHeap(floor, thrown, landing);
+                EnterDoor(floor, hero, landing, feedback);
                 if (targetMob != null) TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, landing, rng, feedback);
             }
         }
@@ -509,6 +513,7 @@ public sealed partial class DungeonGameplaySystem
                 }
             }
             PlaceLooseItem(floor, item, cell);
+            EnterDoor(floor, hero, cell, feedback);
         }
     }
 

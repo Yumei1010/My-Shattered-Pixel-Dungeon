@@ -131,6 +131,7 @@ public sealed partial class DungeonGameplaySystem
                 {
                     BuffRules.RemoveBuff(hero.Buffs, BuffKind.Roots);
                     hero.Cell = cell;
+                    EnterDoor(floor, hero, cell, feedback);
                     PressGround(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
                     RecomputeHeroFov(floor, hero);
                 }
@@ -161,10 +162,7 @@ public sealed partial class DungeonGameplaySystem
                 throw new InvalidOperationException($"Unknown thrown runestone {id}.");
         }
         if (hero.Cell != cell && FindAliveMobAt(floor, cell) == null)
-        {
-            TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
-            TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, cell, rng, feedback);
-        }
+            PressThrownCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
         DispelStealth(hero);
         dungeon.TouchMutation(runId);
     }
