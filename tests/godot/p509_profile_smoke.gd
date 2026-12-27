@@ -384,7 +384,8 @@ func _language(reloaded: bool) -> bool:
 		await _click_control(icon)
 		if not await _until("EffectDetail"): return false
 		var desc := _control("Description", _control("EffectDetail")) as Label
-		var marker := (["下一回合治療量:1", "20%"] if reloaded else ["Next heal: 1", "20%"])[index-1] as String
+		# p509.py 的 language 档预置 4 回合冻伤。Chill.desc 取实际减速，每回合 10%，最多 50%。
+		var marker := (["下一回合治療量:1", "40%"] if reloaded else ["Next heal: 1", "40%"])[index-1] as String
 		if not desc or marker not in desc.text or "%d" in desc.text or "%s" in desc.text:
 			_fail("Missing or stale effect values")
 			return false
