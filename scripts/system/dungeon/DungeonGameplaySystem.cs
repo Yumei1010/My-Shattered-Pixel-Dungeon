@@ -1945,7 +1945,8 @@ public sealed partial class DungeonGameplaySystem(
                 is { Id: ItemDefinitionId.GuidePage };
             var data = SewerFloorGenerator.GenerateNext(randomModel.RootSeed!.Value, targetDepth, previous,
                 SewerLoot.ArtifactMask(AllocatedArtifacts(dungeon.Hero!, dungeon.CaptureFloors())),
-                trinkets: FloorTrinkets.Capture(dungeon.Hero.Belongings), hideEntranceDoors: hideDoors);
+                trinkets: FloorTrinkets.Capture(dungeon.Hero.Belongings), hideEntranceDoors: hideDoors,
+                laboratoryPage: RegionalLoot.SewerLaboratoryPage(targetDepth, dungeon.Hero.Quests.Pages));
             (targetFloor, nextItemId, _) = BuildFloorRuntimeState(data, simulation.Now, nextItemId, actors.NextActorIdValue);
             PlaceDocuments(data, targetFloor, dungeon.Hero.Quests.Pages, ref nextItemId);
         }
@@ -3263,17 +3264,6 @@ public sealed partial class DungeonGameplaySystem(
         var entrance = data.Rooms.FirstOrDefault(r => r.Kind == DungeonRoomKind.Entrance);
         Place(RegionalLoot.Entrance(data.Depth, pages, false), entrance);
         Place(RegionalLoot.Guide(data.Depth, pages, random), data.Rooms.FirstOrDefault(r => r.Kind == DungeonRoomKind.Standard));
-        foreach (var room in data.Rooms.Where(r => r.Kind == DungeonRoomKind.Special))
-        {
-            bool lab = false;
-            for (int y = room.InnerTop; y <= room.InnerBottom; y++)
-            for (int x = room.InnerLeft; x <= room.InnerRight; x++)
-                lab |= data.Terrain[data.Size.PointToCell(x, y)] == TerrainType.Alchemy;
-            if (lab)
-                foreach (var drop in RegionalLoot.Laboratory(data.Depth, pages))
-                    if (drop.Id != ItemDefinitionId.EnergyCrystal || !data.GroundItems.Any(i => i.DefinitionId == drop.Id))
-                        Place(drop, room);
-        }
         nextItemId = next;
     }
 
@@ -3372,7 +3362,7 @@ public sealed partial class DungeonGameplaySystem(
         foreach (var itemSpec in data.GroundItems)
         {
             var inst = itemSpec.CreateInstance(AllocFloorItemId());
-            var ground = GroundItemState.FromItemInstance(inst, itemSpec.Cell);
+            var ground = GroundItemState.FromItemInstance(inst, itemSpec.Cell, itemSpec.Page);
             ground.Hidden = itemSpec.Hidden;
             state.Items.Add(ground);
         }

@@ -38,6 +38,7 @@ public readonly record struct GroundItemSpec(
     WeaponModifier? Modifier = null, bool Hidden = false)
 {
     public string? SpellbookPages { get; init; }
+    public int Page { get; init; }
 
     public static GroundItemSpec FromEquipment(EquipmentRoll roll, int cell) =>
         new(GroundItemKind.Equipment, roll.Quantity, cell, roll.DefinitionId, roll.Level, false,

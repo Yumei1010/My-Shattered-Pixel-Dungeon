@@ -44,6 +44,11 @@ public static class RegionalLoot
         return missing.Length > 0 && depth >= target ? new(Lore[region], Page: missing[0]) : null;
     }
 
+    // 下水道实验室只出现于第三、四层。前四张已收齐后留待监狱再投放。
+    internal static int? SewerLaboratoryPage(int depth, ulong pages) => depth is 3 or 4
+        ? Laboratory(depth, pages).Where(drop => drop.Id == AlchemyPage).Select(drop => (int?)drop.Page).SingleOrDefault()
+        : null;
+
     public static IEnumerable<LootDrop> Laboratory(int depth, ulong pages)
     {
         if (!Regular(depth)) yield break;

@@ -1,6 +1,7 @@
 // GPL-3.0-or-later. SPD 4.0.3 (0fbf411d), Dungeon.init, LimitedDrops, Level.create, RegularLevel.build.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.random;
 
@@ -25,6 +26,10 @@ public sealed record SewerGenerationState(int Depth, SewerFeeling Feeling, int S
 {
     public SewerLootState? Loot { get; init; }
 
+    // 拾取后仍按建层时实际放下的残页重放。旧档缺此字段，沿用未在房间内抽取位置的序列。
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? LaboratoryPage { get; init; }
+
     internal bool Matches(SewerGenerationState expected) =>
         (this with { Deck = expected.Deck, Loot = expected.Loot }) == expected &&
         Deck.PitNeededDepth == expected.Deck.PitNeededDepth && Deck.Labs == expected.Deck.Labs &&
@@ -32,6 +37,7 @@ public sealed record SewerGenerationState(int Depth, SewerFeeling Feeling, int S
         Deck.Remaining.SequenceEqual(expected.Deck.Remaining);
 
     public bool IsValid(int depth) => Depth == depth && depth is >= 1 and <= 5 &&
+        (LaboratoryPage == null || depth is 3 or 4 && LaboratoryPage is >= 0 and <= 3 && Loot != null) &&
         (Loot is null || Loot.IsValid(depth)) && Trinkets.Valid() && MossDraws is >= 0 and <= 3 && TrapDraws is >= 0 and <= 3 &&
         MossDraws + TrapDraws <= Math.Min(depth - 1, 3) && Enum.IsDefined(Feeling) && (depth is not (1 or 5) || Feeling == SewerFeeling.Normal) &&
         Strength >= Math.Min(depth / 2, 2) && Strength <= Math.Min((depth + 1) / 2, 2) &&
@@ -90,7 +96,7 @@ public sealed class SewerFloorPlan
             !(depth == 1 ? previous is null : previous?.IsValid(depth - 1) == true))
             throw new ArgumentException($"Invalid sewer predecessor for {floor.Id}.");
         if (depth == 5)
-            return new(previous! with { Depth = depth, Feeling = SewerFeeling.Normal, Trinkets = default }, [], default);
+            return new(previous! with { Depth = depth, Feeling = SewerFeeling.Normal, Trinkets = default, LaboratoryPage = null }, [], default);
 
         return previous is null
             ? PrepareFirst(rootSeed, floor, new RunIdentificationTable(), "warrior", trinkets)

@@ -57,6 +57,8 @@ public sealed record SewerPaintOptions(
     FloorTrinkets Trinkets = default)
 {
     internal SewerLoot? Loot { get; init; }
+    // 无玩家档案的逐层对照沿用原版探针的文献全解锁条件。
+    internal int? LaboratoryPage { get; init; }
 
     internal void Validate(bool allowBossDepth = false)
     {

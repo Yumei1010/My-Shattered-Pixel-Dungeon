@@ -170,6 +170,66 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
     }
 
     [Theory]
+    [InlineData(0, 840)]
+    [InlineData(1, 840)]
+    [InlineData(4, 842)]
+    public async Task P510_LaboratoryPlacesTheMissingPageBeforePaintingLaterRooms(int found, int entrance)
+    {
+        _seed = 494175135946L;
+        await StartHero("warrior");
+        for (int i = 0; i < found; i++)
+        {
+            var known = ItemInstance.Create(Dungeon.AllocateItemId(Run), AlchemyPage, 1, 0, true, false);
+            Floor.Items.Add(GroundItemState.FromItemInstance(known, Hero.Cell, i));
+            await Act(HeroIntent.PickUp(Hero.Cell, known.ItemId));
+        }
+        for (int i = 2; i <= 4; i++)
+        {
+            Hero.Cell = Floor.ExitCell;
+            await Act(HeroIntent.Descend());
+            Assert.Equal(i, Floor.Depth);
+        }
+        var crystals = Assert.Single(Floor.Items, i => i.DefinitionId == EnergyCrystal);
+        Assert.Equal((430, 5), (crystals.Cell, crystals.Quantity));
+        Assert.Contains(Floor.Items, i => i.Cell == 587 && i.DefinitionId == PotionPurity);
+        Assert.Contains(Floor.Items, i => i.Cell == 642 && i.DefinitionId == PotionToxicGas);
+        Assert.Equal((entrance, 1015), (Floor.EntranceCell, Floor.ExitCell));
+        if (found == 4)
+        {
+            Assert.DoesNotContain(Floor.Items, i => i.DefinitionId == AlchemyPage);
+            return;
+        }
+
+        var page = Assert.Single(Floor.Items, i => i.DefinitionId == AlchemyPage);
+        Assert.Equal((432, found), (page.Cell, page.Page));
+        await Resume();
+        var saved = await Saved();
+        var generation = saved["dungeon"]!["floors"]![3]!["generation"]!.AsObject();
+        Assert.Equal(found, generation["laboratoryPage"]!.GetValue<int>());
+        foreach (int invalid in new[] { -1, found + 1, 4 })
+        {
+            generation["laboratoryPage"] = invalid;
+            Assert.False(RunSaveCodec.DeserializeAndValidate(saved.ToJsonString()).Success);
+        }
+        generation.Remove("laboratoryPage");
+        Assert.False(RunSaveCodec.DeserializeAndValidate(saved.ToJsonString()).Success);
+        var restored = Assert.Single(Floor.Items, i => i.DefinitionId == AlchemyPage);
+        Assert.Equal((page.Cell, page.Page, page.ItemId), (restored.Cell, restored.Page, restored.ItemId));
+        Hero.Cell = restored.Cell;
+        await Act(HeroIntent.PickUp(restored.Cell, restored.ItemId));
+        Assert.NotEqual(0UL, Hero.Quests.Pages & JournalPages.Unlock(AlchemyPage, found));
+        await Resume();
+        Assert.Equal(entrance, Floor.EntranceCell);
+        Assert.DoesNotContain(Floor.Items, i => i.DefinitionId == AlchemyPage);
+        Hero.Cell = Floor.ExitCell;
+        await Act(HeroIntent.Descend());
+        Assert.Equal(5, Floor.Depth);
+        Assert.Null(Floor.Generation!.LaboratoryPage);
+        await Resume();
+        Assert.Equal(5, Floor.Depth);
+    }
+
+    [Theory]
     [InlineData(494175135946L, false)]
     [InlineData(494175135946L, true)]
     [InlineData(2666391431013L, false)]

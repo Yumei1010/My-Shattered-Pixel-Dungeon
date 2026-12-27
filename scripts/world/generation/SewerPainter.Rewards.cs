@@ -166,6 +166,9 @@ public sealed partial class SewerPainter
                 for (int i = 0; i < count; i++)
                     Drop(Free(EmptySp), Catalyst() ?? loot.Take(K.Potion, I.PotionStrength) ??
                         loot.Roll(_random.NextInt(2) == 0 ? K.Potion : K.Runestone));
+                // LaboratoryRoom.paint 在奖品之后、下一房间之前抽取残页的位置。
+                if (_options.LaboratoryPage is int page)
+                    Drop(Free(EmptySp), SewerLoot.Item(I.AlchemyPage) with { Page = page });
                 return true;
             case S.Pool:
                 Inset(r, 1, Water);

@@ -158,18 +158,20 @@ public static partial class SewerFloorGenerator
             floor => SewerFloorPlan.PrepareFirst(rootSeed, floor, labels, heroClassId, trinkets), (floor, plan) => TryBuildSewer(rootSeed, floor, plan), 32);
 
     public static SewerFloorData GenerateNext(long rootSeed, int depth, SewerGenerationState? previous,
-        RuleRandomContext? context = null, CancellationToken token = default, FloorTrinkets trinkets = default) =>
-        GenerateNext(rootSeed, depth, previous, 0, context, token, trinkets);
+        RuleRandomContext? context = null, CancellationToken token = default, FloorTrinkets trinkets = default,
+        ulong journalPages = ulong.MaxValue) =>
+        GenerateNext(rootSeed, depth, previous, 0, context, token, trinkets,
+            laboratoryPage: RegionalLoot.SewerLaboratoryPage(depth, journalPages));
 
     internal static SewerFloorData GenerateNext(long rootSeed, int depth, SewerGenerationState? previous,
         int allocatedArtifacts, RuleRandomContext? context = null, CancellationToken token = default,
-        FloorTrinkets trinkets = default, bool hideEntranceDoors = false) =>
+        FloorTrinkets trinkets = default, bool hideEntranceDoors = false, int? laboratoryPage = null) =>
         FloorCreation.Run<SewerFloorPlan, SewerFloorData>(rootSeed, FloorId.Create(depth),
             context ?? new RuleRandomContext(rootSeed), floor => SewerFloorPlan.Prepare(rootSeed, floor, previous, trinkets),
-            (floor, plan) => TryBuildSewer(rootSeed, floor, plan, allocatedArtifacts, hideEntranceDoors), 32, token);
+            (floor, plan) => TryBuildSewer(rootSeed, floor, plan, allocatedArtifacts, hideEntranceDoors, laboratoryPage), 32, token);
 
     private static SewerFloorData? TryBuildSewer(long rootSeed, FloorCreation creation, SewerFloorPlan plan,
-        int allocatedArtifacts = 0, bool hideEntranceDoors = false)
+        int allocatedArtifacts = 0, bool hideEntranceDoors = false, int? laboratoryPage = null)
     {
         var (id, seed, rng, token) = creation;
         int depth = id.Depth;
@@ -184,7 +186,8 @@ public static partial class SewerFloorGenerator
         token.ThrowIfCancellationRequested();
         var loot = new SewerLoot(rootSeed, plan, rng, allocatedArtifacts);
         var options = new SewerPaintOptions(depth, plan.State.Feeling, hideEntranceDoors,
-            TrapRevealChance: .1f * plan.State.Trinkets.Mechanism, Trinkets: plan.State.Trinkets) { Loot = loot };
+            TrapRevealChance: .1f * plan.State.Trinkets.Mechanism, Trinkets: plan.State.Trinkets)
+            { Loot = loot, LaboratoryPage = laboratoryPage };
         var floor = SewerPainter.PaintFloor(layout, rng, options);
         long painted = stream.PeekLong();
         var finder = new GridPathfinder();
@@ -268,7 +271,12 @@ public static partial class SewerFloorGenerator
         DungeonRoom? Bounds(SewerRoomStyle style) =>
             floor.Rooms.Where(r => r.Spec.Style == style).Select(r => (DungeonRoom?)r.Bounds).SingleOrDefault();
         return new(depth, seed, size, [.. terrain], [.. variance], map.EntranceCell, map.ExitCell,
-            [.. rooms], [.. mobs], [.. items], [.. traps], IsBossFloor: false, [.. plants], [.. heaps], [.. wells], plan.State with { Loot = loot.Capture() },
+            [.. rooms], [.. mobs], [.. items], [.. traps], IsBossFloor: false, [.. plants], [.. heaps], [.. wells],
+            plan.State with
+            {
+                Loot = loot.Capture(),
+                LaboratoryPage = Bounds(SewerRoomStyle.Laboratory) != null ? laboratoryPage : null
+            },
             Bounds(SewerRoomStyle.WeakFloor), Bounds(SewerRoomStyle.Pit))
         {
             SacrificePrize = floor.Content.SingleOrDefault(c => c.Kind == RoomContentKind.SacrificeAltar).Prize,

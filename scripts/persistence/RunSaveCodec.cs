@@ -1171,8 +1171,11 @@ public static partial class RunSaveCodec
             var saved = sewers[index];
             if (saved.Depth != index + 1 || saved.Generation is null)
                 return FailValidation($"Non-contiguous sewer history at {saved.FloorId}.");
+            if (saved.Generation.LaboratoryPage is int page && Enumerable.Range(0, page)
+                .Any(i => (heroState.Quests.Pages & JournalPages.Unlock(ItemDefinitionId.AlchemyPage, i)) == 0))
+                return FailValidation($"Invalid laboratory page history on {saved.FloorId}.");
             var layout = SewerFloorGenerator.GenerateNext(rootSeed, saved.Depth, prior, saved.Generation.Loot?.AdditionalArtifacts ?? 0, context,
-                trinkets: saved.Generation.Trinkets);
+                trinkets: saved.Generation.Trinkets, laboratoryPage: saved.Generation.LaboratoryPage);
             var expected = layout.Generation!;
             if (!saved.Generation.Matches(expected))
                 return FailValidation($"Floor {saved.FloorId} does not match generation history at depth {expected.Depth}.");

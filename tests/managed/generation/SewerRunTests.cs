@@ -185,6 +185,13 @@ public sealed class SewerContinuationTests : EquipmentCommandFixture
                     .Where(i => i.Artifact != null).Select(i => i.DefinitionId));
         _seed = 20260505;
         await StartHero("warrior");
+        // 该双神器样本与预览使用同一解锁进度，炼金房不放残页。
+        for (int i = 0; i < 4; i++)
+        {
+            var page = ItemInstance.Create(Dungeon.AllocateItemId(Run), ItemDefinitionId.AlchemyPage, 1, 0, true, false);
+            Floor.Items.Add(GroundItemState.FromItemInstance(page, Hero.Cell, i));
+            await Act(HeroIntent.PickUp(Hero.Cell, page.ItemId));
+        }
         var original = SewerFloorGenerator.Generate(_seed, 3);
         var natural = original.GroundItems.Concat(original.HeapSpawns.SelectMany(h => h.Items))
             .Concat(original.MobSpawns.Where(m => !m.CarriedLoot.IsDefault).SelectMany(m => m.CarriedLoot))
@@ -229,14 +236,13 @@ public sealed class SewerContinuationTests : EquipmentCommandFixture
                 (item.DefinitionId, item.Quantity, item.Level, item.Cursed, item.Identified,
                 item.CursedKnown, item.Glyph, item.Modifier));
         }
-        // 指南与文献在生成后追加，原版对照环境已解锁文献。
-        var ground = Floor.Items.Where(i => i.DefinitionId is not
-            (ItemDefinitionId.Guidebook or ItemDefinitionId.GuidePage or ItemDefinitionId.AlchemyPage))
+        // 入口指南在生成后追加。炼金残页在房间生成中占位，也须核对实例和页号。
+        var ground = Floor.Items.Where(i => i.DefinitionId is not (ItemDefinitionId.Guidebook or ItemDefinitionId.GuidePage))
             .OrderBy(i => i.Cell).ThenBy(i => i.ItemId).ToArray();
         Assert.Equal(expected.GroundItems.Length, ground.Length);
         foreach (var (spec, item) in expected.GroundItems.OrderBy(i => i.Cell).Zip(ground))
         {
-            Assert.Equal((spec.Cell, spec.Hidden), (item.Cell, item.Hidden));
+            Assert.Equal((spec.Cell, spec.Hidden, spec.Page), (item.Cell, item.Hidden, item.Page));
             CheckItem(spec, item.ToItemInstance());
         }
         Assert.Equal(expected.HeapSpawns.IsDefault ? 0 : expected.HeapSpawns.Length, Floor.Heaps.Count);
@@ -290,7 +296,7 @@ public sealed class SewerContinuationTests : EquipmentCommandFixture
                 Hero.Cell = Floor.ExitCell;
                 await Act(HeroIntent.Descend());
             }
-            var expected = SewerFloorGenerator.GenerateNext(seed, depth, prior);
+            var expected = SewerFloorGenerator.GenerateNext(seed, depth, prior, journalPages: Hero.Quests.Pages);
             Assert.Equal((depth, expected.FloorSeed, expected.EntranceCell, expected.ExitCell),
                 (Floor.Depth, Floor.FloorSeed, Floor.EntranceCell, Floor.ExitCell));
             Assert.Equal(expected.SacrificePrize, Floor.SacrificePrize);
