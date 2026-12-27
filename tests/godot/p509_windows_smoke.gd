@@ -120,10 +120,15 @@ func _level(lang: String) -> bool:
 func _hero(unspent: bool) -> bool:
 	var avatar := game.find_child("HeroAvatar", true, false) as TextureRect
 	if unspent:
+		var blinking := false
 		for i in 30:
 			await process_frame
-			if avatar.self_modulate.b < .95: break
-		if avatar.self_modulate.b >= .95:
+			if avatar.material is ShaderMaterial:
+				var add: Vector4 = avatar.material.get_shader_parameter("color_add")
+				var mul: Vector4 = avatar.material.get_shader_parameter("color_mul")
+				blinking = add.x > .05 and add.x == add.y and add.z == 0 and mul.z < .95
+				if blinking: break
+		if not blinking:
 			_fail("Missing unspent talent hint")
 			return false
 	await _hit(KEY_H)
@@ -134,7 +139,7 @@ func _hero(unspent: bool) -> bool:
 			return false
 		await _capture_window("tab-down")
 		await _press(KEY_TAB, false)
-	if not _has("Talents") or avatar.self_modulate != Color.WHITE:
+	if not _has("Talents") or avatar.self_modulate != Color.WHITE or avatar.material != null:
 		_fail("Talent entry, selection or flash reset failed")
 		return false
 	var heading := game.find_child("TierName", true, false) as Label

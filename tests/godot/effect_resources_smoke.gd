@@ -11,6 +11,11 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var spray := Motion.create_particle(&"earth_burst", _midpoint)
+	var inward := Motion.create_particle(&"earth_attract", _midpoint)
+	_check(is_equal_approx(spray.velocity.length(), 50.0), "Living earth impact speed")
+	_check(is_equal_approx(inward.position.length(), 14.0) and inward.position.dot(inward.velocity) < 0,
+			"Rock armor particles move toward the caster")
 	var reference = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/presentation/effect_reference.json"))
 	for sample in reference.cases:
 		var particle := Motion.create_particle(sample.profile, _midpoint)
@@ -72,6 +77,26 @@ func _run() -> void:
 	var magic := Motion.create_particle(&"magic", _midpoint)
 	Motion.step(magic, 0.25, _midpoint)
 	_check(magic.alpha == 0.5 and magic.size == 2.5, "MagicParticle midpoint")
+	var attracting := Motion.create_particle(&"magic_attracting", _midpoint)
+	Motion.step(attracting, 0.25, _midpoint)
+	_check(attracting.position.is_equal_approx(Vector2(6, 0)) and attracting.size == 2.5, "Sentry charge converges on emitter")
+	var shadow := Motion.create_particle(&"shadow", _midpoint)
+	Motion.step(shadow, 0.375, _midpoint)
+	_check(shadow.alpha == 0.25 and shadow.size == 1.5, "Corruption trail contracts and fades")
+	var earth := Motion.create_particle(&"earth", _midpoint)
+	Motion.step(earth, 0.25, _midpoint)
+	_check(earth.velocity.y == 10 and earth.size == 2, "Living earth debris falls")
+	var rainbow := Motion.create_particle(&"rainbow", _midpoint)
+	Motion.step(rainbow, 0.25, _midpoint)
+	_check(rainbow.velocity.is_equal_approx(Vector2(-24, 0)) and rainbow.size == 3, "Cursed wand burst")
+	var coin := Motion.create_particle(&"coin", _midpoint)
+	Motion.step(coin, coin.life * 0.05, _midpoint)
+	_check(coin.alpha == 1, "Gold starts opaque")
+	Motion.step(coin, coin.life * 0.90, _midpoint)
+	_check(is_equal_approx(coin.alpha, 0.5), "Gold fades near landing")
+	var sink := Motion.create_particle(&"sink", _midpoint)
+	Motion.step(sink, 0.2, _midpoint)
+	_check(sink.velocity.y == 10 and sink.size == 2 and sink.alpha == 0.5, "Sewer water drip")
 	var ward := Motion.create_particle(&"ward", _midpoint)
 	Motion.step(ward, 0.3, _midpoint)
 	_check(ward.alpha == 0.5 and ward.size == 4.0, "WardParticle opposing alpha/size curves")

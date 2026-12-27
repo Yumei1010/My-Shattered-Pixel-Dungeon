@@ -16,6 +16,7 @@ public sealed partial class SpdDungeonCanvas
     private readonly List<Node2D> _bursts = [];
     private readonly Dictionary<(ActorId Actor, BuffKind Kind), (Node2D Effect, MobSnapshot? Mob)> _actorFields = [];
     private GradientTexture2D? _torchHalo;
+    private readonly Dictionary<int, (float Start, float Next)> _sinkRipples = [];
     private Node2D? _rageSpray;
     private MobSnapshot? _sprayingGoo;
     private Node2D _fieldLayer = null!;
@@ -63,6 +64,8 @@ public sealed partial class SpdDungeonCanvas
         foreach (var (effect, mob) in _actorFields.Values)
             TrackActorEmitter(effect, mob, origin);
         AlignShields(origin);
+        foreach (var (cell, cycle) in _sinkRipples)
+            if (_animClock >= cycle.Next) _sinkRipples[cell] = SinkCycle();
     }
 
     private Rect2 ActorBounds(MobSnapshot? mob, Vector2 origin)
@@ -140,6 +143,8 @@ public sealed partial class SpdDungeonCanvas
         }
     }
 
+    private (float Start, float Next) SinkCycle() => (_animClock, _animClock + .4f + .2f * Random.Shared.NextSingle());
+
     private void UpdateEnvironment(DungeonViewSnapshot snap, bool floorChanged)
     {
         _fogLayout = new DungeonFog(snap);
@@ -165,6 +170,20 @@ public sealed partial class SpdDungeonCanvas
         UpdateActorFields(snap, floorChanged);
         foreach (var (cell, field) in DungeonField.Visible(snap))
             Keep(field.Profile, cell, field.Scene ?? field.Profile, field.Interval, field.Light);
+        if (floorChanged) _sinkRipples.Clear();
+        // SewerLevel.Sink 在墙面下沿滴水，波纹中心正好落在下方地砖的上边缘。
+        if (snap.Depth <= 5)
+            for (int cell = 0; cell < snap.Size.Length; cell++)
+            {
+                if (!snap.Visible[cell] || snap.Terrain[cell] != TerrainType.WallDeco) continue;
+                var key = ("sink", cell);
+                expired.Remove(key);
+                if (_emitters.ContainsKey(key)) continue;
+                var sink = SpawnField(snap, cell, "spark", "sink", .1f, false);
+                sink.Call("track_emitter", new Rect2(sink.Position + new Vector2(6, 11), new Vector2(4, 0)));
+                _emitters[key] = sink;
+                _sinkRipples[cell] = SinkCycle();
+            }
         // 第五层出口的灯槽是静态装饰，火焰与光晕只在视野内出现。
         if (!snap.KnownRoomFeatures.IsDefaultOrEmpty)
         {
@@ -190,9 +209,28 @@ public sealed partial class SpdDungeonCanvas
             if (mob.Kind == MobKind.Goo && mob.PumpedUp > 0)
                 foreach (int cell in GooTelegraph.Cells(snap, mob.Cell, mob.PumpedUp))
                     Keep("goo", cell, "elmo", .04f, false);
+        // SentrySprite.charge 的吸入粒子持续到离开机关区，重新进入视野时不补播声音。
+        foreach (var sentry in snap.VisibleMobs)
+        {
+            if (!sentry.SentryCharging) continue;
+            var key = ("magic_attracting", sentry.Cell);
+            expired.Remove(key);
+            if (!_emitters.TryGetValue(key, out var charge))
+                _emitters[key] = charge = SpawnField(snap, sentry.Cell, "spark", key.Item1, .05f, true,
+                    centered: true, actor: sentry.ActorId);
+            charge.Position = SpriteCenter(snap, sentry.Cell) - Vector2.One * 8;
+        }
         foreach (var key in expired)
         {
-            Retire(_emitters[key]);
+            var effect = _emitters[key];
+            if (key.Profile == "sink") _sinkRipples.Remove(key.Cell);
+            // BlobEmitter 不再往已经散开的格子里发射；在途烟雾和火星按自身寿命消退。
+            if (snap.Visible[key.Cell] && key.Profile is not ("sink" or "torch" or "goo"))
+            {
+                effect.Call("stop_emitting");
+                _bursts.Add(effect);
+            }
+            else Retire(effect);
             _emitters.Remove(key);
         }
 
@@ -271,16 +309,27 @@ public sealed partial class SpdDungeonCanvas
     {
         var flame = SpawnField(snap, cell, "flame", "flame", .15f, true, centered: true);
         flame.Name = $"torch_{cell}";
-        flame.Position += Vector2.Down * 2;
-        _torchHalo ??= new GradientTexture2D
+        flame.Call("track_emitter", new Rect2(flame.Position + new Vector2(7, 10), new Vector2(2, 0)));
+        if (_torchHalo == null)
         {
-            Width = 24, Height = 24, Fill = GradientTexture2D.FillEnum.Radial,
-            FillFrom = new(.5f, .5f), FillTo = new(1, .5f),
-            Gradient = new Gradient { Colors = [new Color(1, 1, .8f, .75f), new Color(1, 1, .8f, 0)] }
-        };
+            // Halo 按 64 层同心圆叠加，火炬亮度为原图透明度的 40%。
+            var gradient = new Gradient();
+            gradient.SetColor(1, new Color(1, 1, .8f, 0));
+            for (int i = 0; i < 64; i++)
+            {
+                var tint = new Color(1, 1, .8f, .4f * (1 - MathF.Pow(247f / 255f, 64 - i)));
+                if (i == 0) gradient.SetColor(0, tint);
+                else gradient.AddPoint(i / 64f, tint);
+            }
+            _torchHalo = new GradientTexture2D
+            {
+                Width = 24, Height = 24, Fill = GradientTexture2D.FillEnum.Radial,
+                FillFrom = new(.5f, .5f), FillTo = new(1, .5f), Gradient = gradient
+            };
+        }
         flame.AddChild(new Sprite2D
         {
-            Texture = _torchHalo, Position = new(8, 7), ShowBehindParent = true,
+            Texture = _torchHalo, Position = new(8, 9), ShowBehindParent = true,
             Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add }
         });
         return flame;
@@ -315,7 +364,7 @@ public sealed partial class SpdDungeonCanvas
 
         bool grass = cue.Kind == DungeonFeedbackKind.GrassTrampled;
         if (!grass) _growingPlants.Remove(cell);
-        _bursts.Add(SpawnField(after, cell, "leaf", "leaf", .04f, false, grass ? 4 : 6));
+        _bursts.Add(SpawnField(after, cell, "leaf", grass && after.Depth <= 5 ? "sewer_leaf" : "leaf", .04f, false, grass ? 4 : 6));
         StartLanding(before, after, cell);
         if (cue.EffectBuff != BuffKind.Sungrass) return;
         _bursts.Add(SpawnField(after, cell, "spark", "shaft", .2f, true, pourCount: 3));

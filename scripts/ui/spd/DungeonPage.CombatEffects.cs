@@ -11,7 +11,8 @@ public partial class DungeonPage
     private ColorRect? _damageFlash;
     private Sprite2D? _pickup;
     private float _flashStrength, _flashLeft, _pickupLeft;
-    private Vector2 _pickupFrom, _pickupTo;
+    private Vector2 _pickupFrom;
+    private Button _pickupTarget = null!;
     private float _pickupZoom;
 
     private void ShowDamageFlash(HeroDamageBeat beat)
@@ -64,16 +65,20 @@ public partial class DungeonPage
             AddChild(_pickup);
         }
         _pickup.Texture = SpdUiAtlas.GetItemSprite(item.SpriteRect);
+        _pickup.Material = _equipmentGlow.ForPickup(item);
         _pickupZoom = _dungeonCanvas.TileZoom;
-        _pickupFrom = _dungeonCanvas.CellCenter(cell) - Vector2.Down * (6.4f * _pickupZoom);
+        var start = _dungeonCanvas.CellCenter(cell) - Vector2.Down * (6.4f * _pickupZoom);
+        _pickupFrom = ToPage(_dungeonCanvas.GetGlobalTransform() * start);
         var target = category is ItemCategory.Document or ItemCategory.Key
             ? "MenuPane/HudJournalButton" : "Dock/DesktopToolbar/BackpackToolButton";
-        _pickupTo = GetGlobalTransform().AffineInverse() * _hud.GetNode<Button>(target).GetGlobalRect().GetCenter();
+        _pickupTarget = _hud.GetNode<Button>(target);
         _pickup.Position = _pickupFrom;
         _pickup.Scale = Vector2.One * _pickupZoom;
         _pickupLeft = .5f;
         _pickup.Show();
     }
+
+    private Vector2 ToPage(Vector2 point) => GetGlobalTransform().AffineInverse() * point;
 
     private void AdvanceCombatEffects(float dt)
     {
@@ -85,7 +90,8 @@ public partial class DungeonPage
         if (_pickup is not { Visible: true }) return;
         if ((_pickupLeft -= dt) <= 0) { _pickup.Hide(); return; }
         float remaining = _pickupLeft / .5f;
-        _pickup.Position = _pickupTo.Lerp(_pickupFrom, remaining);
+        // 调整界面尺寸时背包按钮会移动，飞行中的物品仍需落在当前按钮上。
+        _pickup.Position = ToPage(_pickupTarget.GetGlobalRect().GetCenter()).Lerp(_pickupFrom, remaining);
         _pickup.Scale = Vector2.One * (_pickupZoom * MathF.Sqrt(remaining));
     }
 }

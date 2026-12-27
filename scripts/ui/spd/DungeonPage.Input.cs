@@ -92,9 +92,12 @@ public partial class DungeonPage
         if (input is not InputEventMouseButton { Pressed: true } mouse) return;
         if (mouse.DoubleClick && mouse.ButtonIndex is MouseButton.Left or MouseButton.Right)
         {
-            // 放大镜的第二次点击属于搜索。其余双击不复用第一次的命中结果。
+            // 放大镜的第二次点击属于搜索。地图只接受上一回合已结束的连续操作。
             if (mouse.ButtonIndex == MouseButton.Left && IsExamining && !HasModalOpen() &&
                 _searchButton.GetGlobalRect().HasPoint(mouse.Position)) return;
+            if (mouse.ButtonIndex == MouseButton.Left && !IsAimingMode && !IsExamining && !_resting &&
+                !HasAutoWalkTarget && CanAcceptMapInput() && GetViewport().GuiGetHoveredControl() == _dungeonCanvas)
+                return;
             _dungeonCanvas.CancelGesture();
             GetViewport().SetInputAsHandled();
             return;
@@ -169,7 +172,7 @@ public partial class DungeonPage
         // 打开容器和拾取物品是独立操作。有敌人时仍能打开未被占据的容器。
         _walkHeap = mob == null ? HeapAt(snap, target) : null;
         // 只记住点击时选定的物品。途中生成的掉落和脚下其他堆不能成为新目标。
-        if (mob == null && !snap.VisibleMobs.Any(IsContextEnemy))
+        if (mob == null && !snap.VisibleMobs.Any(m => snap.Visible[m.Cell] && IsContextEnemy(m)))
         {
             _walkPickupId = TopItem(snap, target)?.ItemId;
             _walkStairs = Underfoot.StairAction(snap, target) != null;
@@ -188,9 +191,13 @@ public partial class DungeonPage
 
     private void CheckWalkProgress(DungeonViewSnapshot? previous, DungeonViewSnapshot snap, bool damaged)
     {
+        // Hero.checkVisibleMobs 和 Hero.add 只在敌人真正进入视野，或新中麻痹、眩晕时打断。
+        // 飞镖标记在视野外也有怪物快照，不能因此漏掉之后的遭遇。
         if (previous == null || damaged || snap.Hero.PendingResurrection ||
-            snap.VisibleMobs.Any(m => IsContextEnemy(m) &&
-                !previous.VisibleMobs.Any(p => p.ActorId == m.ActorId && IsContextEnemy(p))))
+            snap.Hero.Buffs.Any(b => b.Kind is BuffKind.Paralysis or BuffKind.Vertigo &&
+                !previous.Hero.Buffs.Any(old => old.Kind == b.Kind)) ||
+            snap.VisibleMobs.Any(m => snap.Visible[m.Cell] && IsContextEnemy(m) &&
+                !previous.VisibleMobs.Any(p => p.ActorId == m.ActorId && previous.Visible[p.Cell] && IsContextEnemy(p))))
         {
             StopDirections();
             if (previous != null && !snap.Hero.PendingResurrection && _walkEnemy == null &&
@@ -207,17 +214,23 @@ public partial class DungeonPage
         {
             // 原版在自然回复达到上限时唤醒。已满血时开始长休，仍可等到受伤、饥饿或发现敌人。
             bool recovered = previous.Hero.Hp < previous.Hero.MaxHp && snap.Hero.Hp >= snap.Hero.MaxHp;
-            if (snap.VisibleMobs.Any(IsContextEnemy) || recovered ||
+            if (snap.VisibleMobs.Any(m => snap.Visible[m.Cell] && IsContextEnemy(m)) || recovered ||
                 snap.Hero.HungerLevel >= snap.Hero.HungerStarvingThreshold ||
                 snap.Hero.Buffs.Any(b => b.Kind == BuffKind.Paralysis))
                 CancelAutoWalk();
         }
         else if (snap.Hero.Cell == previous.Hero.Cell ||
-                 snap.Hero.Cell == _autoWalkTargetCell && _walkPickupId == null && !_walkStairs ||
-                 _walkEnemy.HasValue && !snap.VisibleMobs.Any(m =>
-                     m.ActorId == _walkEnemy && m.Cell == _autoWalkTargetCell && IsContextEnemy(m)))
+                 snap.Hero.Cell == _autoWalkTargetCell && _walkPickupId == null && !_walkStairs)
         {
             CancelAutoWalk();
+        }
+        else if (_walkEnemy is { } actor)
+        {
+            // Hero.actAttack 按目标身份追击。目标换格后重取坐标，不能攻击旧格的后来者。
+            var enemy = snap.VisibleMobs.FirstOrDefault(m =>
+                m.ActorId == actor && snap.Visible[m.Cell] && IsContextEnemy(m));
+            if (enemy == null) CancelAutoWalk();
+            else _autoWalkTargetCell = enemy.Cell;
         }
         if (_resting || HasAutoWalkTarget) _autoWalkCooldown = AutoWalkStepInterval;
     }

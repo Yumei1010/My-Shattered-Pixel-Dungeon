@@ -50,8 +50,15 @@ func _run() -> void:
 				if pixel == "3499ff": blue += 1
 				if y > -28 and pixel == "ffffff": white += 1
 		print("P507 magic impact ", impact, " blue=", blue, " white=", white)
-		if blue < 20 or white < 120:
-			_fail("Spell icon or flashing victim missing from the impact cell")
+		# 4.0.4 的零级魔弹在目标中心散出两颗 4×4 白粒子，不触发近战全身闪白。
+		# 首帧两个粒子重叠，2 倍缩放时单颗覆盖约 64 像素。保留清晰可见的红色甲壳。
+		var shell := 0
+		for y in range(-23, 1):
+			for x in range(-15, 16):
+				var c := image.get_pixelv(impact + Vector2i(x, y))
+				if c.r > .6 and c.r > 1.25 * c.g and c.g > .18: shell += 1
+		if blue < 20 or white < 48 or shell < 24:
+			_fail("Missing magic impact particles, icon or visible crab shell")
 			return
 		# 画布按当前精灵位置命中，返回快照中的终点。用中间格左右两点排除仅擦边的帧。
 		var crossed := false
@@ -158,6 +165,10 @@ func _run() -> void:
 					_fail("Skip retained a partial health value or stale effect")
 					return
 			"overlap":
+				var tag := _find_button(page, "AttackButton")
+				if not tag.is_visible_in_tree() or not is_equal_approx(tag.get_node("Glyph").self_modulate.a, 0.3):
+					_fail("Attack tag should keep its background and dim its target during combat")
+					return
 				for frame in 300:
 					await process_frame
 					if canvas.get("ActivePopupCount") == 3: break
@@ -190,6 +201,11 @@ func _run() -> void:
 			await _sewer_key(KEY_ESCAPE)
 		await create_timer(1.2).timeout
 		if not await _shot("settled"): return
+		if mode == "overlap":
+			var restored := _find_button(page, "AttackButton")
+			if not restored.is_visible_in_tree() or not is_equal_approx(restored.get_node("Glyph").self_modulate.a, 1.0):
+				_fail("Attack tag did not return to its ready state")
+				return
 		var expected := "7/20" if mode == "overlap" else "2/20"
 		if page.has_node("GameMenu") or page.get("IsPresenting") or hp.text != expected or canvas.get("ActivePopupCount") != 0:
 			_fail("Unexpected result or stale presentation")

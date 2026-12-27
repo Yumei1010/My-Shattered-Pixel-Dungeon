@@ -1,4 +1,7 @@
+// SPD 4.0.3 (0fbf411d), StatusPane.update and Visual.tint. GPL-3.0-or-later.
+// Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
+using MyShatteredPixelDungeon.scripts.simulation.combat;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
@@ -193,6 +196,39 @@ public partial class DungeonPage
         tween.Chain().TweenCallback(Callable.From(ghost.QueueFree));
     }
 
+    private int _displayedExp, _displayedLevel;
+    private float _warningPhase;
+    private ShaderMaterial? _portraitTint;
+
+    private void RefreshExperience(HeroSnapshot hero)
+    {
+        _displayedLevel = hero.Level;
+        _displayedExp = hero.Exp;
+        DrawExperience(hero.MaxExp);
+    }
+
+    private void DrawExperience(int max)
+    {
+        var ratio = Math.Clamp(_displayedExp / (float)Math.Max(1, max), 0f, 1f);
+        _expBar.Size = new(StatusBarFullWidth * ratio, 7f);
+        _expLabel.Text = $"{_displayedExp}/{max}";
+        _levelBadge.Text = $"lv. {_displayedLevel}";
+    }
+
+    // 多个怪物先后死亡时在各自飘字时刻刷新，结束或跳过演出时用完整快照校准。
+    private void GainDisplayedExperience(int amount)
+    {
+        _displayedExp += amount;
+        int max = CombatRules.MaxExpForLevel(_displayedLevel);
+        while (_displayedExp >= max)
+        {
+            if (_displayedLevel >= 30) { _displayedExp = 0; break; }
+            _displayedExp -= max;
+            max = CombatRules.MaxExpForLevel(++_displayedLevel);
+        }
+        DrawExperience(max);
+    }
+
     private int _lastHeroPage;
     private float _talentBlink;
 
@@ -213,10 +249,30 @@ public partial class DungeonPage
 
     private void AnimateTalentHint(float delta)
     {
-        if (_talentBlink <= 0) return;
-        _talentBlink = Math.Max(0, _talentBlink - delta);
-        float yellow = _talentBlink > .33f ? .5f * Mathf.Abs(Mathf.Cos(_talentBlink * Mathf.Pi * 1.5f)) : 0;
-        _avatarRect.SelfModulate = new Color(1 + yellow, 1 + yellow, 1 - yellow);
+        // 原版按实际生命值决定警示，不把护盾计入阈值。低血量期间暂停天赋闪烁。
+        float amount = .5f;
+        var color = Colors.Black;
+        if (_portraitHealth is > 0 and < .334f)
+        {
+            _warningPhase = (_warningPhase + 5 * delta * (.4f - _portraitHealth)) % 1f;
+            color.R = .4f + .4f * Mathf.PingPong(_warningPhase * 2, 1);
+        }
+        else if (_portraitHealth > 0 && _talentBlink > .33f)
+        {
+            _talentBlink = Math.Max(0, _talentBlink - delta);
+            amount = .5f * Mathf.Abs(Mathf.Cos(_talentBlink * Mathf.Pi * 1.5f));
+            color = Colors.Yellow;
+        }
+        else if (_portraitHealth > 0)
+        {
+            if (_avatarRect.Material != null) _avatarRect.Material = null;
+            return;
+        }
+        _portraitTint ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://resource/shaders/noosa_color.gdshader") };
+        if (_avatarRect.Material != _portraitTint) _avatarRect.Material = _portraitTint;
+        float factor = 1 - amount;
+        _portraitTint.SetShaderParameter("color_mul", new Vector4(factor, factor, factor, 1));
+        _portraitTint.SetShaderParameter("color_add", new Vector4(color.R * amount, color.G * amount, 0, 0));
     }
 
     private void OpenHeroStatusModal()

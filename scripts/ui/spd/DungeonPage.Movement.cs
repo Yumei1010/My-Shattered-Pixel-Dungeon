@@ -17,6 +17,14 @@ public partial class DungeonPage
     private bool _resumingTravel;
     private Button _resumeTag = null!;
 
+    // 连续步行时，异步命令间的空隙不构成一次停步。接近交互目标后及时收步。
+    private bool ContinuingJourney => _latestSnapshot is { } view &&
+        (_autoWalkTargetCell is { } target
+            ? target != view.Hero.Cell && (_walkEnemy == null ||
+               view.Size.ChebyshevDistance(view.Hero.Cell, target) > view.Hero.WeaponReach)
+              && (_walkHeap == null || !view.Size.AreAdjacent(view.Hero.Cell, target))
+            : _directions.Count > 0 && _directionDelay <= 0);
+
     private static Vector2I Direction(Key key) => key switch
     {
         Key.W or Key.Up or Key.Kp8 => Vector2I.Up,

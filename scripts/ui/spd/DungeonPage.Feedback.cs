@@ -52,8 +52,7 @@ public partial class DungeonPage
         if (IsPresenting)
         {
             SetDockDimmed(true);
-            _attackTag.Hide();
-            _lootTag.Hide();
+            DimContextTags(true);
         }
     }
 
@@ -94,7 +93,9 @@ public partial class DungeonPage
         _presentation?.Dispose();
         _presentation = null;
         SetDockDimmed(false);
+        DimContextTags(false);
         if (_latestSnapshot is not { } snapshot) return;
+        _dungeonCanvas.FinishEmotes(snapshot);
         RefreshContextActions(snapshot);
         RefreshLogDisplay();
         ShowResultIfNeeded(snapshot);
@@ -106,7 +107,11 @@ public partial class DungeonPage
         _pauseOnIntent = null;
         _presentation?.Dispose();
         _presentation = null;
-        if (IsInstanceValid(_hud)) SetDockDimmed(false);
+        if (IsInstanceValid(_hud))
+        {
+            SetDockDimmed(false);
+            DimContextTags(false);
+        }
         _portraitStars?.Call("stop");
         if (IsInstanceValid(_dungeonCanvas)) _dungeonCanvas.ClearFeedback();
         _pickup?.Hide();
@@ -142,6 +147,7 @@ public partial class DungeonPage
             ShowProjection(before, after, feedback, false);
             // 地图可在移动时投影，生命与护盾要等各次受击，不能提前泄露整回合结果。
             if (!hasDamage) RefreshHealth(after.Hero.Vitals);
+            _dungeonCanvas.StartWalkEmotes(after);
             movementTime = _dungeonCanvas.StartMobMovement(before, after, blastCell, feedback);
             if (moved) movementTime = Math.Max(movementTime, SpdDungeonCanvas.HeroStepDuration);
         }
@@ -174,6 +180,7 @@ public partial class DungeonPage
                     silent: lightning && heardLightning, before: before);
                 heardLightning |= lightning;
                 if (duration > 0) yield return duration;
+                if (magic) _dungeonCanvas.ShowMagicImpact(before, after, cue);
                 if (magic && DungeonFeedbackAudio.PlayMagicImpact(this, before, cue))
                     TraceCue(after, "impact", "hit_magic.mp3");
                 if (magic && cue.Label == ItemDefinitionId.WandBlastWave)
@@ -207,7 +214,7 @@ public partial class DungeonPage
             if (attacker != null || heroAttack && missile == null && !magic &&
                 cue.DamageSource == DungeonDamageSource.Unknown)
             {
-                // VisibleWalks 只保存多步路径，一步到位后出手也必须先投影攻击者。
+                // 一步到位后出手也必须先投影攻击者，不能只检查多步路径。
                 if (!projected && attacker != null && before.VisibleMobs.All(m =>
                         m.ActorId != attacker.ActorId || m.Cell != attacker.Cell)) Project();
                 // Actor.process 只等出手者自身停步，其他怪物可以在前摇时继续移动。
@@ -236,6 +243,8 @@ public partial class DungeonPage
                 ? _dungeonCanvas.StartActorFeedback(cue, before, after) : 0;
             var grass = cue.Kind == HeroMoved && feedback.Any(f => f.Kind == GrassTrampled && f.TargetCell == cue.TargetCell);
             if (contact) PlayCue(after, feedback[i - 1], i - 1, null, before: before);
+            if (cue.Kind == ExperienceGained) GainDisplayedExperience(cue.Amount);
+            if (cue.Kind == MobDied) _dungeonCanvas.StartLanding(before, after, cue.TargetCell);
             PlayCue(after, cue, i, heroAttack ? missile : null, silent: grass, before: before);
             if (cue.HeroDamage is { } damage)
             {

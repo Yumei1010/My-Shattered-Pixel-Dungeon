@@ -3,7 +3,7 @@ extends RefCounted
 ## Derived from SPD 4.0.3, commit 0fbf411d. GPL-3.0-or-later.
 ## Copyright (C) 2012-2015 Oleg Dolya; 2014-2026 Evan Debenham.
 
-const PROFILES = ["flame", "elmo", "goo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "blast", "blood", "blood_burst", "leaf", "magic", "white", "force", "ward", "ward_up", "healing", "toxic", "corrosion_gas", "paralysis_gas", "steam", "star", "jet", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow", "shaft", "coin"]
+const PROFILES = ["flame", "elmo", "goo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "blast", "blood", "blood_burst", "leaf", "magic", "white", "force", "ward", "ward_up", "healing", "toxic", "corrosion_gas", "paralysis_gas", "steam", "star", "jet", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow", "shaft", "coin", "sewer_leaf", "sink", "magic_attracting", "earth", "earth_burst", "earth_attract", "shadow", "rainbow"]
 
 
 static func create_particle(profile: StringName, random: Callable) -> Dictionary:
@@ -62,16 +62,51 @@ static func create_particle(profile: StringName, random: Callable) -> Dictionary
 		&"shaft":
 			s.life = 1.2
 			s.velocity = Vector2(0, -6)
-		&"leaf":
-			s.color = _rgb_lerp(Color.html("004400"), Color.html("88cc44"), random.call(0.0, 1.0))
+		&"sink":
+			s.color = _rgb_lerp(Color.html("b6ccc2"), Color.html("3b6653"), random.call(0.0, 1.0))
+			s.velocity.x = random.call(-2.0, 2.0)
+			s.acceleration.y = 50
+			s.size = 2.0
+			s.life = 0.4
+			s.alpha = 0.5
+		&"leaf", &"sewer_leaf":
+			if profile == &"sewer_leaf":
+				s.color = _rgb_lerp(Color.html("48763c"), Color.html("59994a"), random.call(0.0, 1.0))
+			else:
+				s.color = _rgb_lerp(Color.html("004400"), Color.html("88cc44"), random.call(0.0, 1.0))
 			s.life = 1.2
 			s.acceleration = Vector2(0, 25)
 			s.velocity = Vector2(random.call(-8.0, 8.0), -20)
 			s.base_size = random.call(2.0, 3.0)
-		&"magic":
+		&"magic", &"magic_attracting":
 			s.life = 0.5
 			s.color = Color.html("88ccff")
+			if profile == &"magic_attracting":
+				s.velocity = _polar(random.call(0.0, TAU), random.call(16.0, 32.0))
+				s.position -= s.velocity * s.life
+			else:
+				s.velocity = Vector2(random.call(-10.0, 10.0), random.call(-10.0, 10.0))
+		&"earth", &"earth_burst", &"earth_attract":
+			s.life = 0.5
 			s.velocity = Vector2(random.call(-10.0, 10.0), random.call(-10.0, 10.0))
+			s.acceleration.y = 40
+			if profile == &"earth_burst":
+				s.velocity = _polar(random.call(0.0, TAU), random.call(40.0, 60.0))
+			elif profile == &"earth_attract":
+				s.velocity = _polar(random.call(0.0, TAU), random.call(24.0, 32.0))
+				s.position -= s.velocity * s.life
+			if random.call(0.0, 1.0) < 0.1:
+				s.color = _rgb_lerp(Color.html("fff266"), Color.html("80771a"), random.call(0.0, 1.0))
+			else:
+				s.color = _rgb_lerp(Color.html("805500"), Color.html("332500"), random.call(0.0, 1.0))
+		&"shadow":
+			s.life = 0.5
+			s.base_size = 6.0
+			s.velocity = Vector2(random.call(-5.0, 5.0), random.call(-5.0, 5.0))
+		&"rainbow":
+			s.life = 0.5
+			s.color = Color.hex((int(random.call(0.0, 16777216.0)) << 8) | 255)
+			s.velocity = _polar(random.call(0.0, TAU), random.call(16.0, 32.0))
 		&"white":
 			s.life = 0.4
 			s.alpha = 0.5
@@ -181,12 +216,19 @@ static func step(s: Dictionary, dt: float, random: Callable, emitter := Vector2.
 		&"coin":
 			var brightness := (absf(cos(s.left * 5.0)) + 1.0) * 0.5
 			s.color = Color(brightness, brightness, brightness)
-			s.alpha = minf(t * 10.0, 1.0)
+			s.alpha = minf(p * 10.0, 1.0)
 		&"shaft":
 			s.alpha = maxf(0.0, minf(t, p))
 			s.size = maxf(0.0, 4.0 * t)
-		&"leaf": s.size = s.base_size * p
-		&"magic":
+		&"leaf", &"sewer_leaf", &"earth", &"earth_burst", &"earth_attract": s.size = s.base_size * p
+		&"shadow":
+			s.color = _rgb_lerp(Color.BLACK, Color.html("440044"), p)
+			s.alpha = p * p * 4.0 if p < 0.5 else t * 2.0
+			s.size = s.base_size * p
+		&"rainbow":
+			s.alpha = p
+			s.size = 5.0 - p * 4.0
+		&"magic", &"magic_attracting":
 			s.alpha = p
 			s.size = 4.0 - p * 3.0
 		&"white": s.size = p * 3.0

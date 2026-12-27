@@ -1,6 +1,8 @@
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.tiles;
 
@@ -20,12 +22,15 @@ public sealed partial class SpdDungeonCanvas
     private readonly DungeonCameraShake _shake = new();
     private float _cameraLift;
     private bool _manualCamera;
+    private float _followIntensity = 5f;
     private MobSnapshot? _followEnemy;
     internal bool FollowingEnemy => _followEnemy != null;
     private MouseButton _pressed;
     private Vector2 _startPoint;
     private Vector2 _lastDragPoint;
     private bool _dragging;
+    private (int Turn, int Origin, int Target, ActorId? Enemy)? _lastMapTap;
+    private int? _repeatCell;
     private Vector2? _pointer;
     private readonly Dictionary<int, Vector2> _touches = new(2);
     private bool _pinching;
@@ -158,6 +163,7 @@ public sealed partial class SpdDungeonCanvas
         CancelGesture();
         _followEnemy = null;
         _manualCamera = cell != snap.Hero.Cell;
+        _followIntensity = 5f;
         _cameraWorld = CellToCenter(snap.Size, cell) + HeroAnchor;
         QueueRedraw();
     }
@@ -175,23 +181,21 @@ public sealed partial class SpdDungeonCanvas
         CancelGesture();
         _manualCamera = false;
         _followEnemy = target;
+        _followIntensity = 5f;
     }
 
     private void UpdateCamera(float dt)
     {
-        if (!_manualCamera && _pressed == MouseButton.None)
+        if (!_manualCamera && !_dragging)
         {
             var zone = MenuDisplay.FollowLevel switch { 1 => 0.9f, 2 => 0.5f, 3 => 0.2f, _ => 0f };
             var radius = Size * (zone * 0.5f / _tileZoom);
             var target = _heroVisualPos + HeroAnchor;
-            if (_followEnemy is { } enemy && _snapshot is { } snap)
-            {
-                var offset = MobRect(enemy, Vector2.Zero, MobTexture(enemy)).GetCenter() / _tileZoom;
-                target = CellToCenter(snap.Size, enemy.Cell) + offset;
-            }
+            // Camera.panFollow 跟随精灵的当前位置，不抢先追到回合结算后的目标格。
+            if (_followEnemy is { } enemy)
+                target = (MobRect(enemy, MobCenter(enemy), MobTexture(enemy)).GetCenter() - MapOrigin) / _tileZoom;
             var delta = target - _cameraWorld;
-            float intensity = FollowingEnemy ? 5f : 20f;
-            _cameraWorld += (delta - delta.Clamp(-radius, radius)) * Math.Min(1f, dt * intensity);
+            _cameraWorld += (delta - delta.Clamp(-radius, radius)) * Math.Min(1f, dt * _followIntensity);
         }
         _shake.Advance(dt);
         RefreshHover();
@@ -220,6 +224,7 @@ public sealed partial class SpdDungeonCanvas
     private void CancelPointer()
     {
         _pressed = MouseButton.None;
+        _repeatCell = null;
         _dragging = false;
         ClearHover();
     }
@@ -280,9 +285,27 @@ public sealed partial class SpdDungeonCanvas
         if ((long)what is NotificationWMWindowFocusOut or NotificationApplicationFocusOut or NotificationExitTree)
         {
             _shake.Clear();
+            _lastMapTap = null;
             if (FollowingEnemy && (long)what != NotificationExitTree) RecenterOnHero();
             CancelGesture();
         }
+    }
+
+    // 双击由系统按屏幕位置识别。镜头跟随一步后，同一点现在可能是下一格。
+    // 只续同方向的普通步行或对同一目标的攻击，拾取、开门和楼梯仍需单独选择。
+    private bool CanRepeatTap(DungeonViewSnapshot snap, int cell)
+    {
+        if (_lastMapTap is not { } last || snap.TurnCount != last.Turn + 1 || _isAiming ||
+            !snap.Size.ContainsCell(cell) || !snap.Visible[cell]) return false;
+        if (last.Enemy is { } actor)
+            return last.Origin == snap.Hero.Cell && last.Target == cell &&
+                snap.VisibleMobs.Any(m => m.Cell == cell && m.ActorId == actor && !m.IsPassiveNpc && !m.IsHiddenMimic);
+        return last.Target == snap.Hero.Cell && cell - last.Target == last.Target - last.Origin &&
+            snap.Size.AreAdjacent(snap.Hero.Cell, cell) && snap.VisibleMobs.All(m => !snap.Visible[m.Cell]) &&
+            snap.Terrain[cell] is TerrainType.Empty or TerrainType.EmptyDeco or TerrainType.Grass or TerrainType.Embers or TerrainType.OpenDoor &&
+            !snap.KnownItems.Any(i => i.Cell == cell) &&
+            (snap.KnownHeaps.IsDefaultOrEmpty || !snap.KnownHeaps.Any(h => h.Cell == cell)) &&
+            !Underfoot.HasPlant(snap, cell);
     }
 
     public override void _GuiInput(InputEvent @event)
@@ -350,13 +373,20 @@ public sealed partial class SpdDungeonCanvas
         }
         if (key is not (MouseButton.Right or MouseButton.Left or MouseButton.Middle)) return;
         AcceptEvent();
-        if (button.Canceled || button.DoubleClick || (button.Pressed && _pressed != MouseButton.None))
+        if (button.Canceled || button.Pressed && _pressed != MouseButton.None)
         {
             CancelGesture();
             return;
         }
         if (button.Pressed)
         {
+            if (button.DoubleClick)
+            {
+                int target = CellAtPoint(button.Position);
+                if (key != MouseButton.Left || !CanRepeatTap(snap, target)) { CancelGesture(); return; }
+                _repeatCell = target;
+            }
+            _lastMapTap = null;
             _pressed = key;
             _startPoint = button.Position;
             return;
@@ -364,7 +394,8 @@ public sealed partial class SpdDungeonCanvas
 
         // 先结束手势，再回调页面。模态打开或切场景后不能复用这次按下。
         if (_pressed != key) return;
-        var click = !_dragging && !PastThreshold(button.Position);
+        var click = !_dragging && !PastThreshold(button.Position) &&
+            (_repeatCell == null || _repeatCell == CellAtPoint(button.Position));
         CancelGesture();
         if (!click || GetViewport().GuiGetHoveredControl() != this) return;
         if (_isAiming && key == MouseButton.Right)
@@ -378,7 +409,12 @@ public sealed partial class SpdDungeonCanvas
         if ((_isAiming || key == MouseButton.Right) &&
             !(_aimAtEdge || _aimUnexplored || snap.Visible[cell] || snap.Visited[cell])) return;
         if (key == MouseButton.Right) CellRightClicked?.Invoke(cell);
-        else CellClicked?.Invoke(cell);
+        else
+        {
+            if (key == MouseButton.Left && !_isAiming)
+                _lastMapTap = (snap.TurnCount, snap.Hero.Cell, cell, snap.VisibleMobs.FirstOrDefault(m => m.Cell == cell)?.ActorId);
+            CellClicked?.Invoke(cell);
+        }
     }
 
     private bool PastThreshold(Vector2 point) =>

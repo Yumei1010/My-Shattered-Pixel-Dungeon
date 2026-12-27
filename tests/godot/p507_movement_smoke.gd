@@ -73,6 +73,17 @@ func _run() -> void:
 				if page.get("LiveTurnCount") >= 3: break
 			_send(KEY_D, false)
 			if not await _check_state(page, 3, 1040): return
+			# 镜头跟随一步后，同一屏幕位置已经指向下一格。双击只在普通地面上续步。
+			var next: Vector2 = canvas.CellCenter(1041)
+			await _tap(next)
+			if not await _check_state(page, 4, 1041): return
+			_button(next, true, MOUSE_BUTTON_LEFT, true)
+			_button(next, false)
+			if not await _check_state(page, 5, 1042): return
+			# 敌人出现在视野后不再续步。
+			_button(next, true, MOUSE_BUTTON_LEFT, true)
+			_button(next, false)
+			if not await _check_state(page, 5, 1042): return
 		"off":
 			_send(KEY_D, true)
 			await create_timer(.3).timeout

@@ -51,6 +51,27 @@ public sealed partial class SpdDungeonCanvas
     private float _identificationTime = 2;
     private Vector2 _identificationOrigin;
     private readonly List<ItemLanding> _landings = [];
+    private readonly Dictionary<int, int> _groundTops = [];
+    private ImageTexture? _itemMask;
+
+    private ImageTexture ItemMask()
+    {
+        if (_itemMask != null) return _itemMask;
+        using var atlas = SpdUiAtlas.ItemsTexture.GetImage();
+        atlas.Convert(Image.Format.Rgba8);
+        byte[] bytes = atlas.GetData();
+        for (int i = 0; i < bytes.Length; i += 4) bytes[i] = bytes[i + 1] = bytes[i + 2] = 255;
+        using var mask = Image.CreateFromData(atlas.GetWidth(), atlas.GetHeight(), false, Image.Format.Rgba8, bytes);
+        return _itemMask = ImageTexture.CreateFromImage(mask);
+    }
+
+    private void UpdateGroundTops(DungeonViewSnapshot snapshot)
+    {
+        _groundTops.Clear();
+        foreach (var item in snapshot.KnownItems)
+            if (!item.Hidden || !_groundTops.ContainsKey(item.Cell)) _groundTops[item.Cell] = item.ItemId;
+    }
+
     public string HeroInteraction => _interaction?.Kind.ToString() ?? "";
 
     // 仅对本轮新落地或数量增加的可见物品播放，不能把移入视野的旧物品算作掉落。
@@ -58,13 +79,11 @@ public sealed partial class SpdDungeonCanvas
     {
         if (thrown != null) DungeonFeedbackAudio.PlayLanding(this, before, after, cell, thrown);
         if (!before.Size.ContainsCell(cell) || !before.Visible[cell] || !after.Visible[cell]) return;
-        foreach (var item in after.KnownItems)
-        {
-            if (item.Cell != cell || item.Hidden ||
-                before.KnownItems.Any(old => old.Cell == cell && old.ItemId == item.ItemId && old.Quantity >= item.Quantity)) continue;
-            _landings.RemoveAll(drop => drop.ItemId == item.ItemId);
-            _landings.Add(new(item.ItemId, cell));
-        }
+        var item = after.KnownItems.LastOrDefault(i => i.Cell == cell && !i.Hidden);
+        if (item == null || before.KnownItems.Any(old => old.Cell == cell && !old.Hidden &&
+            old.ItemId == item.ItemId && old.Quantity >= item.Quantity)) return;
+        _landings.RemoveAll(drop => drop.Cell == cell || drop.ItemId == item.ItemId);
+        _landings.Add(new(item.ItemId, cell));
     }
 
     private void AdvanceInteractions(float dt)
@@ -171,7 +190,8 @@ public sealed partial class SpdDungeonCanvas
         {
             int dx = target < 0 ? 0 : target % after.Size.Width - cell % after.Size.Width;
             string animation = kind switch { Gesture.Read => "read", Gesture.Talk => "idle", _ => "operate" };
-            _interaction = new(kind, Clip(HeroArt(hero), animation), dx == 0 ? hero.FacingLeft : dx < 0, target) { Heap = heap };
+            StartHeroPose(hero, dx);
+            _interaction = new(kind, Clip(HeroArt(hero), animation), _heroLooksLeft, target) { Heap = heap };
             if (kind == Gesture.Reach && heap == null)
                 _interaction.DoorTile = DungeonTileSheetRules.ResolveTerrainTile(before.Size, before.Terrain.AsSpan(),
                     before.TileVariance.AsSpan(), target, before.Depth);

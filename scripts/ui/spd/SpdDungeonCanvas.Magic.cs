@@ -1,6 +1,8 @@
 // SPD 4.0.3 (0fbf411d), MagicMissile, Beam, Lightning, Potion, PotionOfDragonsBreath, ScrollOfTeleportation. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
+using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
@@ -15,19 +17,19 @@ public sealed partial class SpdDungeonCanvas
     private readonly Dictionary<ItemSpriteRect, Color> _splashColors = [];
 
     // 法杖预设也供图鉴预览使用，端点、颜色和发射区域只写入本次施法的副本。
-    private float CastRay(string scene, Vector2 from, Vector2 to, int seed, Color? tint = null,
-        bool cone = false, float speed = 200, bool force = false)
+    private float CastRay(string scene, Vector2 from, Vector2 to, int seed, string? profile = null,
+        bool cone = false, float speed = 200)
     {
         if (!_fieldScenes.TryGetValue(scene, out var packed))
             _fieldScenes[scene] = packed = GD.Load<PackedScene>($"res://resource/effects/scenes/{scene}.tscn");
         var ray = packed.Instantiate<Node2D>();
         var preset = ((Resource)ray.Get("preset").AsGodotObject()).Duplicate();
         preset.Set("endpoint", to - from);
-        if (tint.HasValue) preset.Set("tint", tint.Value);
-        if (force)
+        if (profile != null)
         {
-            preset.Set("profile", new StringName("force"));
-            preset.Set("emission_rect", new Rect2());
+            preset.Set("profile", new StringName(profile));
+            preset.Set("additive", profile is "force" or "rainbow");
+            if (profile == "force") preset.Set("emission_rect", new Rect2());
         }
         if (cone)
         {
@@ -87,7 +89,7 @@ public sealed partial class SpdDungeonCanvas
     {
         int source = cue.SourceCell, target = cue.TargetCell;
         if (!snap.Size.ContainsCell(source) || !snap.Size.ContainsCell(target)) return 0;
-        Vector2 Raised(int cell) => CellToCenter(snap.Size, cell) + HeroAnchor;
+        Vector2 Raised(int cell) => CellToCenter(snap.Size, cell) + Vector2.Up * (.4f * TileBaseSize);
         var from = SpriteCenter(snap, source);
         var to = SpriteCenter(snap, target);
         int seed = source + target * 31 + snap.TurnCount;
@@ -106,21 +108,19 @@ public sealed partial class SpdDungeonCanvas
                 var aim = fire ? WandAim.Fireblast(Math.Clamp(cue.Amount, 1, 3)) :
                     _castAim.Degrees > 0 ? _castAim : WandAim.Regrowth(1);
                 var terrain = snap.Terrain.AsSpan();
-                var trace = Ballistica.Cast(snap.Size, terrain, [], source, target, aim.RayFlags);
-                var area = aim.Area(snap.Size, terrain, trace);
-                float longest = 0;
-                // 从扇区边缘取射线，沿途的格子共用粒子轨迹。贴墙时不能把尾焰画到墙后。
-                foreach (int cell in area)
+                var trace = Ballistica.Cast(snap.Size, terrain, [], source, target, BallisticaFlags.WontStop);
+                var rays = new List<BallisticaResult>();
+                WandCone.Cells(snap.Size, terrain, trace, aim.Range, aim.Degrees, aim.RayFlags, rays);
+                string scene = fire ? "missile_flame" : "leaf";
+                BallisticaResult? longest = null;
+                // 两种扇形法杖都向外弧逐条喷射。另发一束至最长射线的中间格，以它的落点为结算时点。
+                foreach (var ray in rays)
                 {
-                    var p = snap.Size.CellToPoint(cell);
-                    var step = (Raised(cell) - from).Normalized().Round();
-                    int x = p.X + (int)step.X, y = p.Y + (int)step.Y;
-                    if (x >= 0 && x < snap.Size.Width && y >= 0 && y < snap.Size.Height &&
-                        area.Contains(snap.Size.PointToCell(x, y))) continue;
-                    longest = Math.Max(longest, CastRay(fire ? "missile_flame" : "leaf", from, Raised(cell),
-                        seed + cell, cone: true));
+                    if (longest == null || longest.Distance < ray.Distance) longest = ray;
+                    CastRay(scene, from, Raised(ray.CollisionPos), seed++, cone: true);
                 }
-                return longest / 2;
+                if (longest == null) return 0;
+                return CastRay(scene, from, SpriteCenter(snap, longest.Path[longest.Distance / 2]), seed, cone: true);
             case WandLightning:
                 if (seen) _bursts.Add(SpawnField(snap, target, "spark", "spark", .04f, true, 3, true));
                 return CastRay("lightning", from, to, seed);
@@ -137,16 +137,51 @@ public sealed partial class SpdDungeonCanvas
             case WandFrost:
                 return CastRay("missile_magic", from, to, seed);
             case WandCorruption:
+                return CastRay("missile_white", from, to, seed, "shadow");
             case "cursed_wand":
-                return CastRay("missile_ward", from, to, seed, new Color(.55f, .1f, .6f));
+                return CastRay("missile_white", from, to, seed, "rainbow");
             case WandLivingEarth:
-                return CastRay("missile_white", from, to, seed, new Color("b98756"));
+                return CastRay("missile_white", from, to, seed, "earth");
             case WandBlastWave:
-                float delay = CastRay("missile_white", from, to, seed, force: true);
+                float delay = CastRay("missile_white", from, to, seed, "force");
                 if (seen) _cellEffects.Add(new(target, CellEffectKind.BlastWave, delay));
                 return delay;
             default:
                 return CastRay("missile_white", from, to, seed);
+        }
+    }
+
+    // WandOfMagicMissile.onZap 调用 CharSprite.burst，在碰撞前的位置散射白色粒子。
+    // 不让目标后续追击把粒子带走，也不能把魔法命中当作一次物理闪白。
+    internal void ShowMagicImpact(DungeonViewSnapshot before, DungeonViewSnapshot after, DungeonFeedbackEvent cue)
+    {
+        int cell = cue.TargetCell;
+        if (cue.Label is not (WandMagicMissile or WandFrost or WandLivingEarth) ||
+            !before.Size.ContainsCell(cell) || !before.Visible[cell]) return;
+        var target = before.VisibleMobs.FirstOrDefault(m => m.Cell == cell);
+        int bonus = Math.Max(0, cue.Amount / 2);
+        if (cue.Label == WandLivingEarth)
+        {
+            var guardian = before.VisibleMobs.FirstOrDefault(m => m.Kind == MobKind.EarthGuardian);
+            if (target != null && target != guardian)
+                EarthBurst(cell, "earth_burst", 5 + bonus);
+            if (guardian != null || after.Hero.Buffs.Any(b => b.Kind == BuffKind.RockArmor) ||
+                after.VisibleMobs.Any(m => m.Kind == MobKind.EarthGuardian))
+                EarthBurst(guardian?.Cell ?? before.Hero.Cell, "earth_attract", 8 + bonus);
+            return;
+        }
+        if (target == null || cue.Label == WandFrost && !target.Buffs.IsDefaultOrEmpty &&
+            target.Buffs.Any(b => b.Kind is BuffKind.Frost or BuffKind.Chill)) return;
+        var color = cue.Label == WandMagicMissile ? Colors.White : new Color("99ccff");
+        _impacts.Add(new Impact(cell, null, false, 2 + bonus, -MathF.PI / 2, color, MathF.PI,
+            SpriteCenter(before, cell)));
+
+        void EarthBurst(int at, string profile, int count)
+        {
+            if (!before.Visible[at]) return;
+            var effect = SpawnField(before, at, "spark", profile, .05f, false, count, true);
+            effect.Position = SpriteCenter(before, at) - Vector2.One * 8;
+            _bursts.Add(effect);
         }
     }
 
@@ -174,6 +209,10 @@ public sealed partial class SpdDungeonCanvas
         int cell = snap.Hero.Cell;
         _heroVisualPos = _heroFromPos = _heroToPos = CellToCenter(snap.Size, cell);
         _heroMoveT = 1;
+        _runTime = 0;
+        _manualCamera = false;
+        _followEnemy = null;
+        _followIntensity = 5f;
         _appearTime = 0;
         for (int i = 0; i < 3; i++) _cellEffects.Add(new(cell, CellEffectKind.Arrival, .2f * i));
     }

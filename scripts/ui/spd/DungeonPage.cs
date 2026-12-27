@@ -337,7 +337,12 @@ public partial class DungeonPage : Control
         }
         if (_uiBuilt && _dungeonCanvas.FollowingEnemy && HasModalOpen(ignoreItemDetails: true))
             _dungeonCanvas.RecenterOnHero();
-        if (_uiBuilt) TickPresentation((float)delta);
+        if (_uiBuilt)
+        {
+            _dungeonCanvas.ContinueStride = ContinuingJourney;
+            TickPresentation((float)delta);
+            TickAttackTag((float)delta);
+        }
         if (IsPresenting) { TickDirections(delta); return; }
         UpdateItemHint(delta);
         UpdateToolbarInput(delta);
@@ -968,10 +973,8 @@ public partial class DungeonPage : Control
 
         // 实时刷新底部 StatusPane
         var hero = snap.Hero;
-        var expRatio = Math.Clamp(hero.Exp / (float)Math.Max(1, hero.MaxExp), 0f, 1f);
-        _expBar.Size = new Vector2(StatusBarFullWidth * expRatio, 7f);
-        _expLabel.Text = $"{hero.Exp}/{hero.MaxExp}";
-        _levelBadge.Text = $"lv. {hero.Level}";
+        if (!IsPresenting || previous == null || !effectiveFeedback.Any(c => c.Kind == DungeonFeedbackKind.ExperienceGained))
+            RefreshExperience(hero);
 
         var heroDef = SpdHeroCatalog.All.FirstOrDefault(h => h.Id == hero.HeroClassId) ?? _hero;
         _avatarRect.Texture = SpdHeroCatalog.GetHudAvatar(heroDef, hero.ArmorTier);

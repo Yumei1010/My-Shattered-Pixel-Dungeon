@@ -6,6 +6,7 @@ using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
+using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
@@ -57,7 +58,36 @@ public sealed partial class SpdDungeonCanvas
     private readonly Dictionary<ActorId, float> _idleStarted = [];
     private readonly Dictionary<ActorId, ImmutableArray<int>> _mobPaths = [];
     private float _mobStep, _mobDuration;
-    private float _runTime, _lastRunFrame;
+    private float _runTime;
+    private bool _heroLooksLeft;
+    internal bool ContinueStride { get; set; }
+
+    // Hero.ready 只在真正停步时切换 idle，不能在两次移动回执之间闪回站姿。
+    private void AdvanceHeroMotion(float dt)
+    {
+        if (_heroMoveT < 1)
+        {
+            float progress = Math.Min(1, _heroMoveT + dt / (_heroPushed ? PushDuration : HeroStepDuration));
+            if (!_heroPushed) _runTime += (progress - _heroMoveT) * HeroStepDuration;
+            _heroMoveT = progress;
+            _heroVisualPos = _heroFromPos.Lerp(_heroToPos, _heroPushed ? PushProgress(progress) : progress);
+            if (progress >= 1) _heroPushed = false;
+        }
+        if (_heroMoveT >= 1 && !ContinueStride && _runTime > 0)
+        {
+            _runTime = 0;
+            _idleStarted[_snapshot!.Hero.ActorId] = _animClock;
+        }
+    }
+
+    // CharSprite.turnTo 只在横向有位移时改变朝向。开箱和对话不会改变业务快照的朝向。
+    private void StartHeroPose(HeroSnapshot hero, int dx)
+    {
+        if (dx != 0) _heroLooksLeft = dx < 0;
+        _actorActions.Remove(hero.ActorId);
+        _runTime = 0;
+        _idleStarted[hero.ActorId] = _animClock;
+    }
 
     private ActorClip Clip(ActorArt art, string name)
     {
@@ -142,17 +172,18 @@ public sealed partial class SpdDungeonCanvas
                 if (source != hero.Cell) break;
                 string gesture = feedback.Kind is DungeonFeedbackKind.ProjectileThrown or DungeonFeedbackKind.WandZapped
                     ? "zap" : "attack";
-                return Play(hero.ActorId, Clip(HeroArt(hero), gesture), Facing(hero.FacingLeft));
+                StartHeroPose(hero, dx);
+                return Play(hero.ActorId, Clip(HeroArt(hero), gesture), _heroLooksLeft);
 
             case DungeonFeedbackKind.HeroDied when !after.Hero.IsAlive:
                 _awaitingHeroDeath = false;
-                return Play(hero.ActorId, Clip(HeroArt(after.Hero), "die"), after.Hero.FacingLeft);
+                return Play(hero.ActorId, Clip(HeroArt(after.Hero), "die"), _heroLooksLeft);
 
             case DungeonFeedbackKind.MobAttackHit:
             case DungeonFeedbackKind.MobAttackMiss:
                 var mob = Attacker(feedback, before, after);
                 if (mob == null || !after.Size.ContainsCell(target)) break;
-                SyncEmote(mob);
+                SyncEmote(mob, feedback.AttackEmote);
                 if (mob.Kind is MobKind.Sentry or MobKind.Ward)
                 {
                     FireSentryRay(mob, before, after, target);
@@ -229,6 +260,13 @@ public sealed partial class SpdDungeonCanvas
                 path = [old.Cell, mob.Cell];
             }
             _mobPaths[mob.ActorId] = path;
+            if (!old.Flying)
+                for (int step = 0; step + 1 < path.Length; step++)
+                {
+                    int cell = path[step];
+                    if (before.Visible[cell] && before.Terrain[cell] is TerrainType.Water or TerrainType.CustomDecoWater)
+                        _ripples.Add((cell, -step * HeroStepDuration));
+                }
             _mobDuration = Math.Max(_mobDuration, HeroStepDuration * (path.Length - 1));
         }
         return _mobDuration;
@@ -236,7 +274,10 @@ public sealed partial class SpdDungeonCanvas
 
     internal void AdvanceActors(float dt)
     {
+        bool interacting = _interaction != null;
         AdvanceInteractions(dt);
+        if (interacting && _interaction == null && _snapshot is { } view)
+            _idleStarted[view.Hero.ActorId] = _animClock + dt;
         if (HasMobMovement)
         {
             _mobStep += dt;
@@ -266,11 +307,19 @@ public sealed partial class SpdDungeonCanvas
     {
         foreach (var (cell, age) in _ripples)
         {
-            if (_snapshot is null || !_snapshot.Visible[cell]) continue;
-            float t = age / RippleDuration;
+            if (age < 0 || _snapshot is null || !_snapshot.Visible[cell]) continue;
+            DrawRipple(CellCenter(cell), age / RippleDuration);
+        }
+        foreach (var (cell, cycle) in _sinkRipples)
+        {
+            float t = (_animClock - cycle.Start) / RippleDuration;
+            if (t < 1) DrawRipple(CellCenter(cell) + Vector2.Down * (tilePx / 2), t);
+        }
+
+        void DrawRipple(Vector2 center, float t)
+        {
             var size = Vector2.One * (tilePx * t);
-            DrawTextureRect(_rippleTexture, new Rect2(CellCenter(cell) - size / 2, size), false,
-                new Color(1f, 1f, 1f, 1f - t));
+            DrawTextureRect(_rippleTexture, new Rect2(center - size / 2, size), false, new Color(1f, 1f, 1f, 1f - t));
         }
     }
 
@@ -404,13 +453,14 @@ public sealed partial class SpdDungeonCanvas
             : !hero.IsAlive && !_awaitingHeroDeath ? Clip(art, "die").Last
             : interaction != null ? interaction.Frame
             : flying ? Clip(art, "fly").Sample(_animClock)
-            : _heroMoveT < 1f && !_heroPushed ? Clip(art, "run").Sample(_runTime)
+            : !_heroPushed && (_heroMoveT < 1f || ContinueStride && _runTime > 0)
+                ? Clip(art, "run").Sample(_runTime)
             : Clip(art, "idle").Sample(_animClock - _idleStarted.GetValueOrDefault(hero.ActorId));
         if (Flashing(hero.ActorId)) tint = new Color(12, 12, 12);
         if (hero.IsAlive) tint.A = ActorAlpha(appearance, _appearTime / .4f);
         if (appearance is { Paused: true }) frame = appearance.Frame ??= frame;
         DrawActor(frame, ActorRect(center, HeroWidth, HeroHeight), tint,
-            action?.FacingLeft ?? interaction?.FacingLeft ?? hero.FacingLeft, appearance);
+            action?.FacingLeft ?? interaction?.FacingLeft ?? _heroLooksLeft, appearance);
     }
 
     private Texture2D MobTexture(MobSnapshot mob)
@@ -451,6 +501,7 @@ public sealed partial class SpdDungeonCanvas
             MobKind.Mimic or MobKind.GoldenMimic => 1f,
             MobKind.Piranha => 6f - TileBaseSize * 0.2f,
             MobKind.Lotus => 6f,
+            MobKind.Sentry => MathF.Sin(_animClock),
             MobKind.Ward when mob.WardTier <= 3 => size.Y / 2f - FeetOffset,
             _ => 0f
         };

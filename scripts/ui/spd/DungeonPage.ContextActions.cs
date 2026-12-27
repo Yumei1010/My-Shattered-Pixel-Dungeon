@@ -15,7 +15,12 @@ public partial class DungeonPage
     private Button _actionTag = null!;
     private Button _attackTag = null!, _lootTag = null!, _dangerTag = null!;
     private TextureRect _shieldBar = null!;
+    private TextureRect _incomingDamageBar = null!;
+    private float _portraitHealth = 1f;
     private MobSnapshot? _attackTarget;
+    private Color _attackBase;
+    private float _attackFlash;
+    private bool _tagsBusy;
     private ActorId? _lastAimTarget;
     private int _enemyIndex;
     private DungeonViewSnapshot? _pressedProjection;
@@ -25,6 +30,13 @@ public partial class DungeonPage
         var status = _hud.GetNode<Control>("StatusPane");
         _shieldBar = status.GetNode<TextureRect>("ShieldBar");
         status.MoveChild(_shieldBar, _hpBar.GetIndex());
+        _incomingDamageBar = new TextureRect
+        {
+            Name = "IncomingDamage", Texture = _hpBar.Texture, SelfModulate = new Color(0, 0, 0, .25f),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = MouseFilterEnum.Ignore
+        };
+        status.AddChild(_incomingDamageBar);
+        status.MoveChild(_incomingDamageBar, _hpBar.GetIndex() + 1);
         foreach (var button in new[] { status.GetNode<Button>("HeroStatusButton"), _hud.GetNode<Button>("HeroBarsButton") })
         {
             button.Pressed += OpenHudHero;
@@ -33,6 +45,7 @@ public partial class DungeonPage
         journal.Pressed += OpenHudJournal;
 
         _attackTag = BindTag("Dock/ContextActions/AttackButton", () => TryContextAction(true));
+        _attackBase = _attackTag.SelfModulate;
         _lootTag = BindTag("Dock/ContextActions/LootButton", () => TryContextAction(false));
         _resumeTag = BindTag("Dock/ContextActions/ResumeButton", ResumeTravel);
         MenuWidgets.Art(_resumeTag, "icons/arrow", 7, 6, 11);
@@ -47,7 +60,9 @@ public partial class DungeonPage
         button.ButtonDown += () =>
         {
             _pressedProjection = CanUseTag() ? _latestSnapshot : null;
-            button.SelfModulate = color.Lightened(.25f);
+            if (_pressedProjection == null) return;
+            if (button == _attackTag) _attackFlash = 0;
+            button.SelfModulate = new Color(color.R * 1.5f, color.G * 1.5f, color.B * 1.5f);
         };
         button.ButtonUp += () => button.SelfModulate = color;
         button.Pressed += () =>
@@ -58,6 +73,26 @@ public partial class DungeonPage
             _pressedProjection = null;
         };
         return button;
+    }
+
+    // AttackIndicator.enable 只调低图像不透明度，保留底板位置，长按期间禁止改投。
+    private void DimContextTags(bool busy)
+    {
+        if (_tagsBusy == busy) return;
+        _tagsBusy = busy;
+        if (busy) _pressedProjection = null;
+        var tint = new Color(1, 1, 1, busy ? .3f : 1f);
+        _attackTag.GetNode<TextureRect>("Glyph").SelfModulate = tint;
+        _lootTag.GetNode<TextureRect>("Glyph").SelfModulate = tint;
+        _lootTag.GetNode<Label>("Quantity").SelfModulate = tint;
+    }
+
+    private void TickAttackTag(float dt)
+    {
+        DimContextTags(IsPresenting || HasPendingIntentRequest);
+        if (_attackFlash <= 0) return;
+        _attackFlash = Math.Max(0, _attackFlash - dt);
+        _attackTag.SelfModulate = _attackBase.Lerp(Colors.White, 2f * _attackFlash);
     }
 
     private void OpenHudHero()
@@ -96,6 +131,7 @@ public partial class DungeonPage
     private void ResetContextActions()
     {
         _attackTarget = null;
+        _attackFlash = 0;
         _lastAimTarget = null;
         _pressedProjection = null;
         _enemyIndex = 0;
@@ -131,6 +167,7 @@ public partial class DungeonPage
     private void RefreshContextActions(DungeonViewSnapshot snap)
     {
         RefreshHealth(snap.Hero.Vitals);
+        RefreshExperience(snap.Hero);
         if (snap.IsGameOver || !snap.Hero.IsAlive)
         {
             ResetContextActions();
@@ -178,7 +215,12 @@ public partial class DungeonPage
 
     private void SetAttackTarget(MobSnapshot? target)
     {
-        if (_attackTarget?.ActorId != target?.ActorId) _pressedProjection = null;
+        if (_attackTarget?.ActorId != target?.ActorId)
+        {
+            _pressedProjection = null;
+            _attackFlash = target == null ? 0 : .5f;
+            _attackTag.SelfModulate = target == null ? _attackBase : Colors.White;
+        }
         _attackTag.Visible = target != null;
         if (target != null && (_attackTarget?.Kind != target.Kind || _attackTarget.Variant != target.Variant))
         {
@@ -209,6 +251,18 @@ public partial class DungeonPage
         float unit = StatusBarFullWidth / (float)Math.Max(1, Math.Max(hero.MaxHp, hero.Hp + shield));
         _shieldBar.Size = new((hero.Hp + shield) * unit, 9);
         _hpBar.Size = new(hero.Hp * unit, 9);
+        _portraitHealth = hero.Hp / (float)Math.Max(1, hero.MaxHp);
+        // 预估损失从护盾最右端向左覆盖，最大值与血条共用同一比例。
+        long incoming = 0;
+        if (_latestSnapshot?.Hero is { } actor)
+        {
+            incoming = actor.DeferredDamage;
+            foreach (var buff in actor.Buffs.AsSpan()) incoming += buff.EstimatedDamage;
+        }
+        var width = Math.Min(hero.Hp + shield, incoming) * unit;
+        _incomingDamageBar.Visible = width > 0;
+        _incomingDamageBar.Position = _hpBar.Position + new Vector2(_shieldBar.Size.X - width, 0);
+        _incomingDamageBar.Size = new(width, 9);
         _hpLabel.Text = shield > 0 ? $"{hero.Hp}+{shield}/{hero.MaxHp}" : $"{hero.Hp}/{hero.MaxHp}";
     }
 
@@ -218,14 +272,17 @@ public partial class DungeonPage
 
     private MobSnapshot? FindAttackTarget(DungeonViewSnapshot snap)
     {
-        MobSnapshot? first = null;
+        MobSnapshot? fallback = null;
+        int candidates = 0;
         foreach (var mob in snap.VisibleMobs)
         {
             if (!IsContextEnemy(mob) || !snap.Visible[mob.Cell] || !InAttackReach(snap, mob.Cell)) continue;
-            if (mob.ActorId == _attackTarget?.ActorId) return mob;
-            first ??= mob;
+            if (mob.ActorId == _lastAimTarget) return mob;
+            if (mob.ActorId == _attackTarget?.ActorId) fallback = mob;
+            else if ((fallback == null || fallback.ActorId != _attackTarget?.ActorId) &&
+                Random.Shared.Next(++candidates) == 0) fallback = mob;
         }
-        return first;
+        return fallback;
     }
 
     private static bool InAttackReach(DungeonViewSnapshot snap, int cell)

@@ -41,17 +41,33 @@ internal sealed class EquipmentGlow
         });
 
     // 快照只提供已显现的附魔和刻印。空槽、未显现的诅咒和占位符都应清掉上次的材质。
-    internal ShaderMaterial? For(ItemSnapshot? item)
+    internal ShaderMaterial? For(ItemSnapshot? item) =>
+        item == null ? null : Material(item.Category, item.Modifier, item.Glyph);
+
+    internal ShaderMaterial? ForPickup(GroundItemSnapshot item) =>
+        Material(ItemCatalog.Get(item.DefinitionId).Category, item.Modifier, item.Glyph);
+
+    private static float Period(string id, ItemCategory category, WeaponModifier? modifier) => id switch
     {
-        if (item == null || (item.Modifier?.Id ?? item.Glyph?.Id) is not { } id) return null;
-        float period = id switch
-        {
-            Enchant.Shocking => .5f,
-            Glyph.Potential => .6f,
-            Enchant.Crystal when item.Category != ItemCategory.MissileWeapon => DurabilityPeriod(item.Modifier!.Visual),
-            Enchant.Explosive => DurabilityPeriod(item.Modifier!.Durability),
-            _ => 1
-        };
+        Enchant.Shocking => .5f,
+        Glyph.Potential => .6f,
+        Enchant.Crystal when category != ItemCategory.MissileWeapon => DurabilityPeriod(modifier!.Visual),
+        Enchant.Explosive => DurabilityPeriod(modifier!.Durability),
+        _ => 1
+    };
+
+    // 地图共享画布不能逐物品切换材质，按图集原有的透明轮廓覆盖同一脉冲色。
+    internal static Color? GroundTint(GroundItemSnapshot item, float time)
+    {
+        if ((item.Modifier?.Id ?? item.Glyph?.Id) is not { } id) return null;
+        float period = Period(id, ItemCatalog.Get(item.DefinitionId).Category, item.Modifier);
+        return new Color(Tint(id), .6f * Mathf.PingPong(time / period, 1));
+    }
+
+    private ShaderMaterial? Material(ItemCategory category, WeaponModifier? modifier, ArmorGlyph? glyph)
+    {
+        if ((modifier?.Id ?? glyph?.Id) is not { } id) return null;
+        float period = Period(id, category, modifier);
         if (_materials.TryGetValue((id, period), out var material)) return material;
         _shader ??= new Shader
         {

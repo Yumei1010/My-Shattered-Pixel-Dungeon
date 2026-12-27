@@ -68,10 +68,26 @@ public sealed partial class SpdDungeonCanvas : Control
     private Texture2D _alertIcon = null!;
     private Texture2D _lostIcon = null!;
     private readonly Dictionary<ActorId, (MobEmote Kind, float Start, float Initial)> _emotes = [];
+    private readonly record struct Droplet(Vector2 Velocity, float Life);
     private sealed record Impact(int Cell, ActorId? Victim, bool Surprise, int Count, float Direction, Color Blood,
         float Cone = MathF.PI / 2, Vector2? Origin = null)
     {
         public float Elapsed;
+        public readonly Droplet[] Drops = Spray(Count, Direction, Cone);
+
+        // SplashFactory 在发射瞬间取样，后续帧沿同一轨迹运动。与回合随机流隔离。
+        private static Droplet[] Spray(int count, float direction, float cone)
+        {
+            if (count <= 0) return [];
+            var drops = new Droplet[count];
+            for (int i = 0; i < count; i++)
+            {
+                float angle = direction + (Random.Shared.NextSingle() - .5f) * cone;
+                drops[i] = new(Vector2.FromAngle(angle) * (40 + 40 * Random.Shared.NextSingle()),
+                    .5f + .5f * Random.Shared.NextSingle());
+            }
+            return drops;
+        }
     }
     private readonly List<Impact> _impacts = [];
 
@@ -88,13 +104,9 @@ public sealed partial class SpdDungeonCanvas : Control
                 var size = _surpriseIcon.GetSize() * _tileZoom * new Vector2(1 + remaining / 4, 1 + remaining);
                 DrawTextureRect(_surpriseIcon, new Rect2(center - size / 2, size), false, new Color(1, 1, 1, MathF.Sqrt(remaining)));
             }
-            // Splash 的扇形沿攻击方向展开。确定性取样只依赖粒子序号，不消耗回合随机流。
-            for (var i = 0; i < hit.Count; i++)
+            foreach (var (velocity, life) in hit.Drops)
             {
-                float life = .5f + (i * .31f + .19f) % .5f;
                 if (t >= life) continue;
-                var angle = hit.Direction + ((i + .5f) / hit.Count - .5f) * hit.Cone;
-                var velocity = Vector2.FromAngle(angle) * (40 + (i * 23 + 12) % 40);
                 var offset = (velocity * t + Vector2.Down * (50 * t * t)) * _tileZoom;
                 var size = Vector2.One * (4 * (1 - t / life) * _tileZoom);
                 DrawRect(new Rect2((center + offset - size / 2).Round(), size), hit.Blood);
@@ -176,13 +188,14 @@ public sealed partial class SpdDungeonCanvas : Control
             _followEnemy = previous?.Hero.Cell == snapshot.Hero.Cell && !snapshot.IsGameOver
                 ? snapshot.VisibleMobs.FirstOrDefault(m => m.ActorId == followed.ActorId && snapshot.Visible[m.Cell])
                 : null;
-            if (_followEnemy == null) RecenterOnHero();
+            if (_followEnemy == null) _followIntensity = 5f;
         }
 
         var newHeroTile = CellToCenter(snapshot.Size, snapshot.Hero.Cell);
         var floorChanged = previous is null || previous.FloorId != snapshot.FloorId || previous.RunId != snapshot.RunId;
 
         UpdateEnvironment(snapshot, floorChanged);
+        UpdateGroundTops(snapshot);
         UpdateRoomTiles(snapshot);
         if (floorChanged) _drinkFlares.Clear();
         if (floorChanged) _emotes.Clear();
@@ -197,6 +210,7 @@ public sealed partial class SpdDungeonCanvas : Control
         if (floorChanged || snapCamera)
         {
             _shake.Clear();
+            _heroLooksLeft = snapshot.Hero.FacingLeft;
             _heroVisualPos = newHeroTile;
             _heroFromPos = newHeroTile;
             _heroToPos = newHeroTile;
@@ -207,6 +221,13 @@ public sealed partial class SpdDungeonCanvas : Control
         }
         else if (previous!.Hero.Cell != snapshot.Hero.Cell)
         {
+            _actorActions.Remove(snapshot.Hero.ActorId);
+            if (snapshot.Feedback.Any(f => f.Kind == DungeonFeedbackKind.HeroMoved))
+            {
+                int dx = snapshot.Hero.Cell % snapshot.Size.Width - previous.Hero.Cell % snapshot.Size.Width;
+                if (dx != 0) _heroLooksLeft = dx < 0;
+            }
+            _followIntensity = 20f;
             _heroFromPos = _heroVisualPos;
             _heroToPos = newHeroTile;
             _heroMoveT = 0f;
@@ -273,7 +294,8 @@ public sealed partial class SpdDungeonCanvas : Control
                 ? (center - SpriteCenter(hero ? snapshot : before ?? snapshot, fb.SourceCell)).Angle()
                 : -MathF.PI / 2;
             var color = BloodColor(hero ? null : mob?.Kind);
-            int count = CombatVisualRules.SplashCount(fb.DisplayAmount, hero ? snapshot.Hero.MaxHp : mob?.MaxHp ?? 0);
+            // HeroSprite.bloodBurstA 留空，受击仍保留闪白。流血状态单独产生粒子。
+            int count = hero ? 0 : CombatVisualRules.SplashCount(fb.DisplayAmount, mob?.MaxHp ?? 0);
             _impacts.Add(new Impact(fb.TargetCell, victim, fb.Kind == DungeonFeedbackKind.HeroSurpriseHit, count, angle, color, Origin: center));
         }
         switch (fb.Kind)
@@ -381,6 +403,18 @@ public sealed partial class SpdDungeonCanvas : Control
                     _impacts.Add(new Impact(fb.TargetCell, null, false, 5, -MathF.PI / 2, Colors.Black, MathF.PI));
                 }
                 break;
+            case DungeonFeedbackKind.BuffApplied when fb.EffectBuff is BuffKind.Poison or BuffKind.Bleeding or BuffKind.Burning:
+                if (snapshot.Size.ContainsCell(fb.TargetCell) && snapshot.Visible[fb.TargetCell])
+                {
+                    var key = fb.EffectBuff switch
+                    {
+                        BuffKind.Poison => "actors.buffs.poison.name",
+                        BuffKind.Bleeding => "actors.buffs.bleeding.name",
+                        _ => "actors.buffs.burning.name"
+                    };
+                    SpawnPopup(snapshot.Size, fb.TargetCell, MenuWidgets.T(key), Color.FromHtml("ff8800"));
+                }
+                break;
             case DungeonFeedbackKind.BuffApplied when fb.EffectBuff == BuffKind.Barrier:
                 SpawnPopup(snapshot.Size, fb.TargetCell, fb.Amount.ToString(), Colors.Lime, "shielding");
                 break;
@@ -439,22 +473,7 @@ public sealed partial class SpdDungeonCanvas : Control
 
         if (_snapshot is not null)
         {
-            if (_heroMoveT < 1f)
-            {
-                // 只累计实际步行时间，连续两步之间等候下一条指令的几帧不重置步态。
-                float progress = MathF.Min(1f, _heroMoveT + dt / (_heroPushed ? PushDuration : HeroStepDuration));
-                if (!_heroPushed) _runTime += (progress - _heroMoveT) * HeroStepDuration;
-                _heroMoveT = progress;
-                _lastRunFrame = _animClock;
-                _heroVisualPos = _heroFromPos.Lerp(_heroToPos, _heroPushed ? PushProgress(progress) : progress);
-                if (progress >= 1f) _heroPushed = false;
-            }
-            else
-            {
-                if (_animClock - _lastRunFrame >= HeroStepDuration) _runTime = 0;
-                _heroVisualPos = _heroToPos;
-            }
-
+            AdvanceHeroMotion(dt);
             UpdateCamera(dt);
         }
 
@@ -708,7 +727,8 @@ public sealed partial class SpdDungeonCanvas : Control
         // 3. 地面物品（金币、露珠、治疗药水、口粮）
         foreach (var item in snap.KnownItems)
         {
-            if (reach?.Heap != null && reach.Target == item.Cell) continue;
+            if (reach?.Heap != null && reach.Target == item.Cell || _groundTops.GetValueOrDefault(item.Cell) != item.ItemId)
+                continue;
             var ix = item.Cell % mapW;
             var iy = item.Cell / mapW;
             if (ix < minX || ix > maxX || iy < minY || iy > maxY)
@@ -716,15 +736,22 @@ public sealed partial class SpdDungeonCanvas : Control
 
             var vis = snap.Visible[item.Cell];
             var tint = Colors.White;
-            if (item.Hidden) tint.A *= .15f;
+            if (item.Hidden) tint.A *= .1f;
             var (src, w, h) = GetGroundItemRect(item);
             var rect = GroundRect(item.Cell, w, h);
+            float height = 0;
             foreach (var drop in _landings)
-                if (drop.Cell == item.Cell && drop.ItemId == item.ItemId)
-                    rect.Position -= Vector2.Down * Mathf.Round(drop.Height * _tileZoom);
+                if (drop.Cell == item.Cell && drop.ItemId == item.ItemId) height = drop.Height;
+            // ItemSprite 的影子只跟随 20% 的高度变化，按物品轮廓压扁。
+            var shadow = new Rect2(rect.Position + Vector2.Down *
+                Mathf.Round((h * .75f + .5f - height * .2f) * _tileZoom), rect.Size * new Vector2(1, .25f));
+            DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, shadow, src, new Color(0, 0, 0, .6f * tint.A));
+            rect.Position -= Vector2.Down * Mathf.Round(height * _tileZoom);
             if (vis && item.IsLit)
                 DrawCircle(rect.GetCenter(), tilePx * 0.4f, new Color(1, 0.18f, 0.02f, 0.45f + 0.2f * MathF.Sin(_animClock * 9)));
             DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, rect, src, tint);
+            if (!item.Hidden && EquipmentGlow.GroundTint(item, _animClock) is { } glow)
+                DrawTextureRectRegion(ItemMask(), rect, src, glow);
         }
 
         DrawDrinkFlares(origin);
@@ -815,11 +842,25 @@ public sealed partial class SpdDungeonCanvas : Control
     private readonly Node2D _statusLayer = new() { Name = "ActorIndicators" };
 
     // CharSprite 只在表情切换时新建 EmoIcon。随机起始缩放仅使用视图随机源。
-    private void SyncEmote(MobSnapshot mob)
+    private void SyncEmote(MobSnapshot mob, MobEmote? atAction = null)
     {
-        if (mob.Emote == MobEmote.None) _emotes.Remove(mob.ActorId);
-        else if (!_emotes.TryGetValue(mob.ActorId, out var current) || current.Kind != mob.Emote)
-            _emotes[mob.ActorId] = (mob.Emote, _animClock, Random.Shared.NextSingle());
+        var kind = atAction ?? mob.Emote;
+        if (kind == MobEmote.None) _emotes.Remove(mob.ActorId);
+        else if (!_emotes.TryGetValue(mob.ActorId, out var current) || current.Kind != kind)
+            _emotes[mob.ActorId] = (kind, _animClock, Random.Shared.NextSingle());
+    }
+
+    internal void StartWalkEmotes(DungeonViewSnapshot snap)
+    {
+        foreach (var walk in snap.VisibleWalks.AsSpan())
+            if (walk.FirstStepEmote != MobEmote.None &&
+                snap.VisibleMobs.FirstOrDefault(m => m.ActorId == walk.ActorId) is { } mob)
+                SyncEmote(mob, walk.FirstStepEmote);
+    }
+
+    internal void FinishEmotes(DungeonViewSnapshot snap)
+    {
+        foreach (var mob in snap.VisibleMobs) SyncEmote(mob);
     }
 
     private void DrawStatuses()

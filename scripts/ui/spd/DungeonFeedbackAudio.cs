@@ -44,10 +44,12 @@ internal static class DungeonFeedbackAudio
             else if (potion == PotionLiquidFlame) Start(new("burning.mp3"));
             return played;
         }
-        if (SpdDungeonCanvas.Attacker(feedback, previous ?? snapshot, snapshot)?.Kind is MobKind.Sentry or MobKind.Ward)
+        var attacker = SpdDungeonCanvas.Attacker(feedback, previous ?? snapshot, snapshot);
+        if (attacker?.Kind is MobKind.Sentry or MobKind.Ward)
         {
             // 两种射线都在发射时播放，即使未命中也没有额外的挥空声。
             Start(new("ray.mp3"));
+            if (attacker.SentryCharging) Start(new("chargeup.mp3"));
             return played;
         }
         if (feedback.Kind is HeroAttackHit or MobAttackHit && feedback.DamageSource != DungeonDamageSource.Unknown)
@@ -259,7 +261,11 @@ internal static class DungeonFeedbackAudio
             WandCorruption => .8f,
             _ => 0f
         };
-        if (pitch == 0 || !before.VisibleMobs.Any(m => m.Cell == feedback.TargetCell)) return false;
+        if (pitch == 0 || before.VisibleMobs.FirstOrDefault(m => m.Cell == feedback.TargetCell) is not { } target)
+            return false;
+        if (feedback.Label == WandFrost && !target.Buffs.IsDefaultOrEmpty &&
+            target.Buffs.Any(b => b.Kind == BuffKind.Frost)) return false;
+        if (feedback.Label == WandLivingEarth && target.Kind != MobKind.EarthGuardian) pitch = .8f;
         return SpdUiAudio.PlaySfx(host, "hit_magic.mp3", pitch: pitch * HitPitch());
     }
 
