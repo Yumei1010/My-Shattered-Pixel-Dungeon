@@ -77,7 +77,7 @@ public partial class DungeonPage
 
         void AddChoice(string name, string caption, Action select)
         {
-            var button = GD.Load<PackedScene>("res://scenes/ui/component/dungeon/item_action.tscn").Instantiate<Button>();
+            var button = ItemScene("res://scenes/ui/component/dungeon/item_action.tscn").Instantiate<Button>();
             button.Name = name;
             button.Text = caption;
             button.CustomMinimumSize = new(0, context ? 12 : 18);
@@ -131,7 +131,7 @@ public partial class DungeonPage
     private static PanelContainer InspectPanel(bool context, string title, Texture2D icon, MobSnapshot? mob)
     {
         string template = context ? "item_context" : "item_detail";
-        var panel = GD.Load<PackedScene>($"res://scenes/ui/panel/dungeon/{template}.tscn").Instantiate<PanelContainer>();
+        var panel = ItemScene($"res://scenes/ui/panel/dungeon/{template}.tscn").Instantiate<PanelContainer>();
         panel.GetNode<Control>("Body/Header/Journal").Hide();
         var image = panel.GetNode<TextureRect>("Body/Header/Icon");
         image.Texture = icon;

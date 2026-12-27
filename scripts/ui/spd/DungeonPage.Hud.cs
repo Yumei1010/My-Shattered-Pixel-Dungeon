@@ -239,7 +239,7 @@ public partial class DungeonPage
         BindHold(wait, WaitOnce, BeginRest);
         _inventory.GetNode<Button>("MainBag").Pressed += () => SelectBag(0);
         _inventory.GetNode<Button>("SeedPouch").Pressed += () => SelectBag(_latestSnapshot?.Hero.Backpack.FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.VelvetPouch)?.ItemId ?? 0);
-        var template = GD.Load<PackedScene>("res://scenes/ui/component/dungeon/item_slot.tscn");
+        var template = ItemScene("res://scenes/ui/component/dungeon/item_slot.tscn");
         for (int i = 0; i < HeroQuickSlotsState.SlotCount; i++)
         {
             int index = i;

@@ -6,6 +6,16 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public partial class DungeonPage
 {
+    // 复用模板的托管引用，避免反复打开物品窗时重新载入正在回收的资源。每次仍单独实例化节点。
+    private static readonly Dictionary<string, PackedScene> ItemScenes = new();
+
+    private static PackedScene ItemScene(string path)
+    {
+        if (!ItemScenes.TryGetValue(path, out var scene))
+            ItemScenes[path] = scene = GD.Load<PackedScene>(path);
+        return scene;
+    }
+
     private Button? _hoverSlot;
     private double _hoverTime;
     private sealed record ItemAction(string Key, string Caption, Action Execute, bool Primary = false, bool Enabled = true);
@@ -399,7 +409,7 @@ public partial class DungeonPage
         layer.KeepEnemyInView = true;
         layer.DismissOnPointerExit = quick;
         string layout = quick ? "item_context" : "item_detail";
-        var panel = GD.Load<PackedScene>($"res://scenes/ui/panel/dungeon/{layout}.tscn").Instantiate<PanelContainer>();
+        var panel = ItemScene($"res://scenes/ui/panel/dungeon/{layout}.tscn").Instantiate<PanelContainer>();
         panel.GetNode<TextureRect>("Body/Header/Icon").Texture = item == null ? SpdUiAtlas.GetItemWaterskin() : SpdUiAtlas.GetItemSprite(item.SpriteRect);
         panel.GetNode<Label>("Body/Header/Title").Text = MenuWidgets.TitleCase(ItemTitle(item)) + (!quick && item is { Quantity: > 1 } ? $" x{item.Quantity}" : "");
         var journal = panel.GetNode<TextureButton>("Body/Header/Journal");
@@ -418,8 +428,8 @@ public partial class DungeonPage
 
         var actions = infoOnly ? Enumerable.Empty<ItemAction>() : ItemActions(hero, item);
         if (quick) actions = actions.OrderByDescending(a => a.Primary);
-        var rowTemplate = GD.Load<PackedScene>("res://scenes/ui/component/dungeon/item_action_row.tscn");
-        var buttonTemplate = GD.Load<PackedScene>("res://scenes/ui/component/dungeon/item_action.tscn");
+        var rowTemplate = ItemScene("res://scenes/ui/component/dungeon/item_action_row.tscn");
+        var buttonTemplate = ItemScene("res://scenes/ui/component/dungeon/item_action.tscn");
         foreach (var group in actions.Chunk(quick ? 1 : 3))
         {
             var row = rowTemplate.Instantiate<HBoxContainer>();

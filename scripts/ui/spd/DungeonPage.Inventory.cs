@@ -244,7 +244,7 @@ public partial class DungeonPage
 
     private Button WindowSlot(Control host, string name, ItemSnapshot? item, bool water, Vector2 at, Vector2 size)
     {
-        var slot = GD.Load<PackedScene>("res://scenes/ui/component/dungeon/item_slot.tscn").Instantiate<Button>();
+        var slot = ItemScene("res://scenes/ui/component/dungeon/item_slot.tscn").Instantiate<Button>();
         slot.Name = name;
         slot.Theme = _inventory.Theme;
         slot.CustomMinimumSize = size;
