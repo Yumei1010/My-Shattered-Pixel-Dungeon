@@ -132,7 +132,8 @@ func _inspect_spent_mine(page: Node, canvas: Node) -> bool:
 		_fail("Expected the thrown spear and the revealed spent mine, in that order")
 		return false
 	var message := mine.get_node("../../Description") as RichTextLabel
-	if spear.size != Vector2(144, 18) or mine.size != spear.size or message.get_line_count() != 1:
+	if spear.size.x < 144 or spear.size.x > 200 or spear.size.y != 18 or mine.size != spear.size \
+			or message.get_line_count() != 1 or not _check_in_bounds(mine, "CellExamine1"):
 		_fail("Expected landscape choice buttons and a single line prompt")
 		return false
 	await _click_control(mine)

@@ -168,8 +168,8 @@ public sealed partial class DungeonGameplaySystem
                 ActivateAlarmTrap(runId, dungeon, floor, cell, feedback);
                 break;
             case TrapKind.Explosive:
-                // 投掷物也会引爆空格上的地雷，伤害和地形变化共用普通炸弹规则。
-                ExplodeAt(runId, dungeon, floor, hero, actors, cell, rng, feedback);
+                // 地雷复用炸弹的伤害和地形变化，但没有物品炸弹被点燃。连锁引爆的实物仍照常记录。
+                ExplodeAt(runId, dungeon, floor, hero, actors, cell, rng, feedback, conjured: true);
                 break;
             case TrapKind.Flock:
                 SpawnSheep(runId, dungeon, floor, hero, actors, simModel, cell, 2, 6, rng, feedback);
@@ -281,7 +281,7 @@ public sealed partial class DungeonGameplaySystem
 
         if (!hitHero && hitMob is null)
         {
-            dungeon.AppendLog(runId, $"{def.NameZh} 被触发，但射程内没有目标。");
+            dungeon.AppendLog(runId, $"{def.NameZh} 被触发，但射程内没有目标。", new(AdventureAction.HistoryOnly));
             return;
         }
 
@@ -299,17 +299,17 @@ public sealed partial class DungeonGameplaySystem
                     dmg = Math.Max(0, (int)MathF.Ceiling(dmg * tenacityMult));
             }
             dmg = ApplyHeroDamage(hero, dmg, out var damageBeat);
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, trapCell, hero.Cell, 0, projTag));
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, trapCell, hero.Cell, dmg, $"-{dmg}") { HeroDamage = damageBeat });
-            dungeon.AppendLog(runId, $"_{def.NameZh}_ 发射飞镖击中了你，造成 _{dmg}_ 点伤害！");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, trapCell, hero.Cell, 0, projTag) { TriggeredTrap = kind });
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, trapCell, hero.Cell, dmg, $"-{dmg}") { HeroDamage = damageBeat, TriggeredTrap = kind });
+            dungeon.AppendLog(runId, $"_{def.NameZh}_ 发射飞镖击中了你，造成 _{dmg}_ 点伤害！", new(AdventureAction.HistoryOnly));
 
             if (kind == TrapKind.PoisonDart && hero.IsAlive)
             {
                 var rawPoison = TrapCatalog.ComputePoisonDartDuration(floor.Depth);
                 var poisonDur = Math.Max(1, (int)MathF.Round(rawPoison * WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings)));
                 BuffRules.ApplyPoison(hero.Buffs, poisonDur);
-                dungeon.AppendLog(runId, $"_毒镖的剧毒渗入了伤口！_（中毒 {poisonDur} 回合）");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, poisonDur, "中毒!"));
+                dungeon.AppendLog(runId, $"_毒镖的剧毒渗入了伤口！_（中毒 {poisonDur} 回合）", new(AdventureAction.HistoryOnly));
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, poisonDur, "中毒!") { EffectBuff = BuffKind.Poison, TriggeredTrap = kind });
             }
 
             if (!hero.IsAlive)
@@ -332,15 +332,16 @@ public sealed partial class DungeonGameplaySystem
             }
             BuffRules.RecoverCharm(hitMob.Buffs);
             DamageMob(runId, dungeon, floor, hitMob, dmg, feedback);
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, trapCell, hitMob.Cell, 0, projTag));
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, trapCell, hitMob.Cell, dmg, $"-{dmg}"));
-            dungeon.AppendLog(runId, $"{def.NameZh} 发射飞镖击中了 {hitMob.NameZh}，造成 _{dmg}_ 点伤害。");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, trapCell, hitMob.Cell, 0, projTag) { TriggeredTrap = kind });
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, trapCell, hitMob.Cell, dmg, $"-{dmg}") { TriggeredTrap = kind });
+            if (floor.Visibility.IsVisible(hitMob.Cell))
+                dungeon.AppendLog(runId, $"{def.NameZh} 发射飞镖击中了 {hitMob.NameZh}，造成 _{dmg}_ 点伤害。", new(AdventureAction.HistoryOnly));
 
             if (kind == TrapKind.PoisonDart && hitMob.IsAlive)
             {
                 var poisonDur = TrapCatalog.ComputePoisonDartDuration(floor.Depth);
                 BuffRules.ApplyPoison(hitMob.Buffs, poisonDur);
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hitMob.Cell, hitMob.Cell, poisonDur, "中毒"));
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hitMob.Cell, hitMob.Cell, poisonDur, "中毒") { EffectBuff = BuffKind.Poison, TriggeredTrap = kind });
             }
 
             if (!hitMob.IsAlive)
@@ -374,8 +375,8 @@ public sealed partial class DungeonGameplaySystem
                 {
                     BuffRules.ApplyOoze(hero.Buffs);
                     affectedAny = true;
-                    dungeon.AppendLog(runId, "_淤泥陷阱喷溅出苛性淤泥！_ 踩入积水可将其洗净。");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, trapCell, hero.Cell, 0, "淤泥!"));
+                    dungeon.AppendLog(runId, "_淤泥陷阱喷溅出苛性淤泥！_ 踩入积水可将其洗净。", new(AdventureAction.HistoryOnly));
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, trapCell, hero.Cell, 0, "淤泥!") { EffectBuff = BuffKind.Ooze, TriggeredTrap = TrapKind.Ooze });
                 }
 
                 if (FindAliveMobAt(floor, n) is { OozeImmune: false } mob && !mob.Flying)
@@ -391,13 +392,13 @@ public sealed partial class DungeonGameplaySystem
                     if (mob.IsBoss)
                         EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
                     if (floor.Visibility.IsVisible(mob.Cell))
-                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, trapCell, mob.Cell, 0, "淤泥"));
+                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, trapCell, mob.Cell, 0, "淤泥") { EffectBuff = BuffKind.Ooze, TriggeredTrap = TrapKind.Ooze });
                 }
             }
         }
 
         if (!affectedAny)
-            dungeon.AppendLog(runId, "淤泥陷阱被触发，四周溅满苛性淤泥。");
+            dungeon.AppendLog(runId, "淤泥陷阱被触发，四周溅满苛性淤泥。", new(AdventureAction.HistoryOnly));
     }
 
     private void ActivateBurningTrap(
@@ -426,7 +427,7 @@ public sealed partial class DungeonGameplaySystem
                     floor.SetTerrain(n, TerrainType.Embers);
                     affectedAny = true;
                     if (wasBarricade)
-                        dungeon.AppendLog(runId, "_火焰陷阱烧毁了木质路障！_");
+                        dungeon.AppendLog(runId, "_火焰陷阱烧毁了木质路障！_", new(AdventureAction.HistoryOnly));
                     continue;
                 }
                 if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) != 0)
@@ -442,8 +443,8 @@ public sealed partial class DungeonGameplaySystem
                 if (hero.IsAlive && hero.Cell == n && ArmorGlyphEffects.TryIgnite(hero, rng))
                 {
                     affectedAny = true;
-                    dungeon.AppendLog(runId, "_火焰陷阱引燃了烈火！_ 你陷入燃烧状态（踩水可熄灭）！");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, trapCell, hero.Cell, 0, "燃烧!"));
+                    dungeon.AppendLog(runId, "_火焰陷阱引燃了烈火！_ 你陷入燃烧状态（踩水可熄灭）！", new(AdventureAction.HistoryOnly));
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, trapCell, hero.Cell, 0, "燃烧!") { EffectBuff = BuffKind.Burning, TriggeredTrap = TrapKind.Burning });
                 }
 
                 if (FindAliveMobAt(floor, n) is { } mob && mob.Kind != MobKind.RatKing)
@@ -465,13 +466,13 @@ public sealed partial class DungeonGameplaySystem
                     if (mob.IsBoss)
                         EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
                     if (floor.Visibility.IsVisible(mob.Cell))
-                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, trapCell, mob.Cell, 0, "燃烧"));
+                        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, trapCell, mob.Cell, 0, "燃烧") { EffectBuff = BuffKind.Burning, TriggeredTrap = TrapKind.Burning });
                 }
             }
         }
 
         if (!affectedAny)
-            dungeon.AppendLog(runId, "火焰陷阱轰然燃起，烤焦了周围的地面。");
+            dungeon.AppendLog(runId, "火焰陷阱轰然燃起，烤焦了周围的地面。", new(AdventureAction.HistoryOnly));
     }
 
     private static void ActivateAlarmTrap(
@@ -495,7 +496,8 @@ public sealed partial class DungeonGameplaySystem
                 EnsureBossFloorLocked(runId, dungeon, floor, mob, feedback);
         }
 
-        dungeon.AppendLog(runId, "_刺耳的警报声回荡在整层地牢！_ 周围的怪物都被惊醒并向陷阱集结！");
+        if (floor.Visibility.IsVisible(trapCell))
+            dungeon.AppendLog(runId, "陷阱产生的尖锐的警报声在地牢里回荡！", new(AdventureAction.Alarm));
     }
 
     private static bool[] BuildAllCharOccupiedMask(FloorRuntimeState floor, HeroState hero)

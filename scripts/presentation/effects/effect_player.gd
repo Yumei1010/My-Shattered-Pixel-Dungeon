@@ -30,6 +30,10 @@ var _flare_texture: GradientTexture1D
 func configure_field(profile: StringName, interval: float, light: bool, seed_value: int, burst_count := 0, centered := false, pour_count := 0) -> void:
 	preset = preset.duplicate()
 	preset.profile = profile
+	if profile == &"scream":
+		preset.texture = preload("res://resource/art/specks/scream.tres")
+	elif profile == &"rock":
+		preset.texture = preload("res://resource/art/specks/rock.tres")
 	preset.additive = light
 	preset.emission_interval = interval
 	preset.emission_rect = Rect2(8, 8, 0, 0) if centered or profile == &"blast" else Rect2(0, 0, 16, 16)

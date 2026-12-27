@@ -44,6 +44,13 @@ internal static class DungeonFeedbackAudio
             else if (potion == PotionLiquidFlame) Start(new("burning.mp3"));
             return played;
         }
+        if (feedback.TriggeredTrap != null && feedback.Kind is ProjectileThrown or HeroAttackHit or MobAttackHit)
+        {
+            var view = previous ?? snapshot;
+            if (feedback.Kind != ProjectileThrown && (view.Visible[feedback.SourceCell] || view.Visible[at]))
+                Start(new("hit.mp3", Pitch: (float)GD.RandRange(.8, 1.25)));
+            return played;
+        }
         var attacker = SpdDungeonCanvas.Attacker(feedback, previous ?? snapshot, snapshot);
         if (attacker?.Kind is MobKind.Sentry or MobKind.Ward)
         {

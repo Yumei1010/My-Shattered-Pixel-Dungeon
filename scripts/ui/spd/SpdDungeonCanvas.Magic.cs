@@ -214,6 +214,6 @@ public sealed partial class SpdDungeonCanvas
         _followEnemy = null;
         _followIntensity = 5f;
         _appearTime = 0;
-        for (int i = 0; i < 3; i++) _cellEffects.Add(new(cell, CellEffectKind.Arrival, .2f * i));
+        ShowArrivalLight(cell);
     }
 }

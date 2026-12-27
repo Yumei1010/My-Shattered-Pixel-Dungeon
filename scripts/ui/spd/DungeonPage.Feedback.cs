@@ -165,6 +165,13 @@ public partial class DungeonPage
         for (var i = 0; i < feedback.Length; i++)
         {
             var cue = feedback[i];
+            // 踩中陷阱时先走到触发格，不能让飞镖和伤害在英雄迈步前落下。
+            if (cue.Kind == TrapTriggered && cue.TriggeredTrap != null && moved && movementTime > 0 &&
+                cue.TargetCell == after.Hero.Cell)
+            {
+                yield return movementTime;
+                movementTime = 0;
+            }
             // attackProc 的附加效果先于扣血结算，但与命中共享同一次攻击前摇。
             var contact = cue.Kind == BuffApplied && cue.EffectBuff != null && i + 1 < feedback.Length &&
                 feedback[i + 1] is { Kind: MobAttackHit } hit &&
@@ -174,7 +181,7 @@ public partial class DungeonPage
             {
                 magic = cue.Kind == WandZapped;
                 missile = magic ? null : cue.Label;
-                _dungeonCanvas.StartActorFeedback(cue, before, after);
+                if (cue.TriggeredTrap == null) _dungeonCanvas.StartActorFeedback(cue, before, after);
                 var lightning = magic && cue.Label == ItemDefinitionId.WandLightning;
                 var duration = PlayCue(after, cue, i, null, magic ? 0 : FlightTime(before, cue),
                     silent: lightning && heardLightning, before: before);
@@ -189,7 +196,7 @@ public partial class DungeonPage
                     TraceCue(after, "blast", SpdUiAudio.PlaySfx(this, "blast.mp3") ? "blast.mp3" : "-");
                     Project();
                 }
-                if (!magic)
+                if (!magic && cue.TriggeredTrap == null)
                 {
                     if (cue.Label == ItemDefinitionId.StoneOfBlink && before.Hero.Cell != after.Hero.Cell &&
                         after.Hero.Cell == cue.TargetCell && !feedback.Any(f => f.Kind == HeroTeleported))
@@ -271,6 +278,11 @@ public partial class DungeonPage
     {
         if (!before.Size.ContainsCell(cue.SourceCell) || !before.Size.ContainsCell(cue.TargetCell)) return 0;
         float speed = 240;
+        if (cue.TriggeredTrap != null)
+        {
+            if (!before.Visible[cue.SourceCell] && !before.Visible[cue.TargetCell]) return 0;
+            return _dungeonCanvas.TrapFlight(before, cue).Length() / speed;
+        }
         if (cue.Label == SpiritBowRules.Arrow) speed *= 1.5f;
         else if (cue.SourceCell == before.Hero.Cell && before.Hero.EquippedWeapon?.DefinitionId == ItemDefinitionId.Crossbow &&
                  DartRules.IsDart(cue.Label)) speed *= 3;

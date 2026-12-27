@@ -269,6 +269,14 @@ public sealed partial class SpdDungeonCanvas : Control
         _ => "bb0000"
     });
 
+    // 机关从地格中心发射，同格触发时飞向站上来的角色而非射向原先的空地。
+    internal Vector2 TrapFlight(DungeonViewSnapshot before, DungeonFeedbackEvent cue)
+    {
+        var origin = CellToCenter(before.Size, cue.SourceCell);
+        return cue.SourceCell == cue.TargetCell && !before.VisibleMobs.Any(m => m.Cell == cue.TargetCell)
+            ? HeroAnchor : SpriteCenter(before, cue.TargetCell) - origin;
+    }
+
     internal float ShowFeedback(DungeonViewSnapshot snapshot, DungeonFeedbackEvent fb, float flight = 0,
         DungeonViewSnapshot? before = null)
     {
@@ -276,8 +284,7 @@ public sealed partial class SpdDungeonCanvas : Control
         {
             if (fb.IsGooSlam) ShowGooSlam(snapshot, fb.SourceCell);
             var trap = fb.Kind == DungeonFeedbackKind.TrapTriggered && before.Size.ContainsCell(fb.TargetCell) &&
-                before.Visible[fb.TargetCell] && !snapshot.KnownTraps.IsDefaultOrEmpty
-                ? snapshot.KnownTraps.FirstOrDefault(t => t.Cell == fb.TargetCell)?.Kind : null;
+                (before.Visible[fb.TargetCell] || snapshot.Visible[fb.TargetCell]) ? fb.TriggeredTrap : null;
             _shake.Observe(fb, before.Hero.Cell, trap, MenuDisplay.ScreenShake);
         }
         if (fb.Kind is DungeonFeedbackKind.HeroAttackHit or DungeonFeedbackKind.HeroSurpriseHit or DungeonFeedbackKind.MobAttackHit
@@ -352,8 +359,10 @@ public sealed partial class SpdDungeonCanvas : Control
                     _cellEffects.Add(new(fb.TargetCell, CellEffectKind.Discovery));
                 break;
             case DungeonFeedbackKind.TrapTriggered:
-                if (before != null && ShowTrap(snapshot, before, fb.TargetCell)) break;
-                SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "触发陷阱!" : fb.Label, new Color(1.0f, 0.56f, 0.22f, 1f));
+                if (fb.TriggeredTrap is { } kind)
+                    ShowTrap(snapshot, before ?? snapshot, fb.TargetCell, kind);
+                else if (!string.IsNullOrEmpty(fb.Label))
+                    SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(1.0f, 0.56f, 0.22f, 1f));
                 break;
             case DungeonFeedbackKind.BossPumpUp:
                 if (fb.Amount == 1 && before != null && snapshot.Visible[fb.SourceCell])
@@ -386,12 +395,15 @@ public sealed partial class SpdDungeonCanvas : Control
             case DungeonFeedbackKind.ProjectileThrown:
                 if (flight > 0 && snapshot.Size.ContainsCell(fb.SourceCell) && snapshot.Size.ContainsCell(fb.TargetCell))
                 {
+                    var view = before ?? snapshot;
+                    bool trapShot = fb.TriggeredTrap != null;
+                    var from = trapShot ? CellToCenter(view.Size, fb.SourceCell) : SpriteCenter(view, fb.SourceCell);
                     _projectiles.Add(new ProjectileFlight
                     {
                         Duration = flight,
-                        FromWorld = SpriteCenter(before ?? snapshot, fb.SourceCell),
-                        ToWorld = SpriteCenter(before ?? snapshot, fb.TargetCell),
-                        Appearance = before?.Hero.Backpack.FirstOrDefault(i => i.DefinitionId == fb.Label)?.SpriteRect,
+                        FromWorld = from,
+                        ToWorld = trapShot ? from + TrapFlight(view, fb) : SpriteCenter(view, fb.TargetCell),
+                        Appearance = trapShot ? null : before?.Hero.Backpack.FirstOrDefault(i => i.DefinitionId == fb.Label)?.SpriteRect,
                         DefinitionId = string.IsNullOrEmpty(fb.Label) ? ItemDefinitionId.ThrowingStone : fb.Label
                     });
                 }
@@ -400,7 +412,8 @@ public sealed partial class SpdDungeonCanvas : Control
                 if (snapshot.Size.ContainsCell(fb.TargetCell) && snapshot.Visible[fb.TargetCell])
                 {
                     SpawnPopup(snapshot.Size, fb.TargetCell, MenuWidgets.T("actors.buffs.ooze.name"), Color.FromHtml("ff8800"));
-                    _impacts.Add(new Impact(fb.TargetCell, null, false, 5, -MathF.PI / 2, Colors.Black, MathF.PI));
+                    if (fb.TriggeredTrap != TrapKind.Ooze)
+                        _impacts.Add(new Impact(fb.TargetCell, null, false, 5, -MathF.PI / 2, Colors.Black, MathF.PI));
                 }
                 break;
             case DungeonFeedbackKind.BuffApplied when fb.EffectBuff is BuffKind.Poison or BuffKind.Bleeding or BuffKind.Burning:
@@ -817,7 +830,7 @@ public sealed partial class SpdDungeonCanvas : Control
             var t = Math.Clamp(proj.Elapsed / proj.Duration, 0f, 1f);
             var worldPos = proj.FromWorld.Lerp(proj.ToWorld, t);
             var screenPos = origin + worldPos * _tileZoom;
-            var lookupId = proj.DefinitionId is "dart" or "poison_dart" ? ItemDefinitionId.Dart : proj.DefinitionId;
+            var lookupId = proj.DefinitionId;
             var arrow = lookupId == SpiritBowRules.Arrow;
             var rect = arrow ? new ItemSpriteRect(128, 16, 11, 11)
                 : proj.Appearance is { Width: > 0 } appearance ? appearance
@@ -825,9 +838,8 @@ public sealed partial class SpdDungeonCanvas : Control
             var drawW = rect.Width * _tileZoom;
             var drawH = rect.Height * _tileZoom;
             var angle = (proj.ToWorld - proj.FromWorld).Angle() + MathF.PI * 0.25f + (arrow || DartRules.IsDart(lookupId) ? 0 : proj.Elapsed * MathF.Tau * 2f);
-            var projTint = proj.DefinitionId == "poison_dart" ? new Color(0.55f, 1.0f, 0.55f, 1f) : Colors.White;
             DrawSetTransform(screenPos, angle, Vector2.One);
-            DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, new Rect2(-drawW * 0.5f, -drawH * 0.5f, drawW, drawH), new Rect2(rect.X, rect.Y, rect.Width, rect.Height), projTint);
+            DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, new Rect2(-drawW * 0.5f, -drawH * 0.5f, drawW, drawH), new Rect2(rect.X, rect.Y, rect.Width, rect.Height));
             DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
         }
 

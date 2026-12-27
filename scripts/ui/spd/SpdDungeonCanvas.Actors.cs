@@ -112,7 +112,7 @@ public sealed partial class SpdDungeonCanvas
 
     internal static MobSnapshot? Attacker(DungeonFeedbackEvent cue, DungeonViewSnapshot before, DungeonViewSnapshot after)
     {
-        if (cue.Kind is not (DungeonFeedbackKind.MobAttackHit or DungeonFeedbackKind.MobAttackMiss) ||
+        if (cue.TriggeredTrap != null || cue.Kind is not (DungeonFeedbackKind.MobAttackHit or DungeonFeedbackKind.MobAttackMiss) ||
             cue.DamageSource is not (DungeonDamageSource.Unknown or DungeonDamageSource.Magic)) return null;
         var mob = after.VisibleMobs.FirstOrDefault(m => m.Cell == cue.SourceCell && after.Visible[m.Cell])
             ?? before.VisibleMobs.FirstOrDefault(m => m.Cell == cue.SourceCell && before.Visible[m.Cell]);

@@ -42,29 +42,87 @@ public sealed partial class SpdDungeonCanvas
         }
     }
 
-    private bool ShowTrap(DungeonViewSnapshot snap, DungeonViewSnapshot before, int cell)
+    // 回收后释放的陷阱不在地面列表中，连锁引爆也会改变地形。以触发事件为准。
+    private void ShowTrap(DungeonViewSnapshot snap, DungeonViewSnapshot before, int cell, TrapKind kind)
     {
-        if (snap.KnownTraps.IsDefaultOrEmpty || !snap.Size.ContainsCell(cell)) return false;
-        var trap = snap.KnownTraps.FirstOrDefault(t => t.Cell == cell);
-        if (trap?.Kind == TrapKind.Explosive)
+        if (!snap.Size.ContainsCell(cell)) return;
+        bool Seen(int pos) => before.Visible[pos] || snap.Visible[pos];
+        bool Open(int pos) => (TerrainRules.GetBaseFlags(before.Terrain[pos]) & TerrainFlags.Solid) == 0;
+        var view = before.Visible[cell] ? before : snap;
+        switch (kind)
         {
-            if (before.Visible[cell])
-                _bursts.Add(SpawnField(before, cell, "blast", "blast", .04f, true, 30));
-            foreach (int pos in VisibleSquare(before, cell, 1))
-            {
-                var flags = TerrainRules.GetBaseFlags(before.Terrain[pos]);
-                if ((flags & (TerrainFlags.Solid | TerrainFlags.Flammable)) != TerrainFlags.Solid)
-                    _bursts.Add(SpawnField(before, pos, "smoke", "smoke", .04f, false, 4));
-            }
-            return true;
+            case TrapKind.Explosive:
+                if (Seen(cell)) _bursts.Add(SpawnField(view, cell, "blast", "blast", .04f, true, 30));
+                foreach (int pos in VisibleSquare(view, cell, 1))
+                {
+                    var flags = TerrainRules.GetBaseFlags(before.Terrain[pos]);
+                    if ((flags & (TerrainFlags.Solid | TerrainFlags.Flammable)) != TerrainFlags.Solid)
+                        _bursts.Add(SpawnField(view, pos, "smoke", "smoke", .04f, false, 4));
+                }
+                break;
+            case TrapKind.Flock:
+            case TrapKind.Summoning:
+                foreach (var mob in snap.VisibleMobs)
+                {
+                    if (!snap.Visible[mob.Cell] || before.VisibleMobs.Any(m => m.ActorId == mob.ActorId)) continue;
+                    int distance = snap.Size.ChebyshevDistance(cell, mob.Cell);
+                    if (kind == TrapKind.Flock && mob.Kind == MobKind.Sheep && distance <= 2)
+                        _cellEffects.Add(new(mob.Cell, CellEffectKind.Wool));
+                    if (kind == TrapKind.Summoning && mob.Kind != MobKind.Sheep && distance == 1)
+                        ShowArrivalLight(mob.Cell);
+                }
+                break;
+            case TrapKind.Teleportation:
+            case TrapKind.Gateway:
+                // 英雄的到达光效由 HeroTeleported 处理，怪物按身份追踪落点。
+                var moved = before.VisibleMobs.FirstOrDefault(m => m.Cell == cell);
+                if (moved != null && snap.VisibleMobs.FirstOrDefault(m => m.ActorId == moved.ActorId) is { } dest &&
+                    dest.Cell != cell && snap.Visible[dest.Cell]) ShowArrivalLight(dest.Cell);
+                break;
+            case TrapKind.Alarm when Seen(cell):
+                _bursts.Add(SpawnField(view, cell, "spark", "scream", .3f, false, centered: true, pourCount: 3));
+                break;
+            case TrapKind.Gripping when Seen(cell):
+                var center = snap.Hero.Cell == cell || snap.VisibleMobs.Any(m => m.Cell == cell)
+                    ? SpriteCenter(snap, cell) : CellToCenter(snap.Size, cell);
+                CastRay("wound", center, center, cell);
+                break;
+            case TrapKind.Chilling when Seen(cell):
+                Splash(cell, new Color("b2d6ff"));
+                break;
+            case TrapKind.Ooze:
+            case TrapKind.Burning:
+            case TrapKind.Shocking:
+                foreach (int pos in VisibleSquare(view, cell, 1).Where(Open))
+                {
+                    if (kind == TrapKind.Ooze) Splash(pos, Colors.Black);
+                    else if (kind == TrapKind.Burning)
+                        _bursts.Add(SpawnField(view, pos, "flame", "flame", .04f, true, 5));
+                    else _bursts.Add(SpawnField(view, pos, "spark", "spark", .05f, true, pourCount: 8));
+                }
+                break;
+            case TrapKind.Toxic or TrapKind.Confusion when Seen(cell):
+                bool confusion = kind == TrapKind.Confusion;
+                _bursts.Add(SpawnField(view, cell, "toxic", confusion ? "confusion" : "toxic", .08f, confusion, pourCount: 8));
+                break;
+            case TrapKind.Rockfall:
+                foreach (int pos in VisibleSquare(view, cell, 2).Where(Open))
+                {
+                    var rocks = SpawnField(view, pos, "spark", "rock", .07f, false, pourCount: 10);
+                    rocks.Position += Vector2.Up * TileBaseSize;
+                    _bursts.Add(rocks);
+                }
+                break;
+            // 飞镖由 ProjectileThrown 单独演出，毒气喷口由持续的地面气体驱动。
         }
-        if (trap?.Kind != TrapKind.Flock) return false;
-        foreach (var sheep in snap.VisibleMobs)
-            if (sheep.Kind == MobKind.Sheep && snap.Visible[sheep.Cell] &&
-                snap.Size.ChebyshevDistance(cell, sheep.Cell) <= 2 &&
-                !before.VisibleMobs.Any(m => m.ActorId == sheep.ActorId))
-                _cellEffects.Add(new(sheep.Cell, CellEffectKind.Wool));
-        return true;
+
+        void Splash(int pos, Color tint) => _impacts.Add(new Impact(pos, null, false, 5,
+            -MathF.PI / 2, tint, MathF.PI, CellToCenter(snap.Size, pos)));
+    }
+
+    private void ShowArrivalLight(int cell)
+    {
+        for (int i = 0; i < 3; i++) _cellEffects.Add(new(cell, CellEffectKind.Arrival, .2f * i));
     }
 
     private void DrawCellEffects(bool aboveFog)

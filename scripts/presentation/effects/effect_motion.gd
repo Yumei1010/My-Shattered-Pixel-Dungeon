@@ -3,7 +3,7 @@ extends RefCounted
 ## Derived from SPD 4.0.3, commit 0fbf411d. GPL-3.0-or-later.
 ## Copyright (C) 2012-2015 Oleg Dolya; 2014-2026 Evan Debenham.
 
-const PROFILES = ["flame", "elmo", "goo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "blast", "blood", "blood_burst", "leaf", "magic", "white", "force", "ward", "ward_up", "healing", "toxic", "corrosion_gas", "paralysis_gas", "steam", "star", "jet", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow", "shaft", "coin", "sewer_leaf", "sink", "magic_attracting", "earth", "earth_burst", "earth_attract", "shadow", "rainbow"]
+const PROFILES = ["flame", "elmo", "goo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "blast", "blood", "blood_burst", "leaf", "magic", "white", "force", "ward", "ward_up", "healing", "toxic", "corrosion_gas", "paralysis_gas", "steam", "star", "jet", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow", "shaft", "coin", "sewer_leaf", "sink", "magic_attracting", "earth", "earth_burst", "earth_attract", "shadow", "rainbow", "rock", "scream"]
 
 
 static func create_particle(profile: StringName, random: Callable) -> Dictionary:
@@ -53,6 +53,18 @@ static func create_particle(profile: StringName, random: Callable) -> Dictionary
 			if profile == &"blood_burst":
 				s.velocity = _polar(random.call(0.0, TAU), random.call(16.0, 32.0))
 				s.base_size = 5.0
+		&"rock":
+			s.textured = true
+			s.life = 0.2
+			s.angle = random.call(0.0, 360.0)
+			s.spin = random.call(-360.0, 360.0)
+			s.size = 7.0 * random.call(1.0, 2.0)
+			s.velocity.y = 64.0
+			s.position.y -= s.velocity.y * s.life
+		&"scream":
+			s.textured = true
+			s.life = 0.9
+			s.alpha = 0.0
 		&"coin":
 			s.textured = true
 			s.size = 7.0
@@ -213,6 +225,11 @@ static func step(s: Dictionary, dt: float, random: Callable, emitter := Vector2.
 		&"blood", &"blood_burst":
 			s.size = s.base_size * p
 			s.alpha = (1.0 - p) * 2.5 if p > 0.6 else 1.0
+		&"rock":
+			s.alpha = minf(1.0, t * 5.0)
+		&"scream":
+			s.size = t * 49.0
+			s.alpha = sqrt(maxf(0.0, 2.0 * minf(t, p)))
 		&"coin":
 			var brightness := (absf(cos(s.left * 5.0)) + 1.0) * 0.5
 			s.color = Color(brightness, brightness, brightness)

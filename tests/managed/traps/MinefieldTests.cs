@@ -80,6 +80,7 @@ public sealed class MinefieldTests : EquipmentCommandFixture
         Assert.False(Floor.Visibility.IsVisible(door - Floor.Size.Width));
         await Act(HeroIntent.Throw(Bag.FindFirstInBackpackByDefinition(ThrowingSpear)!.ItemId, mine));
         Assert.Equal(TerrainType.InactiveTrap, Floor.Terrain[mine]);
+        Assert.DoesNotContain(Dungeon.CaptureLogs(), line => line.Contains("_炸弹_ 爆炸了"));
         Assert.InRange(Hero.Hp, 1, hp - 1);
         Assert.Equal(TerrainType.Embers, Floor.Terrain[door]);
         Assert.True(Floor.Visibility.IsVisible(door - Floor.Size.Width));

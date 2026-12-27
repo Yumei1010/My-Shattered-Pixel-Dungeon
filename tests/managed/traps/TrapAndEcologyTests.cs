@@ -101,6 +101,8 @@ public sealed class TrapAndEcologyTests
             Assert.True(hero.Hp <= hpBeforeDart);
             Assert.Contains(latest.Feedback, f => f.Kind == DungeonFeedbackKind.TrapTriggered && f.TargetCell == secretCell &&
                 f.TriggeredTrap == TrapKind.WornDart);
+            Assert.Contains(latest.Feedback, f => f.Kind == DungeonFeedbackKind.ProjectileThrown &&
+                f.SourceCell == secretCell && f.TargetCell == hero.Cell && f.TriggeredTrap == TrapKind.WornDart);
 
             // 2. 踩踏 PoisonDart -> 施加 Poison Buff
             hero.Hp = hero.MaxHp;
@@ -125,6 +127,7 @@ public sealed class TrapAndEcologyTests
             floor.Traps[oozeCell] = new TrapRuntimeState { Cell = oozeCell, Kind = TrapKind.Ooze, Visible = true, Active = true };
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(0, 1)));
             Assert.Contains(hero.Buffs, b => b.Kind == BuffKind.Ooze);
+            Assert.Contains(latest.Feedback, f => f.TriggeredTrap == TrapKind.Ooze && f.EffectBuff == BuffKind.Ooze);
             Assert.DoesNotContain(swarm.Buffs, b => b.Kind == BuffKind.Ooze);
             hero.Buffs.Clear();
 
@@ -151,6 +154,9 @@ public sealed class TrapAndEcologyTests
             floor.Traps[alarmCell] = new TrapRuntimeState { Cell = alarmCell, Kind = TrapKind.Alarm, Visible = true, Active = true };
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
             Assert.NotEqual(MobAiState.Sleeping, farMob.AiState);
+            Assert.Single(latest.LogMessages, m => m?.Action == AdventureAction.Alarm);
+            Assert.Contains(latest.RecentLogs.Zip(latest.LogMessages), pair =>
+                pair.First.Contains("毒镖的剧毒") && pair.Second?.Action == AdventureAction.HistoryOnly);
         }
         finally
         {
