@@ -162,12 +162,14 @@ public static partial class SewerFloorGenerator
         GenerateNext(rootSeed, depth, previous, 0, context, token, trinkets);
 
     internal static SewerFloorData GenerateNext(long rootSeed, int depth, SewerGenerationState? previous,
-        int allocatedArtifacts, RuleRandomContext? context = null, CancellationToken token = default, FloorTrinkets trinkets = default) =>
+        int allocatedArtifacts, RuleRandomContext? context = null, CancellationToken token = default,
+        FloorTrinkets trinkets = default, bool hideEntranceDoors = false) =>
         FloorCreation.Run<SewerFloorPlan, SewerFloorData>(rootSeed, FloorId.Create(depth),
             context ?? new RuleRandomContext(rootSeed), floor => SewerFloorPlan.Prepare(rootSeed, floor, previous, trinkets),
-            (floor, plan) => TryBuildSewer(rootSeed, floor, plan, allocatedArtifacts), 32, token);
+            (floor, plan) => TryBuildSewer(rootSeed, floor, plan, allocatedArtifacts, hideEntranceDoors), 32, token);
 
-    private static SewerFloorData? TryBuildSewer(long rootSeed, FloorCreation creation, SewerFloorPlan plan, int allocatedArtifacts = 0)
+    private static SewerFloorData? TryBuildSewer(long rootSeed, FloorCreation creation, SewerFloorPlan plan,
+        int allocatedArtifacts = 0, bool hideEntranceDoors = false)
     {
         var (id, seed, rng, token) = creation;
         int depth = id.Depth;
@@ -181,7 +183,7 @@ public static partial class SewerFloorGenerator
         long built = stream.PeekLong();
         token.ThrowIfCancellationRequested();
         var loot = new SewerLoot(rootSeed, plan, rng, allocatedArtifacts);
-        var options = new SewerPaintOptions(depth, plan.State.Feeling,
+        var options = new SewerPaintOptions(depth, plan.State.Feeling, hideEntranceDoors,
             TrapRevealChance: .1f * plan.State.Trinkets.Mechanism, Trinkets: plan.State.Trinkets) { Loot = loot };
         var floor = SewerPainter.PaintFloor(layout, rng, options);
         long painted = stream.PeekLong();
@@ -220,6 +222,17 @@ public static partial class SewerFloorGenerator
         if (plan.State.Feeling == SewerFeeling.Secrets)
             for (int i = 0; i < terrain.Length; i++)
                 passable[i] |= terrain[i] == TerrainType.SecretDoor;
+        else if (hideEntranceDoors)
+        {
+            // 只为生成阶段的可达性检查打开搜索教学暗门。实际通行和视野仍按暗门处理。
+            int entrance = floor.Rooms.Single(r => r.Bounds.Kind == DungeonRoomKind.Entrance).Bounds.Id;
+            foreach (var passage in map.Passages)
+            {
+                if (passage.A != entrance && passage.B != entrance) continue;
+                int cell = size.PointToCell(passage.Position);
+                passable[cell] |= terrain[cell] == TerrainType.SecretDoor;
+            }
+        }
         var distances = finder.BuildDistanceMap(size, map.EntranceCell, passable);
         if (distances[map.ExitCell] == GridPathfinder.UnreachableDistance) return null;
         if (!SideRoomsAccessible(floor, terrain, finder)) return null;

@@ -112,6 +112,59 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.Equal((1, start + 1, 1f), (Floor.Depth, Hero.Cell, Time));
     }
 
+    [Theory]
+    [InlineData(494175135946L, false)]
+    [InlineData(494175135946L, true)]
+    [InlineData(2666391431013L, false)]
+    public async Task P510_SearchPageControlsNewFloorTwoDoorsOnly(long seed, bool alreadyFound)
+    {
+        _seed = seed;
+        await StartHero("warrior");
+        ulong search = JournalPages.Unlock(GuidePage, 0);
+        if (alreadyFound)
+        {
+            var known = ItemInstance.Create(Dungeon.AllocateItemId(Run), GuidePage, 1, 0, true, false);
+            Floor.Items.Add(GroundItemState.FromItemInstance(known, Hero.Cell, 0));
+            await Act(HeroIntent.PickUp(Hero.Cell, known.ItemId));
+        }
+        Assert.Equal(alreadyFound, (Hero.Quests.Pages & search) != 0);
+        Hero.Cell = Floor.ExitCell;
+        await Act(HeroIntent.Descend());
+        Assert.Equal(2, Floor.Depth);
+        var doors = seed == 494175135946L ? new[] { 147, 339 } : new[] { 756, 820 };
+        if (alreadyFound)
+        {
+            Assert.Equal(TerrainType.Door, Floor.Terrain[147]);
+            Assert.DoesNotContain(Floor.Items, i => i.DefinitionId == GuidePage && i.Page == 0);
+            return;
+        }
+
+        var page = Assert.Single(Floor.Items, i => i.DefinitionId == GuidePage && i.Page == 0);
+        if (seed == 2666391431013L) Assert.Equal(TerrainType.Water, Floor.Terrain[page.Cell]);
+        Assert.All(doors, door => Assert.Equal(TerrainType.SecretDoor, Floor.Terrain[door]));
+        Assert.Null(Hero.Milestones.TutorialDoors);
+        Hero.Cell = page.Cell;
+        await Act(HeroIntent.PickUp(page.Cell, page.ItemId));
+        Assert.NotEqual(0UL, Hero.Quests.Pages & search);
+        Assert.DoesNotContain(Floor.Items, i => i.ItemId == page.ItemId);
+        await Resume();
+        Assert.All(doors, door => Assert.Equal(TerrainType.SecretDoor, Floor.Terrain[door]));
+        int target = doors[0];
+        Hero.Cell = Beside(target);
+        float time = Time;
+        await Act(HeroIntent.Search());
+        Assert.Equal(time + 2, Time);
+        Assert.Equal(TerrainType.Door, Floor.Terrain[target]);
+        Assert.Equal(TerrainType.SecretDoor, Floor.Terrain[doors[1]]);
+        Hero.Cell = Floor.EntranceCell;
+        await Act(HeroIntent.Ascend());
+        Assert.Equal(1, Floor.Depth);
+        await Act(HeroIntent.Descend());
+        Assert.Equal(TerrainType.Door, Floor.Terrain[target]);
+        Assert.Equal(TerrainType.SecretDoor, Floor.Terrain[doors[1]]);
+        Assert.DoesNotContain(Floor.Items, i => i.DefinitionId == GuidePage && i.Page == 0);
+    }
+
     private MobState Ghost => Floor.Mobs.Values.Single(m => m.Kind == MobKind.SadGhost);
     private MobState Quarry => Floor.Mobs.Values.Single(m => m.IsGhostTarget);
 

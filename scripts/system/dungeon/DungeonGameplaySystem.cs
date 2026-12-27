@@ -1921,9 +1921,12 @@ public sealed partial class DungeonGameplaySystem(
         if (creating)
         {
             var previous = targetDepth > 1 && dungeon.TryGetFloor(targetDepth - 1, out var prior) ? prior.Generation : null;
+            // RegularPainter 只在尚未得到搜索页时隐藏二层入口的普通门。重访沿用已探索的地图。
+            bool hideDoors = RegionalLoot.Entrance(targetDepth, dungeon.Hero!.Quests.Pages, false)
+                is { Id: ItemDefinitionId.GuidePage };
             var data = SewerFloorGenerator.GenerateNext(randomModel.RootSeed!.Value, targetDepth, previous,
                 SewerLoot.ArtifactMask(AllocatedArtifacts(dungeon.Hero!, dungeon.CaptureFloors())),
-                trinkets: FloorTrinkets.Capture(dungeon.Hero!.Belongings));
+                trinkets: FloorTrinkets.Capture(dungeon.Hero.Belongings), hideEntranceDoors: hideDoors);
             (targetFloor, nextItemId, _) = BuildFloorRuntimeState(data, simulation.Now, nextItemId, actors.NextActorIdValue);
             PlaceDocuments(data, targetFloor, dungeon.Hero.Quests.Pages, ref nextItemId);
         }
@@ -3224,11 +3227,13 @@ public sealed partial class DungeonGameplaySystem(
                     cells.Add(cell);
             }
             bool guide = drop.Value.Id == ItemDefinitionId.Guidebook;
-            if (guide && (tutorialHero != null || cells.Count == 0))
+            // EntranceRoom.placeEarlyGuidePages 的搜索页也可落在水上，避开楼梯和房间最下沿。
+            bool searchPage = data.Depth == 2 && drop.Value is { Id: ItemDefinitionId.GuidePage, Page: 0 };
+            if (searchPage || guide && (tutorialHero != null || cells.Count == 0))
                 cells = EntranceGuideCells(floor, room, used, tutorialHero);
             if (cells.Count == 0) return;
             int chosen = cells[random.NextInt(cells.Count)];
-            if (guide && floor.Terrain[chosen] == TerrainType.HighGrass)
+            if ((guide || searchPage) && floor.Terrain[chosen] == TerrainType.HighGrass)
                 floor.SetTerrain(chosen, TerrainType.Grass);
             used.Add(chosen);
             var item = ItemInstance.Create(checked(next++), drop.Value.Id, drop.Value.Quantity, 0, true, false);
