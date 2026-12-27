@@ -559,6 +559,15 @@ python3 -B verify/p510_groups.py p5-sewers-groups.tsv archive/7 archive/8 archiv
 
 `route` 对应首局、同种子雾边、死亡重开与出口存读。`interactions` 核对拾取、投蜂、火场与跳崖等单项。`search` 检查二层门、指南和容器。`secondary` 检查后一次连续路线和二至五层隔离存档。`groups` 保留原表前九列，校验引用和证据分类。归档只带索引所需的上游图，完整重验上游仍用相应包。每次重新采集均应保留初次失败，单独记录改动条件、版本和完整复跑。
 
+复查生成和物品时，使用只读原版仓库，`HEAD` 固定在 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`。回到项目根目录执行下列命令。`source_dir` 指向原版。物品目录的历史源树摘要按 CRLF 计算，在 Linux 上只对该进程设置 Git 换行选项。五个依赖的版本与 SHA-256 均由工具固定，首次运行需要 Maven Central 或已校验的 `--cache`。
+
+```bash
+source_dir=../shattered-pixel-dungeon
+python3 -B tools/reference/generation/replay.py --source "$source_dir" --print-hashes
+GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.autocrlf GIT_CONFIG_VALUE_0=true \
+  python3 -B tools/reference/items/verify_catalog.py --source "$source_dir" --print-hashes
+```
+
 ## 设置窗口
 
 从 [SettingsMenu](../scenes/ui/menu/settings_menu/settings_menu.tscn) 调整外框和底部标签栏。标题页和地牢共用此场景。单独打开下列场景即可预览对应内容，横屏内容区为 223 × 86 逻辑像素。

@@ -37,7 +37,7 @@ JARS = {
     "com/badlogicgames/gdx/gdx/1.14.2": "a835710bb135c2c687723b9474d5620f8158af90a96e07ce492f6169d7eee8cc",
     "com/badlogicgames/gdx/gdx-freetype/1.14.2": "b046fa59cae2527c18f0b308b317d5f1e85563a91832dfb69462a112b0156d11",
     "com/badlogicgames/gdx/gdx-jnigen-loader/2.5.2": "df81f23cfd6785c52d35e108eeaa3930f559d4d2770a6102e75ca7bfa6f9f27a",
-    "com/badlogicgames/gdx/gdx-controllers-core/2.2.4": "04da67627b1a3646ef8f214c91d296742a7c05597dbc2167aaab09cbdcc77470",
+    "com/badlogicgames/gdx-controllers/gdx-controllers-core/2.2.4": "04da67627b1a3646ef8f214c91d296742a7c05597dbc2167aaab09cbdcc77470",
     "org/json/json/20170516": "813f37e4820f1854e8a4eb4f80df94bf1b1f2ec6c3b72692f23ab9a556256af6",
 }
 
