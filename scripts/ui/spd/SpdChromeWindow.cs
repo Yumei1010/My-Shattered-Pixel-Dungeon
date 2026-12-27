@@ -106,10 +106,18 @@ public sealed partial class SpdChromeWindow : Control
         var scroll = new ScrollContainer
         {
             FollowFocus = true,
+            ScrollDeadzone = 2,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
         rootVBox.AddChild(scroll);
 
+        // 允许从选项或正文开始滑动。滚动容器接管手势后会取消按钮的按下状态。
+        _bodyContainer.MouseFilter = MouseFilterEnum.Pass;
+        _bodyContainer.ChildEnteredTree += child =>
+        {
+            if (child is BaseButton or RichTextLabel { ScrollActive: false, SelectionEnabled: false })
+                ((Control)child).MouseFilter = MouseFilterEnum.Pass;
+        };
         _bodyContainer.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _bodyContainer.AddThemeConstantOverride("separation", 8);
         scroll.AddChild(_bodyContainer);

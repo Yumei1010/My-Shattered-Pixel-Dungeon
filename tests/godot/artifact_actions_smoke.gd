@@ -43,7 +43,11 @@ func _run() -> void:
 	var page := await _continue_seed_slot()
 	if not page or not await _press_all(page, ["Items3", "ActionEquip"]) or not await _settled(page, 1):
 		return
-	if not await _press_all(page, ["Equipment2", "ActionBind", "PickQuickSlot_3"]) or not await _settled(page, 1):
+	if not await _press_all(page, ["Equipment2", "ActionBind"]):
+		return
+	if "--touch" in args and not await _swipe_slots(page):
+		return
+	if not await _press_all(page, ["PickQuickSlot_3"]) or not await _settled(page, 1):
 		return
 	if not await _press_all(page, ["Equipment2", "Action" + ACTIONS[id]]):
 		return
@@ -148,6 +152,34 @@ func _run() -> void:
 			return
 	print("ARTIFACT ACTIONS SMOKE PASS ", id)
 	quit(0)
+
+
+func _swipe_slots(page: Node) -> bool:
+	Input.emulate_mouse_from_touch = true
+	var button := _find_button(page, "PickQuickSlot_3")
+	var scroll := button.get_parent().get_parent() as ScrollContainer
+	# 整个滑动都在同一按钮内，确保取消点击由滚动容器负责。
+	var point := button.get_screen_transform() * (button.size * Vector2(.5, .75))
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.position = point
+	Input.parse_input_event(touch)
+	await process_frame
+	for i in 3:
+		var drag := InputEventScreenDrag.new()
+		drag.relative = button.get_screen_transform().basis_xform(Vector2(0, -6))
+		point += drag.relative
+		drag.position = point
+		Input.parse_input_event(drag)
+		await process_frame
+	var release := InputEventScreenTouch.new()
+	release.position = point
+	Input.parse_input_event(release)
+	await _wait_frames(5)
+	if not is_instance_valid(scroll) or scroll.scroll_vertical <= 0 or page.get("HasPendingIntentRequest"):
+		_fail("Swiping on a slot must scroll without binding.")
+		return false
+	return true
 
 
 func _press_all(page: Node, keys: Array) -> bool:
