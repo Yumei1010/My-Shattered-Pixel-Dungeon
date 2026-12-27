@@ -1,10 +1,11 @@
 extends "res://tests/godot/desktop_ui_smoke.gd"
 
-# --resolution WxH --script res://tests/godot/p505_desktop_smoke.gd -- --lang=eng --size=WxH [--capture] [--review]
+# --resolution WxH --script res://tests/godot/p505_desktop_smoke.gd -- --lang=eng --size=WxH [--capture] [--review] [--p510]
 const TITLES := {"eng": "Enter the Dungeon", "zhs": "进入地牢", "zht": "進入地下城"}
 const SEED := "20260401"
 var output: String
 var language := "zhs"
+var combined := false
 var layout_errors: Array[String] = []
 
 
@@ -33,9 +34,11 @@ func _run() -> void:
 	elif root.size != size:
 		_fail("Client size mismatch: expected %s, got %s" % [size, root.size])
 		return
+	combined = "--p510" in OS.get_cmdline_user_args()
 	var sample := "%dx%d-%s" % [size.x, size.y, language]
 	var folder := "P5-05-R1" if "--review" in OS.get_cmdline_user_args() else "P5-05-A-01"
 	if "--p506" in OS.get_cmdline_user_args(): folder = "P5-06"
+	if combined: folder = "P5-10"
 	output = ProjectSettings.globalize_path("res://artifacts/p5/" + folder + "/godot/" + sample)
 	var saves := output.path_join("saves")
 	if DirAccess.make_dir_recursive_absolute(saves) != OK:
@@ -48,7 +51,9 @@ func _run() -> void:
 	if not settings:
 		_fail("Cannot write test preferences")
 		return
-	settings.store_string(JSON.stringify({"Language": language, "Zoom": 2, "SystemFont": true}))
+	var requested := 3 if combined and size == Vector2i(960, 600) else 2
+	settings.store_string(JSON.stringify({"Language": language, "Zoom": requested, "SystemFont": true}))
+	if combined: print("P510 requested=", requested, " sample=", sample)
 	settings.close()
 	print("P505 sample=", sample, " seed=", SEED, " display=", DisplayServer.get_name())
 	if change_scene_to_file(TITLE_SCENE_PATH) != OK:
@@ -103,7 +108,7 @@ func _run() -> void:
 		if player.playing:
 			_fail("Playback survived window close")
 			return
-	print("P5-05 DESKTOP PASS ", sample)
+	print("P5-10 DESKTOP PASS " if combined else "P5-05 DESKTOP PASS ", sample)
 	await create_timer(1.0).timeout
 	_fail("Window close timed out")
 
@@ -255,6 +260,7 @@ func _explore(page: Node) -> bool:
 			_fail("Stack count or outline overprinted in " + slot)
 			return false
 	if not await _record("04-start"): return false
+	if combined and not await _combined_edges(page): return false
 	var hud := page.get_node("DungeonHud") as Control
 	var canvas := page.get_node("DungeonCanvas") as Control
 	var bag := hud.get_node("Dock/InventoryPane") as Control
@@ -326,7 +332,81 @@ func _explore(page: Node) -> bool:
 	if not _tap_cell(page, 1005) or not await _state(page, 2, 1038, 2): return false
 	if not await _record("07-thrown"): return false
 	if not _tap_cell(page, 1005) or not await _state(page, 4, 1005, 3): return false
+	if combined:
+		var log_label := page.find_child("GameLogLabel", true, false) as RichTextLabel
+		var text := log_label.get_parsed_text()
+		var expected := {"eng": "You picked up: throwing stone.", "zhs": "你获得了：投石。", "zht": "你獲得了:石子。"}
+		print("P510 recovered log=", text.replace("\n", " / "))
+		if text.count(expected[language]) != 1 or text.contains("掷向了远处"):
+			layout_errors.append("Ground throw and pickup text: " + text)
 	return await _record("08-recovered")
+
+
+func _combined_edges(page: Node) -> bool:
+	var size := root.get_visible_rect().size
+	var first := _find_button(page, "QuickSlotButton_1")
+	var last := _find_button(page, "QuickSlotButton_6")
+	var prompt := page.find_child("SelectionPrompt", true, false) as Label
+	var hint := page.find_child("ItemHint", true, false) as Control
+	var edge := size - Vector2(350, 190)
+	if not first or not last or not prompt or not hint or last.get_global_rect().end.x != size.x - 128:
+		_fail("Missing six-slot toolbar")
+		return false
+	print("P510 first=", first.get_global_rect(), " last=", last.get_global_rect())
+	_tap_point(size - Vector2(129, 190))
+	await _wait_frames(5)
+	if not prompt.is_visible_in_tree() or not await _record("edge-last"):
+		_fail("Last visible shortcut missed")
+		return false
+	await _sewer_key(KEY_ESCAPE)
+	await _wait_frames(5)
+	for dx in [0, 1]:
+		var point := edge + Vector2(dx, 0)
+		var motion := InputEventMouseMotion.new()
+		motion.position = point
+		motion.global_position = point
+		motion.relative = point - root.get_mouse_position()
+		if DisplayServer.get_name() != "headless":
+			root.warp_mouse(point)
+			await _wait_frames(5)
+		root.push_input(motion, true)
+		await create_timer(.5).timeout
+		if not hint.is_visible_in_tree():
+			layout_errors.append("Missing pre-click hover hint " + str(point))
+		if not await _record("hover-" + str(dx)): return false
+		_tap_point(point)
+		await create_timer(.48).timeout
+		if not page.get("IsAimingMode") or prompt.is_visible_in_tree():
+			_fail("First shortcut missed at " + str(point))
+			return false
+		if hint.is_visible_in_tree(): layout_errors.append("Hover hint survived aim click " + str(point))
+		if not await _record("edge-" + str(dx)): return false
+		await _sewer_key(KEY_ESCAPE)
+		await _wait_frames(5)
+		if page.get("IsAimingMode"):
+			_fail("Escape did not cancel aim")
+			return false
+		if not await _state(page, 0, 1037, 3): return false
+	if not await _press("Items2"): return false
+	await _wait_frames(8)
+	var detail := page.find_child("ItemDetail", true, false) as Control
+	if not detail or not _check_in_bounds(detail, "ItemDetail"): return false
+	var scale := detail.get_global_transform().get_scale()
+	var title := (detail.get_node("Body/Header/Title") as Label).text
+	var description := (detail.get_node("Body/Description") as RichTextLabel).get_parsed_text()
+	var names := {"eng": "Throwing Stone x3", "zhs": "投石 x3", "zht": "石子 x3"}
+	print("P510 detail=", detail.get_global_rect(), " scale=", scale, " title=", title)
+	if scale != Vector2(2, 2) or title != names[language] or not "5/5" in description:
+		layout_errors.append("Unexpected item scale, stack title or uses: " + title)
+	if language == "eng" and not "to use. Because of your excess strength" in description:
+		layout_errors.append("Joined sentences: " + description)
+	if not await _record("stone"): return false
+	await _sewer_key(KEY_ESCAPE)
+	await _wait_frames(5)
+	if page.find_child("ItemDetail", true, false):
+		_fail("Escape did not close the item window")
+		return false
+	return await _state(page, 0, 1037, 3)
 
 
 func _identity(page: Node) -> Array:

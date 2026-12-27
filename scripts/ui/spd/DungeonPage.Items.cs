@@ -127,7 +127,8 @@ public partial class DungeonPage
             if (item.Category == ItemCategory.MissileWeapon)
             {
                 if (stats.ExcessStrengthBonus > 0)
-                    description += text["items.weapon.weapon.excess_str"].Replace("%d", stats.ExcessStrengthBonus.ToString());
+                    description += (MenuWidgets.Language == "eng" ? " " : "") +
+                        text["items.weapon.weapon.excess_str"].Replace("%d", stats.ExcessStrengthBonus.ToString());
                 description += "\n\n" + text[missile + "distance"] + "\n\n";
                 description += stats.MaxUses == 0 ? text[missile + "unlimited_uses"]
                     : text[missile + "uses_left"].Replace("%d/%d", $"{stats.RemainingUses}/{stats.MaxUses}");
@@ -378,7 +379,7 @@ public partial class DungeonPage
         string layout = quick ? "item_context" : "item_detail";
         var panel = GD.Load<PackedScene>($"res://scenes/ui/panel/dungeon/{layout}.tscn").Instantiate<PanelContainer>();
         panel.GetNode<TextureRect>("Body/Header/Icon").Texture = item == null ? SpdUiAtlas.GetItemWaterskin() : SpdUiAtlas.GetItemSprite(item.SpriteRect);
-        panel.GetNode<Label>("Body/Header/Title").Text = ItemTitle(item) + (!quick && item is { Quantity: > 1 } ? $" x{item.Quantity}" : "");
+        panel.GetNode<Label>("Body/Header/Title").Text = MenuWidgets.TitleCase(ItemTitle(item)) + (!quick && item is { Quantity: > 1 } ? $" x{item.Quantity}" : "");
         var journal = panel.GetNode<TextureButton>("Body/Header/Journal");
         journal.Visible = !infoOnly;
         journal.Pressed += () => OpenNote(snapshot, hero.NoteFor(item), item, layer, parentBag);

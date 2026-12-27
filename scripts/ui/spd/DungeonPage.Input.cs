@@ -297,6 +297,7 @@ public partial class DungeonPage
             CancelAutoWalk();
             suppressClick = !Enabled();
             if (suppressClick) return;
+            HideItemHint();
             _holdOwner = owner;
             _heldButton = button;
             _heldAction = canHold == null || canHold() ? hold : null;

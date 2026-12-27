@@ -49,10 +49,16 @@ internal static class AdventureText
 
     internal static string Item(string name)
     {
-        if (Language == "zhs" || name.Length == 0) return name;
+        if (name.Length == 0) return name;
+        bool Matches(string value) => name.StartsWith(value, StringComparison.Ordinal) &&
+            (value.Length == name.Length || name[value.Length] is ' ' or '+' or '-' or '×');
+
+        // 旧档和拾取投影中用的是目录名“投掷石”，三语界面都沿用物品窗词条。
+        string stone = ItemCatalog.Get(ItemDefinitionId.ThrowingStone).NameZh;
+        if (Matches(stone)) return T(DungeonPage.ItemKey(ItemDefinitionId.ThrowingStone) + ".name") + name[stone.Length..];
+        if (Language == "zhs") return name;
         foreach (var (key, value) in ItemNames.Value)
-            if (name.StartsWith(value, StringComparison.Ordinal) && (value.Length == name.Length ||
-                name[value.Length] is ' ' or '+' or '-' or '×') && Table("items").TryGetValue(key, out var label))
+            if (Matches(value) && Table("items").TryGetValue(key, out var label))
                 return label + name[value.Length..];
         return name;
     }
