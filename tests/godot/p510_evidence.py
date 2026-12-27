@@ -110,10 +110,10 @@ def pixels(folder, size):
             require(selector(image) >= 25 if name == "last" else selector(image) == 0, "last slot selection")
         if name in ("hover0", "hover1"):
             hints.append(changes(image))
-        if name in ("edge0", "edge1", "aim", "reaim", "cancel", "throw"):
-            require(aim(image) == (0 if name in ("cancel", "throw") else 212), f"wrong aiming state {name}")
         if name in ("edge0", "edge1"):
             require(changes(image) == 0, f"stale tooltip at {name}")
+        if name in ("edge0", "edge1", "aim", "reaim", "cancel", "throw"):
+            require(aim(image) == (0 if name in ("cancel", "throw") else 212), f"wrong aiming state {name}")
     require(min(chapters[::2]) > 1800 and max(chapters[1::2]) < 200, f"story visibility {chapters}")
     y = h // 2 - 13
     require(centers == [y, y - 100, y - 100] if h == 400 else centers == [y] * 3, f"inventory offset {centers}")
@@ -186,8 +186,25 @@ def scripted(base, name, size, lang, zoom):
     return run
 
 
+def detail(folder):
+    # 两倍 HUD 的投石正文位于右下角。只在同一客户端、同一语言内逐像素比较。
+    with Image.open(folder / "stone.png") as image:
+        w, h = image.size
+        return image.crop((w - 300, h - 195, w - 62, h - 59)).convert("RGB").tobytes()
+
+
+def check_detail(crops, client, language, folder):
+    sample = detail(folder)
+    known = crops.setdefault(client, {})
+    if language in known:
+        require(sample == known[language], f"{client} detail changed within {language}")
+    else:
+        require(sample not in known.values(), f"{client} reused detail across languages")
+        known[language] = sample
+
+
 def audit(pairs, controls):
-    seen = set()
+    seen, crops = set(), {}
     for w, h in (*SIZES, (960, 600)):
         zoom = 3 if w == 960 else 2
         for lang in LANGUAGES:
@@ -195,6 +212,7 @@ def audit(pairs, controls):
             try:
                 size = w, h
                 script_id = scripted(controls, name, size, lang, zoom)
+                check_detail(crops, "godot", lang, controls / name)
                 pair = pairs / name
                 traces, hints = [], []
                 for client in ("java", "godot"):
@@ -202,6 +220,7 @@ def audit(pairs, controls):
                     require((d / "exit.log").read_text().strip() == "0", f"{client} exit")
                     traces.append(inputs(d, size))
                     hints.append(pixels(d, size))
+                    check_detail(crops, client, lang, d)
                 require(traces[0] == traces[1], "different inputs")
                 java(pair / "java", size, lang, zoom)
                 d = pair / "godot"
