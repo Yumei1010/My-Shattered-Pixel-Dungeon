@@ -5,7 +5,7 @@ import sys
 
 root = Path(__file__).resolve().parents[2] / "artifacts/p5"
 source = root / "P5-02-A-01/test-saves/slot_1.json"
-cases = ("keys", "self", "stairs", "cancel", "danger", "occupied", "menu", "hold", "frontier", "rest-full", "rest-recover",
+cases = ("keys", "self", "stairs", "cancel", "danger", "occupied", "menu", "hold", "frontier", "gold", "rest-full", "rest-recover",
          "plant", "space", "grass", "pickup", "enter", "modal", "damage", "replay")
 for case in (("godot/saves",) if "--interactive" in sys.argv else cases):
     data = json.loads(source.read_text(encoding="utf-8-sig"))
@@ -30,6 +30,9 @@ for case in (("godot/saves",) if "--interactive" in sys.argv else cases):
         for offset in (-level["width"], 0, level["width"]):
             level["terrain"][start + 11 + offset] = 4
         assert level["visited"][target - 1] and not any(level["visited"][target:target + 2])
+    if case == "gold":
+        coin = next(i for i in level["items"] if i["cell"] == start + 2)
+        coin.update(cell=start + 1, definitionId="gold", quantity=28)
     if case == "hold":
         # 视野内的敌人让每次长休只结算一步，便于检查回声和松键。
         next(m for m in level["mobs"] if m["kindId"] == "rat")["cell"] = start + 7

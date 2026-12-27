@@ -88,8 +88,8 @@ public partial class DungeonPage
         if (cell == _lastKeyCell) return;
         _lastKeyCell = cell;
         ClearResume();
-        if (TopItem(snap, cell) is { } top && (snap.VisibleMobs.Any(IsContextEnemy) ||
-            snap.KnownItems.Any(i => i.Cell == cell && i.ItemId != top.ItemId)))
+        // 与点击同样先走到目标，再按出发时的敌情和物品实例决定是否花时间拾取。
+        if (TopItem(snap, cell) != null)
             BeginWalk(snap, cell);
         else
             DispatchHeroIntent(HeroIntent.Step(dx, dy));

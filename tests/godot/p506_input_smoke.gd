@@ -67,6 +67,22 @@ func _run() -> void:
 				_fail("Hold also started examination")
 				return
 			if not await _check_state(page, 3, 1037): return
+		"gold":
+			await _sewer_key(KEY_D)
+			if not await _check_state(page, 2, 1038): return
+			await _sewer_key(KEY_SPACE)
+			if not await _check_state(page, 3, 1038): return
+			await _sewer_key(KEY_ESCAPE)
+			await _click_control(_find_button(page, "SaveAndReturnButton"))
+			if not await _wait_for_scene_name("TitlePage", 400): return
+			var saved = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("slot_1.json")))
+			if saved.run.simulationNow != 3 or saved.dungeon.hero.gold != 28 or saved.dungeon.hero.hungerLevel != 3:
+				_fail("Walking, picking up the coins and waiting should each cost one turn")
+				return
+			for item in saved.dungeon.floors[0].items:
+				if item.cell == 1038:
+					_fail("The collected coins reappeared on the ground")
+					return
 		"rest-full", "rest-recover":
 			var full := variant == "rest-full"
 			if full:

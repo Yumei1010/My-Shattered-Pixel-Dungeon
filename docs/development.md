@@ -184,7 +184,7 @@ foreach ($route in '--sewer-goo','--sewer-death') {
 
 ```powershell
 python tests/godot/p506_room.py
-foreach ($case in 'self','damage','menu','resume','stairs','keys','cancel','occupied','danger','hold','frontier','rest-full','rest-recover','modal','plant','space','pickup','enter','grass','replay') {
+foreach ($case in 'self','damage','menu','resume','stairs','keys','cancel','occupied','danger','hold','frontier','gold','rest-full','rest-recover','modal','plant','space','pickup','enter','grass','replay') {
     $log = "artifacts/p5/P5-06/check-p506_input--$case.log"
     & $godot --headless --path . --resolution 960x600 --max-fps 120 --quit-after 22000 --script res://tests/godot/p506_input_smoke.gd -- "--$case" *> $log
     if ($LASTEXITCODE -ne 0) { throw "P5-06 failed for $case" }
