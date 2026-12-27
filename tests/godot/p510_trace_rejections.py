@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from p510_interactions import bees, flames, jump, pickup
 from p510_rejections import reject, replace
 from p510_route import continuous, load
+from p510_search import altar, remains, tutorial
 
 
 def verify(live, temp):
@@ -17,6 +18,10 @@ def verify(live, temp):
     for case in ("full-fresh", "origin-five", "natural-route"):
         path = Path(case) / "godot"
         copytree(live / path, temp / path, ignore=ignore_patterns("home", "after"))
+
+    for case in ("stairs32", "stairs-green", "search", "heap-green", "altar", "altar-clear"):
+        path = Path("isolation") / case
+        copytree(live / path, temp / path, ignore=ignore_patterns("home", "after", "*.raw"))
 
     def slot(path):
         return temp / "extras" / path / "slot_1.json"
@@ -72,6 +77,43 @@ def verify(live, temp):
             changed[key] = {}
         with replace(file, json.dumps(changed).encode()), reject("changed world"):
             continuous(temp, name)
+    room = temp / "isolation"
+    file = room / "stairs-green" / "godot" / "below" / "slot_1.json"
+    changed = load(file)
+    floor, = [floor for floor in changed["dungeon"]["floors"] if floor["depth"] == 2]
+    floor["terrain"][147] = 5
+    with replace(file, json.dumps(changed).encode()), reject("map stairs-green/below"):
+        tutorial(room)
+
+    file = room / "search" / "godot" / "input.tsv"
+    with replace(file, file.read_bytes().replace(b"512,247", b"352,311")), reject("search inputs"):
+        tutorial(room)
+
+    file = room / "search" / "godot" / "final" / "slot_1.json"
+    changed = load(file)
+    changed["dungeon"]["hero"]["milestones"]["readPages"] = 67
+    with replace(file, json.dumps(changed).encode()), reject("guide not read"):
+        tutorial(room)
+
+    file = room / "heap-green" / "godot" / "opened" / "slot_1.json"
+    changed = load(file)
+    changed["dungeon"]["hero"]["cell"] = 890
+    with replace(file, json.dumps(changed).encode()), reject("hero heap-green/opened"):
+        remains(room, "heap-green")
+
+    file = room / "heap-green" / "godot" / "final" / "slot_1.json"
+    changed = load(file)
+    pack = changed["dungeon"]["hero"]["backpack"]
+    stone, = [obj for obj in pack if obj["definitionId"] == "stone_of_deep_sleep"]
+    pack.remove(stone)
+    with replace(file, json.dumps(changed).encode()), reject("pickup heap-green"):
+        remains(room, "heap-green")
+
+    file = room / "altar-clear" / "godot" / "final" / "slot_1.json"
+    changed = load(file)
+    changed["run"]["simulationNow"] -= 1
+    with replace(file, json.dumps(changed).encode()), reject("cost altar-clear/final"):
+        altar(room)
     print("P510 TRACE REJECTIONS PASS")
 
 
