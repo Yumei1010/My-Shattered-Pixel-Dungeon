@@ -264,7 +264,7 @@ public sealed partial class DungeonGameplaySystem
             }
             else AddToGroundHeap(floor, thrown, hitCell);
             if (def.Id == ItemDefinitionId.CeremonialCandle) CheckCandles(runId, dungeon, floor, hero, actors, simulation, rng);
-            if (!wellAffected && !light && def.Id != ItemDefinitionId.Honeypot)
+            if (!isMissile && !wellAffected && !light && def.Id != ItemDefinitionId.Honeypot)
                 dungeon.AppendLog(runId, $"你将 _{thrown.FormatDisplayNameZh(hero.Belongings.Identification)}_ 掷向了远处。");
             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
             TryTriggerTrapAtCell(runId, dungeon, floor, hero, actors, hitCell, rng, feedback);

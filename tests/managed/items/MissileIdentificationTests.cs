@@ -32,7 +32,10 @@ public sealed class MissileIdentificationTests : EquipmentCommandFixture
         Assert.NotNull(item);
         Assert.False(item.CursedKnown || item.Identified);
         Assert.Equal(3, item.Quantity);
+        var log = Dungeon.BuildViewSnapshot().RecentLogs;
         await Act(HeroIntent.Throw(id, Hero.Cell - 1));
+        Assert.Equal(2, item.Quantity);
+        Assert.Equal(log.ToArray(), Dungeon.BuildViewSnapshot().RecentLogs.ToArray());
         Assert.False(item.CursedKnown || item.Identified);
         Assert.Equal(0, item.UsesLeftToId);
         await Act(HeroIntent.Step(-1, 0));
