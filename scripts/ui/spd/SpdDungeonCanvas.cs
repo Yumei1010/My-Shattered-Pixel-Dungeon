@@ -22,7 +22,6 @@ public sealed partial class SpdDungeonCanvas : Control
 {
     private const int TileBaseSize = DungeonTileSheetRules.TilePixelSize; // 16
     internal const float HeroStepDuration = 0.10f;
-    private const float WandBeamDuration = 0.24f;
 
     // 与原版 tiles_sewers.png 外墙实心底色一致使用纯黑，消除已探索墙角与虚空边界色差。
     private static readonly Color VoidBackdrop = Colors.Black;
@@ -30,6 +29,11 @@ public sealed partial class SpdDungeonCanvas : Control
     private Texture2D _sewerTiles = null!;
     private Texture2D _terrainFeatures = null!;
     private Texture2D _waterTexture = null!;
+    private Texture2D _weakFloor = null!, _ratRoom = null!, _sewerBoss = null!, _carpet = null!;
+    private readonly Dictionary<int, (Texture2D Atlas, Rect2 Source)> _roomFloors = [];
+    private readonly Dictionary<int, (Texture2D Atlas, Rect2 Source)> _roomWalls = [];
+    private readonly List<int> _ratStatues = [];
+    private int _ratPillow = -1;
 
     private DungeonViewSnapshot? _snapshot;
     // 英雄视觉位置及步态
@@ -48,20 +52,13 @@ public sealed partial class SpdDungeonCanvas : Control
     private int _projectingRange;
     private BallisticaFlags _aimCollisionFlags = BallisticaFlags.Projectile;
 
-    private sealed class WandBeamEffect
-    {
-        public required Vector2 FromWorld { get; init; }
-        public required Vector2 ToWorld { get; init; }
-        public required string WandTag { get; init; }
-        public float Elapsed { get; set; }
-    }
-
     private sealed class ProjectileFlight
     {
         public required Vector2 FromWorld { get; init; }
         public required Vector2 ToWorld { get; init; }
         public required float Duration { get; init; }
         public required string DefinitionId { get; init; }
+        public ItemSpriteRect? Appearance { get; init; }
         public float Elapsed { get; set; }
     }
 
@@ -102,7 +99,6 @@ public sealed partial class SpdDungeonCanvas : Control
         }
     }
 
-    private readonly List<WandBeamEffect> _wandBeams = [];
     private readonly List<ProjectileFlight> _projectiles = [];
 
     public DungeonViewSnapshot? CurrentSnapshot => _snapshot;
@@ -154,6 +150,11 @@ public sealed partial class SpdDungeonCanvas : Control
         _sewerTiles = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "tiles_sewers.png");
         _terrainFeatures = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "terrain_features.png");
         _waterTexture = GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "water0.png");
+        const string custom = SpdUiAtlas.EnvironmentRoot + "custom_tiles/";
+        _weakFloor = GD.Load<Texture2D>(custom + "weak_floor.png");
+        _ratRoom = GD.Load<Texture2D>(custom + "rat_king_room.png");
+        _sewerBoss = GD.Load<Texture2D>(custom + "sewer_boss.png");
+        _carpet = GD.Load<Texture2D>(custom + "carpet.png");
         CreateEnvironmentLayers();
         _statusLayer.Draw += DrawStatuses;
         AddChild(_statusLayer);
@@ -176,6 +177,7 @@ public sealed partial class SpdDungeonCanvas : Control
         var floorChanged = previous is null || previous.FloorId != snapshot.FloorId || previous.RunId != snapshot.RunId;
 
         UpdateEnvironment(snapshot, floorChanged);
+        UpdateRoomTiles(snapshot);
         _alerts.Clear();
         if (!floorChanged && !snapCamera)
             foreach (var mob in snapshot.VisibleMobs)
@@ -195,7 +197,6 @@ public sealed partial class SpdDungeonCanvas : Control
             _heroToPos = newHeroTile;
             _heroMoveT = 1f;
             RecenterOnHero();
-            _wandBeams.Clear();
             _projectiles.Clear();
             _popups.Clear();
         }
@@ -213,7 +214,6 @@ public sealed partial class SpdDungeonCanvas : Control
     internal void ClearFeedback()
     {
         _shake.Clear();
-        _wandBeams.Clear();
         _projectiles.Clear();
         _popups.Clear();
         _impacts.Clear();
@@ -226,7 +226,7 @@ public sealed partial class SpdDungeonCanvas : Control
         QueueRedraw();
     }
 
-    internal void ShowFeedback(DungeonViewSnapshot snapshot, DungeonFeedbackEvent fb, float flight = 0,
+    internal float ShowFeedback(DungeonViewSnapshot snapshot, DungeonFeedbackEvent fb, float flight = 0,
         DungeonViewSnapshot? before = null)
     {
         if (before?.FloorId == snapshot.FloorId && before.RunId == snapshot.RunId)
@@ -258,6 +258,13 @@ public sealed partial class SpdDungeonCanvas : Control
             case DungeonFeedbackKind.MobAttackHit:
             case DungeonFeedbackKind.MobAttackMiss:
             case DungeonFeedbackKind.BuffDamage:
+                if (fb.Kind == DungeonFeedbackKind.BuffDamage && snapshot.Size.ContainsCell(fb.TargetCell) &&
+                    snapshot.Visible[fb.TargetCell] && fb.EffectBuff is BuffKind.Poison or BuffKind.Corrosion)
+                {
+                    bool poison = fb.EffectBuff == BuffKind.Poison;
+                    var profile = poison ? "poison_splash" : "corrosion_splash";
+                    _bursts.Add(SpawnField(snapshot, fb.TargetCell, profile, profile, .04f, poison, 5, true));
+                }
                 SpawnCombatPopup(snapshot, fb, before);
                 break;
             case DungeonFeedbackKind.HeroHealed:
@@ -315,6 +322,7 @@ public sealed partial class SpdDungeonCanvas : Control
                         Duration = flight,
                         FromWorld = CellToCenter(snapshot.Size, fb.SourceCell) + Vector2.Up * 6,
                         ToWorld = CellToCenter(snapshot.Size, fb.TargetCell) + Vector2.Up * 6,
+                        Appearance = before?.Hero.Backpack.FirstOrDefault(i => i.DefinitionId == fb.Label)?.SpriteRect,
                         DefinitionId = string.IsNullOrEmpty(fb.Label) ? ItemDefinitionId.ThrowingStone : fb.Label
                     });
                 }
@@ -338,33 +346,20 @@ public sealed partial class SpdDungeonCanvas : Control
                     SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.50f, 0.95f, 1.0f, 1f));
                 break;
             case DungeonFeedbackKind.WandZapped:
-                if (snapshot.Size.ContainsCell(fb.SourceCell) && snapshot.Size.ContainsCell(fb.TargetCell))
-                {
-                    _wandBeams.Add(new WandBeamEffect
-                    {
-                        FromWorld = CellToCenter(snapshot.Size, fb.SourceCell),
-                        ToWorld = CellToCenter(snapshot.Size, fb.TargetCell),
-                        WandTag = fb.Label ?? string.Empty
-                    });
-                }
+                flight = ShowWand(before ?? snapshot, fb);
                 break;
             case DungeonFeedbackKind.RingIdentified:
                 SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "戒指鉴定!" : fb.Label, new Color(0.60f, 0.94f, 1.0f, 1f));
                 break;
             case DungeonFeedbackKind.PotionShattered:
-                SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "碎裂!" : fb.Label, new Color(0.85f, 0.78f, 1.0f, 1f));
+                ShowPotionSplash(before ?? snapshot, fb);
                 break;
             case DungeonFeedbackKind.HeroTeleported:
-                _heroVisualPos = _heroFromPos = _heroToPos = CellToCenter(snapshot.Size, snapshot.Hero.Cell);
-                _heroMoveT = 1f;
-                SpawnPopup(snapshot.Size, fb.TargetCell, "传送!", new Color(0.68f, 0.88f, 1.0f, 1f));
+                ShowArrival(snapshot);
                 break;
             case DungeonFeedbackKind.BossEnraged:
             case DungeonFeedbackKind.BossLocked:
                 SpawnPopup(snapshot.Size, fb.SourceCell, fb.Label, new Color(1f, 0.35f, 0.25f));
-                break;
-            case DungeonFeedbackKind.FloorChanged:
-                SpawnPopup(snapshot.Size, snapshot.Hero.Cell, fb.Label, SpdUiAtlas.TitleGold);
                 break;
             case DungeonFeedbackKind.HeroDied:
                 SpawnPopup(snapshot.Size, fb.TargetCell, "阵亡", new Color(1.0f, 0.22f, 0.22f, 1f));
@@ -372,6 +367,7 @@ public sealed partial class SpdDungeonCanvas : Control
         }
 
         QueueRedraw();
+        return flight;
     }
 
     internal void AdvancePresentation(float dt)
@@ -379,6 +375,7 @@ public sealed partial class SpdDungeonCanvas : Control
         ClearBursts(completedOnly: true);
         for (int i = _cellEffects.Count - 1; i >= 0; i--)
             if ((_cellEffects[i].Age += dt) >= .8f) _cellEffects.RemoveAt(i);
+        _appearTime = Math.Min(.4f, _appearTime + dt);
         AdvanceActors(dt);
         for (int i = _impacts.Count - 1; i >= 0; i--)
             if ((_impacts[i].Elapsed += dt) >= 1) _impacts.RemoveAt(i);
@@ -404,13 +401,6 @@ public sealed partial class SpdDungeonCanvas : Control
             UpdateCamera(dt);
         }
 
-        for (var i = _wandBeams.Count - 1; i >= 0; i--)
-        {
-            _wandBeams[i].Elapsed += dt;
-            if (_wandBeams[i].Elapsed >= WandBeamDuration)
-                _wandBeams.RemoveAt(i);
-        }
-
         for (var i = _projectiles.Count - 1; i >= 0; i--)
         {
             _projectiles[i].Elapsed += dt;
@@ -429,6 +419,59 @@ public sealed partial class SpdDungeonCanvas : Control
 
     private static Rect2 TileSource(int index, int columns) => new(
         index % columns * TileBaseSize, index / columns * TileBaseSize, TileBaseSize, TileBaseSize);
+
+    // SPD 4.0.3 (0fbf411d), WeakFloorRoom, RatKingRoom, GooBossRoom, SewerBossExitRoom. GPL-3.0-or-later.
+    // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
+    private void UpdateRoomTiles(DungeonViewSnapshot snap)
+    {
+        _roomFloors.Clear();
+        _roomWalls.Clear();
+        _ratStatues.Clear();
+        _ratPillow = -1;
+        if (snap.DistantWellCell is { } well)
+            _roomFloors[well] = (_weakFloor, TileSource(snap.Depth / 5, 8));
+        if (snap.KnownRoomFeatures.IsDefaultOrEmpty) return;
+        foreach (var (cell, style, x, y, width, height) in snap.KnownRoomFeatures)
+        {
+            if (style == SewerRoomStyle.RatKing)
+            {
+                if (snap.Terrain[cell] == TerrainType.CustomDeco)
+                {
+                    _roomFloors[cell] = (_ratRoom, TileSource(0, 8));
+                    _ratStatues.Add(cell);
+                    _roomWalls[cell - snap.Size.Width] = (_ratRoom, TileSource(2, 8));
+                }
+                else if (x is >= 1 and <= 3 && y is >= 1 and <= 3)
+                {
+                    int edges = (y == 1 ? 1 : 0) | (x == 3 ? 2 : 0) | (y == 3 ? 4 : 0) | (x == 1 ? 8 : 0);
+                    _roomFloors[cell] = (_carpet, TileSource(edges, 16));
+                    if (edges == 0) _ratPillow = cell;
+                }
+            }
+            else if (style == SewerRoomStyle.SewerBossExit)
+            {
+                // 中央保留实际的锁门或开门图块，门框上沿随墙檐遮挡角色。
+                int tile = y switch
+                {
+                    0 => 16 + x,
+                    1 or 2 when x == 1 => -1,
+                    1 => 19 + x / 2,
+                    2 => 21 + x / 2,
+                    _ => 20 + y
+                };
+                if (tile >= 0) (y < 2 ? _roomWalls : _roomFloors)[cell] = (_sewerBoss, TileSource(tile, 16));
+            }
+            else
+            {
+                // 粘咕巢穴四角留空。奇数宽高在中央延展，边缘保持圆角。
+                int dx = Math.Min(x, width - 1 - x), dy = Math.Min(y, height - 1 - y);
+                if (dx == 0 && dy == 0) continue;
+                int tile = dx + dy == 1 ? (x < width / 2 ? 0 : 1) + (y < height / 2 ? 0 : 2)
+                    : x == 0 ? 4 : y == 0 ? 5 : x == width - 1 ? 6 : y == height - 1 ? 7 : 8;
+                _roomFloors[cell] = (_sewerBoss, TileSource(tile, 16));
+            }
+        }
+    }
 
     public override void _Draw()
     {
@@ -475,6 +518,9 @@ public sealed partial class SpdDungeonCanvas : Control
                     DrawTextureRectRegion(_sewerTiles, dst, TileSource(tileIdx, DungeonTileSheetRules.SheetColumns));
                 }
 
+                if (_roomFloors.Count > 0 && _roomFloors.TryGetValue(pos, out var floor))
+                    DrawTextureRectRegion(floor.Atlas, dst, floor.Source);
+                if (_ratPillow == pos) DrawTextureRectRegion(_ratRoom, dst, TileSource(3, 8));
                 int grid = DungeonTileSheetRules.ResolveGridTile(mapW, terrainSpan, pos, MenuDisplay.GridLevel);
                 if (grid >= 0) DrawTextureRectRegion(_gridTexture, dst, TileSource(grid, 4));
                 int shadow = _occlusion[pos];
@@ -514,6 +560,14 @@ public sealed partial class SpdDungeonCanvas : Control
                 var src = new Rect2(pCol * TileBaseSize, pRow * TileBaseSize, TileBaseSize, TileBaseSize);
                 DrawTextureRectRegion(_terrainFeatures, dst, src);
             }
+        }
+
+        foreach (int statue in _ratStatues)
+        {
+            int x = statue % mapW, y = statue / mapW;
+            if (x < minX || x > maxX || y < minY || y > maxY) continue;
+            DrawTextureRectRegion(_ratRoom, new Rect2(origin + new Vector2(x, y) * tilePx,
+                Vector2.One * tilePx), TileSource(1, 8));
         }
 
         // 1b3. 治疗之井 / 洞察之井泉水微光标识
@@ -651,6 +705,14 @@ public sealed partial class SpdDungeonCanvas : Control
             }
         }
 
+        foreach (var (cell, wall) in _roomWalls)
+        {
+            int x = cell % mapW, y = cell / mapW;
+            if (x < minX || x > maxX || y < minY || y > maxY) continue;
+            DrawTextureRectRegion(wall.Atlas, new Rect2(origin + new Vector2(x, y) * tilePx,
+                Vector2.One * tilePx), wall.Source);
+        }
+
         foreach (var (cell, tile) in _blockers)
         {
             int x = cell % mapW, y = cell / mapW;
@@ -659,43 +721,7 @@ public sealed partial class SpdDungeonCanvas : Control
                 Vector2.One * tilePx), new Rect2(tile * TileBaseSize, 0, TileBaseSize, TileBaseSize));
         }
 
-        // 6a. 法杖魔弹/射线/闪电弧/冲击波特效
-        foreach (var beam in _wandBeams)
-        {
-            var alpha = 1f - Math.Clamp(beam.Elapsed / WandBeamDuration, 0f, 1f);
-            var p0 = origin + beam.FromWorld * _tileZoom;
-            var p1 = origin + beam.ToWorld * _tileZoom;
-            var (outerCol, coreCol) = ResolveWandBeamColors(beam.WandTag);
-            var outer = new Color(outerCol.R, outerCol.G, outerCol.B, alpha * 0.75f);
-            var core = new Color(coreCol.R, coreCol.G, coreCol.B, alpha);
-
-            if (beam.WandTag == ItemDefinitionId.WandLightning)
-            {
-                var mid = (p0 + p1) * 0.5f + new Vector2(MathF.Sin(_animClock * 42f) * 8f, MathF.Cos(_animClock * 38f) * 8f);
-                DrawLine(p0, mid, outer, 6f, true);
-                DrawLine(mid, p1, outer, 6f, true);
-                DrawLine(p0, mid, core, 2.5f, true);
-                DrawLine(mid, p1, core, 2.5f, true);
-            }
-            else
-            {
-                DrawLine(p0, p1, outer, beam.WandTag == ItemDefinitionId.WandDisintegration ? 8f : 5.5f, true);
-                DrawLine(p0, p1, core, 2.5f, true);
-            }
-
-            if (beam.WandTag == ItemDefinitionId.WandBlastWave)
-            {
-                var radius = (0.35f + (1f - alpha) * 1.15f) * tilePx;
-                DrawArc(p1, radius, 0f, MathF.Tau, 24, outer, 3f, true);
-            }
-            else
-            {
-                DrawCircle(p1, 5f + (1f - alpha) * 8f, outer);
-                DrawCircle(p1, 3f, core);
-            }
-        }
-
-        // 6b. 远程投掷飞行物动画
+        // 远程投掷飞行物按当局外观绘制
         foreach (var proj in _projectiles)
         {
             var t = Math.Clamp(proj.Elapsed / proj.Duration, 0f, 1f);
@@ -704,6 +730,7 @@ public sealed partial class SpdDungeonCanvas : Control
             var lookupId = proj.DefinitionId is "dart" or "poison_dart" ? ItemDefinitionId.Dart : proj.DefinitionId;
             var arrow = lookupId == SpiritBowRules.Arrow;
             var rect = arrow ? new ItemSpriteRect(128, 16, 11, 11)
+                : proj.Appearance is { Width: > 0 } appearance ? appearance
                 : ItemCatalog.TryGet(lookupId, out var pDef) ? pDef.SpriteRect : new ItemSpriteRect(48, 144, 12, 10);
             var drawW = rect.Width * _tileZoom;
             var drawH = rect.Height * _tileZoom;
@@ -795,18 +822,6 @@ public sealed partial class SpdDungeonCanvas : Control
 
         return (new Rect2(32, 16, 15, 13), 15, 13);
     }
-
-    private static (Color Outer, Color Core) ResolveWandBeamColors(string wandTag) => wandTag switch
-    {
-        ItemDefinitionId.WandFireblast => (new Color(1.0f, 0.36f, 0.10f), new Color(1.0f, 0.90f, 0.45f)),
-        ItemDefinitionId.WandFrost => (new Color(0.28f, 0.72f, 1.0f), new Color(0.85f, 0.97f, 1.0f)),
-        ItemDefinitionId.WandLightning => (new Color(0.45f, 0.82f, 1.0f), new Color(1.0f, 1.0f, 0.75f)),
-        ItemDefinitionId.WandDisintegration => (new Color(0.74f, 0.24f, 0.95f), new Color(1.0f, 0.82f, 1.0f)),
-        ItemDefinitionId.WandBlastWave => (new Color(0.95f, 0.76f, 0.34f), new Color(1.0f, 0.96f, 0.82f)),
-        ItemDefinitionId.WandPrismaticLight => (new Color(0.95f, 0.95f, 0.55f), Colors.White),
-        "cursed_wand" => (new Color(0.48f, 0.14f, 0.62f), new Color(0.95f, 0.35f, 0.75f)),
-        _ => (new Color(0.38f, 0.80f, 1.0f), Colors.White)
-    };
 
     private static Vector2 CellToCenter(GridSize size, int cell)
     {

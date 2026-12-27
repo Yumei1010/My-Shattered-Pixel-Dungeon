@@ -185,6 +185,7 @@ public sealed partial class SpdDungeonCanvas
         _interaction = null;
         _heroIcon = null;
         _identificationTime = 2;
+        _appearTime = .4f;
         _landings.Clear();
         _runTime = 0;
         _actorActions.Clear();
@@ -224,6 +225,7 @@ public sealed partial class SpdDungeonCanvas
             : _heroMoveT < 1f ? Clip(art, "run").Sample(_runTime)
             : Clip(art, "idle").Sample(_animClock);
         if (Flashing(hero.ActorId)) tint = new Color(12, 12, 12);
+        if (hero.IsAlive && !invisible) tint.A *= _appearTime / .4f;
         DrawActor(frame, ActorRect(center, HeroWidth, HeroHeight), tint, action?.FacingLeft ?? interaction?.FacingLeft ?? hero.FacingLeft);
     }
 

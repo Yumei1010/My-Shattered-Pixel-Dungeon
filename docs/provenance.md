@@ -416,3 +416,11 @@ R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、S
 - [桌面行走](../scripts/ui/spd/DungeonPage.Movement.cs)、[跳下确认与落点](../scripts/system/dungeon/DungeonGameplaySystem.cs)、[坠落结算](../scripts/system/dungeon/DungeonGameplaySystem.Environment.cs)参照 actors/hero/Hero.getCloser、levels/features/Chasm.heroJump、heroFall、heroLand，actors/buffs/Levitation.detachesWithinDelay、Bleeding.set，levels/Level.occupyCell 及 scenes/GameScene.create。动作使用现有 tiles_sewers、falling、descend 和 levels 词表。
 - [投掷、背包与已知物品说明](../scripts/ui/spd/DungeonPage.Items.cs)、[日志](../scripts/ui/spd/AdventureText.cs)参照 actors/hero/Hero.actPickUp、items/Item、items/food/Food、items/Stylus、items/Honeypot、items/weapon/missiles/MissileWeapon 与 windows/WndUseItem。已知物品复用本地 items、actors、scenes 译表。
 - [幽灵对话](../scripts/ui/spd/DungeonPage.Rewards.cs)、[输入、等待和恢复](../scripts/ui/spd/DungeonPage.Input.cs)参照 actors/mobs/npcs/Ghost、windows/WndSadGhost、actors/hero/Hero、scenes/CellSelector 与 ui/Toolbar。使用现有 ghost、burning 音效。实窗对照使用本地发行版，音乐关闭，未新增美术和音频文件。
+
+## 地牢转场、特殊房与特效
+
+对照 Shattered Pixel Dungeon 4.0.3（`0fbf411d7e785c4cd99e2459d5361e2c534d65f6`，GPL-3.0-or-later）及 4.0.4 发行版实玩。沿用仓库内已登记的区域插画、地形图集和特效资源。
+
+- [楼层切换](../scripts/ui/spd/DungeonPage.Interlevel.cs)参照 scenes/InterlevelScene 的区域选图、加载提示、首次进入与回访时长。
+- [特殊房布局](../scripts/world/generation/SewerPainter.SideGeometry.cs)和[房间装饰](../scripts/ui/spd/SpdDungeonCanvas.cs)参照 levels/rooms 下 special/SentryRoom、special/WeakFloorRoom、secret/SecretSummoningRoom、secret/RatKingRoom、sewerboss/GooBossRoom、sewerboss/SewerBossExitRoom 及 tiles/custom/Carpet。
+- [魔法与溅射](../scripts/ui/spd/SpdDungeonCanvas.Magic.cs)和[状态与火光](../scripts/ui/spd/SpdDungeonCanvas.Environment.cs)参照 effects/MagicMissile、Beam、Lightning、items/potions/Potion、items/scrolls/ScrollOfTeleportation、levels/SewerBossLevel 与 PrisonLevel.Torch。

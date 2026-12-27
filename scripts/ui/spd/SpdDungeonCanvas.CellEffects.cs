@@ -10,7 +10,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public sealed partial class SpdDungeonCanvas
 {
-    private enum CellEffectKind { Search, Discovery, Wool }
+    private enum CellEffectKind { Search, Discovery, Wool, BlastWave, Arrival }
     private sealed class CellEffect(int cell, CellEffectKind kind, float delay = 0)
     {
         public readonly int Cell = cell;
@@ -80,15 +80,25 @@ public sealed partial class SpdDungeonCanvas
                 _statusLayer.DrawRect(new Rect2(center - size / 2, size), new Color(1 / 3f, 2 / 3f, 1, alpha));
                 continue;
             }
+            if (fx.Kind == CellEffectKind.BlastWave)
+            {
+                float phase = Math.Min(1, fx.Age / .3f);
+                if (phase < 1)
+                    DrawArc(center, (.3f + phase * 1.4f) * TileBaseSize * _tileZoom, 0, MathF.Tau, 32,
+                        new Color(.8f, .93f, 1, .8f * (1 - phase)), _tileZoom);
+                continue;
+            }
+            bool arrival = fx.Kind == CellEffectKind.Arrival;
+            if (arrival) center += HeroAnchor * _tileZoom;
             bool wool = fx.Kind == CellEffectKind.Wool;
             var texture = wool ? _wool ??= GD.Load<Texture2D>("res://resource/art/specks/wool.tres")
                 : _discovery ??= GD.Load<Texture2D>("res://resource/art/specks/light.tres");
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < (arrival ? 1 : 4); i++)
             {
                 float t = fx.Age - (wool ? 0 : i * .1f);
                 if (t is < 0 or >= .5f) continue;
                 float p = 2 * t;
-                float angle = (fx.Cell + i) * 2.4f;
+                float angle = (fx.Cell + i) * 2.4f + (arrival ? fx.Age * 3 : 0);
                 var offset = Vector2.FromAngle(angle) * (3 + i);
                 if (wool) offset.Y -= 50 * t;
                 float scale = wool ? 1 - p : 1 - MathF.Abs(2 * p - 1);

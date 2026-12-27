@@ -79,6 +79,9 @@ public sealed partial class SpdDungeonCanvas
         ImmutableArray<DungeonFeedbackEvent> feedback, HeroIntent? intent)
     {
         _interaction = null;
+        _castAim = intent?.Kind == HeroIntentKind.ZapWand
+            ? (before.Hero.EquippedWeapon?.ItemId == intent.ItemId ? before.Hero.EquippedWeapon
+                : before.Hero.Backpack.FirstOrDefault(i => i.ItemId == intent.ItemId))?.Aim ?? default : default;
         var hero = after.Hero;
         if (!hero.IsAlive || hero.PendingResurrection)
         {

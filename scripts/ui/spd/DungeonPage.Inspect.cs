@@ -300,14 +300,36 @@ public partial class DungeonPage
         var (x, y) = DungeonTileSheetRules.IndexToAtlasCoords(tile == DungeonTileSheetRules.NullTile ? DungeonTileSheetRules.Floor : tile);
         var icon = key == "water" ? SpdUiAtlas.CreateAtlas(GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "water0.png"), 0, 0, 16, 16)
             : SpdUiAtlas.CreateAtlas(GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "tiles_sewers.png"), x * 16, y * 16, 16, 16);
+        string title = Read(name + "_name", levels["levels.level.default_name"]);
         var description = Read(detail + "_desc", "");
+        void Decor(string prefix, string sheet, int frame)
+        {
+            title = levels[prefix + "name"];
+            description = levels[prefix + "desc"];
+            icon = SpdUiAtlas.CreateAtlas(GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "custom_tiles/" + sheet + ".png"),
+                frame * 16, 0, 16, 16);
+        }
+        if (snap.DistantWellCell == cell)
+            Decor("levels.rooms.special.weakfloorroom$hiddenwell.", "weak_floor", snap.Depth / 5);
+        else if (!snap.KnownRoomFeatures.IsDefaultOrEmpty && snap.KnownRoomFeatures.FirstOrDefault(t => t.Cell == cell)
+                 is { Style: SewerRoomStyle.RatKing } room)
+        {
+            const string rat = "levels.rooms.secret.ratkingroom$ratkingroomdeco.";
+            if (terrain == TerrainType.CustomDeco) Decor(rat + "statue_", "rat_king_room", 4);
+            else if (room is { X: 2, Y: 2 }) Decor(rat + "pillow_", "rat_king_room", 3);
+            else if (room is { X: >= 1 and <= 3, Y: >= 1 and <= 3 })
+            {
+                title = levels["tiles.custom.carpet.name"];
+                description = levels["tiles.custom.carpet.desc"];
+            }
+        }
         foreach (var (position, field) in DungeonField.Visible(snap))
         {
             if (position != cell) continue;
             if (description.Length > 0) description += "\n\n";
             description += MenuWidgets.T(field.DescriptionKey);
         }
-        return new(Read(name + "_name", levels["levels.level.default_name"]), icon, "go_here",
+        return new(title, icon, "go_here",
             description.Length == 0 ? MenuWidgets.T("windows.wndinfocell.nothing") : description);
     }
 }

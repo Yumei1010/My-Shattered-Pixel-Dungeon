@@ -133,10 +133,19 @@ public partial class DungeonPage
                 magic = cue.Kind == WandZapped;
                 missile = magic ? null : cue.Label;
                 _dungeonCanvas.StartActorFeedback(cue, before, after);
-                var duration = magic ? .24f : FlightTime(before, cue);
-                PlayCue(after, cue, i, null, duration, before: before);
+                var duration = PlayCue(after, cue, i, null, magic ? 0 : FlightTime(before, cue), before: before);
                 if (duration > 0) yield return duration;
-                if (!magic) _dungeonCanvas.StartLanding(before, after, cue.TargetCell);
+                if (!magic)
+                {
+                    if (cue.Label == ItemDefinitionId.StoneOfBlink && before.Hero.Cell != after.Hero.Cell &&
+                        after.Hero.Cell == cue.TargetCell && !feedback.Any(f => f.Kind == HeroTeleported))
+                    {
+                        Project();
+                        _dungeonCanvas.ShowArrival(after);
+                        SpdUiAudio.PlaySfx(this, "teleport.mp3");
+                    }
+                    _dungeonCanvas.StartLanding(before, after, cue.TargetCell);
+                }
                 continue;
             }
 
@@ -198,14 +207,15 @@ public partial class DungeonPage
         return before.Size.EuclideanDistance(cue.SourceCell, cue.TargetCell) * 16 / speed;
     }
 
-    private void PlayCue(DungeonViewSnapshot snapshot, DungeonFeedbackEvent cue, int index, string? missile,
+    private float PlayCue(DungeonViewSnapshot snapshot, DungeonFeedbackEvent cue, int index, string? missile,
         float duration = 0, bool silent = false, DungeonViewSnapshot? before = null)
     {
         if (cue.Kind == ItemPickedUp && before != null) ShowPickup(before, snapshot, cue);
         ShowReward(snapshot, cue);
-        _dungeonCanvas.ShowFeedback(snapshot, cue, duration, before);
+        duration = _dungeonCanvas.ShowFeedback(snapshot, cue, duration, before);
         var sound = silent ? null : DungeonFeedbackAudio.Play(this, snapshot, cue, missile);
         TraceCue(snapshot, index.ToString(), $"{cue.Kind} {cue.SourceCell}->{cue.TargetCell} {sound ?? "-"}");
+        return duration;
     }
 
     private void PlayLateFeedback(DungeonStateUpdatedEvent message, ImmutableArray<DungeonFeedbackEvent> feedback)
