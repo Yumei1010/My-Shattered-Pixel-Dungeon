@@ -19,15 +19,33 @@ sink=$(timeout 10 xdotool search --sync --onlyvisible --name '^P507Sink$')
 python3 -B tests/godot/p507_focus.py --godot "$GODOT" --mode manual --xev "$out/xev.log" >"$out/focus.log" &
 runner=$!
 trap 'kill "$runner" 2>/dev/null || true' EXIT
+# 前一场的客户端退出时，xfwm4 会销毁边框。xdotool 可能正在遍历子窗口或读取标题。
+# 只重试查找过程中的这一种竞争。所有激活、按键、焦点与后续命令断言仍须成功。
+find_game() {
+    local pattern=$1 error="$out/search.err" rc result
+    local remaining deadline=$((SECONDS + 45))
+    while (( (remaining = deadline - SECONDS) > 0 )); do
+        if result=$(LC_ALL=C timeout "$remaining" xdotool search --sync --onlyvisible --name "$pattern" 2>"$error"); then
+            printf '%s\n' "$result"
+            return
+        else
+            rc=$?
+        fi
+        cat "$error" >&2
+        if ! grep -q 'BadWindow' "$error"; then return "$rc"; fi
+        echo 'P507 retrying search after window teardown' >&2
+    done
+    return 124
+}
 for scenario in keys hold drag combo; do
     if [[ $scenario == hold ]]; then
-        game=$(timeout 45 xdotool search --sync --onlyvisible --name '^P507: hold D')
+        game=$(find_game '^P507: hold D')
         xdotool windowactivate --sync "$game" keydown d
     fi
     count=1
     if [[ $scenario == keys ]]; then count=5; fi
     for ((i=1; i<=count; i++)); do
-        game=$(timeout 45 xdotool search --sync --onlyvisible --name "^P507 #$i: switch away")
+        game=$(find_game "^P507 #$i: switch away")
         timeout 5 xdotool windowactivate --sync "$sink"
         sleep .3
         if [[ $scenario == hold ]]; then xdotool keyup d; fi
