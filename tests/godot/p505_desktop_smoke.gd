@@ -361,6 +361,10 @@ func _combined_edges(page: Node) -> bool:
 	await _sewer_key(KEY_ESCAPE)
 	await _wait_frames(5)
 	for dx in [0, 1]:
+		# 同一槽内平移不会再次发出 MouseEntered。每次从空白处移入。
+		if DisplayServer.get_name() != "headless":
+			root.warp_mouse(edge - Vector2(32, 0))
+			await _wait_frames(5)
 		var point := edge + Vector2(dx, 0)
 		var motion := InputEventMouseMotion.new()
 		motion.position = point
@@ -371,8 +375,10 @@ func _combined_edges(page: Node) -> bool:
 			await _wait_frames(5)
 		root.push_input(motion, true)
 		await create_timer(.5).timeout
-		if not hint.is_visible_in_tree():
-			layout_errors.append("Missing pre-click hover hint " + str(point))
+		var hints := {"eng": "Throwing Stone (1)", "zhs": "投石 (1)", "zht": "石子 (1)"}
+		var caption := (hint.get_node("Caption") as Label).text
+		if not hint.is_visible_in_tree() or caption != hints[language]:
+			layout_errors.append("Wrong hover hint %s: %s" % [point, caption])
 		if not await _record("hover-" + str(dx)): return false
 		_tap_point(point)
 		await create_timer(.48).timeout

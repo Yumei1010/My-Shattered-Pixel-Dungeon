@@ -1088,6 +1088,7 @@ public partial class DungeonPage : Control
             var btn = _quickSlotButtons[i];
             var icon = _quickSlotIcons[i];
             var badge = _quickSlotBadges[i];
+            string action = $"quickslot_{i + 1}";
 
             if (slots.IsDefaultOrEmpty || i >= slots.Length || slots[i].Kind == QuickSlotBindingKind.Empty)
             {
@@ -1095,13 +1096,14 @@ public partial class DungeonPage : Control
                 icon.Visible = false;
                 SetSlotBadges(btn, badge, null, "");
                 badge.AddThemeColorOverride("font_color", SpdUiAtlas.DimGrey);
-                SetHudHint(btn, MenuWidgets.Local($"快捷槽 {i + 1}（空槽位：点击或右键绑定物品）",
-                    $"快捷欄 {i + 1}（空欄位：點擊或右鍵指定物品）", $"Quickslot {i + 1} · Click or right-click to assign an item"));
+                string caption = DesktopBindings.Actions.First(b => b.Id == action).Caption;
+                SetHudHint(btn, MenuWidgets.TitleCase(caption) + DesktopBindings.Hint(action));
                 continue;
             }
 
             var slot = slots[i];
             var name = ItemName(slot.DefinitionId, slot.DisplayNameZh);
+            SetHudHint(btn, MenuWidgets.TitleCase(name) + DesktopBindings.Hint(action));
             var bound = slot.Kind == QuickSlotBindingKind.Item ? OwnedItem(hero, slot.ItemId) : null;
             var artifact = bound is { Category: ItemCategory.Artifact } ? bound : null;
             var shortcut = artifact == null ? null : ArtifactActions(hero, artifact).FirstOrDefault(a => a.Primary);
@@ -1114,9 +1116,6 @@ public partial class DungeonPage : Control
             {
                 icon.Modulate = new Color(0.42f, 0.42f, 0.46f, 0.58f);
                 badge.AddThemeColorOverride("font_color", SpdUiAtlas.DimGrey);
-                SetHudHint(btn, MenuWidgets.Local($"快捷槽 {i + 1}：{name}（已耗尽，拾取同类自动回填 · 点击改绑）",
-                    $"快捷欄 {i + 1}：{name}（已耗盡，拾取同類自動補充 · 點擊更換）",
-                    $"Quickslot {i + 1}: {name} · Empty, refills on pickup · Click to reassign"));
             }
             else
             {
@@ -1126,17 +1125,6 @@ public partial class DungeonPage : Control
                     ? new Color(0.60f, 0.90f, 1.0f, 1f)
                     : (available ? Colors.White : SpdUiAtlas.DimGrey);
                 badge.AddThemeColorOverride("font_color", badgeColor);
-                var actionHint = artifact != null
-                    ? shortcut is { Enabled: true } ? shortcut.Caption : MenuWidgets.Local("查看神器", "查看神器", "Inspect artifact")
-                    : slot.DefinitionId == ItemDefinitionId.SpiritBow ? MenuWidgets.Local("射击瞄准", "射擊瞄準", "Aim bow")
-                    : slot.IsWand ? MenuWidgets.T("items.wands.wand.ac_zap")
-                    : slot.RequiresAim ? MenuWidgets.Local("投掷瞄准", "投擲瞄準", "Aim throw")
-                    : slot.RequiresItemTarget ? MenuWidgets.Local("选择目标", "選擇目標", "Select target")
-                    : MenuWidgets.Local("使用", "使用", "Use");
-                string hotkey = DesktopBindings.First($"quickslot_{i + 1}");
-                SetHudHint(btn, MenuWidgets.Local($"快捷槽 {i + 1}：{name}（快捷键 {hotkey} {actionHint} · 右键改绑）",
-                    $"快捷欄 {i + 1}：{name}（快捷鍵 {hotkey} {actionHint} · 右鍵更換）",
-                    $"Quickslot {i + 1}: {name} · {hotkey} {actionHint} · Right-click to reassign"));
             }
         }
     }
