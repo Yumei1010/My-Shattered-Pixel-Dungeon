@@ -203,15 +203,11 @@ public partial class DungeonPage
                     items.ElementAtOrDefault(i - (waterIndex >= 0 && i > 5 + waterIndex ? 6 : 5));
                 var display = item != null && i >= 5 && state.Available != null ? item with { Quantity = state.Available(item) } : item;
                 string name = item != null && state.ItemPrefix != null && i >= 5 ? state.ItemPrefix + item.ItemId : "BagSlot" + i;
-                var slot = WindowSlot(grid, name, display, skin, new(i % 5 * 29, i / 5 * 29), new(28, 28));
-                if (i < 5)
+                var slot = WindowSlot(grid, name, display, skin, new(i % 5 * 29, i / 5 * 29), new(28, 28), equipped: i < 5);
+                if (i < 5 && item == null)
                 {
-                    slot.GetNode<ColorRect>("Background").Color = new(.42f, .43f, .4f);
-                    if (item == null)
-                    {
-                        string holder = i switch { 0 => "weapon_holder", 1 => "armor_holder", 2 => "artifact_holder", 4 => "ring_holder", _ => "something" };
-                        slot.GetNode<TextureRect>("Glyph").Texture = GD.Load<Texture2D>($"res://resource/art/items/{holder}.tres");
-                    }
+                    string holder = i switch { 0 => "weapon_holder", 1 => "armor_holder", 2 => "artifact_holder", 4 => "ring_holder", _ => "something" };
+                    slot.GetNode<TextureRect>("Glyph").Texture = GD.Load<Texture2D>($"res://resource/art/items/{holder}.tres");
                 }
                 if (slot.Disabled || !state.Allow(item))
                 {
@@ -242,7 +238,7 @@ public partial class DungeonPage
         Select(Math.Max(0, Array.FindIndex(pages, i => i?.ItemId == _windowBag)));
     }
 
-    private Button WindowSlot(Control host, string name, ItemSnapshot? item, bool water, Vector2 at, Vector2 size)
+    private Button WindowSlot(Control host, string name, ItemSnapshot? item, bool water, Vector2 at, Vector2 size, bool equipped = false)
     {
         var slot = ItemScene("res://scenes/ui/component/dungeon/item_slot.tscn").Instantiate<Button>();
         slot.Name = name;
@@ -253,7 +249,7 @@ public partial class DungeonPage
         host.AddChild(slot);
         var hero = _latestSnapshot!.Hero;
         SetSlot(slot, item, water ? "waterskin" : null, water ? HeroIntent.WaterskinQuickSlotItemId : null,
-            water ? $"{hero.DewCharges}/{hero.MaxDewCharges}" : "", inPane: false);
+            water ? $"{hero.DewCharges}/{hero.MaxDewCharges}" : "", inPane: false, equipped: equipped);
         return slot;
     }
 
@@ -275,10 +271,9 @@ public partial class DungeonPage
             i.Category is not (ItemCategory.Bag or ItemCategory.Artifact)).Cast<ItemSnapshot?>();
         if (!hero.WaterskinLost && (bag == null || bag.ItemId == WaterskinPage(hero))) carried = carried.Prepend(null);
         carried = carried.OrderBy(i => DisplayOrder(i?.Category ?? ItemCategory.Potion));
-        if (bag == null)
-            carried = EquipmentSlots(hero).OfType<ItemSnapshot>().Where(i => i.QuickSlottable)
-                .OrderBy(i => DisplayOrder(i.Category)).Cast<ItemSnapshot?>().Concat(carried);
-        var items = carried.ToArray();
+        var equipment = bag == null ? EquipmentSlots(hero).OfType<ItemSnapshot>().Where(i => i.QuickSlottable)
+            .OrderBy(i => DisplayOrder(i.Category)).ToArray() : [];
+        var items = equipment.Cast<ItemSnapshot?>().Concat(carried).ToArray();
         if (items.Length == 0) return;
         InterruptInput();
         var source = bag != null ? hero.QuickSlots.FirstOrDefault(q => q.ItemId == bag.ItemId) : null;
@@ -304,7 +299,7 @@ public partial class DungeonPage
         foreach (var (index, item) in items.Index())
         {
             var slot = WindowSlot(panel, "QuickBagSlot" + index, item, item == null,
-                new(6 + index % cols * 17, 16 + index / cols * (slotHeight + 1)), new(16, slotHeight));
+                new(6 + index % cols * 17, 16 + index / cols * (slotHeight + 1)), new(16, slotHeight), equipped: index < equipment.Length);
             BindHold(slot, () =>
             {
                 if (!ReferenceEquals(_latestSnapshot, snap)) return;

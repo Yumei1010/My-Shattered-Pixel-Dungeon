@@ -127,11 +127,7 @@ public partial class DungeonPage
         var rows = Rows(viewport);
         Rich(rows, message);
         var icons = Row(rows, 20);
-        var tileColor = new Color("53564d99");
-        if (wand != null && !target.FullyIdentified)
-            tileColor *= new Color(!target.Cursed && wand.CursedKnown ? 1f : 2f, 1, 2);
-        else if (target.Cursed)
-            tileColor *= new Color(2, .5f, 1);
+        var tileColor = InventoryBackground(target, equipped: false);
         for (int i = 0; i < 2; i++)
         {
             int level = i == 0 ? current : next;
@@ -206,7 +202,7 @@ public partial class DungeonPage
                 if (excess >= 0) Notice(HeroEffectText.Format(T(key + (target.Bonuses.Hardened ? "harden" : "enchant")),
                     Math.Min(100, 10 << Math.Min(4, excess))));
             }
-            if ((target.Cursed || curse) && wand.CursedKnown)
+            if ((target.Cursed || curse) && target.CursedKnown)
             {
                 Notice(T(key + (target.Cursed && curse ? "cursed_weaken" : "cursed")), true);
                 if (target.Bonuses.CurseInfused) Notice(T(key + "curse_infusion"));

@@ -176,7 +176,7 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         var projected = Dungeon.BuildViewSnapshot().Hero.Backpack.Single(i => i.ItemId == wand.ItemId);
         Assert.Equal((0, 0, 0), (projected.CurCharges, projected.MaxCharges, projected.Level));
         var info = Assert.IsType<WandInfoSnapshot>(projected.WandInfo);
-        Assert.Equal((id, 0, true), (info.DefinitionId, info.Power, info.CursedKnown));
+        Assert.Equal((id, 0, true), (info.DefinitionId, info.Power, projected.CursedKnown));
         Assert.Null(info.RegrowthRemaining);
         Assert.Equal(1, info.ChargesPerCast);
         Assert.Equal(id switch { WandFireblast => 5, WandRegrowth => 4, WandDisintegration => 6, _ => 0 }, projected.Aim.Range);
@@ -214,9 +214,13 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         var snap = Dungeon.BuildViewSnapshot();
         var shown = snap.Hero.Backpack.Single(i => i.ItemId == wand.ItemId);
         Assert.Equal(("哨卫法杖", 0, 0, false), (shown.DisplayNameZh, shown.Level, shown.MaxCharges, shown.Cursed));
-        var log = Assert.Single(snap.RecentLogs, line => line.Contains("强化了"));
-        Assert.DoesNotContain("+3", log);
-        Assert.DoesNotContain("解除了绑定", log);
+        Assert.DoesNotContain(snap.RecentLogs, line => line.Contains("强化了") || line.Contains("哨卫法杖 +3"));
+        Assert.DoesNotContain(snap.LogMessages, msg => msg?.Action == AdventureAction.UpgradeRemovedCurse);
+
+        await Act(HeroIntent.UseItem(Give(ScrollIdentify).ItemId, wand.ItemId));
+        var identified = Dungeon.BuildViewSnapshot();
+        Assert.Contains("你的物品已被鉴定为：哨卫法杖 +3。", identified.RecentLogs);
+        Assert.Contains(new AdventureMessage(AdventureAction.ScrollIdentifiedItem, "哨卫法杖 +3"), identified.LogMessages);
     }
 
     [Theory]
@@ -246,7 +250,7 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         var wand = Wand(id, 5, cursed: true);
         var item = Dungeon.BuildViewSnapshot().Hero.Backpack.Single(i => i.ItemId == wand.ItemId);
         Assert.Equal(1, item.WandInfo!.ChargesPerCast);
-        Assert.False(item.WandInfo.CursedKnown);
+        Assert.False(item.CursedKnown);
         Assert.False(item.Cursed);
         Assert.Equal(wand.Definition.NameZh, item.DisplayNameZh);
     }

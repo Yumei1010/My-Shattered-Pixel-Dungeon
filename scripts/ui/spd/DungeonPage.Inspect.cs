@@ -13,7 +13,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 public partial class DungeonPage
 {
     private sealed record CellSubject(string Title, Texture2D Icon, string ActionKey, string Description,
-        MobSnapshot? Mob = null);
+        MobSnapshot? Mob = null, int ItemLevel = 0);
 
     private static string SceneText(string key) => MenuWidgets.T($"scenes.gamescene.{key}");
 
@@ -121,6 +121,7 @@ public partial class DungeonPage
                 return;
             }
             var details = InspectPanel(false, subject.Title, subject.Icon, subject.Mob);
+            TintItemTitle(details.GetNode<Label>("Body/Header/Title"), subject.ItemLevel);
             var text = details.GetNode<RichTextLabel>("Body/Description");
             text.Text = SpdUiAtlas.FormatSpdMarkupToBbcode(subject.Description);
             if (subject.Mob is { } mob)
@@ -188,7 +189,8 @@ public partial class DungeonPage
         else if (snap.KnownItems.LastOrDefault(i => !i.Hidden && i.Cell == cell) is { } item)
         {
             var title = item.WandDetails is { } wand ? ItemTitle(wand) : AdventureText.Item(item.DisplayNameZh);
-            yield return new(title, SpdUiAtlas.GetItemSprite(item.SpriteRect), "pick_up", GroundDescription(snap, item));
+            yield return new(title, SpdUiAtlas.GetItemSprite(item.SpriteRect), "pick_up", GroundDescription(snap, item),
+                ItemLevel: item.Identified ? item.Level : 0);
             hasObject = true;
         }
 

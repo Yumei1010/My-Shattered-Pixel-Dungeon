@@ -131,6 +131,8 @@ internal static class AdventureText
         return action switch
         {
             AdventureAction.Badge => Badge(),
+            AdventureAction.ScrollIdentifiedItem => new(T("items.scrolls.scrollofidentify.it_is").Replace("%s", Item(name))),
+            AdventureAction.UpgradeRemovedCurse => new(T("items.scrolls.scrollofupgrade.remove_curse"), Positive),
             AdventureAction.WandIdentified => new(T("items.wands.wand.identify"), Positive),
             AdventureAction.WandCurse => new(T("items.wands.wand.curse_discover").Replace("%s", Item(name)), Negative),
             AdventureAction.WardBadLocation => new(T("items.wands.wandofwarding.bad_location"), Warning),

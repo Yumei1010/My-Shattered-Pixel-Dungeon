@@ -82,7 +82,7 @@ public partial class DungeonPage
         _hoverTime += delta;
         if (_hoverTime < .3) return;
         var hint = _hud.GetNode<Control>("ItemHint");
-        string text = item ? ItemTitle(OwnedItem(snapshot.Hero, id)) : _hudHints[slot];
+        string text = item ? ItemTitle(OwnedItem(snapshot.Hero, id), includeLevel: false) : _hudHints[slot];
         var caption = hint.GetNode<Label>("Caption");
         if (hint.Visible && caption.Text == text) return;
         caption.AddThemeFontOverride("font", MenuWidgets.Font);
@@ -124,7 +124,7 @@ public partial class DungeonPage
         category is ItemCategory.Potion or ItemCategory.Runestone or ItemCategory.Food
             ? MenuLibrary.CatalogItemKey(id) : ItemKey(id);
 
-    private static string ItemTitle(ItemSnapshot? item)
+    private static string ItemTitle(ItemSnapshot? item, bool includeLevel = true)
     {
         if (item != null && PlantCatalog.TryFromSeedDefinitionId(item.DefinitionId, out var plant))
             return MenuWidgets.T($"plants.{PlantCatalog.ToKindId(plant)}$seed.name");
@@ -135,15 +135,29 @@ public partial class DungeonPage
             _ => KnownItemKey(item.DefinitionId, item.Category)
         };
         if (!MenuWidgets.Table("items").TryGetValue(key + ".name", out string? title))
-            return AdventureText.Item(item?.DisplayNameZh.Split(" ×")[0] ?? "水袋");
+        {
+            var name = AdventureText.Item(item?.DisplayNameZh.Split(" ×")[0] ?? "水袋");
+            if (!includeLevel && item is { Identified: true, Level: not 0 })
+            {
+                string suffix = $" {item.Level:+0;-0}";
+                if (name.EndsWith(suffix, StringComparison.Ordinal)) name = name[..^suffix.Length];
+            }
+            return name;
+        }
         if (item is { DefinitionId: ItemDefinitionId.MagesStaff, WandInfo: { } imbued })
         {
             title = MenuWidgets.T(ItemKey(imbued.DefinitionId) + ".staff_name");
             if (item.Modifier is { } modifier)
                 title = WeaponModifierRules.Prefix(modifier) + title;
         }
-        if (item is { Identified: true, Level: not 0 }) title += $" {item.Level:+0;-0}";
+        if (includeLevel && item is { Identified: true, Level: not 0 }) title += $" {item.Level:+0;-0}";
         return title;
+    }
+
+    // WndInfoItem 的已知等级改变详情标题颜色。悬停提示和右键菜单只用名称。
+    private static void TintItemTitle(Label title, int level)
+    {
+        if (level != 0) title.AddThemeColorOverride("font_color", new Color(level > 0 ? "44ff44" : "ff4444"));
     }
 
     // SPD 4.0.3 (0fbf411d), Wand.statsDesc、MagesStaff.info。词条参数与施法共用同一套数值规则。
@@ -198,7 +212,7 @@ public partial class DungeonPage
             if (wand.ResinBonus > 0)
                 text += "\n\n" + HeroEffectText.Format(MenuWidgets.T(common + (wand.ResinBonus == 1 ? "resin_one" : "resin_many")), wand.ResinBonus);
             if (item.Cursed) text += "\n\n" + MenuWidgets.T(common + "cursed");
-            else if (!item.FullyIdentified && wand.CursedKnown) text += "\n\n" + MenuWidgets.T(common + "not_cursed");
+            else if (!item.FullyIdentified && item.CursedKnown) text += "\n\n" + MenuWidgets.T(common + "not_cursed");
         }
         return text + BattlemageNote(hero, key);
     }
@@ -314,8 +328,8 @@ public partial class DungeonPage
             yield return new("Equip", MenuWidgets.T("items.equipableitem.ac_equip"), () => DispatchHeroIntent(HeroIntent.Equip(id)));
         else if (item.CanShoot)
             yield return new("Shoot", MenuWidgets.T("items.weapon.spiritbow.ac_shoot"), () => EnterBowAimingMode(item), true);
-        else if (item.IsWand)
-            yield return new("Zap", MenuWidgets.T("items.wands.wand.ac_zap"), () => EnterWandAimingMode(item), true, !item.CurChargeKnown || item.CurCharges > 0);
+        else if (item.IsWand && (!item.CurChargeKnown || item.CurCharges > 0))
+            yield return new("Zap", MenuWidgets.T("items.wands.wand.ac_zap"), () => EnterWandAimingMode(item), true);
         else if (item.Category == ItemCategory.Bomb && item.DefinitionId != ItemDefinitionId.DoubleBomb)
             yield return new("LightThrow", MenuWidgets.T("items.bombs.bomb.ac_lightthrow"), () => EnterAimingMode(item, HeroIntentKind.LightThrow), true);
         else if (item.DefinitionId == ItemDefinitionId.ShardOfOblivion)
@@ -418,7 +432,7 @@ public partial class DungeonPage
             long level = known ? WandAndRingRules.ImbuedLevel(staffLevel, source.BaseLevel) : staffLevel;
             message += "\n\n" + MenuWidgets.T(key + (known ? "imbue_level" : "imbue_unknown"))
                 .Replace("%d", level.ToString());
-            if (wand.Cursed || !source.CursedKnown) message += "\n\n" + MenuWidgets.T(key + "imbue_cursed");
+            if (wand.Cursed || !wand.CursedKnown) message += "\n\n" + MenuWidgets.T(key + "imbue_cursed");
             if (staff.IsWand) message += "\n\n" + MenuWidgets.T(key + "imbue_lost");
             ShowItemOptions(snapshot, "StaffConfirm", MenuWidgets.T(ItemKey(source.DefinitionId) + ".name"), wand.SpriteRect, message,
                 [new("ConfirmImbue", MenuWidgets.T(key + "yes"), () => DispatchHeroIntent(HeroIntent.Imbue(staff.ItemId, wand.ItemId))),
@@ -478,7 +492,9 @@ public partial class DungeonPage
         string layout = quick ? "item_context" : "item_detail";
         var panel = ItemScene($"res://scenes/ui/panel/dungeon/{layout}.tscn").Instantiate<PanelContainer>();
         panel.GetNode<TextureRect>("Body/Header/Icon").Texture = item == null ? SpdUiAtlas.GetItemWaterskin() : SpdUiAtlas.GetItemSprite(item.SpriteRect);
-        panel.GetNode<Label>("Body/Header/Title").Text = MenuWidgets.TitleCase(ItemTitle(item)) + (!quick && item is { Quantity: > 1 } ? $" x{item.Quantity}" : "");
+        var title = panel.GetNode<Label>("Body/Header/Title");
+        title.Text = MenuWidgets.TitleCase(ItemTitle(item, includeLevel: !quick)) + (!quick && item is { Quantity: > 1 } ? $" x{item.Quantity}" : "");
+        if (!quick && item is { Identified: true }) TintItemTitle(title, item.Level);
         var journal = panel.GetNode<TextureButton>("Body/Header/Journal");
         journal.Visible = !infoOnly;
         journal.Pressed += () => OpenNote(snapshot, hero.NoteFor(item), item, layer, parentBag);
@@ -489,7 +505,7 @@ public partial class DungeonPage
             if (MenuWidgets.Language is "zhs" or "zht")
             {
                 description.HorizontalAlignment = HorizontalAlignment.Fill;
-                if (item?.Category == ItemCategory.Runestone)
+                if (item?.Category == ItemCategory.Runestone || item?.WandInfo != null)
                     description.AddThemeConstantOverride("line_separation", -2);
                 description.JustificationFlags = TextServer.JustificationFlag.WordBound | TextServer.JustificationFlag.SkipLastLine;
             }
@@ -571,8 +587,16 @@ public partial class DungeonPage
         int size = description.GetThemeFontSize("normal_font_size");
         string text = description.GetParsedText();
         int width = 120;
-        while (width < 220 && font.GetMultilineStringSize(text, HorizontalAlignment.Left, width, size).Y > 100)
+        // 字体测量不含 RichTextLabel 的紧凑行距，长说明会因此过早加宽。
+        int spacing = Math.Min(0, description.GetThemeConstant("line_separation"));
+        float lineHeight = font.GetHeight(size);
+        while (width < 220)
+        {
+            float height = font.GetMultilineStringSize(text, HorizontalAlignment.Left, width, size).Y;
+            int gaps = Math.Max(0, Mathf.RoundToInt(height / lineHeight) - 1);
+            if (height + gaps * spacing <= 100) break;
             width += 20;
+        }
         return width;
     }
 

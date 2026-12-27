@@ -395,10 +395,7 @@ public partial class DungeonPage
         var equipped = EquipmentSlots(hero);
         string[] placeholders = ["weapon_holder", "armor_holder", "artifact_holder", "something", "ring_holder"];
         for (int i = 0; i < _gear.Count; i++)
-        {
-            SetSlot(_gear[i], equipped[i], placeholders[i]);
-            _gear[i].GetNode<ColorRect>("Background").Color = new(.42f,.43f,.4f);
-        }
+            SetSlot(_gear[i], equipped[i], placeholders[i], equipped: true);
 
         var contents = hero.Backpack.Where(i => i.ContainerId == _bagId && i.Category != ItemCategory.Bag).ToList();
         // 子袋首格表示容器本身。主包满时沿用顶栏水袋入口，避免遮挡第二十件物品。
@@ -464,8 +461,27 @@ public partial class DungeonPage
 
     private readonly EquipmentGlow _equipmentGlow = new();
 
-    private void SetSlot(Button slot, ItemSnapshot? item, string? fallback = null, int? id = null, string badge = "", bool inPane = true)
+    // SPD 4.0.3 (0fbf411d), InventorySlot.item。普通和装备底色取自 4.0.4 实际合成结果，
+    // RGB 偏移按原版背景 0x99 的不透明度换算，避免改变物品图标和角标的颜色。
+    private static Color InventoryBackground(ItemSnapshot? item, bool equipped)
     {
+        if (item?.Category == ItemCategory.Bag) return Colors.Transparent;
+        var color = equipped ? new Color(0x6c6e67ff) : new Color(0x474a41ff);
+        if (item == null) return color;
+        const float opacity = .6f;
+        if (item.Cursed)
+            return color + new Color(.3f, -.15f, -.15f, 0) * opacity;
+
+        bool gear = item.Equippable || item.Category is ItemCategory.Wand or ItemCategory.MissileWeapon or ItemCategory.SpiritBow;
+        if (item.TypeIdentified && (!gear || item.FullyIdentified && item.CursedKnown)) return color;
+        if (gear && item.CursedKnown) return color + new Color(-.1f, 0, .3f, 0) * opacity;
+        return equipped ? color + new Color(.35f, 0, .35f, 0) * opacity : new Color(0x7c4a77ff);
+    }
+
+    private void SetSlot(Button slot, ItemSnapshot? item, string? fallback = null, int? id = null,
+        string badge = "", bool inPane = true, bool equipped = false)
+    {
+        slot.GetNode<ColorRect>("Background").Color = InventoryBackground(item, equipped);
         var glyph = slot.GetNode<TextureRect>("Glyph");
         glyph.Material = _equipmentGlow.For(item);
         glyph.Texture = item != null ? SpdUiAtlas.GetItemSprite(item.SpriteRect)

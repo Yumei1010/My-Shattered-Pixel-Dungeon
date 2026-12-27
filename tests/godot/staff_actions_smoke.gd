@@ -157,6 +157,10 @@ func _check_warding(page: Node, source: Dictionary) -> void:
 		return
 	var known := bool(source.get("identified", false))
 	var slot := _find_button(page, "Items3")
+	var expected_bg := "474a41" if known else "7c4a77"
+	if (slot.get_node("Background") as ColorRect).color.to_html(false) != expected_bg:
+		_fail("Incorrect inventory tint for warding wand.")
+		return
 	if not known and (slot.get_node("Badge").text != "" or slot.get_node("UpgradeBadge").text != ""):
 		_fail("Unknown wand exposed its charge or level in the inventory.")
 		return
@@ -165,6 +169,9 @@ func _check_warding(page: Node, source: Dictionary) -> void:
 	var detail := page.find_child("ItemDetail", true, false)
 	var title := detail.get_node("Body/Header/Title") as Label
 	var text := (detail.get_node("Body/Description") as RichTextLabel).get_parsed_text()
+	if title.get_theme_color("font_color").to_html(false) != ("44ff44" if known else "ffff00"):
+		_fail("Incorrect title color for warding wand.")
+		return
 	var energy := "4点能量" if known else "2点能量"
 	if title.text != ("哨卫法杖 +2" if known else "哨卫法杖") or not text.contains(energy) \
 			or not text.contains("悬空浮动") or not text.contains("哨卫元素与哨卫结晶") \
@@ -173,4 +180,13 @@ func _check_warding(page: Node, source: Dictionary) -> void:
 		_fail("Incorrect warding detail: " + title.text + " / " + text)
 		return
 	await _capture_save("warding-" + ("known" if known else "unknown"))
-	await _close_dungeon_sample("WARDING DETAIL PASS " + title.text + " " + text)
+	var summary := "WARDING DETAIL PASS " + title.text + " " + text
+	_close_top()
+	await _wait_frames(5)
+	await _click_control(slot, MOUSE_BUTTON_RIGHT)
+	await _wait_frames(6)
+	var context := page.find_child("ItemContext", true, false)
+	if not context or context.get_node("Body/Header/Title").text != "哨卫法杖":
+		_fail("Warding context menu must show the plain name.")
+		return
+	await _close_dungeon_sample(summary)

@@ -226,6 +226,7 @@ layout_mode = 2
 
 [node name="InventoryPane" parent="Dock" instance=ExtResource("5")]
 layout_mode = 2
+size_flags_horizontal = 8
 
 [node name="ItemHint" parent="." instance=ExtResource("hint")]
 visible = false

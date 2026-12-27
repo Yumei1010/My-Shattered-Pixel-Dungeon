@@ -11,7 +11,7 @@ public enum AdventureAction
     RatAwake, RatBusy, GooNotice, GooCharge, GooEnraged, GooSlain, GooSlam,
     GooMiss, Throw, ThrowMiss, Shatter, GhostReward, Revive, Ankh, Exit, Resurrected, Starved, Eat, Badge,
     TalentPoint, Inscribe, IntuitionCorrect, IntuitionIncorrect, PotionEffect, HistoryOnly, BuffDeath,
-    WandIdentified, WandCurse, Alarm, DistantDeath, CrabBlock, WardBadLocation
+    WandIdentified, WandCurse, Alarm, DistantDeath, CrabBlock, WardBadLocation, ScrollIdentifiedItem, UpgradeRemovedCurse
 }
 
 // 拒绝施法不产生新快照。保留命令诊断原文，由界面选择当前语言与提示色。

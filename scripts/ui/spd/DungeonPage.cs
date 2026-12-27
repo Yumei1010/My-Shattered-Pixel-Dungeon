@@ -881,8 +881,6 @@ public partial class DungeonPage : Control
                     OpenQuickBag(item);
                 else if (item.Category == ItemCategory.Artifact)
                     ActivateArtifactShortcut(hero, item);
-                else if (slot.IsWand && !slot.Available)
-                    AppendLocalHint(WandRefusal.Empty);
                 else if (slot.IsWand)
                     EnterWandAimingMode(item);
                 else if (item.CanShoot)
@@ -1170,12 +1168,10 @@ public partial class DungeonPage : Control
             }
             else
             {
-                bool available = artifact == null ? slot.Available : shortcut is { Enabled: true };
+                // 快捷栏允许空杖选取目标，之后由施法规则反馈剩余充能。
+                bool available = slot.IsWand || (artifact == null ? slot.Available : shortcut is { Enabled: true });
                 icon.Modulate = available ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.72f);
-                var badgeColor = slot.IsWand
-                    ? new Color(0.60f, 0.90f, 1.0f, 1f)
-                    : (available ? Colors.White : SpdUiAtlas.DimGrey);
-                badge.AddThemeColorOverride("font_color", badgeColor);
+                badge.AddThemeColorOverride("font_color", available ? Colors.White : SpdUiAtlas.DimGrey);
             }
         }
     }

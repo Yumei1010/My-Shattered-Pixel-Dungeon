@@ -451,6 +451,8 @@ public sealed partial class DungeonGameplaySystem
                         target.Bonuses = target.Bonuses with { CurseInfused = false };
                     }
                     RechargeUpgrade(target);
+                    if (wasCursed && target.CursedKnown && !target.Cursed)
+                        dungeon.AppendLog(runId, "升级卷轴净化了物品上的诅咒！", new(AdventureAction.UpgradeRemovedCurse));
                 }
                 else
                 {
@@ -470,13 +472,12 @@ public sealed partial class DungeonGameplaySystem
                             && (target == hero.EquippedRing1 || target == hero.EquippedRing2))
                             hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
                     }
+                    var newStr = oldStr > 0 ? EquipmentRules.ComputeStrReq(target.Definition, target.EquipmentLevel) : 0;
+                    var strNote = oldStr > 0 && newStr < oldStr ? $"，力量需求降至 _{newStr}_" : string.Empty;
+                    var curseNote = wasCursed && target.CursedKnown && !target.Cursed ? "并解除了绑定" : string.Empty;
+                    if (hardened && !target.Bonuses.Hardened) curseNote += "，硬化已失效";
+                    dungeon.AppendLog(runId, $"_升级卷轴_ 强化了 _{target.FormatDisplayNameZh(idTable, heroLevel: hero.Level)}_{curseNote}{strNote}！");
                 }
-
-                var newStr = oldStr > 0 ? EquipmentRules.ComputeStrReq(target.Definition, target.EquipmentLevel) : 0;
-                var strNote = oldStr > 0 && newStr < oldStr ? $"，力量需求降至 _{newStr}_" : string.Empty;
-                var curseNote = wasCursed && target.CursedKnown && !target.Cursed ? "并解除了绑定" : string.Empty;
-                if (hardened && !target.Bonuses.Hardened) curseNote += "，硬化已失效";
-                dungeon.AppendLog(runId, $"_升级卷轴_ 强化了 _{target.FormatDisplayNameZh(idTable, heroLevel: hero.Level)}_{curseNote}{strNote}！");
                 int shownLevel = target.Identified ? target.EquipmentLevel : 1;
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemUpgraded, hero.Cell, hero.Cell, shownLevel, $"+{shownLevel}!"));
                 break;
@@ -499,7 +500,8 @@ public sealed partial class DungeonGameplaySystem
                 if (target.Definition.UsesAppearanceTable)
                     hero.Belongings.MarkTypeIdentified(target.DefinitionId);
 
-                dungeon.AppendLog(runId, $"_鉴定卷轴_ 揭示了 _{target.FormatDisplayNameZh(idTable, heroLevel: hero.Level)}_ 的真实属性。");
+                string name = target.FormatDisplayNameZh(idTable, heroLevel: hero.Level);
+                dungeon.AppendLog(runId, $"你的物品已被鉴定为：{name}。", new(AdventureAction.ScrollIdentifiedItem, name));
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, target.EffectiveLevel(hero.Level), "已鉴定"));
                 break;
             }

@@ -671,7 +671,7 @@ public sealed class DungeonModel
             }
             // 原版会预告下一次施法的耗能，即使当前充能与等级仍不可见。
             int cost = WandAndRingRules.ComputeWandChargesPerCast(wandId, item.CurCharges, item.CursedZap);
-            wandInfo = new(wandId, power, item.CursedKnown, item.ResinBonus, remaining, cost,
+            wandInfo = new(wandId, power, item.ResinBonus, remaining, cost,
                 item.Identified ? item.PermanentLevel : 0);
             var status = WandAndRingRules.WandStatus(item.Identified, item.CurChargeKnown, item.CurCharges, item.MaxCharges);
             var effect = knownCursed || WeaponModifierRules.IsCurse(item.VisibleModifier) ? "诅咒失控" :
@@ -771,6 +771,7 @@ public sealed class DungeonModel
         {
             CanBrew = !isEquipped && AlchemyRecipes.Usable(item),
             IntuitionUsed = def.Id == ItemDefinitionId.StoneOfIntuition && hero.IntuitionUsed,
+            CursedKnown = item.CursedKnown || isEquipped,
             WandInfo = wandInfo,
             LastThrow = lastThrow
         };
