@@ -587,12 +587,18 @@ public sealed partial class SewerEncounterTests(ITestOutputHelper output) : Equi
         bee = Floor.Mobs[bee.ActorId];
         Assert.Equal(pot, Assert.Single(thief.LootItems).ItemId);
         Assert.Equal(thief.ActorId, bee.PotHolder);
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => _events = [.. e.Snapshot.Feedback]);
+        // 普通蜂的 1–3 点伤害可能被窃贼的 0–3 点减伤完全抵消。固定防御，只核对追击对象和结算。
         bee.AttackSkill = 10000;
+        thief.DrMax = 0;
+        int before = thief.Hp;
         // 只检查蜜蜂出手的影响，避免窃贼在单格走廊被堵住后自行转为反击。
         bee.Cell = thief.Cell + 1;
         Actors.UpdateTime(Run, thief.ActorId, Time + 1);
         await Turn(thief, HeroIntent.Wait());
-        Assert.True(thief.Hp < thief.MaxHp);
+        var sting = Assert.Single(_events, e => e.Kind == DungeonFeedbackKind.MobAttackHit);
+        Assert.Equal((bee.Cell, thief.Cell, before - thief.Hp), (sting.SourceCell, sting.TargetCell, sting.Amount));
+        Assert.InRange(sting.Amount, bee.DamageMin, bee.DamageMax);
         Assert.Equal(expected, thief.AiState);
         thief.Cell = Hero.Cell + 1;
         bee.Cell = Hero.Cell + 4;
