@@ -528,6 +528,11 @@ public partial class DungeonPage
         _ => 12
     };
 
+    private static string SlotBadgeText(ItemSnapshot item) =>
+        item.Category == ItemCategory.Artifact ? ArtifactBadge(item)
+        : item.IsWand ? (item.CurChargeKnown ? $"{item.CurCharges}/{item.MaxCharges}" : "?/?")
+        : item.Quantity > 1 || item.Category == ItemCategory.MissileWeapon ? item.Quantity.ToString() : "";
+
     private void SetSlot(Button slot, ItemSnapshot? item, string? fallback = null, int? id = null, string badge = "", bool inPane = true)
     {
         var glyph = slot.GetNode<TextureRect>("Glyph");
@@ -537,9 +542,7 @@ public partial class DungeonPage
         if (item != null)
         {
             id = item.ItemId;
-            badge = item.Category == ItemCategory.Artifact ? ArtifactBadge(item)
-                : item.IsWand ? (item.CurChargeKnown ? $"{item.CurCharges}/{item.MaxCharges}" : "?/?")
-                : item.Quantity > 1 || item.Category == ItemCategory.MissileWeapon ? item.Quantity.ToString() : "";
+            badge = SlotBadgeText(item);
         }
         if (inPane && id.HasValue) _itemIds.Add(slot, id.Value);
         bool excluded = inPane && id.HasValue && _picker != null && !_picker.Allow(item);

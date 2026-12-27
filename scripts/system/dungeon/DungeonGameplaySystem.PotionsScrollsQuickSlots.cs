@@ -35,7 +35,6 @@ public sealed partial class DungeonGameplaySystem
             if (hero.WaterskinBag != null)
                 return (false, 0f, false, RunReasonCodes.InvalidTarget, "水袋在遗失的背包中。");
             hero.Belongings.QuickSlots.BindWaterskin(slotIndex);
-            dungeon.AppendLog(runId, $"已将 _水袋_ 绑定至快捷槽 _{slotIndex + 1}_。");
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.QuickSlotChanged, hero.Cell, hero.Cell, slotIndex, "水袋"));
             dungeon.TouchMutation(runId);
             return (true, 0f, false, null, null);
@@ -49,7 +48,6 @@ public sealed partial class DungeonGameplaySystem
 
         hero.Belongings.QuickSlots.BindItem(slotIndex, item);
         var label = item.FormatDisplayNameZh(hero.Belongings.Identification);
-        dungeon.AppendLog(runId, $"已将 _{label}_ 绑定至快捷槽 _{slotIndex + 1}_。");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.QuickSlotChanged, hero.Cell, hero.Cell, slotIndex, label));
         dungeon.TouchMutation(runId);
         return (true, 0f, false, null, null);

@@ -418,6 +418,7 @@ public partial class DungeonPage
         var description = panel.GetNodeOrNull<RichTextLabel>("Body/Description");
         if (description != null)
         {
+            description.AddThemeFontSizeOverride("normal_font_size", 6);
             if (MenuWidgets.Language is "zhs" or "zht")
             {
                 description.HorizontalAlignment = HorizontalAlignment.Fill;
@@ -464,29 +465,44 @@ public partial class DungeonPage
             }
         }
 
-        void Place()
-        {
-            if (description != null) FitDescription(layer.Surface.Size, panel, description);
-            var origin = pointer is { } mouse ? mouse / layer.Surface.Scale - Vector2.One * 3
-                : _bench != null || parentBag != null || !_inventory.Visible ? (layer.Surface.Size - panel.Size) / 2
-                : _inventory.GetGlobalRect().GetCenter() / layer.Surface.Scale - panel.Size / 2;
-            var margin = quick ? Vector2.Zero : Vector2.One * 5;
-            panel.Position = origin.Clamp(margin, (layer.Surface.Size - panel.Size - margin).Max(margin)).Round();
-        }
         panel.MinimumSizeChanged += panel.ResetSize;
         layer.Mount(panel);
+        float preferredWidth = description == null ? 0 : ItemDescriptionWidth(description);
+        void Place()
+        {
+            if (description != null) FitDescription(layer.Surface.Size, panel, description, preferredWidth);
+            var origin = pointer is { } mouse ? mouse / layer.Surface.Scale - Vector2.One * 3
+                : _bench != null || parentBag != null || !_inventory.IsVisibleInTree() ? (layer.Surface.Size - panel.Size) / 2
+                : layer.Surface.GetGlobalTransform().AffineInverse() * _inventory.GetGlobalRect().GetCenter() - panel.Size / 2;
+            var margin = quick ? Vector2.Zero : Vector2.One * 3;
+            panel.Position = origin.Clamp(margin, (layer.Surface.Size - panel.Size - margin).Max(margin)).Round();
+        }
         panel.Resized += Place;
         layer.Resized += Place;
         Place();
         return layer;
     }
 
+    // WndInfoItem 的短说明用 120 逻辑像素，只有长文才逐档加宽。测量时去掉 BBCode 标记。
+    private static float ItemDescriptionWidth(RichTextLabel description)
+    {
+        var font = description.GetThemeFont("normal_font");
+        int size = description.GetThemeFontSize("normal_font_size");
+        string text = description.GetParsedText();
+        int width = 120;
+        while (width < 220 && font.GetMultilineStringSize(text, HorizontalAlignment.Left, width, size).Y > 100)
+            width += 20;
+        return width;
+    }
+
     // 物品、怪物和地形共用详情模板。仅说明区滚动，标题及动作行留在屏内。
-    private static void FitDescription(Vector2 space, PanelContainer panel, RichTextLabel description)
+    private static void FitDescription(Vector2 space, PanelContainer panel, RichTextLabel description, float? itemWidth = null)
     {
         var body = panel.GetNode<VBoxContainer>("Body");
         var frame = panel.GetThemeStylebox("panel").GetMinimumSize();
-        float width = Math.Clamp(Mathf.Floor(space.X * .34f), 120, 176);
+        float width = itemWidth is { } preferred
+            ? Math.Min(space.X > space.Y ? preferred : 120, Math.Max(1, Mathf.Floor(space.X * .36f) - frame.X))
+            : Math.Clamp(Mathf.Floor(space.X * .34f), 120, 176);
         panel.CustomMinimumSize = new(width + frame.X, 0);
         float reserved = frame.Y + body.GetNode<Control>("Header").GetCombinedMinimumSize().Y
             + body.GetNode<Control>("Actions").GetCombinedMinimumSize().Y
