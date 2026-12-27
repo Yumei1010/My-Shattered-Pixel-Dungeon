@@ -105,7 +105,8 @@ internal static class MenuWidgets
         StyleBox normal = style == "" ? new StyleBoxEmpty() : GD.Load<StyleBox>($"res://resource/art/chrome/{style}.tres");
         foreach (var key in new[] { "normal", "hover", "pressed", "disabled", "focus" }) b.AddThemeStyleboxOverride(key, normal);
     }
-    public static Button Btn(Node host, string name, string caption, float x, float y, float w, float h, Action? action, string style = "grey_button_tr")
+    public static Button Btn(Node host, string name, string caption, float x, float y, float w, float h, Action? action,
+        string style = "grey_button_tr", bool highlightOnHover = true)
     {
         var b = new Button { Name = name, FocusMode = Control.FocusModeEnum.None, Disabled = action == null };
         Skin(b, style);
@@ -113,8 +114,11 @@ internal static class MenuWidgets
         if (caption != "") Text(b, caption, 0, 0, w, h);
         if (action != null)
         {
-            b.MouseEntered += () => { if (!b.Disabled) b.Modulate = new Color(1.25f, 1.25f, 1.25f); };
-            b.MouseExited += () => { if (!b.Disabled) b.Modulate = Colors.White; };
+            if (highlightOnHover)
+            {
+                b.MouseEntered += () => { if (!b.Disabled) b.Modulate = new Color(1.25f, 1.25f, 1.25f); };
+                b.MouseExited += () => { if (!b.Disabled) b.Modulate = Colors.White; };
+            }
             b.Pressed += () => { SpdUiAudio.PlayClick(b); action(); };
         }
         else b.Modulate = new Color(.65f, .65f, .65f);

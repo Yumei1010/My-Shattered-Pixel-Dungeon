@@ -271,6 +271,16 @@ func _read(game: Node, lang: String) -> void:
 	if scroll.scroll_vertical != 0:
 		_fail("Reverse wheel input did not restore the guide")
 		return
+	var examining := _find_button(game, "Pagejournal_document_adventurers_guide_examining")
+	var motion := InputEventMouseMotion.new()
+	motion.position = examining.get_global_rect().get_center()
+	motion.global_position = motion.position
+	motion.relative = motion.position - root.get_mouse_position()
+	root.push_input(motion, true)
+	await _wait_frames(3)
+	if not examining.is_hovered() or examining.modulate != Color.WHITE:
+		_fail("Guide chapter should keep its original colors on hover")
+		return
 	if not await _tap("Pagejournal_document_adventurers_guide_examining") or not _has("Story"):
 		_fail("Missing nested guide story.")
 		return
@@ -278,6 +288,9 @@ func _read(game: Node, lang: String) -> void:
 	if not await _settled(game, turn): return
 	if _has("Story") or not _has("DungeonJournal") or not _has("Tab4") or _has("Tab5"):
 		_fail("Nested guide did not return to the five-tab journal.")
+		return
+	if examining.modulate != Color.WHITE:
+		_fail("Guide chapter changed color after closing the story")
 		return
 	await _sewer_key(KEY_TAB)
 	if not await _eventually("Section8"): return

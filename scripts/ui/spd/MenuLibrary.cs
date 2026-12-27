@@ -165,7 +165,7 @@ internal static partial class MenuLibrary
             Put(row, new ColorRect { Color = new Color("222222") }, 0, 0, 212, 1);
             string name = host is TitlePage ? "Read" : "Page" + key.Replace(".", "_");
             var b = Btn(row, name, "", 0, 1, 212, 16,
-                owned ? () => ShowStory(host, index, read, identifyRune) : null, "");
+                owned ? () => ShowStory(host, index, read, identifyRune) : null, "", highlightOnHover: false);
             if (!owned) b.Modulate = new Color("999999");
             Art(b, icon, 0, 0, 16).StretchMode = TextureRect.StretchModeEnum.KeepCentered;
             Text(b, title, 17, 0, 193, 16, 7, null, HorizontalAlignment.Left);
