@@ -76,6 +76,7 @@ internal static class DungeonFeedbackAudio
                 "cursed_wand" => new("cursed.mp3"),
                 _ => new("zap.mp3")
             },
+            ArmorInscribed => new("burning.mp3"),
             GhostSpoke => new("ghost.mp3"),
             DoorOpened => new("door_open.mp3"),
             SecretFound => new("secret.mp3"),

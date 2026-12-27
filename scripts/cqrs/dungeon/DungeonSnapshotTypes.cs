@@ -55,7 +55,8 @@ public enum DungeonFeedbackKind
     SearchPulse = 35,
     ExperienceGained = 36,
     BadgeEarned = 37,
-    GhostSpoke = 38
+    GhostSpoke = 38,
+    ArmorInscribed = 39
 }
 
 public readonly record struct HeroVitals(int Hp, int MaxHp, long Shield)

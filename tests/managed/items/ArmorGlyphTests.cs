@@ -1,4 +1,6 @@
 using System.Text.Json.Nodes;
+using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
@@ -16,6 +18,9 @@ public sealed class ArmorGlyphTests : EquipmentCommandFixture
     [Fact]
     public async Task StylusRequiresKnownCleanArmorAndReplacesTheOldGlyph()
     {
+        var inscriptions = new List<DungeonFeedbackEvent>();
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e =>
+            inscriptions.AddRange(e.Snapshot.Feedback.Where(f => f.Kind == DungeonFeedbackKind.ArmorInscribed)));
         var pen = Give(ItemDefinitionId.Stylus, 2);
         var start = Time;
         var armor = Give(ItemDefinitionId.ArmorLeather);
@@ -32,6 +37,7 @@ public sealed class ArmorGlyphTests : EquipmentCommandFixture
         await Act(use);
         Assert.Equal(start, Time);
         Assert.Equal(2, pen.Quantity);
+        Assert.Empty(inscriptions);
         armor.Glyph = null;
         armor.Identified = false;
         await Act(use);
@@ -39,7 +45,10 @@ public sealed class ArmorGlyphTests : EquipmentCommandFixture
         Assert.True(ArmorGlyphRules.IsValid(first));
         Assert.Equal(start + 2, Time);
         Assert.False(armor.Identified);
+        Assert.Equal(Hero.Cell, Assert.Single(inscriptions).TargetCell);
+        Assert.Equal(AdventureAction.Inscribe, Dungeon.BuildViewSnapshot().LogMessages.Last()?.Action);
         await Act(use);
+        Assert.Equal(2, inscriptions.Count);
         Assert.NotEqual(first, armor.Glyph);
         Assert.Equal(start + 4, Time);
         Assert.Null(Bag.FindInBackpack(pen.ItemId));

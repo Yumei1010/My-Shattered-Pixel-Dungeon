@@ -92,6 +92,7 @@ public partial class DungeonPage
         ItemDefinitionId.ArmorCloth => "items.armor.clotharmor",
         ItemDefinitionId.BrokenSeal => "items.brokenseal",
         ItemDefinitionId.Ration => "items.food.food",
+        ItemDefinitionId.Stylus => "items.stylus",
         _ => ""
     };
 
@@ -214,7 +215,7 @@ public partial class DungeonPage
         else if (item.DefinitionId == ItemDefinitionId.ShardOfOblivion)
             yield return new("Identify", "鉴定", () => OpenShardPicker(item));
         else if (item.DefinitionId == ItemDefinitionId.Stylus)
-            yield return new("Inscribe", "刻印", () => OpenStylus(item), true);
+            yield return new("Inscribe", MenuWidgets.T("items.stylus.ac_inscribe"), () => OpenStylus(item), true);
         else if (item.DefinitionId == ItemDefinitionId.Ankh)
             yield return new("Bless", "祝福", () => DispatchHeroIntent(HeroIntent.UseItem(id)), true, hero.DewCharges == hero.MaxDewCharges);
         else if (item.DefinitionId is ItemDefinitionId.Torch or ItemDefinitionId.Honeypot)

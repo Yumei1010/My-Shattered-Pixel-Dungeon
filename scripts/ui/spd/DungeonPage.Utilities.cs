@@ -44,22 +44,8 @@ public partial class DungeonPage
 
     private void OpenStylus(ItemSnapshot stylus)
     {
-        if (_latestSnapshot?.Hero is not { } hero) return;
-        CancelAutoWalk();
-        var modal = SpdChromeWindow.Create("奥术刻笔", SpdIconType.Info, width: 620);
-        modal.Name = "StylusChoice";
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("选择已确认无诅咒的护甲，刻印需两回合。", 15, SpdUiAtlas.MutedGrey));
-        foreach (var armor in hero.Backpack.Prepend(hero.EquippedArmor).OfType<ItemSnapshot>().Where(i => i.Category == ItemCategory.Armor))
-        {
-            var button = UtilityButton($"Inscribe{armor.ItemId}", (armor == hero.EquippedArmor ? "[已装备] " : "[背包] ") + armor.DisplayNameZh, out _);
-            button.Pressed += () =>
-            {
-                if (modal.IsQueuedForDeletion()) return;
-                modal.Close();
-                DispatchHeroIntent(HeroIntent.UseItem(stylus.ItemId, armor.ItemId));
-            };
-            modal.Body.AddChild(button);
-        }
-        AddChild(modal);
+        if (_latestSnapshot is not { } snapshot) return;
+        PickItem(snapshot, MenuWidgets.T("items.stylus.prompt"), item => item?.Category == ItemCategory.Armor,
+            armor => DispatchHeroIntent(HeroIntent.UseItem(stylus.ItemId, armor!.ItemId)), mainBag: true);
     }
 }

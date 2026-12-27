@@ -1812,7 +1812,8 @@ public sealed partial class DungeonGameplaySystem(
             if (!hero.Belongings.TryConsumeOneFromBackpack(itemId, out _))
                 return (false, 0f, false, RunReasonCodes.InvalidTarget, "背包中找不到奥术刻笔。");
             armor.Glyph = ArmorGlyphRules.RollInscription(rng, armor.Glyph);
-            dungeon.AppendLog(runId, $"你用奥术刻笔刻下了 _{ArmorGlyphRules.Prefix(armor.Glyph)}_ 刻印。");
+            dungeon.AppendLog(runId, "你用刻笔雕刻了盔甲。", new(AdventureAction.Inscribe));
+            feedback.Add(new(DungeonFeedbackKind.ArmorInscribed, hero.Cell, hero.Cell));
             dungeon.TouchMutation(runId);
             return (true, 2f, false, null, null);
         }

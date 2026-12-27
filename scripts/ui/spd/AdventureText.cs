@@ -123,6 +123,7 @@ internal static class AdventureText
             AdventureAction.TalentPoint => new(T("actors.hero.hero.new_talent"), Positive, true),
             AdventureAction.Hungry => new(T("actors.buffs.hunger.onhungry"), Warning),
             AdventureAction.Starved => new(T("actors.buffs.hunger.ondeath"), Negative, true),
+            AdventureAction.Inscribe => new(T("items.stylus.inscribed"), Positive),
             AdventureAction.Eat => new(Local(fallback, $"你吃下了{Item(name)}。", $"You eat {Item(name)}.")),
             AdventureAction.Starving => new(T("actors.buffs.hunger.onstarving"), Negative),
             AdventureAction.RatAwake => Yell("npcs.ratking", "not_sleeping"),

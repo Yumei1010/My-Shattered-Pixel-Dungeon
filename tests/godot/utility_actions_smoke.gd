@@ -61,11 +61,19 @@ func _run() -> void:
 						event.pressed = pressed
 						root.push_input(event, true)
 			elif id == "stylus":
-				var modal := page.find_child("StylusChoice", true, false)
-				if not modal:
-					_fail("No armor selection.")
+				var prompt := page.find_child("SelectionPrompt", true, false) as Label
+				var armor := _find_button(page, "Equipment1")
+				if not prompt or not prompt.is_visible_in_tree() or prompt.text.is_empty() or armor.disabled \
+						or not _find_button(page, "Equipment0").disabled or not _find_button(page, "Items3").disabled:
+					_fail("The stylus should select armor in the open inventory.")
 					return
-				await _click_control(_find_button(modal, "ModalCloseButton" if cancel else "Inscribe%d" % hero.equippedArmor.itemId))
+				if cancel:
+					await _sewer_key(KEY_ESCAPE)
+				else:
+					await _click_control(armor)
+				if prompt.visible:
+					_fail("Stylus selection stayed open.")
+					return
 		await _wait_frames(6)
 		if cancel and (page.get("LiveTurnCount") != 0 or page.get("IsAimingMode") or page.find_child("ItemDetail", true, false)):
 			_fail("Cancel changed the turn or left a modal open.")
@@ -83,7 +91,8 @@ func _run() -> void:
 		"torch":
 			applied = hero.buffs.any(func(b): return b.kindId == "light")
 		"stylus":
-			applied = hero.equippedArmor.has("glyph")
+			applied = hero.equippedArmor.has("glyph") and data.run.simulationNow == 2 \
+					and not hero.backpack.any(func(item): return item.definitionId == "stylus")
 		"honeypot":
 			applied = floor_data.mobs.any(func(m): return m.kindId == "bee" and m.potCell == 868)
 		_:
