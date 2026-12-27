@@ -34,7 +34,7 @@ func validate() -> String:
 		return "Missile speed must be positive and finite."
 	if kind in ["beam", "lightning", "ripple", "wound", "surprise"] and texture == null:
 		return "Textured effect requires a texture."
-	if profile in [&"healing", &"toxic", &"corrosion_gas", &"paralysis_gas", &"steam", &"jet"] and kind in ["particles", "missile"] and texture == null:
+	if profile in [&"healing", &"toxic", &"corrosion_gas", &"paralysis_gas", &"steam", &"star", &"jet"] and kind in ["particles", "missile"] and texture == null:
 		return "Speck particle requires a texture."
 	if kind == "flare" and (ray_count < 1 or ray_count > 128 or radius <= 0.0 or not is_finite(radius)):
 		return "Invalid flare geometry."

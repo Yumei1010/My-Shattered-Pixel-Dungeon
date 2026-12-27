@@ -1,4 +1,4 @@
-// SPD 4.0.3 (0fbf411d), MagicMissile, Beam, Lightning, Potion, ScrollOfTeleportation. GPL-3.0-or-later.
+// SPD 4.0.3 (0fbf411d), MagicMissile, Beam, Lightning, Potion, PotionOfDragonsBreath, ScrollOfTeleportation. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
@@ -40,6 +40,43 @@ public sealed partial class SpdDungeonCanvas
         // 射线瞬时命中，余辉独立消退。魔弹按地图像素计时，不随镜头缩放而变。
         return missile ? from.DistanceTo(to) / speed : 0;
     }
+
+    // 先原地饮用，操作帧播完后才转向所选格。取消演出时与其它互动一起清除。
+    private void PrepareDragonsBreath(DungeonViewSnapshot before, int target)
+    {
+        var hero = before.Hero;
+        _interaction = new(Gesture.Drink, Clip(HeroArt(hero), "operate"), hero.FacingLeft, target);
+    }
+
+    internal (int Target, float Duration)? PendingDragonsBreath =>
+        _interaction is { Kind: Gesture.Drink, Target: >= 0 } drink ? (drink.Target, drink.Duration) : null;
+
+    internal float ShowDragonsBreath(DungeonViewSnapshot before, int target)
+    {
+        var hero = before.Hero;
+        int dx = target % before.Size.Width - hero.Cell % before.Size.Width;
+        bool left = dx == 0 ? hero.FacingLeft : dx < 0;
+        var art = HeroArt(hero);
+        // 斜射时角色会先于火束落地结束施法，待机帧仍需保持朝向。
+        _interaction = new(Gesture.Drink, Clip(art, "idle"), left, -1);
+        _actorActions[hero.ActorId] = new(Clip(art, "zap"), left);
+
+        var outerRays = new List<int>();
+        WandCone.DragonsBreath(before.Size, before.Terrain.AsSpan(), hero.Cell, target, out int impact, outerRays);
+        var from = HeroVisualCenter + HeroAnchor;
+        Vector2 Raised(int cell) => CellToCenter(before.Size, cell) + Vector2.Up * (.4f * TileBaseSize);
+        int seed = hero.Cell + target * 31 + before.TurnCount;
+        foreach (int cell in outerRays)
+            CastRay("missile_flame", from, Raised(cell), seed++, cone: true);
+
+        // 中央火束以角色中心为优先落点。外弧火束仍在飞行时，中央火束已触发点火。
+        var mob = before.VisibleMobs.FirstOrDefault(m => m.Cell == impact);
+        var to = impact == hero.Cell ? from : mob == null ? Raised(impact)
+            : (MobRect(mob, CellCenter(impact), MobTexture(mob)).GetCenter() - MapOrigin) / _tileZoom;
+        return CastRay("missile_flame", from, to, seed, cone: true);
+    }
+
+    internal void FinishDragonsBreath() => _interaction = null;
 
     private float ShowWand(DungeonViewSnapshot snap, DungeonFeedbackEvent cue)
     {

@@ -38,7 +38,7 @@ public sealed class DungeonFloatingText(int cell, float bottom, int defaultZoom,
         }
 
         if (cue.Kind is DungeonFeedbackKind.HeroHealed or DungeonFeedbackKind.MobHealed or DungeonFeedbackKind.ExperienceGained)
-            return new(cue.TargetCell, bottom, defaultZoom, cue.Amount.ToString(CultureInfo.InvariantCulture),
+            return new(cue.TargetCell, bottom, defaultZoom, cue.DisplayAmount.ToString(CultureInfo.InvariantCulture),
                 0x00ff00ff, cue.Kind == DungeonFeedbackKind.ExperienceGained ? "experience" : "healing");
 
         // 未投影具体伤害来源的持续效果不从中文标签猜图标。

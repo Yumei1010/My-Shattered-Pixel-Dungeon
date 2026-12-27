@@ -29,6 +29,10 @@ internal static class DungeonFeedbackAudio
                 played = played == null ? cue.File : played + "+" + cue.File;
         }
 
+        if (feedback.Kind == ItemIdentified && snapshot.Feedback.Any(c => c.Kind == PotionDrunk)) return null;
+        if (feedback.Kind == PotionShattered && feedback.Label is PotionToxicGas or PotionParalyticGas or
+            PotionCorrosiveGas or PotionShroudingFog or PotionStormClouds or PotionLevitation)
+            Start(new("gas.mp3"));
         if (feedback.Kind == HeroSurpriseHit) Start(new("hit_strong.mp3"));
         if (feedback.IsGooSlam) Start(new("burning.mp3"));
         if (feedback.Kind == TrapTriggered && !snapshot.KnownTraps.IsDefaultOrEmpty)
@@ -98,15 +102,12 @@ internal static class DungeonFeedbackAudio
             ItemPickedUp or EquipmentChanged => new("item.mp3"),
             ItemUpgraded or ItemIdentified => new("read.mp3"),
             RingIdentified => new("badge.mp3"),
-            StrengthIncreased => new("drink.mp3"),
             PotionShattered => new("shatter.mp3"),
             HeroTeleported => new("teleport.mp3"),
             QuickSlotChanged => new("click.mp3", 0.7f),
             BuffDamage when label.Length == 0 => null,
-            BuffDamage when label.Contains("燃烧") => new("burning.mp3"),
+            BuffDamage when feedback.EffectBuff == BuffKind.Burning => null,
             BuffDamage => new("debuff.mp3", 0.75f),
-            BuffApplied when feedback.EffectBuff == BuffKind.Levitation => new("drink.mp3"),
-            BuffApplied when label is "持续治疗" or "灵视!" or "极速!" or "隐形!" => new("drink.mp3"),
             BuffApplied when label is "中毒!" or "淤泥!" or "燃烧!" => new("debuff.mp3"),
             BuffCleared when label is "火焰熄灭" or "淤泥洗净" => new("water.mp3"),
             HeroHealed when label == "复活" => new("teleport.mp3"),

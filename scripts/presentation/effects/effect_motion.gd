@@ -3,7 +3,7 @@ extends RefCounted
 ## Derived from SPD 4.0.3, commit 0fbf411d. GPL-3.0-or-later.
 ## Copyright (C) 2012-2015 Oleg Dolya; 2014-2026 Evan Debenham.
 
-const PROFILES = ["flame", "elmo", "goo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "blast", "blood", "blood_burst", "leaf", "magic", "white", "ward", "ward_up", "healing", "toxic", "corrosion_gas", "paralysis_gas", "steam", "jet", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow"]
+const PROFILES = ["flame", "elmo", "goo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "blast", "blood", "blood_burst", "leaf", "magic", "white", "ward", "ward_up", "healing", "toxic", "corrosion_gas", "paralysis_gas", "steam", "star", "jet", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow"]
 
 
 static func create_particle(profile: StringName, random: Callable) -> Dictionary:
@@ -71,6 +71,13 @@ static func create_particle(profile: StringName, random: Callable) -> Dictionary
 			s.base_size = 8.0
 			if profile == &"ward_up":
 				s.velocity = Vector2(random.call(-8.0, 8.0), random.call(-32.0, -48.0))
+		&"star":
+			s.textured = true
+			s.life = 1.0
+			s.velocity = _polar(random.call(0.0, TAU), random.call(0.0, 128.0))
+			s.acceleration.y = 128.0
+			s.angle = random.call(0.0, 360.0)
+			s.spin = random.call(-360.0, 360.0)
 		&"jet":
 			s.textured = true
 			s.life = 0.5
@@ -166,6 +173,9 @@ static func step(s: Dictionary, dt: float, random: Callable) -> void:
 			s.alpha = t
 		&"healing": s.alpha = 1.0 if t < 0.5 else 2.0 - 2.0 * t
 		&"snow": s.alpha = minf(t, p) * 1.5
+		&"star":
+			s.size = 7.0 * p
+			s.alpha = t * 5.0 if t < 0.2 else p * 1.25
 		&"jet":
 			s.alpha = minf(t, p) * 2.0
 			s.size = 7.0 * 1.5 * t

@@ -1,4 +1,4 @@
-// Shattered Pixel Dungeon 4.0.3 (0fbf411d), Item.cast, MissileSprite.setup, CharSprite.move.
+// Shattered Pixel Dungeon 4.0.3 (0fbf411d), Item.cast, MissileSprite.setup, CharSprite.move, PotionOfDragonsBreath.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System.Collections.Immutable;
@@ -22,6 +22,24 @@ public partial class DungeonPage
     public bool IsPresenting => _presentation != null || _changingFloor;
     public int DisplayedTurn => _dungeonCanvas?.CurrentSnapshot?.TurnCount ?? -1;
     public int FlyingProjectiles => _dungeonCanvas?.ProjectileCount ?? 0;
+
+    private Node2D? _portraitStars;
+
+    private void ShowPortraitStars(int seed)
+    {
+        if (_portraitStars == null)
+        {
+            _portraitStars = GD.Load<PackedScene>("res://resource/effects/scenes/healing.tscn").Instantiate<Node2D>();
+            _portraitStars.Name = "PortraitStars";
+            _portraitStars.Call("configure_field", "star", .04f, false, seed, 12, true);
+            var preset = (Resource)_portraitStars.Get("preset").AsGodotObject();
+            preset.Set("texture", GD.Load<Texture2D>("res://resource/art/specks/star.tres"));
+            _avatarRect.AddChild(_portraitStars);
+            return;
+        }
+        _portraitStars.Set("preview_seed", seed);
+        _portraitStars.Call("play");
+    }
 
     private void BeginPresentation(DungeonViewSnapshot before, DungeonViewSnapshot after,
         ImmutableArray<DungeonFeedbackEvent> feedback)
@@ -84,6 +102,7 @@ public partial class DungeonPage
         _presentation?.Dispose();
         _presentation = null;
         if (IsInstanceValid(_hud)) SetDockDimmed(false);
+        _portraitStars?.Call("stop");
         if (IsInstanceValid(_dungeonCanvas)) _dungeonCanvas.ClearFeedback();
         _pickup?.Hide();
         _damageFlash?.Hide();
@@ -118,6 +137,16 @@ public partial class DungeonPage
             if (!hasDamage) RefreshHealth(after.Hero.Vitals);
             movementTime = _dungeonCanvas.StartMobMovement(before, after);
             if (moved) movementTime = Math.Max(movementTime, SpdDungeonCanvas.HeroStepDuration);
+        }
+
+        if (_dungeonCanvas.PendingDragonsBreath is { } breath)
+        {
+            yield return breath.Duration;
+            var flight = _dungeonCanvas.ShowDragonsBreath(before, breath.Target);
+            TraceCue(after, "breath", SpdUiAudio.PlaySfx(this, "burning.mp3") ? "burning.mp3" : "-");
+            yield return flight;
+            _dungeonCanvas.FinishDragonsBreath();
+            Project();
         }
 
         for (var i = 0; i < feedback.Length; i++)
@@ -210,6 +239,8 @@ public partial class DungeonPage
     private float PlayCue(DungeonViewSnapshot snapshot, DungeonFeedbackEvent cue, int index, string? missile,
         float duration = 0, bool silent = false, DungeonViewSnapshot? before = null)
     {
+        if (cue.Kind == LevelUp || cue is { Kind: PotionDrunk, Label: ItemDefinitionId.PotionDivineInspiration })
+            ShowPortraitStars(snapshot.TurnCount);
         if (cue.Kind == ItemPickedUp && before != null) ShowPickup(before, snapshot, cue);
         ShowReward(snapshot, cue);
         duration = _dungeonCanvas.ShowFeedback(snapshot, cue, duration, before);

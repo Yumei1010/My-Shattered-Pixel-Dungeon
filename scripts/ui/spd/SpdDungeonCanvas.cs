@@ -179,6 +179,7 @@ public sealed partial class SpdDungeonCanvas : Control
         UpdateEnvironment(snapshot, floorChanged);
         UpdateRoomTiles(snapshot);
         _alerts.Clear();
+        if (floorChanged) _drinkFlares.Clear();
         if (!floorChanged && !snapCamera)
             foreach (var mob in snapshot.VisibleMobs)
                 if (!mob.IsSleeping && snapshot.Visible[mob.Cell] &&
@@ -220,6 +221,7 @@ public sealed partial class SpdDungeonCanvas : Control
         _alerts.Clear();
         ClearBursts();
         _cellEffects.Clear();
+        _drinkFlares.Clear();
         _heroVisualPos = _heroToPos;
         _heroMoveT = 1f;
         ClearActorFeedback();
@@ -334,8 +336,12 @@ public sealed partial class SpdDungeonCanvas : Control
                     _impacts.Add(new Impact(fb.TargetCell, null, false, 5, -MathF.PI / 2, Colors.Black, MathF.PI));
                 }
                 break;
-            case DungeonFeedbackKind.BuffApplied when _heroIcon != null && fb.EffectBuff == null &&
-                    _interaction?.Kind is Gesture.Read or Gesture.Drink && fb.SourceCell == snapshot.Hero.Cell && fb.TargetCell == fb.SourceCell:
+            case DungeonFeedbackKind.BuffApplied when fb.EffectBuff == BuffKind.Barrier:
+                SpawnPopup(snapshot.Size, fb.TargetCell, fb.Amount.ToString(), Colors.Lime, "shielding");
+                break;
+            case DungeonFeedbackKind.BuffApplied when fb.EffectBuff == null &&
+                    (_interaction?.Kind == Gesture.Drink || _heroIcon != null && _interaction?.Kind == Gesture.Read) &&
+                    fb.SourceCell == snapshot.Hero.Cell && fb.TargetCell == fb.SourceCell:
                 break;
             case DungeonFeedbackKind.BuffApplied:
                 if (!string.IsNullOrEmpty(fb.Label))
@@ -352,7 +358,12 @@ public sealed partial class SpdDungeonCanvas : Control
                 SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "戒指鉴定!" : fb.Label, new Color(0.60f, 0.94f, 1.0f, 1f));
                 break;
             case DungeonFeedbackKind.PotionShattered:
-                ShowPotionSplash(before ?? snapshot, fb);
+                var splash = before ?? snapshot;
+                ShowPotionSplash(splash, fb);
+                if (fb.Label == ItemDefinitionId.PotionSnapFreeze && splash.Size.ContainsCell(fb.TargetCell))
+                    foreach (int cell in VisibleSquare(splash, fb.TargetCell, 1))
+                        if ((TerrainRules.GetBaseFlags(splash.Terrain[cell]) & TerrainFlags.Solid) == 0)
+                            _bursts.Add(SpawnField(splash, cell, "spark", "snow", .2f, false, pourCount: 6));
                 break;
             case DungeonFeedbackKind.HeroTeleported:
                 ShowArrival(snapshot);
@@ -669,6 +680,8 @@ public sealed partial class SpdDungeonCanvas : Control
                 DrawCircle(rect.GetCenter(), tilePx * 0.4f, new Color(1, 0.18f, 0.02f, 0.45f + 0.2f * MathF.Sin(_animClock * 9)));
             DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, rect, src, tint);
         }
+
+        DrawDrinkFlares(origin);
 
         // 4. 可见怪物
         DrawDyingMobs(snap);

@@ -1,4 +1,4 @@
-// SPD 4.0.3 (0fbf411d), CharSprite, BlobEmitter, MagicalFireRoom, actors/blobs. GPL-3.0-or-later.
+// SPD 4.0.3 (0fbf411d), CharSprite, ShieldHalo, Halo, BlobEmitter, MagicalFireRoom, actors/blobs. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
@@ -60,26 +60,21 @@ public sealed partial class SpdDungeonCanvas
         _fog.Scale = _fieldLayer.Scale * (TileBaseSize / 2);
         if (_rageSpray != null && _sprayingGoo != null)
             _rageSpray.Position = (MobCenter(_sprayingGoo) - origin) / _tileZoom - new Vector2(8, 14);
-        foreach (var (key, (effect, mob)) in _actorFields)
-        {
-            if (key.Kind == BuffKind.Levitation)
-            {
-                TrackJet(effect, mob, origin);
-                continue;
-            }
-            var center = mob == null ? HeroVisualCenter + HeroAnchor
-                : (MobRect(mob, MobCenter(mob), MobTexture(mob)).GetCenter() - origin) / _tileZoom;
-            effect.Position = center - Vector2.One * (TileBaseSize / 2);
-        }
+        foreach (var (effect, mob) in _actorFields.Values)
+            TrackActorEmitter(effect, mob, origin);
+        AlignShields(origin);
     }
 
-    private void TrackJet(Node2D effect, MobSnapshot? mob, Vector2 origin)
+    private Rect2 ActorBounds(MobSnapshot? mob, Vector2 origin)
     {
         var rect = mob == null
             ? ActorRect(origin + HeroVisualCenter * _tileZoom, HeroWidth, HeroHeight)
             : MobRect(mob, MobCenter(mob), MobTexture(mob));
-        effect.Call("track_emitter", new Rect2((rect.Position - origin) / _tileZoom, rect.Size / _tileZoom));
+        return new Rect2((rect.Position - origin) / _tileZoom, rect.Size / _tileZoom);
     }
+
+    private void TrackActorEmitter(Node2D effect, MobSnapshot? mob, Vector2 origin) =>
+        effect.Call("track_emitter", ActorBounds(mob, origin));
 
     // 角色身上的粒子跟随角色，不随地块重建，也不显示视野外的状态。
     private void UpdateActorFields(DungeonViewSnapshot snap, bool floorChanged)
@@ -88,17 +83,26 @@ public sealed partial class SpdDungeonCanvas
         {
             foreach (var (effect, _) in _actorFields.Values) Retire(effect);
             _actorFields.Clear();
+            foreach (var state in _appearances.Values)
+                if (state.Shield != null) Retire(state.Shield);
+            _appearances.Clear();
         }
         var expired = _actorFields.Keys.ToHashSet();
+        var unseen = _appearances.Keys.ToHashSet();
         if (snap.Hero.IsAlive) Keep(snap.Hero.ActorId, snap.Hero.Cell, snap.Hero.Buffs.AsSpan(), null);
         foreach (var mob in snap.VisibleMobs)
             if (mob.Hp > 0 && !mob.IsHiddenMimic && snap.Visible[mob.Cell])
                 Keep(mob.ActorId, mob.Cell, mob.Buffs.AsSpan(), mob);
+        foreach (var id in unseen)
+        {
+            if (_appearances[id].Shield is { } shield) Retire(shield);
+            _appearances.Remove(id);
+        }
         foreach (var key in expired)
         {
             var (effect, mob) = _actorFields[key];
-            if (key.Kind == BuffKind.Levitation && (mob == null ? snap.Hero.IsAlive :
-                snap.VisibleMobs.Any(m => m.ActorId == key.Actor && m.Hp > 0 && !m.IsHiddenMimic && snap.Visible[m.Cell])))
+            if (mob == null ? snap.Hero.IsAlive :
+                snap.VisibleMobs.Any(m => m.ActorId == key.Actor && m.Hp > 0 && !m.IsHiddenMimic && snap.Visible[m.Cell]))
             {
                 effect.Call("stop_emitting");
                 _bursts.Add(effect);
@@ -109,6 +113,8 @@ public sealed partial class SpdDungeonCanvas
 
         void Keep(ActorId actor, int cell, ReadOnlySpan<BuffSnapshot> buffs, MobSnapshot? mob)
         {
+            unseen.Remove(actor);
+            UpdateAppearance(actor, cell, buffs, mob, snap.Hero);
             foreach (var buff in buffs)
             {
                 var key = (actor, buff.Kind);
@@ -117,7 +123,7 @@ public sealed partial class SpdDungeonCanvas
                     var emission = buff.Kind switch
                     {
                         BuffKind.Burning => ("flame", "flame", .06f, true),
-                        BuffKind.Chill or BuffKind.Frost => ("spark", "snow", .1f, false),
+                        BuffKind.Chill => ("spark", "snow", .1f, false),
                         BuffKind.Healing => ("healing", "healing", .5f, false),
                         BuffKind.Levitation => ("steam", "jet", .02f, false),
                         _ => default
@@ -125,7 +131,8 @@ public sealed partial class SpdDungeonCanvas
                     if (emission.Item1 == null) continue;
                     var (scene, profile, interval, light) = emission;
                     current.Effect = SpawnField(snap, cell, scene, profile, interval, light, actor: actor);
-                    if (buff.Kind == BuffKind.Levitation) TrackJet(current.Effect, mob, MapOrigin);
+                    TrackActorEmitter(current.Effect, mob, MapOrigin);
+                    if (buff.Kind == BuffKind.Burning) SpdUiAudio.PlaySfx(this, "burning.mp3");
                 }
                 expired.Remove(key);
                 _actorFields[key] = (current.Effect, mob);
@@ -199,16 +206,65 @@ public sealed partial class SpdDungeonCanvas
     }
 
     private Node2D SpawnField(DungeonViewSnapshot snap, int cell, string scene, string profile,
-        float interval, bool light, int burst = 0, bool centered = false, ActorId? actor = null)
+        float interval, bool light, int burst = 0, bool centered = false, ActorId? actor = null, int pourCount = 0)
     {
         if (!_fieldScenes.TryGetValue(scene, out var packed))
             _fieldScenes[scene] = packed = GD.Load<PackedScene>($"res://resource/effects/scenes/{scene}.tscn");
         var effect = packed.Instantiate<Node2D>();
         effect.Name = actor is { } owner ? $"actor_{owner.Value}_{profile}" : centered ? "RageSpray" : burst > 0 && profile == "elmo" ? $"slam_{cell}" : $"{profile}_{cell}";
         effect.Position = new Vector2(cell % snap.Size.Width, cell / snap.Size.Width) * TileBaseSize;
-        effect.Call("configure_field", profile, interval, light, cell + 403 * snap.Depth + (actor?.Value ?? 0), burst, centered);
+        effect.Call("configure_field", profile, interval, light, cell + 403 * snap.Depth + (actor?.Value ?? 0), burst, centered, pourCount);
         _fieldLayer.AddChild(effect);
         return effect;
+    }
+
+    private GradientTexture2D? _shieldTexture;
+
+    private Sprite2D SpawnShield(ActorId actor)
+    {
+        // ShieldHalo 对 Halo 的透明度取反。原图由 64 个间隔 2 像素、透明度 8/255 的同心圆叠成。
+        if (_shieldTexture == null)
+        {
+            var gradient = new Gradient();
+            gradient.SetColor(1, Colors.Transparent);
+            for (int i = 0; i < 64; i++)
+            {
+                var color = new Color(187f / 255f, 170f / 255f, 204f / 255f, MathF.Pow(247f / 255f, 64 - i));
+                if (i == 0) gradient.SetColor(0, color);
+                else gradient.AddPoint(i / 64f, color);
+            }
+            _shieldTexture = new GradientTexture2D
+            {
+                Width = 257, Height = 257, Fill = GradientTexture2D.FillEnum.Radial,
+                FillFrom = new(.5f, .5f), FillTo = new(1, .5f), Gradient = gradient
+            };
+        }
+        var shield = new Sprite2D
+        {
+            Name = $"actor_{actor.Value}_shield", Texture = _shieldTexture,
+            Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add }
+        };
+        _fieldLayer.AddChild(shield);
+        return shield;
+    }
+
+    private void AlignShields(Vector2 origin)
+    {
+        foreach (var state in _appearances.Values)
+        {
+            if (state.Shield is not { } shield) continue;
+            float phase = state.ShieldEndedAt is { } end ? .999f - (_animClock - end) : 1f;
+            if (phase <= 0)
+            {
+                Retire(shield);
+                state.Shield = null;
+                continue;
+            }
+            var bounds = ActorBounds(state.Mob, origin);
+            shield.Position = bounds.GetCenter();
+            shield.Scale = Vector2.One * ((2 - phase) * bounds.Size.Length() / 256f);
+            shield.Modulate = new Color(1, 1, 1, phase < 1 ? phase : .33f);
+        }
     }
 
     private Node2D SpawnTorch(DungeonViewSnapshot snap, int cell)

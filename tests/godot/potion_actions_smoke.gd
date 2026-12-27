@@ -111,8 +111,7 @@ func _run() -> void:
 	if not page or page.get("LiveTurnCount") != 1 or page.find_child("PotionChoice", true, false):
 		_fail("Potion result did not resume cleanly.")
 		return
-	print("POTION ACTIONS SMOKE PASS: ", id, " identify, choose, cancel, save and resume.")
-	quit(0)
+	await _close_dungeon_sample(str("POTION ACTIONS SMOKE PASS: ", id, " identify, choose, cancel, save and resume."))
 
 
 func _drink(page: Node) -> void:

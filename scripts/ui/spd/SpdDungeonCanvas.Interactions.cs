@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.tiles;
@@ -63,6 +64,7 @@ public sealed partial class SpdDungeonCanvas
 
     private void AdvanceInteractions(float dt)
     {
+        AdvanceDrinkFlares();
         if (_identificationTime < 2) _identificationTime += dt;
         if (_heroIcon != null && (_heroIcon.Time += dt) >= 1.4f) _heroIcon = null;
         for (int i = _landings.Count - 1; i >= 0; i--)
@@ -142,6 +144,15 @@ public sealed partial class SpdDungeonCanvas
         }
 
         var old = before.Hero;
+        // 以实际饮用事件为准，首选、弃用和吃药果不会误播。紊乱魔药沿用已抽出的药效。
+        if (feedback.FirstOrDefault(c => c.Kind == PotionDrunk) is { Kind: PotionDrunk } drink)
+        {
+            if (drink.Label == ItemDefinitionId.PotionDragonsBreath) PrepareDragonsBreath(before, intent.TargetCell);
+            else Play(Gesture.Drink);
+            ShowUseIcon(drink.Label);
+            ShowDrink(before, after, drink.Label);
+            return;
+        }
         if (intent.DiscardPotion || intent.DiscardScroll || hero.PendingScroll != null || hero.PendingPotion != null) return;
         // 首次猜测不会扣除符石，按已经结算的回合播放动作。
         if (intent.Kind is HeroIntentKind.UseItem or HeroIntentKind.AugmentEquipment &&
@@ -160,19 +171,109 @@ public sealed partial class SpdDungeonCanvas
                 Play(Gesture.Read);
                 ShowUseIcon(scroll.DefinitionId);
                 break;
-            case HeroIntentKind.ResolvePotion when old.PendingPotion is { } potion:
-                Play(Gesture.Drink);
-                ShowUseIcon(potion.DefinitionId);
-                break;
             case HeroIntentKind.UseItem:
                 var item = old.Backpack.FirstOrDefault(i => i.ItemId == intent.ItemId);
                 if (item == null || hero.Backpack.Any(i => i.ItemId == item.ItemId && i.Quantity >= item.Quantity)) break;
                 if (item.Category == ItemCategory.Scroll) Play(Gesture.Read);
-                else if (item.Category == ItemCategory.Potion) Play(Gesture.Drink);
                 else if (item.Category == ItemCategory.Food) Play(Gesture.Eat);
                 else break;
                 ShowUseIcon(item.DefinitionId);
                 break;
+        }
+    }
+
+    private void ShowDrink(DungeonViewSnapshot before, DungeonViewSnapshot after, string id)
+    {
+        int cell = before.Hero.Cell;
+        void Burst(string scene, string profile, int count, bool light)
+        {
+            var effect = SpawnField(before, cell, scene, profile, .04f, light, count);
+            TrackActorEmitter(effect, null, MapOrigin);
+            _bursts.Add(effect);
+        }
+
+        switch (id)
+        {
+            case ItemDefinitionId.PotionExperience:
+            case ItemDefinitionId.PotionDivineInspiration:
+            case ItemDefinitionId.PotionCleansing:
+                var tint = id == ItemDefinitionId.PotionCleansing ? Color.FromHtml("ff4cd2") : Colors.Yellow;
+                _drinkFlares.Add(new(HeroVisualCenter + HeroAnchor, tint, _animClock,
+                    id == ItemDefinitionId.PotionDivineInspiration));
+                break;
+            case ItemDefinitionId.PotionInvisibility:
+                SpdUiAudio.PlaySfx(this, "meld.mp3");
+                break;
+            case ItemDefinitionId.ElixirMight:
+                SpawnPopup(before.Size, cell, "1", Colors.Lime, "strength");
+                break;
+            case ItemDefinitionId.ElixirDragonsBlood:
+                SpdUiAudio.PlaySfx(this, "burning.mp3");
+                Burst("flame", "flame", 10, true);
+                break;
+            case ItemDefinitionId.ElixirIcyTouch:
+                Burst("spark", "snow", 5, false);
+                break;
+            case ItemDefinitionId.ElixirToxicEssence:
+                Burst("poison_splash", "poison_splash", 10, true);
+                break;
+            case ItemDefinitionId.ElixirFeatherFall:
+                Burst("steam", "jet", 20, false);
+                break;
+        }
+        SpdUiAudio.PlaySfx(this, "drink.mp3");
+        foreach (var buff in after.Hero.Buffs.AsSpan())
+        {
+            bool positive = buff.Kind is BuffKind.Invisibility or BuffKind.AquaHealing or BuffKind.FireImbue
+                or BuffKind.FrostImbue or BuffKind.ToxicImbue;
+            if (!positive && buff.Kind is not (BuffKind.Frost or BuffKind.Chill or BuffKind.Roots or BuffKind.Burning
+                or BuffKind.Paralysis or BuffKind.Corrosion)) continue;
+            if (before.Hero.Buffs.Any(old => old.Kind == buff.Kind)) continue;
+            SpawnPopup(before.Size, cell, HeroEffectText.Describe(buff).Name,
+                positive ? Colors.Lime : Color.FromHtml("ff8800"));
+        }
+    }
+
+    // Flare.show 在施放时的位置旋转两秒，画在地面与角色之间。
+    private sealed record DrinkFlare(Vector2 Center, Color Tint, float Start, bool Inspiration)
+    {
+        public int Chimes;
+    }
+    private readonly List<DrinkFlare> _drinkFlares = [];
+
+    private void AdvanceDrinkFlares()
+    {
+        for (int i = _drinkFlares.Count - 1; i >= 0; i--)
+        {
+            var flare = _drinkFlares[i];
+            float age = _animClock - flare.Start;
+            if (age >= 2) _drinkFlares.RemoveAt(i);
+            else if (flare.Inspiration && flare.Chimes < 2 && age >= .3f * (1 + flare.Chimes))
+            {
+                SpdUiAudio.PlaySfx(this, "levelup.mp3", .7f, 1.2f);
+                flare.Chimes++;
+            }
+        }
+    }
+
+    private void DrawDrinkFlares(Vector2 origin)
+    {
+        foreach (var flare in _drinkFlares)
+        {
+            float age = _animClock - flare.Start;
+            float intensity = Mathf.Clamp(Math.Min(age / .5f, (2 - age) / 1.5f), 0, 1);
+            if (intensity <= 0) continue;
+            var center = origin + flare.Center * _tileZoom;
+            float radius = 32 * intensity * _tileZoom;
+            Color[] fade = [new Color(flare.Tint, intensity), new Color(flare.Tint, 0), new Color(flare.Tint, 0)];
+            Vector2[] ray = [center, default, default];
+            for (int i = 0; i < 6; i++)
+            {
+                float angle = (age + .25f + i / 3f) * MathF.PI;
+                ray[1] = center + Vector2.FromAngle(angle) * radius;
+                ray[2] = center + Vector2.FromAngle(angle + MathF.PI / 6) * radius;
+                DrawPolygon(ray, fade);
+            }
         }
     }
 

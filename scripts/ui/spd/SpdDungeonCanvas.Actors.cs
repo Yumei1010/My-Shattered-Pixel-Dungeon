@@ -1,4 +1,4 @@
-// SPD 4.0.3 (0fbf411d), PiranhaSprite, PhantomPiranhaSprite, MimicSprite, CharSprite and Ripple. GPL-3.0-or-later.
+// SPD 4.0.3 (0fbf411d), PiranhaSprite, PhantomPiranhaSprite, MimicSprite, CharSprite, IceBlock and Ripple. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using System.Collections.Immutable;
 using Godot;
@@ -203,19 +203,100 @@ public sealed partial class SpdDungeonCanvas
         return CellCenter(path[i]).Lerp(CellCenter(path[i + 1]), progress - i).Round();
     }
 
+    // CharSprite、IceBlock：状态更换时才重置计时和停住的动作帧。
+    private sealed class ActorAppearance
+    {
+        public MobSnapshot? Mob;
+        public float? InvisibleAt, FrozenAt, ShieldEndedAt;
+        public bool Paused;
+        public Texture2D? Frame, IceMask;
+        public Sprite2D? Shield;
+    }
+
+    private readonly Dictionary<ActorId, ActorAppearance> _appearances = [];
+
+    private void UpdateAppearance(ActorId actor, int cell, ReadOnlySpan<BuffSnapshot> buffs,
+        MobSnapshot? mob, HeroSnapshot hero)
+    {
+        static bool Stealth(ItemSnapshot? item) =>
+            item is { DefinitionId: ItemDefinitionId.CloakOfShadows, Artifact.Active: true };
+        bool invisible = mob == null && (Stealth(hero.EquippedArtifact1) || Stealth(hero.EquippedArtifact2));
+        bool shielded = mob == null && (hero.Warrior is { Barrier: > 0 } || hero.BlockingShield > 0);
+        bool frozen = false, paused = false;
+        foreach (var buff in buffs)
+        {
+            invisible |= buff.Kind == BuffKind.Invisibility;
+            shielded |= buff.Kind is BuffKind.Barrier or BuffKind.Blocking;
+            frozen |= buff.Kind == BuffKind.Frost;
+            paused |= buff.Kind is BuffKind.Paralysis or BuffKind.Frost;
+        }
+        if (!_appearances.TryGetValue(actor, out var state))
+        {
+            if (!invisible && !shielded && !paused) return;
+            _appearances.Add(actor, state = new ActorAppearance());
+        }
+        state.Mob = mob;
+        state.InvisibleAt = invisible ? state.InvisibleAt ?? _animClock : null;
+        state.Paused = paused;
+        if (!paused) state.Frame = null;
+        if (frozen) state.FrozenAt ??= _animClock;
+        else if (state.FrozenAt.HasValue)
+        {
+            state.FrozenAt = null;
+            state.IceMask = null;
+            _impacts.Add(new Impact(cell, null, false, 5, -MathF.PI / 2, new Color("b2d6ff"), MathF.PI));
+            SpdUiAudio.PlaySfx(this, "shatter.mp3");
+        }
+        if (shielded)
+        {
+            state.Shield ??= SpawnShield(actor);
+            state.ShieldEndedAt = null;
+        }
+        else if (state.Shield != null) state.ShieldEndedAt ??= _animClock;
+        if (!invisible && !paused && state.Shield == null) _appearances.Remove(actor);
+    }
+
+    private float ActorAlpha(ActorAppearance? state, float normal) =>
+        state?.InvisibleAt is { } start ? Mathf.Lerp(1f, .4f, Mathf.Clamp((_animClock - start) / .4f, 0, 1)) : normal;
+
+    private void DrawFrozenFrame(Texture2D frame, Rect2 rect, Color tint, ActorAppearance state, float start)
+    {
+        // 仅在停帧时提取一次轮廓，冰色与本体共用遮挡顺序。分两次混合时保留隐身透明度。
+        if (state.IceMask == null)
+        {
+            using var image = frame.GetImage();
+            if (image == null || image.IsEmpty())
+            {
+                DrawTextureRect(frame, rect, false, tint);
+                return;
+            }
+            image.Convert(Image.Format.Rgba8);
+            byte[] rgba = image.GetData();
+            // 顶点颜色超过 1 会被兼容渲染器截断，先在停帧上计算 IceBlock 的完整染色。
+            static byte Ice(byte channel, float tint) => (byte)Math.Min(255f, MathF.Round(.4f * channel + .6f * 255 * tint));
+            for (int i = 0; i < rgba.Length; i += 4)
+            {
+                rgba[i] = Ice(rgba[i], .83f);
+                rgba[i + 1] = Ice(rgba[i + 1], 1.17f);
+                rgba[i + 2] = Ice(rgba[i + 2], 1.33f);
+            }
+            using var mask = Image.CreateFromData(image.GetWidth(), image.GetHeight(), false, Image.Format.Rgba8, rgba);
+            state.IceMask = ImageTexture.CreateFromImage(mask);
+        }
+        float phase = Mathf.Clamp((_animClock - start) * 2f, 0, 1);
+        if (phase < 1)
+            DrawTextureRect(frame, rect, false, new Color(tint, tint.A * (1 - phase) / (1 - phase * tint.A)));
+        DrawTextureRect(state.IceMask, rect, false, new Color(tint, phase * tint.A));
+    }
+
     private void DrawHeroSprite(HeroSnapshot hero, Vector2 center)
     {
         var art = HeroArt(hero);
-        bool invisible = false, flying = false;
+        bool flying = false;
         foreach (var buff in hero.Buffs.AsSpan())
-        {
-            invisible |= buff.Kind == BuffKind.Invisibility;
             flying |= buff.Kind == BuffKind.Levitation;
-        }
-        static bool Stealth(ItemSnapshot? item) => item is { DefinitionId: ItemDefinitionId.CloakOfShadows, Artifact.Active: true };
-        invisible |= Stealth(hero.EquippedArtifact1) || Stealth(hero.EquippedArtifact2);
-        var tint = !hero.IsAlive ? new Color(0.6f, 0.45f, 0.45f, 0.85f)
-            : invisible ? new Color(0.85f, 0.92f, 1f, 0.5f) : Colors.White;
+        var appearance = _appearances.GetValueOrDefault(hero.ActorId);
+        var tint = !hero.IsAlive ? new Color(0.6f, 0.45f, 0.45f, 0.85f) : Colors.White;
         var action = _actorActions.GetValueOrDefault(hero.ActorId);
         var interaction = action == null && hero.IsAlive && _heroMoveT >= 1f ? _interaction : null;
         var frame = action != null ? action.Clip.Sample(action.Elapsed)
@@ -225,11 +306,20 @@ public sealed partial class SpdDungeonCanvas
             : _heroMoveT < 1f ? Clip(art, "run").Sample(_runTime)
             : Clip(art, "idle").Sample(_animClock);
         if (Flashing(hero.ActorId)) tint = new Color(12, 12, 12);
-        if (hero.IsAlive && !invisible) tint.A *= _appearTime / .4f;
-        DrawActor(frame, ActorRect(center, HeroWidth, HeroHeight), tint, action?.FacingLeft ?? interaction?.FacingLeft ?? hero.FacingLeft);
+        if (hero.IsAlive) tint.A = ActorAlpha(appearance, _appearTime / .4f);
+        if (appearance is { Paused: true }) frame = appearance.Frame ??= frame;
+        DrawActor(frame, ActorRect(center, HeroWidth, HeroHeight), tint,
+            action?.FacingLeft ?? interaction?.FacingLeft ?? hero.FacingLeft, appearance);
     }
 
     private Texture2D MobTexture(MobSnapshot mob)
+    {
+        if (_appearances.GetValueOrDefault(mob.ActorId) is { Paused: true } appearance)
+            return appearance.Frame ??= MobFrame(mob);
+        return MobFrame(mob);
+    }
+
+    private Texture2D MobFrame(MobSnapshot mob)
     {
         if (_actorActions.TryGetValue(mob.ActorId, out var action))
             return action.Clip.Sample(action.Elapsed);
@@ -270,9 +360,10 @@ public sealed partial class SpdDungeonCanvas
     {
         var frame = MobTexture(mob);
         var tint = Flashing(mob.ActorId) ? new Color(12, 12, 12) : Colors.White;
-        tint.A = ActorArt.Opacity(mob);
+        var appearance = _appearances.GetValueOrDefault(mob.ActorId);
+        tint.A = ActorAlpha(appearance, ActorArt.Opacity(mob));
         bool facingLeft = _actorActions.GetValueOrDefault(mob.ActorId)?.FacingLeft ?? mob.FacingLeft;
-        DrawActor(frame, MobRect(mob, center, frame), tint, facingLeft, mob);
+        DrawActor(frame, MobRect(mob, center, frame), tint, facingLeft, appearance, mob);
     }
 
     private bool Flashing(ActorId actor)
@@ -282,7 +373,7 @@ public sealed partial class SpdDungeonCanvas
         return false;
     }
 
-    private void DrawActor(Texture2D frame, Rect2 rect, Color tint, bool facingLeft, MobSnapshot? mob = null)
+    private void DrawActor(Texture2D frame, Rect2 rect, Color tint, bool facingLeft, ActorAppearance? appearance, MobSnapshot? mob = null)
     {
         if (facingLeft)
         {
@@ -303,7 +394,9 @@ public sealed partial class SpdDungeonCanvas
             var topLeft = new Vector2(rect.GetCenter().X - size.X / 2, rect.End.Y - size.Y + offset * _tileZoom);
             DrawTextureRect(frame, new Rect2(topLeft, size), false, new Color(0, 0, 0, .6f * tint.A));
         }
-        DrawTextureRect(frame, rect, false, tint);
+        if (appearance is { FrozenAt: { } start } && tint.R <= 1)
+            DrawFrozenFrame(frame, rect, tint, appearance, start);
+        else DrawTextureRect(frame, rect, false, tint);
         if (facingLeft) DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 }
