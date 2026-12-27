@@ -131,10 +131,13 @@ func _run() -> void:
 	if not disabled.disabled or _has("RestartMenuButton") or not _has("DungeonSettingsButton"):
 		_fail("Unsafe tutorial pause menu")
 		return
-	var dimmed := disabled.modulate
+	if not _tutorial_button_dimmed(disabled):
+		await _capture_stage("tutorial-menu")
+		_fail("Tutorial action should dim only the icon and caption to 30 percent.")
+		return
 	await _click_control(disabled)
 	await _wait_frames(4)
-	if disabled.modulate != dimmed or dimmed.a >= 1:
+	if not _tutorial_button_dimmed(disabled):
 		_fail("Hovering a disabled save action made it appear available.")
 		return
 	var away := InputEventMouseMotion.new()
@@ -142,7 +145,7 @@ func _run() -> void:
 	away.global_position = away.position
 	root.push_input(away, true)
 	await _wait_frames(2)
-	if disabled.modulate != dimmed:
+	if not _tutorial_button_dimmed(disabled):
 		_fail("Leaving the disabled save action reset its appearance.")
 		return
 	if not _has("GameMenu") or game.get("HasPendingSaveRequest"):
@@ -152,6 +155,16 @@ func _run() -> void:
 	await _sewer_key(KEY_ESCAPE)
 	await _wait_frames(5)
 	await _close_dungeon_sample("P509 PASS map " + lang)
+
+
+func _tutorial_button_dimmed(button: Button) -> bool:
+	if not button.disabled or button.modulate != Color.WHITE or button.self_modulate != Color.WHITE: return false
+	var icon := false
+	var caption := false
+	for child in button.get_children():
+		if child is TextureRect: icon = is_equal_approx(child.modulate.a, .3)
+		if child is Label: caption = is_equal_approx(child.modulate.a, .3)
+	return icon and caption
 
 
 func _collect(game: Node, lang: String) -> void:

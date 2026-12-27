@@ -1164,7 +1164,7 @@ public partial class DungeonPage : Control
         Center();
         menu.Mount(panel);
 
-        Button AddAction(int y, string name, string key, string icon, Action action, Color? color = null)
+        void AddAction(int y, string name, string key, string icon, Action action, Color? color = null, bool enabled = true)
         {
             var caption = MenuWidgets.T("windows.wndgame." + key);
             var button = MenuWidgets.Btn(panel, name, "", 6, y, 120, 20, () =>
@@ -1175,9 +1175,14 @@ public partial class DungeonPage : Control
             }, "red_button");
             float width = Math.Min(100, Mathf.Ceil(MenuWidgets.Font.GetStringSize(caption, fontSize: 9).X) + 2);
             float left = (120 - 18 - width) / 2;
-            MenuWidgets.Art(button, icon, left, 2, 16);
-            MenuWidgets.Text(button, caption, left + 18, 0, width, 20, color: color);
-            return button;
+            var image = MenuWidgets.Art(button, icon, left, 2, 16);
+            var label = MenuWidgets.Text(button, caption, left + 18, 0, width, 20, color: color);
+            if (!enabled)
+            {
+                // 原版 StyledButton.enable 只淡化图标和文字，红色底板保持不变。
+                button.Disabled = true;
+                image.Modulate = label.Modulate = new Color(1, 1, 1, .3f);
+            }
         }
         AddAction(6, "DungeonSettingsButton", "settings", "prefs",
             () => SettingsMenu.Open(this, _musicPlayer, RefreshHudText, ClearHudMessages));
@@ -1192,13 +1197,9 @@ public partial class DungeonPage : Control
         }
         else
         {
-            var save = AddAction(28, "SaveAndReturnButton", "menu", "display_land",
-                () => TriggerSaveProgress(suspendToTitleAfterSave: true, silent: false));
-            if (_latestSnapshot?.Hero.Tutorial == true)
-            {
-                save.Disabled = true;
-                save.Modulate = new Color(1, 1, 1, .35f);
-            }
+            AddAction(28, "SaveAndReturnButton", "menu", "display_land",
+                () => TriggerSaveProgress(suspendToTitleAfterSave: true, silent: false),
+                enabled: _latestSnapshot?.Hero.Tutorial != true);
         }
     }
 
