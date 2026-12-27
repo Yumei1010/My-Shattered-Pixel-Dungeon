@@ -1051,11 +1051,11 @@ public sealed partial class DungeonGameplaySystem(
             else if (targetCell == floor.ExitCell)
                 dungeon.AppendLog(runId, floor.IsLocked
                     ? "Boss 战进行中，出口楼梯目前被封印，击败 _粘咕_ 即可解除。"
-                    : "你来到了通往下一层的楼梯。");
+                    : "你来到了通往下一层的楼梯。", floor.IsLocked ? null : new(AdventureAction.HistoryOnly));
             else if (targetCell == floor.EntranceCell && floor.Depth > 1)
                 dungeon.AppendLog(runId, floor.IsLocked
                     ? "Boss 战进行中，入口楼梯目前被封印！"
-                    : "你来到了返回上一层的楼梯。");
+                    : "你来到了返回上一层的楼梯。", floor.IsLocked ? null : new(AdventureAction.HistoryOnly));
         }
 
         dungeon.TouchMutation(runId);
@@ -2368,7 +2368,7 @@ public sealed partial class DungeonGameplaySystem(
                     {
                         var cause = $"你在下水道第 {dungeon.CurrentDepth} 层因{buff.NameZh}而倒下。";
                         if (bRes.Expired) hero.Buffs.Remove(buff);
-                        FatalDamage(runId, dungeon, cause, hero.Cell, feedback);
+                        FatalDamage(runId, dungeon, cause, hero.Cell, feedback, fatalBuff: buff.Kind);
                         break;
                     }
                 }

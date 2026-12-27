@@ -26,7 +26,7 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 public sealed partial class DungeonGameplaySystem
 {
     private static void FatalDamage(RunId runId, DungeonModel dungeon, string cause, int source,
-        List<DungeonFeedbackEvent> feedback, bool starved = false)
+        List<DungeonFeedbackEvent> feedback, bool starved = false, BuffKind? fatalBuff = null)
     {
         var hero = dungeon.Hero!;
         if (hero.IsAlive || dungeon.IsGameOver) return;
@@ -36,7 +36,9 @@ public sealed partial class DungeonGameplaySystem
         {
             dungeon.MarkGameOver(runId, cause);
             if (starved) hero.Milestones = hero.Milestones.Award(PlayerBadges.Starved);
-            dungeon.AppendLog(runId, $"_{cause}_", starved ? new(AdventureAction.Starved) : null);
+            var death = starved ? new AdventureMessage(AdventureAction.Starved)
+                : fatalBuff is { } kind ? new AdventureMessage(AdventureAction.BuffDeath, BuffRules.ToBuffKindId(kind)) : null;
+            dungeon.AppendLog(runId, $"_{cause}_", death);
             feedback.Add(new(DungeonFeedbackKind.HeroDied, source, hero.Cell, 0, "阵亡"));
             return;
         }

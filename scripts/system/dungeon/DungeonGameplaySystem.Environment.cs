@@ -31,7 +31,7 @@ public sealed partial class DungeonGameplaySystem
     private void BurnGroundItems(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, int cell, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         if (floor.Terrain[cell] == TerrainType.Water) return;
-        WitherPlant(runId, dungeon, floor, cell, rng);
+        WitherPlant(runId, dungeon, floor, cell, rng, feedback);
         BurnGroundHeap(runId, dungeon, floor, cell, rng, feedback);
     }
 
@@ -136,7 +136,7 @@ public sealed partial class DungeonGameplaySystem
             IgniteOccupants(runId, dungeon, floor, hero, cell, cell, rng, feedback, duration, (int)BuffRules.BurningDuration);
             // 水会洗掉身上的燃烧，但不能抹掉液火本身。水中的地面堆仍受热。
             BurnGroundHeap(runId, dungeon, floor, cell, rng, feedback);
-            WitherPlant(runId, dungeon, floor, cell, rng);
+            WitherPlant(runId, dungeon, floor, cell, rng, feedback);
             if (spread || !fire.ContainsKey(cell) || --fire[cell] > 0) continue;
             fire.Remove(cell);
             if (Flammable(cell))

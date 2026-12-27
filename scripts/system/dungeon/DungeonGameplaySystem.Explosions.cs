@@ -86,7 +86,7 @@ public sealed partial class DungeonGameplaySystem
             {
                 if ((floor.GetCachedFlags()[n] & TerrainFlags.Flammable) != 0)
                 {
-                    WitherPlant(runId, dungeon, floor, n, rng);
+                    WitherPlant(runId, dungeon, floor, n, rng, feedback);
                     floor.SetTerrain(n, TerrainType.Embers);
                 }
                 if (floor.Heaps.TryGetValue(n, out var heap))

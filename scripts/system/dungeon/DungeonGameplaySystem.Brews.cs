@@ -45,7 +45,10 @@ public sealed partial class DungeonGameplaySystem
         {
             case ElixirAquaticRejuvenation: Grant(BuffKind.AquaHealing, (int)(1.5f * hero.MaxHp + .5f)); break;
             case ElixirArcaneArmor: Grant(BuffKind.ArcaneArmor, (5 + hero.Level / 2) * 80); break;
-            case ElixirFeatherFall: Grant(BuffKind.FeatherFall); break;
+            case ElixirFeatherFall:
+                Grant(BuffKind.FeatherFall);
+                dungeon.AppendLog(runId, "你觉得自己身轻如燕！", new(AdventureAction.PotionEffect, id));
+                break;
             case ElixirDragonsBlood:
                 BuffRules.RemoveBuff(hero.Buffs, BuffKind.Burning);
                 Grant(BuffKind.FireImbue);
@@ -66,6 +69,7 @@ public sealed partial class DungeonGameplaySystem
                 hero.Strength++;
                 hero.Alchemy = hero.Alchemy with { MightLevels = 5 };
                 hero.UpdateMaxHpForRingsAndLevel(true);
+                dungeon.AppendLog(runId, $"基础力量永久提升至 _{hero.Strength}_！", new(AdventureAction.PotionEffect, id, hero.Strength));
                 break;
         }
         ApplyPotionTalent(hero, id, rng);

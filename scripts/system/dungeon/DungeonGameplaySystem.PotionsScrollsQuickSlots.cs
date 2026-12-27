@@ -150,7 +150,7 @@ public sealed partial class DungeonGameplaySystem
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, 0, potion.Definition.NameZh));
 
         if (defId != ItemDefinitionId.PotionExperience)
-            dungeon.AppendLog(runId, $"你饮下了 _{potion.Definition.NameZh}_。");
+            dungeon.AppendLog(runId, $"你饮下了 _{potion.Definition.NameZh}_。", new(AdventureAction.HistoryOnly));
         feedback.Add(new(DungeonFeedbackKind.PotionDrunk, hero.Cell, hero.Cell, Label: defId));
         ApplyPotion(runId, dungeon, floor, hero, rng, defId, feedback);
         dungeon.TouchMutation(runId);
@@ -197,37 +197,37 @@ public sealed partial class DungeonGameplaySystem
                 var healTotal = BuffRules.ComputePotionHealingTotal(hero.MaxHp);
                 BuffRules.ApplyHealing(hero.Buffs, healTotal, vialRank: hero.Belongings.Rank(ItemDefinitionId.VialOfBlood));
                 var cureNote = cured > 0 ? "清除了异常状态，" : string.Empty;
-                dungeon.AppendLog(runId, $"{cureNote}生命开始迅速恢复（总计约 _{healTotal}_ 点）！");
+                dungeon.AppendLog(runId, $"{cureNote}生命开始迅速恢复（总计约 _{healTotal}_ 点）！", new(AdventureAction.PotionEffect, defId));
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, healTotal, "持续治疗"));
                 break;
             }
             case ItemDefinitionId.PotionStrength:
                 hero.Strength++;
-                dungeon.AppendLog(runId, $"基础力量永久提升至 _{hero.Strength}_！");
+                dungeon.AppendLog(runId, $"基础力量永久提升至 _{hero.Strength}_！", new(AdventureAction.PotionEffect, defId, hero.Strength));
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.StrengthIncreased, hero.Cell, hero.Cell, hero.Strength, "力量 +1!"));
                 break;
 
             case ItemDefinitionId.PotionMindVision:
                 BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.MindVision, BuffRules.MindVisionDuration);
-                dungeon.AppendLog(runId, "你的意识穿透迷雾感应到了本层所有敌人！");
+                dungeon.AppendLog(runId, "你的意识穿透迷雾感应到了本层所有敌人！", new(AdventureAction.PotionEffect, defId, floor.Mobs.Count));
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.MindVisionDuration, "灵视!"));
                 break;
 
             case ItemDefinitionId.PotionHaste:
                 BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Haste, BuffRules.HasteDuration);
-                dungeon.AppendLog(runId, "脚步轻快如风（移动速度 3 倍）！");
+                dungeon.AppendLog(runId, "脚步轻快如风（移动速度 3 倍）！", new(AdventureAction.PotionEffect, defId));
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.HasteDuration, "极速!"));
                 break;
 
             case ItemDefinitionId.PotionInvisibility:
                 BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Invisibility, BuffRules.InvisibilityDuration);
-                dungeon.AppendLog(runId, "身形彻底融入阴影之中！");
+                dungeon.AppendLog(runId, "身形彻底融入阴影之中！", new(AdventureAction.PotionEffect, defId));
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.InvisibilityDuration, "隐形!"));
                 break;
 
             case ItemDefinitionId.PotionLevitation:
                 BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Levitation, BuffRules.LevitationDuration);
-                dungeon.AppendLog(runId, "双脚缓缓离地，可安然飞越地面陷阱！");
+                dungeon.AppendLog(runId, "双脚缓缓离地，可安然飞越地面陷阱！", new(AdventureAction.PotionEffect, defId));
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, (int)BuffRules.LevitationDuration)
                     { EffectBuff = BuffKind.Levitation });
                 break;
@@ -235,7 +235,7 @@ public sealed partial class DungeonGameplaySystem
             case ItemDefinitionId.PotionPurity:
             {
                 BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.BlobImmunity, BuffRules.BlobImmunityDuration);
-                dungeon.AppendLog(runId, "20 回合内免疫有害气体。");
+                dungeon.AppendLog(runId, "20 回合内免疫有害气体。", new(AdventureAction.PotionEffect, defId));
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell,
                     (int)BuffRules.BlobImmunityDuration, "净化免疫"));
                 break;
@@ -255,7 +255,7 @@ public sealed partial class DungeonGameplaySystem
             case ItemDefinitionId.PotionCorrosiveGas:
             case ItemDefinitionId.PotionShroudingFog:
             case ItemDefinitionId.PotionStormClouds:
-                dungeon.AppendLog(runId, $"_{ItemCatalog.Get(fruitId ?? defId).NameZh}_ 在你身边释放了！");
+                dungeon.AppendLog(runId, $"_{ItemCatalog.Get(fruitId ?? defId).NameZh}_ 在你身边释放了！", new(AdventureAction.HistoryOnly));
                 ShatterPotionAtCell(runId, dungeon, floor, hero, defId, hero.Cell, rng, feedback, alreadyLoggedIntro: true, fruitId: fruitId);
                 break;
         }

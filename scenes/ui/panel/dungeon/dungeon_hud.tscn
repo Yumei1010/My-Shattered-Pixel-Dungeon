@@ -70,9 +70,9 @@ anchor_top = 1
 anchor_right = 0
 anchor_bottom = 1
 offset_left = 0
-offset_top = -92
+offset_top = -89
 offset_right = 160
-offset_bottom = -41
+offset_bottom = -38
 mouse_filter = 2
 
 [node name="GameLogLabel" parent="GameLogPanel" type="RichTextLabel"]
@@ -83,7 +83,7 @@ grow_vertical = 2
 mouse_filter = 2
 bbcode_enabled = true
 scroll_active = false
-theme_override_constants/line_separation = 2
+theme_override_constants/line_separation = 0
 scroll_following = true
 vertical_alignment = 2
 

@@ -125,7 +125,7 @@ public sealed partial class DungeonGameplaySystem
                 }
                 break;
             case CursedEffect.Plant:
-                WitherPlant(runId, dungeon, floor, cell, rng);
+                WitherPlant(runId, dungeon, floor, cell, rng, feedback);
                 if (floor.Terrain[cell] is TerrainType.Empty or TerrainType.EmptyDeco or TerrainType.Embers
                     or TerrainType.FurrowedGrass or TerrainType.HighGrass) floor.SetTerrain(cell, TerrainType.Grass);
                 PlantWithLotus(runId, dungeon, floor, hero, actors, simulation, cell, PlantCatalog.RollDefaultSeed(rng), rng, feedback);

@@ -57,7 +57,9 @@ public enum DungeonFeedbackKind
     BadgeEarned = 37,
     GhostSpoke = 38,
     ArmorInscribed = 39,
-    PotionDrunk = 40
+    PotionDrunk = 40,
+    PlantGrown = 41,
+    PlantWithered = 42
 }
 
 public readonly record struct HeroVitals(int Hp, int MaxHp, long Shield)
@@ -434,6 +436,9 @@ public sealed record MobSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Stealthy = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ItemCategory? CrystalHint = null)
 {
+    [JsonIgnore] public bool IsHunting { get; init; }
+    [JsonIgnore] public bool IsWandering { get; init; }
+
     public bool Equals(MobSnapshot? other)
     {
         if (ReferenceEquals(this, other)) return true;
@@ -446,6 +451,7 @@ public sealed record MobSnapshot(
                && Hp == other.Hp
                && MaxHp == other.MaxHp
                && IsSleeping == other.IsSleeping
+               && IsHunting == other.IsHunting && IsWandering == other.IsWandering
                && IsBoss == other.IsBoss
                && IsEnraged == other.IsEnraged
                && PumpedUp == other.PumpedUp

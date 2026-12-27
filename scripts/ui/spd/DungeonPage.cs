@@ -1049,7 +1049,7 @@ public partial class DungeonPage : Control
             yield return new(MenuWidgets.T("scenes.gamescene.return").Replace("%d", _returnDepth.ToString()),
                 MessageTone.Highlight, true);
         int start = snap.RecentLogs.Length - (int)Math.Clamp(added, 0, snap.RecentLogs.Length);
-        foreach (var line in AdventureText.Read(snap, start)) yield return line;
+        foreach (var line in AdventureText.Read(snap, start, hud: true)) yield return line;
     }
 
     private void RefreshLogDisplay()

@@ -50,19 +50,22 @@ public sealed partial class DungeonGameplaySystem
             return;
         }
 
-        WitherPlant(runId, dungeon, floor, cell, rng);
+        WitherPlant(runId, dungeon, floor, cell, rng, feedback);
         if (terrain is TerrainType.HighGrass or TerrainType.FurrowedGrass or TerrainType.Empty
             or TerrainType.EmptyDeco or TerrainType.Embers)
             floor.SetTerrain(cell, TerrainType.Grass);
         PlantWithLotus(runId, dungeon, floor, hero, actors, simulation, cell, kind, rng, feedback);
-        dungeon.AppendLog(runId, $"种下了一株 _{PlantCatalog.GetNameZh(kind)}_。");
+        dungeon.AppendLog(runId, $"种下了一株 _{PlantCatalog.GetNameZh(kind)}_。", new(AdventureAction.HistoryOnly));
     }
 
     // 替换和踩踏都会枯萎，但只有踩踏才激活效果。腐莓覆写 wither，必定返种。
     private static PlantRuntimeState? WitherPlant(RunId runId, DungeonModel dungeon,
-        FloorRuntimeState floor, int cell, IRandomStream rng)
+        FloorRuntimeState floor, int cell, IRandomStream rng, List<DungeonFeedbackEvent> feedback, bool triggered = false)
     {
         if (!floor.Plants.Remove(cell, out var plant)) return null;
+        if (floor.Visibility.IsVisible(cell))
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.PlantWithered, cell, cell)
+                { EffectBuff = triggered && plant.Kind == PlantKind.Sungrass ? BuffKind.Sungrass : null });
         if (plant.Kind == PlantKind.Rotberry)
             PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
                 ItemDefinitionId.SeedRotberry, 1, 0, true, false), cell);
@@ -79,7 +82,7 @@ public sealed partial class DungeonGameplaySystem
         if (!floor.Plants.ContainsKey(cell)) return false;
         if (!delayed && DelayPress(hero, cell)) return false;
         // 消逝叶可能将同一角色连续送到其他植株。先移株再迭代，避免递归触发。
-        while (WitherPlant(runId, dungeon, floor, cell, rng) is { } plant)
+        while (WitherPlant(runId, dungeon, floor, cell, rng, feedback, triggered: true) is { } plant)
         {
             bool heroWasHere = hero.Cell == cell;
             var mob = heroWasHere ? null : FindAliveMobAt(floor, cell);
@@ -282,7 +285,7 @@ public sealed partial class DungeonGameplaySystem
                 break;
         }
         if (kind is not (PlantKind.Firebloom or PlantKind.Icecap or PlantKind.Fadeleaf))
-            dungeon.AppendLog(runId, $"触发了 _{plantName}_。");
+            dungeon.AppendLog(runId, $"触发了 _{plantName}_。", new(AdventureAction.HistoryOnly));
 
         dungeon.TouchMutation(runId);
         return true;
@@ -725,7 +728,8 @@ public sealed partial class DungeonGameplaySystem
 
         dungeon.AppendLog(runId, heap.Items.Count > 0
             ? $"你打开了 _{heapName}_，发现了其中的宝物！"
-            : $"你翻查了 _{heapName}_，里面空无一物。");
+            : $"你翻查了 _{heapName}_，里面空无一物。",
+            heap.Items.Count > 0 && heap.Kind == GroundHeapKind.Chest ? new(AdventureAction.HistoryOnly) : null);
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, heap.Items.Count, $"开启 {heapName}")
             { OpenedHeap = heap.Kind });
 

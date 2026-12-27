@@ -33,6 +33,8 @@ public sealed partial class DungeonGameplaySystem
         List<DungeonFeedbackEvent> feedback)
     {
         floor.Plants.Add(cell, new() { Cell = cell, Kind = kind });
+        if (floor.Visibility.IsVisible(cell))
+            feedback.Add(new(DungeonFeedbackKind.PlantGrown, cell, cell));
         if ((cell == hero.Cell || FindAliveMobAt(floor, cell) != null) && SeedPreservation(floor, cell) > 0)
             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
     }

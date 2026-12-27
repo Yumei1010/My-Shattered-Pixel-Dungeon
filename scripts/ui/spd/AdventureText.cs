@@ -11,7 +11,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 internal static class AdventureText
 {
-    public static IEnumerable<AdventureLine> Read(DungeonViewSnapshot snap, int start = 0)
+    public static IEnumerable<AdventureLine> Read(DungeonViewSnapshot snap, int start = 0, bool hud = false)
     {
         for (int i = start; i < snap.RecentLogs.Length; i++)
         {
@@ -25,6 +25,10 @@ internal static class AdventureText
                 "你在周围仔细搜索，没有发现隐藏机关。" => new(AdventureAction.Search),
                 _ => null
             };
+            // 逐击数值由角色飘字承担。完整战斗过程仍可在人物页查阅。
+            if (hud && detail?.Action is AdventureAction.HistoryOnly or AdventureAction.Miss or AdventureAction.Hit
+                or AdventureAction.Surprise or AdventureAction.Throw or AdventureAction.ThrowMiss
+                or AdventureAction.Dodge or AdventureAction.Wounded) continue;
             yield return detail == null ? new(text, NewLine: true) : Format(detail, text);
         }
     }
@@ -113,11 +117,24 @@ internal static class AdventureText
         return action switch
         {
             AdventureAction.Badge => Badge(),
+            AdventureAction.PotionEffect => name switch
+            {
+                ItemDefinitionId.PotionHealing => new(T("items.potions.potionofhealing.heal"), Positive),
+                ItemDefinitionId.PotionStrength => new(T("items.potions.potionofstrength.msg").Replace("%d", n.ToString()), Positive),
+                ItemDefinitionId.ElixirMight => new(T("items.potions.elixirs.elixirofmight.msg").Replace("%d", n.ToString()), Positive),
+                ItemDefinitionId.PotionMindVision => new(T("items.potions.potionofmindvision." + (n > 0 ? "see_mobs" : "see_none"))),
+                ItemDefinitionId.PotionInvisibility => new(T("items.potions.potionofinvisibility.invisible")),
+                ItemDefinitionId.PotionLevitation => new(T("items.potions.potionoflevitation.float")),
+                ItemDefinitionId.PotionHaste => new(T("items.potions.potionofhaste.energetic"), Warning),
+                ItemDefinitionId.PotionPurity => new(T("items.potions.potionofpurity.protected"), Warning),
+                ItemDefinitionId.ElixirFeatherFall => new(T("items.potions.elixirs.elixiroffeatherfall.light"), Positive),
+                _ => new(fallback)
+            },
             AdventureAction.Descend => new(Floor("descend"), Highlight, true),
             AdventureAction.Return => new(Floor("return"), Highlight, true),
             AdventureAction.PickUp or AdventureAction.Key => new(PickedUp(Item(name))),
             AdventureAction.Gold => new(PickedUp(T("items.gold.name"))),
-            AdventureAction.Dew => new(PickedUp(T("items.dewdrop.name"))),
+            AdventureAction.Dew => new(T("items.waterskin.collected")),
             AdventureAction.Drink => new(Local($"你恢复了 {n} 点生命。", $"你恢復了 {n} 點生命。", $"You recover {n} HP."), Positive),
             AdventureAction.Journal => new(PickedUp(Guide())),
             AdventureAction.Search => new(Local(fallback, "你在周圍仔細搜索，沒有發現隱藏機關。", "You search the area and find nothing.")),
@@ -138,6 +155,7 @@ internal static class AdventureText
             AdventureAction.LevelUp => new(T("actors.hero.hero.new_level"), Positive, true),
             AdventureAction.TalentPoint => new(T("actors.hero.hero.new_talent"), Positive, true),
             AdventureAction.Hungry => new(T("actors.buffs.hunger.onhungry"), Warning),
+            AdventureAction.BuffDeath => new(Table("actors").GetValueOrDefault($"actors.buffs.{name}.ondeath", fallback), Negative, true),
             AdventureAction.Starved => new(T("actors.buffs.hunger.ondeath"), Negative, true),
             AdventureAction.Inscribe => new(T("items.stylus.inscribed"), Positive),
             AdventureAction.IntuitionCorrect => new(T("items.stones.stoneofintuition$wndguess.correct"), Positive, true),

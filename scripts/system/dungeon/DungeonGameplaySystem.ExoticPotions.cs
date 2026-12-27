@@ -74,7 +74,7 @@ public sealed partial class DungeonGameplaySystem
                 BreatheFire(floor, hero, intent.TargetCell);
                 break;
         }
-        dungeon.AppendLog(runId, $"你饮下了 _{name}_。");
+        dungeon.AppendLog(runId, $"你饮下了 _{name}_。", new(AdventureAction.HistoryOnly));
         ApplyPotionTalent(hero, id, rng);
         return (true, EquipmentRules.PotionDrinkTime, false, null, null);
     }
