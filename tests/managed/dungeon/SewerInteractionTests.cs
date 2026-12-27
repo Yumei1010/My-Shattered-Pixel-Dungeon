@@ -82,6 +82,9 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         await Enter(seed, depth);
         var prizes = Ghost.LootItems.Select(i => i.ItemId).ToArray();
         await Resume();
+        var conversations = new List<DungeonFeedbackEvent>();
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e =>
+            conversations.AddRange(e.Snapshot.Feedback.Where(f => f.Kind == DungeonFeedbackKind.GhostSpoke)));
         Floor.Visibility.ApplyCurrentFov(Enumerable.Repeat(true, Floor.Size.Length).ToArray());
         await Talk();
         Assert.Null(Hero.Quests.Hunt);
@@ -92,6 +95,8 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.Equal(new GhostHunt(depth, id.Value), Hero.Quests.Hunt);
         await Talk();
         Assert.Equal(id, Quarry.ActorId);
+        Assert.Equal(3, conversations.Count);
+        Assert.All(conversations, cue => Assert.Equal((Ghost.Cell, Hero.Cell), (cue.SourceCell, cue.TargetCell)));
         var early = new HeroIntent(HeroIntentKind.ClaimGhostReward, TargetCell: Ghost.Cell,
             TargetActor: Ghost.ActorId, TargetItemId: prizes[choice]);
         await Act(early);

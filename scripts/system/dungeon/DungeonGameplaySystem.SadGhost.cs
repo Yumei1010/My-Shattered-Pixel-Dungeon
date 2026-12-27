@@ -21,20 +21,11 @@ public sealed partial class DungeonGameplaySystem
     private static void TalkToGhost(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,
         HeroState hero, ActorModel actors, SimulationModel simulation, IRandomStream rng)
     {
-        if (hero.Quests.Hunt is { } hunt)
-        {
-            dungeon.AppendLog(runId, hunt.Processed ? "悲伤幽灵：请选择一件装备作为答谢。" :
-                $"悲伤幽灵：请消灭本层的{floor.Mobs[new ActorId(hunt.ActorId)].NameZh}。");
-            return;
-        }
+        if (hero.Quests.Hunt != null) return;
 
         var position = GhostPlacement.FindTargetCell(floor.Size, floor.ExitCell, floor.Rooms,
             floor.Terrain, floor.Visibility.CaptureVisible().AsSpan(), c => c == hero.Cell || FindAliveMobAt(floor, c) != null, rng);
-        if (position is not int cell)
-        {
-            dungeon.AppendLog(runId, "悲伤幽灵暂时找不到目标，请稍后再来。");
-            return;
-        }
+        if (position is not int cell) return;
 
         var id = actors.AllocateActorId(runId);
         var target = MobState.Create(id, GhostPlacement.KindForDepth(floor.Depth), cell);
@@ -42,7 +33,6 @@ public sealed partial class DungeonGameplaySystem
         floor.Mobs.Add(id, target);
         actors.RegisterActor(runId, id, simulation.Now, 1f, ActorPriorities.Mob, dungeon.AllocateRegistrationOrder(runId));
         hero.Quests = hero.Quests with { Hunt = new GhostHunt(floor.Depth, id.Value) };
-        dungeon.AppendLog(runId, $"悲伤幽灵：请帮我消灭本层的{target.NameZh}，然后回来找我。");
         dungeon.TouchMutation(runId);
     }
 

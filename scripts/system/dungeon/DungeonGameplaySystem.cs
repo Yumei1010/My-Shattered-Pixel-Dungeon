@@ -856,6 +856,7 @@ public sealed partial class DungeonGameplaySystem(
                 if (!floor.Size.AreAdjacent(hero.Cell, targetCell))
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
                 TalkToGhost(runId, dungeon, floor, hero, actors, simulation, rng);
+                feedback.Add(new(DungeonFeedbackKind.GhostSpoke, targetCell, hero.Cell));
                 return (true, 0f, false, null, null);
             }
             if (targetMob.Kind == MobKind.RatKing)

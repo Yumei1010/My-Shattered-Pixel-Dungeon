@@ -12,14 +12,39 @@ public partial class DungeonPage
 {
     private const string GhostKey = "windows.wndsadghost.";
 
-    private void ShowGhostRewards(DungeonViewSnapshot snapshot, QuestOption[] rewards)
-    {
-        var (name, mob) = snapshot.Hero.Quests?.Hunt?.Depth switch
+    private static (string Key, MobKind Mob) GhostTarget(DungeonViewSnapshot snapshot) =>
+        snapshot.Hero.Quests?.Hunt?.Depth switch
         {
             3 => ("gnoll", MobKind.GnollTrickster),
             4 => ("crab", MobKind.GreatCrab),
             _ => ("rat", MobKind.FetidRat)
         };
+
+    // 仅展示此次交谈的结果。首次载入存档、刷新快照或附近没有放置目标的空间时不弹窗。
+    private void ShowGhostDialogue(DungeonViewSnapshot before, DungeonViewSnapshot after, int cell)
+    {
+        if (after.Hero.Quests?.Hunt is not { } hunt) return;
+        InterruptInput();
+        if (hunt.Processed)
+        {
+            TryClaimGhostReward(after, cell, alreadySpoke: true);
+            return;
+        }
+
+        const string key = "actors.mobs.npcs.ghost.";
+        var hero = after.Hero;
+        var definition = SpdHeroCatalog.All.First(h => h.Id == hero.HeroClassId);
+        var name = hero.NameZh == definition.TitleZh ? T("actors.hero.heroclass." + definition.Id) : hero.NameZh;
+        var suffix = before.Hero.Quests?.Hunt == null ? "_1" : "_2";
+        var text = T(key + GhostTarget(after).Key + suffix).Replace("%s", TitleCase(name));
+        var layer = MenuLayer.Open(this, "GhostQuest");
+        var portrait = new ActorArt(MobKind.SadGhost, MobVariant.None, 0, null).Load().GetFrameTexture("idle", 0);
+        RewardPanel(layer, portrait, TitleCase(T(key + "name")), text, 0, out _);
+    }
+
+    private void ShowGhostRewards(DungeonViewSnapshot snapshot, QuestOption[] rewards)
+    {
+        var (name, mob) = GhostTarget(snapshot);
         var layer = MenuLayer.Open(this, "GhostReward");
         var portrait = new ActorArt(mob, MobVariant.None, 0, null).Load().GetFrameTexture("idle", 0);
         var panel = RewardPanel(layer, portrait, T(GhostKey + name + "_title"),

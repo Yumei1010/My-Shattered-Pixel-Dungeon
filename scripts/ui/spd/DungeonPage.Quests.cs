@@ -18,12 +18,13 @@ public partial class DungeonPage
         _ => "交付"
     };
 
-    private bool TryClaimGhostReward(DungeonViewSnapshot snapshot, int cell)
+    private bool TryClaimGhostReward(DungeonViewSnapshot snapshot, int cell, bool alreadySpoke = false)
     {
         if (snapshot.QuestOptions.IsDefaultOrEmpty) return false;
         var rewards = snapshot.QuestOptions.Where(o => o.Intent.Kind == HeroIntentKind.ClaimGhostReward &&
             o.Intent.TargetCell == cell).ToArray();
         if (rewards.Length == 0) return false;
+        if (!alreadySpoke) TraceCue(snapshot, "reward", SpdUiAudio.PlaySfx(this, "ghost.mp3") ? "ghost.mp3" : "-");
         ShowGhostRewards(snapshot, rewards);
         return true;
     }

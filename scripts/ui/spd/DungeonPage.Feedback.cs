@@ -176,16 +176,8 @@ public partial class DungeonPage
         }
 
         Project();
-        if (before.Hero.Quests?.Hunt == null && after.Hero.Quests?.Hunt != null)
-        {
-            _dungeonCanvas.SpawnPopup(after.Size, after.Hero.Cell, "悲伤幽灵", SpdUiAtlas.TitleGold);
-            TraceCue(after, "quest", SpdUiAudio.PlaySfx(this, "ghost.mp3") ? "ghost.mp3" : "-");
-        }
-        if (after.Hero.GhostQuestCompleted && !before.Hero.GhostQuestCompleted)
-        {
-            _dungeonCanvas.SpawnPopup(after.Size, after.Hero.Cell, "任务完成", SpdUiAtlas.TitleGold);
-            TraceCue(after, "reward", SpdUiAudio.PlaySfx(this, "ghost.mp3") ? "ghost.mp3" : "-");
-        }
+        foreach (var cue in feedback)
+            if (cue.Kind == GhostSpoke) ShowGhostDialogue(before, after, cue.SourceCell);
         if (after.Hero.DewCharges < before.Hero.DewCharges && after.Hero.IsAlive)
             TraceCue(after, "dew", SpdUiAudio.PlaySfx(this, "drink.mp3") ? "drink.mp3" : "-");
         if (movementTime > 0)

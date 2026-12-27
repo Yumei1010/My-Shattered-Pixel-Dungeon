@@ -834,10 +834,31 @@ func _play_sewer_route(page: Node, goo: bool, first: int, last: int) -> bool:
 				_fail("P4-03 exit was not reached")
 				return false
 			continue
-		var message: String = {67:"腐臭老鼠", 95:"呼唤你", GHOST_REWARD:"请选择一件装备"}.get(i, "")
-		if message != "" and not log_label.text.contains(message):
-			_fail(task + " row %d missing quest result: %s" % [i, log_label.text])
+		if i == 95 and not log_label.text.contains("呼唤你"):
+			_fail(task + " missing ghost return cue: " + log_label.text)
 			return false
+		if i == 67 or i == GHOST_REWARD:
+			var modal := "GhostQuest" if i == 67 else "GhostReward"
+			var panel := page.get_node_or_null(modal)
+			var body := panel.find_child("RewardDescription", true, false) as RichTextLabel if panel else null
+			var expected := "腐臭老鼠" if i == 67 else "老鼠被杀"
+			if not body or not body.is_visible_in_tree() or not body.get_parsed_text().contains(expected):
+				_fail(task + " row %d missing %s" % [i, modal])
+				return false
+			if i == 67 and (not body.get_parsed_text().contains("战士") or not body.get_parsed_text().contains("可溶于水")):
+				_fail(task + " missing class or rat countermeasure")
+				return false
+			var shown: int = page.get("LiveHeaderRevision")
+			await _sewer_key(KEY_SPACE)
+			await _wait_frames(3)
+			if not is_instance_valid(panel) or not panel.is_visible_in_tree() or page.get("LiveHeaderRevision") != shown:
+				_fail(task + " quest window let a dungeon key through")
+				return false
+			await _sewer_key(KEY_ESCAPE)
+			await _wait_frames(3)
+			if page.has_node(modal) or page.get("LiveHeaderRevision") != shown or page.get("HasPendingIntentRequest"):
+				_fail(task + " closing " + modal + " consumed another command")
+				return false
 	return true
 
 
