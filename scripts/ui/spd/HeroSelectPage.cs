@@ -227,8 +227,6 @@ public partial class HeroSelectPage : Control
         float bottom = Mathf.Round(s.Y - top - _startButton.Size.Y - _selection.Position.Y);
         foreach (var b in new[] { _startButton, _optionsButton, _selection.GetNode<Button>("HideHeroUi") })
             b.Position = new(b.Position.X, bottom);
-        // 窄窗中选项和职业介绍的纵向范围重叠，整列放在描述和长种子右边。
-        _options.Position = new(122, bottom - 2 - _options.Size.Y);
         _seedHintLabel.Position = new(0, bottom - 11);
         LayoutHeroDescription();
         // 立绘按画幅裁切，遮罩单独覆盖控件列。
@@ -474,6 +472,20 @@ public partial class HeroSelectPage : Control
             _heroDescLabel.Position = new((120 - width) / 2, y);
             break;
         }
+
+        // HeroSelectScene 将面板锚在选项按钮的右沿。只在正文或种子实际占用这块区域时让位。
+        float top = _optionsButton.Position.Y - 2 - _options.Size.Y;
+        float left = _optionsButton.GetRect().End.X;
+        var description = _heroDescLabel.GetRect();
+        if (description.End.Y > top) left = Math.Max(left, description.End.X + 2);
+        if (_seedHintLabel.Text.Length > 0)
+        {
+            float textWidth = _seedHintLabel.GetThemeFont("font").GetStringSize(_seedHintLabel.Text,
+                fontSize: _seedHintLabel.GetThemeFontSize("font_size")).X;
+            float right = _seedHintLabel.GetRect().GetCenter().X + Math.Min(textWidth, _seedHintLabel.Size.X) / 2;
+            left = Math.Max(left, MathF.Ceiling(right) + 2);
+        }
+        _options.Position = new(left, top);
     }
 
     private void SetUiHidden(bool hidden)

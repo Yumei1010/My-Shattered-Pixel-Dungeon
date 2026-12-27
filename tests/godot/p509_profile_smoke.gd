@@ -245,6 +245,24 @@ func _train(test: String, before: int) -> bool:
 	return true
 
 
+func _options_clear() -> bool:
+	var option := _control("SeedOption")
+	var panel := option.get_parent() as Control
+	var hint := _control("SeedHintLabel") as Label
+	var width := hint.get_theme_font("font").get_string_size(hint.text, HORIZONTAL_ALIGNMENT_LEFT,
+		-1, hint.get_theme_font_size("font_size")).x
+	var right := hint.position.x + (hint.size.x + minf(width, hint.size.x)) / 2
+	if _control("HeroDescription").get_global_rect().intersects(panel.get_global_rect()) or right > panel.position.x:
+		_fail("Game options overlap the hero description or seed")
+		return false
+	if scenario == "duplicate" and root.size == Vector2i(960, 600):
+		# 原版中这里是种子图标。仅点按钮中心无法发现面板向右偏移。
+		if not option.get_global_rect().has_point(Vector2(266, 416)):
+			_fail("Seed icon no longer clickable at its original position")
+			return false
+	return true
+
+
 func _new_seed() -> bool:
 	if not await _tap("NewAdventureButton") or not await _wait_for_scene_name("HeroSelectPage", 240): return false
 	if not await _tap("HeroBtn_warrior") or not await _tap("OptionsButton"): return false
@@ -252,6 +270,7 @@ func _new_seed() -> bool:
 		_fail("Wrong pre-game option set")
 		return false
 	await _shot("options")
+	if not _options_clear(): return false
 	if scenario == "gated":
 		for option in ["DailyOption", "ChallengeOption", "SeedOption"]:
 			if not await _tap(option): return false
@@ -293,6 +312,7 @@ func _new_seed() -> bool:
 			or desc.get_global_rect().end.y > _control("SeedHintLabel").get_global_rect().position.y):
 		_fail("Hero description covers the custom seed")
 		return false
+	if not _options_clear(): return false
 	await _shot("selected")
 	if not await _tap("StartButton") or not await _live(): return false
 	await _sewer_key(KEY_H)
