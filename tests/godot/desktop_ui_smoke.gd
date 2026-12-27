@@ -1,6 +1,6 @@
 extends SceneTree
 
-# 战士 295 的 R7 路线在第二次蓄力的首拍保存，次拍后可分支等待或撤离。
+# 战士 295 的桌面路线在第二次蓄力的首拍保存，次拍后可分支等待或撤离。
 const GOO_CHARGE := 274
 const GOO_CHARGE_HP := 78
 const GOO_EXIT := 364
@@ -803,7 +803,7 @@ func _check_goo_bar(page: Node, hp: int, pump: int, locked: bool) -> bool:
 
 func _play_sewer_route(page: Node, goo: bool, first: int, last: int) -> bool:
 	var task := "P4-03" if goo else "P4-02"
-	var file := "sewer_goo_r7.tsv" if goo else "sewer_ghost_r11.tsv"
+	var file := "sewer_goo_p510.tsv" if goo else "sewer_ghost_r11.tsv"
 	var keys := {"1":KEY_KP_1, "2":KEY_S, "3":KEY_KP_3, "4":KEY_A, "6":KEY_D,
 		"7":KEY_KP_7, "8":KEY_W, "9":KEY_KP_9}
 	var rows := FileAccess.get_file_as_string("res://tests/godot/" + file).split("\n", false)
@@ -985,7 +985,13 @@ func _sewer_action(page: Node, action: String, keys: Dictionary) -> void:
 			await _sewer_key(KEY_E)
 			await _sewer_key(KEY_E)
 		_:
-			await _sewer_key(keys[action])
+			# ! 表示移动已开始，按 Esc 取消落点拾取，避免改变后续战斗的时间。
+			await _sewer_key(keys[action.trim_suffix("!")])
+			if action.ends_with("!"):
+				if not page.get("HasAutoWalkTarget"):
+					_fail("Missing movement before pickup cancellation")
+					return
+				await _sewer_key(KEY_ESCAPE)
 
 
 func _sewer_key(keycode: int) -> void:

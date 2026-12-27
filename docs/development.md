@@ -143,7 +143,7 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 
 [选人页](../scenes/ui/spd/hero_select_page.tscn) 的 HeroShade 覆盖最右列头像后开始渐隐，立绘单独按窗口裁切。详情页签按各状态九宫格边距计算图标可用区域。调整皮肤后运行 `menu_layers_smoke.gd` 检查边界。给 `desktop_ui_smoke.gd` 加 `-- --delete-test` 可验证确认删除路径，默认路径验证取消删除和续玩。加 `-- --multi-test` 验证第二局分配、六槽排序、指定槽删除和重存。三种模式共用隔离目录，需依次运行。
 
-在 `desktop_ui_smoke.gd` 命令后加 `-- --sewer-goo`，从标题输入种子 295，按[路线表](../tests/godot/sewer_goo_r7.tsv)推进战士。第 274 条输入后在第一拍蓄力时保存返回，续玩至第 364 条输入，检查 `P4-03 GOO EXIT PASS` 和 `DESKTOP UI SMOKE PASS`。数字对应小键盘方向，5 表示点击时钟等待。表内 E 表示点击脚下楼梯，F 表示按两次 E 搜索。托管端执行 `dotnet test tests/managed -c Release --filter FullyQualifiedName~P403`，另跑连续路线、返层、死亡重开和受控分支。
+在 `desktop_ui_smoke.gd` 命令后加 `-- --sewer-goo`，从标题输入种子 295，按[桌面路线表](../tests/godot/sewer_goo_p510.tsv)推进战士。第 274 条输入后在第一拍蓄力时保存返回，续玩至第 364 条输入，检查 `P4-03 GOO EXIT PASS` 和 `DESKTOP UI SMOKE PASS`。数字对应小键盘方向，5 表示点击时钟等待。后缀 `!` 表示开始走向物品后按 Esc 取消自动拾取。第 42、74、138 条分别经过种子、金币和口粮，第 339、340 条分别拾取钥匙和粘咕球，各多耗一回合。表内 E 表示点击脚下楼梯，F 表示按两次 E 搜索。托管端执行 `dotnet test tests/managed -c Release --filter FullyQualifiedName~P403`，另跑连续路线、返层、死亡重开和受控分支。
 
 改用 `-- --sewer-death` 复跑同一存档路线。续玩到第 275 条输入后连续等待，第 275 回合阵亡。场景会检查死亡时主档与备份消失，点击“重新选择英雄”，用同一种子开局并走出第一步。检查 `P4-04 DEATH RESTART PASS` 和 `DESKTOP UI SMOKE PASS`。各桌面冒烟共用隔离目录，依次执行。
 
@@ -184,7 +184,7 @@ foreach ($route in '--sewer-goo','--sewer-death') {
 
 ```powershell
 python tests/godot/p506_room.py
-foreach ($case in 'self','damage','menu','resume','stairs','keys','cancel','occupied','danger','hold','frontier','gold','rest-full','rest-recover','modal','plant','space','pickup','enter','grass','replay') {
+foreach ($case in 'self','damage','menu','resume','stairs','keys','cancel','occupied','danger','hold','frontier','gold','jump','rest-full','rest-recover','modal','plant','space','pickup','enter','grass','replay') {
     $log = "artifacts/p5/P5-06/check-p506_input--$case.log"
     & $godot --headless --path . --resolution 960x600 --max-fps 120 --quit-after 22000 --script res://tests/godot/p506_input_smoke.gd -- "--$case" *> $log
     if ($LASTEXITCODE -ne 0) { throw "P5-06 failed for $case" }
@@ -441,7 +441,7 @@ foreach ($case in 'door','grass','sight','mind','expired') {
 }
 ```
 
-种子 11 返程使用 [R7 表](../tests/godot/sewer_return_r7.tsv)，种子 51 幽灵继续使用旧表，种子 295 使用 [R7 表](../tests/godot/sewer_goo_r7.tsv)。原始表保留给历史报告。托管项目将当前表复制到 fixtures 下的稳定名称，切换历史版本复测请重新构建。运行 `desktop_ui_smoke.gd` 分别传 `--sewer-return`、`--sewer-ghost`、`--sewer-goo --export-charge` 和 `--sewer-death`，独立检查四组成功标记和退出码。
+种子 11 返程使用 [R7 表](../tests/godot/sewer_return_r7.tsv)，种子 51 幽灵继续使用旧表，种子 295 的托管直连命令使用 [R7 表](../tests/godot/sewer_goo_r7.tsv)，桌面输入使用 [P5-10 表](../tests/godot/sewer_goo_p510.tsv)。原始表保留给历史报告。托管项目将直连表复制到 fixtures 下的稳定名称，切换历史版本复测请重新构建。运行 `desktop_ui_smoke.gd` 分别传 `--sewer-return`、`--sewer-ghost`、`--sewer-goo --export-charge` 和 `--sewer-death`，独立检查四组成功标记和退出码。
 
 ### P5-07 雾边与地格说明复验
 
