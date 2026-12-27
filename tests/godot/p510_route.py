@@ -61,7 +61,7 @@ def route(folder, seed, expected):
     return stages
 
 
-def commands(folder, expected, rejected=0):
+def commands(folder, expected, rejected=0, reason_code="invalid_target"):
     raw = (folder / "app.log").read_text(encoding="utf-8-sig")
     require(not any(x in raw for x in ("ERROR:", "FATAL:", "Unhandled exception", "Leaked unsafe")), str(folder))
     sent = DISPATCH.findall(raw)
@@ -75,7 +75,7 @@ def commands(folder, expected, rejected=0):
     for start, (kind, run, token, status, reason), (before, after) in zip(sent, results, revisions, strict=True):
         require(start == (run, token, kind), f"unmatched command {folder} {token}")
         require((status, reason, int(after) - int(before)) in (
-            ("Accepted", "none", 1), ("Rejected", "invalid_target", 0)), f"mutation {folder} {token}")
+            ("Accepted", "none", 1), ("Rejected", reason_code, 0)), f"mutation {folder} {token}")
     return [kind for kind, *_ in results]
 
 
@@ -221,10 +221,47 @@ def full(root):
     require(v["final"].time > end.time, "next input lost")
 
 
+def continuous(live, name):
+    """Follow one hero from the birth save through both previews and the unlocked exit."""
+    folder = live / name / "godot"
+    birth = live / "full-fresh/godot"
+    branch = live / "origin-five/godot"
+    require((folder / "exit.log").read_text().strip() == "0", f"exit {folder}")
+    for relative in ("slot_1.json", "desktop.json", "profile/progress.json"):
+        require((folder / "before" / relative).read_bytes() == (birth / "birth" / relative).read_bytes(),
+                f"modified birth save {folder}/{relative}")
+    with (folder / "input.tsv").open(encoding="utf-8") as stream:
+        events = [event for _, _, event in csv.reader(stream, delimiter="\t")]
+    checkpoints = ("initial d2 back2 d3 hunt hunt3 resumed3 pos3 craft settle gheal fight3 healed burn grest "
+                   "questdone prize new4 gstylus almost5 crabs4 readyboss v-initial v-postfight v-vault "
+                   "v-return5 v-final").split()
+    require([event[1:] for event in events if event.startswith("$")] == checkpoints
+            and events[-1] == "alt+F4", f"checkpoint order {folder}")
+    frames = ("blocked-dialog gpweapon gpback d4preview gpicked gpclaimed v-boundary v-finish").split()
+    for frame in frames:
+        require(f"@{frame}" in events and (folder / f"{frame}.png").stat().st_size > 0, f"{folder}/{frame}")
+    initial = stage(folder, "initial")
+    kinds = commands(folder, {initial.run: 1484}, 44)
+    for action, count in (("ClaimGhostReward", 1), ("Brew", 1), ("ChooseTrinket", 1),
+                          ("DescendStairs", 5), ("AscendStairs", 1), ("PickUp", 63)):
+        require(kinds.count(action) == count, f"{folder} {action}")
+    for tag in checkpoints:
+        ref = (branch / tag[2:] if tag.startswith("v-") else birth / ("birth" if tag == "initial" else tag))
+        actual, expected = (load(d / "slot_1.json") for d in (folder / tag, ref))
+        # 载入出生档比原新开局多一次恢复。时间戳与曾修订的本地化日志不参与规则状态比对。
+        if tag != "initial":
+            expected["run"]["stateRevision"] += 1
+        for data in (actual, expected):
+            del data["savedAtUtc"], data["dungeon"]["logs"], data["dungeon"]["logMessages"]
+        require(actual == expected, f"changed world, actor, RNG or hero at {folder}/{tag}")
+    print(f"{name}: {len(checkpoints)} checkpoints, {len(kinds)} commands, from birth through resumed exit")
+
+
 def audit(live):
     frontier(live / "frontier")
     death(live / "death-restart")
     full(live)
+    continuous(live, "natural-route")
     print("P510 ROUTES PASS")
 
 
