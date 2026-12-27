@@ -212,7 +212,7 @@ public sealed partial class DungeonGameplaySystem
         ItemInstance wand, BallisticaResult bolt, int lvl, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var hitCell = bolt.CollisionPos;
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, 0, ItemDefinitionId.WandMagicMissile));
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, lvl, ItemDefinitionId.WandMagicMissile));
 
         var mob = FindAliveMobAt(floor, hitCell);
         if (mob is null)
@@ -302,7 +302,7 @@ public sealed partial class DungeonGameplaySystem
         BallisticaResult bolt, int lvl, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var hitCell = bolt.CollisionPos;
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, 0, ItemDefinitionId.WandFrost));
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, lvl, ItemDefinitionId.WandFrost));
         FreezeGroundItems(runId, dungeon, floor, hero, hitCell, rng, feedback);
         if (floor.EternalFire.Contains(hitCell)) floor.ExtinguishBarrier();
         floor.LiquidFire.Remove(hitCell);

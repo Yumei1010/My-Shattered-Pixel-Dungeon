@@ -1,6 +1,7 @@
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
+using MyShatteredPixelDungeon.scripts.world.items;
 
 namespace MyShatteredPixelDungeon.Tests.presentation;
 
@@ -21,6 +22,25 @@ public sealed class ProjectileAimTests
         int? found = ProjectileAim.Find(size, target, Cast);
         Assert.Equal(request, found);
         Assert.Equal(hit, Cast(found ?? target));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ConeVisualsUseOuterRaysWithoutChangingAffectedCells(bool fire)
+    {
+        var size = new GridSize(21, 21);
+        var tiles = Enumerable.Repeat(TerrainType.Empty, size.Length).ToArray();
+        var origin = size.PointToCell(5, 10);
+        tiles[origin + 3] = TerrainType.Wall;
+        var main = Ballistica.Cast(size, tiles, [], origin, origin + 9, BallisticaFlags.WontStop);
+        var aim = fire ? WandAim.Fireblast(2) : WandAim.Regrowth(2);
+        List<BallisticaResult> rays = [];
+        var cells = WandCone.Cells(size, tiles, main, aim.Range, aim.Degrees, aim.RayFlags, rays);
+        Assert.True(aim.Area(size, tiles, main).SetEquals(cells));
+        Assert.Contains(rays, ray => ray.CollisionPos == origin + 2);
+        Assert.Contains(rays, ray => ray.Distance > 2);
+        Assert.All(rays, ray => Assert.Contains(ray.CollisionPos, cells));
     }
 
     [Fact]

@@ -30,8 +30,8 @@ public readonly record struct WandAim(int Range, int Degrees = 0, BallisticaFlag
 public static class WandCone
 {
     public static HashSet<int> Cells(GridSize size, ReadOnlySpan<TerrainType> terrain, BallisticaResult core,
-        int range, float degrees, BallisticaFlags flags) =>
-        Collect(size, terrain, core.SourcePos, core.CollisionPos, range, degrees, flags, null);
+        int range, float degrees, BallisticaFlags flags, List<BallisticaResult>? outerPaths = null) =>
+        Collect(size, terrain, core.SourcePos, core.CollisionPos, range, degrees, flags, null, outerPaths);
 
     public static HashSet<int> DragonsBreath(GridSize size, ReadOnlySpan<TerrainType> terrain, int source,
         int target, out int impact, List<int>? outerRays = null)
@@ -48,7 +48,8 @@ public static class WandCone
 
     // 先对弧线采样，再逐条射线求障碍物前的格子。内圈只补齐效果范围，不发射粒子。
     private static HashSet<int> Collect(GridSize size, ReadOnlySpan<TerrainType> terrain, int source,
-        int target, int range, float degrees, BallisticaFlags flags, List<int>? outerRays)
+        int target, int range, float degrees, BallisticaFlags flags, List<int>? outerRays,
+        List<BallisticaResult>? outerPaths = null)
     {
         var from = size.CellToPoint(source);
         var to = size.CellToPoint(target);
@@ -58,7 +59,7 @@ public static class WandCone
         var direction = (float)Math.Atan2(dy, dx) / radians;
         var radius = Math.Min(range, MathF.Sqrt(dx * dx + dy * dy)) + .5f;
         var ends = new HashSet<int>();
-        var outer = outerRays == null ? null : new HashSet<int>();
+        var outer = outerRays == null && outerPaths == null ? null : new HashSet<int>();
         for (var angle = direction + degrees / 2; angle >= direction - degrees / 2; angle -= .5f)
         {
             var x = (float)Math.Cos(angle * radians);
@@ -82,7 +83,11 @@ public static class WandCone
         foreach (int end in ends)
         {
             var ray = Ballistica.Cast(size, terrain, [], source, end, flags);
-            if (outer?.Contains(end) == true) outerRays?.Add(ray.CollisionPos);
+            if (outer?.Contains(end) == true)
+            {
+                outerRays?.Add(ray.CollisionPos);
+                outerPaths?.Add(ray);
+            }
             for (var i = 1; i <= ray.Distance; i++) cells.Add(ray.Path[i]);
         }
         return cells;

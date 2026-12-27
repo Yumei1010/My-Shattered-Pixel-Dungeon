@@ -3002,7 +3002,7 @@ public sealed partial class DungeonGameplaySystem(
                 : $"你闪避了 {mob.NameZh} 的攻击。",
                 new(isPumpedSlam ? AdventureAction.GooMiss : AdventureAction.Dodge, LogSubject(mob)));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackMiss, mob.Cell, hero.Cell, 0, "闪避")
-                { IsGooSlam = isPumpedSlam });
+                { IsGooSlam = isPumpedSlam, AttackEmote = mob.Emote });
             return;
         }
 
@@ -3020,11 +3020,16 @@ public sealed partial class DungeonGameplaySystem(
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Frost);
 
         WarriorRules.Identify(hero, hero.EquippedArmor, true);
+        // attackProc 的负面状态先于伤害数字出现，已有状态续时不重复播报。
+        int firstNewBuff = hero.Buffs.Count;
         QuestAttack(floor, hero, mob, rng);
         if (mob.Variant == MobVariant.Albino && finalDamage > 0 && rng.NextInt(2) == 0)
             BuffRules.SetBleeding(hero.Buffs, rng.NormalFloat(2, 3));
         if (mob.Variant == MobVariant.CausticSlime && rng.NextInt(2) == 0)
             BuffRules.ApplyOoze(hero.Buffs);
+        for (int i = firstNewBuff; i < hero.Buffs.Count; i++)
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, mob.Cell, hero.Cell)
+                { EffectBuff = hero.Buffs[i].Kind });
         if (mob.Kind == MobKind.Thief && mob.IsAlive && !mob.IsHeroAlly && mob.LootItems.Count == 0
             && SewerTheft.Take(hero.Belongings, rng, () => dungeon.AllocateItemId(runId)) is { } stolen)
         {
@@ -3063,7 +3068,7 @@ public sealed partial class DungeonGameplaySystem(
             mob.Cell,
             hero.Cell,
             finalDamage,
-            isPumpedSlam ? $"猛击 -{finalDamage}!" : $"-{finalDamage}") { IsGooSlam = isPumpedSlam, HeroDamage = damageBeat });
+            isPumpedSlam ? $"猛击 -{finalDamage}!" : $"-{finalDamage}") { IsGooSlam = isPumpedSlam, HeroDamage = damageBeat, AttackEmote = mob.Emote });
 
         if (push > 0 && hero.IsAlive)
             RepelAttacker(runId, dungeon, floor, hero, mob, actors, simulation, push, rng, feedback);

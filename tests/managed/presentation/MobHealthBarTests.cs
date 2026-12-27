@@ -10,6 +10,24 @@ namespace MyShatteredPixelDungeon.Tests.presentation;
 
 public sealed class MobHealthBarTests
 {
+    [Theory]
+    [InlineData(BuffKind.Poison, 2.1f, 1, 0, 4)]
+    [InlineData(BuffKind.Poison, 6, 1, 0, 11)]
+    [InlineData(BuffKind.Ooze, 7, 1, 0, 3)]
+    [InlineData(BuffKind.Ooze, 7, 5, 0, 7)]
+    [InlineData(BuffKind.Ooze, 7, 6, 0, 14)]
+    [InlineData(BuffKind.Burning, 4, 2, 0, 9)]
+    [InlineData(BuffKind.Corrosion, 3, 1, 6, 10)]
+    [InlineData(BuffKind.Bleeding, 1.25f, 1, 0, 5)]
+    [InlineData(BuffKind.Healing, 5, 1, 0, 0)]
+    public void HeroBarPreviewsIncomingDamageWithoutConsumingTheEffect(
+        BuffKind kind, float remaining, int depth, int power, int expected)
+    {
+        var effect = new ActorBuffState { Kind = kind, Remaining = remaining, FlatPerTick = power };
+        Assert.Equal(expected, MobDamageForecast.EstimateHero(effect, depth));
+        Assert.Equal((remaining, power, false), (effect.Remaining, effect.FlatPerTick, effect.Acted));
+    }
+
     private static MobSnapshot Rat(int hp = 8, params BuffSnapshot[] buffs) =>
         new(new(3), MobKind.Rat, "", 667, false, hp, 8, false, [.. buffs]);
 

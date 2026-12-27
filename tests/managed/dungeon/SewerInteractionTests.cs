@@ -940,6 +940,7 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => snapshot = e.Snapshot);
         await Act(HeroIntent.Wait());
         Assert.Single(snapshot!.Feedback, f => f.Kind == DungeonFeedbackKind.SentryCharging && f.SourceCell == sentry.Cell);
+        Assert.True(Assert.Single(snapshot!.VisibleMobs, m => m.ActorId == sentry.ActorId).SentryCharging);
         float charge = sentry.SentryCharge;
         Assert.True(charge > 0);
         await Resume();
@@ -957,6 +958,7 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Hero.Cell = cells.First(c => Floor.Terrain[c] == TerrainType.Empty);
         await Act(HeroIntent.UseItem(Bag.FindFirstInBackpackByDefinition(PotionHaste)!.ItemId));
         Assert.Equal(0, sentry.SentryCharge);
+        Assert.DoesNotContain(snapshot!.VisibleMobs, m => m.SentryCharging);
         Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Haste));
         Hero.Cell = cells.First(c => Floor.Terrain[c] == TerrainType.EmptySp && Floor.Size.AreAdjacent(c, sentry.Cell));
         await Act(HeroIntent.Step(0, 0));
@@ -1242,6 +1244,27 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         await Act(HeroIntent.Wait());
         Assert.Equal(0, Quarry.TricksterCombo);
         Assert.Equal(Hero.Cell + 2, Quarry.Cell);
+    }
+
+    [Fact]
+    public async Task TricksterReportsNewStatusAtTheDartImpact()
+    {
+        await Encounter(0, 3, 3);
+        Hero.Hp = Hero.MaxHp = 100;
+        DungeonViewSnapshot? view = null;
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => view = e.Snapshot);
+        // 连续命中时最迟第三镖触发毒或火，取首次实际生效的一击。
+        for (int i = 0; i < 3; i++)
+        {
+            await Act(HeroIntent.Wait());
+            if (Hero.Buffs.Any(b => b.Kind is BuffKind.Poison or BuffKind.Burning)) break;
+        }
+        var impact = Assert.Single(view!.Feedback, f => f.Kind == DungeonFeedbackKind.MobAttackHit && f.SourceCell == Quarry.Cell);
+        Assert.True(view.Feedback.IndexOf(impact) > 0);
+        var prior = view.Feedback[view.Feedback.IndexOf(impact) - 1];
+        Assert.Equal(DungeonFeedbackKind.BuffApplied, prior.Kind);
+        Assert.True(prior.EffectBuff is BuffKind.Poison or BuffKind.Burning);
+        Assert.Equal((impact.SourceCell, impact.TargetCell), (prior.SourceCell, prior.TargetCell));
     }
 
     [Fact]

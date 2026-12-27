@@ -321,6 +321,8 @@ public sealed class DungeonModel
                 mob.IsPassiveNpc || mob.IsHeroAlly, mob.Summon?.Tier ?? 0, mob.Variant,
                 mob.IsHiddenMimic && (mob.Variant == MobVariant.EbonyMimic || stealthyMimics), crystalHint)
             {
+                Flying = mob.Flying,
+                SentryCharging = mob.Kind == MobKind.Sentry && mob.SentryCharge > 0 && visible[mob.Cell],
                 Emote = !visible[mob.Cell] || mob.IsHiddenMimic || mob.IsHeroAlly ||
                     mob.IsPassiveNpc && mob.Kind != MobKind.RatKing ? MobEmote.None :
                     mob.AiState == MobAiState.Sleeping ? MobEmote.Sleep : mob.Emote
@@ -401,7 +403,11 @@ public sealed class DungeonModel
                 displayName,
                 item.Identified || tempInstance.Definition.Category == ItemCategory.Trinket ? tempInstance.EffectiveLevel(Hero.Level) : 0,
                 item.Identified,
-                spriteRect, item.IsLit, item.Hidden, missile));
+                spriteRect, item.IsLit, item.Hidden, missile)
+            {
+                Modifier = item.Hidden ? null : tempInstance.VisibleModifier,
+                Glyph = item.Hidden ? null : tempInstance.VisibleGlyph
+            });
         }
 
         var equippedWeaponSnap = Hero.EquippedWeapon is { } ew ? BuildItemSnapshot(ew, Hero, isEquipped: true) : null;
@@ -931,7 +937,8 @@ public sealed class DungeonModel
             builder.Add(new BuffSnapshot(b.Kind, b.NameZh, b.Remaining, desc,
                 b.Kind == BuffKind.HeroDisguise ? CursedWandRules.Disguise(b.FlatPerTick) : null)
             {
-                EstimatedDamage = mob is null ? 0 : MobDamageForecast.Estimate(mob, b, depth, onWater),
+                EstimatedDamage = mob is null ? MobDamageForecast.EstimateHero(b, depth)
+                    : MobDamageForecast.Estimate(mob, b, depth, onWater),
                 SpareAllies = b.Kind == BuffKind.GravityChaos && b.SpareAllies,
                 DetailValue = hero == null ? 0 : b.Kind switch
                 {

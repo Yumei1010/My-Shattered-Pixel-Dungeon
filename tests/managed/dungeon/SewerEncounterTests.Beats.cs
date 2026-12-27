@@ -135,6 +135,24 @@ public sealed partial class SewerEncounterTests
     }
 
     [Fact]
+    public async Task FastWalkerKeepsNoticeBeforeAttackingWithinTheSameTurn()
+    {
+        Corridor();
+        var enemy = Spawn(MobKind.Crab, 2);
+        enemy.AiState = MobAiState.Wandering;
+        enemy.MoveSpeed = 2;
+        DungeonViewSnapshot? turn = null;
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => turn = e.Snapshot);
+        await Act(HeroIntent.Wait());
+        var step = Assert.Single(turn!.VisibleWalks);
+        Assert.Equal(enemy.ActorId, step.ActorId);
+        Assert.Equal(MobEmote.Alert, step.FirstStepEmote);
+        var hit = Assert.Single(turn.Feedback, e => e.Kind is DungeonFeedbackKind.MobAttackHit or DungeonFeedbackKind.MobAttackMiss);
+        Assert.Equal(MobEmote.None, hit.AttackEmote);
+        Assert.Equal(MobEmote.None, Assert.Single(turn.VisibleMobs).Emote);
+    }
+
+    [Fact]
     public async Task SavedMagicMissileReportsMagicOnFirstContact()
     {
         Corridor();

@@ -107,7 +107,7 @@ public sealed partial class DungeonGameplaySystem
         var guardian = floor.Mobs.Values.FirstOrDefault(m => m.Kind == MobKind.EarthGuardian && m.IsAlive);
         var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandLivingEarth, level);
         int damage = rng.NormalIntRange(min, max);
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, cell, 0, ItemDefinitionId.WandLivingEarth));
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, cell, level, ItemDefinitionId.WandLivingEarth));
         bool grant = target != null && (target == guardian || IsEnemy(target) || target.IsHiddenMimic);
         if (target != null && target != guardian)
             ApplyWandDamageToMob(runId, dungeon, floor, hero, target, actors, simulation, damage, "灵壤法杖", rng, feedback);

@@ -100,6 +100,9 @@ public readonly record struct DungeonFeedbackEvent(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsGooSlam { get; init; }
 
+    // 连续出手时，最后一拍的表情不能覆盖前一次出手。
+    [JsonIgnore] public MobEmote? AttackEmote { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsParried { get; init; }
 
@@ -445,6 +448,8 @@ public sealed record MobSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ItemCategory? CrystalHint = null)
 {
     [JsonIgnore] public MobEmote Emote { get; init; }
+    [JsonIgnore] public bool SentryCharging { get; init; }
+    [JsonIgnore] public bool Flying { get; init; }
 
     public bool Equals(MobSnapshot? other)
     {
@@ -458,7 +463,7 @@ public sealed record MobSnapshot(
                && Hp == other.Hp
                && MaxHp == other.MaxHp
                && IsSleeping == other.IsSleeping
-               && Emote == other.Emote
+               && Emote == other.Emote && SentryCharging == other.SentryCharging && Flying == other.Flying
                && IsBoss == other.IsBoss
                && IsEnraged == other.IsEnraged
                && PumpedUp == other.PumpedUp
@@ -485,12 +490,19 @@ public sealed record GroundItemSnapshot(
     ItemSpriteRect SpriteRect = default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsLit = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Hidden = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ItemSnapshot? MissileDetails = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ItemSnapshot? MissileDetails = null)
+{
+    [JsonIgnore] public WeaponModifier? Modifier { get; init; }
+    [JsonIgnore] public ArmorGlyph? Glyph { get; init; }
+}
 
 public sealed record QuestOption(string Key, string Caption, HeroIntent Intent,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ItemSnapshot? Reward = null);
 
-public readonly record struct MobWalk(ActorId ActorId, ImmutableArray<int> Cells);
+public readonly record struct MobWalk(ActorId ActorId, ImmutableArray<int> Cells)
+{
+    [JsonIgnore] public MobEmote FirstStepEmote { get; init; }
+}
 
 public readonly record struct RoomFeatureSnapshot(int Cell, SewerRoomStyle Style, int X, int Y, int Width, int Height);
 

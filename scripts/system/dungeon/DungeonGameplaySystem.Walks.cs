@@ -11,6 +11,8 @@ public sealed partial class DungeonGameplaySystem
     {
         private readonly Dictionary<ActorId, List<int>> _paths = [];
 
+        private readonly Dictionary<ActorId, MobEmote> _firstStep = [];
+
         public void Record(FloorRuntimeState floor, MobState mob, int to)
         {
             if (mob.IsHiddenMimic || !floor.Visibility.IsVisible(mob.Cell) || !floor.Visibility.IsVisible(to) ||
@@ -20,7 +22,10 @@ public sealed partial class DungeonGameplaySystem
                 return;
             }
             if (!_paths.TryGetValue(mob.ActorId, out var path) || path[^1] != mob.Cell)
+            {
                 _paths[mob.ActorId] = path = [mob.Cell];
+                _firstStep[mob.ActorId] = mob.Emote;
+            }
             path.Add(to);
         }
 
@@ -31,8 +36,10 @@ public sealed partial class DungeonGameplaySystem
             foreach (var mob in snapshot.VisibleMobs)
             {
                 if (mob.IsHiddenMimic || !_paths.TryGetValue(mob.ActorId, out var path) ||
-                    path.Count < 3 || path[^1] != mob.Cell || path.Any(cell => !snapshot.Visible[cell])) continue;
-                (walks ??= []).Add(new(mob.ActorId, [.. path]));
+                    path[^1] != mob.Cell || path.Any(cell => !snapshot.Visible[cell])) continue;
+                var first = _firstStep[mob.ActorId];
+                if (path.Count < 3 && (first == MobEmote.None || first == mob.Emote)) continue;
+                (walks ??= []).Add(new(mob.ActorId, [.. path]) { FirstStepEmote = first });
             }
             return walks == null ? snapshot : snapshot with { VisibleWalks = [.. walks] };
         }

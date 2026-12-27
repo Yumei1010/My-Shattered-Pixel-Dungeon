@@ -7,6 +7,45 @@ namespace MyShatteredPixelDungeon.scripts.simulation.combat;
 // 按当前状态预估血量与屏障合计损失。只读当前效果，不消耗随机流，也不预演后续移动或治疗。
 public static class MobDamageForecast
 {
+    // StatusPane.Dot 取 Buff.DOTbuff.totalIncomingDMG 的合计值，实际展示不超过剩余血量和盾量。
+    // Burning 在本项目于结算时掷伤害，预览取均值，不额外消耗一次战斗随机数。
+    public static int EstimateHero(ActorBuffState buff, int depth)
+    {
+        if (buff.IsExpired) return 0;
+        double turns = Math.Ceiling(buff.Remaining);
+        double estimate;
+        switch (buff.Kind)
+        {
+            case BuffKind.Burning:
+                estimate = Math.Floor(turns * (2 + depth / 8d) + .5);
+                break;
+            case BuffKind.Poison:
+                // 将每拍 1 + i / 3 按三个连续的 i 分组求和。
+                double groups = Math.Floor(turns / 3);
+                estimate = turns + 1.5 * groups * (groups - 1) + groups * (turns % 3 + 1);
+                break;
+            case BuffKind.Ooze:
+                estimate = depth < 5 ? Math.Floor(turns / 2) : depth == 5 ? turns : turns * (1 + depth / 5);
+                break;
+            case BuffKind.Corrosion:
+                estimate = 0;
+                int power = buff.FlatPerTick;
+                for (int i = 0; i < Math.Min(turns, 10); i++)
+                {
+                    var tick = BuffRules.CorrosionTick(power, depth);
+                    estimate += tick.Damage;
+                    power = tick.NextPower;
+                }
+                break;
+            case BuffKind.Bleeding:
+                estimate = Math.Floor(buff.Remaining * 4d + .5);
+                break;
+            default:
+                return 0;
+        }
+        return (int)Math.Min(int.MaxValue, estimate);
+    }
+
     public static int Estimate(MobState mob, ActorBuffState buff, int depth, bool onWater)
     {
         if (buff.IsExpired) return 0;
