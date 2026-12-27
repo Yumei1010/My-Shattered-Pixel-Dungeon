@@ -1,6 +1,8 @@
 """Read-only review of P5-09 runs. Default to the full suite, even if the report omits cases."""
 import argparse
 import json
+import math
+import re
 from pathlib import Path
 import struct
 import zlib
@@ -40,6 +42,25 @@ def picture(path, size):
                 require(has_data and length == 0 and not f.read(1), f"{path}: missing data or trailing bytes")
                 return
     raise ValueError(f"{path}: missing IEND")
+
+
+def check_flight(log, text, button, size):
+    # Recompute the projection from the two observed positions, independently of the pass marker.
+    rows = [line for line in text.splitlines() if line.startswith("P509 FLIGHT ")]
+    require(len(rows) == 1, f"{log}: expected one pickup trajectory")
+    pair = r"\(([^,]+), ([^)]+)\)"
+    match = re.fullmatch(rf"P509 FLIGHT {button} start={pair} point={pair} target={pair} error=(\S+)", rows[0])
+    require(match, f"{log}: wrong pickup destination or missing coordinates")
+    x, y, px, py, tx, ty, reported = map(float, match.groups())
+    width, height = map(int, size.split("x"))
+    dx, dy = tx - x, ty - y
+    length = math.hypot(dx, dy)
+    require(0 <= tx < width and 0 <= ty < height and math.isfinite(length) and length > 0,
+            f"{log}: invalid pickup destination")
+    advance = ((px - x) * dx + (py - y) * dy) / length
+    offset = abs((px - x) * dy - (py - y) * dx) / length
+    require(0 < advance <= length + .01 and offset <= 1 and 0 <= reported <= 1 and abs(reported - offset) < .01,
+            f"{log}: pickup missed {button}")
 
 
 def check_save(folder, suite, name):
@@ -185,6 +206,8 @@ def check_case(folder, identifier):
         text = log.read_text(errors="replace")
         markers = [line for line in text.splitlines() if line.startswith("P509 PASS ")]
         require(markers == ["P509 PASS " + expected], f"{log}: missing, duplicate or wrong marker")
+        if "--pickup" in args or name in ("first", "double", "seeded", "repeat", "rat"):
+            check_flight(log, text, "BackpackToolButton" if name == "rat" else "HudJournalButton", size)
         for error in ("ERROR:", "FATAL:", "Unhandled exception", "Leaked unsafe", "ObjectDB instances leaked"):
             require(error not in text, f"{log}: {error}")
     shots = list((folder / "saves").glob("*.png"))
