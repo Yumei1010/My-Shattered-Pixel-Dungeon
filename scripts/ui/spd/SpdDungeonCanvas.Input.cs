@@ -27,6 +27,10 @@ public sealed partial class SpdDungeonCanvas
     private Vector2 _lastDragPoint;
     private bool _dragging;
     private Vector2? _pointer;
+    private readonly Dictionary<int, Vector2> _touches = new(2);
+    private bool _pinching;
+    private float _pinchScale;
+    private Vector2 _pinchAnchor;
 
     public event Action<int>? CellClicked;
     public event Action<int>? CellRightClicked;
@@ -208,9 +212,67 @@ public sealed partial class SpdDungeonCanvas
 
     public void CancelGesture()
     {
+        _touches.Clear();
+        _pinching = false;
+        CancelPointer();
+    }
+
+    private void CancelPointer()
+    {
         _pressed = MouseButton.None;
         _dragging = false;
         ClearHover();
+    }
+
+    // 只接收从地图开始的触点。单指仍走系统模拟鼠标，双指直到全部抬起都不能触发选格。
+    private void TrackTouch(InputEventScreenTouch touch)
+    {
+        if (touch.Canceled)
+        {
+            CancelGesture();
+            return;
+        }
+        if (!touch.Pressed)
+        {
+            _touches.Remove(touch.Index);
+            if (_touches.Count == 0) _pinching = false;
+            return;
+        }
+        if (_touches.Count >= 2 || !_touches.TryAdd(touch.Index, touch.Position) || _touches.Count != 2) return;
+
+        CancelPointer();
+        _pinching = true;
+        _followEnemy = null;
+        _manualCamera = true;
+        var other = OtherFinger(touch.Index);
+        _pinchScale = _tileZoom / Mathf.Max(1f, other.DistanceTo(touch.Position));
+        _pinchAnchor = ((other + touch.Position) / 2 - BaseOrigin) / _tileZoom;
+    }
+
+    private Vector2 OtherFinger(int index)
+    {
+        foreach (var (id, point) in _touches)
+            if (id != index) return point;
+        throw new InvalidOperationException("Pinch requires two active touches.");
+    }
+
+    private void DragTouch(InputEventScreenDrag drag, Vector2 bounds)
+    {
+        if (!_touches.TryGetValue(drag.Index, out var previous)) return;
+        _touches[drag.Index] = drag.Position;
+        if (!_pinching) return;
+        if (_touches.Count == 2)
+        {
+            var other = OtherFinger(drag.Index);
+            SetZoom(other.DistanceTo(drag.Position) * _pinchScale);
+            // 地图保持整数倍率，双指中点下的世界坐标不随倍率跳变。
+            var midpoint = (other + drag.Position) / 2;
+            _cameraWorld = _pinchAnchor - (midpoint - Size / 2 + Vector2.Down * _cameraLift) / _tileZoom;
+        }
+        else
+            _cameraWorld -= (drag.Position - previous) / _tileZoom;
+        _cameraWorld = _cameraWorld.Clamp(Vector2.Zero, bounds);
+        QueueRedraw();
     }
 
     public override void _Notification(int what)
@@ -228,6 +290,21 @@ public sealed partial class SpdDungeonCanvas
         if (_snapshot is not { } snap || CanInteract?.Invoke() == false)
         {
             CancelGesture();
+            return;
+        }
+        if (@event is InputEventScreenTouch touch)
+        {
+            TrackTouch(touch);
+            return;
+        }
+        if (@event is InputEventScreenDrag drag)
+        {
+            DragTouch(drag, new Vector2(snap.Size.Width, snap.Size.Height) * TileBaseSize);
+            return;
+        }
+        if (_pinching && @event is InputEventMouse)
+        {
+            AcceptEvent();
             return;
         }
         if (@event is InputEventMouseMotion motion)

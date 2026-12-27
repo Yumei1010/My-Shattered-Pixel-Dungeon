@@ -85,6 +85,8 @@ func _run() -> void:
 		_fail("Touch advanced more than one turn.")
 		return
 	var canvas := dungeon.get_node("DungeonCanvas") as Control
+	if not await _check_pinch(canvas, dungeon, turn + 1):
+		return
 	var point: Vector2 = canvas.get_screen_transform() * canvas.call("CellCenter", 1038)
 	await _touch(point)
 	if not await _wait_for_turn_at_least(dungeon, turn + 2) or dungeon.get("LiveHeroCell") != 1038:
@@ -122,8 +124,65 @@ func _run() -> void:
 	if not await _wait_for_turn_at_least(dungeon, turn + 2) or dungeon.get("LiveHeroCell") != 1038 or dungeon.get("LiveTurnCount") != turn + 2:
 		_fail("Touch resume changed position or turn.")
 		return
-	print("PASS android touch: warrior -> wait -> move -> drag -> save -> resume, viewport=", root.get_visible_rect())
+	current_scene.queue_free()
+	await _wait_frames(8)
+	print("PASS android touch: warrior -> wait -> pinch -> move -> drag -> save -> resume, viewport=", root.get_visible_rect())
 	quit(0)
+
+
+func _check_pinch(canvas: Control, dungeon: Node, turn: int) -> bool:
+	var zoom := int(canvas.get("TileZoom"))
+	var center: Vector2 = canvas.get_screen_transform() * canvas.call("CellCenter", 1038)
+	var span := Vector2(16 * zoom, 0)
+	# 主指停在相邻可走格，第二指短暂落下也必须撤销原来的点击。
+	await _finger(0, center, true)
+	await _finger(1, center + span, true)
+	await _finger(1, center + span, false)
+	await _finger(0, center, false)
+	await _wait_frames(3)
+	if dungeon.get("LiveTurnCount") != turn or dungeon.get("HasPendingIntentRequest"):
+		_fail("Two-finger tap issued a move.")
+		return false
+	# 先松主指，再反过来松。两指都在地图内，放大后还应指向同一格。
+	for spread in [true, false]:
+		var start := span if spread else span * 2
+		var finish := span * 2 if spread else span
+		await _finger(0, center - start, true)
+		await _finger(1, center + start, true)
+		await _slide(0, center - start, center - finish)
+		await _slide(1, center + start, center + finish)
+		await _finger(0 if spread else 1, center - finish if spread else center + finish, false)
+		await _finger(1 if spread else 0, center + finish if spread else center - finish, false)
+		await _wait_frames(3)
+		var expected := zoom * 2 if spread else zoom
+		var after: Vector2 = canvas.get_screen_transform() * canvas.call("CellCenter", 1038)
+		if canvas.get("TileZoom") != expected or after.distance_to(center) > 1:
+			_fail("Pinch lost zoom or midpoint. Expected %d, got %s at %s" % [expected, canvas.get("TileZoom"), after])
+			return false
+		if dungeon.get("LiveTurnCount") != turn or dungeon.get("LiveHeroCell") != 1037:
+			_fail("Pinch submitted a map tap.")
+			return false
+	return true
+
+
+func _finger(index: int, point: Vector2, pressed: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.pressed = pressed
+	event.position = point
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	await process_frame
+
+
+func _slide(index: int, start: Vector2, finish: Vector2) -> void:
+	var drag := InputEventScreenDrag.new()
+	drag.index = index
+	drag.position = finish
+	drag.relative = finish - start
+	Input.parse_input_event(drag)
+	Input.flush_buffered_events()
+	await process_frame
 
 
 func _tap(page: Node, target: String) -> bool:
@@ -140,21 +199,9 @@ func _tap(page: Node, target: String) -> bool:
 
 
 func _touch(point: Vector2, drag_step := Vector2.ZERO) -> void:
-	for pressed in [true, false]:
-		if not pressed and drag_step != Vector2.ZERO:
-			for i in range(2):
-				point += drag_step
-				var drag := InputEventScreenDrag.new()
-				drag.index = 0
-				drag.position = point
-				drag.relative = drag_step
-				Input.parse_input_event(drag)
-				Input.flush_buffered_events()
-				await process_frame
-		var event := InputEventScreenTouch.new()
-		event.index = 0
-		event.pressed = pressed
-		event.position = point
-		Input.parse_input_event(event)
-		Input.flush_buffered_events()
-		await process_frame
+	await _finger(0, point, true)
+	if drag_step != Vector2.ZERO:
+		for i in range(2):
+			await _slide(0, point, point + drag_step)
+			point += drag_step
+	await _finger(0, point, false)
