@@ -990,11 +990,11 @@ func _sewer_action(page: Node, action: String, keys: Dictionary) -> void:
 			await _sewer_key(KEY_E)
 			await _sewer_key(KEY_E)
 		_:
-			# ! 表示移动已开始，按 Esc 取消落点拾取，避免改变后续战斗的时间。
+			# ! 表示移动已开始，按 Esc 取消落点拾取或自动下楼，分开断言落点与下一次操作。
 			await _sewer_key(keys[action.trim_suffix("!")])
 			if action.ends_with("!"):
 				if not page.get("HasAutoWalkTarget"):
-					_fail("Missing movement before pickup cancellation")
+					_fail("Missing movement before arrival cancellation")
 					return
 				await _sewer_key(KEY_ESCAPE)
 
