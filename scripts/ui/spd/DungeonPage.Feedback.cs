@@ -136,6 +136,7 @@ public partial class DungeonPage
                 var duration = magic ? .24f : FlightTime(before, cue);
                 PlayCue(after, cue, i, null, duration, before: before);
                 if (duration > 0) yield return duration;
+                if (!magic) _dungeonCanvas.StartLanding(before, after, cue.TargetCell);
                 continue;
             }
 

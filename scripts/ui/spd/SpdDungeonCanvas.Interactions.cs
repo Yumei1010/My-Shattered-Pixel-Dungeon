@@ -10,61 +10,99 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public sealed partial class SpdDungeonCanvas
 {
-    private enum Gesture { PickUp, Drop, Reach, Search, Talk, Equip, Eat, Drink, Read }
+    private enum Gesture { Reach, Search, Talk, Eat, Drink, Read }
 
-    private sealed class Interaction(Gesture kind, ActorClip clip, float duration, bool left, Vector2 direction, Texture2D? held)
+    private sealed class Interaction(Gesture kind, ActorClip clip, bool left, int target)
     {
         public readonly Gesture Kind = kind;
         public readonly bool FacingLeft = left;
-        public readonly Texture2D? Held = held;
-        public int Target;
+        public readonly int Target = target;
         public GroundHeapKind? Heap;
-        public DungeonFloatingText? OpeningPopup;
         public int DoorTile = DungeonTileSheetRules.NullTile;
         public float Time;
-        public float Progress => Time / duration;
-        public const float Contact = .32f;
-        public Texture2D Frame => clip.Sample(Progress * clip.Duration);
+        public float Duration => Kind == Gesture.Talk ? .32f : clip.Duration;
+        public Texture2D Frame => clip.Sample(Time);
+    }
 
-        // 先伸手，动作中段停留，收手时回到原来的落脚点。位移只用于绘制。
-        public float Reach => Mathf.SmoothStep(0, Contact, Progress) * (1 - Mathf.SmoothStep(.62f, 1, Progress));
-        public Vector2 Offset => Kind switch
-        {
-            Gesture.Reach => (direction * 2.5f + Vector2.Down * .5f) * Reach,
-            Gesture.PickUp or Gesture.Drop => new Vector2(FacingLeft ? -1 : 1, 1.5f) * Reach,
-            Gesture.Search => Vector2.Down * Mathf.Sin(Progress * Mathf.Pi),
-            Gesture.Talk => Vector2.Down * Mathf.Sin(Progress * Mathf.Pi) * 1.25f,
-            _ => Vector2.Zero
-        };
+    private sealed class ItemLanding(int itemId, int cell)
+    {
+        public readonly int ItemId = itemId;
+        public readonly int Cell = cell;
+        public float Time;
+        public const float Duration = .4f;
+        // 物品从地面弹起，半程高 10 像素。格子和点击位置始终沿用游戏快照。
+        public float Height => 250 * Time * (Duration - Time);
+    }
+
+    private sealed class HeroIcon(string name, Color tint)
+    {
+        public readonly Texture2D Texture = GD.Load<Texture2D>($"res://resource/art/spell_icons/{name}.tres");
+        public readonly Color Tint = tint;
+        public float Time;
     }
 
     private Interaction? _interaction;
-    private Interaction? BeforeContact => _interaction is { Kind: Gesture.Reach, Progress: < Interaction.Contact } ? _interaction : null;
+    private HeroIcon? _heroIcon;
+    private readonly List<ItemLanding> _landings = [];
     public string HeroInteraction => _interaction?.Kind.ToString() ?? "";
 
-    // 只从已接收的本次操作产生动作，不用日志文案推断，也不向回合演出追加等待。
+    // 仅对本轮新落地或数量增加的可见物品播放，不能把移入视野的旧物品算作掉落。
+    internal void StartLanding(DungeonViewSnapshot before, DungeonViewSnapshot after, int cell)
+    {
+        if (!before.Size.ContainsCell(cell) || !before.Visible[cell] || !after.Visible[cell]) return;
+        foreach (var item in after.KnownItems)
+        {
+            if (item.Cell != cell || item.Hidden ||
+                before.KnownItems.Any(old => old.Cell == cell && old.ItemId == item.ItemId && old.Quantity >= item.Quantity)) continue;
+            _landings.RemoveAll(drop => drop.ItemId == item.ItemId);
+            _landings.Add(new(item.ItemId, cell));
+        }
+    }
+
+    private void AdvanceInteractions(float dt)
+    {
+        if (_heroIcon != null && (_heroIcon.Time += dt) >= 1.4f) _heroIcon = null;
+        for (int i = _landings.Count - 1; i >= 0; i--)
+        {
+            var drop = _landings[i];
+            if (_interaction?.Heap != null && _interaction.Target == drop.Cell) continue;
+            if ((drop.Time += dt) >= ItemLanding.Duration) _landings.RemoveAt(i);
+        }
+        if (_interaction != null && (_interaction.Time += dt) >= _interaction.Duration) _interaction = null;
+    }
+
+    // 只响应本次已接收的操作。下次输入可以立刻中断动作，头顶图标独立跟随英雄。
     internal void StartInteraction(DungeonViewSnapshot before, DungeonViewSnapshot after,
         ImmutableArray<DungeonFeedbackEvent> feedback, HeroIntent? intent)
     {
         _interaction = null;
         var hero = after.Hero;
+        if (!hero.IsAlive || hero.PendingResurrection) _heroIcon = null;
         if (intent == null || !hero.IsAlive || hero.PendingResurrection || before.Hero.Cell != hero.Cell ||
             feedback.Any(f => f.Kind is HeroMoved or HeroTeleported or HeroDied or HeroAttackHit or HeroSurpriseHit
                 or HeroAttackMiss or ProjectileThrown or WandZapped)) return;
 
         int cell = hero.Cell;
-        void Play(Gesture kind, float duration, int target = -1, Texture2D? held = null, GroundHeapKind? heap = null)
+        void Play(Gesture kind, int target = -1, GroundHeapKind? heap = null)
         {
-            var dir = target < 0 ? Vector2.Zero :
-                (CellToCenter(after.Size, target) - CellToCenter(after.Size, cell)).Normalized();
+            int dx = target < 0 ? 0 : target % after.Size.Width - cell % after.Size.Width;
             string animation = kind switch { Gesture.Read => "read", Gesture.Talk => "idle", _ => "operate" };
-            _interaction = new(kind, Clip(HeroArt(hero), animation), duration, dir.X == 0 ? hero.FacingLeft : dir.X < 0, dir, held)
-            {
-                Target = target, Heap = heap
-            };
+            _interaction = new(kind, Clip(HeroArt(hero), animation), dx == 0 ? hero.FacingLeft : dx < 0, target) { Heap = heap };
             if (kind == Gesture.Reach && heap == null)
                 _interaction.DoorTile = DungeonTileSheetRules.ResolveTerrainTile(before.Size, before.Terrain.AsSpan(),
                     before.TileVariance.AsSpan(), target, before.Depth);
+            if (heap != null) StartLanding(before, after, target);
+        }
+
+        if (intent.Kind == HeroIntentKind.RestStep)
+        {
+            SpawnActionHint(after.Size, cell, "actors.hero.hero.wait");
+            return;
+        }
+        if (intent.Kind == HeroIntentKind.DropItem)
+        {
+            StartLanding(before, after, cell);
+            return;
         }
 
         foreach (var cue in feedback)
@@ -73,25 +111,22 @@ public sealed partial class SpdDungeonCanvas
             {
                 case ItemPickedUp when cue.OpenedHeap != null && cue.SourceCell == intent.TargetCell &&
                     before.Visible[cue.SourceCell] && after.Visible[cue.SourceCell]:
-                    Play(Gesture.Reach, .38f, cue.SourceCell, heap: cue.OpenedHeap);
-                    return;
-                case ItemPickedUp when cue.PickedUpItemId != null && cue.SourceCell == cell:
-                    Play(Gesture.PickUp, .24f);
+                    Play(Gesture.Reach, cue.SourceCell, cue.OpenedHeap);
                     return;
                 case DoorOpened when intent.Kind is HeroIntentKind.StepOrAttack or HeroIntentKind.WalkToCell or HeroIntentKind.MoveToCell &&
                     before.Size.AreAdjacent(cell, cue.TargetCell) && before.Visible[cue.TargetCell] &&
                     before.Terrain[cue.TargetCell] is TerrainType.LockedDoor or TerrainType.CrystalDoor or TerrainType.LockedExit:
-                    // 穿过普通门沿用跑步，敌人和投掷物开门不让英雄伸手。
                     int target = intent.Kind == HeroIntentKind.StepOrAttack
                         ? cell + intent.DeltaX + intent.DeltaY * before.Size.Width : intent.TargetCell;
                     if (target != cue.TargetCell) break;
-                    Play(Gesture.Reach, .36f, target);
+                    Play(Gesture.Reach, target);
                     return;
                 case SearchPulse when cue.SourceCell == cell:
-                    Play(Gesture.Search, .32f);
+                    SpawnActionHint(after.Size, cell, "actors.hero.hero.search");
+                    Play(Gesture.Search);
                     return;
                 case GhostSpoke:
-                    Play(Gesture.Talk, .32f, cue.SourceCell);
+                    Play(Gesture.Talk, cue.SourceCell);
                     return;
             }
         }
@@ -101,41 +136,52 @@ public sealed partial class SpdDungeonCanvas
         switch (intent.Kind)
         {
             case HeroIntentKind.UseQuickItem when intent.QuickItem == QuickItemKind.Waterskin && hero.DewCharges < old.DewCharges:
-                Play(Gesture.Drink, .42f, held: SpdUiAtlas.GetItemWaterskin());
+                Play(Gesture.Drink);
                 break;
-            case HeroIntentKind.ResolveScroll when old.PendingScroll is { FromResin: false }:
-                Play(Gesture.Read, .5f);
+            case HeroIntentKind.ResolveScroll when old.PendingScroll is { FromResin: false } scroll:
+                Play(Gesture.Read);
+                ShowUseIcon(scroll.DefinitionId);
                 break;
             case HeroIntentKind.ResolvePotion when old.PendingPotion is { } potion:
-                Play(Gesture.Drink, .42f, held: SpdUiAtlas.GetItemSprite(potion.DefinitionId));
+                Play(Gesture.Drink);
+                ShowUseIcon(potion.DefinitionId);
                 break;
             case HeroIntentKind.UseItem:
-                // 只有实际消耗才举起道具，保留未鉴定时玩家看到的外观。
                 var item = old.Backpack.FirstOrDefault(i => i.ItemId == intent.ItemId);
                 if (item == null || hero.Backpack.Any(i => i.ItemId == item.ItemId && i.Quantity >= item.Quantity)) break;
-                if (item.Category == ItemCategory.Scroll) Play(Gesture.Read, .5f);
-                else if (item.Category is ItemCategory.Food or ItemCategory.Potion)
-                    Play(item.Category == ItemCategory.Food ? Gesture.Eat : Gesture.Drink, .42f,
-                        held: SpdUiAtlas.GetItemSprite(item.SpriteRect));
-                break;
-            default:
-                if (feedback.Any(f => f.Kind == EquipmentChanged && f.SourceCell == cell))
-                    Play(intent.Kind == HeroIntentKind.DropItem ? Gesture.Drop : Gesture.Equip, .28f);
+                if (item.Category == ItemCategory.Scroll) Play(Gesture.Read);
+                else if (item.Category == ItemCategory.Potion) Play(Gesture.Drink);
+                else if (item.Category == ItemCategory.Food) Play(Gesture.Eat);
+                else break;
+                ShowUseIcon(item.DefinitionId);
                 break;
         }
     }
 
-    private void DrawHeldItem(Interaction action, Vector2 center, Color tint)
+    private void ShowUseIcon(string id)
     {
-        if (action.Held is not { } icon) return;
-        float side = action.FacingLeft ? -1 : 1;
-        float reach = action.Reach;
-        var hand = new Vector2(side * (7 - 1.5f * reach), -1 - 3.5f * reach);
-        var size = icon.GetSize();
-        size *= 7f * _tileZoom / Math.Max(size.X, size.Y);
-        float tilt = action.Kind == Gesture.Drink ? -side * reach * .85f : 0;
-        DrawSetTransform((center + hand * _tileZoom).Round(), tilt, Vector2.One);
-        DrawTextureRect(icon, new Rect2(-size / 2, size), false, new Color(tint, tint.A * reach));
-        DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        _heroIcon = id switch
+        {
+            ItemDefinitionId.ScrollRecharging => new("charge", Colors.White),
+            ItemDefinitionId.ScrollMysticalEnergy => new("charge", Colors.Cyan),
+            ItemDefinitionId.ScrollMagicMapping => new("map", Colors.White),
+            ItemDefinitionId.PotionHaste => new("haste", Colors.Yellow),
+            ItemDefinitionId.PotionStamina => new("haste", new Color(.5f, 1, .5f)),
+            ItemDefinitionId.PotionMindVision => new("vision", new Color(1, .77f, .9f)),
+            ItemDefinitionId.PotionMagicalSight => new("vision", Colors.White),
+            ItemDefinitionId.PotionPurity => new("purity", Colors.White),
+            _ when _interaction?.Kind == Gesture.Eat => new("food", Colors.White),
+            _ => null
+        };
+    }
+
+    private void DrawHeroIcon()
+    {
+        if (_heroIcon is not { } icon) return;
+        float scale = Math.Min(1, icon.Time / .2f);
+        var center = MapOrigin + (HeroVisualCenter + Vector2.Up * (HeroHeight - FeetOffset + 8)) * _tileZoom;
+        var size = icon.Texture.GetSize() * (scale * _tileZoom);
+        _statusLayer.DrawTextureRect(icon.Texture, new Rect2((center - size / 2).Round(), size), false,
+            new Color(icon.Tint, Math.Min(scale, (1.4f - icon.Time) / .4f)));
     }
 }

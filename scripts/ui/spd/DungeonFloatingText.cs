@@ -10,6 +10,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 public sealed class DungeonFloatingText(int cell, float bottom, int defaultZoom, string text, uint rgba, string? icon = null)
 {
     public const int FontSize = 9;
+    public bool IsActionHint { get; init; }
     public int Cell { get; } = cell;
     public string Text { get; } = text;
     public uint Rgba { get; } = rgba;

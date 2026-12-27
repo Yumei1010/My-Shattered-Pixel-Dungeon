@@ -642,7 +642,8 @@ public partial class DungeonPage : Control
         if (!_viewSession.TryBeginIntentRequest(requestId))
             return;
 
-        _pendingGesture = intent;
+        // 连续休息也使用 RestStep，只有单次等待显示省略号。
+        _pendingGesture = _resting && intent.Kind == HeroIntentKind.RestStep ? null : intent;
         // 只有当前请求的拒绝回执可以打开坠落确认，不能把此前的移动意图重放到新会话。
         _jumpCandidate = null;
         if (intent.Kind is HeroIntentKind.StepOrAttack or HeroIntentKind.MoveToCell or HeroIntentKind.WalkToCell &&

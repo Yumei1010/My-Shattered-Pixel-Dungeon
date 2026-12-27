@@ -32,7 +32,7 @@ public sealed partial class SpdDungeonCanvas : Control
     private Texture2D _waterTexture = null!;
 
     private DungeonViewSnapshot? _snapshot;
-    // 英雄视觉平滑插值与攻击突刺
+    // 英雄视觉位置及步态
     private Vector2 _heroVisualPos;
     private Vector2 _heroFromPos;
     private Vector2 _heroToPos;
@@ -201,8 +201,6 @@ public sealed partial class SpdDungeonCanvas : Control
         }
         else if (previous!.Hero.Cell != snapshot.Hero.Cell)
         {
-            // 一步播放半个跑步周期，下一步由另一只脚接续。
-            _otherFoot = !_otherFoot;
             _heroFromPos = _heroVisualPos;
             _heroToPos = newHeroTile;
             _heroMoveT = 0f;
@@ -270,6 +268,10 @@ public sealed partial class SpdDungeonCanvas : Control
             case DungeonFeedbackKind.LevelUp:
                 SpawnPopup(snapshot.Size, fb.TargetCell, MenuWidgets.T("actors.hero.hero.level_up"), Colors.Lime);
                 break;
+            case DungeonFeedbackKind.HeroMoved:
+                if (before != null && before.Hero.Cell == fb.SourceCell && before.Terrain[fb.SourceCell] == TerrainType.Water &&
+                    !before.Hero.Buffs.Any(b => b.Kind == BuffKind.Levitation)) _ripples.Add((fb.SourceCell, 0));
+                break;
             case DungeonFeedbackKind.SearchPulse:
                 if (before != null) ShowSearch(before, fb.SourceCell, fb.Amount);
                 break;
@@ -288,22 +290,18 @@ public sealed partial class SpdDungeonCanvas : Control
             case DungeonFeedbackKind.MobSplit:
                 SpawnPopup(snapshot.Size, fb.TargetCell, "分裂!", new Color(0.86f, 0.94f, 0.42f, 1f));
                 break;
-            case DungeonFeedbackKind.ItemPickedUp when fb.PickedUpItemId == null:
+            case DungeonFeedbackKind.ItemPickedUp when fb.PickedUpItemId == null && fb.OpenedHeap == null:
                 if (!string.IsNullOrEmpty(fb.Label))
-                {
-                    var label = SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.95f, 0.92f, 0.48f, 1f));
-                    if (fb.OpenedHeap != null && BeforeContact is { } opening && opening.Target == fb.SourceCell)
-                        opening.OpeningPopup = label;
-                }
+                    SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.95f, 0.92f, 0.48f, 1f));
                 break;
             case DungeonFeedbackKind.ItemUpgraded:
                 SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "+1!" : fb.Label, SpdUiAtlas.TitleGold);
                 break;
-            case DungeonFeedbackKind.ItemIdentified:
+            case DungeonFeedbackKind.ItemIdentified when _interaction?.Kind is not (Gesture.Drink or Gesture.Read):
                 SpawnPopup(snapshot.Size, fb.TargetCell, "已鉴定", new Color(0.55f, 0.92f, 1.0f, 1f));
                 break;
             case DungeonFeedbackKind.StrengthIncreased:
-                SpawnPopup(snapshot.Size, fb.TargetCell, "力量 +1!", new Color(0.42f, 1.0f, 0.56f, 1f));
+                SpawnPopup(snapshot.Size, fb.TargetCell, "1", Colors.Lime, "strength");
                 break;
             case DungeonFeedbackKind.ProjectileThrown:
                 if (flight > 0 && snapshot.Size.ContainsCell(fb.SourceCell) && snapshot.Size.ContainsCell(fb.TargetCell))
@@ -323,6 +321,9 @@ public sealed partial class SpdDungeonCanvas : Control
                     SpawnPopup(snapshot.Size, fb.TargetCell, MenuWidgets.T("actors.buffs.ooze.name"), Color.FromHtml("ff8800"));
                     _impacts.Add(new Impact(fb.TargetCell, null, false, 5, -MathF.PI / 2, Colors.Black, MathF.PI));
                 }
+                break;
+            case DungeonFeedbackKind.BuffApplied when _heroIcon != null && fb.EffectBuff == null &&
+                    _interaction?.Kind is Gesture.Read or Gesture.Drink && fb.SourceCell == snapshot.Hero.Cell && fb.TargetCell == fb.SourceCell:
                 break;
             case DungeonFeedbackKind.BuffApplied:
                 if (!string.IsNullOrEmpty(fb.Label))
@@ -383,12 +384,16 @@ public sealed partial class SpdDungeonCanvas : Control
         {
             if (_heroMoveT < 1f)
             {
-                _heroMoveT = MathF.Min(1f, _heroMoveT + dt / HeroStepDuration);
-                var ease = 1f - MathF.Pow(1f - _heroMoveT, 2f);
-                _heroVisualPos = _heroFromPos.Lerp(_heroToPos, ease);
+                // 只累计实际步行时间，连续两步之间等候下一条指令的几帧不重置步态。
+                float progress = MathF.Min(1f, _heroMoveT + dt / HeroStepDuration);
+                _runTime += (progress - _heroMoveT) * HeroStepDuration;
+                _heroMoveT = progress;
+                _lastRunFrame = _animClock;
+                _heroVisualPos = _heroFromPos.Lerp(_heroToPos, _heroMoveT);
             }
             else
             {
+                if (_animClock - _lastRunFrame >= HeroStepDuration) _runTime = 0;
                 _heroVisualPos = _heroToPos;
             }
 
@@ -443,7 +448,7 @@ public sealed partial class SpdDungeonCanvas : Control
         var terrainSpan = snap.Terrain.AsSpan();
         var varianceSpan = snap.TileVariance.AsSpan();
         // 只在伸手前保留目标格的旧外观。输入和寻路始终用最新快照。
-        var reach = BeforeContact;
+        var reach = _interaction is { Kind: Gesture.Reach } ? _interaction : null;
         // GameScene 的水面是一整张循环底图，桥边和炼金锅的透明像素也能透出水面。
         var waterScroll = -(_animClock * 5f % _waterTexture.GetHeight());
         var mapSize = new Vector2(mapW, mapH);
@@ -528,17 +533,14 @@ public sealed partial class SpdDungeonCanvas : Control
             }
         }
 
-        // 2. 鼠标悬停指示框 / 远程投掷 Ballistica 弹道实时预览
-        if (_isAiming && _hoveredCell is { } aimCell && snap.Size.ContainsCell(aimCell) && aimCell != snap.Hero.Cell
+        // 普通投掷只显示已有的目标准星。法杖保留方向和范围预览。
+        if (_aimIsWand && _hoveredCell is { } aimCell && snap.Size.ContainsCell(aimCell) && aimCell != snap.Hero.Cell
             && (_aimUnexplored || snap.Visible[aimCell] || snap.Visited[aimCell]))
         {
             var aim = new ProjectileAim(snap, _aimCollisionFlags, _projectingRange, _aimIsWand);
             var trace = aim.Trace(aimCell);
             var sub = _wandAim.Path(trace);
-            var hitMob = aim.HasActor(sub[^1]);
-            var lineCol = _aimIsWand
-                ? (hitMob ? new Color(1.0f, 0.48f, 0.92f, 0.90f) : new Color(0.56f, 0.78f, 1.0f, 0.85f))
-                : (hitMob ? new Color(1.0f, 0.35f, 0.25f, 0.85f) : new Color(0.42f, 0.90f, 1.0f, 0.80f));
+            var lineCol = aim.HasActor(sub[^1]) ? new Color(1.0f, 0.48f, 0.92f, 0.90f) : new Color(0.56f, 0.78f, 1.0f, 0.85f);
 
             if (_wandAim.Degrees > 0)
             {
@@ -565,15 +567,6 @@ public sealed partial class SpdDungeonCanvas : Control
                     DrawCircle(new Vector2(cx, cy), 4f, lineCol);
                 }
             }
-        }
-        else if (_hoveredCell is { } hov && snap.Size.ContainsCell(hov) && (snap.Visible[hov] || snap.Visited[hov]))
-        {
-            var hx = hov % mapW;
-            var hy = hov / mapW;
-            var hRect = new Rect2(origin.X + hx * tilePx + 1f, origin.Y + hy * tilePx + 1f, tilePx - 2f, tilePx - 2f);
-            var hasMob = snap.VisibleMobs.Any(m => m.Cell == hov && !m.IsHiddenMimic);
-            var hColor = hasMob ? new Color(1.0f, 0.32f, 0.25f, 0.85f) : new Color(1.0f, 0.96f, 0.55f, 0.65f);
-            DrawRect(hRect, hColor, filled: false, width: 2f);
         }
 
         // 3a. 地面容器堆（宝箱、金锁宝箱、水晶宝箱、古旧墓碑、骸骨堆）
@@ -611,6 +604,9 @@ public sealed partial class SpdDungeonCanvas : Control
             if (item.Hidden) tint.A *= .15f;
             var (src, w, h) = GetGroundItemRect(item);
             var rect = GroundRect(item.Cell, w, h);
+            foreach (var drop in _landings)
+                if (drop.Cell == item.Cell && drop.ItemId == item.ItemId)
+                    rect.Position -= Vector2.Down * Mathf.Round(drop.Height * _tileZoom);
             if (vis && item.IsLit)
                 DrawCircle(rect.GetCenter(), tilePx * 0.4f, new Color(1, 0.18f, 0.02f, 0.45f + 0.2f * MathF.Sin(_animClock * 9)));
             DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, rect, src, tint);
@@ -727,6 +723,7 @@ public sealed partial class SpdDungeonCanvas : Control
     {
         if (_snapshot is not { } snap) return;
         DrawCellEffects(true);
+        DrawHeroIcon();
         // GameScene 分整层绘制，邻格飘字也在血条下方。目标条覆盖普通条，表情最后绘制。
         DrawPopups(MapOrigin, snap.Size);
         MobSnapshot? target = null;

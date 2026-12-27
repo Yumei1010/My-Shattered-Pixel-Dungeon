@@ -11,7 +11,16 @@ public sealed partial class SpdDungeonCanvas
 {
     private readonly List<DungeonFloatingText> _popups = [];
     private readonly Dictionary<string, Texture2D> _popupIcons = [];
-    public int ActivePopupCount => _popups.Count;
+    // 等待和搜索是操作提示，不计入受击与结算的飘字数量。
+    public int ActivePopupCount => _popups.Count(p => !p.IsActionHint);
+    public int ActiveHintCount => _popups.Count - ActivePopupCount;
+
+    private void SpawnActionHint(GridSize size, int cell, string key)
+    {
+        var hint = new DungeonFloatingText(cell, StatusAnchor(size, cell, _snapshot, null), _defaultZoom,
+            MenuWidgets.T(key), Colors.White.ToRgba32()) { IsActionHint = true };
+        hint.Push(_popups);
+    }
 
     private void SpawnCombatPopup(DungeonViewSnapshot snapshot, DungeonFeedbackEvent cue, DungeonViewSnapshot? before)
     {
@@ -29,13 +38,12 @@ public sealed partial class SpdDungeonCanvas
             MenuWidgets.T).Push(_popups);
     }
 
-    internal DungeonFloatingText? SpawnPopup(GridSize size, int cell, string text, Color color, string? icon = null)
+    internal void SpawnPopup(GridSize size, int cell, string text, Color color, string? icon = null)
     {
-        if (!size.ContainsCell(cell)) return null;
+        if (!size.ContainsCell(cell)) return;
         var mob = _snapshot?.VisibleMobs.FirstOrDefault(m => m.Cell == cell);
-        var popup = new DungeonFloatingText(cell, StatusAnchor(size, cell, _snapshot, mob), _defaultZoom, text, color.ToRgba32(), icon);
-        popup.Push(_popups);
-        return popup;
+        new DungeonFloatingText(cell, StatusAnchor(size, cell, _snapshot, mob), _defaultZoom, text, color.ToRgba32(), icon)
+            .Push(_popups);
     }
 
     // CharSprite 按目的格的精灵顶边定位。锚点保留在世界坐标，不跟随接下来的移动。
@@ -54,7 +62,6 @@ public sealed partial class SpdDungeonCanvas
         int pixels = DungeonFloatingText.FontSize * _tileZoom;
         foreach (var popup in _popups)
         {
-            if (popup == BeforeContact?.OpeningPopup) continue;
             Texture2D? icon = null;
             if (popup.Icon is { } name && !_popupIcons.TryGetValue(name, out icon))
                 _popupIcons[name] = icon = GD.Load<Texture2D>($"res://resource/art/text_icons/{name}.tres");

@@ -72,8 +72,8 @@ func _run() -> void:
 			if not item or not item.visible or not item.texture:
 				_fail("Missing pickup sprite")
 				return
-			if canvas.get("HeroInteraction") != "PickUp" or page.get("IsPresenting"):
-				_fail("Pickup gesture missing or blocking input")
+			if canvas.get("HeroInteraction") != "" or page.get("IsPresenting"):
+				_fail("Pickup overrode the hero pose or blocked input")
 				return
 			var target := _find_button(page, "BackpackToolButton").get_global_rect().get_center()
 			var distance := item.global_position.distance_to(target)
@@ -92,7 +92,7 @@ func _run() -> void:
 			for frame in 180:
 				await process_frame
 				if page.get("LiveTurnCount") == 2: break
-			if canvas.get("HeroInteraction") != "Search" or page.get("IsPresenting"):
+			if canvas.get("HeroInteraction") != "Search" or canvas.get("ActiveHintCount") != 1 or page.get("IsPresenting"):
 				_fail("Search gesture missing or blocking input")
 				return
 			# 在搜寻还未结束时直接走下一步，旧动作不能覆盖跑步或吞掉输入。
