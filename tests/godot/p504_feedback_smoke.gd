@@ -16,6 +16,7 @@ func _toolbar_matches(dock: Control, quick: Button, locked: bool) -> bool:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var near := "--near" in args
+	var skip := "--skip" in args or "--skip-pad" in args
 	var folder := ProjectSettings.globalize_path("res://artifacts/p5/" + ("P5-04/near" if near else "P5-03/test"))
 	if "--save" in args:
 		var dest := ProjectSettings.globalize_path("res://artifacts/p5/P5-04/flight-save")
@@ -30,7 +31,7 @@ func _run() -> void:
 	var dock := page.get_node("DungeonHud/Dock") as Control
 	var quick := _find_button(page, "QuickSlotButton_1")
 	var canvas := page.get_node("DungeonCanvas")
-	if "--skip" in args:
+	if skip:
 		canvas.FocusCell(1039)
 	var origin: Vector2 = canvas.CellCenter(1037)
 	await _sewer_key(KEY_1)
@@ -72,7 +73,8 @@ func _run() -> void:
 		quit(0)
 		return
 	if "--early-menu" not in args:
-		_press_now(KEY_KP_5)
+		# KP 5 和空格已绑定同一个等待动作。用方向键检查无关输入仍被拦下。
+		_press_now(KEY_KP_6)
 		var pos := quick.get_global_rect().get_center()
 		_button(pos, true)
 		_button(pos, false)
@@ -91,11 +93,11 @@ func _run() -> void:
 			return
 		await _finish_feedback("P504 FLIGHT SAVE PASS")
 		return
-	if "--skip" in args:
+	if skip:
 		if canvas.CellCenter(1037) != origin:
 			_fail("Camera moved before skip")
 			return
-		_press_now(KEY_SPACE)
+		_press_now(KEY_KP_5 if "--skip-pad" in args else KEY_SPACE)
 		if canvas.CellCenter(1037) != origin:
 			_fail("Skipping a stationary throw recentered the panned camera")
 			return
@@ -112,7 +114,7 @@ func _run() -> void:
 		if not page.get("IsPresenting"): break
 	var elapsed := Time.get_ticks_usec() - launch
 	print("P504 release=", Time.get_ticks_usec(), " flight_us=", elapsed, " consumed=", consumed)
-	if "--skip" not in args and Engine.time_scale == 1.0 and elapsed < 225000:
+	if not skip and Engine.time_scale == 1.0 and elapsed < 225000:
 		_fail("Four tiles at 240 px/s arrived early")
 		return
 	if page.get("IsPresenting") or page.get("DisplayedTurn") != 1 or page.get("FlyingProjectiles") \
