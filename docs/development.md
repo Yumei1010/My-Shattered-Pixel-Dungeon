@@ -447,7 +447,7 @@ foreach ($case in 'door','grass','sight','mind','expired') {
 
 上面的六组窗口检查中，fog-normal 和 fog-bright 使用同一张二层存档副本，在 1099、1100、1101 放置未知、仅访问、仅映射的地板，1425 保持可见。逐像素检查每格四个 RGBA 样本。burning、extinguished 和 fields 还从查看按钮进入地格说明，核对魔焰、熄灭后的空地、毒气及关闭后的回合。
 
-下列脚本独立新建战士，使用与 Steam 一区第 8 组相同的种子。只清理 P5-07-R4/verify/saves 内的测试档。窗口检查无需历史图片，对照表另需本地 Steam-Sewers-01/frames/0008-3.jpg、P5-07-R4/before 和 Python 的 Pillow、NumPy。
+下列脚本在已解锁自定义种子的隔离档案中独立新建战士，使用与 Steam 一区第 8 组相同的种子。只清理 P5-07-R4/verify/saves 内的测试档。窗口检查无需历史图片，对照表另需本地 Steam-Sewers-01/frames/0008-3.jpg、P5-07-R4/before 和 Python 的 Pillow、NumPy。
 
 ```powershell
 $dir = 'artifacts/p5/P5-07-R4'

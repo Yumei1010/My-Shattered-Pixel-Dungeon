@@ -12,6 +12,7 @@ func _run() -> void:
 		return
 	_clear_directory(saves)
 	OS.set_environment("SPD_SAVE_DIR", saves)
+	preload("res://tests/godot/profile_fixture.gd").unlocked(saves)
 	var prefs := FileAccess.open(saves.path_join("desktop.json"), FileAccess.WRITE)
 	if not prefs:
 		_fail("Cannot write test settings")
