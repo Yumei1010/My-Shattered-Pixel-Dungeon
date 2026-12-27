@@ -117,12 +117,7 @@ public partial class DungeonPage
     // 失焦和重排只废弃尚未完成的手势。已确认的查看模式仍消费下一次选格。
     private void CancelGestures()
     {
-        // 失焦后 Viewport 可能丢弃松键。同步清掉原生按钮按压态，避免吞掉回焦后的首次点击。
-        if (_pauseButton is { ButtonPressed: true, Disabled: false })
-        {
-            _pauseButton.Disabled = true;
-            _pauseButton.Disabled = false;
-        }
+        ClearPressedState(_pauseButton);
         StopDirections();
         ClearResume();
         CancelPress();
@@ -322,14 +317,24 @@ public partial class DungeonPage
 
     private MenuLayer? _holdOwner;
 
+    // 演出可能拦下长按后的松手，失焦也可能丢失它。原生按钮仍被按住时不会再次发出 ButtonDown。
+    private static void ClearPressedState(Button? button)
+    {
+        if (!IsInstanceValid(button) || button is not { ButtonPressed: true, Disabled: false }) return;
+        button.Disabled = true;
+        button.Disabled = false;
+    }
+
     private void CancelPress(bool released = false)
     {
+        var button = _heldButton;
         if (!released) _suppressRelease?.Invoke();
         _suppressRelease = null;
         _heldAction = null;
         _heldButton = null;
         _holdOwner = null;
         _heldKey = null;
+        if (!released) ClearPressedState(button);
     }
 
     private void UpdateToolbarInput(double delta)

@@ -141,6 +141,9 @@ func _run() -> void:
 	if not await _check_state(page, 11, 1045): return
 	await _hold(search)
 	if not await _check_state(page, 12, 1045): return
+	if search.button_pressed:
+		_fail("Search remained pressed after holding and releasing during feedback")
+		return
 	await _hold(_find_button(page, "QuickSlotButton_1"))
 	if page.get("IsAimingMode") or not page.find_child("SelectionPrompt", true, false).is_visible_in_tree():
 		_fail("Long-press did not isolate the quickslot binder")
@@ -158,6 +161,9 @@ func _run() -> void:
 		_fail("Visible enemy did not interrupt rest")
 		return
 	await _click_control(search)
+	if not page.get("IsExamining") or page.get("LiveTurnCount") != 13:
+		_fail("First tap after holding the tools should examine without spending a turn")
+		return
 	var lens := search.get_global_rect().get_center()
 	_button(lens, true, MOUSE_BUTTON_LEFT, true)
 	_button(lens, false)
