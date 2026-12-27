@@ -726,7 +726,8 @@ public sealed partial class DungeonGameplaySystem
         dungeon.AppendLog(runId, heap.Items.Count > 0
             ? $"你打开了 _{heapName}_，发现了其中的宝物！"
             : $"你翻查了 _{heapName}_，里面空无一物。");
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, heap.Items.Count, $"开启 {heapName}"));
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemPickedUp, cell, cell, heap.Items.Count, $"开启 {heapName}")
+            { OpenedHeap = heap.Kind });
 
         if (heap.Kind == GroundHeapKind.Tomb)
         {

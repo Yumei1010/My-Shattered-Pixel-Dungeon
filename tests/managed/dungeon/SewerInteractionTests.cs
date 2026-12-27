@@ -56,6 +56,62 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
             !Floor.Mobs.Values.Any(m => m.IsAlive && m.Cell == c));
     }
 
+    [Fact]
+    public async Task P510_OpenHeapNextToHeroBeforeWalkingAndPickingUp()
+    {
+        int start = Hero.Cell, cell = start + 1;
+        Floor.SetTerrain(cell, TerrainType.Empty);
+        var heap = new GroundHeapState { Cell = cell, Kind = GroundHeapKind.Skeleton };
+        var food = ItemInstance.Create(Dungeon.AllocateItemId(Run), Ration, 1, 0, true, false);
+        heap.Items.Add(food);
+        Floor.Heaps[cell] = heap;
+        Floor.Visibility.ApplyCurrentFov(Enumerable.Repeat(true, Floor.Size.Length).ToArray());
+        var open = HeroIntent.OpenHeap(Floor.Depth, cell, heap.Kind);
+        float before = Time;
+        int turn = Dungeon.TurnCount;
+        await Act(HeroIntent.OpenHeap(Floor.Depth + 1, cell, heap.Kind));
+        await Act(HeroIntent.OpenHeap(Floor.Depth, cell, GroundHeapKind.Chest));
+        await Act(HeroIntent.OpenHeap(Floor.Depth, -1, heap.Kind));
+        await Act(HeroIntent.OpenHeap(Floor.Depth, cell + 1, heap.Kind));
+        Assert.Equal((start, before, turn), (Hero.Cell, Time, Dungeon.TurnCount));
+        Assert.Same(heap, Floor.Heaps[cell]);
+
+        var events = new List<DungeonFeedbackEvent>();
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => events.AddRange(e.Snapshot.Feedback));
+        await Act(open);
+        Assert.Equal((start, before + 1, turn + 1), (Hero.Cell, Time, Dungeon.TurnCount));
+        var opened = Assert.Single(events, f => f.OpenedHeap.HasValue);
+        Assert.Equal((cell, GroundHeapKind.Skeleton), (opened.TargetCell, opened.OpenedHeap!.Value));
+        Assert.Null(opened.PickedUpItemId);
+        Assert.False(Floor.Heaps.ContainsKey(cell));
+        await Resume();
+        await Act(open);
+        Assert.Equal((start, before + 1, turn + 1), (Hero.Cell, Time, Dungeon.TurnCount));
+        await Act(HeroIntent.WalkTo(cell));
+        Assert.Equal((cell, before + 2), (Hero.Cell, Time));
+        var item = Assert.Single(Floor.Items, i => i.Cell == cell && i.DefinitionId == Ration);
+        await Act(HeroIntent.PickUp(cell, item.ItemId));
+        Assert.Equal((cell, before + 3), (Hero.Cell, Time));
+        Assert.DoesNotContain(item, Floor.Items);
+    }
+
+    [Theory]
+    [InlineData(GroundHeapKind.Chest, 1)]
+    [InlineData(GroundHeapKind.LockedChest, 0)]
+    [InlineData(GroundHeapKind.CrystalChest, 0)]
+    public async Task P510_TransitDoesNotOpenHeapAndMissingKeysCostNoTime(GroundHeapKind kind, int cost)
+    {
+        int start = Hero.Cell, cell = start + 1;
+        Floor.SetTerrain(cell, TerrainType.Empty);
+        Floor.Heaps[cell] = new GroundHeapState { Cell = cell, Kind = kind };
+        float before = Time;
+        var open = HeroIntent.OpenHeap(Floor.Depth, cell, kind);
+        await Act(HeroIntent.WalkTo(cell));
+        Assert.Equal((cell, before + 1, true), (Hero.Cell, Time, Floor.Heaps.ContainsKey(cell)));
+        await Act(open);
+        Assert.Equal((cell, before + 1 + cost, cost == 0), (Hero.Cell, Time, Floor.Heaps.ContainsKey(cell)));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

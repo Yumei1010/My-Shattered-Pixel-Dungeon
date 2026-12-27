@@ -88,6 +88,10 @@ public readonly record struct DungeonFeedbackEvent(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? PickedUpItemId { get; init; }
 
+    // 与真正拾取内容物分开，不靠本地化日志判断容器音效。
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GroundHeapKind? OpenedHeap { get; init; }
+
     // 命中和落空都释放猛击，绕柱取消不能仅凭蓄力清零推断出手。
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsGooSlam { get; init; }

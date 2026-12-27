@@ -665,6 +665,7 @@ public partial class DungeonPage : Control
         _resumingTravel = false;
         _resting = false;
         _walkStairs = false;
+        _walkHeap = null;
         _walkPickupId = null;
         _walkEnemy = null;
         _autoWalkTargetCell = null;

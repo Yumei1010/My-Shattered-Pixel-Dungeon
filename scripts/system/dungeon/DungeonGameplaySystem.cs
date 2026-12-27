@@ -583,6 +583,23 @@ public sealed partial class DungeonGameplaySystem(
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
                 goto case HeroIntentKind.MoveToCell;
 
+            case HeroIntentKind.OpenHeap:
+            {
+                // SPD 4.0.3 Hero.actOpenChest。相邻即可打开，内容物留在原格供下一次选择。
+                int cell = intent.TargetCell;
+                if (intent.Heap is not { } expectedHeap || expectedHeap.Depth != floor.Depth ||
+                    !floor.Size.ContainsCell(cell) ||
+                    cell != hero.Cell && !floor.Size.AreAdjacent(hero.Cell, cell) ||
+                    !floor.Visibility.IsVisible(cell) && !floor.Visibility.IsVisited(cell) && !floor.Visibility.IsMapped(cell) ||
+                    !floor.Heaps.TryGetValue(cell, out var heap) || heap.Kind != expectedHeap.Kind ||
+                    FindAliveMobAt(floor, cell) != null)
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
+
+                if (ChestInterference(hero, floor, cell, rng)) return (true, 2f, false, null, null);
+                bool opened = TryOpenHeapAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
+                if (opened) hero.JustMovedThroughDoor = false;
+                return (true, opened ? 1f : 0f, false, null, null);
+            }
             case HeroIntentKind.PickUp:
             {
                 // 与投影的堆顶顺序一致。迟到请求不得改收新掉落或下层物品。
@@ -1014,10 +1031,12 @@ public sealed partial class DungeonGameplaySystem(
         if (!BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))
             TrampleGrass(runId, dungeon, floor, hero, targetCell, rng, feedback);
 
-        bool interrupted = ChestInterference(hero, floor, targetCell, rng);
-        if (!interrupted) TryOpenHeapAtCell(runId, dungeon, floor, hero, actors, simulation, targetCell, rng, feedback);
+        bool interrupted = !walking && ChestInterference(hero, floor, targetCell, rng);
         if (!walking)
+        {
+            if (!interrupted) TryOpenHeapAtCell(runId, dungeon, floor, hero, actors, simulation, targetCell, rng, feedback);
             TryPickupAtCell(runId, dungeon, floor, hero, targetCell, feedback);
+        }
         if (!BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation))
         {
             PressGround(runId, dungeon, floor, hero, actors, simulation, targetCell, rng, feedback);

@@ -87,8 +87,8 @@ public partial class DungeonPage
         }
         else if (TopItem(snap, snap.Hero.Cell) is { } item)
             Act(HeroIntent.PickUp(item.Cell, item.ItemId));
-        else if (!snap.KnownHeaps.IsDefaultOrEmpty && snap.KnownHeaps.Any(h => h.Cell == snap.Hero.Cell))
-            Act(HeroIntent.Wait());
+        else if (HeapAt(snap, snap.Hero.Cell) is { } heap)
+            Act(HeroIntent.OpenHeap(snap.Depth, heap.Cell, heap.Kind));
         else return false;
         return true;
     }
@@ -192,7 +192,7 @@ public partial class DungeonPage
     private void RefreshLootTag(DungeonViewSnapshot snap)
     {
         var cell = snap.Hero.Cell;
-        var heap = snap.KnownHeaps.IsDefaultOrEmpty ? null : snap.KnownHeaps.FirstOrDefault(h => h.Cell == cell);
+        var heap = HeapAt(snap, cell);
         var item = TopItem(snap, cell);
         _lootTag.Visible = heap != null || item != null;
         if (!_lootTag.Visible) return;

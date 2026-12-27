@@ -28,7 +28,7 @@ public enum HeroIntentKind
     TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
     WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect, ImbueStaff, DismissWard, UseArtifact, UnequipArtifact,
     WearMask, EndWithAmulet, KeepAmulet, BeginAscent, GiveWandmaker, Mine, GiveSmith, OpenTokenDoor, EscapeVault, PickaxeStrike, ClaimMirror, Brew, EnergizeItem, ChooseTrinket, CancelAlchemy, ClaimGhostReward, WalkToCell, RestStep, PickUp,
-    WriteItemNote, ReadJournalPage, TrainRandomTalent, WriteJournalNote, Jump
+    WriteItemNote, ReadJournalPage, TrainRandomTalent, WriteJournalNote, Jump, OpenHeap
 }
 
 public enum QuickItemKind
@@ -45,6 +45,7 @@ public sealed record ItemNoteChange(ItemNote? Previous, string? Title, string Bo
 public sealed record JournalNoteChange(int Index, JournalNote? Previous, JournalNote? Next);
 
 public sealed record JumpOrigin(int Depth, int Cell);
+public sealed record HeapTarget(int Depth, GroundHeapKind Kind);
 
 public sealed record HeroIntent(
     HeroIntentKind Kind,
@@ -116,6 +117,10 @@ public sealed record HeroIntent(
     public JumpOrigin? JumpFrom { get; init; }
     public static HeroIntent Jump(int depth, int from, int target) =>
         new(HeroIntentKind.Jump, TargetCell: target) { JumpFrom = new(depth, from) };
+
+    public HeapTarget? Heap { get; init; }
+    public static HeroIntent OpenHeap(int depth, int cell, GroundHeapKind kind) =>
+        new(HeroIntentKind.OpenHeap, TargetCell: cell) { Heap = new(depth, kind) };
 
     // 指针路径每次只走一步，普通地面物品由到达后的独立操作拾取。
     public static HeroIntent WalkTo(int cell) => new(HeroIntentKind.WalkToCell, TargetCell: cell);

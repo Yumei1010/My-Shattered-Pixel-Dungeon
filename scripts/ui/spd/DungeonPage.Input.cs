@@ -7,6 +7,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public partial class DungeonPage
 {
+    private GroundHeapSnapshot? _walkHeap;
     private int? _walkPickupId;
     private bool _walkStairs;
     private Key? _heldKey;
@@ -133,8 +134,11 @@ public partial class DungeonPage
         else ShowCellMenu(snap, cell);
     }
 
+    private static GroundHeapSnapshot? HeapAt(DungeonViewSnapshot snap, int cell) =>
+        snap.KnownHeaps.IsDefaultOrEmpty ? null : snap.KnownHeaps.FirstOrDefault(h => h.Cell == cell);
+
     private static GroundItemSnapshot? TopItem(DungeonViewSnapshot snap, int cell) =>
-        !snap.KnownHeaps.IsDefaultOrEmpty && snap.KnownHeaps.Any(h => h.Cell == cell)
+        HeapAt(snap, cell) != null
             ? null : snap.KnownItems.LastOrDefault(i => i.Cell == cell && !i.Hidden);
 
     private bool TryTrample(DungeonViewSnapshot snap)
@@ -162,6 +166,8 @@ public partial class DungeonPage
             return;
         }
 
+        // 打开容器和拾取物品是独立操作。有敌人时仍能打开未被占据的容器。
+        _walkHeap = mob == null ? HeapAt(snap, target) : null;
         // 只记住点击时选定的物品。途中生成的掉落和脚下其他堆不能成为新目标。
         if (mob == null && !snap.VisibleMobs.Any(IsContextEnemy))
         {
@@ -169,7 +175,15 @@ public partial class DungeonPage
             _walkStairs = Underfoot.StairAction(snap, target) != null;
         }
         _autoWalkTargetCell = target;
-        DispatchHeroIntent(HeroIntent.WalkTo(target), keepAutoWalk: true);
+        AdvanceWalk(snap, target);
+    }
+
+    private void AdvanceWalk(DungeonViewSnapshot snap, int target)
+    {
+        if (_walkHeap is { } heap && snap.Size.AreAdjacent(snap.Hero.Cell, target))
+            DispatchHeroIntent(HeroIntent.OpenHeap(snap.Depth, target, heap.Kind));
+        else
+            DispatchHeroIntent(HeroIntent.WalkTo(target), keepAutoWalk: true);
     }
 
     private void CheckWalkProgress(DungeonViewSnapshot? previous, DungeonViewSnapshot snap, bool damaged)
@@ -180,7 +194,7 @@ public partial class DungeonPage
         {
             StopDirections();
             if (previous != null && !snap.Hero.PendingResurrection && _walkEnemy == null &&
-                _walkPickupId == null && _autoWalkTargetCell is { } target &&
+                _walkHeap == null && _walkPickupId == null && _autoWalkTargetCell is { } target &&
                 (target != snap.Hero.Cell || _walkStairs))
             {
                 _resumeCell = target;
@@ -245,7 +259,7 @@ public partial class DungeonPage
         {
             DispatchHeroIntent(HeroIntent.Attack(id, target), keepAutoWalk: !InAttackReach(snap, target));
         }
-        else DispatchHeroIntent(HeroIntent.WalkTo(target), keepAutoWalk: true);
+        else AdvanceWalk(snap, target);
     }
 
     private bool BeginToolbarKey(Key key)
