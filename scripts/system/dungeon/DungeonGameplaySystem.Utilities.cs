@@ -100,9 +100,9 @@ public sealed partial class DungeonGameplaySystem
         bee.PotCell = carried ? -1 : cell;
         bee.NextBuffTickTime = MathF.Floor(simulation.Now) + 1;
         floor.Mobs.Add(actor, bee);
-        actors.RegisterActor(runId, actor, simulation.Now, 1f, ActorPriorities.Mob, dungeon.AllocateRegistrationOrder(runId));
+        // Honeypot.shatter 通过 GameScene.add 即时入队，不另加一回合延迟。
+        actors.RegisterActor(runId, actor, simulation.Now, 0f, ActorPriorities.Mob, dungeon.AllocateRegistrationOrder(runId));
         pot.DefinitionId = ShatteredPot;
-        dungeon.AppendLog(runId, "蜂蜜罐碎裂了，一只金色蜜蜂飞了出来！");
         return bee;
     }
 }

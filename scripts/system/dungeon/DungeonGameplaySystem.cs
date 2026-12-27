@@ -2622,7 +2622,12 @@ public sealed partial class DungeonGameplaySystem(
                     && floor.Size.ChebyshevDistance(m.Cell, anchor) <= 3)
                 .OrderByDescending(m => BuffRules.HasBuff(m.Buffs, BuffKind.Aggression))
                 .ThenBy(m => floor.Size.ChebyshevDistance(mob.Cell, m.Cell)).ThenBy(m => m.ActorId.Value).FirstOrDefault();
-            if (rival != null) return RunAllyTurn(runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback, rival);
+            if (rival != null)
+            {
+                mob.AiState = MobAiState.Hunting;
+                mob.TargetCell = rival.Cell;
+                return RunAllyTurn(runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback, rival);
+            }
             if (floor.Size.ChebyshevDistance(hero.Cell, anchor) > 3)
             {
                 int home = anchor;
@@ -2643,7 +2648,7 @@ public sealed partial class DungeonGameplaySystem(
             && floor.Mobs.Values.Any(m => m != mob && IsEnemy(m) && floor.Visibility.IsVisible(m.Cell)))
             return RunAllyTurn(runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback);
         if (mob.AiState == MobAiState.Hunting && mob.TargetCell >= 0 && mob.TargetCell != hero.Cell
-            && TryAttackMirror(runId, dungeon, floor, hero, mob, actors, rng, feedback)) return 1f;
+            && TryAttackRetaliationTarget(runId, dungeon, floor, hero, mob, actors, rng, feedback)) return 1f;
 
         var heroInvisible = hero.InStasis || HeroInvisible(hero);
         var distToHero = ChebyshevDistance(floor.Size, mob.Cell, hero.Cell);

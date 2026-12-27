@@ -145,9 +145,9 @@ public sealed partial class DungeonGameplaySystem
                     dealt, $"{image.NameZh} -{dealt}") { IsGooSlam = slam });
                 if (!enemy.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, enemy, actors, rng, feedback);
             }
-            else if (slam)
+            else if (slam || image.Kind == MobKind.Bee)
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackMiss, image.Cell, enemy.Cell)
-                    { IsGooSlam = true });
+                    { IsGooSlam = slam });
             if (!mirror)
             {
                 float speed = BuffRules.HasBuff(image.Buffs, BuffKind.Adrenaline) ? 2f / 3 : 1;
@@ -179,11 +179,14 @@ public sealed partial class DungeonGameplaySystem
         return 1f;
     }
 
-    private static bool TryAttackMirror(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+    private static bool TryAttackRetaliationTarget(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         MobState attacker, ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var image = FindAliveMobAt(floor, attacker.TargetCell);
-        if (image?.IsHeroAlly != true || BuffRules.HasBuff(image.Buffs, BuffKind.Invisibility)) return false;
+        // Bee.attackProc 令被蜇的怪物反击守罐蜂。不能把同格路过的其他敌人当作攻击者。
+        if (image == null || BuffRules.HasBuff(image.Buffs, BuffKind.Invisibility)) return false;
+        bool guardingBee = image.Kind == MobKind.Bee && image.PotCell >= 0 && image.TargetCell == attacker.Cell;
+        if (!image.IsHeroAlly && !guardingBee) return false;
         bool goo = attacker.Kind == MobKind.Goo;
         if (!(goo ? CanGooAttack(floor, attacker, image.Cell) : floor.Size.AreAdjacent(attacker.Cell, image.Cell))) return false;
         if (goo && ChargeGoo(runId, dungeon, attacker, image.Cell, rng, feedback)) return true;
@@ -208,9 +211,9 @@ public sealed partial class DungeonGameplaySystem
                 result.Damage, $"-{result.Damage}") { IsGooSlam = slam });
             if (!image.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, image, actors, rng, feedback);
         }
-        else if (slam)
+        else if (slam || guardingBee)
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackMiss, attacker.Cell, image.Cell)
-                { IsGooSlam = true });
+                { IsGooSlam = slam });
         return true;
     }
 }

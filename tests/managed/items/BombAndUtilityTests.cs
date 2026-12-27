@@ -553,6 +553,36 @@ public sealed class BombAndUtilityTests : EquipmentCommandFixture
         await Resume();
     }
 
+    [Fact]
+    public async Task P510_ThrownPotBeeAttacksAtOnceAndDrawsRetaliationAfterResume()
+    {
+        int start = Hero.Cell, pot = start + 3;
+        for (int i = 1; i <= 4; i++) Floor.SetTerrain(start + i, TerrainType.Empty);
+        var rival = Target();
+        rival.Cell = pot + 1;
+        rival.DefenseSkill = 0;
+        rival.AttackSkill = 10000;
+        rival.DamageMin = rival.DamageMax = 1;
+        int initialHp = Hero.Hp;
+        var hits = new List<DungeonFeedbackEvent>();
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => hits.AddRange(e.Snapshot.Feedback));
+        await Act(HeroIntent.Throw(Give(Honeypot).ItemId, pot));
+        Assert.Equal(1, Time);
+        var bee = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Bee);
+        Assert.Equal((pot, rival.Cell, MobAiState.Hunting), (bee.Cell, bee.TargetCell, bee.AiState));
+        Assert.Equal((pot + 1, pot, MobAiState.Hunting), (rival.Cell, rival.TargetCell, rival.AiState));
+        Assert.InRange(rival.Hp, 97, 99);
+        Assert.Single(hits, e => e.Kind == DungeonFeedbackKind.MobAttackHit && e.SourceCell == pot && e.TargetCell == pot + 1);
+        int beeHp = bee.Hp;
+        await Resume();
+        await Act(HeroIntent.Wait());
+        Assert.Equal(2, Time);
+        Assert.Equal(initialHp, Hero.Hp);
+        Assert.Equal(pot + 1, Floor.Mobs[rival.ActorId].Cell);
+        Assert.Equal(beeHp - 1, Floor.Mobs[bee.ActorId].Hp);
+        Assert.Single(Floor.Items, i => i.DefinitionId == ShatteredPot && i.Cell == pot);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

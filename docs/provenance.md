@@ -409,3 +409,4 @@ R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、S
 依据仍为 4.0.3 code 932 的固定提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`。实窗对照为上表的 4.0.4 build 937 视觉包。场次、控制条件和差异见[复查记录](research/p5-10-desktop.md)。
 
 - [普通火场](../scripts/system/dungeon/DungeonGameplaySystem.Environment.cs)与[液火投掷](../scripts/system/dungeon/DungeonGameplaySystem.PotionsScrollsQuickSlots.cs)核对 items/potions/PotionOfLiquidFlame.shatter、actors/blobs/Fire.evolve 与 burn、actors/buffs/Burning.act、items/Heap.burn、levels/Level.destroy 和 levels/SewerLevel.destroy。沿用现有地形、状态与存档字段。
+- [蜂蜜罐生成](../scripts/system/dungeon/DungeonGameplaySystem.Utilities.cs)、[交战与反击](../scripts/system/dungeon/DungeonGameplaySystem.Multiplicity.cs)核对 items/Honeypot.shatter、actors/mobs/Bee.chooseEnemy 与 attackProc、actors/mobs/Mob.aggro 和 scenes/GameScene.add。
