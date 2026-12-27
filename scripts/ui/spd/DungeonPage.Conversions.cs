@@ -96,6 +96,7 @@ public partial class DungeonPage
         {
             if (target == null) return;
             if (source.CanTip) DartOptions(snap, source, target);
+            else if (source.DefinitionId == MagicalInfusion) PreviewUpgrade(snap, source.ItemId, target, null);
             else if (source.DefinitionId == Alchemize)
                 ShowItemOptions(snap, "ConversionPicker", ItemTitle(target), target.SpriteRect,
                     MenuWidgets.T("items.spells.alchemize.prompt"), AlchemizeOffers(source, target));

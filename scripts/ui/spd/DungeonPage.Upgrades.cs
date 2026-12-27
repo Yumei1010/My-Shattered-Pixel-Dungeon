@@ -1,16 +1,17 @@
-// SPD 4.0.3 (0fbf411d), WndUpgrade, InventoryScroll.WndConfirmCancel. GPL-3.0-or-later.
+// SPD 4.0.3 (0fbf411d), WndUpgrade, items/wands/*.upgradeStat, InventoryScroll.WndConfirmCancel. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.world.items;
+using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
 using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public partial class DungeonPage
 {
-    private sealed record UpgradeReturn(long Session, RequestId Request, int Target, int Scroll);
+    private sealed record UpgradeReturn(long Session, RequestId Request, int Target, int Source);
     private UpgradeReturn? _upgradeReturn;
 
     private Panel InventoryDialog(MenuLayer layer, int width, int height, bool centerOnScreen = false)
@@ -61,10 +62,40 @@ public partial class DungeonPage
         var next = _upgradeReturn;
         _upgradeReturn = null;
         if (next == null || snap.IsGameOver || snap.Hero.PendingScroll != null || next.Session != ViewSessionToken ||
-            _cueRequest != next.Request || OwnedItem(snap.Hero, next.Scroll) is not { DefinitionId: ItemDefinitionId.ScrollUpgrade } ||
+            _cueRequest != next.Request || OwnedItem(snap.Hero, next.Source) is not { DefinitionId: ScrollUpgrade or MagicalInfusion } ||
             OwnedItem(snap.Hero, next.Target) is not { Upgradable: true } target) return false;
-        PreviewUpgrade(snap, next.Scroll, target, null);
+        PreviewUpgrade(snap, next.Source, target, null);
         return true;
+    }
+
+    private static string UpgradeRange(int min, int max) => Language == "eng" ? $"{min}-{max}" : $"{min}~{max}";
+
+    // 升级对比只按装备等级计算，不计当前魔力强化、已消耗充能或再生次数。
+    private static string[] WandUpgradeStats(HeroSnapshot hero, string id, int level)
+    {
+        string Damage(int charges = 1)
+        {
+            var (min, max) = WandAndRingRules.ComputeWandDamageRange(id, level, charges);
+            return UpgradeRange(min, max);
+        }
+        static string DecimalValue(float value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        return id switch
+        {
+            WandBlastWave => [Damage(), (3 + level).ToString()],
+            WandCorrosion => [(level + 2).ToString(), DecimalValue(1 + .2f * level) + "x"],
+            WandCorruption => [DecimalValue(3 + level / 3f), (6 + 3 * level).ToString()],
+            WandDisintegration => [Damage(), WandAndRingRules.ComputeDisintegrationRange(level).ToString()],
+            WandFireblast => [Damage(), Damage(2), Damage(3)],
+            WandFrost => [Damage(), (2 + level).ToString()],
+            WandLivingEarth => [Damage(), (16 + 8 * level).ToString(), UpgradeRange(level, 3 + 3 * level)],
+            WandPrismaticLight => [Damage(), $"{MathF.Round(100 * (1 - 3f / (5 + level)))}%", (10 + 5 * level).ToString()],
+            WandRegrowth => [DecimalValue(3 + (2 + level) / 3f),
+                level >= 10 ? "∞" : RegrowthUsage.Limit(hero.Level, level).ToString()],
+            WandTransfusion => [((int)MathF.Floor(hero.MaxHp * .05f + .5f) + 3 * level).ToString(),
+                (5 + level).ToString(), Damage()],
+            WandWarding => [Damage(), (level + 2).ToString()],
+            _ => [Damage()]
+        };
     }
 
     private void PreviewUpgrade(DungeonViewSnapshot snap, int source, ItemSnapshot target, PendingScroll? reading)
@@ -72,65 +103,136 @@ public partial class DungeonPage
         var layer = MenuLayer.Open(this, "UpgradePreview");
         const string key = "windows.wndupgrade.";
         var def = ItemCatalog.Get(target.DefinitionId);
-        var scroll = snap.Hero.Backpack.FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.ScrollUpgrade);
         bool paid = reading != null;
-        int left = (paid ? 1 : 0) + (scroll?.Quantity ?? 0);
-        bool hasWeight = target.Category is ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.MissileWeapon;
-        int iconsY = 33 + (left > 1 ? 7 : 0) + (target.Identified ? 0 : 15);
-        int buttonsY = iconsY + (hasWeight ? 42 : 32);
-        var panel = InventoryDialog(layer, 132, buttonsY + 23);
-        var sprite = ItemCatalog.Get(ItemDefinitionId.ScrollUpgrade).SpriteRect;
+        var infusion = !paid && OwnedItem(snap.Hero, source) is { DefinitionId: MagicalInfusion } spell ? spell : null;
+        var supply = infusion ?? snap.Hero.Backpack.FirstOrDefault(i => i.DefinitionId == ScrollUpgrade);
+        int left = (paid ? 1 : 0) + (supply?.Quantity ?? 0);
+        var wand = target.WandInfo;
+        bool staff = target.DefinitionId == MagesStaff;
+        bool resin = target.Category == ItemCategory.Wand && wand is { ResinBonus: > 0 };
+        int current = target.FullyIdentified ? target.Level : 0;
+        int next = current + (resin ? 0 : 1);
+        if (wand != null && target.Bonuses.CurseInfused && wand.BaseLevel % 6 == 5) next++;
+        var panel = InventoryDialog(layer, 132, 96);
+        var sprite = infusion?.SpriteRect ?? ItemCatalog.Get(ScrollUpgrade).SpriteRect;
         InventoryIcon(panel, sprite, 5, 5);
         Text(panel, T(key + "title"), 23, 5, 103, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
         string message = T(key + "desc");
-        if (left > 1) message += "\n" + T(key + "remaining").Replace("%d", left.ToString());
-        if (!target.Identified) message += "\n" + T(key + "unided");
-        var body = Rich(panel, message);
-        body.Position = new(6, 22);
-        body.Size = new(120, iconsY - 22);
-
-        Text(panel, hasWeight ? T(key + (target.Category == ItemCategory.Armor ? "blocking" : "damage"))
-            : MenuWidgets.Local("等级", "等級", "Level"), 6, iconsY + 21, 58, 9, 6);
-        if (hasWeight) Text(panel, T(key + "weight"), 6, iconsY + 30, 58, 9, 6);
+        if (left > 1) message += "\n" + HeroEffectText.Format(T(key + "remaining"), left);
+        var viewport = Put(panel, new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever
+        }, 6, 22, 120, 48);
+        var rows = Rows(viewport);
+        Rich(rows, message);
+        var icons = Row(rows, 20);
+        var tileColor = new Color("53564d99");
+        if (wand != null && !target.FullyIdentified)
+            tileColor *= new Color(!target.Cursed && wand.CursedKnown ? 1f : 2f, 1, 2);
+        else if (target.Cursed)
+            tileColor *= new Color(2, .5f, 1);
         for (int i = 0; i < 2; i++)
         {
-            int level = (target.Identified ? target.Level : 0) + i;
-            int x = 66 + i * 30;
-            var tile = new ColorRect { Position = new(x + 6, iconsY), Size = new(18, 18), Color = new Color("53564d99") };
-            panel.AddChild(tile);
+            int level = i == 0 ? current : next;
+            var tile = new ColorRect { Position = new(66 + i * 30, 1), Size = new(18, 18), Color = tileColor,
+                MouseFilter = Control.MouseFilterEnum.Ignore };
+            icons.AddChild(tile);
             InventoryIcon(tile, target.SpriteRect, 1, 1);
-            var badge = Text(tile, target.Identified ? (level == 0 ? "" : level.ToString("+0;-0")) : (i == 0 ? "?" : "+1?"),
-                -1, 10, 18, 8, 7, new Color("44ff44"), HorizontalAlignment.Right);
+            var color = !target.FullyIdentified && i == 0 ? Colors.White :
+                new Color(target.Bonuses.CurseInfused ? "8800ff" : "44ff44");
+            var badge = Text(tile, target.FullyIdentified ? (level == 0 ? "" : level.ToString("+0;-0")) : (i == 0 ? "?" : "+1?"),
+                -1, 10, 18, 8, 7, color, HorizontalAlignment.Right);
             badge.Name = i == 0 ? "CurrentLevel" : "NextLevel";
-            string stat = target.Category switch
-            {
-                ItemCategory.Armor => $"{EquipmentRules.ComputeArmorDrMin(def, level, target.Augment)}–{EquipmentRules.ComputeArmorDrMax(def, level, target.Augment)}",
-                ItemCategory.Weapon => $"{EquipmentRules.ComputeWeaponMin(def, level)}–{EquipmentRules.ComputeWeaponMax(def, level)}",
-                ItemCategory.MissileWeapon => $"{EquipmentRules.ComputeMissileMin(def, level)}–{EquipmentRules.ComputeMissileMax(def, level)}",
-                _ => target.Identified ? level.ToString() : "?"
-            };
-            Text(panel, stat, x, iconsY + 21, 30, 9, 6);
-            if (hasWeight) Text(panel, (target.Category == ItemCategory.MissileWeapon
-                    ? EquipmentRules.ComputeMissileStrReq(def, level) : EquipmentRules.ComputeStrReq(def, level)).ToString(),
-                x, iconsY + 30, 30, 9, 6);
         }
+
+        void Stat(string label, string before, string after)
+        {
+            var row = Row(rows, 8);
+            var title = Text(row, label, 0, 0, 60, 8, 6);
+            title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            title.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+            float height = Math.Max(8, title.GetMinimumSize().Y);
+            row.CustomMinimumSize = new(0, height);
+            Text(row, before, 60, 0, 30, height, 6);
+            Text(row, after, 90, 0, 30, height, 6);
+        }
+
+        if (target.Category is ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.MissileWeapon)
+        {
+            string Damage(int level) => target.Category switch
+            {
+                ItemCategory.Armor => UpgradeRange(EquipmentRules.ComputeArmorDrMin(def, level, target.Augment),
+                    EquipmentRules.ComputeArmorDrMax(def, level, target.Augment)),
+                ItemCategory.Weapon => UpgradeRange(EquipmentRules.AugmentedDamage(EquipmentRules.ComputeWeaponMin(def, level), target.Augment),
+                    EquipmentRules.AugmentedDamage(EquipmentRules.ComputeWeaponMax(def, level), target.Augment)),
+                _ => UpgradeRange(EquipmentRules.ComputeMissileMin(def, level), EquipmentRules.ComputeMissileMax(def, level))
+            };
+            string Weight(int level) => ((target.Category == ItemCategory.MissileWeapon
+                ? EquipmentRules.ComputeMissileStrReq(def, level) : EquipmentRules.ComputeStrReq(def, level))
+                - (target.Bonuses.Mastered ? 2 : 0)).ToString();
+            Stat(T(key + (target.Category == ItemCategory.Armor ? "blocking" : "damage")), Damage(current), Damage(next));
+            Stat(T(key + "weight"), Weight(current), Weight(next));
+        }
+        else if (wand == null)
+            Stat(MenuWidgets.Local("等级", "等級", "Level"), target.FullyIdentified ? current.ToString() : "?",
+                target.FullyIdentified ? next.ToString() : "?");
+
+        if (wand != null)
+        {
+            var before = WandUpgradeStats(snap.Hero, wand.DefinitionId, current);
+            var after = WandUpgradeStats(snap.Hero, wand.DefinitionId, next);
+            string prefix = ItemKey(wand.DefinitionId) + ".upgrade_stat_name_";
+            var items = Table("items");
+            for (int index = 0; index < before.Length; index++)
+                Stat(items.GetValueOrDefault(prefix + (index + 1), items["items.wands.damagewand.upgrade_stat_name_1"]),
+                    before[index], after[index]);
+            // WndUpgrade 单独按当前等级和当前等级 +1 预览容量，魔杖额外获得一点。
+            var wandDef = ItemCatalog.Get(wand.DefinitionId);
+            string Capacity(int level) => (staff ? WandAndRingRules.StaffCapacity(wandDef, level)
+                : WandAndRingRules.ComputeWandMaxCharges(wandDef, level)).ToString();
+            Stat(T(key + "charges"), Capacity(current), Capacity(current + 1));
+        }
+
+        void Notice(string text, bool positive = false) =>
+            Rich(rows, text).AddThemeColorOverride("default_color", new Color(positive ? "00ff00" : "ff8800"));
+        if (!target.FullyIdentified) Notice(T(key + "unided"));
+        if (wand != null && infusion == null)
+        {
+            bool curse = staff && WeaponModifierRules.IsCurse(target.Modifier);
+            if (staff && target.Modifier != null && !curse)
+            {
+                int excess = current - (target.Bonuses.Hardened ? 6 : 4);
+                if (excess >= 0) Notice(HeroEffectText.Format(T(key + (target.Bonuses.Hardened ? "harden" : "enchant")),
+                    Math.Min(100, 10 << Math.Min(4, excess))));
+            }
+            if ((target.Cursed || curse) && wand.CursedKnown)
+            {
+                Notice(T(key + (target.Cursed && curse ? "cursed_weaken" : "cursed")), true);
+                if (target.Bonuses.CurseInfused) Notice(T(key + "curse_infusion"));
+            }
+        }
+        if (resin) Notice(T(key + "resin"));
 
         layer.Dismissed = () =>
         {
-            if (ReferenceEquals(_latestSnapshot, snap)) OpenScrollChoice(source, ItemDefinitionId.ScrollUpgrade, reading);
+            if (!ReferenceEquals(_latestSnapshot, snap)) return;
+            if (infusion != null) OpenConversion(infusion);
+            else OpenScrollChoice(source, ScrollUpgrade, reading);
         };
-        var offer = Btn(panel, "ConfirmUpgrade", "", 6, buttonsY, 60, 16, () =>
+        var offer = Btn(panel, "ConfirmUpgrade", "", 6, 0, 60, 16, () =>
         {
             if (layer.IsQueuedForDeletion() || HasPendingIntentRequest) return;
             layer.Dismissed = null;
             layer.Close();
             if (!ReferenceEquals(_latestSnapshot, snap) || !ReferenceEquals(OwnedItem(snap.Hero, target.ItemId), target)) return;
-            DispatchHeroIntent(HeroIntent.ReadScroll(source, target: target.ItemId, pending: paid));
-            if (left > 1 && scroll != null && _inFlightIntentRequestId is { } request)
-                _upgradeReturn = new(ViewSessionToken, request, target.ItemId, scroll.ItemId);
+            DispatchHeroIntent(infusion != null ? HeroIntent.UseItem(source, target.ItemId)
+                : HeroIntent.ReadScroll(source, target: target.ItemId, pending: paid));
+            if (left > 1 && supply != null && _inFlightIntentRequestId is { } request)
+                _upgradeReturn = new(ViewSessionToken, request, target.ItemId, supply.ItemId);
         }, "red_button");
         offer.TooltipText = ItemTitle(target);
-        var back = Btn(panel, "UpgradeBack", "", 67, buttonsY, 60, 16, layer.Close, "red_button");
+        var back = Btn(panel, "UpgradeBack", "", 67, 0, 60, 16, layer.Close, "red_button");
         void Caption(Button button, string text, bool upgrade)
         {
             int size = 9;
@@ -142,5 +244,16 @@ public partial class DungeonPage
         }
         Caption(offer, T(key + "upgrade"), true);
         Caption(back, T(key + "back"), false);
+        void Fit()
+        {
+            float height = Math.Min(rows.GetCombinedMinimumSize().Y, Math.Max(24, DetailHeight(layer.Surface.Size) - 48));
+            viewport.Size = new(120, height);
+            offer.Position = new(6, height + 25);
+            back.Position = new(67, height + 25);
+            panel.Size = new(132, height + 48);
+        }
+        rows.MinimumSizeChanged += Fit;
+        layer.Resized += Fit;
+        Fit();
     }
 }
