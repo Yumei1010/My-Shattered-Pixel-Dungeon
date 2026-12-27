@@ -198,7 +198,10 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
                 hero.Hp = 1;
                 hero.Warrior = hero.Warrior with { Cooldown = 100, Shield = 0, Barrier = 0 };
                 BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Levitation, 1f);
+                int start = hero.Cell;
                 await Act(HeroIntent.Step(1, 0));
+                Assert.Equal((start, 1, false), (hero.Cell, hero.Hp, dungeon.IsGameOver));
+                await Act(HeroIntent.Jump(source.Depth, start, gap));
                 Assert.True(dungeon.IsGameOver);
                 Assert.Equal(0, hero.Hp);
                 Assert.Equal(SimulationPhase.Stopped, ctx.GetModel<SimulationModel>()!.Phase);
@@ -227,7 +230,7 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
     [Theory]
     [InlineData(TerrainType.Water)]
     [InlineData(TerrainType.Empty)]
-    public async Task FallReview_LongStep_CleansesOnlyInWaterAndTransfersStack(TerrainType terrain)
+    public async Task FallReview_InterruptedSearch_CleansesOnlyInWaterAndTransfersStack(TerrainType terrain)
     {
         var arch = RunTestArchitecture.CreateWithProductionModule();
         await arch.InitializeAsync();
@@ -267,7 +270,12 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             BuffRules.ApplyOoze(hero.Buffs);
             BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Cripple, 4f);
             var turns = dungeon.TurnCount;
+            var before = ctx.GetModel<SimulationModel>()!.Now;
             await Act(HeroIntent.Step(1, 0));
+            Assert.Equal((start, turns), (hero.Cell, dungeon.TurnCount));
+            // 移动中浮空会到期，必须先确认。留在深渊上搜索仍应在第一刻被坠落打断。
+            await Act(HeroIntent.Search());
+            Assert.Equal(before + 1f, ctx.GetModel<SimulationModel>()!.Now);
             Assert.Same(below, dungeon.CurrentFloor);
             Assert.Equal(turns + 1, dungeon.TurnCount);
             Assert.Equal(landing, hero.Cell);
@@ -320,8 +328,18 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
                 .First(i => i != below.EntranceCell && i != below.ExitCell);
             below.SetTerrain(candidate, blocked);
             var hp = hero.Hp;
-            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Levitation, 1f);
+            var before = (hero.Cell, hp, dungeon.TurnCount, run.StateRevision);
+            await Act(HeroIntent.Jump(source.Depth, hero.Cell, gap));
+            Assert.Same(source, dungeon.CurrentFloor);
+            Assert.Equal(before, (hero.Cell, hero.Hp, dungeon.TurnCount, run.StateRevision));
+            Assert.Equal(itemId, Assert.Single(source.FallingItems).ItemId);
+            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Levitation, 2f);
             await Act(HeroIntent.Step(1, 0));
+            Assert.Equal(gap, hero.Cell);
+            Assert.True(BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation));
+            await Act(HeroIntent.Wait());
+            // 下层没有落点时补一刻浮空。腾出落点后下次等待只释放一次落物。
+            Assert.Equal(1f, BuffRules.GetBuff(hero.Buffs, BuffKind.Levitation)!.Remaining);
             Assert.Same(source, dungeon.CurrentFloor);
             Assert.Equal(source.FloorId, run.CurrentFloorId);
             Assert.Equal(gap, hero.Cell);
@@ -333,7 +351,8 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             await Act(HeroIntent.Wait());
             Assert.Same(below, dungeon.CurrentFloor);
             Assert.Equal(landing, hero.Cell);
-            Assert.Equal(TerrainType.HighGrass, below.Terrain[landing]);
+            Assert.False(BuffRules.HasBuff(hero.Buffs, BuffKind.Levitation));
+            Assert.Equal(TerrainType.Grass, below.Terrain[landing]);
             Assert.Equal(2, below.LiquidFire[landing]);
             Assert.Empty(source.FallingItems);
             Assert.DoesNotContain(below.Items, item => item.ItemId == itemId);
