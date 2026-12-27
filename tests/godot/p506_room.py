@@ -5,7 +5,7 @@ import sys
 
 root = Path(__file__).resolve().parents[2] / "artifacts/p5"
 source = root / "P5-02-A-01/test-saves/slot_1.json"
-cases = ("keys", "self", "stairs", "cancel", "danger", "occupied", "menu", "hold",
+cases = ("keys", "self", "stairs", "cancel", "danger", "occupied", "menu", "hold", "rest-full", "rest-recover",
          "plant", "space", "grass", "pickup", "enter", "modal", "damage", "replay")
 for case in (("godot/saves",) if "--interactive" in sys.argv else cases):
     data = json.loads(source.read_text(encoding="utf-8-sig"))
@@ -25,6 +25,13 @@ for case in (("godot/saves",) if "--interactive" in sys.argv else cases):
             level["terrain"][start + 1] = 30
         else:
             next(i for i in level["items"] if i["cell"] == start + 2)["cell"] = start + 1
+    if case == "hold":
+        # 视野内的敌人让每次长休只结算一步，便于检查回声和松键。
+        next(m for m in level["mobs"] if m["kindId"] == "rat")["cell"] = start + 7
+    if case == "rest-full":
+        dungeon["hero"]["hungerLevel"] = 446
+    if case == "rest-recover":
+        dungeon["hero"].update(hp=19, hungerPartialRegen=0.61)
     if case == "damage":
         dungeon["hero"]["buffs"].append({"kindId": "poison", "remaining": 4.0})
     if case != "occupied":

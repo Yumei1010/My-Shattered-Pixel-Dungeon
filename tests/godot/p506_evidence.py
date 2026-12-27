@@ -17,6 +17,8 @@ EXPECTED = {
     "occupied": ["WalkToCell", "WalkToCell", "PickUp"],
     "danger": ["WalkToCell"] * 6,
     "hold": ["SearchAround", "RestStep", "RestStep"],
+    "rest-full": ["RestStep"] * 4 + ["StepOrAttack"],
+    "rest-recover": ["RestStep"] * 4 + ["StepOrAttack"],
     "modal": [],
     "plant": ["MoveToCell"],
     "space": ["MoveToCell"],

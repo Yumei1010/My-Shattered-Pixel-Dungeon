@@ -191,7 +191,9 @@ public partial class DungeonPage
         }
         if (_resting)
         {
-            if (snap.VisibleMobs.Any(IsContextEnemy) || snap.Hero.Hp >= snap.Hero.MaxHp ||
+            // 原版在自然回复达到上限时唤醒。已满血时开始长休，仍可等到受伤、饥饿或发现敌人。
+            bool recovered = previous.Hero.Hp < previous.Hero.MaxHp && snap.Hero.Hp >= snap.Hero.MaxHp;
+            if (snap.VisibleMobs.Any(IsContextEnemy) || recovered ||
                 snap.Hero.HungerLevel >= snap.Hero.HungerStarvingThreshold ||
                 snap.Hero.Buffs.Any(b => b.Kind == BuffKind.Paralysis))
                 CancelAutoWalk();

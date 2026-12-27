@@ -67,6 +67,31 @@ func _run() -> void:
 				_fail("Hold also started examination")
 				return
 			if not await _check_state(page, 3, 1037): return
+		"rest-full", "rest-recover":
+			var full := variant == "rest-full"
+			if full:
+				_send(KEY_SPACE, true)
+				_send(KEY_SPACE, true, true)
+				await create_timer(.62).timeout
+				_send(KEY_SPACE, false)
+			else:
+				await _hold(_find_button(page, "WaitToolButton"))
+			if not await _wait_for_turn_at_least(page, 4, 300):
+				_fail("Rest ended early at turn %d" % page.get("LiveTurnCount"))
+				return
+			if not await _check_state(page, 4, 1037): return
+			if page.get("IsResting") or page.get("LiveHeroHungerLevel") != (450 if full else 4):
+				_fail("Rest should stop on starvation or the turn that heals to full")
+				return
+			await _sewer_key(KEY_A)
+			if not await _check_state(page, 5, 1036): return
+			await _sewer_key(KEY_ESCAPE)
+			await _click_control(_find_button(page, "SaveAndReturnButton"))
+			if not await _wait_for_scene_name("TitlePage", 400): return
+			var saved = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("slot_1.json")))
+			if saved.run.simulationNow != 5 or saved.dungeon.hero.hp != (19 if full else 20):
+				_fail("Rest or the next direction settled the wrong amount of damage, healing or time")
+				return
 		"plant", "space", "grass", "pickup", "enter":
 			var turns := 1
 			if variant == "grass":
