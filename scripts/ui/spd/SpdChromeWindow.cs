@@ -58,11 +58,11 @@ public sealed partial class SpdChromeWindow : Control
         _panel.CustomMinimumSize = new Vector2(width, 0f);
         _panel.TextureFilter = TextureFilterEnum.Nearest;
         _panel.MouseFilter = MouseFilterEnum.Stop;
-        _panel.AddThemeStyleboxOverride("panel", SpdUiAtlas.CreateChromeStyle(SpdChromeType.Window, pixelScale: 3, contentMarginX: 24f, contentMarginY: 20f));
+        _panel.AddThemeStyleboxOverride("panel", SpdUiAtlas.CreateChromeStyle(SpdChromeType.Window, pixelScale: 3, contentMarginX: 18f, contentMarginY: 18f));
         center.AddChild(_panel);
 
         var rootVBox = new VBoxContainer();
-        rootVBox.AddThemeConstantOverride("separation", 12);
+        rootVBox.AddThemeConstantOverride("separation", 8);
         _panel.AddChild(rootVBox);
 
         // 标题栏（左图标 + 金色标题 + 右关闭按钮）
@@ -114,7 +114,7 @@ public sealed partial class SpdChromeWindow : Control
         rootVBox.AddChild(scroll);
 
         _bodyContainer.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _bodyContainer.AddThemeConstantOverride("separation", 10);
+        _bodyContainer.AddThemeConstantOverride("separation", 8);
         scroll.AddChild(_bodyContainer);
 
         // 旧弹窗按 2 倍界面尺寸排版，只缩放居中层，暗幕与触控范围始终覆盖视口。
@@ -124,19 +124,22 @@ public sealed partial class SpdChromeWindow : Control
             var frame = _panel.GetThemeStylebox("panel").GetMinimumSize();
             float fixedHeight = frame.Y + header.GetCombinedMinimumSize().Y +
                                 divider.CustomMinimumSize.Y + 2 * rootVBox.GetThemeConstant("separation");
-            // 窄屏保留完整行宽，矮屏至少留出一行可操作的正文，其余内容纵向滚动。
-            const float margin = 12f, minBody = 60f;
+            // 在弹窗外保留可点按的暗幕，窄屏保留完整行宽，矮屏至少留出一行操作区。
+            float heightLimit = Size.Y * .8f;
             float scale = MathF.Min(MenuWidgets.Zoom(Size) / 2f, MathF.Min(
-                Size.X / (_panel.GetCombinedMinimumSize().X + margin),
-                Size.Y / (fixedHeight + minBody + margin)));
+                Size.X * .84f / _panel.GetCombinedMinimumSize().X,
+                heightLimit / (fixedHeight + 60f)));
             center.Scale = Vector2.One * scale;
             center.Size = Size / scale;
-            float preferred = MathF.Min(maxHeight - 96f, 340f);
-            scroll.CustomMinimumSize = new Vector2(width - frame.X, Math.Clamp(Size.Y / scale - fixedHeight - margin, 0, preferred));
+            // 短文和少量选项只占实际内容高度，超出窗口上限时仅滚动正文。
+            float available = MathF.Min(maxHeight, MathF.Floor(heightLimit / scale)) - fixedHeight;
+            float content = MathF.Ceiling(_bodyContainer.GetCombinedMinimumSize().Y);
+            scroll.CustomMinimumSize = new Vector2(width - frame.X, MathF.Min(content, MathF.Max(0, available)));
         }
         Resized += FitBody;
         _panel.MinimumSizeChanged += FitBody;
         header.MinimumSizeChanged += FitBody;
+        _bodyContainer.MinimumSizeChanged += FitBody;
         FitBody();
     }
 

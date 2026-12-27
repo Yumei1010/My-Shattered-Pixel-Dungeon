@@ -133,6 +133,16 @@ func _run() -> void:
 	quit(0)
 
 
+func _detail_fits(detail: Control, hud: Control) -> bool:
+	if not detail or not _check_in_bounds(detail, "ItemDetail"): return false
+	var bounds := detail.get_global_rect()
+	var screen := root.get_visible_rect().size
+	var actions := detail.get_node("Body/Actions") as Control
+	return detail.get_global_transform().get_scale().is_equal_approx(hud.scale) \
+		and bounds.size.x <= screen.x * .41 and bounds.size.y <= screen.y * .72 + 2 \
+		and bounds.encloses(actions.get_global_rect())
+
+
 func _check_ui_scale(page: Control, canvas: Control, folder: String) -> bool:
 	var hud := page.get_node("DungeonHud") as Control
 	var zoom := int(canvas.get("TileZoom"))
@@ -176,15 +186,15 @@ func _check_ui_scale(page: Control, canvas: Control, folder: String) -> bool:
 	if not await _tap(page, "Items2"): return false
 	await _wait_frames(5)
 	var detail := page.find_child("ItemDetail", true, false) as Control
-	if not detail or not _check_in_bounds(detail, "ItemDetail"):
-		_fail("Item detail missing or clipped after adjusting the UI.")
+	if not _detail_fits(detail, hud):
+		_fail("Item detail missing, oversized or clipped after adjusting the UI.")
 		return false
 	var width := detail.size.x
 	root.size = Vector2i(1280, 800)
 	await _wait_frames(6)
 	var action := detail.find_child("ActionThrow", true, false) as Button
 	if not action or detail.size.x >= width or not hud.get_global_rect().is_equal_approx(root.get_visible_rect()) \
-			or not _check_in_bounds(detail, "ItemDetail") or not _check_in_bounds(action, "ActionThrow"):
+			or not _detail_fits(detail, hud) or not _check_in_bounds(action, "ActionThrow"):
 		_fail("Open item details did not reflow after resizing.")
 		return false
 	await _touch(Vector2(8, 8))

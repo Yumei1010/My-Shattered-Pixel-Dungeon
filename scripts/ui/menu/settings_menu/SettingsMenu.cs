@@ -24,7 +24,7 @@ public partial class SettingsMenu : Control
         menu._host = host;
         menu._music = musicPlayer;
         menu._languageSelected = languageSelected;
-        menu._layer = MenuLayer.Open(host, minimum: menu.Size + new Vector2(20, 16));
+        menu._layer = MenuLayer.Open(host);
         menu._layer.Dismissed = closed;
         menu._layer.Mount(menu, menu.Cycle);
     }

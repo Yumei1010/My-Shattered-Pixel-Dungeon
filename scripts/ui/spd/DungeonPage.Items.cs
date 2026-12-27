@@ -405,7 +405,7 @@ public partial class DungeonPage
         var hero = snapshot.Hero;
         CancelAutoWalk();
         bool quick = pointer.HasValue;
-        var layer = MenuLayer.Open(this, "ItemPopupLayer", quick ? null : DetailViewport);
+        var layer = MenuLayer.Open(this, "ItemPopupLayer");
         layer.KeepEnemyInView = true;
         layer.DismissOnPointerExit = quick;
         string layout = quick ? "item_context" : "item_detail";
@@ -481,18 +481,16 @@ public partial class DungeonPage
         return layer;
     }
 
-    private static readonly Vector2 DetailViewport = new(244, 160);
-
     // 物品、怪物和地形共用详情模板。仅说明区滚动，标题及动作行留在屏内。
     private static void FitDescription(Vector2 space, PanelContainer panel, RichTextLabel description)
     {
         var body = panel.GetNode<VBoxContainer>("Body");
         var frame = panel.GetThemeStylebox("panel").GetMinimumSize();
-        float width = Math.Clamp(Mathf.Floor(space.X * .46f), 120, 220);
+        float width = Math.Clamp(Mathf.Floor(space.X * .34f), 120, 176);
         panel.CustomMinimumSize = new(width + frame.X, 0);
-        float reserved = frame.Y + 10 + body.GetNode<Control>("Header").GetCombinedMinimumSize().Y
+        float reserved = frame.Y + body.GetNode<Control>("Header").GetCombinedMinimumSize().Y
             + body.GetNode<Control>("Actions").GetCombinedMinimumSize().Y
             + 2 * body.GetThemeConstant("separation");
-        description.CustomMaximumSize = new(width, Math.Max(1, space.Y - reserved));
+        description.CustomMaximumSize = new(width, Math.Max(1, MenuWidgets.DetailHeight(space) - reserved));
     }
 }

@@ -1165,7 +1165,7 @@ public partial class DungeonPage : Control
         if (HasModalOpen()) return;
         CancelSelection();
         int height = dead ? 98 : 54;
-        var menu = MenuLayer.Open(this, "GameMenu", new Vector2(152, height + 20));
+        var menu = MenuLayer.Open(this, "GameMenu");
         var panel = MenuWidgets.Box(menu.Surface, "window", 0, 0, 132, height);
         void Center() => panel.Position = ((menu.Surface.Size - panel.Size) / 2).Round();
         menu.Resized += Center;

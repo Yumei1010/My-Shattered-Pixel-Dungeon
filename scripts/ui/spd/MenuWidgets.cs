@@ -28,16 +28,16 @@ internal static class MenuWidgets
     private static float Fit(Vector2 size) => Math.Max(.01f, Math.Min(size.X / 360, size.Y / 200));
     public static int MapZoom(Vector2 size) => Math.Max(1, Math.Min(PreferredZoom ?? int.MaxValue, (int)Fit(size)));
 
-    public static float Zoom(Vector2 size, Vector2? minimum = null)
+    public static float Zoom(Vector2 size)
     {
         float fit = Fit(size);
         if (UiScalePercent == null && PreferredZoom != null)
             return Math.Min(fit, MapZoom(size));
-        // 独立弹窗不需要给两侧 HUD 留空，按各自最小画布放大，保留外围点击区。
-        if (minimum is { } bounds && size.X > 0 && size.Y > 0)
-            fit = Math.Min(fit * 1.25f, Math.Min(size.X / bounds.X, size.Y / bounds.Y));
         return fit * (UiScalePercent ?? 100) / 100f;
     }
+
+    // 弹窗沿用界面倍率。长文只增加滚动范围，给上下留出看地图和点按关闭的空间。
+    public static float DetailHeight(Vector2 space) => Mathf.Floor(space.Y * .72f);
 
     public static int ScalePercent(Vector2 size) => UiScalePercent ??
         Math.Clamp(Mathf.RoundToInt(100 * Zoom(size) / Fit(size)), MinScalePercent, 100);

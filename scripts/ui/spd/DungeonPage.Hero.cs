@@ -122,7 +122,7 @@ public partial class DungeonPage
                 layer.Mount(detail);
                 void Resize()
                 {
-                    float maximum = Math.Max(28, layer.Surface.Size.Y - 48);
+                    float maximum = Math.Max(28, MenuWidgets.DetailHeight(layer.Surface.Size) - 32);
                     scroll.CustomMinimumSize = new(0, Math.Min(maximum, description.GetMinimumSize().Y));
                     detail.Size = new(132, detail.GetCombinedMinimumSize().Y);
                     detail.Position = ((layer.Surface.Size - detail.Size) / 2).Round();
@@ -195,7 +195,7 @@ public partial class DungeonPage
                 icon.Modulate = selected ? Colors.White : Colors.Gray;
             }
         }
-        var layer = MenuLayer.Open(this, "HeroMenuLayer", menu.Size + new Vector2(16, 32));
+        var layer = MenuLayer.Open(this, "HeroMenuLayer");
         layer.Mount(menu, () => Select((current + 1) % pages.Length));
         layer.HandleKey = key =>
         {

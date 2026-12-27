@@ -124,7 +124,7 @@ public partial class DungeonPage
                 hp.AnchorRight = Math.Clamp((float)mob.Hp / Math.Max(1, mob.MaxHp), 0, 1);
                 hp.AnchorBottom = 1;
             }
-            MountInspectPanel(MenuLayer.Open(this, "CellInfo", DetailViewport), details, null, text);
+            MountInspectPanel(MenuLayer.Open(this, "CellInfo"), details, null, text);
         }
     }
 
