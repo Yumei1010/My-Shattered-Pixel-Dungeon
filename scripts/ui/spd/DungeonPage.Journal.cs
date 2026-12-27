@@ -162,7 +162,10 @@ public partial class DungeonPage
             foreach (var entry in entries)
             {
                 var row = Row(rows, 16);
-                Put(row, new TextureRect { Texture = SpdUiAtlas.GetItemSprite(entry.SpriteRect) }, 0, 0, 16, 16);
+                Put(row, new TextureRect
+                {
+                    Texture = SpdUiAtlas.GetItemSprite(entry.SpriteRect), MouseFilter = MouseFilterEnum.Ignore
+                }, 0, 0, 16, 16);
                 string text = entry.IsKnown ? AdventureText.Item(entry.KnownNameZh) : $"??? ({AdventureText.Item(entry.UnidentifiedNameZh)})";
                 Text(row, text, 18, 0, 194, 16, 7, entry.IsKnown ? Colors.White : SpdUiAtlas.MutedGrey, HorizontalAlignment.Left);
             }

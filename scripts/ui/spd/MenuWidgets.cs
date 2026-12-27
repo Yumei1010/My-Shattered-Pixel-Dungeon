@@ -127,6 +127,16 @@ internal static class MenuWidgets
         string style = "grey_button_tr", bool highlightOnHover = true)
     {
         var b = new Button { Name = name, FocusMode = Control.FocusModeEnum.None, Disabled = action == null };
+        // 滚轮默认可穿过按钮，触摸则需要逐层传给 ScrollContainer。开始滚动时它会取消按钮按下状态。
+        for (var node = host; node is Control parent; node = parent.GetParent())
+        {
+            if (parent is ScrollContainer)
+            {
+                b.MouseFilter = Control.MouseFilterEnum.Pass;
+                break;
+            }
+            if (parent.MouseFilter == Control.MouseFilterEnum.Stop) break;
+        }
         Skin(b, style);
         Put(host, b, x, y, w, h);
         if (caption != "") Text(b, caption, 0, 0, w, h);
@@ -144,10 +154,11 @@ internal static class MenuWidgets
     }
     public static VBoxContainer Rows(Node host)
     {
-        var rows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var rows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
         rows.AddThemeConstantOverride("separation", 1);
         if (host is ScrollContainer sc)
         {
+            sc.ScrollDeadzone = 2;
             var bar = sc.GetVScrollBar();
             // 原版 ScrollPane 每格滚动 10 个逻辑像素。Godot 默认按可视高度滚动。
             sc.GuiInput += input =>
@@ -167,7 +178,7 @@ internal static class MenuWidgets
     }
     public static Control Row(Node host, float height)
     {
-        var row = new Control { CustomMinimumSize = new(0, height) };
+        var row = new Control { CustomMinimumSize = new(0, height), MouseFilter = Control.MouseFilterEnum.Pass };
         host.AddChild(row);
         return row;
     }

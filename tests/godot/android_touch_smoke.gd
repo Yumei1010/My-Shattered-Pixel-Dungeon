@@ -32,6 +32,8 @@ func _run() -> void:
 	if not is_equal_approx(title.get_node("UiLayer").scale.x, expected_scale) or root.get_visible_rect().size != Vector2(2400, 1080):
 		_fail("Unexpected phone viewport or menu zoom.")
 		return
+	if not await _check_catalog(title, true):
+		return
 	if not await _tap(title, "PlayButton"):
 		return
 	var heroes := await _wait_for_scene_name("HeroSelectPage", 360)
@@ -103,6 +105,8 @@ func _run() -> void:
 		return
 	if not await _check_ui_scale(dungeon, canvas, folder):
 		return
+	if not await _check_catalog(dungeon, false):
+		return
 	for target in ["PauseMenuButton", "SaveAndReturnButton"]:
 		if not await _tap(dungeon, target):
 			return
@@ -129,8 +133,61 @@ func _run() -> void:
 		return
 	current_scene.queue_free()
 	await _wait_frames(8)
-	print("PASS android touch: warrior -> wait -> pinch -> move -> drag -> UI scale -> save -> resume, viewport=", root.get_visible_rect())
+	print("PASS android touch: catalog -> warrior -> wait -> pinch -> move -> drag -> UI scale -> journal -> save -> resume, viewport=", root.get_visible_rect())
 	quit(0)
+
+
+func _check_catalog(page: Control, title: bool) -> bool:
+	if not await _tap(page, "JournalButton" if title else "HudJournalButton"): return false
+	await _wait_frames(3)
+	var journal := page.get_node_or_null("JournalPage" if title else "DungeonJournal")
+	if not journal:
+		_fail("Journal did not open.")
+		return false
+	if not await _tap(journal, "Tab1" if title else "Tab3"): return false
+	await _wait_frames(3)
+	var scroll := journal.find_children("*", "ScrollContainer", true, false).front() as ScrollContainer
+	var samples := ["worn_shortsword", "potion_healing"]
+	if not title: samples.append("rat") # 主菜单的怪物图鉴可能整页放下。
+	for section in samples.size():
+		if section > 0:
+			if not await _tap(journal, "Section" + str(section)): return false
+			await _wait_frames(3)
+		var entry := _find_button(journal, "Catalog_" + samples[section])
+		if not scroll or not entry or scroll.scroll_vertical != 0:
+			_fail("Catalog did not start at the top.")
+			return false
+		# 指尖始终在同一格内，滑动也要取消点击，不能依靠移出按钮来避免误触。
+		var point := entry.get_screen_transform() * Vector2(8, 13)
+		var step := entry.get_screen_transform().basis_xform(Vector2(0, -4))
+		await _touch(point, step)
+		if scroll.scroll_vertical <= 0 or page.has_node("CatalogDetail"):
+			_fail("Drag on a catalog icon did not scroll cleanly: " + str(entry.name))
+			return false
+	# 切回装备分区，手指轻微抖动仍算点按。
+	if not await _tap(journal, "Section0"): return false
+	await _wait_frames(3)
+	var sword := _find_button(journal, "Catalog_worn_shortsword")
+	await _touch(sword.get_global_rect().get_center(), Vector2(0, 1))
+	await _wait_frames(3)
+	if not page.has_node("CatalogDetail"):
+		_fail("Catalog tap stopped opening details after scrolling.")
+		return false
+	await _touch(Vector2(8, 8))
+	await _wait_frames(3)
+	if title:
+		if not await _tap(journal, "BackButton"): return false
+	else:
+		if not await _tap(journal, "Tab1"): return false
+		await _wait_frames(3)
+		var guide := journal.find_children("*", "ScrollContainer", true, false).front() as ScrollContainer
+		await _touch(guide.get_global_rect().get_center(), Vector2(0, -90))
+		if guide.scroll_vertical <= 0 or page.has_node("Story"):
+			_fail("Swiping a guide chapter opened a story or failed to scroll.")
+			return false
+		await _touch(Vector2(8, 8))
+	await _wait_frames(3)
+	return true
 
 
 func _detail_fits(detail: Control, hud: Control) -> bool:

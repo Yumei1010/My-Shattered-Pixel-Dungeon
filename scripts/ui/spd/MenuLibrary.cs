@@ -162,7 +162,7 @@ internal static partial class MenuLibrary
             string title = owned ? T(key + ".title") : TitleCase(T("windows.wndjournal$guidetab.missing"));
             string icon = owned ? StoryIcon(index, identifyRune) : "items/guide_page";
             var row = Row(rows, 17);
-            Put(row, new ColorRect { Color = new Color("222222") }, 0, 0, 212, 1);
+            Put(row, new ColorRect { Color = new Color("222222"), MouseFilter = Control.MouseFilterEnum.Ignore }, 0, 0, 212, 1);
             string name = host is TitlePage ? "Read" : "Page" + key.Replace(".", "_");
             var b = Btn(row, name, "", 0, 1, 212, 16,
                 owned ? () => ShowStory(host, index, read, identifyRune) : null, "", highlightOnHover: false);

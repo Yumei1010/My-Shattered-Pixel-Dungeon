@@ -63,10 +63,13 @@ internal static partial class MenuLibrary
             bool list = !all && entries.Length <= 8;
             var parent = list ? Put(area, new ScrollContainer
             {
+                ScrollDeadzone = 2,
                 HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
             }, 0, 0, area.Size.X, area.Size.Y) : (Control)area;
-            if (list) parent = Put(parent, new Control { CustomMinimumSize = new(area.Size.X - 4, entries.Length * 18) },
-                0, 0, area.Size.X - 4, entries.Length * 18);
+            if (list) parent = Put(parent, new Control
+            {
+                CustomMinimumSize = new(area.Size.X - 4, entries.Length * 18), MouseFilter = Control.MouseFilterEnum.Pass
+            }, 0, 0, area.Size.X - 4, entries.Length * 18);
             int cols = Math.Max(1, (int)MathF.Round(MathF.Sqrt(area.Size.X * entries.Length / area.Size.Y)));
             float w = area.Size.X / cols, h = area.Size.Y / MathF.Ceiling(entries.Length / (float)cols);
             foreach (var (i, entry) in entries.Index())
