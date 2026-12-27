@@ -12,7 +12,6 @@ internal static class HeroEffectText
     {
         BuffKind.Sungrass => "plants.sungrass$health",
         BuffKind.TimeBubble => "plants.swiftthistle$timebubble",
-        BuffKind.TimeStasis => "items.artifacts.timekeepershourglass$timefreeze",
         BuffKind.FeatherFall => "items.potions.elixirs.elixiroffeatherfall$featherbuff",
         BuffKind.AquaHealing => "items.potions.elixirs.elixirofaquaticrejuvenation$aquahealing",
         BuffKind.Cleanse => "items.potions.exotic.potionofcleansing$cleanse",
@@ -62,16 +61,23 @@ internal static class HeroEffectText
             BuffKind.Barkskin => (left, "1"),
             _ => (turns, "")
         };
-        int index = 0;
-        desc = Regex.Replace(desc, @"%%|%(?:[12]\$)?[ds]", match => match.Value switch
-        {
-            "%%" => "%",
-            "%1$s" or "%1$d" => first,
-            "%2$s" or "%2$d" => second,
-            _ => index++ == 0 ? first : second
-        });
+        desc = Format(desc, first, second);
         if (buff.Kind == BuffKind.TimeBubble && buff.DetailValue > 0)
             desc += "\n\n" + Local($"已延迟 {value} 次踩踏。", $"已延遲 {value} 次踩踏。", $"Deferred tile presses: {value}.");
         return (name, desc);
+    }
+
+    internal static string Format(string text, params int[] values) =>
+        Format(text, Array.ConvertAll(values, v => v.ToString(CultureInfo.InvariantCulture)));
+
+    private static string Format(string text, params string[] values)
+    {
+        int next = 0;
+        return Regex.Replace(text, @"%%|%(?:[1-3]\$)?[ds]", match =>
+        {
+            if (match.Value == "%%") return "%";
+            int index = match.Length == 4 ? match.Value[1] - '1' : next++;
+            return index < values.Length ? values[index] : match.Value;
+        });
     }
 }

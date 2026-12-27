@@ -882,6 +882,7 @@ public sealed class DungeonModel
                 b.Kind == BuffKind.HeroDisguise ? CursedWandRules.Disguise(b.FlatPerTick) : null)
             {
                 EstimatedDamage = mob is null ? 0 : MobDamageForecast.Estimate(mob, b, depth, onWater),
+                SpareAllies = b.Kind == BuffKind.GravityChaos && b.SpareAllies,
                 DetailValue = hero == null ? 0 : b.Kind switch
                 {
                     BuffKind.Healing => BuffRules.NextHealingAmount(b, hero.MaxHp),

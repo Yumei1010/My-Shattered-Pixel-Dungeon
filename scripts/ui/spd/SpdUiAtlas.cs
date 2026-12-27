@@ -1,6 +1,5 @@
 using System.Text;
 using Godot;
-using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.items;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
@@ -75,7 +74,6 @@ public static class SpdUiAtlas
     private static Texture2D? _menuPaneTexture;
     private static Texture2D? _menuButtonTexture;
     private static Texture2D? _itemsTexture;
-    private static Texture2D? _largeBuffsTexture;
     private static readonly Dictionary<(SpdChromeType Type, int Scale), ImageTexture> ScaledChromeCache = [];
 
     private static Texture2D? _aimTarget;
@@ -88,55 +86,6 @@ public static class SpdUiAtlas
     public static Texture2D MenuPaneTexture => _menuPaneTexture ??= GD.Load<Texture2D>(InterfacesRoot + "menu_pane.png");
     public static Texture2D MenuButtonTexture => _menuButtonTexture ??= GD.Load<Texture2D>(InterfacesRoot + "menu_button.png");
     public static Texture2D ItemsTexture => _itemsTexture ??= GD.Load<Texture2D>(SpritesRoot + "items.png");
-    public static Texture2D LargeBuffsTexture => _largeBuffsTexture ??= GD.Load<Texture2D>(InterfacesRoot + "large_buffs.png");
-
-    /// <summary>
-    /// 按原版 BuffIndicator.java + large_buffs.png (256x128, 16x16 栅格, 16 列) 裁切状态图标。
-    /// </summary>
-    public static AtlasTexture GetLargeBuffIconByIndex(int iconIndex)
-    {
-        var col = iconIndex % 16;
-        var row = iconIndex / 16;
-        return CreateAtlas(LargeBuffsTexture, col * 16, row * 16, 16, 16);
-    }
-
-    public static AtlasTexture GetBuffIcon(BuffKind kind) => kind switch
-    {
-        BuffKind.MindVision => GetLargeBuffIconByIndex(0),    // MIND_VISION
-        BuffKind.Levitation => GetLargeBuffIconByIndex(1),    // LEVITATION
-        BuffKind.Burning => GetLargeBuffIconByIndex(2),       // FIRE
-        BuffKind.Poison => GetLargeBuffIconByIndex(3),        // POISON
-        BuffKind.Paralysis => GetLargeBuffIconByIndex(4),     // PARALYSIS
-        BuffKind.Ooze => GetLargeBuffIconByIndex(8),          // OOZE
-        BuffKind.Terror => GetLargeBuffIconByIndex(10),       // TERROR
-        BuffKind.Invisibility => GetLargeBuffIconByIndex(12), // INVISIBLE
-        BuffKind.Chill => GetLargeBuffIconByIndex(15),        // FROST
-        BuffKind.Frost => GetLargeBuffIconByIndex(15),        // FROST
-        BuffKind.Blindness => GetLargeBuffIconByIndex(16),    // BLINDNESS
-        BuffKind.BlobImmunity => GetLargeBuffIconByIndex(25), // IMMUNITY
-        BuffKind.Bleeding => GetLargeBuffIconByIndex(26),     // BLEEDING
-        BuffKind.Recharging => GetLargeBuffIconByIndex(34),   // RECHARGING
-        BuffKind.Bless => GetLargeBuffIconByIndex(37),        // BLESS
-        BuffKind.Haste => GetLargeBuffIconByIndex(41),        // HASTE
-        BuffKind.Healing => GetLargeBuffIconByIndex(44),      // HEALING
-        BuffKind.MagicCharge => GetLargeBuffIconByIndex(50),  // UPGRADE
-        _ => GetLargeBuffIconByIndex(44)
-    };
-
-    public static AtlasTexture GetHungerBuffIcon(HungerStatus status) => status switch
-    {
-        HungerStatus.Starving => GetLargeBuffIconByIndex(6), // STARVATION (96, 0)
-        _ => GetLargeBuffIconByIndex(5)                      // HUNGER (80, 0)
-    };
-
-    public static Color GetBuffTint(BuffKind kind) => kind switch
-    {
-        BuffKind.Poison => new Color(0.68f, 0.30f, 0.72f, 1f),
-        BuffKind.Chill => new Color(0.55f, 0.85f, 1.0f, 1f),
-        BuffKind.Frost => new Color(0.32f, 0.72f, 1.0f, 1f),
-        BuffKind.MagicCharge => new Color(0.75f, 0.60f, 1.0f, 1f),
-        _ => Colors.White
-    };
 
     public static AtlasTexture GetItemSprite(ItemSpriteRect rect)
     {

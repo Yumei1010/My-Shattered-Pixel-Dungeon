@@ -1,4 +1,5 @@
 using Godot;
+using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
@@ -7,15 +8,19 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public partial class DungeonPage
 {
-    private sealed record Effect(string Name, Texture2D Icon, Color Tint, string Description, string Value,
-        string? Id = null);
+    private sealed record Effect(string Name, BuffIcon Icon, string Description, string Value, string? Id = null);
+
+    private static Effect Status(string key, BuffIcon icon, string value = "", params int[] args)
+    {
+        string desc = HeroEffectText.Format(MenuWidgets.T(key + ".desc"), args);
+        return new(MenuWidgets.TitleCase(MenuWidgets.T(key + ".name")), icon, desc, value);
+    }
 
     private static IEnumerable<Effect> Effects(DungeonViewSnapshot snapshot)
     {
         var hero = snapshot.Hero;
         if (snapshot.IsFloorLocked)
-            yield return new(MenuWidgets.T("actors.buffs.lockedfloor.name"), SpdUiAtlas.GetLargeBuffIconByIndex(35),
-                Colors.White, MenuWidgets.T("actors.buffs.lockedfloor.desc"), "", "LockedFloor");
+            yield return Status("actors.buffs.lockedfloor", new("locked_floor")) with { Id = "LockedFloor" };
         if (!hero.PendingResurrection && hero.Warrior is { } state)
         {
             if (state.Shield > 0 || state.Cooldown > 0)
@@ -23,31 +28,58 @@ public partial class DungeonPage
                 const string seal = "items.brokenseal$warriorshield.";
                 bool active = state.Shield > 0;
                 string description = active
-                    ? MenuWidgets.T(seal + "desc_active").Replace("%1$d", state.Shield.ToString())
-                        .Replace("%2$d", state.Cooldown.ToString()).Replace("%%", "%")
-                    : MenuWidgets.T(seal + "desc_cooldown").Replace("%d", state.Cooldown.ToString());
-                yield return new(MenuWidgets.T(seal + "name"), SpdUiAtlas.GetLargeBuffIconByIndex(84),
-                    active ? Colors.White : new Color(.3f, .3f, .3f), description,
-                    (active ? state.Shield : state.Cooldown).ToString(), "WarriorShield");
+                    ? HeroEffectText.Format(MenuWidgets.T(seal + "desc_active"), state.Shield, state.Cooldown)
+                    : HeroEffectText.Format(MenuWidgets.T(seal + "desc_cooldown"), state.Cooldown);
+                yield return new(MenuWidgets.T(seal + "name"), new("seal_shield", active ? Colors.White : new(.3f, .3f, .3f)),
+                    description, (active ? state.Shield : state.Cooldown).ToString(), "WarriorShield");
             }
             if (state.Barrier > 0)
-                yield return new(MenuWidgets.T("actors.buffs.barrier.name"), SpdUiAtlas.GetLargeBuffIconByIndex(20),
-                    Colors.White, MenuWidgets.T("actors.buffs.barrier.desc").Replace("%d", state.Barrier.ToString()),
-                    state.Barrier.ToString(), "Barrier");
+                yield return Status("actors.buffs.barrier", BuffIcon.Shield, state.Barrier.ToString(), state.Barrier)
+                    with { Id = "Barrier" };
+            if (state.Anger > 0)
+                yield return Status("actors.hero.talent$provokedangertracker", new("weapon", new(1.43f, 1.43f, 1.43f)),
+                    state.Anger.ToString(), state.Anger);
+            if (state.ProjectileCooldown > 0)
+                yield return Status("actors.hero.talent$improvisedprojectilecooldown", new("time", new(.15f, .2f, .5f)),
+                    state.ProjectileCooldown.ToString(), state.ProjectileCooldown);
+            int rank = state.Rank(WarriorTalent.HoldFast);
+            if (state.RestCell == hero.Cell && rank > 0)
+                yield return Status("actors.buffs.holdfast", new("armor", new(1.9f, 2.4f, 3.25f)),
+                    "", rank, rank * 2, 25 + rank * 25);
+            if (state.FocusDamage > 0 || state.EmpowerHits > 0)
+                yield return Status("actors.buffs.physicalempower", new("upgrade", new(1, .5f, 0)), "",
+                    state.FocusDamage + state.EmpowerDamage, state.FocusDamage > 0 ? 1 : state.EmpowerHits);
         }
+        if (hero.RootArmor > 0)
+            yield return Status("plants.earthroot$armor", new("armor"), hero.RootArmor.ToString(),
+                (snapshot.Depth + 5) / 2, hero.RootArmor);
+        if (hero.DeferredDamage > 0)
+            yield return Status("items.armor.glyphs.viscosity$defereddamage", new("deferred"),
+                hero.DeferredDamage.ToString(), hero.DeferredDamage);
         if (hero.HungerStatus != HungerStatus.Satisfied)
         {
             bool starving = hero.HungerStatus == HungerStatus.Starving;
             string name = starving ? "starving" : "hungry";
             const string hunger = "actors.buffs.hunger.";
-            yield return new(MenuWidgets.T(hunger + name), SpdUiAtlas.GetHungerBuffIcon(hero.HungerStatus),
-                Colors.White, MenuWidgets.T(hunger + "desc_intro_" + name) + MenuWidgets.T(hunger + "desc"), "");
+            yield return new(MenuWidgets.T(hunger + name), new(starving ? "starvation" : "hunger"),
+                MenuWidgets.T(hunger + "desc_intro_" + name) + MenuWidgets.T(hunger + "desc"), "");
+        }
+        foreach (var item in new[] { hero.EquippedArtifact1, hero.EquippedArtifact2 })
+        {
+            if (item?.Artifact is not { } artifact) continue;
+            int turns = (int)Math.Ceiling(artifact.Timer);
+            if (artifact.Active && item.DefinitionId == ItemDefinitionId.TimekeepersHourglass)
+                yield return Status("items.artifacts.timekeepershourglass$timefreeze", new("time", new(1, .5f, 0)), "", turns);
+            if (artifact.Active && item.DefinitionId == ItemDefinitionId.CloakOfShadows)
+                yield return Status("items.artifacts.cloakofshadows$cloakstealth", new("invisible", new(.6f, .6f, .6f)), "", turns);
+            if (artifact.Warning && item.DefinitionId == ItemDefinitionId.TalismanOfForesight)
+                yield return Status("items.artifacts.talismanofforesight$foresight", new("foresight"));
         }
         foreach (var buff in hero.Buffs)
         {
+            if (BuffIcon.For(buff) is not { } icon) continue;
             var (name, text) = HeroEffectText.Describe(buff);
-            yield return new(name, SpdUiAtlas.GetBuffIcon(buff.Kind), SpdUiAtlas.GetBuffTint(buff.Kind),
-                text, Math.Ceiling(buff.Remaining).ToString());
+            yield return new(name, icon, text, Math.Ceiling(buff.Remaining).ToString());
         }
     }
 
@@ -66,8 +98,8 @@ public partial class DungeonPage
             var button = template.Instantiate<Button>();
             if (effect.Id != null) button.Name = effect.Id;
             var icon = button.GetNode<TextureRect>("Glyph");
-            icon.Texture = effect.Icon;
-            icon.Modulate = effect.Tint;
+            icon.Texture = effect.Icon.Texture;
+            icon.Modulate = effect.Icon.Tint;
             button.GetNode<Label>("Name").Text = compact ? "" : effect.Name;
             var value = button.GetNode<Label>("Value");
             value.Text = compact ? effect.Value : "";
@@ -80,8 +112,8 @@ public partial class DungeonPage
                 SpdUiAudio.PlayClick(this);
                 var detail = GD.Load<PackedScene>("res://scenes/ui/panel/hero/effect_detail.tscn").Instantiate<Control>();
                 var glyph = detail.GetNode<TextureRect>("Body/Header/Glyph");
-                glyph.Texture = effect.Icon;
-                glyph.Modulate = effect.Tint;
+                glyph.Texture = icon.Texture;
+                glyph.Modulate = effect.Icon.Tint;
                 detail.GetNode<Label>("Body/Header/Title").Text = effect.Name;
                 var scroll = detail.GetNode<ScrollContainer>("Body/Scroll");
                 var description = scroll.GetNode<Label>("Description");

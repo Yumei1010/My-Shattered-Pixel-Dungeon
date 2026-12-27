@@ -90,17 +90,19 @@ public partial class DungeonPage
         _bossInfo.TooltipText = boss.NameZh;
         var mob = snap.VisibleMobs.FirstOrDefault(m => m.ActorId == boss.ActorId);
         var buffs = mob?.Buffs ?? [];
-        int count = buffs.IsDefaultOrEmpty ? 0 : Math.Min(12, buffs.Length);
-        while (_bossBuffs.Count < count)
-            _bossBuffs.Add(MenuWidgets.Put(_bossBarPanel, new TextureRect { MouseFilter = MouseFilterEnum.Ignore },
-                31 + 17 * (_bossBuffs.Count % 6), 14 + 17 * (_bossBuffs.Count / 6), 16, 16));
-        for (int i = 0; i < _bossBuffs.Count; i++)
+        int count = 0;
+        foreach (var buff in buffs.AsSpan())
         {
-            var icon = _bossBuffs[i];
-            icon.Visible = i < count;
-            if (!icon.Visible) continue;
-            icon.Texture = SpdUiAtlas.GetBuffIcon(buffs[i].Kind);
-            icon.Modulate = SpdUiAtlas.GetBuffTint(buffs[i].Kind);
+            if (BuffIcon.For(buff) is not { } glyph) continue;
+            if (count == _bossBuffs.Count)
+                _bossBuffs.Add(MenuWidgets.Put(_bossBarPanel, new TextureRect { MouseFilter = MouseFilterEnum.Ignore },
+                    31 + 17 * (count % 6), 14 + 17 * (count / 6), 16, 16));
+            var icon = _bossBuffs[count++];
+            icon.Texture = glyph.Texture;
+            icon.Modulate = glyph.Tint;
+            icon.Show();
+            if (count == 12) break;
         }
+        for (int i = count; i < _bossBuffs.Count; i++) _bossBuffs[i].Hide();
     }
 }

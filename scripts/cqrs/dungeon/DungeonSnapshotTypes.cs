@@ -122,6 +122,9 @@ public sealed record BuffSnapshot(
     // 状态详情中的第二个量，例如下次治疗量、腐蚀伤害或减速百分比。
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int DetailValue { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SpareAllies { get; init; }
 }
 
 public sealed record QuickSlotSnapshot(

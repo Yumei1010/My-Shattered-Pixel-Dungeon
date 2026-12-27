@@ -36,7 +36,7 @@ group("endings", "short", "zht")
 group("endings", "blessed")
 group("rewards", "rage double first seeded")
 group("rewards", "repeat rat door", size="720x400")
-group("profile", "natural custom points shuffle invalid delete duplicate gated language spending")
+group("profile", "natural custom points shuffle invalid delete duplicate gated language spending icons")
 group("profile", "sorting", "eng", "720x400")
 group("profile", "cooldown legacy barrier long-seed", "eng", "720x400")
 group("profile", "max", "zht", "1152x720", 3)
@@ -87,6 +87,9 @@ def profile(slot, name):
                               dict(kindId="chill", remaining=4)])
     if name == "barrier":
         warrior.update(barrier=7, barrierFromGlyph=True)
+    if name == "icons":
+        hero["buffs"].extend(dict(kindId=kind, remaining=5) for kind in
+                             ("roots", "vertigo", "haste", "stamina", "artifact_recharge", "recharging"))
 
 
 def rewards(slot, name):
