@@ -444,6 +444,8 @@ public sealed class RunPersistenceTests : IDisposable
 
         try
         {
+            // 此用例对比不隐藏入口的独立预览层。为两个分支共用的英雄预置已收集的搜索页。
+            await SewerTestProfile.LoadKnownSearch(archA, _tempDir);
             var ctx = archA.Context;
             await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 424242L));
             runId = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;

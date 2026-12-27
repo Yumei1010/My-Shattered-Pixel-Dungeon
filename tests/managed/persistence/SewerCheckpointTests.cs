@@ -39,6 +39,18 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
             await Begin(seed);
         }
 
+        // Probe 拦截逐步快照，没有玩家档案目录。先用正式文件存储生成出生档，再从该存档连续复跑两遍。
+        public async Task StartRoute(long seed)
+        {
+            _host = RunTestArchitecture.CreateWithProductionModule(disk);
+            await Host.InitializeAsync();
+            await SewerTestProfile.LoadKnownSearch(Host, disk.RootDirectory);
+            await Begin(seed);
+            await Host.Context.SendCommandAsync(new SaveActiveRunCommand(Request));
+            await Load();
+            Assert.NotEqual(0UL, Dungeon.Hero!.Quests.Pages & JournalPages.Unlock(ItemDefinitionId.GuidePage, 0));
+        }
+
         public async Task Begin(long seed)
         {
             await Host.Context.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: seed));
@@ -149,7 +161,7 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
         {
             var disk = new AtomicFileRunSaveStore(dir.FullName);
             await using var run = new Probe(disk);
-            await run.Start(seed);
+            await run.StartRoute(seed);
             var trace = new List<(HeroIntent Intent, bool Save, long Next, string State)>();
             static string Fingerprint(RunSaveDocument doc, int loads)
             {

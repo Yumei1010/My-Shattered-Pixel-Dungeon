@@ -118,6 +118,14 @@ public sealed class TrinketAcceptanceTests : EquipmentCommandFixture
         await Resume();
         var old = Floor.Mobs.Values.ToDictionary(m => m.ActorId, m => m.IsPassiveNpc);
         foreach (var mob in Floor.Mobs.Values) mob.IsPassiveNpc = true;
+        // 新档二层入口被教学暗门围住，未连通时保留刷怪进度，开门后下一回合重试。
+        await Act(HeroIntent.Wait());
+        Assert.Equal(1f, Floor.RespawnProgress);
+        Assert.Equal(old.Count, Floor.Mobs.Count);
+        int door = Enumerable.Range(0, Floor.Size.Length)
+            .Where(c => Floor.Terrain[c] == TerrainType.SecretDoor)
+            .MinBy(c => Floor.Size.ChebyshevDistance(Hero.Cell, c));
+        Floor.SetTerrain(door, TerrainType.Door);
         await Act(HeroIntent.Wait());
         foreach (var pair in old) Floor.Mobs[pair.Key].IsPassiveNpc = pair.Value;
         var spawned = Assert.Single(Floor.Mobs.Values, m => !old.ContainsKey(m.ActorId));
