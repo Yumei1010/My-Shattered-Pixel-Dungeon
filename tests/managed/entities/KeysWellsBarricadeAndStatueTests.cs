@@ -333,10 +333,15 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             await Act(HeroIntent.Wait());
             Assert.Same(below, dungeon.CurrentFloor);
             Assert.Equal(landing, hero.Cell);
-            Assert.Equal(TerrainType.Embers, below.Terrain[landing]);
+            Assert.Equal(TerrainType.HighGrass, below.Terrain[landing]);
+            Assert.Equal(2, below.LiquidFire[landing]);
             Assert.Empty(source.FallingItems);
             Assert.DoesNotContain(below.Items, item => item.ItemId == itemId);
             Assert.True(hero.Hp < hp);
+            await Act(HeroIntent.Wait());
+            Assert.Equal(1, below.LiquidFire[landing]);
+            await Act(HeroIntent.Wait());
+            Assert.Equal(TerrainType.Embers, below.Terrain[landing]);
         }
         finally { await arch.DestroyAsync(); }
     }
@@ -542,11 +547,26 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             Assert.Equal(c0, hero.Cell);
             Assert.Equal(TerrainType.Barricade, floor.Terrain[c1]);
 
-            // 2. 投掷液火药剂在路障格烧毁路障 -> Embers
+            async Task WaitForFire(int blocked)
+            {
+                Assert.Equal(TerrainType.Barricade, floor.Terrain[blocked]);
+                int turns = floor.LiquidFire[blocked];
+                Assert.InRange(turns, 1, 4);
+                for (int i = 0; i < turns; i++)
+                {
+                    Assert.Equal(turns - i, floor.LiquidFire[blocked]);
+                    await ctx.SendCommandAsync(new SubmitHeroIntentCommand(
+                        RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Wait()));
+                }
+                Assert.Equal(TerrainType.Embers, floor.Terrain[blocked]);
+            }
+
+            // 2. 液火由相邻格蔓延至路障，燃尽才可通行。
             var flamePotId = dungeon.AllocateItemId(runId);
             hero.Belongings.TryCollect(new ItemInstance { ItemId = flamePotId, DefinitionId = ItemDefinitionId.PotionLiquidFlame, Quantity = 1, Identified = true });
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Throw(flamePotId, c1)));
-            Assert.Equal(TerrainType.Embers, floor.Terrain[c1]);
+            Assert.Equal(4, floor.LiquidFire[c1]);
+            await WaitForFire(c1);
 
             // 3. 焰浪法杖烧毁路障
             floor.SetTerrain(c2, TerrainType.Barricade);
@@ -555,7 +575,7 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             fireWand.InitializeMagicState();
             hero.Belongings.TryCollect(fireWand);
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Zap(fireWandId, c2)));
-            Assert.Equal(TerrainType.Embers, floor.Terrain[c2]);
+            await WaitForFire(c2);
 
             // 4. 解离法杖穿透摧毁路障
             floor.SetTerrain(c2, TerrainType.Barricade);

@@ -79,7 +79,7 @@ public sealed class ConsumableHeapTests : EquipmentCommandFixture
     }
 
     [Fact]
-    public async Task P303_FlameBurnsScrollAndDewButProtectsUpgradeAndWater()
+    public async Task P303_FlameBurnsScrollAndDewAndCooksInWaterButProtectsUpgrade()
     {
         int cell = Hero.Cell + 1;
         Floor.SetTerrain(cell, TerrainType.Empty);
@@ -93,7 +93,7 @@ public sealed class ConsumableHeapTests : EquipmentCommandFixture
         Assert.DoesNotContain(Floor.Items, i => i.Cell == cell && i.DefinitionId is Dewdrop or ScrollIdentify);
         Assert.Equal(3, Assert.Single(Floor.Items, i => i.Cell == cell && i.DefinitionId == ChargrilledMeat).Quantity);
         Assert.Contains(Floor.Items, i => i.Cell == cell && i.DefinitionId == ScrollUpgrade);
-        Assert.Contains(Floor.Items, i => i.Cell == cell + 1 && i.DefinitionId == MysteryMeat);
+        Assert.Contains(Floor.Items, i => i.Cell == cell + 1 && i.DefinitionId == ChargrilledMeat);
     }
 
     [Theory]

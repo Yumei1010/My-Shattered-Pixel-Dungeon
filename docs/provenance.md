@@ -403,3 +403,9 @@ R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、S
 | [指南图标与条目](../scripts/ui/spd/MenuLibrary.cs)、[滚动](../scripts/ui/spd/MenuWidgets.cs)与[局内符文](../scripts/ui/spd/DungeonPage.Journal.cs) | journal/Document.java 175–213、items/scrolls/Scroll.java 154–162、windows/WndJournal.java 253–285、326–333、378–393、ui/ScrollingListPane.java 35–36、79–81、117–119、147–162、ui/ScrollPane.java 176–181、218–225 |
 
 本次另用原版仓库的 4.0.4 build 937 桌面发行版做运行时对照，关闭音频和在线服务。实际样本与补丁边界见[研究记录](research/p5-09-windows.md)。[三份起始存档](../tests/fixtures/presentation/p509/README.md)由本项目在测试目录生成，配对用的 Java Bundle 留在本地证据包。
+
+## P5-10 桌面组合回归
+
+依据仍为 4.0.3 code 932 的固定提交 `0fbf411d7e785c4cd99e2459d5361e2c534d65f6`。实窗对照为上表的 4.0.4 build 937 视觉包。场次、控制条件和差异见[复查记录](research/p5-10-desktop.md)。
+
+- [普通火场](../scripts/system/dungeon/DungeonGameplaySystem.Environment.cs)与[液火投掷](../scripts/system/dungeon/DungeonGameplaySystem.PotionsScrollsQuickSlots.cs)核对 items/potions/PotionOfLiquidFlame.shatter、actors/blobs/Fire.evolve 与 burn、actors/buffs/Burning.act、items/Heap.burn、levels/Level.destroy 和 levels/SewerLevel.destroy。沿用现有地形、状态与存档字段。

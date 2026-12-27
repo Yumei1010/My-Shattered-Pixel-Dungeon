@@ -118,7 +118,13 @@ public sealed class FoodTests : EquipmentCommandFixture
         Assert.NotEqual(item.ItemId, result.ItemId);
         Assert.Equal(known, Bag.IsTypeIdentified(potion));
         Assert.DoesNotContain(Dungeon.CaptureLogs(), line => line.Contains(ItemCatalog.Get(potion).NameZh));
-        if (fruit == Firefruit) Assert.Equal(TerrainType.Embers, Floor.Terrain[cell]);
+        if (fruit == Firefruit)
+        {
+            Assert.Equal(TerrainType.Grass, Floor.Terrain[cell]);
+            Assert.Equal(1, Floor.LiquidFire[cell]);
+            await Act(HeroIntent.Wait());
+            Assert.Equal(TerrainType.Embers, Floor.Terrain[cell]);
+        }
         await Resume();
         Assert.Equal(known, Bag.IsTypeIdentified(potion));
         Assert.All(prior, id => Assert.Contains(Floor.Items, i => i.Cell == cell && i.ItemId == id));

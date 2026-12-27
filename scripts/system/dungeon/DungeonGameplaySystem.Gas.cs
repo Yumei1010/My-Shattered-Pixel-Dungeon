@@ -104,7 +104,7 @@ public sealed partial class DungeonGameplaySystem
         if (floor.SmokeScreen.Count != 0) SpreadGas(floor, floor.SmokeScreen);
         if (floor.StormCloud.Count != 0) Flood(floor, hero);
         if (!floor.EternalFire.IsEmpty || floor.LiquidFire.Count + floor.Freezing.Count > 0)
-            TickHeatAndCold(runId, dungeon, floor, hero, actors, rng, feedback);
+            TickHeatAndCold(runId, dungeon, floor, hero, rng, feedback);
         if (floor.CorrosiveGas.Count != 0)
         {
             if (floor.CorrosiveGasStrength == 0) floor.CorrosiveGasStrength = floor.PotionCorrosionStrength;

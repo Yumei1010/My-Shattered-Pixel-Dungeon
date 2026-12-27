@@ -314,6 +314,63 @@ public sealed class PotionTests : EquipmentCommandFixture
         Assert.True(Floor.StormCloud[cell] > 0);
     }
 
+    [Theory]
+    [InlineData(TerrainType.Barricade)]
+    [InlineData(TerrainType.Bookshelf)]
+    public async Task P510_LiquidFlameSpreadsToSolidFuelWithoutOpeningItUntilBurnout(TerrainType fuel)
+    {
+        int here = Hero.Cell, wall = here + 1;
+        Floor.SetTerrain(here - 1, TerrainType.Water);
+        Floor.SetTerrain(wall, fuel);
+        Floor.SetTerrain(wall + 1, TerrainType.Empty);
+        Floor.SetTerrain(wall - Floor.Size.Width, TerrainType.Wall);
+        Floor.SetTerrain(wall + Floor.Size.Width, TerrainType.Wall);
+        await Act(HeroIntent.Throw(Give(PotionLiquidFlame).ItemId, wall));
+        Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Burning));
+        Assert.Equal(1, Floor.LiquidFire[here - 1]);
+        Assert.DoesNotContain(wall + 1, Floor.LiquidFire.Keys);
+        int hp = Hero.Hp;
+        for (int remaining = 4; remaining > 0; remaining--)
+        {
+            Assert.Equal(fuel, Floor.Terrain[wall]);
+            Assert.Equal(remaining, Floor.LiquidFire[wall]);
+            await Resume();
+            Assert.Equal(fuel, Floor.Terrain[wall]);
+            Assert.Equal(remaining, Floor.LiquidFire[wall]);
+            await Act(remaining == 4 ? HeroIntent.Step(-1, 0) : HeroIntent.Wait());
+            Assert.Equal(here - 1, Hero.Cell);
+            Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Burning));
+            Assert.DoesNotContain(here - 1, Floor.LiquidFire.Keys);
+            Assert.InRange(hp - Hero.Hp, 1, 3);
+        }
+        Assert.Equal(TerrainType.Embers, Floor.Terrain[wall]);
+        Assert.DoesNotContain(wall, Floor.LiquidFire.Keys);
+        Assert.Equal(5, Time);
+    }
+
+    [Fact]
+    public async Task P510_FlameStopsAtColdAndSpreadsOnlyOneCellPerTick()
+    {
+        int here = Hero.Cell;
+        for (int i = 1; i <= 4; i++) Floor.SetTerrain(here + i, TerrainType.RegionDeco);
+        Floor.LiquidFire[here + 1] = 2;
+        Floor.SetTerrain(here + 1 - Floor.Size.Width, TerrainType.RegionDecoAlt);
+        Floor.LiquidFire[here + 1 - Floor.Size.Width] = 1;
+        await Act(HeroIntent.Wait());
+        Assert.Equal(TerrainType.EmptySp, Floor.Terrain[here + 1 - Floor.Size.Width]);
+        Assert.Equal(4, Floor.LiquidFire[here + 2]);
+        Assert.DoesNotContain(here + 3, Floor.LiquidFire.Keys);
+        Assert.DoesNotContain(here + 4, Floor.LiquidFire.Keys);
+        Floor.Freezing[here + 2] = 1;
+        Floor.Freezing[here + 3] = 3;
+        await Act(HeroIntent.Wait());
+        Assert.DoesNotContain(here + 3, Floor.LiquidFire.Keys);
+        Assert.Equal(TerrainType.Water, Floor.Terrain[here + 1]);
+        Assert.Equal(TerrainType.RegionDeco, Floor.Terrain[here + 2]);
+        Assert.DoesNotContain(here + 2, Floor.LiquidFire.Keys);
+        Assert.DoesNotContain(here + 2, Floor.Freezing.Keys);
+    }
+
     [Fact]
     public async Task P303_FreezingAccumulatesAfterResumeAndFireCancelsCold()
     {

@@ -461,8 +461,11 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.Equal(4, Floor.LiquidFire[1429]);
         Assert.Equal(TerrainType.Grass, Floor.Terrain[1429]);
         await Act(HeroIntent.Wait());
-        Assert.Equal(TerrainType.Embers, Floor.Terrain[1429]);
+        Assert.Equal(TerrainType.Grass, Floor.Terrain[1429]);
+        Assert.Equal(3, Floor.LiquidFire[1429]);
         Assert.Equal(3f, Assert.Single(Hero.Buffs, b => b.Kind == BuffKind.Burning).Remaining);
+        for (int i = 0; i < 3; i++) await Act(HeroIntent.Wait());
+        Assert.Equal(TerrainType.Embers, Floor.Terrain[1429]);
 
         GroundItemState DropScroll(int cell)
         {
@@ -689,7 +692,13 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
                 : cells.First(c => Floor.Terrain[c] == TerrainType.Bookshelf);
             Hero.Cell = Beside(wall);
             await Act(HeroIntent.Throw(Bag.FindFirstInBackpackByDefinition(PotionLiquidFlame)!.ItemId, wall));
-            Assert.DoesNotContain(Floor.Terrain[wall], new[] { TerrainType.Barricade, TerrainType.Bookshelf });
+            Assert.Equal(4, Floor.LiquidFire[wall]);
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.Equal(style == SewerRoomStyle.Storage ? TerrainType.Barricade : TerrainType.Bookshelf, Floor.Terrain[wall]);
+                await Act(HeroIntent.Wait());
+            }
+            Assert.Equal(TerrainType.Embers, Floor.Terrain[wall]);
         }
         if (style == SewerRoomStyle.SecretHoneypot)
             Assert.Contains(Floor.Mobs.Values, m => m.Kind == MobKind.Bee && cells.Contains(m.Cell));

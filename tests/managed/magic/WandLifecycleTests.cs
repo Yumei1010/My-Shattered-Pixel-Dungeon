@@ -829,8 +829,13 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Floor.SetTerrain(Hero.Cell + 1, TerrainType.Barricade);
         var mob = At(cell);
         await Act(HeroIntent.Zap(Wand(WandFireblast).ItemId, cell));
-        Assert.Equal(TerrainType.Embers, Floor.Terrain[Hero.Cell + 1]);
+        int wall = Hero.Cell + 1;
+        Assert.Equal(TerrainType.Barricade, Floor.Terrain[wall]);
         Assert.Equal(200, mob.Hp);
+        int turns = Floor.LiquidFire[wall];
+        Assert.InRange(turns, 1, 3);
+        for (int i = 0; i < turns; i++) await Act(HeroIntent.Wait());
+        Assert.Equal(TerrainType.Embers, Floor.Terrain[wall]);
     }
 
     [Fact]

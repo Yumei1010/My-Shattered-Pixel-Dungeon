@@ -1,5 +1,5 @@
 /*
- * Fall, Heap and MagicalFireRoom.EternalFire rules adapted from Shattered Pixel Dungeon, 0fbf411d7e785c4cd99e2459d5361e2c534d65f6.
+ * Fall, Heap, Fire, SewerLevel and MagicalFireRoom.EternalFire rules adapted from Shattered Pixel Dungeon, 0fbf411d7e785c4cd99e2459d5361e2c534d65f6.
  * Pixel Dungeon Copyright (C) 2012-2015 Oleg Dolya
  * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -96,46 +96,66 @@ public sealed partial class DungeonGameplaySystem
         }
     }
 
-    // 只遍历回合开始时已有的格子，蔓延和碎瓶产生的新场从下一回合起结算。
-    private void TickHeatAndCold(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
-        ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    // Fire.evolve 按列扫描。蔓延格立即点燃角色和物堆，从下回合才开始递减和向外蔓延。
+    private void EvolveFire(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        HashSet<int>? exposed, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var fire = floor.LiquidFire;
-        var cold = floor.Freezing;
-        int width = floor.Size.Width;
-        var spread = new HashSet<int>();
-        var exposed = floor.EternalFire.IsEmpty ? null : UpdateFireBarrier(floor);
         var burning = fire.Keys.ToHashSet();
-        if (exposed != null)
-        {
-            // LiquidFire 中的火线只用于保存和显示。普通火与魔焰重合时按普通火的时长处理一次。
-            burning.ExceptWith(floor.EternalFire);
-            exposed.ExceptWith(burning);
-        }
+        burning.ExceptWith(floor.EternalFire);
+        if (burning.Count == 0) return;
+
+        int width = floor.Size.Width;
+        bool Flammable(int cell) => (floor.GetCachedFlags()[cell] & TerrainFlags.Flammable) != 0;
+        var cells = new HashSet<int>(burning);
+        foreach (int cell in burning)
+            foreach (int next in new[] { cell - 1, cell + 1, cell - width, cell + width })
+                if (floor.Size.IsInteriorCell(next) && Flammable(next)) cells.Add(next);
+
         float duration = MathF.Max(2f, BuffRules.BurningDuration * WandAndRingRules.ComputeElementsPowerMultiplier(hero.Belongings));
-        foreach (int n in burning)
+        foreach (int cell in cells.OrderBy(n => n % width).ThenBy(n => n))
         {
-            if (cold.Remove(n) || floor.Terrain[n] == TerrainType.Water)
+            bool spread = !burning.Contains(cell);
+            if (spread)
             {
-                fire.Remove(n);
+                if (floor.Freezing.ContainsKey(cell) || !Flammable(cell)
+                    || !(burning.Contains(cell - 1) || burning.Contains(cell + 1)
+                         || burning.Contains(cell - width) || burning.Contains(cell + width))) continue;
+                fire.TryAdd(cell, 4);
+            }
+            else if (floor.Freezing.Remove(cell))
+            {
+                burning.Remove(cell);
+                fire.Remove(cell);
                 continue;
             }
-            foreach (int next in new[] { n - 1, n + 1, n - width, n + width })
-                if (floor.Size.IsInteriorCell(next) && !burning.Contains(next) && !cold.ContainsKey(next)
-                    && (TerrainRules.GetBaseFlags(floor.Terrain[next]) & TerrainFlags.Flammable) != 0)
-                    spread.Add(next);
 
-            if (FindAliveMobAt(floor, n) is { } mob) WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
-            IgniteCellAndNeighbors(runId, dungeon, floor, hero, actors, n, rng, feedback, radius: 0,
-                heroBurnDuration: duration);
-            if (fire.ContainsKey(n) && --fire[n] == 0)
-            {
-                fire.Remove(n);
-                if (floor.Terrain[n] is TerrainType.Door or TerrainType.OpenDoor)
-                    floor.SetTerrain(n, TerrainType.Embers);
-            }
+            exposed?.Remove(cell);
+            if (FindAliveMobAt(floor, cell) is { } mob)
+                WakeAndLockIfBoss(runId, dungeon, floor, hero, mob, feedback);
+            IgniteOccupants(runId, dungeon, floor, hero, cell, cell, rng, feedback, duration, (int)BuffRules.BurningDuration);
+            // 水会洗掉身上的燃烧，但不能抹掉液火本身。水中的地面堆仍受热。
+            BurnGroundHeap(runId, dungeon, floor, cell, rng, feedback);
+            WitherPlant(runId, dungeon, floor, cell, rng);
+            if (spread || !fire.ContainsKey(cell) || --fire[cell] > 0) continue;
+            fire.Remove(cell);
+            if (Flammable(cell))
+                floor.SetTerrain(cell, floor.Terrain[cell] switch
+                {
+                    TerrainType.RegionDeco => TerrainType.Water,
+                    TerrainType.RegionDecoAlt => TerrainType.EmptySp,
+                    _ => TerrainType.Embers
+                });
         }
-        foreach (int n in spread) fire[n] = 4;
+    }
+
+    private void TickHeatAndCold(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
+        var cold = floor.Freezing;
+        var exposed = floor.EternalFire.IsEmpty ? null : UpdateFireBarrier(floor);
+        if (floor.LiquidFire.Count > 0)
+            EvolveFire(runId, dungeon, floor, hero, exposed, rng, feedback);
         var chain = new Queue<(string Id, int Cell)>();
         foreach (int n in cold.Keys.ToArray())
         {

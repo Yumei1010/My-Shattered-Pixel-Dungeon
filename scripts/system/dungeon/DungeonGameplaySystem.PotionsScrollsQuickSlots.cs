@@ -323,9 +323,7 @@ public sealed partial class DungeonGameplaySystem
                     if (!floor.Size.ContainsPoint(center.X + dx, center.Y + dy)) continue;
                     var n = floor.Size.PointToCell(center.X + dx, center.Y + dy);
                     if (!floor.Size.IsInteriorCell(n)) continue;
-                    if (!floor.Freezing.ContainsKey(n) && floor.Terrain[n] is TerrainType.Barricade or TerrainType.Bookshelf
-                        or TerrainType.HighGrass or TerrainType.Grass or TerrainType.FurrowedGrass)
-                        floor.SetTerrain(n, TerrainType.Embers);
+                    // 固体靠相邻火格蔓延。先改地形会让药剂穿过路障并提前打开视野。
                     if ((TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Solid) == 0)
                         SeedGas(floor.LiquidFire, n, 2);
                 }
