@@ -292,6 +292,18 @@ func _check_pinch(canvas: Control, dungeon: Node, turn: int) -> bool:
 		if dungeon.get("LiveTurnCount") != turn or dungeon.get("LiveHeroCell") != 1037:
 			_fail("Pinch submitted a map tap.")
 			return false
+	# 缩小后横滑一格的距离可能还不到默认倍率下的半格，不能把松手当成寻路。
+	canvas.call("AdjustZoom", 1 - zoom)
+	await _wait_frames(2)
+	var start_point: Vector2 = canvas.get_screen_transform() * canvas.call("CellCenter", 1037)
+	var next_point: Vector2 = canvas.get_screen_transform() * canvas.call("CellCenter", 1038)
+	await _touch(start_point, (next_point - start_point) / 2)
+	await _wait_frames(4)
+	if dungeon.get("LiveTurnCount") != turn or dungeon.get("HasPendingIntentRequest"):
+		_fail("One-tile swipe at minimum zoom issued a move.")
+		return false
+	canvas.call("AdjustZoom", zoom - 1)
+	await _wait_frames(2)
 	return true
 
 

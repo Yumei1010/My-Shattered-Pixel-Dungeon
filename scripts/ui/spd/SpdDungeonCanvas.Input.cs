@@ -417,6 +417,7 @@ public sealed partial class SpdDungeonCanvas
         }
     }
 
+    // 缩小时点击容差不超过当前半格，放大时仍按默认倍率区分点按与拖动。
     private bool PastThreshold(Vector2 point) =>
-        _startPoint.DistanceTo(point) > _defaultZoom * (TileBaseSize / 2);
+        _startPoint.DistanceTo(point) > Math.Min(_defaultZoom, _tileZoom) * (TileBaseSize / 2);
 }
