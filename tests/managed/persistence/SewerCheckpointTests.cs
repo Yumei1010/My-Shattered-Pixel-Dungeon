@@ -44,7 +44,7 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
         {
             _host = RunTestArchitecture.CreateWithProductionModule(disk);
             await Host.InitializeAsync();
-            await SewerTestProfile.LoadKnownSearch(Host, disk.RootDirectory);
+            await SewerTestProfile.LoadKnownSearch(Host, disk.RootDirectory, laboratory: seed == 295);
             await Begin(seed);
             await Host.Context.SendCommandAsync(new SaveActiveRunCommand(Request));
             await Load();

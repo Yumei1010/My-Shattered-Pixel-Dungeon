@@ -98,7 +98,7 @@ public sealed class SewerExplorationTests(ITestOutputHelper output)
             try
             {
                 await host.InitializeAsync();
-                await SewerTestProfile.LoadKnownSearch(host, dir);
+                await SewerTestProfile.LoadKnownSearch(host, dir, laboratory: true);
                 await Start();
                 await Replay(364, resume);
                 var floor = State().CurrentFloor;

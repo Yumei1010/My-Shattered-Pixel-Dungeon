@@ -16,6 +16,8 @@ public sealed class MinefieldTests : EquipmentCommandFixture
 
     private async Task Enter(int depth, int position, string? sample = null)
     {
+        // 1204 雷区对应已收齐下水道四张炼金页的档案。缺页档会在炼金房多抽一次位置。
+        if (depth == 4) await StartHero("warrior", laboratoryKnown: true);
         for (var i = 1; i < depth; i++)
         {
             Hero.Cell = Floor.ExitCell;

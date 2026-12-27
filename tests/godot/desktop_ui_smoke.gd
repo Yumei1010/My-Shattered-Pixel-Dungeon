@@ -22,7 +22,7 @@ func _run() -> void:
 	for flag in ["--sewer-return", "--sewer-ghost", "--sewer-goo", "--sewer-death"]:
 		if flag in OS.get_cmdline_user_args():
 			route = true
-	preload("res://tests/godot/profile_fixture.gd").unlocked(smoke_save_dir, false, route)
+	preload("res://tests/godot/profile_fixture.gd").unlocked(smoke_save_dir, false, route, _route_seed() == "295")
 
 	var err := change_scene_to_file(TITLE_SCENE_PATH)
 	if err != OK:

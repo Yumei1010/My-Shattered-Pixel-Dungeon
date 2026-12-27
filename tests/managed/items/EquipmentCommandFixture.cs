@@ -34,12 +34,14 @@ public abstract class EquipmentCommandFixture : IAsyncLifetime
 
     public Task InitializeAsync() => StartHero("warrior");
 
-    protected async Task StartHero(string heroClassId)
+    protected async Task StartHero(string heroClassId, bool laboratoryKnown = false)
     {
         if (_arch != null) await _arch.DestroyAsync();
         Directory.CreateDirectory(_dir);
         _arch = RunTestArchitecture.CreateWithProductionModule(new AtomicFileRunSaveStore(_dir));
         await _arch.InitializeAsync();
+        if (laboratoryKnown)
+            await SewerTestProfile.LoadPages(_arch, _dir, search: false, laboratory: true);
         await _arch.Context.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: RunSeed));
         await _arch.Context.SendCommandAsync(new EnterDungeonCommand(Request(), heroClassId));
         Hero.Strength = 15;

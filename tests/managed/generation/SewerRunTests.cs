@@ -184,14 +184,8 @@ public sealed class SewerContinuationTests : EquipmentCommandFixture
                 .Concat(f.Heaps.Values.SelectMany(h => h.Items).Concat(f.Mobs.Values.SelectMany(m => m.LootItems))
                     .Where(i => i.Artifact != null).Select(i => i.DefinitionId));
         _seed = 20260505;
-        await StartHero("warrior");
         // 该双神器样本与预览使用同一解锁进度，炼金房不放残页。
-        for (int i = 0; i < 4; i++)
-        {
-            var page = ItemInstance.Create(Dungeon.AllocateItemId(Run), ItemDefinitionId.AlchemyPage, 1, 0, true, false);
-            Floor.Items.Add(GroundItemState.FromItemInstance(page, Hero.Cell, i));
-            await Act(HeroIntent.PickUp(Hero.Cell, page.ItemId));
-        }
+        await StartHero("warrior", laboratoryKnown: true);
         var original = SewerFloorGenerator.Generate(_seed, 3);
         var natural = original.GroundItems.Concat(original.HeapSpawns.SelectMany(h => h.Items))
             .Concat(original.MobSpawns.Where(m => !m.CarriedLoot.IsDefault).SelectMany(m => m.CarriedLoot))
