@@ -24,6 +24,9 @@ func _run() -> void:
 	if not page: return
 	var canvas := page.get_node("DungeonCanvas")
 	await create_timer(.5).timeout
+	if canvas.get("HeroInteraction") != "":
+		_fail("Loading a slot replayed an interaction")
+		return
 	match variant:
 		"slam":
 			var layer := canvas.get_node("EnvironmentFields")
@@ -69,6 +72,9 @@ func _run() -> void:
 			if not item or not item.visible or not item.texture:
 				_fail("Missing pickup sprite")
 				return
+			if canvas.get("HeroInteraction") != "PickUp" or page.get("IsPresenting"):
+				_fail("Pickup gesture missing or blocking input")
+				return
 			var target := _find_button(page, "BackpackToolButton").get_global_rect().get_center()
 			var distance := item.global_position.distance_to(target)
 			var scale := item.scale.x
@@ -78,8 +84,24 @@ func _run() -> void:
 				_fail("Pickup failed to shrink toward the backpack")
 				return
 			if not await _check_state(page, 1, 1038): return
-			if item.visible:
-				_fail("Pickup survived its half-second flight")
+			if item.visible or canvas.get("HeroInteraction") != "":
+				_fail("Pickup gesture or item survived its half-second flight")
+				return
+			await _sewer_key(KEY_E)
+			await _sewer_key(KEY_E)
+			for frame in 180:
+				await process_frame
+				if page.get("LiveTurnCount") == 2: break
+			if canvas.get("HeroInteraction") != "Search" or page.get("IsPresenting"):
+				_fail("Search gesture missing or blocking input")
+				return
+			# 在搜寻还未结束时直接走下一步，旧动作不能覆盖跑步或吞掉输入。
+			await _sewer_key(KEY_KP_4)
+			for frame in 180:
+				await process_frame
+				if page.get("LiveHeroCell") == 1037: break
+			if canvas.get("HeroInteraction") != "" or page.get("LiveHeroCell") != 1037 or page.get("LiveTurnCount") != 3:
+				_fail("Movement did not interrupt search cleanly")
 				return
 		"surprise":
 			await _sewer_key(KEY_1)

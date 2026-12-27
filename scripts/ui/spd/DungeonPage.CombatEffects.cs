@@ -65,7 +65,14 @@ public partial class DungeonPage
         }
         _pickup.Texture = SpdUiAtlas.GetItemSprite(item.SpriteRect);
         _pickupZoom = _dungeonCanvas.TileZoom;
-        _pickupFrom = _dungeonCanvas.CellCenter(cell) - Vector2.Down * (6.4f * _pickupZoom);
+        var origin = new Vector2(0, -6.4f);
+        if (cue.PickedUpItemId != null && cell == after.Hero.Cell)
+        {
+            // 脚下的物品从手边飞出，避免大图标盖住脸。远处取物仍从原格起飞。
+            origin = new Vector2(after.Hero.FacingLeft ? -5 : 5, -1);
+            _pickupZoom *= .7f;
+        }
+        _pickupFrom = _dungeonCanvas.CellCenter(cell) + origin * _dungeonCanvas.TileZoom;
         var target = category is ItemCategory.Document or ItemCategory.Key
             ? "MenuPane/HudJournalButton" : "Dock/DesktopToolbar/BackpackToolButton";
         _pickupTo = GetGlobalTransform().AffineInverse() * _hud.GetNode<Button>(target).GetGlobalRect().GetCenter();

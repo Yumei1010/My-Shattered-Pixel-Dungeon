@@ -201,6 +201,8 @@ public sealed partial class SpdDungeonCanvas : Control
         }
         else if (previous!.Hero.Cell != snapshot.Hero.Cell)
         {
+            // 一步播放半个跑步周期，下一步由另一只脚接续。
+            _otherFoot = !_otherFoot;
             _heroFromPos = _heroVisualPos;
             _heroToPos = newHeroTile;
             _heroMoveT = 0f;
@@ -288,7 +290,11 @@ public sealed partial class SpdDungeonCanvas : Control
                 break;
             case DungeonFeedbackKind.ItemPickedUp when fb.PickedUpItemId == null:
                 if (!string.IsNullOrEmpty(fb.Label))
-                    SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.95f, 0.92f, 0.48f, 1f));
+                {
+                    var label = SpawnPopup(snapshot.Size, fb.TargetCell, fb.Label, new Color(0.95f, 0.92f, 0.48f, 1f));
+                    if (fb.OpenedHeap != null && BeforeContact is { } opening && opening.Target == fb.SourceCell)
+                        opening.OpeningPopup = label;
+                }
                 break;
             case DungeonFeedbackKind.ItemUpgraded:
                 SpawnPopup(snapshot.Size, fb.TargetCell, string.IsNullOrEmpty(fb.Label) ? "+1!" : fb.Label, SpdUiAtlas.TitleGold);
@@ -436,6 +442,8 @@ public sealed partial class SpdDungeonCanvas : Control
         AlignEnvironment(origin);
         var terrainSpan = snap.Terrain.AsSpan();
         var varianceSpan = snap.TileVariance.AsSpan();
+        // 只在伸手前保留目标格的旧外观。输入和寻路始终用最新快照。
+        var reach = BeforeContact;
         // GameScene 的水面是一整张循环底图，桥边和炼金锅的透明像素也能透出水面。
         var waterScroll = -(_animClock * 5f % _waterTexture.GetHeight());
         var mapSize = new Vector2(mapW, mapH);
@@ -451,7 +459,8 @@ public sealed partial class SpdDungeonCanvas : Control
                 var pos = y * mapW + x;
                 var dst = new Rect2(origin.X + x * tilePx, origin.Y + y * tilePx, tilePx, tilePx);
 
-                var tileIdx = DungeonTileSheetRules.ResolveTerrainTile(snap.Size, terrainSpan, varianceSpan, pos, snap.Depth);
+                var tileIdx = reach?.Target == pos && reach.DoorTile != DungeonTileSheetRules.NullTile
+                    ? reach.DoorTile : DungeonTileSheetRules.ResolveTerrainTile(snap.Size, terrainSpan, varianceSpan, pos, snap.Depth);
                 if (tileIdx != DungeonTileSheetRules.NullTile && tileIdx != DungeonTileSheetRules.Water)
                 {
                     DrawTextureRectRegion(_sewerTiles, dst, TileSource(tileIdx, DungeonTileSheetRules.SheetColumns));
@@ -568,6 +577,13 @@ public sealed partial class SpdDungeonCanvas : Control
         }
 
         // 3a. 地面容器堆（宝箱、金锁宝箱、水晶宝箱、古旧墓碑、骸骨堆）
+        void DrawHeap(int cell, GroundHeapKind kind)
+        {
+            var r = GroundHeapCatalog.GetSpriteRect(kind);
+            DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, GroundRect(cell, r.Width, r.Height),
+                new Rect2(r.X, r.Y, r.Width, r.Height));
+        }
+        if (reach?.Heap is { } opening) DrawHeap(reach.Target, opening);
         if (!snap.KnownHeaps.IsDefaultOrEmpty)
         {
             foreach (var heap in snap.KnownHeaps)
@@ -577,15 +593,14 @@ public sealed partial class SpdDungeonCanvas : Control
                 if (hx < minX || hx > maxX || hy < minY || hy > maxY)
                     continue;
 
-                var r = GroundHeapCatalog.GetSpriteRect(heap.Kind);
-                DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, GroundRect(heap.Cell, r.Width, r.Height),
-                    new Rect2(r.X, r.Y, r.Width, r.Height));
+                DrawHeap(heap.Cell, heap.Kind);
             }
         }
 
         // 3. 地面物品（金币、露珠、治疗药水、口粮）
         foreach (var item in snap.KnownItems)
         {
+            if (reach?.Heap != null && reach.Target == item.Cell) continue;
             var ix = item.Cell % mapW;
             var iy = item.Cell / mapW;
             if (ix < minX || ix > maxX || iy < minY || iy > maxY)

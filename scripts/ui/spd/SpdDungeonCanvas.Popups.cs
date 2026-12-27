@@ -29,12 +29,13 @@ public sealed partial class SpdDungeonCanvas
             MenuWidgets.T).Push(_popups);
     }
 
-    internal void SpawnPopup(GridSize size, int cell, string text, Color color, string? icon = null)
+    internal DungeonFloatingText? SpawnPopup(GridSize size, int cell, string text, Color color, string? icon = null)
     {
-        if (!size.ContainsCell(cell)) return;
+        if (!size.ContainsCell(cell)) return null;
         var mob = _snapshot?.VisibleMobs.FirstOrDefault(m => m.Cell == cell);
-        new DungeonFloatingText(cell, StatusAnchor(size, cell, _snapshot, mob), _defaultZoom, text, color.ToRgba32(), icon)
-            .Push(_popups);
+        var popup = new DungeonFloatingText(cell, StatusAnchor(size, cell, _snapshot, mob), _defaultZoom, text, color.ToRgba32(), icon);
+        popup.Push(_popups);
+        return popup;
     }
 
     // CharSprite 按目的格的精灵顶边定位。锚点保留在世界坐标，不跟随接下来的移动。
@@ -53,6 +54,7 @@ public sealed partial class SpdDungeonCanvas
         int pixels = DungeonFloatingText.FontSize * _tileZoom;
         foreach (var popup in _popups)
         {
+            if (popup == BeforeContact?.OpeningPopup) continue;
             Texture2D? icon = null;
             if (popup.Icon is { } name && !_popupIcons.TryGetValue(name, out icon))
                 _popupIcons[name] = icon = GD.Load<Texture2D>($"res://resource/art/text_icons/{name}.tres");

@@ -65,6 +65,7 @@ public partial class DungeonPage : Control
     private readonly DungeonViewSessionState _viewSession = new();
     private readonly List<IDisposable> _eventUnregisters = [];
     private readonly List<DungeonFeedbackEvent> _consumedFeedbackHistory = [];
+    private HeroIntent? _pendingGesture;
     private Func<Task> _initializationTaskProvider = static () => GameEntryPoint.InitializationTask;
     private bool _uiBuilt;
     private int _snapshotApplyCount;
@@ -641,6 +642,7 @@ public partial class DungeonPage : Control
         if (!_viewSession.TryBeginIntentRequest(requestId))
             return;
 
+        _pendingGesture = intent;
         // 只有当前请求的拒绝回执可以打开坠落确认，不能把此前的移动意图重放到新会话。
         _jumpCandidate = null;
         if (intent.Kind is HeroIntentKind.StepOrAttack or HeroIntentKind.MoveToCell or HeroIntentKind.WalkToCell &&
@@ -897,7 +899,8 @@ public partial class DungeonPage : Control
         DungeonViewSnapshot? previous,
         DungeonViewSnapshot snap,
         bool isInitial,
-        ImmutableArray<DungeonFeedbackEvent> unconsumedFeedback)
+        ImmutableArray<DungeonFeedbackEvent> unconsumedFeedback,
+        HeroIntent? intent = null)
     {
         var isFirstProjection = previous is null;
         if (isFirstProjection || previous!.RunId != snap.RunId)
@@ -941,6 +944,7 @@ public partial class DungeonPage : Control
             return;
         }
 
+        _dungeonCanvas.StartInteraction(previous!, snap, feedback, intent);
         BeginPresentation(previous!, snap, feedback);
     }
 
@@ -1283,6 +1287,7 @@ public partial class DungeonPage : Control
     private void ResetLocalRunPresentationState()
     {
         StopPresentation();
+        _pendingGesture = null;
         InterruptInput();
         ResetContextActions();
         _bench = null;
@@ -1341,8 +1346,10 @@ public partial class DungeonPage : Control
 
             var decision = _viewSession.ProcessDungeonStateUpdated(sessionToken, message);
             var pause = decision.ClearedInFlightIntent && _pauseOnIntent == message.RequestId;
+            var intent = decision.ClearedInFlightIntent ? _pendingGesture : null;
             if (decision.ClearedInFlightIntent)
             {
+                _pendingGesture = null;
                 _pauseOnIntent = null;
                 _jumpCandidate = null;
             }
@@ -1359,7 +1366,7 @@ public partial class DungeonPage : Control
                         decision.PreviousSnapshot,
                         decision.Snapshot!,
                         isInitial: false,
-                        decision.UnconsumedFeedback);
+                        decision.UnconsumedFeedback, intent);
                     ResumeNote(decision.Snapshot!);
                     break;
 
@@ -1453,6 +1460,7 @@ public partial class DungeonPage : Control
                     return;
 
                 case RunRequestResultReceptionKind.IntentRejected:
+                    _pendingGesture = null;
                     CancelAutoWalk();
                     var jump = _jumpCandidate;
                     _jumpCandidate = null;

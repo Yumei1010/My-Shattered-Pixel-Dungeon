@@ -22,6 +22,8 @@ public sealed partial class SpdDungeonCanvas
         public float Duration => _fps > 0 ? _slots.Length / _fps : HeroStepDuration;
         public Texture2D Last => _slots[^1];
         public Texture2D Sample(float elapsed) => _slots[(int)(elapsed * _fps) % _slots.Length];
+        public Texture2D Step(float progress, bool otherFoot) =>
+            _slots[(int)((progress + (otherFoot ? 1 : 0)) * .5f * _slots.Length) % _slots.Length];
     }
 
     private sealed class ActorAction(ActorClip clip, bool facingLeft, MobSnapshot? dead = null, int rippleCell = -1)
@@ -30,7 +32,21 @@ public sealed partial class SpdDungeonCanvas
         public readonly bool FacingLeft = facingLeft;
         public readonly MobSnapshot? Dead = dead;
         public readonly int RippleCell = rippleCell;
+        public Vector2 Strike;
         public float Elapsed;
+
+        public Vector2 SwingOffset
+        {
+            get
+            {
+                if (Strike == Vector2.Zero) return Vector2.Zero;
+                float t = Elapsed / Clip.Duration;
+                // 蓄力、前探、回正都在原有挥击时长内完成。
+                float pull = Mathf.Sin(Mathf.Pi * Math.Min(1, t * 3));
+                float swing = Mathf.SmoothStep(.26f, .62f, t) * (1 - Mathf.SmoothStep(.7f, 1, t));
+                return Strike * (swing * 2.5f - pull * .75f);
+            }
+        }
     }
 
     private const float RippleDuration = .5f;
@@ -43,6 +59,7 @@ public sealed partial class SpdDungeonCanvas
     private readonly Dictionary<ActorId, ActorAction> _actorActions = [];
     private readonly Dictionary<ActorId, ImmutableArray<int>> _mobPaths = [];
     private float _mobStep, _mobDuration;
+    private bool _otherFoot;
 
     private ActorClip Clip(ActorArt art, string name)
     {
@@ -72,7 +89,12 @@ public sealed partial class SpdDungeonCanvas
 
         float Play(ActorId actorId, ActorClip clip, bool facingLeft, MobSnapshot? dead = null, int rippleCell = -1)
         {
-            _actorActions[actorId] = new(clip, facingLeft, dead, rippleCell);
+            var action = new ActorAction(clip, facingLeft, dead, rippleCell);
+            if (feedback.Kind is DungeonFeedbackKind.HeroAttackHit or DungeonFeedbackKind.HeroSurpriseHit
+                    or DungeonFeedbackKind.HeroAttackMiss or DungeonFeedbackKind.MobAttackHit or DungeonFeedbackKind.MobAttackMiss
+                && before.Size.AreAdjacent(source, target))
+                action.Strike = (CellToCenter(before.Size, target) - CellToCenter(before.Size, source)).Normalized();
+            _actorActions[actorId] = action;
             return clip.Duration;
         }
 
@@ -144,6 +166,11 @@ public sealed partial class SpdDungeonCanvas
 
     internal void AdvanceActors(float dt)
     {
+        if (_interaction != null)
+        {
+            _interaction.Time += dt;
+            if (_interaction.Progress >= 1) _interaction = null;
+        }
         if (_mobPaths.Count > 0)
         {
             _mobStep += dt;
@@ -180,6 +207,8 @@ public sealed partial class SpdDungeonCanvas
 
     internal void ClearActorFeedback()
     {
+        _interaction = null;
+        _otherFoot = false;
         _actorActions.Clear();
         _ripples.Clear();
         _mobPaths.Clear();
@@ -209,13 +238,17 @@ public sealed partial class SpdDungeonCanvas
         var tint = !hero.IsAlive ? new Color(0.6f, 0.45f, 0.45f, 0.85f)
             : invisible ? new Color(0.85f, 0.92f, 1f, 0.5f) : Colors.White;
         var action = _actorActions.GetValueOrDefault(hero.ActorId);
+        var interaction = action == null && hero.IsAlive && _heroMoveT >= 1f ? _interaction : null;
         var frame = action != null ? action.Clip.Sample(action.Elapsed)
             : !hero.IsAlive ? Clip(art, "die").Last
+            : interaction != null ? interaction.Frame
             : flying ? Clip(art, "fly").Sample(_animClock)
-            : _heroMoveT < 1f ? Clip(art, "run").Sample(_heroMoveT * HeroStepDuration)
+            : _heroMoveT < 1f ? Clip(art, "run").Step(_heroMoveT, _otherFoot)
             : Clip(art, "idle").Sample(_animClock);
-        if (Flashing(hero.ActorId)) tint = new Color(12, 12, 12);
-        DrawActor(frame, ActorRect(center, HeroWidth, HeroHeight), tint, action?.FacingLeft ?? hero.FacingLeft);
+        center += (action?.SwingOffset ?? interaction?.Offset ?? Vector2.Zero) * _tileZoom;
+        if (hero.IsAlive) ApplyImpact(hero.ActorId, hero.Cell, ref center, ref tint);
+        DrawActor(frame, ActorRect(center, HeroWidth, HeroHeight), tint, action?.FacingLeft ?? interaction?.FacingLeft ?? hero.FacingLeft);
+        if (interaction?.Held != null) DrawHeldItem(interaction, center, tint);
     }
 
     private Texture2D MobTexture(MobSnapshot mob)
@@ -258,17 +291,30 @@ public sealed partial class SpdDungeonCanvas
     private void DrawMobSprite(MobSnapshot mob, Vector2 center)
     {
         var frame = MobTexture(mob);
-        var tint = Flashing(mob.ActorId) ? new Color(12, 12, 12) : Colors.White;
+        var action = _actorActions.GetValueOrDefault(mob.ActorId);
+        center += (action?.SwingOffset ?? Vector2.Zero) * _tileZoom;
+        var tint = Colors.White;
+        ApplyImpact(mob.ActorId, mob.Cell, ref center, ref tint);
         tint.A = ActorArt.Opacity(mob);
-        bool facingLeft = _actorActions.GetValueOrDefault(mob.ActorId)?.FacingLeft ?? mob.FacingLeft;
+        bool facingLeft = action?.FacingLeft ?? mob.FacingLeft;
         DrawActor(frame, MobRect(mob, center, frame), tint, facingLeft, mob);
     }
 
-    private bool Flashing(ActorId actor)
+    private void ApplyImpact(ActorId actor, int cell, ref Vector2 center, ref Color tint)
     {
-        foreach (var hit in _impacts)
-            if (hit.Victim == actor && hit.Elapsed < .05f) return true;
-        return false;
+        for (int i = _impacts.Count - 1; i >= 0; i--)
+        {
+            var hit = _impacts[i];
+            if (hit.Victim != actor || hit.Elapsed >= .14f) continue;
+            if (hit.Elapsed < .05f) tint = new Color(12, 12, 12, tint.A);
+            if (hit.Count > 0 && hit.Cell == cell)
+            {
+                float t = hit.Elapsed / .14f;
+                float recoil = Mathf.SmoothStep(0, .25f, t) * (1 - Mathf.SmoothStep(.25f, 1, t));
+                center += Vector2.FromAngle(hit.Direction) * (1.5f * _tileZoom * recoil);
+            }
+            break;
+        }
     }
 
     private void DrawActor(Texture2D frame, Rect2 rect, Color tint, bool facingLeft, MobSnapshot? mob = null)
