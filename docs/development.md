@@ -537,6 +537,28 @@ BASH
 
 原版对照的场景、档位准备和可比范围见[窗口研究记录](research/p5-09-windows.md)。私有包 `P5-09-R2-linux.zip` 解压后可按包内说明离线核对原始操作、存档、前序回归和故障样本。R1 是首次交付的开发记录，含旧的截图集和校验规则。原版 Bundle 与本项目的 JSON 分别由各自的程序读取，不能混用。
 
+## P5-10 桌面组合复跑
+
+[实测条件](research/p5-10-desktop.md)列出每组的语言、尺寸、进度、首个差异和输入后状态。私有证据包 `P5-10-R1-linux.zip` 完整解压后，进入含 `index.html` 的目录。使用 Python 3.11 以上、NumPy、Pillow 与 Node.js 18 以上，禁用 `-O`。为故障注入保留临时写入空间。下列命令只读已采结果，故障样本写到临时目录。
+
+```bash
+python3 -B verify_all.py
+```
+
+定向检查时可分别运行以下命令。使用本仓库的脚本时，将 `verify` 改为仓库中 `tests/godot` 的绝对路径。不要把录制目录指向自己的存档。
+
+```bash
+python3 -B verify/p510_evidence.py live/paired17 controls15
+python3 -B verify/p510_rejections.py live/paired17 controls15
+for check in route interactions search secondary trace_rejections
+do
+    python3 -B "verify/p510_$check.py" live || exit 1
+done
+python3 -B verify/p510_groups.py p5-sewers-groups.tsv archive/7 archive/8 archive/9 .
+```
+
+`route` 对应首局、同种子雾边、死亡重开与出口存读。`interactions` 核对拾取、投蜂、火场与跳崖等单项。`search` 检查二层门、指南和容器。`secondary` 检查后一次连续路线和二至五层隔离存档。`groups` 保留原表前九列，校验引用和证据分类。归档只带索引所需的上游图，完整重验上游仍用相应包。每次重新采集均应保留初次失败，单独记录改动条件、版本和完整复跑。
+
 ## 设置窗口
 
 从 [SettingsMenu](../scenes/ui/menu/settings_menu/settings_menu.tscn) 调整外框和底部标签栏。标题页和地牢共用此场景。单独打开下列场景即可预览对应内容，横屏内容区为 223 × 86 逻辑像素。

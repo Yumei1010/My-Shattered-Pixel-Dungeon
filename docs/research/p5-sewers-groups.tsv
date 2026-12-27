@@ -16,8 +16,8 @@
 15	一层	Escape	基础介绍返回	3	T1	正文与数字	seed/04-start.png	首层常驻栏、字体与背包，教学进度不同	条件变化	10:frontier/cjn#r015|F:book,reopen,clear|9:welcome	自定义档打开普通日志，首局引导和读页返回另核。
 16	一层	左键 384, 368	一层南门	3	V1	视野与遮挡		仅索引	同种子复跑	10:frontier/cjn#r016	从 early 续玩后经门到 553，双方时间 15。
 17	一层	左键 320, 450	一层水道西端	3	I1	选物与瞄准		仅索引	同种子复跑	10:frontier/cjn#r017|10:frontier/control|10:frontier/replay	原失败在左点未探索的 668。修后同到 592，时间 16。深雾、右键和查看分测。
-18	一层	左键 610, 548	一层投石锁敌	2	I1	选物与瞄准		仅索引	同种子复跑	10:frontier/cjn#r018|10:paired9/960x600-zhs	查看同一坐标输入后的目标与快捷槽状态，取消和重选另测。
-19	一层	左键 838, 596	投掷瞄准	2	I1	选物与瞄准	desktop/05-aim.png	投石选点，敌情不同	同种子复跑	10:frontier/cjn#r019|10:paired9/960x600-zhs	查看同一坐标输入后的目标与快捷槽状态，取消和重选另测。
+18	一层	左键 610, 548	一层投石锁敌	2	I1	选物与瞄准		仅索引	同种子复跑	10:frontier/cjn#r018|10:paired17/960x600-zhs	查看同一坐标输入后的目标与快捷槽状态，取消和重选另测。
+19	一层	左键 838, 596	投掷瞄准	2	I1	选物与瞄准	desktop/05-aim.png	投石选点，敌情不同	同种子复跑	10:frontier/cjn#r019|10:paired17/960x600-zhs	查看同一坐标输入后的目标与快捷槽状态，取消和重选另测。
 20	一层	左键 384, 366	投石命中睡鼠	4	F3	战斗与拾取	desktop/07-thrown.png	投掷反馈，结算时点不同	同种子复跑	10:frontier/cjn#r020	两次投石均有提交，两石最终位于 629、630。睡鼠死亡时点与实录有别。
 21	一层	左键 632, 440	快捷投石	2	F3	战斗与拾取		仅索引	同种子复跑	10:frontier/cjn#r021	两次投石均有提交，两石最终位于 629、630。睡鼠死亡时点与实录有别。
 22	一层	左键 414, 364	二次命中	3	F3	战斗与拾取		仅索引	同种子复跑	10:frontier/cjn#r022	两次投石均有提交，两石最终位于 629、630。睡鼠死亡时点与实录有别。
@@ -80,7 +80,7 @@
 79	一层	左键 738, 232	一层回到侧门	3	V1	视野与遮挡		仅索引	同类复现	7:views/door|10:frontier/cjn#r016	对照出入、门状态和水岸遮挡，未配对历史岔道。
 80	二层	左键 798, 334	一层下楼梯口	3	U1	开场与续玩		仅索引	同类复现	J:pass10,pass11|G:levelD,entry2	另局一二层交界，入场与下次操作，楼梯位置不同。
 81	二层	观察	二层入口	1	U1	开场与续玩		仅索引	同类复现	J:pass10,pass11|G:levelD,entry2	另局一二层交界，入场与下次操作，楼梯位置不同。
-82	一层	左键 480, 332	回一层补查南支路	4	U1	开场与续玩		仅索引	单端	J:first5,d4return	原版实际由五返四，非二返一。Godot 返层另见自动路线，未配对南支路。
+82	一层	左键 480, 332	回一层补查南支路	4	U1	开场与续玩		仅索引	同类复现	10:secondary/back2#start,arrived,step|J:first5,d4return	从二层入口返一层 783，下一拍等待。南支路原进度没有复刻。
 83	一层	左键 318, 242	一层检查木障	2	V1	视野与遮挡		仅索引	同类复现	10:extras/wood#check,closed	另档实测木障查看、关闭与转入投掷，位置不同。
 84	一层	左键 448, 311	木障检查	2	V1	视野与遮挡		仅索引	同类复现	10:extras/wood#check,closed	另档实测木障查看、关闭与转入投掷，位置不同。
 85	一层	左键 720, 548	一层猩红药剂	2	I1	选物与瞄准		仅索引	同类复现	10:extras/wood#flame,aim,burn|10:extras/water-green|10:extras/labels-zhs#amber,violet	另档实测投掷、延迟烧毁、物品损毁及未鉴定外观，药剂颜色与历史进度不同。
@@ -103,7 +103,7 @@
 102	一层	左键 648, 496	一层升级纹章布甲	4	I2	卷轴与装备		仅索引	同类复现	8:armor|J:select-b,confirm-b|G:garmor,g-preview,g-upgraded	核查选装、确认、连续升级与取消，武器和护甲不同。
 103	一层	左键 710, 596	一层确认升级	4	I2	卷轴与装备		仅索引	同类复现	8:armor|J:select-b,confirm-b|G:garmor,g-preview,g-upgraded	核查选装、确认、连续升级与取消，武器和护甲不同。
 104	一层	左键 520, 580	一层回大厅	3	M1	移动与中断		仅索引	同类复现	7:views/door|7:views/grass|7:gesture	独立查通行、遮挡与镜头，未对齐历史走位。
-105	一层	左键 546, 434	一层拾露珠	2	F3	战斗与拾取		仅索引	同类复现	8:refill|10:paired9/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
+105	一层	左键 546, 434	一层拾露珠	2	F3	战斗与拾取		仅索引	同类复现	8:refill|10:paired17/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
 106	一层	左键 514, 412	一层南支路门	2	V1	视野与遮挡		仅索引	同类复现	7:views/door|7:views/grass|7:gesture	独立查通行、遮挡与镜头，未对齐历史走位。
 107	一层	左键 510, 380	一层水路东门	2	V1	视野与遮挡		仅索引	同类复现	7:views/door|7:views/grass|7:gesture	独立查通行、遮挡与镜头，未对齐历史走位。
 108	一层	左键 480, 365	一层门旁	2	V1	视野与遮挡		仅索引	同类复现	7:views/door|7:views/grass|7:gesture	独立查通行、遮挡与镜头，未对齐历史走位。
@@ -111,7 +111,7 @@
 110	一层	左键 544, 336	一层双鼠房	2	F3	战斗与拾取		仅索引	同类复现	J:rat1,aimrat2|G:rat-new,slay1|7:combat/cooldown	另局对鼠战及受击，位置、闪避和击杀顺序不同。
 111	一层	左键 512, 302	一层水中攻鼠	2	F3	战斗与拾取		仅索引	同类复现	J:rat1,aimrat2|G:rat-new,slay1|7:combat/cooldown	另局对鼠战及受击，位置、闪避和击杀顺序不同。
 112	一层	左键 512, 302	一层击鼠	2	F3	战斗与拾取		仅索引	同类复现	J:rat1,aimrat2|G:rat-new,slay1|7:combat/cooldown	另局对鼠战及受击，位置、闪避和击杀顺序不同。
-113	一层	左键 546, 368	一层拾青色药剂	2	F3	战斗与拾取		仅索引	同类复现	8:refill|10:paired9/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
+113	一层	左键 546, 368	一层拾青色药剂	2	F3	战斗与拾取		仅索引	同类复现	8:refill|10:paired17/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
 114	一层	左键 510, 366	一层站物迎击	2	F3	战斗与拾取		仅索引	同类复现	J:rat1,aimrat2|G:rat-new,slay1|7:combat/cooldown	另局对鼠战及受击，位置、闪避和击杀顺序不同。
 115	一层	左键 510, 368	一层首次升级	4	U3	属性与天赋		仅索引	同类复现	9:level|J:level-up,up-a	核对升级头像、入口与下次操作，未对齐水边击杀和地面物。
 116	一层	左键 936, 346	一层拾取按钮	2	F3	战斗与拾取		仅索引	同类复现	9:level|J:level-up,up-a	核对升级头像、入口与下次操作，未对齐水边击杀和地面物。
@@ -139,7 +139,7 @@
 138	二层	左键 632, 440	二层双敌瞄准	2	I1	选物与瞄准		仅索引	同类复现	8:quick|8:blocked|F:aim1,after1,shot2	双端查单目标、受阻与飞行，原敌种、睡眠状态与掉落未配齐。
 139	二层	左键 352, 368	二层远程偷袭	3	M1	移动与中断		仅索引	同类复现	8:quick|8:blocked|F:aim1,after1,shot2	双端查单目标、受阻与飞行，原敌种、睡眠状态与掉落未配齐。
 140	二层	左键 350, 366	二层蛇掉落	2	M1	移动与中断		仅索引	同类复现	8:quick|8:blocked|F:aim1,after1,shot2	双端查单目标、受阻与飞行，原敌种、睡眠状态与掉落未配齐。
-141	二层	左键 936, 386	二层回收	2	M1	移动与中断		仅索引	同类复现	8:refill|10:paired9/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
+141	二层	左键 936, 386	二层回收	2	M1	移动与中断		仅索引	同类复现	8:refill|10:paired17/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
 142	二层	左键 640, 368	二层卷轴门口	2	V1	视野与遮挡		仅索引	同类复现	7:views/door|7:views/grass|7:gesture	独立查通行、遮挡与镜头，未对齐历史走位。
 143	二层	左键 940, 390	二层拾卷轴	2	F3	战斗与拾取		仅索引	同类复现	J:getupgrade,upgrade-b|G:upgrade-g,gread|8:armor	另局核对升级卷轴入口和选物，未配对拾取位置及鉴定前堆叠。
 144	二层	左键 602, 430	二层木板金币	2	M1	移动与中断		仅索引	同类复现	9:gold|J:gold2|G:gold3	核持有与累计金币，不套用原实录金额。
@@ -156,14 +156,14 @@
 155	二层	左键 448, 366	二层近战豺狼人	2	M1	移动与中断		仅索引	同类复现	7:combat/cooldown|7:combat/ready|10:audiofinal/combat	另以固定攻击者核对追击、闪避、攻击顺序、盾与血条，未逐怪对齐。
 156	二层	左键 448, 366	二层连续交锋	2	M1	移动与中断		仅索引	同类复现	7:combat/cooldown|7:combat/ready|10:audiofinal/combat	另以固定攻击者核对追击、闪避、攻击顺序、盾与血条，未逐怪对齐。
 157	二层	左键 448, 366	二层解决豺狼人	2	M1	移动与中断		仅索引	同类复现	7:combat/cooldown|7:combat/ready|10:audiofinal/combat	另以固定攻击者核对追击、闪避、攻击顺序、盾与血条，未逐怪对齐。
-158	二层	左键 416, 432	二层取回石头	2	M1	移动与中断		仅索引	同类复现	8:refill|10:paired9/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
+158	二层	左键 416, 432	二层取回石头	2	M1	移动与中断		仅索引	同类复现	8:refill|10:paired17/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
 159	二层	左键 480, 366	二层攻南鼠	2	F3	战斗与拾取		仅索引	同类复现	J:rat1,aimrat2|G:rat-new,slay1|7:combat/cooldown	另局对鼠战及受击，位置、闪避和击杀顺序不同。
 160	二层	左键 916, 58	二层饥饿提示	2	U2	教学与日志		仅索引	同类复现	9:welcome|9:zhs|F:book,reopen	首局阅读、闪烁与 HUD 恢复另验，未逐页重遇各层特定指南。
 161	二层	Escape	二层饥饿返回	2	U2	教学与日志		仅索引	同类复现	9:welcome|9:zhs|F:book,reopen	首局阅读、闪烁与 HUD 恢复另验，未逐页重遇各层特定指南。
 162	二层	左键 480, 364	二层击退鼠	2	F3	战斗与拾取		仅索引	同类复现	J:rat1,aimrat2|G:rat-new,slay1|7:combat/cooldown	另局对鼠战及受击，位置、闪避和击杀顺序不同。
 163	二层	左键 482, 362	二层结束鼠战	2	M1	移动与中断		仅索引	同类复现	J:rat1,aimrat2|G:rat-new,slay1|7:combat/cooldown	另局对鼠战及受击，位置、闪避和击杀顺序不同。
-164	二层	左键 448, 400	二层拾石	2	F3	战斗与拾取		仅索引	同类复现	8:refill|10:paired9/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
-165	二层	左键 938, 394	二层整理投石	2	I1	选物与瞄准		仅索引	同类复现	8:refill|10:paired9/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
+164	二层	左键 448, 400	二层拾石	2	F3	战斗与拾取		仅索引	同类复现	8:refill|10:paired17/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
+165	二层	左键 938, 394	二层整理投石	2	I1	选物与瞄准		仅索引	同类复现	8:refill|10:paired17/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
 166	二层	左键 510, 398	检查遗骸	3	M1	移动与中断		仅索引	同类复现	10:isolation/heap-green#look,reach,resume,take,step|10:isolation/direct-green#reach,take	二层同码隔离骸骨，移远两只敌人。891 格打开，续玩后到 890 拾取沉睡符石，视野与下一回合另核。
 167	二层	左键 512, 368	二层遗骸符石	2	M1	移动与中断		仅索引	同类复现	10:isolation/heap-green#look,reach,resume,take,step|10:isolation/direct-green#reach,take	二层同码隔离骸骨，移远两只敌人。891 格打开，续玩后到 890 拾取沉睡符石，视野与下一回合另核。
 168	二层	左键 574, 306	二层拾第二卷	2	F3	战斗与拾取		仅索引	同类复现	J:getupgrade,upgrade-b|G:upgrade-g,gread|8:armor	另局核对升级卷轴入口和选物，未配对拾取位置及鉴定前堆叠。
@@ -192,7 +192,7 @@
 191	二层	Escape	二层取消输入	2	M1	移动与中断		仅索引	同类复现	7:cancel|10:rest-green/button-20	核主动取消及长休结束后的输入，未在原 Z 时刻回退。
 192	二层	Shift_L	按 Shift 后重试快捷键	2	M1	移动与中断		仅索引	同类复现	10:z-input/shift-20	分按左 Shift 与 Z，另档长休、重读和下一步。
 193	二层	z	二层按Z恢复	4	M1	移动与中断		仅索引	同类复现	10:z-input/shift-20	分按左 Shift 与 Z，另档长休、重读和下一步。
-194	二层	左键 446, 330	二层收战利品	2	M1	移动与中断		仅索引	同类复现	8:refill|10:paired9/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
+194	二层	左键 446, 330	二层收战利品	2	M1	移动与中断		仅索引	同类复现	8:refill|10:paired17/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
 195	二层	space	二层空格拾金	2	M1	移动与中断		仅索引	同类复现	10:extras/floor-gold#collected,step|10:extras/items-zhs#on-gold,gold	另档区分脚下空格拾金和方向键移动再拾金。
 196	二层	z	二层休息遇敌	3	M1	移动与中断		仅索引	同类复现	10:rest-green/space-20|10:rest-green/kp5-20|10:rest-green/button-19|G:rest5,rest-end	对照饥饿打断与自然恢复，非原怪物靠近时点。
 197	二层	Right	二层鼠迫近	2	M1	移动与中断		仅索引	同类复现	10:single/arrows|10:single/diagonal|10:single/roll|10:single/repeated	独立测长按、滚键、重复与松开。原表两次 Right 是分键，轨迹不可等同。
@@ -235,10 +235,10 @@
 234	三层	左键 482, 434	三层开门	2	V1	视野与遮挡		仅索引	同类复现	J:floor3,d4start,first5|G:entry3,d4status,enter5	核对进入下一层与后续输入，推进顺序和数值按各自存档。
 235	三层	左键 416, 584	三层取第二瓶白药	3	F3	战斗与拾取		仅索引	同类复现	J:potion1,strong,strength-b,strong3|G:str1|9:level	对照力量药剂入口和属性反馈，等级、力量及饮用次序未对齐。
 236	三层	左键 478, 400	三层力量药剂	2	F3	战斗与拾取		仅索引	同类复现	J:potion1,strong,strength-b,strong3|G:str1|9:level	对照力量药剂入口和属性反馈，等级、力量及饮用次序未对齐。
-237	三层	space	三层空格拾起	2	F3	战斗与拾取		仅索引	同类复现	8:refill|10:paired9/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
+237	三层	space	三层空格拾起	2	F3	战斗与拾取		仅索引	同类复现	8:refill|10:paired17/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
 238	三层	1	三层投蛇瞄准	2	I1	选物与瞄准		仅索引	同类复现	8:quick|8:blocked|F:aim1,after1,shot2	双端查单目标、受阻与飞行，原敌种、睡眠状态与掉落未配齐。
 239	三层	左键 480, 428	三层投石	2	I1	选物与瞄准		仅索引	同类复现	8:quick|8:blocked|F:aim1,after1,shot2	双端查单目标、受阻与飞行，原敌种、睡眠状态与掉落未配齐。
-240	三层	左键 450, 240	三层取橙药	2	F3	战斗与拾取		仅索引	同类复现	8:refill|10:paired9/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
+240	三层	左键 450, 240	三层取橙药	2	F3	战斗与拾取		仅索引	同类复现	8:refill|10:paired17/960x600-zhs	核对拾取、投掷物重填和再次选中。物种、触发键和数量未全对齐。
 241	三层	左键 416, 236	三层入西通道	2	M1	移动与中断		仅索引	同类复现	J:finish-snake|G:snake-loot|7:views/door	蛇战和门状态分测，未核原伏击位置。
 242	三层	左键 418, 240	三层西门过蛇	2	V1	视野与遮挡		仅索引	同类复现	J:finish-snake|G:snake-loot|7:views/door	蛇战和门状态分测，未核原伏击位置。
 243	三层	左键 480, 266	三层向北穿门	2	V1	视野与遮挡		仅索引	同类复现	J:finish-snake|G:snake-loot|7:views/door	蛇战和门状态分测，未核原伏击位置。
@@ -246,7 +246,7 @@
 245	三层	左键 414, 110	三层毒气扩散	3	F1	持续环境与魔焰		仅索引	同类复现	7:views/fields|G:afterpoison	另核可见毒气说明与中毒反馈，未配齐踩中、扩散、脱离全程。
 246	三层	左键 448, 202	三层持续中毒打断	2	F1	持续环境与魔焰		仅索引	同类复现	7:views/fields|G:afterpoison	另核可见毒气说明与中毒反馈，未配齐踩中、扩散、脱离全程。
 247	三层	左键 416, 148	三层脱离毒气边缘	2	F1	持续环境与魔焰		仅索引	同类复现	7:views/fields|G:afterpoison	另核可见毒气说明与中毒反馈，未配齐踩中、扩散、脱离全程。
-248	三层	d	三层毒杀蛇后战鼠	2	F1	持续环境与魔焰		仅索引	未配对	-	缺毒杀蛇后紧接鼠战的配对。
+248	三层	d	三层毒杀蛇后战鼠	2	F1	持续环境与魔焰		仅索引	同类复现	10:secondary/snake3#gas,rat,fight,finish	将蛇调到毒气旁并留 1 血，接鼠战。两端最后都在 1131，生命 13 与 12。
 249	三层	d	三层通道击鼠	2	F3	战斗与拾取		仅索引	同类复现	7:combat/cooldown|7:combat/ready|10:audiofinal/combat	另以固定攻击者核对追击、闪避、攻击顺序、盾与血条，未逐怪对齐。
 250	三层	左键 352, 398	三层小室	2	V1	视野与遮挡		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
 251	三层	左键 416, 336	三层取升级卷	2	I2	卷轴与装备		仅索引	同类复现	J:getupgrade,upgrade-b|G:upgrade-g,gread|8:armor	另局核对升级卷轴入口和选物，未配对拾取位置及鉴定前堆叠。
@@ -297,7 +297,7 @@
 296	三层	左键 720, 550	三层补充口粮	2	I1	选物与瞄准		仅索引	同类复现	J:ration,firstmeal,d4ration,bite|G:meal5,meal5effect	背包与食用前后分列，食品、饥饿时点和楼层不同。
 297	三层	左键 854, 582	三层吃完口粮	2	I1	选物与瞄准		仅索引	同类复现	J:ration,firstmeal,d4ration,bite|G:meal5,meal5effect	背包与食用前后分列，食品、饥饿时点和楼层不同。
 298	四层	左键 478, 300	三层下楼	4	U1	开场与续玩		仅索引	同类复现	J:floor3,d4start,first5|G:entry3,d4status,enter5	核对进入下一层与后续输入，推进顺序和数值按各自存档。
-299	三层	左键 480, 336	四层回三层找幽灵	4	U1	开场与续玩		仅索引	单端	J:first5,d4return	原版中途折返找委托，楼层不同，Godot 本局在三层交差后直接下行。
+299	三层	左键 480, 336	四层回三层找幽灵	4	U1	开场与续玩		仅索引	同类复现	10:secondary/back4#start,arrived,step|10:secondary/trick3#chat,accept	四层回三层落点 529。接委托另档，未串成同次寻人。
 300	三层	左键 480, 400	三层回收门口金币	2	V1	视野与遮挡		仅索引	同类复现	9:gold|J:gold2|G:gold3	核持有与累计金币，不套用原实录金额。
 301	三层	左键 578, 248	三层环池北侧	2	V1	视野与遮挡		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
 302	三层	左键 354, 232	三层水池西北	2	V1	视野与遮挡		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
@@ -314,15 +314,15 @@
 313	三层	左键 862, 548	蜂蜜罐菜单	2	I1	选物与瞄准		仅索引	同类复现	10:extras/bee-turn|10:extras/labels-zhs#honey	另档投蜂与守罐，目标换成老鼠。诡术师另见 317。
 314	三层	左键 772, 596	三层投蜂瞄准	2	I1	选物与瞄准		仅索引	同类复现	10:extras/bee-turn|10:extras/labels-zhs#honey	另档投蜂与守罐，目标换成老鼠。诡术师另见 317。
 315	三层	左键 546, 510	三层投蜂战诡术师	4	I1	选物与瞄准		仅索引	同类复现	10:extras/bee-turn|10:extras/labels-zhs#honey	另档投蜂与守罐，目标换成老鼠。诡术师另见 317。
-316	三层	观察	三层毒镖和蜜蜂状态	1	F3	战斗与拾取		仅索引	未配对	-	未能同时复现毒镖与蜜蜂状态。
-317	三层	左键 578, 220	三层掩护避毒镖	2	F3	战斗与拾取		仅索引	单端	G:trick,d4hide,gcover,drops,gloot	Godot 自然局豺狼诡术师，原版自然局为巨钳螃蟹。未配对击杀手段及毒镖。
+316	三层	观察	三层毒镖和蜜蜂状态	1	F3	战斗与拾取		仅索引	同类复现	10:secondary/trickvisible#ready,toss,door,past|10:secondary/trick-green#ready,toss,door,past	同档投蜂复核反击。首轮原版有中毒，复跑未同时中毒。贴身退让和远程连击分测。
+317	三层	左键 578, 220	三层掩护避毒镖	2	F3	战斗与拾取		仅索引	同类复现	10:secondary/trick-hide#door,hide,corner,wait|G:trick,d4hide,gcover	转角与掩护另测，未将两端不同的命中与扣血当作相同战果。
 318	三层	space	三层蜜蜂追击	2	F3	战斗与拾取		仅索引	同类复现	10:extras/bee-turn	另档蜜蜂出击、仇恨、读档及反击，目标和随机伤害不同。
-319	三层	左键 480, 502	三层跟随诡术师	2	F3	战斗与拾取		仅索引	单端	G:trick,d4hide,gcover,drops,gloot	Godot 自然局豺狼诡术师，原版自然局为巨钳螃蟹。未配对击杀手段及毒镖。
-320	三层	左键 512, 424	三层门外追逐	2	F3	战斗与拾取		仅索引	单端	G:trick,d4hide,gcover,drops,gloot	Godot 自然局豺狼诡术师，原版自然局为巨钳螃蟹。未配对击杀手段及毒镖。
-321	三层	左键 512, 366	从蜜蜂旁穿门	2	V1	视野与遮挡		仅索引	未配对	-	缺蜜蜂旁穿门的配对。
+319	三层	左键 480, 502	三层跟随诡术师	2	F3	战斗与拾取		仅索引	同类复现	10:secondary/trick-hide#back,chase,pursuit	追逐后一个停在 1538，一个停在门格 1537，门的开合与占用相符。
+320	三层	左键 512, 424	三层门外追逐	2	F3	战斗与拾取		仅索引	同类复现	10:secondary/trick-hide#back,chase,pursuit	追逐后一个停在 1538，一个停在门格 1537，门的开合与占用相符。
+321	三层	左键 512, 366	从蜜蜂旁穿门	2	V1	视野与遮挡		仅索引	同类复现	10:secondary/trick-green#toss,door,past	投蜂后连续向左穿过 1537，双端落在 1536。诡术师和守罐蜂移动路径不同。
 322	三层	1	三层最后投石	2	I1	选物与瞄准		仅索引	同类复现	8:quick|8:blocked|F:aim1,after1,shot2	双端查单目标、受阻与飞行，原敌种、睡眠状态与掉落未配齐。
 323	三层	左键 480, 490	投石尝试	3	I1	选物与瞄准		仅索引	同类复现	8:quick|8:blocked|F:aim1,after1,shot2	双端查单目标、受阻与飞行，原敌种、睡眠状态与掉落未配齐。
-324	三层	左键 422, 430	三层转角挡镖	2	F3	战斗与拾取		仅索引	单端	G:trick,d4hide,gcover,drops,gloot	Godot 自然局豺狼诡术师，原版自然局为巨钳螃蟹。未配对击杀手段及毒镖。
+324	三层	左键 422, 430	三层转角挡镖	2	F3	战斗与拾取		仅索引	同类复现	10:secondary/trick-hide#door,hide,corner,wait|G:trick,d4hide,gcover	转角与掩护另测，未将两端不同的命中与扣血当作相同战果。
 325	三层	左键 480, 460	三层符石房诱敌	2	F3	战斗与拾取		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
 326	三层	z	三层守门等待	2	M1	移动与中断		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
 327	三层	w	三层门口蛇	2	F3	战斗与拾取		仅索引	同类复现	J:finish-snake|G:snake-loot|7:views/door	蛇战和门状态分测，未核原伏击位置。
@@ -342,9 +342,9 @@
 341	三层	左键 378, 428	三层撤离飞镖射线	2	V1	视野与遮挡		仅索引	同类复现	8:refill|8:blocked|7:views/door	核查遮挡、回收和重选，未还原追兵与门口物品组合。
 342	三层	z	三层等敌追来	2	M1	移动与中断		仅索引	同类复现	8:refill|8:blocked|7:views/door	核查遮挡、回收和重选，未还原追兵与门口物品组合。
 343	三层	观察	三层观察休息结束	1	M1	移动与中断		仅索引	同类复现	10:rest-green/space-20|10:rest-green/kp5-20|10:rest-green/button-19|G:rest5,rest-end	对照饥饿打断与自然恢复，非原怪物靠近时点。
-344	三层	space	等待蝇群	2	F3	战斗与拾取		仅索引	单端	J:swarmin,swarm-c	原版另局遇蝇群，未配对等待时点。
+344	三层	space	等待蝇群	2	F3	战斗与拾取		仅索引	同类复现	10:secondary/swarm-wait#wait,fight,split|J:swarmin,swarm-c	先等再攻击，双端均留三只蝇群，生命与分裂结果按档案记录。
 345	三层	s	踩中毒气陷阱	3	F1	持续环境与魔焰		仅索引	同类复现	7:views/fields|G:afterpoison	另核可见毒气说明与中毒反馈，未配齐踩中、扩散、脱离全程。
-346	三层	s	三层蜂群攻击	2	F1	持续环境与魔焰		仅索引	未配对	-	缺原蜂群攻击和走位组合。
+346	三层	s	三层蜂群攻击	2	F1	持续环境与魔焰		仅索引	同类复现	10:secondary/swarm3#startfight,hit,split,next	四次向上攻击，均分裂，停格和伤害不同。
 347	三层	左键 448, 224	三层离开毒雾	2	F1	持续环境与魔焰		仅索引	同类复现	7:views/fields|G:afterpoison	另核可见毒气说明与中毒反馈，未配齐踩中、扩散、脱离全程。
 348	三层	w	三层向北退	2	F1	持续环境与魔焰		仅索引	同类复现	7:views/fields|G:afterpoison	另核可见毒气说明与中毒反馈，未配齐踩中、扩散、脱离全程。
 349	三层	w	三层毒区北缘	2	F1	持续环境与魔焰		仅索引	同类复现	7:views/fields|G:afterpoison	另核可见毒气说明与中毒反馈，未配齐踩中、扩散、脱离全程。
@@ -366,16 +366,16 @@
 365	三层	左键 442, 398	三层门后引诱	2	F3	战斗与拾取		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
 366	三层	左键 382, 332	三层蹲守木门	2	V1	视野与遮挡		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
 367	三层	z	三层守门休息	2	M1	移动与中断		仅索引	同类复现	10:rest-green/space-20|10:rest-green/kp5-20|10:rest-green/button-19|G:rest5,rest-end	对照饥饿打断与自然恢复，非原怪物靠近时点。
-368	三层	左键 482, 270	三层门后避镖	2	F3	战斗与拾取		仅索引	单端	G:trick,d4hide,gcover,drops,gloot	Godot 自然局豺狼诡术师，原版自然局为巨钳螃蟹。未配对击杀手段及毒镖。
-369	三层	space	三层等待诡术师	2	M1	移动与中断		仅索引	单端	G:trick,d4hide,gcover,drops,gloot	Godot 自然局豺狼诡术师，原版自然局为巨钳螃蟹。未配对击杀手段及毒镖。
+368	三层	左键 482, 270	三层门后避镖	2	F3	战斗与拾取		仅索引	同类复现	10:secondary/trick-hide#door,hide,corner,wait|G:trick,d4hide,gcover	转角与掩护另测，未将两端不同的命中与扣血当作相同战果。
+369	三层	space	三层等待诡术师	2	M1	移动与中断		仅索引	同类复现	10:secondary/trick-hide#corner,wait	门后等一拍，不比较原轨迹的击中概率。
 370	三层	左键 384, 304	三层拾取地面指南	2	U2	教学与日志		仅索引	同类复现	9:welcome|9:zhs|F:book,reopen	首局阅读、闪烁与 HUD 恢复另验，未逐页重遇各层特定指南。
-371	三层	1	投石瞄准诡术师	2	I1	选物与瞄准		仅索引	单端	G:trick,d4hide,gcover,drops,gloot	Godot 自然局豺狼诡术师，原版自然局为巨钳螃蟹。未配对击杀手段及毒镖。
-372	三层	左键 670, 358	三层远击诡术师	2	I1	选物与瞄准		仅索引	单端	G:trick,d4hide,gcover,drops,gloot	Godot 自然局豺狼诡术师，原版自然局为巨钳螃蟹。未配对击杀手段及毒镖。
+371	三层	1	投石瞄准诡术师	2	I1	选物与瞄准		仅索引	同类复现	10:secondary/trick-hide#ready,aim,shot|10:secondary/trick-last#aim,shot	以数字键瞄准 1541 并投石。末击样本预置 1 血。
+372	三层	左键 670, 358	三层远击诡术师	2	I1	选物与瞄准		仅索引	同类复现	10:secondary/trick-hide#ready,aim,shot|10:secondary/trick-last#aim,shot	以数字键瞄准 1541 并投石。末击样本预置 1 血。
 373	三层	space	三层拾取余页	2	U2	教学与日志		仅索引	同类复现	9:welcome|9:zhs|F:book,reopen	首局阅读、闪烁与 HUD 恢复另验，未逐页重遇各层特定指南。
 374	三层	左键 916, 58	三层指南拾取反馈	2	U2	教学与日志		仅索引	同类复现	9:welcome|9:zhs|F:book,reopen	首局阅读、闪烁与 HUD 恢复另验，未逐页重遇各层特定指南。
 375	三层	Escape	三层离开指南	2	U2	教学与日志		仅索引	同类复现	9:welcome|9:zhs|F:book,reopen	首局阅读、闪烁与 HUD 恢复另验，未逐页重遇各层特定指南。
 376	三层	左键 674, 366	三层收回击杀投石	2	F3	战斗与拾取		仅索引	同类复现	8:refill|8:blocked|7:views/door	核查遮挡、回收和重选，未还原追兵与门口物品组合。
-377	三层	space	三层拾取任务掉落	2	F3	战斗与拾取		仅索引	单端	G:trick,d4hide,gcover,drops,gloot	Godot 自然局豺狼诡术师，原版自然局为巨钳螃蟹。未配对击杀手段及毒镖。
+377	三层	space	三层拾取任务掉落	2	F3	战斗与拾取		仅索引	同类复现	10:secondary/trick-last#shot,reach,take|G:drops,gloot	拾回一枚石头与两件随机投掷武器。种类不同。
 378	三层	左键 450, 62	三层返回北门	2	V1	视野与遮挡		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
 379	三层	左键 212, 236	返回幽灵附近	2	M1	移动与中断		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
 380	三层	左键 288, 262	三层过水池	2	M1	移动与中断		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
@@ -412,10 +412,10 @@
 411	四层	a	四层走出长草	2	V1	视野与遮挡		仅索引	同类复现	7:views/grass|7:views/fog-normal|7:views/fog-bright	草地、半墙、视野及两档明暗分核，未还原逐格战术。
 412	四层	左键 384, 310	四层水廊北端	2	V1	视野与遮挡		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
 413	四层	左键 450, 250	四层北水门	2	V1	视野与遮挡		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
-414	四层	左键 448, 144	四层接近史莱姆	2	F3	战斗与拾取		仅索引	单端	G:ooze,target-ooze,first-ooze	Godot 另局遇史莱姆，未配对同一次攻击的减伤和终击。
-415	四层	w	四层史莱姆迎击	2	F3	战斗与拾取		仅索引	单端	G:ooze,target-ooze,first-ooze	Godot 另局遇史莱姆，未配对同一次攻击的减伤和终击。
-416	四层	w	四层史莱姆减伤	2	F3	战斗与拾取		仅索引	单端	G:ooze,target-ooze,first-ooze	Godot 另局遇史莱姆，未配对同一次攻击的减伤和终击。
-417	四层	w	四层史莱姆伤害	2	F3	战斗与拾取		仅索引	单端	G:ooze,target-ooze,first-ooze	Godot 另局遇史莱姆，未配对同一次攻击的减伤和终击。
+414	四层	左键 448, 144	四层接近史莱姆	2	F3	战斗与拾取		仅索引	同类复现	10:secondary/slime4#forward,hit,again,last|G:ooze,target-ooze,first-ooze	在水中接近 291 的满血史莱姆。剩余生命不同，不反推相同减伤。
+415	四层	w	四层史莱姆迎击	2	F3	战斗与拾取		仅索引	同类复现	10:secondary/slime4#forward,hit,again,last|G:ooze,target-ooze,first-ooze	在水中接近 291 的满血史莱姆。剩余生命不同，不反推相同减伤。
+416	四层	w	四层史莱姆减伤	2	F3	战斗与拾取		仅索引	同类复现	10:secondary/slime4#forward,hit,again,last|G:ooze,target-ooze,first-ooze	在水中接近 291 的满血史莱姆。剩余生命不同，不反推相同减伤。
+417	四层	w	四层史莱姆伤害	2	F3	战斗与拾取		仅索引	同类复现	10:secondary/slime4#forward,hit,again,last|G:ooze,target-ooze,first-ooze	在水中接近 291 的满血史莱姆。剩余生命不同，不反推相同减伤。
 418	四层	左键 450, 174	四层水中铁钥匙	2	F3	战斗与拾取		仅索引	同类复现	J:bluekey,unlock-lab,access|G:key-iron,ironkey|9:door	同类钥匙和开门，未配对符石房、木台与水中采集。
 419	四层	d	四层水中战斗	2	F3	战斗与拾取		仅索引	同类复现	7:combat/ready|J:d4duel|G:battle	另局受击和战斗，不覆盖原水深、桥位与敌种。
 420	四层	d	四层水中格挡	2	F3	战斗与拾取		仅索引	同类复现	7:combat/ready|7:combat/cooldown	纹章可用与冷却两组逐击，另局的受击组合与实录不同。
@@ -432,12 +432,12 @@
 431	四层	s	四层窄道撤离	2	V1	视野与遮挡		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
 432	四层	s	四层穿草	2	V1	视野与遮挡		仅索引	同类复现	7:views/grass|7:views/fog-normal|7:views/fog-bright	草地、半墙、视野及两档明暗分核，未还原逐格战术。
 433	四层	左键 418, 362	四层南端西行	2	V1	视野与遮挡		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
-434	四层	左键 416, 372	四层冻伤减速	2	V1	视野与遮挡		仅索引	未配对	-	未配对冻伤减速时过门。
-435	四层	左键 450, 412	四层低温过门	2	F1	持续环境与魔焰		仅索引	未配对	-	未配对冻伤减速时过门。
+434	四层	左键 416, 372	四层冻伤减速	2	V1	视野与遮挡		仅索引	同类复现	10:secondary/cold-clear#chill,door,exit,wait,doorback,second,last	预置寒气陷阱，过门后同为六拍。等待五次并折返，两次保存后均未再冻伤。
+435	四层	左键 450, 412	四层低温过门	2	F1	持续环境与魔焰		仅索引	同类复现	10:secondary/cold-clear#chill,door,exit,wait,doorback,second,last	预置寒气陷阱，过门后同为六拍。等待五次并折返，两次保存后均未再冻伤。
 436	四层	s	四层圆池房	2	V1	视野与遮挡		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
 437	四层	s	四层圆池高草	2	V1	视野与遮挡		仅索引	同类复现	7:views/grass|7:views/fog-normal|7:views/fog-bright	草地、半墙、视野及两档明暗分核，未还原逐格战术。
 438	四层	左键 448, 400	四层圆池雾边	2	V1	视野与遮挡		仅索引	同类复现	7:views/grass|7:views/fog-normal|7:views/fog-bright	草地、半墙、视野及两档明暗分核，未还原逐格战术。
-439	四层	左键 384, 404	四层跨深渊木桥	2	V1	视野与遮挡		仅索引	未配对	-	未配对跨深渊的木桥视野。
+439	四层	左键 384, 404	四层跨深渊木桥	2	V1	视野与遮挡		仅索引	同类复现	10:secondary/cross4#near,over,center,edge,cross|10:secondary/stairs-ready#center,stairs,after	从 1227 穿过桥上楼梯。干扰敌人另移开后分验自动下楼。
 440	四层	左键 448, 302	四层高草踩踏	2	V1	视野与遮挡		仅索引	同类复现	7:views/grass|7:views/fog-normal|7:views/fog-bright	草地、半墙、视野及两档明暗分核，未还原逐格战术。
 441	四层	左键 448, 332	四层避螃蟹	2	V1	视野与遮挡		仅索引	同类复现	7:combat/ready|G:crabhit,crab3|J:d4ambush	对照蟹的受击与移动，水面、速度及击杀次序未对齐。
 442	四层	a	四层草中移动	2	V1	视野与遮挡		仅索引	同类复现	7:views/grass|7:views/fog-normal|7:views/fog-bright	草地、半墙、视野及两档明暗分核，未还原逐格战术。
@@ -487,9 +487,9 @@
 486	四层	d	四层穿过草廊	2	F3	战斗与拾取		仅索引	同类复现	7:views/grass|7:views/fog-normal|7:views/fog-bright	草地、半墙、视野及两档明暗分核，未还原逐格战术。
 487	四层	d	四层东侧房间	2	F3	战斗与拾取		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
 488	四层	左键 608, 270	四层靠近治疗药剂	2	F3	战斗与拾取		仅索引	同类复现	10:frontier/cjn#r012|8:refill|J:usedheal	双端分测踏草、掉落差异与拾取，饮露及治疗药剂未在同室复现。
-489	四层	w	四层草里史莱姆	2	F3	战斗与拾取		仅索引	单端	G:ooze,target-ooze,first-ooze	Godot 另局遇史莱姆，未配对同一次攻击的减伤和终击。
-490	四层	w	四层史莱姆反击	2	F3	战斗与拾取		仅索引	单端	G:ooze,target-ooze,first-ooze	Godot 另局遇史莱姆，未配对同一次攻击的减伤和终击。
-491	四层	w	四层史莱姆终击	2	F3	战斗与拾取		仅索引	单端	G:ooze,target-ooze,first-ooze	Godot 另局遇史莱姆，未配对同一次攻击的减伤和终击。
+489	四层	w	四层草里史莱姆	2	F3	战斗与拾取		仅索引	同类复现	10:secondary/grass4#forward,hit,again,last|10:secondary/slime4#hit,again	草丛终击样本调至 3 血，另用满血样本看反击。地形和连续伤害条件不同。
+490	四层	w	四层史莱姆反击	2	F3	战斗与拾取		仅索引	同类复现	10:secondary/grass4#forward,hit,again,last|10:secondary/slime4#hit,again	草丛终击样本调至 3 血，另用满血样本看反击。地形和连续伤害条件不同。
+491	四层	w	四层史莱姆终击	2	F3	战斗与拾取		仅索引	同类复现	10:secondary/grass4#forward,hit,again,last|10:secondary/slime4#hit,again	草丛终击样本调至 3 血，另用满血样本看反击。地形和连续伤害条件不同。
 492	四层	左键 544, 272	四层收治疗药剂	2	F3	战斗与拾取		仅索引	同类复现	10:frontier/cjn#r012|8:refill|J:usedheal	双端分测踏草、掉落差异与拾取，饮露及治疗药剂未在同室复现。
 493	四层	左键 380, 362	向西返回	2	M1	移动与中断		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
 494	四层	左键 192, 242	四层跨廊回池	3	M1	移动与中断		仅索引	同类复现	7:views/door|7:views/fog-normal|7:gesture	按通行、遮挡和镜头关联。地形、房间和逐点轨迹未配对。
@@ -542,12 +542,12 @@
 541	五层	s	五层首领濒危	5	F3	战斗与拾取		仅索引	同类复现	7:combat/cooldown|10:audiofinal/combat|V:red,red2,red3	分看低血警告、逐击与声音，生命阈值按实际触发，原版本次录音未触发同一警报。
 542	五层	观察	五层低生命预警	1	F3	战斗与拾取		仅索引	同类复现	7:combat/cooldown|10:audiofinal/combat|V:red,red2,red3	分看低血警告、逐击与声音，生命阈值按实际触发，原版本次录音未触发同一警报。
 543	五层	s	五层低血反击	5	F3	战斗与拾取		仅索引	同类复现	J:d5pull,d5pursue,d5close,d5strike|V:pull,column,slash1,hit2,hit3	另局牵引、门边攻防与反击，战斗时序及门位不同。
-544	五层	s	粘咕残余2点生命	6	F3	战斗与拾取		仅索引	未配对	-	没有双端恰好剩 2 点生命的首领帧。
+544	五层	s	粘咕残余2点生命	6	F3	战斗与拾取		仅索引	同类复现	10:secondary/spear-green#ready,aim,hit	预置首领剩 2 血，投矛致命。连续局的生命曲线不同。
 545	五层	s	五层决胜一击	6	B3	击杀与掉落	route/P4-03-391.png	击杀瞬间，徽章资格需独立控制	同类复现	9:first|9:repeat|J:d5impact|V:finish,aftermath	另核首获与重获徽章、横幅和掉落。Godot 自然局从同局战前档转入胜利分支。
 546	五层	观察	五层首领掉落	1	B3	击杀与掉落	route/P4-03-392.png	击杀后横幅与战利品	同类复现	9:first|9:repeat|J:d5impact|V:finish,aftermath	另核首获与重获徽章、横幅和掉落。Godot 自然局从同局战前档转入胜利分支。
 547	五层	space	五层拾黑泥	2	F3	战斗与拾取		仅索引	同类复现	J:d5impact,d5treasure|V:key,blob,post	核黑泥和骷髅钥匙的掉落及拾取，落点和顺序不同。
 548	五层	左键 482, 368	五层拾取骷髅钥匙	2	F3	战斗与拾取		仅索引	同类复现	J:d5impact,d5treasure|V:key,blob,post	核黑泥和骷髅钥匙的掉落及拾取，落点和顺序不同。
-549	五层	左键 938, 388	五层取回投矛	2	F3	战斗与拾取		仅索引	未配对	-	自然局未同样投矛并战后回收。
+549	五层	左键 938, 388	五层取回投矛	2	F3	战斗与拾取		仅索引	同类复现	10:secondary/spear-green#hit,recover,resume,step	战后第 52 回合投矛在包、钥匙在地。恢复下一步第 53 回合取钥匙。
 550	五层	左键 480, 374	五层拾余下黑泥	2	F3	战斗与拾取		仅索引	同类复现	J:d5impact,d5treasure|V:key,blob,post	核黑泥和骷髅钥匙的掉落及拾取，落点和顺序不同。
 551	五层	z	五层战后休息	4	M1	移动与中断		仅索引	同类复现	10:rest-green/space-20|10:rest-green/kp5-20|10:rest-green/button-19|G:rest5,rest-end	对照饥饿打断与自然恢复，非原怪物靠近时点。
 552	五层	观察	五层战后状态	1	V1	视野与遮挡		仅索引	同类复现	J:d5impact|V:post|9:first	查击杀、掉落和血条清除，生命值与恢复时长各异。
@@ -607,16 +607,16 @@ S2	补采	左键 488, 342	隔离档槽位	2	U1	开场与续玩		仅索引	同类
 S3	补采	左键 450, 220	一层候选槽	2	U1	开场与续玩		仅索引	同类复现	9:slots|9:six|9:seed	另档验槽位、详情和恢复，非原四槽及相同房间排序。
 S4	补采	左键 424, 442	一层出口	3	U1	开场与续玩		仅索引	同类复现	J:pass10,pass11|G:levelD,entry2	双端另局原生进入二层，未恢复原采集槽。
 S5	补采	左键 480, 334	二层原生生成	4	U1	开场与续玩		仅索引	同类复现	J:pass10,pass11|G:levelD,entry2	双端另局原生进入二层，未恢复原采集槽。
-S6	补采	Escape	二层菜单	2	U1	开场与续玩		仅索引	同类复现	10:paired9/960x600-zhs|9:door	核对暂停、返回、续玩及下一次输入，房间与槽位不同。
-S7	补采	左键 468, 354	返回测试槽	2	U1	开场与续玩		仅索引	同类复现	10:paired9/960x600-zhs|9:door	核对暂停、返回、续玩及下一次输入，房间与槽位不同。
+S6	补采	Escape	二层菜单	2	U1	开场与续玩		仅索引	同类复现	10:paired17/960x600-zhs|9:door	核对暂停、返回、续玩及下一次输入，房间与槽位不同。
+S7	补采	左键 468, 354	返回测试槽	2	U1	开场与续玩		仅索引	同类复现	10:paired17/960x600-zhs|9:door	核对暂停、返回、续玩及下一次输入，房间与槽位不同。
 S8	补采	左键 478, 342	选择探查房间	2	V2	侦察与目标		仅索引	同类复现	9:slots|9:six|9:seed	另档验槽位、详情和恢复，非原四槽及相同房间排序。
 S9	补采	左键 448, 272	食人鱼池存档	2	V2	侦察与目标		仅索引	同类复现	9:slots|9:six|9:seed	另档验槽位、详情和恢复，非原四槽及相同房间排序。
 S10	补采	左键 434, 444	食人鱼池视野	4	V2	侦察与目标		仅索引	同类复现	7:views/fish|7:views/expired|7:views/attack	同类鱼池分当前可见、记忆和咬击，检查说明与收起。
 S11	补采	左键 848, 444	食人鱼观察态	2	V2	侦察与目标		仅索引	同类复现	7:views/fish|7:views/expired|7:views/attack	同类鱼池分当前可见、记忆和咬击，检查说明与收起。
 S12	补采	左键 418, 428	食人鱼说明	2	V2	侦察与目标		仅索引	同类复现	7:views/fish|7:views/expired|7:views/attack	同类鱼池分当前可见、记忆和咬击，检查说明与收起。
 S13	补采	Escape	关闭鱼说明	2	V2	侦察与目标		仅索引	同类复现	7:views/fish|7:views/expired|7:views/attack	同类鱼池分当前可见、记忆和咬击，检查说明与收起。
-S14	补采	Escape	食人鱼池菜单	2	V2	侦察与目标		仅索引	同类复现	10:paired9/960x600-zhs|9:door	核对暂停、返回、续玩及下一次输入，房间与槽位不同。
-S15	补采	左键 468, 354	食人鱼池返回	2	V2	侦察与目标		仅索引	同类复现	10:paired9/960x600-zhs|9:door	核对暂停、返回、续玩及下一次输入，房间与槽位不同。
+S14	补采	Escape	食人鱼池菜单	2	V2	侦察与目标		仅索引	同类复现	10:paired17/960x600-zhs|9:door	核对暂停、返回、续玩及下一次输入，房间与槽位不同。
+S15	补采	左键 468, 354	食人鱼池返回	2	V2	侦察与目标		仅索引	同类复现	10:paired17/960x600-zhs|9:door	核对暂停、返回、续玩及下一次输入，房间与槽位不同。
 S16	补采	左键 486, 342	选择雷区	2	F2	搜索与陷阱		仅索引	同类复现	9:slots|9:six|9:seed	另档验槽位、详情和恢复，非原四槽及相同房间排序。
 S17	补采	左键 490, 330	四层雷区槽	2	F2	搜索与陷阱		仅索引	同类复现	9:slots|9:six|9:seed	另档验槽位、详情和恢复，非原四槽及相同房间排序。
 S18	补采	左键 422, 442	雷区初见，尚未显形	4	F2	搜索与陷阱		仅索引	同类复现	7:views/mine	对照暗雷、余烬、查看关闭和搜索显形。非原隔离槽。
@@ -630,8 +630,8 @@ S25	补采	左键 722, 548	雷区试投	2	F2	搜索与陷阱		仅索引	同类�
 S26	补采	左键 836, 596	雷区投矛瞄准	2	F2	搜索与陷阱		仅索引	同类复现	7:views/explosion|7:views/controlled	保留首次地形格 1362 差异，配平豺狼和投矛后再查门墙、邻雷及重载。
 S27	补采	左键 448, 336	雷区投矛引爆	6	F2	搜索与陷阱		仅索引	同类复现	7:views/explosion|7:views/controlled	保留首次地形格 1362 差异，配平豺狼和投矛后再查门墙、邻雷及重载。
 S28	补采	观察	爆炸后房间	1	F2	搜索与陷阱		仅索引	同类复现	7:views/explosion|7:views/controlled	保留首次地形格 1362 差异，配平豺狼和投矛后再查门墙、邻雷及重载。
-S29	补采	Escape	雷区菜单	2	F2	搜索与陷阱		仅索引	同类复现	10:paired9/960x600-zhs|9:door	核对暂停、返回、续玩及下一次输入，房间与槽位不同。
-S30	补采	左键 484, 350	雷区回标题	2	F2	搜索与陷阱		仅索引	同类复现	10:paired9/960x600-zhs|9:door	核对暂停、返回、续玩及下一次输入，房间与槽位不同。
+S29	补采	Escape	雷区菜单	2	F2	搜索与陷阱		仅索引	同类复现	10:paired17/960x600-zhs|9:door	核对暂停、返回、续玩及下一次输入，房间与槽位不同。
+S30	补采	左键 484, 350	雷区回标题	2	F2	搜索与陷阱		仅索引	同类复现	10:paired17/960x600-zhs|9:door	核对暂停、返回、续玩及下一次输入，房间与槽位不同。
 S31	补采	左键 476, 340	进入魔焰复查槽	2	F1	持续环境与魔焰		仅索引	同类复现	9:slots|9:six|9:seed	另档验槽位、详情和恢复，非原四槽及相同房间排序。
 S32	补采	左键 440, 324	魔焰档详情	2	F1	持续环境与魔焰		仅索引	同类复现	9:slots|9:six|9:seed	另档验槽位、详情和恢复，非原四槽及相同房间排序。
 S33	补采	左键 408, 444	魔焰火墙实拍	5	F1	持续环境与魔焰	burning/room.png	火墙方向、格数不同	同类复现	7:fire/wait|7:fire/adjacent|7:views/fields	核魔焰常驻、等待与着火。邻火三回合后两端均为 93/100。
@@ -645,5 +645,5 @@ S40	补采	左键 828, 548	冰霜药剂	2	I1	选物与瞄准	frost/details.png	�
 S41	补采	左键 774, 584	选择投掷冰霜	2	I1	选物与瞄准	frost/aim.png	投掷提示、来源格与取消	同类复现	7:fire/frost|7:fire/wait|8:final	核冰霜药剂、投掷、消火及后续通行，非旧四槽。
 S42	补采	左键 416, 332	冰霜命中魔焰	6	F1	持续环境与魔焰	frost/after.png	冰霜命中后，英雄与落点距离不同	同类复现	7:fire/frost|7:fire/wait|8:final	核冰霜药剂、投掷、消火及后续通行，非旧四槽。
 S43	补采	左键 384, 332	魔焰消失后通行	3	F1	持续环境与魔焰		仅索引	同类复现	7:fire/frost|7:fire/wait|8:final	核冰霜药剂、投掷、消火及后续通行，非旧四槽。
-S44	补采	Escape	采集后暂停	2	U1	开场与续玩		仅索引	同类复现	10:paired9/960x600-zhs|9:door	核对暂停、返回、续玩及下一次输入，房间与槽位不同。
-S45	补采	左键 470, 354	结束隔离采集	2	U1	开场与续玩		仅索引	同类复现	10:paired9/960x600-zhs|9:door	核对暂停、返回、续玩及下一次输入，房间与槽位不同。
+S44	补采	Escape	采集后暂停	2	U1	开场与续玩		仅索引	同类复现	10:paired17/960x600-zhs|9:door	核对暂停、返回、续玩及下一次输入，房间与槽位不同。
+S45	补采	左键 470, 354	结束隔离采集	2	U1	开场与续玩		仅索引	同类复现	10:paired17/960x600-zhs|9:door	核对暂停、返回、续玩及下一次输入，房间与槽位不同。

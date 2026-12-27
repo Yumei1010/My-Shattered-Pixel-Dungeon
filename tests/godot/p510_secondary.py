@@ -234,4 +234,3 @@ if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("live", type=Path)
     audit(parser.parse_args().live)
-
