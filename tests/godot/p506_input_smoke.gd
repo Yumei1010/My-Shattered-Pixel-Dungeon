@@ -122,6 +122,27 @@ func _run() -> void:
 				return
 			_send(KEY_SPACE, false)
 			if not await _check_state(page, 0, 1037): return
+		"frontier":
+			# 入口东面八格已探索。第九格是一处未知楼梯，第十格隔着迷雾。
+			var edge: Vector2 = canvas.CellCenter(1046)
+			await _tap(canvas.CellCenter(1047))
+			await _tap(edge, MOUSE_BUTTON_RIGHT)
+			if not await _check_state(page, 0, 1037): return
+			await _sewer_key(KEY_E)
+			if not page.get("IsExamining"):
+				_fail("Right-click in fog opened a menu")
+				return
+			await _tap(edge)
+			if page.get("IsExamining") or page.get("LiveHeaderRevision") != revision:
+				_fail("Examining fog must finish without an action")
+				return
+			await _tap(edge)
+			if not await _check_state(page, 9, 1046): return
+			if page.get("LiveDepth") != 1:
+				_fail("An unseen staircase was selected before discovery")
+				return
+			await _sewer_key(KEY_A)
+			if not await _check_state(page, 10, 1045): return
 		"self":
 			await _sewer_key(KEY_D)
 			if not await _check_state(page, 1, 1038): return

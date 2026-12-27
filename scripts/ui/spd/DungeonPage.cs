@@ -604,6 +604,16 @@ public partial class DungeonPage : Control
             return;
         }
 
+        if (!snap.Visible[targetCell] && !snap.Visited[targetCell])
+        {
+            // 未揭示的格子只能选为移动终点，不能预选地面物品、交互对象或楼梯。
+            if (!TouchesKnownMap(snap, targetCell)) return;
+            ClearResume();
+            _autoWalkTargetCell = targetCell;
+            DispatchHeroIntent(HeroIntent.WalkTo(targetCell), keepAutoWalk: true);
+            return;
+        }
+
         if (targetCell == snap.Hero.Cell)
         {
             if (!TryContextAction(false) && !TryTrample(snap) && Underfoot.StairAction(snap, targetCell) is { } stairs)

@@ -7,6 +7,7 @@ import re
 
 ROOT = Path(__file__).resolve().parents[2] / "artifacts/p5/P5-06"
 EXPECTED = {
+    "frontier": ["WalkToCell"] * 9 + ["StepOrAttack"],
     "self": ["StepOrAttack", "RestStep"],
     "damage": ["WalkToCell"],
     "menu": ["StepOrAttack"],

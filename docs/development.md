@@ -184,7 +184,7 @@ foreach ($route in '--sewer-goo','--sewer-death') {
 
 ```powershell
 python tests/godot/p506_room.py
-foreach ($case in 'self','damage','menu','resume','stairs','keys','cancel','occupied','danger','hold','rest-full','rest-recover','modal','plant','space','pickup','enter','grass','replay') {
+foreach ($case in 'self','damage','menu','resume','stairs','keys','cancel','occupied','danger','hold','frontier','rest-full','rest-recover','modal','plant','space','pickup','enter','grass','replay') {
     $log = "artifacts/p5/P5-06/check-p506_input--$case.log"
     & $godot --headless --path . --resolution 960x600 --max-fps 120 --quit-after 22000 --script res://tests/godot/p506_input_smoke.gd -- "--$case" *> $log
     if ($LASTEXITCODE -ne 0) { throw "P5-06 failed for $case" }
@@ -192,7 +192,7 @@ foreach ($case in 'self','damage','menu','resume','stairs','keys','cancel','occu
 python tests/godot/p506_evidence.py
 ```
 
-每组应输出 `P506 PASS` 与样本名。按下、松开、自动重复和失焦分开送入。hold 以可见敌人中断长休，另用 rest-full 和 rest-recover 区分开始时满血、恢复到满血两种停止条件。点空地上的英雄时立即检查有无请求和行走目标，再等回合稳定。鼠标点击时钟只等待。短按 Space 或小键盘 5 先拾取或踩踏，无可交互对象时等待。普通局从设置返回地牢，从主菜单保存返回标题。删除存档需从标题打开存档详情并确认。
+每组应输出 `P506 PASS` 与样本名。按下、松开、自动重复和失焦分开送入。hold 以可见敌人中断长休，另用 rest-full 和 rest-recover 区分开始时满血、恢复到满血两种停止条件。frontier 检查已知路线尽头的雾格可作为移动终点，不能穿越未探索区、提前选中未知楼梯或在查看后继续移动。点空地上的英雄时立即检查有无请求和行走目标，再等回合稳定。鼠标点击时钟只等待。短按 Space 或小键盘 5 先拾取或踩踏，无可交互对象时等待。普通局从设置返回地牢，从主菜单保存返回标题。删除存档需从标题打开存档详情并确认。
 
 实机运行 `python tests/godot/p506_room.py --interactive`，将测试进程的 SPD_SAVE_DIR 指向 `artifacts/p5/P5-06/godot/saves`。按 P5-02 的图形参数启动，继续第 1 槽。按 F、I 后向右点一格，点自己，再点右方两格外的楼梯。在二层按 E、Esc、Esc、设置、Esc、Esc、主菜单。存档应为二层、第 3 回合。P5-05 桌面脚本传入 `--p506` 把截图和测试槽另存到 P5-06 目录。
 

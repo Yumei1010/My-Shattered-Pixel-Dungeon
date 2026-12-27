@@ -102,12 +102,26 @@ public partial class DungeonPage
         _resumeTag?.Hide();
     }
 
+    // 迷雾中的终点可以紧邻已知路线。这里只看已知范围，实际走法仍由寻路系统判定。
+    private static bool TouchesKnownMap(DungeonViewSnapshot snap, int target)
+    {
+        var point = snap.Size.CellToPoint(target);
+        for (int y = point.Y - 1; y <= point.Y + 1; y++)
+        for (int x = point.X - 1; x <= point.X + 1; x++)
+        {
+            if (!snap.Size.ContainsPoint(x, y)) continue;
+            int cell = snap.Size.PointToCell(x, y);
+            if (snap.Visible[cell] || snap.Visited[cell]) return true;
+        }
+        return false;
+    }
+
     private bool ResumeTravel()
     {
         if (!CanUseTag() || _resumeCell is not { } target || _latestSnapshot is not { } snap) return false;
         bool stairs = _resumeStairs;
         ClearResume();
-        if (!snap.Size.ContainsCell(target) || !snap.Visited[target] && !snap.Visible[target] ||
+        if (!snap.Size.ContainsCell(target) || !TouchesKnownMap(snap, target) ||
             snap.VisibleMobs.Any(m => m.Cell == target) ||
             stairs && Underfoot.StairAction(snap, target) == null) return false;
         // 恢复原动作，不重新解析成途中出现的拾取或攻击。

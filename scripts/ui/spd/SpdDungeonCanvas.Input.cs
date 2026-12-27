@@ -297,7 +297,9 @@ public sealed partial class SpdDungeonCanvas
         }
         _pointer = button.Position;
         RefreshHover();
-        if (_hoveredCell is not { } cell || !(_aimAtEdge || _aimUnexplored || snap.Visible[cell] || snap.Visited[cell])) return;
+        if (_hoveredCell is not { } cell) return;
+        if ((_isAiming || key == MouseButton.Right) &&
+            !(_aimAtEdge || _aimUnexplored || snap.Visible[cell] || snap.Visited[cell])) return;
         if (key == MouseButton.Right) CellRightClicked?.Invoke(cell);
         else CellClicked?.Invoke(cell);
     }
