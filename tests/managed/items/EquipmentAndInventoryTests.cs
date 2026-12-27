@@ -44,6 +44,37 @@ public sealed class EquipmentAndInventoryTests : IDisposable
     }
 
     [Theory]
+    [InlineData(ItemDefinitionId.WornShortsword)]
+    [InlineData(ItemDefinitionId.ArmorCloth)]
+    [InlineData(ItemDefinitionId.WandWarding)]
+    [InlineData(ItemDefinitionId.HornOfPlenty)]
+    [InlineData(ItemDefinitionId.RingMight)]
+    public void UnidentifiedEquipmentShowsNameWithoutHiddenLevelOrCurse(string id)
+    {
+        var types = new RunIdentificationTable();
+        types.MarkTypeIdentified(id);
+        var item = ItemInstance.Create(1, id, 1, 3, identified: false, cursed: true);
+        Assert.Equal(item.Definition.NameZh, item.FormatDisplayNameZh(types));
+        item.CursedKnown = true;
+        var prefix = item.Definition.Category == ItemCategory.Wand ? "" : "诅咒";
+        Assert.Equal(prefix + item.Definition.NameZh, item.FormatDisplayNameZh(types));
+    }
+
+    [Theory]
+    [InlineData(ItemDefinitionId.RingMight)]
+    [InlineData(ItemDefinitionId.PotionHealing)]
+    [InlineData(ItemDefinitionId.ScrollUpgrade)]
+    public void UnknownTypesOnlyShowTheirRunAppearance(string id)
+    {
+        var types = new RunIdentificationTable();
+        var item = ItemInstance.Create(1, id, 1, 0, identified: false, cursed: false);
+        Assert.True(types.TryGetAppearance(id, out var appearance));
+        Assert.Equal(appearance.UnidentifiedNameZh, item.FormatDisplayNameZh(types));
+        types.MarkTypeIdentified(id);
+        Assert.Equal(item.Definition.NameZh, item.FormatDisplayNameZh(types));
+    }
+
+    [Theory]
     [InlineData(ItemDefinitionId.VelvetPouch, ItemDefinitionId.SeedFirebloom)]
     [InlineData(ItemDefinitionId.PotionBandolier, ItemDefinitionId.PotionStrength)]
     [InlineData(ItemDefinitionId.ScrollHolder, ItemDefinitionId.ScrollUpgrade)]

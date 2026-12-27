@@ -299,18 +299,12 @@ public sealed class ItemInstance
         if (ImbuedWandId is { } wand)
             baseName = ItemCatalog.Get(wand).NameZh.Replace("法杖", "魔杖", StringComparison.Ordinal);
 
+        // 鉴定决定可见属性，未知类型沿用本局外观名。
         if (def.Category == ItemCategory.Ring)
         {
-            if (!typeKnown)
-            {
-                var cursePrefix = (CursedKnown && Cursed) ? "诅咒" : string.Empty;
-                return $"{cursePrefix}{baseName}";
-            }
-
-            var prefix = !Identified
-                ? ((CursedKnown && Cursed) ? "诅咒" : "未鉴定")
-                : (Cursed ? "诅咒" : string.Empty);
-            var levelTag = Identified && Level > 0 ? $" +{Level}" : string.Empty;
+            bool known = typeKnown && Identified;
+            var prefix = Cursed && (CursedKnown || known) ? "诅咒" : string.Empty;
+            var levelTag = known && Level > 0 ? $" +{Level}" : string.Empty;
             return $"{prefix}{baseName}{levelTag}";
         }
 
@@ -318,7 +312,7 @@ public sealed class ItemInstance
 
         if (def.Category == ItemCategory.Artifact)
         {
-            string prefix = CursedKnown && Cursed ? "诅咒" : !Identified ? "未鉴定" : string.Empty;
+            string prefix = CursedKnown && Cursed ? "诅咒" : string.Empty;
             string level = Identified && Level > 0 ? $" +{ArtifactRules.DisplayLevel(def.Id, Level)}" : string.Empty;
             return $"{prefix}{baseName}{level}";
         }
@@ -326,9 +320,7 @@ public sealed class ItemInstance
         if (def.Upgradable || def.Category == ItemCategory.SpiritBow)
         {
             var level = EffectiveLevel(heroLevel);
-            var prefix = !Identified
-                ? ((CursedKnown && Cursed) ? "诅咒" : "未鉴定")
-                : (Cursed ? "诅咒" : string.Empty);
+            var prefix = def.Category != ItemCategory.Wand && Cursed && (CursedKnown || Identified) ? "诅咒" : string.Empty;
             var levelTag = Identified && level > 0 ? $" +{level}" : string.Empty;
             var qtyTag = def.Stackable && Quantity > 1 ? $" ×{Quantity}" : string.Empty;
             var glyphPrefix = VisibleGlyph is { } glyph ? ArmorGlyphRules.Prefix(glyph) : string.Empty;

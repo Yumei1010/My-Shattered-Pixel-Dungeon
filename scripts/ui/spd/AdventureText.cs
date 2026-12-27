@@ -15,7 +15,8 @@ internal static class AdventureText
     {
         for (int i = start; i < snap.RecentLogs.Length; i++)
         {
-            string text = snap.RecentLogs[i];
+            // 旧档的原文和结构化物品名都可能带有旧前缀。只处理物品名，保留鉴定提示。
+            string text = snap.RecentLogs[i].Replace("拾取了 _未鉴定", "拾取了 _", StringComparison.Ordinal);
             var detail = snap.LogMessages.IsDefault ? null : snap.LogMessages[i];
             // 旧档只保存原文。仅识别无歧义的固定句，不从旧文本反推物品身份。
             detail ??= text switch
@@ -59,6 +60,8 @@ internal static class AdventureText
 
     internal static string Item(string name)
     {
+        const string legacyPrefix = "未鉴定";
+        if (name.StartsWith(legacyPrefix, StringComparison.Ordinal)) name = name[legacyPrefix.Length..];
         if (name.Length == 0) return name;
         bool Matches(string value) => name.StartsWith(value, StringComparison.Ordinal) &&
             (value.Length == name.Length || name[value.Length] is ' ' or '+' or '-' or '×');
