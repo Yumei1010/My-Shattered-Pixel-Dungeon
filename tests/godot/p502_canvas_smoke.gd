@@ -21,10 +21,15 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	canvas.call("SetDefaultZoom", 2)
 	canvas.call("AdjustZoom", 2 - int(canvas.get("TileZoom")))
 	canvas.call("RecenterOnHero")
-	var center := (canvas.size / 2).round() + Vector2(0, 11)
+	# 地图固定为 2 倍，界面仍自适应。背包占据中心时视野会向上移。
+	var hud := page.get_node("DungeonHud") as Control
+	var lift := 0.0
+	if hud.get_node("Dock/InventoryPane").is_visible_in_tree():
+		lift = maxf(0.0, minf(300.0 - hud.size.y, 460.0 - hud.size.x))
+	var center := (canvas.size / 2 + Vector2(0, 11 - lift)).round()
 	print("P502 viewport=", canvas.size, " hero=", hero, " center=", center)
 	if canvas.call("CellCenter", hero) != center or canvas.call("CellAtPoint", center) != hero:
-		_fail("Incorrect 2x camera anchor")
+		_fail("Incorrect 2x camera anchor, expected %s, got %s" % [center, canvas.call("CellCenter", hero)])
 		return {}
 	if canvas.call("CellAtPoint", center + Vector2(15, 0)) != hero or canvas.call("CellAtPoint", center + Vector2(16, 0)) != hero + 1:
 		_fail("Tile boundaries are not half-open")
@@ -109,11 +114,13 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	_button(target, false)
 	if not await _wait_for_turn_at_least(page, turn + 1):
 		return {}
+	# 镜头已经跟随英雄。这里验证同一格不会重复行动，同一屏幕位置续步由 P5-07 repeat 覆盖。
+	target = canvas.call("CellCenter", hero + 1)
 	_button(target, true, MOUSE_BUTTON_LEFT, true)
 	_button(target, false)
 	await _wait_frames(6)
 	if page.get("LiveTurnCount") != turn + 1 or page.get("LiveHeroCell") != hero + 1:
-		_fail("Double-click submitted an extra turn")
+		_fail("Double-click on the reached cell submitted an extra turn")
 		return {}
 	print("P5-02 CANVAS PASS")
 	quit(0)
