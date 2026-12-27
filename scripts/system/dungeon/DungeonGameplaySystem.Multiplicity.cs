@@ -179,17 +179,26 @@ public sealed partial class DungeonGameplaySystem
         return 1f;
     }
 
-    private static bool TryAttackRetaliationTarget(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
-        MobState attacker, ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    private static MobState? RetaliationTarget(FloorRuntimeState floor, MobState attacker)
     {
         var image = FindAliveMobAt(floor, attacker.TargetCell);
         // Bee.attackProc 令被蜇的怪物反击守罐蜂。不能把同格路过的其他敌人当作攻击者。
-        if (image == null || BuffRules.HasBuff(image.Buffs, BuffKind.Invisibility)) return false;
+        if (image == null || BuffRules.HasBuff(image.Buffs, BuffKind.Invisibility)) return null;
         bool guardingBee = image.Kind == MobKind.Bee && image.PotCell >= 0 && image.TargetCell == attacker.Cell;
-        if (!image.IsHeroAlly && !guardingBee) return false;
+        if (!image.IsHeroAlly && !guardingBee) return null;
+        return attacker.Kind switch
+        {
+            MobKind.GnollTrickster => image,
+            MobKind.Goo => CanGooAttack(floor, attacker, image.Cell) ? image : null,
+            _ => floor.Size.AreAdjacent(attacker.Cell, image.Cell) ? image : null
+        };
+    }
+
+    private static void AttackRetaliationTarget(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        MobState attacker, MobState image, ActorModel actors, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
+    {
         bool goo = attacker.Kind == MobKind.Goo;
-        if (!(goo ? CanGooAttack(floor, attacker, image.Cell) : floor.Size.AreAdjacent(attacker.Cell, image.Cell))) return false;
-        if (goo && ChargeGoo(runId, dungeon, attacker, image.Cell, rng, feedback)) return true;
+        if (goo && ChargeGoo(runId, dungeon, attacker, image.Cell, rng, feedback)) return;
         bool slam = goo && attacker.PumpedUp == 2;
         int baseEvasion = 4 + hero.Level;
         int ringEvasion = (int)(baseEvasion * WandAndRingRules.ComputeEvasionMultiplier(hero.Belongings));
@@ -206,14 +215,15 @@ public sealed partial class DungeonGameplaySystem
         {
             BuffRules.RemoveBuff(image.Buffs, BuffKind.Illuminated);
             if (goo && rng.NextInt(3) == 0) BuffRules.ApplyOoze(image.Buffs);
+            if (attacker.Kind == MobKind.GnollTrickster)
+                TricksterHit(floor, hero, attacker, image.Cell, image.Buffs, rng);
             image.TakeDamage(result.Damage, attack: true);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackHit, attacker.Cell, image.Cell,
                 result.Damage, $"-{result.Damage}") { IsGooSlam = slam });
             if (!image.IsAlive) HandleMobDeath(runId, dungeon, floor, hero, image, actors, rng, feedback);
         }
-        else if (slam || guardingBee)
+        else if (slam || image.Kind == MobKind.Bee || attacker.Kind == MobKind.GnollTrickster)
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobAttackMiss, attacker.Cell, image.Cell)
                 { IsGooSlam = slam });
-        return true;
     }
 }

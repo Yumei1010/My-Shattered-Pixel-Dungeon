@@ -83,16 +83,22 @@ public sealed partial class DungeonGameplaySystem
             BuffRules.ApplyOoze(hero.Buffs);
             if (floor.Terrain[hero.Cell] != TerrainType.Water) PenalizeHunt(hero, mob);
         }
-        if (mob.Kind != MobKind.GnollTrickster) return;
+        if (mob.Kind == MobKind.GnollTrickster)
+            TricksterHit(floor, hero, mob, hero.Cell, hero.Buffs, rng);
+    }
+
+    private static void TricksterHit(FloorRuntimeState floor, HeroState hero, MobState mob, int cell,
+        List<ActorBuffState> buffs, IRandomStream rng)
+    {
         if (mob.TricksterCombo > 0) PenalizeHunt(hero, mob);
         int effect = ++mob.TricksterCombo + rng.NextInt(4);
-        if (effect >= 6 && !BuffRules.HasBuff(hero.Buffs, BuffKind.Burning))
+        if (effect >= 6 && !BuffRules.HasBuff(buffs, BuffKind.Burning))
         {
-            if (floor.GetCachedFlags()[hero.Cell].HasFlag(TerrainFlags.Flammable))
-                SeedGas(floor.LiquidFire, hero.Cell, 4);
-            BuffRules.ApplyBurning(hero.Buffs);
+            if (floor.GetCachedFlags()[cell].HasFlag(TerrainFlags.Flammable))
+                SeedGas(floor.LiquidFire, cell, 4);
+            BuffRules.ApplyBurning(buffs);
         }
-        else if (effect > 2) BuffRules.ApplyPoison(hero.Buffs, effect - 1);
+        else if (effect > 2) BuffRules.ApplyPoison(buffs, effect - 1);
     }
 
     private int HuntDestination(FloorRuntimeState floor, HeroState hero, MobState mob, IRandomStream rng)

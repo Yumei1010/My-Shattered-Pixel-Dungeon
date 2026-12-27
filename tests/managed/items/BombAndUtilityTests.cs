@@ -553,6 +553,61 @@ public sealed class BombAndUtilityTests : EquipmentCommandFixture
         await Resume();
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task P510_TricksterRetreatsFromAnAdjacentBeeAndShootsOnlyAtRange(int distance)
+    {
+        int pot = Hero.Cell + 3;
+        for (int i = 1; i <= 6; i++) Floor.SetTerrain(Hero.Cell + i, TerrainType.Empty);
+        var target = Target();
+        target.Cell = pot + 1;
+        target.DefenseSkill = 0;
+        await Act(HeroIntent.Throw(Give(Honeypot).ItemId, pot));
+        var bee = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Bee);
+        Assert.Equal(pot, target.TargetCell);
+        // 使用已在队列中的反击者，放在守罐蜂贴身和隔一格的位置。
+        var rival = Floor.Mobs[target.ActorId] = new MobState
+        {
+            ActorId = target.ActorId, NameZh = "豺狼诡术师", Kind = MobKind.GnollTrickster,
+            Cell = pot + distance, AiState = MobAiState.Hunting, TargetCell = pot,
+            AttackSkill = 10000, DamageMin = 1, DamageMax = 1, Hp = 20, MaxHp = 20
+        };
+        bee.TargetCell = rival.Cell;
+        bee.DefenseSkill = 0;
+        int hp = bee.Hp, heroHp = Hero.Hp;
+        var hits = new List<DungeonFeedbackEvent>();
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => hits.AddRange(e.Snapshot.Feedback));
+        await Act(HeroIntent.Wait());
+        Assert.Equal(heroHp, Hero.Hp);
+        Assert.DoesNotContain(Hero.Buffs, b => b.Kind is BuffKind.Poison or BuffKind.Burning);
+        if (distance == 1)
+        {
+            Assert.Equal(0, rival.TricksterCombo);
+            Assert.True(Floor.Size.ChebyshevDistance(pot, rival.Cell) > 1);
+            Assert.Equal(hp, bee.Hp);
+            Assert.DoesNotContain(hits, e => e.SourceCell == pot + 1 && e.TargetCell == pot);
+        }
+        else
+        {
+            // 头两次命中未必触发，中毒或燃烧最迟从第三次连击开始。
+            for (int count = 1; count <= 3; count++)
+            {
+                if (count != 1)
+                {
+                    bee.Cell = pot;
+                    rival.TargetCell = pot;
+                    bee.TargetCell = rival.Cell;
+                    await Act(HeroIntent.Wait());
+                }
+                Assert.Equal(count, rival.TricksterCombo);
+            }
+            Assert.DoesNotContain(Hero.Buffs, b => b.Kind is BuffKind.Poison or BuffKind.Burning);
+            Assert.Contains(bee.Buffs, b => b.Kind is BuffKind.Poison or BuffKind.Burning);
+            Assert.Contains(hits, e => e.Kind == DungeonFeedbackKind.MobAttackHit && e.SourceCell == pot + 2 && e.TargetCell == pot);
+        }
+    }
+
     [Fact]
     public async Task P510_ThrownPotBeeAttacksAtOnceAndDrawsRetaliationAfterResume()
     {

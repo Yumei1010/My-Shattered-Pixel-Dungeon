@@ -2711,8 +2711,6 @@ public sealed partial class DungeonGameplaySystem(
         if (mob.IsHeroAlly || BuffRules.HasBuff(mob.Buffs, BuffKind.Amok)
             && floor.Mobs.Values.Any(m => m != mob && IsEnemy(m) && floor.Visibility.IsVisible(m.Cell)))
             return RunAllyTurn(runId, dungeon, floor, hero, mob, actors, simulation, rng, feedback);
-        if (mob.AiState == MobAiState.Hunting && mob.TargetCell >= 0 && mob.TargetCell != hero.Cell
-            && TryAttackRetaliationTarget(runId, dungeon, floor, hero, mob, actors, rng, feedback)) return 1f;
 
         var heroInvisible = hero.InStasis || HeroInvisible(hero);
         var distToHero = ChebyshevDistance(floor.Size, mob.Cell, hero.Cell);
@@ -2721,6 +2719,16 @@ public sealed partial class DungeonGameplaySystem(
         var chillMult = BuffRules.ComputeChillSpeedMultiplier(mob.Buffs, simulation.Now - (mob.NextBuffTickTime - 1f));
         var moveTime = 1.0f / MathF.Max(0.20f, mob.MoveSpeed * chillMult);
         if (BuffRules.HasBuff(mob.Buffs, BuffKind.Cripple)) moveTime *= 2f;
+
+        if (mob.AiState == MobAiState.Hunting && mob.TargetCell >= 0 && mob.TargetCell != hero.Cell
+            && RetaliationTarget(floor, mob) is { } counterTarget
+            && (mob.Kind != MobKind.GnollTrickster || sees(mob, counterTarget.Cell)))
+        {
+            if (mob.Kind == MobKind.GnollTrickster && !TricksterCanShoot(counterTarget.Cell))
+                return RetreatTrickster();
+            AttackRetaliationTarget(runId, dungeon, floor, hero, mob, counterTarget, actors, rng, feedback);
+            return 1f;
+        }
 
         if (mob.Kind == MobKind.Thief && mob.LootItems.Count != 0) moveTime *= 6f / 5;
 
@@ -2820,16 +2828,13 @@ public sealed partial class DungeonGameplaySystem(
             }
             else if (mob.Kind == MobKind.GnollTrickster && canSeeHero)
             {
-                if (canEngage && distToHero > 1 && TraceProjectile(floor, BuildOccupiedMobMask(floor),
-                    mob.Cell, hero.Cell, BallisticaFlags.Projectile).CollisionPos == hero.Cell)
+                if (canEngage && TricksterCanShoot(hero.Cell))
                 {
                     FaceTowards(floor.Size, mob, hero.Cell);
                     Attack(slam: false);
                     return 1f;
                 }
-                mob.TricksterCombo = 0;
-                int retreat = RetreatStep(floor, hero, mob);
-                return retreat < 0 ? 1 : Move(retreat);
+                return RetreatTrickster();
             }
             else if (canEngage && (IsAdjacent(floor.Size, mob.Cell, hero.Cell)
                 || mob.Variant == MobVariant.GnollExile && distToHero == 2 && CanReach(floor, mob.Cell, hero.Cell, 2)))
@@ -2881,6 +2886,17 @@ public sealed partial class DungeonGameplaySystem(
             if (hero.Cell != mob.TargetCell) passable[hero.Cell] = false;
             return _pathfinder.GetStep(floor.Size, mob.Cell, mob.TargetCell, passable) is int step
                 && CanEnter(floor, hero, mob, step) ? step : null;
+        }
+
+        // GnollTrickster.canAttack / getCloser 同样约束反击守罐蜂和镜像的行为。
+        bool TricksterCanShoot(int target) => !floor.Size.AreAdjacent(mob.Cell, target)
+            && TraceProjectile(floor, BuildOccupiedMobMask(floor), mob.Cell, target, BallisticaFlags.Projectile).CollisionPos == target;
+
+        float RetreatTrickster()
+        {
+            mob.TricksterCombo = 0;
+            int retreat = RetreatStep(floor, hero, mob);
+            return retreat < 0 ? 1f : Move(retreat);
         }
 
         float Move(int step)
