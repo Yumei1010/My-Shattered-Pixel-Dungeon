@@ -56,7 +56,8 @@ public enum DungeonFeedbackKind
     ExperienceGained = 36,
     BadgeEarned = 37,
     GhostSpoke = 38,
-    ArmorInscribed = 39
+    ArmorInscribed = 39,
+    PotionDrunk = 40
 }
 
 public readonly record struct HeroVitals(int Hp, int MaxHp, long Shield)
@@ -105,8 +106,12 @@ public readonly record struct DungeonFeedbackEvent(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BuffKind? EffectBuff { get; init; }
 
+    // 持续治疗的飘字按本跳药力显示，实际生命值仍以生命上限为界。
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Overheal { get; init; }
+
     [JsonIgnore]
-    public int DisplayAmount => Amount + (HeroDamage?.Absorbed ?? 0);
+    public int DisplayAmount => Amount + Overheal + (HeroDamage?.Absorbed ?? 0);
 }
 
 public sealed record BuffSnapshot(

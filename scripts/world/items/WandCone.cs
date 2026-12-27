@@ -1,5 +1,5 @@
 /*
- * Shattered Pixel Dungeon 4.0.3, mechanics/ConeAOE.java,
+ * Shattered Pixel Dungeon 4.0.3, mechanics/ConeAOE.java, items/potions/exotic/PotionOfDragonsBreath.java,
  * 0fbf411d7e785c4cd99e2459d5361e2c534d65f6.
  * Pixel Dungeon Copyright (C) 2012-2015 Oleg Dolya
  * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
@@ -29,18 +29,36 @@ public readonly record struct WandAim(int Range, int Degrees = 0, BallisticaFlag
 
 public static class WandCone
 {
-    // 先对弧线采样，再逐条射线求障碍物前的格子。中心射线只提供方向。
     public static HashSet<int> Cells(GridSize size, ReadOnlySpan<TerrainType> terrain, BallisticaResult core,
-        int range, float degrees, BallisticaFlags flags)
+        int range, float degrees, BallisticaFlags flags) =>
+        Collect(size, terrain, core.SourcePos, core.CollisionPos, range, degrees, flags, null);
+
+    public static HashSet<int> DragonsBreath(GridSize size, ReadOnlySpan<TerrainType> terrain, int source,
+        int target, out int impact, List<int>? outerRays = null)
     {
-        var from = size.CellToPoint(core.SourcePos);
-        var to = size.CellToPoint(core.CollisionPos);
+        const int range = 6;
+        var core = Ballistica.Cast(size, terrain, [], source, target, BallisticaFlags.WontStop);
+        // 原版 insideMap 不含地图最外圈。中央弹道独立穿过障碍，飞到半程时才点火。
+        int end = core.Distance;
+        if (end > 0 && !size.IsInteriorCell(core.Path[end])) end--;
+        impact = core.Path[Math.Min(range, end) / 2];
+        return Collect(size, terrain, source, core.Path[end], range, 60,
+            BallisticaFlags.StopSolid | BallisticaFlags.StopTarget | BallisticaFlags.IgnoreSoftSolid, outerRays);
+    }
+
+    // 先对弧线采样，再逐条射线求障碍物前的格子。内圈只补齐效果范围，不发射粒子。
+    private static HashSet<int> Collect(GridSize size, ReadOnlySpan<TerrainType> terrain, int source,
+        int target, int range, float degrees, BallisticaFlags flags, List<int>? outerRays)
+    {
+        var from = size.CellToPoint(source);
+        var to = size.CellToPoint(target);
         var dx = to.X - from.X;
         var dy = to.Y - from.Y;
         const float radians = MathF.PI / 180;
         var direction = (float)Math.Atan2(dy, dx) / radians;
         var radius = Math.Min(range, MathF.Sqrt(dx * dx + dy * dy)) + .5f;
         var ends = new HashSet<int>();
+        var outer = outerRays == null ? null : new HashSet<int>();
         for (var angle = direction + degrees / 2; angle >= direction - degrees / 2; angle -= .5f)
         {
             var x = (float)Math.Cos(angle * radians);
@@ -54,14 +72,17 @@ public static class WandCone
                 var py = from.Y + .5f + y * distance;
                 var col = (int)MathF.Floor(px + (px < from.X + .5f ? .5f : -.5f));
                 var row = (int)MathF.Floor(py + (py < from.Y + .5f ? .5f : -.5f));
-                ends.Add(size.PointToCell(Math.Clamp(col, 0, size.Width - 1), Math.Clamp(row, 0, size.Height - 1)));
+                int cell = size.PointToCell(Math.Clamp(col, 0, size.Width - 1), Math.Clamp(row, 0, size.Height - 1));
+                ends.Add(cell);
+                if (distance == radius) outer?.Add(cell);
             }
         }
 
         var cells = new HashSet<int>();
         foreach (int end in ends)
         {
-            var ray = Ballistica.Cast(size, terrain, [], core.SourcePos, end, flags);
+            var ray = Ballistica.Cast(size, terrain, [], source, end, flags);
+            if (outer?.Contains(end) == true) outerRays?.Add(ray.CollisionPos);
             for (var i = 1; i <= ray.Distance; i++) cells.Add(ray.Path[i]);
         }
         return cells;

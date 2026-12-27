@@ -39,12 +39,16 @@ public sealed partial class DungeonGameplaySystem
         if (item.Definition.Category == ItemCategory.Elixir)
         {
             if (target != null || intent.TargetCell != -1) return reject;
+            feedback.Add(new(DungeonFeedbackKind.PotionDrunk, hero.Cell, hero.Cell, Label: id));
             DrinkElixir(runId, dungeon, hero, floor, rng, id, feedback);
         }
         else if (id == UnstableBrew)
         {
             if (target != null || intent.TargetCell != -1) return reject;
-            ApplyPotion(runId, dungeon, floor, hero, rng, RollUnstablePotion(rng, false), feedback);
+            // 紊乱魔药只抽取一次。表现层复用本次结算结果，保持背包鉴定状态不变。
+            var effect = RollUnstablePotion(rng, false);
+            feedback.Add(new(DungeonFeedbackKind.PotionDrunk, hero.Cell, hero.Cell, Label: effect));
+            ApplyPotion(runId, dungeon, floor, hero, rng, effect, feedback);
         }
         else if (id == UnstableSpell)
         {

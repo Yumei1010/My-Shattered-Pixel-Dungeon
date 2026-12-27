@@ -1,4 +1,6 @@
 using System.Text.Json.Nodes;
+using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
@@ -12,6 +14,13 @@ namespace MyShatteredPixelDungeon.Tests.items;
 
 public sealed class PotionTests : EquipmentCommandFixture
 {
+    private List<DungeonFeedbackEvent> ObserveFeedback()
+    {
+        var cues = new List<DungeonFeedbackEvent>();
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => cues.AddRange(e.Snapshot.Feedback));
+        return cues;
+    }
+
     public static IEnumerable<object[]> Potions => ItemCatalog.All
         .Where(i => i.Category == ItemCategory.Potion).Select(i => new object[] { i.Id });
 
@@ -88,6 +97,7 @@ public sealed class PotionTests : EquipmentCommandFixture
         Hero.Hunger.Level = 300;
         if (id == PotionDragonsBreath) Target();
         if (id is PotionCleansing or PotionMagicalSight) BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Blindness, 10);
+        var cues = ObserveFeedback();
         await Act(id switch
         {
             PotionMastery => HeroIntent.UseItem(source, Hero.EquippedWeapon!.ItemId),
@@ -96,6 +106,9 @@ public sealed class PotionTests : EquipmentCommandFixture
             _ => HeroIntent.UseItem(source)
         });
         Assert.Equal(1, Time);
+        Assert.Equal(id, Assert.Single(cues, f => f.Kind == DungeonFeedbackKind.PotionDrunk).Label);
+        if (id == PotionShielding)
+            Assert.Equal(70, Assert.Single(cues, f => f.EffectBuff == BuffKind.Barrier).Amount);
         Assert.Null(Bag.FindInBackpack(source));
         Assert.True(Bag.IsTypeIdentified(id));
         await Resume();
@@ -132,6 +145,36 @@ public sealed class PotionTests : EquipmentCommandFixture
         }, id);
     }
 
+    [Fact]
+    public async Task HealingAtFullHpStillShowsTheDoseWithoutAddingHp()
+    {
+        var cues = ObserveFeedback();
+        await Act(HeroIntent.UseItem(Give(PotionHealing).ItemId));
+        var tick = Assert.Single(cues, f => f.Kind == DungeonFeedbackKind.HeroHealed);
+        Assert.Equal(0, tick.Amount);
+        Assert.Equal(24, tick.DisplayAmount);
+        Assert.Equal(Hero.MaxHp, Hero.Hp);
+    }
+
+    [Theory]
+    [InlineData(ElixirDragonsBlood)]
+    [InlineData(ElixirFeatherFall)]
+    [InlineData(ElixirIcyTouch)]
+    [InlineData(ElixirToxicEssence)]
+    [InlineData(ElixirHoneyedHealing)]
+    [InlineData(ElixirAquaticRejuvenation)]
+    [InlineData(ElixirArcaneArmor)]
+    [InlineData(ElixirMight)]
+    [InlineData(UnstableBrew)]
+    public async Task AlchemyDrinkEmitsTheResolvedEffectOnce(string id)
+    {
+        var cues = ObserveFeedback();
+        await Act(HeroIntent.UseItem(Give(id).ItemId));
+        string effect = Assert.Single(cues, c => c.Kind == DungeonFeedbackKind.PotionDrunk).Label;
+        if (id == UnstableBrew) Assert.Contains(effect, ItemCatalog.AllPotionIds);
+        else Assert.Equal(id, effect);
+    }
+
     [Theory]
     [MemberData(nameof(Potions))]
     public async Task P303_ThrowVisibleBottleAndResume(string id)
@@ -141,7 +184,9 @@ public sealed class PotionTests : EquipmentCommandFixture
         Floor.SetTerrain(cell, TerrainType.Empty);
         bool known = Bag.IsTypeIdentified(id);
         if (id == PotionCleansing) BuffRules.ApplyDurationBuff(Target().Buffs, BuffKind.Cripple, 5);
+        var cues = ObserveFeedback();
         await Act(HeroIntent.Throw(source, cell));
+        Assert.DoesNotContain(cues, f => f.Kind == DungeonFeedbackKind.PotionDrunk);
         Assert.Equal(1, Time);
         Assert.Null(Bag.FindInBackpack(source));
         await Resume();
@@ -163,7 +208,9 @@ public sealed class PotionTests : EquipmentCommandFixture
         int source = Give(id, 2).ItemId;
         int target = Hero.EquippedArmor!.ItemId;
         int req = Hero.ArmorStrReq;
+        var first = ObserveFeedback();
         await Act(HeroIntent.UseItem(source));
+        Assert.DoesNotContain(first, f => f.Kind == DungeonFeedbackKind.PotionDrunk);
         Assert.Equal(new PendingPotion(source, id), Dungeon.BuildViewSnapshot().Hero.PendingPotion);
         Assert.Equal(1, Bag.FindInBackpack(source)!.Quantity);
         await Resume();
@@ -179,9 +226,11 @@ public sealed class PotionTests : EquipmentCommandFixture
             PotionDragonsBreath => HeroIntent.ResolvePotion(source, cell: Hero.Cell + 1),
             _ => HeroIntent.ResolvePotion(source, tier: 2)
         };
+        var resolved = ObserveFeedback();
         await Act(resolve);
         Assert.Null(Hero.PendingPotion);
         await Act(resolve);
+        Assert.Equal(id, Assert.Single(resolved, f => f.Kind == DungeonFeedbackKind.PotionDrunk).Label);
         await Act(HeroIntent.UseItem(source));
         if (id == PotionMastery)
         {
@@ -207,7 +256,9 @@ public sealed class PotionTests : EquipmentCommandFixture
         await Act(HeroIntent.UseItem(source));
         await Resume();
         Assert.Null(Bag.FindInBackpack(source));
+        var cues = ObserveFeedback();
         await Act(HeroIntent.ResolvePotion(source, discard: true));
+        Assert.DoesNotContain(cues, f => f.Kind == DungeonFeedbackKind.PotionDrunk);
         Assert.Equal(1, Time);
         Assert.Null(Hero.PendingPotion);
     }

@@ -151,6 +151,7 @@ public sealed partial class DungeonGameplaySystem
 
         if (defId != ItemDefinitionId.PotionExperience)
             dungeon.AppendLog(runId, $"你饮下了 _{potion.Definition.NameZh}_。");
+        feedback.Add(new(DungeonFeedbackKind.PotionDrunk, hero.Cell, hero.Cell, Label: defId));
         ApplyPotion(runId, dungeon, floor, hero, rng, defId, feedback);
         dungeon.TouchMutation(runId);
         ApplyPotionTalent(hero, defId, rng);
@@ -174,6 +175,8 @@ public sealed partial class DungeonGameplaySystem
                 int shield = (int)(0.6f * hero.MaxHp + 10);
                 if (shield >= hero.Warrior.Barrier)
                     hero.Warrior = hero.Warrior with { Barrier = shield, ExternalBarrier = true, Decay = 0 };
+                feedback.Add(new(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell, shield)
+                    { EffectBuff = BuffKind.Barrier });
                 break;
             case ItemDefinitionId.PotionStamina:
                 BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Stamina, 100);

@@ -14,7 +14,6 @@ using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.random;
-using MyShatteredPixelDungeon.scripts.world.visibility;
 using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
 
 namespace MyShatteredPixelDungeon.scripts.system.dungeon;
@@ -61,6 +60,7 @@ public sealed partial class DungeonGameplaySystem
             return (true, EquipmentRules.PotionDrinkTime, false, null, null);
         }
 
+        feedback.Add(new(DungeonFeedbackKind.PotionDrunk, hero.Cell, hero.Cell, Label: id));
         switch (id)
         {
             case PotionMastery:
@@ -93,30 +93,35 @@ public sealed partial class DungeonGameplaySystem
     private static void BreatheFire(FloorRuntimeState floor, HeroState hero, int target)
     {
         var size = floor.Size;
-        var origin = size.CellToPoint(hero.Cell);
-        var aim = size.CellToPoint(target);
-        int dx = aim.X - origin.X, dy = aim.Y - origin.Y;
-        var solid = floor.GetCachedFlags().ToArray().Select(f => (f & TerrainFlags.Solid) != 0).ToArray();
-        var visible = ShadowCaster.CastShadow(size, hero.Cell, solid, 6);
-        for (int y = -6; y <= 6; y++)
-        for (int x = -6; x <= 6; x++)
+        int dx = target % size.Width - hero.Cell % size.Width;
+        if (dx != 0) hero.FacingLeft = dx < 0;
+
+        var cells = WandCone.DragonsBreath(size, floor.Terrain, hero.Cell, target, out _);
+        var adjacent = new List<int>();
+        bool Flammable(int cell) => (floor.GetCachedFlags()[cell] & TerrainFlags.Flammable) != 0;
+        foreach (int cell in cells)
         {
-            // 夹角不超过 30 度，先计算遮挡以免烧毁障碍后同一次吐息继续穿透。
-            long dot = dx * x + dy * y;
-            if (dot <= 0 || 4 * dot * dot < 3L * (dx * dx + dy * dy) * (x * x + y * y)
-                || !size.ContainsPoint(origin.X + x, origin.Y + y)) continue;
-            int n = size.PointToCell(origin.X + x, origin.Y + y);
-            if (!visible[n] || solid[n] && (TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Flammable) == 0)
-                continue;
-            if (floor.Terrain[n] == TerrainType.Door) floor.SetTerrain(n, TerrainType.OpenDoor);
-            var mob = FindAliveMobAt(floor, n);
+            if (cell == hero.Cell || !size.IsInteriorCell(cell)) continue;
+            if (floor.Terrain[cell] == TerrainType.Door) floor.SetTerrain(cell, TerrainType.OpenDoor);
+            if (size.AreAdjacent(hero.Cell, cell) && !Flammable(cell)) adjacent.Add(cell);
+            else SeedGas(floor.LiquidFire, cell, 5);
+
+            var mob = FindAliveMobAt(floor, cell);
             if (mob != null && mob.Kind != MobKind.RatKing)
                 BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Cripple, 5);
             if (mob != null && mob.Kind is not (MobKind.RatKing or MobKind.Piranha))
                 BuffRules.ApplyBurning(mob.Buffs);
-            if (size.IsInteriorCell(n) && (Math.Max(Math.Abs(x), Math.Abs(y)) > 1 ||
-                (TerrainRules.GetBaseFlags(floor.Terrain[n]) & TerrainFlags.Flammable) != 0))
-                SeedGas(floor.LiquidFire, n, 5);
+        }
+
+        // 射线停在书架或路障前一格时，补点比近身空格更远的四邻可燃格。
+        ReadOnlySpan<int> offsets = [-size.Width, -1, 1, size.Width];
+        foreach (int cell in adjacent)
+        foreach (int offset in offsets)
+        {
+            int next = cell + offset;
+            if (size.IsInteriorCell(next) && Flammable(next) &&
+                size.EuclideanDistanceSquared(next, hero.Cell) > size.EuclideanDistanceSquared(cell, hero.Cell))
+                floor.LiquidFire.TryAdd(next, 5);
         }
     }
 }

@@ -2269,11 +2269,12 @@ public sealed partial class DungeonGameplaySystem(
                 var healingBuff = hero.Buffs[index++];
                 if (healingBuff.Kind != BuffKind.Healing) continue;
                 var hRes = BuffRules.TickBuffOneTurn(healingBuff, floor.Depth, onWater: false, rng, maxHp: hero.MaxHp);
-                if (hRes.Healed > 0 && hero.Hp < hero.MaxHp)
+                if (hRes.Healed > 0)
                 {
-                    var applied = Math.Min(hero.MaxHp - hero.Hp, hRes.Healed);
+                    var applied = Math.Clamp(hero.MaxHp - hero.Hp, 0, hRes.Healed);
                     hero.Hp += applied;
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, hero.Cell, hero.Cell, applied, $"+{applied} HP"));
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, hero.Cell, hero.Cell, applied, $"+{hRes.Healed} HP")
+                        { EffectBuff = BuffKind.Healing, Overheal = hRes.Healed - applied });
                 }
                 if (hRes.Expired)
                     hero.Buffs.RemoveAt(--index);
