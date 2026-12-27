@@ -82,6 +82,10 @@ func _run() -> void:
 	motion.global_position = pos
 	root.push_input(motion, true)
 	await _wait_frames(4)
+	var prompt := page.get_node("DungeonHud/ThrowPrompt/Prompt") as Label
+	if not prompt.is_visible_in_tree() or prompt.text.is_empty() or page.get_node("AimBannerPanel").visible:
+		_fail("Aiming a staff should only show the compact target prompt.")
+		return
 	await _capture_save("staff-aim-" + spell)
 	for pressed in [true, false]:
 		var event := InputEventMouseButton.new()
@@ -104,8 +108,7 @@ func _run() -> void:
 	if not page or page.get("LiveTurnCount") != 1 or not await _press_staff_button(page, "QuickSlotButton_7") or not page.get("IsAimingMode"):
 		_fail("Committed staff did not resume.")
 		return
-	print("STAFF ACTIONS SMOKE PASS: ", spell, " cancel, confirm, weapon, shortcut, zap, save and resume.")
-	quit(0)
+	await _close_dungeon_sample(str("STAFF ACTIONS SMOKE PASS: ", spell, " cancel, confirm, weapon, shortcut, zap, save and resume."))
 
 
 func _press_staff_button(scope: Node, key: String) -> bool:

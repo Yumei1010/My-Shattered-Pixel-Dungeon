@@ -16,7 +16,7 @@ public sealed partial class SpdDungeonCanvas
 
     // 法杖预设也供图鉴预览使用，端点、颜色和发射区域只写入本次施法的副本。
     private float CastRay(string scene, Vector2 from, Vector2 to, int seed, Color? tint = null,
-        bool cone = false, float speed = 200)
+        bool cone = false, float speed = 200, bool force = false)
     {
         if (!_fieldScenes.TryGetValue(scene, out var packed))
             _fieldScenes[scene] = packed = GD.Load<PackedScene>($"res://resource/effects/scenes/{scene}.tscn");
@@ -24,6 +24,11 @@ public sealed partial class SpdDungeonCanvas
         var preset = ((Resource)ray.Get("preset").AsGodotObject()).Duplicate();
         preset.Set("endpoint", to - from);
         if (tint.HasValue) preset.Set("tint", tint.Value);
+        if (force)
+        {
+            preset.Set("profile", new StringName("force"));
+            preset.Set("emission_rect", new Rect2());
+        }
         if (cone)
         {
             preset.Set("emission_interval", .03f);
@@ -83,8 +88,8 @@ public sealed partial class SpdDungeonCanvas
         int source = cue.SourceCell, target = cue.TargetCell;
         if (!snap.Size.ContainsCell(source) || !snap.Size.ContainsCell(target)) return 0;
         Vector2 Raised(int cell) => CellToCenter(snap.Size, cell) + HeroAnchor;
-        var from = Raised(source);
-        var to = Raised(target);
+        var from = SpriteCenter(snap, source);
+        var to = SpriteCenter(snap, target);
         int seed = source + target * 31 + snap.TurnCount;
         bool seen = snap.Visible[target];
         if (source == target)
@@ -137,7 +142,7 @@ public sealed partial class SpdDungeonCanvas
             case WandLivingEarth:
                 return CastRay("missile_white", from, to, seed, new Color("b98756"));
             case WandBlastWave:
-                float delay = CastRay("missile_white", from, to, seed);
+                float delay = CastRay("missile_white", from, to, seed, force: true);
                 if (seen) _cellEffects.Add(new(target, CellEffectKind.BlastWave, delay));
                 return delay;
             default:

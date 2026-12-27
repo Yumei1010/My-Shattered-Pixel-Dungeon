@@ -124,6 +124,7 @@ public partial class DungeonPage
     {
         string? missile = null;
         var magic = false;
+        var blastCell = -1;
         var moved = feedback.Any(f => f.Kind == HeroMoved);
         var projected = false;
         var hasDamage = feedback.Any(f => f.HeroDamage != null);
@@ -135,7 +136,7 @@ public partial class DungeonPage
             ShowProjection(before, after, feedback, false);
             // 地图可在移动时投影，生命与护盾要等各次受击，不能提前泄露整回合结果。
             if (!hasDamage) RefreshHealth(after.Hero.Vitals);
-            movementTime = _dungeonCanvas.StartMobMovement(before, after);
+            movementTime = _dungeonCanvas.StartMobMovement(before, after, blastCell, feedback);
             if (moved) movementTime = Math.Max(movementTime, SpdDungeonCanvas.HeroStepDuration);
         }
 
@@ -164,6 +165,12 @@ public partial class DungeonPage
                 _dungeonCanvas.StartActorFeedback(cue, before, after);
                 var duration = PlayCue(after, cue, i, null, magic ? 0 : FlightTime(before, cue), before: before);
                 if (duration > 0) yield return duration;
+                if (magic && cue.Label == ItemDefinitionId.WandBlastWave)
+                {
+                    blastCell = cue.TargetCell;
+                    TraceCue(after, "blast", SpdUiAudio.PlaySfx(this, "blast.mp3") ? "blast.mp3" : "-");
+                    Project();
+                }
                 if (!magic)
                 {
                     if (cue.Label == ItemDefinitionId.StoneOfBlink && before.Hero.Cell != after.Hero.Cell &&
@@ -180,7 +187,14 @@ public partial class DungeonPage
 
             var enemyAttack = cue.Kind is MobAttackHit or MobAttackMiss;
             var heroAttack = cue.Kind is HeroAttackHit or HeroSurpriseHit or HeroAttackMiss;
-            if ((enemyAttack || heroAttack) && missile == null && !(magic && heroAttack))
+            if (cue.DamageSource == DungeonDamageSource.Collision && movementTime > 0)
+            {
+                yield return movementTime;
+                movementTime = 0;
+            }
+            // 投掷未命中角色时没有英雄命中事件，下一名敌人仍要播放自己的攻击。
+            if ((enemyAttack || heroAttack && missile == null && !magic) &&
+                cue.DamageSource == DungeonDamageSource.Unknown)
             {
                 if (enemyAttack && !projected && !after.VisibleWalks.IsDefaultOrEmpty &&
                     after.VisibleWalks.Any(w => w.Cells[^1] == cue.SourceCell)) Project();
@@ -226,14 +240,15 @@ public partial class DungeonPage
         }
     }
 
-    private static float FlightTime(DungeonViewSnapshot before, DungeonFeedbackEvent cue)
+    private float FlightTime(DungeonViewSnapshot before, DungeonFeedbackEvent cue)
     {
         if (!before.Size.ContainsCell(cue.SourceCell) || !before.Size.ContainsCell(cue.TargetCell)) return 0;
         float speed = 240;
         if (cue.Label == SpiritBowRules.Arrow) speed *= 1.5f;
         else if (cue.SourceCell == before.Hero.Cell && before.Hero.EquippedWeapon?.DefinitionId == ItemDefinitionId.Crossbow &&
                  DartRules.IsDart(cue.Label)) speed *= 3;
-        return before.Size.EuclideanDistance(cue.SourceCell, cue.TargetCell) * 16 / speed;
+        return _dungeonCanvas.SpriteCenter(before, cue.SourceCell)
+            .DistanceTo(_dungeonCanvas.SpriteCenter(before, cue.TargetCell)) / speed;
     }
 
     private float PlayCue(DungeonViewSnapshot snapshot, DungeonFeedbackEvent cue, int index, string? missile,
@@ -244,7 +259,8 @@ public partial class DungeonPage
         if (cue.Kind == ItemPickedUp && before != null) ShowPickup(before, snapshot, cue);
         ShowReward(snapshot, cue);
         duration = _dungeonCanvas.ShowFeedback(snapshot, cue, duration, before);
-        var sound = silent ? null : DungeonFeedbackAudio.Play(this, snapshot, cue, missile);
+        bool directDamage = cue.Kind is HeroAttackHit or MobAttackHit && cue.DamageSource != DungeonDamageSource.Unknown;
+        var sound = silent || directDamage ? null : DungeonFeedbackAudio.Play(this, snapshot, cue, missile);
         TraceCue(snapshot, index.ToString(), $"{cue.Kind} {cue.SourceCell}->{cue.TargetCell} {sound ?? "-"}");
         return duration;
     }

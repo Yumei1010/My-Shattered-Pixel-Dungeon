@@ -33,6 +33,12 @@ public sealed partial class SpdDungeonCanvas
         public float Elapsed;
     }
 
+    private const float CorpseFade = 3f;
+    private const float PushDuration = .15f;
+    private readonly Dictionary<ActorId, int> _pushOrigins = [];
+    private readonly Dictionary<int, MobSnapshot> _fatalPushes = [];
+    private bool _heroPushed, _awaitingHeroDeath;
+    private static float PushProgress(float t) => 1 - (1 - t) * (1 - t);
     private const float RippleDuration = .5f;
     private readonly List<(int Cell, float Age)> _ripples = [];
     private Texture2D _rippleTexture = null!;
@@ -60,7 +66,7 @@ public sealed partial class SpdDungeonCanvas
         return ActorArt.Hero(hero, null);
     }
 
-    internal bool HasMobMovement => _mobPaths.Count > 0;
+    internal bool HasMobMovement => _mobPaths.Count > 0 || _pushOrigins.Count > 0;
 
     internal float StartActorFeedback(DungeonFeedbackEvent feedback, DungeonViewSnapshot before, DungeonViewSnapshot after)
     {
@@ -90,12 +96,13 @@ public sealed partial class SpdDungeonCanvas
                 return Play(hero.ActorId, Clip(HeroArt(hero), gesture), Facing(hero.FacingLeft));
 
             case DungeonFeedbackKind.HeroDied when !after.Hero.IsAlive:
+                _awaitingHeroDeath = false;
                 return Play(hero.ActorId, Clip(HeroArt(after.Hero), "die"), after.Hero.FacingLeft);
 
             case DungeonFeedbackKind.MobAttackHit:
             case DungeonFeedbackKind.MobAttackMiss:
-                var mob = before.VisibleMobs.FirstOrDefault(m => m.Cell == source)
-                    ?? after.VisibleMobs.FirstOrDefault(m => m.Cell == source);
+                var mob = after.VisibleMobs.FirstOrDefault(m => m.Cell == source)
+                    ?? before.VisibleMobs.FirstOrDefault(m => m.Cell == source);
                 if (mob is null) break;
                 var strike = mob.Kind switch
                 {
@@ -109,18 +116,39 @@ public sealed partial class SpdDungeonCanvas
 
             case DungeonFeedbackKind.MobDied:
                 // 只为明确阵亡且前一帧可见的目标保留短暂影像。离开视野不等于死亡。
-                var victim = before.VisibleMobs.FirstOrDefault(m => m.Cell == target);
+                var victim = _fatalPushes.Remove(target, out var pushed) ? pushed :
+                    before.VisibleMobs.FirstOrDefault(m => m.Cell == target && before.Visible[m.Cell]);
                 if (victim is null || after.VisibleMobs.Any(m => m.ActorId == victim.ActorId)) break;
                 return Play(victim.ActorId, Clip(ActorArt.Mob(victim, hero), "die"), victim.FacingLeft, victim);
         }
         return 0;
     }
 
-    internal float StartMobMovement(DungeonViewSnapshot before, DungeonViewSnapshot after)
+    internal float StartMobMovement(DungeonViewSnapshot before, DungeonViewSnapshot after, int blastCell,
+        ImmutableArray<DungeonFeedbackEvent> feedback)
     {
         _mobPaths.Clear();
-        _mobStep = _mobDuration = 0;
+        _pushOrigins.Clear();
+        _fatalPushes.Clear();
+        _awaitingHeroDeath = !after.Hero.IsAlive && feedback.Any(f => f.Kind == DungeonFeedbackKind.HeroDied);
+        _heroPushed = blastCell >= 0 && before.Hero.Cell != after.Hero.Cell &&
+            before.Size.AreAdjacent(before.Hero.Cell, blastCell);
+        _mobStep = 0;
+        _mobDuration = _heroPushed ? PushDuration : 0;
         if (before.RunId != after.RunId || before.FloorId != after.FloorId) return 0;
+        // 撞死的怪物已从本轮快照移除。由碰撞事件的起止格衔接击退和死亡动作。
+        if (blastCell >= 0)
+            foreach (var hit in feedback)
+            {
+                if (hit.DamageSource != DungeonDamageSource.Collision || hit.HeroDamage != null ||
+                    !after.Size.ContainsCell(hit.TargetCell) || !after.Visible[hit.TargetCell] ||
+                    !feedback.Any(f => f.Kind == DungeonFeedbackKind.MobDied && f.TargetCell == hit.TargetCell)) continue;
+                var victim = before.VisibleMobs.FirstOrDefault(m => m.Cell == hit.SourceCell && before.Visible[m.Cell]);
+                if (victim == null || after.VisibleMobs.Any(m => m.ActorId == victim.ActorId)) continue;
+                _fatalPushes[hit.TargetCell] = victim with { Cell = hit.TargetCell };
+                _pushOrigins[victim.ActorId] = victim.Cell;
+                _mobDuration = PushDuration;
+            }
         foreach (var mob in after.VisibleMobs)
         {
             var old = before.VisibleMobs.FirstOrDefault(m => m.ActorId == mob.ActorId);
@@ -134,6 +162,13 @@ public sealed partial class SpdDungeonCanvas
                 }
             if (path.IsDefault)
             {
+                if (blastCell >= 0 && old.Cell != mob.Cell && before.Visible[old.Cell] && after.Visible[mob.Cell] &&
+                    before.Size.ChebyshevDistance(old.Cell, blastCell) <= 1)
+                {
+                    _pushOrigins[mob.ActorId] = old.Cell;
+                    _mobDuration = Math.Max(_mobDuration, PushDuration);
+                    continue;
+                }
                 if (!after.Size.AreAdjacent(old.Cell, mob.Cell)) continue;
                 path = [old.Cell, mob.Cell];
             }
@@ -146,9 +181,10 @@ public sealed partial class SpdDungeonCanvas
     internal void AdvanceActors(float dt)
     {
         AdvanceInteractions(dt);
-        if (_mobPaths.Count > 0)
+        if (HasMobMovement)
         {
             _mobStep += dt;
+            if (_mobStep >= PushDuration) _pushOrigins.Clear();
             if (_mobStep >= _mobDuration) _mobPaths.Clear();
         }
         for (int i = _ripples.Count - 1; i >= 0; i--)
@@ -161,7 +197,7 @@ public sealed partial class SpdDungeonCanvas
         foreach (var (id, action) in _actorActions)
         {
             action.Elapsed += dt;
-            if (action.Elapsed < action.Clip.Duration) continue;
+            if (action.Elapsed < action.Clip.Duration + (action.Dead == null ? 0 : CorpseFade)) continue;
             _actorActions.Remove(id);
             if (action.RippleCell >= 0) _ripples.Add((action.RippleCell, 0));
         }
@@ -185,17 +221,23 @@ public sealed partial class SpdDungeonCanvas
         _interaction = null;
         _heroIcon = null;
         _identificationTime = 2;
+        _scrollEffects.Clear();
         _appearTime = .4f;
         _landings.Clear();
         _runTime = 0;
         _actorActions.Clear();
         _ripples.Clear();
+        _pushOrigins.Clear();
+        _fatalPushes.Clear();
+        _awaitingHeroDeath = _heroPushed = false;
         _mobPaths.Clear();
         _mobStep = _mobDuration = 0;
     }
 
     private Vector2 MobCenter(MobSnapshot mob)
     {
+        if (_pushOrigins.TryGetValue(mob.ActorId, out int origin))
+            return CellCenter(origin).Lerp(CellCenter(mob.Cell), PushProgress(_mobStep / PushDuration)).Round();
         if (!_mobPaths.TryGetValue(mob.ActorId, out var path)) return CellCenter(mob.Cell).Round();
         float progress = _mobStep / HeroStepDuration;
         int i = (int)progress;
@@ -296,14 +338,14 @@ public sealed partial class SpdDungeonCanvas
         foreach (var buff in hero.Buffs.AsSpan())
             flying |= buff.Kind == BuffKind.Levitation;
         var appearance = _appearances.GetValueOrDefault(hero.ActorId);
-        var tint = !hero.IsAlive ? new Color(0.6f, 0.45f, 0.45f, 0.85f) : Colors.White;
+        var tint = Colors.White;
         var action = _actorActions.GetValueOrDefault(hero.ActorId);
         var interaction = action == null && hero.IsAlive && _heroMoveT >= 1f ? _interaction : null;
         var frame = action != null ? action.Clip.Sample(action.Elapsed)
-            : !hero.IsAlive ? Clip(art, "die").Last
+            : !hero.IsAlive && !_awaitingHeroDeath ? Clip(art, "die").Last
             : interaction != null ? interaction.Frame
             : flying ? Clip(art, "fly").Sample(_animClock)
-            : _heroMoveT < 1f ? Clip(art, "run").Sample(_runTime)
+            : _heroMoveT < 1f && !_heroPushed ? Clip(art, "run").Sample(_runTime)
             : Clip(art, "idle").Sample(_animClock);
         if (Flashing(hero.ActorId)) tint = new Color(12, 12, 12);
         if (hero.IsAlive) tint.A = ActorAlpha(appearance, _appearTime / .4f);
@@ -322,7 +364,7 @@ public sealed partial class SpdDungeonCanvas
     private Texture2D MobFrame(MobSnapshot mob)
     {
         if (_actorActions.TryGetValue(mob.ActorId, out var action))
-            return action.Clip.Sample(action.Elapsed);
+            return action.Elapsed >= action.Clip.Duration ? action.Clip.Last : action.Clip.Sample(action.Elapsed);
         var art = ActorArt.Mob(mob, _snapshot?.Hero);
         if (_mobPaths.TryGetValue(mob.ActorId, out var path) && _mobStep < (path.Length - 1) * HeroStepDuration)
             return Clip(art, "run").Sample(_mobStep);
@@ -330,6 +372,16 @@ public sealed partial class SpdDungeonCanvas
         if (mob.Kind == MobKind.Goo && mob.PumpedUp > 0) return Clip(art, "pump").Sample(_animClock);
         // CharSprite.showSleep 每帧调用 idle，但已播放的循环动画不会从头开始。
         return Clip(art, "idle").Sample(_animClock);
+    }
+
+    // MagicMissile.boltFromChar 与 MissileSprite 使用角色中心，空地使用抬高的格中心。
+    internal Vector2 SpriteCenter(DungeonViewSnapshot snap, int cell)
+    {
+        var center = CellToCenter(snap.Size, cell);
+        if (cell == snap.Hero.Cell) return center + HeroAnchor;
+        var mob = snap.VisibleMobs.FirstOrDefault(m => m.Cell == cell && !m.IsHiddenMimic && snap.Visible[cell]);
+        return mob == null ? center + Vector2.Up * (.4f * TileBaseSize)
+            : MobRect(mob, center * _tileZoom, MobTexture(mob)).GetCenter() / _tileZoom;
     }
 
     private Rect2 MobRect(MobSnapshot mob, Vector2 center, Texture2D frame)
@@ -348,6 +400,7 @@ public sealed partial class SpdDungeonCanvas
 
     private void DrawDyingMobs(DungeonViewSnapshot snap)
     {
+        foreach (var mob in _fatalPushes.Values) DrawMobSprite(mob, MobCenter(mob));
         foreach (var action in _actorActions.Values)
         {
             if (action.Dead is not { } mob || !snap.Size.ContainsCell(mob.Cell) || !snap.Visible[mob.Cell]) continue;
@@ -362,7 +415,10 @@ public sealed partial class SpdDungeonCanvas
         var tint = Flashing(mob.ActorId) ? new Color(12, 12, 12) : Colors.White;
         var appearance = _appearances.GetValueOrDefault(mob.ActorId);
         tint.A = ActorAlpha(appearance, ActorArt.Opacity(mob));
-        bool facingLeft = _actorActions.GetValueOrDefault(mob.ActorId)?.FacingLeft ?? mob.FacingLeft;
+        var action = _actorActions.GetValueOrDefault(mob.ActorId);
+        if (action?.Dead != null)
+            tint.A *= 1 - Mathf.Clamp((action.Elapsed - action.Clip.Duration) / CorpseFade, 0, 1);
+        bool facingLeft = action?.FacingLeft ?? mob.FacingLeft;
         DrawActor(frame, MobRect(mob, center, frame), tint, facingLeft, appearance, mob);
     }
 

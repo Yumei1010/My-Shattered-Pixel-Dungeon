@@ -689,16 +689,11 @@ public partial class DungeonPage : Control
         _aimingAction = action;
         bool wand = action == HeroIntentKind.ZapWand;
         _aimingCollisionFlags = wand ? item.AimCollisionFlags : BallisticaFlags.Projectile;
-        var verb = action switch
+        if (action == HeroIntentKind.UseItem)
         {
-            HeroIntentKind.UseItem => "施放",
-            HeroIntentKind.LightThrow => "点燃投掷",
-            HeroIntentKind.Shoot => "射击",
-            HeroIntentKind.ZapWand => "施放",
-            _ => "投掷"
-        };
-        _aimBannerLabel.Text = $"{item.DisplayNameZh} · 点击目标格{verb}（右键 / Esc 取消）";
-        _aimBannerPanel.Visible = true;
+            _aimBannerLabel.Text = $"{item.DisplayNameZh} · 点击目标格施放（右键 / Esc 取消）";
+            _aimBannerPanel.Visible = true;
+        }
         _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: wand,
             projectingRange: AimRange(item),
             wandAim: wand ? item.Aim : default, aimAtEdge: action is HeroIntentKind.ThrowItem or HeroIntentKind.LightThrow);
@@ -723,16 +718,25 @@ public partial class DungeonPage : Control
         cancel.Pressed += CancelAimingMode;
     }
 
+    private void RefreshAimPrompt()
+    {
+        var key = _aimingAction switch
+        {
+            HeroIntentKind.ZapWand => "items.wands.wand.prompt",
+            HeroIntentKind.Shoot => "items.weapon.spiritbow.prompt",
+            HeroIntentKind.ThrowItem or HeroIntentKind.LightThrow => "items.item.prompt",
+            _ => null
+        };
+        if (key != null) _throwPrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T(key);
+    }
+
     private void ShowAimTarget(ItemSnapshot item)
     {
-        if (_aimingAction == HeroIntentKind.ThrowItem)
-        {
-            _aimBannerPanel.Hide();
-            _throwPrompt.Show();
-            LayoutPromptLog();
-            // Potion.defaultAction 可以是扔出，但不会开启来源格二次确认。
-            if (item.Category != ItemCategory.MissileWeapon) return;
-        }
+        RefreshAimPrompt();
+        _throwPrompt.Show();
+        LayoutMapOverlay();
+        // Potion.defaultAction 可以是扔出，但不会开启来源格二次确认。
+        if (_aimingAction == HeroIntentKind.ThrowItem && item.Category != ItemCategory.MissileWeapon) return;
         if (_latestSnapshot is not { } snap) return;
         // 快照变化可以刷新血条，但不能让已打开的瞄准器改投新目标。
         _aimEnemy = snap.VisibleMobs.FirstOrDefault(m => m.ActorId == _dungeonCanvas.HealthTarget &&

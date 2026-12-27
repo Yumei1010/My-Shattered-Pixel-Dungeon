@@ -147,8 +147,11 @@ func _step() -> void:
 					_emission_time -= preset.emission_interval
 					if not _emit_particle(before):
 						return
+		var emitter := Vector2.ZERO
+		if preset.profile == &"force":
+			emitter = preset.endpoint.limit_length(before * preset.travel_speed)
 		for particle in _particles:
-			Motion.step(particle, STEP, _random_range)
+			Motion.step(particle, STEP, _random_range, emitter)
 		_particles = _particles.filter(func(p: Dictionary) -> bool: return p.left > 0.0)
 		if (_draining or (not _continuous and (preset.burst_count > 0 or elapsed_seconds >= duration))) and _particles.is_empty():
 			_complete()
@@ -189,7 +192,12 @@ func _draw() -> void:
 			color.a *= clampf(p.alpha, 0.0, 1.0)
 			var center: Vector2 = p.position + (Vector2.ZERO if p.textured else Vector2(0.5, 0.5))
 			draw_set_transform(center, deg_to_rad(p.angle))
-			var rect := Rect2(Vector2.ONE * (-p.size / 2.0), Vector2.ONE * p.size)
+			var extent: Vector2 = Vector2.ONE * p.size
+			if p.profile == &"coin":
+				extent.x *= absf(cos(p.left * 5.0))
+			elif p.profile == &"shaft":
+				extent.y = 16.0 + 4.0 * p.size
+			var rect := Rect2(-extent / 2.0, extent)
 			if p.textured and preset.texture != null:
 				draw_texture_rect(preset.texture, rect, false, color)
 			else:

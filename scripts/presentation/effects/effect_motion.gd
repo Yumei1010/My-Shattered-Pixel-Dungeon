@@ -3,7 +3,7 @@ extends RefCounted
 ## Derived from SPD 4.0.3, commit 0fbf411d. GPL-3.0-or-later.
 ## Copyright (C) 2012-2015 Oleg Dolya; 2014-2026 Evan Debenham.
 
-const PROFILES = ["flame", "elmo", "goo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "blast", "blood", "blood_burst", "leaf", "magic", "white", "ward", "ward_up", "healing", "toxic", "corrosion_gas", "paralysis_gas", "steam", "star", "jet", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow"]
+const PROFILES = ["flame", "elmo", "goo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "blast", "blood", "blood_burst", "leaf", "magic", "white", "force", "ward", "ward_up", "healing", "toxic", "corrosion_gas", "paralysis_gas", "steam", "star", "jet", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow", "shaft", "coin"]
 
 
 static func create_particle(profile: StringName, random: Callable) -> Dictionary:
@@ -53,6 +53,15 @@ static func create_particle(profile: StringName, random: Callable) -> Dictionary
 			if profile == &"blood_burst":
 				s.velocity = _polar(random.call(0.0, TAU), random.call(16.0, 32.0))
 				s.base_size = 5.0
+		&"coin":
+			s.textured = true
+			s.size = 7.0
+			s.velocity = Vector2.from_angle(-PI * random.call(0.3, 0.7)) * random.call(48.0, 96.0)
+			s.acceleration.y = 256.0
+			s.life = -2.0 * s.velocity.y / s.acceleration.y
+		&"shaft":
+			s.life = 1.2
+			s.velocity = Vector2(0, -6)
 		&"leaf":
 			s.color = _rgb_lerp(Color.html("004400"), Color.html("88cc44"), random.call(0.0, 1.0))
 			s.life = 1.2
@@ -66,6 +75,10 @@ static func create_particle(profile: StringName, random: Callable) -> Dictionary
 		&"white":
 			s.life = 0.4
 			s.alpha = 0.5
+		&"force":
+			s.color = Color.html("664422")
+			s.size = 2.0
+			s.velocity = Vector2(random.call(-20.0, 20.0), random.call(-20.0, 20.0))
 		&"ward", &"ward_up":
 			s.color = Color.html("8822ff")
 			s.base_size = 8.0
@@ -127,10 +140,12 @@ static func create_particle(profile: StringName, random: Callable) -> Dictionary
 				s.angle = random.call(0.0, 360.0)
 				s.life = random.call(1.0, 3.0)
 	s.left = 0.5 if profile == &"blood_burst" else s.life
+	if profile == &"shaft":
+		s.left += random.call(0.0, s.life)
 	return s
 
 
-static func step(s: Dictionary, dt: float, random: Callable) -> void:
+static func step(s: Dictionary, dt: float, random: Callable, emitter := Vector2.ZERO) -> void:
 	# Visual.updateMotion is semi-implicit Euler, before particle age/curves.
 	s.velocity += s.acceleration * dt
 	s.position += s.velocity * dt
@@ -163,11 +178,21 @@ static func step(s: Dictionary, dt: float, random: Callable) -> void:
 		&"blood", &"blood_burst":
 			s.size = s.base_size * p
 			s.alpha = (1.0 - p) * 2.5 if p > 0.6 else 1.0
+		&"coin":
+			var brightness := (absf(cos(s.left * 5.0)) + 1.0) * 0.5
+			s.color = Color(brightness, brightness, brightness)
+			s.alpha = minf(t * 10.0, 1.0)
+		&"shaft":
+			s.alpha = maxf(0.0, minf(t, p))
+			s.size = maxf(0.0, 4.0 * t)
 		&"leaf": s.size = s.base_size * p
 		&"magic":
 			s.alpha = p
 			s.size = 4.0 - p * 3.0
 		&"white": s.size = p * 3.0
+		&"force":
+			s.alpha = p
+			s.acceleration = (emitter - s.position) * 10.0
 		&"ward", &"ward_up":
 			s.size = s.base_size * p
 			s.alpha = t

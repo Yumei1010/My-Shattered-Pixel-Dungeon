@@ -29,7 +29,8 @@ internal static class DungeonFeedbackAudio
                 played = played == null ? cue.File : played + "+" + cue.File;
         }
 
-        if (feedback.Kind == ItemIdentified && snapshot.Feedback.Any(c => c.Kind == PotionDrunk)) return null;
+        if (feedback.Kind == ItemIdentified && (snapshot.Hero.PendingScroll != null ||
+            snapshot.Feedback.Any(c => c.Kind == PotionDrunk))) return null;
         if (feedback.Kind == PotionShattered && feedback.Label is PotionToxicGas or PotionParalyticGas or
             PotionCorrosiveGas or PotionShroudingFog or PotionStormClouds or PotionLevitation)
             Start(new("gas.mp3"));
@@ -76,7 +77,6 @@ internal static class DungeonFeedbackAudio
             {
                 WandLightning => new("lightning.mp3"),
                 WandDisintegration => new("ray.mp3"),
-                WandBlastWave => new("blast.mp3"),
                 WandFireblast => new("burning.mp3"),
                 "cursed_wand" => new("cursed.mp3"),
                 _ => new("zap.mp3")
@@ -86,6 +86,7 @@ internal static class DungeonFeedbackAudio
             DoorOpened => new("door_open.mp3"),
             SecretFound => new("secret.mp3"),
             GrassTrampled => new("trample.mp3"),
+            PlantGrown => new("plant.mp3"),
             TrapTriggered when label.Contains("警报") => new("alert.mp3"),
             TrapTriggered when label.Contains("火焰") => new("burning.mp3"),
             TrapTriggered => new("trap.mp3"),

@@ -82,10 +82,13 @@ public sealed partial class SpdDungeonCanvas
             }
             if (fx.Kind == CellEffectKind.BlastWave)
             {
-                float phase = Math.Min(1, fx.Age / .3f);
+                float phase = fx.Age / .2f;
                 if (phase < 1)
-                    DrawArc(center, (.3f + phase * 1.4f) * TileBaseSize * _tileZoom, 0, MathF.Tau, 32,
-                        new Color(.8f, .93f, 1, .8f * (1 - phase)), _tileZoom);
+                {
+                    var waveSize = _rippleTexture.GetSize() * (3 * phase * _tileZoom);
+                    DrawTextureRect(_rippleTexture, new Rect2(center - waveSize / 2, waveSize), false,
+                        new Color(1, 1, 1, 1 - phase));
+                }
                 continue;
             }
             bool arrival = fx.Kind == CellEffectKind.Arrival;

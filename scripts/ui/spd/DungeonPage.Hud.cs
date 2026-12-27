@@ -141,7 +141,7 @@ public partial class DungeonPage
     private void RefreshHudText()
     {
         _gameLogLabel.AddThemeFontOverride("normal_font", SpdTypography.Text);
-        _throwPrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("items.item.prompt");
+        RefreshAimPrompt();
         _examinePrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("ui.toolbar.examine_prompt");
         string Hint(string action) => MenuWidgets.T(DesktopBindings.Prefix + action) + DesktopBindings.Hint(action);
         SetHudHint(_searchButton, Hint("examine") + MenuWidgets.Local(" · 再按或长按搜索", " · 再按或按住搜尋", " · Press again or hold to search"));

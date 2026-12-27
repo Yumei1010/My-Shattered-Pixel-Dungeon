@@ -292,8 +292,44 @@ public sealed partial class SpdDungeonCanvas
             _bursts.Add(SpawnField(snap, cell, "elmo", "elmo", .04f, true, burst: 10));
     }
 
+    // TerrainFeaturesTilemap.growPlant 以格内 (8,12) 为原点，换种时同一格也要重新生长。
+    private readonly Dictionary<int, float> _growingPlants = [];
+
+    private Rect2 GrowingPlantRect(int cell, Rect2 tile)
+    {
+        if (!_growingPlants.TryGetValue(cell, out float start)) return tile;
+        float scale = Math.Clamp((_animClock - start) / .2f, 0, 1);
+        var pivot = new Vector2(.5f, .75f) * tile.Size;
+        return new Rect2(tile.Position + pivot * (1 - scale), tile.Size * scale);
+    }
+
+    private void ShowPlantFeedback(DungeonViewSnapshot before, DungeonViewSnapshot after, DungeonFeedbackEvent cue)
+    {
+        int cell = cue.TargetCell;
+        if (!after.Size.ContainsCell(cell) || !after.Visible[cell] || before.FloorId != after.FloorId) return;
+        if (cue.Kind == DungeonFeedbackKind.PlantGrown)
+        {
+            _growingPlants[cell] = _animClock;
+            return;
+        }
+
+        bool grass = cue.Kind == DungeonFeedbackKind.GrassTrampled;
+        if (!grass) _growingPlants.Remove(cell);
+        _bursts.Add(SpawnField(after, cell, "leaf", "leaf", .04f, false, grass ? 4 : 6));
+        StartLanding(before, after, cell);
+        if (cue.EffectBuff != BuffKind.Sungrass) return;
+        _bursts.Add(SpawnField(after, cell, "spark", "shaft", .2f, true, pourCount: 3));
+        if (after.Hero.Cell == cell && !before.Hero.Buffs.Any(b => b.Kind == BuffKind.Sungrass) &&
+            after.Hero.Buffs.FirstOrDefault(b => b.Kind == BuffKind.Sungrass) is { } healing)
+            SpawnPopup(after.Size, cell, HeroEffectText.Describe(healing).Name, Colors.Lime);
+    }
+
     private void ClearBursts(bool completedOnly = false)
     {
+        if (!completedOnly) _growingPlants.Clear();
+        else if (_growingPlants.Count != 0)
+            foreach (var (cell, start) in _growingPlants)
+                if (_animClock - start >= .2f) _growingPlants.Remove(cell);
         for (int i = _bursts.Count - 1; i >= 0; i--)
         {
             if (completedOnly && !_bursts[i].Get("completed").AsBool()) continue;

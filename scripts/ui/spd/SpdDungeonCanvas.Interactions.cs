@@ -11,7 +11,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public sealed partial class SpdDungeonCanvas
 {
-    private enum Gesture { Reach, Search, Talk, Eat, Drink, Read, Runestone }
+    private enum Gesture { Reach, Search, Talk, Eat, Drink, Read, Inscribe, Runestone, Plant }
 
     private sealed class Interaction(Gesture kind, ActorClip clip, bool left, int target)
     {
@@ -44,6 +44,10 @@ public sealed partial class SpdDungeonCanvas
 
     private Interaction? _interaction;
     private HeroIcon? _heroIcon;
+    private readonly Node2D _scrollLight = new()
+    {
+        Name = "ScrollLight", Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add }
+    };
     private float _identificationTime = 2;
     private Vector2 _identificationOrigin;
     private readonly List<ItemLanding> _landings = [];
@@ -65,15 +69,48 @@ public sealed partial class SpdDungeonCanvas
     private void AdvanceInteractions(float dt)
     {
         AdvanceDrinkFlares();
+        for (int i = _scrollEffects.Count - 1; i >= 0; i--)
+            if (_animClock - _scrollEffects[i].Start >= 1.6f) _scrollEffects.RemoveAt(i);
         if (_identificationTime < 2) _identificationTime += dt;
         if (_heroIcon != null && (_heroIcon.Time += dt) >= 1.4f) _heroIcon = null;
         for (int i = _landings.Count - 1; i >= 0; i--)
         {
             var drop = _landings[i];
             if (_interaction?.Heap != null && _interaction.Target == drop.Cell) continue;
-            if ((drop.Time += dt) >= ItemLanding.Duration) _landings.RemoveAt(i);
+            bool starting = drop.Time == 0;
+            drop.Time += dt;
+            bool landed = drop.Time >= ItemLanding.Duration;
+            if (starting || landed) ShowLanding(drop, starting, landed);
+            if (landed) _landings.RemoveAt(i);
         }
         if (_interaction != null && (_interaction.Time += dt) >= _interaction.Duration) _interaction = null;
+    }
+
+    // ItemSprite.drop 和 Speck.COIN。宝箱动作结束后才弹出金币，同一格只为堆顶物品播一次。
+    private void ShowLanding(ItemLanding drop, bool starting, bool landed)
+    {
+        if (_snapshot is not { } snap || !snap.Visible[drop.Cell]) return;
+        var top = snap.KnownItems.LastOrDefault(item => item.Cell == drop.Cell && !item.Hidden);
+        if (top == null || top.ItemId != drop.ItemId) return;
+        if (starting && top.DefinitionId == ItemDefinitionId.Gold)
+        {
+            var coins = SpawnField(snap, drop.Cell, "healing", "coin", .04f, false, 5, true);
+            var preset = (Resource)coins.Get("preset").AsGodotObject();
+            preset.Set("texture", GD.Load<Texture2D>("res://resource/art/specks/coin.tres"));
+            _bursts.Add(coins);
+            SpdUiAudio.PlaySfx(this, "gold.mp3", 1, (float)GD.RandRange(.9, 1.1));
+        }
+        if (!landed) return;
+        string sound = snap.Terrain[drop.Cell] switch
+        {
+            TerrainType.Water or TerrainType.CustomDecoWater => "water.mp3",
+            TerrainType.EmptySp => "sturdy.mp3",
+            TerrainType.Grass or TerrainType.Embers or TerrainType.FurrowedGrass => "grass.mp3",
+            _ => "step.mp3"
+        };
+        bool wet = sound == "water.mp3";
+        if (wet) _ripples.Add((drop.Cell, 0));
+        SpdUiAudio.PlaySfx(this, sound, .8f, (float)(wet ? GD.RandRange(1.0, 1.45) : GD.RandRange(1.16, 1.25)));
     }
 
     // 只响应本次已接收的操作。下次输入可以立刻中断动作，头顶图标独立跟随英雄。
@@ -88,6 +125,7 @@ public sealed partial class SpdDungeonCanvas
         if (!hero.IsAlive || hero.PendingResurrection)
         {
             _heroIcon = null;
+            _scrollEffects.Clear();
             _identificationTime = 2;
         }
         if (intent == null || !hero.IsAlive || hero.PendingResurrection || before.Hero.Cell != hero.Cell ||
@@ -154,11 +192,19 @@ public sealed partial class SpdDungeonCanvas
             return;
         }
         if (intent.DiscardPotion || intent.DiscardScroll || hero.PendingScroll != null || hero.PendingPotion != null) return;
+        if (feedback.Any(f => f.Kind == ArmorInscribed))
+        {
+            Play(Gesture.Inscribe);
+            ShowEnchanting(hero, intent.TargetItemId, ItemDefinitionId.Stylus);
+            return;
+        }
         // 首次猜测不会扣除符石，按已经结算的回合播放动作。
         if (intent.Kind is HeroIntentKind.UseItem or HeroIntentKind.AugmentEquipment &&
             after.TurnCount > before.TurnCount && old.Backpack.Any(i => i.ItemId == intent.ItemId && RunestoneRules.Inventory(i.DefinitionId)))
         {
             Play(Gesture.Runestone);
+            if (old.Backpack.Any(i => i.ItemId == intent.ItemId && i.DefinitionId == ItemDefinitionId.StoneOfEnchantment))
+                ShowEnchanting(hero, intent.TargetItemId, ItemDefinitionId.StoneOfEnchantment);
             if (!feedback.Any(f => f.Kind == ItemIdentified)) SpdUiAudio.PlaySfx(this, "read.mp3");
             return;
         }
@@ -169,13 +215,19 @@ public sealed partial class SpdDungeonCanvas
                 break;
             case HeroIntentKind.ResolveScroll when old.PendingScroll is { FromResin: false } scroll:
                 Play(Gesture.Read);
+                ShowScroll(hero, scroll.DefinitionId, scroll.TargetId, feedback);
                 ShowUseIcon(scroll.DefinitionId);
                 break;
             case HeroIntentKind.UseItem:
                 var item = old.Backpack.FirstOrDefault(i => i.ItemId == intent.ItemId);
                 if (item == null || hero.Backpack.Any(i => i.ItemId == item.ItemId && i.Quantity >= item.Quantity)) break;
-                if (item.Category == ItemCategory.Scroll) Play(Gesture.Read);
+                if (item.Category == ItemCategory.Scroll)
+                {
+                    Play(Gesture.Read);
+                    ShowScroll(hero, item.DefinitionId, intent.TargetItemId, feedback);
+                }
                 else if (item.Category == ItemCategory.Food) Play(Gesture.Eat);
+                else if (item.Category == ItemCategory.Seed) Play(Gesture.Plant);
                 else break;
                 ShowUseIcon(item.DefinitionId);
                 break;
@@ -301,8 +353,25 @@ public sealed partial class SpdDungeonCanvas
         new(1, -1), new(0, 0), new(1, 0), new(0, 1), new(0, 3)
     ];
 
-    private void DrawIdentification()
+    private void DrawScrollLight()
     {
+        if (_snapshot == null) return;
+        foreach (var effect in _scrollEffects)
+        {
+            if (effect.Source != ItemDefinitionId.Stylus) continue;
+            var origin = MapOrigin + (HeroVisualCenter + HeroAnchor) * _tileZoom;
+            for (int i = 0; i < 10; i++)
+            {
+                float age = _animClock - effect.Start - i * .05f;
+                if (age is <= 0 or >= .5f) continue;
+                var direction = Vector2.FromAngle(effect.Start + i * 2.4f);
+                var diameter = Vector2.One * ((1 + age * 8) * _tileZoom);
+                var point = origin + direction * ((16 + i * 7 % 17) * age * _tileZoom);
+                var color = new Color("ff0044").Lerp(new Color("220066"), age * 2);
+                _scrollLight.DrawRect(new Rect2(point - diameter / 2, diameter), new Color(color, 1 - age * 2));
+            }
+        }
+        if (_identificationTime >= 2) return;
         float t = _identificationTime;
         float intensity = Mathf.Pow(1 - Mathf.Abs(1 - t), 2);
         var center = MapOrigin + _identificationOrigin * _tileZoom;
@@ -312,13 +381,13 @@ public sealed partial class SpdDungeonCanvas
             var start = Vector2.FromAngle(i * 2.4f) * 8;
             var point = start.Lerp(QuestionMark[i / 2] * 3, t * (1 - t / 8));
             var pos = (center + point * _tileZoom - size / 2).Round();
-            _statusLayer.DrawRect(new Rect2(pos, size), new Color(.27f, .54f, .8f, intensity));
+            _scrollLight.DrawRect(new Rect2(pos, size), new Color(.27f, .54f, .8f, intensity));
         }
     }
 
     private void DrawHeroIcon()
     {
-        if (_identificationTime < 2) DrawIdentification();
+        DrawScrollEffects();
         if (_heroIcon is not { } icon) return;
         float scale = Math.Min(1, icon.Time / .2f);
         var center = MapOrigin + (HeroVisualCenter + Vector2.Up * (HeroHeight - FeetOffset + 8)) * _tileZoom;
