@@ -245,25 +245,23 @@ public sealed partial class SpdDungeonCanvas
         return ActorRect(center + Vector2.Down * (adjustment * _tileZoom), (int)size.X, (int)size.Y);
     }
 
-    private void DrawDyingMobs(DungeonViewSnapshot snap, int tilePx)
+    private void DrawDyingMobs(DungeonViewSnapshot snap)
     {
         foreach (var action in _actorActions.Values)
         {
             if (action.Dead is not { } mob || !snap.Size.ContainsCell(mob.Cell) || !snap.Visible[mob.Cell]) continue;
             var center = CellCenter(mob.Cell);
-            DrawMobSprite(mob, center, tilePx);
+            DrawMobSprite(mob, center);
         }
     }
 
-    private void DrawMobSprite(MobSnapshot mob, Vector2 center, float tilePx)
+    private void DrawMobSprite(MobSnapshot mob, Vector2 center)
     {
-        float opacity = ActorArt.Opacity(mob);
-        if (mob.Kind != MobKind.Piranha) DrawActorShadow(center, tilePx, opacity);
         var frame = MobTexture(mob);
         var tint = Flashing(mob.ActorId) ? new Color(12, 12, 12) : Colors.White;
-        tint.A = opacity;
+        tint.A = ActorArt.Opacity(mob);
         bool facingLeft = _actorActions.GetValueOrDefault(mob.ActorId)?.FacingLeft ?? mob.FacingLeft;
-        DrawActor(frame, MobRect(mob, center, frame), tint, facingLeft);
+        DrawActor(frame, MobRect(mob, center, frame), tint, facingLeft, mob);
     }
 
     private bool Flashing(ActorId actor)
@@ -273,15 +271,28 @@ public sealed partial class SpdDungeonCanvas
         return false;
     }
 
-    private void DrawActor(Texture2D frame, Rect2 rect, Color tint, bool facingLeft)
+    private void DrawActor(Texture2D frame, Rect2 rect, Color tint, bool facingLeft, MobSnapshot? mob = null)
     {
         if (facingLeft)
         {
             DrawSetTransform(rect.GetCenter(), 0f, new Vector2(-1f, 1f));
-            DrawTextureRect(frame, new Rect2(-rect.Size / 2, rect.Size), false, tint);
-            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+            rect = new Rect2(-rect.Size / 2, rect.Size);
         }
-        else
-            DrawTextureRect(frame, rect, false, tint);
+
+        // CharSprite.draw 复用当前帧的透明轮廓，阴影随动作、朝向和隐身一起变化。
+        if (mob?.Kind is not (MobKind.Piranha or MobKind.Lotus))
+        {
+            var (width, height, offset) = mob switch
+            {
+                { Kind: MobKind.Mimic or MobKind.GoldenMimic } => (1f, .25f, -.4f),
+                { Kind: MobKind.Ward, WardTier: <= 3 } => (1f, 1f, .25f),
+                _ => (1.2f, .25f, .25f)
+            };
+            var size = rect.Size * new Vector2(width, height);
+            var topLeft = new Vector2(rect.GetCenter().X - size.X / 2, rect.End.Y - size.Y + offset * _tileZoom);
+            DrawTextureRect(frame, new Rect2(topLeft, size), false, new Color(0, 0, 0, .6f * tint.A));
+        }
+        DrawTextureRect(frame, rect, false, tint);
+        if (facingLeft) DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 }
