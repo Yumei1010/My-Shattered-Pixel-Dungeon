@@ -936,16 +936,19 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         var sentry = Floor.Mobs.Values.Single(m => m.Kind == MobKind.Sentry);
         var cells = Cells(SewerRoomStyle.Sentry).ToArray();
         Hero.Cell = cells.First(c => Floor.Terrain[c] == TerrainType.EmptySp && Floor.Size.AreAdjacent(c, sentry.Cell));
+        DungeonViewSnapshot? snapshot = null;
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => snapshot = e.Snapshot);
         await Act(HeroIntent.Wait());
+        Assert.Single(snapshot!.Feedback, f => f.Kind == DungeonFeedbackKind.SentryCharging && f.SourceCell == sentry.Cell);
         float charge = sentry.SentryCharge;
         Assert.True(charge > 0);
         await Resume();
         sentry = Floor.Mobs[sentry.ActorId];
         Assert.Equal(charge, sentry.SentryCharge);
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => snapshot = e.Snapshot);
         await Act(HeroIntent.Wait());
         Assert.True(sentry.SentryCharge < charge);
-        DungeonViewSnapshot? snapshot = null;
-        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => snapshot = e.Snapshot);
+        Assert.DoesNotContain(snapshot!.Feedback, f => f.Kind == DungeonFeedbackKind.SentryCharging);
         int hp = Hero.Hp;
         for (int n = 0; n < 5 && hp == Hero.Hp; n++) await Act(HeroIntent.Wait());
         Assert.True(Hero.Hp < hp);
@@ -958,6 +961,7 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Hero.Cell = cells.First(c => Floor.Terrain[c] == TerrainType.EmptySp && Floor.Size.AreAdjacent(c, sentry.Cell));
         await Act(HeroIntent.Step(0, 0));
         Assert.True(sentry.SentryCharge > 0);
+        Assert.Single(snapshot!.Feedback, f => f.Kind == DungeonFeedbackKind.SentryCharging && f.SourceCell == sentry.Cell);
     }
 
     [Theory]

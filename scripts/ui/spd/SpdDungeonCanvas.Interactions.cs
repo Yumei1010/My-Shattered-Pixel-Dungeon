@@ -54,8 +54,9 @@ public sealed partial class SpdDungeonCanvas
     public string HeroInteraction => _interaction?.Kind.ToString() ?? "";
 
     // 仅对本轮新落地或数量增加的可见物品播放，不能把移入视野的旧物品算作掉落。
-    internal void StartLanding(DungeonViewSnapshot before, DungeonViewSnapshot after, int cell)
+    internal void StartLanding(DungeonViewSnapshot before, DungeonViewSnapshot after, int cell, string? thrown = null)
     {
+        if (thrown != null) DungeonFeedbackAudio.PlayLanding(this, before, after, cell, thrown);
         if (!before.Size.ContainsCell(cell) || !before.Visible[cell] || !after.Visible[cell]) return;
         foreach (var item in after.KnownItems)
         {
@@ -113,6 +114,38 @@ public sealed partial class SpdDungeonCanvas
         SpdUiAudio.PlaySfx(this, sound, .8f, (float)(wet ? GD.RandRange(1.0, 1.45) : GD.RandRange(1.16, 1.25)));
     }
 
+    private void PlayUseSound(DungeonViewSnapshot before, DungeonViewSnapshot after,
+        ImmutableArray<DungeonFeedbackEvent> feedback, HeroIntent intent)
+    {
+        var hero = after.Hero;
+        // 水袋装满时直接饮下的露珠只发出治疗反馈。
+        if (intent.Kind == HeroIntentKind.PickUp && !feedback.Any(f => f.Kind == ItemPickedUp) &&
+            before.KnownItems.Any(item => item.ItemId == intent.ItemId && item.DefinitionId == ItemDefinitionId.Dewdrop) &&
+            !after.KnownItems.Any(item => item.ItemId == intent.ItemId))
+            SpdUiAudio.PlaySfx(this, "dewdrop.mp3");
+        if (intent.DiscardScroll || hero.PendingScroll != null) return;
+        if (intent.Kind == HeroIntentKind.ResolveScroll && before.Hero.PendingScroll is { FromResin: false } pending)
+            PlayScrollSound(pending.DefinitionId);
+        else if (intent.Kind == HeroIntentKind.UseQuickItem && after.TurnCount > before.TurnCount)
+        {
+            if (intent.QuickItem == QuickItemKind.Ration) SpdUiAudio.PlaySfx(this, "eat.mp3");
+            if (intent.QuickItem is QuickItemKind.UpgradeScroll or QuickItemKind.IdentifyScroll)
+                SpdUiAudio.PlaySfx(this, "read.mp3");
+        }
+        else if (intent.Kind == HeroIntentKind.UseItem &&
+            before.Hero.Backpack.FirstOrDefault(i => i.ItemId == intent.ItemId) is { } used &&
+            !hero.Backpack.Any(i => i.ItemId == used.ItemId && i.Quantity >= used.Quantity))
+        {
+            if (used.Category == ItemCategory.Scroll) PlayScrollSound(used.DefinitionId);
+            else if (used.Category == ItemCategory.Food)
+            {
+                if (used.DefinitionId == ItemDefinitionId.ChocolateAmulet) SpdUiAudio.PlaySfx(this, "mimic.mp3");
+                SpdUiAudio.PlaySfx(this, used.DefinitionId is ItemDefinitionId.RainbowPotion or
+                    ItemDefinitionId.SparklingPotion ? "drink.mp3" : "eat.mp3");
+            }
+        }
+    }
+
     // 只响应本次已接收的操作。下次输入可以立刻中断动作，头顶图标独立跟随英雄。
     internal void StartInteraction(DungeonViewSnapshot before, DungeonViewSnapshot after,
         ImmutableArray<DungeonFeedbackEvent> feedback, HeroIntent? intent)
@@ -122,6 +155,7 @@ public sealed partial class SpdDungeonCanvas
             ? (before.Hero.EquippedWeapon?.ItemId == intent.ItemId ? before.Hero.EquippedWeapon
                 : before.Hero.Backpack.FirstOrDefault(i => i.ItemId == intent.ItemId))?.Aim ?? default : default;
         var hero = after.Hero;
+        if (intent != null) PlayUseSound(before, after, feedback, intent);
         if (!hero.IsAlive || hero.PendingResurrection)
         {
             _heroIcon = null;
@@ -205,7 +239,7 @@ public sealed partial class SpdDungeonCanvas
             Play(Gesture.Runestone);
             if (old.Backpack.Any(i => i.ItemId == intent.ItemId && i.DefinitionId == ItemDefinitionId.StoneOfEnchantment))
                 ShowEnchanting(hero, intent.TargetItemId, ItemDefinitionId.StoneOfEnchantment);
-            if (!feedback.Any(f => f.Kind == ItemIdentified)) SpdUiAudio.PlaySfx(this, "read.mp3");
+            SpdUiAudio.PlaySfx(this, "read.mp3");
             return;
         }
         switch (intent.Kind)
@@ -215,7 +249,7 @@ public sealed partial class SpdDungeonCanvas
                 break;
             case HeroIntentKind.ResolveScroll when old.PendingScroll is { FromResin: false } scroll:
                 Play(Gesture.Read);
-                ShowScroll(hero, scroll.DefinitionId, scroll.TargetId, feedback);
+                ShowScroll(hero, scroll.DefinitionId, scroll.TargetId);
                 ShowUseIcon(scroll.DefinitionId);
                 break;
             case HeroIntentKind.UseItem:
@@ -224,7 +258,7 @@ public sealed partial class SpdDungeonCanvas
                 if (item.Category == ItemCategory.Scroll)
                 {
                     Play(Gesture.Read);
-                    ShowScroll(hero, item.DefinitionId, intent.TargetItemId, feedback);
+                    ShowScroll(hero, item.DefinitionId, intent.TargetItemId);
                 }
                 else if (item.Category == ItemCategory.Food) Play(Gesture.Eat);
                 else if (item.Category == ItemCategory.Seed) Play(Gesture.Plant);

@@ -1,6 +1,5 @@
 // SPD 4.0.3 (0fbf411d), Enchanting, WndUpgrade, Speck and PurpleParticle. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
-using System.Collections.Immutable;
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.world.items;
@@ -14,10 +13,36 @@ public sealed partial class SpdDungeonCanvas
     private readonly List<ScrollEffect> _scrollEffects = [];
     private Texture2D? _upgradeArrow, _stoneLight;
 
-    private void ShowScroll(HeroSnapshot hero, string id, int target, ImmutableArray<DungeonFeedbackEvent> feedback)
+    // 读卷和鉴定、升级不是同一事件。分步卷轴在最后一次确认时响，传送也保留读卷声。
+    private void PlayScrollSound(string id)
     {
-        if (!feedback.Any(f => f.Kind is DungeonFeedbackKind.ItemIdentified or DungeonFeedbackKind.ItemUpgraded))
-            SpdUiAudio.PlaySfx(this, "read.mp3");
+        switch (id)
+        {
+            case ScrollAntiMagic or ScrollPassage:
+                break;
+            case ScrollSirensSong:
+                SpdUiAudio.PlaySfx(this, "charms.mp3");
+                SpdUiAudio.PlayDelayed(this, "lullaby.mp3", .1);
+                break;
+            case ScrollRage or ScrollChallenge:
+                SpdUiAudio.PlaySfx(this, "challenge.mp3");
+                break;
+            case ScrollLullaby:
+                SpdUiAudio.PlaySfx(this, "lullaby.mp3");
+                break;
+            case ScrollRetribution or ScrollPsionicBlast:
+                SpdUiAudio.PlaySfx(this, "blast.mp3");
+                break;
+            default:
+                SpdUiAudio.PlaySfx(this, "read.mp3");
+                if (id is ScrollRecharging or ScrollMysticalEnergy)
+                    SpdUiAudio.PlaySfx(this, "chargeup.mp3");
+                break;
+        }
+    }
+
+    private void ShowScroll(HeroSnapshot hero, string id, int target)
+    {
         switch (id)
         {
             case ScrollIdentify:

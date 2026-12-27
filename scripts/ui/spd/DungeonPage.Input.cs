@@ -388,7 +388,6 @@ public partial class DungeonPage
         if (IsAimingMode) { CancelAimingMode(); return; }
         if (IsExamining) { SearchNow(); return; }
         CancelAutoWalk();
-        SpdUiAudio.PlayClick(this);
         IsExamining = true;
         _examinePrompt.Show();
         LayoutPromptLog();
@@ -398,7 +397,7 @@ public partial class DungeonPage
     {
         EndExamine();
         CancelAimingMode();
-        Act(HeroIntent.Search());
+        DispatchHeroIntent(HeroIntent.Search());
     }
 
     private bool CancelSelection()
@@ -411,7 +410,7 @@ public partial class DungeonPage
 
     private void WaitOnce()
     {
-        if (!CancelSelection()) Act(HeroIntent.RestStep());
+        if (!CancelSelection()) DispatchHeroIntent(HeroIntent.RestStep());
     }
 
     private void BeginRest()

@@ -569,6 +569,8 @@ public sealed partial class DungeonGameplaySystem
         if (CrabBlocks(hero, mob, HeroInvisible(hero)))
         {
             dungeon.AppendLog(runId, "巨大螃蟹挡住了法杖的攻击。");
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, mob.Cell, 0, "格挡")
+                { IsParried = true, DamageSource = DungeonDamageSource.Magic });
             return;
         }
         if (mob.Kind == MobKind.RatKing)

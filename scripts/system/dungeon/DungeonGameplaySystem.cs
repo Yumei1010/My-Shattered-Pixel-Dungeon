@@ -1177,7 +1177,8 @@ public sealed partial class DungeonGameplaySystem(
         var effectiveMobDef = MobDefense(hero, mob,
             EquipmentRules.ComputeWeaponEncumbrance(weaponDef, weaponLvl, hero.EffectiveStrength) == 0);
 
-        if (CrabBlocks(hero, mob, wasInvisible || isSurprise)) effectiveMobDef = CombatRules.InfiniteSkill;
+        bool parried = CrabBlocks(hero, mob, wasInvisible || isSurprise);
+        if (parried) effectiveMobDef = CombatRules.InfiniteSkill;
         int bonus = 0;
         if (pickaxeStrike)
         {
@@ -1203,7 +1204,8 @@ public sealed partial class DungeonGameplaySystem(
         if (!outcome.Hit)
         {
             dungeon.AppendLog(runId, $"{mob.NameZh} 闪避了你的攻击。", new(AdventureAction.Miss, LogSubject(mob)));
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, mob.Cell, 0, "闪避"));
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, mob.Cell, 0, "闪避")
+                { IsParried = parried });
             dungeon.TouchMutation(runId);
             return;
         }

@@ -130,6 +130,7 @@ public partial class DungeonPage
         string? missile = null;
         var magic = false;
         var blastCell = -1;
+        var heardLightning = false;
         var moved = feedback.Any(f => f.Kind == HeroMoved);
         var projected = false;
         var hasDamage = feedback.Any(f => f.HeroDamage != null);
@@ -168,8 +169,13 @@ public partial class DungeonPage
                 magic = cue.Kind == WandZapped;
                 missile = magic ? null : cue.Label;
                 _dungeonCanvas.StartActorFeedback(cue, before, after);
-                var duration = PlayCue(after, cue, i, null, magic ? 0 : FlightTime(before, cue), before: before);
+                var lightning = magic && cue.Label == ItemDefinitionId.WandLightning;
+                var duration = PlayCue(after, cue, i, null, magic ? 0 : FlightTime(before, cue),
+                    silent: lightning && heardLightning, before: before);
+                heardLightning |= lightning;
                 if (duration > 0) yield return duration;
+                if (magic && DungeonFeedbackAudio.PlayMagicImpact(this, before, cue))
+                    TraceCue(after, "impact", "hit_magic.mp3");
                 if (magic && cue.Label == ItemDefinitionId.WandBlastWave)
                 {
                     blastCell = cue.TargetCell;
@@ -185,7 +191,7 @@ public partial class DungeonPage
                         _dungeonCanvas.ShowArrival(after);
                         SpdUiAudio.PlaySfx(this, "teleport.mp3");
                     }
-                    _dungeonCanvas.StartLanding(before, after, cue.TargetCell);
+                    _dungeonCanvas.StartLanding(before, after, cue.TargetCell, cue.Label);
                 }
                 continue;
             }
@@ -271,8 +277,7 @@ public partial class DungeonPage
         if (cue.Kind == ItemPickedUp && before != null) ShowPickup(before, snapshot, cue);
         ShowReward(snapshot, cue);
         duration = _dungeonCanvas.ShowFeedback(snapshot, cue, duration, before);
-        bool directDamage = cue.Kind is HeroAttackHit or MobAttackHit && cue.DamageSource != DungeonDamageSource.Unknown;
-        var sound = silent || directDamage ? null : DungeonFeedbackAudio.Play(this, snapshot, cue, missile);
+        var sound = silent ? null : DungeonFeedbackAudio.Play(this, snapshot, cue, missile, before);
         TraceCue(snapshot, index.ToString(), $"{cue.Kind} {cue.SourceCell}->{cue.TargetCell} {sound ?? "-"}");
         return duration;
     }

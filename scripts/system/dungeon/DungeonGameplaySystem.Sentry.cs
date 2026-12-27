@@ -28,6 +28,7 @@ public sealed partial class DungeonGameplaySystem
         if (sentry.SentryCharge == 0)
         {
             sentry.SentryCharge = zone.Delay;
+            feedback.Add(new(DungeonFeedbackKind.SentryCharging, sentry.Cell, sentry.Cell));
             dungeon.AppendLog(runId, "红色哨卫开始蓄力，快离开特殊地板！");
         }
         sentry.SentryCharge -= cost;

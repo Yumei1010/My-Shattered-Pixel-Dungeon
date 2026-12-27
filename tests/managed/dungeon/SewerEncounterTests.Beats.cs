@@ -104,6 +104,36 @@ public sealed partial class SewerEncounterTests
         Assert.Contains(_events, e => e.HeroDamage != null && e.Amount > 0);
     }
 
+    [Theory]
+    [InlineData(HeroIntentKind.Attack)]
+    [InlineData(HeroIntentKind.ThrowItem)]
+    [InlineData(HeroIntentKind.ZapWand)]
+    public async Task GreatCrabReportsParryAtImpact(HeroIntentKind action)
+    {
+        Corridor();
+        var crab = Spawn(MobKind.GreatCrab, action == HeroIntentKind.Attack ? 1 : 3);
+        crab.AiState = MobAiState.Hunting;
+        crab.SawHeroLastTurn = true;
+        crab.TargetCell = Hero.Cell;
+        int target = crab.Cell, hp = crab.Hp;
+        if (action == HeroIntentKind.ZapWand)
+        {
+            var wand = ItemInstance.Create(Dungeon.AllocateItemId(Run), ItemDefinitionId.WandMagicMissile, 1, 0, true, false);
+            Assert.True(Bag.TryCollect(wand));
+            await Act(HeroIntent.Zap(wand.ItemId, target));
+        }
+        else if (action == HeroIntentKind.ThrowItem)
+        {
+            var stone = Bag.FindFirstInBackpackByDefinition(ItemDefinitionId.ThrowingStone)!;
+            await Act(HeroIntent.Throw(stone.ItemId, target));
+        }
+        else await Act(HeroIntent.Attack(crab.ActorId, target));
+
+        var parry = Assert.Single(_events, cue => cue.IsParried);
+        Assert.Equal((DungeonFeedbackKind.HeroAttackMiss, target, hp), (parry.Kind, parry.TargetCell, crab.Hp));
+        Assert.Equal(action == HeroIntentKind.ZapWand, parry.DamageSource == DungeonDamageSource.Magic);
+    }
+
     [Fact]
     public async Task SavedMagicMissileReportsMagicOnFirstContact()
     {

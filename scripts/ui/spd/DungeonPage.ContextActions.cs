@@ -83,12 +83,12 @@ public partial class DungeonPage
         if (attack)
         {
             if (_attackTarget is not { } target) return false;
-            Act(HeroIntent.Attack(target.ActorId, target.Cell));
+            DispatchHeroIntent(HeroIntent.Attack(target.ActorId, target.Cell));
         }
         else if (TopItem(snap, snap.Hero.Cell) is { } item)
-            Act(HeroIntent.PickUp(item.Cell, item.ItemId));
+            DispatchHeroIntent(HeroIntent.PickUp(item.Cell, item.ItemId));
         else if (HeapAt(snap, snap.Hero.Cell) is { } heap)
-            Act(HeroIntent.OpenHeap(snap.Depth, heap.Cell, heap.Kind));
+            DispatchHeroIntent(HeroIntent.OpenHeap(snap.Depth, heap.Cell, heap.Kind));
         else return false;
         return true;
     }

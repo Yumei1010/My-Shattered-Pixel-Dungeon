@@ -139,7 +139,8 @@ public sealed partial class DungeonGameplaySystem
         ActorModel actors, int cell, TrapKind kind, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var def = TrapCatalog.Get(kind);
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.TrapTriggered, cell, cell, 0, def.NameZh));
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.TrapTriggered, cell, cell, 0, def.NameZh)
+            { TriggeredTrap = kind });
 
         switch (kind)
         {

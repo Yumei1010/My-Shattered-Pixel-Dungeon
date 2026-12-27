@@ -59,7 +59,8 @@ public enum DungeonFeedbackKind
     ArmorInscribed = 39,
     PotionDrunk = 40,
     PlantGrown = 41,
-    PlantWithered = 42
+    PlantWithered = 42,
+    SentryCharging = 43
 }
 
 public readonly record struct HeroVitals(int Hp, int MaxHp, long Shield)
@@ -98,6 +99,13 @@ public readonly record struct DungeonFeedbackEvent(
     // 命中和落空都释放猛击，绕柱取消不能仅凭蓄力清零推断出手。
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsGooSlam { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsParried { get; init; }
+
+    // 盛怒卷轴也会通知惊动事件。真实陷阱可能已被摧毁，不能查结算后的地形或译名。
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TrapKind? TriggeredTrap { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public HeroDamageBeat? HeroDamage { get; init; }

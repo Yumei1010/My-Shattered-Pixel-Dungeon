@@ -99,7 +99,8 @@ public sealed class TrapAndEcologyTests
             Assert.False(floor.Traps[secretCell].Active);
             Assert.Equal(TerrainType.InactiveTrap, floor.Terrain[secretCell]);
             Assert.True(hero.Hp <= hpBeforeDart);
-            Assert.Contains(latest.Feedback, f => f.Kind == DungeonFeedbackKind.TrapTriggered && f.TargetCell == secretCell);
+            Assert.Contains(latest.Feedback, f => f.Kind == DungeonFeedbackKind.TrapTriggered && f.TargetCell == secretCell &&
+                f.TriggeredTrap == TrapKind.WornDart);
 
             // 2. 踩踏 PoisonDart -> 施加 Poison Buff
             hero.Hp = hero.MaxHp;

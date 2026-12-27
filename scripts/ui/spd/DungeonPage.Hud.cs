@@ -257,11 +257,7 @@ public partial class DungeonPage
             button.Flat = false;
             foreach (var state in new[] { "normal", "hover", "pressed" })
                 button.AddThemeStyleboxOverride(state, frame);
-            BindHold(button, () =>
-            {
-                SpdUiAudio.PlayClick(this);
-                ActivateQuickSlot(index);
-            }, () => PickQuickSlotItem(index));
+            BindHold(button, () => ActivateQuickSlot(index), () => PickQuickSlotItem(index));
             button.GuiInput += e =>
             {
                 if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right or MouseButton.Middle } click)
@@ -325,18 +321,11 @@ public partial class DungeonPage
             tool.SelfModulate = new Color(tool.SelfModulate, dimmed ? .4f : 1f);
     }
 
-    private void Act(HeroIntent intent)
-    {
-        SpdUiAudio.PlayClick(this);
-        DispatchHeroIntent(intent);
-    }
-
     private void ToggleInventory()
     {
         HideItemHint();
         InterruptInput();
         CancelSelection();
-        SpdUiAudio.PlayClick(this);
         _inventory.Visible = !_inventory.Visible;
         LayoutMapOverlay();
         _hud.GetNode<TextureRect>("Dock/DesktopToolbar/BackpackToolButton/Arrow").FlipV = _inventory.Visible;

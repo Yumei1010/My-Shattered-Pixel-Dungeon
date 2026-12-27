@@ -388,7 +388,8 @@ public sealed partial class DungeonGameplaySystem
         var effectiveMobDef = MobDefense(hero, targetMob,
             EquipmentRules.ComputeMissileEncumbrance(def, thrown.EffectiveLevel(hero.Level), hero.EffectiveStrength) == 0);
 
-        if (CrabBlocks(hero, targetMob, wasInvisible || isSurprise)) effectiveMobDef = CombatRules.InfiniteSkill;
+        bool parried = CrabBlocks(hero, targetMob, wasInvisible || isSurprise);
+        if (parried) effectiveMobDef = CombatRules.InfiniteSkill;
 
         int OnMissileHit(int damage)
         {
@@ -425,7 +426,8 @@ public sealed partial class DungeonGameplaySystem
             dungeon.AppendLog(runId, def.Category == ItemCategory.SpiritBow
                 ? $"{targetMob.NameZh} 闪开了灵能箭。"
                 : $"{targetMob.NameZh} 闪开了你投出的 _{def.NameZh}_。", new(AdventureAction.ThrowMiss, LogSubject(targetMob)));
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, targetMob.Cell, 0, "闪避"));
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, targetMob.Cell, 0, "闪避")
+                { IsParried = parried });
             return false;
         }
 

@@ -11,6 +11,7 @@ public static class SpdUiAudio
 
     // 主线程跟踪仍在树中的一次性音效。设置变更立即生效，独立于背景音乐。
     private static readonly Dictionary<AudioStreamPlayer, float> ActiveSfx = [];
+    private static readonly HashSet<Godot.Timer> PendingSfx = [];
 
     public static bool BackgroundMusic { get; set; } = true;
     public static bool MusicMuted { get; set; }
@@ -32,7 +33,11 @@ public static class SpdUiAudio
             field = Math.Clamp(value, 0f, 1f);
             RefreshSfx();
         }
-    } = 0.80f;
+    } = 1f;
+
+    // SPDSettings.SFXVol 使用平方曲线。相同单声道素材在 4.0.4 的双声道输出
+    // 实测约为原始振幅的 0.40（miss / hit_strong），Godot 的默认输出是 1.0。
+    private static float SfxGain => .4f * SfxVolumeLinear * SfxVolumeLinear;
 
     public static bool IsHeadless =>
         string.Equals(DisplayServer.GetName(), "headless", StringComparison.OrdinalIgnoreCase);
@@ -71,7 +76,7 @@ public static class SpdUiAudio
         var player = new AudioStreamPlayer
         {
             Stream = stream,
-            VolumeLinear = SfxVolumeLinear * volumeScale,
+            VolumeLinear = SfxGain * volumeScale,
             PitchScale = pitch
         };
         // 仅在自然播完后接续。静音、换层或离开页面都会先注销播放器。
@@ -90,21 +95,53 @@ public static class SpdUiAudio
         return false;
     }
 
+    internal static void PlayDelayed(Node host, string fileName, double delay)
+    {
+        if (IsHeadless || SfxMuted || SfxVolumeLinear <= .001f || !host.IsInsideTree() ||
+            host.IsQueuedForDeletion() || LoadSfx(fileName) == null) return;
+
+        // 用页面子节点计时。离开地牢、换层和静音会取消尚未触发的重击。
+        var timer = new Godot.Timer { OneShot = true, WaitTime = delay };
+        timer.Timeout += () =>
+        {
+            if (!PendingSfx.Remove(timer)) return;
+            timer.QueueFree();
+            PlaySfx(host, fileName);
+        };
+        timer.TreeExiting += () => PendingSfx.Remove(timer);
+        host.AddChild(timer);
+        PendingSfx.Add(timer);
+        timer.Start();
+    }
+
+    private static void CancelDelayed(Node? host = null)
+    {
+        foreach (var timer in PendingSfx.ToArray())
+            if (host == null || host.IsAncestorOf(timer))
+            {
+                PendingSfx.Remove(timer);
+                timer.Stop();
+                timer.QueueFree();
+            }
+    }
+
     public static void StopSfx(Node host)
     {
         if (!GodotObject.IsInstanceValid(host)) return;
+        CancelDelayed(host);
         foreach (var player in ActiveSfx.Keys.ToArray())
             if (host.IsAncestorOf(player)) Release(player);
     }
 
     private static void RefreshSfx()
     {
+        if (SfxMuted || SfxVolumeLinear <= .001f) CancelDelayed();
         foreach (var (player, scale) in ActiveSfx.ToArray())
         {
             if (SfxMuted || SfxVolumeLinear <= 0.001f)
                 Release(player);
             else
-                player.VolumeLinear = SfxVolumeLinear * scale;
+                player.VolumeLinear = SfxGain * scale;
         }
     }
 
