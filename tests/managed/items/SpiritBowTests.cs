@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
 using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
@@ -105,6 +107,40 @@ public sealed class SpiritBowTests : EquipmentCommandFixture
         Assert.Equal(bow.Modifier, Bow.Modifier);
         Assert.Equal(0, View.BoundQuickSlot);
         Assert.Equal(next, Dungeon.NextItemId);
+    }
+
+    [Theory]
+    [InlineData(ThrowingStone, true)]
+    [InlineData(SpiritBow, false)]
+    public async Task BlindShotReportsSurpriseAtCollisionWithoutRevealingTarget(string weapon, bool visited)
+    {
+        if (weapon == SpiritBow) await StartHero("huntress");
+        var item = Bag.Backpack.Single(i => i.DefinitionId == weapon);
+        var mob = Target();
+        int hit = mob.Cell = Hero.Cell + 2;
+        Floor.SetTerrain(hit, TerrainType.Empty);
+        BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Paralysis, 5);
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Blindness, 5);
+        var sight = new bool[Floor.Size.Length];
+        sight[Hero.Cell] = sight[Hero.Cell + 1] = true;
+        var explored = sight.ToArray();
+        explored[hit] = visited;
+        Floor.Visibility.RestoreState(sight, explored, new bool[Floor.Size.Length]);
+        var before = Dungeon.BuildViewSnapshot();
+        Assert.False(before.Visible[hit]);
+        Assert.DoesNotContain(before.VisibleMobs, m => m.ActorId == mob.ActorId);
+
+        var cues = new List<DungeonFeedbackEvent>();
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => cues.AddRange(e.Snapshot.Feedback));
+        // 瞄准敌人身后一格，伏击标记应落在实际碰撞格。
+        await Act(weapon == SpiritBow ? HeroIntent.Shoot(item.ItemId, hit + 1) : HeroIntent.Throw(item.ItemId, hit + 1));
+
+        Assert.True(mob.Hp < 100);
+        Assert.Equal(hit, Assert.Single(cues, e => e.Kind == DungeonFeedbackKind.HeroSurpriseHit).TargetCell);
+        var after = Dungeon.BuildViewSnapshot();
+        Assert.False(after.Visible[hit]);
+        Assert.Equal(visited, after.Visited[hit]);
+        Assert.DoesNotContain(after.VisibleMobs, m => m.ActorId == mob.ActorId);
     }
 
     [Fact]

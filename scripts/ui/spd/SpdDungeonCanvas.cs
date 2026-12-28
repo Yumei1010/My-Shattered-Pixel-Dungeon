@@ -285,7 +285,14 @@ public sealed partial class SpdDungeonCanvas : Control
                 (before.Visible[fb.TargetCell] || snapshot.Visible[fb.TargetCell]) ? fb.TriggeredTrap : null;
             _shake.Observe(fb, before.Hero.Cell, trap, MenuDisplay.ScreenShake);
         }
-        if (fb.Kind is DungeonFeedbackKind.HeroAttackHit or DungeonFeedbackKind.HeroSurpriseHit or DungeonFeedbackKind.MobAttackHit
+        // Surprise.hit 属于地图上的独立特效。暗区只在实际命中格画标记，由上层迷雾决定遮挡程度。
+        if (fb.Kind == DungeonFeedbackKind.HeroSurpriseHit && snapshot.Size.ContainsCell(fb.TargetCell)
+            && !snapshot.Visible[fb.TargetCell])
+        {
+            _impacts.Add(new Impact(fb.TargetCell, null, true, 0, 0, Colors.White,
+                Origin: CellToCenter(snapshot.Size, fb.TargetCell) + HeroAnchor));
+        }
+        else if (fb.Kind is DungeonFeedbackKind.HeroAttackHit or DungeonFeedbackKind.HeroSurpriseHit or DungeonFeedbackKind.MobAttackHit
             && fb.DamageSource == DungeonDamageSource.Unknown
             && snapshot.Size.ContainsCell(fb.TargetCell) && snapshot.Visible[fb.TargetCell])
         {
@@ -406,25 +413,23 @@ public sealed partial class SpdDungeonCanvas : Control
                     });
                 }
                 break;
+            // 状态飘字在迷雾上层，不能像伏击标记一样交给迷雾遮挡。
+            case DungeonFeedbackKind.BuffApplied or DungeonFeedbackKind.BuffCleared
+                when !snapshot.Size.ContainsCell(fb.TargetCell) || !snapshot.Visible[fb.TargetCell]:
+                break;
             case DungeonFeedbackKind.BuffApplied when fb.EffectBuff == BuffKind.Ooze:
-                if (snapshot.Size.ContainsCell(fb.TargetCell) && snapshot.Visible[fb.TargetCell])
-                {
-                    SpawnPopup(snapshot.Size, fb.TargetCell, MenuWidgets.T("actors.buffs.ooze.name"), Color.FromHtml("ff8800"));
-                    if (fb.TriggeredTrap != TrapKind.Ooze)
-                        _impacts.Add(new Impact(fb.TargetCell, null, false, 5, -MathF.PI / 2, Colors.Black, MathF.PI));
-                }
+                SpawnPopup(snapshot.Size, fb.TargetCell, MenuWidgets.T("actors.buffs.ooze.name"), Color.FromHtml("ff8800"));
+                if (fb.TriggeredTrap != TrapKind.Ooze)
+                    _impacts.Add(new Impact(fb.TargetCell, null, false, 5, -MathF.PI / 2, Colors.Black, MathF.PI));
                 break;
             case DungeonFeedbackKind.BuffApplied when fb.EffectBuff is BuffKind.Poison or BuffKind.Bleeding or BuffKind.Burning:
-                if (snapshot.Size.ContainsCell(fb.TargetCell) && snapshot.Visible[fb.TargetCell])
+                var key = fb.EffectBuff switch
                 {
-                    var key = fb.EffectBuff switch
-                    {
-                        BuffKind.Poison => "actors.buffs.poison.name",
-                        BuffKind.Bleeding => "actors.buffs.bleeding.name",
-                        _ => "actors.buffs.burning.name"
-                    };
-                    SpawnPopup(snapshot.Size, fb.TargetCell, MenuWidgets.T(key), Color.FromHtml("ff8800"));
-                }
+                    BuffKind.Poison => "actors.buffs.poison.name",
+                    BuffKind.Bleeding => "actors.buffs.bleeding.name",
+                    _ => "actors.buffs.burning.name"
+                };
+                SpawnPopup(snapshot.Size, fb.TargetCell, MenuWidgets.T(key), Color.FromHtml("ff8800"));
                 break;
             case DungeonFeedbackKind.BuffApplied when fb.EffectBuff == BuffKind.Barrier:
                 SpawnPopup(snapshot.Size, fb.TargetCell, fb.Amount.ToString(), Colors.Lime, "shielding");
