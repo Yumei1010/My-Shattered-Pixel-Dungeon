@@ -4,7 +4,9 @@ extends SceneTree
 const GOO_CHARGE := 274
 const GOO_CHARGE_HP := 78
 const GOO_EXIT := 364
-const GHOST_REWARD := 119
+const GHOST_QUEST := 68
+const GHOST_KILL := 93
+const GHOST_REWARD := 121
 const TITLE_SCENE_PATH = "res://scenes/ui/spd/title_page.tscn"
 
 
@@ -838,18 +840,18 @@ func _play_sewer_route(page: Node, goo: bool, first: int, last: int) -> bool:
 				_fail("P4-03 exit was not reached")
 				return false
 			continue
-		if i == 95 and not log_label.text.contains("呼唤你"):
+		if i == GHOST_KILL and not log_label.text.contains("呼唤你"):
 			_fail(task + " missing ghost return cue: " + log_label.text)
 			return false
-		if i == 67 or i == GHOST_REWARD:
-			var modal := "GhostQuest" if i == 67 else "GhostReward"
+		if i == GHOST_QUEST or i == GHOST_REWARD:
+			var modal := "GhostQuest" if i == GHOST_QUEST else "GhostReward"
 			var panel := page.get_node_or_null(modal)
 			var body := panel.find_child("RewardDescription", true, false) as RichTextLabel if panel else null
-			var expected := "腐臭老鼠" if i == 67 else "老鼠被杀"
+			var expected := "腐臭老鼠" if i == GHOST_QUEST else "老鼠被杀"
 			if not body or not body.is_visible_in_tree() or not body.get_parsed_text().contains(expected):
 				_fail(task + " row %d missing %s" % [i, modal])
 				return false
-			if i == 67 and (not body.get_parsed_text().contains("战士") or not body.get_parsed_text().contains("可溶于水")):
+			if i == GHOST_QUEST and (not body.get_parsed_text().contains("战士") or not body.get_parsed_text().contains("可溶于水")):
 				_fail(task + " missing class or rat countermeasure")
 				return false
 			var shown: int = page.get("LiveHeaderRevision")

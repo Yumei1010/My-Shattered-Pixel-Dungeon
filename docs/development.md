@@ -416,7 +416,7 @@ python3 -B tests/godot/p507_typography.py --desktop "$e" --out "$out/type"
 - `seed` 核对自然开局首个不同格。`views`、`fire`、`combat` 和移动样本分别记录两端 `before`、`after`，另有绑定、保存或恢复的中间档。Java 读 gzip 的 `game.dat` 与 `depthN.dat`，Godot 读 `slot_1.json`，各自核对局标识和时间。每次提交与保存按日志关联。整套脚本只读取证据。
 - 双键样本用 `input.json` 与 `trace.tsv` 核对松键、镜头相对位移和落点。连击读取以相对毫秒命名的 PNG，按血盾条、闪避字样和红色通道分拍检查。另看原图中的攻击来源、图标与遮挡。只对照已配平的局面，不据此判断随机序列或所有帧一致。
 - `DIFFERENCE` 逐项列出实测差异。报告解释失焦、按住与恢复策略，并将含远处怪物的雷区同消除这项干扰后的操作分开。遇到新差异须重新查证。原有 Steam 图册参数及 `p507_evidence.py --paired` 仍然可用。
-- 复跑幽灵时 `--sewer-ghost` 使用 `tests/godot/sewer_ghost_r11.tsv`。旧表仍供 FAST-003 留档对照。第 74 次输入检查火线改变目的地，保存边界及重载由托管回归覆盖。
+- 复跑幽灵时 `--sewer-ghost` 使用 `tests/godot/sewer_ghost_r11.tsv`。旧表仍供 FAST-003 留档对照。第 68 次输入接任务，第 81 次核对腐臭老鼠的巡逻目标，第 93 次击杀，第 121 次打开奖励。托管回归覆盖存档与重载。
 
 ### P5-07 视野输入复验
 
@@ -441,7 +441,7 @@ foreach ($case in 'door','grass','sight','mind','expired') {
 }
 ```
 
-种子 11 返程使用 [R7 表](../tests/godot/sewer_return_r7.tsv)，种子 51 幽灵继续使用旧表，种子 295 的托管直连命令使用 [R7 表](../tests/godot/sewer_goo_r7.tsv)，桌面输入使用 [P5-10 表](../tests/godot/sewer_goo_p510.tsv)。原始表保留给历史报告。托管项目将直连表复制到 fixtures 下的稳定名称，切换历史版本复测请重新构建。运行 `desktop_ui_smoke.gd` 分别传 `--sewer-return`、`--sewer-ghost`、`--sewer-goo --export-charge` 和 `--sewer-death`，独立检查四组成功标记和退出码。
+种子 11 返程使用 [R7 表](../tests/godot/sewer_return_r7.tsv)，种子 51 幽灵使用[首回合修正后的路线](../tests/godot/sewer_ghost_r11.tsv)，种子 295 的托管直连命令使用 [R7 表](../tests/godot/sewer_goo_r7.tsv)，桌面输入使用 [P5-10 表](../tests/godot/sewer_goo_p510.tsv)。原始表保留给历史报告。托管项目将直连表复制到 fixtures 下的稳定名称，切换历史版本复测请重新构建。运行 `desktop_ui_smoke.gd` 分别传 `--sewer-return`、`--sewer-ghost`、`--sewer-goo --export-charge` 和 `--sewer-death`，独立检查四组成功标记和退出码。
 
 ### P5-07 雾边与地格说明复验
 

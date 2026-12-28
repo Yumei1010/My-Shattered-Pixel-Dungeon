@@ -152,7 +152,7 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData(11, "return", 104)]
-    [InlineData(51, "ghost", 119)]
+    [InlineData(51, "ghost", 121)]
     [InlineData(295, "goo", 364)]
     public async Task P404_SameRunAtEveryInput(long seed, string route, int count)
     {
@@ -206,7 +206,7 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
                     _ => HeroIntent.Step(key % 3 - 1, 1 - key / 3)
                 };
                 bool stairs = row[0] == "E" || i < count && rows[i + 1][0] == 'E';
-                await Record(intent, stairs || i == 10 || seed == 51 && i is 67 or 95 or 119
+                await Record(intent, stairs || i == 10 || seed == 51 && i is 68 or 93 or 121
                     || seed == 295 && i is 274 or 275 or 337 or 338 or 339 or 363 or 364);
                 Assert.Equal(int.Parse(row[1]), run.Dungeon.CurrentDepth);
                 Assert.Equal(int.Parse(row[2]), run.Dungeon.TurnCount);

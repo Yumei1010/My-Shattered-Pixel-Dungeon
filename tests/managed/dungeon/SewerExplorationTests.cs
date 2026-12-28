@@ -145,7 +145,7 @@ public sealed class SewerExplorationTests(ITestOutputHelper output)
                 await host.Context.SendCommandAsync(new EndRunCommand(Request(), "defeat"));
                 await Start();
                 Assert.NotEqual(lost, Request().RunId);
-                await Replay(198, true);
+                await Replay(199, true);
                 Assert.Null(State().CurrentFloor.Battle);
                 Assert.False(State().CurrentFloor.IsLocked);
             }
@@ -190,21 +190,26 @@ public sealed class SewerExplorationTests(ITestOutputHelper output)
                 step++;
                 var row = line.Split('\t');
                 int key = row[0][0] - '1';
-                var intent = row[0] == "E" ? HeroIntent.Descend() : HeroIntent.Step(key % 3 - 1, 1 - key / 3);
+                var intent = row[0] switch
+                {
+                    "E" => HeroIntent.Descend(),
+                    "5" => HeroIntent.Wait(),
+                    _ => HeroIntent.Step(key % 3 - 1, 1 - key / 3)
+                };
                 await host.Context.SendCommandAsync(new SubmitHeroIntentCommand(Request(), intent));
-                if (resume && step is 67 or 95 or 119) await Reload();
+                if (resume && step is 68 or 93 or 121) await Reload();
                 var state = State();
                 var hero = state.Hero!;
-                // 旧路线此时选中火线后方的 298，六步后才首次改变英雄落点。
-                if (step == 74)
-                    Assert.Equal(1067, state.CurrentFloor.Mobs.Values.Single(m => m.IsGhostTarget).TargetCell);
+                // 腐臭老鼠按巡逻目标抵达 652，下一步重新选定目标。
+                if (step == 81)
+                    Assert.Equal(893, state.CurrentFloor.Mobs.Values.Single(m => m.IsGhostTarget).TargetCell);
                 int stage = hero.Quests.Hunt == null ? 0 : hero.Quests.Hunt.Processed ? 2 : 1;
                 float[] actual = [state.CurrentDepth, state.TurnCount, hero.Cell, hero.Hp, hero.Hunger.Level, stage];
                 output.WriteLine($"step={step} input={row[0]} state={string.Join(',', actual)}");
                 Assert.Equal(row.Skip(1).Select(v => (float)int.Parse(v)), actual);
             }
-            Assert.Equal(119, step);
-            // 894 是陆地，两次淤泥各扣 50 分。
+            Assert.Equal(121, step);
+            // 522 是陆地，两次淤泥各扣 50 分。
             Assert.Equal(900, State().Hero!.Quests.Hunt!.Score);
             var offers = State().BuildViewSnapshot().QuestOptions;
             Assert.Equal(2, offers.Length);
