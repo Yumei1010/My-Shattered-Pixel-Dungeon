@@ -31,7 +31,7 @@ public sealed partial class SewerEncounterTests(ITestOutputHelper output) : Equi
     [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "HandleMobDeath")]
     private static extern void NotifyDeath(DungeonGameplaySystem? system, RunId run, DungeonModel dungeon,
         FloorRuntimeState floor, HeroState hero, MobState mob, ActorModel actors, IRandomStream rng,
-        List<DungeonFeedbackEvent> feedback);
+        List<DungeonFeedbackEvent> feedback, bool heroAttack = false);
 
     private ActorModel Actors => _arch.Context.GetModel<ActorModel>()!;
     private RandomModel Random => _arch.Context.GetModel<RandomModel>()!;
