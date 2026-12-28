@@ -87,15 +87,28 @@ public sealed class EquipmentLifecycleTests : EquipmentCommandFixture
     [InlineData(Pickaxe)]
     public Task SecondaryMeleeItem(string id) => Wearable(id);
 
-    // 4.0.4 实测，15 力量时两件装备均显示 16?，隐藏的 +1 刚好消除超力惩罚。
-    [Theory]
-    [InlineData(Longsword, 0, 1.2f)]
-    [InlineData(Longsword, 1, 1f)]
-    [InlineData(ArmorScale, 0, 1.2f)]
-    [InlineData(ArmorScale, 1, 1f)]
-    public async Task UnidentifiedGearUsesActualLevelForActionTime(string id, int level, float cost)
+    public static IEnumerable<object[]> UnidentifiedTiming()
     {
-        Hero.Strength = 15;
+        foreach (string id in new[] { Longsword, ArmorScale })
+        {
+            // 原版 4.0.4 逐档试穿或试砍。需求 16，差 4 点起会跨过两个整回合。
+            float[] costs = [1, 1.2f, 1.44f, 1.728f, 2.0736f, 2.48832f, 2.985984f];
+            for (int gap = 0; gap < costs.Length; gap++)
+                yield return [id, 16 - gap, 0, costs[gap]];
+            // 每个降需门槛的前一级仍超力 1 点，装备栏始终显示 16?。
+            foreach (var (level, strength) in new[] { (1, 15), (3, 14), (6, 13), (10, 12), (15, 11) })
+            {
+                if (level > 1) yield return [id, strength, level - 1, 1.2f];
+                yield return [id, strength, level, 1f];
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(UnidentifiedTiming))]
+    public async Task UnidentifiedGearUsesActualLevelForActionTime(string id, int strength, int level, float cost)
+    {
+        Hero.Strength = strength;
         var item = ItemInstance.Create(Dungeon.AllocateItemId(Run), id, 1, level, false, false);
         Assert.True(Bag.TryCollect(item));
         await Act(HeroIntent.Equip(item.ItemId));

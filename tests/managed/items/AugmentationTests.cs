@@ -1,7 +1,9 @@
 using System.Text.Json.Nodes;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.simulation.combat;
+using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.random;
 using Xunit;
@@ -76,6 +78,91 @@ public sealed class AugmentationTests : EquipmentCommandFixture
         await Resume();
         Assert.Equal(seal, Hero.EquippedArmor!.Seal);
         Assert.Equal((1, 2), (Hero.ArmorDrMin, Hero.ArmorDrMax));
+    }
+
+    [Theory]
+    [InlineData(ItemDefinitionId.Kunai, 2, TerrainType.Empty, 1f)]
+    [InlineData(ItemDefinitionId.Kunai, 2, TerrainType.Chasm, 1f)]
+    [InlineData(ItemDefinitionId.ForceCube, 2, TerrainType.Empty, 3.5831808f)]
+    [InlineData(ItemDefinitionId.ForceCube, 2, TerrainType.Chasm, 1f)]
+    [InlineData(ItemDefinitionId.ForceCube, 0, TerrainType.Empty, 1f)]
+    [InlineData(ItemDefinitionId.Shuriken, 2, TerrainType.Empty, 0f)]
+    public async Task EmptyThrowUsesItemDelayUnlessSpecial(string id, int offset, TerrainType tile, float cost)
+    {
+        Hero.Strength = 10;
+        Floor.SetTerrain(Hero.Cell + 1, TerrainType.Empty);
+        if (offset > 0) Floor.SetTerrain(Hero.Cell + offset, tile);
+        var start = Time;
+        var stack = Give(id, 3);
+        await Act(HeroIntent.Throw(stack.ItemId, Hero.Cell + offset));
+        Assert.Equal(2, stack.Quantity);
+        Assert.Equal(cost, Time - start, 5);
+    }
+
+    [Theory]
+    [InlineData(false, false, 1.728f)]
+    [InlineData(true, false, 1f)]
+    [InlineData(false, true, 3.456f)]
+    [InlineData(true, true, 2f)]
+    public async Task KunaiDelayFollowsFirstCollision(bool wall, bool chilled, float cost)
+    {
+        Hero.Strength = 10;
+        var target = Target();
+        target.Cell = Hero.Cell + 2;
+        Floor.SetTerrain(target.Cell, TerrainType.Empty);
+        Floor.SetTerrain(Hero.Cell + 1, wall ? TerrainType.Wall : TerrainType.Empty);
+        if (chilled) BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Chill, 8);
+        var start = Time;
+        // 有墙时点敌人，无遮挡时点其身后。
+        await Act(HeroIntent.Throw(Give(ItemDefinitionId.Kunai, 3).ItemId, target.Cell + (wall ? 0 : 1)));
+        Assert.Equal(cost, Time - start, 5);
+    }
+
+    [Fact]
+    public async Task DamageAugmentAndOneMissingStrengthCostTwoWholeTurns()
+    {
+        Hero.Strength = 15;
+        var blade = Give(ItemDefinitionId.Longsword);
+        blade.Augment = EquipmentAugment.Damage;
+        blade.Identified = false;
+        await Act(HeroIntent.Equip(blade.ItemId));
+        Target();
+        float start = Time;
+        await Act(HeroIntent.Step(1, 0));
+        Assert.Equal(start + 2f, Time);
+        Assert.False(blade.Identified);
+    }
+
+    [Fact]
+    public async Task FastWeaponRetainsTheStrengthPenaltyWithSpeedAugmentAndFuror()
+    {
+        Hero.Strength = 13;
+        var sai = Give(ItemDefinitionId.Sai);
+        sai.Augment = EquipmentAugment.Speed;
+        await Act(HeroIntent.Equip(sai.ItemId));
+        var ring = Give(ItemDefinitionId.RingFuror);
+        ring.Level = 8;
+        await Act(HeroIntent.Equip(ring.ItemId));
+        Target();
+        float start = Time;
+        await Act(HeroIntent.Step(1, 0));
+        Assert.Equal(.5f * (2f / 3f) * 1.2f / MathF.Pow(1.09051f, 9), Time - start, 5);
+    }
+
+    [Fact]
+    public async Task FastMovementRetainsTheArmorPenaltyBelowOneSixthOfATurn()
+    {
+        Hero.Strength = 15;
+        await Act(HeroIntent.Equip(Give(ItemDefinitionId.ArmorScale).ItemId));
+        var ring = Give(ItemDefinitionId.RingHaste);
+        ring.Level = 4;
+        await Act(HeroIntent.Equip(ring.ItemId));
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Haste, 10);
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Stamina, 10);
+        Floor.SetTerrain(Hero.Cell + 1, TerrainType.Empty);
+        float start = Time;
+        await Act(HeroIntent.Step(1, 0));
+        Assert.Equal(1.2f / (4.5f * MathF.Pow(1.15f, 5)), Time - start, 5);
     }
 
     [Fact]

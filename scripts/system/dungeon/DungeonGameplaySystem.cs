@@ -936,10 +936,7 @@ public sealed partial class DungeonGameplaySystem(
             });
             var baseAttackDelay = EquipmentRules.ComputeWeaponDelayFactor(equippedWeapon?.Definition, equippedWeapon?.EquipmentLevel ?? 0,
                 hero.EffectiveStrength, equippedWeapon?.Augment ?? EquipmentAugment.None);
-            var furorMult = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
-            var chillMult = BuffRules.ComputeChillSpeedMultiplier(hero.Buffs, simulation.Now - (hero.NextBuffTickTime - 1f));
-            var attackDelay = baseAttackDelay / MathF.Max(0.25f, furorMult * chillMult);
-            return (true, MathF.Max(0.20f, attackDelay), false, null, null);
+            return (true, HeroAttackTime(hero, baseAttackDelay, simulation.Now), false, null, null);
         }
 
         // 2. 地形通行性校验与特殊门/路障交互（锁门、水晶门、封印出口、木质路障）
@@ -1117,18 +1114,25 @@ public sealed partial class DungeonGameplaySystem(
         return hero.NextBuffTickTime + MathF.Ceiling(flight.Remaining) - 1f <= arrival;
     }
 
+    private static float HeroChillSpeed(HeroState hero, float now) =>
+        BuffRules.ComputeChillSpeedMultiplier(hero.Buffs, now - (hero.NextBuffTickTime - 1f));
+
+    private static float HeroAttackTime(HeroState hero, float delay, float now)
+    {
+        var speed = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
+        return delay * (1f / speed) / HeroChillSpeed(hero, now);
+    }
+
     private float HeroMovementTime(FloorRuntimeState floor, HeroState hero, float now)
     {
         var armor = hero.EquippedArmor;
-        var baseMoveTime = EquipmentRules.ComputeArmorMoveDelayMultiplier(armor?.Definition, armor?.EquipmentLevel ?? 0, hero.EffectiveStrength);
-        var hasteRingMult = WandAndRingRules.ComputeHasteSpeedMultiplier(hero.Belongings);
-        var hasteBuffMult = BuffRules.HasBuff(hero.Buffs, BuffKind.Haste) ? 3.0f : 1.0f;
-        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Stamina)) hasteBuffMult *= 1.5f;
-        var moveChillMult = BuffRules.ComputeChillSpeedMultiplier(hero.Buffs, now - (hero.NextBuffTickTime - 1f));
-        var glyphSpeed = ArmorMovementSpeed(floor, hero, now);
-        var moveTime = baseMoveTime / (MathF.Max(0.25f, hasteRingMult * hasteBuffMult * moveChillMult) * glyphSpeed);
-        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Cripple)) moveTime *= 2f;
-        return MathF.Max(0.15f, moveTime);
+        float speed = BuffRules.HasBuff(hero.Buffs, BuffKind.Cripple) ? .5f : 1f;
+        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Stamina)) speed *= 1.5f;
+        if (BuffRules.HasBuff(hero.Buffs, BuffKind.Haste)) speed *= 3f;
+        speed *= ArmorMovementSpeed(floor, hero, now);
+        speed *= WandAndRingRules.ComputeHasteSpeedMultiplier(hero.Belongings);
+        speed = EquipmentRules.ApplyArmorSpeedPenalty(armor?.Definition, armor?.EquipmentLevel ?? 0, hero.EffectiveStrength, speed);
+        return 1f / speed / HeroChillSpeed(hero, now);
     }
 
     private static float WeaknessFactor(HeroState hero) =>

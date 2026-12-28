@@ -44,11 +44,44 @@ public sealed class EquipmentStatsTests
                 _ => throw new InvalidOperationException("Unexpected equipment group.")
             };
             Assert.Equal((Number(2), Number(3), Number(4)), (str, min, max));
+            CheckStrengthPenalties(def, level, Number(2), Factor(5), Factor(6));
             if (def.Category == ItemCategory.Armor) continue;
             Assert.Equal((Factor(5), Factor(6), Number(7)), (def.AccuracyFactor, def.DelayFactor, def.Reach));
             if (missile)
                 Assert.Equal(Factor(8), EquipmentRules.ComputeMissileDurabilityPerUse(def, level));
         }
         Assert.Equal(def.Upgradable ? 5 : 1, count);
+    }
+
+    // 以原版表中的力量需求、基础命中和攻速为起点，逐点降低力量，独立验证叠乘。
+    private static void CheckStrengthPenalties(ItemDefinition def, int level, int required, float accuracy, float delay)
+    {
+        double time = 1, skill = 1;
+        for (int strength = 20; strength >= 10; strength--)
+        {
+            if (strength < required)
+            {
+                time *= 1.2;
+                skill /= 1.5;
+            }
+            if (def.Category == ItemCategory.Armor)
+            {
+                Assert.Equal((float)time, EquipmentRules.ComputeArmorMoveDelayMultiplier(def, level, strength), 5);
+                Assert.Equal((float)skill, EquipmentRules.ComputeArmorEvasionMultiplier(def, level, strength), 5);
+                Assert.Equal(2 * Math.Max(0, required - strength), EquipmentRules.ComputeArmorDrPenalty(def, level, strength));
+            }
+            else if (def.Category == ItemCategory.MissileWeapon)
+            {
+                Assert.Equal((float)(delay * time), EquipmentRules.ComputeMissileDelayFactor(def, level, strength), 5);
+                Assert.Equal((float)(accuracy * skill * 1.5), EquipmentRules.ComputeMissileAccuracyFactor(def, level, strength, false), 5);
+                Assert.Equal(strength >= required, EquipmentRules.CanMissileSurpriseAttack(def, level, strength));
+            }
+            else
+            {
+                Assert.Equal((float)(delay * time), EquipmentRules.ComputeWeaponDelayFactor(def, level, strength), 5);
+                Assert.Equal((float)(accuracy * skill), EquipmentRules.ComputeWeaponAccuracyFactor(def, level, strength), 5);
+                Assert.Equal(strength >= required && !def.PreventsSurprise, EquipmentRules.CanWeaponSurpriseAttack(def, level, strength));
+            }
+        }
     }
 }

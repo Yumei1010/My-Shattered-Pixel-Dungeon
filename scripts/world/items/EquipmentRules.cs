@@ -184,10 +184,14 @@ public static class EquipmentRules
         return enc > 0 ? (float)(1.0 / Math.Pow(1.5, enc)) : 1f;
     }
 
-    public static float ComputeArmorMoveDelayMultiplier(ItemDefinition? armorDef, int level, int heroStrength)
+    public static float ComputeArmorMoveDelayMultiplier(ItemDefinition? armorDef, int level, int heroStrength) =>
+        1f / ApplyArmorSpeedPenalty(armorDef, level, heroStrength, 1f);
+
+    // Armor.speedFactor 先将速度存为 float，Hero.getCloser 再取倒数。缺 5 点力量时可差一个 ULP。
+    public static float ApplyArmorSpeedPenalty(ItemDefinition? armorDef, int level, int heroStrength, float speed)
     {
         var enc = ComputeArmorEncumbrance(armorDef, level, heroStrength);
-        return enc > 0 ? (float)Math.Pow(1.2, enc) : 1f;
+        return enc > 0 ? (float)(speed / Math.Pow(1.2, enc)) : speed;
     }
 
     public static int ComputeArmorDrPenalty(ItemDefinition? armorDef, int level, int heroStrength) =>

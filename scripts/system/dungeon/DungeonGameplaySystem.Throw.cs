@@ -88,16 +88,18 @@ public sealed partial class DungeonGameplaySystem
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, hero.Cell, hitCell, 0, projectileId));
         }
 
+        // Item.cast 按实际落点计时。空投只受角色状态影响，不吃力量、增幅或狂怒戒指的攻速修正。
+        float emptyThrowTime = EquipmentRules.ThrowTime / HeroChillSpeed(hero, simulation.Now);
         // 箭只存在于这一击。弓始终由背包持有，空射也不触发地面交互。
         if (shooting)
         {
             Launch(SpiritBowRules.Arrow);
-            float cost = EquipmentRules.ThrowTime;
+            float cost = emptyThrowTime;
             if (FindAliveMobAt(floor, hitCell) is { } target)
             {
                 var delay = EquipmentRules.ComputeWeaponDelayFactor(sourceStack.Definition,
                     sourceStack.EffectiveLevel(hero.Level), hero.EffectiveStrength, sourceStack.Augment);
-                cost = AttackDelay(delay);
+                cost = HeroAttackTime(hero, delay, simulation.Now);
                 if (RollMissileHit(runId, dungeon, floor, hero, target, sourceStack, actors, simulation,
                         null, rng, feedback, false, 0, out _))
                 {
@@ -107,12 +109,6 @@ public sealed partial class DungeonGameplaySystem
             }
             dungeon.TouchMutation(runId);
             return (true, cost, false, null, null);
-        }
-
-        float AttackDelay(float delay)
-        {
-            var speed = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
-            return MathF.Max(0.20f, delay / MathF.Max(0.25f, speed));
         }
 
         if (floor.Depth >= 5 && floor.Terrain[hitCell] == TerrainType.Chasm && FindAliveMobAt(floor, hitCell) is null)
@@ -135,16 +131,18 @@ public sealed partial class DungeonGameplaySystem
             if (saved > 0)
                 wear = saved >= 1 ? 0 : 100f / MathF.Round(100f / (wear * (1 - saved))) + .001f;
         }
-        var throwDelay = EquipmentRules.ThrowTime;
+        var throwDelay = emptyThrowTime;
         if (def.Id == ItemDefinitionId.Shuriken && !BuffRules.HasBuff(hero.Buffs, BuffKind.ShurikenCooldown))
         {
             throwDelay = 0f;
             BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.ShurikenCooldown, 19f);
         }
-        else if (isMissile)
+        // ForceCube.castDelay 在空地也会触发攻击，投向自己或空深渊仍按普通投掷计时。
+        else if (isMissile && hitCell != hero.Cell && (occupied[hitCell] ||
+                 def.Id == ItemDefinitionId.ForceCube && floor.Terrain[hitCell] != TerrainType.Chasm))
         {
             var delay = EquipmentRules.ComputeMissileDelayFactor(def, thrown.EquipmentLevel, hero.EffectiveStrength, thrown.Augment);
-            throwDelay = AttackDelay(delay);
+            throwDelay = HeroAttackTime(hero, delay, simulation.Now);
         }
         Launch(def.Id);
         if (def.Id == ItemDefinitionId.BeaconOfReturning && hero.Belongings.CountByDefinition(def.Id) == 0)
