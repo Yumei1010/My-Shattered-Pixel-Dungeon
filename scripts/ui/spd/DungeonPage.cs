@@ -181,7 +181,7 @@ public partial class DungeonPage : Control
         if (IsInstanceValid(_aimBannerPanel))
             _aimBannerPanel.Visible = true;
         if (IsInstanceValid(_dungeonCanvas))
-            _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: false);
+            _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, directional: true);
     }
 
     public string LiveQuickSlotDefinitionAt(int slotIndex)
@@ -698,7 +698,7 @@ public partial class DungeonPage : Control
         if (item == null)
         {
             _aimingCollisionFlags = BallisticaFlags.Projectile;
-            _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: false, aimAtEdge: true);
+            _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, directional: true);
             RefreshAimPrompt();
             _throwPrompt.Show();
             LayoutMapOverlay();
@@ -713,7 +713,7 @@ public partial class DungeonPage : Control
         }
         _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: wand,
             projectingRange: AimRange(item),
-            wandAim: wand ? item.Aim : default, aimAtEdge: action is HeroIntentKind.ThrowItem or HeroIntentKind.LightThrow);
+            wandAim: wand ? item.Aim : default, directional: true);
         if (action is HeroIntentKind.ThrowItem or HeroIntentKind.Shoot or HeroIntentKind.ZapWand or HeroIntentKind.LightThrow)
             ShowAimTarget(item);
     }

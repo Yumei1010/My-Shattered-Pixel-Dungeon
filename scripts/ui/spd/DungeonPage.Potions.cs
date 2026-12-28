@@ -94,7 +94,7 @@ public partial class DungeonPage
             _throwPrompt.GetNode<Label>("Prompt").Text = T(prefix + "prompt");
             _throwPrompt.Show();
             LayoutMapOverlay();
-            _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: false);
+            _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, directional: true);
         }
 
         switch (id)

@@ -12,6 +12,18 @@ namespace MyShatteredPixelDungeon.Tests.items;
 
 public sealed partial class AlchemyTests : EquipmentCommandFixture
 {
+    [Fact]
+    public async Task PhaseShiftAimedAtBorderHitsTheFirstMobInsideTheMap()
+    {
+        await StartHero("mage");
+        var mob = Target();
+        int start = mob.Cell;
+        int edge = Floor.Size.PointToCell(Floor.Size.Width - 1, Floor.Size.CellToPoint(Hero.Cell).Y);
+        await Act(HeroIntent.CastAt(Give(PhaseShift).ItemId, edge));
+        Assert.NotEqual(start, mob.Cell);
+        Assert.Null(Held(PhaseShift));
+    }
+
     private int Pot()
     {
         int cell = Hero.Cell - 1;

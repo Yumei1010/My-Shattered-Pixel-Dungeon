@@ -10,6 +10,9 @@ func _run() -> void:
 	dest = OS.get_environment("SPD_SAVE_DIR")
 	page = await _open_test_slot(dest)
 	if not page or not await _check_state(page, 0, 1037): return
+	if scenario in ["dark-bow", "edge-bow", "dark-wand"]:
+		await _manual_aim()
+		return
 	if scenario in ["frost", "edges"]:
 		await _prompt()
 		return
@@ -69,6 +72,53 @@ func _run() -> void:
 		if page.get("IsAimingMode") or aim.get("AimRequestCell") != -1:
 			_fail("Aim survived cancellation")
 			return
+	await _close_dungeon_sample("P508 PASS " + scenario)
+
+
+func _manual_aim() -> void:
+	var canvas := page.get_node("DungeonCanvas") as Control
+	var edge := scenario == "edge-bow"
+	var cell := 1137 if edge else 1079
+	var point: Vector2 = canvas.call("CellCenter", cell)
+	if edge:
+		point.y += 2 * 16 * int(canvas.get("TileZoom"))
+		if canvas.call("CellAtPoint", point) != -1:
+			_fail("Ordinary clicks should reject the outside of the map")
+			return
+	await _sewer_key(KEY_1)
+	await _wait_frames(5)
+	print("Manual aim ", scenario, " point=", point, " tile=", canvas.call("CellAtPoint", point),
+		" automatic=", canvas.get("AimRequestCell"))
+	if not page.get("IsAimingMode") or canvas.call("CellAtPoint", point) != cell:
+		_fail("Aiming did not select the expected direction")
+		return
+	if page.get("LiveVisibleMobCount") != 1:
+		_fail("The rat must be visible before the shot")
+		return
+	if not edge and canvas.get("AimRequestCell") != -1:
+		_fail("The three-wall shot must require a manual aim")
+		return
+	if scenario == "dark-bow":
+		Input.emulate_mouse_from_touch = true
+		for down in [true, false]:
+			var finger := InputEventScreenTouch.new()
+			finger.position = canvas.get_screen_transform() * point
+			finger.pressed = down
+			Input.parse_input_event(finger)
+			Input.flush_buffered_events()
+			await process_frame
+	else:
+		await _tap(point)
+	if not await _check_state(page, 1, 1037): return
+	if page.get("IsAimingMode") or canvas.call("CellAtPoint", point) != (-1 if edge else cell):
+		_fail("A shot left the canvas in aiming mode")
+		return
+	if scenario == "dark-wand" and page.get("LiveVisibleMobCount") != 0:
+		_fail("Magic missile missed the one-HP rat")
+		return
+	if scenario != "dark-wand" and page.get("LastProjectileCell") != (1104 if edge else 1076):
+		_fail("Manual shot missed the expected intercept")
+		return
 	await _close_dungeon_sample("P508 PASS " + scenario)
 
 

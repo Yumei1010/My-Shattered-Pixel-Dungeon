@@ -156,7 +156,8 @@ public partial class DungeonPage
         _aimingCollisionFlags = action == ArtifactAction.GuidingLight ? BallisticaFlags.MagicBolt : BallisticaFlags.StopTarget;
         _aimBannerLabel.Text = prompt;
         _aimBannerPanel.Visible = true;
-        _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, allowUnexplored: action == ArtifactAction.Scry);
+        _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags,
+            directional: action is ArtifactAction.GuidingLight or ArtifactAction.Scry);
     }
 
     private static string SpellName(ArtifactAction spell) =>

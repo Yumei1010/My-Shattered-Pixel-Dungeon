@@ -47,8 +47,7 @@ public sealed partial class SpdDungeonCanvas : Control
     private int? _hoveredCell;
     private bool _isAiming;
     private bool _aimIsWand;
-    private bool _aimUnexplored;
-    private bool _aimAtEdge;
+    private bool _directionalAim;
     private WandAim _wandAim;
     private int _projectingRange;
     private BallisticaFlags _aimCollisionFlags = BallisticaFlags.Projectile;
@@ -133,15 +132,14 @@ public sealed partial class SpdDungeonCanvas : Control
     }
 
     public void SetAimingMode(bool aiming, BallisticaFlags collisionFlags = BallisticaFlags.Projectile, bool isWand = false,
-        int projectingRange = 0, WandAim wandAim = default, bool allowUnexplored = false, bool aimAtEdge = false)
+        int projectingRange = 0, WandAim wandAim = default, bool directional = false)
     {
         CancelGesture();
         _isAiming = aiming;
         AimTargetCell = AimRequestCell = -1;
         _aimCollisionFlags = aiming ? collisionFlags : BallisticaFlags.Projectile;
         _aimIsWand = aiming && isWand;
-        _aimUnexplored = aiming && allowUnexplored;
-        _aimAtEdge = aiming && aimAtEdge;
+        _directionalAim = aiming && directional;
         _wandAim = _aimIsWand ? wandAim : default;
         _projectingRange = aiming ? projectingRange : 0;
         MouseDefaultCursorShape = aiming ? CursorShape.Cross : CursorShape.Arrow;
@@ -680,9 +678,9 @@ public sealed partial class SpdDungeonCanvas : Control
             }
         }
 
-        // 普通投掷只显示已有的目标准星。法杖保留方向和范围预览。
+        // 可以向黑区发射，但不根据未揭示的墙或角色绘制落点。
         if (_aimIsWand && _hoveredCell is { } aimCell && snap.Size.ContainsCell(aimCell) && aimCell != snap.Hero.Cell
-            && (_aimUnexplored || snap.Visible[aimCell] || snap.Visited[aimCell]))
+            && (snap.Visible[aimCell] || snap.Visited[aimCell]))
         {
             var aim = new ProjectileAim(snap, _aimCollisionFlags, _projectingRange, _aimIsWand);
             var trace = aim.Trace(aimCell);

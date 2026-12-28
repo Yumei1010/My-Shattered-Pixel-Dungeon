@@ -15,6 +15,7 @@ P5 = PROJECT / "artifacts/p5"
 THROW = ["ThrowItem"]
 AIM = {
     "plain": THROW, "tab": THROW, "tab-bag": THROW, "quick": THROW, "same": THROW,
+    "dark-bow": ["Shoot"], "edge-bow": ["Shoot"], "dark-wand": ["ZapWand"],
     "edges": THROW * 2, "frost": THROW,
     "refill": THROW + ["WalkToCell"] * 4 + ["PickUp"],
     "angle": THROW, "angle-bag": THROW, "blocked": THROW, "death": THROW,
@@ -69,6 +70,20 @@ def fixture(case):
     if case == "blocked":
         next(m for m in mobs if m["actorId"] == 3)["cell"] = 1042
     slots = data["dungeon"]["hero"]["quickSlots"]
+    if case in ("dark-bow", "edge-bow", "dark-wand"):
+        floor = data["dungeon"]["floors"][0]
+        if case == "dark-wand":
+            weapon = add_item(data, "wand_magic_missile", curCharges=3, maxCharges=3, curChargeKnown=True)
+        else:
+            weapon = add_item(data, "spirit_bow")
+        slots[0].update(itemId=weapon["itemId"], definitionId=weapon["definitionId"])
+        # From (14,31) shoot past three walls on row 32, or aim below the last row (34).
+        edge = case == "edge-bow"
+        if not edge:
+            floor["terrain"][1072:1075] = [4, 4, 4]
+        mobs[0]["cell"] = 1104 if edge else 1076
+        for key in ("visible", "visited", "mapped"):
+            floor[key][1137 if edge else 1079] = False
     if case in ("pages", "holster"):
         add_item(data, "potion_bandolier")
         add_item(data, "scroll_holder")
