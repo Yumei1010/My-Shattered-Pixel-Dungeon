@@ -117,7 +117,10 @@ func _run() -> void:
 			if not explanation or page.get("LiveTurnCount") != 0:
 				_fail("Viewing an enchantment must not select it.")
 				return
-			await _click_control(_find_button(explanation, "CloseInfo"))
+			if explanation.find_child("CloseInfo", true, false) or not explanation.find_child("Message", true, false):
+				_fail("Enchantment info should show a message without a confirmation action.")
+				return
+			_close_top()
 			await _wait_frames(5)
 			if not is_instance_valid(option) or not option.is_visible_in_tree():
 				_fail("Enchantment choices were lost after viewing details.")

@@ -11,7 +11,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public partial class DungeonPage
 {
-    private sealed record UpgradeReturn(long Session, RequestId Request, int Target, int Source);
+    private sealed record UpgradeReturn(long Session, RequestId Request, int Target, int Source, int? RemainingCrystals = null);
     private UpgradeReturn? _upgradeReturn;
 
     private Panel InventoryDialog(MenuLayer layer, int width, int height, bool centerOnScreen = false)
@@ -35,6 +35,7 @@ public partial class DungeonPage
     private static TextureRect InventoryIcon(Control panel, ItemSpriteRect rect, float x, float y)
     {
         var icon = Art(panel, "backpack", x, y, 16);
+        icon.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
         icon.Texture = SpdUiAtlas.GetItemSprite(rect);
         return icon;
     }
@@ -62,7 +63,15 @@ public partial class DungeonPage
         var next = _upgradeReturn;
         _upgradeReturn = null;
         if (next == null || snap.IsGameOver || snap.Hero.PendingScroll != null || next.Session != ViewSessionToken ||
-            _cueRequest != next.Request || OwnedItem(snap.Hero, next.Source) is not { DefinitionId: ScrollUpgrade or MagicalInfusion } ||
+            _cueRequest != next.Request || OwnedItem(snap.Hero, next.Source) is not { } source) return false;
+        // 炼金菱晶只在本次转化实际扣除一枚后回到选物。原目标可能已整堆消失。
+        if (next.RemainingCrystals is { } left)
+        {
+            if (source.DefinitionId != Alchemize || source.Quantity != left) return false;
+            OpenConversion(source);
+            return true;
+        }
+        if (source.DefinitionId is not (ScrollUpgrade or MagicalInfusion) ||
             OwnedItem(snap.Hero, next.Target) is not { Upgradable: true } target) return false;
         PreviewUpgrade(snap, next.Source, target, null);
         return true;
@@ -170,6 +179,18 @@ public partial class DungeonPage
             Stat(T(key + (target.Category == ItemCategory.Armor ? "blocking" : "damage")), Damage(current), Damage(next));
             Stat(T(key + "weight"), Weight(current), Weight(next));
         }
+        else if (target.Category == ItemCategory.Ring)
+        {
+            // 即使知道等级，未知戒指的升级预览也不能泄露其种类。
+            if (target.TypeIdentified)
+            {
+                var before = RingUpgradeStats(snap.Hero, target, current);
+                var after = RingUpgradeStats(snap.Hero, target, next);
+                string prefix = MenuLibrary.CatalogItemKey(target.DefinitionId) + ".upgrade_stat_name_";
+                for (int index = 0; index < before.Length; index++)
+                    Stat(T(prefix + (index + 1)), before[index], after[index]);
+            }
+        }
         else if (wand == null)
             Stat(MenuWidgets.Local("等级", "等級", "Level"), target.FullyIdentified ? current.ToString() : "?",
                 target.FullyIdentified ? next.ToString() : "?");
@@ -192,7 +213,10 @@ public partial class DungeonPage
 
         void Notice(string text, bool positive = false) =>
             Rich(rows, text).AddThemeColorOverride("default_color", new Color(positive ? "00ff00" : "ff8800"));
-        if (!target.FullyIdentified) Notice(T(key + "unided"));
+        if (target is { Category: ItemCategory.Ring, TypeIdentified: false }) Notice(T(key + "unknown_ring"));
+        else if (!target.FullyIdentified) Notice(T(key + "unided"));
+        if (target is { Category: ItemCategory.Ring, Cursed: true, CursedKnown: true } && infusion == null)
+            Notice(T(key + "cursed"), true);
         if (wand != null && infusion == null)
         {
             bool curse = staff && WeaponModifierRules.IsCurse(target.Modifier);

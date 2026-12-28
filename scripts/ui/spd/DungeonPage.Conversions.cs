@@ -1,3 +1,7 @@
+// SPD 4.0.3 (0fbf411d), Spell, BeaconOfReturning, ArcaneResin, Alchemize.WndAlchemizeItem. GPL-3.0-or-later.
+// Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
+using Godot;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.world.items;
 using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
@@ -14,26 +18,40 @@ public partial class DungeonPage
             yield return new("Darts", MenuWidgets.T(item.CanTip ? "items.weapon.missiles.darts.dart.ac_tip" : "items.weapon.missiles.darts.tippeddart.ac_clean"), () => OpenConversion(item));
         else if (item.Category == ItemCategory.Elixir || definition == UnstableBrew)
             yield return new("Drink", MenuWidgets.T("items.potions.potion.ac_drink"), () => DispatchHeroIntent(HeroIntent.UseItem(id)), !PotionHasChoice(item));
-        else if (definition == BeaconOfReturning)
+        else if (item.Category == ItemCategory.Spell)
         {
-            yield return new("Mark", "设置返回点", () => DispatchHeroIntent(HeroIntent.UseItem(id)), true);
-            if (hero.Alchemy.Beacon != null)
-                yield return new("Return", "返回", () => DispatchHeroIntent(HeroIntent.ReturnToBeacon(id)));
+            yield return new(item.RequiresTargetToUse ? "Convert" : "Cast", MenuWidgets.T("items.spells.spell.ac_cast"),
+                () => CastAlchemySpell(hero, item), true);
+            if (AlchemyItems.Elemental(definition))
+                yield return new("Infuse", MenuWidgets.T("items.spells.summonelemental.ac_imbue"), () => OpenConversion(item));
         }
-        else if (AlchemyItems.Elemental(definition))
+        else if (definition is ArcaneResin or LiquidMetal)
+            yield return new("Convert", MenuWidgets.T(definition == ArcaneResin
+                ? "items.arcaneresin.ac_apply" : "items.liquidmetal.ac_apply"), () => OpenConversion(item), true);
+    }
+
+    private void CastAlchemySpell(HeroSnapshot hero, ItemSnapshot item)
+    {
+        if (_latestSnapshot is not { } snap || !ReferenceEquals(snap.Hero, hero)) return;
+        if (hero.Buffs.Any(b => b.Kind == BuffKind.MagicImmune))
         {
-            yield return new("Summon", "召唤", () => DispatchHeroIntent(HeroIntent.UseItem(id)), true);
-            yield return new("Infuse", "注入", () => OpenConversion(item));
+            AppendLocalHint(MenuWidgets.T("items.spells.spell.no_magic"));
+            return;
         }
-        else if (definition is PhaseShift or TelekineticGrab or WildEnergy or ReclaimTrap)
-            yield return new("Cast", "施放", () => EnterAimingMode(item, HeroIntentKind.UseItem), true);
-        else if (definition == UnstableSpell)
-            yield return new("Cast", "施放", () => DispatchHeroIntent(HeroIntent.UseItem(id)), true);
-        else if (item.RequiresTargetToUse && item.Category is ItemCategory.Spell or ItemCategory.AlchemyMaterial)
-            yield return new("Convert", definition switch
-            {
-                ArcaneResin => "强化", LiquidMetal => "修补", Recycle => "回收", Alchemize => "转化", _ => "注入"
-            }, () => OpenConversion(item), true);
+        int id = item.ItemId;
+        if (item.DefinitionId == BeaconOfReturning && hero.Alchemy.Beacon != null)
+        {
+            const string key = "items.spells.beaconofreturning.";
+            ShowItemOptions(snap, "BeaconChoice", MenuWidgets.TitleCase(MenuWidgets.T(key + "name")), item.SpriteRect,
+                MenuWidgets.T(key + "wnd_body"),
+                [new("Mark", MenuWidgets.T(key + "wnd_set"), () => DispatchHeroIntent(HeroIntent.UseItem(id))),
+                 new("Return", MenuWidgets.T(key + "wnd_return"), () => DispatchHeroIntent(HeroIntent.ReturnToBeacon(id)))]);
+        }
+        else if (item.DefinitionId is PhaseShift or TelekineticGrab or WildEnergy or ReclaimTrap)
+            EnterAimingMode(item, HeroIntentKind.UseItem);
+        else if (item.RequiresTargetToUse && !AlchemyItems.Elemental(item.DefinitionId))
+            OpenConversion(item);
+        else DispatchHeroIntent(HeroIntent.UseItem(id));
     }
 
     // 选择器与背包共用页签。缺少优先容器时回到主背包，仍允许手动切换。
@@ -63,8 +81,7 @@ public partial class DungeonPage
                 MagicalInfusion => candidate.Upgradable,
                 CurseInfusion => candidate.Category is ItemCategory.Wand or ItemCategory.Ring or ItemCategory.SpiritBow ||
                     EquipmentBonuses.SupportsMastery(candidate.Category) && candidate.Upgradable,
-                ArcaneResin => candidate.Category == ItemCategory.Wand && candidate.Identified &&
-                    candidate.Level < 3 && candidate.Level + 1 <= source.Quantity,
+                ArcaneResin => candidate.Category == ItemCategory.Wand && candidate.FullyIdentified,
                 LiquidMetal => candidate.Category == ItemCategory.MissileWeapon && candidate.Upgradable,
                 Recycle => hero.Backpack.Contains(candidate) && (candidate.Category is ItemCategory.Potion or ItemCategory.Scroll
                     or ItemCategory.Seed or ItemCategory.Runestone || candidate.CanClean),
@@ -97,9 +114,11 @@ public partial class DungeonPage
             if (target == null) return;
             if (source.CanTip) DartOptions(snap, source, target);
             else if (source.DefinitionId == MagicalInfusion) PreviewUpgrade(snap, source.ItemId, target, null);
-            else if (source.DefinitionId == Alchemize)
-                ShowItemOptions(snap, "ConversionPicker", ItemTitle(target), target.SpriteRect,
-                    MenuWidgets.T("items.spells.alchemize.prompt"), AlchemizeOffers(source, target));
+            else if (source.DefinitionId == Alchemize) ShowAlchemize(snap, source, target);
+            else if (source.DefinitionId == ArcaneResin && target.Level >= 3)
+                AppendLocalHint(MenuWidgets.T("items.arcaneresin.level_too_high"));
+            else if (source.DefinitionId == ArcaneResin && target.Level + 1 > source.Quantity)
+                AppendLocalHint(MenuWidgets.T("items.arcaneresin.not_enough"));
             else DispatchHeroIntent(HeroIntent.UseItem(source.ItemId, target.ItemId));
         });
     }
@@ -141,25 +160,74 @@ public partial class DungeonPage
         ShowItemOptions(snap, "ConversionPicker", title, seed?.SpriteRect ?? source.SpriteRect, description, choices);
     }
 
+    // 原版的炼化窗口继承物品详情。保留说明、笔记及数量，金币与能量各自列出单件和整堆。
+    private void ShowAlchemize(DungeonViewSnapshot snap, ItemSnapshot source, ItemSnapshot item)
+    {
+        var layer = ShowItemActions(snap, item, infoOnly: true);
+        var panel = layer.Surface.GetNode<PanelContainer>("ItemDetail");
+        panel.GetNode<TextureButton>("Body/Header/Journal").Show();
+        var actions = panel.GetNode<VBoxContainer>("Body/Actions");
+        foreach (var offer in AlchemizeOffers(source, item))
+        {
+            var row = MenuWidgets.Row(actions, 18);
+            var button = MenuWidgets.Btn(row, offer.Name, "", 0, 0, 120, 18, () =>
+            {
+                if (!MenuLayer.IsTop(layer) || layer.IsQueuedForDeletion() || HasPendingIntentRequest) return;
+                layer.Close();
+                if (ReferenceEquals(snap, _latestSnapshot)) offer.Choose();
+            }, "red_button");
+            button.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            var content = new HBoxContainer
+            {
+                Alignment = BoxContainer.AlignmentMode.Center,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            button.AddChild(content);
+            content.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            content.AddThemeConstantOverride("separation", 2);
+            InventoryIcon(content, offer.Icon!.Value, 0, 0).CustomMinimumSize = new(16, 16);
+            int size = 9;
+            while (size > 6 && MenuWidgets.Font.GetStringSize(offer.Text, fontSize: size).X > 100) size--;
+            var label = MenuWidgets.Text(content, offer.Text, 0, 0, 0, 18, size);
+            label.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+        }
+    }
+
     private IEnumerable<ItemOption> AlchemizeOffers(ItemSnapshot source, ItemSnapshot item)
     {
         int target = item.ItemId;
         var input = new ItemInstance { ItemId = target, DefinitionId = item.DefinitionId, Quantity = item.Quantity,
-            Level = item.Level, Identified = item.Identified, CursedKnown = item.Cursed, Cursed = item.Cursed,
+            Level = item.Level, Identified = item.Identified, CursedKnown = item.CursedKnown, Cursed = item.Cursed,
             Glyph = item.Glyph, Modifier = item.Modifier, Seal = item.Seal, ClassArmor = item.ClassArmor };
-        foreach (int count in new[] { 1, item.Quantity }.Distinct())
+        const string key = "items.spells.alchemize$wndalchemizeitem.";
+        bool single = item.Quantity == 1 || item.Category == ItemCategory.MissileWeapon && item.Upgradable;
+        foreach (bool sell in new[] { true, false })
         {
-            string suffix = item.Quantity == 1 ? "" : count == 1 ? "_1" : "_all";
-            int price = AlchemySale.Price(input, count);
-            if (price > 0 && item.GhostWeapon == null && item.GhostArmor == null)
-                yield return new($"Sell{target}_{count}",
-                    HeroEffectText.Format(MenuWidgets.T("windows.wndtradeitem.sell" + suffix), price),
-                    () => DispatchHeroIntent(HeroIntent.AlchemizeItem(source.ItemId, target, count, sell: true)));
-            int energy = AlchemyEnergy.Value(input, count);
-            if (energy > 0)
-                yield return new($"Energy{target}_{count}",
-                    HeroEffectText.Format(MenuWidgets.T("windows.wndenergizeitem.energize" + suffix), energy),
-                    () => DispatchHeroIntent(HeroIntent.AlchemizeItem(source.ItemId, target, count)));
+            if (sell && (item.GhostWeapon != null || item.GhostArmor != null)) continue;
+            foreach (int count in single ? new[] { item.Quantity } : new[] { 1, item.Quantity })
+            {
+                var value = sell ? AlchemySale.Price(input, count) : AlchemyEnergy.Value(input, count);
+                if (value <= 0) continue;
+                var suffix = single ? "" : count == 1 ? "_1" : "_all";
+                var caption = MenuWidgets.T(key + (sell ? "sell" : "energize") + suffix);
+                var icon = ItemCatalog.Get(sell ? Gold : EnergyCrystal).SpriteRect;
+                yield return new((sell ? "Sell" : "Energy") + $"{target}_{count}",
+                    HeroEffectText.Format(caption, value), () =>
+                    {
+                        void Convert()
+                        {
+                            DispatchHeroIntent(HeroIntent.AlchemizeItem(source.ItemId, target, count, sell));
+                            if (source.Quantity > 1 && _inFlightIntentRequestId is { } request)
+                                _upgradeReturn = new(ViewSessionToken, request, target, source.ItemId, source.Quantity - 1);
+                        }
+                        if (!sell && item.Category == ItemCategory.Trinket && _latestSnapshot is { } snapshot)
+                            ShowItemOptions(snapshot, "ConfirmTrinketEnergy", MenuWidgets.TitleCase(ItemTitle(item, includeLevel: false)),
+                                item.SpriteRect, MenuWidgets.T(EnergyKey + "trinket_warn"),
+                                [new("Energize", MenuWidgets.T(EnergyKey + "trinket_yes"), Convert),
+                                 new("Cancel", MenuWidgets.T(EnergyKey + "trinket_no"), () => { })]);
+                        else Convert();
+                    }, Icon: icon);
+            }
         }
     }
 }

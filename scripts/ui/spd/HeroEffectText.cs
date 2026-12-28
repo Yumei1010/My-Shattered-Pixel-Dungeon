@@ -85,7 +85,7 @@ internal static class HeroEffectText
     internal static string Format(string text, params int[] values) =>
         Format(text, Array.ConvertAll(values, v => v.ToString(CultureInfo.InvariantCulture)));
 
-    private static string Format(string text, params string[] values)
+    internal static string Format(string text, params string[] values)
     {
         int next = 0;
         return Regex.Replace(text, @"%%|%(?:[1-9]\$)?[ds]", match =>

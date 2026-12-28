@@ -347,6 +347,8 @@ public partial class DungeonPage : Control
         UpdateItemHint(delta);
         UpdateToolbarInput(delta);
         if (_picker != null) return;
+        if (_randomChoice != null && !HasPendingIntentRequest && _latestSnapshot is { } updated &&
+            !HasModalOpen() && TryShowRandomChoice(updated)) return;
         if (_upgradeReturn != null && !HasPendingIntentRequest && _latestSnapshot is { } current &&
             !HasModalOpen() && TryResumeUpgrade(current)) return;
         if (IsAimingMode && HasModalOpen()) CancelAimingMode();
@@ -686,13 +688,22 @@ public partial class DungeonPage : Control
     private void EnterWandAimingMode(ItemSnapshot item) => EnterAimingMode(item, HeroIntentKind.ZapWand);
     private void EnterBowAimingMode(ItemSnapshot item) => EnterAimingMode(item, HeroIntentKind.Shoot);
 
-    private void EnterAimingMode(ItemSnapshot item, HeroIntentKind action)
+    private void EnterAimingMode(ItemSnapshot? item, HeroIntentKind action)
     {
         CancelAutoWalk();
         EndExamine();
         CancelAimingMode();
-        _aimingItemId = item.ItemId;
+        _aimingItemId = item?.ItemId ?? HeroIntent.WaterskinQuickSlotItemId;
         _aimingAction = action;
+        if (item == null)
+        {
+            _aimingCollisionFlags = BallisticaFlags.Projectile;
+            _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: false, aimAtEdge: true);
+            RefreshAimPrompt();
+            _throwPrompt.Show();
+            LayoutMapOverlay();
+            return;
+        }
         bool wand = action == HeroIntentKind.ZapWand;
         _aimingCollisionFlags = wand ? item.AimCollisionFlags : BallisticaFlags.Projectile;
         if (action == HeroIntentKind.UseItem)
@@ -1150,11 +1161,11 @@ public partial class DungeonPage : Control
             }
 
             var slot = slots[i];
-            var name = ItemName(slot.DefinitionId, slot.DisplayNameZh);
-            SetHudHint(btn, MenuWidgets.TitleCase(name) + DesktopBindings.Hint(action));
             var bound = slot.Kind == QuickSlotBindingKind.Item ? OwnedItem(hero, slot.ItemId) : null;
+            var name = bound == null ? ItemName(slot.DefinitionId, slot.DisplayNameZh) : ItemTitle(bound, includeLevel: false);
+            SetHudHint(btn, MenuWidgets.TitleCase(name) + DesktopBindings.Hint(action));
             var artifact = bound is { Category: ItemCategory.Artifact } ? bound : null;
-            var shortcut = artifact == null ? null : ArtifactActions(hero, artifact).FirstOrDefault(a => a.Primary);
+            var shortcut = artifact == null ? null : ArtifactActions(hero, artifact).FirstOrDefault(a => a.Primary || a.Key == "Prick");
             icon.Visible = true;
             icon.Material = _equipmentGlow.For(bound);
             icon.Texture = SpdUiAtlas.GetItemSprite(slot.SpriteRect);

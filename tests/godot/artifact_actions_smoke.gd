@@ -43,22 +43,44 @@ func _run() -> void:
 	var page := await _continue_seed_slot()
 	if not page or not await _press_all(page, ["Items3", "ActionEquip"]) or not await _settled(page, 1):
 		return
-	if not await _press_all(page, ["Equipment2", "ActionBind"]):
+	# 详情按原版省去“设快捷”。从空槽选装备，触屏可直接长按装备绑定。
+	if "--touch" in args:
+		await _hold_artifact(page)
+	elif not await _press_all(page, ["QuickSlotButton_3", "Equipment2"]):
 		return
-	if "--touch" in args and not await _swipe_slots(page):
-		return
-	if not await _press_all(page, ["PickQuickSlot_3"]) or not await _settled(page, 1):
+	if not await _settled(page, 1):
 		return
 	if not await _press_all(page, ["Equipment2", "Action" + ACTIONS[id]]):
 		return
-	if id == "holy_tome" and not await _press_all(page, ["ChooseGuidingLight"]):
+	if id == "holy_tome":
+		await _capture_save("artifact-spells")
+		if not await _press_all(page, ["ToggleSpellInfo", "ChooseGuidingLight"]):
+			return
+		if not page.find_child("SpellInfo", true, false):
+			_fail("Tome info mode did not describe the spell.")
+			return
+		_close_top()
+		await _wait_frames(5)
+		if not await _press_all(page, ["ToggleSpellInfo", "ChooseGuidingLight"]):
+			return
+	elif id == "timekeepers_hourglass" and page.find_child("CancelArtifact", true, false):
+		_fail("Hourglass must only offer stasis and freeze.")
 		return
+	elif id == "chalice_of_blood":
+		var dialog := page.find_child("ArtifactChoice", true, false)
+		var message := dialog.find_child("Message", true, false) as RichTextLabel
+		if not message or not message.get_parsed_text().contains("%") or message.text.contains("%3$s"):
+			_fail("Missing chalice lethality estimate.")
+			return
 	await _capture_save("artifact-" + id + "-choice")
 	if id in ["holy_tome", "talisman_of_foresight"]:
 		if not page.get("IsAimingMode"):
 			_fail("Missing artifact aiming for " + id)
 			return
 		await _click_control(page.find_child("DungeonCanvas", true, false), MOUSE_BUTTON_RIGHT)
+	elif id == "timekeepers_hourglass":
+		_close_top()
+		await _wait_frames(4)
 	elif id == "horn_of_plenty":
 		if not page.find_child("SelectionPrompt", true, false).is_visible_in_tree() or not _find_button(page, "Equipment0").disabled:
 			_fail("Horn storage did not start a filtered bag selection.")
@@ -150,36 +172,20 @@ func _run() -> void:
 		if removed.has("equippedArtifact1") or not removed.backpack.any(func(i): return i.itemId == source.itemId and not i.artifact.active):
 			_fail("Hourglass remained active after deactivation and removal.")
 			return
-	print("ARTIFACT ACTIONS SMOKE PASS ", id)
-	quit(0)
+	await _close_dungeon_sample("ARTIFACT ACTIONS SMOKE PASS " + id)
 
 
-func _swipe_slots(page: Node) -> bool:
+func _hold_artifact(page: Node) -> void:
 	Input.emulate_mouse_from_touch = true
-	var button := _find_button(page, "PickQuickSlot_3")
-	var scroll := button.get_parent().get_parent() as ScrollContainer
-	# 整个滑动都在同一按钮内，确保取消点击由滚动容器负责。
-	var point := button.get_screen_transform() * (button.size * Vector2(.5, .75))
-	var touch := InputEventScreenTouch.new()
-	touch.pressed = true
-	touch.position = point
-	Input.parse_input_event(touch)
-	await process_frame
-	for i in 3:
-		var drag := InputEventScreenDrag.new()
-		drag.relative = button.get_screen_transform().basis_xform(Vector2(0, -6))
-		point += drag.relative
-		drag.position = point
-		Input.parse_input_event(drag)
-		await process_frame
-	var release := InputEventScreenTouch.new()
-	release.position = point
-	Input.parse_input_event(release)
+	var point := _find_button(page, "Equipment2").get_global_rect().get_center()
+	for pressed in [true, false]:
+		var touch := InputEventScreenTouch.new()
+		touch.pressed = pressed
+		touch.position = point
+		Input.parse_input_event(touch)
+		if pressed:
+			await create_timer(.7).timeout
 	await _wait_frames(5)
-	if not is_instance_valid(scroll) or scroll.scroll_vertical <= 0 or page.get("HasPendingIntentRequest"):
-		_fail("Swiping on a slot must scroll without binding.")
-		return false
-	return true
 
 
 func _press_all(page: Node, keys: Array) -> bool:

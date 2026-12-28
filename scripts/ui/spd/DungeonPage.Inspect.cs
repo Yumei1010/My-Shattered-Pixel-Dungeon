@@ -13,7 +13,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 public partial class DungeonPage
 {
     private sealed record CellSubject(string Title, Texture2D Icon, string ActionKey, string Description,
-        MobSnapshot? Mob = null, int ItemLevel = 0);
+        MobSnapshot? Mob = null, int ItemLevel = 0, ItemSnapshot? Item = null);
 
     private static string SceneText(string key) => MenuWidgets.T($"scenes.gamescene.{key}");
 
@@ -123,7 +123,13 @@ public partial class DungeonPage
             var details = InspectPanel(false, subject.Title, subject.Icon, subject.Mob);
             TintItemTitle(details.GetNode<Label>("Body/Header/Title"), subject.ItemLevel);
             var text = details.GetNode<RichTextLabel>("Body/Description");
-            text.Text = SpdUiAtlas.FormatSpdMarkupToBbcode(subject.Description);
+            if (subject.Item != null)
+            {
+                details.GetNode<TextureRect>("Body/Header/Icon").StretchMode = TextureRect.StretchModeEnum.KeepCentered;
+                StyleItemDescription(text);
+            }
+            string note = subject.Item == null ? "" : NotePrefix(snap.Hero.NoteFor(subject.Item));
+            text.Text = note + SpdUiAtlas.FormatSpdMarkupToBbcode(subject.Description);
             if (subject.Mob is { } mob)
             {
                 var header = details.GetNode<Control>("Body/Header");
@@ -138,7 +144,7 @@ public partial class DungeonPage
                 hp.AnchorRight = Math.Clamp((float)mob.Hp / Math.Max(1, mob.MaxHp), 0, 1);
                 hp.AnchorBottom = 1;
             }
-            MountInspectPanel(MenuLayer.Open(this, "CellInfo"), details, null, text);
+            MountInspectPanel(MenuLayer.Open(this, "CellInfo"), details, null, text, subject.Item != null);
         }
     }
 
@@ -155,11 +161,12 @@ public partial class DungeonPage
     }
 
     private static void MountInspectPanel(MenuLayer layer, PanelContainer panel, Vector2? pointer,
-        RichTextLabel? description = null)
+        RichTextLabel? description = null, bool isItem = false)
     {
+        float? width = null;
         void Place()
         {
-            if (description != null) FitDescription(layer.Surface.Size, panel, description);
+            if (description != null) FitDescription(layer.Surface.Size, panel, description, width);
             var space = layer.Surface.Size - panel.Size;
             var origin = pointer is { } mouse ? mouse / layer.Surface.Scale - Vector2.One * 3 : space / 2;
             panel.Position = origin.Clamp(Vector2.Zero, space.Max(Vector2.Zero)).Round();
@@ -168,6 +175,7 @@ public partial class DungeonPage
         panel.Resized += Place;
         layer.Resized += Place;
         layer.Mount(panel);
+        if (isItem && description != null) width = ItemDescriptionWidth(description);
         Place();
     }
 
@@ -188,9 +196,17 @@ public partial class DungeonPage
         }
         else if (snap.KnownItems.LastOrDefault(i => !i.Hidden && i.Cell == cell) is { } item)
         {
-            var title = item.WandDetails is { } wand ? ItemTitle(wand) : AdventureText.Item(item.DisplayNameZh);
+            string title = AdventureText.Item(item.DisplayNameZh);
+            if (item.Details is { } detail)
+            {
+                title = MenuWidgets.TitleCase(ItemTitle(detail));
+                if (detail.Quantity > 1) title += $" x{detail.Quantity}";
+                // 地面投影在物品本名之后另外标明页码、点燃及引信状态。
+                if (item.DisplayNameZh.StartsWith(detail.DisplayNameZh, StringComparison.Ordinal))
+                    title += item.DisplayNameZh[detail.DisplayNameZh.Length..];
+            }
             yield return new(title, SpdUiAtlas.GetItemSprite(item.SpriteRect), "pick_up", GroundDescription(snap, item),
-                ItemLevel: item.Identified ? item.Level : 0);
+                ItemLevel: item.Identified ? item.Level : 0, Item: item.Details);
             hasObject = true;
         }
 
@@ -283,7 +299,7 @@ public partial class DungeonPage
 
     private static string GroundDescription(DungeonViewSnapshot snap, GroundItemSnapshot item)
     {
-        if ((item.WandDetails ?? item.MissileDetails) is { } detail) return ItemMarkup(snap.Hero, detail);
+        if (item.Details is { } detail) return ItemMarkup(snap, detail, item.IsLit);
         var definition = ItemCatalog.Get(item.DefinitionId);
         if (!definition.UsesAppearanceTable || !snap.IdentificationCatalog.IsDefaultOrEmpty &&
             snap.IdentificationCatalog.Any(i => i.DefinitionId == item.DefinitionId && i.IsKnown))

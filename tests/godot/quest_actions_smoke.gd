@@ -45,8 +45,17 @@ func _run() -> void:
 			return
 		turn += 1
 	else:
-		for key in ["Items3", "ActionQuest", "QuestCancel", "Items3", "ActionQuest",
-				"Questberserker" if id == "tengus_mask" else "QuestHeroicLeap"]:
+		var option := "Questberserker" if id == "tengus_mask" else "QuestHeroicLeap"
+		for key in ["Items3", "ActionQuest", "QuestCancel", "Items3", "ActionQuest", "QuestRandom", "DeclineAbility", option + "Info"]:
+			if not await _press_choice(page, key):
+				return
+		var talent := "Talent_endless_rage" if id == "tengus_mask" else "Talent_body_slam"
+		if not page.find_child(talent, true, false):
+			_fail("Hero choice information lost the talent preview.")
+			return
+		await _sewer_key(KEY_ESCAPE)
+		await _wait_frames(6)
+		for key in [option, "DeclineAbility", option, "ConfirmAbility"]:
 			if not await _press_choice(page, key):
 				return
 		turn += 1

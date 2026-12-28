@@ -73,7 +73,7 @@ public partial class DungeonPage
         int available = bench.Available(item);
         var title = ItemTitle(item) + (available == 1 ? "" : $" x{available}");
         bool trinket = item.Category == ItemCategory.Trinket;
-        var description = trinket ? T(EnergyKey + "trinket_warn") : ItemMarkup(bench.Snapshot.Hero, item);
+        var description = trinket ? T(EnergyKey + "trinket_warn") : ItemMarkup(bench.Snapshot, item);
         var box = RewardPanel(layer, SpdUiAtlas.GetItemSprite(item.SpriteRect), title, description, 18 * options.Length, out int y);
         foreach (var (count, energy) in options)
         {

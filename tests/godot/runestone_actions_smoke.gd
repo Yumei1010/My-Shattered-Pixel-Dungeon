@@ -108,6 +108,12 @@ func _run() -> void:
 			if cancel:
 				await _capture_save(id)
 				await _sewer_key(KEY_ESCAPE)
+				if augment:
+					await _wait_frames(5)
+					if not prompt.is_visible_in_tree() or page.get("LiveTurnCount") != 0:
+						_fail("Backing out of the augment choice should resume equipment selection.")
+						return
+					await _sewer_key(KEY_ESCAPE)
 			else:
 				await _click_control(target)
 		await _wait_frames(5)

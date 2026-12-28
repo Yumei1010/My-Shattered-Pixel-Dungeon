@@ -275,6 +275,7 @@ public partial class DungeonPage
             _quickSlotBadges[i] = button.GetNode<Label>("Badge");
             // 首格预留左边框，末框由最后一个可见槽占用。
             _quickSlotBadges[i].Position = new(i == 0 ? 2 : 0, 2);
+            button.GetNode<TextureRect>("TypeIcon").Position += new Vector2(i == 6 ? -3 : -2, 2);
             var upgrade = button.GetNode<Label>("UpgradeBadge");
             upgrade.Position -= new Vector2(i == HeroQuickSlotsState.SlotCount - 1 ? 3 : 2, 2);
         }
@@ -294,6 +295,7 @@ public partial class DungeonPage
         foreach (var slot in _gear.Concat(_items).Concat(_quickSlotButtons))
         {
             _slotForeground.Add(slot.GetNode<TextureRect>("Glyph"));
+            _slotForeground.Add(slot.GetNode<TextureRect>("TypeIcon"));
             _slotForeground.Add(slot.GetNode<Label>("Badge"));
             _slotForeground.Add(slot.GetNode<Label>("StrengthBadge"));
             _slotForeground.Add(slot.GetNode<Label>("UpgradeBadge"));
@@ -404,7 +406,7 @@ public partial class DungeonPage
         int first = active == null ? 0 : 1;
         int waterSlot = full ? _items.Count - 1 : waterHere ? first : -1;
         int offset = first + (waterHere && !full ? 1 : 0);
-        _items[^1].Visible = full;
+        _items[^1].Visible = full && !hero.WaterskinLost;
         var order = new List<(Button Slot, int Priority)>();
         for (int i = 0; i < _items.Count; i++)
         {
@@ -455,7 +457,8 @@ public partial class DungeonPage
     };
 
     private static string SlotBadgeText(ItemSnapshot item) =>
-        item.Category == ItemCategory.Artifact ? ArtifactBadge(item)
+        item.ClassArmor is { } armor ? $"{(int)armor.Charge}%"
+        : item.Category == ItemCategory.Artifact ? ArtifactBadge(item)
         : item.IsWand ? WandAndRingRules.WandStatus(item.Identified, item.CurChargeKnown, item.CurCharges, item.MaxCharges)
         : item.Quantity > 1 || item.Category == ItemCategory.MissileWeapon ? item.Quantity.ToString() : "";
 
@@ -507,6 +510,18 @@ public partial class DungeonPage
 
     private static void SetSlotBadges(Button slot, Label status, ItemSnapshot? item, string text, int? strength = null)
     {
+        // ItemSlot 只在已知种类时显示药剂、卷轴和戒指的小图标。换页清空旧图标。
+        string? category = item?.Category switch
+        {
+            ItemCategory.Scroll => "scrolls",
+            ItemCategory.Potion => "potions",
+            ItemCategory.Ring => "rings",
+            _ => null
+        };
+        var icon = slot.GetNode<TextureRect>("TypeIcon");
+        icon.Texture = category != null && item is { TypeIdentified: true } &&
+            MenuLibrary.TypeIcon(category, item.DefinitionId) is { } name
+            ? MenuWidgets.ArtTexture("item_icons/" + name) : null;
         status.Text = text;
         status.Modulate = item is { LastThrow: true } ? new Color("ff8800") : Colors.White;
         float width = BitmapWidth(status);
@@ -523,6 +538,7 @@ public partial class DungeonPage
         }
         var upgrade = slot.GetNode<Label>("UpgradeBadge");
         int level = item is { Identified: true } or { Category: ItemCategory.Trinket } ? item.Level : 0;
+        if (item?.Category == ItemCategory.Artifact && level != 0) level = ArtifactRules.DisplayLevel(item.DefinitionId, level);
         upgrade.Text = level == 0 ? "" : level.ToString("+0;-0");
         upgrade.Modulate = level <= 0 ? new Color("ff4444") :
             item is { Bonuses.CurseInfused: true } ? new Color("8800ff") : new Color("44ff44");

@@ -135,13 +135,16 @@ public partial class DungeonPage
     }
 
     private static bool IsScrollTarget(string id, ItemSnapshot candidate) => id switch
-        {
-            ItemDefinitionId.ScrollEnchantment => ScrollRules.CanEnchant(ItemCatalog.Get(candidate.DefinitionId)),
-            ItemDefinitionId.ScrollUpgrade => candidate.Upgradable,
-            ItemDefinitionId.ScrollIdentify => !candidate.Identified || !candidate.TypeIdentified,
-            ItemDefinitionId.ScrollRemoveCurse => candidate.Category is ItemCategory.Weapon or ItemCategory.SpiritBow
-                or ItemCategory.MissileWeapon or ItemCategory.Armor or ItemCategory.Wand or ItemCategory.Ring or ItemCategory.Artifact,
-            ItemDefinitionId.ScrollTransmutation => ScrollRules.CanTransmute(ItemCatalog.Get(candidate.DefinitionId), candidate.IsWand),
-            _ => false
-        };
+    {
+        ItemDefinitionId.ScrollEnchantment => ScrollRules.CanEnchant(ItemCatalog.Get(candidate.DefinitionId)),
+        ItemDefinitionId.ScrollUpgrade => candidate.Upgradable,
+        ItemDefinitionId.ScrollIdentify => ScrollRules.CanIdentify(candidate.Category,
+            candidate.TypeIdentified, candidate.Identified, candidate.CursedKnown, candidate.CurChargeKnown),
+        ItemDefinitionId.ScrollRemoveCurse => (candidate.Equippable || candidate.Category is
+                ItemCategory.Wand or ItemCategory.SpiritBow or ItemCategory.MissileWeapon) &&
+            (candidate.Cursed || !candidate.CursedKnown && (!candidate.FullyIdentified || !candidate.TypeIdentified)
+                || WeaponModifierRules.IsCurse(candidate.Modifier) || candidate.Glyph?.Grade == GlyphGrade.Curse),
+        ItemDefinitionId.ScrollTransmutation => ScrollRules.CanTransmute(ItemCatalog.Get(candidate.DefinitionId), candidate.IsWand),
+        _ => false
+    };
 }

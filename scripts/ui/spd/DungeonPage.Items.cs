@@ -97,6 +97,11 @@ public partial class DungeonPage
     internal static string ItemKey(string? definition) => definition switch
     {
         null or ItemDefinitionId.Waterskin => "items.waterskin",
+        ItemDefinitionId.RosePetal => "items.artifacts.driedrose$petal",
+        ItemDefinitionId.BlessedAnkh => "items.ankh",
+        ItemDefinitionId.DoubleBomb => "items.bombs.bomb$doublebomb",
+        ItemDefinitionId.BlandfruitChunks => "items.food.blandfruit$chunks",
+        ItemDefinitionId.FishLeftover => "items.food.pasty$fishleftover",
         ItemDefinitionId.MagesStaff => "items.weapon.melee.magesstaff",
         string id when id.StartsWith("wand_", StringComparison.Ordinal) =>
             "items.wands.wandof" + id[(id.StartsWith("wand_of_", StringComparison.Ordinal) ? 8 : 5)..].Replace("_", ""),
@@ -121,11 +126,33 @@ public partial class DungeonPage
 
     // 图鉴按真实种类索引。未鉴定的外观不能用这个键查名或说明。
     private static string KnownItemKey(string id, ItemCategory category) =>
-        category is ItemCategory.Potion or ItemCategory.Runestone or ItemCategory.Food
-            ? MenuLibrary.CatalogItemKey(id) : ItemKey(id);
+        category == ItemCategory.Spell && AlchemyItems.Elemental(id) ? "items.spells.summonelemental"
+            : MenuLibrary.CatalogItemKey(id);
+
+    private static string? HolidayFoodKey(string id) => id switch
+    {
+        ItemDefinitionId.LunarFish => "fish",
+        ItemDefinitionId.ChocolateAmulet => "amulet",
+        ItemDefinitionId.EasterEgg => "egg",
+        ItemDefinitionId.RainbowPotion => "rainbow",
+        ItemDefinitionId.ShatteredCake => "shattered",
+        ItemDefinitionId.PumpkinPie => "pie",
+        ItemDefinitionId.VanillaCake => "vanilla",
+        ItemDefinitionId.CandyCane => "cane",
+        ItemDefinitionId.SparklingPotion => "sparkling",
+        _ => null
+    };
 
     private static string ItemTitle(ItemSnapshot? item, bool includeLevel = true)
     {
+        if (item is { EquipmentStats: not null, WandInfo: null }) return EquipmentTitle(item, includeLevel);
+        if (item?.Category == ItemCategory.Artifact) return ArtifactTitle(item, includeLevel);
+        if (item?.Category == ItemCategory.Food)
+        {
+            if (HolidayFoodKey(item.DefinitionId) is { } food) return MenuWidgets.T($"items.food.pasty.{food}_name");
+            if (item.DefinitionId.StartsWith("blandfruit__", StringComparison.Ordinal))
+                return MenuWidgets.T("items.food.blandfruit." + item.DefinitionId["blandfruit__".Length..]);
+        }
         if (item != null && PlantCatalog.TryFromSeedDefinitionId(item.DefinitionId, out var plant))
             return MenuWidgets.T($"plants.{PlantCatalog.ToKindId(plant)}$seed.name");
         string key = item switch
@@ -217,70 +244,80 @@ public partial class DungeonPage
         return text + BattlemageNote(hero, key);
     }
 
-    private static string ItemMarkup(HeroSnapshot hero, ItemSnapshot? item)
+    // WndInfoItem 调用物品的 info()。背包、地面和炼金窗口共用玩家已知的数据。
+    private static string ItemMarkup(DungeonViewSnapshot snapshot, ItemSnapshot? item, bool burning = false)
     {
-        if (item != null && PlantCatalog.TryFromSeedDefinitionId(item.DefinitionId, out var plant))
+        var hero = snapshot.Hero;
+        if (item == null || item.Category == ItemCategory.Waterskin)
+        {
+            const string water = "items.waterskin.";
+            string info = MenuWidgets.T(water + "desc") + "\n\n" +
+                MenuWidgets.T(water + (hero.DewCharges == 0 ? "desc_water" : "desc_heal"));
+            if (hero.DewCharges == hero.MaxDewCharges) info += "\n\n" + MenuWidgets.T(water + "desc_full");
+            return info;
+        }
+        if (item.Category is ItemCategory.Ring or ItemCategory.Artifact or ItemCategory.Trinket)
+            return AccessoryMarkup(hero, item);
+        if (item.EquipmentStats != null)
+        {
+            string stats = EquipmentMarkup(hero, item);
+            return item.WandInfo is { } imbued ? stats + "\n\n" + WandMarkup(hero, item, imbued) : stats;
+        }
+        string id = item.DefinitionId;
+        if (PlantCatalog.TryFromSeedDefinitionId(id, out var plant))
             return MenuWidgets.T("plants.plant$seed.info").Replace("%s",
                 MenuWidgets.T($"plants.{PlantCatalog.ToKindId(plant)}.desc"));
-        string description = item switch
+        if (!item.TypeIdentified) return UnknownDescription(item.Category, item.DescriptionZh);
+        if (HolidayFoodKey(id) is { } food) return MenuWidgets.T($"items.food.pasty.{food}_desc");
+        if (id.StartsWith("blandfruit__", StringComparison.Ordinal))
+            return MenuWidgets.T("items.food.blandfruit.desc_cooked") + "\n\n" +
+                MenuWidgets.T("items.food.blandfruit." + (FoodRules.DefaultThrow(id) ? "desc_throw" : "desc_eat"));
+
+        string key = KnownItemKey(id, item.Category);
+        string description = MenuWidgets.Table("items").GetValueOrDefault(key + ".desc", item.DescriptionZh);
+        if (item.WandInfo is { } wand) return description + "\n\n" + WandMarkup(hero, item, wand);
+        if (item.Category == ItemCategory.Bomb)
         {
-            null => MenuWidgets.T("items.waterskin.desc"),
-            { TypeIdentified: false } => UnknownDescription(item.Category, item.DescriptionZh),
-            _ => MenuWidgets.Table("items").GetValueOrDefault(KnownItemKey(item.DefinitionId, item.Category) + ".desc", item.DescriptionZh)
-        };
-        if (item == null) description += $"\n\n{MenuWidgets.T("items.dewdrop.name")} _{hero.DewCharges}/{hero.MaxDewCharges}_";
-        else if (item.DefinitionId == ItemDefinitionId.StoneOfIntuition)
-            description += "\n\n" + MenuWidgets.T("items.stones.stoneofintuition." + (item.IntuitionUsed ? "break_warn" : "break_info"));
-        else if (item.EquipmentStats is { } stats && ItemKey(item.DefinitionId).Length > 0)
+            int depth = snapshot.Depth;
+            return HeroEffectText.Format(description, 4 + depth, 12 + 3 * depth) + "\n\n" +
+                MenuWidgets.T("items.bombs.bomb." + (burning ? "desc_burning" : "desc_fuse"));
+        }
+        if (AlchemyItems.Elemental(id))
         {
-            var text = MenuWidgets.Table("items");
-            const string missile = "items.weapon.missiles.missileweapon.";
-            string key = item.Category switch
+            string element = id switch
             {
-                ItemCategory.Armor => item.Identified ? "items.armor.armor.curr_absorb" : "items.armor.armor.avg_absorb",
-                ItemCategory.MissileWeapon => missile + (item.Identified ? "stats_known" : "stats_unknown"),
-                _ => "items.weapon.melee.meleeweapon." + (item.Identified ? "stats_known" : "stats_unknown")
+                ItemDefinitionId.SummonElementalFire => "fire",
+                ItemDefinitionId.SummonElementalFrost => "frost",
+                ItemDefinitionId.SummonElementalShock => "shock",
+                ItemDefinitionId.SummonElementalChaos => "chaos",
+                _ => "newborn"
             };
-            description += "\n\n" + text[key].Replace("%1$d", stats.Tier.ToString()).Replace("%2$d", stats.Minimum.ToString())
-                .Replace("%3$d", stats.Maximum.ToString()).Replace("%4$d", item.StrReq.ToString());
-            if (item.Category == ItemCategory.MissileWeapon)
-            {
-                if (stats.ExcessStrengthBonus > 0)
-                    description += (MenuWidgets.Language == "eng" ? " " : "") +
-                        text["items.weapon.weapon.excess_str"].Replace("%d", stats.ExcessStrengthBonus.ToString());
-                description += "\n\n" + text[missile + "distance"] + "\n\n";
-                description += stats.MaxUses == 0 ? text[missile + "unlimited_uses"]
-                    : text[missile + "uses_left"].Replace("%d/%d", $"{stats.RemainingUses}/{stats.MaxUses}");
-            }
+            return description + "\n\n" + MenuWidgets.T(key + ".desc_" + element);
         }
-        else if (item.WandInfo == null && item.StatSummaryZh != item.DescriptionZh && !string.IsNullOrWhiteSpace(item.StatSummaryZh))
-            description += "\n\n" + System.Text.RegularExpressions.Regex.Replace(item.StatSummaryZh, @"\d+(?:[–~-]\d+)?%?", "_$0_");
-        if (item?.WandInfo is { } wand)
-            description += "\n\n" + WandMarkup(hero, item, wand);
-        if (item is { Category: ItemCategory.Artifact, Identified: true, Cursed: false, Artifact: { } state })
+        return id switch
         {
-            if (state.Warning) description += "\n\n_附近可能有隐藏的陷阱。_";
-            if (state.Seed is { } seed)
-                description += $"\n扎根触发{ItemCatalog.Get(seed).NameZh}，消耗 _{ArtifactRules.RootCost(seed)}%_ 充能。";
-            if (item.DefinitionId == ItemDefinitionId.DriedRose && !hero.GhostQuestCompleted)
-                description += "\n尚未完成悲伤幽灵的任务。";
-        }
-        if (item != null && QuestItemRules.MaterialValue(item.DefinitionId, item.Quantity) is { } value)
-        {
-            description += $"\n\n价值 _{value.Gold}_ 金币";
-            if (value.Energy > 0) description += $"，可转化为 _{value.Energy}_ 点能量";
-            description += "。";
-        }
-        if (item is { Cursed: true, WandInfo: null }) description += "\n\n_这件物品受到了诅咒。_";
-        if (item != null) description += SealDescription(hero, item);
-        return description;
+            ItemDefinitionId.StoneOfIntuition => description + "\n\n" +
+                MenuWidgets.T(key + (item.IntuitionUsed ? ".break_warn" : ".break_info")),
+            ItemDefinitionId.BlessedAnkh => MenuWidgets.T(key + ".desc_blessed"),
+            ItemDefinitionId.BrokenSeal => description + SealDescription(hero, item),
+            ItemDefinitionId.ElixirMight => HeroEffectText.Format(description, (int)MathF.Floor(4.5f + hero.MaxHp / 20f)),
+            ItemDefinitionId.BeaconOfReturning when hero.Alchemy.Beacon is { } mark =>
+                description + "\n\n" + HeroEffectText.Format(MenuWidgets.T(key + ".desc_set"), mark.Depth),
+            ItemDefinitionId.Amulet => description + "\n\n" +
+                MenuWidgets.T(key + (hero.Quests?.Amulet == AmuletStage.Ascending ? ".desc_ascent" : ".desc_origins")),
+            _ => description
+        };
     }
 
     private IEnumerable<ItemAction> ItemActions(HeroSnapshot hero, ItemSnapshot? item)
     {
         if (item == null)
         {
-            yield return new("Drink", MenuWidgets.T("items.waterskin.ac_drink"), () => DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Waterskin)), true, hero.DewCharges > 0);
+            if (hero.WaterskinLost) yield break;
+            yield return new("Drop", MenuWidgets.T("items.item.ac_drop"), () => DispatchHeroIntent(HeroIntent.Drop(HeroIntent.WaterskinQuickSlotItemId)));
+            yield return new("Throw", MenuWidgets.T("items.item.ac_throw"), () => EnterAimingMode(null, HeroIntentKind.ThrowItem));
+            if (hero.DewCharges > 0)
+                yield return new("Drink", MenuWidgets.T("items.waterskin.ac_drink"), () => DispatchHeroIntent(HeroIntent.Use(QuickItemKind.Waterskin)), true);
             yield break;
         }
 
@@ -291,12 +328,10 @@ public partial class DungeonPage
             yield return new("Bind", "设快捷", () => OpenQuickSlotPickerForItem(id, item.DisplayNameZh));
             yield break;
         }
-        if (HasQuestChoices(id))
+        if (item.DefinitionId == ItemDefinitionId.EscapeCrystal && HasQuestChoices(id))
             yield return new("Quest", QuestCaption(item), () => OpenQuestChoice(item), true);
         if (item.DefinitionId is ItemDefinitionId.CorpseDust or ItemDefinitionId.EscapeCrystal ||
             item.DefinitionId == ItemDefinitionId.Amulet && hero.Quests?.Amulet == AmuletStage.Ascending) yield break;
-        if (item.Category == ItemCategory.Remains || item.DefinitionId == ItemDefinitionId.VaultBeacon)
-            yield return new("Use", "使用", () => DispatchHeroIntent(HeroIntent.UseItem(id)), true);
         HeroIntent? remove = hero.EquippedWeapon?.ItemId == id ? HeroIntent.UnequipWeapon()
             : hero.EquippedArmor?.ItemId == id ? HeroIntent.UnequipArmor()
             : hero.EquippedRing1?.ItemId == id ? HeroIntent.UnequipRing(0)
@@ -308,19 +343,6 @@ public partial class DungeonPage
             yield return new("Drop", MenuWidgets.T("items.item.ac_drop"), () => DispatchHeroIntent(HeroIntent.Drop(id, item.Quantity)), Enabled: movable);
             yield return new("Throw", MenuWidgets.T("items.item.ac_throw"), () => EnterThrowAimingMode(item), item.DefaultThrowAction && item.Category != ItemCategory.Bomb, movable);
         }
-        if (item.DefinitionId == ItemDefinitionId.MagesStaff)
-        {
-            yield return new("Imbue", MenuWidgets.T("items.weapon.melee.magesstaff.ac_imbue"), () => OpenStaffPicker(item));
-            if (item.IsWand && item.CurCharges > 0)
-                yield return new("Zap", MenuWidgets.T("items.wands.wand.ac_zap"), () => EnterWandAimingMode(item), true);
-        }
-        if (item.Category == ItemCategory.Artifact)
-        {
-            foreach (var action in ArtifactActions(hero, item))
-                yield return action;
-            if (item.QuickSlottable)
-                yield return new("Bind", "设快捷", () => OpenQuickSlotPickerForItem(item.ItemId, item.DisplayNameZh));
-        }
         if (remove is { } intent)
             yield return new("Unequip", MenuWidgets.T("items.equipableitem.ac_unequip"), () => DispatchHeroIntent(intent), Enabled: item.Category == ItemCategory.Artifact
                 ? CanRemoveArtifact(hero, item) : movable && hero.UsedBackpackSlots < hero.BackpackCapacity);
@@ -328,16 +350,16 @@ public partial class DungeonPage
             yield return new("Equip", MenuWidgets.T("items.equipableitem.ac_equip"), () => DispatchHeroIntent(HeroIntent.Equip(id)));
         else if (item.CanShoot)
             yield return new("Shoot", MenuWidgets.T("items.weapon.spiritbow.ac_shoot"), () => EnterBowAimingMode(item), true);
-        else if (item.IsWand && (!item.CurChargeKnown || item.CurCharges > 0))
+        else if (item.DefinitionId != ItemDefinitionId.MagesStaff && item.IsWand && (!item.CurChargeKnown || item.CurCharges > 0))
             yield return new("Zap", MenuWidgets.T("items.wands.wand.ac_zap"), () => EnterWandAimingMode(item), true);
         else if (item.Category == ItemCategory.Bomb && item.DefinitionId != ItemDefinitionId.DoubleBomb)
             yield return new("LightThrow", MenuWidgets.T("items.bombs.bomb.ac_lightthrow"), () => EnterAimingMode(item, HeroIntentKind.LightThrow), true);
         else if (item.DefinitionId == ItemDefinitionId.ShardOfOblivion)
-            yield return new("Identify", "鉴定", () => OpenShardPicker(item));
+            yield return new("Identify", MenuWidgets.T("items.trinkets.shardofoblivion.ac_identify"), () => OpenShardPicker(item));
         else if (item.DefinitionId == ItemDefinitionId.Stylus)
             yield return new("Inscribe", MenuWidgets.T("items.stylus.ac_inscribe"), () => OpenStylus(item), true);
-        else if (item.DefinitionId == ItemDefinitionId.Ankh)
-            yield return new("Bless", "祝福", () => DispatchHeroIntent(HeroIntent.UseItem(id)), true, hero.DewCharges == hero.MaxDewCharges);
+        else if (item.DefinitionId == ItemDefinitionId.Ankh && !hero.WaterskinLost && hero.DewCharges == hero.MaxDewCharges)
+            yield return new("Bless", MenuWidgets.T("items.ankh.ac_bless"), () => DispatchHeroIntent(HeroIntent.UseItem(id)));
         else if (item.DefinitionId is ItemDefinitionId.Torch or ItemDefinitionId.Honeypot)
             yield return new("Use", MenuWidgets.T(item.DefinitionId == ItemDefinitionId.Torch
                     ? "items.torch.ac_light" : "items.honeypot.ac_shatter"),
@@ -358,8 +380,22 @@ public partial class DungeonPage
             {
                 if (item.RequiresTargetToUse) OpenScrollTargetPicker(item);
                 else UseOrChoose(item);
-            }, !item.DefaultThrowAction && !PotionHasChoice(item));
+            }, item.DefinitionId != ItemDefinitionId.Blandfruit && !item.DefaultThrowAction && !PotionHasChoice(item));
         }
+        if (item.DefinitionId == ItemDefinitionId.MagesStaff)
+        {
+            yield return new("Imbue", MenuWidgets.T("items.weapon.melee.magesstaff.ac_imbue"), () => OpenStaffPicker(item));
+            if (item.IsWand && item.CurCharges > 0)
+                yield return new("Zap", MenuWidgets.T("items.wands.wand.ac_zap"), () => EnterWandAimingMode(item), true);
+        }
+        if (item.Category == ItemCategory.Artifact)
+            foreach (var action in ArtifactActions(hero, item)) yield return action;
+        if (item.DefinitionId != ItemDefinitionId.KingsCrown && HasQuestChoices(id))
+            yield return new("Quest", QuestCaption(item), () => OpenQuestChoice(item), item.DefinitionId != ItemDefinitionId.Amulet);
+        if (item.Category == ItemCategory.Remains || item.DefinitionId == ItemDefinitionId.VaultBeacon)
+            yield return new("Use", MenuWidgets.T(item.Category == ItemCategory.Remains ?
+                "items.remains.remainsitem.ac_use" : "items.spells.spell.ac_cast"), () => DispatchHeroIntent(HeroIntent.UseItem(id)), true);
+        foreach (var action in ClassArmorActions(hero, item)) yield return action;
         foreach (var action in ConversionActions(hero, item)) yield return action;
         foreach (var action in SealActions(hero, item)) yield return action;
         if (hero.Backpack.Contains(item))
@@ -491,7 +527,9 @@ public partial class DungeonPage
         layer.DismissOnPointerExit = quick;
         string layout = quick ? "item_context" : "item_detail";
         var panel = ItemScene($"res://scenes/ui/panel/dungeon/{layout}.tscn").Instantiate<PanelContainer>();
-        panel.GetNode<TextureRect>("Body/Header/Icon").Texture = item == null ? SpdUiAtlas.GetItemWaterskin() : SpdUiAtlas.GetItemSprite(item.SpriteRect);
+        var icon = panel.GetNode<TextureRect>("Body/Header/Icon");
+        icon.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
+        icon.Texture = item == null ? SpdUiAtlas.GetItemWaterskin() : SpdUiAtlas.GetItemSprite(item.SpriteRect);
         var title = panel.GetNode<Label>("Body/Header/Title");
         title.Text = MenuWidgets.TitleCase(ItemTitle(item, includeLevel: !quick)) + (!quick && item is { Quantity: > 1 } ? $" x{item.Quantity}" : "");
         if (!quick && item is { Identified: true }) TintItemTitle(title, item.Level);
@@ -501,15 +539,8 @@ public partial class DungeonPage
         var description = panel.GetNodeOrNull<RichTextLabel>("Body/Description");
         if (description != null)
         {
-            description.AddThemeFontSizeOverride("normal_font_size", 6);
-            if (MenuWidgets.Language is "zhs" or "zht")
-            {
-                description.HorizontalAlignment = HorizontalAlignment.Fill;
-                if (item?.Category == ItemCategory.Runestone || item?.WandInfo != null)
-                    description.AddThemeConstantOverride("line_separation", -2);
-                description.JustificationFlags = TextServer.JustificationFlag.WordBound | TextServer.JustificationFlag.SkipLastLine;
-            }
-            description.Text = NotePrefix(hero.NoteFor(item)) + SpdUiAtlas.FormatSpdMarkupToBbcode(ItemMarkup(hero, item));
+            StyleItemDescription(description);
+            description.Text = NotePrefix(hero.NoteFor(item)) + SpdUiAtlas.FormatSpdMarkupToBbcode(ItemMarkup(snapshot, item));
         }
 
         var actions = infoOnly ? Enumerable.Empty<ItemAction>() : ItemActions(hero, item);
@@ -526,13 +557,13 @@ public partial class DungeonPage
         }
 
         if (quick) actions = actions.OrderByDescending(a => a.Primary);
-        // 符石底栏只保留放下、扔出、使用。项目额外的转移入口与日志并排，触屏也能点到。
-        else if (item?.Category == ItemCategory.Runestone && actions.FirstOrDefault(a => a.Key is "Pack" or "Unpack") is { } transfer)
+        // 收纳入口与日志并排，避免额外动作将底栏挤到第二行。
+        else if (actions.FirstOrDefault(a => a.Key is "Pack" or "Unpack") is { } transfer)
         {
             var header = journal.GetParent<Control>();
             var move = MenuWidgets.Btn(header, "Action" + transfer.Key, "", 0, 0, 16, 16, () => RunAction(transfer), "");
             move.TooltipText = transfer.Caption;
-            MenuWidgets.Art(move, transfer.Key == "Pack" ? "seed_pouch" : "backpack", 0, 0, 16);
+            MenuWidgets.Art(move, transfer.Key == "Pack" && item?.Category is ItemCategory.Seed or ItemCategory.Runestone ? "seed_pouch" : "backpack", 0, 0, 16);
             header.MoveChild(move, journal.GetIndex());
             actions = actions.Where(a => a.Key != transfer.Key);
         }
@@ -578,6 +609,17 @@ public partial class DungeonPage
         layer.Resized += Place;
         Place();
         return layer;
+    }
+
+    private static void StyleItemDescription(RichTextLabel description)
+    {
+        description.AddThemeFontSizeOverride("normal_font_size", 6);
+        if (MenuWidgets.Language is "zhs" or "zht")
+        {
+            description.HorizontalAlignment = HorizontalAlignment.Fill;
+            description.AddThemeConstantOverride("line_separation", -2);
+            description.JustificationFlags = TextServer.JustificationFlag.WordBound | TextServer.JustificationFlag.SkipLastLine;
+        }
     }
 
     // WndInfoItem 的短说明用 120 逻辑像素，只有长文才逐档加宽。测量时去掉 BBCode 标记。

@@ -87,14 +87,18 @@ internal static class MenuWidgets
     }
     // 标题、存档和选角页会交替引用同一批图标。保留资源的托管引用，不缓存页面节点。
     private static readonly Dictionary<string, Texture2D> ArtTextures = [];
-    public static TextureRect Art(Node host, string icon, float x, float y, float size)
+    internal static Texture2D ArtTexture(string icon)
     {
         if (!icon.Contains('/')) icon = "icons/" + icon;
         if (!ArtTextures.TryGetValue(icon, out var texture))
             ArtTextures[icon] = texture = GD.Load<Texture2D>($"res://resource/art/{icon}.tres");
+        return texture;
+    }
+    public static TextureRect Art(Node host, string icon, float x, float y, float size)
+    {
         return Put(host, new TextureRect
         {
-            Texture = texture,
+            Texture = ArtTexture(icon),
             MouseFilter = Control.MouseFilterEnum.Ignore,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered

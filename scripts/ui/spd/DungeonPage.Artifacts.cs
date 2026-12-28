@@ -5,7 +5,9 @@
  * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
@@ -45,7 +47,7 @@ public partial class DungeonPage
     {
         if (_inFlightIntentRequestId.HasValue || HasModalOpen() || _latestSnapshot is not { } snapshot) return;
         CancelAimingMode();
-        var action = ArtifactActions(hero, item).FirstOrDefault(a => a.Primary);
+        var action = ArtifactActions(hero, item).FirstOrDefault(a => a.Primary || a.Key == "Prick");
         if (action is { Enabled: true }) action.Execute();
         else ShowItemActions(snapshot, item);
     }
@@ -53,82 +55,94 @@ public partial class DungeonPage
     private IEnumerable<ItemAction> ArtifactActions(HeroSnapshot hero, ItemSnapshot item)
     {
         bool worn = IsWornArtifact(hero, item);
+        bool magic = !hero.Buffs.Any(b => b.Kind == BuffKind.MagicImmune);
+        string prefix = MenuLibrary.CatalogItemKey(item.DefinitionId) + ".";
+        string Text(string key) => MenuWidgets.T(prefix + key);
         int id = item.ItemId;
         if (item.DefinitionId == DriedRose)
         {
             if (!hero.GhostQuestCompleted) yield break;
-            if (item.Identified && !item.Cursed)
-                yield return new("Outfit", "配装", () => OpenArtifactPicker(item, ArtifactAction.Outfit));
-            // 召唤要求装备玫瑰，已经在场的幽灵可直接指挥。
             if (item.HasGhost)
-            {
-                yield return new("Direct", "指引", () => AimArtifact(item, ArtifactAction.Direct, "选择敌人、驻点或自己"), true);
-                yield break;
-            }
+                yield return new("Direct", Text("ac_direct"), () => AimArtifact(item, ArtifactAction.Direct,
+                    MenuWidgets.T("items.artifacts.driedrose$ghosthero.direct_prompt")), true);
+            else if (worn && magic && !item.Cursed && item.CurCharges == item.MaxCharges)
+                yield return new("Summon", Text("ac_summon"), () => DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Summon)), true);
+            if (item.Identified && !item.Cursed)
+                yield return new("Outfit", Text("ac_outfit"), () => OpenArtifactPicker(item, ArtifactAction.Outfit));
+            yield break;
         }
-        if (!worn || hero.Buffs.Any(b => b.Kind == BuffKind.MagicImmune)) yield break;
+        if (!worn || !magic) yield break;
 
         bool charged = item.CurCharges > 0;
         bool active = item.Artifact?.Active == true;
         bool canGrow = item.Level < ArtifactRules.LevelCap(item.DefinitionId);
         if (item.DefinitionId == HornOfPlenty)
         {
-            yield return new("Snack", "小吃一口", () => DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Snack)), true, charged);
-            yield return new("Eat", "食用", () => DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Eat)), Enabled: charged);
+            if (charged)
+            {
+                yield return new("Snack", Text("ac_snack"), () => DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Snack)), true);
+                yield return new("Eat", Text("ac_eat"), () => DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Eat)));
+            }
             if (!item.Cursed && canGrow)
-                yield return new("Store", "贮存", () => OpenArtifactPicker(item, ArtifactAction.Store));
+                yield return new("Store", Text("ac_store"), () => OpenArtifactPicker(item, ArtifactAction.Store));
             yield break;
         }
         if (item.Cursed) yield break;
         switch (item.DefinitionId)
         {
             case AlchemistsToolkit:
-                yield return new("Brew", "酿造", () => DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Brew)),
-                    true, item.Artifact is not { Timer: > 0 });
-                if (canGrow) yield return new("Energize", "供能", () => OpenArtifactChoice(item));
+                yield return new("Brew", Text("ac_brew"), () =>
+                {
+                    if (item.Artifact is { Timer: > 0 }) AppendLocalHint(Text("not_ready"));
+                    else DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Brew));
+                }, true);
+                if (canGrow) yield return new("Energize", Text("ac_energize"), () => OpenArtifactChoice(item));
                 break;
             case ChaliceOfBlood when canGrow && !hero.Buffs.Any(b => b.Kind == BuffKind.Invulnerability):
-                yield return new("Prick", "血祭", () => OpenArtifactChoice(item), true);
+                yield return new("Prick", Text("ac_prick"), () => OpenArtifactChoice(item));
                 break;
-            case CloakOfShadows:
-                yield return new("Stealth", active ? "显形" : "潜行",
-                    () => DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Stealth)), true, active || charged);
+            case CloakOfShadows when active || charged:
+                yield return new("Stealth", Text("ac_stealth"), () => DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Stealth)), true);
                 break;
-            case DriedRose:
-                yield return new("Summon", "召唤", () => DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Summon)),
-                    true, item.CurCharges == item.MaxCharges);
-                break;
-            case EtherealChains:
-                yield return new("Chains", "施放", () => AimArtifact(item, ArtifactAction.Chains, "选择探索过的格子"), true, charged);
+            case EtherealChains when charged:
+                yield return new("Chains", Text("ac_cast"), () => AimArtifact(item, ArtifactAction.Chains, Text("prompt")), true);
                 break;
             case HolyTome:
-                yield return new("Cast", "施放", () => OpenArtifactChoice(item), true);
+                yield return new("Cast", Text("ac_cast"), () => OpenArtifactChoice(item), true);
                 break;
-            case MasterThievesArmband:
-                yield return new("Steal", "窃取", () => AimArtifact(item, ArtifactAction.Steal, "选择相邻敌人"), true, charged);
+            case MasterThievesArmband when charged:
+                yield return new("Steal", Text("ac_steal"), () => AimArtifact(item, ArtifactAction.Steal, Text("prompt")), true);
                 break;
             case SandalsOfNature:
-                yield return new("Feed", "喂食", () => OpenArtifactPicker(item, ArtifactAction.Feed));
-                if (item.Artifact?.Seed is { } seed)
-                    yield return new("Root", "扎根", () => AimArtifact(item, ArtifactAction.Root, "选择三格内的可见位置"),
-                        true, item.CurCharges >= ArtifactRules.RootCost(seed));
+                yield return new("Feed", Text("ac_feed"), () => OpenArtifactPicker(item, ArtifactAction.Feed));
+                if (item.Artifact?.Seed is { } seed && item.CurCharges >= ArtifactRules.RootCost(seed))
+                    yield return new("Root", Text("ac_root"), () => AimArtifact(item, ArtifactAction.Root, Text("prompt_target")), true);
                 break;
             case SkeletonKey:
-                yield return new("Insert", "插入", () => AimArtifact(item, ArtifactAction.Insert, "选择门、宝箱或目标格"), true, charged);
+                yield return new("Insert", Text("ac_insert"), () => AimArtifact(item, ArtifactAction.Insert, Text("prompt")), true);
                 break;
             case TalismanOfForesight:
-                yield return new("Scry", "探查", () => AimArtifact(item, ArtifactAction.Scry, "选择探查方向"), true, item.CurCharges >= 5);
+                yield return new("Scry", Text("ac_scry"), () =>
+                {
+                    if (item.CurCharges < 5) AppendLocalHint(Text("low_charge"));
+                    else AimArtifact(item, ArtifactAction.Scry, Text("prompt"));
+                }, true);
                 break;
-            case TimekeepersHourglass:
-                if (active)
-                    yield return new("Freeze", "解除冻结", () => DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Freeze)), true);
-                else
-                    yield return new("Activate", "激活", () => OpenArtifactChoice(item), true, charged);
+            case TimekeepersHourglass when active || charged:
+                yield return new("Activate", Text("ac_activate"), () =>
+                {
+                    if (active) DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Freeze));
+                    else OpenArtifactChoice(item);
+                }, true);
                 break;
             case UnstableSpellbook:
-                yield return new("Read", "阅读", () => DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Read)),
-                    true, charged && !hero.Buffs.Any(b => b.Kind == BuffKind.Blindness));
-                if (canGrow) yield return new("Add", "加入", () => OpenArtifactPicker(item, ArtifactAction.Add));
+                if (charged)
+                    yield return new("Read", Text("ac_read"), () =>
+                    {
+                        if (hero.Buffs.Any(b => b.Kind == BuffKind.Blindness)) AppendLocalHint(Text("blinded"));
+                        else DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Read));
+                    }, true);
+                if (canGrow) yield return new("Add", Text("ac_add"), () => OpenArtifactPicker(item, ArtifactAction.Add));
                 break;
         }
     }
@@ -140,7 +154,7 @@ public partial class DungeonPage
         _aimingItemId = item.ItemId;
         _aimingAction = HeroIntentKind.UseArtifact;
         _aimingCollisionFlags = action == ArtifactAction.GuidingLight ? BallisticaFlags.MagicBolt : BallisticaFlags.StopTarget;
-        _aimBannerLabel.Text = $"{item.DisplayNameZh} · {prompt}（右键 / Esc 取消）";
+        _aimBannerLabel.Text = prompt;
         _aimBannerPanel.Visible = true;
         _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, allowUnexplored: action == ArtifactAction.Scry);
     }
@@ -182,19 +196,21 @@ public partial class DungeonPage
         var hero = snapshot.Hero;
         var options = new List<ItemOption>();
         string message;
-        string cancel = MenuWidgets.Local("取消", "取消", "Cancel");
+        string? cancel = null;
         void Offer(ArtifactAction action, string caption, int option = 0) =>
             options.Add(new($"Choose{action}{option}", caption,
-                () => DispatchHeroIntent(HeroIntent.Artifact(item.ItemId, action, option: option))));
+                () => DispatchHeroIntent(HeroIntent.Artifact(item.ItemId, action, option: option)),
+                Icon: action == ArtifactAction.Energize ? new ItemSpriteRect(48, 16, 16, 16) : null));
 
         switch (item.DefinitionId)
         {
             case ChaliceOfBlood:
                 var (min, max) = ArtifactRules.PrickRange(item.Level);
-                int hp = hero.Hp;
-                message = MenuWidgets.Local($"血祭将造成 _{min}–{max}_ 点伤害。当前生命 {hp}/{hero.MaxHp}。血祭可能致命。",
-                    $"血祭將造成 _{min}–{max}_ 點傷害。目前生命 {hp}/{hero.MaxHp}。血祭可能致命。",
-                    $"Pricking yourself deals _{min}–{max}_ damage. Current health: {hp}/{hero.MaxHp}. This can kill you.");
+                // 原版以当前生命与护盾计算致死概率，说明中不预扣防御和伤害减免。
+                float lethal = Math.Clamp((max + 1 - hero.Hp - hero.Vitals.Shield) / (float)(max + 1 - min), 0, 1);
+                float chance = lethal < .5f ? 2 * lethal * lethal : 1 - 2 * (1 - lethal) * (1 - lethal);
+                message = HeroEffectText.Format(MenuWidgets.T("items.artifacts.chaliceofblood.prick_warn"),
+                    min.ToString(), max.ToString(), AccessoryNumber(100 * chance));
                 Offer(ArtifactAction.Prick, MenuWidgets.T("items.artifacts.chaliceofblood.yes"), 1);
                 cancel = MenuWidgets.T("items.artifacts.chaliceofblood.no");
                 break;
@@ -218,26 +234,99 @@ public partial class DungeonPage
                 Offer(ArtifactAction.Freeze, MenuWidgets.T(glass + "freeze"));
                 break;
             case HolyTome:
-                message = MenuWidgets.Local("长按法术绑定或取消快捷施放", "長按法術綁定或取消快捷施放",
-                    "Hold a spell to bind or unbind it") + $" (X) · {item.CurCharges}/{item.MaxCharges}";
-                void Spell(ArtifactAction spell, string name)
-                {
-                    int cost = ArtifactState.SpellCost(spell);
-                    var caption = $"{SpellName(spell)} · {cost} " + MenuWidgets.Local("点充能", "點充能", cost == 1 ? "charge" : "charges");
-                    if (item.Artifact?.QuickSpell == spell) caption = "[X] " + caption;
-                    options.Add(new(name, caption, () => CastTomeSpell(item, spell),
-                        Hold: () => DispatchHeroIntent(HeroIntent.Artifact(item.ItemId,
-                            ArtifactAction.BindQuickSpell, option: (int)spell))));
-                }
-                Spell(ArtifactAction.GuidingLight, "ChooseGuidingLight");
-                Spell(ArtifactAction.HolyWard, "ChooseHolyWard0");
-                Spell(ArtifactAction.HolyWeapon, "ChooseHolyWeapon0");
-                break;
+                OpenTome(snapshot, item);
+                return;
             default:
                 return;
         }
-        options.Add(new("CancelArtifact", cancel, () => { }));
-        ShowItemOptions(snapshot, "ArtifactChoice", ItemTitle(item), item.SpriteRect, message, options);
+        if (cancel != null) options.Add(new("CancelArtifact", cancel, () => { }));
+        ShowItemOptions(snapshot, "ArtifactChoice", MenuWidgets.TitleCase(ArtifactTitle(item, false)), item.SpriteRect, message, options);
+    }
+
+    // WndClericSpells。施法与信息模式共用一组图标，长按只改变快捷施法绑定。
+    private void OpenTome(DungeonViewSnapshot snapshot, ItemSnapshot item, bool info = false)
+    {
+        const string key = "windows.wndclericspells.";
+        var layer = MenuLayer.Open(this, "ArtifactChoice");
+        var panel = InventoryDialog(layer, 132, 66);
+        if (info) Art(panel, "info", 6, 6, 16);
+        else InventoryIcon(panel, item.SpriteRect, 6, 6);
+        Text(panel, TitleCase(T(key + (info ? "info_title" : "cast_title"))), 25, 6, 82, 16, 9,
+            SpdUiAtlas.TitleGold, HorizontalAlignment.Left).Name = "ItemTitle";
+        bool Current() => ReferenceEquals(_latestSnapshot, snapshot) && HasActiveViewSession &&
+            !HasPendingIntentRequest && layer.IsVisibleInTree() && MenuLayer.IsTop(layer);
+        var toggle = Btn(panel, "ToggleSpellInfo", "", 110, 6, 16, 16, () =>
+        {
+            if (!Current()) return;
+            layer.Close();
+            OpenTome(snapshot, item, !info);
+        }, "");
+        if (info) InventoryIcon(toggle, item.SpriteRect, 0, 0);
+        else Art(toggle, "info", 0, 0, 16);
+        string help = info ? "info_desc" : OS.HasFeature("android") || OS.HasFeature("ios") ? "cast_desc_mobile" : "cast_desc_desktop";
+        var message = Rich(panel, T(key + help));
+        message.Position = new(6, 25);
+        message.Size = new(120, 1);
+        var row = Put(panel, new Control(), 6, 40, 120, 20);
+        void Layout()
+        {
+            float y = 28 + message.GetContentHeight();
+            row.Position = new(6, y);
+            panel.Size = new(132, y + 26);
+        }
+        message.MinimumSizeChanged += Layout;
+        Layout();
+
+        Spell(ArtifactAction.GuidingLight, "ChooseGuidingLight", "guiding_light", 26);
+        Spell(ArtifactAction.HolyWeapon, "ChooseHolyWeapon0", "holy_weapon", 50);
+        Spell(ArtifactAction.HolyWard, "ChooseHolyWard0", "holy_ward", 74);
+        void Spell(ArtifactAction spell, string name, string icon, int x)
+        {
+            var button = Btn(row, name, "", x, 0, 20, 20, () => { }, "toast");
+            var image = Art(button, "hero_icons/" + icon, 2, 2, 16);
+            int cost = ArtifactState.SpellCost(spell);
+            string spellKey = $"actors.hero.spells.{spell.ToString().ToLowerInvariant()}.";
+            string charge = HeroEffectText.Format(T("actors.hero.spells.clericspell.charge_cost"), cost);
+            button.TooltipText = TitleCase(SpellName(spell)) + "\n" + T(spellKey + "short_desc") + " " + charge;
+            if (item.CurCharges < cost) image.Modulate = new Color(Colors.White, .3f);
+            void Choose(bool bind)
+            {
+                if (!Current()) return;
+                layer.Close();
+                if (bind) DispatchHeroIntent(HeroIntent.Artifact(item.ItemId, ArtifactAction.BindQuickSpell, option: (int)spell));
+                else CastTomeSpell(item, spell);
+            }
+            void Describe()
+            {
+                if (!Current()) return;
+                string desc = T(spellKey + "desc") + "\n\n" + charge;
+                MenuLayer.Open(this, "SpellInfo").Detail(TitleCase(SpellName(spell)), "hero_icons/" + icon, desc);
+            }
+            BindHold(button, () => { if (info) Describe(); else Choose(false); }, () => Choose(true), owner: layer);
+            button.GuiInput += input =>
+            {
+                if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } || !Current()) return;
+                button.AcceptEvent();
+                var menu = MenuLayer.Open(this, "SpellMenu");
+                menu.DismissOnPointerExit = true;
+                var context = InspectPanel(true, TitleCase(SpellName(spell)), image.Texture, null);
+                void Option(string id, Action action)
+                {
+                    var option = ItemScene("res://scenes/ui/component/dungeon/item_action.tscn").Instantiate<Button>();
+                    option.Name = "Spell_" + id;
+                    option.Text = T(key + id);
+                    option.CustomMinimumSize = new(0, 12);
+                    option.AddThemeFontSizeOverride("font_size", 6);
+                    option.AddThemeConstantOverride("outline_size", SpdTypography.Outline(6));
+                    option.Pressed += () => { menu.Close(); action(); };
+                    context.GetNode<VBoxContainer>("Body/Actions").AddChild(option);
+                }
+                Option("cast", () => Choose(false));
+                Option("info", Describe);
+                Option("quick_cast", () => Choose(true));
+                MountInspectPanel(menu, context, GetLocalMousePosition());
+            };
+        }
     }
 
     private void OpenArtifactPicker(ItemSnapshot item, ArtifactAction action)

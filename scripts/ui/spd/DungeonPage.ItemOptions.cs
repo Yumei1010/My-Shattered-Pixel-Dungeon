@@ -12,15 +12,18 @@ public partial class DungeonPage
 
     // 选物仍由背包处理。确认和效果选择共用物品标题、逻辑倍率和可滚动的选项区。
     private void ShowItemOptions(DungeonViewSnapshot snapshot, string name, string title, ItemSpriteRect? icon,
-        string message, IEnumerable<ItemOption> options, Action? cancel = null, bool requireChoice = false, int bodyWidth = 144)
+        string message, IEnumerable<ItemOption> options, Action? cancel = null, bool requireChoice = false, int bodyWidth = 144,
+        bool infoIcon = false, string? titleIcon = null)
     {
         if (!ReferenceEquals(_latestSnapshot, snapshot) || !HasActiveViewSession) return;
         CancelAutoWalk();
         var layer = MenuLayer.Open(this, name);
         layer.RequireChoice = requireChoice;
         var panel = InventoryDialog(layer, bodyWidth + 12, 56);
-        var titleX = icon.HasValue ? 25 : 6;
-        if (icon is { } image) InventoryIcon(panel, image, 6, 6);
+        var titleX = icon.HasValue || infoIcon || titleIcon != null ? 25 : 6;
+        if (titleIcon != null) Art(panel, titleIcon, 6, 6, 16);
+        else if (infoIcon) Art(panel, "info", 7, 7, 14);
+        else if (icon is { } image) InventoryIcon(panel, image, 6, 6);
         var heading = Text(panel, title, titleX, 6, bodyWidth + 6 - titleX, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
         heading.Name = "ItemTitle";
         heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -75,8 +78,8 @@ public partial class DungeonPage
             if (info)
             {
                 var more = Btn(row, option.Name + "Info", "", width, 0, 18, height, () =>
-                    ShowItemOptions(snapshot, "ItemOptionInfo", option.Text, option.Icon ?? icon, option.Info!,
-                        [new("CloseInfo", MenuWidgets.Local("确定", "確定", "OK"), () => { })]), "");
+                    ShowItemOptions(snapshot, "ItemOptionInfo", TitleCase(option.Text), null, option.Info!,
+                        [], bodyWidth: 120, infoIcon: true), "");
                 Art(more, "info", 2, (height - 14) / 2, 14);
             }
         }

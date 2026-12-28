@@ -104,23 +104,34 @@ internal static class HeroPreview
                 string path = index == 2 ? "actors.hero.herosubclass." + token : "actors.hero.abilities." + id + "." + token.Replace("_", "");
                 var row = Line(rows);
                 Rich(row, T(path + (index == 2 ? "_short_desc" : ".short_desc"))).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-                var button = Btn(row, "Info_" + token, "", 0, 0, 14, 14, () =>
-                {
-                    var detail = MenuLayer.Open(host, "AbilityDetail");
-                    if (index == 2)
-                        detail.Detail(T(path), "hero_icons/" + token, T(path + "_desc"), footer: r => Talents(host, r, p.Shared + entry[token.Length..], 3));
-                    else
-                    {
-                        var skill = ArmorSkills[token];
-                        var cost = T("actors.hero.abilities.armorability.cost").Replace("%d", skill.Cost.ToString());
-                        detail.Detail(T(path + ".name"), "hero_icons/" + token, T(path + ".desc") + "\n\n" + cost,
-                            footer: r => Talents(host, r, skill.Talents, 4, id));
-                    }
-                }, "");
+                var button = Btn(row, "Info_" + token, "", 0, 0, 14, 14,
+                    () => ShowAbility(host, id, token, index == 2), "");
                 button.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
                 Art(button, "info", 0, 0, 14);
             }
         }, right: true);
+    }
+
+    internal static string ArmorToken(string ability) => ArmorSkills.Keys.First(token =>
+        token.Replace("_", "").Equals(ability, StringComparison.OrdinalIgnoreCase));
+
+    internal static void ShowAbility(Control host, string id, string token, bool subclass)
+    {
+        var detail = MenuLayer.Open(host, "AbilityDetail");
+        if (subclass)
+        {
+            var p = Profiles[id];
+            string entry = p.First.StartsWith(token + " ", StringComparison.Ordinal) ? p.First : p.Second;
+            string key = "actors.hero.herosubclass." + token;
+            detail.Detail(T(key), "hero_icons/" + token, T(key + "_desc"),
+                footer: r => Talents(host, r, p.Shared + entry[token.Length..], 3));
+            return;
+        }
+        var skill = ArmorSkills[token];
+        string path = "actors.hero.abilities." + id + "." + token.Replace("_", "");
+        var cost = T("actors.hero.abilities.armorability.cost").Replace("%d", skill.Cost.ToString());
+        detail.Detail(T(path + ".name"), "hero_icons/" + token, T(path + ".desc") + "\n\n" + cost,
+            footer: r => Talents(host, r, skill.Talents, 4, id));
     }
 
     private static HBoxContainer Line(Control rows)

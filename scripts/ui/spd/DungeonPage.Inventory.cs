@@ -71,6 +71,7 @@ public partial class DungeonPage
     // 水袋由露珠计数表示，没有可存放 ContainerId 的物品实例。
     private static int WaterskinPage(HeroSnapshot hero)
     {
+        if (hero.WaterskinLost) return -1;
         var belt = hero.Backpack.FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.PotionBandolier);
         return belt != null && hero.Backpack.Count(i => i.ContainerId == belt.ItemId) < belt.Capacity ? belt.ItemId : 0;
     }

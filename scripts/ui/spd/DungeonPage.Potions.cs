@@ -14,7 +14,8 @@ public partial class DungeonPage
 
     // 既可饮用又可投掷时，从快捷栏打开物品操作。未知药水不得提前泄露效果。
     private static bool PotionHasChoice(ItemSnapshot item) =>
-        item.DefinitionId is ItemDefinitionId.ElixirHoneyedHealing or ItemDefinitionId.UnstableBrew ||
+        item.DefinitionId is ItemDefinitionId.ElixirHoneyedHealing or ItemDefinitionId.UnstableBrew
+            or ItemDefinitionId.Stormfruit or ItemDefinitionId.Dreamfruit ||
         item is { Category: ItemCategory.Potion, TypeIdentified: true, DefaultThrowAction: false } &&
         PotionRules.CanThrow(ItemCatalog.Get(item.DefinitionId));
 
@@ -37,7 +38,9 @@ public partial class DungeonPage
 
     private void UseOrChoose(ItemSnapshot item)
     {
-        if (item.TypeIdentified && ScrollRules.Selects(item.DefinitionId))
+        if (item.DefinitionId == ItemDefinitionId.Blandfruit)
+            AppendLocalHint(T("items.food.blandfruit.raw"));
+        else if (item.TypeIdentified && ScrollRules.Selects(item.DefinitionId))
             OpenScrollTargetPicker(item);
         else if (item.TypeIdentified && PotionRules.NeedsChoice(item.DefinitionId))
             OpenPotionChoice(item.ItemId, item.DefinitionId, pending: false);

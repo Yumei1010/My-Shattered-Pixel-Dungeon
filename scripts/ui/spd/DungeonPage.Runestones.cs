@@ -42,7 +42,7 @@ public partial class DungeonPage
         var panel = InventoryDialog(layer, 132, 112);
         // 标题与确认按钮沿用本局未知外观。候选只显示类型图标，不暴露本局颜色和种类的对应关系。
         InventoryIcon(panel, target.SpriteRect, 6, 6).StretchMode = TextureRect.StretchModeEnum.KeepCentered;
-        var title = TitleCase(ItemTitle(target));
+        var title = TitleCase(ItemTitle(target, includeLevel: false));
         Text(panel, title, 24, 6, 102, 16, GuessFontSize(title, 102), SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
         var prompt = Rich(panel, T("items.stones.stoneofintuition$wndguess.text"));
         prompt.Position = new(6, 24);
@@ -116,7 +116,10 @@ public partial class DungeonPage
             options.Add(new($"Augment{aug}", T(key + aug.ToString().ToLowerInvariant()),
                 () => DispatchHeroIntent(HeroIntent.AugmentEquipment(stone.ItemId, target.ItemId, aug))));
         }
-        options.Add(new("CancelAugment", T(key + "cancel"), () => { }));
-        ShowItemOptions(snapshot, "StoneOption", TitleCase(ItemTitle(target)), target.SpriteRect, message, options, bodyWidth: 120);
+        // WndAugment 的返回和取消都只退一层，继续选装备，不消耗符石。
+        void Reselect() => OpenStonePicker(stone);
+        options.Add(new("CancelAugment", T(key + "cancel"), Reselect));
+        var title = TitleCase(ItemTitle(target)) + (target.Quantity > 1 ? $" x{target.Quantity}" : "");
+        ShowItemOptions(snapshot, "StoneOption", title, target.SpriteRect, message, options, Reselect, bodyWidth: 120);
     }
 }

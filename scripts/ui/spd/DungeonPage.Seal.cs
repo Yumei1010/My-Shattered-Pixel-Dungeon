@@ -29,7 +29,7 @@ public partial class DungeonPage
     {
         if (hero.HeroClassId != "warrior") yield break;
         if (source.DefinitionId == ItemDefinitionId.BrokenSeal)
-            yield return new("AffixSeal", T("items.brokenseal.ac_affix"), () => OpenSealPicker(source), true);
+            yield return new("AffixSeal", T("items.brokenseal.ac_affix"), () => OpenSealPicker(source));
         else if (source.Seal != null)
         {
             yield return new("DetachSeal", T("items.armor.armor.ac_detach"),
