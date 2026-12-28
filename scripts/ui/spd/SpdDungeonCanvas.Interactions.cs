@@ -5,13 +5,14 @@ using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.tiles;
+using MyShatteredPixelDungeon.scripts.world.mechanics;
 using static MyShatteredPixelDungeon.scripts.cqrs.dungeon.DungeonFeedbackKind;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public sealed partial class SpdDungeonCanvas
 {
-    private enum Gesture { Reach, Search, Talk, Eat, Drink, Read, Inscribe, Runestone, Plant, Bless }
+    private enum Gesture { Reach, Search, Talk, Eat, Drink, Read, Inscribe, Runestone, Plant, Bless, Operate, Steal }
 
     private sealed class Interaction(Gesture kind, ActorClip clip, bool left, int target)
     {
@@ -144,7 +145,9 @@ public sealed partial class SpdDungeonCanvas
             !after.KnownItems.Any(item => item.ItemId == intent.ItemId))
             SpdUiAudio.PlaySfx(this, "dewdrop.mp3");
         if (intent.DiscardScroll || hero.PendingScroll != null) return;
-        if (intent.Kind == HeroIntentKind.ResolveScroll && before.Hero.PendingScroll is { FromResin: false } pending)
+        if (feedback.FirstOrDefault(f => f.Kind == SpellbookRead) is { Kind: SpellbookRead } book)
+            PlayScrollSound(book.Label);
+        else if (intent.Kind == HeroIntentKind.ResolveScroll && before.Hero.PendingScroll is { FromResin: false, FromBook: false } pending)
             PlayScrollSound(pending.DefinitionId);
         else if (intent.Kind == HeroIntentKind.UseQuickItem && after.TurnCount > before.TurnCount)
         {
@@ -176,6 +179,8 @@ public sealed partial class SpdDungeonCanvas
                 : before.Hero.Backpack.FirstOrDefault(i => i.ItemId == intent.ItemId))?.Aim ?? default : default;
         var hero = after.Hero;
         if (intent != null) PlayUseSound(before, after, feedback, intent);
+        if (intent is { Kind: HeroIntentKind.UseArtifact })
+            ShowArtifactFeedback(before, intent, feedback);
         if (!hero.IsAlive || hero.PendingResurrection)
         {
             _heroIcon = null;
@@ -190,7 +195,7 @@ public sealed partial class SpdDungeonCanvas
         void Play(Gesture kind, int target = -1, GroundHeapKind? heap = null)
         {
             int dx = target < 0 ? 0 : target % after.Size.Width - cell % after.Size.Width;
-            string animation = kind switch { Gesture.Read => "read", Gesture.Talk => "idle", _ => "operate" };
+            string animation = kind switch { Gesture.Read => "read", Gesture.Talk => "idle", Gesture.Steal => "attack", _ => "operate" };
             StartHeroPose(hero, dx);
             _interaction = new(kind, Clip(HeroArt(hero), animation), _heroLooksLeft, target) { Heap = heap };
             if (kind == Gesture.Reach && heap == null)
@@ -247,6 +252,13 @@ public sealed partial class SpdDungeonCanvas
             return;
         }
         if (intent.DiscardPotion || intent.DiscardScroll || hero.PendingScroll != null || hero.PendingPotion != null) return;
+        if (feedback.FirstOrDefault(f => f.Kind == SpellbookRead) is { Kind: SpellbookRead } book)
+        {
+            Play(Gesture.Read);
+            ShowScroll(hero, book.Label, intent.TargetItemId);
+            ShowUseIcon(book.Label);
+            return;
+        }
         if (feedback.Any(f => f.Kind == ArmorInscribed))
         {
             Play(Gesture.Inscribe);
@@ -271,10 +283,22 @@ public sealed partial class SpdDungeonCanvas
                 var blessed = intent.Action == ArtifactAction.HolyWeapon ? hero.EquippedWeapon : hero.EquippedArmor;
                 if (blessed != null) ShowEnchanting(hero, blessed.ItemId, ItemDefinitionId.HolyTome);
                 break;
+            case HeroIntentKind.UseArtifact when intent.Action is ArtifactAction.Snack or ArtifactAction.Eat:
+                Play(Gesture.Eat);
+                ShowUseIcon(ItemDefinitionId.HornOfPlenty);
+                break;
+            case HeroIntentKind.UseArtifact when intent.Action == ArtifactAction.Steal:
+                Play(Gesture.Steal, intent.TargetCell);
+                break;
+            case HeroIntentKind.UseArtifact when intent.Action is ArtifactAction.Stealth or ArtifactAction.Prick or
+                ArtifactAction.Summon or ArtifactAction.Energize or ArtifactAction.Store or ArtifactAction.Add or
+                ArtifactAction.Feed or ArtifactAction.Insert:
+                Play(Gesture.Operate, intent.TargetCell);
+                break;
             case HeroIntentKind.UseQuickItem when intent.QuickItem == QuickItemKind.Waterskin && hero.DewCharges < old.DewCharges:
                 Play(Gesture.Drink);
                 break;
-            case HeroIntentKind.ResolveScroll when old.PendingScroll is { FromResin: false } scroll:
+            case HeroIntentKind.ResolveScroll when old.PendingScroll is { FromResin: false, FromBook: false } scroll:
                 Play(Gesture.Read);
                 ShowScroll(hero, scroll.DefinitionId, scroll.TargetId);
                 ShowUseIcon(scroll.DefinitionId);
@@ -295,15 +319,94 @@ public sealed partial class SpdDungeonCanvas
         }
     }
 
+    private void HeroBurst(DungeonViewSnapshot before, string scene, string profile, int count, bool light)
+    {
+        var effect = SpawnField(before, before.Hero.Cell, scene, profile, .04f, light, count);
+        TrackActorEmitter(effect, null, MapOrigin);
+        _bursts.Add(effect);
+    }
+
+    // 仅在已结算的使用动作上播放，神圣法术、锁链、预知护符和打开宝箱各自有独立反馈。
+    private void ShowArtifactFeedback(DungeonViewSnapshot before,
+        HeroIntent intent, ImmutableArray<DungeonFeedbackEvent> feedback)
+    {
+        int cell = before.Hero.Cell;
+
+        switch (intent.Action)
+        {
+            case ArtifactAction.Snack or ArtifactAction.Eat:
+                SpdUiAudio.PlaySfx(this, "eat.mp3");
+                break;
+            case ArtifactAction.Stealth:
+                if (before.Hero.EquippedArtifact1 is { DefinitionId: ItemDefinitionId.CloakOfShadows, Artifact.Active: false } ||
+                    before.Hero.EquippedArtifact2 is { DefinitionId: ItemDefinitionId.CloakOfShadows, Artifact.Active: false })
+                    SpdUiAudio.PlaySfx(this, "meld.mp3");
+                break;
+            case ArtifactAction.Prick:
+                int damage = feedback.FirstOrDefault(f => f.Kind == BuffDamage && f.SourceCell == cell && f.TargetCell == cell).PrickDamage;
+                if (damage == 0) break;
+                SpdUiAudio.PlaySfx(this, "cursed.mp3");
+                HeroBurst(before, "spark", "shadow_curse", 4 + damage / 10, false);
+                break;
+            case ArtifactAction.Steal:
+                SpdUiAudio.PlayDelayed(this, "hit.mp3", .125);
+                if (feedback.Any(f => f.Kind == ArmbandSurprise))
+                {
+                    _impacts.Add(new Impact(intent.TargetCell, null, true, 0, 0, Colors.White, Origin: SpriteCenter(before, intent.TargetCell)));
+                    SpdUiAudio.PlayDelayed(this, "hit_strong.mp3", .125);
+                }
+                break;
+            case ArtifactAction.Insert:
+                if (!feedback.Any(f => f.OpenedHeap != null))
+                    SpdUiAudio.PlaySfx(this, "unlock.mp3");
+                if (!before.Size.AreAdjacent(cell, intent.TargetCell) ||
+                    before.Terrain[intent.TargetCell] is not (TerrainType.Door or TerrainType.OpenDoor or TerrainType.LockedDoor or TerrainType.HeroLockedDoor)
+                    && !feedback.Any(f => f.OpenedHeap != null))
+                    SpdUiAudio.PlayDelayed(this, "teleport.mp3", .2);
+                break;
+            case ArtifactAction.Energize:
+                SpdUiAudio.PlaySfx(this, "drink.mp3");
+                SpdUiAudio.PlayDelayed(this, "puff.mp3", .5);
+                break;
+            case ArtifactAction.Add:
+                SpdUiAudio.PlaySfx(this, "burning.mp3");
+                HeroBurst(before, "elmo", "elmo", 12, true);
+                break;
+            case ArtifactAction.Feed:
+                SpdUiAudio.PlaySfx(this, "plant.mp3");
+                break;
+            case ArtifactAction.Root:
+                var ray = Ballistica.Cast(before.Size, before.Terrain.AsSpan(), [], cell, intent.TargetCell, BallisticaFlags.StopTarget);
+                foreach (int c in ray.SubPathToCollision())
+                    _bursts.Add(SpawnField(before, c, "leaf", "leaf", .04f, false, 6));
+                var sandals = before.Hero.EquippedArtifact1?.ItemId == intent.ItemId
+                    ? before.Hero.EquippedArtifact1 : before.Hero.EquippedArtifact2;
+                var tint = new Color(sandals?.Artifact?.Seed switch
+                {
+                    ItemDefinitionId.SeedRotberry => "cc0022",
+                    ItemDefinitionId.SeedFirebloom => "ff7f00",
+                    ItemDefinitionId.SeedSwiftthistle => "ccbb00",
+                    ItemDefinitionId.SeedSungrass => "2ee62e",
+                    ItemDefinitionId.SeedIcecap => "66b3ff",
+                    ItemDefinitionId.SeedStormvine => "195d80",
+                    ItemDefinitionId.SeedSorrowmoss => "a15ce5",
+                    ItemDefinitionId.SeedMageroyal => "ff4cd2",
+                    ItemDefinitionId.SeedEarthroot => "67583d",
+                    ItemDefinitionId.SeedStarflower => "404040",
+                    ItemDefinitionId.SeedFadeleaf => "919999",
+                    _ => "d9d9d9"
+                });
+                _impacts.Add(new Impact(intent.TargetCell, null, false, 6, -MathF.PI / 2, tint, MathF.PI / 2,
+                    CellToCenter(before.Size, intent.TargetCell)));
+                SpdUiAudio.PlaySfx(this, "plant.mp3");
+                SpdUiAudio.PlayDelayed(this, "trample.mp3", .25);
+                break;
+        }
+    }
+
     private void ShowDrink(DungeonViewSnapshot before, DungeonViewSnapshot after, string id)
     {
         int cell = before.Hero.Cell;
-        void Burst(string scene, string profile, int count, bool light)
-        {
-            var effect = SpawnField(before, cell, scene, profile, .04f, light, count);
-            TrackActorEmitter(effect, null, MapOrigin);
-            _bursts.Add(effect);
-        }
 
         switch (id)
         {
@@ -322,16 +425,16 @@ public sealed partial class SpdDungeonCanvas
                 break;
             case ItemDefinitionId.ElixirDragonsBlood:
                 SpdUiAudio.PlaySfx(this, "burning.mp3");
-                Burst("flame", "flame", 10, true);
+                HeroBurst(before, "flame", "flame", 10, true);
                 break;
             case ItemDefinitionId.ElixirIcyTouch:
-                Burst("spark", "snow", 5, false);
+                HeroBurst(before, "spark", "snow", 5, false);
                 break;
             case ItemDefinitionId.ElixirToxicEssence:
-                Burst("poison_splash", "poison_splash", 10, true);
+                HeroBurst(before, "poison_splash", "poison_splash", 10, true);
                 break;
             case ItemDefinitionId.ElixirFeatherFall:
-                Burst("steam", "jet", 20, false);
+                HeroBurst(before, "steam", "jet", 20, false);
                 break;
         }
         SpdUiAudio.PlaySfx(this, "drink.mp3");

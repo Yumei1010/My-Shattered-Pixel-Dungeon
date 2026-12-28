@@ -592,10 +592,16 @@ public partial class DungeonPage : Control
         {
             var action = _aimingAction;
             var artifact = _artifactAim;
-            if (targetCell == snap.Hero.Cell && artifact is not (ArtifactAction.Root or ArtifactAction.Direct))
+            if (artifact == ArtifactAction.Chains && !snap.Visited[targetCell])
+            {
+                CancelAimingMode();
+                return;
+            }
+            if (targetCell == snap.Hero.Cell && artifact is not (ArtifactAction.Root or ArtifactAction.Direct or ArtifactAction.Insert or ArtifactAction.Steal))
             {
                 CancelAimingMode();
                 if (action == HeroIntentKind.RapierLunge) AppendLocalHint(WeaponRefusal.NoTarget);
+                if (artifact == ArtifactAction.Chains) AppendLocalHint("items.artifacts.etherealchains.does_nothing");
                 if (artifact == ArtifactAction.GuidingLight) AppendLocalHint(MenuWidgets.T("items.wands.wand.self_target"));
                 return;
             }
@@ -777,8 +783,8 @@ public partial class DungeonPage : Control
             IsContextEnemy(m) && snap.Visible[m.Cell]);
         if (_aimEnemy == null) return;
         int target = _aimEnemy.Cell;
-        // 近战武技选敌人所站的格子。不可把攻击目标修正为延长线上的投掷点。
-        if (_aimingAction == HeroIntentKind.RapierLunge)
+        // 锁链、袖章和近战武技直接选敌人所在格，不可修正为延长线上的投掷点。
+        if (_aimingAction == HeroIntentKind.RapierLunge || _artifactAim is ArtifactAction.Chains or ArtifactAction.Steal)
         {
             _dungeonCanvas.MarkAimTarget(target, target);
             return;
@@ -886,6 +892,8 @@ public partial class DungeonPage : Control
 
         var slot = hero.QuickSlots[slotIndex];
         // 只有原快捷槽能确认黄框。其余选格中的首次操作只取消，不能同时消耗新物品。
+        if (_aimSlot == slotIndex && _aimEnemy == null && _artifactAim is ArtifactAction.Chains or ArtifactAction.Steal)
+            return;
         if (_aimSlot == slotIndex && _aimEnemy != null && _aimingItemId is int selected &&
             (selected == slot.ItemId || slot.ItemId > 0 && OwnedItem(hero, selected)?.ContainerId == slot.ItemId))
         {
@@ -982,23 +990,38 @@ public partial class DungeonPage : Control
         if (IsPresenting || floorChanged || isInitial) StopPresentation();
         if (isInitial || isFirstProjection || floorChanged)
         {
-            bool newDepth = snap.Depth > _deepest;
-            ShowProjection(previous, snap, feedback, true);
-            if (floorChanged && !isInitial && !snap.IsGameOver && !snap.Hero.PendingResurrection)
-                PresentTravel(previous!, snap, intent, feedback, newDepth);
+            // 落点是深渊时仍在原楼层播放锁链，存档和清档不等动画完成。
+            bool pulling = floorChanged && feedback is [{ Kind: DungeonFeedbackKind.ChainCast, PullLanding: not null }, ..];
+            if (!pulling) ProjectArrival(previous, snap, feedback, floorChanged && !isInitial, intent);
             if (!snap.IsGameOver && ((isInitial && _enteredFromFreshRun) || (!isInitial && floorChanged)))
             {
                 _enteredFromFreshRun = false;
                 TriggerSaveProgress(suspendToTitleAfterSave: false, silent: true);
             }
-            for (var i = 0; i < feedback.Length; i++)
-                PlayCue(snap, feedback[i], i, null);
-            ShowResultIfNeeded(snap);
+            if (pulling) BeginPresentation(previous!, snap, feedback);
+            else ShowResultIfNeeded(snap);
             return;
         }
 
+        if (intent is { Kind: HeroIntentKind.UseArtifact, Action: ArtifactAction.Stasis or ArtifactAction.Freeze } &&
+            OwnedItem(previous!.Hero, intent.ItemId) is { DefinitionId: ItemDefinitionId.TimekeepersHourglass, Artifact.Active: false })
+        {
+            ShowScreenFlash(new Color(1, 1, 1, 128 / 255f));
+            SpdUiAudio.PlaySfx(this, "teleport.mp3");
+        }
         _dungeonCanvas.StartInteraction(previous!, snap, feedback, intent);
         BeginPresentation(previous!, snap, feedback);
+    }
+
+    private void ProjectArrival(DungeonViewSnapshot? previous, DungeonViewSnapshot snap,
+        ImmutableArray<DungeonFeedbackEvent> feedback, bool travel, HeroIntent? intent)
+    {
+        bool newDepth = snap.Depth > _deepest;
+        ShowProjection(previous, snap, feedback, true);
+        if (travel && previous != null && !snap.IsGameOver && !snap.Hero.PendingResurrection)
+            PresentTravel(previous, snap, intent, feedback, newDepth);
+        for (var i = 0; i < feedback.Length; i++)
+            PlayCue(snap, feedback[i], i, null);
     }
 
     private void ShowProjection(DungeonViewSnapshot? previous, DungeonViewSnapshot snap,
@@ -1132,7 +1155,7 @@ public partial class DungeonPage : Control
         return color == null ? text : $"[color=#{color}]{text}[/color]";
     }
 
-    private void AppendLocalHint(string spdMarkupLine)
+    private void AppendLocalHint(string spdMarkupLine, MessageTone tone = MessageTone.Normal)
     {
         if (string.IsNullOrWhiteSpace(spdMarkupLine))
             return;
@@ -1152,7 +1175,20 @@ public partial class DungeonPage : Control
             WandRefusal.WardLimit => "items.wands.wandofwarding.no_more_wards",
             _ => null
         };
-        _localHints.Add(key == null ? new(spdMarkupLine, NewLine: true)
+        if (spdMarkupLine.StartsWith("items.artifacts.", StringComparison.Ordinal))
+        {
+            tone = spdMarkupLine switch
+            {
+                "items.artifacts.etherealchains.cant_pull" or "items.artifacts.etherealchains.cant_reach" or
+                "items.artifacts.etherealchains.rooted" or "items.artifacts.etherealchains.no_charge" or
+                "items.artifacts.masterthievesarmband.no_target" or "items.artifacts.masterthievesarmband.steal_shopkeeper" or
+                "items.artifacts.sandalsofnature.out_of_range" or "items.artifacts.skeletonkey.wont_open" or
+                "items.artifacts.skeletonkey.lock_no_space" or "items.artifacts.skeletonkey.invalid_target" => MessageTone.Warning,
+                _ => tone
+            };
+            spdMarkupLine = MenuWidgets.T(spdMarkupLine);
+        }
+        _localHints.Add(key == null ? new(spdMarkupLine, tone, NewLine: true)
             : new(MenuWidgets.T(key), MessageTone.Warning, NewLine: true));
         if (_localHints.Count > 6)
             _localHints.RemoveAt(0);
@@ -1426,6 +1462,10 @@ public partial class DungeonPage : Control
                         isInitial: false,
                         decision.UnconsumedFeedback, intent);
                     ResumeNote(decision.Snapshot!);
+                    if (!pause && intent is { Kind: HeroIntentKind.UseArtifact, Action: ArtifactAction.Outfit } &&
+                        decision.Snapshot is { IsGameOver: false, Hero.IsAlive: true } updated && !HasModalOpen() &&
+                        OwnedItem(updated.Hero, intent.ItemId) is { DefinitionId: ItemDefinitionId.DriedRose } rose)
+                        OpenGhostOutfit(updated, rose);
                     break;
 
                 case DungeonStateUpdateReceptionKind.ConsumeFeedbackOnly:
@@ -1529,6 +1569,8 @@ public partial class DungeonPage : Control
                         ConfirmJump(attempt.State, attempt.Cell);
                         return;
                     }
+                    if (decision.DiagnosticMessage == "items.artifacts.etherealchains.rooted")
+                        _dungeonCanvas.ShakeRootedHero();
                     if (!string.IsNullOrWhiteSpace(decision.DiagnosticMessage)
                         && !decision.DiagnosticMessage.StartsWith("Hero intent", StringComparison.Ordinal))
                         AppendLocalHint(decision.DiagnosticMessage);

@@ -238,6 +238,7 @@ public sealed partial class SpdDungeonCanvas : Control
     internal void ClearFeedback()
     {
         _shake.Clear();
+        _chain = null;
         _projectiles.Clear();
         _popups.Clear();
         _impacts.Clear();
@@ -304,6 +305,8 @@ public sealed partial class SpdDungeonCanvas : Control
     internal float ShowFeedback(DungeonViewSnapshot snapshot, DungeonFeedbackEvent fb,
         DungeonViewSnapshot? before = null)
     {
+        if (fb.Kind == DungeonFeedbackKind.ChainCast && before != null)
+            return CastChain(before, fb.TargetCell);
         if (fb.Kind is DungeonFeedbackKind.Sacrifice or DungeonFeedbackKind.SacrificeMarked)
         {
             ShowSacrifice(snapshot, fb, before);
@@ -396,6 +399,10 @@ public sealed partial class SpdDungeonCanvas : Control
             case DungeonFeedbackKind.PlantWithered:
             case DungeonFeedbackKind.GrassTrampled:
                 if (before != null) ShowPlantFeedback(before, snapshot, fb);
+                break;
+            case DungeonFeedbackKind.TalismanScan:
+                if (before != null) StartActorFeedback(fb, before, snapshot);
+                foreach (int cell in fb.ScannedCells.AsSpan()) CheckCell(snapshot, fb.SourceCell, cell);
                 break;
             case DungeonFeedbackKind.SearchPulse:
                 if (before != null) ShowSearch(before, fb.SourceCell, fb.Amount);
@@ -801,6 +808,7 @@ public sealed partial class SpdDungeonCanvas : Control
         // 5. 英雄
         var heroScreen = origin + HeroVisualCenter * _tileZoom;
         DrawHeroSprite(snap.Hero, heroScreen);
+        DrawChain(origin);
         if (_isAiming && snap.VisibleMobs.FirstOrDefault(m => m.Cell == AimTargetCell &&
                 !m.IsHiddenMimic && snap.Visible[m.Cell]) is { } aimed)
         {

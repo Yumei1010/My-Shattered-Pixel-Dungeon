@@ -23,9 +23,11 @@ public partial class DungeonPage
             const string key = "items.artifacts.unstablespellbook.";
             var exotic = ItemCatalog.Get(ScrollRules.Counterpart(id));
             var book = ItemCatalog.Get(ItemDefinitionId.UnstableSpellbook);
-            ShowItemOptions(snapshot, "SpellbookChoice", MenuWidgets.T(key + "name"), book.SpriteRect, MenuWidgets.T(key + "read_empowered"),
-                [new("ReadRegular", def.NameZh, () => DispatchHeroIntent(HeroIntent.ReadScroll(source, pending: true, option: 0)), Icon: def.SpriteRect),
-                 new("ReadExotic", exotic.NameZh, () => DispatchHeroIntent(HeroIntent.ReadScroll(source, pending: true, option: 1)), Icon: exotic.SpriteRect)],
+            static string ScrollTitle(ItemDefinition scroll) =>
+                MenuWidgets.Table("items").GetValueOrDefault(MenuLibrary.CatalogItemKey(scroll.Id) + ".name", scroll.NameZh);
+            ShowItemOptions(snapshot, "SpellbookChoice", MenuWidgets.T(key + "prompt"), book.SpriteRect, MenuWidgets.T(key + "read_empowered"),
+                [new("ReadRegular", ScrollTitle(def), () => DispatchHeroIntent(HeroIntent.ReadScroll(source, pending: true, option: 0))),
+                 new("ReadExotic", ScrollTitle(exotic), () => DispatchHeroIntent(HeroIntent.ReadScroll(source, pending: true, option: 1)))],
                 requireChoice: true);
             return;
         }

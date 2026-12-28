@@ -5,6 +5,7 @@
  * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
@@ -17,7 +18,8 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 public sealed partial class DungeonGameplaySystem
 {
-    private static float? Scry(FloorRuntimeState floor, HeroState hero, ItemInstance talisman, int target)
+    private static float? Scry(FloorRuntimeState floor, HeroState hero, ItemInstance talisman, int target,
+        List<DungeonFeedbackEvent> feedback)
     {
         if (talisman.CurCharges < 5) return null;
         var size = floor.Size;
@@ -39,6 +41,7 @@ public sealed partial class DungeonGameplaySystem
         var core = Ballistica.Cast(size, floor.Terrain, [], origin, target, BallisticaFlags.StopTarget);
         float angle = MathF.Floor(160 * (float)Math.Pow(.95, distance) + .5f);
         var area = WandCone.Cells(size, floor.Terrain, core, int.MaxValue, angle, BallisticaFlags.StopTarget);
+        feedback.Add(new(DungeonFeedbackKind.TalismanScan, origin, target) { ScannedCells = [.. area] });
         var state = talisman.Artifact!;
         var awareness = state.Awareness.IsDefaultOrEmpty ? new List<ArtifactAwareness>() : state.Awareness.ToList();
         int tiles = 0, exp = state.Exp, duration = 5 + 2 * talisman.Level;
@@ -52,7 +55,11 @@ public sealed partial class DungeonGameplaySystem
                 tiles++;
             }
             var terrain = floor.Terrain[cell];
-            if (RevealSecret(floor, cell)) exp += terrain == TerrainType.SecretDoor ? 100 : 5;
+            if (RevealSecret(floor, cell))
+            {
+                exp += terrain == TerrainType.SecretDoor ? 100 : 5;
+                feedback.Add(new(DungeonFeedbackKind.SecretFound, origin, cell));
+            }
             if (FindAliveMobAt(floor, cell) is { } mob && (IsEnemy(mob) || mob.IsHiddenMimic))
             {
                 if (!floor.Visibility.IsVisible(cell) && !mob.Detected)

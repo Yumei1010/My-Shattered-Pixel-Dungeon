@@ -59,16 +59,71 @@ public sealed partial class DungeonGameplaySystem
             return (true, 0, false, null, null);
         }
 
+        int oldLevel = item.Level;
+        string? refusal = null;
         float? time = item.DefinitionId switch
         {
-            CloakOfShadows or TimekeepersHourglass or TalismanOfForesight or MasterThievesArmband or EtherealChains =>
+            EtherealChains when intent.Action == ArtifactAction.Chains && intent.TargetItemId == 0 &&
+                floor.Size.ContainsCell(intent.TargetCell) =>
+                CastChains(runId, dungeon, floor, hero, actors, simulation, rng, feedback, item, intent.TargetCell, out refusal),
+            CloakOfShadows or TimekeepersHourglass or TalismanOfForesight or MasterThievesArmband =>
                 UseTimeArtifact(runId, dungeon, hero, floor, actors, simulation, rng, item, intent, feedback),
-            HolyTome or SkeletonKey or DriedRose or UnstableSpellbook =>
+            SkeletonKey when intent.Action == ArtifactAction.Insert && intent.TargetItemId == 0 =>
+                InsertKey(runId, dungeon, floor, hero, actors, simulation, rng, item, intent.TargetCell, feedback, out refusal),
+            HolyTome or DriedRose or UnstableSpellbook =>
                 UseSpecialArtifact(runId, dungeon, hero, floor, actors, simulation, rng, item, intent, feedback),
             _ => UsePersonalArtifact(runId, dungeon, hero, floor, actors, simulation, rng, item, intent, feedback)
         };
         if (!time.HasValue)
-            return (false, 0, false, RunReasonCodes.InvalidTarget, "神器资源不足或目标不可用。");
+        {
+            refusal ??= (item.DefinitionId, intent.Action) switch
+            {
+                (MasterThievesArmband, ArtifactAction.Steal) => "items.artifacts.masterthievesarmband.no_target",
+                (SandalsOfNature, ArtifactAction.Root) => "items.artifacts.sandalsofnature.out_of_range",
+                (DriedRose, ArtifactAction.Summon) when hero.GhostQuestCompleted && item.CurCharges == 100 =>
+                    "items.artifacts.driedrose.no_space",
+                _ => "神器资源不足或目标不可用。"
+            };
+            return (false, 0, false, RunReasonCodes.InvalidTarget, refusal);
+        }
+        // 同一动作可能一次连升多级。只在成功后记录一次，失败、取消和读档都不重放。
+        bool upgraded = item.Level > oldLevel;
+        switch (intent.Action)
+        {
+            case ArtifactAction.Scry when upgraded:
+                dungeon.AppendLog(runId, "你的护符变得更强大了！", new(AdventureAction.TalismanStronger));
+                break;
+            case ArtifactAction.Insert when upgraded:
+                dungeon.AppendLog(runId, "你的骷髅钥匙变得更强了！", new(AdventureAction.KeyStronger));
+                break;
+            case ArtifactAction.Steal when upgraded:
+                dungeon.AppendLog(runId, "你的袖章变得更强大了！", new(AdventureAction.ArmbandStronger));
+                break;
+            case ArtifactAction.Store when upgraded && item.Level == 10:
+                dungeon.AppendLog(runId, "你的号角已经吞噬了尽可能多的食物！", new(AdventureAction.HornMax));
+                break;
+            case ArtifactAction.Store when upgraded:
+                dungeon.AppendLog(runId, "号角吞噬了你提供的食物，变得更加强大了。", new(AdventureAction.HornStronger));
+                break;
+            case ArtifactAction.Store:
+                dungeon.AppendLog(runId, "号角吞噬了你提供的食物。", new(AdventureAction.HornStored));
+                break;
+            case ArtifactAction.Eat or ArtifactAction.Snack:
+                dungeon.AppendLog(runId, "你享用了号角中的食物。", new(AdventureAction.HornEat));
+                break;
+            case ArtifactAction.Feed when upgraded:
+                dungeon.AppendLog(runId, "你的鞋子尺寸变大了！", new(AdventureAction.SandalsStronger));
+                break;
+            case ArtifactAction.Feed:
+                dungeon.AppendLog(runId, "鞋子吸收了种子，看起来更健康了。", new(AdventureAction.SandalsFed));
+                break;
+            case ArtifactAction.Add:
+                dungeon.AppendLog(runId, "你将卷轴的能量注入了书中。", new(AdventureAction.SpellbookInfused));
+                break;
+            case var action when upgraded && ArtifactState.IsTomeSpell(action):
+                dungeon.AppendLog(runId, "你的圣典变得更强大了！", new(AdventureAction.TomeStronger));
+                break;
+        }
         hero.JustMovedThroughDoor = false;
         dungeon.TouchMutation(runId);
         return (true, time.Value, false, null, null);
@@ -88,13 +143,15 @@ public sealed partial class DungeonGameplaySystem
         {
             case (ChaliceOfBlood, ArtifactAction.Prick) when item.Level < 10 && intent.ScrollOption == 1 &&
                     !BuffRules.HasBuff(hero.Buffs, BuffKind.Invulnerability):
+                dungeon.AppendLog(runId, "你刺破了自己的手指，使你的生命精华流入了圣杯。", new(AdventureAction.ChalicePrick));
                 var (min, max) = ArtifactRules.PrickRange(item.Level);
                 int raw = ArmorGlyphEffects.AbsorbArmor(hero, rng.NormalIntRange(min, max), floor.Depth);
-                int damage = Math.Max(1, raw - CombatRules.RollDefense(rng, HeroDefense(hero)));
+                int prick = raw - CombatRules.RollDefense(rng, HeroDefense(hero));
+                int damage = Math.Max(1, prick);
                 damage = ApplyHeroDamage(hero, (int)MathF.Ceiling(damage *
                     WandAndRingRules.ComputeTenacityDamageMultiplier(bag, hero.Hp, hero.MaxHp)), out var damageBeat);
                 feedback.Add(new(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, damage, $"献祭 -{damage}")
-                    { HeroDamage = damageBeat, DamageSource = DungeonDamageSource.Magic });
+                    { HeroDamage = damageBeat, DamageSource = DungeonDamageSource.Magic, PrickDamage = Math.Max(0, prick) });
                 if (!hero.IsAlive) FatalDamage(runId, dungeon, "你在鲜血圣杯的献祭中失去了生命。", hero.Cell, feedback);
                 else ArtifactRules.Upgrade(item);
                 return 1;

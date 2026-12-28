@@ -59,8 +59,6 @@ public sealed partial class DungeonGameplaySystem
                 SpendTomeCharge(hero, item, cost);
                 return 0;
 
-            case (SkeletonKey, ArtifactAction.Insert) when intent.TargetItemId == 0:
-                return InsertKey(runId, dungeon, floor, hero, actors, simulation, rng, item, intent.TargetCell, feedback);
             case (DriedRose, ArtifactAction.Summon or ArtifactAction.Direct or ArtifactAction.Outfit):
                 return UseRose(runId, dungeon, floor, hero, actors, simulation, rng, item, intent, feedback);
             case (UnstableSpellbook, ArtifactAction.Read) when noTarget:

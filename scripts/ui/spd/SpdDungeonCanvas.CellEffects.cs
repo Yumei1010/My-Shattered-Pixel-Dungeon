@@ -34,12 +34,14 @@ public sealed partial class SpdDungeonCanvas
 
     private void ShowSearch(DungeonViewSnapshot snap, int source, int radius)
     {
-        foreach (int cell in VisibleSquare(snap, source, radius))
-        {
-            if (cell == source) continue;
-            float delay = MathF.Pow(snap.Size.EuclideanDistance(source, cell) - 1, .67f) / 10;
-            _cellEffects.Add(new(cell, CellEffectKind.Search, delay));
-        }
+        foreach (int cell in VisibleSquare(snap, source, radius)) CheckCell(snap, source, cell);
+    }
+
+    private void CheckCell(DungeonViewSnapshot snap, int source, int cell)
+    {
+        if (cell == source) return;
+        float delay = MathF.Pow(snap.Size.EuclideanDistance(source, cell) - 1, .67f) / 10;
+        _cellEffects.Add(new(cell, CellEffectKind.Search, delay));
     }
 
     // 回收后释放的陷阱不在地面列表中，连锁引爆也会改变地形。以触发事件为准。

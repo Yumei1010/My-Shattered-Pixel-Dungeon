@@ -20,20 +20,20 @@ public sealed class DungeonCameraShake
         {
             // Goo.damageRoll 已在 attackProc 前清空蓄力。猛击标记只描述本次攻击，不能据此震屏。
             case DungeonFeedbackKind.TrapTriggered when visibleTrap == TrapKind.Rockfall:
-                Start(3, .7f);
+                Start(3, .7f, strength);
                 break;
             case DungeonFeedbackKind.WandZapped when cue.Label == ItemDefinitionId.WandLightning &&
                 cue.TargetCell == heroCell && cue.SourceCell != heroCell:
-                Start(2, .3f);
+                Start(2, .3f, strength);
                 break;
         }
+    }
 
-        void Start(float magnitude, float duration)
-        {
-            _magnitude = magnitude * Math.Clamp(strength, 0, 4);
-            _duration = _remaining = duration;
-            if (_magnitude == 0) Clear();
-        }
+    internal void Start(float magnitude, float duration, int strength)
+    {
+        _magnitude = magnitude * Math.Clamp(strength, 0, 4);
+        _duration = _remaining = duration;
+        if (_magnitude == 0) Clear();
     }
 
     public void Advance(float dt)

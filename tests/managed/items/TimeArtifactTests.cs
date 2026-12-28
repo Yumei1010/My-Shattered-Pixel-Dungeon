@@ -1,3 +1,6 @@
+using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
+using MyShatteredPixelDungeon.scripts.cqrs.run.events;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
@@ -236,6 +239,10 @@ public sealed class TimeArtifactTests : EquipmentCommandFixture
     public async Task P305_A_ChainPullPassesAnIntermediateWallButNeedsAConnectedDestination()
     {
         var chains = await Wear(EtherealChains);
+        List<DungeonFeedbackEvent> cues = [];
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => cues.AddRange(e.Snapshot.Feedback));
+        List<RunRequestResultEvent> results = [];
+        _arch.Context.RegisterEvent<RunRequestResultEvent>(results.Add);
         int w = Floor.Size.Width;
         int start = Hero.Cell, landing = start - 2 * w;
         Floor.SetTerrain(start - w, TerrainType.Wall);
@@ -254,11 +261,17 @@ public sealed class TimeArtifactTests : EquipmentCommandFixture
         chains.CurCharges = 1;
         await Use(chains, ArtifactAction.Chains, landing);
         Assert.Equal((start, time, 1), (Hero.Cell, Time, chains.CurCharges));
+        Assert.Empty(cues);
+        Assert.Equal(new[] { "cant_reach", "rooted", "no_charge" }.Select(k => "items.artifacts.etherealchains." + k),
+            results.Select(r => r.DiagnosticMessage));
         chains.CurCharges = 5;
         SetTrap(landing);
         await Use(chains, ArtifactAction.Chains, landing);
         Assert.Equal((landing, time + 1, 3), (Hero.Cell, Time, chains.CurCharges));
         Assert.False(Floor.Traps[landing].Active);
+        Assert.Equal(new DungeonFeedbackEvent(DungeonFeedbackKind.ChainCast, start, landing, 2)
+            { PullLanding = landing }, cues[0]);
+        Assert.Contains(cues.Skip(1), c => c.Kind == DungeonFeedbackKind.TrapTriggered);
         await Resume();
         Assert.Equal(landing, Hero.Cell);
         Assert.Equal(3, Bag.Artifact(EtherealChains)!.CurCharges);
@@ -268,6 +281,8 @@ public sealed class TimeArtifactTests : EquipmentCommandFixture
     public async Task P305_A_ChainPullsMobToFirstOpenCellEvenIfHeroRooted()
     {
         var chains = await Wear(EtherealChains);
+        List<DungeonFeedbackEvent> cues = [];
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => cues.AddRange(e.Snapshot.Feedback));
         var enemy = Target();
         int w = Floor.Size.Width, start = Hero.Cell;
         enemy.Cell = start - 3 * w;
@@ -280,6 +295,8 @@ public sealed class TimeArtifactTests : EquipmentCommandFixture
         float now = Time;
         await Use(chains, ArtifactAction.Chains, enemy.Cell);
         Assert.Equal((start - w, 3, now), (enemy.Cell, chains.CurCharges, Time));
+        Assert.Equal(new DungeonFeedbackEvent(DungeonFeedbackKind.ChainCast, start, start - 3 * w, 2)
+            { PullLanding = start - w }, Assert.Single(cues, c => c.Kind == DungeonFeedbackKind.ChainCast));
     }
 
     [Fact]
@@ -400,12 +417,20 @@ public sealed class TimeArtifactTests : EquipmentCommandFixture
         await Act(HeroIntent.Wait());
         Assert.False(Floor.Visibility.IsVisible(target));
         float now = Time;
+        List<DungeonFeedbackEvent> cues = [];
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => cues.AddRange(e.Snapshot.Feedback));
         charm.CurCharges = 4;
         await Use(charm, ArtifactAction.Scry, start - w);
         Assert.Equal(now, Time);
         charm.CurCharges = 5;
         await Use(charm, ArtifactAction.Scry, start - w);
         Assert.Equal((now + 1, 0, 1), (Time, charm.CurCharges, charm.Level));
+        var scan = Assert.Single(cues, c => c.Kind == DungeonFeedbackKind.TalismanScan);
+        Assert.Equal((start, start - 5 * w), (scan.SourceCell, scan.TargetCell));
+        Assert.Contains(target, scan.ScannedCells);
+        Assert.DoesNotContain(start + w, scan.ScannedCells);
+        Assert.Contains(cues, c => c.Kind == DungeonFeedbackKind.SecretFound && c.TargetCell == start - 2 * w);
+        Assert.Contains(Dungeon.BuildViewSnapshot().LogMessages, m => m?.Action == AdventureAction.TalismanStronger);
         Assert.True(enemy.Detected);
         Assert.True(Floor.Visibility.IsVisible(target));
         Assert.Equal(TerrainType.Door, Floor.Terrain[start - 2 * w]);

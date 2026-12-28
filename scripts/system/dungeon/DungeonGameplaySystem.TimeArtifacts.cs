@@ -62,11 +62,9 @@ public sealed partial class DungeonGameplaySystem
         }
 
         if (item.CurCharges < 1 || !floor.Size.ContainsCell(cell) || cell == hero.Cell) return null;
-        if (item.DefinitionId == EtherealChains && intent.Action == ArtifactAction.Chains)
-            return CastChains(runId, dungeon, floor, hero, actors, simulation, rng, feedback, item, cell);
         float? time = (item.DefinitionId, intent.Action) switch
         {
-            (TalismanOfForesight, ArtifactAction.Scry) => Scry(floor, hero, item, cell),
+            (TalismanOfForesight, ArtifactAction.Scry) => Scry(floor, hero, item, cell, feedback),
             (MasterThievesArmband, ArtifactAction.Steal) => Steal(runId, dungeon, floor, hero, item, cell, rng, feedback),
             _ => null
         };
@@ -99,7 +97,7 @@ public sealed partial class DungeonGameplaySystem
         return invisible;
     }
 
-    private static void TickTimeArtifacts(HeroState hero)
+    private static void TickTimeArtifacts(RunId runId, DungeonModel dungeon, HeroState hero)
     {
         if (hero.Belongings.Artifact(TalismanOfForesight) is { Artifact: { } state } talisman &&
             !state.Awareness.IsDefaultOrEmpty)
@@ -118,7 +116,10 @@ public sealed partial class DungeonGameplaySystem
         {
             cloak.CurCharges--;
             cloak.Artifact = cloak.Artifact with { Timer = 4 };
+            int level = cloak.Level;
             ArtifactRules.GainCastExperience(cloak, hero.Level, 1);
+            if (cloak.Level > level)
+                dungeon.AppendLog(runId, "你的斗篷变得更强大了！", new(AdventureAction.CloakStronger));
         }
     }
 

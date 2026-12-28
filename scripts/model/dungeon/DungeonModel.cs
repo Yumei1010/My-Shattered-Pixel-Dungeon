@@ -812,7 +812,8 @@ public sealed class DungeonModel
             item.CurChargeKnown ? item.CurCharges : 0,
             (wandInfo != null ? item.Identified : item.CurChargeKnown) ? item.MaxCharges : 0,
             item.CurChargeKnown,
-            HeroQuickSlotsState.IsBindable(item, hero.HeroClassId),
+            // 圣杯没有默认动作。选择器不接受新绑定，但旧档已有的快捷槽仍保留。
+            def.Id != ItemDefinitionId.ChaliceOfBlood && HeroQuickSlotsState.IsBindable(item, hero.HeroClassId),
             boundSlot,
             item.CastWandId != null,
             defaultThrow,
@@ -829,6 +830,8 @@ public sealed class DungeonModel
             CanBrew = !isEquipped && AlchemyRecipes.Usable(item),
             IntuitionUsed = def.Id == ItemDefinitionId.StoneOfIntuition && hero.IntuitionUsed,
             CursedKnown = item.CursedKnown || isEquipped,
+            GhostWeaponInfo = item.GhostWeapon is { } weapon ? BuildItemSnapshot(weapon, hero, false) : null,
+            GhostArmorInfo = item.GhostArmor is { } ghostArmor ? BuildItemSnapshot(ghostArmor, hero, false) : null,
             WandInfo = wandInfo,
             LastThrow = lastThrow
         };

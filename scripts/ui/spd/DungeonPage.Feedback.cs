@@ -168,6 +168,19 @@ public partial class DungeonPage
         for (var i = 0; i < feedback.Length; i++)
         {
             var cue = feedback[i];
+            // 锁链完全展开后才开始牵引。用落地时的格子衔接陷阱、死亡和怪物行动。
+            if (cue.Kind == ChainCast && cue.PullLanding is { } landing)
+            {
+                yield return PlayCue(after, cue, i, null, before: before);
+                before = _dungeonCanvas.PullChain(before, cue.TargetCell, landing);
+                yield return SpdDungeonCanvas.PushDuration;
+                if (before.FloorId != after.FloorId)
+                {
+                    ProjectArrival(before, after, feedback[(i + 1)..], travel: true, intent: null);
+                    yield break;
+                }
+                continue;
+            }
             // 弓步刺落地后才出手。前进和前摇期间不能提前显示目标的警觉、扣血或死亡。
             if (!projected && cue is { Kind: HeroMoved, IsRapierLunge: true } &&
                 cue.TargetCell == after.Hero.Cell && feedback.Any(f => f.IsRapierLunge &&

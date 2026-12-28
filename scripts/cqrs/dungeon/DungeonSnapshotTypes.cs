@@ -62,8 +62,12 @@ public enum DungeonFeedbackKind
     PlantWithered = 42,
     SentryCharging = 43,
     WellUsed = 44,
+    ChainCast = 45,
     Sacrifice = 46,
     SacrificeMarked = 47,
+    TalismanScan = 48,
+    SpellbookRead = 49,
+    ArmbandSurprise = 50,
     HeroRevived = 51
 }
 
@@ -120,6 +124,15 @@ public readonly record struct DungeonFeedbackEvent(
 
     // 玩家可以走到回旋镖的折返点，不能根据出发格推测返程。
     [JsonIgnore] public bool IsBoomerangReturn { get; init; }
+
+    // 锁链指向的角色可能在落地时触发陷阱或死亡，不能从回合末位置推断牵引落点。
+    [JsonIgnore] public int? PullLanding { get; init; }
+
+    // 保留探查时的扇形范围，施放后护符可能已经升级或耗尽。
+    [JsonIgnore] public ImmutableArray<int> ScannedCells { get; init; }
+
+    // 圣杯穿透防御后的原始伤害决定是否播放暗影，实际扣血还会受护盾影响。
+    [JsonIgnore] public int PrickDamage { get; init; }
 
     [JsonIgnore] public bool IsRapierLunge { get; init; }
 
@@ -237,6 +250,11 @@ public sealed record ItemSnapshot(
 {
     [JsonIgnore]
     public WandInfoSnapshot? WandInfo { get; init; }
+
+    [JsonIgnore]
+    public ItemSnapshot? GhostWeaponInfo { get; init; }
+    [JsonIgnore]
+    public ItemSnapshot? GhostArmorInfo { get; init; }
 
     [JsonIgnore]
     public bool CursedKnown { get; init; }

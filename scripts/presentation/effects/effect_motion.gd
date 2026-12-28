@@ -3,7 +3,7 @@ extends RefCounted
 ## Derived from SPD 4.0.3, commit 0fbf411d. GPL-3.0-or-later.
 ## Copyright (C) 2012-2015 Oleg Dolya; 2014-2026 Evan Debenham.
 
-const PROFILES = ["flame", "elmo", "goo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "sacrifice", "bubble", "blast", "blood", "blood_burst", "leaf", "magic", "white", "force", "ward", "ward_up", "healing", "question", "light", "shadow_up", "toxic", "corrosion_gas", "paralysis_gas", "steam", "star", "jet", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow", "shaft", "coin", "sewer_leaf", "sink", "magic_attracting", "earth", "earth_burst", "earth_attract", "shadow", "rainbow", "rock", "scream"]
+const PROFILES = ["flame", "elmo", "goo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "sacrifice", "bubble", "blast", "blood", "blood_burst", "leaf", "magic", "white", "force", "ward", "ward_up", "healing", "question", "light", "shadow_up", "toxic", "corrosion_gas", "paralysis_gas", "steam", "star", "jet", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow", "shaft", "coin", "sewer_leaf", "sink", "magic_attracting", "earth", "earth_burst", "earth_attract", "shadow", "shadow_curse", "rainbow", "rock", "scream"]
 
 
 static func create_particle(profile: StringName, random: Callable) -> Dictionary:
@@ -132,6 +132,11 @@ static func create_particle(profile: StringName, random: Callable) -> Dictionary
 				s.color = _rgb_lerp(Color.html("fff266"), Color.html("80771a"), random.call(0.0, 1.0))
 			else:
 				s.color = _rgb_lerp(Color.html("805500"), Color.html("332500"), random.call(0.0, 1.0))
+		&"shadow_curse":
+			s.life = 0.5
+			s.base_size = 8.0
+			s.velocity = _polar(random.call(0.0, TAU), random.call(16.0, 32.0))
+			s.position -= s.velocity * s.life
 		&"shadow":
 			s.life = 0.5
 			s.base_size = 6.0
@@ -264,7 +269,7 @@ static func step(s: Dictionary, dt: float, random: Callable, emitter := Vector2.
 			s.alpha = maxf(0.0, minf(t, p))
 			s.size = maxf(0.0, 4.0 * t)
 		&"leaf", &"sewer_leaf", &"earth", &"earth_burst", &"earth_attract": s.size = s.base_size * p
-		&"shadow", &"shadow_up":
+		&"shadow", &"shadow_up", &"shadow_curse":
 			s.color = _rgb_lerp(Color.BLACK, Color.html("440044"), p)
 			s.alpha = p * p * 4.0 if p < 0.5 else t * 2.0
 			s.size = s.base_size * p

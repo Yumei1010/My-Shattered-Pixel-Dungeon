@@ -42,7 +42,7 @@ public sealed partial class SpdDungeonCanvas
     }
 
     private const float CorpseFade = 3f;
-    private const float PushDuration = .15f;
+    internal const float PushDuration = .15f;
     private readonly Dictionary<ActorId, int> _pushOrigins = [];
     private readonly Dictionary<int, MobSnapshot> _fatalPushes = [];
     private bool _heroPushed, _heroLunging, _awaitingHeroDeath;
@@ -157,6 +157,7 @@ public sealed partial class SpdDungeonCanvas
 
         switch (feedback.Kind)
         {
+            case DungeonFeedbackKind.TalismanScan:
             case DungeonFeedbackKind.ProjectileThrown:
             case DungeonFeedbackKind.WandZapped:
             case DungeonFeedbackKind.HeroAttackHit:
@@ -164,6 +165,7 @@ public sealed partial class SpdDungeonCanvas
             case DungeonFeedbackKind.HeroAttackMiss:
                 if (source != hero.Cell && !feedback.IsRapierLunge) break;
                 string gesture = feedback.Kind is DungeonFeedbackKind.ProjectileThrown or DungeonFeedbackKind.WandZapped
+                    or DungeonFeedbackKind.TalismanScan
                     ? "zap" : "attack";
                 StartHeroPose(hero, dx);
                 return Play(hero.ActorId, Clip(HeroArt(hero), gesture), _heroLooksLeft);

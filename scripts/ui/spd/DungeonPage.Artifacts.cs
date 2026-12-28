@@ -8,6 +8,7 @@
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
+using MyShatteredPixelDungeon.scripts.presentation;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.mechanics;
@@ -42,14 +43,52 @@ public partial class DungeonPage
         };
     }
 
-    // 快捷槽与右键、详情菜单使用相同的可用性和选择流程。
+    // 原版快捷槽直接执行默认动作。无法使用时给出该神器的原因，不自动改选其它动作。
     private void ActivateArtifactShortcut(HeroSnapshot hero, ItemSnapshot item)
     {
         if (_inFlightIntentRequestId.HasValue || HasModalOpen() || _latestSnapshot is not { } snapshot) return;
         CancelAimingMode();
         var action = ArtifactActions(hero, item).FirstOrDefault(a => a.Primary || a.Key == "Prick");
-        if (action is { Enabled: true }) action.Execute();
-        else ShowItemActions(snapshot, item);
+        if (action is { Enabled: true })
+        {
+            action.Execute();
+            return;
+        }
+
+        if (hero.Buffs.Any(b => b.Kind == BuffKind.MagicImmune)) return;
+        if (item.DefinitionId == DriedRose && !hero.GhostQuestCompleted || item.DefinitionId == ChaliceOfBlood)
+        {
+            ShowItemActions(snapshot, item);
+            return;
+        }
+        if (item.DefinitionId == UnstableSpellbook && hero.Buffs.Any(b => b.Kind == BuffKind.Blindness))
+        {
+            AppendLocalHint(T("items.artifacts.unstablespellbook.blinded"), MessageTone.Warning);
+            return;
+        }
+        if (item is { DefinitionId: SandalsOfNature, Cursed: true }) return;
+        if (!IsWornArtifact(hero, item))
+        {
+            AppendLocalHint(T("items.artifacts.artifact.need_to_equip"));
+            return;
+        }
+
+        bool empty = item.CurCharges <= 0;
+        string? reason = item.DefinitionId switch
+        {
+            HornOfPlenty => "no_food",
+            SandalsOfNature => item.Artifact?.Seed == null ? "no_effect" : "low_charge",
+            DriedRose when item.CurCharges != item.MaxCharges => "no_charge",
+            EtherealChains or MasterThievesArmband or TimekeepersHourglass or UnstableSpellbook when empty => "no_charge",
+            TalismanOfForesight => item.CurCharges < 5 ? "low_charge" : null,
+            _ when item.Cursed => "cursed",
+            CloakOfShadows when empty => "no_charge",
+            _ => null
+        };
+        if (reason == null) return;
+        bool warn = reason == "cursed" && item.DefinitionId is AlchemistsToolkit or EtherealChains or MasterThievesArmband or SkeletonKey;
+        AppendLocalHint(T(MenuLibrary.CatalogItemKey(item.DefinitionId) + "." + reason),
+            warn ? MessageTone.Warning : MessageTone.Normal);
     }
 
     private IEnumerable<ItemAction> ArtifactActions(HeroSnapshot hero, ItemSnapshot item)
@@ -93,7 +132,7 @@ public partial class DungeonPage
             case AlchemistsToolkit:
                 yield return new("Brew", Text("ac_brew"), () =>
                 {
-                    if (item.Artifact is { Timer: > 0 }) AppendLocalHint(Text("not_ready"));
+                    if (item.Artifact is { Timer: > 0 }) AppendLocalHint(Text("not_ready"), MessageTone.Warning);
                     else DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Brew));
                 }, true);
                 if (canGrow) yield return new("Energize", Text("ac_energize"), () => OpenArtifactChoice(item));
@@ -139,7 +178,7 @@ public partial class DungeonPage
                 if (charged)
                     yield return new("Read", Text("ac_read"), () =>
                     {
-                        if (hero.Buffs.Any(b => b.Kind == BuffKind.Blindness)) AppendLocalHint(Text("blinded"));
+                        if (hero.Buffs.Any(b => b.Kind == BuffKind.Blindness)) AppendLocalHint(Text("blinded"), MessageTone.Warning);
                         else DispatchHeroIntent(HeroIntent.Artifact(id, ArtifactAction.Read));
                     }, true);
                 if (canGrow) yield return new("Add", Text("ac_add"), () => OpenArtifactPicker(item, ArtifactAction.Add));
@@ -150,14 +189,21 @@ public partial class DungeonPage
     private void AimArtifact(ItemSnapshot item, ArtifactAction action, string prompt)
     {
         CancelAutoWalk();
+        EndExamine();
+        CancelAimingMode();
         _artifactAim = action;
         _aimingItemId = item.ItemId;
         _aimingAction = HeroIntentKind.UseArtifact;
         _aimingCollisionFlags = BallisticaFlags.StopTarget;
-        _aimBannerLabel.Text = prompt;
-        _aimBannerPanel.Visible = true;
-        _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags,
-            directional: action == ArtifactAction.Scry);
+        _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, directional: action == ArtifactAction.Scry);
+        _throwPrompt.GetNode<Label>("Prompt").Text = prompt;
+        // 只有 usesTargeting 的神器会在来源格和当前敌人处显示黄框。
+        if (action is ArtifactAction.Chains or ArtifactAction.Steal) ShowAimTarget(item);
+        else
+        {
+            _throwPrompt.Show();
+            LayoutMapOverlay();
+        }
     }
 
     private static string SpellName(ArtifactAction spell) =>
@@ -167,7 +213,7 @@ public partial class DungeonPage
     {
         if (item.CurCharges < ArtifactState.SpellCost(spell))
         {
-            AppendLocalHint(MenuWidgets.T("items.artifacts.holytome.no_spell"));
+            AppendLocalHint(MenuWidgets.T("items.artifacts.holytome.no_spell"), MessageTone.Warning);
             return;
         }
         if (spell != ArtifactAction.GuidingLight)
@@ -244,7 +290,7 @@ public partial class DungeonPage
                 int levels = Math.Min(ArtifactRules.LevelCap(item.DefinitionId) - item.Level, hero.AlchemyEnergy / 6);
                 if (levels < 1)
                 {
-                    AppendLocalHint(MenuWidgets.T(kit + "need_energy"));
+                    AppendLocalHint(MenuWidgets.T(kit + "need_energy"), MessageTone.Warning);
                     return;
                 }
                 message = MenuWidgets.T(kit + "energize_desc");
@@ -389,24 +435,78 @@ public partial class DungeonPage
     private void OpenGhostOutfit(DungeonViewSnapshot snapshot, ItemSnapshot rose)
     {
         const string key = "items.artifacts.driedrose$wndghosthero.";
-        ItemOption Slot(bool weapon)
+        var layer = MenuLayer.Open(this, "ArtifactPicker");
+        var panel = InventoryDialog(layer, 128, 100);
+        InventoryIcon(panel, rose.SpriteRect, 6, 6);
+        Text(panel, T(key + "title"), 25, 6, 97, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        var body = Rich(panel, HeroEffectText.Format(T(key + "desc"), GhostEquipmentRules.Strength(rose.Level)));
+        body.Position = new(6, 24);
+        body.FitContent = false;
+        body.ScrollActive = true;
+        body.MouseFilter = MouseFilterEnum.Stop;
+        body.Size = new(116, 10);
+        var left = Slot(true, rose.GhostWeaponInfo);
+        var right = Slot(false, rose.GhostArmorInfo);
+        void Fit()
+        {
+            float height = Math.Min(body.GetContentHeight(), Math.Max(12, DetailHeight(layer.Surface.Size) - 66));
+            body.Size = new(116, height);
+            left.Position = new(26, height + 26);
+            right.Position = new(70, height + 26);
+            panel.Size = new(128, height + 66);
+        }
+        layer.Resized += Fit;
+        Fit();
+
+        Button Slot(bool weapon, ItemSnapshot? equipped)
         {
             string slot = weapon ? "Weapon" : "Armor";
-            var equipped = weapon ? rose.GhostWeapon : rose.GhostArmor;
+            var button = Btn(panel, (equipped == null ? "Select" : "Reclaim") + slot, "", 0, 0, 32, 32, () => { }, "red_button");
+            bool Current() => ReferenceEquals(snapshot, _latestSnapshot) && !layer.IsQueuedForDeletion() &&
+                layer.IsVisibleInTree() && HasActiveViewSession && !HasPendingIntentRequest;
             if (equipped != null)
-                return new("Reclaim" + slot, MenuWidgets.Local("取回 ", "取回 ", "Retrieve ") + AdventureText.Item(equipped),
-                    () => DispatchHeroIntent(HeroIntent.Artifact(rose.ItemId, ArtifactAction.Outfit, option: weapon ? 0 : 1)));
+            {
+                InventoryIcon(button, equipped.SpriteRect, 8, 8);
+                string strength = equipped.Identified ? $":{equipped.StrReq}" : $"{equipped.StrReq}?";
+                Text(button, strength, 9, 0, 22, 8, 7, equipped.Identified ? Colors.White : new Color("ff8800"), HorizontalAlignment.Right);
+                if (equipped.Identified && equipped.Level != 0)
+                    Text(button, equipped.Level.ToString("+0;-0"), 1, 23, 30, 8, 7,
+                        new Color(equipped.Level > 0 ? "44ff44" : "ff4444"), HorizontalAlignment.Right);
+                BindHold(button, () =>
+                {
+                    if (!Current()) return;
+                    layer.Close();
+                    DispatchHeroIntent(HeroIntent.Artifact(rose.ItemId, ArtifactAction.Outfit, option: weapon ? 0 : 1));
+                }, () => { if (Current()) ShowItemActions(snapshot, equipped, infoOnly: true); }, owner: layer);
+                return button;
+            }
 
-            var prompt = MenuWidgets.T(key + (weapon ? "weapon_prompt" : "armor_prompt"));
+            var glyph = Art(button, "backpack", 8, 8, 16);
+            glyph.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
+            glyph.Texture = GD.Load<Texture2D>(weapon ? "res://resource/art/items/weapon_holder.tres" : "res://resource/art/items/armor_holder.tres");
             var category = weapon ? ItemCategory.Weapon : ItemCategory.Armor;
-            return new("Select" + slot, prompt, () => PickItem(snapshot, prompt,
-                target => target is { CanOutfitGhost: true } && target.Category == category,
-                target => DispatchHeroIntent(HeroIntent.Artifact(rose.ItemId, ArtifactAction.Outfit, target!.ItemId)),
-                () => OpenGhostOutfit(snapshot, rose), mainBag: true));
+            var prompt = T(key + (weapon ? "weapon_prompt" : "armor_prompt"));
+            button.Pressed += () =>
+            {
+                if (!Current()) return;
+                // 保留配置窗，让取消选物自然回到原槽位。选择无效装备时再按原版解释原因。
+                PickItem(snapshot, prompt, candidate => candidate?.Category == category, selected =>
+                {
+                    if (!Current() || selected == null) return;
+                    layer.Close();
+                    if (!selected.CanOutfitGhost)
+                    {
+                        string reason = selected.ClassArmor != null || selected.Seal != null || ItemCatalog.Get(selected.DefinitionId).IsUniqueWeapon
+                            ? "cant_unique" : !selected.CursedKnown || selected.Cursed ? "cant_cursed"
+                            : selected.Identified ? "cant_strength" : "cant_strength_unknown";
+                        AppendLocalHint(T(key + reason), MessageTone.Warning);
+                        return;
+                    }
+                    DispatchHeroIntent(HeroIntent.Artifact(rose.ItemId, ArtifactAction.Outfit, selected.ItemId));
+                }, mainBag: true);
+            };
+            return button;
         }
-        ShowItemOptions(snapshot, "ArtifactPicker", MenuWidgets.T(key + "title"), rose.SpriteRect,
-            HeroEffectText.Format(MenuWidgets.T(key + "desc"), GhostEquipmentRules.Strength(rose.Level)),
-            [Slot(true), Slot(false), new("CancelArtifact", MenuWidgets.Local("取消", "取消", "Cancel"), () => { })]);
     }
 
     private void OpenToolkit(DungeonViewSnapshot snapshot)

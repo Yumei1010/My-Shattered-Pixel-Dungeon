@@ -1590,7 +1590,14 @@ public sealed partial class DungeonGameplaySystem(
                 WandAndRingRules.GainWandExperience(item, amount / (float)threshold);
         }
         AdvanceRingPassiveIdentification(runId, dungeon, hero, amount, threshold, feedback);
-        if (!hero.MagicImmune) ArtifactRules.GainExperience(hero.Belongings, amount / (float)threshold);
+        if (!hero.MagicImmune)
+        {
+            var chains = hero.Belongings.Artifact(ItemDefinitionId.EtherealChains);
+            int level = chains?.Level ?? 0;
+            ArtifactRules.GainExperience(hero.Belongings, amount / (float)threshold);
+            if (chains?.Level > level)
+                dungeon.AppendLog(runId, "你的锁链变得更强大了！", new(AdventureAction.ChainsStronger));
+        }
         while (hero.Exp >= CombatRules.MaxExpForLevel(hero.Level))
         {
             if (hero.Level >= 30)
@@ -2373,7 +2380,7 @@ public sealed partial class DungeonGameplaySystem(
             TickArtifacts(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
             if (hero.Belongings.Artifact(ItemDefinitionId.TimekeepersHourglass) is { Cursed: true } && rng.NextInt(10) == 0)
                 hourglassDelays++;
-            TickTimeArtifacts(hero);
+            TickTimeArtifacts(runId, dungeon, hero);
             TickKeyWalls(floor);
 
             // 饥饿度与饿晕扣血（Boss 封锁楼层期间按原版 LockedFloor 暂停饥饿消耗）

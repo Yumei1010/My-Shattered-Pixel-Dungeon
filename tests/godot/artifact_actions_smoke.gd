@@ -7,6 +7,8 @@ const ACTIONS := {
 	"timekeepers_hourglass": "Activate",
 	"holy_tome": "Cast",
 	"dried_rose": "Outfit",
+	"ethereal_chains": "Chains",
+	"master_thieves_armband": "Steal",
 	"talisman_of_foresight": "Scry"
 }
 
@@ -44,7 +46,15 @@ func _run() -> void:
 	if not page or not await _press_all(page, ["Items3", "ActionEquip"]) or not await _settled(page, 1):
 		return
 	# 详情按原版省去“设快捷”。从空槽选装备，触屏可直接长按装备绑定。
-	if "--touch" in args:
+	if id == "chalice_of_blood":
+		if not await _press_all(page, ["QuickSlotButton_3"]):
+			return
+		if not _find_button(page, "Equipment2").disabled:
+			_fail("The chalice does not have a default shortcut action.")
+			return
+		_close_top()
+		await _wait_frames(4)
+	elif "--touch" in args:
 		await _hold_artifact(page)
 	elif not await _press_all(page, ["QuickSlotButton_3", "Equipment2"]):
 		return
@@ -73,11 +83,12 @@ func _run() -> void:
 			_fail("Missing chalice lethality estimate.")
 			return
 	await _capture_save("artifact-" + id + "-choice")
-	if id in ["holy_tome", "talisman_of_foresight"]:
-		if not page.get("IsAimingMode"):
+	if id in ["ethereal_chains", "master_thieves_armband", "holy_tome", "talisman_of_foresight"]:
+		var cancel := _find_button(page, "CancelThrow")
+		if not page.get("IsAimingMode") or not cancel or not cancel.is_visible_in_tree() or page.find_child("AimBannerPanel", true, false).visible:
 			_fail("Missing artifact aiming for " + id)
 			return
-		await _click_control(page.find_child("DungeonCanvas", true, false), MOUSE_BUTTON_RIGHT)
+		await _click_control(cancel)
 	elif id == "timekeepers_hourglass":
 		_close_top()
 		await _wait_frames(4)
@@ -86,6 +97,24 @@ func _run() -> void:
 			_fail("Horn storage did not start a filtered bag selection.")
 			return
 		await _close_top()
+		await _wait_frames(4)
+	elif id == "dried_rose":
+		var weapon := _find_button(page, "SelectWeapon")
+		var armor := _find_button(page, "SelectArmor")
+		if not weapon or not armor or weapon.get_global_rect().end.x >= armor.global_position.x:
+			_fail("Ghost weapon and armor must be separate slots.")
+			return
+		if not await _press_all(page, ["SelectWeapon"]):
+			return
+		if not _find_button(page, "BagSlot1").disabled or _find_button(page, "BagSlot0").disabled:
+			_fail("The ghost's weapon slot did not request a melee weapon.")
+			return
+		_close_top()
+		await _wait_frames(4)
+		if not page.find_child("ArtifactPicker", true, false):
+			_fail("Cancelling the weapon picker must restore the ghost outfit.")
+			return
+		_close_top()
 		await _wait_frames(4)
 	elif not await _press_all(page, ["CancelArtifact"]):
 		return
@@ -100,11 +129,13 @@ func _run() -> void:
 	var before: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slot)).dungeon.hero
 	var worn: Dictionary = before.equippedArtifact1
 	if worn.itemId != source.itemId or not worn.identified or worn.level != 0 or worn.curCharges != source.curCharges \
-			or before.quickSlots[2].itemId != source.itemId or before.backpack.size() != initial.backpack.size() - 1:
+			or (id != "chalice_of_blood" and before.quickSlots[2].itemId != source.itemId) \
+			or before.backpack.size() != initial.backpack.size() - 1:
 		_fail("Equip, bind or cancel changed the wrong item for " + id)
 		return
 	page = await _continue_seed_slot()
-	if not page or not await _press_all(page, ["QuickSlotButton_3"]):
+	var activation := ["Equipment2", "ActionPrick"] if id == "chalice_of_blood" else ["QuickSlotButton_3"]
+	if not page or not await _press_all(page, activation):
 		return
 	var turn := 2
 	match id:
@@ -112,7 +143,10 @@ func _run() -> void:
 			if not await _press_all(page, ["ChoosePrick1"]):
 				return
 		"horn_of_plenty":
-			if not await _press_all(page, ["ActionStore", "Items1"]):
+			if page.find_child("ItemPopupLayer", true, false) or page.get("IsAimingMode"):
+				_fail("An empty horn must report no food without opening an item dialog.")
+				return
+			if not await _press_all(page, ["Equipment2", "ActionStore", "Items1"]):
 				return
 		"timekeepers_hourglass":
 			if not await _press_all(page, ["ChooseFreeze0"]):
@@ -129,6 +163,14 @@ func _run() -> void:
 				_fail("Summoning did not switch the rose to direct mode.")
 				return
 			await _click_control(page.find_child("DungeonCanvas", true, false))
+		"ethereal_chains", "master_thieves_armband":
+			if not page.get("IsAimingMode") or not _find_button(page, "CancelThrow").is_visible_in_tree():
+				_fail("Shortcut did not reopen the targeting prompt for " + id)
+				return
+			# 西北一格靠墙，锁链可抓取，袖章不能从空地偷窃。
+			_aim_northwest(page)
+			if id == "master_thieves_armband":
+				turn = 1
 		"talisman_of_foresight":
 			if not page.get("IsAimingMode"):
 				_fail("The talisman shortcut should aim before scrying.")
@@ -151,6 +193,10 @@ func _run() -> void:
 			applied = result.curCharges == worn.curCharges - 1 and hero.buffs.any(func(b): return b.kindId == "holy_ward")
 		"dried_rose":
 			applied = result.curCharges == 0 and saved.floors[0].mobs.filter(func(m): return m.kindId == "ghost_hero").size() == 1
+		"ethereal_chains":
+			applied = hero.cell == initial.cell - saved.floors[0].width - 1 and result.curCharges == worn.curCharges - 1
+		"master_thieves_armband":
+			applied = hero.cell == initial.cell and result.curCharges == worn.curCharges
 		"talisman_of_foresight":
 			applied = result.curCharges < worn.curCharges
 	if not applied or result.itemId != source.itemId:
@@ -203,7 +249,9 @@ func _press_all(page: Node, keys: Array) -> bool:
 
 func _aim_northwest(page: Node) -> void:
 	var canvas := page.find_child("DungeonCanvas", true, false) as Control
-	var pos := canvas.get_global_rect().get_center() - Vector2.ONE * 16 * int(canvas.get("TileZoom"))
+	# 镜头靠近地图边界时，人物不在画布中心。
+	var center: Vector2 = canvas.call("CellCenter", page.get("LiveHeroCell"))
+	var pos := center - Vector2.ONE * 16 * int(canvas.get("TileZoom"))
 	for pressed in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.position = pos

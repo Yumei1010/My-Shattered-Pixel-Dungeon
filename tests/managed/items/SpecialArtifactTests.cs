@@ -1,4 +1,6 @@
 using GFramework.Core.Extensions;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
+using MyShatteredPixelDungeon.scripts.cqrs.run.events;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.model.random;
@@ -180,6 +182,23 @@ public sealed class SpecialArtifactTests : EquipmentCommandFixture
     }
 
     [Fact]
+    public async Task EmptyTargetAndInsufficientWallChargeReportTheirOwnReasonWithoutTimeOrCost()
+    {
+        PrepareRoom();
+        var key = await Equip(SkeletonKey);
+        var armband = await Equip(MasterThievesArmband);
+        key.CurCharges = armband.CurCharges = 1;
+        float time = Time;
+        List<RunRequestResultEvent> results = [];
+        _arch.Context.RegisterEvent<RunRequestResultEvent>(results.Add);
+        await Act(HeroIntent.Artifact(key.ItemId, ArtifactAction.Insert, cell: Hero.Cell + 1));
+        await Act(HeroIntent.Artifact(armband.ItemId, ArtifactAction.Steal, cell: Hero.Cell + 1));
+        Assert.Equal(new[] { "items.artifacts.skeletonkey.wall_charges", "items.artifacts.masterthievesarmband.no_target" },
+            results.Select(e => e.DiagnosticMessage));
+        Assert.Equal((time, 1, 1), (Time, key.CurCharges, armband.CurCharges));
+    }
+
+    [Fact]
     public async Task RoseRequiresQuestChecksStrengthAndTransfersEachItemExactlyOnce()
     {
         PrepareRoom();
@@ -200,6 +219,9 @@ public sealed class SpecialArtifactTests : EquipmentCommandFixture
         await Act(HeroIntent.Artifact(rose.ItemId, ArtifactAction.Outfit, leather.ItemId));
         Assert.Equal(dagger.ItemId, rose.GhostWeapon!.ItemId);
         Assert.Equal(leather.ItemId, rose.GhostArmor!.ItemId);
+        var view = Dungeon.BuildViewSnapshot().Hero.EquippedArtifact1!;
+        Assert.Equal(dagger.ItemId, view.GhostWeaponInfo!.ItemId);
+        Assert.Equal(leather.ItemId, view.GhostArmorInfo!.ItemId);
         Assert.Null(Bag.FindOwnedAnywhere(dagger.ItemId));
         Assert.Null(Bag.FindOwnedAnywhere(leather.ItemId));
         await Resume();
@@ -327,7 +349,11 @@ public sealed class SpecialArtifactTests : EquipmentCommandFixture
         Assert.Equal((time, 7), (Time, book.CurCharges));
         await Resume();
         Assert.Equal(ScrollRecharging, Hero.PendingScroll!.DefinitionId);
+        List<DungeonFeedbackEvent> cues = [];
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => cues.AddRange(e.Snapshot.Feedback));
         await Act(HeroIntent.ReadScroll(book.ItemId, pending: true, option: choice));
+        Assert.Equal(choice == 0 ? ScrollRecharging : ScrollMysticalEnergy,
+            Assert.Single(cues, f => f.Kind == DungeonFeedbackKind.SpellbookRead).Label);
         Assert.Null(Hero.PendingScroll);
         Assert.False(Bag.IsTypeIdentified(ScrollRecharging));
         Assert.True(BuffRules.HasBuff(Hero.Buffs, effect));

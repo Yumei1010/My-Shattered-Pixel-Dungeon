@@ -1,4 +1,4 @@
-// SPD 4.0.3 (0fbf411d), MagicMissile, Beam, Lightning, Potion, PotionOfDragonsBreath, ScrollOfTeleportation. GPL-3.0-or-later.
+// SPD 4.0.3 (0fbf411d), EtherealChains, Chains, Pushing, MagicMissile, Beam, Lightning, Potion, PotionOfDragonsBreath, ScrollOfTeleportation. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
@@ -12,6 +12,60 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public sealed partial class SpdDungeonCanvas
 {
+    private sealed record Chain(Vector2 From, Vector2 Delta, float Start, float Duration, int Links);
+    private Chain? _chain;
+    private Texture2D? _link;
+
+    internal void ShakeRootedHero() => _shake.Start(1, 1, MenuDisplay.ScreenShake);
+
+    private float CastChain(DungeonViewSnapshot before, int target)
+    {
+        _link ??= GD.Load<Texture2D>("res://resource/art/effects/ethereal_chain.tres");
+        var from = SpriteCenter(before, before.Hero.Cell);
+        var delta = SpriteCenter(before, target) - from;
+        float distance = delta.Length();
+        _chain = new(from, delta, _animClock, .2f + distance / 320, (int)(distance / 6 + .5f) + 1);
+        return _chain.Duration;
+    }
+
+    private void DrawChain(Vector2 origin)
+    {
+        if (_chain is not { } chain || _link == null) return;
+        float progress = Math.Clamp((_animClock - chain.Start) / chain.Duration, 0, 1);
+        float angle = chain.Delta.Angle() + Mathf.Pi / 2;
+        var step = chain.Delta * (progress / chain.Links);
+        var size = _link.GetSize();
+        // 每节先以中心定位，再绕底边中点旋转。链节同拍展开，不逐个生成。
+        var rect = new Rect2(-size.X / 2, -size.Y, size.X, size.Y);
+        for (int i = 0; i < chain.Links; i++)
+        {
+            var pivot = chain.From + step * i + Vector2.Down * (size.Y / 2);
+            DrawSetTransform(origin + pivot * _tileZoom, angle, Vector2.One * _tileZoom);
+            DrawTextureRect(_link, rect, false);
+        }
+        DrawSetTransform(Vector2.Zero);
+    }
+
+    internal DungeonViewSnapshot PullChain(DungeonViewSnapshot before, int target, int landing)
+    {
+        _chain = null;
+        if (target == landing)
+        {
+            before = before with { Hero = before.Hero with { Cell = landing }, Feedback = [] };
+            ApplySnapshot(before);
+            _heroPushed = true;
+        }
+        else if (before.VisibleMobs.FirstOrDefault(m => m.Cell == target) is { } mob)
+        {
+            before = before with { VisibleMobs = before.VisibleMobs.Replace(mob, mob with { Cell = landing }), Feedback = [] };
+            ApplySnapshot(before);
+            _pushOrigins[mob.ActorId] = target;
+            _mobDuration = PushDuration;
+            _mobStep = 0;
+        }
+        return before;
+    }
+
     private float _appearTime = .4f;
     private WandAim _castAim;
     private readonly Dictionary<ItemSpriteRect, Color> _splashColors = [];

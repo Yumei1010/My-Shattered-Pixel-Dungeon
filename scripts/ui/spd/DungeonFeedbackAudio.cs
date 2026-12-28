@@ -37,6 +37,12 @@ internal static class DungeonFeedbackAudio
             Start(new("meld.mp3"));
             return played;
         }
+        if (feedback.Kind == ChainCast)
+        {
+            Start(new("miss.mp3", .6f, 1.5f));
+            Start(new("chains.mp3"));
+            return played;
+        }
         if (feedback.TriggeredWell != null)
         {
             Start(new("drink.mp3"));
@@ -200,6 +206,7 @@ internal static class DungeonFeedbackAudio
                 before.Terrain[cell] is TerrainType.LockedDoor or TerrainType.CrystalDoor or TerrainType.LockedExit =>
                 new("unlock.mp3"),
             DoorOpened => new("door_open.mp3"),
+            TalismanScan => new("scan.mp3"),
             SecretFound when label == "拟态怪!" => new("mimic.mp3", Pitch:
                 before?.VisibleMobs.FirstOrDefault(m => m.Cell == cell) switch
                 {

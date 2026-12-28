@@ -24,8 +24,10 @@ public sealed partial class DungeonGameplaySystem
 {
     private float? InsertKey(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         ActorModel actors, SimulationModel simulation, IRandomStream rng, ItemInstance key, int cell,
-        List<DungeonFeedbackEvent> feedback)
+        List<DungeonFeedbackEvent> feedback, out string? refusal)
     {
+        const string prefix = "items.artifacts.skeletonkey.";
+        refusal = prefix + "invalid_target";
         if (!floor.Size.IsInteriorCell(cell) || cell == hero.Cell || !floor.Visibility.IsVisited(cell) && !floor.Visibility.IsMapped(cell)) return null;
         if (floor.Size.AreAdjacent(hero.Cell, cell))
         {
@@ -33,6 +35,7 @@ public sealed partial class DungeonGameplaySystem
             switch (terrain)
             {
                 case TerrainType.LockedExit:
+                    refusal = prefix + "wont_open";
                     return null;
                 case TerrainType.HeroLockedDoor:
                     floor.SetTerrain(cell, TerrainType.Door);
@@ -40,12 +43,17 @@ public sealed partial class DungeonGameplaySystem
                 case TerrainType.LockedDoor:
                 case TerrainType.CrystalDoor:
                     bool iron = terrain == TerrainType.LockedDoor;
-                    if (iron && floor.IsLocked || key.CurCharges < (iron ? 1 : 5)) return null;
+                    if (iron && (floor.IsLocked || floor.FloorId.Branch != 0)) { refusal = prefix + "wont_open"; return null; }
+                    if (key.CurCharges < (iron ? 1 : 5))
+                    {
+                        refusal = prefix + (iron ? "iron_charges" : "crystal_charges");
+                        return null;
+                    }
                     floor.SetTerrain(cell, iron ? TerrainType.Door : TerrainType.Empty);
                     return Spend(iron ? 1 : 5, true);
                 case TerrainType.Door:
                 case TerrainType.OpenDoor:
-                    if (key.CurCharges < 2) return null;
+                    if (key.CurCharges < 2) { refusal = prefix + "lock_charges"; return null; }
                     if (FindAliveMobAt(floor, cell) is { } occupant)
                     {
                         int opposite = 2 * cell - hero.Cell;
@@ -54,9 +62,9 @@ public sealed partial class DungeonGameplaySystem
                                 FindAliveMobAt(floor, c) == null && (!occupant.IsBoss || floor.GetCachedOpenSpace()[c]))
                             .OrderByDescending(c => c == opposite)
                             .ThenByDescending(c => SquaredDistance(floor.Size, c, hero.Cell)).FirstOrDefault(-1);
-                        if (push < 0) return null;
+                        if (push < 0) { refusal = prefix + "lock_no_space"; return null; }
                         PushMob(runId, dungeon, floor, hero, occupant, actors, simulation, 1, rng, feedback, push, false, false);
-                        if (occupant.Cell == cell) return null;
+                        if (occupant.Cell == cell) { refusal = prefix + "lock_no_space"; return null; }
                     }
                     floor.SetTerrain(cell, TerrainType.HeroLockedDoor);
                     var free = Neighbors(floor.Size, cell)
@@ -75,13 +83,17 @@ public sealed partial class DungeonGameplaySystem
                 heap.Kind is GroundHeapKind.LockedChest or GroundHeapKind.CrystalChest)
             {
                 int cost = heap.Kind == GroundHeapKind.LockedChest ? 2 : 5;
-                if (key.CurCharges < cost) return null;
+                if (key.CurCharges < cost)
+                {
+                    refusal = prefix + (cost == 2 ? "gold_charges" : "crystal_charges");
+                    return null;
+                }
                 OpenHeapContents(runId, dungeon, floor, hero, actors, simulation, heap, rng, feedback);
                 return Spend(cost, true);
             }
         }
 
-        if (key.CurCharges < 2) return null;
+        if (key.CurCharges < 2) { refusal = prefix + "wall_charges"; return null; }
         int width = floor.Size.Width;
         int[] directions = [-width - 1, -width, -width + 1, 1, width + 1, width, width - 1, -1];
         int index = Enumerable.Range(0, 8).MinBy(i => SquaredDistance(floor.Size, cell, hero.Cell + directions[i]));

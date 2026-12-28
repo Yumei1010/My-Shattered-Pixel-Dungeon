@@ -35,6 +35,9 @@ public sealed partial class DungeonGameplaySystem
     private static void FinishReading(HeroState hero, int source, string id, List<DungeonFeedbackEvent> feedback)
     {
         if (hero.PendingScroll == null) TakeScroll(hero, source, id, feedback);
+        // 魔典可直接触发卷轴，也可在选择普通或异域效果后再指定物品。仅结算时发出实际读卷事件。
+        else if (hero.PendingScroll.FromBook)
+            feedback.Add(new(DungeonFeedbackKind.SpellbookRead, hero.Cell, hero.Cell, Label: id));
         hero.PendingScroll = null;
         hero.JustMovedThroughDoor = false;
         DispelStealth(hero);

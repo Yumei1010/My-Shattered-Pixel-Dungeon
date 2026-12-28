@@ -24,20 +24,29 @@ public sealed partial class DungeonGameplaySystem
 {
     private float? CastChains(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         ActorModel actors, SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback,
-        ItemInstance item, int target)
+        ItemInstance item, int target, out string? refusal)
     {
+        const string prefix = "items.artifacts.etherealchains.";
+        refusal = null;
+        if (item.CurCharges < 1) { refusal = prefix + "no_charge"; return null; }
+        if (target == hero.Cell) { refusal = prefix + "does_nothing"; return null; }
         // 可穿越中间墙体，但不允许从封闭区外钩入。寻路只作连通性判断，不决定锁链轨迹。
         if (!floor.Visibility.IsVisited(target) && !floor.Visibility.IsMapped(target)) return null;
         var flags = floor.GetCachedFlags();
         var passable = TerrainRules.BuildPassableMask(flags, allowAvoid: true);
-        if (_pathfinder.BuildDistanceMap(floor.Size, target, passable)[hero.Cell] == int.MaxValue) return null;
+        if (floor.FloorId is not { Branch: 1, Depth: >= 11 and <= 14 } &&
+            _pathfinder.BuildDistanceMap(floor.Size, target, passable)[hero.Cell] == int.MaxValue)
+        {
+            refusal = prefix + "cant_reach";
+            return null;
+        }
 
         int origin = hero.Cell;
         var mob = FindAliveMobAt(floor, target);
         int landing;
         if (mob != null)
         {
-            if (mob.Immovable) return null;
+            if (mob.Immovable) { refusal = prefix + "cant_pull"; return null; }
             var ray = TraceProjectile(floor, [], origin, target, BallisticaFlags.StopTarget);
             landing = -1;
             foreach (int cell in ray.SubPathToCollision()[1..])
@@ -46,20 +55,25 @@ public sealed partial class DungeonGameplaySystem
                 landing = cell;
                 break;
             }
-            if (landing < 0) return null;
+            if (landing < 0) { refusal = prefix + "does_nothing"; return null; }
         }
         else
         {
-            if (BuffRules.HasBuff(hero.Buffs, BuffKind.Roots) || !passable[target]
-                || (flags[target] & TerrainFlags.Solid) != 0) return null;
+            if (BuffRules.HasBuff(hero.Buffs, BuffKind.Roots)) { refusal = prefix + "rooted"; return null; }
+            if (!passable[target] || (flags[target] & TerrainFlags.Solid) != 0)
+            {
+                refusal = prefix + "inside_wall";
+                return null;
+            }
             bool anchored = false;
             foreach (int n in Neighbors(floor.Size, target))
                 if ((flags[n] & TerrainFlags.Solid) != 0) { anchored = true; break; }
-            if (!anchored) return null;
+            if (!anchored) { refusal = prefix + "nothing_to_grab"; return null; }
             landing = target;
         }
         int cost = floor.Size.ChebyshevDistance(mob?.Cell ?? origin, landing);
-        if (cost > item.CurCharges) return null;
+        if (cost > item.CurCharges) { refusal = prefix + "no_charge"; return null; }
+        feedback.Add(new(DungeonFeedbackKind.ChainCast, origin, target, cost) { PullLanding = landing });
         item.CurCharges -= cost;
         if (mob == null) hero.Cell = landing;
         else mob.Cell = landing;
@@ -133,17 +147,21 @@ public sealed partial class DungeonGameplaySystem
                     label = loot.FormatDisplayNameZh(hero.Belongings.Identification);
                     if (!hero.Belongings.TryCollect(loot)) PlaceLooseItem(floor, loot, hero.Cell);
                 }
-                dungeon.AppendLog(runId, $"从{mob.NameZh}身上偷到了 _{label}_。");
+                dungeon.AppendLog(runId, $"你偷到了：{label}。", new(AdventureAction.StoleItem, label));
                 feedback.Add(new(DungeonFeedbackKind.ItemPickedUp, target, hero.Cell, 1, label));
             }
-            else dungeon.AppendLog(runId, $"没能从{mob.NameZh}身上偷到物品。");
+            else dungeon.AppendLog(runId, "你什么也没偷到。", new(AdventureAction.StealFailed));
         }
-        else dungeon.AppendLog(runId, $"{mob.NameZh}身上没有可偷的物品。");
+        else dungeon.AppendLog(runId, "这个敌人身上没什么好偷的。", new(AdventureAction.NothingToSteal));
 
         int duration = 3 + armband.Level / 2 + (surprised ? 2 : 0);
         BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Blindness, duration);
         BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Cripple, duration);
-        if (surprised) BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Weakness, duration);
+        if (surprised)
+        {
+            BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Weakness, duration);
+            feedback.Add(new(DungeonFeedbackKind.ArmbandSurprise, hero.Cell, target));
+        }
         armband.CurCharges--;
         int experience = armband.Artifact!.Exp + (surprised ? 5 : 3);
         while (armband.Level < 10)
