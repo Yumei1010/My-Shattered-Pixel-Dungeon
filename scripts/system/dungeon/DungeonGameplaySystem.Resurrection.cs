@@ -25,6 +25,15 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 public sealed partial class DungeonGameplaySystem
 {
+    private static void CompleteSacrifice(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, GroundItemSpec prize)
+    {
+        PlaceLooseItem(floor, prize.CreateInstance(dungeon.AllocateItemId(runId)), prize.Cell);
+        floor.SacrificeRemaining = 0;
+        floor.SacrificePrize = null;
+        floor.SacrificeMarks = null;
+        dungeon.AppendLog(runId, "火焰骤然升腾，继而消散，并留下一份奖励！", new(AdventureAction.SacrificeReward));
+    }
+
     private static void FatalDamage(RunId runId, DungeonModel dungeon, string cause, int source,
         List<DungeonFeedbackEvent> feedback, bool starved = false, BuffKind? fatalBuff = null)
     {
@@ -32,6 +41,15 @@ public sealed partial class DungeonGameplaySystem
         if (hero.IsAlive || dungeon.IsGameOver) return;
         var bag = hero.Belongings;
         var blessed = bag.FindFirstInBackpackByDefinition(BlessedAnkh);
+        // Hero.die 只在彻底阵亡或普通十字架选物前解除祭品标记。祝福十字架直接回血。
+        var floor = dungeon.CurrentFloor;
+        if (blessed == null && floor.SacrificePrize is { } altar &&
+            floor.SacrificeMarks?.Contains(hero.ActorId) == true && floor.Size.ChebyshevDistance(altar.Cell, hero.Cell) <= 1)
+        {
+            hero.Milestones = hero.Milestones.Award(PlayerBadges.Sacrificed);
+            CompleteSacrifice(runId, dungeon, floor, altar);
+            feedback.Add(new(DungeonFeedbackKind.Sacrifice, hero.Cell, altar.Cell));
+        }
         if (blessed == null && bag.FindFirstInBackpackByDefinition(Ankh) == null)
         {
             dungeon.MarkGameOver(runId, cause);
@@ -51,7 +69,7 @@ public sealed partial class DungeonGameplaySystem
             BuffRules.CureByHealingPotion(hero.Buffs);
             BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Invulnerability, 3);
             dungeon.AppendLog(runId, "受祝福的十字架让你原地复活了！", new(AdventureAction.Revive));
-            feedback.Add(new(DungeonFeedbackKind.HeroHealed, hero.Cell, hero.Cell, hero.Hp, "复活"));
+            feedback.Add(new(DungeonFeedbackKind.HeroRevived, hero.Cell, hero.Cell, hero.Hp));
             return;
         }
         // 在可保存的输入边界等待选取，期间只允许确认复活。

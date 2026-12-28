@@ -1140,6 +1140,7 @@ public partial class DungeonPage : Control
         var key = spdMarkupLine switch
         {
             ConsumableRefusal.EmptyWaterskin => "items.waterskin.empty",
+            DoorRefusal.NoKey => "actors.hero.hero.locked_door",
             WeaponRefusal.NoTarget => "items.weapon.melee.meleeweapon.ability_no_target",
             WeaponRefusal.Range => "items.weapon.melee.meleeweapon.ability_target_range",
             WeaponRefusal.NeedEquip => "items.weapon.melee.meleeweapon.ability_need_equip",

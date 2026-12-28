@@ -501,6 +501,8 @@ public sealed class MobState
     public float OffFloorDelay { get; set; }
     public List<ItemInstance> StuckMissiles { get; } = [];
     public List<ItemInstance> LootItems { get; } = [];
+    internal ItemInstance? StatueArmor => Kind == MobKind.Statue
+        ? LootItems.Find(item => item.Definition.Category == ItemCategory.Armor) : null;
     public bool IsAlive => Hp > 0;
     public bool IsPrismatic { get; internal set; }
     public bool IsHeroAlly => ElementalSpell != null || Kind is MobKind.MirrorImage or MobKind.GhostHero or MobKind.Ward or MobKind.EarthGuardian || BuffRules.HasBuff(Buffs, BuffKind.Enthralled) || BuffRules.HasBuff(Buffs, BuffKind.Corruption);
@@ -701,7 +703,7 @@ public sealed class MobState
         {
             ActorId = actorId,
             Kind = kind,
-            NameZh = "活体雕像",
+            NameZh = "活化石像",
             Cell = cell,
             Hp = 15 + Math.Max(1, depth) * 5,
             MaxHp = 15 + Math.Max(1, depth) * 5,
@@ -967,6 +969,9 @@ public sealed partial class FloorRuntimeState
     public required int Depth { get; init; }
     public GroundItemSpec? SacrificePrize { get; internal set; }
     public int SacrificeRemaining { get; internal set; }
+    internal const int InitialSacrificeSpawns = 3;
+    public int SacrificeBonusSpawns { get; internal set; } = InitialSacrificeSpawns;
+    internal HashSet<ActorId>? SacrificeMarks { get; set; }
     public SewerDropCounts Drops { get; internal set; }
     public DungeonRoom? WeakFloor { get; internal set; }
     public DungeonRoom? PitRoom { get; internal set; }

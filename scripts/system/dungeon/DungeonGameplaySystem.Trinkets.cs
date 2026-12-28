@@ -71,7 +71,21 @@ public sealed partial class DungeonGameplaySystem
             timers.CenserLeft = Math.Max(left - timers.CheckDelay, -average / 3);
         }
 
-        if (floor.Depth is < 2 or > 4 || floor.FloorId.Branch != 0) return;
+        if (floor.FloorId.Branch != 0 || floor.Depth > 4) return;
+        if (floor.Depth >= 2) TickRegularRespawn(runId, dungeon, floor, hero, actors, simulation, rng);
+
+        // SacrificialFire.evolve 独立于常规补怪计时器。mobCount 排除任务小首领和刷新权重为零的生物。
+        if (floor.SacrificePrize is { } altar && floor.SacrificeRemaining > 0 && floor.SacrificeBonusSpawns > 0 &&
+            hero.IsAlive && floor.Visibility.IsVisited(altar.Cell) &&
+            !floor.Mobs.Values.Any(m => m.IsAlive && !m.IsHeroAlly && !m.IsPassiveNpc && !m.IsMiniboss &&
+                m.Kind is not (MobKind.Statue or MobKind.Mimic or MobKind.GoldenMimic or MobKind.Piranha or MobKind.Wraith)) &&
+            TryRespawn(runId, dungeon, floor, hero, actors, simulation, rng, minDistance: 4, standardRoomsOnly: true))
+            floor.SacrificeBonusSpawns--;
+    }
+
+    private static void TickRegularRespawn(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        ActorModel actors, SimulationModel simulation, IRandomStream rng)
+    {
         int dial = hero.Belongings.Rank(ItemDefinitionId.DimensionalSundial);
         float delay = floor.Generation?.Feeling == SewerFeeling.Dark ? 100f / 3 : 50;
         float rate = dial == 0 ? 1 : TrinketRules.SpawnFactor(dial, DateTime.Now.Hour);
@@ -81,21 +95,34 @@ public sealed partial class DungeonGameplaySystem
         int limit = 3 + floor.Depth + rng.NextInt(3);
         if (floor.Generation?.Feeling == SewerFeeling.Large) limit = (int)MathF.Ceiling(limit * 1.33f);
         if (floor.Mobs.Values.Count(m => m.IsAlive && !m.IsHeroAlly && !m.IsPassiveNpc) >= limit) return;
+        if (!TryRespawn(runId, dungeon, floor, hero, actors, simulation, rng, minDistance: 12))
+            floor.RespawnProgress = 1; // 暂无合法位置，下一回合重试。
+    }
+
+    private static bool TryRespawn(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
+        ActorModel actors, SimulationModel simulation, IRandomStream rng, int minDistance, bool standardRoomsOnly = false)
+    {
         var mask = TerrainRules.BuildPassableMask(floor.GetCachedFlags(), allowAvoid: true);
         var paths = new GridPathfinder().BuildDistanceMap(floor.Size, hero.Cell, mask);
-        var cells = Enumerable.Range(0, floor.Size.Length).Where(c => paths[c] is >= 12 and < GridPathfinder.UnreachableDistance
-            && !floor.Visibility.IsVisible(c) && FreeSummonCell(floor, hero, c)).ToArray();
-        if (cells.Length == 0)
-        {
-            floor.RespawnProgress = 1; // 暂无合法位置，下一回合重试。
-            return;
-        }
+        var cells = Enumerable.Range(0, floor.Size.Length).Where(c => paths[c] >= minDistance && paths[c] < GridPathfinder.UnreachableDistance
+            && !floor.Visibility.IsVisible(c) && FreeSummonCell(floor, hero, c)
+            && (!standardRoomsOnly || IsRespawnRoom(c))).ToArray();
+        if (cells.Length == 0) return false;
         int cell = cells[rng.NextInt(cells.Length)];
         var spec = SewerFloorGenerator.RollRespawn(floor.Depth, cell, FloorTrinkets.Capture(hero.Belongings).Skull, rng);
         var mob = Summon(runId, dungeon, floor, actors, simulation, cell, spec.Kind, null);
         mob.InitializeVariant(spec.Variant);
         mob.ThiefArtifact = spec.ThiefArtifact;
         if (mob.AiState != MobAiState.Passive) mob.AiState = MobAiState.Wandering;
+        return true;
+
+        bool IsRespawnRoom(int c)
+        {
+            if (c == floor.ExitCell || (floor.GetCachedFlags()[c] & TerrainFlags.Solid) != 0) return false;
+            var p = floor.Size.CellToPoint(c);
+            return floor.Rooms.Any(r => r.Spec.Kind is DungeonRoomKind.Standard or DungeonRoomKind.Exit &&
+                r.Bounds.ContainsInterior(p.X, p.Y));
+        }
     }
 
     private static CenserShot? AimCenser(FloorRuntimeState floor, HeroState hero, int rank, IRandomStream rng)

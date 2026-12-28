@@ -11,7 +11,8 @@ public enum PlayerBadges
     None = 0, Mage = 1, Rogue = 2, Huntress = 4, Duelist = 8, Cleric = 16, Goo = 32,
     GooChallenge = 64, SecondBoss = 128, FourthBoss = 256, Victory = 512, Starved = 1024,
     Level6 = 2048, Level12 = 4096, Level18 = 8192, Level24 = 16384, Level30 = 32768,
-    All = Mage | Rogue | Huntress | Duelist | Cleric | Goo | GooChallenge | SecondBoss | FourthBoss | Victory | Starved |
+    Sacrificed = 65536,
+    All = Sacrificed | Mage | Rogue | Huntress | Duelist | Cleric | Goo | GooChallenge | SecondBoss | FourthBoss | Victory | Starved |
           Level6 | Level12 | Level18 | Level24 | Level30
 }
 

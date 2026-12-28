@@ -22,27 +22,33 @@ public partial class DungeonPage
     private const string MissileText = "items.weapon.missiles.missileweapon.";
     private const string ClassArmorText = "items.armor.classarmor.";
 
-    private static string EquipmentKey(ItemSnapshot item) =>
-        MenuLibrary.CatalogItemKey(item.DefinitionId == MirrorSword ? Greatsword : item.DefinitionId);
+    private static string EquipmentKey(string id) =>
+        MenuLibrary.CatalogItemKey(id == MirrorSword ? Greatsword : id);
 
     // 快照中的刻印、附魔已经过滤了尚未发现的诅咒。标题和详情共用这套可见信息。
-    private static string? EquipmentModifierKey(ItemSnapshot item)
+    private static string? EquipmentModifierKey(ItemSnapshot item) =>
+        EquipmentModifierKey(item.Glyph?.Id ?? item.Modifier?.Id, item.Glyph != null);
+
+    private static string? EquipmentModifierKey(string? id, bool glyph)
     {
-        string? id = item.Glyph?.Id ?? item.Modifier?.Id;
         if (id == null) return null;
         bool curse = id.StartsWith("curse_", StringComparison.Ordinal);
-        string prefix = item.Glyph != null
+        string prefix = glyph
             ? curse ? "items.armor.curses." : "items.armor.glyphs."
             : curse ? "items.weapon.curses." : "items.weapon.enchantments.";
         return prefix + id[(curse ? 10 : id.IndexOf('_') + 1)..].Replace("_", "");
     }
 
-    private static string EquipmentTitle(ItemSnapshot item, bool includeLevel)
+    private static string EquipmentName(string id, string? modifierKey)
     {
         var table = Table("items");
-        string title = table.GetValueOrDefault(EquipmentKey(item) + ".name", ItemCatalog.Get(item.DefinitionId).NameZh);
-        if (EquipmentModifierKey(item) is { } key)
-            title = table.GetValueOrDefault(key + ".name", "%s").Replace("%s", title);
+        string title = table.GetValueOrDefault(EquipmentKey(id) + ".name", ItemCatalog.Get(id).NameZh);
+        return modifierKey == null ? title : table.GetValueOrDefault(modifierKey + ".name", "%s").Replace("%s", title);
+    }
+
+    private static string EquipmentTitle(ItemSnapshot item, bool includeLevel)
+    {
+        string title = EquipmentName(item.DefinitionId, EquipmentModifierKey(item));
         if (includeLevel && item.Identified && item.Level != 0) title += $" {item.Level:+0;-0}";
         return title;
     }
@@ -50,7 +56,7 @@ public partial class DungeonPage
     private static string EquipmentMarkup(HeroSnapshot hero, ItemSnapshot item)
     {
         var stats = item.EquipmentStats!;
-        var key = EquipmentKey(item);
+        var key = EquipmentKey(item.DefinitionId);
         var text = Table("items").GetValueOrDefault(key + ".desc", item.DescriptionZh);
         bool armor = item.Category == ItemCategory.Armor;
         bool missile = item.Category == ItemCategory.MissileWeapon;

@@ -247,7 +247,11 @@ public sealed partial class SpdDungeonCanvas
         {
             var key = (profile, cell);
             expired.Remove(key);
-            if (_emitters.ContainsKey(key)) return;
+            if (_emitters.TryGetValue(key, out var existing))
+            {
+                if (profile == "sacrifice") existing.Call("set_field_interval", interval);
+                return;
+            }
             var effect = SpawnField(snap, cell, scene, profile, interval, light);
             // Foliage 共用一个 BlobEmitter，刚进入视野的格子沿用同一拍，粒子延迟独立随机。
             if (profile == "shaft") effect.Call("sync_emission", _animClock + _gardenPhase * interval);
@@ -396,6 +400,31 @@ public sealed partial class SpdDungeonCanvas
         float scale = Math.Clamp((_animClock - start) / .2f, 0, 1);
         var pivot = new Vector2(.5f, .75f) * tile.Size;
         return new Rect2(tile.Position + pivot * (1 - scale), tile.Size * scale);
+    }
+
+    private void ShowSacrifice(DungeonViewSnapshot snap, DungeonFeedbackEvent cue, DungeonViewSnapshot? before)
+    {
+        int cell = cue.TargetCell;
+        if (!snap.Size.ContainsCell(cell)) return;
+        void Burst(int at, int count)
+        {
+            if (snap.Size.ContainsCell(at))
+                _bursts.Add(SpawnField(snap, at, "spark", "sacrifice", .1f, true, burst: count));
+        }
+        if (cue.Kind == DungeonFeedbackKind.SacrificeMarked)
+        {
+            Burst(cell, 5);
+            return;
+        }
+        bool reward = cue.Amount == 0;
+        if (reward)
+        {
+            foreach (int offset in new[] { -snap.Size.Width, 0, snap.Size.Width })
+                for (int dx = -1; dx <= 1; dx++) Burst(cell + offset + dx, 20);
+            if (before?.FloorId == snap.FloorId) StartLanding(before, snap, cell);
+        }
+        else Burst(cell, 20);
+        for (int i = 0; i < (reward ? 3 : 1); i++) SpdUiAudio.PlaySfx(this, "burning.mp3");
     }
 
     // WaterOfAwareness 在迈步刚开始时取角色中心，投物则在飞行结束后取井格中心。

@@ -6,10 +6,15 @@ using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence;
+using MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
+using MyShatteredPixelDungeon.scripts.cqrs.run;
+using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
+using MyShatteredPixelDungeon.scripts.world.pathfinding;
 using MyShatteredPixelDungeon.scripts.world.tiles;
 using MyShatteredPixelDungeon.scripts.world.traps;
 using MyShatteredPixelDungeon.Tests.items;
@@ -914,6 +919,8 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.NotEmpty(Floor.ToxicGas);
         await Pick(PotionPurity);
         int cell = Floor.Traps.Values.First(t => t.Kind == scripts.world.traps.TrapKind.ToxicVent).Cell;
+        Assert.Equal(((int)TrapColor.Black, (int)TrapShape.Grill), TrapCatalog.GetAtlasTileCoords(TrapKind.ToxicVent, false));
+        Assert.False(TrapCatalog.Get(TrapKind.ToxicVent).CanBeHidden);
         Hero.Cell = Beside(cell);
         await Act(HeroIntent.Throw(Bag.FindFirstInBackpackByDefinition(PotionPurity)!.ItemId, cell));
         Assert.InRange(Floor.ToxicGas.GetValueOrDefault(cell), 1, 12);
@@ -967,6 +974,12 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         await Enter(seed, depth);
         var cells = Cells(style).ToHashSet();
         int pot = cells.Single(c => Floor.Terrain[c] == TerrainType.Alchemy);
+        Floor.Visibility.MarkMapped(pot);
+        var known = Dungeon.BuildViewSnapshot();
+        var bubble = Assert.Single(DungeonField.Visible(known), e => e.Cell == pot && e.Field.Profile == "bubble");
+        Assert.Equal(.33f, bubble.Field.Interval);
+        Assert.True(bubble.Field.AlwaysVisible);
+        Assert.Empty(bubble.Field.DescriptionKey);
         var crystal = Floor.Items.First(i => cells.Contains(i.Cell) && i.DefinitionId == EnergyCrystal);
         await StepOn(crystal.Cell);
         Assert.True(Hero.AlchemyEnergy >= crystal.Quantity);
@@ -983,6 +996,7 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         await Resume();
         await Act(recipe);
         Assert.Equal(1, Hero.Alchemy.Sequence);
+        Assert.Contains((depth, RoomLandmark.Alchemy), Dungeon.BuildViewSnapshot().RoomLandmarks);
     }
 
     [Theory]
@@ -1148,7 +1162,7 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.Equal(49, cells.Length);
         int center = cells[24];
         Floor.Visibility.MarkMapped(center);
-        Assert.DoesNotContain(depth, Dungeon.BuildViewSnapshot().GardenDepths);
+        Assert.DoesNotContain((depth, RoomLandmark.Garden), Dungeon.BuildViewSnapshot().RoomLandmarks);
         Hero.Cell = center;
         var events = new List<DungeonFeedbackEvent>();
         _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => events.AddRange(e.Snapshot.Feedback));
@@ -1159,7 +1173,7 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.Equal(hunger + 4f / 3, Hero.Hunger.Level, 4);
         await Resume();
         var snap = Dungeon.BuildViewSnapshot();
-        Assert.Contains(depth, snap.GardenDepths);
+        Assert.Contains((depth, RoomLandmark.Garden), snap.RoomLandmarks);
         var status = Assert.Single(snap.Hero.Buffs, b => b.Kind == BuffKind.Shadows);
         Assert.Equal(1, status.Remaining);
         Assert.Equal("shadows", BuffIcon.For(status)?.Name);
@@ -1237,13 +1251,87 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         var statue = Floor.Mobs.Values.Single(m => m.Kind == MobKind.Statue);
         int prize = statue.LootItems.First().ItemId;
         Assert.True(statue.IsPassiveNpc);
+        Hero.Cell = Beside(statue.Cell);
+        await Act(HeroIntent.Wait());
+        Assert.Contains((Floor.Depth, RoomLandmark.Statue), Dungeon.BuildViewSnapshot().RoomLandmarks);
         statue.Hp = 1;
         statue.DrMax = 0;
         await StepOn(statue.Cell);
         Assert.False(statue.IsAlive);
         Assert.Empty(statue.LootItems);
         await Resume();
+        Assert.DoesNotContain((Floor.Depth, RoomLandmark.Statue), Dungeon.BuildViewSnapshot().RoomLandmarks);
         Assert.Single(Floor.Items, i => i.ItemId == prize && i.Identified);
+    }
+
+    [Fact]
+    public async Task P402_SacrificeRespawnsOnlyAfterDiscoveryAndOnlySpendsOnSuccess()
+    {
+        await Enter(0, 3);
+        int altar = Floor.SacrificePrize!.Value.Cell;
+        var actors = _arch.Context.GetModel<ActorModel>()!;
+        void ClearMobs()
+        {
+            foreach (var id in Floor.Mobs.Keys) actors.RemoveActor(Run, id);
+            Floor.Mobs.Clear();
+        }
+        ClearMobs();
+        Floor.Visibility.MarkMapped(altar);
+        await Act(HeroIntent.Wait());
+        Assert.Empty(Floor.Mobs);
+        Assert.Equal(3, Floor.SacrificeBonusSpawns);
+
+        var seen = new bool[Floor.Size.Length];
+        seen[altar] = true;
+        Floor.Visibility.ApplyCurrentFov(seen);
+        var ring = Enumerable.Range(0, Floor.Size.Length).Where(c => Floor.Size.AreAdjacent(Hero.Cell, c))
+            .ToDictionary(c => c, c => Floor.Terrain[c]);
+        foreach (int c in ring.Keys) Floor.SetTerrain(c, TerrainType.Wall);
+        await Act(HeroIntent.Wait());
+        Assert.Empty(Floor.Mobs);
+        Assert.Equal(3, Floor.SacrificeBonusSpawns);
+        foreach (var (c, terrain) in ring) Floor.SetTerrain(c, terrain);
+
+        var paths = new GridPathfinder().BuildDistanceMap(Floor.Size, Hero.Cell,
+            TerrainRules.BuildPassableMask(Floor.GetCachedFlags(), allowAvoid: true));
+        for (int left = 2; left >= 0; left--)
+        {
+            await Act(HeroIntent.Wait());
+            var mob = Assert.Single(Floor.Mobs.Values);
+            Assert.Equal(left, Floor.SacrificeBonusSpawns);
+            Assert.False(Floor.Visibility.IsVisible(mob.Cell));
+            Assert.InRange(paths[mob.Cell], 4, GridPathfinder.UnreachableDistance - 1);
+            Assert.True(actors.TryGetEntry(mob.ActorId, out _));
+            await Act(HeroIntent.Wait());
+            Assert.Single(Floor.Mobs);
+            Assert.Equal(left, Floor.SacrificeBonusSpawns);
+            ClearMobs();
+        }
+        await Act(HeroIntent.Wait());
+        Assert.Empty(Floor.Mobs);
+        Assert.Equal(0, Floor.SacrificeBonusSpawns);
+    }
+
+    [Fact]
+    public async Task P402_SacrificeSpawnsValidateBalanceAndDefaultLegacySaves()
+    {
+        await Enter(0, 3);
+        await Resume();
+        Assert.Equal(3, Floor.SacrificeBonusSpawns);
+        var saved = await Saved();
+        var floor = saved["dungeon"]!["floors"]![2]!.AsObject();
+        Assert.Null(floor["sacrificeBonusSpawns"]);
+        floor["sacrificeBonusSpawns"] = 0;
+        var depleted = RunSaveCodec.DeserializeAndValidate(saved.ToJsonString()).Value!;
+        Assert.Equal(0, depleted.Floors.Single(f => f.Depth == 3).SacrificeBonusSpawns);
+        foreach (int invalid in new[] { -1, 4 })
+        {
+            floor["sacrificeBonusSpawns"] = invalid;
+            Assert.False(RunSaveCodec.DeserializeAndValidate(saved.ToJsonString()).Success);
+        }
+        floor.Remove("sacrificeBonusSpawns");
+        var legacy = RunSaveCodec.DeserializeAndValidate(saved.ToJsonString()).Value!;
+        Assert.Equal(3, legacy.Floors.Single(f => f.Depth == 3).SacrificeBonusSpawns);
     }
 
     [Fact]
@@ -1253,6 +1341,18 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         var prize = Floor.SacrificePrize!.Value;
         Assert.Equal(18, Floor.SacrificeRemaining);
         int cell = prize.Cell + 1;
+        var events = new List<DungeonFeedbackEvent>();
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => events.AddRange(e.Snapshot.Feedback));
+        Hero.Cell = prize.Cell;
+        await Act(HeroIntent.Wait());
+        await Act(HeroIntent.Wait());
+        Assert.Single(events, e => e.Kind == DungeonFeedbackKind.SacrificeMarked && e.TargetCell == prize.Cell);
+        var snap = Dungeon.BuildViewSnapshot();
+        Assert.Contains((3, RoomLandmark.SacrificialFire), snap.RoomLandmarks);
+        var fire = Assert.Single(DungeonField.Visible(snap), e => e.Field.Profile == "sacrifice");
+        Assert.Equal(prize.Cell, fire.Cell);
+        Assert.Equal(.1f, fire.Field.Interval, 5);
+        Assert.Equal("actors.blobs.sacrificialfire.desc", fire.Field.DescriptionKey);
         for (int i = 0; i < 5 && Floor.SacrificeRemaining > 0; i++)
         {
             var mob = Floor.Mobs.Values.First(m => !m.IsPassiveNpc && m.IsAlive && m.ExpReward >= 2 && !m.IsHiddenMimic);
@@ -1264,11 +1364,64 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
             await Act(HeroIntent.MoveTo(cell));
             Assert.False(mob.IsAlive);
             int remaining = Floor.SacrificeRemaining;
+            Assert.Contains(Dungeon.BuildViewSnapshot().LogMessages,
+                m => m?.Action == (remaining > 0 ? AdventureAction.SacrificeWorthy : AdventureAction.SacrificeReward));
             await Resume();
+            if (remaining > 0)
+            {
+                Assert.Equal(4 + i, Floor.SacrificeBonusSpawns);
+                Assert.True(Assert.Single(DungeonField.Visible(Dungeon.BuildViewSnapshot()),
+                    e => e.Field.Profile == "sacrifice").Field.Interval < .1f);
+            }
             Assert.Equal(remaining, Floor.SacrificeRemaining);
         }
         Assert.Null(Floor.SacrificePrize);
+        Assert.DoesNotContain((3, RoomLandmark.SacrificialFire), Dungeon.BuildViewSnapshot().RoomLandmarks);
+        Assert.Null(Dungeon.BuildViewSnapshot().VisibleSacrificialFire);
         Assert.Single(Floor.Items, i => i.Cell == prize.Cell && i.DefinitionId == prize.DefinitionId && i.Cursed);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(Ankh)]
+    [InlineData(BlessedAnkh)]
+    public async Task P402_SacrificeHeroPaysBeforeOrdinaryResurrectionOnly(string? revival)
+    {
+        await Enter(0, 3);
+        var prize = Floor.SacrificePrize!.Value;
+        if (revival != null) Give(revival);
+        Hero.Cell = prize.Cell + 1;
+        await Act(HeroIntent.Wait());
+        await Resume();
+        // 和标题页一样加载全局进度，才会发布新徽章提示。
+        await _arch.Context.SendCommandAsync(new QueryPlayerProgressCommand(RequestId.NewId()));
+        var events = new List<DungeonFeedbackEvent>();
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => events.AddRange(e.Snapshot.Feedback));
+        Hero.Hp = 1;
+        Hero.Hunger.Level = 450;
+        Hero.Hunger.PartialDamage = .99f;
+        await Act(HeroIntent.Wait());
+        Assert.DoesNotContain(events, e => e.Kind == DungeonFeedbackKind.SacrificeMarked && e.TargetCell == Hero.Cell);
+        bool paid = revival != BlessedAnkh;
+        Assert.Equal(paid, events.Any(e => e.Kind == DungeonFeedbackKind.Sacrifice && e.TargetCell == prize.Cell));
+        Assert.Equal(revival == null, Dungeon.IsGameOver);
+        Assert.Equal(revival == Ankh, Hero.PendingResurrection);
+        Assert.Equal(revival == BlessedAnkh, events.Any(e => e.Kind == DungeonFeedbackKind.HeroRevived));
+        Assert.Equal(paid, Hero.Milestones.Badges.HasFlag(PlayerBadges.Sacrificed));
+        Assert.Equal(paid, _arch.Context.GetModel<PlayerProgressModel>()!.Current!.Has(PlayerBadges.Sacrificed));
+        Assert.Equal(paid, Floor.SacrificePrize == null);
+        if (paid)
+        {
+            var logs = Dungeon.BuildViewSnapshot().LogMessages;
+            var badge = Assert.Single(logs, m => m is { Action: AdventureAction.Badge, Amount: (int)PlayerBadges.Sacrificed });
+            Assert.True(logs.IndexOf(badge) < logs.IndexOf(Assert.Single(logs, m => m?.Action == AdventureAction.SacrificeReward)));
+        }
+        Assert.Equal(paid ? 1 : 0, Floor.Items.Count(i => i.Cell == prize.Cell && i.DefinitionId == prize.DefinitionId));
+        if (revival != Ankh) return;
+        await Resume();
+        Assert.True(Hero.PendingResurrection);
+        Assert.Null(Floor.SacrificePrize);
+        Assert.Single(Floor.Items, i => i.Cell == prize.Cell && i.DefinitionId == prize.DefinitionId);
     }
 
     [Fact]
@@ -1283,12 +1436,14 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         var mapped = Dungeon.BuildViewSnapshot();
         Assert.Equal(well, mapped.DistantWellCell);
         Assert.True(mapped.MappedOnly[well]);
+        Assert.DoesNotContain((1, RoomLandmark.DistantWell), mapped.RoomLandmarks);
 
         Floor.Visibility.RestoreState(fog, fog, fog);
         fog[well] = true;
         Floor.Visibility.ApplyCurrentFov(fog);
         Assert.Equal(well, Dungeon.BuildViewSnapshot().DistantWellCell);
         Floor.Visibility.ClearCurrentVisibility();
+        Assert.Contains((1, RoomLandmark.DistantWell), Dungeon.BuildViewSnapshot().RoomLandmarks);
         Assert.Equal(well, Dungeon.BuildViewSnapshot().DistantWellCell);
         Floor.SetTerrain(well, TerrainType.EmptySp);
         Assert.Null(Dungeon.BuildViewSnapshot().DistantWellCell);
@@ -1302,6 +1457,10 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         await Enter(seed, 1);
         Assert.NotNull(Floor.WeakFloor);
         var cellsAbove = Cells(SewerRoomStyle.WeakFloor).ToArray();
+        var seen = new bool[Floor.Size.Length];
+        seen[Floor.DistantWellCell!.Value] = true;
+        Floor.Visibility.ApplyCurrentFov(seen);
+        Assert.Contains((1, RoomLandmark.DistantWell), Dungeon.BuildViewSnapshot().RoomLandmarks);
         var chasm = cellsAbove.First(c => Floor.Terrain[c] == TerrainType.Chasm &&
             cellsAbove.Any(n => Floor.Size.AreAdjacent(n, c) && Floor.Terrain[n] == TerrainType.EmptySp));
         if (usePotion)
@@ -1326,6 +1485,7 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.Equal(2, Floor.Depth);
         var cells = Cells(SewerRoomStyle.Pit).ToHashSet();
         Assert.Contains(Hero.Cell, cells);
+        Assert.DoesNotContain((1, RoomLandmark.DistantWell), Dungeon.BuildViewSnapshot().RoomLandmarks);
         int bones = cells.First(Floor.Heaps.ContainsKey);
         for (int i = 0; i < cells.Count && Floor.Heaps.ContainsKey(bones); i++)
             await Act(Hero.Cell == bones ? HeroIntent.Wait() : HeroIntent.MoveTo(bones));

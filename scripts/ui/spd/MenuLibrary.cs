@@ -26,6 +26,7 @@ internal static partial class MenuLibrary
         ["boss_challenge_1"] = PlayerBadges.GooChallenge,
         ["boss_slain_2"] = PlayerBadges.SecondBoss,
         ["death_from_hunger"] = PlayerBadges.Starved,
+        ["death_from_sacrifice"] = PlayerBadges.Sacrificed,
         ["boss_slain_4"] = PlayerBadges.FourthBoss,
         ["victory"] = PlayerBadges.Victory,
     };

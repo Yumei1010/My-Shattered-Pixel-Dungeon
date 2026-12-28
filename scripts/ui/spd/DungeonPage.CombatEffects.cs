@@ -10,7 +10,8 @@ public partial class DungeonPage
 {
     private ColorRect? _damageFlash;
     private Sprite2D? _pickup;
-    private float _flashStrength, _flashLeft, _pickupLeft;
+    private Color _flashColor;
+    private float _flashLeft, _pickupLeft;
     private Vector2 _pickupFrom;
     private Button _pickupTarget = null!;
     private float _pickupZoom;
@@ -19,6 +20,16 @@ public partial class DungeonPage
     {
         float intensity = CombatVisualRules.FlashIntensity(beat);
         if (intensity == 0) return;
+        // PixelScene.Fader 仅保留最新一次闪光，颜色先按 8 位红色通道截断。
+        ShowScreenFlash(new Color((int)(255 * intensity) / 255f, 0, 0));
+        if (beat.After.Hp <= 0) return;
+        bool critical = intensity >= 1 / 6f;
+        SpdUiAudio.PlaySfx(this, critical ? "health_critical.mp3" : "health_warn.mp3",
+            1 / 3f + intensity * (critical ? 2 : 4));
+    }
+
+    private void ShowScreenFlash(Color color)
+    {
         if (_damageFlash == null)
         {
             _damageFlash = new ColorRect
@@ -29,15 +40,10 @@ public partial class DungeonPage
             AddChild(_damageFlash);
             _damageFlash.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         }
-        // PixelScene.Fader 仅保留最新一次闪光，颜色先按 8 位红色通道截断。
-        _flashStrength = (int)(255 * intensity) / 255f;
+        _flashColor = color;
         _flashLeft = 1;
-        _damageFlash.Color = new Color(_flashStrength, 0, 0);
+        _damageFlash.Color = color;
         _damageFlash.Show();
-        if (beat.After.Hp <= 0) return;
-        bool critical = intensity >= 1 / 6f;
-        SpdUiAudio.PlaySfx(this, critical ? "health_critical.mp3" : "health_warn.mp3",
-            1 / 3f + intensity * (critical ? 2 : 4));
     }
 
     private void ShowPickup(DungeonViewSnapshot before, DungeonViewSnapshot after, DungeonFeedbackEvent cue)
@@ -85,7 +91,7 @@ public partial class DungeonPage
         if (_damageFlash is { Visible: true })
         {
             if ((_flashLeft -= dt) <= 0) _damageFlash.Hide();
-            else _damageFlash.Color = new Color(_flashStrength, 0, 0, _flashLeft);
+            else _damageFlash.Color = new Color(_flashColor, _flashColor.A * _flashLeft);
         }
         if (_pickup is not { Visible: true }) return;
         if ((_pickupLeft -= dt) <= 0) { _pickup.Hide(); return; }

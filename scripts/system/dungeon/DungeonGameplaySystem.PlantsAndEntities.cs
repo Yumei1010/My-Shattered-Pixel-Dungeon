@@ -507,21 +507,12 @@ public sealed partial class DungeonGameplaySystem
         if (!floor.Heaps.TryGetValue(cell, out var heap))
             return false;
 
-        if (heap.Kind == GroundHeapKind.LockedChest)
+        if (heap.Kind is GroundHeapKind.LockedChest or GroundHeapKind.CrystalChest)
         {
-            if (!hero.KeyRing.TryConsumeKey(floor.Depth, KeyKind.Golden))
+            var key = heap.Kind == GroundHeapKind.LockedChest ? KeyKind.Golden : KeyKind.Crystal;
+            if (!hero.KeyRing.TryConsumeKey(floor.Depth, key))
             {
-                dungeon.AppendLog(runId, "这个 _金宝箱_ 上了锁，需要本层的 _金钥匙_ 才能打开。");
-                return false;
-            }
-        }
-        if (heap.Kind == GroundHeapKind.CrystalChest)
-        {
-            if (!hero.KeyRing.TryConsumeKey(floor.Depth, KeyKind.Crystal))
-            {
-                var hint = GroundHeapCatalog.BuildHintZh(heap);
-                var hintSuffix = string.IsNullOrEmpty(hint) ? string.Empty : $"（内部{hint}）";
-                dungeon.AppendLog(runId, $"这个 _水晶宝箱_ 需要本层的 _水晶钥匙_ 才能开启{hintSuffix}。");
+                dungeon.AppendLog(runId, "箱子锁着而你没有对应的钥匙。", new(AdventureAction.LockedChest));
                 return false;
             }
         }

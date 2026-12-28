@@ -9,6 +9,29 @@ namespace MyShatteredPixelDungeon.Tests.dungeon;
 
 public sealed partial class SewerEncounterTests
 {
+    [Fact]
+    public void StatueInspectionShowsOnlyVisibleGearAndArmorTier()
+    {
+        Corridor();
+        var statue = Spawn(MobKind.Statue, 2);
+        var weapon = ItemInstance.Create(Dungeon.AllocateItemId(Run), Spear, 1, 1, false, false);
+        weapon.Modifier = new(WeaponModifierRules.Blazing);
+        statue.LootItems.Add(weapon);
+        var plain = Assert.Single(Dungeon.BuildViewSnapshot().VisibleMobs);
+        Assert.Equal(new StatueGear(Spear, WeaponModifierRules.Blazing, null, null), plain.Statue);
+        Assert.Equal(0, plain.Statue!.ArmorTier);
+
+        var armor = ItemInstance.Create(Dungeon.AllocateItemId(Run), ArmorMail, 1, 2, false, false);
+        armor.Glyph = new(ArmorGlyphRules.Swiftness, GlyphGrade.Common);
+        statue.LootItems.Add(armor);
+        var armored = Assert.Single(Dungeon.BuildViewSnapshot().VisibleMobs);
+        Assert.NotEqual(plain, armored);
+        Assert.Equal(new StatueGear(Spear, WeaponModifierRules.Blazing, ArmorMail, ArmorGlyphRules.Swiftness), armored.Statue);
+        Assert.Equal(3, armored.Statue!.ArmorTier);
+        Assert.False(weapon.Identified);
+        Assert.False(armor.Identified);
+    }
+
     [Theory]
     [InlineData(Spear, 2, false, EquipmentAugment.None, 1, 1.5f)]
     [InlineData(Spear, 2, false, EquipmentAugment.Speed, 1, 1f)]

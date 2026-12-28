@@ -13,6 +13,7 @@ internal readonly record struct ActorArt(MobKind? Kind, MobVariant Variant, int 
     public static ActorArt Mob(MobSnapshot mob, HeroSnapshot? hero) => mob.Kind switch
     {
         MobKind.MirrorImage => new(mob.Kind, mob.Variant, Math.Clamp(hero?.ArmorTier ?? 0, 0, 6), hero?.HeroClassId),
+        MobKind.Statue => new(mob.Kind, mob.Variant, mob.Statue?.ArmorTier ?? 0, null),
         MobKind.Ward => new(mob.Kind, mob.Variant, Math.Clamp(mob.WardTier, 1, 6), null),
         _ => new(mob.Kind, mob.Variant, 0, null)
     };
@@ -36,7 +37,7 @@ internal readonly record struct ActorArt(MobKind? Kind, MobVariant Variant, int 
                 MobKind.RatKing => "rat_king_normal",
                 MobKind.Sentry => "sentry_red",
                 MobKind.Ward => $"ward_tier_{Tier}",
-                MobKind.Statue => "statue_tier_0",
+                MobKind.Statue => $"statue_tier_{Tier}",
                 MobKind.GoldenMimic => "mimic_golden",
                 MobKind.NewbornFireElemental => "elemental_newborn_fire",
                 _ => Stem(Kind.Value)

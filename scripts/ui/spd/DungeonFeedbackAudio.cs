@@ -233,7 +233,7 @@ internal static class DungeonFeedbackAudio
             RingIdentified => new("badge.mp3"),
             HeroTeleported => new("teleport.mp3"),
             QuickSlotChanged => new("click.mp3", 0.7f),
-            HeroHealed when label == "复活" => new("teleport.mp3"),
+            HeroRevived => new("teleport.mp3"),
             BossPumpUp when feedback.Amount > 0 => new("chargeup.mp3", Pitch: feedback.Amount == 1 ? 0.8f : 1f),
             BossSlain when hero.IsAlive => new("boss.mp3"),
             BadgeEarned => new("badge.mp3"),

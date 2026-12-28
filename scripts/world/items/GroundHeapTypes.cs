@@ -60,22 +60,13 @@ public static class GroundHeapCatalog
         _ => new(64, 32, 16, 14)
     };
 
-    public static string BuildHintZh(GroundHeapState heap)
+    // Heap.desc 只公开水晶箱内的物品类别。未打开前，其他箱子不应暴露任何内容。
+    public static ItemCategory? CrystalHint(GroundHeapState heap)
     {
         if (heap.Kind != GroundHeapKind.CrystalChest || heap.Items.Count == 0)
-            return string.Empty;
-
-        var top = heap.Items[0].Definition.Category;
-        return top switch
-        {
-            ItemCategory.Wand => "透出法杖的微光",
-            ItemCategory.Ring => "透出戒指的微光",
-            ItemCategory.Weapon => "透出武器的轮廓",
-            ItemCategory.Armor => "透出护甲的轮廓",
-            ItemCategory.Potion => "透出药剂瓶的微光",
-            ItemCategory.Scroll => "透出卷轴的轮廓",
-            _ => "透出神秘宝物的微光"
-        };
+            return null;
+        var category = heap.Items[0].Definition.Category;
+        return category is ItemCategory.Artifact or ItemCategory.Wand or ItemCategory.Ring ? category : null;
     }
 
     public static string ToKindId(GroundHeapKind kind) => kind switch

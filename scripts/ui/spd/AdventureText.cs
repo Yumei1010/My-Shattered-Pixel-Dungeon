@@ -30,7 +30,7 @@ internal static class AdventureText
             // 逐击数值由角色飘字承担。完整战斗过程仍可在人物页查阅。
             if (hud && detail?.Action is AdventureAction.HistoryOnly or AdventureAction.Miss or AdventureAction.Hit
                 or AdventureAction.Surprise or AdventureAction.Throw or AdventureAction.ThrowMiss
-                or AdventureAction.Dodge or AdventureAction.Wounded) continue;
+                or AdventureAction.Dodge or AdventureAction.Wounded or AdventureAction.Ankh) continue;
             if (detail is { Action: AdventureAction.Descend or AdventureAction.Return or AdventureAction.Resurrected })
             {
                 foreach (var line in Arrival(detail)) yield return line;
@@ -163,8 +163,12 @@ internal static class AdventureText
             AdventureAction.WandCurse => new(T("items.wands.wand.curse_discover").Replace("%s", Item(name)), Negative),
             AdventureAction.DrinkHealthWell => new(T("actors.blobs.waterofhealth.procced"), Positive),
             AdventureAction.DrinkAwarenessWell => new(T("actors.blobs.waterofawareness.procced"), Positive),
+            AdventureAction.LockedChest => new(T("actors.hero.hero.locked_chest"), Warning, NewLine: true),
             AdventureAction.LungeNoTarget => new(T("items.weapon.melee.meleeweapon.ability_no_target"), Warning),
             AdventureAction.WardBadLocation => new(T("items.wands.wandofwarding.bad_location"), Warning),
+            AdventureAction.SacrificeWorthy => new(T("actors.blobs.sacrificialfire.worthy"), Warning),
+            AdventureAction.SacrificeUnworthy => new(T("actors.blobs.sacrificialfire.unworthy"), Warning),
+            AdventureAction.SacrificeReward => new(T("actors.blobs.sacrificialfire.reward"), Warning),
             AdventureAction.Alarm => new(T("levels.traps.alarmtrap.alarm"), Warning),
             AdventureAction.DistantDeath => new(T("actors.mobs.mob.died")),
             AdventureAction.CrabBlock => new(T("actors.mobs.greatcrab.noticed"), Negative),
@@ -221,7 +225,7 @@ internal static class AdventureText
             AdventureAction.GooSlam => new(Local(fallback, $"黏咕的猛擊造成了 {n} 點傷害！",
                 $"Goo slams you for {n} damage!"), Negative),
             AdventureAction.GhostReward => new(Local(fallback, T("actors.mobs.npcs.ghost.find_me"), T("actors.mobs.npcs.ghost.find_me")), Highlight),
-            AdventureAction.Revive => new(T("actors.hero.hero.revive"), Positive, true),
+            AdventureAction.Revive => new(T("actors.hero.hero.revive"), Warning, true),
             AdventureAction.Ankh => new(Local(fallback, "十字架正在生效，請選擇至多兩件保留的物品。",
                 "Your ankh activates. Choose up to two items to keep."), Highlight, true),
             AdventureAction.Exit => new(Local(fallback, "已抵達下水道出口。", "You reach the sewer exit."), Highlight, true),

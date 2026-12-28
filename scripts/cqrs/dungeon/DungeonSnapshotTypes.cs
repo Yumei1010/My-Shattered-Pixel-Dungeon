@@ -61,7 +61,10 @@ public enum DungeonFeedbackKind
     PlantGrown = 41,
     PlantWithered = 42,
     SentryCharging = 43,
-    WellUsed = 44
+    WellUsed = 44,
+    Sacrifice = 46,
+    SacrificeMarked = 47,
+    HeroRevived = 51
 }
 
 public readonly record struct HeroVitals(int Hp, int MaxHp, long Shield)
@@ -457,7 +460,7 @@ public sealed record GroundHeapSnapshot(
     int Cell,
     GroundHeapKind Kind,
     string NameZh,
-    string HintZh);
+    ItemCategory? CrystalHint);
 
 public sealed record WellSnapshot(
     int Cell,
@@ -471,6 +474,12 @@ public sealed record BossSnapshot(
     int MaxHp,
     bool IsEnraged,
     int PumpedUp);
+
+// 检视石像只显示装备名称和可见词缀，不泄露强化等级、鉴定状态或物品编号。
+public sealed record StatueGear(string WeaponId, string? Enchantment, string? ArmorId, string? Glyph)
+{
+    public int ArmorTier => ArmorId == null ? 0 : ItemCatalog.Get(ArmorId).Tier;
+}
 
 public sealed record MobSnapshot(
     ActorId ActorId,
@@ -492,6 +501,7 @@ public sealed record MobSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Stealthy = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ItemCategory? CrystalHint = null)
 {
+    [JsonIgnore] public StatueGear? Statue { get; init; }
     [JsonIgnore] public MobEmote Emote { get; init; }
     [JsonIgnore] public int WardLevel { get; init; }
     [JsonIgnore] public bool SentryCharging { get; init; }
@@ -516,7 +526,7 @@ public sealed record MobSnapshot(
                && IsHiddenMimic == other.IsHiddenMimic
                && IsPassiveNpc == other.IsPassiveNpc
                && WardTier == other.WardTier && WardLevel == other.WardLevel && Variant == other.Variant && Stealthy == other.Stealthy
-               && CrystalHint == other.CrystalHint
+               && CrystalHint == other.CrystalHint && Statue == other.Statue
                && (Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : Buffs.AsSpan())
                   .SequenceEqual(other.Buffs.IsDefault ? ReadOnlySpan<BuffSnapshot>.Empty : other.Buffs.AsSpan());
     }
@@ -552,6 +562,7 @@ public readonly record struct MobWalk(ActorId ActorId, ImmutableArray<int> Cells
     [JsonIgnore] public MobEmote FirstStepEmote { get; init; }
 }
 
+public enum RoomLandmark { Alchemy, Garden, DistantWell, HealthWell, AwarenessWell, SacrificialFire, Statue }
 public readonly record struct RoomFeatureSnapshot(int Cell, SewerRoomStyle Style, int X, int Y, int Width, int Height);
 
 public sealed record DungeonViewSnapshot(
@@ -614,7 +625,9 @@ public sealed record DungeonViewSnapshot(
     }
 
     [JsonIgnore] public float SimulationNow { get; init; }
-    [JsonIgnore] public ImmutableArray<int> GardenDepths { get; init; }
+    [JsonIgnore] public ImmutableArray<(int Depth, RoomLandmark Kind)> RoomLandmarks { get; init; }
+    [JsonIgnore] public ImmutableArray<int> KnownAlchemyPots { get; init; }
+    [JsonIgnore] public (int Cell, int Remaining)? VisibleSacrificialFire { get; init; }
     [JsonIgnore] public ImmutableArray<int> VisibleFoliage { get; init; }
     [JsonIgnore] public int? DistantWellCell { get; init; }
     [JsonIgnore] public ImmutableArray<RoomFeatureSnapshot> KnownRoomFeatures { get; init; }

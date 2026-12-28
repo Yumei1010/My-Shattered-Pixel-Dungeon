@@ -3,7 +3,7 @@ extends RefCounted
 ## Derived from SPD 4.0.3, commit 0fbf411d. GPL-3.0-or-later.
 ## Copyright (C) 2012-2015 Oleg Dolya; 2014-2026 Evan Debenham.
 
-const PROFILES = ["flame", "elmo", "goo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "blast", "blood", "blood_burst", "leaf", "magic", "white", "force", "ward", "ward_up", "healing", "question", "light", "shadow_up", "toxic", "corrosion_gas", "paralysis_gas", "steam", "star", "jet", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow", "shaft", "coin", "sewer_leaf", "sink", "magic_attracting", "earth", "earth_burst", "earth_attract", "shadow", "rainbow", "rock", "scream"]
+const PROFILES = ["flame", "elmo", "goo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "sacrifice", "bubble", "blast", "blood", "blood_burst", "leaf", "magic", "white", "force", "ward", "ward_up", "healing", "question", "light", "shadow_up", "toxic", "corrosion_gas", "paralysis_gas", "steam", "star", "jet", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow", "shaft", "coin", "sewer_leaf", "sink", "magic_attracting", "earth", "earth_burst", "earth_attract", "shadow", "rainbow", "rock", "scream"]
 
 
 static func create_particle(profile: StringName, random: Callable) -> Dictionary:
@@ -15,6 +15,15 @@ static func create_particle(profile: StringName, random: Callable) -> Dictionary
 			s.life = 0.3
 			s.acceleration = Vector2(0, 50)
 			s.velocity = _polar(-random.call(0.0, PI), random.call(32.0, 48.0))
+		&"sacrifice":
+			s.color = Color.html("4488ee")
+			s.position.y = -4.0
+			s.acceleration.y = -100.0
+		&"bubble":
+			s.textured = true
+			s.velocity.y = -15.0
+			s.size = 7.0 * random.call(0.8, 1.0)
+			s.life = random.call(0.8, 1.5)
 		&"flame", &"elmo":
 			s.color = Color.html("ee7722" if profile == &"flame" else "22ee66")
 			s.acceleration = Vector2(0, -80)
@@ -215,6 +224,11 @@ static func step(s: Dictionary, dt: float, random: Callable, emitter := Vector2.
 	var p: float = s.left / s.life
 	var t := 1.0 - p
 	match s.profile:
+		&"sacrifice":
+			s.size = s.base_size * p
+			s.alpha = minf(4.0 * t, 1.0)
+		&"bubble":
+			s.alpha = minf(5.0 * p, 1.0)
 		&"goo":
 			s.size = s.base_size * p
 			s.alpha = minf(2.0 * t, 1.0)

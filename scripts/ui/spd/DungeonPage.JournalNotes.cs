@@ -107,8 +107,8 @@ public partial class DungeonPage
         {
             var floorKeys = keys.IsDefaultOrEmpty ? [] : keys.Where(k => k.Depth == depth).ToArray();
             var feeling = snap.FeelingAt(depth);
-            bool garden = snap.GardenDepths.AsSpan().Contains(depth);
-            int width = Math.Max(54, (floorKeys.Length + (garden ? 1 : 0) + (feeling == SewerFeeling.Normal ? 0 : 1)) * 18);
+            var landmarks = snap.RoomLandmarks.IsDefaultOrEmpty ? [] : snap.RoomLandmarks.Where(l => l.Depth == depth).ToArray();
+            int width = Math.Max(54, (floorKeys.Length + landmarks.Length + (feeling == SewerFeeling.Normal ? 0 : 1)) * 18);
             if (x + width > 210)
             {
                 row = Row(rows, 31);
@@ -125,11 +125,22 @@ public partial class DungeonPage
                     () => ShowFloorFeeling(feeling));
                 left += 18;
             }
-            if (garden)
+            foreach (var (_, kind) in landmarks)
             {
-                string title = TitleCase(T("journal.notes$landmark.garden"));
-                FloorRecord(row, $"JournalGarden{depth}", left, "grass", title,
-                    () => MenuLayer.Open(this, "JournalGarden").Detail(title, "grass", T("actors.blobs.foliage.desc")));
+                var (key, icon, description) = kind switch
+                {
+                    RoomLandmark.Alchemy => ("alchemy", "alchemy", "levels.level.alchemy_desc"),
+                    RoomLandmark.Garden => ("garden", "grass", "actors.blobs.foliage.desc"),
+                    RoomLandmark.DistantWell => ("distant_well", "distant_well", "levels.rooms.special.weakfloorroom$hiddenwell.desc"),
+                    RoomLandmark.HealthWell => ("well_of_health", "well_health", "actors.blobs.waterofhealth.desc"),
+                    RoomLandmark.AwarenessWell => ("well_of_awareness", "well_awareness", "actors.blobs.waterofawareness.desc"),
+                    RoomLandmark.Statue => ("statue", "actors/statue_tier_0", "actors.mobs.statue.desc"),
+                    RoomLandmark.SacrificialFire => ("sacrificial_fire", "sacrifice_altar", "actors.blobs.sacrificialfire.desc"),
+                    _ => throw new ArgumentOutOfRangeException(nameof(kind))
+                };
+                string title = TitleCase(T("journal.notes$landmark." + key));
+                FloorRecord(row, $"Journal{kind}{depth}", left, icon, title,
+                    () => MenuLayer.Open(this, "Journal" + kind).Detail(title, icon, T(description)));
                 left += 18;
             }
             foreach (var key in floorKeys)

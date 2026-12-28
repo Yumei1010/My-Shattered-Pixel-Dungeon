@@ -304,6 +304,11 @@ public sealed partial class SpdDungeonCanvas : Control
     internal float ShowFeedback(DungeonViewSnapshot snapshot, DungeonFeedbackEvent fb,
         DungeonViewSnapshot? before = null)
     {
+        if (fb.Kind is DungeonFeedbackKind.Sacrifice or DungeonFeedbackKind.SacrificeMarked)
+        {
+            ShowSacrifice(snapshot, fb, before);
+            return 0;
+        }
         if (fb.TriggeredWell is { } well)
         {
             ShowWellFeedback(snapshot, fb, well, before);
@@ -370,6 +375,10 @@ public sealed partial class SpdDungeonCanvas : Control
                             MathF.PI / 6, SpriteCenter(victim, fb.TargetCell)));
                 }
                 SpawnCombatPopup(snapshot, fb, before);
+                break;
+            case DungeonFeedbackKind.HeroRevived:
+                _heroIcon = new("ankh", Colors.White);
+                SpawnPopup(snapshot.Size, fb.TargetCell, MenuWidgets.T("actors.buffs.invulnerability.name"), Colors.Lime);
                 break;
             case DungeonFeedbackKind.HeroHealed:
             case DungeonFeedbackKind.MobHealed:

@@ -124,10 +124,8 @@ public partial class DungeonPage
             TintItemTitle(details.GetNode<Label>("Body/Header/Title"), subject.ItemLevel);
             var text = details.GetNode<RichTextLabel>("Body/Description");
             if (subject.Item != null)
-            {
                 details.GetNode<TextureRect>("Body/Header/Icon").StretchMode = TextureRect.StretchModeEnum.KeepCentered;
-                StyleItemDescription(text);
-            }
+            StyleItemDescription(text);
             string note = subject.Item == null ? "" : NotePrefix(snap.Hero.NoteFor(subject.Item));
             text.Text = note + SpdUiAtlas.FormatSpdMarkupToBbcode(subject.Description);
             if (subject.Mob is { } mob)
@@ -135,16 +133,16 @@ public partial class DungeonPage
                 var header = details.GetNode<Control>("Body/Header");
                 var track = MenuWidgets.Put(header.GetNode<Label>("Title"), new ColorRect
                 {
-                    MouseFilter = MouseFilterEnum.Ignore, Color = new Color(.27f, .04f, .03f)
-                }, 0, 0, 0, 2);
+                    MouseFilter = MouseFilterEnum.Ignore, Color = new Color("aa0000")
+                }, 0, 0, 0, 0);
                 track.AnchorRight = track.AnchorTop = track.AnchorBottom = 1;
                 track.OffsetTop = -2;
-                var hp = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, Color = Colors.LimeGreen };
+                var hp = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, Color = new Color("00ee00") };
                 track.AddChild(hp);
                 hp.AnchorRight = Math.Clamp((float)mob.Hp / Math.Max(1, mob.MaxHp), 0, 1);
                 hp.AnchorBottom = 1;
             }
-            MountInspectPanel(MenuLayer.Open(this, "CellInfo"), details, null, text, subject.Item != null);
+            MountInspectPanel(MenuLayer.Open(this, "CellInfo"), details, null, text);
         }
     }
 
@@ -161,7 +159,7 @@ public partial class DungeonPage
     }
 
     private static void MountInspectPanel(MenuLayer layer, PanelContainer panel, Vector2? pointer,
-        RichTextLabel? description = null, bool isItem = false)
+        RichTextLabel? description = null)
     {
         float? width = null;
         void Place()
@@ -175,7 +173,8 @@ public partial class DungeonPage
         panel.Resized += Place;
         layer.Resized += Place;
         layer.Mount(panel);
-        if (isItem && description != null) width = ItemDescriptionWidth(description);
+        // WndInfoCell 与 WndTitledMessage 都从 120 逻辑像素的正文宽度起步。
+        if (description != null) width = ItemDescriptionWidth(description);
         Place();
     }
 
@@ -191,7 +190,7 @@ public partial class DungeonPage
 
         if (!snap.KnownHeaps.IsDefaultOrEmpty && snap.KnownHeaps.FirstOrDefault(h => h.Cell == cell) is { } heap)
         {
-            yield return DescribeHeap(heap.Kind, heap.HintZh);
+            yield return DescribeHeap(heap);
             hasObject = true;
         }
         else if (snap.KnownItems.LastOrDefault(i => !i.Hidden && i.Cell == cell) is { } item)
@@ -226,9 +225,10 @@ public partial class DungeonPage
 
         if (!snap.KnownTraps.IsDefaultOrEmpty && snap.KnownTraps.FirstOrDefault(t => t.Cell == cell) is { } trap)
         {
-            var key = $"levels.traps.{trap.Kind.ToString().ToLowerInvariant()}trap";
+            var key = trap.Kind == TrapKind.ToxicVent ? "levels.rooms.special.toxicgasroom$toxicvent"
+                : $"levels.traps.{trap.Kind.ToString().ToLowerInvariant()}trap";
             var description = Local(key + ".desc", TrapCatalog.Get(trap.Kind).DescriptionZh);
-            if (!trap.Active) description = MenuWidgets.T("windows.wndinfotrap.inactive") + "\n\n" + description;
+            if (!trap.Active && trap.Kind != TrapKind.ToxicVent) description = MenuWidgets.T("windows.wndinfotrap.inactive") + "\n\n" + description;
             yield return new(Local(key + ".name", trap.NameZh), Feature(TrapCatalog.GetAtlasTileCoords(trap.Kind, trap.Active)),
                 "interact", description);
             hasObject = true;
@@ -253,13 +253,8 @@ public partial class DungeonPage
         var key = mob.Variant == MobVariant.CrystalMimic ? "items.heap.crystal_chest"
             : mob.Kind == MobKind.GoldenMimic ? "items.heap.locked_chest" : "items.heap.chest";
         string title = MenuWidgets.T(key);
-        string description = MenuWidgets.T(key + "_desc");
-        if (mob.Variant == MobVariant.CrystalMimic)
-        {
-            description = mob.CrystalHint is { } category
-                ? description.Replace("%s", MenuWidgets.T("items.heap." + category.ToString().ToLowerInvariant()))
-                : MenuWidgets.T("items.heap.locked_chest_desc");
-        }
+        string description = mob.Variant == MobVariant.CrystalMimic
+            ? CrystalChestDescription(mob.CrystalHint) : MenuWidgets.T(key + "_desc");
         if (!mob.Stealthy) description += "\n\n" + MenuWidgets.T("actors.mobs.mimic.hidden_hint");
         return new(title, portrait, "interact", description, mob);
     }
@@ -273,6 +268,17 @@ public partial class DungeonPage
             var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandWarding, mob.WardLevel);
             var desc = HeroEffectText.Format(MenuWidgets.T(ward + "desc_" + tier), min, max, tier);
             return new(MenuWidgets.T(ward + "name_" + tier), MobPortrait(mob, hero), "interact", desc, mob);
+        }
+        if (mob.Statue is { } statue)
+        {
+            var prefix = statue.ArmorId == null ? "actors.mobs.statue." : "actors.mobs.armoredstatue.";
+            var weapon = EquipmentName(statue.WeaponId, EquipmentModifierKey(statue.Enchantment, false));
+            var gear = statue.ArmorId is { } armor
+                ? HeroEffectText.Format(MenuWidgets.T(prefix + "desc_arm_wep"), weapon,
+                    EquipmentName(armor, EquipmentModifierKey(statue.Glyph, true)))
+                : HeroEffectText.Format(MenuWidgets.T(prefix + "desc_weapon"), weapon);
+            return new(MenuWidgets.T(prefix + "name"), MobPortrait(mob, hero), "attack",
+                MenuWidgets.T(prefix + "desc") + "\n\n" + gear, mob);
         }
         var key = mob.Kind switch
         {
@@ -289,12 +295,17 @@ public partial class DungeonPage
     private static Texture2D MobPortrait(MobSnapshot mob, HeroSnapshot? hero) =>
         ActorArt.Mob(mob, hero).Load().GetFrameTexture("idle", 0);
 
-    private static CellSubject DescribeHeap(GroundHeapKind kind, string hint)
+    private static string CrystalChestDescription(ItemCategory? hint) => hint is { } category
+        ? MenuWidgets.T("items.heap.crystal_chest_desc").Replace("%s", MenuWidgets.T("items.heap." + ActorStem(category)))
+        : MenuWidgets.T("items.heap.locked_chest_desc");
+
+    private static CellSubject DescribeHeap(GroundHeapSnapshot heap)
     {
-        var key = "items.heap." + ActorStem(kind);
-        var fallback = string.IsNullOrEmpty(hint) ? MenuWidgets.T("items.heap.chest_desc") : hint;
-        return new(Local(key, GroundHeapCatalog.GetNameZh(kind)), SpdUiAtlas.GetItemSprite(GroundHeapCatalog.GetSpriteRect(kind)),
-            "interact", Local(key + "_desc", fallback));
+        var key = "items.heap." + ActorStem(heap.Kind);
+        var description = heap.Kind == GroundHeapKind.CrystalChest
+            ? CrystalChestDescription(heap.CrystalHint) : Local(key + "_desc", MenuWidgets.T("items.heap.chest_desc"));
+        return new(Local(key, heap.NameZh), SpdUiAtlas.GetItemSprite(GroundHeapCatalog.GetSpriteRect(heap.Kind)),
+            "interact", description);
     }
 
     private static string GroundDescription(DungeonViewSnapshot snap, GroundItemSnapshot item)
@@ -365,7 +376,7 @@ public partial class DungeonPage
         }
         foreach (var (position, field) in DungeonField.Visible(snap))
         {
-            if (position != cell) continue;
+            if (position != cell || field.DescriptionKey.Length == 0) continue;
             if (description.Length > 0) description += "\n\n";
             description += MenuWidgets.T(field.DescriptionKey);
         }

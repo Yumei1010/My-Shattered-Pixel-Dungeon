@@ -11,6 +11,7 @@ public sealed partial class FloorRuntimeState
 {
     internal ImmutableArray<PaintedRoom> Rooms { get; private set; } = [];
     public int? DistantWellCell { get; private set; }
+    internal ImmutableArray<int> AlchemyPots { get; private set; } = [];
     internal ImmutableArray<int> Foliage { get; private set; } = [];
     internal ImmutableArray<int> EternalFire { get; private set; } = [];
     internal bool FireExtinguished { get; set; }
@@ -22,6 +23,7 @@ public sealed partial class FloorRuntimeState
         if (layout.Size != Size || layout.Trace == null) return;
         Rooms = layout.Trace.Rooms;
         DistantWellCell = layout.DistantWellCell;
+        AlchemyPots = [.. Enumerable.Range(0, Size.Length).Where(c => layout.Terrain[c] == TerrainType.Alchemy)];
         GasVents = layout.Traps.IsDefault ? [] : layout.Traps.Where(t => t.Kind == TrapKind.ToxicVent).Select(t => t.Cell).ToArray();
         var barrier = new List<int>();
         var foliage = new List<int>();

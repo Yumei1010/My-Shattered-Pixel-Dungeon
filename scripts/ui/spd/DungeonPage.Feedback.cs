@@ -292,6 +292,7 @@ public partial class DungeonPage
     private float PlayCue(DungeonViewSnapshot snapshot, DungeonFeedbackEvent cue, int index, string? missile,
         bool silent = false, DungeonViewSnapshot? before = null)
     {
+        if (cue.Kind == HeroRevived) ShowScreenFlash(new Color("ffff4080"));
         if (cue.Kind == LevelUp || cue is { Kind: PotionDrunk, Label: ItemDefinitionId.PotionDivineInspiration })
             ShowPortraitStars(snapshot.TurnCount);
         if (cue.Kind == ItemPickedUp && before != null) ShowPickup(before, snapshot, cue);

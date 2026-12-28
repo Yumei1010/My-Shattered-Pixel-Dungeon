@@ -46,6 +46,7 @@ public sealed partial class DungeonGameplaySystem(
     DungeonModel dungeonModel)
 {
     private static string LogSubject(MobState mob) =>
+        mob.StatueArmor != null ? "ArmoredStatue" :
         mob.Variant == MobVariant.None ? mob.Kind.ToString() : mob.Variant.ToString();
 
     private readonly GridPathfinder _pathfinder = new();
@@ -929,7 +930,7 @@ public sealed partial class DungeonGameplaySystem(
                 dungeon.TouchMutation(runId);
                 return (true, 1.0f, false, null, null);
             }
-            return (false, 0f, false, RunReasonCodes.InvalidTarget, "这扇门上了锁，需要本层的铁钥匙才能打开。");
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, DoorRefusal.NoKey);
         }
         if (terrain == TerrainType.CrystalDoor)
         {
@@ -941,7 +942,7 @@ public sealed partial class DungeonGameplaySystem(
                 dungeon.TouchMutation(runId);
                 return (true, 1.0f, false, null, null);
             }
-            return (false, 0f, false, RunReasonCodes.InvalidTarget, "这扇水晶门需要本层的水晶钥匙才能开启。");
+            return (false, 0f, false, RunReasonCodes.InvalidTarget, DoorRefusal.NoKey);
         }
         if (terrain == TerrainType.LockedExit)
         {
@@ -1372,16 +1373,24 @@ public sealed partial class DungeonGameplaySystem(
             dungeon.AppendLog(runId, "悲伤幽灵呼唤你回去领取奖励。", new(AdventureAction.GhostReward));
         }
         bool wasAlly = mob.IsHeroAlly;
-        if (!wasAlly && floor.SacrificeRemaining > 0 && floor.SacrificePrize is { } prize &&
+        if (floor.SacrificeRemaining > 0 && floor.SacrificePrize is { } prize &&
             floor.Size.ChebyshevDistance(prize.Cell, mob.Cell) <= 1)
         {
             int offered = SewerDropRules.SacrificeValue(mob.Kind, mob.ExpReward, floor.Depth) * rng.IntRange(2, 3);
             floor.SacrificeRemaining = Math.Max(0, floor.SacrificeRemaining - offered);
             if (floor.SacrificeRemaining == 0)
             {
-                PlaceLooseItem(floor, prize.CreateInstance(dungeon.AllocateItemId(runId)), prize.Cell);
-                floor.SacrificePrize = null;
+                CompleteSacrifice(runId, dungeon, floor, prize);
             }
+            else if (offered > 0)
+            {
+                floor.SacrificeBonusSpawns++;
+                dungeon.AppendLog(runId, "火焰吞噬了你的祭品，燃烧得愈加旺盛。", new(AdventureAction.SacrificeWorthy));
+            }
+            else
+                dungeon.AppendLog(runId, "火焰吞噬了你的祭品，然而没有任何变化。", new(AdventureAction.SacrificeUnworthy));
+            if (offered > 0)
+                feedback.Add(new(DungeonFeedbackKind.Sacrifice, mob.Cell, prize.Cell, floor.SacrificeRemaining));
         }
         mob.Buffs.Clear();
         mob.PumpedUp = 0;
@@ -2328,6 +2337,7 @@ public sealed partial class DungeonGameplaySystem(
             }
             TickDust(runId, dungeon, floor, hero, actors, simulation, rng);
             TickTrinkets(runId, dungeon, floor, hero, actors, simulation, rng);
+            MarkSacrifices(floor, hero, feedback);
             TickGases(runId, dungeon, floor, hero, actors, rng, feedback, tickCold: nextColdTick < tick);
             nextColdTick = tick;
             if (!hero.IsAlive) break;
@@ -3474,6 +3484,13 @@ public sealed partial class DungeonGameplaySystem(
             {
                 foreach (var lootSpec in mobSpec.CarriedLoot)
                     mob.LootItems.Add(lootSpec.CreateInstance(AllocFloorItemId()));
+                // ArmoredStatue 初始生命翻倍。读档直接恢复保存的 HP，不重复加成。
+                if (mob.StatueArmor != null)
+                {
+                    mob.NameZh = "装甲石像";
+                    mob.MaxHp *= 2;
+                    mob.Hp = mob.MaxHp;
+                }
             }
             state.Mobs[actorId] = mob;
         }

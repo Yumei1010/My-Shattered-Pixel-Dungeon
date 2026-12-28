@@ -219,13 +219,16 @@ public sealed class DungeonModel
         RecordMutation();
     }
 
-    public void AppendLog(RunId runId, string message, AdventureMessage? detail = null)
+    public void AppendLog(RunId runId, string message, AdventureMessage? detail = null,
+        AdventureAction? before = null)
     {
         RequireBoundRun(runId);
         if (string.IsNullOrWhiteSpace(message))
             return;
 
-        _logs.Add((message, detail));
+        int index = before.HasValue ? _logs.FindLastIndex(l => l.Message?.Action == before) : -1;
+        if (index < 0) _logs.Add((message, detail));
+        else _logs.Insert(index, (message, detail));
         _logSequence++;
         if (_logs.Count > MaxLogHistory)
             _logs.RemoveAt(0);
@@ -303,6 +306,13 @@ public sealed class DungeonModel
                 crystalHint = mob.LootItems.FirstOrDefault(i =>
                     i.Definition.Category is ItemCategory.Artifact or ItemCategory.Wand or ItemCategory.Ring)?.Definition.Category;
 
+            StatueGear? statue = null;
+            if (mob.Kind == MobKind.Statue && mob.LootItems is [{ Definition.Category: ItemCategory.Weapon } weapon, ..])
+            {
+                var armor = mob.StatueArmor;
+                statue = new(weapon.DefinitionId, weapon.VisibleModifier?.Id, armor?.DefinitionId, armor?.VisibleGlyph?.Id);
+            }
+
             visibleMobs.Add(new MobSnapshot(
                 mob.ActorId,
                 mob.Kind,
@@ -321,6 +331,7 @@ public sealed class DungeonModel
                 mob.IsPassiveNpc || mob.IsHeroAlly, mob.Summon?.Tier ?? 0, mob.Variant,
                 mob.IsHiddenMimic && (mob.Variant == MobVariant.EbonyMimic || stealthyMimics), crystalHint)
             {
+                Statue = statue,
                 Flying = mob.Flying,
                 WardLevel = mob.Kind == MobKind.Ward ? mob.Summon?.Level ?? 0 : 0,
                 SentryCharging = mob.Kind == MobKind.Sentry && mob.SentryCharge > 0 && visible[mob.Cell],
@@ -361,7 +372,7 @@ public sealed class DungeonModel
                 heap.Cell,
                 heap.Kind,
                 GroundHeapCatalog.GetNameZh(heap.Kind),
-                GroundHeapCatalog.BuildHintZh(heap)));
+                GroundHeapCatalog.CrystalHint(heap)));
         }
 
         var knownWells = ImmutableArray.CreateBuilder<WellSnapshot>();
@@ -525,9 +536,11 @@ public sealed class DungeonModel
             FloorFeelings = [.. _floors.Values
                 .Where(f => f.FloorId.Branch == 0 && f.Generation is { Feeling: not SewerFeeling.Normal })
                 .Select(f => (f.Depth, f.Generation!.Feeling))],
-            // 亲眼见过花园任意一格才在探险手册登记，魔法地图单独标记的格子不算。
-            GardenDepths = [.. _floors.Values.Where(f => f.FloorId.Branch == 0 && !f.Foliage.IsEmpty &&
-                f.Foliage.Any(f.Visibility.IsVisited)).Select(f => f.Depth)],
+            RoomLandmarks = [.. _floors.Values.Where(f => f.FloorId.Branch == 0).SelectMany(Landmarks)],
+            KnownAlchemyPots = floor.AlchemyPots.IsEmpty ? default :
+                [.. floor.AlchemyPots.Where(c => (Known(c) || mapped[c]) && floor.Terrain[c] == TerrainType.Alchemy)],
+            VisibleSacrificialFire = floor.SacrificePrize is { } altar && floor.SacrificeRemaining > 0 && visible[altar.Cell]
+                ? (altar.Cell, floor.SacrificeRemaining) : null,
             VisibleFoliage = floor.Foliage.IsEmpty ? default : [.. floor.Foliage.Where(c => visible[c])],
             DistantWellCell = floor.DistantWellCell is { } well && Known(well) && floor.Terrain[well] == TerrainType.Chasm
                 ? well : null,
@@ -535,6 +548,35 @@ public sealed class DungeonModel
         };
 
         bool Known(int cell) => floor.Size.ContainsCell(cell) && (visited[cell] || visible[cell]);
+
+        // 已进入下一层对应的坑房时，指引该处的远井笔记不再保留。
+        bool VisitedPit(int depth)
+        {
+            if (!TryGetFloor(depth, out var below) || below.PitRoom is not { } room) return false;
+            for (int y = room.InnerTop; y <= room.InnerBottom; y++)
+                for (int x = room.InnerLeft; x <= room.InnerRight; x++)
+                    if (below.Visibility.IsVisited(below.Size.PointToCell(x, y))) return true;
+            return false;
+        }
+
+        // 只登记亲眼见到的地标。魔法地图能显示炼金釜和井的粒子，但不会单独添加笔记。
+        IEnumerable<(int, RoomLandmark)> Landmarks(FloorRuntimeState f)
+        {
+            bool Seen(int cell) => f.Visibility.IsVisited(cell);
+            if (f.AlchemyPots.Any(c => Seen(c) && f.Terrain[c] == TerrainType.Alchemy))
+                yield return (f.Depth, RoomLandmark.Alchemy);
+            if (!f.Foliage.IsEmpty && f.Foliage.Any(Seen)) yield return (f.Depth, RoomLandmark.Garden);
+            if (f.DistantWellCell is { } well && Seen(well) && f.Terrain[well] == TerrainType.Chasm && !VisitedPit(f.Depth + 1))
+                yield return (f.Depth, RoomLandmark.DistantWell);
+            if (f.Wells.Count > 0)
+                foreach (var kind in f.Wells.Where(p => Seen(p.Key) && f.Terrain[p.Key] == TerrainType.Well)
+                    .Select(p => p.Value).Distinct().Order())
+                    yield return (f.Depth, kind == WellKind.Health ? RoomLandmark.HealthWell : RoomLandmark.AwarenessWell);
+            if (f.SacrificePrize is { } altar && f.SacrificeRemaining > 0 && Seen(altar.Cell))
+                yield return (f.Depth, RoomLandmark.SacrificialFire);
+            if (f.Mobs.Values.Any(m => m.Kind == MobKind.Statue && m.IsAlive && m.LootItems.Count != 0 && Seen(m.Cell)))
+                yield return (f.Depth, RoomLandmark.Statue);
+        }
 
         // 只投影已知格。位置来自建层时的房间，不跟随鼠王或粘咕移动，也不依赖它们是否存活。
         ImmutableArray<RoomFeatureSnapshot> SewerFeatures()

@@ -577,9 +577,15 @@ public static partial class RunSaveCodec
             }
 
             if (!floorDto.Drops.IsValid() || floorDto.SacrificeRemaining < 0 ||
+                floorDto.HeroMarkedForSacrifice && (floorId != currentFloorId || floorDto.SacrificeRemaining <= 0) ||
                 floorDto.FireExtinguished && floorId is not { Branch: 0, Depth: <= 4 } ||
                 floorDto.SacrificeRemaining > 0 && (floorDto.Generation == null || floorId.Depth >= 5))
                 return FailValidation($"Invalid sewer reward data on {floorId}.");
+            // 每次有效献祭至少消耗 2 点火焰，且仅在火焰未熄灭时增加一次补怪机会。
+            if (floorDto.SacrificeBonusSpawns is { } bonus &&
+                (floorId.Branch != 0 || floorDto.SacrificeRemaining == 0 || bonus < 0 ||
+                 bonus > FloorRuntimeState.InitialSacrificeSpawns + (6 + 4 * floorId.Depth - floorDto.SacrificeRemaining) / 2))
+                return FailValidation($"Invalid sacrifice spawn allowance on {floorId}.");
             if (!seenFloors.Add(floorId))
                 return FailValidation($"Duplicate floor entry detected for {floorId}.");
 
@@ -680,7 +686,9 @@ public static partial class RunSaveCodec
                 Depth = floorId.Depth,
                 FloorSeed = floorDto.FloorSeed,
                 Generation = floorDto.Generation, Drops = floorDto.Drops,
+                SacrificeMarks = floorDto.HeroMarkedForSacrifice ? [heroActorId] : null,
                 SacrificeRemaining = floorDto.SacrificeRemaining, FireExtinguished = floorDto.FireExtinguished,
+                SacrificeBonusSpawns = floorDto.SacrificeBonusSpawns ?? FloorRuntimeState.InitialSacrificeSpawns,
                 RespawnProgress = legacy.SpawnDepth == floorId.Depth ? legacy.SpawnProgress : floorDto.RespawnProgress,
                 Size = size,
                 Terrain = terrain,

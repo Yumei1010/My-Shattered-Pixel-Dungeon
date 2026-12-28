@@ -200,7 +200,7 @@ public sealed partial class SewerPainter
                     bool armored = _random.NextFloat() < .1f + .05f * _options.Trinkets.Skull;
                     var sub = new JavaRandomStream(_random.NextLong());
                     Reserve(cell, C.AnimatedStatue, prize: GroundItemSpec.FromEquipment(loot.Equipment.StatueWeapon(0, sub), 0),
-                        extra: armored ? GroundItemSpec.FromEquipment(loot.Equipment.Roll(K.Armor, 0, sub), 0) : null);
+                        extra: armored ? GroundItemSpec.FromEquipment(loot.Equipment.StatueArmor(0, sub), 0) : null);
                 }
                 return true;
             case S.Armory:

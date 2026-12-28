@@ -34,11 +34,17 @@ public sealed record DungeonField(string Profile, string DescriptionKey,
         new("snow", "actors.blobs.freezing.desc", s => s.VisibleFreezing, .05f, Scene: "spark"),
         new("spark", "actors.blobs.electricity.desc", s => s.VisibleElectricity, .05f, true),
         new("shaft", "actors.blobs.foliage.desc", s => s.VisibleFoliage, .9f, true, "spark"),
+        new("bubble", "", s => s.KnownAlchemyPots, .33f, Scene: "healing", AlwaysVisible: true),
         HealthWell, AwarenessWell
     ];
 
     public static IEnumerable<(int Cell, DungeonField Field)> Visible(DungeonViewSnapshot snap)
     {
+        if (snap.VisibleSacrificialFire is { } fire && snap.Visible[fire.Cell])
+        {
+            float interval = .01f + .09f * fire.Remaining / (6 + 4 * snap.Depth);
+            yield return (fire.Cell, new("sacrifice", "actors.blobs.sacrificialfire.desc", _ => [fire.Cell], interval, true, "spark"));
+        }
         // WellWater.alwaysVisible 也覆盖已记录的井，未知井由快照剔除。粒子和地形共用雾层。
         foreach (var field in Fields)
         {

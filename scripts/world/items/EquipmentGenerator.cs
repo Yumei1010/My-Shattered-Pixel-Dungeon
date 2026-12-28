@@ -149,6 +149,12 @@ public sealed class EquipmentGenerator
             Cursed = false, Modifier = WeaponModifierRules.Roll(rng, null)
         };
 
+    public EquipmentRoll StatueArmor(int floorSet, IRandomStream rng) =>
+        Roll(ItemCategory.Armor, floorSet, rng) with
+        {
+            Cursed = false, Glyph = ArmorGlyphRules.RollInscription(rng, null)
+        };
+
     public EquipmentRoll CryptArmor(int floorSet, IRandomStream rng)
     {
         var armor = Roll(ItemCategory.Armor, floorSet + 1, rng);

@@ -12,7 +12,8 @@ public enum AdventureAction
     GooMiss, Throw, ThrowMiss, Shatter, GhostReward, Revive, Ankh, Exit, Resurrected, Starved, Eat, Badge,
     TalentPoint, Inscribe, IntuitionCorrect, IntuitionIncorrect, PotionEffect, HistoryOnly, BuffDeath,
     WandIdentified, WandCurse, Alarm, DistantDeath, CrabBlock, WardBadLocation, ScrollIdentifiedItem, UpgradeRemovedCurse, BeaconSet,
-    MaskUsed, UpgradeWeakenedCurse, UpgradeLostHardening, UpgradeLostModifier, LungeNoTarget, DrinkHealthWell, DrinkAwarenessWell
+    MaskUsed, UpgradeWeakenedCurse, UpgradeLostHardening, UpgradeLostModifier, LungeNoTarget, DrinkHealthWell, DrinkAwarenessWell,
+    SacrificeWorthy, SacrificeUnworthy, SacrificeReward, LockedChest
 }
 
 // 拒绝施法不产生新快照。保留命令诊断原文，由界面选择当前语言与提示色。
@@ -27,6 +28,11 @@ public static class WandRefusal
 public static class ConsumableRefusal
 {
     public const string EmptyWaterskin = "水袋目前是空的。";
+}
+
+public static class DoorRefusal
+{
+    public const string NoKey = "你没有对应的钥匙。";
 }
 
 public static class WeaponRefusal

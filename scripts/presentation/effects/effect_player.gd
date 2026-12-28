@@ -30,7 +30,9 @@ var _flare_texture: GradientTexture1D
 func configure_field(profile: StringName, interval: float, light: bool, seed_value: int, burst_count := 0, centered := false, pour_count := 0) -> void:
 	preset = preset.duplicate()
 	preset.profile = profile
-	if profile == &"question":
+	if profile == &"bubble":
+		preset.texture = preload("res://resource/art/specks/bubble.tres")
+	elif profile == &"question":
 		preset.texture = preload("res://resource/art/specks/question.tres")
 	elif profile == &"light":
 		preset.texture = preload("res://resource/art/specks/light.tres")
@@ -51,6 +53,13 @@ func configure_field(profile: StringName, interval: float, light: bool, seed_val
 # 只移动发射范围，已发出的粒子仍停留在地图上的原位置。
 func track_emitter(bounds: Rect2) -> void:
 	preset.emission_rect = Rect2(bounds.position - position, bounds.size)
+
+
+# 献祭之火越来越旺时，保留已放出的粒子和发射进度。
+func set_field_interval(interval: float) -> void:
+	if _continuous and interval > 0.0 and preset.emission_interval != interval:
+		_emission_time *= interval / preset.emission_interval
+		preset.emission_interval = interval
 
 
 func sync_emission(clock: float) -> void:

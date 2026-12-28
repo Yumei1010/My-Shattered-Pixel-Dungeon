@@ -66,6 +66,11 @@ public sealed class EquipmentGenerationTests : EquipmentCommandFixture
             Assert.NotNull(statue.Modifier);
             Assert.False(WeaponModifierRules.IsCurse(statue.Modifier));
             Assert.Equal(b.StatueWeapon(0, y), statue);
+            var plate = a.StatueArmor(0, x);
+            Assert.False(plate.Cursed);
+            Assert.NotNull(plate.Glyph);
+            Assert.NotEqual(GlyphGrade.Curse, plate.Glyph.Grade);
+            Assert.Equal(b.StatueArmor(0, y), plate);
             var armor = a.CryptArmor(0, rewards);
             Assert.True(armor.Cursed && armor.CursedKnown);
             Assert.NotNull(armor.Glyph);

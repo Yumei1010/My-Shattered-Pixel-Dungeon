@@ -100,9 +100,14 @@ public sealed partial class DungeonGameplaySystem
                     bool fresh = !known.Has(badge);
                     if (fresh)
                         feedback.Add(new(DungeonFeedbackKind.BadgeEarned, hero.Cell, hero.Cell, (int)badge));
-                    if (fresh || badge == highestLevel || badge is PlayerBadges.Goo or PlayerBadges.GooChallenge or PlayerBadges.Starved)
+                    if (fresh || badge == highestLevel ||
+                        badge is PlayerBadges.Goo or PlayerBadges.GooChallenge or PlayerBadges.Starved or PlayerBadges.Sacrificed)
+                    {
+                        // 徽章在回合末汇总，但 SacrificialFire.sacrifice 先报告英雄献祭，再报告奖励。
                         dungeonModel.AppendLog(context.RunId, fresh ? "解锁徽章" : "取得徽章",
-                            new(AdventureAction.Badge, Amount: (int)badge, Extra: fresh ? 1 : 0));
+                            new(AdventureAction.Badge, Amount: (int)badge, Extra: fresh ? 1 : 0),
+                            before: badge == PlayerBadges.Sacrificed ? AdventureAction.SacrificeReward : null);
+                    }
                 }
             }
         }

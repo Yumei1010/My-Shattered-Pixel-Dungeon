@@ -19,6 +19,24 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 public sealed partial class DungeonGameplaySystem
 {
+    // SacrificialFire 在怪物移动后标记祭坛中心及其八邻格。入圈时闪光，英雄死亡时检查标记。
+    private static void MarkSacrifices(FloorRuntimeState floor, HeroState hero, List<DungeonFeedbackEvent> feedback)
+    {
+        if (floor.SacrificePrize is not { } altar || floor.SacrificeRemaining <= 0) return;
+        HashSet<ActorId> current = [];
+        void Mark(ActorId id, int cell)
+        {
+            if (floor.Size.ChebyshevDistance(altar.Cell, cell) > 1) return;
+            current.Add(id);
+            if (floor.SacrificeMarks?.Contains(id) != true && floor.Visibility.IsVisible(cell))
+                feedback.Add(new(DungeonFeedbackKind.SacrificeMarked, altar.Cell, cell));
+        }
+        Mark(hero.ActorId, hero.Cell);
+        foreach (var mob in floor.Mobs.Values)
+            if (mob.IsAlive) Mark(mob.ActorId, mob.Cell);
+        floor.SacrificeMarks = current;
+    }
+
     private static bool TouchesNonAlly(FloorRuntimeState floor, HeroState hero) =>
         floor.Mobs.Values.Any(m => m.IsAlive && !m.IsHeroAlly && floor.Size.AreAdjacent(hero.Cell, m.Cell));
 

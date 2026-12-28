@@ -91,7 +91,9 @@ internal static class MenuWidgets
     {
         if (!icon.Contains('/')) icon = "icons/" + icon;
         if (!ArtTextures.TryGetValue(icon, out var texture))
-            ArtTextures[icon] = texture = GD.Load<Texture2D>($"res://resource/art/{icon}.tres");
+            ArtTextures[icon] = texture = icon.StartsWith("actors/", StringComparison.Ordinal)
+                ? GD.Load<SpriteFrames>($"res://resource/animation/{icon}.tres").GetFrameTexture("idle", 0)
+                : GD.Load<Texture2D>($"res://resource/art/{icon}.tres");
         return texture;
     }
     public static TextureRect Art(Node host, string icon, float x, float y, float size)

@@ -465,7 +465,11 @@ public sealed record FloorSaveDto
     public int Branch { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool FireExtinguished { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HeroMarkedForSacrifice { get; init; }
     public int SacrificeRemaining { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? SacrificeBonusSpawns { get; init; }
     public world.generation.SewerDropCounts Drops { get; init; }
     public world.generation.SewerGenerationState? Generation { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

@@ -326,7 +326,11 @@ public sealed partial class RunPersistenceSystem(
                 KeysReplaced = f.KeysReplaced,
                 KeyWalls = f.KeyWalls.Count > 0 ? new(f.KeyWalls) : null,
                 FireExtinguished = f.FireExtinguished,
+                HeroMarkedForSacrifice = f.FloorId == currentFloorId && f.SacrificeRemaining > 0 &&
+                    f.SacrificeMarks?.Contains(hero.ActorId) == true,
                 Generation = f.Generation, Drops = f.Drops, SacrificeRemaining = f.SacrificeRemaining,
+                SacrificeBonusSpawns = f.SacrificeRemaining > 0 && f.SacrificeBonusSpawns != FloorRuntimeState.InitialSacrificeSpawns
+                    ? f.SacrificeBonusSpawns : null,
                 RespawnProgress = f.RespawnProgress,
                 Width = f.Size.Width,
                 Height = f.Size.Height,
