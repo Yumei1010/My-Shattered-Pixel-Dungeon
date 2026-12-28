@@ -111,17 +111,13 @@ public partial class DungeonPage
     {
         var layer = MenuLayer.Open(this, "UpgradePreview");
         const string key = "windows.wndupgrade.";
-        var def = ItemCatalog.Get(target.DefinitionId);
+        var (def, current, next, resin) = target.UpgradePreview();
         bool paid = reading != null;
         var infusion = !paid && OwnedItem(snap.Hero, source) is { DefinitionId: MagicalInfusion } spell ? spell : null;
         var supply = infusion ?? snap.Hero.Backpack.FirstOrDefault(i => i.DefinitionId == ScrollUpgrade);
         int left = (paid ? 1 : 0) + (supply?.Quantity ?? 0);
         var wand = target.WandInfo;
         bool staff = target.DefinitionId == MagesStaff;
-        bool resin = target.Category == ItemCategory.Wand && wand is { ResinBonus: > 0 };
-        int current = target.FullyIdentified ? target.Level : 0;
-        int next = current + (resin ? 0 : 1);
-        if (wand != null && target.Bonuses.CurseInfused && wand.BaseLevel % 6 == 5) next++;
         var panel = InventoryDialog(layer, 132, 96);
         var sprite = infusion?.SpriteRect ?? ItemCatalog.Get(ScrollUpgrade).SpriteRect;
         InventoryIcon(panel, sprite, 5, 5);

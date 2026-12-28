@@ -224,6 +224,19 @@ public sealed record ItemSnapshot(
     [JsonIgnore]
     public bool FullyIdentified => Identified && (Category != ItemCategory.Wand || CurChargeKnown && CursedKnown);
 
+    public (ItemDefinition Definition, int Current, int Next, bool Resin) UpgradePreview()
+    {
+        var def = ClassArmor is { } armor
+            ? ClassArmorRules.Definition(DefinitionId, armor.Tier) : ItemCatalog.Get(DefinitionId);
+        bool resin = Category == ItemCategory.Wand && WandInfo is { ResinBonus: > 0 };
+        int current = FullyIdentified ? Level : 0;
+        int next = current + (resin ? 0 : 1);
+        // 注能装备的真等级 6k+5 对应已知等级 7k+6。法杖继续按不含树脂的基础等级判断。
+        if (Bonuses.CurseInfused && (WandInfo is { } wand ? wand.BaseLevel % 6 == 5 : current % 7 == 6))
+            next++;
+        return (def, current, next, resin);
+    }
+
     [JsonIgnore]
     public bool CanBrew { get; init; }
 

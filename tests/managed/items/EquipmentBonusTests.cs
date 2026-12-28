@@ -129,6 +129,25 @@ public sealed class EquipmentBonusTests : EquipmentCommandFixture
         Assert.Equal(0, item.EquipmentLevel);
     }
 
+    [Theory]
+    [InlineData(Longsword, 5, 6, 8)]
+    [InlineData(ArmorScale, 10, 12, 13)]
+    [InlineData(ArmorScale, 11, 13, 15)]
+    [InlineData(Kunai, 11, 13, 15)]
+    public void InfusedUpgradePreviewUsesOnlyKnownLevels(string id, int level, int current, int next)
+    {
+        var item = Give(id);
+        item.Level = level;
+        Assert.True(TryInfuse(item, new JavaRandomStream(123)));
+        item.CursedKnown = true;
+        ItemSnapshot View() => Dungeon.BuildViewSnapshot().Hero.Backpack.Single(i => i.ItemId == item.ItemId);
+        var preview = View().UpgradePreview();
+        Assert.Equal((current, next), (preview.Current, preview.Next));
+        item.Identified = false;
+        preview = View().UpgradePreview();
+        Assert.Equal((0, 1), (preview.Current, preview.Next));
+    }
+
     [Fact]
     public async Task UpgradeUnbindsInfusedWeaponThenCleanseRestoresRawLevel()
     {
@@ -173,6 +192,8 @@ public sealed class EquipmentBonusTests : EquipmentCommandFixture
         await Act(HeroIntent.WearCrown(Give(KingsCrown).ItemId, armor.ItemId, ArmorAbility.Shockwave));
         Assert.Equal(before, armor.Bonuses);
         Assert.NotNull(armor.ClassArmor);
+        var preview = Dungeon.BuildViewSnapshot().Hero.EquippedArmor!.UpgradePreview();
+        Assert.Equal(1, preview.Definition.Tier);
         var donor = Give(ArmorPlate);
         donor.Level = 6;
         if (!receiverHard) AllBonuses(donor);
