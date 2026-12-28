@@ -34,9 +34,28 @@ func _run() -> void:
 		"diagonal", "arrows":
 			var north := KEY_UP if variant == "arrows" else KEY_W
 			var east := KEY_RIGHT if variant == "arrows" else KEY_D
+			# 只阻塞按键前一帧，方向键组保留正常帧率作对照。
+			if variant == "diagonal":
+				OS.delay_msec(100)
+				await process_frame
+			var previous_delta := page.get_process_delta_time()
+			var started := Time.get_ticks_usec()
 			_send(north, true)
+			var press_us := Time.get_ticks_usec() - started
+			# 按下到首次更新的时间也会进入下一帧的 delta，验证只累计一次。
+			if variant == "diagonal" and OS.get_cmdline_user_args().has("--split-stall"):
+				OS.delay_msec(35)
+				await process_frame
+				var second_delta := page.get_process_delta_time()
+				print("Split stall W us=", press_us, " second delta=", second_delta,
+						" elapsed us=", Time.get_ticks_usec() - started)
+				if second_delta >= .06:
+					_fail("Second frame already spent the 60 ms chord window before D")
+					return
 			await process_frame
+			var gap := Time.get_ticks_usec() - started
 			_send(east, true)
+			print(variant, " first delta=", previous_delta, " key gap us=", gap)
 			var path := [1037]
 			for frame in 500:
 				await process_frame
@@ -50,6 +69,9 @@ func _run() -> void:
 			print(variant, " held diagonal then east: ", path)
 			if path != [1037, 1005, 973, 941, 942, 943]:
 				_fail("Incorrect held diagonal or release")
+				return
+			if variant == "diagonal" and (previous_delta < .06 or gap >= 60000):
+				_fail("Expected a slow frame before W and a W-D gap below 60 ms")
 				return
 			if not await _check_state(page, 5, 943): return
 		"chord":
@@ -97,7 +119,24 @@ func _run() -> void:
 			page.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 			_send(KEY_D, false)
 			if not await _check_state(page, 0, 1037): return
-			await _sewer_key(KEY_E)
+			# 放大卡顿帧的游戏时间。只按一帧的 E 仍应进入查看，避免误发搜索。
+			Engine.time_scale = 8.0
+			OS.delay_msec(100)
+			await process_frame
+			var previous_delta := page.get_process_delta_time()
+			var started := Time.get_ticks_usec()
+			_send(KEY_E, true)
+			await process_frame
+			var gap := Time.get_ticks_usec() - started
+			_send(KEY_E, false)
+			Engine.time_scale = 1.0
+			print("Examine first delta=", previous_delta, " key gap us=", gap)
+			if not page.get("IsExamining"):
+				_fail("A short E press after a slow frame fired a search")
+				return
+			if previous_delta < .5 or gap * 8 >= 500000:
+				_fail("Expected a slow frame before E and a hold below 500 ms of game time")
+				return
 			await _sewer_key(KEY_D)
 			if page.get("IsExamining"):
 				_fail("Direction did not cancel selection")

@@ -6,6 +6,11 @@ func _run() -> void:
 	if mode in ["magic", "overlap"] and DisplayServer.get_name() == "headless":
 		_fail("A graphical window is required for " + mode)
 		return
+	if mode == "touch":
+		Input.emulate_mouse_from_touch = true
+		Input.emulate_touch_from_mouse = false
+		root.content_scale_size = Vector2i.ZERO
+		root.size = Vector2i(960, 600)
 	var sample := "multi"
 	if mode in ["walk", "hold"]: sample = "walk"
 	if mode in ["overlap", "magic"]: sample = mode
@@ -27,6 +32,7 @@ func _run() -> void:
 	var hp := page.find_child("HpLabel", true, false) as Label
 	var pause := _find_button(page, "PauseMenuButton")
 	await create_timer(.4).timeout
+	if mode == "touch" and not await _check_backpack_focus(page, canvas): return
 	if sample == "magic":
 		Engine.time_scale = .45
 		await _sewer_key(KEY_1)
@@ -114,7 +120,22 @@ func _run() -> void:
 			if not await _check_state(page, 3, 709): return
 	else:
 		Engine.time_scale = .35
-		await _sewer_key(KEY_KP_5)
+		var held_point := Vector2.ZERO
+		var inventory := page.get_node("DungeonHud/Dock/InventoryPane") as Control
+		var before := inventory.visible
+		if mode == "touch":
+			var bag := _find_button(page, "BackpackToolButton")
+			held_point = bag.get_screen_transform() * (bag.size * .5)
+			await _finger(0, held_point, true)
+			if not bag.button_pressed:
+				_fail("First finger did not hold the backpack before waiting")
+				return
+			var clock := _find_button(page, "WaitToolButton")
+			var wait_point := clock.get_screen_transform() * (clock.size * .5)
+			await _finger(1, wait_point, true)
+			await _finger(1, wait_point, false)
+		else:
+			await _sewer_key(KEY_KP_5)
 		var trigger := 2 if mode == "overlap" else 1
 		for frame in 600:
 			await process_frame
@@ -127,8 +148,15 @@ func _run() -> void:
 		var point := pause.get_global_rect().get_center()
 		if not await _shot("hit"): return
 		match mode:
-			"menu", "save":
-				await _click_control(pause)
+			"menu", "save", "touch":
+				if mode == "touch":
+					await _finger(0, held_point, false)
+					if inventory.visible != before or _find_button(page, "BackpackToolButton").button_pressed:
+						_fail("Backpack press survived the second finger's wait action")
+						return
+					if not await _check_combat_touch(page, canvas, pause): return
+				else:
+					await _click_control(pause)
 				if not page.has_node("GameMenu") or not page.get("IsPresenting"):
 					_fail("HUD menu did not open during the attack")
 					return
@@ -193,7 +221,7 @@ func _run() -> void:
 		for frame in 360:
 			await process_frame
 			if not page.get("IsPresenting"): break
-		if mode == "menu":
+		if mode in ["menu", "touch"]:
 			if not page.has_node("GameMenu"):
 				_fail("Menu closed on the final hit")
 				return
@@ -222,6 +250,69 @@ func _run() -> void:
 	await _wait_frames(12)
 	print("P507 INTERRUPT PASS ", mode)
 	quit(0)
+
+
+func _finger(index: int, point: Vector2, down: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.position = point
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	await process_frame
+
+
+func _check_backpack_focus(page: Node, canvas: Control) -> bool:
+	var bag := _find_button(page, "BackpackToolButton")
+	var pane := page.get_node("DungeonHud/Dock/InventoryPane") as Control
+	var before := pane.visible
+	var point := bag.get_screen_transform() * (bag.size * .5)
+	var cell: Vector2 = canvas.get_screen_transform() * canvas.CellCenter(706)
+	await _finger(0, cell, true)
+	await _finger(1, point, true)
+	if not bag.button_pressed:
+		_fail("Second finger did not reach the idle backpack")
+		return false
+	for notice in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN]:
+		page.notification(notice)
+		canvas.notification(notice)
+	await _finger(1, point, false)
+	await _finger(0, cell, false)
+	if bag.button_pressed or pane.visible != before:
+		_fail("Stale touch toggled the backpack after focus loss")
+		return false
+	for expected in [not before, before]:
+		# 收起背包会让工具栏贴到屏幕底部。每次点击重新取中心。
+		point = bag.get_screen_transform() * (bag.size * .5)
+		await _finger(0, point, true)
+		await _finger(0, point, false)
+		await _wait_frames(2)
+		print("P507 backpack at ", point, " visible=", pane.visible, " expected=", expected)
+		if pane.visible != expected:
+			_fail("Fresh backpack touch was lost or duplicated")
+			return false
+	return await _check_state(page, 0, 706)
+
+
+func _check_combat_touch(page: Node, canvas: Control, pause: Button) -> bool:
+	var bag := _find_button(page, "BackpackToolButton")
+	var pane := page.get_node("DungeonHud/Dock/InventoryPane") as Control
+	var before := pane.visible
+	var point := bag.get_screen_transform() * (bag.size * .5)
+	var cell: Vector2 = canvas.get_screen_transform() * canvas.CellCenter(706)
+	for index in [0, 1]:
+		if index == 1: await _finger(0, cell, true)
+		await _finger(index, point, true)
+		var pressed := bag.button_pressed
+		await _finger(index, point, false)
+		if index == 1: await _finger(0, cell, false)
+		if pressed or pane.visible != before or not page.get("IsPresenting"):
+			_fail("Backpack touch during attack, finger %d" % index)
+			return false
+	point = pause.get_screen_transform() * (pause.size * .5)
+	await _finger(0, point, true)
+	await _finger(0, point, false)
+	return true
 
 
 func _key_event(code: Key, down: bool) -> void:

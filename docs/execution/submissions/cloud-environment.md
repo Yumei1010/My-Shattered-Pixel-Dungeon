@@ -19,6 +19,25 @@
 3. 通过后才将新工具目录移到目标位置。已有非空目录只做复验。遇到缺包、目标平台变化、旧缓存含日志或签名文件时，改用新的空目录重新准备。脚本检查已知敏感文件、模板摘要和越界链接。发布前另检查整个环境中的文件、凭据、访问权限和网络配置，见到平台发布成功提示后再从新任务验收。
 4. 新任务使用下文的 `dev.sh`。可先运行 `bash tools/cloud/dev.sh run dotnet --version` 核对 10.0.100。开发任务会产生用户状态和编译产物，需要重新发布时从干净检出重新准备。签名备份与口令仅在独立的签名任务中提供。
 
+## 在只读缓存上复验
+
+2026-12-25 · 工具修复 `ff81356`。使用包含修复的干净检出，在项目根目录运行：
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+python3 -B tools/cloud/prepare.py --check --desktop --android --reference
+```
+
+已有缓存按需链接到私有临时目录，工程、配置、日志和一次性签名都在临时目录中生成。默认读取 `~/.local/share/dungeon-dev`。若可写空间有限，将 `TMPDIR` 指向仓库与缓存之外、空间充足的短路径。脚本依次尝试该变量、`/tmp`、`/var/tmp` 和检出父目录。首次安装仍在目标缓存的父目录准备候选目录，通过后同盘移入。直接运行开发命令时的可写目录要求见下节。
+
+原脚本在缓存父目录创建 `.dungeon-prepare-*`，只读挂载下直接退出 1。目录回归在只读权限下分别验证成功与中途失败清理、缓存文件身份、临时路径的软链接解析、缺件离线拒绝和首次安装同盘约束。使用 `python3 -B -m unittest discover -s tools/cloud -p 'test_*.py'` 复跑。
+
+### 发布复核（2026-12-25）
+
+- `9007908` 在只读运行实例和准备实例各完成一次上述完整验收，退出 0。7 组 Godot 场景、两个参考页、Android v2/v3 签名、.NET 载荷与 33 个数据文件均通过。工具单测 26 项、P5-07 证据测试 5 组通过。保留 .NET 工作负载验证提示，全程未执行在线更新。
+- 新发布实例初始分支为 `codex/cloud-readonly-p507-audit`，直接继承 `9007908`。未指定 `TMPDIR`，脚本在 `/tmp` 建立临时检出。原缓存只读，含根目录共 23,465 条记录，路径、大小和纳秒级 mtime 联合摘要前后一致。临时目录自动清理，Git 含忽略项的状态为空。
+- 新实例首轮完整验收退出 1。前三项通过，第四项 `dungeon_view_session_smoke` 虽打印成功标记，但日志含八条 `System.InvalidOperationException: Handle is not initialized.`。余下三个场景、参考页与 APK 检查未执行。缓存复验路径已修复，场景异常另外追踪。见 [P5-07 读档复现](P5-07.md#读档异常与复现)，相同异常文本尚无充分依据归为同一根因。
+
 ## 新任务启动
 
 使用 Linux x86_64，准备 Git、Bash、Python 3.12、curl、CA 证书、tar、unzip、GNU coreutils、grep 以及 .NET 和 Godot 的系统运行库。所有命令在仓库根目录执行。首次联网安装从固定版本的官方归档读取，解包前核对 SHA-256，后续复用已安装工具和 NuGet 缓存。
@@ -93,11 +112,29 @@ bash tools/cloud/dev.sh android "$BACKUP_ZIP" "$PASSWORD_FILE"
 
 备份 ZIP 根目录内的 `DungeonTest.p12` 使用 PKCS#12 格式，别名 `dungeon-test`。Godot 与 MSBuild 只接触一次性签名。导出完成后脚本检查程序集、数据与 16 KB 对齐，再由 apksigner 使用恢复的私钥重签。仅当唯一证书与 test.1 和 test.2 的公开指纹一致、最终包再次通过验证时，才将带摘要的 APK 写入 `build/android/`。证书指纹见 `tools/cloud/android_export.py`。口令请另存密码管理器。真实设备复验步骤见 [Android 试装报告](android-arm64.md)。
 
+### 个人保险库按次签名
+
+只在可信的专用打包任务中启用。任务本身可以读取直接注入的变量，脚本对子进程的限制只覆盖脚本启动的工具。普通开发、CI、安装脚本和可复用模板保持无签名变量。保留独立的恢复备份。
+
+1. 在 [Codex Cloud 个人保险库](https://chatgpt.com/settings/codex-cloud?tab=personal-vault) 将两个环境变量的适用范围限定到本项目。已有条目可直接引用。`DUNGEON_TEST_SIGNING_ZIP_B64` 对应完整备份 ZIP 的单行标准 Base64，`DUNGEON_TEST_SIGNING_PASSWORD` 对应单行口令。Base64 只用于传输编码。
+2. 确认工具已准备就绪，核对可信提交、包名和 `export_presets.cfg`。已安装 test.3 的设备应使用大于 3 的版本码。只读缓存可用 `prepare.transfer(cache, tools, link=True)` 将工具链接到临时的可写 `CLOUD_HOME`。启动前完成所有依赖准备。
+3. 在打包聊天的 Summary → Environment → 项目名 → Manage environment variables 中按名称添加两项，范围均选 Personal，保留已保存的值。保存后点 **Apply to this chat**。保持发布模板原样。
+4. 在新开的默认登录 shell 运行 `bash tools/cloud/dev.sh android --vault`。本次实例在非登录 shell 中缺两项，在默认登录 shell 中均可用。遇到缺项只检查变量是否存在和非空，避免输出值。核对成功输出中的 APK 路径和摘要。无参数的 `android` 仍使用一次性签名。保险库模式缺项或校验失败时停止，禁止用旧包替代失败的构建。
+5. 无论成功或失败，都在同一聊天的环境面板移除两项请求并再次点 **Apply to this chat**。核对变更已应用，保留个人保险库中的两项。后续开发另开任务。
+
+脚本在 SDK 检查、构建和资源导入前取消导出两项变量。显式签名入口在启动任何子进程前取出变量，仅在 APK 初检成功后将 PKCS#12 写入私有临时目录，口令经标准输入送给 apksigner。签名退出后删除临时密钥。要求 v2、v3、单签名者、固定证书、预设中的包名和版本、ARM64、.NET 载荷及源数据全部通过。
+
 ## 迁移资料
 
 有资料时执行 `python3 tools/cloud/restore_artifacts.py "$MIGRATION"`。传入普通 ZIP 或解压后的工程、artifacts、p5 目录。分卷归档需先合并或解压。仅恢复 `artifacts/p5/` 下 Steam-Sewers-01、Audit-01 两个目录及原始 P5-07-R9.zip。先在暂存区检查两个 HTML 入口和 [R9 记录](P5-07.md) 的 SHA-256，再核对已存在文件。遇到冲突会停止，重复执行时跳过相同资料。其他内容留在原始包内，常规开发无需该包。
 
 ## 自测与复验
+
+2026-12-25 · Android 按次签名。Codex 在 `codex/android-vault-signing` 从 `38a6b6f` 接续，APK 校验提交 `628bdc8`，保险库接入提交 `fdb87e3`。只涉及构建、验证工具及本文档。无游戏逻辑和资源变更，P5-07 维持 Submitted。
+
+- 签名输入与隔离。Linux 上执行 `bash -n tools/cloud/dev.sh`、`python3 -B -m unittest discover -s tools/cloud -p 'test_*.py'`，均退出 0，39 项通过。合成凭据覆盖普通命令、默认导出、显式签名、准备阶段、跟踪日志、变量缺失、损坏备份、错误证书、签名失败与清理。
+- 云端实签。私有 Android 打包任务按上述步骤临时申请两项变量。首次进程缺少两项，改用默认登录 shell 复核后均已注入。核对 `fdb87e37414047901d52b74d90130ef31b666012` 后在隔离检出将预设临时改为版本码 4、`0.1.0-test.4`，离线运行 `bash tools/cloud/dev.sh android --vault` 通过。原测试包名、版本、v2/v3、唯一原证书、.NET 10 和 33 份数据均通过。验收后清理 APK 和临时检出，应用移除两项请求，保留原保险库条目。未发布此 APK。
+- 真机覆盖安装和独立复验待进行。仓库预设仍为 test.2，交付新包前需在打包副本中递增版本。
 
 2026-12-25 · 桌面对照环境。工具实现与自测由 Codex 完成，参见[原版桌面对照](#原版桌面对照)的提交和命令。
 

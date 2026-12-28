@@ -102,6 +102,9 @@ def run_stage(work, options, cache=None):
 
 
 def main():
+    # 环境准备和离线验收只使用一次性证书，Git 也无需继承签名凭据。
+    for name in ("DUNGEON_TEST_SIGNING_ZIP_B64", "DUNGEON_TEST_SIGNING_PASSWORD"):
+        os.environ.pop(name, None)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--desktop", action="store_true")
     parser.add_argument("--android", action="store_true")

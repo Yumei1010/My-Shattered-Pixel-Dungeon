@@ -16,12 +16,23 @@ public sealed partial class SpdTitleBackground : Control
     private readonly CosmeticRandomProvider _cosmetic = new(40301);
     private readonly List<TextureRect> _arches = [];
     private readonly List<FloatingLayer> _layers = [];
-    private readonly List<AtlasTexture> _ownedFrames = [];
+    // 只收集本次布局创建的资源，不释放 GD.Load 返回的共享底图。
+    private readonly List<Resource> _ownedResources = [];
     private readonly List<TextureRect> _offscreen = [];
     private FrameDeck _archDeck = null!;
     private float _baseScale;
     private float _density;
     private bool _ready;
+
+    // 四张共享底图跨标题页复用，避免切页期间反复回收、重建托管包装器。
+    private static class Sheets
+    {
+        private const string Root = SpdUiAtlas.SplashesRoot + "title/";
+        public static readonly Texture2D Arches = GD.Load<Texture2D>(Root + "archs.png");
+        public static readonly Texture2D Clusters = GD.Load<Texture2D>(Root + "back_clusters.png");
+        public static readonly Texture2D Mids = GD.Load<Texture2D>(Root + "mid_mixed.png");
+        public static readonly Texture2D Smalls = GD.Load<Texture2D>(Root + "front_small.png");
+    }
 
     private sealed class FrameDeck(Texture2D[] frames, int[] weights, int recentLimit = 0)
     {
@@ -86,21 +97,26 @@ public sealed partial class SpdTitleBackground : Control
     {
         Resized -= Rebuild;
         _ready = false;
-        foreach (var frame in _ownedFrames) frame.Dispose();
-        _ownedFrames.Clear();
-        _arches.Clear();
-        _layers.Clear();
+        ClearLayout();
     }
 
-    private FrameDeck CreateDeck(string textureName, int cellW, int cellH, int count, int[]? weights = null, int recentLimit = 0)
+    private void ClearLayout()
     {
-        var texture = GD.Load<Texture2D>(SpdUiAtlas.SplashesRoot + "title/" + textureName);
+        _arches.Clear();
+        _layers.Clear();
+        _offscreen.Clear();
+        foreach (var resource in _ownedResources) resource.Dispose();
+        _ownedResources.Clear();
+    }
+
+    private FrameDeck CreateDeck(Texture2D texture, int cellW, int cellH, int count, int[]? weights = null, int recentLimit = 0)
+    {
         var columns = texture.GetWidth() / cellW;
         var frames = new Texture2D[count];
         for (var i = 0; i < count; i++)
         {
             var frame = SpdUiAtlas.CreateAtlas(texture, (i % columns) * cellW, (i / columns) * cellH, cellW, cellH);
-            _ownedFrames.Add(frame);
+            _ownedResources.Add(frame);
             frames[i] = frame;
         }
         return new FrameDeck(frames, weights ?? Enumerable.Repeat(1, count).ToArray(), recentLimit);
@@ -110,17 +126,14 @@ public sealed partial class SpdTitleBackground : Control
     {
         if (!_ready || Size.X <= 0 || Size.Y <= 0) return;
         foreach (var child in GetChildren()) { RemoveChild(child); child.QueueFree(); }
-        _arches.Clear();
-        _layers.Clear();
-        foreach (var frame in _ownedFrames) frame.Dispose();
-        _ownedFrames.Clear();
+        ClearLayout();
         _baseScale = Size.Y / 450f;
         _density = (Size.X / (800 * _baseScale) + 0.5f) / 1.5f;
         var backdrop = new ColorRect { Color = Colors.Black, MouseFilter = MouseFilterEnum.Ignore };
         AddChild(backdrop);
         backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
-        _archDeck = CreateDeck("archs.png", 333, 100, 6, [5, 5, 2, 2, 2, 2]);
+        _archDeck = CreateDeck(Sheets.Arches, 333, 100, 6, [5, 5, 2, 2, 2, 2]);
         UpdateArches(0);
 
         // 原版梯度只暗化拱廊，漂浮物位于梯度上方。
@@ -128,22 +141,25 @@ public sealed partial class SpdTitleBackground : Control
         gradient.SetColor(0, new Color(0, 0, 0, 0));
         gradient.SetColor(1, new Color(0, 0, 0, 136f / 255));
         for (var i = 1; i <= 4; i++) gradient.AddPoint(i / 5f, new Color(0, 0, 0, i * 17f / 255));
+        var shading = new GradientTexture2D
+        {
+            Gradient = gradient, Width = 1, Height = 256,
+            FillFrom = new Vector2(0, 0), FillTo = new Vector2(0, 1)
+        };
+        _ownedResources.Add(shading);
+        _ownedResources.Add(gradient);
         var darkness = new TextureRect
         {
-            Name = "ArchDarkness", ZIndex = 1, Texture = new GradientTexture2D
-            {
-                Gradient = gradient, Width = 1, Height = 256,
-                FillFrom = new Vector2(0, 0), FillTo = new Vector2(0, 1)
-            },
+            Name = "ArchDarkness", ZIndex = 1, Texture = shading,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale,
             MouseFilter = MouseFilterEnum.Ignore
         };
         AddChild(darkness);
         darkness.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
-        var clusters = CreateDeck("back_clusters.png", 450, 250, 2, [2, 2]);
-        var mids = CreateDeck("mid_mixed.png", 273, 242, 24, recentLimit: 19);
-        var smalls = CreateDeck("front_small.png", 112, 116, 20, recentLimit: 14);
+        var clusters = CreateDeck(Sheets.Clusters, 450, 250, 2, [2, 2]);
+        var mids = CreateDeck(Sheets.Mids, 273, 242, 24, recentLimit: 19);
+        var smalls = CreateDeck(Sheets.Smalls, 112, 116, 20, recentLimit: 14);
         var speed = 1.33f;
         _layers.Add(new FloatingLayer(clusters, new Vector2(450, 250), 0.5f, 0.5f, 0.5f, speed, 0.5f));
         speed *= 1.5f;

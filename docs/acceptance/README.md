@@ -58,6 +58,7 @@ Steam 无对应入口的项目专属分支按项目契约核验，注明原因�
 | 窗口、导航与视觉布局 | [P5-09 · Accepted（R2，授权单人复验，仓库发行版对照）](reports/P5-09.md) |
 | 背包、选物与瞄准 | [P5-08 · Accepted（R2，授权单人复验，仓库发行版对照）](reports/P5-08.md) |
 | 连续移动、手势与打断 | [P5-07 · Accepted（R3，授权单人复验，仓库发行版对照）](reports/P5-07.md) |
+| 旧集成分支的触摸专项 | [P5-07 · 1dca5a0 专项 Rework](reports/P5-07-1dca5a0.md) · [R12 修复待独立复验](../execution/submissions/P5-07.md#r12-慢帧与触摸打断) |
 | 默认键位与回合语义 | [P5-06 · Accepted（单人验收）](reports/P5-06.md) |
 | 桌面组合回归 | [P5-05 · Accepted（R1，单人验收）](reports/P5-05.md) |
 | 反馈与演出时序 | [P5-04 · Accepted（R1，单人验收）](reports/P5-04.md) |

@@ -2,6 +2,12 @@
 
 ## 当前交接
 
+后续开发和交接统一使用 `codex`，见[同步步骤](../development.md#开发分支)。本次合并保留 `codex/p510-desktop@406c49d` 的 P5 进度及后续修复，并纳入 `codex/integration@645fb95` 的输入、场景资源和导出工具改动。两个分支在 `9007908` 后并行，旧记录中的轮次和试装包版本须结合对应提交核对。
+
+P5 已验收 10/10，[P6-01](../work-packages/phases/p6.md#p6-01) Ready。旧集成分支的 [R12 输入专项](submissions/P5-07.md#r12-慢帧与触摸打断) 单独保留原复验状态。Android test.15 基于合并前的 `406c49d`。
+
+### 前次交接 · P5-10 R1
+
 2026-12-27 · [P5-10 R1](../acceptance/reports/P5-10.md) Accepted。按用户授权，Codex 以原版 4.0.4 build 937 对照、直接修复并单人复验。分支 `codex/p510-desktop`，产品 `aff97ff`，[交付](submissions/P5-10.md) `b367413`。未合并、未推送。
 
 - P5 通过 10/10。12 组双端、12 组控件、一区实玩和 648 组证据均已核对。Debug 3,584、Release 3,079、7 项冒烟、61 项关联测试、P5-07 至 P5-09 的复跑和离线核验通过。见[桌面实测](../research/p5-10-desktop.md)和[复跑说明](../development.md#p5-10-桌面组合复跑)。私有材料为 `artifacts/p5/P5-10-R1-linux.zip` 与 `P5-10-R1-review.html`。
@@ -49,6 +55,30 @@
 2026-12-26 · [P5-07 R2](../acceptance/reports/P5-07.md#r2-原版发行版对照与返工) Rework。原版发行版与 Godot 同局面对照发现火线可穿越、正邻格不受伤。用户授权 Codex 接续修复并单人复验。从 `3711a40` 复现，先核对 P4-02 通行与结算，再复跑 B-02、B-03 和受影响链路。
 
 2026-12-26 · [P5-07 R1](../acceptance/reports/P5-07.md) Blocked。Codex 按用户授权单人复验，`codex/cloud-readonly-p507-audit` 从 `9007908` 接续，验收工具 `a19de97`，无产品修改。Linux 回归与跨进程切窗已复跑，私有证据放在 artifacts/p5。下一轮优先在 Windows 隔离局补双端轨迹、实体键切窗和画面对照，按报告更新结论。P5-08 保持 Planned。
+
+### 旧集成分支记录
+
+2026-12-26 · 当时使用 `codex/integration`。分支整理前的基线为 `74db5af`，已包含原 PR #1–#9 的全部 40 个提交。9 个 PR 已关闭，对应的远端临时分支已删除。`sprite` 最后指向 `38f3c97`，该提交已在 `dev` 和 `codex/integration` 的历史中，远端分支已删除。`dev`、`main`、`develop` 均保持原样。
+
+#### P5-07 输入复查与下一步
+
+- **本轮交付**　从 `1dca5a0` 接续。Codex 依据[输入专项退回项](../acceptance/reports/P5-07-1dca5a0.md)修复慢帧导致的首步偏北、短按误搜索，以及连击和失焦期间的背包误触。产品至 `110df97`，测试至 `aeba48c`。命令、反例及复验范围见 [P5-07 R12](submissions/P5-07.md#r12-慢帧与触摸打断)。
+- **本轮验证**　移动 23 项、场景与失焦 41 项在同一版产品上分批通过。分段卡顿首轮 4/5，新增派发前计时后补测 5/5。最后的跨回合背包修复在无头、图形窗口均通过。最终提交冒烟 7/7、Release 2,948/2,948，日志工具单测 14/14。
+- **真机反馈**　Pixel 7a 上，test.4 发现人物与怪物脚下有灰黑条。Codex 在 `8df4a74` 移除矩形投影，在 `5aeea50` 加入双指缩放。维护者试用 test.5 后反馈「没有问题」。上轮灰条和缩放体验复查完成，详见 [Pixel 7a 真机记录](submissions/android-arm64.md#pixel-7a-真机反馈)。
+- **test.5 记录**　[代码提交的 CI](https://github.com/Yumei1010/My-Shattered-Pixel-Dungeon/actions/runs/51751761815) 通过 7 项 Godot 冒烟和 3,452 项 .NET Debug 测试。双指中点、倍率上下限和松手选格有模拟触控覆盖，另有实窗像素对照。test.5 早于 R12，手机反馈仅覆盖当时的版本。
+- **后续复核**　P5-07 保持 Submitted。由未参与实现者复核 R6–R12 和手机改动。优先检查连续慢帧、按住背包切后台再松手、受击时触摸背包与暂停。保留 Windows、Steam 同条件输入及同进程多次回标题的内存复测项。P5-08 保持 Planned，待 P5-07 独立验收后核对前置条件。
+
+## 历史交接
+
+以下条目按当时的分支、测试范围和进度保留。最新状态见上方当前交接。
+
+2026-12-25 · [P5-07 双指缩放与脚下灰条](submissions/android-arm64.md#p5-07-双指缩放与脚下灰条)。从 `780163f` 接续，独立分支 `codex/p507-pinch-zoom`，Codex 实现与自测。绘制 `8df4a74`，手势及触屏测试 `5aeea50`。7 项冒烟、3,452 项 Debug 测试和 overlap 实窗对照通过。Android test.5 已用原证书交付，未加载诊断条。无待交接的产品修改。待 Pixel 7a 复测覆盖安装、脚下地面、缩放与松手选格，待未参与者复核。P5-07 维持 Submitted，P5-08 维持 Planned。
+
+2026-12-25 · [P5-07 Android 真机复查](submissions/android-arm64.md#p5-07-手机复查包-test4)。Codex 从 `de41492` 接续，独立分支 `codex/p507-phone-check`。验收工具至 `de260a3`，补进程超时证据及仅在试装副本启用的标题页启动时间、PSS 采样。工具自测 10 + 39 项通过，产品仍为 R11。待在 Pixel 7a 上核对旧档覆盖、前后台触摸、反复读档与冷启动。请保留首次异常与同一进程的初始、返回标题截图。Windows、Steam 同条件输入和 R6–R11 独立复核仍待进行。P5-07 保持 Submitted，P5-08 保持 Planned。
+
+2026-12-25 · [P5-07 R11](submissions/P5-07.md#r11-读档与场景资源生命周期) 从 `24a44f2` 接续，独立分支 `codex/p507-scene-lifetime`，产品至 `7fcbe2f`，冒烟检查至 `539cdfc`。Codex 接续修复与自测。基线读档异常 2/13，最终实现标准读档 30/30、详细日志 3/3 通过。Release 2,948 项和七项冒烟通过。63 项专项首轮 61/63，斜向输入与跨应用失焦独立补测通过。无待交接的产品修改。P5-07 维持 Submitted，P5-08 维持 Planned。下一步由未参与实现者复核 R6–R11，重点为两项首错、Windows 与 Steam 同条件输入、Android 真机启动和常驻内存。
+
+2026-12-25 · `codex/cloud-readonly-p507-audit` 从 `8670649` 接续。[只读缓存](submissions/cloud-environment.md#在只读缓存上复验)修复 `ff81356`，原缓存完整离线复验退出 0。[P5-07 R10 开发侧复验](submissions/P5-07.md#r10-只读环境专项复验)使用 `9007908` 的请求及证据检查，首轮 61/63。无头 save 与 native combo 在读档切场景时出现句柄异常，另有一次 Android 触控冒烟退出崩溃。优先复现读档时的对象生命周期，保留首次失败。Codex 只改验收工具、测试与说明，未改产品。P5-07 维持 Submitted，P5-08 维持 Planned。仍需未参与实现者复核 R6–R10，Windows 实体输入和 Steam 同条件检查待办。
 
 2026-12-25 · [云端桌面对照](submissions/cloud-environment.md#原版桌面对照) 在独立分支 `codex/cloud-reference-404` 从 `df29b27` 接续，工具提交 `c2f2580`。Codex 实现与自测，按需启用 4.0.4 Java 窗口。空目录安装、隔离缓存复验、七组场景与欢迎页到选角页检查通过。个人环境启用时需准备图形依赖并追加 `--reference`。P5-07 保持 Submitted，4.0.3 研究基线沿用。
 
@@ -586,9 +616,9 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 ## 开工
 
 1. 阅读根目录 AGENTS、[开发说明](../development.md)和对应研究、契约、任务包。
-2. 记录基线提交、分支、允许路径及已有工作区修改。
+2. 核对 `codex` 最新提交，记录基线、允许路径及已有工作区修改。
 3. 用户指定的手动重构按当次范围执行；任务包只领取 Ready 或验收报告指定的 Rework。
-4. 并行任务使用独立分支 / 工作树，共享注册、场景、CI 和测试宿主串行集成。原版与 Bladesmith 保持只读。
+4. 并行任务可用隔离工作树，共享注册、场景、CI 和测试宿主串行集成至 `codex`。原版与 Bladesmith 保持只读。
 
 ## 交付与验收
 
@@ -598,7 +628,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 - 用[交付模板](submission-template.md)记录提交、生产入口、原版依据、测试命令、退出码和报告。
 - 独立验收检查真实生产链路、边界与失败语义，再运行受影响的集成回归，见[验收规则](../acceptance/README.md)。
-- 返工在原任务分支修订；通过后更新[实现台账](implementation-status.md)及依赖任务状态。未验收的产品实现保留在开发分支。
+- 返工统一在 `codex` 修订。独立验收通过后更新[实现台账](implementation-status.md)及依赖任务状态。
 - 规格错误或必须越界时，先记录源码证据和最小修订范围，再更新规格。
 
 ## 交付记录

@@ -6,10 +6,15 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[2] / "artifacts/p5/P5-07"
+INTERRUPTS = ("magic", "overlap", "walk", "hold", "focus", "drag", "menu", "touch", "skip", "save")
 IDENTITY = r"RunId=([^;]+); RequestId=([^;]+); "
 DISPATCH = re.compile(r"Dispatching SubmitHeroIntentCommand\. " + IDENTITY + r"Intent=(\w+)\.")
 COMPLETE = re.compile(r"Completed SubmitHeroIntent:(\w+)\. " + IDENTITY + r"Status=(\w+); ReasonCode=(\w+);")
-PASS = re.compile(r"^P507 (?:\w+ )*PASS\b")
+FAILURE = re.compile(
+    r"\b(?:ERROR|FATAL|CRITICAL)\b|Unhandled exception|\b\w*Exception:|Handle is not initialized"
+    r"|!rc_owner|\bleak(?:ed|s|ing)?\b|still in use at exit|crash_handler|signal \d+",
+    re.IGNORECASE,
+)
 STEP, WALK, USE = "StepOrAttack", "WalkToCell", "UseArtifact"
 EXPECTED = {
     "roll": [STEP] * 4, "diagonal": [STEP] * 5, "arrows": [STEP] * 5, "chord": [STEP], "repeat": [STEP] * 3, "off": [STEP], "held": [STEP] * 5,
@@ -21,13 +26,24 @@ EXPECTED = {
 }
 
 
-def audit_requests(raw, marker, expected, *, rejected_index=None):
-    """Check one run; another dispatch may occur while the previous result is being published."""
+def audit_output(raw, marker, *, code=0):
+    """Check the whole process log, including failures during shutdown after PASS."""
     lines = raw.splitlines()
-    markers = [(i, line) for i, line in enumerate(lines) if PASS.match(line)]
-    if len(markers) != 1 or markers[0][1] != marker:
+    first = next((f"{i}: {line}" for i, line in enumerate(lines, 1) if FAILURE.search(line)), None)
+    if code != 0 or first:
+        raise ValueError(f"{marker}: exit={code}, first error={first}")
+    markers = [(i, line) for i, line in enumerate(lines) if re.search(r"\bPASS\b", line)]
+    pattern = re.escape(marker) + (r" .+" if marker.endswith(":") else "")
+    if len(markers) != 1 or not re.fullmatch(pattern, markers[0][1]):
         raise ValueError(f"{marker}: expected one success marker, got {markers}")
-    audit_sequence(raw, marker, expected, markers[0][0], rejected_index=rejected_index)
+    return lines, markers[0][0]
+
+
+def audit_requests(raw, marker, expected, *, rejected_index=None, code=0):
+    """Check one run; another dispatch may occur while the previous result is being published."""
+    _, passed_at = audit_output(raw, marker, code=code)
+    audit_sequence(raw, marker, expected, passed_at, rejected_index=rejected_index)
+    return passed_at
 
 
 def audit_sequence(raw, marker, expected, finish_at, *, rejected_index=None, run_id=None):
@@ -85,10 +101,21 @@ def check_pair(folder):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--paired", action="store_true", help="Also check both interactive saves")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--paired", action="store_true", help="Also check both interactive saves")
+    mode.add_argument("--interrupt", choices=INTERRUPTS, help="Check a single R9 interrupt log instead")
     parser.add_argument("--logs", type=Path, default=ROOT, help="Evidence root containing logs and, with --paired, both saves")
     parser.add_argument("--interrupt-logs", type=Path, help="Also audit all nine graphical interrupt logs")
     args = parser.parse_args()
+    if args.interrupt:
+        raw = (args.logs / f"interrupt-{args.interrupt}.log").read_text(encoding="utf-8-sig")
+        marker = f"P507 INTERRUPT PASS {args.interrupt}"
+        if args.interrupt == "touch":
+            audit_requests(raw, marker, ["RestStep"])
+        else:
+            audit_output(raw, marker)
+        print(f"P507 INTERRUPT VERIFIED {args.interrupt}")
+        return
     for variant, sequence in EXPECTED.items():
         check_log(variant, sequence, args.logs)
     if args.interrupt_logs:

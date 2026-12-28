@@ -448,8 +448,9 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	if "--sewer-goo" in OS.get_cmdline_user_args() or "--sewer-death" in OS.get_cmdline_user_args():
 		return await _save_sewer_route(page, true)
 	await _capture_save("hud")
-	await _click_control(_find_button(page, "SeedPouch"))
-	if page.find_child("Items0", true, false).tooltip_text != "种子袋":
+	var pouch := _find_button(page, "SeedPouch")
+	await _click_control(pouch)
+	if pouch.modulate != Color.WHITE or page.find_child("Items0", true, false).tooltip_text != "绒布袋":
 		_fail("Seed pouch did not replace inventory")
 		return {}
 	await _capture_save("pouch")

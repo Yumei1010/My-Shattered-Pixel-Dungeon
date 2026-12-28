@@ -150,7 +150,7 @@ public partial class DungeonPage
         string Hint(string action) => MenuWidgets.T(DesktopBindings.Prefix + action) + DesktopBindings.Hint(action);
         SetHudHint(_searchButton, Hint("examine") + MenuWidgets.Local(" · 再按或长按搜索", " · 再按或按住搜尋", " · Press again or hold to search"));
         SetHudHint(_hud.GetNode<Button>("Dock/DesktopToolbar/WaitToolButton"), Hint("wait_or_pickup") + " · " + Hint("rest"));
-        SetHudHint(_hud.GetNode<Button>("Dock/DesktopToolbar/BackpackToolButton"), Hint("inventory"));
+        SetHudHint(_backpackButton, Hint("inventory"));
         SetHudHint(_hud.GetNode<Button>("StatusPane/HeroStatusButton"), Hint("hero_info"));
         SetHudHint(_hud.GetNode<Button>("HeroBarsButton"), Hint("hero_info"));
         SetHudHint(_journalButton, Hint("journal"));
@@ -232,7 +232,8 @@ public partial class DungeonPage
         _pauseButton = _hud.GetNode<Button>("MenuPane/PauseMenuButton");
         _pauseButton.Pressed += OpenPauseMenu;
         var toolbar = _hud.GetNode<Control>("Dock/DesktopToolbar");
-        BindHold(toolbar.GetNode<Button>("BackpackToolButton"), ToggleInventory, OpenQuickBag);
+        _backpackButton = toolbar.GetNode<Button>("BackpackToolButton");
+        BindHold(_backpackButton, ToggleInventory, OpenQuickBag);
         _bagPrompt = MenuWidgets.Text(_inventory, "", 94, 4, 87, 10, 7, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
         _bagPrompt.Name = "SelectionPrompt";
         _bagPrompt.Hide();

@@ -18,6 +18,12 @@
 
 2026-12-26 · [P5-07 R1](../acceptance/reports/P5-07.md) Blocked。用户授权 Codex 单人复验，产品至 `2a5648c`，基线 `9007908`。Release 2,948 项、7 组场景与四条路线通过。`a19de97` 补 X11 切窗和打断请求审计。待补 Windows 与 Steam 实测。
 
+2026-12-26 · `codex/integration` · [P5-07 R12](submissions/P5-07.md#r12-慢帧与触摸打断) Submitted。按[基线专项记录](../acceptance/reports/P5-07-1dca5a0.md)修复慢帧组合键与工具栏计时、背包触摸及失焦清理。产品至 `110df97`，测试至 `aeba48c`。待未参与实现者复验，Pixel 7a 上次反馈仅对应 test.5。
+
+2026-12-25 · `codex/integration` · [P5-07 手机复查](submissions/android-arm64.md#pixel-7a-真机反馈) Submitted。移除角色脚下矩形投影 `8df4a74`，加入双指缩放及触屏回归 `5aeea50`。Pixel 7a 试用 test.5 后维护者反馈正常，独立复核待进行。当时在 `codex/integration` 接续。
+
+2026-12-25 · `codex/p507-scene-lifetime@7fcbe2f` · [P5-07 R11](submissions/P5-07.md#r11-读档与场景资源生命周期) Submitted。固定复用导航场景和标题底图，释放私有渐变、帧与临时字形描述。标准读档 30/30，详细日志 3/3。63 项专项首轮 61/63，斜向输入及跨应用失焦单独补测通过。独立复验与真机成本评估待办。
+
 2026-12-25 · `codex/p507-closeout@2a5648c` · [P5-07 R10](submissions/P5-07.md) Submitted。Godot 4.8 实窗最小化和跨进程切换复现并修复首击丢失。持续伤害预估移到只读快照，补逐击取整和双向追兵测试。Release 2,948 项、63 组专项自测通过。独立复验及 Windows 与 Steam 同条件操作待办。
 
 2026-12-21 · dev@623d5b9 · [P5-07 R9](submissions/P5-07.md) Submitted。菜单手势、盾吸收停步、血条分层、伤害图标与快怪追击已集成。2,927 项托管、24 组实窗、23 组移动和 364 步一区通关自测通过。持续伤害预览、实际桌面切出与同条件 Steam 复核待办。

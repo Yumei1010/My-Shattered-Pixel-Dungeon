@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # 从仓库根目录运行 bash tools/cloud/dev.sh help。所有工具、导出模板和 NuGet 缓存均在仓库外。
 set -euo pipefail
+# 首次调用外部命令之前取消导出。只按名称操作，避免 bash -x 打印凭据。
+export -n DUNGEON_TEST_SIGNING_ZIP_B64 DUNGEON_TEST_SIGNING_PASSWORD
 umask 077
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 cd "$root"
@@ -15,6 +17,7 @@ bash tools/cloud/dev.sh run COMMAND [ARG ...]            Run with the pinned too
 bash tools/cloud/dev.sh test [Debug|Release]             Run managed tests
 bash tools/cloud/dev.sh smoke                            Build, import and run Godot checks
 bash tools/cloud/dev.sh android                          Verify export with a disposable key
+bash tools/cloud/dev.sh android --vault                  Sign using this task's personal vault
 bash tools/cloud/dev.sh android BACKUP.zip PASSWORD_FILE Export with the test signing identity
 EOF
 }
@@ -52,18 +55,33 @@ fi
 [[ -x $GODOT && -x $DOTNET_ROOT/dotnet ]] || fail "Run bash tools/cloud/dev.sh setup first."
 
 godot_check() {
-    local name=$1 marker=$2 log
+    local name=$1 marker=$2 log status=0
     shift 2
     mkdir -p artifacts/cloud
     log="artifacts/cloud/$name.log"
-    if ! timeout 240 "$GODOT" --headless --path . "$@" > "$log" 2>&1 ||
-       grep -Eq 'SCRIPT ERROR:|^ERROR:' "$log" || ! grep -Fq "$marker" "$log"; then
+    timeout 240 "$GODOT" --headless --path . "$@" > "$log" 2>&1 || status=$?
+    # Godot 可能在报错后仍打印 PASS 并返回 0，退出阶段也可能报告泄漏。
+    if ! awk -v marker="$marker" -v status="$status" '
+        index($0, marker) == 1 && substr($0, length(marker) + 1) ~ /^([.:[:space:]]|$)/ {
+            success = $0
+            matches++
+        }
+        /ERROR:|FATAL:|Unhandled exception|[[:alnum:]_]Exception:|Handle is not initialized|!rc_owner/ ||
+        /Leaked unsafe reference|leaked at exit|RID allocations.*leaked|still in use at exit/ {
+            if (++errors <= 8) print NR ": " $0 > "/dev/stderr"
+        }
+        END {
+            if (status || errors || matches != 1) {
+                printf "Exit %d, marker [%s] found %d time(s), errors %d.\n", status, marker, matches, errors > "/dev/stderr"
+                exit 1
+            }
+            print success
+        }
+    ' "$log"; then
         printf 'Godot check failed. See %s\n' "$log" >&2
-        grep -E 'SCRIPT ERROR:|^ERROR:' "$log" | head -n 8 >&2 || true
         tail -n 6 "$log" >&2
         exit 1
     fi
-    grep -Fm1 "$marker" "$log"
     printf '%s OK\n' "$name"
 }
 build_and_import() {
@@ -140,11 +158,20 @@ EOF
         exec "${runner[@]}"
         ;;
     android)
-        (( $# == 0 || $# == 2 )) || fail "Supply both the encrypted backup and password file, or neither."
+        if [[ ${1:-} == --vault ]]; then
+            (( $# == 1 )) || fail "Use --vault without signing files."
+            [[ -v DUNGEON_TEST_SIGNING_ZIP_B64 && -v DUNGEON_TEST_SIGNING_PASSWORD ]] ||
+                fail "Request both personal signing variables for this task."
+        else
+            (( $# == 0 || $# == 2 )) || fail "Supply --vault, both signing files, or neither."
+        fi
         [[ -s "$XDG_DATA_HOME/godot/export_templates/4.8.stable.mono/android_release.apk" ]] ||
             fail "Run setup --android first."
         bash tools/cloud/android_sdk.sh "$CLOUD_HOME"
         build_and_import
-        python3 tools/cloud/android_export.py "$@"
+        if [[ ${1:-} == --vault ]]; then
+            export DUNGEON_TEST_SIGNING_ZIP_B64 DUNGEON_TEST_SIGNING_PASSWORD
+        fi
+        exec python3 -I -B tools/cloud/android_export.py "$@"
         ;;
 esac

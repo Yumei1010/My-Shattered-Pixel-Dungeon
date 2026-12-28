@@ -45,8 +45,10 @@ public sealed partial class SpdDungeonCanvas
     private Vector2 HeroVisualCenter => _heroVisualPos;
 
     // 震动只加入地图投影。绘制、悬停和松开选格共用取整后的原点。
-    private Vector2 BaseOrigin => Size * 0.5f - Vector2.Down * _cameraLift - _cameraWorld * _tileZoom;
-    private Vector2 MapOrigin => (BaseOrigin - new Vector2(_shake.Offset.X, _shake.Offset.Y) * _tileZoom).Round();
+    private Vector2 ViewCenter => Size * 0.5f - Vector2.Down * _cameraLift;
+    private Vector2 CameraShake => new(_shake.Offset.X, _shake.Offset.Y);
+    private Vector2 BaseOrigin => ViewCenter - _cameraWorld * _tileZoom;
+    private Vector2 MapOrigin => (BaseOrigin - CameraShake * _tileZoom).Round();
     public Vector2 ShakeOffset => MapOrigin - BaseOrigin.Round();
 
     internal void SetCameraLift(float pixels)
@@ -215,6 +217,7 @@ public sealed partial class SpdDungeonCanvas
     public void CancelGesture()
     {
         _touches.Clear();
+        if (_pinching) _wheelZoom = _tileZoom;
         _pinching = false;
         CancelPointer();
     }
@@ -225,6 +228,14 @@ public sealed partial class SpdDungeonCanvas
         _repeatCell = null;
         _dragging = false;
         ClearHover();
+    }
+
+    private void PanTo(Vector2 position, DungeonViewSnapshot snap)
+    {
+        _manualCamera = true;
+        _followEnemy = null;
+        var bounds = new Vector2(snap.Size.Width, snap.Size.Height) * TileBaseSize;
+        _cameraWorld = position.Clamp(Vector2.Zero, bounds);
     }
 
     // 只接收从地图开始的触点。单指仍走系统模拟鼠标，双指直到全部抬起都不能触发选格。
@@ -238,7 +249,7 @@ public sealed partial class SpdDungeonCanvas
         if (!touch.Pressed)
         {
             _touches.Remove(touch.Index);
-            if (_touches.Count == 0) _pinching = false;
+            if (_touches.Count == 0 && _pinching) CancelGesture();
             return;
         }
         if (_touches.Count >= 2 || !_touches.TryAdd(touch.Index, touch.Position) || _touches.Count != 2) return;
@@ -249,7 +260,7 @@ public sealed partial class SpdDungeonCanvas
         _manualCamera = true;
         var other = OtherFinger(touch.Index);
         _pinchScale = _tileZoom / Mathf.Max(1f, other.DistanceTo(touch.Position));
-        _pinchAnchor = ((other + touch.Position) / 2 - BaseOrigin) / _tileZoom;
+        _pinchAnchor = ((other + touch.Position) / 2 - MapOrigin) / _tileZoom;
     }
 
     private Vector2 OtherFinger(int index)
@@ -259,7 +270,7 @@ public sealed partial class SpdDungeonCanvas
         throw new InvalidOperationException("Pinch requires two active touches.");
     }
 
-    private void DragTouch(InputEventScreenDrag drag, Vector2 bounds)
+    private void DragTouch(InputEventScreenDrag drag, DungeonViewSnapshot snap)
     {
         if (!_touches.TryGetValue(drag.Index, out var previous)) return;
         _touches[drag.Index] = drag.Position;
@@ -270,17 +281,17 @@ public sealed partial class SpdDungeonCanvas
             SetZoom(other.DistanceTo(drag.Position) * _pinchScale);
             // 地图保持整数倍率，双指中点下的世界坐标不随倍率跳变。
             var midpoint = (other + drag.Position) / 2;
-            _cameraWorld = _pinchAnchor - (midpoint - Size / 2 + Vector2.Down * _cameraLift) / _tileZoom;
+            PanTo(_pinchAnchor - (midpoint - ViewCenter) / _tileZoom - CameraShake, snap);
         }
         else
-            _cameraWorld -= (drag.Position - previous) / _tileZoom;
-        _cameraWorld = _cameraWorld.Clamp(Vector2.Zero, bounds);
+            PanTo(_cameraWorld - (drag.Position - previous) / _tileZoom, snap);
         QueueRedraw();
     }
 
     public override void _Notification(int what)
     {
-        if ((long)what is NotificationWMWindowFocusOut or NotificationApplicationFocusOut or NotificationExitTree)
+        if ((long)what is NotificationWMWindowFocusOut or NotificationApplicationFocusOut
+            or NotificationApplicationPaused or NotificationExitTree)
         {
             _shake.Clear();
             _lastMapTap = null;
@@ -320,7 +331,7 @@ public sealed partial class SpdDungeonCanvas
         }
         if (@event is InputEventScreenDrag drag)
         {
-            DragTouch(drag, new Vector2(snap.Size.Width, snap.Size.Height) * TileBaseSize);
+            DragTouch(drag, snap);
             return;
         }
         if (_pinching && @event is InputEventMouse)
@@ -342,9 +353,7 @@ public sealed partial class SpdDungeonCanvas
                     AcceptEvent();
                     return;
                 }
-                _manualCamera = true;
-                var bounds = new Vector2(snap.Size.Width, snap.Size.Height) * TileBaseSize;
-                _cameraWorld = (_cameraWorld - (motion.Position - _lastDragPoint) / _tileZoom).Clamp(Vector2.Zero, bounds);
+                PanTo(_cameraWorld - (motion.Position - _lastDragPoint) / _tileZoom, snap);
                 _lastDragPoint = motion.Position;
                 ClearHover();
                 AcceptEvent();

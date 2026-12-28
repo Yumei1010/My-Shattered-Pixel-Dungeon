@@ -9,7 +9,7 @@ public partial class DungeonPage
 {
     // 第三键只在前两键之一松开后补位。按键重复事件不驱动步数。
     private readonly List<Key> _directions = new(3);
-    private double _directionDelay;
+    private PressDelay _directionDelay;
     private bool _releaseGrace;
     private int _lastKeyCell = -1;
     private int? _resumeCell;
@@ -23,7 +23,7 @@ public partial class DungeonPage
             ? target != view.Hero.Cell && (_walkEnemy == null ||
                view.Size.ChebyshevDistance(view.Hero.Cell, target) > view.Hero.WeaponReach)
               && (_walkHeap == null || !view.Size.AreAdjacent(view.Hero.Cell, target))
-            : _directions.Count > 0 && _directionDelay <= 0);
+            : _directions.Count > 0 && !_directionDelay.Pending);
 
     private static Vector2I Direction(Key key) => key switch
     {
@@ -47,7 +47,7 @@ public partial class DungeonPage
     {
         _directions.Clear();
         _lastKeyCell = -1;
-        _directionDelay = 0;
+        _directionDelay = default;
         _releaseGrace = false;
     }
 
@@ -56,7 +56,7 @@ public partial class DungeonPage
         if (_directions.Contains(key) || CancelSelection()) return;
         if (_directions.Count == 0)
         {
-            _directionDelay = DirectionDelay;
+            _directionDelay = new(DirectionDelay);
             _releaseGrace = false;
         }
         if (_directions.Count < 3) _directions.Add(key);
@@ -68,12 +68,12 @@ public partial class DungeonPage
     {
         if (!_directions.Remove(key)) return;
         GetViewport().SetInputAsHandled();
-        if (_directionDelay > 0 && !_releaseGrace) MoveFromKeys(Direction(key));
+        if (_directionDelay.Pending && !_releaseGrace) MoveFromKeys(Direction(key));
         if (_directions.Count == 0) StopDirections();
         else
         {
             _releaseGrace = true;
-            _directionDelay = DirectionDelay;
+            _directionDelay = new(DirectionDelay);
         }
     }
 
@@ -81,8 +81,7 @@ public partial class DungeonPage
     {
         if (_directions.Count == 0) return;
         if (HasModalOpen()) { StopDirections(); return; }
-        _directionDelay -= delta;
-        if (_directionDelay <= 0 && !HasAutoWalkTarget) MoveFromKeys(Vector2I.Zero);
+        if (_directionDelay.Advance(delta) && !HasAutoWalkTarget) MoveFromKeys(Vector2I.Zero);
     }
 
     private void MoveFromKeys(Vector2I direction)

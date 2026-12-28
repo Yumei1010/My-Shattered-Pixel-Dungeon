@@ -16,12 +16,29 @@ public partial class DungeonPage
     private Control _examinePrompt = null!;
     private Button _searchButton = null!;
     private Button _pauseButton = null!;
+    private Button _backpackButton = null!;
     private Button? _heldButton;
     private Action? _heldAction, _suppressRelease;
-    private double _holdTime;
+    private PressDelay _holdDelay;
     private const double HoldSeconds = .5;
     public bool IsExamining { get; private set; }
     public bool IsResting => _resting;
+
+    private struct PressDelay(double seconds)
+    {
+        private double _remaining = seconds;
+        private bool _firstFrame = true;
+
+        public readonly bool Pending => _remaining > 0;
+
+        public bool Advance(double delta)
+        {
+            // 按下当帧的 delta 属于上一帧。按下后的耗时由下一次更新统一结算。
+            if (_firstFrame) _firstFrame = false;
+            else _remaining -= delta;
+            return !Pending;
+        }
+    }
 
     private bool CanAcceptMapInput() =>
         _initialized && _latestSnapshot is { IsGameOver: false, Hero.IsAlive: true }
@@ -30,7 +47,7 @@ public partial class DungeonPage
 
     public override void _Notification(int what)
     {
-        if (_uiBuilt && (long)what is (NotificationWMWindowFocusOut or NotificationApplicationFocusOut))
+        if (_uiBuilt && (long)what is (NotificationWMWindowFocusOut or NotificationApplicationFocusOut or NotificationApplicationPaused))
         {
             _entryKey = null;
             CancelGestures();
@@ -66,13 +83,19 @@ public partial class DungeonPage
                 return;
             }
         }
-        if (IsPresenting && !HasModalOpen() && input is InputEventKey or InputEventMouseButton)
+        if (IsPresenting && !HasModalOpen() && input is InputEventKey or InputEventMouseButton or InputEventScreenTouch)
         {
+            // 模拟鼠标被拦截后，原始触摸仍会送到按钮。松开和取消交还原控件。
+            if (input is InputEventScreenTouch touch)
+            {
+                if (touch.Pressed && !touch.Canceled && (touch.DoubleTap || !CanPressPause(touch.Position)))
+                    GetViewport().SetInputAsHandled();
+                return;
+            }
             // 只让菜单按钮接收完整手势。拖出时也交给原按钮释放鼠标捕获。
             if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left } click &&
                 (click.Pressed
-                    ? !click.DoubleClick && _latestSnapshot is { IsGameOver: false } &&
-                      _pauseButton.IsVisibleInTree() && _pauseButton.GetGlobalRect().HasPoint(click.Position)
+                    ? !click.DoubleClick && CanPressPause(click.Position)
                     : _pauseButton.ButtonPressed))
             {
                 if (click.Pressed) InterruptInput();
@@ -112,6 +135,10 @@ public partial class DungeonPage
         }
     }
 
+    private bool CanPressPause(Vector2 position) =>
+        _latestSnapshot is { IsGameOver: false } && _pauseButton.IsVisibleInTree() &&
+        _pauseButton.GetGlobalRect().HasPoint(position);
+
     private void InterruptInput()
     {
         CancelGestures();
@@ -122,6 +149,7 @@ public partial class DungeonPage
     private void CancelGestures()
     {
         ClearPressedState(_pauseButton);
+        ClearPressedState(_backpackButton);
         StopDirections();
         ClearResume();
         CancelPress();
@@ -280,7 +308,7 @@ public partial class DungeonPage
         if (key is not (Key.Space or Key.Kp5 or Key.E or Key.F or Key.I)) return false;
         GetViewport().SetInputAsHandled();
         _heldKey = key;
-        _holdTime = 0;
+        _holdDelay = new(HoldSeconds);
         _heldAction = key switch
         {
             Key.E => SearchNow,
@@ -349,7 +377,7 @@ public partial class DungeonPage
                 original = glyph.Material;
                 glyph.Material = HeldHighlight();
             }
-            _holdTime = 0;
+            _holdDelay = new(HoldSeconds);
         };
         button.ButtonUp += () =>
         {
@@ -405,7 +433,7 @@ public partial class DungeonPage
             InterruptInput();
             return;
         }
-        if (_heldAction == null || (_holdTime += delta) < HoldSeconds) return;
+        if (_heldAction == null || !_holdDelay.Advance(delta)) return;
         var action = _heldAction;
         CancelPress();
         if (modalPress || CanAcceptMapInput()) action();

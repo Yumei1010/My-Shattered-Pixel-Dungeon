@@ -160,6 +160,18 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual(list(self.cache.iterdir()), [])
         self.assertEqual(list(self.base.iterdir()), [self.cache])
 
+    def test_vault_values_removed_before_git_and_cache_checks(self):
+        vault = {"DUNGEON_TEST_SIGNING_ZIP_B64": "fixture", "DUNGEON_TEST_SIGNING_PASSWORD": "fixture"}
+
+        def check(*args, **kwargs):
+            self.assertTrue(vault.keys().isdisjoint(os.environ))
+            return b""
+
+        with patch.dict(os.environ, vault, CLOUD_HOME=str(self.cache)), \
+                patch("sys.argv", ["prepare.py", "--check"]), \
+                patch.object(subprocess, "check_output", side_effect=check), patch.object(prepare, "run_stage", check):
+            prepare.main()
+
 
 if __name__ == "__main__":
     unittest.main()

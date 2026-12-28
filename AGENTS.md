@@ -18,7 +18,7 @@
 
 ## 接手顺序
 
-1. 检查当前分支、HEAD 和工作区，保留他人未提交的修改。日常修复按需查阅[文档入口](docs/README.md)和[开发说明](docs/development.md)中的相关章节。接力时核对[当前交接](docs/execution/README.md#当前交接)和基线增量。
+1. 在 `codex` 分支接续开发。检查当前分支、HEAD、远端进度和工作区，保留他人未提交的修改。日常修复按需查阅[文档入口](docs/README.md)和[开发说明](docs/development.md)中的相关章节。接力时核对[当前交接](docs/execution/README.md#当前交接)和基线增量。
 2. 领取阶段任务时，依[开发路线](docs/roadmap.md)确定阶段，查[任务索引](docs/work-packages/README.md)的单包状态和[七阶段依赖表](docs/work-packages/phases/README.md)。按任务范围查阅对应研究、契约、任务包、上游验收报告和[实现台账](docs/execution/implementation-status.md)。
 3. 明确本次角色、任务号、基线、允许路径与验收编号。遇到旧交接记录和新提交不一致时，核对实际差异和最新报告，避免覆盖已有工作或重复实现。
 
@@ -36,7 +36,7 @@
 - 中途交接时在[当前交接](docs/execution/README.md#当前交接)更新任务、双方角色、分支与提交、未提交路径、已做与未做、最近验证、阻塞和下一步。两次交接之间如有新提交，先核对增量。未完成的工作保留原状态，不提前标记 Submitted。
 - 完成交付按[模板](docs/execution/submission-template.md)写入 docs/execution/submissions/，绑定实际实现提交、生产入口、原版依据、用例、命令、退出码、差异与未运行项。七阶段包逐条对应 A、B 两组，既有包沿用原用例编号。
 - 独立验收按[验收规则](docs/acceptance/README.md)在指定提交复跑并记录到 docs/acceptance/reports/，结论为 Accepted、Rework 或 Blocked。返工后复验失败项和受影响链路，更新台账、任务索引与交接。报告只覆盖列明的提交和范围。
-- 并行任务使用独立分支或工作树，共享注册、场景、存档格式、CI 与测试宿主串行集成。dev 用于开发集成，合入 dev 不改变验收状态。未经验收不合入 main，推送按用户授权执行。
+- 日常提交统一落在 `codex`。并行任务可用隔离工作树，共享注册、场景、存档格式、CI 与测试宿主串行集成。向 `dev`、`main` 或 `develop` 合并按维护者另行安排，验收状态以独立报告为准。未经验收不合入 `main`，推送按用户授权执行。
 
 ## 实现约定
 
