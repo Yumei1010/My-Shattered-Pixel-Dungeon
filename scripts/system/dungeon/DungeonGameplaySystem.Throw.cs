@@ -89,7 +89,7 @@ public sealed partial class DungeonGameplaySystem
         }
 
         // Item.cast 按实际落点计时。空投只受角色状态影响，不吃力量、增幅或狂怒戒指的攻速修正。
-        float emptyThrowTime = EquipmentRules.ThrowTime / HeroChillSpeed(hero, simulation.Now);
+        float emptyThrowTime = EquipmentRules.ThrowTime;
         // 箭只存在于这一击。弓始终由背包持有，空射也不触发地面交互。
         if (shooting)
         {
@@ -99,7 +99,7 @@ public sealed partial class DungeonGameplaySystem
             {
                 var delay = EquipmentRules.ComputeWeaponDelayFactor(sourceStack.Definition,
                     sourceStack.EffectiveLevel(hero.Level), hero.EffectiveStrength, sourceStack.Augment);
-                cost = HeroAttackTime(hero, delay, simulation.Now);
+                cost = HeroAttackTime(hero, delay);
                 if (RollMissileHit(runId, dungeon, floor, hero, target, sourceStack, actors, simulation,
                         null, rng, feedback, false, 0, out _))
                 {
@@ -142,7 +142,7 @@ public sealed partial class DungeonGameplaySystem
                  def.Id == ItemDefinitionId.ForceCube && floor.Terrain[hitCell] != TerrainType.Chasm))
         {
             var delay = EquipmentRules.ComputeMissileDelayFactor(def, thrown.EquipmentLevel, hero.EffectiveStrength, thrown.Augment);
-            throwDelay = HeroAttackTime(hero, delay, simulation.Now);
+            throwDelay = HeroAttackTime(hero, delay);
         }
         Launch(def.Id);
         if (def.Id == ItemDefinitionId.BeaconOfReturning && hero.Belongings.CountByDefinition(def.Id) == 0)

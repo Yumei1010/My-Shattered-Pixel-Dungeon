@@ -497,6 +497,8 @@ public sealed class MobState
     public bool SawHeroLastTurn { get; set; }
     public float NextBuffTickTime { get; set; } = 1.0f;
     public List<ActorBuffState> Buffs { get; } = [];
+    // 只在离层时记录剩余行动时间。当前楼层以 ActorModel 为准。
+    public float OffFloorDelay { get; set; }
     public List<ItemInstance> StuckMissiles { get; } = [];
     public List<ItemInstance> LootItems { get; } = [];
     public bool IsAlive => Hp > 0;

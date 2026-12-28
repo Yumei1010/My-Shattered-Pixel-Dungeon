@@ -18,7 +18,7 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 public sealed partial class DungeonGameplaySystem
 {
-    private static int SummonPriority(MobKind kind) => ActorPriorities.Mob + (kind == MobKind.EarthGuardian ? 1 : 0);
+    private static int SummonPriority(MobKind kind) => ActorPriorities.Mob + (kind is MobKind.EarthGuardian or MobKind.MirrorImage ? 1 : 0);
 
     private static MobState Summon(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, ActorModel actors,
         SimulationModel simulation, int cell, MobKind kind, WandSummon? state, float delay = 1)

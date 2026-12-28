@@ -340,6 +340,25 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         return JsonNode.Parse(await File.ReadAllTextAsync(file))!;
     }
 
+    [Fact]
+    public async Task OnlyInactiveFloorCanStoreResidualCooldown()
+    {
+        await Enter(3, 2);
+        await Resume();
+        var save = await Saved();
+        var floors = save["dungeon"]!["floors"]!.AsArray();
+        var previous = floors.Single(f => f!["depth"]!.GetValue<int>() == 1)!["mobs"]![0]!;
+        var current = floors.Single(f => f!["depth"]!.GetValue<int>() == 2)!["mobs"]![0]!;
+        Assert.Null(previous["offFloorDelay"]);
+        Assert.Null(current["offFloorDelay"]);
+        previous["offFloorDelay"] = -0.25f;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(save.ToJsonString()).Success);
+        previous["offFloorDelay"] = .25f;
+        Assert.True(RunSaveCodec.DeserializeAndValidate(save.ToJsonString()).Success);
+        current["offFloorDelay"] = .25f;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(save.ToJsonString()).Success);
+    }
+
     [Theory]
     [InlineData(3, 2, MobKind.FetidRat, 0, false)]
     [InlineData(0, 3, MobKind.GnollTrickster, 1, false)]
@@ -1322,9 +1341,9 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task P402_MultiplicityKeepsOnlyTheRegisteredQuarry(bool mirror)
+    [InlineData(true, 0)]
+    [InlineData(false, 4)]
+    public async Task P402_MultiplicityKeepsOnlyTheRegisteredQuarry(bool mirror, int seed)
     {
         await Enter(3, 2);
         var ring = Give(RingArcana);
@@ -1339,10 +1358,13 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Hero.EquippedArmor!.Glyph = new(ArmorGlyphRules.Multiplicity, GlyphGrade.Curse);
         foreach (var other in Floor.Mobs.Values.Where(m => m != rat && !m.IsPassiveNpc))
             BuffRules.ApplyDurationBuff(other.Buffs, BuffKind.Paralysis, 5);
-        if (!mirror) _arch.Context.GetModel<RandomModel>()!.NextFloat(Run);
+        // 单独固定复制分支的随机流，避免此前怪物巡逻的随机消耗改变用例。
         var before = Floor.Mobs.Keys.ToHashSet();
-        await Act(HeroIntent.Wait());
-        if (Floor.Mobs.Count == before.Count) await Act(HeroIntent.Wait());
+        using (_arch.Context.GetModel<RandomModel>()!.PushSeed(Run, seed))
+        {
+            await Act(HeroIntent.Wait());
+            if (Floor.Mobs.Count == before.Count) await Act(HeroIntent.Wait());
+        }
         var spawned = Floor.Mobs.Values.Where(m => !before.Contains(m.ActorId)).ToArray();
         Assert.Equal(mirror, Assert.Single(spawned).Kind == MobKind.MirrorImage);
         await Resume();

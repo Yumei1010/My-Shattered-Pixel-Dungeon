@@ -187,7 +187,7 @@ public sealed partial class DungeonGameplaySystem
             else BuffRules.ApplyDurationBuff(image.Buffs, BuffKind.Invisibility, short.MaxValue);
             image.NextBuffTickTime = MathF.Floor(simulation.Now) + 1;
             floor.Mobs.Add(actorId, image);
-            actors.RegisterActor(runId, actorId, simulation.Now, 1f, ActorPriorities.Mob + 1, dungeon.AllocateRegistrationOrder(runId));
+            actors.RegisterActor(runId, actorId, simulation.Now, 1f, SummonPriority(MobKind.MirrorImage), dungeon.AllocateRegistrationOrder(runId));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobSplit, hero.Cell, cell, 0, guardHp > 0 ? "虹光守卫" : "镜像"));
         }
         return true;

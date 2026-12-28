@@ -66,7 +66,7 @@ public sealed partial class DungeonGameplaySystem
         }
         copy.NextBuffTickTime = MathF.Floor(simulation.Now) + 1f;
         floor.Mobs.Add(id, copy);
-        actors.RegisterActor(runId, id, simulation.Now, 1f, ActorPriorities.Mob + (mirror ? 1 : 0),
+        actors.RegisterActor(runId, id, simulation.Now, 1f, SummonPriority(kind),
             dungeon.AllocateRegistrationOrder(runId));
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobSplit, hero.Cell, cell, 0, copy.NameZh));
     }
@@ -95,10 +95,10 @@ public sealed partial class DungeonGameplaySystem
         var rose = image.Kind == MobKind.GhostHero ? hero.Belongings.EnumerateAllOwned()
             .FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.DriedRose) : null;
         var arm = rose?.GhostWeapon;
-        var range = mirror ? hero.WeaponReach : (arm?.Definition.Reach ?? 1)
-            + (arm?.Modifier?.Id == WeaponModifierRules.Projecting ? 1 : 0);
+        var range = mirror ? hero.WeaponReach : arm == null ? MobMeleeReach(image)
+            : arm.Definition.Reach + (arm.Modifier?.Id == WeaponModifierRules.Projecting ? 1 : 0);
         if (enemy != null && (image.Kind == MobKind.Goo
-            ? CanGooAttack(floor, image, target) : CanReach(floor, image.Cell, target, range)))
+            ? CanGooAttack(floor, image, target) : CanReach(floor, image.Cell, target, range, hero.Cell)))
         {
             if (image.Kind == MobKind.Goo && ChargeGoo(runId, dungeon, image, target, rng, feedback)) return 1f;
             bool slam = image.Kind == MobKind.Goo && image.PumpedUp == 2;
@@ -151,7 +151,7 @@ public sealed partial class DungeonGameplaySystem
             if (!mirror)
             {
                 float speed = BuffRules.HasBuff(image.Buffs, BuffKind.Adrenaline) ? 2f / 3 : 1;
-                return arm == null ? speed : speed * EquipmentRules.ComputeWeaponDelayFactor(
+                return arm == null ? speed * MobAttackDelay(image) : speed * EquipmentRules.ComputeWeaponDelayFactor(
                     arm.Definition, arm.EquipmentLevel, GhostEquipmentRules.Strength(rose!.Level), arm.Augment);
             }
             var delay = EquipmentRules.ComputeWeaponDelayFactor(def, weapon?.EquipmentLevel ?? 0, hero.EffectiveStrength,
@@ -179,7 +179,7 @@ public sealed partial class DungeonGameplaySystem
         return 1f;
     }
 
-    private static MobState? RetaliationTarget(FloorRuntimeState floor, MobState attacker)
+    private MobState? RetaliationTarget(FloorRuntimeState floor, MobState attacker, int heroCell)
     {
         var image = FindAliveMobAt(floor, attacker.TargetCell);
         // Bee.attackProc 令被蜇的怪物反击守罐蜂。不能把同格路过的其他敌人当作攻击者。
@@ -190,7 +190,7 @@ public sealed partial class DungeonGameplaySystem
         {
             MobKind.GnollTrickster => image,
             MobKind.Goo => CanGooAttack(floor, attacker, image.Cell) ? image : null,
-            _ => floor.Size.AreAdjacent(attacker.Cell, image.Cell) ? image : null
+            _ => CanMobMelee(floor, attacker, image.Cell, heroCell) ? image : null
         };
     }
 

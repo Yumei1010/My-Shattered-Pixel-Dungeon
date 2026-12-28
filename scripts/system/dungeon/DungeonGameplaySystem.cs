@@ -251,12 +251,14 @@ public sealed partial class DungeonGameplaySystem(
                 }
                 if (hero.Quests.Amulet == AmuletStage.Choosing) timeCost = 0;
                 WarriorRules.Guard(hero);
+                // Hero.rest 用固定一拍。普通行动只在此处计入迟缓或寒气，沙漏与时间气泡也扣相同耗时。
+                if (!floorChanged && timeCost > 0 && (forcedWait || intent.Kind is not (HeroIntentKind.RestStep or HeroIntentKind.Rest)))
+                    timeCost = HeroActionCost(hero, simModel.Now, timeCost);
                 if (!floorChanged)
                     SettleFreeze(context.RunId, dungeonModel, hero, actorModel, simModel, rng, feedback, frozen, ref timeCost);
                 if (!floorChanged && timeCost > 0f && BuffRules.GetBuff(hero.Buffs, BuffKind.TimeBubble) is { } bubble)
                 {
-                    float cost = BuffRules.HasBuff(hero.Buffs, BuffKind.Slow) ? timeCost * 2 : timeCost;
-                    if (!BuffRules.SpendTimeBubble(bubble, cost))
+                    if (!BuffRules.SpendTimeBubble(bubble, timeCost))
                         EndTimeBubble(context.RunId, dungeonModel, dungeonModel.CurrentFloor, hero, actorModel, simModel, rng, feedback);
                     timeCost = 0;
                 }
@@ -635,17 +637,17 @@ public sealed partial class DungeonGameplaySystem(
                 return ExecuteUseQuickItem(runId, dungeon, floor, hero, actors, simulation, rng, intent.QuickItem, feedback);
 
             case HeroIntentKind.EquipItem:
-                return ExecuteEquipItem(runId, dungeon, hero, intent.ItemId, simulation.Now, feedback);
+                return ExecuteEquipItem(runId, dungeon, hero, intent.ItemId, feedback);
 
             case HeroIntentKind.UseArtifact:
             case HeroIntentKind.UnequipArtifact:
                 return ExecuteArtifact(runId, dungeon, hero, floor, actors, simulation, rng, intent, feedback);
 
             case HeroIntentKind.UnequipWeapon:
-                return ExecuteUnequip(runId, dungeon, hero, isArmor: false, simulation.Now, feedback);
+                return ExecuteUnequip(runId, dungeon, hero, isArmor: false, feedback);
 
             case HeroIntentKind.UnequipArmor:
-                return ExecuteUnequip(runId, dungeon, hero, isArmor: true, simulation.Now, feedback);
+                return ExecuteUnequip(runId, dungeon, hero, isArmor: true, feedback);
 
             case HeroIntentKind.UnequipRing:
                 return ExecuteUnequipRing(runId, dungeon, hero, intent.SlotIndex, feedback);
@@ -1080,17 +1082,20 @@ public sealed partial class DungeonGameplaySystem(
         if (BuffRules.GetBuff(hero.Buffs, BuffKind.Levitation) is not { } flight) return true;
         if (FrozenHourglass(hero) != null || BuffRules.HasBuff(hero.Buffs, BuffKind.TimeBubble)) return false;
         // 本项目的浮空在整刻结算。移动结束前会落地时也必须确认。
-        float arrival = now + HeroMovementTime(floor, hero, now);
+        float arrival = now + HeroActionCost(hero, now, HeroMovementTime(floor, hero, now));
         return hero.NextBuffTickTime + MathF.Ceiling(flight.Remaining) - 1f <= arrival;
     }
 
-    private static float HeroChillSpeed(HeroState hero, float now) =>
-        BuffRules.ComputeChillSpeedMultiplier(hero.Buffs, now - (hero.NextBuffTickTime - 1f));
+    private static float ActionCost(List<ActorBuffState> buffs, float sinceTick, float cost) =>
+        BuffRules.HasBuff(buffs, BuffKind.Slow) ? cost * 2 : cost / BuffRules.ComputeChillSpeedMultiplier(buffs, sinceTick);
 
-    private static float HeroAttackTime(HeroState hero, float delay, float now)
+    private static float HeroActionCost(HeroState hero, float now, float cost) =>
+        ActionCost(hero.Buffs, now - (hero.NextBuffTickTime - 1f), cost);
+
+    private static float HeroAttackTime(HeroState hero, float delay)
     {
         var speed = WandAndRingRules.ComputeFurorAttackSpeedMultiplier(hero.Belongings);
-        return delay * (1f / speed) / HeroChillSpeed(hero, now);
+        return delay * (1f / speed);
     }
 
     private float HeroMovementTime(FloorRuntimeState floor, HeroState hero, float now)
@@ -1102,7 +1107,7 @@ public sealed partial class DungeonGameplaySystem(
         speed *= ArmorMovementSpeed(floor, hero, now);
         speed *= WandAndRingRules.ComputeHasteSpeedMultiplier(hero.Belongings);
         speed = EquipmentRules.ApplyArmorSpeedPenalty(armor?.Definition, armor?.EquipmentLevel ?? 0, hero.EffectiveStrength, speed);
-        return 1f / speed / HeroChillSpeed(hero, now);
+        return 1f / speed;
     }
 
     private static float WeaknessFactor(HeroState hero) =>
@@ -1164,7 +1169,7 @@ public sealed partial class DungeonGameplaySystem(
         });
         var baseAttackDelay = EquipmentRules.ComputeWeaponDelayFactor(equippedWeapon?.Definition, equippedWeapon?.EquipmentLevel ?? 0,
             hero.EffectiveStrength, equippedWeapon?.Augment ?? EquipmentAugment.None);
-        return (true, HeroAttackTime(hero, baseAttackDelay, simulation.Now), false, null, null);
+        return (true, HeroAttackTime(hero, baseAttackDelay), false, null, null);
     }
 
     private void ResolveHeroAttack(
@@ -1747,7 +1752,6 @@ public sealed partial class DungeonGameplaySystem(
         DungeonModel dungeon,
         HeroState hero,
         int itemId,
-        float now,
         List<DungeonFeedbackEvent> feedback)
     {
         var hadMightRing = WandAndRingRules.HasEquippedRing(hero.Belongings, ItemDefinitionId.RingMight);
@@ -1793,7 +1797,7 @@ public sealed partial class DungeonGameplaySystem(
         // 换武器和护甲时先卸后装，两次耗时都按行动开始时的寒冷状态结算。
         bool replace = (def.Category == ItemCategory.Weapon && hadWeapon)
             || (def.Category == ItemCategory.Armor && hadArmor);
-        float cost = EquipmentRules.EquipTime * (replace ? 2 : 1) / HeroChillSpeed(hero, now);
+        float cost = EquipmentRules.EquipTime * (replace ? 2 : 1);
         return (true, cost, false, null, null);
     }
 
@@ -1802,7 +1806,6 @@ public sealed partial class DungeonGameplaySystem(
         DungeonModel dungeon,
         HeroState hero,
         bool isArmor,
-        float now,
         List<DungeonFeedbackEvent> feedback)
     {
         var ok = isArmor
@@ -1816,7 +1819,7 @@ public sealed partial class DungeonGameplaySystem(
         var name = unequipped.FormatDisplayNameZh(hero.Belongings.Identification);
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.EquipmentChanged, hero.Cell, hero.Cell, 0, name));
         dungeon.TouchMutation(runId);
-        return (true, EquipmentRules.EquipTime / HeroChillSpeed(hero, now), false, null, null);
+        return (true, EquipmentRules.EquipTime, false, null, null);
     }
 
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteUseInventoryItem(
@@ -2027,6 +2030,13 @@ public sealed partial class DungeonGameplaySystem(
             BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.PrismaticGuard, guard.Hp);
             dungeon.CurrentFloor.Mobs.Remove(guard.ActorId);
         }
+        // Level.beforeTransition 把英雄的半回合补到整拍。较慢的怪物保留冷却，离层期间暂停。
+        var arrivalTime = ActorTimeRules.SpendToWhole(simulation.Now);
+        foreach (var resident in dungeon.CurrentFloor.Mobs.Values)
+            if (resident.IsAlive && actors.TryGetEntry(resident.ActorId, out var entry))
+                resident.OffFloorDelay = Math.Max(0, entry.Time - arrivalTime);
+        if (hero.DeferredDamage > 0) hero.DeferredAt = Math.Max(hero.DeferredAt, arrivalTime);
+        simulation.SetClockAndActor(runId, arrivalTime, hero.ActorId, SimulationPhase.AwaitingInput);
         MoveGhostToFloor(dungeon.CurrentFloor, targetFloor, arrival, simulation.Now);
         // 楼梯不推进回合。立即撤销旧层目标，保留香炉冷却。
         hero.Trinkets.Pending = null;
@@ -2102,6 +2112,8 @@ public sealed partial class DungeonGameplaySystem(
             return;
         }
 
+        if (hero.PendingResurrection) return;
+
         // 同一次推进复用视野缓冲。感知由怪物自己的位置和状态决定，开门后重建遮挡。
         bool[]? blocking = null;
         bool[]? sight = null;
@@ -2133,7 +2145,6 @@ public sealed partial class DungeonGameplaySystem(
         {
             if (!actors.TryGetEntry(hero.ActorId, out var entry) || !entry.Active)
                 throw new InvalidOperationException("Active hero is missing from the schedule.");
-            if (BuffRules.HasBuff(hero.Buffs, BuffKind.Slow)) cost *= 2;
             var next = ActorTimeRules.SpendConstant(entry.Time, cost);
             if (next <= entry.Time)
                 throw new InvalidOperationException("Hero action did not advance simulation time.");
@@ -2166,7 +2177,7 @@ public sealed partial class DungeonGameplaySystem(
                         PumpBuffsAndHungerUpTo(runId, dungeon, floor, hero, actors, simulation,
                             MathF.BitDecrement(entry.Time), rng, feedback, ref hourglassDelays, ref nextColdTick);
                         if (!hero.IsAlive) return SimulationStepDirective.StopRun("hero_died");
-                        if (IsFalling(floor, hero)) return SimulationStepDirective.AwaitInput();
+                        if (hero.PendingResurrection || IsFalling(floor, hero)) return SimulationStepDirective.AwaitInput();
                     }
                     if (entry.ActorId == hero.ActorId) return SimulationStepDirective.AwaitInput();
                     if (!floor.Mobs.TryGetValue(entry.ActorId, out var mob) || !mob.IsAlive)
@@ -2176,7 +2187,7 @@ public sealed partial class DungeonGameplaySystem(
                     }
 
                     var mobCost = RunMobTurn(attacks, Sees, markedMobs, runId, dungeon, floor, hero, actors, simulation, mob, rng, feedback, walks);
-                    if (BuffRules.HasBuff(mob.Buffs, BuffKind.Slow)) mobCost *= 2;
+                    mobCost = ActionCost(mob.Buffs, simulation.Now - (mob.NextBuffTickTime - 1f), mobCost);
                     if (BuffRules.GetBuff(mob.Buffs, BuffKind.TimeBubble) is { } mobBubble)
                     {
                         if (attacks.Pending || !BuffRules.SpendTimeBubble(mobBubble, mobCost))
@@ -2198,7 +2209,7 @@ public sealed partial class DungeonGameplaySystem(
                     if (!hero.IsAlive)
                         return SimulationStepDirective.StopRun("hero_died");
 
-                    return SimulationStepDirective.Continue();
+                    return hero.PendingResurrection ? SimulationStepDirective.AwaitInput() : SimulationStepDirective.Continue();
                 },
                 stepBudget: pumpBudget);
 
@@ -2210,7 +2221,14 @@ public sealed partial class DungeonGameplaySystem(
                     simulation.MarkTerminated(runId, SimulationPhase.Stopped);
                     return;
                 }
-                continue;
+                if (!hero.PendingResurrection) continue;
+            }
+            if (hero.PendingResurrection)
+            {
+                // 普通十字架等待玩家选择。停止在致命一击，保留同刻尚未出手的怪物及其冷却。
+                actors.UpdateTime(runId, hero.ActorId, simulation.Now);
+                simulation.SetClockAndActor(runId, simulation.Now, hero.ActorId, SimulationPhase.AwaitingInput);
+                return;
             }
             if (outcome.Status == SimulationPumpStatus.CompletedBudget)
             {
@@ -2237,7 +2255,7 @@ public sealed partial class DungeonGameplaySystem(
             if (hourglassDelays > 0)
             {
                 hourglassDelays--;
-                SpendHeroTime(1);
+                SpendHeroTime(HeroActionCost(hero, simulation.Now, 1f));
                 continue;
             }
             if (resting)
@@ -2250,7 +2268,7 @@ public sealed partial class DungeonGameplaySystem(
                 previousHp = hero.Hp;
             }
             else if (!forcedWait || !paralyzed) return;
-            SpendHeroTime(1f);
+            SpendHeroTime(resting ? 1f : HeroActionCost(hero, simulation.Now, 1f));
         }
     }
 
@@ -2268,7 +2286,7 @@ public sealed partial class DungeonGameplaySystem(
         ref float nextColdTick)
     {
         // 长动作按时刻交错推进双方状态，避免先结算英雄未来的死亡。
-        while (hero.IsAlive && (hero.NextBuffTickTime <= simNow
+        while (hero.IsAlive && !hero.PendingResurrection && (hero.NextBuffTickTime <= simNow
             || (hero.DeferredDamage > 0 && hero.DeferredAt <= simNow)))
         {
             // 粘稠从首次受击起每回合结算，不能提前对齐到全局整数时刻。
@@ -2765,18 +2783,17 @@ public sealed partial class DungeonGameplaySystem(
         var distToHero = ChebyshevDistance(floor.Size, mob.Cell, hero.Cell);
         var canSeeHero = mob.PotCell == -1 || !heroInvisible && sees(mob, hero.Cell);
 
-        var chillMult = BuffRules.ComputeChillSpeedMultiplier(mob.Buffs, simulation.Now - (mob.NextBuffTickTime - 1f));
-        var moveTime = 1.0f / MathF.Max(0.20f, mob.MoveSpeed * chillMult);
+        var moveTime = 1.0f / MathF.Max(0.20f, mob.MoveSpeed);
         if (BuffRules.HasBuff(mob.Buffs, BuffKind.Cripple)) moveTime *= 2f;
 
         if (mob.AiState == MobAiState.Hunting && mob.TargetCell >= 0 && mob.TargetCell != hero.Cell
-            && RetaliationTarget(floor, mob) is { } counterTarget
+            && RetaliationTarget(floor, mob, hero.Cell) is { } counterTarget
             && (mob.Kind != MobKind.GnollTrickster || sees(mob, counterTarget.Cell)))
         {
             if (mob.Kind == MobKind.GnollTrickster && !TricksterCanShoot(counterTarget.Cell))
                 return RetreatTrickster();
             AttackRetaliationTarget(runId, dungeon, floor, hero, mob, counterTarget, actors, rng, feedback);
-            return 1f;
+            return MobAttackDelay(mob);
         }
 
         if (mob.Kind == MobKind.Thief && mob.LootItems.Count != 0) moveTime *= 6f / 5;
@@ -2786,6 +2803,7 @@ public sealed partial class DungeonGameplaySystem(
         {
             mob.PumpedUp = 0;
             mob.SawHeroLastTurn = false;
+            if (BuffRules.HasBuff(mob.Buffs, BuffKind.Dread)) moveTime *= .5f;
             var pt = floor.Size.CellToPoint(mob.Cell);
             var bestCell = -1;
             var bestDist = distToHero;
@@ -2888,12 +2906,11 @@ public sealed partial class DungeonGameplaySystem(
                 }
                 return RetreatTrickster();
             }
-            else if (canEngage && (IsAdjacent(floor.Size, mob.Cell, hero.Cell)
-                || mob.Variant == MobVariant.GnollExile && distToHero == 2 && CanReach(floor, mob.Cell, hero.Cell, 2)))
+            else if (canEngage && CanMobMelee(floor, mob, hero.Cell))
             {
                 FaceTowards(floor.Size, mob, hero.Cell);
                 Attack(slam: false);
-                return mob.Kind == MobKind.Thief ? .5f : 1f;
+                return MobAttackDelay(mob);
             }
 
             if (mob.Kind == MobKind.GreatCrab && ++mob.CrabSteps == 3)
@@ -3014,14 +3031,10 @@ public sealed partial class DungeonGameplaySystem(
         }
         var floor = dungeon.CurrentFloor;
         int dmgMin = mob.DamageMin, dmgMax = mob.DamageMax;
-        if (mob.Kind == MobKind.Statue && mob.LootItems.Count > 0)
+        if (StatueWeapon(mob) is { } statueWeapon)
         {
-            var statueWeapon = mob.LootItems[0];
-            if (statueWeapon.Definition.Category == ItemCategory.Weapon)
-            {
-                dmgMin = EquipmentRules.ComputeWeaponMin(statueWeapon.Definition, statueWeapon.EquipmentLevel);
-                dmgMax = EquipmentRules.ComputeWeaponMax(statueWeapon.Definition, statueWeapon.EquipmentLevel);
-            }
+            dmgMin = EquipmentRules.ComputeWeaponMin(statueWeapon.Definition, statueWeapon.EquipmentLevel);
+            dmgMax = EquipmentRules.ComputeWeaponMax(statueWeapon.Definition, statueWeapon.EquipmentLevel);
         }
         var attack = mob.Kind == MobKind.Goo ? GooStrike(floor, mob, againstHero: true)
             : new AttackRoll(mob.AttackSkill, dmgMin, dmgMax, CombatMultiplier(mob.Buffs),
@@ -3477,7 +3490,10 @@ public sealed partial class DungeonGameplaySystem(
             if (!mob.IsAlive)
                 continue;
             mob.ResetEmote();
-            actors.RegisterActor(runId, mob.ActorId, now, delay: 1.0f, SummonPriority(mob.Kind), dungeon.AllocateRegistrationOrder(runId));
+            // Actor.init 同时加入英雄和常驻怪物。同刻英雄优先，首次耗时后才轮到怪物。
+            actors.RegisterActor(runId, mob.ActorId, now, mob.OffFloorDelay, SummonPriority(mob.Kind), dungeon.AllocateRegistrationOrder(runId));
+            mob.OffFloorDelay = 0;
+            mob.NextBuffTickTime = MathF.Floor(now) + 1;
         }
 
         simulation.SetClockAndActor(runId, now, hero.ActorId, SimulationPhase.AwaitingInput);
@@ -3552,9 +3568,36 @@ public sealed partial class DungeonGameplaySystem(
         return mask;
     }
 
-    private bool CanReach(FloorRuntimeState floor, int from, int target, int reach)
+    // SPD 4.0.3 (0fbf411d), Statue.canAttack/attackDelay, Thief.attackDelay, Weapon.reachFactor.
+    // 雕像保管的首件掉落物是武器，披甲雕像还会携带一件护甲。
+    private static ItemInstance? StatueWeapon(MobState mob) =>
+        mob.Kind == MobKind.Statue && mob.LootItems is [{ Definition.Category: ItemCategory.Weapon } weapon, ..]
+            ? weapon : null;
+
+    private static float MobAttackDelay(MobState mob) =>
+        mob.Kind == MobKind.Thief ? .5f : StatueWeapon(mob) is { } weapon
+            ? EquipmentRules.WeaponBaseDelay(weapon.Definition, weapon.Augment) : 1f;
+
+    private static int MobMeleeReach(MobState mob)
+    {
+        if (mob.Variant == MobVariant.GnollExile) return 2;
+        if (StatueWeapon(mob) is not { } weapon) return 1;
+        return weapon.Definition.Reach + (weapon.Modifier?.Id == WeaponModifierRules.Projecting
+            && !BuffRules.HasBuff(mob.Buffs, BuffKind.MagicImmune) ? 1 : 0);
+    }
+
+    private bool CanMobMelee(FloorRuntimeState floor, MobState mob, int target, int heroCell = -1)
+    {
+        if (floor.Size.AreAdjacent(mob.Cell, target)) return true;
+        int reach = MobMeleeReach(mob);
+        return reach > 1 && floor.Size.ChebyshevDistance(mob.Cell, target) <= reach
+            && CanReach(floor, mob.Cell, target, reach, heroCell);
+    }
+
+    private bool CanReach(FloorRuntimeState floor, int from, int target, int reach, int heroCell = -1)
     {
         var passable = BuildOccupiedMobMask(floor);
+        if (heroCell >= 0 && heroCell != target) passable[heroCell] = true;
         for (var i = 0; i < passable.Length; i++)
             passable[i] = !passable[i] && (TerrainRules.GetBaseFlags(floor.Terrain[i]) & TerrainFlags.Solid) == 0;
         passable[from] = true;

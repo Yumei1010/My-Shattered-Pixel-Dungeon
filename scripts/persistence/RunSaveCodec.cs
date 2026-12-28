@@ -246,7 +246,8 @@ public static partial class RunSaveCodec
             return FailValidation("Hero contains a null item, buff, key or quick slot.");
         if (heroDto.RootArmor < 0 || heroDto.DeferredDamage < 0 || !float.IsFinite(heroDto.DeferredAt)
             || (heroDto.DeferredDamage == 0 ? heroDto.DeferredAt != 0f
-                : heroDto.DeferredAt <= doc.Run.SimulationNow || heroDto.DeferredAt > doc.Run.SimulationNow + 1f))
+                : heroDto.DeferredAt < doc.Run.SimulationNow || heroDto.DeferredAt > doc.Run.SimulationNow + 1f
+                    || heroDto.DeferredAt == doc.Run.SimulationNow && heroDto.NextBuffTickTime != doc.Run.SimulationNow))
             return FailValidation("Invalid root armor or deferred damage.");
         if (!float.IsFinite(heroDto.FlowUntil) || heroDto.FlowUntil < 0f)
             return FailValidation("Invalid flow expiry.");
@@ -828,6 +829,9 @@ public static partial class RunSaveCodec
                 if (mobDto.TargetCell != -1 && !size.ContainsCell(mobDto.TargetCell))
                     return FailValidation($"Mob {mobId} TargetCell {mobDto.TargetCell} is outside {floorId} bounds.");
 
+                if (!CanAdvanceClock(mobDto.OffFloorDelay) || !CanAdvanceClock(doc.Run.SimulationNow + mobDto.OffFloorDelay)
+                    || floorId == currentFloorId && mobDto.OffFloorDelay != 0)
+                    return FailValidation($"Mob {mobId} has invalid off-floor delay {mobDto.OffFloorDelay}.");
                 if (!CanAdvanceClock(mobDto.NextBuffTickTime))
                     return FailValidation($"Mob {mobId} NextBuffTickTime '{mobDto.NextBuffTickTime}' is invalid.");
                 if (!float.IsFinite(mobDto.MoveSpeed) || mobDto.MoveSpeed <= 0f)
@@ -930,6 +934,7 @@ public static partial class RunSaveCodec
                     ExileAlerted = mobDto.ExileAlerted,
                     TargetCell = mobDto.TargetCell,
                     SawHeroLastTurn = mobDto.SawHeroLastTurn,
+                    OffFloorDelay = mobDto.OffFloorDelay,
                     NextBuffTickTime = mobDto.NextBuffTickTime
                 };
                 mobRuntime.Buffs.AddRange(mobBuffs);

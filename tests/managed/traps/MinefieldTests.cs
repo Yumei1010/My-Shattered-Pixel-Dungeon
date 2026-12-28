@@ -1,5 +1,6 @@
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
@@ -76,6 +77,11 @@ public sealed class MinefieldTests : EquipmentCommandFixture
         Assert.Contains(known, t => t.Cell == other && t.Active);
         Assert.DoesNotContain(known, t => t.Cell == hidden);
 
+        // 固定豺狼的追击起点，不依赖它在搜索的两拍中何时被惊醒。
+        var gnoll = Floor.Mobs.Values.Where(m => m.Kind == MobKind.Gnoll).MinBy(m => Math.Abs(m.Cell - hidden))!;
+        gnoll.Cell = 1362;
+        gnoll.AiState = MobAiState.Hunting;
+        gnoll.TargetCell = Hero.Cell;
         int hp = Hero.Hp;
         Assert.False(Floor.Visibility.IsVisible(door - Floor.Size.Width));
         await Act(HeroIntent.Throw(Bag.FindFirstInBackpackByDefinition(ThrowingSpear)!.ItemId, mine));
@@ -84,8 +90,9 @@ public sealed class MinefieldTests : EquipmentCommandFixture
         Assert.InRange(Hero.Hp, 1, hp - 1);
         Assert.Equal(TerrainType.Embers, Floor.Terrain[door]);
         Assert.True(Floor.Visibility.IsVisible(door - Floor.Size.Width));
-        // 搜索后，豺狼从 1362 走到第三枚暗雷。仅英雄、羊或物品落地会触发暗雷。
-        Assert.Contains(Floor.Mobs.Values, m => m.IsAlive && m.Kind == MobKind.Gnoll && m.Cell == hidden);
+        Assert.True(gnoll.IsAlive);
+        Assert.Equal(hidden, gnoll.Cell);
+        Assert.True(Floor.Traps[hidden].Active);
         Assert.Equal(TerrainType.Wall, Floor.Terrain[door - 1]);
         Assert.Equal(TerrainType.Wall, Floor.Terrain[door + 1]);
         Assert.Contains(Floor.Items, i => i.Cell == mine && i.DefinitionId == ThrowingSpear);

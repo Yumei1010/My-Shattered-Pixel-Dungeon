@@ -431,11 +431,11 @@ public sealed class PotionTests : EquipmentCommandFixture
         Assert.Equal(9, Floor.Freezing[cell]);
         await Resume();
         Floor.LiquidFire[cell] = 2;
-        await Act(HeroIntent.Wait());
+        await Act(HeroIntent.RestStep());
         Assert.False(Floor.LiquidFire.ContainsKey(cell));
         Assert.False(Floor.Freezing.ContainsKey(cell));
         Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Chill));
-        for (int i = 0; i < 3; i++) await Act(HeroIntent.Wait());
+        for (int i = 0; i < 3; i++) await Act(HeroIntent.RestStep());
         Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Frost));
         Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Chill));
         Assert.Equal(5, Floor.Freezing[Hero.Cell]);

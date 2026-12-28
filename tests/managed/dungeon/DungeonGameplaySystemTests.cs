@@ -381,6 +381,8 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
         var ctx = _architecture.Context;
         var dungeon = ctx.GetModel<DungeonModel>()!;
         var rat = SetUpAdjacentRat(id);
+        // 单独核对英雄的攻击回调和随机数消耗，让反击排在下一次输入之后。
+        ctx.GetModel<ActorModel>()!.UpdateTime(id, rat.ActorId, 1f);
         var hero = dungeon.Hero!;
         rat.Hp = rat.MaxHp = 40;
         var sim = ctx.GetModel<SimulationModel>()!;

@@ -421,6 +421,7 @@ public sealed partial class RunPersistenceSystem(
                         TargetCell = m.TargetCell,
                         SawHeroLastTurn = m.SawHeroLastTurn,
                         NextBuffTickTime = m.NextBuffTickTime,
+                        OffFloorDelay = m.OffFloorDelay,
                         Theft = m.Theft,
                         Detected = m.Detected,
                         Buffs = m.Buffs.Select(ToBuffDto).ToList(),

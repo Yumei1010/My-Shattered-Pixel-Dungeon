@@ -139,12 +139,16 @@ public static class EquipmentRules
         return enc > 0 ? (float)(weaponDef.AccuracyFactor / Math.Pow(1.5, enc)) : weaponDef.AccuracyFactor;
     }
 
+    // Weapon.baseDelay 只对英雄追加力量惩罚。
+    internal static float WeaponBaseDelay(ItemDefinition weaponDef, EquipmentAugment augment) =>
+        weaponDef.DelayFactor * DelayFactor(augment);
+
     public static float ComputeWeaponDelayFactor(ItemDefinition? weaponDef, int level, int heroStrength, EquipmentAugment augment = EquipmentAugment.None)
     {
         if (weaponDef is null)
             return 1f;
         var enc = ComputeWeaponEncumbrance(weaponDef, level, heroStrength);
-        var delay = weaponDef.DelayFactor * DelayFactor(augment);
+        var delay = WeaponBaseDelay(weaponDef, augment);
         return enc > 0 ? (float)(delay * Math.Pow(1.2, enc)) : delay;
     }
 

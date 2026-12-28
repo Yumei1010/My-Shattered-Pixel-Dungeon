@@ -352,6 +352,8 @@ public sealed record MobSaveDto
     public bool SawHeroLastTurn { get; init; }
     public float NextBuffTickTime { get; init; } = 1.0f;
     public List<ActorBuffSaveDto> Buffs { get; init; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float OffFloorDelay { get; init; }
     public List<ItemInstanceSaveDto> StuckMissiles { get; init; } = [];
     public List<ItemInstanceSaveDto> LootItems { get; init; } = [];
 }

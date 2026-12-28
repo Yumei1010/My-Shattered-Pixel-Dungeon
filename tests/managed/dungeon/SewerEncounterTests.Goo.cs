@@ -34,7 +34,6 @@ public sealed partial class SewerEncounterTests
             Floor.SetTerrain(goo.Cell + dx + dy * w, TerrainType.Empty);
         Hero.Cell = goo.Cell + 1;
         _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => _events = [.. e.Snapshot.Feedback]);
-        await Act(HeroIntent.Wait());
         Assert.Null(Dungeon.BuildViewSnapshot().ActiveBoss);
         Assert.Null(Floor.Battle);
         await Act(HeroIntent.Wait());

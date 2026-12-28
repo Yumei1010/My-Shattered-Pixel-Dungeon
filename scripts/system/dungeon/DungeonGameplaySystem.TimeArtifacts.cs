@@ -137,7 +137,7 @@ public sealed partial class DungeonGameplaySystem
         var state = item.Artifact!;
         if (state.Active && item == ActiveHourglass(hero))
         {
-            float remaining = state.Timer - timeCost * (BuffRules.HasBuff(hero.Buffs, BuffKind.Slow) ? 2 : 1);
+            float remaining = state.Timer - timeCost;
             timeCost = 0;
             while (remaining < -.001f && item.CurCharges > 0)
             {
