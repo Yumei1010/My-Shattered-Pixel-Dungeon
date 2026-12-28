@@ -12,7 +12,7 @@ public enum AdventureAction
     GooMiss, Throw, ThrowMiss, Shatter, GhostReward, Revive, Ankh, Exit, Resurrected, Starved, Eat, Badge,
     TalentPoint, Inscribe, IntuitionCorrect, IntuitionIncorrect, PotionEffect, HistoryOnly, BuffDeath,
     WandIdentified, WandCurse, Alarm, DistantDeath, CrabBlock, WardBadLocation, ScrollIdentifiedItem, UpgradeRemovedCurse, BeaconSet,
-    MaskUsed, UpgradeWeakenedCurse, UpgradeLostHardening, UpgradeLostModifier
+    MaskUsed, UpgradeWeakenedCurse, UpgradeLostHardening, UpgradeLostModifier, LungeNoTarget
 }
 
 // 拒绝施法不产生新快照。保留命令诊断原文，由界面选择当前语言与提示色。
@@ -22,6 +22,20 @@ public static class WandRefusal
     public const string NoMagic = "你的法杖滋滋作响；你不能在魔法免疫时使用法杖。";
     public const string Empty = "你的法杖滋滋作响；一定是没能量了。";
     public const string WardLimit = "你的法杖无法维持更多的哨卫。";
+}
+
+public static class ConsumableRefusal
+{
+    public const string EmptyWaterskin = "水袋目前是空的。";
+}
+
+public static class WeaponRefusal
+{
+    public const string NoTarget = "那里没有任何目标。";
+    public const string Range = "那个目标不在范围内。";
+    public const string NeedEquip = "你必须装备那把武器才能使用它的武技。";
+    public const string LowStrength = "你的力量不足以使用这把武器的武技。";
+    public const string NoCharge = "你没有足够的能量来发动那个武技。";
 }
 
 public sealed record AdventureMessage(AdventureAction Action, string? Subject = null, int Amount = 0, int Extra = 0);

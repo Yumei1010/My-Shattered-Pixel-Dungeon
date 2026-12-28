@@ -19,13 +19,14 @@ public sealed class AcquisitionAuditTests(ITestOutputHelper output) : EquipmentC
         output.WriteLine($"P309 {route} {id} {sample}");
 
     [Theory]
-    [InlineData("warrior", ThrowingStone, null, 3)]
-    [InlineData("mage", MagesStaff, null, 0)]
-    [InlineData("rogue", CloakOfShadows, ThrowingKnife, 3)]
-    [InlineData("huntress", SpiritBow, null, 0)]
-    [InlineData("duelist", Rapier, ThrowingSpike, 2)]
-    [InlineData("cleric", HolyTome, null, 0)]
-    public async Task Starter(string holder, string first, string? second, int missiles)
+    [InlineData("warrior", WornShortsword, ThrowingStone, null, 3, PotionHealing, ScrollRage)]
+    [InlineData("mage", MagesStaff, MagesStaff, null, 0, PotionLiquidFlame, ScrollUpgrade)]
+    [InlineData("rogue", Dagger, CloakOfShadows, ThrowingKnife, 3, PotionInvisibility, ScrollMagicMapping)]
+    [InlineData("huntress", Gloves, SpiritBow, null, 0, PotionMindVision, ScrollLullaby)]
+    [InlineData("duelist", Rapier, Rapier, ThrowingSpike, 2, PotionStrength, ScrollMirrorImage)]
+    [InlineData("cleric", Cudgel, HolyTome, null, 0, PotionPurity, ScrollRemoveCurse)]
+    public async Task Starter(string holder, string weapon, string first, string? second, int missiles,
+        string potion, string scroll)
     {
         await StartHero(holder);
         await Resume();
@@ -41,8 +42,15 @@ public sealed class AcquisitionAuditTests(ITestOutputHelper output) : EquipmentC
         }
         Assert.Equal(QuickSlotBindingKind.Waterskin, slots[expected.Length].Kind);
         Assert.All(slots.Skip(expected.Length + 1), slot => Assert.Equal(QuickSlotBindingKind.Empty, slot.Kind));
-        Assert.Equal(0, Bag.CountByDefinition(PotionHealing));
+        // 开局已知药剂和卷轴的外观，背包里没有这些消耗品。
+        Assert.Equal(new[] { ScrollIdentify, scroll, potion }.Order(),
+            Bag.IdentifiedTypes.Where(id => ItemCatalog.Get(id).UsesAppearanceTable).Order());
+        Assert.DoesNotContain(Bag.Backpack, i => i.Definition.UsesAppearanceTable);
+        Assert.Equal(weapon, Bag.EquippedWeapon!.DefinitionId);
         Assert.Equal(ArmorCloth, Bag.EquippedArmor!.DefinitionId);
+        Assert.Equal(holder == "warrior", Bag.EquippedArmor.Seal != null);
+        Assert.All(Bag.EnumerateAllOwned(), i => Assert.True(i.Identified));
+        Assert.Equal(1, Bag.CountByDefinition(VelvetPouch));
         Assert.Equal(1, Bag.CountByDefinition(Ration));
         var ids = Bag.EnumerateAllOwned().Select(i => i.DefinitionId).ToHashSet();
         ids.UnionWith(["backpack", Waterskin]);

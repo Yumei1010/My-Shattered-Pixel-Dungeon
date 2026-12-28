@@ -1,6 +1,7 @@
 // SPD 4.0.3 (0fbf411d), ItemSprite.Glowing, Weapon.Enchantment and Armor.Glyph. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.world.items;
 using Glyph = MyShatteredPixelDungeon.scripts.world.items.ArmorGlyphRules;
@@ -10,6 +11,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 internal sealed class EquipmentGlow
 {
+    private const string Holy = "holy";
     private Shader? _shader;
     private readonly Dictionary<(string Id, float Period), ShaderMaterial> _materials = [];
 
@@ -17,7 +19,7 @@ internal sealed class EquipmentGlow
         {
             Enchant.Blazing or Glyph.Brimstone => "ff4400",
             Enchant.Chilling => "00ffff",
-            Enchant.Kinetic or Glyph.Swiftness => "ffff00",
+            Holy or Enchant.Kinetic or Glyph.Swiftness => "ffff00",
             Enchant.Venomous => "4400aa",
             Enchant.Blocking or Glyph.Flow => "0000ff",
             Enchant.Blooming => "008800",
@@ -41,11 +43,22 @@ internal sealed class EquipmentGlow
         });
 
     // 快照只提供已显现的附魔和刻印。空槽、未显现的诅咒和占位符都应清掉上次的材质。
-    internal ShaderMaterial? For(ItemSnapshot? item) =>
-        item == null ? null : Material(item.Category, item.Modifier, item.Glyph);
+    internal ShaderMaterial? For(ItemSnapshot? item, HeroSnapshot? hero) =>
+        item == null ? null : Material(item.Category, item.Modifier, GlowId(item, hero));
+
+    // 神圣武器和神圣护甲仅覆盖当前装备，诅咒保留自己的颜色。
+    internal static string? GlowId(ItemSnapshot item, HeroSnapshot? hero)
+    {
+        if (hero != null && !hero.Buffs.IsDefaultOrEmpty &&
+            (hero.EquippedWeapon?.ItemId == item.ItemId && !Enchant.IsCurse(item.Modifier) &&
+                hero.Buffs.Any(b => b.Kind == BuffKind.HolyWeapon) ||
+             hero.EquippedArmor?.ItemId == item.ItemId && item.Glyph?.Grade != GlyphGrade.Curse &&
+                hero.Buffs.Any(b => b.Kind == BuffKind.HolyWard))) return Holy;
+        return item.Modifier?.Id ?? item.Glyph?.Id;
+    }
 
     internal ShaderMaterial? ForPickup(GroundItemSnapshot item) =>
-        Material(ItemCatalog.Get(item.DefinitionId).Category, item.Modifier, item.Glyph);
+        Material(ItemCatalog.Get(item.DefinitionId).Category, item.Modifier, item.Modifier?.Id ?? item.Glyph?.Id);
 
     private static float Period(string id, ItemCategory category, WeaponModifier? modifier) => id switch
     {
@@ -64,9 +77,9 @@ internal sealed class EquipmentGlow
         return new Color(Tint(id), .6f * Mathf.PingPong(time / period, 1));
     }
 
-    private ShaderMaterial? Material(ItemCategory category, WeaponModifier? modifier, ArmorGlyph? glyph)
+    private ShaderMaterial? Material(ItemCategory category, WeaponModifier? modifier, string? id)
     {
-        if ((modifier?.Id ?? glyph?.Id) is not { } id) return null;
+        if (id == null) return null;
         float period = Period(id, category, modifier);
         if (_materials.TryGetValue((id, period), out var material)) return material;
         _shader ??= new Shader

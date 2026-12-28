@@ -18,13 +18,14 @@ public sealed partial class SpdDungeonCanvas
 
     // 法杖预设也供图鉴预览使用，端点、颜色和发射区域只写入本次施法的副本。
     private float CastRay(string scene, Vector2 from, Vector2 to, int seed, string? profile = null,
-        bool cone = false, float speed = 200)
+        bool cone = false, float speed = 200, Color? tint = null)
     {
         if (!_fieldScenes.TryGetValue(scene, out var packed))
             _fieldScenes[scene] = packed = GD.Load<PackedScene>($"res://resource/effects/scenes/{scene}.tscn");
         var ray = packed.Instantiate<Node2D>();
         var preset = ((Resource)ray.Get("preset").AsGodotObject()).Duplicate();
         preset.Set("endpoint", to - from);
+        if (tint.HasValue) preset.Set("tint", tint.Value);
         if (profile != null)
         {
             preset.Set("profile", new StringName(profile));
@@ -136,6 +137,9 @@ public sealed partial class SpdDungeonCanvas
                 return CastRay("missile_corrosion", from, to, seed);
             case WandFrost:
                 return CastRay("missile_magic", from, to, seed);
+            case HolyTome:
+                // MagicMissile.LIGHT_MISSILE 与魔弹使用相同发射器，WhiteParticle.YELLOW 染成淡黄色。
+                return CastRay("missile_white", from, to, seed, tint: new Color(1, 1, .25f));
             case WandCorruption:
                 return CastRay("missile_white", from, to, seed, "shadow");
             case "cursed_wand":
@@ -156,7 +160,7 @@ public sealed partial class SpdDungeonCanvas
     internal void ShowMagicImpact(DungeonViewSnapshot before, DungeonViewSnapshot after, DungeonFeedbackEvent cue)
     {
         int cell = cue.TargetCell;
-        if (cue.Label is not (WandMagicMissile or WandFrost or WandLivingEarth) ||
+        if (cue.Label is not (WandMagicMissile or WandFrost or WandLivingEarth or HolyTome) ||
             !before.Size.ContainsCell(cell) || !before.Visible[cell]) return;
         var target = before.VisibleMobs.FirstOrDefault(m => m.Cell == cell);
         int bonus = Math.Max(0, cue.Amount / 2);
@@ -172,8 +176,13 @@ public sealed partial class SpdDungeonCanvas
         }
         if (target == null || cue.Label == WandFrost && !target.Buffs.IsDefaultOrEmpty &&
             target.Buffs.Any(b => b.Kind is BuffKind.Frost or BuffKind.Chill)) return;
-        var color = cue.Label == WandMagicMissile ? Colors.White : new Color("99ccff");
-        _impacts.Add(new Impact(cell, null, false, 2 + bonus, -MathF.PI / 2, color, MathF.PI,
+        var color = cue.Label switch
+        {
+            HolyTome => new Color("ffff44"),
+            WandFrost => new Color("99ccff"),
+            _ => Colors.White
+        };
+        _impacts.Add(new Impact(cell, null, false, cue.Label == HolyTome ? 3 : 2 + bonus, -MathF.PI / 2, color, MathF.PI,
             SpriteCenter(before, cell)));
 
         void EarthBurst(int at, string profile, int count)

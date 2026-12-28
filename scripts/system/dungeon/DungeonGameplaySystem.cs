@@ -506,6 +506,8 @@ public sealed partial class DungeonGameplaySystem(
             case HeroIntentKind.CancelAlchemy:
             case HeroIntentKind.ChooseTrinket:
                 return ExecuteAlchemy(runId, dungeon, hero, floor, intent, rng);
+            case HeroIntentKind.RapierLunge:
+                return ExecuteRapierLunge(attacks, runId, dungeon, floor, hero, actors, simulation, rng, intent, feedback);
             case HeroIntentKind.PickaxeStrike:
                 if (hero.HeroClassId != "duelist" || hero.Quests.WeaponCharge < 1 ||
                     hero.EquippedWeapon is not { DefinitionId: ItemDefinitionId.Pickaxe } pick || pick.ItemId != intent.ItemId ||
@@ -516,7 +518,7 @@ public sealed partial class DungeonGameplaySystem(
                 if (hero.EffectiveStrength < hero.WeaponStrReq)
                     return (false, 0, false, RunReasonCodes.InvalidTarget, "你的力量不足以使用这把武器的武技。");
                 return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng,
-                    intent.TargetCell, feedback, pickaxeStrike: true);
+                    intent.TargetCell, feedback, strike: HeroIntentKind.PickaxeStrike);
             case HeroIntentKind.ClaimGhostReward:
                 return ClaimGhostReward(runId, dungeon, floor, hero, actors, intent);
             case HeroIntentKind.ClaimMirror:
@@ -840,7 +842,7 @@ public sealed partial class DungeonGameplaySystem(
         SimulationModel simulation,
         IRandomStream rng,
         int targetCell,
-        List<DungeonFeedbackEvent> feedback, bool pickaxeStrike = false, bool walking = false)
+        List<DungeonFeedbackEvent> feedback, HeroIntentKind strike = HeroIntentKind.Attack, bool walking = false)
     {
         var fromPt = floor.Size.CellToPoint(hero.Cell);
         var toPt = floor.Size.CellToPoint(targetCell);
@@ -907,38 +909,7 @@ public sealed partial class DungeonGameplaySystem(
                 return (true, 0f, false, null, null);
             }
 
-            var wasPassiveStatue = targetMob.Kind == MobKind.Statue && targetMob.IsPassiveNpc;
-            if (wasPassiveStatue)
-            {
-                targetMob.IsPassiveNpc = false;
-                targetMob.AiState = MobAiState.Hunting;
-                targetMob.TargetCell = hero.Cell;
-                dungeon.AppendLog(runId, "_活体雕像_ 缓缓苏醒并举起了手中武器！");
-            }
-
-            var equippedWeapon = hero.EquippedWeapon;
-            var wasInvisible = HeroInvisible(hero);
-            var canSurprise = EquipmentRules.CanWeaponSurpriseAttack(equippedWeapon?.Definition, equippedWeapon?.EquipmentLevel ?? 0, hero.EffectiveStrength);
-            var isSurprise = canSurprise
-                             && (wasInvisible
-                                 || wasPassiveStatue
-                                 || targetMob.AiState == MobAiState.Sleeping
-                                 || !targetMob.SawHeroLastTurn
-                                 || hero.JustMovedThroughDoor);
-            hero.JustMovedThroughDoor = false;
-            attacks.Begin(hero.ActorId, targetMob.ActorId, hero.Cell, targetCell, () =>
-            {
-                if (!targetMob.IsAlive || targetMob.Cell != targetCell ||
-                    floor.Mobs.GetValueOrDefault(targetMob.ActorId) != targetMob) return false;
-                if (pickaxeStrike) hero.Quests = hero.Quests with { WeaponCharge = hero.Quests.WeaponCharge - 1 };
-                ResolveHeroAttack(runId, dungeon, floor, hero, targetMob, actors, simulation, rng, isSurprise, wasInvisible, feedback, pickaxeStrike);
-                DispelStealth(hero);
-                EndTimeBubble(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
-                return targetMob.IsAlive || !WarriorRules.Momentum(hero, rng);
-            });
-            var baseAttackDelay = EquipmentRules.ComputeWeaponDelayFactor(equippedWeapon?.Definition, equippedWeapon?.EquipmentLevel ?? 0,
-                hero.EffectiveStrength, equippedWeapon?.Augment ?? EquipmentAugment.None);
-            return (true, HeroAttackTime(hero, baseAttackDelay, simulation.Now), false, null, null);
+            return BeginHeroMelee(attacks, runId, dungeon, floor, hero, targetMob, actors, simulation, rng, feedback, strike);
         }
 
         // 2. 地形通行性校验与特殊门/路障交互（锁门、水晶门、封印出口、木质路障）
@@ -1156,6 +1127,46 @@ public sealed partial class DungeonGameplaySystem(
         (BuffRules.HasBuff(buffs, BuffKind.Bless) ? 1.25f : 1f) *
         (BuffRules.HasBuff(buffs, BuffKind.Hex) ? .8f : 1f);
 
+    private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) BeginHeroMelee(
+        AttackGate attacks, RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, MobState targetMob,
+        ActorModel actors, SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback, HeroIntentKind strike)
+    {
+        int targetCell = targetMob.Cell;
+        var wasPassiveStatue = targetMob.Kind == MobKind.Statue && targetMob.IsPassiveNpc;
+        if (wasPassiveStatue)
+        {
+            targetMob.IsPassiveNpc = false;
+            targetMob.AiState = MobAiState.Hunting;
+            targetMob.TargetCell = hero.Cell;
+            dungeon.AppendLog(runId, "_活体雕像_ 缓缓苏醒并举起了手中武器！");
+        }
+
+        var equippedWeapon = hero.EquippedWeapon;
+        var wasInvisible = HeroInvisible(hero);
+        var canSurprise = EquipmentRules.CanWeaponSurpriseAttack(equippedWeapon?.Definition, equippedWeapon?.EquipmentLevel ?? 0, hero.EffectiveStrength);
+        var isSurprise = canSurprise
+                         && (wasInvisible
+                             || wasPassiveStatue
+                             || targetMob.AiState == MobAiState.Sleeping
+                             || !targetMob.SawHeroLastTurn
+                             || hero.JustMovedThroughDoor);
+        hero.JustMovedThroughDoor = false;
+        attacks.Begin(hero.ActorId, targetMob.ActorId, hero.Cell, targetCell, () =>
+        {
+            if (!targetMob.IsAlive || targetMob.Cell != targetCell ||
+                floor.Mobs.GetValueOrDefault(targetMob.ActorId) != targetMob) return false;
+            if (strike is HeroIntentKind.PickaxeStrike or HeroIntentKind.RapierLunge)
+                hero.Quests = hero.Quests with { WeaponCharge = hero.Quests.WeaponCharge - 1 };
+            ResolveHeroAttack(runId, dungeon, floor, hero, targetMob, actors, simulation, rng, isSurprise, wasInvisible, feedback, strike);
+            DispelStealth(hero);
+            EndTimeBubble(runId, dungeon, floor, hero, actors, simulation, rng, feedback);
+            return targetMob.IsAlive || !WarriorRules.Momentum(hero, rng);
+        });
+        var baseAttackDelay = EquipmentRules.ComputeWeaponDelayFactor(equippedWeapon?.Definition, equippedWeapon?.EquipmentLevel ?? 0,
+            hero.EffectiveStrength, equippedWeapon?.Augment ?? EquipmentAugment.None);
+        return (true, HeroAttackTime(hero, baseAttackDelay, simulation.Now), false, null, null);
+    }
+
     private void ResolveHeroAttack(
         RunId runId,
         DungeonModel dungeon,
@@ -1167,7 +1178,7 @@ public sealed partial class DungeonGameplaySystem(
         IRandomStream rng,
         bool isSurprise,
         bool wasInvisible,
-        List<DungeonFeedbackEvent> feedback, bool pickaxeStrike)
+        List<DungeonFeedbackEvent> feedback, HeroIntentKind strike)
     {
         var weapon = hero.EquippedWeapon;
         var weaponDef = weapon?.Definition;
@@ -1184,7 +1195,13 @@ public sealed partial class DungeonGameplaySystem(
         bool parried = CrabBlocks(hero, mob, wasInvisible || isSurprise);
         if (parried) effectiveMobDef = CombatRules.InfiniteSkill;
         int bonus = 0;
-        if (pickaxeStrike)
+        bool lunge = strike == HeroIntentKind.RapierLunge;
+        if (lunge)
+        {
+            effectiveAtk = CombatRules.InfiniteSkill;
+            bonus = EquipmentRules.AugmentedDamage(5 + (int)MathF.Floor(1.5f * weaponLvl + .5f), weapon!.Augment);
+        }
+        else if (strike == HeroIntentKind.PickaxeStrike)
         {
             effectiveAtk = CombatRules.InfiniteSkill;
             if (mob.Kind is MobKind.Swarm or MobKind.Bee or MobKind.Crab or MobKind.Statue or MobKind.EarthGuardian or MobKind.Wraith)
@@ -1209,7 +1226,7 @@ public sealed partial class DungeonGameplaySystem(
         {
             dungeon.AppendLog(runId, $"{mob.NameZh} 闪避了你的攻击。", new(AdventureAction.Miss, LogSubject(mob)));
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackMiss, hero.Cell, mob.Cell, 0, "闪避")
-                { IsParried = parried });
+                { IsParried = parried, IsRapierLunge = lunge });
             dungeon.TouchMutation(runId);
             return;
         }
@@ -1228,18 +1245,20 @@ public sealed partial class DungeonGameplaySystem(
         BuffRules.RecoverCharm(mob.Buffs);
         finalDamage = ResolveWeaponHit(runId, dungeon, floor, hero, mob, actors, simulation, weapon,
             finalDamage, rng, feedback, out _);
-        if (pickaxeStrike && mob.IsAlive) BuffRules.AffectDuration(mob.Buffs, BuffKind.Vulnerable, 3);
+        if (strike == HeroIntentKind.PickaxeStrike && mob.IsAlive) BuffRules.AffectDuration(mob.Buffs, BuffKind.Vulnerable, 3);
         if (outcome.Surprise)
         {
             dungeon.AppendLog(runId, $"_突袭！_ 你对 {mob.NameZh} 造成了 _{finalDamage}_ 点伤害。",
                 new(AdventureAction.Surprise, LogSubject(mob), finalDamage));
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroSurpriseHit, hero.Cell, mob.Cell, finalDamage, $"突袭 -{finalDamage}!"));
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroSurpriseHit, hero.Cell, mob.Cell, finalDamage, $"突袭 -{finalDamage}!")
+                { IsRapierLunge = lunge });
         }
         else
         {
             dungeon.AppendLog(runId, $"你击中了 {mob.NameZh}，造成 {finalDamage} 点伤害。",
                 new(AdventureAction.Hit, LogSubject(mob), finalDamage));
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, mob.Cell, finalDamage, $"-{finalDamage}"));
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroAttackHit, hero.Cell, mob.Cell, finalDamage, $"-{finalDamage}")
+                { IsRapierLunge = lunge });
         }
 
         if (!mob.IsAlive)
@@ -1649,7 +1668,7 @@ public sealed partial class DungeonGameplaySystem(
                 if (!hero.HasWaterskin)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "水袋在遗失的背包中。");
                 if (hero.DewCharges <= 0)
-                    return (false, 0f, false, RunReasonCodes.InvalidTarget, "水袋目前是空的。");
+                    return (false, 0f, false, RunReasonCodes.InvalidTarget, ConsumableRefusal.EmptyWaterskin);
                 hero.JustMovedThroughDoor = false;
                 int usedDrops = ConsumableRules.DropsNeeded(hero.Hp, hero.MaxHp, hero.DewCharges);
                 int vial = hero.Belongings.Rank(ItemDefinitionId.VialOfBlood);

@@ -67,7 +67,7 @@ internal static class DungeonFeedbackAudio
             // Char.attack 在物理格挡后仍会播放挥空声，法杖格挡只有金属撞击。
             if (feedback.DamageSource == DungeonDamageSource.Magic) return played;
         }
-        if (feedback.Kind == HeroSurpriseHit)
+        if (feedback.Kind == HeroSurpriseHit || feedback is { Kind: HeroAttackHit, IsRapierLunge: true })
         {
             if (projectileId != null && (projectileId == SpiritBowRules.Arrow || DartRules.IsDart(projectileId)))
                 SpdUiAudio.PlayDelayed(host, "hit_strong.mp3", .125);
@@ -159,6 +159,7 @@ internal static class DungeonFeedbackAudio
         int cell = feedback.TargetCell;
         return feedback.Kind switch
         {
+            HeroMoved when feedback.IsRapierLunge => new("miss.mp3"),
             HeroMoved when (before ?? snapshot).Hero.Buffs.Any(b => b.Kind == BuffKind.Levitation) => null,
             HeroMoved when snapshot.Size.ContainsCell(cell) => snapshot.Terrain[cell] switch
             {
@@ -264,7 +265,7 @@ internal static class DungeonFeedbackAudio
         if (feedback.WandImpact == WandImpactKind.None) return false;
         float pitch = feedback.Label switch
         {
-            WandMagicMissile => 1f,
+            WandMagicMissile or HolyTome => 1f,
             WandFrost => 1.1f,
             WandLivingEarth => feedback.WandImpact == WandImpactKind.Guardian ? .9f : .8f,
             WandCorruption => .8f,

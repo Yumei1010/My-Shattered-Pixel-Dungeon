@@ -474,7 +474,8 @@ public partial class DungeonPage
         ItemCategory.Trinket or ItemCategory.Catalyst => 0,
         ItemCategory.Weapon => 1,
         ItemCategory.Armor => 2,
-        ItemCategory.MissileWeapon or ItemCategory.SpiritBow => 3,
+        // 灵能弓没有归入原版 MissileWeapon，按特殊物品排在消耗品后面。
+        ItemCategory.MissileWeapon => 3,
         ItemCategory.Wand => 4,
         ItemCategory.Ring => 5,
         ItemCategory.Artifact => 6,
@@ -486,8 +487,10 @@ public partial class DungeonPage
         _ => 12
     };
 
-    private static string SlotBadgeText(ItemSnapshot item) =>
-        item.ClassArmor is { } armor ? $"{(int)armor.Charge}%"
+    private string SlotBadgeText(ItemSnapshot item) =>
+        item.Category == ItemCategory.Weapon && !item.IsWand && _latestSnapshot?.Hero is { WeaponChargeCap: > 0 } hero
+            && hero.EquippedWeapon?.ItemId == item.ItemId ? $"{hero.WeaponCharges}/{hero.WeaponChargeCap}"
+        : item.ClassArmor is { } armor ? $"{(int)armor.Charge}%"
         : item.Category == ItemCategory.Artifact ? ArtifactBadge(item)
         : item.IsWand ? WandAndRingRules.WandStatus(item.Identified, item.CurChargeKnown, item.CurCharges, item.MaxCharges)
         : item.Quantity > 1 || item.Category == ItemCategory.MissileWeapon ? item.Quantity.ToString() : "";
@@ -516,9 +519,10 @@ public partial class DungeonPage
     {
         slot.GetNode<ColorRect>("Background").Color = InventoryBackground(item, equipped);
         var glyph = slot.GetNode<TextureRect>("Glyph");
-        glyph.Material = _equipmentGlow.For(item);
+        glyph.Material = _equipmentGlow.For(item, _latestSnapshot?.Hero);
         glyph.Texture = item != null ? SpdUiAtlas.GetItemSprite(item.SpriteRect)
             : fallback == null ? null : GD.Load<Texture2D>($"res://resource/art/items/{fallback}.tres");
+        ItemIconEmitter.Bind(glyph, item);
         glyph.Modulate = item == null && fallback is not ("pouch" or "waterskin") ? new Color(1,1,1,.25f) : Colors.White;
         if (item != null)
         {

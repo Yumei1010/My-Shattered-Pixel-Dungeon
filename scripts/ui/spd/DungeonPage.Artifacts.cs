@@ -153,11 +153,11 @@ public partial class DungeonPage
         _artifactAim = action;
         _aimingItemId = item.ItemId;
         _aimingAction = HeroIntentKind.UseArtifact;
-        _aimingCollisionFlags = action == ArtifactAction.GuidingLight ? BallisticaFlags.MagicBolt : BallisticaFlags.StopTarget;
+        _aimingCollisionFlags = BallisticaFlags.StopTarget;
         _aimBannerLabel.Text = prompt;
         _aimBannerPanel.Visible = true;
         _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags,
-            directional: action is ArtifactAction.GuidingLight or ArtifactAction.Scry);
+            directional: action == ArtifactAction.Scry);
     }
 
     private static string SpellName(ArtifactAction spell) =>
@@ -170,8 +170,32 @@ public partial class DungeonPage
             AppendLocalHint(MenuWidgets.T("items.artifacts.holytome.no_spell"));
             return;
         }
-        if (spell == ArtifactAction.GuidingLight) AimArtifact(item, spell, MenuWidgets.Local("选择目标", "選擇目標", "Select a target"));
-        else DispatchHeroIntent(HeroIntent.Artifact(item.ItemId, spell));
+        if (spell != ArtifactAction.GuidingLight)
+        {
+            DispatchHeroIntent(HeroIntent.Artifact(item.ItemId, spell));
+            return;
+        }
+
+        // 神导之光从法术窗开启选格，但黄框和二次确认属于圣典所在的快捷格。
+        CancelAutoWalk();
+        EndExamine();
+        CancelAimingMode();
+        _artifactAim = spell;
+        _aimingItemId = item.ItemId;
+        _aimingAction = HeroIntentKind.UseArtifact;
+        _aimingCollisionFlags = BallisticaFlags.MagicBolt;
+        _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, directional: true);
+        if (item.BoundQuickSlot >= 0)
+        {
+            ShowAimTarget(item);
+            MarkAimSource(_quickSlotButtons[item.BoundQuickSlot], item.BoundQuickSlot);
+        }
+        else
+        {
+            RefreshAimPrompt();
+            _throwPrompt.Show();
+            LayoutMapOverlay();
+        }
     }
 
     private static ItemSnapshot? QuickTome(HeroSnapshot hero)
@@ -183,10 +207,10 @@ public partial class DungeonPage
 
     private bool TryQuickAction()
     {
-        if (!CanUseTag() || _latestSnapshot is not { } snap || QuickTome(snap.Hero) is not { } tome ||
+        if (!CanUseTag(_actionTag) || _latestSnapshot is not { } snap || QuickTome(snap.Hero) is not { } tome ||
             tome.Cursed || snap.Hero.Buffs.Any(b => b.Kind == BuffKind.MagicImmune)) return false;
-        var spell = tome.Artifact!.QuickSpell;
-        CastTomeSpell(tome, spell);
+        if (IsAimingMode) ConfirmAim();
+        else CastTomeSpell(tome, tome.Artifact!.QuickSpell);
         return true;
     }
 

@@ -216,10 +216,14 @@ public sealed partial class SpdDungeonCanvas : Control
         else if (previous!.Hero.Cell != snapshot.Hero.Cell)
         {
             _actorActions.Remove(snapshot.Hero.ActorId);
-            if (snapshot.Feedback.Any(f => f.Kind == DungeonFeedbackKind.HeroMoved))
+            _heroLunging = false;
+            foreach (var move in snapshot.Feedback)
             {
+                if (move.Kind != DungeonFeedbackKind.HeroMoved) continue;
+                _heroLunging = move.IsRapierLunge;
                 int dx = snapshot.Hero.Cell % snapshot.Size.Width - previous.Hero.Cell % snapshot.Size.Width;
                 if (dx != 0) _heroLooksLeft = dx < 0;
+                break;
             }
             _followIntensity = 20f;
             _heroFromPos = _heroVisualPos;

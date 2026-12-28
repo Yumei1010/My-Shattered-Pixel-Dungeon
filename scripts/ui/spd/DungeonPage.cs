@@ -595,6 +595,8 @@ public partial class DungeonPage : Control
             if (targetCell == snap.Hero.Cell && artifact is not (ArtifactAction.Root or ArtifactAction.Direct))
             {
                 CancelAimingMode();
+                if (action == HeroIntentKind.RapierLunge) AppendLocalHint(WeaponRefusal.NoTarget);
+                if (artifact == ArtifactAction.GuidingLight) AppendLocalHint(MenuWidgets.T("items.wands.wand.self_target"));
                 return;
             }
 
@@ -606,6 +608,7 @@ public partial class DungeonPage : Control
                     pending: snap.Hero.PendingScroll != null),
                 HeroIntentKind.UseItem => HeroIntent.CastAt(aimingItemId, targetCell),
                 HeroIntentKind.ResolvePotion => HeroIntent.ResolvePotion(aimingItemId, cell: targetCell),
+                HeroIntentKind.RapierLunge => HeroIntent.RapierLunge(aimingItemId, targetCell),
                 HeroIntentKind.Shoot => HeroIntent.Shoot(aimingItemId, targetCell),
                 HeroIntentKind.ZapWand => HeroIntent.Zap(aimingItemId, targetCell),
                 HeroIntentKind.LightThrow => HeroIntent.LightThrow(aimingItemId, targetCell),
@@ -689,6 +692,14 @@ public partial class DungeonPage : Control
     private void EnterWandAimingMode(ItemSnapshot item) => EnterAimingMode(item, HeroIntentKind.ZapWand);
     private void EnterBowAimingMode(ItemSnapshot item) => EnterAimingMode(item, HeroIntentKind.Shoot);
 
+    private void BeginLunge(HeroSnapshot hero, ItemSnapshot item)
+    {
+        if (hero.EquippedWeapon?.ItemId != item.ItemId) AppendLocalHint(WeaponRefusal.NeedEquip);
+        else if (hero.WeaponStrReq > hero.EffectiveStrength) AppendLocalHint(WeaponRefusal.LowStrength);
+        else if (hero.WeaponCharges < 1) AppendLocalHint(WeaponRefusal.NoCharge);
+        else EnterAimingMode(item, HeroIntentKind.RapierLunge);
+    }
+
     private void EnterAimingMode(ItemSnapshot? item, HeroIntentKind action)
     {
         CancelAutoWalk();
@@ -715,7 +726,8 @@ public partial class DungeonPage : Control
         _dungeonCanvas.SetAimingMode(true, _aimingCollisionFlags, isWand: wand,
             projectingRange: AimRange(item),
             wandAim: wand ? item.Aim : default, directional: true);
-        if (action is HeroIntentKind.ThrowItem or HeroIntentKind.Shoot or HeroIntentKind.ZapWand or HeroIntentKind.LightThrow)
+        if (action is HeroIntentKind.ThrowItem or HeroIntentKind.Shoot or HeroIntentKind.ZapWand or HeroIntentKind.LightThrow
+            or HeroIntentKind.RapierLunge)
             ShowAimTarget(item);
     }
 
@@ -741,6 +753,8 @@ public partial class DungeonPage : Control
         var key = _aimingAction switch
         {
             HeroIntentKind.ZapWand => "items.wands.wand.prompt",
+            HeroIntentKind.UseArtifact when _artifactAim == ArtifactAction.GuidingLight => "actors.hero.spells.clericspell.prompt",
+            HeroIntentKind.RapierLunge => "items.weapon.melee.meleeweapon.prompt",
             HeroIntentKind.Shoot => "items.weapon.spiritbow.prompt",
             HeroIntentKind.ThrowItem or HeroIntentKind.LightThrow => "items.item.prompt",
             _ => null
@@ -760,8 +774,14 @@ public partial class DungeonPage : Control
         _aimEnemy = snap.VisibleMobs.FirstOrDefault(m => m.ActorId == _dungeonCanvas.HealthTarget &&
             IsContextEnemy(m) && snap.Visible[m.Cell]);
         if (_aimEnemy == null) return;
-        var aim = new ProjectileAim(snap, _aimingCollisionFlags, AimRange(item), _aimingAction == HeroIntentKind.ZapWand);
         int target = _aimEnemy.Cell;
+        // 近战武技选敌人所站的格子。不可把攻击目标修正为延长线上的投掷点。
+        if (_aimingAction == HeroIntentKind.RapierLunge)
+        {
+            _dungeonCanvas.MarkAimTarget(target, target);
+            return;
+        }
+        var aim = new ProjectileAim(snap, _aimingCollisionFlags, AimRange(item), _aimingAction == HeroIntentKind.ZapWand);
         _dungeonCanvas.MarkAimTarget(target, aim.Find(target) ?? target);
     }
 
@@ -901,6 +921,8 @@ public partial class DungeonPage : Control
                     EnterAimingMode(item, HeroIntentKind.LightThrow);
                 else if (item.DefinitionId == ItemDefinitionId.Stylus)
                     OpenStylus(item);
+                else if (hero.HeroClassId == "duelist" && item.DefinitionId == ItemDefinitionId.Rapier)
+                    BeginLunge(hero, item);
                 else if (item.Category == ItemCategory.Weapon || PotionHasChoice(item))
                     ShowItemActions(_latestSnapshot!, item);
                 else if (slot.RequiresAim)
@@ -1115,6 +1137,12 @@ public partial class DungeonPage : Control
 
         var key = spdMarkupLine switch
         {
+            ConsumableRefusal.EmptyWaterskin => "items.waterskin.empty",
+            WeaponRefusal.NoTarget => "items.weapon.melee.meleeweapon.ability_no_target",
+            WeaponRefusal.Range => "items.weapon.melee.meleeweapon.ability_target_range",
+            WeaponRefusal.NeedEquip => "items.weapon.melee.meleeweapon.ability_need_equip",
+            WeaponRefusal.LowStrength => "items.weapon.melee.meleeweapon.ability_low_str",
+            WeaponRefusal.NoCharge => "items.weapon.melee.meleeweapon.ability_no_charge",
             WandRefusal.Self => "items.wands.wand.self_target",
             WandRefusal.Empty => "items.wands.wand.fizzles",
             WandRefusal.NoMagic => "items.wands.wand.no_magic",
@@ -1142,6 +1170,7 @@ public partial class DungeonPage : Control
             {
                 icon.Material = null;
                 icon.Texture = null;
+                ItemIconEmitter.Bind(icon, null);
                 icon.Visible = false;
                 SetSlotBadges(btn, badge, null, "");
                 badge.AddThemeColorOverride("font_color", SpdUiAtlas.DimGrey);
@@ -1155,8 +1184,9 @@ public partial class DungeonPage : Control
             var name = bound == null ? ItemName(slot.DefinitionId, slot.DisplayNameZh) : ItemTitle(bound, includeLevel: false);
             SetHudHint(btn, MenuWidgets.TitleCase(name) + DesktopBindings.Hint(action));
             icon.Visible = true;
-            icon.Material = _equipmentGlow.For(bound);
+            icon.Material = _equipmentGlow.For(bound, hero);
             icon.Texture = SpdUiAtlas.GetItemSprite(slot.SpriteRect);
+            ItemIconEmitter.Bind(icon, bound);
             SetSlotBadges(btn, badge, bound, bound != null ? SlotBadgeText(bound) : slot.Kind == QuickSlotBindingKind.Waterskin
                 ? $"{hero.DewCharges}/{hero.MaxDewCharges}" : slot.BadgeText);
 

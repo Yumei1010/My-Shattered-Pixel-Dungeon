@@ -11,7 +11,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public sealed partial class SpdDungeonCanvas
 {
-    private enum Gesture { Reach, Search, Talk, Eat, Drink, Read, Inscribe, Runestone, Plant }
+    private enum Gesture { Reach, Search, Talk, Eat, Drink, Read, Inscribe, Runestone, Plant, Bless }
 
     private sealed class Interaction(Gesture kind, ActorClip clip, bool left, int target)
     {
@@ -264,6 +264,12 @@ public sealed partial class SpdDungeonCanvas
         }
         switch (intent.Kind)
         {
+            case HeroIntentKind.UseArtifact when intent.Action is ArtifactAction.HolyWeapon or ArtifactAction.HolyWard:
+                Play(Gesture.Bless);
+                SpdUiAudio.PlaySfx(this, "read.mp3");
+                var blessed = intent.Action == ArtifactAction.HolyWeapon ? hero.EquippedWeapon : hero.EquippedArmor;
+                if (blessed != null) ShowEnchanting(hero, blessed.ItemId, ItemDefinitionId.HolyTome);
+                break;
             case HeroIntentKind.UseQuickItem when intent.QuickItem == QuickItemKind.Waterskin && hero.DewCharges < old.DewCharges:
                 Play(Gesture.Drink);
                 break;

@@ -45,7 +45,7 @@ public sealed partial class SpdDungeonCanvas
     private const float PushDuration = .15f;
     private readonly Dictionary<ActorId, int> _pushOrigins = [];
     private readonly Dictionary<int, MobSnapshot> _fatalPushes = [];
-    private bool _heroPushed, _awaitingHeroDeath;
+    private bool _heroPushed, _heroLunging, _awaitingHeroDeath;
     private static float PushProgress(float t) => 1 - (1 - t) * (1 - t);
     private const float RippleDuration = .5f;
     private readonly List<(int Cell, float Age)> _ripples = [];
@@ -162,7 +162,7 @@ public sealed partial class SpdDungeonCanvas
             case DungeonFeedbackKind.HeroAttackHit:
             case DungeonFeedbackKind.HeroSurpriseHit:
             case DungeonFeedbackKind.HeroAttackMiss:
-                if (source != hero.Cell) break;
+                if (source != hero.Cell && !feedback.IsRapierLunge) break;
                 string gesture = feedback.Kind is DungeonFeedbackKind.ProjectileThrown or DungeonFeedbackKind.WandZapped
                     ? "zap" : "attack";
                 StartHeroPose(hero, dx);
@@ -330,7 +330,7 @@ public sealed partial class SpdDungeonCanvas
         _ripples.Clear();
         _pushOrigins.Clear();
         _fatalPushes.Clear();
-        _awaitingHeroDeath = _heroPushed = false;
+        _awaitingHeroDeath = _heroPushed = _heroLunging = false;
         _mobPaths.Clear();
         _mobStep = _mobDuration = 0;
     }
@@ -353,7 +353,9 @@ public sealed partial class SpdDungeonCanvas
         public float? InvisibleAt, FrozenAt, ShieldEndedAt;
         public bool Paused;
         public Texture2D? Frame, IceMask;
-        public Sprite2D? Shield;
+        public Sprite2D? Shield, Light;
+        public float LightStartedAt;
+        public float? LightEndedAt;
     }
 
     private readonly Dictionary<ActorId, ActorAppearance> _appearances = [];
@@ -365,17 +367,18 @@ public sealed partial class SpdDungeonCanvas
             item is { DefinitionId: ItemDefinitionId.CloakOfShadows, Artifact.Active: true };
         bool invisible = mob == null && (Stealth(hero.EquippedArtifact1) || Stealth(hero.EquippedArtifact2));
         bool shielded = mob == null && (hero.Warrior is { Barrier: > 0 } || hero.BlockingShield > 0);
-        bool frozen = false, paused = false;
+        bool frozen = false, paused = false, illuminated = false;
         foreach (var buff in buffs)
         {
             invisible |= buff.Kind == BuffKind.Invisibility;
             shielded |= buff.Kind is BuffKind.Barrier or BuffKind.Blocking;
+            illuminated |= buff.Kind == BuffKind.Illuminated;
             frozen |= buff.Kind == BuffKind.Frost;
             paused |= buff.Kind is BuffKind.Paralysis or BuffKind.Frost;
         }
         if (!_appearances.TryGetValue(actor, out var state))
         {
-            if (!invisible && !shielded && !paused) return;
+            if (!invisible && !shielded && !paused && !illuminated) return;
             _appearances.Add(actor, state = new ActorAppearance());
         }
         state.Mob = mob;
@@ -396,7 +399,14 @@ public sealed partial class SpdDungeonCanvas
             state.ShieldEndedAt = null;
         }
         else if (state.Shield != null) state.ShieldEndedAt ??= _animClock;
-        if (!invisible && !paused && state.Shield == null) _appearances.Remove(actor);
+        if (illuminated)
+        {
+            if (state.Light == null || state.LightEndedAt.HasValue) state.LightStartedAt = _animClock;
+            state.Light ??= SpawnLight(actor);
+            state.LightEndedAt = null;
+        }
+        else if (state.Light != null) state.LightEndedAt ??= _animClock;
+        if (!invisible && !paused && state.Shield == null && state.Light == null) _appearances.Remove(actor);
     }
 
     private float ActorAlpha(ActorAppearance? state, float normal) =>
@@ -445,7 +455,8 @@ public sealed partial class SpdDungeonCanvas
         var frame = action != null ? action.Clip.Sample(action.Elapsed)
             : !hero.IsAlive && !_awaitingHeroDeath ? Clip(art, "die").Last
             : interaction != null ? interaction.Frame
-            : flying ? Clip(art, "fly").Sample(_animClock)
+            : flying || _heroMoveT < 1f && _heroLunging
+                ? Clip(art, "fly").Sample(_animClock)
             : !_heroPushed && (_heroMoveT < 1f || ContinueStride && _runTime > 0)
                 ? Clip(art, "run").Sample(_runTime)
             : Clip(art, "idle").Sample(_animClock - _idleStarted.GetValueOrDefault(hero.ActorId));

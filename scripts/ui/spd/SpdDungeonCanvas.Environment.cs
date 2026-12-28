@@ -1,4 +1,4 @@
-// SPD 4.0.3 (0fbf411d), CharSprite, ShieldHalo, Halo, BlobEmitter, MagicalFireRoom, actors/blobs. GPL-3.0-or-later.
+// SPD 4.0.3 (0fbf411d), CharSprite, ShieldHalo, TorchHalo, Halo, BlobEmitter, MagicalFireRoom, actors/blobs. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
@@ -63,7 +63,7 @@ public sealed partial class SpdDungeonCanvas
             _rageSpray.Position = (MobCenter(_sprayingGoo) - origin) / _tileZoom - new Vector2(8, 14);
         foreach (var (effect, mob) in _actorFields.Values)
             TrackActorEmitter(effect, mob, origin);
-        AlignShields(origin);
+        AlignHalos(origin);
         foreach (var (cell, cycle) in _sinkRipples)
             if (_animClock >= cycle.Next) _sinkRipples[cell] = SinkCycle();
     }
@@ -87,7 +87,10 @@ public sealed partial class SpdDungeonCanvas
             foreach (var (effect, _) in _actorFields.Values) Retire(effect);
             _actorFields.Clear();
             foreach (var state in _appearances.Values)
+            {
                 if (state.Shield != null) Retire(state.Shield);
+                if (state.Light != null) Retire(state.Light);
+            }
             _appearances.Clear();
         }
         var expired = _actorFields.Keys.ToHashSet();
@@ -99,6 +102,7 @@ public sealed partial class SpdDungeonCanvas
         foreach (var id in unseen)
         {
             if (_appearances[id].Shield is { } shield) Retire(shield);
+            if (_appearances[id].Light is { } light) Retire(light);
             _appearances.Remove(id);
         }
         foreach (var key in expired)
@@ -286,10 +290,27 @@ public sealed partial class SpdDungeonCanvas
         return shield;
     }
 
-    private void AlignShields(Vector2 origin)
+    private void AlignHalos(Vector2 origin)
     {
         foreach (var state in _appearances.Values)
         {
+            // TorchHalo 光照在半秒内展开，失效后再扩散一秒。
+            if (state.Light is { } light)
+            {
+                float alpha = state.LightEndedAt is { } off ? 1 - (_animClock - off) :
+                    MathF.Min(1, 2 * (_animClock - state.LightStartedAt));
+                if (alpha <= 0 && state.LightEndedAt.HasValue)
+                {
+                    Retire(light);
+                    state.Light = null;
+                }
+                else
+                {
+                    light.Position = ActorBounds(state.Mob, origin).GetCenter();
+                    light.Scale = Vector2.One * ((state.LightEndedAt.HasValue ? 2 - alpha : alpha) * 40f / light.Texture.GetWidth());
+                    light.Modulate = new Color(1, 221f / 255f, .8f, .2f * alpha);
+                }
+            }
             if (state.Shield is not { } shield) continue;
             float phase = state.ShieldEndedAt is { } end ? .999f - (_animClock - end) : 1f;
             if (phase <= 0)
@@ -310,14 +331,32 @@ public sealed partial class SpdDungeonCanvas
         var flame = SpawnField(snap, cell, "flame", "flame", .15f, true, centered: true);
         flame.Name = $"torch_{cell}";
         flame.Call("track_emitter", new Rect2(flame.Position + new Vector2(7, 10), new Vector2(2, 0)));
+        var halo = CreateTorchHalo();
+        halo.Position = new(8, 9);
+        halo.ShowBehindParent = true;
+        halo.Modulate = new Color(1, 1, .8f, .4f);
+        flame.AddChild(halo);
+        return flame;
+    }
+
+    private Sprite2D SpawnLight(ActorId actor)
+    {
+        var halo = CreateTorchHalo();
+        halo.Name = $"actor_{actor.Value}_illuminated";
+        _fieldLayer.AddChild(halo);
+        return halo;
+    }
+
+    private Sprite2D CreateTorchHalo()
+    {
         if (_torchHalo == null)
         {
-            // Halo 按 64 层同心圆叠加，火炬亮度为原图透明度的 40%。
+            // Halo 按 64 层同心圆叠加，火炬和神导之光使用各自的尺寸、颜色与亮度。
             var gradient = new Gradient();
-            gradient.SetColor(1, new Color(1, 1, .8f, 0));
+            gradient.SetColor(1, new Color(1, 1, 1, 0));
             for (int i = 0; i < 64; i++)
             {
-                var tint = new Color(1, 1, .8f, .4f * (1 - MathF.Pow(247f / 255f, 64 - i)));
+                var tint = new Color(1, 1, 1, 1 - MathF.Pow(247f / 255f, 64 - i));
                 if (i == 0) gradient.SetColor(0, tint);
                 else gradient.AddPoint(i / 64f, tint);
             }
@@ -327,12 +366,11 @@ public sealed partial class SpdDungeonCanvas
                 FillFrom = new(.5f, .5f), FillTo = new(1, .5f), Gradient = gradient
             };
         }
-        flame.AddChild(new Sprite2D
+        return new Sprite2D
         {
-            Texture = _torchHalo, Position = new(8, 9), ShowBehindParent = true,
+            Texture = _torchHalo,
             Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add }
-        });
-        return flame;
+        };
     }
 
     private void ShowGooSlam(DungeonViewSnapshot snap, int source)

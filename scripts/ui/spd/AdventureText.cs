@@ -161,6 +161,7 @@ internal static class AdventureText
             AdventureAction.BeaconSet => new(T("items.spells.beaconofreturning.set")),
             AdventureAction.WandIdentified => new(T("items.wands.wand.identify"), Positive),
             AdventureAction.WandCurse => new(T("items.wands.wand.curse_discover").Replace("%s", Item(name)), Negative),
+            AdventureAction.LungeNoTarget => new(T("items.weapon.melee.meleeweapon.ability_no_target"), Warning),
             AdventureAction.WardBadLocation => new(T("items.wands.wandofwarding.bad_location"), Warning),
             AdventureAction.Alarm => new(T("levels.traps.alarmtrap.alarm"), Warning),
             AdventureAction.DistantDeath => new(T("actors.mobs.mob.died")),

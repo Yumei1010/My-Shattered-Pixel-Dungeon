@@ -58,7 +58,7 @@ public partial class DungeonPage
         var color = button.SelfModulate;
         button.ButtonDown += () =>
         {
-            _pressedProjection = CanUseTag() ? _latestSnapshot : null;
+            _pressedProjection = CanUseTag(button) ? _latestSnapshot : null;
             if (_pressedProjection == null) return;
             if (button == _attackTag) _attackFlash = 0;
             button.SelfModulate = new Color(color.R * 1.5f, color.G * 1.5f, color.B * 1.5f);
@@ -108,7 +108,10 @@ public partial class DungeonPage
         OpenJournalModal();
     }
 
-    private bool CanUseTag() => CanAcceptMapInput() && !IsExamining && !IsAimingMode;
+    private bool CanUseTag(Button? button = null) => CanAcceptMapInput() && !IsExamining &&
+        (!IsAimingMode || button == _actionTag && _artifactAim == ArtifactAction.GuidingLight &&
+            _aimSlot != null && _aimEnemy != null && _latestSnapshot is { } snapshot &&
+            QuickTome(snapshot.Hero) is { Artifact.QuickSpell: ArtifactAction.GuidingLight } tome && tome.ItemId == _aimingItemId);
 
     private bool TryContextAction(bool attack)
     {
@@ -153,7 +156,7 @@ public partial class DungeonPage
         // 命中格属于行动前的投影。敌人行动后可能换格，只按身份在新投影中追踪。
         foreach (var hit in feedback)
         {
-            if (hit.SourceCell != previous.Hero.Cell || hit.Kind is not (DungeonFeedbackKind.HeroAttackHit
+            if ((!hit.IsRapierLunge && hit.SourceCell != previous.Hero.Cell) || hit.Kind is not (DungeonFeedbackKind.HeroAttackHit
                     or DungeonFeedbackKind.HeroAttackMiss or DungeonFeedbackKind.HeroSurpriseHit)) continue;
             _lastAimTarget = previous.VisibleMobs.FirstOrDefault(m => m.Cell == hit.TargetCell && IsContextEnemy(m))?.ActorId;
             break;

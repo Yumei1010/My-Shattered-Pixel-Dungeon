@@ -395,6 +395,8 @@ public partial class DungeonPage
             if (item.IsWand && item.CurCharges > 0)
                 yield return new("Zap", MenuWidgets.T("items.wands.wand.ac_zap"), () => EnterWandAimingMode(item), true);
         }
+        if (hero.HeroClassId == "duelist" && hero.EquippedWeapon?.ItemId == id && item.DefinitionId == ItemDefinitionId.Rapier)
+            yield return new("Lunge", MenuWidgets.T("items.weapon.melee.rapier.ability_name"), () => BeginLunge(hero, item), true);
         if (item.Category == ItemCategory.Artifact)
             foreach (var action in ArtifactActions(hero, item)) yield return action;
         if (item.DefinitionId != ItemDefinitionId.KingsCrown && HasQuestChoices(id))
@@ -542,6 +544,7 @@ public partial class DungeonPage
         var icon = panel.GetNode<TextureRect>("Body/Header/Icon");
         icon.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
         icon.Texture = item == null ? SpdUiAtlas.GetItemWaterskin() : SpdUiAtlas.GetItemSprite(item.SpriteRect);
+        ItemIconEmitter.Bind(icon, item);
         var title = panel.GetNode<Label>("Body/Header/Title");
         title.Text = MenuWidgets.TitleCase(ItemTitle(item, includeLevel: !quick)) + (!quick && item is { Quantity: > 1 } ? $" x{item.Quantity}" : "");
         if (!quick && item is { Identified: true }) TintItemTitle(title, item.Level);

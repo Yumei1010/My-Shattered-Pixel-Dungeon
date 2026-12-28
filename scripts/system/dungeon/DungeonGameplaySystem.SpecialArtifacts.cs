@@ -35,11 +35,16 @@ public sealed partial class DungeonGameplaySystem
                 var ray = TraceProjectile(floor, BuildOccupiedMobMask(floor), hero.Cell,
                     intent.TargetCell, BallisticaFlags.MagicBolt);
                 if (ray.CollisionPos == hero.Cell) return null;
-                if (FindAliveMobAt(floor, ray.CollisionPos) is { } mob)
+                int dx = intent.TargetCell % floor.Size.Width - hero.Cell % floor.Size.Width;
+                if (dx != 0) hero.FacingLeft = dx < 0;
+                var mob = FindAliveMobAt(floor, ray.CollisionPos);
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, ray.CollisionPos, 0, HolyTome)
+                    { WandImpact = mob == null ? WandImpactKind.None : WandImpactKind.Hit });
+                if (mob != null)
                 {
                     rng.NextFloat(); // Hero.heroDamageIntRange 先判定四叶草。
                     ApplyWandDamageToMob(runId, dungeon, floor, hero, mob, actors, simulation,
-                        rng.NormalIntRange(2, 8), "指引之光", rng, feedback);
+                        rng.NormalIntRange(2, 8), "神导之光", rng, feedback);
                     if (mob.IsAlive) BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Illuminated, short.MaxValue);
                 }
                 else PressWandCell(runId, dungeon, floor, hero, actors, simulation, ray.CollisionPos, rng, feedback);

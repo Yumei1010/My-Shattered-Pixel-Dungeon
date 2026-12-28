@@ -111,6 +111,8 @@ public readonly record struct DungeonFeedbackEvent(
     // 玩家可以走到回旋镖的折返点，不能根据出发格推测返程。
     [JsonIgnore] public bool IsBoomerangReturn { get; init; }
 
+    [JsonIgnore] public bool IsRapierLunge { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsParried { get; init; }
 
@@ -339,6 +341,9 @@ public sealed record HeroSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<JournalNote> JournalNotes = default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<JournalKey> JournalKeys = default)
 {
+    [JsonIgnore] public int WeaponCharges => HeroClassId == "duelist" && Quests != null ? (int)Quests.WeaponCharge : 0;
+    [JsonIgnore] public int WeaponChargeCap => HeroClassId == "duelist" ? Quests?.WeaponCap(Level) ?? 0 : 0;
+
     [JsonIgnore]
     public int NoteCount => ItemNotes.AsSpan().Length + JournalNotes.AsSpan().Length;
 

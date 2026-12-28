@@ -72,7 +72,8 @@ public sealed partial class SpdDungeonCanvas
         var rgba = image.GetData();
         for (int i = 0; i < rgba.Length; i += 4) rgba[i] = rgba[i + 1] = rgba[i + 2] = 255;
         using var mask = Image.CreateFromData(image.GetWidth(), image.GetHeight(), false, Image.Format.Rgba8, rgba);
-        _scrollEffects.Add(new(source, _animClock, sprite, ImageTexture.CreateFromImage(mask), EquipmentGlow.Tint(item.Modifier?.Id ?? item.Glyph?.Id)));
+        var tint = EquipmentGlow.Tint(EquipmentGlow.GlowId(item, hero));
+        _scrollEffects.Add(new(source, _animClock, sprite, ImageTexture.CreateFromImage(mask), tint));
     }
 
     private void DrawScrollEffects()
@@ -94,7 +95,7 @@ public sealed partial class SpdDungeonCanvas
                 _statusLayer.DrawTextureRect(item, rect, false, new Color(1, 1, 1, alpha * (1 - tint) / (1 - tint * alpha)));
                 _statusLayer.DrawTextureRect(mask, rect, false, new Color(effect.Tint, alpha * tint));
             }
-            if (effect.Source is ScrollEnchantment or Stylus) continue;
+            if (effect.Source is ScrollEnchantment or Stylus or HolyTome) continue;
             bool upgrade = effect.Source == ScrollUpgrade;
             // WndUpgrade 确认和 ScrollOfUpgrade.upgradeItem 各发射三枚箭头。
             int count = upgrade ? 6 : 5;
