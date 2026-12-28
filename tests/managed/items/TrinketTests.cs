@@ -185,6 +185,7 @@ public sealed class TrinketTests : EquipmentCommandFixture
         Assert.Equal(before, Time);
         Assert.True(Bag.FindInBackpack(wand.ItemId)!.Identified);
         Assert.NotNull(Bag.FindInBackpack(shard.ItemId));
+        Assert.Single(Dungeon.BuildViewSnapshot().LogMessages, m => m?.Action == AdventureAction.ShardIdentified);
         await Resume();
     }
 

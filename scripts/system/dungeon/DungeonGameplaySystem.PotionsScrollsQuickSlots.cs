@@ -119,9 +119,8 @@ public sealed partial class DungeonGameplaySystem
                 ring.Identified = true;
                 ring.CursedKnown = true;
                 hero.Belongings.MarkTypeIdentified(ring.DefinitionId);
-                var name = ring.FormatDisplayNameZh(hero.Belongings.Identification);
-                dungeon.AppendLog(runId, $"通过实战历练，你完全鉴定了佩戴中的 _{name}_！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.RingIdentified, hero.Cell, hero.Cell, ring.Level, "戒指已鉴定"));
+                dungeon.AppendLog(runId, "你对你的戒指已经足够熟悉并且可以因此将其完全鉴定。", new(AdventureAction.RingIdentified));
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.RingIdentified, hero.Cell, hero.Cell, ring.Level));
             }
         }
 

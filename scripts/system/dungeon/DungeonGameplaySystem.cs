@@ -1885,7 +1885,8 @@ public sealed partial class DungeonGameplaySystem(
             target.Identified = target.CursedKnown = target.CurChargeKnown = true;
             target.UsesLeftToId = target.AvailableUsesToId = 0;
             if (target.Definition.UsesAppearanceTable) hero.Belongings.MarkTypeIdentified(target.DefinitionId);
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, target.Level, "已鉴定"));
+            dungeon.AppendLog(runId, "你鉴定了这个物品！", new(AdventureAction.ShardIdentified));
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, hero.Cell, hero.Cell, target.Level));
             dungeon.TouchMutation(runId);
             return (true, 0, false, null, null);
         }

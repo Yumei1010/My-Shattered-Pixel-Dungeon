@@ -270,6 +270,8 @@ public sealed partial class SpdDungeonCanvas
             after.TurnCount > before.TurnCount && old.Backpack.Any(i => i.ItemId == intent.ItemId && RunestoneRules.Inventory(i.DefinitionId)))
         {
             Play(Gesture.Runestone);
+            if (intent.Guess != null && feedback.Any(f => f.Kind == ItemIdentified))
+                ShowIdentification();
             if (old.Backpack.Any(i => i.ItemId == intent.ItemId && i.DefinitionId == ItemDefinitionId.StoneOfEnchantment))
                 ShowEnchanting(hero, intent.TargetItemId, ItemDefinitionId.StoneOfEnchantment);
             SpdUiAudio.PlaySfx(this, "read.mp3");
@@ -295,6 +297,10 @@ public sealed partial class SpdDungeonCanvas
                 ArtifactAction.Feed or ArtifactAction.Insert:
                 Play(Gesture.Operate, intent.TargetCell);
                 break;
+            case HeroIntentKind.UseQuickItem when intent.QuickItem == QuickItemKind.IdentifyScroll && feedback.Any(f => f.Kind == ItemIdentified):
+                Play(Gesture.Read);
+                ShowIdentification();
+                break;
             case HeroIntentKind.UseQuickItem when intent.QuickItem == QuickItemKind.Waterskin && hero.DewCharges < old.DewCharges:
                 Play(Gesture.Drink);
                 break;
@@ -305,6 +311,13 @@ public sealed partial class SpdDungeonCanvas
                 break;
             case HeroIntentKind.UseItem:
                 var item = old.Backpack.FirstOrDefault(i => i.ItemId == intent.ItemId);
+                if (item?.DefinitionId == ItemDefinitionId.ShardOfOblivion && feedback.Any(f => f.Kind == ItemIdentified))
+                {
+                    Play(Gesture.Operate);
+                    SpdUiAudio.PlaySfx(this, "teleport.mp3");
+                    ShowIdentification();
+                    break;
+                }
                 if (item == null || hero.Backpack.Any(i => i.ItemId == item.ItemId && i.Quantity >= item.Quantity)) break;
                 if (item.Category == ItemCategory.Scroll)
                 {
@@ -508,6 +521,13 @@ public sealed partial class SpdDungeonCanvas
             _ when _interaction?.Kind == Gesture.Eat => new("food", Colors.White),
             _ => null
         };
+    }
+
+    // 由具体的主动鉴定动作触发。物品变为已知本身不产生飘字或问号。
+    private void ShowIdentification()
+    {
+        _identificationOrigin = HeroVisualCenter + HeroAnchor + Vector2.Up * TileBaseSize;
+        _identificationTime = 0;
     }
 
     // Identification 的蓝色粒子在原地聚成问号再散开，不占用对局随机流。

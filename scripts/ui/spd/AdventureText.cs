@@ -159,6 +159,8 @@ internal static class AdventureText
             AdventureAction.UpgradeLostHardening => new(T(name == "armor" ? "items.armor.armor.hardening_gone" : "items.weapon.weapon.hardening_gone"), Warning),
             AdventureAction.UpgradeLostModifier => new(T(name == "armor" ? "items.armor.armor.incompatible" : "items.weapon.weapon.incompatible"), Warning),
             AdventureAction.BeaconSet => new(T("items.spells.beaconofreturning.set")),
+            AdventureAction.RingIdentified => new(T("items.rings.ring.identify"), Positive),
+            AdventureAction.ShardIdentified => new(T("items.trinkets.shardofoblivion.identify"), Positive),
             AdventureAction.WandIdentified => new(T("items.wands.wand.identify"), Positive),
             AdventureAction.WandCurse => new(T("items.wands.wand.curse_discover").Replace("%s", Item(name)), Negative),
             AdventureAction.DrinkHealthWell => new(T("actors.blobs.waterofhealth.procced"), Positive),

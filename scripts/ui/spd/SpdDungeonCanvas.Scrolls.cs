@@ -45,9 +45,8 @@ public sealed partial class SpdDungeonCanvas
     {
         switch (id)
         {
-            case ScrollIdentify:
-                _identificationOrigin = HeroVisualCenter + HeroAnchor + Vector2.Up * TileBaseSize;
-                _identificationTime = 0;
+            case ScrollIdentify or ScrollDivination:
+                ShowIdentification();
                 break;
             case ScrollUpgrade:
                 _scrollEffects.Add(new(id, _animClock));

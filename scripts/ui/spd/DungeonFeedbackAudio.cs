@@ -237,7 +237,6 @@ internal static class DungeonFeedbackAudio
                 before.KnownItems.Any(item => item.ItemId == id && item.DefinitionId is RosePetal or HourglassSandBag) =>
                 new("dewdrop.mp3"),
             ItemPickedUp => new("item.mp3"),
-            RingIdentified => new("badge.mp3"),
             HeroTeleported => new("teleport.mp3"),
             QuickSlotChanged => new("click.mp3", 0.7f),
             HeroRevived => new("teleport.mp3"),

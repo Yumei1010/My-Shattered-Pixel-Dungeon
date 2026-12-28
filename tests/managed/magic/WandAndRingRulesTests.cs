@@ -376,6 +376,7 @@ public sealed class WandAndRingRulesTests
             Assert.True(hasteRing.Identified, "Equipping a ring and gaining 1.0 level of EXP must passively identify it.");
             Assert.True(hero.Belongings.IsTypeIdentified(ItemDefinitionId.RingHaste));
             Assert.Contains(latest.Feedback, f => f.Kind == DungeonFeedbackKind.RingIdentified);
+            Assert.Single(latest.LogMessages, m => m?.Action == AdventureAction.RingIdentified);
 
             // 4. 摘下戒指槽 1（根骨之戒）-> 力量与生命上限正确回落
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.UnequipRing(0)));
