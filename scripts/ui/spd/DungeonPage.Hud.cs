@@ -20,6 +20,10 @@ public partial class DungeonPage
     private readonly Dictionary<Button, int> _itemIds = [];
     private readonly List<CanvasItem> _slotForeground = [], _toolIcons = [];
     private bool _dockDimmed;
+    private TextureRect _busyIndicator = null!;
+    private Polygon2D _turnCounter = null!;
+    private float _dialAngle, _turnSweep;
+    private bool _instantTurn;
 
     public override void _EnterTree()
     {
@@ -206,6 +210,8 @@ public partial class DungeonPage
         var status = _hud.GetNode<Control>("StatusPane");
         _avatarRect = status.GetNode<TextureRect>("HeroAvatar");
         _levelBadge = status.GetNode<Label>("LevelLabel");
+        _busyIndicator = status.GetNode<TextureRect>("TurnDial/BusyIndicator");
+        _turnCounter = status.GetNode<Polygon2D>("TurnDial/Counter");
         _hpBar = status.GetNode<TextureRect>("HpBar");
         _hpLabel = status.GetNode<Label>("HpLabel");
         _expBar = status.GetNode<TextureRect>("ExpBar");
@@ -309,6 +315,30 @@ public partial class DungeonPage
         _expLabel.Modulate = new Color(1, 1, .667f, .6f);
         Resized += LayoutHud;
         RefreshHudText();
+    }
+
+    // SPD 4.0.3 StatusPane、BusyIndicator、CircleArc。转速用画面时间，扇形只看模拟时间。
+    private void TickTurnDial(float delta)
+    {
+        _dialAngle = (_dialAngle + Mathf.Tau * 2 * delta) % Mathf.Tau;
+        var view = _dungeonCanvas.CurrentSnapshot;
+        _busyIndicator.Visible = view is { Hero.IsAlive: true, Hero.PendingResurrection: false, IsGameOver: false }
+            && (_instantTurn || HasPendingIntentRequest || _presentation != null || _resting || HasAutoWalkTarget);
+        _instantTurn = false;
+        if (_busyIndicator.Visible) _busyIndicator.Rotation = _dialAngle;
+
+        // 反击等动作结束前，保留出手时的扇形。半回合剩余时仍能看到左半圆。
+        if (_presentation != null) return;
+        float sweep = (1f - (view?.SimulationNow ?? 0f) % 1f) % 1f;
+        if (_turnSweep == sweep) return;
+        _turnSweep = sweep;
+        _turnCounter.Visible = sweep > 0;
+        if (!_turnCounter.Visible) return;
+        const int segments = 18;
+        var points = new Vector2[segments + 2];
+        for (int i = 0; i <= segments; i++)
+            points[i + 1] = Vector2.Up.Rotated(-Mathf.Tau * sweep * (segments - i) / segments) * 4.25f;
+        _turnCounter.Polygon = points;
     }
 
     // ItemSlot.enable、Toolbar.Tool.enable 只淡化前景。保留格底、占位透明度和装备等级颜色。

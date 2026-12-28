@@ -826,6 +826,7 @@ public sealed class EquipmentAndInventoryTests : IDisposable
             Assert.Equal(heroCellBefore, hero.Cell);
             Assert.Contains(latest.Feedback, f => f.Kind == DungeonFeedbackKind.HeroSurpriseHit && f.TargetCell == dist2Cell);
             Assert.Equal(nowBefore + 1.5f, ctx.GetModel<SimulationModel>()!.Now, 3);
+            Assert.Equal(nowBefore + 1.5f, latest.SimulationNow, 3);
         }
         finally
         {

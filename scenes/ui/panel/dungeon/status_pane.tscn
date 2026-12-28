@@ -4,6 +4,11 @@
 
 [ext_resource type="Texture2D" path="res://assets/shattered/interfaces/status_pane.png" id="2"]
 
+[ext_resource type="Texture2D" path="res://resource/art/icons/busy.tres" id="busy"]
+
+[sub_resource type="CanvasItemMaterial" id="light"]
+blend_mode = 1
+
 [sub_resource type="AtlasTexture" id="a0"]
 atlas = ExtResource("2")
 region = Rect2(0, 103, 128, 9)
@@ -149,3 +154,28 @@ vertical_scroll_mode = 0
 [node name="BuffBar" parent="BuffScroll" type="HBoxContainer"]
 
 theme_override_constants/separation = 1
+
+[node name="TurnDial" type="Control" parent="."]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 1.0
+offset_top = -9.0
+offset_right = 9.0
+offset_bottom = -1.0
+mouse_filter = 2
+
+[node name="BusyIndicator" type="TextureRect" parent="TurnDial"]
+visible = false
+offset_right = 8.0
+offset_bottom = 8.0
+pivot_offset = Vector2(4, 4)
+mouse_filter = 2
+texture = ExtResource("busy")
+
+[node name="Counter" type="Polygon2D" parent="TurnDial"]
+visible = false
+material = SubResource("light")
+position = Vector2(4, 4)
+color = Color(0.501961, 0.501961, 0.501961, 1)

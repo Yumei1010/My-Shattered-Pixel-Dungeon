@@ -29,7 +29,7 @@ for language, size, zoom in (("zhs", "960x600", 2), ("zht", "1152x720", 3), ("en
     group("windows", f"level-{language}", language)
     CASES[f"badges-{language}"] = ("profile", "badges", language, size, zoom)
     CASES[f"journal-{language}"] = ("profile", "journal", language, size, zoom)
-group("windows", "hero talents toolbar seventh drag")
+group("windows", "hero talents toolbar seventh drag turn-dial")
 group("endings", "revive restart")
 group("endings", "water menu", "eng", "720x400")
 group("endings", "short", "zht")
@@ -134,6 +134,10 @@ def endings(slot, name):
 def windows(slot, name):
     dungeon = slot["dungeon"]
     hero = dungeon["hero"]
+    if name == "turn-dial":
+        hero["equippedWeapon"]["definitionId"] = "gloves"
+        rat = next(m for m in dungeon["floors"][0]["mobs"] if m["kindId"] == "rat")
+        rat.update(cell=hero["cell"] + 1, hp=80, maxHp=80, aiStateId="sleeping")
     if name == "talents":
         hero["level"] = 3
     if name.startswith("level-"):

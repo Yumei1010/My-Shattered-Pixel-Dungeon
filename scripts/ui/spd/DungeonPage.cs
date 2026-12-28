@@ -341,6 +341,7 @@ public partial class DungeonPage : Control
         {
             _dungeonCanvas.ContinueStride = ContinuingJourney;
             TickPresentation((float)delta);
+            TickTurnDial((float)delta);
             TickAttackTag((float)delta);
         }
         if (IsPresenting) { TickDirections(delta); return; }

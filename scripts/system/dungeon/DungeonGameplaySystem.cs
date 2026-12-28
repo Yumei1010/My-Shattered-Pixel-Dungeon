@@ -70,7 +70,7 @@ public sealed partial class DungeonGameplaySystem(
                 // 幂等重入：若该局已处于 Active 且地牢已生成，直接返回当前快照。
                 if (runModel.Lifecycle == RunLifecycle.Active && dungeonModel.BoundRunId == context.RunId && dungeonModel.HasActiveDungeon)
                 {
-                    snapshotToPublish = dungeonModel.BuildViewSnapshot();
+                    snapshotToPublish = dungeonModel.BuildViewSnapshot(simulationNow: simModel.Now);
                     return RunOperationOutcome.Accepted(stateChanged: false, timeConsumed: false);
                 }
 
@@ -135,7 +135,7 @@ public sealed partial class DungeonGameplaySystem(
                 await cqrs.SendAsync(new ActivateRunModelCommand(context.RunId, floor.FloorId)).ConfigureAwait(false);
 
                 await RecordProgressAsync(context, hero).ConfigureAwait(false);
-                snapshotToPublish = dungeonModel.BuildViewSnapshot();
+                snapshotToPublish = dungeonModel.BuildViewSnapshot(simulationNow: simModel.Now);
                 return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
             },
             cancellationToken: cancellationToken,
@@ -151,7 +151,7 @@ public sealed partial class DungeonGameplaySystem(
         {
             var snapshot = runModel.Lifecycle == RunLifecycle.Active && runModel.CurrentRunId is { } id
                            && dungeonModel.HasActiveDungeon && dungeonModel.BoundRunId == id
-                ? dungeonModel.BuildViewSnapshot()
+                ? dungeonModel.BuildViewSnapshot(simulationNow: simModel.Now)
                 : null;
             return new DungeonSnapshotReadyEvent(requestId, runModel.CurrentRunId, runModel.StateRevision, snapshot);
         });
@@ -211,7 +211,7 @@ public sealed partial class DungeonGameplaySystem(
                     scope.MarkMutated();
                     await cqrs.SendAsync(new AdvanceRunRevisionCommand(context.RunId)).ConfigureAwait(false);
                     if (read) await RecordProgressAsync(context, hero).ConfigureAwait(false);
-                    updatedSnapshot = dungeonModel.BuildViewSnapshot();
+                    updatedSnapshot = dungeonModel.BuildViewSnapshot(simulationNow: simModel.Now);
                     return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: false);
                 }
 
@@ -292,7 +292,7 @@ public sealed partial class DungeonGameplaySystem(
                 }
 
                 await RecordProgressAsync(context, hero, previousBadges, feedback).ConfigureAwait(false);
-                updatedSnapshot = dungeonModel.BuildViewSnapshot(feedback);
+                updatedSnapshot = dungeonModel.BuildViewSnapshot(feedback, simModel.Now);
                 if (!floorChanged) updatedSnapshot = walks.Attach(updatedSnapshot);
                 return RunOperationOutcome.Accepted(stateChanged: true, timeConsumed: timeCost > 0f);
             },

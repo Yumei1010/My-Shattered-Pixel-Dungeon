@@ -13,6 +13,10 @@ func _run() -> void:
 	var turn := int(game.get("LiveTurnCount"))
 	var count := int(game.get("SnapshotApplyCount"))
 	match scenario:
+		"turn-dial":
+			if not await _turn_dial(): return
+			turn += 2
+			count += 2
 		"drag":
 			if not await _drag(): return
 		"hero", "talents":
@@ -230,6 +234,38 @@ func _capture_window(tag: String) -> void:
 	await RenderingServer.frame_post_draw
 	if root.get_texture().get_image().save_png(output.path_join(tag + ".png")) != OK:
 		_fail("Cannot record " + tag)
+
+
+func _turn_dial() -> bool:
+	var panel := game.get_node("DungeonHud/StatusPane") as Control
+	var wheel := panel.get_node("TurnDial/BusyIndicator") as TextureRect
+	var arc := panel.get_node("TurnDial/Counter") as Polygon2D
+	var canvas := game.get_node("DungeonCanvas")
+	if wheel.visible or arc.visible or not arc.global_position.is_equal_approx(panel.get_global_transform() * (panel.size + Vector2(5, -5))):
+		_fail("Incorrect turn dial position or initial visibility")
+		return false
+	for hit in 2:
+		var point: Vector2 = canvas.CellCenter(1038)
+		_move(point)
+		_button(point, true)
+		_button(point, false)
+		var spun := false
+		for frame in 180:
+			await process_frame
+			if wheel.visible and game.get("IsPresenting"):
+				spun = true
+				if arc.visible != (hit == 1):
+					_fail("The dial revealed a future turn during the attack")
+					return false
+			if game.get("LiveTurnCount") == hit + 1 and not game.get("IsPresenting"): break
+		if not await _check_state(game, hit + 1, 1037): return false
+		if not spun or wheel.visible or arc.visible != (hit == 0):
+			_fail("The gloves should leave a half turn after only the first strike")
+			return false
+		if hit == 0 and (arc.polygon.size() < 3 or not arc.polygon[1].is_equal_approx(Vector2(0, 4.25)) or arc.polygon[2].x >= 0):
+			_fail("Expected the left half of the turn dial")
+			return false
+	return true
 
 
 func _messages(lang: String) -> bool:

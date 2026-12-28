@@ -264,7 +264,7 @@ public sealed partial class RunPersistenceSystem(
 
                 if (playerProgress.Current != null)
                     await RecordProgressAsync(RunRequestContext.Create(candidate.RunId, requestId)).ConfigureAwait(false);
-                restoredSnapshot = dungeonModel.BuildViewSnapshot();
+                restoredSnapshot = dungeonModel.BuildViewSnapshot(simulationNow: simModel.Now);
             },
             onResult: result =>
             {

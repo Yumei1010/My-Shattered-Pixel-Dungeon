@@ -257,7 +257,7 @@ public sealed class DungeonModel
         RecordMutation();
     }
 
-    public DungeonViewSnapshot BuildViewSnapshot(IReadOnlyList<DungeonFeedbackEvent>? feedback = null)
+    public DungeonViewSnapshot BuildViewSnapshot(IReadOnlyList<DungeonFeedbackEvent>? feedback = null, float simulationNow = 0)
     {
         if (!HasActiveDungeon || BoundRunId is not { } runId || Hero is null)
             throw new InvalidOperationException("DungeonModel does not have an active dungeon loaded.");
@@ -521,6 +521,7 @@ public sealed class DungeonModel
             floor.EternalFire.IsEmpty ? default : [.. floor.EternalFire.Where(c => visible[c]).Order()],
             VisibleGas(floor.StenchGas), LogMessages: CaptureMessages(), LogSequence: _logSequence)
         {
+            SimulationNow = simulationNow,
             DistantWellCell = floor.DistantWellCell is { } well && Known(well) && floor.Terrain[well] == TerrainType.Chasm
                 ? well : null,
             KnownRoomFeatures = floor.FloorId is { Depth: 5, Branch: 0 } ? SewerFeatures() : default

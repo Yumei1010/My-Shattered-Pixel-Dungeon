@@ -13,6 +13,7 @@ using MyShatteredPixelDungeon.scripts.cqrs.run.events;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.model.run;
+using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.module;
 using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.system.dungeon;
@@ -104,7 +105,8 @@ public sealed class SewerLab : Architecture
         await requests.SendAsync(new SaveActiveRunCommand(Request(), "sewer"));
         if (saved?.Success != true) throw new IOException($"Save failed: {saved?.DiagnosticMessage}");
         await File.WriteAllTextAsync(Path.Combine(_store.RootDirectory, "case.json"), plan.ToJson());
-        return new(_store.RootDirectory, item, target, Services.GetRequiredService<DungeonModel>().BuildViewSnapshot(),
+        return new(_store.RootDirectory, item, target, Services.GetRequiredService<DungeonModel>()
+            .BuildViewSnapshot(simulationNow: Services.GetRequiredService<SimulationModel>().Now),
             Services.GetRequiredService<RandomModel>().CaptureForSave(runId), outcome);
     }
 }

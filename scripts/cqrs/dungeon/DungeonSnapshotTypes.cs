@@ -570,6 +570,7 @@ public sealed record DungeonViewSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<AdventureMessage?> LogMessages = default,
     [property: JsonIgnore] long LogSequence = 0)
 {
+    [JsonIgnore] public float SimulationNow { get; init; }
     [JsonIgnore] public int? DistantWellCell { get; init; }
     [JsonIgnore] public ImmutableArray<RoomFeatureSnapshot> KnownRoomFeatures { get; init; }
 }
