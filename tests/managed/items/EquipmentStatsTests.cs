@@ -21,6 +21,14 @@ public sealed class EquipmentStatsTests
             Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(data)));
     }
 
+    [Fact]
+    public void HeavyArmorKeepsTheHalfPointAfterTheEvasionRing()
+    {
+        float evasion = 9 * 1.125f * 1.125f;
+        Assert.Equal(1.5f, EquipmentRules.ApplyArmorEvasionPenalty(
+            ItemCatalog.Get(ItemDefinitionId.ArmorScale), 0, 11, evasion));
+    }
+
     [Theory]
     [MemberData(nameof(Profiles))]
     public void OriginalEquipmentStats(string id)
@@ -44,7 +52,7 @@ public sealed class EquipmentStatsTests
                 _ => throw new InvalidOperationException("Unexpected equipment group.")
             };
             Assert.Equal((Number(2), Number(3), Number(4)), (str, min, max));
-            CheckStrengthPenalties(def, level, Number(2), Factor(5), Factor(6));
+            if (level == 0) CheckStrengthCurve(def, Number(2), Factor(5), Factor(6));
             if (def.Category == ItemCategory.Armor) continue;
             Assert.Equal((Factor(5), Factor(6), Number(7)), (def.AccuracyFactor, def.DelayFactor, def.Reach));
             if (missile)
@@ -53,7 +61,19 @@ public sealed class EquipmentStatsTests
         Assert.Equal(def.Upgradable ? 5 : 1, count);
     }
 
-    // 以原版表中的力量需求、基础命中和攻速为起点，逐点降低力量，独立验证叠乘。
+    // 只读取原版 +0 样本，逐级核对降需临界点、临界点之间的等级和每一点力量差。
+    private static void CheckStrengthCurve(ItemDefinition def, int initial, float accuracy, float delay)
+    {
+        int required = initial;
+        for (int level = 0; level <= (def.Upgradable ? 21 : 0); level++)
+        {
+            if (level is 1 or 3 or 6 or 10 or 15 or 21) required--;
+            Assert.Equal(required, def.Category == ItemCategory.MissileWeapon
+                ? EquipmentRules.ComputeMissileStrReq(def, level) : EquipmentRules.ComputeStrReq(def, level));
+            CheckStrengthPenalties(def, level, required, accuracy, delay);
+        }
+    }
+
     private static void CheckStrengthPenalties(ItemDefinition def, int level, int required, float accuracy, float delay)
     {
         double time = 1, skill = 1;

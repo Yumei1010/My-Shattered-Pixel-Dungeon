@@ -537,10 +537,10 @@ public sealed partial class DungeonGameplaySystem
         var (min, max) = def.Category == ItemCategory.SpiritBow
             ? SpiritBowRules.Damage(hero.Level, sharp, missile.Bonuses.CurseInfused)
             : EquipmentRules.MissileDamage(def, level, hero.EquippedWeapon);
-        var accuracy = EquipmentRules.ComputeMissileAccuracyFactor(def, baseLevel, hero.EffectiveStrength, adjacent)
-                       * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings);
+        float accuracy = hero.AttackSkill * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings);
+        accuracy *= EquipmentRules.ComputeMissileAccuracyFactor(def, baseLevel, hero.EffectiveStrength, adjacent);
         accuracy *= WeaponEffects.Accuracy(hero, missile);
-        var attack = new AttackRoll(Math.Max(1, MathF.Floor(hero.AttackSkill * accuracy + 0.5f)), min, max,
+        var attack = new AttackRoll(Math.Max(1, MathF.Floor(accuracy + 0.5f)), min, max,
             CombatMultiplier(hero.Buffs), Hero: true, CloverRank: hero.Belongings.Rank(ItemDefinitionId.ThirteenLeafClover), SurpriseFloor: def.SurpriseDamageFloorRatio,
             ExcessStrength: EquipmentRules.ComputeMissileExcessStrBonusMax(def, baseLevel, hero.EffectiveStrength),
             DamageFactor: EquipmentRules.DamageFactor(missile.Augment) * WeaknessFactor(hero),

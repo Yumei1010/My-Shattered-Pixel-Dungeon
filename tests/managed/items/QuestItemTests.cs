@@ -294,6 +294,16 @@ public sealed partial class QuestItemTests : EquipmentCommandFixture
         var target = Target();
         await Act(HeroIntent.Wait());
         var strike = new HeroIntent(HeroIntentKind.PickaxeStrike, ItemId: pick.ItemId, TargetCell: target.Cell, TargetActor: target.ActorId);
+        Hero.Strength = 13;
+        float before = Time;
+        // 与原版一样保留武技入口，选中后提示力量不足，不能从菜单有无推断隐藏等级。
+        Assert.Contains(Dungeon.BuildViewSnapshot().QuestOptions, o => o.Intent == strike);
+        await Act(strike);
+        Assert.Equal(before, Time);
+        Assert.Equal(100, target.Hp);
+        Assert.Equal(2, Hero.Quests.WeaponCharge);
+
+        Hero.Strength = 14;
         await Act(strike with { TargetCell = Hero.Cell });
         Assert.Equal(2, Hero.Quests.WeaponCharge);
         Assert.Contains(Dungeon.BuildViewSnapshot().QuestOptions, o => o.Intent == strike);

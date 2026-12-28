@@ -111,7 +111,10 @@ public sealed class EquipmentLifecycleTests : EquipmentCommandFixture
         Hero.Strength = strength;
         var item = ItemInstance.Create(Dungeon.AllocateItemId(Run), id, 1, level, false, false);
         Assert.True(Bag.TryCollect(item));
+        float equipStart = Time;
         await Act(HeroIntent.Equip(item.ItemId));
+        Assert.Equal(equipStart + 2, Time);
+        Assert.DoesNotContain(Dungeon.BuildViewSnapshot().RecentLogs, line => line.Contains("力量不足"));
         bool weapon = id == Longsword;
         int origin = Hero.Cell;
         if (weapon) Target();
@@ -126,6 +129,50 @@ public sealed class EquipmentLifecycleTests : EquipmentCommandFixture
         Assert.False(worn.Identified);
         Assert.Equal(0, worn.Level);
         Assert.Equal(16, worn.StrReq);
+    }
+
+    [Theory]
+    [InlineData(Greatsword)]
+    [InlineData(ArmorPlate)]
+    public async Task ChangingGearPaysForRemovalAndEquipWithoutEncumbrance(string id)
+    {
+        Hero.Strength = 10;
+        var item = Give(id);
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Chill, 3);
+        float start = Time;
+        await Act(HeroIntent.Equip(item.ItemId));
+        Assert.Equal(2f / .7f, Time - start, 5);
+        BuffRules.RemoveBuff(Hero.Buffs, BuffKind.Chill);
+        start = Time;
+        await Act(id == Greatsword ? HeroIntent.UnequipWeapon() : HeroIntent.UnequipArmor());
+        Assert.Equal(1f, Time - start, 5);
+        await Act(HeroIntent.Equip(item.ItemId));
+        Assert.Equal(2f, Time - start, 5);
+    }
+
+    [Theory]
+    [InlineData(Longsword, 14, 2, 6f)]
+    [InlineData(ArmorScale, 14, 2, 6f)]
+    [InlineData(Scimitar, 14, 0, 4f)]
+    public async Task FiveActionsReachAnExactTurnWithoutRoundingEachStep(string id, int strength, int level, float total)
+    {
+        Hero.Strength = strength;
+        var item = Give(id);
+        item.Level = level;
+        await Act(HeroIntent.Equip(item.ItemId));
+        if (id == ArmorScale) Floor.SetTerrain(Hero.Cell + 1, TerrainType.Empty);
+        else
+        {
+            var target = Target();
+            target.MaxHp = target.Hp = 400;
+        }
+        float start = Time;
+        for (var i = 1; i <= 5; i++)
+        {
+            await Act(HeroIntent.Step(id == ArmorScale && i % 2 == 0 ? -1 : 1, 0));
+            Assert.Equal(total * i / 5, Time - start, 5);
+        }
+        Assert.Equal(0f, Time % 1f);
     }
 
     private async Task Wearable(string id)

@@ -178,10 +178,14 @@ public static class EquipmentRules
         return Math.Max(0, ComputeStrReq(armorDef, level) - heroStrength);
     }
 
-    public static float ComputeArmorEvasionMultiplier(ItemDefinition? armorDef, int level, int heroStrength)
+    public static float ComputeArmorEvasionMultiplier(ItemDefinition? armorDef, int level, int heroStrength) =>
+        ApplyArmorEvasionPenalty(armorDef, level, heroStrength, 1f);
+
+    // Hero.defenseSkill 先乘戒指再交给 Armor.evasionFactor。提前取倒数会让 1.5 被舍入为 1。
+    public static float ApplyArmorEvasionPenalty(ItemDefinition? armorDef, int level, int heroStrength, float evasion)
     {
         var enc = ComputeArmorEncumbrance(armorDef, level, heroStrength);
-        return enc > 0 ? (float)(1.0 / Math.Pow(1.5, enc)) : 1f;
+        return enc > 0 ? (float)(evasion / Math.Pow(1.5, enc)) : evasion;
     }
 
     public static float ComputeArmorMoveDelayMultiplier(ItemDefinition? armorDef, int level, int heroStrength) =>

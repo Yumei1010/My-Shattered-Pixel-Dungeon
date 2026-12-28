@@ -4,6 +4,7 @@ using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.random;
@@ -131,6 +132,22 @@ public sealed class ArmorGlyphTests : EquipmentCommandFixture
         await Act(HeroIntent.Step(1, 0));
         Assert.Equal(cell, Hero.Cell);
         return Time - start;
+    }
+
+    [Theory]
+    [InlineData(BuffKind.MagicImmune, ArmorGlyphRules.Swiftness, GlyphGrade.Common, TerrainType.Empty, 1.2f)]
+    [InlineData(BuffKind.HolyWard, ArmorGlyphRules.Flow, GlyphGrade.Uncommon, TerrainType.Water, 1.2f)]
+    [InlineData(BuffKind.MagicImmune, ArmorGlyphRules.Bulk, GlyphGrade.Curse, TerrainType.OpenDoor, 1.2f)]
+    [InlineData(BuffKind.HolyWard, ArmorGlyphRules.Bulk, GlyphGrade.Curse, TerrainType.OpenDoor, 3.6f)]
+    public async Task SuppressionAffectsGlyphSpeedButNeverArmorWeight(
+        BuffKind buff, string id, GlyphGrade grade, TerrainType terrain, float cost)
+    {
+        await Act(HeroIntent.Equip(Give(ItemDefinitionId.ArmorPlate).ItemId));
+        Hero.Strength = 17;
+        foreach (var mob in Floor.Mobs.Values) mob.Hp = 0;
+        Armor.Glyph = new(id, grade);
+        BuffRules.ApplyDurationBuff(Hero.Buffs, buff, 10);
+        Assert.Equal(cost, await Walk(terrain), 5);
     }
 
     [Fact]

@@ -513,6 +513,8 @@ public sealed partial class DungeonGameplaySystem(
                     !IsEnemy(enemy) || !floor.Visibility.IsVisible(enemy.Cell) || !floor.Size.AreAdjacent(hero.Cell, enemy.Cell) ||
                     BuffRules.IsCharmedBy(hero.Buffs, enemy.ActorId.Value) || BuffRules.HasBuff(enemy.Buffs, BuffKind.Invisibility))
                     return (false, 0, false, RunReasonCodes.InvalidTarget, "镐击需要装备镐子、充能和相邻的可见敌人。");
+                if (hero.EffectiveStrength < hero.WeaponStrReq)
+                    return (false, 0, false, RunReasonCodes.InvalidTarget, "你的力量不足以使用这把武器的武技。");
                 return ExecuteHeroStepIntoCell(attacks, runId, dungeon, floor, hero, actors, simulation, rng,
                     intent.TargetCell, feedback, pickaxeStrike: true);
             case HeroIntentKind.ClaimGhostReward:
@@ -631,17 +633,17 @@ public sealed partial class DungeonGameplaySystem(
                 return ExecuteUseQuickItem(runId, dungeon, floor, hero, actors, simulation, rng, intent.QuickItem, feedback);
 
             case HeroIntentKind.EquipItem:
-                return ExecuteEquipItem(runId, dungeon, hero, intent.ItemId, feedback);
+                return ExecuteEquipItem(runId, dungeon, hero, intent.ItemId, simulation.Now, feedback);
 
             case HeroIntentKind.UseArtifact:
             case HeroIntentKind.UnequipArtifact:
                 return ExecuteArtifact(runId, dungeon, hero, floor, actors, simulation, rng, intent, feedback);
 
             case HeroIntentKind.UnequipWeapon:
-                return ExecuteUnequip(runId, dungeon, hero, isArmor: false, feedback);
+                return ExecuteUnequip(runId, dungeon, hero, isArmor: false, simulation.Now, feedback);
 
             case HeroIntentKind.UnequipArmor:
-                return ExecuteUnequip(runId, dungeon, hero, isArmor: true, feedback);
+                return ExecuteUnequip(runId, dungeon, hero, isArmor: true, simulation.Now, feedback);
 
             case HeroIntentKind.UnequipRing:
                 return ExecuteUnequipRing(runId, dungeon, hero, intent.SlotIndex, feedback);
@@ -800,13 +802,13 @@ public sealed partial class DungeonGameplaySystem(
 
     private float ArmorMovementSpeed(FloorRuntimeState floor, HeroState hero, float now)
     {
-        var armor = hero.EquippedArmor;
+        var armor = hero.ActiveGlyphArmor;
         if (armor?.Glyph is not { } glyph) return 1f;
         var terrain = floor.Terrain[hero.Cell];
         switch (glyph.Id)
         {
             case ArmorGlyphRules.Bulk when terrain is TerrainType.Door or TerrainType.OpenDoor:
-                return WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings) / 3f;
+                return (1f / 3f) * WandAndRingRules.ComputeArcanaPowerMultiplier(hero.Belongings);
             case ArmorGlyphRules.Flow:
                 if (terrain == TerrainType.Water)
                 {
@@ -1173,10 +1175,10 @@ public sealed partial class DungeonGameplaySystem(
         var weapon = hero.EquippedWeapon;
         var weaponDef = weapon?.Definition;
         var weaponLvl = weapon?.EquipmentLevel ?? 0;
-        var accMult = EquipmentRules.ComputeWeaponAccuracyFactor(weaponDef, weaponLvl, hero.EffectiveStrength)
-                      * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings);
-        accMult *= WeaponEffects.Accuracy(hero, weapon);
-        var effectiveAtk = Math.Max(1, MathF.Floor(hero.AttackSkill * accMult + 0.5f));
+        float accuracy = hero.AttackSkill * WandAndRingRules.ComputeAccuracyMultiplier(hero.Belongings);
+        accuracy *= EquipmentRules.ComputeWeaponAccuracyFactor(weaponDef, weaponLvl, hero.EffectiveStrength);
+        accuracy *= WeaponEffects.Accuracy(hero, weapon);
+        var effectiveAtk = Math.Max(1, MathF.Floor(accuracy + 0.5f));
         var excessStrMax = EquipmentRules.ComputeWeaponExcessStrBonusMax(weaponDef, weaponLvl, hero.EffectiveStrength);
         var surpriseFloor = weaponDef?.SurpriseDamageFloorRatio ?? 0f;
         var effectiveMobDef = MobDefense(hero, mob,
@@ -1729,10 +1731,12 @@ public sealed partial class DungeonGameplaySystem(
         DungeonModel dungeon,
         HeroState hero,
         int itemId,
+        float now,
         List<DungeonFeedbackEvent> feedback)
     {
         var hadMightRing = WandAndRingRules.HasEquippedRing(hero.Belongings, ItemDefinitionId.RingMight);
-        bool replacingArmor = hero.EquippedArmor != null;
+        bool hadWeapon = hero.EquippedWeapon != null;
+        bool hadArmor = hero.EquippedArmor != null;
         if (!hero.Belongings.TryEquipFromBackpack(itemId, out var equipped, out var errorZh) || equipped is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, errorZh);
 
@@ -1755,17 +1759,26 @@ public sealed partial class DungeonGameplaySystem(
 
         var idTable = hero.Belongings.Identification;
         var displayName = equipped.FormatDisplayNameZh(idTable);
-        var warning = def.Category is ItemCategory.Weapon or ItemCategory.Armor
-            ? (hero.EffectiveStrength < EquipmentRules.ComputeStrReq(def, equipped.EquipmentLevel)
-                ? $"（力量不足 {hero.EffectiveStrength}/{EquipmentRules.ComputeStrReq(def, equipped.EquipmentLevel)}，将受到超重惩罚！）"
-                : string.Empty)
-            : string.Empty;
-        var curseWarning = equipped.Cursed ? " 不好！它带有 _诅咒_，无法直接卸下！" : string.Empty;
-        var verb = def.Category == ItemCategory.Ring ? "佩戴了" : "装备了";
-        dungeon.AppendLog(runId, $"你{verb} _{displayName}_。{warning}{curseWarning}");
+        // 普通穿戴不提示实际力量需求，未鉴定装备只能通过实战耗时等表现推断等级。
+        if (def.Category is ItemCategory.Weapon or ItemCategory.Armor)
+        {
+            if (equipped.Cursed)
+                dungeon.AppendLog(runId, def.Category == ItemCategory.Armor
+                    ? "这件护甲生疼地勒住了你。" : "你的手不受控制地握紧了这件武器。");
+        }
+        else
+        {
+            var curseWarning = equipped.Cursed ? " 不好！它带有 _诅咒_，无法直接卸下！" : string.Empty;
+            var verb = def.Category == ItemCategory.Ring ? "佩戴了" : "装备了";
+            dungeon.AppendLog(runId, $"你{verb} _{displayName}_。{curseWarning}");
+        }
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.EquipmentChanged, hero.Cell, hero.Cell, 0, displayName));
         dungeon.TouchMutation(runId);
-        return (true, replacingArmor && def.Category == ItemCategory.Armor ? 2f : EquipmentRules.EquipTime, false, null, null);
+        // 换武器和护甲时先卸后装，两次耗时都按行动开始时的寒冷状态结算。
+        bool replace = (def.Category == ItemCategory.Weapon && hadWeapon)
+            || (def.Category == ItemCategory.Armor && hadArmor);
+        float cost = EquipmentRules.EquipTime * (replace ? 2 : 1) / HeroChillSpeed(hero, now);
+        return (true, cost, false, null, null);
     }
 
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteUnequip(
@@ -1773,6 +1786,7 @@ public sealed partial class DungeonGameplaySystem(
         DungeonModel dungeon,
         HeroState hero,
         bool isArmor,
+        float now,
         List<DungeonFeedbackEvent> feedback)
     {
         var ok = isArmor
@@ -1784,10 +1798,9 @@ public sealed partial class DungeonGameplaySystem(
 
         hero.JustMovedThroughDoor = false;
         var name = unequipped.FormatDisplayNameZh(hero.Belongings.Identification);
-        dungeon.AppendLog(runId, $"你卸下了 _{name}_。");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.EquipmentChanged, hero.Cell, hero.Cell, 0, name));
         dungeon.TouchMutation(runId);
-        return (true, EquipmentRules.EquipTime, false, null, null);
+        return (true, EquipmentRules.EquipTime / HeroChillSpeed(hero, now), false, null, null);
     }
 
     private (bool Accepted, float TimeCost, bool FloorChanged, string? RejectReason, string? RejectMessage) ExecuteUseInventoryItem(
@@ -2954,11 +2967,11 @@ public sealed partial class DungeonGameplaySystem(
         var weaponEnc = EquipmentRules.ComputeWeaponEncumbrance(weaponDef, weaponLvl, hero.EffectiveStrength);
         var weaponDefBonus = weaponDef is null ? (int?)null : EquipmentRules.ComputeWeaponDefense(weaponDef, weaponLvl);
 
-        var evasionMult = EquipmentRules.ComputeArmorEvasionMultiplier(armorDef, armorLvl, hero.EffectiveStrength)
-                          * WandAndRingRules.ComputeEvasionMultiplier(hero.Belongings);
-        if (BuffRules.IsParalyzed(hero.Buffs)) evasionMult *= 0.5f;
-        var evasionBonus = EquipmentRules.ArmorEvasionBonus(armorLvl, hero.EquippedArmor?.Augment ?? EquipmentAugment.None);
-        var effectiveHeroDef = Math.Max(1, MathF.Floor(hero.DefenseSkill * evasionMult + evasionBonus + 0.5f));
+        float evasion = hero.DefenseSkill * WandAndRingRules.ComputeEvasionMultiplier(hero.Belongings);
+        if (BuffRules.IsParalyzed(hero.Buffs)) evasion *= 0.5f;
+        evasion = EquipmentRules.ApplyArmorEvasionPenalty(armorDef, armorLvl, hero.EffectiveStrength, evasion);
+        evasion += EquipmentRules.ArmorEvasionBonus(armorLvl, armor?.Augment ?? EquipmentAugment.None);
+        var effectiveHeroDef = Math.Max(1, MathF.Floor(evasion + 0.5f));
         var armorDrPenalty = EquipmentRules.ComputeArmorDrPenalty(armorDef, armorLvl, hero.EffectiveStrength);
 
         return new DefenseRoll(effectiveHeroDef, hero.ArmorDrMax, CombatMultiplier(hero.Buffs) * EvasionFactor(hero),
