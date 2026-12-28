@@ -2,6 +2,7 @@
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
+using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.random;
 using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
@@ -85,6 +86,34 @@ public sealed class EquipmentLifecycleTests : EquipmentCommandFixture
     [InlineData(MagesStaff)]
     [InlineData(Pickaxe)]
     public Task SecondaryMeleeItem(string id) => Wearable(id);
+
+    // 4.0.4 实测，15 力量时两件装备均显示 16?，隐藏的 +1 刚好消除超力惩罚。
+    [Theory]
+    [InlineData(Longsword, 0, 1.2f)]
+    [InlineData(Longsword, 1, 1f)]
+    [InlineData(ArmorScale, 0, 1.2f)]
+    [InlineData(ArmorScale, 1, 1f)]
+    public async Task UnidentifiedGearUsesActualLevelForActionTime(string id, int level, float cost)
+    {
+        Hero.Strength = 15;
+        var item = ItemInstance.Create(Dungeon.AllocateItemId(Run), id, 1, level, false, false);
+        Assert.True(Bag.TryCollect(item));
+        await Act(HeroIntent.Equip(item.ItemId));
+        bool weapon = id == Longsword;
+        int origin = Hero.Cell;
+        if (weapon) Target();
+        else Floor.SetTerrain(origin + 1, TerrainType.Empty);
+
+        float start = Time;
+        await Act(HeroIntent.Step(1, 0));
+        Assert.Equal(weapon ? origin : origin + 1, Hero.Cell);
+        Assert.Equal(cost, Time - start, 4);
+        var worn = (weapon ? View.EquippedWeapon : View.EquippedArmor)!;
+        Assert.Equal(item.ItemId, worn.ItemId);
+        Assert.False(worn.Identified);
+        Assert.Equal(0, worn.Level);
+        Assert.Equal(16, worn.StrReq);
+    }
 
     private async Task Wearable(string id)
     {
