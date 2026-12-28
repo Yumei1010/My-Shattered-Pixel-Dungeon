@@ -1394,7 +1394,11 @@ public sealed partial class DungeonGameplaySystem(
         }
         mob.Buffs.Clear();
         mob.PumpedUp = 0;
-        // Char.attack 只在英雄直接击杀时报告战果。陷阱、持续伤害和友军死亡不能冒充英雄击杀。
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobDied, hero.Cell, mob.Cell, 0, mob.NameZh));
+
+        ReleaseMobRewards(runId, dungeon, floor, hero, mob, rng, feedback, wasAlly);
+
+        // Char.attack 在死亡与经验结算返回后报告战果，戒指自然鉴定等提示应先于击杀日志。
         if (!floor.Visibility.IsVisible(mob.Cell))
         {
             if (hero.IsAlive) dungeon.AppendLog(runId, "你依稀听到远处有什么东西死掉了。", new(AdventureAction.DistantDeath));
@@ -1403,9 +1407,6 @@ public sealed partial class DungeonGameplaySystem(
             dungeon.AppendLog(runId, $"你击败了 _{mob.NameZh}_！", new(AdventureAction.Defeat, LogSubject(mob)));
         else
             dungeon.AppendLog(runId, $"_{mob.NameZh}_ 死亡。", new(AdventureAction.HistoryOnly));
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.MobDied, hero.Cell, mob.Cell, 0, mob.NameZh));
-
-        ReleaseMobRewards(runId, dungeon, floor, hero, mob, rng, feedback, wasAlly);
     }
 
     private static void ReleaseMobRewards(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,
