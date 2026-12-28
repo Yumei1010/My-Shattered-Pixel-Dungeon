@@ -71,11 +71,40 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
             Floor.Plants[cell] = new() { Cell = cell, Kind = PlantKind.Starflower };
         var wand = Wand(id);
         int charges = wand.CurCharges;
+        DungeonViewSnapshot? after = null;
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => after = e.Snapshot);
         await Act(HeroIntent.Zap(wand.ItemId, aim));
+        Assert.Equal(WandImpactKind.None, Assert.Single(after!.Feedback, f => f.Kind == DungeonFeedbackKind.WandZapped).WandImpact);
         Assert.False(Floor.Plants.ContainsKey(impact));
         Assert.True(Floor.Plants.ContainsKey(aim));
         Assert.Equal(charges - 1, wand.CurCharges);
         Assert.Equal(1, Time);
+    }
+
+    [Theory]
+    [InlineData(WandMagicMissile, false)]
+    [InlineData(WandFrost, false)]
+    [InlineData(WandFrost, true)]
+    [InlineData(WandLivingEarth, false)]
+    [InlineData(WandCorruption, false)]
+    public async Task BlindWandContactDoesNotGrantPhysicalSurprise(string id, bool frozen)
+    {
+        int impact = Lane();
+        var mob = At(impact);
+        if (frozen) BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Frost, 5);
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Blindness, 5);
+        var sight = new bool[Floor.Size.Length];
+        sight[Hero.Cell] = true;
+        Floor.Visibility.RestoreState(sight, sight.ToArray(), new bool[sight.Length]);
+        Assert.False(Dungeon.BuildViewSnapshot().Visible[impact]);
+        DungeonViewSnapshot? after = null;
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => after = e.Snapshot);
+        await Act(HeroIntent.Zap(Wand(id).ItemId, impact + 1));
+        var zap = Assert.Single(after!.Feedback, f => f.Kind == DungeonFeedbackKind.WandZapped);
+        Assert.Equal(impact, zap.TargetCell);
+        Assert.Equal(frozen ? WandImpactKind.None : WandImpactKind.Hit, zap.WandImpact);
+        Assert.DoesNotContain(after.Feedback, f => f.Kind == DungeonFeedbackKind.HeroSurpriseHit);
+        Assert.False(after.Visible[impact]);
     }
 
     [Theory]

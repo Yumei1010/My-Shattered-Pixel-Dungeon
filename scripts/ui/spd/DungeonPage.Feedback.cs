@@ -191,7 +191,7 @@ public partial class DungeonPage
                 heardLightning |= lightning;
                 if (duration > 0) yield return duration;
                 if (magic) _dungeonCanvas.ShowMagicImpact(before, after, cue);
-                if (magic && DungeonFeedbackAudio.PlayMagicImpact(this, before, cue))
+                if (magic && DungeonFeedbackAudio.PlayMagicImpact(this, cue))
                     TraceCue(after, "impact", "hit_magic.mp3");
                 if (magic && cue.Label == ItemDefinitionId.WandBlastWave)
                 {

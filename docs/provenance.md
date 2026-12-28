@@ -451,3 +451,4 @@ R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、S
 - [升级预览](../scripts/ui/spd/DungeonPage.Upgrades.cs)和[物品快照](../scripts/cqrs/dungeon/DungeonSnapshotTypes.cs)参照 WndUpgrade、ClassArmor、Weapon.level 与 Armor.level，按职业甲继承的阶数和已知的注能等级计算升级前后力量需求。
 - [楼层提示与手册](../scripts/ui/spd/DungeonPage.Journal.cs)、[钥匙排列](../scripts/presentation/HudKeyDisplay.cs)和[进层日志](../scripts/ui/spd/AdventureText.cs)对照 Shattered Pixel Dungeon 4.0.3（`0fbf411d`）的 MenuPane、KeyDisplay、Icons、GameScene、Notes、WndJournal、ScrollingGridPane 及 Key。沿用已收录的楼层图标、菜单图集和本地化文本。另用 4.0.4 桌面发行版核对进层、楼层说明、拾取和开锁。
 - [盲区伏击与飘字](../scripts/ui/spd/SpdDungeonCanvas.cs)参照 Shattered Pixel Dungeon 4.0.3（`0fbf411d`）的 Mob.defenseProc、Surprise、CharSprite、GameScene 与 FogOfWar。使用 4.0.4 桌面发行版逐帧核对高草后方的已探索暗区、未探索区域和可见目标。
+- [法杖命中音效](../scripts/ui/spd/DungeonFeedbackAudio.cs)参照同版 WandOfMagicMissile、WandOfFrost、WandOfLivingEarth 和 WandOfCorruption 的 onZap。以施法结算中的命中、冻结和守卫状态选择已有音效。

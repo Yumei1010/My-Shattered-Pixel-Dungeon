@@ -258,22 +258,18 @@ internal static class DungeonFeedbackAudio
         return new("hit.mp3", Pitch: HitPitch());
     }
 
-    public static bool PlayMagicImpact(Node host, DungeonViewSnapshot before, DungeonFeedbackEvent feedback)
+    public static bool PlayMagicImpact(Node host, DungeonFeedbackEvent feedback)
     {
+        if (feedback.WandImpact == WandImpactKind.None) return false;
         float pitch = feedback.Label switch
         {
             WandMagicMissile => 1f,
             WandFrost => 1.1f,
-            WandLivingEarth => .9f,
+            WandLivingEarth => feedback.WandImpact == WandImpactKind.Guardian ? .9f : .8f,
             WandCorruption => .8f,
             _ => 0f
         };
-        if (pitch == 0 || before.VisibleMobs.FirstOrDefault(m => m.Cell == feedback.TargetCell) is not { } target)
-            return false;
-        if (feedback.Label == WandFrost && !target.Buffs.IsDefaultOrEmpty &&
-            target.Buffs.Any(b => b.Kind == BuffKind.Frost)) return false;
-        if (feedback.Label == WandLivingEarth && target.Kind != MobKind.EarthGuardian) pitch = .8f;
-        return SpdUiAudio.PlaySfx(host, "hit_magic.mp3", pitch: pitch * HitPitch());
+        return pitch > 0 && SpdUiAudio.PlaySfx(host, "hit_magic.mp3", pitch: pitch * HitPitch());
     }
 
     private static Cue Hit(string? weapon) => weapon switch

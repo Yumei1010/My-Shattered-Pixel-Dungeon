@@ -215,9 +215,9 @@ public sealed partial class DungeonGameplaySystem
         ItemInstance wand, BallisticaResult bolt, int lvl, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var hitCell = bolt.CollisionPos;
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, lvl, ItemDefinitionId.WandMagicMissile));
-
         var mob = FindAliveMobAt(floor, hitCell);
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, lvl, ItemDefinitionId.WandMagicMissile)
+            { WandImpact = mob == null ? WandImpactKind.None : WandImpactKind.Hit });
         if (mob is null)
         {
             PressWandCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
@@ -305,6 +305,7 @@ public sealed partial class DungeonGameplaySystem
         BallisticaResult bolt, int lvl, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
         var hitCell = bolt.CollisionPos;
+        int zap = feedback.Count;
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, hitCell, lvl, ItemDefinitionId.WandFrost));
         FreezeGroundItems(runId, dungeon, floor, hero, hitCell, rng, feedback);
         if (floor.EternalFire.Contains(hitCell)) floor.ExtinguishBarrier();
@@ -321,6 +322,7 @@ public sealed partial class DungeonGameplaySystem
         var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandFrost, lvl);
         var dmg = rng.NormalIntRange(min, max);
         if (BuffRules.HasBuff(mob.Buffs, BuffKind.Frost)) return;
+        feedback[zap] = feedback[zap] with { WandImpact = WandImpactKind.Hit };
         if (BuffRules.GetBuff(mob.Buffs, BuffKind.Chill) is { } chill)
             dmg = (int)Math.Floor(dmg * Math.Pow(.9333f, Math.Min(10, chill.Remaining)) + .5);
 

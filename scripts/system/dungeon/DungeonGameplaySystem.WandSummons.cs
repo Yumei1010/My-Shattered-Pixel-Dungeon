@@ -107,7 +107,12 @@ public sealed partial class DungeonGameplaySystem
         var guardian = floor.Mobs.Values.FirstOrDefault(m => m.Kind == MobKind.EarthGuardian && m.IsAlive);
         var (min, max) = WandAndRingRules.ComputeWandDamageRange(ItemDefinitionId.WandLivingEarth, level);
         int damage = rng.NormalIntRange(min, max);
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, cell, level, ItemDefinitionId.WandLivingEarth));
+        int zap = feedback.Count;
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, cell, level, ItemDefinitionId.WandLivingEarth)
+        {
+            WandImpact = target == null ? WandImpactKind.None
+                : target == guardian ? WandImpactKind.Guardian : WandImpactKind.Hit
+        });
         bool grant = target != null && (target == guardian || IsEnemy(target) || target.IsHiddenMimic);
         if (target != null && target != guardian)
             ApplyWandDamageToMob(runId, dungeon, floor, hero, target, actors, simulation, damage, "灵壤法杖", rng, feedback);
@@ -135,6 +140,7 @@ public sealed partial class DungeonGameplaySystem
                 return;
             level = armor.FlatPerTick;
             guardian = Summon(runId, dungeon, floor, actors, simulation, dest, MobKind.EarthGuardian, new(level));
+            feedback[zap] = feedback[zap] with { WandImpact = WandImpactKind.Guardian };
             guardian.Hp = (int)armor.Remaining;
             hero.Buffs.Remove(armor);
         }

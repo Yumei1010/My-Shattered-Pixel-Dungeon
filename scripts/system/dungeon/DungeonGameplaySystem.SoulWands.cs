@@ -21,8 +21,9 @@ public sealed partial class DungeonGameplaySystem
         ActorModel actors, SimulationModel simulation, string id, int cell, int level, IRandomStream rng,
         List<DungeonFeedbackEvent> feedback)
     {
-        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, cell, 0, id));
         var mob = FindAliveMobAt(floor, cell);
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WandZapped, hero.Cell, cell, 0, id)
+            { WandImpact = id == ItemDefinitionId.WandCorruption && mob != null ? WandImpactKind.Hit : WandImpactKind.None });
         if (mob == null)
         {
             if (id == ItemDefinitionId.WandCorruption)

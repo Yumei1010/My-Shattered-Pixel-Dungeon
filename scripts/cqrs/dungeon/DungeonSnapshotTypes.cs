@@ -81,6 +81,9 @@ public enum DungeonDamageSource
     Unknown, Blast, Fall, Collision, Lightning, PsionicBlast, ToxicGas, Electricity, Deferred, Magic, Rockfall, Burning
 }
 
+// 施法时确定的命中反馈，不依赖可见怪物列表，也不携带目标身份或属性。
+public enum WandImpactKind { None, Hit, Guardian }
+
 public readonly record struct DungeonFeedbackEvent(
     DungeonFeedbackKind Kind,
     int SourceCell,
@@ -102,6 +105,8 @@ public readonly record struct DungeonFeedbackEvent(
 
     // 连续出手时，最后一拍的表情不能覆盖前一次出手。
     [JsonIgnore] public MobEmote? AttackEmote { get; init; }
+
+    [JsonIgnore] public WandImpactKind WandImpact { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsParried { get; init; }
