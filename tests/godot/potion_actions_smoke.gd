@@ -35,6 +35,9 @@ func _run() -> void:
 	if page.get("LiveTurnCount") != 0 or (mastery and not picker.visible) or (dragon and not page.get("IsAimingMode")):
 		_fail("Unknown potion failed to open a choice before turn advancement.")
 		return
+	if page.get_node("DungeonCanvas").get("ActivePopupCount") != 0:
+		_fail("Identifying a potion before target selection must not spawn floating text.")
+		return
 	await _capture_save(id)
 	if mastery or dragon:
 		if dragon: await _click_control(_find_button(page, "CancelThrow"))
