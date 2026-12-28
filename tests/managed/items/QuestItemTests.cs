@@ -502,6 +502,22 @@ public sealed partial class QuestItemTests : EquipmentCommandFixture
         Assert.Equal(1, Hero.KeyRing.GetCount(1, kind));
     }
 
+    [Fact]
+    public async Task RandomMaskValidatesBeforeConsuming()
+    {
+        await StartHero("warrior");
+        var mask = Give(TengusMask);
+        var random = HeroIntent.WearMaskRandomly(mask.ItemId);
+        await Act(new HeroIntent(HeroIntentKind.WearMask, ItemId: mask.ItemId));
+        await Act(random with { Subclass = "warlock" });
+        Assert.Equal(0, Time);
+        Assert.Null(Hero.Quests.Subclass);
+        await Act(random);
+        Assert.Equal(1, Time);
+        Assert.Contains(Hero.Quests.Subclass, new[] { "berserker", "gladiator" });
+        Assert.Equal(0, Bag.CountByDefinition(TengusMask));
+    }
+
     public static IEnumerable<object[]> Choices => QuestProgress.Choices.Select(c => new object[] { c.Holder, c.Id });
 
     [Theory, MemberData(nameof(Choices))]

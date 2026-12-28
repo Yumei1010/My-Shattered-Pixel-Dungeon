@@ -177,6 +177,24 @@ public sealed class RingLifecycleTests : EquipmentCommandFixture
     }
 
     [Fact]
+    public async Task UpgradeKeepsUnknownRingHiddenUntilIdentified()
+    {
+        var ring = ItemInstance.Create(Dungeon.AllocateItemId(Run), RingAccuracy, 1, 2, false, false);
+        Assert.True(Bag.TryCollect(ring));
+        var gem = ring.FormatDisplayNameZh(Bag.Identification);
+        await Act(HeroIntent.UseItem(Give(ScrollUpgrade).ItemId, ring.ItemId));
+        await Resume();
+        Assert.Equal(3, Bag.FindInBackpack(ring.ItemId)!.Level);
+        Assert.False(Bag.IsTypeIdentified(RingAccuracy));
+        var view = Dungeon.BuildViewSnapshot().Hero.Backpack.Single(i => i.ItemId == ring.ItemId);
+        Assert.Equal((gem, false, false, 0), (view.DisplayNameZh, view.Identified, view.CursedKnown, view.Level));
+        await Act(HeroIntent.UseItem(Give(ScrollIdentify).ItemId, ring.ItemId));
+        view = Dungeon.BuildViewSnapshot().Hero.Backpack.Single(i => i.ItemId == ring.ItemId);
+        Assert.True(view.TypeIdentified && view.FullyIdentified);
+        Assert.Equal(3, view.Level);
+    }
+
+    [Fact]
     public async Task ThiefsIntuitionLearnsTypeOnEquipAndOnlyIdentifiesWornInstanceAtHalfALevel()
     {
         Hero.Warrior = Hero.Warrior with

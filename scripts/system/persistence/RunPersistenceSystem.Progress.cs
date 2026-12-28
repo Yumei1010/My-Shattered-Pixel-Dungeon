@@ -161,7 +161,7 @@ public sealed partial class RunPersistenceSystem
         for (int i = 0; i < HeroQuickSlotsState.SlotCount; i++)
         {
             var slot = bag.QuickSlots.GetSlot(i);
-            if (slot.Kind == QuickSlotBindingKind.Waterskin && hero.WaterskinBag == null)
+            if (slot.Kind == QuickSlotBindingKind.Waterskin && hero.HasWaterskin)
                 yield return new(ItemDefinitionId.Waterskin, 0, hero.DewCharges, i + 1);
             if (slot.Kind == QuickSlotBindingKind.Item && bag.FindOwnedAnywhere(slot.ItemId) is { } item)
                 yield return new(item.DefinitionId, item.Level, item.Quantity, i + 1);

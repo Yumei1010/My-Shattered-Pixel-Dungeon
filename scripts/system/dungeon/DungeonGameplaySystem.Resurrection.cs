@@ -92,7 +92,7 @@ public sealed partial class DungeonGameplaySystem
     {
         var bag = hero.Belongings;
         int first = intent.ItemId, second = intent.TargetItemId;
-        bool Valid(int id) => id == HeroIntent.WaterskinQuickSlotItemId ? hero.WaterskinBag == null :
+        bool Valid(int id) => id == HeroIntent.WaterskinQuickSlotItemId ? hero.HasWaterskin :
             id == 0 || bag.FindOwnedAnywhere(id) is { } item
             && ConsumableRules.CanKeep(item.Definition);
         if (!hero.PendingResurrection || intent.Kind != HeroIntentKind.Resurrect
@@ -121,7 +121,7 @@ public sealed partial class DungeonGameplaySystem
         bag.LeaveBackpack(heap, first, second, floor.FloorId is { Branch: 1, Depth: >= 11 and <= 14 });
         foreach (var item in heap.Items.Where(i => i.DefinitionId == ShatteredPot))
             MoveBees(floor, -1, drop, item.Quantity);
-        if (first != HeroIntent.WaterskinQuickSlotItemId && second != HeroIntent.WaterskinQuickSlotItemId)
+        if (hero.HasWaterskin && first != HeroIntent.WaterskinQuickSlotItemId && second != HeroIntent.WaterskinQuickSlotItemId)
             hero.WaterskinBag ??= heap;
         floor.Heaps.Add(drop, heap);
         hero.PendingResurrection = false;

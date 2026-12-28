@@ -208,7 +208,7 @@ public static class WandAndRingRules
         belongings.MagicSuppressed?.Invoke() != true && ((belongings.EquippedRing1 is { } r1 && string.Equals(r1.DefinitionId, ringDefinitionId, StringComparison.Ordinal))
         || (belongings.EquippedRing2 is { } r2 && string.Equals(r2.DefinitionId, ringDefinitionId, StringComparison.Ordinal)));
 
-    private static float Multiplier(string id, float bonus)
+    internal static float Multiplier(string id, float bonus)
     {
         float factor = id switch
         {

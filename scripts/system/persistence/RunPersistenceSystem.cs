@@ -553,6 +553,7 @@ public sealed partial class RunPersistenceSystem(
                     IncompleteGoldHistory = hero.IncompleteGoldHistory,
                     CustomSeed = hero.CustomSeed,
                     Milestones = hero.Milestones,
+                    DroppedWaterskinId = hero.DroppedWaterskinId,
                     DewCharges = hero.DewCharges,
                     MaxDewCharges = hero.MaxDewCharges,
                     RegenCounter = hero.RegenCounter,

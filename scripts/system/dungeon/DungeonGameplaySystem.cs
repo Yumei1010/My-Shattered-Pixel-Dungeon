@@ -361,7 +361,7 @@ public sealed partial class DungeonGameplaySystem(
             return true;
         }
         if (change.Title == null || notes.Length + hero.JournalNotes.Length >= ItemNote.Limit ||
-            intent.ItemId == HeroIntent.WaterskinQuickSlotItemId && hero.WaterskinBag != null) return false;
+            intent.ItemId == HeroIntent.WaterskinQuickSlotItemId && !hero.HasWaterskin) return false;
         var id = intent.ItemId;
         var definition = id == HeroIntent.WaterskinQuickSlotItemId ? ItemDefinitionId.Waterskin :
             hero.Belongings.FindOwnedAnywhere(id)?.DefinitionId;
@@ -534,11 +534,12 @@ public sealed partial class DungeonGameplaySystem(
             case HeroIntentKind.GiveSmith:
             case HeroIntentKind.OpenTokenDoor:
                 return QuestAction(runId, dungeon, hero, floor, actors, intent);
+            case HeroIntentKind.WearMaskRandomly:
             case HeroIntentKind.WearMask:
             case HeroIntentKind.EndWithAmulet:
             case HeroIntentKind.KeepAmulet:
             case HeroIntentKind.BeginAscent:
-                return UseMilestone(runId, dungeon, hero, floor, intent);
+                return UseMilestone(runId, dungeon, hero, floor, intent, rng);
             case HeroIntentKind.TrainRandomTalent:
                 if (!WarriorRules.TrainRandom(hero, intent.TalentTier, intent.ExpectedRank, intent.Quantity, rng))
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, null);
@@ -1642,7 +1643,7 @@ public sealed partial class DungeonGameplaySystem(
         switch (kind)
         {
             case QuickItemKind.Waterskin:
-                if (hero.WaterskinBag != null)
+                if (!hero.HasWaterskin)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "水袋在遗失的背包中。");
                 if (hero.DewCharges <= 0)
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "水袋目前是空的。");
@@ -1903,7 +1904,7 @@ public sealed partial class DungeonGameplaySystem(
     {
         if (floor.Depth >= 5 && floor.Terrain[hero.Cell] == TerrainType.Chasm)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "下方区域尚未开放。");
-        if (!hero.Belongings.TryDetachForGround(itemId, quantity, () => dungeon.AllocateItemId(runId), out var dropped, keepPlaceholder: false) || dropped is null)
+        if (DetachForGround(runId, dungeon, hero, itemId, quantity, throwing: false) is not { } dropped)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "无法放下该物品。");
 
         if (dropped.DefinitionId == ItemDefinitionId.BeaconOfReturning && hero.Belongings.CountByDefinition(dropped.DefinitionId) == 0)
@@ -3202,6 +3203,11 @@ public sealed partial class DungeonGameplaySystem(
 
             switch (item.DefinitionId)
             {
+                case ItemDefinitionId.Waterskin when item.ItemId == hero.DroppedWaterskinId:
+                    hero.DroppedWaterskinId = 0;
+                    floor.Items.RemoveAt(i);
+                    PickedUp(item, 1, ItemCatalog.Get(item.DefinitionId).NameZh);
+                    break;
                 case ItemDefinitionId.RosePetal:
                 case ItemDefinitionId.HourglassSandBag:
                     if (!CollectArtifactMaterial(hero, floor, item.DefinitionId)) break;
@@ -3223,7 +3229,7 @@ public sealed partial class DungeonGameplaySystem(
                     floor.Items.RemoveAt(i);
                     break;
                 case ItemDefinitionId.Dewdrop:
-                    if (hero.WaterskinBag == null && hero.DewCharges < hero.MaxDewCharges)
+                    if (hero.HasWaterskin && hero.DewCharges < hero.MaxDewCharges)
                     {
                         hero.DewCharges = Math.Min(hero.MaxDewCharges, hero.DewCharges + item.Quantity);
                         dungeon.AppendLog(runId, "拾取了 _露珠_（水袋充能 +1）。", new(AdventureAction.Dew));

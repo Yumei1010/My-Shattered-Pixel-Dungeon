@@ -14,7 +14,7 @@ internal static class CatalogDiscovery
     internal static IEnumerable<string> Observed(HeroState hero)
     {
         var bag = hero.Belongings;
-        if (hero.WaterskinBag == null) yield return ItemDefinitionId.Waterskin;
+        if (hero.HasWaterskin) yield return ItemDefinitionId.Waterskin;
         if (hero.GoldCollected > 0) yield return ItemDefinitionId.Gold;
         if (hero.AlchemyEnergy > 0) yield return "energy_crystal";
         if (hero.DewCharges > 0) yield return ItemDefinitionId.Dewdrop;

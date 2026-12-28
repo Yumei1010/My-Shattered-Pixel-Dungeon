@@ -20,17 +20,19 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 public sealed partial class DungeonGameplaySystem
 {
     private static (bool, float, bool, string?, string?) UseMilestone(RunId runId, DungeonModel dungeon,
-        HeroState hero, FloorRuntimeState floor, HeroIntent intent)
+        HeroState hero, FloorRuntimeState floor, HeroIntent intent, IRandomStream rng)
     {
         var item = hero.Belongings.FindInBackpack(intent.ItemId);
-        if (intent.Kind == HeroIntentKind.WearMask)
+        if (intent.Kind is HeroIntentKind.WearMask or HeroIntentKind.WearMaskRandomly)
         {
-            var choice = QuestProgress.Choices.FirstOrDefault(c => c.Holder == hero.HeroClassId && c.Id == intent.Subclass);
-            if (item?.DefinitionId != TengusMask || hero.Quests.Subclass != null || choice == null ||
-                !hero.Belongings.TryConsumeOneFromBackpack(item.ItemId, out _))
+            bool random = intent.Kind == HeroIntentKind.WearMaskRandomly;
+            var choices = QuestProgress.Choices.Where(c => c.Holder == hero.HeroClassId && (random || c.Id == intent.Subclass)).ToArray();
+            if (item?.DefinitionId != TengusMask || hero.Quests.Subclass != null || choices.Length == 0 ||
+                random && intent.Subclass != null || !hero.Belongings.TryConsumeOneFromBackpack(item.ItemId, out _))
                 return (false, 0, false, RunReasonCodes.InvalidTarget, "无法选择这项专精。");
+            var choice = choices[random ? rng.NextInt(choices.Length) : 0];
             hero.Quests = hero.Quests with { Subclass = choice.Id };
-            dungeon.AppendLog(runId, $"你戴上面具，成为了 _{choice.NameZh}_。");
+            dungeon.AppendLog(runId, "面具瓦解了，它所蕴含的能量涌入了你的身体。", new(AdventureAction.MaskUsed));
             dungeon.TouchMutation(runId);
             return (true, 1, false, null, null);
         }

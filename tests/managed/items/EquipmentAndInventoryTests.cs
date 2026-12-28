@@ -564,10 +564,12 @@ public sealed class EquipmentAndInventoryTests : IDisposable
             Assert.Equal(RunRequestStatus.Rejected, unequipRes.Status);
             Assert.Equal(cursedArmorId, hero.EquippedArmor!.ItemId);
 
-            // 阅读升级卷轴强化已穿戴诅咒皮甲：+0 -> +1，解除诅咒，鉴定为真，力量需求从 12 降至 11！
+            // 升级解除已知的绑定，真实需求降至 11，未鉴定详情仍使用基础等级。
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.UseItem(upgradeScrollId, cursedArmorId)));
-            Assert.Equal(1, latest.Hero.EquippedArmor!.Level);
-            Assert.True(latest.Hero.EquippedArmor.Identified);
+            Assert.Equal(1, hero.EquippedArmor!.Level);
+            Assert.Equal(0, latest.Hero.EquippedArmor!.Level);
+            Assert.False(latest.Hero.EquippedArmor.Identified);
+            Assert.Equal(12, latest.Hero.EquippedArmor.StrReq);
             Assert.False(latest.Hero.EquippedArmor.Cursed);
             Assert.Equal(11, latest.Hero.ArmorStrReq);
             Assert.Contains(latest.Feedback, f => f.Kind == DungeonFeedbackKind.ItemUpgraded);
@@ -576,7 +578,7 @@ public sealed class EquipmentAndInventoryTests : IDisposable
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.UnequipArmor()));
             Assert.Null(latest.Hero.EquippedArmor);
             Assert.Equal(0, latest.Hero.ArmorTier);
-            Assert.Contains(latest.Hero.Backpack, i => i.ItemId == cursedArmorId && i.Level == 1 && !i.Cursed);
+            Assert.Contains(latest.Hero.Backpack, i => i.ItemId == cursedArmorId && !i.Identified && i.Level == 0 && !i.Cursed);
             AssertUniqueItemIdsEverywhere(dungeon);
         }
         finally

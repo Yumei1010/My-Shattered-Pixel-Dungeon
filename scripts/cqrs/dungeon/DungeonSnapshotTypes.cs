@@ -505,7 +505,8 @@ public sealed record GroundItemSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Hidden = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ItemSnapshot? MissileDetails = null)
 {
-    [JsonIgnore] public ItemSnapshot? WandDetails { get; init; }
+    [JsonIgnore] public ItemSnapshot? Details { get; init; } = MissileDetails;
+    [JsonIgnore] public ItemSnapshot? WandDetails => Details is { WandInfo: not null } ? Details : null;
     [JsonIgnore] public WeaponModifier? Modifier { get; init; }
     [JsonIgnore] public ArmorGlyph? Glyph { get; init; }
 }

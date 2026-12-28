@@ -651,7 +651,9 @@ public sealed partial class DungeonGameplaySystem
                     dungeon.TouchMutation(runId);
                     return true;
                 }
-                if (item.DefinitionId == ItemDefinitionId.Dewdrop && hero.WaterskinBag == null && hero.DewCharges < hero.MaxDewCharges)
+                if (hero.DewCharges < hero.MaxDewCharges &&
+                    (item.DefinitionId == ItemDefinitionId.Waterskin && item.ItemId == hero.DroppedWaterskinId ||
+                     item.DefinitionId == ItemDefinitionId.Dewdrop && hero.HasWaterskin))
                 {
                     hero.DewCharges = hero.MaxDewCharges;
                     floor.Wells.Remove(cell);

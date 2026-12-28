@@ -28,7 +28,7 @@ public enum HeroIntentKind
     TrainTalent, DetachSeal, AffixSeal, TransferItem, TipDarts, CleanDarts, AugmentEquipment,
     WearCrown, WearCrownRandomly, ChooseArmorAbility, TransferArmor, Shoot, ResolvePotion, ResolveScroll, LightThrow, Resurrect, ImbueStaff, DismissWard, UseArtifact, UnequipArtifact,
     WearMask, EndWithAmulet, KeepAmulet, BeginAscent, GiveWandmaker, Mine, GiveSmith, OpenTokenDoor, EscapeVault, PickaxeStrike, ClaimMirror, Brew, EnergizeItem, ChooseTrinket, CancelAlchemy, ClaimGhostReward, WalkToCell, RestStep, PickUp,
-    WriteItemNote, ReadJournalPage, TrainRandomTalent, WriteJournalNote, Jump, OpenHeap
+    WriteItemNote, ReadJournalPage, TrainRandomTalent, WriteJournalNote, Jump, OpenHeap, WearMaskRandomly
 }
 
 public enum QuickItemKind
@@ -94,6 +94,7 @@ public sealed record HeroIntent(
         new(HeroIntentKind.ChooseTrinket, ItemId: catalyst, SlotIndex: index, AlchemySequence: sequence);
     public static HeroIntent CancelAlchemy(long sequence) => new(HeroIntentKind.CancelAlchemy, AlchemySequence: sequence);
 
+    public static HeroIntent WearMaskRandomly(int id) => new(HeroIntentKind.WearMaskRandomly, ItemId: id);
     public static HeroIntent WearMask(int id, string subclass) =>
         new(HeroIntentKind.WearMask, ItemId: id, Subclass: subclass);
 

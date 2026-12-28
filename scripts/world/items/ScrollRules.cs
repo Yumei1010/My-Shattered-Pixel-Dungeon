@@ -65,6 +65,16 @@ public static class ScrollRules
     public static bool Exotic(string id) => Regular.ContainsKey(id);
     public static bool Inventory(string id) => id is ScrollUpgrade or ScrollIdentify or ScrollRemoveCurse or ScrollTransmutation;
     public static bool Selects(string id) => Inventory(id) || id is ScrollEnchantment or ScrollMetamorphosis or ScrollSirensSong;
+    // ScrollOfIdentify 按已知信息筛选。药水和卷轴只需识别种类，戒指和法杖还有独立的鉴定进度。
+    public static bool CanIdentify(ItemCategory category, bool typeKnown, bool levelKnown, bool curseKnown, bool chargeKnown) =>
+        category switch
+        {
+            ItemCategory.Potion or ItemCategory.Scroll => !typeKnown,
+            ItemCategory.Ring => !typeKnown || !levelKnown || !curseKnown,
+            ItemCategory.Wand => !levelKnown || !curseKnown || !chargeKnown,
+            _ => !levelKnown
+        };
+
     public static bool CanTransmute(ItemDefinition def, bool imbued = false) =>
         def.Id == MagesStaff && imbued || def.Category == ItemCategory.Trinket ||
         def.Category == ItemCategory.Artifact && def.Id is not (CloakOfShadows or HolyTome) ||

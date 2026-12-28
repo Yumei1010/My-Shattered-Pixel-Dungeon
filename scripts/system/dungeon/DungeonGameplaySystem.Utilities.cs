@@ -24,6 +24,22 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 public sealed partial class DungeonGameplaySystem
 {
+    private static ItemInstance? DetachForGround(RunId runId, DungeonModel dungeon, HeroState hero,
+        int itemId, int quantity, bool throwing)
+    {
+        if (itemId != HeroIntent.WaterskinQuickSlotItemId)
+        {
+            return hero.Belongings.TryDetachForGround(itemId, quantity, () => dungeon.AllocateItemId(runId),
+                out var detached, keepPlaceholder: throwing) ? detached : null;
+        }
+        if (!hero.HasWaterskin || quantity != 1) return null;
+        var slots = hero.Belongings.QuickSlots;
+        for (int i = 0; i < slots.Slots.Count; i++)
+            if (slots.GetSlot(i).Kind == QuickSlotBindingKind.Waterskin) slots.ClearSlot(i);
+        hero.DroppedWaterskinId = dungeon.AllocateItemId(runId);
+        return new ItemInstance { ItemId = hero.DroppedWaterskinId, DefinitionId = Waterskin, CursedKnown = true };
+    }
+
     private (bool, float, bool, string?, string?) UseUtility(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,
         HeroState hero, ActorModel actors, SimulationModel simulation, ItemInstance item, HeroIntent intent, IRandomStream rng)
     {
@@ -33,7 +49,7 @@ public sealed partial class DungeonGameplaySystem
         switch (item.DefinitionId)
         {
             case Ankh:
-                if (hero.WaterskinBag != null || hero.DewCharges < hero.MaxDewCharges)
+                if (!hero.HasWaterskin || hero.DewCharges < hero.MaxDewCharges)
                     return (false, 0, false, RunReasonCodes.InvalidTarget, "祝福十字架需要装满水袋。");
                 hero.DewCharges = 0;
                 item.DefinitionId = BlessedAnkh;

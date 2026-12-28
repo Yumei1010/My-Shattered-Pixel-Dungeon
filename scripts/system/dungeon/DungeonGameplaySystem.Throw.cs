@@ -52,7 +52,10 @@ public sealed partial class DungeonGameplaySystem
         if (!floor.Size.ContainsCell(targetCell))
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择有效目标。");
 
-        var sourceStack = shooting ? hero.Belongings.FindInBackpack(itemId) : hero.Belongings.FindOwnedAnywhere(itemId);
+        var sourceStack = shooting ? hero.Belongings.FindInBackpack(itemId)
+            : itemId == HeroIntent.WaterskinQuickSlotItemId && hero.HasWaterskin
+                ? new ItemInstance { ItemId = itemId, DefinitionId = ItemDefinitionId.Waterskin }
+                : hero.Belongings.FindOwnedAnywhere(itemId);
         if (shooting && (sourceStack?.DefinitionId != ItemDefinitionId.SpiritBow || targetCell == hero.Cell))
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "请选择背包中的灵能弓和有效射击目标。");
         if (sourceStack is null)
@@ -116,7 +119,7 @@ public sealed partial class DungeonGameplaySystem
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "下方区域尚未开放。");
         var holstered = sourceStack.ContainerId != 0;
         var isStackedThrow = sourceStack.Quantity > 1;
-        if (!hero.Belongings.TryDetachForGround(itemId, 1, () => dungeon.AllocateItemId(runId), out var thrown, keepPlaceholder: true) || thrown is null)
+        if (DetachForGround(runId, dungeon, hero, itemId, 1, throwing: true) is not { } thrown)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "无法取出投掷物品。");
 
         if (thrown.DefinitionId == ItemDefinitionId.RingMight)
@@ -258,7 +261,7 @@ public sealed partial class DungeonGameplaySystem
 
         if (!isMissile || targetMob is null)
         {
-            var wellAffected = targetMob is null && TryTriggerWellForItem(runId, dungeon, floor, hero, hitCell, thrown, feedback);
+            if (targetMob is null) TryTriggerWellForItem(runId, dungeon, floor, hero, hitCell, thrown, feedback);
             if (light && floor.Terrain[hitCell] != TerrainType.Chasm)
             {
                 var armed = GroundItemState.FromItemInstance(thrown, hitCell);
@@ -268,8 +271,6 @@ public sealed partial class DungeonGameplaySystem
             }
             else AddToGroundHeap(floor, thrown, hitCell);
             if (def.Id == ItemDefinitionId.CeremonialCandle) CheckCandles(runId, dungeon, floor, hero, actors, simulation, rng);
-            if (!isMissile && !wellAffected && !light && def.Id != ItemDefinitionId.Honeypot)
-                dungeon.AppendLog(runId, $"你将 _{thrown.FormatDisplayNameZh(hero.Belongings.Identification)}_ 掷向了远处。");
             PressThrownCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
             if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
             dungeon.TouchMutation(runId);

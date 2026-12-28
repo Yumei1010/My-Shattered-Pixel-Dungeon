@@ -393,9 +393,9 @@ public sealed class DungeonModel
             if (item.IsLit) displayName += item.NoiseCountdown.HasValue ? "（已启动）" : $"（引信 {item.FuseTurns}）";
             var spriteRect = idTable.ResolveSpriteRect(tempInstance);
             bool canInspect = !item.Hidden && visible[item.Cell];
-            var missile = canInspect && item.Identified
-                && tempInstance.Definition.Category == ItemCategory.MissileWeapon
-                ? BuildItemSnapshot(tempInstance, Hero, isEquipped: false) : null;
+            // 只有当前可见的散落物品共享背包详情。记忆、地图及未打开容器不附带新信息。
+            var details = canInspect ? BuildItemSnapshot(tempInstance, Hero, isEquipped: false) : null;
+            var missile = details is { Identified: true, Category: ItemCategory.MissileWeapon } ? details : null;
             knownItems.Add(new GroundItemSnapshot(
                 item.ItemId,
                 item.Kind,
@@ -407,8 +407,7 @@ public sealed class DungeonModel
                 item.Identified,
                 spriteRect, item.IsLit, item.Hidden, missile)
             {
-                WandDetails = canInspect && tempInstance.CastWandId != null
-                    ? BuildItemSnapshot(tempInstance, Hero, isEquipped: false) : null,
+                Details = details,
                 Modifier = item.Hidden ? null : tempInstance.VisibleModifier,
                 Glyph = item.Hidden ? null : tempInstance.VisibleGlyph
             });
@@ -481,7 +480,7 @@ public sealed class DungeonModel
             Hero.KeyRing.GetCount(floor.Depth, KeyKind.Worn), Hero.Alchemy, Hero.BlockingShield,
             Hero.ItemNotes.IsEmpty ? default : Hero.ItemNotes,
             Hero.GoldCollected, Hero.IncompleteGoldHistory, Hero.CustomSeed,
-            Hero.Milestones.ReadPages, Hero.Milestones.TutorialDoors.HasValue, Hero.WaterskinBag != null,
+            Hero.Milestones.ReadPages, Hero.Milestones.TutorialDoors.HasValue, !Hero.HasWaterskin,
             Hero.Milestones.Badges, Hero.JournalNotes.IsEmpty ? default : Hero.JournalNotes,
             journalKeys.IsEmpty ? default : journalKeys);
 
@@ -600,8 +599,9 @@ public sealed class DungeonModel
         string statSummary;
         if (def.Category == ItemCategory.Weapon)
         {
-            var min = EquipmentRules.AugmentedDamage(EquipmentRules.ComputeWeaponMin(def, effectiveLevel), item.Augment);
-            var max = EquipmentRules.AugmentedDamage(EquipmentRules.ComputeWeaponMax(def, effectiveLevel), item.Augment);
+            var shownAugment = item.Identified ? item.Augment : EquipmentAugment.None;
+            var min = EquipmentRules.AugmentedDamage(EquipmentRules.ComputeWeaponMin(def, effectiveLevel), shownAugment);
+            var max = EquipmentRules.AugmentedDamage(EquipmentRules.ComputeWeaponMax(def, effectiveLevel), shownAugment);
             stats = new(def.Tier, min, max);
             var reach = def.Reach + (item.Modifier?.Id == WeaponModifierRules.Projecting
                 ? (int)MathF.Floor(WandAndRingRules.ComputeArcanaPowerMultiplier(belongings) + 0.5f) : 0);
@@ -631,10 +631,17 @@ public sealed class DungeonModel
         else if (def.Category == ItemCategory.MissileWeapon)
         {
             var sharpBonus = WandAndRingRules.ComputeSharpshootingLevelBonus(belongings);
-            var missileLevel = Math.Max(0, effectiveLevel + sharpBonus);
-            var (min, max) = EquipmentRules.MissileDamage(def, missileLevel, hero.EquippedWeapon);
-            min = EquipmentRules.AugmentedDamage(min, item.Augment);
-            max = EquipmentRules.AugmentedDamage(max, item.Augment);
+            var missileLevel = item.Identified ? Math.Max(0, effectiveLevel + sharpBonus) : 0;
+            // Dart.info 对未鉴定的弩按普通 +0 弩预览，不能通过飞镖反推出弩的等级。
+            var bow = hero.EquippedWeapon;
+            if (DartRules.IsDart(def.Id) && bow is { DefinitionId: ItemDefinitionId.Crossbow, Identified: false })
+                bow = new ItemInstance { ItemId = bow.ItemId, DefinitionId = bow.DefinitionId };
+            var (min, max) = EquipmentRules.MissileDamage(def, missileLevel, bow);
+            if (item.Identified)
+            {
+                min = EquipmentRules.AugmentedDamage(min, item.Augment);
+                max = EquipmentRules.AugmentedDamage(max, item.Augment);
+            }
             float wear = EquipmentRules.MissileWear(def, effectiveLevel, belongings, item.ContainerId != 0, item.Augment, item.Modifier);
             lastThrow = item.Durability <= 50f && item.Durability <= wear && wear > 0;
             int Uses(float durability) => wear > 0 ? (int)MathF.Ceiling(durability / wear) : 0;
@@ -708,7 +715,7 @@ public sealed class DungeonModel
                              or ItemDefinitionId.LiquidMetal or ItemDefinitionId.Recycle or ItemDefinitionId.MagicalInfusion
                              || RunestoneRules.Inventory(def.Id) || def.Id == ItemDefinitionId.Stylus
                              || (def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget);
-        var defaultThrow = def.Category == ItemCategory.Brew && def.Id != ItemDefinitionId.UnstableBrew || ConsumableRules.Aim(def) || RunestoneRules.Thrown(def) || def.Category is ItemCategory.MissileWeapon or ItemCategory.Seed || FoodRules.DefaultThrow(def.Id)
+        var defaultThrow = def.Category == ItemCategory.Brew && def.Id != ItemDefinitionId.UnstableBrew || def.Id == ItemDefinitionId.CeremonialCandle || ConsumableRules.Aim(def) && def.Id != ItemDefinitionId.ShatteredPot || RunestoneRules.Thrown(def) || def.Category is ItemCategory.MissileWeapon or ItemCategory.Seed || FoodRules.DefaultThrow(def.Id)
                            || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
         var throwable = def.Category is ItemCategory.Brew or ItemCategory.Elixir or ItemCategory.Remains or ItemCategory.Crown
                         || def.Category == ItemCategory.Quest && def.Id is not (ItemDefinitionId.CorpseDust or ItemDefinitionId.EscapeCrystal)
@@ -796,7 +803,7 @@ public sealed class DungeonModel
                         ItemDefinitionId.Waterskin,
                         $"水袋（{hero.DewCharges}/{hero.MaxDewCharges}）",
                         hero.DewCharges.ToString(),
-                        Available: hero.WaterskinBag == null && hero.DewCharges > 0,
+                        Available: hero.HasWaterskin && hero.DewCharges > 0,
                         ItemCatalog.Get(ItemDefinitionId.Waterskin).SpriteRect,
                         RequiresAim: false,
                         RequiresItemTarget: false,
@@ -822,7 +829,7 @@ public sealed class DungeonModel
                         ? (item.CurChargeKnown ? $"{item.CurCharges}/{item.MaxCharges}" : "?/?")
                         : (def.Stackable ? item.Quantity.ToString() : string.Empty);
                     var available = isWand ? (!item.CurChargeKnown || item.CurCharges > 0) : item.Quantity > 0;
-                    var requiresAim = isWand || ConsumableRules.Aim(def) || RunestoneRules.Thrown(def) || FoodRules.DefaultThrow(def.Id)
+                    var requiresAim = isWand || def.Id == ItemDefinitionId.CeremonialCandle || ConsumableRules.Aim(def) && def.Id != ItemDefinitionId.ShatteredPot || RunestoneRules.Thrown(def) || FoodRules.DefaultThrow(def.Id)
                                       || def.Category is ItemCategory.MissileWeapon or ItemCategory.SpiritBow or ItemCategory.Seed
                                       || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
                     var requiresItemTarget = def.Id == ItemDefinitionId.Stylus || RunestoneRules.Inventory(def.Id) || def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget;

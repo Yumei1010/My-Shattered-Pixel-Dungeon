@@ -265,6 +265,8 @@ public static partial class RunSaveCodec
         if (heroDto.GoldCollected is < 0 ||
             !DungeonSeed.Matches(heroDto.CustomSeed, Convert.ToInt64(randomState.RootSeedHex, 16)))
             return FailValidation("Invalid collected gold or custom seed.");
+        if (heroDto.DroppedWaterskinId < 0 || heroDto.DroppedWaterskinId >= doc.Dungeon.NextItemId)
+            return FailValidation("Invalid dropped waterskin ID.");
         if (heroDto.Gold < 0 || heroDto.DewCharges < 0 || heroDto.MaxDewCharges < 1 || heroDto.DewCharges > heroDto.MaxDewCharges)
             return FailValidation("Hero gold or waterskin charges are out of range.");
 
@@ -471,6 +473,7 @@ public static partial class RunSaveCodec
             IncompleteGoldHistory = heroDto.GoldCollected == null || heroDto.IncompleteGoldHistory,
             CustomSeed = heroDto.CustomSeed,
             Milestones = heroDto.Milestones,
+            DroppedWaterskinId = heroDto.DroppedWaterskinId,
             DewCharges = heroDto.DewCharges,
             MaxDewCharges = heroDto.MaxDewCharges,
             RegenCounter = Math.Max(0, heroDto.RegenCounter),
@@ -763,7 +766,7 @@ public static partial class RunSaveCodec
                 var heapRuntime = new GroundHeapState { Cell = heapDto.Cell, Kind = heapKind };
                 if (heapDto.HoldsWaterskin)
                 {
-                    if (heapKind != GroundHeapKind.LostBackpack || heroState.WaterskinBag != null)
+                    if (heapKind != GroundHeapKind.LostBackpack || !heroState.HasWaterskin)
                         return FailValidation("Waterskin must belong to a single lost backpack.");
                     heroState.WaterskinBag = heapRuntime;
                 }

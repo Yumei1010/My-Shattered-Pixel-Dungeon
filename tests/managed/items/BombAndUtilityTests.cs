@@ -431,6 +431,51 @@ public sealed class BombAndUtilityTests : EquipmentCommandFixture
     }
 
     [Fact]
+    public async Task ThrowingEmptyWaterskinOntoFloorAddsNoGenericLog()
+    {
+        int next = Nearby();
+        Hero.DewCharges = 0;
+        await Act(HeroIntent.Throw(HeroIntent.WaterskinQuickSlotItemId, next));
+        Assert.Contains(Floor.Items, i => i.DefinitionId == Waterskin && i.Cell == next);
+        Assert.DoesNotContain(Dungeon.BuildViewSnapshot().RecentLogs, line => line.Contains("掷向了远处"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WaterskinReturnsWithItsDewAfterDropOrThrowAndReload(bool toWell)
+    {
+        const int water = HeroIntent.WaterskinQuickSlotItemId;
+        int next = Nearby();
+        Hero.DewCharges = 7;
+        Bag.QuickSlots.BindWaterskin(2);
+        if (toWell)
+        {
+            Floor.SetTerrain(next, TerrainType.Well);
+            Floor.Wells[next] = WellKind.Health;
+            await Act(HeroIntent.Throw(water, next));
+            Assert.Equal(TerrainType.EmptyWell, Floor.Terrain[next]);
+        }
+        else await Act(HeroIntent.Drop(water));
+
+        await Resume();
+        Assert.True(Dungeon.BuildViewSnapshot().Hero.WaterskinLost);
+        Assert.Equal(QuickSlotBindingKind.Empty, Bag.QuickSlots.GetSlot(2).Kind);
+        Hero.Hp = 60;
+        await Act(HeroIntent.Use(QuickItemKind.Waterskin));
+        await Act(HeroIntent.Drop(water));
+        var skin = Assert.Single(Floor.Items, i => i.DefinitionId == Waterskin);
+        Assert.Equal(toWell ? next : Hero.Cell, skin.Cell);
+        Assert.Equal(toWell ? Hero.MaxDewCharges : 7, Hero.DewCharges);
+        if (!toWell) await Act(HeroIntent.Step(1, 0));
+        await Act(HeroIntent.Step(toWell ? 1 : -1, 0));
+        await Resume();
+        Assert.False(Dungeon.BuildViewSnapshot().Hero.WaterskinLost);
+        Assert.DoesNotContain(Floor.Items, i => i.DefinitionId == Waterskin);
+        Assert.Equal(toWell ? Hero.MaxDewCharges : 7, Hero.DewCharges);
+    }
+
+    [Fact]
     public async Task P303_WaterskinCollectHealAndBless()
     {
         Assert.Equal(0, Hero.DewCharges);

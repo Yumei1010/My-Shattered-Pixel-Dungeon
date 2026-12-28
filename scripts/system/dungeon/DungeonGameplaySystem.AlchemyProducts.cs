@@ -106,6 +106,7 @@ public sealed partial class DungeonGameplaySystem
         {
             if (target != null || intent.TargetCell != -1 || intent.SlotIndex != 0) return reject;
             hero.Alchemy = hero.Alchemy with { Beacon = new(floor.Depth, floor.FloorId.Branch, hero.Cell) };
+            dungeon.AppendLog(runId, "信标设置在了你现在的位置。", new(AdventureAction.BeaconSet));
             return (true, 1, false, null, null);
         }
         else if (id is PhaseShift or TelekineticGrab or ReclaimTrap or WildEnergy)

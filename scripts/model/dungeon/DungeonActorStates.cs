@@ -172,8 +172,10 @@ public sealed class HeroState
         Gold = checked(Gold + amount);
         GoldCollected += Math.Min(amount, long.MaxValue - GoldCollected);
     }
-    // 水袋没有 ItemInstance。只在遗失时引用承载它的背包，不能按同层任意背包找回。
+    // 持有时水袋仅占专用槽。落地后按物品 ID 找回，复活遗失时则跟随对应的背包。
     internal GroundHeapState? WaterskinBag { get; set; }
+    internal int DroppedWaterskinId { get; set; }
+    internal bool HasWaterskin => WaterskinBag == null && DroppedWaterskinId == 0;
     public int DewCharges { get; set; }
     public int MaxDewCharges { get; set; } = 20;
     public int RegenCounter { get; set; }

@@ -32,7 +32,7 @@ public sealed partial class DungeonGameplaySystem
 
         if (itemId == HeroIntent.WaterskinQuickSlotItemId)
         {
-            if (hero.WaterskinBag != null)
+            if (!hero.HasWaterskin)
                 return (false, 0f, false, RunReasonCodes.InvalidTarget, "水袋在遗失的背包中。");
             hero.Belongings.QuickSlots.BindWaterskin(slotIndex);
             feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.QuickSlotChanged, hero.Cell, hero.Cell, slotIndex, "水袋"));
@@ -436,48 +436,44 @@ public sealed partial class DungeonGameplaySystem
 
                 Consume();
                 hero.Milestones = hero.Milestones.Award(PlayerBadges.Mage);
-                var oldStr = target.Definition.Category is ItemCategory.Weapon or ItemCategory.Armor
-                    ? EquipmentRules.ComputeStrReq(target.Definition, target.EquipmentLevel)
-                    : 0;
-                var wasCursed = target.Cursed;
-                var hardened = target.Bonuses.Hardened;
-                if (target.Definition.Category == ItemCategory.Wand)
+                // ScrollOfUpgrade 只强化，不揭示未知等级、戒指类型或隐藏诅咒。
+                bool wasCursed = target.Cursed && target.CursedKnown;
+                var category = target.Definition.Category;
+                if (category is ItemCategory.Wand or ItemCategory.Ring)
                 {
-                    // Wand.upgrade 不鉴定法杖，保留鉴定进度和已经掌握的信息。
                     target.UpgradeLevel();
                     if (target.Cursed && rng.NextInt(3) == 0)
                     {
                         target.Cursed = false;
                         target.Bonuses = target.Bonuses with { CurseInfused = false };
                     }
-                    RechargeUpgrade(target);
-                    if (wasCursed && target.CursedKnown && !target.Cursed)
+                    if (category == ItemCategory.Wand) RechargeUpgrade(target);
+                    else if (target.DefinitionId == ItemDefinitionId.RingMight &&
+                        (target == hero.EquippedRing1 || target == hero.EquippedRing2))
+                        hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
+                    if (wasCursed && !target.Cursed)
                         dungeon.AppendLog(runId, "升级卷轴净化了物品上的诅咒！", new(AdventureAction.UpgradeRemovedCurse));
                 }
-                else
+                else if (category is ItemCategory.Armor or ItemCategory.Weapon or ItemCategory.MissileWeapon)
                 {
-                    if (target.Definition.Category is ItemCategory.Armor or ItemCategory.Weapon or ItemCategory.MissileWeapon)
-                        hero.Belongings.UpgradeEquipment(target, rng);
-                    else
-                    {
-                        target.UpgradeLevel();
-                        target.Cursed = false;
-                    }
-                    target.CursedKnown = true;
-                    target.Identified = true;
-                    if (target.Definition.Category == ItemCategory.Ring)
-                    {
-                        hero.Belongings.MarkTypeIdentified(target.DefinitionId);
-                        if (string.Equals(target.DefinitionId, ItemDefinitionId.RingMight, StringComparison.Ordinal)
-                            && (target == hero.EquippedRing1 || target == hero.EquippedRing2))
-                            hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
-                    }
-                    var newStr = oldStr > 0 ? EquipmentRules.ComputeStrReq(target.Definition, target.EquipmentLevel) : 0;
-                    var strNote = oldStr > 0 && newStr < oldStr ? $"，力量需求降至 _{newStr}_" : string.Empty;
-                    var curseNote = wasCursed && target.CursedKnown && !target.Cursed ? "并解除了绑定" : string.Empty;
-                    if (hardened && !target.Bonuses.Hardened) curseNote += "，硬化已失效";
-                    dungeon.AppendLog(runId, $"_升级卷轴_ 强化了 _{target.FormatDisplayNameZh(idTable, heroLevel: hero.Level)}_{curseNote}{strNote}！");
+                    bool armor = category == ItemCategory.Armor;
+                    bool curse = target.Glyph?.Grade == GlyphGrade.Curse || WeaponModifierRules.IsCurse(target.Modifier);
+                    bool modified = target.Modifier != null || target.Glyph != null;
+                    bool hardened = target.Bonuses.Hardened;
+                    hero.Belongings.UpgradeEquipment(target, rng);
+                    bool lost = modified && target.Modifier == null && target.Glyph == null;
+                    if (lost && curse && target.CursedKnown)
+                        dungeon.AppendLog(runId, "升级卷轴净化了物品上的诅咒！", new(AdventureAction.UpgradeRemovedCurse));
+                    else if (wasCursed && !target.Cursed)
+                        dungeon.AppendLog(runId, "升级卷轴减弱了物品上的诅咒。", new(AdventureAction.UpgradeWeakenedCurse));
+                    if (hardened && !target.Bonuses.Hardened)
+                        dungeon.AppendLog(runId, armor ? "这件护甲上的硬化效果已被损耗！" : "你武器上的硬化效果被损耗掉了！",
+                            new(AdventureAction.UpgradeLostHardening, armor ? "armor" : "weapon"));
+                    else if (lost && !curse)
+                        dungeon.AppendLog(runId, armor ? "不同属性的魔法相冲突，消除了护甲上的刻印！" : "不同属性的魔法相冲突，消除了武器上的附魔！",
+                            new(AdventureAction.UpgradeLostModifier, armor ? "armor" : "weapon"));
                 }
+                else target.UpgradeLevel();
                 int shownLevel = target.Identified ? target.EquipmentLevel : 1;
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemUpgraded, hero.Cell, hero.Cell, shownLevel, $"+{shownLevel}!"));
                 break;
@@ -790,9 +786,9 @@ public sealed partial class DungeonGameplaySystem
     }
 
     private static bool IsIdentifyCandidate(ItemInstance item, RunIdentificationTable idTable) =>
-        item.Definition.UsesAppearanceTable
-            ? (!idTable.IsTypeIdentified(item.DefinitionId) || (item.Definition.Category == ItemCategory.Ring && !item.Identified))
-            : !item.Identified;
+        ScrollRules.CanIdentify(item.Definition.Category,
+            !item.Definition.UsesAppearanceTable || idTable.IsTypeIdentified(item.DefinitionId),
+            item.Identified, item.CursedKnown, item.CurChargeKnown);
 
     private static string DifferentSeed(string current, IRandomStream rng)
     {
