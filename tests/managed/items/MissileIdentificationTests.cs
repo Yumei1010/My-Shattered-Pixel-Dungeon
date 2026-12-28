@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
+using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.world.grid;
@@ -130,13 +132,21 @@ public sealed class MissileIdentificationTests : EquipmentCommandFixture
     {
         var item = Unknown(HeavyBoomerang);
         item.UsesLeftToId = item.AvailableUsesToId = 1;
+        List<DungeonFeedbackEvent> cues = [];
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => cues.AddRange(e.Snapshot.Feedback));
         await Act(HeroIntent.Throw(item.ItemId, Target().Cell));
+        Assert.False(Assert.Single(cues, c => c.Kind == DungeonFeedbackKind.ProjectileThrown).IsBoomerangReturn);
         Assert.True(item.Identified && item.CursedKnown);
         await Resume();
         var flight = Assert.Single(Floor.ReturningBoomerangs);
         Assert.True(flight.Item.Identified && flight.Item.CursedKnown);
         Assert.Equal((0f, 0f), (flight.Item.UsesLeftToId, flight.Item.AvailableUsesToId));
+        cues.Clear();
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => cues.AddRange(e.Snapshot.Feedback));
         for (int i = 0; i < flight.Remaining; i++) await Act(HeroIntent.Wait());
+        var returning = Assert.Single(cues, c => c.Kind == DungeonFeedbackKind.ProjectileThrown);
+        Assert.True(returning.IsBoomerangReturn);
+        Assert.Equal((flight.From, flight.Destination), (returning.SourceCell, returning.TargetCell));
         item = Bag.FindInBackpack(item.ItemId)!;
         Assert.True(item.Identified);
         Assert.Equal(3, item.Quantity);

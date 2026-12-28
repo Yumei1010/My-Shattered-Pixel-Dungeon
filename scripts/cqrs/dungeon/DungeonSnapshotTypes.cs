@@ -108,6 +108,9 @@ public readonly record struct DungeonFeedbackEvent(
 
     [JsonIgnore] public WandImpactKind WandImpact { get; init; }
 
+    // 玩家可以走到回旋镖的折返点，不能根据出发格推测返程。
+    [JsonIgnore] public bool IsBoomerangReturn { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsParried { get; init; }
 

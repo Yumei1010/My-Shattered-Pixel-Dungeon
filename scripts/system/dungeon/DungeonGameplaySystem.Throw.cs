@@ -486,7 +486,8 @@ public sealed partial class DungeonGameplaySystem
             flights.RemoveAt(i);
             var item = flight.Item;
             var cell = flight.Destination;
-            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, flight.From, cell, 0, item.DefinitionId));
+            feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ProjectileThrown, flight.From, cell, 0, item.DefinitionId)
+                { IsBoomerangReturn = true });
             if (hero.Cell == cell)
             {
                 if (hero.Belongings.IsObsoleteMissile(item))

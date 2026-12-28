@@ -184,10 +184,10 @@ public partial class DungeonPage
             {
                 magic = cue.Kind == WandZapped;
                 missile = magic ? null : cue.Label;
-                if (cue.TriggeredTrap == null) _dungeonCanvas.StartActorFeedback(cue, before, after);
+                if (cue.TriggeredTrap == null && !cue.IsBoomerangReturn)
+                    _dungeonCanvas.StartActorFeedback(cue, before, after);
                 var lightning = magic && cue.Label == ItemDefinitionId.WandLightning;
-                var duration = PlayCue(after, cue, i, null, magic ? 0 : FlightTime(before, cue),
-                    silent: lightning && heardLightning, before: before);
+                var duration = PlayCue(after, cue, i, null, silent: lightning && heardLightning, before: before);
                 heardLightning |= lightning;
                 if (duration > 0) yield return duration;
                 if (magic) _dungeonCanvas.ShowMagicImpact(before, after, cue);
@@ -277,30 +277,14 @@ public partial class DungeonPage
         }
     }
 
-    private float FlightTime(DungeonViewSnapshot before, DungeonFeedbackEvent cue)
-    {
-        if (!before.Size.ContainsCell(cue.SourceCell) || !before.Size.ContainsCell(cue.TargetCell)) return 0;
-        float speed = 240;
-        if (cue.TriggeredTrap != null)
-        {
-            if (!before.Visible[cue.SourceCell] && !before.Visible[cue.TargetCell]) return 0;
-            return _dungeonCanvas.TrapFlight(before, cue).Length() / speed;
-        }
-        if (cue.Label == SpiritBowRules.Arrow) speed *= 1.5f;
-        else if (cue.SourceCell == before.Hero.Cell && before.Hero.EquippedWeapon?.DefinitionId == ItemDefinitionId.Crossbow &&
-                 DartRules.IsDart(cue.Label)) speed *= 3;
-        return _dungeonCanvas.SpriteCenter(before, cue.SourceCell)
-            .DistanceTo(_dungeonCanvas.SpriteCenter(before, cue.TargetCell)) / speed;
-    }
-
     private float PlayCue(DungeonViewSnapshot snapshot, DungeonFeedbackEvent cue, int index, string? missile,
-        float duration = 0, bool silent = false, DungeonViewSnapshot? before = null)
+        bool silent = false, DungeonViewSnapshot? before = null)
     {
         if (cue.Kind == LevelUp || cue is { Kind: PotionDrunk, Label: ItemDefinitionId.PotionDivineInspiration })
             ShowPortraitStars(snapshot.TurnCount);
         if (cue.Kind == ItemPickedUp && before != null) ShowPickup(before, snapshot, cue);
         ShowReward(snapshot, cue);
-        duration = _dungeonCanvas.ShowFeedback(snapshot, cue, duration, before);
+        float duration = _dungeonCanvas.ShowFeedback(snapshot, cue, before);
         var sound = silent ? null : DungeonFeedbackAudio.Play(this, snapshot, cue, missile, before);
         TraceCue(snapshot, index.ToString(), $"{cue.Kind} {cue.SourceCell}->{cue.TargetCell} {sound ?? "-"}");
         return duration;
@@ -319,7 +303,7 @@ public partial class DungeonPage
             // 迟到的反馈不能移动当前角色、重置镜头或启动另一轮输入锁。
             if (ReferenceEquals(current, source)) ShowReward(current, cue);
             if (cue.Kind != HeroTeleported)
-                _dungeonCanvas.ShowFeedback(current, cue, cue.Kind == ProjectileThrown ? FlightTime(source, cue) : 0);
+                _dungeonCanvas.ShowFeedback(current, cue, cue.Kind == ProjectileThrown ? source : null);
             TraceCue(source, i.ToString(), $"late {cue.Kind} {sound ?? "-"}", message);
         }
     }

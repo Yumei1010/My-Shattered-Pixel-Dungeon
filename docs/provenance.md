@@ -452,3 +452,4 @@ R6 依据下述固定版 Level.occupyCell、ExplosiveTrap、Bomb、FlockTrap、S
 - [楼层提示与手册](../scripts/ui/spd/DungeonPage.Journal.cs)、[钥匙排列](../scripts/presentation/HudKeyDisplay.cs)和[进层日志](../scripts/ui/spd/AdventureText.cs)对照 Shattered Pixel Dungeon 4.0.3（`0fbf411d`）的 MenuPane、KeyDisplay、Icons、GameScene、Notes、WndJournal、ScrollingGridPane 及 Key。沿用已收录的楼层图标、菜单图集和本地化文本。另用 4.0.4 桌面发行版核对进层、楼层说明、拾取和开锁。
 - [盲区伏击与飘字](../scripts/ui/spd/SpdDungeonCanvas.cs)参照 Shattered Pixel Dungeon 4.0.3（`0fbf411d`）的 Mob.defenseProc、Surprise、CharSprite、GameScene 与 FogOfWar。使用 4.0.4 桌面发行版逐帧核对高草后方的已探索暗区、未探索区域和可见目标。
 - [法杖命中音效](../scripts/ui/spd/DungeonFeedbackAudio.cs)参照同版 WandOfMagicMissile、WandOfFrost、WandOfLivingEarth 和 WandOfCorruption 的 onZap。以施法结算中的命中、冻结和守卫状态选择已有音效。
+- [投武飞行](../scripts/ui/spd/CombatVisualRules.cs)和[画布绘制](../scripts/ui/spd/SpdDungeonCanvas.cs)参照 Shattered Pixel Dungeon 4.0.3（`0fbf411d`）的 MissileSprite.setup、Item.cast 和 HeavyBoomerang.CircleBack。对照 4.0.4 发行版盗贼向右及左下投掷飞刀的画面，核对刀尖朝向和镜像。

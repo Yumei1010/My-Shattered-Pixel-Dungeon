@@ -52,13 +52,9 @@ public sealed partial class SpdDungeonCanvas : Control
     private int _projectingRange;
     private BallisticaFlags _aimCollisionFlags = BallisticaFlags.Projectile;
 
-    private sealed class ProjectileFlight
+    private sealed record ProjectileFlight(Vector2 FromWorld, Vector2 ToWorld, float Duration,
+        CombatVisualRules.ProjectileMotion Motion, ItemSpriteRect Sprite, bool Returning)
     {
-        public required Vector2 FromWorld { get; init; }
-        public required Vector2 ToWorld { get; init; }
-        public required float Duration { get; init; }
-        public required string DefinitionId { get; init; }
-        public ItemSpriteRect? Appearance { get; init; }
         public float Elapsed { get; set; }
     }
 
@@ -267,17 +263,44 @@ public sealed partial class SpdDungeonCanvas : Control
         _ => "bb0000"
     });
 
-    // 机关从地格中心发射，同格触发时飞向站上来的角色而非射向原先的空地。
-    internal Vector2 TrapFlight(DungeonViewSnapshot before, DungeonFeedbackEvent cue)
+    private static Vector2 RaisedTileCenter(GridSize size, int cell) =>
+        CellToCenter(size, cell) + Vector2.Up * (.4f * TileBaseSize);
+
+    private float LaunchProjectile(DungeonViewSnapshot view, Vector2 from, Vector2 to, string id,
+        ItemSpriteRect? appearance = null, bool returning = false)
     {
-        var origin = CellToCenter(before.Size, cue.SourceCell);
-        return cue.SourceCell == cue.TargetCell && !before.VisibleMobs.Any(m => m.Cell == cue.TargetCell)
-            ? HeroAnchor : SpriteCenter(before, cue.TargetCell) - origin;
+        var delta = to - from;
+        var motion = CombatVisualRules.Projectile(id, delta.X, delta.Y,
+            view.Hero.EquippedWeapon?.DefinitionId == ItemDefinitionId.Crossbow);
+        float duration = delta.Length() / motion.Speed;
+        if (duration <= 0) return 0;
+        var rect = id == SpiritBowRules.Arrow ? new ItemSpriteRect(128, 16, 11, 11)
+            : appearance is { Width: > 0 } sprite ? sprite
+            : ItemCatalog.TryGet(id, out var def) ? def.SpriteRect : new ItemSpriteRect(48, 144, 12, 10);
+        _projectiles.Add(new(from, to, duration, motion, rect, returning));
+        return duration;
     }
 
-    internal float ShowFeedback(DungeonViewSnapshot snapshot, DungeonFeedbackEvent fb, float flight = 0,
+    private float ShowProjectile(DungeonViewSnapshot view, DungeonFeedbackEvent cue)
+    {
+        int source = cue.SourceCell, target = cue.TargetCell;
+        if (!view.Size.ContainsCell(source) || !view.Size.ContainsCell(target)) return 0;
+        bool trap = cue.TriggeredTrap != null;
+        if (trap && !view.Visible[source] && !view.Visible[target]) return 0;
+        // MissileSprite.reset 中地格用抬高的中心，角色用精灵中心。回旋镖返程的两端都是地格。
+        bool returning = cue.IsBoomerangReturn;
+        var from = trap || returning ? RaisedTileCenter(view.Size, source) : SpriteCenter(view, source);
+        var to = returning ? RaisedTileCenter(view.Size, target)
+            : trap && source == target && !view.VisibleMobs.Any(m => m.Cell == target)
+                ? CellToCenter(view.Size, target) + HeroAnchor : SpriteCenter(view, target);
+        var appearance = trap ? null : view.Hero.Backpack.FirstOrDefault(i => i.DefinitionId == cue.Label)?.SpriteRect;
+        return LaunchProjectile(view, from, to, cue.Label, appearance, returning);
+    }
+
+    internal float ShowFeedback(DungeonViewSnapshot snapshot, DungeonFeedbackEvent fb,
         DungeonViewSnapshot? before = null)
     {
+        float flight = 0;
         if (before?.FloorId == snapshot.FloorId && before.RunId == snapshot.RunId)
         {
             if (fb.IsGooSlam) ShowGooSlam(snapshot, fb.SourceCell);
@@ -397,21 +420,8 @@ public sealed partial class SpdDungeonCanvas : Control
             case DungeonFeedbackKind.StrengthIncreased:
                 SpawnPopup(snapshot.Size, fb.TargetCell, "1", Colors.Lime, "strength");
                 break;
-            case DungeonFeedbackKind.ProjectileThrown:
-                if (flight > 0 && snapshot.Size.ContainsCell(fb.SourceCell) && snapshot.Size.ContainsCell(fb.TargetCell))
-                {
-                    var view = before ?? snapshot;
-                    bool trapShot = fb.TriggeredTrap != null;
-                    var from = trapShot ? CellToCenter(view.Size, fb.SourceCell) : SpriteCenter(view, fb.SourceCell);
-                    _projectiles.Add(new ProjectileFlight
-                    {
-                        Duration = flight,
-                        FromWorld = from,
-                        ToWorld = trapShot ? from + TrapFlight(view, fb) : SpriteCenter(view, fb.TargetCell),
-                        Appearance = trapShot ? null : before?.Hero.Backpack.FirstOrDefault(i => i.DefinitionId == fb.Label)?.SpriteRect,
-                        DefinitionId = string.IsNullOrEmpty(fb.Label) ? ItemDefinitionId.ThrowingStone : fb.Label
-                    });
-                }
+            case DungeonFeedbackKind.ProjectileThrown when before != null:
+                flight = ShowProjectile(before, fb);
                 break;
             // 状态飘字在迷雾上层，不能像伏击标记一样交给迷雾遮挡。
             case DungeonFeedbackKind.BuffApplied or DungeonFeedbackKind.BuffCleared
@@ -833,16 +843,15 @@ public sealed partial class SpdDungeonCanvas : Control
             var t = Math.Clamp(proj.Elapsed / proj.Duration, 0f, 1f);
             var worldPos = proj.FromWorld.Lerp(proj.ToWorld, t);
             var screenPos = origin + worldPos * _tileZoom;
-            var lookupId = proj.DefinitionId;
-            var arrow = lookupId == SpiritBowRules.Arrow;
-            var rect = arrow ? new ItemSpriteRect(128, 16, 11, 11)
-                : proj.Appearance is { Width: > 0 } appearance ? appearance
-                : ItemCatalog.TryGet(lookupId, out var pDef) ? pDef.SpriteRect : new ItemSpriteRect(48, 144, 12, 10);
+            var rect = proj.Sprite;
             var drawW = rect.Width * _tileZoom;
             var drawH = rect.Height * _tileZoom;
-            var angle = (proj.ToWorld - proj.FromWorld).Angle() + MathF.PI * 0.25f + (arrow || DartRules.IsDart(lookupId) ? 0 : proj.Elapsed * MathF.Tau * 2f);
-            DrawSetTransform(screenPos, angle, Vector2.One);
-            DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, new Rect2(-drawW * 0.5f, -drawH * 0.5f, drawW, drawH), new Rect2(rect.X, rect.Y, rect.Width, rect.Height));
+            var transform = new Transform2D(proj.Motion.AngleAt(proj.Elapsed), screenPos);
+            DrawSetTransformMatrix(proj.Motion.FlipHorizontal ? transform * Transform2D.FlipX : transform);
+            // HeavyBoomerang.CircleBack 用 20 格/秒淡入，飞行速度为 15 格/秒。
+            float alpha = proj.Returning ? Math.Min(1f, t / .75f) : 1f;
+            DrawTextureRectRegion(SpdUiAtlas.ItemsTexture, new Rect2(-drawW * 0.5f, -drawH * 0.5f, drawW, drawH),
+                new Rect2(rect.X, rect.Y, rect.Width, rect.Height), new Color(1f, 1f, 1f, alpha));
             DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
         }
 

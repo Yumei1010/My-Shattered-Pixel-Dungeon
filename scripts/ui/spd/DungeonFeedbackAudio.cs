@@ -171,6 +171,7 @@ internal static class DungeonFeedbackAudio
             MobAttackHit => MobImpact((before ?? snapshot).Hero, feedback),
             SentryCharging when snapshot.Size.ContainsCell(cell) && snapshot.Visible[cell] => new("chargeup.mp3"),
             HeroAttackMiss or MobAttackMiss => new("miss.mp3"),
+            ProjectileThrown when feedback.IsBoomerangReturn => null,
             ProjectileThrown when label == SpiritBowRules.Arrow => new("atk_spiritbow.mp3"),
             ProjectileThrown when feedback.SourceCell == hero.Cell &&
                 hero.EquippedWeapon?.DefinitionId == Crossbow && DartRules.IsDart(label) => new("atk_crossbow.mp3"),

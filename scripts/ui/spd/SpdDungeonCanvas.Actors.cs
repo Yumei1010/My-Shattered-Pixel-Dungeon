@@ -136,15 +136,8 @@ public sealed partial class SpdDungeonCanvas
     // GnollTricksterSprite.attack 让飞镖抵达时结算命中，施法动画独立播放。
     private float FireTricksterDart(MobSnapshot mob, DungeonViewSnapshot snap, int target)
     {
-        var from = SpriteCenter(snap, mob.Cell);
-        var to = CellToCenter(snap.Size, target) + Vector2.Up * (.4f * TileBaseSize);
-        float speed = snap.Hero.EquippedWeapon?.DefinitionId == ItemDefinitionId.Crossbow ? 720 : 240;
-        float duration = from.DistanceTo(to) / speed;
-        _projectiles.Add(new ProjectileFlight
-        {
-            FromWorld = from, ToWorld = to, Duration = duration, DefinitionId = ItemDefinitionId.ParalyticDart
-        });
-        return duration;
+        return LaunchProjectile(snap, SpriteCenter(snap, mob.Cell), RaisedTileCenter(snap.Size, target),
+            ItemDefinitionId.ParalyticDart);
     }
 
     internal float StartActorFeedback(DungeonFeedbackEvent feedback, DungeonViewSnapshot before, DungeonViewSnapshot after)
@@ -489,7 +482,7 @@ public sealed partial class SpdDungeonCanvas
         var center = CellToCenter(snap.Size, cell);
         if (cell == snap.Hero.Cell) return center + HeroAnchor;
         var mob = snap.VisibleMobs.FirstOrDefault(m => m.Cell == cell && !m.IsHiddenMimic && snap.Visible[cell]);
-        return mob == null ? center + Vector2.Up * (.4f * TileBaseSize)
+        return mob == null ? RaisedTileCenter(snap.Size, cell)
             : MobRect(mob, center * _tileZoom, MobTexture(mob)).GetCenter() / _tileZoom;
     }
 
