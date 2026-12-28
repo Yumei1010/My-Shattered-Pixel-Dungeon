@@ -15,7 +15,7 @@ internal static class HeroPerception
 
     // 先确定自身能感知的区域，再按同一份视野判断每个目标。相邻敌人不能互相吞掉九格。
     public static ImmutableArray<bool> Combine(FloorRuntimeState floor, HeroState hero, int origin,
-        ImmutableArray<bool> sight)
+        ImmutableArray<bool> sight, bool enteringFloor = false)
     {
         if (!hero.IsAlive) return sight;
         bool mind = BuffRules.HasBuff(hero.Buffs, BuffKind.MindVision);
@@ -49,13 +49,24 @@ internal static class HeroPerception
                 if (!mob.IsAlive || (local?[mob.Cell] ?? sight[mob.Cell]) ||
                     mob.IsHiddenMimic && (stealthy || mob.Variant == MobVariant.EbonyMimic) ||
                     !mind && size.ChebyshevDistance(origin, mob.Cell) > eye + 1) continue;
-                combined ??= local == null ? sight.ToArray() : (bool[])local.Clone();
-                var p = size.CellToPoint(mob.Cell);
-                for (int y = p.Y - 1; y <= p.Y + 1; y++)
-                for (int x = p.X - 1; x <= p.X + 1; x++)
-                    if (size.ContainsPoint(x, y)) combined[size.PointToCell(x, y)] = true;
+                RevealAround(mob.Cell);
             }
         }
+        // 觉察只感应本层物堆周围九格。预计算下一层视野时，旧层效果尚未移除。
+        if (!enteringFloor && BuffRules.HasBuff(hero.Buffs, BuffKind.Awareness))
+        {
+            foreach (var cell in floor.Heaps.Keys) RevealAround(cell);
+            foreach (var item in floor.Items) RevealAround(item.Cell);
+        }
         return (combined ?? local) is { } result ? [.. result] : sight;
+
+        void RevealAround(int cell)
+        {
+            combined ??= local == null ? sight.ToArray() : (bool[])local.Clone();
+            var p = size.CellToPoint(cell);
+            for (int y = p.Y - 1; y <= p.Y + 1; y++)
+            for (int x = p.X - 1; x <= p.X + 1; x++)
+                if (size.ContainsPoint(x, y)) combined[size.PointToCell(x, y)] = true;
+        }
     }
 }

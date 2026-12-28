@@ -375,7 +375,7 @@ public sealed class DungeonModel
             knownWells.Add(new WellSnapshot(
                 wellCell,
                 wellKind,
-                wellKind == WellKind.Health ? "治疗之井" : "洞察之井"));
+                wellKind == WellKind.Health ? "生命之泉" : "觉察之泉"));
         }
 
         var idTable = Hero.Belongings.Identification;

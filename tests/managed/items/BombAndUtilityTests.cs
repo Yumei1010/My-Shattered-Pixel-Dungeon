@@ -498,6 +498,27 @@ public sealed class BombAndUtilityTests : EquipmentCommandFixture
         Assert.Equal(BlessedAnkh, Bag.FindInBackpack(ankh.ItemId)!.DefinitionId);
     }
 
+    [Theory]
+    [InlineData(WellKind.Health)]
+    [InlineData(WellKind.Awareness)]
+    public async Task WellBouncesIdentifiedStoneWithoutSpendingWater(WellKind kind)
+    {
+        var stone = Bag.FindFirstInBackpackByDefinition(ThrowingStone) ?? Give(ThrowingStone);
+        int well = Nearby();
+        Floor.SetTerrain(well, TerrainType.Well);
+        Floor.Wells[well] = kind;
+        var events = new List<DungeonFeedbackEvent>();
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => events.AddRange(e.Snapshot.Feedback));
+        await Act(HeroIntent.Throw(stone.ItemId, well));
+        var flight = Assert.Single(events, e => e.Kind == DungeonFeedbackKind.ProjectileThrown);
+        Assert.Equal(well, flight.TargetCell);
+        int landing = Assert.IsType<int>(flight.ReboundCell);
+        Assert.True(Floor.Size.AreAdjacent(well, landing));
+        Assert.Contains(Floor.Items, i => i.Cell == landing && i.DefinitionId == ThrowingStone);
+        Assert.Equal(kind, Floor.Wells[well]);
+        Assert.DoesNotContain(events, e => e.TriggeredWell.HasValue);
+    }
+
     [Fact]
     public async Task P303_WellBlessesAndBlessedResurrectionTakesPriority()
     {

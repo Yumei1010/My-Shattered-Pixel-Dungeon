@@ -3,7 +3,7 @@ extends RefCounted
 ## Derived from SPD 4.0.3, commit 0fbf411d. GPL-3.0-or-later.
 ## Copyright (C) 2012-2015 Oleg Dolya; 2014-2026 Evan Debenham.
 
-const PROFILES = ["flame", "elmo", "goo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "blast", "blood", "blood_burst", "leaf", "magic", "white", "force", "ward", "ward_up", "healing", "toxic", "corrosion_gas", "paralysis_gas", "steam", "star", "jet", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow", "shaft", "coin", "sewer_leaf", "sink", "magic_attracting", "earth", "earth_burst", "earth_attract", "shadow", "rainbow", "rock", "scream"]
+const PROFILES = ["flame", "elmo", "goo", "smoke", "smoke_spew", "poison", "poison_splash", "corrosion", "corrosion_splash", "spark", "spark_static", "blast", "blood", "blood_burst", "leaf", "magic", "white", "force", "ward", "ward_up", "healing", "question", "light", "shadow_up", "toxic", "corrosion_gas", "paralysis_gas", "steam", "star", "jet", "stench", "confusion", "storm", "inferno", "blizzard", "smokescreen", "snow", "shaft", "coin", "sewer_leaf", "sink", "magic_attracting", "earth", "earth_burst", "earth_attract", "shadow", "rainbow", "rock", "scream"]
 
 
 static func create_particle(profile: StringName, random: Callable) -> Dictionary:
@@ -61,6 +61,18 @@ static func create_particle(profile: StringName, random: Callable) -> Dictionary
 			s.size = 7.0 * random.call(1.0, 2.0)
 			s.velocity.y = 64.0
 			s.position.y -= s.velocity.y * s.life
+		&"question":
+			s.textured = true
+			s.life = 0.8
+		&"light":
+			s.textured = true
+			s.life = 1.0
+			s.angle = random.call(0.0, 360.0)
+			s.spin = 90.0
+		&"shadow_up":
+			s.life = 1.0
+			s.base_size = 6.0
+			s.velocity = Vector2(random.call(-8.0, 8.0), random.call(-48.0, -32.0))
 		&"scream":
 			s.textured = true
 			s.life = 0.9
@@ -238,7 +250,7 @@ static func step(s: Dictionary, dt: float, random: Callable, emitter := Vector2.
 			s.alpha = maxf(0.0, minf(t, p))
 			s.size = maxf(0.0, 4.0 * t)
 		&"leaf", &"sewer_leaf", &"earth", &"earth_burst", &"earth_attract": s.size = s.base_size * p
-		&"shadow":
+		&"shadow", &"shadow_up":
 			s.color = _rgb_lerp(Color.BLACK, Color.html("440044"), p)
 			s.alpha = p * p * 4.0 if p < 0.5 else t * 2.0
 			s.size = s.base_size * p
@@ -255,6 +267,10 @@ static func step(s: Dictionary, dt: float, random: Callable, emitter := Vector2.
 		&"ward", &"ward_up":
 			s.size = s.base_size * p
 			s.alpha = t
+		&"question": s.size = 7.0 * 3.0 * sqrt(minf(t, p))
+		&"light":
+			s.alpha = minf(t * 5.0, p * 1.25)
+			s.size = 7.0 * s.alpha
 		&"healing": s.alpha = 1.0 if t < 0.5 else 2.0 - 2.0 * t
 		&"snow": s.alpha = minf(t, p) * 1.5
 		&"star":

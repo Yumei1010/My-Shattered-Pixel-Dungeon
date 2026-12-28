@@ -60,7 +60,8 @@ public enum DungeonFeedbackKind
     PotionDrunk = 40,
     PlantGrown = 41,
     PlantWithered = 42,
-    SentryCharging = 43
+    SentryCharging = 43,
+    WellUsed = 44
 }
 
 public readonly record struct HeroVitals(int Hp, int MaxHp, long Shield)
@@ -106,7 +107,13 @@ public readonly record struct DungeonFeedbackEvent(
     // 连续出手时，最后一拍的表情不能覆盖前一次出手。
     [JsonIgnore] public MobEmote? AttackEmote { get; init; }
 
+    // 井在结算时已变成干井，表现层不能从最终地形或本地化文案判断水的种类。
+    [JsonIgnore] public WellKind? TriggeredWell { get; init; }
+
     [JsonIgnore] public WandImpactKind WandImpact { get; init; }
+
+    // 投物在井口碰撞后可能弹到相邻格，弹道终点仍是井格。
+    [JsonIgnore] public int? ReboundCell { get; init; }
 
     // 玩家可以走到回旋镖的折返点，不能根据出发格推测返程。
     [JsonIgnore] public bool IsBoomerangReturn { get; init; }

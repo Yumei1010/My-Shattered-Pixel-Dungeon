@@ -68,6 +68,17 @@ func _run() -> void:
 	_check(absf(Motion.sprite_state("wound", 0.75, 1.0).alpha - 0.5) < 0.00001, "Wound sqrt alpha")
 	_check(Motion.sprite_state("surprise", 0.5, 1.0).scale.is_equal_approx(Vector2(1.125, 1.5)), "Surprise anisotropic scale")
 	_check(absf(Motion.sprite_state("flare", 0.5, 1.0).alpha - 0.6665) < 0.00001, "Flare retains original 1.333 constant")
+	var question := Motion.create_particle(&"question", _midpoint)
+	Motion.step(question, 0.4, _midpoint)
+	_check(question.textured and question.position == Vector2.ZERO and is_equal_approx(question.size, 21.0 * sqrt(0.5)), "Awareness well midpoint")
+	Motion.step(question, 0.2, _midpoint)
+	_check(is_equal_approx(question.size, 10.5) and is_equal_approx(question.left, 0.2), "Well question shrinks in place")
+	var light := Motion.create_particle(&"light", _midpoint)
+	Motion.step(light, 0.2, _midpoint)
+	_check(is_equal_approx(light.size, 7.0) and light.angle == 198, "Blessing light expands and rotates")
+	var cleansing := Motion.create_particle(&"shadow_up", _midpoint)
+	Motion.step(cleansing, 0.5, _midpoint)
+	_check(cleansing.position == Vector2(0, -20) and cleansing.alpha == 1, "Uncurse shadows rise from the well")
 	var healing := Motion.create_particle(&"healing", _midpoint)
 	Motion.step(healing, 0.75, _midpoint)
 	_check(healing.position == Vector2(0, -15) and healing.alpha == 0.5, "Speck.HEALING motion and half-life fade")
@@ -156,7 +167,11 @@ func _run() -> void:
 		_check(a.material.get_shader_parameter("elapsed_seconds") == 0.25 and cb.elapsed_seconds == 0.0, "Independent material time: " + entry.id)
 		a.free()
 		b.free()
-	if not DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless":
+		# 无渲染帧时也让排队释放的粒子节点和托管入口完成首帧处理后再退树。
+		await process_frame
+		await process_frame
+	else:
 		await _render_check()
 	if failures.is_empty():
 		print("EFFECT RESOURCES SMOKE PASS: %d JVM samples, %d effects, %d materials, renderer=%s" % [reference.cases.size(), catalog.effects.size(), catalog.materials.size(), DisplayServer.get_name()])

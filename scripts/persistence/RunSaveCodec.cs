@@ -406,7 +406,7 @@ public static partial class RunSaveCodec
                 || (buff.Kind is >= BuffKind.FeatherFall and <= BuffKind.ToxicImbue or BuffKind.HolyWeapon or BuffKind.HolyWard or BuffKind.GravityChaos or BuffKind.HeroDisguise or BuffKind.TimeStasis or BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
                     && heroBuffs.Any(b => b.Kind == buff.Kind)))
                 return FailValidation("Invalid hero weapon effect.");
-            if (buff.Kind is BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
+            if (buff.Kind is BuffKind.Awareness or BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
                 or BuffKind.TimeBubble or BuffKind.Sungrass or BuffKind.Cleanse or BuffKind.Stamina
                 or BuffKind.MagicalSight or BuffKind.EarthenArmor or >= BuffKind.MagicImmune and <= BuffKind.Invulnerability
                 && heroBuffs.Any(b => b.Kind == buff.Kind))
@@ -2106,10 +2106,10 @@ public static partial class RunSaveCodec
             error = "Invalid holy tome effect.";
             return false;
         }
-        if (kind is BuffKind.TimeStasis or BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
+        if (kind is BuffKind.Awareness or BuffKind.TimeStasis or BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
             or BuffKind.Cleanse or BuffKind.MagicalSight or BuffKind.EarthenArmor or BuffKind.Stamina
             or >= BuffKind.MagicImmune and <= BuffKind.Invulnerability
-            && (kind != BuffKind.SheepLife && dto.Remaining != MathF.Truncate(dto.Remaining) || dto.FlatPerTick != 0 || dto.PercentPerTick != 0 || dto.Acted
+            && (kind == BuffKind.Awareness && onMob || kind != BuffKind.SheepLife && dto.Remaining != MathF.Truncate(dto.Remaining) || dto.FlatPerTick != 0 || dto.PercentPerTick != 0 || dto.Acted
                 || dto.Remaining > (kind switch
                 {
                     BuffKind.Roots => 12,
@@ -2123,7 +2123,7 @@ public static partial class RunSaveCodec
                     BuffKind.Dread => 20,
                     BuffKind.Enthralled => 1,
                     BuffKind.PrismaticGuard => 85,
-                    BuffKind.Amok or BuffKind.Slow => int.MaxValue / 4,
+                    BuffKind.Awareness or BuffKind.Amok or BuffKind.Slow => int.MaxValue / 4,
                     BuffKind.Drowsy => 5,
                     BuffKind.MagicalSleep => 1,
                     BuffKind.Aggression => 20,

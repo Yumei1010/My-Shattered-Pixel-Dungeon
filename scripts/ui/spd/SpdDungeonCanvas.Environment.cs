@@ -6,6 +6,7 @@ using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
+using MyShatteredPixelDungeon.scripts.world.items;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
@@ -17,6 +18,7 @@ public sealed partial class SpdDungeonCanvas
     private readonly Dictionary<(ActorId Actor, BuffKind Kind), (Node2D Effect, MobSnapshot? Mob)> _actorFields = [];
     private GradientTexture2D? _torchHalo;
     private readonly Dictionary<int, (float Start, float Next)> _sinkRipples = [];
+    private Node2D? _wellHealing;
     private Node2D? _rageSpray;
     private MobSnapshot? _sprayingGoo;
     private Node2D _fieldLayer = null!;
@@ -63,6 +65,7 @@ public sealed partial class SpdDungeonCanvas
             _rageSpray.Position = (MobCenter(_sprayingGoo) - origin) / _tileZoom - new Vector2(8, 14);
         foreach (var (effect, mob) in _actorFields.Values)
             TrackActorEmitter(effect, mob, origin);
+        if (_wellHealing != null) TrackActorEmitter(_wellHealing, null, origin);
         AlignHalos(origin);
         foreach (var (cell, cycle) in _sinkRipples)
             if (_animClock >= cycle.Next) _sinkRipples[cell] = SinkCycle();
@@ -390,6 +393,48 @@ public sealed partial class SpdDungeonCanvas
         return new Rect2(tile.Position + pivot * (1 - scale), tile.Size * scale);
     }
 
+    // WaterOfAwareness 在迈步刚开始时取角色中心，投物则在飞行结束后取井格中心。
+    private void ShowWellFeedback(DungeonViewSnapshot snap, DungeonFeedbackEvent cue, WellKind well, DungeonViewSnapshot? before)
+    {
+        int cell = cue.TargetCell;
+        if (!snap.Size.ContainsCell(cell)) return;
+        if (well == WellKind.Awareness)
+        {
+            if (cue.Kind == DungeonFeedbackKind.WellUsed && before?.FloorId == snap.FloorId && cue.Amount > 0)
+                for (var i = 0; i < snap.Size.Length; i++)
+                    if (before.Visible[i] && before.Terrain[i] is TerrainType.SecretDoor or TerrainType.SecretTrap
+                        && snap.Terrain[i] != before.Terrain[i])
+                        _cellEffects.Add(new(i, CellEffectKind.Discovery));
+            if (!snap.Visible[cell]) return;
+            _identificationOrigin = cue.Kind == DungeonFeedbackKind.ItemIdentified
+                ? CellToCenter(snap.Size, cell) : HeroVisualCenter + HeroAnchor;
+            _identificationTime = 0;
+            return;
+        }
+
+        switch (cue.Kind)
+        {
+            case DungeonFeedbackKind.HeroHealed:
+                // CharSprite 的飘字锚在迈步前的位置，红十字发射器才跟随角色移动。
+                var start = before?.FloorId == snap.FloorId ? before : snap;
+                SpawnCombatPopup(start, cue with { TargetCell = start.Hero.Cell }, null);
+                _bursts.Add(SpawnField(snap, cell, "spark", "shaft", .2f, true, pourCount: 3));
+                _wellHealing = SpawnField(snap, cell, "healing", "healing", .4f, false, pourCount: 4);
+                TrackActorEmitter(_wellHealing, null, MapOrigin);
+                _bursts.Add(_wellHealing);
+                break;
+            case DungeonFeedbackKind.WellUsed when cue.Amount > 0:
+                _bursts.Add(SpawnField(snap, cell, "healing", "healing", .4f, false, pourCount: 4));
+                break;
+            case DungeonFeedbackKind.ItemUpgraded:
+                _bursts.Add(SpawnField(snap, cell, "healing", "light", .2f, false, pourCount: 3));
+                break;
+            case DungeonFeedbackKind.BuffCleared:
+                _bursts.Add(SpawnField(snap, cell, "spark", "shadow_up", .05f, false, pourCount: 10));
+                break;
+        }
+    }
+
     private void ShowPlantFeedback(DungeonViewSnapshot before, DungeonViewSnapshot after, DungeonFeedbackEvent cue)
     {
         int cell = cue.TargetCell;
@@ -420,6 +465,7 @@ public sealed partial class SpdDungeonCanvas
         for (int i = _bursts.Count - 1; i >= 0; i--)
         {
             if (completedOnly && !_bursts[i].Get("completed").AsBool()) continue;
+            if (_bursts[i] == _wellHealing) _wellHealing = null;
             Retire(_bursts[i]);
             _bursts.RemoveAt(i);
         }

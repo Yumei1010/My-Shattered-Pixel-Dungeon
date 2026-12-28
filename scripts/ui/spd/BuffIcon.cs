@@ -82,7 +82,7 @@ public readonly record struct BuffIcon(string Name, Color Tint)
         BuffKind.Illuminated => new("illuminated"),
         BuffKind.ShurikenCooldown => new("thrown_wep", new(.6f, .6f, .6f)),
         // BuffIndicator.NONE 不占栏位。沙漏的时间冻结由装备状态单独提供。
-        BuffKind.DartAwareness or BuffKind.SheepLife or BuffKind.TimeStasis => null,
+        BuffKind.Awareness or BuffKind.DartAwareness or BuffKind.SheepLife or BuffKind.TimeStasis => null,
         _ => null
     };
 }

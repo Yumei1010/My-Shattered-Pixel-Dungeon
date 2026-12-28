@@ -1,6 +1,7 @@
 /*
  * Ported from Shattered Pixel Dungeon (fixed commit 0fbf411d7e785c4cd99e2459d5361e2c534d65f6):
  *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hunger.java
+ *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Awareness.java
  *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bleeding.java
  *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.java
  *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Poison.java
@@ -71,7 +72,7 @@ public enum BuffKind
     Light = 53,
     Invulnerability = 54,
     Vulnerable, Hex, Doom, Barrier, RockArmor, TimeStasis, HeroDisguise, GravityChaos, HolyWeapon, HolyWard, Illuminated,
-    FeatherFall, ArcaneArmor, AquaHealing, FireImbue, FrostImbue, ToxicImbue
+    FeatherFall, ArcaneArmor, AquaHealing, FireImbue, FrostImbue, ToxicImbue, Awareness
 }
 
 public enum HungerStatus
@@ -194,6 +195,7 @@ public sealed class ActorBuffState
         BuffKind.ShurikenCooldown => "手里剑冷却",
         BuffKind.Levitation => "浮空",
         BuffKind.MindVision => "灵视",
+        BuffKind.Awareness => "觉察",
         BuffKind.BlobImmunity => "净化免疫",
         BuffKind.Recharging => "充能加速",
         BuffKind.Chill => "寒冷",

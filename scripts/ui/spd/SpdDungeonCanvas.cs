@@ -304,6 +304,11 @@ public sealed partial class SpdDungeonCanvas : Control
     internal float ShowFeedback(DungeonViewSnapshot snapshot, DungeonFeedbackEvent fb,
         DungeonViewSnapshot? before = null)
     {
+        if (fb.TriggeredWell is { } well)
+        {
+            ShowWellFeedback(snapshot, fb, well, before);
+            return 0;
+        }
         float flight = 0;
         if (before?.FloorId == snapshot.FloorId && before.RunId == snapshot.RunId)
         {
@@ -676,27 +681,6 @@ public sealed partial class SpdDungeonCanvas : Control
                 Vector2.One * tilePx), TileSource(1, 8));
         }
 
-        // 1b3. 治疗之井 / 洞察之井泉水微光标识
-        if (!snap.KnownWells.IsDefaultOrEmpty)
-        {
-            foreach (var well in snap.KnownWells)
-            {
-                var wx = well.Cell % mapW;
-                var wy = well.Cell / mapW;
-                if (wx < minX || wx > maxX || wy < minY || wy > maxY)
-                    continue;
-
-                var vis = snap.Visible[well.Cell];
-                var pulse = vis ? 0.55f + 0.25f * MathF.Sin(_animClock * 4.5f + well.Cell) : 0.30f;
-                var col = well.Kind == WellKind.Health
-                    ? new Color(0.28f, 0.96f, 0.52f, pulse)
-                    : new Color(0.36f, 0.80f, 1.00f, pulse);
-                var wc = new Vector2(origin.X + (wx + 0.5f) * tilePx, origin.Y + (wy + 0.5f) * tilePx);
-                DrawCircle(wc, tilePx * 0.24f, col);
-                DrawArc(wc, tilePx * 0.30f, 0f, MathF.Tau, 16, new Color(col.R, col.G, col.B, MathF.Min(1f, pulse + 0.2f)), 1.5f, true);
-            }
-        }
-
         // 可以向黑区发射，但不根据未揭示的墙或角色绘制落点。
         if (_aimIsWand && _hoveredCell is { } aimCell && snap.Size.ContainsCell(aimCell) && aimCell != snap.Hero.Cell
             && (snap.Visible[aimCell] || snap.Visited[aimCell]))
@@ -771,7 +755,13 @@ public sealed partial class SpdDungeonCanvas : Control
             var rect = GroundRect(item.Cell, w, h);
             float height = 0;
             foreach (var drop in _landings)
-                if (drop.Cell == item.Cell && drop.ItemId == item.ItemId) height = drop.Height;
+            {
+                if (drop.Cell != item.Cell || drop.ItemId != item.ItemId) continue;
+                height = drop.Height;
+                if (drop.FromCell is { } from)
+                    rect.Position += ((CellCenter(from) - CellCenter(item.Cell)) * (1 - drop.Time / ItemLanding.Duration)).Round();
+                break;
+            }
             // ItemSprite 的影子只跟随 20% 的高度变化，按物品轮廓压扁。
             var shadow = new Rect2(rect.Position + Vector2.Down *
                 Mathf.Round((h * .75f + .5f - height * .2f) * _tileZoom), rect.Size * new Vector2(1, .25f));

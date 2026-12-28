@@ -2,6 +2,7 @@ using MyShatteredPixelDungeon.scripts.cqrs.persistence;
 /*
  * Ported from Shattered Pixel Dungeon (fixed commit 0fbf411d7e785c4cd99e2459d5361e2c534d65f6):
  *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/plants/*.java
+ *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/{WaterOfHealth,WaterOfAwareness}.java
  *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/Heap.java
  *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Piranha.java
  *   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mimic.java
@@ -548,7 +549,7 @@ public sealed partial class DungeonGameplaySystem
         {
             case WellKind.Health:
             {
-                var healed = Math.Max(0, hero.MaxHp - hero.Hp);
+                var previousHp = hero.Hp;
                 hero.Hp = hero.MaxHp;
                 hero.Hunger.Level = 0f;
                 var clearedBuffs = ClearNegativeBuffs(hero.Buffs);
@@ -565,13 +566,17 @@ public sealed partial class DungeonGameplaySystem
                 }
                 hero.UpdateMaxHpForRingsAndLevel(boostHp: false);
                 hero.Hp = hero.MaxHp;
-                dungeon.AppendLog(runId, "_治疗之井_ 的甘泉洗涤全身：生命全满、饱食恢复，并清除了异常状态与穿戴装备的诅咒！");
+                dungeon.AppendLog(runId, "你小酌一口后，立刻感到所有伤口都痊愈了。", new(AdventureAction.DrinkHealthWell));
                 feedback.Add(new DungeonFeedbackEvent(
                     DungeonFeedbackKind.HeroHealed,
                     cell,
                     cell,
-                    Math.Max(1, healed),
-                    uncursed > 0 || clearedBuffs > 0 ? "全面净化!" : "生命全满!"));
+                    Math.Max(0, hero.MaxHp - previousHp),
+                    uncursed > 0 || clearedBuffs > 0 ? "全面净化!" : "生命全满!")
+                {
+                    TriggeredWell = kind,
+                    Overheal = Math.Min(previousHp, hero.MaxHp)
+                });
                 break;
             }
 
@@ -592,7 +597,6 @@ public sealed partial class DungeonGameplaySystem
                 var secrets = 0;
                 for (var i = 0; i < floor.Terrain.Length; i++)
                 {
-                    floor.Visibility.MarkMapped(i);
                     if (floor.Terrain[i] == TerrainType.SecretDoor)
                     {
                         floor.SetTerrain(i, TerrainType.Door);
@@ -605,8 +609,10 @@ public sealed partial class DungeonGameplaySystem
                         secrets++;
                     }
                 }
-                dungeon.AppendLog(runId, "_洞察之井_ 的灵泉令你豁然开朗：穿戴装备全部鉴定、背包诅咒明晰，整层地形与暗门尽收眼底！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.SecretFound, cell, cell, secrets, "洞察全图!"));
+                BuffRules.AffectDuration(hero.Buffs, BuffKind.Awareness, BuffRules.AwarenessDuration);
+                RecomputeHeroFov(floor, hero);
+                dungeon.AppendLog(runId, "在你小酌一口时，你感觉到知识涌入了你的头脑。", new(AdventureAction.DrinkAwarenessWell));
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WellUsed, cell, cell, secrets) { TriggeredWell = kind });
                 break;
             }
         }
@@ -635,17 +641,22 @@ public sealed partial class DungeonGameplaySystem
                     item.DefinitionId = ItemDefinitionId.BlessedAnkh;
                     floor.Wells.Remove(cell);
                     floor.SetTerrain(cell, TerrainType.EmptyWell);
-                    dungeon.AppendLog(runId, "治疗之井祝福了十字架。");
+                    dungeon.AppendLog(runId, "生命之泉祝福了十字架。", new(AdventureAction.HistoryOnly));
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemUpgraded, cell, cell) { TriggeredWell = kind });
                     return true;
                 }
-                if (EquipmentRules.Cleanse(item))
+                var cleansed = EquipmentRules.Cleanse(item);
+                if (cleansed || !item.CursedKnown && !item.Identified && item.Definition.Category is
+                    ItemCategory.Weapon or ItemCategory.MissileWeapon or ItemCategory.SpiritBow or ItemCategory.Armor
+                    or ItemCategory.Ring or ItemCategory.Wand or ItemCategory.Artifact)
                 {
-                    hero.Milestones = hero.Milestones.Award(PlayerBadges.Cleric);
+                    if (cleansed) hero.Milestones = hero.Milestones.Award(PlayerBadges.Cleric);
                     item.CursedKnown = true;
                     floor.Wells.Remove(cell);
                     floor.SetTerrain(cell, TerrainType.EmptyWell);
-                    dungeon.AppendLog(runId, $"_治疗之井_ 净化了 _{item.FormatDisplayNameZh(hero.Belongings.Identification)}_ 上的邪恶诅咒！");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffCleared, cell, cell, 0, "诅咒净化!"));
+                    // 只确认没有诅咒时同样耗水，但不播放解除诅咒的暗影。
+                    feedback.Add(new DungeonFeedbackEvent(cleansed ? DungeonFeedbackKind.BuffCleared : DungeonFeedbackKind.WellUsed,
+                        cell, cell) { TriggeredWell = kind });
                     dungeon.TouchMutation(runId);
                     return true;
                 }
@@ -656,8 +667,8 @@ public sealed partial class DungeonGameplaySystem
                     hero.DewCharges = hero.MaxDewCharges;
                     floor.Wells.Remove(cell);
                     floor.SetTerrain(cell, TerrainType.EmptyWell);
-                    dungeon.AppendLog(runId, "_治疗之井_ 溢出甘泉，将你的水袋注满了！");
-                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.HeroHealed, cell, cell, hero.MaxDewCharges, "水袋注满!"));
+                    dungeon.AppendLog(runId, "生命之泉将你的水袋注满了。", new(AdventureAction.HistoryOnly));
+                    feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.WellUsed, cell, cell, hero.MaxDewCharges) { TriggeredWell = kind });
                     dungeon.TouchMutation(runId);
                     return true;
                 }
@@ -666,10 +677,7 @@ public sealed partial class DungeonGameplaySystem
             case WellKind.Awareness:
             {
                 var idTable = hero.Belongings.Identification;
-                var needsId = !item.Identified
-                              || !item.CursedKnown
-                              || (item.Definition.UsesAppearanceTable && !idTable.IsTypeIdentified(item.DefinitionId));
-                if (!needsId)
+                if (!IsIdentifyCandidate(item, idTable))
                     return false;
 
                 item.Identified = true;
@@ -682,8 +690,9 @@ public sealed partial class DungeonGameplaySystem
 
                 floor.Wells.Remove(cell);
                 floor.SetTerrain(cell, TerrainType.EmptyWell);
-                dungeon.AppendLog(runId, $"_洞察之井_ 揭示了 _{item.FormatDisplayNameZh(idTable)}_ 的真实属性！");
-                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, cell, cell, item.EffectiveLevel(hero.Level), "已鉴定"));
+                var name = item.FormatDisplayNameZh(idTable, heroLevel: hero.Level);
+                dungeon.AppendLog(runId, $"你的物品已被鉴定为：{name}。", new(AdventureAction.ScrollIdentifiedItem, name));
+                feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemIdentified, cell, cell, item.EffectiveLevel(hero.Level), "已鉴定") { TriggeredWell = kind });
                 dungeon.TouchMutation(runId);
                 return true;
             }

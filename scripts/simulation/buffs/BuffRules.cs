@@ -42,6 +42,7 @@ public static class BuffRules
     public const float InvisibilityDuration = 20f;
     public const float LevitationDuration = 20f;
     public const float MindVisionDuration = 20f;
+    public const float AwarenessDuration = 2f;
     public const float BlobImmunityDuration = 20f;
     public const float RechargingDuration = 30f;
     public const float FrostDuration = 10f;
@@ -564,6 +565,7 @@ public static class BuffRules
             case BuffKind.Cripple:
             case BuffKind.Levitation:
             case BuffKind.MindVision:
+            case BuffKind.Awareness:
             case BuffKind.BlobImmunity:
             case BuffKind.Recharging:
             case BuffKind.Chill:
@@ -647,6 +649,7 @@ public static class BuffRules
         BuffKind.ShurikenCooldown => "shuriken_cooldown",
         BuffKind.Levitation => "levitation",
         BuffKind.MindVision => "mind_vision",
+        BuffKind.Awareness => "awareness",
         BuffKind.BlobImmunity => "blob_immunity",
         BuffKind.Recharging => "recharging",
         BuffKind.Chill => "chill",
@@ -725,6 +728,7 @@ public static class BuffRules
             case "cripple": kind = BuffKind.Cripple; return true;
             case "levitation": kind = BuffKind.Levitation; return true;
             case "mind_vision": kind = BuffKind.MindVision; return true;
+            case "awareness": kind = BuffKind.Awareness; return true;
             case "blob_immunity": kind = BuffKind.BlobImmunity; return true;
             case "recharging": kind = BuffKind.Recharging; return true;
             case "chill": kind = BuffKind.Chill; return true;

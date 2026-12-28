@@ -25,9 +25,10 @@ public sealed partial class SpdDungeonCanvas
         public Texture2D Frame => clip.Sample(Time);
     }
 
-    private sealed class ItemLanding(int itemId, int cell)
+    private sealed class ItemLanding(int itemId, int cell, int? fromCell)
     {
         public readonly int ItemId = itemId;
+        public readonly int? FromCell = fromCell;
         public readonly int Cell = cell;
         public float Time;
         public const float Duration = .4f;
@@ -75,7 +76,7 @@ public sealed partial class SpdDungeonCanvas
     public string HeroInteraction => _interaction?.Kind.ToString() ?? "";
 
     // 仅对本轮新落地或数量增加的可见物品播放，不能把移入视野的旧物品算作掉落。
-    internal void StartLanding(DungeonViewSnapshot before, DungeonViewSnapshot after, int cell, string? thrown = null)
+    internal void StartLanding(DungeonViewSnapshot before, DungeonViewSnapshot after, int cell, string? thrown = null, int? fromCell = null)
     {
         if (thrown != null) DungeonFeedbackAudio.PlayLanding(this, before, after, cell, thrown);
         if (!before.Size.ContainsCell(cell) || !before.Visible[cell] || !after.Visible[cell]) return;
@@ -83,7 +84,7 @@ public sealed partial class SpdDungeonCanvas
         if (item == null || before.KnownItems.Any(old => old.Cell == cell && !old.Hidden &&
             old.ItemId == item.ItemId && old.Quantity >= item.Quantity)) return;
         _landings.RemoveAll(drop => drop.Cell == cell || drop.ItemId == item.ItemId);
-        _landings.Add(new(item.ItemId, cell));
+        _landings.Add(new(item.ItemId, cell, fromCell));
     }
 
     private void AdvanceInteractions(float dt)

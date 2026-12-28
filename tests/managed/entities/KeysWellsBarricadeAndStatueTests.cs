@@ -2,6 +2,8 @@ using System.Text.Json.Nodes;
 using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
+using MyShatteredPixelDungeon.scripts.cqrs.dungeon.events;
+using MyShatteredPixelDungeon.scripts.ui.spd;
 using MyShatteredPixelDungeon.scripts.cqrs.persistence.command;
 using MyShatteredPixelDungeon.scripts.cqrs.persistence.events;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
@@ -659,6 +661,8 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             var hero = dungeon.Hero!;
             var (c0, c1, c2) = PrepareOpenLine(floor, hero);
 
+            var effects = new List<DungeonFeedbackEvent>();
+            ctx.RegisterEvent<DungeonStateUpdatedEvent>(e => effects.AddRange(e.Snapshot.Feedback.Where(f => f.TriggeredWell != null)));
             // 1. 治疗之井：英雄踩入 -> 满血、饱食、清毒、解除穿戴装备诅咒，井变干涸
             hero.Hp = 5;
             hero.Hunger.Level = 350f;
@@ -670,6 +674,9 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
 
             var snapBefore = dungeon.BuildViewSnapshot();
             Assert.Contains(snapBefore.KnownWells, w => w.Cell == c1 && w.Kind == WellKind.Health);
+            var health = Assert.Single(DungeonField.Visible(snapBefore), e => e.Cell == c1 && e.Field.Profile == "healing");
+            Assert.Equal(.5f, health.Field.Interval);
+            Assert.False(health.Field.Light);
 
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
             Assert.Equal(hero.MaxHp, hero.Hp);
@@ -678,6 +685,10 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             Assert.False(hero.EquippedWeapon.Cursed);
             Assert.Equal(TerrainType.EmptyWell, floor.Terrain[c1]);
             Assert.False(floor.Wells.ContainsKey(c1));
+            Assert.DoesNotContain(DungeonField.Visible(dungeon.BuildViewSnapshot()), e => e.Field.Profile == "healing");
+            var healed = Assert.Single(effects);
+            Assert.Equal(15, healed.Amount);
+            Assert.Equal(20, healed.DisplayAmount);
 
             // 2. 治疗之井：向井中投掷受诅咒物品 -> 净化诅咒并消耗井水
             hero.Cell = c0;
@@ -701,7 +712,7 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             Assert.True(idGround.Identified);
             Assert.Equal(TerrainType.EmptyWell, floor.Terrain[c2]);
 
-            // 4. 洞察之井：英雄踩入 -> 鉴定穿戴装备 + 全图测绘并揭示暗门与隐藏陷阱
+            // 4. 觉察之泉只感应物堆并揭示暗门和陷阱。
             hero.Cell = c0;
             hero.EquippedArmor!.Identified = false;
             var secretDoorCell = floor.Size.PointToCell(2, 2);
@@ -711,12 +722,18 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             floor.Traps[secretTrapCell] = new TrapRuntimeState { Cell = secretTrapCell, Kind = TrapKind.Alarm, Visible = false, Active = true };
             floor.SetTerrain(c1, TerrainType.Well);
             floor.Wells[c1] = WellKind.Awareness;
+            var awareness = Assert.Single(DungeonField.Visible(dungeon.BuildViewSnapshot()), e => e.Cell == c1 && e.Field.Profile == "question");
+            Assert.Equal(.3f, awareness.Field.Interval);
+            var mapped = floor.Visibility.CaptureMapped();
 
             await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(runId, RequestId.NewId()), HeroIntent.Step(1, 0)));
             Assert.True(hero.EquippedArmor.Identified);
             Assert.Equal(TerrainType.Door, floor.Terrain[secretDoorCell]);
             Assert.Equal(TerrainType.Trap, floor.Terrain[secretTrapCell]);
             Assert.True(floor.Traps[secretTrapCell].Visible);
+            Assert.Equal(mapped.ToArray(), floor.Visibility.CaptureMapped().ToArray());
+            Assert.Equal(new[] { DungeonFeedbackKind.HeroHealed, DungeonFeedbackKind.BuffCleared,
+                DungeonFeedbackKind.ItemIdentified, DungeonFeedbackKind.WellUsed }, effects.Select(e => e.Kind));
             Assert.Equal(TerrainType.EmptyWell, floor.Terrain[c1]);
         }
         finally

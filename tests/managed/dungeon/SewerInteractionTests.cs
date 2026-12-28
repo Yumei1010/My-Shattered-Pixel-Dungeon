@@ -922,6 +922,28 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.True(Floor.ToxicGas.ContainsKey(cell));
     }
 
+    [Fact]
+    public async Task AwarenessWellRevealsItemNeighborhoodThenLeavesMemoryAcrossReload()
+    {
+        await Enter(2, 1);
+        int well = Cells(SewerRoomStyle.MagicWell).Single(Floor.Wells.ContainsKey);
+        Floor.Wells[well] = WellKind.Awareness;
+        int distant = Floor.Items.First(i => Floor.Size.ChebyshevDistance(well, i.Cell) > 12).Cell;
+        var mapped = Floor.Visibility.CaptureMapped();
+        await StepOn(well);
+        Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Awareness));
+        Assert.Equal(mapped.ToArray(), Floor.Visibility.CaptureMapped().ToArray());
+        await Resume();
+        Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Awareness));
+        foreach (int row in new[] { -Floor.Size.Width, 0, Floor.Size.Width })
+        foreach (int dx in new[] { -1, 0, 1 })
+            Assert.True(Floor.Visibility.IsVisible(distant + row + dx));
+        await Act(HeroIntent.Wait());
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Awareness));
+        Assert.False(Floor.Visibility.IsVisible(distant));
+        Assert.True(Floor.Visibility.IsVisited(distant));
+    }
+
     [Theory]
     [InlineData(2, 1, SewerRoomStyle.MagicWell)]
     [InlineData(3, 4, SewerRoomStyle.SecretWell)]

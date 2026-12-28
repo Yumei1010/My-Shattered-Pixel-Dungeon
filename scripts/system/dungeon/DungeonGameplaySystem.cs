@@ -2017,7 +2017,7 @@ public sealed partial class DungeonGameplaySystem(
                 ? targetFloor.PitRoom : null;
             arrival = PickLanding(targetFloor, cells!, pit, rng);
         }
-        var visible = ComputeHeroFov(targetFloor, hero, arrival);
+        var visible = ComputeHeroFov(targetFloor, hero, arrival, enteringFloor: true);
         // 装配与视野计算全部成功后才发布。RegisterActor 在重建队列时推进 ActorId。
         scope.MarkMutated("commit_floor_transition");
         if (jumpTarget != null) BuffRules.RemoveBuff(hero.Buffs, BuffKind.Levitation);
@@ -2025,6 +2025,7 @@ public sealed partial class DungeonGameplaySystem(
         DisarmDelayedPresses(dungeon.CurrentFloor, hero);
         dungeon.CurrentFloor.Sinkhole = null;
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.ChallengeArena);
+        BuffRules.RemoveBuff(hero.Buffs, BuffKind.Awareness);
         foreach (var guard in dungeon.CurrentFloor.Mobs.Values.Where(m => m.IsPrismatic && m.IsAlive).ToArray())
         {
             BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.PrismaticGuard, guard.Hp);
@@ -3521,13 +3522,13 @@ public sealed partial class DungeonGameplaySystem(
     }
 
     private static System.Collections.Immutable.ImmutableArray<bool> ComputeHeroFov(
-        FloorRuntimeState floor, HeroState hero, int cell)
+        FloorRuntimeState floor, HeroState hero, int cell, bool enteringFloor = false)
     {
         var flags = TerrainRules.BuildFlagMap(floor.Size, floor.Terrain);
         var losBlocking = TerrainRules.BuildLosBlockingMask(flags);
         var viewDist = SightDistance(floor, hero);
         var view = HeroPerception.Combine(floor, hero, cell,
-            ShadowCaster.CastShadow(floor.Size, cell, losBlocking, viewDist));
+            ShadowCaster.CastShadow(floor.Size, cell, losBlocking, viewDist), enteringFloor);
         bool[]? combined = null;
         foreach (var summon in floor.Mobs.Values.Where(m => m.IsAlive && m.StationarySummon))
         {

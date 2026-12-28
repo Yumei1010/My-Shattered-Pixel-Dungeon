@@ -32,6 +32,11 @@ internal static class DungeonFeedbackAudio
 
         var at = feedback.TargetCell;
         var previous = before?.FloorId == snapshot.FloorId ? before : null;
+        if (feedback.TriggeredWell != null)
+        {
+            Start(new("drink.mp3"));
+            return played;
+        }
         if (feedback.Kind == PotionShattered)
         {
             if (!snapshot.Size.ContainsCell(at) || !(previous ?? snapshot).Visible[at]) return null;

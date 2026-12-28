@@ -144,6 +144,7 @@ public sealed partial class DungeonGameplaySystem
             var delay = EquipmentRules.ComputeMissileDelayFactor(def, thrown.EquipmentLevel, hero.EffectiveStrength, thrown.Augment);
             throwDelay = HeroAttackTime(hero, delay);
         }
+        int projectileIndex = feedback.Count;
         Launch(def.Id);
         if (def.Id == ItemDefinitionId.BeaconOfReturning && hero.Belongings.CountByDefinition(def.Id) == 0)
             hero.Alchemy = hero.Alchemy with { Beacon = null };
@@ -259,7 +260,18 @@ public sealed partial class DungeonGameplaySystem
 
         if (!isMissile || targetMob is null)
         {
-            if (targetMob is null) TryTriggerWellForItem(runId, dungeon, floor, hero, hitCell, thrown, feedback);
+            // WellWater.affect 只弹开未生效的投物。先筛出可落点，避免封闭测试房里反复取样。
+            if (targetMob is null && floor.Wells.ContainsKey(hitCell) &&
+                !TryTriggerWellForItem(runId, dungeon, floor, hero, hitCell, thrown, feedback))
+            {
+                var choices = Neighbors(floor.Size, hitCell)
+                    .Where(c => (floor.GetCachedFlags()[c] & (TerrainFlags.Passable | TerrainFlags.Avoid)) != 0).ToArray();
+                if (choices.Length > 0)
+                {
+                    hitCell = choices[rng.NextInt(choices.Length)];
+                    feedback[projectileIndex] = feedback[projectileIndex] with { ReboundCell = hitCell };
+                }
+            }
             if (light && floor.Terrain[hitCell] != TerrainType.Chasm)
             {
                 var armed = GroundItemState.FromItemInstance(thrown, hitCell);

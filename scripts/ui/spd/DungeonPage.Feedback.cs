@@ -219,7 +219,8 @@ public partial class DungeonPage
                         _dungeonCanvas.ShowArrival(after);
                         SpdUiAudio.PlaySfx(this, "teleport.mp3");
                     }
-                    _dungeonCanvas.StartLanding(before, after, cue.TargetCell, cue.Label);
+                    _dungeonCanvas.StartLanding(before, after, cue.ReboundCell ?? cue.TargetCell, cue.Label,
+                        cue.ReboundCell.HasValue ? cue.TargetCell : null);
                 }
                 continue;
             }
