@@ -370,7 +370,7 @@ public sealed partial class SpdDungeonCanvas
         bool frozen = false, paused = false, illuminated = false;
         foreach (var buff in buffs)
         {
-            invisible |= buff.Kind == BuffKind.Invisibility;
+            invisible |= buff.Kind is BuffKind.Invisibility or BuffKind.Shadows;
             shielded |= buff.Kind is BuffKind.Barrier or BuffKind.Blocking;
             illuminated |= buff.Kind == BuffKind.Illuminated;
             frozen |= buff.Kind == BuffKind.Frost;

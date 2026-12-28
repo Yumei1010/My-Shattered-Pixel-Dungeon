@@ -1138,6 +1138,98 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.NotEqual(TerrainType.HighGrass, Floor.Terrain[cell]);
     }
 
+    [Theory]
+    [InlineData(1228, 1, SewerRoomStyle.Garden)]
+    [InlineData(101, 2, SewerRoomStyle.SecretGarden)]
+    public async Task GardenShaftsAndShadowsFollowVisibleInteriorAcrossReload(int seed, int depth, SewerRoomStyle style)
+    {
+        await Enter(seed, depth);
+        var cells = Cells(style).ToArray();
+        Assert.Equal(49, cells.Length);
+        int center = cells[24];
+        Floor.Visibility.MarkMapped(center);
+        Assert.DoesNotContain(depth, Dungeon.BuildViewSnapshot().GardenDepths);
+        Hero.Cell = center;
+        var events = new List<DungeonFeedbackEvent>();
+        _arch.Context.RegisterEvent<DungeonStateUpdatedEvent>(e => events.AddRange(e.Snapshot.Feedback));
+        float hunger = Hero.Hunger.Level;
+        await Act(HeroIntent.Wait());
+        await Act(HeroIntent.Wait());
+        Assert.Single(events, e => e.Kind == DungeonFeedbackKind.BuffApplied && e.EffectBuff == BuffKind.Shadows);
+        Assert.Equal(hunger + 4f / 3, Hero.Hunger.Level, 4);
+        await Resume();
+        var snap = Dungeon.BuildViewSnapshot();
+        Assert.Contains(depth, snap.GardenDepths);
+        var status = Assert.Single(snap.Hero.Buffs, b => b.Kind == BuffKind.Shadows);
+        Assert.Equal(1, status.Remaining);
+        Assert.Equal("shadows", BuffIcon.For(status)?.Name);
+        Assert.Equal(9, snap.Visible.Count(v => v));
+        var shafts = DungeonField.Visible(snap).Where(e => e.Field.Profile == "shaft").ToArray();
+        Assert.Equal(9, shafts.Length);
+        Assert.All(shafts, entry =>
+        {
+            Assert.InRange(Floor.Size.ChebyshevDistance(center, entry.Cell), 0, 1);
+            Assert.Equal(.9f, entry.Field.Interval);
+            Assert.True(entry.Field.Light);
+            Assert.Equal("actors.blobs.foliage.desc", entry.Field.DescriptionKey);
+        });
+        // 走回门格后恢复视野，原有隐形药水不受影响。
+        int door = cells[3] - Floor.Size.Width;
+        Floor.SetTerrain(door, TerrainType.OpenDoor);
+        Hero.Cell = cells[3];
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Invisibility, 5);
+        await Act(HeroIntent.Step(0, -1));
+        Assert.Equal(door, Hero.Cell);
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Shadows));
+        Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Invisibility));
+        Assert.DoesNotContain(door, Dungeon.BuildViewSnapshot().VisibleFoliage);
+        Hero.Cell = Floor.EntranceCell;
+        await Act(HeroIntent.Wait());
+        Assert.Equal(hunger + 3, Hero.Hunger.Level, 4);
+        Assert.DoesNotContain(DungeonField.Visible(Dungeon.BuildViewSnapshot()), e => e.Field.Profile == "shaft");
+    }
+
+    [Fact]
+    public async Task GardenShadowsRequireDistanceFromEnemiesButLightAndGrassRemain()
+    {
+        await Enter(1228, 1);
+        var garden = Cells(SewerRoomStyle.Garden).ToArray();
+        Hero.Cell = garden[24];
+        var mob = Target();
+        BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Paralysis, 10);
+        int ashes = garden[9], diagonal = ashes - 1 - Floor.Size.Width;
+        Floor.SetTerrain(ashes, TerrainType.Embers);
+        Floor.LiquidFire[diagonal] = 3;
+        await Act(HeroIntent.Wait());
+        Assert.Equal(TerrainType.Embers, Floor.Terrain[ashes]);
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Shadows));
+        Assert.Contains(Hero.Cell, Dungeon.BuildViewSnapshot().VisibleFoliage);
+        mob.Cell = garden[40];
+        Floor.LiquidFire.Clear();
+        await Act(HeroIntent.Wait());
+        Assert.Equal(TerrainType.Grass, Floor.Terrain[ashes]);
+        Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Shadows));
+        mob.Cell = Hero.Cell + 1;
+        await Act(HeroIntent.Wait());
+        Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Shadows));
+    }
+
+    [Fact]
+    public async Task GardenRefreshesBeforeFirstFractionalStepAndAllowsMagicalSight()
+    {
+        await Enter(1228, 1);
+        var garden = Cells(SewerRoomStyle.Garden).ToArray();
+        Hero.Cell = garden[24];
+        Floor.SetTerrain(Hero.Cell + 1, TerrainType.Grass);
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Haste, 3);
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.MagicalSight, 3);
+        float start = Time;
+        await Act(HeroIntent.Step(1, 0));
+        Assert.InRange(Time - start, .3f, .4f);
+        Assert.True(BuffRules.HasBuff(Hero.Buffs, BuffKind.Shadows));
+        Assert.Equal(49, Dungeon.BuildViewSnapshot().VisibleFoliage.Length);
+    }
+
     [Fact]
     public async Task P402_StatueKeepsItsOwnEquipmentUntilDeath()
     {

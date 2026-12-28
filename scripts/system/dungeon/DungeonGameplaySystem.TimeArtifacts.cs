@@ -80,12 +80,14 @@ public sealed partial class DungeonGameplaySystem
 
     private static bool HeroInvisible(HeroState hero) =>
         BuffRules.HasBuff(hero.Buffs, BuffKind.Invisibility)
+        || BuffRules.HasBuff(hero.Buffs, BuffKind.Shadows)
         || hero.Belongings.Artifact(CloakOfShadows)?.Artifact?.Active == true;
 
     // 关闭披风只撤销自身的隐身。攻击、施法则同步解除其他隐身来源及沙漏冻结。
     private static bool DispelStealth(HeroState hero)
     {
         bool invisible = BuffRules.RemoveBuff(hero.Buffs, BuffKind.Invisibility);
+        invisible |= BuffRules.RemoveBuff(hero.Buffs, BuffKind.Shadows);
         if (hero.Belongings.Artifact(CloakOfShadows) is { Artifact.Active: true } cloak)
         {
             if (cloak.Artifact.Timer <= 0 && cloak.CurCharges > 0) cloak.CurCharges--;

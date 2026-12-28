@@ -525,6 +525,10 @@ public sealed class DungeonModel
             FloorFeelings = [.. _floors.Values
                 .Where(f => f.FloorId.Branch == 0 && f.Generation is { Feeling: not SewerFeeling.Normal })
                 .Select(f => (f.Depth, f.Generation!.Feeling))],
+            // 亲眼见过花园任意一格才在探险手册登记，魔法地图单独标记的格子不算。
+            GardenDepths = [.. _floors.Values.Where(f => f.FloorId.Branch == 0 && !f.Foliage.IsEmpty &&
+                f.Foliage.Any(f.Visibility.IsVisited)).Select(f => f.Depth)],
+            VisibleFoliage = floor.Foliage.IsEmpty ? default : [.. floor.Foliage.Where(c => visible[c])],
             DistantWellCell = floor.DistantWellCell is { } well && Known(well) && floor.Terrain[well] == TerrainType.Chasm
                 ? well : null,
             KnownRoomFeatures = floor.FloorId is { Depth: 5, Branch: 0 } ? SewerFeatures() : default
@@ -953,6 +957,7 @@ public sealed class DungeonModel
                 BuffKind.Poison => $"身中剧毒（剩余 {turns} 回合），可用治疗/净化药剂解除。",
                 BuffKind.Ooze => $"被苛性淤泥腐蚀（剩余 {turns} 回合），踩入积水可洗去。",
                 BuffKind.Haste => $"极速移动（剩余 {turns} 回合），移动速度提升至 3 倍。",
+                BuffKind.Shadows => "你与花园的阴影融为一体，隐身且饥饿增长减缓。离开阴影或与敌人相邻时解除。",
                 BuffKind.Invisibility => $"隐形潜行（剩余 {turns} 回合），攻击将打破隐身并触发必中突袭。",
                 BuffKind.Levitation => $"浮空飞行（剩余 {turns} 回合），不会触发地面陷阱。",
                 BuffKind.MindVision => $"灵视感应（剩余 {turns} 回合），穿透迷雾透视本层所有敌人。",

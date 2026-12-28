@@ -32,6 +32,11 @@ internal static class DungeonFeedbackAudio
 
         var at = feedback.TargetCell;
         var previous = before?.FloorId == snapshot.FloorId ? before : null;
+        if (feedback is { Kind: BuffApplied, EffectBuff: BuffKind.Shadows })
+        {
+            Start(new("meld.mp3"));
+            return played;
+        }
         if (feedback.TriggeredWell != null)
         {
             Start(new("drink.mp3"));

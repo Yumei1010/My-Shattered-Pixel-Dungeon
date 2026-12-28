@@ -32,6 +32,7 @@ public readonly record struct BuffIcon(string Name, Color Tint)
         BuffKind.Dread => new("terror", new(1, 0, 0)),
         BuffKind.Roots => new("roots"),
         BuffKind.Invisibility => new("invisible"),
+        BuffKind.Shadows => new("shadows"),
         BuffKind.Weakness => new("weakness"),
         BuffKind.Wayward => new("weakness", new(1, 1, 0)),
         BuffKind.Chill => new("frost"),

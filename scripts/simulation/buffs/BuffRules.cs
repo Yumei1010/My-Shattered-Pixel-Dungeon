@@ -556,6 +556,7 @@ public static class BuffRules
             case BuffKind.Slow:
             case BuffKind.Roots:
             case BuffKind.Haste:
+            case BuffKind.Shadows:
             case BuffKind.Invisibility:
             case BuffKind.Wayward:
             case BuffKind.Blocking:
@@ -643,6 +644,7 @@ public static class BuffRules
         BuffKind.Ooze => "ooze",
         BuffKind.Haste => "haste",
         BuffKind.Invisibility => "invisibility",
+        BuffKind.Shadows => "shadows",
         BuffKind.Cripple => "cripple",
         BuffKind.Corrosion => "corrosion",
         BuffKind.DartAwareness => "dart_awareness",
@@ -722,6 +724,7 @@ public static class BuffRules
             case "ooze": kind = BuffKind.Ooze; return true;
             case "haste": kind = BuffKind.Haste; return true;
             case "invisibility": kind = BuffKind.Invisibility; return true;
+            case "shadows": kind = BuffKind.Shadows; return true;
             case "corrosion": kind = BuffKind.Corrosion; return true;
             case "dart_awareness": kind = BuffKind.DartAwareness; return true;
             case "shuriken_cooldown": kind = BuffKind.ShurikenCooldown; return true;

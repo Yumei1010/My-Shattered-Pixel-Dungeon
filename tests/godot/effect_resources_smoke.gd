@@ -79,6 +79,18 @@ func _run() -> void:
 	var cleansing := Motion.create_particle(&"shadow_up", _midpoint)
 	Motion.step(cleansing, 0.5, _midpoint)
 	_check(cleansing.position == Vector2(0, -20) and cleansing.alpha == 1, "Uncurse shadows rise from the well")
+	var shafts = preload("res://resource/effects/scenes/spark.tscn").instantiate()
+	shafts.configure_field(&"shaft", 0.9, true, 41)
+	root.add_child(shafts)
+	shafts.sync_emission(1.75)
+	shafts._process(0.1)
+	_check(shafts.particle_snapshot().size() == 1, "Garden tiles join the next shared emission")
+	shafts.stop_emitting()
+	shafts._process(0.95)
+	_check(shafts.particle_snapshot().size() == 1, "Existing shafts survive sight loss without fresh emission")
+	shafts._process(1.5)
+	_check(shafts.completed, "Garden shafts drain under fog")
+	shafts.queue_free()
 	var healing := Motion.create_particle(&"healing", _midpoint)
 	Motion.step(healing, 0.75, _midpoint)
 	_check(healing.position == Vector2(0, -15) and healing.alpha == 0.5, "Speck.HEALING motion and half-life fade")
@@ -167,12 +179,20 @@ func _run() -> void:
 		_check(a.material.get_shader_parameter("elapsed_seconds") == 0.25 and cb.elapsed_seconds == 0.0, "Independent material time: " + entry.id)
 		a.free()
 		b.free()
-	if DisplayServer.get_name() == "headless":
-		# 无渲染帧时也让排队释放的粒子节点和托管入口完成首帧处理后再退树。
-		await process_frame
-		await process_frame
-	else:
+	if DisplayServer.get_name() != "headless":
 		await _render_check()
+	# 无渲染帧或并行构建时，托管初始化可能晚于粒子测试完成。等入口就绪后再退出。
+	if root.has_node("GameEntryPoint"):
+		var probe = load("res://tools/verify/dungeon_view/DungeonViewSessionProbe.cs").new()
+		root.add_child(probe)
+		var ready := false
+		for frame in 300:
+			await process_frame
+			if probe.call("StartCapture"):
+				ready = true
+				break
+		probe.free()
+		_check(ready, "Managed application initialized before shutdown")
 	if failures.is_empty():
 		print("EFFECT RESOURCES SMOKE PASS: %d JVM samples, %d effects, %d materials, renderer=%s" % [reference.cases.size(), catalog.effects.size(), catalog.materials.size(), DisplayServer.get_name()])
 		quit(0)

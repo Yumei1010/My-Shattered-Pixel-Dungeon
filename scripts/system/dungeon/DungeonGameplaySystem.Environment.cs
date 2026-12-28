@@ -1,5 +1,5 @@
 /*
- * Fall, Heap, Fire, SewerLevel and MagicalFireRoom.EternalFire rules adapted from Shattered Pixel Dungeon, 0fbf411d7e785c4cd99e2459d5361e2c534d65f6.
+ * Fall, Heap, Fire, Foliage, Shadows, SewerLevel and MagicalFireRoom.EternalFire rules adapted from Shattered Pixel Dungeon, 0fbf411d7e785c4cd99e2459d5361e2c534d65f6.
  * Pixel Dungeon Copyright (C) 2012-2015 Oleg Dolya
  * Shattered Pixel Dungeon Copyright (C) 2014-2026 Evan Debenham
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -19,6 +19,31 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 public sealed partial class DungeonGameplaySystem
 {
+    private static bool TouchesNonAlly(FloorRuntimeState floor, HeroState hero) =>
+        floor.Mobs.Values.Any(m => m.IsAlive && !m.IsHeroAlly && floor.Size.AreAdjacent(hero.Cell, m.Cell));
+
+    // Foliage 在同刻英雄行动之后、怪物感知之前生效。Shadows 在怪物行动后再扣一拍。
+    private static void TickFoliage(FloorRuntimeState floor, HeroState hero, List<DungeonFeedbackEvent> feedback,
+        ref float nextTick)
+    {
+        nextTick += 1f;
+        bool inside = false;
+        foreach (int cell in floor.Foliage)
+        {
+            inside |= cell == hero.Cell;
+            if (floor.Terrain[cell] != TerrainType.Embers) continue;
+            if (floor.LiquidFire.ContainsKey(cell) || Neighbors(floor.Size, cell).Any(floor.LiquidFire.ContainsKey)) continue;
+            floor.SetTerrain(cell, TerrainType.Grass);
+        }
+        if (!inside || TouchesNonAlly(floor, hero)) return;
+        bool attaching = !BuffRules.HasBuff(hero.Buffs, BuffKind.Shadows);
+        BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Shadows, 2);
+        if (!attaching) return;
+        RecomputeHeroFov(floor, hero);
+        feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.BuffApplied, hero.Cell, hero.Cell)
+            { EffectBuff = BuffKind.Shadows });
+    }
+
     // 结算会移除物品或触发连锁。只遍历本次开始时的堆，从最后放下的一件开始。
     private static GroundItemState[] SnapshotHeapTopFirst(FloorRuntimeState floor, int cell)
     {

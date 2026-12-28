@@ -33,6 +33,7 @@ public sealed record DungeonField(string Profile, string DescriptionKey,
         new("inferno", "actors.blobs.inferno.desc", s => s.VisibleInferno, Light: true, Scene: "toxic"),
         new("snow", "actors.blobs.freezing.desc", s => s.VisibleFreezing, .05f, Scene: "spark"),
         new("spark", "actors.blobs.electricity.desc", s => s.VisibleElectricity, .05f, true),
+        new("shaft", "actors.blobs.foliage.desc", s => s.VisibleFoliage, .9f, true, "spark"),
         HealthWell, AwarenessWell
     ];
 

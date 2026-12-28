@@ -10,6 +10,7 @@ namespace MyShatteredPixelDungeon.scripts.model.dungeon;
 
 internal static class HeroPerception
 {
+    private static readonly ImmutableArray<int> Near = ShadowCaster.GetRoundingRow(1);
     private static readonly ImmutableArray<int> Mind = ShadowCaster.GetRoundingRow(2);
     private static readonly ImmutableArray<int> Magical = ShadowCaster.GetRoundingRow(12);
 
@@ -20,12 +21,14 @@ internal static class HeroPerception
         if (!hero.IsAlive) return sight;
         bool mind = BuffRules.HasBuff(hero.Buffs, BuffKind.MindVision);
         int eye = hero.Belongings.Rank(ItemDefinitionId.EyeOfNewt);
-        var rounding = BuffRules.HasBuff(hero.Buffs, BuffKind.MagicalSight) ? Magical : mind ? Mind : default;
+        // 暗影融合只抑制常规视野，仍能感知身边九格，并保留灵视、透视和召唤物的视野。
+        bool melded = !enteringFloor && BuffRules.HasBuff(hero.Buffs, BuffKind.Shadows);
+        var rounding = BuffRules.HasBuff(hero.Buffs, BuffKind.MagicalSight) ? Magical : mind ? Mind : melded ? Near : default;
         var size = floor.Size;
         bool[]? local = null;
         if (!rounding.IsDefault)
         {
-            local = sight.ToArray();
+            local = melded ? new bool[size.Length] : sight.ToArray();
             var discoverable = floor.GetCachedDiscoverable();
             var center = size.CellToPoint(origin);
             int radius = rounding.Length - 1;

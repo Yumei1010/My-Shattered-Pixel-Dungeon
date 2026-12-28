@@ -107,7 +107,8 @@ public partial class DungeonPage
         {
             var floorKeys = keys.IsDefaultOrEmpty ? [] : keys.Where(k => k.Depth == depth).ToArray();
             var feeling = snap.FeelingAt(depth);
-            int width = Math.Max(54, (floorKeys.Length + (feeling == SewerFeeling.Normal ? 0 : 1)) * 18);
+            bool garden = snap.GardenDepths.AsSpan().Contains(depth);
+            int width = Math.Max(54, (floorKeys.Length + (garden ? 1 : 0) + (feeling == SewerFeeling.Normal ? 0 : 1)) * 18);
             if (x + width > 210)
             {
                 row = Row(rows, 31);
@@ -122,6 +123,13 @@ public partial class DungeonPage
             {
                 FloorRecord(row, $"JournalFeeling{depth}", left, FloorIcon(feeling), FloorTitle(feeling),
                     () => ShowFloorFeeling(feeling));
+                left += 18;
+            }
+            if (garden)
+            {
+                string title = TitleCase(T("journal.notes$landmark.garden"));
+                FloorRecord(row, $"JournalGarden{depth}", left, "grass", title,
+                    () => MenuLayer.Open(this, "JournalGarden").Detail(title, "grass", T("actors.blobs.foliage.desc")));
                 left += 18;
             }
             foreach (var key in floorKeys)

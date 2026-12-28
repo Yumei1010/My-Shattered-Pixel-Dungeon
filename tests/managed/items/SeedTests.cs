@@ -16,6 +16,14 @@ public sealed class SeedTests : EquipmentCommandFixture
     public static IEnumerable<object[]> Seeds =>
         PlantCatalog.SeedPlants.Select(k => new object[] { k, PlantCatalog.ToSeedDefinitionId(k) });
 
+    [Fact]
+    public void GardenPlantsUseTheirTerrainFeatureTiles()
+    {
+        Assert.Equal((12, 7), PlantCatalog.GetAtlasTileCoords(PlantKind.BlandfruitBush));
+        Assert.Equal((13, 7), PlantCatalog.GetAtlasTileCoords(PlantKind.Dewcatcher));
+        Assert.Equal((14, 7), PlantCatalog.GetAtlasTileCoords(PlantKind.Seedpod));
+    }
+
     private int Adjacent(TerrainType terrain = TerrainType.Empty)
     {
         int cell = Hero.Cell + 1;

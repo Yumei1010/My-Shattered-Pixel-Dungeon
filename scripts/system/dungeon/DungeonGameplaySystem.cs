@@ -2026,6 +2026,7 @@ public sealed partial class DungeonGameplaySystem(
         dungeon.CurrentFloor.Sinkhole = null;
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.ChallengeArena);
         BuffRules.RemoveBuff(hero.Buffs, BuffKind.Awareness);
+        BuffRules.RemoveBuff(hero.Buffs, BuffKind.Shadows);
         foreach (var guard in dungeon.CurrentFloor.Mobs.Values.Where(m => m.IsPrismatic && m.IsAlive).ToArray())
         {
             BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.PrismaticGuard, guard.Hp);
@@ -2160,6 +2161,7 @@ public sealed partial class DungeonGameplaySystem(
         int hourglassDelays = 0;
         // 原版寒气在同刻英雄之后作用。英雄恰好到整数拍时仍可先行动，跨过去则不能再延后一拍。
         float nextColdTick = MathF.Ceiling(simulation.Now);
+        float nextFoliageTick = floor.Foliage.IsEmpty ? float.PositiveInfinity : nextColdTick;
         SpendHeroTime(heroTimeCost);
 
         while (true)
@@ -2176,7 +2178,7 @@ public sealed partial class DungeonGameplaySystem(
                     if (hero.NextBuffTickTime < entry.Time || (hero.DeferredDamage > 0 && hero.DeferredAt < entry.Time))
                     {
                         PumpBuffsAndHungerUpTo(runId, dungeon, floor, hero, actors, simulation,
-                            MathF.BitDecrement(entry.Time), rng, feedback, ref hourglassDelays, ref nextColdTick);
+                            MathF.BitDecrement(entry.Time), rng, feedback, ref hourglassDelays, ref nextColdTick, ref nextFoliageTick);
                         if (!hero.IsAlive) return SimulationStepDirective.StopRun("hero_died");
                         if (hero.PendingResurrection || IsFalling(floor, hero)) return SimulationStepDirective.AwaitInput();
                     }
@@ -2187,6 +2189,8 @@ public sealed partial class DungeonGameplaySystem(
                         return SimulationStepDirective.Continue();
                     }
 
+                    if (nextFoliageTick <= entry.Time)
+                        TickFoliage(floor, hero, feedback, ref nextFoliageTick);
                     var mobCost = RunMobTurn(attacks, Sees, markedMobs, runId, dungeon, floor, hero, actors, simulation, mob, rng, feedback, walks);
                     mobCost = ActionCost(mob.Buffs, simulation.Now - (mob.NextBuffTickTime - 1f), mobCost);
                     if (BuffRules.GetBuff(mob.Buffs, BuffKind.TimeBubble) is { } mobBubble)
@@ -2242,7 +2246,7 @@ public sealed partial class DungeonGameplaySystem(
 
             // 按模拟时钟结算，预算切片不能额外触发状态或饥饿。
             if (IsFalling(floor, hero)) return;
-            PumpBuffsAndHungerUpTo(runId, dungeon, floor, hero, actors, simulation, simulation.Now, rng, feedback, ref hourglassDelays, ref nextColdTick);
+            PumpBuffsAndHungerUpTo(runId, dungeon, floor, hero, actors, simulation, simulation.Now, rng, feedback, ref hourglassDelays, ref nextColdTick, ref nextFoliageTick);
             if (IsFalling(floor, hero)) return;
             if (!hero.IsAlive)
             {
@@ -2284,7 +2288,8 @@ public sealed partial class DungeonGameplaySystem(
         IRandomStream rng,
         List<DungeonFeedbackEvent> feedback,
         ref int hourglassDelays,
-        ref float nextColdTick)
+        ref float nextColdTick,
+        ref float nextFoliageTick)
     {
         // 长动作按时刻交错推进双方状态，避免先结算英雄未来的死亡。
         while (hero.IsAlive && !hero.PendingResurrection && (hero.NextBuffTickTime <= simNow
@@ -2311,6 +2316,9 @@ public sealed partial class DungeonGameplaySystem(
             if (hero.NextBuffTickTime <= tick)
                 throw new InvalidOperationException("Buff clock did not advance.");
 
+            // 没有怪物轮到行动时也要推进房间效果，长动作每跨一拍只更新一次。
+            if (nextFoliageTick < tick)
+                TickFoliage(floor, hero, feedback, ref nextFoliageTick);
             if (BuffRules.HasBuff(hero.Buffs, BuffKind.Foresight)) RevealNearby(floor, hero.Cell);
             if (hero.HeroClassId == "duelist" && floor.RegenOn && hero.Quests.WeaponCharge < hero.Quests.WeaponCap(hero.Level))
             {
@@ -2362,8 +2370,9 @@ public sealed partial class DungeonGameplaySystem(
             if (!floor.IsLocked && !hero.InStasis && !BuffRules.HasBuff(hero.Buffs, BuffKind.WellFed)
                 && !BuffRules.HasBuff(hero.Buffs, BuffKind.ChallengeArena))
             {
-                var hungerRes = BuffRules.TickHungerOneTurn(hero.Hunger, hero.MaxHp,
-                    1 / (1 + .25f * hero.Belongings.Rank(ItemDefinitionId.SaltCube)));
+                float rate = 1 / (1 + .25f * hero.Belongings.Rank(ItemDefinitionId.SaltCube));
+                if (!hero.Hunger.IsStarving && BuffRules.HasBuff(hero.Buffs, BuffKind.Shadows)) rate /= 1.5f;
+                var hungerRes = BuffRules.TickHungerOneTurn(hero.Hunger, hero.MaxHp, rate);
                 ApplyHungerTickOutcome(runId, dungeon, hero, hungerRes, feedback);
                 if (!hero.IsAlive)
                     break;
@@ -2380,6 +2389,11 @@ public sealed partial class DungeonGameplaySystem(
                 if (buff.Kind is BuffKind.Healing or BuffKind.GravityChaos)
                     continue;
 
+                if (buff.Kind == BuffKind.Shadows && TouchesNonAlly(floor, hero))
+                {
+                    hero.Buffs.Remove(buff);
+                    continue;
+                }
                 if (buff.Kind == BuffKind.Burning && hero.ActiveGlyphArmor?.Glyph?.Id == ArmorGlyphRules.Brimstone)
                 {
                     hero.Buffs.Remove(buff);
@@ -2484,7 +2498,9 @@ public sealed partial class DungeonGameplaySystem(
             if (hero.IsAlive) TickMobBuffs(runId, dungeon, floor, hero, actors, tick, rng, feedback);
         }
 
-        // 分数回合已经跨过最后一个整点。只补寒气，避免让饥饿、火焰或持续伤害提前。
+        // 分数回合已经跨过最后一个整点。只补已到期的场，避免让饥饿、火焰或持续伤害提前。
+        if (hero.IsAlive && nextFoliageTick < simNow)
+            TickFoliage(floor, hero, feedback, ref nextFoliageTick);
         if (hero.IsAlive && nextColdTick < simNow)
         {
             if (floor.Freezing.Count > 0) TickFreezing(runId, dungeon, floor, hero, rng, feedback);

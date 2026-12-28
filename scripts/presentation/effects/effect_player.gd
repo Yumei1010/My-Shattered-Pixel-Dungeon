@@ -53,6 +53,11 @@ func track_emitter(bounds: Rect2) -> void:
 	preset.emission_rect = Rect2(bounds.position - position, bounds.size)
 
 
+func sync_emission(clock: float) -> void:
+	if _continuous and preset.emission_interval > 0.0:
+		_emission_time = fposmod(clock, preset.emission_interval)
+
+
 func stop_emitting() -> void:
 	_draining = true
 

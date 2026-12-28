@@ -406,7 +406,7 @@ public static partial class RunSaveCodec
                 || (buff.Kind is >= BuffKind.FeatherFall and <= BuffKind.ToxicImbue or BuffKind.HolyWeapon or BuffKind.HolyWard or BuffKind.GravityChaos or BuffKind.HeroDisguise or BuffKind.TimeStasis or BuffKind.RockArmor or BuffKind.ConservedDamage or BuffKind.Blocking or BuffKind.Wayward
                     && heroBuffs.Any(b => b.Kind == buff.Kind)))
                 return FailValidation("Invalid hero weapon effect.");
-            if (buff.Kind is BuffKind.Awareness or BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
+            if (buff.Kind is BuffKind.Shadows or BuffKind.Awareness or BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
                 or BuffKind.TimeBubble or BuffKind.Sungrass or BuffKind.Cleanse or BuffKind.Stamina
                 or BuffKind.MagicalSight or BuffKind.EarthenArmor or >= BuffKind.MagicImmune and <= BuffKind.Invulnerability
                 && heroBuffs.Any(b => b.Kind == buff.Kind))
@@ -2106,12 +2106,14 @@ public static partial class RunSaveCodec
             error = "Invalid holy tome effect.";
             return false;
         }
-        if (kind is BuffKind.Awareness or BuffKind.TimeStasis or BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
+        if (kind is BuffKind.Shadows or BuffKind.Awareness or BuffKind.TimeStasis or BuffKind.WellFed or BuffKind.Barkskin or BuffKind.Roots or BuffKind.Slow or BuffKind.Vertigo
             or BuffKind.Cleanse or BuffKind.MagicalSight or BuffKind.EarthenArmor or BuffKind.Stamina
             or >= BuffKind.MagicImmune and <= BuffKind.Invulnerability
-            && (kind == BuffKind.Awareness && onMob || kind != BuffKind.SheepLife && dto.Remaining != MathF.Truncate(dto.Remaining) || dto.FlatPerTick != 0 || dto.PercentPerTick != 0 || dto.Acted
+            && (onMob && kind is (BuffKind.Awareness or BuffKind.Shadows)
+                || kind != BuffKind.SheepLife && dto.Remaining != MathF.Truncate(dto.Remaining) || dto.FlatPerTick != 0 || dto.PercentPerTick != 0 || dto.Acted
                 || dto.Remaining > (kind switch
                 {
+                    BuffKind.Shadows => 2,
                     BuffKind.Roots => 12,
                     BuffKind.WellFed => HeroHungerState.StarvingThreshold,
                     BuffKind.Barkskin => int.MaxValue / 4,

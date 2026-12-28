@@ -1,4 +1,4 @@
-// GPL-3.0-or-later. SPD 4.0.3 (0fbf411d), MagicalFireRoom, ToxicGasRoom, SentryRoom.
+// GPL-3.0-or-later. SPD 4.0.3 (0fbf411d), MagicalFireRoom, ToxicGasRoom, SentryRoom, GardenRoom, SecretGardenRoom.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using System.Collections.Immutable;
 using MyShatteredPixelDungeon.scripts.world.generation;
@@ -11,6 +11,7 @@ public sealed partial class FloorRuntimeState
 {
     internal ImmutableArray<PaintedRoom> Rooms { get; private set; } = [];
     public int? DistantWellCell { get; private set; }
+    internal ImmutableArray<int> Foliage { get; private set; } = [];
     internal ImmutableArray<int> EternalFire { get; private set; } = [];
     internal bool FireExtinguished { get; set; }
     internal int[] GasVents { get; private set; } = [];
@@ -23,15 +24,23 @@ public sealed partial class FloorRuntimeState
         DistantWellCell = layout.DistantWellCell;
         GasVents = layout.Traps.IsDefault ? [] : layout.Traps.Where(t => t.Kind == TrapKind.ToxicVent).Select(t => t.Cell).ToArray();
         var barrier = new List<int>();
+        var foliage = new List<int>();
         foreach (var painted in Rooms)
         {
             var r = painted.Bounds;
             bool toxic = painted.Spec.Style == SewerRoomStyle.ToxicGas;
-            if (!toxic && (painted.Spec.Style != SewerRoomStyle.MagicalFire || FireExtinguished)) continue;
+            bool garden = painted.Spec.Style is SewerRoomStyle.Garden or SewerRoomStyle.SecretGarden;
+            if (!toxic && !garden && (painted.Spec.Style != SewerRoomStyle.MagicalFire || FireExtinguished)) continue;
             for (int y = r.InnerTop; y <= r.InnerBottom; y++)
             for (int x = r.InnerLeft; x <= r.InnerRight; x++)
             {
                 int cell = Size.PointToCell(x, y);
+                // 花园范围由房间内壁决定。草被踩平、烧毁或改成水后，原格仍属花园。
+                if (garden)
+                {
+                    foliage.Add(cell);
+                    continue;
+                }
                 if (toxic)
                 {
                     if (!restoring) ToxicGas[cell] = 30;
@@ -45,6 +54,7 @@ public sealed partial class FloorRuntimeState
                 LiquidFire.TryAdd(cell, 4);
             }
         }
+        Foliage = [.. foliage];
         EternalFire = [.. barrier];
         if (!EternalFire.IsEmpty) InvalidateTerrainCache();
     }

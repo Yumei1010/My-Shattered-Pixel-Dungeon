@@ -47,7 +47,7 @@ horizontal_scroll_mode = 0
 [node name="Description" parent="Body/Scroll" type="Label"]
 size_flags_horizontal = 3
 mouse_filter = 2
-theme_override_constants/line_spacing = -1
+theme_override_constants/line_spacing = -3
 theme_override_font_sizes/font_size = 6
 text = ""
 horizontal_alignment = 0

@@ -162,14 +162,15 @@ public partial class DungeonPage
                 var scroll = detail.GetNode<ScrollContainer>("Body/Scroll");
                 var description = scroll.GetNode<Label>("Description");
                 description.Text = effect.Description;
+                // WndInfoBuff 的正文宽度为 120，沿用场景含边框的首选尺寸，窄屏再随可用空间收缩。
+                float preferredWidth = detail.Size.X;
                 var layer = MenuLayer.Open(this, "EffectDetail");
                 layer.Mount(detail);
                 void Resize()
                 {
                     float maximum = Math.Max(28, MenuWidgets.DetailHeight(layer.Surface.Size) - 32);
                     scroll.CustomMinimumSize = new(0, Math.Min(maximum, description.GetMinimumSize().Y));
-                    float width = Mathf.Clamp(Mathf.Round(layer.Surface.Size.X * .35f), 124, 168);
-                    detail.Size = new(Math.Min(width, layer.Surface.Size.X - 8), detail.GetCombinedMinimumSize().Y);
+                    detail.Size = new(Math.Min(preferredWidth, layer.Surface.Size.X - 8), detail.GetCombinedMinimumSize().Y);
                     detail.Position = ((layer.Surface.Size - detail.Size) / 2).Round();
                 }
                 detail.MinimumSizeChanged += Resize;

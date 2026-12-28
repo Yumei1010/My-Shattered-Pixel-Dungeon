@@ -48,6 +48,8 @@ internal static class HeroEffectText
     public static string Counter(BuffSnapshot buff) => buff.Kind switch
     {
         BuffKind.MagicalSleep or BuffKind.GravityChaos or BuffKind.Corruption or BuffKind.Doom => "",
+        // Shadows 的 left 是花园刷新用的内部计数，图标显示下一次行动的冷却。
+        BuffKind.Shadows => "1",
         BuffKind.Corrosion => buff.DetailValue.ToString(),
         _ => ((int)DisplayAmount(buff)).ToString()
     };

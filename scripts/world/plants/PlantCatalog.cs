@@ -15,7 +15,7 @@ using MyShatteredPixelDungeon.scripts.world.random;
 namespace MyShatteredPixelDungeon.scripts.world.plants;
 
 /// <summary>
-/// 12 种种子植物及两种再生植物（枚举值与 terrain_features.png 第 7 行图块列号严格一致）。
+/// 12 种种子植物、无味果树及两种再生植物（枚举值与 terrain_features.png 第 7 行图块列号严格一致）。
 /// </summary>
 public enum PlantKind
 {
@@ -31,9 +31,9 @@ public enum PlantKind
     Starflower = 9,
     Fadeleaf = 10,
     Blindweed = 11,
+    BlandfruitBush = 12,
     Dewcatcher = 13,
-    Seedpod = 14,
-    BlandfruitBush = 15
+    Seedpod = 14
 }
 
 public sealed class PlantRuntimeState

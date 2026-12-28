@@ -614,6 +614,8 @@ public sealed record DungeonViewSnapshot(
     }
 
     [JsonIgnore] public float SimulationNow { get; init; }
+    [JsonIgnore] public ImmutableArray<int> GardenDepths { get; init; }
+    [JsonIgnore] public ImmutableArray<int> VisibleFoliage { get; init; }
     [JsonIgnore] public int? DistantWellCell { get; init; }
     [JsonIgnore] public ImmutableArray<RoomFeatureSnapshot> KnownRoomFeatures { get; init; }
 }

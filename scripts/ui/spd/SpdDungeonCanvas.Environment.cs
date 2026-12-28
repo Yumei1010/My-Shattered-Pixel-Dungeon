@@ -18,6 +18,7 @@ public sealed partial class SpdDungeonCanvas
     private readonly Dictionary<(ActorId Actor, BuffKind Kind), (Node2D Effect, MobSnapshot? Mob)> _actorFields = [];
     private GradientTexture2D? _torchHalo;
     private readonly Dictionary<int, (float Start, float Next)> _sinkRipples = [];
+    private readonly float _gardenPhase = Random.Shared.NextSingle();
     private Node2D? _wellHealing;
     private Node2D? _rageSpray;
     private MobSnapshot? _sprayingGoo;
@@ -232,7 +233,8 @@ public sealed partial class SpdDungeonCanvas
             var effect = _emitters[key];
             if (key.Profile == "sink") _sinkRipples.Remove(key.Cell);
             // BlobEmitter 不再往已经散开的格子里发射；在途烟雾和火星按自身寿命消退。
-            if (snap.Visible[key.Cell] && key.Profile is not ("sink" or "torch" or "goo"))
+            // 暗影融合会立即收窄视野，原本已经发出的光柱仍在雾层下完成渐隐。
+            if (key.Profile == "shaft" || snap.Visible[key.Cell] && key.Profile is not ("sink" or "torch" or "goo"))
             {
                 effect.Call("stop_emitting");
                 _bursts.Add(effect);
@@ -245,8 +247,11 @@ public sealed partial class SpdDungeonCanvas
         {
             var key = (profile, cell);
             expired.Remove(key);
-            if (!_emitters.ContainsKey(key))
-                _emitters.Add(key, SpawnField(snap, cell, scene, profile, interval, light));
+            if (_emitters.ContainsKey(key)) return;
+            var effect = SpawnField(snap, cell, scene, profile, interval, light);
+            // Foliage 共用一个 BlobEmitter，刚进入视野的格子沿用同一拍，粒子延迟独立随机。
+            if (profile == "shaft") effect.Call("sync_emission", _animClock + _gardenPhase * interval);
+            _emitters.Add(key, effect);
         }
     }
 
