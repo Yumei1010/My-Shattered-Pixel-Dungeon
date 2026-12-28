@@ -13,18 +13,19 @@ public partial class DungeonPage
     // 选物仍由背包处理。确认和效果选择共用物品标题、逻辑倍率和可滚动的选项区。
     private void ShowItemOptions(DungeonViewSnapshot snapshot, string name, string title, ItemSpriteRect? icon,
         string message, IEnumerable<ItemOption> options, Action? cancel = null, bool requireChoice = false, int bodyWidth = 144,
-        bool infoIcon = false, string? titleIcon = null)
+        bool infoIcon = false, string? titleIcon = null, bool centerOnScreen = false)
     {
         if (!ReferenceEquals(_latestSnapshot, snapshot) || !HasActiveViewSession) return;
         CancelAutoWalk();
         var layer = MenuLayer.Open(this, name);
         layer.RequireChoice = requireChoice;
-        var panel = InventoryDialog(layer, bodyWidth + 12, 56);
+        if (layer.Surface.Size.X < layer.Surface.Size.Y) bodyWidth = Math.Min(bodyWidth, 120);
+        var panel = InventoryDialog(layer, bodyWidth + 12, 56, centerOnScreen);
         var titleX = icon.HasValue || infoIcon || titleIcon != null ? 25 : 6;
         if (titleIcon != null) Art(panel, titleIcon, 6, 6, 16);
         else if (infoIcon) Art(panel, "info", 7, 7, 14);
         else if (icon is { } image) InventoryIcon(panel, image, 6, 6);
-        var heading = Text(panel, title, titleX, 6, bodyWidth + 6 - titleX, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        var heading = Text(panel, title, titleX, 6, bodyWidth + 6 - titleX, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left, SpdTypography.DialogFont(9));
         heading.Name = "ItemTitle";
         heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         heading.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
@@ -67,8 +68,8 @@ public partial class DungeonPage
                 BindHold(button, () => Choose(option.Choose), () => Choose(option.Hold), owner: layer);
             int size = 9;
             int available = width - inset - 2;
-            while (size > 7 && MenuWidgets.Font.GetStringSize(option.Text, fontSize: size).X > available) size--;
-            var label = Text(button, option.Text, inset, 0, available, 18, size);
+            while (size > 7 && SpdTypography.DialogFont(size).GetStringSize(option.Text, fontSize: size).X > available) size--;
+            var label = Text(button, option.Text, inset, 0, available, 18, size, font: SpdTypography.DialogFont(size));
             label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             label.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
             float height = Math.Max(18, label.GetMinimumSize().Y + 4);

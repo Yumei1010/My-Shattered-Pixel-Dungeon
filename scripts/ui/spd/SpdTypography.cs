@@ -17,6 +17,24 @@ internal static class SpdTypography
 
     public static Font Text => MenuWidgets.SystemFont ? Smooth : Pixel;
 
+    // RenderedTextBlock 逐字排中文。大号标题和按钮留出描边间隔，正文保留自然换行。
+    private static readonly FontVariation Spaced = new()
+    {
+        BaseFont = Smooth.BaseFont, VariationEmbolden = Smooth.VariationEmbolden,
+        BaselineOffset = Smooth.BaselineOffset, SpacingGlyph = 1
+    };
+
+    public static Font DialogFont(int size) =>
+        size >= 8 && MenuWidgets.SystemFont && MenuWidgets.Language is "zhs" or "zht" ? Spaced : Text;
+
+    public static void StyleDialogTitle(Label title)
+    {
+        int size = title.GetThemeFontSize("font_size");
+        title.AddThemeFontOverride("font", DialogFont(size));
+        title.AddThemeColorOverride("font_color", SpdUiAtlas.TitleGold);
+        title.AddThemeConstantOverride("outline_size", Outline(size));
+    }
+
     // 原版按实际像素字号无微调栅格化。HUD 在逻辑坐标下布局，按窗口倍率更新字形缓存。
     public static void SetTextZoom(float zoom)
     {

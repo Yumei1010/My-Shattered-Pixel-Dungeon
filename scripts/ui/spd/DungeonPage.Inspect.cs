@@ -90,14 +90,12 @@ public partial class DungeonPage
 
         void AddChoice(string name, string caption, Action select)
         {
-            var button = ItemScene("res://scenes/ui/component/dungeon/item_action.tscn").Instantiate<Button>();
+            var button = ItemButton(context);
             button.Name = name;
             button.Text = caption;
             button.CustomMinimumSize = new(0, context ? 12 : 18);
             if (context)
             {
-                button.AddThemeFontSizeOverride("font_size", 6);
-                button.AddThemeConstantOverride("outline_size", SpdTypography.Outline(6));
                 foreach (string color in new[] { "font_color", "font_hover_color", "font_pressed_color" })
                     button.AddThemeColorOverride(color, SpdUiAtlas.TitleGold);
             }
@@ -125,7 +123,6 @@ public partial class DungeonPage
             var text = details.GetNode<RichTextLabel>("Body/Description");
             if (subject.Item != null)
                 details.GetNode<TextureRect>("Body/Header/Icon").StretchMode = TextureRect.StretchModeEnum.KeepCentered;
-            StyleItemDescription(text);
             string note = subject.Item == null ? "" : NotePrefix(snap.Hero.NoteFor(subject.Item));
             text.Text = note + SpdUiAtlas.FormatSpdMarkupToBbcode(subject.Description);
             if (subject.Mob is { } mob)
@@ -148,8 +145,7 @@ public partial class DungeonPage
 
     private static PanelContainer InspectPanel(bool context, string title, Texture2D icon, MobSnapshot? mob)
     {
-        string template = context ? "item_context" : "item_detail";
-        var panel = ItemScene($"res://scenes/ui/panel/dungeon/{template}.tscn").Instantiate<PanelContainer>();
+        var panel = ItemPanel(context);
         panel.GetNode<Control>("Body/Header/Journal").Hide();
         var image = panel.GetNode<TextureRect>("Body/Header/Icon");
         image.Texture = icon;

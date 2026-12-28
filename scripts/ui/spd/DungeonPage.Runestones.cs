@@ -43,7 +43,8 @@ public partial class DungeonPage
         // 标题与确认按钮沿用本局未知外观。候选只显示类型图标，不暴露本局颜色和种类的对应关系。
         InventoryIcon(panel, target.SpriteRect, 6, 6).StretchMode = TextureRect.StretchModeEnum.KeepCentered;
         var title = TitleCase(ItemTitle(target, includeLevel: false));
-        Text(panel, title, 24, 6, 102, 16, GuessFontSize(title, 102), SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        int titleSize = GuessFontSize(title, 102);
+        Text(panel, title, 24, 6, 102, 16, titleSize, SpdUiAtlas.TitleGold, HorizontalAlignment.Left, SpdTypography.DialogFont(titleSize));
         var prompt = Rich(panel, T("items.stones.stoneofintuition$wndguess.text"));
         prompt.Position = new(6, 24);
         prompt.Size = new(120, 10);
@@ -69,7 +70,7 @@ public partial class DungeonPage
         static int GuessFontSize(string text, int width)
         {
             int size = 9;
-            while (size > 5 && MenuWidgets.Font.GetStringSize(text, fontSize: size).X > width) size--;
+            while (size > 5 && SpdTypography.DialogFont(size).GetStringSize(text, fontSize: size).X > width) size--;
             return size;
         }
 
@@ -87,9 +88,11 @@ public partial class DungeonPage
                 name.Text = TitleCase(Table("items").GetValueOrDefault(MenuLibrary.CatalogItemKey(guess) + ".name",
                     ItemCatalog.Get(guess).NameZh));
                 int fontSize = GuessFontSize(name.Text, 98);
+                var font = SpdTypography.DialogFont(fontSize);
+                name.AddThemeFontOverride("font", font);
                 name.AddThemeFontSizeOverride("font_size", fontSize);
                 name.AddThemeConstantOverride("outline_size", SpdTypography.Outline(fontSize));
-                float width = Math.Min(98, MenuWidgets.Font.GetStringSize(name.Text, fontSize: fontSize).X);
+                float width = Math.Min(98, font.GetStringSize(name.Text, fontSize: fontSize).X);
                 icon.Position = new(Mathf.Floor((102 - width) / 2), 2);
                 name.Position = new(icon.Position.X + 18, 0);
                 name.Size = new(Mathf.Ceil(width) + 1, 20);

@@ -46,13 +46,12 @@ public partial class DungeonPage
             ShowHeroChoices(snapshot, item, choices, HeroIntent.WearMaskRandomly(item.ItemId));
             return;
         }
-        var modal = SpdChromeWindow.Create(item.DisplayNameZh, SpdIconType.Info, width: 520, maxHeight: 400);
-        modal.Name = "QuestChoice";
-        foreach (var choice in snapshot.QuestOptions.Where(o => o.Intent.ItemId == item.ItemId))
-            AddSnapshotChoice(modal, snapshot, "Quest" + choice.Key, choice.Caption, () => DispatchHeroIntent(choice.Intent));
-        if (snapshot.Hero.Quests?.Amulet != AmuletStage.Choosing)
-            AddSnapshotChoice(modal, snapshot, "QuestCancel", "取消", null);
-        AddChild(modal);
+        var options = snapshot.QuestOptions.Where(o => o.Intent.ItemId == item.ItemId)
+            .Select(choice => new ItemOption("Quest" + choice.Key, choice.Caption, () => DispatchHeroIntent(choice.Intent))).ToList();
+        bool required = snapshot.Hero.Quests?.Amulet == AmuletStage.Choosing;
+        if (!required) options.Add(new("QuestCancel", MenuWidgets.Local("取消", "取消", "Cancel"), () => { }));
+        ShowItemOptions(snapshot, "QuestChoice", TitleCase(ItemTitle(item)), item.SpriteRect, "", options,
+            requireChoice: required, centerOnScreen: required);
     }
 
     private sealed record HeroChoice(string Name, string Token, string Key, HeroIntent Intent);

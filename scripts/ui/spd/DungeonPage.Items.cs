@@ -417,50 +417,13 @@ public partial class DungeonPage
         }
     }
 
-    private void AddSnapshotChoice(SpdChromeWindow modal, DungeonViewSnapshot snapshot, string key, string text, Action? select, bool enabled = true, Action? hold = null)
-    {
-        var button = SpdUiAtlas.CreateStyledButton(text, null, SpdChromeType.GreyButtonTr, fontSize: 16, chromeScale: 2);
-        button.Name = key;
-        button.Disabled = !enabled;
-        button.CustomMinimumSize = new Vector2(0, 44);
-        if (hold != null)
-        {
-            var timer = new Godot.Timer { WaitTime = HoldSeconds, OneShot = true };
-            button.AddChild(timer);
-            button.ButtonDown += () => timer.Start();
-            button.ButtonUp += timer.Stop;
-            button.MouseExited += timer.Stop;
-            var window = GetWindow();
-            window.FocusExited += timer.Stop;
-            button.TreeExiting += () => window.FocusExited -= timer.Stop;
-            timer.Timeout += () =>
-            {
-                if (modal.IsQueuedForDeletion() || !modal.IsVisibleInTree() || !button.ButtonPressed ||
-                    !ReferenceEquals(_latestSnapshot, snapshot)) return;
-                MenuDisplay.HeldFeedback();
-                modal.Close();
-                hold();
-            };
-        }
-        button.Pressed += () =>
-        {
-            if (modal.IsQueuedForDeletion()) return;
-            modal.Close();
-            if (ReferenceEquals(_latestSnapshot, snapshot)) select?.Invoke();
-        };
-        modal.Body.AddChild(button);
-    }
-
     private void OpenWardDismissal(DungeonViewSnapshot snapshot, MobSnapshot ward)
     {
         const string key = "items.wands.wandofwarding$ward.dismiss_";
-        var modal = SpdChromeWindow.Create(MenuWidgets.T(key + "title"), SpdIconType.Info, width: 440, maxHeight: 360);
-        modal.Name = "WardDismissal";
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelRichText(MenuWidgets.T(key + "body"), 16));
-        AddSnapshotChoice(modal, snapshot, "ConfirmDismissWard", MenuWidgets.T(key + "confirm"), () =>
-            DispatchHeroIntent(HeroIntent.DismissWard(ward.ActorId, ward.Cell)));
-        AddSnapshotChoice(modal, snapshot, "CancelDismissWard", MenuWidgets.T(key + "cancel"), null);
-        AddChild(modal);
+        ShowItemOptions(snapshot, "WardDismissal", MenuWidgets.T(key + "title"), null, MenuWidgets.T(key + "body"),
+            [new("ConfirmDismissWard", MenuWidgets.T(key + "confirm"), () => DispatchHeroIntent(HeroIntent.DismissWard(ward.ActorId, ward.Cell))),
+             new("CancelDismissWard", MenuWidgets.T(key + "cancel"), () => { })],
+            titleIcon: $"actors/ward_tier_{ActorArt.Mob(ward, snapshot.Hero).Tier}", centerOnScreen: true);
     }
 
     private void OpenStaffPicker(ItemSnapshot staff)
@@ -539,8 +502,7 @@ public partial class DungeonPage
         var layer = MenuLayer.Open(this, "ItemPopupLayer");
         layer.KeepEnemyInView = true;
         layer.DismissOnPointerExit = quick;
-        string layout = quick ? "item_context" : "item_detail";
-        var panel = ItemScene($"res://scenes/ui/panel/dungeon/{layout}.tscn").Instantiate<PanelContainer>();
+        var panel = ItemPanel(quick);
         var icon = panel.GetNode<TextureRect>("Body/Header/Icon");
         icon.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
         icon.Texture = item == null ? SpdUiAtlas.GetItemWaterskin() : SpdUiAtlas.GetItemSprite(item.SpriteRect);
@@ -554,7 +516,6 @@ public partial class DungeonPage
         var description = panel.GetNodeOrNull<RichTextLabel>("Body/Description");
         if (description != null)
         {
-            StyleItemDescription(description);
             description.Text = NotePrefix(hero.NoteFor(item)) + SpdUiAtlas.FormatSpdMarkupToBbcode(ItemMarkup(snapshot, item));
         }
 
@@ -583,23 +544,16 @@ public partial class DungeonPage
             actions = actions.Where(a => a.Key != transfer.Key);
         }
         var rowTemplate = ItemScene("res://scenes/ui/component/dungeon/item_action_row.tscn");
-        var buttonTemplate = ItemScene("res://scenes/ui/component/dungeon/item_action.tscn");
         foreach (var group in actions.Chunk(quick ? 1 : 3))
         {
             var row = rowTemplate.Instantiate<HBoxContainer>();
             panel.GetNode<VBoxContainer>("Body/Actions").AddChild(row);
             foreach (var action in group)
             {
-                var button = buttonTemplate.Instantiate<Button>();
+                var button = ItemButton(quick);
                 button.Name = "Action" + action.Key;
                 button.Text = action.Caption;
                 button.Disabled = !action.Enabled;
-                if (quick)
-                {
-                    button.CustomMinimumSize = new(0, 12);
-                    button.AddThemeFontSizeOverride("font_size", 6);
-                    button.AddThemeConstantOverride("outline_size", SpdTypography.Outline(6));
-                }
                 if (action.Primary)
                     foreach (string color in new[] { "font_color", "font_hover_color", "font_pressed_color" })
                         button.AddThemeColorOverride(color, SpdUiAtlas.TitleGold);
@@ -626,15 +580,24 @@ public partial class DungeonPage
         return layer;
     }
 
-    private static void StyleItemDescription(RichTextLabel description)
+    private static PanelContainer ItemPanel(bool context)
     {
-        description.AddThemeFontSizeOverride("normal_font_size", 6);
-        if (MenuWidgets.Language is "zhs" or "zht")
-        {
-            description.HorizontalAlignment = HorizontalAlignment.Fill;
-            description.AddThemeConstantOverride("line_separation", -2);
-            description.JustificationFlags = TextServer.JustificationFlag.WordBound | TextServer.JustificationFlag.SkipLastLine;
-        }
+        string layout = context ? "item_context" : "item_detail";
+        var panel = ItemScene($"res://scenes/ui/panel/dungeon/{layout}.tscn").Instantiate<PanelContainer>();
+        SpdTypography.StyleDialogTitle(panel.GetNode<Label>("Body/Header/Title"));
+        if (!context) MenuWidgets.StyleBody(panel.GetNode<RichTextLabel>("Body/Description"));
+        return panel;
+    }
+
+    private static Button ItemButton(bool context)
+    {
+        var button = ItemScene("res://scenes/ui/component/dungeon/item_action.tscn").Instantiate<Button>();
+        int size = context ? 6 : 8;
+        if (context) button.CustomMinimumSize = new(0, 12);
+        button.AddThemeFontOverride("font", SpdTypography.DialogFont(size));
+        button.AddThemeFontSizeOverride("font_size", size);
+        button.AddThemeConstantOverride("outline_size", SpdTypography.Outline(size));
+        return button;
     }
 
     // WndInfoItem 的短说明用 120 逻辑像素，只有长文才逐档加宽。测量时去掉 BBCode 标记。

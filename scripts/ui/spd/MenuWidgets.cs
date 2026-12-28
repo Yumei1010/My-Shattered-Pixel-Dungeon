@@ -106,7 +106,7 @@ internal static class MenuWidgets
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
         }, x, y, size, size);
     }
-    public static Label Text(Node host, string text, float x, float y, float w, float h, int size = 9, Color? color = null, HorizontalAlignment align = HorizontalAlignment.Center)
+    public static Label Text(Node host, string text, float x, float y, float w, float h, int size = 9, Color? color = null, HorizontalAlignment align = HorizontalAlignment.Center, Font? font = null)
     {
         var label = new Label
         {
@@ -116,7 +116,8 @@ internal static class MenuWidgets
             MouseFilter = Control.MouseFilterEnum.Ignore,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
-        label.AddThemeFontOverride("font", Font);
+        label.AddThemeFontOverride("font", font ?? Font);
+        label.AddThemeColorOverride("font_outline_color", Colors.Black);
         label.AddThemeFontSizeOverride("font_size", size);
         label.AddThemeColorOverride("font_color", color ?? Colors.White);
         label.AddThemeConstantOverride("outline_size", color == Colors.Black ? 0 : SpdTypography.Outline(size));
@@ -226,12 +227,18 @@ internal static class MenuWidgets
             Text = SpdUiAtlas.FormatSpdMarkupToBbcode(text),
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
+        StyleBody(label, dark);
+        host.AddChild(label);
+        return label;
+    }
+
+    public static void StyleBody(RichTextLabel label, bool dark = false)
+    {
         label.AddThemeFontOverride("normal_font", Font);
+        label.AddThemeColorOverride("font_outline_color", Colors.Black);
         label.AddThemeFontSizeOverride("normal_font_size", 6);
         label.AddThemeColorOverride("default_color", dark ? Colors.Black : Colors.White);
         label.AddThemeConstantOverride("outline_size", dark ? 0 : SpdTypography.Outline(6));
         label.AddThemeConstantOverride("line_separation", -2);
-        host.AddChild(label);
-        return label;
     }
 }

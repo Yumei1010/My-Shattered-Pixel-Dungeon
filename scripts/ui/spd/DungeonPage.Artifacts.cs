@@ -383,12 +383,9 @@ public partial class DungeonPage
                 var context = InspectPanel(true, TitleCase(SpellName(spell)), image.Texture, null);
                 void Option(string id, Action action)
                 {
-                    var option = ItemScene("res://scenes/ui/component/dungeon/item_action.tscn").Instantiate<Button>();
+                    var option = ItemButton(true);
                     option.Name = "Spell_" + id;
                     option.Text = T(key + id);
-                    option.CustomMinimumSize = new(0, 12);
-                    option.AddThemeFontSizeOverride("font_size", 6);
-                    option.AddThemeConstantOverride("outline_size", SpdTypography.Outline(6));
                     option.Pressed += () => { menu.Close(); action(); };
                     context.GetNode<VBoxContainer>("Body/Actions").AddChild(option);
                 }

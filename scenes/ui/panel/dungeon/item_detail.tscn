@@ -24,8 +24,8 @@ stretch_mode = 5
 
 [node name="Title" type="Label" parent="Body/Header"]
 size_flags_horizontal = 3
+vertical_alignment = 1
 autowrap_mode = 3
-theme_override_colors/font_color = Color(1,1,0,1)
 theme_override_font_sizes/font_size = 9
 text = "物品"
 
@@ -39,8 +39,6 @@ stretch_mode = 5
 
 [node name="Description" type="RichTextLabel" parent="Body"]
 offset_right = 120.0
-theme_override_font_sizes/normal_font_size = 7
-theme_override_constants/line_separation = -1
 bbcode_enabled = true
 fit_content = true
 scroll_active = true

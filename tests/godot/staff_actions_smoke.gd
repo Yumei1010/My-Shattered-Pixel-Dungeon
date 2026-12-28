@@ -168,8 +168,13 @@ func _check_warding(page: Node, source: Dictionary) -> void:
 		return
 	var detail := page.find_child("ItemDetail", true, false)
 	var title := detail.get_node("Body/Header/Title") as Label
-	var text := (detail.get_node("Body/Description") as RichTextLabel).get_parsed_text()
-	if title.get_theme_color("font_color").to_html(false) != ("44ff44" if known else "ffff00"):
+	var body := detail.get_node("Body/Description") as RichTextLabel
+	var text := body.get_parsed_text()
+	if body.horizontal_alignment != HORIZONTAL_ALIGNMENT_LEFT or body.get_theme_font_size("normal_font_size") != 6 \
+			or title.get_theme_font_size("font_size") != 9 or body.get_theme_color("font_outline_color") != Color.BLACK:
+		_fail("Unexpected item detail typography.")
+		return
+	if title.get_theme_color("font_color").to_html(false) != ("44ff44" if known else "ffff44"):
 		_fail("Incorrect title color for warding wand.")
 		return
 	var energy := "4点能量" if known else "2点能量"

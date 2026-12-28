@@ -294,7 +294,7 @@ public partial class MenuLayer : Control
         var heading = Row(rows, 20);
         var image = Art(heading, icon, 0, 2, 16);
         configureIcon?.Invoke(image);
-        Text(heading, title, 18, 0, width - 30, 20, 9, story ? Colors.Black : SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        Text(heading, title, 18, 0, width - 30, 20, 9, story ? Colors.Black : SpdUiAtlas.TitleGold, HorizontalAlignment.Left, story ? null : SpdTypography.DialogFont(9));
         Rich(rows, description, story);
         footer?.Invoke(rows);
         _layout = () =>

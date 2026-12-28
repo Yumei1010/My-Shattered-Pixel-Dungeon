@@ -158,9 +158,13 @@ public partial class DungeonPage
                 var glyph = detail.GetNode<TextureRect>("Body/Header/Glyph");
                 glyph.Texture = icon.Texture;
                 glyph.Modulate = effect.Icon.Tint;
-                detail.GetNode<Label>("Body/Header/Title").Text = effect.Name;
+                var title = detail.GetNode<Label>("Body/Header/Title");
+                SpdTypography.StyleDialogTitle(title);
+                title.Text = effect.Name;
                 var scroll = detail.GetNode<ScrollContainer>("Body/Scroll");
                 var description = scroll.GetNode<Label>("Description");
+                description.AddThemeFontOverride("font", MenuWidgets.Font);
+                description.AddThemeConstantOverride("outline_size", SpdTypography.Outline(6));
                 description.Text = effect.Description;
                 // WndInfoBuff 的正文宽度为 120，沿用场景含边框的首选尺寸，窄屏再随可用空间收缩。
                 float preferredWidth = detail.Size.X;

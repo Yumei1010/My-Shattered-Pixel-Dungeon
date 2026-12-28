@@ -50,7 +50,7 @@ func _run() -> void:
 			if not page.get("IsAimingMode"):
 				_fail("Missing earth wand aiming.")
 				return
-			_click_summon_cell(page)
+			_click_summon_cell(page, 868)
 			if not await _settled(page, turn):
 				return
 	if page.get("LiveVisibleMobCount") < 1:
@@ -75,7 +75,7 @@ func _run() -> void:
 		var turn := int(page.get("LiveTurnCount"))
 		var visible := int(page.get("LiveVisibleMobCount"))
 		for confirm in [false, true]:
-			_click_summon_cell(page)
+			_click_summon_cell(page, int(results[0].cell))
 			await _wait_frames(6)
 			var key := "ConfirmDismissWard" if confirm else "CancelDismissWard"
 			var button := _find_button(page, key)
@@ -97,8 +97,7 @@ func _run() -> void:
 		if after.dungeon.floors[0].mobs.any(func(m): return m.kindId == "ward"):
 			_fail("Dismissed ward remained in save.")
 			return
-	print("WAND SUMMONS SMOKE PASS: ", kind, " visible, saved, resumed.")
-	quit(0)
+	await _close_dungeon_sample("WAND SUMMONS SMOKE PASS: " + kind + " visible, saved, resumed.")
 
 
 func _replace_record(raw: String, key: String, value: Dictionary) -> String:
@@ -111,9 +110,9 @@ func _replace_record(raw: String, key: String, value: Dictionary) -> String:
 	return raw.left(start) + JSON.stringify(value) + raw.substr(end + 1)
 
 
-func _click_summon_cell(page: Node) -> void:
+func _click_summon_cell(page: Node, cell: int) -> void:
 	var canvas := page.find_child("DungeonCanvas", true, false) as Control
-	var pos := canvas.get_global_rect().get_center() - Vector2.ONE * 16 * int(canvas.get("TileZoom"))
+	var pos: Vector2 = canvas.get_global_transform_with_canvas() * canvas.call("CellCenter", cell)
 	for pressed in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
