@@ -153,7 +153,7 @@ public partial class DungeonPage
         SetHudHint(_hud.GetNode<Button>("Dock/DesktopToolbar/BackpackToolButton"), Hint("inventory"));
         SetHudHint(_hud.GetNode<Button>("StatusPane/HeroStatusButton"), Hint("hero_info"));
         SetHudHint(_hud.GetNode<Button>("HeroBarsButton"), Hint("hero_info"));
-        SetHudHint(_hud.GetNode<Button>("MenuPane/HudJournalButton"), Hint("journal"));
+        SetHudHint(_journalButton, Hint("journal"));
         SetHudHint(_hud.GetNode<Button>("MenuPane/PauseMenuButton"), MenuWidgets.T(DesktopBindings.Prefix + "menu") + DesktopBindings.Hint("back"));
         SetHudHint(_resumeTag, Hint("tag_resume"));
         SetHudHint(_dangerTag, MenuWidgets.T(DesktopBindings.Prefix + "tag_danger") + DesktopBindings.Hint("cycle"));
@@ -217,7 +217,6 @@ public partial class DungeonPage
         _expBar = status.GetNode<TextureRect>("ExpBar");
         _expLabel = status.GetNode<Label>("ExpLabel");
         _buffBar = status.GetNode<HBoxContainer>("BuffScroll/BuffBar");
-        _journalGlyph = _hud.GetNode<TextureRect>("MenuPane/HudJournalButton/Journal");
         _statusHud = status;
         _barHud = _hud.GetNode<Control>("HeroBarsButton");
         _dockHud = _hud.GetNode<Control>("Dock");

@@ -41,8 +41,7 @@ public partial class DungeonPage
         {
             button.Pressed += OpenHudHero;
         }
-        var journal = _hud.GetNode<Button>("MenuPane/HudJournalButton");
-        journal.Pressed += OpenHudJournal;
+        BindJournalHud();
 
         _attackTag = BindTag("Dock/ContextActions/AttackButton", () => TryContextAction(true));
         _attackBase = _attackTag.SelfModulate;

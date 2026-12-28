@@ -3,6 +3,7 @@
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.items;
 using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
 
@@ -62,9 +63,18 @@ public partial class DungeonPage
         else Art(b, "scroll_color", 1, 1, 16);
     }
 
+    private static Button FloorRecord(Control row, string id, int x, string icon, string title, Action open)
+    {
+        var button = Btn(row, id, "", x, 9, 17, 17, open, "");
+        Put(button, new ColorRect { Color = new Color("53564d99"), MouseFilter = MouseFilterEnum.Ignore }, 0, 0, 17, 17);
+        Art(button, icon, 1, 1, 16);
+        button.TooltipText = title;
+        return button;
+    }
+
     private void JournalNotes(MenuLayer window, Control rows, DungeonViewSnapshot snap)
     {
-        var top = Row(rows, 12);
+        var top = Row(rows, 9);
         Text(top, T(NotesTab + "title"), 0, 0, 212, 12, 9, SpdUiAtlas.TitleGold);
         var add = Btn(top, "JournalAdd", "", 199, 0, 12, 12, () => AddJournalNote(window, snap), "red_button");
         Art(add, "plus", 1, 1, 10);
@@ -89,35 +99,43 @@ public partial class DungeonPage
                 NoteGlyph(b, entry, snap);
                 x += 18;
             }
-            x = width + 2;
+            x = width;
         }
 
         var keys = snap.Hero.JournalKeys;
         for (int depth = _deepest; depth > 0; depth--)
         {
             var floorKeys = keys.IsDefaultOrEmpty ? [] : keys.Where(k => k.Depth == depth).ToArray();
-            int width = Math.Max(46, floorKeys.Length * 18);
+            var feeling = snap.FeelingAt(depth);
+            int width = Math.Max(54, (floorKeys.Length + (feeling == SewerFeeling.Normal ? 0 : 1)) * 18);
             if (x + width > 210)
             {
                 row = Row(rows, 31);
                 x = 0;
             }
-            Text(row, T(NotesTab + "floor_header").Replace("%d", depth.ToString()), x, 0, width, 11, 7,
+            if (x > 0)
+                Put(row, new ColorRect { Color = new Color("222222"), MouseFilter = MouseFilterEnum.Ignore }, x - 1, 0, 1, 26);
+            Text(row, T(NotesTab + "floor_header").Replace("%d", depth.ToString()), x, 0, width, 8, 7,
                 depth == snap.Depth ? SpdUiAtlas.TitleGold : Colors.White, HorizontalAlignment.Left).Name = "JournalFloor" + depth;
             int left = x;
+            if (feeling != SewerFeeling.Normal)
+            {
+                FloorRecord(row, $"JournalFeeling{depth}", left, FloorIcon(feeling), FloorTitle(feeling),
+                    () => ShowFloorFeeling(feeling));
+                left += 18;
+            }
             foreach (var key in floorKeys)
             {
                 string prefix = "items.keys." + key.Kind.ToString().ToLowerInvariant() + "key.";
                 string icon = "items/" + HeroKeyRingState.ToDefinitionId(key.Kind);
-                string name = T(prefix + "name");
-                var b = Btn(row, $"Journal{key.Kind}Key{depth}", "", left, 12, 18, 18,
-                    () => MenuLayer.Open(this, "JournalKey").Detail(TitleCase(name), icon, T(prefix + "desc")));
-                Art(b, icon, 1, 1, 16);
-                if (key.Count > 1) Text(b, key.Count.ToString(), 0, 0, 10, 8, 7);
-                b.TooltipText = name;
+                string title = TitleCase(T(prefix + "name")) + (key.Count > 1 ? $" x{key.Count}" : "");
+                var b = FloorRecord(row, $"Journal{key.Kind}Key{depth}", left, icon, title,
+                    () => MenuLayer.Open(this, "JournalKey").Detail(title, icon, T(prefix + "desc")));
+                if (key.Count > 1)
+                    SpdTypography.ApplyBitmap(Text(b, key.Count.ToString(), 0, -1, 16, 8, 8, align: HorizontalAlignment.Right));
                 left += 18;
             }
-            x += width + 2;
+            x += width;
         }
         if (snap.Hero.Quests?.Subclass is { } subclass)
         {

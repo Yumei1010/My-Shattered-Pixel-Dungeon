@@ -74,7 +74,7 @@ public partial class DungeonPage
     {
         if (_hoverSlot is not { } slot || _latestSnapshot is not { } snapshot) return;
         bool item = _itemIds.TryGetValue(slot, out int id);
-        if (!slot.IsVisibleInTree() || HasModalOpen() || !item && !_hudHints.ContainsKey(slot))
+        if (!slot.IsVisibleInTree() || HasModalOpen() || !item && string.IsNullOrEmpty(_hudHints.GetValueOrDefault(slot)))
         {
             HideItemHint();
             return;
@@ -86,11 +86,24 @@ public partial class DungeonPage
         var caption = hint.GetNode<Label>("Caption");
         if (hint.Visible && caption.Text == text) return;
         caption.AddThemeFontOverride("font", MenuWidgets.Font);
+        bool depth = slot == _depthButton;
+        caption.AutowrapMode = depth ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+        if (depth)
+        {
+            // 先确定换行宽度，再让 PanelContainer 按新行数计算高度。
+            caption.CustomMinimumSize = caption.Size = new Vector2(75, 0);
+            caption.AddThemeConstantOverride("line_spacing", -2);
+        }
+        else
+        {
+            caption.CustomMinimumSize = Vector2.Zero;
+            caption.RemoveThemeConstantOverride("line_spacing");
+        }
         caption.Text = text;
         hint.Show();
         hint.ResetSize();
         var above = slot.GlobalPosition / _hud.Scale - new Vector2(0, hint.Size.Y + 1);
-        if (above.Y < 0) above.Y = slot.GetGlobalRect().End.Y / _hud.Scale.Y + 1;
+        if (above.Y < 0) above.Y = slot.GetGlobalRect().End.Y / _hud.Scale.Y + (depth ? -1 : 1);
         hint.Position = above.Clamp(Vector2.Zero, (_hud.Size - hint.Size).Max(Vector2.Zero)).Round();
     }
 

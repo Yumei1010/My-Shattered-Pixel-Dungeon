@@ -11,6 +11,7 @@ using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.persistence;
+using MyShatteredPixelDungeon.scripts.presentation;
 using MyShatteredPixelDungeon.scripts.simulation;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
 using MyShatteredPixelDungeon.scripts.world.generation;
@@ -466,6 +467,23 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
         {
             await arch.DestroyAsync();
         }
+    }
+
+    [Fact]
+    public void HudKeys_CollapsePreviousFloorsAndTrimLargestGroupsWithoutChangingTheJournal()
+    {
+        JournalKey[] keys = [new(1, KeyKind.Golden, 2), new(2, KeyKind.Iron, 1),
+            new(3, KeyKind.Iron, 3), new(3, KeyKind.Golden, 2), new(3, KeyKind.Crystal, 2),
+            new(3, KeyKind.Worn, 1), new(4, KeyKind.Crystal, 1)];
+        int[] slots = new int[HudKeyDisplay.Capacity];
+        Assert.Equal(6, HudKeyDisplay.Fill(new(3, 0), keys, slots));
+        Assert.Equal([0, 1, 2, 2, 3, 4], slots);
+        Assert.Equal(3, keys[2].Count);
+        Assert.Equal(1, HudKeyDisplay.Fill(new(3, 1), keys, slots));
+        Assert.Equal(0, slots[0]);
+        Assert.Equal(2, HudKeyDisplay.Fill(new(1, 0), keys, slots));
+        Assert.Equal([3, 3], slots[..2]);
+        Assert.Equal(0, HudKeyDisplay.Fill(new(1, 0), keys.AsSpan(1), slots));
     }
 
     [Fact]

@@ -2,6 +2,8 @@
 // Pixel Dungeon © 2012–2015 Oleg Dolya, Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.presentation;
+using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.items;
 using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
 
@@ -12,16 +14,96 @@ public partial class DungeonPage
     private int _journalTab, _chapter, _catalogSection, _flashingPage = -1;
     private float _journalTime, _hudReveal = 2;
     private bool _tutorialHint, _overallBadges;
-    private TextureRect _journalGlyph = null!;
+    private TextureRect _journalBackground = null!;
+    private Button _depthButton = null!, _journalButton = null!;
+    private Control _journalGlyph = null!, _keyDisplay = null!;
+    private readonly TextureRect[] _keySprites = new TextureRect[HudKeyDisplay.Capacity];
+    private float _journalBrightness = 1;
     private Control _statusHud = null!, _barHud = null!, _dockHud = null!;
+
+    private void BindJournalHud()
+    {
+        _depthButton = _hud.GetNode<Button>("MenuPane/DepthButton");
+        _depthButton.Pressed += () =>
+        {
+            if (_latestSnapshot is not { } snap || HasModalOpen() || HasPendingIntentRequest) return;
+            if (snap.Feeling == SewerFeeling.Normal)
+            {
+                OpenHudJournal();
+                return;
+            }
+            CancelAutoWalk();
+            SpdUiAudio.PlayClick(this);
+            ShowFloorFeeling(snap.Feeling);
+        };
+        _journalButton = _hud.GetNode<Button>("MenuPane/HudJournalButton");
+        _journalButton.Pressed += OpenHudJournal;
+        _journalGlyph = _journalButton.GetNode<Control>("Journal");
+        _journalBackground = _journalButton.GetNode<TextureRect>("Glyph");
+        _keyDisplay = new Control { Name = "Keys", MouseFilter = MouseFilterEnum.Ignore };
+        _journalButton.AddChild(_keyDisplay);
+        var atlas = ((AtlasTexture)_journalBackground.Texture).Atlas;
+        for (int i = 0; i < _keySprites.Length; i++)
+        {
+            var sprite = new TextureRect
+            {
+                Name = $"Key{i}", MouseFilter = MouseFilterEnum.Ignore, Visible = false,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                Texture = new AtlasTexture { Atlas = atlas, FilterClip = true }
+            };
+            _keyDisplay.AddChild(sprite);
+            _keySprites[i] = sprite;
+        }
+    }
+
+    private static string FloorTitle(SewerFeeling feeling) =>
+        TitleCase(T($"levels.level$feeling.{feeling.ToString().ToLowerInvariant()}_title"));
+
+    private static string FloorIcon(SewerFeeling feeling) => "stairs_" + feeling.ToString().ToLowerInvariant();
+
+    private void ShowFloorFeeling(SewerFeeling feeling) =>
+        MenuLayer.Open(this, "FloorFeeling").Detail(FloorTitle(feeling), FloorIcon(feeling), AdventureText.FeelingDescription(feeling));
+
+    private void RefreshDepthIcon(DungeonViewSnapshot snap)
+    {
+        var feeling = snap.Feeling;
+        string prefix = feeling == SewerFeeling.Normal ? "depth" : $"depth_{feeling.ToString().ToLowerInvariant()}";
+        string mode = string.IsNullOrEmpty(snap.Hero.CustomSeed) ? "normal" : "seeded";
+        _hud.GetNode<TextureRect>("MenuPane/Depth").Texture = ArtTexture($"{prefix}_{mode}");
+        SetHudHint(_depthButton, feeling == SewerFeeling.Normal ? "" : AdventureText.FeelingDescription(feeling));
+    }
+
+    private void RefreshKeyDisplay(DungeonViewSnapshot snap)
+    {
+        Span<int> slots = stackalloc int[HudKeyDisplay.Capacity];
+        int count = HudKeyDisplay.Fill(snap.FloorId, snap.Hero.JournalKeys.AsSpan(), slots);
+        _journalGlyph.Visible = count == 0;
+        _keyDisplay.Visible = count > 0;
+        _journalBrightness = count == 0 ? 1 : .8f - count / 20f;
+        bool small = count > 3;
+        for (int i = 0; i < _keySprites.Length; i++)
+        {
+            var sprite = _keySprites[i];
+            sprite.Visible = i < count;
+            if (!sprite.Visible) continue;
+            var region = new Rect2(43 + slots[i] * 3, small ? 8 : 0, 3, small ? 4 : 7);
+            ((AtlasTexture)sprite.Texture).Region = region;
+            sprite.Size = region.Size;
+            sprite.Position = small ? new(1 + 4 * (i % 3), 1 + 5 * (i / 3)) : new(7 - 2 * count + 4 * i, 2);
+        }
+    }
 
     private void RefreshJournal(DungeonViewSnapshot? previous, DungeonViewSnapshot current)
     {
         var hero = current.Hero;
         ulong pages = hero.Quests?.Pages ?? 0;
         bool first = previous == null || current.RunId != previous.RunId;
-        if (first || previous!.FloorId != current.FloorId)
+        bool changed = first || previous!.FloorId != current.FloorId;
+        if (changed || !previous!.Hero.JournalKeys.AsSpan().SequenceEqual(hero.JournalKeys.AsSpan()))
+            RefreshKeyDisplay(current);
+        if (changed)
         {
+            RefreshDepthIcon(current);
             _flashingPage = -1;
             _tutorialHint = false;
             _hudReveal = hero.Tutorial ? 0 : 2;
@@ -49,7 +131,10 @@ public partial class DungeonPage
     private void AnimateJournal(float delta)
     {
         _journalTime += delta;
-        _journalGlyph.Modulate = new Color(Colors.White, _flashingPage < 0 ? 1 : Mathf.Abs(Mathf.Cos(4 * _journalTime)));
+        float alpha = _flashingPage < 0 ? 1 : Mathf.Abs(Mathf.Cos(4 * _journalTime));
+        _journalGlyph.Modulate = _keyDisplay.Modulate = new Color(Colors.White, alpha);
+        float brightness = _journalButton.ButtonPressed ? 1.5f : _flashingPage < 0 ? _journalBrightness : .5f + alpha;
+        _journalBackground.SelfModulate = new Color(brightness, brightness, brightness);
         if (_hudReveal >= 2 || _latestSnapshot?.Hero.Tutorial != false || _entry.Visible) return;
         _hudReveal = Math.Min(2, _hudReveal + delta);
         ApplyHudReveal();
