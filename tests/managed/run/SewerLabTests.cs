@@ -439,11 +439,13 @@ public sealed class SewerLabTests
     [InlineData("before")]
     [InlineData("backpack")]
     [InlineData("ground")]
-    public async Task B_RejectLossyMerge(string placement)
+    public async Task A_MageKeepsInjectedHealingPotionWithoutAStarterStack(string placement)
     {
-        var plan = new SewerCase(Seed, 1, Holder: "mage", Id: "potion_healing", Placement: placement, Cursed: true,
+        var plan = new SewerCase(Seed, 1, Holder: "mage", Id: "potion_healing", Placement: placement, Cursed: true, Identified: true,
             Action: placement == "ground" ? "move" : "none");
-        await Assert.ThrowsAsync<ArgumentException>(() => SewerLab.ReplayAsync(plan));
+        var run = await Replay(plan);
+        var potion = Assert.Single(run.Snapshot.Hero.Backpack, i => i.DefinitionId == ItemDefinitionId.PotionHealing);
+        Assert.Equal((run.Item, 1, true), (potion.ItemId, potion.Quantity, potion.Cursed));
     }
 
     [Fact]

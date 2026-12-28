@@ -158,7 +158,7 @@ def checkpoints(suite, name):
             required.add("tab-down")
         return required
     if name in ("toolbar", "seventh"):
-        return {"toolbar", "edge-0", "edge-1"} | ({"key-7"} if name == "seventh" else set())
+        return {"toolbar", "edge-0", "edge-1"} | ({"key-6"} if name == "seventh" else set())
     if name in ("natural", "custom", "cooldown", "legacy", "barrier", "points", "shuffle", "max"):
         extras = {"points": {"rank-0", "rank-1", "rank-2"}, "max": {"rank-2"}, "shuffle": {"ShuffleOne", "ShuffleAll"}}
         return {"details", "stats", "effect", "icon"} | extras.get(name, set())

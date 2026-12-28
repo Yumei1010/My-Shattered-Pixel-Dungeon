@@ -453,7 +453,7 @@ public partial class DungeonPage : Control
             SwitchBag(key);
             return;
         }
-        if (key is >= Key.Key1 and <= Key.Key7)
+        if (key is >= Key.Key1 and <= Key.Key6)
         {
             GetViewport().SetInputAsHandled();
             ActivateQuickSlot((int)key - (int)Key.Key1);
@@ -901,7 +901,7 @@ public partial class DungeonPage : Control
                     EnterAimingMode(item, HeroIntentKind.LightThrow);
                 else if (item.DefinitionId == ItemDefinitionId.Stylus)
                     OpenStylus(item);
-                else if (PotionHasChoice(item))
+                else if (item.Category == ItemCategory.Weapon || PotionHasChoice(item))
                     ShowItemActions(_latestSnapshot!, item);
                 else if (slot.RequiresAim)
                     EnterThrowAimingMode(item);
@@ -1131,17 +1131,6 @@ public partial class DungeonPage : Control
     private void RefreshQuickSlotsUi(HeroSnapshot hero)
     {
         var slots = hero.QuickSlots;
-        // 默认六格与键位一一对应，兼容原有第七格绑定及耗尽占位。
-        _quickSlotButtons[6].Visible = !slots.IsDefaultOrEmpty && slots.Length > 6 && slots[6].Kind != QuickSlotBindingKind.Empty;
-        var sixth = _quickSlotButtons[5];
-        bool last = !_quickSlotButtons[6].Visible;
-        if (sixth.CustomMinimumSize.X != (last ? 19 : 18))
-        {
-            sixth.CustomMinimumSize = new(last ? 19 : 18, 24);
-            var frame = (StyleBoxTexture)sixth.GetThemeStylebox("normal");
-            frame.RegionRect = new Rect2(last ? 106 : 88, 0, sixth.CustomMinimumSize.X, 24);
-            sixth.GetNode<Label>("UpgradeBadge").Position += new Vector2(last ? -1 : 1, 0);
-        }
         for (var i = 0; i < HeroQuickSlotsState.SlotCount; i++)
         {
             var btn = _quickSlotButtons[i];
@@ -1165,8 +1154,6 @@ public partial class DungeonPage : Control
             var bound = slot.Kind == QuickSlotBindingKind.Item ? OwnedItem(hero, slot.ItemId) : null;
             var name = bound == null ? ItemName(slot.DefinitionId, slot.DisplayNameZh) : ItemTitle(bound, includeLevel: false);
             SetHudHint(btn, MenuWidgets.TitleCase(name) + DesktopBindings.Hint(action));
-            var artifact = bound is { Category: ItemCategory.Artifact } ? bound : null;
-            var shortcut = artifact == null ? null : ArtifactActions(hero, artifact).FirstOrDefault(a => a.Primary || a.Key == "Prick");
             icon.Visible = true;
             icon.Material = _equipmentGlow.For(bound);
             icon.Texture = SpdUiAtlas.GetItemSprite(slot.SpriteRect);
@@ -1180,10 +1167,10 @@ public partial class DungeonPage : Control
             }
             else
             {
-                // 快捷栏允许空杖选取目标，之后由施法规则反馈剩余充能。
-                bool available = slot.IsWand || (artifact == null ? slot.Available : shortcut is { Enabled: true });
-                icon.Modulate = available ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.72f);
-                badge.AddThemeColorOverride("font_color", available ? Colors.White : SpdUiAtlas.DimGrey);
+                // QuickSlotButton.enableSlot 看持有状态，空水袋或充能耗尽的装备仍然亮起。
+                bool owned = slot.Kind == QuickSlotBindingKind.Waterskin ? !hero.WaterskinLost : bound is { Quantity: > 0 };
+                icon.Modulate = owned ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.72f);
+                badge.AddThemeColorOverride("font_color", owned ? Colors.White : SpdUiAtlas.DimGrey);
             }
         }
     }

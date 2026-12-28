@@ -1,6 +1,7 @@
 // SPD 4.0.3 (0fbf411d), SPDAction and WndKeyBindings. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya, Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
+using MyShatteredPixelDungeon.scripts.world.items;
 using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
@@ -12,7 +13,6 @@ internal static class DesktopBindings
     {
         public string Caption => Id switch
         {
-            "quickslot_7" => T(Prefix + "quickslot_6").Replace("6", "7"),
             "ranged" => Local("远程瞄准", "遠程瞄準", "Ranged aim"),
             _ => T(Prefix + Id)
         };
@@ -30,7 +30,7 @@ internal static class DesktopBindings
         new("sw", Key.Kp1, Key.Kp1), new("se", Key.Kp3, Key.Kp3),
         new("wait_or_pickup", Key.Space, Key.Space, Key.Kp5),
         new("inventory", Key.F, Key.F, Key.I),
-        .. Enumerable.Range(0, 6).Select(i => new Binding("quickslot_" + (i + 1), Key.Key1 + i, Key.Key1 + i)),
+        .. Enumerable.Range(0, HeroQuickSlotsState.SlotCount).Select(i => new Binding("quickslot_" + (i + 1), Key.Key1 + i, Key.Key1 + i)),
         .. Enumerable.Range(0, 5).Select(i => new Binding("bag_" + (i + 1), Key.F1 + i, Key.F1 + i)),
         new("examine", Key.E, Key.E), new("rest", Key.Z, Key.Z),
         new("tag_attack", Key.Q, Key.Q), new("cycle", Key.Tab, Key.Tab),
@@ -38,7 +38,7 @@ internal static class DesktopBindings
         new("tag_resume", Key.R, Key.R), new("hero_info", Key.H, Key.H), new("journal", Key.J, Key.J),
         new("zoom_in", Key.Equal, Key.Plus, Key.Equal, Key.KpAdd),
         new("zoom_out", Key.Minus, Key.Minus, Key.KpSubtract),
-        new("quickslot_7", Key.Key7, Key.Key7), new("ranged", Key.T, Key.T),
+        new("ranged", Key.T, Key.T),
         new("wait", Key.F13), new("menu", Key.F14), new("tag_danger", Key.F15)
     ];
 

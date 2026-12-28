@@ -393,7 +393,7 @@ public sealed class IdentificationQuickSlotsAndPersistenceV5Tests : IDisposable
         Assert.Equal(6, docNode["schemaVersion"]!.GetValue<int>());
         Assert.Equal("spd-v4.0.3-m3-v4", docNode["ruleVersion"]!.GetValue<string>());
 
-        // 跨架构完整读档，HeroSnapshot（含双戒指、有效力量、法杖充能、7 快捷槽）与 36 项识别表逐项一致！
+        // 跨架构完整读档，HeroSnapshot（含双戒指、有效力量、法杖充能、快捷槽）与 36 项识别表逐项一致！
         var archB = RunTestArchitecture.CreateWithProductionModule(store);
         await archB.InitializeAsync();
         try

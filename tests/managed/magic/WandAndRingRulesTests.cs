@@ -82,7 +82,7 @@ public sealed class WandAndRingRulesTests
             var floor = dungeon.CurrentFloor!;
             var hero = dungeon.Hero!;
 
-            // 法师开局自带已注入魔弹的魔杖并默认绑定到快捷槽 7（索引 6）
+            // 法师开局自带已注入魔弹的魔杖并默认绑定到首格。
             var starterWand = hero.Belongings.EquippedWeapon!;
             Assert.Equal(ItemDefinitionId.MagesStaff, starterWand.DefinitionId);
             Assert.Equal(ItemDefinitionId.WandMagicMissile, starterWand.ImbuedWandId);
@@ -90,8 +90,8 @@ public sealed class WandAndRingRulesTests
             Assert.True(starterWand.Identified);
             Assert.Equal(4, starterWand.CurCharges);
             Assert.Equal(4, starterWand.MaxCharges);
-            Assert.Equal(QuickSlotBindingKind.Item, latest!.Hero.QuickSlots[6].Kind);
-            Assert.Equal(starterWand.ItemId, latest.Hero.QuickSlots[6].ItemId);
+            Assert.Equal(QuickSlotBindingKind.Item, latest!.Hero.QuickSlots[0].Kind);
+            Assert.Equal(starterWand.ItemId, latest.Hero.QuickSlots[0].ItemId);
 
             // 清出一条笔直走廊用于测试全部 7 种法杖（含 1 堵墙体供解离射线穿透与冲击波撞墙）
             var originPt = floor.Size.CellToPoint(hero.Cell);

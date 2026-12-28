@@ -99,7 +99,7 @@ func _run() -> void:
 	if not await _press_staff_button(page, "ActionZap"):
 		return
 	for expected in [false, true]:
-		if page.get("IsAimingMode") == expected or not await _press_staff_button(page, "QuickSlotButton_7"):
+		if page.get("IsAimingMode") == expected or not await _press_staff_button(page, "QuickSlotButton_1"):
 			_fail("Weapon and shortcut did not share the same aim.")
 			return
 		if page.get("IsAimingMode") != expected or page.get("LiveTurnCount") != 0:
@@ -131,11 +131,11 @@ func _run() -> void:
 	if staff.itemId != initial.equippedWeapon.itemId or staff.imbuedWandId != spell or staff.level != 2 or staff.maxCharges != 5 or staff.curCharges != 5 - cost or staff.partialCharge <= 0:
 		_fail("Incorrect charge, level, identity or spell after one zap.")
 		return
-	if saved.quickSlots[6].itemId != staff.itemId or saved.backpack.any(func(i): return i.itemId == sources[0].itemId):
+	if saved.quickSlots[0].itemId != staff.itemId or saved.backpack.any(func(i): return i.itemId == sources[0].itemId):
 		_fail("Stale shortcut or duplicated wand.")
 		return
 	page = await _continue_seed_slot()
-	if not page or page.get("LiveTurnCount") != 1 or not await _press_staff_button(page, "QuickSlotButton_7") or not page.get("IsAimingMode"):
+	if not page or page.get("LiveTurnCount") != 1 or not await _press_staff_button(page, "QuickSlotButton_1") or not page.get("IsAimingMode"):
 		_fail("Committed staff did not resume.")
 		return
 	await _close_dungeon_sample(str("STAFF ACTIONS SMOKE PASS: ", spell, " cancel, confirm, weapon, shortcut, zap, save and resume."))

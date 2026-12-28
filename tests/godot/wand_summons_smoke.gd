@@ -27,11 +27,11 @@ func _run() -> void:
 		rat.hp = 200
 		rat.maxHp = 200
 		rat.attackSkill = 0
-		var binding: Dictionary = initial.dungeon.hero.quickSlots[6]
+		var binding: Dictionary = initial.dungeon.hero.quickSlots[5]
 		binding.kindId = "item"
 		binding.itemId = wand.itemId
 		binding.definitionId = wand.definitionId
-		raw = _replace_record(raw, '"slotIndex": 6', binding)
+		raw = _replace_record(raw, '"slotIndex": 5', binding)
 		raw = _replace_record(raw, '"kindId": "rat"', rat)
 	var writer := FileAccess.open(slot, FileAccess.WRITE)
 	writer.store_string(raw)
@@ -45,7 +45,7 @@ func _run() -> void:
 		return
 	if kind == "earth_guardian":
 		for turn in [1, 2]:
-			await _click_control(_find_button(page, "QuickSlotButton_7"))
+			await _click_control(_find_button(page, "QuickSlotButton_6"))
 			await _wait_frames(4)
 			if not page.get("IsAimingMode"):
 				_fail("Missing earth wand aiming.")

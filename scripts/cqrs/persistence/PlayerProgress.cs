@@ -20,11 +20,14 @@ public sealed record RankedItem(string Definition, int Level, int Quantity, int 
 public sealed record RankingDetails(int Strength, int EffectiveStrength, long Duration, int Kills, int Food, int Crafted,
     bool PartialTotals, bool PartialGold, PlayerBadges Badges, WarriorState Warrior, ImmutableArray<RankedItem> Items)
 {
+    // 排行榜是历史装备快照，旧版第七格仍可查阅。
+    private const int MaxRecordedSlots = 7;
+
     internal bool Valid(int level) =>
         Strength > 0 && EffectiveStrength > 0 && Duration >= 0 && Kills >= 0 && Food >= 0 && Crafted >= 0 &&
         (Badges & ~PlayerBadges.All) == 0 && Warrior != null && Warrior.Valid(level) &&
-        !Items.IsDefault && Items.Length <= 6 + HeroQuickSlotsState.SlotCount &&
-        Items.All(i => i != null && ItemCatalog.TryGet(i.Definition, out _) && i.Slot is >= 0 and <= HeroQuickSlotsState.SlotCount &&
+        !Items.IsDefault && Items.Length <= 6 + MaxRecordedSlots &&
+        Items.All(i => i != null && ItemCatalog.TryGet(i.Definition, out _) && i.Slot is >= 0 and <= MaxRecordedSlots &&
             i.Quantity >= 0) && Items.Count(i => i.Slot == 0) <= 6 &&
         Items.Where(i => i.Slot != 0).Select(i => i.Slot).Distinct().Count() == Items.Count(i => i.Slot != 0);
 }

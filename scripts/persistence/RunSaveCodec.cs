@@ -380,9 +380,9 @@ public static partial class RunSaveCodec
                 return FailValidation("Expected an identified artifact.");
             slotCandidates.Add(worn.ItemId, worn);
         }
-        if (equippedWeapon?.ImbuedWandId != null)
+        if (equippedWeapon != null)
             slotCandidates.Add(equippedWeapon.ItemId, equippedWeapon);
-        if (!TryValidateQuickSlots(heroDto.QuickSlots, slotCandidates, out var restoredQuickSlots, out var qsErr))
+        if (!TryValidateQuickSlots(heroDto.QuickSlots, slotCandidates, heroDto.HeroClassId.ToLowerInvariant(), equippedWeapon, out var restoredQuickSlots, out var qsErr))
             return FailValidation(qsErr);
 
         if (heroDto.Wealth is { Tries: < 1 or > 20 } or { UntilEquipment: < 0 or > 10 })
@@ -515,7 +515,7 @@ public static partial class RunSaveCodec
                     slots[i] == ItemCategory.Artifact && (it.Artifact == null || !it.Identified || !it.CursedKnown))
                     return FailValidation("Invalid equipment in vault deposit.");
                 gear[i] = it;
-                if (it.Artifact != null || it.ImbuedWandId != null) live.Add(it.ItemId, it);
+                if (it.Artifact != null || slots[i] == ItemCategory.Weapon) live.Add(it.ItemId, it);
             }
             foreach (var entry in deposit.Pack)
             {
@@ -525,7 +525,7 @@ public static partial class RunSaveCodec
                 live.Add(it!.ItemId, it);
             }
             if (gear[5] != null && (gear[4] == null || gear[3] != null) || !HeroBelongingsState.ValidLayout(pack) ||
-                !TryValidateQuickSlots(deposit.Slots, live, out var bindings, out _))
+                !TryValidateQuickSlots(deposit.Slots, live, heroState.HeroClassId, gear[0], out var bindings, out _))
                 return FailValidation("Invalid vault slot layout.");
             var stored = new HeroBelongingsState();
             stored.Restore(gear[0], gear[1], pack, identifiedTypes, gear[2], gear[3], potionLabels, scrollLabels, ringLabels,
@@ -1617,25 +1617,29 @@ public static partial class RunSaveCodec
     private static bool TryValidateQuickSlots(
         List<QuickSlotSaveDto> rawSlots,
         Dictionary<int, ItemInstance> slotCandidates,
+        string heroClassId,
+        ItemInstance? weapon,
         out QuickSlotBinding[] bindings,
         out string error)
     {
-        bindings = new QuickSlotBinding[HeroQuickSlotsState.SlotCount];
+        bindings = [];
         error = string.Empty;
 
-        if (rawSlots.Count != HeroQuickSlotsState.SlotCount)
+        if (rawSlots.Count is not (HeroQuickSlotsState.SlotCount or 7))
         {
-            error = $"QuickSlots must contain exactly {HeroQuickSlotsState.SlotCount} slots; found {rawSlots.Count}.";
+            error = $"QuickSlots must contain {HeroQuickSlotsState.SlotCount} slots (legacy: 7); found {rawSlots.Count}.";
             return false;
         }
 
+        // 先逐项校验旧档，包括即将移除的第七格。
+        bindings = new QuickSlotBinding[rawSlots.Count];
         var seenSlotIndices = new HashSet<int>();
         var seenItemIds = new HashSet<int>();
         var seenWaterskin = false;
 
         foreach (var dto in rawSlots)
         {
-            if (dto.SlotIndex < 0 || dto.SlotIndex >= HeroQuickSlotsState.SlotCount)
+            if (dto.SlotIndex < 0 || dto.SlotIndex >= bindings.Length)
             {
                 error = $"QuickSlot SlotIndex {dto.SlotIndex} is out of range.";
                 return false;
@@ -1676,7 +1680,7 @@ public static partial class RunSaveCodec
                         error = $"QuickSlot {dto.SlotIndex} references missing ItemId {dto.ItemId}.";
                         return false;
                     }
-                    if (!HeroQuickSlotsState.IsBindable(bpItem))
+                    if (!HeroQuickSlotsState.IsBindable(bpItem, heroClassId))
                     {
                         error = $"QuickSlot {dto.SlotIndex} references a non-bindable item.";
                         return false;
@@ -1704,7 +1708,49 @@ public static partial class RunSaveCodec
             }
         }
 
+        if (bindings.Length > HeroQuickSlotsState.SlotCount)
+            bindings = MigrateLegacyQuickSlots(bindings, heroClassId, weapon);
         return true;
+    }
+
+    private static QuickSlotBinding[] MigrateLegacyQuickSlots(QuickSlotBinding[] old, string hero, ItemInstance? weapon)
+    {
+        static QuickSlotBinding[] Preset(QuickSlotBinding first, QuickSlotBinding second, QuickSlotBinding? third = null)
+        {
+            var empty = QuickSlotBinding.Empty;
+            return [first, second, third ?? empty, empty, empty, empty];
+        }
+
+        var slots = old[..HeroQuickSlotsState.SlotCount];
+        var extra = old[^1];
+        // 仅识别旧版完整的默认排列。保留背包里的药水和口粮，以及自动放水袋的选择。
+        if (old[1] is { Kind: QuickSlotBindingKind.Item, DefinitionId: ItemDefinitionId.PotionHealing }
+            && old[2] is { Kind: QuickSlotBindingKind.Item, DefinitionId: ItemDefinitionId.Ration }
+            && old[4].Kind == QuickSlotBindingKind.Empty && old[5].Kind == QuickSlotBindingKind.Empty)
+        {
+            var first = old[0];
+            if (old[3].Kind is QuickSlotBindingKind.Waterskin or QuickSlotBindingKind.Empty)
+            {
+                if (hero == "rogue" && first.DefinitionId == ItemDefinitionId.CloakOfShadows && extra.DefinitionId == ItemDefinitionId.ThrowingKnife)
+                    return Preset(first, extra, old[3]);
+                if (extra.Kind == QuickSlotBindingKind.Empty &&
+                    (hero == "huntress" && first.DefinitionId == ItemDefinitionId.SpiritBow ||
+                     hero == "cleric" && first.DefinitionId == ItemDefinitionId.HolyTome))
+                    return Preset(first, old[3]);
+            }
+            if (first.Kind is QuickSlotBindingKind.Waterskin or QuickSlotBindingKind.Empty && old[3].Kind == QuickSlotBindingKind.Empty)
+            {
+                if (hero == "mage" && extra.DefinitionId == ItemDefinitionId.MagesStaff)
+                    return Preset(extra, first);
+                if (hero == "duelist" && extra.DefinitionId == ItemDefinitionId.ThrowingSpike && weapon?.DefinitionId == ItemDefinitionId.Rapier)
+                    return Preset(QuickSlotBinding.LiveItem(weapon.ItemId, weapon.DefinitionId), extra, first);
+            }
+        }
+
+        // 自定义排列只补空格。六格全满时保留前六格，物品归属不变。
+        int empty = Array.FindIndex(slots, s => s.Kind == QuickSlotBindingKind.Empty);
+        if (empty >= 0) slots[empty] = extra;
+        return slots;
     }
 
     private static bool TryValidateMagicFields(

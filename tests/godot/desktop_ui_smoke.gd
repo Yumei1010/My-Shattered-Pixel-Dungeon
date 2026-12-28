@@ -495,7 +495,6 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		"QuickSlotButton_4",
 		"QuickSlotButton_5",
 		"QuickSlotButton_6",
-		"QuickSlotButton_7",
 		"InventoryPane",
 		"BackpackToolButton",
 		"PauseMenuButton",
@@ -648,9 +647,9 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 		_fail("Inventory inspection changed turn state")
 		return {}
 
-	# M3-04: 验证动态 7 格快捷槽绑定、36 项单局识别图鉴与日志弹窗
-	if int(page.get("LiveQuickSlotCount")) != 7:
-		_fail("Expected LiveQuickSlotCount == 7, got %s." % str(page.get("LiveQuickSlotCount")))
+	# M3-04: 验证动态 6 格快捷槽绑定、36 项单局识别图鉴与日志弹窗
+	if int(page.get("LiveQuickSlotCount")) != 6:
+		_fail("Expected LiveQuickSlotCount == 6, got %s." % str(page.get("LiveQuickSlotCount")))
 		return {}
 	if int(page.get("LiveIdentificationCatalogTotal")) != 36:
 		_fail("Expected LiveIdentificationCatalogTotal == 36, got %s." % str(page.get("LiveIdentificationCatalogTotal")))

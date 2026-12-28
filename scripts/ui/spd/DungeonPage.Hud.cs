@@ -250,14 +250,15 @@ public partial class DungeonPage
         for (int i = 0; i < HeroQuickSlotsState.SlotCount; i++)
         {
             int index = i;
+            bool last = i == HeroQuickSlotsState.SlotCount - 1;
             var button = template.Instantiate<Button>();
             button.Name = $"QuickSlotButton_{i+1}";
-            button.CustomMinimumSize = new(i == 0 ? 20 : i == 6 ? 19 : 18, 24);
+            button.CustomMinimumSize = new(i == 0 ? 20 : last ? 19 : 18, 24);
             button.GetNode<ColorRect>("Background").Hide();
             var frame = new StyleBoxTexture
             {
                 Texture = SpdUiAtlas.ToolbarTexture,
-                RegionRect = new Rect2(i == 0 ? 86 : i == 6 ? 106 : 88, 0, button.CustomMinimumSize.X, 24)
+                RegionRect = new Rect2(i == 0 ? 86 : last ? 106 : 88, 0, button.CustomMinimumSize.X, 24)
             };
             button.Flat = false;
             foreach (var state in new[] { "normal", "hover", "pressed" })
@@ -280,9 +281,9 @@ public partial class DungeonPage
             _quickSlotBadges[i] = button.GetNode<Label>("Badge");
             // 首格预留左边框，末框由最后一个可见槽占用。
             _quickSlotBadges[i].Position = new(i == 0 ? 2 : 0, 2);
-            button.GetNode<TextureRect>("TypeIcon").Position += new Vector2(i == 6 ? -3 : -2, 2);
+            button.GetNode<TextureRect>("TypeIcon").Position += new Vector2(last ? -3 : -2, 2);
             var upgrade = button.GetNode<Label>("UpgradeBadge");
-            upgrade.Position -= new Vector2(i == HeroQuickSlotsState.SlotCount - 1 ? 3 : 2, 2);
+            upgrade.Position -= new Vector2(last ? 3 : 2, 2);
         }
         void CreateSlot(string parent, List<Button> slots)
         {

@@ -15,7 +15,7 @@ using MyShatteredPixelDungeon.scripts.world.random;
 namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 /// <summary>
-/// M3-04 完整 12 药剂（饮用/投掷碎裂）、12 卷轴、双戒指被动鉴定与 7 格快捷槽绑定（无 Godot 依赖）。
+/// M3-04 完整 12 药剂（饮用/投掷碎裂）、12 卷轴、双戒指被动鉴定与快捷槽绑定（无 Godot 依赖）。
 /// </summary>
 public sealed partial class DungeonGameplaySystem
 {
@@ -43,7 +43,7 @@ public sealed partial class DungeonGameplaySystem
         var item = hero.Belongings.FindOwnedAnywhere(itemId);
         if (item is null)
             return (false, 0f, false, RunReasonCodes.InvalidTarget, "未找到可绑定的物品。");
-        if (!HeroQuickSlotsState.IsBindable(item))
+        if (!HeroQuickSlotsState.IsBindable(item, hero.HeroClassId))
             return (false, 0f, false, RunReasonCodes.InvalidTarget, $"{item.FormatDisplayNameZh(hero.Belongings.Identification)} 无法绑定到快捷槽。");
 
         hero.Belongings.QuickSlots.BindItem(slotIndex, item);

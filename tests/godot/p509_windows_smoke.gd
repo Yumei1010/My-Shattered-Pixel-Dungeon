@@ -183,12 +183,16 @@ func _hero(unspent: bool) -> bool:
 func _toolbar(seventh: bool) -> bool:
 	var first := _find_button(game, "QuickSlotButton_1")
 	var sixth := _find_button(game, "QuickSlotButton_6")
-	var last := _find_button(game, "QuickSlotButton_7") if seventh else sixth
-	var source := last if seventh else first
+	var water := _find_button(game, "QuickSlotButton_2")
+	if (water.get_node("Glyph").modulate != Color.WHITE or water.get_node("Badge").text != "0/20"
+			or water.get_node("Badge").get_theme_color("font_color") != Color.WHITE):
+		_fail("An empty waterskin should still be bright")
+		return false
+	var source := sixth if seventh else first
 	var zoom := first.get_global_transform().get_scale().x
-	var left := root.size.x - (193 if seventh else 175) * zoom
-	if (first.get_global_rect().position.x != left or first.size.x != 20 or last.size.x != 19
-			or sixth.size.x != (18 if seventh else 19) or _has("QuickSlotButton_7") != seventh):
+	var left := root.size.x - 175 * zoom
+	if (first.get_global_rect().position.x != left or first.size.x != 20
+			or sixth.size.x != 19 or _has("QuickSlotButton_7")):
 		_fail("Unexpected quickslot bounds at %s instead of %s" % [first.get_global_rect(), left])
 		return false
 	var weapon := _find_button(game, "Equipment0")
@@ -219,11 +223,11 @@ func _toolbar(seventh: bool) -> bool:
 		await _capture_window("edge-%d" % offset)
 		await _hit(KEY_ESCAPE)
 	if seventh:
-		await _hit(KEY_7)
+		await _hit(KEY_6)
 		if not game.get("IsAimingMode"):
-			_fail("Seventh shortcut lost")
+			_fail("Seventh shortcut did not migrate to the free sixth slot")
 			return false
-		await _capture_window("key-7")
+		await _capture_window("key-6")
 		await _hit(KEY_ESCAPE)
 	return not game.get("IsAimingMode")
 

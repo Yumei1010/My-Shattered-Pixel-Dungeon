@@ -118,7 +118,9 @@ def fixture(case):
     if case == "refill":
         data["dungeon"]["hero"]["backpack"][2]["quantity"] = 1
     if case == "legacy":
-        slots[0], slots[6] = dict(slots[6], slotIndex=0), dict(slots[0], slotIndex=6)
+        # Construct the former seven-slot representation from either fixture generation.
+        slots[6:] = [dict(slots[0], slotIndex=6)]
+        slots[0] = dict(slots[5], slotIndex=0)
     if case == "filled":
         for i, name in enumerate(("potion_healing", "potion_frost", "scroll_upgrade", "scroll_identify"), 2):
             item = add_item(data, name)

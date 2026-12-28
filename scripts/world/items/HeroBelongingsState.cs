@@ -6,7 +6,7 @@ namespace MyShatteredPixelDungeon.scripts.world.items;
 public sealed record StarterOptions(bool QuickWaterskin = true, bool AllowArmor = true);
 
 /// <summary>
-/// 英雄随身装备栏（武器/护甲/双戒指）、20 格背包、单局药水/卷轴/戒指识别表与 7 格快捷槽绑定权威状态。
+/// 英雄随身装备栏（武器/护甲/双戒指）、20 格背包、单局药水/卷轴/戒指识别表与快捷槽绑定权威状态。
 /// </summary>
 public sealed class HeroBelongingsState
 {
@@ -127,6 +127,7 @@ public sealed class HeroBelongingsState
         _artifactIds.Clear();
         QuickSlots.Reset();
 
+        heroClassId = heroClassId.ToLowerInvariant();
         var starterWeaponId = ItemCatalog.GetStarterWeaponId(heroClassId);
         EquippedWeapon = new ItemInstance
         {
@@ -151,57 +152,40 @@ public sealed class HeroBelongingsState
             CursedKnown = true
         };
 
-        bool warrior = heroClassId == "warrior";
-        if (warrior && EquippedArmor != null) EquippedArmor.Seal = new SealLink(allocateItemId(), 0);
+        if (heroClassId == "warrior" && EquippedArmor != null) EquippedArmor.Seal = new SealLink(allocateItemId(), 0);
         _backpack.Add(new ItemInstance { ItemId = allocateItemId(), DefinitionId = ItemDefinitionId.VelvetPouch });
-        if (warrior)
-        {
-            if (options.QuickWaterskin) QuickSlots.BindWaterskin(1);
-        }
-        else
-        {
-            var huntress = string.Equals(heroClassId, "huntress", StringComparison.OrdinalIgnoreCase);
-            if (huntress)
-            {
-                var bow = ItemInstance.Create(allocateItemId(), ItemDefinitionId.SpiritBow, 1, 0, true, false);
-                bow.CursedKnown = true;
-                _backpack.Add(bow);
-                QuickSlots.BindItem(0, bow);
-            }
-            if (heroClassId is "rogue" or "cleric")
-            {
-                string id = heroClassId == "rogue" ? ItemDefinitionId.CloakOfShadows : ItemDefinitionId.HolyTome;
-                EquippedArtifact1 = ItemInstance.Create(allocateItemId(), id, 1, 0, true, false);
-                _artifactIds.Add(id, EquippedArtifact1.ItemId);
-                QuickSlots.BindItem(0, EquippedArtifact1);
-            }
-            if (options.QuickWaterskin) QuickSlots.BindWaterskin(huntress || EquippedArtifact1 != null ? 3 : 0);
-
-            var starterPotion = new ItemInstance
-            {
-                ItemId = allocateItemId(),
-                DefinitionId = ItemDefinitionId.PotionHealing,
-                Quantity = 1,
-                Identified = Identification.IsTypeIdentified(ItemDefinitionId.PotionHealing)
-            };
-            _backpack.Add(starterPotion);
-            QuickSlots.BindItem(1, starterPotion);
-        }
-
-        var starterRation = new ItemInstance
+        _backpack.Add(new ItemInstance
         {
             ItemId = allocateItemId(),
             DefinitionId = ItemDefinitionId.Ration,
             Quantity = 1,
             Identified = true
-        };
-        _backpack.Add(starterRation);
-        if (!warrior) QuickSlots.BindItem(2, starterRation);
+        });
 
-        if (ItemCatalog.GetStarterWandId(heroClassId) is { } starterWandId)
+        // HeroClass.initHero 先放职业物品和投武，水袋按设置补到首个空位。
+        int nextSlot = 0;
+        if (heroClassId == "huntress")
+        {
+            var bow = ItemInstance.Create(allocateItemId(), ItemDefinitionId.SpiritBow, 1, 0, true, false);
+            bow.CursedKnown = true;
+            _backpack.Add(bow);
+            QuickSlots.BindItem(nextSlot++, bow);
+        }
+        else if (heroClassId is "rogue" or "cleric")
+        {
+            string id = heroClassId == "rogue" ? ItemDefinitionId.CloakOfShadows : ItemDefinitionId.HolyTome;
+            EquippedArtifact1 = ItemInstance.Create(allocateItemId(), id, 1, 0, true, false);
+            _artifactIds.Add(id, EquippedArtifact1.ItemId);
+            QuickSlots.BindItem(nextSlot++, EquippedArtifact1);
+        }
+        else if (ItemCatalog.GetStarterWandId(heroClassId) is { } starterWandId)
         {
             EquippedWeapon.SetImbuement(starterWandId, WandAndRingRules.StaffCapacity(ItemCatalog.Get(starterWandId), 0));
-            QuickSlots.BindItem(6, EquippedWeapon);
+            QuickSlots.BindItem(nextSlot++, EquippedWeapon);
+        }
+        else if (heroClassId == "duelist")
+        {
+            QuickSlots.BindItem(nextSlot++, EquippedWeapon);
         }
 
         if (ItemCatalog.GetStarterMissile(heroClassId) is { } starterMissile)
@@ -216,8 +200,10 @@ public sealed class HeroBelongingsState
                 Durability = EquipmentRules.MaxMissileDurability
             };
             _backpack.Add(missile);
-            QuickSlots.BindItem(warrior ? 0 : 6, missile);
+            QuickSlots.BindItem(nextSlot++, missile);
         }
+
+        if (options.QuickWaterskin) QuickSlots.BindWaterskin(nextSlot);
     }
 
     public void Restore(

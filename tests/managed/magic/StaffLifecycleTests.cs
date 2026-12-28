@@ -28,7 +28,7 @@ public sealed class StaffLifecycleTests : EquipmentCommandFixture
         Assert.Equal(0, Time);
         Assert.Equal((id, 3, 4, .25f), (staff.ImbuedWandId, staff.Level, staff.CurCharges, staff.PartialCharge));
         Assert.Equal(id == WandMagicMissile ? 7 : 6, staff.MaxCharges);
-        Assert.Equal(6, Bag.QuickSlots.FindSlotForItem(staff.ItemId));
+        Assert.Equal(0, Bag.QuickSlots.FindSlotForItem(staff.ItemId));
         Assert.Equal(QuickSlotBindingKind.Empty, Bag.QuickSlots.GetSlot(4).Kind);
         Assert.Null(Bag.FindOwnedAnywhere(source.ItemId));
         Assert.False(Bag.TryCollect(source));
@@ -44,7 +44,7 @@ public sealed class StaffLifecycleTests : EquipmentCommandFixture
         Assert.Equal((id, 3), (info.DefinitionId, info.Power));
         Assert.True(weapon.IsWand && weapon.Equippable && weapon.QuickSlottable && slot.IsWand && slot.RequiresAim);
         Assert.Equal((staff.ItemId, 4), (slot.ItemId, weapon.BoundQuickSlot));
-        Assert.Equal(QuickSlotBindingKind.Empty, hero.QuickSlots[6].Kind);
+        Assert.Equal(QuickSlotBindingKind.Empty, hero.QuickSlots[0].Kind);
         Assert.Equal(WandAndRingRules.GetWandCollisionFlags(id, false), slot.AimCollisionFlags);
         Assert.Equal(slot.AimCollisionFlags, weapon.AimCollisionFlags);
         Assert.Equal(id switch { WandFireblast => 7, WandRegrowth => 6, WandDisintegration => 12, _ => 0 }, weapon.Aim.Range);
@@ -126,7 +126,7 @@ public sealed class StaffLifecycleTests : EquipmentCommandFixture
         Assert.Equal((3, 3), (weapon.MaxCharges, weapon.CurCharges));
         await Resume();
         Assert.Equal(weapon.ImbuedWandId, Bag.EquippedWeapon!.ImbuedWandId);
-        Assert.Equal(weapon.ItemId, Bag.QuickSlots.GetSlot(6).ItemId);
+        Assert.Equal(weapon.ItemId, Bag.QuickSlots.GetSlot(0).ItemId);
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public sealed class StaffLifecycleTests : EquipmentCommandFixture
         staff["maxCharges"] = 0;
         staff["curChargeKnown"] = false;
         Reject();
-        var slot = hero["quickSlots"]![6]!;
+        var slot = hero["quickSlots"]![0]!;
         slot["itemId"] = loose.ItemId;
         slot["definitionId"] = loose.DefinitionId;
         var restored = RunSaveCodec.DeserializeAndValidate(doc.ToJsonString());
@@ -167,6 +167,6 @@ public sealed class StaffLifecycleTests : EquipmentCommandFixture
         var bag = restored.Value!.Hero.Belongings;
         Assert.Null(bag.EquippedWeapon!.ImbuedWandId);
         Assert.Equal(3, bag.FindInBackpack(loose.ItemId)!.CurCharges);
-        Assert.Equal(6, bag.QuickSlots.FindSlotForItem(loose.ItemId));
+        Assert.Equal(0, bag.QuickSlots.FindSlotForItem(loose.ItemId));
     }
 }

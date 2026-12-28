@@ -766,7 +766,7 @@ public sealed class DungeonModel
             item.CurChargeKnown ? item.CurCharges : 0,
             (wandInfo != null ? item.Identified : item.CurChargeKnown) ? item.MaxCharges : 0,
             item.CurChargeKnown,
-            HeroQuickSlotsState.IsBindable(item),
+            HeroQuickSlotsState.IsBindable(item, hero.HeroClassId),
             boundSlot,
             item.CastWandId != null,
             defaultThrow,

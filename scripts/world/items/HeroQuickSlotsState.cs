@@ -35,11 +35,11 @@ public readonly record struct QuickSlotBinding(
 }
 
 /// <summary>
-/// 英雄 7 格快捷栏权威绑定状态（支持物品绑定、唯一归属去重、耗尽变占位与拾取同类自动回填，无 Godot 依赖）。
+/// 英雄 6 格快捷栏权威绑定状态（支持物品绑定、唯一归属去重、耗尽变占位与拾取同类自动回填，无 Godot 依赖）。
 /// </summary>
 public sealed class HeroQuickSlotsState
 {
-    public const int SlotCount = 7;
+    public const int SlotCount = 6;
 
     public HeroQuickSlotsState() => Reset();
 
@@ -162,7 +162,10 @@ public sealed class HeroQuickSlotsState
         }
     }
 
-    public static bool IsBindable(ItemInstance item) => item.ImbuedWandId != null || item.Definition.QuickSlottable;
+    public static bool IsBindable(ItemInstance item, string heroClassId) =>
+        item.ImbuedWandId != null || item.Definition.QuickSlottable ||
+        // 决斗家的细剑嬗变后仍占用原槽，其他职业不获得普通近战武器的快捷操作。
+        heroClassId == "duelist" && item.Definition.Category == ItemCategory.Weapon && item.DefinitionId != ItemDefinitionId.MagesStaff;
 
     private static void ValidateIndex(int index)
     {

@@ -19,18 +19,29 @@ public sealed class AcquisitionAuditTests(ITestOutputHelper output) : EquipmentC
         output.WriteLine($"P309 {route} {id} {sample}");
 
     [Theory]
-    [InlineData("warrior")]
-    [InlineData("mage")]
-    [InlineData("rogue")]
-    [InlineData("huntress")]
-    [InlineData("duelist")]
-    [InlineData("cleric")]
-    public async Task Starter(string holder)
+    [InlineData("warrior", ThrowingStone, null, 3)]
+    [InlineData("mage", MagesStaff, null, 0)]
+    [InlineData("rogue", CloakOfShadows, ThrowingKnife, 3)]
+    [InlineData("huntress", SpiritBow, null, 0)]
+    [InlineData("duelist", Rapier, ThrowingSpike, 2)]
+    [InlineData("cleric", HolyTome, null, 0)]
+    public async Task Starter(string holder, string first, string? second, int missiles)
     {
         await StartHero(holder);
         await Resume();
-        Assert.NotEmpty(Bag.Backpack);
-        Assert.Contains(Bag.QuickSlots.Slots, s => s.Kind == QuickSlotBindingKind.Waterskin);
+        string[] expected = second == null ? [first] : [first, second];
+        var slots = Dungeon.BuildViewSnapshot().Hero.QuickSlots;
+        Assert.Equal(6, slots.Length);
+        for (int i = 0; i < expected.Length; i++)
+        {
+            var item = Assert.Single(Bag.EnumerateAllOwned(), item => item.DefinitionId == expected[i]);
+            Assert.Equal((QuickSlotBindingKind.Item, expected[i], item.ItemId), (slots[i].Kind, slots[i].DefinitionId, slots[i].ItemId));
+            if (item.Definition.Category == ItemCategory.MissileWeapon)
+                Assert.Equal((missiles, true), (item.Quantity, slots[i].RequiresAim));
+        }
+        Assert.Equal(QuickSlotBindingKind.Waterskin, slots[expected.Length].Kind);
+        Assert.All(slots.Skip(expected.Length + 1), slot => Assert.Equal(QuickSlotBindingKind.Empty, slot.Kind));
+        Assert.Equal(0, Bag.CountByDefinition(PotionHealing));
         Assert.Equal(ArmorCloth, Bag.EquippedArmor!.DefinitionId);
         Assert.Equal(1, Bag.CountByDefinition(Ration));
         var ids = Bag.EnumerateAllOwned().Select(i => i.DefinitionId).ToHashSet();
@@ -38,6 +49,23 @@ public sealed class AcquisitionAuditTests(ITestOutputHelper output) : EquipmentC
         if (Bag.EquippedArmor.Seal != null) ids.Add(BrokenSeal);
         if (Bag.EquippedWeapon?.ImbuedWandId == WandMagicMissile) ids.Add("mages_staff__imbued");
         foreach (var id in ids.Order()) Observed("starter", id, holder);
+    }
+
+    [Fact]
+    public async Task StarterWeaponKeepsDuelistBindingAfterTransmutationAndReload()
+    {
+        await Act(HeroIntent.BindQuickSlot(4, Give(Rapier).ItemId));
+        Assert.Equal(QuickSlotBinding.Empty, Bag.QuickSlots.GetSlot(4));
+        await StartHero("duelist");
+        int id = Bag.EquippedWeapon!.ItemId;
+        await Act(HeroIntent.BindQuickSlot(4, id));
+        await Act(HeroIntent.UseItem(Give(ScrollTransmutation).ItemId, id));
+        await Resume();
+        var weapon = Dungeon.BuildViewSnapshot().Hero.EquippedWeapon!;
+        Assert.NotEqual(Rapier, weapon.DefinitionId);
+        Assert.True(weapon.QuickSlottable);
+        Assert.Equal(QuickSlotBinding.Empty, Bag.QuickSlots.GetSlot(0));
+        Assert.Equal(QuickSlotBinding.LiveItem(id, weapon.DefinitionId), Bag.QuickSlots.GetSlot(4));
     }
 
     [Fact]

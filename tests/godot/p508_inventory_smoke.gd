@@ -206,18 +206,20 @@ func _bind() -> bool:
 	await _hold(target)
 	if not await _check_state(page, 0, 1037): return false
 	var bound := _btn("QuickSlotButton_" + str(index)).get_node("Glyph").texture as AtlasTexture
-	return _check(bound != null and bound.region == icon.region and not _btn("QuickSlotButton_7").visible
+	return _check(bound != null and bound.region == icon.region and not page.find_child("QuickSlotButton_7", true, false)
 			and not page.find_child("ItemPopupLayer", true, false) and not page.get("IsAimingMode"), "Automatic binding")
 
 
 func _edge() -> bool:
-	var seventh := _btn("QuickSlotButton_7")
+	var seventh := page.find_child("QuickSlotButton_7", true, false)
 	var first := _btn("QuickSlotButton_1")
 	var legacy := scenario == "legacy"
-	if not _check(seventh.visible == legacy and (seventh if legacy else _btn("QuickSlotButton_6")).size.x == 19, "Last visible frame"): return false
+	if not _check(not seventh and _btn("QuickSlotButton_6").size.x == 19, "Last visible frame"): return false
 	if legacy:
 		await _key(KEY_7)
-		if not _check(seventh.get_node("AimSource").visible, "Legacy key 7"): return false
+		if not _check(not page.get("IsAimingMode"), "Removed key 7"): return false
+		await _key(KEY_1)
+		if not _check(first.get_node("AimSource").visible, "Legacy item moved to first free slot"): return false
 	else:
 		print("P508 first ", first.get_global_rect())
 		for x in [610, 611]:

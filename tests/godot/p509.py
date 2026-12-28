@@ -146,12 +146,15 @@ def windows(slot, name):
         hero["identifiedTypes"].append("potion_experience")
         hero["identification"]["knownTypes"].append("potion_experience")
     if name in ("toolbar", "seventh"):
+        hero["dewCharges"] = 0
         hero["equippedWeapon"]["level"] = 2
         next(i for i in hero["backpack"] if i["definitionId"] == "throwing_stone")["durability"] = 1
     if name == "seventh":
         slots = hero["quickSlots"]
-        slots[0], slots[6] = slots[6], slots[0]
-        slots[0]["slotIndex"], slots[6]["slotIndex"] = 0, 6
+        # The sixth slot is the only opening for the old seventh shortcut.
+        slots[6:] = [dict(slots[0], slotIndex=6)]
+        for index, definition in zip((0, 2, 3, 4), ("ration", "scroll_upgrade", "potion_healing", "potion_frost")):
+            slots[index].update(kindId="placeholder", itemId=0, definitionId=definition)
     if name.startswith("log-"):
         # The same messages exist in history and are emitted again by two actual pickups.
         hero["hungerLevel"] = 448
