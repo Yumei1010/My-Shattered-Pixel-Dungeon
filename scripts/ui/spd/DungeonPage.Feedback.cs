@@ -168,6 +168,17 @@ public partial class DungeonPage
         for (var i = 0; i < feedback.Length; i++)
         {
             var cue = feedback[i];
+            // 弓步刺落地后才出手。前进和前摇期间不能提前显示目标的警觉、扣血或死亡。
+            if (!projected && cue is { Kind: HeroMoved, IsRapierLunge: true } &&
+                cue.TargetCell == after.Hero.Cell && feedback.Any(f => f.IsRapierLunge &&
+                    f.Kind is HeroAttackHit or HeroSurpriseHit or HeroAttackMiss))
+            {
+                _dungeonCanvas.ApplySnapshot(before with { Hero = before.Hero with { Cell = cue.TargetCell }, Feedback = [cue] });
+                PlayCue(after, cue, i, null, before: before);
+                moved = false;
+                yield return SpdDungeonCanvas.HeroStepDuration;
+                continue;
+            }
             // 踩中陷阱时先走到触发格，不能让飞镖和伤害在英雄迈步前落下。
             if (cue.Kind == TrapTriggered && cue.TriggeredTrap != null && moved && movementTime > 0 &&
                 cue.TargetCell == after.Hero.Cell)
