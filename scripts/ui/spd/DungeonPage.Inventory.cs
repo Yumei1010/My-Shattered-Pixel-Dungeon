@@ -66,6 +66,15 @@ public partial class DungeonPage
     private static IEnumerable<ItemSnapshot> OrderedBags(HeroSnapshot hero) =>
         hero.Backpack.Where(i => i.Category == ItemCategory.Bag).OrderBy(i => i.SpriteRect.Y).ThenBy(i => i.SpriteRect.X);
 
+    private static string BagTabIcon(ItemSnapshot? bag) => bag?.DefinitionId switch
+    {
+        ItemDefinitionId.VelvetPouch => "seed_pouch",
+        ItemDefinitionId.ScrollHolder => "scroll_holder",
+        ItemDefinitionId.PotionBandolier => "potion_bandolier",
+        ItemDefinitionId.MagicalHolster => "wand_holster",
+        _ => "backpack"
+    };
+
     private static ItemSnapshot?[] BagPages(HeroSnapshot hero) => [null, .. OrderedBags(hero)];
 
     // 水袋由露珠计数表示，没有可存放 ContainerId 的物品实例。
@@ -225,8 +234,7 @@ public partial class DungeonPage
             var tab = Btn(panel, "BagTab" + index, "", 3 + index * width, 166, width, 17,
                 () => Select(index), "tab_unselected");
             tabs.Add(tab);
-            var icon = Art(tab, "backpack", width / 2 - 6, 2, 12);
-            if (bag != null) icon.Texture = SpdUiAtlas.GetItemSprite(bag.SpriteRect);
+            Art(tab, BagTabIcon(bag), width / 2 - 5, 3, 10);
         }
         layer.HandleKey = key =>
         {

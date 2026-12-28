@@ -71,7 +71,7 @@ public static class ItemCatalog
                 ItemCategory.Bag, false, false, true, 0, new(64, 480, 15, 16), QuickSlottable: true),
             new(ItemDefinitionId.ScrollHolder, "卷轴筒", "卷轴筒", "收纳卷轴。",
                 ItemCategory.Bag, false, false, true, 0, new(48, 480, 16, 16), QuickSlottable: true),
-            new(ItemDefinitionId.MagicalHolster, "魔法枪套", "魔法枪套", "收纳法杖和投掷武器，加速充能并提高投掷武器耐久。",
+            new(ItemDefinitionId.MagicalHolster, "魔法筒袋", "魔法筒袋", "收纳法杖和投掷武器，加速充能并提高投掷武器耐久。",
                 ItemCategory.Bag, false, false, true, 0, new(80, 480, 15, 16), QuickSlottable: true),
             new(ItemDefinitionId.VelvetPouch, "绒布袋", "绒布袋", "收纳种子与炼金材料。",
                 ItemCategory.Bag, false, false, true, 0, new(32, 480, 14, 15), QuickSlottable: true),

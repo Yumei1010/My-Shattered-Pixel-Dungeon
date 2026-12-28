@@ -375,7 +375,21 @@ public sealed class HeroBelongingsState
         item.ContainerId = container;
         _backpack.Add(item);
         if (item.Definition.Category == ItemCategory.Bag)
+        {
+            if (item.BagContents != null)
+            {
+                foreach (var stored in item.BagContents)
+                {
+                    if (IsObsoleteMissile(stored)) continue;
+                    if (!stored.Definition.Upgradable && IsTypeIdentified(stored.DefinitionId))
+                        stored.Identified = true;
+                    _backpack.Add(stored);
+                    QuickSlots.OnItemCollected(stored);
+                }
+                item.BagContents = null;
+            }
             Organize(item);
+        }
         QuickSlots.OnItemCollected(item);
         return true;
     }
@@ -724,6 +738,25 @@ public sealed class HeroBelongingsState
         RemoveArtifact(item);
         _backpack.Add(item);
         return true;
+    }
+
+    // 专用袋整体落地，不能通过普通拆组、出售或消耗物品的入口带走内容物。
+    internal ItemInstance DetachBag(ItemInstance bag)
+    {
+        var contents = _backpack.Where(i => i.ContainerId == bag.ItemId).ToArray();
+        for (int index = 0; index < contents.Length; index++)
+        {
+            var stored = contents[index];
+            _backpack.Remove(stored);
+            QuickSlots.OnItemRemoved(stored, false);
+            contents[index] = stored.ReleaseOwnership();
+            contents[index].ContainerId = bag.ItemId;
+        }
+        _backpack.Remove(bag);
+        QuickSlots.OnItemRemoved(bag, false);
+        var detached = bag.ReleaseOwnership();
+        detached.BagContents = contents.Length > 0 ? contents : null;
+        return detached;
     }
 
     // 放下和扔出直接转移所有权，背包满时也不需要中间槽位。

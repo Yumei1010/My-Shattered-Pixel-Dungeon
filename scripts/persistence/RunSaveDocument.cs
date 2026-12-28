@@ -358,6 +358,8 @@ public sealed record MobSaveDto
 
 public sealed record GroundItemSaveDto
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ItemInstanceSaveDto>? BagContents { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int FuseTurns { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

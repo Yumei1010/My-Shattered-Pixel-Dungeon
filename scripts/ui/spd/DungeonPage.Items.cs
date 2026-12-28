@@ -322,12 +322,6 @@ public partial class DungeonPage
         }
 
         int id = item.ItemId;
-        if (item.Category == ItemCategory.Bag)
-        {
-            yield return new("OpenBag", "打开", () => OpenQuickBag(item), true);
-            yield return new("Bind", "设快捷", () => OpenQuickSlotPickerForItem(id, item.DisplayNameZh));
-            yield break;
-        }
         if (item.DefinitionId == ItemDefinitionId.EscapeCrystal && HasQuestChoices(id))
             yield return new("Quest", QuestCaption(item), () => OpenQuestChoice(item), true);
         if (item.DefinitionId is ItemDefinitionId.CorpseDust or ItemDefinitionId.EscapeCrystal ||
@@ -503,6 +497,11 @@ public partial class DungeonPage
             CancelAimingMode();
         }
         else if (CancelSelection()) return;
+        if (button == MouseButton.Middle && item?.Category == ItemCategory.Bag)
+        {
+            OpenQuickBag(item);
+            return;
+        }
         if (button == MouseButton.Middle &&
             ItemActions(hero, item).FirstOrDefault(action => action.Primary) is { } primary)
         {

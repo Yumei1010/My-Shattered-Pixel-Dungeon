@@ -1920,7 +1920,6 @@ public sealed partial class DungeonGameplaySystem(
             CheckCandles(runId, dungeon, floor, hero, actors, simulation, rng);
         TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, hero.Cell, rng, feedback);
         var name = dropped.FormatDisplayNameZh(hero.Belongings.Identification);
-        dungeon.AppendLog(runId, $"你将 _{name}_ 放到了脚下地面。");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.EquipmentChanged, hero.Cell, hero.Cell, dropped.Quantity, $"丢弃 {name}"));
         dungeon.TouchMutation(runId);
         return (true, EquipmentRules.DropTime, false, null, null);
@@ -3264,6 +3263,8 @@ public sealed partial class DungeonGameplaySystem(
                     }
                     if (hero.Belongings.TryCollect(instance))
                     {
+                        if (instance.DefinitionId == ItemDefinitionId.PotionBandolier && instance.ItemId == hero.DroppedWaterskinId)
+                            hero.DroppedWaterskinId = 0;
                         if (instance.DefinitionId == ItemDefinitionId.Amulet && hero.Quests.Amulet == AmuletStage.Unseen)
                             hero.Quests = hero.Quests with { Amulet = AmuletStage.Choosing };
                         if (instance.Definition.Category == ItemCategory.Ring && hero.Belongings.Rank(ItemDefinitionId.ShardOfOblivion) == 0

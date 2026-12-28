@@ -450,6 +450,7 @@ public sealed partial class RunPersistenceSystem(
                 Items = f.Items.Concat(f.FallingItems)
                     .Select(it => new GroundItemSaveDto
                     {
+                        BagContents = it.BagContents?.Select(ItemInstanceSaveDto.FromItem).ToList(),
                         Page = it.Page, Aflame = it.Aflame,
                         FuseTurns = it.FuseTurns, NoiseCountdown = it.NoiseCountdown,
                         Falling = f.FallingItems.Contains(it),

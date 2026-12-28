@@ -1099,8 +1099,25 @@ public static partial class RunSaveCodec
                 if (itemDto.FellThroughPit && (!itemDto.Falling || !size.IsInteriorCell(itemDto.Cell))
                     || itemDto.Falling && (floorId.Depth >= 5 || !itemDto.FellThroughPit && terrain[itemDto.Cell] != TerrainType.Chasm))
                     return FailValidation($"Invalid falling item {itemDto.ItemId} on {floorId}.");
+                ItemInstance[]? contents = null;
+                if (itemDto.BagContents is { } storedItems)
+                {
+                    if (def.Category != ItemCategory.Bag || storedItems.Count is < 1 or > HeroBelongingsState.BagCapacity)
+                        return FailValidation("Invalid dropped bag capacity.");
+                    contents = new ItemInstance[storedItems.Count];
+                    for (int index = 0; index < storedItems.Count; index++)
+                    {
+                        var stored = storedItems[index];
+                        if (stored == null || stored.ContainerId != itemDto.ItemId ||
+                            !TryValidateItemInstance(stored, seenItemIds, ref maxItemId, out var child, out _, inBackpack: true) ||
+                            child == null || !HeroBelongingsState.Fits(def.Id, child.Definition.Category))
+                            return FailValidation("Invalid item inside dropped bag.");
+                        contents[index] = child;
+                    }
+                }
                 (itemDto.Falling ? floorState.FallingItems : floorState.Items).Add(new GroundItemState
                 {
+                    BagContents = contents,
                     ItemId = itemDto.ItemId,
                     Hidden = itemDto.Hidden, FellThroughPit = itemDto.FellThroughPit,
                     Page = itemDto.Page, Aflame = itemDto.Aflame,
@@ -1827,6 +1844,7 @@ public static partial class RunSaveCodec
                 if (!Check(item.ItemId, item.MissileSetId, item.DefinitionId, item.Level, item.Quantity, false))
                     return false;
             foreach (var item in floor.ReturningBoomerangs.Select(b => b.Item)
+                         .Concat(floor.Items.Concat(floor.FallingItems).SelectMany(i => i.BagContents ?? []))
                          .Concat(floor.Heaps.Values.SelectMany(h => h.Items))
                          .Concat(floor.Mobs.Values.SelectMany(m => m.StuckMissiles.Concat(m.LootItems))))
                 if (!Check(item.ItemId, item.MissileSetId, item.DefinitionId, item.Level, item.Quantity, false))

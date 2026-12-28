@@ -27,17 +27,31 @@ public sealed partial class DungeonGameplaySystem
     private static ItemInstance? DetachForGround(RunId runId, DungeonModel dungeon, HeroState hero,
         int itemId, int quantity, bool throwing)
     {
+        if (hero.Belongings.FindInBackpack(itemId) is { Definition.Category: ItemCategory.Bag } bag)
+        {
+            if (quantity != 1) return null;
+            var dropped = hero.Belongings.DetachBag(bag);
+            if (bag.DefinitionId == PotionBandolier && hero.HasWaterskin &&
+                (dropped.BagContents?.Length ?? 0) < HeroBelongingsState.BagCapacity)
+                DetachWaterskin(hero, bag.ItemId);
+            return dropped;
+        }
         if (itemId != HeroIntent.WaterskinQuickSlotItemId)
         {
             return hero.Belongings.TryDetachForGround(itemId, quantity, () => dungeon.AllocateItemId(runId),
                 out var detached, keepPlaceholder: throwing) ? detached : null;
         }
         if (!hero.HasWaterskin || quantity != 1) return null;
+        DetachWaterskin(hero, dungeon.AllocateItemId(runId));
+        return new ItemInstance { ItemId = hero.DroppedWaterskinId, DefinitionId = Waterskin, CursedKnown = true };
+    }
+
+    private static void DetachWaterskin(HeroState hero, int holderId)
+    {
         var slots = hero.Belongings.QuickSlots;
         for (int i = 0; i < slots.Slots.Count; i++)
             if (slots.GetSlot(i).Kind == QuickSlotBindingKind.Waterskin) slots.ClearSlot(i);
-        hero.DroppedWaterskinId = dungeon.AllocateItemId(runId);
-        return new ItemInstance { ItemId = hero.DroppedWaterskinId, DefinitionId = Waterskin, CursedKnown = true };
+        hero.DroppedWaterskinId = holderId;
     }
 
     private (bool, float, bool, string?, string?) UseUtility(RunId runId, DungeonModel dungeon, FloorRuntimeState floor,

@@ -6,50 +6,13 @@ using MyShatteredPixelDungeon.scripts.world.items;
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 /// <summary>
-/// DungeonPage 弹窗分部：英雄状态、冒险日志（含 36 项单局识别图鉴）、背包与双戒指/快捷槽绑定、卷轴目标选择器与快捷槽绑定器。
+/// DungeonPage 弹窗分部：英雄状态、冒险日志（含 36 项单局识别图鉴）、背包与卷轴目标选择器。
 /// 纯视图呈现与 CQRS 意图转发，不直接读写业务 Model。
 /// </summary>
 public partial class DungeonPage
 {
     private void OpenScrollTargetPicker(ItemSnapshot scroll) =>
         OpenScrollChoice(scroll.ItemId, scroll.DefinitionId);
-
-    private void OpenQuickSlotPickerForItem(int itemId, string displayNameZh)
-    {
-        if (_latestSnapshot?.Hero is not { } hero)
-            return;
-
-        SpdUiAudio.PlayClick(this);
-        var modal = SpdChromeWindow.Create($"为 {displayNameZh} 选择快捷槽", SpdIconType.BackpackSmall, width: 460f, maxHeight: 400f);
-        modal.Body.AddChild(SpdUiAtlas.CreatePixelLabel("选择目标快捷槽（快捷键 1–7，0 回合消耗）：", 14, SpdUiAtlas.MutedGrey));
-
-        for (var i = 0; i < HeroQuickSlotsState.SlotCount; i++)
-        {
-            var slotIdx = i;
-            var current = !hero.QuickSlots.IsDefaultOrEmpty && slotIdx < hero.QuickSlots.Length
-                ? hero.QuickSlots[slotIdx]
-                : null;
-            var occ = current is { Kind: not QuickSlotBindingKind.Empty } ? current.DisplayNameZh : "空";
-            var btn = SpdUiAtlas.CreateStyledButton(
-                $"快捷槽 {slotIdx + 1}  —  当前：{occ}",
-                null,
-                SpdChromeType.GreyButtonTr,
-                current is { Kind: QuickSlotBindingKind.Empty } ? SpdUiAtlas.TitleGold : SpdUiAtlas.BodyWhite,
-                fontSize: 15,
-                chromeScale: 2);
-            btn.Name = $"PickQuickSlot_{slotIdx + 1}";
-            btn.CustomMinimumSize = new Vector2(0f, 38f);
-            btn.Pressed += () =>
-            {
-                SpdUiAudio.PlayClick(this);
-                modal.Close();
-                DispatchHeroIntent(HeroIntent.BindQuickSlot(slotIdx, itemId));
-            };
-            modal.Body.AddChild(btn);
-        }
-
-        AddChild(modal);
-    }
 
     private void AddItemActionRow(
         VBoxContainer parent,

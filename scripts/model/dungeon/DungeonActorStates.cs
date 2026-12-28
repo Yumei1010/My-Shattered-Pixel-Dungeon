@@ -781,6 +781,7 @@ public sealed class MobState
 
 public sealed class GroundItemState
 {
+    internal ItemInstance[]? BagContents { get; init; }
     public bool Hidden { get; set; }
     public bool FellThroughPit { get; set; }
     public int FuseTurns { get; set; }
@@ -833,6 +834,7 @@ public sealed class GroundItemState
     {
         var inst = new ItemInstance
         {
+            BagContents = BagContents,
             ItemId = ItemId,
             DefinitionId = DefinitionId,
             Quantity = Quantity,
@@ -872,6 +874,7 @@ public sealed class GroundItemState
     public static GroundItemState FromItemInstance(ItemInstance item, int cell, int page = 0) => new()
     {
         Page = page,
+        BagContents = item.BagContents,
         ItemId = item.ItemId,
         Kind = InferGroundKind(item.DefinitionId),
         DefinitionId = item.DefinitionId,

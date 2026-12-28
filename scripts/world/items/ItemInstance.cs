@@ -7,6 +7,8 @@ public sealed class ItemInstance
 {
     // 0 表示未放入专用袋，装备与地面归属由所在集合决定。
     public int ContainerId { get; internal set; }
+    // 只有脱离英雄背包的专用袋才持有内容物。携带时统一由 ContainerId 索引。
+    internal ItemInstance[]? BagContents { get; set; }
     internal bool Retired { get; set; }
     public required int ItemId { get; init; }
     public required string DefinitionId { get; set; }

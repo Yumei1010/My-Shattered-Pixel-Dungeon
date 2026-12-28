@@ -389,9 +389,9 @@ public partial class DungeonPage
             tab.Position = new Vector2(x, 14);
             tab.Size = new(tabWidth, 14);
             x += tabWidth;
-            tab.GetNode<TextureRect>("Glyph").Texture = SpdUiAtlas.GetItemSprite(bag.SpriteRect);
+            tab.GetNode<TextureRect>("Glyph").Texture = MenuWidgets.ArtTexture(BagTabIcon(bag));
             tab.Modulate = active == bag ? Colors.White : Colors.Gray;
-            tab.TooltipText = bag.DisplayNameZh;
+            tab.TooltipText = ItemTitle(bag);
             tab.Show();
         }
         var equipped = EquipmentSlots(hero);
@@ -415,7 +415,7 @@ public partial class DungeonPage
             if (active != null && i == 0)
             {
                 SetSlot(slot, active);
-                slot.TooltipText = active.DefinitionId == ItemDefinitionId.VelvetPouch ? MenuWidgets.Local("种子袋", "種子袋", "Seed pouch") : active.DisplayNameZh;
+                slot.TooltipText = ItemTitle(active);
                 priority = -1;
             }
             else if (i == waterSlot)
